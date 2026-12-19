@@ -6,6 +6,8 @@ const run=(c,k,i,s,o={})=>{for(const rk of[1,3]){const t=mk(c,rk);if(o.pre)o.pre
 run('wren','q',0,.5);run('wren','w',0,1);run('wren','e',0,.6);run('wren','r',0,.8,{add:0});
 run('anvil','q',0,.5);run('anvil','w',0,.1,{read:t=>t.u.shieldN});run('anvil','w',1,3.49,{read:t=>t.hit()/3.5});run('anvil','e',0,.45);run('anvil','r',0,.1);
 run('vayne','e',0,.5);run('ezreal','q',0,.6);run('ezreal','r',0,1.6);run('ezreal','e',0,.7,{x:-300});run('jinx','w',0,.9);run('jinx','e',0,1.3);
+run('snork','q',0,.5);run('snork','r',0,.3,{pre:t=>{t.u.x=t.u.px=-330}});run('snork','e',0,.5,{pre:t=>{t.u.x=t.u.px=-160},x:400});
+{const t=mk('snork',3);t.u.x=t.u.px=-330;let was=0;for(const i of[0,1,2]){t.d.hp=t.d.max;const want=T.value(t.u,row('snork','r',i),3);t.w.send('me',{k:'r',x:-200,y:2130});for(let n=0;n<50;n++){t.w.tick();t.u.order={k:'stop'}}eq('snorkel r shot '+(i+1),t.hit(),want)}}
 {const t=mk('vayne',3);const a=t.u.ad,w0=T.value(t.u,row('vayne','q',0),3);t.w.send('me',{k:'q',x:-500,y:2200});t.go(.35);t.d.hp=t.d.max;t.d.bolts=null;t.u.rank.w=0;t.w.send('me',{k:'attack',id:t.d.id});t.go(.6);eq('vayne q extra',t.hit()-a,w0)}
 {const t=mk('ezreal',3);const a=T.value(t.u,row('ezreal','w',0),3),b=T.value(t.u,row('ezreal','q',0),3);t.w.send('me',{k:'w',x:-200,y:2130});t.u.order={k:'stop'};for(let i=0;i<40;i++){t.w.tick();t.u.order={k:'stop'}}t.w.send('me',{k:'q',x:-200,y:2130});for(let i=0;i<40;i++){t.w.tick();t.u.order={k:'stop'}}eq('ezreal w pop',t.hit()-b,a)}
 for(const c in M.CHAMPS)for(const k of['passive','q','w','e','r','d','f'])T.get(mk(c,1).u,k,(u,q)=>1);console.log(bad?'BAD '+bad:'all good');

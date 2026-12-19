@@ -1,9 +1,12 @@
 'use strict';
 /* The numbers on the hover cards. Each row: label, one value per rank, then what your stats add.
    ad = share of your damage, plus = share of the damage you gained since level 1, hp = share of your max health */
-(root => { const { VN, EZ, JX, CHAMPS, BLINK, RUSH } = root.Moba, pc = a => a.map(v => +(v * 100).toFixed(2));
+(root => { const { VN, EZ, JX, SK, CHAMPS, BLINK, RUSH } = root.Moba, pc = a => a.map(v => +(v * 100).toFixed(2));
 const D = (v, o) => ({ n: 'Damage', v, dmg: 1, ...o }), F = (n, v, u) => ({ n, v: Array.isArray(v) ? v : [v], u });
+const K = (n, k, u) => ({ n, v: [CHAMPS.snork.kit[k]], u, kit: k }); // a number that has its own slider
 const ROWS = {
+  snork: { passive: [K('Sees them for', 'see', ' s')], q: [D(SK.q, { n: 'Each shot', ad: .65 }), K('Range', 'qLen', ' units'), K('Time for the second', 'qTime', ' s')], w: [F('Attack speed', SK.w, '% more'), K('Stands for', 'wTime', ' s')], e: [D(SK.e, { ad: .5 }), K('Range', 'eLen', ' units')],
+    r: [D(SK.r1, { n: 'First shot', plus: .5 }), D(SK.r2, { n: 'Second shot', plus: .7 }), D(SK.r3, { n: 'Sniper shot', plus: .9, more: '20 / 25 / 30% of health they are missing' }), K('Left at full range, shots 1 and 2', 'far', '% of the damage'), K('First shot slow', 'r1Slow', '% for 1.5 s'), K('Second shot slow', 'r2Slow', '% for 1.5 s'), K('Sniper range', 'r3Len', ' units'), K('Time for all three', 'rTime', ' s')] },
   wren: { passive: [F('Next attack', 35, '% more')], q: [D([50, 80, 110, 140, 170], { ad: .6 })], w: [D([60, 100, 140, 180, 220], { ad: .7, more: '40% of what you blocked' }), F('Around you', 300, ' units')],
     e: [D([50, 85, 120, 155, 190], { n: 'Knife', ad: .5 }), D([30, 55, 80, 105, 130], { n: 'Leap', ad: .5 })], r: [D([160, 280, 400], { ad: .9, more: '25% of health they are missing' }), F('Slow', 50, '%')] },
   anvil: { passive: [F('Shield per catch', 3, '% of max health')], q: [D([60, 105, 150, 195, 240], { ad: .8 }), F('Slow', 40, '% for 1.25 s')], w: [D([80, 130, 180, 230, 280], { n: 'Shield', hp: .08 }), D([20, 32, 44, 56, 68], { n: 'Burn each second', hp: .02 }), F('Lasts', 3.5, ' s')],
@@ -18,7 +21,7 @@ root.Tips = { ROWS, value: (u, r, rank) => { const i = Math.min(r.v.length, Math
   num: null, get(u, k, cool) { const d = u.def, { BLINK, RUSH } = root.Tips.num || root.Moba;
     if (k === 'd') return { id: 'd', key: 'D', name: 'Blink', text: 'A short hop toward the cursor, even over walls.', rank: 1, rows: [F('Range', BLINK.len, ' units'), F('Cooldown', BLINK.cd, ' s')] };
     if (k === 'f') return { id: 'f', key: 'F', name: 'Rush', text: 'Run faster for a while.', rank: 1, rows: [F('Move speed', RUSH.up * 100, '% more'), F('Lasts', RUSH.dur, ' s'), F('Cooldown', RUSH.cd, ' s')] };
-    const id = u.key + '.' + k, rows = [...ROWS[u.key][k]]; if (k === 'passive') return { id, key: 'Passive', name: d.passive[0], text: d.passive[1], rank: 1, rows };
+    const id = u.key + '.' + k, rows = ROWS[u.key][k].map(r => r.kit ? { ...r, v: [d.kit[r.kit]] } : r); if (k === 'passive') return { id, key: 'Passive', name: d.passive[0], text: d.passive[1], rank: 1, rows };
     const far = d.reach[k]; if (GLOBAL[id]) rows.push({ n: 'Range', say: 'The whole map' }); else if (far) rows.push(F('Range', far, ' units')); if (d.cd[k][0]) rows.push({ n: 'Cooldown', v: d.cd[k], u: ' s', now: u.rank[k] && Math.abs(cool(u, k) - d.cd[k][u.rank[k] - 1]) > .01 ? () => cool(u, k) : null });
     return { id, key: k.toUpperCase(), name: d[k][0], text: d[k][1], rank: u.rank[k], max: k === 'r' ? 3 : 5, rows, reach: GLOBAL[id] ? 0 : far || (id === 'wren.w' ? 300 : id === 'anvil.w' ? 290 : 0) }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

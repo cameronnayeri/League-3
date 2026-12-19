@@ -20,6 +20,8 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 Server and branches are set up. Waiting for Cameron's go-ahead to merge this into `main`, which gives Omie and Clug their own files.
 
+Testing Snorkel, the pool kid. His code name is `snork`. Damage by rank is `SK` in `engine.js`, everything else about him is `CHAMPS.snork.kit` and shows up as sliders under Numbers. His W is real terrain for both sides: cells in `nav.wet`.
+
 ## Needs from others
 
 Nothing.
@@ -28,6 +30,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: New champion, Snorkel. Two shot Q, water wall, splash dash, three shot R, sees enemies he hits for 1 second
 - 2026-12-19: Merges into main happen only on Cameron's word, each as its own pull request
 - 2026-12-19: Online test no longer fails by chance
 - 2026-12-19: Everyone has their own CLAUDE.md in people/, and the one at the top is shared
