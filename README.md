@@ -10,6 +10,10 @@ A small browser MOBA, three against three, with its own game server. Players onl
 
 Keep the window open while you play. The computer running it is the server. People on the same network can join with the address the window shows. For people elsewhere, see below.
 
+## Working on it
+
+Each of us has a branch: `Cameron`, `Omie` and `Clug`. Changes are pushed to it automatically, and reach `main` through pull requests. The rules are in `CLAUDE.md`, and what each of us is doing is in `notes/`.
+
 ## Rooms
 
 Open rooms are listed on the front page, or join with a link or a four letter code. A room is one of two kinds:

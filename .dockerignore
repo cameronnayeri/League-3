@@ -3,3 +3,7 @@ node_modules
 test
 *.bat
 deploy
+notes
+tools
+.claude
+*.md
