@@ -6,15 +6,17 @@ Every step has a quick first draft made by a tool, then a place where a person t
 
 | | Per champion | For comparison |
 | --- | --- | --- |
-| Triangles | about 4000 | Our recipe scout is 1666. The witch in refs is 1157. The test figure is 584. |
-| Picture | one, 1024 pixels across | The refs use 256. 1024 leaves room for painted folds and trim. |
+| Triangles | up to 10000 | Our recipe scout is 1666. The witch in refs is 1157, the girl 256. The test figure is 584. |
+| Picture | one, 2048 pixels across | The refs use 256. 2048 leaves room for painted folds and trim. |
 | Bones | about 20 to 60 | Mixamo gives 65 with fingers. The test figure has 11. |
 | Clips | about 8 | idle, run, attack, three abilities, hit, death. |
 
 At the game camera a champion is roughly 100 pixels tall on screen, so most detail should be in the shape and the paint, not in tiny geometry. To feel the numbers, run the same model at several budgets and compare them side by side in the lab:
 
     npm run prep -- art/thing.glb --name thing1500 --tris 1500
-    npm run prep -- art/thing.glb --name thing4000 --tris 4000
+    npm run prep -- art/thing.glb --name thing10000 --tris 10000
+
+Where the triangles go matters more than how many. A plain cut keeps them evenly spread. Better is a clean low poly shell with the detail of the AI's dense model baked into its picture (shading, folds, small shapes), which prep can learn once we have a first real model.
 
 ## The steps
 

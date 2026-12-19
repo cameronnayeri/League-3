@@ -1,4 +1,4 @@
-// npm run prep -- <model file> --name <name> [--clips a.fbx b.fbx] [--tris 4000] [--tex 1024] [--height 190]
+// npm run prep -- <model file> --name <name> [--clips a.fbx b.fbx] [--tris 10000] [--tex 2048] [--height 190]
 // Finds Blender and runs tools/blender/prep.py, which saves public/assets/<name>.glb. Set BLENDER to use another copy.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 function blender() {
@@ -9,7 +9,7 @@ function blender() {
   return 'blender';
 }
 const args = process.argv.slice(2), script = process.argv[1].endsWith('prep.js') && args[0] === '--figure' ? 'mannequin.py' : 'prep.py';
-if (!args.length) { console.log('Usage: npm run prep -- <model file> --name <name> [--clips run.fbx idle.fbx] [--tris 4000] [--tex 1024] [--height 190]'); process.exit(1); }
+if (!args.length) { console.log('Usage: npm run prep -- <model file> --name <name> [--clips run.fbx idle.fbx] [--tris 10000] [--tex 2048] [--height 190]'); process.exit(1); }
 const r = spawnSync(blender(), ['-b', '--factory-startup', '--python', path.join(__dirname, 'blender', script), '--', ...(script === 'prep.py' ? args : args.slice(1))], { encoding: 'utf8' });
 if (r.error) { console.error('Could not start Blender. Install it, or set BLENDER to its path.'); process.exit(1); }
 const out = (r.stdout || '') + (r.stderr || ''), line = out.split('\n').find(l => l.startsWith('PREP ') || l.startsWith('MANNEQUIN '));

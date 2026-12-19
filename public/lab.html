@@ -53,7 +53,7 @@ if (S.tab === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0];
 const model = (k, team = 0) => { const id = k + '|' + team; if (!built[id]) built[id] = R.model(rec[k], team); return built[id]; };
 function changed(k, keepText) { for (const t of [0, 1]) { const id = k + '|' + t; if (built[id]) { R.drop(built[id]); delete built[id]; } } try { localStorage['lab2.' + k] = JSON.stringify(rec[k]); } catch {} if (!keepText) text(); stats(); }
 /* finished models from the Blender pipeline, listed in assets/index.json */
-let ASSETS = [], AM = {}; const BUDGET = { tris: 4000, tex: 1024 };
+let ASSETS = [], AM = {}; const BUDGET = { tris: 10000, tex: 2048 };
 fetch('assets/index.json').then(r => r.ok ? r.json() : []).then(l => { ASSETS = l; if (!S.asset && l.length) S.asset = l[0].name; pane(); }).catch(() => {});
 const asset = n => { if (!n) return null; if (!AM[n]) { AM[n] = 'loading'; const a = ASSETS.find(x => x.name === n); R.load('assets/' + (a ? a.file : n + '.glb')).then(m => { AM[n] = m; pane(); }, e => { AM[n] = null; $('err').textContent = 'Could not open ' + n + ': ' + e.message; }); } return AM[n] === 'loading' ? null : AM[n]; };
 const clipLen = (m, n) => { const c = m && m.clips.find(c => c.name === n); return c ? c.duration : 0; };

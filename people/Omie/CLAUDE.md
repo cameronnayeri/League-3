@@ -7,7 +7,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - Claude pushes only to the `Omie` branch, never to `main` or to anyone else's.
 - Main goal now: graphics. Full resolution low poly 3D, with late 90s consoles only as a vibe (refs are in refs/, kept on this computer only). Assets should be made with a pipeline that gives us control, not hand modelled one by one and not left fully to Claude.
 - Reference pictures go in people/Omie/refs/. That folder is never committed, since they are other people's art.
-- The look: sharp low poly shapes at full resolution, small pixelated textures, real shadows. Big heads, chibi proportions. Aim for League quality, slightly lower poly: about 4000 triangles and one 1024 pixel painted picture per champion. Flat colour by default, light is optional. The ink line goes only around the outside of a character, as the player sees it. The usual high MOBA camera. Modern feel like League or Magicka, the late 90s console look is only a vibe.
+- The look: sharp low poly shapes at full resolution, small pixelated textures, real shadows. Big heads, chibi proportions. Aim for League quality, slightly lower poly: up to 10000 triangles and one 2048 pixel painted picture per champion (Omie: best result over cheapness). Flat colour by default, light is optional. The ink line goes only around the outside of a character, as the player sees it. The usual high MOBA camera. Modern feel like League or Magicka, the late 90s console look is only a vibe.
 - How models are made: see people/Omie/PIPELINE.md. Real meshes: an AI image-to-3D draft, auto rig, `npm run prep` (Blender, run by Claude) to fit the budget and rename bones, then Omie fixes shapes, paints and animates. Raw downloads go in people/Omie/art/, never committed. Recipes in `public/models.js` stay for props and quick drafts only, since they look like Roblox.
 - How animations are made: clips live inside each .glb. Every model uses the same bone names (hips, chest, head, armL, foreL, legL, shinL...), so shared clips play on all. Expressive motion is the top priority: signature moves are made by hand in Cascadeur or Blender.
 - Only original designs. The Ezreal slot uses the Scout, not Riot's look. Same for any Riot stand in.
@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Moved to three.js and real meshes. The pipeline works end to end with a test figure. Waiting on Omie to pick an image-to-3D tool, then the first real champion goes through it.
+Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Corvin in the Ezreal slot, brief and image prompts in people/Omie/designs/corvin.md. Waiting on Omie's design sheet and 3D draft. His kit changes are written there too, not built yet.
 
 ## Needs from others
 
@@ -32,6 +32,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Budget raised to 10000 triangles and 2048 pixel pictures. Design brief for Corvin, the original champion for the Ezreal slot
 - 2026-12-19: Drawing moved to three.js. Outline only around characters, flat colour, and a Blender pipeline (npm run prep) that turns any model into a game file
 - 2026-12-19: Lab split into Character, Animation and Play. Rounded heads, elbows and knees, ink outlines, keyframe animations on a timeline
 - 2026-12-19: New 3D renderer and a Model lab at /lab, with an original scout for the Ezreal slot, a minion, and a floating piece of map

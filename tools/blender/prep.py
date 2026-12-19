@@ -1,6 +1,6 @@
 """Turns a model from anywhere (an AI image-to-3D tool, Mixamo, a sculpt) into a game file.
 
-Run it with npm:  npm run prep -- <model file> --name scout [--clips run.fbx idle.fbx] [--tris 4000] [--tex 1024] [--height 190]
+Run it with npm:  npm run prep -- <model file> --name scout [--clips run.fbx idle.fbx] [--tris 10000] [--tex 2048] [--height 190]
 or by hand:       blender -b --factory-startup --python tools/blender/prep.py -- <same arguments>
 
 What it does, in order:
@@ -20,8 +20,8 @@ ap = argparse.ArgumentParser(prog='prep')
 ap.add_argument('model')
 ap.add_argument('--name', required=True)
 ap.add_argument('--clips', nargs='*', default=[], help='more files whose animations are added, named after the file')
-ap.add_argument('--tris', type=int, default=4000, help='most triangles allowed')
-ap.add_argument('--tex', type=int, default=1024, help='largest picture size in pixels')
+ap.add_argument('--tris', type=int, default=10000, help='most triangles allowed')
+ap.add_argument('--tex', type=int, default=2048, help='largest picture size in pixels')
 ap.add_argument('--height', type=float, default=190, help='height in game units. A minion is about 95, a champion about 190')
 ap.add_argument('--turn', type=float, default=0, help='degrees to turn it if it faces the wrong way')
 ap.add_argument('--note', default='')
