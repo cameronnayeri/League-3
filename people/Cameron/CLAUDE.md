@@ -18,9 +18,13 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
-Server and branches are set up. Waiting for Cameron's go-ahead to merge this into `main`, which gives Omie and Clug their own files.
+Trying out a lot of new champions. They are all here to be judged, so expect some to be cut or changed. Waiting for Cameron's go-ahead to merge into `main`.
 
-Testing Snorkel, the pool kid. His code name is `snork`. Damage by rank is `SK` in `engine.js`, everything else about him is `CHAMPS.snork.kit` and shows up as sliders under Numbers. His W is a zone with `k: 'wet'`. `thru` in `engine.js` checks what crosses it.
+- **Most champions live in `public/champs.js`**, one block each, with a guide at the top. Adding one means a block there, a figure in `public/looks.js` and five pictures in `public/icons.js`. Cards, sliders and bots are made from the block by themselves.
+- `public/looks.js` draws the figures, their shots, ground areas and bursts.
+- `test/cast.js` checks every ability in `champs.js`.
+- Snorkel (`snork`) is older and sits in `engine.js`: damage is `SK`, the rest is `CHAMPS.snork.kit`.
+- New champions should not depend on catching gold. That mechanic may go.
 
 ## Needs from others
 
@@ -30,6 +34,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: 13 new champions: Gill, Hob, Crumb, Omen, Tangle, Quill, Bicker, Hollow, Marge, Mr. Coo, Thimble, Beacon, Pip and Lug
 - 2026-12-19: Snorkel: W is a field that boosts his abilities, sniper shot goes global through it, Q waits .6 s between shots, longer E splash, Goggles 3 seconds
 - 2026-12-19: New champion, Snorkel. Two shot Q, water wall, splash dash, three shot R, sees enemies he hits for 1 second
 - 2026-12-19: Merges into main happen only on Cameron's word, each as its own pull request

@@ -17,6 +17,9 @@ const ROWS = {
   jinx: { passive: [F('Lasts', 6, ' s')], q: [F('Rocket range', JX.reach, ' more'), F('Rocket damage', 10, '% more'), F('Full minigun speed', [0, 1, 2, 3, 4].map(i => +((JX.first[i] + 2 * JX.more[i]) * 100).toFixed(1)), '% more')], w: [D(JX.w, { ad: 1.4 }), F('Slow', pc(JX.slow), '% for 2 s')],
     e: [D(JX.e), F('Holds for', 1.5, ' s')], r: [D(JX.r, { n: 'At full distance', plus: 1.2 }), F('Plus', pc(JX.miss), '% of missing health'), F('Up close', 10, '% of the damage')] } };
 const GLOBAL = { 'ezreal.r': 1, 'jinx.r': 1 };
+/* cards for everyone in champs.js are made from the same numbers the engine uses */
+for (const [key, o] of Object.entries((root.Cast || require('./champs.js')).LIST)) { const of = (id, k) => k === 'passive' ? id[0] === 'p' || id[0] === 'l' : id[0] === k, up = s => s[0].toUpperCase() + s.slice(1);
+  ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([, [n, v, q = {}]]) => D(v, { n, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id }))]])); }
 root.Tips = { ROWS, value: (u, r, rank) => { const i = Math.min(r.v.length, Math.max(1, rank)) - 1; return r.now ? r.now(u, i) : r.v[i] + (r.ad || 0) * u.ad + (r.plus || 0) * (u.ad - u.def.ad) + (r.hp || 0) * u.max; },
   num: null, get(u, k, cool) { const d = u.def, { BLINK, RUSH } = root.Tips.num || root.Moba;
     if (k === 'd') return { id: 'd', key: 'D', name: 'Blink', text: 'A short hop toward the cursor, even over walls.', rank: 1, rows: [F('Range', BLINK.len, ' units'), F('Cooldown', BLINK.cd, ' s')] };
