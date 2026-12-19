@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Eon in the Ezreal slot, notes in people/Omie/designs/eon.md. Omie is making a mood board next, then ChatGPT images for the design, then Tripo for the model and rig. Help pick and judge at every step.
+Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Eon in the Ezreal slot, notes in people/Omie/designs/eon.md. Design picked (Midjourney, then a ChatGPT turnaround). Next: Omie puts the front view into Rodin, then Claude runs prep, scales head, hands and boots, and adds baking. Help pick and judge at every step.
 
 ## Needs from others
 

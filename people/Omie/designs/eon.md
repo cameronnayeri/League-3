@@ -28,6 +28,8 @@ Keeps the Ezreal stand-in's abilities, with these changes:
 - **Proportions:** a bit more stylized than League. Slightly bigger head, hands and boots, still lanky. Not chibi. Midjourney keeps copying the tall proportions, so they get set in the turnaround (ChatGPT, with numbers) or in 3D by scaling bones, which is easy.
 - **Colour:** keep the dark jacket. Fix readability later in painting (silver scarf, lighter shirt, rim of light), not by changing his look now.
 
+- **Turnaround:** refs/eon/sheet.png and front.png, made in ChatGPT. Clean A-pose, no bow. It ignored the proportions, so head, hands and boots get scaled up in 3D. The scarf hangs on different sides in the front and back views, so the 3D tool gets the front view only.
+
 ## Still open
 
 Jacket details, colours beyond the scarf, the shape of the starlight bow, faces and expressions.
