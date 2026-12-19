@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/win.js && node test/kits.js && node test/live.js && node test/netcheck.js 30 8"
+    "test": "node test/win.js && node test/kits.js && node test/live.js && node test/reach.js && node test/netcheck.js 30 8"
   },
   "dependencies": {
     "ws": "8.23.4"

@@ -13,7 +13,7 @@ a.stats.fix=a.stats.fixes=0;a.stats.big=0;const s0=a.stats.snaps;for(let i=0;i<4
 ok('corrections while spamming clicks',a.stats.fix/(a.stats.snaps-s0)<4,'average',(a.stats.fix/(a.stats.snaps-s0)).toFixed(2),'units per picture, biggest',a.stats.big.toFixed(0),', visible jumps',A.jump);
 console.log('     pictures per second',((a.stats.snaps-s0)/4.4).toFixed(0),'| others drawn',a.stats.delay.toFixed(0),'ms behind | jitter',a.stats.jit.toFixed(1),'| KB/s',(a.stats.bytes/1024/((performance.now()-t0)/1000)).toFixed(1));
 // walk both to the middle of the top lane and fight
-const path=async()=>{a.cmd({k:'move',x:-400,y:2130});b.cmd({k:'move',x:500,y:2130});for(let i=0;i<160;i++){await wait(100);if(Math.hypot(a.me.x+400,a.me.y-2130)<60&&Math.hypot(b.me.x-500,b.me.y-2130)<60)break}};await path();
+const path=async()=>{a.cmd({k:'move',x:-400,y:2130});b.cmd({k:'move',x:500,y:2130});for(let i=0;i<260;i++){await wait(100);if(Math.hypot(a.me.x+400,a.me.y-2130)<60&&Math.hypot(b.me.x-500,b.me.y-2130)<60)break}};await path();
 ok('both reached the lane',Math.hypot(a.me.x+400,a.me.y-2130)<100&&Math.hypot(b.me.x-500,b.me.y-2130)<100,Math.round(a.me.x),Math.round(a.me.y),'|',Math.round(b.me.x),Math.round(b.me.y));
 const foe=a.w.units.find(u=>u.kind==='champ'&&u!==a.me);ok('they see each other',!!foe&&foe.team===1,foe&&foe.name);
 A.ev.length=0;B.ev.length=0;const hp0=b.me.hp;a.stats.fix=a.stats.fixes=0;const s1=a.stats.snaps;for(let i=0;i<8;i++){const e=a.w.units.find(u=>u.kind==='champ'&&u!==a.me);if(!e)break;a.cmd({k:'attack',id:e.id});await wait(420);a.cmd({k:'move',x:a.me.x-(i%2?120:-60),y:a.me.y+(i%2?60:-60)});await wait(700)}

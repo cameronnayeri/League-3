@@ -49,7 +49,8 @@
     return ccw(out);
   }
 
-  function makeMap(p) {
+  function makeMap(p) { const m = plan(p); return p.gap > 0 ? widen(m, p.gap, p) : m; }
+  function plan(p) {
     const three = p.lanes === 3, mir = p.symmetry === 'mirror', notes = [];
     const R = name => rng(p.seed + '/' + name);
     const G = mir ? [[1, 1], [-1, 1], [1, -1], [-1, -1]] : [[1, 1], [-1, -1]];
@@ -372,6 +373,26 @@
       bounds: { x: Math.max(...pts.map(v => v.x)), y: Math.max(...pts.map(v => v.y)) },
       stats: { length: L / SPEED, side: laneLen / SPEED, across: -2 * full[full.length - 1].y / SPEED, small: camps.filter(c => c.type === 'small').length / 2, buff: camps.filter(c => c.type === 'buff').length / 2, boss: camps.filter(c => c.type === 'boss').length, wall: areaOf(walls) / (areaOf(jungle) || 1) }
     };
+  }
+
+  /* ---------- extra middle: the map is cut down the line halfway between the bases, the halves slide apart as they are,
+     and the new ground between them is filled. A pit and a river on the line stay where they are. ---------- */
+  function widen(m, g, p) {
+    const h = g / 2, far = 1e5, side = x => x < 0 ? -1 : 1, box = (a, b, c, d) => [P(a, b), P(c, b), P(c, d), P(a, d)], slide = (ps, s) => ps.map(a => a.map(v => P(v.x + s * h, v.y)));
+    const open = ps => { if (!ps.length) return ps; const L = bool('and', ps, [box(-far, -far, 0, far)]), R = bool('and', ps, [box(0, -far, far, far)]), mid = []; for (const a of ps) { const ys = []; a.forEach((u, i) => { const v = a[(i + 1) % a.length]; if (u.x > .05 !== v.x > .05) ys.push(u.y + (v.y - u.y) * (.05 - u.x) / (v.x - u.x)); }); ys.sort((x, y) => x - y); for (let i = 0; i + 1 < ys.length; i += 2) mid.push(box(-h - 1, ys[i], h + 1, ys[i + 1])); } return bool('or', slide(L, -1).concat(slide(R, 1), mid.map(ccw))); };
+    const middle = a => a.reduce((s, v) => P(s.x + v.x / a.length, s.y + v.y / a.length), P(0, 0)), still = m.camps.filter(c => Math.abs(c.x) < 1), far0 = v => Math.abs(v.x) < 1 ? v : Object.assign({}, v, { x: v.x + side(v.x) * h });
+    const part = ps => pieces(ps).flatMap(w => { const c = middle(w[0]), span = Math.min(...w[0].map(v => v.x)) < -1 && Math.max(...w[0].map(v => v.x)) > 1; if (still.some(k => dist(k, c) < k.r + 150)) return w; return span ? open(w) : slide(w, side(c.x)); });
+    const across = p.river === 'across', jungle = open(m.jungle), river = across ? m.river : open(m.river), clearings = m.clearings.map(a => { const c = middle(a); return Math.abs(c.x) < 5 ? a : slide([a], side(c.x))[0]; }), brush = part(m.brush); let walls = part(m.walls);
+    /* new rocks where the ground is new: what is left once every wall, clearing and the river has a path around it, broken up where it gets long */
+    const r0 = rng(p.seed + '/middle'), path = p.path, all = ps => m.sym.flatMap(g => ps.map(a => ccw(a.map(v => P(v.x * g[0], v.y * g[1]))))), keep = p.density / 100;
+    if (keep > 0) { const taken = bool('or', grow(walls, path).concat(grow(clearings, path * .7), river.length ? grow(river, 60) : [])); let free = bool('and', bool('not', jungle, taken), [box(-h - 500, -far, h + 500, far)]);
+      for (let n = 0; n < 3; n++) { const cuts = []; for (const w of pieces(free)) { const a = w[0], c = middle(a); let u = a[0], v = a[0]; for (const q of a) for (const t of a) if (dist(q, t) > dist(u, v)) { u = q; v = t; } const l = dist(u, v); if (l < p.rock * 1.35) continue; const t = Math.atan2(v.y - u.y, v.x - u.x) + Math.PI / 2 + (r0() - .5) * .7, k = (r0() - .5) * .25, o = P(c.x + (v.x - u.x) * k, c.y + (v.y - u.y) * k); cuts.push(capsule(P(o.x + Math.cos(t) * 1500, o.y + Math.sin(t) * 1500), P(o.x - Math.cos(t) * 1500, o.y - Math.sin(t) * 1500), path * .85, 2)); } if (!cuts.length) break; free = bool('not', free, pieces(free).length ? all(cuts) : []); }
+      free = bool('and', grow(grow(free, -75), 75), jungle); const rough = []; for (const w of pieces(free)) { if (areaOf(w) < 55000) continue; const c = middle(w[0]); if (c.x < 0 || (c.x === 0 && c.y < 0)) { if (r0() > keep + .25) continue; rough.push(w[0].flatMap((v, n) => { const z = w[0][(n + 1) % w[0].length], l = dist(v, z), out = [v]; if (l > 420) { const f = .35 + r0() * .3, q = P(v.x + (z.x - v.x) * f, v.y + (z.y - v.y) * f), d = dist(q, c) || 1, e = 25 + r0() * 45; out.push(P(q.x - (q.x - c.x) / d * e, q.y - (q.y - c.y) / d * e)); } return out; })); } }
+      walls = walls.concat(bool('or', all(rough))); }
+    const ground = open(m.ground), pts = ground.flat(), lanes = m.lanes.map(l => l.flatMap((v, i) => { const u = l[i - 1], out = []; if (u && u.x < -1 && v.x > 1) { const t = -u.x / (v.x - u.x), y = u.y + (v.y - u.y) * t; out.push(P(-h, y), P(h, y)); } if (Math.abs(v.x) < 1) { out.push(P(-h, v.y), P(0, v.y), P(h, v.y)); if (u && u.x > 1) out.reverse(); } else out.push(far0(v)); return out; }));
+    const made = Object.assign({}, m, { ground, bases: m.bases.map(a => slide([a], side(middle(a).x))[0]), jungle, river, walls, brush: brush.length && river.length && across ? bool('not', brush, river) : brush, clearings, camps: m.camps.map(far0), towers: m.towers.map(far0), lanes, reach: P(m.reach.x + h, m.reach.y), gap: g, pinReach: m.reach, bounds: { x: Math.max(...pts.map(v => v.x)), y: Math.max(...pts.map(v => v.y)) }, stats: { ...m.stats, length: m.stats.length + g / m.speed, side: m.stats.side + g / m.speed, wall: areaOf(walls) / (areaOf(jungle) || 1) } });
+    if (still.length) for (const reach of [200, 500, 900, 1400, 2000]) { if (sealed(made, made.walls) <= sealed(m, m.walls)) break; made.walls = scrap(bool('not', walls, still.flatMap(k => [-1, 1].map(s => ccw(capsule(P(0, k.y), P(s * (h + reach), k.y), path * 1.1, 3))))), 25000); } // a camp that got walled in gets a way out to both sides
+    return made;
   }
 
   /* ---------- terrain edits, laid over the generated walls, brush and river ----------
