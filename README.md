@@ -10,6 +10,21 @@ A small browser MOBA, three against three, with its own game server. Players onl
 
 Keep the window open while you play. The computer running it is the server. People on the same network can join with the address the window shows. For people elsewhere, see below.
 
+## Rooms
+
+Open rooms are listed on the front page, or join with a link or a four letter code. A room is one of two kinds:
+
+- **Match**: three against three, no tools. Bots can fill empty seats.
+- **Practice**: the same game with a side panel that everyone shares, or only the host. Every change reaches everyone at once.
+
+## The practice panel
+
+- **Practice**: gold, levels, teleport, no cooldowns, swap champion, dummies that stand or walk, bots that fight, waves, camps, bosses, towers, pause, speed, skip ahead and a damage meter.
+- **Numbers**: about 200 sliders, from tower range to item prices. Changed ones are marked. Copy and paste to keep a set.
+- **Map**: draw, erase, move or delete walls, brush and river while the game runs, mirrored across the map or not. Drag camps. Change lane width, towers per lane, jungle density and the rest of the map maker's settings live. Maps copy to and from the map maker.
+
+What you change stays in the room for the next match.
+
 ## Getting the lowest ping
 
 Ping is mostly distance to the server, so put it close to everyone.
@@ -37,6 +52,7 @@ For a rented server or a home server with Docker: `docker compose up -d --build`
 | `public/engine.js` | All the rules. Runs the same on the server and in the page |
 | `public/online.js` | The player's side of the connection |
 | `public/net.js` | The message format both sides share |
+| `public/panel.js` | The practice panel and the in-game map editor |
 | `public/game.js`, `public/page.html` | Drawing, controls and menus |
 | `public/maps.js`, `public/mapgen.js` | The maps |
 | `test/` | `npm test` plays a scripted match over a slow connection |

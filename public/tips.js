@@ -15,7 +15,7 @@ const ROWS = {
     e: [D(JX.e), F('Holds for', 1.5, ' s')], r: [D(JX.r, { n: 'At full distance', plus: 1.2 }), F('Plus', pc(JX.miss), '% of missing health'), F('Up close', 10, '% of the damage')] } };
 const GLOBAL = { 'ezreal.r': 1, 'jinx.r': 1 };
 root.Tips = { ROWS, value: (u, r, rank) => { const i = Math.min(r.v.length, Math.max(1, rank)) - 1; return r.now ? r.now(u, i) : r.v[i] + (r.ad || 0) * u.ad + (r.plus || 0) * (u.ad - u.def.ad) + (r.hp || 0) * u.max; },
-  get(u, k, cool) { const d = u.def;
+  num: null, get(u, k, cool) { const d = u.def, { BLINK, RUSH } = root.Tips.num || root.Moba;
     if (k === 'd') return { id: 'd', key: 'D', name: 'Blink', text: 'A short hop toward the cursor, even over walls.', rank: 1, rows: [F('Range', BLINK.len, ' units'), F('Cooldown', BLINK.cd, ' s')] };
     if (k === 'f') return { id: 'f', key: 'F', name: 'Rush', text: 'Run faster for a while.', rank: 1, rows: [F('Move speed', RUSH.up * 100, '% more'), F('Lasts', RUSH.dur, ' s'), F('Cooldown', RUSH.cd, ' s')] };
     const id = u.key + '.' + k, rows = [...ROWS[u.key][k]]; if (k === 'passive') return { id, key: 'Passive', name: d.passive[0], text: d.passive[1], rank: 1, rows };

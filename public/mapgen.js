@@ -378,8 +378,9 @@
      Each edit is stored once, as shares of the jungle's width and height, and repeated through the symmetry:
      { kind: 'add' | 'cut', on, line: [[u, v]...], w }   a pen stroke; on is wall, brush or river, and for cut also all
      { kind: 'shape', from: rings, rings }           a wall that was moved, reshaped or (no rings) deleted
-     rings: [{ hole, p: [[u, v]...] }] */
-  const copies = (m, ps) => m.sym.flatMap(g => ps.map(a => { const c = a.map(v => P(v.x * g[0], v.y * g[1])); return g[0] * g[1] < 0 ? c.reverse() : c; }));
+     rings: [{ hole, p: [[u, v]...] }]
+     one: 1 leaves out the mirrored copies. free: 1 lets a drawn wall stand in a lane or a clearing. */
+  const copies = (m, ps, one) => (one ? [[1, 1]] : m.sym).flatMap(g => ps.map(a => { const c = a.map(v => P(v.x * g[0], v.y * g[1])); return g[0] * g[1] < 0 ? c.reverse() : c; }));
   const real = (m, pts) => pts.map(([u, v]) => P(u * m.reach.x, v * m.reach.y));
   const share = (m, pts) => pts.map(v => [v.x / m.reach.x, v.y / m.reach.y]);
   function solid(m, rings) {
@@ -390,7 +391,7 @@
     const a = real(m, e.line), n = m.round ? 8 : 3, caps = [];
     if (a.length === 1) caps.push(capsule(a[0], a[0], e.w, n));
     for (let i = 1; i < a.length; i++) caps.push(capsule(a[i - 1], a[i], e.w, n));
-    return bool('or', copies(m, caps).map(ccw));
+    return bool('or', copies(m, caps, e.one).map(ccw));
   }
   /* separate walls, each with its holes: [[outer, hole, hole], ...] */
   function pieces(walls) {
@@ -401,22 +402,24 @@
   const hit = (a, q) => { let c = false; for (let i = 0, j = a.length - 1; i < a.length; j = i++) { const u = a[i], v = a[j]; if (u.y > q.y !== v.y > q.y && q.x < (v.x - u.x) * (q.y - u.y) / (v.y - u.y) + u.x) c = !c; } return c; };
   const scrap = (ps, min) => pieces(ps).filter(a => areaOf(a) > min).flat();
   function apply(m, t, e) {
-    let { walls, brush, river } = t;
+    let { walls, brush, river, free = [] } = t;
     if (e.kind === 'shape') {
-      const from = bool('or', copies(m, solid(m, e.from)));
+      const from = bool('or', copies(m, solid(m, e.from), e.one)), open = free.length ? pieces(free).filter(a => areaOf(bool('and', a, from)) < .5 * areaOf(a)).flat() : free;
       const left = pieces(walls).filter(a => areaOf(bool('and', a, from)) < .5 * areaOf(a)).flat(), rest = scrap(bool('not', left, grow(from, 12)), 25000);
-      const now = e.rings.length ? copies(m, solid(m, e.rings)) : [];
-      return { walls: now.length ? bool('or', rest, now) : rest, brush, river };
+      const now = e.rings.length ? copies(m, solid(m, e.rings), e.one) : [];
+      if (e.free) return { walls: rest, brush, river, free: now.length ? bool('or', open, bool('not', bool('and', now, m.ground), m.bases)) : open };
+      return { walls: now.length ? bool('or', rest, now) : rest, brush, river, free: open };
     }
     const on = e.on || (e.kind === 'add' ? 'wall' : 'all'), off = (ps, st, min) => ps.length ? scrap(bool('not', ps, st), min) : ps;
     if (e.kind === 'cut') {
       const st = stroke(m, e), hits = k => on === 'all' || on === k;
-      return { walls: hits('wall') ? off(walls, st, 9000) : walls, brush: hits('brush') ? off(brush, st, 6000) : brush, river: hits('river') ? off(river, st, 6000) : river };
+      return { walls: hits('wall') ? off(walls, st, 9000) : walls, brush: hits('brush') ? off(brush, st, 6000) : brush, river: hits('river') ? off(river, st, 6000) : river, free: hits('wall') ? off(free, st, 9000) : free };
     }
     /* paint: the new terrain replaces whatever was under it. Walls stay in the jungle, brush and water stay out of the bases */
+    if (on === 'wall' && e.free) { const st = bool('not', bool('and', stroke(m, e), m.ground), m.bases); return st.length ? { walls, free: free.length ? bool('or', free, st) : st, brush: off(brush, st, 6000), river } : t; }
     const st = on === 'wall' ? bool('and', stroke(m, e), m.jungle) : bool('not', bool('and', stroke(m, e), m.ground), m.bases);
     const lay = (k, ps, min) => on === k ? (ps.length ? bool('or', ps, st) : st) : off(ps, st, min);
-    return st.length ? { walls: lay('wall', walls, 9000), brush: lay('brush', brush, 6000), river: lay('river', river, 6000) } : t;
+    return st.length ? { walls: lay('wall', walls, 9000), brush: lay('brush', brush, 6000), river: lay('river', river, 6000), free: on === 'wall' ? free : off(free, st, 9000) } : t;
   }
   /* returns the fields of m that edits change; keeps finished steps so only the latest edit is worked out again */
   function editMap(m, edits) {
@@ -424,7 +427,7 @@
     edits.forEach((e, i) => { const k = JSON.stringify(e); if (!steps[i] || steps[i].k !== k) { steps.length = i; steps[i] = { k, t: apply(m, t, e) }; } t = steps[i].t; });
     steps.length = edits.length;
     if (!edits.length) return { ...t, stats: m.stats, sealed: 0 };
-    const walls = scrap(bool('and', bool('not', t.walls, m.clearings), m.jungle), 9000);
+    let walls = scrap(bool('and', bool('not', t.walls, m.clearings), m.jungle), 9000); if (t.free && t.free.length) walls = bool('or', walls.concat(t.free));
     const brush = t.brush.length ? scrap(bool('not', t.brush, walls.concat(m.clearings)), 6000) : [];
     return { walls, brush, river: t.river, stats: { ...m.stats, wall: areaOf(walls) / (areaOf(m.jungle) || 1) }, sealed: sealed(m, walls) };
   }
@@ -470,6 +473,12 @@
     const b = (i1 - i0 + n) % n; walk(i0, i0 + b); walk(i0 + b, i0 + n);
     const out = a.filter((_, i) => keep[i]); return out.length > 2 ? out : a;
   }
-  root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real;
-  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, share, real, pieces }); }
+  /* the wall under a point as an edit, for dragging or deleting inside the game. A wall without a twin across the map is handled alone */
+  function grabWall(m, walls, q, mirror) {
+    const w = pieces(walls).find(a => hit(a[0], q) && !a.slice(1).some(h => hit(h, q))); if (!w) return null; const size = areaOf(w), jail = areaOf(bool('and', w, m.jungle)) < .97 * size;
+    const twins = m.sym.every(g => areaOf(bool('and', walls, w.map(a => { const c = a.map(v => P(v.x * g[0], v.y * g[1])); return g[0] * g[1] < 0 ? c.reverse() : c; }))) > .85 * size), to = ps => ps.map(a => ({ hole: area2(a) < 0, p: share(m, a) })), one = !mirror || !twins;
+    if (one) return { from: to(w), rings: to(w), one: 1, free: jail ? 1 : 0 }; const k = pickWall(m, walls, q, 35); return { from: k.from, rings: k.full, mx: k.mx, my: k.my, spin: k.spin, free: jail ? 1 : 0 };
+  }
+  root.grabWall = grabWall; root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real;
+  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces }); }
 })(typeof window !== 'undefined' ? window : globalThis);
