@@ -5,12 +5,12 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 ## How Cameron works
 
 - Claude pushes only to the `Cameron` branch, never to `main` or to anyone else's.
-- Design lead. No em dashes in any writing.
+- No em dashes in any writing.
 - Explain things in plain words, short, one step at a time.
 
 ## Now
 
-Getting the server, the four branches and everyone's CLAUDE.md set up.
+Server and branches are set up. Next: merge this into `main` so Omie and Clug get their own files.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Online test no longer fails by chance
 - 2026-12-19: Everyone has their own CLAUDE.md in people/, and the one at the top is shared
 - 2026-12-19: Added CLAUDE.md, these notes and automatic pushing
 - 2026-12-19: Hosting, with every branch on its own link
