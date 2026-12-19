@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Corvin in the Ezreal slot, brief and image prompts in people/Omie/designs/corvin.md. Waiting on Omie's design sheet and 3D draft. His kit changes are written there too, not built yet.
+Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Eon in the Ezreal slot, notes in people/Omie/designs/eon.md. Omie is making a mood board next, then ChatGPT images for the design, then Tripo for the model and rig. Help pick and judge at every step.
 
 ## Needs from others
 
@@ -32,6 +32,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon replaces Corvin as the design for the Ezreal slot: a boy with the power of a fallen star, a bow made of light
 - 2026-12-19: Budget raised to 10000 triangles and 2048 pixel pictures. Design brief for Corvin, the original champion for the Ezreal slot
 - 2026-12-19: Drawing moved to three.js. Outline only around characters, flat colour, and a Blender pipeline (npm run prep) that turns any model into a game file
 - 2026-12-19: Lab split into Character, Animation and Play. Rounded heads, elbows and knees, ink outlines, keyframe animations on a timeline
