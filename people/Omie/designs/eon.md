@@ -21,6 +21,13 @@ Keeps the Ezreal stand-in's abilities, with these changes:
 - **E:** a blink with a short channel, like Flash. No damage bolt. Can be used during any other ability, which carries on from the new spot.
 - **R:** reaches across the map only when W has empowered it.
 
+## Picked so far
+
+- **Base image:** refs/eon/0_1.jpeg (kept on Omie's computer only). Dark cropped leather moto jacket with rolled sleeves, fingerless gloves, belt with pouches, tall boots, torn scarf, hair over one eye.
+- **Not:** a brown jacket and round baby face (refs/eon/0_2.png). Too young, too generic, and too close to the explorer look of the Riot character this slot replaces.
+- **Proportions:** a bit more stylized than League. Slightly bigger head, hands and boots, still lanky. Not chibi.
+- **Colour:** keep the dark jacket. Fix readability later in painting (silver scarf, lighter shirt, rim of light), not by changing his look now.
+
 ## Still open
 
 Jacket details, colours beyond the scarf, the shape of the starlight bow, faces and expressions.
