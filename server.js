@@ -10,7 +10,7 @@ const PORT = +process.env.PORT || 8787, SIZE = 3, log = (...a) => console.log(ne
 /* ---------- the page ---------- */
 const BUILD = process.env.BUILD_BRANCH ? { branch: process.env.BUILD_BRANCH, commit: process.env.BUILD_COMMIT || '', note: process.env.BUILD_NOTE || '' } : null; // filled in by deploy/moba
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2' }, files = {};
-for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'models.js', 'commit-mono.woff2']) files['/' + f] = fs.readFileSync(here(f));
+for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'models.js', 'anims.js', 'commit-mono.woff2']) files['/' + f] = fs.readFileSync(here(f));
 files['/lab'] = fs.readFileSync(here('lab.html')); // the model lab
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 const tags = {}, zipped = {}; for (const k in files) { tags[k] = '"' + crypto.createHash('sha1').update(files[k]).digest('hex').slice(0, 16) + '"'; if (!k.endsWith('woff2')) zipped[k] = zlib.gzipSync(files[k]); }
