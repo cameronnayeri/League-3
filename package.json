@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/win.js && node test/kits.js && node test/live.js && node test/reach.js && node test/cast.js && node test/cast2.js && node test/snorkel-online.js 30 8 && node test/netcheck.js 30 8",
+    "test": "node test/win.js && node test/kits.js && node test/live.js && node test/reach.js && node test/cast.js && node test/cast2.js && node test/cast3.js && node test/snorkel-online.js 30 8 && node test/netcheck.js 30 8",
     "push": "node tools/push.js",
     "watch": "node tools/push.js --watch",
     "news": "node tools/push.js --start"

@@ -20,9 +20,10 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 Trying out a lot of new champions. They are all here to be judged, so expect some to be cut or changed. Waiting for Cameron's go-ahead to merge into `main`.
 
-- **Most champions live in `public/champs.js` (the simple set) and `public/champs2.js` (the stronger, more complex set)**, one block each, with a guide at the top. Cameron found the first set a bit too simple, so new ones should lean toward the second. Adding one means a block there, a figure in `public/looks.js` and five pictures in `public/icons.js`. Cards, sliders and bots are made from the block by themselves.
+- **Most champions live in `public/champs.js` (the simple set), `public/champs2.js` (stronger, more complex) and `public/champs3.js` (the wild set)**, one block each, with a guide at the top. Cameron found the first set a bit too simple, so new ones should lean toward the other two. Adding one means a block there, a figure in `public/looks.js` and five pictures in `public/icons.js`. Cards, sliders and bots are made from the block by themselves.
 - `public/looks.js` draws the figures, their shots, ground areas and bursts.
-- `test/cast.js` and `test/cast2.js` check every ability.
+- `test/cast.js`, `test/cast2.js` and `test/cast3.js` check every ability.
+- Mirra can turn into any enemy champion (`morph` in `engine.js`). A champion that keeps its own extra fields on the unit should add their names to `CLEAN` there, so they do not leak into the next form.
 - Snorkel (`snork`) is older and sits in `engine.js`: damage is `SK`, the rest is `CHAMPS.snork.kit`.
 - New champions should not depend on catching gold. That mechanic may go.
 
@@ -34,6 +35,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: 13 more, the wild ones: Gambit, Hinge, Boo, Puff, Mirra, Polo, Dab, Tilt, Dusk, Vend, Goop, Noodle, Poppet
 - 2026-12-19: 13 more, stronger and more complex: Fern, Tock, Salvo, Nib, Scoop, Crease, Gulp, Chirp, Grub, Bandit, Clobber, Apollo, Sir Cluck
 - 2026-12-19: 13 new champions: Gill, Hob, Crumb, Omen, Tangle, Quill, Bicker, Hollow, Marge, Mr. Coo, Thimble, Beacon, Pip and Lug
 - 2026-12-19: Snorkel: W is a field that boosts his abilities, sniper shot goes global through it, Q waits .6 s between shots, longer E splash, Goggles 3 seconds
