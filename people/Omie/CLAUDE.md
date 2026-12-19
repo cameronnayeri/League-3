@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Moved to three.js and real meshes. The pipeline works end to end with a test figure. First real champion: Eon in the Ezreal slot, notes in people/Omie/designs/eon.md. Design picked (Midjourney, then a ChatGPT turnaround). Eon version A (about 6.5 heads) is through Rodin and prep, kept local (public/assets/eon_* is gitignored until Omie decides whether his models may be public). The 4 head version is on hold. Next: rigging in Mixamo (eon for mixamo.fbx was put in Downloads), then idle and run clips through prep. Help pick and judge at every step.
+Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Step 1: Omie makes low poly pictures in ChatGPT (4 and 5 heads) and agrees the look with Cameron. Then Rodin's Smart Low-Poly mode (Tripo as backup), prep with a small budget, and retro switches in the lab. Rigging tool decided later (Tripo, AccuRIG, Cascadeur or a Blender script, not necessarily Mixamo).
 
 ## Needs from others
 
@@ -32,6 +32,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon's look restarts as stylized low poly. Squeezing the realistic model to 1300 triangles proved the style has to come from the picture and the 3D tool, not from cutting
 - 2026-12-19: Smarter prep: the head and hair keep 40 percent of the triangles, and the picture is copied onto a new layout where the head gets far more room
 - 2026-12-19: First real model through the pipeline (Eon, from Rodin), kept on Omie's computer for now. Pipeline can add a picture to models without one, and saves pictures as JPEG
 - 2026-12-19: Eon replaces Corvin as the design for the Ezreal slot: a boy with the power of a fallen star, a bow made of light
