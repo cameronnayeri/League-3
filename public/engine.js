@@ -507,6 +507,7 @@ function World(mapSettings, opt = {}) {
   w.tool = (u, c) => { sink = later; try { return tool(u, c) || ''; } finally { sink = null; } };
   function tool(u, c) { const O = w.opt, on = k => c.v == null ? !O[k] : !!c.v; switch (c.a) {
     case 'gold': u.gold += c.n || 1000; return; case 'level': { const keep = u.lock, to = Math.min(18, c.n > 1 ? c.n : u.level + 1); u.lock = false; if (u.level >= 18) return 'You are already level 18'; while (u.level < to) learn(u, (xpFor(u.level) - u.xp) * 100 / Math.max(1, rules.xp)); u.lock = keep; return; }
+    case 'six': unmorph(u); Object.assign(u, { level: 6, xp: 0, pts: 0, rank: { q: 3, w: 1, e: 1, r: 1 } }); for (const k in u.cd) u.cd[k] = 0; refresh(u); if (!u.dead) u.hp = u.max; emit('rank', { u, a: 'q' }); return;
     case 'refill': u.hp = u.max; for (const k in u.cd) u.cd[k] = 0; return; case 'revive': if (!u.dead) return 'You are not dead'; u.respawn = 0; return;
     case 'free': u.free = c.v == null ? !u.free : !!c.v; if (u.free) for (const k in u.cd) u.cd[k] = 0; return; case 'god': u.god = c.v == null ? !u.god : !!c.v; if (u.god) u.hp = u.max; return; case 'lock': u.lock = c.v == null ? !u.lock : !!c.v; return;
     case 'port': { if (u.dead) return 'You are dead. Press Revive first'; const q = nearFree(n, c.x, c.y), from = { x: u.x, y: u.y }; Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, buf: null, sbuf: null, recall: 0 }); emit('blink', { u, from, port: 1 }); return; }

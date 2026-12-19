@@ -35,6 +35,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Practice button, Level 6, abilities ready: level 6 with Q at 3 and the rest at 1
 - 2026-12-19: 13 more, the wild ones: Gambit, Hinge, Boo, Puff, Mirra, Polo, Dab, Tilt, Dusk, Vend, Goop, Noodle, Poppet
 - 2026-12-19: 13 more, stronger and more complex: Fern, Tock, Salvo, Nib, Scoop, Crease, Gulp, Chirp, Grub, Bandit, Clobber, Apollo, Sir Cluck
 - 2026-12-19: 13 new champions: Gill, Hob, Crumb, Omen, Tangle, Quill, Bicker, Hollow, Marge, Mr. Coo, Thimble, Beacon, Pip and Lug
