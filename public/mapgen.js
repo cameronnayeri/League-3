@@ -471,7 +471,7 @@
     const fill = (ps, val) => { for (let j = -ny; j <= ny; j++) { const y = j * d + .37, xs = []; for (const a of ps) for (let i = 0, k = a.length - 1; i < a.length; k = i++) { const u = a[i], v = a[k]; if (u.y > y !== v.y > y) xs.push((v.x - u.x) * (y - u.y) / (v.y - u.y) + u.x); }
       xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] / d); x * d <= xs[i + 1]; x++) if (x >= -nx && x <= nx) grid[(j + ny) * W + x + nx] = val; } };
     fill(m.ground, 1); fill(grow(walls, 55, true), 0);
-    const id = v => (Math.round(v.y / d) + ny) * W + Math.round(v.x / d) + nx, go = [id(m.towers[0])], seen = new Uint8Array(grid.length);
+    const id = v => (Math.round(v.y / d) + ny) * W + Math.round(v.x / d) + nx, go = [id(m.towers[0] || m.pads[0])], seen = new Uint8Array(grid.length);
     while (go.length) { const c = go.pop(); if (seen[c] || !grid[c]) continue; seen[c] = 1; go.push(c + 1, c - 1, c + W, c - W); }
     return m.camps.filter(c => !seen[id(c)]).length;
   }
