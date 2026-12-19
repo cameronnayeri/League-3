@@ -6,7 +6,10 @@
 setup() {
   set -e; export DEBIAN_FRONTEND=noninteractive
   local repo="${REPO:-https://github.com/cameronnayeri/League-3}"
-  apt-get update -q; apt-get install -yq docker.io git curl
+  export HOME="${HOME:-/root}"
+  # a new server may still be updating itself, so wait for it and try a few times
+  local i; for i in 1 2 3 4 5; do apt-get -o DPkg::Lock::Timeout=300 update -q && apt-get -o DPkg::Lock::Timeout=300 install -yq docker.io git curl && break; [ "$i" = 5 ] && { echo 'Ubuntu could not install Docker'; exit 1; }; sleep 15; done
+  systemctl enable -q --now docker
   if [ ! -f /swapfile ]; then fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab || true; fi
   mkdir -p /opt/moba/branches /opt/moba/state /opt/moba/caddy
   local ip domain secure; ip="$(curl -fs4 --max-time 10 https://api.ipify.org || hostname -I | awk '{print $1}')"
