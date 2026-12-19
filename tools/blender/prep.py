@@ -29,6 +29,7 @@ ap.add_argument('--share', default='40,12', help='percent of the triangles kept 
 ap.add_argument('--even', action='store_true', help='cut every part evenly instead (the old way)')
 ap.add_argument('--face', type=float, default=2.2, help='how much bigger the head is drawn in the new picture layout. 1 is even, 2.2 gives it about 5 times the space')
 ap.add_argument('--keep-picture', action='store_true', help='keep the original picture layout instead of making a new one')
+ap.add_argument('--colors', type=int, default=0, help='round every colour of the picture to this many levels per channel, for a limited palette. 0 leaves it')
 ap.add_argument('--note', default='')
 a = ap.parse_args(argv)
 
@@ -184,12 +185,17 @@ for img in bpy.data.images:
   w, h = img.size
   if w and h:
     if max(w, h) > a.tex: f = a.tex / max(w, h); img.scale(max(1, round(w * f)), max(1, round(h * f)))
+    if a.colors > 1:  # a limited palette: each channel rounded to a few levels
+      px = list(img.pixels); n = a.colors - 1
+      for i in range(len(px)):
+        if i % 4 != 3: px[i] = round(px[i] * n) / n
+      img.pixels[:] = px
     biggest = max(biggest, *img.size); img.pack()
 
 # 6. save and list
 out = os.path.join(OUT, a.name + '.glb')
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=True, export_yup=True, export_image_format='JPEG', export_image_quality=92)
+bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=True, export_yup=True, export_image_format='JPEG' if a.tex > 512 else 'AUTO', export_image_quality=92)  # small pixel pictures stay PNG, so every pixel stays crisp
 clips = sorted({t.name for t in (rig.animation_data.nla_tracks if rig and rig.animation_data else [])})
 info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'note': a.note }
 json.dump(info, open(os.path.join(OUT, a.name + '.json'), 'w'), indent=1)  # the server lists every model from these

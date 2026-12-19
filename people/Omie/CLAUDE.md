@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Step 1: Omie makes low poly pictures in ChatGPT (4 and 5 heads) and agrees the look with Cameron. Then Rodin's Smart Low-Poly mode (Tripo as backup) and prep with a small budget. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt). Rigging tool decided later (Tripo, AccuRIG, Cascadeur or a Blender script, not necessarily Mixamo).
+Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Picture done in Midjourney with the house style prompt. Rodin Clean Topology, Tri, lowest faces, De-light on, Face Restore off gave a 780 triangle Eon (eon_px256 locally, 256 pixel picture). Next: rigging, trying Rodin's own rig first. Then Rodin's Smart Low-Poly mode (Tripo as backup) and prep with a small budget. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt). Rigging tool decided later (Tripo, AccuRIG, Cascadeur or a Blender script, not necessarily Mixamo).
 
 ## Needs from others
 
@@ -32,6 +32,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Low poly Eon from Rodin (Clean Topology, 780 triangles). Prep can shrink pictures to crisp pixels and limit colours (--tex 256 --colors N); small pictures stay PNG
 - 2026-12-19: Retro look section in the lab: lower resolution, corners snapped to pixels, warped textures, fewer colours and dither, each with its own control and all off by default
 - 2026-12-19: Eon's look restarts as stylized low poly. Squeezing the realistic model to 1300 triangles proved the style has to come from the picture and the 3D tool, not from cutting
 - 2026-12-19: Smarter prep: the head and hair keep 40 percent of the triangles, and the picture is copied onto a new layout where the head gets far more room
