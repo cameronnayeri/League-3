@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model lab</title>
+<style>
+@font-face{font-family:"Commit Mono";src:url(commit-mono.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#000;--fg:#f4f4f4;--mut:#9a9a9a;--blu:#3b5bff;--yel:#ffd60a;--w:1.5px}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--fg);font:400 14px/20px "Commit Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit;margin:0;border:0;border-radius:0;background:none;padding:0;outline:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c:active{cursor:grabbing}
+#side{position:fixed;left:12px;top:12px;bottom:12px;width:350px;background:rgb(0 0 0/.88);outline:var(--w) solid var(--mut);overflow-y:auto;padding:4px 14px 18px;scrollbar-width:thin}
+h1{font:inherit;font-size:20px;margin:12px 0 2px}h3{margin:16px 0 8px;font:inherit;color:var(--mut);display:flex;gap:10px;align-items:center}h3::after{content:"";flex:1;height:var(--w);background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px);opacity:.6}
+p{margin:6px 0}.mut{color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:2px 16px}.seg button{height:28px;cursor:pointer}.seg button:hover{box-shadow:inset 0 -1.5px var(--mut)}.seg .on{box-shadow:inset 0 -2px var(--fg)!important}
+.row{display:grid;grid-template-columns:9ch 1fr 6ch;gap:8px;align-items:center;min-height:26px}.row output{text-align:right;color:var(--mut)}
+input[type=range]{width:100%;height:22px;accent-color:var(--blu)}select{outline:var(--w) dashed var(--mut);outline-offset:-1.5px;height:26px;padding:0 6px;background:#000}
+.parts{display:flex;flex-wrap:wrap;gap:4px}.parts button{padding:2px 7px;outline:var(--w) dashed var(--mut);outline-offset:-1.5px;cursor:pointer;font-size:13px}.parts button:hover{outline-style:solid}.parts .on{background:var(--yel);color:#000;outline:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.cols label{display:flex;align-items:center;gap:8px;font-size:13px}input[type=color]{width:28px;height:20px;padding:0;border:0;background:none;cursor:pointer}
+textarea{width:100%;height:220px;resize:vertical;font-size:12px;line-height:16px;white-space:pre;outline:var(--w) dashed var(--mut);outline-offset:-1.5px;padding:6px;user-select:text}textarea:focus{outline-style:solid}textarea.bad{outline-color:#ff3b2f}
+.btn{height:32px;padding:0 12px;outline:var(--w) dashed var(--fg);outline-offset:-1.5px;cursor:pointer}.btn:hover{outline-style:solid}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#px{image-rendering:pixelated;cursor:crosshair;outline:var(--w) solid var(--mut);display:block;margin:6px 0}.inks{display:flex;flex-wrap:wrap;gap:4px}.inks button{width:26px;height:26px;outline:var(--w) solid #000;cursor:pointer;font-size:11px;color:#000}.inks .on{outline:3px solid var(--yel)}
+#err{color:#ff3b2f;font-size:13px}#err:empty{display:none}
+#hint{position:fixed;right:16px;bottom:12px;color:var(--mut);text-align:right;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<aside id="side">
+ <h1>Model lab</h1><p class="mut">Pick a model, then a part. Sliders change it live. Copy recipe when it looks right and paste it into models.js, or hand it to Claude.</p>
+ <h3>Model</h3><div class="seg" id="keys"></div>
+ <h3>Show</h3><div class="seg" id="views"></div><div class="seg" id="moves" style="margin-top:4px"></div><div class="seg" id="teams" style="margin-top:4px"></div>
+ <p class="mut" id="stats"></p>
+ <h3>Parts</h3><div class="parts" id="parts"></div><div id="edit"></div>
+ <h3>Colours</h3><div class="cols" id="cols"></div>
+ <div id="texsec"></div>
+ <h3>Recipe</h3><textarea id="rec" spellcheck="false"></textarea><div id="err"></div>
+ <div class="btns"><button class="btn" id="copy">Copy recipe</button><button class="btn" id="reset">Undo my changes</button></div>
+</aside>
+<div id="hint">Drag to turn the camera. Wheel zooms.</div>
+<script src="gfx.js"></script><script src="models.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+const cv = $('c'), R = Gfx.create(cv); if (!R) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:40% 0;text-align:center">This browser has no WebGL2, so the lab cannot draw.</p>'); return; }
+const clone = v => JSON.parse(JSON.stringify(v)), KEYS = Object.keys(Models), NAMES = { scout: 'Scout (Ezreal slot)' };
+const Q = new URLSearchParams(location.search), S = { key: 'scout', team: 0, move: 'idle', view: 'game', scene: true, part: -1, ink: '.', yaw: .5, pitch: .35, dist: 520, zoom: 1 }; for (const k of ['key', 'view', 'move']) if (Q.get(k)) S[k] = Q.get(k); if (Q.get('map') === 'off') S.scene = false; if (Q.get('yaw')) S.yaw = +Q.get('yaw'); if (Q.get('dist')) S.dist = +Q.get('dist'); if (!Models[S.key]) S.key = 'scout';
+const rec = {}, built = {}; for (const k of KEYS) { rec[k] = clone(Models[k]); try { const s = localStorage['lab.' + k]; if (s) rec[k] = JSON.parse(s); } catch {} }
+const model = (k, team = 0) => { const id = k + team; if (!built[id]) built[id] = R.model(rec[k], team); return built[id]; };
+const changed = (k, keepText) => { for (const t of [0, 1]) if (built[k + t]) { R.drop(built[k + t]); delete built[k + t]; } try { localStorage['lab.' + k] = JSON.stringify(rec[k]); } catch {} if (!keepText) text(); stats(); };
+
+/* ---------- the floating piece of map ---------- */
+const rnd = Gfx.rng(7), lump = (n, cells, seed) => { const r = Gfx.rng(seed), g = Array.from({ length: cells * cells }, r), c = n / cells; return (x, y) => { const gx = x / c, gy = y / c, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, at = (i, j) => g[((j % cells + cells) % cells) * cells + ((i % cells + cells) % cells)], s = v => v * v * (3 - 2 * v); return (at(x0, y0) * (1 - s(fx)) + at(x0 + 1, y0) * s(fx)) * (1 - s(fy)) + (at(x0, y0 + 1) * (1 - s(fx)) + at(x0 + 1, y0 + 1) * s(fx)) * s(fy); }; };
+const tile = (pal, seed, spots) => { const n = 32, a = lump(n, 4, seed), b = lump(n, 16, seed + 1), r = Gfx.rng(seed + 2); return R.texture(Gfx.paint(n, n, (x, y) => { if (spots && r() < spots[0]) return spots[1]; const v = a(x, y) * .6 + b(x, y) * .4; return pal[Math.min(pal.length - 1, Math.floor(v * v * pal.length * 1.25))]; }), true); };
+const strata = (pal, seed) => { const n = 32, a = lump(n, 8, seed), r = Gfx.rng(seed + 3); return R.texture(Gfx.paint(n, n, (x, y) => { const v = (Math.sin((y + a(x, y) * 6) * .55) * .5 + .5) * .7 + r() * .3; return pal[Math.min(pal.length - 1, Math.floor(v * pal.length))]; }), true); };
+const T = { grass: tile(['#4d8a35', '#5a9a3c', '#67a843', '#75b54b'], 11, [.03, '#8cc75a']), lip: tile(['#3d6f2c', '#4a7f33', '#3a5f2a'], 15), lane: tile(['#9b7d55', '#a98a5f', '#b7986b', '#c4a67a'], 21, [.04, '#d9cdb0']), rock: strata(['#4b3f36', '#5c4d40', '#6c5b4b', '#7b6a57'], 31) };
+function island() { const N = 64, RR = 1350, edge = [], top = Gfx.Geo(), lane = Gfx.Geo(), lip = Gfx.Geo(), rock = Gfx.Geo(), white = [1, 1, 1], uv = (x, y) => [x / 320, y / 320];
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = RR * (1 + .07 * Math.sin(3 * a + 1) + .05 * Math.sin(7 * a + 2) + (rnd() - .5) * .05); edge.push([Math.cos(a) * r, Math.sin(a) * r * .8]); }
+  const rad = (x, y) => { const a = (Math.atan2(y / .8, x) / (Math.PI * 2) + 1) % 1 * N, i = Math.floor(a) % N, j = (i + 1) % N, f = a - Math.floor(a); return Math.hypot(edge[i][0] * (1 - f) + edge[j][0] * f, (edge[i][1] * (1 - f) + edge[j][1] * f) / .8); };
+  const K = 4; for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, p = (e, s) => [e[0] * s, e[1] * s, 0], a = p(edge[i], k / K), b = p(edge[j], k / K), c = p(edge[j], (k + 1) / K), d = p(edge[i], (k + 1) / K);
+    if (k === 0) top.tri(a, c, d, uv(a[0], a[1]), uv(c[0], c[1]), uv(d[0], d[1]), white, -1); else top.quad(a, b, c, d, white, -1, [a, b, c, d].map(v => uv(v[0], v[1]))); }
+  const dir = [.84, .54], nx = -dir[1], ny = dir[0], pts = []; for (let s = -1700; s <= 1700; s += 85) { const w = 190 + Math.sin(s * .01) * 22 + (rnd() - .5) * 26, cx = dir[0] * s + nx * Math.sin(s * .002) * 90, cy = dir[1] * s + ny * Math.sin(s * .002) * 90;
+    const L = [cx + nx * w, cy + ny * w, 1.2], Rr = [cx - nx * w, cy - ny * w, 1.2]; if (Math.hypot(L[0], L[1] / .8) < rad(L[0], L[1]) - 30 && Math.hypot(Rr[0], Rr[1] / .8) < rad(Rr[0], Rr[1]) - 30) pts.push([L, Rr]); }
+  for (let i = 0; i + 1 < pts.length; i++) { const [a, d] = pts[i], [b, c] = pts[i + 1]; lane.quad(a, b, c, d, white, -1, [a, b, c, d].map(v => uv(v[0], v[1]))); }
+  const lev = [[0, 1], [-34, 1.0], [-150, .93], [-330, .78], [-560, .52], [-800, .2]], ring = lev.map(([z, s], k) => edge.map(e => { const j = k ? 1 + (rnd() - .5) * .12 : 1; return [e[0] * s * j, e[1] * s * j, z + (k > 1 ? (rnd() - .5) * 40 : 0)]; }));
+  let per = 0; const us = [0]; for (let i = 0; i < N; i++) { per += Math.hypot(edge[(i + 1) % N][0] - edge[i][0], edge[(i + 1) % N][1] - edge[i][1]); us.push(per / 320); }
+  for (let k = 0; k + 1 < lev.length; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = ring[k][i], b = ring[k][j], c = ring[k + 1][j], d = ring[k + 1][i], v0 = -lev[k][0] / 320, v1 = -lev[k + 1][0] / 320; (k ? rock : lip).quad(a, b, c, d, white, -1, [[us[i], v0], [us[i + 1], v0], [us[i + 1], v1], [us[i], v1]]); }
+  const tip = [0, 0, -1050], last = ring[lev.length - 1]; for (let i = 0; i < N; i++) rock.tri(last[i], last[(i + 1) % N], tip, [us[i], 2.5], [us[i + 1], 2.5], [(us[i] + us[i + 1]) / 2, 3.3], white, -1);
+  return { model: R.mesh([{ v: top.v, tex: T.grass }, { v: lane.v, tex: T.lane }, { v: lip.v, tex: T.lip }, { v: rock.v, tex: T.rock }]), rad }; }
+const land = island(), plate = R.model({ parts: [{ s: 'cyl', at: [0, 0, -8], r: 150, h: 16, n: 12, c: '#2b3140' }] });
+const along = (s, o) => [.84 * s - .54 * o, .54 * s + .84 * o], toward = (a, b) => Math.atan2(-(b[0] - a[0]), b[1] - a[1]);
+const CAST = [{ k: 'scout', team: 0, s: 1.35, at: along(-120, -20), look: along(300, 0), home: true }, { k: 'minion', team: 0, s: 1, at: along(150, -70), look: along(260, -60), fight: 0 }, { k: 'minion', team: 0, s: 1, at: along(165, 65), look: along(255, 70), fight: .4 },
+  { k: 'minion', team: 1, s: 1, at: along(260, -60), look: along(150, -70), fight: .2 }, { k: 'minion', team: 1, s: 1, at: along(255, 70), look: along(165, 65), fight: .7 }, { k: 'minion', team: 1, s: 1, at: along(360, 0), look: along(160, 0), run: true }];
+const PROPS = []; { const r = Gfx.rng(5), put = (k, n, lo, hi, avoid) => { for (let i = 0, tries = 0; i < n && tries < 400; tries++) { const a = r() * Math.PI * 2, d = lo + r() * (hi - lo), x = Math.cos(a) * d * 1350, y = Math.sin(a) * d * 1080, s = (x * .84 + y * .54), o = Math.abs(-x * .54 + y * .84); if (avoid && o < 300) continue; if (Math.hypot(x, y / .8) > land.rad(x, y) - 90) continue; PROPS.push({ k, x, y, face: r() * 6.28, scale: .8 + r() * .5 }); i++; } };
+  put('tree', 9, .7, .95, true); put('rock', 6, .3, .9, true); put('bush', 6, .35, .75, true); }
+
+/* ---------- drawing ---------- */
+let t0 = performance.now(); function frame() { requestAnimationFrame(frame); const t = (performance.now() - t0) / 1000, items = [], K = S.key;
+  const selOf = k => k === K && S.part >= 0 ? S.part : undefined;
+  if (S.scene) { items.push({ model: land.model });
+    for (const p of PROPS) items.push({ model: model(p.k), x: p.x, y: p.y, face: p.face, scale: p.scale, sel: selOf(p.k) });
+    for (const c of CAST) { const team = c.k === K ? (c.k === 'minion' ? c.team : S.team) : c.team, mv = c.k === K && c.home ? S.move : c.k === K && S.move !== 'idle' ? S.move : c.run ? 'run' : c.fight != null ? 'attack' : 'idle';
+      items.push({ model: model(c.k, team), x: c.at[0], y: c.at[1], face: toward(c.at, c.look), scale: c.s || 1, move: mv, t: t + (c.fight || 0), sel: selOf(c.k) }); } }
+  else { items.push({ model: plate }); items.push({ model: model(K, S.team), move: S.move, t, sel: selOf(K), face: 0 }); }
+  const focus = S.scene ? (CAST.find(c => c.k === K) || PROPS.find(p => p.k === K) || { at: [0, 0] }) : { at: [0, 0] }, fx = focus.at ? focus.at : [focus.x, focus.y], hz = { scout: 105, minion: 55, tree: 130, rock: 30, bush: 30 }[K] ?? 60;
+  const cam = S.view === 'game' ? { target: [CAST[0].at[0], CAST[0].at[1] + 60, 0], yaw: 0, pitch: 56 * Math.PI / 180, dist: 2250 * S.zoom, fov: 40 } : { target: [fx[0], fx[1], hz], yaw: S.yaw, pitch: S.pitch, dist: S.dist, fov: 40 };
+  R.frame({ cam, items, sky: '#16202e', shadowAt: S.scene ? [0, 0, 0] : [0, 0, 0], shadowSize: S.scene ? 1700 : 400 }); }
+
+/* ---------- camera by hand ---------- */
+let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; if (S.view !== 'turn') { S.view = 'turn'; seg(); } S.yaw += dx * .008; S.pitch = Math.max(-.2, Math.min(1.45, S.pitch + dy * .006)); });
+cv.addEventListener('pointerup', () => drag = null); cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.deltaY * .001); if (S.view === 'game') S.zoom = Math.max(.35, Math.min(2, S.zoom * k)); else S.dist = Math.max(120, Math.min(4000, S.dist * k)); }, { passive: false });
+
+/* ---------- the panel ---------- */
+function seg() { const make = (id, list, cur, fn) => { const b = $(id); b.replaceChildren(...list.map(([v, l]) => { const x = el('button', v === cur ? 'on' : '', l); x.onclick = () => fn(v); return x; })); };
+  make('keys', KEYS.map(k => [k, NAMES[k] || rec[k].name || k]), S.key, k => { S.key = k; S.part = -1; S.ink = '.'; all(); });
+  make('views', [['game', 'Game camera'], ['turn', 'Turn around']], S.view, v => { S.view = v; seg(); }); make('moves', [['idle', 'Stand'], ['run', 'Run'], ['attack', 'Attack']], S.move, v => { S.move = v; seg(); });
+  make('teams', [[0, 'Blue side'], [1, 'Red side'], ['scene', S.scene ? 'Hide the map' : 'Show the map']], S.team, v => { if (v === 'scene') S.scene = !S.scene; else S.team = v; seg(); }); }
+function stats() { const m = model(S.key, S.team); let n = 0; for (const b of m.bones) for (const s of b.subs) n += s.count / 3; $('stats').textContent = `${Gfx.count(rec[S.key])} parts, ${n} triangles` + (rec[S.key].note ? `. ${rec[S.key].note}` : ''); }
+const FIELDS = { at: [['across', -160, 160], ['forward', -160, 160], ['up', -160, 160]], size: [['width', 1, 200], ['depth', 1, 200], ['height', 1, 200]], rot: [['tip x', -180, 180], ['tip y', -180, 180], ['turn', -180, 180]], r: [['radius', 0, 160]], r2: [['top radius', 0, 160]], h: [['height', 1, 250]], taper: [['taper', .05, 2]], shift: [['top slide x', -60, 60], ['top slide y', -60, 60]], n: [['sides', 3, 16]], rings: [['rings', 2, 10]], jit: [['rough', 0, 25]], turn: [['spin', 0, 90]] };
+function parts() { const r = rec[S.key], box = $('parts'); box.replaceChildren(...r.parts.map((p, i) => { const b = el('button', i === S.part ? 'on' : '', p.name || 'part ' + i); b.onclick = () => { S.part = S.part === i ? -1 : i; parts(); tex(); }; return b; })); edit(); }
+function edit() { const box = $('edit'), r = rec[S.key], p = r.parts[S.part]; box.replaceChildren(); if (!p) { box.append(el('p', 'mut', 'Pick a part to change it. It flashes yellow.')); return; }
+  const line = (label, input, out) => { const d = el('div', 'row'); d.append(el('span', '', label), input); if (out) d.append(out); box.append(d); };
+  const bone = el('select'); for (const b of Object.keys(r.bones || { root: 0 })) { const o = el('option', '', b); o.value = b; o.selected = (p.bone || 'root') === b; bone.append(o); } bone.onchange = () => { p.bone = bone.value; changed(S.key); }; line('bone', bone);
+  const shape = el('select'); for (const s of ['box', 'cyl', 'ball']) { const o = el('option', '', s); o.selected = (p.s || 'box') === s; shape.append(o); } shape.onchange = () => { p.s = shape.value; if (p.s === 'box' && !p.size) p.size = [20, 20, 20]; if (p.s !== 'box' && p.r == null) p.r = 12; if (p.s === 'cyl' && p.h == null) p.h = 20; changed(S.key); edit(); }; line('shape', shape);
+  const col = el('select'); for (const c of Object.keys(r.colors || {})) { const o = el('option', '', c); o.selected = p.c === c; col.append(o); } col.onchange = () => { p.c = col.value; changed(S.key); }; line('colour', col);
+  const has = { box: ['at', 'size', 'taper', 'shift', 'rot', 'jit'], cyl: ['at', 'r', 'r2', 'h', 'n', 'turn', 'rot', 'jit'], ball: ['at', 'r', 'n', 'rings', 'rot', 'jit'] }[p.s || 'box'];
+  for (const f of has) { const spec = FIELDS[f], cur = p[f], arr = Array.isArray(cur) || spec.length > 1, len = Array.isArray(cur) ? cur.length : spec.length;
+    for (let i = 0; i < (arr ? Math.max(len, spec.length) : 1); i++) { const [lab, lo, hi] = spec[Math.min(i, spec.length - 1)], dflt = f === 'taper' ? 1 : f === 'r2' ? (Array.isArray(p.r) ? p.r[0] : p.r ?? 10) : f === 'n' ? 8 : f === 'rings' ? 5 : 0;
+      const val = arr ? (Array.isArray(cur) ? cur[i] : cur ?? dflt) : cur ?? dflt, s = el('input'), o = el('output', '', fmtN(val)); s.type = 'range'; s.min = lo; s.max = hi; s.step = hi - lo <= 4 ? .01 : f === 'n' || f === 'rings' ? 1 : .5; s.value = val ?? dflt;
+      s.oninput = () => { const v = +s.value; if (arr) { if (!Array.isArray(p[f])) p[f] = Array.from({ length: spec.length }, () => (cur ?? dflt)); p[f][i] = v; } else p[f] = v; o.textContent = fmtN(v); changed(S.key); };
+      line(f === 'r' && Array.isArray(cur) ? ['radius x', 'radius y', 'radius z'][i] : f === 'taper' && Array.isArray(cur) ? ['taper x', 'taper y'][i] : lab, s, o); } }
+  const m = el('label', 'mut'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!p.mirror; cb.onchange = () => { p.mirror = cb.checked || undefined; changed(S.key); }; m.append(cb, ' Copy to the other side'); box.append(m);
+  const bt = el('div', 'btns'), dup = el('button', 'btn', 'Copy part'), del = el('button', 'btn', 'Remove part'); dup.onclick = () => { const q = clone(p); q.name = (p.name || 'part') + ' 2'; r.parts.splice(S.part + 1, 0, q); S.part++; changed(S.key); parts(); }; del.onclick = () => { r.parts.splice(S.part, 1); S.part = -1; changed(S.key); parts(); tex(); }; bt.append(dup, del); box.append(bt); }
+const fmtN = v => v == null ? '' : Math.abs(v) < 4 && v % 1 ? (+v).toFixed(2) : String(Math.round(v * 10) / 10);
+function colours() { const r = rec[S.key], box = $('cols'); box.replaceChildren(...Object.entries(r.colors || {}).map(([k, v]) => { const l = el('label'), i = el('input'); i.type = 'color'; const team = v === 'team' || v === 'team2'; i.value = team ? Gfx.TEAM[S.team][v === 'team' ? 0 : 1] : v; i.disabled = team; i.oninput = () => { r.colors[k] = i.value; changed(S.key); }; l.append(i, team ? `${k} (team)` : k); return l; })); }
+/* paint the small pictures pixel by pixel */
+function tex() { const box = $('texsec'), r = rec[S.key], p = r.parts[S.part], name = p && p.tex ? p.tex : Object.keys(r.tex || {})[0]; box.replaceChildren(); if (!name || !r.tex[name]) return;
+  const tx = r.tex[name], rows = tx.rows, w = rows[0].length, h = rows.length, Z = Math.floor(320 / w), c = el('canvas'); c.id = 'px'; c.width = w * Z; c.height = h * Z; const g = c.getContext('2d');
+  const colorOf = ch => { const k = (tx.ink || {})[ch]; if (!k) return null; const v = (r.colors || {})[k] ?? k; return v === 'team' ? Gfx.TEAM[S.team][0] : v === 'team2' ? Gfx.TEAM[S.team][1] : v; };
+  const base = p && p.tex === name ? colorOf2(p.c) : '#555'; function colorOf2(k) { const v = (r.colors || {})[k] ?? k; return v === 'team' ? Gfx.TEAM[S.team][0] : v === 'team2' ? Gfx.TEAM[S.team][1] : v; }
+  const show = () => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = colorOf(rows[y][x]) || base; g.fillRect(x * Z, y * Z, Z, Z); } g.strokeStyle = 'rgb(0 0 0/.25)'; for (let i = 0; i <= w; i++) { g.beginPath(); g.moveTo(i * Z + .5, 0); g.lineTo(i * Z + .5, h * Z); g.stroke(); } for (let i = 0; i <= h; i++) { g.beginPath(); g.moveTo(0, i * Z + .5); g.lineTo(w * Z, i * Z + .5); g.stroke(); } };
+  let down = false; const hit = e => { const b = c.getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / b.width * w), y = Math.floor((e.clientY - b.top) / b.height * h); if (x < 0 || y < 0 || x >= w || y >= h || rows[y][x] === S.ink) return; rows[y] = rows[y].slice(0, x) + S.ink + rows[y].slice(x + 1); show(); changed(S.key); };
+  c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); hit(e); }; c.onpointermove = e => { if (down) hit(e); }; c.onpointerup = () => down = false;
+  const inks = el('div', 'inks'); for (const ch of ['.', ...Object.keys(tx.ink || {})]) { const b = el('button', ch === S.ink ? 'on' : '', ch === '.' ? 'skin' : ''); b.title = ch === '.' ? 'the part colour' : tx.ink[ch]; b.style.background = ch === '.' ? base : colorOf(ch); b.onclick = () => { S.ink = ch; tex(); }; inks.append(b); }
+  box.append(el('h3', '', 'Picture: ' + name), inks, c, el('p', 'mut', (p && p.tex === name ? 'Paint on the ' + (p.face || 'front') + ' of the ' + p.name + '.' : 'Pick the part that wears it to see it on its colour.') + ' The first square lets the part colour show through.')); show(); }
+const js = v => Array.isArray(v) ? '[' + v.map(js).join(', ') + ']' : v && typeof v === 'object' ? '{ ' + Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => JSON.stringify(k) + ': ' + js(x)).join(', ') + ' }' : JSON.stringify(v);
+function fmt(r) { const ks = Object.keys(r), L = ['{']; ks.forEach((k, i) => { const end = i < ks.length - 1 ? ',' : '', v = r[k];
+  if (k === 'parts') { L.push('  "parts": ['); v.forEach((p, j) => L.push('    ' + js(p) + (j < v.length - 1 ? ',' : ''))); L.push('  ]' + end); }
+  else if (k === 'tex') { L.push('  "tex": {'); const ns = Object.keys(v); ns.forEach((n, j) => { L.push(`    ${JSON.stringify(n)}: { "ink": ${js(v[n].ink || {})}, "rows": [`); v[n].rows.forEach((row, q) => L.push('      ' + JSON.stringify(row) + (q < v[n].rows.length - 1 ? ',' : ''))); L.push('    ] }' + (j < ns.length - 1 ? ',' : '')); }); L.push('  }' + end); }
+  else L.push('  ' + JSON.stringify(k) + ': ' + js(v) + end); }); L.push('}'); return L.join('\n'); }
+function text() { const t = $('rec'); if (document.activeElement !== t) t.value = fmt(rec[S.key]); t.classList.remove('bad'); $('err').textContent = ''; }
+$('rec').oninput = () => { const t = $('rec'); try { const v = JSON.parse(t.value); if (!v || !Array.isArray(v.parts)) throw new Error('A recipe needs a "parts" list.'); rec[S.key] = v; t.classList.remove('bad'); $('err').textContent = ''; changed(S.key, true); parts(); colours(); tex(); } catch (e) { t.classList.add('bad'); $('err').textContent = 'Not read yet: ' + e.message; } };
+$('copy').onclick = async () => { const s = S.key + ': ' + fmt(rec[S.key]) + ','; try { await navigator.clipboard.writeText(s); $('copy').textContent = 'Copied'; } catch { $('rec').select(); $('copy').textContent = 'Press Ctrl C'; } setTimeout(() => $('copy').textContent = 'Copy recipe', 1500); };
+$('reset').onclick = () => { rec[S.key] = clone(Models[S.key]); try { delete localStorage['lab.' + S.key]; } catch {} S.part = -1; changed(S.key); all(); };
+function all() { seg(); parts(); colours(); tex(); text(); stats(); }
+all(); frame();
+})();
+</script></body></html>
