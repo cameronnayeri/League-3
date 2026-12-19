@@ -11,9 +11,11 @@
     "test": "node test/win.js && node test/kits.js && node test/live.js && node test/reach.js && node test/netcheck.js 30 8",
     "push": "node tools/push.js",
     "watch": "node tools/push.js --watch",
-    "news": "node tools/push.js --start"
+    "news": "node tools/push.js --start",
+    "prep": "node tools/prep.js"
   },
   "dependencies": {
+    "three": "^0.187.0",
     "ws": "8.23.4"
   }
 }

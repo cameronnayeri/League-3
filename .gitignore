@@ -6,3 +6,4 @@ node_modules
 *.key
 .claude/settings.local.json
 people/*/refs/
+people/*/art/

@@ -7,7 +7,7 @@
 button,input,select,textarea{font:inherit;color:inherit;margin:0;border:0;border-radius:0;background:none;padding:0;outline:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c.play{cursor:crosshair}
 #side{position:fixed;left:12px;top:12px;bottom:12px;width:360px;background:rgb(0 0 0/.9);outline:var(--w) solid var(--mut);display:flex;flex-direction:column}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);flex:none}#tabs button{height:40px;text-align:center;cursor:pointer;box-shadow:inset 0 -1.5px var(--mut)}#tabs .on{background:var(--fg);color:#000}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);flex:none}#tabs button{height:40px;text-align:center;cursor:pointer;box-shadow:inset 0 -1.5px var(--mut)}#tabs .on{background:var(--fg);color:#000}
 #pane{overflow-y:auto;padding:4px 14px 18px;flex:1;scrollbar-width:thin;scrollbar-color:var(--mut) transparent}
 h3{margin:16px 0 8px;font:inherit;color:var(--mut);display:flex;gap:10px;align-items:center;cursor:pointer;user-select:none}h3::before{content:"+";width:1ch;color:var(--fg)}h3.open::before{content:"-"}h3.plain{cursor:default}h3.plain::before{content:none}h3::after{content:"";flex:1;height:var(--w);background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px);opacity:.6}
 h4{margin:12px 0 4px;font:inherit;font-size:13px;color:var(--yel)}
@@ -30,11 +30,13 @@ textarea{width:100%;height:260px;resize:vertical;font-size:12px;line-height:16px
 <aside id="side"><div id="tabs"></div><div id="pane"></div></aside>
 <div id="tlbox" hidden><canvas id="tl"></canvas></div>
 <div id="hint"></div><div id="err"></div>
-<script src="gfx.js"></script><script src="models.js"></script><script src="anims.js"></script>
-<script>
+<script>addEventListener('error', e => { document.getElementById('err').textContent = 'Something broke: ' + e.message; });</script>
+<script type="importmap">{ "imports": { "three": "/three/three.module.js", "three/addons/": "/three/addons/" } }</script>
+<script src="models.js"></script><script src="anims.js"></script><script type="module" src="gfx.js"></script>
+<script type="module">
 (() => {
 const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
-addEventListener('error', e => { $('err').textContent = 'Something broke: ' + e.message; });
+
 const cv = $('c'), R = Gfx.create(cv); if (!R) { $('err').textContent = 'This browser has no WebGL2, so the lab cannot draw.'; return; }
 const clone = v => JSON.parse(JSON.stringify(v)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), Q = new URLSearchParams(location.search), DEG = Math.PI / 180;
 const fmtN = v => v == null ? '' : Math.abs(v) < 4 && v % 1 ? (+v).toFixed(2) : String(Math.round(v * 10) / 10);
@@ -44,14 +46,21 @@ const KEYS = Object.keys(Models), BIPEDS = KEYS.filter(k => Models[k].rig === 'b
 const rec = {}, built = {}; for (const k of KEYS) { rec[k] = clone(Models[k]); try { const s = localStorage['lab2.' + k]; if (s) rec[k] = JSON.parse(s); } catch {} }
 let lib = clone(Anims); try { const s = localStorage['lab2.anims']; if (s) lib = JSON.parse(s); } catch {}
 const nameOf = k => NAMES[k] || rec[k].name || k, CL = () => lib.biped || (lib.biped = {}), clip = () => CL()[S.clip];
-const S = { tab: ['character', 'animation', 'play'].includes(Q.get('tab')) ? Q.get('tab') : 'character', key: Models[Q.get('key')] ? Q.get('key') : 'scout', team: 0, part: -1, bone: Q.get('bone'), ring: 0, preview: Q.get('move') || 'idle',
-  yaw: Q.has('yaw') ? +Q.get('yaw') : 3.6, pitch: Q.has('pitch') ? +Q.get('pitch') : .22, dist: Q.has('dist') ? +Q.get('dist') : 0, clip: Q.get('clip') || 'idle', time: +(Q.get('t') || 0), playing: !Q.has('t'), speed: 1, ksel: null, both: true, toon: 0, inkOn: true, inkMap: true, zoom: 1, sun: 140, pic: null, ink: '.', clipboard: null,
+const S = { asset: Q.get('asset'), aclip: Q.get('aclip'), aT: 0, afrom: null, ak: 1, aview: Q.get('view') === 'game' ? 'game' : 'turn', tab: ['character', 'animation', 'assets', 'play'].includes(Q.get('tab')) ? Q.get('tab') : 'character', key: Models[Q.get('key')] ? Q.get('key') : 'scout', team: 0, part: -1, bone: Q.get('bone'), ring: 0, preview: Q.get('move') || 'idle',
+  yaw: Q.has('yaw') ? +Q.get('yaw') : 3.6, pitch: Q.has('pitch') ? +Q.get('pitch') : .22, dist: Q.has('dist') ? +Q.get('dist') : 0, clip: Q.get('clip') || 'idle', time: +(Q.get('t') || 0), playing: !Q.has('t'), speed: 1, ksel: null, both: true, light: Q.get('light') === 'lit' ? 'lit' : 'flat', wire: Q.has('wire'), inkOn: true, inkMap: true, zoom: 1, sun: 140, pic: null, ink: '.', clipboard: null,
   open: { parts: true, bones: false, ink: true, colours: false, pics: false, recipe: false, clip: true, pose: true, uses: false } };
 if (S.tab === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0];
 const model = (k, team = 0) => { const id = k + '|' + team; if (!built[id]) built[id] = R.model(rec[k], team); return built[id]; };
 function changed(k, keepText) { for (const t of [0, 1]) { const id = k + '|' + t; if (built[id]) { R.drop(built[id]); delete built[id]; } } try { localStorage['lab2.' + k] = JSON.stringify(rec[k]); } catch {} if (!keepText) text(); stats(); }
+/* finished models from the Blender pipeline, listed in assets/index.json */
+let ASSETS = [], AM = {}; const BUDGET = { tris: 4000, tex: 1024 };
+fetch('assets/index.json').then(r => r.ok ? r.json() : []).then(l => { ASSETS = l; if (!S.asset && l.length) S.asset = l[0].name; pane(); }).catch(() => {});
+const asset = n => { if (!n) return null; if (!AM[n]) { AM[n] = 'loading'; const a = ASSETS.find(x => x.name === n); R.load('assets/' + (a ? a.file : n + '.glb')).then(m => { AM[n] = m; pane(); }, e => { AM[n] = null; $('err').textContent = 'Could not open ' + n + ': ' + e.message; }); } return AM[n] === 'loading' ? null : AM[n]; };
+const clipLen = (m, n) => { const c = m && m.clips.find(c => c.name === n); return c ? c.duration : 0; };
+const isAsset = k => k.startsWith('asset:');
 const libChanged = () => { try { localStorage['lab2.anims'] = JSON.stringify(lib); } catch {} };
-const poseOf = (k, move, t) => Gfx.sample(Gfx.clipOf(rec[k], move, lib), t), lenOf = (k, move) => (Gfx.clipOf(rec[k], move, lib) || {}).len || 1;
+const moveClip = (m, move) => m.clips.find(c => c.name === move) ? move : m.clips.find(c => c.name.includes(move)) ? m.clips.find(c => c.name.includes(move)).name : (m.clips[0] || {}).name;
+const poseOf = (k, move, t) => Gfx.sample(Gfx.clipOf(rec[k], move, lib), t), lenOf = (k, move) => { if (isAsset(k)) { const m = asset(k.slice(6)); return m && m.clips.find(c => c.name.includes(move)) ? clipLen(m, moveClip(m, move)) : .6; } return (Gfx.clipOf(rec[k], move, lib) || {}).len || 1; };
 
 /* ---------- the floating piece of map ---------- */
 const rnd = Gfx.rng(7), lump = (n, cells, seed) => { const r = Gfx.rng(seed), g = Array.from({ length: cells * cells }, r), c = n / cells; return (x, y) => { const gx = x / c, gy = y / c, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, at = (i, j) => g[((j % cells + cells) % cells) * cells + ((i % cells + cells) % cells)], s = v => v * v * (3 - 2 * v); return (at(x0, y0) * (1 - s(fx)) + at(x0 + 1, y0) * s(fx)) * (1 - s(fy)) + (at(x0, y0 + 1) * (1 - s(fx)) + at(x0 + 1, y0 + 1) * s(fx)) * s(fy); }; };
@@ -82,10 +91,11 @@ const P = { k: 'scout', x: 0, y: 0, face: 0, to: null, act: false, actT: 0, stat
 let arrows = [], mouseG = null; const sizeOf = k => k === 'scout' ? 1.35 : 1, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
 function attack() { if (P.act) return; if (mouseG) P.face = toward([P.x, P.y], mouseG); P.act = true; P.actT = 0; P.shot = false; P.to = null; }
 function step(dt, T) { let want = 'idle'; const fx = -Math.sin(P.face), fy = Math.cos(P.face);
-  if (P.act) { P.actT += dt; const L = lenOf(P.k, 'attack'); if ((rec[P.k].clips || {}).attack === 'bow' && !P.shot && P.actT > L * .64) { P.shot = true; arrows.push({ x: P.x + fx * 30, y: P.y + fy * 30, z: 95 * sizeOf(P.k), fx, fy, face: P.face, life: .9 }); } if (P.actT >= L) P.act = false; else want = 'attack'; }
+  if (P.act) { P.actT += dt; const L = lenOf(P.k, 'attack'); if (!isAsset(P.k) && (rec[P.k].clips || {}).attack === 'bow' && !P.shot && P.actT > L * .64) { P.shot = true; arrows.push({ x: P.x + fx * 30, y: P.y + fy * 30, z: 95 * sizeOf(P.k), fx, fy, face: P.face, life: .9 }); } if (P.actT >= L) P.act = false; else want = 'attack'; }
   if (!P.act && P.to) { const dx = P.to[0] - P.x, dy = P.to[1] - P.y, d = Math.hypot(dx, dy); if (d < 6) P.to = null; else { const s = Math.min(d, 330 * dt), nx = P.x + dx / d * s, ny = P.y + dy / d * s; if (Math.hypot(nx, ny / .8) < land.rad(nx, ny) - 70) { P.x = nx; P.y = ny; } else P.to = null; P.face = turnTo(P.face, Math.atan2(-dx, dy), dt * 14); want = 'run'; } }
   if (want !== P.state) { P.from = P.pose; P.bt = 0; P.state = want; } P.bt += dt;
-  P.pose = Gfx.blend(P.from, want === 'attack' ? poseOf(P.k, 'attack', P.actT) : poseOf(P.k, want, T), P.bt / .15);
+  if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) { if (P.bt === dt) P.aFrom = P.anim; const c = moveClip(m, want); P.anim = { clip: c, t: want === 'attack' ? P.actT : T, from: P.aFrom && P.bt < .2 ? P.aFrom : null, k: P.bt / .2 }; if (P.anim.from) P.anim.from = { clip: P.anim.from.clip, t: P.anim.from.t + dt }; } }
+  else P.pose = Gfx.blend(P.from, want === 'attack' ? poseOf(P.k, 'attack', P.actT) : poseOf(P.k, want, T), P.bt / .15);
   for (const a of arrows) { a.x += a.fx * 1500 * dt; a.y += a.fy * 1500 * dt; a.life -= dt; } arrows = arrows.filter(a => a.life > 0);
   P.cx += (P.x - P.cx) * Math.min(1, dt * 6); P.cy += (P.y - P.cy) * Math.min(1, dt * 6); }
 
@@ -95,9 +105,14 @@ function frame() { requestAnimationFrame(frame); const now = performance.now(), 
   if (S.tab === 'play') { step(dt, T); items.push({ model: land.model, pick: false });
     for (const p of PROPS) items.push({ model: model(p.k), x: p.x, y: p.y, face: p.face, scale: p.scale, ink: S.inkMap ? rec[p.k].ink : null });
     for (const c of CAST) items.push({ model: model('minion', c.team), x: c.at[0], y: c.at[1], face: toward(c.at, c.look), pose: poseOf('minion', c.run ? 'run' : 'attack', T + (c.fight || 0)), ink: S.inkOn ? rec.minion.ink : null });
-    items.push({ model: model(P.k, S.team), x: P.x, y: P.y, face: P.face, scale: sizeOf(P.k), pose: P.pose, ink: S.inkOn ? rec[P.k].ink : null });
+    if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) items.push({ model: m, x: P.x, y: P.y, face: P.face, anim: P.anim, ink: S.inkOn ? INK : null }); }
+    else items.push({ model: model(P.k, S.team), x: P.x, y: P.y, face: P.face, scale: sizeOf(P.k), pose: P.pose, ink: S.inkOn ? rec[P.k].ink : null });
     for (const a of arrows) items.push({ model: model('arrow'), x: a.x, y: a.y, z: a.z, face: a.face, scale: 1.35 });
     cam = { target: [P.cx, P.cy + 60, 0], yaw: 0, pitch: 56 * DEG, dist: 2250 * S.zoom, fov: 40 }; shadowAt = [P.cx, P.cy, 0]; shadowSize = 1500; }
+  else if (S.tab === 'assets') { const m = asset(S.asset); items.push({ model: plate, pick: false });
+    if (m) { const c = S.aclip && m.clips.find(x => x.name === S.aclip) ? S.aclip : (m.clips[0] || {}).name; if (S.playing) S.aT += dt * S.speed; S.ak = Math.min(1, S.ak + dt / .2);
+      if (S.afrom) S.afrom.t += dt * S.speed; items.push({ model: m, anim: c ? { clip: c, t: S.aT, from: S.ak < 1 ? S.afrom : null, k: S.ak } : null, ink: S.inkOn ? INK : null }); }
+    const top = m ? m.top : 150; cam = S.aview === 'game' ? { target: [0, 60, 0], yaw: 0, pitch: 56 * DEG, dist: 2250 * S.zoom, fov: 40 } : { target: [0, 0, top * .5], yaw: S.yaw, pitch: S.pitch, dist: S.dist || top * 2.5 + 60, fov: 35 }; }
   else { const m = model(S.key, S.team), top = m.top || 100; let pose = {};
     if (S.tab === 'animation') { const c = clip(); if (c && S.playing) { S.time += dt * S.speed; if (c.loop !== false) S.time %= c.len; else if (S.time >= c.len) { S.time = c.len; S.playing = false; transport(); } }
       pose = Gfx.sample(c, S.time); if (S.playing && (syncT += dt) > .1) { syncT = 0; syncPose(); } }
@@ -105,16 +120,16 @@ function frame() { requestAnimationFrame(frame); const now = performance.now(), 
     items.push({ model: plate, pick: false });
     items.push({ model: m, pose, sel: S.tab === 'character' && S.part >= 0 ? S.part : undefined, hiBone: S.tab === 'animation' || S.part < 0 ? S.bone : null, ink: S.inkOn ? rec[S.key].ink : null });
     cam = { target: [0, 0, top * (S.tab === 'animation' ? .2 : .5)], yaw: S.yaw, pitch: S.pitch, dist: S.dist || top * (S.tab === 'animation' ? 3.2 : 2.5) + 60, fov: 35 }; }
-  scene = { cam, items, sky: '#1a2230', shadowAt, shadowSize, toon: S.toon }; lastF = R.frame(scene);
+  scene = { cam, items, sky: '#1a2230', shadowAt, shadowSize, light: S.light, wire: S.wire }; lastF = R.frame(scene);
   if (S.tab === 'animation') timeline(); }
 
 /* ---------- mouse and keys on the 3D view ---------- */
-let drag = null;
+let drag = null; const INK = { width: 3, color: '#1c1424' };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (S.tab === 'play') { const g = lastF && R.ground(lastF, e.clientX, e.clientY); if (g && !P.act) P.to = g; drag = { play: true }; return; } drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; });
 cv.addEventListener('pointermove', e => { if (S.tab === 'play') { mouseG = lastF && R.ground(lastF, e.clientX, e.clientY); if (drag && drag.play && e.buttons && mouseG && !P.act) P.to = mouseG; return; } if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true; if (drag.moved) { S.yaw -= dx * .008; S.pitch = clamp(S.pitch + dy * .006, -.6, 1.45); } });
-cv.addEventListener('pointerup', e => { if (S.tab !== 'play' && drag && !drag.moved) pickAt(e.clientX, e.clientY); drag = null; });
-cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.deltaY * .001); if (S.tab === 'play') S.zoom = clamp(S.zoom * k, .3, 2); else { const m = model(S.key, S.team); S.dist = clamp((S.dist || m.top * 2.5 + 60) * k, 30, 3000); } }, { passive: false });
+cv.addEventListener('pointerup', e => { if (S.tab !== 'play' && S.tab !== 'assets' && drag && !drag.moved) pickAt(e.clientX, e.clientY); drag = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.deltaY * .001); if (S.tab === 'play' || (S.tab === 'assets' && S.aview === 'game')) S.zoom = clamp(S.zoom * k, .3, 2); else if (S.tab === 'assets') { const m = asset(S.asset); S.dist = clamp((S.dist || (m ? m.top : 150) * 2.5 + 60) * k, 30, 3000); } else { const m = model(S.key, S.team); S.dist = clamp((S.dist || m.top * 2.5 + 60) * k, 30, 3000); } }, { passive: false });
 function pickAt(x, y) { if (!scene) return; const h = R.pick(scene, x, y), r = rec[S.key]; if (!h || h.item !== 1 || !r.parts[h.part]) { if (S.tab === 'character' && S.part >= 0) { S.part = -1; pane(); } return; }
   const p = r.parts[h.part], bone = h.flip ? Gfx.swapSide(p.bone || 'root') : (p.bone || 'root'); if (S.tab === 'character') { S.part = h.part; S.bone = bone; S.ring = 0; S.open.parts = true; } else S.bone = bone; pane(); }
 addEventListener('keydown', e => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox') return; const k = e.key.toLowerCase();
@@ -131,12 +146,12 @@ const select = (label, opts, cur, on) => { const d = el('div', 'row'), s = el('s
 const field = (label, val, on) => { const d = el('div', 'row'), i = el('input', 'txt'); i.value = val; i.onchange = () => on(i.value.trim()); d.append(el('span', '', label), i); return d; };
 const check = (label, val, on) => { const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !!val; c.onchange = () => on(c.checked); l.append(c, label); return l; };
 const btns = (...list) => { const d = el('div', 'btns'); for (const [l, fn, off] of list) { const b = el('button', 'btn', l); b.onclick = fn; b.disabled = !!off; d.append(b); } return d; };
-const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Q attacks toward the mouse. S stops.' };
-function pane() { $('tabs').replaceChildren(...[['character', 'Character'], ['animation', 'Animation'], ['play', 'Play']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
+const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Q attacks toward the mouse. S stops.', assets: 'Drag to turn. Wheel zooms.' };
+function pane() { $('tabs').replaceChildren(...[['character', 'Character'], ['animation', 'Animation'], ['assets', 'Assets'], ['play', 'Play']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
   const p = $('pane'); p.replaceChildren(); $('tlbox').hidden = S.tab !== 'animation'; $('hint').textContent = HINT[S.tab]; $('hint').classList.toggle('up', S.tab === 'animation'); cv.classList.toggle('play', S.tab === 'play'); poseRows = null;
-  if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else playPane(p); }
+  if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else if (S.tab === 'assets') assetPane(p); else playPane(p); }
 function stats() { const s = $('stats'); if (!s) return; const m = model(S.key, S.team); s.textContent = `${Gfx.count(rec[S.key])} parts, ${m.tris} triangles, ${Math.round(m.top)} tall.` + (rec[S.key].note ? ` ${rec[S.key].note}.` : ''); }
-const look = p => { p.append(head('Look'), seg([[0, 'Blue side'], [1, 'Red side']], S.team, v => { S.team = v; pane(); }), seg([[0, 'Soft light'], [1, 'Toon light']], S.toon, v => { S.toon = v; pane(); }), check('Ink lines on characters', S.inkOn, v => S.inkOn = v)); };
+const look = p => { p.append(head('Look'), seg([[0, 'Blue side'], [1, 'Red side']], S.team, v => { S.team = v; pane(); }), seg([['flat', 'Flat colour'], ['lit', 'Light and shadow']], S.light, v => { S.light = v; pane(); }), check('Show triangles', S.wire, v => S.wire = v), check('Ink lines on characters', S.inkOn, v => S.inkOn = v)); };
 
 /* ---------- Character: shape, bones, proportions, colours, pictures, ink ---------- */
 function charPane(p) { p.append(head('Model'), seg(KEYS.map(k => [k, nameOf(k)]), S.key, k => { S.key = k; S.part = -1; S.bone = null; S.dist = 0; S.pic = null; pane(); }));
@@ -195,9 +210,9 @@ function bonesSec(b) { const r = rec[S.key], B = r.bones || (r.bones = { root: [
   else b.append(el('p', 'mut', 'Pick a bone to move it or change its proportions. Its parts and every bone below it follow.'));
   let nm = ''; const nf = field('new bone', '', v => nm = v); nf.querySelector('input').oninput = ev => nm = ev.target.value; b.append(nf, btns([`Add a bone under ${n && e ? n : names[0]}`, () => { const name = (nm || 'bone').replace(/[^\w ]/g, '').trim() || 'bone'; let k = name, i = 2; while (B[k]) k = name + i++; B[k] = [n && e ? n : names[0], 0, 0, 10]; S.bone = k; ch(); pane(); }])); }
 function inkSec(b) { const r = rec[S.key], k = r.ink || (r.ink = { width: 0, color: '#1c1424', push: 5 }), ch = () => changed(S.key);
-  b.append(slider('width', k.width || 0, 0, 6, .1, v => { k.width = v; ch(); }), slider('inner lines', k.push ?? 5, 0, 30, .5, v => { k.push = v; ch(); }));
+  b.append(slider('width', k.width || 0, 0, 6, .1, v => { k.width = v; ch(); }));
   const l = el('label', 'chk'), i = el('input'); i.type = 'color'; i.value = k.color || '#1c1424'; i.oninput = () => { k.color = i.value; ch(); }; l.append(i, 'colour'); b.append(l);
-  b.append(el('p', 'mut', 'Width 0 turns the line off. Lower inner lines draws more lines where parts cross each other.')); }
+  b.append(el('p', 'mut', 'The line goes around the outside of the character, as the player sees it. Width 0 turns it off.')); }
 const colOf = (r, k) => { const v = (r.colors || {})[k] ?? k; return v === 'team' ? Gfx.TEAM[S.team][0] : v === 'team2' ? Gfx.TEAM[S.team][1] : v; };
 function colSec(b) { const r = rec[S.key], C = r.colors || (r.colors = {}), box = el('div', 'cols');
   for (const [k, v] of Object.entries(C)) { const l = el('label'), i = el('input'), team = v === 'team' || v === 'team2'; i.type = 'color'; i.value = colOf(r, k); i.disabled = team; i.oninput = () => { C[k] = i.value; changed(S.key); }; l.append(i, team ? `${k} (team)` : k); box.append(l); }
@@ -273,10 +288,29 @@ $('tl').onpointermove = e => { if (!tdrag) return; const h = tlAt(e), c = clip()
 $('tl').onpointerup = () => tdrag = null;
 $('tl').ondblclick = e => { const h = tlAt(e); if (!h.bone) return; S.bone = h.bone; S.time = h.t; setKey(h.bone, h.t, cur(h.bone)); pane(); };
 
+/* ---------- Assets: finished models from the Blender pipeline ---------- */
+function assetPane(p) {
+  if (!ASSETS.length) { p.append(el('p', '', 'No finished models yet. Run npm run prep on a model file, then reload. people/Omie/PIPELINE.md has the steps.')); return; }
+  p.append(head('Model'), seg(ASSETS.map(a => [a.name, a.name]), S.asset, v => { S.asset = v; S.aclip = null; S.dist = 0; pane(); }));
+  const a = ASSETS.find(x => x.name === S.asset) || ASSETS[0], m = asset(a.name);
+  if (a.note) p.append(el('p', 'mut', a.note + '.'));
+  const ok = (v, max) => v <= max ? 'within budget' : 'over budget';
+  p.append(head('Numbers'), el('p', '', `${a.tris} triangles, ${ok(a.tris, BUDGET.tris)} (${BUDGET.tris}).` + (a.trisBefore > a.tris ? ` Lowered from ${a.trisBefore}.` : '')),
+    el('p', '', a.tex ? `Picture ${a.tex} pixels, ${ok(a.tex, BUDGET.tex)} (${BUDGET.tex}).` : 'No picture yet, colours only.'), el('p', '', `${a.bones} bones, ${Math.round(a.height)} tall.`));
+  p.append(head('View'), seg([['turn', 'Close up'], ['game', 'Game camera']], S.aview, v => { S.aview = v; pane(); }));
+  look(p);
+  if (!m) { p.append(el('p', 'mut', 'Opening...')); return; }
+  p.append(head('Clips'));
+  if (!m.clips.length) p.append(el('p', 'mut', 'No clips. Add some with npm run prep -- model --clips run.fbx idle.fbx'));
+  else { const cur = S.aclip || m.clips[0].name; p.append(chips(m.clips.map(c => [c.name, c.name]), cur, v => { if (v !== cur) { S.afrom = { clip: cur, t: S.aT }; S.ak = 0; S.aT = 0; } S.aclip = v; pane(); }));
+    p.append(el('p', 'mut', `${clipLen(m, cur).toFixed(2)} s. Switching clips blends over 0.2 s, the way the game will.`),
+      btns([S.playing ? 'Pause' : 'Play', () => { S.playing = !S.playing; pane(); }], ['Start', () => { S.aT = 0; }]),
+      seg([[.25, 'Quarter speed'], [.5, 'Half'], [1, 'Full']], S.speed, v => { S.speed = v; pane(); })); } }
+
 /* ---------- Play ---------- */
 const sun = () => { const a = S.sun * DEG; R.sun = [Math.cos(a) * .65, Math.sin(a) * .65, .78]; };
 function playPane(p) { p.append(el('p', '', 'Click or right click the ground to run there. Q attacks toward the mouse. S stops. The wheel zooms.'));
-  p.append(head('Play as'), seg(BIPEDS.map(k => [k, nameOf(k)]), P.k, k => { P.k = k; pane(); })); look(p);
+  p.append(head('Play as'), seg([...BIPEDS.map(k => [k, nameOf(k)]), ...ASSETS.filter(a => a.clips.length).map(a => ['asset:' + a.name, a.name])], P.k, k => { P.k = k; P.anim = null; P.aFrom = null; pane(); })); look(p);
   p.append(check('Ink lines on trees, rocks and bushes', S.inkMap, v => S.inkMap = v), slider('sun', S.sun, 0, 360, 1, v => { S.sun = v; sun(); })); }
 
 sun(); pane(); frame();
