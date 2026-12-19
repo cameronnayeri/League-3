@@ -223,6 +223,8 @@ for (const [key, o] of Object.entries(LIST)) { if (done.has(key)) continue; done
   for (const [k, [name, v, unit]] of Object.entries(kit)) sliders.push({ key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); }
 }
 build();
-root.Cast = { LIST, champs, sliders, add, build, TAU };
+/* Cameron's favorites. They get a star and come first in every list */
+const STARS = ['hollow', 'marge', 'thimble', 'beacon', 'salvo', 'clobber', 'chirp', 'puff', 'dab', 'tilt', 'noodle'];
+root.Cast = { STARS, LIST, champs, sliders, add, build, TAU };
 if (typeof module !== 'undefined') module.exports = root.Cast;
 })(typeof window !== 'undefined' ? window : globalThis);

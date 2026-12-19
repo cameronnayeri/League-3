@@ -550,6 +550,8 @@ function World(mapSettings, opt = {}) {
   w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => route(n, a, b) };
   return w;
 }
-root.Moba = { TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, VN, EZ, JX, SK, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, clamp, dist };
+/* everyone, the starred ones first */
+const STARS = (CAST.STARS || []).filter(k => CHAMPS[k]), ROSTER = [...STARS, ...Object.keys(CHAMPS).filter(k => !STARS.includes(k))];
+root.Moba = { STARS, ROSTER, TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, VN, EZ, JX, SK, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, clamp, dist };
 if (typeof module !== 'undefined') module.exports = root.Moba;
 })(typeof window !== 'undefined' ? window : globalThis);

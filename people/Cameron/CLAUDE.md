@@ -25,6 +25,7 @@ Trying out a lot of new champions. They are all here to be judged, so expect som
 - `test/cast.js`, `test/cast2.js` and `test/cast3.js` check every ability.
 - Mirra can turn into any enemy champion (`morph` in `engine.js`). A champion that keeps its own extra fields on the unit should add their names to `CLEAN` there, so they do not leak into the next form.
 - Snorkel (`snork`) is older and sits in `engine.js`: damage is `SK`, the rest is `CHAMPS.snork.kit`.
+- **Favorites are `STARS` in `public/champs.js`.** Cameron picks them. New champions should be about as complex as these: one clear, physical idea with a setup and a payoff, or a meter that fills.
 - The testing arena is the room `ARENA` in `server.js`, its ground is `arena()` in `mapgen.js`. It is always running, starts everyone at level 6 and starts fresh once it has been empty for a minute. `main` still opens on the menu, with a button for it.
 - New champions should not depend on catching gold. That mechanic may go.
 
@@ -36,6 +37,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Starred champions come first in every list: Hollow, Marge, Thimble, Beacon, Salvo, Clobber, Chirp, Puff, Dab, Tilt, Noodle
 - 2026-12-19: Testing arena. Every branch link except main opens straight into one shared room with a training dummy, a friendly dummy and some terrain. Open pages reload by themselves when a new version is live
 - 2026-12-19: Practice button, Level 6, abilities ready: level 6 with Q at 3 and the rest at 1
 - 2026-12-19: 13 more, the wild ones: Gambit, Hinge, Boo, Puff, Mirra, Polo, Dab, Tilt, Dusk, Vend, Goop, Noodle, Poppet
