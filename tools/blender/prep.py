@@ -25,6 +25,10 @@ ap.add_argument('--tex', type=int, default=2048, help='largest picture size in p
 ap.add_argument('--height', type=float, default=190, help='height in game units. A minion is about 95, a champion about 190')
 ap.add_argument('--turn', type=float, default=0, help='degrees to turn it if it faces the wrong way')
 ap.add_argument('--texture', help='a picture to paint on it, for models that come without materials (like an .obj)')
+ap.add_argument('--share', default='40,12', help='percent of the triangles kept for the head and hair, then the hands. The body gets the rest')
+ap.add_argument('--even', action='store_true', help='cut every part evenly instead (the old way)')
+ap.add_argument('--face', type=float, default=2.2, help='how much bigger the head is drawn in the new picture layout. 1 is even, 2.2 gives it about 5 times the space')
+ap.add_argument('--keep-picture', action='store_true', help='keep the original picture layout instead of making a new one')
 ap.add_argument('--note', default='')
 a = ap.parse_args(argv)
 
@@ -92,12 +96,73 @@ bpy.context.view_layer.update(); lo, hi = bounds()
 top.location[0] -= (lo[0] + hi[0]) / 2; top.location[1] -= (lo[1] + hi[1]) / 2; top.location[2] -= lo[2]
 bpy.context.view_layer.update()
 
-# 3. triangle budget
+# 3. triangle budget. Where triangles go matters more than how many, and with flat colour they only shape the outline.
+# So the head and hair keep the most, then the hands, and the body the rest. Each region is cut on its own,
+# because Blender treats a weight as on or off: a region with weight 0 is not touched at all.
 def tris(): return sum(len(p.vertices) - 2 for p in body.data.polygons)
 before = tris()
+high = None
+if before > a.tris and not a.keep_picture and body.data.uv_layers:  # the full model is kept to copy the picture from
+  high = body.copy(); high.data = body.data.copy(); high.modifiers.clear(); bpy.context.scene.collection.objects.link(high); high.name = 'high'
+H = hi[2] - lo[2]
+def region(v):
+  p = body.matrix_world @ v.co
+  if p.z > hi[2] - H * .17: return 'head'
+  if abs(p.x) > max(abs(lo[0]), abs(hi[0])) * .62 and H * .3 < p.z < H * .62: return 'hands'
+  return 'body'
+def counts():
+  c = {'head': 0, 'hands': 0, 'body': 0}; V = body.data.vertices
+  for f in body.data.polygons: c[region(V[f.vertices[0]])] += len(f.vertices) - 2
+  return c
+def cut(name, want):
+  for _ in range(4):
+    c = counts(); have = c[name]; total = sum(c.values())
+    if have <= want * 1.03: return
+    g = body.vertex_groups.get('cut') or body.vertex_groups.new(name='cut'); V = body.data.vertices; yes = [v.index for v in V if region(v) == name]
+    g.remove([v.index for v in V]); g.add(yes, 1.0, 'REPLACE')
+    m = body.modifiers.new('cut', 'DECIMATE'); m.vertex_group = 'cut'; m.use_collapse_triangulate = True
+    m.ratio = max(.001, (total - have + want) / total)
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier=m.name)
 if before > a.tris:
-  m = body.modifiers.new('budget', 'DECIMATE'); m.ratio = a.tris / before; m.use_collapse_triangulate = True
-  bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier=m.name)
+  if a.even:
+    m = body.modifiers.new('budget', 'DECIMATE'); m.ratio = a.tris / before; m.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier=m.name)
+  else:
+    sh = [float(x) / 100 for x in a.share.split(',')]
+    cut('body', a.tris * (1 - sh[0] - sh[1])); cut('hands', a.tris * sh[1]); cut('head', a.tris * sh[0])
+    if body.vertex_groups.get('cut'): body.vertex_groups.remove(body.vertex_groups['cut'])
+  print('REGIONS', json.dumps(counts()))
+
+# 3b. a new picture layout where the head gets far more room, then the full model's picture is copied onto it
+if high:
+  if not rig:  # work in plain game units, so the bake distances below mean what they say
+    bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); high.select_set(True); bpy.context.view_layer.objects.active = body
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+  me = body.data; bake_uv = me.uv_layers.new(name='bake'); me.uv_layers.active = bake_uv
+  saved = [v.co.copy() for v in me.vertices]; mw = body.matrix_world; inv = mw.inverted()
+  cz = hi[2] - H * .09
+  for v in me.vertices:  # draw the head bigger only while laying out the picture, so its pieces get more room
+    if region(v) == 'head': p = mw @ v.co; p.x *= a.face; p.y *= a.face; p.z = cz + (p.z - cz) * a.face; v.co = inv @ p
+  bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+  bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.002)
+  bpy.ops.object.mode_set(mode='OBJECT')
+  for v, c in zip(me.vertices, saved): v.co = c
+  img = bpy.data.images.new(a.name, a.tex, a.tex)
+  src = high.data.materials[0] if high.data.materials else None  # the full model shows its picture as light, so baking copies it exactly
+  if src:
+    nt = src.node_tree; tn = next(n for n in nt.nodes if n.type == 'TEX_IMAGE'); em = nt.nodes.new('ShaderNodeEmission'); outn = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    nt.links.new(tn.outputs['Color'], em.inputs['Color']); nt.links.new(em.outputs['Emission'], outn.inputs['Surface'])
+  mat = bpy.data.materials.new(a.name + '_baked'); mat.use_nodes = True; nt = mat.node_tree; tgt = nt.nodes.new('ShaderNodeTexImage'); tgt.image = img; tgt.interpolation = 'Closest'
+  nt.links.new(tgt.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes.active = tgt
+  me.materials.clear(); me.materials.append(mat)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 1
+  sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = H * .01; sc.render.bake.max_ray_distance = H * .04; sc.render.bake.margin = 6
+  bpy.ops.object.select_all(action='DESELECT'); high.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = body
+  bpy.ops.object.bake(type='EMIT')
+  bpy.data.objects.remove(high, do_unlink=True)
+  for u in [u for u in me.uv_layers if u.name != 'bake']: me.uv_layers.remove(u)
+  img.pack()
 
 # 4. bone names
 if rig:

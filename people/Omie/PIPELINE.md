@@ -16,7 +16,7 @@ At the game camera a champion is roughly 100 pixels tall on screen, so most deta
     npm run prep -- art/thing.glb --name thing1500 --tris 1500
     npm run prep -- art/thing.glb --name thing10000 --tris 10000
 
-Where the triangles go matters more than how many. A plain cut keeps them evenly spread. Better is a clean low poly shell with the detail of the AI's dense model baked into its picture (shading, folds, small shapes), which prep can learn once we have a first real model.
+Where the triangles go matters more than how many. A plain cut keeps them evenly spread. Prep does this now: the head and hair keep 40 percent of the triangles and the hands 12 (`--share 40,12`), and the dense model's picture is copied onto a new layout where the head gets about 5 times the room (`--face 2.2`). `--even` and `--keep-picture` do it the old way.
 
 ## The steps
 
