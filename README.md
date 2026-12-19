@@ -1,0 +1,46 @@
+# League 3
+
+A small browser MOBA, three against three, with its own game server. Players only need a browser.
+
+## Play
+
+1. Install [Node.js](https://nodejs.org), version 20 or newer.
+2. On Windows, double click **Start game.bat**. On Mac or Linux, run `npm install`, then `npm start`.
+3. Open http://localhost:8787, open a room, send the invite link, pick champions, start.
+
+Keep the window open while you play. The computer running it is the server. People on the same network can join with the address the window shows. For people elsewhere, see below.
+
+## Getting the lowest ping
+
+Ping is mostly distance to the server, so put it close to everyone.
+
+| Where it runs | Good for |
+| --- | --- |
+| Your own computer, with port 8787 forwarded on the router | Friends who live near you. Nothing in between |
+| Your own computer, with everyone on one Tailscale network | The same, without router settings. Everyone installs Tailscale |
+| A small rented server in a city near the group | Regular play. Nobody has a host advantage, and it stays on |
+
+For a rented server or a home server with Docker: `docker compose up -d --build`, then open port 8787.
+
+## How it hides ping
+
+- The server runs the match 60 times a second and decides everything: damage, gold, deaths and what each team can see.
+- Your own champion runs on your computer the moment you click, then is compared with the server's answer for that same moment. Small differences are eased out.
+- Other players are drawn a few hundredths of a second in the past so they move smoothly. That delay grows and shrinks with the connection.
+- A team is never sent the position of an enemy it cannot see.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `server.js` | Rooms, the match clock, and what each player is sent |
+| `public/engine.js` | All the rules. Runs the same on the server and in the page |
+| `public/online.js` | The player's side of the connection |
+| `public/net.js` | The message format both sides share |
+| `public/game.js`, `public/page.html` | Drawing, controls and menus |
+| `public/maps.js`, `public/mapgen.js` | The maps |
+| `test/` | `npm test` plays a scripted match over a slow connection |
+
+## Credits
+
+Ability pictures are made from Fluent Emoji by Microsoft (MIT). The typeface is Commit Mono (SIL Open Font License). Polygon clipping by Clipper (Boost). Vayne, Ezreal and Jinx are test stand-ins that belong to Riot Games and will be replaced.
