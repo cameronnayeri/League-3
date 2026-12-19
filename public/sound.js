@@ -104,6 +104,7 @@ const S={
  jrboom:[2,1,.9,.5,(c,o)=>{thud(c,o,{f:74,d:1,g:1.9});hiss(c,o,{f:3400,to:90,q:.5,d:1.1,g:1.5,type:'lowpass'});hiss(c,o,{f:4200,q:.7,d:.05,g:1});for(let i=0;i<14;i++)hiss(c,o,{t:.14+i*.06+rnd(0,.03),f:rnd(500,2200),q:4,d:.04,g:.45*(1-i/16)})}],
  /* water: a pump, a wet burst, then drops */
  paa:[.22,4,.34,.08,(c,o,v)=>{hiss(c,o,{f:2600*v,to:1100,q:1.6,d:.08,g:1});osc(c,o,{f:520*v,to:980*v,d:.05,g:.4});hiss(c,o,{t:.02,f:5200*v,q:3,d:.07,g:.4})}],
+ pboost:[.4,2,.4,.25,(c,o,v)=>{hiss(c,o,{a:.02,f:900*v,to:4200*v,q:1.2,d:.14,g:1.1});osc(c,o,{a:.01,f:420*v,to:1250*v,d:.14,g:.35,type:'triangle'});for(let i=0;i<4;i++)osc(c,o,{t:.06+i*.035,f:rnd(800,1500),to:rnd(1700,2700),d:.03,g:.2})}],
  ppump:[.16,3,.22,.04,(c,o,v)=>{thud(c,o,{f:210*v,d:.04,g:.8});hiss(c,o,{a:.04,f:500*v,to:1700*v,q:2,d:.07,g:.9})}],
  pahit:[.22,4,.3,.1,(c,o,v)=>{hiss(c,o,{f:1500*v,to:500,q:.9,d:.08,g:1.1,type:'lowpass'});for(let i=0;i<3;i++)osc(c,o,{t:.02+i*.03+rnd(0,.01),f:rnd(700,1300)*v,to:rnd(1500,2300)*v,d:.025,g:.22})}],
  pq:[.45,3,.5,.14,(c,o,v)=>{osc(c,o,{f:300*v,to:760*v,d:.05,g:.5});hiss(c,o,{t:.01,f:3400*v,to:900,q:1.1,d:.2,g:1.2});hiss(c,o,{t:.03,a:.02,f:6200*v,to:2600,q:2,d:.2,g:.5});thud(c,o,{f:170,d:.07,g:.6})}],
