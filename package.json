@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "description": "A small browser MOBA with its own game server",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node test/win.js && node test/kits.js && node test/tipcheck.js && node test/netcheck.js 30 8"
   },
-  "dependencies": { "ws": "8.18.3" }
+  "dependencies": {
+    "ws": "8.23.4"
+  }
 }
