@@ -24,3 +24,20 @@ Keeps the Ezreal stand-in's abilities, with these changes:
 ## Still open
 
 Jacket details, colours beyond the scarf, the shape of the starlight bow, faces and expressions.
+
+## Prompts for exploring (Midjourney)
+
+No mood board. Run the base prompt a few times, then the variations. Each run gives four pictures. Upscale the ones you like and show Claude.
+
+**Base:**
+
+> full body character concept art of an original anime boy archer, about 16, lanky and tall with long legs, quietly confident half smile, soft swept white blond hair, longish and rounded, one stray strand sticking up, long cool silver scarf with a faint blue sheen trailing behind him, short leather jacket with sleeves pushed up, slim shirt, fitted trousers, tall boots, a bow made of pure starlight forming in his hands as he draws it, glowing star particles, night sky colours, stylized hand painted game character, polished modern MOBA champion art, clean bold silhouette, plain dark background --ar 2:3 --chaos 25
+
+**Variations** (swap in for the outfit part):
+
+1. `dark brown worn leather flight jacket with a shearling collar, practical and outdoorsy`
+2. `sleek black leather jacket with silver buckles and high collar, sharp and stylish`
+3. `cropped leather jacket over a long open coat that moves with the scarf`
+4. `charcoal leather jacket with subtle star stitching, travelling clothes, belt pouches`
+
+**Other dials:** raise `--chaos` (up to 100) for wilder variety, lower it for closer variations. Add `--stylize 400` for a more painterly look.
