@@ -43,6 +43,7 @@ bad() { echo "$sha" > "$S/$n.bad"; say "$b at ${sha:0:7} was not used: $1. The l
 
 # the part that answers on the web and sends each address to the right branch. Gets certificates by itself
 proxy() { local f="$ROOT/caddy/Caddyfile" t b n; t="$(mktemp)"; for b in "$S"/*.branch; do [ -e "$b" ] || continue; n="$(basename "$b" .branch)"; printf '%s {\n\treverse_proxy 127.0.0.1:%s {\n\t\tflush_interval -1\n\t\tstream_close_delay 6h\n\t}\n}\n' "$(link "$(cat "$b")")" "$(cat "$S/$n.port")" >> "$t"; done
+  n="$(name "$LIVE")"; [ -f "$S/$n.port" ] && printf ':80 {\n\treverse_proxy 127.0.0.1:%s {\n\t\tflush_interval -1\n\t\tstream_close_delay 6h\n\t}\n}\n' "$(cat "$S/$n.port")" >> "$t" # the bare IP address shows the main game
   if [ -z "$(docker ps -q -f name='^moba-web$')" ]; then cat "$t" > "$f"; docker rm -f moba-web >/dev/null 2>&1; docker run -d --name moba-web --restart unless-stopped --network host -v "$ROOT/caddy:/etc/caddy" -v moba-certs:/data caddy:2-alpine >/dev/null && say 'web front started'
   elif ! cmp -s "$t" "$f"; then cat "$t" > "$f"; docker exec moba-web caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 && say 'addresses updated'; fi; rm -f "$t"; }
 
