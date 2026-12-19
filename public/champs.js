@@ -217,9 +217,12 @@ add('pip', { name: 'Pip and Lug', role: 'Commander. She points, the machine hits
 
 /* ---------- turning a block into what the engine expects ---------- */
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
-const champs = {}, sliders = [];
-for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, ...c } = o; champs[key] = { ...c, cast: 1, reach: {}, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
+const champs = {}, sliders = [], done = new Set();
+function build() {
+for (const [key, o] of Object.entries(LIST)) { if (done.has(key)) continue; done.add(key); const { kit, make, ai, snd, plan, dmg, ...c } = o; champs[key] = { ...c, cast: 1, reach: {}, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit]] of Object.entries(kit)) sliders.push({ key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); }
-root.Cast = { LIST, champs, sliders };
+}
+build();
+root.Cast = { LIST, champs, sliders, add, build, TAU };
 if (typeof module !== 'undefined') module.exports = root.Cast;
 })(typeof window !== 'undefined' ? window : globalThis);
