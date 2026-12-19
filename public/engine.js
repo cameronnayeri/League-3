@@ -1,7 +1,7 @@
 /* MOBA rules. No drawing, no mouse, no clock of its own: feed it commands, call tick(), read the state.
    Runs the same in a page or in node, so a server can own the match later. y points up, blue starts bottom left. */
 (function (root) {
-const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), require('./champs2.js'), require('./champs3.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // most champions live in champs.js, champs2.js and champs3.js
+const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), require('./champs2.js'), require('./champs3.js'), require('./champs4.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // most champions live in champs.js and the numbered files after it
 const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- numbers to tune ---------- */
@@ -223,7 +223,7 @@ function World(mapSettings, opt = {}) {
     const near = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) < rules.xpRange), split = near.length > 1 ? .62 : 1;
     for (const c of near) learn(c, k.xp * split); const pay = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) < rules.gold.near); for (const c of pay) for (let i = 0; i < (k.coins || 1); i++) toss(c, t, k.gold * (pay.length > 1 ? .7 : 1), k); }
   /* wearing someone else's champion for a while, see Mirra */
-  const CLEAN = ['lm', 'lug0', 'shells', 'past', 'left0', 'meal', 'host', 'hits1', 'free3', 'orb', 'ml', 'bz', 'giant', 'bag', 'tr', 'drop', 'tag', 'bombs', 'stops', 'baits', 'sling', 'down', 'gx', 'gy', 'hopT', 'tk', 'tk2', 'quake'];
+  const CLEAN = ['lm', 'lug0', 'shells', 'past', 'left0', 'meal', 'host', 'hits1', 'free3', 'orb', 'ml', 'bz', 'giant', 'bag', 'tr', 'drop', 'tag', 'bombs', 'stops', 'baits', 'sling', 'down', 'gx', 'gy', 'hopT', 'tk', 'tk2', 'quake', 'tether', 'bgo', 'bhit', 'sg', 'bvx', 'bvy', 'hotB', 'shut', 'bees0', 'beeT', 'cool', 'loud', 'grind', 'hold0'];
   function wear(u, key) { const f = u.hp / u.max; for (const q of CLEAN) u[q] = null; Object.assign(u, { key, def: CHAMPS[key], st: 0, stT: 0, force: 0, qT: 0, qG: 0, rN: 0, rT: 0, rG: 0, lx: 0, ly: 0, pT: 0, rk: false, rev: 0, guardT: 0, ghostT: 0, cast: null, wind: null, range: 0 }); u.range = w.reach(u); u.r = u.def.body; refresh(u); u.hp = Math.max(1, u.max * f); }
   function morph(u, key, s) { if (u.mine0 || u.dead) return; u.mine0 = { key: u.key, cd: { ...u.cd }, t: w.t }; wear(u, key); for (const q of 'qwer') u.cd[q] = 0; u.morphT = s; }
   function unmorph(u) { const m = u.mine0; if (!m) return; u.mine0 = null; u.morphT = 0; const keep = u.dead; wear(u, m.key); if (keep) u.hp = 0; for (const q of 'qwer') u.cd[q] = Math.max(0, m.cd[q] - (w.t - m.t)); emit('show', { u, s: 'shatter', v: 'ring', x: u.x, y: u.y, r: 160, tint: '#cfe8f5' }); }
@@ -463,14 +463,19 @@ function World(mapSettings, opt = {}) {
   const soon = [], timers = () => { for (const q of soon.slice()) if ((q.t -= TICK) <= 0) { soon.splice(soon.indexOf(q), 1); q.fn(); } };
   function zones() { for (const z of w.zones) { z.t += TICK; if (z.done) continue; if (z.run && !CL && (z.tk -= TICK) <= 0) { z.tk = z.every; z.run(z, under(z)); } if (z.t >= z.d && !z.done) { z.done = 1; if (z.end) z.end(z, under(z)); if (z.n && !CL) { emit('crash', { x: z.x, y: z.y, r: z.r, soft: 1, fire: z.fire }); for (const c of w.champs) if (!c.dead && dist(c, z) < z.r + c.r * .5 && !c.leap) { damage(z.by, c, z.n); if (z.up) { c.up = z.up; c.stun = Math.max(c.stun, z.up); } } } } } w.zones = w.zones.filter(z => !z.done); }
 
+  /* walls and boxes that only stop the other team, see Hush. Runs for everyone on the server and for your own champion on your page */
+  function fence(u) { if (u.leap || u.dead || u.gone || u.ghostT > 0 || u.kind === 'building' || (u.k && u.k.boss)) return; const m = 26 + u.r * .55; for (const z of w.zones) { if (z.done || z.team === u.team || (z.k !== 'pane' && z.k !== 'cage')) continue; let x = u.x, y = u.y;
+      if (z.k === 'pane') { if (Math.abs((u.y - z.y) * z.fx - (u.x - z.x) * z.fy) > z.r + u.r * .4) continue; const s0 = (u.px - z.x) * z.fx + (u.py - z.y) * z.fy, s1 = (u.x - z.x) * z.fx + (u.y - z.y) * z.fy, q = s0 >= 0 ? 1 : -1; if (s1 * q >= m) continue; x += z.fx * (q * m - s1); y += z.fy * (q * m - s1); }
+      else { const d0 = Math.hypot(u.px - z.x, u.py - z.y), d1 = Math.hypot(u.x - z.x, u.y - z.y) || 1, to = d0 < z.r ? Math.min(d1, z.r - m) : Math.max(d1, z.r + m); if (to === d1) continue; x = z.x + (u.x - z.x) / d1 * to; y = z.y + (u.y - z.y) / d1 * to; }
+      const thrown = !!u.knock; if (walkable(n, x, y)) { u.x = x; u.y = y; } else { u.x = u.px; u.y = u.py; } u.knock = null; if (u.dash && !u.dash.go) u.dash = null; if (thrown && !CL && z.bang) z.bang(u); } }
   w.tick = () => { w.events.length = 0; if (later.length) w.events.push(...later.splice(0)); for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; for (const i of [0, 1]) w.dark[i] = Math.max(0, w.dark[i] - TICK); rehash(); look(); timers();
     while (inbox.length) { const { pid, c } = inbox.shift(), u = w.champs.find(q => q.pid === pid); if (u) obey(u, c); }
     for (const t of w.team) t.baron = Math.max(0, t.baron - TICK); if ((w.nextWave -= TICK) <= 0) { w.nextWave = rules.waveEvery; if (w.opt.waves) spawnWave(); else w.wave++; }
-    camps(); for (const u of w.units.slice()) { if (u.kind === 'building') { building(u); continue; } if (u.kind === 'champ') { if (!u.dead) sick(u); if (u.mode) brain(u); champ(u); continue; } if (u.dead) { u.hit += TICK; continue; } sick(u); if (u.dead) continue; u.kind === 'minion' ? minion(u) : monster(u); }
+    camps(); for (const u of w.units.slice()) { if (u.kind === 'building') { building(u); continue; } if (u.kind === 'champ') { if (!u.dead) sick(u); if (u.mode) brain(u); champ(u); continue; } if (u.dead) { u.hit += TICK; continue; } sick(u); if (u.dead) continue; u.kind === 'minion' ? minion(u) : monster(u); } if (w.zones.some(z => z.k === 'pane' || z.k === 'cage')) for (const u of w.units) fence(u);
     shots(); traps(); zones(); coins(); if (w.t % 1 < TICK) w.units = w.units.filter(u => !u.dead || u.kind === 'champ' || u.hit < .6); };
   /* one step of a client: your champion obeys at once, everything else is placed by the server's snapshots */
   w.clientTick = me => { w.events.length = 0; for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); look(); timers(); while (inbox.length) { const { c } = inbox.shift(); if (!c.far) obey(me, c); }
-    if (!me.dead) sick(me); champ(me); for (const u of w.units) if (u !== me) u.hit += TICK; shots(); traps(); zones(); coins(); };
+    if (!me.dead) sick(me); champ(me); fence(me); for (const u of w.units) if (u !== me) u.hit += TICK; shots(); traps(); zones(); coins(); };
   w.free = (x, y) => nearFree(n, x, y); w.stamp = (u, on) => stamp(n, u, on); w.unit = unit;
   w.drop = () => { w.units.length = 0; };
   /* ---------- bots and moving dummies: they press the same buttons a player does ---------- */

@@ -20,11 +20,12 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 Trying out a lot of new champions. They are all here to be judged, so expect some to be cut or changed. Waiting for Cameron's go-ahead to merge into `main`.
 
-- **Most champions live in `public/champs.js` (the simple set), `public/champs2.js` (stronger, more complex) and `public/champs3.js` (the wild set)**, one block each, with a guide at the top. Cameron found the first set a bit too simple, so new ones should lean toward the other two. Adding one means a block there, a figure in `public/looks.js` and five pictures in `public/icons.js`. Cards, sliders and bots are made from the block by themselves.
+- **Most champions live in `public/champs.js` (the simple set), `public/champs2.js` (stronger, more complex) `public/champs3.js` (the wild set) and `public/champs4.js` (made to match the starred ones)**, one block each, with a guide at the top. Cameron found the first set a bit too simple, so new ones should lean toward the other two. Adding one means a block there, a figure in `public/looks.js` and five pictures in `public/icons.js`. Cards, sliders and bots are made from the block by themselves.
 - `public/looks.js` draws the figures, their shots, ground areas and bursts.
-- `test/cast.js`, `test/cast2.js` and `test/cast3.js` check every ability.
+- `test/cast.js`, `test/cast2.js`, `test/cast3.js` and `test/cast4.js` check every ability.
 - Mirra can turn into any enemy champion (`morph` in `engine.js`). A champion that keeps its own extra fields on the unit should add their names to `CLEAN` there, so they do not leak into the next form.
 - Snorkel (`snork`) is older and sits in `engine.js`: damage is `SK`, the rest is `CHAMPS.snork.kit`.
+- Walls that stop only the other team are `fence()` in `engine.js`, used by Hush. It runs on the server and on the page, so walking into one feels solid.
 - **Favorites are `STARS` in `public/champs.js`.** Cameron picks them. New champions should be about as complex as these: one clear, physical idea with a setup and a payoff, or a meter that fills.
 - The testing arena is the room `ARENA` in `server.js`, its ground is `arena()` in `mapgen.js`. It is always running, starts everyone at level 6 and starts fresh once it has been empty for a minute. `main` still opens on the menu, with a button for it.
 - New champions should not depend on catching gold. That mechanic may go.
@@ -37,6 +38,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: 10 new champions, made to match the starred ones: Kettle, Topple, Wallop, Volta, Hush, Bumble, Brolly, Ollie, Zaza, Tempo
 - 2026-12-19: Starred champions come first in every list: Hollow, Marge, Thimble, Beacon, Salvo, Clobber, Chirp, Puff, Dab, Tilt, Noodle
 - 2026-12-19: Testing arena. Every branch link except main opens straight into one shared room with a training dummy, a friendly dummy and some terrain. Open pages reload by themselves when a new version is live
 - 2026-12-19: Practice button, Level 6, abilities ready: level 6 with Q at 3 and the rest at 1
