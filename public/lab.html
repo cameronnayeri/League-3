@@ -40,6 +40,9 @@ const $ = id => document.getElementById(id), el = (t, c, h) => { const e = docum
 const cv = $('c'), R = Gfx.create(cv); if (!R) { $('err').textContent = 'This browser has no WebGL2, so the lab cannot draw.'; return; }
 const clone = v => JSON.parse(JSON.stringify(v)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), Q = new URLSearchParams(location.search), DEG = Math.PI / 180;
 const fmtN = v => v == null ? '' : Math.abs(v) < 4 && v % 1 ? (+v).toFixed(2) : String(Math.round(v * 10) / 10);
+/* the retro look starts off; retro_res, retro_snap, retro_warp, retro_colors and retro_dither in the address set it up for a screenshot */
+const RETRO0 = { res: 1, snap: 0, warp: false, colors: 32, dither: false }, flag = v => v != null && v !== '0' && v !== 'false';
+const retroOf = q => ({ res: clamp(+(q.get('retro_res') || 1) || 1, .2, 1), snap: clamp(+(q.get('retro_snap') || 0) || 0, 0, 8), warp: flag(q.get('retro_warp')), colors: clamp(+(q.get('retro_colors') || 32) || 32, 4, 32), dither: flag(q.get('retro_dither')) });
 const KEYS = Object.keys(Models), BIPEDS = KEYS.filter(k => Models[k].rig === 'biped'), NAMES = { scout: 'Scout (Ezreal slot)' };
 
 /* ---------- what is being worked on. Edits stay in this browser until copied out ---------- */
@@ -48,7 +51,7 @@ let lib = clone(Anims); try { const s = localStorage['lab2.anims']; if (s) lib =
 const nameOf = k => NAMES[k] || rec[k].name || k, CL = () => lib.biped || (lib.biped = {}), clip = () => CL()[S.clip];
 const S = { asset: Q.get('asset'), aclip: Q.get('aclip'), aT: 0, afrom: null, ak: 1, aview: Q.get('view') === 'game' ? 'game' : 'turn', tab: ['character', 'animation', 'assets', 'play'].includes(Q.get('tab')) ? Q.get('tab') : 'character', key: Models[Q.get('key')] ? Q.get('key') : 'scout', team: 0, part: -1, bone: Q.get('bone'), ring: 0, preview: Q.get('move') || 'idle',
   yaw: Q.has('yaw') ? +Q.get('yaw') : 3.6, pitch: Q.has('pitch') ? +Q.get('pitch') : .22, dist: Q.has('dist') ? +Q.get('dist') : 0, clip: Q.get('clip') || 'idle', time: +(Q.get('t') || 0), playing: !Q.has('t'), speed: 1, ksel: null, both: true, light: Q.get('light') === 'lit' ? 'lit' : 'flat', wire: Q.has('wire'), inkOn: true, inkMap: true, zoom: 1, sun: 140, pic: null, ink: '.', clipboard: null,
-  open: { parts: true, bones: false, ink: true, colours: false, pics: false, recipe: false, clip: true, pose: true, uses: false } };
+  retro: retroOf(Q), open: { retro: ['res', 'snap', 'warp', 'colors', 'dither'].some(k => Q.has('retro_' + k)), parts: true, bones: false, ink: true, colours: false, pics: false, recipe: false, clip: true, pose: true, uses: false } };
 if (S.tab === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0];
 const model = (k, team = 0) => { const id = k + '|' + team; if (!built[id]) built[id] = R.model(rec[k], team); return built[id]; };
 function changed(k, keepText) { for (const t of [0, 1]) { const id = k + '|' + t; if (built[id]) { R.drop(built[id]); delete built[id]; } } try { localStorage['lab2.' + k] = JSON.stringify(rec[k]); } catch {} if (!keepText) text(); stats(); }
@@ -79,7 +82,7 @@ function island() { const N = 64, RR = 1350, edge = [], top = Gfx.Geo(), lane = 
   let per = 0; const us = [0]; for (let i = 0; i < N; i++) { per += Math.hypot(edge[(i + 1) % N][0] - edge[i][0], edge[(i + 1) % N][1] - edge[i][1]); us.push(per / 320); }
   for (let k = 0; k + 1 < lev.length; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = ring[k][i], b = ring[k][j], c = ring[k + 1][j], d = ring[k + 1][i], v0 = -lev[k][0] / 320, v1 = -lev[k + 1][0] / 320; (k ? rock : lip).quad(a, b, c, d, white, -2, [[us[i], v0], [us[i + 1], v0], [us[i + 1], v1], [us[i], v1]]); }
   const tip = [0, 0, -1050], last = ring[lev.length - 1]; for (let i = 0; i < N; i++) rock.tri(last[i], last[(i + 1) % N], tip, [us[i], 2.5], [us[i + 1], 2.5], [(us[i] + us[i + 1]) / 2, 3.3], white, -2);
-  return { model: R.mesh([{ v: top.v, tex: TX.grass }, { v: lane.v, tex: TX.lane }, { v: lip.v, tex: TX.lip }, { v: rock.v, tex: TX.rock }]), rad }; }
+  return { model: R.mesh([{ v: top.v, tex: TX.grass }, { v: lane.v, tex: TX.lane, over: true }, { v: lip.v, tex: TX.lip }, { v: rock.v, tex: TX.rock }]), rad }; }
 const land = island(), plate = R.model({ parts: [{ s: 'cyl', at: [0, 0, -6], r: 95, h: 12, n: 18, c: '#2b3140' }] });
 const along = (s, o) => [.84 * s - .54 * o, .54 * s + .84 * o], toward = (a, b) => Math.atan2(-(b[0] - a[0]), b[1] - a[1]);
 const CAST = [{ team: 0, at: along(150, -70), look: along(260, -60), fight: 0 }, { team: 0, at: along(165, 65), look: along(255, 70), fight: .4 }, { team: 1, at: along(260, -60), look: along(150, -70), fight: .2 }, { team: 1, at: along(255, 70), look: along(165, 65), fight: .7 }, { team: 1, at: along(360, 0), look: along(160, 0), run: true }];
@@ -120,7 +123,7 @@ function frame() { requestAnimationFrame(frame); const now = performance.now(), 
     items.push({ model: plate, pick: false });
     items.push({ model: m, pose, sel: S.tab === 'character' && S.part >= 0 ? S.part : undefined, hiBone: S.tab === 'animation' || S.part < 0 ? S.bone : null, ink: S.inkOn ? rec[S.key].ink : null });
     cam = { target: [0, 0, top * (S.tab === 'animation' ? .2 : .5)], yaw: S.yaw, pitch: S.pitch, dist: S.dist || top * (S.tab === 'animation' ? 3.2 : 2.5) + 60, fov: 35 }; }
-  scene = { cam, items, sky: '#1a2230', shadowAt, shadowSize, light: S.light, wire: S.wire }; lastF = R.frame(scene);
+  scene = { cam, items, sky: '#1a2230', shadowAt, shadowSize, light: S.light, wire: S.wire, retro: S.retro }; lastF = R.frame(scene);
   if (S.tab === 'animation') timeline(); }
 
 /* ---------- mouse and keys on the 3D view ---------- */
@@ -151,7 +154,10 @@ function pane() { $('tabs').replaceChildren(...[['character', 'Character'], ['an
   const p = $('pane'); p.replaceChildren(); $('tlbox').hidden = S.tab !== 'animation'; $('hint').textContent = HINT[S.tab]; $('hint').classList.toggle('up', S.tab === 'animation'); cv.classList.toggle('play', S.tab === 'play'); poseRows = null;
   if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else if (S.tab === 'assets') assetPane(p); else playPane(p); }
 function stats() { const s = $('stats'); if (!s) return; const m = model(S.key, S.team); s.textContent = `${Gfx.count(rec[S.key])} parts, ${m.tris} triangles, ${Math.round(m.top)} tall.` + (rec[S.key].note ? ` ${rec[S.key].note}.` : ''); }
-const look = p => { p.append(head('Look'), seg([[0, 'Blue side'], [1, 'Red side']], S.team, v => { S.team = v; pane(); }), seg([['flat', 'Flat colour'], ['lit', 'Light and shadow']], S.light, v => { S.light = v; pane(); }), check('Show triangles', S.wire, v => S.wire = v), check('Ink lines on characters', S.inkOn, v => S.inkOn = v)); };
+const look = p => { p.append(head('Look'), seg([[0, 'Blue side'], [1, 'Red side']], S.team, v => { S.team = v; pane(); }), seg([['flat', 'Flat colour'], ['lit', 'Light and shadow']], S.light, v => { S.light = v; pane(); }), check('Show triangles', S.wire, v => S.wire = v), check('Ink lines on characters', S.inkOn, v => S.inkOn = v), sec('retro', 'Retro look', retroSec)); };
+const retroSec = b => { const r = S.retro; b.append(slider('Resolution', r.res, .2, 1, .01, v => r.res = v), slider('Snap', r.snap, 0, 8, .5, v => r.snap = v), check('Warp textures', r.warp, v => r.warp = v),
+  slider('Colours', r.colors, 4, 32, 1, v => r.colors = v), check('Dither', r.dither, v => r.dither = v), btns(['Reset', () => { S.retro = { ...RETRO0 }; pane(); }]),
+  el('p', 'mut', 'Old console look. Snap puts corners on a grid of pixels so models wobble. Colours is per channel. Resolution 1, snap 0 and 32 colours mean off.')); };
 
 /* ---------- Character: shape, bones, proportions, colours, pictures, ink ---------- */
 function charPane(p) { p.append(head('Model'), seg(KEYS.map(k => [k, nameOf(k)]), S.key, k => { S.key = k; S.part = -1; S.bone = null; S.dist = 0; S.pic = null; pane(); }));

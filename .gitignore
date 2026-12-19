@@ -8,3 +8,4 @@ node_modules
 people/*/refs/
 people/*/art/
 public/assets/eon_*
+.claude/worktrees/
