@@ -1,0 +1,51 @@
+#!/bin/bash
+# moba sync     bring every branch up to date (runs by itself every 30 seconds)
+# moba status   what is running, where, and what went wrong
+# moba now      update the main game right away, even if a match is running
+main() {
+  ROOT="${MOBA_ROOT:-/opt/moba}"; . "$ROOT/config"; S="$ROOT/state"; MAX="${MAX:-6}"; local cmd="${1:-status}"
+  case "$cmd" in status) status ;; now) FORCE=1 sync ;; sync) sync ;; *) echo "Use: moba status, moba sync or moba now"; return 1 ;; esac; }
+
+name() { echo "$1" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-*//; s/-*$//' | cut -c1-50 | sed 's/-*$//'; }
+host() { [ "$1" = "$LIVE" ] && echo "$SITE" || echo "$(name "$1").$SITE"; }
+link() { [ "$SECURE" = 1 ] && echo "https://$(host "$1")" || echo "http://$(host "$1")"; }
+say() { echo "$(date '+%d %b %H:%M') $*" | tee -a "$S/log"; }
+
+sync() {
+  exec 9>"$S/lock"; flock -n 9 || { echo 'Already updating'; return 0; }
+  local heads; heads="$(git ls-remote --symref "$REPO" HEAD 'refs/heads/*')" || { say 'GitHub did not answer, trying again shortly'; return 0; }
+  LIVE="$(echo "$heads" | sed -n 's#^ref: refs/heads/\(.*\)\tHEAD$#\1#p')"; [ -n "$LIVE" ] || return 0; echo "$LIVE" > "$S/live"
+  local list; list="$(echo "$heads" | sed -n 's#^\([0-9a-f]\{40\}\)\trefs/heads/\(.*\)$#\1 \2#p')"
+  # the main game first, then the others by name, up to MAX
+  list="$(echo "$list" | awk -v l="$LIVE" '$2 == l'; echo "$list" | awk -v l="$LIVE" '$2 != l' | sort -k2 | head -n $((MAX - 1)))"
+  local sha b n keep=' ' ; while read -r sha b; do n="$(name "$b")"; [ -n "$n" ] || continue; case "$keep" in *" $n "*) say "$b has the same address as another branch, skipped"; continue ;; esac; keep="$keep$n "; echo "$b" > "$S/$n.branch"; branch "$sha" "$b" "$n" || true; done <<< "$list"
+  # branches that were deleted on GitHub
+  local f; for f in "$S"/*.branch; do [ -e "$f" ] || continue; n="$(basename "$f" .branch)"; case "$keep" in *" $n "*) ;; *) docker rm -f "moba-$n" >/dev/null 2>&1; rm -rf "$ROOT/branches/$n" "$S/$n".*; say "$n was removed" ;; esac; done
+  proxy; docker image prune -f >/dev/null 2>&1
+  if [ "$(git -C "$ROOT/tools" rev-parse HEAD)" != "$(echo "$list" | head -1 | cut -d' ' -f1)" ]; then git -C "$ROOT/tools" fetch -q --depth 1 origin HEAD && git -C "$ROOT/tools" reset -q --hard FETCH_HEAD; fi; return 0; }
+
+port() { [ -f "$S/$1.port" ] && { cat "$S/$1.port"; return; }; local p=9001; while grep -qsx "$p" "$S"/*.port; do p=$((p + 1)); done; echo "$p" | tee "$S/$1.port"; }
+up() { local i; for i in $(seq 20); do [ "$(curl -fs --noproxy '*' --max-time 2 "http://127.0.0.1:$1/health")" = ok ] && return 0; sleep 0.5; done; return 1; }
+
+branch() { local sha="$1" b="$2" n="$3" p cpu d="$ROOT/branches/$3"; p="$(port "$n")"
+  [ "$(cat "$S/$n.sha" 2>/dev/null)" = "$sha" ] && return 0; [ "$(cat "$S/$n.bad" 2>/dev/null)" = "$sha" ] && [ -z "$FORCE" ] && return 0
+  # never end a match on the main game: wait until nobody is playing
+  if [ "$b" = "$LIVE" ] && [ -z "$FORCE" ]; then case "$(curl -fs --noproxy '*' --max-time 2 "http://127.0.0.1:$p/status")" in *'"playing":0'*|'') rm -f "$S/$n.wait" ;; *) [ -f "$S/$n.wait" ] || say "$b has an update, waiting for the match to end"; touch "$S/$n.wait"; return 0 ;; esac; fi
+  say "$b is updating to ${sha:0:7}"
+  { if [ -d "$d/.git" ]; then git -C "$d" fetch -q --depth 1 origin "$b" && git -C "$d" reset -q --hard FETCH_HEAD && git -C "$d" clean -fdq; else rm -rf "$d"; git clone -q --depth 1 -b "$b" "$REPO" "$d"; fi && docker build -q -t "moba-$n:next" "$d"; } > "$S/$n.log" 2>&1 || { bad 'it could not be built'; return 1; }
+  # try the new version on the side first, so a broken commit never replaces a working one
+  docker rm -f "moba-$n-try" >/dev/null 2>&1; docker run -d --name "moba-$n-try" -p "127.0.0.1:$((p + 1000)):8787" "moba-$n:next" >> "$S/$n.log" 2>&1
+  if ! up $((p + 1000)); then docker logs "moba-$n-try" >> "$S/$n.log" 2>&1; docker rm -f "moba-$n-try" >/dev/null 2>&1; bad 'it did not start'; return 1; fi
+  docker rm -f "moba-$n-try" "moba-$n" >/dev/null 2>&1; docker tag "moba-$n:next" "moba-$n:now"; [ "$b" = "$LIVE" ] && cpu=1 || cpu=0.6
+  docker run -d --name "moba-$n" --restart unless-stopped --memory 400m --cpus "$cpu" -e "BUILD_BRANCH=$b" -e "BUILD_COMMIT=${sha:0:7}" -e "BUILD_NOTE=$(git -C "$d" log -1 --format=%s | cut -c1-80)" -p "127.0.0.1:$p:8787" "moba-$n:now" >> "$S/$n.log" 2>&1 && up "$p" || { bad 'it stopped after starting'; return 1; }
+  echo "$sha" > "$S/$n.sha"; rm -f "$S/$n.bad" "$S/$n.wait"; say "$b is live at $(link "$b")"; }
+bad() { echo "$sha" > "$S/$n.bad"; say "$b at ${sha:0:7} was not used: $1. The last working version stays up. Run moba status to see why"; }
+
+# the part that answers on the web and sends each address to the right branch. Gets certificates by itself
+proxy() { local f="$ROOT/caddy/Caddyfile" t b n; t="$(mktemp)"; for b in "$S"/*.branch; do [ -e "$b" ] || continue; n="$(basename "$b" .branch)"; printf '%s {\n\treverse_proxy 127.0.0.1:%s {\n\t\tflush_interval -1\n\t\tstream_close_delay 6h\n\t}\n}\n' "$(link "$(cat "$b")")" "$(cat "$S/$n.port")" >> "$t"; done
+  if [ -z "$(docker ps -q -f name='^moba-web$')" ]; then cat "$t" > "$f"; docker rm -f moba-web >/dev/null 2>&1; docker run -d --name moba-web --restart unless-stopped --network host -v "$ROOT/caddy:/etc/caddy" -v moba-certs:/data caddy:2-alpine >/dev/null && say 'web front started'
+  elif ! cmp -s "$t" "$f"; then cat "$t" > "$f"; docker exec moba-web caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 && say 'addresses updated'; fi; rm -f "$t"; }
+
+status() { LIVE="$(cat "$S/live" 2>/dev/null)"; local f n b; for f in "$S"/*.branch; do [ -e "$f" ] || { echo 'Nothing is running yet'; return; }; n="$(basename "$f" .branch)"; b="$(cat "$f")"; printf '%-20s %-9s %s\n' "$b" "$(cut -c1-7 "$S/$n.sha" 2>/dev/null || echo none)" "$(link "$b")"; [ -f "$S/$n.wait" ] && echo '   an update is waiting for the match to end'; if [ -f "$S/$n.bad" ]; then echo "   commit $(cut -c1-7 "$S/$n.bad") did not work:"; { grep -m4 -i 'error' "$S/$n.log" || tail -8 "$S/$n.log"; } | sed 's/^/   | /'; fi; done; echo; tail -5 "$S/log" 2>/dev/null; }
+
+main "$@"; exit $?

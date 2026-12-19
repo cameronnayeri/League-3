@@ -37,6 +37,32 @@ Ping is mostly distance to the server, so put it close to everyone.
 
 For a rented server or a home server with Docker: `docker compose up -d --build`, then open port 8787.
 
+## Hosting it, with every branch on its own address
+
+On a new Ubuntu server, run this once as root, or paste it in as the startup script:
+
+```bash
+#!/bin/bash
+curl -fsSL https://raw.githubusercontent.com/cameronnayeri/League-3/main/deploy/setup.sh | bash
+```
+
+After that the server looks for new commits every 30 seconds by itself:
+
+| Branch | Address |
+| --- | --- |
+| `main` | the plain address |
+| `anna` | `anna.` in front of it |
+| `Ben/New-Map` | `ben-new-map.` in front of it |
+
+- A new branch gets an address, and a deleted one loses it. Up to six run at once.
+- `main` waits until nobody is in a match before it updates. Other branches update right away.
+- A commit that does not start is never used. The last working version stays up.
+- The start screen says which branch and commit you are on.
+
+To use your own domain, point `play` and `*.play` at the server with two A records, then run the same command with `DOMAIN=play.example.com bash` at the end instead of `bash`. Certificates are handled for you.
+
+On the server, `moba status` shows what is running and why something did not update, and `moba now` updates `main` without waiting.
+
 ## How it hides ping
 
 - The server runs the match 60 times a second and decides everything: damage, gold, deaths and what each team can see.
@@ -55,6 +81,7 @@ For a rented server or a home server with Docker: `docker compose up -d --build`
 | `public/panel.js` | The practice panel and the in-game map editor |
 | `public/game.js`, `public/page.html` | Drawing, controls and menus |
 | `public/maps.js`, `public/mapgen.js` | The maps |
+| `deploy/` | The server setup above |
 | `test/` | `npm test` plays a scripted match over a slow connection |
 
 ## Credits
