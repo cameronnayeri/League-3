@@ -20,7 +20,9 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
 - `public/juice.js`: how hits feel. Sparks, trails, breaking bodies, and the flash, freeze and flinch of whoever is hit. `LIST` holds the sliders (practice panel, Feel), `STYLE` the hit colours of each champion. Looks only. Triangles go through `R.shards()` in gfx.js.
 - `public/fx/`: effects made in Effekseer, one file each, with their pictures in `tex/`. `public/fx.js` plays them, and `EFFECTS` at the top of world.js says which one plays when. What has no file there still uses juice.js. How to make one: people/Omie/EFFECTS.md. `npm run fx` makes the red copies. The player itself is in `public/effekseer/` (MIT licence).
-- Sounds: Eon's are layered from real recordings, made by `npm run sfx` from `tools/sfx/mix.json` into `public/sfx/`, see people/Omie/SOUNDS.md. The rest are still built from code in `public/sound.js`. Never use sounds ripped from other games, only listen to them for reference.
+- Sounds: Eon's are layered from real recordings, made by `npm run sfx` from `tools/sfx/mix.json` into the pack `public/assets/eon.sfx`, see people/Omie/SOUNDS.md. They play through Cameron's sound system, and `EON` in `public/sound.js` says how loud each one is. Never use sounds ripped from other games, only listen to them for reference.
+- `public/show.js`: the effects page, `/?effects` or Workshop, Effects. The real game with one champion and a dummy, repeating one move, with slow motion and a closer camera. What to press for each champion is in `plan()`.
+- `fx: 1` in a champion's `look` (champs.js) gives basic attacks and hits the sparks and ribbons of juice.js. Only Eon has it, Cameron's champions keep their own effects.
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
 - `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
@@ -35,11 +37,11 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 - Rules stay in engine.js and never touch the page, the drawing or the sound.
 - Anything only a browser has (saved settings, full screen, the address bar, links) stays at the edge, in game.js, online.js and the panel.
 - Freeze, flinch, flash and shake stay code with sliders. Every engine does those in code.
-- What breaks this today: effects in juice.js, every sound in sound.js that is not in public/sfx, and Eon's hand typed poses in tools/blender/tune/. Replace them as better ones are made.
+- What breaks this today: effects in juice.js, sounds in sound.js that are still made by code, and Eon's hand typed poses in tools/blender/tune/. Replace them as better ones are made.
 
 ## Now
 
-Eon's feel, judged by Omie on the live link. Feel in the practice panel has versions to pick from (run, Q shot, sounds) and a button that shows the hit areas. Omie sends back what Copy gives, and the winners become the standard (first in PICKS in juice.js). Effects stay on the Omie branch for now, not in main. Next: effects for basic attacks, W and R, and recordings for everyone else's sounds. The attack moves are hand typed key poses, a better version can come from Cascadeur.
+Eon's feel, judged by Omie on the live link. All of main is in, and Cameron's champions stay as Cameron made them. Global rules from Omie: every ability has a cast time with a quick bar, spells cancel attacks, nobody attacks by themselves. Shapes may only be a few hundredths lopsided. Feel in the testing tools (O) has versions to pick from (run, Q shot, sounds) and a button that shows the hit areas. Omie sends back what Copy gives, and the winners become the standard (first in PICKS in juice.js). Effects stay on the Omie branch for now, not in main. Next: effects for basic attacks, W and R, and recordings for everyone else's sounds. The attack moves are hand typed key poses, a better version can come from Cascadeur.
 
 Later: footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
@@ -51,6 +53,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Every ability with a cast time fills a quick blue bar under the health bar, for everyone, and it blinks white when it goes off. Eon's Q and hit star are straight now, with only a hint of unevenness. New effects page (Workshop, Effects, or /?effects): any champion repeats any move, in slow motion and up close
+- 2026-12-20: Brought in all of main: Smokey, Snorkel, the new Clobber, the bathhouse, the new menus and the sound packs. Eon's sounds are a pack too now (assets/eon.sfx). Feel is a tab in the testing tools. Hit flashes, flinches, draining health bars and the new attack rules count for everyone, Cameron's champions keep their own effects
 - 2026-12-20: Champions no longer attack by themselves when idle (slider: Attack by themselves when idle). A spell cancels the attack, and the next one starts a moment after it. Skill shots hit a body at 80 percent of its size (slider), and Eon's Q and W are narrower and drawn at the size they hit. Eon's E has no bolt, he jumps and is suddenly landing. New run, bigger attacks, solid Q, drier sounds without ringing. Feel in the practice panel has versions to pick from and shows hit areas
 - 2026-12-20: Eon's sounds are now layered from real recordings (Kenney, free for any use) instead of made by code. Change them in tools/sfx/mix.json and run npm run sfx, see people/Omie/SOUNDS.md
 - 2026-12-19: Eon attacks with his whole body: a small bow of light held flat like a crossbow, two basic attacks that take turns, and his own deep lunge for Q. Moves now last as long as the real wind up, so they no longer play in slow motion

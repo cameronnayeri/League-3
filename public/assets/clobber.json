@@ -1,18 +1,20 @@
 {
  "name": "clobber",
  "file": "clobber.glb",
- "tris": 1088,
+ "tris": 1074,
  "trisBefore": 1074,
- "tex": 0,
+ "tex": 1024,
  "height": 190,
  "bones": 38,
  "clips": [
   "attack",
+  "barrage",
   "haymaker",
   "hook",
   "idle",
   "idle2",
   "run",
+  "slam",
   "ult",
   "weave"
  ],
@@ -21,8 +23,9 @@
   "hook": 0.42,
   "haymaker": 0.62,
   "ult": 0.4,
-  "weave": 0.16
+  "weave": 0.16,
+  "slam": 0.3
  },
  "speed": 436,
- "note": "Painted with one flat colour for each part, no picture yet. hook, haymaker and weave are made from the recorded moves"
+ "note": "Cameron's own picture. hook, haymaker, weave, barrage and slam are made from the recorded moves"
 }

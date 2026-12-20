@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
+import { Fro } from './fro.js'; // springy hair
+import { Dangle } from './dangle.js'; // a loose snorkel
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const RAD = Math.PI / 180, hex = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -225,7 +227,7 @@ function create(cv) {
       if (m.kind === 'recipe') inst.mats.set(o, mats(o.material.map, true, .45)); else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; inst.mats.set(o, { lit: src, flat: Array.isArray(src) ? src.map(flatOf) : flatOf(src) }); } else inst.mats.set(o, MATS.get(o.geometry)); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
-    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
+    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
     scene.add(obj); m.pool.push(inst); return inst; }
   /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs after the clip, so it works with every clip */
   const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), PQ = new THREE.Quaternion(), WQ = new THREE.Quaternion(), DQ = new THREE.Quaternion(), S3 = new THREE.Vector3(), TO = new THREE.Vector3(), down = b => { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); };
@@ -253,15 +255,17 @@ function create(cv) {
     const md = o.mood; MU.mOn.value = md ? 1 : 0; MU.mCut.value.w = 0; camera.updateMatrixWorld();
     if (md) { const peri = lin(hex(md.color || '#8e95e0')), mixv = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), dark = 1 - .72 * md.time, full = Math.max(...peri, .01);
       MU.mMul.value.set(...mixv(mixv([.96, .86, .84], [.80, .84, 1], md.time), peri.map(v => v / full), md.tint).map(v => v * dark * 1.06)); MU.mSat.value = md.sat; MU.mFogA.value = md.fog; MU.mLamp.value = md.lamps; MU.mDist.value = c.dist;
-      const fg = mixv(mixv(lin(hex('#b7a9b8')), lin(hex('#5c6284')), md.time), peri.map(v => v * (.85 - .6 * md.time)), md.tint * .7); MU.mFog.value.set(...fg); o.sky = new THREE.Color().setRGB(...fg, THREE.LinearSRGBColorSpace);
+      const fg = mixv(mixv(lin(hex('#b7a9b8')), lin(hex('#5c6284')), md.time), peri.map(v => v * (.85 - .6 * md.time)), md.tint * .7); if (md.haze) { const z = lin(hex(md.haze)); for (let i = 0; i < 3; i++) fg[i] = z[i]; MU.mMul.value.set(...lin(hex(md.light || '#ffffff'))); } /* a place with a light of its own */ MU.mFog.value.set(...fg); o.sky = new THREE.Color().setRGB(...fg, THREE.LinearSRGBColorSpace);
       SMOG.tint.value.set(...mixv(fg, [1, 1, 1], .16 + .1 * (1 - md.time))); SMOG.dens.value = md.smog; } else { SMOG.tint.value.set(.6, .62, .7); SMOG.dens.value = 1; } SMOG.time.value = performance.now() / 1000;
     if (o.cutAt) { const v = new THREE.Vector3(...o.cutAt), w = -v.clone().applyMatrix4(camera.matrixWorldInverse).z; v.project(camera); MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, 190 / c.dist * 1.35); }
     const lit = o.light === 'lit', sa = o.shadowAt || tg, sr = o.shadowSize || 1500; sun.visible = hemi.visible = lit; sun.position.set(sa[0] + sunDir.x * 3000, sa[1] + sunDir.y * 3000, sa[2] + sunDir.z * 3000); sun.target.position.set(sa[0], sa[1], sa[2]); Object.assign(sun.shadow.camera, { left: -sr, right: sr, top: sr, bottom: -sr, near: 100, far: 7000 }); sun.shadow.camera.updateProjectionMatrix();
     scene.background = new THREE.Color(o.sky || '#1b2433'); boxes = []; const inkPad = 8 * renderer.getPixelRatio(), used = new Map(), mode = lit ? 'lit' : 'flat', pulse = .3 + .25 * Math.sin(performance.now() / 120); let inked = 0;
     o.items.forEach((it, idx) => { const m = it.model; if (!m) return; const n = used.get(m) || 0; used.set(m, n + 1); const inst = m.pool[n] || instance(m), obj = inst.obj, s = it.scale || 1;
-      obj.visible = true; obj.position.set(it.x || 0, it.y || 0, it.z || 0); obj.rotation.set(0, 0, it.face || 0); obj.scale.set(s, s, s); inst.item = idx;
-      if (it.squash) obj.scale.set(s * (1 + it.squash), s * (1 + it.squash), s * (1 - it.squash)); if (it.lean && it.lean[2]) obj.quaternion.premultiply(LEAN.setFromAxisAngle(LAX.set(-it.lean[1], it.lean[0], 0), it.lean[2])); // lean: [x, y, how far] tips it over that way inst.pick = it.pick !== false; inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0; if (inst.ink) { inst.inkStyle = it.ink; boxOf(m, it, inkPad, W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); }
-      if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.cloth.length) cloth(inst, it);
+      obj.visible = true; obj.position.set(it.x || 0, it.y || 0, it.z || 0); obj.rotation.set(it.roll || 0, 0, it.face || 0, 'ZYX'); obj.scale.set(s, s, s); if (it.flip) { obj.position.z *= -1; obj.rotation.x *= -1; obj.scale.z *= -1; } inst.item = idx; inst.pick = it.pick !== false; inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0; if (inst.ink) { inst.inkStyle = it.ink; boxOf(m, it, inkPad, W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); }
+      if (it.squash) obj.scale.set(s * (1 + it.squash), s * (1 + it.squash), s * (1 - it.squash)); if (it.lean && it.lean[2]) obj.quaternion.premultiply(LEAN.setFromAxisAngle(LAX.set(-it.lean[1], it.lean[0], 0), it.lean[2])); // lean: [x, y, how far] tips it over that way
+      if (it.flip) { if (inst.bones.length) inst.bones.forEach((b, i) => { const a = m.pool[n - 1].bones[i]; b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }); } // a reflection: the same thing upside down, copied from the one just before it
+      else if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.cloth.length && !it.flip) cloth(inst, it); if (inst.fro && !it.flip) { const now = performance.now() / 1000; inst.obj.updateMatrixWorld(true); inst.fro.update(Math.min(.05, now - (inst.froT || now - .016))); inst.froT = now; }
+      if (it.tips) for (const k in it.tips) { const b = inst.by[k + 'tip']; if (!b) continue; if (!inst.fro) inst.obj.updateMatrixWorld(true); it.tips[k] = S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null; } // where the end of something he holds is, for smoke
       for (const me of inst.meshes) { const mm = inst.mats.get(me); if (mm && (inst.mode !== mode || inst.wire !== !!o.wire)) { me.material = mm[mode]; for (const q of [].concat(mm.flat, mm.lit)) q.wireframe = !!o.wire; }
         const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; }
         if (m.kind === 'recipe') { const u = me.material.userData.hi; if (u) { u.sel.value = it.sel ?? -9; u.selBone.value = it.hiBone != null ? m.bones.findIndex(b => b.n === it.hiBone) : -9; u.pulse.value = it.sel != null || it.hiBone != null ? pulse : 0; } } }
@@ -296,7 +300,7 @@ function create(cv) {
   /* where a point of the world lands on the screen, in page pixels */
   function project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * cv.clientWidth, (1 - v.y) / 2 * cv.clientHeight]; }
 
-  return { three: THREE, renderer, model, load, mesh, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
+  return { three: THREE, renderer, model, load, mesh, single, retro, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
 }
 
 const count = rec => partsOf(rec).length;

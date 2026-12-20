@@ -1,0 +1,33 @@
+{
+ "name": "smokey",
+ "file": "smokey.glb",
+ "tris": 1370,
+ "trisBefore": 1074,
+ "tex": 1024,
+ "height": 200,
+ "bones": 76,
+ "clips": [
+  "attack",
+  "attack2",
+  "attack3",
+  "dash",
+  "flick",
+  "idle",
+  "lob",
+  "run",
+  "smoke",
+  "sway",
+  "ult"
+ ],
+ "events": {
+  "attack": 0.65,
+  "attack2": 0.36,
+  "attack3": 0.5,
+  "flick": 0.46,
+  "lob": 0.68,
+  "dash": 0.12,
+  "ult": 0.7
+ },
+ "speed": 450,
+ "note": "Fro, cigarette and jerry can have their own bones. Made by people/Cameron/smokey/build.py"
+}

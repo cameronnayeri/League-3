@@ -1,6 +1,6 @@
 # Making sounds
 
-Eon's sounds are real recordings layered on top of each other. `tools/sfx/mix.json` says which ones and how loud, `npm run sfx` mixes them into `public/sfx/` (needs ffmpeg), and a restart of the game plays them.
+Eon's sounds are real recordings layered on top of each other. `tools/sfx/mix.json` says which ones and how loud, `npm run sfx` packs them into `public/assets/eon.sfx` (needs ffmpeg), and a restart of the game plays them.
 
 ## Two ways to change one
 
@@ -9,7 +9,7 @@ Eon's sounds are real recordings layered on top of each other. `tools/sfx/mix.js
 
 ## What makes one good
 
-- Three layers: a thump you feel (below 150), a body that says what it is made of (wood, cloth, glass), and a little sparkle on top, quiet.
+- Three layers: a thump you feel (below 150), a body that says what it is made of (wood, cloth, leather), and a little air on top, quiet. Noise, not notes: nothing that rings.
 - It starts at once. Nothing before the hit.
 - Basic attacks are short and quiet, you hear them hundreds of times. Q is bigger, R is the biggest.
 - At least 3 versions of anything that repeats.

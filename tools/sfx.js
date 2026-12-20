@@ -1,9 +1,9 @@
 'use strict';
 /*
   npm run sfx            builds every sound in tools/sfx/mix.json
-  npm run sfx -- eonq    builds only the ones named
 
-  Layers real recordings on top of each other and saves public/sfx/<name>_1.ogg, _2 and so on. Needs ffmpeg.
+  Layers real recordings on top of each other and packs them into public/assets/eon.sfx as <name>_1, _2 and so on. Needs ffmpeg.
+  It is the same kind of pack people/Cameron/smokey/sfx.py makes. How loud each one plays is in EON in public/sound.js.
   The recordings are in tools/sfx. Any .ogg, .wav or .mp3 put there works, but only ones we may share: this repo is public.
 
   In mix.json each sound has "versions" (how many, so it never repeats exactly), "long" (seconds) and "layers":
@@ -20,7 +20,7 @@ const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
 
 const RATE = 44100;
-const FROM = path.join(__dirname, 'sfx'), TO = path.join(__dirname, '..', 'public', 'sfx');
+const FROM = path.join(__dirname, 'sfx'), TO = path.join(__dirname, '..', 'public', 'assets', 'eon.sfx');
 const mix = JSON.parse(fs.readFileSync(path.join(FROM, 'mix.json'), 'utf8'));
 
 function ffmpeg(args, input) {
@@ -52,10 +52,9 @@ function layer(l, version, wobble) {
   return x.map((v, i) => v / top * l.vol * Math.min(1, i / inn) * (out ? Math.exp(-3 * i / out) : 1));
 }
 
-fs.mkdirSync(TO, { recursive: true });
-const only = process.argv.slice(2);
+const at = {}, pieces = [];
+let start = 0;
 for (const [name, s] of Object.entries(mix)) {
-  if (only.length && !only.includes(name)) continue;
   for (let v = 0; v < s.versions; v++) {
     const wobble = s.versions > 1 ? .96 + .08 * ((v * 2) % s.versions) / (s.versions - 1) : 1;
     const sum = new Float32Array(Math.round(s.long * RATE));
@@ -64,8 +63,21 @@ for (const [name, s] of Object.entries(mix)) {
       for (let i = 0; i < x.length && i + at < sum.length; i++) sum[i + at] += x[i];
     }
     const top = sum.reduce((m, q) => Math.max(m, Math.abs(q)), 1e-6), tail = RATE * .03;
-    for (let i = 0; i < sum.length; i++) sum[i] = sum[i] / top * .89 * Math.min(1, (sum.length - i) / tail);
-    ffmpeg(['-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', path.join(TO, `${name}_${v + 1}.ogg`)], Buffer.from(sum.buffer));
+    /* a little pressed together, so the body of the sound is loud and not only its first click */
+    const piece = Buffer.alloc(sum.length * 2);
+    for (let i = 0; i < sum.length; i++) {
+      const v = Math.tanh(sum[i] / top * 1.5) / Math.tanh(1.5) * Math.min(1, (sum.length - i) / tail);
+      piece.writeInt16LE(Math.round(v * 32000), i * 2);
+    }
+    at[`${name}_${v + 1}`] = [start, sum.length];
+    start += sum.length;
+    pieces.push(piece);
   }
   console.log(`${name}: ${s.versions}`);
 }
+let head = JSON.stringify({ rate: RATE, at });
+head += ' '.repeat((4 - head.length % 4) % 4);
+const size = Buffer.alloc(4);
+size.writeUInt32LE(head.length);
+fs.writeFileSync(TO, Buffer.concat([size, Buffer.from(head), ...pieces]));
+console.log(`${Math.round(fs.statSync(TO).size / 1024)} KB`);
