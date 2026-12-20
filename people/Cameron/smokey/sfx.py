@@ -1,0 +1,57 @@
+"""Champion sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/<champ>.sfx.
+Run: python3 sfx.py (Smokey), python3 sfx.py clobber, or python3 sfx.py ui for gold, dying and coming back.
+
+The takes go in people/Cameron/art/<champ>/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
+game, not handed out as loose sound files. Name them after the sound, with a number for more than one take
+(ignite1.wav, ignite2.wav). The game picks one at random. Run: python3 sfx.py
+
+The pack is: 4 bytes (length of the list), the list as JSON { rate, at: { name: [start, length] } }, then
+16 bit sound, one channel."""
+import glob, json, os, struct, sys, wave
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
+db = lambda v: 10 ** (v / 20)
+
+def load(f):
+    w = wave.open(f); assert w.getsampwidth() == 2 and w.getframerate() == SR, f + ' is not 48000 Hz, 16 bit'
+    return (np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels()) / 32768.).mean(1)
+
+def body(x, ms=60):  # how loud the loudest moment is
+    n = int(SR * ms / 1000); return np.sqrt(np.convolve(x * x, np.ones(n) / n, 'same').max())
+
+def press(x, want):  # push the loud part up until it is `want` under the highest spike, so every take hits as hard
+    lo, hi = .01, 30.
+    for _ in range(40):
+        g = (lo + hi) / 2; y = np.tanh(x * g) / np.tanh(g)
+        lo, hi = (g, hi) if body(y / abs(y).max()) < want else (lo, g)
+    y = np.tanh(x * lo); y /= abs(y).max(); return y * min(1, want / body(y))
+
+def shelf(x, f, d, low):  # turn everything under (low) or over f up or down by d decibels, softly
+    S = np.fft.rfft(x); q = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1) / f; k = 1 / (1 + (q ** 2 if low else q ** -2.)); return np.fft.irfft(S * (1 + (db(d) - 1) * k), len(x))
+
+def shot(x, want, cut=None):
+    x = x / abs(x).max(); e = np.convolve(abs(x), np.ones(48) / 48, 'same'); on = np.argmax(e > db(-30)); off = len(e) - np.argmax(e[::-1] > db(-58))
+    x = x[max(0, on - 96):off].copy()
+    if cut: x = x[:int(SR * cut)]
+    x = press(x, want); n = min(len(x) // 4, int(SR * .03))
+    x[:48] *= np.linspace(0, 1, 48); x[-n:] *= np.linspace(1, 0, n); return x
+
+def loop(x, s=.35):  # the end melts into the start, so it never clicks
+    n = int(SR * s); k = np.linspace(0, np.pi / 2, n); y = x[:-n].copy(); y[:n] = x[:n] * np.sin(k) + x[-n:] * np.cos(k); return press(y / abs(y).max(), db(-13))
+
+CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
+LEVEL = {  # how hard each sound hits, in dB under the highest spike
+    'smokey': lambda n: -13 if n.startswith('ash') else -10,
+    'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
+    'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
+    'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10}[CHAMP]
+CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
+TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
+    'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
+at, out, p = {}, [], 0
+for f in sorted(glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))):
+    n = os.path.basename(f)[:-4]; x = load(f); x = shelf(x, *TONE[n]) if CHAMP == 'ui' and n in TONE else x; x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n)), next((v for k, v in CUT.items() if n.startswith(k)), None)); at[n] = [p, len(x)]; p += len(x); out.append(x)
+    print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
+head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
+with open(os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
+print(f'{os.path.getsize(f.name) // 1024} KB')

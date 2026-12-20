@@ -76,9 +76,23 @@ def weave(t):
     P=sample(idle,t); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.16,-19),(.34,-21),(.55,-6),(.7,0)]); s=curve(t,[(0,0),(.16,-1),(.4,1),(.7,0)])
     for b in order: W[b]=(W[b][0]+np.array([s*9,d,3*abs(s)]),W[b][1])
     turn(W,'spine',X,curve(t,[(0,0),(.16,34),(.4,30),(.7,0)])); turn(W,'spine',Z,-s*30); turn(W,'head',X,curve(t,[(0,0),(.16,-22),(.4,-20),(.7,0)])); turn(W,'head',Z,s*12); feet(W,F); return unfk(W,P)
-new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7)}
-# ---- write it again: painted mesh, old clips, new clips
-D=np.load('painted.npz'); buf=bytearray(); views=[]; acc=[]
+A0=sample(atk,.4); B0=mirror(A0)
+def barrage(t):  # left, right, left, right, ten a second. Feet stay put
+    k=(1-np.cos(2*np.pi*t/.2))/2; k=k*k*(3-2*k); P={b:(A0[b][0]+(B0[b][0]-A0[b][0])*k,Slerp([0,1],Ro.concatenate([A0[b][1],B0[b][1]]))(k)) for b in order}; W=fk(P); F=fk(A0)
+    for s in 'LR':
+        o=W['leg'+s][0]-F['leg'+s][0]
+        for b in ('leg'+s,'shin'+s,'foot'+s,'toe'+s): W[b]=(F[b][0]+o,F[b][1])
+    y=(k-.5)*-34; turn(W,'spine',Y,y); turn(W,'spine',X,-7); turn(W,'head',Y,-y); feet(W,F); return unfk(W,P)
+def slam(t):  # both arms up, then everything comes down
+    P=mirror(sample(atk,curve(t,[(0,.3),(.3,.4),(.9,1.3)]))); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.16,5),(.3,-20),(.5,-18),(.9,0)]); z=curve(t,[(0,0),(.16,-5),(.3,12),(.9,0)])
+    for b in order: W[b]=(W[b][0]+np.array([0,d,z]),W[b][1])
+    x=curve(t,[(0,0),(.17,-30),(.3,46),(.5,42),(.9,0)]); turn(W,'spine',X,x); turn(W,'head',X,-x*.5); a=curve(t,[(0,0),(.17,-95),(.3,18),(.5,14),(.9,0)])
+    for s in 'LR': turn(W,'arm'+s,X,a)
+    feet(W,F); return unfk(W,P)
+new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7),'barrage':(barrage,.2),'slam':(slam,.9)}
+# ---- write it again: the mesh with its picture (uv.npy has a spot on texture.png for every corner of every triangle), old clips, new clips
+p0=j['meshes'][0]['primitives'][0]; at0=p0['attributes']; I0=g.get(p0['indices']).ravel(); pos=g.get(at0['POSITION'])[I0]; n=np.cross(pos[1::3]-pos[0::3],pos[2::3]-pos[0::3]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
+D={'pos':pos,'nor':np.repeat(n,3,0),'wt':g.get(at0['WEIGHTS_0'])[I0],'uv':np.load('uv.npy'),'jn':g.get(at0['JOINTS_0'])[I0]}; buf=bytearray(); views=[]; acc=[]
 def put(a,typ,target=None,mm=False,norm=False):
     a=np.ascontiguousarray(a)
     while len(buf)%4: buf.append(0)
@@ -87,8 +101,8 @@ def put(a,typ,target=None,mm=False,norm=False):
     if norm: q['normalized']=True
     if mm: q['min']=[float(v) for v in np.atleast_1d(a.min(0))]; q['max']=[float(v) for v in np.atleast_1d(a.max(0))]
     acc.append(q); return len(acc)-1
-V=np.concatenate([D['pos'],D['nor'],D['wt'],D['col'],D['jn'].astype('f4')],1).round(4); U,inv=np.unique(V,axis=0,return_inverse=True); inv=inv.ravel()
-at={'POSITION':put(U[:,:3].astype('f4'),'VEC3',34962,True),'NORMAL':put(U[:,3:6].astype('f4'),'VEC3',34962),'WEIGHTS_0':put(U[:,6:10].astype('f4'),'VEC4',34962),'COLOR_0':put(np.c_[U[:,10:13],np.ones(len(U))].astype('f4'),'VEC4',34962),'JOINTS_0':put(U[:,13:17].astype('u1'),'VEC4',34962)}
+V=np.concatenate([D['pos'],D['nor'],D['wt'],D['uv'],D['jn'].astype('f4')],1).round(5); U,inv=np.unique(V,axis=0,return_inverse=True); inv=inv.ravel()
+at={'POSITION':put(U[:,:3].astype('f4'),'VEC3',34962,True),'NORMAL':put(U[:,3:6].astype('f4'),'VEC3',34962),'WEIGHTS_0':put(U[:,6:10].astype('f4'),'VEC4',34962),'TEXCOORD_0':put(U[:,10:12].astype('f4'),'VEC2',34962),'JOINTS_0':put(U[:,12:16].astype('u1'),'VEC4',34962)}
 ind=put(inv.astype('u2'),'SCALAR',34963); ibm=put(g.get(sk['inverseBindMatrices']).astype('f4'),'MAT4')
 anims=[]
 def write(name,tracks):
@@ -104,15 +118,17 @@ for n in ['idle','idle2','run','attack','ult']:
     ch=clip(n); write(n,{k:v for k,v in ch.items() if k[1]=='rotation' or (k[1]=='translation' and k[0]==h)})
     moved=[k for k,v in ch.items() if k[1]!='rotation' and k[0]!=h and np.abs(v[1]-v[1][0]).max()>.01]; print(n,'other moving tracks',moved[:6])
 for n,(fn,L) in new.items():
-    ts=np.linspace(0,L,round(L*30)+1); Ps=[fn(t) for t in ts]; tr={(h,'translation'):(ts,np.array([p[h][0] for p in Ps]))}
+    ts=np.linspace(0,L,round(L*(60 if L<.5 else 30))+1); Ps=[fn(t) for t in ts]; tr={(h,'translation'):(ts,np.array([p[h][0] for p in Ps]))}
     for b in order:
         q=np.array([p[b][1].as_quat() for p in Ps])
         for i in range(1,len(q)):
             if q[i]@q[i-1]<0: q[i]*=-1
         tr[(b,'rotation')]=(ts,q)
     write(n,tr)
-out={'asset':{'version':'2.0','generator':'League 3'},'scene':0,'scenes':j['scenes'],'nodes':nodes,'meshes':[{'name':'clobber','primitives':[{'attributes':at,'indices':ind,'material':0}]}],'skins':[{**sk,'inverseBindMatrices':ibm}],'materials':[{'name':'paint','doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':1}}],'animations':anims,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
+while len(buf)%4: buf.append(0)
+from PIL import Image; import io; jp=io.BytesIO(); Image.open('texture.png').convert('RGB').save(jp,'JPEG',quality=94,subsampling=0); png=jp.getvalue(); views.append({'buffer':0,'byteOffset':len(buf),'byteLength':len(png)}); buf.extend(png); pic=len(views)-1
+out={'asset':{'version':'2.0','generator':'League 3'},'scene':0,'scenes':j['scenes'],'nodes':nodes,'meshes':[{'name':'clobber','primitives':[{'attributes':at,'indices':ind,'material':0}]}],'skins':[{**sk,'inverseBindMatrices':ibm}],'materials':[{'name':'paint','doubleSided':True,'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':1}}],'images':[{'bufferView':pic,'mimeType':'image/jpeg'}],'samplers':[{'magFilter':9728,'minFilter':9987}],'textures':[{'sampler':0,'source':0}],'animations':anims,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
 js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); buf+=b'\0'*(-len(buf)%4)
 A='../../../public/assets/'; open(A+'clobber.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(buf),0x4e4942)+buf)
-json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':0,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16},'speed':436,'note':'Painted with one flat colour for each part, no picture yet. hook, haymaker and weave are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
+json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':1024,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16,'slam':.3},'speed':436,'note':'Cameron\'s own picture. hook, haymaker, weave, barrage and slam are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
 print(os.path.getsize(A+'clobber.glb'),len(U),'verts')
