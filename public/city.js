@@ -177,9 +177,10 @@ function build(M, opts, { Geo, rng, tri }) {
       carry = s - l; } }
 
   /* ---------- towers: a signal mast in the new town, a small pagoda in the old one ---------- */
-  for (const t of towers) { const k = t.kind === 'nexus' ? 1.9 : t.kind === 'inhib' ? .8 : 1.25, lamp = hx(t.team ? '#ff8a7a' : '#8fb4ff'), x = t.x, y = t.y; pool(x, y, 330 * k, t.team ? '#5a2a2a' : '#2a3a62');
-    if (district(x, y) < .5) { prism(G.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#7c819a')); prism(G.solid, ngon(x, y, 34 * k, 6), 26, 190 * k, hx('#a3a8bf'), undefined, .55); prism(G.glow, ngon(x, y, 33 * k, 8), 190 * k, 214 * k, lamp); prism(G.solid, ngon(x, y, 40 * k, 8), 214 * k, 224 * k, hx('#6c728c')); prism(G.solid, ngon(x, y, 5 * k, 5), 224 * k, 290 * k, hx('#6c728c')); continue; }
-    prism(G.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#8d888c')); let z = 26; for (let i = 0; i < 3; i++) { const w = (70 - i * 14) * k; box(G.solid, x, y, z, w, w, 46 * k, 0, hx('#9a7468')); box(G.glow, x, y, z + 14 * k, w + 2, w + 2, 18 * k, 0, lamp, lamp); z += 46 * k; prism(G.solid, rect(x, y, w * 1.75, w * 1.75), z, z + 24 * k, hx('#535b78'), undefined, .5); z += 20 * k; } prism(G.solid, ngon(x, y, 4 * k, 5), z, z + 46 * k, hx('#b59a6a')); }
+  /* with o.towers off they are left out of the city and handed back one by one, standing at 0, 0, so the game can take one away when it falls */
+  const apart = []; for (const t of towers) { const k = t.kind === 'nexus' ? 1.9 : t.kind === 'inhib' ? .8 : 1.25, lamp = hx(t.team ? '#ff8a7a' : '#8fb4ff'), x = o.towers === false ? 0 : t.x, y = o.towers === false ? 0 : t.y, T0 = o.towers === false ? { solid: Geo(), glow: Geo() } : G; pool(t.x, t.y, 330 * k, t.team ? '#5a2a2a' : '#2a3a62'); if (T0 !== G) apart.push({ x: t.x, y: t.y, layers: T0 });
+    if (district(t.x, t.y) < .5) { prism(T0.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#7c819a')); prism(T0.solid, ngon(x, y, 34 * k, 6), 26, 190 * k, hx('#a3a8bf'), undefined, .55); prism(T0.glow, ngon(x, y, 33 * k, 8), 190 * k, 214 * k, lamp); prism(T0.solid, ngon(x, y, 40 * k, 8), 214 * k, 224 * k, hx('#6c728c')); prism(T0.solid, ngon(x, y, 5 * k, 5), 224 * k, 290 * k, hx('#6c728c')); continue; }
+    prism(T0.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#8d888c')); let z = 26; for (let i = 0; i < 3; i++) { const w = (70 - i * 14) * k; box(T0.solid, x, y, z, w, w, 46 * k, 0, hx('#9a7468')); box(T0.glow, x, y, z + 14 * k, w + 2, w + 2, 18 * k, 0, lamp, lamp); z += 46 * k; prism(T0.solid, rect(x, y, w * 1.75, w * 1.75), z, z + 24 * k, hx('#535b78'), undefined, .5); z += 20 * k; } prism(T0.solid, ngon(x, y, 4 * k, 5), z, z + 46 * k, hx('#b59a6a')); }
   const far = 24000; Qd(G.solid, [-far, -far, -14], [far, -far, -14], [far, far, -14], [-far, far, -14], hx('#4f5468'));
   /* ---------- the train: three cars with flat roofs you can stand on. Its middle is at 0, 0 and it drives toward +y ---------- */
   const TR = { solid: Geo(), glow: Geo(), pool: Geo(), lamp: Geo() }, car = { w: 150, l: 480, gap: 26, n: 3, top: 150 }, body = hx('#c3c6d6'), band = hx('#7d86c4'), dark = hx('#454a63'); car.len = car.n * car.l + (car.n - 1) * car.gap;
@@ -189,7 +190,7 @@ function build(M, opts, { Geo, rng, tri }) {
   for (const e of [-1, 1]) { const y = e * (car.len / 2 + 1), f = (g, x0, x1, z0, z1, c, o = 0) => Qd(g, [x0, y + e * o, z0], [x1, y + e * o, z0], [x1, y + e * o, z1], [x0, y + e * o, z1], c); f(TR.solid, -62, 62, 78, 132, dark); f(TR.solid, -75, 75, 44, 60, band, .5); for (const x of [-48, 48]) f(TR.glow, x - 13, x + 13, 48, 66, hx(e > 0 ? '#fff6dc' : '#e0564a'), 1.5); }
   { const y0 = car.len / 2 - 40, y1 = y0 + 760, c = hx('#8a8270'); TR.pool.tri([-230, y0, 13], [230, y0, 13], [230, y1, 13], [0, .35], [1, .35], [1, 1], c, -2); TR.pool.tri([-230, y0, 13], [230, y1, 13], [-230, y1, 13], [0, .35], [1, 1], [0, 1], c, -2); }
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
-  return { layers: G, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, buildings: count };
+  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, buildings: count };
 }
 root.City = { build, DEFAULT, KIT, SIGNS };
 })(window);

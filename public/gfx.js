@@ -187,6 +187,11 @@ function create(cv) {
           #include <colorspace_fragment>
         }` });
     const o = new THREE.Mesh(g, mt); o.frustumCulled = false; MATS.set(g, { flat: mt, lit: mt }); const root = new THREE.Group(); root.add(o); const m = { kind: 'mesh', template: root, tris: P.length / 9, top: 0, pool: [], soft: true }; live.add(m); return m; }
+  /* marks on the ground: a canvas as big as the screen, drawn with the same camera and laid on the street, so people and houses stand in front of it.
+     z is how high the sheet lies. Call touch() after drawing on the canvas */
+  function decal(canvas, z = 11) { const t = new THREE.CanvasTexture(canvas); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; const big = 30000, g = new THREE.PlaneGeometry(big, big), u = { map: { value: t }, scr: { value: new THREE.Vector2() } };
+    const mt = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform vec2 scr; void main() { vec4 c = texture2D(map, gl_FragCoord.xy / scr); if (c.a < .004) discard; gl_FragColor = c; }' });
+    const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.position.z = z; o.renderOrder = 5; MATS.set(g, { flat: mt, lit: mt }); const root = new THREE.Group(); root.add(o); const m = { kind: 'mesh', template: root, tris: 2, top: 0, pool: [], soft: true, touch() { if (t.image.width !== t.w0 || t.image.height !== t.h0) { t.dispose(); t.w0 = t.image.width; t.h0 = t.image.height; } t.needsUpdate = true; u.scr.value.set(renderer.domElement.width, renderer.domElement.height); } }; live.add(m); return m; }
   function drop(m) { for (const i of m.pool) { scene.remove(i.obj); if (m.kind === 'mesh') for (const me of i.meshes) me.geometry.dispose(); } if (m.geo) m.geo.dispose(); if (m.atlas) m.atlas.dispose(); live.delete(m); }
 
   /* one copy of a model for each time a frame draws it */
@@ -261,7 +266,7 @@ function create(cv) {
   /* where a point of the world lands on the screen, in page pixels */
   function project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * cv.clientWidth, (1 - v.y) / 2 * cv.clientHeight]; }
 
-  return { three: THREE, renderer, model, load, mesh, smog, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
+  return { three: THREE, renderer, model, load, mesh, smog, decal, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
 }
 
 const count = rec => partsOf(rec).length;

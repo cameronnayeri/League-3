@@ -49,7 +49,20 @@
     return ccw(out);
   }
 
-  function makeMap(p) { let m = plan(p); if (p.gap > 0) m = widen(m, p.gap, p); return p.corners === 'city' ? blocks(m, p) : m; }
+  /* the testing arena: one small room, drawn by hand, with something of everything. No towers, camps or jungle */
+  function arena() {
+    const box = (x0, y0, x1, y1) => [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], disc = (x, y, r, n, t = 0) => Array.from({ length: n }, (_, i) => P(x + Math.cos(t + i / n * 6.2832) * r, y + Math.sin(t + i / n * 6.2832) * r)), X = 1900, Y = 1200, c = 450;
+    const ground = [[P(-X + c, -Y), P(X - c, -Y), P(X, -Y + c), P(X, Y - c), P(X - c, Y), P(-X + c, Y), P(-X, Y - c), P(-X, -Y + c)]], bases = [disc(-1350, 0, 300, 28), disc(1350, 0, 300, 28)];
+    const walls = [box(420, -240, 540, 240), // right behind the dummy, for pushing it against
+      box(-700, 560, 250, 670), // long and thin, for jumping over
+      [P(640, 520), P(1180, 520), P(1180, 1000), P(1060, 1000), P(1060, 640), P(640, 640)], // a corner to get stuck in
+      disc(-760, -520, 110, 7, .2), disc(-420, -760, 140, 8, .5), disc(-330, -380, 80, 6), // pillars
+      [P(620, -900), P(1120, -980), P(1250, -700), P(980, -520), P(700, -600)]]; // a big rock
+    const brush = [capsule(P(-560, 860), P(60, 860), 230, 6), capsule(P(30, -820), P(330, -700), 230, 6)], river = [capsule(P(-1250, -760), P(-980, -900), 330, 8)];
+    const pts = ground.flat(), lanes = [[P(-1350, 0), P(1350, 0)]];
+    return { speed: SPEED, ground, bases, jungle: ground, river, walls: walls.map(ccw), brush, clearings: [], camps: [], orbits: [], reach: P(X, Y), sym: [[1, 1]], towers: [], lanes, notes: [], pads: [P(-1350, 0), P(1350, 0)], bounds: P(X, Y), stats: { length: 8, side: 8, across: 7, small: 0, buff: 0, boss: 0, wall: .1 } };
+  }
+  function makeMap(p) { if (p.arena) return arena(); let m = plan(p); if (p.gap > 0) m = widen(m, p.gap, p); return p.corners === 'city' ? blocks(m, p) : m; }
   function plan(p) {
     const three = p.lanes === 3, mir = p.symmetry === 'mirror', notes = [];
     const R = name => rng(p.seed + '/' + name);
@@ -484,7 +497,7 @@
     const fill = (ps, val) => { for (let j = -ny; j <= ny; j++) { const y = j * d + .37, xs = []; for (const a of ps) for (let i = 0, k = a.length - 1; i < a.length; k = i++) { const u = a[i], v = a[k]; if (u.y > y !== v.y > y) xs.push((v.x - u.x) * (y - u.y) / (v.y - u.y) + u.x); }
       xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] / d); x * d <= xs[i + 1]; x++) if (x >= -nx && x <= nx) grid[(j + ny) * W + x + nx] = val; } };
     fill(m.ground, 1); fill(grow(walls, 55, true), 0);
-    const id = v => (Math.round(v.y / d) + ny) * W + Math.round(v.x / d) + nx, go = [id(m.towers[0])], seen = new Uint8Array(grid.length);
+    const id = v => (Math.round(v.y / d) + ny) * W + Math.round(v.x / d) + nx, go = [id(m.towers[0] || m.pads[0])], seen = new Uint8Array(grid.length);
     while (go.length) { const c = go.pop(); if (seen[c] || !grid[c]) continue; seen[c] = 1; go.push(c + 1, c - 1, c + W, c - W); }
     return m.camps.filter(c => !seen[id(c)]).length;
   }

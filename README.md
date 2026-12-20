@@ -82,6 +82,8 @@ On the server, `moba status` shows what is running and why something did not upd
 | `public/engine.js` | All the rules. Runs the same on the server and in the page |
 | `public/online.js` | The player's side of the connection |
 | `public/net.js` | The message format both sides share |
+| `public/champs.js` | The champions |
+| `public/world.js`, `public/gfx.js`, `public/city.js` | The 3D picture |
 | `public/panel.js` | The practice panel and the in-game map editor |
 | `public/game.js`, `public/page.html` | Drawing, controls and menus |
 | `public/maps.js`, `public/mapgen.js` | The maps |
@@ -90,4 +92,4 @@ On the server, `moba status` shows what is running and why something did not upd
 
 ## Credits
 
-Ability pictures are made from Fluent Emoji by Microsoft (MIT). The typeface is Commit Mono (SIL Open Font License). Polygon clipping by Clipper (Boost). Vayne, Ezreal and Jinx are test stand-ins that belong to Riot Games and will be replaced.
+Ability pictures are made from Fluent Emoji by Microsoft (MIT). The typeface is Commit Mono (SIL Open Font License). Polygon clipping by Clipper (Boost).

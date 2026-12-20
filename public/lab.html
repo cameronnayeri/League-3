@@ -7,7 +7,7 @@
 button,input,select,textarea{font:inherit;color:inherit;margin:0;border:0;border-radius:0;background:none;padding:0;outline:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c.play{cursor:crosshair}
 #side{position:fixed;left:12px;top:12px;bottom:12px;width:360px;background:rgb(0 0 0/.9);outline:var(--w) solid var(--mut);display:flex;flex-direction:column}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);flex:none}#tabs button{height:40px;text-align:center;cursor:pointer;box-shadow:inset 0 -1.5px var(--mut)}#tabs .on{background:var(--fg);color:#000}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none}#tabs button{height:40px;text-align:center;cursor:pointer;box-shadow:inset 0 -1.5px var(--mut)}#tabs .on{background:var(--fg);color:#000}
 #pane{overflow-y:auto;padding:4px 14px 18px;flex:1;scrollbar-width:thin;scrollbar-color:var(--mut) transparent}
 h3{margin:16px 0 8px;font:inherit;color:var(--mut);display:flex;gap:10px;align-items:center;cursor:pointer;user-select:none}h3::before{content:"+";width:1ch;color:var(--fg)}h3.open::before{content:"-"}h3.plain{cursor:default}h3.plain::before{content:none}h3::after{content:"";flex:1;height:var(--w);background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px);opacity:.6}
 h4{margin:12px 0 4px;font:inherit;font-size:13px;color:var(--yel)}
@@ -32,7 +32,7 @@ textarea{width:100%;height:260px;resize:vertical;font-size:12px;line-height:16px
 <div id="hint"></div><div id="err"></div>
 <script>addEventListener('error', e => { document.getElementById('err').textContent = 'Something broke: ' + e.message; });</script>
 <script type="importmap">{ "imports": { "three": "/three/three.module.js", "three/addons/": "/three/addons/" } }</script>
-<script src="models.js"></script><script src="anims.js"></script><script src="clipper.js"></script><script src="mapgen.js"></script><script src="maps.js"></script><script src="engine.js"></script><script src="city.js"></script><script type="module" src="gfx.js"></script>
+<script src="models.js"></script><script src="anims.js"></script><script src="clipper.js"></script><script src="mapgen.js"></script><script src="maps.js"></script><script src="champs.js"></script><script src="engine.js"></script><script src="city.js"></script><script type="module" src="gfx.js"></script>
 <script type="module">
 (() => {
 const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
@@ -217,7 +217,7 @@ const field = (label, val, on) => { const d = el('div', 'row'), i = el('input', 
 const check = (label, val, on) => { const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !!val; c.onchange = () => on(c.checked); l.append(c, label); return l; };
 const btns = (...list) => { const d = el('div', 'btns'); for (const [l, fn, off] of list) { const b = el('button', 'btn', l); b.onclick = fn; b.disabled = !!off; d.append(b); } return d; };
 const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Click an enemy minion to attack it. Q shoots, E blinks, R is the ultimate. S stops.', assets: 'Drag to turn. Wheel zooms.' };
-function pane() { $('tabs').replaceChildren(...[['play', 'Play'], ['assets', 'Assets'], ['character', 'Recipes'], ['animation', 'Recipe moves']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
+function pane() { $('tabs').replaceChildren(...[['game', 'Play'], ['assets', 'Models'], ['play', 'City'], ['character', 'Shapes'], ['animation', 'Moves']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { if (v === 'game') { location.href = '/'; return; } S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
   const p = $('pane'); p.replaceChildren(); $('tlbox').hidden = S.tab !== 'animation'; $('hint').textContent = HINT[S.tab]; $('hint').classList.toggle('up', S.tab === 'animation'); cv.classList.toggle('play', S.tab === 'play'); poseRows = null;
   if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else if (S.tab === 'assets') assetPane(p); else playPane(p); }
 function stats() { const s = $('stats'); if (!s) return; const m = model(S.key, S.team); s.textContent = `${Gfx.count(rec[S.key])} parts, ${m.tris} triangles, ${Math.round(m.top)} tall.` + (rec[S.key].note ? ` ${rec[S.key].note}.` : ''); }
