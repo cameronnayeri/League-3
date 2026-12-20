@@ -101,7 +101,7 @@ window.Show = c => {
   const layers = el('div', 'layers');
   const PARTS = { eon: [['shot', 'Q flies'], ['eon_q_release', 'Q leaves'], ['eon_q_hit', 'Q hits'], ['eon_e_left', 'E leaves'], ['eon_e_arrive', 'E lands']] };
   const E = { part: 'shot', open: '' };
-  const fileOf = () => E.part === 'shot' ? Juice.P.q : E.part;
+  const fileOf = () => E.part === 'shot' ? Juice.P.q : Juice.lookOf(E.part);
   function picture(name) {
     const row = el('div', 'mypic'), img = el('img'), file = el('input'), put = kit.btn('Use my picture', () => file.click()), drop = kit.btn('Put back', () => Effects.picture(name).then(paint));
     img.alt = '';
@@ -156,7 +156,7 @@ window.Show = c => {
   for (const f of paints) f();
   ready();
   drawLayers();
-  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => { if (E.part === 'shot') setTimeout(drawLayers, 0); }); // another Q look has other layers
+  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => { if (E.part === 'shot' || /^eon_q/.test(E.part)) setTimeout(drawLayers, 0); }); // another Q look has other layers
 
   return { take() { hand(true); }, step() {
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;

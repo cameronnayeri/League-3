@@ -1,79 +1,67 @@
 'use strict';
 /*
-  Cuts one painted shape out of a picture with a plain background and turns it so its front points up, in full colour, ready for an effect.
+  Cuts the parts of an effect out of paintings on a black background, in full colour, and turns them so their front points up.
 
-  node tools/fx-cut.js picture.png star --nose 633,250 --tail 1180,110 --side 75
+  node tools/fx-cut.js              everything in tools/fx-cut.json
+  node tools/fx-cut.js sky_blade    only that part
 
-  Saves public/fx/tex/star.png, and star_red.png for the other team.
-  --nose, --tail  the front and the back of the shape, in pixels of the picture
-  --side          how many pixels to keep on each side of the line between them. There has to be a little plain background at the edge
-  --ahead         how many pixels to keep in front of the nose, for its glow (12)
-  --fill          fills holes from the nose to this share of the length, for shapes that are as dark inside as the background (0)
-  --drop          x,y,width,height: a part to leave out. Can be used more than once
-  --out           width of the saved picture (160)
+  Every part in fx-cut.json has a name, which becomes public/fx/tex/<name>.png, and:
+  from          the picture, in people/Omie/designs
+  nose, tail    the front and the back of the part, in pixels of the picture
+  side          how many pixels to keep on each side of the line between them
+  out           width of the saved picture
+  solid         true for a thing with a closed outline: its dark inside stays, only the black around it goes. Without it everything dark is see-through, for light and clouds
+  open, start   this share of it fades out at the back, or at the front (0 to 1)
+  thick         how much body light and clouds get, so they keep their colour on a bright street (1.6)
+  round         true to fade out toward the edges of the picture, for something that is cut off there
   Needs ffmpeg.
 */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const redden = require('./redden.js');
-
-const [picture, name, ...rest] = process.argv.slice(2), opt = { ahead: '12', fill: '0', out: '160', drop: [] };
-if (!picture || !name) { console.error(fs.readFileSync(__filename, 'utf8').split('*/')[0]); process.exit(1); }
-for (let i = 0; i < rest.length; i += 2) { const k = rest[i].slice(2); if (k === 'drop') opt.drop.push(rest[i + 1].split(',').map(Number)); else opt[k] = rest[i + 1]; }
-const two = k => opt[k].split(',').map(Number), [nx, ny] = two('nose'), [tx, ty] = two('tail'), side = +opt.side, ahead = +opt.ahead;
-
-const run = (args, input) => execFileSync('ffmpeg', ['-v', 'error', ...args], { input, maxBuffer: 1 << 30 });
-const [W, H] = String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', picture])).trim().split(',').map(Number);
-const src = run(['-i', picture, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
-
-/* ---------- turn it ---------- */
-const long = Math.hypot(tx - nx, ty - ny), ax = (tx - nx) / long, ay = (ty - ny) / long; // from the nose to the tail
-const w = +opt.out, step = side * 2 / w, h = Math.round((long + ahead) / step);
-const rgb = new Float32Array(w * h * 3), skip = new Uint8Array(w * h);
-for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-  const u = (y + .5) * step - ahead, v = (x + .5) * step - side, px = nx + ax * u - ay * v, py = ny + ay * u + ax * v;
-  const x0 = Math.min(W - 2, Math.max(0, Math.floor(px))), y0 = Math.min(H - 2, Math.max(0, Math.floor(py))), fx = Math.min(1, Math.max(0, px - x0)), fy = Math.min(1, Math.max(0, py - y0));
-  const at = (i, j, c) => src[((y0 + j) * W + x0 + i) * 3 + c];
-  for (let c = 0; c < 3; c++) rgb[(y * w + x) * 3 + c] = (at(0, 0, c) * (1 - fx) + at(1, 0, c) * fx) * (1 - fy) + (at(0, 1, c) * (1 - fx) + at(1, 1, c) * fx) * fy;
-  if (px < 0 || py < 0 || px >= W || py >= H || opt.drop.some(([a, b, dw, dh]) => px >= a && px < a + dw && py >= b && py < b + dh)) skip[y * w + x] = 1;
-}
-
-/* ---------- the plain background, measured along both sides ---------- */
-const edge = Math.max(3, Math.round(w * .05));
-const sideOf = from => Array.from({ length: h }, (_, y) => {
-  const all = [0, 0, 0, 0];
-  for (let q = Math.max(0, y - 12); q <= Math.min(h - 1, y + 12); q++) for (let x = from; x < from + edge; x++) if (!skip[q * w + x]) { for (let c = 0; c < 3; c++) all[c] += rgb[(q * w + x) * 3 + c]; all[3]++; }
-  return all[3] ? all.slice(0, 3).map(v => v / all[3]) : null;
-});
-const near = list => list.map((v, i) => { for (let d = 0; !v && d < h; d++) v = list[i - d] || list[i + d]; return v; });
-const L = near(sideOf(0)), R = near(sideOf(w - edge));
-
+const ROOT = path.join(__dirname, '..'), PARTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fx-cut.json'), 'utf8'));
+const run = (tool, args, input) => execFileSync(tool, ['-v', 'error', ...args], { input, maxBuffer: 1 << 30 });
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const out = Buffer.alloc(w * h * 4), alpha = new Float32Array(w * h), back = (x, y, c) => L[y][c] + (R[y][c] - L[y][c]) * x / (w - 1);
-for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-  const i = y * w + x;
-  let a = 0; // the least paint that explains this colour. Soft glow stays thin this way, and what is clearly paint becomes solid
-  for (let c = 0; c < 3; c++) { const b = back(x, y, c), d = rgb[i * 3 + c] - b; a = Math.max(a, d > 0 ? d / (255 - b) : -d / Math.max(b, 60)); }
-  a = Math.max(0, a - .05) / .95;
-  a += (1 - a) * smooth(.28, .55, a);
-  alpha[i] = skip[i] ? 0 : a * smooth(0, edge, Math.min(x, w - 1 - x) + .5) * smooth(0, 4, h - 1 - y);
-}
-const rows = Math.floor(h * +opt.fill), ends = [];
-for (let y = 0; y < rows; y++) {
-  let a = 0, b = w - 1;
-  while (a < w && alpha[y * w + a] < .6) a++;
-  while (b > a && alpha[y * w + b] < .6) b--;
-  ends.push([a, b]);
-}
-const middle = (y, k) => { const q = ends.slice(Math.max(0, y - 8), y + 9).map(e => e[k]).sort((m, n) => m - n); return q[q.length >> 1]; };
-for (let y = 0; y < rows; y++) for (let x = middle(y, 0); x < middle(y, 1); x++) alpha[y * w + x] = Math.max(alpha[y * w + x], smooth(1, .8, y / rows));
-for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-  const i = y * w + x, a = alpha[i];
-  for (let c = 0; c < 3; c++) out[i * 4 + c] = a < .02 ? rgb[i * 3 + c] : Math.min(255, Math.max(0, (rgb[i * 3 + c] - (1 - a) * back(x, y, c)) / a));
-  out[i * 4 + 3] = Math.round(a * 255);
+const opened = {};
+function open(file) {
+  if (opened[file]) return opened[file];
+  const full = path.join(ROOT, 'people/Omie/designs', file);
+  const [W, H] = String(run('ffprobe', ['-show_entries', 'stream=width,height', '-of', 'csv=p=0', full])).trim().split(',').map(Number);
+  return opened[file] = { W, H, px: run('ffmpeg', ['-i', full, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']) };
 }
 
-const save = (file, data) => run(['-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-i', '-', path.join(__dirname, '..', 'public', 'fx', 'tex', file)], data);
-save(name + '.png', out);
-for (let i = 0; i < out.length; i += 4) { const c = redden([out[i], out[i + 1], out[i + 2]]); out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; }
-save(name + '_red.png', out);
-console.log(`${name}: ${w} by ${h}`);
+function cut(name, o) {
+  const { W, H, px } = open(o.from), [nx, ny] = o.nose, [tx, ty] = o.tail, long = Math.hypot(tx - nx, ty - ny), ax = (tx - nx) / long, ay = (ty - ny) / long;
+  const ahead = o.ahead ?? 10, w = o.out, step = o.side * 2 / w, h = Math.round((long + ahead * 2) / step), rgb = new Float32Array(w * h * 3), top = new Float32Array(w * h);
+  const at = (x, y, c) => x < 0 || y < 0 || x >= W || y >= H ? 0 : px[(y * W + x) * 3 + c];
+  const n = Math.max(1, Math.ceil(step)); // look at several spots when the picture gets smaller
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = (y + (j + .5) / n) * step - ahead, v = (x + (i + .5) / n) * step - o.side, fx = nx + ax * u - ay * v, fy = ny + ay * u + ax * v, x0 = Math.floor(fx), y0 = Math.floor(fy), a = fx - x0, b = fy - y0;
+    for (let c = 0; c < 3; c++) rgb[(y * w + x) * 3 + c] += ((at(x0, y0, c) * (1 - a) + at(x0 + 1, y0, c) * a) * (1 - b) + (at(x0, y0 + 1, c) * (1 - a) + at(x0 + 1, y0 + 1, c) * a) * b) / n / n;
+  }
+  for (let i = 0; i < w * h; i++) top[i] = Math.max(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]) / 255;
+
+  const inside = new Float32Array(w * h), rows = [];
+  if (o.solid) for (let y = 0; y < h; y++) { // between the first and the last bright spot of each row
+    let a = 0, b = w - 1;
+    while (a < w && top[y * w + a] < .3) a++;
+    while (b > a && top[y * w + b] < .3) b--;
+    rows.push([a, b]);
+  }
+  const middle = (y, k) => { const q = rows.slice(Math.max(0, y - 6), y + 7).map(e => e[k]).sort((m, n) => m - n); return q[q.length >> 1]; }; // one odd row cannot make a step
+  rows.forEach((_, y) => { for (let x = middle(y, 0); x <= middle(y, 1); x++) inside[y * w + x] = o.open ? smooth(1, 1 - o.open, y / h) : 1; });
+  const out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, rim = Math.min(x + .5, w - x - .5) / w, end = Math.min(y + .5, h - y - .5) / w;
+    let a = 1 - (1 - Math.min(1, Math.max(0, top[i] - .02))) ** (o.thick ?? 1.6);
+    a *= smooth(0, .06, rim) * smooth(0, .06, end);
+    if (o.round) a *= smooth(1, .72, Math.hypot(x / w * 2 - 1, y / h * 2 - 1));
+    if (o.open) a *= smooth(1, 1 - o.open, y / h);
+    if (o.start) a *= smooth(0, o.start, y / h);
+    const full = Math.max(a, inside[i]);
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.min(255, full > .004 ? rgb[i * 3 + c] / Math.max(full, top[i]) + inside[i] * [10, 14, 46][c] * (1 - top[i]) : 0);
+    out[i * 4 + 3] = Math.round(full * 255);
+  }
+  run('ffmpeg', ['-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${h}`, '-i', '-', path.join(ROOT, 'public/fx/tex', name + '.png')], out);
+  console.log(`${name}: ${w} by ${h}`);
+}
+const only = process.argv.slice(2);
+for (const name in PARTS) if (!only.length || only.includes(name)) cut(name, PARTS[name]);

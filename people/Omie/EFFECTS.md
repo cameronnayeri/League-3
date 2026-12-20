@@ -6,6 +6,19 @@ Three ways to change an effect, from quick to deep. Most of the time the first t
 2. **Your own picture.** Open a layer with Change, then Use my picture. Any painting in white on black works: black becomes see-through, the empty border is cut off, and the darker edge and the bright middle are made from it. It is only in your browser, so send the picture file too when you want to keep it. It then replaces the one in `public/fx/tex`.
 3. **The editor.** For timing, movement, the number of sparks, colours and new layers. Effekseer is free (MIT licence, version 1.80.8, https://github.com/effekseer/Effekseer/releases).
 
+## The pipeline for a new effect
+
+One step at a time. Omie says yes before the next one starts.
+
+1. **Style.** Omie finds a look in Midjourney, one projectile or shape on a plain background.
+2. **The sheet.** Omie gives that picture to ChatGPT and asks for an effect sheet: the same magic in five stages in a row (release, flight, impact, burst, fade), side view, flying right, no characters, plain dark gray background. Every stage mixes a soft glow, one clear sharp shape and many tiny details.
+3. **The same five, large.** In the same chat: each stage as its own large picture on pure black, nothing cut off. They go in `people/Omie/designs/<champion>/<ability>/`.
+4. **Cutting.** Claude takes the parts out of them (blade, shards, flash, cloud, star) with `node tools/fx-cut.js`. What to cut from where is in `tools/fx-cut.json`. Colours stay as painted.
+5. **Building.** Claude puts the parts together and makes them move in Effekseer.
+6. **Judging.** Omie tries it on the effects page. Sliders or words, until it fits. A clip with the right movement helps (Midjourney can animate a picture), because pictures say nothing about timing.
+
+The first one made this way is Eon's Q, Night sky: `eon_sky_release`, `eon_sky_shot`, `eon_sky_hit`. Effects that start with `eon_sky_` look the same for both teams (`SAME` in `tools/fx.js`).
+
 ## Painting pictures with Midjourney
 
 What an effect needs is single brush strokes, not whole scenes. One shape, in the middle, white on pure black, no colour. The game adds the colour, so the same picture also works in coral for the other team.
@@ -22,10 +35,6 @@ End every prompt with: `single isolated shape, centered, white and grey gouache 
 | Dust twinkles | `flare` | a tiny four pointed sparkle with a bright center | `--ar 1:1` |
 
 Make the arrow first. Once one looks right, use it as the style reference (`--sref` with its link) for all the others, so they look painted by the same hand. Check that the tip points up.
-
-### Pictures in full colour
-
-A finished painting on a plain background can also be used as it is, colours included. `node tools/fx-cut.js picture.png name --nose x,y --tail x,y --side 60` cuts it out, turns it and makes the red copy (`name_red.png`). `painted()` in `tools/fx-make.py` builds a shot from it. Use the full size picture, not a screenshot.
 
 ## The editor loop
 

@@ -156,14 +156,34 @@ shot2 = [
     dust(1.3, 18, .2),
     arrow('fin', INK, '2F8DF0', 'A6E4FF', 5.4),
 ]
-# a painted picture in full colour, cut out with tools/fx-cut.js. long: how long it is, wide: how wide the whole picture is, front: where the tip sits
-def painted(pic, wide, long, front=2.5): return [
-    light('Glow', stay=True, scale=still(3.2), tex='glow', draw=look(CAMERA, BLUE, 45)),
-    trail('Trail', BLUE, .9, 9, 130, z=front - long * .75, back=.1),
-    dust(1.2, 20, .17),
-    paint('Picture', stay=True, loc=at(z=front - long / 2), rot=turned(90), scale=still(wide, long), tex=pic, draw=look(FLAT, WHITE)),
+# The night sky look: Omie's paintings (people/Omie/designs/eon/q), cut into parts by tools/fx-cut.js. Their colours are in the pictures, so most layers are WHITE
+flat = lambda name, pic, wide, long, front, a=255, **k: paint(name, loc=at(z=front - long / 2), rot=turned(90), scale=still(wide, long), tex=pic, draw=look(FLAT, WHITE, a), **k)
+# the same, but it stretches out of the bow in the first frames, with its front in place
+def stretch(name, pic, wide, long, front, short, frames=8, a=255): return paint(name, stay=True, life=frames, rot=turned(90), tex=pic, draw=look(FLAT, WHITE, a), loc=fly(v3(z=front - short / 2), v3(z=front - long / 2)), scale=dict(Type=2, Easing=dict(Start=v3(wide * .7, short, 1), End=v3(wide, long, 1), **SETTLE)))
+def shard(n, count, wide, long, out): return paint(f'Shard {n}', count=count, life=22, dl=6, loc=fly(v3(0, 0, .2, .4, .1, .4), v3(0, .1, out, 2.6, .4, 1.5)), scale=size((wide, long, 1), (wide * .5, long * .5, 1)), tex=f'sky_shard{n}', fadeout=7, draw=look(ALONG, WHITE))
+sky_shot = [
+    light('Glow', stay=True, scale=still(4.2), tex='glow', draw=look(CAMERA, BLUE, 60)),
+    stretch('Tail', 'sky_tail', 2.8, 7.5, -1.6, .2, 12),
+    light('Dust', count=None, every=.8, life=22, dl=9, bind=1, loc=fly(v3(0, 0, -1.6, .5, .2, 1.0), v3(0, .2, -1.4, 1.0, .4, 1.5)), scale=shrink(.17, .1), tex='glow', draw=look(CAMERA, PALE, 255, DEEP)),
+    light('Stars', count=None, every=3, life=20, dl=8, bind=1, loc=fly(v3(0, 0, -1.4, .6, .2, .8), v3(0, .2, -1.2, 1.1, .4, 1.2)), scale=shrink(.75, .35), tex='sky_star', draw=look(CAMERA, WHITE)),
+    stretch('Blade', 'sky_blade', 3.4, 7.6, 2.0, 2.6),
 ]
-shot3, shot4, shot5 = painted('night', 4.4, 10.0), painted('brush', 3.0, 8.0), painted('comet', 3.2, 7.2)
+sky_release = [
+    flat('Plume', 'sky_plume', 2.4, 4.6, 1.8, 230, life=10, fadeout=9),
+    light('Flash', life=8, scale=size((3.4, 3.4, 1), (.5, .5, 1)), tex='sky_star', draw=look(CAMERA, WHITE)),
+    light('Stars', count=6, life=16, dl=6, loc=fly(v3(0, 0, 0, .2, .2, .2), v3(0, .3, .8, 1.1, .7, 1.0)), scale=shrink(.6, .3), tex='sky_star', draw=look(CAMERA, WHITE)),
+]
+sky_hit = [
+    light('Glow', life=13, scale=grow(3.2, 4.6), tex='glow', fadeout=11, draw=look(CAMERA, BLUE, 120, VIOLET)),
+    paint('Cloud', life=16, loc=fly(v3(), v3(z=.8)), rot=anyway(), scale=grow(2.4, 4.6), tex='sky_flash', fadeout=13, draw=look(TURNING, WHITE, 170)),
+    paint('Mist', life=32, delay=3, loc=fly(v3(z=.8), v3(z=2.2)), rot=turned(90), scale=dict(Type=2, Easing=dict(Start=v3(1.8, 3.2, 1), End=v3(2.8, 5.6, 1), **SETTLE)), tex='sky_dust', fadeout=26, draw=look(FLAT, WHITE, 210)),
+    paint('Wisps', count=3, life=15, dl=4, loc=fly(v3(0, 0, 0, .2, .1, .2), v3(0, .1, 2.4, 2.0, .4, 1.4)), scale=size((1.5, 3.4, 1), (1.0, 2.6, 1)), tex='sky_plume', fadeout=10, draw=look(ALONG, WHITE, 210)),
+    node('Shards', life=40, kids=[shard(1, 2, .74, 2.9, 4.6), shard(2, 3, .58, 2.2, 3.8), shard(3, 4, .42, 1.3, 4.2), shard(4, 5, .40, 1.1, 2.6)]),
+    light('Flash', life=8, scale=size((4.4, 4.4, 1), (1.0, 1.0, 1)), tex='sky_flash', fadeout=3, draw=look(CAMERA, WHITE)),
+    light('Dust', count=30, life=30, dl=13, loc=fly(v3(0, 0, 0, .3, .3, .3), v3(0, .6, 2.4, 2.9, 1.2, 2.8)), scale=shrink(.2, .13), tex='glow', draw=look(CAMERA, PALE, 255, DEEP)),
+    light('Stars', count=14, life=26, dl=11, loc=fly(v3(0, 0, 0, .3, .3, .3), v3(0, .6, 2.2, 2.5, 1.0, 2.4)), scale=shrink(.7, .4), tex='sky_star', draw=look(CAMERA, WHITE)),
+    light('Twinkles', count=5, every=3, delay=9, life=15, dl=5, loc=drift((1.5, .8, 1.5), (0, .01, .02)), scale=shrink(1.2, .4), tex='sky_star', draw=look(CAMERA, WHITE)),
+]
 release = [
     light('Glow', life=9, scale=grow(2.4, 3.2), tex='glow', fadeout=8, draw=look(CAMERA, BLUE, 90, DEEP)),
     light('Flare', life=8, scale=grow(3.4, .8), tex='flare', fadeout=5, draw=look(TURNING, SKY, 200, BLUE)),
@@ -198,7 +218,7 @@ arrive = [
 def xml(k, v):
     inner = ''.join(xml(*i) for i in (v.items() if isinstance(v, dict) else v)) if isinstance(v, (dict, list)) else str(round(v, 4) if isinstance(v, float) else v)
     return f'<{k}>{inner}</{k}>'
-for name, nodes, end in (('eon_q_release', release, 30), ('eon_q_shot', shot, 60), ('eon_q_shot2', shot2, 60), ('eon_q_shot3', shot3, 60), ('eon_q_shot4', shot4, 60), ('eon_q_shot5', shot5, 60), ('eon_q_hit', hit, 40), ('eon_e_left', left, 60), ('eon_e_arrive', arrive, 40)):
+for name, nodes, end in (('eon_q_release', release, 30), ('eon_q_shot', shot, 60), ('eon_q_shot2', shot2, 60), ('eon_sky_release', sky_release, 30), ('eon_sky_shot', sky_shot, 60), ('eon_sky_hit', sky_hit, 60), ('eon_q_hit', hit, 40), ('eon_e_left', left, 60), ('eon_e_arrive', arrive, 40)):
     if ONLY and name not in ONLY: continue
     draft, out = (os.path.normpath(os.path.join(OUT, name + e)) for e in ('.efkproj', '.efkefc'))
     tree = xml('Root', {'Name': 'Root', 'Children': [('Node', n) for n in nodes]}) + f'<ToolVersion>1.80.8</ToolVersion><Version>3</Version><StartFrame>0</StartFrame><EndFrame>{end}</EndFrame><IsLoop>True</IsLoop>'

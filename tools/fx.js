@@ -12,6 +12,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
 const redden = require('./redden.js');
+const SAME = /^eon_sky_/; // effects that look the same for both teams
 
 const FOLDER = path.join(__dirname, '..', 'public', 'fx');
 
@@ -72,7 +73,6 @@ const xml = list => list.map(n => `<${n.name}>${n.value === null ? '' : escape(n
 /* A part the editor left out of the file is 255, which is what it means there */
 function recolour(list) {
   for (const node of list) {
-    /* a picture in full colour has its own red copy, <name>_red.png */
     if (node.name === 'ColorTexture' && node.value) { const red = node.value.replace('.png', '_red.png'); if (fs.existsSync(path.join(FOLDER, red))) node.value = red; continue; }
     const part = name => node.children.find(c => c.name === name);
     const isColour = node.children.length && node.children.every(c => /^([RGBA]|ColorSpace)$/.test(c.name));
@@ -139,7 +139,8 @@ for (const file of fs.readdirSync(FOLDER).filter(f => /\.efkefc$/.test(f) && !f.
     };
     const tree = only(), node = find(find(find(tree, 'EffekseerProject').children, 'Root').children, 'Children').children[0];
     const called = (find(node.children, 'Name') || {}).value || `Layer ${i + 1}`;
-    at[name].push({ name: called, pics: [...new Set(pictures(node))], blue: keep(save(tree, name)), red: keep(save(recolour(only()), name)) });
+    const blue = keep(save(tree, name));
+    at[name].push({ name: called, pics: [...new Set(pictures(node))], blue, red: SAME.test(name) ? blue : keep(save(recolour(only()), name)) });
   }
   console.log(name, at[name].map(l => l.name).join(', '));
 }
