@@ -36,7 +36,8 @@ Move this into the shared file when it goes into `main`.
 - Snorkel, the pool kid, is the fourth champion (`snorkel`). Her rules and numbers are the ones from `cameron-legacy`, and the old tests for them pass. Clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `wave` (W), `blast` (first two shots of R), `ult` (sniper shot) and `flair` (breakdance, also her E). The bones `pistoltip` and `snipertip` say where the water comes out.
 - Water is in `world.js`: `splash()`, `spray()`, the wave (zone `wet`) and wet feet. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
 - `test/snorkel-online.js` plays her over a slow line. `netcheck.js` counts the enemy's shots as yours, so give it an enemy who fights up close.
-- Her sounds are still made by the page (`p...` in `sound.js`), no recordings yet.
+- Her sounds: `pr1` (R first shot), `pr3` (sniper shot) and `pr3hit` are ElevenLabs recordings in `public/assets/snorkel.sfx`, packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). The rest are still made by the page (`p...` in `sound.js`) while Cameron picks. The ElevenLabs flow is called League 3 - Snorkel sounds.
+- Planned by Cameron, not built: her W becomes a whistle instead of the wave, and her E becomes a water net that kicks her back.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of his R is wet and when it burns, and both the rules and the drawing use it.
 - A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). His cigarette smokes from there.
 
@@ -73,6 +74,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's first R shot, sniper shot and sniper hit have Cameron's picked ElevenLabs sounds
 - 2026-12-20: Snorkel is in the game with her own model. Her abilities and numbers are the old ones: two shot Q, a wave that makes shots stronger, a slide that splashes backward, and an R with two blasts and a sniper shot. Her snorkel wobbles by itself
 - 2026-12-20: The walk and the fog on the home screen also run on computers set to less motion, where people used to snap to the front
 - 2026-12-20: On the home screen the champion you pick walks out of the fog and the last one walks back in. Their abilities are in a row along the bottom, point at one to read it
