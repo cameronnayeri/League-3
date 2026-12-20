@@ -30,7 +30,8 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - Tab opens and closes the testing tools and O opens and closes the scores (on `main` it is the other way round, with Tab held for scores).
 - New layout. Menu: everything is one column on the left, top to bottom: Play together (name and rooms), Champion (faces, abilities), then the big button right under it. Your name moved into Play together. Match: the Shop, Scores, Tools, Menu and Full buttons sit in a row on top of the minimap, the shop opens right above the ability bar, the testing tools sit at the top left corner. The camera on the home screen centers the champion in the space right of the column (`left` in `W3.menu`, no footer any more)
 - L turns full screen on and off, in the menu and in a match (not while typing in a box)
-- Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu green, lobby blue, a menu over a running match gray with the match dimmed behind, testing arena orange, match over black. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
+- Every color has one job, listed at the top of `public/ui.css`: green is only the main thing to do (the big button, ready, buy), gray every other button, black whatever is picked, red stop or enemy or losing, blue you or your team or winning, yellow gold, orange testing tools. Tabs and champion type tags are no longer colored.
+- Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
 ## Smokey's files
@@ -59,6 +60,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Every color has one job. Green is only the main thing to do, so the big button is the one green thing on a menu. Main menu is black, lobby teal, testing arena orange, match over blue or red. Tabs and champion type tags are plain
 - 2026-12-20: Every screen has its own color so you can tell them apart at a glance: main menu green, lobby blue, the menu during a match gray over the dimmed match, testing arena orange, match over black. Full screen is L now, not F11. The testing tools have a title bar like the shop
 - 2026-12-20: Coins land 25 away (was 95), spread 60 degrees ahead, fly 1 s, catch circle 80. The range slider is called Coin range, times your attack range
 - 2026-12-20: New layout, same look. The menu is one column on the left in the order you use it (rooms, champion, big button right under the champion), so the mouse no longer crosses the screen. In a match the menu buttons sit on top of the minimap and the shop opens above the ability bar. F11 is full screen
