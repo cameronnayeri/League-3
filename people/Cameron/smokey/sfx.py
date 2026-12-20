@@ -1,5 +1,5 @@
 """Champion sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/<champ>.sfx.
-Run: python3 sfx.py (Smokey), python3 sfx.py clobber, or python3 sfx.py ui for gold, dying, coming back and the not ready knock.
+Run: python3 sfx.py (Smokey), python3 sfx.py clobber, or python3 sfx.py ui for gold, dying and coming back.
 
 The takes go in people/Cameron/art/<champ>/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
 game, not handed out as loose sound files. Name them after the sound, with a number for more than one take
@@ -43,7 +43,7 @@ CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
 LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
     'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
-    'ui': lambda n: -15 if n in ('no', 'toss', 'coin') else -7 if n == 'dead' else -10}[CHAMP]
+    'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}

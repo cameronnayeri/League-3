@@ -38,7 +38,7 @@ Move this into the shared file when it goes into `main`.
 - Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
 
 - Ability pictures are 128 pixels and all come from `people/Cameron/icons/make.py` (Fluent Emoji, MIT).
-- Interface sounds are in `public/assets/ui.sfx`: `no` (not ready), `toss`, `coin`, `loot` (gold for killing a player), `dead`, `back`. Made with ElevenLabs, packed with `python3 sfx.py ui`.
+- Interface sounds are in `public/assets/ui.sfx`: `toss`, `coin`, `loot` (gold for killing a player), `dead`, `back`. Made with ElevenLabs, packed with `python3 sfx.py ui`.
 - M opens and closes the menu, also in full screen. The site runs on plain http, so the browser keeps Esc for itself there.
 - The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
 
@@ -63,6 +63,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The sound for an ability that is not ready is one quiet soft tap, at most twice a second
 - 2026-12-20: The menu stays shut when you alt tab, and M opens and closes it in full screen. The camera is free from the start, Y makes it follow you
 - 2026-12-20: Coins land faster and right next to you, and are smaller. Killing a player pays all 300 gold at once, nothing to pick up
 - 2026-12-20: The testing arena removes players who are away in the fountain for 45 seconds
