@@ -9,3 +9,4 @@ people/*/refs/
 people/*/art/
 public/assets/eon*
 .claude/worktrees/
+__pycache__/

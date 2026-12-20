@@ -56,3 +56,15 @@ Suggestion: start with one month of Tripo or Meshy, and try Rodin's free tries o
 - `tools/blender/mannequin.py` builds the plain test figure: `npm run prep -- --figure <out.glb>`.
 - `public/assets/` holds the finished .glb files and `index.json`, which lists them with their numbers.
 - `public/gfx.js` draws everything with three.js. Recipes from `models.js` still work there, for props and quick drafts.
+
+## Fixes and own moves (the tune file)
+
+`tools/blender/tune/<name>.json` is used by `npm run prep` by itself when the name matches.
+
+- `shape`: leg length, boot size, head size, and how far to turn the feet inward.
+- `fix`: straightens recorded clips, for example a hunched run.
+- `scarf` and `bow`: extra pieces with their own bones.
+- `moves`: our own animations as key poses. Good for anything that has to feel snappy or belong to one character. Recorded clips stay best for plain running and walking.
+- `events`: the second in each move when the shot leaves or the blink happens.
+
+The full guide is at the top of `tools/blender/moves.py`.

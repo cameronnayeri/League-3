@@ -18,11 +18,12 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/assets/`: finished .glb files and `index.json`. Made by `npm run prep` (`tools/prep.js`, `tools/blender/prep.py`). `mannequin.glb` is only a test figure.
 - `public/models.js`, `public/anims.js`: recipes and keyframe clips, now only for props and quick drafts.
 - `public/lab.html` at `/lab`: Character, Animation, Assets (budget check, clips, game camera) and Play (can play as an asset).
+- `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
 - Next: the first real champion through the pipeline, then gfx.js in the game itself in place of the flat drawing in game.js.
 
 ## Now
 
-Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Picture done in Midjourney with the house style prompt. Rodin Clean Topology, Tri, lowest faces, De-light on, Face Restore off gave a 780 triangle Eon (eon_px256 locally, 256 pixel picture). Rigged and animated with Mixamo (idle, run, attack; raw files in art/eon_mixamo/clips, named after the clip). Next: judge him in the Play tab, more clips, then polish the signature moves in Cascadeur or act them out on video. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt).
+Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Picture done in Midjourney with the house style prompt. Rodin Clean Topology, Tri, lowest faces, De-light on, Face Restore off gave a 780 triangle Eon (eon_px256 locally, 256 pixel picture). Rigged by Mixamo. Only the run is a recorded clip (art/eon_mixamo/clips/run.fbx), straightened by the tune file. Idle, attack, blink and ult are our own key poses in tools/blender/tune/eon.json. Rebuild: prep on clips/idle.fbx with --name eon --clips clips/run.fbx --texture art/eon_rig/shaded.png --tex 256. Next: Omie judges the feel, then the numbers in the tune file get adjusted. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt).
 
 ## Needs from others
 
@@ -32,6 +33,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Each character can have a file in tools/blender/tune/ that fixes shape, feet and posture, adds a scarf and a bow, and holds hand made moves as key poses. Eon has his own idle, shot, blink and ultimate (Q, E, R in the lab's Play tab). Scarves swing by themselves in gfx.js
 - 2026-12-19: Play tab in the lab: click an enemy minion to attack it, minions have health and come back, and finished models fire arrows too. Fixed animated models coming out 100 times too small in prep
 - 2026-12-19: Eon moves: Mixamo rig with idle, run and a bow shot, joined into one file by prep. Prep names Mixamo's clips after their files
 - 2026-12-19: Eon rigged by Rodin (Human template, 52 bones, renamed to ours by prep). Joints bend cleanly. Rodin's preset animations were poor, so clips come from elsewhere

@@ -165,7 +165,21 @@ function create(cv) {
       if (m.kind === 'recipe') inst.mats.set(o, mats(o.material.map, true)); else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; inst.mats.set(o, { lit: src, flat: Array.isArray(src) ? src.map(flatOf) : flatOf(src) }); } else inst.mats.set(o, MATS.get(o.geometry)); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
+    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
     scene.add(obj); m.pool.push(inst); return inst; }
+  /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs after the clip, so it works with every clip */
+  const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), PQ = new THREE.Quaternion(), WQ = new THREE.Quaternion(), DQ = new THREE.Quaternion(), S3 = new THREE.Vector3();
+  function cloth(inst, it) { const now = performance.now() / 1000, dt = Math.min(.04, Math.max(.001, now - (inst.clothT || now - .016))); inst.clothT = now; inst.obj.updateMatrixWorld(true);
+    const bx = Math.sin(it.face || 0), by = -Math.cos(it.face || 0); // straight behind him
+    for (const [k, c] of inst.cloth.entries()) { const n = c.bones.length; for (let i = 0; i < n; i++) { c.bones[i].quaternion.copy(c.rest[i].q); c.bones[i].position.copy(c.rest[i].p); } c.bones[0].updateWorldMatrix(true, true);
+      const hang = c.bones.map(b => b.getWorldPosition(new THREE.Vector3())); if (!c.p) { c.p = hang.map(v => v.clone()); c.o = hang.map(v => v.clone()); c.len = hang.map((v, i) => i ? v.distanceTo(hang[i - 1]) : 0); c.size = c.bones[0].getWorldScale(S3).x; }
+      const size = Math.max(.02, c.bones[0].getWorldScale(S3).x / c.size), jump = A3.copy(hang[0]).sub(c.p[0]); if (jump.length() > 120) for (let i = 0; i < n; i++) { c.p[i].addScaledVector(jump, .8); c.o[i].addScaledVector(jump, .8); } // a blink pulls it along
+      const steps = Math.max(1, Math.round(dt / .008)), h = dt / steps, p0 = c.p[0].clone();
+      for (let s = 1; s <= steps; s++) { c.p[0].lerpVectors(p0, hang[0], s / steps); const keep = Math.exp(-3.2 * h);
+        for (let i = 1; i < n; i++) { const p = c.p[i], o = c.o[i], w = i / n, gust = Math.sin(now * 2.1 + i * .9 + k * 2) * .6 + Math.sin(now * 5.3 + i * 1.6 + k) * .4; A3.copy(p).sub(o).multiplyScalar(keep); o.copy(p); p.add(A3); p.z -= 620 * h * h; const push = (150 + 170 * gust) * w * h * h; p.x += bx * push + by * push * gust * .5; p.y += by * push - bx * push * gust * .5; }
+        for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) { const p = c.p[i], q = c.p[i - 1], d = A3.copy(p).sub(q), l = d.length() || 1, f = (l - c.len[i] * size) / l; if (i === 1) p.addScaledVector(d, -f); else { p.addScaledVector(d, -f * .5); q.addScaledVector(d, f * .5); }
+          const back = (p.x - c.p[0].x) * bx + (p.y - c.p[0].y) * by, min = 1.5 * i; if (back < min) { p.x += bx * (min - back); p.y += by * (min - back); } if (p.z < 4) p.z = 4; } }
+      for (let i = 0; i + 1 < n; i++) { const b = c.bones[i]; b.updateWorldMatrix(true, true); b.getWorldPosition(A3); c.bones[i + 1].getWorldPosition(B3).sub(A3).normalize(); const to = c.p[i + 1].clone().sub(c.p[i]).normalize(); DQ.setFromUnitVectors(B3, to); b.parent.getWorldQuaternion(PQ); b.getWorldQuaternion(WQ).premultiply(DQ); b.quaternion.copy(PQ.invert().multiply(WQ)); } } }
   const flatOf = s => { const f = new THREE.MeshBasicMaterial({ map: s.map || null, color: s.color ? s.color.clone() : 0xffffff, vertexColors: !!s.vertexColors, transparent: s.transparent, alphaTest: s.alphaTest, side: s.side }); return retro(f); };
   const ZERO = [0, 0, 0, 0, 0, 0];
   function pose(inst, m, P) { inst.bones.forEach((b, i) => { const k = P[b.name] || ZERO, l = m.bones[i].local; b.position.set(l[0] + k[3], l[1] + k[4], l[2] + k[5]); b.rotation.set(k[0] * RAD, k[1] * RAD, k[2] * RAD, 'ZYX'); }); }
@@ -179,7 +193,7 @@ function create(cv) {
     scene.background = new THREE.Color(o.sky || '#1b2433'); const used = new Map(), mode = lit ? 'lit' : 'flat', pulse = .3 + .25 * Math.sin(performance.now() / 120); let inked = 0;
     o.items.forEach((it, idx) => { const m = it.model; if (!m) return; const n = used.get(m) || 0; used.set(m, n + 1); const inst = m.pool[n] || instance(m), obj = inst.obj, s = it.scale || 1;
       obj.visible = true; obj.position.set(it.x || 0, it.y || 0, it.z || 0); obj.rotation.set(0, 0, it.face || 0); obj.scale.set(s, s, s); inst.item = idx; inst.pick = it.pick !== false; inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0; if (inst.ink) inst.inkStyle = it.ink;
-      if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim);
+      if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.cloth.length) cloth(inst, it);
       for (const me of inst.meshes) { const mm = inst.mats.get(me); if (mm && (inst.mode !== mode || inst.wire !== !!o.wire)) { me.material = mm[mode]; for (const q of [].concat(mm.flat, mm.lit)) q.wireframe = !!o.wire; }
         if (m.kind === 'recipe') { const u = me.material.userData.hi; if (u) { u.sel.value = it.sel ?? -9; u.selBone.value = it.hiBone != null ? m.bones.findIndex(b => b.n === it.hiBone) : -9; u.pulse.value = it.sel != null || it.hiBone != null ? pulse : 0; } } }
       inst.mode = mode; inst.wire = !!o.wire; });

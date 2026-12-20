@@ -97,20 +97,33 @@ for (const c of CAST) Object.assign(c, { hp: 3, hurt: 0, gone: 0 });
 const REACH = 620, isFoe = c => c.team !== S.team && c.hp > 0, melee = k => !isAsset(k) && (rec[k].clips || {}).attack !== 'bow';
 const foeAt = (x, y) => { let best = null, bd = 46 / S.zoom; for (const c of CAST) if (isFoe(c)) { const s = R.project(c.at[0], c.at[1], 45), d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = c; } } return best; };
 const hurt = c => { c.hp--; c.hurt = .16; if (c.hp <= 0) { c.gone = 4; if (P.foe === c) P.foe = null; } };
-function attack(at) { if (P.act) return; if (at || mouseG) P.face = toward([P.x, P.y], at || mouseG); P.act = true; P.actT = 0; P.shot = false; P.to = null; }
+/* Q, E and R. A finished model plays its own clip for each, and its events say when the shot leaves or the blink happens */
+const evOf = (k, c) => isAsset(k) ? ((ASSETS.find(a => a.name === k.slice(6)) || {}).events || {})[c] : undefined, hasClip = (k, c) => { const m = isAsset(k) && asset(k.slice(6)); return !!m && m.clips.some(x => x.name === c); };
+function cast(c, at) { if (P.act && !P.shot) return; if (c !== 'attack' && !hasClip(P.k, c)) return; const g = at || mouseG; if (g) P.face = toward([P.x, P.y], g); P.aim = g; P.act = true; P.cast = c; P.n = (P.n || 0) + 1; P.actT = 0; P.shot = false; P.to = null; if (c === 'ult') P.foe = null; }
+const attack = at => cast('attack', at);
+/* light: bolts, sparks and star pops, all made of a few flat triangles */
+const glow = (pts, faces) => { const g = Gfx.Geo(); for (const [a, b, c, col] of faces) g.tri(pts[a], pts[b], pts[c], [0, 0], [0, 0], [0, 0], Gfx.hex(col), -2); return R.mesh([{ v: g.v, tex: WHITE }]); }, WHITE = R.texture(Gfx.paint(2, 2, () => '#ffffff'));
+const BOLT = glow([[0, 46, 0], [7, 20, 0], [0, 20, 7], [-7, 20, 0], [0, 20, -7], [0, -110, 0]], [[0, 1, 2, '#ffffff'], [0, 2, 3, '#ffffff'], [0, 3, 4, '#eafaff'], [0, 4, 1, '#eafaff'], [5, 2, 1, '#9be8ff'], [5, 3, 2, '#b9f0ff'], [5, 4, 3, '#7fd8f7'], [5, 1, 4, '#7fd8f7']]);
+const STAR = (() => { const p = [], f = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 4 : 20; p.push([Math.cos(a) * r, Math.sin(a) * r * .56, Math.sin(a) * r * .83]); } p.push([0, 0, 0]); for (let i = 0; i < 8; i++) f.push([8, i, (i + 1) % 8, i % 2 ? '#d8f6ff' : '#ffffff']); return glow(p, f); })();
+let sparks = [], shake = 0; const pop = (x, y, z, n, size, speed) => { sparks.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: size * 2.2, t: 0, life: .13 }); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), v = speed * (.5 + Math.random() * .7); sparks.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: (Math.random() - .2) * v, s: size * (.4 + Math.random() * .6), t: 0, life: .22 + Math.random() * .2 }); } };
+const open = (x, y) => Math.hypot(x, y / .8) < land.rad(x, y) - 70;
+function blinkTo() { const g = P.aim || [P.x - Math.sin(P.face) * 400, P.y + Math.cos(P.face) * 400], dx = g[0] - P.x, dy = g[1] - P.y, d = Math.hypot(dx, dy) || 1; pop(P.x, P.y, 80, 9, 1, 320); for (let s = Math.min(d, 475); s > 0; s -= 20) { const x = P.x + dx / d * s, y = P.y + dy / d * s; if (open(x, y)) { P.x = x; P.y = y; break; } } pop(P.x, P.y, 70, 7, .9, 240); }
 function step(dt, T) { let want = 'idle'; 
   if (P.foe && !isFoe(P.foe)) P.foe = null;
   if (P.foe && !P.act) { const d = Math.hypot(P.foe.at[0] - P.x, P.foe.at[1] - P.y); if (d <= (melee(P.k) ? 110 : REACH)) attack(P.foe.at); else P.to = P.foe.at; }
-  if (P.act) { const L = lenOf(P.k, 'attack'), own = isAsset(P.k), m = own && asset(P.k.slice(6)); P.actT += dt * (own ? 1.6 : 1); // recorded clips are slow for a game, so they play faster
-    if (!P.shot && P.actT > L * (own ? .55 : .64)) { P.shot = true; const ax = -Math.sin(P.face), ay = Math.cos(P.face);
-      if (melee(P.k)) { const c = CAST.find(c => isFoe(c) && Math.hypot(c.at[0] - P.x - ax * 60, c.at[1] - P.y - ay * 60) < 80); if (c) hurt(c); }
-      else arrows.push({ x: P.x + ax * 30, y: P.y + ay * 30, z: own ? (m ? m.top : 190) * .76 : 95 * sizeOf(P.k), fx: ax, fy: ay, face: P.face, life: .6 }); }
-    if (P.actT >= L) P.act = false; else want = 'attack'; }
+  if (P.act) { const c = P.cast, L = lenOf(P.k, c), own = isAsset(P.k), m = own && asset(P.k.slice(6)), ev = evOf(P.k, c); P.actT += dt * (own && ev == null ? 1.6 : 1); // recorded clips are slow for a game, so they play faster
+    if (!P.shot && P.actT >= (ev ?? L * (own ? .55 : .64))) { P.shot = true; const ax = -Math.sin(P.face), ay = Math.cos(P.face), z = own ? (m ? m.top : 190) * .7 : 95 * sizeOf(P.k);
+      if (c === 'blink') blinkTo();
+      else if (melee(P.k)) { const c = CAST.find(c => isFoe(c) && Math.hypot(c.at[0] - P.x - ax * 60, c.at[1] - P.y - ay * 60) < 80); if (c) hurt(c); }
+      else { const big = c === 'ult', out = own ? 74 : 30; arrows.push({ x: P.x + ax * out, y: P.y + ay * out, z, fx: ax, fy: ay, face: P.face, own, big, v: big ? 3400 : own ? 2700 : 1500, life: big ? 1 : own ? .28 : .6, hit: new Set() }); if (own) pop(P.x + ax * out, P.y + ay * out, z, big ? 12 : 3, big ? 1.5 : .55, big ? 420 : 200); if (big) shake = .22; } }
+    if (P.actT >= L) P.act = false; else want = c; }
   if (!P.act && P.to) { const dx = P.to[0] - P.x, dy = P.to[1] - P.y, d = Math.hypot(dx, dy); if (d < 6) P.to = null; else { const s = Math.min(d, 330 * dt), nx = P.x + dx / d * s, ny = P.y + dy / d * s; if (Math.hypot(nx, ny / .8) < land.rad(nx, ny) - 70) { P.x = nx; P.y = ny; } else P.to = null; P.face = turnTo(P.face, Math.atan2(-dx, dy), dt * 14); want = 'run'; } }
-  if (want !== P.state) { P.from = P.pose; P.bt = 0; P.state = want; } P.bt += dt;
-  if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) { if (P.bt === dt) P.aFrom = P.anim; const c = moveClip(m, want); P.anim = { clip: c, t: want === 'attack' ? P.actT : T, from: P.aFrom && P.bt < .2 ? P.aFrom : null, k: P.bt / .2 }; if (P.anim.from) P.anim.from = { clip: P.anim.from.clip, t: P.anim.from.t + dt }; } }
+  if (want !== P.state || (P.act && P.n !== P.seen)) { P.seen = P.n; P.from = P.pose; P.bt = 0; P.state = want; } P.bt += dt;
+  if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) { if (P.bt === dt) { P.aFrom = P.anim && { clip: P.anim.clip, t: P.anim.t }; P.mix = P.act ? .05 : .14; } const c = moveClip(m, want); P.anim = { clip: c, t: P.act ? P.actT : T, from: P.aFrom && P.bt < P.mix ? P.aFrom : null, k: P.bt / P.mix }; if (P.anim.from) P.anim.from = { clip: P.anim.from.clip, t: P.anim.from.t + dt }; } }
   else P.pose = Gfx.blend(P.from, want === 'attack' ? poseOf(P.k, 'attack', P.actT) : poseOf(P.k, want, T), P.bt / .15);
-  for (const a of arrows) { a.x += a.fx * 1500 * dt; a.y += a.fy * 1500 * dt; a.life -= dt; const c = CAST.find(c => isFoe(c) && Math.hypot(c.at[0] - a.x, c.at[1] - a.y) < 48); if (c) { hurt(c); a.life = 0; } }
+  for (const a of arrows) { const go = a.v * dt, px = a.x, py = a.y, wide = a.big ? 90 : 48; a.x += a.fx * go; a.y += a.fy * go; a.life -= dt;
+    for (const c of CAST) if (isFoe(c) && !a.hit.has(c) && a.life > 0) { const s = Math.max(0, Math.min(go, (c.at[0] - px) * a.fx + (c.at[1] - py) * a.fy)); if (Math.hypot(c.at[0] - px - a.fx * s, c.at[1] - py - a.fy * s) < wide) { a.hit.add(c); if (a.big) c.hp = 1; hurt(c); pop(c.at[0], c.at[1], 60, a.big ? 8 : 5, a.big ? 1.3 : .8, 300); if (!a.big) a.life = 0; } } }
+  for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vx *= 1 - 5 * dt; s.vy *= 1 - 5 * dt; s.vz *= 1 - 5 * dt; } sparks = sparks.filter(s => s.t < s.life); shake = Math.max(0, shake - dt);
   for (const c of CAST) { c.hurt = Math.max(0, c.hurt - dt); if (c.gone > 0 && (c.gone -= dt) <= 0) c.hp = 3; }
   arrows = arrows.filter(a => a.life > 0);
   P.cx += (P.x - P.cx) * Math.min(1, dt * 6); P.cy += (P.y - P.cy) * Math.min(1, dt * 6); }
@@ -123,8 +136,9 @@ function frame() { requestAnimationFrame(frame); const now = performance.now(), 
     for (const c of CAST) if (c.hp > 0) items.push({ model: model('minion', c.team), scale: 1 + c.hurt * 1.5, x: c.at[0], y: c.at[1], face: toward(c.at, c.look), pose: poseOf('minion', c.run ? 'run' : 'attack', T + (c.fight || 0)), ink: S.inkOn ? rec.minion.ink : null });
     if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) items.push({ model: m, x: P.x, y: P.y, face: P.face, anim: P.anim, ink: S.inkOn ? INK : null }); }
     else items.push({ model: model(P.k, S.team), x: P.x, y: P.y, face: P.face, scale: sizeOf(P.k), pose: P.pose, ink: S.inkOn ? rec[P.k].ink : null });
-    for (const a of arrows) items.push({ model: model('arrow'), x: a.x, y: a.y, z: a.z, face: a.face, scale: 1.35 });
-    cam = { target: [P.cx, P.cy + 60, 0], yaw: 0, pitch: 56 * DEG, dist: 2250 * S.zoom, fov: 40 }; shadowAt = [P.cx, P.cy, 0]; shadowSize = 1500; }
+    for (const a of arrows) items.push(a.own ? { model: BOLT, x: a.x, y: a.y, z: a.z, face: a.face, scale: a.big ? 3 : 1 } : { model: model('arrow'), x: a.x, y: a.y, z: a.z, face: a.face, scale: 1.35 });
+    for (const s of sparks) items.push({ model: STAR, x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)), pick: false });
+    const sk = shake * 60; cam = { target: [P.cx + Math.sin(T * 91) * sk, P.cy + 60 + Math.sin(T * 77) * sk, 0], yaw: 0, pitch: 56 * DEG, dist: 2250 * S.zoom, fov: 40 }; shadowAt = [P.cx, P.cy, 0]; shadowSize = 1500; }
   else if (S.tab === 'assets') { const m = asset(S.asset); items.push({ model: plate, pick: false });
     if (m) { const c = S.aclip && m.clips.find(x => x.name === S.aclip) ? S.aclip : (m.clips[0] || {}).name; if (S.playing) S.aT += dt * S.speed; S.ak = Math.min(1, S.ak + dt / .2);
       if (S.afrom) S.afrom.t += dt * S.speed; items.push({ model: m, anim: c ? { clip: c, t: S.aT, from: S.ak < 1 ? S.afrom : null, k: S.ak } : null, ink: S.inkOn ? INK : null }); }
@@ -154,7 +168,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.del
 function pickAt(x, y) { if (!scene) return; const h = R.pick(scene, x, y), r = rec[S.key]; if (!h || h.item !== 1 || !r.parts[h.part]) { if (S.tab === 'character' && S.part >= 0) { S.part = -1; pane(); } return; }
   const p = r.parts[h.part], bone = h.flip ? Gfx.swapSide(p.bone || 'root') : (p.bone || 'root'); if (S.tab === 'character') { S.part = h.part; S.bone = bone; S.ring = 0; S.open.parts = true; } else S.bone = bone; pane(); }
 addEventListener('keydown', e => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox') return; const k = e.key.toLowerCase();
-  if (S.tab === 'play') { if (k === 'q') { P.foe = null; attack(); } if (k === 's') { P.to = null; P.foe = null; } }
+  if (S.tab === 'play') { if (e.repeat) return; if (k === 'q') { P.foe = null; attack(); } if (k === 'e') cast('blink'); if (k === 'r') cast('ult'); if (k === 's') { P.to = null; P.foe = null; } }
   if (S.tab === 'animation') { if (k === ' ') { e.preventDefault(); S.playing = !S.playing; transport(); } if ((k === 'delete' || k === 'backspace') && S.ksel) { e.preventDefault(); delKey(); } } });
 
 /* ---------- panel helpers ---------- */
@@ -167,7 +181,7 @@ const select = (label, opts, cur, on) => { const d = el('div', 'row'), s = el('s
 const field = (label, val, on) => { const d = el('div', 'row'), i = el('input', 'txt'); i.value = val; i.onchange = () => on(i.value.trim()); d.append(el('span', '', label), i); return d; };
 const check = (label, val, on) => { const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !!val; c.onchange = () => on(c.checked); l.append(c, label); return l; };
 const btns = (...list) => { const d = el('div', 'btns'); for (const [l, fn, off] of list) { const b = el('button', 'btn', l); b.onclick = fn; b.disabled = !!off; d.append(b); } return d; };
-const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Click an enemy minion to attack it. Q shoots toward the mouse. S stops.', assets: 'Drag to turn. Wheel zooms.' };
+const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Click an enemy minion to attack it. Q shoots, E blinks, R is the ultimate. S stops.', assets: 'Drag to turn. Wheel zooms.' };
 function pane() { $('tabs').replaceChildren(...[['character', 'Character'], ['animation', 'Animation'], ['assets', 'Assets'], ['play', 'Play']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
   const p = $('pane'); p.replaceChildren(); $('tlbox').hidden = S.tab !== 'animation'; $('hint').textContent = HINT[S.tab]; $('hint').classList.toggle('up', S.tab === 'animation'); cv.classList.toggle('play', S.tab === 'play'); poseRows = null;
   if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else if (S.tab === 'assets') assetPane(p); else playPane(p); }
@@ -333,7 +347,7 @@ function assetPane(p) {
 
 /* ---------- Play ---------- */
 const sun = () => { const a = S.sun * DEG; R.sun = [Math.cos(a) * .65, Math.sin(a) * .65, .78]; };
-function playPane(p) { p.append(el('p', '', 'Click or right click the ground to run there. Click an enemy minion to attack it until it falls. Q shoots toward the mouse. S stops. The wheel zooms.'));
+function playPane(p) { p.append(el('p', '', 'Click or right click the ground to run there. Click an enemy minion to attack it until it falls. Q shoots toward the mouse, E blinks there and R is the ultimate, for characters that have those moves. S stops. The wheel zooms.'));
   p.append(head('Play as'), seg([...BIPEDS.map(k => [k, nameOf(k)]), ...ASSETS.filter(a => a.clips.length).map(a => ['asset:' + a.name, a.name])], P.k, k => { P.k = k; P.anim = null; P.aFrom = null; pane(); })); look(p);
   p.append(check('Ink lines on trees, rocks and bushes', S.inkMap, v => S.inkMap = v), slider('sun', S.sun, 0, 360, 1, v => { S.sun = v; sun(); })); }
 

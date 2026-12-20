@@ -30,6 +30,7 @@ ap.add_argument('--even', action='store_true', help='cut every part evenly inste
 ap.add_argument('--face', type=float, default=2.2, help='how much bigger the head is drawn in the new picture layout. 1 is even, 2.2 gives it about 5 times the space')
 ap.add_argument('--keep-picture', action='store_true', help='keep the original picture layout instead of making a new one')
 ap.add_argument('--colors', type=int, default=0, help='round every colour of the picture to this many levels per channel, for a limited palette. 0 leaves it')
+ap.add_argument('--tune', help='a file of fixes and hand made moves for this character, see moves.py. Left out, tune/<name>.json is used if there is one')
 ap.add_argument('--note', default='')
 a = ap.parse_args(argv)
 
@@ -85,6 +86,15 @@ if a.texture:
   tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(os.path.abspath(a.texture)); tex.interpolation = 'Closest'
   nt.links.new(tex.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
   body.data.materials.clear(); body.data.materials.append(mat)
+
+# 1b. this character's own fixes: shape first, so the sizing below already sees the new legs and head
+tune = a.tune or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tune', a.name + '.json')
+T = json.load(open(tune, encoding='utf8')) if os.path.exists(tune) else {}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import moves
+if rig:
+  for b in rig.data.bones: b.name = ours(b.name)   # vertex groups and the rig's own clips follow the rename
+  if T.get('shape'): moves.shape(rig, body, T['shape'])
+  for o in (rig, body): o.select_set(True)
 
 # 2. size and place: apply every transform, then scale so it is --height tall with its feet at 0
 top = rig or body
@@ -169,9 +179,8 @@ if high:
   for u in [u for u in me.uv_layers if u.name != 'bake']: me.uv_layers.remove(u)
   img.pack()
 
-# 4. bone names
+# 4. clips from files
 if rig:
-  for b in rig.data.bones: b.name = ours(b.name)   # vertex groups and the rig's own clips follow the rename
   for path in a.clips:  # each extra file brings its clip; its rig is thrown away after the clip is copied over
     extra = load(os.path.abspath(path)); er = next((o for o in extra if o.type == 'ARMATURE'), None)
     act = er and er.animation_data and er.animation_data.action
@@ -184,6 +193,23 @@ if rig:
     act = rig.animation_data.action
     if 'mixamo' in act.name.lower() or '|' in act.name: act.name = os.path.splitext(os.path.basename(a.model))[0]  # Mixamo calls every clip mixamo.com, so it is named after the file
     tr = rig.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 0, act)
+
+# 4b. the extra pieces, the fixes to recorded clips, and the hand made moves (which replace a recorded clip of the same name)
+if rig and T:
+  ad = rig.animation_data_create(); clips = {}
+  for t in list(ad.nla_tracks): clips[t.name] = t.strips[0].action; ad.nla_tracks.remove(t)
+  ad.action = None
+  for b in rig.pose.bones: b.matrix_basis.identity()
+  bpy.context.view_layer.update(); parts = []
+  if T.get('scarf'): parts += moves.scarf(rig, T['scarf']['strips'], T['scarf']['colors'])
+  if T.get('bow'): parts += moves.bow(rig, T['bow']['colors'])
+  if parts: moves.join(body, parts)
+  for n, act in clips.items():
+    if n not in T.get('moves', {}): moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))
+  for n, mv in T.get('moves', {}).items():
+    if n in clips: clips[n].name = n + '_old'
+    clips[n] = moves.make(rig, n, mv, bpy.context.scene.render.fps)
+  for n, act in clips.items(): tr = ad.nla_tracks.new(); tr.name = n; tr.strips.new(n, 0, act)
 
 # 5. picture size
 biggest = 0
@@ -203,6 +229,6 @@ out = os.path.join(OUT, a.name + '.glb')
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=True, export_yup=True, export_image_format='JPEG' if a.tex > 512 else 'AUTO', export_image_quality=92)  # small pixel pictures stay PNG, so every pixel stays crisp
 clips = sorted({t.name for t in (rig.animation_data.nla_tracks if rig and rig.animation_data else [])})
-info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'note': a.note }
+info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'events': T.get('events', {}), 'note': a.note }
 json.dump(info, open(os.path.join(OUT, a.name + '.json'), 'w'), indent=1)  # the server lists every model from these
 print('PREP', json.dumps(info))
