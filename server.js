@@ -9,7 +9,7 @@ const PORT = +process.env.PORT || 8787, SIZE = 3, log = (...a) => console.log(ne
 
 /* ---------- the page ---------- */
 const BUILD = process.env.BUILD_BRANCH ? { branch: process.env.BUILD_BRANCH, commit: process.env.BUILD_COMMIT || '', note: process.env.BUILD_NOTE || '' } : null; // filled in by deploy/moba
-const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wasm: 'application/wasm', png: 'image/png', efkefc: 'application/octet-stream', efkmat: 'application/octet-stream', efkmodel: 'application/octet-stream' }, files = {};
+const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wasm: 'application/wasm', png: 'image/png', ogg: 'audio/ogg', efkefc: 'application/octet-stream', efkmat: 'application/octet-stream', efkmodel: 'application/octet-stream' }, files = {};
 for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'models.js', 'anims.js', 'city.js', 'juice.js', 'fx.js', 'world.js', 'commit-mono.woff2']) files['/' + f] = fs.readFileSync(here(f));
 files['/lab'] = fs.readFileSync(here('lab.html')); // the model lab
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
@@ -18,6 +18,7 @@ const assets = path.join(__dirname, 'public', 'assets'); if (fs.existsSync(asset
 /* effects from Effekseer and the program that plays them. On your own computer they are read again each time, so a save in the editor shows up without a restart */
 for (const f of ['effekseer.min.js', 'effekseer.wasm']) files['/effekseer/' + f] = fs.readFileSync(here('effekseer/' + f));
 const isFx = /^\/fx\/[\w\/-]+\.(efkefc|efkmat|efkmodel|png)$/, fxFolder = here('fx'); for (const f of fs.existsSync(fxFolder) ? fs.readdirSync(fxFolder, { recursive: true }) : []) { const u = '/fx/' + f.replace(/\\/g, '/'); if (isFx.test(u)) files[u] = fs.readFileSync(path.join(fxFolder, f)); }
+for (const f of fs.existsSync(here('sfx')) ? fs.readdirSync(here('sfx')) : []) if (/^\w+\.ogg$/.test(f)) files['/sfx/' + f] = fs.readFileSync(path.join(here('sfx'), f)); // finished sounds, see tools/sfx.js
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/.+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 const VER = crypto.createHash('sha1'); for (const k in files) VER.update(files[k]); const ver = VER.digest('hex').slice(0, 12); files['/'] = Buffer.from(String(files['/']).replace('window.ONLINE=1;', `window.ONLINE=1;window.VER='${ver}';`)); // pages that are older than the server load again
