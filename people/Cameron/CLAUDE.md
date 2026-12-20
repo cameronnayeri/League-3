@@ -63,6 +63,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The not ready sound is duller, lower and about half as loud again
 - 2026-12-20: The sound for an ability that is not ready is one quiet soft tap, at most twice a second
 - 2026-12-20: The menu stays shut when you alt tab, and M opens and closes it in full screen. The camera is free from the start, Y makes it follow you
 - 2026-12-20: Coins land faster and right next to you, and are smaller. Killing a player pays all 300 gold at once, nothing to pick up
