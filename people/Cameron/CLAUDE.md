@@ -35,9 +35,12 @@ Move this into the shared file when it goes into `main`.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of his R is wet and when it burns, and both the rules and the drawing use it.
 - A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). His cigarette smokes from there.
 
+- Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
+
 ## Smokey's files
 
 - `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips, `trim.py` cuts and packs the clips, `icons.py` draws the ability pictures. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
+- `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx`. The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
 - The raw files are on nobody's GitHub. To build him again, put `smokey.fbx` (the Tripo export), `Smoking.fbx`, `Shooting_Gun.fbx` and `Happy_Idle.fbx` in `people/Cameron/art/smokey/`.
 
 ## Clobber's files
@@ -55,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Smokey has Cameron's own sounds for every ability, plus two new ones: fire that keeps burning out loud and a small one when somebody catches fire
 - 2026-12-20: Smokey's E dash is 200 units, was 330
 - 2026-12-20: Smokey's burning oil (W and R) and the fire he spits in R have no 3D flames any more, only the flat fire on the street
 - 2026-12-20: Smokey is in the game. He flicks cigarettes (Q), throws a jerry can of oil that Q can light (W), dashes out of a dust cloud (E) and spins oil and fire around himself (R, with five fire patterns to try). His fro moves by itself

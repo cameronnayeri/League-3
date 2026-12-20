@@ -1,0 +1,42 @@
+"""Smokey's sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/smokey.sfx.
+
+The takes go in people/Cameron/art/smokey/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
+game, not handed out as loose sound files. Name them after the sound, with a number for more than one take
+(ignite1.wav, ignite2.wav). The game picks one at random. Run: python3 sfx.py
+
+The pack is: 4 bytes (length of the list), the list as JSON { rate, at: { name: [start, length] } }, then
+16 bit sound, one channel."""
+import glob, json, os, struct, wave
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
+db = lambda v: 10 ** (v / 20)
+
+def load(f):
+    w = wave.open(f); assert w.getsampwidth() == 2 and w.getframerate() == SR, f + ' is not 48000 Hz, 16 bit'
+    return (np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, w.getnchannels()) / 32768.).mean(1)
+
+def body(x, ms=60):  # how loud the loudest moment is
+    n = int(SR * ms / 1000); return np.sqrt(np.convolve(x * x, np.ones(n) / n, 'same').max())
+
+def press(x, want):  # push the loud part up until it is `want` under the highest spike, so every take hits as hard
+    lo, hi = .01, 30.
+    for _ in range(40):
+        g = (lo + hi) / 2; y = np.tanh(x * g) / np.tanh(g)
+        lo, hi = (g, hi) if body(y / abs(y).max()) < want else (lo, g)
+    y = np.tanh(x * lo); y /= abs(y).max(); return y * min(1, want / body(y))
+
+def shot(x, want):
+    x = x / abs(x).max(); e = np.convolve(abs(x), np.ones(48) / 48, 'same'); on = np.argmax(e > db(-30)); off = len(e) - np.argmax(e[::-1] > db(-58))
+    x = x[max(0, on - 96):off].copy(); x = press(x, want); n = min(len(x) // 4, int(SR * .03))
+    x[:48] *= np.linspace(0, 1, 48); x[-n:] *= np.linspace(1, 0, n); return x
+
+def loop(x, s=.35):  # the end melts into the start, so it never clicks
+    n = int(SR * s); k = np.linspace(0, np.pi / 2, n); y = x[:-n].copy(); y[:n] = x[:n] * np.sin(k) + x[-n:] * np.cos(k); return press(y / abs(y).max(), db(-13))
+
+at, out, p = {}, [], 0
+for f in sorted(glob.glob(os.path.join(HERE, '../art/smokey/sfx/*.wav'))):
+    n = os.path.basename(f)[:-4]; x = load(f); x = loop(x) if 'loop' in n else shot(x, db(-13 if n.startswith('ash') else -10)); at[n] = [p, len(x)]; p += len(x); out.append(x)
+    print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
+head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
+with open(os.path.join(HERE, '../../../public/assets/smokey.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
+print(f'{os.path.getsize(f.name) // 1024} KB')
