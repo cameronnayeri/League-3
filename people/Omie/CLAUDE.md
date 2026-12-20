@@ -21,13 +21,13 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
 - `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
-- Next: gfx.js in the game itself in place of the flat drawing in game.js.
+- `public/world.js` (Cameron's) draws the real match with gfx.js and city.js. Sparks, shots and how units react to hits are in there, sounds are in sound.js, and `react()` in game.js joins them to events.
 
 ## Now
 
-Eon is the first finished character and the example for the others: model, scarf, bow, idle, run, attack, blink and ultimate, all playable in the lab. Waiting for Omie's word on how he feels in motion. After that: lighter colours so he reads at game size, then his kit in engine.js and gfx.js in the real game.
+Game feel: making hits, shots, kills and movement feel good, with Eon first and then everything in the game. Choosing with Omie what to build first. The real game is already 3D (Cameron did that, it is in `main`), so this work goes into the real game and not only the lab.
 
-The map is becoming a Japanese city: people/Omie/designs/city.md. A stand-in version with mood, layout and train controls is in the lab's Play tab. Next: Omie picks the mood and makes the first props, then the train gets real rules in engine.js.
+Later: Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
 ## Needs from others
 
@@ -37,6 +37,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Brought in main with the 3D game. Next up is game feel: hits, particles, sounds and deaths
 - 2026-12-19: Shared CLAUDE.md describes the 3D files, the look and the city, ready for main
 - 2026-12-19: The city, first version. New map `city` (blocks, alleys, railway) that can be picked in the lobby, and in the lab it is drawn as a foggy evening city with new town and old town, smog in place of brush, mood sliders, and trains you can ride (trains are lab only)
 - 2026-12-19: people/Omie/ANIMATION.md explains how to merge, correct and add to Mixamo clips, written so any AI can follow it
