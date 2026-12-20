@@ -51,6 +51,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon's Q looks like light instead of flat cut out shapes: soft flares, a glowing trail with wisps, colours that shift from white to blue to violet, stardust and twinkles that stay a moment after the hit
 - 2026-12-19: Eon's Q has new effects made in Effekseer, a free effects editor: a star at the bow, a spear of light with a trail, and a star burst with shards on the hit, in blue and red. New: public/fx, public/fx.js, public/effekseer, npm run fx. Only on Omie for now (people/Omie/EFFECTS.md)
 - 2026-12-19: Decided to stay in the browser and wrap it for Steam later, with rules for keeping the work portable (people/Omie/CLAUDE.md, Staying portable)
 - 2026-12-19: Hits feel like hits, for every champion: white flash, a tiny freeze, a flinch away from the blow, sparks out the far side, ribbons behind shots, bodies that break apart, a bigger burst and its own sound for your last hits, health bars that drain, damage numbers that pop. New basic attack sounds for Eon. Online your own arrow now shows its hit at once. All of it has sliders under Feel in the practice panel (new file juice.js)

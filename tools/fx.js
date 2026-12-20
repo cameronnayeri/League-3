@@ -68,12 +68,14 @@ function read(file) {
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xml = list => list.map(n => `<${n.name}>${n.value === null ? '' : escape(n.value)}${xml(n.children)}</${n.name}>`).join('');
 
-/* Blue and cyan become coral, as bright as before. White, grey and other colours stay */
+/* Blue, cyan and violet become shades around coral, as bright as before. White, grey and other colours stay */
 function redden([r, g, b]) {
   const max = Math.max(r, g, b), min = Math.min(r, g, b), range = max - min;
-  if (!range || max !== b || r > g) return [r, g, b];
-  const middle = min + range * CORAL / 60;
-  return [max, middle, min].map(Math.round);
+  if (!range || max !== b) return [r, g, b];
+  const hue = 240 + 60 * (r - g) / range;
+  const coral = (CORAL + (hue - 205) * -.3 + 360) % 360; // cyan side turns orange, violet side turns pink
+  const part = n => { const k = (n + coral / 60) % 6; return max - range * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [part(5), part(3), part(1)].map(Math.round);
 }
 
 /* A part the editor left out of the file is 255, which is what it means there */
