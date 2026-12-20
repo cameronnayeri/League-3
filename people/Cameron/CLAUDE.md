@@ -29,7 +29,7 @@ Move this into the shared file when it goes into `main`.
 - `/` is the game, drawn in 3D. Its tabs Models, City, Shapes and Moves open `/lab`, Omie's lab, which is otherwise the same. The lab's old Play tab is now called City. Time of day and see through buildings are shared between the two.
 - `public/champs.js`: every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it.
 - `public/world.js`: draws the match with `gfx.js` and `city.js`. Champions are `assets/<key>.glb`. An ability plays a move with `move(u, 'ult', .18)`, where the hit lands that many seconds later. Camps, the dummy, coins and the boxing ring are simple shapes in here.
-- `public/game.js`: controls, shop, menus and online. It draws two flat layers: marks on the street (`W3.sheet`, shown by `decal()` in `gfx.js`, so people stand in front of them) and bars and numbers on top.
+- `public/game.js`: controls, shop, menus and online. Marks on the street go through the pen (`pen()` in `gfx.js`), so people stand in front of them. Bars and numbers are a flat canvas on top. The fog is `veil()` in `gfx.js`.
 - `public/city.js` can hand the towers back one by one (`towers: false`), so one can fall.
 - Maps: only `city`, and `arena`, the testing room. Every branch except `main` opens in the arena.
 - `people/Cameron/clobber/`: Clobber's model before painting (`source.glb`), `paint.py` for his colours and `anim.py` for the hook, haymaker and weave, made from his recorded moves. Run `python3 paint.py && python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -37,12 +37,15 @@ Move this into the shared file when it goes into `main`.
 
 ## Needs from others
 
-Omie: the real game now uses `gfx.js` on the `Cameron` branch, which was the next step in your notes. Look there before starting on it. I changed small things in `gfx.js` (`decal`), `city.js` (`towers: false`) and `lab.html` (tabs).
+Omie: the real game now uses `gfx.js` on the `Cameron` branch, which was the next step in your notes. Look there before starting on it. I changed small things in `gfx.js` (`pen`, `veil`, a much cheaper ink line and scarves, `mesh` can cut big things into pieces), `city.js` (`towers: false`) and `lab.html` (tabs).
 
 ## Log
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: The game draws several times faster, most of all in full screen. The ink line only looks at the parts of the screen with a character in them, the city is cut in pieces so only what you see is drawn, and ground marks and fog are drawn by the graphics card. New options: Picture (Auto, Sharp, Fast) and Show frames per second
+- 2026-12-19: Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers
+- 2026-12-19: Clobber stands still for a moment on the jab and the hook. The uppercut he gets from a dodge also deals their damage
 - 2026-12-19: Clobber: E is a short dash and then the slam, the jab and hook hit a small box in front of him that you can see, W can be pressed a second time within 3 seconds, and R lands up to 400 units away
 - 2026-12-19: The main link is the 3D city with the real game in it: minions, towers, camps, online rooms and the testing arena. Clobber has his 3D model and all his abilities, Eon is the other champion. The old test champions, flat drawing and older maps are gone
 - 2026-12-19: This branch was reset to `main`. The earlier work is on `cameron-legacy`
