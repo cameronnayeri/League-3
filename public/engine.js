@@ -7,7 +7,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, recall: 6, sight: 500, chase: 750,
-  idleHit: 0, settle: .12, hurt: 80, ghost: 1, spell: 100, cool: 100, regen: 100, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  idleHit: 0, settle: 0, hurt: 80, ghost: 1, spell: 100, cool: 100, regen: 100, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 50, extra: 50, spread: 30, lead: 30, fly: .45, gap: .1, size: 85, keep: 50, near: 1500 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },

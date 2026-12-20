@@ -2,9 +2,10 @@
 /*
   npm run fx
 
-  Effects are made once, in blue. This makes the red copy of each one, for the other team: every blue colour in
-  public/fx/<name>.efkefc turns coral and the result is saved as public/fx/<name>_red.efkefc.
-  Run it after you save in the editor. Never edit a _red file by hand, the next run replaces it.
+  Effects are made once, in blue, as public/fx/<name>.efkefc. This gets them ready for the game. Run it after you save in the editor.
+  - Every layer (a node right under Root) becomes a small effect of its own, so each can have its own sliders on the effects page.
+  - Every layer is also made in coral, for the other team.
+  - All of it goes into one file, public/fx/layers.pack. The game only reads that one. Never edit it by hand.
 
   It needs Effekseer 1.80 on this computer. It looks in Tools in your home folder, or where EFFEKSEER points (the full path of Effekseer.exe).
 */
@@ -106,13 +107,53 @@ function recolour(list) {
   return list;
 }
 
+const find = (list, name) => list.find(n => n.name === name);
+/* every picture a layer uses, itself and what hangs under it */
+function pictures(node) {
+  return node.children.flatMap(c => c.name === 'ColorTexture' && c.value ? [c.value.replace(/\\/g, '/')] : pictures(c));
+}
+
 const editor = findEditor();
 if (!editor) { console.error('Effekseer is not on this computer. See people/Omie/EFFECTS.md'); process.exit(1); }
-for (const file of fs.readdirSync(FOLDER).filter(f => /\.efkefc$/.test(f) && !/_red\.efkefc$/.test(f))) {
-  const name = file.replace('.efkefc', '');
-  const draft = path.join(FOLDER, `${name}_red.efkproj`), out = path.join(FOLDER, `${name}_red.efkefc`);
-  fs.writeFileSync(draft, '<?xml version="1.0" encoding="utf-8"?>' + xml(recolour(read(path.join(FOLDER, file)))));
-  const before = fs.existsSync(out) ? fs.statSync(out).mtimeMs : 0;
-  try { execFileSync(editor, ['-cui', '-in', draft, '-o', out], { stdio: 'ignore' }); } finally { fs.unlinkSync(draft); }
-  if (!fs.existsSync(out) || fs.statSync(out).mtimeMs === before) { console.error(`${name}: the editor did not save a red copy`); process.exitCode = 1; } else console.log(`${name}_red`);
+const draft = path.join(FOLDER, '_layer.efkproj'), out = path.join(FOLDER, '_layer.efkefc');
+const save = (tree, what) => {
+  fs.rmSync(out, { force: true });
+  fs.writeFileSync(draft, '<?xml version="1.0" encoding="utf-8"?>' + xml(tree));
+  try { execFileSync(editor, ['-cui', '-in', draft, '-o', out], { stdio: 'ignore' }); } finally { fs.rmSync(draft, { force: true }); }
+  if (!fs.existsSync(out)) throw new Error(`${what}: the editor did not save it`);
+  const bytes = fs.readFileSync(out);
+  fs.rmSync(out);
+  return bytes;
+};
+
+const at = {}, parts = [];
+let start = 0;
+const keep = bytes => { // [where it starts, how long]. Each one starts at a multiple of 4
+  const padded = Buffer.alloc(Math.ceil(bytes.length / 4) * 4);
+  bytes.copy(padded);
+  parts.push(padded);
+  start += padded.length;
+  return [start - padded.length, bytes.length];
+};
+for (const file of fs.readdirSync(FOLDER).filter(f => /\.efkefc$/.test(f) && !f.startsWith('_'))) {
+  const name = file.replace('.efkefc', ''), source = path.join(FOLDER, file);
+  const count = find(find(find(read(source), 'EffekseerProject').children, 'Root').children, 'Children').children.length;
+  at[name] = [];
+  for (let i = 0; i < count; i++) {
+    const only = () => {
+      const tree = read(source), kids = find(find(find(tree, 'EffekseerProject').children, 'Root').children, 'Children');
+      kids.children = [kids.children[i]];
+      return tree;
+    };
+    const tree = only(), node = find(find(find(tree, 'EffekseerProject').children, 'Root').children, 'Children').children[0];
+    const called = (find(node.children, 'Name') || {}).value || `Layer ${i + 1}`;
+    at[name].push({ name: called, pics: [...new Set(pictures(node))], blue: keep(save(tree, name)), red: keep(save(recolour(only()), name)) });
+  }
+  console.log(name, at[name].map(l => l.name).join(', '));
 }
+let head = JSON.stringify(at);
+head += ' '.repeat((4 - Buffer.byteLength(head) % 4) % 4);
+const size = Buffer.alloc(4);
+size.writeUInt32LE(Buffer.byteLength(head));
+fs.writeFileSync(path.join(FOLDER, 'layers.pack'), Buffer.concat([size, Buffer.from(head), ...parts]));
+console.log(`${Math.round(fs.statSync(path.join(FOLDER, 'layers.pack')).size / 1024)} KB`);

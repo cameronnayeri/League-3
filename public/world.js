@@ -63,7 +63,7 @@ const starOf = (c1, c2) => { const p = [], f = []; for (let i = 0; i < 8; i++) {
 const gemOf = (c1, c2, c3) => { const p = [[0, 0, 64], [0, 0, -64]], f = []; for (let i = 0; i < 6; i++) p.push([Math.cos(i * 1.0472) * 34, Math.sin(i * 1.0472) * 34, 0]); for (let i = 0; i < 6; i++) { const a = 2 + i, b = 2 + (i + 1) % 6; f.push([0, a, b, i % 2 ? c1 : c2], [1, b, a, i % 2 ? c2 : c3]); } return glow(p, f); };
 const bowOf = (c1, c2) => { const p = [], f = [], n = 10; for (let i = 0; i <= n; i++) { const a = (i / n - .5) * 2, x = a * 160, y = -a * a * 120; p.push([x, y + 40, 0], [x * .92, y - 34 * (1 - a * a), 0], [x * .96, y, 34 * (1 - a * a)]); } for (let i = 0; i < n; i++) { const k = i * 3, m = k + 3; f.push([k, m, k + 2, c1], [m, m + 2, k + 2, c1], [k + 2, m + 2, k + 1, c2], [m + 2, m + 1, k + 1, c2], [k + 2, m, k, c1], [k + 2, m + 2, m, c1]); } return glow(p, f); };
 const LIGHT = [['#ffffff', '#eafaff', '#9be8ff', '#7fd8f7'], ['#ffffff', '#fff0ec', '#ffb09a', '#ff7f6a']], BOLT = LIGHT.map(c => boltOf(...c)), STAR = LIGHT.map(c => starOf(c[0], c[2])), ORB = LIGHT.map(c => gemOf(c[0], c[2], c[3])), BOW = LIGHT.map(c => bowOf(c[0], c[2])), GEM = [gemOf('#8fb4ff', '#c4d8ff', '#5b82e0'), gemOf('#ff8a7a', '#ffc4b8', '#d8574a')];
-/* Effects made in the editor (people/Omie/EFFECTS.md), by file name in public/fx. Each has a red copy, <name>_red.
+/* Effects made in the editor (people/Omie/EFFECTS.md), by file name in public/fx. Add _red for the other team's colours.
    What has no file here still gets its sparks and ribbon from juice.js */
 const EFFECTS = {
   show: { eonq: 'eon_q_release', eonblink: 'eon_e_arrive' }, // when the ability goes off, by the name it shows
@@ -73,7 +73,7 @@ const EFFECTS = {
   more: { star2: 'eon_q_shot2', star3: 'eon_q_shot3' },
 };
 const effectFile = (group, name, team) => EFFECTS[group][name] && EFFECTS[group][name] + (team ? '_red' : '');
-const EF = Effects.create(R.renderer, Object.values(EFFECTS).flatMap(g => Object.values(g)).flatMap(n => [n, n + '_red'])), FX = Juice.create(R, PITCH), kills = []; // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
+const EF = Effects.create(R.renderer), FX = Juice.create(R, PITCH), kills = []; // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
 let sparks = []; function pop(x, y, z, n = 5, size = .8, speed = 260, team = 0) { sparks.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: size * 2.2, t: 0, life: .13, team }); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random(), v = speed * (.5 + Math.random() * .7); sparks.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: (Math.random() - .2) * v, s: size * (.4 + Math.random() * .6), t: 0, life: .22 + Math.random() * .2, team }); } if (sparks.length > 140) sparks.splice(0, sparks.length - 140); }
 
 /* ---------- fire, oil, dust and smoke. A few chunky shapes, moved about every picture ---------- */

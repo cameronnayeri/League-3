@@ -1,23 +1,46 @@
 # Making effects
 
-Effects are made in Effekseer, a free editor (MIT licence, version 1.80.8, https://github.com/effekseer/Effekseer/releases). The file the editor saves is the file the game plays. Nothing is exported.
+Three ways to change an effect, from quick to deep. Most of the time the first two are enough.
 
-## The loop
+1. **Sliders.** On the effects page (`/?effects`, or Workshop, Effects), under Layers of the effect. Pick a part, like Q flies or Q hits. Each layer can be turned off, or get another size, width, length, strength and speed. Everything does the whole effect at once. It stays in your browser. Press Copy and send it, and Claude puts it in `public/fx/tune.json`, which is what everyone gets.
+2. **Your own picture.** Open a layer with Change, then Use my picture. Any painting in white on black works: black becomes see-through, the empty border is cut off, and the darker edge and the bright middle are made from it. It is only in your browser, so send the picture file too when you want to keep it. It then replaces the one in `public/fx/tex`.
+3. **The editor.** For timing, movement, the number of sparks, colours and new layers. Effekseer is free (MIT licence, version 1.80.8, https://github.com/effekseer/Effekseer/releases).
 
-1. Start the game with `npm start` and open http://localhost:8787.
+## Painting pictures with Midjourney
+
+What an effect needs is single brush strokes, not whole scenes. One shape, in the middle, white on pure black, no colour. The game adds the colour, so the same picture also works in coral for the other team.
+
+End every prompt with: `single isolated shape, centered, white and grey gouache on pure black background, visible dry brush strokes, painterly, crisp edges, no color, no text --style raw --no background, smoke, frame`
+
+| For | Picture | Start of the prompt | Shape |
+| --- | --- | --- | --- |
+| Q flies, Arrow | `lance` | an arrowhead shaped streak of light pointing straight up, sharp tip, two swept back barbs, brush strokes thinning out into a tail at the bottom | `--ar 1:2` |
+| Q hits, Slash | `slash` | a thin sharp four pointed star burst, long uneven spikes painted with quick strokes | `--ar 1:1` |
+| Q hits, Burst | `burst` | an explosion of thin brush strokes flying out from the center, empty middle | `--ar 1:1` |
+| Any Ring | `ring` | a hand painted ring, one quick circular brush stroke with a dry tail, seen from the front | `--ar 1:1` |
+| E leaves, Mist | `cloud` | a small swirling puff of mist, soft curled strokes | `--ar 1:1` |
+| Dust twinkles | `flare` | a tiny four pointed sparkle with a bright center | `--ar 1:1` |
+
+Make the arrow first. Once one looks right, use it as the style reference (`--sref` with its link) for all the others, so they look painted by the same hand. Check that the tip points up.
+
+## The editor loop
+
+1. Start the game with `npm start` and open http://localhost:8787/?effects.
 2. In Effekseer, open `public/fx/eon_q_hit.efkefc` (File, Open).
 3. Change something and save with Ctrl+S.
-4. Click back into the game. The new version is already loaded. Use the ability.
-5. When you are happy, run `npm run fx`. It makes the red copy for the other team.
+4. Run `npm run fx`. It splits every effect into its layers, makes the other team's colours and puts it all in `public/fx/layers.pack`, the only file the game reads.
+5. Click back into the game. The new version is already loaded.
 
-Always edit the blue file. The `_red` files are replaced every time.
+A layer is a node right under Root. Keep nodes that belong together (edge, body, light) under one empty node, so they get one set of sliders. Give every layer its own name.
+
+`tools/fx-make.py` is the recipe the first version came from. Running it overwrites what was saved in the editor.
 
 ## Eon's Q
 
 | File | What it is |
 | --- | --- |
 | `eon_q_release` | At the bow when the shot leaves |
-| `eon_q_shot` | The spear and its trail. It flies by itself in the game, so in the editor it stands still |
+| `eon_q_shot`, `eon_q_shot2` | The arrow and its trail, in the looks Light and Solid blue. It flies by itself in the game, so in the editor it stands still |
 | `eon_q_hit` | Where it lands |
 | `eon_e_left`, `eon_e_arrive` | E: the sparkles where he was, and the small ring where he lands |
 

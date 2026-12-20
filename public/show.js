@@ -96,22 +96,67 @@ window.Show = c => {
   back.href = '/#bathhouse';
   top.append(back);
   const body = el('div', 'in');
+  /* ---------- the layers of an effect, from fx.js ---------- */
+  const kit = c.feel();
+  const layers = el('div', 'layers');
+  const PARTS = { eon: [['shot', 'Q flies'], ['eon_q_release', 'Q leaves'], ['eon_q_hit', 'Q hits'], ['eon_e_left', 'E leaves'], ['eon_e_arrive', 'E lands']] };
+  const E = { part: 'shot', open: '' };
+  const fileOf = () => E.part === 'shot' ? Juice.P.q : E.part;
+  function picture(name) {
+    const row = el('div', 'mypic'), img = el('img'), file = el('input'), put = kit.btn('Use my picture', () => file.click()), drop = kit.btn('Put back', () => Effects.picture(name).then(paint));
+    img.alt = '';
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.hidden = true;
+    const paint = () => { img.src = Effects.pics.show(name); drop.hidden = !Effects.pics.has(name); };
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      try { put.textContent = await Effects.picture(name, file.files[0]) ? 'Use my picture' : 'Shown, but too big to keep'; } catch { put.textContent = 'That did not work. Try another'; }
+      file.value = '';
+      paint();
+    };
+    paint();
+    row.append(img, put, drop, file);
+    return row;
+  }
+  function drawLayers() {
+    kit.again();
+    layers.replaceChildren(el('h3', '', 'Layers of the effect'));
+    if (!PARTS[c.me.key]) return layers.append(el('p', 'mut', 'Only for Eon so far. The others have effects made in code.'));
+    layers.append(seg(PARTS[c.me.key], () => E.part, v => { E.part = v; E.open = ''; drawLayers(); }));
+    const file = fileOf(), list = Effects.layers(file), T = Effects.tune;
+    if (!list.length) return setTimeout(drawLayers, 500); // still loading
+    for (const l of [{ name: 'Everything', pics: [], id: file }, ...list.map(l => ({ ...l, id: `${file}/${l.name}` }))]) {
+      const row = el('div', 'layer'), more = kit.btn(E.open === l.id ? 'Close' : 'Change', () => { E.open = E.open === l.id ? '' : l.id; drawLayers(); });
+      row.append(kit.sw(l.name, () => T.get(l.id, 'on'), v => T.set(l.id, 'on', v ? 1 : 0)), more);
+      layers.append(row);
+      if (E.open !== l.id) continue;
+      const box = el('div', 'deep');
+      for (const [k, n, min, max] of Effects.DIALS) box.append(kit.dial(n, min, max, 1, '%', () => T.get(l.id, k), v => T.set(l.id, k, Math.round(v)), () => T.was(l.id, k)));
+      for (const name of new Set(l.pics.map(Effects.pics.base))) box.append(picture(name));
+      layers.append(box);
+    }
+  }
+
   const how = el('p', 'mut');
   paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below cast once at the dummy.' : 'The move you pick repeats. Click or tap the ground, or press a key, to take over.'; });
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
   paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
-    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); }, 'faces'),
+    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); }, 'faces'),
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
-    ...c.feel());
+    layers,
+    ...kit.out);
   box.append(top, body);
   document.body.append(box);
   for (const f of paints) f();
   ready();
+  drawLayers();
+  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => { if (E.part === 'shot') setTimeout(drawLayers, 0); }); // another Q look has other layers
 
   return { take() { hand(true); }, step() {
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
