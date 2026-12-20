@@ -34,7 +34,8 @@ Nothing. Everything is in `main` since 2026-12-20 and described in the shared fi
 
 ## Snorkel's files
 
-- `people/Cameron/snorkel/`: `build.py` makes `public/assets/snorkel.glb` from Cameron's Tripo exports and six Mixamo clips in `people/Cameron/art/snorkel/` (off GitHub, the list is at the top of the script). `tune.json` holds her height, where the snorkel bends, how big the guns are, how she holds them and which part of each clip is used. Run `python3 build.py` in there. Needs bpy and numpy. `extra.py` makes `soak` and `whistle` from the finished model, so it needs no raw files. build.py runs it at the end.
+- `people/Cameron/snorkel/lowres.py` makes `public/assets/snorkel.glb` now. It takes Cameron's low poly model and rig (`people/Cameron/art/snorkel/lowres.fbx`, off GitHub), gives it the snorkel bones, and copies every move and both guns from `moves.glb` (her old high poly model, kept in the repo as the source of moves). `tune.json` → `lowres` says where the snorkel runs and which materials are the guns. Run `python3 lowres.py` in there. `--check` shows how far the two rigs differ.
+- `build.py` is the older way: it made the high poly model from Tripo exports and six Mixamo clips. `extra.py` makes `soak` and `whistle` from the finished model, both scripts run it at the end. Needs bpy and numpy.
 
 ## Clobber's files
 
@@ -51,6 +52,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel has Cameron's new low poly model and rig: 3,092 triangles with her guns, was 9,869. Her moves, guns, wobbling snorkel, sounds and abilities are the same
 - 2026-12-20: An ability pressed just before it was ready goes off when it is. Before, the press was swallowed and went off after your next ability, at the old spot
 - 2026-12-20: Cameron goes into main: Smokey, Snorkel, the new menus and testing tools, the bathhouse home screen, faster coins and all new sounds. The shared CLAUDE.md describes it
 - 2026-12-20: Snorkel's Q landing, whistle, slowed sound and E landing are Cameron's picks. The E landing is deeper
