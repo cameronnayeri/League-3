@@ -33,11 +33,10 @@ Move this into the shared file when it goes into `main`.
 - Smokey, the third champion. In `look`, `rest` lists moves for standing around, `spin` is a move that follows a `spill` zone, `shot` changes how basic attacks look.
 - `public/fro.js`: springy hair. Any model with the bones froTop, froBack, froFront, froL and froR under the head gets it by itself, in the game and the lab. The feel is in `FEEL` at the top.
 - `public/dangle.js`: a loose tube that wobbles. Any model with the bones snorkel0, snorkel1 and so on gets it by itself, in the game and the lab. The feel is in `FEEL` at the top.
-- Snorkel, the pool kid, is the fourth champion (`snorkel`). Her rules and numbers are the ones from `cameron-legacy`, and the old tests for them pass. Clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `wave` (W), `blast` (first two shots of R), `ult` (sniper shot) and `flair` (breakdance, also her E). The bones `pistoltip` and `snipertip` say where the water comes out.
-- Water is in `world.js`: `splash()`, `spray()`, the wave (zone `wet`) and wet feet. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
+- Snorkel, the pool kid, is the fourth champion (`snorkel`). Her Q and passive are the ones from `cameron-legacy`, W, E and R have changed since. Clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `whistle` (W), `blast` (E, one hand), `soak` (first two shots of R, sniper in both hands), `ult` (sniper shot) and `flair` (breakdance). The bones `pistoltip` and `snipertip` say where the water comes out.
+- Water is in `world.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
 - `test/snorkel-online.js` plays her over a slow line. `netcheck.js` counts the enemy's shots as yours, so give it an enemy who fights up close.
-- Her sounds: `pr1` (R first shot), `pr3` (sniper shot) and `pr3hit` are ElevenLabs recordings in `public/assets/snorkel.sfx`, packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). The rest are still made by the page (`p...` in `sound.js`) while Cameron picks. The ElevenLabs flow is called League 3 - Snorkel sounds.
-- Planned by Cameron, not built: her W becomes a whistle instead of the wave, and her E becomes a water net that kicks her back.
+- Her sounds: `pr1` (R first shot), `pr3` (sniper shot) and `pr3hit` are ElevenLabs recordings in `public/assets/snorkel.sfx`, packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). The rest are still made by the page (`p...` in `sound.js`) while Cameron picks: `pw` is the whistle (W), `pe` the blob leaving (E), `pehit` the blob landing, `pr2` the second shot of R. `pboost` is gone. The ElevenLabs flow is called League 3 - Snorkel sounds.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of his R is wet and when it burns, and both the rules and the drawing use it.
 - A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). His cigarette smokes from there.
 
@@ -57,7 +56,7 @@ Move this into the shared file when it goes into `main`.
 
 ## Snorkel's files
 
-- `people/Cameron/snorkel/`: `build.py` makes `public/assets/snorkel.glb` from Cameron's Tripo exports and six Mixamo clips in `people/Cameron/art/snorkel/` (off GitHub, the list is at the top of the script). `tune.json` holds her height, where the snorkel bends, how big the guns are, how she holds them and which part of each clip is used. Run `python3 build.py` in there. Needs bpy and numpy.
+- `people/Cameron/snorkel/`: `build.py` makes `public/assets/snorkel.glb` from Cameron's Tripo exports and six Mixamo clips in `people/Cameron/art/snorkel/` (off GitHub, the list is at the top of the script). `tune.json` holds her height, where the snorkel bends, how big the guns are, how she holds them and which part of each clip is used. Run `python3 build.py` in there. Needs bpy and numpy. `extra.py` makes `soak` and `whistle` from the finished model, so it needs no raw files. build.py runs it at the end.
 
 ## Clobber's files
 
@@ -74,6 +73,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's W is a lifeguard whistle that slows everyone around her, and her E fires a blob of water that slows and throws her backward. All three shots of her R come out of the sniper and reach 2000. The wave and the slide are gone
 - 2026-12-20: Snorkel's first R shot, sniper shot and sniper hit have Cameron's picked ElevenLabs sounds
 - 2026-12-20: Snorkel is in the game with her own model. Her abilities and numbers are the old ones: two shot Q, a wave that makes shots stronger, a slide that splashes backward, and an R with two blasts and a sniper shot. Her snorkel wobbles by itself
 - 2026-12-20: The walk and the fog on the home screen also run on computers set to less motion, where people used to snap to the front

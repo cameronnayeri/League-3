@@ -168,3 +168,4 @@ bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True,
 info = trim.run(out, {n: {**c, 'fps': 30} for n, c in T['clips'].items()}, {}, T)
 json.dump({'name': 'snorkel', 'file': 'snorkel.glb', 'tris': sum(len(p.vertices) - 2 for p in body.data.polygons), 'trisBefore': 9520, 'tex': T['tex'], 'height': T['height'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'], 'speed': T['speed'], 'note': 'The snorkel swings by itself (public/dangle.js). The pistol and the sniper have their own bones. Run borrowed from Eon until she has her own'}, open(os.path.join(ASSETS, 'snorkel.json'), 'w'), indent=1)
 print('BUILT', os.path.getsize(out), info, len(mine), 'tube points', img.size[:])
+import subprocess; subprocess.run([sys.executable, os.path.join(HERE, 'extra.py')], check=True)   # the two moves made from these

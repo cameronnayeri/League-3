@@ -123,8 +123,6 @@ PLAIN = {
     'f': ('#ff8a4a', '#7a1600', [('🔥', 40, 52, 100, 0, 0), ('👟', 74, 84, 92, 0, 0)]),
     'snorkel.passive': ('#bff3ff', '#1b78b8', [('🥽', 64, 62, 108, 0, 0), ('💧', 100, 98, 42, 0, 0)]),
     'snorkel.q': ('#fff0a0', '#e08a14', [('💦', 34, 44, 66, 180, 0), ('🔫', 74, 74, 92, 0, 0)]),
-    'snorkel.w': ('#d6f6ff', '#1c66b8', [('🌊', 64, 66, 118, 0, 0)]),
-    'snorkel.e': ('#b9f0d8', '#127a86', [('💦', 92, 78, 78, 0, 0), ('🩴', 52, 62, 86, 24, 0)]),
     'snorkel.r': ('#ff9a8a', '#a31f3a', [('🎯', 70, 60, 100, 0, 0), ('🔫', 38, 92, 64, 0, 1), ('💧', 102, 100, 40, 0, 0)]),
     'smokey.passive': ('#a0546e', '#22142c', [('🔥', 64, 63, 112, 0, 0)]),
 }
@@ -218,7 +216,30 @@ def firestorm():
     return c
 
 
-SPECIAL = {'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
+def whistle():
+    """Snorkel's W: a red lifeguard whistle, blown. There is no emoji for it, so it is drawn."""
+    c = glow('#fff3a6', '#e2931c'); w = clear()
+    def add(draw, *a): w.alpha_composite(clay(shape(draw), *a))
+    for r in (20, 31, 42): c.alpha_composite(clay(shape(lambda d: d.arc(px(80 - r, 46 - r, 80 + r, 46 + r), 222, 318, fill=255, width=5 * Z)), '#ffffff', '#fff0c0', 1, .3))
+    add(lambda d: d.ellipse(px(13, 38, 35, 60), fill=255), '#e9eef6', '#8f9bb0', 1.6)
+    def body(d): d.ellipse(px(18, 44, 82, 108), fill=255); d.polygon(px(46, 44, 112, 44, 112, 68, 78, 72), fill=255)
+    add(body, '#ff5446', '#c4143a', 3.4, .6)
+    add(lambda d: d.polygon(px(72, 40, 90, 40, 84, 60, 70, 60), fill=255), '#5a1020', '#2c0612', 1, .2)
+    add(lambda d: d.ellipse(px(34, 60, 66, 92), fill=255), '#8c1230', '#5a0a20', 1.4, .2)
+    add(lambda d: d.ellipse(px(42, 70, 62, 90), fill=255), '#ffe9b8', '#d99a4e', 1.6, .6)
+    shadow(c, w); c.alpha_composite(w)
+    return c
+
+
+def blowback():
+    """Snorkel's E: a blast of water one way, and off she goes the other way."""
+    c = glow('#b9f0d8', '#127a86')
+    streaks(c, [(116, y, 76, y, w) for y, w in ((84, 5), (98, 6), (112, 4))], '#ffffff', .85)
+    put(c, '💦', 34, 40, 74, 180, 0); put(c, '🩴', 82, 78, 80, -28, 0)
+    return c
+
+
+SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
 ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []

@@ -13,17 +13,19 @@
   "flair",
   "idle",
   "run",
+  "soak",
   "twirl",
   "ult",
-  "wave"
+  "whistle"
  ],
  "events": {
   "attack": 0.13,
   "draw": 0.34,
-  "wave": 0.26,
   "blast": 0.5,
   "flair": 0.55,
-  "ult": 0.7
+  "ult": 0.7,
+  "soak": 0.24,
+  "whistle": 0.2
  },
  "speed": 400,
  "note": "The snorkel swings by itself (public/dangle.js). The pistol and the sniper have their own bones. Run borrowed from Eon until she has her own"
