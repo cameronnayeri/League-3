@@ -25,6 +25,17 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
 - `public/world.js` (Cameron's) draws the real match with gfx.js and city.js. Sparks, shots and how units react to hits are in there, sounds are in sound.js, and `react()` in game.js joins them to events.
 
+## Staying portable
+
+Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the same game as a desktop app. No engine switch for now. So the work can move if it ever has to:
+
+- Art is made in real tools and kept in standard files: .glb for models and moves, .png for pictures, .ogg or .wav for sounds, and an effects editor's own files for effects. Keep the source files too. Nothing new gets drawn, posed or synthesised by typing numbers into JavaScript if a tool can make it.
+- Code only says what to play, where and when. Which effect, sound and move belongs to what is a list of names, not logic.
+- Rules stay in engine.js and never touch the page, the drawing or the sound.
+- Anything only a browser has (saved settings, full screen, the address bar, links) stays at the edge, in game.js, online.js and the panel.
+- Freeze, flinch, flash and shake stay code with sliders. Every engine does those in code.
+- What breaks this today: effects in juice.js, all of sound.js, and Eon's hand typed poses in tools/blender/tune/. Replace them as better ones are made.
+
 ## Now
 
 Game feel, crisp and snappy, nothing too dramatic. First pass is in the real game: basic attacks, Eon's Q, last hits. Waiting for Omie to play it and slide the Feel numbers. Next: Eon's W, E and R, footsteps and dust, smog that reacts, city background sound, and free to use recordings for the body of big hits.
@@ -39,6 +50,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Decided to stay in the browser and wrap it for Steam later, with rules for keeping the work portable (people/Omie/CLAUDE.md, Staying portable)
 - 2026-12-19: Hits feel like hits, for every champion: white flash, a tiny freeze, a flinch away from the blow, sparks out the far side, ribbons behind shots, bodies that break apart, a bigger burst and its own sound for your last hits, health bars that drain, damage numbers that pop. New basic attack sounds for Eon. Online your own arrow now shows its hit at once. All of it has sliders under Feel in the practice panel (new file juice.js)
 - 2026-12-19: Brought in main with the 3D game. Next up is game feel: hits, particles, sounds and deaths
 - 2026-12-19: Shared CLAUDE.md describes the 3D files, the look and the city, ready for main
