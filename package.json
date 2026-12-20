@@ -12,6 +12,7 @@
     "push": "node tools/push.js",
     "watch": "node tools/push.js --watch",
     "news": "node tools/push.js --start",
+    "fx": "node tools/fx.js",
     "prep": "node tools/prep.js"
   },
   "dependencies": {

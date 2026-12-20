@@ -283,6 +283,7 @@ function create(cv) {
       inkMat.uniforms.px.value.set(1 / bw, 1 / bh); inkMat.uniforms.wid.value = post ? Math.max(1, (style.width || 2) * renderer.getPixelRatio() * res) : (style.width || 2) * renderer.getPixelRatio();
       const ic = hex(style.color || '#1c1424'); inkMat.uniforms.ink.value.set(...(post ? lin(ic) : ic)); // the small picture holds linear colour
       renderer.autoClear = false; renderer.render(inkScene, inkCam); renderer.autoClear = true; }
+    if (o.after) { if (!post) renderer.setRenderTarget(null); o.after(camera); } // effects from fx.js, over the ink
     if (post) { postMat.uniforms.size.value.set(bw, bh); postMat.uniforms.levels.value = levels; postMat.uniforms.dith.value = rt.dither ? 1 : 0; renderer.setRenderTarget(null); renderer.render(postScene, inkCam); }
     last = { W, H }; return last; }
   /* what part of what is under a point of the screen: { item, part, flip } or null */

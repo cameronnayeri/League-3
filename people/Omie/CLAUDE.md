@@ -19,6 +19,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/city.js`: turns any map from the generator into a city: lots, buildings, streets, railway, train, lamps. Drawing only. `KIT` at the top is where finished props replace the stand-ins.
 - `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
 - `public/juice.js`: how hits feel. Sparks, trails, breaking bodies, and the flash, freeze and flinch of whoever is hit. `LIST` holds the sliders (practice panel, Feel), `STYLE` the hit colours of each champion. Looks only. Triangles go through `R.shards()` in gfx.js.
+- `public/fx/`: effects made in Effekseer, one file each, with their pictures in `tex/`. `public/fx.js` plays them, and `EFFECTS` at the top of world.js says which one plays when. What has no file there still uses juice.js. How to make one: people/Omie/EFFECTS.md. `npm run fx` makes the red copies. The player itself is in `public/effekseer/` (MIT licence).
 - Sounds are built from code in `public/sound.js`. Never use sounds ripped from other games, only listen to them for reference.
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
 - `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
@@ -38,9 +39,9 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Game feel, crisp and snappy, nothing too dramatic. First pass is in the real game: basic attacks, Eon's Q, last hits. Waiting for Omie to play it and slide the Feel numbers. Next: Eon's W, E and R, footsteps and dust, smog that reacts, city background sound, and free to use recordings for the body of big hits.
+Effects move out of code and into a real editor, Effekseer. Eon's Q is the first: a rough release, spear and hit are in the game for Omie to polish in the editor. They stay on the Omie branch for now, not in main. Next for Q: real recorded sounds that are free to use, and a better shot move from Cascadeur. Then W, E and R the same way.
 
-Later: Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
+Later: footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
 ## Needs from others
 
@@ -50,6 +51,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon's Q has new effects made in Effekseer, a free effects editor: a star at the bow, a spear of light with a trail, and a star burst with shards on the hit, in blue and red. New: public/fx, public/fx.js, public/effekseer, npm run fx. Only on Omie for now (people/Omie/EFFECTS.md)
 - 2026-12-19: Decided to stay in the browser and wrap it for Steam later, with rules for keeping the work portable (people/Omie/CLAUDE.md, Staying portable)
 - 2026-12-19: Hits feel like hits, for every champion: white flash, a tiny freeze, a flinch away from the blow, sparks out the far side, ribbons behind shots, bodies that break apart, a bigger burst and its own sound for your last hits, health bars that drain, damage numbers that pop. New basic attack sounds for Eon. Online your own arrow now shows its hit at once. All of it has sliders under Feel in the practice panel (new file juice.js)
 - 2026-12-19: Brought in main with the 3D game. Next up is game feel: hits, particles, sounds and deaths
