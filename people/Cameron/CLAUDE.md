@@ -56,6 +56,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Minions you last hit pay you at once, like a kill, with one coin flying to you. Coins are now only for minions that die within 1300 of you by someone else's hand. Several dying at once all fly to the coin already in the air and land with it as one catch (Joins a coin still flying under Gold catch, 0 makes them land one after another instead). Coins land 95 away after 1.1 s, 0.74 s apart. When this goes into main, the line about last hits under Decided so far in the shared file has to change
 - 2026-12-20: The Tab and O swap is written in this branch's notes, not the shared file, until it goes into main
 - 2026-12-20: Tab opens and closes the testing tools, O opens and closes the scores (they swapped). Scores are no longer held down
 - 2026-12-20: Minion shots and minion hits are about a quarter as loud
@@ -63,7 +64,6 @@ Newest first. One line for each finished change, written so the others understan
 - 2026-12-20: Minion shots have Cameron's picked ElevenLabs sound, a tiny pellet pop. No match sound is made by the page any more
 - 2026-12-20: New ElevenLabs sounds for getting hurt (electric, not a punch) and for a kill, plus Cameron's round 2 picks for blink and minion hits (softer and bassier)
 - 2026-12-20: Cameron's picked ElevenLabs sounds for not ready, buying, level up, recall, home, victory, defeat, towers falling, both buffs (each has its own now), blink, rush, wall stun, thump, fire out, tower shots and warning, minion hits, camps waking, boss roars and missed coins. Snorkel's basic attack hit and pump too
-- 2026-12-20: Minions you last hit pay you at once, like a kill, with one coin flying to you. Coins are now only for minions that die within 1300 of you by someone else's hand. Several dying at once all fly to the coin already in the air and land with it as one catch (Joins a coin still flying under Gold catch, 0 makes them land one after another instead). Coins land 95 away after 1.1 s, 0.74 s apart. When this goes into main, the line about last hits under Decided so far in the shared file has to change
 - 2026-12-20: Snorkel has Cameron's new low poly model and rig: 3,092 triangles with her guns, was 9,869. Her moves, guns, wobbling snorkel, sounds and abilities are the same
 - 2026-12-20: An ability pressed just before it was ready goes off when it is. Before, the press was swallowed and went off after your next ability, at the old spot
 - 2026-12-20: Cameron goes into main: Smokey, Snorkel, the new menus and testing tools, the bathhouse home screen, faster coins and all new sounds. The shared CLAUDE.md describes it
