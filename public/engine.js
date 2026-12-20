@@ -268,6 +268,8 @@ function World(mapSettings, opt = {}) {
     if (u.force && (u.forceT -= TICK) <= 0) u.force = 0;
     if (u.qT > 0 && u.qT <= TICK) spent(u, 'q'); else if (u.qT > 0) { u.qT -= TICK; if (u.qG > 0 && (u.qG -= TICK) <= 0) { u.qG = 0; if (u.sbuf && !busy(u) && !(u.stun > 0)) next(u); } }
     if (u.inv > 0) u.inv -= TICK; if (u.stT > 0 && (u.stT -= TICK) <= 0) { u.stT = 0; if (hook(u).done) hook(u).done(u); } if (hook(u).tick) hook(u).tick(u); { const s = hook(u).size ? hook(u).size(u) : 1; if (s !== u.sz) { u.sz = s; u.r = u.def.body * s; } }
+    /* an ability pressed a moment before it was ready goes off as soon as it is */
+    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0)) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
     if (u.recall > 0 && (u.recall -= TICK) <= 0) if (CL) u.recall = .01; else { u.recall = 0; const p = M['pad' + u.team]; emit('home', { u, from: { x: u.x, y: u.y } }); u.x = u.px = p.x; u.y = u.py = p.y; u.order = null; u.path = null; return; }
     if (held(u)) return;
     if (u.leap) { const j = u.leap, to = j.where(); j.t += TICK; const k = clamp(j.t / j.d, 0, 1); u.x = j.x + (to.x - j.x) * k; u.y = j.y + (to.y - j.y) * k; u.z = Math.sin(k * Math.PI) * j.h; if (k >= 1) { u.z = 0; u.leap = null; const q = nearFree(n, u.x, u.y); u.x = q.x; u.y = q.y; j.end(); next(u); } return; }

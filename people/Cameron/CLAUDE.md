@@ -51,6 +51,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: An ability pressed just before it was ready goes off when it is. Before, the press was swallowed and went off after your next ability, at the old spot
 - 2026-12-20: Cameron goes into main: Smokey, Snorkel, the new menus and testing tools, the bathhouse home screen, faster coins and all new sounds. The shared CLAUDE.md describes it
 - 2026-12-20: Snorkel's Q landing, whistle, slowed sound and E landing are Cameron's picks. The E landing is deeper
 - 2026-12-20: All menus are new: white panels, square corners and one color per job (green go, yellow gold, red enemy or stop, blue your team, orange testing tools). The shop, scores, tools and menu open from a strip on the left, items have pictures, your own health bar is green, and the testing tools (O) start closed. The workshop pages match. The look is in public/ui.css
