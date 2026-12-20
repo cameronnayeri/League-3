@@ -177,7 +177,9 @@ if rig:
       tr = rig.animation_data_create().nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 0, act)
     for o in extra: bpy.data.objects.remove(o, do_unlink=True)
   if rig.animation_data and rig.animation_data.action:  # the model's own clip, if it came with one
-    act = rig.animation_data.action; tr = rig.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 0, act)
+    act = rig.animation_data.action
+    if 'mixamo' in act.name.lower() or '|' in act.name: act.name = os.path.splitext(os.path.basename(a.model))[0]  # Mixamo calls every clip mixamo.com, so it is named after the file
+    tr = rig.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 0, act)
 
 # 5. picture size
 biggest = 0

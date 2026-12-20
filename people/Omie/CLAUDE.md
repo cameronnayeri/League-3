@@ -22,7 +22,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Picture done in Midjourney with the house style prompt. Rodin Clean Topology, Tri, lowest faces, De-light on, Face Restore off gave a 780 triangle Eon (eon_px256 locally, 256 pixel picture). Rigged with Rodin's Human template (eon.glb locally, joints bend cleanly). Next: animations, Cascadeur for hand made ones. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt).
+Restarting Eon's look as stylized low poly (Cameron wants low poly, and the Rodin model drifted realistic). The design ideas stay. Picture done in Midjourney with the house style prompt. Rodin Clean Topology, Tri, lowest faces, De-light on, Face Restore off gave a 780 triangle Eon (eon_px256 locally, 256 pixel picture). Rigged and animated with Mixamo (idle, run, attack; raw files in art/eon_mixamo/clips, named after the clip). Next: judge him in the Play tab, more clips, then polish the signature moves in Cascadeur or act them out on video. The lab now has a Retro look section. House style prompt: people/Omie/designs/style.md (from Cameron's Snorkel prompt).
 
 ## Needs from others
 
@@ -32,6 +32,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon moves: Mixamo rig with idle, run and a bow shot, joined into one file by prep. Prep names Mixamo's clips after their files
 - 2026-12-19: Eon rigged by Rodin (Human template, 52 bones, renamed to ours by prep). Joints bend cleanly. Rodin's preset animations were poor, so clips come from elsewhere
 - 2026-12-19: Low poly Eon from Rodin (Clean Topology, 780 triangles). Prep can shrink pictures to crisp pixels and limit colours (--tex 256 --colors N); small pictures stay PNG
 - 2026-12-19: Retro look section in the lab: lower resolution, corners snapped to pixels, warped textures, fewer colours and dither, each with its own control and all off by default
