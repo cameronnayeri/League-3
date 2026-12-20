@@ -76,7 +76,20 @@ def weave(t):
     P=sample(idle,t); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.16,-19),(.34,-21),(.55,-6),(.7,0)]); s=curve(t,[(0,0),(.16,-1),(.4,1),(.7,0)])
     for b in order: W[b]=(W[b][0]+np.array([s*9,d,3*abs(s)]),W[b][1])
     turn(W,'spine',X,curve(t,[(0,0),(.16,34),(.4,30),(.7,0)])); turn(W,'spine',Z,-s*30); turn(W,'head',X,curve(t,[(0,0),(.16,-22),(.4,-20),(.7,0)])); turn(W,'head',Z,s*12); feet(W,F); return unfk(W,P)
-new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7)}
+A0=sample(atk,.4); B0=mirror(A0)
+def barrage(t):  # left, right, left, right, ten a second. Feet stay put
+    k=(1-np.cos(2*np.pi*t/.2))/2; k=k*k*(3-2*k); P={b:(A0[b][0]+(B0[b][0]-A0[b][0])*k,Slerp([0,1],Ro.concatenate([A0[b][1],B0[b][1]]))(k)) for b in order}; W=fk(P); F=fk(A0)
+    for s in 'LR':
+        o=W['leg'+s][0]-F['leg'+s][0]
+        for b in ('leg'+s,'shin'+s,'foot'+s,'toe'+s): W[b]=(F[b][0]+o,F[b][1])
+    y=(k-.5)*-34; turn(W,'spine',Y,y); turn(W,'spine',X,-7); turn(W,'head',Y,-y); feet(W,F); return unfk(W,P)
+def slam(t):  # both arms up, then everything comes down
+    P=mirror(sample(atk,curve(t,[(0,.3),(.3,.4),(.9,1.3)]))); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.16,5),(.3,-20),(.5,-18),(.9,0)]); z=curve(t,[(0,0),(.16,-5),(.3,12),(.9,0)])
+    for b in order: W[b]=(W[b][0]+np.array([0,d,z]),W[b][1])
+    x=curve(t,[(0,0),(.17,-30),(.3,46),(.5,42),(.9,0)]); turn(W,'spine',X,x); turn(W,'head',X,-x*.5); a=curve(t,[(0,0),(.17,-95),(.3,18),(.5,14),(.9,0)])
+    for s in 'LR': turn(W,'arm'+s,X,a)
+    feet(W,F); return unfk(W,P)
+new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7),'barrage':(barrage,.2),'slam':(slam,.9)}
 # ---- write it again: painted mesh, old clips, new clips
 D=np.load('painted.npz'); buf=bytearray(); views=[]; acc=[]
 def put(a,typ,target=None,mm=False,norm=False):
@@ -104,7 +117,7 @@ for n in ['idle','idle2','run','attack','ult']:
     ch=clip(n); write(n,{k:v for k,v in ch.items() if k[1]=='rotation' or (k[1]=='translation' and k[0]==h)})
     moved=[k for k,v in ch.items() if k[1]!='rotation' and k[0]!=h and np.abs(v[1]-v[1][0]).max()>.01]; print(n,'other moving tracks',moved[:6])
 for n,(fn,L) in new.items():
-    ts=np.linspace(0,L,round(L*30)+1); Ps=[fn(t) for t in ts]; tr={(h,'translation'):(ts,np.array([p[h][0] for p in Ps]))}
+    ts=np.linspace(0,L,round(L*(60 if L<.5 else 30))+1); Ps=[fn(t) for t in ts]; tr={(h,'translation'):(ts,np.array([p[h][0] for p in Ps]))}
     for b in order:
         q=np.array([p[b][1].as_quat() for p in Ps])
         for i in range(1,len(q)):
@@ -114,5 +127,5 @@ for n,(fn,L) in new.items():
 out={'asset':{'version':'2.0','generator':'League 3'},'scene':0,'scenes':j['scenes'],'nodes':nodes,'meshes':[{'name':'clobber','primitives':[{'attributes':at,'indices':ind,'material':0}]}],'skins':[{**sk,'inverseBindMatrices':ibm}],'materials':[{'name':'paint','doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':1}}],'animations':anims,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
 js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); buf+=b'\0'*(-len(buf)%4)
 A='../../../public/assets/'; open(A+'clobber.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(buf),0x4e4942)+buf)
-json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':0,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16},'speed':436,'note':'Painted with one flat colour for each part, no picture yet. hook, haymaker and weave are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
+json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':0,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16,'slam':.3},'speed':436,'note':'Painted with one flat colour for each part, no picture yet. hook, haymaker, weave, barrage and slam are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
 print(os.path.getsize(A+'clobber.glb'),len(U),'verts')

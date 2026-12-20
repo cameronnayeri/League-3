@@ -54,19 +54,17 @@ const S={
  hop:[0.35,3,0.34,0.1,(c,o,v)=>{osc(c,o,{f:180*v,to:420*v,d:.11,g:.7,type:'triangle'});hiss(c,o,{a:.02,f:600,to:1900,q:1,d:.12,g:.6})}],
  counter:[0.8,1,0.66,0.25,(c,o)=>{metal(c,o,{f:820,d:.5,g:.5});hiss(c,o,{f:5200,to:1600,q:1.2,d:.1,g:1.2});thud(c,o,{f:140,d:.16})}],
  bite:[0.25,4,0.46,0.06,(c,o,v)=>{hiss(c,o,{f:2600*v,q:3,d:.02,g:1.3});thud(c,o,{f:210*v,d:.06});hiss(c,o,{t:.035,f:1500*v,to:600,q:1,d:.07,g:1})}],
- bell:[1.6,1,0.42,0.4,(c,o)=>{metal(c,o,{f:620,d:1.2,g:.5,p:[1,2,2.4,3,4.5]})}],
  motorbig:[1.1,1,0.6,0.14,(c,o)=>{for(let i=0;i<4;i++)thud(c,o,{t:i*.08,f:110,d:.05,g:1});osc(c,o,{t:.2,a:.2,f:70,to:230,bend:.6,d:.6,g:.8,type:'sawtooth'});osc(c,o,{t:.2,a:.2,f:105,to:345,bend:.6,d:.6,g:.4,type:'square'})}],
  ember:[0.3,4,0.34,0.08,(c,o,v)=>{hiss(c,o,{a:.01,f:1400*v,to:600,q:.8,d:.14,g:1.1});osc(c,o,{f:300*v,to:150,d:.08,g:.4})}],
  stomp:[0.9,2,0.8,0.2,(c,o,v)=>{thud(c,o,{f:80*v,d:.4,g:2});hiss(c,o,{f:1300*v,to:140,q:.5,d:.35,g:1.5,type:'lowpass'});metal(c,o,{f:260*v,d:.3,g:.2})}],
  punch:[0.4,3,0.55,0.12,(c,o,v)=>{thud(c,o,{f:120*v,d:.18,g:1.7});metal(c,o,{f:340*v,d:.14,g:.2});hiss(c,o,{f:1100*v,to:350,q:.8,d:.08,g:1})}],
  jab:[0.25,5,0.5,0.06,(c,o,v)=>{thud(c,o,{f:175*v,d:.08,g:1.5});hiss(c,o,{f:1500*v,to:480,q:.9,d:.06,g:1.2});hiss(c,o,{f:3600,q:2,d:.012,g:.8})}],
- twang:[0.6,2,0.56,0.16,(c,o,v)=>{osc(c,o,{f:150*v,to:110,d:.4,g:.9,type:'triangle',vib:26,vr:17});hiss(c,o,{f:1700,to:700,q:1.4,d:.07,g:1})}],
  cannon:[1,1,0.85,0.3,(c,o)=>{boom(c,o,95,.45,1);osc(c,o,{t:.05,a:.05,f:900,to:1700,bend:.5,d:.45,g:.3})}],
  tick:[0.1,4,0.07,0.03,(c,o,v)=>{metal(c,o,{f:1700*v,d:.05,g:.3,p:[1,1.6,2.3]});thud(c,o,{f:290*v,d:.04,g:.7})}],
  pew:[0.16,4,0.07,0.08,(c,o,v)=>{osc(c,o,{f:1250*v,to:420,d:.09,g:.5,type:'triangle'});hiss(c,o,{f:2900*v,to:1200,q:1.4,d:.08,g:.5})}]};
 let baking=null;const bake=()=>baking||(baking=(async()=>{for(const n in S)try{const[d,ver,lv,,fn]=S[n],out=[];for(let i=0;i<ver;i++){const c=new OfflineAudioContext(1,Math.ceil(SR*(d+.05)),SR);fn(c,c.destination,ver>1?.94+.12*i/(ver-1):1);const b=await c.startRendering(),x=b.getChannelData(0);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));const k=Math.tanh(2),e=SR*.01;for(let j=0;j<x.length;j++)x[j]=Math.tanh(x[j]/(m||1)*2)/k*lv*Math.min(1,(x.length-j)/e);out.push(b)}BK[n]=out}catch{}})());
 function wake(){bake();if(ac){if(ac.state!=='running')ac.resume?.();return}try{ac=new AudioContext({latencyHint:'interactive'});const k=ac.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=4;k.attack.value=.002;k.release.value=.12;bus=ac.createGain();bus.connect(k).connect(ac.destination);const v=ac.createConvolver(),n=Math.floor(ac.sampleRate*1.2),b=ac.createBuffer(2,n,ac.sampleRate);for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=(Math.random()*2-1-y)*(.75-.6*t);x[i]=y*Math.pow(1-t,3.2)}}v.buffer=b;wet=ac.createGain();wet.gain.value=.8;wet.connect(v).connect(bus)}catch{ac=null}}
 /* names that share a recipe */
-const AS={motorup:'motorbig'};
+const AS={motorup:'motorbig',flurry:'jab'};
 function play(n,at,rate=1,k=1){n=AS[n]||n;if(!ac||!vol||!BK[n]||!BK[n].length)return null;const t=ac.currentTime;if(t-(heard[n]??-1)<(S[n][2]<.1?.07:.02))return null;if(at){const d=Math.hypot(at.x-ear.x,at.y-ear.y);if(d>2600)return null;k/=1+(d/1000)**2}heard[n]=t;const bs=BK[n],s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=bs[Math.floor(Math.random()*bs.length)];s.playbackRate.value=rate*(bs.length>1?rnd(.98,1.02):1);if(at)p.pan.value=Math.max(-.7,Math.min(.7,(at.x-ear.x)/1500));g.gain.value=k*(vol/100)**1.5*2;s.connect(g).connect(p).connect(bus);const e=ac.createGain();e.gain.value=S[n][3];p.connect(e).connect(wet);s.start();return s}
 return{wake,play,bake,BK,names:Object.keys(S),set vol(v){vol=v},set ear(v){ear=v}}})();

@@ -163,7 +163,8 @@ function World(mapSettings, opt = {}) {
   /* attacks per second right now, including what builds up in a fight */
   const rate = u => Math.min(2.5, hook(u).rate ? hook(u).rate(u) : u.as); w.rate = rate;
   w.again = (u, k) => hook(u).again ? hook(u).again(u, k) || 0 : 0;
-  w.state = (u, k) => k === 'r' && u.cast && u.cast.big ? { on: true } : {};
+  w.state = (u, k) => (k === 'r' && u.cast && u.cast.big) || (hook(u).lit && hook(u).lit(u, k)) ? { on: true } : {};
+  w.need = (u, k) => hook(u).need ? hook(u).need(u, k) : ''; // why an ability cannot be used yet, or nothing
   w.note = u => hook(u).note ? hook(u).note(u) : '';
   const speed = u => { let v = u.ms; if (u.kind === 'champ') { v *= 1 + (u.buffs.rush ? RUSH.up : 0) + (u.buffs.zip ? (u.zipBy || 0) / 100 : 0); if (u.home) v *= 1.4; if (hook(u).speed) v = hook(u).speed(u, v); } if (u.slow > 0) v *= 1 - u.slowBy; return u.root > 0 ? 0 : v > 490 ? v * .5 + 230 : v > 415 ? v * .8 + 83 : v; };
   w.speed = speed;
@@ -198,7 +199,7 @@ function World(mapSettings, opt = {}) {
       if (t.k.boss && killer) { if (t.type === 'dragon') { w.team[killer.team].dragons++; for (const u of w.champs) if (u.team === killer.team) refresh(u); } else for (const u of w.champs) if (u.team === killer.team && !u.dead) { u.buffs.baron = rules.baronTime; refresh(u); } if (t.type === 'baron') w.team[killer.team].baron = rules.baronTime; emit('boss', { t, u: killer }); }
       if (!c.alive.length) { c.up = false; c.next = c.def.again; c.foe = null; for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false; } }
     else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, marks: null, weakT: 0 }); spent(t, 'q'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
-      if (killer) { killer.score.kills++; w.team[killer.team].kills++; give(killer, rules.bounty); learn(killer, 100 + 20 * t.level); for (let i = 0; i < 3; i++) toss(killer, t, 50, { coins: 3 }); } emit('slain', { t, by }); }
+      t.up = 0; if (killer) { killer.score.kills++; w.team[killer.team].kills++; give(killer, rules.bounty); learn(killer, 100 + 20 * t.level); for (let i = 0; i < 3; i++) toss(killer, t, 50, { coins: 3 }); } emit('slain', { t, by }); }
   }
 
   /* ---------- gold you catch: it hops from the body to a spot by your feet ---------- */
@@ -224,7 +225,7 @@ function World(mapSettings, opt = {}) {
   function* grid(u) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = cells.get(ck(u.x + i * 260, u.y + j * 260)); if (a) yield* a; } }
   const march = (u, dx, dy, len) => { let d = 0; while (d < len) { const k = Math.min(len, d + 12); if (!walkable(n, u.x + dx * k, u.y + dy * k)) break; d = k; } return d; };
   const aim = (u, c) => { let dx = c.x - u.x, dy = c.y - u.y, l = Math.hypot(dx, dy); if (l < 1) { dx = u.fx; dy = u.fy; l = 1; } return [dx / l, dy / l, l]; };
-  const slowDown = (t, by, s) => { if (t.kind === 'building') return; if (t.slow <= 0 || by >= t.slowBy) { t.slowBy = by; t.slow = s; } }, shove = (t, dx, dy, len, o = {}) => { if (t.kind === 'building' || (t.k && t.k.boss)) return; t.knock = Object.assign({ dx, dy, left: len }, o); t.wind = null; if (t.kind === 'champ') { t.dash = null; t.cast = null; } };
+  const slowDown = (t, by, s) => { if (t.kind === 'building' || t.inv > 0) return; if (t.slow <= 0 || by >= t.slowBy) { t.slowBy = by; t.slow = s; } }, shove = (t, dx, dy, len, o = {}) => { if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return; t.knock = Object.assign({ dx, dy, left: len }, o); t.wind = null; if (t.kind === 'champ') { t.dash = null; t.cast = null; } };
 
   /* ---------- abilities ---------- */
   const KIT = {}; // filled from champs.js below
@@ -234,7 +235,7 @@ function World(mapSettings, opt = {}) {
   function jump(u, where, d, h, end) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end }; }
   const busy = u => u.dash || u.cast || u.leap || u.knock;
   function spell(u, c) { const k = c.k, K = k.toUpperCase(); if (!u.rank[k]) return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` }); const again = w.again(u, k) > 0; const own = hook(u).own, gap = !again ? 0 : hook(u).gap ? hook(u).gap(u, k) : 0; if (gap > 0) { if (gap < .4) u.sbuf = c; else emit('no', { u, s: 'Not yet' }); return; }
-    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u)) { u.sbuf = c; return; } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
+    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u)) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
   function stopAttack(u, said) { if (u.wind) { u.wind = null; u.atk = 0; if (said) emit('cancel', { u }); } }
 
   /* ---------- player commands. This is all a client ever sends ---------- */
@@ -243,7 +244,7 @@ function World(mapSettings, opt = {}) {
     if (k === 'rank') { if (canRank(u, c.a)) { u.pts--; u.rank[c.a]++; emit('rank', { u, a: c.a }); } return; }
     if (k === 'buy') { const it = ITEMS[c.item]; if (!it) return; if (!u.home && !u.dead) return emit('no', { u, s: 'Go home to shop. Press B to recall' }); if (u.items.length >= 6) return emit('no', { u, s: 'Your six slots are full' }); if (it.only && u.items.includes(c.item)) return emit('no', { u, s: 'You can only own one of those' }); if (u.gold < it.cost) return emit('no', { u, s: `You need ${Math.ceil(it.cost - u.gold)} more gold` }); u.gold -= it.cost; u.items.push(c.item); refresh(u); return emit('buy', { u }); }
     if (k === 'sell') { if (!u.home && !u.dead || !u.items[c.slot]) return; u.gold += Math.round(ITEMS[u.items[c.slot]].cost * .7); u.items.splice(c.slot, 1); refresh(u); return emit('buy', { u }); }
-    if (u.dead) return; if (u.stun > 0 || u.up > 0) { if (k === 'move' || k === 'attack' || k === 'amove') u.buf = c; return; }
+    if (u.dead) return; if (k === 'aim') { if (u.swing) { u.swing.x = c.x; u.swing.y = c.y; } return; } if (u.stun > 0 || u.up > 0) { if (k === 'move' || k === 'attack' || k === 'amove') u.buf = c; return; }
     if (k === 'd') { if (u.cd.d > 0) return emit('no', { u, s: 'Blink is not ready' }); if (u.dash || u.leap) { u.sbuf = c; return; } const a = aim(u, c), m = Math.min(a[2], BLINK.len), q = nearFree(n, u.x + a[0] * m, u.y + a[1] * m), o = { x: u.x, y: u.y }; u.x = u.px = q.x; u.y = u.py = q.y; u.path = null; u.recall = 0; u.cd.d = w.cheat.cd || u.free ? 1 : BLINK.cd; return emit('blink', { u, from: o }); }
     if (k === 'f') { if (u.cd.f > 0) return emit('no', { u, s: 'Rush is not ready' }); u.buffs.rush = RUSH.dur; u.cd.f = w.cheat.cd || u.free ? 1 : RUSH.cd; return emit('rush', { u }); }
     if (hook(u).steer && hook(u).steer(u, c)) return;
@@ -295,7 +296,7 @@ function World(mapSettings, opt = {}) {
   const wedge = (x, y, dx, dy, len, deg, team, f) => { const cut = Math.cos(deg * Math.PI / 180); around(x, y, len, team, t => { const d = Math.hypot(t.x - x, t.y - y) || 1, on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on / d >= cut || (on > -t.r && off - Math.max(0, on) * Math.tan(Math.min(1.5, deg * Math.PI / 180)) < t.r)) f(t, Math.max(0, d - t.r)); }); };
   /* ---------- the tools champs.js works with ---------- */
   { const seen1 = (u, t) => t.kind !== 'building' && w.sees(u.team, t) && !(t.kind === 'monster' && !t.camp.foe), near1 = (u, x, y, r, f) => { let b = null, bd = 1e9; around(x, y, r, u.team, t => { if (!seen1(u, t) || (f && !f(t))) return; const d = Math.hypot(t.x - x, t.y - y) + (t.kind === 'champ' ? 0 : 2000); if (d < bd) { bd = d; b = t; } }); return b; };
-    const spot1 = (u, c, len) => { const a = aim(u, c), m = Math.min(a[2], len); return { x: u.x + a[0] * m, y: u.y + a[1] * m }; }, stun1 = (t, s) => { if (t.kind === 'building' || t.dead) return; t.stun = Math.max(t.stun, t.k && t.k.boss ? Math.min(.3, s) : s); t.wind = null; };
+    const spot1 = (u, c, len) => { const a = aim(u, c), m = Math.min(a[2], len); return { x: u.x + a[0] * m, y: u.y + a[1] * m }; }, stun1 = (t, s) => { if (t.kind === 'building' || t.dead || t.inv > 0) return; t.stun = Math.max(t.stun, t.k && t.k.boss ? Math.min(.3, s) : s); t.wind = null; };
     const A = { w, CL, dist, clamp, aim, cast, jump, march: (u, dx, dy, len) => march(u, dx, dy, len), slide, damage, shove, slow: slowDown, closest, k: u => u.def.kit, at: spot1,
       dm(u, id) { const [, v, o = {}] = CAST.LIST[u.key].dmg[id]; return at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max; },
       show(u, s, o = {}) { if (s === 'no') emit('no', { u, s: o.say }); else emit('show', { u, s, x: u.x, y: u.y, ...o }); },
@@ -303,7 +304,7 @@ function World(mapSettings, opt = {}) {
       beam: (u, kind, a, q) => beam(u, kind, a, q), send(u, t, kind, v, f, i = 0, from) { w.shots.push({ k: kind, by: u, team: u.team, x: from ? from.x : u.x + Math.cos(i * 2.1 + 1) * 90, y: from ? from.y : u.y + Math.sin(i * 2.1 + 1) * 90, f: t, v, land: f }); },
       hits(u, x, y, r, f) { if (!CL) around(x, y, r, u.team, f); }, cone(u, x, y, dx, dy, len, deg, f) { if (!CL) wedge(x, y, dx, dy, len, deg, u.team, f); },
       line(u, x, y, dx, dy, len, wide, f) { if (!CL) around(x + dx * len / 2, y + dy * len / 2, len / 2 + wide, u.team, t => { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > -t.r && on < len + t.r && off < wide + t.r) f(t); }); },
-      stun: stun1, lift(t, s) { if (t.kind === 'building' || t.dead) return; stun1(t, s); t.up = t.k && t.k.boss ? 0 : s; }, hold(t, s) { if (t.kind === 'building' || t.dead) return; t.root = Math.max(t.root, t.k && t.k.boss ? .3 : s); t.knock = null; if (t.dash) t.dash = null; },
+      stun: stun1, lift(t, s) { if (t.kind === 'building' || t.dead || t.inv > 0) return; stun1(t, s); t.up = t.k && t.k.boss ? 0 : s; }, hold(t, s) { if (t.kind === 'building' || t.dead || t.inv > 0) return; t.root = Math.max(t.root, t.k && t.k.boss ? .3 : s); t.knock = null; if (t.dash) t.dash = null; },
       scare(t, from, s) { const d = dist(t, from) || 1; shove(t, (t.x - from.x) / d, (t.y - from.y) / d, 230 * s, { v: 230 }); },
       spotAt(u, c, len) { const q = spot1(u, c, len); return nearFree(n, q.x, q.y); }, pick: near1, pickNear: (u, t, r) => near1(u, t.x, t.y, r, q => q !== t),
       friends: (u, r) => w.champs.filter(q => q !== u && q.team === u.team && !q.dead && dist(q, u) < r).sort((a, b) => dist(a, u) - dist(b, u)), pals: (u, x, y, r) => w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
@@ -368,7 +369,7 @@ function World(mapSettings, opt = {}) {
   /* who stands in it: all(filter, size). On a player's own page the answer is nobody, the server decides */
   const under = z => (f, r) => { const a = []; if (!CL) around(z.x, z.y, r || z.r, z.team, t => { if (!f || f(t)) a.push(t); }); return a; };
   const soon = [], timers = () => { for (const q of soon.slice()) if ((q.t -= TICK) <= 0) { soon.splice(soon.indexOf(q), 1); q.fn(); } };
-  function zones() { for (const z of w.zones) { z.t += TICK; if (z.done) continue; if (z.run && !CL && (z.tk -= TICK) <= 0) { z.tk = z.every; z.run(z, under(z)); } if (z.t >= z.d && !z.done) { z.done = 1; if (z.end) z.end(z, under(z)); if (z.n && !CL) { emit('crash', { x: z.x, y: z.y, r: z.r, soft: 1, fire: z.fire }); for (const c of w.champs) if (!c.dead && dist(c, z) < z.r + c.r * .5 && !c.leap) { damage(z.by, c, z.n); if (z.up) { c.up = z.up; c.stun = Math.max(c.stun, z.up); } } } } } w.zones = w.zones.filter(z => !z.done); }
+  function zones() { for (const z of w.zones) { z.t += TICK; if (z.done) continue; if (z.run && !CL && (z.tk -= TICK) <= 0) { z.tk = z.every; z.run(z, under(z)); } if (z.t >= z.d && !z.done) { z.done = 1; if (z.end) z.end(z, under(z)); if (z.n && !CL) { emit('crash', { x: z.x, y: z.y, r: z.r, soft: 1, fire: z.fire }); for (const c of w.champs) if (!c.dead && dist(c, z) < z.r + c.r * .5 && !c.leap && !(c.inv > 0)) { damage(z.by, c, z.n); if (z.up) { c.up = z.up; c.stun = Math.max(c.stun, z.up); } } } } } w.zones = w.zones.filter(z => !z.done); }
 
   w.tick = () => { w.events.length = 0; if (later.length) w.events.push(...later.splice(0)); for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); look(); timers();
     while (inbox.length) { const { pid, c } = inbox.shift(), u = w.champs.find(q => q.pid === pid); if (u) obey(u, c); }
@@ -384,7 +385,7 @@ function World(mapSettings, opt = {}) {
   const go = (u, p) => { if (!u.order || u.order.k !== 'move' || dist(u.order, p) > 60) obey(u, { k: 'move', x: p.x, y: p.y }); }, hitIt = (u, t) => { if (!u.order || u.order.t !== t) obey(u, { k: 'attack', id: t.id }); }, some = p => Math.random() < p;
   const lead = (u, t, v, wait = .25) => { const s = t.moving ? speed(t) * (dist(u, t) / v + wait) * .8 : 0; return { x: t.x + t.fx * s, y: t.y + t.fy * s }; }, can = (u, k) => u.rank[k] > 0 && u.cd[k] <= 0;
   function use(u, t) { const d = dist(u, t) - t.r, low = t.hp / t.max, at0 = { x: t.x, y: t.y, id: t.id }, away = { x: u.x * 2 - t.x, y: u.y * 2 - t.y }, c = (k, p) => { obey(u, Object.assign({ k }, p)); return true; };
-    const spec = CAST.LIST[u.key]; for (const k of 'qwer') if (w.again(u, k) > 0 && !(w.hook(u).gap && w.hook(u).gap(u, k) > 0) && some(.35)) return c(k, at0); for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) { const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k]; if (!can(u, k)) continue; if (d > range) continue; if (when === 'low' && low > .6) continue; if (when === 'hurt' && u.hurtT > 1) continue; if (!some(p)) continue; return c(k, how === 'lead' ? lead(u, t, v, wait) : how === 'away' ? away : at0); } return false; }
+    const spec = CAST.LIST[u.key]; for (const k of 'qwer') if (w.again(u, k) > 0 && !(w.hook(u).gap && w.hook(u).gap(u, k) > 0) && some(.35)) return c(k, at0); for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) { const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k]; if (!can(u, k) || w.need(u, k)) continue; if (d > range) continue; if (when === 'low' && low > .6) continue; if (when === 'hurt' && u.hurtT > 1) continue; if (!some(p)) continue; return c(k, how === 'lead' ? lead(u, t, v, wait) : how === 'away' ? away : at0); } return false; }
   function brain(u) { if ((u.wait -= TICK) > 0 || u.dead) return; u.wait = rr(.12, .26); if (u.mode === 'walk') { if (!u.order) { const a = Math.random() * 6.28, d = rr(120, 380), q = { x: u.post.x + Math.cos(a) * d, y: u.post.y + Math.sin(a) * d }; if (walkable(n, q.x, q.y)) go(u, q); } return; }
     for (const k of ['r', 'q', 'w', 'e']) if (canRank(u, k)) { u.pts--; u.rank[k]++; } if (u.home) for (const i of CAST.LIST[u.key].plan.slice(u.items.length, 6)) { if (u.gold < ITEMS[i].cost) break; u.gold -= ITEMS[i].cost; u.items.push(i); refresh(u); }
     if (busy(u) || u.stun > 0 || u.wind) return; const hp = u.hp / u.max, pad = M['pad' + u.team]; if (u.atPad && hp < .95) return; const seen = w.champs.filter(t => foes(u, t) && w.sees(u.team, t) && dist(u, t) < 1700).sort((a, b) => dist(u, a) - dist(u, b)), t = seen[0], ranged = u.range > 300;

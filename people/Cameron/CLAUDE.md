@@ -18,7 +18,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
-The main link is the 3D game. Two champions: Clobber and Eon. All of it is in `main` as of 2026-12-19. The 47 other champions and Snorkel are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+The main link is the 3D game. Two champions: Clobber and Eon. Everything up to the merge of 2026-12-19 is in `main`. The 47 other champions and Snorkel are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next: Cameron tries Clobber. After that a real painted picture for him, and his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
@@ -26,11 +26,13 @@ Next: Cameron tries Clobber. After that a real painted picture for him, and his 
 
 Move this into the shared file when it goes into `main`.
 
-Nothing right now. All of it went into `main` on 2026-12-19 and is in the shared file.
+- Clobber's new R, the Haymaker you can aim after the dash, and damage from the combo (top of the log).
+- In a champion's block, `need` says why an ability cannot be used yet and `lit` lights its button up. The command `aim` moves `u.swing`, so an ability can follow the cursor after the key is pressed. `look.hold` is a move that loops while a champion is untouchable, with gloves flying around.
+- The boxing ring is gone from `public/world.js`.
 
 ## Clobber's files
 
-- `people/Cameron/clobber/`: Clobber's model before painting (`source.glb`), `paint.py` for his colours and `anim.py` for the hook, haymaker and weave, made from his recorded moves. Run `python3 paint.py && python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
+- `people/Cameron/clobber/`: Clobber's model before painting (`source.glb`), `paint.py` for his colours and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 paint.py && python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 
 ## Needs from others
 
@@ -40,6 +42,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Clobber: the Haymaker's slam can go another way than the dash, a higher combo adds damage to everything, and R is new: after the Haymaker or the uppercut hits a champion he jumps to them, punches them 20 times in the air and slams them down. The dodge uppercut just deals bonus damage
 - 2026-12-19: Cameron goes into main: the 3D game with Clobber and Eon. The shared CLAUDE.md describes it
 - 2026-12-19: Clobber's W is one step again, no second press
 - 2026-12-19: The game draws several times faster, most of all in full screen. The ink line only looks at the parts of the screen with a character in them, the city is cut in pieces so only what you see is drawn, and ground marks and fog are drawn by the graphics card. New options: Picture (Auto, Sharp, Fast) and Show frames per second
