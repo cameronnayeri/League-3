@@ -55,6 +55,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Tab opens and closes the testing tools, O opens and closes the scores (they swapped). Scores are no longer held down
 - 2026-12-20: Minion shots and minion hits are about a quarter as loud
 - 2026-12-20: Getting hurt, kills, blink, minion shots and minion hits use Cameron's picked layered mixes: hurt is crackle and sting with a glitch under it, a kill adds glass and a reward chime, blink adds a chime and a whoosh, minion hits are a quiet click on a soft sub
 - 2026-12-20: Minion shots have Cameron's picked ElevenLabs sound, a tiny pellet pop. No match sound is made by the page any more
