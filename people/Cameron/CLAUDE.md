@@ -20,7 +20,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game. Three champions: Clobber, Eon and, only on this branch so far, Smokey. Everything up to the merge of 2026-12-19 is in `main`. The 47 other champions and Snorkel are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
-Next: Cameron tries Smokey and picks a fire pattern for his R (Practice tab, or Numbers under Smokey). All of Smokey's numbers are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+Next: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
 
@@ -30,16 +30,21 @@ Move this into the shared file when it goes into `main`.
 - In a champion's block, `need` says why an ability cannot be used yet and `lit` lights its button up. The command `aim` moves `u.swing`, so an ability can follow the cursor after the key is pressed. `look.hold` is a move that loops while a champion is untouchable, with gloves flying around.
 - The boxing ring is gone from `public/world.js`.
 
-- Smokey, the third champion. New for everyone's use: a kit number with a list of names at the end is a choice (`rWay`), shown as buttons in the Practice and Numbers tabs. In `look`, `rest` lists moves for standing around, `spin` is a move that follows a `spill` zone, `shot` changes how basic attacks look.
+- Smokey, the third champion. In `look`, `rest` lists moves for standing around, `spin` is a move that follows a `spill` zone, `shot` changes how basic attacks look.
 - `public/fro.js`: springy hair. Any model with the bones froTop, froBack, froFront, froL and froR under the head gets it by itself, in the game and the lab. The feel is in `FEEL` at the top.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of his R is wet and when it burns, and both the rules and the drawing use it.
 - A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). His cigarette smokes from there.
 
 - Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
 
+- Ability pictures are 128 pixels and all come from `people/Cameron/icons/make.py` (Fluent Emoji, MIT).
+- Interface sounds are in `public/assets/ui.sfx`: `no` (not ready), `toss`, `coin`, `loot` (gold for killing a player), `dead`, `back`. Made with ElevenLabs, packed with `python3 sfx.py ui`.
+- M opens and closes the menu, also in full screen. The site runs on plain http, so the browser keeps Esc for itself there.
+- The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
+
 ## Smokey's files
 
-- `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips, `trim.py` cuts and packs the clips, `icons.py` draws the ability pictures. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
+- `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips and `trim.py` cuts and packs the clips. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
 - `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx` (`python3 sfx.py clobber` does Clobber's). The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
 - The raw files are on nobody's GitHub. To build him again, put `smokey.fbx` (the Tripo export), `Smoking.fbx`, `Shooting_Gun.fbx` and `Happy_Idle.fbx` in `people/Cameron/art/smokey/`.
 
@@ -58,6 +63,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The menu stays shut when you alt tab, and M opens and closes it in full screen. The camera is free from the start, Y makes it follow you
+- 2026-12-20: Coins land faster and right next to you, and are smaller. Killing a player pays all 300 gold at once, nothing to pick up
+- 2026-12-20: The testing arena removes players who are away in the fountain for 45 seconds
+- 2026-12-20: New sounds for an ability that is not ready, coins, kill gold, dying and coming back. All ability pictures are sharp now
+- 2026-12-20: Smokey's R splashes oil out on all sides, which slows 60%, then one spin of fire lights it. The other fire patterns are gone
 - 2026-12-20: Clobber's hits are heavier (Cameron's picks from the options page): new auto attack and Q1 sound with 7 takes, new Q2 hook, new R slam, and R jabs have their own short sound (flurry). A sound with several takes never plays the same one twice in a row
 - 2026-12-20: Clobber has all new sounds made with ElevenLabs, packed in public/assets/clobber.sfx. His R leap and attack windup have their own sounds now. The old recorded punch and swoosh files are gone
 - 2026-12-20: Smokey's E lights his W oil if he dashes over it, and orange sparks fly off his boots just before the dust
