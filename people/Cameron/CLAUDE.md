@@ -37,6 +37,7 @@ Move this into the shared file when it goes into `main`.
 
 - Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
 
+- `public/bath.js`: the bathhouse behind the menu. Shapes, pictures and light are all made in there, `menu()` in `world.js` puts the champions in. New champions show up by themselves. In `gfx.js`, an item with `flip` is drawn upside down under the floor, right after the same item the normal way up: that is the reflection in the wet floor.
 - Ability pictures are 128 pixels and all come from `people/Cameron/icons/make.py` (Fluent Emoji, MIT).
 - Interface sounds are in `public/assets/ui.sfx`: `toss`, `coin`, `loot` (gold for killing a player), `dead`, `back`. Made with ElevenLabs, packed with `python3 sfx.py ui`.
 - M opens and closes the menu, also in full screen. The site runs on plain http, so the browser keeps Esc for itself there.
@@ -63,6 +64,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The home screen is a 3D Japanese bathhouse full of steam, with every champion standing around in it. Branch links still open in the arena, add /#bathhouse to the link to start on the home screen
 - 2026-12-20: The not ready sound is duller, lower and about half as loud again
 - 2026-12-20: The sound for an ability that is not ready is one quiet soft tap, at most twice a second
 - 2026-12-20: The menu stays shut when you alt tab, and M opens and closes it in full screen. The camera is free from the start, Y makes it follow you

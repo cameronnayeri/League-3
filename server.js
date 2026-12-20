@@ -10,7 +10,7 @@ const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 4
 /* ---------- the page ---------- */
 const BUILD = process.env.BUILD_BRANCH ? { branch: process.env.BUILD_BRANCH, commit: process.env.BUILD_COMMIT || '', note: process.env.BUILD_NOTE || '' } : null; // filled in by deploy/moba
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', sfx: 'application/octet-stream' }, files = {};
-for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'fro.js', 'models.js', 'anims.js', 'city.js', 'world.js', 'commit-mono.woff2']) files['/' + f] = fs.readFileSync(here(f));
+for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'fro.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'world.js', 'commit-mono.woff2']) files['/' + f] = fs.readFileSync(here(f));
 files['/lab'] = fs.readFileSync(here('lab.html')); // the model lab
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
 for (const [u, f] of [['three.module.js', 'build/three.module.js'], ['three.core.js', 'build/three.core.js'], ['addons/loaders/GLTFLoader.js', 'examples/jsm/loaders/GLTFLoader.js'], ['addons/utils/BufferGeometryUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js'], ['addons/utils/SkeletonUtils.js', 'examples/jsm/utils/SkeletonUtils.js']]) files['/three/' + u] = fs.readFileSync(three(f));
