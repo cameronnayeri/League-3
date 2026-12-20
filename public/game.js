@@ -76,7 +76,7 @@ function react(e) { const mine = e.u === me, S = Snd.play;
     case 'fall': S('fall', e.t); ring(e.t.x, e.t.y, 420); if (seen(e)) shake = Math.max(shake, .8); tell(`${e.t.team ? 'Enemy' : 'Your'} ${(e.t.name).toLowerCase()} fell${e.t.type === 'inhib' ? `. Super minions for ${w.num.rules.inhibDown / 60} minutes` : ''}`, e.t.team ? 'good' : 'bad'); return;
     case 'rise': tell(`${e.t.team ? 'Enemy' : 'Your'} inhibitor tower is back`); return;
     case 'boss': tell(e.t.type === 'dragon' ? `${e.u.team ? 'They' : 'You'} killed the dragon. 6% more damage for good` : `${e.u.team ? 'They' : 'You'} killed baron. Stronger champions and minions for 150 seconds`, e.u.team ? 'bad' : 'good'); S('roar', e.t); return;
-    case 'buff': if (mine) { S('buff'); tell(e.b === 'ember' ? 'Ember buff. Your attacks burn and slow' : 'Flow buff. Faster abilities and healing', 'good'); } return;
+    case 'buff': if (mine) { S(e.b === 'ember' ? 'buffember' : 'buffflow'); tell(e.b === 'ember' ? 'Ember buff. Your attacks burn and slow' : 'Flow buff. Faster abilities and healing', 'good'); } return;
     case 'slain': S(e.t === me ? 'dead' : 'crash', e.t); tell(e.t === me ? 'You died' : e.by && e.by.kind === 'champ' ? `${e.by === me ? 'You' : e.by.name} killed ${e.t.name}` : `${e.t.name} died`, e.t.team ? 'good' : 'bad'); if (e.t === me) shop(shopOpen); return; case 'back': if (mine) { S('back'); toMe(); } return;
     case 'camp': if (e.c.def.of[0] === 'dragon' || e.c.def.of[0] === 'baron') tell(e.c.def.of[0] === 'dragon' ? 'The dragon is up' : 'Baron is up'); return; }
   if (!seen(e)) return;

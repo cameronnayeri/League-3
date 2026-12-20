@@ -1,5 +1,7 @@
 """Champion sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/<champ>.sfx.
-Run: python3 sfx.py (Smokey), python3 sfx.py clobber, or python3 sfx.py ui for gold, dying and coming back.
+Run: python3 sfx.py (Smokey), python3 sfx.py clobber, python3 sfx.py ui for gold, dying and coming back,
+or python3 sfx.py game for match sounds (towers, monsters, shop, level up, summoner spells).
+Sounds already in a pack that have no take in the folder stay as they are, so one new take can be added on its own.
 
 The takes go in people/Cameron/art/<champ>/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
 game, not handed out as loose sound files. Name them after the sound, with a number for more than one take
@@ -44,14 +46,22 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
     'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
     'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
-    'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10}[CHAMP]
+    'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
+    'game': lambda n: -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
 at, out, p = {}, [], 0
+PACK = os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'); old = {}
+if os.path.exists(PACK):  # what the pack already holds, so sounds without a take here are kept
+    b = open(PACK, 'rb').read(); n = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + n]); x = np.frombuffer(b[4 + n:], '<i2') / 32000.
+    old = {k: x[i:i + l] for k, (i, l) in h['at'].items()}
+takes = {os.path.basename(f)[:-4] for f in glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))}
+for n, x in old.items():
+    if n not in takes: at[n] = [p, len(x)]; p += len(x); out.append(x); print(f'{n:11} {len(x) / SR:5.2f} s   kept')
 for f in sorted(glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))):
     n = os.path.basename(f)[:-4]; x = load(f); x = shelf(x, *TONE[n]) if CHAMP == 'ui' and n in TONE else x; x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n)), next((v for k, v in CUT.items() if n.startswith(k)), None)); at[n] = [p, len(x)]; p += len(x); out.append(x)
     print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
 head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
-with open(os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
+with open(PACK, 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
 print(f'{os.path.getsize(f.name) // 1024} KB')
