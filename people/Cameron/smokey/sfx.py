@@ -26,9 +26,11 @@ def press(x, want):  # push the loud part up until it is `want` under the highes
         lo, hi = (g, hi) if body(y / abs(y).max()) < want else (lo, g)
     y = np.tanh(x * lo); y /= abs(y).max(); return y * min(1, want / body(y))
 
-def shot(x, want):
+def shot(x, want, cut=None):
     x = x / abs(x).max(); e = np.convolve(abs(x), np.ones(48) / 48, 'same'); on = np.argmax(e > db(-30)); off = len(e) - np.argmax(e[::-1] > db(-58))
-    x = x[max(0, on - 96):off].copy(); x = press(x, want); n = min(len(x) // 4, int(SR * .03))
+    x = x[max(0, on - 96):off].copy()
+    if cut: x = x[:int(SR * cut)]
+    x = press(x, want); n = min(len(x) // 4, int(SR * .03))
     x[:48] *= np.linspace(0, 1, 48); x[-n:] *= np.linspace(1, 0, n); return x
 
 def loop(x, s=.35):  # the end melts into the start, so it never clicks
@@ -37,10 +39,11 @@ def loop(x, s=.35):  # the end melts into the start, so it never clicks
 CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
 LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
-    'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -10}[CHAMP]
+    'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10}[CHAMP]
+CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 at, out, p = {}, [], 0
 for f in sorted(glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))):
-    n = os.path.basename(f)[:-4]; x = load(f); x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n))); at[n] = [p, len(x)]; p += len(x); out.append(x)
+    n = os.path.basename(f)[:-4]; x = load(f); x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n)), next((v for k, v in CUT.items() if n.startswith(k)), None)); at[n] = [p, len(x)]; p += len(x); out.append(x)
     print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
 head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
 with open(os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())

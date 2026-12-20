@@ -45,7 +45,7 @@ Move this into the shared file when it goes into `main`.
 
 ## Clobber's files
 
-- `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit, Q jab, R flurry), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
+- `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 512 pixels, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -58,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Clobber's hits are heavier (Cameron's picks from the options page): new auto attack and Q1 sound with 7 takes, new Q2 hook, new R slam, and R jabs have their own short sound (flurry). A sound with several takes never plays the same one twice in a row
 - 2026-12-20: Clobber has all new sounds made with ElevenLabs, packed in public/assets/clobber.sfx. His R leap and attack windup have their own sounds now. The old recorded punch and swoosh files are gone
 - 2026-12-20: Smokey's E lights his W oil if he dashes over it, and orange sparks fly off his boots just before the dust
 - 2026-12-20: Smokey has Cameron's own sounds for every ability, plus two new ones: fire that keeps burning out loud and a small one when somebody catches fire
