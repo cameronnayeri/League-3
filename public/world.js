@@ -122,7 +122,7 @@ let ST = new Map(); const state = u => { let s = ST.get(u.id); if (!s) ST.set(u.
 let SPIN = new Map(); // who is in the middle of Smokey's R, by the zone it makes
 const reset = () => { ST = new Map(); sparks = []; puffs = []; prints = []; loots = []; };
 /* gold for a kill: three coins burst out of the body and fly home to the killer, wherever he walks. got() when the first one is there */
-let loots = []; function loot(x, y, u, got) { const a = Math.random() * 6.283; for (let i = 0; i < 3; i++) loots.push({ x, y, u, got: i ? null : got, t: -i * .07, vx: Math.cos(a + i * 2.094) * 95, vy: Math.sin(a + i * 2.094) * 95, n: i }); }
+let loots = []; function loot(x, y, u, got, n = 3) { const a = Math.random() * 6.283; for (let i = 0; i < n; i++) loots.push({ x, y, u, got: i ? null : got, t: -i * .07, vx: Math.cos(a + i * 2.094) * 95, vy: Math.sin(a + i * 2.094) * 95, n: i }); }
 function looting(o, items) { for (const c of loots) { c.t += o.dt; const t = Math.max(0, c.t), [ux, uy] = o.pos(c.u), out = 1 - (1 - Math.min(1, t / .3)) ** 3, k = clamp((t - .22) / .4, 0, 1) ** 2, x = c.x + c.vx * out, y = c.y + c.vy * out, z = 70 + 130 * out; if (k >= 1) { c.done = 1; if (c.got) c.got(); else pop(ux, uy, 90, 3, .5, 160); continue; } items.push({ model: shape('coin'), x: x + (ux - x) * k, y: y + (uy - y) * k, z: z + (90 - z) * k, face: o.t * 14 + c.n * 2, scale: 1 - k * .35, ink: { width: 2, color: '#1c1424' } }); } loots = loots.filter(c => !c.done); }
 const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4, has = (m, c) => m.clips.some(q => q.name === c), longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
 /* start a move so that its hit lands d seconds from now */
