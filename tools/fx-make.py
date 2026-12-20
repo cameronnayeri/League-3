@@ -100,7 +100,7 @@ def node(name, count=1, life=10, dl=0, delay=0, every=None, bind=None, loc=None,
     if every: C['GenerationTime'] = r(every)
     elif count and count > 1: C['GenerationTime'] = r(.0001)
     if bind is not None: C['LocationEffectType'] = C['RotationEffectType'] = C['ScaleEffectType'] = bind
-    if stay: C['RemoveWhenLifeIsExtinct'] = 'False'; C['RemoveWhenParentIsRemoved'] = 'True'
+    if stay: C['Removal'] = {'WhenLifeIsExtinct': 'False', 'WhenParentIsRemoved': 'True'}
     N = {'CommonValues': C}
     if loc: N['LocationValues'] = loc
     if rot: N['RotationValues'] = rot

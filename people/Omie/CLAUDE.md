@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Eon's Q stays visible for its whole flight. The shot itself used to vanish after 10 frames and only its trail flew on
 - 2026-12-20: Three painted looks for Eon's Q to choose from on the effects page: Night sky, Brush and Comet, cut out of Midjourney pictures. New tools/fx-cut.js cuts a painted shape out of a plain background in full colour, with a copy for the other team. Only the shot for now, the release and the hit follow the look that wins
 - 2026-12-20: Every layer of Eon's Q and E effects has sliders on the effects page (on or off, size, width, length, strength, speed), and you can try your own painted picture in it. Eon's Q is thicker. Your yellow attack timer stays visible and keeps filling while you cast, and a spell no longer adds a wait before the next attack (slider still there). Sounds made by code are gone where a recording exists, for all champions. The Shapes and Moves pages are gone from the workshop
 - 2026-12-20: Eon's Q flies at one height, so it no longer looks like it curves (his W too). It has a new look called Light: a thin edge, colour that thins out toward the tail, a sharper hit. The old one is Solid blue on the effects page. No more twitch after landing from E: a finished move now holds its last pose while it fades, for every champion
