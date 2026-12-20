@@ -57,6 +57,10 @@ def load(path):
   elif ext == '.obj': bpy.ops.wm.obj_import(filepath=path)
   else: sys.exit(f'prep: cannot open {ext} files')
   new = [o for o in bpy.data.objects if o not in before]
+  for act in {o.animation_data.action for o in new if o.type == 'ARMATURE' and o.animation_data and o.animation_data.action}:
+    # Mixamo clips also move, turn and size the whole rig. Those would undo the sizing in step 2, so only the bones keep their curves
+    for bag in [b for l in act.layers for st in l.strips for b in st.channelbags]:
+      for c in [c for c in bag.fcurves if not c.data_path.startswith('pose.bones')]: bag.fcurves.remove(c)
   shapes = {pb.custom_shape for o in new if o.type == 'ARMATURE' for pb in o.pose.bones if pb.custom_shape}  # bone display shapes the importer adds
   for o in shapes: bpy.data.objects.remove(o, do_unlink=True)
   return [o for o in bpy.data.objects if o not in before]

@@ -207,8 +207,10 @@ function create(cv) {
     const h = ray.intersectObjects(objs, false)[0]; if (!h) return null; const inst = h.object.userData.inst, pa = h.object.geometry.attributes.part, id = pa && h.face ? pa.getX(h.face.a) : 0; return { item: inst.item, part: id >> 1, flip: !!(id & 1) }; }
   /* where a point of the screen meets the ground (z = 0) */
   function ground(f, x, y) { ray.setFromCamera(ndc(x, y), camera); const d = ray.ray.direction, p = ray.ray.origin; if (Math.abs(d.z) < 1e-6) return null; const t = -p.z / d.z; return t > 0 ? [p.x + d.x * t, p.y + d.y * t] : null; }
+  /* where a point of the world lands on the screen, in page pixels */
+  function project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * cv.clientWidth, (1 - v.y) / 2 * cv.clientHeight]; }
 
-  return { three: THREE, renderer, model, load, mesh, texture, drop, frame, pick, ground, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
+  return { three: THREE, renderer, model, load, mesh, texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
 }
 
 const count = rec => partsOf(rec).length;
