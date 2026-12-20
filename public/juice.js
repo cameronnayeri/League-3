@@ -3,13 +3,13 @@
    world.js asks for effects and draws them, game.js tells world.js what happened.
 
    The style: flat shapes with hard edges. They start white, turn to the character's colour, then to a darker one, and shrink instead of fading.
-   Every number players can slide is in LIST. They show up under Feel in the practice panel and are kept in this browser.
+   Every number players can slide is in LIST. They show up on the effects page (Workshop, Effects) and are kept in this browser.
    STYLE holds the colours of each champion's hits: white part, middle, dark end. */
 window.Juice = (() => {
 const LIST = [ // key, name, start, min, max, step, unit
   ['freeze', 'Freeze on hit', 35, 0, 150, 5, 'ms'], ['flash', 'White flash', 55, 0, 200, 5, 'ms'], ['flinch', 'Flinch', 100, 0, 300, 10, '%'], ['sparks', 'Sparks', 100, 0, 300, 10, '%'],
   ['trail', 'Arrow trail', 100, 0, 300, 10, '%'], ['recoil', 'Recoil when shooting', 100, 0, 300, 10, '%'], ['kill', 'Last hit burst', 100, 0, 300, 10, '%'], ['shake', 'Screen shake', 100, 0, 300, 10, '%'], ['numbers', 'Number size', 100, 50, 200, 10, '%'], ['steps', 'Running step speed', 100, 50, 170, 5, '%'], ['lean', 'Extra lean when running', 0, -10, 25, 1, 'deg'] ];
-/* Versions to choose between by playing, also under Feel: key, name, [what it stands for, name on the button]. The first one is what everyone gets */
+/* Versions to choose between by playing, also on the effects page: key, name, [what it stands for, name on the button]. The first one is what everyone gets */
 const PICKS = [ ['run', 'Eon runs', [['run', 'Low sprint'], ['run2', 'Arms pumping'], ['run3', 'Recorded']]], ['q', 'Eon Q shot', [['eon_q_shot', 'Solid blue'], ['eon_q_shot2', 'Solid white'], ['eon_q_shot3', 'Old glow']]], ['snd', 'Eon sounds', [['', 'Sharp'], ['_b', 'Soft']]], ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
 const P = Object.fromEntries(PICKS.map(([k, , of]) => [k, of[0][0]])); try { const k = JSON.parse(localStorage.picks || '{}'); for (const [n, , of] of PICKS) if (of.some(q => q[0] === k[n])) P[n] = k[n]; } catch {}
 const pick = (k, v) => { const q = PICKS.find(q => q[0] === k); if (!q || !q[2].some(o => o[0] === v)) return; P[k] = v; try { localStorage.picks = JSON.stringify(P); } catch {} };

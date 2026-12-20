@@ -1,12 +1,13 @@
 'use strict';
-/* The effects page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability.
+/* The effects page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability,
+   and next to it everything about how hits feel (feel() in panel.js, numbers in juice.js).
    Nothing is drawn here: it presses the keys and holds the camera, so what you see is exactly what a match shows.
-   c is what game.js lends it: w, me, ask, look(x, y, distance) and speed(n). Call step() every picture. */
+   c is what game.js lends it: w, me, ask, feel(), look(x, y, distance, ...) and speed(n). Call step() every picture. */
 window.Show = c => {
   const { el } = c;
-  const S = { key: c.me.key, what: 'q', far: .5, rate: 1 };
-  const MOVES = [['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'One after another']];
-  const LONG = { a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
+  const S = { key: c.me.key, what: 'q', far: 1, rate: 1 };
+  const MOVES = [['run', 'Run'], ['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'All']];
+  const LONG = { run: 4.4, a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
   const street = { x: c.w.map.pad0.x + 620, y: 0 }; // the open square in front of the fountain
   let dummy = null, start = 0, done = 0, turn = 0, now = 'q';
 
@@ -28,8 +29,8 @@ window.Show = c => {
     const me = c.me;
     const order = ['a', 'q', 'w', 'e', 'r'];
     now = S.what === 'all' ? order[turn++ % order.length] : S.what;
-    put(me, street.x, street.y);
-    put(dummy, street.x + apart(), street.y);
+    put(me, street.x - (now === 'run' ? 380 : 0), street.y);
+    put(dummy, street.x + apart(), street.y + (now === 'run' ? 420 : 0));
     dummy.post = { x: dummy.x, y: dummy.y };
     dummy.max = dummy.hp = 5000;
     Object.assign(dummy, { knock: null, stun: 0, up: 0, slow: 0, burn: null, marks: null, wetT: 0, dead: false });
@@ -43,6 +44,8 @@ window.Show = c => {
   /* what to press and when, in seconds after it starts */
   function plan() {
     const key = c.me.key;
+    const go = x => () => c.w.send('me', { k: 'move', x: street.x + x, y: street.y });
+    if (now === 'run') return [[.1, go(480)], [2.2, go(-380)]];
     if (now === 'a') return [[.3, () => c.w.send('me', { k: 'attack', id: dummy.id })]];
     if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.stun = 2; press('r'); }]];
     if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [1.4, () => press('q')], [2.5, () => press('q')]];
@@ -79,7 +82,8 @@ window.Show = c => {
     seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); }, 'faces'),
     el('h3', '', 'Move'), seg(MOVES, () => S.what, v => { S.what = v; turn = 0; again(); }),
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
-    el('h3', '', 'Camera'), seg([[.32, 'Close'], [.5, 'Near'], [1, 'As in a match']], () => S.far, v => { S.far = v; }));
+    el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    ...c.feel());
   box.append(top, body);
   document.body.append(box);
   ready();
@@ -88,6 +92,7 @@ window.Show = c => {
     const t = c.w.t - start, list = plan();
     while (done < list.length && t >= list[done][0]) list[done++][1]();
     if (t > lasts()) again();
-    c.look(street.x + 130 * Math.max(.6, S.far), street.y, S.far);
-  } };
+    const r = box.getBoundingClientRect(), wide = innerWidth > 700;
+    c.look(street.x + (now === 'run' ? 50 : apart() / 2), street.y + 60, S.far, wide ? r.right : 0, wide ? 0 : innerHeight - r.top);
+  }, zoom(by) { S.far = Math.min(1.6, Math.max(.3, S.far * by)); } };
 };

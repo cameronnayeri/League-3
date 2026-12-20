@@ -69,7 +69,7 @@ const EFFECTS = {
   show: { eonq: 'eon_q_release', eonblink: 'eon_e_arrive' }, // when the ability goes off, by the name it shows
   left: { eonblink: 'eon_e_left' }, // where a blink started
   hit: { eonqhit: 'eon_q_hit' }, // where it lands, by the name it shows
-  shot: { star: 'eon_q_shot' }, // what flies, by the kind of shot. Feel in the practice panel can swap this one, see PICKS in juice.js
+  shot: { star: 'eon_q_shot' }, // what flies, by the kind of shot. The effects page can swap this one, see PICKS in juice.js
   more: { star2: 'eon_q_shot2', star3: 'eon_q_shot3' },
 };
 const effectFile = (group, name, team) => EFFECTS[group][name] && EFFECTS[group][name] + (team ? '_red' : '');
