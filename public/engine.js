@@ -136,7 +136,7 @@ function World(mapSettings, opt = {}) {
     if (!CL) for (const c of w.camps) for (const team of [0, 1]) if (vis[team][cell(n, c.x, c.y)]) c.known[team] = c.up; }
   w.bushAt = (x, y) => n.bush[cell(n, x, y)] || 0;
   w.lit = (team, x, y) => { const c = cell(n, x, y); if (c < 0 || !vis[team][c]) return false; const b = n.bush[c]; return !b || inBush[team].has(b); };
-  w.sees = (team, u) => u.team === team || ( u.kind === 'building' || u.shownT > 0 || w.cheat.map || w.bare[team] || team > 1 || w.lit(team, u.x, u.y));
+  w.sees = (team, u) => u.team === team || ( u.kind === 'building' || u.shownT > 0 || u.wetT > 0 /* dripping, see Snorkel */ || w.cheat.map || w.bare[team] || team > 1 || w.lit(team, u.x, u.y));
   /* the only thing a client should ever be sent */
   w.view = team => ({ units: w.units.filter(u => w.sees(team, u)), shots: w.shots.filter(s => s.team === team || w.cheat.map || w.bare[team] || w.lit(team, s.x, s.y)), zones: w.zones.filter(z => z.team === team || w.cheat.map || w.bare[team] || w.lit(team, z.x, z.y) || (z.by && w.sees(team, z.by))) });
   if (CL) { w.client = true; w.rshots = []; w.sees = () => true; w.view = () => ({ units: w.units, shots: w.shots.concat(w.rshots), zones: w.zones }); }
@@ -199,7 +199,7 @@ function World(mapSettings, opt = {}) {
       if (killer && t.k.buff) { killer.buffs[t.k.buff] = rules.buffTime; refresh(killer); emit('buff', { u: killer, b: t.k.buff }); }
       if (t.k.boss && killer) { if (t.type === 'dragon') { w.team[killer.team].dragons++; for (const u of w.champs) if (u.team === killer.team) refresh(u); } else for (const u of w.champs) if (u.team === killer.team && !u.dead) { u.buffs.baron = rules.baronTime; refresh(u); } if (t.type === 'baron') w.team[killer.team].baron = rules.baronTime; emit('boss', { t, u: killer }); }
       if (!c.alive.length) { c.up = false; c.next = c.def.again; c.foe = null; for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false; } }
-    else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, marks: null, weakT: 0 }); spent(t, 'q'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
+    else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, weakT: 0 }); spent(t, 'q'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
       t.up = 0; if (killer) { killer.score.kills++; w.team[killer.team].kills++; give(killer, rules.bounty); learn(killer, 100 + 20 * t.level); if (rules.bounty) emit('loot', { u: killer, t, g: rules.bounty, x: t.x, y: t.y }); } emit('slain', { t, by }); }
   }
 
@@ -324,7 +324,7 @@ function World(mapSettings, opt = {}) {
   function held(u) { // knocked, lifted or stunned
     if (u.knock) { const k = u.knock, s = Math.min(k.left, (k.v || 1300) * TICK), x = u.x + k.dx * s, y = u.y + k.dy * s; if (!walkable(n, x, y)) { u.knock = null; if (k.stun) { u.stun = k.stun; emit('wall', { t: u }); if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 }); } } else { u.x = x; u.y = y; k.left -= s; if (k.left <= 0) u.knock = null; } return true; }
     if (u.up > 0) u.up -= TICK; if (u.stun > 0) { u.stun -= TICK; u.wind = null; u.cast = null; if (u.stun <= 0 && u.kind === 'champ') next(u); return true; } return false; }
-  function sick(u) { u.hit += TICK; if (u.shownT > 0) u.shownT -= TICK; if (u.weakT > 0) u.weakT -= TICK; if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null; u.slow = Math.max(0, u.slow - TICK); u.root = Math.max(0, u.root - TICK); if (u.burn) { const b = u.burn; b.left -= TICK; b.tick = (b.tick || 0) + TICK; if (b.tick >= .5) { b.tick = 0; damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 }); } if (u.burn && b.left <= 0) u.burn = null; } }
+  function sick(u) { u.hit += TICK; if (u.shownT > 0) u.shownT -= TICK; if (u.wetT > 0) u.wetT -= TICK; if (u.weakT > 0) u.weakT -= TICK; if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null; u.slow = Math.max(0, u.slow - TICK); u.root = Math.max(0, u.root - TICK); if (u.burn) { const b = u.burn; b.left -= TICK; b.tick = (b.tick || 0) + TICK; if (b.tick >= .5) { b.tick = 0; damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 }); } if (u.burn && b.left <= 0) u.burn = null; } }
 
   /* ---------- minions, the same rules as the trainer: look around every .25 s, give up after 4 s, go home when dragged out of the lane ---------- */
   function spawnWave() { const k = w.wave++; w.units = w.units.filter(u => !u.dead || u.kind === 'champ'); if (w.units.filter(u => u.kind === 'minion').length > 260) return;

@@ -1,0 +1,30 @@
+{
+ "name": "snorkel",
+ "file": "snorkel.glb",
+ "tris": 9869,
+ "trisBefore": 9520,
+ "tex": 1024,
+ "height": 175,
+ "bones": 75,
+ "clips": [
+  "attack",
+  "blast",
+  "draw",
+  "flair",
+  "idle",
+  "run",
+  "twirl",
+  "ult",
+  "wave"
+ ],
+ "events": {
+  "attack": 0.13,
+  "draw": 0.34,
+  "wave": 0.26,
+  "blast": 0.5,
+  "flair": 0.55,
+  "ult": 0.7
+ },
+ "speed": 400,
+ "note": "The snorkel swings by itself (public/dangle.js). The pistol and the sniper have their own bones. Run borrowed from Eon until she has her own"
+}

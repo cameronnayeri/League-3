@@ -121,6 +121,11 @@ PLAIN = {
     'eon.r': ('#fff7c2', '#d18a12', [('🌊', 64, 68, 120, 0, 1), ('🌟', 94, 30, 46, 0, 0)]),
     'd': ('#fffbd0', '#d6a400', [('😉', 64, 66, 104, 0, 0)]),
     'f': ('#ff8a4a', '#7a1600', [('🔥', 40, 52, 100, 0, 0), ('👟', 74, 84, 92, 0, 0)]),
+    'snorkel.passive': ('#bff3ff', '#1b78b8', [('🥽', 64, 62, 108, 0, 0), ('💧', 100, 98, 42, 0, 0)]),
+    'snorkel.q': ('#fff0a0', '#e08a14', [('💦', 34, 44, 66, 180, 0), ('🔫', 74, 74, 92, 0, 0)]),
+    'snorkel.w': ('#d6f6ff', '#1c66b8', [('🌊', 64, 66, 118, 0, 0)]),
+    'snorkel.e': ('#b9f0d8', '#127a86', [('💦', 92, 78, 78, 0, 0), ('🩴', 52, 62, 86, 24, 0)]),
+    'snorkel.r': ('#ff9a8a', '#a31f3a', [('🎯', 70, 60, 100, 0, 0), ('🔫', 38, 92, 64, 0, 1), ('💧', 102, 100, 40, 0, 0)]),
     'smokey.passive': ('#a0546e', '#22142c', [('🔥', 64, 63, 112, 0, 0)]),
 }
 
@@ -214,7 +219,7 @@ def firestorm():
 
 
 SPECIAL = {'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 for key in ORDER:
@@ -230,8 +235,8 @@ with open(os.path.join(HERE, '..', '..', '..', 'public', 'icons.js'), 'w') as f:
             "Made by people/Cameron/icons/make.py. */\nconst ICONS = {\n" + ',\n'.join(rows) + '\n};\n')
 
 if len(sys.argv) > 2:      # every picture large, then at 52 px as in the game
-    sheet = Image.new('RGB', (6 * 266, 3 * 266 + 70), '#111')
+    sheet = Image.new('RGB', (6 * 266, 4 * 266 + 70), '#111')
     for i, im in enumerate(done):
         sheet.paste(im.resize((256, 256), Image.LANCZOS), (i % 6 * 266, i // 6 * 266))
-        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i * 60 + 4, 3 * 266 + 6))
+        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i * 60 + 4, 4 * 266 + 6))
     sheet.save(sys.argv[2])

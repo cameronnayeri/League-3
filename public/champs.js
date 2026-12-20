@@ -16,6 +16,7 @@
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
+             scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
@@ -108,6 +109,40 @@ add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', hp: 580
         for (const o of oils(u)) { const d = dist(o, z) || 1, m = Math.min(1, Math.max(0, d - o.r) / d); if (d < z.r + o.r && spill(z, z.x + (o.x - z.x) * m, z.y + (o.y - z.y) * m).lit >= 0) light(u, o); } } }); } }; },
   snd: { loose: 'ash', hit: 'ashhit' }, plan: ['blade', 'boots', 'stone', 'heart', 'blade', 'vest'], ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
   look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } });
+
+/* ---------- 4. Snorkel, the pool kid with the water guns. Cameron's, brought over from cameron-legacy ---------- */
+/* st is how many shots of her R are left, stT how long she has for them, rG the wait between two */
+add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', hp: 580, hpG: 100, ad: 56, adG: 2.7, armor: 23, arG: 4.3, as: .65, asG: 2.6, ms: 330, range: 525, body: 58, regen: 3.5, wind: .18, shot: 1900,
+  passive: ['Goggles', 'Champions she hits drip water. She sees them through fog and brush for a moment.'], q: ['Squirt', 'Shoots a thin jet of water that stops on the first enemy. Press Q again for a second shot before the cooldown starts.'], w: ['Cannonball wave', 'Slaps up a curtain of water. Her abilities go further and hit harder when she shoots through it, and the sniper shot crosses the whole map. She also attacks faster while it stands.'],
+  e: ['Slip and slide', 'Dashes a short way and soaks everyone behind her.'], r: ['Super soaker', 'Three shots. A wide blast that slows, a tighter one that hurts more, then a sniper shot that hurts more the lower they are. Shot through her wave, the sniper shot crosses the whole map.'],
+  cd: { q: [7, 6.5, 6, 5.5, 5], w: [15, 14, 13, 12, 11], e: [15, 14, 13, 12, 11], r: [110, 95, 80] }, dmg: { q: ['Each shot', [15, 32, 50, 67, 85], { ad: .65 }], e: ['Splash', [60, 95, 130, 165, 200], { ad: .5 }], r: ['First shot', [80, 130, 180], { plus: .5 }], r2: ['Second shot', [120, 185, 250], { plus: .7 }], r3: ['Sniper shot', [150, 225, 300], { plus: .9, more: '20 / 25 / 30% of the health they are missing' }] },
+  kit: { pSee: ['Passive sees them for', 3, ' s'], qTime: ['Q time for the second shot', 3.5, ' s'], qGap: ['Q wait between shots', .6, ' s'], qLen: ['Q range', 1300, ' units'], qWide: ['Q width', 42, ' units'], qFast: ['Q speed', 2300, ''], wUp: ['W attack speed at rank 1', 15, '%'], wMore: ['W attack speed each rank after', 5, '%'], wLong: ['W range through it', 40, '% more'], wHurt: ['W damage through it', 15, '% more'], wTime: ['W stands for', 2, ' s'], wOut: ['W distance', 260, ' units'], wWide: ['W width', 105, ' degrees'],
+    eLen: ['E dash', 300, ' units'], eWake: ['E splash reaches back', 650, ' units'], eWide: ['E splash to each side', 30, ' degrees'], r1Len: ['R first shot range', 600, ' units'], r1Wide: ['R first shot to each side', 28, ' degrees'], r1Slow: ['R first shot slow', 40, '%'], r2Len: ['R second shot range', 800, ' units'], r2Wide: ['R second shot to each side', 12, ' degrees'], r2Slow: ['R second shot slow', 20, '%'], rLen: ['R sniper range', 2000, ' units'], rFar: ['R first two at full range', 40, '% damage'], rGap: ['R wait between shots', .75, ' s'], rTime: ['R time for all three', 8, ' s'] },
+  make: ({ w, k, dm, aim, cast, beam, zone, cone, damage, slow, march, show, move, cd, CL, dist, clamp }) => {
+    /* does a step from a to b cross one of her waves? A wave is an arc: r from its middle, half to each side of where it faces */
+    const thru = (u, ax, ay, bx, by) => w.zones.some(z => { if (z.k !== 'wet' || z.own !== u || z.done) return false; const d0 = Math.hypot(ax - z.x, ay - z.y) - z.r, d1 = Math.hypot(bx - z.x, by - z.y) - z.r; if (d0 > 0 === d1 > 0) return false; const q = d0 / (d0 - d1), x = ax + (bx - ax) * q - z.x, y = ay + (by - ay) * q - z.y; return (x * z.fx + y * z.fy) / z.r >= Math.cos(Math.min(3.14, z.half + .06)); });
+    const through = (u, dx, dy, len) => { for (let d = 0; d < len; d += 30) if (thru(u, u.x + dx * d, u.y + dy * d, u.x + dx * (d + 30), u.y + dy * (d + 30))) return true; return false; };
+    const boost = u => show(u, 'pboost', { v: 'none' }), more = u => 1 + k(u).wHurt / 100;
+    /* a shot that gets stronger on its way through the wave */
+    const wets = (u, far) => s => { const q = s.v * T; if (!s.wet && thru(u, s.x, s.y, s.x + s.dx * q, s.y + s.dy * q)) { s.wet = 1; s.len = far(s.len); boost(u); } };
+    const shots = u => u.st > 0 ? 4 - u.st : 1, empty = u => { u.st = 0; u.stT = u.rG = 0; cd(u, 'r'); };
+    return { own: 'qr', again: (u, q) => q === 'q' ? Math.max(0, u.qT) : q === 'r' && u.st > 0 ? u.stT : 0, gap: (u, q) => q === 'q' ? u.qG : q === 'r' ? u.rG || 0 : 0, note: u => u.st > 0 ? `Super soaker shot ${shots(u)} of 3` : '',
+    rate: u => u.as + (u.buffs.wave > 0 ? u.def.as * (k(u).wUp + k(u).wMore * Math.max(0, u.rank.w - 1)) / 100 : 0),
+    dealt(u, t) { if (t.kind === 'champ') t.wetT = Math.max(t.wetT || 0, k(u).pSee); }, done: u => { if (u.st > 0) empty(u); }, fatal(u) { if (u.st > 0) empty(u); return false; },
+    tick(u) { if (u.rG > 0 && (u.rG -= T) <= 0) { u.rG = 0; if (u.sbuf && u.sbuf.k === 'r') { const c = u.sbuf; u.sbuf = null; w.send(u.pid, c); } } },
+    /* how far the sniper shot will go from here, for the line on the street */
+    scope: u => through(u, u.fx, u.fy, 900) ? 9000 : k(u).rLen,
+    q(u, c) { const K = k(u), two = u.qT > 0; if (two) cd(u, 'q'); else { u.qT = K.qTime; u.qG = K.qGap; u.cd.q = 0; } show(u, 'ppump'); move(u, 'attack', .2); cast(u, aim(u, c), .2, () => { show(u, two ? 'pq2' : 'pq'); beam(u, 'squirt', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, step: wets(u, l => l + K.qLen * K.wLong / 100), hit(t, s) { show(u, 'pqhit', { v: 'splash', x: t.x, y: t.y, n: 8 }); damage(u, t, dm(u, 'q') * (s.wet ? more(u) : 1), { spell: 1 }); } }); }); },
+    w(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.buffs.wave = K.wTime; show(u, 'pw'); move(u, 'wave', .08); zone(u, 'wet', u.x + a[0] * 30, u.y + a[1] * 30, Math.max(120, K.wOut - 30), K.wTime, { fx: a[0], fy: a[1], half: K.wWide / 2 * Math.PI / 180 }); },
+    /* the water flies back from where she stops, and reaches everyone she has already slid past */
+    e(u, c) { const K = k(u), a = aim(u, c), x0 = u.x, y0 = u.y, left = march(u, a[0], a[1], K.eLen), x = x0 + a[0] * left, y = y0 + a[1] * left, seen = new Set(), v = left < 1 ? 60 : 1150; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.fx = a[0]; u.fy = a[1]; show(u, 'pe', { v: 'spray', x, y, dx: -a[0], dy: -a[1], r: K.eWake, deg: K.eWide, n: 0 }); move(u, 'flair', Math.max(.15, left / 1150));
+      u.dash = { dx: a[0], dy: a[1], left: Math.max(1, left), v, step() { const gone = (u.x - x0) * a[0] + (u.y - y0) * a[1]; cone(u, x, y, -a[0], -a[1], K.eWake, K.eWide, t => { if (seen.has(t) || (t.x - x0) * a[0] + (t.y - y0) * a[1] > gone + u.r) return; seen.add(t); damage(u, t, dm(u, 'e'), { spell: 1 }); }); } }; },
+    r(u, c) { const K = k(u), a = aim(u, c), n = shots(u); if (n === 1) { u.st = 3; u.stT = K.rTime; u.cd.r = 0; } if (n === 3) empty(u); else { u.st--; u.rG = K.rGap; }
+      if (n < 3) { const len0 = K[`r${n}Len`], deg = K[`r${n}Wide`], by = K[`r${n}Slow`] / 100; show(u, 'ppump'); move(u, 'blast', .2); cast(u, a, .2, () => { const wet = through(u, a[0], a[1], len0), len = len0 * (wet ? 1 + K.wLong / 100 : 1); if (wet) boost(u); show(u, 'pr' + n, { v: 'spray', dx: a[0], dy: a[1], r: len, deg, n });
+        cone(u, u.x, u.y, a[0], a[1], len, deg, t => { const far = clamp((Math.max(0, dist(t, u) - t.r) - 120) / Math.max(1, len - 120), 0, 1); if (by) slow(t, by, 1.5); damage(u, t, dm(u, n === 1 ? 'r' : 'r2') * (wet ? more(u) : 1) * (1 - (1 - K.rFar / 100) * far), { spell: 1 }); }); }); return; }
+      show(u, 'pr3c'); move(u, 'ult', .55); cast(u, a, .55, () => { show(u, 'pr3'); beam(u, 'snipe', a, { v: 4200, w: 50, len: K.rLen, big: 1, step: wets(u, () => 20000), hit(t, s) { const miss = [.2, .25, .3][Math.max(1, u.rank.r) - 1] * (t.max - t.hp); show(u, 'pr3hit', { v: 'splash', x: t.x, y: t.y, n: 22 }); damage(u, t, (dm(u, 'r3') + (t.kind === 'champ' ? miss : Math.min(400, miss))) * (s.wet ? more(u) : 1), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
+  snd: { loose: 'paa', hit: 'pahit' }, plan: ['blade', 'boots', 'gloves', 'fang', 'stone', 'blade'], ai: { r: ['at', 450, 0, 0, .9, 'low'], w: ['at', 520, 0, 0, .35], e: ['away', 240], q: ['lead', 1100, 2300, .2] },
+  look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

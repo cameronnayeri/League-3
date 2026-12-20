@@ -5,6 +5,8 @@ const row=(c,k,i)=>T.ROWS[c][k][i];let bad=0;const eq=(n,a,b)=>{const ok=Math.ab
 const run=(c,k,i,s,o={})=>{for(const rk of[1,3]){const t=mk(c,rk);if(o.pre)o.pre(t);const want=T.value(t.u,row(c,k,i),rk)+(o.add||0);t.w.send('me',{k,x:o.x??-200,y:2130,id:t.d.id});t.u.order={k:'stop'};let h=0;for(let n=0;n<s*60;n++){t.w.tick();t.u.order={k:'stop'};}eq(c+' '+k+' rank '+rk,(o.read||(z=>z.hit()))(t),want)}};
 run('clobber','q',0,.5,{pre:t=>{t.u.x=t.u.px=-400}});run('clobber','e',0,.7);
 run('eon','q',0,.6);run('eon','r',0,1.6);run('eon','e',0,.7,{x:-300});
+run('snorkel','q',0,.5);run('snorkel','r',0,.3,{pre:t=>{t.u.x=t.u.px=-330}});run('snorkel','e',0,.5,{pre:t=>{t.u.x=t.u.px=-160},x:400});
+{const t=mk('snorkel',3);t.u.x=t.u.px=-330;for(const i of[0,1,2]){t.d.hp=t.d.max;const want=T.value(t.u,row('snorkel','r',i),3);t.w.send('me',{k:'r',x:-200,y:2130});for(let n=0;n<50;n++){t.w.tick();t.u.order={k:'stop'}}eq('snorkel r shot '+(i+1),t.hit(),want)}}
 for(const rk of[1,3]){const t=mk('smokey',rk);t.w.send('me',{k:'q',x:-200,y:2130});t.u.order={k:'stop'};let h=0;for(let i=0;i<60&&!h;i++){t.w.tick();t.u.order={k:'stop'};h=t.hit()}eq('smokey q rank '+rk,h,T.value(t.u,row('smokey','q',0),rk))}
 {const t=mk('eon',3);const a=T.value(t.u,row('eon','w',0),3),b=T.value(t.u,row('eon','q',0),3);t.w.send('me',{k:'w',x:-200,y:2130});t.u.order={k:'stop'};for(let i=0;i<40;i++){t.w.tick();t.u.order={k:'stop'}}t.w.send('me',{k:'q',x:-200,y:2130});for(let i=0;i<40;i++){t.w.tick();t.u.order={k:'stop'}}eq('eon w pop',t.hit()-b,a)}
 for(const c in M.CHAMPS)for(const k of['passive','q','w','e','r','d','f'])T.get(mk(c,1).u,k,(u,q)=>1);console.log(bad?'BAD '+bad:'all good');

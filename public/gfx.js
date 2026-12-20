@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
+import { Dangle } from './dangle.js'; // a loose snorkel
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const RAD = Math.PI / 180, hex = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -220,7 +221,7 @@ function create(cv) {
       if (m.kind === 'recipe') inst.mats.set(o, mats(o.material.map, true, .45)); else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; inst.mats.set(o, { lit: src, flat: Array.isArray(src) ? src.map(flatOf) : flatOf(src) }); } else inst.mats.set(o, MATS.get(o.geometry)); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
-    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
+    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
     scene.add(obj); m.pool.push(inst); return inst; }
   /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs after the clip, so it works with every clip */
   const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), PQ = new THREE.Quaternion(), WQ = new THREE.Quaternion(), DQ = new THREE.Quaternion(), S3 = new THREE.Vector3(), TO = new THREE.Vector3(), down = b => { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); };

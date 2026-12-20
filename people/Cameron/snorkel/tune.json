@@ -1,0 +1,22 @@
+{
+  "height": 175, "tex": 1024, "speed": 400,
+  "tube": { "joints": [[0.110, -0.085, 0.772], [0.121, -0.056, 0.822], [0.132, -0.026, 0.867], [0.142, 0.003, 0.910], [0.152, 0.030, 0.951], [0.1615, 0.0545, 0.990]], "cuts": [0.12, 0.24, 0.36, 0.48] },
+  "hidden": [[[-0.06, -0.12, 0.81], [-0.01, -0.07, 0.875]], [[0.01, -0.12, 0.81], [0.06, -0.07, 0.875]]],
+  "pistol": { "size": 56, "tex": 512, "hold": [0, 0.19, 0.17], "fit": ["attack", 2], "at": [0, 0, 0], "rot": [0, 0, 0], "tip": [0, -0.5, 0.35] },
+  "sniper": { "size": 150, "tex": 512, "grip": [-0.038, 0.235, 0.09], "front": [-0.038, 0.02, 0.07], "fit": ["ult", 45], "tip": [-0.038, -0.5, 0.222], "back": { "at": [0, 17, 98], "lean": 52, "mid": [-0.07, 0.0, 0.17] } },
+  "clips": {
+    "idle": { "from": "Idle1", "loop": 0.4 },
+    "twirl": { "from": "Gunplay", "bend": [{ "bone": "armR", "turn": [0, -26, 0], "when": [1.2, 2.1] }, { "bone": "handR", "turn": [0, -34, 0], "when": [1.2, 2.1] }] },
+    "attack": { "from": "Shooting", "cut": [0.1, 0.85] },
+    "draw": { "from": "Drawing_Gun" },
+    "wave": { "from": "Drawing_Gun", "cut": [0.36, 1.1] },
+    "blast": { "from": "Gunplay", "cut": [0.6, 1.75], "bend": [{ "bone": "armR", "turn": [0, -26, 0], "when": [1.2, 2.1] }, { "bone": "handR", "turn": [0, -34, 0], "when": [1.2, 2.1] }] },
+    "ult": { "from": "Gunplay1", "cut": [0.83, 1.95], "turn": -8.5, "sniper": "hands" },
+    "flair": { "from": "Flair", "loop": 0.1, "back": { "lean": 80, "at": [0, 17, 116] } },
+    "run": { "from": "eon.glb", "loop": 0.1 }
+  },
+  "props": { "pistol": { "always": 1 } },
+  "shown": { "draw": { "pistol": [[0.34, 99]] }, "ult": { "pistol": [] }, "flair": { "pistol": [] } },
+  "loose": ["sniper"],
+  "events": { "attack": 0.13, "draw": 0.34, "wave": 0.26, "blast": 0.5, "flair": 0.55, "ult": 0.7 }
+}
