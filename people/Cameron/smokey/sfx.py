@@ -1,12 +1,13 @@
-"""Smokey's sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/smokey.sfx.
+"""Champion sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/<champ>.sfx.
+Run: python3 sfx.py (Smokey) or python3 sfx.py clobber.
 
-The takes go in people/Cameron/art/smokey/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
+The takes go in people/Cameron/art/<champ>/sfx/ and stay off GitHub: ElevenLabs lets them be used inside a
 game, not handed out as loose sound files. Name them after the sound, with a number for more than one take
 (ignite1.wav, ignite2.wav). The game picks one at random. Run: python3 sfx.py
 
 The pack is: 4 bytes (length of the list), the list as JSON { rate, at: { name: [start, length] } }, then
 16 bit sound, one channel."""
-import glob, json, os, struct, wave
+import glob, json, os, struct, sys, wave
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
 db = lambda v: 10 ** (v / 20)
@@ -33,10 +34,14 @@ def shot(x, want):
 def loop(x, s=.35):  # the end melts into the start, so it never clicks
     n = int(SR * s); k = np.linspace(0, np.pi / 2, n); y = x[:-n].copy(); y[:n] = x[:n] * np.sin(k) + x[-n:] * np.cos(k); return press(y / abs(y).max(), db(-13))
 
+CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
+LEVEL = {  # how hard each sound hits, in dB under the highest spike
+    'smokey': lambda n: -13 if n.startswith('ash') else -10,
+    'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -10}[CHAMP]
 at, out, p = {}, [], 0
-for f in sorted(glob.glob(os.path.join(HERE, '../art/smokey/sfx/*.wav'))):
-    n = os.path.basename(f)[:-4]; x = load(f); x = loop(x) if 'loop' in n else shot(x, db(-13 if n.startswith('ash') else -10)); at[n] = [p, len(x)]; p += len(x); out.append(x)
+for f in sorted(glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))):
+    n = os.path.basename(f)[:-4]; x = load(f); x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n))); at[n] = [p, len(x)]; p += len(x); out.append(x)
     print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
 head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
-with open(os.path.join(HERE, '../../../public/assets/smokey.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
+with open(os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'), 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
 print(f'{os.path.getsize(f.name) // 1024} KB')

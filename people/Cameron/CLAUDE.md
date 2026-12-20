@@ -40,12 +40,12 @@ Move this into the shared file when it goes into `main`.
 ## Smokey's files
 
 - `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips, `trim.py` cuts and packs the clips, `icons.py` draws the ability pictures. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
-- `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx`. The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
+- `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx` (`python3 sfx.py clobber` does Clobber's). The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
 - The raw files are on nobody's GitHub. To build him again, put `smokey.fbx` (the Tripo export), `Smoking.fbx`, `Shooting_Gun.fbx` and `Happy_Idle.fbx` in `people/Cameron/art/smokey/`.
 
 ## Clobber's files
 
-- `public/assets/sfx/`: Cameron's recorded sounds, trimmed and mono. `punch1` to `punch9` for hits, `grab` for E, `swish1` and `swish2` for W, `whiff1` and `whiff2` for a Q that misses, `dodge` for a W that dodges. `REC` in `sound.js` says which go where; the server serves every `.wav` in that folder. If one cannot load, the old made sound plays instead.
+- `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit, Q jab, R flurry), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 512 pixels, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -58,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Clobber has all new sounds made with ElevenLabs, packed in public/assets/clobber.sfx. His R leap and attack windup have their own sounds now. The old recorded punch and swoosh files are gone
 - 2026-12-20: Smokey's E lights his W oil if he dashes over it, and orange sparks fly off his boots just before the dust
 - 2026-12-20: Smokey has Cameron's own sounds for every ability, plus two new ones: fire that keeps burning out loud and a small one when somebody catches fire
 - 2026-12-20: Smokey's E dash is 200 units, was 330

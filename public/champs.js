@@ -52,13 +52,13 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
       u.dash = { dx: a[0], dy: a[1], left: far, v, step() { if (u.dash.left > .01) return; cast(u, way(), K.eWait, slam); u.cast.step = () => { const b = way(); u.fx = b[0]; u.fy = b[1]; }; } }; },
     /* only the server plays this one, it knows who is in the air */
     r(u, c) { if (CL) return false; const K = k(u), far = q => Math.hypot(q.x - c.x, q.y - c.y), P = prey(u).sort((a, b) => far(a) - far(b)), t0 = P[0]; if (!t0) { if (air(u)) u.early = { c, t: w.t }; return false; } const held = P.filter(t => dist(t, t0) < 450), a = aim(u, t0), x = u.x, y = u.y, all = K.rTime + .3, num = Math.max(1, Math.round(K.rHits)), gap = Math.min(a[2], 185); let n = 0, down = false;
-      put(u, t0.x - a[0] * gap, t0.y - a[1] * gap); show(u, 'rush', { v: 'blink', x2: x, y2: y }); for (const t of held) { t.knock = null; lift(t, all); } u.inv = all + .05;
+      put(u, t0.x - a[0] * gap, t0.y - a[1] * gap); show(u, 'leap', { v: 'blink', x2: x, y2: y }); for (const t of held) { t.knock = null; lift(t, all); } u.inv = all + .05;
       cast(u, a, all, () => { const S = new Set(held.filter(t => !t.dead)), at = [...S][0] || u; hits(u, at.x, at.y, 230, t => S.add(t)); show(u, 'slam', { v: 'blast', x: at.x, y: at.y, r: 230, tint: '#ff9d3c' }); for (const t of S) { if (held.includes(t)) t.up = 0; hurts(u, t, dm(u, 'r2')); up(u, 1); stun(t, .5); } u.inv = 0; next3(u); });
       u.cast.step = q => { const live = held.filter(t => !t.dead && w.champs.includes(t)), t = live[0]; if (!t) { u.cast = null; u.inv = 0; return next3(u); } const d = dist(t, u) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d;
         for (const o of live) if (o !== t && dist(o, t) > 90) { const e = dist(o, t), s = 1500 * T; tug(o, (t.x - o.x) / e * s, (t.y - o.y) / e * s); }
         while (n < num && q.t >= n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
-  snd: { wind: 'blade', swing: 'glove' }, plan: ['blade', 'boots', 'heart', 'gloves', 'vest', 'fang'], ai: { r: ['at', 800], q: ['at', 230], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
+  snd: { wind: 'windup', swing: 'glove' }, plan: ['blade', 'boots', 'heart', 'gloves', 'vest', 'fang'], ai: { r: ['at', 800], q: ['at', 230], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
   look: { attack: ['attack', 'hook'], hold: 'barrage' } });
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
