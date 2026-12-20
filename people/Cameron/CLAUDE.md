@@ -32,7 +32,7 @@ Move this into the shared file when it goes into `main`.
 
 ## Clobber's files
 
-- `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 512 pixels, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
+- `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 
 ## Needs from others
 
@@ -42,6 +42,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Cleaned up Clobber's picture: no more stray colours on his hair, gloves and coat
 - 2026-12-19: Clobber has his real painted picture
 - 2026-12-19: Clobber: R only works on a stunned champion (uppercut, or Haymaker into a wall), it no longer resets Q's cooldown, and E is a 170 dash with a much narrower slam
 - 2026-12-19: No sound when you cancel a basic attack
