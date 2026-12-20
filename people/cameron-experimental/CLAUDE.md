@@ -1,6 +1,6 @@
 # cameron-experimental's CLAUDE.md
 
-A side branch of `Cameron`, started on 2026-12-20 from commit d42dac7. Read `people/Cameron/CLAUDE.md` too: how Cameron works, his champions and his files are all in there and still count. Keep that file as it is on this branch, so going back into `Cameron` never clashes.
+A side branch of `Cameron`, started on 2026-12-20 from commit d42dac7, with everything up to e2fb7c2 merged in. Read `people/Cameron/CLAUDE.md` too: how Cameron works, his champions and his files are all in there and still count. Keep that file as it is on this branch, so going back into `Cameron` never clashes.
 
 ## What this branch is for
 
@@ -18,6 +18,7 @@ Cameron tries it and says what stays.
 ## What is different on this branch
 
 - `public/hud.js` is new: pings, aiming shapes, teammates, buffs, the going home and coming back bar, the score table. `game.js` calls it, it knows no rules.
+- Its styles are in `public/ui.css` under On this branch.
 - In a champion's block, `show` gives the shape of each ability for aiming. A new champion needs it, the guide at the top of `champs.js` says how.
 - New events: `help` (you helped with a kill), `recap` (what killed you), `first` (first wave). `slain` also carries `first`, `multi`, `spree`, `end` and `ace`.
 - New command `undo` for the shop. New message `ping`, sent by the server to your own side only, at most five in a row.
@@ -28,6 +29,7 @@ Cameron tries it and says what stays.
 
 Newest first.
 
+- 2026-12-20: Brought in Cameron's new menus (his branch at e2fb7c2). Everything here now uses their look, his champion portraits (little map, teammates, scores) and item pictures
 - 2026-12-20: Pings for your own side. Hold G (or Alt and click) and pull toward Danger, On my way, Need help or Enemy missing, or let go for Look here. V is Danger at once. They show on the street, on the little map and with a sound
 - 2026-12-20: New option: hold an ability key to see its real size on the street, let go to use it, right click to cancel. Off by default
 - 2026-12-20: Helping with a kill counts. Everyone who hurt them in the last 10 seconds shares half the kill gold and gets experience, and a kill by a tower or a minion goes to whoever hurt them last

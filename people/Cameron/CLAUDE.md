@@ -18,35 +18,13 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
-The main link is the 3D game. Four champions: Clobber, Eon and, only on this branch so far, Smokey and Snorkel. Everything up to the merge of 2026-12-19 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+The main link is the 3D game with four champions: Clobber, Eon, Smokey and Snorkel. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
 
-Move this into the shared file when it goes into `main`.
-
-- Clobber's new R, the Haymaker you can aim after the dash, and damage from the combo (top of the log).
-- In a champion's block, `need` says why an ability cannot be used yet and `lit` lights its button up. The command `aim` moves `u.swing`, so an ability can follow the cursor after the key is pressed. `look.hold` is a move that loops while a champion is untouchable, with gloves flying around.
-- The boxing ring is gone from `public/world.js`.
-
-- Smokey, the third champion. In `look`, `rest` lists moves for standing around, `spin` is a move that follows a `spill` zone, `shot` changes how basic attacks look.
-- `public/fro.js`: springy hair. Any model with the bones froTop, froBack, froFront, froL and froR under the head gets it by itself, in the game and the lab. The feel is in `FEEL` at the top.
-- `public/dangle.js`: a loose tube that wobbles. Any model with the bones snorkel0, snorkel1 and so on gets it by itself, in the game and the lab. The feel is in `FEEL` at the top.
-- Snorkel, the pool kid, is the fourth champion (`snorkel`). Her Q and passive are the ones from `cameron-legacy`, W, E and R have changed since. Clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `whistle` (W), `blast` (E, one hand), `soak` (first two shots of R, sniper in both hands), `ult` (sniper shot) and `flair` (breakdance). The bones `pistoltip` and `snipertip` say where the water comes out.
-- Water is in `world.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
-- `test/snorkel-online.js` plays her over a slow line. `netcheck.js` counts the enemy's shots as yours, so give it an enemy who fights up close.
-- Her sounds are ElevenLabs recordings in `public/assets/snorkel.sfx`: `paa` (basic attack) and `pe` (E) have two takes that take turns, `pq` (the second shot is the same one, a bit higher), `pqhit` (Q lands), `pw` (whistle), `pmope` (on each champion the whistle slows), `pehit` (E lands), `pr1`, `pr2`, `pr3c`, `pr3`, `pr3hit`. Packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). `pahit` and `ppump` are still made by the page. Cameron has picked all the others. The ElevenLabs flow is called League 3 - Snorkel sounds.
-- Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of his R is wet and when it burns, and both the rules and the drawing use it.
-- A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). His cigarette smokes from there.
-
-- Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
-
-- `public/bath.js`: the bathhouse behind the menu. Shapes, pictures and light are all made in there, `menu()` in `world.js` puts the champions in. New champions show up by themselves. In `gfx.js`, an item with `flip` is drawn upside down under the floor, right after the same item the normal way up: that is the reflection in the wet floor.
-- Ability pictures are 128 pixels and all come from `people/Cameron/icons/make.py` (Fluent Emoji, MIT).
-- Interface sounds are in `public/assets/ui.sfx`: `toss`, `coin`, `loot` (gold for killing a player), `dead`, `back`. Made with ElevenLabs, packed with `python3 sfx.py ui`.
-- M opens and closes the menu, also in full screen. The site runs on plain http, so the browser keeps Esc for itself there.
-- The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
+Nothing. Everything is in `main` since 2026-12-20 and described in the shared file. New differences go here until the next merge.
 
 ## Smokey's files
 
@@ -73,7 +51,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Cameron goes into main: Smokey, Snorkel, the new menus and testing tools, the bathhouse home screen, faster coins and all new sounds. The shared CLAUDE.md describes it
 - 2026-12-20: Snorkel's Q landing, whistle, slowed sound and E landing are Cameron's picks. The E landing is deeper
+- 2026-12-20: All menus are new: white panels, square corners and one color per job (green go, yellow gold, red enemy or stop, blue your team, orange testing tools). The shop, scores, tools and menu open from a strip on the left, items have pictures, your own health bar is green, and the testing tools (O) start closed. The workshop pages match. The look is in public/ui.css
 - 2026-12-20: Snorkel's Q reaches 970 (was 1300) and all three shots of her R reach 1310 (was 2000)
 - 2026-12-20: Snorkel's basic attack, Q, whistle, E, second R shot and sniper aim have Cameron's picked sounds. Champions slowed by her whistle make a sad little sound, and that one and the E landing are first tries
 - 2026-12-20: Snorkel's W is a lifeguard whistle that slows everyone around her, and her E fires a blob of water that slows and throws her backward. All three shots of her R come out of the sniper and reach 2000. The wave and the slide are gone
