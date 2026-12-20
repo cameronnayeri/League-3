@@ -73,6 +73,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's Q reaches 970 (was 1300) and all three shots of her R reach 1310 (was 2000)
 - 2026-12-20: Snorkel's W is a lifeguard whistle that slows everyone around her, and her E fires a blob of water that slows and throws her backward. All three shots of her R come out of the sniper and reach 2000. The wave and the slide are gone
 - 2026-12-20: Snorkel's first R shot, sniper shot and sniper hit have Cameron's picked ElevenLabs sounds
 - 2026-12-20: Snorkel is in the game with her own model. Her abilities and numbers are the old ones: two shot Q, a wave that makes shots stronger, a slide that splashes backward, and an R with two blasts and a sniper shot. Her snorkel wobbles by itself
