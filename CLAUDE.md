@@ -78,7 +78,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
 - `public/ui.css` is the look of every menu, in the game and in the workshop (`lab.html`). Plain and utilitarian: flat white panels, no rounded corners, no decoration. Each color has one job, listed at the top of the file, and whatever is picked is black. `page.html` has only the layout now. The typeface is Overpass (OFL).
 - A new champion needs a picture for the menus, `public/assets/face/<key>.jpg`, 176 pixels square, cut from a screenshot of the home screen. A new item needs `public/assets/item/<key>.svg` and its key in `ART` in `game.js`. Without one it shows two letters.
-- Tab opens and closes the testing tools, and the browser remembers if they were open. O opens and closes the scores. An item's color in the shop comes from what it gives (`kindOf` in `game.js`).
+- O opens and closes the testing tools, and the browser remembers if they were open. An item's color in the shop comes from what it gives (`kindOf` in `game.js`).
 
 ## Champions, effects and sounds
 

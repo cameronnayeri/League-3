@@ -27,6 +27,7 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - Match sounds are Cameron's picked ElevenLabs takes in `public/assets/game.sfx`, packed by `python3 sfx.py game` from `people/Cameron/art/game/sfx/` (kept off GitHub): `no`, `buy` (3 takes), `level`, `recall`, `home` (2), `win`, `die`, `fall` (3), `buffember` and `buffflow` (the buff sound is split by buff), `blink`, `rush`, `wall`, `thump`, `fire` (3), `tower`, `warn`, `tick`, `growl` (5), `roar`, `miss` (2). The ElevenLabs flow is League 3 - Game sounds.
 - Snorkel's `pahit` and `ppump` (3 takes) are recorded too, in `snorkel.sfx`.
 - `hurt`, `crash` (someone else dies) and `pew` (minion shot) are in `game.sfx` too. Every match sound is recorded now. `hurt`, `crash`, `blink`, `pew` (2 takes) and `tick` are layered mixes Cameron picked: single ElevenLabs elements (crackle, sting, glass, chime, sparkle, whoosh, click) plus a sub drop made in code, stacked on the hit.
+- Tab opens and closes the testing tools and O opens and closes the scores (on `main` it is the other way round, with Tab held for scores).
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
 ## Smokey's files
@@ -55,6 +56,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The Tab and O swap is written in this branch's notes, not the shared file, until it goes into main
 - 2026-12-20: Tab opens and closes the testing tools, O opens and closes the scores (they swapped). Scores are no longer held down
 - 2026-12-20: Minion shots and minion hits are about a quarter as loud
 - 2026-12-20: Getting hurt, kills, blink, minion shots and minion hits use Cameron's picked layered mixes: hurt is crackle and sting with a glitch under it, a kill adds glass and a reward chime, blink adds a chime and a whoosh, minion hits are a quiet click on a soft sub
