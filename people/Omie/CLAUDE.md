@@ -25,6 +25,8 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 Eon is the first finished character and the example for the others: model, scarf, bow, idle, run, attack, blink and ultimate, all playable in the lab. Waiting for Omie's word on how he feels in motion. After that: lighter colours so he reads at game size, then his kit in engine.js and gfx.js in the real game.
 
+Next big thing: the map becomes a Japanese city. Lanes are streets, the jungle is alleys, walls are buildings, brush becomes smog. Only planned so far.
+
 ## Needs from others
 
 Nothing.
@@ -33,6 +35,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: people/Omie/ANIMATION.md explains how to merge, correct and add to Mixamo clips, written so any AI can follow it
 - 2026-12-19: Eon's model and his pictures are on the branch, as the style to match. Old attempts are gone: the Scout, the test dummy, and the notes about realistic models
 - 2026-12-19: Each character can have a file in tools/blender/tune/ that fixes shape, feet and posture, adds a scarf and a bow, and holds hand made moves as key poses. Eon has his own idle, shot, blink and ultimate (Q, E, R in the lab's Play tab). Scarves swing by themselves in gfx.js
 - 2026-12-19: Play tab in the lab: click an enemy minion to attack it, minions have health and come back, and finished models fire arrows too. Fixed animated models coming out 100 times too small in prep
