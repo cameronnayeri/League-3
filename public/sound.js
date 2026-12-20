@@ -30,7 +30,6 @@ const S={
  level:[1,1,0.34,0.4,(c,o)=>{for(const[t,f]of[[0,392],[.09,494],[.18,587],[.27,784]]){osc(c,o,{t,a:.006,f,d:.4,g:.4,type:'triangle'});hiss(c,o,{t,f:f*6,q:5,d:.06,g:.2})}}],
  buy:[0.5,2,0.3,0.1,(c,o)=>{thud(c,o,{f:200,d:.07,g:.8});coin(c,o,.03,1300,.7);hiss(c,o,{f:900,q:1,d:.06,g:.7})}],
  no:[0.16,1,0.14,0,(c,o)=>{osc(c,o,{f:210,d:.05,g:.7,type:'triangle'});osc(c,o,{t:.06,f:165,d:.08,g:.7,type:'triangle'})}],
- slip:[0.16,2,0.24,0.03,(c,o,v)=>{hiss(c,o,{f:800*v,to:380,q:2,d:.045,g:1});hiss(c,o,{t:.05,f:500,to:260,q:2,d:.06,g:.8})}],
  recall:[6,1,0.16,0.4,(c,o)=>{for(const f of[220,330,440])osc(c,o,{a:4,f,to:f*1.5,bend:5.6,d:1.8,g:.3,vib:3});hiss(c,o,{a:5,f:500,to:3400,q:3,d:.8,g:.6})}],
  home:[1,1,0.42,0.4,(c,o)=>{hiss(c,o,{f:5000,to:500,q:1,d:.5,g:1});osc(c,o,{f:880,to:440,d:.4,g:.4,type:'triangle'})}],
  growl:[0.8,2,0.66,0.2,(c,o,v)=>{const l=low(c,o,900);osc(c,l,{a:.05,f:96*v,to:72*v,bend:.5,d:.5,g:1,type:'sawtooth',vib:20,vr:27});hiss(c,l,{a:.05,f:500,to:260,q:.8,d:.45,g:.9})}],

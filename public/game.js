@@ -58,7 +58,7 @@ function react(e) { const mine = e.u === me, S = Snd.play;
     case 'catch': if (!mine) return; S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12)); ring(e.c.x, e.c.y, w.circle(me), 'yel'); fx.push({ k: 'num', x: e.c.x, y: e.c.y, z: 110, s: '+' + Math.round(e.g), c: 'gold', t: 0 }); pops(e.c.x, e.c.y, 40, 8, .9, 260); flash.gold = .3; return;
     case 'toss': if (e.c.own === me) { S('toss', e.c); if (e.keep >= 1) fx.push({ k: 'num', x: e.c.x0, y: e.c.y0, z: 90, s: '+' + Math.round(e.keep), c: 'mut', t: 0 }); } return;
     case 'miss': if (mine) { S('miss', e.c); ring(e.c.x, e.c.y, w.circle(me), 'red', 'shrink'); } return;
-    case 'no': if (mine) { say(e.s, 'red'); S('no'); } return; case 'cancel': if (mine) { say('Cancelled. You moved too early', 'red'); S('slip'); } return;
+    case 'no': if (mine) { say(e.s, 'red'); S('no'); } return; case 'cancel': if (mine) { say('Cancelled. You moved too early', 'red'); } return;
     case 'blocked': if (mine && !(flash.blk > 0)) { flash.blk = 1; say('That building is protected. Break the one in front first', 'yel'); S('no'); } return;
     case 'buy': if (mine) { S('buy'); shop(shopOpen); bar(); } return; case 'rank': if (mine) { S('buy', null, 1.2); bar(); say(`${CHAMPS[me.key][e.a][0]}, rank ${me.rank[e.a]}`); } return;
     case 'level': if (mine) { S('level'); ring(me.x, me.y, 200); say(`Level ${me.level}. Shift and an ability key to learn it`); bar(); } return;
