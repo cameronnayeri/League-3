@@ -156,6 +156,14 @@ shot2 = [
     dust(1.3, 18, .2),
     arrow('fin', INK, '2F8DF0', 'A6E4FF', 5.4),
 ]
+# a painted picture in full colour, cut out with tools/fx-cut.js. long: how long it is, wide: how wide the whole picture is, front: where the tip sits
+def painted(pic, wide, long, front=2.5): return [
+    light('Glow', stay=True, scale=still(3.2), tex='glow', draw=look(CAMERA, BLUE, 45)),
+    trail('Trail', BLUE, .9, 9, 130, z=front - long * .75, back=.1),
+    dust(1.2, 20, .17),
+    paint('Picture', stay=True, loc=at(z=front - long / 2), rot=turned(90), scale=still(wide, long), tex=pic, draw=look(FLAT, WHITE)),
+]
+shot3, shot4, shot5 = painted('night', 4.4, 10.0), painted('brush', 3.0, 8.0), painted('comet', 3.2, 7.2)
 release = [
     light('Glow', life=9, scale=grow(2.4, 3.2), tex='glow', fadeout=8, draw=look(CAMERA, BLUE, 90, DEEP)),
     light('Flare', life=8, scale=grow(3.4, .8), tex='flare', fadeout=5, draw=look(TURNING, SKY, 200, BLUE)),
@@ -190,7 +198,7 @@ arrive = [
 def xml(k, v):
     inner = ''.join(xml(*i) for i in (v.items() if isinstance(v, dict) else v)) if isinstance(v, (dict, list)) else str(round(v, 4) if isinstance(v, float) else v)
     return f'<{k}>{inner}</{k}>'
-for name, nodes, end in (('eon_q_release', release, 30), ('eon_q_shot', shot, 60), ('eon_q_shot2', shot2, 60), ('eon_q_hit', hit, 40), ('eon_e_left', left, 60), ('eon_e_arrive', arrive, 40)):
+for name, nodes, end in (('eon_q_release', release, 30), ('eon_q_shot', shot, 60), ('eon_q_shot2', shot2, 60), ('eon_q_shot3', shot3, 60), ('eon_q_shot4', shot4, 60), ('eon_q_shot5', shot5, 60), ('eon_q_hit', hit, 40), ('eon_e_left', left, 60), ('eon_e_arrive', arrive, 40)):
     if ONLY and name not in ONLY: continue
     draft, out = (os.path.normpath(os.path.join(OUT, name + e)) for e in ('.efkproj', '.efkefc'))
     tree = xml('Root', {'Name': 'Root', 'Children': [('Node', n) for n in nodes]}) + f'<ToolVersion>1.80.8</ToolVersion><Version>3</Version><StartFrame>0</StartFrame><EndFrame>{end}</EndFrame><IsLoop>True</IsLoop>'

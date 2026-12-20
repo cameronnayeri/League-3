@@ -11,9 +11,9 @@
 */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
+const redden = require('./redden.js');
 
 const FOLDER = path.join(__dirname, '..', 'public', 'fx');
-const CORAL = 8; // the hue blue turns into, 0 to 360
 
 function findEditor() {
   if (process.env.EFFEKSEER) return process.env.EFFEKSEER;
@@ -69,19 +69,11 @@ function read(file) {
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xml = list => list.map(n => `<${n.name}>${n.value === null ? '' : escape(n.value)}${xml(n.children)}</${n.name}>`).join('');
 
-/* Blue, cyan and violet become shades around coral, as bright as before. White, grey and other colours stay */
-function redden([r, g, b]) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), range = max - min;
-  if (!range || max !== b) return [r, g, b];
-  const hue = 240 + 60 * (r - g) / range;
-  const coral = (CORAL + (hue - 205) * -.3 + 360) % 360; // cyan side turns orange, violet side turns pink
-  const part = n => { const k = (n + coral / 60) % 6; return max - range * Math.max(0, Math.min(k, 4 - k, 1)); };
-  return [part(5), part(3), part(1)].map(Math.round);
-}
-
 /* A part the editor left out of the file is 255, which is what it means there */
 function recolour(list) {
   for (const node of list) {
+    /* a picture in full colour has its own red copy, <name>_red.png */
+    if (node.name === 'ColorTexture' && node.value) { const red = node.value.replace('.png', '_red.png'); if (fs.existsSync(path.join(FOLDER, red))) node.value = red; continue; }
     const part = name => node.children.find(c => c.name === name);
     const isColour = node.children.length && node.children.every(c => /^([RGBA]|ColorSpace)$/.test(c.name));
     if (!isColour) { recolour(node.children); continue; }

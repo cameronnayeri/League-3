@@ -23,6 +23,10 @@ End every prompt with: `single isolated shape, centered, white and grey gouache 
 
 Make the arrow first. Once one looks right, use it as the style reference (`--sref` with its link) for all the others, so they look painted by the same hand. Check that the tip points up.
 
+### Pictures in full colour
+
+A finished painting on a plain background can also be used as it is, colours included. `node tools/fx-cut.js picture.png name --nose x,y --tail x,y --side 60` cuts it out, turns it and makes the red copy (`name_red.png`). `painted()` in `tools/fx-make.py` builds a shot from it. Use the full size picture, not a screenshot.
+
 ## The editor loop
 
 1. Start the game with `npm start` and open http://localhost:8787/?effects.
