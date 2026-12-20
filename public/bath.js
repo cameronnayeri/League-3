@@ -6,7 +6,7 @@
    Light is painted into the corners of every shape by lit(), from the list LAMPS. Nothing here is lit by the computer while it runs. */
 (root => {
 const WALL = 700, RIM = [150, 190], WATER = 24, MX = [-640, 920], MZ = [112, 486]; // the painting
-const LAMPS = [-620, -206, 0, 206, 620].map((x, i) => ({ x, y: 205, z: i === 2 ? 392 : 372 }));
+const LAMPS = [-620, -206, 0, 206, 620].map((x, i) => ({ x, y: 205, z: i === 2 ? 384 : 366 }));
 const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 /* ---------- pictures, small on purpose so the pixels show ---------- */
@@ -87,12 +87,12 @@ function build(R, { Geo, hex, rng, pool }) {
   /* ---------- things people left around ---------- */
   const staves = i => i % 2 ? PALE : mixc(PALE, WOOD, .45), hoop = C('#6f452f');
   const bucket = (v, x, y, z, s = 1, o = {}) => { round(v, x, y, [[z, 20 * s], [z + 8 * s, 21 * s]], PALE, { n: 12, tint: staves, ...o }); round(v, x, y, [[z + 8 * s, 21.8 * s], [z + 12 * s, 22.2 * s]], hoop, { n: 12, ...o }); round(v, x, y, [[z + 12 * s, 21.6 * s], [z + 24 * s, 23 * s]], PALE, { n: 12, tint: staves, ...o }); round(v, x, y, [[z + 24 * s, 23.8 * s], [z + 28 * s, 24 * s]], hoop, { n: 12, ...o }); round(v, x, y, [[z + 28 * s, 23.4 * s], [z + 33 * s, 24 * s]], PALE, { n: 12, tint: staves, lid: o.full || C('#8a5f42'), lidZ: z + (o.full ? 26 : 20) * s, ...o }); };
-  for (const [x, z] of [[-322, 0], [-272, 0], [-222, 0], [-297, 33], [-247, 33], [-272, 66]]) bucket(room.plain, x - 22, 112, z, 1, { off: x });
+  for (const [x, z] of [[-322, 0], [-272, 0], [-222, 0], [-297, 33], [-247, 33], [-272, 66]]) bucket(room.plain, x + 4, 112, z, 1, { off: x });
   bucket(room.plain, -520, 40, 0, 1.1);
   const stool = (x, y) => { box(room.beam, x - 24, y - 14, 18, x + 24, y + 14, 24, PALE, 64); box(room.beam, x - 20, y - 12, 0, x - 14, y + 12, 18, WOOD, 64); box(room.beam, x + 14, y - 12, 0, x + 20, y + 12, 18, WOOD, 64); }; for (const [x, z] of [[452, 0], [502, 0], [552, 0], [477, 33], [527, 33], [502, 66]]) bucket(room.plain, x, 112, z, 1, { off: x }); stool(640, 90); stool(-560, 108);
   for (const [x, c] of [[-120, '#f4efe6'], [92, '#f4efe6'], [520, '#dfe6f5']]) { box(room.plain, x - 24, 160, 42, x + 24, 184, 49, C(c), 0); box(room.plain, x - 22, 161, 49, x + 22, 183, 56, C(c), 0); box(room.plain, x + 6, 159, 42.5, x + 11, 160, 55, C('#4a62c0'), 0); }
   /* the milk fridge, and the lucky cat on top of it */
-  const FX = 292, FY = 98; box(room.plain, FX - 38, FY - 26, 0, FX + 38, FY + 30, 8, C('#3a3f63'), 0); box(room.plain, FX - 40, FY - 28, 8, FX + 40, FY + 30, 138, C('#d7dcec'), 0); face(room.sign, [FX - 38, FY - 29, 112], [76, 0, 0], [0, 0, 24], [SG(3)[0], .28, SG(3)[1], .72], [1.2, 1.2, 1.2]); const bright = (o, a, b, c) => { const p = [o, o.map((v, i) => v + a[i]), o.map((v, i) => v + a[i] + b[i]), o.map((v, i) => v + b[i])]; for (const m of [0, 1, 2, 0, 2, 3]) put(room.glow, p[m], NO, c); };
+  const FX = 272, FY = 98; box(room.plain, FX - 38, FY - 26, 0, FX + 38, FY + 30, 8, C('#3a3f63'), 0); box(room.plain, FX - 40, FY - 28, 8, FX + 40, FY + 30, 138, C('#d7dcec'), 0); face(room.sign, [FX - 38, FY - 29, 112], [76, 0, 0], [0, 0, 24], [SG(3)[0], .28, SG(3)[1], .72], [1.2, 1.2, 1.2]); const bright = (o, a, b, c) => { const p = [o, o.map((v, i) => v + a[i]), o.map((v, i) => v + a[i] + b[i]), o.map((v, i) => v + b[i])]; for (const m of [0, 1, 2, 0, 2, 3]) put(room.glow, p[m], NO, c); };
   bright([FX - 33, FY - 28.6, 16], [66, 0, 0], [0, 0, 90], C('#bfe4ff')); for (let r = 0; r < 3; r++) { const z = 19 + r * 30; bright([FX - 33, FY - 29, z - 3], [66, 0, 0], [0, 0, 3], C('#7f8fb8')); for (let i = 0; i < 6; i++) { const x = FX - 30 + i * 10.4, c = [['#ffffff', '#3f6fe0'], ['#c99063', '#7a4a2e'], ['#ffd3de', '#d9486a']][(i + r) % 3].map(C); bright([x, FY - 29.4, z], [7.4, 0, 0], [0, 0, 15], c[0]); bright([x + 1.6, FY - 29.4, z + 15], [4.2, 0, 0], [0, 0, 5], c[0]); bright([x + 1.2, FY - 29.6, z + 19], [5, 0, 0], [0, 0, 3.4], c[1]); } }
   bright([FX - 33, FY - 29.8, 16], [5, 0, 0], [0, 0, 90], [.95, 1, 1]); box(room.plain, FX + 33, FY - 32, 50, FX + 36, FY - 28, 84, C('#8088a8'), 0);
   const cat = room.plain, W1 = C('#f6f1ea'); round(cat, FX - 8, FY, [[138, 15], [150, 18], [162, 13]], W1, { n: 8 }); round(cat, FX - 8, FY - 2, [[160, 10], [168, 16], [178, 16], [185, 10]], W1, { n: 8, lid: W1 }); for (const s of [-1, 1]) round(cat, FX - 8 + s * 9, FY - 1, [[182, 5], [193, .4]], W1, { n: 4 });
