@@ -58,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Smokey's E lights his W oil if he dashes over it, and orange sparks fly off his boots just before the dust
 - 2026-12-20: Smokey has Cameron's own sounds for every ability, plus two new ones: fire that keeps burning out loud and a small one when somebody catches fire
 - 2026-12-20: Smokey's E dash is 200 units, was 330
 - 2026-12-20: Smokey's burning oil (W and R) and the fire he spits in R have no 3D flames any more, only the flat fire on the street
