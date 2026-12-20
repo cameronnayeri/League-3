@@ -64,6 +64,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The walk and the fog on the home screen also run on computers set to less motion, where people used to snap to the front
 - 2026-12-20: On the home screen the champion you pick walks out of the fog and the last one walks back in. Their abilities are in a row along the bottom, point at one to read it
 - 2026-12-20: The bathhouse camera is closer and lower, with only a strip of floor
 - 2026-12-20: The bathhouse is white tile everywhere but the mural, and much foggier. Champions fade in and out of drifting fog, the picked one steps out of it
