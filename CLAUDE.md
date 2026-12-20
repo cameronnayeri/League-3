@@ -39,16 +39,18 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | File | What it is |
 | --- | --- |
 | `public/engine.js` | Every rule: champions, minions, towers, gold, camps, bots, practice tools. No drawing and no sound |
-| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, and the saved maps |
+| `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
+| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, and the two maps: `city`, the one people play, and `arena`, the testing room |
 | `server.js` | Rooms, the 60 steps a second clock, checking commands, and what each player may see |
 | `public/net.js` | The message format. The server and the page must agree on it |
 | `public/online.js` | The player's side of the connection: moves your champion at once, then corrects it |
-| `public/game.js` | Drawing, controls, shop, menus and lobby |
+| `public/game.js` | Controls, shop, menus and lobby. Marks on the street go through `pen()` in `gfx.js`, so people stand in front of them. Bars and numbers are a flat canvas on top |
+| `public/world.js` | Draws the match in 3D with `gfx.js` and `city.js`. Champions are `assets/<key>.glb`. An ability plays a move with `move(u, 'ult', .18)`, where the hit lands that many seconds later. Camps, the dummy, coins and the boxing ring are simple shapes in here |
 | `public/panel.js` | The practice panel: Practice, Numbers and Map |
 | `public/tips.js`, `public/icons.js`, `public/sound.js` | Ability cards, pictures and sounds |
-| `public/gfx.js` | The 3D drawing (three.js). Only the lab uses it so far, the game still draws flat |
-| `public/city.js` | Turns a map into a 3D Japanese city. Drawing only |
-| `public/lab.html` | The model lab at `/lab`: try finished characters, the city and the train |
+| `public/gfx.js` | The 3D drawing (three.js), used by the game and the lab. `pen()` draws marks on the ground, `veil()` is the fog |
+| `public/city.js` | Turns a map into a 3D Japanese city. Drawing only. `towers: false` hands the towers back one by one, so one can fall |
+| `public/lab.html` | The model lab at `/lab`: try finished characters, the city and the train. The game's tabs Models, City, Shapes and Moves open it |
 | `public/models.js`, `public/anims.js` | Simple shapes and moves for the minion and props in the lab |
 | `public/assets/` | Finished 3D models. Made with `npm run prep`, see `people/Omie/PIPELINE.md` |
 | `deploy/` | Runs on the server. Gives every branch its own link |
@@ -73,4 +75,6 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Vayne, Ezreal and Jinx are test stand-ins that belong to Riot Games. Replace them before any real release. Never add Riot's art or sounds.
+- Two champions for now: Clobber and Eon. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
+- Every branch except `main` opens in the testing arena.

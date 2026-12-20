@@ -1,0 +1,118 @@
+# makes the missing moves from the recorded ones, and writes the finished file
+from glb import *; import copy,os,sys
+from scipy.spatial.transform import Rotation as Ro, Slerp
+g=G('source.glb'); j=g.j; nodes=j['nodes']; idx={n['name']:i for i,n in enumerate(nodes)}; parent={c:i for i,n in enumerate(nodes) for c in n.get('children',[])}
+sk=j['skins'][0]; bones=[nodes[i]['name'] for i in sk['joints']]; order=[]
+def walk(i):
+    if nodes[i]['name'] in bones: order.append(nodes[i]['name'])
+    for c in nodes[i].get('children',[]): walk(c)
+walk(idx['Armature'] if 'Armature' in idx else 0)
+par={b:(nodes[parent[idx[b]]]['name'] if nodes[parent[idx[b]]]['name'] in bones else None) for b in order}
+rest={b:(np.array(nodes[idx[b]].get('translation',[0,0,0]),float),Ro.from_quat(nodes[idx[b]].get('rotation',[0,0,0,1])),np.array(nodes[idx[b]].get('scale',[1,1,1]),float)) for b in order}
+print('root',order[0],par[order[0]],nodes[parent[idx[order[0]]]])
+def clip(n):
+    a=next(a for a in j['animations'] if a['name']==n); ch={}
+    for c in a['channels']: s=a['samplers'][c['sampler']]; ch[(nodes[c['target']['node']]['name'],c['target']['path'])]=(g.get(s['input']),g.get(s['output']))
+    return ch
+def sample(ch,t):
+    P={}
+    for b in order:
+        T,R,S=rest[b]
+        k=ch.get((b,'translation'));
+        if k: T=np.array([np.interp(t,k[0],k[1][:,i]) for i in range(3)])
+        k=ch.get((b,'rotation'))
+        if k:
+            if len(k[0])>1: tt=np.clip(t,k[0][0],k[0][-1]); R=Slerp(k[0],Ro.from_quat(k[1]))(tt)
+            else: R=Ro.from_quat(k[1][0])
+        P[b]=(T,R)
+    return P
+def fk(P):
+    W={}
+    for b in order:
+        T,R=P[b]; p=par[b]
+        if p: w=W[p]; W[b]=(w[0]+w[1].apply(T),w[1]*R)
+        else: W[b]=(T.copy(),R)
+    return W
+def unfk(W,P):
+    out={}
+    for b in order:
+        p=par[b]; out[b]=(P[b][0] if p else W[b][0], W[p][1].inv()*W[b][1] if p else W[b][1])
+    return out
+REST=fk({b:(rest[b][0],rest[b][1]) for b in order})
+twin=lambda b: b[:-1]+{'L':'R','R':'L'}[b[-1]] if b[-1] in 'LR' else (b[:-2]+{'L':'R','R':'L'}[b[-2]]+b[-1] if b[-1].isdigit() and b[-2] in 'LR' else b)
+M=np.diag([-1.,1,1])
+def mirror(P):
+    W=fk(P); out={}
+    for b in order:
+        a=twin(b) if twin(b) in W else b; D=W[a][1]*REST[a][1].inv(); D2=Ro.from_matrix(M@D.as_matrix()@M); out[b]=(W[b][0],D2*REST[b][1])
+    h=order[0]; x0=REST[h][0][0]; d=W[h][0]-REST[h][0]; out[h]=(REST[h][0]+d*[-1,1,1],out[h][1]); return unfk(out,P)
+def turn(W,b,axis,deg):  # turn a bone and all under it, around a direction of the model: x his left, y up, z forward
+    q=Ro.from_rotvec(np.radians(deg)*np.array(axis,float)); o=W[b][0]; kids={b}
+    for c in order:
+        if par[c] in kids: kids.add(c)
+    for c in kids: W[c]=(o+q.apply(W[c][0]-o),q*W[c][1])
+def feet(W,F):  # keep the feet where they were
+    for s in 'LR':
+        a,b,c='leg'+s,'shin'+s,'foot'+s; A,B,C=W[a][0],W[b][0],W[c][0]; tg=F[c][0]; l1=np.linalg.norm(B-A); l2=np.linalg.norm(C-B); d=tg-A; L=min(np.linalg.norm(d),l1+l2-.01); u=d/np.linalg.norm(d)
+        k=(l1*l1+L*L-l2*l2)/(2*L); h=np.sqrt(max(0,l1*l1-k*k)); f=(B-A)+np.array([0,0,4.]); f=f-u*(f@u); f/=np.linalg.norm(f); B2=A+u*k+f*h
+        def aim(v,w): 
+            v=v/np.linalg.norm(v); w=w/np.linalg.norm(w); x=np.cross(v,w); s=np.linalg.norm(x); return Ro.from_rotvec(x/(s+1e-12)*np.arctan2(s,v@w))
+        q=aim(B-A,B2-A); W[a]=(A,q*W[a][1]); q2=aim(C-B,tg-B2); W[b]=(B2,q2*W[b][1]); W[c]=(tg,F[c][1]); t='toe'+s; W[t]=F[t]
+def curve(t,ks):  # smooth between keys
+    ks=list(ks)
+    if t<=ks[0][0]: return ks[0][1]
+    for (a,x),(b,y) in zip(ks,ks[1:]):
+        if t<=b: k=(t-a)/(b-a); k=k*k*(3-2*k); return x+(y-x)*k
+    return ks[-1][1]
+atk,idle,ult=clip('attack'),clip('idle'),clip('ult'); X,Y,Z=(1,0,0),(0,1,0),(0,0,1); h=order[0]; scale=nodes[idx['Armature']].get('scale',[1])[0]
+def hook(t):
+    P=mirror(sample(atk,t*1.06)); W=fk(P); F=copy.copy(W); y=curve(t,[(0,0),(.2,-26),(.42,34),(.6,22),(1,0)]); turn(W,'spine',Y,y); turn(W,'head',Y,-y*.8); turn(W,'armR',Y,curve(t,[(0,0),(.2,-35),(.42,12),(.7,0)])); return unfk(W,P)
+def haymaker(t):
+    base=curve(t,[(0,0),(.5,.2),(.62,.42),(1.3,1.4)]); P=mirror(sample(atk,base)); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.45,-13),(.62,-6),(1.2,0)]); 
+    for b in order: W[b]=(W[b][0]+np.array([0,d/1,curve(t,[(0,0),(.45,-7),(.62,12),(1.2,0)])])/1,W[b][1])
+    y=curve(t,[(0,0),(.42,-62),(.5,-66),(.62,58),(.78,66),(1.25,0)]); turn(W,'spine',Y,y); turn(W,'spine',X,curve(t,[(0,0),(.45,-6),(.62,24),(.85,20),(1.25,0)])); turn(W,'head',Y,-y*.75)
+    turn(W,'armR',Y,curve(t,[(0,0),(.45,-50),(.62,10),(.9,0)])); turn(W,'armR',X,curve(t,[(0,0),(.45,18),(.62,-8),(.9,0)])); feet(W,F); return unfk(W,P)
+def weave(t):
+    P=sample(idle,t); W=fk(P); F=copy.copy(W); d=curve(t,[(0,0),(.16,-19),(.34,-21),(.55,-6),(.7,0)]); s=curve(t,[(0,0),(.16,-1),(.4,1),(.7,0)])
+    for b in order: W[b]=(W[b][0]+np.array([s*9,d,3*abs(s)]),W[b][1])
+    turn(W,'spine',X,curve(t,[(0,0),(.16,34),(.4,30),(.7,0)])); turn(W,'spine',Z,-s*30); turn(W,'head',X,curve(t,[(0,0),(.16,-22),(.4,-20),(.7,0)])); turn(W,'head',Z,s*12); feet(W,F); return unfk(W,P)
+new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7)}
+# ---- write it again: painted mesh, old clips, new clips
+D=np.load('painted.npz'); buf=bytearray(); views=[]; acc=[]
+def put(a,typ,target=None,mm=False,norm=False):
+    a=np.ascontiguousarray(a)
+    while len(buf)%4: buf.append(0)
+    views.append({'buffer':0,'byteOffset':len(buf),'byteLength':a.nbytes,**({'target':target} if target else {})}); buf.extend(a.tobytes()); ct={'uint8':5121,'int16':5122,'uint16':5123,'uint32':5125,'float32':5126}[a.dtype.name]
+    q={'bufferView':len(views)-1,'componentType':ct,'count':len(a),'type':typ}
+    if norm: q['normalized']=True
+    if mm: q['min']=[float(v) for v in np.atleast_1d(a.min(0))]; q['max']=[float(v) for v in np.atleast_1d(a.max(0))]
+    acc.append(q); return len(acc)-1
+V=np.concatenate([D['pos'],D['nor'],D['wt'],D['col'],D['jn'].astype('f4')],1).round(4); U,inv=np.unique(V,axis=0,return_inverse=True); inv=inv.ravel()
+at={'POSITION':put(U[:,:3].astype('f4'),'VEC3',34962,True),'NORMAL':put(U[:,3:6].astype('f4'),'VEC3',34962),'WEIGHTS_0':put(U[:,6:10].astype('f4'),'VEC4',34962),'COLOR_0':put(np.c_[U[:,10:13],np.ones(len(U))].astype('f4'),'VEC4',34962),'JOINTS_0':put(U[:,13:17].astype('u1'),'VEC4',34962)}
+ind=put(inv.astype('u2'),'SCALAR',34963); ibm=put(g.get(sk['inverseBindMatrices']).astype('f4'),'MAT4')
+anims=[]
+def write(name,tracks):
+    S=[];C=[];times={}
+    for (b,path),(t,v) in tracks.items():
+        if np.abs(v-v[0]).max()<1e-4: t,v=t[:1],v[:1]
+        kt=tuple(np.round(t,5)); 
+        if kt not in times: times[kt]=put(np.array(t,'f4'),'SCALAR',None,True)
+        o=put((np.round(np.clip(v,-1,1)*32767)).astype('i2'),'VEC4',None,False,True) if path=='rotation' else put(v.astype('f4'),'VEC3')
+        S.append({'input':times[kt],'output':o,'interpolation':'LINEAR'}); C.append({'sampler':len(S)-1,'target':{'node':idx[b],'path':path}})
+    anims.append({'name':name,'samplers':S,'channels':C})
+for n in ['idle','idle2','run','attack','ult']:
+    ch=clip(n); write(n,{k:v for k,v in ch.items() if k[1]=='rotation' or (k[1]=='translation' and k[0]==h)})
+    moved=[k for k,v in ch.items() if k[1]!='rotation' and k[0]!=h and np.abs(v[1]-v[1][0]).max()>.01]; print(n,'other moving tracks',moved[:6])
+for n,(fn,L) in new.items():
+    ts=np.linspace(0,L,round(L*30)+1); Ps=[fn(t) for t in ts]; tr={(h,'translation'):(ts,np.array([p[h][0] for p in Ps]))}
+    for b in order:
+        q=np.array([p[b][1].as_quat() for p in Ps])
+        for i in range(1,len(q)):
+            if q[i]@q[i-1]<0: q[i]*=-1
+        tr[(b,'rotation')]=(ts,q)
+    write(n,tr)
+out={'asset':{'version':'2.0','generator':'League 3'},'scene':0,'scenes':j['scenes'],'nodes':nodes,'meshes':[{'name':'clobber','primitives':[{'attributes':at,'indices':ind,'material':0}]}],'skins':[{**sk,'inverseBindMatrices':ibm}],'materials':[{'name':'paint','doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':1}}],'animations':anims,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
+js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); buf+=b'\0'*(-len(buf)%4)
+A='../../../public/assets/'; open(A+'clobber.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(buf),0x4e4942)+buf)
+json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':0,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16},'speed':436,'note':'Painted with one flat colour for each part, no picture yet. hook, haymaker and weave are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
+print(os.path.getsize(A+'clobber.glb'),len(U),'verts')
