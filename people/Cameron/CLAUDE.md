@@ -28,6 +28,8 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - Snorkel's `pahit` and `ppump` (3 takes) are recorded too, in `snorkel.sfx`.
 - `hurt`, `crash` (someone else dies) and `pew` (minion shot) are in `game.sfx` too. Every match sound is recorded now. `hurt`, `crash`, `blink`, `pew` (2 takes) and `tick` are layered mixes Cameron picked: single ElevenLabs elements (crackle, sting, glass, chime, sparkle, whoosh, click) plus a sub drop made in code, stacked on the hit.
 - Tab opens and closes the testing tools and O opens and closes the scores (on `main` it is the other way round, with Tab held for scores).
+- New layout. Menu: everything is one column on the left, top to bottom: Play together (name and rooms), Champion (faces, abilities), then the big button right under it. Your name moved into Play together. Match: the Shop, Scores, Tools, Menu and Full buttons sit in a row on top of the minimap, the shop opens right above the ability bar, the testing tools sit at the top left corner. The camera on the home screen centers the champion in the space right of the column (`left` in `W3.menu`, no footer any more)
+- F11 turns full screen on and off, in the menu and in a match (the game catches it, so pointer lock still works)
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
 ## Smokey's files
@@ -56,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: New layout, same look. The menu is one column on the left in the order you use it (rooms, champion, big button right under the champion), so the mouse no longer crosses the screen. In a match the menu buttons sit on top of the minimap and the shop opens above the ability bar. F11 is full screen
 - 2026-12-20: Minion coins reach you from 1.5 times your own attack range, edge to edge (Clobber about 250, Snorkel about 790), was 1300 for everyone. Earned within under Gold catch is that multiple now
 - 2026-12-20: Minions you last hit pay you at once, like a kill, with one coin flying to you. Coins are now only for minions that die within 1300 of you by someone else's hand. Several dying at once all fly to the coin already in the air and land with it as one catch (Joins a coin still flying under Gold catch, 0 makes them land one after another instead). Coins land 95 away after 1.1 s, 0.74 s apart. When this goes into main, the line about last hits under Decided so far in the shared file has to change
 - 2026-12-20: The Tab and O swap is written in this branch's notes, not the shared file, until it goes into main
