@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The effects page opens with you playing. Every key or button casts once, and a move only repeats if you pick On repeat
 - 2026-12-20: On the effects page you can play by hand: click or tap the ground, or press a key, and the champion is yours, with almost no cooldowns. On repeat gives it back
 - 2026-12-20: The Feel tab is gone from the testing tools. Its picks and sliders are on the effects page, next to the moves. That page starts at match distance, the wheel zooms, Run is a move too, and it fits a phone
 - 2026-12-20: Every ability with a cast time fills a quick blue bar under the health bar, for everyone, and it blinks white when it goes off. Eon's Q and hit star are straight now, with only a hint of unevenness. New effects page (Workshop, Effects, or /?effects): any champion repeats any move, in slow motion and up close

@@ -6,7 +6,7 @@
    c is what game.js lends it: w, me, ask, feel(), spot() where the champion is, look(x, y, distance, ...) and speed(n). Call step() every picture. */
 window.Show = c => {
   const { el } = c;
-  const S = { key: c.me.key, what: 'q', far: 1, rate: 1, play: false };
+  const S = { key: c.me.key, what: 'q', far: 1, rate: 1, play: true };
   const MOVES = [['run', 'Run'], ['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'All']];
   const LONG = { run: 4.4, a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
   const street = { x: c.w.map.pad0.x + 620, y: 0 }; // the open square in front of the fountain
@@ -52,10 +52,10 @@ window.Show = c => {
     for (const f of paints) f();
   }
   function pick(v) {
-    if (S.play && v !== 'run' && v !== 'all') return v === 'a' ? c.w.send('me', { k: 'attack', id: dummy.id }) : press(v); // once, at the dummy
+    if (S.play) return v === 'a' ? c.w.send('me', { k: 'attack', id: dummy.id }) : press(v); // once, at the dummy
     S.what = v;
     turn = 0;
-    if (S.play) hand(false); else again();
+    again();
   }
   /* what to press and when, in seconds after it starts */
   function plan() {
@@ -97,12 +97,14 @@ window.Show = c => {
   top.append(back);
   const body = el('div', 'in');
   const how = el('p', 'mut');
-  paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below aim at the dummy.' : 'Click or tap the ground, or press a key, to take over.'; });
+  paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below cast once at the dummy.' : 'The move you pick repeats. Click or tap the ground, or press a key, to take over.'; });
+  const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
+  paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
     seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); }, 'faces'),
-    seg([[false, 'On repeat'], [true, 'You play']], () => S.play, hand),
+    seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
-    el('h3', '', 'Move'), seg(MOVES, () => S.play ? '' : S.what, pick),
+    el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
     ...c.feel());
