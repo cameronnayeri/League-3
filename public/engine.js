@@ -153,7 +153,7 @@ function World(mapSettings, opt = {}) {
   const inhibDown = (team, lane) => blds(team).some(u => u.type === 'inhib' && u.lane === lane && u.gone);
 
   /* ---------- champions ---------- */
-  w.join = (pid, team, key, o = {}) => { const c = CHAMPS[key], pad = M['pad' + team], u = unit({ kind: 'champ', key, def: c, name: o.name || c.name, pid, team, x: pad.x, y: pad.y, r: c.body, max: c.hp, range: c.range, level: 1, xp: 0, pts: 1, rank: { q: 0, w: 0, e: 0, r: 0 }, cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 }, gold: rules.startGold, items: [], order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, buffs: {}, idle: 0, streak: 0, force: 0, forceT: 0, qT: 0, qG: 0, st: 0, stT: 0, lx: 0, ly: 0, inv: 0, marks: null, sz: 1, dummy: !!o.dummy, score: { kills: 0, deaths: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 }, lastLand: 0, respawn: 0 }); w.champs.push(u); refresh(u); u.hp = u.max; return u; };
+  w.join = (pid, team, key, o = {}) => { const c = CHAMPS[key], pad = M['pad' + team], u = unit({ kind: 'champ', key, def: c, name: o.name || c.name, pid, team, x: pad.x, y: pad.y, r: c.body, max: c.hp, range: c.range, level: 1, xp: 0, pts: 1, rank: { q: 0, w: 0, e: 0, r: 0 }, cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 }, gold: rules.startGold, items: [], order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, buffs: {}, idle: 0, streak: 0, force: 0, forceT: 0, qT: 0, qG: 0, wT: 0, wG: 0, st: 0, stT: 0, lx: 0, ly: 0, inv: 0, marks: null, sz: 1, dummy: !!o.dummy, score: { kills: 0, deaths: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 }, lastLand: 0, respawn: 0 }); w.champs.push(u); refresh(u); u.hp = u.max; return u; };
   const hook = u => KIT[u.key] || {}; w.hook = hook; /* extra rules a champion brings along, see champs.js */ w.reach = u => hook(u).reach ? hook(u).reach(u) : u.def.range;
   function refresh(u) { const c = u.def, L = u.level - 1, s = k => u.items.reduce((a, i) => a + (ITEMS[i][k] || 0), 0), old = u.max, tm = w.team[u.team];
     u.max = Math.round(c.hp + c.hpG * L + s('hp')); if (old && u.max !== old) u.hp = clamp(u.hp + Math.max(0, u.max - old), 1, u.max); if (u.prop) u.max = 5000; if (u.dead) u.hp = 0;
@@ -197,7 +197,7 @@ function World(mapSettings, opt = {}) {
       if (killer && t.k.buff) { killer.buffs[t.k.buff] = rules.buffTime; refresh(killer); emit('buff', { u: killer, b: t.k.buff }); }
       if (t.k.boss && killer) { if (t.type === 'dragon') { w.team[killer.team].dragons++; for (const u of w.champs) if (u.team === killer.team) refresh(u); } else for (const u of w.champs) if (u.team === killer.team && !u.dead) { u.buffs.baron = rules.baronTime; refresh(u); } if (t.type === 'baron') w.team[killer.team].baron = rules.baronTime; emit('boss', { t, u: killer }); }
       if (!c.alive.length) { c.up = false; c.next = c.def.again; c.foe = null; for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false; } }
-    else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, marks: null, weakT: 0 }); spent(t, 'q'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
+    else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, marks: null, weakT: 0 }); spent(t, 'q'); spent(t, 'w'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
       if (killer) { killer.score.kills++; w.team[killer.team].kills++; give(killer, rules.bounty); learn(killer, 100 + 20 * t.level); for (let i = 0; i < 3; i++) toss(killer, t, 50, { coins: 3 }); } emit('slain', { t, by }); }
   }
 
@@ -228,7 +228,7 @@ function World(mapSettings, opt = {}) {
   /* ---------- abilities ---------- */
   const KIT = {}; // filled from champs.js below
   /* abilities with more than one shot: the cooldown starts when the last one is used or the time runs out */
-  function spent(u, k) { if (!(u.qT > 0)) return; u.qT = u.qG = 0; u.cd[k] = cool(u, k); }
+  function spent(u, k) { if (!(u[k + 'T'] > 0)) return; u[k + 'T'] = u[k + 'G'] = 0; u.cd[k] = cool(u, k); }
   function cast(u, a, d, fn) { u.fx = a[0]; u.fy = a[1]; u.cast = { t: 0, d, fn }; }
   function jump(u, where, d, h, end) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end }; }
   const busy = u => u.dash || u.cast || u.leap || u.knock;
@@ -256,6 +256,7 @@ function World(mapSettings, opt = {}) {
     else if (k === 'recall') { if (u.atPad) return; stopAttack(u); u.order = { k: 'stop' }; u.path = null; u.recall = rules.recall; emit('recall', { u }); } }
   const closest = (u, to, r) => { let b = null, d = 1e9; for (const t of w.units) if (foes(u, t) && reach(u, t, r) && w.sees(u.team, t) && (t.kind !== 'building' || w.open(t)) && !(t.kind === 'monster' && !t.camp.foe)) { const k = dist(to, t); if (k < d) { d = k; b = t; } } return b; };
 
+  const TWICE = [['q', 'qT', 'qG'], ['w', 'wT', 'wG']]; // T: time left to press it again, G: the short wait before that
   function champ(u) {
     for (const k in u.cd) u.cd[k] = Math.max(0, u.cd[k] - TICK); u.moving = false; let fresh = false; for (const k in u.buffs) { u.buffs[k] -= TICK; if (u.buffs[k] <= 0) { delete u.buffs[k]; fresh = true; } } if (fresh) refresh(u);
     if (u.dead) { u.respawn -= TICK; if (!CL && u.respawn <= 0) { const p = u.post || M['pad' + u.team]; u.dead = false; u.x = u.px = p.x; u.y = u.py = p.y; u.hp = u.max; emit('back', { u }); } return; }
@@ -263,7 +264,7 @@ function World(mapSettings, opt = {}) {
     u.hp = Math.min(u.max, u.hp + TICK * (u.atPad ? u.max * .12 : u.dummy && u.hurtT > 4 ? u.max * .2 : (u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2 * rules.regen / 100)); if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
     if (u.shield > 0 && (u.shieldT -= TICK) <= 0) u.shield = 0;
     if (u.force && (u.forceT -= TICK) <= 0) u.force = 0;
-    if (u.qT > 0 && u.qT <= TICK) spent(u, 'q'); else if (u.qT > 0) { u.qT -= TICK; if (u.qG > 0 && (u.qG -= TICK) <= 0) { u.qG = 0; if (u.sbuf && !busy(u) && !(u.stun > 0)) next(u); } }
+    for (const [k, T, G] of TWICE) if (u[T] > 0 && u[T] <= TICK) spent(u, k); else if (u[T] > 0) { u[T] -= TICK; if (u[G] > 0 && (u[G] -= TICK) <= 0) { u[G] = 0; if (u.sbuf && !busy(u) && !(u.stun > 0)) next(u); } }
     if (u.inv > 0) u.inv -= TICK; if (u.stT > 0 && (u.stT -= TICK) <= 0) { u.stT = 0; if (hook(u).done) hook(u).done(u); } if (hook(u).tick) hook(u).tick(u); { const s = hook(u).size ? hook(u).size(u) : 1; if (s !== u.sz) { u.sz = s; u.r = u.def.body * s; } }
     if (u.recall > 0 && (u.recall -= TICK) <= 0) if (CL) u.recall = .01; else { u.recall = 0; const p = M['pad' + u.team]; emit('home', { u, from: { x: u.x, y: u.y } }); u.x = u.px = p.x; u.y = u.py = p.y; u.order = null; u.path = null; return; }
     if (held(u)) return;
@@ -311,7 +312,7 @@ function World(mapSettings, opt = {}) {
       lob(u, c, max, r, d, kind, end) { const q = spot1(u, c, max); return A.zone(u, kind, q.x, q.y, r, d, { end, lob: 1 }); },
       zoneAt: (u, kind, x, y) => w.zones.find(z => z.k === kind && z.own === u && !z.done && Math.hypot(z.x - x, z.y - y) < z.r), mine: (u, kind) => w.zones.filter(z => z.k === kind && z.own === u),
       mark(u, t, left, max = 9) { if (CL || t.dead || t.kind === 'minion' || t.kind === 'building') return 0; const m = t.marks && t.marks.by === u ? t.marks : (t.marks = { by: u, n: 0 }); m.n = Math.min(max, m.n + 1); m.left = left; return m.n; }, marked: u => w.units.filter(t => t.marks && t.marks.by === u && !t.dead),
-      cd(u, k) { if (k === 'q') u.qT = u.qG = 0; u.cd[k] = cool(u, k); }, put(u, x, y) { const q = nearFree(n, x, y); Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, path: null, dash: null }); if (u.order && u.order.k !== 'attack') u.order = null; },
+      cd(u, k) { if (k === 'q' || k === 'w') u[k + 'T'] = u[k + 'G'] = 0; u.cd[k] = cool(u, k); }, put(u, x, y) { const q = nearFree(n, x, y); Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, path: null, dash: null }); if (u.order && u.order.k !== 'attack') u.order = null; },
       tug(t, dx, dy) { if (CL || t.dead || t.kind === 'building' || (t.k && t.k.boss)) return; const x = t.x + dx, y = t.y + dy; if (walkable(n, x, y)) { t.x = x; t.y = y; } else slide(t, dx, dy); }, weak(t, by, s) { if (!CL) { t.weakBy = by; t.weakT = s; } }, zip(t, by, s) { if (CL && t.pid !== 'me') return; t.buffs.zip = s; t.zipBy = by; },
       free: (x, y) => walkable(n, x, y), solid: (x, y) => { const c = cell(n, x, y); return c < 0 || n.clr[c] < 1 || !!n.block[c]; },
       after(s, fn) { soon.push({ t: s, fn }); } };
@@ -410,7 +411,7 @@ function World(mapSettings, opt = {}) {
     case 'refill': u.hp = u.max; for (const k in u.cd) u.cd[k] = 0; return; case 'revive': if (!u.dead) return 'You are not dead'; u.respawn = 0; return;
     case 'free': u.free = c.v == null ? !u.free : !!c.v; if (u.free) for (const k in u.cd) u.cd[k] = 0; return; case 'god': u.god = c.v == null ? !u.god : !!c.v; if (u.god) u.hp = u.max; return; case 'lock': u.lock = c.v == null ? !u.lock : !!c.v; return;
     case 'port': { if (u.dead) return 'You are dead. Press Revive first'; const q = nearFree(n, c.x, c.y), from = { x: u.x, y: u.y }; Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, buf: null, sbuf: null, recall: 0 }); emit('blink', { u, from, port: 1 }); return; }
-    case 'fresh': { const p = M['pad' + u.team]; Object.assign(u, { level: 1, xp: 0, pts: 1, gold: rules.startGold, items: [], rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, streak: 0 }); u.range = u.def.range; for (const k in u.cd) u.cd[k] = 0; refresh(u); u.hp = u.max; emit('back', { u }); emit('buy', { u }); return; }
+    case 'fresh': { const p = M['pad' + u.team]; Object.assign(u, { level: 1, xp: 0, pts: 1, gold: rules.startGold, items: [], rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, wT: 0, wG: 0, st: 0, stT: 0, streak: 0 }); u.range = u.def.range; for (const k in u.cd) u.cd[k] = 0; refresh(u); u.hp = u.max; emit('back', { u }); emit('buy', { u }); return; }
     case 'dummy': if (w.champs.filter(q => q.bot).length >= 10) return 'Ten dummies and bots is the most'; w.addBot(c.side ? 1 - u.team : u.team, c.key || ROSTER[0], { mode: c.mode || 'still', level: c.level || 1, x: c.x, y: c.y }); return;
     case 'nobots': for (const q of w.champs.filter(q => q.bot && !q.prop)) w.leave(q); return;
     case 'waves': O.waves = on('waves'); return; case 'wave': spawnWave(); return; case 'sweep': for (const q of w.units) if (q.kind === 'minion' && !q.dead) { q.dead = true; q.hp = 0; q.hit = 0; } return;

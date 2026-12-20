@@ -6,9 +6,12 @@ const mk=(key,lvl=18)=>{const w=M.World(MAPS.city),u=w.join('me',0,key);w.rules.
 const Y=2130;let t;
 // Clobber
 t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.35);t.s({k:'q',x:0,y:Y});t.go(.35);ok('Q waits for the next punch',t.u.qT>0&&!(t.u.cd.q>0));t.s({k:'q',x:0,y:Y});t.go(.3);ok('jab, hook, uppercut',['show:jab','show:hook','show:slap'].every(k=>t.ev.includes(k))&&t.d.up>0&&t.u.cd.q>0,t.hit().toFixed(0));ok('combo counts',t.u.force>=3,t.u.force);
-t.go(.6);const x0=t.d.x,f0=t.u.force;t.s({k:'e',x:t.d.x,y:Y});t.go(1.2);ok('haymaker spends the combo and pushes',t.d.x-x0>180&&t.u.force<f0,(t.d.x-x0).toFixed(0));
+t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force;t.s({k:'e',x:t.d.x,y:Y});t.go(1.2);ok('haymaker dashes, then spends the combo and pushes',t.u.x-ux>150&&t.d.x-x0>180&&t.u.force<f0,(t.d.x-x0).toFixed(0));
 t=mk('clobber');t.u.x=t.u.px=-300;t.go(.05);t.s({k:'w',x:0,y:Y});t.go(.3);const hp=t.u.hp;t.w.units.find(q=>q===t.d).mode='';t.d.order={k:'attack',t:t.u};t.d.dummy=false;t.go(.5);ok('bob and weave dodges a punch',t.ev.includes('show:counter')&&t.u.hp>=hp&&t.u.force===10);
-t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);t.d.knock={dx:1,dy:0,left:500};t.go(1);ok('the ropes throw them back',t.ev.includes('show:twang')&&Math.hypot(t.d.x+200,t.d.y-Y)<470,(t.d.x+200).toFixed(0));ok('combo stays full in the ring',t.u.force===10);t.go(6);ok('the ring goes away',!t.w.zones.length);
+t=mk('clobber');t.s({k:'q',x:-500,y:Y});t.d.x=t.u.x+60;t.d.y=Y+230;t.go(.2);ok('the jab misses anyone beside him',t.hit()===0);
+t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W can be pressed again',t.w.again(t.u,'w')>0&&!(t.u.cd.w>0));const wx=t.u.x;t.s({k:'w',x:-1500,y:Y});t.go(.4);ok('second step, then the cooldown',wx-t.u.x>200&&t.u.cd.w>5);
+t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(3.4);ok('one step only also starts it',t.u.cd.w>5);
+t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);t.d.knock={dx:1,dy:0,left:500};t.go(1);ok('the ring lands where he points, and the ropes throw them back',t.ev.includes('show:twang')&&Math.hypot(t.d.x,t.d.y-Y)<470,(t.d.x).toFixed(0));ok('combo stays full in the ring',t.u.force===10);t.go(6);ok('the ring goes away',!t.w.zones.length);
 // Eon
 t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.2);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
 t=mk('eon');t.s({k:'stop'});t.s({k:'w',x:0,y:Y});t.go(.7);ok('W marks',!!t.d.marks);t.s({k:'q',x:0,y:Y});t.go(.1);const c0=t.u.cd.w;t.go(.6);ok('Q pops the mark and refunds',!t.d.marks&&t.ev.includes('show:eonpop')&&t.u.cd.w<c0-1.4,t.hit().toFixed(0),'attack speed',t.w.rate(t.u).toFixed(2));

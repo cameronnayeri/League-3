@@ -43,6 +43,7 @@ Omie: the real game now uses `gfx.js` on the `Cameron` branch, which was the nex
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Clobber: E is a short dash and then the slam, the jab and hook hit a small box in front of him that you can see, W can be pressed a second time within 3 seconds, and R lands up to 400 units away
 - 2026-12-19: The main link is the 3D city with the real game in it: minions, towers, camps, online rooms and the testing arena. Clobber has his 3D model and all his abilities, Eon is the other champion. The old test champions, flat drawing and older maps are gone
 - 2026-12-19: This branch was reset to `main`. The earlier work is on `cameron-legacy`
 - 2026-12-19: Online test no longer fails by chance
