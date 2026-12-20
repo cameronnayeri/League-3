@@ -3,7 +3,7 @@ node_modules
 test
 *.bat
 deploy
-notes
+people
 tools
 .claude
 *.md

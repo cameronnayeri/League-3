@@ -1,0 +1,58 @@
+# Omie's CLAUDE.md
+
+Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only this branch edits it. This repo is public, so nothing private in here.
+
+## How Omie works
+
+- Claude pushes only to the `Omie` branch, never to `main` or to anyone else's.
+- Main goal now: graphics. Full resolution low poly 3D, with late 90s consoles only as a vibe (refs are in refs/, kept on this computer only). Assets should be made with a pipeline that gives us control, not hand modelled one by one and not left fully to Claude.
+- Pictures we made and used go in people/Omie/designs/. Other people's art goes in people/Omie/refs/ and raw downloads in people/Omie/art/, both never committed.
+- The look: stylized low poly, like late 90s consoles but at full resolution. About 4.3 heads tall, 800 to 1000 triangles, one 256 pixel picture with crisp pixels, flat colour. The ink line goes only around the outside of a character, as the player sees it. The usual high MOBA camera. The example to match is people/Omie/designs/eon/model.png.
+- How models are made: people/Omie/PIPELINE.md.
+- Expressive, snappy motion is the top priority. Recorded clips only for running, everything else is our own key poses in the tune file.
+- Only original designs. The Ezreal slot becomes Eon, people/Omie/designs/eon.md. Same for any Riot stand in.
+
+## Graphics files
+
+- `public/gfx.js`: draws with three.js (an npm package, served from node_modules at /three/). Loads .glb assets with skinning and clip blending, still builds recipes, flat or lit, ink outline as a last pass over the picture, picking.
+- `public/assets/`: finished .glb files, each with a .json of its numbers. Made by `npm run prep` (`tools/prep.js`, `tools/blender/prep.py`).
+- `public/city.js`: turns any map from the generator into a city: lots, buildings, streets, railway, train, lamps. Drawing only. `KIT` at the top is where finished props replace the stand-ins.
+- `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
+- `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
+- `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
+- `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
+- Next: gfx.js in the game itself in place of the flat drawing in game.js.
+
+## Now
+
+Eon is the first finished character and the example for the others: model, scarf, bow, idle, run, attack, blink and ultimate, all playable in the lab. Waiting for Omie's word on how he feels in motion. After that: lighter colours so he reads at game size, then his kit in engine.js and gfx.js in the real game.
+
+The map is becoming a Japanese city: people/Omie/designs/city.md. A stand-in version with mood, layout and train controls is in the lab's Play tab. Next: Omie picks the mood and makes the first props, then the train gets real rules in engine.js.
+
+## Needs from others
+
+Nothing.
+
+## Log
+
+Newest first. One line for each finished change, written so the others understand it.
+
+- 2026-12-19: Shared CLAUDE.md describes the 3D files, the look and the city, ready for main
+- 2026-12-19: The city, first version. New map `city` (blocks, alleys, railway) that can be picked in the lobby, and in the lab it is drawn as a foggy evening city with new town and old town, smog in place of brush, mood sliders, and trains you can ride (trains are lab only)
+- 2026-12-19: people/Omie/ANIMATION.md explains how to merge, correct and add to Mixamo clips, written so any AI can follow it
+- 2026-12-19: Eon's model and his pictures are on the branch, as the style to match. Old attempts are gone: the Scout, the test dummy, and the notes about realistic models
+- 2026-12-19: Each character can have a file in tools/blender/tune/ that fixes shape, feet and posture, adds a scarf and a bow, and holds hand made moves as key poses. Eon has his own idle, shot, blink and ultimate (Q, E, R in the lab's Play tab). Scarves swing by themselves in gfx.js
+- 2026-12-19: Play tab in the lab: click an enemy minion to attack it, minions have health and come back, and finished models fire arrows too. Fixed animated models coming out 100 times too small in prep
+- 2026-12-19: Eon moves: Mixamo rig with idle, run and a bow shot, joined into one file by prep. Prep names Mixamo's clips after their files
+- 2026-12-19: Eon rigged by Rodin (Human template, 52 bones, renamed to ours by prep). Joints bend cleanly. Rodin's preset animations were poor, so clips come from elsewhere
+- 2026-12-19: Low poly Eon from Rodin (Clean Topology, 780 triangles). Prep can shrink pictures to crisp pixels and limit colours (--tex 256 --colors N); small pictures stay PNG
+- 2026-12-19: Retro look section in the lab: lower resolution, corners snapped to pixels, warped textures, fewer colours and dither, each with its own control and all off by default
+- 2026-12-19: Eon's look restarts as stylized low poly. Squeezing the realistic model to 1300 triangles proved the style has to come from the picture and the 3D tool, not from cutting
+- 2026-12-19: Smarter prep: the head and hair keep 40 percent of the triangles, and the picture is copied onto a new layout where the head gets far more room
+- 2026-12-19: First real model through the pipeline (Eon, from Rodin), kept on Omie's computer for now. Pipeline can add a picture to models without one, and saves pictures as JPEG
+- 2026-12-19: Eon replaces Corvin as the design for the Ezreal slot: a boy with the power of a fallen star, a bow made of light
+- 2026-12-19: Budget raised to 10000 triangles and 2048 pixel pictures. Design brief for Corvin, the original champion for the Ezreal slot
+- 2026-12-19: Drawing moved to three.js. Outline only around characters, flat colour, and a Blender pipeline (npm run prep) that turns any model into a game file
+- 2026-12-19: Lab split into Character, Animation and Play. Rounded heads, elbows and knees, ink outlines, keyframe animations on a timeline
+- 2026-12-19: New 3D renderer and a Model lab at /lab, with an original scout for the Ezreal slot, a minion, and a floating piece of map
+- 2026-12-19: Brought in Cameron's own CLAUDE.md for each person, and started on the graphics plan

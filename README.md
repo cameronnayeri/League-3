@@ -12,7 +12,7 @@ Keep the window open while you play. The computer running it is the server. Peop
 
 ## Working on it
 
-Each of us has a branch: `Cameron`, `Omie` and `Clug`. Changes are pushed to it automatically, and reach `main` through pull requests. The rules are in `CLAUDE.md`, and what each of us is doing is in `notes/`.
+Each of us has a branch: `Cameron`, `Omie` and `Clug`. Changes are pushed to it automatically, and reach `main` through pull requests. The shared rules are in `CLAUDE.md`, and each of us has our own in `people/`.
 
 ## Rooms
 

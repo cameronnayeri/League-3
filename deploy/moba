@@ -30,7 +30,7 @@ up() { local i; for i in $(seq 20); do [ "$(curl -fs --noproxy '*' --max-time 2 
 branch() { local sha="$1" b="$2" n="$3" p cpu d="$ROOT/branches/$3"; p="$(port "$n")"
   [ "$(cat "$S/$n.sha" 2>/dev/null)" = "$sha" ] && return 0; [ "$(cat "$S/$n.bad" 2>/dev/null)" = "$sha" ] && [ -z "$FORCE" ] && return 0
   # notes, docs and tools are not part of the running game, so nothing has to restart for them
-  if [ -d "$d/.git" ] && [ "$(git -C "$d" rev-parse HEAD)" = "$(cat "$S/$n.sha" 2>/dev/null)" ] && git -C "$d" fetch -q --depth 1 origin "$b" 2>/dev/null && ! git -C "$d" diff --name-only HEAD FETCH_HEAD | grep -qvE '^(notes|tools|test|deploy|\.claude)/|\.(md|bat)$'; then git -C "$d" reset -q --hard FETCH_HEAD; git -C "$d" rev-parse HEAD > "$S/$n.sha"; rm -f "$S/$n.wait"; say "$b has new notes, nothing to restart"; return 0; fi
+  if [ -d "$d/.git" ] && [ "$(git -C "$d" rev-parse HEAD)" = "$(cat "$S/$n.sha" 2>/dev/null)" ] && git -C "$d" fetch -q --depth 1 origin "$b" 2>/dev/null && ! git -C "$d" diff --name-only HEAD FETCH_HEAD | grep -qvE '^(notes|people|tools|test|deploy|\.claude)/|\.(md|bat)$'; then git -C "$d" reset -q --hard FETCH_HEAD; git -C "$d" rev-parse HEAD > "$S/$n.sha"; rm -f "$S/$n.wait"; say "$b has new notes, nothing to restart"; return 0; fi
   # never end a match on the main game: wait until nobody is playing
   if [ "$b" = "$LIVE" ] && [ -z "$FORCE" ]; then case "$(curl -fs --noproxy '*' --max-time 2 "http://127.0.0.1:$p/status")" in *'"playing":0'*|'') rm -f "$S/$n.wait" ;; *) [ -f "$S/$n.wait" ] || say "$b has an update, waiting for the match to end"; touch "$S/$n.wait"; return 0 ;; esac; fi
   say "$b is updating to ${sha:0:7}"

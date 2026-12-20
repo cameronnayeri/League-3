@@ -5,3 +5,7 @@ node_modules
 *.pem
 *.key
 .claude/settings.local.json
+people/*/refs/
+people/*/art/
+.claude/worktrees/
+__pycache__/

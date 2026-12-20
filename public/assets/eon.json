@@ -1,0 +1,22 @@
+{
+ "name": "eon",
+ "file": "eon.glb",
+ "tris": 924,
+ "trisBefore": 780,
+ "tex": 256,
+ "height": 190.0,
+ "bones": 67,
+ "clips": [
+  "attack",
+  "blink",
+  "idle",
+  "run",
+  "ult"
+ ],
+ "events": {
+  "attack": 0.12,
+  "blink": 0.2,
+  "ult": 1.12
+ },
+ "note": "Low poly, with his own moves"
+}
