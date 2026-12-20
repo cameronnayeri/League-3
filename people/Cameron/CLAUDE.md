@@ -64,6 +64,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The bathhouse is white tile everywhere but the mural, and much foggier. Champions fade in and out of drifting fog, the picked one steps out of it
 - 2026-12-20: The home screen is a 3D Japanese bathhouse full of steam, with every champion standing around in it. Branch links still open in the arena, add /#bathhouse to the link to start on the home screen
 - 2026-12-20: The not ready sound is duller, lower and about half as loud again
 - 2026-12-20: The sound for an ability that is not ready is one quiet soft tap, at most twice a second

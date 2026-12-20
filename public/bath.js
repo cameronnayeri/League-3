@@ -1,6 +1,7 @@
 'use strict';
-/* The home screen: an old Japanese bathhouse at night. Everyone waits here between matches. Drawing only, world.js puts the people in.
+/* The home screen: an old Japanese bathhouse, white tile everywhere but the painted wall, and full of fog. Everyone waits here between matches. Drawing only, world.js puts the people in.
    x runs along the pool, y goes away from the camera, z is up. The people stand around y 0, the pool starts behind them at y 150, the painted wall is at y 700.
+   Banks of fog drift at y 12 and y -14. Whoever is not picked stands behind them and comes and goes, the picked one steps out in front.
    The floor is wet: it is a little see through, and everything is drawn a second time upside down under it (flip in gfx.js).
    Light is painted into the corners of every shape by lit(), from the list LAMPS. Nothing here is lit by the computer while it runs. */
 (root => {
@@ -41,8 +42,7 @@ function build(R, { Geo, hex, rng, pool }) {
   const PIC = { paint: tx(mural(hex), false),
     /* boards running along u, 4 to a picture */ wood: tx(canvas(64, 32, (k, w, h) => { const row = [0, 1, 2, 3].map(() => .84 + rnd() * .16), off = [0, 1, 2, 3].map(() => Math.floor(rnd() * 64)); dots(k, w, h, (x, y) => { const b = y >> 3; if (y % 8 === 0) return g(.5); if ((x + off[b]) % 64 === 0) return g(.56); const s = Math.sin((x + off[b]) * .17 + Math.sin(y * 2.1 + b) * 2.4 + y * 1.9); return g(row[b] * (s > .72 ? .86 : s < -.8 ? 1.06 : 1) - (y % 8 === 7 ? .07 : 0)); }); })),
     beam: tx(canvas(32, 32, (k, w, h) => dots(k, w, h, (x, y) => { const s = Math.sin(y * 1.15 + Math.sin(x * .196) * 1.3) + Math.sin(y * .52 + 1) * .5; return g(.9 + (s > .95 ? -.14 : s < -1 ? .1 : 0) + rnd() * .03); }))),
-    tile: tx(canvas(32, 32, (k, w, h) => { const t = Array.from({ length: 16 }, () => .9 + rnd() * .1); dots(k, w, h, (x, y) => x % 8 === 0 || y % 8 === 0 ? g(.66) : g(t[(x >> 3) + (y >> 3) * 4] + (x % 8 === 1 || y % 8 === 1 ? .06 : 0))); })),
-    win: tx(canvas(96, 32, (k, w, h) => { dots(k, w, h, (x, y) => { const sk = 12 + Math.floor(Math.abs(Math.sin((x >> 3) * 4.7)) * 13); if (y > h - sk) return (x % 8 > 1 && x % 4 > 1 && y % 4 > 1 && Math.sin((x >> 2) * 9.1 + (y >> 2) * 5.3) > .45) ? '#ffcf86' : '#333a66'; return y < 9 ? '#56609f' : y < 17 ? '#6d74b4' : '#8d88c2'; }); k.fillStyle = '#34242c'; for (let x = 0; x < w; x += 12) k.fillRect(x, 0, 2, h); k.fillRect(0, 0, w, 2); k.fillRect(0, 15, w, 2); k.fillRect(0, h - 2, w, 2); })),
+    tile: tx(canvas(48, 48, (k, w, h) => { const t = Array.from({ length: 36 }, () => rnd()); dots(k, w, h, (x, y) => { const a = x % 8, b = y % 8, q = t[(x >> 3) + (y >> 3) * 6]; if (a === 0 || b === 0) return '#b9c8d1'; const v = q > .93 ? -.07 : q < .12 ? .02 : -.02 * q; return rgb([.955 + v, .975 + v, .985 + v * .7].map(c => c + (a === 1 || b === 7 ? .03 : a === 7 || b === 1 ? -.045 : 0) + (a === 2 && b === 5 && q > .4 ? .05 : 0))); }); })),
     sign: tx(canvas(256, 64, (k) => { k.textAlign = 'center'; k.textBaseline = 'middle'; const ink = (t, x, y, s, c) => { k.font = `bold ${s}px ${JP}`; k.fillStyle = c; k.fillText(t, x, y); };
       k.fillStyle = '#ffdf9c'; k.fillRect(0, 0, 64, 64); k.fillStyle = '#f2b965'; for (let y = 5; y < 64; y += 7) k.fillRect(0, y, 64, 1); ink('湯', 32, 33, 40, '#6b1f22');
       k.fillStyle = '#31449c'; k.fillRect(64, 0, 64, 64); k.fillStyle = '#26367f'; for (let y = 0; y < 64; y += 2) k.fillRect(64, y, 64, 1); ink('ゆ', 96, 32, 50, '#f3ecdc');
@@ -51,8 +51,8 @@ function build(R, { Geo, hex, rng, pool }) {
   const SG = i => [i / 4 + .004, (i + 1) / 4 - .004];
 
   /* ---------- light and shapes ---------- */
-  const warm = [1, .70, .40], lit = (p, n, ao = 1) => { const c = [.60, .57, .68]; for (const l of LAMPS) { const d = [l.x - p[0], l.y - p[1], l.z - p[2]], r = Math.hypot(...d) || 1, f = .3 + .7 * Math.max(0, n ? (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / r : 1), k = .74 * f / (1 + (r / 250) ** 2); for (let i = 0; i < 3; i++) c[i] += warm[i] * k; } return c.map(v => Math.min(1.22, v) * ao); };
-  const L = () => ({ wood: [], beam: [], tile: [], win: [], paint: [], sign: [], plain: [], glow: [] }), room = L();
+  const warm = [1, .74, .46], lit = (p, n, ao = 1) => { const c = [.62, .72, .79]; for (const l of LAMPS) { const d = [l.x - p[0], l.y - p[1], l.z - p[2]], r = Math.hypot(...d) || 1, f = .3 + .7 * Math.max(0, n ? (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / r : 1), k = .46 * f / (1 + (r / 250) ** 2); for (let i = 0; i < 3; i++) c[i] += warm[i] * k; } return c.map(v => Math.min(1.08, v) * ao); };
+  const L = () => ({ wood: [], beam: [], tile: [], paint: [], sign: [], plain: [], glow: [] }), room = L();
   const put = (v, p, uv, c) => v.push(p[0], p[1], p[2], uv[0], uv[1], c[0], c[1], c[2], 0), NO = [-999, -999];
   /* a flat piece from corner o along a and b, cut into nu by nv so the light can change across it. uv: [u0, v0, u1, v1] */
   function face(v, o, a, b, uv, tint = [1, 1, 1], nu = 1, nv = 1, ao) { const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n) || 1; n.forEach((q, i) => { n[i] = q / l; });
@@ -69,26 +69,20 @@ function build(R, { Geo, hex, rng, pool }) {
     if (o.lid) { const r = rings[rings.length - 1]; for (let i = 0; i < n; i++) { const z = o.lidZ ?? r[0], k = o.glow ? [1, 1, 1] : lit([x + (o.at || [0])[0], y + (o.at || [0, 0])[1], z], [0, 0, 1]); for (const p of [[x, y, z], at(i, [z, r[1]]), at(i + 1, [z, r[1]])]) put(v, p, NO, o.lid.map((h, e) => h * k[e])); } } }
   const C = k => hex(k), WOOD = C('#c98f5c'), DARK = C('#7d5140'), OLD = C('#5f4038'), PALE = C('#e2b27a');
 
-  /* ---------- the room ---------- */
-  const X = 1500, low = p => Math.min(1, .62 + p[2] / 190);
-  face(room.tile, [-X, WALL, 0], [2 * X, 0, 0], [0, 0, MZ[0] - 10], [0, 0, 2 * X / 84, 1.22], C('#9fc4cf'), 24, 2);
-  face(room.paint, [MX[0], WALL - 4, MZ[0]], [MX[1] - MX[0], 0, 0], [0, 0, MZ[1] - MZ[0]], [0, 0, 1, 1], [1.16, 1.12, 1.08], 16, 5, (p, s, t) => 1 - .2 * t * t);
-  box(room.beam, -X, WALL - 16, MZ[0] - 12, X, WALL, MZ[0], DARK, 120); box(room.beam, -X, WALL - 26, MZ[1], X, WALL, MZ[1] + 20, DARK, 120);
-  for (const s of [-1, 1]) { const a = s < 0 ? -X : MX[1], b = s < 0 ? MX[0] : X; face(room.wood, [a, WALL - 2, MZ[0]], [0, 0, MZ[1] - MZ[0]], [b - a, 0, 0], [0, 0, 3, (b - a) / 110], C('#a87452'), 4, 6); }
-  for (const x of [MX[0], MX[1], -1060, 1340]) box(room.beam, x - 20, WALL - 30, 0, x + 20, WALL, 640, DARK, 120);
-  for (let x = -X + 20; x < X; x += 300) face(room.win, [x, WALL - 8, MZ[1] + 24], [280, 0, 0], [0, 0, 92], [0, 0, 1, 1], [1.5, 1.5, 1.4]); // the town outside
-  box(room.beam, -X, WALL - 34, MZ[1] + 116, X, WALL, MZ[1] + 150, OLD, 120);
-  face(room.wood, [-X, WALL, 640], [2 * X, 0, 0], [0, -WALL - 500, 260], [0, 0, 24, 9], C('#6b4a40'), 12, 8); for (let x = -X; x <= X; x += 230) box(room.beam, x - 13, 120, 640, x + 13, WALL, 676, OLD, 120);
-  for (const s of [-1, 1]) face(room.wood, [s * X, -900, 0], [0, 0, 700], [0, WALL + 900, 0], [0, 0, 6, 14], C('#8a5c46'), 5, 10);
+  /* ---------- the room: white tile, 8 to a picture of 144 units ---------- */
+  const X = 1500, TS = 144, WH = [1, 1, 1], low = p => Math.min(1, .80 + p[2] / 420), tiles = (x0, y0, z0, x1, y1, z1, ao) => box(room.tile, x0, y0, z0, x1, y1, z1, WH, TS, 72, ao);
+  const wall = (x0, x1, z0, z1) => face(room.tile, [x0, WALL, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [x0 / TS, z0 / TS, x1 / TS, z1 / TS], WH, Math.ceil((x1 - x0) / 120), Math.ceil((z1 - z0) / 90), p => p[2] > 480 ? 1 - (p[2] - 480) / 900 : 1);
+  wall(-X, X, 0, MZ[0]); wall(-X, MX[0], MZ[0], MZ[1]); wall(MX[1], X, MZ[0], MZ[1]); wall(-X, X, MZ[1], 900);
+  face(room.paint, [MX[0], WALL - 4, MZ[0]], [MX[1] - MX[0], 0, 0], [0, 0, MZ[1] - MZ[0]], [0, 0, 1, 1], [1.55, 1.32, 1.14], 16, 5);
+  for (const [a, b, c, d] of [[MX[0] - 9, MZ[0] - 9, MX[1] + 9, MZ[0]], [MX[0] - 9, MZ[1], MX[1] + 9, MZ[1] + 9], [MX[0] - 9, MZ[0], MX[0], MZ[1]], [MX[1], MZ[0], MX[1] + 9, MZ[1]]]) box(room.plain, a, WALL - 12, b, c, WALL, d, C('#dfe8ec'), 0, 120); // a rounded white edge around the painting
+  face(room.tile, [-X, WALL, 900], [2 * X, 0, 0], [0, -WALL - 500, 0], [0, 0, 2 * X / TS, 1200 / TS], [.8, .84, .88], 12, 8);
+  for (const s of [-1, 1]) face(room.tile, [s * X, -900, 0], [0, 0, 900], [0, WALL + 900, 0], [0, 0, 900 / TS, 1600 / TS], WH, 5, 10);
   /* the pool */
-  box(room.wood, -X, RIM[0], 0, X, RIM[1], 36, WOOD, 128, 60, p => p[2] < 30 ? .62 + p[2] / 90 : 1.06); face(room.wood, [-X, RIM[1], 36], [2 * X, 0, 0], [0, 0, -20], [0, 0, 24, .3], DARK, 20); box(room.beam, -X, RIM[0] - 6, 36, X, RIM[1] + 4, 42, PALE, 128, 60);
-  for (let x = -1400; x < X; x += 200) box(room.beam, x - 6, RIM[0] - 5, 0, x + 6, RIM[0] + 2, 36, OLD, 96);
-  /* pillars, the beam the lanterns hang from */
-  for (const x of [-985, -372, 372, 985]) { box(room.beam, x - 23, 152, 0, x + 23, 198, 760, C('#b07a52'), 120, 60, low); box(room.beam, x - 32, 143, 0, x + 32, 207, 18, OLD, 96); box(room.beam, x - 27, 148, 250, x + 27, 202, 258, OLD, 96); }
-  box(room.beam, -X, 158, 486, X, 192, 530, DARK, 120);
-  /* where the hot water comes in: a stack of stones with a wooden trough */
-  const SP = 250; for (const [x, y, z, r, s] of [[-58, 640, 30, 50, 1], [52, 648, 34, 56, 2], [0, 660, 70, 62, 3], [-30, 664, 112, 40, 4], [38, 668, 108, 34, 5], [-104, 654, 16, 34, 6], [104, 650, 18, 36, 7], [-560, 640, 20, 60, 8], [-640, 610, 14, 44, 9], [-500, 664, 22, 40, 10], [640, 650, 22, 58, 11], [720, 620, 12, 42, 12]]) { const q = k => .78 + .22 * Math.abs(Math.sin(s * 3.7 + k * 2.3)); round(room.plain, x + (Math.abs(x) < 110 ? SP : 0), y, [[z - r * .8, r * .8 * q(1)], [z - r * .1, r * q(2)], [z + r * .4, r * .78 * q(3)], [z + r * .62, r * .34]], C('#7d8199'), { n: 7, off: s * .37, lid: C('#9498ae'), tint: i => mixc(C('#6f738e'), C('#9a9cb0'), Math.abs(Math.sin(i * 2.1 + s))) }); }
-  box(room.beam, SP - 22, 560, 118, SP + 22, 670, 124, PALE, 96); box(room.beam, SP - 26, 558, 118, SP - 20, 670, 140, WOOD, 96); box(room.beam, SP + 20, 558, 118, SP + 26, 670, 140, WOOD, 96);
+  tiles(-X, RIM[0], 0, X, RIM[1], 36, p => p[2] < 30 ? .80 + p[2] / 170 : 1.04); face(room.tile, [-X, RIM[1], 36], [2 * X, 0, 0], [0, 0, -20], [0, 0, 2 * X / TS, .14], [.75, .85, .88], 20); box(room.plain, -X, RIM[0] - 4, 33, X, RIM[0] + 3, 39, C('#eef4f6'), 0, 120);
+  /* pillars */
+  for (const x of [-985, -372, 372, 985]) { tiles(x - 27, 152, 0, x + 27, 206, 900, low); tiles(x - 36, 143, 0, x + 36, 215, 36, low); }
+  /* where the hot water comes in: a tiled block with a steel lip */
+  const SP = 250; tiles(SP - 72, 628, 0, SP + 72, WALL, 108); tiles(SP - 36, 640, 108, SP + 36, WALL, 144); box(room.plain, SP - 22, 560, 112, SP + 22, 642, 117, C('#c9d6de'), 0); for (const s of [-1, 1]) box(room.plain, SP + s * 24 - 2, 558, 112, SP + s * 24 + 2, 642, 124, C('#aebfca'), 0);
 
   /* ---------- things people left around ---------- */
   const staves = i => i % 2 ? PALE : mixc(PALE, WOOD, .45), hoop = C('#6f452f');
@@ -104,7 +98,7 @@ function build(R, { Geo, hex, rng, pool }) {
   const cat = room.plain, W1 = C('#f6f1ea'); round(cat, FX - 8, FY, [[138, 15], [150, 18], [162, 13]], W1, { n: 8 }); round(cat, FX - 8, FY - 2, [[160, 10], [168, 16], [178, 16], [185, 10]], W1, { n: 8, lid: W1 }); for (const s of [-1, 1]) round(cat, FX - 8 + s * 9, FY - 1, [[182, 5], [193, .4]], W1, { n: 4 });
   box(cat, FX - 20, FY - 15, 160, FX + 4, FY - 8, 163.5, C('#c8352e'), 0); box(cat, FX - 11, FY - 19, 155, FX - 5, FY - 14, 161, C('#ffc23a'), 0); for (const s of [-1, 1]) box(cat, FX - 8 + s * 6 - 1.6, FY - 18.6, 174, FX - 8 + s * 6 + 1.6, FY - 17, 177, C('#2a2030'), 0); box(cat, FX - 9.2, FY - 19, 170.5, FX - 6.8, FY - 17, 172.5, C('#e77b7b'), 0);
 
-  const layers = (l, size) => [{ v: l.wood, tex: PIC.wood }, { v: l.beam, tex: PIC.beam }, { v: l.tile, tex: PIC.tile }, { v: l.win, tex: PIC.win }, { v: l.paint, tex: PIC.paint }, { v: l.sign, tex: PIC.sign }, { v: l.plain }, { v: l.glow, glow: true }];
+  const layers = (l, size) => [{ v: l.wood, tex: PIC.wood }, { v: l.beam, tex: PIC.beam }, { v: l.tile, tex: PIC.tile }, { v: l.paint, tex: PIC.paint }, { v: l.sign, tex: PIC.sign }, { v: l.plain }, { v: l.glow, glow: true }];
   const mainRoom = R.mesh(layers(room)); out.flip.push({ model: mainRoom }); out.parts.push({ model: mainRoom });
 
   /* ---------- things that move ---------- */
@@ -113,9 +107,6 @@ function build(R, { Geo, hex, rng, pool }) {
   const lamp = mk(l => { const prof = [[-84, 15], [-78, 27], [-62, 36], [-42, 38], [-22, 36], [-6, 27], [0, 15]], n = 12; round(l.sign, 0, 0, prof, [1, 1, 1], { n, glow: 1, uv: (i, j) => { const u = [SG(0)[0], SG(0)[1]], a = (i % (n / 2)) / (n / 2), b = a + 1 / (n / 2), U = q => u[0] + (u[1] - u[0]) * (1 - (1 - q)), z = q => 1 - (prof[q][0] + 84) / 84, Y = q => 1 - z(q); return [[U(a), Y(j)], [U(b), Y(j)], [U(b), Y(j + 1)], [U(a), Y(j + 1)]]; } });
     round(l.plain, 0, 0, [[-92, 15.5], [-83, 15.5]], C('#2a1d28'), { n: 10, at: [0, 205, 300] }); round(l.plain, 0, 0, [[-1, 15.5], [7, 15.5]], C('#2a1d28'), { n: 10, lid: C('#3a2a34'), at: [0, 205, 380] }); box(l.plain, -1.2, -1.2, 6, 1.2, 1.2, 120, C('#2a1d28'), 0); box(l.plain, -2, -2, -112, 2, 2, -92, C('#c8352e'), 0); });
   LAMPS.forEach((p, i) => M.push((T, items, calm) => items.push({ model: lamp, x: p.x, y: p.y, z: p.z + 42, roll: calm ? 0 : Math.sin(T * .9 + i * 1.7) * .035, face: calm ? 0 : Math.sin(T * .6 + i) * .05, both: 1 })));
-  /* curtains on both sides */
-  const cloth = k => mk(l => { const w = 74, h = 138; for (let j = 0; j < 6; j++) { const a = j / 6, b = (j + 1) / 6; face(l.sign, [-w / 2, Math.sin(j) * 1.5, -h * a], [w, 0, 0], [0, Math.sin(j + 1) * 1.5 - Math.sin(j) * 1.5, -h * (b - a)], [SG(k)[0], 1 - a, SG(k)[1], 1 - b], [1.15, 1.1, 1.1], 1, 1, () => 1 - a * .12); } }), NO_ = [cloth(1), cloth(2)];
-  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = s * (442 + i * 79); M.push((T, items, calm) => items.push({ model: NO_[s > 0 ? 1 : 0], x, y: 150, z: 474, roll: calm ? 0 : Math.sin(T * 1.1 + i * .9) * .05 + Math.sin(T * .47 + i) * .03, both: 1 })); }
   /* floating in the water */
   const yuzu = mk(l => { round(l.plain, 0, 0, [[-8, 5], [-3, 10], [3, 10], [8, 5]], C('#ffcf3f'), { n: 8, lid: C('#ffe27a'), at: [0, 260, 24] }); box(l.plain, -1, -1, 8, 1, 1, 12, C('#4c7a3c'), 0); }), duck = mk(l => { const Y = C('#ffd43a'), a = { n: 8, at: [0, 260, 24] }; round(l.plain, 0, 0, [[-6, 10], [0, 17], [8, 16], [13, 8]], Y, { ...a, lid: Y, sq: .78 }); round(l.plain, 9, 0, [[10, 6], [17, 10.5], [25, 10], [30, 5]], Y, { ...a, lid: Y }); box(l.plain, 17, -4, 16, 25, 4, 20, C('#ff8a24'), 0); box(l.plain, 12, -10, 20, 15, -9, 24, C('#2a2030'), 0); }), tub = mk(l => bucket(l.plain, 0, 0, -12, 1.15, { full: C('#f4efe6'), at: [0, 280, 24] }));
   const float = (m, x, y, s, k) => M.push((T, items, calm) => { const t = calm ? 0 : T; items.push({ model: m, x: x + Math.sin(t * .13 + k) * 26, y: y + Math.cos(t * .11 + k * 2) * 14, z: WATER + Math.sin(t * 1.5 + k) * 2.2, roll: Math.sin(t * 1.2 + k) * .07, face: k + Math.sin(t * .1 + k) * .6, scale: s }); });
@@ -131,11 +122,11 @@ function build(R, { Geo, hex, rng, pool }) {
     float n(vec2 p) { return texture2D(noise, p).r; }
     void main() { vec2 q = floor(vP.xy / vec2(5., 4.)) * vec2(5., 4.); float a = n(q / vec2(420., 190.) + time * vec2(.012, .02)), b = n(q / vec2(230., 120.) - time * vec2(.02, .013)), w = a - b;
       vec3 d = normalize(vP - cameraPosition), r = normalize(vec3(d.x + w * .22, d.y, -d.z + w * .16)); vec3 h = vP + r * ((${WALL}. - vP.y) / max(.05, r.y)); vec2 u = (h.xz - box.xy) / box.zw;
-      vec3 c = vec3(.16, .10, .09); if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) c = texture2D(paint, u).rgb * .8; else if (u.y <= 0.) c = vec3(.20, .34, .40);
-      vec3 deep = mix(vec3(.10, .33, .36), vec3(.22, .50, .50), smoothstep(.35, .7, a)); float f = .30 + .42 * pow(1. - abs(d.z), 4.); c = mix(deep, c, f);
+      vec3 c = vec3(.66, .74, .78); if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) c = texture2D(paint, u).rgb * .8; else if (u.y <= 0.) c = vec3(.62, .72, .76);
+      vec3 deep = mix(vec3(.20, .50, .54), vec3(.42, .70, .70), smoothstep(.35, .7, a)); float f = .30 + .42 * pow(1. - abs(d.z), 4.); c = mix(deep, c, f);
       float line = smoothstep(.035, .0, abs(w - .03)) * smoothstep(.42, .6, b); c += vec3(.95, .80, .62) * line * .34;
-      for (int i = -1; i < 2; i++) { float x = (vP.x - float(i) * 206. - d.x / d.y * (vP.y - 205.) * .12) / (20. + abs(w) * 220.); c += vec3(1., .55, .22) * exp(-x * x) * smoothstep(520., 190., vP.y) * (.16 + .3 * smoothstep(.02, .0, abs(w))); }
-      c = mix(c, haze, smoothstep(300., 760., vP.y) * .42); gl_FragColor = vec4(c * dim, 1.);
+      for (int i = -1; i < 2; i++) { float x = (vP.x - float(i) * 206. - d.x / d.y * (vP.y - 205.) * .12) / (20. + abs(w) * 220.); c += vec3(1., .55, .22) * exp(-x * x) * smoothstep(520., 190., vP.y) * (.05 + .12 * smoothstep(.02, .0, abs(w))); }
+      c = mix(c, haze, smoothstep(240., 760., vP.y) * .55); gl_FragColor = vec4(c * dim, 1.);
       #include <colorspace_fragment>
     }` });
   const pour = new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: `uniform float time, dim; uniform sampler2D noise; varying vec3 vP; varying vec2 vU; void main() { float s = texture2D(noise, vec2(floor(vU.x * 9.) / 9. * .7, floor(vU.y * 24.) / 24. * .35 + time * 1.15)).r, e = abs(vU.x - .5) * 2.; if (e > .82 + (s - .5) * .5) discard; gl_FragColor = vec4(mix(vec3(.45, .68, .74), vec3(1.), smoothstep(.45, .62, s)) * dim, .8);
@@ -146,17 +137,26 @@ function build(R, { Geo, hex, rng, pool }) {
       void main() { vec2 q = floor(vP.xz / 4.) * 4.; float h = clamp((q.y - at.x) / (at.y - at.x), 0., 1.); vec2 p = vec2(q.x * .62, q.y * .8) / (430. * k.y) + at.z;
         float b = texture2D(noise, p * .55 + time * vec2(k.w * .6, -k.z * .5)).r, a = texture2D(noise, p + (b - .5) * .34 + time * vec2(k.w, -k.z)).r, v = a * .62 + b * .38;
         float m = smoothstep(.30 + h * .30, .74 + h * .12, v + (1. - h) * .20) * (1. - smoothstep(.45, 1., h)) * smoothstep(0., .05 + at.w, h);
-        float e = floor(m * k.x * 18. + .5) / 18.; if (e <= .01) discard; float l = exp(-pow((q.y - 350.) / 190., 2.)); gl_FragColor = vec4(mix(vec3(.80, .80, .93), vec3(1., .86, .70), .25 + l * .65) * mix(.82, 1.04, v) * dim, min(e, .8));
+        float e = floor(m * k.x * 30. + .5) / 30.; if (e <= .01) discard; float l = exp(-pow((q.y - 350.) / 190., 2.)); gl_FragColor = vec4(mix(haze, vec3(1., .93, .84) * dim, .18 + l * .34) * mix(.90, 1.05, v), min(e, .85));
         #include <colorspace_fragment>
       }` }); return R.single(up(-X, X, z0, z1, y), mt, o.order); };
-  const floorPic = canvas(96, 96, (k, w, h) => { const t = Array.from({ length: 16 }, () => [.80 + rnd() * .2, .70 + rnd() * .2]); dots(k, w, h, (x, y) => { const row = y >> 4, sx = x + (row % 2) * 24, i = ((sx / 48 | 0) % 2) + row * 2, j = y % 16 === 0 || sx % 48 === 0, q = t[i % 16], sp = rnd(); return j ? 'rgba(84,82,118,.9)' : `rgba(${[126, 130, 166].map(c => Math.round(c * (q[0] + (sp > .93 ? .08 : sp < .06 ? -.07 : 0) + (y % 16 === 1 ? .07 : 0)))).join()},${(q[1]).toFixed(2)})`; }); });
-  const ft = tx(floorPic), fv = []; face(fv, [-X, -900, 0], [2 * X, 0, 0], [0, 900 + RIM[0], 0], [0, 0, 2 * X / 260, 1050 / 210], [1, 1, 1], 60, 24, p => 1 - .34 * Math.max(0, (p[1] - 95) / 55)); const fg = new T.BufferGeometry(), n = fv.length / 9, P = new Float32Array(n * 3), UV = new Float32Array(n * 2), CO = new Float32Array(n * 3), tc = new T.Color(); for (let i = 0; i < n; i++) { const o = i * 9; P.set([fv[o], fv[o + 1], fv[o + 2]], i * 3); UV.set([fv[o + 3], fv[o + 4]], i * 2); tc.setRGB(fv[o + 5], fv[o + 6], fv[o + 7], T.SRGBColorSpace); CO.set([tc.r, tc.g, tc.b], i * 3); } fg.setAttribute('position', new T.BufferAttribute(P, 3)); fg.setAttribute('uv', new T.BufferAttribute(UV, 2)); fg.setAttribute('color', new T.BufferAttribute(CO, 3));
+  /* a bank of fog as tall as a person and more. Thick and thin parts drift past, so whoever is behind it comes and goes */
+  const bank = (y, z1, o) => { const mt = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...U, k: { value: new T.Vector4(o.a, o.speed, o.seed, o.thin) }, top: { value: z1 } }, vertexShader: VS, fragmentShader: `uniform float time, dim, top; uniform sampler2D noise; uniform vec4 k; uniform vec3 haze; varying vec3 vP;
+      void main() { vec2 q = floor(vP.xz / 3.) * 3.; q.y = abs(q.y); float h = clamp(q.y / top, 0., 1.), big = texture2D(noise, vec2(q.x / 2500. + k.z + time * k.y, q.y / 4200. + k.z * 3. + time * .0035)).r, c = smoothstep(.40, .58, big);
+        vec2 p = q / vec2(760., 560.) + k.z; float b = texture2D(noise, p * .6 + time * vec2(k.y * .9, -.010)).r, a = texture2D(noise, p * 1.5 + (b - .5) * .5 + time * vec2(k.y * 1.7, -.022)).r, v = b * .6 + a * .4;
+        float m = mix(k.w, 1., c) * smoothstep(.16, .62, v + c * .22) * (1. - smoothstep(.50, 1., h + (a - .5) * .5)) * smoothstep(0., .10, h + .03);
+        float e = floor(m * k.x * 40. + .5) / 40.; if (e <= .01) discard; gl_FragColor = vec4(mix(haze, vec3(1., .92, .80) * dim, .16 + .34 * v * smoothstep(60., 330., vP.z)), min(e, .95));
+        #include <colorspace_fragment>
+      }` }); return R.single(up(-X, X, o.under ? -z1 : 0, o.under ? 0 : z1, y), mt, o.order); };
+  const floorPic = canvas(96, 96, (k, w, h) => { const t = Array.from({ length: 36 }, () => rnd()); dots(k, w, h, (x, y) => { const a = x % 16, b = y % 16, q = t[(x >> 4) + (y >> 4) * 6]; if (a === 0 || b === 0) return 'rgba(150,172,186,.86)'; const c = [226, 236, 240].map(v => Math.round(v * (1 - (q > .9 ? .07 : q * .03) + (a === 1 || b === 15 ? .03 : 0)))); return `rgba(${c.map(v => Math.min(255, v)).join()},${(.62 + q * .12).toFixed(2)})`; }); });
+  const ft = tx(floorPic), fv = []; face(fv, [-X, -900, 0], [2 * X, 0, 0], [0, 900 + RIM[0], 0], [0, 0, 2 * X / 208, 1050 / 208], [1, 1, 1], 60, 24, p => 1 - .16 * Math.max(0, (p[1] - 95) / 55)); const fg = new T.BufferGeometry(), n = fv.length / 9, P = new Float32Array(n * 3), UV = new Float32Array(n * 2), CO = new Float32Array(n * 3), tc = new T.Color(); for (let i = 0; i < n; i++) { const o = i * 9; P.set([fv[o], fv[o + 1], fv[o + 2]], i * 3); UV.set([fv[o + 3], fv[o + 4]], i * 2); tc.setRGB(fv[o + 5], fv[o + 6], fv[o + 7], T.SRGBColorSpace); CO.set([tc.r, tc.g, tc.b], i * 3); } fg.setAttribute('position', new T.BufferAttribute(P, 3)); fg.setAttribute('uv', new T.BufferAttribute(UV, 2)); fg.setAttribute('color', new T.BufferAttribute(CO, 3));
   out.parts.push({ model: R.single(fg, R.retro(new T.MeshBasicMaterial({ map: ft, vertexColors: true, transparent: true, side: T.DoubleSide }), 1), -3) }, { model: R.single(flatGeo(-X, X, RIM[1], WALL, WATER), water, -2) }, { model: R.single(up(SP - 18, SP + 18, WATER, 122, 559), pour, -1) });
   /* soft light around the lanterns, the fridge, and light falling in from the windows */
   const glow = (x, y, z, w, h, c) => { const G = Geo(); G.quad([x - w, y, z - h], [x + w, y, z - h], [x + w, y, z + h], [x - w, y, z + h], hex(c), 0, [[0, 0], [1, 0], [1, 1], [0, 1]]); return G.v; };
-  out.parts.push({ model: R.mesh([{ v: [...LAMPS.flatMap(p => [...glow(p.x, 203, p.z, 190, 170, '#6a3f1c'), ...glow(p.x, 160, p.z, 74, 80, '#6b4420')]), ...glow(FX, FY - 34, 62, 110, 110, '#1f3550')], tex: pool, add: true }]) });
-  for (const [y, a, b, o] of [[640, WATER, 500, { a: .46, s: 1.5, rise: .030, drift: .010, seed: .1, order: 6 }], [500, WATER, 380, { a: .56, s: 1.15, rise: .040, drift: -.012, seed: .37, order: 7 }], [360, WATER, 300, { a: .60, s: .95, rise: .052, drift: .014, seed: .62, order: 8 }], [236, WATER, 235, { a: .60, s: .8, rise: .062, drift: -.010, seed: .83, order: 9 }], [118, 0, 130, { a: .66, s: .9, rise: .022, drift: .030, seed: .21, order: 10, low: .4 }], [-110, 0, 96, { a: .72, s: .85, rise: .016, drift: -.034, seed: .55, order: 12, low: .5 }], [-300, -10, 120, { a: .62, s: 1.2, rise: .012, drift: .030, seed: .9, order: 13, low: .5 }]]) out.parts.push({ model: steam(y, a, b, o), extra: o.order === 6 || o.order === 8 || o.order === 13 });
-  out.frame = (t, night, haze, calm) => { U.time.value = calm ? 12 : t; U.dim.value = 1 - .22 * night; U.haze.value.set(...haze); };
+  out.parts.push({ model: R.mesh([{ v: [...LAMPS.flatMap(p => [...glow(p.x, 203, p.z, 190, 170, '#5a3716'), ...glow(p.x, 160, p.z, 80, 86, '#5e3a18')]), ...glow(FX, FY - 34, 62, 110, 110, '#14283c')], tex: pool, add: true }]) });
+  for (const [y, a, b, o] of [[640, WATER, 520, { a: .30, s: 1.6, rise: .026, drift: .010, seed: .1, order: 6 }], [480, WATER, 350, { a: .44, s: 1.2, rise: .034, drift: -.012, seed: .37, order: 7 }], [330, WATER, 280, { a: .62, s: .95, rise: .046, drift: .014, seed: .62, order: 8 }], [226, WATER, 260, { a: .70, s: .8, rise: .056, drift: -.010, seed: .83, order: 9 }], [-150, 0, 110, { a: .80, s: .95, rise: .014, drift: -.030, seed: .55, order: 14, low: .4 }], [-330, -10, 130, { a: .66, s: 1.3, rise: .010, drift: .026, seed: .9, order: 15, low: .5 }]]) out.parts.push({ model: steam(y, a, b, o), extra: o.order === 6 || o.order === 8 || o.order === 15 });
+  for (const [y, z, o] of [[132, 330, { a: .55, speed: .0065, seed: .17, thin: .25, order: 10 }], [12, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: 11 }], [12, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: -5, under: 1 }], [-14, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: 12 }], [-14, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: -4, under: 1 }], [-150, 360, { a: .26, speed: -.0150, seed: .93, thin: 0, order: 13 }]]) out.parts.push({ model: bank(y, z, o) });
+  out.frame = (t, dim, haze, calm) => { U.time.value = calm ? 12 : t; U.dim.value = dim; U.haze.value.set(...haze); };
   /* everything to draw this time. people: the characters, they get a reflection too */
   out.thin = false; // fewer sheets of steam, for a slow computer
   out.items = (t, people, calm) => { const it = out.parts.filter(p => !(out.thin && p.extra)).map(p => ({ model: p.model, pick: false })), mv = []; for (const f of M) f(t, mv, calm); it.push({ model: mainRoom, flip: true, pick: false }); for (const q of [...mv, ...people]) { it.push(q); if (q.both || people.includes(q)) it.push({ ...q, flip: true, ink: null, tips: null }); } return it; };
