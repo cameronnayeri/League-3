@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Eon's Q flies at one height, so it no longer looks like it curves (his W too). It has a new look called Light: a thin edge, colour that thins out toward the tail, a sharper hit. The old one is Solid blue on the effects page. No more twitch after landing from E: a finished move now holds its last pose while it fades, for every champion
 - 2026-12-20: The effects page opens with you playing. Every key or button casts once, and a move only repeats if you pick On repeat
 - 2026-12-20: On the effects page you can play by hand: click or tap the ground, or press a key, and the champion is yours, with almost no cooldowns. On repeat gives it back
 - 2026-12-20: The Feel tab is gone from the testing tools. Its picks and sliders are on the effects page, next to the moves. That page starts at match distance, the wheel zooms, Run is a move too, and it fits a phone

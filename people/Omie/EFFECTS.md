@@ -36,8 +36,9 @@ Good things to try first:
 
 - +Z is the way the shot flies. Y is up.
 - 1 in the editor is 40 in the game. Eon is about 3.5 tall.
-- Every effect has one clear shape with a dark outline (Blend: Blend), so it reads against the street. Around it, a little soft light and dust (Blend: Add), never so much that it hides the shape.
-- Shapes are lopsided on purpose: one long fin, one short, one loose thread. Nothing perfectly even.
+- Every effect has one clear shape with a thin edge in a darker shade of its own colour, not black (Blend: Blend), so it reads against the street. Around it, a little soft light and dust (Blend: Add), never so much that it hides the shape.
+- Shapes are even, with one side only a few hundredths longer. Nothing may look bent.
+- A shot keeps one height all the way. From the game camera, rising or falling looks like a curve.
 - The bright part comes first and is over in about 12 frames. After it only small things stay: stardust, twinkles, mist, gone in under a second.
 - If the middle turns into one white blob, lower the alpha of the glows before anything else.
 - Keep pictures small (256 pixels or less) and in `public/fx/tex`.
