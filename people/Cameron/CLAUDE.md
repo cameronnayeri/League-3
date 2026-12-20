@@ -56,6 +56,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Minion coins reach you from 1.5 times your own attack range, edge to edge (Clobber about 250, Snorkel about 790), was 1300 for everyone. Earned within under Gold catch is that multiple now
 - 2026-12-20: Minions you last hit pay you at once, like a kill, with one coin flying to you. Coins are now only for minions that die within 1300 of you by someone else's hand. Several dying at once all fly to the coin already in the air and land with it as one catch (Joins a coin still flying under Gold catch, 0 makes them land one after another instead). Coins land 95 away after 1.1 s, 0.74 s apart. When this goes into main, the line about last hits under Decided so far in the shared file has to change
 - 2026-12-20: The Tab and O swap is written in this branch's notes, not the shared file, until it goes into main
 - 2026-12-20: Tab opens and closes the testing tools, O opens and closes the scores (they swapped). Scores are no longer held down
