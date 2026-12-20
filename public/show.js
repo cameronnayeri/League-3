@@ -1,11 +1,12 @@
 'use strict';
 /* The effects page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability,
+   or played by hand: a click on the ground or a key takes over,
    and next to it everything about how hits feel (feel() in panel.js, numbers in juice.js).
    Nothing is drawn here: it presses the keys and holds the camera, so what you see is exactly what a match shows.
-   c is what game.js lends it: w, me, ask, feel(), look(x, y, distance, ...) and speed(n). Call step() every picture. */
+   c is what game.js lends it: w, me, ask, feel(), spot() where the champion is, look(x, y, distance, ...) and speed(n). Call step() every picture. */
 window.Show = c => {
   const { el } = c;
-  const S = { key: c.me.key, what: 'q', far: 1, rate: 1 };
+  const S = { key: c.me.key, what: 'q', far: 1, rate: 1, play: false };
   const MOVES = [['run', 'Run'], ['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'All']];
   const LONG = { run: 4.4, a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
   const street = { x: c.w.map.pad0.x + 620, y: 0 }; // the open square in front of the fountain
@@ -21,6 +22,7 @@ window.Show = c => {
     c.ask({ k: 'pt', a: 'level', n: 18 });
     c.ask({ k: 'pt', a: 'god', v: true });
     for (let i = 0; i < 18; i++) for (const k of 'rqwe') if (c.w.canRank(me, k)) { me.pts--; me.rank[k]++; }
+    c.ask({ k: 'pt', a: 'free', v: S.play });
     dummy = c.w.hack.dummy(street.x + 300, street.y, me.key === 'eon' ? 'clobber' : 'eon');
     again();
   }
@@ -41,6 +43,20 @@ window.Show = c => {
     done = 0;
   }
   const press = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
+  /* by hand, or back to repeating. Cooldowns are nearly gone while playing by hand */
+  function hand(v) {
+    if (S.play === v) return;
+    S.play = v;
+    c.ask({ k: 'pt', a: 'free', v });
+    if (!v) again();
+    for (const f of paints) f();
+  }
+  function pick(v) {
+    if (S.play && v !== 'run' && v !== 'all') return v === 'a' ? c.w.send('me', { k: 'attack', id: dummy.id }) : press(v); // once, at the dummy
+    S.what = v;
+    turn = 0;
+    if (S.play) hand(false); else again();
+  }
   /* what to press and when, in seconds after it starts */
   function plan() {
     const key = c.me.key;
@@ -59,6 +75,7 @@ window.Show = c => {
   /* ---------- the panel ---------- */
   const box = el('div', 'pn');
   box.id = 'show';
+  const paints = [];
   const seg = (list, get, set, cls = 'seg') => {
     const row = el('div', cls);
     const paint = () => { for (const b of row.children) b.classList.toggle('on', b.value === String(get())); };
@@ -71,6 +88,7 @@ window.Show = c => {
       row.append(b);
     }
     paint();
+    paints.push(paint);
     return row;
   };
   const top = el('h2', 'ph', 'Effects');
@@ -78,21 +96,31 @@ window.Show = c => {
   back.href = '/#bathhouse';
   top.append(back);
   const body = el('div', 'in');
+  const how = el('p', 'mut');
+  paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below aim at the dummy.' : 'Click or tap the ground, or press a key, to take over.'; });
   body.append(
     seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); }, 'faces'),
-    el('h3', '', 'Move'), seg(MOVES, () => S.what, v => { S.what = v; turn = 0; again(); }),
+    seg([[false, 'On repeat'], [true, 'You play']], () => S.play, hand),
+    how,
+    el('h3', '', 'Move'), seg(MOVES, () => S.play ? '' : S.what, pick),
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
     ...c.feel());
   box.append(top, body);
   document.body.append(box);
+  for (const f of paints) f();
   ready();
 
-  return { step() {
+  return { take() { hand(true); }, step() {
+    const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
+    if (S.play) {
+      if (dummy.hp < 1500) dummy.hp = dummy.max;
+      const [x, y] = c.spot();
+      return c.look(x, y + 60, S.far, left, low);
+    }
     const t = c.w.t - start, list = plan();
     while (done < list.length && t >= list[done][0]) list[done++][1]();
     if (t > lasts()) again();
-    const r = box.getBoundingClientRect(), wide = innerWidth > 700;
-    c.look(street.x + (now === 'run' ? 50 : apart() / 2), street.y + 60, S.far, wide ? r.right : 0, wide ? 0 : innerHeight - r.top);
+    c.look(street.x + (now === 'run' ? 50 : apart() / 2), street.y + 60, S.far, left, low);
   }, zoom(by) { S.far = Math.min(1.6, Math.max(.3, S.far * by)); } };
 };
