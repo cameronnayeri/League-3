@@ -43,7 +43,7 @@ CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
 LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
     'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
-    'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith('paa') else -10,
+    'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
     'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss

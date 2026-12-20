@@ -127,7 +127,7 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
     scope: u => k(u).rLen,
     q(u, c) { const K = k(u), two = u.qT > 0; if (two) cd(u, 'q'); else { u.qT = K.qTime; u.qG = K.qGap; u.cd.q = 0; } show(u, 'ppump'); move(u, 'attack', .2); cast(u, aim(u, c), .2, () => { show(u, two ? 'pq2' : 'pq'); beam(u, 'squirt', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, hit(t) { show(u, 'pqhit', { v: 'splash', x: t.x, y: t.y, n: 8 }); damage(u, t, dm(u, 'q'), { spell: 1 }); } }); }); },
     /* the zone is only the rings on the street, the slow happens at once */
-    w(u) { const K = k(u); move(u, 'whistle', .15); cast(u, [u.fx, u.fy], .15, () => { const by = Math.min(95, K.wSlow + K.wMore * Math.max(0, u.rank.w - 1)) / 100; show(u, 'pw'); zone(u, 'toot', u.x, u.y, K.wLen, .6, {}); hits(u, u.x, u.y, K.wLen, t => slow(t, by, K.wTime)); }); },
+    w(u) { const K = k(u); move(u, 'whistle', .15); cast(u, [u.fx, u.fy], .15, () => { const by = Math.min(95, K.wSlow + K.wMore * Math.max(0, u.rank.w - 1)) / 100; show(u, 'pw'); zone(u, 'toot', u.x, u.y, K.wLen, .6, {}); hits(u, u.x, u.y, K.wLen, t => { slow(t, by, K.wTime); if (t.kind === 'champ') show(u, 'pmope', { v: 'none', x: t.x, y: t.y }); }); }); },
     /* the shot goes to the cursor, she goes the other way */
     e(u, c) { const K = k(u), a = aim(u, c); move(u, 'blast', .12); cast(u, a, .12, () => { show(u, 'pe', { v: 'splash', x: u.x + a[0] * 90, y: u.y + a[1] * 90, n: 9 });
       beam(u, 'blob', a, { v: K.eFast, w: K.eWide, len: K.eLen, hit(t) { show(u, 'pehit', { v: 'splash', x: t.x, y: t.y, n: 18 }); slow(t, K.eSlow / 100, K.eTime); damage(u, t, dm(u, 'e'), { spell: 1 }); } });
