@@ -60,6 +60,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The scroll wheel zooms in on your champion in every mode, like League, smoothly and never further out than normal. Up close the camera tips down about 10 degrees. The testing tools' map still zooms far out, toward the cursor
 - 2026-12-20: Every color has one job. Green is only the main thing to do, so the big button is the one green thing on a menu. Main menu is black, lobby teal, testing arena orange, match over blue or red. Tabs and champion type tags are plain
 - 2026-12-20: Every screen has its own color so you can tell them apart at a glance: main menu green, lobby blue, the menu during a match gray over the dimmed match, testing arena orange, match over black. Full screen is L now, not F11. The testing tools have a title bar like the shop
 - 2026-12-20: Coins land 25 away (was 95), spread 60 degrees ahead, fly 1 s, catch circle 80. The range slider is called Coin range, times your attack range
