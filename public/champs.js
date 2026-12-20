@@ -6,7 +6,7 @@
      cd      seconds, by rank
      dmg     q: ['Name on the card', [by rank], { ad: share of your damage, plus: share of your bonus damage, pct: share of max health }]
              the first letter says which ability's rank counts. Read it with dm(u, 'q')
-     kit     every other number. [name on the slider, value, unit]. Read it with k(u).name
+     kit     every other number. [name on the slider, value, unit]. Read it with k(u).name. With a list of names at the end it is a choice instead, 1 is the first name
      make    gets the tools A from the engine and returns q, w, e, r and the hooks below
              tick(u) every step | power(u, t, d) changes a basic attack | landed(u, t) after one lands | hurt(u, d, src) changes damage taken
              fatal(u) return true to survive | rate(u) attacks a second | speed(u, v) | done(u) when stT runs out | note(u) text by the level
@@ -17,7 +17,8 @@
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
-   look    attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
+   look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
+           attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
 
    47 more champions, made before the 3D models, are on the branch cameron-legacy in champs.js to champs4.js. Their rules fit this
    file. Bring one back once it has a model: copy its block, and from that branch's engine.js any rule that only it used. */
@@ -76,11 +77,42 @@ add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 
   snd: { loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'stone', 'fang', 'blade', 'heart'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
   look: { attack: ['attack'] } });
 
+/* ---------- 3. Smokey, who lays down oil and lights it. Cameron's ---------- */
+/* his R on the ground. One round of oil, then one round of fire. The zone carries: fx where he started, half how long the oil takes, fy the pattern times 10 plus how long the fire takes.
+   spill says for any spot how long it has been wet and how long it has been burning, in seconds. Below zero is not yet. The rules and the drawing both ask it, so what you see is what hurts */
+const WAYS = ['Sweep', 'Coil', 'Outside in', 'Inside out', 'All at once'], TAU = Math.PI * 2;
+function spill(z, x, y) { const way = Math.floor(z.fy / 10), T1 = z.half, T2 = z.fy - way * 10, r = Math.min(1, Math.hypot(x - z.x, y - z.y) / z.r), a = (((Math.atan2(y - z.y, x - z.x) - z.fx) / TAU) % 1 + 1) % 1, wet = a * T1 + r * .22;
+  const at = way === 1 ? a * T2 + r * .15 /* his breath goes around like a clock */ : way === 2 ? T2 * (Math.max(0, Math.ceil(r * 2 - a)) + a) / 3 /* a burning line that winds outward */ : way === 3 ? (1 - r) * T2 * .9 : way === 4 ? r * T2 * .9 : T2 * .85; return { wet: z.t - wet, lit: z.t - Math.max(wet, T1 + at) }; }
+add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', hp: 580, hpG: 98, ad: 54, adG: 2.6, armor: 23, arG: 4.1, as: .64, asG: 2.2, ms: 330, range: 475, body: 58, regen: 3.5, wind: .2, shot: 1500,
+  passive: ['Slow burn', 'His abilities set people on fire. They take damage for a few seconds, and every new hit starts the time over.'], q: ['Flick', 'Flicks his cigarette in a straight line. It bursts into a small circle on the first enemy, or where it lands. It lights any oil it flies over.'], w: ['Jerry can', 'Lobs a can that spills a circle of oil. Oil slows enemies. Light it with Q and it burns everyone in it.'],
+  e: ['Dust up', 'Dashes forward and kicks up a cloud behind him. Enemies in the dust are slowed.'], r: ['Grease fire', 'Spins around and sprays oil in a spiral, then spins again spitting fire and lights all of it. He can barely walk meanwhile. Stunning him during the first spin stops it.'],
+  cd: { q: [6.5, 6, 5.5, 5, 4.5], w: [14, 13, 12, 11, 10], e: [15, 14, 13, 12, 11], r: [110, 95, 80] }, dmg: { p: ['Burn, each half second', [7], { ad: .07 }], q: ['Damage', [65, 105, 145, 185, 225], { ad: .7 }], w: ['Fire, each half second', [22, 34, 46, 58, 70], { ad: .16 }], r: ['When it lights', [130, 210, 290], { ad: .7 }], r2: ['Fire, each half second', [30, 45, 60], { ad: .16 }] },
+  kit: { pTime: ['Passive lasts', 3, ' s'], qLen: ['Q range', 850, ' units'], qWide: ['Q width', 42, ' units'], qFast: ['Q speed', 1700, ''], qSpot: ['Q circle', 100, ' units'], wLen: ['W range', 600, ' units'], wSize: ['W oil size', 190, ' units'], wOil: ['W oil stays', 7, ' s'], wSlow: ['W slow', 28, '%'], wFire: ['W burns for', 3.5, ' s'], eLen: ['E dash', 330, ' units'], eSize: ['E dust size', 165, ' units'], eTime: ['E dust stays', 1.4, ' s'], eSlow: ['E slow', 40, '%'], rWay: ['R fire pattern', 1, '', WAYS], rSize: ['R size', 430, ' units'], rOil: ['R oil spin', .75, ' s'], rFire: ['R fire spin', .95, ' s'], rBurn: ['R burns for', 2.5, ' s'], rWalk: ['R walking speed', 10, '%'] },
+  make: ({ w, k, dm, aim, cast, beam, zone, at, hits, damage, slow, march, show, move, CL, dist }) => {
+    const burn = (u, t) => { if (t.dead || t.kind === 'building' || t.inv > 0) return; t.burn = { by: u, left: k(u).pTime, dps: dm(u, 'p'), tick: (t.burn && t.burn.tick) || 0 }; }, hurts = (u, t, d) => { damage(u, t, d, { spell: 1 }); burn(u, t); };
+    const oils = u => w.zones.filter(z => z.k === 'oil' && z.own === u && !z.done);
+    const light = (u, z) => { z.done = 1; show(u, 'ignite', { v: 'flare', x: z.x, y: z.y, r: z.r }); zone(u, 'flame', z.x, z.y, z.r, k(u).wFire, { every: .5, run: (f, all) => { for (const t of all()) hurts(u, t, dm(u, 'w')); } }); };
+    const lands = (u, x, y) => { const K = k(u); zone(u, 'ember', x, y, K.qSpot, .4, {}); show(u, 'cigpop', { v: 'flare', x, y, r: K.qSpot }); for (const z of oils(u)) if (Math.hypot(z.x - x, z.y - y) < z.r + K.qSpot * .5) light(u, z); hits(u, x, y, K.qSpot, t => hurts(u, t, dm(u, 'q'))); };
+    return {
+    need: u => u.stT > 0 ? 'Not while he is spinning' : '', speed: (u, v) => u.stT > 0 ? v * k(u).rWalk / 100 : v,
+    tick(u) { if (!(u.stT > 0)) return; u.wind = null; u.atk = Math.max(u.atk, .15); if (u.stun > 0 || u.up > 0 || u.knock) u.stT = 0; },
+    q(u, c) { const K = k(u), a = aim(u, c); move(u, 'flick', .22); cast(u, a, .22, () => { show(u, 'flick'); beam(u, 'cig', a, { v: K.qFast, w: K.qWide, len: K.qLen, step(s) { for (const z of oils(u)) if (Math.hypot(z.x - s.x, z.y - s.y) < z.r) light(u, z); }, finish: s => lands(u, s.x, s.y), hit: (t, s) => lands(u, s.x, s.y) }); }); },
+    w(u, c) { const K = k(u), p = at(u, c, K.wLen), a = aim(u, c); move(u, 'lob', .22); cast(u, a, .22, () => { show(u, 'lob'); zone(u, 'can', p.x, p.y, K.wSize, .5, { lob: 1, end() { show(u, 'splash', { v: 'none', x: p.x, y: p.y }); zone(u, 'oil', p.x, p.y, K.wSize, K.wOil, { every: .2, run: (z, all) => { for (const t of all()) slow(t, K.wSlow / 100, .35); } }); } }); }); },
+    e(u, c) { const K = k(u), a = aim(u, c), x = u.x - a[0] * 60, y = u.y - a[1] * 60; show(u, 'dust'); move(u, 'dash', .06); u.path = null; u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], K.eLen)), v: 1150, step() {} }; zone(u, 'dust', x, y, K.eSize, K.eTime, { fx: a[0], fy: a[1], every: .2, run: (z, all) => { for (const t of all()) { slow(t, K.eSlow / 100, .35); burn(u, t); } } }); },
+    /* not a cast, because he keeps walking. u.stT counts the two spins down */
+    r(u, c) { const K = k(u), a = aim(u, c), T1 = K.rOil, seen = new Map(); u.stT = T1 + K.rFire; u.fx = a[0]; u.fy = a[1]; show(u, 'pour');
+      zone(u, 'spill', u.x, u.y, K.rSize, T1 + K.rFire + K.rBurn, { fx: Math.atan2(a[1], a[0]), fy: Math.round(Math.min(WAYS.length, Math.max(1, K.rWay))) * 10 + Math.min(9, K.rFire), half: T1, every: .1, run(z, all) { if (z.t < T1 && (u.dead || !(u.stT > 0))) { z.done = 1; return; }
+        if (!z.said && z.t >= T1) { z.said = 1; show(u, 'breath', { v: 'none', x: z.x, y: z.y }); }
+        for (const t of all()) { const d = dist(t, z) || 1, m = Math.max(0, d - t.r * .5) / d, q = spill(z, z.x + (t.x - z.x) * m, z.y + (t.y - z.y) * m); if (q.lit >= 0) { const n = seen.get(t) || 0; if (z.t >= n) { seen.set(t, z.t + .5); hurts(u, t, dm(u, n ? 'r2' : 'r')); } } else if (q.wet >= 0) slow(t, K.wSlow / 100, .25); }
+        for (const o of oils(u)) { const d = dist(o, z) || 1, m = Math.min(1, Math.max(0, d - o.r) / d); if (d < z.r + o.r && spill(z, z.x + (o.x - z.x) * m, z.y + (o.y - z.y) * m).lit >= 0) light(u, o); } } }); } }; },
+  snd: { loose: 'ash', hit: 'ashhit' }, plan: ['blade', 'boots', 'stone', 'heart', 'blade', 'vest'], ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
+  look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } });
+
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
-  for (const [k, [name, v, unit]] of Object.entries(kit)) sliders.push({ key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); }
+  for (const [k, [name, v, unit, names]] of Object.entries(kit)) sliders.push(names ? { key, k, name, min: 1, max: names.length, step: 1, unit: '', names } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); }
 
-root.Cast = { LIST, champs, sliders };
+root.Cast = { LIST, champs, sliders, spill };
 if (typeof module !== 'undefined') module.exports = root.Cast;
 })(typeof window !== 'undefined' ? window : globalThis);

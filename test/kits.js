@@ -24,4 +24,12 @@ t=mk('eon');t.s({k:'stop'});t.s({k:'w',x:0,y:Y});t.go(.7);ok('W marks',!!t.d.mar
 t=mk('eon');t.s({k:'e',x:-500,y:1000});t.go(.35);ok('E blinks over terrain',Math.hypot(t.u.x+500,t.u.y-Y)>300,'to',t.u.x|0,t.u.y|0);
 t=mk('eon');t.u.x=-3000;t.u.y=1800;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(3.2);ok('R reaches across the map',t.hit()>200,t.hit().toFixed(0));
 
+// Smokey
+{const far=(x,y=Y)=>{const t=mk('smokey');t.s({k:'stop'});Object.assign(t.d,{x,px:x,y,py:y,post:{x,y}});t.go(.05);return t},z=(t,k)=>t.w.zones.filter(q=>q.k===k).length;
+t=far(0);t.s({k:'q',x:0,y:Y});t.go(.8);ok('the cigarette hits and sets them on fire',t.hit()>100&&!!t.d.burn,t.hit().toFixed(0));const h=t.hit();t.go(3.1);ok('the burn hurts, then goes out',t.hit()>h&&!t.d.burn,(t.hit()-h).toFixed(0));
+t=far(0);t.s({k:'w',x:0,y:Y});t.go(1);ok('oil slows and does not hurt',t.d.slow>0&&t.hit()===0&&z(t,'oil')===1);t.s({k:'q',x:0,y:Y});t.go(.7);ok('Q lights the oil',z(t,'flame')===1&&!z(t,'oil'));
+t=far(900);t.s({k:'w',x:-100,y:Y});t.go(1);t.s({k:'q',x:600,y:Y});t.go(.9);ok('Q lights oil it only flies over',z(t,'flame')===1);
+t=far(-620);t.s({k:'e',x:0,y:Y});t.go(.5);ok('E dashes and the dust slows behind him',t.u.x>-300&&t.d.slow>0,t.u.x|0);
+for(const way of[1,2,3,4,5]){t=far(-250);t.w.set('CHAMPS.smokey.kit.rWay',way);t.s({k:'r',x:0,y:Y});t.go(.7);const dry=t.hit()===0&&t.d.slow>0;t.go(4);ok('R pattern '+way+' pours first, then burns',dry&&t.hit()>300&&!z(t,'spill'),t.hit().toFixed(0))}
+t=far(-250);t.s({k:'r',x:0,y:Y});t.go(.1);const x0=t.u.x;t.s({k:'move',x:400,y:Y});t.go(1);ok('he can barely walk in R',t.u.x-x0>5&&t.u.x-x0<80,(t.u.x-x0).toFixed(0));t=far(-250);t.s({k:'r',x:0,y:Y});t.go(.3);t.u.stun=1;t.go(.3);ok('a stun in the first spin stops R',!z(t,'spill'))}
 {const w=M.World(MAPS.city),u=w.join('me',0,'eon');w.hack.camps();w.tick();const c=w.camps.find(c=>c.type==='pit'),b=w.camps.find(c=>c.type==='ember');const one=c.alive[0].type,b1=b.type;for(const q of[c,b])for(const m of q.alive.slice()){u.x=m.x;u.y=m.y;for(let i=0;i<8;i++)w.tick();m.max=m.hp=1;m.armor=0;w.send('me',{k:'attack',id:m.id});for(let i=0;i<90&&!m.dead;i++)w.tick()}w.t=700;w.hack.camps();w.tick();w.tick();ok('pit: dragon early, baron later',one==='dragon'&&c.alive[0]&&c.alive[0].type==='baron');ok('buff camp takes turns',b1!==b.type,b1,'->',b.type)}
