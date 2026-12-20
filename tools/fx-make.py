@@ -93,7 +93,7 @@ shape('fin', [(0, .95), (.29, .36), (.74, -.28), (.34, -.17), (.18, -.50), (0, -
 def r(c, d=0): return dict(Center=c, Max=c + d, Min=c - d)
 def v3(x=0, y=0, z=0, dx=0, dy=0, dz=0): return dict(X=r(x, dx), Y=r(y, dy), Z=r(z, dz))
 def col(h, a=255): return dict(R=int(h[0:2], 16), G=int(h[2:4], 16), B=int(h[4:6], 16), A=a)
-def node(name, count=1, life=10, dl=0, delay=0, every=None, bind=None, loc=None, rot=None, scale=None, tex=None, add=False, fadeout=0, draw=None, kids=(), stay=False):
+def node(name, count=1, life=10, dl=0, delay=0, every=None, bind=None, loc=None, rot=None, scale=None, tex=None, add=False, fadeout=0, draw=None, kids=(), stay=False, flow=None):
     """add: light that brightens what is behind it. Without it: paint that covers it"""
     C = {'MaxGeneration': {'Infinite': 'True'} if count is None else {'Value': count}, 'Life': r(life, dl)}
     if delay: C['GenerationTimeOffset'] = r(delay)
@@ -108,6 +108,9 @@ def node(name, count=1, life=10, dl=0, delay=0, every=None, bind=None, loc=None,
     R = {'AlphaBlend': 2 if add else 1}
     if tex: R['ColorTexture'] = 'tex/' + tex + '.png'
     if fadeout: R['FadeOutType'] = 1; R['FadeOut'] = {'Frame': fadeout}
+    if flow:  # (picture that masks it, how many times the picture fits, speed per frame): the picture runs along the shape and only shows inside the mask
+        R.update(UV=3, Wrap=0, UVScroll=dict(Size=dict(X=r(1), Y=r(flow[1])), Speed=dict(X=r(0), Y=r(flow[2]))))
+        N['AdvancedRendererCommonValuesValues'] = {'AlphaTextureParam': {'Enabled': 'True', 'Texture': 'tex/' + flow[0] + '.png'}}
     N['RendererCommonValues'] = R; N['DrawingValues'] = draw or {'Type': 0}; N['Name'] = name
     if kids: N['Children'] = [('Node', k) for k in kids]
     return N
@@ -158,15 +161,15 @@ shot2 = [
 ]
 # The night sky look: Omie's paintings (people/Omie/designs/eon/q), cut into parts by tools/fx-cut.js. Their colours are in the pictures, so most layers are WHITE
 flat = lambda name, pic, wide, long, front, a=255, **k: paint(name, loc=at(z=front - long / 2), rot=turned(90), scale=still(wide, long), tex=pic, draw=look(FLAT, WHITE, a), **k)
-# the same, but it stretches out of the bow in the first frames, with its front in place
-def stretch(name, pic, wide, long, front, short, frames=8, a=255): return paint(name, stay=True, life=frames, rot=turned(90), tex=pic, draw=look(FLAT, WHITE, a), loc=fly(v3(z=front - short / 2), v3(z=front - long / 2)), scale=dict(Type=2, Easing=dict(Start=v3(wide * .7, short, 1), End=v3(wide, long, 1), **SETTLE)))
+# the same, but it grows out of the bow as it flies off: the front keeps its place, the back follows
+STEADY = dict(StartSpeed=0, EndSpeed=0)
+def pulled(name, pic, a=255, wide=4.0, long=16.0, front=2.0, small=.36, frames=14, add=False, **k): short = long * small; return node(name, stay=True, life=frames, rot=turned(90), tex=pic, draw=look(FLAT, WHITE, a), add=add, loc=dict(Type=2, Easing=dict(Start=v3(z=front - short / 2), End=v3(z=front - long / 2), **STEADY)), scale=dict(Type=2, Easing=dict(Start=v3(wide * small, short, 1), End=v3(wide, long, 1), **STEADY)), **k)
 def shard(n, count, wide, long, out): return paint(f'Shard {n}', count=count, life=22, dl=6, loc=fly(v3(0, 0, .2, .4, .1, .4), v3(0, .1, out, 2.6, .4, 1.5)), scale=size((wide, long, 1), (wide * .5, long * .5, 1)), tex=f'sky_shard{n}', fadeout=7, draw=look(ALONG, WHITE))
 sky_shot = [
-    light('Glow', stay=True, scale=still(4.2), tex='glow', draw=look(CAMERA, BLUE, 60)),
-    stretch('Tail', 'sky_tail', 2.8, 7.5, -1.6, .2, 12),
-    light('Dust', count=None, every=.8, life=22, dl=9, bind=1, loc=fly(v3(0, 0, -1.6, .5, .2, 1.0), v3(0, .2, -1.4, 1.0, .4, 1.5)), scale=shrink(.17, .1), tex='glow', draw=look(CAMERA, PALE, 255, DEEP)),
+    light('Dust', count=None, every=.6, life=24, dl=10, bind=1, loc=fly(v3(0, 0, -2.4, .7, .1, 1.0), v3(0, .2, -2.4, 1.1, .3, 1.5)), scale=shrink(.17, .1), tex='glow', draw=look(CAMERA, PALE, 255, DEEP)),
     light('Stars', count=None, every=3, life=20, dl=8, bind=1, loc=fly(v3(0, 0, -1.4, .6, .2, .8), v3(0, .2, -1.2, 1.1, .4, 1.2)), scale=shrink(.75, .35), tex='sky_star', draw=look(CAMERA, WHITE)),
-    stretch('Blade', 'sky_blade', 3.4, 7.6, 2.0, 2.6),
+    pulled('Blade', 'sky_blade'),
+    pulled('Sky inside', 'sky_flow', 105, add=True, flow=('sky_inside', 1.5, -.035)),
 ]
 sky_release = [
     flat('Plume', 'sky_plume', 2.4, 4.6, 1.8, 230, life=10, fadeout=9),
