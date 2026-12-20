@@ -58,6 +58,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Coins land 25 away (was 95), spread 60 degrees ahead, fly 1 s, catch circle 80. The range slider is called Coin range, times your attack range
 - 2026-12-20: New layout, same look. The menu is one column on the left in the order you use it (rooms, champion, big button right under the champion), so the mouse no longer crosses the screen. In a match the menu buttons sit on top of the minimap and the shop opens above the ability bar. F11 is full screen
 - 2026-12-20: Minion coins reach you from 1.5 times your own attack range, edge to edge (Clobber about 250, Snorkel about 790), was 1300 for everyone. Earned within under Gold catch is that multiple now
 - 2026-12-20: Minions you last hit pay you at once, like a kill, with one coin flying to you. Coins are now only for minions that die within 1300 of you by someone else's hand. Several dying at once all fly to the coin already in the air and land with it as one catch (Joins a coin still flying under Gold catch, 0 makes them land one after another instead). Coins land 95 away after 1.1 s, 0.74 s apart. When this goes into main, the line about last hits under Decided so far in the shared file has to change
