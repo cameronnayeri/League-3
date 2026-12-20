@@ -29,6 +29,7 @@ Cameron tries it and says what stays.
 
 Newest first.
 
+- 2026-12-20: The nexus goes up in four blasts with the camera on it, quick hits add up in one number, and test/feel.js checks the new rules
 - 2026-12-20: Brought in Cameron's new menus (his branch at e2fb7c2). Everything here now uses their look, his champion portraits (little map, teammates, scores) and item pictures
 - 2026-12-20: Pings for your own side. Hold G (or Alt and click) and pull toward Danger, On my way, Need help or Enemy missing, or let go for Look here. V is Danger at once. They show on the street, on the little map and with a sound
 - 2026-12-20: New option: hold an ability key to see its real size on the street, let go to use it, right click to cancel. Off by default
