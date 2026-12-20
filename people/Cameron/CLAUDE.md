@@ -55,6 +55,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Smokey's E dash is 200 units, was 330
+- 2026-12-20: Smokey's burning oil (W and R) and the fire he spits in R have no 3D flames any more, only the flat fire on the street
 - 2026-12-20: Smokey is in the game. He flicks cigarettes (Q), throws a jerry can of oil that Q can light (W), dashes out of a dust cloud (E) and spins oil and fire around himself (R, with five fire patterns to try). His fro moves by itself
 - 2026-12-19: Clobber's W dodge plays Cameron's recorded hit sound (dodge.wav) when it works
 - 2026-12-19: Clobber's E starts with Cameron's recorded grab sound, W swishes, and a Q punch that hits nobody swooshes instead of punching. `cone` and `line` in the engine now return how many they caught (on the page they only count), so the miss sound plays at once
