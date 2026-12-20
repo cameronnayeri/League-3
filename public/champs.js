@@ -18,6 +18,8 @@
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
+   show    the shape drawn on the street while an ability key is held to aim. line: [length, half its width], cone: [length, degrees to each side],
+           ring: size around them, spot: [how far, size], dash: how far (free: it stops at the cursor, and a cone next to it starts where the dash ends), back: thrown the other way
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
 
@@ -60,6 +62,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         while (n < num && q.t >= n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
   snd: { wind: 'windup', swing: 'glove' }, plan: ['blade', 'boots', 'heart', 'gloves', 'vest', 'fang'], ai: { r: ['at', 800], q: ['at', 230], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
+  show: (u, K) => ({ q: u.st >= 2 ? { cone: [K.qBig, 40] } : { line: [K.qLen, K.qWide / 2] }, w: { dash: K.wLen }, e: { dash: K.eDash, cone: [K.eLen, K.eDeg] }, r: { ring: K.rLen } }),
   look: { attack: ['attack', 'hook'], hold: 'barrage' } });
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
@@ -76,6 +79,7 @@ add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 
       const t = marked(u).find(q => dist(q, u) < K.eNear + q.r) || pick(u, u.x, u.y, K.eNear); if (t) send(u, t, 'bolt', 2000, q => { up(u); show(u, 'eonqhit', { v: 'spark', x: q.x, y: q.y }); pop(u, q); damage(u, q, dm(u, 'e'), { spell: 1 }); }, 0, u); }); },
     r(u, c) { const K = k(u), a = aim(u, c); show(u, 'eonrc'); move(u, 'ult', 1); cast(u, a, 1, () => { show(u, 'eonr'); beam(u, 'wave', a, { v: K.rFast, w: K.rWide, len: 20000, seen: new Set(), hit(t) { up(u); pop(u, t); damage(u, t, dm(u, t.kind === 'champ' ? 'r' : 'r2'), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
   snd: { loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'stone', 'fang', 'blade', 'heart'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
+  show: (u, K) => ({ q: { line: [K.qLen, K.qWide] }, w: { line: [K.wLen, K.wWide] }, e: { dash: K.eLen, free: 1 }, r: { line: [6000, K.rWide] } }),
   look: { attack: ['attack'] } });
 
 /* ---------- 3. Smokey, who lays down oil and lights it. Cameron's ---------- */
@@ -108,6 +112,7 @@ add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', hp: 580
         for (const t of all()) { const d = dist(t, z) || 1, m = Math.max(0, d - t.r * .5) / d, q = spill(z, z.x + (t.x - z.x) * m, z.y + (t.y - z.y) * m); if (q.lit >= 0) { const n = seen.get(t) || 0; if (z.t >= n) { seen.set(t, z.t + .5); hurts(u, t, dm(u, n ? 'r2' : 'r')); } } else if (q.wet >= 0) slow(t, K.rSlow / 100, .25); }
         for (const o of oils(u)) { const d = dist(o, z) || 1, m = Math.min(1, Math.max(0, d - o.r) / d); if (d < z.r + o.r && spill(z, z.x + (o.x - z.x) * m, z.y + (o.y - z.y) * m).lit >= 0) light(u, o); } } }); } }; },
   snd: { loose: 'ash', hit: 'ashhit' }, plan: ['blade', 'boots', 'stone', 'heart', 'blade', 'vest'], ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
+  show: (u, K) => ({ q: { line: [K.qLen, K.qWide] }, w: { spot: [K.wLen, K.wSize] }, e: { dash: K.eLen }, r: { ring: K.rSize } }),
   look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } });
 
 /* ---------- 4. Snorkel, the pool kid with the water guns. Cameron's, brought over from cameron-legacy ---------- */
@@ -137,11 +142,12 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
         cone(u, u.x, u.y, a[0], a[1], len, deg, t => { const far = clamp((Math.max(0, dist(t, u) - t.r) - 120) / Math.max(1, len - 120), 0, 1); if (by) slow(t, by, 1.5); damage(u, t, dm(u, n === 1 ? 'r' : 'r2') * (1 - (1 - K.rFar / 100) * far), { spell: 1 }); }); }); return; }
       show(u, 'pr3c'); move(u, 'ult', .55); cast(u, a, .55, () => { show(u, 'pr3'); beam(u, 'snipe', a, { v: 4200, w: 50, len: K.rLen, big: 1, hit(t) { const miss = [.2, .25, .3][Math.max(1, u.rank.r) - 1] * (t.max - t.hp); show(u, 'pr3hit', { v: 'splash', x: t.x, y: t.y, n: 22 }); damage(u, t, dm(u, 'r3') + (t.kind === 'champ' ? miss : Math.min(400, miss)), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
   snd: { loose: 'paa', hit: 'pahit' }, plan: ['blade', 'boots', 'gloves', 'fang', 'stone', 'blade'], ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['at', 320], q: ['lead', 900, 2300, .2] },
+  show: (u, K) => ({ q: { line: [K.qLen, K.qWide] }, w: { ring: K.wLen }, e: { line: [K.eLen, K.eWide], back: K.eBack }, r: u.st === 1 ? { line: [K.rLen, 50] } : { cone: [K.rLen, u.st === 2 ? K.r2Wide : K.r1Wide] } }),
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
-for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
+for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, show, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit]] of Object.entries(kit)) sliders.push({ key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); }
 
 root.Cast = { LIST, champs, sliders, spill, flood, FIRELAG };
