@@ -13,7 +13,7 @@ Places in a key are in game units: [to his left, forward, up] from the spot betw
   handL, handR   where the wrist goes              elbowL, elbowR   which way the elbow points
   footL, footR   [left, forward, up, turn out, heel lift]
   gripL, gripR   0 is an open hand, 1 is a fist
-  size    1 is normal. bow, draw, bolt: 0 to 1
+  size    1 is normal. bow, draw, bolt: 0 to 1. A bow of 0.6 is a small one. aim points it up, roll 90 lays it flat like a crossbow
 A key only lists what changes. The rest stays as it was in the key before.
 """
 import bpy, math
@@ -121,7 +121,7 @@ def bow(rig, colors):
 EASE = {'line': lambda t: t, 'in': lambda t: t ** 3, 'out': lambda t: 1 - (1 - t) ** 3, 'snap': lambda t: 1 - (1 - t) ** 5, 'soft': lambda t: t * t * (3 - 2 * t),
         'over': lambda t: 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2}
 LAG = {'head': .022, 'handR': .0, 'chest': .0}       # the head follows a little late
-BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'gripL': .2, 'gripR': .2,
+BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'roll': 0, 'gripL': .2, 'gripR': .2,
         'handL': [24, 4, 92], 'handR': [-24, 4, 92], 'elbowL': [1, -1, -.3], 'elbowR': [-1, -1, -.3], 'footL': [11, 0, 0, 8, 0], 'footR': [-11, 0, 0, 8, 0]}
 def poses(keys):
   full, cur = [], dict(BASE)
@@ -169,7 +169,7 @@ class Poser:
         D[n], lo, e = s.limb(P[n], t, n, 'shin' + side, 'foot' + side, back, yaw @ Vector((0, -1, 0))); s.low = {**getattr(s, 'low', {}), 'shin' + side: lo, 'foot' + side: yaw @ Matrix.Rotation(lift, 3, 'X')}
       elif n in getattr(s, 'low', {}) and n[:-1] in ('fore', 'shin', 'foot'): put(n, s.low[n])
       elif n[:-1] == 'toe': f = q['foot' + side]; put(n, D[p] @ Matrix.Rotation(math.radians(-max(0, f[4]) * .8), 3, 'X'))
-      elif n == 'bow': put(n, turned([-q['aim'], 0, 0]))
+      elif n == 'bow': put(n, turned([-q['aim'], q['roll'], 0]))
       elif n in ('bowstring', 'bolt'):
         put(n, D[p]); P[n] = P[n].lerp(P['handR'] + D['bow'] @ Vector((0, -3, 0)), q['draw']) if 'handR' in P else P[n]
       elif 'Hand' in n and ('Index' in n or 'Middle' in n or 'Ring' in n or 'Pinky' in n):

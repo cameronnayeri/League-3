@@ -4,19 +4,23 @@
  "tris": 924,
  "trisBefore": 780,
  "tex": 256,
- "height": 190.0,
+ "height": 190,
  "bones": 67,
  "clips": [
   "attack",
+  "attack2",
   "blink",
   "idle",
+  "q",
   "run",
   "ult"
  ],
  "events": {
-  "attack": 0.12,
+  "attack": 0.3,
   "blink": 0.2,
-  "ult": 1.12
+  "ult": 1.12,
+  "attack2": 0.3,
+  "q": 0.25
  },
- "note": "Low poly, with his own moves"
+ "note": ""
 }

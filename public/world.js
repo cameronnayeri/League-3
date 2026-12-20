@@ -70,7 +70,8 @@ const RING = (() => { const g = Geo(), n = 40, r = 460, W = hex('#f3ece6'), D = 
 /* Effects made in the editor (people/Omie/EFFECTS.md), by file name in public/fx. Each has a red copy, <name>_red.
    What has no file here still gets its sparks and ribbon from juice.js */
 const EFFECTS = {
-  show: { eonq: 'eon_q_release' }, // when the ability goes off, by the name it shows
+  show: { eonq: 'eon_q_release', eonblink: 'eon_e_arrive' }, // when the ability goes off, by the name it shows
+  left: { eonblink: 'eon_e_left' }, // where a blink started
   hit: { eonqhit: 'eon_q_hit' }, // where it lands, by the name it shows
   shot: { star: 'eon_q_shot' }, // what flies, by the kind of shot
 };
@@ -140,5 +141,5 @@ const spot = {}; function menu(keys, pick, left, dt) { if (want) load(); if (!ci
   keys.forEach((k, i) => { const m = asset(k), q = spot[k] || (spot[k] = { f: k === pick ? 1 : 0, t: i * 1.3 }); q.f += ((k === pick ? 1 : 0) - q.f) * Math.min(1, dt * 7); q.t += dt; if (!m) return; const a = (i - (keys.length - 1) / 2) * 190, n = q.f * 130 - (1 - q.f) * 60; items.push({ model: m, x: M.x + rx * a + cx * n, y: M.y + ry * a + cy * n, face: faceOf(cx - rx * .3, cy - ry * .3), anim: { clip: 'idle', t: q.t }, ink: INK }); });
   const push = left / W * Math.tan(fov / 2 * RAD) * dist * W / H; R.frame({ cam: { target: [M.x - rx * push, M.y - ry * push, 100], yaw, pitch: .14, dist, fov }, items, sky: '#1a2230', shadowAt: [M.x, M.y, 0], shadowSize: 800, light: 'flat', mood: look.mood }); }
 menu.at = { x: 0, y: 0 };
-return { R, EF, pen, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, reset, hit, show(name, u) { const made = effectFile('show', name, u.team); if (made) EF.play(made, { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); }, tag, slain, kills, loose(u) { state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; }, stand(x, y) { menu.at = { x, y }; } };
+return { R, EF, pen, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, reset, hit, show(name, u, e) { const left = effectFile('left', name, u.team), made = effectFile('show', name, u.team), hand = left ? 0 : 60; if (left) EF.play(left, { x: e.x2, y: e.y2, z: 90, dx: e.x - e.x2, dy: e.y - e.y2 }); return !!made && !!EF.play(made, { x: (left ? e.x : u.x) + u.fx * hand, y: (left ? e.y : u.y) + u.fy * hand, z: left ? 90 : 108, dx: u.fx, dy: u.fy }); }, tag, slain, kills, loose(u) { state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; }, stand(x, y) { menu.at = { x, y }; } };
 };

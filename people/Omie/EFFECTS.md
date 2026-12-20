@@ -19,6 +19,7 @@ Always edit the blue file. The `_red` files are replaced every time.
 | `eon_q_release` | At the bow when the shot leaves |
 | `eon_q_shot` | The spear and its trail. It flies by itself in the game, so in the editor it stands still |
 | `eon_q_hit` | Where it lands |
+| `eon_e_left`, `eon_e_arrive` | E: the sparkles where he was, and the small ring where he lands |
 
 Each layer has a name in the node tree, like Flare, Stardust or Streaks forward. Click one, and its settings are on the right.
 
@@ -35,11 +36,12 @@ Good things to try first:
 
 - +Z is the way the shot flies. Y is up.
 - 1 in the editor is 40 in the game. Eon is about 3.5 tall.
-- Eon is made of light: everything is added to the picture (Blend: Add), soft at the edges, never a flat cut out shape. White in the middle, then light blue, then deep blue or violet as it fades.
+- Every effect has one clear shape with a dark outline (Blend: Blend), so it reads against the street. Around it, a little soft light and dust (Blend: Add), never so much that it hides the shape.
+- Shapes are lopsided on purpose: one long fin, one short, one loose thread. Nothing perfectly even.
 - The bright part comes first and is over in about 12 frames. After it only small things stay: stardust, twinkles, mist, gone in under a second.
 - If the middle turns into one white blob, lower the alpha of the glows before anything else.
 - Keep pictures small (256 pixels or less) and in `public/fx/tex`.
 
 ## Adding a new one
 
-Save it in `public/fx`, run `npm run fx`, then add its name to `EFFECTS` at the top of `public/world.js`: `show` for when an ability goes off, `hit` for where it lands, `shot` for what flies.
+Save it in `public/fx`, run `npm run fx`, then add its name to `EFFECTS` at the top of `public/world.js`: `show` for when an ability goes off, `left` for where a blink started, `hit` for where it lands, `shot` for what flies.

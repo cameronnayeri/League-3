@@ -203,7 +203,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.del
 function pickAt(x, y) { if (!scene) return; const h = R.pick(scene, x, y), r = rec[S.key]; if (!h || h.item !== 1 || !r.parts[h.part]) { if (S.tab === 'character' && S.part >= 0) { S.part = -1; pane(); } return; }
   const p = r.parts[h.part], bone = h.flip ? Gfx.swapSide(p.bone || 'root') : (p.bone || 'root'); if (S.tab === 'character') { S.part = h.part; S.bone = bone; S.ring = 0; S.open.parts = true; } else S.bone = bone; pane(); }
 addEventListener('keydown', e => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'range' && a.type !== 'checkbox') return; const k = e.key.toLowerCase();
-  if (S.tab === 'play') { if (e.repeat) return; if (k === 'q') { P.foe = null; attack(); } if (k === 'e') cast('blink'); if (k === 'r') cast('ult'); if (k === 's') { P.to = null; P.foe = null; } }
+  if (S.tab === 'play') { if (e.repeat) return; if (k === 'q') { P.foe = null; cast(hasClip(P.k, 'q') ? 'q' : 'attack'); } if (k === 'e') cast('blink'); if (k === 'r') cast('ult'); if (k === 's') { P.to = null; P.foe = null; } }
   if (S.tab === 'animation') { if (k === ' ') { e.preventDefault(); S.playing = !S.playing; transport(); } if ((k === 'delete' || k === 'backspace') && S.ksel) { e.preventDefault(); delKey(); } } });
 
 /* ---------- panel helpers ---------- */

@@ -39,7 +39,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Effects move out of code and into a real editor, Effekseer. Eon's Q is the first: a rough release, spear and hit are in the game for Omie to polish in the editor. They stay on the Omie branch for now, not in main. Next for Q: real recorded sounds that are free to use, and a better shot move from Cascadeur. Then W, E and R the same way.
+Effects move out of code and into a real editor, Effekseer. Eon's Q and E are in the game for Omie to judge and polish in the editor. They stay on the Omie branch for now, not in main. Next: real recorded sounds that are free to use in place of the coded ones, then effects for basic attacks, W and R. The attack moves are hand typed key poses, a better version can come from Cascadeur.
 
 Later: footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
@@ -51,6 +51,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Eon attacks with his whole body: a small bow of light held flat like a crossbow, two basic attacks that take turns, and his own deep lunge for Q. Moves now last as long as the real wind up, so they no longer play in slow motion
+- 2026-12-19: Eon's Q is dimmer, with a dark outline and a lopsided splinter of a star. E leaves sparkles behind and no line. His sounds are softer and lower until there are real recordings
 - 2026-12-19: Eon's Q looks like light instead of flat cut out shapes: soft flares, a glowing trail with wisps, colours that shift from white to blue to violet, stardust and twinkles that stay a moment after the hit
 - 2026-12-19: Eon's Q has new effects made in Effekseer, a free effects editor: a star at the bow, a spear of light with a trail, and a star burst with shards on the hit, in blue and red. New: public/fx, public/fx.js, public/effekseer, npm run fx. Only on Omie for now (people/Omie/EFFECTS.md)
 - 2026-12-19: Decided to stay in the browser and wrap it for Steam later, with rules for keeping the work portable (people/Omie/CLAUDE.md, Staying portable)

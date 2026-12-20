@@ -64,7 +64,7 @@ Each key has an ease into it. `snap` and `out` start fast and settle. `in` speed
 
 What makes a move read and feel snappy:
 - **Order:** small wind up the other way, very fast main action, overshoot, slow settle.
-- **Time:** the hit or shot comes early. Eon's attack fires at 0.12 s of 0.44 s. Most of the length is recovery, which the player may cancel.
+- **Time:** the hit or shot comes early. But not earlier than the game's real wind up, or the clip plays in slow motion until the shot. Eon's attack fires at 0.30 s of 0.80 s, his Q at 0.25 s. Most of the length is recovery, which the player may cancel.
 - **Whole body:** hips and chest twist with the arms. An arm moving alone looks dead.
 - **Start and end near the idle pose**, so blending is clean. Blend in over 0.05 s for attacks and 0.14 s for walking and standing.
 - Write down the moment things happen (`events`), so the game fires the shot or teleports exactly then.
