@@ -14,9 +14,13 @@ t=mk('clobber');t.s({k:'q',x:-500,y:Y});t.d.x=t.u.x+60;t.d.y=Y+230;t.go(.2);ok('
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);t.d.knock={dx:1,dy:0,left:500};t.go(1);ok('the ring lands where he points, and the ropes throw them back',t.ev.includes('show:twang')&&Math.hypot(t.d.x,t.d.y-Y)<470,(t.d.x).toFixed(0));ok('combo stays full in the ring',t.u.force===10);t.go(6);ok('the ring goes away',!t.w.zones.length);
 // Eon
-t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.2);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
+t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.33);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
 t=mk('eon');t.s({k:'stop'});t.s({k:'w',x:0,y:Y});t.go(.7);ok('W marks',!!t.d.marks);t.s({k:'q',x:0,y:Y});t.go(.1);const c0=t.u.cd.w;t.go(.6);ok('Q pops the mark and refunds',!t.d.marks&&t.ev.includes('show:eonpop')&&t.u.cd.w<c0-1.4,t.hit().toFixed(0),'attack speed',t.w.rate(t.u).toFixed(2));
 t=mk('eon');t.s({k:'e',x:-500,y:1000});t.go(.35);ok('E blinks over terrain',Math.hypot(t.u.x+500,t.u.y-Y)>300,'to',t.u.x|0,t.u.y|0);
 t=mk('eon');t.u.x=-3000;t.u.y=1800;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(3.2);ok('R reaches across the map',t.hit()>200,t.hit().toFixed(0));
 
+t=mk('eon');t.go(3);ok('he does not attack by himself',!t.ev.includes('wind')&&t.hit()===0);
+t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.1);t.s({k:'q',x:-500,y:9999});t.go(.05);ok('casting cancels the attack',!!t.u.cast&&!t.u.wind);{let both=0;for(let i=0;i<90;i++){t.go(1/60);if(t.u.cast&&t.u.wind)both++}ok('no attack during a spell, then he attacks again from the start',!both&&t.ev.filter(e=>e==='wind').length>1&&t.hit()>0)}
+for(const[off,want]of[[80,1],[104,0]]){t=mk('eon');t.d.y=t.d.post.y=Y+off;t.s({k:'q',x:500,y:Y});t.go(.8);ok('Q '+off+' to the side '+(want?'hits':'misses'),(t.hit()>0)===!!want)}
+t=mk('eon');t.s({k:'e',x:-300,y:Y});t.go(1);ok('E only moves him',t.hit()===0&&t.u.x>-320);
 {const w=M.World(MAPS.city),u=w.join('me',0,'eon');w.hack.camps();w.tick();const c=w.camps.find(c=>c.type==='pit'),b=w.camps.find(c=>c.type==='ember');const one=c.alive[0].type,b1=b.type;for(const q of[c,b])for(const m of q.alive.slice()){u.x=m.x;u.y=m.y;for(let i=0;i<8;i++)w.tick();m.max=m.hp=1;m.armor=0;w.send('me',{k:'attack',id:m.id});for(let i=0;i<90&&!m.dead;i++)w.tick()}w.t=700;w.hack.camps();w.tick();w.tick();ok('pit: dragon early, baron later',one==='dragon'&&c.alive[0]&&c.alive[0].type==='baron');ok('buff camp takes turns',b1!==b.type,b1,'->',b.type)}

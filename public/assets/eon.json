@@ -13,11 +13,13 @@
   "idle",
   "q",
   "run",
+  "run2",
+  "run3",
   "ult"
  ],
  "events": {
   "attack": 0.3,
-  "blink": 0.2,
+  "blink": 0.25,
   "ult": 1.12,
   "attack2": 0.3,
   "q": 0.25

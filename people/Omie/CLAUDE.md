@@ -9,7 +9,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - Pictures we made and used go in people/Omie/designs/. Other people's art goes in people/Omie/refs/ and raw downloads in people/Omie/art/, both never committed.
 - The look: stylized low poly, like late 90s consoles but at full resolution. About 4.3 heads tall, 800 to 1000 triangles, one 256 pixel picture with crisp pixels, flat colour. The ink line goes only around the outside of a character, as the player sees it. The usual high MOBA camera. The example to match is people/Omie/designs/eon/model.png.
 - How models are made: people/Omie/PIPELINE.md.
-- Expressive, snappy motion is the top priority. Recorded clips only for running, everything else is our own key poses in the tune file.
+- Expressive, snappy motion is the top priority. Everything Eon does is our own key poses in the tune file, his run too. The recorded run is kept as `run3`.
 - Only original designs. The Ezreal slot becomes Eon, people/Omie/designs/eon.md. Same for any Riot stand in.
 
 ## Graphics files
@@ -39,7 +39,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Effects move out of code and into a real editor, Effekseer. Eon's Q and E are in the game for Omie to judge and polish in the editor. They stay on the Omie branch for now, not in main. His sounds are now real recordings, waiting for Omie's ears. Next: effects for basic attacks, W and R, and recordings for everyone else's sounds. The attack moves are hand typed key poses, a better version can come from Cascadeur.
+Eon's feel, judged by Omie on the live link. Feel in the practice panel has versions to pick from (run, Q shot, sounds) and a button that shows the hit areas. Omie sends back what Copy gives, and the winners become the standard (first in PICKS in juice.js). Effects stay on the Omie branch for now, not in main. Next: effects for basic attacks, W and R, and recordings for everyone else's sounds. The attack moves are hand typed key poses, a better version can come from Cascadeur.
 
 Later: footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
@@ -51,6 +51,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Champions no longer attack by themselves when idle (slider: Attack by themselves when idle). A spell cancels the attack, and the next one starts a moment after it. Skill shots hit a body at 80 percent of its size (slider), and Eon's Q and W are narrower and drawn at the size they hit. Eon's E has no bolt, he jumps and is suddenly landing. New run, bigger attacks, solid Q, drier sounds without ringing. Feel in the practice panel has versions to pick from and shows hit areas
 - 2026-12-20: Eon's sounds are now layered from real recordings (Kenney, free for any use) instead of made by code. Change them in tools/sfx/mix.json and run npm run sfx, see people/Omie/SOUNDS.md
 - 2026-12-19: Eon attacks with his whole body: a small bow of light held flat like a crossbow, two basic attacks that take turns, and his own deep lunge for Q. Moves now last as long as the real wind up, so they no longer play in slow motion
 - 2026-12-19: Eon's Q is dimmer, with a dark outline and a lopsided splinter of a star. E leaves sparkles behind and no line. His sounds are softer and lower until there are real recordings

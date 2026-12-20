@@ -8,7 +8,11 @@
 window.Juice = (() => {
 const LIST = [ // key, name, start, min, max, step, unit
   ['freeze', 'Freeze on hit', 35, 0, 150, 5, 'ms'], ['flash', 'White flash', 55, 0, 200, 5, 'ms'], ['flinch', 'Flinch', 100, 0, 300, 10, '%'], ['sparks', 'Sparks', 100, 0, 300, 10, '%'],
-  ['trail', 'Arrow trail', 100, 0, 300, 10, '%'], ['recoil', 'Recoil when shooting', 100, 0, 300, 10, '%'], ['kill', 'Last hit burst', 100, 0, 300, 10, '%'], ['shake', 'Screen shake', 100, 0, 300, 10, '%'], ['numbers', 'Number size', 100, 50, 200, 10, '%'] ];
+  ['trail', 'Arrow trail', 100, 0, 300, 10, '%'], ['recoil', 'Recoil when shooting', 100, 0, 300, 10, '%'], ['kill', 'Last hit burst', 100, 0, 300, 10, '%'], ['shake', 'Screen shake', 100, 0, 300, 10, '%'], ['numbers', 'Number size', 100, 50, 200, 10, '%'], ['steps', 'Running step speed', 100, 50, 170, 5, '%'], ['lean', 'Extra lean when running', 0, -10, 25, 1, 'deg'] ];
+/* Versions to choose between by playing, also under Feel: key, name, [what it stands for, name on the button]. The first one is what everyone gets */
+const PICKS = [ ['run', 'Eon runs', [['run', 'Low sprint'], ['run2', 'Arms pumping'], ['run3', 'Recorded']]], ['q', 'Eon Q shot', [['eon_q_shot', 'Solid blue'], ['eon_q_shot2', 'Solid white'], ['eon_q_shot3', 'Old glow']]], ['snd', 'Eon sounds', [['', 'Sharp'], ['_b', 'Soft']]], ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
+const P = Object.fromEntries(PICKS.map(([k, , of]) => [k, of[0][0]])); try { const k = JSON.parse(localStorage.picks || '{}'); for (const [n, , of] of PICKS) if (of.some(q => q[0] === k[n])) P[n] = k[n]; } catch {}
+const pick = (k, v) => { const q = PICKS.find(q => q[0] === k); if (!q || !q[2].some(o => o[0] === v)) return; P[k] = v; try { localStorage.picks = JSON.stringify(P); } catch {} };
 const FIRST = Object.fromEntries(LIST.map(q => [q[0], q[2]])), J = { ...FIRST }; try { const k = JSON.parse(localStorage.juice || '{}'); for (const q of LIST) if (Number.isFinite(k[q[0]])) J[q[0]] = Math.min(q[4], Math.max(q[3], k[q[0]])); } catch {}
 const set = (k, v) => { J[k] = v; keep(); }, keep = () => { try { localStorage.juice = JSON.stringify(Object.fromEntries(LIST.filter(q => J[q[0]] !== q[2]).map(q => [q[0], J[q[0]]]))); } catch {} };
 const STYLE = { eon: [['#ffffff', '#a9ecff', '#4fb4ea'], ['#ffffff', '#ffb9a6', '#f0604c']], clobber: [['#ffffff', '#ffe27a', '#ff9d3c'], ['#ffffff', '#ffe27a', '#ff7a3c']] }, styleOf = (key, team) => (STYLE[key] || STYLE.eon)[team ? 1 : 0];
@@ -65,5 +69,5 @@ function body(s, x, y, dt) { const h = s.hx; if (!h) { still.x = x; still.y = y;
 function step(dt) { for (const [id, t] of trails) if (!ribbon(t, dt)) trails.delete(id); for (const o of L) { o.t += dt; const k = o.t / o.life; if (k >= 1) continue; if (o.v) { o.p[0] += o.v[0] * dt; o.p[1] += o.v[1] * dt; o.p[2] += o.v[2] * dt; const q = Math.exp(-o.drag * dt); o.v[0] *= q; o.v[1] *= q; o.v[2] = o.v[2] * q - o.g * dt; if (o.g && o.p[2] < o.s * .5) { o.p[2] = o.s * .5; o.v[2] = Math.abs(o.v[2]) * .38; o.v[0] *= .6; o.v[1] *= .6; o.spin *= .5; } } DRAW[o.k](o, k); } L = L.filter(o => o.t < o.life); B.end(); }
 return { model: B.model, begin: B.begin, step, impact, muzzle, gather, shatter, trail, struck, body, star, ring, shard, clear() { L = []; trails.clear(); } };
 }
-return { LIST, FIRST, J, set, reset() { Object.assign(J, FIRST); keep(); }, styleOf, TEAMS, create };
+return { LIST, FIRST, J, PICKS, P, pick, set, reset() { Object.assign(J, FIRST); keep(); }, styleOf, TEAMS, create };
 })();

@@ -14,6 +14,8 @@ Places in a key are in game units: [to his left, forward, up] from the spot betw
   footL, footR   [left, forward, up, turn out, heel lift]
   gripL, gripR   0 is an open hand, 1 is a fist
   size    1 is normal. bow, draw, bolt: 0 to 1. A bow of 0.6 is a small one. aim points it up, roll 90 lays it flat like a crossbow
+A move with "loop": its length in seconds goes round without stopping at the keys, for running. With "mirror" as well, only the first half
+is written (the left foot lands at 0) and the second half is the same thing with left and right swapped.
 A key only lists what changes. The rest stays as it was in the key before.
 """
 import bpy, math
@@ -136,6 +138,21 @@ def poses(keys):
     return out
   return at
 
+def flip(k):                                         # the same pose with left and right swapped
+  n = lambda v: [-v[0], *v[1:]]
+  return {**k, 'hips': n(k['hips']), 'turn': [k['turn'][0], -k['turn'][1], -k['turn'][2]], 'chest': [k['chest'][0], -k['chest'][1], -k['chest'][2]], 'head': [k['head'][0], -k['head'][1], -k['head'][2]],
+          **{a + x: n(k[a + y]) for a in ('hand', 'elbow', 'foot') for x, y in ('LR', 'RL')}, 'gripL': k['gripR'], 'gripR': k['gripL']}
+def round_and_round(move):                           # a smooth curve through the keys that closes on itself
+  long, keys, cur = move['loop'], [], dict(BASE)
+  for k in move['keys']: cur = {**cur, **k}; keys.append(dict(cur))
+  if move.get('mirror'): keys += [dict(flip(k), t=k['t'] + long / 2) for k in keys]
+  def at(t):
+    t %= long; n = len(keys); i = max(j for j in range(n) if keys[j]['t'] <= t + 1e-6); K = [keys[(i + d) % n] for d in (-1, 0, 1, 2)]
+    t1 = K[1]['t']; t2 = K[2]['t'] + (long if i + 1 >= n else 0); u = (t - t1) / (t2 - t1)
+    f = lambda a, b, c, d: b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
+    return {m: [f(*q) for q in zip(*[k[m] for k in K])] if isinstance(BASE[m], (list, tuple)) else f(*[k[m] for k in K]) for m in BASE}
+  return at
+
 class Poser:
   def __init__(s, rig):
     s.rig, W = rig, rig.matrix_world; s.k = W.to_scale().x; s.bones = sorted(rig.data.bones, key=lambda b: b.name in ('bow', 'bowstring', 'bolt'))  # the bow last, it needs both hands
@@ -190,7 +207,7 @@ class Poser:
         v = max(.001, q['size'] if n == 'hips' else q[n]); x.scale = (v, v, v); x.keyframe_insert('scale', frame=frame)
 
 def make(rig, name, move, fps):
-  ad = rig.animation_data_create(); act = bpy.data.actions.new(name); ad.action = act; ps = Poser(rig); ps.lastq = {}; at = poses(move['keys']); n = round(move['keys'][-1]['t'] * fps)
+  ad = rig.animation_data_create(); act = bpy.data.actions.new(name); ad.action = act; ps = Poser(rig); ps.lastq = {}; at = round_and_round(move) if move.get('loop') else poses(move['keys']); n = round(move.get('loop', move['keys'][-1]['t']) * fps)
   for i in range(n + 1): ps.key(at(i / fps), i)
   ad.action = None
   for b in rig.pose.bones: b.matrix_basis = Matrix.Identity(4)
