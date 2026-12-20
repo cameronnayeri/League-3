@@ -11,8 +11,7 @@ t=mk('clobber');t.u.x=t.u.px=-300;t.go(.05);t.s({k:'w',x:0,y:Y});t.go(.3);const 
 t=mk('clobber');t.s({k:'move',x:-1500,y:Y});t.go(.3);const sx=t.u.x;t.s({k:'q',x:0,y:Y});t.go(.15);ok('he stands still for the jab',Math.abs(t.u.x-sx)<12&&!!t.u.cast);
 {const w=M.World(MAPS.city),u=w.join('me',0,'clobber');w.nextWave=1e9;u.x=u.px=-500;u.y=u.py=Y;for(let i=0;i<5;i++)w.unit({kind:'minion',type:'melee',k:M.MINION.melee,team:1,x:-380,y:Y-80+i*40,r:40,max:9e9,ad:0,range:60,as:1,ms:0,lane:0,pts:[{x:0,y:Y},{x:1,y:Y}],i:1,side:0,think:9e9,aggro:0,skip:0,miss:0});w.send('me',{k:'move',x:-100,y:Y});for(let i=0;i<60;i++)w.tick();ok('walks straight through minions',u.x>-230&&Math.abs(u.y-Y)<3,u.x|0,u.y|0)}
 t=mk('clobber');t.s({k:'q',x:-500,y:Y});t.d.x=t.u.x+60;t.d.y=Y+230;t.go(.2);ok('the jab misses anyone beside him',t.hit()===0);
-t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W can be pressed again',t.w.again(t.u,'w')>0&&!(t.u.cd.w>0));const wx=t.u.x;t.s({k:'w',x:-1500,y:Y});t.go(.4);ok('second step, then the cooldown',wx-t.u.x>200&&t.u.cd.w>5);
-t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(3.4);ok('one step only also starts it',t.u.cd.w>5);
+t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);t.d.knock={dx:1,dy:0,left:500};t.go(1);ok('the ring lands where he points, and the ropes throw them back',t.ev.includes('show:twang')&&Math.hypot(t.d.x,t.d.y-Y)<470,(t.d.x).toFixed(0));ok('combo stays full in the ring',t.u.force===10);t.go(6);ok('the ring goes away',!t.w.zones.length);
 // Eon
 t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.2);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));

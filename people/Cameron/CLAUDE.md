@@ -43,6 +43,7 @@ Omie: the real game now uses `gfx.js` on the `Cameron` branch, which was the nex
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Clobber's W is one step again, no second press
 - 2026-12-19: The game draws several times faster, most of all in full screen. The ink line only looks at the parts of the screen with a character in them, the city is cut in pieces so only what you see is drawn, and ground marks and fog are drawn by the graphics card. New options: Picture (Auto, Sharp, Fast) and Show frames per second
 - 2026-12-19: Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers
 - 2026-12-19: Clobber stands still for a moment on the jab and the hook. The uppercut he gets from a dodge also deals their damage
