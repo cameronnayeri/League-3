@@ -303,8 +303,10 @@ function World(mapSettings, opt = {}) {
       show(u, s, o = {}) { if (s === 'no') emit('no', { u, s: o.say }); else emit('show', { u, s, x: u.x, y: u.y, ...o }); },
       move(u, s, d) { emit('move', { u, s, d }); },
       beam: (u, kind, a, q) => beam(u, kind, a, q), send(u, t, kind, v, f, i = 0, from) { w.shots.push({ k: kind, by: u, team: u.team, x: from ? from.x : u.x + Math.cos(i * 2.1 + 1) * 90, y: from ? from.y : u.y + Math.sin(i * 2.1 + 1) * 90, f: t, v, land: f }); },
-      hits(u, x, y, r, f) { if (!CL) around(x, y, r, u.team, f); }, cone(u, x, y, dx, dy, len, deg, f) { if (!CL) wedge(x, y, dx, dy, len, deg, u.team, f); },
-      line(u, x, y, dx, dy, len, wide, f) { if (!CL) around(x + dx * len / 2, y + dy * len / 2, len / 2 + wide, u.team, t => { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > -t.r && on < len + t.r && off < wide + t.r) f(t); }); },
+      hits(u, x, y, r, f) { if (!CL) around(x, y, r, u.team, f); },
+      /* cone and line say how many they caught. On the page they only count, so a miss can sound like one at once */
+      cone(u, x, y, dx, dy, len, deg, f) { let n = 0; wedge(x, y, dx, dy, len, deg, u.team, t => { n++; if (!CL) f(t); }); return n; },
+      line(u, x, y, dx, dy, len, wide, f) { let n = 0; around(x + dx * len / 2, y + dy * len / 2, len / 2 + wide, u.team, t => { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > -t.r && on < len + t.r && off < wide + t.r) { n++; if (!CL) f(t); } }); return n; },
       stun: stun1, lift(t, s) { if (t.kind === 'building' || t.dead || t.inv > 0) return; stun1(t, s); t.up = t.k && t.k.boss ? 0 : s; }, hold(t, s) { if (t.kind === 'building' || t.dead || t.inv > 0) return; t.root = Math.max(t.root, t.k && t.k.boss ? .3 : s); t.knock = null; if (t.dash) t.dash = null; },
       scare(t, from, s) { const d = dist(t, from) || 1; shove(t, (t.x - from.x) / d, (t.y - from.y) / d, 230 * s, { v: 230 }); },
       spotAt(u, c, len) { const q = spot1(u, c, len); return nearFree(n, q.x, q.y); }, pick: near1, pickNear: (u, t, r) => near1(u, t.x, t.y, r, q => q !== t),

@@ -32,7 +32,7 @@ Move this into the shared file when it goes into `main`.
 
 ## Clobber's files
 
-- `public/assets/sfx/punch1.wav` to `punch9.wav`: Cameron's recorded punches, trimmed and mono. `REC` in `sound.js` says which go where; the server serves every `.wav` in that folder. If one cannot load, the old made sound plays instead.
+- `public/assets/sfx/`: Cameron's recorded sounds, trimmed and mono. `punch1` to `punch9` for hits, `grab` for E, `swish1` and `swish2` for W, `whiff1` and `whiff2` for a Q that misses. `REC` in `sound.js` says which go where; the server serves every `.wav` in that folder. If one cannot load, the old made sound plays instead.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 512 pixels, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -45,6 +45,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Clobber's E starts with Cameron's recorded grab sound, W swishes, and a Q punch that hits nobody swooshes instead of punching. `cone` and `line` in the engine now return how many they caught (on the page they only count), so the miss sound plays at once
 - 2026-12-19: Clobber's punches use Cameron's 9 recorded punch sounds (public/assets/sfx). Light ones for basic attacks, the jab and the R flurry, heavy ones for the hook, the uppercut and the Haymaker slam. They are listed in REC at the top of the recipes in sound.js
 - 2026-12-19: Cleaned up Clobber's picture: no more stray colours on his hair, gloves and coat
 - 2026-12-19: Clobber has his real painted picture
