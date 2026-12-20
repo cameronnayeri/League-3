@@ -42,6 +42,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Clobber has to wait a second between each Q, and the button counts it down
 - 2026-12-19: Clobber: the Haymaker's slam can go another way than the dash, a higher combo adds damage to everything, and R is new: after the Haymaker or the uppercut hits a champion he jumps to them, punches them 20 times in the air and slams them down. The dodge uppercut just deals bonus damage
 - 2026-12-19: Cameron goes into main: the 3D game with Clobber and Eon. The shared CLAUDE.md describes it
 - 2026-12-19: Clobber's W is one step again, no second press

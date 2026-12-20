@@ -165,6 +165,7 @@ function World(mapSettings, opt = {}) {
   w.again = (u, k) => hook(u).again ? hook(u).again(u, k) || 0 : 0;
   w.state = (u, k) => (k === 'r' && u.cast && u.cast.big) || (hook(u).lit && hook(u).lit(u, k)) ? { on: true } : {};
   w.need = (u, k) => hook(u).need ? hook(u).need(u, k) : ''; // why an ability cannot be used yet, or nothing
+  w.gap = (u, k) => w.again(u, k) > 0 && hook(u).gap ? Math.max(0, hook(u).gap(u, k) || 0) : 0; // how long until the next press of the same ability
   w.note = u => hook(u).note ? hook(u).note(u) : '';
   const speed = u => { let v = u.ms; if (u.kind === 'champ') { v *= 1 + (u.buffs.rush ? RUSH.up : 0) + (u.buffs.zip ? (u.zipBy || 0) / 100 : 0); if (u.home) v *= 1.4; if (hook(u).speed) v = hook(u).speed(u, v); } if (u.slow > 0) v *= 1 - u.slowBy; return u.root > 0 ? 0 : v > 490 ? v * .5 + 230 : v > 415 ? v * .8 + 83 : v; };
   w.speed = speed;
