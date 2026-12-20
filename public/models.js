@@ -16,65 +16,6 @@
    Edit these in the lab (open /lab), then press Copy recipe and paste it back here. */
 const Models = {
 
-scout: {
-  "name": "Scout",
-  "note": "Original model for the Ezreal slot: a ranged scout with a short bow and a wide hat. Not Riot's design",
-  "rig": "biped",
-  "clips": { "idle": "idle", "run": "run", "attack": "bow" },
-  "ink": { "width": 3, "color": "#1c1424", "push": 5 },
-  "bones": { "root": [null, 0, 0, 0], "hips": ["root", 0, 0, 58], "chest": ["hips", 0, 0, 6], "head": ["chest", 0, 0, 42], "armR": ["chest", 18, 0, 36], "foreR": ["armR", 0, 0, -21], "armL": ["chest", -18, 0, 36], "foreL": ["armL", 0, 0, -21], "legR": ["hips", 9, 0, -3], "shinR": ["legR", 0, 0, -26], "legL": ["hips", -9, 0, -3], "shinL": ["legL", 0, 0, -26] },
-  "colors": { "skin": "#f4cfac", "hair": "#5b3626", "brow": "#4a2a1e", "coat": "#2f7a72", "coat2": "#265f5a", "scarf": "#e7a93c", "shirt": "#efe8da", "pants": "#3b3554", "boots": "#5a3626", "cuff": "#7a4b31", "belt": "#2e1f18", "metal": "#d6cdb4", "hat": "#76522f", "bow": "#8b5a2b", "string": "#efe6d2", "eye": "#1d1720", "iris": "#2e9a86", "white": "#ffffff", "blush": "#f0a49a", "mouth": "#9a4a40" },
-  "parts": [
-    { "name": "thigh", "bone": "legR", "s": "loft", "n": 8, "loft": [[-27, 7, 7.5], [-12, 8, 8.5], [2, 9, 9.5]], "c": "pants", "mirror": true },
-    { "name": "boot", "bone": "shinR", "s": "loft", "n": 8, "loft": [[-27, 8, 9.5, 2], [-20, 7.5, 8.5, 1], [-6, 8, 8.5], [1, 9, 9.5]], "c": "boots", "mirror": true },
-    { "name": "toe", "bone": "shinR", "s": "box", "at": [0, 7, -25], "size": [14, 14, 8], "taper": [0.9, 0.7], "c": "boots", "mirror": true },
-    { "name": "boot cuff", "bone": "shinR", "s": "loft", "n": 8, "loft": [[0, 10, 10.5], [4, 10.5, 11]], "c": "cuff", "mirror": true },
-    { "name": "hips", "bone": "hips", "s": "loft", "loft": [[-5, 16, 12], [4, 17, 13], [10, 16.5, 12.5]], "c": "pants" },
-    { "name": "coat skirt", "bone": "hips", "s": "loft", "loft": [[-22, 24, 19, -1], [-8, 20.5, 16, -0.5], [7, 17.5, 13.5]], "c": "coat2" },
-    { "name": "belt", "bone": "hips", "s": "loft", "loft": [[5, 18.5, 14], [10, 18.5, 14]], "c": "belt" },
-    { "name": "buckle", "bone": "hips", "s": "box", "at": [0, 14.5, 7.5], "size": [7, 2, 6], "c": "metal" },
-    { "name": "body", "bone": "chest", "s": "loft", "loft": [[0, 16.5, 12.5], [12, 17.5, 13.5], [24, 18.5, 14], [32, 16, 12.5], [38, 9, 8]], "c": "coat" },
-    { "name": "shirt", "bone": "chest", "s": "box", "at": [0, 13.4, 20], "size": [7, 2, 24], "taper": [1.5, 1], "c": "shirt" },
-    { "name": "scarf", "bone": "chest", "s": "loft", "loft": [[30, 16.5, 13.5], [36, 17.5, 14.5], [42, 12, 10]], "c": "scarf" },
-    { "name": "scarf end", "bone": "chest", "s": "box", "at": [-8, -13, 28], "size": [7, 2.5, 22], "rot": [14, 0, 10], "c": "scarf" },
-    { "name": "quiver", "bone": "chest", "s": "cyl", "at": [8, -15, 22], "r": 6.5, "h": 34, "n": 6, "rot": [0, -22, 0], "c": "belt" },
-    { "name": "arrows", "bone": "chest", "s": "box", "at": [14.5, -15, 38], "size": [9, 7, 8], "rot": [0, -22, 0], "c": "string" },
-    { "name": "shoulder", "bone": "armR", "s": "ball", "r": 7.5, "n": 7, "rings": 4, "c": "coat", "mirror": true },
-    { "name": "upper arm", "bone": "armR", "s": "loft", "n": 7, "loft": [[3, 7, 7], [-9, 6.5, 6.5], [-21, 5.5, 5.5]], "c": "coat", "mirror": true },
-    { "name": "forearm", "bone": "foreR", "s": "loft", "n": 7, "loft": [[1, 5.5, 5.5], [-10, 5, 5], [-14, 6.5, 6.5], [-17, 6.5, 6.5]], "c": "coat", "mirror": true },
-    { "name": "hand", "bone": "foreR", "s": "ball", "at": [0, 1, -21], "r": [5, 4.5, 6], "n": 6, "rings": 4, "c": "skin", "mirror": true },
-    { "name": "bow grip", "bone": "foreL", "s": "box", "at": [0, 4, -21], "size": [3.5, 3.5, 10], "c": "belt" },
-    { "name": "bow top", "bone": "foreL", "s": "box", "at": [0, 8, -6], "size": [3, 4, 30], "rot": [-18, 0, 0], "c": "bow" },
-    { "name": "bow bottom", "bone": "foreL", "s": "box", "at": [0, 8, -36], "size": [3, 4, 30], "rot": [18, 0, 0], "c": "bow" },
-    { "name": "string", "bone": "foreL", "s": "box", "at": [0, 1, -21], "size": [1, 1, 56], "c": "string" },
-    { "name": "neck", "bone": "head", "s": "cyl", "at": [0, 0, 3], "r": 6, "h": 8, "n": 7, "c": "skin" },
-    { "name": "head", "bone": "head", "s": "loft", "loft": [[4, 9, 8, 3], [9, 17, 15, 3], [15, 24, 21, 2], [24, 29, 25, 1], [36, 30.5, 26.5, 0], [48, 29, 26, -1], [57, 23, 21, -1.5], [63, 13, 13, -2], [65.5, 3, 3, -2]], "c": "skin", "tex": "face", "face": "front", "texRect": [0, 21, 40, 24] },
-    { "name": "hair", "bone": "head", "s": "loft", "loft": [[31, 32, 28.5, -1.5], [42, 32, 28.5, -2], [52, 30, 27, -2.5], [59, 24, 22, -3], [64.5, 14, 14, -3], [67.5, 3, 3, -3]], "c": "hair" },
-    { "name": "back hair", "bone": "head", "s": "loft", "loft": [[6, 25, 9, -18], [20, 30, 11, -17], [34, 31.5, 12, -15]], "c": "hair" },
-    { "name": "side lock", "bone": "head", "s": "box", "at": [27, 6, 20], "size": [7, 14, 28], "taper": [0.5, 0.8], "c": "hair", "mirror": true },
-    { "name": "bang", "bone": "head", "s": "loft", "at": [0, 27.2, 24], "n": 6, "loft": [[0, 0, 0], [12, 7, 2.5]], "c": "hair" },
-    { "name": "side bang", "bone": "head", "s": "loft", "at": [12, 25.5, 25], "rot": [0, 0, -18], "n": 6, "loft": [[0, 0, 0], [11, 7, 2.5]], "c": "hair", "mirror": true },
-    { "name": "hat brim", "bone": "head", "s": "loft", "at": [0, -2, 58], "rot": [-8, 0, 0], "n": 12, "loft": [[0, 46, 44], [2.5, 46, 44], [4, 33, 31]], "c": "hat" },
-    { "name": "hat crown", "bone": "head", "s": "loft", "at": [0, -2, 58], "rot": [-8, 0, 0], "loft": [[3, 30, 28], [13, 28, 26], [22, 24, 22], [27, 17, 16], [29, 5, 5]], "c": "hat" },
-    { "name": "hat band", "bone": "head", "s": "loft", "at": [0, -2, 58], "rot": [-8, 0, 0], "loft": [[3.5, 30.6, 28.6], [8.5, 29.6, 27.6]], "c": "scarf" }
-  ],
-  "tex": {
-    "face": { "ink": { "h": "brow", "k": "eye", "w": "white", "i": "iris", "p": "blush", "m": "mouth" }, "rows": [
-      "....................",
-      "...hhh........hhh...",
-      "....................",
-      "...kkkk......kkkk...",
-      "...kwik......kiwk...",
-      "...kiik......kiik...",
-      "...kiik......kiik...",
-      "....kk........kk....",
-      "..pp............pp..",
-      ".........mm.........",
-      "....................",
-      "...................."] }
-  }
-},
-
 minion: {
   "name": "Minion",
   "note": "Melee minion. Body, crest and shield take the team colour",
@@ -110,17 +51,6 @@ minion: {
       ".........kk.........",
       ".........kk........."] }
   }
-},
-
-arrow: {
-  "name": "Arrow",
-  "bones": { "root": [null, 0, 0, 0] },
-  "colors": { "wood": "#a7804f", "tip": "#d9dde4", "feather": "#efe6d2" },
-  "parts": [
-    { "name": "shaft", "s": "box", "size": [1.6, 40, 1.6], "c": "wood" },
-    { "name": "tip", "s": "cyl", "at": [0, 23, 0], "rot": [-90, 0, 0], "r": 3, "r2": 0, "h": 7, "n": 4, "c": "tip" },
-    { "name": "feathers", "s": "box", "at": [0, -17, 0], "size": [6, 7, 0.6], "c": "feather" }
-  ]
 },
 
 tree: {

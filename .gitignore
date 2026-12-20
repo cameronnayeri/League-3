@@ -7,6 +7,5 @@ node_modules
 .claude/settings.local.json
 people/*/refs/
 people/*/art/
-public/assets/eon*
 .claude/worktrees/
 __pycache__/

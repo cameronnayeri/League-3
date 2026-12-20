@@ -43,13 +43,13 @@ const fmtN = v => v == null ? '' : Math.abs(v) < 4 && v % 1 ? (+v).toFixed(2) : 
 /* the retro look starts off; retro_res, retro_snap, retro_warp, retro_colors and retro_dither in the address set it up for a screenshot */
 const RETRO0 = { res: 1, snap: 0, warp: false, colors: 32, dither: false }, flag = v => v != null && v !== '0' && v !== 'false';
 const retroOf = q => ({ res: clamp(+(q.get('retro_res') || 1) || 1, .2, 1), snap: clamp(+(q.get('retro_snap') || 0) || 0, 0, 8), warp: flag(q.get('retro_warp')), colors: clamp(+(q.get('retro_colors') || 32) || 32, 4, 32), dither: flag(q.get('retro_dither')) });
-const KEYS = Object.keys(Models), BIPEDS = KEYS.filter(k => Models[k].rig === 'biped'), NAMES = { scout: 'Scout (Ezreal slot)' };
+const KEYS = Object.keys(Models), BIPEDS = KEYS.filter(k => Models[k].rig === 'biped'), NAMES = {};
 
 /* ---------- what is being worked on. Edits stay in this browser until copied out ---------- */
 const rec = {}, built = {}; for (const k of KEYS) { rec[k] = clone(Models[k]); try { const s = localStorage['lab2.' + k]; if (s) rec[k] = JSON.parse(s); } catch {} }
 let lib = clone(Anims); try { const s = localStorage['lab2.anims']; if (s) lib = JSON.parse(s); } catch {}
 const nameOf = k => NAMES[k] || rec[k].name || k, CL = () => lib.biped || (lib.biped = {}), clip = () => CL()[S.clip];
-const S = { asset: Q.get('asset'), aclip: Q.get('aclip'), aT: 0, afrom: null, ak: 1, aview: Q.get('view') === 'game' ? 'game' : 'turn', tab: ['character', 'animation', 'assets', 'play'].includes(Q.get('tab')) ? Q.get('tab') : 'character', key: Models[Q.get('key')] ? Q.get('key') : 'scout', team: 0, part: -1, bone: Q.get('bone'), ring: 0, preview: Q.get('move') || 'idle',
+const S = { asset: Q.get('asset'), aclip: Q.get('aclip'), aT: 0, afrom: null, ak: 1, aview: Q.get('view') === 'game' ? 'game' : 'turn', tab: ['character', 'animation', 'assets', 'play'].includes(Q.get('tab')) ? Q.get('tab') : 'play', key: Models[Q.get('key')] ? Q.get('key') : 'minion', team: 0, part: -1, bone: Q.get('bone'), ring: 0, preview: Q.get('move') || 'idle',
   yaw: Q.has('yaw') ? +Q.get('yaw') : 3.6, pitch: Q.has('pitch') ? +Q.get('pitch') : .22, dist: Q.has('dist') ? +Q.get('dist') : 0, clip: Q.get('clip') || 'idle', time: +(Q.get('t') || 0), playing: !Q.has('t'), speed: 1, ksel: null, both: true, light: Q.get('light') === 'lit' ? 'lit' : 'flat', wire: Q.has('wire'), inkOn: true, inkMap: true, zoom: 1, sun: 140, pic: null, ink: '.', clipboard: null,
   retro: retroOf(Q), open: { retro: ['res', 'snap', 'warp', 'colors', 'dither'].some(k => Q.has('retro_' + k)), parts: true, bones: false, ink: true, colours: false, pics: false, recipe: false, clip: true, pose: true, uses: false } };
 if (S.tab === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0];
@@ -90,11 +90,11 @@ const PROPS = []; { const r = Gfx.rng(5), put = (k, n, lo, hi) => { for (let i =
   put('tree', 9, .7, .95); put('rock', 6, .3, .9); put('bush', 6, .35, .75); }
 
 /* ---------- playing: walk around and attack ---------- */
-const P = { k: 'scout', x: 0, y: 0, face: 0, to: null, act: false, actT: 0, state: 'idle', from: {}, pose: {}, bt: 1, shot: false, cx: 0, cy: 0 }; { const a = along(-120, -20); Object.assign(P, { x: a[0], y: a[1], cx: a[0], cy: a[1], face: toward(a, along(300, 0)) }); }
-let arrows = [], mouseG = null; const sizeOf = k => k === 'scout' ? 1.35 : 1, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
+const P = { k: 'asset:eon', x: 0, y: 0, face: 0, to: null, act: false, actT: 0, state: 'idle', from: {}, pose: {}, bt: 1, shot: false, cx: 0, cy: 0 }; { const a = along(-120, -20); Object.assign(P, { x: a[0], y: a[1], cx: a[0], cy: a[1], face: toward(a, along(300, 0)) }); }
+let arrows = [], mouseG = null; const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
 /* enemy minions can be hit: three hits each, and they come back after 4 seconds */
 for (const c of CAST) Object.assign(c, { hp: 3, hurt: 0, gone: 0 });
-const REACH = 620, isFoe = c => c.team !== S.team && c.hp > 0, melee = k => !isAsset(k) && (rec[k].clips || {}).attack !== 'bow';
+const REACH = 620, isFoe = c => c.team !== S.team && c.hp > 0, melee = k => !isAsset(k); // recipes like the minion hit up close
 const foeAt = (x, y) => { let best = null, bd = 46 / S.zoom; for (const c of CAST) if (isFoe(c)) { const s = R.project(c.at[0], c.at[1], 45), d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = c; } } return best; };
 const hurt = c => { c.hp--; c.hurt = .16; if (c.hp <= 0) { c.gone = 4; if (P.foe === c) P.foe = null; } };
 /* Q, E and R. A finished model plays its own clip for each, and its events say when the shot leaves or the blink happens */
@@ -112,10 +112,10 @@ function step(dt, T) { let want = 'idle';
   if (P.foe && !isFoe(P.foe)) P.foe = null;
   if (P.foe && !P.act) { const d = Math.hypot(P.foe.at[0] - P.x, P.foe.at[1] - P.y); if (d <= (melee(P.k) ? 110 : REACH)) attack(P.foe.at); else P.to = P.foe.at; }
   if (P.act) { const c = P.cast, L = lenOf(P.k, c), own = isAsset(P.k), m = own && asset(P.k.slice(6)), ev = evOf(P.k, c); P.actT += dt * (own && ev == null ? 1.6 : 1); // recorded clips are slow for a game, so they play faster
-    if (!P.shot && P.actT >= (ev ?? L * (own ? .55 : .64))) { P.shot = true; const ax = -Math.sin(P.face), ay = Math.cos(P.face), z = own ? (m ? m.top : 190) * .7 : 95 * sizeOf(P.k);
+    if (!P.shot && P.actT >= (ev ?? L * .55)) { P.shot = true; const ax = -Math.sin(P.face), ay = Math.cos(P.face), z = (m ? m.top : 190) * .7;
       if (c === 'blink') blinkTo();
       else if (melee(P.k)) { const c = CAST.find(c => isFoe(c) && Math.hypot(c.at[0] - P.x - ax * 60, c.at[1] - P.y - ay * 60) < 80); if (c) hurt(c); }
-      else { const big = c === 'ult', out = own ? 74 : 30; arrows.push({ x: P.x + ax * out, y: P.y + ay * out, z, fx: ax, fy: ay, face: P.face, own, big, v: big ? 3400 : own ? 2700 : 1500, life: big ? 1 : own ? .28 : .6, hit: new Set() }); if (own) pop(P.x + ax * out, P.y + ay * out, z, big ? 12 : 3, big ? 1.5 : .55, big ? 420 : 200); if (big) shake = .22; } }
+      else { const big = c === 'ult', out = 74; arrows.push({ x: P.x + ax * out, y: P.y + ay * out, z, fx: ax, fy: ay, face: P.face, big, v: big ? 3400 : 2700, life: big ? 1 : .28, hit: new Set() }); pop(P.x + ax * out, P.y + ay * out, z, big ? 12 : 3, big ? 1.5 : .55, big ? 420 : 200); if (big) shake = .22; } }
     if (P.actT >= L) P.act = false; else want = c; }
   if (!P.act && P.to) { const dx = P.to[0] - P.x, dy = P.to[1] - P.y, d = Math.hypot(dx, dy); if (d < 6) P.to = null; else { const s = Math.min(d, 330 * dt), nx = P.x + dx / d * s, ny = P.y + dy / d * s; if (Math.hypot(nx, ny / .8) < land.rad(nx, ny) - 70) { P.x = nx; P.y = ny; } else P.to = null; P.face = turnTo(P.face, Math.atan2(-dx, dy), dt * 14); want = 'run'; } }
   if (want !== P.state || (P.act && P.n !== P.seen)) { P.seen = P.n; P.from = P.pose; P.bt = 0; P.state = want; } P.bt += dt;
@@ -135,8 +135,8 @@ function frame() { requestAnimationFrame(frame); const now = performance.now(), 
     for (const p of PROPS) items.push({ model: model(p.k), x: p.x, y: p.y, face: p.face, scale: p.scale, ink: S.inkMap ? rec[p.k].ink : null });
     for (const c of CAST) if (c.hp > 0) items.push({ model: model('minion', c.team), scale: 1 + c.hurt * 1.5, x: c.at[0], y: c.at[1], face: toward(c.at, c.look), pose: poseOf('minion', c.run ? 'run' : 'attack', T + (c.fight || 0)), ink: S.inkOn ? rec.minion.ink : null });
     if (isAsset(P.k)) { const m = asset(P.k.slice(6)); if (m) items.push({ model: m, x: P.x, y: P.y, face: P.face, anim: P.anim, ink: S.inkOn ? INK : null }); }
-    else items.push({ model: model(P.k, S.team), x: P.x, y: P.y, face: P.face, scale: sizeOf(P.k), pose: P.pose, ink: S.inkOn ? rec[P.k].ink : null });
-    for (const a of arrows) items.push(a.own ? { model: BOLT, x: a.x, y: a.y, z: a.z, face: a.face, scale: a.big ? 3 : 1 } : { model: model('arrow'), x: a.x, y: a.y, z: a.z, face: a.face, scale: 1.35 });
+    else items.push({ model: model(P.k, S.team), x: P.x, y: P.y, face: P.face, pose: P.pose, ink: S.inkOn ? rec[P.k].ink : null });
+    for (const a of arrows) items.push({ model: BOLT, x: a.x, y: a.y, z: a.z, face: a.face, scale: a.big ? 3 : 1 });
     for (const s of sparks) items.push({ model: STAR, x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)), pick: false });
     const sk = shake * 60; cam = { target: [P.cx + Math.sin(T * 91) * sk, P.cy + 60 + Math.sin(T * 77) * sk, 0], yaw: 0, pitch: 56 * DEG, dist: 2250 * S.zoom, fov: 40 }; shadowAt = [P.cx, P.cy, 0]; shadowSize = 1500; }
   else if (S.tab === 'assets') { const m = asset(S.asset); items.push({ model: plate, pick: false });
@@ -182,7 +182,7 @@ const field = (label, val, on) => { const d = el('div', 'row'), i = el('input', 
 const check = (label, val, on) => { const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !!val; c.onchange = () => on(c.checked); l.append(c, label); return l; };
 const btns = (...list) => { const d = el('div', 'btns'); for (const [l, fn, off] of list) { const b = el('button', 'btn', l); b.onclick = fn; b.disabled = !!off; d.append(b); } return d; };
 const HINT = { character: 'Drag to turn. Wheel zooms. Click a part to pick it.', animation: 'Drag to turn. Wheel zooms. Click the model to pick a bone.', play: 'Click the ground to run there. Click an enemy minion to attack it. Q shoots, E blinks, R is the ultimate. S stops.', assets: 'Drag to turn. Wheel zooms.' };
-function pane() { $('tabs').replaceChildren(...[['character', 'Character'], ['animation', 'Animation'], ['assets', 'Assets'], ['play', 'Play']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
+function pane() { $('tabs').replaceChildren(...[['play', 'Play'], ['assets', 'Assets'], ['character', 'Recipes'], ['animation', 'Recipe moves']].map(([v, l]) => { const b = el('button', v === S.tab ? 'on' : '', l); b.onclick = () => { S.tab = v; if (v === 'animation' && !BIPEDS.includes(S.key)) S.key = BIPEDS[0]; pane(); }; return b; }));
   const p = $('pane'); p.replaceChildren(); $('tlbox').hidden = S.tab !== 'animation'; $('hint').textContent = HINT[S.tab]; $('hint').classList.toggle('up', S.tab === 'animation'); cv.classList.toggle('play', S.tab === 'play'); poseRows = null;
   if (S.tab === 'character') charPane(p); else if (S.tab === 'animation') animPane(p); else if (S.tab === 'assets') assetPane(p); else playPane(p); }
 function stats() { const s = $('stats'); if (!s) return; const m = model(S.key, S.team); s.textContent = `${Gfx.count(rec[S.key])} parts, ${m.tris} triangles, ${Math.round(m.top)} tall.` + (rec[S.key].note ? ` ${rec[S.key].note}.` : ''); }
@@ -348,7 +348,7 @@ function assetPane(p) {
 /* ---------- Play ---------- */
 const sun = () => { const a = S.sun * DEG; R.sun = [Math.cos(a) * .65, Math.sin(a) * .65, .78]; };
 function playPane(p) { p.append(el('p', '', 'Click or right click the ground to run there. Click an enemy minion to attack it until it falls. Q shoots toward the mouse, E blinks there and R is the ultimate, for characters that have those moves. S stops. The wheel zooms.'));
-  p.append(head('Play as'), seg([...BIPEDS.map(k => [k, nameOf(k)]), ...ASSETS.filter(a => a.clips.length).map(a => ['asset:' + a.name, a.name])], P.k, k => { P.k = k; P.anim = null; P.aFrom = null; pane(); })); look(p);
+  p.append(head('Play as'), seg([...ASSETS.filter(a => a.clips.length).map(a => ['asset:' + a.name, a.name]), ...BIPEDS.map(k => [k, nameOf(k)])], P.k, k => { P.k = k; P.anim = null; P.aFrom = null; pane(); })); look(p);
   p.append(check('Ink lines on trees, rocks and bushes', S.inkMap, v => S.inkMap = v), slider('sun', S.sun, 0, 360, 1, v => { S.sun = v; sun(); })); }
 
 sun(); pane(); frame();

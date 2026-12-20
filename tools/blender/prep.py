@@ -1,6 +1,6 @@
 """Turns a model from anywhere (an AI image-to-3D tool, Mixamo, a sculpt) into a game file.
 
-Run it with npm:  npm run prep -- <model file> --name scout [--clips run.fbx idle.fbx] [--tris 10000] [--tex 2048] [--height 190]
+Run it with npm:  npm run prep -- <model file> --name eon [--clips run.fbx idle.fbx] [--tris 10000] [--tex 2048] [--height 190]
 or by hand:       blender -b --factory-startup --python tools/blender/prep.py -- <same arguments>
 
 What it does, in order:
