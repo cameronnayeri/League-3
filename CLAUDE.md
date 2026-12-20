@@ -46,6 +46,11 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/game.js` | Drawing, controls, shop, menus and lobby |
 | `public/panel.js` | The practice panel: Practice, Numbers and Map |
 | `public/tips.js`, `public/icons.js`, `public/sound.js` | Ability cards, pictures and sounds |
+| `public/gfx.js` | The 3D drawing (three.js). Only the lab uses it so far, the game still draws flat |
+| `public/city.js` | Turns a map into a 3D Japanese city. Drawing only |
+| `public/lab.html` | The model lab at `/lab`: try finished characters, the city and the train |
+| `public/models.js`, `public/anims.js` | Simple shapes and moves for the minion and props in the lab |
+| `public/assets/` | Finished 3D models. Made with `npm run prep`, see `people/Omie/PIPELINE.md` |
 | `deploy/` | Runs on the server. Gives every branch its own link |
 | `tools/push.js` | The automatic push and the news |
 
@@ -61,6 +66,8 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 
 ## Decided so far
 
+- The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
+- The map becomes a Japanese city: streets, alleys, smog for brush, and a railway down the middle. The map `city` (`corners: 'city'` in the generator) has the layout. Trains work only in the lab so far. See `people/Omie/designs/city.md`.
 - Last hits throw gold near you. Standing on it when it lands earns the bonus. This is the game's own idea, so protect it.
 - Minions give up when pulled away from their lane.
 - No mana for now.
