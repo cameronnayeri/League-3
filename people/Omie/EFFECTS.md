@@ -6,7 +6,11 @@ Three ways to change an effect, from quick to deep. Most of the time the first t
 2. **Your own picture.** Open a layer with Change, then Use my picture. Any painting in white on black works: black becomes see-through, the empty border is cut off, and the darker edge and the bright middle are made from it. It is only in your browser, so send the picture file too when you want to keep it. It then replaces the one in `public/fx/tex`.
 3. **The editor.** For timing, movement, the number of sparks, colours and new layers. Effekseer is free (MIT licence, version 1.80.8, https://github.com/effekseer/Effekseer/releases).
 
-## The pipeline for a new effect
+## The pipeline for a new effect (since 2026-12-20)
+
+Real 3D, one thing per step, the way effects artists work: 1. timing measured from a clip, 2. 3D shapes (made by a script, judged in gray), 3. black and white textures sliding over them, 4. extra layers (glow, sparks, crumbs, smoke), 5. colour, 6. light on the world. Claude makes shapes, textures and the wiring. Omie tunes the feel live in the Effekseer editor. The first one is Eon's Q in `people/Omie/fx/q/`, see its README. Flat painted pictures were tried first and looked like a png sliding across the screen.
+
+## The old pipeline, from paintings
 
 One step at a time. Omie says yes before the next one starts.
 
