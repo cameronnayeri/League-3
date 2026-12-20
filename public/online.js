@@ -5,7 +5,7 @@
 const { TICK, clamp, CHAMPS, MINION, MONSTER } = Moba, { C, P, Reader, blank, idx, S } = Net, c = idx(C), p = idx(P), MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'recall', 'cancel', 'no', 'wall', 'show', 'move']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1, side = t => t > 1 ? t : flip ? 1 - t : t, w = Moba.World(settings, { client: true, flip }); w.t = go.t; w.setAll(go.tune); if (go.ids) w.units.forEach((u, i) => { u.id = go.ids[i]; });
@@ -24,7 +24,7 @@ function Match(go, settings, send) {
   /* ---------- one local step ---------- */
   M.tick = () => { if (!M.ready) return []; const me = M.me; if (!w.over && --syncT <= 0) { syncT = 20; M.cmd({ k: 'sync' }); } n++; for (const { s, c: cmd } of queue) { anchor.set(s, n); if (!['sync', 'rank', 'buy', 'sell'].includes(cmd.k)) w.send('me', cmd); } queue = []; const had = { s: new Set(w.shots), z: new Set(w.zones) };
     w.clientTick(me); for (const q of w.shots) if (!had.s.has(q)) pend.s.push({ q, n, k: q.k }); for (const q of w.zones) if (!had.z.has(q)) pend.z.push({ q, n, k: 'z' }); for (const k in pend) pend[k] = pend[k].filter(q => n - q.n < 90);
-    w.shots = w.shots.filter(q => !q.gone0); const ev = w.events.filter(e => LOCAL.has(e.k)); for (const e of ev) { if (e.k !== 'no' && e.k !== 'cancel') touch = n; echo.push({ k: e.k + (e.s || ''), n }); } echo = echo.filter(e => n - e.n < 90);
+    w.shots = w.shots.filter(q => !q.gone0); const ev = w.events.filter(e => LOCAL.has(e.k)); for (const e of ev) { if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') touch = n; echo.push({ k: e.k + (e.s || ''), n }); } echo = echo.filter(e => n - e.n < 90);
     hist.set(n, { lx: me.lx, ly: me.ly, x: me.x, y: me.y, atk: me.atk, cd: { ...me.cd } }); hist.delete(n - 240); for (const [s, t] of anchor) if (n - t > 400) anchor.delete(s); else break; for (const q of w.rshots) if (q.f == null) { q.gone = 1; } return ev; };
 
   /* ---------- the server's words: new things, gone things, what happened ---------- */

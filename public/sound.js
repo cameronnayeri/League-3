@@ -38,8 +38,13 @@ const S={
  buff:[1.2,1,0.42,0.4,(c,o)=>{for(const[t,f]of[[0,196],[.1,294],[.2,440]])osc(c,o,{t,a:.03,f,d:.7,g:.35,type:'triangle'});hiss(c,o,{a:.2,f:700,to:3600,q:1.5,d:.5,g:.7})}],
  die:[2,1,0.6,0.5,(c,o)=>{thud(c,o,{f:75,d:.9,g:1.6});for(const f of[147,175,220])osc(c,o,{a:.05,f,to:f*.5,d:1.5,g:.25,type:'triangle'});hiss(c,o,{a:.05,f:1500,to:110,q:.8,d:1.2,g:.7})}],
  win:[3,1,0.6,0.5,(c,o)=>{for(const[t,f]of[[0,262],[.2,330],[.4,392],[.6,523],[.6,392],[.6,659]]){osc(c,o,{t,a:.02,f,d:1.6,g:.3,type:'triangle'});osc(c,o,{t,a:.02,f:f*1.004,d:1.4,g:.12,type:'sawtooth'})}thud(c,o,{t:.6,f:85,d:.8,g:1})}],
- eonaa:[0.3,4,0.42,0.14,(c,o,v)=>{hiss(c,o,{f:3800*v,to:1500,q:1.2,d:.09,g:.9});osc(c,o,{f:920*v,to:330,d:.11,g:.55,type:'triangle'});osc(c,o,{f:1840*v,to:760,d:.06,g:.22});hiss(c,o,{t:.02,a:.01,f:2400*v,to:900,q:1,d:.12,g:.5})}],
- eonhit:[0.18,4,0.32,0.1,(c,o,v)=>{thud(c,o,{f:200*v,d:.07,g:.7});hiss(c,o,{f:3000*v,to:1300,q:1.4,d:.06,g:1});osc(c,o,{f:1300*v,to:520,d:.06,g:.25,type:'triangle'})}],
+ /* Eon's shot: a bright snap, the string under it, then air. The snap and the string are over in a tenth of a second */
+ eonaa:[0.34,5,0.42,0.1,(c,o,v)=>{hiss(c,o,{f:6400*v,to:2600,q:.7,d:.026,g:5.5});osc(c,o,{f:1500*v,to:480,d:.05,g:.5,type:'triangle'});osc(c,o,{f:610*v,to:270,d:.12,g:.6,type:'triangle'});thud(c,o,{f:180*v,d:.055,g:.5});hiss(c,o,{t:.012,a:.012,f:1300*v,to:340,q:.9,d:.3,g:1.7})}],
+ eondraw:[0.2,3,0.11,0.1,(c,o,v)=>{hiss(c,o,{a:.12,f:900*v,to:3000,q:2.4,d:.05,g:1});osc(c,o,{a:.12,f:300*v,to:560,d:.05,g:.35,type:'triangle'})}],
+ /* hits are short: a click, a knock, gone in 80 thousandths of a second, so fast attacks stay separate */
+ eonhit:[0.14,6,0.38,0.03,(c,o,v)=>{hiss(c,o,{f:3400*v,to:1700,q:.8,d:.02,g:4.5});osc(c,o,{f:760*v,to:250,d:.05,g:.9,type:'triangle'});thud(c,o,{f:240*v,d:.065,g:.9});osc(c,o,{f:2200*v,to:1900,d:.06,g:.1})}],
+ meat:[0.22,4,0.4,0.04,(c,o,v)=>{thud(c,o,{f:125*v,d:.11,g:1.5});hiss(c,o,{f:1300*v,to:320,q:.7,d:.06,g:1.2,type:'lowpass'});hiss(c,o,{f:2400*v,q:1.5,d:.016,g:3.5})}],
+ lasthit:[0.36,4,0.56,0.08,(c,o,v)=>{hiss(c,o,{f:4200*v,to:1400,q:.8,d:.028,g:5.5});thud(c,o,{f:150*v,d:.12,g:1.5});osc(c,o,{f:930*v,to:420,d:.07,g:.6,type:'triangle'});for(let i=0;i<4;i++)hiss(c,o,{t:.03+i*.022+rnd(0,.008),f:rnd(1100,3000)*v,q:4,d:.03,g:3-.6*i});metal(c,o,{t:.008,f:1760*v,d:.16,g:.12})}],
  eonq:[0.5,3,0.55,0.2,(c,o,v)=>{ /* a hard magic crack with a falling tail */
   hiss(c,o,{f:5200*v,to:1500,q:.9,d:.11,g:1.2});osc(c,o,{f:1500*v,to:240,d:.17,g:.7,type:'sawtooth'});osc(c,o,{f:1510*v,to:250,d:.15,g:.4,type:'triangle'});osc(c,o,{f:170,to:60,d:.14,g:.8});hiss(c,o,{t:.03,a:.015,f:2800*v,to:600,q:1,d:.28,g:.65})}],
  eonqhit:[0.35,3,0.5,0.18,(c,o,v)=>{thud(c,o,{f:160*v,d:.14});hiss(c,o,{f:2600*v,to:700,q:1,d:.11,g:1.1});osc(c,o,{f:980*v,to:300,d:.12,g:.35,type:'triangle'});for(let i=0;i<4;i++)hiss(c,o,{t:.04+i*.03,f:rnd(3000,6000),q:6,d:.025,g:.35})}],

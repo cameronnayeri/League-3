@@ -18,6 +18,8 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/assets/`: finished .glb files, each with a .json of its numbers. Made by `npm run prep` (`tools/prep.js`, `tools/blender/prep.py`).
 - `public/city.js`: turns any map from the generator into a city: lots, buildings, streets, railway, train, lamps. Drawing only. `KIT` at the top is where finished props replace the stand-ins.
 - `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
+- `public/juice.js`: how hits feel. Sparks, trails, breaking bodies, and the flash, freeze and flinch of whoever is hit. `LIST` holds the sliders (practice panel, Feel), `STYLE` the hit colours of each champion. Looks only. Triangles go through `R.shards()` in gfx.js.
+- Sounds are built from code in `public/sound.js`. Never use sounds ripped from other games, only listen to them for reference.
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
 - `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
@@ -25,7 +27,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Game feel: making hits, shots, kills and movement feel good, with Eon first and then everything in the game. Choosing with Omie what to build first. The real game is already 3D (Cameron did that, it is in `main`), so this work goes into the real game and not only the lab.
+Game feel, crisp and snappy, nothing too dramatic. First pass is in the real game: basic attacks, Eon's Q, last hits. Waiting for Omie to play it and slide the Feel numbers. Next: Eon's W, E and R, footsteps and dust, smog that reacts, city background sound, and free to use recordings for the body of big hits.
 
 Later: Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
 
@@ -37,6 +39,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: Hits feel like hits, for every champion: white flash, a tiny freeze, a flinch away from the blow, sparks out the far side, ribbons behind shots, bodies that break apart, a bigger burst and its own sound for your last hits, health bars that drain, damage numbers that pop. New basic attack sounds for Eon. Online your own arrow now shows its hit at once. All of it has sliders under Feel in the practice panel (new file juice.js)
 - 2026-12-19: Brought in main with the 3D game. Next up is game feel: hits, particles, sounds and deaths
 - 2026-12-19: Shared CLAUDE.md describes the 3D files, the look and the city, ready for main
 - 2026-12-19: The city, first version. New map `city` (blocks, alleys, railway) that can be picked in the lobby, and in the lab it is drawn as a foggy evening city with new town and old town, smog in place of brush, mood sliders, and trains you can ride (trains are lab only)
