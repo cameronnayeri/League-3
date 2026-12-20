@@ -49,7 +49,7 @@
     return ccw(out);
   }
 
-  function makeMap(p) { const m = plan(p); return p.gap > 0 ? widen(m, p.gap, p) : m; }
+  function makeMap(p) { let m = plan(p); if (p.gap > 0) m = widen(m, p.gap, p); return p.corners === 'city' ? blocks(m, p) : m; }
   function plan(p) {
     const three = p.lanes === 3, mir = p.symmetry === 'mirror', notes = [];
     const R = name => rng(p.seed + '/' + name);
@@ -120,7 +120,7 @@
 
     /* ---------- jungle areas ---------- */
     const big = ps => ps.filter(a => area2(a) > 60000);
-    const open = big(bool('not', grow(body, -lw), bases.flatMap(b => grow([b], 260, true)))); // everything between the lanes
+    const open = big(bool('not', grow(body, -lw), bases.flatMap(b => grow([b], 260, p.corners !== 'city')))); // everything between the lanes
     const Jx = Math.max(1, ...open.flat().map(v => Math.abs(v.x))), Jy = Math.max(1, ...open.flat().map(v => Math.abs(v.y)));
     const box = (x0, y0, x1, y1) => ccw([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)].map(v => (v.tag = -1, v)));
     const far = hx * 2, frames = three ? [box(-far, -far, far, -mid / 2), box(-far, mid / 2, far, far)] : [box(-far, -far, far, far)];
@@ -393,6 +393,32 @@
     const made = Object.assign({}, m, { ground, bases: m.bases.map(a => slide([a], side(middle(a).x))[0]), jungle, river, walls, brush: brush.length && river.length && across ? bool('not', brush, river) : brush, clearings, camps: m.camps.map(far0), towers: m.towers.map(far0), lanes, reach: P(m.reach.x + h, m.reach.y), gap: g, pinReach: m.reach, bounds: { x: Math.max(...pts.map(v => v.x)), y: Math.max(...pts.map(v => v.y)) }, stats: { ...m.stats, length: m.stats.length + g / m.speed, side: m.stats.side + g / m.speed, wall: areaOf(walls) / (areaOf(jungle) || 1) } });
     if (still.length) for (const reach of [200, 500, 900, 1400, 2000]) { if (sealed(made, made.walls) <= sealed(m, m.walls)) break; made.walls = scrap(bool('not', walls, still.flatMap(k => [-1, 1].map(s => ccw(capsule(P(0, k.y), P(s * (h + reach), k.y), path * 1.1, 3))))), 25000); } // a camp that got walled in gets a way out to both sides
     return made;
+  }
+
+  /* ---------- city blocks: corners 'city' keeps the outline, lanes, towers and camps, and lays the jungle out again as blocks between alleys.
+     One side is cut in two by an alley, then each part again, until the blocks are small enough; the other side is its copy. An alley always runs
+     through the middle of a camp first, so every camp has a way in from two sides. Camps become square. A river becomes a straight railway.
+     path = alley width, rock = block size, paths = how often a big block is cut, rough = how crooked the alleys are, density = how few blocks are left empty */
+  function blocks(m, p) {
+    const r = rng(p.seed + '/city'), far = 1e5, mir = p.symmetry === 'mirror', along = p.river === 'along', rail = p.river !== 'none', h = (rail ? p.riverWidth : p.path) / 2, box = (a, b, c, d) => [P(a, b), P(c, b), P(c, d), P(a, d)];
+    const part = along ? box(-far, -far, mir ? 0 : far, -h) : box(-far, -far, -h, mir ? 0 : far), square = (c, k) => box(c.x - k, c.y - k, c.x + k, c.y + k), plazas = m.camps.map(c => square(c, c.r * .88));
+    const road = (o, t, w) => { const x = Math.cos(t), y = Math.sin(t), L = 3e4; return ccw([P(o.x + x * L - y * w / 2, o.y + y * L + x * w / 2), P(o.x - x * L - y * w / 2, o.y - y * L + x * w / 2), P(o.x - x * L + y * w / 2, o.y - y * L - x * w / 2), P(o.x + x * L + y * w / 2, o.y + y * L - x * w / 2)]); };
+    const out = [], alleys = [], crook = p.rough / 100 * .5;
+    const go = (a, n) => {
+      const xs = a.map(v => v.x), ys = a.map(v => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, l = y1 - y0, wide = w >= l, c = m.camps.filter(c => hit(a, c)).sort((u, v) => v.r - u.r)[0], most = Math.max(w, l);
+      if (!c && (n > 9 || most < p.rock * (.85 + r() * .3) || (r() > p.paths / 100 && most < p.rock * 2))) { if (r() < .6 + p.density / 100 * .4) out.push(a); return; }
+      const at = .5 + (r() - .5) * .26, o = c ? P(c.x + (r() - .5) * c.r * .7, c.y + (r() - .5) * c.r * .7) : P(wide ? x0 + w * at : (x0 + x1) / 2, wide ? (y0 + y1) / 2 : y0 + l * at), t = (wide ? Math.PI / 2 : 0) + (r() - .5) * crook, size = p.path * (.9 + .35 * r()), strip = road(o, t, size);
+      for (const q of bool('and', [a], [strip])) { const f = q.map(v => v.x * Math.cos(t) + v.y * Math.sin(t)), s = Math.max(...f) - Math.min(...f); if (s > 500) alleys.push({ c: P(q.reduce((z, v) => z + v.x, 0) / q.length, q.reduce((z, v) => z + v.y, 0) / q.length), t, w: size, s }); }
+      for (const q of bool('not', [a], [strip])) if (areaOf([q]) > 9000) go(q, n + 1); };
+    for (const a of pieces(bool('and', m.jungle, [part]))) go(a[0], 0);
+    const all = ps => bool('or', m.sym.flatMap(g => ps.map(a => ccw(a.map(v => P(v.x * g[0], v.y * g[1])))))), tidy = ps => grow(grow(ps, -60), 60).filter(a => areaOf([a]) > 45000);
+    let walls = tidy(bool('and', bool('not', all(out), plazas), m.jungle)); for (const c of m.camps) if (sealed({ ...m, camps: [c] }, walls)) walls = tidy(bool('not', walls, all([capsule(c, along ? P(c.x, 0) : P(0, c.y), p.path, 1)])));
+    const river = rail ? bool('and', m.jungle, [along ? box(-far, -h, far, h) : box(-h, -far, h, far)]) : [], spots = [];
+    for (const e of alleys.map(e => [r(), e]).sort((a, b) => a[0] - b[0])) { const { c, t, w, s } = e[1]; if (spots.length >= p.brush) break; if (m.camps.some(q => dist(q, c) < q.r * .9 + 240) || m.towers.some(q => dist(q, c) < 380) || m.sym.some(g => spots.some(q => dist(q.c, P(c.x * g[0], c.y * g[1])) < 800)) || Math.abs(along ? c.y : c.x) < h + 150) continue;
+      const k = Math.min(230, s * .4), q = v => P(c.x + Math.cos(t) * v, c.y + Math.sin(t) * v); spots.push({ c, a: bool('and', [road(c, t, w + 40)], [road(q(0), t + Math.PI / 2, k * 2)])[0] }); }
+    const brush = bool('not', all(spots.map(q => q.a)), walls.concat(plazas, river)).concat(bool('not', m.brush, m.jungle)).filter(a => areaOf([a]) > 16000);
+    /* two tracks, one past each side of the middle, with trains that run opposite ways: the same for both teams. dir is along y, or x for a railway along the map */
+    return Object.assign({}, m, { walls, brush, river, clearings: bool('or', plazas), rail: rail ? { along, half: h, tracks: [{ at: -h * .58, dir: -1 }, { at: h * .58, dir: 1 }] } : null, stats: { ...m.stats, wall: areaOf(walls) / (areaOf(m.jungle) || 1) } });
   }
 
   /* ---------- terrain edits, laid over the generated walls, brush and river ----------

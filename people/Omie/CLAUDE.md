@@ -16,6 +16,8 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 - `public/gfx.js`: draws with three.js (an npm package, served from node_modules at /three/). Loads .glb assets with skinning and clip blending, still builds recipes, flat or lit, ink outline as a last pass over the picture, picking.
 - `public/assets/`: finished .glb files, each with a .json of its numbers. Made by `npm run prep` (`tools/prep.js`, `tools/blender/prep.py`).
+- `public/city.js`: turns any map from the generator into a city: lots, buildings, streets, railway, train, lamps. Drawing only. `KIT` at the top is where finished props replace the stand-ins.
+- `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
 - `public/lab.html` at `/lab`: Play (run around, Q, E, R, attack minions), Assets (numbers, clips, game camera), and Recipes and Recipe moves for the props.
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
@@ -25,7 +27,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 Eon is the first finished character and the example for the others: model, scarf, bow, idle, run, attack, blink and ultimate, all playable in the lab. Waiting for Omie's word on how he feels in motion. After that: lighter colours so he reads at game size, then his kit in engine.js and gfx.js in the real game.
 
-Next big thing: the map becomes a Japanese city. Lanes are streets, the jungle is alleys, walls are buildings, brush becomes smog. Only planned so far.
+The map is becoming a Japanese city: people/Omie/designs/city.md. A stand-in version with mood, layout and train controls is in the lab's Play tab. Next: Omie picks the mood and makes the first props, then the train gets real rules in engine.js.
 
 ## Needs from others
 
@@ -35,6 +37,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-19: The city, first version. New map `city` (blocks, alleys, railway) that can be picked in the lobby, and in the lab it is drawn as a foggy evening city with new town and old town, smog in place of brush, mood sliders, and trains you can ride (trains are lab only)
 - 2026-12-19: people/Omie/ANIMATION.md explains how to merge, correct and add to Mixamo clips, written so any AI can follow it
 - 2026-12-19: Eon's model and his pictures are on the branch, as the style to match. Old attempts are gone: the Scout, the test dummy, and the notes about realistic models
 - 2026-12-19: Each character can have a file in tools/blender/tune/ that fixes shape, feet and posture, adds a scarf and a bow, and holds hand made moves as key poses. Eon has his own idle, shot, blink and ultimate (Q, E, R in the lab's Play tab). Scarves swing by themselves in gfx.js
