@@ -26,7 +26,7 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 
 - Match sounds are Cameron's picked ElevenLabs takes in `public/assets/game.sfx`, packed by `python3 sfx.py game` from `people/Cameron/art/game/sfx/` (kept off GitHub): `no`, `buy` (3 takes), `level`, `recall`, `home` (2), `win`, `die`, `fall` (3), `buffember` and `buffflow` (the buff sound is split by buff), `blink`, `rush`, `wall`, `thump`, `fire` (3), `tower`, `warn`, `tick`, `growl` (5), `roar`, `miss` (2). The ElevenLabs flow is League 3 - Game sounds.
 - Snorkel's `pahit` and `ppump` (3 takes) are recorded too, in `snorkel.sfx`.
-- Still made by the page: `hurt`, `crash` (someone else dies) and `pew` (minion shot). New options for those, plus more for `blink` and `tick`, are with Cameron.
+- `hurt` and `crash` (someone else dies) are in `game.sfx` too. Only `pew` (minion shot) is still made by the page; new options are with Cameron.
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
 ## Smokey's files
@@ -55,6 +55,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: New ElevenLabs sounds for getting hurt (electric, not a punch) and for a kill, plus Cameron's round 2 picks for blink and minion hits (softer and bassier)
 - 2026-12-20: Cameron's picked ElevenLabs sounds for not ready, buying, level up, recall, home, victory, defeat, towers falling, both buffs (each has its own now), blink, rush, wall stun, thump, fire out, tower shots and warning, minion hits, camps waking, boss roars and missed coins. Snorkel's basic attack hit and pump too
 - 2026-12-20: Snorkel has Cameron's new low poly model and rig: 3,092 triangles with her guns, was 9,869. Her moves, guns, wobbling snorkel, sounds and abilities are the same
 - 2026-12-20: An ability pressed just before it was ready goes off when it is. Before, the press was swallowed and went off after your next ability, at the old spot
