@@ -13,6 +13,8 @@ button,input,textarea{font:inherit;color:inherit;text-align:left;margin:0;border
 .seg{display:flex;flex-wrap:wrap;gap:4px 20px}.seg button{height:30px}.seg button:hover{background:var(--dash) 0 100%/100% var(--w) no-repeat}.seg .on,.seg .on:hover{background:var(--solid) 0 100%/100% var(--w) no-repeat}
 #menu{position:fixed;left:12px;top:12px;bottom:12px;width:min(480px,calc(100vw - 24px));overflow-y:auto;background:rgb(0 0 0/.92);outline:var(--w) solid var(--mut);scrollbar-width:thin;scrollbar-color:var(--mut) transparent}
 #menu>div{padding:18px 18px 24px;display:grid;gap:24px}#tabs{position:sticky;top:0;z-index:1;display:flex;background:#000}#tabs a{flex:1;height:40px;display:grid;place-items:center;color:inherit;text-decoration:none;box-shadow:inset 0 calc(var(--w)*-1) var(--mut)}#tabs a:hover{box-shadow:inset 0 -3px var(--fg)}#tabs .on{background:var(--fg);color:#000}#cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#kit{margin:18px 0 0;display:grid;grid-template-columns:2ch 40px minmax(0,1fr);gap:8px 12px;max-width:90ch;align-items:center}#kit .pic{width:40px;height:40px}#kit dt{color:var(--mut)}#kit dd{margin:0}#kit i{font-style:normal;color:var(--mut)}
+#skills{position:fixed;left:504px;right:12px;bottom:12px;background:rgb(0 0 0/.92);outline:var(--w) solid var(--mut);padding:12px 14px;display:grid;gap:10px}#skills b{font-weight:400}.sh{display:flex;gap:14px;white-space:nowrap}.sh .mut{overflow:hidden;text-overflow:ellipsis}.sk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.sk button{display:flex;gap:12px;align-items:center;padding:6px;outline:var(--w) dashed var(--mut);outline-offset:calc(var(--w)*-1);animation:rise .32s calc(var(--i)*55ms) cubic-bezier(.2,.8,.3,1) both}.sk button.on{outline:var(--w) solid var(--fg)}.sk .pic{position:relative;width:56px;height:56px;flex:none;font-style:normal}.sk .pic b{position:absolute;left:0;top:0;background:#000;padding:0 5px;line-height:18px;font-size:13px}.sk span span{display:block;font-size:13px}#skills p{min-height:40px;max-width:120ch}@keyframes rise{from{transform:translateY(26px);opacity:0}}
+@media(max-width:1279px){.sk button{flex-direction:column;align-items:flex-start;gap:6px}.sk .pic{width:48px;height:48px}}@media(max-width:1079px){#skills{display:none}}@media(min-width:1080px){.home #kit{display:none}}
 .pick{outline:var(--w) dashed var(--fg);outline-offset:calc(var(--w)*-1);padding:14px;display:grid;gap:10px;align-content:start;grid-template-columns:minmax(0,1fr)}.pick:hover{outline-style:solid}.pick.on{outline:3px solid var(--blu);outline-offset:-3px}
 textarea{width:100%;height:64px;padding:8px 0;resize:none;background:var(--dash) 0 100%/100% var(--w) no-repeat;cursor:text!important;user-select:text;-webkit-user-select:text}textarea:focus{background:var(--solid) 0 100%/100% var(--w) no-repeat;outline:none}
 #two{display:grid;gap:24px}
@@ -46,7 +48,7 @@ textarea{width:100%;height:64px;padding:8px 0;resize:none;background:var(--dash)
 #nums{background:var(--bg);padding:4px 10px}#gold{padding:0 6px}#gold.lit{background:var(--yel);color:#000}
 @media(max-width:1180px){#news{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}}
 @media(max-width:560px){#map{top:128px}#news{bottom:calc(env(safe-area-inset-bottom,0px) + 230px)}#tools{top:190px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 234px)!important}.opt>span:first-child{width:100%}#row{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#row .gap{display:none}.teams{grid-template-columns:1fr}.life{grid-column:1/-1}.ab,.ab.sm{height:44px}#bag button{padding:0 3px}.sl{grid-template-columns:1fr 9ch}.sl input{grid-column:1/-1;grid-row:2}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <canvas id="world"></canvas><canvas id="view"></canvas>
 <div id="hud" hidden>
@@ -72,6 +74,7 @@ textarea{width:100%;height:64px;padding:8px 0;resize:none;background:var(--dash)
   <div class="sec"><h2>Options</h2><div id="opts"></div></div>
   <div class="sec"><h2>Controls</h2><p>Right click moves and attacks. A then left click is attack move. Q W E R are abilities, Shift with one of them levels it up. D blinks, F is a speed rush. B goes home, P opens the shop, S stops. Move the mouse to the edge of the screen to move the camera, or click the minimap. Space jumps back to you. Y makes the camera follow you, and Y again frees it. M opens and closes this menu, also in full screen. Esc does too, but in full screen it leaves full screen first. Hold Tab for scores. In practice, T teleports. With the Map tab open, the wheel zooms and Ctrl Z undoes.</p></div>
  </div></div></div>
+<div id="skills" hidden></div>
 <div id="vc" hidden></div>
 <script type="importmap">{ "imports": { "three": "/three/three.module.js", "three/addons/": "/three/addons/" } }</script>
 <script type="module" src="gfx.js"></script>
