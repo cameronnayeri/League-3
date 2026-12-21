@@ -34,7 +34,7 @@ const BOLT_LIGHT = LIGHTS[0], HIT_LIGHT = LIGHTS[1];
 
 /* the new bolt, and the old Night sky Q (Effekseer) on the same path to compare */
 const fx = new THREE.Scene(), fxGround = new THREE.Scene(), bolt = await makeBolt(); fx.add(bolt.mesh); fxGround.add(bolt.glow);
-let shotAt = null, age = 0, death = 0, hitAt = null, hitAge = 9, shake = 0, prevK = 0;
+let cast = 0, shotAt = null, age = 0, death = 0, hitAt = null, hitAge = 9, shake = 0, prevK = 0;
 /* the effects are drawn into their own picture, reading the world's depth so they soften where they meet it, then added on top */
 const fxT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), toScreen = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), addOn = new THREE.Scene();
 const SCREEN_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -77,10 +77,10 @@ function tick() {
   FOE.x = FROM[0] + S.show.targetAt;
   /* one loop: it flies until it reaches the target's body or its full range, tears apart there, then a short rest */
   const B = S.bolt, hits = S.show.target && S.show.targetAt - BODY < RANGE, stop = hits ? Math.max(0, S.show.targetAt - BODY) : RANGE, fly = stop / SPEED, dieT = B.ageInPlace ? Math.max(DIE, B.erodeBy) : DIE, cycle = fly + dieT + REST, k = t % cycle;
-  if (k < prevK) { hitAt = null; hitAge = 9; } prevK = k;
+  if (k < prevK) { hitAt = null; hitAge = 9; cast++; } prevK = k; // each loop is a new cast
   const d = Math.min(k, fly) * SPEED, ranOut = d / RANGE, after = Math.max(0, k - fly) / DIE;
   age = k; death = Math.min(1, Math.max(hits ? 0 : Math.max(0, (ranOut - B.deathFrom) / (1 - B.deathFrom)), after));
-  shotAt = k < fly + dieT ? { x: FROM[0] + d + (k > fly && !B.ageInPlace ? (k - fly) * SPEED * .15 : 0), y: FROM[1], z: B.height, dx: 1, dy: 0, travelled: d, after: Math.max(0, k - fly) } : null; // aged in place: it stops where it lands and the trail finishes ageing there
+  shotAt = k < fly + dieT ? { x: FROM[0] + d + (k > fly && !B.ageInPlace ? (k - fly) * SPEED * .15 : 0), y: FROM[1], z: B.height, dx: 1, dy: 0, travelled: d, after: Math.max(0, k - fly), cast } : null; // aged in place: it stops where it lands and the trail finishes ageing there
   if (hits && k >= fly && !hitAt) { /* the hit: the target flashes in the bolt's colour, flinches, the screen shakes */
     hitAt = { x: FROM[0] + stop, y: FROM[1] }; hitAge = 0; shake = Math.max(shake, B.shake);
     W.struck(FOE, 1, 0, 1, new THREE.Color(B.lightColour).multiplyScalar(B.hitFlash)); }
@@ -107,7 +107,7 @@ const g1 = gui.addFolder('Playing'); g1.add(S.play, 'speed', { 'Real speed': 1, 
 const g2 = gui.addFolder('Glow'); g2.add(S.glow, 'strength', 0, 3, .01).name('Glow strength'); g2.add(S.glow, 'spread', 0, 1, .01).name('Glow spread'); g2.add(S.glow, 'from', 0, 3, .01).name('Glows from brightness');
 const g3 = gui.addFolder('Picture'); g3.add(S.picture, 'look', Object.keys(LOOKS)).name('Tone mapping'); g3.add(S.picture, 'exposure', .2, 3, .01).name('Exposure'); g3.add(S.picture, 'litGround').name('Lit ground');
 const g0 = gui.addFolder('Show'); g0.add(S.show, 'what', ['New bolt', 'Old Q', 'Both']).name('Show'); g0.add(S.show, 'target').name('Target on the path'); g0.add(S.show, 'targetAt', 200, 1300, 10).name('Target distance');
-const b = S.bolt, gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
+const b = S.bolt, gT = gui.addFolder('Bolt strands'), gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
 gS.add(b, 'length', 60, 900, 1).name('Length'); gS.add(b, 'headWidth', 4, 120, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 120, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
 gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Edge fade'); gS.add(b, 'resolution', .15, 1, .01).name('Effect resolution (lower is softer)'); gS.add(b, 'height', 0, 250, 1).name('Height above ground'); gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');
 gS.add(b, 'growTime', 0, .2, .005).name('Grows to full length in (seconds)'); gS.add(b, 'oval', 0, 1, .01).name('Oval shape (one football)'); gS.add(b, 'ovalMiddle', .2, .9, .01).name('Oval widest at'); gS.add(b, 'ovalPoint', .2, 2, .01).name('Oval roundness (low is pointier)'); gS.add(b, 'morph', 0, 1, .01).name('Outline morph'); gS.add(b, 'morphSize', 40, 800, 1).name('Outline morph size'); gS.add(b, 'morphSpeed', 0, 10, .01).name('Outline morph speed');
@@ -115,6 +115,7 @@ gI.add(b, 'stripPicture', PICTURES).name('Strip picture'); gI.add(b, 'stripLengt
 gI.add(b, 'slideA', -1, 2, .01).name('Slide A (part of flight speed)'); gI.add(b, 'slideB', -1, 2, .01).name('Slide B (part of flight speed)'); gI.add(b, 'wobble', 0, .5, .005).name('Wobble');
 gI.add(b, 'fixedWidth').name('Texture at a fixed width (outline only masks)'); gI.add(b, 'textureWidth', 20, 400, 1).name('Texture width');
 gI.add(b, 'ageInPlace').name('Ages in place (erosion and wobble by age)'); gI.add(b, 'erodeBy', .05, 1, .01).name('Fully worn away at age (seconds)'); gI.add(b, 'ageWobble', 0, 6, .05).name('Wobble grows with age');
+gI.add(b, 'highlightFromHeight').name('Highlights from the top of the height'); gI.add(b, 'randomStart').name('Each cast starts somewhere else on the picture');
 gI.add(b, 'cut', 0, 1, .01).name('Cut'); gI.add(b, 'edgeSoftness', .005, .5, .005).name('Edge softness'); gI.add(b, 'solidity', 0, 1, .01).name('Solidity'); gI.add(b, 'backing', 0, 1, .01).name('Backing');
 gI.add({ reload: () => bolt.reload() }, 'reload').name('Reload textures');
 gC.addColor(b, 'darkColour').name('Dark colour'); gC.addColor(b, 'tailColour').name('Tail colour'); gC.addColor(b, 'bodyColour').name('Body colour'); gC.addColor(b, 'headColour').name('Head colour'); gC.addColor(b, 'brightColour').name('Bright stroke colour'); gC.add(b, 'hiCut', 0, 1, .01).name('Bright strokes cut'); gC.add(b, 'hiAmount', 0, 1, .01).name('Bright strokes amount');
@@ -123,6 +124,14 @@ const gL = gui.addFolder('Light on the world'); gL.addColor(b, 'lightColour').na
 gL.add(b, 'groundGlow', 0, 3, .01).name('Ground glow'); gL.add(b, 'groundLength', 50, 1200, 10).name('Ground glow length'); gL.add(b, 'groundWidth', 20, 600, 5).name('Ground glow width');
 const gH = gui.addFolder('Hit'); gH.add(b, 'hitLight', 0, 40, .1).name('Hit light'); gH.add(b, 'hitFlash', 0, 4, .01).name('Target flash brightness'); gH.add(b, 'shake', 0, 1, .01).name('Screen shake');
 const gD = gui.addFolder('Bolt end'); gD.add(b, 'deathFrom', 0, .95, .01).name('Tears apart from (part of the way)');
+gT.add(b, 'strands').name('Strands instead of the picture');
+const spacing = gT.add(b, 'strandSpacing', 20, 400, 1).name('Spacing');
+gT.add(b, 'strandsVisible', 1, 6, .1).name('Strands visible').onChange(v => { b.strandSpacing = Math.round((b.strandLengthMin + b.strandLengthMax) / 2 / v); spacing.updateDisplay(); });
+gT.add(b, 'strandLengthMin', 20, 600, 1).name('Length, shortest'); gT.add(b, 'strandLengthMax', 20, 600, 1).name('Length, longest');
+gT.add(b, 'sweepMin', 0, 720, 1).name('Turn, least (degrees)'); gT.add(b, 'sweepMax', 0, 720, 1).name('Turn, most (degrees)');
+gT.add(b, 'radiusMin', 0, 80, .5).name('Distance from the line, least'); gT.add(b, 'radiusMax', 0, 80, .5).name('Distance from the line, most');
+gT.add(b, 'thicknessMin', 2, 80, .5).name('Thickness, least'); gT.add(b, 'thicknessMax', 2, 80, .5).name('Thickness, most');
+gT.add(b, 'crossBright', 0, 3, .01).name('Brighter where they cross'); gT.add(b, 'strandSeed', 1, 100, 1).name('Seed');
 const saveBtn = gui.add({ save: async () => { const r = await fetch('/fx-save?name=' + NAME, { method: 'POST', body: JSON.stringify(S) }).catch(() => null); saveBtn.name(r && r.ok ? 'Saved to fx/q/' + NAME + '.json' : 'Save only works with npm start on your computer'); setTimeout(() => saveBtn.name('Save'), 2500); } }, 'save').name('Save');
 window.S = S;
 window.freezeAt = v => { t = v; S.play.paused = true; }; // for screenshots: stop the loop at v seconds

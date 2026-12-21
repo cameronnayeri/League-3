@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Omie picked D (ages in place) as the base. Omie's ChatGPT braids and brushstrokes are in fx/q/source, and fx/q/make_height.js (plain Node) turns them into height fields: round strokes, brightest on the spine, zero at the edge, braids tiling, strokes straightened. The bolt can take its highlights from the top of that height, start each cast somewhere else on a braid, or draw finite strands: a few separate strokes born along the path, each making part of a turn, all from a seed (Bolt strands sliders). To pick from: fx/q/braid_1 to 5 and seed_1 to 12
 - 2026-12-21: The bolt can keep its strip at a fixed width with the outline only masking it, and can age in place: strokes stay on the ground, wear away by how long ago the head passed, the trail grows from Eon and finishes ageing where it lands. Four versions to pick from, fx/q/grid_A to grid_D.json
 - 2026-12-21: Fixed the sandbox ground glow, which never showed: wrong blending and sitting under the street. Every preset in fx/q now holds all its settings, old unused ones removed, and ground glow 0 so nothing looks different
 - 2026-12-20: One change to try on the three tone Q: the teal fill between the strokes (Backing) down from 0.85 to 0.2, so the gaps are see-through like the reference. In fx/q/oval_lessfill.json, oval.json unchanged

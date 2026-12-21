@@ -7,7 +7,8 @@ export const BOLT = { // the sliders, with their starting values
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
   darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', brightColour: '#d8fbff', hiCut: .45, hiAmount: .8, headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
-  fixedWidth: false, textureWidth: 120, ageInPlace: false, erodeBy: .35, ageWobble: 2,
+  fixedWidth: false, textureWidth: 120, ageInPlace: false, erodeBy: .35, ageWobble: 2, highlightFromHeight: false, randomStart: false,
+  strands: false, strandsVisible: 3, strandSpacing: 73, strandLengthMin: 120, strandLengthMax: 320, sweepMin: 100, sweepMax: 300, radiusMin: 12, radiusMax: 35, thicknessMin: 12, thicknessMax: 35, strandSeed: 1, crossBright: .5,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 export const SPEED = 2000; // the Q's flight speed: slide speeds are parts of it
@@ -21,7 +22,26 @@ uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uQuadW, uPad,
 uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
 uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour;
-uniform float uHiCut, uHiAmount, uFixedW, uTexW, uAgeMode, uAfter, uErodeBy, uAgeWobble;
+uniform float uHiCut, uHiAmount, uFixedW, uTexW, uAgeMode, uAfter, uErodeBy, uAgeWobble, uHiTop, uOffset;
+uniform sampler2D uStrokes; uniform float uStrands, uStrokeCount, uTipS, uSpacing, uLenMin, uLenMax, uSweepMin, uSweepMax, uRadMin, uRadMax, uThMin, uThMax, uSeed, uCross;
+float hash1(float k, float s) { return fract(sin(k * 127.1 + s * 311.7) * 43758.5453); }
+/* finite strands: separate strokes born along the path, each making part of a turn around the flight line.
+   s: distance along the path from Eon, y: across, both in game units. Returns the tallest height, the extra where they cross, and how lit the tallest one is */
+vec3 strands(float s, float y) {
+  float best = 0.0, sum = 0.0, lit = 1.0, k0 = floor((s - uLenMax) / uSpacing - 0.4);
+  for (int i = 0; i < 6; i++) {
+    float k = k0 + float(i), born = (k + (hash1(k, uSeed + 1.0) - 0.5) * 0.8) * uSpacing, L = mix(uLenMin, uLenMax, hash1(k, uSeed + 2.0)), t = (s - born) / L;
+    if (t < 0.0 || t > 1.0) continue;
+    float turn = radians(mix(uSweepMin, uSweepMax, hash1(k, uSeed + 3.0))) * (hash1(k, uSeed + 4.0) < 0.5 ? -1.0 : 1.0);
+    float ang = hash1(k, uSeed + 5.0) * 6.2832 + turn * t, r = mix(uRadMin, uRadMax, hash1(k, uSeed + 6.0)), th = mix(uThMin, uThMax, hash1(k, uSeed + 7.0));
+    float v = 0.5 + (y - r * sin(ang)) / (th * 1.25);                      // the stroke pictures are straightened, their fattest part 1/1.25 of the height
+    if (v < 0.0 || v > 1.0) continue;
+    float idx = floor(hash1(k, uSeed + 8.0) * uStrokeCount);
+    float h = texture2D(uStrokes, vec2(t, (idx + clamp(v, 0.02, 0.98)) / uStrokeCount)).r;
+    sum += h; if (h > best) { best = h; lit = 1.0 - 0.5 * max(0.0, -cos(ang)); } // the far side of the turn is dimmer
+  }
+  return vec3(best, sum - best, lit);
+}
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 float halfWidth(float x) {
   if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -43,18 +63,20 @@ void main() {
   /* the inside: two copies of the strip sliding back at different speeds, wobbled. Where they drift apart it morphs */
   /* material age: how long ago the head passed this spot, plus the time since the hit. Only used when it ages in place */
   float matAge = (1.0 - x) * uLen / 2000.0 + uAfter, ageK = clamp(matAge / max(uErodeBy, 0.001), 0.0, 1.0);
-  float u = mix(x * uLen, (x - 1.0) * uLen, uAgeMode) / uStripLen;                              // aged: measured from the head, so it stays put in the world
+  float u = mix(x * uLen, (x - 1.0) * uLen, uAgeMode) / uStripLen + uOffset;                              // aged: measured from the head, so it stays put in the world
   float v = mix(y / max(w, 0.001) * 0.5 + 0.5, 0.5 + y / max(uTexW, 1.0), uFixedW);             // fixed width: the picture keeps its real size
   float inside = mix(env, 1.0, uFixedW), mask = mix(1.0, env, uFixedW);                          // fixed width: the outline only masks
   vec2 wob = vec2(texture2D(uNoiseB, vec2(u * 0.5 - uTime * 0.7, uTime * 0.3)).r, texture2D(uNoiseB, vec2(u * 0.5 + 0.41 - uTime * 0.7, 0.57 + uTime * 0.3)).r) - 0.5;
   wob *= uWobble * mix(1.0, ageK * uAgeWobble, uAgeMode);
-  float a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r;
-  float b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r;
+  float a, b2 = 1.0, crossing = 0.0, lit = 1.0;
+  if (uStrands > 0.5) { vec3 st = strands(uTipS - (1.0 - x) * uLen, y + wob.y * 100.0); a = st.x; crossing = st.y; lit = st.z; }
+  else { a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r; b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r; }
   float cut = uCut + mix(uDeath, ageK, uAgeMode) * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
   float ink = smoothstep(cut - uEdge, cut + uEdge, a * inside) * mask;   // shape and eyes: copy A only, so the second copy never fills the eyes
-  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * b2 * inside) * mask; // bright strokes where both copies agree
+  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * mix(b2, 1.0, uHiTop) * inside) * mask; // from the top of the height, or where both copies agree
+  hi = max(hi, clamp(crossing * uCross, 0.0, 1.0) * ink);                 // strands brighten where they cross // bright strokes where both copies agree
   vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
-  vec3 col = mix(uDarkColour, tint, ink);
+  vec3 col = mix(uDarkColour, tint * lit, ink);
   col = mix(col, uBrightColour, hi * uHiAmount);
   float alpha = max(ink * uSolid, env * uBacking * mix(1.0, 1.0 - ageK, uAgeMode)); // backing darkens the eddies, and wears away with the strokes when aged
   /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
@@ -67,15 +89,15 @@ void main() {
   gl_FragColor = vec4((col * alpha + glow) * fade, alpha * fade); // premultiplied: colour times alpha, plus glow on top
 }`;
 
-export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Strip4', 'Strip5', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
+export const PICTURES = ['Braid1', 'Braid2', 'Braid3', 'Braid4', 'Braid5', 'Strip1', 'Strip2', 'Strip3', 'Strip4', 'Strip5', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
-  let bust = 0; const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png' + (bust ? '?v=' + bust : ''))));
+  let bust = 0; const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, n === 'Strokes' && (t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping, t.generateMipmaps = false, t.minFilter = THREE.LinearFilter), t))(load.load('/fx-sandbox/q/tex/' + n + '.png' + (bust ? '?v=' + bust : ''))));
   /* reload: read every picture again, so a repainted strip shows at once */
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
-    uStrip: { value: null }, uNoiseB: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble'.split(' ').map(k => [k, { value: 0 }])),
+    uStrip: { value: null }, uNoiseB: { value: null }, uStrokes: { value: null },
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble uHiTop uOffset uStrands uStrokeCount uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross'.split(' ').map(k => [k, { value: 0 }])),
     ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour uBrightColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
@@ -87,11 +109,15 @@ export async function makeBolt() {
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
       uOval: B.oval, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
       uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut, uHiAmount: B.hiAmount,
-      uFixedW: B.fixedWidth ? 1 : 0, uTexW: B.textureWidth, uAgeMode: B.ageInPlace ? 1 : 0, uAfter: B.ageInPlace ? at.after || 0 : 0, uErodeBy: B.erodeBy, uAgeWobble: B.ageWobble };
-    for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2');
+      uFixedW: B.fixedWidth ? 1 : 0, uTexW: B.textureWidth, uAgeMode: B.ageInPlace ? 1 : 0, uAfter: B.ageInPlace ? at.after || 0 : 0, uErodeBy: B.erodeBy, uAgeWobble: B.ageWobble,
+      uHiTop: B.highlightFromHeight ? 1 : 0, uOffset: B.randomStart ? ((at.cast || 0) * .618034) % 1 : 0, uStrands: B.strands ? 1 : 0, uStrokeCount: 5, uSpacing: Math.max(10, B.strandSpacing),
+      uLenMin: B.strandLengthMin, uLenMax: Math.max(B.strandLengthMin, B.strandLengthMax), uSweepMin: B.sweepMin, uSweepMax: B.sweepMax, uRadMin: B.radiusMin, uRadMax: B.radiusMax, uThMin: B.thicknessMin, uThMax: B.thicknessMax,
+      uSeed: B.strandSeed + (at.cast || 0) * 7.13, uCross: B.crossBright };
+    for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2'); U.uStrokes.value = tex('Strokes');
     U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
+    U.uTipS.value = (at.travelled || 0) + tip; // how far along the path the tip is, for the strands
     mesh.position.set(at.x + dx * mid, at.y + dy * mid, at.z); mesh.scale.set(full, qw * 2, 1);
     /* lie along the way it flies, then turn around that line until the face looks at the camera */
     const ax = new THREE.Vector3(dx, dy, 0), to = camera.position.clone().sub(mesh.position);
