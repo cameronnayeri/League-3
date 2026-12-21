@@ -1,0 +1,65 @@
+/* The bolt: ONE quad along the way the shot flies, turned around its own length to face the camera. Its look is all in the shader.
+   x runs from 0 at the end of the tail to 1 at the tip, y across. Sizes in game units */
+import * as THREE from 'three';
+
+export const BOLT = { // the sliders, with their starting values
+  length: 330, headWidth: 44, tailWidth: 28, capLength: .22, taper: .7, softness: .6,
+  swirlSize: 70, swirlSpeed: 1.6, swirlStrength: .35, coreSize: .4, coreBrightness: 1.0, brightness: 1.8,
+  edgeColour: '#0b4f74', midColour: '#1fb6c8', brightColour: '#9ff3ff', coreColour: '#ffffff',
+  banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70,
+};
+
+const FRAG = `
+uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uSwirlSize, uSwirlSpeed, uSwirlStrength, uCoreSize, uCoreBright, uBright, uBands, uErode, uDeath, uQuadW, uPad;
+uniform vec3 uC0, uC1, uC2, uC3; uniform vec4 uStops; uniform sampler2D uNoiseA, uNoiseB, uStreak;
+varying vec2 vUv;
+float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
+float halfWidth(float x) {
+  if (x <= 0.0 || x >= 1.0) return 0.0;
+  float j = 1.0 - uCapLen;                                   // where the cap meets the tail
+  float cap = x >= j ? uHeadW * sqrt((1.0 - x) / uCapLen) : uHeadW * (1.0 - smoothstep(0.0, uCapLen * 0.5, j - x));
+  float tail = uTailW * pow(clamp(x / j, 0.0, 1.0), uTaper);
+  return smax(cap, tail, uHeadW * 0.25);
+}
+void main() {
+  float x = (vUv.x - uPad) / (1.0 - 2.0 * uPad), y = (vUv.y * 2.0 - 1.0) * uQuadW;
+  float w = halfWidth(x), d = abs(y) / max(w, 0.001);
+  float mask = shapeMask(d, uSoft) * step(0.0001, w);
+  vec2 p = vec2(x * uLen, y) / uSwirlSize;
+  float n1 = flowNoise(uNoiseA, uNoiseB, p, uTime, uSwirlSpeed, uSwirlStrength * 4.0);
+  float n2 = texture2D(uStreak, vec2(p.y * 0.5, p.x * 0.25 + uTime * uSwirlSpeed * 0.8) + (n1 - 0.5) * uSwirlStrength).r;
+  float body = (0.55 * n1 + 0.65 * n2) * (1.0 - d * d);
+  float core = exp(-pow(d / max(uCoreSize, 0.01), 2.0)) * smoothstep(0.15, 0.95, x) * uCoreBright;
+  float b = mask * (body + core);
+  float e = uErode * pow(1.0 - x, 2.0) + uDeath * 1.2;
+  b *= erode(texture2D(uNoiseA, p * 0.7 + vec2(uTime * 0.3, 0.0)).r, e, 0.08);
+  vec3 c = colourRamp(clamp(b, 0.0, 1.0), uC0, uC1, uC2, uC3, uStops, uBands);
+  gl_FragColor = vec4(c * b * uBright, 1.0);
+}`;
+
+export async function makeBolt() {
+  const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
+  const tex = n => { const t = load.load('/fx-sandbox/q/tex/' + n + '.png'); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const U = { uTime: { value: 0 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uSwirlSize uSwirlSpeed uSwirlStrength uCoreSize uCoreBright uBright uBands uErode uDeath uQuadW'.split(' ').map(k => [k, { value: 0 }])),
+    uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: lib + FRAG });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false;
+  /* at: { x, y, z, dx, dy } the hit spot and the way it flies. age: seconds since it left, death: 0 to 1 while it tears apart */
+  function place(B, at, age, death, camera, t) {
+    const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
+    const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uSwirlSize: B.swirlSize, uSwirlSpeed: B.swirlSpeed, uSwirlStrength: B.swirlStrength,
+      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t };
+    for (const k in set) U[k].value = set[k];
+    U.uC0.value.set(B.edgeColour); U.uC1.value.set(B.midColour); U.uC2.value.set(B.brightColour); U.uC3.value.set(B.coreColour);
+    /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
+    const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
+    mesh.position.set(at.x + dx * mid, at.y + dy * mid, at.z); mesh.scale.set(full, qw * 2, 1);
+    /* lie along the way it flies, then turn around that line until the face looks at the camera */
+    const ax = new THREE.Vector3(dx, dy, 0), to = camera.position.clone().sub(mesh.position);
+    const n = to.sub(ax.clone().multiplyScalar(to.dot(ax))).normalize(), s = n.clone().cross(ax);
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax, s, n));
+  }
+  return { mesh, place };
+}

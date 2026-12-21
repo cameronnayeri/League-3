@@ -1,0 +1,23 @@
+{
+ "play": {
+  "speed": 1,
+  "paused": false
+ },
+ "glow": {
+  "strength": 1.56,
+  "spread": 0,
+  "from": 0.35
+ },
+ "picture": {
+  "look": "Neutral",
+  "exposure": 1,
+  "litGround": true
+ },
+ "shot": {
+  "brightness": 0.9,
+  "length": 136,
+  "width": 13,
+  "colour": "#57d6ff",
+  "height": 122
+ }
+}
