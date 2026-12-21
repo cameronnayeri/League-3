@@ -113,16 +113,28 @@ def screech(P,t):
   H={s:((lerp(0.21,0.36,up)*sg, lerp(-0.26,-0.12,up), lerp(0.05,0.5,up)),Rx(-75+90*up)@Ry(-50*sg*up)) for s,sg in (('L',1),('R',-1))}
   stand(P,c,hands=H,head=Rx(-15-30*up)@Rz(6*shake),tailA=[a+8*up+6*shake for a in TAIL_IDLE_A],tailB=[b+10*shake for b in TAIL_IDLE_B])
 
-def whip(P,t):
-  """E, like a scorpion: the tail curls high over his back and cocks (0 to .3), stings forward over his head and down to the street,
-  stretching to reach (.3), holds a moment, then pulls back in (to .75)"""
-  cock=env(t,0,.24,.28,.31); hit=env(t,.27,.31,.4,.6); shake=math.sin(t*60)*ss(.1,.25,t)*(1-ss(.27,.29,t))
-  c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.02*hit; c['hipy']=0.03*cock-0.04*hit; c['hipp']=32+4*cock+12*hit; c['pelv']=10*cock-10*hit; c['s2']=6+6*hit
-  COCK=[80,100,118,135,152,170,190,215,240,262]          # curled up high, the tip hanging over his head
-  STING=[60,80,105,135,165,190,212,230,248,262]          # over the top and down to the street ahead
-  A=[a+(k-a)*cock for a,k in zip(TAIL_IDLE_A,COCK)]; A=[a+(g-a)*hit+3*shake for a,g in zip(A,STING)]
-  S=[1+(2.0+1.6*(i/9))*hit for i in range(10)]           # each piece longer the further out: the whole tail about four times as long
-  stand(P,c,hands={s:((0.23*sg,-0.24,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+10*hit),tailA=A,tailB=[b*(1-max(cock,hit)) for b in TAIL_IDLE_B],tailS=S)
+def sting_for(m):
+  """E, like a scorpion: the tail curls high over his back and cocks (0 to .3), stings over his head and down onto a spot ahead,
+  stretching to reach it (.3), holds a moment, then pulls back in (to .75). m: how much the tail stretches, worked out from how far the spot is"""
+  def f(P,t):
+    cock=env(t,0,.24,.28,.31); hit=env(t,.27,.31,.4,.6); shake=math.sin(t*60)*ss(.1,.25,t)*(1-ss(.27,.29,t))
+    c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.02*hit; c['hipy']=0.03*cock-0.04*hit; c['hipp']=32+4*cock+12*hit; c['pelv']=10*cock-10*hit; c['s2']=6+6*hit
+    COCK=[80,100,118,135,152,170,190,215,240,262]          # curled up high, the tip hanging over his head
+    STING=[60,80,105,135,165,190,212,230,248,262]          # over the top and down onto the spot
+    A=[a+(k-a)*cock for a,k in zip(TAIL_IDLE_A,COCK)]; A=[a+(g-a)*hit+3*shake for a,g in zip(A,STING)]
+    S=[1+m*(1+.8*(i/9))*hit for i in range(10)]            # each piece longer the further out
+    stand(P,c,hands={s:((0.23*sg,-0.24,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+10*hit),tailA=A,tailB=[b*(1-max(cock,hit)) for b in TAIL_IDLE_B],tailS=S)
+  return f
+STINGS={'sting1':200,'sting2':300,'sting3':400}   # how far ahead the tip lands, in game units (250 a metre)
+def sting_tip(arm,m):
+  P=Pose(arm); sting_for(m)(P,.33); b=arm.data.bones['Tail10']; return -(P.fk('Tail10')@Vector((0,b.length,0))).y
+def sting_solve(arm,reach):
+  lo,hi=0.0,8.0
+  for _ in range(30):
+    mid=(lo+hi)/2
+    if sting_tip(arm,mid)<reach/250: lo=mid
+    else: hi=mid
+  return (lo+hi)/2
 
 def lunge(P,t):
   """coils back low for .25 s, then explodes forward into a long reach and holds it"""
@@ -158,9 +170,10 @@ def skyfall(P,t):
   A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
   stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'whip':(whip,0.75,0.3),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,0.75,0.3),'sting2':(None,0.75,0.3),'sting3':(None,0.75,0.3),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
+  if name in STINGS: m=sting_solve(arm,STINGS[name]); fn=sting_for(m); print(name,'stretch',round(m,2),'tip',round(sting_tip(arm,m)*250))
   act=bpy.data.actions.new(name+'_src'); arm.animation_data_create(); arm.animation_data.action=act
   for f in range(N+1):
     for b in arm.pose.bones: b.matrix_basis=Matrix()

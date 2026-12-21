@@ -15,13 +15,17 @@
   "run",
   "screech",
   "skyfall",
-  "whip"
+  "sting1",
+  "sting2",
+  "sting3"
  ],
  "events": {
   "attack": 0.27,
   "attack2": 0.27,
   "screech": 0.3,
-  "whip": 0.3,
+  "sting1": 0.3,
+  "sting2": 0.3,
+  "sting3": 0.3,
   "lunge": 0.25,
   "bite": 0.12,
   "skyfall": 1.3
