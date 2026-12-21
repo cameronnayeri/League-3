@@ -9,7 +9,7 @@ export const BOLT = { // the sliders, with their starting values
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
   fixedWidth: false, textureWidth: 120, ageInPlace: false, erodeBy: .35, ageWobble: 2, highlightFromHeight: false, randomStart: false,
   strands: false, strandsVisible: 3, strandSpacing: 73, strandLengthMin: 120, strandLengthMax: 320, sweepMin: 100, sweepMax: 300, radiusMin: 12, radiusMax: 35, thicknessMin: 12, thicknessMax: 35, strandSeed: 1, crossBright: .5,
-  headLength: 1, coreColour: '', transitionColour: '#22d3ee', transitionAmount: 0, tailFade: 0, headSquash: 1, headPoint: 0, headFeather: 0, headInto: 0, headWarp: 0, hotTight: 1,
+  headLength: 1, coreColour: '', transitionColour: '#22d3ee', transitionAmount: 0, tailFade: 0, bridge: 0, headSquash: 1, headPoint: 0, headFeather: 0, headInto: 0, headWarp: 0, hotTight: 1,
   strandWidth: 1, strandOpacity: 1, strandFeather: 0, brightVary: 0, erodeAmount: 1, diffuseAmount: 0, diffuseWidth: 2.25, highlightBreaks: 0,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
@@ -25,7 +25,7 @@ uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
 uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour;
 uniform float uHiCut, uHiAmount, uFixedW, uTexW, uAgeMode, uAfter, uErodeBy, uAgeWobble, uHiTop, uOffset;
-uniform vec3 uCoreColour, uTransColour; uniform float uHeadLen, uTransAmt, uTailFade;
+uniform vec3 uCoreColour, uTransColour; uniform float uHeadLen, uTransAmt, uTailFade, uBridge;
 uniform float uHeadSquash, uHeadPoint, uHeadFeather, uHeadInto, uHeadWarp, uHotTight, uStrandW, uStrandOp, uStrandFeather, uBrightVary, uErodeAmt, uDiffAmt, uDiffW, uHiBreak;
 uniform sampler2D uStrokes; uniform float uStrands, uStrokeCount, uTipS, uSpacing, uLenMin, uLenMax, uSweepMin, uSweepMax, uRadMin, uRadMax, uThMin, uThMax, uSeed, uCross;
 float hash1(float k, float s) { return fract(sin(k * 127.1 + s * 311.7) * 43758.5453); }
@@ -93,16 +93,20 @@ void main() {
   /* the soft layer under the strands, in the body colour, wearing away with age too */
   float dA = diff * uDiffAmt * uStrands * mask * mix(1.0, 1.0 - ageK, uAgeMode);
   vec3 pm = col * alpha + tint * lit * dA * (1.0 - alpha); alpha = alpha + dA * (1.0 - alpha); col = pm / max(alpha, 0.0001);
+  /* the bridge: the strands near the head glow in the between colour, a thin bright core of the strokes that runs into the head */
+  float zone = smoothstep(0.45, 0.75, x) * (1.0 - smoothstep(0.88, 0.98, x));
+  float br = smoothstep(0.55, 0.85, a) * zone * uBridge * uStrands * mask;   // only the bright core of the main strokes, so it stays thin and the gaps stay open
+  pm = col * alpha * (1.0 - br) + uTransColour * br; alpha = alpha + br * (1.0 - alpha); col = pm / max(alpha, 0.0001);
   /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
   float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
   vec2 hn = vec2(texture2D(uNoiseB, vec2(x * uLen / 160.0 - uTime * 1.3, y / 160.0 + 0.2)).r, texture2D(uNoiseB, vec2(x * uLen / 160.0 + 0.5, y / 160.0 - uTime * 1.1)).r) - 0.5;
-  hx += hn.x * uHeadWarp * 1.5 * smoothstep(0.3, -0.5, hx); hy += hn.y * uHeadWarp * 1.5; // organic wobble of its outline, never pushing the front past the end of the bolt
+  hx += hn.x * uHeadWarp * 1.5 * (1.0 - smoothstep(-0.5, 0.3, hx)); hy += hn.y * uHeadWarp * 1.5; // organic wobble of its outline, never pushing the front past the end of the bolt
   float front = sqrt(1.386 / max(uHeadSharp, 0.01)) / (1.0 + uHeadPoint * 0.5); hx = front + (hx - front) / max(uHeadLen, 0.05); // shorter, its front kept where it is
   hy /= uHeadSquash;                                                       // thinner top to bottom
   if (hx > 0.0) { hy = hy * (1.0 + uHeadPoint * hx) + uHeadPoint * 0.35 * hx * hx; hx *= 1.0 + uHeadPoint * 0.5; } // a pointed front that leans a little to one side
   else hx /= 1.0 + uHeadFeather * 2.0;                                     // the back stretches out into the strands
   float h = exp(-(hx * hx + hy * hy) * uHeadSharp) * (1.0 - uDeath);
-  float back = smoothstep(0.0, -0.5, hx), ha = smoothstep(0.25 - 0.2 * uHeadFeather * back, 0.6 + 0.3 * uHeadFeather * back, h) * (1.0 - uHeadInto * ink * smoothstep(0.0, -0.8, hx)); // strands show through its back half
+  float back = (1.0 - smoothstep(-0.5, 0.0, hx)), ha = smoothstep(0.25 - 0.2 * uHeadFeather * back, 0.6 + 0.3 * uHeadFeather * back, h) * (1.0 - uHeadInto * ink * (1.0 - smoothstep(-0.8, 0.0, hx))); // strands show through its back half
   col = mix(col, uHeadColour, ha); alpha = max(alpha, ha * uHeadSolid);
   vec3 glow = uCoreColour * pow(h, 4.0 * uHotTight) * uHot;                // a higher power: a smaller brightest spot
   float fade = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, uMeet);
@@ -117,7 +121,7 @@ export async function makeBolt() {
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
     uStrip: { value: null }, uNoiseB: { value: null }, uStrokes: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble uHiTop uOffset uStrands uStrokeCount uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak uHeadLen uTransAmt uTailFade'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble uHiTop uOffset uStrands uStrokeCount uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak uHeadLen uTransAmt uTailFade uBridge'.split(' ').map(k => [k, { value: 0 }])),
     ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour uBrightColour uCoreColour uTransColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
@@ -134,7 +138,7 @@ export async function makeBolt() {
       uLenMin: B.strandLengthMin, uLenMax: Math.max(B.strandLengthMin, B.strandLengthMax), uSweepMin: B.sweepMin, uSweepMax: B.sweepMax, uRadMin: B.radiusMin, uRadMax: B.radiusMax, uThMin: B.thicknessMin, uThMax: B.thicknessMax,
       uSeed: B.strandSeed + (at.cast || 0) * 7.13, uCross: B.crossBright,
       uHeadSquash: B.headSquash, uHeadPoint: B.headPoint, uHeadFeather: B.headFeather, uHeadInto: B.headInto, uHeadWarp: B.headWarp, uHotTight: B.hotTight,
-      uStrandW: B.strandWidth, uStrandOp: B.strandOpacity, uStrandFeather: B.strandFeather, uBrightVary: B.brightVary, uErodeAmt: B.erodeAmount, uDiffAmt: B.diffuseAmount, uDiffW: B.diffuseWidth, uHiBreak: B.highlightBreaks, uHeadLen: B.headLength, uTransAmt: B.transitionAmount, uTailFade: B.tailFade };
+      uStrandW: B.strandWidth, uStrandOp: B.strandOpacity, uStrandFeather: B.strandFeather, uBrightVary: B.brightVary, uErodeAmt: B.erodeAmount, uDiffAmt: B.diffuseAmount, uDiffW: B.diffuseWidth, uHiBreak: B.highlightBreaks, uHeadLen: B.headLength, uTransAmt: B.transitionAmount, uTailFade: B.tailFade, uBridge: B.bridge };
     for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2'); U.uStrokes.value = tex('Strokes');
     U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour); U.uCoreColour.value.set(B.coreColour || B.headColour); U.uTransColour.value.set(B.transitionColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */

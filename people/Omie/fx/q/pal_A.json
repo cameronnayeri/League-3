@@ -80,6 +80,7 @@
   "transitionColour": "#22d3ee",
   "transitionAmount": 0,
   "tailFade": 0,
+  "bridge": 0,
   "headSquash": 0.78,
   "headPoint": 0.5,
   "headFeather": 0.7,
