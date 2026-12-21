@@ -67,6 +67,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's E flies slower, 1240 (was 1700). Cameron's Effects picks for the E are the starting look: six thin streaks, two rows of faint, thick, swaying net
 - 2026-12-20: Champions slowed by Snorkel's whistle pop dark purple sweat drops instead of sparks. Cameron's Effects picks for her E net and whistle are the starting look
 - 2026-12-20: Snorkel's whistle has a new look from Cameron's Midjourney picks: glowing rings with spikes racing out, a burst with an exclamation mark over her head, shards and lines flying out, and sparks on each champion it slows. Three new groups in Effects (Snorkel W)
 - 2026-12-20: Snorkel's E is a fan of water streaks like her R sprays with a net of water strung between them, opening as it flies. Its own group in Effects (Snorkel E: the net) sets how many streaks, how wide, how many rows, strand thickness and sway
