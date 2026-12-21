@@ -68,6 +68,7 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 ## Nue's files
 
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
+- `rig.py` also raises his face (`FACE_UP`), cuts off the old lumpy tail and puts a smooth tube of even thickness in its place (`TAIL_R`), and adds the anime spikes down his head and back (`SPIKES`: where, which way, how long, which bone). `paint.py` paints two patches into empty corners of the texture for them: cream fur and the light pink of the spike tips.
 - The raw Tripo export is on nobody's GitHub. To build him again, put it in `people/Cameron/art/nue/` as `monkey.fbx`, with its `.fbm` texture folder next to it.
 
 ## Clobber's files
@@ -85,6 +86,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue looks closer to Cameron's new art: a thicker tail of even thickness all the way along, his face sits higher, and big anime spikes sweep back from his head down his back, each with a light pink tip. New menu picture
 - 2026-12-21: Nue's E slams like his Q and R: the tail cocks with a shake (0.4 s), swings up into a high arch and grows along it, then slams onto the spot with his body lurching after it, a small crater and screen shake. It stays planted for a moment, and so does he (0.3 s), then snaps back. It never passes through his face any more
 - 2026-12-21: Nue's E is a circle skill shot up to 420 away: a circle shows on the spot while his tail cocks, then the tail stretches over his head onto it and stuns everyone in the circle. Three sting moves reach near, middle and far, so the tail lands where you aimed. The sting throws out the new lumpy 3D dust clouds
 - 2026-12-21: Clobber's W and E dash dust is lumpy 3D clouds, no dust on the Haymaker punch. His R blinks him to the target in a twinkle, like an instant teleport

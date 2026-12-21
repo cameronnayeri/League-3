@@ -126,6 +126,99 @@ for i in np.where(~tail)[0]:
   d={n:x/tot*(1-w) for n,x in old.items() if n not in ('Head',)}
   d['Head']=w*0.85; d['NeckTwist02']=d.get('NeckTwist02',0)+w*0.15
   setw(i,d)
+
+# ---------- the face sits higher: everything that moves with the head goes up, and so do the head bones ----------
+FACE_UP=float(os.environ.get('FACE_UP','0.045'))
+for v in me.data.vertices:
+  w=sum(g.weight for g in v.groups if me.vertex_groups[g.group].name in ('Head','NeckTwist02'))
+  if w>0: v.co.z+=FACE_UP*min(1,w)
+bpy.context.view_layer.objects.active=arm; bpy.ops.object.mode_set(mode='EDIT')
+for n in ['Head','FacialBone','L_Eye','R_Eye']:
+  b=arm.data.edit_bones[n]; b.head.z+=FACE_UP; b.tail.z+=FACE_UP
+arm.data.edit_bones['NeckTwist02'].tail.z+=FACE_UP
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# ---------- a new tail: the old one was lumpy, so it is cut off and a smooth tube of even thickness takes its place along the same line ----------
+import bmesh
+PATCH=json.load(open(os.path.join(WORK,'patches.json')))
+def uvrect(name,u,v):   # u, v from 0 to 1 inside a patch of the texture
+  x0,y0,x1,y1=PATCH[name]; return ((x0+.5+(x1-x0-1)*u)/1024, 1-(y0+.5+(y1-y0-1)*v)/1024)
+bm=bmesh.new(); bm.from_mesh(me.data); bm.verts.ensure_lookup_table()
+bmesh.ops.delete(bm,geom=[bm.verts[int(i)] for i in np.where(D<1.75)[0]],context='VERTS'); bm.to_mesh(me.data); bm.free()
+TAIL_R=float(os.environ.get('TAIL_R','0.05'))
+# a smooth line through the joints, started a little inside his rump
+def catmull(pts,n):
+  pts=[pts[0]+(pts[0]-pts[1])]+list(pts)+[pts[-1]+(pts[-1]-pts[-2])]; out=[]
+  for i in range(1,len(pts)-2):
+    p0,p1,p2,p3=pts[i-1],pts[i],pts[i+1],pts[i+2]
+    for k in range(n): t=k/n; out.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3))
+  out.append(pts[-2]); return np.array(out)
+Jn=np.array(J); root_in=Jn[0]-(Jn[1]-Jn[0])/np.linalg.norm(Jn[1]-Jn[0])*0.07
+line=catmull([root_in]+list(Jn),3)
+seg=np.linalg.norm(np.diff(line,axis=0),axis=1); along=np.concatenate([[0],np.cumsum(seg)])-np.linalg.norm(Jn[0]-root_in)   # 0 at the old root
+SIDES=7; verts=[]; faces=[]; uvs=[]; wts=[]; prev_n=None
+def tail_w(t):   # bones for a spot t along the tail (0 root, 1 tip), blended like the old tail, the root into the pelvis
+  u=t*N-0.5; k=int(np.floor(u)); f=u-k; d={}
+  if k<0: d['Tail01']=1.0
+  elif k>=N-1: d['Tail%02d'%N]=1.0
+  else: d['Tail%02d'%(k+1)]=1-f; d['Tail%02d'%(k+2)]=f
+  if t*N<0.6: w=max(0,t*N/0.6); d={n:x*w for n,x in d.items()}; d['Pelvis']=d.get('Pelvis',0)+(1-w)
+  return d
+L=along[-1]; rings=[]
+for i,(c,a) in enumerate(zip(line,along)):
+  tg=(line[min(i+1,len(line)-1)]-line[max(i-1,0)]); tg/=np.linalg.norm(tg)
+  ref=np.array([1.0,0,0]) if abs(tg[0])<.9 else np.array([0,0,1.0]); n1=np.cross(tg,ref); n1/=np.linalg.norm(n1); n2=np.cross(tg,n1)
+  if prev_n is not None and np.dot(n1,prev_n)<0: n1=-n1; n2=-n2
+  prev_n=n1; t=max(0,a)/L; r=TAIL_R*(1-0.12*t)       # a touch thinner toward the end
+  rings.append((c,n1,n2,r,t))
+for i,(c,n1,n2,r,t) in enumerate(rings):
+  for j in range(SIDES):
+    an=j/SIDES*2*np.pi; verts.append(c+(n1*np.cos(an)+n2*np.sin(an))*r); wts.append(tail_w(t))
+# a round cap at the end
+c,n1,n2,r,t=rings[-1]; tg=line[-1]-line[-2]; tg/=np.linalg.norm(tg)
+for k,(f,rr) in enumerate([(.45,.8),(.8,.45)]):
+  for j in range(SIDES):
+    an=j/SIDES*2*np.pi; verts.append(c+tg*r*f+(n1*np.cos(an)+n2*np.sin(an))*r*rr); wts.append(tail_w(1))
+verts.append(c+tg*r); wts.append(tail_w(1)); tipv=len(verts)-1
+nr=len(rings)+2
+for i in range(nr-1):
+  for j in range(SIDES):
+    a=i*SIDES+j; b=i*SIDES+(j+1)%SIDES; faces.append(([a,b,b+SIDES,a+SIDES],[(j/SIDES,i/nr),((j+1)/SIDES,i/nr),((j+1)/SIDES,(i+1)/nr),(j/SIDES,(i+1)/nr)],'cream'))
+for j in range(SIDES): a=(nr-1)*SIDES+j; b=(nr-1)*SIDES+(j+1)%SIDES; faces.append(([a,b,tipv],[(j/SIDES,.97),((j+1)/SIDES,.97),(.5,1)],'cream'))
+
+# ---------- anime spikes down his head and back, swept back, each with a light pink glowing tip ----------
+# (root x, y, z standing up as in the model's rest pose, direction, length, width, bone). On all fours the body tips forward, so straight back here ends up back and up
+H=FACE_UP
+SPIKES=[((0,.03,.76+H),(0,.9,.25),.24,.075,'Head'),((.06,.02,.73+H),(.35,.85,.3),.19,.062,'Head'),((-.06,.02,.73+H),(-.35,.85,.3),.19,.062,'Head'),
+  ((0,.10,.67),(0,1,.05),.34,.095,'Spine02'),((.075,.09,.65),(.45,.9,.05),.28,.08,'Spine02'),((-.075,.09,.65),(-.45,.9,.05),.28,.08,'Spine02'),
+  ((0,.11,.59),(0,1,-.05),.32,.09,'Spine02'),((.085,.10,.57),(.5,.86,-.05),.26,.078,'Spine02'),((-.085,.10,.57),(-.5,.86,-.05),.26,.078,'Spine02'),
+  ((0,.10,.51),(0,1,-.1),.27,.085,'Spine01'),((.08,.09,.49),(.5,.86,-.1),.21,.07,'Spine01'),((-.08,.09,.49),(-.5,.86,-.1),.21,.07,'Spine01'),
+  ((0,.10,.44),(0,1,-.15),.2,.07,'Waist')]
+for (root,dr,ln,wd,bone) in SPIKES:
+  dr=np.array(dr,float); dr/=np.linalg.norm(dr); side=np.array([1.0,0,0])-dr*dr[0]; side/=np.linalg.norm(side); up=np.cross(dr,side)
+  if up[2]<0: up=-up
+  r0=np.array(root,float)-dr*0.04
+  base=[r0+side*wd,r0+up*wd*.9,r0-side*wd,r0-up*wd*.25]            # a flattened diamond, ridge on top
+  mid=[r0+dr*ln*.68+(q-r0)*.33 for q in base]
+  tip=r0+dr*ln+up*ln*.06                                            # the point curls up a little
+  b0=len(verts); verts+=base+mid; verts+=mid; verts.append(tip); wts+=[{bone:1.0}]*13
+  for j in range(4):
+    k=(j+1)%4; faces.append(([b0+j,b0+k,b0+4+k,b0+4+j],[(j/4,0),((j+1)/4,0),((j+1)/4,1),(j/4,1)],'cream'))
+    faces.append(([b0+8+j,b0+8+k,b0+12],[(0,1),(1,1),(.5,0)],'pink'))
+# build it as its own object and join it to the body
+nm=bpy.data.meshes.new('extra'); nm.from_pydata([tuple(v) for v in verts],[],[f[0] for f in faces]); nm.update()
+uvl=nm.uv_layers.new(name=me.data.uv_layers[0].name)
+for poly,(idx,uv,patch) in zip(nm.polygons,faces):
+  for li,q in zip(poly.loop_indices,uv): uvl.data[li].uv=uvrect(patch,*q)
+n_tail=sum(1 for f in faces if f[2]=='cream')-4*len(SPIKES); n_body=len(me.data.polygons)
+ob=bpy.data.objects.new('extra',nm); bpy.context.scene.collection.objects.link(ob); nm.materials.append(me.data.materials[0])
+for i,d in enumerate(wts):
+  for n,x in d.items():
+    if x>1e-4: (ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)).add([i],float(x),'REPLACE')
+bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); me.select_set(True); bpy.context.view_layer.objects.active=me; bpy.ops.object.join()
+for poly in me.data.polygons[n_body+n_tail:]: poly.use_smooth=False   # the spikes are flat cut, the body and tail stay smooth
+for poly in me.data.polygons[n_body:n_body+n_tail]: poly.use_smooth=True
+print('new tail and spikes', len(verts), 'verts')
 # eye/facial bones and the old head bone weights are folded in above; drop empty groups
 # texture
 img=bpy.data.images.load(os.path.join(WORK,'monkey_color.png')); img.name='monkey_color'

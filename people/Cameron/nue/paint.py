@@ -15,4 +15,14 @@ mark=nd.binary_dilation(mark,iterations=2)&isl
 med=np.array([220,210,164]); work=C.copy().astype(np.uint8); work[~isl]=med
 out=cv2.inpaint(work,(mark*255).astype(np.uint8),5,cv2.INPAINT_TELEA)
 R=C.copy(); R[mark]=out[mark]; T[y0:y1,x0:x1]=R
+# two flat patches in empty corners of the texture, for the new tail and spikes: cream fur, and light pink for the glowing spike tips
+import json
+PATCH={'cream':[66,5,98,37],'pink':[188,5,220,37]}   # x0, y0, x1, y1 in pixels
+x0,y0,x1,y1=PATCH['cream']
+for y in range(y0,y1):
+  for x in range(x0,x1): k=(y-y0)/(y1-y0); T[y,x]=np.array([228,218,172])*(1-k)+np.array([206,194,148])*k   # lighter at the top
+x0,y0,x1,y1=PATCH['pink']
+for y in range(y0,y1):
+  for x in range(x0,x1): k=(y-y0)/(y1-y0); T[y,x]=np.array([255,236,242])*(1-k)+np.array([255,176,200])*k   # near white at the very tip, pink lower down
+json.dump(PATCH,open(os.path.join(WORK,'patches.json'),'w'))
 Image.fromarray(T).save(os.path.join(WORK,'monkey_color.png')); print('painted')
