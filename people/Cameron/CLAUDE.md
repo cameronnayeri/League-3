@@ -20,7 +20,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game with five champions: Clobber, Eon, Smokey, Snorkel and, only on this branch so far, Nue. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
-Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
 
@@ -39,6 +39,12 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 - `dull` in the engine slows attacks: `dull(t, by, seconds)` in a kit, read by `rate()`. It is sent to players as `dull` and `dullBy` in `net.js`.
 - A kit number with the unit ' of 3' is a pick: its slider goes 1, 2, 3.
 - `jump(u, where, time, height, end, arc)` in the engine can take `arc(k)` giving [how far along, how high] for its own leap shape. Nue's R uses `SKY` in `champs.js`: up fast, hang, drop like a stone.
+
+## Smokey's kit on this branch
+
+- Oil and fire: every oil zone (`oil` from W, `slick` from E) looks for fire ten times a second (`pour()` and `burning()` in his block). Fire is `flame` (oil on fire), `ember` (Q's circle), any zone with `fire` (the dragon) and the lit part of a `spill` (R). Oil on fire waits 0.06 s before it lights the next oil, so fire runs along a trail. `scorch()` gives each enemy one oil fire tick per half second.
+- W cans: `u.wN` cans, `u.wR` time to the next one. The cooldown on the button only shows when both are gone. `wCans` in Numbers.
+- E: `u.eS` is 1 while pouring, 2 while he can still light it, `u.eT` counts either down. Trail spots are `slick` zones dropped every `eStep` units, drawn as oil with no ring. Trail fire is a `flame` with `half: 1`, also drawn with no ring.
 
 ## Smokey's files
 
@@ -95,6 +101,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Smokey upgrade. W holds two cans. New E (Gas and go): runs 35% faster for 2.5 s and pours a trail of oil where he walks; E again during the run or up to 3 s after flicks his lighter and lights the oil he stands on, and the fire runs along the trail. Q is wider (70) with a bigger circle (160) that keeps burning for 1.2 s. Oil now catches from any fire that touches it, before or after it was poured (oil on fire, Q's circle, the dragon's breath, the burning part of R), and a target takes one oil fire tick per half second however many spots they stand in
 - 2026-12-21: Nue's lightning uses Cameron's Midjourney pictures: six bolts for the big R bolt, the ground arcs and the leap trail, a crackling lightning ring where he lands, and a red ring for his W screech. Settings in Effects under Nue: lightning pictures, and the top of Nue: screech
 - 2026-12-21: Nue's E (Sting) winds up in 0.2 seconds instead of 0.4, Cameron's pick from Numbers
 - 2026-12-21: Baked Cameron's Effects copy into the start values: Clobber's dash dust is much lighter (.15) and a bit bigger, his R warp is smaller (2 short lines, shoots up 70 instead of 700, less stretched, a bit thinner) and his blink twinkle is bigger (100). Everything else in the copy already matched. Three old Clobber colors in it (swoosh ink, ink, core) no longer exist, so they were skipped

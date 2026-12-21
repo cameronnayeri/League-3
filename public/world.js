@@ -532,7 +532,8 @@ const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a =
 function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1), k = clamp(z.t / z.d, 0, 1), edge = (dash = [7, 5]) => { pen.circ(z.x, z.y, z.r, 52); pen.st(col, 2.5, dash); }, oil = (r, a) => { pen.poly(blot(z, r)); pen.fill('#120d1a', .86 * a); pen.circ(z.x - r * .28, z.y + r * .3, r * .34, 20); pen.fill('#5a4c7c', .34 * a); pen.circ(z.x + r * .36, z.y - r * .22, r * .18, 16); pen.fill('#3f6f86', .3 * a); };
   switch (z.k) { case 'toot': return true; /* her whistle is drawn in 3D, see whistle() */
     case 'can': edge(); return true; case 'oil': oil(z.r * (1 - (1 - Math.min(1, z.t * 5)) ** 3), fade); edge(); return true;
-    case 'flame': oil(z.r, fade); pen.poly(blot(z, z.r)); pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade); pen.circ(z.x, z.y, z.r * .55, 30); pen.fill('#ffb03a', .3 * fade); edge(null); return true;
+    case 'slick': oil(z.r * (1 - (1 - Math.min(1, z.t * 6)) ** 3), fade); return true; /* a spot of Smokey's E trail: oil without a ring, so the spots run together */
+    case 'flame': oil(z.r, fade); pen.poly(blot(z, z.r)); pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade); pen.circ(z.x, z.y, z.r * .55, 30); pen.fill('#ffb03a', .3 * fade); if (!z.half) edge(null); return true; /* half: a burning trail spot, no ring */
     case 'ember': pen.circ(z.x, z.y, z.r * Math.min(1, z.t * 12), 30); pen.fill('#ff9d3c', .5 * (1 - k)); pen.st(col, 3); return true;
     case 'dust': if (z.t > .1) { pen.poly(blot(z, z.r * Math.min(1, (z.t - .1) * 6), .08)); pen.fill('#c2a67f', .32 * fade); } edge(); return true;
     case 'spill': { const n = Cast.flood(z), N = n < 1 ? 168 : 108, at = (a, r) => [z.x + Math.cos(a) * r, z.y + Math.sin(a) * r], rim = a => z.r * (.992 + .008 * Math.sin(a * 5 + z.x));
