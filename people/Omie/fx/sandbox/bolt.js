@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const BOLT = { // the sliders, with their starting values
-  oval: 0, ovalMiddle: .6, ovalPoint: .7, resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
+  growTime: .05, oval: 0, ovalMiddle: .6, ovalPoint: .7, resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
   darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', brightColour: '#d8fbff', hiCut: .45, hiAmount: .8, headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
@@ -62,7 +62,7 @@ void main() {
   gl_FragColor = vec4((col * alpha + glow) * fade, alpha * fade); // premultiplied: colour times alpha, plus glow on top
 }`;
 
-export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Strip4', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
+export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Strip4', 'Strip5', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
   let bust = 0; const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png' + (bust ? '?v=' + bust : ''))));
@@ -78,7 +78,7 @@ export async function makeBolt() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false;
   /* at: { x, y, z, dx, dy } the hit spot and the way it flies. age: seconds since it left, death: 0 to 1 while it tears apart */
   function place(B, at, age, death, camera, t) {
-    const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
+    const grow = Math.min(1, age / Math.max(.001, B.growTime ?? .05)), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
       uOval: B.oval, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
       uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut ?? .45, uHiAmount: B.hiAmount ?? .8 };

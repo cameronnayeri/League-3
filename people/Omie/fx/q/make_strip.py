@@ -12,14 +12,15 @@ W, H = 2048, 512
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # each strip: random seed, and how big its three vortices are (radius in pixels)
-STRIPS = {1: (11, (150, 105, 70), 1), 2: (23, (190, 120, 85), 1), 3: (37, (125, 95, 60), 1), 4: (51, (230, 170, 120), 2.2)}  # last: how big the eye holes are
+STRIPS = {1: (11, (150, 105, 70), 1), 2: (23, (190, 120, 85), 1), 3: (37, (125, 95, 60), 1), 4: (51, (230, 170, 120), 2.2),
+          5: (63, (210, 150, 110), 1.6, ((0.3, 9), (0.38, 14), (0.45, 8), (0.52, 12), (0.6, 7), (0.68, 11)))}  # then: how big the eye holes are, and optionally the bands (centre, thickness)
 
 
-def make(seed, sizes, eyes=1):
+def make(seed, sizes, eyes=1, lines=None):
     rnd = random.Random(seed)
     # three bands: centre (part of the height), thickness (pixels), brightness, and a gentle wave that tiles (whole waves across the width)
     bands = []
-    for c, th in zip((0.36, 0.5, 0.64), rnd.sample((18, 30, 46), 3)):
+    for c, th in (lines or zip((0.36, 0.5, 0.64), rnd.sample((18, 30, 46), 3))):
         bands.append((c * H + rnd.uniform(-12, 12), th, rnd.uniform(0.75, 1.0), rnd.choice((1, 2)), rnd.uniform(0, math.tau), rnd.uniform(6, 16)))
     # three vortices spaced unevenly, alternating spin
     gaps = [rnd.uniform(0.6, 1.4) for _ in range(3)]
@@ -92,6 +93,5 @@ def save(img, path):
 
 if __name__ == '__main__':
     for k in ([int(a) for a in sys.argv[1:]] or STRIPS):
-        seed, sizes, eyes = STRIPS[k]
-        save(make(seed, sizes, eyes), os.path.join(HERE, 'tex', 'Strip%d.png' % k))
+        save(make(*STRIPS[k]), os.path.join(HERE, 'tex', 'Strip%d.png' % k))
         print('tex/Strip%d.png' % k)
