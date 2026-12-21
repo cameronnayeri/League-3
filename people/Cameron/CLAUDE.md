@@ -76,7 +76,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Nue's effects
 
-- His lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring.png` (the ring where his R lands) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `world.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
+- His lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring1.png` and `zapring2.png` (the ring where his R lands, taking turns) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `world.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
 - In `world.js` with his lightning (`nue(e)`, `nuing()`), settings in Effects under Nue: bite (blood drops spurting the way he bit, a splat, a dark stain on the street), screech (wavy red rings in pieces racing out to the W edge, lines out of his mouth), lunge claws (three glowing claw streaks along his Q dash), thunderfall (a lightning trail following him through the air on his R leap, one big bolt, a crater, a blue shockwave and dust clouds bursting out from the middle). His E dust clouds also burst out from the middle (`outward()`).
 
 ## Nue's files
@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's R ring is Cameron's two new Midjourney rings (zapring1, zapring2), taking turns so it flickers as it expands
 - 2026-12-21: Ground marks multiply at their real grays now (Nue's E sting, Nue's R crater, Clobber's R crater). The picture was decoded to linear before multiplying, so mid grays came out near black. Fixed in the mul shader in gfx.js
 - 2026-12-21: Smokey's passive: a champion hit by two of his different fires (Q cigarette, W can, E trail, R grease) within 3 s goes up in flames: the burn deals 20 plus 18% of his damage each half second instead of 7 plus 7%, until the fire goes out. Their whole model burns (11 flames from feet to head) and an ignite sound plays when it starts
 - 2026-12-21: Nue's W also gives him 25% movement speed for 1.25 s (W movement speed, W speed lasts, in Numbers)
