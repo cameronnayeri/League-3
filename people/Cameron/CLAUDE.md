@@ -79,6 +79,10 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - His lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring1.png` and `zapring2.png` (the ring where his R lands, taking turns) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `world.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
 - In `world.js` with his lightning (`nue(e)`, `nuing()`), settings in Effects under Nue: bite (blood drops spurting the way he bit, a splat, a dark stain on the street), screech (wavy red rings in pieces racing out to the W edge, lines out of his mouth), lunge claws (three glowing claw streaks along his Q dash), thunderfall (a lightning trail following him through the air on his R leap, one big bolt, a crater, a blue shockwave and dust clouds bursting out from the middle). His E dust clouds also burst out from the middle (`outward()`).
 
+## Smokey's effects
+
+- Pictures in `public/assets/fx/`: `smflame1` to `smflame5`, `smspark1` to `smspark7` (embers and stars), `smstreak1` to `smstreak3` (cigarette trail), `smfburst`, `smfring1` and `smfring2`, `smoke1` to `smoke7` (1, 2, 4, 6 puffs for fire, 3, 5, 7 wisps for the cigarette, with their own see through). Cut from Cameron's sheets. Drawn with `npic()` in `world.js` (shapes `up`, `face`, `len`, `flat`; `see` for smoke). `fire()` draws a flame picture when `sm.pic` is on, `fireRing()`, `ember()`, `smoking()`.
+
 ## Nue's files
 
 - Sounds: `public/assets/nue.sfx`, packed by `python3 sfx.py nue` from `people/Cameron/art/nue/sfx/` (kept off GitHub). In `sound.js` they are `nattack`, `ncoil`, `nrush`, `nbite`, `ncharge`, `nrise`, `nthunder`. `NUE` in `game.js` turns his show sounds into these names. Also `nskid`, `nroar` and `nsting` (his E slam, the show sound `slap`). The ElevenLabs flow is called League 3 - Nue sounds.
@@ -102,6 +106,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Smokey's fire uses Cameron's Midjourney sheets: flame pictures (five taking turns so they flicker) for every flame (Q circle, oil on fire, his E trail, his R and anyone burning), embers rising off them, cartoon smoke puffs and wisps for his cigarette and the fires, a fiery trail behind the thrown cigarette, a burst where it lands, and a ring of fire round every burning circle. The flat orange fire on the street is fainter so the flames stand out. Settings in Effects under Smokey (pictures, flames, embers, smoke, Q cigarette and burst, E trail and R). In gfx.js a mesh part can be `fade` (see through, for pictures like smoke), and light or see through pictures draw after the marks on the street
 - 2026-12-21: Blink (D) and Rush (F) use Cameron's flash and ghost pictures
 - 2026-12-21: Goro, Smokey and Snorkel have Cameron's own ability icons too. Smokey's E button turns into the lighter picture while it can be lit (smokey.e2). Pictures that change are listed in ALTPIC in game.js; the page now also gets eS for your own champion
 - 2026-12-21: Clobber's ability icons are Cameron's own art now (passive, Q, W, E, R). His Q button changes picture with the combo: jab, then hook after the first powered punch lands, then the uppercut once it is ready (clobber.q, clobber.q2, clobber.q3). The pictures are in people/Cameron/icons/pics/, and make.py uses any picture there as it is instead of the emoji collage. The page now gets qbuf for your own champion (net.js and online.js)
