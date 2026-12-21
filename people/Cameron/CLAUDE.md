@@ -67,6 +67,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's R sniper shot splash is lower, with a smaller, softer flash (Cameron's Effects picks)
 - 2026-12-20: Snorkel's R sniper shot reaches 1800 (R sniper shot range in Numbers), the first two shots still 1310. Cameron's Effects picks for the sniper shot are the starting look: thinner, longer bulb and glow, many small long lasting splashes, bigger flashes and splash
 - 2026-12-20: Snorkel's basic attack, E and the first two shots of R have the new water look. Basic attacks are small Q shots that splash on the target, E is a big wobbly water ball that leaves a puddle, the R sprays are fans of streaks that leave a wet fan on the street. Each has its own settings in Effects
 - 2026-12-20: Snorkel's R sniper shot has the new water look: a thick glowing line, splashes off its sides, a bigger splash where it lands and a wet line left on the street for a few seconds. All of it is in Effects. New Q hit sound, two takes of a heavy water fastball
