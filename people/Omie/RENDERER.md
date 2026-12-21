@@ -12,7 +12,7 @@ Every claim is marked by how we know it: **[code]** read in the repo, **[measure
 4. **We already draw the depth we need.** The ink pass redraws the scene into its own target. Making that depth readable over the whole screen cost about 0.3 ms. [spike]
 5. **Keep the main picture as it is.** Moving it to linear HDR would change how existing marks and Cameron's decals blend.
 6. **CPU is the tighter limit, not the GPU.** Every solid object is drawn twice a frame.
-7. **Merge with Cameron first.** Their branch has 91 commits not in `main`, changes the same renderer code, and conflicts with ours in 11 files.
+7. **Merge with Cameron first.** Their branch has 91 commits not in `main`, changes the same renderer code, and conflicts with ours in 14 files.
 
 ## 1. How a frame is made today
 
