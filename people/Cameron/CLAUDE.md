@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Blink (D) and Rush (F) use Cameron's flash and ghost pictures
 - 2026-12-21: Goro, Smokey and Snorkel have Cameron's own ability icons too. Smokey's E button turns into the lighter picture while it can be lit (smokey.e2). Pictures that change are listed in ALTPIC in game.js; the page now also gets eS for your own champion
 - 2026-12-21: Clobber's ability icons are Cameron's own art now (passive, Q, W, E, R). His Q button changes picture with the combo: jab, then hook after the first powered punch lands, then the uppercut once it is ready (clobber.q, clobber.q2, clobber.q3). The pictures are in people/Cameron/icons/pics/, and make.py uses any picture there as it is instead of the emoji collage. The page now gets qbuf for your own champion (net.js and online.js)
 - 2026-12-21: Nue's Q gouges draw on under him as he dashes instead of popping in at the end, are less than half as wide (60), and the thick end is now where he lands
