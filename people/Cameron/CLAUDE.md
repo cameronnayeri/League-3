@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's basic attack sound is softer: round 1 take 2 with the thud and hiss rounded off, layered three times a few hundredths of a second apart like several claws, quieter (three versions taking turns)
 - 2026-12-21: Nue's Q wind up sound is half a second now, fading out from 0.2 s, so it is gone before the lunge and skid end
 - 2026-12-21: Basic attack moves (everyone but Eon): the wind up starts fast and eases into the hit, then the follow through is stretched over exactly the time until the next attack is ready (`u.atk`), so it speeds up with attack speed and he never stands idle waiting to attack again. In `champion()` in world.js, `swing === 2`
 - 2026-12-21: Hovering a unit outlines it: blue for your team, red for enemies, with a soft glow. Right clicking an enemy or aiming an ability at one makes the outline swell and glow for half a second, with the tiniest tick (`lock` in sound.js). Settings in Effects under Outlines. In gfx.js an item with `hi: { color, width, glow, glowA }` gets its own colored outline (a second ink pass)
