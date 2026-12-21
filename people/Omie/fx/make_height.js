@@ -1,9 +1,9 @@
 /* Turns black and white pictures (from image AI) into height fields for the bolt: brightest along each stroke's spine, falling to zero at its edge.
    The shader wears strokes away with a rising cut on that height, so they thin from their edges, and its highlights are the top of it.
-   Reads source/braidN.png and source/strokeN.png. Writes tex/BraidN.png (2048x512, tiles left to right), tex/StrokeN.png (512x256)
-   and tex/Strokes.png (all strokes stacked, for the strands). Plain Node, no packages: node make_height.js */
+   Reads source/strokeN.png (white strokes on black, from image AI), straightens each along its centre line into 512x256,
+   and writes public/vfx/strokes.png: all of them stacked, for the strands of Eon's Q. The shader expects 5. Plain Node, no packages: node people/Omie/fx/make_height.js */
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
-const HERE = __dirname, SRC = path.join(HERE, 'source'), OUT = path.join(HERE, 'tex');
+const HERE = __dirname, SRC = path.join(HERE, 'source'), OUT = path.join(HERE, '..', '..', '..', 'public', 'vfx');
 
 function readPng(file) { // 8 bit, not interlaced: grey, grey+alpha, RGB or RGBA. Returns grey 0..1
   const b = fs.readFileSync(file); let p = 8, w, h, type, idat = [];
@@ -74,15 +74,6 @@ function sample(H, w, h, x, y) { // bilinear
   x = Math.max(0, Math.min(w - 1.001, x)); y = Math.max(0, Math.min(h - 1.001, y)); const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, o = j * w + i;
   return (H[o] * (1 - fx) + H[o + 1] * fx) * (1 - fy) + (H[o + w] * (1 - fx) + H[o + w + 1] * fx) * fy;
 }
-function braid(n) {
-  const src = readPng(path.join(SRC, 'braid' + n + '.png')), H = heightField(src), b = box(H, src.w, src.h, 0, .15);
-  const cw = b.x1 - b.x0 + 1, ch = b.y1 - b.y0 + 1, fade = cw * .12, len = cw - fade, W = 2048, Hh = 512, out = new Float32Array(W * Hh);
-  /* tiles left to right: the last 12% fades into the first 12% */
-  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) { const sx = x / W * len, sy = b.y0 + y / Hh * (ch - 1), v = sample(H, src.w, src.h, b.x0 + sx, sy);
-    out[y * W + x] = sx < fade ? (() => { const k = sx / fade, e = sample(H, src.w, src.h, b.x0 + sx + len, sy); return v * k + e * (1 - k); })() : v; }
-  writePng(path.join(OUT, 'Braid' + n + '.png'), W, Hh, out);
-  return { name: 'Braid' + n, aspect: +(len / ch).toFixed(2) }; // how much longer than wide the band really is
-}
 function stroke(n) { // straightened: its centre line runs along the middle and its fattest part fills most of the height, so the strand's turn gives the bend
   const src = readPng(path.join(SRC, 'stroke' + n + '.png')), H = heightField(src), b = box(H, src.w, src.h, .01, 0), W = 512, Hh = 256, out = new Float32Array(W * Hh);
   const cols = []; let fat = 1;
@@ -91,10 +82,9 @@ function stroke(n) { // straightened: its centre line runs along the middle and 
   const span = fat * 1.25;
   for (let x = 0; x < W; x++) { const f = x / (W - 1) * (cols.length - 1), i = Math.floor(f), c = cols[Math.min(i + 1, cols.length - 1)][0] * (f - i) + cols[i][0] * (1 - f + i);
     for (let y = 0; y < Hh; y++) out[y * W + x] = sample(H, src.w, src.h, b.x0 + f, c + (y / (Hh - 1) - .5) * span); }
-  writePng(path.join(OUT, 'Stroke' + n + '.png'), W, Hh, out); return out;
+  return out;
 }
 const want = process.argv.slice(2), has = k => !want.length || want.includes(k), files = fs.readdirSync(SRC);
-for (const f of files) { const m = f.match(/^braid(\d+)\.png$/); if (m && has('braid')) console.log(braid(m[1])); }
 const strokes = files.map(f => f.match(/^stroke(\d+)\.png$/)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b);
 if (strokes.length && has('stroke')) { const all = strokes.map(stroke), at = new Float32Array(512 * 256 * all.length); all.forEach((s, i) => at.set(s, i * 512 * 256));
-  writePng(path.join(OUT, 'Strokes.png'), 512, 256 * all.length, at); console.log('Strokes.png: ' + all.length + ' strokes stacked, top is Stroke' + strokes[0]); }
+  writePng(path.join(OUT, 'strokes.png'), 512, 256 * all.length, at); console.log('public/vfx/strokes.png: ' + all.length + ' strokes stacked, top is Stroke' + strokes[0]); }

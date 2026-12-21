@@ -4,7 +4,7 @@
    A clip: len in seconds, loop, ease ('curve' flows through keys, 'smooth' eases in and out of each, 'linear').
    keys: bone: [[time, turn x, turn y, turn z, move x, move y, move z], ...] sorted by time. Turns are in degrees:
    x swings a hanging limb forward, y swings it out to the side, z turns around the up axis.
-   Made in the lab (open /lab, Animation), then Copy animations and paste here. */
+   Hand made keyframes. */
 const Anims = {
 biped: {
   "idle": { "len": 2, "loop": true, "ease": "curve", "keys": {

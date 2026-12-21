@@ -1,5 +1,5 @@
 'use strict';
-/* The effects page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability,
+/* The champions page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability,
    or played by hand: a click on the ground or a key takes over,
    and next to it everything about how hits feel (feel() in panel.js, numbers in juice.js).
    Nothing is drawn here: it presses the keys and holds the camera, so what you see is exactly what a match shows.
@@ -91,51 +91,22 @@ window.Show = c => {
     paints.push(paint);
     return row;
   };
-  const top = el('h2', 'ph', 'Effects');
+  const top = el('h2', 'ph', 'Champions');
   const back = el('a', 'x', 'Back to the menu');
   back.href = '/#bathhouse';
   top.append(back);
   const body = el('div', 'in');
-  /* ---------- the layers of an effect, from fx.js ---------- */
+  /* ---------- how each ability looks: sliders for the shader effects in vfx.js ---------- */
   const kit = c.feel();
   const layers = el('div', 'layers');
-  const PARTS = { eon: [['shot', 'Q flies'], ['eon_q_release', 'Q leaves'], ['eon_q_hit', 'Q hits'], ['eon_e_left', 'E leaves'], ['eon_e_arrive', 'E lands']] };
-  const E = { part: 'shot', open: '' };
-  const fileOf = () => E.part === 'shot' ? Juice.P.q : Juice.lookOf(E.part);
-  function picture(name) {
-    const row = el('div', 'mypic'), img = el('img'), file = el('input'), put = kit.btn('Use my picture', () => file.click()), drop = kit.btn('Put back', () => Effects.picture(name).then(paint));
-    img.alt = '';
-    file.type = 'file';
-    file.accept = 'image/*';
-    file.hidden = true;
-    const paint = () => { img.src = Effects.pics.show(name); drop.hidden = !Effects.pics.has(name); };
-    file.onchange = async () => {
-      if (!file.files[0]) return;
-      try { put.textContent = await Effects.picture(name, file.files[0]) ? 'Use my picture' : 'Shown, but too big to keep'; } catch { put.textContent = 'That did not work. Try another'; }
-      file.value = '';
-      paint();
-    };
-    paint();
-    row.append(img, put, drop, file);
-    return row;
-  }
   function drawLayers() {
     kit.again();
-    layers.replaceChildren(el('h3', '', 'Layers of the effect'));
-    if (!PARTS[c.me.key]) return layers.append(el('p', 'mut', 'Only for Eon so far. The others have effects made in code.'));
-    layers.append(seg(PARTS[c.me.key], () => E.part, v => { E.part = v; E.open = ''; drawLayers(); }));
-    const file = fileOf(), list = Effects.layers(file), T = Effects.tune;
-    if (!list.length) return setTimeout(drawLayers, 500); // still loading
-    for (const l of [{ name: 'Everything', pics: [], id: file }, ...list.map(l => ({ ...l, id: `${file}/${l.name}` }))]) {
-      const row = el('div', 'layer'), more = kit.btn(E.open === l.id ? 'Close' : 'Change', () => { E.open = E.open === l.id ? '' : l.id; drawLayers(); });
-      row.append(kit.sw(l.name, () => T.get(l.id, 'on'), v => T.set(l.id, 'on', v ? 1 : 0)), more);
-      layers.append(row);
-      if (E.open !== l.id) continue;
-      const box = el('div', 'deep');
-      for (const [k, n, min, max] of Effects.DIALS) box.append(kit.dial(n, min, max, 1, '%', () => T.get(l.id, k), v => T.set(l.id, k, Math.round(v)), () => T.was(l.id, k)));
-      for (const name of new Set(l.pics.map(Effects.pics.base))) box.append(picture(name));
-      layers.append(box);
-    }
+    layers.replaceChildren(el('h3', '', 'How the Q looks'));
+    if (c.me.key !== 'eon') return layers.append(el('p', 'mut', 'Only Eon\'s Q so far. The others have effects made in code.'));
+    layers.append(el('p', 'mut', 'Stays in this browser. Copy, at the bottom, takes these too.'));
+    for (const [k, n, a, b, st] of Vfx.QLIST) layers.append(kit.dial(n, a, b, st, '', () => Vfx.Q[k], v => Vfx.set(k, v), () => Vfx.Q0[k]));
+    for (const [k, n] of Vfx.COLOURS) { const l = el('label', 'chk', n), i = el('input'); i.type = 'color'; i.value = Vfx.Q[k]; i.oninput = () => Vfx.set(k, i.value); l.prepend(i); layers.append(l); }
+    layers.append(kit.btn('Put back the approved look', () => { Vfx.reset(); drawLayers(); }));
   }
 
   const how = el('p', 'mut');
@@ -156,7 +127,7 @@ window.Show = c => {
   for (const f of paints) f();
   ready();
   drawLayers();
-  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => { if (E.part === 'shot' || /^eon_q/.test(E.part)) setTimeout(drawLayers, 0); }); // another Q look has other layers
+  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
   return { take() { hand(true); }, step() {
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;

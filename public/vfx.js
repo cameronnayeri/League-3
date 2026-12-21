@@ -1,0 +1,190 @@
+/* Effects drawn by shaders, on their own layer over the game picture. The layer has its own glow (bloom) and tone mapping,
+   so effects can be brighter than white and glow, while the city and the characters keep their flat look.
+   Eon's Q: the bolt (finite helical strokes that stay where the head passed and wear away there), a release flash and a landing flash.
+   Its numbers are Q below, with sliders on the effects page. Pictures: public/vfx/, made by people/Omie/fx/make_height.js from image AI strokes.
+   Lessons from making it: people/Omie/fx/VFX_LESSONS.md. No game rules here. */
+import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+/* Eon's Q, the approved version. Sizes in game units, times in seconds */
+const Q0 = {
+  length: 380, headWidth: 52, quadWidth: 76, capLength: .34, softness: .47, ovalMiddle: .62, ovalPoint: .75, morph: .12, morphSize: 380, morphSpeed: 2.5, height: 103,
+  wobble: .1, ageWobble: 2, cut: .32, edgeSoftness: .28, solidity: .95, backing: .2, erodeBy: .35, erodeAmount: .6, deathFrom: .8, headFade: .14, hiCut: .9, hiAmount: 1,
+  strandSpacing: 73, strandLengthMin: 120, strandLengthMax: 320, sweepMin: 100, sweepMax: 300, radiusMin: 12, radiusMax: 35, thicknessMin: 12, thicknessMax: 35, crossBright: .5,
+  strandWidth: 1.3, strandOpacity: .85, strandFeather: .15, brightVary: .6, highlightBreaks: .6, diffuseAmount: .23, diffuseWidth: 2.25, bridge: .8,
+  headLength: .8, headSquash: .78, headPoint: .5, headFeather: .7, headInto: .7, headWarp: .25, headSharpness: 1.2, headSolidity: .6, hotSpot: .8, hotTight: 2,
+  darkColour: '#1d7684', tailColour: '#209b9d', bodyColour: '#60efd5', headColour: '#32bcff', brightColour: '#dcfff4', coreColour: '#d9ffff', transitionColour: '#48e5f5', transitionAmount: 1, tailFade: .15,
+  releaseSize: 150, releaseTime: .14, landSize: 130, landTime: .2, flashBright: 2.2,
+  resolution: .33, glow: .46, glowSpread: 0, glowFrom: .35,
+};
+/* the sliders: key, name, low, high, step */
+const QLIST = [
+  ['length', 'Length', 100, 800, 5], ['headWidth', 'Width', 20, 120, 1], ['height', 'Height above the street', 40, 160, 1], ['morph', 'Outline wobble', 0, .5, .01],
+  ['strandSpacing', 'Strokes: space between', 20, 200, 1], ['strandWidth', 'Strokes: thickness', .3, 3, .05], ['strandOpacity', 'Strokes: solidity', 0, 1, .01], ['sweepMax', 'Strokes: most turn (degrees)', 0, 720, 5],
+  ['brightVary', 'Strokes: brightness changes', 0, 1, .01], ['highlightBreaks', 'Highlights come and go', 0, 1, .01], ['diffuseAmount', 'Soft layer under the strokes', 0, 1, .01], ['bridge', 'Glowing link into the head', 0, 1, .01],
+  ['erodeBy', 'Trail gone after (seconds)', .05, 1.5, .01], ['erodeAmount', 'How hard age wears it away', 0, 1.5, .01], ['backing', 'Fill between the strokes', 0, 1, .01], ['tailFade', 'Tail see-through', 0, 1, .01],
+  ['headLength', 'Head length', .3, 2, .01], ['headSquash', 'Head thickness', .3, 1.5, .01], ['headSolidity', 'Head solidity', 0, 1, .01], ['hotSpot', 'Brightest spot', 0, 3, .05],
+  ['releaseSize', 'Release flash size', 0, 400, 5], ['releaseTime', 'Release flash time', .03, .5, .01], ['landSize', 'Landing flash size', 0, 400, 5], ['landTime', 'Landing flash time', .03, .6, .01], ['flashBright', 'Flash brightness', 0, 6, .05],
+  ['glow', 'Glow strength', 0, 2, .01], ['glowFrom', 'Glow starts at brightness', 0, 2, .01], ['resolution', 'Effect sharpness', .15, 1, .01],
+];
+const COLOURS = [['headColour', 'Head'], ['coreColour', 'Brightest spot'], ['transitionColour', 'Between head and body'], ['bodyColour', 'Body'], ['tailColour', 'Tail'], ['darkColour', 'Stroke edges'], ['brightColour', 'Highlights']];
+const Q = { ...Q0 }; try { const k = JSON.parse(localStorage.eonq || '{}'); for (const n in k) if (n in Q0) Q[n] = k[n]; } catch {}
+const keepQ = () => { try { localStorage.eonq = JSON.stringify(changed()); } catch {} };
+const changed = () => Object.fromEntries(Object.keys(Q0).filter(k => Q[k] !== Q0[k]).map(k => [k, Q[k]]));
+
+const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const BOLT_FS = `
+uniform float uTime, uLen, uHeadW, uCapLen, uSoft, uQuadW, uPad, uDeath, uMorph, uMorphSize, uMorphSpeed, uOvalMid, uOvalPoint, uWobble, uCut, uEdge, uSolid, uBacking;
+uniform float uHeadSolid, uHeadSharp, uHot, uHiCut, uHiAmount, uAfter, uErodeBy, uAgeWobble, uHeadLen, uTransAmt, uTailFade, uBridge;
+uniform float uHeadSquash, uHeadPoint, uHeadFeather, uHeadInto, uHeadWarp, uHotTight, uStrandW, uStrandOp, uStrandFeather, uBrightVary, uErodeAmt, uDiffAmt, uDiffW, uHiBreak;
+uniform float uTipS, uSpacing, uLenMin, uLenMax, uSweepMin, uSweepMax, uRadMin, uRadMax, uThMin, uThMax, uSeed, uCross;
+uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour, uCoreColour, uTransColour;
+uniform sampler2D uStrokes, uNoise;
+varying vec2 vUv;
+float hash1(float k, float s) { return fract(sin(k * 127.1 + s * 311.7) * 43758.5453); }
+/* finite strands: separate strokes born along the path, each making part of a turn around the flight line. s: distance along the path, y: across.
+   Out: the tallest height, the extra where they cross, how lit the tallest one is, the soft wider layer, and whether its highlight shows here */
+void strands(float s, float y, out float best, out float crossing, out float lit, out float diff, out float gate) {
+  float sum = 0.0, k0 = floor((s - uLenMax) / uSpacing - 0.4); best = 0.0; lit = 1.0; diff = 0.0; gate = 1.0;
+  for (int i = 0; i < 6; i++) {
+    float k = k0 + float(i), born = (k + (hash1(k, uSeed + 1.0) - 0.5) * 0.8) * uSpacing, L = mix(uLenMin, uLenMax, hash1(k, uSeed + 2.0)), t = (s - born) / L;
+    if (t < 0.0 || t > 1.0) continue;
+    float turn = radians(mix(uSweepMin, uSweepMax, hash1(k, uSeed + 3.0))) * (hash1(k, uSeed + 4.0) < 0.5 ? -1.0 : 1.0);
+    float ang = hash1(k, uSeed + 5.0) * 6.2832 + turn * t, r = mix(uRadMin, uRadMax, hash1(k, uSeed + 6.0)), th = mix(uThMin, uThMax, hash1(k, uSeed + 7.0)) * uStrandW;
+    float idx = floor(hash1(k, uSeed + 8.0) * 5.0), off = y - r * sin(ang);
+    float vd = 0.5 + off / (th * 1.25 * uDiffW);                          // the soft layer: the same stroke, wider, underneath
+    if (vd > 0.0 && vd < 1.0) diff = max(diff, texture2D(uStrokes, vec2(t, (idx + clamp(vd, 0.02, 0.98)) / 5.0)).r);
+    float v = 0.5 + off / (th * 1.25);                                    // the stroke pictures are straightened, their fattest part 1/1.25 of the height
+    if (v < 0.0 || v > 1.0) continue;
+    float h = texture2D(uStrokes, vec2(t, (idx + clamp(v, 0.02, 0.98)) / 5.0)).r;
+    float n = texture2D(uNoise, vec2(t * L / 160.0, hash1(k, uSeed + 9.0))).r; // brightness changes along the stroke
+    sum += h; if (h > best) { best = h; lit = (1.0 - 0.5 * max(0.0, -cos(ang))) * mix(1.0, 0.45 + n * 1.1, uBrightVary); gate = mix(1.0, smoothstep(0.42, 0.62, n), uHiBreak); } // far side of the turn dimmer
+  }
+  crossing = sum - best;
+}
+/* the outline: one football shape over the whole length, widest at uOvalMid, pointier with a lower uOvalPoint */
+float halfWidth(float x) {
+  if (x <= 0.0 || x >= 1.0) return 0.0;
+  float t = x < uOvalMid ? (uOvalMid - x) / uOvalMid : (x - uOvalMid) / (1.0 - uOvalMid);
+  return uHeadW * pow(max(0.0, 1.0 - t * t), uOvalPoint);
+}
+void main() {
+  float x = (vUv.x - uPad) / (1.0 - 2.0 * uPad), y = (vUv.y * 2.0 - 1.0) * uQuadW;
+  float m1 = texture2D(uNoise, vec2(x * uLen / uMorphSize, 0.0) + vec2(uTime * uMorphSpeed * 0.31, uTime * uMorphSpeed * 0.17)).r - 0.5;  // the outline bulges and pinches a little
+  float w = halfWidth(x) * max(0.15, 1.0 + m1 * uMorph * 2.5 * mix(1.0, 0.4, smoothstep(0.75, 1.0, x))), d = abs(y) / max(w, 0.001);
+  float env = (1.0 - smoothstep(1.0 - max(uSoft, 0.001), 1.0, d)) * step(0.0001, w) * (1.0 - smoothstep(1.0 - uCapLen * uSoft * 0.7, 1.0, x));
+  /* material age: how long ago the head passed this spot, plus the time since it stopped. The strokes stay put in the world and wear away by it */
+  float ageK = clamp(((1.0 - x) * uLen / 2000.0 + uAfter) / max(uErodeBy, 0.001), 0.0, 1.0);
+  float u = (x - 1.0) * uLen / 340.0;
+  float wy = texture2D(uNoise, vec2(u * 0.5 + 0.41 - uTime * 0.7, 0.57 + uTime * 0.3)).r - 0.5;
+  float a, crossing, lit, diff, gate;
+  strands(uTipS - (1.0 - x) * uLen, y + wy * uWobble * ageK * uAgeWobble * 100.0, a, crossing, lit, diff, gate);
+  float cut = uCut + ageK * uErodeAmt * (1.0 - uCut) * 1.2;                     // age: the cut rises, strokes thin from their edges and break up
+  float edge = uEdge + uStrandFeather;
+  float ink = smoothstep(cut - edge, cut + edge, a) * env;
+  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a) * env;               // highlights: the top of the height
+  hi = max(hi * gate, clamp(crossing * uCross, 0.0, 1.0) * ink);                // strands brighten where they cross
+  vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
+  tint = mix(tint, uTransColour, smoothstep(0.35, 0.7, x) * uTransAmt);         // a third colour between the body and the head
+  vec3 col = mix(uDarkColour, tint * lit, ink);
+  col = mix(col, uBrightColour, hi * uHiAmount);
+  float alpha = max(ink * uSolid * uStrandOp, env * uBacking * (1.0 - ageK));    // a faint backing that wears away with the strokes
+  alpha *= mix(1.0 - uTailFade, 1.0, smoothstep(0.0, 0.6, x));                   // the tail more see-through
+  float dA = diff * uDiffAmt * env * (1.0 - ageK);                                 // the soft layer under the strands
+  vec3 pm = col * alpha + tint * lit * dA * (1.0 - alpha); alpha = alpha + dA * (1.0 - alpha); col = pm / max(alpha, 0.0001);
+  /* the link: a thin bright core of the strokes near the head, in the between colour, so it stays thin and the gaps stay open */
+  float br = smoothstep(0.55, 0.85, a) * smoothstep(0.45, 0.75, x) * (1.0 - smoothstep(0.88, 0.98, x)) * uBridge * env;
+  pm = col * alpha * (1.0 - br) + uTransColour * br; alpha = alpha + br * (1.0 - alpha); col = pm / max(alpha, 0.0001);
+  /* the head: a solid oval in the cap and one hot spot, the only thing brighter than 1 */
+  float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
+  vec2 hn = vec2(texture2D(uNoise, vec2(x * uLen / 160.0 - uTime * 1.3, y / 160.0 + 0.2)).r, texture2D(uNoise, vec2(x * uLen / 160.0 + 0.5, y / 160.0 - uTime * 1.1)).r) - 0.5;
+  hx += hn.x * uHeadWarp * 1.5 * (1.0 - smoothstep(-0.5, 0.3, hx)); hy += hn.y * uHeadWarp * 1.5; // a wobbling outline, never pushing the front past the end
+  float front = sqrt(1.386 / max(uHeadSharp, 0.01)) / (1.0 + uHeadPoint * 0.5); hx = front + (hx - front) / max(uHeadLen, 0.05); // shorter, its front kept
+  hy /= uHeadSquash;
+  if (hx > 0.0) { hy = hy * (1.0 + uHeadPoint * hx) + uHeadPoint * 0.35 * hx * hx; hx *= 1.0 + uHeadPoint * 0.5; } // a pointed front leaning a little to one side
+  else hx /= 1.0 + uHeadFeather * 2.0;                                     // the back stretches out into the strands
+  float h = exp(-(hx * hx + hy * hy) * uHeadSharp) * (1.0 - uDeath);
+  float back = 1.0 - smoothstep(-0.5, 0.0, hx), ha = smoothstep(0.25 - 0.2 * uHeadFeather * back, 0.6 + 0.3 * uHeadFeather * back, h) * (1.0 - uHeadInto * ink * (1.0 - smoothstep(-0.8, 0.0, hx)));
+  col = mix(col, uHeadColour, ha); alpha = max(alpha, ha * uHeadSolid);
+  vec3 glow = uCoreColour * pow(h, 4.0 * uHotTight) * uHot;
+  gl_FragColor = vec4(col * alpha + glow, alpha); // premultiplied
+}`;
+/* a flash: release (a streak along the shot) or landing (a burst with a thin ring going out). k: 0 to 1 over its life. Pure light: alpha 0 */
+const FLASH_FS = `
+uniform float uK, uLand, uBright; uniform vec3 uCore, uEdge; varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 2.0; float k = uK, on = smoothstep(0.0, 0.12, k) * (1.0 - k) * (1.0 - k);
+  float streak = exp(-(p.x * p.x * 1.2 + p.y * p.y * 22.0) * 3.0), dot0 = exp(-dot(p, p) * 26.0);
+  float r = length(p), burst = exp(-r * r * 9.0 * (1.0 + k * 2.0)), ring = exp(-pow((r - 0.2 - k * 0.7) / 0.05, 2.0)) * (1.0 - k);
+  float edge = mix(streak, burst * 0.7 + ring * 0.8, uLand), core = mix(dot0 + streak * 0.4, burst * burst, uLand);
+  float win = (1.0 - smoothstep(0.6, 1.0, abs(p.x))) * (1.0 - smoothstep(0.6, 1.0, abs(p.y))); // zero before the edge of the square, or the glow shows its outline
+  gl_FragColor = vec4((uEdge * edge + uCore * core) * on * uBright * win, 0.0);
+}`;
+/* the layer onto the game picture: its glow is already in it, then tone mapping to the screen. Premultiplied */
+const PUT_FS = `
+uniform sampler2D pic; varying vec2 vUv;
+vec3 neutral(vec3 c) { float x = min(c.r, min(c.g, c.b)), off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off; float peak = max(c.r, max(c.g, c.b)); if (peak < 0.76) return c;
+  float d = 0.24, np = 1.0 - d * d / (peak + d - 0.76); c *= np / peak; float g = 1.0 - 1.0 / (0.15 * (peak - np) + 1.0); return mix(c, vec3(np), g); }
+vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+void main() { vec4 c = texture2D(pic, vUv); gl_FragColor = vec4(srgb(clamp(neutral(max(c.rgb, 0.0)), 0.0, 1.0)), clamp(c.a, 0.0, 1.0)); }`;
+const premult = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+
+function create(renderer) {
+  const scene = new THREE.Scene(), load = new THREE.TextureLoader(), quad = new THREE.PlaneGeometry(1, 1);
+  const strokes = load.load('vfx/strokes.png', t => { t.needsUpdate = true; }); strokes.wrapS = strokes.wrapT = THREE.ClampToEdgeWrapping; strokes.generateMipmaps = false; strokes.minFilter = THREE.LinearFilter;
+  const noise = load.load('vfx/noise.png'); noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  const layer = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Q.glow, Q.glowSpread, Q.glowFrom);
+  Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // glow only adds light: on this see-through layer it must not add cover too
+  const put = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { pic: { value: layer.texture } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PUT_FS, ...premult }));
+  const putScene = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); putScene.add(put); put.frustumCulled = false;
+  const boltMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BOLT_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), flashMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FLASH_FS, side: THREE.DoubleSide, ...premult, uniforms: {} });
+  const NAMES = 'uTime uLen uHeadW uCapLen uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOvalMid uOvalPoint uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uAfter uErodeBy uAgeWobble uHeadLen uTransAmt uTailFade uBridge uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross'.split(' ');
+  const CNAMES = [['uDarkColour', 'darkColour'], ['uTailColour', 'tailColour'], ['uBodyColour', 'bodyColour'], ['uHeadColour', 'headColour'], ['uBrightColour', 'brightColour'], ['uCoreColour', 'coreColour'], ['uTransColour', 'transitionColour']];
+  /* pools: made once, reused */
+  const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0;
+  function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
+  function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
+  const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  /* lie along the way it flies, then turn around that line until the face looks at the camera */
+  function along(mesh, dx, dy, camera, free) { ax.set(dx, dy, 0).normalize(); to.copy(camera.position).sub(mesh.position); n.copy(to).sub(v3.copy(ax).multiplyScalar(to.dot(ax))).normalize();
+    if (free) { n.copy(to).normalize(); ax.sub(v3.copy(n).multiplyScalar(ax.dot(n))).normalize(); } s.copy(n).cross(ax); mesh.quaternion.setFromRotationMatrix(m4.makeBasis(ax, s, n)); }
+  function drawBolt(b, camera, t) {
+    const B = Q, at = b.at, U = b.U, len = Math.max(10, Math.min(B.length, at.travelled + B.length * B.capLength * .5));
+    const set = { uLen: len, uHeadW: B.headWidth, uCapLen: B.capLength, uSoft: B.softness, uQuadW: B.quadWidth, uDeath: b.death, uTime: t, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed,
+      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut, uHiAmount: B.hiAmount,
+      uAfter: b.after, uErodeBy: B.erodeBy, uAgeWobble: B.ageWobble, uSpacing: Math.max(10, B.strandSpacing), uLenMin: B.strandLengthMin, uLenMax: Math.max(B.strandLengthMin, B.strandLengthMax), uSweepMin: B.sweepMin, uSweepMax: B.sweepMax,
+      uRadMin: B.radiusMin, uRadMax: B.radiusMax, uThMin: B.thicknessMin, uThMax: B.thicknessMax, uSeed: b.seed, uCross: B.crossBright, uHeadSquash: B.headSquash, uHeadPoint: B.headPoint, uHeadFeather: B.headFeather, uHeadInto: B.headInto, uHeadWarp: B.headWarp, uHotTight: B.hotTight,
+      uStrandW: B.strandWidth, uStrandOp: B.strandOpacity, uStrandFeather: B.strandFeather, uBrightVary: B.brightVary, uErodeAmt: B.erodeAmount, uDiffAmt: B.diffuseAmount, uDiffW: B.diffuseWidth, uHiBreak: B.highlightBreaks, uHeadLen: B.headLength, uTransAmt: B.transitionAmount, uTailFade: B.tailFade, uBridge: B.bridge };
+    for (const k in set) U[k].value = set[k]; for (const [u, k] of CNAMES) U[u].value.set(B[k]);
+    const full = len / (1 - 2 * U.uPad.value), f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
+    U.uTipS.value = at.travelled + tip; b.mesh.position.set(at.x + dx * mid, at.y + dy * mid, B.height); b.mesh.scale.set(full, B.quadWidth * 2, 1); along(b.mesh, dx, dy, camera, false);
+  }
+  return {
+    /* a flying Q, called every picture while it flies. key: the shot. at: { x, y, dx, dy } where the head is, travelled: how far from where it left, range: how far it can go */
+    bolt(key, at, travelled, range) { let b = live.get(key); if (!b) { b = boltMesh(); b.on = true; b.seed = 8 + (seeds++ % 997) * 7.13; b.after = 0; live.set(key, b); } b.at = { ...at, travelled: Math.max(0, travelled) }; b.seen = true; b.ran = clamp((travelled + 40) / (range || 1200), 0, 1); },
+    /* kind: 'release' or 'land'. at: { x, y, z, dx, dy } */
+    flash(kind, at) { const f = flashMesh(); f.on = true; f.t = 0; f.kind = kind; f.at = at; },
+    clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
+    /* after the game picture: every effect into the layer, its glow, then onto the screen */
+    draw(camera, dt) {
+      const t = performance.now() / 1000;
+      for (const [key, b] of live) { if (!b.seen) { b.after += dt; if (b.after > Math.max(Q.erodeBy, Q.headFade)) { b.on = false; live.delete(key); continue; } } b.seen = false;
+        const run = Math.max(0, (b.ran - Q.deathFrom) / Math.max(.01, 1 - Q.deathFrom)); b.death = Math.min(1, Math.max(run, b.after / Math.max(.01, Q.headFade))); }
+      for (const f of flashes) if (f.on && (f.t += dt) > (f.kind === 'land' ? Q.landTime : Q.releaseTime)) f.on = false;
+      let any = false; for (const b of bolts) { b.mesh.visible = b.on; any = any || b.on; } for (const f of flashes) { f.mesh.visible = f.on; any = any || f.on; }
+      if (!any) return;
+      for (const b of bolts) if (b.on) drawBolt(b, camera, t);
+      for (const f of flashes) if (f.on) { const land = f.kind === 'land', size = land ? Q.landSize : Q.releaseSize, U = f.U; U.uK.value = f.t / (land ? Q.landTime : Q.releaseTime); U.uLand.value = land ? 1 : 0; U.uBright.value = Q.flashBright; U.uCore.value.set(Q.coreColour); U.uEdge.value.set(Q.headColour);
+        f.mesh.position.set(f.at.x, f.at.y, f.at.z); f.mesh.scale.set(size * (land ? 1 : 1.6), size * (land ? 1 : .6), 1); along(f.mesh, f.at.dx || 1, f.at.dy || 0, camera, true); }
+      const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(Q.resolution, .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
+      if (layer.width !== w || layer.height !== h) { layer.setSize(w, h); bloom.setSize(size.x, size.y); } // the glow is worked out at full size, so its spread is the same at any effect sharpness
+      const auto = renderer.autoClear, cc = renderer.getClearColor(c0).clone(), ca = renderer.getClearAlpha(), cut = renderer.getScissorTest(); renderer.setScissorTest(false); // the ink pass leaves a scissor box on
+      renderer.setRenderTarget(layer); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.autoClear = false; renderer.render(scene, camera);
+      bloom.strength = Q.glow; bloom.radius = Q.glowSpread; bloom.threshold = Q.glowFrom; if (Q.glow > 0) bloom.render(renderer, null, layer, dt, false);
+      renderer.setRenderTarget(out); renderer.autoClear = false; renderer.render(putScene, flat); renderer.autoClear = auto; renderer.setClearColor(cc, ca); renderer.setScissorTest(cut);
+    },
+  };
+}
+const v2 = new THREE.Vector2(), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const Vfx = { create, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
+window.Vfx = Vfx; export default Vfx;

@@ -3,17 +3,16 @@
    world.js asks for effects and draws them, game.js tells world.js what happened.
 
    The style: flat shapes with hard edges. They start white, turn to the character's colour, then to a darker one, and shrink instead of fading.
-   Every number players can slide is in LIST. They show up on the effects page (Workshop, Effects) and are kept in this browser.
+   Every number players can slide is in LIST. They show up on the champions page (Workshop, Champions) and are kept in this browser.
    STYLE holds the colours of each champion's hits: white part, middle, dark end. */
 window.Juice = (() => {
 const LIST = [ // key, name, start, min, max, step, unit
   ['freeze', 'Freeze on hit', 35, 0, 150, 5, 'ms'], ['flash', 'White flash', 55, 0, 200, 5, 'ms'], ['flinch', 'Flinch', 100, 0, 300, 10, '%'], ['sparks', 'Sparks', 100, 0, 300, 10, '%'],
   ['trail', 'Arrow trail', 100, 0, 300, 10, '%'], ['recoil', 'Recoil when shooting', 100, 0, 300, 10, '%'], ['kill', 'Last hit burst', 100, 0, 300, 10, '%'], ['shake', 'Screen shake', 100, 0, 300, 10, '%'], ['numbers', 'Number size', 100, 50, 200, 10, '%'], ['steps', 'Running step speed', 100, 50, 170, 5, '%'], ['lean', 'Extra lean when running', 0, -10, 25, 1, 'deg'] ];
 /* Versions to choose between by playing, also on the effects page: key, name, [what it stands for, name on the button]. The first one is what everyone gets */
-const PICKS = [ ['run', 'Eon runs', [['run', 'Low sprint'], ['run2', 'Arms pumping'], ['run3', 'Recorded']]], ['q', 'Eon Q shot', [['eon_sky_shot', 'Night sky'], ['eon_q_shot', 'Light'], ['eon_q_shot2', 'Solid blue']]], ['snd', 'Eon sounds', [['', 'Sharp'], ['_b', 'Soft']]], ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
+const PICKS = [ ['run', 'Eon runs', [['run', 'Low sprint'], ['run2', 'Arms pumping'], ['run3', 'Recorded']]], ['snd', 'Eon sounds', [['', 'Sharp'], ['_b', 'Soft']]], ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
 const P = Object.fromEntries(PICKS.map(([k, , of]) => [k, of[0][0]])); try { const k = JSON.parse(localStorage.picks || '{}'); for (const [n, , of] of PICKS) if (of.some(q => q[0] === k[n])) P[n] = k[n]; } catch {}
 /* the look picked for Eon's Q changes all of it, not only what flies */
-const lookOf = file => P.q === 'eon_sky_shot' && { eon_q_release: 'eon_sky_release', eon_q_hit: 'eon_sky_hit' }[file] || file;
 const pick = (k, v) => { const q = PICKS.find(q => q[0] === k); if (!q || !q[2].some(o => o[0] === v)) return; P[k] = v; try { localStorage.picks = JSON.stringify(P); } catch {} };
 const FIRST = Object.fromEntries(LIST.map(q => [q[0], q[2]])), J = { ...FIRST }; try { const k = JSON.parse(localStorage.juice || '{}'); for (const q of LIST) if (Number.isFinite(k[q[0]])) J[q[0]] = Math.min(q[4], Math.max(q[3], k[q[0]])); } catch {}
 const set = (k, v) => { J[k] = v; keep(); }, keep = () => { try { localStorage.juice = JSON.stringify(Object.fromEntries(LIST.filter(q => J[q[0]] !== q[2]).map(q => [q[0], J[q[0]]]))); } catch {} };
@@ -71,5 +70,5 @@ function body(s, x, y, dt) { const h = s.hx; if (!h) { still.x = x; still.y = y;
 function step(dt) { for (const [id, t] of trails) if (!ribbon(t, dt)) trails.delete(id); for (const o of L) { o.t += dt; const k = o.t / o.life; if (k >= 1) continue; if (o.v) { o.p[0] += o.v[0] * dt; o.p[1] += o.v[1] * dt; o.p[2] += o.v[2] * dt; const q = Math.exp(-o.drag * dt); o.v[0] *= q; o.v[1] *= q; o.v[2] = o.v[2] * q - o.g * dt; if (o.g && o.p[2] < o.s * .5) { o.p[2] = o.s * .5; o.v[2] = Math.abs(o.v[2]) * .38; o.v[0] *= .6; o.v[1] *= .6; o.spin *= .5; } } DRAW[o.k](o, k); } L = L.filter(o => o.t < o.life); B.end(); }
 return { model: B.model, begin: B.begin, step, impact, muzzle, gather, shatter, trail, struck, body, star, ring, shard, clear() { L = []; trails.clear(); } };
 }
-return { LIST, FIRST, J, PICKS, P, lookOf, pick, set, reset() { Object.assign(J, FIRST); keep(); }, styleOf, TEAMS, create };
+return { LIST, FIRST, J, PICKS, P, pick, set, reset() { Object.assign(J, FIRST); keep(); }, styleOf, TEAMS, create };
 })();

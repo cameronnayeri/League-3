@@ -9,7 +9,7 @@ What about 60 rounds on one effect taught us, so the next 40 effects skip it. Ne
 3. **Omie decides. The implementer doesn't pick winners or iterate alone.** Stop at every review point.
 4. **Omie never paints.** Textures come from image AI (ChatGPT, Midjourney) as clean black-and-white masks, or from scripts. Anything else needs a tool that does the work.
 5. **Lock what was approved, with every setting written out.** Presets that only hold the changed keys silently move when a default changes. Keep reference frames and compare new captures by PSNR. Two runs of the same capture land at 32 to 38 dB, so anything far below that is a real change.
-6. **Captures must be deterministic.** A loop that plays live before freezing can land on a different cast, with a different seed and a leftover hit light. `freezeAt` now starts clean when it goes back in time. Anything that ages with real time instead of the frozen clock (the hit light, the target flash) is still wrong in captures. See the handoff, section 3.
+6. **Captures must be deterministic.** A loop that plays live before freezing can land on a different cast, with a different seed and a leftover hit light. `freezeAt` now starts clean when it goes back in time. Anything that ages with real time instead of the frozen clock (the hit light, the target flash) was wrong in every capture of contact. Captures must run every effect from the simulation clock, and slow motion needs real frames (120 a second), not stretched 30.
 7. **Keep the reference and our version on the same scale, the same moments and the same crop.** The comparison only means something then.
 
 ## What the look needed
@@ -41,3 +41,13 @@ What about 60 rounds on one effect taught us, so the next 40 effects skip it. Ne
 - Two sliding copies of a swirl strip: a conveyor belt, and the second copy filled the eyes.
 - An oval "football" outline: it became a solid blob.
 - A lower effect resolution for a "painted" feel: it helps a little (D uses 0.33), but it isn't a style by itself.
+
+## In the game (public/vfx.js)
+
+- The game itself has no glow, tone mapping or lights. Effects get their own layer: drawn premultiplied into a half-float picture at a third of the resolution, given their own glow, tone mapped, then laid over the game. The city keeps its look.
+- three's bloom adds to alpha as well as to colour. On a see-through layer that dims the game wherever it glows. Its blend is set to add light only.
+- Run the bloom at full screen size even when the layer is smaller, or its spread grows as the layer shrinks.
+- The ink pass leaves a scissor box switched on. Switch it off while the effects layer draws, then restore it.
+- Every soft shape must reach zero before the edge of its square, or the glow draws the square's outline.
+- When tiling frames into a contact sheet, don't mistake the crop edge for a hard edge in the effect. Look at one frame whole before chasing it.
+- The engine sends no event when a shot runs out of range, and a hit doesn't say which shot hit. The trail outlives its shot on the page by itself: once a shot stops arriving, it ages in place where it was last seen.

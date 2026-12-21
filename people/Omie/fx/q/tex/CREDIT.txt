@@ -1,3 +1,0 @@
-These textures come from the sample effects that ship with Effekseer 1.80.8 (Sample/02_Tktk03/Parts, made by Tktk).
-They are CC-0: http://creativecommons.org/about/cc0
-Thanks to Effekseer (https://effekseer.github.io) and to Tktk.
