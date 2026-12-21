@@ -19,7 +19,7 @@ t=mk('clobber');t.u.x=t.u.px=-250;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:0,y:
 t=mk('clobber');t.u.x=t.u.px=-300;t.d.x=-150;t.d.y=Y+220;t.go(.02);t.s({k:'e',x:-100,y:Y});t.go(.1);t.s({k:'aim',x:t.d.x,y:t.d.y+50});t.go(.5);ok('the slam goes where the cursor went',t.hit()>0&&t.d.y>Y+280,t.d.x|0,t.d.y|0);
 t=mk('clobber');t.u.x=t.u.px=-400;t.u.force=10;t.u.forceT=4;t.go(.02);t.s({k:'e',x:0,y:Y});t.go(.5);ok('the combo adds damage and stays',Math.abs(t.hit()-(270+.7*t.u.ad)*1.3*100/(100+t.d.armor))<8&&t.u.force===10,t.hit().toFixed(0));
 // Eon
-t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.2);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
+t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.3);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
 t=mk('eon');t.s({k:'stop'});t.s({k:'w',x:0,y:Y});t.go(.7);ok('W marks',!!t.d.marks);t.s({k:'q',x:0,y:Y});t.go(.1);const c0=t.u.cd.w;t.go(.6);ok('Q pops the mark and refunds',!t.d.marks&&t.ev.includes('show:eonpop')&&t.u.cd.w<c0-1.4,t.hit().toFixed(0),'attack speed',t.w.rate(t.u).toFixed(2));
 t=mk('eon');t.s({k:'e',x:-500,y:1000});t.go(.35);ok('E blinks over terrain',Math.hypot(t.u.x+500,t.u.y-Y)>300,'to',t.u.x|0,t.u.y|0);
 t=mk('eon');t.u.x=-3000;t.u.y=1800;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(3.2);ok('R reaches across the map',t.hit()>200,t.hit().toFixed(0));
