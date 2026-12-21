@@ -101,6 +101,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Every ability description (all champions, plus Blink and Rush) is short and purely functional now, no flavor. Texts are in champs.js, Blink and Rush in tips.js
 - 2026-12-21: Nue's R landing has one ring now: the Midjourney lightning ring, expanding out from where he lands and fading at the end. The plain blue shockwave ring is gone
 - 2026-12-21: Smokey upgrade. W holds two cans. New E (Gas and go): runs 35% faster for 2.5 s and pours a trail of oil where he walks; E again during the run or up to 3 s after flicks his lighter and lights the oil he stands on, and the fire runs along the trail. Q is wider (70) with a bigger circle (160) that keeps burning for 1.2 s. Oil now catches from any fire that touches it, before or after it was poured (oil on fire, Q's circle, the dragon's breath, the burning part of R), and a target takes one oil fire tick per half second however many spots they stand in
 - 2026-12-21: Nue's lightning uses Cameron's Midjourney pictures: six bolts for the big R bolt, the ground arcs and the leap trail, a crackling lightning ring where he lands, and a red ring for his W screech. Settings in Effects under Nue: lightning pictures, and the top of Nue: screech
