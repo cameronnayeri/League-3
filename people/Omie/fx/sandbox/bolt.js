@@ -6,10 +6,14 @@ export const BOLT = { // the sliders, with their starting values
   length: 330, headWidth: 44, tailWidth: 28, capLength: .22, taper: .7, softness: .6,
   swirlSize: 70, swirlSpeed: 1.6, swirlStrength: .35, coreSize: .4, coreBrightness: 1.0, brightness: 1.8,
   edgeColour: '#0b4f74', midColour: '#1fb6c8', brightColour: '#9ff3ff', coreColour: '#ffffff',
-  banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70,
+  banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
+  lightColour: '#3fc8ff', light: 12, lightReach: 900, groundGlow: .6, groundLength: 520, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 
+const VERT = 'varying vec2 vUv; varying float vViewZ; void main() { vUv = uv; vec4 v = modelViewMatrix * vec4(position, 1.); vViewZ = v.z; gl_Position = projectionMatrix * v; }';
 const FRAG = `
+uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar, uMeet;
+varying float vViewZ;
 uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uSwirlSize, uSwirlSpeed, uSwirlStrength, uCoreSize, uCoreBright, uBright, uBands, uErode, uDeath, uQuadW, uPad;
 uniform vec3 uC0, uC1, uC2, uC3; uniform vec4 uStops; uniform sampler2D uNoiseA, uNoiseB, uStreak;
 varying vec2 vUv;
@@ -34,23 +38,24 @@ void main() {
   float e = uErode * pow(1.0 - x, 2.0) + uDeath * 1.2;
   b *= erode(texture2D(uNoiseA, p * 0.7 + vec2(uTime * 0.3, 0.0)).r, e, 0.08);
   vec3 c = colourRamp(clamp(b, 0.0, 1.0), uC0, uC1, uC2, uC3, uStops, uBands);
-  gl_FragColor = vec4(c * b * uBright, 1.0);
+  float fade = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, uMeet);
+  gl_FragColor = vec4(c * b * uBright * fade, 1.0);
 }`;
 
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
   const tex = n => { const t = load.load('/fx-sandbox/q/tex/' + n + '.png'); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const U = { uTime: { value: 0 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
+  const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
     ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uSwirlSize uSwirlSpeed uSwirlStrength uCoreSize uCoreBright uBright uBands uErode uDeath uQuadW'.split(' ').map(k => [k, { value: 0 }])),
     uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
-  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: lib + FRAG });
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: VERT, fragmentShader: lib + FRAG });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false;
   /* at: { x, y, z, dx, dy } the hit spot and the way it flies. age: seconds since it left, death: 0 to 1 while it tears apart */
   function place(B, at, age, death, camera, t) {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uSwirlSize: B.swirlSize, uSwirlSpeed: B.swirlSpeed, uSwirlStrength: B.swirlStrength,
-      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t };
+      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t, uMeet: B.meetSoftness };
     for (const k in set) U[k].value = set[k];
     U.uC0.value.set(B.edgeColour); U.uC1.value.set(B.midColour); U.uC2.value.set(B.brightColour); U.uC3.value.set(B.coreColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
@@ -61,5 +66,20 @@ export async function makeBolt() {
     const n = to.sub(ax.clone().multiplyScalar(to.dot(ax))).normalize(), s = n.clone().cross(ax);
     mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax, s, n));
   }
-  return { mesh, place };
+  /* a soft patch of light on the ground under the shot, in the bolt's colour */
+  const G = { uColour: { value: new THREE.Color() }, uStrength: { value: 0 }, uDepth: U.uDepth, uRes: U.uRes, uNear: U.uNear, uFar: U.uFar };
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: VERT, fragmentShader: lib + `uniform vec3 uColour; uniform float uStrength; uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar; varying vec2 vUv; varying float vViewZ;
+      void main() { vec2 p = (vUv - 0.5) * 2.0; float r = dot(p, p), a = exp(-r * 3.0) * (1.0 - smoothstep(0.6, 1.0, r));
+        float front = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, 4.0); gl_FragColor = vec4(uColour * a * uStrength * front, 1.0); }` }));
+  glow.frustumCulled = false;
+  /* B: the sliders, at: where the head is, strength: 0 to 1 */
+  function ground(B, at, strength) {
+    const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, l = B.groundLength, back = l * .3;
+    glow.position.set(at.x - dx * back, at.y - dy * back, 3); glow.scale.set(l, B.groundWidth, 1); glow.rotation.set(0, 0, Math.atan2(dy, dx));
+    G.uColour.value.set(B.lightColour); G.uStrength.value = B.groundGlow * strength;
+  }
+  /* the world's depth picture and the camera, for the soft meeting with the ground and walls */
+  function world(depth, w, h, camera) { U.uDepth.value = depth; U.uRes.value.set(w, h); U.uNear.value = camera.near; U.uFar.value = camera.far; }
+  return { mesh, place, glow, ground, world };
 }

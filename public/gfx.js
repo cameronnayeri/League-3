@@ -74,14 +74,14 @@ const RU = { rSnap: { value: 0 }, rScreen: { value: new THREE.Vector2(1, 1) }, r
 /* the mood: one colour laid over the whole world, fog with distance, and how strong lamps are. Each material has a weight, rMood: the world 1, characters less so
    they stay readable, lights 0, and -1 for passes that must not change. rCut: buildings between the player and the camera turn see through */
 const MU = { mOn: { value: 0 }, mMul: { value: new THREE.Vector3(1, 1, 1) }, mSat: { value: 1 }, mFog: { value: new THREE.Vector3() }, mFogA: { value: 0 }, mDist: { value: 2000 }, mLamp: { value: 1 }, mCut: { value: new THREE.Vector4(0, 0, 0, 0) } };
-const MOOD_HEAD = 'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut;\n';
+const MOOD_HEAD = 'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut;\n';
 const MOOD_FS = `#include <opaque_fragment>
   if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
     if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c, mFog, fog * (rMood > .9 ? 1. : .6)); }
     else { c *= mLamp; c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
     gl_FragColor.rgb = c; }
-  if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), rHit);`;
+  if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
 const RETRO_VS = `#include <project_vertex>
   if (rSnap > 0. && gl_Position.w > 0.) { vec2 g = rScreen / (2. * rSnap); gl_Position.xy = floor(gl_Position.xy / gl_Position.w * g + .5) / g * gl_Position.w; }
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;
@@ -89,9 +89,9 @@ const RETRO_VS = `#include <project_vertex>
   #ifdef USE_MAP
   vMapUv *= vRetroW;
   #endif`;
-const HIT = new WeakMap(); // how white each material is right now, for the flash on a hit
-function retro(m, mood = 1, cut = 0, add = 0) { if (RETRO.has(m)) return m; RETRO.add(m); const hit = { value: 0 }; HIT.set(m, hit); const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); Object.assign(sh.uniforms, RU, MU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit });
+const HIT = new WeakMap(), HITC = new WeakMap(), WHITE = new THREE.Color(1, 1, 1); // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
+function retro(m, mood = 1, cut = 0, add = 0) { if (RETRO.has(m)) return m; RETRO.add(m); const hit = { value: 0 }, hitC = { value: new THREE.Color(1, 1, 1) }; HIT.set(m, hit); HITC.set(m, hitC); const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); Object.assign(sh.uniforms, RU, MU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC });
     sh.vertexShader = 'varying float vDeep;\nvarying vec3 vWorld;\nuniform float rSnap;\nuniform vec2 rScreen;\nuniform float rWarp;\nvarying float vRetroW;\n' + sh.vertexShader.replace('#include <project_vertex>', RETRO_VS);
     sh.fragmentShader = 'varying float vRetroW;\n' + MOOD_HEAD + sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace(/vMapUv/g, '(vMapUv / vRetroW)')).replace('#include <opaque_fragment>', MOOD_FS); };
   m.customProgramCacheKey = () => key + '|retro'; return m; }
@@ -269,7 +269,7 @@ function create(cv) {
       else if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.cloth.length && !it.flip) cloth(inst, it); if (inst.fro && !it.flip) { const now = performance.now() / 1000; inst.obj.updateMatrixWorld(true); inst.fro.update(Math.min(.05, now - (inst.froT || now - .016))); inst.froT = now; }
       if (it.tips) for (const k in it.tips) { const b = inst.by[k + 'tip']; if (!b) continue; if (!inst.fro) inst.obj.updateMatrixWorld(true); it.tips[k] = S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null; } // where the end of something he holds is, for smoke
       for (const me of inst.meshes) { const mm = inst.mats.get(me); if (mm && (inst.mode !== mode || inst.wire !== !!o.wire)) { me.material = mm[mode]; for (const q of [].concat(mm.flat, mm.lit)) q.wireframe = !!o.wire; }
-        const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; }
+        const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; const c = HITC.get(q); if (c) c.value.copy(it.flashColor || WHITE); }
         if (m.kind === 'recipe') { const u = me.material.userData.hi; if (u) { u.sel.value = it.sel ?? -9; u.selBone.value = it.hiBone != null ? m.bones.findIndex(b => b.n === it.hiBone) : -9; u.pulse.value = it.sel != null || it.hiBone != null ? pulse : 0; } } }
       inst.hit = it.flash || 0; inst.mode = mode; inst.wire = !!o.wire; });
     for (const m of live) m.pool.forEach((inst, i) => { if (i >= (used.get(m) || 0)) inst.obj.visible = false; });
@@ -302,7 +302,7 @@ function create(cv) {
   /* where a point of the world lands on the screen, in page pixels */
   function project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * cv.clientWidth, (1 - v.y) / 2 * cv.clientHeight]; }
 
-  return { three: THREE, renderer, redirect, model, load, mesh, single, retro, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
+  return { three: THREE, renderer, redirect, scene, model, load, mesh, single, retro, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
 }
 
 const count = rec => partsOf(rec).length;

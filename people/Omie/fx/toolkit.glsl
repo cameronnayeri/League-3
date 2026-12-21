@@ -1,4 +1,5 @@
 // Small pieces every effect shader can use. Plain GLSL, put in front of a fragment shader.
+#include <packing>
 
 // 1 inside a shape, 0 outside. d: distance from the middle line divided by the shape's half width (1 = its edge). soft: how much of the inside fades
 float shapeMask(float d, float soft) { return 1.0 - smoothstep(1.0 - max(soft, 0.001), 1.0, d); }
@@ -19,3 +20,10 @@ vec3 colourRamp(float v, vec3 c0, vec3 c1, vec3 c2, vec3 c3, vec4 at, float band
 
 // erosion: keeps only where the noise is above a rising threshold, with a soft edge
 float erode(float n, float threshold, float edge) { return threshold <= 0.0 ? 1.0 : smoothstep(threshold - edge, threshold + edge, n); }
+
+// depth fade: 1 well in front of the world, softening to 0 where the effect meets the ground or a wall, 0 behind it.
+// depth: the world's depth picture, myViewZ: this pixel's depth from the camera (negative, as three.js keeps it), dist: how far the softening reaches
+float depthFade(sampler2D depth, vec2 uv, float myViewZ, float near, float far, float dist) {
+  float sceneZ = perspectiveDepthToViewZ(texture2D(depth, uv).x, near, far);
+  return clamp((myViewZ - sceneZ) / max(dist, 0.001), 0.0, 1.0);
+}
