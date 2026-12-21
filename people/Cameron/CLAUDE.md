@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber's R warps: he stretches thin and tall and shoots up out of sight with vertical lines streaking up, then drops down thin at his target with lines raining down and pops back to size. Gone for 0.3 s now. Warp height, thinness, stretch and lines are in Effects under Clobber
 - 2026-12-21: Clobber's R: he vanishes in a twinkle, is gone for 0.2 s (R time he is gone, in Numbers), then pops up at his target in a twinkle and a burst and starts punching. The punches and the slam wait for him to show up, so the whole R is 0.2 s longer. No more gliding over
 - 2026-12-21: Nue has his first recorded sounds (Cameron's picks): basic attack (two takes), Q wind up, dash and bite, R charge, leap and landing. They have their own names (`nattack`, `ncoil` and so on, `NUE` in `game.js`) so his dash and screech are not the summoner spell and the boss roar. Clobber's R punches are two new anime smacks (flurry3, flurry4)
 - 2026-12-21: The Practice alone button at the bottom of the menu is gone. Online, the big button only shows up for a room's host, to start the match
