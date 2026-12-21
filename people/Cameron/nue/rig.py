@@ -189,11 +189,15 @@ for j in range(SIDES): a=(nr-1)*SIDES+j; b=(nr-1)*SIDES+(j+1)%SIDES; faces.appen
 # ---------- anime spikes down his head and back, swept back, each with a light pink glowing tip ----------
 # (root x, y, z standing up as in the model's rest pose, direction, length, width, bone). On all fours the body tips forward, so straight back here ends up back and up
 H=FACE_UP
-SPIKES=[((0,.03,.76+H),(0,.9,.25),.24,.075,'Head'),((.06,.02,.73+H),(.35,.85,.3),.19,.062,'Head'),((-.06,.02,.73+H),(-.35,.85,.3),.19,.062,'Head'),
-  ((0,.10,.67),(0,1,.05),.34,.095,'Spine02'),((.075,.09,.65),(.45,.9,.05),.28,.08,'Spine02'),((-.075,.09,.65),(-.45,.9,.05),.28,.08,'Spine02'),
-  ((0,.11,.59),(0,1,-.05),.32,.09,'Spine02'),((.085,.10,.57),(.5,.86,-.05),.26,.078,'Spine02'),((-.085,.10,.57),(-.5,.86,-.05),.26,.078,'Spine02'),
-  ((0,.10,.51),(0,1,-.1),.27,.085,'Spine01'),((.08,.09,.49),(.5,.86,-.1),.21,.07,'Spine01'),((-.08,.09,.49),(-.5,.86,-.1),.21,.07,'Spine01'),
-  ((0,.10,.44),(0,1,-.15),.2,.07,'Waist')]
+# big, medium, small: one big spike at the back of the neck, medium ones round and behind it, small ones on the crown and trailing down the back.
+# Steep: on all fours they stand up more than they lean back
+SPIKES=[
+  ((0,.10,.66),(0,1,.42),.50,.125,'Spine02'),                                                                  # big
+  ((.08,.09,.62),(.42,.9,.38),.32,.085,'Spine02'),((-.08,.09,.62),(-.42,.9,.38),.32,.085,'Spine02'),          # medium beside it
+  ((0,.11,.56),(0,1,.32),.34,.09,'Spine02'),                                                                   # medium behind it
+  ((0,.03,.76+H),(0,.55,.85),.16,.055,'Head'),((.055,.02,.73+H),(.35,.6,.72),.12,.045,'Head'),((-.055,.02,.73+H),(-.35,.6,.72),.12,.045,'Head'),   # small on the crown
+  ((.085,.10,.54),(.55,.85,.28),.17,.06,'Spine01'),((-.085,.10,.54),(-.55,.85,.28),.17,.06,'Spine01'),((0,.10,.49),(0,1,.24),.2,.065,'Spine01'),
+  ((.07,.09,.46),(.5,.86,.18),.12,.05,'Waist'),((-.07,.09,.46),(-.5,.86,.18),.12,.05,'Waist'),((0,.10,.43),(0,1,.16),.13,.05,'Waist')]   # small down the back
 for (root,dr,ln,wd,bone) in SPIKES:
   dr=np.array(dr,float); dr/=np.linalg.norm(dr); side=np.array([1.0,0,0])-dr*dr[0]; side/=np.linalg.norm(side); up=np.cross(dr,side)
   if up[2]<0: up=-up
