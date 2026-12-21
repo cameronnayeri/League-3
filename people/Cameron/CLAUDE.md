@@ -56,7 +56,7 @@ Next: Cameron tries Nue, the monkey. His abilities are stand-ins until Cameron d
 ## Clobber's effects
 
 - From Cameron's Midjourney picks (Dec 20 2026), in `world.js`: `clob(e)` takes his show events and draws a comic burst with a hot glow (a card facing the camera), white swooshes with a dark outline (flat on the street for hooks and the Haymaker, standing up for the uppercut, 14 pieces that sweep on and off), speed lines, shards, an orange shockwave ring on slams and dust when he dashes. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
-- He breaks the street (`smash()`, drawn by `scarring()` with `pen`): the Haymaker cracks the ground in its cone with a dent where it lands, the R slam leaves a round crater, the uppercut a few small cracks. Broken slabs, rocks and dust fly up. Marks stay 4 s.
+- He breaks the street (`smash()`): Cameron's Midjourney crack pictures, `public/assets/fx/cone.png` (Haymaker, dent on the left edge 56.6% down, spreading right) and `crater.png` (R slam, and small for the uppercut), multiplied onto the street (`mul` meshes in `gfx.js`: white leaves the street as it is). They grow in, stay 4 s and fade. Rocks and dust fly up. `server.js` serves pictures in `public/assets/fx/`.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 
 ## Nue's files
@@ -79,6 +79,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber's ground damage uses Cameron's Midjourney pictures multiplied onto the street: cone shaped cracks for the Haymaker, a crater for the R slam and a small one for the uppercut. Size, darkness and how long they stay are in Effects
 - 2026-12-21: Nue has his own picture in the menus
 - 2026-12-21: Nue the monkey is in the game, on all fours with a fast gallop, an idle and a tail as tall as in Cameron's art. Stand-in abilities: Q leaps onto a spot and slows, W screams around him, E lashes his tail in a line and stuns, R makes him faster and heals him from damage
 - 2026-12-21: Clobber has new punch effects from Cameron's Midjourney picks: comic bursts with a hot glow, white swooshes on hooks, the uppercut and the Haymaker, speed lines, shards, a shockwave on slams and dust when he dashes. The Haymaker cracks the street in its cone, the R slam leaves a crater and the uppercut small cracks. Four Clobber groups in Effects
