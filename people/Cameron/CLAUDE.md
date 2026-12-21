@@ -65,6 +65,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Cameron's Effects picks are now the starting look of Snorkel's Q: thinner blue line and glow, a long pale blue bulb, a long glow trailing back from it, more and faster drops, a smaller tighter flash where it lands
 - 2026-12-20: New Effects tab in the testing tools, with every number and color of Snorkel's Q (line, front, drops and splashes) and screen shake. Only the look, only on your computer, Copy to share. Snorkel's Q slows down as it flies (45% of its start speed at the end of its range, in Numbers). Its glow is tighter and streaks back along the line from the front instead of a round orb
 - 2026-12-20: Snorkel's Q line no longer stretches: it shoots out of the gun with a soft glowing fade trailing behind the front, and when the shot is gone the fade swallows the whole thing. Glow around the bulb, the nozzle and the splash. The broken dashes are gone
 - 2026-12-20: Snorkel's Q has a new look from Cameron's Midjourney picks: a thin straight jet with a white line through it and a fat bulb of water at the front, square drops, a glint at the nozzle and a sharper splash where it lands. Only the look changed
