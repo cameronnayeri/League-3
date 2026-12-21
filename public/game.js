@@ -61,7 +61,7 @@ function mapArt(m) {
 /* ---------- what happened this tick ---------- */
 const seen = e => { const q = e.t || e.u || e.c || e; return !q || q.x == null || q === me || q.team === 0 || w.sees(0, q.kind ? q : { x: q.x, y: q.y }) ; };
 const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && u.team ? 1 : 0);
-const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder' }; // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
+const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' }; // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19], ring = (x, y, r, c = 'fg', k = 'ring') => fx.push({ k, x, y, r, c, t: 0 });
 function react(e) { const mine = e.u === me, S = Snd.play;
