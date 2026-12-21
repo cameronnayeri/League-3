@@ -89,7 +89,16 @@ def slam(t):  # both arms up, then everything comes down
     x=curve(t,[(0,0),(.17,-30),(.3,46),(.5,42),(.9,0)]); turn(W,'spine',X,x); turn(W,'head',X,-x*.5); a=curve(t,[(0,0),(.17,-95),(.3,18),(.5,14),(.9,0)])
     for s in 'LR': turn(W,'arm'+s,X,a)
     feet(W,F); return unfk(W,P)
-new={'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7),'barrage':(barrage,.2),'slam':(slam,.9)}
+def swing(left):  # basic attack, a big swing like Nue's: winds back twisting away (to .12), whips across (hit at .2), follows through (to .3), settles (to .6)
+    def f(t):
+        base=curve(t,[(0,0),(.12,.14),(.2,.4),(.3,.46),(.6,.9)]); P=sample(atk,base) if left else mirror(sample(atk,base)); W=fk(P); F=copy.copy(W); sg=-1 if left else 1
+        d=curve(t,[(0,0),(.12,-6),(.2,12),(.3,12),(.6,0)])
+        for b in order: W[b]=(W[b][0]+np.array([0,0,d]),W[b][1])
+        y=curve(t,[(0,0),(.12,-38),(.2,30),(.3,40),(.6,0)])*sg; turn(W,'spine',Y,y); turn(W,'spine',X,curve(t,[(0,0),(.12,-6),(.2,14),(.3,14),(.6,0)])); turn(W,'head',Y,-y*.7)
+        arm='armL' if left else 'armR'; turn(W,arm,Y,curve(t,[(0,0),(.12,-45),(.2,18),(.3,26),(.6,0)])*sg); turn(W,arm,X,curve(t,[(0,0),(.12,20),(.2,-6),(.6,0)]))
+        feet(W,F); return unfk(W,P)
+    return f
+new={'swing1':(swing(True),.6),'swing2':(swing(False),.6),'hook':(hook,1.3),'haymaker':(haymaker,1.25),'weave':(weave,.7),'barrage':(barrage,.2),'slam':(slam,.9)}
 # ---- write it again: the mesh with its picture (uv.npy has a spot on texture.png for every corner of every triangle), old clips, new clips
 p0=j['meshes'][0]['primitives'][0]; at0=p0['attributes']; I0=g.get(p0['indices']).ravel(); pos=g.get(at0['POSITION'])[I0]; n=np.cross(pos[1::3]-pos[0::3],pos[2::3]-pos[0::3]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
 D={'pos':pos,'nor':np.repeat(n,3,0),'wt':g.get(at0['WEIGHTS_0'])[I0],'uv':np.load('uv.npy'),'jn':g.get(at0['JOINTS_0'])[I0]}; buf=bytearray(); views=[]; acc=[]
@@ -130,5 +139,5 @@ from PIL import Image; import io; jp=io.BytesIO(); Image.open('texture.png').con
 out={'asset':{'version':'2.0','generator':'League 3'},'scene':0,'scenes':j['scenes'],'nodes':nodes,'meshes':[{'name':'clobber','primitives':[{'attributes':at,'indices':ind,'material':0}]}],'skins':[{**sk,'inverseBindMatrices':ibm}],'materials':[{'name':'paint','doubleSided':True,'pbrMetallicRoughness':{'baseColorTexture':{'index':0},'metallicFactor':0,'roughnessFactor':1}}],'images':[{'bufferView':pic,'mimeType':'image/jpeg'}],'samplers':[{'magFilter':9728,'minFilter':9987}],'textures':[{'sampler':0,'source':0}],'animations':anims,'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf)+(-len(buf)%4)}]}
 js=json.dumps(out,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); buf+=b'\0'*(-len(buf)%4)
 A='../../../public/assets/'; open(A+'clobber.glb','wb').write(struct.pack('<III',0x46546c67,2,28+len(js)+len(buf))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(buf),0x4e4942)+buf)
-json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':1024,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16,'slam':.3},'speed':436,'note':'Cameron\'s own picture. hook, haymaker, weave, barrage and slam are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
+json.dump({'name':'clobber','file':'clobber.glb','tris':len(inv)//3,'trisBefore':1074,'tex':1024,'height':190,'bones':len(sk['joints']),'clips':sorted(a['name'] for a in anims),'events':{'swing1':.2,'swing2':.2,'attack':.4,'hook':.42,'haymaker':.62,'ult':.4,'weave':.16,'slam':.3},'speed':436,'note':'Cameron\'s own picture. hook, haymaker, weave, barrage and slam are made from the recorded moves'},open(A+'clobber.json','w'),indent=1)
 print(os.path.getsize(A+'clobber.glb'),len(U),'verts')

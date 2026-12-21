@@ -62,7 +62,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         while (n < num && q.t >= n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
   snd: { wind: 'windup', swing: 'glove' }, plan: ['blade', 'boots', 'heart', 'gloves', 'vest', 'fang'], ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
-  look: { attack: ['attack', 'hook'], hold: 'barrage', snap: .5 } });
+  look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
 add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, as: .625, asG: 2.5, ms: 325, range: 550, body: 58, regen: 3.5, wind: .18839, shot: 2000,

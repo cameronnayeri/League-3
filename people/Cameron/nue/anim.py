@@ -93,20 +93,27 @@ def stand(P,c,hands=None,feet=None,head=Matrix(),tailA=None,tailB=None,tailS=Non
   limbs(P,c,H,F)
   set_tail(P,tailA or TAIL_IDLE_A,tailB or TAIL_IDLE_B,tailS)
 
+def keys(t,ks):
+  """smooth between (time, value) keys; values can be numbers or tuples"""
+  if t<=ks[0][0]: return ks[0][1]
+  for (a,x),(b,y) in zip(ks,ks[1:]):
+    if t<=b:
+      k=(t-a)/(b-a); k=k*k*(3-2*k)
+      return tuple(p+(q-p)*k for p,q in zip(x,y)) if isinstance(x,tuple) else x+(y-x)*k
+  return ks[-1][1]
 def swipe(side):
-  """basic attack, heavy and quick: he rears up with one arm high over his head (to .14), slams it down onto the ground in front (.2),
-  holds the hit a moment with his weight on it, then settles back (to .55)"""
+  """basic attack, a big claw swing: he winds the arm out wide and back, twisting away (to .13), swings it across in front of him (hit at .2),
+  follows through to the other side with his weight behind it (to .3), and settles back (to .55)"""
   sg=1 if side=='L' else -1
   def f(P,t):
-    rear=ss(0,.13,t)*(1-ss(.14,.19,t)); slam=ss(.14,.2,t)*(1-ss(.3,.5,t)); jolt=math.sin(PI*ss(.19,.3,t))
     c=dict(BASE)
-    c['hipp']=32-18*rear+16*slam; c['hipz']=-0.05+0.04*rear-0.05*slam; c['hipy']=0.04*rear-0.07*slam
-    c['hiproll']=-8*sg*rear+6*sg*slam; c['hipyaw']=-12*sg*rear+16*sg*slam
-    c['s2']=6-8*rear+10*slam; c['w']=5-4*rear+5*slam
-    up=(0.30*sg,-0.08,0.62); down=(0.10*sg,-0.58,0.05); rest=(0.21*sg,-0.26,0.05)
-    w0=max(0,1-rear-slam)+1e-6; p=tuple((w0*rest[i]+rear*up[i]+slam*down[i])/(w0+rear+slam) for i in range(3))
-    M=Rx(-75*w0/(w0+rear+slam)+60*rear/(w0+rear+slam)-120*slam/(w0+rear+slam))@Rz(-30*sg*slam)
-    stand(P,c,hands={side:(p,M)},head=Rz(12*sg*slam)@Rx(-15-12*rear+14*slam-6*jolt),tailA=[a+12*rear-10*slam for a in TAIL_IDLE_A])
+    c['hipyaw']=keys(t,[(0,0),(.13,-20*sg),(.2,8*sg),(.3,22*sg),(.55,0)])
+    c['hiproll']=keys(t,[(0,0),(.13,-6*sg),(.2,4*sg),(.3,6*sg),(.55,0)])
+    c['hipp']=keys(t,[(0,32),(.13,26),(.2,40),(.3,42),(.55,32)]); c['hipy']=keys(t,[(0,0),(.13,.03),(.2,-.06),(.3,-.06),(.55,0)])
+    c['hipz']=keys(t,[(0,-.05),(.13,-.03),(.2,-.08),(.3,-.08),(.55,-.05)]); c['s2']=keys(t,[(0,6),(.13,2),(.2,12),(.3,12),(.55,6)])
+    p=keys(t,[(0,(0.21*sg,-0.26,0.05)),(.13,(0.44*sg,-0.06,0.34)),(.2,(0.02*sg,-0.58,0.22)),(.3,(-0.26*sg,-0.42,0.16)),(.55,(0.21*sg,-0.26,0.05))])
+    pit=keys(t,[(0,-75),(.13,-10),(.2,-95),(.3,-100),(.55,-75)]); yaw=keys(t,[(0,0),(.13,40*sg),(.2,-40*sg),(.3,-70*sg),(.55,0)])
+    stand(P,c,hands={side:(p,Rz(yaw)@Rx(pit))},head=Rz(keys(t,[(0,0),(.13,-8*sg),(.2,14*sg),(.3,10*sg),(.55,0)]))@Rx(-15),tailB=[b+keys(t,[(0,0),(.13,-15*sg),(.3,20*sg),(.55,0)]) for b in TAIL_IDLE_B])
   return f
 
 def screech(P,t):
