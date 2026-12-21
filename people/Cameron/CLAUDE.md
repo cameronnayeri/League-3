@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Picking a unit (right click or aiming at it) plays a new very quiet click: a crisp ElevenLabs click layered by hand over a separate ElevenLabs bass thump (lock in ui.sfx, take in art/ui/sfx/lock.wav, flow League 3 - Game sounds). Loudness is 0.035 in REC in sound.js
 - 2026-12-21: Nue's basic attack sounds are a third quieter (loudness 0.2 in `REC` in sound.js)
 - 2026-12-21: Nue's W screech is three new takes of a short, low ape roar with a thump (roar1 to roar3, taking turns), less shrill than before
 - 2026-12-21: Nue's basic attack sound is softer: round 1 take 2 with the thud and hiss rounded off, layered three times a few hundredths of a second apart like several claws, quieter (three versions taking turns)
