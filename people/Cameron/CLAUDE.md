@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's Q leaves three straight claw gouges on the street along the whole lunge and slide, wide where he pushed off. Cameron's Midjourney picture, public/assets/fx/scrape.png, multiplied like the other marks. Width and length are in Effects under the lunge claws
 - 2026-12-21: Goro's slow from a missed Q shows as a box over the ability bar too, with the Q picture, a red edge (bad things have `bad: 1` in `tags`) and its timer. It goes away if his W shakes the slow off
 - 2026-12-21: Little boxes over the ability bar, like League's: stacks show their number (combo, star power, frenzy, Smokey's cans, Snorkel's R shots, Clobber's powered punches) and anything that runs out has a clock timer going round (passive stacks, Goro's W, every recast window like Snorkel's Q and R). A champion lists them with `tags(u)` in champs.js (`w.tags` in the engine); recasts are added by themselves. An ability on cooldown now goes grey all over instead of a dark box shrinking down
 - 2026-12-21: Nue is called Goro now (players see Goro; the key in the code stays `nue`, so his files keep their names). The attack range ring and the circles under champions (team rings, buff rings, the red ring on hover) are off by default, with two switches in the options: Attack range ring, Circles under champions. Recall and shield rings and tower ranges still show
