@@ -47,16 +47,35 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
   { bone: 'root', s: 'ball', at: [0, 0, 82], r: [52, 40, 46], n: 7, rings: 4, c: 'a', jit: 5 }, { bone: 'root', s: 'box', at: [24, 0, 22], size: [28, 32, 46], taper: [1.1, 1], c: 'b', mirror: true }, { bone: 'root', s: 'box', at: [64, 12, 60], size: [26, 30, 78], taper: [.8, .8], c: 'b', mirror: true }, { bone: 'root', s: 'ball', at: [0, 30, 84], r: [18, 14, 18], n: 6, rings: 3, c: 'g' }, { bone: 'root', s: 'cyl', at: [44, -8, 128], rot: [0, 25, 0], r: 13, r2: 0, h: 46, n: 5, c: 'g', mirror: true },
   { bone: 'head', s: 'box', at: [0, 8, 4], size: [38, 34, 32], taper: [.75, .8], c: 'a' }, { bone: 'head', s: 'box', at: [10, 25, 8], size: [9, 3, 6], c: 'g', mirror: true }] });
 /* a champion drawn by code. Servo (servo.js): the body takes a pose, the lens ring is placed on the muzzle with as many lit as he has emitters.
-   In a match: folded idle, low in R, arm straight out and turned along the sweep during E. These are held poses, the motion comes in a later stage.
-   u.servoPose and u.servoLit are for the champions page only: they show a pose or a number of lit lenses without touching the rules */
+   His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
+   u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-const SV = window.ServoRig, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
+const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
+const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
+let UNITS = new Map(), POS = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
+const aimAt = t => { const [x, y] = POS ? POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
+/* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while */
+function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k === 'amove') && o.t, live = t => t && !t.dead && !t.gone && UNITS.has(t.id);
+  if (live(ot)) { sa.tgt = ot; sa.tgtT = NOW; return ot; }
+  if (live(sa.tgt) && NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
+  sa.tgt = null; return null; }
 function stub(u, x, y, z, s, look, scale, items) {
-  const w = u.sweep, name = u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle'), p = { ...SV.poses()[name] }, lit = u.servoLit != null ? u.servoLit : u.em || 0;
-  if (w && !u.servoPose) { const g = w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d); p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; }
-  items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face: s.face, scale, ink: SV.INK, pose: SV.bones(p) });
-  const r = s.rig = SV.rig(p, x, y, z, s.face); s.rig.lit = lit; s.rig.next = (u.emA || 0) % Math.max(1, lit); // for effects later: where each lens is and where it points
-  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit))), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} }); }
+  const w = u.sweep, lit = u.servoLit != null ? u.servoLit : u.em || 0, g = w && (w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d)), dt = s.svT == null ? 0 : NOW - s.svT; s.svT = NOW;
+  let face = s.face, pose, r, dbg = null;
+  if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.poses()[u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle')] }; if (w && !u.servoPose) p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
+  else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa), o = SA.step(sa, { x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, sen: u.sen || 0, t: NOW }, dt);
+    face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
+  items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face, scale, ink: SV.INK, pose });
+  s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
+  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit))), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
+  if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
+/* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
+const svShots = new Map();
+function svFire(u, e) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; const t = unitOf(e.t); if (t) { s.sa.tgt = t; s.sa.tgtT = NOW; } const f = SA.fire(s.sa, e, NOW); if (!f) return;
+  if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
+function svBolt(s, q) { const by = unitOf(s.by), st = by && ST.get(by.id), f = st && st.sa && st.sa.fired, id = s.id != null ? s.id : s; let o = svShots.get(id);
+  if (!o) { o = { t: NOW, d: f && NOW - f.t < .2 ? [f.x - s.x, f.y - s.y, f.z - 96] : null, x: s.x, y: s.y }; svShots.set(id, o); if (svShots.size > 64) for (const [k, v] of svShots) if (NOW - v.t > 2) svShots.delete(k); }
+  if (!o.d) return 96; const k = Math.max(0, 1 - Math.hypot(s.x - o.x, s.y - o.y) / 140); q.x += o.d[0] * k; q.y += o.d[1] * k; return 96 + o.d[2] * k; }
 const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e8c', { horn: 12 }), ember: brute('#a4483a', '#5c2b2c', '#ffb25e'), flow: brute('#4a6fb0', '#2c3c68', '#8fe4ff'),
   stone: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 8, 50] }, colors: { a: '#8d8a96', b: '#6c6a78', g: '#ffe27a' }, parts: [{ bone: 'root', s: 'ball', at: [0, 0, 28], r: [38, 34, 30], n: 6, rings: 4, c: 'a', jit: 6 }, { bone: 'root', s: 'ball', at: [36, 8, 18], r: 14, n: 5, rings: 3, c: 'b', jit: 3, mirror: true }, { bone: 'head', s: 'ball', at: [0, 0, 8], r: [22, 20, 18], n: 6, rings: 3, c: 'b', jit: 3 }, { bone: 'head', s: 'box', at: [8, 18, 10], size: [7, 4, 5], c: 'g', mirror: true }] },
   dragon: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 104, 128], wingR: ['root', 34, 10, 116], wingL: ['root', -34, 10, 116] }, colors: { a: '#3f8f80', b: '#e8c98a', c: '#2a5f60', g: '#ffe27a' }, parts: [{ bone: 'root', s: 'ball', at: [0, 0, 86], r: [52, 78, 46], n: 8, rings: 5, c: 'a', jit: 3 }, { bone: 'root', s: 'ball', at: [0, 10, 66], r: [38, 62, 34], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [0, 78, 112], rot: [-52, 0, 0], r: 27, r2: 19, h: 80, n: 7, c: 'a' }, { bone: 'root', s: 'cyl', at: [0, -108, 78], rot: [100, 0, 0], r: 28, r2: 3, h: 120, n: 6, c: 'a' }, { bone: 'root', s: 'box', at: [40, 30, 24], size: [28, 34, 50], taper: [1.2, 1.1], c: 'c', mirror: true }, { bone: 'root', s: 'box', at: [38, -44, 24], size: [30, 36, 50], taper: [1.2, 1.1], c: 'c', mirror: true },
@@ -195,8 +214,8 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
   else if (s.k === 'blob') { /* her E: one fat wobbling ball of water with foam boiling off it */ const T = NOW; items.push({ ...q, model: WATER, z: 96, roll: T * 9, scale: 4.1 + .35 * Math.sin(T * 31) }); for (let i = 0; i < 7; i++) { const a = i * 2.4 + T * 8, b = 26 + 6 * Math.sin(T * 23 + i); items.push({ ...q, model: WET[i % 2], x: s.x - dx * (12 + i * 13) - dy * Math.cos(a) * b, y: s.y - dy * (12 + i * 13) + dx * Math.cos(a) * b, z: 96 + Math.sin(a) * b, roll: a, scale: 1.9 - i * .18 }); } for (let i = 0; i < 2; i++) puff(WET[i], s.x, s.y, 92, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, vz: 60, g: 700, a: .9, b: .3, life: .4 }); }
   else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') { const T = NOW; for (let i = 0; i < 4; i++) items.push({ ...q, model: i ? ASH : FLAME, x: s.x - dx * i * 13 + Math.sin(T * 30 + i * 2) * 5, y: s.y - dy * i * 13 + Math.cos(T * 34 + i * 2) * 5, z: 88 - i * 2, roll: i ? 0 : 1.57, scale: i ? .62 - i * .12 : .24 }); if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 }); }
   else if (s.k === 'servow') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 }); /* Servo's stand-ins: W's slow ball, a small bolt, and a big one for Q's overloaded shot */
-  else if (s.k === 'servobolt') items.push({ ...q, model: ORB[t], z: 96, scale: .35 });
-  else if (s.k === 'servoemp') items.push({ ...q, model: STAR[t], z: 96, scale: .9 + .08 * (s.used || 0) });
+  else if (s.k === 'servobolt') { const z = svBolt(s, q); items.push({ ...q, model: ORB[t], z, scale: .35 }); }
+  else if (s.k === 'servoemp') { const z = svBolt(s, q); items.push({ ...q, model: STAR[t], z, scale: .9 + .08 * (s.used || 0) }); }
   else flying(s, items, al, dt); }
 
 /* ---------- marks on the ground and the fog of war. game.js fills both ---------- */
@@ -210,7 +229,7 @@ function pace(ms) { if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidd
 
 function puffing(dt, items) { for (const p of puffs) { p.t += dt; if (p.g) p.vz -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } puffs = puffs.filter(p => p.t < p.life); for (const p of puffs) { const k = p.t / p.life; items.push({ model: p.m, x: p.x, y: p.y, z: p.z, face: p.x, scale: Math.max(.01, (p.a + (p.b - p.a) * k) * Math.min(1, (1 - k) * 3.5)), pick: false }); } }
 /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
-function frame(o) { NOW += o.dt; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
+function frame(o) { NOW += o.dt; UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
   SPIN = new Map(); for (const z of o.zones) if (z.k === 'spill') SPIN.set(z.own && z.own.id != null ? z.own.id : z.own, z);
   for (const u of o.units) { here.add(u.id); if (u.kind === 'building') { tower(u, T, items, dt); continue; } const [x, y] = o.pos(u); if (!o.sees(x, y)) { const s = ST.get(u.id); if (s) s.x = null; continue; } if (u.kind === 'champ') { if (!u.dead) champion(u, x, y, dt, items); } else if (u.kind === 'minion') minion(u, x, y, dt, T, items); else monster(u, x, y, dt, T, items); } for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
   for (const s of o.shots) shot(s, items, o.al, dt);
@@ -237,5 +256,5 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, shadowAt: [0, 0, 0], shadowSize: 800, light: 'flat', mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 return { R, VX, pen, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
   struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
-   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u) { if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
+   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
 };

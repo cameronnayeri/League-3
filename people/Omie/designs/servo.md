@@ -7,8 +7,9 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
 1. **Rules, with a stand-in capsule.** Done. Stage 1.5 swapped Q and W, made basic attacks bolts and changed W and E. Done.
 2. **Model and motion.**
    - 2A, the model and held poses: done, approved as a foundation.
-   - 2A.1, a refined model: done, waiting for artistic review.
-   - Next: two-bone IK, tracking, springs, recoil and animated abilities.
+   - 2A.1, a refined model: done, version C approved.
+   - 2B, motion: IK, springs, a four module swerve drive, suspension, idle, the held muzzle and recoil. Done, waiting for animation review.
+   - Next (2C): detailed W, E, R and Q animation.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
 ## The rules
@@ -159,6 +160,41 @@ Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No import
   | Lens ring | 360 to 600 | 1 |
 
   Two draw calls per Servo, the same as A.
+
+## Motion (stage 2B)
+
+All of it is on the page only, in `ServoAnim` at the end of `public/servo.js`. The game's movement, attack timing, hit boxes and damage are untouched. `world.js` calls `ServoAnim.step` once a picture with the game clock (slow motion slows it, a pause stops it), and `ServoAnim.fire` on each `servoshot` event. The feel is all in `ANIM`, with sliders under Animation on the Champions page.
+
+- **Springs.** Each is a damped spring solved exactly for the step (`spr`), set by turns a second (Hz) and damping. The same at 30, 60 and 120 pictures a second (the muzzle path differs by under 1 unit in the test). A jump of more than 240 units (respawn, teleport) starts everything over.
+- **IK.** The muzzle is the target, never the enemy. The turret turns to face it. The wrist goes 88 behind it along the barrel, and the two 104 links reach the wrist with the elbow folded up, as in idle. Out of reach, the wrist is pulled back into reach. Too near the turning axis, it is pushed out. Joint limits: shoulder -25 to 165, elbow -172 to -6, wrist -95 to 95. It is solved in the leaning hull's own frame, so suspension is cancelled out. `World.rig(u)` is the animated model, every picture.
+- **Swerve drive.** Each of the four modules steers (bone `steer..`) and rolls (bone `wheel..`). A module's travel is the chassis' travel plus its turn times where it sits (v + w x r). It takes the steering, forward or backward, that turns it least, so backing up rolls the wheels the other way instead of turning them round. It flips its choice only 15 degrees past 90, and keeps its angle when nearly still. 90 degrees takes about 90 ms. The wheels roll exactly the distance travelled; hub spokes and a tread block show it.
+- **Chassis heading.** Its own, apart from where he moves and where the turret points. Out of fights it slowly follows travel that lasts (averaged over 1.2 s, only above 200 a second), so quick moves and reversals leave it alone. In a fight it turns slowly toward the target and lets 15 degrees go, so orb walking leaves it nearly still. Never more than 150 degrees a second.
+- **Suspension.** The hull leans about a point 45 above the street: back when he speeds up, forward when he brakes, outward from a push sideways, 2 to 3 degrees. The wheel modules hang from `base`, which never moves, so they stay on the street.
+- **Idle.** Mostly completely still. Now and then he notices something to one side, turns to look, leans in, sometimes looks again, then settles back. Timing differs every time, from his own seed.
+- **The held muzzle.** In a fight the muzzle point is held in the world by springs while the chassis moves under it, and the elbow and shoulder make up the difference. It may lag at most 70. Sideways it is tighter, so the aim stays true, and tighter still with more emitters lit. Out of fights it follows more closely.
+- **Recoil.** Each `servoshot` kicks once (the same shot seen twice within 30 ms counts once). The shot leaves from where the lens was before the kick. The kick is back along the barrel, a little up and a varied amount sideways, with a slight overshoot. It settles within a set share of the time between shots, so at 2.5 a second it kicks just as far and still settles before the next. A Q right after a shot adds to the kick already going.
+- **Emitters.** 0 lit: relaxed fold, softer tracking. 6 lit: forward and ready, tighter and faster. Smooth between.
+- **E** comes first: the arm is straight out at 320 and turns with the server's sweep. The springs pick up from there afterward.
+
+| Setting | Value |
+| --- | --- |
+| Held muzzle | 2.4 Hz, damping 0.85, lags at most 70 |
+| Sideways aim | 4 Hz at 0 emitters, 8.5 Hz at 6 |
+| Out of fights | 5 Hz, damping 0.9 |
+| Recoil | 15 back plus 7 degrees up, damping 0.42, settles in 55% of the time between shots, Q 1.6 times |
+| Steering | 0.08 s for 90 degrees (about 0.09 s with easing), keeps its angle under 12 a second, flips 15 degrees past 90 |
+| Chassis heading | 0.45 Hz following travel, 0.3 Hz in fights |
+| Suspension | 2.4 Hz, damping 0.45, at most 3.5 degrees |
+
+Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 20.6 at 33 ms, is within 10% by 183 ms and 0.02 off when the next shot leaves. At 0 emitters it kicks 20.7 and settles by 367 ms.
+
+**Model changes for the swerve drive** (C, also B): the modules sit 62 out from the middle (was 51), and the fenders turn with their wheels, a little slimmer (22 thick, 90% as long). Each module has a graphite knuckle and a graphite arm to the hull. The deck and rear block are 62 wide (were 74 and 70), and the dark frame underneath 50 (was 66), so a wheel turned 90 degrees clears them. Body: 4,840 triangles (was 4,184), still one draw call.
+
+**Limits:**
+- The barrel points where the turret turns, so holding the muzzle sideways costs a little aim while he moves sideways. A tighter sideways spring keeps it small.
+- Bolts are drawn from the lens for their first 140 units, then join the game's path. Lasers start at the lens.
+- Wheels slip a little while a module steers.
+- Version A has no separate steering bones; its wheels steer and roll as one.
 
 ## Art direction (approved)
 

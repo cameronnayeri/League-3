@@ -6,7 +6,7 @@
    The model faces +y, z is up, +x is his right. One unit is one game unit. */
 (root => {
 const D = {
-  wheelR: 24, shoulder: 92, upper: 104, fore: 104, head: 88, // the shoulder pivot is 92 above the street, over the turn axis
+  wheelR: 24, track: 62, sprung: 45, shoulder: 92, upper: 104, fore: 104, head: 88, // the shoulder pivot is 92 above the street, over the turn axis
   ring: 19.5, lensR: 9, face: 84, // lenses: how far from the middle, how big, and how far in front of the wrist they sit (the muzzle rim ends at 88)
 };
 /* colours. Honey and ivory armour, a graphite spine, dark lenses that still read, cyan when lit */
@@ -92,11 +92,11 @@ function body2(shade) {
   const fender = (front) => front ? [[-30, -10], [26, -10], [33, -2], [30, 8], [20, 13], [-22, 13], [-31, 4]] : [[-26, -10], [30, -10], [31, 4], [22, 13], [-20, 13], [-30, 8], [-33, -2]];
   const parts = [
     /* undercarriage: a dark recessed frame, with graphite skirts between the wheels */
-    slab('root', 'y', [0, 0, 27], 66, 24, 138, 7, 4, 'g2'),
+    slab('root', 'y', [0, 0, 27], 50, 24, 138, 7, 4, 'g2'), // narrow, so a wheel turned sideways clears it
     slab('root', 'y', [44, 0, 34], 10, 22, 34, 3, 2, 'g'), slab('root', 'y', [-44, 0, 34], 10, 22, 34, 3, 2, 'g'),
     /* the deck between the fenders, and the rear block */
-    slab('root', 'y', [0, -4, 52], 74, 22, 120, 8, 4, 'h'),
-    slab('root', 'y', [0, -60, 50], 70, 30, 26, 7, 4, 'h'),
+    slab('root', 'y', [0, -4, 52], 62, 22, 120, 8, 4, 'h'), // 62 wide (was 74), so the fenders turn clear of it
+    slab('root', 'y', [0, -60, 50], 62, 30, 26, 7, 4, 'h'),
     /* the rear housing: a graphite box on top, its back face darker */
     slab('root', 'y', [0, -55, 72], 54, 18, 30, 5, 3, 'g'),
     slab('root', 'y', [0, -71.5, 71], 44, 11, 3, 3, 1, 'g2'),
@@ -106,11 +106,16 @@ function body2(shade) {
     round('root', 'z', [0, 0, 62], [[0, 50], [3, 54], [8, 54], [10, 50]], 'g2', 16),
     round('turret', 'z', [0, 0, 0], [[-6, 47], [3, 47], [5, 44], [9, 44], [11, 41]], 'g', 16),
   ];
-  /* four chunky wheels and their fenders */
-  for (const w of ['FL', 'FR', 'BL', 'BR']) { const b = 'wheel' + w, sx = w[1] === 'L' ? -1 : 1, front = w[0] === 'F', yc = front ? 44 : -44;
+  /* four swerve modules. Each steers on its own bone (steer..), with its fender and knuckle, and the wheel rolls inside it (wheel..).
+     Hub spokes and a tread notch show the roll. A graphite arm joins each module to the hull */
+  for (const w of ['FL', 'FR', 'BL', 'BR']) { const b = 'wheel' + w, st = 'steer' + w, sx = w[1] === 'L' ? -1 : 1, front = w[0] === 'F', yc = front ? 44 : -44;
     parts.push(round(b, 'x', [0, 0, 0], [[-11, 20], [-8.5, 25], [8.5, 25], [11, 20]], 'm', 14),
       round(b, 'x', [sx * 11, 0, 0], [[0, 13], [sx * 2, 11]], 'g', 10), round(b, 'x', [sx * 12.5, 0, 0], [[0, 5], [sx * 1.5, 4]], 'd', 8),
-      plate('root', 'x', [sx * 51, yc, 47], fender(front), 28, 3.5, 'h')); }
+      ...[0, 1, 2].map(i => ({ bone: b, s: 'box', at: [sx * 12.6, 0, 0], size: [1.5, 3.2, 21], rot: [i * 60, 0, 0], c: 'h2' })),
+      { bone: b, s: 'box', at: [0, 0, 24.2], size: [23, 7, 2.2], c: 'g2' },
+      plate(st, 'x', [0, 0, 22], fender(front).map(([y, z]) => [y * .9, z]), 22, 3.5, 'h'),
+      round(st, 'z', [-sx * 7, 0, 31], [[0, 9], [6, 9], [8, 7]], 'g', 10),
+      slab('root', 'x', [sx * (D.track + 20) / 2, yc, 55], 8, 8, D.track - 24, 2, 1.5, 'g2')); }
   parts.push(
     /* the yoke: two shaped cheeks on the turret, ivory caps over the shoulder pivot */
     ...[1, -1].flatMap(sx => [plate('turret', 'x', [sx * 27, 0, 22], [[-22, -14], [22, -14], [27, -4], [27, 12], [17, 26], [-17, 26], [-27, 12], [-27, -4]], 12, 3, 'h'), ...cap('turret', sx * 33, 0, 26, 24, sx)]),
@@ -140,7 +145,7 @@ function body2(shade) {
     round('wrist', 'y', [0, 0, 0], [[74, 45], [76, 51.5], [84, 51.5], [88, 47.5], [88, 40], [85.6, 40], [85.6, 35], [83, 35]], 'm', 12),
   );
   const rec = { name: 'Servo', shade, ink: INK, colors: C2, parts,
-    bones: { root: [null, 0, 0, 0], wheelFL: ['root', -51, 44, 25], wheelFR: ['root', 51, 44, 25], wheelBL: ['root', -51, -44, 25], wheelBR: ['root', 51, -44, 25],
+    bones: { base: [null, 0, 0, 0], root: ['base', 0, 0, 0], ...Object.fromEntries(['FL', 'FR', 'BL', 'BR'].flatMap(w => [['steer' + w, ['base', (w[1] === 'L' ? -1 : 1) * D.track, w[0] === 'F' ? 44 : -44, 25]], ['wheel' + w, ['steer' + w, 0, 0, 0]]])),
       turret: ['root', 0, 0, 66], shoulder: ['turret', 0, 0, D.shoulder - 66], elbow: ['shoulder', 0, L, 0], wrist: ['elbow', 0, F, 0] } };
   if (!Array.isArray(shade)) rec.tint = shadeIn; // C: recesses darkened, baked into the colours
   return rec;
@@ -148,7 +153,7 @@ function body2(shade) {
 /* cheap ambient occlusion, worked out once from the model at rest (arm straight forward): darker near the street, inside joints and round the turret base */
 const JOINTS = [[0, 92], [104, 92], [208, 92]], clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 function shadeIn(v, p, col) { const [x, y, z] = v; let f = 1;
-  if (/^(root|wheel)/.test(p.bone)) f *= .58 + .42 * clamp01((z - 4) / 42);
+  if (/^(root|wheel|steer)/.test(p.bone)) f *= .58 + .42 * clamp01((z - 4) / 42);
   if (p.bone === 'root' && z > 54 && Math.hypot(x, y) < 60) f *= .82;
   if (Math.abs(x) < 17) for (const [jy, jz] of JOINTS) { const d = Math.hypot(y - jy, z - jz); if (d < 30) f *= .6 + .4 * d / 30; }
   if (p.c === 'h2') f *= .9;
@@ -179,7 +184,8 @@ const POSES1 = {
   r: { yaw: 0, sh: 34, el: -70, wr: 40, up: D.upper, fo: D.fore, drop: -10 },
 };
 /* a pose as bone turns for gfx.js. Lengths move the next pivot along the link, nothing is stretched */
-const W = d => [0, 0, 0, 0, 0, -d], bones = p => ({ root: [0, 0, 0, 0, 0, p.drop], wheelFL: W(p.drop), wheelFR: W(p.drop), wheelBL: W(p.drop), wheelBR: W(p.drop), turret: [0, 0, p.yaw, 0, 0, 0], shoulder: [p.sh, 0, 0, 0, 0, 0], elbow: [p.el, 0, 0, 0, p.up - D.upper, 0], wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0] });
+/* version A hangs its wheels from the hull, so they are lowered back to the street. B and C hang them from base, under the springs */
+const W = d => [0, 0, 0, 0, 0, SR.use === 'a' ? -d : 0], bones = p => ({ root: [0, 0, 0, 0, 0, p.drop], wheelFL: W(p.drop), wheelFR: W(p.drop), wheelBL: W(p.drop), wheelBR: W(p.drop), turret: [0, 0, p.yaw, 0, 0, 0], shoulder: [p.sh, 0, 0, 0, 0, 0], elbow: [p.el, 0, 0, 0, p.up - D.upper, 0], wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0] });
 /* where the muzzle and each lens are in the world. x, y: where he stands. face: the model's turn as world.js gives it (faceOf) */
 function rig(p, x, y, z, face, v = SR.use) { const FACE = VERS[v].face;
   const yaw = face + p.yaw * RAD, fx = -Math.sin(yaw), fy = Math.cos(yaw), rx = Math.cos(yaw), ry = Math.sin(yaw); // forward and right on the street
@@ -192,5 +198,170 @@ function rig(p, x, y, z, face, v = SR.use) { const FACE = VERS[v].face;
 }
 /* the three to compare. A is stage 2A, B the new build with A's shading, C the new build with the painted shading. The game draws use */
 const VERS = { a: { name: 'A: stage 2A', body: body1, poses: POSES1, face: 84 }, b: { name: 'B: new build', body: () => body2([1.12, .62]), poses: POSES2, face: 83.3 }, c: { name: 'C: new build and shading', body: () => body2({ paint: 1 }), poses: POSES2, face: 83.3 } };
+
+/* ---------- motion (stage 2B). Client side and cosmetic: nothing here touches the rules ----------
+   Every picture: the chassis steers after where he really goes, the arm is solved by IK to put the muzzle on a target point,
+   and that point is moved by springs in the world, so when he fights the muzzle holds still while the chassis moves under it.
+   All the feel is in ANIM. Frequencies are in turns a second (Hz), damping 1 means no overshoot */
+const ANIM = {
+  on: 1, idle: 1, stab: 1, debug: 0,
+  stabHz: 2.4, stabZeta: .85, stabMax: 70,   // how the muzzle holds its place in the world while the chassis moves
+  aimHz0: 4, aimHz6: 8.5,                    // sideways tracking at 0 and 6 emitters: tighter when charged
+  followHz: 5, followZeta: .9,               // out of combat the head follows the chassis more closely
+  kick: 15, kickUp: .4, kickSide: .35, kickPitch: 7, kickZeta: .42, settle: .55, // recoil: units back, share up and sideways, degrees up, settle in this share of the time between shots
+  kickQ: 1.6,                                // Q's shot kicks this much harder
+  /* swerve drive. Looks only: the game still moves him at once in any direction */
+  steerTime: .08,                            // seconds a module takes to steer 90 degrees
+  steerHold: 12, steerHyst: 15,              // below this wheel speed a module keeps its angle; degrees past 90 before it picks the other way round
+  hdHz: .45, hdTravel: 1.2, hdSustain: 200,   // chassis heading out of fights: spring, seconds of travel it averages, average speed that counts as going somewhere
+  hdFight: .3, hdBand: 15, hdRate: 150,      // in a fight it turns slowly toward the target, letting this many degrees go; most degrees a second it ever turns
+  turretHz: 2.6,                             // out of fights the turret turns toward where he goes
+  susp: 1, suspHz: 2.4, suspZeta: .45, suspMax: 3.5, // suspension: strength, spring, the most degrees the hull leans
+  combatHz: 1.4, hold: 2.6,                  // blend into combat, and seconds he keeps tracking after the last shot
+  idleHz: 3.2,                               // idle glances
+};
+const TAU = Math.PI * 2, wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + TAU - Math.PI : a - Math.PI; }, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+/* a damped spring, solved exactly for one step, so it moves the same at any frame rate. x is the distance from where it wants to be, v its speed */
+function spr(x, v, hz, z, dt) {
+  if (!(dt > 0)) return [x, v]; const w = TAU * hz;
+  if (z >= .999) { const e = Math.exp(-w * dt), c = v + w * x; return [(x + c * dt) * e, (v - w * c * dt) * e]; }
+  const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), co = Math.cos(wd * dt), si = Math.sin(wd * dt), B = (v + z * w * x) / wd;
+  return [e * (x * co + B * si), e * (-z * w * (x * co + B * si) + wd * (B * co - x * si))]; }
+/* the same spring chasing a point that moves in a straight line through the step. x: distance from where the point was at the start,
+   v: speed, vt: the point's speed. Returns the distance from where the point is at the end, and the speed */
+function sprM(x, v, vt, hz, z, dt) { if (!(dt > 0)) return [x, v]; const ss = -2 * z * vt / (TAU * hz), [f, fv] = spr(x - ss, v - vt, hz, z, dt); return [f + ss, fv + vt]; }
+/* how far a spring started with speed 1 goes before it turns back: to make a kick of a set size at any stiffness */
+const reachOf = (hz, z) => { const w = TAU * hz, s = Math.sqrt(1 - z * z), th = Math.atan2(s, z); return Math.exp(-z * th / s) / w; };
+/* 3 by 3 turns and frames, for the arm */
+const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; }, Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; }, Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
+const mm = (A, B) => [0, 1, 2].flatMap(i => [0, 1, 2].map(j => A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j])), mv = (A, p) => [A[0] * p[0] + A[1] * p[1] + A[2] * p[2], A[3] * p[0] + A[4] * p[1] + A[5] * p[2], A[6] * p[0] + A[7] * p[1] + A[8] * p[2]];
+const tv = (A, p) => [A[0] * p[0] + A[3] * p[1] + A[6] * p[2], A[1] * p[0] + A[4] * p[1] + A[7] * p[2], A[2] * p[0] + A[5] * p[1] + A[8] * p[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const child = (f, R, t) => ({ R: mm(f.R, R), t: add(f.t, mv(f.R, t)) });
+/* the hull leans about a point D.sprung above the street, not about the street: where the hull bone goes for a lean S */
+const sprungAt = (S, drop) => { const h = D.sprung; return [-S[2] * h, -S[5] * h, drop + h - S[8] * h]; };
+/* the whole chain, as gfx.js builds it: the object turned to hd, the hull (sinks by drop, tips by pitch and roll), turret, shoulder, elbow, wrist */
+function chain(q, x, y, z) {
+  const O = { R: Rz(q.hd), t: [x, y, z] }, S = mm(Ry(q.roll), Rx(q.pitch)), root = child(O, S, sprungAt(S, q.drop)), tur = child(root, Rz(q.yaw), [0, 0, 66]);
+  const sh = child(tur, Rx(q.sh), [0, 0, D.shoulder - 66]), el = child(sh, Rx(q.el), [0, q.up, 0]), wr = child(el, Rx(q.wr), [0, q.fo, 0]); return { root, tur, sh, el, wr }; }
+/* where everything is, from the joints: the same answer rig() gives for held poses, plus the hull's tilt */
+function rigOf(q, x, y, z, v = SR.use) { const FACE = VERS[v].face, c = chain(q, x, y, z), W = c.wr, at = p => add(W.t, mv(W.R, p)), dir = [W.R[1], W.R[4], W.R[7]];
+  const ring = at([0, FACE, 0]), ap = LENS.map(([lx, lz]) => { const p = at([lx, FACE, lz]); return { x: p[0], y: p[1], z: p[2], dir }; });
+  return { yaw: q.hd + q.yaw, pitch: q.sh + q.el + q.wr, ring, dir, ap, muzzle: at([0, D.head, 0]), shoulder: c.sh.t, elbow: c.el.t, wrist: W.t, reach: q.up + q.fo + D.head }; }
+/* plane coordinates of a held pose: how far forward and up from the shoulder the muzzle is, and the barrel's angle */
+const hvOf = (sh, el, wr, L1 = D.upper, L2 = D.fore) => { const a1 = sh * RAD, a2 = a1 + el * RAD, a3 = a2 + wr * RAD; return { h: L1 * Math.cos(a1) + L2 * Math.cos(a2) + D.head * Math.cos(a3), v: L1 * Math.sin(a1) + L2 * Math.sin(a2) + D.head * Math.sin(a3), p: a3 }; };
+const RELAX = hvOf(118, -133, 19), READY0 = hvOf(100, -120, 20), READY6 = hvOf(74, -102, 28), LOW = hvOf(34, -70, 40);
+const LIM = { sh: [-25 * RAD, 165 * RAD], el: [-172 * RAD, -6 * RAD], wr: [-95 * RAD, 95 * RAD] };
+/* IK. M: where the muzzle should be, in the world. pitch: the barrel's angle up from level. q: the hull (hd, pitch, roll, drop) and the last turret turn.
+   The turret turns to face M, then the wrist is put 88 behind M along the barrel and the two links reach it with the elbow folded up, as in idle.
+   Out of reach: the wrist is pulled back into reach (the muzzle stops short). Too close to the turret's axis: pushed out, so the turn never spins */
+function solve(q, M, pitch, x, y, z) {
+  const c = chain({ ...q, yaw: 0, sh: 0, el: 0, wr: 0 }, x, y, z), p = tv(c.root.R, [M[0] - c.root.t[0], M[1] - c.root.t[1], M[2] - c.root.t[2]]);
+  let h = Math.hypot(p[0], p[1]), yaw = q.yaw;
+  if (h > 1e-6) yaw = q.yaw + wrapA(Math.atan2(-p[0], p[1]) - q.yaw);
+  h = Math.max(h, 70); const v = p[2] - D.shoulder;
+  let wx = h - D.head * Math.cos(pitch), wz = v - D.head * Math.sin(pitch); const L1 = q.up, L2 = q.fo, far = L1 + L2 - 1, near = Math.abs(L1 - L2) + 45;
+  let d = Math.hypot(wx, wz); if (d > far || d < near) { const k = cl(d, near, far) / (d || 1); if (d < 1e-6) { wx = near; wz = 0; } else { wx *= k; wz *= k; } d = Math.hypot(wx, wz); }
+  let el = -Math.acos(cl((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1)); el = cl(el, ...LIM.el);
+  let sh = Math.atan2(wz, wx) - Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el)); sh = cl(sh, ...LIM.sh);
+  const wr = cl(pitch - sh - el, ...LIM.wr); return { yaw, sh, el, wr }; }
+/* deterministic numbers from a seed, for idle timing and the variety between shots */
+const hash = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+const seedOf = id => { let h = 7; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+const Z3 = () => [0, 0, 0];
+function make(id) { return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], rolls: 0 }; }
+function start(a, I) {
+  Object.assign(a, { reset: 0, x: I.x, y: I.y, vel: [0, 0], acc: [0, 0], hd: I.face, hdV: 0, trav: [0, 0], tY: I.face, tYV: 0, mods: [0, 1, 2, 3].map(() => ({ s: 0, goal: 0, f: 0, roll: 0 })), pitch: 0, pitchV: 0, roll: 0, rollV: 0, drop: 0, dropV: 0, k: (I.lit || 0) / 6, kV: 0,
+    c: I.tgt ? 1 : 0, cV: 0, rw: I.sen > 0 ? 1 : 0, rwV: 0, yaw: 0, P: null, PV: Z3(), r: Z3(), rV: Z3(), rho: 0, rhoV: 0, look: 0, lookV: 0, lean: 0, leanV: 0, tilt: 0, tiltV: 0, kicks: [], lastFire: -9, gap: 0,
+    Pw0: null, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
+}
+/* the idle mind: long stillness, then something to one side catches his eye, he turns to it, leans in, holds, and settles back */
+function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n * 17 + i);
+  if (!quiet) { Object.assign(m, { ph: 'rest', t: 0, dur: 1.2 + 1.5 * r(1), look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz * 1.3, z: .9 }); return; }
+  m.t += dt; if (m.t < m.dur) return; m.t = 0; m.n++;
+  if (m.ph === 'rest') { const side = r(2) < .5 ? -1 : 1; Object.assign(m, { ph: 'notice', dur: .35 + .5 * r(3), look: side * (22 + 40 * r(4)), lean: 0, tilt: 6 * r(5) - 2, hz: ANIM.idleHz * 1.6, z: .75 }); }
+  else if (m.ph === 'notice') { if (r(6) < .72) Object.assign(m, { ph: 'look', dur: .9 + 1.8 * r(7), look: m.look * (.85 + .3 * r(8)), lean: 9 + 13 * r(9), tilt: -10 + 14 * r(10), hz: ANIM.idleHz * .7, z: .85 }); else Object.assign(m, { ph: 'back', dur: .8, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .5 }); }
+  else if (m.ph === 'look') { if (r(11) < .3) Object.assign(m, { ph: 'look', dur: .7 + r(12), look: m.look + (r(13) - .5) * 24, lean: m.lean + 4, tilt: m.tilt + (r(14) - .5) * 8, hz: ANIM.idleHz * 1.2, z: .8 }); else Object.assign(m, { ph: 'back', dur: .9, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz * .9, z: .5 }); }
+  else Object.assign(m, { ph: 'rest', dur: 2.6 + 5.5 * r(15), look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 });
+}
+/* a basic attack left (the event servoshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
+   with the same target and kind are one shot seen twice */
+function fire(a, e, now) { if (a.reset || !a.rig) return null; const key = (e.emp ? 'q' : 'b') + (e.t && e.t.id != null ? e.t.id : e.t);
+  if (a.lastKey === key && now - a.lastFire < .03) return a.fired; a.lastKey = key;
+  if (now - a.lastFire < 1.5) a.gap = now - a.lastFire; a.lastFire = now; a.shots++;
+  const L = a.rig.ap[Math.max(0, Math.min(5, e.ap || 0))]; a.fired = { i: e.ap || 0, x: L.x, y: L.y, z: L.z, dir: a.rig.dir.slice(), t: now, emp: !!e.emp, mode: e.mode };
+  a.kicks.push({ emp: !!e.emp, used: e.used || 0, n: a.shots, t: now }); return a.fired; }
+/* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
+   sweep, E's turn in the world or null; sen, R left; dt, seconds of game time since the last picture */
+function step(a, I, dt) {
+  const A = ANIM; if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240) start(a, I);
+  dt = Math.max(0, dt);
+  /* speed from where he really is. It is filtered by a spring, whose own speed is the acceleration: smooth, and the same at any frame rate */
+  const mx = I.x - a.x, my = I.y - a.y; if (dt > 0) for (let i = 0; i < 2; i++) { const vm = (i ? my : mx) / dt; let e; [e, a.acc[i]] = spr(a.vel[i] - vm, a.acc[i], 6, 1, dt); a.vel[i] = vm + e; }
+  a.x = I.x; a.y = I.y; const sp = Math.hypot(a.vel[0], a.vel[1]), moving = sp > 40, fight = !!I.tgt && !I.sweep;
+  /* the chassis heading is its own: it follows travel that lasts, or turns slowly toward a target in a fight. Brief moves and reversals leave it */
+  if (dt > 0) { const kT = 1 - Math.exp(-dt / A.hdTravel); a.trav = [mix(a.trav[0], mx / dt, kT), mix(a.trav[1], my / dt, kT)]; }
+  let goal = a.hd, hz = A.hdHz;
+  if (fight) { const e = wrapA(Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y) - a.hd), b = A.hdBand * RAD; goal = a.hd + Math.sign(e) * Math.max(0, Math.abs(e) - b); hz = A.hdFight; }
+  else if (Math.hypot(a.trav[0], a.trav[1]) > A.hdSustain) goal = Math.atan2(-a.trav[0], a.trav[1]);
+  const hd0 = a.hd; { let e; [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt); const mr = A.hdRate * RAD; a.hdV = cl(a.hdV, -mr, mr); a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt); }
+  const dth = wrapA(a.hd - hd0), hm = hd0 + dth / 2, fw = [-Math.sin(hm), Math.cos(hm)], rt = [Math.cos(hm), Math.sin(hm)];
+  /* swerve modules: each wheel's travel is the chassis' travel plus the turn times where the wheel sits (v + w x r).
+     Each picks the steering, forward or backward, that turns it least, keeps it near standstill, and rolls with its real distance */
+  const dxL = mx * rt[0] + my * rt[1], dyL = mx * fw[0] + my * fw[1], rate = Math.PI / 2 / A.steerTime;
+  a.mods.forEach((m, i) => { const rx = (i % 2 ? 1 : -1) * D.track, ry = i < 2 ? 44 : -44, dx = dxL - dth * ry, dy = dyL + dth * rx;
+    if (dt > 0 && Math.hypot(dx, dy) / dt > A.steerHold) { let d = wrapA(Math.atan2(-dx, dy) + (m.f ? Math.PI : 0) - m.s); if (Math.abs(d) > Math.PI / 2 + A.steerHyst * RAD) { m.f ^= 1; d = wrapA(d + Math.PI); } m.goal = m.s + d; }
+    const e = m.goal - m.s; m.s += cl(e * (1 - Math.exp(-dt * 40)), -rate * dt, rate * dt);
+    m.roll -= (dx * -Math.sin(m.s) + dy * Math.cos(m.s)) / 25; });
+  /* suspension: the hull leans back when he speeds up, forward when he brakes, outward on the side he pushes toward. The wheels stay on the street */
+  const aL = a.acc[0] * fw[0] + a.acc[1] * fw[1], aS = a.acc[0] * rt[0] + a.acc[1] * rt[1], sg = 1.4e-3 * A.susp, sm = A.suspMax * .8;
+  const tP = cl(aL * sg, -sm, sm) * RAD, tR = cl(-aS * sg, -sm, sm) * RAD;
+  [a.pitch, a.pitchV] = spr(a.pitch - tP, a.pitchV, A.suspHz, A.suspZeta, dt); a.pitch += tP;
+  [a.roll, a.rollV] = spr(a.roll - tR, a.rollV, A.suspHz, A.suspZeta, dt); a.roll += tR;
+  /* out of fights the turret turns toward where he goes, round the side, never through the middle */
+  { let e; [e, a.tYV] = spr(wrapA(a.tY - I.face), a.tYV, A.turretHz, 1, dt); a.tY = I.face + e; }
+  /* emitters, R and combat as smooth weights */
+  [a.k, a.kV] = spr(a.k - (I.lit || 0) / 6, a.kV, 1.1, 1, dt); a.k += (I.lit || 0) / 6;
+  [a.rw, a.rwV] = spr(a.rw - (I.sen > 0 ? 1 : 0), a.rwV, 2.5, 1, dt); a.rw += I.sen > 0 ? 1 : 0;
+  [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, A.combatHz, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
+  const drop = -10 * rw;
+  /* idle glances, only when he stands still out of combat */
+  idleMind(a, dt, A.idle && !moving && c < .05 && !I.sweep && rw < .05);
+  const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
+  const q = { hd: a.hd, pitch: a.pitch, roll: a.roll, drop, yaw: a.yaw, up: D.upper, fo: D.fore };
+  /* E: the server's sweep comes first. The arm is straight out at 320 and turns with it; when it ends the springs start from there */
+  if (I.sweep) { const P = POSES2.e; Object.assign(q, { yaw: wrapA(I.sweep.g - a.hd), sh: 0, el: 0, wr: 0, up: P.up, fo: P.fo }); a.yaw = q.yaw;
+    const r = rigOf(q, I.x, I.y, I.z); a.P = r.muzzle.slice(); a.PV = Z3(); a.Pw0 = null; a.r = Z3(); a.rV = Z3(); a.rho = a.rhoV = 0; a.kicks.length = 0; return out(a, q, r, null); }
+  /* where the muzzle wants to be: a posture in the arm's plane, turned toward the target or the way he faces */
+  const relax = { h: RELAX.h + a.lean + 14 * k, v: RELAX.v - .4 * a.lean - 8 * k, p: RELAX.p + a.tilt * RAD }, ready = { h: mix(READY0.h, READY6.h, k), v: mix(READY0.v, READY6.v, k) };
+  let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); h = mix(h, LOW.h, rw); v = mix(v, LOW.v + 10, rw);
+  const zS = I.z + drop + D.shoulder, idleYaw = a.tY + a.look * RAD; let yawW = idleYaw;
+  if (I.tgt) { const tY = Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y); yawW = idleYaw + wrapA(tY - idleYaw) * c; }
+  const u = [-Math.sin(yawW), Math.cos(yawW)], Pw = [I.x + u[0] * h, I.y + u[1] * h, zS + v];
+  let pitch = mix(relax.p, LOW.p, rw); if (I.tgt) { const dh = Math.hypot(I.tgt[0] - Pw[0], I.tgt[1] - Pw[1]), ap = Math.atan2(I.tgt[2] - Pw[2], Math.max(60, dh)); pitch = mix(pitch, cl(ap, -.6, .5), c); }
+  /* the muzzle point, held in the world by springs: along the aim and up and down it is soft (the chicken head), sideways tighter so the aim stays true */
+  if (!a.P) { a.P = Pw.slice(); a.PV = Z3(); }
+  if (!A.stab) { a.P = Pw.slice(); a.PV = Z3(); }
+  else { const ul = [-u[1], u[0]], P0 = a.Pw0 || Pw, e = [a.P[0] - P0[0], a.P[1] - P0[1], a.P[2] - P0[2]], ev = a.PV, pv = dt > 0 ? [(Pw[0] - P0[0]) / dt, (Pw[1] - P0[1]) / dt, (Pw[2] - P0[2]) / dt] : Z3(), hzR = mix(A.followHz, A.stabHz, c), hzL = mix(A.followHz, mix(A.aimHz0, A.aimHz6, k), c), zz = mix(A.followZeta, A.stabZeta, c), d2 = (p, w) => p[0] * w[0] + p[1] * w[1];
+    let [er, vr] = sprM(d2(e, u), d2(ev, u), d2(pv, u), hzR, zz, dt), [el, vl] = sprM(d2(e, ul), d2(ev, ul), d2(pv, ul), hzL, zz, dt), [ez, vz] = sprM(e[2], ev[2], pv[2], hzR, zz, dt);
+    const n = Math.hypot(er, el, ez); if (n > A.stabMax) { const s = A.stabMax / n; er *= s; el *= s; ez *= s; }
+    a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez]; a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz]; }
+  a.Pw0 = Pw;
+  /* recoil: each shot kicks a spring back along the barrel, a little up and a little sideways, then it settles faster when he shoots faster */
+  const lit = I.lit || 0, every = cl(Math.min(a.gap > 0 && I.t - a.lastFire < 1.5 ? a.gap : 9, 1 / Math.min(2.5, .85 + .275 * lit)), .2, .8), kz = A.kickZeta, khz = 3 / (kz * A.settle * every) / TAU, g = 1 / reachOf(khz, kz);
+  /* each kick starts at its own time inside this step, so the motion is the same at any frame rate */
+  const run = h => { for (let i = 0; i < 3; i++) [a.r[i], a.rV[i]] = spr(a.r[i], a.rV[i], khz, kz, h); [a.rho, a.rhoV] = spr(a.rho, a.rhoV, khz, kz, h); };
+  let tc = I.t - dt; a.kicks.sort((p, q2) => p.t - q2.t);
+  for (const s of a.kicks) { const tk = cl(s.t, tc, I.t); run(tk - tc); tc = tk; const r = j => hash(a.seed + s.n * 31 + j), big = (s.emp ? A.kickQ + .06 * s.used : 1) * (.85 + .3 * r(1)), d = a.rig ? a.rig.dir : [u[0], u[1], 0], side = [-u[1], u[0], 0], sd = (r(2) < .5 ? -1 : 1) * (.4 + .6 * r(3)), K = A.kick * big;
+    for (let i = 0; i < 3; i++) a.rV[i] += g * K * (-d[i] + [0, 0, 1][i] * A.kickUp * (.7 + .6 * r(4)) + side[i] * A.kickSide * sd);
+    a.rhoV += g * A.kickPitch * RAD * big * (.8 + .4 * r(5)); }
+  a.kicks.length = 0; run(I.t - tc);
+  const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
+  return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }); }
+function out(a, q, r, dbg) { a.q = q; a.rig = r; const W = -q.drop;
+  const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0] };
+  const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
+  ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; if (SR.use === 'a') bones['wheel' + w] = [m.roll / RAD, 0, m.s / RAD, 0, 0, W]; else { bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; } });
+  return { hd: a.hd, bones, rig: r, dbg }; }
+const SA = root.ServoAnim = { ANIM, step, fire, make, solve, rigOf, spr, hvOf, LIM, wrapA };
 const SR = root.ServoRig = { D, C, INK, VERS, use: 'c', lenses, bones, rig, poses: () => VERS[SR.use].poses, body: v => VERS[v || SR.use].body() };
 })(typeof window !== 'undefined' ? window : globalThis);

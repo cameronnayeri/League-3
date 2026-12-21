@@ -122,10 +122,29 @@ window.Show = c => {
     put(me, x0, y0); Object.assign(me, { fx: 1, fy: 0, order: null, path: null });
     put(dummy, x0 + 440, y0); dummy.post = { x: dummy.x, y: dummy.y };
     for (const [name, dx, dy, walk, key] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -280, 0, 'smokey'], ['Right', 0, 280, 0, 'snorkel'], ['Field', 200, 250], ['Walker', 300, -330, 1]]) {
-      const u = c.w.hack.dummy(x0 + dx, y0 + dy, key || 'eon'); // two other champions on the sides, to see his size beside them u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u });
+      const u = c.w.hack.dummy(x0 + dx, y0 + dy, key || 'eon'); u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u }); // Left and Right are other champions, to see his size beside them
     }
     c.w.zones.length = c.w.shots.length = 0;
   }
+  /* Servo's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
+  const ANIM0 = { ...ServoAnim.ANIM }, ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
+    ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
+    ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05]];
+  let script = null;
+  const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
+  function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
+  const fired = () => (c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1;
+  const SCRIPTS = {
+    'Drive, strafe, reverse, turn': () => { scene(0); const L = [[.3, () => at(380, 0)], [1.8, () => at(100, 0)], [3, () => at(100, 330)], [4.3, () => at(100, 0)], [5.5, () => at(330, 230)]];
+      for (let i = 0; i < 6; i++) L.push([6.8 + i * .25, () => at(i % 2 ? 330 : 250, 230)]); L.push([8.6, () => at(-420, -300)]); return L; },
+    'Ramp to six, then keep firing': () => { scene(0); return [[.3, () => hit(dummy)]]; },
+    'Orb walk around the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 24; i++) { const a = Math.PI + .3 * Math.sin(i * .7) + (i % 2 ? .22 : -.22), r = 400; L.push([.5 + i * .4, () => c.w.send('me', { k: 'move', x: dummy.x + Math.cos(a) * r, y: dummy.y + Math.sin(a) * r + (i % 4 < 2 ? 60 : -60) })], [.5 + i * .4 + .22, () => hit(dummy)]); } return L; },
+    'Strafe while firing': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 20; i++) L.push([.5 + i * .4, () => at(0, i % 6 < 3 ? 50 + 50 * (i % 3) : 150 - 50 * (i % 3))], [.5 + i * .4 + .22, () => hit(dummy)]); return L; },
+    'Attack, then Q at once': () => { scene(6); let n0 = -1; return [[.3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }]]; },
+    'Switch targets, then rest': () => { scene(3); const left = extra.find(d => d.name === 'Left').u, right = extra.find(d => d.name === 'Right').u; return [[.3, () => hit(dummy)], [2.6, () => hit(left)], [4.9, () => hit(right)], [7.2, () => at(-80, 0)]]; },
+  };
+  function run(n) { hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
+  function tickScript() { if (!script) return; const t = c.w.t - script.t0; for (const e of script.list) { if (e.done) continue; if (Array.isArray(e.w) ? e.w[0]() : t >= e.w) { e.done = 1; e.f(); } } if (script.list.every(e => e.done)) script = null; }
   const named = id => id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
   function drawServo() {
     servo.replaceChildren();
@@ -140,6 +159,11 @@ window.Show = c => {
       kit.btn('No items', () => { me().items.length = 0; c.w.refresh(me()); }),
       kit.btn('Reach rings on or off', () => { rings = !rings; }),
       read,
+      el('h3', '', 'Animation'),
+      ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
+      ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
+      el('h3', '', 'Scripted moves'),
+      ...Object.keys(SCRIPTS).map(n => kit.btn(n, () => run(n))),
       el('h3', '', 'Model version'), seg(Object.entries(ServoRig.VERS).map(([k, v]) => [k, v.name]), () => ServoRig.use, v => { ServoRig.use = v; }),
       el('h3', '', 'Model pose'), seg([['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']], () => me().servoPose || '', v => { me().servoPose = v || null; }),
       el('h3', '', 'Lit lenses'), seg([[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])], () => me().servoLit ?? -1, v => { me().servoLit = v < 0 ? null : v; })); // only the picture: the rules never see these
@@ -174,7 +198,7 @@ window.Show = c => {
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
   return { take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
-    readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
+    tickScript(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
