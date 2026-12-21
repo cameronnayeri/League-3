@@ -141,7 +141,7 @@ function create(renderer) {
   const NAMES = 'uTime uLen uHeadW uCapLen uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOvalMid uOvalPoint uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uAfter uErodeBy uAgeWobble uHeadLen uTransAmt uTailFade uBridge uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross'.split(' ');
   const CNAMES = [['uDarkColour', 'darkColour'], ['uTailColour', 'tailColour'], ['uBodyColour', 'bodyColour'], ['uHeadColour', 'headColour'], ['uBrightColour', 'brightColour'], ['uCoreColour', 'coreColour'], ['uTransColour', 'transitionColour']];
   /* pools: made once, reused */
-  const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0;
+  const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0, clock = 0;
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
   const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
@@ -167,7 +167,7 @@ function create(renderer) {
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */
     draw(camera, dt) {
-      const t = performance.now() / 1000;
+      const t = (clock += dt); // the effect's own time, at the game's speed
       for (const [key, b] of live) { if (!b.seen) { b.after += dt; if (b.after > Math.max(Q.erodeBy, Q.headFade)) { b.on = false; live.delete(key); continue; } } b.seen = false;
         const run = Math.max(0, (b.ran - Q.deathFrom) / Math.max(.01, 1 - Q.deathFrom)); b.death = Math.min(1, Math.max(run, b.after / Math.max(.01, Q.headFade))); }
       for (const f of flashes) if (f.on && (f.t += dt) > (f.kind === 'land' ? Q.landTime : Q.releaseTime)) f.on = false;

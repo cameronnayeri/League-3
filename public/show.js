@@ -10,7 +10,7 @@ window.Show = c => {
   const MOVES = [['run', 'Run'], ['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'All']];
   const LONG = { run: 4.4, a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
   const street = { x: c.w.map.pad0.x + 620, y: 0 }; // the open square in front of the fountain
-  let dummy = null, start = 0, done = 0, turn = 0, now = 'q';
+  let dummy = null, start = 0, done = 0, turn = 0, now = 'q', extra = [], rings = false;
 
   for (const a of ['waves', 'jungle', 'towers']) c.ask({ k: 'pt', a, v: false });
   c.ask({ k: 'pt', a: 'fog', v: true });
@@ -19,6 +19,8 @@ window.Show = c => {
   function ready() {
     const me = c.me;
     if (dummy) c.w.leave(dummy);
+    for (const d of extra) c.w.leave(d.u);
+    extra = [];
     c.ask({ k: 'pt', a: 'level', n: 18 });
     c.ask({ k: 'pt', a: 'god', v: true });
     for (let i = 0; i < 18; i++) for (const k of 'rqwe') if (c.w.canRank(me, k)) { me.pts--; me.rank[k]++; }
@@ -109,17 +111,55 @@ window.Show = c => {
     layers.append(kit.btn('Put back the approved look', () => { Vfx.reset(); drawLayers(); }));
   }
 
+  /* ---------- Servo: a test layout, controls and what the rules are doing ---------- */
+  const servo = el('div', 'layers'), read = el('pre', 'mut');
+  read.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
+  function layout() { // a line to shoot through, one on each side for the arm, one to knock into a Q field, one that walks
+    hand(true);
+    for (const d of extra) c.w.leave(d.u);
+    extra = [];
+    const me = c.me, x0 = street.x, y0 = street.y;
+    put(me, x0, y0); Object.assign(me, { fx: 1, fy: 0, order: null, path: null });
+    put(dummy, x0 + 440, y0); dummy.post = { x: dummy.x, y: dummy.y };
+    for (const [name, dx, dy, walk] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -200], ['Right', 0, 200], ['Field', 170, 190], ['Walker', 300, -330, 1]]) {
+      const u = c.w.hack.dummy(x0 + dx, y0 + dy, 'eon'); u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u });
+    }
+    c.w.zones.length = c.w.shots.length = 0;
+  }
+  const named = id => id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
+  function drawServo() {
+    servo.replaceChildren();
+    if (c.me.key !== 'servo') return;
+    const me = () => c.me, emit = n => () => { Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 }); };
+    servo.append(el('h3', '', 'Testing'),
+      kit.btn('Test layout', layout),
+      kit.btn('Attack the target', () => { hand(true); c.w.send('me', { k: 'attack', id: dummy.id }); }),
+      kit.btn('Emitters 0', emit(0)), kit.btn('Emitters 6', emit(6)),
+      kit.btn('Cooldowns back', () => { for (const k of 'qwer') me().cd[k] = 0; }),
+      kit.btn('Add an attack speed item', () => { if (me().items.length < 6) { me().items.push('gloves'); c.w.refresh(me()); } }),
+      kit.btn('No items', () => { me().items.length = 0; c.w.refresh(me()); }),
+      kit.btn('Reach rings on or off', () => { rings = !rings; }),
+      read);
+  }
+  function readout() {
+    const u = c.me; if (u.key !== 'servo' || !read.isConnected) return;
+    const log = u.log || [], gaps = log.slice(1).map((q, i) => Math.round((q.t - log[i].t) * 1000));
+    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.wArm ? `, W ready with ${u.wN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
+      `Last shots, ms apart: ${gaps.join(' ') || 'none yet'}`, `Their damage: ${log.map(q => q.d + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` W${q.emp}` : '')).join(' ') || 'none yet'}`,
+      `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
+  }
   const how = el('p', 'mut');
   paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below cast once at the dummy.' : 'The move you pick repeats. Click or tap the ground, or press a key, to take over.'; });
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
   paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
-    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); }, 'faces'),
+    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); }, 'faces'),
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    servo,
     layers,
     ...kit.out);
   box.append(top, body);
@@ -127,9 +167,11 @@ window.Show = c => {
   for (const f of paints) f();
   ready();
   drawLayers();
+  drawServo();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { take() { hand(true); }, step() {
+  return { take() { hand(true); }, rings: () => !rings || c.me.key !== 'servo' ? [] : [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']], step() {
+    readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
