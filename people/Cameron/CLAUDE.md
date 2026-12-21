@@ -65,6 +65,10 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 - `look.snap` skips that much of a basic attack's wind up in the move, so his punch comes at once.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 
+## Nue's effects
+
+- In `world.js` with his lightning (`nue(e)`, `nuing()`), settings in Effects under Nue: bite (blood drops spurting the way he bit, a splat, a dark stain on the street), screech (wavy red rings in pieces racing out to the W edge, lines out of his mouth), lunge claws (three glowing claw streaks along his Q dash), thunderfall (a lightning trail following him through the air on his R leap, one big bolt, a crater, a blue shockwave and dust clouds bursting out from the middle). His E dust clouds also burst out from the middle (`outward()`).
+
 ## Nue's files
 
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
@@ -86,6 +90,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's effects: his bite spurts blood and leaves a stain, his screech sends wavy red rings in pieces out to the edge, his Q leaves three claw streaks along the lunge, his E dust bursts out from the middle, and his R leap trails lightning, then lands as one big bolt with a crater, a shockwave and dust. Settings in Effects under Nue
 - 2026-12-21: Nue: his basic attacks are heavy overhead claw slams (rears up, slams one arm down), quicker, with sparks, dust and a little shake when they land. If his Q hits nobody he slides on 150 units and skids to a stop, braced back (Q slide when it misses, in Numbers). His hands land one after the other when he runs
 - 2026-12-21: Nue's E wind up: the tail straightens into a pole, leans back with a shake, then swings forward over his body in an arch into the slam, and goes back the same way after the hold. The mark on the street is Cameron's simple crack picture (public/assets/fx/sting.png) instead of the detailed crater
 - 2026-12-21: Nue's spikes are fixed: every spike is closed at the bottom and rooted under the fur where it meets his body, so none float or show an open end. The big one starts on his upper back right behind his head and is narrower. The small crown spikes are gone. Spikes are rounder so they read as spikes from every side
