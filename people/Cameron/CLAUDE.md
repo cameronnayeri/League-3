@@ -72,7 +72,7 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 ## Nue's files
 
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
-- `rig.py` also raises his face (`FACE_UP`), cuts off the old lumpy tail and puts a smooth tube of even thickness in its place (`TAIL_R`), and adds the anime spikes down his head and back (`SPIKES`: where, which way, how long, which bone). `paint.py` paints patches into empty corners of the texture for them: cream fur for the tail and `heat` for the spikes, which runs from fur color through dark red and light pink to white at the tip.
+- `rig.py` also raises his face (`FACE_UP`), cuts off the old lumpy tail and puts a smooth tube of even thickness in its place (`TAIL_R`), and adds the anime spikes down his head and back (`SPIKES`: where, which way, how long, which bone). `paint.py` paints patches into empty corners of the texture for them: cream fur for the tail and `heat` for the spikes, which is plain fur color now (the old glowing tips are noted in `paint.py` if they come back).
 - The raw Tripo export is on nobody's GitHub. To build him again, put it in `people/Cameron/art/nue/` as `monkey.fbx`, with its `.fbm` texture folder next to it.
 
 ## Clobber's files
