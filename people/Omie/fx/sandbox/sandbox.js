@@ -103,7 +103,9 @@ const b = S.bolt, gS = gui.addFolder('Bolt shape'), gB = gui.addFolder('Bolt ins
 gS.add(b, 'length', 60, 800, 1).name('Length'); gS.add(b, 'headWidth', 4, 80, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 60, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
 gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Softness'); gS.add(b, 'height', 0, 250, 1).name('Height above ground');
 gB.add(b, 'swirlPicture', PICTURES).name('Swirl picture'); gB.add(b, 'streakPicture', PICTURES).name('Streak picture'); gB.add(b, 'swirlSize', 10, 800, 1).name('Swirl size'); gB.add(b, 'swirlSpeed', 0, 6, .01).name('Swirl speed'); gB.add(b, 'swirlStrength', 0, 1.5, .01).name('Swirl strength');
-gB.add(b, 'coreSize', .05, 1, .01).name('Core size'); gB.add(b, 'coreBrightness', 0, 5, .01).name('Core brightness'); gB.add(b, 'brightness', 0, 8, .01).name('Overall brightness');
+const gT = gui.addFolder('Bolt strands'); gT.add(b, 'strands', 0, 5, 1).name('Strands'); gT.add(b, 'strandWave', 40, 800, 1).name('Twist length'); gT.add(b, 'strandTwist', 0, 15, .1).name('Twist speed');
+gT.add(b, 'strandSpread', 0, 1, .01).name('Strand spread'); gT.add(b, 'strandThickness', .03, .6, .01).name('Strand thickness'); gT.add(b, 'strandWobble', 0, 1.5, .01).name('Strand wobble'); gT.add(b, 'strandBrightness', 0, 3, .01).name('Strand brightness');
+gB.add(b, 'bodyAmount', 0, 2, .01).name('Cloudy body amount'); gB.add(b, 'headGlow', 0, 3, .01).name('Head glow'); gB.add(b, 'coreSize', .05, 1, .01).name('Core size'); gB.add(b, 'coreBrightness', 0, 5, .01).name('Core brightness'); gB.add(b, 'brightness', 0, 8, .01).name('Overall brightness');
 gC.addColor(b, 'edgeColour').name('Edge colour'); gC.addColor(b, 'midColour').name('Middle colour'); gC.addColor(b, 'brightColour').name('Bright colour'); gC.addColor(b, 'coreColour').name('Core colour');
 gC.add(b, 'banding').name('Banding'); gC.add(b, 'bands', 2, 10, 1).name('Band count');
 gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');

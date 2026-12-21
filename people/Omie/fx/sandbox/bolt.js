@@ -6,7 +6,7 @@ export const BOLT = { // the sliders, with their starting values
   length: 330, headWidth: 44, tailWidth: 28, capLength: .22, taper: .7, softness: .6,
   swirlSize: 70, swirlSpeed: 1.6, swirlStrength: .35, coreSize: .4, coreBrightness: 1.0, brightness: 1.8,
   edgeColour: '#0b4f74', midColour: '#1fb6c8', brightColour: '#9ff3ff', coreColour: '#ffffff',
-  swirlPicture: 'Noise4', streakPicture: 'Aura', banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
+  headGlow: 0, strands: 3, strandWave: 220, strandTwist: 4, strandSpread: .55, strandThickness: .2, strandWobble: .5, strandBrightness: 1, bodyAmount: .5, swirlPicture: 'Noise4', streakPicture: 'Aura', banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
   lightColour: '#3fc8ff', light: 12, lightReach: 900, groundGlow: .6, groundLength: 520, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 
@@ -14,6 +14,8 @@ const VERT = 'varying vec2 vUv; varying float vViewZ; void main() { vUv = uv; ve
 const FRAG = `
 uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar, uMeet;
 varying float vViewZ;
+uniform float uHeadGlow;
+uniform float uStrands, uWave, uTwist, uAmp, uThick, uWobble, uStrandBright, uBodyAmt;
 uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uSwirlSize, uSwirlSpeed, uSwirlStrength, uCoreSize, uCoreBright, uBright, uBands, uErode, uDeath, uQuadW, uPad;
 uniform vec3 uC0, uC1, uC2, uC3; uniform vec4 uStops; uniform sampler2D uNoiseA, uNoiseB, uStreak;
 varying vec2 vUv;
@@ -35,7 +37,18 @@ void main() {
   float n2 = texture2D(uStreak, vec2(p.y * 0.5, p.x * 0.25 + uTime * uSwirlSpeed * 0.8) + (n1 - 0.5) * uSwirlStrength).r;
   float body = (0.55 * n1 + 0.65 * n2) * (1.0 - d * d);
   float core = exp(-pow(d / max(uCoreSize, 0.01), 2.0)) * smoothstep(0.15, 0.95, x) * uCoreBright;
-  float b = mask * (body + core);
+  /* twisting strands: like a rope seen from the side, each one a wave that turns as it flies, dimmer when it is behind */
+  float strands = 0.0;
+  for (int i = 0; i < 5; i++) { if (float(i) >= uStrands) break;
+    float ph = 6.2832 * (x * uLen / uWave - uTwist * uTime) + float(i) * 6.2832 / uStrands;
+    float wob = texture2D(uNoiseB, vec2(x * uLen / uWave * 0.35 - uTime * uTwist * 0.6, 0.13 + float(i) * 0.29)).r - 0.5;
+    float yc = w * (uAmp * sin(ph) + wob * uWobble);
+    float s = exp(-pow((y - yc) / max(w * uThick, 0.5), 2.0));
+    strands += s * (0.45 + 0.55 * (0.5 + 0.5 * cos(ph))); }
+  /* the head: a soft bright oval inside the cap, in front of the strands */
+  float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
+  float head = exp(-(hx * hx + hy * hy) * 1.6) * uHeadGlow;
+  float b = mask * (body * uBodyAmt + strands * uStrandBright * (1.0 - smoothstep(0.6, 1.0, head / max(uHeadGlow, 0.001))) + core) + head * shapeMask(d, uSoft);
   float e = uErode * pow(1.0 - x, 2.0) + uDeath * 1.2;
   b *= erode(texture2D(uNoiseA, p * 0.7 + vec2(uTime * 0.3, 0.0)).r, e, 0.08);
   vec3 c = colourRamp(clamp(b, 0.0, 1.0), uC0, uC1, uC2, uC3, uStops, uBands);
@@ -47,7 +60,7 @@ export const PICTURES = ['Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
   const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png')));
-  const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
+  const U = { uHeadGlow: { value: 0 }, uStrands: { value: 3 }, uWave: { value: 200 }, uTwist: { value: 3 }, uAmp: { value: .6 }, uThick: { value: .18 }, uWobble: { value: .5 }, uStrandBright: { value: 1 }, uBodyAmt: { value: 1 }, uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
     ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uSwirlSize uSwirlSpeed uSwirlStrength uCoreSize uCoreBright uBright uBands uErode uDeath uQuadW'.split(' ').map(k => [k, { value: 0 }])),
     uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -57,7 +70,7 @@ export async function makeBolt() {
   function place(B, at, age, death, camera, t) {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uSwirlSize: B.swirlSize, uSwirlSpeed: B.swirlSpeed, uSwirlStrength: B.swirlStrength,
-      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t, uMeet: B.meetSoftness };
+      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uHeadGlow: B.headGlow, uStrands: B.strands, uWave: B.strandWave, uTwist: B.strandTwist, uAmp: B.strandSpread, uThick: B.strandThickness, uWobble: B.strandWobble, uStrandBright: B.strandBrightness, uBodyAmt: B.bodyAmount, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t, uMeet: B.meetSoftness };
     for (const k in set) U[k].value = set[k]; U.uNoiseA.value = tex(B.swirlPicture); U.uStreak.value = tex(B.streakPicture);
     U.uC0.value.set(B.edgeColour); U.uC1.value.set(B.midColour); U.uC2.value.set(B.brightColour); U.uC3.value.set(B.coreColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
