@@ -95,7 +95,7 @@ function body2(shade) {
     slab('root', 'y', [0, 0, 27], 50, 24, 138, 7, 4, 'g2'), // narrow, so a wheel turned sideways clears it
     slab('root', 'y', [44, 0, 34], 10, 22, 34, 3, 2, 'g'), slab('root', 'y', [-44, 0, 34], 10, 22, 34, 3, 2, 'g'),
     /* the deck between the fenders, and the rear block */
-    slab('root', 'y', [0, -4, 52], 62, 22, 120, 8, 4, 'h'), // 62 wide (was 74), so the fenders turn clear of it
+    slab('root', 'y', [0, -4, 52], 60, 22, 120, 8, 4, 'h'), // 60 wide (was 74), so the fenders turn clear of it
     slab('root', 'y', [0, -60, 50], 62, 30, 26, 7, 4, 'h'),
     /* the rear housing: a graphite box on top, its back face darker */
     slab('root', 'y', [0, -55, 72], 54, 18, 30, 5, 3, 'g'),
@@ -112,10 +112,13 @@ function body2(shade) {
     parts.push(round(b, 'x', [0, 0, 0], [[-11, 20], [-8.5, 25], [8.5, 25], [11, 20]], 'm', 14),
       round(b, 'x', [sx * 11, 0, 0], [[0, 13], [sx * 2, 11]], 'g', 10), round(b, 'x', [sx * 12.5, 0, 0], [[0, 5], [sx * 1.5, 4]], 'd', 8),
       ...[0, 1, 2].map(i => ({ bone: b, s: 'box', at: [sx * 12.6, 0, 0], size: [1.5, 3.2, 21], rot: [i * 60, 0, 0], c: 'h2' })),
-      { bone: b, s: 'box', at: [0, 0, 24.2], size: [23, 7, 2.2], c: 'g2' },
-      plate(st, 'x', [0, 0, 22], fender(front).map(([y, z]) => [y * .9, z]), 22, 3.5, 'h'),
-      round(st, 'z', [-sx * 7, 0, 31], [[0, 9], [6, 9], [8, 7]], 'g', 10),
-      slab('root', 'x', [sx * (D.track + 20) / 2, yc, 55], 8, 8, D.track - 24, 2, 1.5, 'g2')); }
+      /* a tread block, inside the tread's width so it never shows past the tire's sides */
+      { bone: b, s: 'box', at: [0, 0, 24.4], size: [15, 7, 2.2], c: 'g2' },
+      /* the fender is wider than the tire, so the tire stays inside it, and low enough for the turret base to pass over it in R */
+      plate(st, 'x', [0, 0, 22], fender(front).map(([y, z]) => [y * .85, -8 + (z + 10) * 16 / 23]), 28, 2, 'h'),
+      /* the steering knuckle on the turning axis, and the arm that joins it to the hull (link: they are meant to meet) */
+      round(st, 'z', [0, 0, 32.5], [[0, 10.5], [3, 10.5], [4.5, 9]], 'g', 12, { link: 1 }), round(st, 'z', [0, 0, 36], [[0, 8], [13, 8], [15, 6.5]], 'g', 12, { link: 1 }),
+      slab('root', 'x', [sx * (D.track + 18) / 2, yc, 68], 12, 8, D.track - 18, 2.5, 1.5, 'g2', { link: 1 })); } // the arm runs above the fenders to the post
   parts.push(
     /* the yoke: two shaped cheeks on the turret, ivory caps over the shoulder pivot */
     ...[1, -1].flatMap(sx => [plate('turret', 'x', [sx * 27, 0, 22], [[-22, -14], [22, -14], [27, -4], [27, 12], [17, 26], [-17, 26], [-27, 12], [-27, -4]], 12, 3, 'h'), ...cap('turret', sx * 33, 0, 26, 24, sx)]),
@@ -162,7 +165,7 @@ const POSES2 = {
   idle: { yaw: 0, sh: 118, el: -133, wr: 19, up: D.upper, fo: D.fore, drop: 0 },
   aim: { yaw: 0, sh: 45, el: -65, wr: 20, up: D.upper, fo: D.fore, drop: 0 },
   e: { yaw: 0, sh: 0, el: 0, wr: 0, up: 116, fo: 116, drop: 0 },
-  r: { yaw: 0, sh: 34, el: -70, wr: 40, up: D.upper, fo: D.fore, drop: -10 },
+  r: { yaw: 0, sh: 34, el: -70, wr: 40, up: D.upper, fo: D.fore, drop: -6 }, // sinks 6 on its springs (was 10), so the turret base stays clear of the fenders
 };
 
 /* the lenses, as one ring. lit: how many are on, lens 0 first */
@@ -217,6 +220,7 @@ const ANIM = {
   hdFight: .3, hdBand: 15, hdRate: 150,      // in a fight it turns slowly toward the target, letting this many degrees go; most degrees a second it ever turns
   turretHz: 2.6,                             // out of fights the turret turns toward where he goes
   susp: 1, suspHz: 2.4, suspZeta: .45, suspMax: 3.5, // suspension: strength, spring, the most degrees the hull leans
+  rDrop: 6, rBrace: .4,                      // R: how far the hull sinks, and the share of its lean it keeps (braced)
   combatHz: 1.4, hold: 2.6,                  // blend into combat, and seconds he keeps tracking after the last shot
   idleHz: 3.2,                               // idle glances
 };
@@ -323,7 +327,7 @@ function step(a, I, dt) {
   [a.k, a.kV] = spr(a.k - (I.lit || 0) / 6, a.kV, 1.1, 1, dt); a.k += (I.lit || 0) / 6;
   [a.rw, a.rwV] = spr(a.rw - (I.sen > 0 ? 1 : 0), a.rwV, 2.5, 1, dt); a.rw += I.sen > 0 ? 1 : 0;
   [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, A.combatHz, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
-  const drop = -10 * rw;
+  const drop = -A.rDrop * rw;
   /* idle glances, only when he stands still out of combat */
   idleMind(a, dt, A.idle && !moving && c < .05 && !I.sweep && rw < .05);
   const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
