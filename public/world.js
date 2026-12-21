@@ -102,8 +102,8 @@ jetFx('rs', 'Snorkel R sprays', { ...BLUE, wide: 7, core: .4, glowW: 2.1, glowS:
   flakes: 1.5, flakeSize: .8, flakeOut: .8, flakeLife: .3, drops: .3, dropSize: 1.3, dropFly: 1.5, mDrops: 50, mGlow: 140, hDrops: 0, hUp: .6, hGlow: 0, tight: .9, wet: 0, wetW: 20, wetDark: .45, wetShine: .4, wetRag: .5, puddle: 0, puddleLife: 2 });
 fx('Snorkel R sprays: the blast', [['rs.streaks', 'Streaks in the wide first shot', 16, 1, 60, 1, ''], ['rs.second', 'Streaks in the second shot, times the first', .6, .1, 2, .05, ' x'], ['rs.time', 'How long they fly', .26, .05, 1.5, .01, ' s'], ['rs.reach', 'Shortest reach, times the range', .5, 0, 1, .01, ' x'],
   ['rs.fan', 'Wet fan on the ground stays', 2.2, 0, 10, .1, ' s'], ['rs.fanDark', 'How dark the fan is', .3, 0, 1, .01, ' x'], ['rs.fanRag', 'Ragged fan edge', .5, 0, 1, .01, ' x']]);
-jetFx('r', 'Snorkel R sniper shot', { ...BLUE, puddle: 0, puddleLife: 2, wide: 15, core: .5, glowW: 2.3, glowS: .55, bright: 1.15, trail: 1500, hold: .6, curve: 1.2, wob: .04, z: 105, fade: .32, bulb: 34, bLong: 2.4, bwob: .2, headLen: 1000, headW: 66, headS: .95,
-  flakes: 3.5, flakeSize: 1, flakeOut: 1, flakeLife: .38, drops: 1, dropSize: 2.1, dropFly: 1.8, mDrops: 46, mGlow: 130, hDrops: 70, hUp: .8, hGlow: 120, tight: .9, wet: 2.6, wetW: 38, wetDark: .5, wetShine: .5, wetRag: .45 });
+jetFx('r', 'Snorkel R sniper shot', { ...BLUE, puddle: 0, puddleLife: 2, wide: 5.5, core: .5, glowW: 2.3, glowS: .55, bright: 1.15, trail: 2000, hold: .6, curve: 1.2, wob: .14, z: 105, fade: .32, bulb: 34, bLong: 4.8, bwob: .31, headLen: 2180, headW: 93, headS: .95,
+  flakes: 19.3, flakeSize: .4, flakeOut: 1, flakeLife: 1.17, drops: 1, dropSize: 1.25, dropFly: 3.5, mDrops: 72, mGlow: 252, hDrops: 104, hUp: 1.3, hGlow: 219, tight: .9, wet: 2.6, wetW: 38, wetDark: .5, wetShine: .5, wetRag: .45 });
 fx('Whole game', [['game.shake', 'Screen shake', 1, 0, 3, .05, ' x']]);
 
 /* ---------- Snorkel's water jets (Q, and the sniper shot of her R): a glowing line that shoots out of the gun with a fade trailing behind the front, a bulb of water at the front with a glow streaking back from it ----------
