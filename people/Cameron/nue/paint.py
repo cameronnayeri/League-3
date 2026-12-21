@@ -17,12 +17,18 @@ out=cv2.inpaint(work,(mark*255).astype(np.uint8),5,cv2.INPAINT_TELEA)
 R=C.copy(); R[mark]=out[mark]; T[y0:y1,x0:x1]=R
 # two flat patches in empty corners of the texture, for the new tail and spikes: cream fur, and light pink for the glowing spike tips
 import json
-PATCH={'cream':[66,5,98,37],'pink':[188,5,220,37]}   # x0, y0, x1, y1 in pixels
+PATCH={'cream':[66,5,98,37],'pink':[188,5,220,37],'heat':[590,3,606,39]}   # x0, y0, x1, y1 in pixels
 x0,y0,x1,y1=PATCH['cream']
 for y in range(y0,y1):
   for x in range(x0,x1): k=(y-y0)/(y1-y0); T[y,x]=np.array([228,218,172])*(1-k)+np.array([206,194,148])*k   # lighter at the top
 x0,y0,x1,y1=PATCH['pink']
 for y in range(y0,y1):
   for x in range(x0,x1): k=(y-y0)/(y1-y0); T[y,x]=np.array([255,236,242])*(1-k)+np.array([255,176,200])*k   # near white at the very tip, pink lower down
+# the spikes' heat: from the fur color at the bottom, through dark red and light pink, to white at the very top
+x0,y0,x1,y1=PATCH['heat']; STOPS=[(0,(220,210,165)),(.42,(220,210,165)),(.6,(150,32,44)),(.78,(255,165,188)),(.93,(255,246,248)),(1,(255,255,255))]
+for y in range(y0,y1):
+  t=1-(y-y0+.5)/(y1-y0)
+  for (a,ca),(b,cb) in zip(STOPS,STOPS[1:]):
+    if a<=t<=b: k=(t-a)/(b-a); T[y,x0:x1]=np.array(ca)*(1-k)+np.array(cb)*k; break
 json.dump(PATCH,open(os.path.join(WORK,'patches.json'),'w'))
 Image.fromarray(T).save(os.path.join(WORK,'monkey_color.png')); print('painted')

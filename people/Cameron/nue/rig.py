@@ -189,32 +189,39 @@ for j in range(SIDES): a=(nr-1)*SIDES+j; b=(nr-1)*SIDES+(j+1)%SIDES; faces.appen
 # ---------- anime spikes down his head and back, swept back, each with a light pink glowing tip ----------
 # (root x, y, z standing up as in the model's rest pose, direction, length, width, bone). On all fours the body tips forward, so straight back here ends up back and up
 H=FACE_UP
-# big, medium, small: one big spike at the back of the neck, medium ones round and behind it, small ones on the crown and trailing down the back.
-# Swept back low: on all fours they lean back along his back more than they stand up
+# big, medium, small, swept back low. They start at his head and run down his back, rooted in the fur.
+# Each: (root, direction, length, width, bone) and for the big one how much its tip bends to one side and how lopsided its base is
 SPIKES=[
-  ((0,.10,.66),(0,1,-.3),.27,.10,'Spine02'),                                                                    # big
-  ((.075,.09,.62),(.42,.9,-.3),.18,.07,'Spine02'),((-.075,.09,.62),(-.42,.9,-.3),.18,.07,'Spine02'),          # medium beside it
-  ((0,.11,.56),(0,1,-.35),.19,.075,'Spine02'),                                                                  # medium behind it
-  ((0,.03,.76+H),(0,1,-.05),.11,.05,'Head'),((.055,.02,.73+H),(.4,.9,-.05),.09,.04,'Head'),((-.055,.02,.73+H),(-.4,.9,-.05),.09,.04,'Head'),   # small on the crown
-  ((.08,.10,.54),(.55,.85,-.35),.11,.05,'Spine01'),((-.08,.10,.54),(-.55,.85,-.35),.11,.05,'Spine01'),((0,.10,.49),(0,1,-.4),.12,.055,'Spine01'),
-  ((.065,.09,.46),(.5,.86,-.4),.08,.04,'Waist'),((-.065,.09,.46),(-.5,.86,-.4),.08,.04,'Waist'),((0,.10,.43),(0,1,-.45),.09,.045,'Waist')]   # small down the back
-for (root,dr,ln,wd,bone) in SPIKES:
+  ((0,.03,.70),(0,1,-.28),.30,.105,'Spine02',{'bend':.14,'lop':.25}),                                         # big, wider and lopsided
+  ((.065,.04,.66),(.42,.9,-.3),.18,.07,'Spine02'),((-.065,.04,.66),(-.42,.9,-.3),.17,.065,'Spine02'),          # medium beside it
+  ((0,.05,.60),(0,1,-.35),.19,.075,'Spine02',{'bend':-.1}),                                                    # medium behind it
+  ((0,-.01,.80+H),(0,1,-.05),.12,.055,'Head'),((.05,-.02,.77+H),(.4,.9,-.05),.09,.04,'Head'),((-.05,-.02,.77+H),(-.4,.9,-.05),.09,.04,'Head'),   # small on the crown
+  ((.075,.05,.54),(.55,.85,-.35),.11,.05,'Spine01'),((-.075,.05,.54),(-.55,.85,-.35),.11,.05,'Spine01'),((0,.05,.49),(0,1,-.4),.12,.055,'Spine01'),
+  ((.06,.05,.46),(.5,.86,-.4),.08,.04,'Waist'),((-.06,.05,.46),(-.5,.86,-.4),.08,.04,'Waist'),((0,.05,.43),(0,1,-.45),.09,.045,'Waist')]   # small down the back
+RINGS=[(0,1),(.42,.62),(.6,.44),(.78,.27),(.9,.13)]   # (how far along, how wide) before the point. The heat colors start about halfway up
+for sp in SPIKES:
+  root,dr,ln,wd,bone=sp[:5]; o=sp[5] if len(sp)>5 else {}
   dr=np.array(dr,float); dr/=np.linalg.norm(dr); side=np.array([1.0,0,0])-dr*dr[0]; side/=np.linalg.norm(side); up=np.cross(dr,side)
   if up[2]<0: up=-up
-  r0=np.array(root,float)-dr*0.04
-  base=[r0+side*wd,r0+up*wd*.9,r0-side*wd,r0-up*wd*.25]            # a flattened diamond, ridge on top
-  mid=[r0+dr*ln*.68+(q-r0)*.33 for q in base]
-  tip=r0+dr*ln+up*ln*.06                                            # the point curls up a little
-  b0=len(verts); verts+=base+mid; verts+=mid; verts.append(tip); wts+=[{bone:1.0}]*13
-  for j in range(4):
-    k=(j+1)%4; faces.append(([b0+j,b0+k,b0+4+k,b0+4+j],[(j/4,0),((j+1)/4,0),((j+1)/4,1),(j/4,1)],'cream'))
-    faces.append(([b0+8+j,b0+8+k,b0+12],[(0,1),(1,1),(.5,0)],'pink'))
+  r0=np.array(root,float)-dr*0.06; lop=o.get('lop',0); bend=o.get('bend',0)
+  def ring(t,s):   # a flattened diamond, ridge on top; lop makes one side wider, bend moves it sideways more the further out
+    c=r0+dr*ln*t+side*ln*bend*t*t+up*ln*.06*t*t
+    return [c+side*wd*s*(1+lop),c+up*wd*s*.9,c-side*wd*s*(1-lop*.5),c-up*wd*s*.25]
+  b0=len(verts)
+  for t,s_ in RINGS: verts+=ring(t,s_)
+  verts.append(r0+dr*ln+side*ln*bend+up*ln*.06); tip=len(verts)-1; wts+=[{bone:1.0}]*(len(RINGS)*4+1)
+  for r in range(len(RINGS)-1):
+    for j in range(4):
+      k=(j+1)%4; a_=b0+r*4; t0,t1=RINGS[r][0],RINGS[r+1][0]
+      faces.append(([a_+j,a_+k,a_+4+k,a_+4+j],[(j/4,1-t0),((j+1)/4,1-t0),((j+1)/4,1-t1),(j/4,1-t1)],'heat'))
+  a_=b0+(len(RINGS)-1)*4; t0=RINGS[-1][0]
+  for j in range(4): k=(j+1)%4; faces.append(([a_+j,a_+k,tip],[(j/4,1-t0),((j+1)/4,1-t0),(.5,0)],'heat'))
 # build it as its own object and join it to the body
 nm=bpy.data.meshes.new('extra'); nm.from_pydata([tuple(v) for v in verts],[],[f[0] for f in faces]); nm.update()
 uvl=nm.uv_layers.new(name=me.data.uv_layers[0].name)
 for poly,(idx,uv,patch) in zip(nm.polygons,faces):
   for li,q in zip(poly.loop_indices,uv): uvl.data[li].uv=uvrect(patch,*q)
-n_tail=sum(1 for f in faces if f[2]=='cream')-4*len(SPIKES); n_body=len(me.data.polygons)
+n_tail=sum(1 for f in faces if f[2]=='cream'); n_body=len(me.data.polygons)
 ob=bpy.data.objects.new('extra',nm); bpy.context.scene.collection.objects.link(ob); nm.materials.append(me.data.materials[0])
 for i,d in enumerate(wts):
   for n,x in d.items():
