@@ -79,6 +79,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue has his own picture in the menus
 - 2026-12-21: Nue the monkey is in the game, on all fours with a fast gallop, an idle and a tail as tall as in Cameron's art. Stand-in abilities: Q leaps onto a spot and slows, W screams around him, E lashes his tail in a line and stuns, R makes him faster and heals him from damage
 - 2026-12-21: Clobber has new punch effects from Cameron's Midjourney picks: comic bursts with a hot glow, white swooshes on hooks, the uppercut and the Haymaker, speed lines, shards, a shockwave on slams and dust when he dashes. The Haymaker cracks the street in its cone, the R slam leaves a crater and the uppercut small cracks. Four Clobber groups in Effects
 - 2026-12-20: Snorkel's whistle sweat drops are blue and see-through and mostly slide down. New Effects: how fast they slide down, how solid they look
