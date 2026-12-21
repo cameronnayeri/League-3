@@ -131,6 +131,11 @@ const SV = {
   splash: [.012, .062], splashA: 50, splashB: 32, splashW: 11, splashLean: 26, // 15 to 60 ms: two unequal wedges across the shot, leaning back toward Servo by this many degrees
   fragMin: 3, fragMax: 5, fragStart: .026, fragSpeed: 1050, fragDrag: 15, fragAngle: [30, 80], fragLen: 30, fragWide: 13, fragShrink: .085, // fragments: how many, when they leave, speed and slowing, degrees off straight back, size, when they start to shrink
   glint: 11, resolution: 1, bloom: .22, bloomFrom: .6,                     // lens glint size; the layer renders at least this sharp while Servo's shots show; Servo's own glow (never Eon's)
+  /* stage 3C, the passive: glow at 4, 5 and 6 emitters, a very small flutter and an occasional tick at 6, the flare when 6 is reached */
+  glow4: .2, glow5: .3, glow6: .44, flutter: .05, tick: .14, flareTime: .2,
+  /* stage 3C, Q: armed glow, the fan (share of the distance, most units, a single round's share, lift in the middle), each round (half thickness, white-hot length, tail),
+     their brightness (and how much each extra round dims all of them), a Q with nothing in it, the shared muzzle flash per round, the impact per round, its time and most fragments */
+  qArmGlow: .4, qFan: .26, qFanMax: 150, qFanOne: .3, qLift: .25, qHalf: 3.6, qCore: 24, qTail: 74, qBright: 1, qDim: .07, qZero: .6, qMuzzlePer: .12, qHitPer: .13, qHitTime: .23, qFragMax: 8,
   core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
 };
@@ -154,8 +159,8 @@ void main() {
     float acc = 0.0; for (int i = 0; i < 2; i++) { float a = i == 0 ? 0.95 : -0.95; vec2 r = vec2(x0 * cos(a) + Y * sin(a), -x0 * sin(a) + Y * cos(a)); acc += tri(r, L * 0.32, uW * 0.09); }
     float dotv = exp(-(x0 * x0 + Y * Y) / 14.0) * uG * 0.6;
     c = (uBody * (w * 1.1 + acc * 0.9) + uCore * (inner * 1.6 + dotv * 2.2) + uGlow * exp(-(x0 * x0 / (L * L) + Y * Y / (uW * uW)) * 3.0) * 0.4) * on * uB;
-  } else if (uMode < 2.5) { /* impact. X is the way the shot was going, uTrav the seconds since contact, uG which side the bigger wedge takes */
-    float a = uTrav, r2 = X * X + Y * Y;
+  } else if (uMode < 2.5) { /* impact. X is the way the shot was going, uTrav the seconds since contact, uG which side the bigger wedge takes, uC how much bigger (Q) */
+    X /= uC; Y /= uC; float a = uTrav, r2 = X * X + Y * Y;
     float f = a < ${SV.flashTime.toFixed(3)} ? 1.0 - 0.75 * a / ${SV.flashTime.toFixed(3)} : 0.25 * max(0.0, 1.0 - (a - ${SV.flashTime.toFixed(3)}) / 0.03);
     float flash = exp(-r2 / ${(SV.flashR ** 2).toFixed(1)}) * f, glow = exp(-r2 / ${(SV.flashGlow ** 2).toFixed(1)}) * f;
     float s0 = ${SV.splash[0].toFixed(3)}, s1 = ${SV.splash[1].toFixed(3)}, e = smoothstep(s0 - 0.01, s0 + 0.006, a) * (1.0 - smoothstep(s1 - 0.022, s1, a)), grow = 0.6 + 0.4 * smoothstep(s0 - 0.01, s0 + 0.03, a);
@@ -167,6 +172,9 @@ void main() {
     float x = X / (uL * 0.5), hw = x > 0.3 ? (1.0 - x) / 0.7 : (x + 1.0) / 1.3, d = abs(Y) / max(0.001, uW * 0.5 * clamp(hw, 0.0, 1.0)), in1 = step(-1.0, x) * step(x, 1.0);
     float body = in1 * (1.0 - smoothstep(0.7, 1.0, d)), core = in1 * (1.0 - smoothstep(0.2, 0.45, d)) * smoothstep(-0.6, 0.2, x);
     c = (uEdge * body * (1.0 - core) * 0.8 + uCore * core * 0.85) * (1.0 - 0.45 * uK) * uB;
+  } else if (uMode > 4.5) { /* the charge around the muzzle: a soft glow on the ring of lenses (uC its radius), uB how strong; uK the flare on reaching 6 */
+    float r = sqrt(X * X + Y * Y), ann = exp(-pow((r - uC) / (uC * 0.5), 2.0)), inner = exp(-r * r / (uC * uC * 1.1)), outer = exp(-r * r / (uC * uC * 5.0));
+    c = (uBody * ann * 0.22 + uGlow * outer * 0.2) * uB + (uCore * inner * 0.9 + uBody * ann * 0.9 + uGlow * outer * 0.7) * uK;
   } else { /* lens glint: a small hot dot with a soft edge */
     float r2 = X * X + Y * Y, R = uW * 0.2; c = (uCore * exp(-r2 / (R * R)) * 2.0 + uBody * exp(-r2 / (R * R * 4.0)) * 0.5) * uB;
   }
@@ -223,10 +231,11 @@ function create(renderer) {
     flash(kind, at) { const f = flashMesh(); f.on = true; f.t = 0; f.kind = kind; f.at = at; },
     /* Servo's basic attack, one piece this picture. kind: slug (at = its front), muzzle (at = the aperture), hit, shard or glint (at = the middle).
        o: { x, y, z, dx, dy, k (0 to 1, its age), len, wide, bright, trav (slug: how far it has come) } */
-    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4 }[kind], m = svMesh(), U = m.U;
+    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4, halo: 5 }[kind], m = svMesh(), U = m.U;
       let dx = o.dx ?? 0, dy = o.dy ?? 0, dz = o.dz ?? 0; const f = Math.hypot(dx, dy, dz); if (f > 1e-9) { dx /= f; dy /= f; dz /= f; } else { dx = 1; dy = 0; dz = 0; } // a zero along x is real: never swap it for 1
-      const L = o.len || (M === 0 ? SV.coreLen + SV.tail + 44 : M === 1 ? SV.muzzleLen : SV.hitSize), W = o.wide || (M === 0 ? SV.coreHalf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
-      const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: SV.coreLen, uH: SV.coreHalf, uT: SV.tail, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : SV.glowWide }; for (const k in set) U[k].value = set[k];
+      const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
+      const L = o.len || (M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
+      const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : cl, uH: hf, uT: tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : SV.glowWide }; for (const k in set) U[k].value = set[k];
       const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 }; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */

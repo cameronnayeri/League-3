@@ -10,7 +10,7 @@ const D = {
   ring: 19.5, lensR: 9, face: 84, // lenses: how far from the middle, how big, and how far in front of the wrist they sit (the muzzle rim ends at 88)
 };
 /* colours. Honey and ivory armour, a graphite spine, dark lenses that still read, cyan when lit */
-const C = { h: '#e9a83c', h2: '#c98a2c', i: '#efe2c6', g: '#3d3f47', g2: '#2a2b31', m: '#1d1e23', off: '#24414c', bez: '#15161a', on: '#7ff4ff', core: '#e6ffff', eye0: '#2a0f12', eye: '#ff3a2e', eyeC: '#ffc9bd', hot: '#f2ffff', warm: '#c2fbff', dim: '#1d5e6a', mid: '#46a9b8' }; // hot, warm, dim, mid: one lens firing (see lenses) // eye: the red targeting optic in the middle of the lenses
+const C = { h: '#e9a83c', h2: '#c98a2c', i: '#efe2c6', g: '#3d3f47', g2: '#2a2b31', m: '#1d1e23', off: '#24414c', bez: '#15161a', on: '#7ff4ff', core: '#e6ffff', eye0: '#2a0f12', eye: '#ff3a2e', eyeC: '#ffc9bd', hot: '#f2ffff', warm: '#c2fbff', dim: '#1d5e6a', mid: '#46a9b8', on2: '#93f7ff', on3: '#aef9ff' }; // hot, warm, dim, mid: one lens firing (see lenses) // eye: the red targeting optic in the middle of the lenses
 const RAD = Math.PI / 180, INK = { width: 2.6, color: '#17130f' };
 /* parts helpers: X, Y, Z are the axis a round part runs along */
 const cylX = (bone, at, r, h, c, n = 10, o = {}) => ({ bone, s: 'cyl', at, r, h, n, rot: [0, 90, 0], c, turn: 180 / n, ...o });
@@ -171,10 +171,11 @@ const POSES2 = {
 /* the lenses, as one ring. lit: how many are on, lens 0 first. eye: the small red optic in the middle is lit (he is tracking an enemy).
    The optic sits back from the lens faces in its own dark socket */
 /* sel, state: one lens in another state while it fires: warm (winding up), hot (the discharge), dim, then mid (recovering) */
-function lenses(lit, eye, sel = -1, state = null) {
+/* spec: optional, each lens's own state (off, on, on2 and on3 brighter with more emitters, hot, warm, mid, dim), from the effects in world.js. Without it: lit lenses on, one lens sel in state */
+function lenses(lit, eye, sel = -1, state = null, spec = null) {
   const parts = [cylY('root', [0, -.5, 0], 5.2, 2.4, 'bez', 10), cylY('root', [0, .85, 0], 3.3, .4, eye ? 'eye' : 'eye0', 10), ...(eye ? [cylY('root', [0, 1.1, 0], 1.3, .2, 'eyeC', 8)] : [])];
-  for (let i = 0; i < 6; i++) { const a = i * 60 * RAD, x = Math.sin(a) * D.ring, z = Math.cos(a) * D.ring, on = i < lit, st = i === sel ? state : null, face = st || (on ? 'on' : 'off'), hasCore = st ? st === 'hot' || st === 'warm' : on;
-    parts.push(cylY('root', [x, -.5, z], D.lensR + 2.5, 2.4, 'bez', 10), cylY('root', [x, .9, z], D.lensR, 1.6, face, 10), ...(hasCore ? [cylY('root', [x, 1.9, z], D.lensR * .42, .6, st === 'hot' ? 'hot' : 'core', 8)] : [])); }
+  for (let i = 0; i < 6; i++) { const a = i * 60 * RAD, x = Math.sin(a) * D.ring, z = Math.cos(a) * D.ring, on = i < lit, st = spec ? spec[i] : i === sel ? state : null, face = st || (on ? 'on' : 'off'), hasCore = st ? st === 'hot' || st === 'warm' || st === 'on' || st === 'on2' || st === 'on3' : on;
+    parts.push(cylY('root', [x, -.5, z], D.lensR + 2.5, 2.4, 'bez', 10), cylY('root', [x, .9, z], D.lensR, 1.6, face, 10), ...(hasCore ? [cylY('root', [x, 1.9, z], D.lensR * (st === 'on3' ? .5 : .42), .6, st === 'hot' || st === 'on3' ? 'hot' : 'core', 8)] : [])); }
   return { name: 'Servo lenses', bones: { root: [null, 0, 0, 0] }, colors: C, parts };
 }
 /* where each lens sits on the ring, in the ring's own space (x right, z up) */

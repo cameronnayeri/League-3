@@ -50,7 +50,7 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
    His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
    u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = (n, eye, sel = -1, st = null) => { const k = n + '|' + (eye ? 1 : 0) + '|' + sel + '|' + st; return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st))); };
+const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0); return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st, spec))); };
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 let UNITS = new Map(), POS = null, RATE = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
 const aimAt = t => { const [x, y] = POS ? POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
@@ -75,13 +75,17 @@ function stub(u, x, y, z, s, look, scale, items) {
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
-  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
+  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 const svShots = new Map();
 function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = state(u), normal = e.mode === 'bolt' && !e.emp, tid = e.t && e.t.id != null ? e.t.id : e.t;
-  if (!s.sa || !SA.ANIM.on || u.servoPose) { if (normal) { s.fire = { i: e.ap || 0, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: null, spawn: { x: e.x, y: e.y } }); } return; }
+  const qShot = e.mode === 'bolt' && e.emp, n = Math.max(0, Math.min(6, e.used || 0)), R0 = s.rig && s.rig.ap && s.rig.ring ? s.rig : null; // Q's strong shot: every lens it used, where it is before the kick
+  const qPend = f => { const L = n && R0 ? R0.ap.slice(0, n).map(a => [a.x, a.y, a.z]) : f ? [[f.x, f.y, f.z]] : [], C = R0 ? R0.ring.slice() : f ? [f.x, f.y, f.z] : [e.x, e.y, 112], d = R0 ? R0.dir.slice() : [e.dx || 1, e.dy || 0, 0];
+    svPendQ.push({ by: u.id, t: NOW, L, C, n, spawn: { x: e.x, y: e.y } }); if (s.pv) s.pv.qf = { t: NOW, n }; s.qMuz = { t: NOW, n, L: n ? L : [], C, d }; svLog('qfire', n); };
+  if (!s.sa || !SA.ANIM.on || u.servoPose) { if (qShot) qPend(null); if (normal) { s.fire = { i: e.ap || 0, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: null, spawn: { x: e.x, y: e.y } }); } return; }
   const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser' }, NOW); if (!f) return;
+  if (qShot) qPend(f);
   if (normal) { s.fire = { i: f.i, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: { x: f.x, y: f.y, z: f.z }, spawn: { x: e.x, y: e.y } }); } // this shot's own lens, before the kick
   if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
 function svW(u, name) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], NOW); else SA.release(s.sa, NOW); }
@@ -98,7 +102,64 @@ function svLensFx(u, s, r, lit) { const F = s.fire, X = Vfx.SV; let sel = -1, st
       if (see > 0) VX.servo('glint', { x: A.x + d[0] * 3, y: A.y + d[1] * 3, z: A.z + d[2] * 3, len: X.glint, wide: X.glint, bright: see * (1 - a / X.muzzleTime) });
       svLights.push({ x: A.x + d[0] * 30, y: A.y + d[1] * 30, r: 70, a: .13 * (1 - a / X.muzzleTime) }); } }
   const W = u.wind; if (W && W.d > 0 && !s.wl) { s.wl = 1; svLog('windup'); } if (!W) s.wl = 0; if (sel < 0 && W && W.d > 0 && !(u.sen > 0) && !u.ovArm) { const k = Math.min(1, Math.max(0, W.t / W.d)); sel = (u.emA || 0) % Math.max(1, lit); st = k < .5 ? 'warm' : 'hot'; }
-  return { sel, st }; }
+  return { sel, st, spec: u.servoLit != null ? null : svPassive(u, s, r, lit, sel, st) }; }
+/* ---------- stage 3C: the passive (each lens's state, the charge glow) and Q, Overload (armed lenses, the fan of rounds, one impact) ---------- */
+const svSee = d => Math.min(1, Math.max(0, (-d[1] * Math.cos(PITCH) + d[2] * Math.sin(PITCH) + .05) / .35)); // how much a direction faces the camera: the effects layer has no depth, so anything at the lenses fades as they turn away
+/* every lens's state this picture. Lenses come online with a flash, go a little brighter at 4 and 5, surge together once on reaching 6, power down one by one when the emitters run out,
+   and stay armed (near white) while Q waits. Q's lenses discharge together when the strong shot leaves; if Q runs out unused they power down together */
+function svPassive(u, s, r, lit, sel, st) { const X = Vfx.SV, e = Math.max(0, Math.min(6, lit | 0)), armed = !!u.ovArm && !(u.sen > 0);
+  const P = s.pv || (s.pv = { em: e, arm: false, on: Array(6).fill(-9), off: Array(6).fill(-9), full: -9, armT: -9, armN: 0, qf: null });
+  if (e > P.em) { for (let i = P.em; i < e; i++) P.on[i] = NOW; if (e === 6) { P.full = NOW; svLog('full'); } }
+  else if (e < P.em && !(armed && !P.arm)) { for (let i = e; i < P.em; i++) P.off[i] = NOW; svLog('decay', e); }
+  if (armed && !P.arm) { P.armT = NOW; P.armN = Math.min(6, u.ovN || 0); svLog('armed', P.armN); }
+  if (!armed && P.arm && !(P.qf && NOW - P.qf.t < .15)) { for (let i = 0; i < P.armN; i++) P.off[i] = NOW; svLog('disarmed'); }
+  P.em = e; P.arm = armed;
+  const base = e >= 6 ? 'on3' : e >= 4 ? 'on2' : 'on', spec = [];
+  for (let i = 0; i < 6; i++) { let f;
+    if (armed && i < P.armN) f = NOW - P.armT < .05 ? 'hot' : 'warm';
+    else if (P.qf && i < P.qf.n && NOW - P.qf.t < .14) { const a = NOW - P.qf.t; f = a < .035 ? 'hot' : a < .08 ? 'mid' : 'dim'; }
+    else if (i < e) { const a = NOW - P.on[i], b = NOW - P.full; f = a < .04 || b < .05 ? 'hot' : a < .11 || b < .14 ? 'warm' : base; }
+    else { const a = NOW - P.off[i]; f = a < .05 ? 'mid' : a < .17 ? 'dim' : 'off'; }
+    spec.push(i === sel && st ? st : f); }
+  /* the glow: from 4 emitters, strongest at 6, with a very small electrical flutter at 6. One flare when 6 is reached. Q armed glows by how many it holds */
+  let G = [0, 0, 0, 0, X.glow4, X.glow5, X.glow6][e]; if (e === 6) { const c = Math.floor(NOW * 1.3), h = Math.abs(Math.sin(c * 12.9898) * 43758.5) % 1; G *= 1 + X.flutter * (.6 * Math.sin(NOW * 31) + .4 * Math.sin(NOW * 73 + 1.3)) + (h < .5 && NOW * 1.3 - c < .06 ? X.tick : 0); }
+  if (armed) G = Math.max(G, X.qArmGlow * (.35 + .11 * P.armN));
+  const fl = NOW - P.full < X.flareTime ? 1 - (NOW - P.full) / X.flareTime : 0;
+  if ((G > 0 || fl > 0) && r.ring && r.ap && r.ap[0]) { const d = r.dir, C = r.ring, see = svSee(d), R = Math.hypot(r.ap[0].x - C[0], r.ap[0].y - C[1], r.ap[0].z - C[2]) || 19;
+    VX.servo('halo', { x: C[0] + d[0] * 5, y: C[1] + d[1] * 5, z: C[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], bright: G * (.42 + .58 * see), k: fl * fl * (.4 + .6 * see), ring: R });
+    svLights.push({ x: C[0] + d[0] * 30, y: C[1] + d[1] * 30, r: 60 + 50 * Math.min(1, G + fl), a: .075 * G + .12 * fl }); } // light on the street around the muzzle: what shows the charge from behind
+  /* Q's discharge: one small flash at every lens that took part, and one shared flash that grows with them */
+  const M = s.qMuz; if (M && NOW - M.t < X.muzzleTime) { const a = (NOW - M.t) / X.muzzleTime, d = M.d, see = svSee(d), push = 22 * (1 - see);
+    for (const L of M.L) VX.servo('muzzle', { x: L[0] + d[0] * push, y: L[1] + d[1] * push, z: L[2] + d[2] * push, dx: d[0], dy: d[1], dz: d[2], k: a, dot: see * .6, len: X.muzzleLen * .7, wide: X.muzzleWide * .55 });
+    const g = 1 + X.qMuzzlePer * M.n; VX.servo('muzzle', { x: M.C[0] + d[0] * (push + 4), y: M.C[1] + d[1] * (push + 4), z: M.C[2] + d[2] * (push + 4), dx: d[0], dy: d[1], dz: d[2], k: a, dot: see, len: X.muzzleLen * g, wide: X.muzzleWide * g, bright: M.n ? .55 : .8 });
+    svLights.push({ x: M.C[0] + d[0] * 40, y: M.C[1] + d[1] * 40, r: 80 + 12 * M.n, a: (.12 + .02 * M.n) * (1 - a) }); }
+  return spec; }
+/* Q's rounds. Each starts at its own lens (before the kick) and they fan out sideways, widest about 40 percent of the way, then close in on the point the shot lands.
+   All of them are exactly as far along as the real shot, so they arrive together on its land event */
+const svPendQ = [], svQs = new Map();
+const svFan = k => k * Math.pow(1 - k, 1.5) / .18590; // 0 at both ends, 1 at 40 percent
+function svQ(s, q, al) { const X = Vfx.SV, id = s.id != null ? s.id : s, by = unitOf(s.by), byId = by ? by.id : s.by; let o = svQs.get(id);
+  if (!o) { const i = svPendQ.findIndex(p => p.by === byId && NOW - p.t < .4), p = i >= 0 ? svPendQ.splice(i, 1)[0] : null, sp = p ? p.spawn : { x: s.x, y: s.y };
+    o = { L: p && p.L.length ? p.L : [[sp.x, sp.y, 112]], C: p ? p.C : [sp.x, sp.y, 112], n: p ? p.n : 0, sp, by: byId, k: 0 }; svQs.set(id, o); svLog('qslug', o.L.length); }
+  const t = unitOf(s.f); if (!t) return; const [tx, ty] = POS ? POS(t) : [t.x, t.y], C = o.C, gx = tx - C[0], gy = ty - C[1], gd = Math.hypot(gx, gy) || 1, rr = (t.r || 30) * .5;
+  let qx = q.x, qy = q.y; const rd = Math.hypot(tx - qx, ty - qy); if (!s.buf && al > 0 && s.v && rd > 1e-6) { const m = Math.min(s.v * TICK * al, Math.max(0, rd - rr)); qx += (tx - qx) / rd * m; qy += (ty - qy) / rd * m; }
+  const T = [tx - gx / gd * rr, ty - gy / gd * rr, chest(t) * X.aim], trav = Math.hypot(qx - o.sp.x, qy - o.sp.y), rem = Math.max(0, Math.hypot(tx - qx, ty - qy) - rr), k = trav + rem > 1e-6 ? trav / (trav + rem) : 1;
+  o.k = Math.max(o.k, k); const D = Math.hypot(T[0] - C[0], T[1] - C[1], T[2] - C[2]), n = o.L.length, W = Math.min(X.qFan * D, X.qFanMax) * (n > 1 ? 1 : X.qFanOne), side = [-gy / gd, gx / gd, 0];
+  /* order the rounds by where their lens sits across the shot, so their paths never cross */
+  if (!o.ord) o.ord = o.L.map((L, j) => [(L[0] - C[0]) * side[0] + (L[1] - C[1]) * side[1], j]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const at = (L, sj, kk) => { const f = svFan(kk) * W / 2, lift = f * X.qLift * (1 - sj * sj); return [L[0] + (T[0] - L[0]) * kk + side[0] * sj * f, L[1] + (T[1] - L[1]) * kk + side[1] * sj * f, L[2] + (T[2] - L[2]) * kk + lift]; };
+  const heads = [], br = X.qBright / (1 + X.qDim * Math.max(0, n - 1)); let cx = 0, cy = 0;
+  o.ord.forEach((j, rank) => { const L = o.L[j], sj = n > 1 ? -1 + 2 * rank / (n - 1) : (n === 1 && o.n ? .6 : 0), H = at(L, sj, o.k), B = at(L, sj, Math.max(0, o.k - .02)), Hn = at(L, sj, Math.min(1, o.k + .02));
+    const d = v3n(Hn[0] - B[0], Hn[1] - B[1], Hn[2] - B[2]) || v3n(T[0] - L[0], T[1] - L[1], T[2] - L[2]) || [1, 0, 0], tr = o.k * Math.hypot(T[0] - L[0], T[1] - L[1], T[2] - L[2]);
+    heads.push({ H, d, tr }); cx += H[0] / n; cy += H[1] / n;
+    VX.servo('slug', { x: H[0], y: H[1], z: H[2], dx: d[0], dy: d[1], dz: d[2], trav: tr, half: o.n ? X.qHalf : X.qHalf * .85, core: X.qCore, tail: X.qTail, bright: o.n ? br : X.qZero }); });
+  o.heads = heads; o.T = T; o.d = v3n(T[0] - C[0], T[1] - C[1], T[2] - C[2]) || [1, 0, 0]; o.q = { x: q.x, y: q.y }; o.seen = NOW; svLights.push({ x: cx, y: cy, r: 50 + 6 * n, a: .07 + .01 * n }); }
+function svEndQ(u, e, hit) { svLog(hit ? 'qland' : 'qlost'); const X = Vfx.SV; let best = null, bd = 1e9; for (const [id, o] of svQs) if (o.by === u.id && o.q && !o.fade) { const d = Math.hypot(o.q.x - e.x, o.q.y - e.y); if (d < bd) { bd = d; best = [id, o]; } }
+  if (!hit) { if (best) best[1].fade = NOW; return; }
+  const t = unitOf(e.t), o = best && best[1], n = o ? o.n : (e.used || 0); if (best) svQs.delete(best[0]);
+  const [tx, ty] = t ? (POS ? POS(t) : [t.x, t.y]) : [e.x, e.y], rr = ((t && t.r) || 30) * .5, from = o ? o.C : [u.x, u.y, 112];
+  const hz = v3n(tx - from[0], ty - from[1], 0) || [u.fx || 1, u.fy || 0, 0], P = [tx - hz[0] * rr, ty - hz[1] * rr, (t && t.kind ? chest(t) : 110) * X.aim], d = (o && o.d) || v3n(P[0] - from[0], P[1] - from[1], P[2] - from[2]) || hz;
+  const sc = 1 + X.qHitPer * n; svLog('qimpact', n); svHits.push({ P, d, t: NOW, sc, T: n ? X.qHitTime : X.hitTime, sh: svFrags(n ? Math.min(X.qFragMax, X.fragMin + 1 + Math.ceil(n * .6)) : 0, sc), q: n }); }
 /* the slug: straight from its own lens to where the shot will land on the target, as far along as the real shot is. It never goes backwards and is never moved by the arm afterwards.
    Between the game's steps it is moved on by the share of a step already gone (al), so it glides at any frame rate. A shot from the server (s.buf) is already placed smoothly */
 const TICK = 1 / 60; /* the game step, as in engine.js */
@@ -123,17 +184,19 @@ function svEnd(u, e, hit) { svLog(hit ? 'land' : 'lost'); let best = null, bd = 
   const P = [tx - hx * rr, ty - hy * rr, (t && t.kind ? chest(t) : 110) * Vfx.SV.aim]; if (!d) d = v3n(P[0] - from[0], P[1] - from[1], P[2] - from[2]) || [hx, hy, 0];
   svLog('impact'); svHits.push({ P, d, t: NOW, sh: svFrags() }); }
 /* the fragments of one impact: 3 to 5, thrown mostly sideways and back toward Servo, each its own size and speed */
-function svFrags() { const X = Vfx.SV, n = X.fragMin + Math.floor(Math.random() * (X.fragMax - X.fragMin + 1)), side = Math.random() < .5 ? 1 : -1, out = [];
+function svFrags(want = 0, sc = 1) { const X = Vfx.SV, n = want || X.fragMin + Math.floor(Math.random() * (X.fragMax - X.fragMin + 1)), side = Math.random() < .5 ? 1 : -1, out = [];
   for (let i = 0; i < n; i++) { const s = (i % 2 ? -1 : 1) * side, a = s * (X.fragAngle[0] + Math.random() * (X.fragAngle[1] - X.fragAngle[0])) * RAD, big = i === 0 ? 1 : .65 + Math.random() * .35;
-    out.push({ a, v: X.fragSpeed * (.7 + Math.random() * .6) * (1.15 - .3 * big), up: (Math.random() - .3) * 260, len: X.fragLen * big, wide: X.fragWide * big, at: X.fragStart + Math.random() * .012 }); } return out; }
+    out.push({ a, v: X.fragSpeed * (.7 + Math.random() * .6) * (1.15 - .3 * big) * Math.sqrt(sc), up: (Math.random() - .3) * 260, len: X.fragLen * big * sc, wide: X.fragWide * big * Math.sqrt(sc), at: X.fragStart + Math.random() * .012 }); } return out; }
 /* every picture after the shots: impacts, fragments, slugs fading out, and nothing left behind */
 function svAfter() { const X = Vfx.SV;
   for (const [id, o] of svSlugs) { if (o.seen === NOW) continue; if (o.fade != null && o.head) { const k = (NOW - o.fade) / .08; if (k < 1) { VX.servo('slug', { x: o.head[0], y: o.head[1], z: o.head[2], dx: o.d[0], dy: o.d[1], dz: o.d[2], trav: o.trav * (1 - k), k }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svSlugs.delete(id); }
   for (let i = svPend.length - 1; i >= 0; i--) if (NOW - svPend[i].t > .4) svPend.splice(i, 1);
-  for (let i = svHits.length - 1; i >= 0; i--) { const h = svHits[i], a = NOW - h.t, d = h.d; if (a > X.hitTime) { svHits.splice(i, 1); continue; }
-    VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: d[0], dy: d[1], dz: d[2], k: a / X.hitTime, seed: h.sh.length }); svLights.push({ x: h.P[0], y: h.P[1], r: 90, a: .2 * Math.max(0, 1 - a / .09) });
+  for (const [id, o] of svQs) { if (o.seen === NOW) continue; if (o.fade != null && o.heads) { const k = (NOW - o.fade) / .08; if (k < 1) { for (const h of o.heads) VX.servo('slug', { x: h.H[0], y: h.H[1], z: h.H[2], dx: h.d[0], dy: h.d[1], dz: h.d[2], trav: h.tr * (1 - k), k, half: X.qHalf, core: X.qCore, tail: X.qTail }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svQs.delete(id); }
+  for (let i = svPendQ.length - 1; i >= 0; i--) if (NOW - svPendQ[i].t > .4) svPendQ.splice(i, 1);
+  for (let i = svHits.length - 1; i >= 0; i--) { const h = svHits[i], HT = h.T || X.hitTime, a = NOW - h.t, d = h.d, at = a * X.hitTime / HT; if (a > HT) { svHits.splice(i, 1); continue; }
+    VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: d[0], dy: d[1], dz: d[2], k: a / HT, seed: h.sh.length, scale: h.sc || 1 }); svLights.push({ x: h.P[0], y: h.P[1], r: 90 * (1 + .45 * ((h.sc || 1) - 1)), a: (.2 + .04 * (h.q || 0)) * Math.max(0, 1 - at / .09) });
     const hl = Math.hypot(d[0], d[1]) || 1, bx = -d[0] / hl, by = -d[1] / hl; /* back toward Servo, flat */
-    for (const q of h.sh) { const t = a - q.at; if (t < 0) continue; const c = Math.cos(q.a), sn = Math.sin(q.a), vx = (bx * c - by * sn) * q.v, vy = (bx * sn + by * c) * q.v, go = (1 - Math.exp(-X.fragDrag * t)) / X.fragDrag, sh = 1 - Math.min(1, Math.max(0, (a - X.fragShrink) / (X.hitTime - X.fragShrink)));
+    for (const q of h.sh) { const t = at - q.at; if (t < 0) continue; const c = Math.cos(q.a), sn = Math.sin(q.a), vx = (bx * c - by * sn) * q.v, vy = (bx * sn + by * c) * q.v, go = (1 - Math.exp(-X.fragDrag * t)) / X.fragDrag, sh = 1 - Math.min(1, Math.max(0, (at - X.fragShrink) / (X.hitTime - X.fragShrink)));
       if (sh > 0) VX.servo('shard', { x: h.P[0] + vx * go, y: h.P[1] + vy * go, z: h.P[2] + q.up * go, dx: vx, dy: vy, dz: q.up * .3, k: 1 - sh, len: q.len * (.55 + .45 * sh), wide: q.wide * sh ** .5 }); } } }
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
 function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill('#55f5ff', l.a * a); } }
@@ -279,7 +342,7 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
   else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') { const T = NOW; for (let i = 0; i < 4; i++) items.push({ ...q, model: i ? ASH : FLAME, x: s.x - dx * i * 13 + Math.sin(T * 30 + i * 2) * 5, y: s.y - dy * i * 13 + Math.cos(T * 34 + i * 2) * 5, z: 88 - i * 2, roll: i ? 0 : 1.57, scale: i ? .62 - i * .12 : .24 }); if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 }); }
   else if (s.k === 'servow') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 }); /* Servo's stand-ins: W's slow ball, a small bolt, and a big one for Q's overloaded shot */
   else if (s.k === 'servobolt') svSlug(s, q, al); // stage 3B: the slug replaces the old orb
-  else if (s.k === 'servoemp') { const z = svBolt(s, q); items.push({ ...q, model: STAR[t], z, scale: .9 + .08 * (s.used || 0) }); }
+  else if (s.k === 'servoemp') svQ(s, q, al); // stage 3C: Q's fan of rounds replaces the stand-in star
   else flying(s, items, al, dt); }
 
 /* ---------- marks on the ground and the fog of war. game.js fills both ---------- */
@@ -322,5 +385,5 @@ return { R, VX, pen, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's
   /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot (lens, before the kick) and the rig */
   svPools, servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
   struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
-   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, get now() { return NOW; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servoland' || name === 'servolost') && u && !e.emp) { svEnd(u, e, name === 'servoland'); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
+   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, get now() { return NOW; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servoland' || name === 'servolost') && u) { if (e.emp) svEndQ(u, e, name === 'servoland'); else svEnd(u, e, name === 'servoland'); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
 };
