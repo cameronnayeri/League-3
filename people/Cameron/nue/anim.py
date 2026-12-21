@@ -131,7 +131,27 @@ def whip(P,t):
   B=[b*(1-hit) for b in TAIL_IDLE_B]
   stand(P,c,head=Rx(-15+6*hit),tailA=A,tailB=B)
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'pounce':(pounce,0.8,0.46),'screech':(screech,0.9,0.3),'whip':(whip,0.6,0.25)}
+def lunge(P,t):
+  k=ss(0,.12,t)
+  c=dict(BASE); c['hipz']=-0.05+0.02*k; c['hipp']=32+26*k; c['w']=5-4*k; c['s1']=5-4*k; c['s2']=6-4*k; c['pelv']=12*k
+  H={s:((0.17*sg, -0.26-0.32*k, 0.05+0.12*k),Rx(-75-35*k)) for s,sg in (('L',1),('R',-1))}
+  F={s:((0.10*sg, -0.02+0.26*k, 0.055+0.10*k),Rx(55*k)) for s,sg in (('L',1),('R',-1))}
+  A=[a-45*k*(1-i/12) for i,a in enumerate(TAIL_IDLE_A)]
+  stand(P,c,hands=H,feet=F,head=Rx(-15-25*k),tailA=A,tailB=[b*(1-k) for b in TAIL_IDLE_B])
+
+def bite(P,t):
+  grab=env(t,0,.1,.4,.6); snap=env(t,.06,.12,.4,.55); shake=math.sin((t-.12)*55)*ss(.12,.16,t)*(1-ss(.38,.45,t))
+  c=dict(BASE); c['hipp']=32+14*snap; c['hipy']=-0.05*snap; c['s2']=6+10*snap; c['hipyaw']=6*shake
+  H={s:((lerp(0.21,0.12,grab)*sg, lerp(-0.26,-0.46,grab), lerp(0.05,0.30,grab)),Rx(lerp(-75,-150,grab))@Rz(-30*sg*grab)) for s,sg in (('L',1),('R',-1))}
+  stand(P,c,hands=H,head=Rz(14*shake)@Rx(-15+22*snap),tailA=[a-10*snap for a in TAIL_IDLE_A],tailB=[b+8*shake for b in TAIL_IDLE_B])
+
+def call(P,t):
+  up=env(t,0,.25,.5,.75)
+  c=dict(BASE); c['hipz']=-0.05+0.07*up; c['hipp']=32-48*up; c['w']=5-6*up; c['s1']=5-6*up; c['s2']=6-8*up
+  H={s:((lerp(0.21,0.16,up)*sg, lerp(-0.26,-0.10,up), lerp(0.05,0.78,up)),Rx(-75+150*up)) for s,sg in (('L',1),('R',-1))}
+  stand(P,c,hands=H,head=Rx(-15-40*up),tailA=[a+(80-a)*up*(1-i/14) if i<6 else a+25*up for i,a in enumerate(TAIL_IDLE_A)])
+
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'pounce':(pounce,0.8,0.46),'screech':(screech,0.9,0.3),'whip':(whip,0.6,0.25),'lunge':(lunge,0.5,0.05),'bite':(bite,0.6,0.12),'call':(call,0.75,0.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   act=bpy.data.actions.new(name+'_src'); arm.animation_data_create(); arm.animation_data.action=act

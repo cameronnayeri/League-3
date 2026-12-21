@@ -44,7 +44,7 @@ function Match(go, settings, send) {
 
   /* ---------- a champion as the server sees it ---------- */
   function dress(u, a, all) { u.hp = a[c.hp]; u.max = a[c.max]; u.level = a[c.level]; u.shield = a[c.shield]; u.shieldT = 9; u.as = a[c.as]; u.purse = a[c.purse]; u.burn = a[c.burn] ? { left: 1 } : null;
-    const was = u.dead; u.dead = !!a[c.dead]; if (was && !u.dead) u.hit = 9; for (const k of ['ember', 'flow', 'baron']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.inv = a[c.inv]; u.sz = a[c.sz]; u.wetT = a[c.wetT] ? 1 : 0; u.r = u.def.body * u.sz; u.marks = a[c.marks] ? { n: a[c.marks], left: 1 } : null;
+    const was = u.dead; u.dead = !!a[c.dead]; if (was && !u.dead) u.hit = 9; for (const k of ['ember', 'flow', 'baron']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.inv = a[c.inv]; u.sz = a[c.sz]; u.wetT = a[c.wetT] ? 1 : 0; u.dull = a[c.dull] || 0; u.dullBy = a[c.dullBy] || 0; u.r = u.def.body * u.sz; u.marks = a[c.marks] ? { n: a[c.marks], left: 1 } : null;
     if (!all) return; for (const k of ['rush', 'zip', 'aura']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.recall = a[c.recall]; u.st = a[c.st]; u.stT = a[c.stT]; u.force = a[c.force]; }
   function other(u, a) { dress(u, a, true); Object.assign(u, { lx: a[c.lx], ly: a[c.ly], stun: a[c.stun], up: a[c.up], slow: a[c.slow], slowBy: a[c.slowBy], root: a[c.root], atk: a[c.atk], moving: !!a[c.moving], z: a[c.z], fx: a[c.fx], fy: a[c.fy] }); u.wind = a[c.windD] ? { t: a[c.windT], d: a[c.windD] } : null; u.cast = a[c.castD] ? { t: a[c.castT], d: a[c.castD], big: !!a[c.castBig] } : null; u.dash = a[c.dash] ? { dx: a[c.dashX], dy: a[c.dashY] } : null; }
 

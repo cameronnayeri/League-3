@@ -161,7 +161,7 @@ function World(mapSettings, opt = {}) {
     u.ms = c.ms + s('ms'); u.power = 1 + rules.dragonPow / 100 * tm.dragons; }
   w.refresh = refresh;
   /* attacks per second right now, including what builds up in a fight */
-  const rate = u => Math.min(2.5, hook(u).rate ? hook(u).rate(u) : u.as); w.rate = rate;
+  const rate = u => Math.min(2.5, (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1)); /* dull: attacks slowed by dullBy for that many seconds */ w.rate = rate;
   w.again = (u, k) => hook(u).again ? hook(u).again(u, k) || 0 : 0;
   w.state = (u, k) => (k === 'r' && u.cast && u.cast.big) || (hook(u).lit && hook(u).lit(u, k)) ? { on: true } : {};
   w.need = (u, k) => hook(u).need ? hook(u).need(u, k) : ''; // why an ability cannot be used yet, or nothing
@@ -232,7 +232,7 @@ function World(mapSettings, opt = {}) {
   function* grid(u) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = cells.get(ck(u.x + i * 260, u.y + j * 260)); if (a) yield* a; } }
   const march = (u, dx, dy, len) => { let d = 0; while (d < len) { const k = Math.min(len, d + 12); if (!walkable(n, u.x + dx * k, u.y + dy * k)) break; d = k; } return d; };
   const aim = (u, c) => { let dx = c.x - u.x, dy = c.y - u.y, l = Math.hypot(dx, dy); if (l < 1) { dx = u.fx; dy = u.fy; l = 1; } return [dx / l, dy / l, l]; };
-  const slowDown = (t, by, s) => { if (t.kind === 'building' || t.inv > 0) return; if (t.slow <= 0 || by >= t.slowBy) { t.slowBy = by; t.slow = s; } }, shove = (t, dx, dy, len, o = {}) => { if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return; t.knock = Object.assign({ dx, dy, left: len }, o); t.wind = null; if (t.kind === 'champ') { t.dash = null; t.cast = null; } };
+  const slowDown = (t, by, s) => { if (t.kind === 'building' || t.inv > 0) return; if (t.slow <= 0 || by >= t.slowBy) { t.slowBy = by; t.slow = s; } }, dullDown = (t, by, s) => { if (t.kind === 'building' || t.inv > 0) return; if (!(t.dull > 0) || by >= t.dullBy) { t.dullBy = by; t.dull = s; } }, shove = (t, dx, dy, len, o = {}) => { if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return; t.knock = Object.assign({ dx, dy, left: len }, o); t.wind = null; if (t.kind === 'champ') { t.dash = null; t.cast = null; } };
 
   /* ---------- abilities ---------- */
   const KIT = {}; // filled from champs.js below
@@ -306,7 +306,7 @@ function World(mapSettings, opt = {}) {
   /* ---------- the tools champs.js works with ---------- */
   { const seen1 = (u, t) => t.kind !== 'building' && w.sees(u.team, t) && !(t.kind === 'monster' && !t.camp.foe), near1 = (u, x, y, r, f) => { let b = null, bd = 1e9; around(x, y, r, u.team, t => { if (!seen1(u, t) || (f && !f(t))) return; const d = Math.hypot(t.x - x, t.y - y) + (t.kind === 'champ' ? 0 : 2000); if (d < bd) { bd = d; b = t; } }); return b; };
     const spot1 = (u, c, len) => { const a = aim(u, c), m = Math.min(a[2], len); return { x: u.x + a[0] * m, y: u.y + a[1] * m }; }, stun1 = (t, s) => { if (t.kind === 'building' || t.dead || t.inv > 0) return; t.stun = Math.max(t.stun, t.k && t.k.boss ? Math.min(.3, s) : s); t.wind = null; };
-    const A = { w, CL, dist, clamp, aim, cast, jump, march: (u, dx, dy, len) => march(u, dx, dy, len), slide, damage, shove, slow: slowDown, closest, k: u => u.def.kit, at: spot1,
+    const A = { w, CL, dist, clamp, aim, cast, jump, march: (u, dx, dy, len) => march(u, dx, dy, len), slide, damage, shove, slow: slowDown, dull: dullDown, closest, k: u => u.def.kit, at: spot1,
       dm(u, id) { const [, v, o = {}] = CAST.LIST[u.key].dmg[id]; return at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max; },
       show(u, s, o = {}) { if (s === 'no') emit('no', { u, s: o.say }); else emit('show', { u, s, x: u.x, y: u.y, ...o }); },
       move(u, s, d) { emit('move', { u, s, d }); },
@@ -332,7 +332,7 @@ function World(mapSettings, opt = {}) {
   function held(u) { // knocked, lifted or stunned
     if (u.knock) { const k = u.knock, s = Math.min(k.left, (k.v || 1300) * TICK), x = u.x + k.dx * s, y = u.y + k.dy * s; if (!walkable(n, x, y)) { u.knock = null; if (k.stun) { u.stun = k.stun; emit('wall', { t: u }); if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 }); } } else { u.x = x; u.y = y; k.left -= s; if (k.left <= 0) u.knock = null; } return true; }
     if (u.up > 0) u.up -= TICK; if (u.stun > 0) { u.stun -= TICK; u.wind = null; u.cast = null; if (u.stun <= 0 && u.kind === 'champ') next(u); return true; } return false; }
-  function sick(u) { u.hit += TICK; if (u.shownT > 0) u.shownT -= TICK; if (u.wetT > 0) u.wetT -= TICK; if (u.weakT > 0) u.weakT -= TICK; if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null; u.slow = Math.max(0, u.slow - TICK); u.root = Math.max(0, u.root - TICK); if (u.burn) { const b = u.burn; b.left -= TICK; b.tick = (b.tick || 0) + TICK; if (b.tick >= .5) { b.tick = 0; damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 }); } if (u.burn && b.left <= 0) u.burn = null; } }
+  function sick(u) { u.hit += TICK; if (u.shownT > 0) u.shownT -= TICK; if (u.wetT > 0) u.wetT -= TICK; if (u.weakT > 0) u.weakT -= TICK; if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null; u.slow = Math.max(0, u.slow - TICK); if (u.dull > 0) u.dull -= TICK; u.root = Math.max(0, u.root - TICK); if (u.burn) { const b = u.burn; b.left -= TICK; b.tick = (b.tick || 0) + TICK; if (b.tick >= .5) { b.tick = 0; damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 }); } if (u.burn && b.left <= 0) u.burn = null; } }
 
   /* ---------- minions, the same rules as the trainer: look around every .25 s, give up after 4 s, go home when dragged out of the lane ---------- */
   function spawnWave() { const k = w.wave++; w.units = w.units.filter(u => !u.dead || u.kind === 'champ'); if (w.units.filter(u => u.kind === 'minion').length > 260) return;
