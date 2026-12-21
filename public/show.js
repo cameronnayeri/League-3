@@ -140,6 +140,7 @@ window.Show = c => {
       kit.btn('No items', () => { me().items.length = 0; c.w.refresh(me()); }),
       kit.btn('Reach rings on or off', () => { rings = !rings; }),
       read,
+      el('h3', '', 'Model version'), seg(Object.entries(ServoRig.VERS).map(([k, v]) => [k, v.name]), () => ServoRig.use, v => { ServoRig.use = v; }),
       el('h3', '', 'Model pose'), seg([['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']], () => me().servoPose || '', v => { me().servoPose = v || null; }),
       el('h3', '', 'Lit lenses'), seg([[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])], () => me().servoLit ?? -1, v => { me().servoLit = v < 0 ? null : v; })); // only the picture: the rules never see these
   }

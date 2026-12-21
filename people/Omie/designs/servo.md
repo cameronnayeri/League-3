@@ -6,7 +6,8 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
 
 1. **Rules, with a stand-in capsule.** Done. Stage 1.5 swapped Q and W, made basic attacks bolts and changed W and E. Done.
 2. **Model and motion.**
-   - 2A, the model and held poses: done, waiting for visual review.
+   - 2A, the model and held poses: done, approved as a foundation.
+   - 2A.1, a refined model: done, waiting for artistic review.
    - Next: two-bone IK, tracking, springs, recoil and animated abilities.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
@@ -120,6 +121,44 @@ Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No import
 - **Champions page:** Model pose (As in play, Folded idle, Forward aim, E reach, R sentry) and Lit lenses (As in play, 0 to 6). Both change only the picture.
   - With E reach on, a red ring shows the arm's 320 and a yellow one E's 340.
   - The test layout's side dummies are now Smokey and Snorkel, to compare his size.
+
+## The refined model (stage 2A.1)
+
+`servo.js` holds three versions to compare: **A** is stage 2A, **B** the new build with A's shading, and **C** the new build with the new shading. The game draws C. Model version on the Champions page switches between them (`ServoRig.use`). Bones, link lengths, E reach and the lens numbering are the same in all three.
+
+- **Idle pose:** shoulder 118, elbow -133, wrist 19 (muzzle 4 degrees up), as the art director proposed.
+  - The elbow sits behind the turret, and the head leans out over the front of the chassis.
+  - Aim, R and E are unchanged.
+- **Chassis:**
+  - Four chunky graphite wheels with hubs.
+  - A separate shaped yellow fender over each wheel.
+  - A recessed graphite undercarriage, with graphite skirts between the wheels.
+  - A yellow deck, an ivory bumper with cut corners, a yellow rear block with a graphite housing on top.
+  - A two step dark turret platform.
+- **Arm:**
+  - Broad yellow side plates on the upper arm, widest near the shoulder, with a graphite spine and a piston on the inside of the fold.
+  - The forearm is a graphite core with a tapered yellow shell on top and a rod underneath. A yellow fork holds the wrist.
+  - Shoulder and elbow have ivory caps with dark recessed centres. The wrist caps are graphite, so they do not read as eyes.
+- **Head:**
+  - A stepped collar at the wrist and a tapered back.
+  - Two raised yellow bands, with a darker yellow middle set in between them.
+  - Ivory side armour and a yellow top plate sit flush with the bands, not on top of them.
+  - A deep stepped graphite muzzle around the lenses. The head is larger than in A: 100 across.
+- **New shape in gfx.js:** `prism` pushes a flat outline along an axis, for chamfered plates and blocks.
+- **Shading in C** (`shade: { paint: 1 }` in `gfx.js`, Servo only):
+  - Yellow goes warm in the light and deep amber in shadow.
+  - Ivory stays soft. Graphite goes cool and lighter.
+  - Faces turned right at the light catch a small highlight.
+  - Corners near the street, inside the joints and around the turret base are darkened, worked out once from the model and stored in its colours (`shadeIn`, through the new `tint` hook in `gfx.js`).
+- **Cost:**
+
+  | | Triangles | Draw calls |
+  | --- | --- | --- |
+  | A body | 1,088 | 1 |
+  | B and C body | 4,184 | 1 |
+  | Lens ring | 360 to 600 | 1 |
+
+  Two draw calls per Servo, the same as A.
 
 ## Art direction (approved)
 

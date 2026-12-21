@@ -50,11 +50,11 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
    In a match: folded idle, low in R, arm straight out and turned along the sweep during E. These are held poses, the motion comes in a later stage.
    u.servoPose and u.servoLit are for the champions page only: they show a pose or a number of lit lenses without touching the rules */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-const SV = window.ServoRig, svBody = [], svLens = [], svBodyOf = t => svBody[t] || (svBody[t] = R.model(SV.body(), t)), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
+const SV = window.ServoRig, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
 function stub(u, x, y, z, s, look, scale, items) {
-  const w = u.sweep, name = u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle'), p = { ...SV.POSES[name] }, lit = u.servoLit != null ? u.servoLit : u.em || 0;
+  const w = u.sweep, name = u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle'), p = { ...SV.poses()[name] }, lit = u.servoLit != null ? u.servoLit : u.em || 0;
   if (w && !u.servoPose) { const g = w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d); p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; }
-  items.push({ ...look, model: svBodyOf(u.team ? 1 : 0), x, y, z, face: s.face, scale, ink: SV.INK, pose: SV.bones(p) });
+  items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face: s.face, scale, ink: SV.INK, pose: SV.bones(p) });
   const r = s.rig = SV.rig(p, x, y, z, s.face); s.rig.lit = lit; s.rig.next = (u.emA || 0) % Math.max(1, lit); // for effects later: where each lens is and where it points
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit))), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} }); }
 const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e8c', { horn: 12 }), ember: brute('#a4483a', '#5c2b2c', '#ffb25e'), flow: brute('#4a6fb0', '#2c3c68', '#8fe4ff'),

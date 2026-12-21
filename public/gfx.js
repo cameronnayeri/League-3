@@ -31,6 +31,10 @@ const SHAPES = {
   cyl(p, out) { const r = p.r ?? 10, r2 = p.r2 ?? r, h = p.h ?? 20; SHAPES.loft({ n: p.n || 8, turn: p.turn, loft: [[-h / 2, r, r], [h / 2, r2, r2]] }, out); },
   ball(p, out) { const n = Math.max(3, p.n || 8), m = Math.max(2, p.rings || 5), r = Array.isArray(p.r) ? p.r : [p.r ?? 10, p.r ?? 10, p.r ?? 10], at = (i, j) => { const a = i / n * Math.PI * 2, b = j / m * Math.PI; return [Math.cos(a) * Math.sin(b) * r[0], Math.sin(a) * Math.sin(b) * r[1], Math.cos(b) * r[2]]; };
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); if (j === 0) out([a, d, c], 'side'); else if (j === m - 1) out([a, d, b], 'side'); else out([a, d, c, b], 'side'); } },
+  /* prism: a flat outline (poly, [x, y] points going round, convex) pushed along z through rings [z, scale x, scale y, move x, move y]. Chamfered plates and housings */
+  prism(p, out) { const P = p.poly || [[-10, -10], [10, -10], [10, 10], [-10, 10]], R = p.rings || [[-10, 1, 1], [10, 1, 1]], n = P.length, rs = R.map(r => P.map(([x, y]) => [x * (r[1] ?? 1) + (r[3] || 0), y * (r[2] ?? r[1] ?? 1) + (r[4] || 0), r[0]]));
+    for (let k = 0; k + 1 < rs.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; out([rs[k][i], rs[k][j], rs[k + 1][j], rs[k + 1][i]], 'side'); }
+    if (p.cap !== false) { const lo = rs[0], hi = rs[rs.length - 1]; for (let i = 1; i < n - 1; i++) { out([lo[0], lo[i + 1], lo[i]], 'bottom'); out([hi[0], hi[i], hi[i + 1]], 'top'); } } },
   loft(p, out) { const n = Math.max(3, p.n || 10), R = (p.loft && p.loft.length > 1) ? p.loft : [[-10, 10, 10], [10, 10, 10]], a0 = (p.turn || 0) * RAD;
     const ring = r => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [Math.cos(a) * (r[1] ?? 0) + (r[4] || 0), Math.sin(a) * (r[2] ?? r[1] ?? 0) + (r[3] || 0), r[0]]; }), rs = R.map(ring);
     for (let k = 0; k + 1 < rs.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = rs[k][i], b = rs[k][j], c = rs[k + 1][j], d = rs[k + 1][i], tiny = r => (r[1] ?? 0) < .01;
@@ -61,13 +65,21 @@ function blend(a, b, k) { if (k >= 1) return b; if (k <= 0) return a; const out 
 const clipOf = (rec, move, lib) => { const name = (rec.clips || {})[move] || move; return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null; };
 
 /* ---------- the yellow flash on a picked part or bone ---------- */
-/* a recipe with shade: [light, dark] gets simple shading by the way each face points, lit from the camera's upper left.
-   Only that recipe: the rest of the game stays flat. Its faces are flat, so every bevel and chamfer shows */
-function shaded(m, [hi, lo]) { const before = m.onBeforeCompile;
+/* a recipe with shade gets shading by the way each face points, lit from the camera's upper left. Only that recipe: the rest of the game stays flat.
+   shade: [light, dark] is a plain light to dark ramp.
+   shade: { paint: 1 } is the illustrated look: painted yellow goes warm in the light and deep amber in shadow, ivory stays soft,
+   graphite goes cool, and faces turned right at the light catch a small highlight. Which is which comes from the colour itself */
+const SHADE_PAINT = `{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; vec3 L = normalize(vec3(-.5, .6, .62)), c = diffuseColor.rgb;
+  float t = smoothstep(-.35, .9, dot(n, L)), hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = hi > .001 ? (hi - lo) / hi : 0., lum = dot(c, vec3(.2126, .7152, .0722));
+  float wy = smoothstep(.45, .7, sat), wi = (1. - wy) * smoothstep(.12, .3, lum), wg = 1. - wy - wi;
+  vec3 dark = wy * vec3(.5, .33, .2) + wi * vec3(.66, .62, .62) + wg * vec3(.6, .64, .76), light = wy * vec3(1.1, 1.03, .88) + wi * vec3(1.05, 1.03, 1.) + wg * vec3(1.3, 1.32, 1.4);
+  float spec = smoothstep(.9, .975, dot(n, normalize(L + vec3(0., 0., 1.)))) * (wy * .16 + wi * .2 + wg * .04);
+  diffuseColor.rgb = c * mix(dark, light, t) + spec * mix(vec3(1., .93, .78), vec3(1.), wi); }`;
+function shaded(m, how) { const before = m.onBeforeCompile, paint = !Array.isArray(how), [hi, lo] = paint ? [1, 1] : how;
   m.onBeforeCompile = (sh, r) => { if (before) before.call(m, sh, r);
     sh.vertexShader = 'varying vec3 vShadeN;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvShadeN = normalize(transformedNormal);');
-    sh.fragmentShader = 'varying vec3 vShadeN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; float l = dot(n, normalize(vec3(-.45, .55, .7))); diffuseColor.rgb *= mix(${lo.toFixed(3)}, ${hi.toFixed(3)}, smoothstep(-.35, .85, l)); }`); };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'shaded' + hi + lo; m.needsUpdate = true; return m; }
+    sh.fragmentShader = 'varying vec3 vShadeN;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (paint ? SHADE_PAINT : `{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; float l = dot(n, normalize(vec3(-.45, .55, .7))); diffuseColor.rgb *= mix(${lo.toFixed(3)}, ${hi.toFixed(3)}, smoothstep(-.35, .85, l)); }`)); };
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + (paint ? 'paint' : 'shaded' + hi + lo); m.needsUpdate = true; return m; }
 function flashable(m) { const u = { sel: { value: -9 }, selBone: { value: -9 }, pulse: { value: 0 } }; m.userData.hi = u;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute float part;\nattribute float bonei;\nuniform float sel;\nuniform float selBone;\nvarying float vHi;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = (abs(floor(part * .5 + .01) - sel) < .5 || abs(bonei - selBone) < .5) ? 1. : 0.;');
@@ -164,7 +176,7 @@ function create(cv) {
           if (dot(nn, dir) / l > .2 && pc[0] >= 0 && pc[0] <= 1 && pc[1] >= 0 && pc[1] <= 1) uv = q.map(v => { const k = pr(v); return [U0(k[0]), V0(k[1])]; }); }
         const w = q.map(v => { v3.set(...wob(v, p.jit || 0)).applyMatrix4(mtx); return [v3.x * b.scale[0] + rest[bi][0], v3.y * b.scale[1] + rest[bi][1], v3.z * b.scale[2] + rest[bi][2]]; });
         const tris = q.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
-        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...col); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); PI.push(id); BI.push(bi); } }); }
+        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...(rec.tint ? rec.tint(w[k], p, col) : col)); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); PI.push(id); BI.push(bi); } }); }
     atlas.flipY = true; // pictures are written top row first
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.setAttribute('part', new THREE.Float32BufferAttribute(PI, 1)); g.setAttribute('bonei', new THREE.Float32BufferAttribute(BI, 1)); g.computeVertexNormals();
