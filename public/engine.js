@@ -162,6 +162,7 @@ function World(mapSettings, opt = {}) {
   w.refresh = refresh;
   /* attacks per second right now, including what builds up in a fight */
   const rate = u => Math.min(2.5, (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1)); /* dull: attacks slowed by dullBy for that many seconds */ w.rate = rate;
+  w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean); // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.again = (u, k) => hook(u).again ? hook(u).again(u, k) || 0 : 0;
   w.state = (u, k) => (k === 'r' && u.cast && u.cast.big) || (hook(u).lit && hook(u).lit(u, k)) ? { on: true } : {};
   w.need = (u, k) => hook(u).need ? hook(u).need(u, k) : ''; // why an ability cannot be used yet, or nothing

@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Little boxes over the ability bar, like League's: stacks show their number (combo, star power, frenzy, Smokey's cans, Snorkel's R shots, Clobber's powered punches) and anything that runs out has a clock timer going round (passive stacks, Goro's W, every recast window like Snorkel's Q and R). A champion lists them with `tags(u)` in champs.js (`w.tags` in the engine); recasts are added by themselves. An ability on cooldown now goes grey all over instead of a dark box shrinking down
 - 2026-12-21: Nue is called Goro now (players see Goro; the key in the code stays `nue`, so his files keep their names). The attack range ring and the circles under champions (team rings, buff rings, the red ring on hover) are off by default, with two switches in the options: Attack range ring, Circles under champions. Recall and shield rings and tower ranges still show
 - 2026-12-21: The red outline on a picked unit grows much faster: full size in 0.06 s (was 0.25 s), then eases back over 0.3 s. Both times are sliders in Effects under Outlines
 - 2026-12-21: Picking a unit (right click or aiming at it) plays a new very quiet click: a crisp ElevenLabs click layered by hand over a separate ElevenLabs bass thump (lock in ui.sfx, take in art/ui/sfx/lock.wav, flow League 3 - Game sounds). Loudness is 0.035 in REC in sound.js
