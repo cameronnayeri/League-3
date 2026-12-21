@@ -18,7 +18,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
-The main link is the 3D game with five champions once this branch is merged: Clobber, Eon, Goro, Smokey and Snorkel. The shared CLAUDE.md already describes this branch, ready for the merge. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and Snorkel. Everything up to the merge of 2026-12-21 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade and comb, not in the game yet.
 
@@ -62,6 +62,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Cameron goes into main (pull request 5): Goro, summoner spells, Smokey's upgrade, the new coins, auto attack off, new effects and sounds, and Ike in the lab. The shared CLAUDE.md describes it
 - 2026-12-21: Ready for main: this branch's notes moved into the shared CLAUDE.md (Goro, summoner spells, coins, auto attack off, Tab and O, effects). Ike's prop files moved out of public/assets into people/Cameron/ike, since only his build reads them
 - 2026-12-21: Ike Sumi (greaser in Japan) is in the lab's Models tab with his six moves (idle, swagger, box, flip, kick, slash), only as a model so far. His switchblade is closed in his left fist (the blade has its own bone and opens in slash), the pipe hangs from his right hand and a comb sticks out of his back pocket. Head bigger, legs and arms shorter to match Smokey. tools/blender/moves.py shape() can shorten arms now (`arms`)
 - 2026-12-21: Summoner spells have placeholder particles: embers for Ignite, green motes for Heal, a spark bubble for Barrier, falling dust for Exhaust, a cyan burst for Cleanse and a purple column and burst for Teleport
