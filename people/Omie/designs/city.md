@@ -2,7 +2,7 @@
 
 The map is a Japanese city on a foggy evening. Streets are lanes, alleys are the jungle, buildings are walls, smog is brush. A railway runs down the middle between a new town (left) and an old town (right). One fixed mood for the whole match, calm periwinkle, no loud colours. The lamps and windows are the only bright things.
 
-Try it at `/lab`, Play tab. Everything there is a stand-in that code builds. Finished pieces replace it one at a time.
+Everything in it is a stand-in that code builds. Finished pieces replace it one at a time.
 
 ## What we have to decide from pictures
 

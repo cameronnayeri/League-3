@@ -5,13 +5,13 @@
 const { TICK, clamp, CHAMPS, MINION, MONSTER } = Moba, { C, P, Reader, blank, idx, S } = Net, c = idx(C), p = idx(P), MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1, side = t => t > 1 ? t : flip ? 1 - t : t, w = Moba.World(settings, { client: true, flip }); w.t = go.t; w.setAll(go.tune); if (go.ids) w.units.forEach((u, i) => { u.id = go.ids[i]; });
   const M = { w, me: null, ready: false, off: { x: 0, y: 0 }, stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 }, score: [], rate: go.paused ? 0 : go.rate || 1, speed: go.rate || 1, paused: !!go.paused, mode: go.mode, can: !!go.can }, byId = new Map(), raw = new Map(), buf = new Map(), mine = Net.blank(P.length), shots = new Map(), late = [];
   for (const u of w.units) byId.set(u.id, u);
-  let n = 0, seq = 0, queue = [], touch = 0, rt = 0, clock = null, jit = 0, newest = 0, items = [], echo = [], odd = {}, inmatch = null; const anchor = new Map(), hist = new Map(), pend = { s: [], z: [] };
+  let n = 0, seq = 0, queue = [], touch = 0, rt = 0, clock = null, jit = 0, newest = 0, items = [], echo = [], odd = {}; const anchor = new Map(), hist = new Map(), pend = { s: [], z: [] };
 
   /* ---------- commands ---------- */
   const again = () => { anchor.clear(); hist.clear(); queue = []; M.lag = null; clock = null; syncT = 0; touch = n; };
@@ -24,12 +24,12 @@ function Match(go, settings, send) {
   /* ---------- one local step ---------- */
   M.tick = () => { if (!M.ready) return []; const me = M.me; if (!w.over && --syncT <= 0) { syncT = 20; M.cmd({ k: 'sync' }); } n++; for (const { s, c: cmd } of queue) { anchor.set(s, n); if (!['sync', 'rank', 'buy', 'sell'].includes(cmd.k)) w.send('me', cmd); } queue = []; const had = { s: new Set(w.shots), z: new Set(w.zones) };
     w.clientTick(me); for (const q of w.shots) if (!had.s.has(q)) pend.s.push({ q, n, k: q.k }); for (const q of w.zones) if (!had.z.has(q)) pend.z.push({ q, n, k: 'z' }); for (const k in pend) pend[k] = pend[k].filter(q => n - q.n < 90);
-    w.shots = w.shots.filter(q => !q.gone0); const ev = w.events.filter(e => LOCAL.has(e.k)); for (const e of ev) { if (e.k !== 'no' && e.k !== 'cancel') touch = n; echo.push({ k: e.k + (e.s || ''), n }); } echo = echo.filter(e => n - e.n < 90);
+    w.shots = w.shots.filter(q => !q.gone0); const ev = w.events.filter(e => LOCAL.has(e.k)); for (const e of ev) { if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') touch = n; echo.push({ k: e.k + (e.s || ''), n }); } echo = echo.filter(e => n - e.n < 90);
     hist.set(n, { lx: me.lx, ly: me.ly, x: me.x, y: me.y, atk: me.atk, cd: { ...me.cd } }); hist.delete(n - 240); for (const [s, t] of anchor) if (n - t > 400) anchor.delete(s); else break; for (const q of w.rshots) if (q.f == null) { q.gone = 1; } return ev; };
 
   /* ---------- the server's words: new things, gone things, what happened ---------- */
   const unitOf = v => byId.get(v.i) || { id: v.i, x: v.x, y: v.y, px: v.x, py: v.y, team: side(v.tm), kind: v.kd, type: v.ty, name: v.nm, r: 50, key: '', stub: 1 };
-  const bornCamp = { foe: null };
+
   M.text = m => { for (const b of m.a || []) { const [id, kind, type, tm, ex, bot] = b, team = side(tm); let u = byId.get(id); if (!u) { if (kind === 'champ') { u = w.join('p' + id, team, type, { name: ex }); u.gold = 0; u.bot = !!bot; u.dummy2 = bot > 1; u.prop = bot === 3 ? 1 : 0; } else { const k = kind === 'minion' ? MINION[type] : MONSTER[type]; u = w.unit({ kind, type, k, name: k.name || type, team, x: 0, y: 0, r: k.r, max: ex, ad: 0, range: k.range, camp: kind === 'monster' ? { foe: null } : null, fresh: 1 }); } u.id = id; byId.set(id, u); } else if (!w.units.includes(u)) w.units.push(u); if (kind === 'champ') u.name = ex; u.fresh = 1; u.hit = 9; raw.set(id, blank(C.length)); buf.set(id, []); if (id === go.you) { M.me = u; u.pid = 'me'; } }
     if (m.it) { items = m.it; if (M.me) { M.me.items = items.slice(); M.bag = true; } }
     for (const s of m.s || []) { const i = s.by === go.you ? pend.s.findIndex(q => q.k === s.k) : -1; if (i >= 0) { pend.s.splice(i, 1); shots.set(s.id, null); continue; } const o = { ...s, team: side(s.team), px: s.x, py: s.y, f: s.f ? byId.get(s.f) || { x: s.x + 1, y: s.y } : null, buf: [] }; if (!o.f) delete o.f; shots.set(s.id, o); w.rshots.push(o); }
@@ -45,8 +45,9 @@ function Match(go, settings, send) {
   /* ---------- a champion as the server sees it ---------- */
   function dress(u, a, all) { u.hp = a[c.hp]; u.max = a[c.max]; u.level = a[c.level]; u.shield = a[c.shield]; u.shieldT = 9; u.as = a[c.as]; u.purse = a[c.purse]; u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null; u.ign = a[c.ign] ? { left: 1 } : null;
     const was = u.dead; u.dead = !!a[c.dead]; if (was && !u.dead) u.hit = 9; for (const k of ['ember', 'flow', 'baron']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.inv = a[c.inv]; u.sz = a[c.sz]; u.wetT = a[c.wetT] ? 1 : 0; u.dull = a[c.dull] || 0; u.dullBy = a[c.dullBy] || 0; u.r = u.def.body * u.sz; u.marks = a[c.marks] ? { n: a[c.marks], left: 1 } : null;
+    u.em = a[c.em] || 0; u.emA = a[c.emA] || 0; u.sen = a[c.sen] || 0; if (u.pid !== 'me') { u.ovArm = a[c.ovArm] || 0; u.ovN = a[c.ovN] || 0; } // your own Q is shown at once and kept by your page
     if (!all) return; for (const k of ['rush', 'zip', 'aura']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.recall = a[c.recall]; if (!(a[c.tp] > 0)) u.port = null; else if (u.port) u.port.t = Math.max(u.port.t, .01); else u.port = { t: a[c.tp], to: {}, x: u.x, y: u.y }; u.st = a[c.st]; u.stT = a[c.stT]; u.force = a[c.force]; }
-  function other(u, a) { dress(u, a, true); Object.assign(u, { lx: a[c.lx], ly: a[c.ly], stun: a[c.stun], up: a[c.up], slow: a[c.slow], slowBy: a[c.slowBy], root: a[c.root], atk: a[c.atk], moving: !!a[c.moving], z: a[c.z], fx: a[c.fx], fy: a[c.fy] }); u.wind = a[c.windD] ? { t: a[c.windT], d: a[c.windD] } : null; u.cast = a[c.castD] ? { t: a[c.castT], d: a[c.castD], big: !!a[c.castBig] } : null; u.dash = a[c.dash] ? { dx: a[c.dashX], dy: a[c.dashY] } : null; }
+  function other(u, a) { dress(u, a, true); Object.assign(u, { lx: a[c.lx], ly: a[c.ly], stun: a[c.stun], up: a[c.up], slow: a[c.slow], slowBy: a[c.slowBy], root: a[c.root], atk: a[c.atk], moving: !!a[c.moving], z: a[c.z], fx: a[c.fx], fy: a[c.fy] }); u.wind = a[c.windD] ? { t: a[c.windT], d: a[c.windD] } : null; u.cast = a[c.castD] ? { t: a[c.castT], d: a[c.castD], big: !!a[c.castBig] } : null; u.dash = a[c.dash] ? { dx: a[c.dashX], dy: a[c.dashY] } : null; u.sweep = a[c.swD] ? { a0: a[c.swA], dir: a[c.swS], t: a[c.swT], d: a[c.swD] } : null; u.eUp = a[c.euD] ? { a0: a[c.euA], dir: a[c.euS], t: a[c.euT], d: a[c.euD] } : null; }
 
   function fixMe(a, T, ack, ackT) { const u = M.me, at0 = anchor.get(ack); Object.assign(u, { gold: mine[p.gold], xp: mine[p.xp], pts: mine[p.pts], haste: mine[p.haste], ad: mine[p.ad], ms: mine[p.ms], armor: mine[p.armor], streak: mine[p.streak], respawn: mine[p.respawn], free: !!mine[p.free], god: !!mine[p.god], lock: !!mine[p.lock], qbuf: mine[p.qbuf], eS: mine[p.eS] }); { const sp = Net.spOf(mine[p.sp]); if (sp) u.spells = sp; } u.rank.q = mine[p.rq]; u.rank.w = mine[p.rw]; u.rank.e = mine[p.re]; u.rank.r = mine[p.rr]; u.steal = 0;
     const was = u.dead; let at = at0 == null ? null : at0 + (T - ackT); if (at != null && at > n) { for (let i = 0; i < 30 && n < at; i++) for (const e of M.tick()) late.push({ e, at: 0 }); } if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;

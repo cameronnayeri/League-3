@@ -13,7 +13,9 @@ Places in a key are in game units: [to his left, forward, up] from the spot betw
   handL, handR   where the wrist goes              elbowL, elbowR   which way the elbow points
   footL, footR   [left, forward, up, turn out, heel lift]
   gripL, gripR   0 is an open hand, 1 is a fist
-  size    1 is normal. bow, draw, bolt: 0 to 1
+  size    1 is normal. bow, draw, bolt: 0 to 1. A bow of 0.6 is a small one. aim points it up, roll 90 lays it flat like a crossbow
+A move with "loop": its length in seconds goes round without stopping at the keys, for running. With "mirror" as well, only the first half
+is written (the left foot lands at 0) and the second half is the same thing with left and right swapped.
 A key only lists what changes. The rest stays as it was in the key before.
 """
 import bpy, math
@@ -122,7 +124,7 @@ def bow(rig, colors):
 EASE = {'line': lambda t: t, 'in': lambda t: t ** 3, 'out': lambda t: 1 - (1 - t) ** 3, 'snap': lambda t: 1 - (1 - t) ** 5, 'soft': lambda t: t * t * (3 - 2 * t),
         'over': lambda t: 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2}
 LAG = {'head': .022, 'handR': .0, 'chest': .0}       # the head follows a little late
-BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'gripL': .2, 'gripR': .2,
+BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'roll': 0, 'gripL': .2, 'gripR': .2,
         'handL': [24, 4, 92], 'handR': [-24, 4, 92], 'elbowL': [1, -1, -.3], 'elbowR': [-1, -1, -.3], 'footL': [11, 0, 0, 8, 0], 'footR': [-11, 0, 0, 8, 0]}
 def poses(keys):
   full, cur = [], dict(BASE)
@@ -135,6 +137,21 @@ def poses(keys):
       e = EASE[b['ease']](min(1, max(0, (u - a['t']) / max(1e-6, b['t'] - a['t'])))); x, y = a[n], b[n]
       out[n] = [p + (q - p) * e for p, q in zip(x, y)] if isinstance(x, (list, tuple)) else x + (y - x) * e
     return out
+  return at
+
+def flip(k):                                         # the same pose with left and right swapped
+  n = lambda v: [-v[0], *v[1:]]
+  return {**k, 'hips': n(k['hips']), 'turn': [k['turn'][0], -k['turn'][1], -k['turn'][2]], 'chest': [k['chest'][0], -k['chest'][1], -k['chest'][2]], 'head': [k['head'][0], -k['head'][1], -k['head'][2]],
+          **{a + x: n(k[a + y]) for a in ('hand', 'elbow', 'foot') for x, y in ('LR', 'RL')}, 'gripL': k['gripR'], 'gripR': k['gripL']}
+def round_and_round(move):                           # a smooth curve through the keys that closes on itself
+  long, keys, cur = move['loop'], [], dict(BASE)
+  for k in move['keys']: cur = {**cur, **k}; keys.append(dict(cur))
+  if move.get('mirror'): keys += [dict(flip(k), t=k['t'] + long / 2) for k in keys]
+  def at(t):
+    t %= long; n = len(keys); i = max(j for j in range(n) if keys[j]['t'] <= t + 1e-6); K = [keys[(i + d) % n] for d in (-1, 0, 1, 2)]
+    t1 = K[1]['t']; t2 = K[2]['t'] + (long if i + 1 >= n else 0); u = (t - t1) / (t2 - t1)
+    f = lambda a, b, c, d: b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
+    return {m: [f(*q) for q in zip(*[k[m] for k in K])] if isinstance(BASE[m], (list, tuple)) else f(*[k[m] for k in K]) for m in BASE}
   return at
 
 class Poser:
@@ -170,7 +187,7 @@ class Poser:
         D[n], lo, e = s.limb(P[n], t, n, 'shin' + side, 'foot' + side, back, yaw @ Vector((0, -1, 0))); s.low = {**getattr(s, 'low', {}), 'shin' + side: lo, 'foot' + side: yaw @ Matrix.Rotation(lift, 3, 'X')}
       elif n in getattr(s, 'low', {}) and n[:-1] in ('fore', 'shin', 'foot'): put(n, s.low[n])
       elif n[:-1] == 'toe': f = q['foot' + side]; put(n, D[p] @ Matrix.Rotation(math.radians(-max(0, f[4]) * .8), 3, 'X'))
-      elif n == 'bow': put(n, turned([-q['aim'], 0, 0]))
+      elif n == 'bow': put(n, turned([-q['aim'], q['roll'], 0]))
       elif n in ('bowstring', 'bolt'):
         put(n, D[p]); P[n] = P[n].lerp(P['handR'] + D['bow'] @ Vector((0, -3, 0)), q['draw']) if 'handR' in P else P[n]
       elif 'Hand' in n and ('Index' in n or 'Middle' in n or 'Ring' in n or 'Pinky' in n):
@@ -191,7 +208,7 @@ class Poser:
         v = max(.001, q['size'] if n == 'hips' else q[n]); x.scale = (v, v, v); x.keyframe_insert('scale', frame=frame)
 
 def make(rig, name, move, fps):
-  ad = rig.animation_data_create(); act = bpy.data.actions.new(name); ad.action = act; ps = Poser(rig); ps.lastq = {}; at = poses(move['keys']); n = round(move['keys'][-1]['t'] * fps)
+  ad = rig.animation_data_create(); act = bpy.data.actions.new(name); ad.action = act; ps = Poser(rig); ps.lastq = {}; at = round_and_round(move) if move.get('loop') else poses(move['keys']); n = round(move.get('loop', move['keys'][-1]['t']) * fps)
   for i in range(n + 1): ps.key(at(i / fps), i)
   ad.action = None
   for b in rig.pose.bones: b.matrix_basis = Matrix.Identity(4)

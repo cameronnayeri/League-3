@@ -206,6 +206,8 @@ if rig and T:
   if parts: moves.join(body, parts)
   for n, act in clips.items():
     if n not in T.get('moves', {}): moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))
+  for new, old in T.get('rename', {}).items():  # keep a recorded clip under another name
+    if old in clips: clips[new] = clips.pop(old); clips[new].name = new
   for n, mv in T.get('moves', {}).items():
     if n in clips: clips[n].name = n + '_old'
     clips[n] = moves.make(rig, n, mv, bpy.context.scene.render.fps)

@@ -10,6 +10,7 @@
      make    gets the tools A from the engine and returns q, w, e, r and the hooks below
              tick(u) every step | power(u, t, d) changes a basic attack | landed(u, t) after one lands | hurt(u, d, src) changes damage taken
              fatal(u) return true to survive | rate(u) attacks a second | speed(u, v) | done(u) when stT runs out | note(u) text by the level
+             fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now | windRate(u) attacks a second for the next wind up only, 0 for the usual
      ai      how a bot uses it: [how to aim, range, shot speed, wind up, chance]
 
    Own movement and drawings also run on the player's page, so they feel instant. Anything that touches
@@ -19,6 +20,7 @@
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
+           fx: basic attacks and hits use the sparks and ribbons from juice.js
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
 
    47 more champions, made before the 3D models, are on the branch cameron-legacy in champs.js to champs4.js. Their rules fit this
@@ -67,18 +69,17 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
 add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, as: .625, asG: 2.5, ms: 325, range: 550, body: 58, regen: 3.5, wind: .18839, shot: 2000,
   passive: ['Star power', 'Landing an ability gives attack speed, stacking up to 5 times.'], q: ['Star shot', 'Long shot that stops on the first enemy hit. On hit, lowers all his cooldowns.'], w: ['Falling star', 'Shot that marks the first champion or boss hit. His next hit on them deals bonus damage.'],
-  e: ['Starstep', 'Blink, then fire a bolt at a nearby enemy, marked enemies first.'], r: ['Bow of light', 'After 1 s, fires a wide wave across the whole map.'],
-  cd: { q: [5.5, 5.25, 5, 4.75, 4.5], w: [8, 8, 8, 8, 8], e: [26, 23, 20, 17, 14], r: [120, 105, 90] }, dmg: { q: ['Shot', [20, 45, 70, 95, 120], { ad: 1.3 }], w: ['Pop', [80, 135, 190, 245, 300], { plus: 1.15 }], e: ['Bolt', [80, 130, 180, 230, 280], { plus: .6 }], r: ['Champions', [350, 600, 850], { plus: 1.1 }], r2: ['Everyone else', [150, 225, 300], { plus: 1.1 }] },
-  kit: { pUp: ['Passive each', 10, '% attack speed'], pTime: ['Passive lasts', 6, ' s'], qLen: ['Q range', 1200, ' units'], qWide: ['Q width', 60, ' units'], qFast: ['Q speed', 2000, ''], qBack: ['Q takes off', 1.5, ' s'], wLen: ['W range', 1200, ' units'], wWide: ['W width', 80, ' units'], wFast: ['W speed', 1700, ''], wTime: ['W mark lasts', 4, ' s'], eLen: ['E range', 475, ' units'], eNear: ['E bolt reach', 750, ' units'], rWide: ['R width', 160, ' units'], rFast: ['R speed', 2000, ''] },
-  make: ({ k, dm, aim, cast, beam, send, damage, mark, marked, pick, put, show, move, dist }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; }, pop = (u, t) => { if (!t.marks || t.marks.by !== u || t.dead) return; t.marks = null; show(u, 'eonpop', { v: 'ring', x: t.x, y: t.y, r: 130, tint: '#9be8ff' }); damage(u, t, dm(u, 'w'), { spell: 1 }); }; return {
+  e: ['Starstep', 'Jump up to 475 units away, over walls.'], r: ['Bow of light', 'After 1 s, fires a wide wave across the whole map.'],
+  cd: { q: [5.5, 5.25, 5, 4.75, 4.5], w: [8, 8, 8, 8, 8], e: [26, 23, 20, 17, 14], r: [120, 105, 90] }, dmg: { q: ['Shot', [20, 45, 70, 95, 120], { ad: 1.3 }], w: ['Pop', [80, 135, 190, 245, 300], { plus: 1.15 }], r: ['Champions', [350, 600, 850], { plus: 1.1 }], r2: ['Everyone else', [150, 225, 300], { plus: 1.1 }] },
+  kit: { pUp: ['Passive each', 10, '% attack speed'], pTime: ['Passive lasts', 6, ' s'], qLen: ['Q range', 1200, ' units'], qWide: ['Q width', 48, ' units'], qFast: ['Q speed', 2000, ''], qBack: ['Q takes off', 1.5, ' s'], wLen: ['W range', 1200, ' units'], wWide: ['W width', 54, ' units'], wFast: ['W speed', 1700, ''], wTime: ['W mark lasts', 4, ' s'], eLen: ['E range', 475, ' units'], rWide: ['R width', 160, ' units'], rFast: ['R speed', 2000, ''] },
+  make: ({ k, dm, aim, cast, beam, damage, mark, put, show, move }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; }, pop = (u, t) => { if (!t.marks || t.marks.by !== u || t.dead) return; t.marks = null; show(u, 'eonpop', { v: 'ring', x: t.x, y: t.y, r: 130, tint: '#9be8ff' }); damage(u, t, dm(u, 'w'), { spell: 1 }); }; return {
     rate: u => u.as + u.def.as * k(u).pUp / 100 * u.force, tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }], note: u => u.force ? `Star power ${u.force} of 5` : '', landed: pop,
-    q(u, c) { const K = k(u); move(u, 'attack', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonq'); beam(u, 'star', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, hit(t) { up(u); for (const q of 'qwer') u.cd[q] = Math.max(0, u.cd[q] - K.qBack); show(u, 'eonqhit', { v: 'spark', x: t.x, y: t.y }); pop(u, t); damage(u, t, dm(u, 'q'), { spell: 1 }); } }); }); },
-    w(u, c) { const K = k(u); move(u, 'attack', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonw'); beam(u, 'orb', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, big: 1, boss: 1, hit(t) { up(u); mark(u, t, K.wTime, 1); show(u, 'eonwhit', { v: 'spark', x: t.x, y: t.y }); } }); }); },
-    e(u, c) { const K = k(u); show(u, 'eone'); move(u, 'blink', .25); cast(u, aim(u, c), .25, () => { const a = aim(u, c), m = Math.min(K.eLen, a[2]), x = u.x, y = u.y; put(u, x + a[0] * m, y + a[1] * m); show(u, 'eonblink', { v: 'blink', x2: x, y2: y });
-      const t = marked(u).find(q => dist(q, u) < K.eNear + q.r) || pick(u, u.x, u.y, K.eNear); if (t) send(u, t, 'bolt', 2000, q => { up(u); show(u, 'eonqhit', { v: 'spark', x: q.x, y: q.y }); pop(u, q); damage(u, q, dm(u, 'e'), { spell: 1 }); }, 0, u); }); },
+    q(u, c) { const K = k(u); move(u, 'q', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonq'); beam(u, 'star', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, hit(t) { up(u); for (const q of 'qwer') u.cd[q] = Math.max(0, u.cd[q] - K.qBack); show(u, 'eonqhit', { v: 'spark', x: t.x, y: t.y }); pop(u, t); damage(u, t, dm(u, 'q'), { spell: 1 }); } }); }); },
+    w(u, c) { const K = k(u); move(u, 'attack2', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonw'); beam(u, 'orb', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, big: 1, boss: 1, hit(t) { up(u); mark(u, t, K.wTime, 1); show(u, 'eonwhit', { v: 'spark', x: t.x, y: t.y }); } }); }); },
+    e(u, c) { const K = k(u); show(u, 'eone'); move(u, 'blink', .25); cast(u, aim(u, c), .25, () => { const a = aim(u, c), m = Math.min(K.eLen, a[2]), x = u.x, y = u.y; put(u, x + a[0] * m, y + a[1] * m); show(u, 'eonblink', { v: 'blink', x2: x, y2: y }); }); },
     r(u, c) { const K = k(u), a = aim(u, c); show(u, 'eonrc'); move(u, 'ult', 1); cast(u, a, 1, () => { show(u, 'eonr'); beam(u, 'wave', a, { v: K.rFast, w: K.rWide, len: 20000, seen: new Set(), hit(t) { up(u); pop(u, t); damage(u, t, dm(u, t.kind === 'champ' ? 'r' : 'r2'), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
-  snd: { loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'stone', 'fang', 'blade', 'heart'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
-  look: { attack: ['attack'] } });
+  snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'stone', 'fang', 'blade', 'heart'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
+  look: { attack: ['attack', 'attack2'], fx: 1 } });
 
 /* ---------- 3. Smokey, who lays down oil and lights it. Cameron's ---------- */
 /* his R on the ground. A splash of oil in every direction at once, then one round of fire. The zone carries: fx where he started, half when the fire starts, fy how long the fire takes to go around.
@@ -193,6 +194,74 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
       cast(u, a, K.rWind, () => { u.inv = K.rFall; show(u, 'rise', { v: 'none' }); jump(u, () => p, K.rFall, K.rHigh, () => { u.inv = 0; show(u, 'thunder', { v: 'blast', x: u.x, y: u.y, r: K.rWide, tint: '#9fd8ff' }); hits(u, u.x, u.y, K.rWide, t => { damage(u, t, dm(u, 'r'), { spell: 1 }); stun(t, K.rStun); }); }, SKY); }); u.cast.big = 1; } }; },
   snd: { swing: 'nattack' }, plan: ['blade', 'boots', 'heart', 'fang', 'vest', 'blade'], ai: { q: ['at', 320, 0, .25, .7], e: ['at', 420, 0, .4], w: ['at', 280], r: ['at', 700, 0, 1.3, 1, 'low'] },
   look: { attack: ['attack', 'attack2'] } });
+
+/* ---------- 6. Servo, a laser arm on wheels. Stage 1.5: the rules, drawn as a stand-in capsule. The plan: people/Omie/designs/servo.md ---------- */
+const SERVO_NAME = 'Servo';
+add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster the more they land', hp: 620, hpG: 100, ad: 58, adG: 3, armor: 24, arG: 4.2, as: .85, asG: 0, ms: 330, range: 475, body: 56, regen: 3.5, wind: .15,
+  passive: ['Emitters', 'Every basic attack that lands lights one of six emitters, and each one lit makes him attack faster. When he stops landing them they go dark one by one.'],
+  q: ['Overload', 'Uses up every lit emitter and resets his attack. The next basic attack hits harder for each emitter used, and harder still the more health they are missing.'],
+  w: ['Electric shot', 'Charges, then fires a slow ball of lightning that stops on the first champion. It slows them and leaves a field that slows anyone inside.'],
+  e: ['Arm swing', 'His arm unfolds for a moment while he keeps moving, then sweeps all the way around him, starting the way he faced and turning the short way toward the cursor. Every enemy it passes is hit once and knocked along the swing.'], r: ['Sentry', 'Drops low for 8 seconds. More range, and his basic attacks become lasers that hit at once and go through every enemy on the line to the target. Q fires one thick beam down that line.'],
+  cd: { q: [10, 9, 8, 7, 6], w: [9, 8.5, 8, 7.5, 7], e: [16, 15, 14, 13, 12], r: [100, 85, 70] }, dmg: { q: ['Each emitter used', [12, 16, 20, 24, 28], { ad: .1 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], e: ['Damage', [70, 110, 150, 190, 230], { plus: .6 }] },
+  kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
+    qExec: ['Q missing health per emitter', 1.5, '%'], qLast: ['Q waits for the next attack', 6, ' s'],
+    wCharge: ['W charge', .35, ' s'], wLen: ['W range', 575, ' units'], wWide: ['W width', 30, ' units'], wFast: ['W speed', 750, ''], wSlow: ['W slow', 30, '%'], wSlowT: ['W slow lasts', 1.5, ' s'], wField: ['W field size', 160, ' units'], wFieldT: ['W field lasts', 2, ' s'], wFieldSlow: ['W field slow', 20, '%'],
+    eWind: ['E wind up', .2, ' s'], eReach: ['E reach', 340, ' units'], eTime: ['E sweep takes', .4, ' s'], eKnock: ['E knock', 420, ' units'], eKnockV: ['E knock speed', 1300, ''],
+    rTime: ['R lasts', 8, ' s'], rCast: ['R drops low in', .2, ' s'], rRange: ['R extra range', 175, ' units'], rSide: ['R others on the line take', 60, '%'], rLine: ['R line width', 30, ' units'], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
+  make: ({ w, CL, k, dm, aim, cast, beam, send, zone, hits, damage, slow, shove, show, move, dist }) => {
+    const TAU = Math.PI * 2, MAX = 6, wrap = a => { a %= TAU; return a < 0 ? a + TAU : a; };
+    /* the full width of Q's beam in R. The hit and the drawing both use this */
+    const wide = (u, n) => k(u).rBeam + k(u).rBeamPer * n;
+    const light = u => { u.em = Math.min(MAX, (u.em || 0) + 1); u.emIdle = 0; u.emDrop = 0; };
+    const log = (u, o) => { if (CL) return; (u.log || (u.log = [])).push({ t: w.t, ...o }); if (u.log.length > 8) u.log.shift(); };
+    const field = (u, x, y) => { if (CL) return; const K = k(u); zone(u, 'servofield', x, y, K.wField, K.wFieldT, { every: T, run(z, who) { for (const q of who()) slow(q, K.wFieldSlow / 100, 2 * T + .001); } }); };
+    /* one hit of a basic attack. used: emitters Q put in it, 0 for a plain one. Missing health is read when it lands */
+    const hurt = (u, q, base, used, share) => damage(u, q, (base + (used ? used * dm(u, 'q') + k(u).qExec / 100 * used * Math.max(0, q.max - q.hp) : 0)) * share);
+    function sweepE(u, K, a0, dir) { const S = u.sweep = { a0, dir, t: 0, d: K.eTime, at: a0, hit: new Set() };
+        show(u, 'servoe', { a0, dir }); move(u, 'e', K.eTime); cast(u, [Math.cos(a0), Math.sin(a0)], K.eTime, () => { u.sweep = null; if (!CL) u.eLog = [...S.hit].map(q => q.id); });
+        u.cast.step = c2 => { S.t = c2.t; const from = S.at, to = a0 + dir * TAU * Math.min(1, c2.t / S.d), span = (to - from) * dir; S.at = to; u.fx = Math.cos(to); u.fy = Math.sin(to);
+          hits(u, u.x, u.y, K.eReach, q => { if (S.hit.has(q)) return; const dx = q.x - u.x, dy = q.y - u.y, d = Math.hypot(dx, dy) || 1, pad = d > q.r ? Math.asin(q.r / d) : Math.PI, rel = wrap((Math.atan2(dy, dx) - from) * dir);
+            if (rel > span + pad && rel < TAU - pad) return; S.hit.add(q); damage(u, q, dm(u, 'e'), { spell: 1 }); shove(q, -dy / d * dir, dx / d * dir, K.eKnock, { v: K.eKnockV }); show(u, 'servoehit', { v: 'spark', x: q.x, y: q.y }); }); }; }
+    /* E's wind up: he keeps moving, nothing else attacks. A stun, a knock up or another spell's cast stops it */
+    function windE(u, K) { const E = u.eUp; if (!E) return; if (u.stun > 0 || u.up > 0 || u.cast || u.leap || u.dead) { u.eUp = null; return; }
+      E.t += T; u.atk = Math.max(u.atk, E.d - E.t + T); if (E.t >= E.d - 1e-9) { u.eUp = null; u.wind = null; u.path = null; sweepE(u, K, E.a0, E.dir); } }
+    return {
+      rate: u => (u.def.as + k(u).pPer * (u.em || 0)) * (u.asUp || 1), reach: u => u.def.range + (u.sen > 0 ? k(u).rRange : 0), wide,
+      /* the wind up of the overloaded shot keeps the speed he had before Q used the emitters. Nothing else does */
+      windRate: u => u.ovArm ? u.ovRate : 0,
+      lit: (u, q) => (q === 'q' && !!u.ovArm) || (q === 'r' && u.sen > 0),
+      note: u => `Emitters ${u.em || 0} of ${MAX}` + (u.ovArm ? `, overload ready (${u.ovN || 0})` : '') + (u.sen > 0 ? `, sentry ${u.sen.toFixed(1)} s` : ''),
+      fatal(u) { Object.assign(u, { em: 0, emA: 0, ovArm: 0, ovN: 0, sen: 0, sweep: null, eUp: null }); return false; },
+      tick(u) { const K = k(u); if (u.sen > 0) u.sen = Math.max(0, u.sen - T); windE(u, K); u.range = u.def.range + (u.sen > 0 ? K.rRange : 0);
+        if (u.ovArm && (u.ovT -= T) <= 0) u.ovArm = u.ovN = 0;
+        if (!CL && u.em > 0 && (u.emIdle = (u.emIdle || 0) + T) >= K.pWait && (u.emDrop = (u.emDrop || 0) - T) <= 0) { u.em--; u.emDrop = K.pDrop; }
+        if (!u.em) u.emA = 0; },
+      /* a basic attack leaves. Outside R: a bolt that flies to the target, and everything about it is decided now except the missing health.
+         In R: a laser that hits at once, through everyone on the line to the target and never past it */
+      fire(u, t) { const K = k(u), d0 = dist(u, t) || 1, dx = (t.x - u.x) / d0, dy = (t.y - u.y) / d0, lit = u.em || 0, ap = (u.emA || 0) % Math.max(1, lit), used = u.ovArm ? u.ovN || 0 : 0, emp = u.ovArm ? 1 : 0, laser = u.sen > 0, base = u.ad;
+        u.emA = ap + 1; u.ovArm = u.ovN = 0;
+        if (!CL) { (u.fired || (u.fired = [])).push(w.t); if (u.fired.length > 8) u.fired.shift(); } // when each one left, for the readout
+        const o = { mode: laser ? 'laser' : 'bolt', ap, lit, emp, used, t, dx, dy };
+        if (!laser) {
+          show(u, 'servoshot', { ...o, x: u.x + dx * 40, y: u.y + dy * 40 });
+          const s = send(u, t, emp ? 'servoemp' : 'servobolt', K.pBolt, q => { const d = hurt(u, q, base, used, 1); light(u); log(u, { d: Math.round(d), n: 1, emp: emp ? used : -1, mode: 'bolt' }); show(u, 'servoland', { v: 'none', x: q.x, y: q.y, t: q, emp, used }); }, 0, { x: u.x + dx * 40, y: u.y + dy * 40 });
+          s.used = used; s.lost = () => show(u, 'servolost', { v: 'none', x: s.x, y: s.y, emp, used }); return; }
+        const width = emp ? wide(u, used) : K.rLine;
+        show(u, 'servoshot', emp ? { ...o, v: 'box', x: u.x, y: u.y, r: d0, wide: width / 2, tint: '#ffe27a' } : { ...o, v: 'zap', x: u.x + dx * 30, y: u.y + dy * 30, x2: t.x, y2: t.y, tint: '#9be8ff' });
+        let dealt = hurt(u, t, base, used, 1), more = 0;
+        hits(u, (u.x + t.x) / 2, (u.y + t.y) / 2, d0 / 2 + width, q => { if (q === t) return; const on = (q.x - u.x) * dx + (q.y - u.y) * dy, off = Math.abs((q.x - u.x) * dy - (q.y - u.y) * dx); if (on > 0 && on <= d0 && off < width / 2 + q.r) { more++; dealt += hurt(u, q, base, used, K.rSide / 100); } });
+        if (!CL) light(u); log(u, { d: Math.round(dealt), n: 1 + more, emp: emp ? used : -1, mode: 'laser' }); },
+      /* no cast time: the reset has to let a normal attack and the strong one go out back to back */
+      q(u) { u.ovRate = Math.min(2.5, w.rate(u)); u.ovN = u.em || 0; u.ovArm = 1; u.ovT = k(u).qLast; u.em = 0; u.emA = 0; u.atk = 0; show(u, 'servoq', { n: u.ovN }); },
+      w(u, c) { const K = k(u); move(u, 'w', K.wCharge); show(u, 'servowc'); cast(u, aim(u, c), K.wCharge, () => { show(u, 'servow');
+        beam(u, 'servow', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, champs: 1, hit(t) { slow(t, K.wSlow / 100, K.wSlowT); damage(u, t, dm(u, 'w'), { spell: 1 }); show(u, 'servowhit', { v: 'ring', x: t.x, y: t.y, r: K.wField, tint: '#9be8ff' }); field(u, t.x, t.y); }, finish(s) { field(u, s.x, s.y); } }); }); },
+      /* one full turn, starting from where he faced, the short way toward the cursor. Straight ahead or exactly behind turns counterclockwise */
+      /* E: a short wind up while he keeps moving (the arm unfolds), then the sweep. The start and the way round are fixed when the key is pressed */
+      e(u, c) { const K = k(u), a0 = Math.atan2(u.fy, u.fx), a = aim(u, c), dir = wrap(Math.atan2(a[1], a[0]) - a0) > Math.PI + 1e-6 ? -1 : 1;
+        if (!(K.eWind > 0)) return sweepE(u, K, a0, dir); u.eUp = { t: 0, d: K.eWind, a0, dir }; u.atk = Math.max(u.atk, K.eWind + T); show(u, 'servoeup', { a0, dir, d: K.eWind }); },
+      r(u) { const K = k(u); move(u, 'r', K.rCast); show(u, 'servor'); cast(u, [u.fx, u.fy], K.rCast, () => { u.sen = K.rTime; }); } }; },
+  snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 750, .35], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 600, 0, 0, .7] },
+  look: { stub: 'servo' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

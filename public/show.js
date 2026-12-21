@@ -1,0 +1,285 @@
+'use strict';
+/* The champions page, /?effects, from Workshop in the menu. The real game with one champion and one dummy, repeating one ability,
+   or played by hand: a click on the ground or a key takes over,
+   and next to it everything about how hits feel (feel() in panel.js, numbers in juice.js).
+   Nothing is drawn here: it presses the keys and holds the camera, so what you see is exactly what a match shows.
+   c is what game.js lends it: w, me, ask, feel(), spot() where the champion is, look(x, y, distance, ...) and speed(n). Call step() every picture. */
+window.Show = c => {
+  const { el } = c;
+  const S = { key: c.me.key, what: 'q', far: 1, rate: 1, play: true };
+  const MOVES = [['run', 'Run'], ['a', 'Attack'], ['q', 'Q'], ['w', 'W'], ['e', 'E'], ['r', 'R'], ['all', 'All']];
+  const LONG = { run: 4.4, a: 2.4, q: 1.9, w: 2.2, e: 2.2, r: 4.6 }; // seconds before it starts over
+  const street = { x: c.w.map.pad0.x + 620, y: 0 }; // the open square in front of the fountain
+  let dummy = null, start = 0, done = 0, turn = 0, now = 'q', extra = [], rings = false;
+
+  for (const a of ['waves', 'jungle', 'towers']) c.ask({ k: 'pt', a, v: false });
+  c.ask({ k: 'pt', a: 'fog', v: true });
+
+  const put = (u, x, y) => { u.x = u.px = x; u.y = u.py = y; };
+  function ready() {
+    const me = c.me;
+    if (dummy) c.w.leave(dummy);
+    for (const d of extra) c.w.leave(d.u);
+    extra = [];
+    c.ask({ k: 'pt', a: 'level', n: 18 });
+    c.ask({ k: 'pt', a: 'god', v: true });
+    for (let i = 0; i < 18; i++) for (const k of 'rqwe') if (c.w.canRank(me, k)) { me.pts--; me.rank[k]++; }
+    c.ask({ k: 'pt', a: 'free', v: S.play });
+    dummy = c.w.hack.dummy(street.x + 300, street.y, me.key === 'eon' ? 'clobber' : 'eon');
+    again();
+  }
+  const apart = () => c.me.key === 'clobber' ? (now === 'e' ? 300 : 165) : 330;
+  function again() {
+    const me = c.me;
+    const order = ['a', 'q', 'w', 'e', 'r'];
+    now = S.what === 'all' ? order[turn++ % order.length] : S.what;
+    put(me, street.x - (now === 'run' ? 380 : 0), street.y);
+    put(dummy, street.x + apart(), street.y + (now === 'run' ? 420 : 0));
+    dummy.post = { x: dummy.x, y: dummy.y };
+    dummy.max = dummy.hp = 5000;
+    Object.assign(dummy, { knock: null, stun: 0, up: 0, slow: 0, burn: null, marks: null, wetT: 0, dead: false });
+    Object.assign(me, { order: null, path: null, dash: null, cast: null, wind: null, sbuf: null, fx: 1, fy: 0, st: 0, stT: 0, qT: 0, qG: 0, rG: 0, inv: 0, atk: 0 });
+    for (const k of 'qwer') me.cd[k] = 0;
+    c.w.zones.length = c.w.shots.length = 0;
+    start = c.w.t;
+    done = 0;
+  }
+  const press = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
+  /* by hand, or back to repeating. Cooldowns are nearly gone while playing by hand */
+  function hand(v) {
+    if (S.play === v) return;
+    S.play = v;
+    c.ask({ k: 'pt', a: 'free', v });
+    if (!v) again();
+    for (const f of paints) f();
+  }
+  function pick(v) {
+    if (S.play) return v === 'a' ? c.w.send('me', { k: 'attack', id: dummy.id }) : press(v); // once, at the dummy
+    S.what = v;
+    turn = 0;
+    again();
+  }
+  /* what to press and when, in seconds after it starts */
+  function plan() {
+    const key = c.me.key;
+    const go = x => () => c.w.send('me', { k: 'move', x: street.x + x, y: street.y });
+    if (now === 'run') return [[.1, go(480)], [2.2, go(-380)]];
+    if (now === 'a') return [[.3, () => c.w.send('me', { k: 'attack', id: dummy.id })]];
+    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.stun = 2; press('r'); }]];
+    if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [1.4, () => press('q')], [2.5, () => press('q')]];
+    if (key === 'snorkel' && now === 'q') return [[.3, () => press('q')], [1, () => press('q')]];
+    if (key === 'snorkel' && now === 'r') return [[.3, () => press('r')], [1.3, () => press('r')], [2.3, () => press('r')]];
+    if (key === 'smokey' && now === 'w') return [[.3, () => press('w')], [1.5, () => press('q')]]; // oil, then lit
+    return [[.3, () => press(now)]];
+  }
+  const lasts = () => c.me.key === 'clobber' && now === 'q' ? 3.6 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
+
+  /* ---------- the panel ---------- */
+  const box = el('div', 'pn');
+  box.id = 'show';
+  const paints = [];
+  const seg = (list, get, set, cls = 'seg') => {
+    const row = el('div', cls);
+    const paint = () => { for (const b of row.children) b.classList.toggle('on', b.value === String(get())); };
+    for (const [v, name] of list) {
+      const b = el('button', '');
+      b.value = v;
+      if (cls === 'faces') { const i = el('i', 'face'); i.style.backgroundImage = `url(assets/face/${v}.jpg)`; b.append(i); }
+      b.append(name);
+      b.onclick = () => { b.blur(); set(v); paint(); };
+      row.append(b);
+    }
+    paint();
+    paints.push(paint);
+    return row;
+  };
+  const top = el('h2', 'ph', 'Workshop');
+  const back = el('a', 'x', 'Back to the menu');
+  back.href = '/#bathhouse';
+  top.append(back);
+  const body = el('div', 'in');
+  /* ---------- how each ability looks: sliders for the shader effects in vfx.js ---------- */
+  const kit = c.feel();
+  const layers = el('div', 'layers');
+  function drawLayers() {
+    kit.again();
+    layers.replaceChildren();
+    if (c.me.key === 'eon') eonQ();
+    const name = c.me.def.name, own = window.FX && FX.list.some(t => t.group.startsWith(name)); // the sliders of this champion if there are any, otherwise all of them
+    layers.append(el('h3', '', 'Effects'), ...kit.effects(own ? name : ''));
+  }
+  function eonQ() {
+    layers.append(el('h3', '', 'How the Q looks'));
+    layers.append(el('p', 'mut', 'Stays in this browser. Copy, at the bottom, takes these too.'));
+    for (const [k, n, a, b, st] of Vfx.QLIST) layers.append(kit.dial(n, a, b, st, '', () => Vfx.Q[k], v => Vfx.set(k, v), () => Vfx.Q0[k]));
+    for (const [k, n] of Vfx.COLOURS) { const l = el('label', 'chk', n), i = el('input'); i.type = 'color'; i.value = Vfx.Q[k]; i.oninput = () => Vfx.set(k, i.value); l.prepend(i); layers.append(l); }
+    layers.append(kit.btn('Put back the approved look', () => { Vfx.reset(); drawLayers(); }));
+  }
+
+  /* ---------- Servo: a test layout, controls and what the rules are doing ---------- */
+  const servo = el('div', 'layers'), read = el('pre', 'mut');
+  read.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
+  function layout() { // a line to shoot through, one on each side for the arm, one to knock into a Q field, one that walks
+    hand(true);
+    for (const d of extra) c.w.leave(d.u);
+    extra = [];
+    const me = c.me, x0 = street.x, y0 = street.y;
+    put(me, x0, y0); Object.assign(me, { fx: 1, fy: 0, order: null, path: null });
+    put(dummy, x0 + 440, y0); dummy.post = { x: dummy.x, y: dummy.y };
+    for (const [name, dx, dy, walk, key] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -280, 0, 'smokey'], ['Right', 0, 280, 0, 'snorkel'], ['Field', 200, 250], ['Walker', 300, -330, 1]]) {
+      const u = c.w.hack.dummy(x0 + dx, y0 + dy, key || 'eon'); u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u }); // Left and Right are other champions, to see his size beside them
+    }
+    c.w.zones.length = c.w.shots.length = 0;
+  }
+  /* Servo's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
+  const ANIM0 = { ...ServoAnim.ANIM }, ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
+    ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
+    ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
+    ['kickIn', 'Recoil, share that folds the elbow', 0, .8, .01], ['kickRise', 'Recoil, seconds to full kick (0 is a push)', 0, .1, .005], ['kickHold', 'Recoil, seconds held back', 0, .1, .005], ['kickMax', 'Recoil, most it can pile up', 20, 90, 1],
+    ['aimRate', 'Head, top turn speed on a target (degrees a second)', 120, 1500, 10], ['retain', 'Head, seconds it keeps aiming after a target is gone', 0, 1.5, .05]];
+  let script = null;
+  const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
+  function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
+  /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
+  const champ = (name, dx, dy, key) => { const u = c.w.hack.dummy(dummy.x + dx, dummy.y + dy, key || 'clobber'); u.max = u.hp = 5000; u.post = { x: u.x, y: u.y }; extra.push({ name, u }); return u; };
+  const minion = (dx, dy, team, hp) => { const K = c.w.num.MINION.melee, x = dummy.x + dx, y = dummy.y + dy, u = c.w.unit({ kind: 'minion', type: 'melee', k: K, team, x, y, r: K.r, max: hp, ad: 0, range: K.range, lane: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0 }); u.hp = hp; extra.push({ name: 'Minion', u }); return u; };
+  const aimE = (dx, dy) => c.w.send('me', { k: 'e', x: street.x + dx, y: street.y + dy });
+  const aimW = (dx, dy) => c.w.send('me', { k: 'w', x: street.x + dx, y: street.y + dy });
+  const fired = () => (c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1;
+  const SCRIPTS = {
+    'Drive, strafe, reverse, turn': () => { scene(0); const L = [[.3, () => at(380, 0)], [1.8, () => at(100, 0)], [3, () => at(100, 330)], [4.3, () => at(100, 0)], [5.5, () => at(330, 230)]];
+      for (let i = 0; i < 6; i++) L.push([6.8 + i * .25, () => at(i % 2 ? 330 : 250, 230)]); L.push([8.6, () => at(-420, -300)]); return L; },
+    'Ramp to six, then keep firing': () => { scene(0); return [[.3, () => hit(dummy)]]; },
+    'Orb walk around the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 24; i++) { const a = Math.PI + .3 * Math.sin(i * .7) + (i % 2 ? .22 : -.22), r = 400; L.push([.5 + i * .4, () => c.w.send('me', { k: 'move', x: dummy.x + Math.cos(a) * r, y: dummy.y + Math.sin(a) * r + (i % 4 < 2 ? 60 : -60) })], [.5 + i * .4 + .22, () => hit(dummy)]); } return L; },
+    'Strafe while firing': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 20; i++) L.push([.5 + i * .4, () => at(0, i % 6 < 3 ? 50 + 50 * (i % 3) : 150 - 50 * (i % 3))], [.5 + i * .4 + .22, () => hit(dummy)]); return L; },
+    'Attack, then Q at once': () => { scene(6); let n0 = -1; return [[.3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }]]; },
+    'Attack, E, attack, walk off': () => { scene(6); return [[.2, () => hit(dummy)], [1.3, () => cast('e')], [1.5, () => at(-250, 120)], [2.2, () => hit(dummy)], [3.6, () => cast('e')], [4.4, () => hit(dummy)], [5.6, () => at(-700, 0)]]; },
+    'Retreat while firing, then lose the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 8; i++) L.push([.8 + i * .45, () => at(-120 - 70 * i, i % 2 ? 40 : -40)], [.8 + i * .45 + .25, () => hit(dummy)]); L.push([4.6, () => at(-1100, 0)], [7.5, () => hit(dummy)]); return L; },
+    'R, then Q in R, then W': () => { scene(6); let n0 = -1; return [[.2, () => hit(dummy)], [1.2, () => cast('r')], [1.6, () => hit(dummy)], [3.2, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [5, () => cast('w')], [6, () => hit(dummy)]]; },
+    'Whole kit': () => { scene(0); let n0 = -1; return [[.2, () => hit(dummy)], [3.5, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [4.6, () => at(-200, 150)], [5.2, () => hit(dummy)], [6.2, () => cast('w')], [7, () => hit(dummy)], [8, () => cast('e')], [8.9, () => hit(dummy)], [9.8, () => cast('r')], [10.3, () => hit(dummy)], [12, () => cast('q')], [13.5, () => at(-500, -100)]]; },
+    /* basic attack scenes (stage 3B) */
+    'Basic attacks: fire toward the camera': () => { scene(6); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => hit(dummy)]]; },
+    'Basic attacks: ramp, then orb walk': () => { scene(0); const L = [[.3, () => hit(dummy)]]; for (let i = 0; i < 8; i++) { const a = Math.PI + (i % 2 ? .35 : -.35), r = 420; L.push([4.2 + i * .45, () => c.w.send('me', { k: 'move', x: dummy.x + Math.cos(a) * r, y: dummy.y + Math.sin(a) * r + (i % 4 < 2 ? 70 : -70) })], [4.2 + i * .45 + .25, () => hit(dummy)]); } return L; },
+    'Basic attacks: very close, then far': () => { scene(6); put(dummy, street.x + 150, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => hit(dummy)], [2.5, () => { put(dummy, street.x + 640, street.y + 60); dummy.post = { x: dummy.x, y: dummy.y }; }], [2.55, () => hit(dummy)]]; },
+    /* passive and Q scenes (stage 3C). Facing the camera unless it says from behind */
+    ...Object.fromEntries([0, 1, 3, 6].map(n => [`Overload: Q with ${n} emitters`, () => { scene(n); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; }])),
+    'Overload: Q waits and runs out': () => { scene(6); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('q')]]; },
+    'Overload: Q up close': () => { scene(6); put(dummy, street.x + 150, street.y - 60); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
+    'Overload: Q from behind': () => { scene(6); put(dummy, street.x + 110, street.y + 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
+    /* W, Electric shot (stage 3D). aimW: W toward a spot beside the street's middle (dx, dy), not at the dummy */
+    'Electric shot: hits a champion': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')]]; },
+    'Electric shot: misses, field at full range': () => { scene(3); put(dummy, street.x + 420, street.y - 260); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => aimW(600, 80)]]; },
+    'Electric shot: through minions to a champion': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; for (const dx of [-300, -200, -110]) minion(dx, dx % 200 ? 12 : -12, dummy.team, 4000); return [[.3, () => cast('w')]]; },
+    'Electric shot: charge interrupted': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [.48, () => { c.me.stun = .5; }], [1.4, () => cast('w')]]; },
+    'Electric shot: E knocks a champion into the field': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [1.05, () => champ('Knocked', -270, -250)], [1.2, () => aimE(0, 300)]]; }, // the champion comes after W lands, or W would stop on it. E always turns a full circle from where he faces; aimed this side it turns the way that pushes the champion into the field
+    /* close range (stage 2B.2): the target is moved along a line 30 times a second while he attacks at six emitters */
+    'Close range: target walks through him': () => { scene(6); const L = [], T = 8, A = [420, -50], B = [-420, 40]; put(dummy, street.x + A[0], street.y + A[1]); dummy.post = { x: dummy.x, y: dummy.y }; L.push([.2, () => hit(dummy)]);
+      for (let i = 0; i <= T * 30; i++) { const k = i / (T * 30); L.push([.4 + i / 30, () => { put(dummy, street.x + A[0] + (B[0] - A[0]) * k, street.y + A[1] + (B[1] - A[1]) * k); dummy.post = { x: dummy.x, y: dummy.y }; }]); } return L; },
+    'Close range: target crosses in front': () => { scene(6); const L = []; put(dummy, street.x + 120, street.y - 260); dummy.post = { x: dummy.x, y: dummy.y }; L.push([.2, () => hit(dummy)]);
+      for (let i = 0; i <= 150; i++) { const k = i / 150; L.push([.4 + i / 30, () => { put(dummy, street.x + 120, street.y - 260 + 520 * k); dummy.post = { x: dummy.x, y: dummy.y }; }]); } return L; },
+    'Close range: Q, then R, up close': () => { scene(6); put(dummy, street.x + 90, street.y + 20); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => hit(dummy)], [1.2, () => cast('q')], [1.25, () => hit(dummy)], [2.4, () => cast('r')], [2.5, () => hit(dummy)], [4.2, () => cast('q')], [4.25, () => hit(dummy)]]; },
+    'Passive: ramp, Q at six, walk off': () => { scene(0); put(dummy, street.x + 330, street.y - 300); dummy.post = { x: dummy.x, y: dummy.y }; let n0 = -1; return [[.3, () => hit(dummy)], [5.4, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [8.3, () => at(-420, 60)]]; },
+    ...Object.fromEntries([0, 3, 6].flatMap(n => [['front', -420], ['from behind', 420]].map(([w, y]) => [`Passive: ${n} emitters, ${w}`, () => { scene(n); put(dummy, street.x + 110, street.y + y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.1, () => hit(dummy)]]; }]))),
+    /* lock-on scenes (stage 3A): the same moves for every look */
+    'Lock-on: acquire, fire, back off, switch, walk away': () => { scene(6); const side = champ('Beside', 30, 130, 'smokey'); const L = [[.3, () => hit(dummy)]];
+      for (let i = 0; i < 5; i++) L.push([1.6 + i * .5, () => at(-60 - 70 * i, i % 2 ? 50 : -50)], [1.6 + i * .5 + .25, () => hit(dummy)]);
+      L.push([4.4, () => hit(side)], [5.6, () => hit(dummy)], [5.75, () => hit(side)], [5.9, () => hit(side)], [6.9, () => at(-900, -200)]); return L; },
+    'Lock-on: a target dies': () => { scene(6); const m = minion(-120, 60, 1, 260), m2 = minion(-120, -60, 1, 260); return [[.3, () => hit(m)], [[() => m.dead], () => hit(m2)], [[() => m2.dead], () => hit(dummy)], [4.5, () => at(-500, 0)]]; },
+    'Lock-on: crowd': () => { scene(6); const a = champ('Crowd 1', -40, 120, 'smokey'), b = champ('Crowd 2', 60, -110, 'snorkel'); for (const [dx, dy, tm] of [[-130, 30, 1], [-110, -70, 1], [-60, 190, 1], [80, 60, 1], [-200, 140, 0], [-220, -110, 0], [-160, -10, 0]]) minion(dx, dy, tm, 9000);
+      return [[.3, () => hit(dummy)], [2.2, () => hit(a)], [3.6, () => at(-120, 60)], [3.85, () => hit(a)], [4.6, () => hit(b)], [6, () => at(-800, 0)]]; },
+    'Switch targets, then rest': () => { scene(3); const left = extra.find(d => d.name === 'Left').u, right = extra.find(d => d.name === 'Right').u; return [[.3, () => hit(dummy)], [2.6, () => hit(left)], [4.9, () => hit(right)], [7.2, () => at(-80, 0)]]; },
+  };
+  function run(n) { hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
+  function tickScript() { if (!script) return; const t = c.w.t - script.t0; for (const e of script.list) { if (e.done) continue; if (Array.isArray(e.w) ? e.w[0]() : t >= e.w) { e.done = 1; e.f(); } } if (script.list.every(e => e.done)) script = null; }
+  const named = id => id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
+  function drawServo() {
+    servo.replaceChildren();
+    if (c.me.key !== 'servo') return;
+    const me = () => c.me, emit = n => () => { Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 }); };
+    servo.append(el('h3', '', 'Testing'),
+      kit.btn('Test layout', layout),
+      kit.btn('Attack the target', () => { hand(true); c.w.send('me', { k: 'attack', id: dummy.id }); }),
+      kit.btn('Emitters 0', emit(0)), kit.btn('Emitters 6', emit(6)),
+      kit.btn('Cooldowns back', () => { for (const k of 'qwer') me().cd[k] = 0; }),
+      kit.btn('Add an attack speed item', () => { if (me().items.length < 6) { me().items.push('gloves'); c.w.refresh(me()); } }),
+      kit.btn('No items', () => { me().items.length = 0; c.w.refresh(me()); }),
+      kit.btn('Reach rings on or off', () => { rings = !rings; }),
+      read,
+      el('h3', '', 'Animation'),
+      ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
+      ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
+      el('h3', '', 'Scripted moves'),
+      ...Object.keys(SCRIPTS).map(n => kit.btn(n, () => run(n))),
+      el('h3', '', 'Model pose'), seg([['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']], () => me().servoPose || '', v => { me().servoPose = v || null; }),
+      el('h3', '', 'Lit lenses'), seg([[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])], () => me().servoLit ?? -1, v => { me().servoLit = v < 0 ? null : v; })); // only the picture: the rules never see these
+  }
+  function readout() {
+    const u = c.me; if (u.key !== 'servo' || !read.isConnected) return;
+    const log = u.log || [], f = u.fired || [], gaps = f.slice(1).map((t, i) => Math.round((t - f[i]) * 1000));
+    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.ovArm ? `, Q ready with ${u.ovN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
+      `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`, `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,
+      `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
+  }
+  /* every finished model, also those not in the game yet, standing next to you */
+  const models = el('div', 'layers'); let shown = { key: '', clip: '' };
+  function drawModels() {
+    const all = c.W3 ? c.W3.models() : [], info = all.find(m => m.name === shown.key);
+    const put = () => { const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
+    models.replaceChildren(pickFrom([['', 'None'], ...all.map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
+    if (!info) return;
+    if ((info.clips || []).length) models.append(el('p', 'mut', 'Moves'), pickFrom(info.clips.map(k => [k, k]), () => shown.clip, v => { shown.clip = v; put(); }));
+    models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
+  }
+  /* rows made again and again must not pile up in paints */
+  const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
+  /* the light of the city, kept in this browser */
+  const city = el('div', 'layers');
+  if (c.W3) { const m = c.W3.look.mood, was = { ...m }, all = c.W3.MOODS; city.append(seg(Object.keys(all).map(k => [k, k]), () => Object.keys(all).find(k => all[k].time === m.time), k => { Object.assign(m, all[k]); c.W3.keep(); }),
+    ...[['time', 'Dusk to night', 0, 1], ['tint', 'Tint', 0, 1], ['fog', 'Fog', 0, 1], ['sat', 'Colour', 0, 1.5], ['lamps', 'Lamps', 0, 2], ['smog', 'Smog', 0, 2]].map(([k, n, a, b]) => kit.dial(n, a, b, .01, '', () => m[k], v => { m[k] = v; c.W3.keep(); }, () => was[k]))); }
+  setTimeout(drawModels, 600); // the list of models arrives a moment after the page
+  /* the test bench for ground.js, only fetched when asked for */
+  const bench = el('div', 'layers'); let ground = null;
+  bench.append(kit.btn('Open or close the test bench', async () => {
+    if (ground) { ground.close(); ground = null; return; }
+    ground = (await import('./grounddemo.js')).open({ el, seg, dial: kit.dial, btn: kit.btn, street, w: () => c.w, me: () => c.me });
+    bench.append(ground.box); window.GROUNDBENCH = ground; // the last one is for captures
+  }));
+  const how = el('p', 'mut');
+  paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below cast once at the dummy.' : 'The move you pick repeats. Click or tap the ground, or press a key, to take over.'; });
+  const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
+  paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
+  body.append(
+    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); }, 'faces'),
+    seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
+    how,
+    el('h3', '', 'Move'), moves,
+    el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
+    el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    servo,
+    layers,
+    el('h3', '', 'Models'), models,
+    el('h3', '', 'City light'), city,
+    el('h3', '', 'Ground surfaces'), bench,
+    ...kit.out);
+  box.append(top, body);
+  document.body.append(box);
+  for (const f of paints) f();
+  ready();
+  drawLayers();
+  drawServo();
+  for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
+
+  return { take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
+    tickScript(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
+    const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
+    if (S.play) {
+      if (dummy.hp < 1500) dummy.hp = dummy.max;
+      const [x, y] = c.spot();
+      return c.look(x, y + 60, S.far, left, low);
+    }
+    const t = c.w.t - start, list = plan();
+    while (done < list.length && t >= list[done][0]) list[done++][1]();
+    if (t > lasts()) again();
+    c.look(street.x + (now === 'run' ? 50 : apart() / 2), street.y + 60, S.far, left, low);
+  }, zoom(by) { S.far = Math.min(1.6, Math.max(.3, S.far * by)); } };
+};

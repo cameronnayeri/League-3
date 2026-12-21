@@ -1,0 +1,335 @@
+# Servo
+
+A robot arm on a wheeled base with a laser emitter for a head. A fast right click marksman who rewards orb walking. No dashes, one crowd control tool, short range, damage that ramps up. The name is one constant, `SERVO_NAME` in `public/champs.js`. The key is `servo`.
+
+## Stages
+
+1. **Rules, with a stand-in capsule.** Done. Stage 1.5 swapped Q and W, made basic attacks bolts and changed W and E. Done.
+2. **Model and motion.**
+   - 2A, the model and held poses: done, approved as a foundation.
+   - 2A.1, a refined model: done, version C approved.
+   - 2B, motion: IK, springs, a four module swerve drive, suspension, idle, the held muzzle and recoil. Approved.
+   - Cleanup pass: wheel clearance, recoil presets A, B and C, heavier Q and R, smooth transitions, E's wind up. Approved, recoil B is the default.
+   - 3A, lock-on: four looks to compare, and a red targeting optic. Done, waiting for review.
+   - Next (2C): detailed W, E, R and Q animation.
+3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
+
+## The rules
+
+All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
+
+- **Basic attack:**
+  - **Outside R:** a fast bolt (3000, `pBolt`) that homes in on its target. Damage and the emitter come when it lands. Each bolt flies on its own, whatever he does after it leaves.
+  - **In R:** an instant laser. It hits the tick it fires and goes through everyone on the line to the target, never past it. Others on the line take 60%.
+  - **When it is decided:** what an attack is (bolt or laser, plain or overloaded, emitters used, his damage) is decided when it leaves. Only the target's missing health is read when it lands.
+  - **Wind-up:** `wind ÷ attack speed` with `wind = 0.15`, so 60 ms of the 400 ms at most speed. He can move as soon as it leaves.
+- **Passive, Emitters:**
+  - Six emitters. Each attack that lands lights one, once per attack even when a laser goes through several.
+  - Attack speed is `(0.85 + 0.275 × emitters lit) × item bonuses`, stopping at 2.5. Levels add none for now.
+  - Attacks take turns through the lit emitters. The first leaves from emitter 1.
+  - After 1.5 s without a landing, one goes dark every 0.3 s.
+- **Q, Overload:**
+  - No cast time. It uses up the lit emitters and resets the attack timer.
+  - The next attack adds, for each emitter used, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`).
+  - With 0 emitters it is an ordinary bolt. It lights exactly one emitter when it lands, and it waits 6 s.
+  - Its wind-up runs at the speed he had before Q (`windRate` in the kit), so a normal bolt and the strong one go out back to back, both in the air together.
+  - Nothing else keeps the old speed. While Q waits his attack speed is the emptied one, and the attack after it waits at that speed (about 1.2 s from no emitters).
+  - Outside R it is one bolt with one hit. In stage 3 it will be drawn as one curved bolt per emitter used, meeting on the target. In R it is one instant thick beam, with full width `40 + 14 × emitters used` (`wide()`) for both the hit and the drawing.
+- **W, Electric shot:**
+  - Charges for 0.35 s, then a slow shot (750) out to 575 that stops only on champions.
+  - Damage, a 30% slow for 1.5 s, and one field (radius 160, 2 s, 20% slow) where it hits or where it ends.
+  - The engine keeps only the stronger slow, so the hit and the field never multiply.
+- **E, Arm swing:**
+  - First a wind up of 0.2 s (`eWind`): he keeps moving, nothing attacks, and the arm unfolds. A stun, a knock up or another cast stops it. Where it starts and which way it turns are fixed when E is pressed.
+  - Then one full turn in 0.4 s, reach 340 from his centre, each enemy's size counted.
+  - It turns the short way from where he faced (when E was pressed) toward the cursor. Straight ahead or behind turns counterclockwise.
+  - Each enemy is hit once when the arm passes, then knocked 420 at 1300 along the swing (`eKnockV`). Walls stop the knock.
+  - He stands still while it turns, for now. The wind up is sent as `euA`, `euS`, `euT`, `euD` (start angle, direction, time, length).
+- **R, Sentry:**
+  - 0.2 s to drop low, then 8 s, not ended early. +175 range for the ring, chasing into range and the range check.
+  - His attacks become lasers. A bolt fired before R stays a bolt.
+
+## For the renderer
+
+- **When an attack leaves:** a `show` event `servoshot` with `mode` (bolt or laser), `ap` (emitter it left from), `lit`, `emp`, `used`, `t` (the target), `dx`, `dy`.
+- **Bolts:** shots `servobolt` and `servoemp`, which carry `used`. When one lands: `servoland` with `t`, `emp` and `used`. If its target dies first: `servolost`.
+- **Lasers:** draw at once, `zap` or `box` (`wide` is half the beam width).
+- **Champion state, sent with every update:**
+  - `em`: emitters lit
+  - `emA`: the next to fire
+  - `ovArm` and `ovN`: Q ready, and how many it used
+  - `swA`, `swS`, `swT`, `swD`: the E sweep's start angle, direction, time and length
+  - `sen`: R time left
+- **No doubles:** your own page shows its own attacks at once. The server's copies of `servoshot` are dropped. `servoland` and `servolost` only ever come from the server.
+- **Stand-ins for now:**
+  - plain bolts: a small orb
+  - Q's bolt: a star that grows with the emitters used
+  - lasers: a line
+  - Q in R: a wide box
+  - W: an orb and a ring
+
+## Testing
+
+- **Champions page** (Workshop, Champions), pick Servo:
+  - Test layout. Attack the target. Emitters 0 or 6. Cooldowns back. Attack speed items. Reach rings: attack range in blue, E reach in yellow.
+  - The readout shows the time between the last shots leaving, their damage as they landed (laser and Q marked), and who the last E hit.
+- `test/servo.js` (in `npm test`) checks:
+  - The ramp counted in ticks, flight time included.
+  - Bolt flight and landing, one emitter per landing.
+  - Q with a bolt still in the air, and what an attack was when it left staying fixed.
+  - R lasers and the beam, decay, W's speed and field.
+  - E's reach, knock, both directions, walls, and knocking into W's field.
+  - That Eon, Snorkel and Smokey attack exactly as often as their attack speed says.
+
+## The model (stage 2A)
+
+Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No imported art, no pictures. It follows the reference picture's shape and colours with the written corrections: six round lenses on a ring with the centre empty, no face, no tabs, no extra lights.
+
+- **Parts:** a chassis with four wheels, a turret ring and yoke, the upper arm, the forearm, and an oversized eight sided head with a dark muzzle.
+  - Honey and ivory armour over a graphite spine.
+  - Tapered, chamfered shells with ivory insets.
+- **Bones:** `root` (the chassis), `wheelFL`, `wheelFR`, `wheelBL`, `wheelBR`, `turret` (turns around z), `shoulder`, `elbow` and `wrist` (bend around x).
+- **Sizes, in game units:**
+
+  | Part | Size |
+  | --- | --- |
+  | Chassis length | 148 |
+  | Shoulder pivot | 92 above the street, over the turn axis |
+  | Shoulder to elbow | 104 |
+  | Elbow to wrist | 104 |
+  | Wrist to muzzle | 88 |
+  | Straight reach | 296 |
+
+  He stands about 230 tall in idle, against Eon's 180. The rules' body size (56) is unchanged.
+- **Arm lengths:** each link's length is a pose value (`up`, `fo`). Changing one moves the next pivot along the link and stretches nothing. The E pose sets both to 116, so the muzzle is at 320. The last 20 to E's 340 will be an energy edge in stage 3.
+- **Lenses:** a separate small model in seven versions, 0 to 6 lit, placed on the muzzle each frame.
+  - Lens `i` is emitter `i` in the rules (`ap`). Lens 0 is at the top, then they go round 60 degrees apart.
+  - Unlit lenses are dark teal: off, but still readable.
+- **Poses** (`POSES`):
+
+  | Pose | What it is |
+  | --- | --- |
+  | `idle` | Folded, elbow high, head forward and tipped up a little, so the lenses face the match camera |
+  | `aim` | Head level, forward |
+  | `e` | Arm straight out at 320 |
+  | `r` | Low: the hull sinks 10 on its wheels and the head comes down and forward |
+
+  In a match he holds idle, R while in R, and E turned along the sweep while E is on. There is no motion between them yet.
+- **For effects:**
+  - `rig(pose, x, y, z, face)` gives the muzzle, the ring and each lens's world spot and direction.
+  - `World.rig(u)` gives them from the last picture drawn, with `lit` and `next`.
+- **Shading:** a recipe with `shade: [light, dark]` gets simple shading by the way each face points. Only Servo uses it, the rest of the game stays flat.
+- **Cost:**
+  - About 1090 triangles for the body, plus 600 for the lens ring when all six are lit (fewer when they are off).
+  - Two draw calls, one for the body and one for the lenses. The capsule took seven.
+- **Champions page:** Model pose (As in play, Folded idle, Forward aim, E reach, R sentry) and Lit lenses (As in play, 0 to 6). Both change only the picture.
+  - With E reach on, a red ring shows the arm's 320 and a yellow one E's 340.
+  - The test layout's side dummies are now Smokey and Snorkel, to compare his size.
+
+## The refined model (stage 2A.1)
+
+`servo.js` holds three versions to compare: **A** is stage 2A, **B** the new build with A's shading, and **C** the new build with the new shading. The game draws C. Model version on the Champions page switches between them (`ServoRig.use`). Bones, link lengths, E reach and the lens numbering are the same in all three.
+
+- **Idle pose:** shoulder 118, elbow -133, wrist 19 (muzzle 4 degrees up), as the art director proposed.
+  - The elbow sits behind the turret, and the head leans out over the front of the chassis.
+  - Aim, R and E are unchanged.
+- **Chassis:**
+  - Four chunky graphite wheels with hubs.
+  - A separate shaped yellow fender over each wheel.
+  - A recessed graphite undercarriage, with graphite skirts between the wheels.
+  - A yellow deck, an ivory bumper with cut corners, a yellow rear block with a graphite housing on top.
+  - A two step dark turret platform.
+- **Arm:**
+  - Broad yellow side plates on the upper arm, widest near the shoulder, with a graphite spine and a piston on the inside of the fold.
+  - The forearm is a graphite core with a tapered yellow shell on top and a rod underneath. A yellow fork holds the wrist.
+  - Shoulder and elbow have ivory caps with dark recessed centres. The wrist caps are graphite, so they do not read as eyes.
+- **Head:**
+  - A stepped collar at the wrist and a tapered back.
+  - Two raised yellow bands, with a darker yellow middle set in between them.
+  - Ivory side armour and a yellow top plate sit flush with the bands, not on top of them.
+  - A deep stepped graphite muzzle around the lenses. The head is larger than in A: 100 across.
+- **New shape in gfx.js:** `prism` pushes a flat outline along an axis, for chamfered plates and blocks.
+- **Shading in C** (`shade: { paint: 1 }` in `gfx.js`, Servo only):
+  - Yellow goes warm in the light and deep amber in shadow.
+  - Ivory stays soft. Graphite goes cool and lighter.
+  - Faces turned right at the light catch a small highlight.
+  - Corners near the street, inside the joints and around the turret base are darkened, worked out once from the model and stored in its colours (`shadeIn`, through the new `tint` hook in `gfx.js`).
+- **Cost:**
+
+  | | Triangles | Draw calls |
+  | --- | --- | --- |
+  | A body | 1,088 | 1 |
+  | B and C body | 4,184 | 1 |
+  | Lens ring | 360 to 600 | 1 |
+
+  Two draw calls per Servo, the same as A.
+
+## Motion (stage 2B)
+
+All of it is on the page only, in `ServoAnim` at the end of `public/servo.js`. The game's movement, attack timing, hit boxes and damage are untouched. `world.js` calls `ServoAnim.step` once a picture with the game clock (slow motion slows it, a pause stops it), and `ServoAnim.fire` on each `servoshot` event. The feel is all in `ANIM`, with sliders under Animation on the Champions page.
+
+- **Springs.** Each is a damped spring solved exactly for the step (`spr`), set by turns a second (Hz) and damping. The same at 30, 60 and 120 pictures a second (the muzzle path differs by under 1 unit in the test). A jump of more than 240 units (respawn, teleport) starts everything over.
+- **IK.** The muzzle is the target, never the enemy. The turret turns to face it. The wrist goes 88 behind it along the barrel, and the two 104 links reach the wrist with the elbow folded up, as in idle. Out of reach, the wrist is pulled back into reach. Too near the turning axis, it is pushed out. Joint limits: shoulder -25 to 165, elbow -172 to -6, wrist -95 to 95. It is solved in the leaning hull's own frame, so suspension is cancelled out. `World.rig(u)` is the animated model, every picture.
+- **Swerve drive.** Each of the four modules steers (bone `steer..`) and rolls (bone `wheel..`). A module's travel is the chassis' travel plus its turn times where it sits (v + w x r). It takes the steering, forward or backward, that turns it least, so backing up rolls the wheels the other way instead of turning them round. It flips its choice only 15 degrees past 90, and keeps its angle when nearly still. 90 degrees takes about 90 ms. The wheels roll exactly the distance travelled; hub spokes and a tread block show it.
+- **Chassis heading.** Its own, apart from where he moves and where the turret points. Out of fights it slowly follows travel that lasts (averaged over 1.2 s, only above 200 a second), so quick moves and reversals leave it alone. In a fight it turns slowly toward the target and lets 15 degrees go, so orb walking leaves it nearly still. Never more than 150 degrees a second.
+- **Suspension.** The hull leans about a point 45 above the street: back when he speeds up, forward when he brakes, outward from a push sideways, 2 to 3 degrees. The wheel modules hang from `base`, which never moves, so they stay on the street.
+- **Idle.** Mostly completely still. Now and then he notices something to one side, turns to look, leans in, sometimes looks again, then settles back. Timing differs every time, from his own seed.
+- **The held muzzle.** In a fight the muzzle point is held in the world by springs while the chassis moves under it, and the elbow and shoulder make up the difference. It may lag at most 70. Sideways it is tighter, so the aim stays true, and tighter still with more emitters lit. Out of fights it follows more closely.
+- **Recoil.** Each `servoshot` kicks once (the same shot seen twice within 30 ms counts once). The shot leaves from where the lens was before the kick. The kick is back along the barrel, a little up and a varied amount sideways, with a slight overshoot. It settles within a set share of the time between shots, so at 2.5 a second it kicks just as far and still settles before the next. A Q right after a shot adds to the kick already going.
+- **Emitters.** 0 lit: relaxed fold, softer tracking. 6 lit: forward and ready, tighter and faster. Smooth between.
+- **E** comes first: the arm is straight out at 320 and turns with the server's sweep. The springs pick up from there afterward.
+
+| Setting | Value |
+| --- | --- |
+| Held muzzle | 2.4 Hz, damping 0.85, lags at most 70 |
+| Sideways aim | 4 Hz at 0 emitters, 8.5 Hz at 6 |
+| Out of fights | 5 Hz, damping 0.9 |
+| Recoil | 15 back plus 7 degrees up, damping 0.42, settles in 55% of the time between shots, Q 1.6 times |
+| Steering | 0.08 s for 90 degrees (about 0.09 s with easing), keeps its angle under 12 a second, flips 15 degrees past 90 |
+| Chassis heading | 0.45 Hz following travel, 0.3 Hz in fights |
+| Suspension | 2.4 Hz, damping 0.45, at most 3.5 degrees |
+
+Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 20.6 at 33 ms, is within 10% by 183 ms and 0.02 off when the next shot leaves. At 0 emitters it kicks 20.7 and settles by 367 ms.
+
+**Model changes for the swerve drive** (C, also B): the modules sit 62 out from the middle (was 51), and the fenders turn with their wheels, a little slimmer (22 thick, 90% as long). Each module has a graphite knuckle and a graphite arm to the hull. The deck and rear block are 62 wide (were 74 and 70), and the dark frame underneath 50 (was 66), so a wheel turned 90 degrees clears them. Body: 4,840 triangles (was 4,184), still one draw call.
+
+**Limits:**
+- The barrel points where the turret turns, so holding the muzzle sideways costs a little aim while he moves sideways. A tighter sideways spring keeps it small.
+- Bolts are drawn from the lens for their first 140 units, then join the game's path. Lasers start at the lens.
+- Wheels slip a little while a module steers.
+- Version A has no separate steering bones; its wheels steer and roll as one.
+
+## Cleanup pass
+
+- **Wheels.** What poked through: tread blocks wider than the tread, fenders as thick as the tire so their faces met, the hull arm passing through the fender top, and in R the hull sinking 10 into the fenders. Now the tread blocks are narrower, the fenders wider and lower, each wheel has a steering post joined to the hull by a thicker arm above the fender, and R sinks 6. The hull's lean is held softly under 3.5 degrees (1.4 in R), the limit `test/servo-clear.js` checks against every steering angle, wheel turn and lean.
+- **Recoil.** Each shot is its own small spring, its stiffness fixed when it fires, and they add up, softly held under `kickMax` (60). Before, one spring was retuned every picture from the last gap between shots, so a Q reset or a change of emitters changed a kick already moving: that was the glitch at the slider's maximum. Stiffness comes from his real attack speed (`w.rate`), handed to the drawing by game.js.
+  - **A**: stage 2B's, unchanged in steady fire. **B**: the old maximum (40 back), with the glitch gone and less sideways jitter. **C**: shaped. Pulled back to full by about 40 ms, held to 80, back by 180, a small overshoot until about 240, still by 300.
+  - **Q**: about 2.5 times a plain kick, held longer, folding the elbow, and the hull rocks up to about 1.5 degrees, more with more emitters used. Back before the next shot even at 2.5 a second.
+  - **R**: lasers kick a little harder but tighter, no sideways part, the hull rocks a little. **R and Q** is the strongest, still under `kickMax`.
+  - **W**: the arm draws back 16 while it charges, then kicks like a smaller Q on release.
+  - Pick A, B or C under Recoil on the champions page. All of it is drawing only.
+- **Aim.** The head's aim is one angle that turns the short way, with a top speed (600 degrees a second on a target, 300 when he turns back on his own). On a new target it swings over with a small settle (about 3 degrees). When the target is gone it keeps the last aim for 0.35 s (`retain`), then turns back. Before, it blended between two angles and could flip round the wrong side when a target crossed behind him.
+- **E.** The wind up unfolds the arm from wherever it is into the start of the sweep, arriving as the server's sweep begins. Leaving E, the head carries on with the sweep's speed and the arm settles on a spring (follow through), so nothing jumps. Kicks that were still moving carry on after E.
+- **For the effects stage** `W3.servo(u)` gives: the current target, the one before, when he took it (`lockT`), when he last let one go (`lostT`), the last shot (lens and direction before the kick) and the rig (muzzle and lenses).
+- **Limits.** Captures are in a headless browser, so their frame rate wanders (25 to 45 a second); the fixed step tests cover frame rate. Low angle clips use the same renderer in a bare scene, since the champions page has no low camera.
+
+## Art direction (approved)
+
+- A compact honey yellow and ivory industrial robot arm with a graphite mechanical spine.
+- Six luminous emitter lenses in a hexagonal ring with an empty centre. They are the only things that light up. No glowing trim, orange tabs, hazard markings or extra lights.
+- The passive charge shows in the lenses' brightness, the light they throw around him, and his posture.
+- Idle he is curious and expressive. Fully charged he is extremely precise and aggressive.
+- Basic attacks are single energy bolts. R turns them into instant piercing lasers.
+- Q is a converging volley outside R and a bundled beam in R.
+- Detailed model references and animation specs come separately.
+
+## For later (notes only)
+
+- **Model:**
+  - Six large recessed emitter lenses are the only things that light up. No perimeter lights or glowing trim, no hazard stripes, orange buttons or construction markings.
+  - Clean, chunky, purposeful.
+  - The number of lit emitters can also be shown in the selected unit's interface.
+  - Charge shows as the strength of the light from the lenses.
+- **Personality, through posture alone (no face):**
+  - Curious, attentive and slightly playful outside combat.
+  - Extremely precise and violently responsive in combat.
+  - Likely two spring settings, soft and stiff, plus idle looking around, on the same IK.
+- **Motion:**
+  - The tip stays locked on the target while the base moves (the chicken head).
+  - Recoil on every shot with a slight overshoot, still visible at 2.5. Spring stiffness follows attack speed.
+  - W pulls back while charging, then thrusts. E follows the sweep sent from the server. R blends to a low pose in 0.2 s.
+
+## Lock-on (stage 3A)
+
+Drawing only, for the player playing Servo. `public/lock.js`, joined in `draw()` in game.js. It knows only what this picture shows (`w.view(0)` is fogged, and online the server sends only what you see), so an enemy that goes out of sight or dies is let go at once, where it was last seen, and never followed.
+
+- **Looks**, picked under Lock-on on the champions page (C, the ground reticle, was picked and is the default; A, B and D stay to compare):
+  - **A**: as before, the red ring at the feet of what you attack.
+  - **B**: four small corner brackets around the body, pale cyan-white over a dark edge, in screen space under the health bars.
+  - **C**: a ground reticle at the feet: four arcs and four short ticks, cyan-white, outside the team ring.
+  - **D**: B's brackets and a hair-thin dotted line from his muzzle: a quick scan out to the target as it locks, then barely there, gone while subdued, dimmed as he fires.
+  - B, C and D hide A's red ring for Servo only. Hover rings, team rings, bars and the attack-move mark stay.
+- **States**: acquire (converges in 0.1 s, firing is never held back), track (still), fire (a short contraction and brighter edge with each servoshot, set and never added, gone in 0.07 s), subdued (told to move while the head still aims there: faint, opened a little), release (opens outward and fades: 0.35 s when the head lets go, as long as it keeps its aim, 0.18 s on a switch, death or lost sight).
+- **Switching** lets the old one go and acquires the new one at once. Only one lock. The same order again does not restart it, and going back to the one it was letting go carries on from there.
+- **Red optic**: a small recessed red optic in the middle of the six lenses. Dark when idle, lit while his head tracks an enemy. In `lenses(lit, eye)`.
+- `test/lock.js` checks every state.
+- **Limits**: brackets and the line are drawn flat over the picture, so they are not hidden behind buildings or other champions. With two champions overlapping, one's brackets can cross the other's health bar.
+
+## Basic attack (stage 3B)
+
+Drawing only. The normal bolt (`servobolt`) is a short cyan rail slug; Q's overload shot (`servoemp`) and the R lasers keep their own looks.
+
+- **Lifecycle**, all in `world.js` (`svLensFx`, `svSlug`, `svEnd`, `svAfter`), drawn by one shader in `vfx.js` (`servo()`, modes slug, muzzle, hit, shard, glint):
+  1. Preparation: during the wind up, the lens the server will fire next (`emA` mod lit) warms toward white cyan. It goes back to normal if the attack is cancelled.
+  2. Discharge: the server's own aperture (`ap`) flashes white cyan for 35 ms, dims, and is back by 140 ms. The other lenses and the red optic are untouched. With six emitters the shots walk around the ring.
+  3. Muzzle flash: a small forward wedge with two side accents at the exact lens, gone in 50 ms, at the moment of the recoil kick.
+  4. Slug: white hot core, cyan body, tapered tail, about 90 long. It starts at its own lens before the kick, flies straight at the target's near side and arrives on the frame the server lands it (progress comes from the server's own landing rule, and it never goes backwards).
+  5. Impact: a 40 ms contact flash, a sliver across the shot and three small shards that fly back toward Servo, gone by 150 ms. A lost shot just fades with no hit.
+- **Numbers** are in `Vfx.SV` at the top of `vfx.js` (sizes, times, colours #F2FFFF, #55F5FF, #00BDEB, #008FD8, brightness). No sliders.
+- **Old orb**: the old drawing blended from the muzzle to the simulated shot over its first 140 units, which made it stall and move backwards for a moment when the lens was well ahead of the spawn point. The slug replaces that blend.
+- **Pairing**: each normal bolt takes the oldest unclaimed shot from the same Servo, so an attack followed at once by Q cannot swap their looks.
+- **Limits**: the effects layer has no depth, so a lens that faces away from the camera would glow through the head; its flash and glint fade by how much it faces away. There are no real lights on models: the light is a cyan pool drawn on the street under the muzzle, the slug and the hit (one frame behind), plus the glow. Servo's shots use a lighter glow of their own unless an Eon effect is on screen.
+- **Workshop scenes**: Basic attacks: fire toward the camera; ramp, then orb walk; very close, then far.
+
+## Basic attack polish (stage 3B.1)
+
+- **Pointing**: the slug lies along its real 3D line, from its own lens down (or up) to the point it aims at, and so does its tail. `along()` in vfx.js takes a height part now (Eon's effects pass none and draw as before), handles a line pointing straight at the camera, and a zero sideways part is no longer turned into 1.
+- **Contact point**: the impact is placed at the land event, on the target's near side where it stands now, not where the slug was last drawn. Servo aims at 72 percent of the chest height (`Vfx.SV.aim`), on the torso, under the health bar and the damage numbers.
+- **Hit timing**: the engine sends `swing` when a basic attack is released, and the page played every champion's white flash and flinch on it. For Servo's travelling shots that was 120 ms before contact. Now his flash and flinch come with `servoland` (and with `servoshot` for R's lasers, which hit at once). Measured on a first shot against a fresh dummy, 60 steps a second: wind up at step 17, fire, muzzle flash and recoil at 21, slug from 22, damage, land, impact, flash and flinch together at 28. Gameplay timing is unchanged.
+- **Body flash**: Servo's hits flash the body a deep cyan for half as long, so his own impact is what reads at contact.
+- **Impact**: a white-hot contact point with a tight cyan glow (0 to 30 ms), two unequal wedges across the shot leaning back toward Servo (15 to 60 ms), and 3 to 5 chunky tapered fragments thrown sideways and back, quick then slowing, shrinking away by 160 ms. Flat saturated colours, white only in the middle, kept under the glow threshold so they stay crisp.
+- **Grain**: it was the shader, not the recording. Past the end of the tail the slug's width reached nothing and the shader's minimum width left a one pixel dotted line all along the rest of its square. Fixed, and the two thin streaks are gone. The slug is a little fuller, with a tighter glow.
+- **Glow**: Servo's pieces get their own pass and glow, so they look the same whether or not Eon's Q is on screen (before, Eon's stronger glow was used for both).
+- **Recoil**: preset B snap (`s`) next to B: the same peak (43 units) reached in 29 ms at any attack speed (B takes 44 to 90 ms), a firm return, a 5 percent settle. B stays the default.
+- **Between steps**: the slug moves on by the share of a game step already gone, so it glides at any frame rate (shots from the server are already placed smoothly).
+- **Captures**: `SIMSTEP()` in game.js draws exactly one 60th of a second and stops the normal loop, `CAP` gives a capture the world, Servo and pause, and `window.SVLOG` turns on a log of each step of a shot. None of them do anything in play.
+
+### Frame rate audit (findings only, nothing changed)
+
+- **Cap**: none in the code. The game and the champions page share one loop on requestAnimationFrame, which runs at the screen's refresh rate. Only the time step is clamped (at most 0.05 s a picture). The game itself always steps at 60 a second.
+- **Smooth above 60**: the camera, every unit offline (drawn between their last two steps), other players online (placed from a buffer on a continuous clock), your own champion online (between steps plus a correction that eases out), Servo's IK and recoil (springs solved exactly for any step length, tested at 30, 60 and 120), the effects clock and every shader effect, and now Servo's slug.
+- **Only on game steps**: other shots offline (drawn where the last step left them, so they move in 60 a second jumps), events (a flash or hit starts on a step), health, cooldowns, zones and anything read straight from the rules.
+- **Needed for 120, 144 or 165**: draw every shot between its last two steps (keep the previous position, as units do), check that facing and zones interpolate too, keep the same 60 a second game, test on a real high refresh screen (the recorder runs headless at 60), and watch the frame budget, since the effects layer adds two passes when Servo and Eon fire together.
+- **Recommended**: keep the game at 60, finish interpolation for shots and anything else that still jumps, then add an optional frame rate limit in the settings. No renderer rewrite is needed.
+
+## Passive and Q, Overload (stage 3C)
+
+Drawing only. Read from the real rules: `em` (emitters lit), `emA`, `ovArm` and `ovN` (Q armed and how many it took), all already sent to every page. Numbers are in `Vfx.SV` (the passive and Q lines). The code is in world.js (`svPassive`, `svQ`, `svEndQ`) and the halo and scaled impact in vfx.js.
+
+- **Lenses**: each of the six has its own state now (`lenses(..., spec)` in servo.js). A lens coming online flashes white, then warm, then settles. At 4 and 5 lit they are a brighter cyan (`on2`), at 6 brighter still with a white core (`on3`). Reaching 6 makes all six surge together once, with a flare that settles in 200 ms; staying at 6 never repeats it. Running out (1.5 s without a hit, then one every 0.3 s) powers lenses down one at a time: a dim step, then dark.
+- **Glow**: from 4 lit, a soft glow on the ring of lenses, strongest at 6, with a very small flutter and an occasional tick at 6. It fades as the muzzle turns away from the camera (the effects layer has no depth), so from behind and the side the charge shows as cyan light on the street around the muzzle. No new lights or parts on the model.
+- **Q armed**: the lenses Q took stay near white (warm with a white core) with a soft glow until the strong shot leaves. If Q runs out unused (6 s), they power down together. Q's own use of the emitters never looks like the passive running out.
+- **Q's shot**: the rule is unchanged: one shot (`servoemp`) at the bolt's speed, damage when it lands. On screen it is one round per emitter used, each from its own lens before the kick, with a small muzzle flash at every lens and a shared one that grows with them. The rounds fan out sideways (widest at 40 percent of the way, 26 percent of the distance, at most 150 units, a little lift in the middle), ordered so their paths never cross, and close in exactly on the contact point. They are exactly as far along as the real shot, so they arrive together on its land event. Each round is a slimmer slug, and more rounds dim each a little so six stay controlled. With nothing in it, Q's shot is a single dimmer round.
+- **Q's impact**: one impact, bigger with each emitter used (13 percent each), lasting 230 ms, with more and bigger fragments and a brief light on the street.
+- **Unchanged**: R's lasers and Q in R (the beam), W and E.
+- **Workshop scenes**: Overload: Q with 0, 1, 3 or 6 emitters; Q waits and runs out; Q up close; Q from behind. Passive: ramp, Q at six, walk off; and the passive at 0, 3 and 6, front and from behind.
+
+## Close range aiming (stage 2B.2)
+
+Drawing only, in `step()` in servo.js. Numbers are the `close...` lines in `ANIM`.
+
+- **The pose**: inside 300 units (fully by about 80) he looms over the target like an inspection lamp: elbow up, head above the target, barrel pitched down at its torso (30 below the usual aim point). The nearer, the steeper, up to 84 degrees down.
+- **How it is solved**: `hover()` picks the barrel angle first and the stand-off along it second. It starts from the steepest angle wanted for that distance and the longest stand-off (120), and takes the first pair the two links reach with every joint at least 14 degrees inside its limits (room for recoil). If none fits, the barrel tilts less. The muzzle point and angle then go to the same `solve()` as always, which puts the wrist the head's length behind the muzzle. Close up, the barrel aims from where the muzzle really is after its springs, because small offsets are big angles there.
+- **Why it starts at 300, not 40 percent of range (190)**: the approved ready pose holds the muzzle about 200 in front of the turret, so at 190 to 260 it was already past the target and aiming away. A blend that starts at 300 fixes that band too.
+- **Wrist limit**: it folds down to 112 degrees now (was 95). At 95 the head could not look down from above the target. Checked from the side: the head clears the forearm.
+- **Right on top of him**: within 40 units the turret keeps its last turn, so the aim never spins. A target that walks out behind him gets the normal switch: the turret swings round at its top speed.
+- **Recoil**: unchanged. It was already along the real barrel, so a downward shot pushes the head up and back toward the shoulder. With the arm nearly straight, the elbow takes most of it.
+- **R**: keeps 45 percent of the close pose (`closeR`), so the low R stance stays.
+- **Light**: a small cyan pool where the barrel meets the street, only while he looks steeply down at a target. Faint while tracking, brighter with emitters and for 160 ms after each shot (`spot...` in `Vfx.SV`).
+- **Tests**: test/servo-anim.js walks a target straight through him: at least 75 degrees down, aim within 16 degrees between 70 and 160, joints inside limits and at most 6 degrees a frame, and the usual shallow angle far away.
+- **Workshop**: Close range: target walks through him; target crosses in front; Q, then R, up close.
+
+## W, Electric shot (stage 3D)
+
+Drawing only. The rules are unchanged: 0.35 s charge (`servowc`), release (`servow`), a shot at 750 that passes through minions and stops on the first champion (`servowhit`), and the field `servofield` (160 across each way from the middle, 2 s, 20 percent slow) where it hit or at the end of its 575 range. Every number is in `Vfx.SV.W`. The code is `svW`, `svWCharge`, `svWBall`, `svWHit`, `svField` and `svWAfter` in world.js, and shader modes 6 to 9 (arc, ball, wake, burst) in vfx.js.
+
+- **Palette**: its own, drawn with the same shader and glow as his other effects: a near white lavender core, saturated violet, a blue violet glow. Each draw now sets its own colours, so cyan and violet effects can share the pool.
+- **Charge**: brief kinked arcs jump between the real lens positions, from one to four, faster and more often to the middle as it builds, with a violet glow on the ring of lenses and light on the street. The last 70 ms adds an arc and a flare. The lenses themselves are not changed, so the passive's look is exactly right afterwards. Like his other glows it fades when the muzzle faces away from the camera, and the light on the street carries it from behind.
+- **Interrupted**: if the cast ends with no release (a stun), the arcs fade in 70 ms and the arm lets go of its pull back with no kick (`ServoAnim.drop`). Before, a cancelled W left the arm pulled back for up to 9 s.
+- **Release**: a white violet discharge at the muzzle before the kick, with three short branches forward, 110 ms, and light on the street.
+- **Flight**: on the real shot, every frame, with the sub-step like the basic attack. It leaves from the muzzle and eases onto the shot's line over the first stretch, never slower than half the shot's speed, so it never stalls or runs back. A small hot core, an uneven violet envelope kept smoother at the front, three arcs that crawl round it (smooth in time, nothing reseeded per frame), and a short broken wake whose gaps stay where they were left. The envelope is 19 across each way, the hitbox 15.
+- **Contact and full range**: one rupture where the field appears: a discharge with branches and a wave that runs out to the field's edge in 170 ms. Only a real hit gives the champion a violet flash and short arcs over its body for 160 ms. At full range there is no victim reaction.
+- **Field**: drawn on the street under everyone, at the rules' exact spot and size from its first frame. A light violet fill, a soft band inside the edge, an edge whose brightness and thickness vary slowly round it, short discharges running along the edge and now and then partway across, and a faint light. In its last 250 ms it flickers and dims, the edge still readable, and it is gone exactly when the rules remove it. The middle stays clear.
+- **Replaced**: the stand-in orb and the ring on hit.
+- **Q's volley**: at 4 to 6 emitters each round's soft glow is 18 percent lower (`qGlow`), cores, paths, timing and impact unchanged.
+- **Workshop**: Electric shot: hits a champion; misses, field at full range; through minions to a champion; charge interrupted; E knocks a champion into the field.

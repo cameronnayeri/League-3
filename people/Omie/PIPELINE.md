@@ -22,7 +22,7 @@ Use `designs/eon/model.png` for proportions and level of detail, not for colours
 
        npm run prep -- people/Omie/art/eon/idle.fbx --name eon --clips people/Omie/art/eon/run.fbx --texture people/Omie/art/eon/shaded.png --tex 256
 
-6. **Judge it in the lab.** Restart the server, open /lab. Play runs around with it, Assets shows the numbers and every clip. Then change the tune file and run prep again.
+6. **Judge it in the game.** Restart the server, open the champions page (Workshop, Champions), pick the champion and play each move slowly. Then change the tune file and run prep again.
 
 ## What is in a tune file
 

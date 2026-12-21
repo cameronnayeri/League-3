@@ -1,6 +1,6 @@
-globalThis.ClipperLib=require('../public/clipper.js');const mm=require('../public/mapgen.js');globalThis.makeMap=mm;globalThis.editMap=mm.editMap;const M=require('../public/engine.js'),MAPS=require('../public/maps.js');
+const{M,MAPS,ok}=require('./lib.js');
 
-const ok=(n,v,...x)=>console.log(v?'ok  ':'FAIL',n,...x);
+
 const mk=(key,lvl=18)=>{const w=M.World(MAPS.city),u=w.join('me',0,key);w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<lvl;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}u.x=u.px=-500;u.y=u.py=2130;const d=w.hack.dummy(0,2130,'clobber');d.post={x:0,y:2130};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
 {const a=M.World(MAPS.city);console.log('city: camps',a.map.camps.map(c=>c.type+(c.side!=null?c.side:'')).join(' '),'| towers per team',a.map.towers.length/2,'| brush patches',new Set(a.map.nav.bush).size-1,'| lanes',a.map.paths.length)}
 const Y=2130;let t;
@@ -19,11 +19,15 @@ t=mk('clobber');t.u.x=t.u.px=-250;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:0,y:
 t=mk('clobber');t.u.x=t.u.px=-300;t.d.x=-150;t.d.y=Y+220;t.go(.02);t.s({k:'e',x:-100,y:Y});t.go(.1);t.s({k:'aim',x:t.d.x,y:t.d.y+50});t.go(.5);ok('the slam goes where the cursor went',t.hit()>0&&t.d.y>Y+280,t.d.x|0,t.d.y|0);
 t=mk('clobber');t.u.x=t.u.px=-400;t.u.force=10;t.u.forceT=4;t.go(.02);t.s({k:'e',x:0,y:Y});t.go(.5);ok('the combo adds damage and stays',Math.abs(t.hit()-(270+.7*t.u.ad)*1.3*100/(100+t.d.armor))<8&&t.u.force===10,t.hit().toFixed(0));
 // Eon
-t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.3);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
+t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.33);t.s({k:'move',x:-900,y:Y});t.go(.4);ok('ranged attack leaves, then he walks',t.ev.includes('loose')&&t.u.moving&&t.hit()>0,t.hit().toFixed(0));
 t=mk('eon');t.s({k:'stop'});t.s({k:'w',x:0,y:Y});t.go(.7);ok('W marks',!!t.d.marks);t.s({k:'q',x:0,y:Y});t.go(.1);const c0=t.u.cd.w;t.go(.6);ok('Q pops the mark and refunds',!t.d.marks&&t.ev.includes('show:eonpop')&&t.u.cd.w<c0-1.4,t.hit().toFixed(0),'attack speed',t.w.rate(t.u).toFixed(2));
 t=mk('eon');t.s({k:'e',x:-500,y:1000});t.go(.35);ok('E blinks over terrain',Math.hypot(t.u.x+500,t.u.y-Y)>300,'to',t.u.x|0,t.u.y|0);
 t=mk('eon');t.u.x=-3000;t.u.y=1800;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(3.2);ok('R reaches across the map',t.hit()>200,t.hit().toFixed(0));
 
+t=mk('eon');t.go(3);ok('he does not attack by himself',!t.ev.includes('wind')&&t.hit()===0);
+t=mk('eon');t.s({k:'attack',id:t.d.id});t.go(.1);t.s({k:'q',x:-500,y:9999});t.go(.05);ok('casting cancels the attack',!!t.u.cast&&!t.u.wind);{let both=0;for(let i=0;i<90;i++){t.go(1/60);if(t.u.cast&&t.u.wind)both++}ok('no attack during a spell, then he attacks again from the start',!both&&t.ev.filter(e=>e==='wind').length>1&&t.hit()>0)}
+for(const[off,want]of[[80,1],[104,0]]){t=mk('eon');t.d.y=t.d.post.y=Y+off;t.s({k:'q',x:500,y:Y});t.go(.8);ok('Q '+off+' to the side '+(want?'hits':'misses'),(t.hit()>0)===!!want)}
+t=mk('eon');t.s({k:'e',x:-300,y:Y});t.go(1);ok('E only moves him',t.hit()===0&&t.u.x>-320);
 // Smokey
 {const far=(x,y=Y)=>{const t=mk('smokey');t.s({k:'stop'});Object.assign(t.d,{x,px:x,y,py:y,post:{x,y}});t.go(.05);return t},z=(t,k)=>t.w.zones.filter(q=>q.k===k).length;
 t=far(0);t.s({k:'q',x:0,y:Y});t.go(.8);ok('the cigarette hits and sets them on fire',t.hit()>100&&!!t.d.burn,t.hit().toFixed(0));const h=t.hit();t.go(4.1);ok('the burn hurts, then goes out',t.hit()>h&&!t.d.burn,(t.hit()-h).toFixed(0));
