@@ -86,6 +86,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue: his basic attacks are heavy overhead claw slams (rears up, slams one arm down), quicker, with sparks, dust and a little shake when they land. If his Q hits nobody he slides on 150 units and skids to a stop, braced back (Q slide when it misses, in Numbers). His hands land one after the other when he runs
 - 2026-12-21: Nue's E wind up: the tail straightens into a pole, leans back with a shake, then swings forward over his body in an arch into the slam, and goes back the same way after the hold. The mark on the street is Cameron's simple crack picture (public/assets/fx/sting.png) instead of the detailed crater
 - 2026-12-21: Nue's spikes are fixed: every spike is closed at the bottom and rooted under the fur where it meets his body, so none float or show an open end. The big one starts on his upper back right behind his head and is narrower. The small crown spikes are gone. Spikes are rounder so they read as spikes from every side
 - 2026-12-21: Nue's spikes start right behind his head and sit down in his fur. The big one is wider and lopsided, its tip bending to one side. Every spike glows like hot metal toward the tip: fur color, then dark red, light pink and white at the point

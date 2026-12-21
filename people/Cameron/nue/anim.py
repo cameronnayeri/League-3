@@ -42,7 +42,7 @@ def run_pose(P,p):
   P.aim_world('Head',Rx(-15-5*math.sin(2*PI*(p-0.3)))@Rz(2*math.sin(2*PI*p)))
   sh=P.fk('L_Upperarm').translation
   ycf=-0.265; ych=0.0
-  hands={'L':hand_traj(p,0.45,0.36,ycf,0.28,0.12,0.20),'R':hand_traj(p,0.53,0.36,ycf,0.28,0.12,-0.20)}
+  hands={'L':hand_traj(p,0.38,0.36,ycf,0.28,0.12,0.20),'R':hand_traj(p,0.64,0.36,ycf,0.28,0.12,-0.20)}   # staggered: one hand lands, then the other a good beat later
   feet={'L':foot_traj(p,0.0,0.40,ych,0.32,0.10,0.10),'R':foot_traj(p,0.07,0.40,ych,0.32,0.10,-0.10)}
   limbs(P,c,hands,feet)
   A=[a-14*(1-k/9)+12*math.sin(2*PI*(p-0.15-k*0.08)) for k,a in enumerate(TAIL_IDLE_A)]
@@ -94,16 +94,19 @@ def stand(P,c,hands=None,feet=None,head=Matrix(),tailA=None,tailB=None,tailS=Non
   set_tail(P,tailA or TAIL_IDLE_A,tailB or TAIL_IDLE_B,tailS)
 
 def swipe(side):
+  """basic attack, heavy and quick: he rears up with one arm high over his head (to .14), slams it down onto the ground in front (.2),
+  holds the hit a moment with his weight on it, then settles back (to .55)"""
   sg=1 if side=='L' else -1
   def f(P,t):
-    up=env(t,0,.2,.2,.3); hit=env(t,.2,.3,.36,.6)
-    c=dict(BASE); c['hipp']=32+10*hit-4*up; c['hipy']=-0.06*hit; c['hiproll']=-6*sg*up+4*sg*hit; c['hipyaw']=-8*sg*up+14*sg*hit
-    c['s2']=6+6*hit
-    # hand rises up and back, then rakes down and forward across the body
-    if t<0.2: k=ss(0,.2,t); p=(lerp(0.21,0.30,k)*sg, lerp(-0.26,-0.18,k), lerp(0.05,0.42,k)); M=Rx(lerp(-75,10,k))
-    elif t<0.3: k=ss(.2,.3,t); p=(lerp(0.30,0.02,k)*sg, lerp(-0.18,-0.55,k), lerp(0.42,0.12,k)); M=Rx(lerp(10,-120,k))@Rz(-40*sg*k)
-    else: k=ss(.36,.6,t); p=(lerp(0.02,0.21,k)*sg, lerp(-0.55,-0.26,k), lerp(0.12,0.05,k)+0.06*math.sin(PI*k)); M=Rx(lerp(-120,-75,k))@Rz(-40*sg*(1-k))
-    stand(P,c,hands={side:(p,M)},head=Rz(10*sg*hit)@Rx(-15+8*hit))
+    rear=ss(0,.13,t)*(1-ss(.14,.19,t)); slam=ss(.14,.2,t)*(1-ss(.3,.5,t)); jolt=math.sin(PI*ss(.19,.3,t))
+    c=dict(BASE)
+    c['hipp']=32-18*rear+16*slam; c['hipz']=-0.05+0.04*rear-0.05*slam; c['hipy']=0.04*rear-0.07*slam
+    c['hiproll']=-8*sg*rear+6*sg*slam; c['hipyaw']=-12*sg*rear+16*sg*slam
+    c['s2']=6-8*rear+10*slam; c['w']=5-4*rear+5*slam
+    up=(0.30*sg,-0.08,0.62); down=(0.10*sg,-0.58,0.05); rest=(0.21*sg,-0.26,0.05)
+    w0=max(0,1-rear-slam)+1e-6; p=tuple((w0*rest[i]+rear*up[i]+slam*down[i])/(w0+rear+slam) for i in range(3))
+    M=Rx(-75*w0/(w0+rear+slam)+60*rear/(w0+rear+slam)-120*slam/(w0+rear+slam))@Rz(-30*sg*slam)
+    stand(P,c,hands={side:(p,M)},head=Rz(12*sg*slam)@Rx(-15-12*rear+14*slam-6*jolt),tailA=[a+12*rear-10*slam for a in TAIL_IDLE_A])
   return f
 
 def screech(P,t):
@@ -112,6 +115,14 @@ def screech(P,t):
   shake=math.sin(t*60)*up*ss(.2,.3,t)*(1-ss(.5,.6,t))
   H={s:((lerp(0.21,0.36,up)*sg, lerp(-0.26,-0.12,up), lerp(0.05,0.5,up)),Rx(-75+90*up)@Ry(-50*sg*up)) for s,sg in (('L',1),('R',-1))}
   stand(P,c,hands=H,head=Rx(-15-30*up)@Rz(6*shake),tailA=[a+8*up+6*shake for a in TAIL_IDLE_A],tailB=[b+10*shake for b in TAIL_IDLE_B])
+
+def skid(P,t):
+  """Q missed: he digs in and slides to a stop, leaning back, hands braced out in front dragging, tail swinging forward for balance"""
+  k=ss(0,.08,t)*(1-ss(.4,.6,t)); jolt=math.sin(PI*ss(0,.15,t))
+  c=dict(BASE); c['hipz']=-0.05-0.04*k; c['hipy']=0.06*k; c['hipp']=32-14*k+6*jolt; c['pelv']=-8*k; c['s2']=6-4*k
+  H={s:((0.24*sg, -0.26-0.18*k, 0.05),Rx(-75-25*k)@Rz(-15*sg*k)) for s,sg in (('L',1),('R',-1))}
+  F={s:((0.12*sg, -0.02-0.10*k, 0.055),Rx(-15*k)) for s,sg in (('L',1),('R',-1))}
+  stand(P,c,hands=H,feet=F,head=Rx(-15-12*k),tailA=[a+25*k*(i/9) for i,a in enumerate(TAIL_IDLE_A)])
 
 def sting_for(m):
   """E, like a scorpion. The tail straightens up into a pole (to .16), leans back and shakes (to .3), then swings forward over his body in an arch,
@@ -179,7 +190,7 @@ def skyfall(P,t):
   A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
   stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,1.4,0.4),'sting2':(None,1.4,0.4),'sting3':(None,1.4,0.4),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
+MOVES={'attack':(swipe('L'),0.55,0.2),'attack2':(swipe('R'),0.55,0.2),'screech':(screech,0.9,0.3),'sting1':(None,1.4,0.4),'sting2':(None,1.4,0.4),'sting3':(None,1.4,0.4),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skid':(skid,0.65,0.05),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   if name in STINGS: m=sting_solve(arm,STINGS[name]); fn=sting_for(m); print(name,'stretch',round(m,2),'tip',round(sting_tip(arm,m)*250))
