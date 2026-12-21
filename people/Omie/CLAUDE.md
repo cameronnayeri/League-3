@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The bolt's settings tuned toward the Ezreal Q recording, kept in people/Omie/fx/q/match.json (open /fx-sandbox?name=match). Each layer of the bolt can use a different noise picture (soft big blobs instead of fine grain), and its tip softens like its sides, no hard front
 - 2026-12-20: The bolt lights up the world in the effects sandbox: a light that flies with it, a glow on the ground under it, a flash of light on the hit, softening where it meets the ground and walls, and a target that flashes in the bolt's colour, flinches, with a small screen shake. A hit flash can now have a colour (flashColor on an item in gfx.js, white as before when not given)
 - 2026-12-20: The bolt in the effects sandbox: Eon's new Q as one flat piece that faces the camera, its whole look drawn by a shader (people/Omie/fx/toolkit.glsl and sandbox/bolt.js): a rounded cap flowing into a tail, swirling noise, a white core, a colour ramp, and it tears apart at the end. Every part has a slider, and Show: Both flies the old Q beside it. Not in the game yet
 - 2026-12-20: Effects sandbox at /fx-sandbox: the arena street, Eon and the game camera, drawn with glow, with a test shot flying at the Q's real speed, sliders and a Save button that only works on your own computer. gfx.js can draw into another picture (only the sandbox uses it), and world.js can light the ground (off in the game). New dependency: lil-gui

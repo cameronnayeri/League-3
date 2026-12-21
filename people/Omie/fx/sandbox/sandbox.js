@@ -6,9 +6,9 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import GUI from '/lil-gui.js';
-import { BOLT, makeBolt } from '/fx-sandbox/bolt.js';
+import { BOLT, PICTURES, makeBolt } from '/fx-sandbox/bolt.js';
 
-const NAME = 'sandbox';
+const NAME = (new URLSearchParams(location.search).get('name') || 'sandbox').replace(/[^\w-]/g, ''); // which saved file: ?name=match opens fx/q/match.json
 const S = { // every number here has a slider
   play: { speed: 1, paused: false },
   glow: { strength: .7, spread: .45, from: 1.4 },
@@ -102,7 +102,7 @@ const g0 = gui.addFolder('Show'); g0.add(S.show, 'what', ['New bolt', 'Old Q', '
 const b = S.bolt, gS = gui.addFolder('Bolt shape'), gB = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gD = gui.addFolder('Bolt end');
 gS.add(b, 'length', 60, 800, 1).name('Length'); gS.add(b, 'headWidth', 4, 80, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 60, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
 gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Softness'); gS.add(b, 'height', 0, 250, 1).name('Height above ground');
-gB.add(b, 'swirlSize', 10, 300, 1).name('Swirl size'); gB.add(b, 'swirlSpeed', 0, 6, .01).name('Swirl speed'); gB.add(b, 'swirlStrength', 0, 1.5, .01).name('Swirl strength');
+gB.add(b, 'swirlPicture', PICTURES).name('Swirl picture'); gB.add(b, 'streakPicture', PICTURES).name('Streak picture'); gB.add(b, 'swirlSize', 10, 800, 1).name('Swirl size'); gB.add(b, 'swirlSpeed', 0, 6, .01).name('Swirl speed'); gB.add(b, 'swirlStrength', 0, 1.5, .01).name('Swirl strength');
 gB.add(b, 'coreSize', .05, 1, .01).name('Core size'); gB.add(b, 'coreBrightness', 0, 5, .01).name('Core brightness'); gB.add(b, 'brightness', 0, 8, .01).name('Overall brightness');
 gC.addColor(b, 'edgeColour').name('Edge colour'); gC.addColor(b, 'midColour').name('Middle colour'); gC.addColor(b, 'brightColour').name('Bright colour'); gC.addColor(b, 'coreColour').name('Core colour');
 gC.add(b, 'banding').name('Banding'); gC.add(b, 'bands', 2, 10, 1).name('Band count');

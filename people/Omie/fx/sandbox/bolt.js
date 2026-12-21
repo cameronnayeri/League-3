@@ -6,7 +6,7 @@ export const BOLT = { // the sliders, with their starting values
   length: 330, headWidth: 44, tailWidth: 28, capLength: .22, taper: .7, softness: .6,
   swirlSize: 70, swirlSpeed: 1.6, swirlStrength: .35, coreSize: .4, coreBrightness: 1.0, brightness: 1.8,
   edgeColour: '#0b4f74', midColour: '#1fb6c8', brightColour: '#9ff3ff', coreColour: '#ffffff',
-  banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
+  swirlPicture: 'Noise4', streakPicture: 'Aura', banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
   lightColour: '#3fc8ff', light: 12, lightReach: 900, groundGlow: .6, groundLength: 520, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 
@@ -29,6 +29,7 @@ void main() {
   float x = (vUv.x - uPad) / (1.0 - 2.0 * uPad), y = (vUv.y * 2.0 - 1.0) * uQuadW;
   float w = halfWidth(x), d = abs(y) / max(w, 0.001);
   float mask = shapeMask(d, uSoft) * step(0.0001, w);
+  mask *= 1.0 - smoothstep(1.0 - uCapLen * uSoft * 0.7, 1.0, x); // the tip softens the same way as the sides, never a hard front
   vec2 p = vec2(x * uLen, y) / uSwirlSize;
   float n1 = flowNoise(uNoiseA, uNoiseB, p, uTime, uSwirlSpeed, uSwirlStrength * 4.0);
   float n2 = texture2D(uStreak, vec2(p.y * 0.5, p.x * 0.25 + uTime * uSwirlSpeed * 0.8) + (n1 - 0.5) * uSwirlStrength).r;
@@ -42,9 +43,10 @@ void main() {
   gl_FragColor = vec4(c * b * uBright * fade, 1.0);
 }`;
 
+export const PICTURES = ['Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
-  const tex = n => { const t = load.load('/fx-sandbox/q/tex/' + n + '.png'); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png')));
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
     ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uSwirlSize uSwirlSpeed uSwirlStrength uCoreSize uCoreBright uBright uBands uErode uDeath uQuadW'.split(' ').map(k => [k, { value: 0 }])),
     uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
@@ -56,7 +58,7 @@ export async function makeBolt() {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uSwirlSize: B.swirlSize, uSwirlSpeed: B.swirlSpeed, uSwirlStrength: B.swirlStrength,
       uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t, uMeet: B.meetSoftness };
-    for (const k in set) U[k].value = set[k];
+    for (const k in set) U[k].value = set[k]; U.uNoiseA.value = tex(B.swirlPicture); U.uStreak.value = tex(B.streakPicture);
     U.uC0.value.set(B.edgeColour); U.uC1.value.set(B.midColour); U.uC2.value.set(B.brightColour); U.uC3.value.set(B.coreColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;

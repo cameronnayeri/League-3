@@ -1,0 +1,46 @@
+{
+ "glow": {
+  "strength": 0.9,
+  "spread": 0.6,
+  "from": 0.5
+ },
+ "bolt": {
+  "length": 360,
+  "headWidth": 62,
+  "tailWidth": 44,
+  "capLength": 0.35,
+  "taper": 0.6,
+  "softness": 0.8,
+  "swirlSpeed": 1.2,
+  "coreSize": 0.22,
+  "edgeColour": "#022a22",
+  "midColour": "#12a88a",
+  "brightColour": "#78d8ff",
+  "coreColour": "#e6f8ff",
+  "banding": false,
+  "meetSoftness": 60,
+  "lightColour": "#2fd8e0",
+  "light": 4,
+  "groundGlow": 0.4,
+  "swirlPicture": "Noise2",
+  "streakPicture": "Noise2",
+  "swirlSize": 140,
+  "swirlStrength": 0.1,
+  "brightness": 1.15,
+  "coreBrightness": 0.35
+ },
+ "play": {
+  "speed": 1,
+  "paused": false
+ },
+ "picture": {
+  "look": "Neutral",
+  "exposure": 1,
+  "litGround": true
+ },
+ "show": {
+  "what": "New bolt",
+  "target": true,
+  "targetAt": 900
+ }
+}
