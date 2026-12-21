@@ -135,8 +135,9 @@ gT.add(b, 'crossBright', 0, 3, .01).name('Brighter where they cross'); gT.add(b,
 gT.add(b, 'strandWidth', .3, 3, .01).name('Strand width (times)'); gT.add(b, 'strandOpacity', 0, 1, .01).name('Strand opacity'); gT.add(b, 'strandFeather', 0, .5, .005).name('Strand edge feathering');
 gT.add(b, 'brightVary', 0, 1, .01).name('Brightness changes along each strand'); gT.add(b, 'highlightBreaks', 0, 1, .01).name('Highlights come and go'); gT.add(b, 'erodeAmount', 0, 1.5, .01).name('How hard age wears them away');
 gT.add(b, 'diffuseAmount', 0, 1, .01).name('Soft layer under the strands, strength'); gT.add(b, 'diffuseWidth', 1, 4, .05).name('Soft layer width (times the strand)');
-gHS.add(b, 'headSquash', .4, 1.5, .01).name('Head thickness (times)'); gHS.add(b, 'headPoint', 0, 2, .01).name('Pointed, leaning front'); gHS.add(b, 'headFeather', 0, 2, .01).name('Back fades into the strands');
+gHS.add(b, 'headLength', .3, 1.5, .01).name('Head length (times, front stays put)'); gHS.add(b, 'headSquash', .4, 1.5, .01).name('Head thickness (times)'); gHS.add(b, 'headPoint', 0, 2, .01).name('Pointed, leaning front'); gHS.add(b, 'headFeather', 0, 2, .01).name('Back fades into the strands');
 gHS.add(b, 'headInto', 0, 1, .01).name('Strands show through the back'); gHS.add(b, 'headWarp', 0, 1, .01).name('Outline wobble'); gHS.add(b, 'hotTight', .5, 4, .01).name('Brightest spot smaller');
+gC.add(b, 'coreColour').name('Core colour (empty: head colour)'); gC.addColor(b, 'transitionColour').name('Colour between head and body'); gC.add(b, 'transitionAmount', 0, 1, .01).name('Between colour amount'); gC.add(b, 'tailFade', 0, 1, .01).name('Tail more see-through');
 const saveBtn = gui.add({ save: async () => { const r = await fetch('/fx-save?name=' + NAME, { method: 'POST', body: JSON.stringify(S) }).catch(() => null); saveBtn.name(r && r.ok ? 'Saved to fx/q/' + NAME + '.json' : 'Save only works with npm start on your computer'); setTimeout(() => saveBtn.name('Save'), 2500); } }, 'save').name('Save');
 window.S = S;
 window.freezeAt = v => { t = v; S.play.paused = true; }; // for screenshots: stop the loop at v seconds
