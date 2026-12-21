@@ -62,6 +62,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Ike's pipe points forward out of his fist, angled a little down, instead of hanging down along his leg (`point` of the pipe in people/Cameron/ike/tune.json)
 - 2026-12-21: The lab's side panel shows again. Since the new menu layout, ui.css no longer places `#side`, so the 3D view covered it; lab.html now pins the panel on top itself
 - 2026-12-21: Cameron goes into main (pull request 5): Goro, summoner spells, Smokey's upgrade, the new coins, auto attack off, new effects and sounds, and Ike in the lab. The shared CLAUDE.md describes it
 - 2026-12-21: Ready for main: this branch's notes moved into the shared CLAUDE.md (Goro, summoner spells, coins, auto attack off, Tab and O, effects). Ike's prop files moved out of public/assets into people/Cameron/ike, since only his build reads them
