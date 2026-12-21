@@ -50,7 +50,7 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
    His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
    u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = (n, eye) => svLens[n + (eye ? 7 : 0)] || (svLens[n + (eye ? 7 : 0)] = R.model(SV.lenses(n, eye)));
+const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = (n, eye, sel = -1, st = null) => { const k = n + '|' + (eye ? 1 : 0) + '|' + sel + '|' + st; return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st))); };
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 let UNITS = new Map(), POS = null, RATE = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
 const aimAt = t => { const [x, y] = POS ? POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
@@ -74,13 +74,53 @@ function stub(u, x, y, z, s, look, scale, items) {
   items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
-  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
+  const L = svLensFx(u, s, r, lit);
+  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 const svShots = new Map();
-function svFire(u, e) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser' }, NOW); if (!f) return;
+function svFire(u, e) { if (window.SVLOG) SVLOG.push(['fire', Date.now() / 1000, e.ap, e.mode, e.emp ? 1 : 0, NOW]); /* captures only: when each shot really left */ const s = state(u), normal = e.mode === 'bolt' && !e.emp, tid = e.t && e.t.id != null ? e.t.id : e.t;
+  if (!s.sa || !SA.ANIM.on || u.servoPose) { if (normal) { s.fire = { i: e.ap || 0, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: null, spawn: { x: e.x, y: e.y } }); } return; }
+  const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser' }, NOW); if (!f) return;
+  if (normal) { s.fire = { i: f.i, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: { x: f.x, y: f.y, z: f.z }, spawn: { x: e.x, y: e.y } }); } // this shot's own lens, before the kick
   if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
 function svW(u, name) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], NOW); else SA.release(s.sa, NOW); }
+/* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
+const svPend = [], svSlugs = new Map(), svHits = []; let svLights = [];
+/* the firing lens: warm while the attack winds up, hot as it fires, then dim and back. Only a normal attack: never in R or for Q's shot */
+function svLensFx(u, s, r, lit) { const F = s.fire, X = Vfx.SV; let sel = -1, st = null;
+  if (F) { const a = NOW - F.t, A = r.ap && r.ap[F.i % 6]; if (a < .035) st = 'hot'; else if (a < .09) st = 'dim'; else if (a < .14) st = 'mid'; else s.fire = null; if (st) sel = F.i % 6;
+    /* the effects layer has no depth: a lens facing away from the camera would glow through the head, so its glint fades and the flash starts past the rim */
+    if (A && a < X.muzzleTime) { const d = A.dir || r.dir, see = Math.min(1, Math.max(0, (-d[1] * Math.cos(PITCH) + d[2] * Math.sin(PITCH) + .05) / .35)), push = 22 * (1 - see);
+      VX.servo('muzzle', { x: A.x + d[0] * push, y: A.y + d[1] * push, z: A.z + d[2] * push, dx: d[0], dy: d[1], k: a / X.muzzleTime, dot: see });
+      if (see > 0) VX.servo('glint', { x: A.x + d[0] * 3, y: A.y + d[1] * 3, z: A.z + d[2] * 3, len: X.glint, wide: X.glint, bright: see * (1 - a / X.muzzleTime) });
+      svLights.push({ x: A.x + d[0] * 30, y: A.y + d[1] * 30, r: 70, a: .13 * (1 - a / X.muzzleTime) }); } }
+  const W = u.wind; if (sel < 0 && W && W.d > 0 && !(u.sen > 0) && !u.ovArm) { const k = Math.min(1, Math.max(0, W.t / W.d)); sel = (u.emA || 0) % Math.max(1, lit); st = k < .5 ? 'warm' : 'hot'; }
+  return { sel, st }; }
+/* the slug: straight from its own lens to where the shot will land on the target, as far along as the real shot is. It never goes backwards and is never moved by the arm afterwards */
+function svSlug(s, q) { const id = s.id != null ? s.id : s, by = unitOf(s.by), byId = by ? by.id : s.by; let o = svSlugs.get(id);
+  if (!o) { const i = svPend.findIndex(p => p.by === byId && NOW - p.t < .4), p = i >= 0 ? svPend.splice(i, 1)[0] : null, sp = p ? p.spawn : { x: s.x, y: s.y };
+    o = { O: p && p.f ? [p.f.x, p.f.y, p.f.z] : [sp.x, sp.y, 112], sp, by: byId }; svSlugs.set(id, o); }
+  const t = unitOf(s.f); if (!t) return; const [tx, ty] = POS ? POS(t) : [t.x, t.y], O = o.O, gx = tx - O[0], gy = ty - O[1], gd = Math.hypot(gx, gy) || 1, rr = (t.r || 30) * .5;
+  const T = [tx - gx / gd * rr, ty - gy / gd * rr, chest(t)], trav = Math.hypot(q.x - o.sp.x, q.y - o.sp.y), rem = Math.max(0, Math.hypot(tx - q.x, ty - q.y) - rr), k = trav + rem > 1e-6 ? trav / (trav + rem) : 1;
+  o.k = Math.max(o.k || 0, k); const H = [O[0] + (T[0] - O[0]) * o.k, O[1] + (T[1] - O[1]) * o.k, O[2] + (T[2] - O[2]) * o.k], dx = T[0] - O[0], dy = T[1] - O[1];
+  o.head = H; o.dx = dx; o.dy = dy; o.q = { x: q.x, y: q.y }; o.seen = NOW; o.trav = Math.hypot(H[0] - O[0], H[1] - O[1], H[2] - O[2]);
+  VX.servo('slug', { x: H[0], y: H[1], z: H[2], dx, dy, trav: o.trav }); svLights.push({ x: H[0], y: H[1], r: 46, a: .08 }); }
+/* it landed (servoland) or was lost (servolost). The impact is where the slug was, facing back the way it came */
+function svEnd(u, e, hit) { if (window.SVLOG) SVLOG.push([hit ? 'land' : 'lost', Date.now() / 1000, 0, 0, 0, NOW]); let best = null, bd = 1e9; for (const [id, o] of svSlugs) if (o.by === u.id && o.q && !o.fade) { const d = Math.hypot(o.q.x - e.x, o.q.y - e.y); if (d < bd) { bd = d; best = [id, o]; } }
+  if (!hit) { if (best) best[1].fade = NOW; return; }
+  let P, dx, dy; if (best) { P = best[1].head; dx = best[1].dx; dy = best[1].dy; svSlugs.delete(best[0]); } else { const t = unitOf(e.t) || e, d = Math.hypot(t.x - u.x, t.y - u.y) || 1; dx = (t.x - u.x) / d; dy = (t.y - u.y) / d; P = [t.x - dx * (t.r || 30) * .5, t.y - dy * (t.r || 30) * .5, t.kind ? chest(t) : 110]; }
+  const f = Math.hypot(dx, dy) || 1, X = Vfx.SV; svHits.push({ P, dx: dx / f, dy: dy / f, t: NOW, sh: Array.from({ length: X.shards }, (_, i) => { const a = (i - (X.shards - 1) / 2) * .75 + (Math.random() - .5) * .35; return { a, v: X.shardSpeed * (.75 + Math.random() * .5), up: 80 + Math.random() * 160 }; }) }); }
+/* every picture after the shots: impacts, fragments, slugs fading out, and nothing left behind */
+function svAfter() { const X = Vfx.SV;
+  for (const [id, o] of svSlugs) { if (o.seen === NOW) continue; if (o.fade != null && o.head) { const k = (NOW - o.fade) / .08; if (k < 1) { VX.servo('slug', { x: o.head[0], y: o.head[1], z: o.head[2], dx: o.dx, dy: o.dy, trav: o.trav * (1 - k), k }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svSlugs.delete(id); }
+  for (let i = svPend.length - 1; i >= 0; i--) if (NOW - svPend[i].t > .4) svPend.splice(i, 1);
+  for (let i = svHits.length - 1; i >= 0; i--) { const h = svHits[i], a = NOW - h.t; if (a > X.hitTime) { svHits.splice(i, 1); continue; }
+    VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: h.dx, dy: h.dy, k: a / X.hitTime }); svLights.push({ x: h.P[0], y: h.P[1], r: 85, a: .17 * (1 - a / X.hitTime) });
+    if (a < X.shardTime) for (const q of h.sh) { const c = Math.cos(q.a), sn = Math.sin(q.a), vx = -(h.dx * c - h.dy * sn) * q.v, vy = -(h.dx * sn + h.dy * c) * q.v;
+      VX.servo('shard', { x: h.P[0] + vx * a, y: h.P[1] + vy * a, z: h.P[2] + q.up * a, dx: vx, dy: vy, k: a / X.shardTime, len: 15, wide: 3.6 }); } } }
+/* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
+function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill('#55f5ff', l.a * a); } }
 function svBolt(s, q) { const by = unitOf(s.by), st = by && ST.get(by.id), f = st && st.sa && st.sa.fired, id = s.id != null ? s.id : s; let o = svShots.get(id);
   if (!o) { o = { t: NOW, d: f && NOW - f.t < .2 ? [f.x - s.x, f.y - s.y, f.z - 96] : null, x: s.x, y: s.y }; svShots.set(id, o); if (svShots.size > 64) for (const [k, v] of svShots) if (NOW - v.t > 2) svShots.delete(k); }
   if (!o.d) return 96; const k = Math.max(0, 1 - Math.hypot(s.x - o.x, s.y - o.y) / 140); q.x += o.d[0] * k; q.y += o.d[1] * k; return 96 + o.d[2] * k; }
@@ -222,7 +262,7 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
   else if (s.k === 'blob') { /* her E: one fat wobbling ball of water with foam boiling off it */ const T = NOW; items.push({ ...q, model: WATER, z: 96, roll: T * 9, scale: 4.1 + .35 * Math.sin(T * 31) }); for (let i = 0; i < 7; i++) { const a = i * 2.4 + T * 8, b = 26 + 6 * Math.sin(T * 23 + i); items.push({ ...q, model: WET[i % 2], x: s.x - dx * (12 + i * 13) - dy * Math.cos(a) * b, y: s.y - dy * (12 + i * 13) + dx * Math.cos(a) * b, z: 96 + Math.sin(a) * b, roll: a, scale: 1.9 - i * .18 }); } for (let i = 0; i < 2; i++) puff(WET[i], s.x, s.y, 92, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, vz: 60, g: 700, a: .9, b: .3, life: .4 }); }
   else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') { const T = NOW; for (let i = 0; i < 4; i++) items.push({ ...q, model: i ? ASH : FLAME, x: s.x - dx * i * 13 + Math.sin(T * 30 + i * 2) * 5, y: s.y - dy * i * 13 + Math.cos(T * 34 + i * 2) * 5, z: 88 - i * 2, roll: i ? 0 : 1.57, scale: i ? .62 - i * .12 : .24 }); if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 }); }
   else if (s.k === 'servow') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 }); /* Servo's stand-ins: W's slow ball, a small bolt, and a big one for Q's overloaded shot */
-  else if (s.k === 'servobolt') { const z = svBolt(s, q); items.push({ ...q, model: ORB[t], z, scale: .35 }); }
+  else if (s.k === 'servobolt') svSlug(s, q); // stage 3B: the slug replaces the old orb
   else if (s.k === 'servoemp') { const z = svBolt(s, q); items.push({ ...q, model: STAR[t], z, scale: .9 + .08 * (s.used || 0) }); }
   else flying(s, items, al, dt); }
 
@@ -237,10 +277,10 @@ function pace(ms) { if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidd
 
 function puffing(dt, items) { for (const p of puffs) { p.t += dt; if (p.g) p.vz -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } puffs = puffs.filter(p => p.t < p.life); for (const p of puffs) { const k = p.t / p.life; items.push({ model: p.m, x: p.x, y: p.y, z: p.z, face: p.x, scale: Math.max(.01, (p.a + (p.b - p.a) * k) * Math.min(1, (1 - k) * 3.5)), pick: false }); } }
 /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
-function frame(o) { NOW += o.dt; UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; RATE = o.rate || null; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
+function frame(o) { NOW += o.dt; svLights = []; UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; RATE = o.rate || null; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
   SPIN = new Map(); for (const z of o.zones) if (z.k === 'spill') SPIN.set(z.own && z.own.id != null ? z.own.id : z.own, z);
   for (const u of o.units) { here.add(u.id); if (u.kind === 'building') { tower(u, T, items, dt); continue; } const [x, y] = o.pos(u); if (!o.sees(x, y)) { const s = ST.get(u.id); if (s) s.x = null; continue; } if (u.kind === 'champ') { if (!u.dead) champion(u, x, y, dt, items); } else if (u.kind === 'minion') minion(u, x, y, dt, T, items); else monster(u, x, y, dt, T, items); } for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
-  for (const s of o.shots) shot(s, items, o.al, dt);
+  for (const s of o.shots) shot(s, items, o.al, dt); svAfter();
   for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
   puffing(dt, items);
   for (const c of o.coins) { const k = clamp(c.t / c.fly, 0, 1); items.push({ model: shape('coin'), x: c.x0 + (c.x - c.x0) * k, y: c.y0 + (c.y - c.y0) * k, z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60), face: T * 11 + c.x, scale: c.big ? .8 : .6, ink: { width: 1.6, color: '#1c1424' } }); } looting(o, items);
@@ -264,7 +304,7 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, shadowAt: [0, 0, 0], shadowSize: 800, light: 'flat', mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 return { R, VX, pen, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
   /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot (lens, before the kick) and the rig */
-  servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
+  svPools, servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
   struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
-   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
+   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servoland' || name === 'servolost') && u && !e.emp) { svEnd(u, e, name === 'servoland'); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
 };

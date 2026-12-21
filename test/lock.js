@@ -7,6 +7,7 @@ let units = [me, A, B], sv = { target: null, fired: null, rig: { muzzle: [40, 0,
 const run = (s, f) => { for (let i = 0; i < Math.round(s / dt); i++) { now += dt; if (f) f(i); SL.update(dt, me, units, sv, pos, high); } }, st = () => SL.state();
 const fresh = style => { SL.reset(); SL.S.style = style; me.order = null; sv.target = null; sv.fired = null; units = [me, A, B]; A.dead = B.dead = false; A.x = 500; };
 
+ok(SL.S.style === 'c', 'C, the ground reticle, is the default');
 fresh('a'); me.order = { k: 'attack', t: A }; run(.2); ok(!st().lock && !SL.hides(me), 'look A: nothing new, and the old red ring stays');
 fresh('b'); me.order = { k: 'attack', t: A }; sv.target = A; run(dt); const k1 = st().lock.k; run(.1 - dt);
 ok(k1 > 0 && k1 < .3 && st().lock.k === 1, `it converges in 0.1 s (after one picture ${k1.toFixed(2)})`);

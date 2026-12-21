@@ -243,7 +243,7 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
 
 Drawing only, for the player playing Servo. `public/lock.js`, joined in `draw()` in game.js. It knows only what this picture shows (`w.view(0)` is fogged, and online the server sends only what you see), so an enemy that goes out of sight or dies is let go at once, where it was last seen, and never followed.
 
-- **Looks**, picked under Lock-on on the champions page (A until one is chosen):
+- **Looks**, picked under Lock-on on the champions page (C, the ground reticle, was picked and is the default; A, B and D stay to compare):
   - **A**: as before, the red ring at the feet of what you attack.
   - **B**: four small corner brackets around the body, pale cyan-white over a dark edge, in screen space under the health bars.
   - **C**: a ground reticle at the feet: four arcs and four short ticks, cyan-white, outside the team ring.
@@ -254,3 +254,19 @@ Drawing only, for the player playing Servo. `public/lock.js`, joined in `draw()`
 - **Red optic**: a small recessed red optic in the middle of the six lenses. Dark when idle, lit while his head tracks an enemy. In `lenses(lit, eye)`.
 - `test/lock.js` checks every state.
 - **Limits**: brackets and the line are drawn flat over the picture, so they are not hidden behind buildings or other champions. With two champions overlapping, one's brackets can cross the other's health bar.
+
+## Basic attack (stage 3B)
+
+Drawing only. The normal bolt (`servobolt`) is a short cyan rail slug; Q's overload shot (`servoemp`) and the R lasers keep their own looks.
+
+- **Lifecycle**, all in `world.js` (`svLensFx`, `svSlug`, `svEnd`, `svAfter`), drawn by one shader in `vfx.js` (`servo()`, modes slug, muzzle, hit, shard, glint):
+  1. Preparation: during the wind up, the lens the server will fire next (`emA` mod lit) warms toward white cyan. It goes back to normal if the attack is cancelled.
+  2. Discharge: the server's own aperture (`ap`) flashes white cyan for 35 ms, dims, and is back by 140 ms. The other lenses and the red optic are untouched. With six emitters the shots walk around the ring.
+  3. Muzzle flash: a small forward wedge with two side accents at the exact lens, gone in 50 ms, at the moment of the recoil kick.
+  4. Slug: white hot core, cyan body, tapered tail, about 90 long. It starts at its own lens before the kick, flies straight at the target's near side and arrives on the frame the server lands it (progress comes from the server's own landing rule, and it never goes backwards).
+  5. Impact: a 40 ms contact flash, a sliver across the shot and three small shards that fly back toward Servo, gone by 150 ms. A lost shot just fades with no hit.
+- **Numbers** are in `Vfx.SV` at the top of `vfx.js` (sizes, times, colours #F2FFFF, #55F5FF, #00BDEB, #008FD8, brightness). No sliders.
+- **Old orb**: the old drawing blended from the muzzle to the simulated shot over its first 140 units, which made it stall and move backwards for a moment when the lens was well ahead of the spawn point. The slug replaces that blend.
+- **Pairing**: each normal bolt takes the oldest unclaimed shot from the same Servo, so an attack followed at once by Q cannot swap their looks.
+- **Limits**: the effects layer has no depth, so a lens that faces away from the camera would glow through the head; its flash and glint fade by how much it faces away. There are no real lights on models: the light is a cyan pool drawn on the street under the muzzle, the slug and the hit (one frame behind), plus the glow. Servo's shots use a lighter glow of their own unless an Eon effect is on screen.
+- **Workshop scenes**: Basic attacks: fire toward the camera; ramp, then orb walk; very close, then far.

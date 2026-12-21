@@ -150,6 +150,10 @@ window.Show = c => {
     'Retreat while firing, then lose the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 8; i++) L.push([.8 + i * .45, () => at(-120 - 70 * i, i % 2 ? 40 : -40)], [.8 + i * .45 + .25, () => hit(dummy)]); L.push([4.6, () => at(-1100, 0)], [7.5, () => hit(dummy)]); return L; },
     'R, then Q in R, then W': () => { scene(6); let n0 = -1; return [[.2, () => hit(dummy)], [1.2, () => cast('r')], [1.6, () => hit(dummy)], [3.2, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [5, () => cast('w')], [6, () => hit(dummy)]]; },
     'Whole kit': () => { scene(0); let n0 = -1; return [[.2, () => hit(dummy)], [3.5, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [4.6, () => at(-200, 150)], [5.2, () => hit(dummy)], [6.2, () => cast('w')], [7, () => hit(dummy)], [8, () => cast('e')], [8.9, () => hit(dummy)], [9.8, () => cast('r')], [10.3, () => hit(dummy)], [12, () => cast('q')], [13.5, () => at(-500, -100)]]; },
+    /* basic attack scenes (stage 3B) */
+    'Basic attacks: fire toward the camera': () => { scene(6); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => hit(dummy)]]; },
+    'Basic attacks: ramp, then orb walk': () => { scene(0); const L = [[.3, () => hit(dummy)]]; for (let i = 0; i < 8; i++) { const a = Math.PI + (i % 2 ? .35 : -.35), r = 420; L.push([4.2 + i * .45, () => c.w.send('me', { k: 'move', x: dummy.x + Math.cos(a) * r, y: dummy.y + Math.sin(a) * r + (i % 4 < 2 ? 70 : -70) })], [4.2 + i * .45 + .25, () => hit(dummy)]); } return L; },
+    'Basic attacks: very close, then far': () => { scene(6); put(dummy, street.x + 150, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => hit(dummy)], [2.5, () => { put(dummy, street.x + 640, street.y + 60); dummy.post = { x: dummy.x, y: dummy.y }; }], [2.55, () => hit(dummy)]]; },
     /* lock-on scenes (stage 3A): the same moves for every look */
     'Lock-on: acquire, fire, back off, switch, walk away': () => { scene(6); const side = champ('Beside', 30, 130, 'smokey'); const L = [[.3, () => hit(dummy)]];
       for (let i = 0; i < 5; i++) L.push([1.6 + i * .5, () => at(-60 - 70 * i, i % 2 ? 50 : -50)], [1.6 + i * .5 + .25, () => hit(dummy)]);
@@ -177,7 +181,7 @@ window.Show = c => {
       read,
       el('h3', '', 'Animation'),
       ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
-      el('h3', '', 'Lock-on'), seg([['a', 'A: as now'], ['b', 'B: brackets'], ['c', 'C: ground reticle'], ['d', 'D: brackets and line']], () => ServoLock.S.style, v => { ServoLock.S.style = v; }),
+      el('h3', '', 'Lock-on'), seg([['a', 'A: as now'], ['b', 'B: brackets'], ['c', 'C: ground reticle (default)'], ['d', 'D: brackets and line']], () => ServoLock.S.style, v => { ServoLock.S.style = v; }),
       el('h3', '', 'Recoil'), seg([['a', 'A: as in 2B'], ['b', 'B: strong'], ['c', 'C: mechanical']], () => ServoAnim.ANIM.recoil, v => ServoAnim.preset(v)),
       ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
       el('h3', '', 'Scripted moves'),

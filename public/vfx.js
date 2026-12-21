@@ -120,6 +120,47 @@ void main() {
   float win = (1.0 - smoothstep(0.6, 1.0, abs(p.x))) * (1.0 - smoothstep(0.6, 1.0, abs(p.y))); // zero before the edge of the square, or the glow shows its outline
   gl_FragColor = vec4((uEdge * edge + uCore * core) * on * uBright * win, 0.0);
 }`;
+/* Servo's basic attack: the slug, the muzzle flash, the impact, its fragments and the lens glint. One shader, a mode each. Sizes in game units on the quad.
+   Drawn in immediate mode: world.js puts what is alive this picture, with its age, and it is gone the next picture unless put again */
+const SV = {
+  coreLen: 38, coreHalf: 4.8, tail: 52, glowWide: 3.2, streaks: 2,        // slug: white-hot head length, half thickness, tapered tail behind it, soft glow width (times the half thickness)
+  muzzleLen: 44, muzzleWide: 26, muzzleTime: .05,                          // muzzle wedge
+  hitSize: 38, hitTime: .15, flashShare: .27, shards: 3, shardTime: .1, shardSpeed: 900, // impact: size, total time, the bright part's share of it, fragments
+  glint: 11, resolution: 1, bloom: .22, bloomFrom: .6,                     // its own lighter glow when no Eon effect shares the layer                                                // the layer renders at least this sharp while Servo's shots are on screen (Eon's Q alone keeps its own)                                                                // lens glint size
+  core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
+  coreBright: 2.4, bodyBright: 1.15, glowBright: .22,
+};
+const SV_FS = `
+uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
+float tri(vec2 q, float len, float hw) { return q.x < 0.0 || q.x > len ? 0.0 : 1.0 - smoothstep(-0.8, 0.8, abs(q.y) - hw * (1.0 - q.x / len)); }
+void main() {
+  float X = (vUv.x - 0.5) * uL, Y = (vUv.y - 0.5) * uW; vec3 c = vec3(0.0);
+  if (uMode < 0.5) { /* slug: the front is near the quad's front end, everything behind it is limited to how far it has come */
+    float back = (uL * 0.5 - 6.0) - X, vis = 1.0 - smoothstep(uTrav - 8.0, uTrav, back);
+    float hw = back < uC ? uH : uH * pow(max(0.0, 1.0 - (back - uC) / uT), 1.7); hw *= sqrt(clamp((back + 0.6) / (uH * 0.8), 0.0, 1.0));
+    float d = abs(Y) / max(hw, 0.05), on = step(0.0, back + 0.6);
+    float body = on * (1.0 - smoothstep(0.55, 1.0, d)), edge = on * (1.0 - smoothstep(0.9, 1.7, d)) * (1.0 - body);
+    float hot = on * exp(-pow(abs(Y) / (uH * 0.5), 2.0) * 1.6) * (1.0 - smoothstep(uC * 0.35, uC * 1.05, back));
+    float gx = back < 0.0 ? -back / (uH * 1.5) : max(0.0, back - uC) / (uT * 0.6), halo = exp(-(pow(Y / (uH * uG), 2.0) + gx * gx) * 1.4);
+    float st = 0.0; for (int i = 0; i < 2; i++) { float sy = (i == 0 ? 0.55 : -0.45) * uH, b0 = uC + uT + 6.0 + float(i) * 9.0; st += exp(-pow((Y - sy) / 0.9, 2.0)) * step(b0, back) * step(back, b0 + 12.0 - float(i) * 3.0) * 0.55; }
+    c = (uGlow * halo * ${SV.glowBright.toFixed(3)} + uEdge * edge * 0.9 + uBody * body * ${SV.bodyBright.toFixed(3)} + uCore * hot * ${SV.coreBright.toFixed(3)} + uBody * st) * vis * (1.0 - uK);
+  } else if (uMode < 1.5) { /* muzzle: a forward wedge from the aperture and two small side accents. Brightest at once */
+    float x0 = X + uL * 0.5 - 4.0, on = (1.0 - uK) * (1.0 - uK), L = uL - 8.0;
+    float w = tri(vec2(x0, Y), L * (1.0 - 0.3 * uK), uW * 0.5), inner = tri(vec2(x0, Y), L * 0.7, uW * 0.22);
+    float acc = 0.0; for (int i = 0; i < 2; i++) { float a = i == 0 ? 0.95 : -0.95; vec2 r = vec2(x0 * cos(a) + Y * sin(a), -x0 * sin(a) + Y * cos(a)); acc += tri(r, L * 0.32, uW * 0.09); }
+    float dotv = exp(-(x0 * x0 + Y * Y) / 14.0) * uG * 0.6;
+    c = (uBody * (w * 1.1 + acc * 0.9) + uCore * (inner * 1.6 + dotv * 2.2) + uGlow * exp(-(x0 * x0 / (L * L) + Y * Y / (uW * uW)) * 3.0) * 0.4) * on * uB;
+  } else if (uMode < 2.5) { /* impact: a contact flash and a short sliver across the incoming line, then a soft remainder */
+    float r2 = X * X + Y * Y, R = uW * 0.18, f = 1.0 - smoothstep(0.0, ${SV.flashShare.toFixed(3)}, uK);
+    float flash = exp(-r2 / (R * R)) * f, sliver = exp(-pow(X / 1.6, 2.0)) * (1.0 - smoothstep(0.25, 0.5, abs(Y) / uW)) * f, rest = exp(-r2 / (R * R * 5.0)) * (1.0 - uK) * 0.22;
+    c = (uCore * flash * 2.4 + uBody * sliver * 1.6 + uGlow * rest) * uB;
+  } else if (uMode < 3.5) { /* a fragment: a thin angular shard along where it flies */
+    float d = abs(X) / (uL * 0.5) + abs(Y) / (uW * 0.5); c = mix(uBody, uCore, 0.4) * (1.0 - smoothstep(0.75, 1.0, d)) * (1.0 - uK) * 1.6 * uB;
+  } else { /* lens glint: a small hot dot with a soft edge */
+    float r2 = X * X + Y * Y, R = uW * 0.2; c = (uCore * exp(-r2 / (R * R)) * 2.0 + uBody * exp(-r2 / (R * R * 4.0)) * 0.5) * uB;
+  }
+  gl_FragColor = vec4(c, 0.0);
+}`;
 /* the layer onto the game picture: its glow is already in it, then tone mapping to the screen. Premultiplied */
 const PUT_FS = `
 uniform sampler2D pic; varying vec2 vUv;
@@ -143,6 +184,9 @@ function create(renderer) {
   /* pools: made once, reused */
   const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0, clock = 0;
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
+  const svMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
+  function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) };
+    const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; scene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
   const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
   /* lie along the way it flies, then turn around that line until the face looks at the camera */
@@ -164,6 +208,12 @@ function create(renderer) {
     bolt(key, at, travelled, range) { let b = live.get(key); if (!b) { b = boltMesh(); b.on = true; b.seed = 8 + (seeds++ % 997) * 7.13; b.after = 0; live.set(key, b); } b.at = { ...at, travelled: Math.max(0, travelled) }; b.seen = true; b.ran = clamp((travelled + 40) / (range || 1200), 0, 1); },
     /* kind: 'release' or 'land'. at: { x, y, z, dx, dy } */
     flash(kind, at) { const f = flashMesh(); f.on = true; f.t = 0; f.kind = kind; f.at = at; },
+    /* Servo's basic attack, one piece this picture. kind: slug (at = its front), muzzle (at = the aperture), hit, shard or glint (at = the middle).
+       o: { x, y, z, dx, dy, k (0 to 1, its age), len, wide, bright, trav (slug: how far it has come) } */
+    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4 }[kind], m = svMesh(), U = m.U, f = Math.hypot(o.dx || 0, o.dy || 0) || 1, dx = (o.dx || 1) / f, dy = (o.dy || 0) / f;
+      const L = o.len || (M === 0 ? SV.coreLen + SV.tail + 44 : M === 1 ? SV.muzzleLen : SV.hitSize), W = o.wide || (M === 0 ? SV.coreHalf * 2 * SV.glowWide * 1.4 : M === 1 ? SV.muzzleWide : L);
+      const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: o.trav ?? 1e4, uC: SV.coreLen, uH: SV.coreHalf, uT: SV.tail, uG: M === 1 ? o.dot ?? 1 : SV.glowWide }; for (const k in set) U[k].value = set[k];
+      const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, free: M >= 2 }; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */
     draw(camera, dt) {
@@ -171,20 +221,21 @@ function create(renderer) {
       for (const [key, b] of live) { if (!b.seen) { b.after += dt; if (b.after > Math.max(Q.erodeBy, Q.headFade)) { b.on = false; live.delete(key); continue; } } b.seen = false;
         const run = Math.max(0, (b.ran - Q.deathFrom) / Math.max(.01, 1 - Q.deathFrom)); b.death = Math.min(1, Math.max(run, b.after / Math.max(.01, Q.headFade))); }
       for (const f of flashes) if (f.on && (f.t += dt) > (f.kind === 'land' ? Q.landTime : Q.releaseTime)) f.on = false;
-      let any = false; for (const b of bolts) { b.mesh.visible = b.on; any = any || b.on; } for (const f of flashes) { f.mesh.visible = f.on; any = any || f.on; }
+      for (let i = svN; i < svs.length; i++) svs[i].mesh.visible = false; for (let i = 0; i < svN; i++) along(svs[i].mesh, svs[i].at.dx, svs[i].at.dy, camera, svs[i].at.free); const svAny = svN > 0; svN = 0;
+      let any = svAny; for (const b of bolts) { b.mesh.visible = b.on; any = any || b.on; } for (const f of flashes) { f.mesh.visible = f.on; any = any || f.on; }
       if (!any) return;
       for (const b of bolts) if (b.on) drawBolt(b, camera, t);
       for (const f of flashes) if (f.on) { const land = f.kind === 'land', size = land ? Q.landSize : Q.releaseSize, U = f.U; U.uK.value = f.t / (land ? Q.landTime : Q.releaseTime); U.uLand.value = land ? 1 : 0; U.uBright.value = Q.flashBright; U.uCore.value.set(Q.coreColour); U.uEdge.value.set(Q.headColour);
         f.mesh.position.set(f.at.x, f.at.y, f.at.z); f.mesh.scale.set(size * (land ? 1 : 1.6), size * (land ? 1 : .6), 1); along(f.mesh, f.at.dx || 1, f.at.dy || 0, camera, true); }
-      const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(Q.resolution, .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
+      const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(svAny ? Math.max(Q.resolution, SV.resolution) : Q.resolution, .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
       if (layer.width !== w || layer.height !== h) { layer.setSize(w, h); bloom.setSize(size.x, size.y); } // the glow is worked out at full size, so its spread is the same at any effect sharpness
       const auto = renderer.autoClear, cc = renderer.getClearColor(c0).clone(), ca = renderer.getClearAlpha(), cut = renderer.getScissorTest(); renderer.setScissorTest(false); // the ink pass leaves a scissor box on
       renderer.setRenderTarget(layer); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.autoClear = false; renderer.render(scene, camera);
-      bloom.strength = Q.glow; bloom.radius = Q.glowSpread; bloom.threshold = Q.glowFrom; if (Q.glow > 0) bloom.render(renderer, null, layer, dt, false);
+      const eon = bolts.some(b => b.on) || flashes.some(f => f.on), gs = eon || !svAny ? Q.glow : SV.bloom; bloom.strength = gs; bloom.radius = Q.glowSpread; bloom.threshold = eon || !svAny ? Q.glowFrom : SV.bloomFrom; if (gs > 0) bloom.render(renderer, null, layer, dt, false);
       renderer.setRenderTarget(out); renderer.autoClear = false; renderer.render(putScene, flat); renderer.autoClear = auto; renderer.setClearColor(cc, ca); renderer.setScissorTest(cut);
     },
   };
 }
 const v2 = new THREE.Vector2(), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const Vfx = { create, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
+const Vfx = { create, SV, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
 window.Vfx = Vfx; export default Vfx;

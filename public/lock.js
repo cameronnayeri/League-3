@@ -4,7 +4,7 @@
    States: acquire (converges in about 0.1 s), track (still), fire (a short contraction with each servoshot, never adding up),
    subdued (he was told to move but his head still aims there), release (opens outward and fades). Only one lock at a time. */
 (root => {
-  const S = { style: 'a' };
+  const S = { style: 'c' }; // C was picked (2026-12-21). A, B and D stay to compare
   const K = {
     acquire: .1,      // seconds to converge
     release: .18,     // seconds to open and fade when switching, losing sight or the target dies
