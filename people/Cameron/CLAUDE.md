@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: test/kits.js checks Clobber's R punches a little later, after his warp
 - 2026-12-21: Nue's second round of sounds (Cameron's picks): three layered basic attacks, four bites, a skid, a screech, an E slam with a giant hammer thud and an R landing with a thud and a thunder crack. Clobber's R punches have four smacks now (flurry3 to flurry6)
 - 2026-12-21: Clobber's R warps: he stretches thin and tall and shoots up out of sight with vertical lines streaking up, then drops down thin at his target with lines raining down and pops back to size. Gone for 0.3 s now. Warp height, thinness, stretch and lines are in Effects under Clobber
 - 2026-12-21: Clobber's R: he vanishes in a twinkle, is gone for 0.2 s (R time he is gone, in Numbers), then pops up at his target in a twinkle and a burst and starts punching. The punches and the slam wait for him to show up, so the whole R is 0.2 s longer. No more gliding over
