@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Omie liked the frame by frame fixes less, so fx/q/oval.json is back to the three tone version. The fixes are kept in fx/q/oval_fixed.json to compare
 - 2026-12-20: Eon's new Q, closer to the reference frame by frame: longer and slimmer, full length from the first frame (Grows to full length in), less glow, and thin swirling bright lines inside from a new script strip, Strip5 (make_strip.py can now take its own bands). In fx/q/oval.json
 - 2026-12-20: The bolt has a third tone: bright strokes where the two sliding strip copies agree, curling around the dark eye, and only the first copy shapes the eye so the second no longer fills it in (Bright stroke colour, cut and amount). In fx/q/oval.json
 - 2026-12-20: The bolt can be one football-shaped oval from tip to tail (Oval shape sliders), head and trail in one colour, with a darker teal eye moving inside. New script strip Strip4 with bigger eyes. Settings in fx/q/oval.json (/fx-sandbox?name=oval)
