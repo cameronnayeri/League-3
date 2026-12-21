@@ -387,7 +387,7 @@ function clobbering(dt, items, units, pos) { const K = clBuild();
 
 /* ---------- Nue: lightning. Bolts are jagged ribbons lit by adding light, a few shapes made once and swapped every picture so they flicker.
    A standing bolt is drawn from the street (z 0) up to z 1000 and stretched with size [1, 1, height / 1000]. An arc lies along y from 0 to 1000, stretched with size [1, length / 1000, 1] */
-const NK = {}; const NC = { core: [1, 1, 1], glow: [.45, .7, 1], cloud: '#5a5574', cloud2: '#3a3652' };
+const NK = {}; const NC = { core: [1, 1, 1], glow: [.45, .7, 1] };
 function nkBuild() { if (NK.up) return NK; const rib = (v, pts, w, c, k, plane) => { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, wa = w * (a[2] ?? 1), wb = w * (b[2] ?? 1), P = (q, o, kk) => { const x = q[0] + nx * o, y = q[1] + ny * o; if (plane === 'up') v.push(x, 0, y, 0, 0, c[0] * kk, c[1] * kk, c[2] * kk, -2); else v.push(x, y, q[3] || 0, 0, 0, c[0] * kk, c[1] * kk, c[2] * kk, -2); };
       for (const [o0, k0, o1, k1] of [[-1, 0, 0, 1], [0, 1, 1, 0]]) { P(a, o0 * wa, k0 * k); P(a, o1 * wa, k1 * k); P(b, o1 * wb, k1 * k); P(a, o0 * wa, k0 * k); P(b, o1 * wb, k1 * k); P(b, o0 * wb, k0 * k); } } };
   /* standing: in units, 1000 tall */
@@ -396,7 +396,7 @@ function nkBuild() { if (NK.up) return NK; const rib = (v, pts, w, c, k, plane) 
     for (const q of [main, ...br]) { rib(v, q, 26, NC.glow, .55, 'up'); rib(v, q, 5, NC.core, 1.3, 'up'); } return addMesh(v); };
   /* lying: along y from 0 to 1000, in units */
   const lie = seed => { const v = [], N = 9, q = []; let x = 0; for (let i = 0; i <= N; i++) { const t = i / N, e = Math.sin(t * Math.PI); x = (rnd(seed * 17 + i, 205) - .5) * 60 * e; q.push([x, t * 1000, 1, (rnd(seed * 19 + i, 206) - .5) * 40 * e]); } rib(v, q, 22, NC.glow, .55); rib(v, q, 4.5, NC.core, 1.3); return addMesh(v); };
-  NK.up = [1, 2, 3, 4, 5].map(stand); NK.lie = [1, 2, 3, 4].map(lie); NK.flash = softGlow(NC.glow, 1.5); NK.cloud = lumpOf(NC.cloud, NC.cloud2); return NK; }
+  NK.up = [1, 2, 3, 4, 5].map(stand); NK.lie = [1, 2, 3, 4].map(lie); NK.flash = softGlow(NC.glow, 1.5); return NK; }
 let bolts = [], arcs = [], flashes = [];
 const strike = (x, y, h = 900, big = 1) => { bolts.push({ x, y, h, big, t: 0, life: .3, seed: Math.floor(Math.random() * 99) }); flashes.push({ x, y, z: 30, s: 2.4 * big, t: 0, life: .35 }); pop(x, y, 40, Math.round(6 * big), .9 * big, 320, 0); };
 /* one of his events. Returns true when it drew it, so the flat mark on the street is left out */
@@ -404,19 +404,16 @@ function nue(e) { const u = e.u || {}, dx = e.dx ?? u.fx ?? 1, dy = e.dy ?? u.fy
   switch (e.s) {
     case 'rush': kick(u.x, u.y, 10, dx, dy, 1.2); return true;
     case 'bite': pop(e.x, e.y, 90, 10, 1.1, 300, 1); kick(e.x, e.y, 6, -dx, -dy, .8); return true;
-    case 'zap': strike(e.x, e.y); return true;
-    case 'thunder': strike(e.x, e.y, 1300, 2.2); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832 + Math.random(), r = (e.r || 300) * (.5 + Math.random() * .4); strike(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, 1000, .8); } dustAt(e.x, e.y, 14, 160); return false;
-    case 'arc': arcs.push({ x: e.x, y: e.y, x2: e.x2, y2: e.y2, t: 0, life: .4 }); flashes.push({ x: e.x2, y: e.y2, z: 90, s: 1.4, t: 0, life: .3 }); pop(e.x2, e.y2, 90, 6, .9, 300, 0); return true;
-    case 'call': case 'rise': for (let i = 0; i < 3; i++) arcs.push({ x: u.x, y: u.y, x2: u.x + (Math.random() - .5) * 160, y2: u.y + (Math.random() - .5) * 160, z: 150, t: -i * .06, life: .25 }); return true; }
+    case 'coil': dustAt(u.x, u.y, 3, 60); return true;
+    case 'charge': for (let i = 0; i < 4; i++) arcs.push({ x: u.x, y: u.y, x2: u.x + (Math.random() - .5) * 180, y2: u.y + (Math.random() - .5) * 180, z: 60 + i * 25, t: -i * .1, life: .22 }); return true;
+    case 'rise': dustAt(u.x, u.y, 12, 180); flashes.push({ x: u.x, y: u.y, z: 40, s: 1.6, t: 0, life: .25 }); return true;
+    /* the crash: one huge bolt where he lands, a ring of smaller ones, dust, and arcs crawling over the street */
+    case 'thunder': strike(e.x, e.y, 1600, 2.6); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + Math.random() * .5, r = (e.r || 300) * (.55 + Math.random() * .4); strike(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, 1100, .8); arcs.push({ x: e.x, y: e.y, x2: e.x + Math.cos(a) * r, y2: e.y + Math.sin(a) * r, z: 12, t: .02 * i, life: .35 }); } dustAt(e.x, e.y, 22, 220); flashes.push({ x: e.x, y: e.y, z: 60, s: 6, t: 0, life: .45 }); return false; }
   return false; }
 function nuing(dt, items) { if (!bolts.length && !arcs.length && !flashes.length) return; const K = nkBuild(), T = performance.now() / 1000;
   for (const b of bolts) { b.t += dt; const k = b.t / b.life; if (k < 1) items.push({ model: K.up[(Math.floor(T * 28) + b.seed) % K.up.length], x: b.x, y: b.y, z: 0, face: (b.seed % 7) * .4 - 1.2, size: [b.big * (1 - k * .7) + .01, 1, b.h / 1000], pick: false }); } bolts = bolts.filter(b => b.t < b.life);
   for (const a of arcs) { a.t += dt; const k = a.t / a.life; if (k < 0 || k >= 1) continue; const L = Math.hypot(a.x2 - a.x, a.y2 - a.y) || 1; items.push({ model: K.lie[(Math.floor(T * 30) + Math.floor(a.x)) % K.lie.length], x: a.x, y: a.y, z: a.z || 90, face: faceOf(a.x2 - a.x, a.y2 - a.y), size: [1 - k * .7 + .01, L / 1000, 1], pick: false }); } arcs = arcs.filter(a => a.t < a.life);
   for (const f of flashes) { f.t += dt; const k = f.t / f.life; if (k < 1) items.push({ model: K.flash, x: f.x, y: f.y, z: f.z, scale: f.s * 60 * (1 - k * .6), pick: false }); } flashes = flashes.filter(f => f.t < f.life); }
-/* his storm cloud: dark lumps drifting over the spot, lit up now and then from inside */
-function stormCloud(z, T, items) { const K = nkBuild(), fade = clamp(Math.min(z.t * 3, (z.d - z.t) * 2), 0, 1);
-  for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832 + T * .15 + rnd(i, 210), r = z.r * (.15 + rnd(i, 211) * .5), s2 = (2.4 + rnd(i, 212) * 1.8) * fade + .01; items.push({ model: K.cloud, x: z.x + Math.cos(a) * r, y: z.y + Math.sin(a) * r * .8, z: 520 + rnd(i, 213) * 60 + Math.sin(T * 1.3 + i) * 10, face: i + T * .2, size: [s2 * 1.7, s2 * 1.7, s2 * .55], pick: false }); }
-  if (Math.sin(T * 9.7 + z.x) > .93) items.push({ model: K.flash, x: z.x, y: z.y, z: 480, scale: z.r * .9 * fade, pick: false }); }
 /* the wet line a shot leaves on the street: ragged, darker, with a shine down the middle, drying from the edges */
 function wetLines(dt) { for (const q of wets) { const S = set(q.p), life = q.life; q.t += dt; const k = q.t / life, a = clamp((1 - k) * 2.5, 0, 1); if (a <= 0) continue; const wob = (i, f = 1) => Math.sin(q.seed + i * 1.7 * f) * .5 + Math.sin(q.seed * 2 + i * .63 * f) * .5;
     if (q.k === 'puddle') { const r = q.r * (1 - .35 * k) * Math.min(1, q.t * 8), pts = []; for (let i = 0; i <= 18; i++) { const an = i / 18 * 6.2832; pts.push([q.x + Math.cos(an) * r * (1 + S.wetRag * .35 * wob(i % 18)), q.y + Math.sin(an) * r * (1 + S.wetRag * .35 * wob(i % 18))]); } pen.alpha = a; pen.poly([[q.x, q.y], ...pts]); pen.fill(S.cWet, S.wetDark); if (S.wetShine > 0) { pen.circ(q.x - r * .2, q.y + r * .15, r * .35, 12); pen.fill(S.cWetShine, S.wetShine * .35); } continue; }
@@ -441,7 +438,7 @@ const spread = (n, r, f) => { for (let i = 0; i < n; i++) { const q = Math.sqrt(
 const turnOf = z => { const T1 = z.half, T2 = z.fy, e = z.t; return { T1, T2, e, a: z.fx + 6.2832 * (1 - (1 - Math.min(1, e / T1)) ** 1.7 + clamp((e - T1) / T2, 0, 1)) }; };
 /* the drops of that splash: which way, how far out they land (0 to 1) and how long they fly. Most land just ahead of the oil, every second one goes high and lands late */
 const DROPS = 44, dropOf = (z, i) => { const high = i % 2 === 0, d = high ? .35 + rnd(i, 11) * .5 : .62 + rnd(i, 11) * .34; return { a: (i + rnd(i, 10) * .9) / DROPS * 6.2832, d, high, size: 1.3 + rnd(i, 12) * 1.9, life: high ? .32 + rnd(i, 13) * .22 : .03 + d * .13 }; };
-function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return whistle(z); if (z.k === 'storm') return stormCloud(z, T, items);
+function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return whistle(z);
   if (z.k === 'can') { const m = asset('jerrycan'), k = clamp(z.t / z.d, 0, 1); if (m) items.push({ model: m, x: z.fx + (z.x - z.fx) * k, y: z.fy + (z.y - z.fy) * k, z: 130 * (1 - k) + Math.sin(k * Math.PI) * 190, face: faceOf(z.x - z.fx, z.y - z.fy), roll: -k * 9, scale: 135, ink: INK, pick: false }); }
   else if (z.k === 'oil') { const m = asset('jerrycan'); if (m) items.push({ model: m, x: z.x, y: z.y, z: 12, face: z.x * .01, roll: 1.5708, scale: 135 * clamp(left * 4, .01, 1), ink: INK, pick: false }); }
   else if (z.k === 'ember') spread(5, z.r * .6, (x, y, i) => fire(items, z.x + x, z.y + y, .62 * Math.sin(clamp(z.t / z.d, 0, 1) * Math.PI), i, T));
@@ -454,7 +451,6 @@ function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return 
 const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.2832, q = r * (1 - w + w * Math.sin(a * 3 + z.x) + w * .7 * Math.sin(a * 7 + z.y)); return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q]; });
 function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1), k = clamp(z.t / z.d, 0, 1), edge = (dash = [7, 5]) => { pen.circ(z.x, z.y, z.r, 52); pen.st(col, 2.5, dash); }, oil = (r, a) => { pen.poly(blot(z, r)); pen.fill('#120d1a', .86 * a); pen.circ(z.x - r * .28, z.y + r * .3, r * .34, 20); pen.fill('#5a4c7c', .34 * a); pen.circ(z.x + r * .36, z.y - r * .22, r * .18, 16); pen.fill('#3f6f86', .3 * a); };
   switch (z.k) { case 'toot': return true; /* her whistle is drawn in 3D, see whistle() */
-    case 'storm': { const k = clamp(Math.min(z.t * 4, (z.d - z.t) * 3), 0, 1); pen.alpha = k; pen.circ(z.x, z.y, z.r, 52); pen.fill('#1b1830', .32); pen.alpha = 1; edge([9, 6]); return true; }
     case 'can': edge(); return true; case 'oil': oil(z.r * (1 - (1 - Math.min(1, z.t * 5)) ** 3), fade); edge(); return true;
     case 'flame': oil(z.r, fade); pen.poly(blot(z, z.r)); pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade); pen.circ(z.x, z.y, z.r * .55, 30); pen.fill('#ffb03a', .3 * fade); edge(null); return true;
     case 'ember': pen.circ(z.x, z.y, z.r * Math.min(1, z.t * 12), 30); pen.fill('#ff9d3c', .5 * (1 - k)); pen.st(col, 3); return true;

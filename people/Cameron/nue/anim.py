@@ -106,17 +106,6 @@ def swipe(side):
     stand(P,c,hands={side:(p,M)},head=Rz(10*sg*hit)@Rx(-15+8*hit))
   return f
 
-def pounce(P,t):
-  crouch=env(t,0,.18,.18,.3); fly=env(t,.18,.32,.4,.5); land=env(t,.42,.5,.55,.8)
-  c=dict(BASE); c['hipz']=-0.05-0.07*crouch+0.06*fly-0.06*land; c['hipp']=32+12*crouch-12*fly+14*land
-  c['w']=5+6*crouch-6*fly+4*land; c['s1']=5+5*crouch-5*fly; c['pelv']=-10*crouch+12*fly
-  # arms reach out ahead in the air, slam down on landing
-  hz=0.05+0.25*fly; hy=-0.26-0.25*fly-0.06*land
-  H={s:((0.21*sg*(1+0.3*fly),hy,hz),Rx(-75-40*fly)) for s,sg in (('L',1),('R',-1))}
-  F={s:((0.10*sg,-0.02+0.18*fly,0.055+0.12*fly),Rx(50*fly)) for s,sg in (('L',1),('R',-1))}
-  A=[a-30*fly+10*land for a in TAIL_IDLE_A]
-  stand(P,c,hands=H,feet=F,head=Rx(-20+10*crouch-10*fly),tailA=A)
-
 def screech(P,t):
   up=env(t,0,.25,.6,.9)
   c=dict(BASE); c['hipz']=-0.05+0.05*up; c['hipp']=32-40*up; c['w']=5-6*up; c['s1']=5-6*up; c['s2']=6-8*up
@@ -132,12 +121,13 @@ def whip(P,t):
   stand(P,c,head=Rx(-15+6*hit),tailA=A,tailB=B)
 
 def lunge(P,t):
-  k=ss(0,.12,t)
-  c=dict(BASE); c['hipz']=-0.05+0.02*k; c['hipp']=32+26*k; c['w']=5-4*k; c['s1']=5-4*k; c['s2']=6-4*k; c['pelv']=12*k
-  H={s:((0.17*sg, -0.26-0.32*k, 0.05+0.12*k),Rx(-75-35*k)) for s,sg in (('L',1),('R',-1))}
-  F={s:((0.10*sg, -0.02+0.26*k, 0.055+0.10*k),Rx(55*k)) for s,sg in (('L',1),('R',-1))}
-  A=[a-45*k*(1-i/12) for i,a in enumerate(TAIL_IDLE_A)]
-  stand(P,c,hands=H,feet=F,head=Rx(-15-25*k),tailA=A,tailB=[b*(1-k) for b in TAIL_IDLE_B])
+  """coils back low for .25 s, then explodes forward into a long reach and holds it"""
+  coil=env(t,0,.2,.22,.27); k=ss(.22,.3,t)
+  c=dict(BASE); c['hipz']=-0.05-0.07*coil+0.03*k; c['hipy']=0.05*coil-0.04*k; c['hipp']=32+12*coil+16*k; c['w']=5+6*coil-8*k; c['s1']=5+5*coil-8*k; c['s2']=6+4*coil-8*k; c['pelv']=-10*coil+14*k
+  H={s:((lerp(0.21,0.24,coil)*sg*(1-.2*k), -0.26+0.06*coil-0.34*k, 0.05+0.14*k),Rx(-75-40*k)) for s,sg in (('L',1),('R',-1))}
+  F={s:((0.10*sg, -0.02-0.04*coil+0.30*k, 0.055+0.10*k),Rx(60*k)) for s,sg in (('L',1),('R',-1))}
+  A=[a+15*coil-50*k*(1-i/12) for i,a in enumerate(TAIL_IDLE_A)]
+  stand(P,c,hands=H,feet=F,head=Rx(-15+12*coil-30*k),tailA=A,tailB=[b*(1-k) for b in TAIL_IDLE_B])
 
 def bite(P,t):
   grab=env(t,0,.1,.4,.6); snap=env(t,.06,.12,.4,.55); shake=math.sin((t-.12)*55)*ss(.12,.16,t)*(1-ss(.38,.45,t))
@@ -145,13 +135,26 @@ def bite(P,t):
   H={s:((lerp(0.21,0.12,grab)*sg, lerp(-0.26,-0.46,grab), lerp(0.05,0.30,grab)),Rx(lerp(-75,-150,grab))@Rz(-30*sg*grab)) for s,sg in (('L',1),('R',-1))}
   stand(P,c,hands=H,head=Rz(14*shake)@Rx(-15+22*snap),tailA=[a-10*snap for a in TAIL_IDLE_A],tailB=[b+8*shake for b in TAIL_IDLE_B])
 
-def call(P,t):
-  up=env(t,0,.25,.5,.75)
-  c=dict(BASE); c['hipz']=-0.05+0.07*up; c['hipp']=32-48*up; c['w']=5-6*up; c['s1']=5-6*up; c['s2']=6-8*up
-  H={s:((lerp(0.21,0.16,up)*sg, lerp(-0.26,-0.10,up), lerp(0.05,0.78,up)),Rx(-75+150*up)) for s,sg in (('L',1),('R',-1))}
-  stand(P,c,hands=H,head=Rx(-15-40*up),tailA=[a+(80-a)*up*(1-i/14) if i<6 else a+25*up for i,a in enumerate(TAIL_IDLE_A)])
+def skyfall(P,t):
+  """R. Crouch and coil (0 to .45), burst up (.45 to .6), curled up hanging in the air (to .95), arms swing over the head and down (to 1.3), the crash (1.3), back up (to 1.75).
+  The game lifts him off the street itself, this is only the body"""
+  crouch=env(t,0,.4,.44,.5); shake=math.sin(t*70)*ss(.15,.4,t)*(1-ss(.44,.46,t))
+  burst=env(t,.45,.52,.56,.66); tuck=env(t,.56,.68,.9,1.0); dive=env(t,.92,1.15,1.3,1.32); crash=env(t,1.28,1.31,1.4,1.75)
+  c=dict(BASE)
+  c['hipz']=-0.05-0.09*crouch+0.06*burst+0.05*tuck-0.09*crash
+  c['hipp']=32+10*crouch-45*burst+25*tuck+30*dive+18*crash
+  c['w']=5+6*crouch-6*burst+10*tuck+4*dive; c['s1']=5+5*crouch-6*burst+10*tuck+4*dive; c['s2']=6+4*crouch-6*burst+6*tuck+6*dive+6*crash; c['pelv']=-8*crouch+6*burst-20*tuck
+  c['hiproll']=2*shake
+  def blend(pts):
+    tot=sum(w for w,_ in pts) or 1; return tuple(sum(w*p[i] for w,p in pts)/tot for i in range(3))
+  w0=max(0,1-crouch-burst-tuck-dive-crash)+1e-6; H={}; F={}
+  for s_,sg in (('L',1),('R',-1)):
+    H[s_]=(blend([(w0,(0.21*sg,-0.26,0.05)),(crouch,(0.26*sg,-0.2,0.05)),(burst,(0.14*sg,-0.18,0.85)),(tuck,(0.14*sg,-0.32,0.55)),(dive,(0.14*sg,-0.5,0.12)),(crash,(0.3*sg,-0.32,0.05))]),Rx(-75+150*burst+120*tuck-40*dive))
+    F[s_]=(blend([(w0,(0.10*sg,-0.02,0.055)),(crouch,(0.12*sg,0.02,0.055)),(burst,(0.10*sg,0.02,0.0)),(tuck,(0.10*sg,-0.08,0.2)),(dive,(0.10*sg,0.16,0.1)),(crash,(0.13*sg,0.0,0.055))]),Rx(40*burst+30*dive))
+  A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
+  stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'pounce':(pounce,0.8,0.46),'screech':(screech,0.9,0.3),'whip':(whip,0.6,0.25),'lunge':(lunge,0.5,0.05),'bite':(bite,0.6,0.12),'call':(call,0.75,0.3)}
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'whip':(whip,0.6,0.25),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   act=bpy.data.actions.new(name+'_src'); arm.animation_data_create(); arm.animation_data.action=act

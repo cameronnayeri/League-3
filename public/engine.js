@@ -239,7 +239,8 @@ function World(mapSettings, opt = {}) {
   /* abilities with more than one shot: the cooldown starts when the last one is used or the time runs out */
   function spent(u, k) { if (!(u.qT > 0)) return; u.qT = u.qG = 0; u.cd[k] = cool(u, k); }
   function cast(u, a, d, fn) { u.fx = a[0]; u.fy = a[1]; u.cast = { t: 0, d, fn }; }
-  function jump(u, where, d, h, end) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end }; }
+  /* arc(k), k from 0 to 1, can give [how far along, how high from 0 to 1] for a leap of its own shape. Without it: straight across, up and down like a ball */
+  function jump(u, where, d, h, end, arc) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc }; }
   const busy = u => u.dash || u.cast || u.leap || u.knock;
   function spell(u, c) { const k = c.k, K = k.toUpperCase(); if (!u.rank[k]) return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` }); const again = w.again(u, k) > 0; const own = hook(u).own, gap = !again ? 0 : hook(u).gap ? hook(u).gap(u, k) : 0; if (gap > 0) { if (gap < .4) u.sbuf = c; else emit('no', { u, s: 'Not yet' }); return; }
     if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u)) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
@@ -278,7 +279,7 @@ function World(mapSettings, opt = {}) {
     if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0)) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
     if (u.recall > 0 && (u.recall -= TICK) <= 0) if (CL) u.recall = .01; else { u.recall = 0; const p = M['pad' + u.team]; emit('home', { u, from: { x: u.x, y: u.y } }); u.x = u.px = p.x; u.y = u.py = p.y; u.order = null; u.path = null; return; }
     if (held(u)) return;
-    if (u.leap) { const j = u.leap, to = j.where(); j.t += TICK; const k = clamp(j.t / j.d, 0, 1); u.x = j.x + (to.x - j.x) * k; u.y = j.y + (to.y - j.y) * k; u.z = Math.sin(k * Math.PI) * j.h; if (k >= 1) { u.z = 0; u.leap = null; const q = nearFree(n, u.x, u.y); u.x = q.x; u.y = q.y; j.end(); next(u); } return; }
+    if (u.leap) { const j = u.leap, to = j.where(); j.t += TICK; const k = clamp(j.t / j.d, 0, 1), [f, up] = j.arc ? j.arc(k) : [k, Math.sin(k * Math.PI)]; u.x = j.x + (to.x - j.x) * f; u.y = j.y + (to.y - j.y) * f; u.z = up * j.h; if (k >= 1) { u.z = 0; u.leap = null; const q = nearFree(n, u.x, u.y); u.x = q.x; u.y = q.y; j.end(); next(u); } return; }
     if (u.dash && u.dash.go) { const d = u.dash; d.go(); if (d.left <= 0) u.dash = null; if (!u.dash) next(u); return; }
     if (u.dash) { const d = u.dash, s = Math.min(d.left, d.v * TICK); u.x += d.dx * s; u.y += d.dy * s; d.left -= s; d.step(); if (u.dash && d.left <= .01) u.dash = null; if (!u.dash) next(u); return; }
     if (u.cast) { const c = u.cast; c.t += TICK; if (c.step) c.step(c); if (u.cast !== c) return; if (c.t >= c.d) { u.cast = null; c.fn(); if (!busy(u)) next(u); } return; }

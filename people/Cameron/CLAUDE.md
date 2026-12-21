@@ -20,7 +20,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game with five champions: Clobber, Eon, Smokey, Snorkel and, only on this branch so far, Nue. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
-Next: Cameron tries Nue's new Q and W and picks one of the three lightning R options (R option in Numbers). E is still a stand-in. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+Next: Cameron tries Nue's heavier Q and Thunderfall R. E is still a stand-in. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
 
@@ -33,9 +33,10 @@ Next: Cameron tries Nue's new Q and W and picks one of the three lightning R opt
 - Every color has one job, listed at the top of `public/ui.css`: green is only the main thing to do (the big button, ready, buy), gray every other button, black whatever is picked, red stop or enemy or losing, blue you or your team or winning, yellow gold, orange testing tools. Tabs and champion type tags are no longer colored.
 - Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
-- Nue, the fifth champion: a monkey on all fours with a snake for a tail. Q lunges like a wolf and bites the first champion, W works him up (damage and healing) and slows the attacks of enemies around him, E is a tail strike that stuns. R is lightning with three options to try, picked by R option in Numbers (`rWay`): 1 a storm cloud that keeps striking, 2 a leap into the sky that crashes down and stuns, 3 lightning that jumps between enemies. His lightning is drawn by `nue()` and `nuing()` in `world.js`, the cloud by `stormCloud()`. `test/nue.js` checks his kit.
+- Nue, the fifth champion: a monkey on all fours with a snake for a tail. Q coils for a moment, then lunges like a wolf and bites the first champion, W works him up (damage and healing) and slows the attacks of enemies around him, E is a tail strike that stuns, R (Thunderfall) is a crouch, a leap high into the sky where nothing can touch him, a moment hanging at the top, then a crash down as lightning that stuns. His lightning is drawn by `nue()` and `nuing()` in `world.js`. `test/nue.js` checks his kit.
 - `dull` in the engine slows attacks: `dull(t, by, seconds)` in a kit, read by `rate()`. It is sent to players as `dull` and `dullBy` in `net.js`.
 - A kit number with the unit ' of 3' is a pick: its slider goes 1, 2, 3.
+- `jump(u, where, time, height, end, arc)` in the engine can take `arc(k)` giving [how far along, how high] for its own leap shape. Nue's R uses `SKY` in `champs.js`: up fast, hang, drop like a stone.
 
 ## Smokey's files
 
@@ -84,6 +85,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's R is Thunderfall only: he crouches for a moment, leaps high, hangs in the air, then crashes down as a huge bolt that stuns, with a circle on the street showing where. His Q coils for a quarter second, then launches him forward faster. The storm cloud and chain lightning options are gone
 - 2026-12-21: Nue's Q is a long lunge like a wolf that bites the first champion it runs into, holding them and healing him. W works him up for 5 s (30% more attack damage, 20% healing) and enemies it hits attack 35% slower for 3 s. R is lightning, three options to try with R option in Numbers: a storm cloud, a crash down from the sky, or lightning jumping between enemies
 - 2026-12-21: Clobber's Q: the jab, hook and uppercut each look different and show where they hit, while he winds up and when they land. The hook now hits a wide short wedge. New Q style 2 in Numbers: the first two presses power up his next basic attacks and the third is a shot. Cartoon dust puffs when he dashes, and his basic attack punch comes out faster
 - 2026-12-21: Clobber's effects are simpler: one color bursts with a soft orange glow and tiny sparks, the Haymaker swoosh thrusts forward, the uppercut swoosh rises up with lines going up, dust is angled slivers thrown out fast. The Haymaker cracks are drawn again, in the style of the crater picture. He turns to face where he steps with W. Cameron's whistle sweat picks are the starting look
