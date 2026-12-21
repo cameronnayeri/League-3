@@ -85,6 +85,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's E slams like his Q and R: the tail cocks with a shake (0.4 s), swings up into a high arch and grows along it, then slams onto the spot with his body lurching after it, a small crater and screen shake. It stays planted for a moment, and so does he (0.3 s), then snaps back. It never passes through his face any more
 - 2026-12-21: Nue's E is a circle skill shot up to 420 away: a circle shows on the spot while his tail cocks, then the tail stretches over his head onto it and stuns everyone in the circle. Three sting moves reach near, middle and far, so the tail lands where you aimed. The sting throws out the new lumpy 3D dust clouds
 - 2026-12-21: Clobber's W and E dash dust is lumpy 3D clouds, no dust on the Haymaker punch. His R blinks him to the target in a twinkle, like an instant teleport
 - 2026-12-21: Nue's E is a scorpion sting: his tail curls up over his back, then stretches out about four times its length over his head and stings the street ahead, stunning in a line. The cock takes 0.3 s (E tail cocks for, in Numbers)

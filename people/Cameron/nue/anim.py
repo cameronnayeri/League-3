@@ -114,20 +114,30 @@ def screech(P,t):
   stand(P,c,hands=H,head=Rx(-15-30*up)@Rz(6*shake),tailA=[a+8*up+6*shake for a in TAIL_IDLE_A],tailB=[b+10*shake for b in TAIL_IDLE_B])
 
 def sting_for(m):
-  """E, like a scorpion: the tail curls high over his back and cocks (0 to .3), stings over his head and down onto a spot ahead,
-  stretching to reach it (.3), holds a moment, then pulls back in (to .75). m: how much the tail stretches, worked out from how far the spot is"""
+  """E, like a scorpion. The tail curls up over his back and cocks, shaking (0 to .29). It swings up into a high arch over his head and grows
+  along that arch (.29 to .37), then slams down onto the spot (.4) with the body lurching after it. It stays planted (to .95), then snaps back (to 1.25).
+  m: how much the tail stretches, worked out from how far the spot is"""
   def f(P,t):
-    cock=env(t,0,.24,.28,.31); hit=env(t,.27,.31,.4,.6); shake=math.sin(t*60)*ss(.1,.25,t)*(1-ss(.27,.29,t))
-    c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.02*hit; c['hipy']=0.03*cock-0.04*hit; c['hipp']=32+4*cock+12*hit; c['pelv']=10*cock-10*hit; c['s2']=6+6*hit
-    COCK=[80,100,118,135,152,170,190,215,240,262]          # curled up high, the tip hanging over his head
+    cock=ss(0,.24,t)*(1-ss(.29,.34,t)); arch=ss(.29,.34,t)*(1-ss(.36,.4,t)); slam=ss(.36,.4,t); back=ss(.95,1.2,t)
+    grow=ss(.3,.37,t)*(1-back); over=math.sin(PI*ss(.38,.5,t))*(1-back)     # a little past the spot, then settles
+    shake=math.sin(t*60)*ss(.08,.25,t)*(1-ss(.27,.3,t)); hold=math.sin(t*40)*ss(.42,.5,t)*(1-ss(.6,.8,t))*.5
+    lurch=math.sin(PI*ss(.37,.6,t))
+    c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.04*lurch; c['hipy']=0.04*cock-0.05*lurch; c['hipp']=32+3*cock-4*arch+16*lurch; c['pelv']=12*cock-14*lurch; c['s2']=6+8*lurch; c['w']=5+4*lurch
+    COCK=[82,102,122,142,162,182,202,222,240,255]          # curled up over his back, the tip hanging over itself
+    ARCH=[72,88,103,117,130,142,154,166,178,190]           # a high arch reaching forward over his head, the tip level, well above his face
     STING=[60,80,105,135,165,190,212,230,248,262]          # over the top and down onto the spot
-    A=[a+(k-a)*cock for a,k in zip(TAIL_IDLE_A,COCK)]; A=[a+(g-a)*hit+3*shake for a,g in zip(A,STING)]
-    S=[1+m*(1+.8*(i/9))*hit for i in range(10)]            # each piece longer the further out
-    stand(P,c,hands={s:((0.23*sg,-0.24,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+10*hit),tailA=A,tailB=[b*(1-max(cock,hit)) for b in TAIL_IDLE_B],tailS=S)
+    stt=[(1-slam)*(1-cock)*(1-arch) for _ in range(1)][0]  # how much the tail is simply at rest
+    A=[]
+    for i in range(10):
+      a=TAIL_IDLE_A[i]*(1-cock-arch-slam)+COCK[i]*cock+ARCH[i]*arch+STING[i]*slam
+      a+=12*over*(i/9)+3*shake+2*hold
+      A.append(a*(1-back)+TAIL_IDLE_A[i]*back)
+    S=[1+m*(1+.8*(i/9))*grow for i in range(10)]           # each piece longer the further out
+    stand(P,c,hands={s:((0.23*sg,-0.24-0.04*lurch,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+14*lurch)@Rz(3*shake),tailA=A,tailB=[b*(1-max(cock,arch,slam)) for b in TAIL_IDLE_B],tailS=S)
   return f
 STINGS={'sting1':200,'sting2':300,'sting3':400}   # how far ahead the tip lands, in game units (250 a metre)
 def sting_tip(arm,m):
-  P=Pose(arm); sting_for(m)(P,.33); b=arm.data.bones['Tail10']; return -(P.fk('Tail10')@Vector((0,b.length,0))).y
+  P=Pose(arm); sting_for(m)(P,.7); b=arm.data.bones['Tail10']; return -(P.fk('Tail10')@Vector((0,b.length,0))).y
 def sting_solve(arm,reach):
   lo,hi=0.0,8.0
   for _ in range(30):
@@ -170,7 +180,7 @@ def skyfall(P,t):
   A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
   stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,0.75,0.3),'sting2':(None,0.75,0.3),'sting3':(None,0.75,0.3),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,1.3,0.4),'sting2':(None,1.3,0.4),'sting3':(None,1.3,0.4),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   if name in STINGS: m=sting_solve(arm,STINGS[name]); fn=sting_for(m); print(name,'stretch',round(m,2),'tip',round(sting_tip(arm,m)*250))

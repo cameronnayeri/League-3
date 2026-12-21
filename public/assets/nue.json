@@ -23,9 +23,9 @@
   "attack": 0.27,
   "attack2": 0.27,
   "screech": 0.3,
-  "sting1": 0.3,
-  "sting2": 0.3,
-  "sting3": 0.3,
+  "sting1": 0.4,
+  "sting2": 0.4,
+  "sting3": 0.4,
   "lunge": 0.25,
   "bite": 0.12,
   "skyfall": 1.3
