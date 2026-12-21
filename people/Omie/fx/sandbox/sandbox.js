@@ -36,16 +36,13 @@ const BOLT_LIGHT = LIGHTS[0], HIT_LIGHT = LIGHTS[1];
 const fx = new THREE.Scene(), fxGround = new THREE.Scene(), bolt = await makeBolt(); fx.add(bolt.mesh); fxGround.add(bolt.glow);
 let shotAt = null, age = 0, death = 0, hitAt = null, hitAge = 9, shake = 0, prevK = 0;
 /* the effects are drawn into their own picture, reading the world's depth so they soften where they meet it, then added on top */
-const fxT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), fxA = fxT.clone(), fxB = fxT.clone(), toScreen = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), addOn = new THREE.Scene();
+const fxT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), toScreen = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), addOn = new THREE.Scene();
 const SCREEN_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-/* adds the effects on top. With blur: the blurred colour, kept inside the sharp outline (alpha), so nothing spreads past the bolt's edge */
-const addMat = new THREE.ShaderMaterial({ uniforms: { pic: { value: fxT.texture }, soft: { value: fxB.texture }, useSoft: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: SCREEN_VS,
-  fragmentShader: 'uniform sampler2D pic, soft; uniform float useSoft; varying vec2 vUv; void main() { vec4 s = texture2D(pic, vUv); vec3 c = useSoft > .5 ? texture2D(soft, vUv).rgb * clamp(s.a * 2., 0., 1.) : s.rgb; gl_FragColor = vec4(c, 1.); }' });
+/* puts the effects on top: premultiplied alpha, so a bolt can be solid (dark gaps, full colour) and glow at once */
+const addMat = new THREE.ShaderMaterial({ uniforms: { pic: { value: fxT.texture } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: SCREEN_VS,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  fragmentShader: 'uniform sampler2D pic; varying vec2 vUv; void main() { gl_FragColor = texture2D(pic, vUv); }' });
 addOn.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), addMat));
-/* a soft blur, one direction at a time */
-const blurMat = new THREE.ShaderMaterial({ uniforms: { pic: { value: null }, step: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false, vertexShader: SCREEN_VS,
-  fragmentShader: 'uniform sampler2D pic; uniform vec2 step; varying vec2 vUv; void main() { vec4 c = vec4(0.); float t = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 18.); c += texture2D(pic, vUv + step * float(i)) * k; t += k; } gl_FragColor = c / t; }' });
-const blurScene = new THREE.Scene(); blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
 const black = new THREE.Color();
 function drawEffects(r, read, cam) {
   const showNew = S.show.what !== 'Old Q';
@@ -53,13 +50,9 @@ function drawEffects(r, read, cam) {
   if (bolt.mesh.visible) { bolt.place(S.bolt, shotAt, age, death, cam, t); bolt.ground(S.bolt, shotAt, 1 - death); }
   bolt.world(read.depthTexture, read.width, read.height, cam);
   const c = r.getClearColor(black.clone()), a = r.getClearAlpha(), auto = r.autoClear;
-  r.setClearColor(0x000000, 0); r.setRenderTarget(fxT); r.clear(); r.render(fx, cam);
-  const px = S.bolt.blurInside / 3 * r.getPixelRatio(), blur = px > .01;
-  if (blur) { blurMat.uniforms.pic.value = fxT.texture; blurMat.uniforms.step.value.set(px / fxT.width, 0); r.setRenderTarget(fxA); r.render(blurScene, toScreen);
-    blurMat.uniforms.pic.value = fxA.texture; blurMat.uniforms.step.value.set(0, px / fxT.height); r.setRenderTarget(fxB); r.render(blurScene, toScreen); }
-  r.autoClear = false; addMat.uniforms.pic.value = fxT.texture; addMat.uniforms.useSoft.value = blur ? 1 : 0; r.setRenderTarget(read); r.render(addOn, toScreen);
-  /* the glow on the ground, not blurred */
-  r.autoClear = auto; r.setRenderTarget(fxT); r.clear(); r.render(fxGround, cam); r.autoClear = false; addMat.uniforms.useSoft.value = 0; r.setRenderTarget(read); r.render(addOn, toScreen); r.autoClear = auto; r.setClearColor(c, a);
+  /* the ground glow first, then the bolt over it, both into the effects picture, then that on top of the game */
+  r.setClearColor(0x000000, 0); r.setRenderTarget(fxT); r.clear(); r.autoClear = false; r.render(fxGround, cam); r.render(fx, cam);
+  r.setRenderTarget(read); r.render(addOn, toScreen); r.autoClear = auto; r.setClearColor(c, a);
 }
 
 /* glow: the game is the first step, drawn into a picture that can hold brightness above 1, then bloom, then the step to the screen */
@@ -99,7 +92,7 @@ function tick() {
   bloom.strength = S.glow.strength; bloom.radius = S.glow.spread; bloom.threshold = S.glow.from;
   renderer.toneMapping = LOOKS[S.picture.look]; renderer.toneMappingExposure = S.picture.exposure;
   const pr = renderer.getPixelRatio(), w = cv.clientWidth, h = cv.clientHeight;
-  if (composer.renderTarget1.width !== Math.round(w * pr) || composer.renderTarget1.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h); for (const q of [fxT, fxA, fxB]) q.setSize(composer.renderTarget1.width, composer.renderTarget1.height); }
+  if (composer.renderTarget1.width !== Math.round(w * pr) || composer.renderTarget1.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h); for (const q of [fxT]) q.setSize(composer.renderTarget1.width, composer.renderTarget1.height); }
   composer.render(dt);
   requestAnimationFrame(tick);
 }
@@ -111,21 +104,20 @@ const g1 = gui.addFolder('Playing'); g1.add(S.play, 'speed', { 'Real speed': 1, 
 const g2 = gui.addFolder('Glow'); g2.add(S.glow, 'strength', 0, 3, .01).name('Glow strength'); g2.add(S.glow, 'spread', 0, 1, .01).name('Glow spread'); g2.add(S.glow, 'from', 0, 3, .01).name('Glows from brightness');
 const g3 = gui.addFolder('Picture'); g3.add(S.picture, 'look', Object.keys(LOOKS)).name('Tone mapping'); g3.add(S.picture, 'exposure', .2, 3, .01).name('Exposure'); g3.add(S.picture, 'litGround').name('Lit ground');
 const g0 = gui.addFolder('Show'); g0.add(S.show, 'what', ['New bolt', 'Old Q', 'Both']).name('Show'); g0.add(S.show, 'target').name('Target on the path'); g0.add(S.show, 'targetAt', 200, 1300, 10).name('Target distance');
-const b = S.bolt, gS = gui.addFolder('Bolt shape'), gB = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gD = gui.addFolder('Bolt end');
-gS.add(b, 'length', 60, 800, 1).name('Length'); gS.add(b, 'headWidth', 4, 80, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 60, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
-gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Softness'); gS.add(b, 'height', 0, 250, 1).name('Height above ground');
-gB.add(b, 'swirlPicture', PICTURES).name('Swirl picture'); gB.add(b, 'streakPicture', PICTURES).name('Streak picture'); gB.add(b, 'swirlSize', 10, 800, 1).name('Swirl size'); gB.add(b, 'swirlSpeed', 0, 6, .01).name('Swirl speed'); gB.add(b, 'swirlStrength', 0, 1.5, .01).name('Swirl strength');
-const gT = gui.addFolder('Bolt strands'); gT.add(b, 'strands', 0, 5, 1).name('Strands'); gT.add(b, 'strandWave', 40, 800, 1).name('Twist length'); gT.add(b, 'strandTwist', 0, 15, .1).name('Twist speed');
-gT.add(b, 'strandSpread', 0, 1, .01).name('Strand spread'); gT.add(b, 'strandThickness', .03, .6, .01).name('Strand thickness'); gT.add(b, 'strandWobble', 0, 1.5, .01).name('Strand wobble'); gT.add(b, 'strandBreakup', 0, 1, .01).name('Strand breakup'); gT.add(b, 'strandBrightness', 0, 3, .01).name('Strand brightness');
-gB.add(b, 'bodyAmount', 0, 2, .01).name('Cloudy body amount'); gB.add(b, 'headGlow', 0, 3, .01).name('Head glow'); gB.add(b, 'coreSize', .05, 1, .01).name('Core size'); gB.add(b, 'coreBrightness', 0, 5, .01).name('Core brightness'); gB.add(b, 'brightness', 0, 8, .01).name('Overall brightness');
-gC.addColor(b, 'edgeColour').name('Edge colour'); gC.addColor(b, 'midColour').name('Middle colour'); gC.addColor(b, 'brightColour').name('Bright colour'); gC.addColor(b, 'coreColour').name('Core colour');
-gC.add(b, 'banding').name('Banding'); gC.add(b, 'bands', 2, 10, 1).name('Band count');
-const gM = gui.addFolder('Bolt morphing'); gM.add(b, 'morph', 0, 1, .01).name('Morph amount'); gM.add(b, 'morphSize', 40, 800, 1).name('Morph size'); gM.add(b, 'morphSpeed', 0, 10, .01).name('Morph speed'); gM.add(b, 'bend', 0, 1, .01).name('Bend');
-gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things'); gS.add(b, 'blurInside', 0, 30, .1).name('Blur inside the outline');
+const b = S.bolt, gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
+gS.add(b, 'length', 60, 900, 1).name('Length'); gS.add(b, 'headWidth', 4, 120, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 120, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
+gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Edge fade'); gS.add(b, 'height', 0, 250, 1).name('Height above ground'); gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');
+gS.add(b, 'morph', 0, 1, .01).name('Outline morph'); gS.add(b, 'morphSize', 40, 800, 1).name('Outline morph size'); gS.add(b, 'morphSpeed', 0, 10, .01).name('Outline morph speed');
+gI.add(b, 'stripPicture', PICTURES).name('Strip picture'); gI.add(b, 'stripLength', 50, 2000, 1).name('Strip length');
+gI.add(b, 'slideA', -1, 2, .01).name('Slide A (part of flight speed)'); gI.add(b, 'slideB', -1, 2, .01).name('Slide B (part of flight speed)'); gI.add(b, 'wobble', 0, .5, .005).name('Wobble');
+gI.add(b, 'cut', 0, 1, .01).name('Cut'); gI.add(b, 'edgeSoftness', .005, .5, .005).name('Edge softness'); gI.add(b, 'solidity', 0, 1, .01).name('Solidity'); gI.add(b, 'backing', 0, 1, .01).name('Backing');
+gI.add({ reload: () => bolt.reload() }, 'reload').name('Reload textures');
+gC.addColor(b, 'darkColour').name('Dark colour'); gC.addColor(b, 'tailColour').name('Tail colour'); gC.addColor(b, 'bodyColour').name('Body colour'); gC.addColor(b, 'headColour').name('Head colour');
+gE.add(b, 'headSolidity', 0, 1, .01).name('Head solidity'); gE.add(b, 'headSharpness', .2, 8, .01).name('Head sharpness'); gE.add(b, 'hotSpot', 0, 8, .01).name('Hot spot');
 const gL = gui.addFolder('Light on the world'); gL.addColor(b, 'lightColour').name('Light colour'); gL.add(b, 'light', 0, 20, .1).name('Light strength'); gL.add(b, 'lightReach', 100, 2000, 10).name('Light reach');
 gL.add(b, 'groundGlow', 0, 3, .01).name('Ground glow'); gL.add(b, 'groundLength', 50, 1200, 10).name('Ground glow length'); gL.add(b, 'groundWidth', 20, 600, 5).name('Ground glow width');
 const gH = gui.addFolder('Hit'); gH.add(b, 'hitLight', 0, 40, .1).name('Hit light'); gH.add(b, 'hitFlash', 0, 4, .01).name('Target flash brightness'); gH.add(b, 'shake', 0, 1, .01).name('Screen shake');
-gD.add(b, 'erosion', 0, 1, .01).name('Erosion amount'); gD.add(b, 'deathFrom', 0, .95, .01).name('Tears apart from (part of the way)');
+const gD = gui.addFolder('Bolt end'); gD.add(b, 'deathFrom', 0, .95, .01).name('Tears apart from (part of the way)');
 const saveBtn = gui.add({ save: async () => { const r = await fetch('/fx-save?name=' + NAME, { method: 'POST', body: JSON.stringify(S) }).catch(() => null); saveBtn.name(r && r.ok ? 'Saved to fx/q/' + NAME + '.json' : 'Save only works with npm start on your computer'); setTimeout(() => saveBtn.name('Save'), 2500); } }, 'save').name('Save');
 window.S = S;
 window.freezeAt = v => { t = v; S.play.paused = true; }; // for screenshots: stop the loop at v seconds

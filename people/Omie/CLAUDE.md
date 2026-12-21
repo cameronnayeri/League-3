@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The bolt's inside now comes from a picture: a swirl strip (people/Omie/fx/q/tex/Strip1 to 3, made by make_strip.py, plain Python) in two copies sliding back at different speeds, cut into strokes, on a solid backing with a solid head and one hot spot. Premultiplied alpha instead of pure adding, so it keeps its colour and dark gaps on the night street. Strands, core line, blur and the old erosion are gone. Starting values in fx/q/strip.json (/fx-sandbox?name=strip), and a Reload textures button for repainted strips
 - 2026-12-20: The bolt morphs: its outline bulges, pinches and bends as it flies (Bolt morphing sliders). The holes from erosion now travel and turn with the spiral, the strands break up and vary, and a blur softens the inside without spreading past the outline (Blur inside the outline). match.json is tuned as one morphing shot
 - 2026-12-20: The bolt has twisting strands (like a rope seen from the side, turning fast as it flies) and a soft head glow, each with sliders. match.json is tuned with them, at the Ezreal Q's size measured against the character
 - 2026-12-20: The bolt's settings tuned toward the Ezreal Q recording, kept in people/Omie/fx/q/match.json (open /fx-sandbox?name=match). Each layer of the bolt can use a different noise picture (soft big blobs instead of fine grain), and its tip softens like its sides, no hard front

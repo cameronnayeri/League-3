@@ -3,23 +3,22 @@
 import * as THREE from 'three';
 
 export const BOLT = { // the sliders, with their starting values
-  length: 330, headWidth: 44, tailWidth: 28, capLength: .22, taper: .7, softness: .6,
-  swirlSize: 70, swirlSpeed: 1.6, swirlStrength: .35, coreSize: .4, coreBrightness: 1.0, brightness: 1.8,
-  edgeColour: '#0b4f74', midColour: '#1fb6c8', brightColour: '#9ff3ff', coreColour: '#ffffff',
-  morph: .4, morphSize: 220, morphSpeed: 2, bend: .2, blurInside: 4, strandBreakup: .5, headGlow: 0, strands: 3, strandWave: 220, strandTwist: 4, strandSpread: .55, strandThickness: .2, strandWobble: .5, strandBrightness: 1, bodyAmount: .5, swirlPicture: 'Noise4', streakPicture: 'Aura', banding: false, bands: 4, erosion: .2, deathFrom: .55, height: 70, meetSoftness: 40,
-  lightColour: '#3fc8ff', light: 12, lightReach: 900, groundGlow: .6, groundLength: 520, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
+  length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
+  stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
+  darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
+  morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .55,
+  lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
+export const SPEED = 2000; // the Q's flight speed: slide speeds are parts of it
 
 const VERT = 'varying vec2 vUv; varying float vViewZ; void main() { vUv = uv; vec4 v = modelViewMatrix * vec4(position, 1.); vViewZ = v.z; gl_Position = projectionMatrix * v; }';
 const FRAG = `
 uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar, uMeet;
-varying float vViewZ;
-uniform float uHeadGlow;
-uniform float uBreak, uMorph, uMorphSize, uMorphSpeed, uBend;
-uniform float uStrands, uWave, uTwist, uAmp, uThick, uWobble, uStrandBright, uBodyAmt;
-uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uSwirlSize, uSwirlSpeed, uSwirlStrength, uCoreSize, uCoreBright, uBright, uBands, uErode, uDeath, uQuadW, uPad;
-uniform vec3 uC0, uC1, uC2, uC3; uniform vec4 uStops; uniform sampler2D uNoiseA, uNoiseB, uStreak;
-varying vec2 vUv;
+varying float vViewZ; varying vec2 vUv;
+uniform sampler2D uStrip, uNoiseB;
+uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uQuadW, uPad, uDeath, uMorph, uMorphSize, uMorphSpeed;
+uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
+uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour;
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 float halfWidth(float x) {
   if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -30,63 +29,54 @@ float halfWidth(float x) {
 }
 void main() {
   float x = (vUv.x - uPad) / (1.0 - 2.0 * uPad), y = (vUv.y * 2.0 - 1.0) * uQuadW;
-  /* morphing: the outline bulges and pinches and the middle line bends, slowly changing as it flies. Soft noise, looked up in two places that drift apart */
-  vec2 mq = vec2(x * uLen / uMorphSize, 0.0);
-  float m1 = texture2D(uNoiseB, mq + vec2(uTime * uMorphSpeed * 0.31, uTime * uMorphSpeed * 0.17)).r - 0.5;
-  float m2 = texture2D(uNoiseB, mq * 0.8 + vec2(0.5 - uTime * uMorphSpeed * 0.23, 0.3 + uTime * uMorphSpeed * 0.29)).r - 0.5;
-  float keepTip = 1.0 - smoothstep(0.75, 1.0, x); // the tip stays where the hitbox is
-  y -= m2 * uBend * uHeadW * 2.0 * keepTip;
-  float w = halfWidth(x) * max(0.15, 1.0 + m1 * uMorph * 2.5 * mix(0.4, 1.0, keepTip)), d = abs(y) / max(w, 0.001);
-  float mask = shapeMask(d, uSoft) * step(0.0001, w);
-  mask *= 1.0 - smoothstep(1.0 - uCapLen * uSoft * 0.7, 1.0, x); // the tip softens the same way as the sides, never a hard front
-  vec2 p = vec2(x * uLen, y) / uSwirlSize;
-  float n1 = flowNoise(uNoiseA, uNoiseB, p, uTime, uSwirlSpeed, uSwirlStrength * 4.0);
-  float n2 = texture2D(uStreak, vec2(p.y * 0.5, p.x * 0.25 + uTime * uSwirlSpeed * 0.8) + (n1 - 0.5) * uSwirlStrength).r;
-  float body = (0.55 * n1 + 0.65 * n2) * (1.0 - d * d);
-  float core = exp(-pow(d / max(uCoreSize, 0.01), 2.0)) * smoothstep(0.15, 0.95, x) * uCoreBright;
-  /* twisting strands: like a rope seen from the side, each one a wave that turns as it flies, dimmer when it is behind */
-  float strands = 0.0, first = 0.0;
-  for (int i = 0; i < 5; i++) { if (float(i) >= uStrands) break;
-    float ph = 6.2832 * (x * uLen / uWave + uTwist * uTime) + float(i) * 6.2832 / uStrands;
-    float along = (x * uLen + uWave * uTwist * uTime) / uWave; // moves with the twist, so everything on a strand travels with it
-    float wob = texture2D(uNoiseB, vec2(along * 0.35, 0.13 + float(i) * 0.29)).r - 0.5;
-    float amp = uAmp * (0.7 + 0.6 * texture2D(uNoiseB, vec2(along * 0.2, 0.61 + float(i) * 0.17)).r);
-    float yc = w * (amp * sin(ph) + wob * uWobble);
-    if (i == 0) first = yc;
-    float n = texture2D(uNoiseA, vec2(along * 0.8, 0.37 + float(i) * 0.23)).r; // breaks the strand up: thicker, thinner, gone
-    float s = exp(-pow((y - yc) / max(w * uThick * (0.5 + n), 0.5), 2.0)) * mix(1.0, smoothstep(0.25, 0.75, n), uBreak);
-    strands += s * (0.45 + 0.55 * (0.5 + 0.5 * cos(ph))); }
-  /* the head: a soft bright oval inside the cap, in front of the strands */
+  /* outline morph: the width bulges and pinches a little, the tip stays where the hitbox is */
+  float m1 = texture2D(uNoiseB, vec2(x * uLen / uMorphSize, 0.0) + vec2(uTime * uMorphSpeed * 0.31, uTime * uMorphSpeed * 0.17)).r - 0.5;
+  float w = halfWidth(x) * max(0.15, 1.0 + m1 * uMorph * 2.5 * mix(1.0, 0.4, smoothstep(0.75, 1.0, x))), d = abs(y) / max(w, 0.001);
+  float env = shapeMask(d, uSoft) * step(0.0001, w) * (1.0 - smoothstep(1.0 - uCapLen * uSoft * 0.7, 1.0, x)); // the soft shape, tip included
+  /* the inside: two copies of the strip sliding back at different speeds, wobbled. Where they drift apart it morphs */
+  float u = x * uLen / uStripLen, v = y / max(w, 0.001) * 0.5 + 0.5;
+  vec2 wob = vec2(texture2D(uNoiseB, vec2(u * 0.5 - uTime * 0.7, uTime * 0.3)).r, texture2D(uNoiseB, vec2(u * 0.5 + 0.41 - uTime * 0.7, 0.57 + uTime * 0.3)).r) - 0.5;
+  wob *= uWobble;
+  float a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r;
+  float b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r;
+  float s = max(a, b2 * 0.85);
+  float cut = uCut + uDeath * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
+  float ink = smoothstep(cut - uEdge, cut + uEdge, s * env);   // strokes thin and break toward the tail
+  vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
+  vec3 col = mix(uDarkColour, tint, ink);
+  float alpha = max(ink * uSolid, env * uBacking);              // backing darkens the eddies
+  /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
   float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
-  float head = exp(-(hx * hx + hy * hy) * 1.6) * uHeadGlow;
-  float b = mask * (body * uBodyAmt + strands * uStrandBright * (1.0 - smoothstep(0.6, 1.0, head / max(uHeadGlow, 0.001))) + core) + head * shapeMask(d, uSoft);
-  float e = uErode * pow(1.0 - x, 2.0) + uDeath * 1.2;
-  /* the holes ride the spiral: the pattern travels with the twist and bends with the first strand */
-  vec2 ep = vec2((x * uLen + uWave * uTwist * uTime) / uSwirlSize, (y - first) / uSwirlSize) * 0.7 + (n1 - 0.5) * uSwirlStrength;
-  b *= erode(texture2D(uNoiseA, ep).r, e, 0.08);
-  vec3 c = colourRamp(clamp(b, 0.0, 1.0), uC0, uC1, uC2, uC3, uStops, uBands);
+  float h = exp(-(hx * hx + hy * hy) * uHeadSharp) * (1.0 - uDeath);
+  float ha = smoothstep(0.25, 0.6, h);
+  col = mix(col, uHeadColour, ha); alpha = max(alpha, ha * uHeadSolid);
+  vec3 glow = uHeadColour * pow(h, 4.0) * uHot;
   float fade = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, uMeet);
-  gl_FragColor = vec4(c * b * uBright * fade, mask * fade); // alpha: the outline, so blur can stay inside it
+  gl_FragColor = vec4((col * alpha + glow) * fade, alpha * fade); // premultiplied: colour times alpha, plus glow on top
 }`;
 
-export const PICTURES = ['Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
+export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
-  const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png')));
-  const U = { uMorph: { value: 0 }, uMorphSize: { value: 200 }, uMorphSpeed: { value: 1 }, uBend: { value: 0 }, uBreak: { value: 0 }, uHeadGlow: { value: 0 }, uStrands: { value: 3 }, uWave: { value: 200 }, uTwist: { value: 3 }, uAmp: { value: .6 }, uThick: { value: .18 }, uWobble: { value: .5 }, uStrandBright: { value: 1 }, uBodyAmt: { value: 1 }, uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uNoiseA: { value: tex('Noise4') }, uNoiseB: { value: tex('Noise2') }, uStreak: { value: tex('Aura') }, uPad: { value: .03 }, uStops: { value: new THREE.Vector4(0, .25, .6, 1) },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uSwirlSize uSwirlSpeed uSwirlStrength uCoreSize uCoreBright uBright uBands uErode uDeath uQuadW'.split(' ').map(k => [k, { value: 0 }])),
-    uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
-  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: VERT, fragmentShader: lib + FRAG });
-  mat.blending = THREE.CustomBlending; mat.blendSrc = mat.blendDst = THREE.OneFactor; mat.blendSrcAlpha = mat.blendDstAlpha = THREE.OneFactor;
+  let bust = 0; const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png' + (bust ? '?v=' + bust : ''))));
+  /* reload: read every picture again, so a repainted strip shows at once */
+  const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
+  const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
+    uStrip: { value: null }, uNoiseB: { value: null },
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
+  /* premultiplied alpha: one blend that covers solid through glowing */
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false;
   /* at: { x, y, z, dx, dy } the hit spot and the way it flies. age: seconds since it left, death: 0 to 1 while it tears apart */
   function place(B, at, age, death, camera, t) {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
-    const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uSwirlSize: B.swirlSize, uSwirlSpeed: B.swirlSpeed, uSwirlStrength: B.swirlStrength,
-      uCoreSize: B.coreSize, uCoreBright: B.coreBrightness, uBright: B.brightness, uBands: B.banding ? B.bands : 0, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uBend: B.bend, uBreak: B.strandBreakup, uHeadGlow: B.headGlow, uStrands: B.strands, uWave: B.strandWave, uTwist: B.strandTwist, uAmp: B.strandSpread, uThick: B.strandThickness, uWobble: B.strandWobble, uStrandBright: B.strandBrightness, uBodyAmt: B.bodyAmount, uErode: B.erosion, uDeath: death, uQuadW: qw, uTime: t, uMeet: B.meetSoftness };
-    for (const k in set) U[k].value = set[k]; U.uNoiseA.value = tex(B.swirlPicture); U.uStreak.value = tex(B.streakPicture);
-    U.uC0.value.set(B.edgeColour); U.uC1.value.set(B.midColour); U.uC2.value.set(B.brightColour); U.uC3.value.set(B.coreColour);
+    const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
+      uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
+      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot };
+    for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2');
+    U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
     mesh.position.set(at.x + dx * mid, at.y + dy * mid, at.z); mesh.scale.set(full, qw * 2, 1);
@@ -100,7 +90,7 @@ export async function makeBolt() {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: VERT, fragmentShader: lib + `uniform vec3 uColour; uniform float uStrength; uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar; varying vec2 vUv; varying float vViewZ;
       void main() { vec2 p = (vUv - 0.5) * 2.0; float r = dot(p, p), a = exp(-r * 3.0) * (1.0 - smoothstep(0.6, 1.0, r));
-        float front = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, 4.0); gl_FragColor = vec4(uColour * a * uStrength * front, 1.0); }` }));
+        float front = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, 4.0); gl_FragColor = vec4(uColour * a * uStrength * front, 0.0); }` })); // alpha 0: only adds light
   glow.frustumCulled = false;
   /* B: the sliders, at: where the head is, strength: 0 to 1 */
   function ground(B, at, strength) {
@@ -110,5 +100,5 @@ export async function makeBolt() {
   }
   /* the world's depth picture and the camera, for the soft meeting with the ground and walls */
   function world(depth, w, h, camera) { U.uDepth.value = depth; U.uRes.value.set(w, h); U.uNear.value = camera.near; U.uFar.value = camera.far; }
-  return { mesh, place, glow, ground, world };
+  return { mesh, place, glow, ground, world, reload };
 }
