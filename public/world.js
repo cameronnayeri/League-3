@@ -367,7 +367,7 @@ const kick = (x, y, n, dx = 0, dy = 0, sp = 1) => { for (let i = 0; i < n; i++) 
 const dustAt = (x, y, n, sp = 80) => kick(x, y, n * 2, 0, 0, sp / 100);
 let rises = [], twinks = [];
 /* his R: gone in a twinkle and there in a twinkle, like an instant teleport. there is the end he arrives at */
-function blink(x, y, there) { twinks.push({ x, y, z: 110, t: there ? -.04 : 0, life: .3, s: CL.blink * (there ? 1.15 : 1) }); sparksAt(x, y, 110, Math.round(CL.sparks * .6)); const K = clBuild(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.random() * .3, v = 700; flakes.push({ m: K.line, x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, z: 90 + Math.random() * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v, face: faceOf(Math.cos(a), Math.sin(a)), s: CL.lineLen * .8, t: 0, life: .16, wide: 4, long: 24 }); } }
+function blink(x, y, there, late = 0) { if (late > 0) { twinks.push({ x, y, z: 110, t: -late, life: .3, s: CL.blink * 1.15 }); return; } twinks.push({ x, y, z: 110, t: there ? -.04 : 0, life: .3, s: CL.blink * (there ? 1.15 : 1) }); sparksAt(x, y, 110, Math.round(CL.sparks * .6)); const K = clBuild(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.random() * .3, v = 700; flakes.push({ m: K.line, x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, z: 90 + Math.random() * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v, face: faceOf(Math.cos(a), Math.sin(a)), s: CL.lineLen * .8, t: 0, life: .16, wide: 4, long: 24 }); } }
 /* one of his events. e has s (the sound name), u (him), and for some x, y, dx, dy, r, deg */
 function clob(e) { const K = clBuild(), u = e.u || {}, fx0 = e.dx ?? u.fx ?? 1, fy0 = e.dy ?? u.fy ?? 0, face = faceOf(fx0, fy0), side = (clob.n = (clob.n || 0) + 1) % 2 ? 1 : -1, hz = 100;
   switch (e.s) {
@@ -386,14 +386,15 @@ function clob(e) { const K = clBuild(), u = e.u || {}, fx0 = e.dx ?? u.fx ?? 1, 
     case 'flurry': pow(e.x, e.y, 100 + Math.random() * 80, CL.small * (.8 + Math.random() * .5), .15); return true;
     case 'dodge': pow(u.x, u.y, 150, CL.mid, .5); bang(u.x, u.y, 120, fx0, fy0, .5); return true;
     case 'swish': case 'grab': dustAt(u.x, u.y, Math.round(5 * CL.dust)); return false;
-    case 'leap': blink(u.x, u.y, true); if (e.x2 != null) blink(e.x2, e.y2, false); return true; }
+    /* his R: he vanishes in a twinkle where he stood, is gone for a moment (e.d), then pops up in a twinkle at his target and starts punching */
+    case 'leap': { const d = e.d || 0, x = e.x ?? u.x, y = e.y ?? u.y; state(u).gone = d; if (e.x2 != null) blink(e.x2, e.y2, false); blink(x, y, true, d); if (d > 0) pows.push({ x, y, z: 120, size: CL.mid, life: CL.burstTime, t: -d }); return true; } }
   return false; }
 /* a basic attack that lands */
 function clHit(x, y, dx, dy) { pow(x, y, 100, CL.small, .3); }
 /* Nue's basic attack lands: a heavy claw slam, sparks and a puff of dust */
 function nueHit(x, y, dx, dy) { pop(x, y, 80, 10, 1.15, 340, 1); kick(x, y, 4, -dx, -dy, 1.1); }
 function clobbering(dt, items, units, pos) { const K = clBuild();
-  for (const q of pows) { q.t += dt; const k = q.t / q.life; if (k < 1) { const sz = q.size * (k < .25 ? CL.pop * Math.min(1, k / .1) : CL.pop - (CL.pop - .7) * (k - .25) / .75); items.push({ model: K.glow, x: q.x, y: q.y, z: q.z, scale: sz * CL.glowW * (1.2 - k * .4) + .01, pick: false }, { model: K.burst, x: q.x, y: q.y, z: q.z, face: (q.x * 7) % .6 - .3, scale: sz + .01, pick: false }); } } pows = pows.filter(q => q.t < q.life * 1.6);
+  for (const q of pows) { q.t += dt; if (q.t < 0) continue; const k = q.t / q.life; if (k < 1) { const sz = q.size * (k < .25 ? CL.pop * Math.min(1, k / .1) : CL.pop - (CL.pop - .7) * (k - .25) / .75); items.push({ model: K.glow, x: q.x, y: q.y, z: q.z, scale: sz * CL.glowW * (1.2 - k * .4) + .01, pick: false }, { model: K.burst, x: q.x, y: q.y, z: q.z, face: (q.x * 7) % .6 - .3, scale: sz + .01, pick: false }); } } pows = pows.filter(q => q.t < q.life * 1.6);
   for (const q of swooshes) { q.t += dt; const [solid, soft] = q.sets, N = solid.length, h = Math.min(N, Math.ceil(N * q.t / (q.life * .45))), tl = Math.floor(N * clamp((q.t - q.life * .45) / (q.life * 1.2), 0, 1)); for (let i = tl; i < h; i++) { const j = q.rev ? N - 1 - i : i; items.push({ model: solid[j], x: q.x, y: q.y, z: q.z, face: q.face, size: q.size, pick: false }, { model: soft[j], x: q.x, y: q.y, z: q.z - 1, face: q.face, size: q.size, pick: false }); } } swooshes = swooshes.filter(q => q.t < q.life * 1.65);
   for (const q of clRings) { q.t += dt; const k = q.t / CL.ringTime; if (k < 1) items.push({ model: K.ring, x: q.x, y: q.y, z: 5, face: q.x, scale: q.r * (1 - (1 - k) ** 2.5) + .01, pick: false }); } clRings = clRings.filter(q => q.t < CL.ringTime);
   for (const q of sparks2) { q.t += dt; q.vz -= 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z = Math.max(3, q.z + q.vz * dt); const d = Math.exp(-3 * dt); q.vx *= d; q.vy *= d; const k = q.t / q.life; if (k < 1) items.push({ model: K.dot, x: q.x, y: q.y, z: q.z, scale: q.s * (1 - k) + .01, pick: false }); } sparks2 = sparks2.filter(q => q.t < q.life);
@@ -538,6 +539,7 @@ const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4, has = (m, c) =>
 function act(u, clip, d) { const s = state(u); s.rest = null; s.still = 0; const h = hitOf(u.key, clip), L = Cast.LIST[u.key].look || {}, t0 = L.snap && (L.attack || []).includes(clip) ? h * L.snap : 0; /* snap: skip that much of a basic attack's wind up, so the punch comes at once */ s.act = { clip, rate: (h - t0) / Math.max(.05, d), hit: h, t0 }; s.fresh = 1; s.t0 = 0; }
 function blendTo(s, clip, t, mix) { s.from = { clip: s.clip, t: s.t }; s.k = 0; s.mix = mix; s.clip = clip; s.t = t; }
 function champion(u, x, y, dt, items) { const s = state(u), m = u.prop ? null : asset(u.key); s.v += ((s.x == null || dt <= 0 ? 0 : Math.min(900, Math.hypot(x - s.x, y - s.y) / dt)) - s.v) * Math.min(1, dt * 12); s.x = x; s.y = y; s.face = turn(s.face, faceOf(u.fx, u.fy), dt * (u.cast || u.wind ? 30 : 16));
+  if (s.gone > 0) { s.gone -= dt; if (!u.dead) return; } /* gone for a moment, like the start of Clobber's R */
   s.up = u.up > 0 ? Math.max(s.up, u.up) : 0; const z = (u.z || 0) + (!s.up ? 0 : s.up > 1 ? 75 * clamp(Math.min((s.up - u.up) / .12, u.up / .08), 0, 1) /* held up */ : Math.sin(Math.PI * (1 - u.up / s.up)) * 120), scale = (u.sz || 1) * (u.hit < .1 ? 1.05 : 1);
   if (u.prop) { items.push({ model: shape('dummy'), x, y, z, face: s.face, scale, pose: { root: [Math.sin(u.hit * 26) * 14 * Math.exp(-u.hit * 4), 0, 0, 0, 0, 0] }, ink: INK }); return; } if (!m) return;
   const L = Cast.LIST[u.key].look || {}, own = L.attack || ['attack'], tips = s.tips || (s.tips = m.kind === 'asset' && L.rest ? { cig: null, lip: null, pistol: null, sniper: null } : null), sp = L.spin && SPIN.get(u.id);
