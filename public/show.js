@@ -121,7 +121,7 @@ window.Show = c => {
     const me = c.me, x0 = street.x, y0 = street.y;
     put(me, x0, y0); Object.assign(me, { fx: 1, fy: 0, order: null, path: null });
     put(dummy, x0 + 440, y0); dummy.post = { x: dummy.x, y: dummy.y };
-    for (const [name, dx, dy, walk] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -200], ['Right', 0, 200], ['Field', 170, 190], ['Walker', 300, -330, 1]]) {
+    for (const [name, dx, dy, walk] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -280], ['Right', 0, 280], ['Field', 200, 250], ['Walker', 300, -330, 1]]) {
       const u = c.w.hack.dummy(x0 + dx, y0 + dy, 'eon'); u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u });
     }
     c.w.zones.length = c.w.shots.length = 0;
@@ -143,9 +143,9 @@ window.Show = c => {
   }
   function readout() {
     const u = c.me; if (u.key !== 'servo' || !read.isConnected) return;
-    const log = u.log || [], gaps = log.slice(1).map((q, i) => Math.round((q.t - log[i].t) * 1000));
-    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.wArm ? `, W ready with ${u.wN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
-      `Last shots, ms apart: ${gaps.join(' ') || 'none yet'}`, `Their damage: ${log.map(q => q.d + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` W${q.emp}` : '')).join(' ') || 'none yet'}`,
+    const log = u.log || [], f = u.fired || [], gaps = f.slice(1).map((t, i) => Math.round((t - f[i]) * 1000));
+    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.ovArm ? `, Q ready with ${u.ovN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
+      `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`, `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,
       `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
   }
   const how = el('p', 'mut');

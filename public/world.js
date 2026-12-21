@@ -46,7 +46,7 @@ const beast = (c, c2, o = {}) => ({ ink: { width: 2.4, color: '#1c1424' }, bones
 const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 108] }, colors: { a: c, b: c2, g: glow }, parts: [
   { bone: 'root', s: 'ball', at: [0, 0, 82], r: [52, 40, 46], n: 7, rings: 4, c: 'a', jit: 5 }, { bone: 'root', s: 'box', at: [24, 0, 22], size: [28, 32, 46], taper: [1.1, 1], c: 'b', mirror: true }, { bone: 'root', s: 'box', at: [64, 12, 60], size: [26, 30, 78], taper: [.8, .8], c: 'b', mirror: true }, { bone: 'root', s: 'ball', at: [0, 30, 84], r: [18, 14, 18], n: 6, rings: 3, c: 'g' }, { bone: 'root', s: 'cyl', at: [44, -8, 128], rot: [0, 25, 0], r: 13, r2: 0, h: 46, n: 5, c: 'g', mirror: true },
   { bone: 'head', s: 'box', at: [0, 8, 4], size: [38, 34, 32], taper: [.75, .8], c: 'a' }, { bone: 'head', s: 'box', at: [10, 25, 8], size: [9, 3, 6], c: 'g', mirror: true }] });
-/* a champion with no model yet: a capsule that shows what the rules are doing. Servo: his six emitters on top (lit, dark, white for the next to fire), the arm while E sweeps, lower in R */
+/* a champion with no model yet: a capsule that shows what the rules are doing. Servo: his six emitters on top (lit, grey when dark, white for the next to fire), the arm while E sweeps, lower in R */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
 function stub(u, x, y, z, s, look, scale, items) { const t = u.team ? 1 : 0, low = u.sen > 0, a = s.face + Math.PI / 2, top = z + (low ? 86 : 124), n = u.em || 0, next = (u.emA || 0) % Math.max(1, n);
   items.push({ ...look, model: shape(low ? 'servoLow' : 'servo', t), x, y, z, face: s.face, scale, ink: INK, pose: {} });
@@ -195,7 +195,9 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
     for (let i = 0; i < (big ? 3 : 1) && 60 * i < gone; i++) puff(WATER, s.x - dx * 60 * i, s.y - dy * 60 * i, 106, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, vz: 30, g: 620, a: big ? .8 : .45, b: .3, life: .4 }); }
   else if (s.k === 'blob') { /* her E: one fat wobbling ball of water with foam boiling off it */ const T = NOW; items.push({ ...q, model: WATER, z: 96, roll: T * 9, scale: 4.1 + .35 * Math.sin(T * 31) }); for (let i = 0; i < 7; i++) { const a = i * 2.4 + T * 8, b = 26 + 6 * Math.sin(T * 23 + i); items.push({ ...q, model: WET[i % 2], x: s.x - dx * (12 + i * 13) - dy * Math.cos(a) * b, y: s.y - dy * (12 + i * 13) + dx * Math.cos(a) * b, z: 96 + Math.sin(a) * b, roll: a, scale: 1.9 - i * .18 }); } for (let i = 0; i < 2; i++) puff(WET[i], s.x, s.y, 92, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, vz: 60, g: 700, a: .9, b: .3, life: .4 }); }
   else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') { const T = NOW; for (let i = 0; i < 4; i++) items.push({ ...q, model: i ? ASH : FLAME, x: s.x - dx * i * 13 + Math.sin(T * 30 + i * 2) * 5, y: s.y - dy * i * 13 + Math.cos(T * 34 + i * 2) * 5, z: 88 - i * 2, roll: i ? 0 : 1.57, scale: i ? .62 - i * .12 : .24 }); if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 }); }
-  else if (s.k === 'servoq') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 });
+  else if (s.k === 'servow') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 }); /* Servo's stand-ins: W's slow ball, a small bolt, and a big one for Q's overloaded shot */
+  else if (s.k === 'servobolt') items.push({ ...q, model: ORB[t], z: 96, scale: .35 });
+  else if (s.k === 'servoemp') items.push({ ...q, model: STAR[t], z: 96, scale: .9 + .08 * (s.used || 0) });
   else flying(s, items, al, dt); }
 
 /* ---------- marks on the ground and the fog of war. game.js fills both ---------- */
