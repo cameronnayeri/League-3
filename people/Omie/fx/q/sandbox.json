@@ -4,7 +4,7 @@
   "paused": false
  },
  "glow": {
-  "strength": 1.56,
+  "strength": 0.46,
   "spread": 0,
   "from": 0.35
  },
@@ -13,11 +13,42 @@
   "exposure": 1,
   "litGround": true
  },
- "shot": {
-  "brightness": 0.9,
-  "length": 136,
-  "width": 13,
-  "colour": "#57d6ff",
-  "height": 122
+ "show": {
+  "what": "New bolt",
+  "target": true,
+  "targetAt": 900
+ },
+ "bolt": {
+  "length": 400,
+  "headWidth": 41,
+  "tailWidth": 43,
+  "capLength": 0.34,
+  "taper": 0.4,
+  "softness": 0.53,
+  "swirlSize": 70,
+  "swirlSpeed": 1.6,
+  "swirlStrength": 0.35,
+  "coreSize": 0.4,
+  "coreBrightness": 1,
+  "brightness": 0.92,
+  "edgeColour": "#0b4f74",
+  "midColour": "#1fb6c8",
+  "brightColour": "#9ff3ff",
+  "coreColour": "#ffffff",
+  "banding": true,
+  "bands": 7,
+  "erosion": 0.2,
+  "deathFrom": 0.55,
+  "height": 103,
+  "meetSoftness": 155,
+  "lightColour": "#3fc8ff",
+  "light": 6.7,
+  "lightReach": 900,
+  "groundGlow": 1.52,
+  "groundLength": 460,
+  "groundWidth": 220,
+  "hitLight": 36.1,
+  "hitFlash": 0.63,
+  "shake": 0
  }
 }
