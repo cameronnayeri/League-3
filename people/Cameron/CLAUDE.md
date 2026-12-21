@@ -92,6 +92,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: The Practice alone button at the bottom of the menu is gone. Online, the big button only shows up for a room's host, to start the match
 - 2026-12-21: Auto attack is off for everyone by default: a champion standing still no longer hits whatever comes near, only what you click (bots still fight on their own). Turn it back on with Auto attack when standing still under All champions in Numbers. The testing arena starts with No cooldowns on. Play together has just two buttons now, each with its own small drawn icon and the color of where it takes you: 2 Lane Simulation (teal, opens a match room) and Practice Tool (orange, the testing arena). Practice room is gone from the menu
 - 2026-12-21: Nue's back spikes are plain fur color now, the glowing white and red tips are gone
 - 2026-12-21: Basic attacks are swings now. Nue winds a claw out wide and sweeps it across in front of him. Clobber has two new hooks (swing1, swing2) with the same timing: quick wind up, hit at 0.2 s, then a follow through. Clobber's Q punches play them too
