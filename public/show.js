@@ -182,7 +182,7 @@ window.Show = c => {
       el('h3', '', 'Animation'),
       ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
       el('h3', '', 'Lock-on'), seg([['a', 'A: as now'], ['b', 'B: brackets'], ['c', 'C: ground reticle (default)'], ['d', 'D: brackets and line']], () => ServoLock.S.style, v => { ServoLock.S.style = v; }),
-      el('h3', '', 'Recoil'), seg([['a', 'A: as in 2B'], ['b', 'B: strong'], ['c', 'C: mechanical']], () => ServoAnim.ANIM.recoil, v => ServoAnim.preset(v)),
+      el('h3', '', 'Recoil'), seg([['a', 'A: as in 2B'], ['b', 'B: strong'], ['s', 'B snap'], ['c', 'C: mechanical']], () => ServoAnim.ANIM.recoil, v => ServoAnim.preset(v)),
       ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
       el('h3', '', 'Scripted moves'),
       ...Object.keys(SCRIPTS).map(n => kit.btn(n, () => run(n))),

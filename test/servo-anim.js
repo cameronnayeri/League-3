@@ -142,9 +142,12 @@ function kick(pre, o = {}) { Object.assign(A.ANIM, ANIM0); A.preset(pre); const 
   ok(Math.max(rq.peak, cq.peak) <= A.ANIM.kickMax + 1e-6, `the strongest kick stays under ${A.ANIM.kickMax} units (${cq.peak.toFixed(1)} in preset C with R and Q)`);
   const el = k => k.rows[0].el - Math.min(...k.rows.map(x => x.el)); ok(el(q) > 1.5 * el(a), `Q folds the elbow more: ${(el(q) / RAD).toFixed(0)} degrees against ${(el(a) / RAD).toFixed(0)}`);
   ok(q.at(400) < 3 && rq.at(400) < 3, `Q recovers before the next shot at full speed (400 ms): ${q.at(400).toFixed(2)} and ${rq.at(400).toFixed(2)} units left`); }
+{ const b = kick('b'), sn = kick('s'), pk = sn.rows.reduce((m, x) => x.r > m.r ? x : m), bp = b.rows.reduce((m, x) => x.r > m.r ? x : m), over = Math.max(...sn.rows.filter(x => x.t > .16 && x.t < .3).map(x => x.r));
+  ok(A.PRESETS.s && pk.t >= .02 && pk.t <= .036 && Math.abs(pk.r - bp.r) < .06 * bp.r && sn.at(150) < .15 * pk.r && over < .1 * pk.r && sn.at(390) < .03 * pk.r,
+    `preset B snap: peaks at ${Math.round(pk.t * 1000)} ms (B at ${Math.round(bp.t * 1000)} ms), ${pk.r.toFixed(1)} units against B's ${bp.r.toFixed(1)}, ${(sn.at(150) / pk.r * 100).toFixed(0)}% left at 150 ms, settle at most ${(over / pk.r * 100).toFixed(0)}%, settled before the next shot`); }
 { const x = kick('b'), y = kick('b', { everyAt: [.52, .2] }); let d = 0; x.rows.forEach((p, i) => d = Math.max(d, Math.abs(p.r - y.rows[i].r)));
   ok(d < 1e-9, `a kick already moving never changes when his attack speed does (the old maximum's glitch): differs by ${d.toExponential(1)}`); }
-for (const pre of ['a', 'b', 'c']) { const s = [1 / 30, 1 / 60, 1 / 120].map(dt => kick(pre, { dt, at: [.5, .9] })); let d = 0;
+for (const pre of ['a', 'b', 'c', 's']) { const s = [1 / 30, 1 / 60, 1 / 120].map(dt => kick(pre, { dt, at: [.5, .9] })); let d = 0;
   for (const ms of [1, 2, 3, 6, 9, 13, 15, 21].map(k => k * 1000 / 30)) d = Math.max(d, ...s.map(k => Math.abs(k.at(ms) - s[2].at(ms))));
   ok(d < 1.5, `preset ${pre.toUpperCase()}: the same kick at 30, 60 and 120 pictures a second, apart by at most ${d.toFixed(2)}`); }
 Object.assign(A.ANIM, ANIM0);

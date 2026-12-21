@@ -270,3 +270,24 @@ Drawing only. The normal bolt (`servobolt`) is a short cyan rail slug; Q's overl
 - **Pairing**: each normal bolt takes the oldest unclaimed shot from the same Servo, so an attack followed at once by Q cannot swap their looks.
 - **Limits**: the effects layer has no depth, so a lens that faces away from the camera would glow through the head; its flash and glint fade by how much it faces away. There are no real lights on models: the light is a cyan pool drawn on the street under the muzzle, the slug and the hit (one frame behind), plus the glow. Servo's shots use a lighter glow of their own unless an Eon effect is on screen.
 - **Workshop scenes**: Basic attacks: fire toward the camera; ramp, then orb walk; very close, then far.
+
+## Basic attack polish (stage 3B.1)
+
+- **Pointing**: the slug lies along its real 3D line, from its own lens down (or up) to the point it aims at, and so does its tail. `along()` in vfx.js takes a height part now (Eon's effects pass none and draw as before), handles a line pointing straight at the camera, and a zero sideways part is no longer turned into 1.
+- **Contact point**: the impact is placed at the land event, on the target's near side where it stands now, not where the slug was last drawn. Servo aims at 72 percent of the chest height (`Vfx.SV.aim`), on the torso, under the health bar and the damage numbers.
+- **Hit timing**: the engine sends `swing` when a basic attack is released, and the page played every champion's white flash and flinch on it. For Servo's travelling shots that was 120 ms before contact. Now his flash and flinch come with `servoland` (and with `servoshot` for R's lasers, which hit at once). Measured on a first shot against a fresh dummy, 60 steps a second: wind up at step 17, fire, muzzle flash and recoil at 21, slug from 22, damage, land, impact, flash and flinch together at 28. Gameplay timing is unchanged.
+- **Body flash**: Servo's hits flash the body a deep cyan for half as long, so his own impact is what reads at contact.
+- **Impact**: a white-hot contact point with a tight cyan glow (0 to 30 ms), two unequal wedges across the shot leaning back toward Servo (15 to 60 ms), and 3 to 5 chunky tapered fragments thrown sideways and back, quick then slowing, shrinking away by 160 ms. Flat saturated colours, white only in the middle, kept under the glow threshold so they stay crisp.
+- **Grain**: it was the shader, not the recording. Past the end of the tail the slug's width reached nothing and the shader's minimum width left a one pixel dotted line all along the rest of its square. Fixed, and the two thin streaks are gone. The slug is a little fuller, with a tighter glow.
+- **Glow**: Servo's pieces get their own pass and glow, so they look the same whether or not Eon's Q is on screen (before, Eon's stronger glow was used for both).
+- **Recoil**: preset B snap (`s`) next to B: the same peak (43 units) reached in 29 ms at any attack speed (B takes 44 to 90 ms), a firm return, a 5 percent settle. B stays the default.
+- **Between steps**: the slug moves on by the share of a game step already gone, so it glides at any frame rate (shots from the server are already placed smoothly).
+- **Captures**: `SIMSTEP()` in game.js draws exactly one 60th of a second and stops the normal loop, `CAP` gives a capture the world, Servo and pause, and `window.SVLOG` turns on a log of each step of a shot. None of them do anything in play.
+
+### Frame rate audit (findings only, nothing changed)
+
+- **Cap**: none in the code. The game and the champions page share one loop on requestAnimationFrame, which runs at the screen's refresh rate. Only the time step is clamped (at most 0.05 s a picture). The game itself always steps at 60 a second.
+- **Smooth above 60**: the camera, every unit offline (drawn between their last two steps), other players online (placed from a buffer on a continuous clock), your own champion online (between steps plus a correction that eases out), Servo's IK and recoil (springs solved exactly for any step length, tested at 30, 60 and 120), the effects clock and every shader effect, and now Servo's slug.
+- **Only on game steps**: other shots offline (drawn where the last step left them, so they move in 60 a second jumps), events (a flash or hit starts on a step), health, cooldowns, zones and anything read straight from the rules.
+- **Needed for 120, 144 or 165**: draw every shot between its last two steps (keep the previous position, as units do), check that facing and zones interpolate too, keep the same 60 a second game, test on a real high refresh screen (the recorder runs headless at 60), and watch the frame budget, since the effects layer adds two passes when Servo and Eon fire together.
+- **Recommended**: keep the game at 60, finish interpolation for shots and anything else that still jumps, then add an optional frame rate limit in the settings. No renderer rewrite is needed.

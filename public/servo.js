@@ -235,6 +235,7 @@ const ANIM = {
 const PRESETS = {
   a: { kick: 15, kickUp: .4, kickSide: .35, kickPitch: 7, kickZeta: .42, settle: .55, kickIn: 0, kickRise: 0, kickHold: 0 },
   b: { kick: 40, kickUp: .3, kickSide: .1, kickPitch: 9, kickZeta: .5, settle: .55, kickIn: .1, kickRise: 0, kickHold: 0 },
+  s: { kick: 39, kickUp: .3, kickSide: .1, kickPitch: 9, kickZeta: .5, settle: .55, kickIn: .1, kickRise: .03, kickHold: 0, kickBack: .14, kickOver: .05 }, // B snap: B's peak, reached in 30 ms at any attack speed, a firm return and a 5 percent settle
   c: { kick: 34, kickUp: .25, kickSide: .08, kickPitch: 10, kickZeta: .5, settle: .55, kickIn: .35, kickRise: .04, kickHold: .04, kickBack: .1, kickOver: .1 },
 };
 const TAU = Math.PI * 2, wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + TAU - Math.PI : a - Math.PI; }, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => v < a ? a : v > b ? b : v;
