@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Basic attack moves (everyone but Eon): the wind up starts fast and eases into the hit, then the follow through is stretched over exactly the time until the next attack is ready (`u.atk`), so it speeds up with attack speed and he never stands idle waiting to attack again. In `champion()` in world.js, `swing === 2`
 - 2026-12-21: Hovering a unit outlines it: blue for your team, red for enemies, with a soft glow. Right clicking an enemy or aiming an ability at one makes the outline swell and glow for half a second, with the tiniest tick (`lock` in sound.js). Settings in Effects under Outlines. In gfx.js an item with `hi: { color, width, glow, glowA }` gets its own colored outline (a second ink pass)
 - 2026-12-21: Nue's R ring is Cameron's two new Midjourney rings (zapring1, zapring2), taking turns so it flickers as it expands
 - 2026-12-21: Ground marks multiply at their real grays now (Nue's E sting, Nue's R crater, Clobber's R crater). The picture was decoded to linear before multiplying, so mid grays came out near black. Fixed in the mul shader in gfx.js
