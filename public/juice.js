@@ -10,7 +10,7 @@ const LIST = [ // key, name, start, min, max, step, unit
   ['freeze', 'Freeze on hit', 35, 0, 150, 5, 'ms'], ['flash', 'White flash', 55, 0, 200, 5, 'ms'], ['flinch', 'Flinch', 100, 0, 300, 10, '%'], ['sparks', 'Sparks', 100, 0, 300, 10, '%'],
   ['trail', 'Arrow trail', 100, 0, 300, 10, '%'], ['recoil', 'Recoil when shooting', 100, 0, 300, 10, '%'], ['kill', 'Last hit burst', 100, 0, 300, 10, '%'], ['shake', 'Screen shake', 100, 0, 300, 10, '%'], ['numbers', 'Number size', 100, 50, 200, 10, '%'], ['steps', 'Running step speed', 100, 50, 170, 5, '%'], ['lean', 'Extra lean when running', 0, -10, 25, 1, 'deg'] ];
 /* Versions to choose between by playing, also on the effects page: key, name, [what it stands for, name on the button]. The first one is what everyone gets */
-const PICKS = [ ['run', 'Eon runs', [['run', 'Low sprint'], ['run2', 'Arms pumping'], ['run3', 'Recorded']]], ['snd', 'Eon sounds', [['', 'Sharp'], ['_b', 'Soft']]], ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
+const PICKS = [ ['areas', 'Show hit areas', [['', 'Off'], ['on', 'On']]] ];
 const P = Object.fromEntries(PICKS.map(([k, , of]) => [k, of[0][0]])); try { const k = JSON.parse(localStorage.picks || '{}'); for (const [n, , of] of PICKS) if (of.some(q => q[0] === k[n])) P[n] = k[n]; } catch {}
 /* the look picked for Eon's Q changes all of it, not only what flies */
 const pick = (k, v) => { const q = PICKS.find(q => q[0] === k); if (!q || !q[2].some(o => o[0] === v)) return; P[k] = v; try { localStorage.picks = JSON.stringify(P); } catch {} };

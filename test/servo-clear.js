@@ -15,7 +15,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [
 const zyx = r => mm(Rz(r[2] * RAD), mm(Ry(r[1] * RAD), Rx(r[0] * RAD)));
 
 /* the parts at rest, in model space, each as its faces (convex: every part is) */
-const rec = RIG.VERS.c.body(), names = Object.keys(rec.bones), rest = {};
+const rec = RIG.body(), names = Object.keys(rec.bones), rest = {};
 for (const n of names) { const b = rec.bones[n], p = b[0] == null ? [0, 0, 0] : rest[b[0]]; rest[n] = add(p, [b[1] || 0, b[2] || 0, b[3] || 0]); }
 const parts = rec.parts.map((p, id) => { const faces = [], R = zyx(p.rot || [0, 0, 0]), at = p.at || [0, 0, 0], bone = p.bone || 'root';
   SHAPES[p.s || 'box'](p, q => faces.push(q.map(v => add(add(mv(R, v), at), rest[bone])))); return { id, bone, c: p.c, link: !!p.link, faces }; });

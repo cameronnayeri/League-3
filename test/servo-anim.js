@@ -3,7 +3,6 @@
    node test/servo-anim.js */
 require('../public/servo.js');
 const A = globalThis.ServoAnim, RIG = globalThis.ServoRig, D = RIG.D, RAD = Math.PI / 180;
-const DEFAULT = A.ANIM.recoil; A.preset('a'); // the stage 2B checks below were written for A
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const fin = o => JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? (bad++, 'NaN') : v) && true;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -17,7 +16,7 @@ for (let i = 0; i < 4000; i++) { const r = k => { const x = Math.sin(i * 12.9898
   if (h < 75) continue; n++; // the muzzle in front of the turret: the arm never folds over backward
   const J = A.solve({ ...q, yaw: q.yaw + .3 }, g.muzzle, pitch, 100, -50, 0), back = A.rigOf({ ...q, ...J }, 100, -50, 0); worst = Math.max(worst, dist(back.muzzle, g.muzzle)); }
 ok(worst < .01, `IK puts the muzzle back where the pose had it, ${n} poses, worst ${worst.toExponential(1)} units`);
-const idle = RIG.VERS.c.poses.idle, J0 = A.solve(hull, RIG.rig(idle, 0, 0, 0, 0).muzzle, (idle.sh + idle.el + idle.wr) * RAD, 0, 0, 0);
+const idle = RIG.POSES.idle, J0 = A.solve(hull, RIG.rig(idle, 0, 0, 0, 0).muzzle, (idle.sh + idle.el + idle.wr) * RAD, 0, 0, 0);
 ok([J0.sh / RAD - 118, J0.el / RAD + 133, J0.wr / RAD - 19].every(v => Math.abs(v) < .01), `IK finds the approved idle angles 118, -133, 19 (got ${[J0.sh, J0.el, J0.wr].map(v => (v / RAD).toFixed(2))})`);
 
 /* 2. targets it cannot reach: far, on the axis, under the street, behind. Always finite and inside the limits */
@@ -123,34 +122,23 @@ function drive(plan, opt = {}) { const a = A.make('sw'), dt = opt.dt || 1 / 120,
 { const a = A.make('ik'), dt = 1 / 120; let worst = 0; for (let i = 0; i < 400; i++) { const t = i * dt, x = i < 200 ? 330 * t : 330 * 200 * dt; const o = A.step(a, { x, y: 0, z: 0, face: -Math.PI / 2, tgt: [900, 0, 95], lit: 6, sen: 0, t }, dt), d = o.dbg; if (d) worst = Math.max(worst, dist(o.rig.muzzle, d.aim)); }
   ok(worst < .5, `with the hull leaning, the muzzle is still exactly where the IK was asked (off by at most ${worst.toFixed(3)})`); }
 
-ok(DEFAULT === 'b' && A.PRESETS.a && A.PRESETS.c, `recoil B is the default, A and C are kept (default ${DEFAULT})`);
 /* the cleanup pass: recoil presets, Q and R heavier, kicks that never change once fired, E in and out, losing and switching targets */
-const ANIM0 = { ...A.ANIM };
-function kick(pre, o = {}) { Object.assign(A.ANIM, ANIM0); A.preset(pre); const a = A.make('k'), dt = o.dt || 1 / 240, rows = [];
+function kick(o = {}) { const a = A.make('k'), dt = o.dt || 1 / 240, rows = [];
   for (let i = 0; i * dt < 1.4; i++) { const t = i * dt; for (const f of o.at || [.5]) if (Math.abs(t - f) < dt / 2) A.fire(a, { ap: 0, t: { id: 1 }, mode: o.laser ? 'laser' : 'bolt', laser: o.laser, emp: o.emp ? 1 : 0, used: o.emp ? 6 : 0 }, t);
     const ev = o.everyAt && t > o.everyAt[0] ? o.everyAt[1] : .4; A.step(a, { x: 0, y: 0, z: 0, face: -Math.PI / 2, tgt: [600, 0, 95], lit: 6, every: ev, sen: o.laser ? 5 : 0, t }, dt);
     if (t >= .5 - 1e-9) rows.push({ t: t - .5, r: Math.hypot(...a.r), el: a.q.el, m: a.rig ? a.rig.muzzle : null }); }
   const at = ms => rows.find(x => x.t >= ms / 1000 - 1e-6).r, peak = Math.max(...rows.map(x => x.r)); return { rows, at, peak }; }
-{ const a = kick('a'), b = kick('b'), c = kick('c'), q = kick('a', { emp: 1 }), r = kick('a', { laser: 1 }), rq = kick('a', { laser: 1, emp: 1 }), cq = kick('c', { emp: 1, laser: 1 });
-  ok(Math.abs(a.peak - 17.1) < 1, `preset A is stage 2B's recoil: it peaks at ${a.peak.toFixed(1)} units`);
-  ok(b.peak > 2 * a.peak && b.at(400) < 1, `preset B is the old slider maximum: peaks at ${b.peak.toFixed(1)}, settled at 400 ms (${b.at(400).toFixed(2)})`);
-  const pk = c.rows.reduce((m, x) => x.r > m.r ? x : m);
-  ok(pk.t > .025 && pk.t < .055 && c.at(80) > .85 * c.peak && c.at(180) < .15 * c.peak && c.at(400) < .03 * c.peak,
-    `preset C: sharp kick to ${Math.round(pk.t * 1000)} ms, held at 80 ms (${(c.at(80) / c.peak * 100).toFixed(0)}%), back by 180 ms (${(c.at(180) / c.peak * 100).toFixed(0)}%), settled at 400 ms (${(c.at(400) / c.peak * 100).toFixed(1)}%)`);
-  const over = Math.max(...c.rows.filter(x => x.t > .17 && x.t < .26).map(x => x.r)); ok(over > .02 * c.peak && over < .2 * c.peak, `preset C overshoots a little between 180 and 240 ms (${(over / c.peak * 100).toFixed(0)}%)`);
-  ok(q.peak > 1.8 * a.peak && rq.peak > q.peak && r.peak > a.peak, `heavier in order: plain ${a.peak.toFixed(0)}, R ${r.peak.toFixed(0)}, Q ${q.peak.toFixed(0)}, R and Q ${rq.peak.toFixed(0)}`);
-  ok(Math.max(rq.peak, cq.peak) <= A.ANIM.kickMax + 1e-6, `the strongest kick stays under ${A.ANIM.kickMax} units (${cq.peak.toFixed(1)} in preset C with R and Q)`);
-  const el = k => k.rows[0].el - Math.min(...k.rows.map(x => x.el)); ok(el(q) > 1.5 * el(a), `Q folds the elbow more: ${(el(q) / RAD).toFixed(0)} degrees against ${(el(a) / RAD).toFixed(0)}`);
+{ const a = kick(), q = kick({ emp: 1 }), r = kick({ laser: 1 }), rq = kick({ laser: 1, emp: 1 });
+  ok(a.peak > 34 && a.at(400) < 1, `a basic attack kicks ${a.peak.toFixed(1)} units and is settled before the next shot, 400 ms (${a.at(400).toFixed(2)})`);
+  ok(q.peak > 1.25 * a.peak && rq.peak > q.peak && r.peak > a.peak, `heavier in order: plain ${a.peak.toFixed(0)}, R ${r.peak.toFixed(0)}, Q ${q.peak.toFixed(0)}, R and Q ${rq.peak.toFixed(0)}`);
+  ok(rq.peak <= A.ANIM.kickMax + 1e-6, `the strongest kick stays under ${A.ANIM.kickMax} units (${rq.peak.toFixed(1)} with R and Q)`);
+  const el = k => k.rows[0].el - Math.min(...k.rows.map(x => x.el)); ok(el(q) > 1.3 * el(a), `Q folds the elbow more: ${(el(q) / RAD).toFixed(0)} degrees against ${(el(a) / RAD).toFixed(0)}`);
   ok(q.at(400) < 3 && rq.at(400) < 3, `Q recovers before the next shot at full speed (400 ms): ${q.at(400).toFixed(2)} and ${rq.at(400).toFixed(2)} units left`); }
-{ const b = kick('b'), sn = kick('s'), pk = sn.rows.reduce((m, x) => x.r > m.r ? x : m), bp = b.rows.reduce((m, x) => x.r > m.r ? x : m), over = Math.max(...sn.rows.filter(x => x.t > .16 && x.t < .3).map(x => x.r));
-  ok(A.PRESETS.s && pk.t >= .02 && pk.t <= .036 && Math.abs(pk.r - bp.r) < .06 * bp.r && sn.at(150) < .15 * pk.r && over < .1 * pk.r && sn.at(390) < .03 * pk.r,
-    `preset B snap: peaks at ${Math.round(pk.t * 1000)} ms (B at ${Math.round(bp.t * 1000)} ms), ${pk.r.toFixed(1)} units against B's ${bp.r.toFixed(1)}, ${(sn.at(150) / pk.r * 100).toFixed(0)}% left at 150 ms, settle at most ${(over / pk.r * 100).toFixed(0)}%, settled before the next shot`); }
-{ const x = kick('b'), y = kick('b', { everyAt: [.52, .2] }); let d = 0; x.rows.forEach((p, i) => d = Math.max(d, Math.abs(p.r - y.rows[i].r)));
+{ const x = kick(), y = kick({ everyAt: [.52, .2] }); let d = 0; x.rows.forEach((p, i) => d = Math.max(d, Math.abs(p.r - y.rows[i].r)));
   ok(d < 1e-9, `a kick already moving never changes when his attack speed does (the old maximum's glitch): differs by ${d.toExponential(1)}`); }
-for (const pre of ['a', 'b', 'c', 's']) { const s = [1 / 30, 1 / 60, 1 / 120].map(dt => kick(pre, { dt, at: [.5, .9] })); let d = 0;
+{ const s = [1 / 30, 1 / 60, 1 / 120].map(dt => kick({ dt, at: [.5, .9] })); let d = 0;
   for (const ms of [1, 2, 3, 6, 9, 13, 15, 21].map(k => k * 1000 / 30)) d = Math.max(d, ...s.map(k => Math.abs(k.at(ms) - s[2].at(ms))));
-  ok(d < 1.5, `preset ${pre.toUpperCase()}: the same kick at 30, 60 and 120 pictures a second, apart by at most ${d.toFixed(2)}`); }
-Object.assign(A.ANIM, ANIM0);
+  ok(d < 1.5, `the same kick at 30, 60 and 120 pictures a second, apart by at most ${d.toFixed(2)}`); }
 /* E: the wind up unfolds into the exact start of the sweep, and leaving it carries on smoothly */
 { const a = A.make('e'), dt = 1 / 60, g0 = 1.1, d = .2, T = .4; let prev = null, jump = 0, atStart = null, first = null;
   for (let i = 0; i < 120; i++) { const t = i * dt, tw = t - .3, ts = tw - d; const windE = tw >= 0 && ts < 0 ? { g: g0, k: tw / d } : null, sweep = ts >= 0 && ts < T ? { g: g0 + Math.PI * 2 * ts / T } : null;
@@ -175,7 +163,7 @@ Object.assign(A.ANIM, ANIM0);
   for (let i = 0; i < 120; i++) { const t = i * dt; if (i === 30) A.charge(a, .35, t); if (i === 51) A.release(a, t);
     A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: [600, 0, 95], lit: 3, sen: 0, t }, dt); const r = Math.hypot(...a.r);
     if (i === 50) back = r; if (i === 119) after = r; if (prev) jump = Math.max(jump, Math.abs(r - prev)); prev = r; }
-  ok(back > 10 && after < 1 && jump < 20, `W (a kick moves up to 20 a frame): drawn back ${back.toFixed(1)} units at release, ${after.toFixed(2)} left a second later, at most ${jump.toFixed(1)} a frame`); }
+  ok(back > 10 && after < 1 && jump < 30, `W (a kick moves up to 30 a frame): drawn back ${back.toFixed(1)} units at release, ${after.toFixed(2)} left a second later, at most ${jump.toFixed(1)} a frame`); }
 
 /* close range (stage 2B.2): a target walking straight through him. Near, the barrel looks steeply down at it and aims true; joints stay inside their limits,
    nothing jumps between frames when no shot fires, and far away the pose is the one it always was */
