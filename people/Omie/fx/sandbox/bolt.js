@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const BOLT = { // the sliders, with their starting values
-  resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
+  oval: 0, ovalMiddle: .6, ovalPoint: .7, resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
   darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
@@ -17,6 +17,7 @@ uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar, uMeet;
 varying float vViewZ; varying vec2 vUv;
 uniform sampler2D uStrip, uNoiseB;
 uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uQuadW, uPad, uDeath, uMorph, uMorphSize, uMorphSpeed;
+uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
 uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour;
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
@@ -25,7 +26,11 @@ float halfWidth(float x) {
   float j = 1.0 - uCapLen;                                   // where the cap meets the tail
   float cap = x >= j ? uHeadW * sqrt((1.0 - x) / uCapLen) : uHeadW * (1.0 - smoothstep(0.0, uCapLen * 0.5, j - x));
   float tail = uTailW * pow(clamp(x / j, 0.0, 1.0), uTaper);
-  return smax(cap, tail, uHeadW * 0.25);
+  float old = smax(cap, tail, uHeadW * 0.25);
+  /* the oval: one football shape over the whole length, widest at "middle", pointier with "point" */
+  float t = x < uOvalMid ? (uOvalMid - x) / uOvalMid : (x - uOvalMid) / (1.0 - uOvalMid);
+  float oval = uHeadW * pow(max(0.0, 1.0 - t * t), uOvalPoint);
+  return mix(old, oval, uOval);
 }
 void main() {
   float x = (vUv.x - uPad) / (1.0 - 2.0 * uPad), y = (vUv.y * 2.0 - 1.0) * uQuadW;
@@ -55,7 +60,7 @@ void main() {
   gl_FragColor = vec4((col * alpha + glow) * fade, alpha * fade); // premultiplied: colour times alpha, plus glow on top
 }`;
 
-export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
+export const PICTURES = ['Strip1', 'Strip2', 'Strip3', 'Strip4', 'Noise1', 'Noise2', 'Noise3', 'Noise4', 'Aura', 'Aura_2'];
 export async function makeBolt() {
   const lib = await (await fetch('/fx-sandbox/toolkit.glsl', { cache: 'no-store' })).text(), load = new THREE.TextureLoader();
   let bust = 0; const got = {}, tex = n => got[n] || (got[n] = (t => (t.wrapS = t.wrapT = THREE.RepeatWrapping, t))(load.load('/fx-sandbox/q/tex/' + n + '.png' + (bust ? '?v=' + bust : ''))));
@@ -63,7 +68,7 @@ export async function makeBolt() {
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
     uStrip: { value: null }, uNoiseB: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot'.split(' ').map(k => [k, { value: 0 }])),
     ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
@@ -73,7 +78,7 @@ export async function makeBolt() {
   function place(B, at, age, death, camera, t) {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
-      uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
+      uOval: B.oval, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
       uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot };
     for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2');
     U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour);

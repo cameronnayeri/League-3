@@ -12,10 +12,10 @@ W, H = 2048, 512
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # each strip: random seed, and how big its three vortices are (radius in pixels)
-STRIPS = {1: (11, (150, 105, 70)), 2: (23, (190, 120, 85)), 3: (37, (125, 95, 60))}
+STRIPS = {1: (11, (150, 105, 70), 1), 2: (23, (190, 120, 85), 1), 3: (37, (125, 95, 60), 1), 4: (51, (230, 170, 120), 2.2)}  # last: how big the eye holes are
 
 
-def make(seed, sizes):
+def make(seed, sizes, eyes=1):
     rnd = random.Random(seed)
     # three bands: centre (part of the height), thickness (pixels), brightness, and a gentle wave that tiles (whole waves across the width)
     bands = []
@@ -50,7 +50,7 @@ def make(seed, sizes):
             for cx, cy, r, _, tilt in vort:
                 dx, dy = wrap(px - cx), py - cy
                 ex, ey = dx * math.cos(tilt) + dy * math.sin(tilt), -dx * math.sin(tilt) + dy * math.cos(tilt)
-                v *= 1.0 - 0.95 * math.exp(-((ex / (r * 0.5)) ** 2 + (ey / (r * 0.2)) ** 2))
+                v *= 1.0 - 0.95 * math.exp(-((ex / (r * 0.5 * eyes)) ** 2 + (ey / (r * 0.2 * eyes)) ** 2))
             # top and bottom 15% fade to black
             f = py / (H - 1)
             v *= smooth(f / 0.15) * smooth((1 - f) / 0.15)
@@ -92,6 +92,6 @@ def save(img, path):
 
 if __name__ == '__main__':
     for k in ([int(a) for a in sys.argv[1:]] or STRIPS):
-        seed, sizes = STRIPS[k]
-        save(make(seed, sizes), os.path.join(HERE, 'tex', 'Strip%d.png' % k))
+        seed, sizes, eyes = STRIPS[k]
+        save(make(seed, sizes, eyes), os.path.join(HERE, 'tex', 'Strip%d.png' % k))
         print('tex/Strip%d.png' % k)
