@@ -136,6 +136,8 @@ const SV = {
   /* stage 3C, Q: armed glow, the fan (share of the distance, most units, a single round's share, lift in the middle), each round (half thickness, white-hot length, tail),
      their brightness (and how much each extra round dims all of them), a Q with nothing in it, the shared muzzle flash per round, the impact per round, its time and most fragments */
   qArmGlow: .4, qFan: .26, qFanMax: 150, qFanOne: .3, qLift: .25, qHalf: 3.6, qCore: 24, qTail: 74, qBright: 1, qDim: .07, qZero: .6, qMuzzlePer: .12, qHitPer: .13, qHitTime: .23, qFragMax: 8,
+    /* close range spotlight (stage 2B.2): radius, while tracking, extra at six emitters, extra just after a shot, and how long that lasts */
+    spotR: 44, spotTrack: .05, spotLit: .05, spotShot: .14, spotFire: .16,
   core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
 };

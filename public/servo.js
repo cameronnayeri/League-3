@@ -231,6 +231,9 @@ const ANIM = {
   rDrop: 6, rBrace: .4,                      // R: how far the hull sinks, and the share of its lean it keeps (braced)
   combatHz: 1.4, hold: 2.6,                  // blend into combat, and seconds he keeps tracking after the last shot
   idleHz: 3.2,                               // idle glances
+  /* close range (stage 2B.2): inside closeFar the arm rises and looks down at the target, fully by closeNear. The barrel tips from closeMax to closeMin degrees below level,
+     the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, and under yawHold the aim keeps its last turn */
+  closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: .45, yawHold: 40, closeSpare: 14,
 };
 /* recoil presets. A is stage 2B's, B the slider's old maximum made clean, C a shaped mechanical kick: sharp back, held, quick return, a small overshoot */
 const PRESETS = {
@@ -239,6 +242,7 @@ const PRESETS = {
   s: { kick: 39, kickUp: .3, kickSide: .1, kickPitch: 9, kickZeta: .5, settle: .55, kickIn: .1, kickRise: .03, kickHold: 0, kickBack: .14, kickOver: .05 }, // B snap: B's peak, reached in 30 ms at any attack speed, a firm return and a 5 percent settle
   c: { kick: 34, kickUp: .25, kickSide: .08, kickPitch: 10, kickZeta: .5, settle: .55, kickIn: .35, kickRise: .04, kickHold: .04, kickBack: .1, kickOver: .1 },
 };
+const smooth = (e0, e1, x) => { const t = cl((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2, wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + TAU - Math.PI : a - Math.PI; }, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => v < a ? a : v > b ? b : v;
 /* a damped spring, solved exactly for one step, so it moves the same at any frame rate. x is the distance from where it wants to be, v its speed */
 function spr(x, v, hz, z, dt) {
@@ -269,10 +273,19 @@ function rigOf(q, x, y, z, v = SR.use) { const FACE = VERS[v].face, c = chain(q,
 /* plane coordinates of a held pose: how far forward and up from the shoulder the muzzle is, and the barrel's angle */
 const hvOf = (sh, el, wr, L1 = D.upper, L2 = D.fore) => { const a1 = sh * RAD, a2 = a1 + el * RAD, a3 = a2 + wr * RAD; return { h: L1 * Math.cos(a1) + L2 * Math.cos(a2) + D.head * Math.cos(a3), v: L1 * Math.sin(a1) + L2 * Math.sin(a2) + D.head * Math.sin(a3), p: a3 }; };
 const RELAX = hvOf(118, -133, 19), READY0 = hvOf(100, -120, 20), READY6 = hvOf(74, -102, 28), LOW = hvOf(34, -70, 40);
-const LIM = { sh: [-25 * RAD, 165 * RAD], el: [-172 * RAD, -6 * RAD], wr: [-95 * RAD, 95 * RAD] };
+const LIM = { sh: [-25 * RAD, 165 * RAD], el: [-172 * RAD, -6 * RAD], wr: [-112 * RAD, 95 * RAD] }; // the wrist folds down further than up: the head can look straight down at a target under the raised arm (stage 2B.2)
 /* IK. M: where the muzzle should be, in the world. pitch: the barrel's angle up from level. q: the hull (hd, pitch, roll, drop) and the last turret turn.
    The turret turns to face M, then the wrist is put 88 behind M along the barrel and the two links reach it with the elbow folded up, as in idle.
    Out of reach: the wrist is pulled back into reach (the muzzle stops short). Too close to the turret's axis: pushed out, so the turn never spins */
+/* close range: where the muzzle hovers over a target hT forward and vT up from the shoulder. The steepest barrel (from ph toward closeMax) and then the
+   longest stand-off along it (closeStand down to closeStand0) that the two links reach with every joint inside its limits, closeSpare degrees kept for recoil */
+function hover(hT, vT, ph, L1, L2) { const A = ANIM, sp = A.closeSpare * RAD, far = L1 + L2 - 1, near = Math.abs(L1 - L2) + 45;
+  for (let p = ph; p >= A.closeMax * RAD - 1e-6; p -= 3 * RAD) { const c = Math.cos(p), sn = Math.sin(p);
+    for (let st = A.closeStand; st >= A.closeStand0; st -= 5) { const h = Math.max(70, hT - st * c), v = vT + st * sn, wx = h - D.head * c, wz = v + D.head * sn, d = Math.hypot(wx, wz);
+      if (d > far || d < near) continue; const el = -Math.acos(cl((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1)); if (el < LIM.el[0] + sp || el > LIM.el[1] - sp) continue;
+      const sh = Math.atan2(wz, wx) - Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el)), wr = -p - sh - el;
+      if (sh < LIM.sh[0] + sp || sh > LIM.sh[1] - sp || wr < LIM.wr[0] + sp || wr > LIM.wr[1] - sp) continue; return { h, v, p: -p, st }; } }
+  return null; }
 function solve(q, M, pitch, x, y, z) {
   const c = chain({ ...q, yaw: 0, sh: 0, el: 0, wr: 0 }, x, y, z), p = tv(c.root.R, [M[0] - c.root.t[0], M[1] - c.root.t[1], M[2] - c.root.t[2]]);
   let h = Math.hypot(p[0], p[1]), yaw = q.yaw;
@@ -363,7 +376,10 @@ function step(a, I, dt) {
   const zS = I.z + drop + D.shoulder, idleYaw = a.tY + a.look * RAD;
   /* where the head aims, as one angle that only ever turns the short way. On a target it follows it exactly; switching it swings over with a small settle.
      When the target is gone it keeps the last aim a moment, then turns back to where he goes, round the side */
-  const tY = I.tgt ? Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y) : null; if (tY != null) { a.lastAim = tY; a.lostT = 0; } else a.lostT += dt;
+  /* close range: how near the target is across the street, as a smooth weight. Right on top of him the turn has no direction, so it keeps the last one */
+  const dT = I.tgt ? Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) : 1e9, cwT = I.tgt ? 1 - smooth(A.closeNear, A.closeFar, dT) : 0;
+  [a.cw, a.cwV] = spr((a.cw || 0) - cwT, a.cwV || 0, A.closeHz, 1, dt); a.cw += cwT; const cw = cl(a.cw, 0, 1) * c * (1 - (1 - A.closeR) * rw);
+  const tY = I.tgt ? (dT < A.yawHold && a.lastAim != null ? a.lastAim : Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y)) : null; if (tY != null) { a.lastAim = tY; a.lostT = 0; } else a.lostT += dt;
   const keep = tY == null && a.lastAim != null && a.lostT < A.retain, want = tY != null ? tY : keep ? a.lastAim : idleYaw, held = tY != null || keep;
   if (a.aimY == null) a.aimY = want; { const jump = a.wantPrev == null || Math.abs(wrapA(want - a.wantPrev)) > .25 || held !== a.heldPrev, vt = !jump && dt > 0 ? wrapA(want - a.wantPrev) / dt : 0; let e;
     [e, a.aimYV] = sprM(wrapA(a.aimY - (want - vt * dt)), a.aimYV, vt, held ? A.switchHz : A.returnHz, held ? A.switchZeta : 1, dt);
@@ -372,8 +388,12 @@ function step(a, I, dt) {
     if (Math.abs(step) > most) { a.aimY = wrapA(a.aimY + Math.sign(step) * most); a.aimYV = Math.sign(step) * (top + Math.abs(vt)); } else a.aimY = wrapA(want + e);
     a.wantPrev = want; a.heldPrev = held; }
   const yawW = a.aimY;
+  /* close range: the muzzle hovers over the target and looks down at its torso, like a lamp leaning over its subject. The nearer, the steeper, almost straight down at point blank.
+     From the barrel's angle and the stand-off, the muzzle's spot follows; solve() then puts the wrist the head's length behind it */
+  if (cw > 1e-4) { const f = hover(dT, I.tgt[2] - A.closeLow - zS, mix(A.closeMax, A.closeMin, 1 - smooth(A.closeNear * .5, A.closeFar, dT)) * RAD, q.up, q.fo); if (f) { h = mix(h, f.h, cw); v = mix(v, f.v, cw); } }
   const u = [-Math.sin(yawW), Math.cos(yawW)], Pw = [I.x + u[0] * h, I.y + u[1] * h, zS + v];
-  let pitch = mix(relax.p, LOW.p, rw); if (I.tgt) { const dh = Math.hypot(I.tgt[0] - Pw[0], I.tgt[1] - Pw[1]), ap = Math.atan2(I.tgt[2] - Pw[2], Math.max(60, dh)); pitch = mix(pitch, cl(ap, -.6, .5), c); }
+  let pitch = mix(relax.p, LOW.p, rw); if (I.tgt) { const Tz = I.tgt[2] - A.closeLow * cw, da = (I.tgt[0] - Pw[0]) * u[0] + (I.tgt[1] - Pw[1]) * u[1], dh = Math.hypot(I.tgt[0] - Pw[0], I.tgt[1] - Pw[1]), ap = Math.atan2(Tz - Pw[2], Math.max(mix(60, 6, cw), mix(dh, da, cw))); pitch = mix(pitch, cl(ap, mix(-.6, -A.closeMin * RAD, cw), .5), c); }
+  a.close = cw; // for the effects: how much he is looking down at a target right now
   /* the muzzle point, held in the world by springs: along the aim and up and down it is soft (the chicken head), sideways tighter so the aim stays true */
   if (!a.P) { a.P = Pw.slice(); a.PV = Z3(); }
   if (!A.stab) { a.P = Pw.slice(); a.PV = Z3(); }
@@ -382,6 +402,8 @@ function step(a, I, dt) {
     const n = Math.hypot(er, el, ez); if (n > A.stabMax) { const s = A.stabMax / n; er *= s; el *= s; ez *= s; }
     a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez]; a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz]; }
   a.Pw0 = Pw;
+  /* close up, the barrel aims from where the muzzle really is after its springs, not where it wants to be: small offsets are big angles there */
+  if (I.tgt && cw > 1e-4) { const Tz = I.tgt[2] - A.closeLow * cw, da = (I.tgt[0] - a.P[0]) * u[0] + (I.tgt[1] - a.P[1]) * u[1], ap = cl(Math.atan2(Tz - a.P[2], Math.max(6, da)), -A.closeMin * RAD, .5); pitch = mix(pitch, ap, cw); }
   recoil(a, I, dt, u, rw);
   const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
   /* follow through after E: the difference from the last swept pose, and its speed, fade out on a spring */

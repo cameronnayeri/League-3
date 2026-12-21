@@ -75,11 +75,12 @@ function stub(u, x, y, z, s, look, scale, items) {
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
+  if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 const svShots = new Map();
-function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = state(u), normal = e.mode === 'bolt' && !e.emp, tid = e.t && e.t.id != null ? e.t.id : e.t;
+function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = state(u); s.spotT = NOW; const normal = e.mode === 'bolt' && !e.emp, tid = e.t && e.t.id != null ? e.t.id : e.t;
   const qShot = e.mode === 'bolt' && e.emp, n = Math.max(0, Math.min(6, e.used || 0)), R0 = s.rig && s.rig.ap && s.rig.ring ? s.rig : null; // Q's strong shot: every lens it used, where it is before the kick
   const qPend = f => { const L = n && R0 ? R0.ap.slice(0, n).map(a => [a.x, a.y, a.z]) : f ? [[f.x, f.y, f.z]] : [], C = R0 ? R0.ring.slice() : f ? [f.x, f.y, f.z] : [e.x, e.y, 112], d = R0 ? R0.dir.slice() : [e.dx || 1, e.dy || 0, 0];
     svPendQ.push({ by: u.id, t: NOW, L, C, n, spawn: { x: e.x, y: e.y } }); if (s.pv) s.pv.qf = { t: NOW, n }; s.qMuz = { t: NOW, n, L: n ? L : [], C, d }; svLog('qfire', n); };
@@ -107,6 +108,12 @@ function svLensFx(u, s, r, lit) { const F = s.fire, X = Vfx.SV; let sel = -1, st
 const svSee = d => Math.min(1, Math.max(0, (-d[1] * Math.cos(PITCH) + d[2] * Math.sin(PITCH) + .05) / .35)); // how much a direction faces the camera: the effects layer has no depth, so anything at the lenses fades as they turn away
 /* every lens's state this picture. Lenses come online with a flash, go a little brighter at 4 and 5, surge together once on reaching 6, power down one by one when the emitters run out,
    and stay armed (near white) while Q waits. Q's lenses discharge together when the strong shot leaves; if Q runs out unused they power down together */
+/* close range (stage 2B.2): while the head looks steeply down at a target, a small cyan pool where the barrel meets the street, like a lamp over its subject.
+   Faint while tracking, brighter with emitters and for a moment after each shot. No cone and no line, only light on the ground */
+function svSpot(s, r, lit) { const X = Vfx.SV, c = s.sa.close || 0, dz = -r.dir[2]; if (c < .02 || dz < .45 || !s.sa.tgt) return;
+  const steep = Math.min(1, (dz - .45) / .45), k = c * steep * steep, t = Math.min(320, Math.max(0, r.ring[2] / dz)), x = r.ring[0] + r.dir[0] * t, y = r.ring[1] + r.dir[1] * t;
+  const f = s.spotT != null ? Math.max(0, 1 - (NOW - s.spotT) / X.spotFire) : 0, a = k * (X.spotTrack + X.spotLit * lit / 6 + X.spotShot * f * f);
+  if (a > .003) svLights.push({ x, y, r: X.spotR * (1 + .15 * f), a }); }
 function svPassive(u, s, r, lit, sel, st) { const X = Vfx.SV, e = Math.max(0, Math.min(6, lit | 0)), armed = !!u.ovArm && !(u.sen > 0);
   const P = s.pv || (s.pv = { em: e, arm: false, on: Array(6).fill(-9), off: Array(6).fill(-9), full: -9, armT: -9, armN: 0, qf: null });
   if (e > P.em) { for (let i = P.em; i < e; i++) P.on[i] = NOW; if (e === 6) { P.full = NOW; svLog('full'); } }
@@ -364,7 +371,7 @@ function frame(o) { NOW += o.dt; svLights = []; UNITS = new Map(o.units.map(u =>
   puffing(dt, items);
   for (const c of o.coins) { const k = clamp(c.t / c.fly, 0, 1); items.push({ model: shape('coin'), x: c.x0 + (c.x - c.x0) * k, y: c.y0 + (c.y - c.y0) * k, z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60), face: T * 11 + c.x, scale: c.big ? .8 : .6, ink: { width: 1.6, color: '#1c1424' } }); } looting(o, items);
   for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const q = Math.max(0, 1 - 5 * dt); s.vx *= q; s.vy *= q; s.vz *= q; } sparks = sparks.filter(s => s.t < s.life); for (const s of sparks) items.push({ model: STAR[s.team], x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)), pick: false });
-  FX.step(dt); const H = cv.clientHeight; R.frame({ cam: { target: [o.cam.x - o.shake[0] * o.dist / o.F, o.cam.y + o.shake[1] * o.dist / o.F, 0], yaw: 0, pitch: PITCH, dist: o.dist, fov: 2 * Math.atan(H / 2 / o.F) / RAD }, items, sky: '#1a2230', shadowAt: [o.cam.x, o.cam.y, 0], shadowSize: 1500, light: look.lit ? 'lit' : 'flat', mood: look.mood, after: camera => VX.draw(camera, dt), cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null }); }
+  FX.step(dt); const H = cv.clientHeight; R.frame({ cam: { target: [o.cam.x - o.shake[0] * o.dist / o.F, o.cam.y + o.shake[1] * o.dist / o.F, 0], yaw: window.CAPCAM ? CAPCAM.yaw : 0, pitch: window.CAPCAM ? CAPCAM.pitch : PITCH, dist: o.dist * (window.CAPCAM ? CAPCAM.dist || 1 : 1), /* CAPCAM: capture only, a side view for reviews */ fov: 2 * Math.atan(H / 2 / o.F) / RAD }, items, sky: '#1a2230', shadowAt: [o.cam.x, o.cam.y, 0], shadowSize: 1500, light: look.lit ? 'lit' : 'flat', mood: look.mood, after: camera => VX.draw(camera, dt), cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null }); }
 /* the home screen: everyone waits in the bathhouse (bath.js). The camera goes to the picked one, who takes a step forward */
 let bath = null, bathT = 0, slideTo = 0, slow = 0, slowN = 0; const FRONT = -88, BACK = 102, spot = {}, still = matchMedia('(prefers-reduced-motion:reduce)');
 function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (!bath) bath = Bath.build(R, { Geo, hex, rng, pool: TX.pool }); const calm = still.matches /* a computer set to less motion: only the camera stops swaying, people still walk and the fog still drifts */, T = bathT += dt; if (!bath.thin && T > 2) { slow += dt; if (++slowN === 60) { if (slow > 60 * .03) bath.thin = true; slow = slowN = 0; } }

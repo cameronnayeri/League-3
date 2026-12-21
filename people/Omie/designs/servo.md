@@ -303,3 +303,18 @@ Drawing only. Read from the real rules: `em` (emitters lit), `emA`, `ovArm` and 
 - **Q's impact**: one impact, bigger with each emitter used (13 percent each), lasting 230 ms, with more and bigger fragments and a brief light on the street.
 - **Unchanged**: R's lasers and Q in R (the beam), W and E.
 - **Workshop scenes**: Overload: Q with 0, 1, 3 or 6 emitters; Q waits and runs out; Q up close; Q from behind. Passive: ramp, Q at six, walk off; and the passive at 0, 3 and 6, front and from behind.
+
+## Close range aiming (stage 2B.2)
+
+Drawing only, in `step()` in servo.js. Numbers are the `close...` lines in `ANIM`.
+
+- **The pose**: inside 300 units (fully by about 80) he looms over the target like an inspection lamp: elbow up, head above the target, barrel pitched down at its torso (30 below the usual aim point). The nearer, the steeper, up to 84 degrees down.
+- **How it is solved**: `hover()` picks the barrel angle first and the stand-off along it second. It starts from the steepest angle wanted for that distance and the longest stand-off (120), and takes the first pair the two links reach with every joint at least 14 degrees inside its limits (room for recoil). If none fits, the barrel tilts less. The muzzle point and angle then go to the same `solve()` as always, which puts the wrist the head's length behind the muzzle. Close up, the barrel aims from where the muzzle really is after its springs, because small offsets are big angles there.
+- **Why it starts at 300, not 40 percent of range (190)**: the approved ready pose holds the muzzle about 200 in front of the turret, so at 190 to 260 it was already past the target and aiming away. A blend that starts at 300 fixes that band too.
+- **Wrist limit**: it folds down to 112 degrees now (was 95). At 95 the head could not look down from above the target. Checked from the side: the head clears the forearm.
+- **Right on top of him**: within 40 units the turret keeps its last turn, so the aim never spins. A target that walks out behind him gets the normal switch: the turret swings round at its top speed.
+- **Recoil**: unchanged. It was already along the real barrel, so a downward shot pushes the head up and back toward the shoulder. With the arm nearly straight, the elbow takes most of it.
+- **R**: keeps 45 percent of the close pose (`closeR`), so the low R stance stays.
+- **Light**: a small cyan pool where the barrel meets the street, only while he looks steeply down at a target. Faint while tracking, brighter with emitters and for 160 ms after each shot (`spot...` in `Vfx.SV`).
+- **Tests**: test/servo-anim.js walks a target straight through him: at least 75 degrees down, aim within 16 degrees between 70 and 160, joints inside limits and at most 6 degrees a frame, and the usual shallow angle far away.
+- **Workshop**: Close range: target walks through him; target crosses in front; Q, then R, up close.

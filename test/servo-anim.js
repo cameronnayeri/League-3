@@ -177,4 +177,18 @@ Object.assign(A.ANIM, ANIM0);
     if (i === 50) back = r; if (i === 119) after = r; if (prev) jump = Math.max(jump, Math.abs(r - prev)); prev = r; }
   ok(back > 10 && after < 1 && jump < 20, `W (a kick moves up to 20 a frame): drawn back ${back.toFixed(1)} units at release, ${after.toFixed(2)} left a second later, at most ${jump.toFixed(1)} a frame`); }
 
+/* close range (stage 2B.2): a target walking straight through him. Near, the barrel looks steeply down at it and aims true; joints stay inside their limits,
+   nothing jumps between frames when no shot fires, and far away the pose is the one it always was */
+{ const a = A.make('close'), L = A.LIM; let steep = 0, err = 0, inside = true, jump = 0, prev = null, farPitch = null;
+  for (let i = 0; i <= 720; i++) { const t = i / 60, y = 450 - 900 * t / 12, x = 25 * Math.sin(t * 1.3), D2 = Math.hypot(x, y);
+    A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: [x, y, 95], lit: 6, sen: 0, t, every: .4 }, 1 / 60); const q = a.q, r = a.rig, d = r.dir, m = r.muzzle;
+    if (!(q.sh >= L.sh[0] - 1e-9 && q.sh <= L.sh[1] + 1e-9 && q.el >= L.el[0] - 1e-9 && q.el <= L.el[1] + 1e-9 && q.wr >= L.wr[0] - 1e-9 && q.wr <= L.wr[1] + 1e-9)) inside = false;
+    if (prev) for (const k of ['sh', 'el', 'wr']) jump = Math.max(jump, Math.abs(q[k] - prev[k])); prev = { ...q };
+    if (D2 > 70 && D2 < 160 && y > 0) { steep = Math.max(steep, -Math.asin(d[2]) / RAD); const T = [x - m[0], y - m[1], 95 - 30 - m[2]], n = Math.hypot(...T); err = Math.max(err, Math.acos(Math.min(1, (d[0] * T[0] + d[1] * T[1] + d[2] * T[2]) / n)) / RAD); }
+    if (i === 60) farPitch = -Math.asin(d[2]) / RAD; }
+  ok(steep > 75, `close up the barrel looks down at the target: ${steep.toFixed(0)} degrees below level at most`);
+  ok(err < 16, `between 70 and 160 away it aims at the target's torso within 16 degrees (worst ${err.toFixed(1)})`);
+  ok(inside && jump < 6 * RAD, `walking through him every joint stays inside its limits and moves at most 6 degrees a frame (${(jump / RAD).toFixed(1)})`);
+  ok(farPitch < 20, `375 away the barrel keeps its usual shallow angle (${farPitch.toFixed(0)} degrees down)`); }
+
 console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
