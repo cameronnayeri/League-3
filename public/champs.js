@@ -167,7 +167,7 @@ add('nue', { name: 'Nue', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 10
     /* a crouch where he stands, then up into the sky where nothing can touch him, a moment at the top, and down as a bolt. The circle on the street shows where */
     r(u, c) { const K = k(u), a = aim(u, c), p = at(u, c, K.rLen); u.fx = a[0]; u.fy = a[1]; move(u, 'skyfall', K.rWind + K.rFall); show(u, 'charge', { v: 'none' }); zone(u, null, p.x, p.y, K.rWide, K.rWind + K.rFall, {});
       cast(u, a, K.rWind, () => { u.inv = K.rFall; show(u, 'rise', { v: 'none' }); jump(u, () => p, K.rFall, K.rHigh, () => { u.inv = 0; show(u, 'thunder', { v: 'blast', x: u.x, y: u.y, r: K.rWide, tint: '#9fd8ff' }); hits(u, u.x, u.y, K.rWide, t => { damage(u, t, dm(u, 'r'), { spell: 1 }); stun(t, K.rStun); }); }, SKY); }); u.cast.big = 1; } }; },
-  snd: { swing: 'slap' }, plan: ['blade', 'boots', 'heart', 'fang', 'vest', 'blade'], ai: { q: ['at', 600, 0, .25, .7], e: ['at', 420, 0, .4], w: ['at', 280], r: ['at', 700, 0, 1.3, 1, 'low'] },
+  snd: { swing: 'nattack' }, plan: ['blade', 'boots', 'heart', 'fang', 'vest', 'blade'], ai: { q: ['at', 600, 0, .25, .7], e: ['at', 420, 0, .4], w: ['at', 280], r: ['at', 700, 0, 1.3, 1, 'low'] },
   look: { attack: ['attack', 'attack2'] } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };

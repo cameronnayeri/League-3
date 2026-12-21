@@ -1,5 +1,5 @@
 """Champion sounds. Trims, levels and packs Cameron's ElevenLabs takes into public/assets/<champ>.sfx.
-Run: python3 sfx.py (Smokey), python3 sfx.py clobber, python3 sfx.py ui for gold, dying and coming back,
+Run: python3 sfx.py (Smokey), python3 sfx.py clobber, python3 sfx.py nue, python3 sfx.py ui for gold, dying and coming back,
 or python3 sfx.py game for match sounds (towers, monsters, shop, level up, summoner spells).
 Sounds already in a pack that have no take in the folder stay as they are, so one new take can be added on its own.
 
@@ -46,6 +46,7 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
     'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
     'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
+    'nue': lambda n: -7 if n.startswith('thunder') else -9 if n.startswith(('bite', 'sting')) else -13 if n.startswith(('coil', 'charge')) else -11 if n.startswith(('attack', 'rise')) else -10,
     'ui': lambda n: -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
     'game': lambda n: -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms

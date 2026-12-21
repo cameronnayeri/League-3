@@ -73,6 +73,8 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 
 ## Nue's files
 
+- Sounds: `public/assets/nue.sfx`, packed by `python3 sfx.py nue` from `people/Cameron/art/nue/sfx/` (kept off GitHub). In `sound.js` they are `nattack`, `ncoil`, `nrush`, `nbite`, `ncharge`, `nrise`, `nthunder`. `NUE` in `game.js` turns his show sounds into these names. Skid, screech and E slam are still the made sounds; their takes are being picked. The ElevenLabs flow is called League 3 - Nue sounds.
+
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
 - `rig.py` also raises his face (`FACE_UP`), cuts off the old lumpy tail and puts a smooth tube of even thickness in its place (`TAIL_R`), and adds the anime spikes down his head and back (`SPIKES`: where, which way, how long, which bone). `paint.py` paints patches into empty corners of the texture for them: cream fur for the tail and `heat` for the spikes, which is plain fur color now (the old glowing tips are noted in `paint.py` if they come back).
 - The raw Tripo export is on nobody's GitHub. To build him again, put it in `people/Cameron/art/nue/` as `monkey.fbx`, with its `.fbm` texture folder next to it.
@@ -92,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue has his first recorded sounds (Cameron's picks): basic attack (two takes), Q wind up, dash and bite, R charge, leap and landing. They have their own names (`nattack`, `ncoil` and so on, `NUE` in `game.js`) so his dash and screech are not the summoner spell and the boss roar. Clobber's R punches are two new anime smacks (flurry3, flurry4)
 - 2026-12-21: The Practice alone button at the bottom of the menu is gone. Online, the big button only shows up for a room's host, to start the match
 - 2026-12-21: Auto attack is off for everyone by default: a champion standing still no longer hits whatever comes near, only what you click (bots still fight on their own). Turn it back on with Auto attack when standing still under All champions in Numbers. The testing arena starts with No cooldowns on. Play together has just two buttons now, each with its own small drawn icon and the color of where it takes you: 2 Lane Simulation (teal, opens a match room) and Practice Tool (orange, the testing arena). Practice room is gone from the menu
 - 2026-12-21: Nue's back spikes are plain fur color now, the glowing white and red tips are gone
