@@ -138,6 +138,8 @@ window.Show = c => {
   /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
   const champ = (name, dx, dy, key) => { const u = c.w.hack.dummy(dummy.x + dx, dummy.y + dy, key || 'clobber'); u.max = u.hp = 5000; u.post = { x: u.x, y: u.y }; extra.push({ name, u }); return u; };
   const minion = (dx, dy, team, hp) => { const K = c.w.num.MINION.melee, x = dummy.x + dx, y = dummy.y + dy, u = c.w.unit({ kind: 'minion', type: 'melee', k: K, team, x, y, r: K.r, max: hp, ad: 0, range: K.range, lane: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0 }); u.hp = hp; extra.push({ name: 'Minion', u }); return u; };
+  const aimE = (dx, dy) => c.w.send('me', { k: 'e', x: street.x + dx, y: street.y + dy });
+  const aimW = (dx, dy) => c.w.send('me', { k: 'w', x: street.x + dx, y: street.y + dy });
   const fired = () => (c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1;
   const SCRIPTS = {
     'Drive, strafe, reverse, turn': () => { scene(0); const L = [[.3, () => at(380, 0)], [1.8, () => at(100, 0)], [3, () => at(100, 330)], [4.3, () => at(100, 0)], [5.5, () => at(330, 230)]];
@@ -159,6 +161,12 @@ window.Show = c => {
     'Overload: Q waits and runs out': () => { scene(6); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('q')]]; },
     'Overload: Q up close': () => { scene(6); put(dummy, street.x + 150, street.y - 60); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
     'Overload: Q from behind': () => { scene(6); put(dummy, street.x + 110, street.y + 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
+    /* W, Electric shot (stage 3D). aimW: W toward a spot beside the street's middle (dx, dy), not at the dummy */
+    'Electric shot: hits a champion': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')]]; },
+    'Electric shot: misses, field at full range': () => { scene(3); put(dummy, street.x + 420, street.y - 260); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => aimW(600, 80)]]; },
+    'Electric shot: through minions to a champion': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; for (const dx of [-300, -200, -110]) minion(dx, dx % 200 ? 12 : -12, dummy.team, 4000); return [[.3, () => cast('w')]]; },
+    'Electric shot: charge interrupted': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [.48, () => { c.me.stun = .5; }], [1.4, () => cast('w')]]; },
+    'Electric shot: E knocks a champion into the field': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [1.05, () => champ('Knocked', -270, -250)], [1.2, () => aimE(0, 300)]]; }, // the champion comes after W lands, or W would stop on it. E always turns a full circle from where he faces; aimed this side it turns the way that pushes the champion into the field
     /* close range (stage 2B.2): the target is moved along a line 30 times a second while he attacks at six emitters */
     'Close range: target walks through him': () => { scene(6); const L = [], T = 8, A = [420, -50], B = [-420, 40]; put(dummy, street.x + A[0], street.y + A[1]); dummy.post = { x: dummy.x, y: dummy.y }; L.push([.2, () => hit(dummy)]);
       for (let i = 0; i <= T * 30; i++) { const k = i / (T * 30); L.push([.4 + i / 30, () => { put(dummy, street.x + A[0] + (B[0] - A[0]) * k, street.y + A[1] + (B[1] - A[1]) * k); dummy.post = { x: dummy.x, y: dummy.y }; }]); } return L; },

@@ -319,6 +319,8 @@ function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n *
    with the same target and kind are one shot seen twice */
 /* W: the arm draws back while it charges (d seconds), then the release kicks like a smaller Q */
 function charge(a, d, now) { if (a.reset || !a.rig) return; a.kicks.push({ charge: 1, d, n: ++a.shots, t: now }); }
+/* a charge that never fires (W interrupted): its pull back lets go and settles, with no kick */
+function drop(a, now) { if (!a.osc) return; for (const c of a.osc) if (c.charge) c.rel = Math.min(c.rel, Math.max(0, now - c.t0)); }
 function release(a, now) { if (a.reset || !a.rig) return; a.kicks.push({ w: 1, n: ++a.shots, t: now }); }
 function fire(a, e, now) { if (a.reset || !a.rig) return null; const key = (e.emp ? 'q' : 'b') + (e.t && e.t.id != null ? e.t.id : e.t);
   if (a.lastKey === key && now - a.lastFire < .03) return a.fired; a.lastKey = key;
@@ -453,6 +455,6 @@ function out(a, q, r, dbg) { a.q = q; a.rig = r; const W = -q.drop;
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; if (SR.use === 'a') bones['wheel' + w] = [m.roll / RAD, 0, m.s / RAD, 0, 0, W]; else { bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; } });
   return { hd: a.hd, bones, rig: r, dbg }; }
-const SA = root.ServoAnim = { ANIM, PRESETS, preset, step, fire, charge, release, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
+const SA = root.ServoAnim = { ANIM, PRESETS, preset, step, fire, charge, release, drop, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
 const SR = root.ServoRig = { D, C, INK, VERS, use: 'c', lenses, bones, rig, poses: () => VERS[SR.use].poses, body: v => VERS[v || SR.use].body() };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -76,6 +76,7 @@ function stub(u, x, y, z, s, look, scale, items) {
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
+  svWCharge(u, s, r);
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
@@ -89,7 +90,83 @@ function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = st
   if (qShot) qPend(f);
   if (normal) { s.fire = { i: f.i, t: NOW }; svPend.push({ by: u.id, tid, t: NOW, f: { x: f.x, y: f.y, z: f.z }, spawn: { x: e.x, y: e.y } }); } // this shot's own lens, before the kick
   if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
-function svW(u, name) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], NOW); else SA.release(s.sa, NOW); }
+/* W, Electric shot (stage 3D), drawing only: the charge (servowc), the release (servow), the shot in flight, the rupture, the victim's reaction and the ground field. Numbers in Vfx.SV.W */
+const svWs = new Map(), svWPend = [], svWBursts = [], svWZaps = [], svWSeen = new Map();
+const svH = n => { n = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+function svW(u, name) { const s = state(u), X = Vfx.SV.W; svLog(name);
+  if (name === 'servowc') { s.wc = { t: NOW, d: Cast.LIST.servo.kit.wCharge[1], seed: (svH(Math.round(NOW * 9973) + u.id * 7) * 1e6) | 0 }; s.wcEnd = null; }
+  else { if (s.wc) s.wcEnd = { t: NOW, k: 1, wc: s.wc }; s.wc = null; const r = s.rig;
+    if (r && r.ring) { svWPend.push({ by: u.id, t: NOW, M: r.ring.slice() }); svWBursts.push({ t: NOW, P: r.ring.map((v, i) => v + r.dir[i] * 8), d: r.dir.slice(), size: X.relSize, life: X.relTime, seed: (svH(u.id * 31 + Math.round(NOW * 997)) * 97) % 97, arcs: X.relArcs, len: X.relArcLen, see: svSee(r.dir) }); } }
+  if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], NOW); else SA.release(s.sa, NOW); }
+/* the charge: brief irregular arcs jump between the six lenses, more of them, faster and nearer the middle as it builds, highly charged in the last 70 ms.
+   The lenses themselves are not touched, so the passive's look is exactly what it was when the charge ends. An interrupted charge lets the arm go and fades in 70 ms */
+function svWCharge(u, s, r) { const X = Vfx.SV.W;
+  if (s.wc && !u.cast && (NOW - s.wc.t < s.wc.d * .85 || NOW - s.wc.t > s.wc.d + .12)) { s.wcEnd = { t: NOW, k: Math.min(1, (NOW - s.wc.t) / s.wc.d), wc: s.wc }; s.wc = null; if (s.sa) SA.drop(s.sa, NOW); svLog('wcancel'); }
+  const end = s.wcEnd && NOW - s.wcEnd.t < .07 ? s.wcEnd : null, C = s.wc || (end && end.wc); if (!C || !r || !r.ap) return;
+  const fade = s.wc ? 1 : 1 - (NOW - end.t) / .07, el = NOW - C.t, k = s.wc ? Math.min(1, el / C.d) : end.k, see = svSee(r.dir), vis = (.15 + .85 * see) * fade, hot = k > 1 - X.hot / C.d;
+  const n = Math.round(X.arcs[0] + (X.arcs[1] - X.arcs[0]) * k * k) + (hot ? 1 : 0), per = X.arcMin + (X.arcMax - X.arcMin) * k, br = (X.arcBright[0] + (X.arcBright[1] - X.arcBright[0]) * Math.pow(k, 2.2)) * vis;
+  for (let i = 0; i < n; i++) { const P = per * (1 + .23 * i), q = (el + i * .37 * P) / P, cyc = Math.floor(q), ph = q - cyc; if (ph > X.arcOn) continue;
+    const sd = C.seed + i * 131 + cyc * 7919, a = Math.floor(svH(sd) * 6), mid = svH(sd + 1) < .2 + .6 * k; let b = Math.floor(svH(sd + 2) * 5); if (b >= a) b++;
+    const A = r.ap[a], B = mid ? { x: r.ring[0], y: r.ring[1], z: r.ring[2] } : r.ap[b]; if (!A || !B) continue; const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = Math.hypot(dx, dy, dz); if (L < 2) continue;
+    VX.servo('arc', { pal: 'w', x: (A.x + B.x) / 2 + r.dir[0] * 2, y: (A.y + B.y) / 2 + r.dir[1] * 2, z: (A.z + B.z) / 2 + r.dir[2] * 2, dx, dy, dz, len: L + 3, wide: 16, stray: 2 + 1.6 * k, seed: (sd % 1000) / 10, time: el, bright: br * (1 - .4 * ph / X.arcOn) }); }
+  const R = Math.hypot(r.ap[0].x - r.ring[0], r.ap[0].y - r.ring[1], r.ap[0].z - r.ring[2]) || 19, d = r.dir;
+  VX.servo('halo', { pal: 'w', x: r.ring[0] + d[0] * 5, y: r.ring[1] + d[1] * 5, z: r.ring[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], ring: R, bright: (X.haloBright[0] + (X.haloBright[1] - X.haloBright[0]) * k * k) * vis, k: hot ? .3 * vis : 0 });
+  svLights.push({ x: r.ring[0] + d[0] * 30, y: r.ring[1] + d[1] * 30, r: 55 + 35 * k, a: (.035 + .1 * k * k) * fade, c: '#9a6bff' }); }
+/* in flight: on the real shot, its own clock. It leaves from the muzzle before the kick and eases onto the shot's line over the first stretch, never slower than half its speed, so it never stalls or runs back */
+function svWBall(s, q, al) { const X = Vfx.SV.W, id = s.id != null ? s.id : s, by = unitOf(s.by), byId = by ? by.id : s.by, dx = s.dx ?? 1, dy = s.dy ?? 0; let o = svWs.get(id);
+  if (!o) { const i = svWPend.findIndex(p => p.by === byId && NOW - p.t < .5), p = i >= 0 ? svWPend.splice(i, 1)[0] : null, P0 = [s.ox != null ? s.ox + dx * 40 : s.x, s.oy != null ? s.oy + dy * 40 : s.y];
+    const M = p ? p.M : [P0[0], P0[1], X.z], off = [M[0] - P0[0], M[1] - P0[1], M[2] - X.z], lead = off[0] * dx + off[1] * dy;
+    o = { P0, off, D: Math.max(X.blendMin, X.blend * Math.abs(lead)), t0: NOW, seed: (svH(typeof id === 'number' ? id : 7) * 997) % 50, prev: null, trav: 0, d: [dx, dy, 0] }; svWs.set(id, o); svLog('wball'); }
+  const v = Cast.LIST.servo.kit.wFast[1], x = s.x + dx * v * TICK * al, y = s.y + dy * v * TICK * al, a = Math.max(0, (x - o.P0[0]) * dx + (y - o.P0[1]) * dy), f = a < o.D ? (1 - a / o.D) ** 2 : 0;
+  const H = [x + o.off[0] * f, y + o.off[1] * f, X.z + o.off[2] * f];
+  if (o.prev) { const m = [H[0] - o.prev[0], H[1] - o.prev[1], H[2] - o.prev[2]], l = Math.hypot(...m); if (l > .3) { o.d = m.map(w => w / l); o.trav += l; } } o.prev = H; o.seen = NOW;
+  const t = NOW - o.t0, d = o.d, WL = X.wakeLen;
+  VX.servo('wake', { pal: 'w', x: H[0] - d[0] * WL / 2, y: H[1] - d[1] * WL / 2, z: H[2] - d[2] * WL / 2, dx: d[0], dy: d[1], dz: d[2], len: WL, wide: X.wakeHalf * 3.2, stray: X.wakeHalf, trav: o.trav, seed: o.seed, time: t });
+  VX.servo('ball', { pal: 'w', x: H[0], y: H[1], z: H[2], dx: d[0], dy: d[1], dz: d[2], len: X.size * 5.5, wide: X.size * 5.5, size: X.size, stray: X.coreR, seed: o.seed, time: t, bright: X.glow });
+  svLights.push({ x: H[0], y: H[1], r: 62, a: .09, c: '#9a6bff' }); }
+/* the champion W stopped on: the nearest enemy champion to the hit's spot. Short arcs crawl over its body while it flashes */
+function svWHit(u, e) { let best = null, bd = 60; for (const v of UNITS.values()) if (v.kind === 'champ' && v.team !== u.team && !v.dead) { const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < bd) { bd = d; best = v; } }
+  if (best) svWZaps.push({ t: NOW, id: best.id, seed: (svH(best.id * 13 + Math.round(NOW * 977)) * 1e5) | 0 }); svLog('whit', best ? best.id : -1); return best; }
+/* the field, on the street under everyone: exactly the rules' spot and size. A light violet fill, an edge whose brightness and thickness vary, short discharges along it
+   and now and then partway across. A wave runs out to the edge when it appears; in its last 250 ms it flickers and dims, the edge still readable until it is gone */
+function svField(z) { const X = Vfx.SV.W, t = z.t, left = z.d - z.t, r = z.r, key = Math.round(z.x) + ',' + Math.round(z.y), sd0 = (Math.round(z.x) * 73856093 ^ Math.round(z.y) * 19349663) | 0;
+  if (!svWSeen.has(key)) { svWSeen.set(key, NOW); if (t < .15) svWBursts.push({ t: NOW - t, P: [z.x, z.y, 46], d: [1, 0, 0], size: X.rupSize, life: X.rupTime, seed: svH(sd0) * 97, rup: 1 }); svLog('wfield', Math.round(z.x), Math.round(z.y), r); }
+  svWSeen.set(key, NOW);
+  const e = left < X.endT ? Math.max(0, left / X.endT) : 1, flick = e < 1 ? (svH(Math.floor(t * 40) * 31 + sd0) < .2 + .7 * e ? 1 : .45) : 1, est = Math.min(1, t / X.wave), wave = 1 - (1 - est) ** 2;
+  const A = (c, a) => c + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0'), line = (P, c, w) => { for (let i = 0; i + 1 < P.length; i++) pen.line(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], c, w); };
+  const halo0 = pen.halo; pen.halo = false; // light, not ink: no dark outline under these strokes
+  pen.circ(z.x, z.y, r * 1.04, 56); pen.fill('#8f6bff', X.light * e * wave);
+  pen.circ(z.x, z.y, r * wave, 64); pen.fill('#7a3cff', X.fill * (.55 + .45 * e) * flick);
+  if (est >= 1) { pen.circ(z.x, z.y, r - 6, 72); pen.st(A('#9d63ff', X.band * e * flick), 12); }
+  const rimA = (.45 + .55 * est) * flick * (.55 + .45 * e); pen.circ(z.x, z.y, r, 80); pen.st(A('#6f63ff', X.glowRim * rimA), 9);
+  for (let i = 0; i < 24; i++) { const a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2 + .012, v = .5 + .5 * Math.sin(i * 2.3 + sd0 + t * 1.7) * Math.sin(i * .9 + t * 1.1 + sd0 * 2);
+    pen.circ(z.x, z.y, r, 4, 0, a0, a1); pen.st(A('#d8b8ff', (X.rim[0] + (X.rim[1] - X.rim[0]) * v) * rimA), X.rimW[0] + (X.rimW[1] - X.rimW[0]) * v); }
+  if (est < 1) { pen.circ(z.x, z.y, r * wave, 72); pen.st(A('#a066ff', .35 * (1 - est)), 14); pen.circ(z.x, z.y, r * wave, 72); pen.st(A('#f2e8ff', .9 * (1 - .6 * est)), 3.2); }
+  if (est >= 1 && e > .3) {
+    for (let i = 0; i < X.runs; i++) { const P = .5 + .17 * i, ph = svH(sd0 + i) * P, c = Math.floor((t + ph) / P), u = (t + ph - c * P) / X.runLife; if (u >= 1) continue;
+      const sd = sd0 * 7 + i * 131 + c * 977, a = svH(sd) * Math.PI * 2, dir = svH(sd + 1) < .5 ? -1 : 1, a0 = a + dir * u * .5, pts = [];
+      for (let k = 0; k <= 8; k++) { const ang = a0 + dir * .42 * k / 8, rr = r + (svH(sd + 3 + k + Math.floor(u * 4) * 17) - .5) * 9 * (k > 0 && k < 8 ? 1 : .3); pts.push([z.x + Math.cos(ang) * rr, z.y + Math.sin(ang) * rr]); }
+      const g = (1 - u) * e; line(pts, A('#b06bff', .45 * g), 6); line(pts, A('#f6eeff', .95 * g), 1.8); }
+    const P = X.crossEvery, c = Math.floor(t / P), u = (t - c * P - P * .4) / X.cross;
+    if (u >= 0 && u < 1) { const sd = sd0 * 3 + c * 389, a = svH(sd) * Math.PI * 2, inn = .3 + .2 * svH(sd + 1), b = a + (svH(sd + 2) - .5) * .3, pts = [];
+      for (let k = 0; k <= 6; k++) { const f = k / 6, rr = r * (1 - inn * f), ang = a + (b - a) * f, j = k && k < 6 ? (svH(sd + 5 + k) - .5) * 18 : 0; pts.push([z.x + Math.cos(ang) * rr - Math.sin(ang) * j, z.y + Math.sin(ang) * rr + Math.cos(ang) * j]); }
+      const g = (1 - u) * e; line(pts, A('#b06bff', .4 * g), 5); line(pts, A('#f6eeff', .9 * g), 1.6); } }
+  pen.halo = halo0; return true; }
+/* the release, the rupture and the victim's arcs */
+function svWAfter() { const X = Vfx.SV.W;
+  for (let i = svWBursts.length - 1; i >= 0; i--) { const b = svWBursts[i], a = NOW - b.t; if (a > b.life) { svWBursts.splice(i, 1); continue; } const k = a / b.life, vis = b.see != null ? .3 + .7 * b.see : 1;
+    VX.servo('burst', { pal: 'w', x: b.P[0], y: b.P[1], z: b.P[2], dx: b.d[0], dy: b.d[1], dz: b.d[2], len: b.size * 2.6, wide: b.size * 2.6, size: b.size, k, seed: b.seed, bright: vis });
+    if (b.arcs) for (let j = 0; j < b.arcs; j++) { const h = svH(Math.round(b.seed * 100) + j * 17 + Math.floor(a / .04) * 3), ang = (h - .5) * 1.3, c = Math.cos(ang), sn = Math.sin(ang), d = [b.d[0] * c - b.d[1] * sn, b.d[0] * sn + b.d[1] * c, b.d[2] + (svH(j + 9) - .5) * .4], L = b.len * (.55 + .45 * svH(j * 5 + 1));
+      VX.servo('arc', { pal: 'w', x: b.P[0] + d[0] * L / 2, y: b.P[1] + d[1] * L / 2, z: b.P[2] + d[2] * L / 2, dx: d[0], dy: d[1], dz: d[2], len: L, wide: 18, stray: 3.5, seed: h * 50, time: a, bright: 1.2 * (1 - k) * vis }); }
+    svLights.push({ x: b.P[0], y: b.P[1], r: b.rup ? 125 : 80, a: (b.rup ? .17 : .12) * (1 - k), c: '#9a6bff' }); }
+  for (let i = svWZaps.length - 1; i >= 0; i--) { const z = svWZaps[i], a = NOW - z.t; if (a > X.zapTime) { svWZaps.splice(i, 1); continue; } const v = UNITS.get(z.id); if (!v) continue;
+    const [x, y] = POS ? POS(v) : [v.x, v.y], h = chest(v) + (v.z || 0), k = a / X.zapTime, cyc = Math.floor(a / .05), rr = (v.r || 30) * .8;
+    for (let j = 0; j < X.zapArcs; j++) { const sd = z.seed + j * 37 + cyc * 101, a0 = svH(sd) * Math.PI * 2, a1 = a0 + (svH(sd + 3) - .5) * 2.2, A = [x + Math.cos(a0) * rr * .5, y + Math.sin(a0) * rr * .5, h * (.35 + .55 * svH(sd + 1))], B = [x + Math.cos(a1) * rr, y + Math.sin(a1) * rr, h * (.2 + .8 * svH(sd + 2))];
+      const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz); if (L < 4) continue;
+      VX.servo('arc', { pal: 'w', x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, z: (A[2] + B[2]) / 2, dx, dy, dz, len: L + 4, wide: 16, stray: 3, seed: (sd % 997) / 10, time: a, bright: 1.1 * (1 - k) }); } }
+  for (const [id, o] of svWs) if (o.seen !== NOW) svWs.delete(id);
+  for (let i = svWPend.length - 1; i >= 0; i--) if (NOW - svWPend[i].t > .5) svWPend.splice(i, 1);
+  for (const [k, t] of svWSeen) if (NOW - t > 1) svWSeen.delete(k); }
 /* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
 const svPend = [], svSlugs = new Map(), svHits = []; let svLights = [];
 /* captures only: when each step of a shot shows, on the effects clock. Off unless a capture sets window.SVLOG */
@@ -159,7 +236,7 @@ function svQ(s, q, al) { const X = Vfx.SV, id = s.id != null ? s.id : s, by = un
   o.ord.forEach((j, rank) => { const L = o.L[j], sj = n > 1 ? -1 + 2 * rank / (n - 1) : (n === 1 && o.n ? .6 : 0), H = at(L, sj, o.k), B = at(L, sj, Math.max(0, o.k - .02)), Hn = at(L, sj, Math.min(1, o.k + .02));
     const d = v3n(Hn[0] - B[0], Hn[1] - B[1], Hn[2] - B[2]) || v3n(T[0] - L[0], T[1] - L[1], T[2] - L[2]) || [1, 0, 0], tr = o.k * Math.hypot(T[0] - L[0], T[1] - L[1], T[2] - L[2]);
     heads.push({ H, d, tr }); cx += H[0] / n; cy += H[1] / n;
-    VX.servo('slug', { x: H[0], y: H[1], z: H[2], dx: d[0], dy: d[1], dz: d[2], trav: tr, half: o.n ? X.qHalf : X.qHalf * .85, core: X.qCore, tail: X.qTail, bright: o.n ? br : X.qZero }); });
+    VX.servo('slug', { x: H[0], y: H[1], z: H[2], dx: d[0], dy: d[1], dz: d[2], trav: tr, half: o.n ? X.qHalf : X.qHalf * .85, core: X.qCore, tail: X.qTail, bright: o.n ? br : X.qZero, glow: o.n >= 4 ? X.qGlow : 1 }); });
   o.heads = heads; o.T = T; o.d = v3n(T[0] - C[0], T[1] - C[1], T[2] - C[2]) || [1, 0, 0]; o.q = { x: q.x, y: q.y }; o.seen = NOW; svLights.push({ x: cx, y: cy, r: 50 + 6 * n, a: .07 + .01 * n }); }
 function svEndQ(u, e, hit) { svLog(hit ? 'qland' : 'qlost'); const X = Vfx.SV; let best = null, bd = 1e9; for (const [id, o] of svQs) if (o.by === u.id && o.q && !o.fade) { const d = Math.hypot(o.q.x - e.x, o.q.y - e.y); if (d < bd) { bd = d; best = [id, o]; } }
   if (!hit) { if (best) best[1].fade = NOW; return; }
@@ -195,10 +272,10 @@ function svFrags(want = 0, sc = 1) { const X = Vfx.SV, n = want || X.fragMin + M
   for (let i = 0; i < n; i++) { const s = (i % 2 ? -1 : 1) * side, a = s * (X.fragAngle[0] + Math.random() * (X.fragAngle[1] - X.fragAngle[0])) * RAD, big = i === 0 ? 1 : .65 + Math.random() * .35;
     out.push({ a, v: X.fragSpeed * (.7 + Math.random() * .6) * (1.15 - .3 * big) * Math.sqrt(sc), up: (Math.random() - .3) * 260, len: X.fragLen * big * sc, wide: X.fragWide * big * Math.sqrt(sc), at: X.fragStart + Math.random() * .012 }); } return out; }
 /* every picture after the shots: impacts, fragments, slugs fading out, and nothing left behind */
-function svAfter() { const X = Vfx.SV;
+function svAfter() { const X = Vfx.SV; svWAfter();
   for (const [id, o] of svSlugs) { if (o.seen === NOW) continue; if (o.fade != null && o.head) { const k = (NOW - o.fade) / .08; if (k < 1) { VX.servo('slug', { x: o.head[0], y: o.head[1], z: o.head[2], dx: o.d[0], dy: o.d[1], dz: o.d[2], trav: o.trav * (1 - k), k }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svSlugs.delete(id); }
   for (let i = svPend.length - 1; i >= 0; i--) if (NOW - svPend[i].t > .4) svPend.splice(i, 1);
-  for (const [id, o] of svQs) { if (o.seen === NOW) continue; if (o.fade != null && o.heads) { const k = (NOW - o.fade) / .08; if (k < 1) { for (const h of o.heads) VX.servo('slug', { x: h.H[0], y: h.H[1], z: h.H[2], dx: h.d[0], dy: h.d[1], dz: h.d[2], trav: h.tr * (1 - k), k, half: X.qHalf, core: X.qCore, tail: X.qTail }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svQs.delete(id); }
+  for (const [id, o] of svQs) { if (o.seen === NOW) continue; if (o.fade != null && o.heads) { const k = (NOW - o.fade) / .08; if (k < 1) { for (const h of o.heads) VX.servo('slug', { x: h.H[0], y: h.H[1], z: h.H[2], dx: h.d[0], dy: h.d[1], dz: h.d[2], trav: h.tr * (1 - k), k, half: X.qHalf, core: X.qCore, tail: X.qTail, glow: o.n >= 4 ? X.qGlow : 1 }); continue; } } if (o.seen == null || NOW - o.seen > .15 || o.fade != null) svQs.delete(id); }
   for (let i = svPendQ.length - 1; i >= 0; i--) if (NOW - svPendQ[i].t > .4) svPendQ.splice(i, 1);
   for (let i = svHits.length - 1; i >= 0; i--) { const h = svHits[i], HT = h.T || X.hitTime, a = NOW - h.t, d = h.d, at = a * X.hitTime / HT; if (a > HT) { svHits.splice(i, 1); continue; }
     VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: d[0], dy: d[1], dz: d[2], k: a / HT, seed: h.sh.length, scale: h.sc || 1 }); svLights.push({ x: h.P[0], y: h.P[1], r: 90 * (1 + .45 * ((h.sc || 1) - 1)), a: (.2 + .04 * (h.q || 0)) * Math.max(0, 1 - at / .09) });
@@ -206,7 +283,7 @@ function svAfter() { const X = Vfx.SV;
     for (const q of h.sh) { const t = at - q.at; if (t < 0) continue; const c = Math.cos(q.a), sn = Math.sin(q.a), vx = (bx * c - by * sn) * q.v, vy = (bx * sn + by * c) * q.v, go = (1 - Math.exp(-X.fragDrag * t)) / X.fragDrag, sh = 1 - Math.min(1, Math.max(0, (at - X.fragShrink) / (X.hitTime - X.fragShrink)));
       if (sh > 0) VX.servo('shard', { x: h.P[0] + vx * go, y: h.P[1] + vy * go, z: h.P[2] + q.up * go, dx: vx, dy: vy, dz: q.up * .3, k: 1 - sh, len: q.len * (.55 + .45 * sh), wide: q.wide * sh ** .5 }); } } }
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
-function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill('#55f5ff', l.a * a); } }
+function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill(l.c || '#55f5ff', l.a * a); } }
 function svBolt(s, q) { const by = unitOf(s.by), st = by && ST.get(by.id), f = st && st.sa && st.sa.fired, id = s.id != null ? s.id : s; let o = svShots.get(id);
   if (!o) { o = { t: NOW, d: f && NOW - f.t < .2 ? [f.x - s.x, f.y - s.y, f.z - 96] : null, x: s.x, y: s.y }; svShots.set(id, o); if (svShots.size > 64) for (const [k, v] of svShots) if (NOW - v.t > 2) svShots.delete(k); }
   if (!o.d) return 96; const k = Math.max(0, 1 - Math.hypot(s.x - o.x, s.y - o.y) / 140); q.x += o.d[0] * k; q.y += o.d[1] * k; return 96 + o.d[2] * k; }
@@ -266,6 +343,7 @@ function zone(z, T, items) { const left = z.d - z.t;
 /* what lies on the street. Returns true when it drew this one */
 const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.2832, q = r * (1 - w + w * Math.sin(a * 3 + z.x) + w * .7 * Math.sin(a * 7 + z.y)); return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q]; });
 function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1), k = clamp(z.t / z.d, 0, 1), edge = (dash = [7, 5]) => { pen.circ(z.x, z.y, z.r, 52); pen.st(col, 2.5, dash); }, oil = (r, a) => { pen.poly(blot(z, r)); pen.fill('#120d1a', .86 * a); pen.circ(z.x - r * .28, z.y + r * .3, r * .34, 20); pen.fill('#5a4c7c', .34 * a); pen.circ(z.x + r * .36, z.y - r * .22, r * .18, 16); pen.fill('#3f6f86', .3 * a); };
+  if (z.k === 'servofield') return svField(z);
   switch (z.k) { case 'toot': /* her whistle: rings of sound that run out to the edge, one after the other */ pen.circ(z.x, z.y, z.r, 60); pen.fill('#ffe14d', .2 * (1 - k)); pen.st(col, 2.5, [7, 5]); for (let i = 0; i < 4; i++) { const q = clamp((z.t - i * .07) / .3, 0, 1); if (q <= 0 || q >= 1) continue; pen.circ(z.x, z.y, z.r * (1 - (1 - q) ** 2), 60); pen.st(i % 2 ? '#ffffff' : '#ffd21f', 10 * (1 - q) + 3); } return true;
     case 'can': edge(); return true; case 'oil': oil(z.r * (1 - (1 - Math.min(1, z.t * 5)) ** 3), fade); edge(); return true;
     case 'flame': oil(z.r, fade); pen.poly(blot(z, z.r)); pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade); pen.circ(z.x, z.y, z.r * .55, 30); pen.fill('#ffb03a', .3 * fade); edge(null); return true;
@@ -347,7 +425,7 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
     for (let i = 0; i < (big ? 3 : 1) && 60 * i < gone; i++) puff(WATER, s.x - dx * 60 * i, s.y - dy * 60 * i, 106, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, vz: 30, g: 620, a: big ? .8 : .45, b: .3, life: .4 }); }
   else if (s.k === 'blob') { /* her E: one fat wobbling ball of water with foam boiling off it */ const T = NOW; items.push({ ...q, model: WATER, z: 96, roll: T * 9, scale: 4.1 + .35 * Math.sin(T * 31) }); for (let i = 0; i < 7; i++) { const a = i * 2.4 + T * 8, b = 26 + 6 * Math.sin(T * 23 + i); items.push({ ...q, model: WET[i % 2], x: s.x - dx * (12 + i * 13) - dy * Math.cos(a) * b, y: s.y - dy * (12 + i * 13) + dx * Math.cos(a) * b, z: 96 + Math.sin(a) * b, roll: a, scale: 1.9 - i * .18 }); } for (let i = 0; i < 2; i++) puff(WET[i], s.x, s.y, 92, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, vz: 60, g: 700, a: .9, b: .3, life: .4 }); }
   else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') { const T = NOW; for (let i = 0; i < 4; i++) items.push({ ...q, model: i ? ASH : FLAME, x: s.x - dx * i * 13 + Math.sin(T * 30 + i * 2) * 5, y: s.y - dy * i * 13 + Math.cos(T * 34 + i * 2) * 5, z: 88 - i * 2, roll: i ? 0 : 1.57, scale: i ? .62 - i * .12 : .24 }); if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 }); }
-  else if (s.k === 'servow') items.push({ ...q, model: ORB[t], z: 70, scale: 1.2 }); /* Servo's stand-ins: W's slow ball, a small bolt, and a big one for Q's overloaded shot */
+  else if (s.k === 'servow') svWBall(s, q, al); // stage 3D: W's electric shot replaces the stand-in orb
   else if (s.k === 'servobolt') svSlug(s, q, al); // stage 3B: the slug replaces the old orb
   else if (s.k === 'servoemp') svQ(s, q, al); // stage 3C: Q's fan of rounds replaces the stand-in star
   else flying(s, items, al, dt); }
@@ -390,7 +468,7 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, shadowAt: [0, 0, 0], shadowSize: 800, light: 'flat', mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 return { R, VX, pen, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
   /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot (lens, before the kick) and the rig */
-  svPools, servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
+  svPools, svVictim: svWHit, servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
   struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
    ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, get now() { return NOW; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servoland' || name === 'servolost') && u) { if (e.emp) svEndQ(u, e, name === 'servoland'); else svEnd(u, e, name === 'servoland'); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
 };
