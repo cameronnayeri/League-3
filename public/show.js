@@ -129,7 +129,9 @@ window.Show = c => {
   /* Servo's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
   const ANIM0 = { ...ServoAnim.ANIM }, ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
     ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
-    ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05]];
+    ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
+    ['kickIn', 'Recoil, share that folds the elbow', 0, .8, .01], ['kickRise', 'Recoil, seconds to full kick (0 is a push)', 0, .1, .005], ['kickHold', 'Recoil, seconds held back', 0, .1, .005], ['kickMax', 'Recoil, most it can pile up', 20, 90, 1],
+    ['aimRate', 'Head, top turn speed on a target (degrees a second)', 120, 1500, 10], ['retain', 'Head, seconds it keeps aiming after a target is gone', 0, 1.5, .05]];
   let script = null;
   const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
   function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
@@ -141,6 +143,10 @@ window.Show = c => {
     'Orb walk around the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 24; i++) { const a = Math.PI + .3 * Math.sin(i * .7) + (i % 2 ? .22 : -.22), r = 400; L.push([.5 + i * .4, () => c.w.send('me', { k: 'move', x: dummy.x + Math.cos(a) * r, y: dummy.y + Math.sin(a) * r + (i % 4 < 2 ? 60 : -60) })], [.5 + i * .4 + .22, () => hit(dummy)]); } return L; },
     'Strafe while firing': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 20; i++) L.push([.5 + i * .4, () => at(0, i % 6 < 3 ? 50 + 50 * (i % 3) : 150 - 50 * (i % 3))], [.5 + i * .4 + .22, () => hit(dummy)]); return L; },
     'Attack, then Q at once': () => { scene(6); let n0 = -1; return [[.3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [3, () => { n0 = fired(); hit(dummy); }], [[() => fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }]]; },
+    'Attack, E, attack, walk off': () => { scene(6); return [[.2, () => hit(dummy)], [1.3, () => cast('e')], [1.5, () => at(-250, 120)], [2.2, () => hit(dummy)], [3.6, () => cast('e')], [4.4, () => hit(dummy)], [5.6, () => at(-700, 0)]]; },
+    'Retreat while firing, then lose the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 8; i++) L.push([.8 + i * .45, () => at(-120 - 70 * i, i % 2 ? 40 : -40)], [.8 + i * .45 + .25, () => hit(dummy)]); L.push([4.6, () => at(-1100, 0)], [7.5, () => hit(dummy)]); return L; },
+    'R, then Q in R, then W': () => { scene(6); let n0 = -1; return [[.2, () => hit(dummy)], [1.2, () => cast('r')], [1.6, () => hit(dummy)], [3.2, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [5, () => cast('w')], [6, () => hit(dummy)]]; },
+    'Whole kit': () => { scene(0); let n0 = -1; return [[.2, () => hit(dummy)], [3.5, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [4.6, () => at(-200, 150)], [5.2, () => hit(dummy)], [6.2, () => cast('w')], [7, () => hit(dummy)], [8, () => cast('e')], [8.9, () => hit(dummy)], [9.8, () => cast('r')], [10.3, () => hit(dummy)], [12, () => cast('q')], [13.5, () => at(-500, -100)]]; },
     'Switch targets, then rest': () => { scene(3); const left = extra.find(d => d.name === 'Left').u, right = extra.find(d => d.name === 'Right').u; return [[.3, () => hit(dummy)], [2.6, () => hit(left)], [4.9, () => hit(right)], [7.2, () => at(-80, 0)]]; },
   };
   function run(n) { hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
@@ -161,6 +167,7 @@ window.Show = c => {
       read,
       el('h3', '', 'Animation'),
       ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
+      el('h3', '', 'Recoil'), seg([['a', 'A: as in 2B'], ['b', 'B: strong'], ['c', 'C: mechanical']], () => ServoAnim.ANIM.recoil, v => ServoAnim.preset(v)),
       ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
       el('h3', '', 'Scripted moves'),
       ...Object.keys(SCRIPTS).map(n => kit.btn(n, () => run(n))),

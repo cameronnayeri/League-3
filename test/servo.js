@@ -86,17 +86,24 @@ for (const n of [0, 3, 6]) { const t = mk(); t.s({ k: 'attack', id: t.d.id }); c
   const B = t.w.map.box; for (let x = B.x0; x < B.x1 && !o; x += 50) for (let y = B.y0; y < B.y1 && !o; y += 50) { let free = true; for (let a = 0; a < 6.3 && free; a += .2) for (let r = 0; r <= 560 && free; r += 40) free = walk(x + Math.cos(a) * r, y + Math.sin(a) * r); if (free) o = { x, y }; }
   const place = (q, x, y) => { q.x = q.px = x; q.y = q.py = y; q.post = { x, y }; }; place(t.u, o.x, o.y); [[300, 0], [0, -300], [0, 300], [-300, 0], [480, 0]].forEach(([a, b], i) => place(t.ds[i], o.x + a, o.y + b)); t.u.fx = 1; t.u.fy = 0;
   t.s({ k: 'attack', id: t.ds[4].id }); t.go(.5); const n0 = t.tk, start = t.ds.map(d => ({ x: d.x, y: d.y }));
-  t.s({ k: 'e', x: t.u.x, y: t.u.y + 300 }); t.go(.8); const hits = t.ev.filter(e => e.tk > n0 && e.k === 'num' && e.by === t.u && e.spell), count = t.ds.map(d => hits.filter(e => e.t === d).length);
+  t.s({ k: 'e', x: t.u.x, y: t.u.y + 300 }); t.go(1); const hits = t.ev.filter(e => e.tk > n0 && e.k === 'num' && e.by === t.u && e.spell), count = t.ds.map(d => hits.filter(e => e.t === d).length);
   ok('E reaches 340: each enemy in reach once, not the one at 480', count.join(' ') === '1 1 1 1 0', count.join(' '));
-  ok('no basic attacks while it turns', fired(t).filter(e => e.tk > n0 && e.tk <= n0 + 24).length === 0);
+  ok('no basic attacks while it winds up and turns', fired(t).filter(e => e.tk > n0 && e.tk <= n0 + 36).length === 0);
   const moved = t.ds.slice(0, 4).map((d, i) => [Math.round(d.x - start[i].x), Math.round(d.y - start[i].y)]), far = moved.map(([a, b]) => Math.round(Math.hypot(a, b)));
   ok('counterclockwise: each knocked 420 along the swing', moved[0][1] > 400 && moved[1][0] > 400 && moved[2][0] < -400 && moved[3][1] < -400 && far.every(v => Math.abs(v - 420) < 15), JSON.stringify(moved)); }
-{ const t = mk({ at: [[0, 300]] }); t.s({ k: 'e', x: t.u.x, y: Y - 300 }); t.go(.02); const d1 = t.u.sweep.dir; t.go(.8); const t3 = mk(); t3.s({ k: 'e', x: t3.u.x + 300, y: Y }); t3.go(.02); const t4 = mk(); t4.s({ k: 'e', x: t4.u.x - 300, y: Y }); t4.go(.02);
+{ const t = mk({ at: [[0, 300]] }); t.s({ k: 'e', x: t.u.x, y: Y - 300 }); t.go(.22); const d1 = t.u.sweep.dir; t.go(.8); const t3 = mk(); t3.s({ k: 'e', x: t3.u.x + 300, y: Y }); t3.go(.22); const t4 = mk(); t4.s({ k: 'e', x: t4.u.x - 300, y: Y }); t4.go(.22);
   ok('clockwise when the cursor is to the right, counterclockwise straight ahead or behind', d1 === -1 && t.d.x - X > 400 && t3.u.sweep.dir === 1 && t4.u.sweep.dir === 1, d1, Math.round(t.d.x - X)); }
+// E's wind up: 0.2 s while he keeps moving, then the same sweep. It starts the way he faced when E was pressed. A stun stops it
+{ const t = mk(), K = { eWind: globalThis.Cast.LIST.servo.kit.eWind[1] }; t.s({ k: 'move', x: t.u.x, y: t.u.y + 2000 }); t.go(.3); const y0 = t.u.y, f0 = Math.atan2(t.u.fy, t.u.fx); t.s({ k: 'e', x: t.u.x + 300, y: t.u.y }); t.go(.18);
+  const mid = { up: !!t.u.eUp, sweep: !!t.u.sweep, moved: t.u.y - y0 }; t.go(.04); const y1 = t.u.y, at = t.u.sweep && t.u.sweep.a0; t.go(.2); const still = Math.abs(t.u.y - y1);
+  ok(`E winds up for ${K.eWind} s before the sweep, and he keeps moving meanwhile`, K.eWind === .2 && mid.up && !mid.sweep && t.u.sweep && mid.moved > 50, JSON.stringify(mid));
+  ok('the sweep starts the way he faced when E was pressed, and he stands while it turns, as before', Math.abs(at - f0) < .1 && still < 1e-6, at, f0, still); }
+{ const t = mk(); t.s({ k: 'e', x: t.u.x + 300, y: t.u.y }); t.go(.1); t.u.stun = .5; t.go(.6); ok('a stun during the wind up stops E: no sweep', !t.u.sweep && !t.u.eUp && !t.ev.some(e => e.k === 'show' && e.s === 'servoe'), !!t.u.sweep); }
+{ require('../public/tips.js'); const row = globalThis.Tips.ROWS.servo.e.find(r => r.kit === 'eWind'); ok('the ability card shows the wind up', row && row.v[0] === .2, row && row.v); }
 // terrain: a knock toward a wall stops at the wall and never ends inside it
 { const t = mk({ at: [[300, 0]] }), walk = t.w.nav.walkable; let spot = null;
   for (let x = -3000; x < 3000 && !spot; x += 40) for (let y = -2000; y < 2400 && !spot; y += 40) if (walk(x, y) && walk(x + 300, y) && walk(x + 300, y + 80) && !walk(x + 300, y + 240) && walk(x + 150, y)) spot = { x, y };
-  const u = t.u, d = t.d; u.x = u.px = spot.x; u.y = u.py = spot.y; d.x = d.px = spot.x + 300; d.y = d.py = spot.y; d.post = { x: d.x, y: d.y }; u.fx = 1; u.fy = 0; t.go(TICK); t.s({ k: 'e', x: u.x, y: u.y + 300 }); t.go(.8);
+  const u = t.u, d = t.d; u.x = u.px = spot.x; u.y = u.py = spot.y; d.x = d.px = spot.x + 300; d.y = d.py = spot.y; d.post = { x: d.x, y: d.y }; u.fx = 1; u.fy = 0; t.go(TICK); t.s({ k: 'e', x: u.x, y: u.y + 300 }); t.go(1);
   ok('a knock into a wall stops at the wall, never inside it', walk(d.x, d.y) && d.y - spot.y > 40 && d.y - spot.y < 240, Math.round(d.y - spot.y), 'of 420, wall inside 240'); }
 // E knocks someone into W's field
 { const t = mk({ at: [[300, 0], [300, 420]] }); t.s({ k: 'w', x: t.ds[1].x, y: t.ds[1].y }); t.go(1.4); const f = t.w.zones.find(z => z.k === 'servofield');

@@ -52,18 +52,24 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
 const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
-let UNITS = new Map(), POS = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
+let UNITS = new Map(), POS = null, RATE = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
 const aimAt = t => { const [x, y] = POS ? POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
-/* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while */
+/* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while.
+   Kept for effects: sa.tgt (now), sa.prev (the one before), sa.lockT (when he took this one), sa.lostT (when he last let one go) */
+function svTake(sa, t) { if (t !== sa.tgt) { if (sa.tgt) sa.prev = sa.tgt; sa.tgt = t; sa.lockT = NOW; } sa.tgtT = NOW; }
 function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k === 'amove') && o.t, live = t => t && !t.dead && !t.gone && UNITS.has(t.id);
-  if (live(ot)) { sa.tgt = ot; sa.tgtT = NOW; return ot; }
+  if (live(ot)) { svTake(sa, ot); return ot; }
   if (live(sa.tgt) && NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
-  sa.tgt = null; return null; }
+  if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = NOW; } sa.tgt = null; return null; }
 function stub(u, x, y, z, s, look, scale, items) {
   const w = u.sweep, lit = u.servoLit != null ? u.servoLit : u.em || 0, g = w && (w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d)), dt = s.svT == null ? 0 : NOW - s.svT; s.svT = NOW;
   let face = s.face, pose, r, dbg = null;
   if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.poses()[u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle')] }; if (w && !u.servoPose) p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
-  else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa), o = SA.step(sa, { x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, sen: u.sen || 0, t: NOW }, dt);
+  else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa), E = u.eUp;
+    /* E's wind up: its own clock from when it was first seen, so the unfold is smooth between the server's updates */
+    if (E) { if (s.euT == null) s.euT = NOW - (E.t || 0); } else s.euT = null;
+    const windE = E ? { g: faceOf(Math.cos(E.a0), Math.sin(E.a0)), k: Math.min(1, (NOW - s.euT) / (E.d || .2)) } : null, every = RATE && RATE(u) > 0 ? 1 / RATE(u) : null;
+    const o = SA.step(sa, { x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, windE, every, sen: u.sen || 0, t: NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
@@ -71,8 +77,9 @@ function stub(u, x, y, z, s, look, scale, items) {
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 const svShots = new Map();
-function svFire(u, e) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; const t = unitOf(e.t); if (t) { s.sa.tgt = t; s.sa.tgtT = NOW; } const f = SA.fire(s.sa, e, NOW); if (!f) return;
+function svFire(u, e) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser' }, NOW); if (!f) return;
   if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
+function svW(u, name) { const s = state(u); if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], NOW); else SA.release(s.sa, NOW); }
 function svBolt(s, q) { const by = unitOf(s.by), st = by && ST.get(by.id), f = st && st.sa && st.sa.fired, id = s.id != null ? s.id : s; let o = svShots.get(id);
   if (!o) { o = { t: NOW, d: f && NOW - f.t < .2 ? [f.x - s.x, f.y - s.y, f.z - 96] : null, x: s.x, y: s.y }; svShots.set(id, o); if (svShots.size > 64) for (const [k, v] of svShots) if (NOW - v.t > 2) svShots.delete(k); }
   if (!o.d) return 96; const k = Math.max(0, 1 - Math.hypot(s.x - o.x, s.y - o.y) / 140); q.x += o.d[0] * k; q.y += o.d[1] * k; return 96 + o.d[2] * k; }
@@ -229,7 +236,7 @@ function pace(ms) { if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidd
 
 function puffing(dt, items) { for (const p of puffs) { p.t += dt; if (p.g) p.vz -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } puffs = puffs.filter(p => p.t < p.life); for (const p of puffs) { const k = p.t / p.life; items.push({ model: p.m, x: p.x, y: p.y, z: p.z, face: p.x, scale: Math.max(.01, (p.a + (p.b - p.a) * k) * Math.min(1, (1 - k) * 3.5)), pick: false }); } }
 /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
-function frame(o) { NOW += o.dt; UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
+function frame(o) { NOW += o.dt; UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; RATE = o.rate || null; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m, pick: false })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model, pick: false }, { model: FX.model, pick: false }); FX.begin(); if (veil) items.push({ model: veil, pick: false }); under(items, o.cam.x, o.cam.y); const here = new Set();
   SPIN = new Map(); for (const z of o.zones) if (z.k === 'spill') SPIN.set(z.own && z.own.id != null ? z.own.id : z.own, z);
   for (const u of o.units) { here.add(u.id); if (u.kind === 'building') { tower(u, T, items, dt); continue; } const [x, y] = o.pos(u); if (!o.sees(x, y)) { const s = ST.get(u.id); if (s) s.x = null; continue; } if (u.kind === 'champ') { if (!u.dead) champion(u, x, y, dt, items); } else if (u.kind === 'minion') minion(u, x, y, dt, T, items); else monster(u, x, y, dt, T, items); } for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
   for (const s of o.shots) shot(s, items, o.al, dt);
@@ -255,6 +262,8 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   const t = Math.tan(fov / 2 * RAD), push = left / W * t * dist * W / H, sway = calm ? 0 : Math.sin(T * .21) * 10, night = clamp((look.mood.time - .42) / .38, -.6, 1), mixh = (a, b, k) => '#' + a.map((v, n) => Math.round(v + (b[n] - v) * k).toString(16).padStart(2, '0')).join(''), hz = night > 0 ? mixh([204, 219, 228], [96, 112, 160], night) : mixh([204, 219, 228], [226, 204, 190], -night), mood = { time: 0, tint: 0, fog: .28, sat: 1.12, lamps: 1, haze: hz, light: night > 0 ? mixh([250, 252, 255], [150, 162, 205], night) : '#fff8f0' };
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, shadowAt: [0, 0, 0], shadowSize: 800, light: 'flat', mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 return { R, VX, pen, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
+  /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot (lens, before the kick) and the rig */
+  servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
   struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
-   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
+   ground, splash, spray, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servowc' || name === 'servow') && u) { svW(u, name); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
 };

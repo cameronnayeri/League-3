@@ -8,7 +8,8 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
 2. **Model and motion.**
    - 2A, the model and held poses: done, approved as a foundation.
    - 2A.1, a refined model: done, version C approved.
-   - 2B, motion: IK, springs, a four module swerve drive, suspension, idle, the held muzzle and recoil. Done, waiting for animation review.
+   - 2B, motion: IK, springs, a four module swerve drive, suspension, idle, the held muzzle and recoil. Approved.
+   - Cleanup pass: wheel clearance, recoil presets A, B and C, heavier Q and R, smooth transitions, E's wind up. Done, waiting for review.
    - Next (2C): detailed W, E, R and Q animation.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
@@ -38,10 +39,11 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - Damage, a 30% slow for 1.5 s, and one field (radius 160, 2 s, 20% slow) where it hits or where it ends.
   - The engine keeps only the stronger slow, so the hit and the field never multiply.
 - **E, Arm swing:**
-  - One full turn in 0.4 s, reach 340 from his centre, each enemy's size counted.
-  - It turns the short way from where he faced toward the cursor. Straight ahead or behind turns counterclockwise.
+  - First a wind up of 0.2 s (`eWind`): he keeps moving, nothing attacks, and the arm unfolds. A stun, a knock up or another cast stops it. Where it starts and which way it turns are fixed when E is pressed.
+  - Then one full turn in 0.4 s, reach 340 from his centre, each enemy's size counted.
+  - It turns the short way from where he faced (when E was pressed) toward the cursor. Straight ahead or behind turns counterclockwise.
   - Each enemy is hit once when the arm passes, then knocked 420 at 1300 along the swing (`eKnockV`). Walls stop the knock.
-  - He stands still while it turns, for now.
+  - He stands still while it turns, for now. The wind up is sent as `euA`, `euS`, `euT`, `euD` (start angle, direction, time, length).
 - **R, Sentry:**
   - 0.2 s to drop low, then 8 s, not ended early. +175 range for the ring, chasing into range and the range check.
   - His attacks become lasers. A bolt fired before R stays a bolt.
@@ -195,6 +197,20 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
 - Bolts are drawn from the lens for their first 140 units, then join the game's path. Lasers start at the lens.
 - Wheels slip a little while a module steers.
 - Version A has no separate steering bones; its wheels steer and roll as one.
+
+## Cleanup pass
+
+- **Wheels.** What poked through: tread blocks wider than the tread, fenders as thick as the tire so their faces met, the hull arm passing through the fender top, and in R the hull sinking 10 into the fenders. Now the tread blocks are narrower, the fenders wider and lower, each wheel has a steering post joined to the hull by a thicker arm above the fender, and R sinks 6. The hull's lean is held softly under 3.5 degrees (1.4 in R), the limit `test/servo-clear.js` checks against every steering angle, wheel turn and lean.
+- **Recoil.** Each shot is its own small spring, its stiffness fixed when it fires, and they add up, softly held under `kickMax` (60). Before, one spring was retuned every picture from the last gap between shots, so a Q reset or a change of emitters changed a kick already moving: that was the glitch at the slider's maximum. Stiffness comes from his real attack speed (`w.rate`), handed to the drawing by game.js.
+  - **A**: stage 2B's, unchanged in steady fire. **B**: the old maximum (40 back), with the glitch gone and less sideways jitter. **C**: shaped. Pulled back to full by about 40 ms, held to 80, back by 180, a small overshoot until about 240, still by 300.
+  - **Q**: about 2.5 times a plain kick, held longer, folding the elbow, and the hull rocks up to about 1.5 degrees, more with more emitters used. Back before the next shot even at 2.5 a second.
+  - **R**: lasers kick a little harder but tighter, no sideways part, the hull rocks a little. **R and Q** is the strongest, still under `kickMax`.
+  - **W**: the arm draws back 16 while it charges, then kicks like a smaller Q on release.
+  - Pick A, B or C under Recoil on the champions page. All of it is drawing only.
+- **Aim.** The head's aim is one angle that turns the short way, with a top speed (600 degrees a second on a target, 300 when he turns back on his own). On a new target it swings over with a small settle (about 3 degrees). When the target is gone it keeps the last aim for 0.35 s (`retain`), then turns back. Before, it blended between two angles and could flip round the wrong side when a target crossed behind him.
+- **E.** The wind up unfolds the arm from wherever it is into the start of the sweep, arriving as the server's sweep begins. Leaving E, the head carries on with the sweep's speed and the arm settles on a spring (follow through), so nothing jumps. Kicks that were still moving carry on after E.
+- **For the effects stage** `W3.servo(u)` gives: the current target, the one before, when he took it (`lockT`), when he last let one go (`lostT`), the last shot (lens and direction before the kick) and the rig (muzzle and lenses).
+- **Limits.** Captures are in a headless browser, so their frame rate wanders (25 to 45 a second); the fixed step tests cover frame rate. Low angle clips use the same renderer in a bare scene, since the champions page has no low camera.
 
 ## Art direction (approved)
 

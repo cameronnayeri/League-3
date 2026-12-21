@@ -213,6 +213,11 @@ const ANIM = {
   followHz: 5, followZeta: .9,               // out of combat the head follows the chassis more closely
   kick: 15, kickUp: .4, kickSide: .35, kickPitch: 7, kickZeta: .42, settle: .55, // recoil: units back, share up and sideways, degrees up, settle in this share of the time between shots
   kickQ: 1.6,                                // Q's shot kicks this much harder
+  kickIn: 0, kickRise: 0, kickHold: 0, kickBack: .1, kickOver: .1, // shaped kicks (presets B and C): share aimed at the shoulder (folds the elbow), seconds to full compression, seconds held, seconds back, overshoot
+  kickMax: 60, recoil: 'a',                  // kicks that pile up are softly held under this; the preset in use
+  qHold: .07, qIn: .45, qHull: 1.2,          // Q: seconds held compressed, share folding the elbow, degrees the hull rocks (more with more emitters used)
+  rKick: 1.2, rHull: .4,                     // R's lasers: a braced, controlled kick, a little stronger, and the hull rocks this many degrees
+  ioHz: 4.5, aimRate: 600, backRate: 300, retain: .35, returnHz: 2.4, switchHz: 9, switchZeta: .72, combatIn: 2.6, combatOut: 1.2, // follow through after E, seconds the head keeps its last aim, returning, switching targets, into and out of fights
   /* swerve drive. Looks only: the game still moves him at once in any direction */
   steerTime: .08,                            // seconds a module takes to steer 90 degrees
   steerHold: 12, steerHyst: 15,              // below this wheel speed a module keeps its angle; degrees past 90 before it picks the other way round
@@ -223,6 +228,12 @@ const ANIM = {
   rDrop: 6, rBrace: .4,                      // R: how far the hull sinks, and the share of its lean it keeps (braced)
   combatHz: 1.4, hold: 2.6,                  // blend into combat, and seconds he keeps tracking after the last shot
   idleHz: 3.2,                               // idle glances
+};
+/* recoil presets. A is stage 2B's, B the slider's old maximum made clean, C a shaped mechanical kick: sharp back, held, quick return, a small overshoot */
+const PRESETS = {
+  a: { kick: 15, kickUp: .4, kickSide: .35, kickPitch: 7, kickZeta: .42, settle: .55, kickIn: 0, kickRise: 0, kickHold: 0 },
+  b: { kick: 40, kickUp: .3, kickSide: .1, kickPitch: 9, kickZeta: .5, settle: .55, kickIn: .1, kickRise: 0, kickHold: 0 },
+  c: { kick: 34, kickUp: .25, kickSide: .08, kickPitch: 10, kickZeta: .5, settle: .55, kickIn: .35, kickRise: .04, kickHold: .04, kickBack: .1, kickOver: .1 },
 };
 const TAU = Math.PI * 2, wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + TAU - Math.PI : a - Math.PI; }, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => v < a ? a : v > b ? b : v;
 /* a damped spring, solved exactly for one step, so it moves the same at any frame rate. x is the distance from where it wants to be, v its speed */
@@ -276,7 +287,7 @@ function make(id) { return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], ro
 function start(a, I) {
   Object.assign(a, { reset: 0, x: I.x, y: I.y, vel: [0, 0], acc: [0, 0], hd: I.face, hdV: 0, trav: [0, 0], tY: I.face, tYV: 0, mods: [0, 1, 2, 3].map(() => ({ s: 0, goal: 0, f: 0, roll: 0 })), pitch: 0, pitchV: 0, roll: 0, rollV: 0, drop: 0, dropV: 0, k: (I.lit || 0) / 6, kV: 0,
     c: I.tgt ? 1 : 0, cV: 0, rw: I.sen > 0 ? 1 : 0, rwV: 0, yaw: 0, P: null, PV: Z3(), r: Z3(), rV: Z3(), rho: 0, rhoV: 0, look: 0, lookV: 0, lean: 0, leanV: 0, tilt: 0, tiltV: 0, kicks: [], lastFire: -9, gap: 0,
-    Pw0: null, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
+    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, inE: 0, eq: null, eYawV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
 }
 /* the idle mind: long stillness, then something to one side catches his eye, he turns to it, leans in, holds, and settles back */
 function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n * 17 + i);
@@ -289,11 +300,14 @@ function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n *
 }
 /* a basic attack left (the event servoshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
    with the same target and kind are one shot seen twice */
+/* W: the arm draws back while it charges (d seconds), then the release kicks like a smaller Q */
+function charge(a, d, now) { if (a.reset || !a.rig) return; a.kicks.push({ charge: 1, d, n: ++a.shots, t: now }); }
+function release(a, now) { if (a.reset || !a.rig) return; a.kicks.push({ w: 1, n: ++a.shots, t: now }); }
 function fire(a, e, now) { if (a.reset || !a.rig) return null; const key = (e.emp ? 'q' : 'b') + (e.t && e.t.id != null ? e.t.id : e.t);
   if (a.lastKey === key && now - a.lastFire < .03) return a.fired; a.lastKey = key;
   if (now - a.lastFire < 1.5) a.gap = now - a.lastFire; a.lastFire = now; a.shots++;
   const L = a.rig.ap[Math.max(0, Math.min(5, e.ap || 0))]; a.fired = { i: e.ap || 0, x: L.x, y: L.y, z: L.z, dir: a.rig.dir.slice(), t: now, emp: !!e.emp, mode: e.mode };
-  a.kicks.push({ emp: !!e.emp, used: e.used || 0, n: a.shots, t: now }); return a.fired; }
+  a.kicks.push({ emp: !!e.emp, used: e.used || 0, n: a.shots, t: now, laser: !!e.laser || e.mode === 'laser' }); return a.fired; }
 /* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
    sweep, E's turn in the world or null; sen, R left; dt, seconds of game time since the last picture */
 function step(a, I, dt) {
@@ -326,20 +340,34 @@ function step(a, I, dt) {
   /* emitters, R and combat as smooth weights */
   [a.k, a.kV] = spr(a.k - (I.lit || 0) / 6, a.kV, 1.1, 1, dt); a.k += (I.lit || 0) / 6;
   [a.rw, a.rwV] = spr(a.rw - (I.sen > 0 ? 1 : 0), a.rwV, 2.5, 1, dt); a.rw += I.sen > 0 ? 1 : 0;
-  [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, A.combatHz, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
+  [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, fight ? A.combatIn : A.combatOut, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
   const drop = -A.rDrop * rw;
   /* idle glances, only when he stands still out of combat */
   idleMind(a, dt, A.idle && !moving && c < .05 && !I.sweep && rw < .05);
   const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
-  const q = { hd: a.hd, pitch: a.pitch, roll: a.roll, drop, yaw: a.yaw, up: D.upper, fo: D.fore };
+  /* the hull's lean is held softly under its limit (less when braced in R): the wheel clearance test checks exactly these */
+  const lim = A.suspMax * (1 - (1 - A.rBrace) * rw) * RAD, q = { hd: a.hd, pitch: knee(a.pitch, lim), roll: knee(a.roll, lim), drop, yaw: a.yaw, up: D.upper, fo: D.fore };
   /* E: the server's sweep comes first. The arm is straight out at 320 and turns with it; when it ends the springs start from there */
-  if (I.sweep) { const P = POSES2.e; Object.assign(q, { yaw: wrapA(I.sweep.g - a.hd), sh: 0, el: 0, wr: 0, up: P.up, fo: P.fo }); a.yaw = q.yaw;
-    const r = rigOf(q, I.x, I.y, I.z); a.P = r.muzzle.slice(); a.PV = Z3(); a.Pw0 = null; a.r = Z3(); a.rV = Z3(); a.rho = a.rhoV = 0; a.kicks.length = 0; return out(a, q, r, null); }
+  if (I.sweep) { const P = POSES2.e; Object.assign(q, { yaw: wrapA(I.sweep.g - a.hd), sh: 0, el: 0, wr: 0, up: P.up, fo: P.fo }); a.eYawV = a.eq && dt > 0 ? wrapA(q.yaw + a.hd - a.eq.yaw - a.eq.hd) / dt : a.eYawV; a.yaw = q.yaw;
+    a.eq = { ...q }; a.inE = 1; const r = rigOf(q, I.x, I.y, I.z); a.P = r.muzzle.slice(); a.PV = Z3(); a.Pw0 = null; a.aimY = I.sweep.g; a.aimYV = 0; a.wantPrev = null;
+    for (const k of IOK) { a.io[k] = 0; a.ioV[k] = 0; } recoil(a, I, dt, [-Math.sin(I.sweep.g), Math.cos(I.sweep.g)], rw); return out(a, q, r, null); }
+  /* after E: the held point starts fresh where he wants to be, and the arm's swing carries on and settles (follow through) */
+  if (a.inE) { a.P = null; a.Pw0 = null; a.aimYV = a.eYawV; }
   /* where the muzzle wants to be: a posture in the arm's plane, turned toward the target or the way he faces */
   const relax = { h: RELAX.h + a.lean + 14 * k, v: RELAX.v - .4 * a.lean - 8 * k, p: RELAX.p + a.tilt * RAD }, ready = { h: mix(READY0.h, READY6.h, k), v: mix(READY0.v, READY6.v, k) };
   let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); h = mix(h, LOW.h, rw); v = mix(v, LOW.v + 10, rw);
-  const zS = I.z + drop + D.shoulder, idleYaw = a.tY + a.look * RAD; let yawW = idleYaw;
-  if (I.tgt) { const tY = Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y); yawW = idleYaw + wrapA(tY - idleYaw) * c; }
+  const zS = I.z + drop + D.shoulder, idleYaw = a.tY + a.look * RAD;
+  /* where the head aims, as one angle that only ever turns the short way. On a target it follows it exactly; switching it swings over with a small settle.
+     When the target is gone it keeps the last aim a moment, then turns back to where he goes, round the side */
+  const tY = I.tgt ? Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y) : null; if (tY != null) { a.lastAim = tY; a.lostT = 0; } else a.lostT += dt;
+  const keep = tY == null && a.lastAim != null && a.lostT < A.retain, want = tY != null ? tY : keep ? a.lastAim : idleYaw, held = tY != null || keep;
+  if (a.aimY == null) a.aimY = want; { const jump = a.wantPrev == null || Math.abs(wrapA(want - a.wantPrev)) > .25 || held !== a.heldPrev, vt = !jump && dt > 0 ? wrapA(want - a.wantPrev) / dt : 0; let e;
+    [e, a.aimYV] = sprM(wrapA(a.aimY - (want - vt * dt)), a.aimYV, vt, held ? A.switchHz : A.returnHz, held ? A.switchZeta : 1, dt);
+    /* a turret has a top speed: beyond following the target itself, it turns at most this fast */
+    const top = (held ? A.aimRate : A.backRate) * RAD, step = wrapA(want + e - a.aimY), most = top * dt + Math.abs(vt) * dt;
+    if (Math.abs(step) > most) { a.aimY = wrapA(a.aimY + Math.sign(step) * most); a.aimYV = Math.sign(step) * (top + Math.abs(vt)); } else a.aimY = wrapA(want + e);
+    a.wantPrev = want; a.heldPrev = held; }
+  const yawW = a.aimY;
   const u = [-Math.sin(yawW), Math.cos(yawW)], Pw = [I.x + u[0] * h, I.y + u[1] * h, zS + v];
   let pitch = mix(relax.p, LOW.p, rw); if (I.tgt) { const dh = Math.hypot(I.tgt[0] - Pw[0], I.tgt[1] - Pw[1]), ap = Math.atan2(I.tgt[2] - Pw[2], Math.max(60, dh)); pitch = mix(pitch, cl(ap, -.6, .5), c); }
   /* the muzzle point, held in the world by springs: along the aim and up and down it is soft (the chicken head), sideways tighter so the aim stays true */
@@ -350,22 +378,54 @@ function step(a, I, dt) {
     const n = Math.hypot(er, el, ez); if (n > A.stabMax) { const s = A.stabMax / n; er *= s; el *= s; ez *= s; }
     a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez]; a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz]; }
   a.Pw0 = Pw;
-  /* recoil: each shot kicks a spring back along the barrel, a little up and a little sideways, then it settles faster when he shoots faster */
-  const lit = I.lit || 0, every = cl(Math.min(a.gap > 0 && I.t - a.lastFire < 1.5 ? a.gap : 9, 1 / Math.min(2.5, .85 + .275 * lit)), .2, .8), kz = A.kickZeta, khz = 3 / (kz * A.settle * every) / TAU, g = 1 / reachOf(khz, kz);
-  /* each kick starts at its own time inside this step, so the motion is the same at any frame rate */
-  const run = h => { for (let i = 0; i < 3; i++) [a.r[i], a.rV[i]] = spr(a.r[i], a.rV[i], khz, kz, h); [a.rho, a.rhoV] = spr(a.rho, a.rhoV, khz, kz, h); };
-  let tc = I.t - dt; a.kicks.sort((p, q2) => p.t - q2.t);
-  for (const s of a.kicks) { const tk = cl(s.t, tc, I.t); run(tk - tc); tc = tk; const r = j => hash(a.seed + s.n * 31 + j), big = (s.emp ? A.kickQ + .06 * s.used : 1) * (.85 + .3 * r(1)), d = a.rig ? a.rig.dir : [u[0], u[1], 0], side = [-u[1], u[0], 0], sd = (r(2) < .5 ? -1 : 1) * (.4 + .6 * r(3)), K = A.kick * big;
-    for (let i = 0; i < 3; i++) a.rV[i] += g * K * (-d[i] + [0, 0, 1][i] * A.kickUp * (.7 + .6 * r(4)) + side[i] * A.kickSide * sd);
-    a.rhoV += g * A.kickPitch * RAD * big * (.8 + .4 * r(5)); }
-  a.kicks.length = 0; run(I.t - tc);
+  recoil(a, I, dt, u, rw);
   const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
+  /* follow through after E: the difference from the last swept pose, and its speed, fade out on a spring */
+  if (a.inE) { a.inE = 0; const e = a.eq; for (const k of IOK) { a.io[k] = k === 'yaw' ? wrapA(e.yaw + e.hd - q.yaw - q.hd) : e[k] - q[k]; a.ioV[k] = 0; } }
+  else for (const k of IOK) [a.io[k], a.ioV[k]] = spr(a.io[k], a.ioV[k], A.ioHz, 1, dt);
+  for (const k of IOK) q[k] += a.io[k];
+  /* E's wind up: the arm unfolds from wherever it is into the start of the sweep, arriving exactly as the server's sweep begins */
+  if (I.windE) { const kk = cl(I.windE.k, 0, 1), sm = kk * kk * (3 - 2 * kk), P = POSES2.e; q.yaw += wrapA(wrapA(I.windE.g - a.hd) - q.yaw) * sm;
+    for (const k of ['sh', 'el', 'wr']) q[k] *= 1 - sm; q.up = mix(q.up, P.up, sm); q.fo = mix(q.fo, P.fo, sm); }
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }); }
+/* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
+   Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
+const IOK = ['yaw', 'sh', 'el', 'wr', 'up', 'fo'];
+function knee(x, L) { const k = .7 * L, m = Math.abs(x); return m <= k ? x : Math.sign(x) * (k + (L - k) * Math.tanh((m - k) / (L - k))); }
+function shape(rise, back, over) { const z1 = .75, w1 = Math.PI / rise / Math.sqrt(1 - z1 * z1), lo = Math.log(Math.max(.005, over)), z2 = -lo / Math.sqrt(Math.PI * Math.PI + lo * lo), w2 = (Math.PI - Math.acos(z2)) / back / Math.sqrt(1 - z2 * z2);
+  return { hz1: w1 / TAU, z1, hz2: w2 / TAU, z2 }; }
+function kickOf(a, s, every, u) { const A = ANIM, r = j => hash(a.seed + s.n * 31 + j), R = a.rig, d = R ? R.dir : [u[0], u[1], 0], side = [-u[1], u[0], 0];
+  const sh = R ? [R.shoulder[0] - R.muzzle[0], R.shoulder[1] - R.muzzle[1], R.shoulder[2] - R.muzzle[2]] : [-d[0], -d[1], -d[2]], sl = Math.hypot(...sh) || 1, toSh = sh.map(v => v / sl);
+  if (s.charge) { const o = { t0: s.t, x: Z3(), v: Z3(), rx: 0, rv: 0, hull: 0, push: [0, 0, 0], charge: 1 }, sp = shape(Math.max(.1, s.d), .12, .05);
+    return Object.assign(o, sp, { rel: 9, T: [0, 1, 2].map(i => (-d[i] * .5 + toSh[i] * .5) * 16 + [0, 0, 4][i]), Tp: 4 * RAD }); }
+  const used = s.used || 0, Q = { K: (12 + .5 * A.kick) * (A.kickQ + .06 * used), up: .35, side: .2, kin: A.qIn, pitch: A.kickPitch * 1.4, rise: .035, hold: A.qHold * (.7 + .05 * used), back: .12, over: .08, hull: A.qHull * (.6 + .07 * used) };
+  const P = s.w ? { ...Q, K: Q.K * .6, hold: .03, hull: Q.hull * .6 } : s.emp ? (s.laser ? { ...Q, K: Q.K * 1.25, hold: Q.hold + .02, kin: .55, side: .1, hull: Q.hull * 1.3 } : Q)
+    : s.laser ? { K: A.kick * A.rKick, up: A.kickUp * .5, side: 0, kin: Math.max(A.kickIn, .15), pitch: A.kickPitch * .6, rise: .03, hold: .025, back: .09, over: .02, hull: A.rHull }
+    : { K: A.kick, up: A.kickUp, side: A.kickSide, kin: A.kickIn, pitch: A.kickPitch, rise: A.kickRise, hold: A.kickHold, back: A.kickBack, over: A.kickOver, hull: 0 };
+  const big = s.emp || s.laser ? .95 + .1 * r(1) : .85 + .3 * r(1), sd = (r(2) < .5 ? -1 : 1) * (.4 + .6 * r(3)), K = P.K * big;
+  const vec = [0, 1, 2].map(i => -d[i] * (1 - P.kin) + toSh[i] * P.kin + [0, 0, 1][i] * P.up * (.7 + .6 * r(4)) + side[i] * P.side * sd), pk = P.pitch * RAD * big * (.8 + .4 * r(5));
+  const o = { t0: s.t, x: Z3(), v: Z3(), rx: 0, rv: 0, hull: P.hull, push: vec };
+  if (!(P.rise > 0)) { const kz = A.kickZeta, hz = 3 / (kz * A.settle * every) / TAU, g = 1 / reachOf(hz, kz); Object.assign(o, { rel: 0, hz1: hz, z1: kz, hz2: hz, z2: kz, T: Z3(), Tp: 0 }); o.v = vec.map(v => g * K * v); o.rv = g * pk; }
+  else Object.assign(o, shape(P.rise, P.back, P.over), { rel: P.rise + P.hold, T: vec.map(v => K * v), Tp: pk });
+  return o; }
+function stage(o, T, Tp, hz, z, h) { for (let i = 0; i < 3; i++) { let e; [e, o.v[i]] = spr(o.x[i] - T[i], o.v[i], hz, z, h); o.x[i] = T[i] + e; } let e; [e, o.rv] = spr(o.rx - Tp, o.rv, hz, z, h); o.rx = Tp + e; }
+function adv(o, ta, tb) { ta = Math.max(ta, o.t0); if (!(tb > ta)) return; const tr = o.t0 + o.rel;
+  if (ta < tr) { const te = Math.min(tb, tr); stage(o, o.T, o.Tp, o.hz1, o.z1, te - ta); ta = te; } if (tb > ta) stage(o, Z3(), 0, o.hz2, o.z2, tb - ta); }
+function recoil(a, I, dt, u, rw) { const A = ANIM, lit = I.lit || 0, every = cl(I.every > 0 ? I.every : 1 / Math.min(2.5, .85 + .275 * lit), .2, .8);
+  for (const s of a.kicks.sort((p, q2) => p.t - q2.t)) { if (s.w) for (const c of a.osc) if (c.charge) c.rel = Math.min(c.rel, s.t - c.t0); const o = kickOf(a, s, every, u); a.osc.push(o);
+    /* the hull takes the push too: back along the shot rocks it up at the front, sideways rolls it */
+    if (o.hull) { const f = [-Math.sin(a.hd), Math.cos(a.hd)], rt = [Math.cos(a.hd), Math.sin(a.hd)], py = o.push[0] * f[0] + o.push[1] * f[1], px = o.push[0] * rt[0] + o.push[1] * rt[1], n = Math.hypot(px, py) || 1, g = o.hull * RAD / reachOf(A.suspHz, A.suspZeta);
+      a.pitchV += -py / n * g; a.rollV += px / n * g; } }
+  a.kicks.length = 0; let r = Z3(), rho = 0;
+  for (const o of a.osc) { adv(o, I.t - dt, I.t); r = add(r, o.x); rho += o.rx; }
+  a.osc = a.osc.filter(o => I.t - o.t0 < 2.5 || Math.hypot(...o.x, ...o.v) > .01);
+  const n = Math.hypot(...r); if (n > 1e-9) { const k = knee(n, A.kickMax) / n; r = r.map(v => v * k); } a.r = r; a.rho = knee(rho, 25 * RAD); }
+function preset(n) { if (!PRESETS[n]) return; Object.assign(ANIM, PRESETS[n]); ANIM.recoil = n; }
 function out(a, q, r, dbg) { a.q = q; a.rig = r; const W = -q.drop;
   const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0] };
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; if (SR.use === 'a') bones['wheel' + w] = [m.roll / RAD, 0, m.s / RAD, 0, 0, W]; else { bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; } });
   return { hd: a.hd, bones, rig: r, dbg }; }
-const SA = root.ServoAnim = { ANIM, step, fire, make, solve, rigOf, spr, hvOf, LIM, wrapA };
+const SA = root.ServoAnim = { ANIM, PRESETS, preset, step, fire, charge, release, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
 const SR = root.ServoRig = { D, C, INK, VERS, use: 'c', lenses, bones, rig, poses: () => VERS[SR.use].poses, body: v => VERS[v || SR.use].body() };
 })(typeof window !== 'undefined' ? window : globalThis);
