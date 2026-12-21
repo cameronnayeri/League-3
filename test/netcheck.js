@@ -1,5 +1,5 @@
-const{ok,wait,online}=require('./lib.js'),{srv,player}=online(8802);
-(async()=>{await wait(900);const A=player('Cam','eon');await wait(600);const B=player('Friend',process.argv[4]||'clobber',A.code);await wait(600);console.log('room',A.code,'| lobby',A.lobby.all.map(p=>p.name+':'+p.team+':'+p.champ).join(' '));A.L.send({k:'start'});await wait(900);
+const{ok,wait,up,online}=require('./lib.js'),{srv,player}=online(8802);
+(async()=>{await up(8801);const A=player('Cam','eon');await wait(600);const B=player('Friend',process.argv[4]||'clobber',A.code);await wait(600);console.log('room',A.code,'| lobby',A.lobby.all.map(p=>p.name+':'+p.team+':'+p.champ).join(' '));A.L.send({k:'start'});await wait(900);
 const a=A.M,b=B.M;console.log('ready',a.ready,b.ready,'| A team side',a.me.team,'B sees self as',b.me.team,'| buildings mine left?',a.w.units.filter(u=>u.kind==='building'&&u.team===0)[0].x<0,b.w.units.filter(u=>u.kind==='building'&&u.team===0)[0].x>0);
 a.cmd({k:'rank',a:'q'});b.cmd({k:'rank',a:'q'});await wait(200);ok('levels Q through the server',a.me.rank.q===1&&a.me.pts===0);
 const x0=a.me.x,y0=a.me.y,t0=performance.now();a.cmd({k:'move',x:x0+900,y:y0+100});let f=0;while(!f&&performance.now()-t0<500){await wait(2);if(Math.hypot(a.me.x-x0,a.me.y-y0)>2)f=performance.now()-t0}ok('my champion moves before the server answers',f&&f<40,f.toFixed(0)+' ms, ping',A.L.rtt.toFixed(0));
