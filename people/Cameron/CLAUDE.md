@@ -86,6 +86,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's spikes are about half as long and sweep back low along his back instead of standing up. Still big, medium, small
 - 2026-12-21: Nue's spikes are big, medium, small: one big spike at the back of his neck, three medium ones round and behind it, small ones on his crown and trailing down his back. They stand up steeper
 - 2026-12-21: Nue looks closer to Cameron's new art: a thicker tail of even thickness all the way along, his face sits higher, and big anime spikes sweep back from his head down his back, each with a light pink tip. New menu picture
 - 2026-12-21: Nue's E slams like his Q and R: the tail cocks with a shake (0.4 s), swings up into a high arch and grows along it, then slams onto the spot with his body lurching after it, a small crater and screen shake. It stays planted for a moment, and so does he (0.3 s), then snaps back. It never passes through his face any more
