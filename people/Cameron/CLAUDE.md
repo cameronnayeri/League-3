@@ -55,8 +55,8 @@ Next: Cameron tries Nue, the monkey. His abilities are stand-ins until Cameron d
 
 ## Clobber's effects
 
-- From Cameron's Midjourney picks (Dec 20 2026), in `world.js`: `clob(e)` takes his show events and draws a comic burst with a hot glow (a card facing the camera), white swooshes with a dark outline (flat on the street for hooks and the Haymaker, standing up for the uppercut, 14 pieces that sweep on and off), speed lines, shards, an orange shockwave ring on slams and dust when he dashes. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
-- He breaks the street (`smash()`): Cameron's Midjourney crack pictures, `public/assets/fx/cone.png` (Haymaker, dent on the left edge 56.6% down, spreading right) and `crater.png` (R slam, and small for the uppercut), multiplied onto the street (`mul` meshes in `gfx.js`: white leaves the street as it is). They grow in, stay 4 s and fade. Rocks and dust fly up. `server.js` serves pictures in `public/assets/fx/`.
+- From Cameron's Midjourney picks (Dec 20 2026), in `world.js`: `clob(e)` takes his show events. Everything solid is one flat color: bursts (a card facing the camera) with a soft orange glow and tiny sparks, swooshes with a soft glow (`strip()`: a flat arc for hooks, a thrust straight forward for the Haymaker, one standing up and rising in the plane of the punch for the uppercut, with lines rising), shards, an orange shockwave ring on slams, and angled slivers of dust (`kick()`) when he dashes, steps or slams. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
+- He breaks the street (`smash()`): the Haymaker's cracks are drawn with `pen` in the style of the crater picture (a dark dent, light broken slabs round it, dark cracks like long sharp wedges fanning out in its cone, chunks), `scarring()`. The R slam and the uppercut use Cameron's Midjourney crater, `public/assets/fx/crater.png`, multiplied onto the street (`mul` meshes in `gfx.js`). `cone.png` is no longer used. Marks stay 4 s and fade. `server.js` serves pictures in `public/assets/fx/`.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 
 ## Nue's files
@@ -79,6 +79,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber's effects are simpler: one color bursts with a soft orange glow and tiny sparks, the Haymaker swoosh thrusts forward, the uppercut swoosh rises up with lines going up, dust is angled slivers thrown out fast. The Haymaker cracks are drawn again, in the style of the crater picture. He turns to face where he steps with W. Cameron's whistle sweat picks are the starting look
 - 2026-12-21: Clobber's ground damage uses Cameron's Midjourney pictures multiplied onto the street: cone shaped cracks for the Haymaker, a crater for the R slam and a small one for the uppercut. Size, darkness and how long they stay are in Effects
 - 2026-12-21: Nue has his own picture in the menus
 - 2026-12-21: Nue the monkey is in the game, on all fours with a fast gallop, an idle and a tail as tall as in Cameron's art. Stand-in abilities: Q leaps onto a spot and slows, W screams around him, E lashes his tail in a line and stuns, R makes him faster and heals him from damage
