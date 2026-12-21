@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 
 export const BOLT = { // the sliders, with their starting values
-  length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
+  resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
   darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
-  morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .55,
+  morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 export const SPEED = 2000; // the Q's flight speed: slide speeds are parts of it

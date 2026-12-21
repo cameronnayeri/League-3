@@ -48,7 +48,10 @@ function drawEffects(r, read, cam) {
   const showNew = S.show.what !== 'Old Q';
   bolt.mesh.visible = !!shotAt && showNew; bolt.glow.visible = !!shotAt && showNew && S.bolt.groundGlow > 0;
   if (bolt.mesh.visible) { bolt.place(S.bolt, shotAt, age, death, cam, t); bolt.ground(S.bolt, shotAt, 1 - death); }
-  bolt.world(read.depthTexture, read.width, read.height, cam);
+  /* the effects can be drawn at a lower resolution than the game, then stretched back: soft and a little smeared, like painted effects */
+  const k = Math.max(.15, Math.min(1, S.bolt.resolution ?? 1)), fw = Math.max(1, Math.round(read.width * k)), fh = Math.max(1, Math.round(read.height * k));
+  if (fxT.width !== fw || fxT.height !== fh) fxT.setSize(fw, fh);
+  bolt.world(read.depthTexture, fw, fh, cam);
   const c = r.getClearColor(black.clone()), a = r.getClearAlpha(), auto = r.autoClear;
   /* the ground glow first, then the bolt over it, both into the effects picture, then that on top of the game */
   r.setClearColor(0x000000, 0); r.setRenderTarget(fxT); r.clear(); r.autoClear = false; r.render(fxGround, cam); r.render(fx, cam);
@@ -92,7 +95,7 @@ function tick() {
   bloom.strength = S.glow.strength; bloom.radius = S.glow.spread; bloom.threshold = S.glow.from;
   renderer.toneMapping = LOOKS[S.picture.look]; renderer.toneMappingExposure = S.picture.exposure;
   const pr = renderer.getPixelRatio(), w = cv.clientWidth, h = cv.clientHeight;
-  if (composer.renderTarget1.width !== Math.round(w * pr) || composer.renderTarget1.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h); for (const q of [fxT]) q.setSize(composer.renderTarget1.width, composer.renderTarget1.height); }
+  if (composer.renderTarget1.width !== Math.round(w * pr) || composer.renderTarget1.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h); }
   composer.render(dt);
   requestAnimationFrame(tick);
 }
@@ -106,7 +109,7 @@ const g3 = gui.addFolder('Picture'); g3.add(S.picture, 'look', Object.keys(LOOKS
 const g0 = gui.addFolder('Show'); g0.add(S.show, 'what', ['New bolt', 'Old Q', 'Both']).name('Show'); g0.add(S.show, 'target').name('Target on the path'); g0.add(S.show, 'targetAt', 200, 1300, 10).name('Target distance');
 const b = S.bolt, gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
 gS.add(b, 'length', 60, 900, 1).name('Length'); gS.add(b, 'headWidth', 4, 120, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 120, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
-gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Edge fade'); gS.add(b, 'height', 0, 250, 1).name('Height above ground'); gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');
+gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Edge fade'); gS.add(b, 'resolution', .15, 1, .01).name('Effect resolution (lower is softer)'); gS.add(b, 'height', 0, 250, 1).name('Height above ground'); gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');
 gS.add(b, 'morph', 0, 1, .01).name('Outline morph'); gS.add(b, 'morphSize', 40, 800, 1).name('Outline morph size'); gS.add(b, 'morphSpeed', 0, 10, .01).name('Outline morph speed');
 gI.add(b, 'stripPicture', PICTURES).name('Strip picture'); gI.add(b, 'stripLength', 50, 2000, 1).name('Strip length');
 gI.add(b, 'slideA', -1, 2, .01).name('Slide A (part of flight speed)'); gI.add(b, 'slideB', -1, 2, .01).name('Slide B (part of flight speed)'); gI.add(b, 'wobble', 0, .5, .005).name('Wobble');
