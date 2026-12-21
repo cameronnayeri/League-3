@@ -139,6 +139,22 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
   snd: { loose: 'paa', hit: 'pahit' }, plan: ['blade', 'boots', 'gloves', 'fang', 'stone', 'blade'], ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['at', 320], q: ['lead', 900, 1700, .2] },
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
+/* ---------- 5. Nue, the monkey with a snake for a tail. Cameron's model. The abilities are stand-ins until Cameron gives him his own ---------- */
+add('nue', { name: 'Nue', role: 'Fighter. Leaps in and does not let go', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, as: .68, asG: 2.8, ms: 345, range: 150, body: 64, regen: 5, wind: .2,
+  passive: ['Frenzy', 'Every basic attack within a few seconds of the last one speeds up his attacks, up to 5 times.'], q: ['Pounce', 'Leaps to a spot and lands on everyone there, hurting and slowing them.'], w: ['Screech', 'Rears up and screams. Enemies around him are hurt and slowed.'],
+  e: ['Tail strike', 'His tail lashes out in a line in front of him and stuns everyone it hits.'], r: ['Rampage', 'For a few seconds he runs much faster and heals from the damage he deals.'],
+  cd: { q: [10, 9.5, 9, 8.5, 8], w: [12, 11, 10, 9, 8], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Landing', [70, 110, 150, 190, 230], { ad: .8 }], w: ['Scream', [50, 80, 110, 140, 170], { ad: .4 }], e: ['Tail', [60, 95, 130, 165, 200], { ad: .6 }] },
+  kit: { pUp: ['Passive each', 8, '% attack speed'], pTime: ['Passive lasts', 3, ' s'], qLen: ['Q range', 450, ' units'], qSize: ['Q landing size', 170, ' units'], qSlow: ['Q slow', 35, '%'], qTime: ['Q leap time', .45, ' s'], wSize: ['W size', 300, ' units'], wSlow: ['W slow', 30, '%'], wTime: ['W slow lasts', 1.5, ' s'], eLen: ['E reach', 380, ' units'], eWide: ['E width', 70, ' units'], eStun: ['E stun', .75, ' s'], rTime: ['R lasts', 6, ' s'], rFast: ['R move speed', 40, '%'], rHeal: ['R heals', 30, '%'] },
+  make: ({ k, dm, aim, cast, jump, hits, line, damage, slow, stun, show, move, at }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; }; return {
+    rate: u => u.as + u.def.as * k(u).pUp / 100 * (u.force || 0), note: u => [u.force ? `Frenzy ${u.force} of 5` : '', u.rage > 0 ? 'Rampage' : ''].filter(Boolean).join(', '), landed: up,
+    speed: (u, v) => u.rage > 0 ? v * (1 + k(u).rFast / 100) : v, drain: u => u.rage > 0 ? k(u).rHeal : 0, tick(u) { if (u.rage > 0) u.rage -= T; },
+    q(u, c) { const K = k(u), p = at(u, c, K.qLen); move(u, 'pounce', K.qTime); show(u, 'rush'); jump(u, () => p, K.qTime, 110, () => { show(u, 'stomp', { v: 'blast', x: u.x, y: u.y, r: K.qSize, tint: '#ffe9b0' }); hits(u, u.x, u.y, K.qSize, t => { damage(u, t, dm(u, 'q'), { spell: 1 }); slow(t, K.qSlow / 100, 1.5); }); }); },
+    w(u, c) { const K = k(u); move(u, 'screech', .3); cast(u, aim(u, c), .3, () => { show(u, 'roar', { v: 'ring', r: K.wSize, tint: '#ff6a4a' }); hits(u, u.x, u.y, K.wSize, t => { damage(u, t, dm(u, 'w'), { spell: 1 }); slow(t, K.wSlow / 100, K.wTime); }); }); },
+    e(u, c) { const K = k(u), a = aim(u, c); move(u, 'whip', .25); cast(u, a, .25, () => { show(u, 'slap', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide / 2, tint: '#f3ecc8' }); line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide / 2, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); stun(t, K.eStun); }); }); },
+    r(u) { const K = k(u); u.rage = K.rTime; move(u, 'screech', .3); show(u, 'growl', { v: 'ring', r: 200, tint: '#ff3b30' }); } }; },
+  snd: { swing: 'slap' }, plan: ['blade', 'boots', 'heart', 'fang', 'vest', 'blade'], ai: { q: ['at', 450, 0, .45], e: ['at', 360, 0, .25], w: ['at', 260], r: ['at', 600, 0, 0, 1, 'low'] },
+  look: { attack: ['attack', 'attack2'] } });
+
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };

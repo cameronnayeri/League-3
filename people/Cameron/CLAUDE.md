@@ -18,9 +18,9 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
-The main link is the 3D game with four champions: Clobber, Eon, Smokey and Snorkel. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+The main link is the 3D game with five champions: Clobber, Eon, Smokey, Snorkel and, only on this branch so far, Nue. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
-Next: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+Next: Cameron tries Nue, the monkey. His abilities are stand-ins until Cameron designs his kit. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
 
@@ -33,6 +33,7 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - Every color has one job, listed at the top of `public/ui.css`: green is only the main thing to do (the big button, ready, buy), gray every other button, black whatever is picked, red stop or enemy or losing, blue you or your team or winning, yellow gold, orange testing tools. Tabs and champion type tags are no longer colored.
 - Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
+- Nue, the fifth champion: a monkey on all fours with a snake for a tail. Leap (Q), scream (W), tail strike that stuns (E), run faster and heal (R). All stand-ins until Cameron designs his kit.
 
 ## Smokey's files
 
@@ -58,6 +59,11 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - He breaks the street (`smash()`, drawn by `scarring()` with `pen`): the Haymaker cracks the ground in its cone with a dent where it lands, the R slam leaves a round crater, the uppercut a few small cracks. Broken slabs, rocks and dust fly up. Marks stay 4 s.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 
+## Nue's files
+
+- `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
+- The raw Tripo export is on nobody's GitHub. To build him again, put it in `people/Cameron/art/nue/` as `monkey.fbx`, with its `.fbm` texture folder next to it.
+
 ## Clobber's files
 
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
@@ -73,6 +79,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue the monkey is in the game, on all fours with a fast gallop, an idle and a tail as tall as in Cameron's art. Stand-in abilities: Q leaps onto a spot and slows, W screams around him, E lashes his tail in a line and stuns, R makes him faster and heals him from damage
 - 2026-12-21: Clobber has new punch effects from Cameron's Midjourney picks: comic bursts with a hot glow, white swooshes on hooks, the uppercut and the Haymaker, speed lines, shards, a shockwave on slams and dust when he dashes. The Haymaker cracks the street in its cone, the R slam leaves a crater and the uppercut small cracks. Four Clobber groups in Effects
 - 2026-12-20: Snorkel's whistle sweat drops are blue and see-through and mostly slide down. New Effects: how fast they slide down, how solid they look
 - 2026-12-20: Snorkel's E flies slower, 1240 (was 1700). Cameron's Effects picks for the E are the starting look: six thin streaks, two rows of faint, thick, swaying net

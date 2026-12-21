@@ -125,6 +125,11 @@ PLAIN = {
     'snorkel.q': ('#fff0a0', '#e08a14', [('💦', 34, 44, 66, 180, 0), ('🔫', 74, 74, 92, 0, 0)]),
     'snorkel.r': ('#ff9a8a', '#a31f3a', [('🎯', 70, 60, 100, 0, 0), ('🔫', 38, 92, 64, 0, 1), ('💧', 102, 100, 40, 0, 0)]),
     'smokey.passive': ('#a0546e', '#22142c', [('🔥', 64, 63, 112, 0, 0)]),
+    'nue.passive': ('#ff9a7a', '#7a1414', [('🐒', 56, 64, 104, 0, 0), ('💢', 98, 34, 48, 0, 0)]),
+    'nue.q': ('#ffe9b0', '#b0560e', [('🐒', 58, 54, 96, -20, 0), ('💥', 88, 96, 58, 0, 0)]),
+    'nue.w': ('#ffc2a8', '#a1221a', [('😡', 52, 66, 92, 0, 0), ('📢', 96, 52, 58, -15, 1)]),
+    'nue.e': ('#f6f1c8', '#4f6e2a', [('🐍', 64, 64, 112, 0, 0)]),
+    'nue.r': ('#c9d2ff', '#2c2366', [('🌩️', 64, 50, 104, 0, 0), ('🐾', 70, 98, 52, 0, 0)]),
 }
 
 
@@ -240,7 +245,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 for key in ORDER:
