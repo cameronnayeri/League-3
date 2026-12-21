@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The bolt morphs: its outline bulges, pinches and bends as it flies (Bolt morphing sliders). The holes from erosion now travel and turn with the spiral, the strands break up and vary, and a blur softens the inside without spreading past the outline (Blur inside the outline). match.json is tuned as one morphing shot
 - 2026-12-20: The bolt has twisting strands (like a rope seen from the side, turning fast as it flies) and a soft head glow, each with sliders. match.json is tuned with them, at the Ezreal Q's size measured against the character
 - 2026-12-20: The bolt's settings tuned toward the Ezreal Q recording, kept in people/Omie/fx/q/match.json (open /fx-sandbox?name=match). Each layer of the bolt can use a different noise picture (soft big blobs instead of fine grain), and its tip softens like its sides, no hard front
 - 2026-12-20: The bolt lights up the world in the effects sandbox: a light that flies with it, a glow on the ground under it, a flash of light on the hit, softening where it meets the ground and walls, and a target that flashes in the bolt's colour, flinches, with a small screen shake. A hit flash can now have a colour (flashColor on an item in gfx.js, white as before when not given)
