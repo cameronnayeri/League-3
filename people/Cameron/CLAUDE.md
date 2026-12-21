@@ -45,6 +45,9 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - `people/Cameron/snorkel/lowres.py` makes `public/assets/snorkel.glb` now. It takes Cameron's low poly model and rig (`people/Cameron/art/snorkel/lowres.fbx`, off GitHub), gives it the snorkel bones, and copies every move and both guns from `moves.glb` (her old high poly model, kept in the repo as the source of moves). `tune.json` → `lowres` says where the snorkel runs and which materials are the guns. Run `python3 lowres.py` in there. `--check` shows how far the two rigs differ.
 - `build.py` is the older way: it made the high poly model from Tripo exports and six Mixamo clips. `extra.py` makes `soak` and `whistle` from the finished model, both scripts run it at the end. Needs bpy and numpy.
 
+- Her Q's look (Dec 20 2026) is from Cameron's Midjourney picks: a thin even jet with a white line through it, aqua edges, a fat bulb of water at the front, the back breaking into dashes, square drops, a glint at the nozzle and a crown of drops where it lands. It is all in `world.js` under Snorkel's Q: `SQ` has the numbers (thickness, bulb size, height, how much of the back breaks up, drops, how fast it closes up when gone) and `SEA` the colors. It leaves from the `pistoltip` bone. Her other water still uses the older blue lumps.
+- `gfx.js`: an item can have `size: [x, y, z]` to stretch a model. The jet uses it.
+
 ## Clobber's files
 
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
@@ -60,6 +63,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: Snorkel's Q has a new look from Cameron's Midjourney picks: a thin straight jet with a white line through it and a fat bulb of water at the front, square drops, a glint at the nozzle and a sharper splash where it lands. Only the look changed
 - 2026-12-20: The scroll wheel zooms in on your champion in every mode, like League, smoothly and never further out than normal. Up close the camera tips down about 10 degrees. The testing tools' map still zooms far out, toward the cursor
 - 2026-12-20: Every color has one job. Green is only the main thing to do, so the big button is the one green thing on a menu. Main menu is black, lobby teal, testing arena orange, match over blue or red. Tabs and champion type tags are plain
 - 2026-12-20: Every screen has its own color so you can tell them apart at a glance: main menu green, lobby blue, the menu during a match gray over the dimmed match, testing arena orange, match over black. Full screen is L now, not F11. The testing tools have a title bar like the shop

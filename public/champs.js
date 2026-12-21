@@ -125,7 +125,7 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
     tick(u) { if (u.rG > 0 && (u.rG -= T) <= 0) { u.rG = 0; if (u.sbuf && u.sbuf.k === 'r') { const c = u.sbuf; u.sbuf = null; w.send(u.pid, c); } } },
     /* how far the sniper shot will go from here, for the line on the street */
     scope: u => k(u).rLen,
-    q(u, c) { const K = k(u), two = u.qT > 0; if (two) cd(u, 'q'); else { u.qT = K.qTime; u.qG = K.qGap; u.cd.q = 0; } show(u, 'ppump'); move(u, 'attack', .2); cast(u, aim(u, c), .2, () => { show(u, two ? 'pq2' : 'pq'); beam(u, 'squirt', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, hit(t) { show(u, 'pqhit', { v: 'splash', x: t.x, y: t.y, n: 8 }); damage(u, t, dm(u, 'q'), { spell: 1 }); } }); }); },
+    q(u, c) { const K = k(u), two = u.qT > 0; if (two) cd(u, 'q'); else { u.qT = K.qTime; u.qG = K.qGap; u.cd.q = 0; } show(u, 'ppump'); move(u, 'attack', .2); cast(u, aim(u, c), .2, () => { const a = aim(u, c); show(u, two ? 'pq2' : 'pq'); beam(u, 'squirt', a, { v: K.qFast, w: K.qWide, len: K.qLen, hit(t) { show(u, 'pqhit', { v: 'squirt', x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'q'), { spell: 1 }); } }); }); },
     /* the zone is only the rings on the street, the slow happens at once */
     w(u) { const K = k(u); move(u, 'whistle', .15); cast(u, [u.fx, u.fy], .15, () => { const by = Math.min(95, K.wSlow + K.wMore * Math.max(0, u.rank.w - 1)) / 100; show(u, 'pw'); zone(u, 'toot', u.x, u.y, K.wLen, .6, {}); hits(u, u.x, u.y, K.wLen, t => { slow(t, by, K.wTime); if (t.kind === 'champ') show(u, 'pmope', { v: 'none', x: t.x, y: t.y }); }); }); },
     /* the shot goes to the cursor, she goes the other way */
