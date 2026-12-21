@@ -250,6 +250,7 @@ function create(cv) {
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1; if (a.from) use(a.from.clip, a.from.t, 1 - k); use(a.clip, a.t, k); inst.mixer.update(0); }
 
   const LEAN = new THREE.Quaternion(), LAX = new THREE.Vector3(); let last = null; const BLACK = new THREE.Color(0, 0, 0);
+  const redirect = { target: null, after: null }; // only the effects sandbox uses this: draw into its picture, then its own effects
   function frame(o) { const W = cv.clientWidth, H = cv.clientHeight; if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
     const c = o.cam, tg = c.target, cp = Math.cos(c.pitch); camera.fov = c.fov || 40; camera.aspect = W / H; camera.near = Math.max(2, c.dist / 80); camera.position.set(tg[0] - Math.sin(c.yaw) * cp * c.dist, tg[1] - Math.cos(c.yaw) * cp * c.dist, tg[2] + Math.sin(c.pitch) * c.dist); camera.lookAt(tg[0], tg[1], tg[2]); camera.updateProjectionMatrix();
     /* mood = { time: 0 dusk to 1 night, tint: 0 to 1 toward color, color, fog, sat, lamps, smog }. cutAt = [x, y, z] of whoever must stay in sight */
@@ -273,8 +274,8 @@ function create(cv) {
       inst.hit = it.flash || 0; inst.mode = mode; inst.wire = !!o.wire; });
     for (const m of live) m.pool.forEach((inst, i) => { if (i >= (used.get(m) || 0)) inst.obj.visible = false; });
     /* retro: a smaller picture first (res), then fewer colours on the way to the screen */
-    const rt = o.retro || {}, res = Math.max(.05, Math.min(1, rt.res || 1)), levels = rt.colors > 1 && rt.colors < 32 ? rt.colors : rt.dither ? 32 : 0, post = res < 1 || levels > 0;
-    const fw = renderer.domElement.width, fh = renderer.domElement.height, bw = post ? Math.max(1, Math.round(fw * res)) : fw, bh = post ? Math.max(1, Math.round(fh * res)) : fh, out = post ? lo : null;
+    const rt = o.retro || {}, res = Math.max(.05, Math.min(1, rt.res || 1)), levels = rt.colors > 1 && rt.colors < 32 ? rt.colors : rt.dither ? 32 : 0, post = res < 1 || levels > 0, into = redirect.target; // into: a picture to draw into instead of the screen, set by the effects sandbox
+    const fw = renderer.domElement.width, fh = renderer.domElement.height, bw = post ? Math.max(1, Math.round(fw * res)) : fw, bh = post ? Math.max(1, Math.round(fh * res)) : fh, out = post ? lo : into;
     RU.rSnap.value = rt.snap > 0 ? rt.snap : 0; RU.rScreen.value.set(bw, bh); RU.rWarp.value = rt.warp ? 1 : 0;
     for (const q of LAYERS) { q.polygonOffset = RU.rSnap.value > 0; q.polygonOffsetFactor = -2 * RU.rSnap.value; q.polygonOffsetUnits = -4; } if (post && (lo.width !== bw || lo.height !== bh)) lo.setSize(bw, bh);
     renderer.setRenderTarget(out); renderer.render(scene, camera);
@@ -286,9 +287,9 @@ function create(cv) {
       const bg = scene.background; scene.background = BLACK; renderer.setRenderTarget(ids); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(out); scene.background = bg; for (const [me, mt] of saved) me.material = mt; for (const q of hid) q.visible = true;
       const style = o.inkStyle || [...live].flatMap(m => m.pool).find(i => i.obj.visible && i.ink)?.inkStyle || { width: 2, color: '#1c1424' };
       inkMat.uniforms.px.value.set(1 / bw, 1 / bh); inkMat.uniforms.wid.value = post ? Math.max(1, (style.width || 2) * renderer.getPixelRatio() * res) : (style.width || 2) * renderer.getPixelRatio();
-      const ic = hex(style.color || '#1c1424'); inkMat.uniforms.ink.value.set(...(post ? lin(ic) : ic)); // the small picture holds linear colour
+      const ic = hex(style.color || '#1c1424'); inkMat.uniforms.ink.value.set(...(post || into ? lin(ic) : ic)); // the small picture holds linear colour
       renderer.autoClear = false; renderer.render(inkScene, inkCam); renderer.autoClear = true; }
-    if (o.after) { if (!post) renderer.setRenderTarget(null); o.after(camera); } // effects from fx.js, over the ink
+    if (o.after) { if (!post) renderer.setRenderTarget(into); o.after(camera); } if (redirect.after) { renderer.setRenderTarget(out); redirect.after(camera); } // effects from fx.js, over the ink
     if (post) { postMat.uniforms.size.value.set(bw, bh); postMat.uniforms.levels.value = levels; postMat.uniforms.dith.value = rt.dither ? 1 : 0; renderer.setRenderTarget(null); renderer.render(postScene, inkCam); }
     last = { W, H }; return last; }
   /* what part of what is under a point of the screen: { item, part, flip } or null */
@@ -301,7 +302,7 @@ function create(cv) {
   /* where a point of the world lands on the screen, in page pixels */
   function project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * cv.clientWidth, (1 - v.y) / 2 * cv.clientHeight]; }
 
-  return { three: THREE, renderer, model, load, mesh, single, retro, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
+  return { three: THREE, renderer, redirect, model, load, mesh, single, retro, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame, pick, ground, project, set sun(v) { sunDir = new THREE.Vector3(...v).normalize(); } };
 }
 
 const count = rec => partsOf(rec).length;
