@@ -51,7 +51,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
-- `people/Cameron/ike/`: `props.py` makes `public/assets/ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`. `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
+- `people/Cameron/ike/`: `props.py` makes `ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`, kept next to it. `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
 - The raw files are on nobody's GitHub. To build him again, put `ike.fbx` and `props.fbx` (Tripo exports, with their `.fbm` folders) in `people/Cameron/art/ike/`.
 
 ## Needs from others
@@ -62,6 +62,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Ready for main: this branch's notes moved into the shared CLAUDE.md (Goro, summoner spells, coins, auto attack off, Tab and O, effects). Ike's prop files moved out of public/assets into people/Cameron/ike, since only his build reads them
 - 2026-12-21: Ike Sumi (greaser in Japan) is in the lab's Models tab with his six moves (idle, swagger, box, flip, kick, slash), only as a model so far. His switchblade is closed in his left fist (the blade has its own bone and opens in slash), the pipe hangs from his right hand and a comb sticks out of his back pocket. Head bigger, legs and arms shorter to match Smokey. tools/blender/moves.py shape() can shorten arms now (`arms`)
 - 2026-12-21: Summoner spells have placeholder particles: embers for Ignite, green motes for Heal, a spark bubble for Barrier, falling dust for Exhaust, a cyan burst for Cleanse and a purple column and burst for Teleport
 - 2026-12-21: Summoner spells: Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport join Blink and Rush. Pick D and F in the menu under your champion, or in the testing tools. Pictures are Cameron's
