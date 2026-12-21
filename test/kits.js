@@ -1,6 +1,6 @@
-globalThis.ClipperLib=require('../public/clipper.js');const mm=require('../public/mapgen.js');globalThis.makeMap=mm;globalThis.editMap=mm.editMap;const M=require('../public/engine.js'),MAPS=require('../public/maps.js');
+const{M,MAPS,ok}=require('./lib.js');
 
-const ok=(n,v,...x)=>console.log(v?'ok  ':'FAIL',n,...x);
+
 const mk=(key,lvl=18)=>{const w=M.World(MAPS.city),u=w.join('me',0,key);w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<lvl;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}u.x=u.px=-500;u.y=u.py=2130;const d=w.hack.dummy(0,2130,'clobber');d.post={x:0,y:2130};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
 {const a=M.World(MAPS.city);console.log('city: camps',a.map.camps.map(c=>c.type+(c.side!=null?c.side:'')).join(' '),'| towers per team',a.map.towers.length/2,'| brush patches',new Set(a.map.nav.bush).size-1,'| lanes',a.map.paths.length)}
 const Y=2130;let t;

@@ -1,6 +1,6 @@
 /* Nue: the Q lunge and bite, the W that shakes off slows, and the R leap */
-globalThis.ClipperLib=require('../public/clipper.js');const mm=require('../public/mapgen.js');globalThis.makeMap=mm;globalThis.editMap=mm.editMap;const M=require('../public/engine.js'),MAPS=require('../public/maps.js');
-const ok=(n,v,...x)=>{console.log(v?'ok  ':'FAIL',n,...x);if(!v)process.exitCode=1};
+const{M,MAPS,ok}=require('./lib.js');
+
 const Y=2130,mk=()=>{const w=M.World(MAPS.city),u=w.join('me',0,'nue');w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<18;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}u.x=u.px=-500;u.y=u.py=Y;const d=w.hack.dummy(0,Y,'clobber');d.post={x:0,y:Y};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
 let t=mk();t.u.x=t.u.px=-330;t.go(.05);t.u.hp=t.u.max/2;const hp0=t.u.hp;t.s({k:'q',x:0,y:Y});t.go(.15);ok('Q coils first',t.u.x===-330&&!!t.u.cast);t.go(.45);ok('Q lunges into the champion and bites',t.ev.includes('show:bite')&&t.hit()>0&&t.d.root>0,t.hit()|0);ok('the bite heals him',t.u.hp>hp0,(t.u.hp-hp0)|0);ok('and he stops at them',Math.abs(t.u.x-t.d.x)<t.u.r+t.d.r+40,(t.d.x-t.u.x)|0);
 t=mk();t.d.x=t.d.px=t.d.post.x=1500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(1.2);ok('Q with nobody in the way goes the full length, then slides on',!t.ev.includes('show:bite')&&t.ev.includes('show:skid')&&t.u.x+500>370&&t.u.x+500<500,(t.u.x+500)|0);
