@@ -54,6 +54,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `people/Cameron/ike/`: `props.py` makes `ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`, kept next to it. `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
 - The raw files are on nobody's GitHub. To build him again, put `ike.fbx` and `props.fbx` (Tripo exports, with their `.fbm` folders) in `people/Cameron/art/ike/`.
 
+## Buildings
+
+- Four textured buildings from Cameron's Midjourney pictures: store, cafe, mechanic (`mech`) and house. `people/Cameron/bld/make.py` cuts the raw pictures in `people/Cameron/art/bld/` (off GitHub) into `public/assets/bld/<kind>.png` and `bld.json`: natural size, each wall's picture rect, `cut` (where the repeating middle starts and ends, chosen so the repeat is seamless), the cafe's parapet lip, the house's roof tiles and gable, the mechanic's sign. In every side picture the left end is the front.
+- The map keeps them as `doc.bld` (`{ k, u, v, w, l, h, s, a, one }`, u and v shares like edits, a in degrees with -90 facing the camera) and `doc.off` (keys of city lots to leave empty, `Math.round(x/10)+','+Math.round(y/10)` of the lot middle). `cleanMap` cleans them, `placeBuildings` in mapgen.js repeats them through the symmetry and joins them into `M.walls`, so they block like walls. `M.bld` is the placed list, `M.gen.walls` stays without them. They are left out of the generator cache, so changing one never makes a new map. The testing arena accepts them. `test/bld.js` checks it.
+- `kit()` in city.js draws one: four walls (front picture on front and back, side picture on both sides, middle repeated), a flat roof or the house's tiled roof with gables, the mechanic's sign on posts. The city fills its wall lots with these four by itself (lots cut from `M.gen.walls`, the biggest rectangle facing the street, kind by hash, old town mostly houses) and returns them as `auto`, read as `W3.lots` (World3D sets `window.W3`). A lot in `off` is drawn as an empty lot with a low wall. world.js loads the pictures and rebuilds the city once they arrive.
+- Map tab, Buildings: pick a kind, click the ground to place one, click one to select it (a city one becomes a hand building the first time it is changed), sliders for size, width, length, height and turn, Turn 90, Delete, Done, drag to move.
+
 ## Needs from others
 
 Omie: the real game now uses `gfx.js`, in `main`, which was the next step in your notes. Look there before starting on it. I changed small things in `gfx.js` (`pen`, `veil`, a much cheaper ink line and scarves, `mesh` can cut big things into pieces), `city.js` (`towers: false`) and `lab.html` (tabs).
@@ -62,6 +69,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Textured buildings from Cameron's pictures (store, cafe, mechanic, house) fill the city's blocks by themselves, block like walls, and can be placed and changed by hand in the Map tab under Buildings (size, width, length, height, turn). Wider walls repeat their middle
 - 2026-12-21: Ike's pipe points forward out of his fist, angled a little down, instead of hanging down along his leg (`point` of the pipe in people/Cameron/ike/tune.json)
 - 2026-12-21: The lab's side panel shows again. Since the new menu layout, ui.css no longer places `#side`, so the 3D view covered it; lab.html now pins the panel on top itself
 - 2026-12-21: Cameron goes into main (pull request 5): Goro, summoner spells, Smokey's upgrade, the new coins, auto attack off, new effects and sounds, and Ike in the lab. The shared CLAUDE.md describes it

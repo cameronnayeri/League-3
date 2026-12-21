@@ -11,6 +11,7 @@
 (function (root) {
 const DEFAULT = { seed: 7, angle: 0, blend: 900, height: 1, lot: 330, props: 1, ring: true };
 const KIT = {}; // for example { vending: 'vending_machine' }
+const KINDS = ['store', 'cafe', 'mech', 'house']; // the textured buildings, pictures in assets/bld, made by people/Cameron/bld/make.py
 const SIGNS = ['ラーメン', '酒', '茶', '本', '花', '薬', '湯', 'うどん', '喫茶', '寿司', '電気', '時計'];
 const INK = { // the plain colours, before the mood is laid over them: [new town, old town]
   street: ['#6c7184', '#8a8388'], walk: ['#969ab0', '#a49a9a'], alley: ['#585d72', '#77706f'], square: ['#7f849c', '#a39a90'], base: ['#8489a2', '#989095'], rail: ['#6f6a70', '#7b7370'],
@@ -47,7 +48,8 @@ function lots(poly, size, r) {
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { Geo, rng, tri }) {
   const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = a => a[Math.floor(r() * a.length) % a.length];
-  const G = { ground: Geo(), stone: Geo(), solid: Geo(), glow: Geo(), sign: Geo(), pool: Geo() }, NO = [0, 0], props = [];
+  const G = { ground: Geo(), stone: Geo(), solid: Geo(), glow: Geo(), sign: Geo(), pool: Geo() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = Geo(); // one layer a kind, each with its own picture
+  const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
   const an = o.angle * Math.PI / 180, ax = Math.cos(an), ay = Math.sin(an), hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
   const district = (x, y) => { const t = Math.max(0, Math.min(1, (x * ax + y * ay) / Math.max(1, o.blend) + .5)); return t * t * (3 - 2 * t); }, old = (x, y) => hash(Math.round(x), Math.round(y)) < district(x, y);
 
@@ -168,7 +170,72 @@ function build(M, opts, { Geo, rng, tri }) {
         else if (what === 'pots') for (let i = 0; i < 3; i++) { const v = flat(s, t + i * 36 - 36, 18); prism(G.solid, ngon(...v, 11, 6), 0, 22, hx('#8f6b5c')); prism(G.solid, ngon(...v, 18, 6), 22, 54 + r() * 20, hx(pick(['#6d8a70', '#7c957a', '#8a8fb0'])), undefined, .3); }
         else if (what === 'crates') { box(G.solid, ...m, 0, 46, 38, 32, f, hx('#9a8069')); box(G.solid, ...m, 32, 40, 34, 28, f + .2, hx('#8c735e')); }
         else { prism(G.glow, ngon(...m, 15, 8), 96, 138, hx('#eeb794')); pool(...m, 170, '#5a3a24'); } } } }
-  let count = 0; for (const w of walls) for (const p of lots(w, o.lot, r)) { house(p, 0); count++; }
+  /* ---------- kit buildings: store, cafe, mech and house, from their pictures. o.kit = { json, ready } comes from world.js (json is assets/bld/bld.json), without it they are plain boxes.
+     x, y the middle, w along the front, l deep, h the wall, f where the front faces, mir flips the pictures left to right, z0 what it stands on.
+     A wall picture is cut in three: the left edge, a middle that repeats as often as fits, the right edge. So a wider store gets more windows, not fatter ones ---------- */
+  const KJ = (o.kit && o.kit.json) || {}, KR = !!(o.kit && o.kit.ready), PLAIN = { store: '#a8adc2', cafe: '#b5a796', mech: '#9a7468', house: '#6f5d55' };
+  const natural = k => KJ[k] || { w: 300, l: 300, h: 220, roof: k === 'house' ? 'gable' : 'flat', rise: k === 'house' ? 110 : 0, eave: 20 };
+  function kit(k, x, y, w, l, h, f, mir, z0 = 0) {
+    const D = natural(k), tx = KR && KJ[k] && KJ[k].atlas ? KJ[k] : null, gt = tx ? G['bld_' + k] : G.solid, gs = G.solid, s = h / (D.h || 220), nf = [Math.cos(f), Math.sin(f)], R = [-nf[1], nf[0]], hl = l / 2, white = [1, 1, 1], tint = tx ? white : hx(PLAIN[k] || '#a0a0b0');
+    const P = (a, b) => [x + nf[0] * a + R[0] * b, y + nf[1] * a + R[1] * b], uv = (px, py) => tx ? [px / tx.atlas[0], 1 - py / tx.atlas[1]] : NO, face = (g, A, B, C, E, ta, tb, tc, te, col) => { g.tri(A, B, C, ta, tb, tc, col, -2); g.tri(A, C, E, ta, tc, te, col, -2); };
+    const out = [P(hl, -w / 2), P(hl, w / 2), P(-hl, w / 2), P(-hl, -w / 2)], lips = []; // front left, front right, back right, back left: each wall runs from its left to its right, seen from outside
+    for (let i = 0; i < 4; i++) { const a = out[i], b = out[(i + 1) % 4], L = len(a, b) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], col = mul(tint, shade(d[1], -d[0])), S = tx && tx[i % 2 ? 'side' : 'front'];
+      if (!S) { face(gs, [...a, z0], [...b, z0], [...b, z0 + h], [...a, z0 + h], NO, NO, NO, NO, col); lips.push(0); continue; }
+      const [x0, y0, x1, y1] = S.rect, ky = h / Math.max(1, y1 - y0 - (S.top || 0)), zt = z0 + (y1 - y0) * ky, [c0, c1] = S.cut || [x0, x1], eL = (c0 - x0) * ky, eR = (x1 - c1) * ky, m = (c1 - c0) * ky, n = Math.max(1, Math.round((L - eL - eR) / Math.max(1, m))); lips.push(zt - z0 - h);
+      let parts = !S.cut || m < 1 || L < eL + eR + m * .4 ? [[x0, x1, L]] : [[x0, c0, eL], ...Array(n).fill([c0, c1, (L - eL - eR) / n]), [c1, x1, eR]]; if (mir !== (i === 3)) parts = parts.reverse().map(([p, q, t]) => [q, p, t]); // the left end of a side picture is the front, so the left side wall (back to front) turns it round
+      let t = 0; for (const [p, q, wd] of parts) { const A = [a[0] + d[0] * t, a[1] + d[1] * t], B = [a[0] + d[0] * (t + wd), a[1] + d[1] * (t + wd)]; face(gt, [...A, z0], [...B, z0], [...B, zt], [...A, zt], uv(p, y1), uv(q, y1), uv(q, y0), uv(p, y0), col); t += wd; } }
+    const lip = Math.min(...lips), roofZ = z0 + h + (lip > 2 ? lip * .45 : 0);
+    if (D.roof !== 'gable') { // flat roof, sunk a little behind the lip when the picture has one, with the lip given some thickness
+      const top = tx && D.top ? D.top : hx('#737990'), e = Math.min(6, w / 8, l / 8), inn = [P(hl - e, -w / 2 + e), P(hl - e, w / 2 - e), P(-hl + e, w / 2 - e), P(-hl + e, -w / 2 + e)];
+      face(gs, [...inn[0], roofZ], [...inn[1], roofZ], [...inn[2], roofZ], [...inn[3], roofZ], NO, NO, NO, NO, top);
+      if (lip > 2) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, zt = z0 + h + lips[i]; face(gs, [...inn[i], roofZ], [...inn[j], roofZ], [...inn[j], zt], [...inn[i], zt], NO, NO, NO, NO, mul(top, .78)); face(gs, [...out[i], zt], [...out[j], zt], [...inn[j], zt], [...inn[i], zt], NO, NO, NO, NO, mul(top, 1.12)); } }
+    else { // the house: a tiled roof with its ridge along the front, hanging out past the walls, and the triangle ends over the sides
+      const rise = (D.rise || 0) * s, e = (D.eave || 0) * s, sl = rise / Math.max(1, hl), zE = z0 + h - e * sl, zR = z0 + h + rise, RT = tx && tx.roofTex, B0 = -w / 2 - e, B1 = w / 2 + e, SL = Math.hypot(hl + e, zR - zE);
+      for (const sd of [1, -1]) { const col = mul(RT ? white : hx('#545c78'), shade(nf[0] * sd, nf[1] * sd) * .96), at = (k2, b) => [...P(sd * (hl + e) * (1 - k2), b), zE + (zR - zE) * k2];
+        if (!RT) { face(gs, at(0, B0), at(0, B1), at(1, B1), at(1, B0), NO, NO, NO, NO, col); continue; }
+        const [rx0, ry0, rx1, ry1] = RT.rect, [tw, th] = (RT.tile || [100, 100]).map(v => Math.max(10, v * s)), nu = Math.ceil((B1 - B0) / tw - .01), nv = Math.ceil(SL / th - .01); // the patch repeats, eave at its bottom
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const b0 = B0 + i * tw, b1 = Math.min(B1, b0 + tw), v0 = j * th, v1 = Math.min(SL, v0 + th), U = b => rx0 + (rx1 - rx0) * (b - b0) / tw, V = v => ry1 - (ry1 - ry0) * (v - v0) / th;
+          face(gt, at(v0 / SL, b0), at(v0 / SL, b1), at(v1 / SL, b1), at(v1 / SL, b0), uv(U(b0), V(v0)), uv(U(b1), V(v0)), uv(U(b1), V(v1)), uv(U(b0), V(v1)), col); } }
+      const GB = tx && tx.gable; for (const sd of [1, -1]) { const col = mul(GB ? white : tint, shade(R[0] * sd, R[1] * sd)), A = [...P(sd * hl, sd * w / 2), z0 + h], B = [...P(-sd * hl, sd * w / 2), z0 + h], C = [...P(0, sd * w / 2), zR];
+        if (!GB) { gs.tri(A, B, C, NO, NO, NO, col, -2); continue; } const [gx0, gy0, gx1, gy1] = GB.rect, fl = mir !== (sd < 0), L0 = fl ? gx1 : gx0, L1 = fl ? gx0 : gx1; gt.tri(A, B, C, uv(L0, gy1), uv(L1, gy1), uv((gx0 + gx1) / 2, gy0), col, -2); } }
+    const SG = tx && D.sign; if (SG && SG.rect) { // the mechanic's sign board on two posts. Never flipped, so it always reads
+      const sw0 = SG.w * s, sw = Math.min(sw0, w * .96), sh = SG.h * s * sw / Math.max(1, sw0), z1 = roofZ + (SG.lift || 0) * s, a0 = hl - Math.min(l * .25, 30 * s), bs = Math.max(0, Math.min(w * .15, w / 2 - sw / 2)) * (mir ? -1 : 1) /* about two thirds across the front */, dark = hx('#3b3a44'), [sx0, sy0, sx1, sy1] = SG.rect;
+      for (const b of [-.3, .3]) box(gs, ...P(a0, bs + sw * b), roofZ - 2, 9 * s, 9 * s, z1 - roofZ + 6, f, dark); box(gs, ...P(a0, bs), z1, 6, sw, sh, f, dark);
+      for (const sd of [1, -1]) { const aa = a0 + sd * 3.4, A = P(aa, bs - sd * sw / 2), B = P(aa, bs + sd * sw / 2); face(gt, [...A, z1], [...B, z1], [...B, z1 + sh], [...A, z1 + sh], uv(sx0, sy1), uv(sx1, sy1), uv(sx1, sy0), uv(sx0, sy0), mul(white, shade(nf[0] * sd, nf[1] * sd))); } } }
+
+  /* the biggest rectangle that fits in a lot, lined up with one of its sides, gap away from its edges. u, v its directions, A and B how long it is along them */
+  function fit(p, gap = 12) { const c = mid(p); let best = null;
+    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = len(a, b); if (L < 40) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], v = [-u[1], u[0]]; let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9;
+      for (const q of p) { const s = (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1], t = (q[0] - c[0]) * v[0] + (q[1] - c[1]) * v[1]; s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+      const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, at = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], ok = e => { const xa = sm - e[0] - gap, xb = sm + e[1] + gap, ya = tm - e[2] - gap, yb = tm + e[3] + gap; return [[xa, ya], [xb, ya], [xb, yb], [xa, yb], [(xa + xb) / 2, ya], [(xa + xb) / 2, yb], [xa, (ya + yb) / 2], [xb, (ya + yb) / 2]].every(q => inside(p, ...at(...q))); };
+      const most = [(s1 - s0) / 2 - gap, (t1 - t0) / 2 - gap]; if (most[0] < 20 || most[1] < 20) continue; let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (ok([most[0] * m, most[0] * m, most[1] * m, most[1] * m])) lo = m; else hi = m; } if (lo <= 0) continue;
+      const e = [most[0] * lo, most[0] * lo, most[1] * lo, most[1] * lo]; for (let round = 0; round < 2; round++) for (let j = 0; j < 4; j++) { let g0 = e[j], g1 = most[j >> 1] * 2; for (let k = 0; k < 9; k++) { const m = (g0 + g1) / 2, t = e.slice(); t[j] = m; if (ok(t)) g0 = m; else g1 = m; } e[j] = g0; } // then each side grows on its own, so a lot that is not quite square still gets filled
+      const A = (e[0] + e[1]) / 2, B = (e[2] + e[3]) / 2, mc = at(sm + (e[1] - e[0]) / 2, tm + (e[3] - e[2]) / 2);
+      if (!best || A * B > best.A * best.B / 4) best = { x: mc[0], y: mc[1], A: A * 2, B: B * 2, u, v }; }
+    return best; }
+  /* what is left of a lot once the hand buildings are taken out of it. A building inside it would leave a hole, so the lot is cut in two through it first */
+  function rest(p, cuts, n = 0) { const C = root.ClipperLib, K = 10, up = q => q.map(v => ({ X: Math.round(v[0] * K), Y: Math.round(v[1] * K) })), k = new C.Clipper(), got = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPath(up(p), C.PolyType.ptSubject, true); k.AddPaths(cuts.map(up), C.PolyType.ptClip, true); k.Execute(C.ClipType.ctDifference, got, nz, nz);
+    const holes = got.filter(q => !C.Clipper.Orientation(q)); if (holes.length && n < 4) { const cx = holes[0].reduce((s, v) => s + v.X / K, 0) / holes[0].length; return [...half(p, 1, 0, cx), ...half(p, -1, 0, -cx)].flatMap(q => rest(q, cuts, n + 1)); }
+    return got.filter(q => C.Clipper.Orientation(q)).map(q => ccw(q.map(v => [v.X / K, v.Y / K]))).filter(q => q.length > 2 && area(q) > 1500); }
+  const box2 = q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v of q) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); } return [x0, y0, x1, y1]; };
+  const hands = (M.bld || []).map(b => ({ ...b, y: b.y * gy, f: b.f * gy })), feet = hands.map(b => { const q = rect(b.x, b.y, b.l, b.w, b.f); return { q, bb: box2(q) }; }), offs = new Set(M.off || []), auto = [];
+  for (const b of hands) kit(b.k, b.x, b.y, b.w, b.l, b.h, b.f, !!b.mir);
+  /* a lot: empty when it is in M.off (a low wall round plain ground), only what is around a hand building when one stands on it, else a kit building facing its nearest street on a low base filling the rest */
+  /* cut a lot in two across its longest side, for an L shaped lot no single building fits well */
+  const split = p => { let L = 0, u = [1, 0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l > L) { L = l; u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } } const ds = p.map(v => v[0] * u[0] + v[1] * u[1]), c = (Math.min(...ds) + Math.max(...ds)) / 2; return [...half(p, u[0], u[1], c), ...half(p, -u[0], -u[1], -c)]; };
+  function lot(p, deep = 0) { const c = mid(p), key = Math.round(c[0] / 10) + ',' + Math.round(c[1] * gy / 10), isOld = hash(c[0], c[1]) < district(...c), base = hx(INK.wall[isOld ? 1 : 0][Math.floor(hash(c[1], c[0]) * 6) % 6]), pave = mul(mixc(hx(INK.walk[0]), hx(INK.walk[1]), district(...c)), .9);
+    if (offs.has(key)) { cover(p, 1, 'square'); for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = len(a, b) || 1, q = [-(b[1] - a[1]) / L * 12, (b[0] - a[0]) / L * 12]; prism(G.solid, ccw([a, b, [b[0] + q[0], b[1] + q[1]], [a[0] + q[0], a[1] + q[1]]]), 0, 40, base); } return; }
+    const bb = box2(p), near = feet.filter(F => F.bb[0] < bb[2] && F.bb[2] > bb[0] && F.bb[1] < bb[3] && F.bb[3] > bb[1]).map(F => F.q), left = near.length ? rest(p, near) : null;
+    if (left && Math.abs(left.reduce((s, q) => s + area(q), 0) - area(p)) > 300) { for (const q of left) prism(G.solid, q, -2, 30, base, mul(base, 1.1)); return; }
+    const F = fit(p); if ((!F || F.A * F.B < area(p) * .45) && deep < 2 && area(p) > 40000) { const q = split(p); if (q.length > 1) { for (const k of q) lot(clean(k), deep + 1); return; } } if (!F || Math.min(F.A, F.B) < 90 || F.A * F.B < 14000) { prism(G.solid, p, -2, 30, base, mul(base, 1.1)); return; }
+    let best = null; for (const [nx, ny, dep, wid] of [[F.u[0], F.u[1], F.A, F.B], [-F.u[0], -F.u[1], F.A, F.B], [F.v[0], F.v[1], F.B, F.A], [-F.v[0], -F.v[1], F.B, F.A]]) { const mx = F.x + nx * (dep / 2 + 60), my = F.y + ny * (dep / 2 + 60), sc = laneD(mx, my) + (solid(mx, my) ? 5000 : 0) + ny * 120; if (!best || sc < best.sc) best = { sc, nx, ny, dep, wid }; } // the camera looks from -y, so that side wins a tie
+    const hk = hash(c[0] * 1.3 + 5, c[1] * .7 - 3), k = isOld ? (hk < .78 ? 'house' : hk < .9 ? 'cafe' : 'store') : hk < .36 ? 'store' : hk < .68 ? 'cafe' : hk < .94 ? 'mech' : 'house', D = natural(k);
+    const cap = Math.max(170, open(c[0], Math.max(...p.map(v => v[1])) + 30) * .72), over = 1 + .4 * (D.roof === 'gable' ? D.rise || 0 : 0) / D.h /* a roof hides less than a wall */, fitK = Math.max(.85, Math.min(1, best.wid / (D.w || 300), best.dep / (D.l || 300))) /* a picture bigger than the lot comes down in size a little, the rest is done by repeating less of the middle */, h = Math.max(60, Math.min(D.h * fitK * (.92 + hash(c[1], c[0] + 1) * .16), cap / over) * o.height), f = Math.atan2(best.ny, best.nx);
+    prism(G.solid, p, -2, 10, base, pave); kit(k, F.x, F.y, best.wid, best.dep, h, f, false, 10);
+    auto.push({ key, k, x: Math.round(F.x * 10) / 10, y: Math.round(F.y * gy * 10) / 10, w: Math.round(best.wid), l: Math.round(best.dep), h: Math.round(h), a: Math.round(f * gy * 180 / Math.PI) }); }
+  /* each block is cut with its own dice, so changing one block never moves the lots of another */
+  const bare = M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => ccw(q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; }))) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
+  let count = 0; for (const w of bare) { const m = mid(w), seed = Math.round(Math.abs(area(w)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131; for (const p of lots(w, o.lot, rng(seed))) { lot(p); count++; } }
 
   /* the city goes on around the map: tall behind it, low in front, so nothing hides a lane */
   if (o.ring) for (const g of ground) { const p = clean(g), done = []; let carry = 0;
@@ -190,7 +257,7 @@ function build(M, opts, { Geo, rng, tri }) {
   for (const e of [-1, 1]) { const y = e * (car.len / 2 + 1), f = (g, x0, x1, z0, z1, c, o = 0) => Qd(g, [x0, y + e * o, z0], [x1, y + e * o, z0], [x1, y + e * o, z1], [x0, y + e * o, z1], c); f(TR.solid, -62, 62, 78, 132, dark); f(TR.solid, -75, 75, 44, 60, band, .5); for (const x of [-48, 48]) f(TR.glow, x - 13, x + 13, 48, 66, hx(e > 0 ? '#fff6dc' : '#e0564a'), 1.5); }
   { const y0 = car.len / 2 - 40, y1 = y0 + 760, c = hx('#8a8270'); TR.pool.tri([-230, y0, 13], [230, y0, 13], [230, y1, 13], [0, .35], [1, .35], [1, 1], c, -2); TR.pool.tri([-230, y0, 13], [230, y1, 13], [-230, y1, 13], [0, .35], [1, 1], [0, 1], c, -2); }
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
-  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, buildings: count };
+  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, buildings: count, auto };
 }
-root.City = { build, DEFAULT, KIT, SIGNS };
+root.City = { build, DEFAULT, KIT, SIGNS, KINDS };
 })(window);

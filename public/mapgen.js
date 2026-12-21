@@ -538,6 +538,15 @@
     const twins = m.sym.every(g => areaOf(bool('and', walls, w.map(a => { const c = a.map(v => P(v.x * g[0], v.y * g[1])); return g[0] * g[1] < 0 ? c.reverse() : c; }))) > .85 * size), to = ps => ps.map(a => ({ hole: area2(a) < 0, p: share(m, a) })), one = !mirror || !twins;
     if (one) return { from: to(w), rings: to(w), one: 1, free: jail ? 1 : 0 }; const k = pickWall(m, walls, q, 35); return { from: k.from, rings: k.full, mx: k.mx, my: k.my, spin: k.spin, free: jail ? 1 : 0 };
   }
-  root.grabWall = grabWall; root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real;
-  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces }); }
+  /* buildings placed by hand: list of { k, x, y, dx, dy, w, l, h, one, i } in generator units, (dx, dy) the way the front faces.
+     Each is repeated through the symmetry unless one, its footprint (w along the front, l deep) joins the walls. mir: a mirrored copy */
+  function placeBuildings(m, walls, list) {
+    const bld = [], rects = [];
+    for (const b of list) for (const g of b.one ? [[1, 1]] : m.sym) { const x = b.x * g[0], y = b.y * g[1], dx = b.dx * g[0], dy = b.dy * g[1], rx = -dy, ry = dx, L = b.l / 2, W = b.w / 2;
+      const p = [[L, W], [L, -W], [-L, -W], [-L, W]].map(([a, c]) => P(x + dx * a + rx * c, y + dy * a + ry * c)); if (bld.some(q => q.i === b.i && dist(q, P(x, y)) < 1)) continue; // a copy on top of itself, in the exact middle
+      bld.push({ k: b.k, x, y, dx, dy, w: b.w, l: b.l, h: b.h, mir: g[0] * g[1] < 0, g, i: b.i, p }); rects.push(ccw(p)); }
+    return { walls: rects.length ? bool('or', walls.concat(rects)) : walls, bld };
+  }
+  root.grabWall = grabWall; root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real; root.placeBuildings = placeBuildings;
+  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces, placeBuildings }); }
 })(typeof window !== 'undefined' ? window : globalThis);
