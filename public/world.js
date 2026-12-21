@@ -554,7 +554,8 @@ function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return 
 /* what lies on the street. Returns true when it drew this one */
 const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.2832, q = r * (1 - w + w * Math.sin(a * 3 + z.x) + w * .7 * Math.sin(a * 7 + z.y)); return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q]; });
 function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1), k = clamp(z.t / z.d, 0, 1), edge = (dash = [7, 5]) => { pen.circ(z.x, z.y, z.r, 52); pen.st(col, 2.5, dash); }, oil = (r, a) => { pen.poly(blot(z, r)); pen.fill('#120d1a', .86 * a); pen.circ(z.x - r * .28, z.y + r * .3, r * .34, 20); pen.fill('#5a4c7c', .34 * a); pen.circ(z.x + r * .36, z.y - r * .22, r * .18, 16); pen.fill('#3f6f86', .3 * a); };
-  switch (z.k) { case 'toot': return true; /* her whistle is drawn in 3D, see whistle() */
+  switch (z.k) { case 'tp': { const T = performance.now() / 1000; pen.alpha = fade; pen.circ(z.x, z.y, z.r, 48); pen.fill('#8b5cf6', .2); pen.st('#c9b2ff', 4, [9, 6]); pen.circ(z.x, z.y, z.r * k, 40); pen.st('#efe6ff', 3); for (let i = 0; i < 3; i++) { const q = (T * .8 + i / 3) % 1; pen.circ(z.x, z.y, z.r * (1 - q * .8), 36); pen.st('#b48cff', 2 + 3 * q); } pen.alpha = 1; return true; } /* where Teleport lands, everyone sees it */
+    case 'toot': return true; /* her whistle is drawn in 3D, see whistle() */
     case 'can': edge(); return true; case 'oil': oil(z.r * (1 - (1 - Math.min(1, z.t * 5)) ** 3), fade); edge(); return true;
     case 'slick': oil(z.r * (1 - (1 - Math.min(1, z.t * 6)) ** 3), fade); return true; /* a spot of Smokey's E trail: oil without a ring, so the spots run together */
     case 'flame': { const fl = floorFire(); oil(z.r, fade); pen.poly(blot(z, z.r)); pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade * fl); pen.circ(z.x, z.y, z.r * .55, 30); pen.fill('#ffb03a', .3 * fade * fl); } if (!z.half) edge(null); return true; /* half: a burning trail spot, no ring */
@@ -593,7 +594,7 @@ function champion(u, x, y, dt, items) { const s = state(u), m = u.prop ? null : 
   const L = Cast.LIST[u.key].look || {}, own = L.attack || ['attack'], tips = s.tips || (s.tips = m.kind === 'asset' && L.rest ? { cig: null, lip: null, pistol: null, sniper: null } : null), sp = L.spin && SPIN.get(u.id);
   /* a lit cigarette smokes and glows, in his hand or in his mouth */
   if (tips) { const p = tips.cig || tips.lip; if (p) { items.push({ model: ASH, x: p[0], y: p[1], z: p[2], face: s.puff * 3 || 0, scale: .1 + .04 * Math.sin((s.puff || 0) * 5), pick: false }); if ((s.puffT = (s.puffT || 0) - dt) <= 0) { s.puffT = .17; puff(SMOKE, p[0], p[1], p[2] + 3, { vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10, vz: 34, a: .14, b: .5, life: 1.15 }); } s.puff = (s.puff || 0) + dt; } }
-  if (u.burn && !u.dead && !u.burn.hot) for (let i = 0; i < 3; i++) fire(items, x + Math.cos(i * 2.1 + s.face) * 24, y + Math.sin(i * 2.1 + s.face) * 24, .34, i + u.id, performance.now() / 1000, z + 28 + i * 34);
+  if ((u.burn && !u.burn.hot || u.ign) && !u.dead) for (let i = 0; i < 3; i++) fire(items, x + Math.cos(i * 2.1 + s.face) * 24, y + Math.sin(i * 2.1 + s.face) * 24, .34, i + u.id, performance.now() / 1000, z + 28 + i * 34);
   /* in flames (Smokey's two fires): the whole body burns, flames all around from the feet up over the head */
   if (u.burn && !u.dead && u.burn.hot) { const T = performance.now() / 1000, h = 150 * (u.sz || 1); for (let i = 0; i < 11; i++) { const k = i / 10, a = i * 2.39996 + T * .6, r = 30 * (1 - k * .45) * (u.sz || 1); fire(items, x + Math.cos(a) * r, y + Math.sin(a) * r, .62 - k * .22, i + u.id, T, z + 8 + k * h); } }
   if (u.wetT > 0 && !u.dead) drip(u, x, y, dt, z);

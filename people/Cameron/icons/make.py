@@ -245,7 +245,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2', 'd', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png
@@ -265,8 +265,8 @@ with open(os.path.join(HERE, '..', '..', '..', 'public', 'icons.js'), 'w') as f:
             "Made by people/Cameron/icons/make.py. */\nconst ICONS = {\n" + ',\n'.join(rows) + '\n};\n')
 
 if len(sys.argv) > 2:      # every picture large, then at 52 px as in the game
-    sheet = Image.new('RGB', (6 * 266, 4 * 266 + 70), '#111')
+    sheet = Image.new('RGB', (6 * 266, -(-len(done) // 6) * 266 + 70), '#111')
     for i, im in enumerate(done):
         sheet.paste(im.resize((256, 256), Image.LANCZOS), (i % 6 * 266, i // 6 * 266))
-        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i * 60 + 4, 4 * 266 + 6))
+        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i % 26 * 60 + 4, -(-len(done) // 6) * 266 + 6))
     sheet.save(sys.argv[2])

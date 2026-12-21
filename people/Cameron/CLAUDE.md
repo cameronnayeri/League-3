@@ -40,6 +40,15 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - A kit number with the unit ' of 3' is a pick: its slider goes 1, 2, 3.
 - `jump(u, where, time, height, end, arc)` in the engine can take `arc(k)` giving [how far along, how high] for its own leap shape. Nue's R uses `SKY` in `champs.js`: up fast, hang, drop like a stone.
 
+## Summoner spells on this branch
+
+- D and F hold summoner spells: Blink, Rush, Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport (`SPELL` and `SPELLS` in `engine.js`, `summon()` runs them). Each champion has `u.spells = { d, f }`, Blink and Rush to start. Their numbers are sliders under Summoner spells in Numbers (Blink and Rush moved there from All champions).
+- Picked in the menu under the champion (`spells()` in `game.js`, saved in `o.spells`, sent with the join and as `{ k: 'spells' }` in a lobby) and in the testing tools under Summoner spells (`pt` `spells`, the tool `spells` in the engine). Picking the spell the other key has swaps them. `pickSpells()` cleans any pair.
+- Ignite and Exhaust need the cursor within 300 units of an enemy champion in range. Ignite is true damage every half second (`u.ign`), cuts healing (`u.cutT`, regen and every heal) and shows them. Exhaust uses the slow and `weakT`. Heal also heals the most hurt ally within reach and gives both a speed burst (the `zip` buff). Cleanse works while stunned, but not on knock ups, and makes new slows, stuns and roots shorter (`u.tenT`, `ten()`).
+- Teleport: point at one of your towers, minions or other champions within 500 of the cursor. The channel is `u.port` (sent as `tp`), the landing spot a `tp` zone that everyone sees (`all`). Moving does nothing while it runs, S or the key again stops it with a 30 s cooldown, a stun or knock up stops it too.
+- Pictures are Cameron's (`people/Cameron/icons/pics/spell.<name>.png`, kept at 256 pixels), in `ICONS` as `spell.<name>`. The sounds are stand ins (`SUMMON` in `game.js`).
+- Net: `ign` and `tp` on every champion, `sp` (D times 16 plus F, in `SPELL` order, the same list is in `net.js`) in your own numbers.
+
 ## Smokey's kit on this branch
 
 - Oil and fire: every oil zone (`oil` from W, `slick` from E) looks for fire ten times a second (`pour()` and `burning()` in his block). Fire is `flame` (oil on fire), `ember` (Q's circle), any zone with `fire` (the dragon) and the lit part of a `spill` (R). Oil on fire waits 0.06 s before it lights the next oil, so fire runs along a trail. `scorch()` gives each enemy one oil fire tick per half second.
@@ -106,6 +115,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Summoner spells: Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport join Blink and Rush. Pick D and F in the menu under your champion, or in the testing tools. Pictures are Cameron's
 - 2026-12-21: Smokey's fire uses Cameron's Midjourney sheets: flame pictures (five taking turns so they flicker) for every flame (Q circle, oil on fire, his E trail, his R and anyone burning), embers rising off them, cartoon smoke puffs and wisps for his cigarette and the fires, a fiery trail behind the thrown cigarette, a burst where it lands, and a ring of fire round every burning circle. The flat orange fire on the street is fainter so the flames stand out. Settings in Effects under Smokey (pictures, flames, embers, smoke, Q cigarette and burst, E trail and R). In gfx.js a mesh part can be `fade` (see through, for pictures like smoke), and light or see through pictures draw after the marks on the street
 - 2026-12-21: Blink (D) and Rush (F) use Cameron's flash and ghost pictures
 - 2026-12-21: Goro, Smokey and Snorkel have Cameron's own ability icons too. Smokey's E button turns into the lighter picture while it can be lit (smokey.e2). Pictures that change are listed in ALTPIC in game.js; the page now also gets eS for your own champion
