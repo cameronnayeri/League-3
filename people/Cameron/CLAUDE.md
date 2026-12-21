@@ -57,6 +57,9 @@ Next: Cameron tries Nue, the monkey. His abilities are stand-ins until Cameron d
 
 - From Cameron's Midjourney picks (Dec 20 2026), in `world.js`: `clob(e)` takes his show events. Everything solid is one flat color: bursts (a card facing the camera) with a soft orange glow and tiny sparks, swooshes with a soft glow (`strip()`: a flat arc for hooks, a thrust straight forward for the Haymaker, one standing up and rising in the plane of the punch for the uppercut, with lines rising), shards, an orange shockwave ring on slams, and angled slivers of dust (`kick()`) when he dashes, steps or slams. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
 - He breaks the street (`smash()`): the Haymaker's cracks are drawn with `pen` in the style of the crater picture (a dark dent, light broken slabs round it, dark cracks like long sharp wedges fanning out in its cone, chunks), `scarring()`. The R slam and the uppercut use Cameron's Midjourney crater, `public/assets/fx/crater.png`, multiplied onto the street (`mul` meshes in `gfx.js`). `cone.png` is no longer used. Marks stay 4 s and fade. `server.js` serves pictures in `public/assets/fx/`.
+- His dust is cartoon puffs, spikes and streaks on cards facing the camera that pop up from the street and sink back (`kick()`), inspired by a dust sheet Cameron sent (not copied), plus little drops.
+- Q has two styles, `Q style` in Numbers under Clobber: 1 is three punches, 2 is two powered basic attacks (Q powers up his next basic attack, `u.qbuf`, used in `power`) then the uppercut as a shot (`fistwave`, a flying crescent). In style 1 the jab hits a long narrow strip, the hook a wide short wedge (Q hook reach and Q hook to each side), the uppercut a wedge. Each shows its shape on the street while he winds up (`qtell`) and flashes it when it hits, in its own color: jab white, hook yellow, uppercut orange.
+- `look.snap` skips that much of a basic attack's wind up in the move, so his punch comes at once.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 
 ## Nue's files
@@ -79,6 +82,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber's Q: the jab, hook and uppercut each look different and show where they hit, while he winds up and when they land. The hook now hits a wide short wedge. New Q style 2 in Numbers: the first two presses power up his next basic attacks and the third is a shot. Cartoon dust puffs when he dashes, and his basic attack punch comes out faster
 - 2026-12-21: Clobber's effects are simpler: one color bursts with a soft orange glow and tiny sparks, the Haymaker swoosh thrusts forward, the uppercut swoosh rises up with lines going up, dust is angled slivers thrown out fast. The Haymaker cracks are drawn again, in the style of the crater picture. He turns to face where he steps with W. Cameron's whistle sweat picks are the starting look
 - 2026-12-21: Clobber's ground damage uses Cameron's Midjourney pictures multiplied onto the street: cone shaped cracks for the Haymaker, a crater for the R slam and a small one for the uppercut. Size, darkness and how long they stay are in Effects
 - 2026-12-21: Nue has his own picture in the menus
