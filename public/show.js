@@ -218,6 +218,13 @@ window.Show = c => {
       `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`, `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,
       `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
   }
+  /* the test bench for ground.js, only fetched when asked for */
+  const bench = el('div', 'layers'); let ground = null;
+  bench.append(kit.btn('Open or close the test bench', async () => {
+    if (ground) { ground.close(); ground = null; return; }
+    ground = (await import('./grounddemo.js')).open({ el, seg, dial: kit.dial, btn: kit.btn, street, w: () => c.w, me: () => c.me });
+    bench.append(ground.box); window.GROUNDBENCH = ground; // the last one is for captures
+  }));
   const how = el('p', 'mut');
   paints.push(() => { how.textContent = S.play ? 'Right click or tap the ground to move, right click the dummy to attack. Q, W, E and R aim at your mouse, the buttons below cast once at the dummy.' : 'The move you pick repeats. Click or tap the ground, or press a key, to take over.'; });
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
@@ -229,6 +236,7 @@ window.Show = c => {
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    el('h3', '', 'Ground surfaces'), bench,
     servo,
     layers,
     ...kit.out);

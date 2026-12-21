@@ -446,6 +446,7 @@ function frame(o) { NOW += o.dt; svLights = []; UNITS = new Map(o.units.map(u =>
   for (const u of o.units) { here.add(u.id); if (u.kind === 'building') { tower(u, T, items, dt); continue; } const [x, y] = o.pos(u); if (!o.sees(x, y)) { const s = ST.get(u.id); if (s) s.x = null; continue; } if (u.kind === 'champ') { if (!u.dead) champion(u, x, y, dt, items); } else if (u.kind === 'minion') minion(u, x, y, dt, T, items); else monster(u, x, y, dt, T, items); } for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
   for (const s of o.shots) shot(s, items, o.al, dt); svAfter();
   for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
+  if (window.Ground) Ground.of(R).frame(NOW, items); // surfaces on the street (ground.js)
   puffing(dt, items);
   for (const c of o.coins) { const k = clamp(c.t / c.fly, 0, 1); items.push({ model: shape('coin'), x: c.x0 + (c.x - c.x0) * k, y: c.y0 + (c.y - c.y0) * k, z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60), face: T * 11 + c.x, scale: c.big ? .8 : .6, ink: { width: 1.6, color: '#1c1424' } }); } looting(o, items);
   for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; const q = Math.max(0, 1 - 5 * dt); s.vx *= q; s.vy *= q; s.vz *= q; } sparks = sparks.filter(s => s.t < s.life); for (const s of sparks) items.push({ model: STAR[s.team], x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)), pick: false });

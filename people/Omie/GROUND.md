@@ -1,0 +1,101 @@
+# Ground surfaces
+
+`public/ground.js` puts any shader on the street, under everyone. `public/glsl.js` holds the shader functions it shares. Phase 1 of [RENDERER.md](RENDERER.md). No ability uses it yet.
+
+**Try it:** Workshop, Champions, Ground surfaces, Open or close the test bench. Four views, four layouts, sliders, moods, pause, champions walking over it.
+
+## Using it
+
+Make the surface once, **while loading**. Its shader takes about 60 ms to get ready, in the background.
+
+```js
+const tar = Ground.of(R).surface({
+  name: 'tar',
+  params: { heat: 0, ripple: 4 },        // each strip's own numbers, up to 8, and their defaults
+  uniforms: { wall: { value: null } },   // shared by all strips
+  head: 'uniform sampler2D wall;',       // declare the uniforms, add functions
+  height: 'return layers(at / 80.0, 2, strip.seed) * p_ripple;',
+  surface: `
+    float d = boxShape(uv - vec2(strip.len * 0.5, 0.0), vec2(strip.len, strip.wide) * 0.5, 30.0);
+    s.alpha = coverage(wornEdge(d, at, 40.0, 100.0, strip.seed), 5.0);
+    s.base = vec3(0.012);
+    s.glow = vec3(0.1, 0.45, 1.5) * p_heat;` });
+```
+
+Then ask for strips every picture, for as long as they should be there:
+
+```js
+const stop = Ground.of(R).paint(now => {
+  for (const z of melted) tar.strip({ x: z.x, y: z.y, dx: z.dx, dy: z.dy, len: 600, wide: 220, age: now - z.born, seed: z.seed, heat: 1 });
+});
+```
+
+`stop()` ends the painting, `tar.drop()` frees everything.
+
+| In the shader | What it is |
+| --- | --- |
+| `at` | The spot in the world, in units |
+| `uv` | The spot in the strip, in units: `x` from 0 at the start to `strip.len`, `y` from minus to plus half the width |
+| `strip.len .wide .age .seed .dir` | This strip |
+| `p_name` | This strip's own number |
+| `time` | The match clock. Stops when paused, slows in slow motion |
+| `s.base` | Colour. Mood and fog change it |
+| `s.glow` | Light added on top. Night does not dim it, distance fog does. It works outside the shape too: set `pad` to make room |
+| `s.alpha` | How much it covers, 0 to 1 |
+| `surfaceNormal(at, uv, step)` | Which way the pretend bumps face. Needs `height` |
+
+Colours are linear, as in three.js. Other settings: `order` (4), `z` (9.5), `pad` (0).
+
+`glsl.js`: `hash`, `noise`, `layers`, `boxShape`, `wornEdge`, `coverage`, `ageAt`, `normalFrom`, `bounce`, `fresnel`. Add one when an effect needs it.
+
+**Edges:** `wornEdge` and `coverage` only cut inward, so nothing is drawn outside the real area. The drawn edge can be up to `amount` inside the hitbox, so an ability still needs a clear line on the true edge.
+
+## How it works
+
+- All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.
+- It goes through `R.single()`, so units, walls and rails hide it and it gets no ink line. `retro()` gives it mood and fog. If a three.js update breaks that, the console says so.
+- Each strip is a few numbers sent every picture. Nothing is stored, so there is nothing to clean up when one ends.
+
+**Changed from the plan:** the plan had `s.height`. A normal needs the height at three spots, so height is its own function.
+
+## Where it touches other files
+
+| File | Change |
+| --- | --- |
+| `public/world.js` | One line in `frame()`, before the scene is drawn |
+| `server.js` | One new line with the three files |
+| `public/page.html` | One script tag |
+| `public/show.js` | The button for the test bench |
+
+Checked against Cameron's branch: the same 14 files conflict with and without this, and no file got more conflicts.
+
+## Checked
+
+- Size: the flat strip is 600 by 220 on screen, within 4 units on every side.
+- Clock: 1.00 times real time normally, 0.25 in quarter speed, 0 when paused.
+- Champions and towers hide it, range and selection rings lie on top, no ink line round it, all three moods, three overlapping strips.
+- Glow is the same in Dusk and Night, within 3 of 255.
+- 600 surfaces made and dropped: shaders, shapes and textures the same as before.
+- `npm test` passes.
+
+**Cost** (RTX 3060, Ryzen 5 3600, 2544 x 1345, headless Chrome, test bench open for all):
+
+| | Draw calls | Shaders | GPU, three runs |
+| --- | --- | --- | --- |
+| No strips | 125 | same | 4.04, 3.98, 4.00 ms |
+| 1 strip | 126 | same | 4.19, 4.00, 3.80 |
+| 24 strips | 126 | same | 4.17, 3.98, 4.07 |
+| 1 strip over the whole screen | 126 | same | about 0.4 more than a small one |
+
+A normal strip costs less than this can measure, and so does its JavaScript. The timer only sees differences above about 0.2 ms. The open test bench itself costs about 0.7 ms of JavaScript, which a match does not have.
+
+## Limits
+
+- **Shoes sink in.** Anything below height 9.5 is covered, but its ink line is still drawn over the surface. Ground marks do the same. It may suit a liquid; to be judged with the real tar.
+- Flat strips only. Another shape can be drawn inside a strip with its own distance function.
+- Overlapping strips cover each other, they do not melt together.
+- The street is treated as flat. Rails (12) stick out of it.
+- The fog of war darkens it like the street. It does not hide it: whoever draws an enemy's strip must decide if it may be seen.
+- Strips off screen are still sent. Fine for dozens.
+- The reflection in the test bench is made up. Real street fronts are phase 2.
+- Only tested on one graphics card.
