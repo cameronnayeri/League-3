@@ -24,8 +24,8 @@ for y in range(y0,y1):
 x0,y0,x1,y1=PATCH['pink']
 for y in range(y0,y1):
   for x in range(x0,x1): k=(y-y0)/(y1-y0); T[y,x]=np.array([255,236,242])*(1-k)+np.array([255,176,200])*k   # near white at the very tip, pink lower down
-# the spikes' heat: from the fur color at the bottom, through dark red and light pink, to white at the very top
-x0,y0,x1,y1=PATCH['heat']; STOPS=[(0,(220,210,165)),(.42,(220,210,165)),(.6,(150,32,44)),(.78,(255,165,188)),(.93,(255,246,248)),(1,(255,255,255))]
+# the spikes are plain fur color all the way up (the heat tips were taken off; to bring them back use stops like fur, dark red (150,32,44), pink (255,165,188), white)
+x0,y0,x1,y1=PATCH['heat']; STOPS=[(0,(220,210,165)),(1,(220,210,165))]
 for y in range(y0,y1):
   t=1-(y-y0+.5)/(y1-y0)
   for (a,ca),(b,cb) in zip(STOPS,STOPS[1:]):

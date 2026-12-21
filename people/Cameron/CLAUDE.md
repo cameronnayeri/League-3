@@ -90,6 +90,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's back spikes are plain fur color now, the glowing white and red tips are gone
 - 2026-12-21: Basic attacks are swings now. Nue winds a claw out wide and sweeps it across in front of him. Clobber has two new hooks (swing1, swing2) with the same timing: quick wind up, hit at 0.2 s, then a follow through. Clobber's Q punches play them too
 - 2026-12-21: Nue's effects: his bite spurts blood and leaves a stain, his screech sends wavy red rings in pieces out to the edge, his Q leaves three claw streaks along the lunge, his E dust bursts out from the middle, and his R leap trails lightning, then lands as one big bolt with a crater, a shockwave and dust. Settings in Effects under Nue
 - 2026-12-21: Nue: his basic attacks are heavy overhead claw slams (rears up, slams one arm down), quicker, with sparks, dust and a little shake when they land. If his Q hits nobody he slides on 150 units and skids to a stop, braced back (Q slide when it misses, in Numbers). His hands land one after the other when he runs
