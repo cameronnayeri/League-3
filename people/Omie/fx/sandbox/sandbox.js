@@ -107,7 +107,7 @@ const g1 = gui.addFolder('Playing'); g1.add(S.play, 'speed', { 'Real speed': 1, 
 const g2 = gui.addFolder('Glow'); g2.add(S.glow, 'strength', 0, 3, .01).name('Glow strength'); g2.add(S.glow, 'spread', 0, 1, .01).name('Glow spread'); g2.add(S.glow, 'from', 0, 3, .01).name('Glows from brightness');
 const g3 = gui.addFolder('Picture'); g3.add(S.picture, 'look', Object.keys(LOOKS)).name('Tone mapping'); g3.add(S.picture, 'exposure', .2, 3, .01).name('Exposure'); g3.add(S.picture, 'litGround').name('Lit ground');
 const g0 = gui.addFolder('Show'); g0.add(S.show, 'what', ['New bolt', 'Old Q', 'Both']).name('Show'); g0.add(S.show, 'target').name('Target on the path'); g0.add(S.show, 'targetAt', 200, 1300, 10).name('Target distance');
-const b = S.bolt, gT = gui.addFolder('Bolt strands'), gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
+const b = S.bolt, gT = gui.addFolder('Bolt strands'), gHS = gui.addFolder('Head shape'), gS = gui.addFolder('Bolt shape'), gI = gui.addFolder('Bolt inside'), gC = gui.addFolder('Bolt colour'), gE = gui.addFolder('Bolt head');
 gS.add(b, 'length', 60, 900, 1).name('Length'); gS.add(b, 'headWidth', 4, 120, .5).name('Head width'); gS.add(b, 'tailWidth', 0, 120, .5).name('Tail width'); gS.add(b, 'capLength', .05, .6, .01).name('Cap length');
 gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01).name('Edge fade'); gS.add(b, 'resolution', .15, 1, .01).name('Effect resolution (lower is softer)'); gS.add(b, 'height', 0, 250, 1).name('Height above ground'); gS.add(b, 'meetSoftness', 0, 200, 1).name('Soft where it meets things');
 gS.add(b, 'growTime', 0, .2, .005).name('Grows to full length in (seconds)'); gS.add(b, 'oval', 0, 1, .01).name('Oval shape (one football)'); gS.add(b, 'ovalMiddle', .2, .9, .01).name('Oval widest at'); gS.add(b, 'ovalPoint', .2, 2, .01).name('Oval roundness (low is pointier)'); gS.add(b, 'morph', 0, 1, .01).name('Outline morph'); gS.add(b, 'morphSize', 40, 800, 1).name('Outline morph size'); gS.add(b, 'morphSpeed', 0, 10, .01).name('Outline morph speed');
@@ -132,6 +132,11 @@ gT.add(b, 'sweepMin', 0, 720, 1).name('Turn, least (degrees)'); gT.add(b, 'sweep
 gT.add(b, 'radiusMin', 0, 80, .5).name('Distance from the line, least'); gT.add(b, 'radiusMax', 0, 80, .5).name('Distance from the line, most');
 gT.add(b, 'thicknessMin', 2, 80, .5).name('Thickness, least'); gT.add(b, 'thicknessMax', 2, 80, .5).name('Thickness, most');
 gT.add(b, 'crossBright', 0, 3, .01).name('Brighter where they cross'); gT.add(b, 'strandSeed', 1, 100, 1).name('Seed');
+gT.add(b, 'strandWidth', .3, 3, .01).name('Strand width (times)'); gT.add(b, 'strandOpacity', 0, 1, .01).name('Strand opacity'); gT.add(b, 'strandFeather', 0, .5, .005).name('Strand edge feathering');
+gT.add(b, 'brightVary', 0, 1, .01).name('Brightness changes along each strand'); gT.add(b, 'highlightBreaks', 0, 1, .01).name('Highlights come and go'); gT.add(b, 'erodeAmount', 0, 1.5, .01).name('How hard age wears them away');
+gT.add(b, 'diffuseAmount', 0, 1, .01).name('Soft layer under the strands, strength'); gT.add(b, 'diffuseWidth', 1, 4, .05).name('Soft layer width (times the strand)');
+gHS.add(b, 'headSquash', .4, 1.5, .01).name('Head thickness (times)'); gHS.add(b, 'headPoint', 0, 2, .01).name('Pointed, leaning front'); gHS.add(b, 'headFeather', 0, 2, .01).name('Back fades into the strands');
+gHS.add(b, 'headInto', 0, 1, .01).name('Strands show through the back'); gHS.add(b, 'headWarp', 0, 1, .01).name('Outline wobble'); gHS.add(b, 'hotTight', .5, 4, .01).name('Brightest spot smaller');
 const saveBtn = gui.add({ save: async () => { const r = await fetch('/fx-save?name=' + NAME, { method: 'POST', body: JSON.stringify(S) }).catch(() => null); saveBtn.name(r && r.ok ? 'Saved to fx/q/' + NAME + '.json' : 'Save only works with npm start on your computer'); setTimeout(() => saveBtn.name('Save'), 2500); } }, 'save').name('Save');
 window.S = S;
 window.freezeAt = v => { t = v; S.play.paused = true; }; // for screenshots: stop the loop at v seconds

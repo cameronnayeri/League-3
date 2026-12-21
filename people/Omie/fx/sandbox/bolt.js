@@ -9,6 +9,8 @@ export const BOLT = { // the sliders, with their starting values
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
   fixedWidth: false, textureWidth: 120, ageInPlace: false, erodeBy: .35, ageWobble: 2, highlightFromHeight: false, randomStart: false,
   strands: false, strandsVisible: 3, strandSpacing: 73, strandLengthMin: 120, strandLengthMax: 320, sweepMin: 100, sweepMax: 300, radiusMin: 12, radiusMax: 35, thicknessMin: 12, thicknessMax: 35, strandSeed: 1, crossBright: .5,
+  headSquash: 1, headPoint: 0, headFeather: 0, headInto: 0, headWarp: 0, hotTight: 1,
+  strandWidth: 1, strandOpacity: 1, strandFeather: 0, brightVary: 0, erodeAmount: 1, diffuseAmount: 0, diffuseWidth: 2.25, highlightBreaks: 0,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 export const SPEED = 2000; // the Q's flight speed: slide speeds are parts of it
@@ -23,24 +25,29 @@ uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
 uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour;
 uniform float uHiCut, uHiAmount, uFixedW, uTexW, uAgeMode, uAfter, uErodeBy, uAgeWobble, uHiTop, uOffset;
+uniform float uHeadSquash, uHeadPoint, uHeadFeather, uHeadInto, uHeadWarp, uHotTight, uStrandW, uStrandOp, uStrandFeather, uBrightVary, uErodeAmt, uDiffAmt, uDiffW, uHiBreak;
 uniform sampler2D uStrokes; uniform float uStrands, uStrokeCount, uTipS, uSpacing, uLenMin, uLenMax, uSweepMin, uSweepMax, uRadMin, uRadMax, uThMin, uThMax, uSeed, uCross;
 float hash1(float k, float s) { return fract(sin(k * 127.1 + s * 311.7) * 43758.5453); }
 /* finite strands: separate strokes born along the path, each making part of a turn around the flight line.
    s: distance along the path from Eon, y: across, both in game units. Returns the tallest height, the extra where they cross, and how lit the tallest one is */
-vec3 strands(float s, float y) {
-  float best = 0.0, sum = 0.0, lit = 1.0, k0 = floor((s - uLenMax) / uSpacing - 0.4);
+void strands(float s, float y, out float best, out float crossing, out float lit, out float diff, out float gate) {
+  float sum = 0.0, k0 = floor((s - uLenMax) / uSpacing - 0.4); best = 0.0; lit = 1.0; diff = 0.0; gate = 1.0;
   for (int i = 0; i < 6; i++) {
     float k = k0 + float(i), born = (k + (hash1(k, uSeed + 1.0) - 0.5) * 0.8) * uSpacing, L = mix(uLenMin, uLenMax, hash1(k, uSeed + 2.0)), t = (s - born) / L;
     if (t < 0.0 || t > 1.0) continue;
     float turn = radians(mix(uSweepMin, uSweepMax, hash1(k, uSeed + 3.0))) * (hash1(k, uSeed + 4.0) < 0.5 ? -1.0 : 1.0);
-    float ang = hash1(k, uSeed + 5.0) * 6.2832 + turn * t, r = mix(uRadMin, uRadMax, hash1(k, uSeed + 6.0)), th = mix(uThMin, uThMax, hash1(k, uSeed + 7.0));
-    float v = 0.5 + (y - r * sin(ang)) / (th * 1.25);                      // the stroke pictures are straightened, their fattest part 1/1.25 of the height
+    float ang = hash1(k, uSeed + 5.0) * 6.2832 + turn * t, r = mix(uRadMin, uRadMax, hash1(k, uSeed + 6.0)), th = mix(uThMin, uThMax, hash1(k, uSeed + 7.0)) * uStrandW;
+    float idx = floor(hash1(k, uSeed + 8.0) * uStrokeCount), off = y - r * sin(ang);
+    /* the soft layer: the same stroke, wider, underneath */
+    float vd = 0.5 + off / (th * 1.25 * uDiffW);
+    if (vd > 0.0 && vd < 1.0) diff = max(diff, texture2D(uStrokes, vec2(t, (idx + clamp(vd, 0.02, 0.98)) / uStrokeCount)).r);
+    float v = 0.5 + off / (th * 1.25);                                    // the stroke pictures are straightened, their fattest part 1/1.25 of the height
     if (v < 0.0 || v > 1.0) continue;
-    float idx = floor(hash1(k, uSeed + 8.0) * uStrokeCount);
     float h = texture2D(uStrokes, vec2(t, (idx + clamp(v, 0.02, 0.98)) / uStrokeCount)).r;
-    sum += h; if (h > best) { best = h; lit = 1.0 - 0.5 * max(0.0, -cos(ang)); } // the far side of the turn is dimmer
+    float n = texture2D(uNoiseB, vec2(t * L / 160.0, hash1(k, uSeed + 9.0))).r; // brightness changes along the stroke
+    sum += h; if (h > best) { best = h; lit = (1.0 - 0.5 * max(0.0, -cos(ang))) * mix(1.0, 0.45 + n * 1.1, uBrightVary); gate = mix(1.0, smoothstep(0.42, 0.62, n), uHiBreak); } // far side of the turn dimmer
   }
-  return vec3(best, sum - best, lit);
+  crossing = sum - best;
 }
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 float halfWidth(float x) {
@@ -68,23 +75,32 @@ void main() {
   float inside = mix(env, 1.0, uFixedW), mask = mix(1.0, env, uFixedW);                          // fixed width: the outline only masks
   vec2 wob = vec2(texture2D(uNoiseB, vec2(u * 0.5 - uTime * 0.7, uTime * 0.3)).r, texture2D(uNoiseB, vec2(u * 0.5 + 0.41 - uTime * 0.7, 0.57 + uTime * 0.3)).r) - 0.5;
   wob *= uWobble * mix(1.0, ageK * uAgeWobble, uAgeMode);
-  float a, b2 = 1.0, crossing = 0.0, lit = 1.0;
-  if (uStrands > 0.5) { vec3 st = strands(uTipS - (1.0 - x) * uLen, y + wob.y * 100.0); a = st.x; crossing = st.y; lit = st.z; }
+  float a, b2 = 1.0, crossing = 0.0, lit = 1.0, diff = 0.0, gate = 1.0;
+  if (uStrands > 0.5) strands(uTipS - (1.0 - x) * uLen, y + wob.y * 100.0, a, crossing, lit, diff, gate);
   else { a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r; b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r; }
-  float cut = uCut + mix(uDeath, ageK, uAgeMode) * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
-  float ink = smoothstep(cut - uEdge, cut + uEdge, a * inside) * mask;   // shape and eyes: copy A only, so the second copy never fills the eyes
+  float cut = uCut + mix(uDeath, ageK * uErodeAmt, uAgeMode) * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
+  float edge = uEdge + uStrandFeather * uStrands;                          // strands can have softer edges
+  float ink = smoothstep(cut - edge, cut + edge, a * inside) * mask;   // shape and eyes: copy A only, so the second copy never fills the eyes
   float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * mix(b2, 1.0, uHiTop) * inside) * mask; // from the top of the height, or where both copies agree
-  hi = max(hi, clamp(crossing * uCross, 0.0, 1.0) * ink);                 // strands brighten where they cross // bright strokes where both copies agree
+  hi = max(hi * gate, clamp(crossing * uCross, 0.0, 1.0) * ink);                 // strands brighten where they cross // bright strokes where both copies agree
   vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
   vec3 col = mix(uDarkColour, tint * lit, ink);
   col = mix(col, uBrightColour, hi * uHiAmount);
-  float alpha = max(ink * uSolid, env * uBacking * mix(1.0, 1.0 - ageK, uAgeMode)); // backing darkens the eddies, and wears away with the strokes when aged
+  float alpha = max(ink * uSolid * mix(1.0, uStrandOp, uStrands), env * uBacking * mix(1.0, 1.0 - ageK, uAgeMode)); // backing darkens the eddies, and wears away with the strokes when aged
+  /* the soft layer under the strands, in the body colour, wearing away with age too */
+  float dA = diff * uDiffAmt * uStrands * mask * mix(1.0, 1.0 - ageK, uAgeMode);
+  vec3 pm = col * alpha + tint * lit * dA * (1.0 - alpha); alpha = alpha + dA * (1.0 - alpha); col = pm / max(alpha, 0.0001);
   /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
   float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
+  vec2 hn = vec2(texture2D(uNoiseB, vec2(x * uLen / 160.0 - uTime * 1.3, y / 160.0 + 0.2)).r, texture2D(uNoiseB, vec2(x * uLen / 160.0 + 0.5, y / 160.0 - uTime * 1.1)).r) - 0.5;
+  hx += hn.x * uHeadWarp * 1.5 * smoothstep(0.3, -0.5, hx); hy += hn.y * uHeadWarp * 1.5; // organic wobble of its outline, never pushing the front past the end of the bolt
+  hy /= uHeadSquash;                                                       // thinner top to bottom
+  if (hx > 0.0) { hy = hy * (1.0 + uHeadPoint * hx) + uHeadPoint * 0.35 * hx * hx; hx *= 1.0 + uHeadPoint * 0.5; } // a pointed front that leans a little to one side
+  else hx /= 1.0 + uHeadFeather * 2.0;                                     // the back stretches out into the strands
   float h = exp(-(hx * hx + hy * hy) * uHeadSharp) * (1.0 - uDeath);
-  float ha = smoothstep(0.25, 0.6, h);
+  float back = smoothstep(0.0, -0.5, hx), ha = smoothstep(0.25 - 0.2 * uHeadFeather * back, 0.6 + 0.3 * uHeadFeather * back, h) * (1.0 - uHeadInto * ink * smoothstep(0.0, -0.8, hx)); // strands show through its back half
   col = mix(col, uHeadColour, ha); alpha = max(alpha, ha * uHeadSolid);
-  vec3 glow = uHeadColour * pow(h, 4.0) * uHot;
+  vec3 glow = uHeadColour * pow(h, 4.0 * uHotTight) * uHot;                // a higher power: a smaller brightest spot
   float fade = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, uMeet);
   gl_FragColor = vec4((col * alpha + glow) * fade, alpha * fade); // premultiplied: colour times alpha, plus glow on top
 }`;
@@ -97,7 +113,7 @@ export async function makeBolt() {
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
     uStrip: { value: null }, uNoiseB: { value: null }, uStrokes: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble uHiTop uOffset uStrands uStrokeCount uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble uHiTop uOffset uStrands uStrokeCount uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak'.split(' ').map(k => [k, { value: 0 }])),
     ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour uBrightColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
@@ -112,7 +128,9 @@ export async function makeBolt() {
       uFixedW: B.fixedWidth ? 1 : 0, uTexW: B.textureWidth, uAgeMode: B.ageInPlace ? 1 : 0, uAfter: B.ageInPlace ? at.after || 0 : 0, uErodeBy: B.erodeBy, uAgeWobble: B.ageWobble,
       uHiTop: B.highlightFromHeight ? 1 : 0, uOffset: B.randomStart ? ((at.cast || 0) * .618034) % 1 : 0, uStrands: B.strands ? 1 : 0, uStrokeCount: 5, uSpacing: Math.max(10, B.strandSpacing),
       uLenMin: B.strandLengthMin, uLenMax: Math.max(B.strandLengthMin, B.strandLengthMax), uSweepMin: B.sweepMin, uSweepMax: B.sweepMax, uRadMin: B.radiusMin, uRadMax: B.radiusMax, uThMin: B.thicknessMin, uThMax: B.thicknessMax,
-      uSeed: B.strandSeed + (at.cast || 0) * 7.13, uCross: B.crossBright };
+      uSeed: B.strandSeed + (at.cast || 0) * 7.13, uCross: B.crossBright,
+      uHeadSquash: B.headSquash, uHeadPoint: B.headPoint, uHeadFeather: B.headFeather, uHeadInto: B.headInto, uHeadWarp: B.headWarp, uHotTight: B.hotTight,
+      uStrandW: B.strandWidth, uStrandOp: B.strandOpacity, uStrandFeather: B.strandFeather, uBrightVary: B.brightVary, uErodeAmt: B.erodeAmount, uDiffAmt: B.diffuseAmount, uDiffW: B.diffuseWidth, uHiBreak: B.highlightBreaks };
     for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2'); U.uStrokes.value = tex('Strokes');
     U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
