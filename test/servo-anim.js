@@ -3,6 +3,7 @@
    node test/servo-anim.js */
 require('../public/servo.js');
 const A = globalThis.ServoAnim, RIG = globalThis.ServoRig, D = RIG.D, RAD = Math.PI / 180;
+const DEFAULT = A.ANIM.recoil; A.preset('a'); // the stage 2B checks below were written for A
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const fin = o => JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? (bad++, 'NaN') : v) && true;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -122,6 +123,7 @@ function drive(plan, opt = {}) { const a = A.make('sw'), dt = opt.dt || 1 / 120,
 { const a = A.make('ik'), dt = 1 / 120; let worst = 0; for (let i = 0; i < 400; i++) { const t = i * dt, x = i < 200 ? 330 * t : 330 * 200 * dt; const o = A.step(a, { x, y: 0, z: 0, face: -Math.PI / 2, tgt: [900, 0, 95], lit: 6, sen: 0, t }, dt), d = o.dbg; if (d) worst = Math.max(worst, dist(o.rig.muzzle, d.aim)); }
   ok(worst < .5, `with the hull leaning, the muzzle is still exactly where the IK was asked (off by at most ${worst.toFixed(3)})`); }
 
+ok(DEFAULT === 'b' && A.PRESETS.a && A.PRESETS.c, `recoil B is the default, A and C are kept (default ${DEFAULT})`);
 /* the cleanup pass: recoil presets, Q and R heavier, kicks that never change once fired, E in and out, losing and switching targets */
 const ANIM0 = { ...A.ANIM };
 function kick(pre, o = {}) { Object.assign(A.ANIM, ANIM0); A.preset(pre); const a = A.make('k'), dt = o.dt || 1 / 240, rows = [];

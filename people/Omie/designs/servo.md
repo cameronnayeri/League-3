@@ -9,7 +9,8 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
    - 2A, the model and held poses: done, approved as a foundation.
    - 2A.1, a refined model: done, version C approved.
    - 2B, motion: IK, springs, a four module swerve drive, suspension, idle, the held muzzle and recoil. Approved.
-   - Cleanup pass: wheel clearance, recoil presets A, B and C, heavier Q and R, smooth transitions, E's wind up. Done, waiting for review.
+   - Cleanup pass: wheel clearance, recoil presets A, B and C, heavier Q and R, smooth transitions, E's wind up. Approved, recoil B is the default.
+   - 3A, lock-on: four looks to compare, and a red targeting optic. Done, waiting for review.
    - Next (2C): detailed W, E, R and Q animation.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
@@ -237,3 +238,19 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
   - The tip stays locked on the target while the base moves (the chicken head).
   - Recoil on every shot with a slight overshoot, still visible at 2.5. Spring stiffness follows attack speed.
   - W pulls back while charging, then thrusts. E follows the sweep sent from the server. R blends to a low pose in 0.2 s.
+
+## Lock-on (stage 3A)
+
+Drawing only, for the player playing Servo. `public/lock.js`, joined in `draw()` in game.js. It knows only what this picture shows (`w.view(0)` is fogged, and online the server sends only what you see), so an enemy that goes out of sight or dies is let go at once, where it was last seen, and never followed.
+
+- **Looks**, picked under Lock-on on the champions page (A until one is chosen):
+  - **A**: as before, the red ring at the feet of what you attack.
+  - **B**: four small corner brackets around the body, pale cyan-white over a dark edge, in screen space under the health bars.
+  - **C**: a ground reticle at the feet: four arcs and four short ticks, cyan-white, outside the team ring.
+  - **D**: B's brackets and a hair-thin dotted line from his muzzle: a quick scan out to the target as it locks, then barely there, gone while subdued, dimmed as he fires.
+  - B, C and D hide A's red ring for Servo only. Hover rings, team rings, bars and the attack-move mark stay.
+- **States**: acquire (converges in 0.1 s, firing is never held back), track (still), fire (a short contraction and brighter edge with each servoshot, set and never added, gone in 0.07 s), subdued (told to move while the head still aims there: faint, opened a little), release (opens outward and fades: 0.35 s when the head lets go, as long as it keeps its aim, 0.18 s on a switch, death or lost sight).
+- **Switching** lets the old one go and acquires the new one at once. Only one lock. The same order again does not restart it, and going back to the one it was letting go carries on from there.
+- **Red optic**: a small recessed red optic in the middle of the six lenses. Dark when idle, lit while his head tracks an enemy. In `lenses(lit, eye)`.
+- `test/lock.js` checks every state.
+- **Limits**: brackets and the line are drawn flat over the picture, so they are not hidden behind buildings or other champions. With two champions overlapping, one's brackets can cross the other's health bar.

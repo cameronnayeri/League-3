@@ -135,6 +135,9 @@ window.Show = c => {
   let script = null;
   const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
   function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
+  /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
+  const champ = (name, dx, dy, key) => { const u = c.w.hack.dummy(dummy.x + dx, dummy.y + dy, key || 'clobber'); u.max = u.hp = 5000; u.post = { x: u.x, y: u.y }; extra.push({ name, u }); return u; };
+  const minion = (dx, dy, team, hp) => { const K = c.w.num.MINION.melee, x = dummy.x + dx, y = dummy.y + dy, u = c.w.unit({ kind: 'minion', type: 'melee', k: K, team, x, y, r: K.r, max: hp, ad: 0, range: K.range, lane: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0 }); u.hp = hp; extra.push({ name: 'Minion', u }); return u; };
   const fired = () => (c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1;
   const SCRIPTS = {
     'Drive, strafe, reverse, turn': () => { scene(0); const L = [[.3, () => at(380, 0)], [1.8, () => at(100, 0)], [3, () => at(100, 330)], [4.3, () => at(100, 0)], [5.5, () => at(330, 230)]];
@@ -147,6 +150,13 @@ window.Show = c => {
     'Retreat while firing, then lose the target': () => { scene(6); const L = [[.2, () => hit(dummy)]]; for (let i = 0; i < 8; i++) L.push([.8 + i * .45, () => at(-120 - 70 * i, i % 2 ? 40 : -40)], [.8 + i * .45 + .25, () => hit(dummy)]); L.push([4.6, () => at(-1100, 0)], [7.5, () => hit(dummy)]); return L; },
     'R, then Q in R, then W': () => { scene(6); let n0 = -1; return [[.2, () => hit(dummy)], [1.2, () => cast('r')], [1.6, () => hit(dummy)], [3.2, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [5, () => cast('w')], [6, () => hit(dummy)]]; },
     'Whole kit': () => { scene(0); let n0 = -1; return [[.2, () => hit(dummy)], [3.5, () => { n0 = fired(); }], [[() => n0 !== -1 && fired() !== n0 && n0 !== -2], () => { n0 = -2; cast('q'); }], [4.6, () => at(-200, 150)], [5.2, () => hit(dummy)], [6.2, () => cast('w')], [7, () => hit(dummy)], [8, () => cast('e')], [8.9, () => hit(dummy)], [9.8, () => cast('r')], [10.3, () => hit(dummy)], [12, () => cast('q')], [13.5, () => at(-500, -100)]]; },
+    /* lock-on scenes (stage 3A): the same moves for every look */
+    'Lock-on: acquire, fire, back off, switch, walk away': () => { scene(6); const side = champ('Beside', 30, 130, 'smokey'); const L = [[.3, () => hit(dummy)]];
+      for (let i = 0; i < 5; i++) L.push([1.6 + i * .5, () => at(-60 - 70 * i, i % 2 ? 50 : -50)], [1.6 + i * .5 + .25, () => hit(dummy)]);
+      L.push([4.4, () => hit(side)], [5.6, () => hit(dummy)], [5.75, () => hit(side)], [5.9, () => hit(side)], [6.9, () => at(-900, -200)]); return L; },
+    'Lock-on: a target dies': () => { scene(6); const m = minion(-120, 60, 1, 260), m2 = minion(-120, -60, 1, 260); return [[.3, () => hit(m)], [[() => m.dead], () => hit(m2)], [[() => m2.dead], () => hit(dummy)], [4.5, () => at(-500, 0)]]; },
+    'Lock-on: crowd': () => { scene(6); const a = champ('Crowd 1', -40, 120, 'smokey'), b = champ('Crowd 2', 60, -110, 'snorkel'); for (const [dx, dy, tm] of [[-130, 30, 1], [-110, -70, 1], [-60, 190, 1], [80, 60, 1], [-200, 140, 0], [-220, -110, 0], [-160, -10, 0]]) minion(dx, dy, tm, 9000);
+      return [[.3, () => hit(dummy)], [2.2, () => hit(a)], [3.6, () => at(-120, 60)], [3.85, () => hit(a)], [4.6, () => hit(b)], [6, () => at(-800, 0)]]; },
     'Switch targets, then rest': () => { scene(3); const left = extra.find(d => d.name === 'Left').u, right = extra.find(d => d.name === 'Right').u; return [[.3, () => hit(dummy)], [2.6, () => hit(left)], [4.9, () => hit(right)], [7.2, () => at(-80, 0)]]; },
   };
   function run(n) { hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
@@ -167,6 +177,7 @@ window.Show = c => {
       read,
       el('h3', '', 'Animation'),
       ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
+      el('h3', '', 'Lock-on'), seg([['a', 'A: as now'], ['b', 'B: brackets'], ['c', 'C: ground reticle'], ['d', 'D: brackets and line']], () => ServoLock.S.style, v => { ServoLock.S.style = v; }),
       el('h3', '', 'Recoil'), seg([['a', 'A: as in 2B'], ['b', 'B: strong'], ['c', 'C: mechanical']], () => ServoAnim.ANIM.recoil, v => ServoAnim.preset(v)),
       ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
       el('h3', '', 'Scripted moves'),

@@ -50,7 +50,7 @@ const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: 
    His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
    u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
 const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = n => svLens[n] || (svLens[n] = R.model(SV.lenses(n)));
+const SV = window.ServoRig, SA = window.ServoAnim, svBody = {}, svLens = [], svBodyOf = v => svBody[v] || (svBody[v] = R.model(SV.body(v))), svLensOf = (n, eye) => svLens[n + (eye ? 7 : 0)] || (svLens[n + (eye ? 7 : 0)] = R.model(SV.lenses(n, eye)));
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 let UNITS = new Map(), POS = null, RATE = null; const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
 const aimAt = t => { const [x, y] = POS ? POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
@@ -73,7 +73,8 @@ function stub(u, x, y, z, s, look, scale, items) {
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBodyOf(SV.use), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
-  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit))), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
+  const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
+  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pick: false, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pick: false, pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 const svShots = new Map();
