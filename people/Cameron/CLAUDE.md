@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's E (Sting) winds up in 0.2 seconds instead of 0.4, Cameron's pick from Numbers
 - 2026-12-21: Baked Cameron's Effects copy into the start values: Clobber's dash dust is much lighter (.15) and a bit bigger, his R warp is smaller (2 short lines, shoots up 70 instead of 700, less stretched, a bit thinner) and his blink twinkle is bigger (100). Everything else in the copy already matched. Three old Clobber colors in it (swoosh ink, ink, core) no longer exist, so they were skipped
 - 2026-12-21: test/kits.js checks Clobber's R punches a little later, after his warp
 - 2026-12-21: Nue's second round of sounds (Cameron's picks): three layered basic attacks, four bites, a skid, a screech, an E slam with a giant hammer thud and an R landing with a thud and a thunder crack. Clobber's R punches have four smacks now (flurry3 to flurry6)
