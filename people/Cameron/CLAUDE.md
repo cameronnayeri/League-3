@@ -20,6 +20,8 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game with five champions: Clobber, Eon, Smokey, Snorkel and, only on this branch so far, Nue. Everything up to the merge of 2026-12-20 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
+Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade and comb, not in the game yet.
+
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
 ## What is different on this branch
@@ -93,6 +95,11 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 - Pictures in `public/assets/fx/`: `smflame1` to `smflame5`, `smspark1` to `smspark7` (embers and stars), `smstreak1` to `smstreak3` (cigarette trail), `smfburst`, `smfring1` and `smfring2`, `smoke1` to `smoke7` (1, 2, 4, 6 puffs for fire, 3, 5, 7 wisps for the cigarette, with their own see through). Cut from Cameron's sheets. Drawn with `npic()` in `world.js` (shapes `up`, `face`, `len`, `flat`; `see` for smoke). `fire()` draws a flame picture when `sm.pic` is on, `fireRing()`, `ember()`, `smoking()`.
 
+## Ike's files
+
+- `people/Cameron/ike/`: `props.py` makes `public/assets/ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`. `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
+- The raw files are on nobody's GitHub. To build him again, put `ike.fbx` and `props.fbx` (Tripo exports, with their `.fbm` folders) in `people/Cameron/art/ike/`.
+
 ## Nue's files
 
 - Sounds: `public/assets/nue.sfx`, packed by `python3 sfx.py nue` from `people/Cameron/art/nue/sfx/` (kept off GitHub). In `sound.js` they are `nattack`, `ncoil`, `nrush`, `nbite`, `ncharge`, `nrise`, `nthunder`. `NUE` in `game.js` turns his show sounds into these names. Also `nskid`, `nroar` and `nsting` (his E slam, the show sound `slap`). The ElevenLabs flow is called League 3 - Nue sounds.
@@ -116,6 +123,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Ike Sumi (greaser in Japan) is in the lab's Models tab with his six moves (idle, swagger, box, flip, kick, slash), only as a model so far. His switchblade is closed in his left fist (the blade has its own bone and opens in slash), the pipe hangs from his right hand and a comb sticks out of his back pocket. Head bigger, legs and arms shorter to match Smokey. tools/blender/moves.py shape() can shorten arms now (`arms`)
 - 2026-12-21: Summoner spells have placeholder particles: embers for Ignite, green motes for Heal, a spark bubble for Barrier, falling dust for Exhaust, a cyan burst for Cleanse and a purple column and burst for Teleport
 - 2026-12-21: Summoner spells: Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport join Blink and Rush. Pick D and F in the menu under your champion, or in the testing tools. Pictures are Cameron's
 - 2026-12-21: Smokey's fire uses Cameron's Midjourney sheets: flame pictures (five taking turns so they flicker) for every flame (Q circle, oil on fire, his E trail, his R and anyone burning), embers rising off them, cartoon smoke puffs and wisps for his cigarette and the fires, a fiery trail behind the thrown cigarette, a burst where it lands, and a ring of fire round every burning circle. The flat orange fire on the street is fainter so the flames stand out. Settings in Effects under Smokey (pictures, flames, embers, smoke, Q cigarette and burst, E trail and R). In gfx.js a mesh part can be `fade` (see through, for pictures like smoke), and light or see through pictures draw after the marks on the street

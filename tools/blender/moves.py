@@ -34,7 +34,7 @@ def curves(act):
 
 # ---------- shape: moves the points and the joints together ----------
 def shape(rig, body, t):
-  legs, boots, big, toes = t.get('legs', 1), t.get('boots', 1), t.get('head', 1), t.get('toes', 0)
+  legs, boots, big, toes, arms = t.get('legs', 1), t.get('boots', 1), t.get('head', 1), t.get('toes', 0), t.get('arms', 1)
   W, B = rig.matrix_world.copy(), body.matrix_world.copy(); bones = rig.data.bones
   head = {b.name: W @ b.head_local for b in bones}; L = {}; I = Matrix.Identity(3)
   def along(d, k, side):                             # k along a limb, side across it
@@ -43,6 +43,7 @@ def shape(rig, body, t):
     L['leg' + s] = along(head['shin' + s] - head['leg' + s], legs, 1)
     L['shin' + s] = along(head['foot' + s] - head['shin' + s], legs, (1 + boots) / 2)
     L['foot' + s] = L['toe' + s] = Matrix.Rotation(math.radians(sign * toes), 3, 'Z') * boots
+    if arms != 1: L['arm' + s] = along(head['fore' + s] - head['arm' + s], arms, 1); L['fore' + s] = along(head['hand' + s] - head['fore' + s], arms, 1)   # upper arm and forearm get shorter or longer
   L['head'] = I * big
   new, A = {}, {}
   for b in bones:                                    # parents come first
