@@ -61,6 +61,13 @@ function blend(a, b, k) { if (k >= 1) return b; if (k <= 0) return a; const out 
 const clipOf = (rec, move, lib) => { const name = (rec.clips || {})[move] || move; return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null; };
 
 /* ---------- the yellow flash on a picked part or bone ---------- */
+/* a recipe with shade: [light, dark] gets simple shading by the way each face points, lit from the camera's upper left.
+   Only that recipe: the rest of the game stays flat. Its faces are flat, so every bevel and chamfer shows */
+function shaded(m, [hi, lo]) { const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (before) before.call(m, sh, r);
+    sh.vertexShader = 'varying vec3 vShadeN;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvShadeN = normalize(transformedNormal);');
+    sh.fragmentShader = 'varying vec3 vShadeN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; float l = dot(n, normalize(vec3(-.45, .55, .7))); diffuseColor.rgb *= mix(${lo.toFixed(3)}, ${hi.toFixed(3)}, smoothstep(-.35, .85, l)); }`); };
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'shaded' + hi + lo; m.needsUpdate = true; return m; }
 function flashable(m) { const u = { sel: { value: -9 }, selBone: { value: -9 }, pulse: { value: 0 } }; m.userData.hi = u;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute float part;\nattribute float bonei;\nuniform float sel;\nuniform float selBone;\nvarying float vHi;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = (abs(floor(part * .5 + .01) - sel) < .5 || abs(bonei - selBone) < .5) ? 1. : 0.;');
@@ -224,7 +231,7 @@ function create(cv) {
   /* one copy of a model for each time a frame draws it */
   function instance(m) { const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template), inst = { obj, meshes: [], bones: [], mixer: null, actions: {}, mode: '', wire: false, mats: new Map() };
     obj.traverse(o => { if (o.isBone) inst.bones.push(o); if (o.isMesh) { inst.meshes.push(o); o.castShadow = m.kind !== 'mesh'; o.receiveShadow = true;
-      if (m.kind === 'recipe') inst.mats.set(o, mats(o.material.map, true, .45)); else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; inst.mats.set(o, { lit: src, flat: Array.isArray(src) ? src.map(flatOf) : flatOf(src) }); } else inst.mats.set(o, MATS.get(o.geometry)); } });
+      if (m.kind === 'recipe') { const mm = mats(o.material.map, true, .45); if (m.rec.shade) shaded(mm.flat, m.rec.shade); inst.mats.set(o, mm); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; inst.mats.set(o, { lit: src, flat: Array.isArray(src) ? src.map(flatOf) : flatOf(src) }); } else inst.mats.set(o, MATS.get(o.geometry)); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
     const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));

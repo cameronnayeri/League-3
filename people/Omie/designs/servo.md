@@ -4,8 +4,10 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
 
 ## Stages
 
-1. **Rules, with a stand-in capsule.** Done. Stage 1.5 swapped Q and W, made basic attacks bolts and changed W and E. Done, waiting for review.
-2. **Model and motion.** A low poly model built in code, moved by two-bone IK with springs. Waits for the art director's model spec.
+1. **Rules, with a stand-in capsule.** Done. Stage 1.5 swapped Q and W, made basic attacks bolts and changed W and E. Done.
+2. **Model and motion.**
+   - 2A, the model and held poses: done, waiting for visual review.
+   - Next: two-bone IK, tracking, springs, recoil and animated abilities.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
 ## The rules
@@ -73,6 +75,51 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - R lasers and the beam, decay, W's speed and field.
   - E's reach, knock, both directions, walls, and knocking into W's field.
   - That Eon, Snorkel and Smokey attack exactly as often as their attack speed says.
+
+## The model (stage 2A)
+
+Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No imported art, no pictures. It follows the reference picture's shape and colours with the written corrections: six round lenses on a ring with the centre empty, no face, no tabs, no extra lights.
+
+- **Parts:** a chassis with four wheels, a turret ring and yoke, the upper arm, the forearm, and an oversized eight sided head with a dark muzzle.
+  - Honey and ivory armour over a graphite spine.
+  - Tapered, chamfered shells with ivory insets.
+- **Bones:** `root` (the chassis), `wheelFL`, `wheelFR`, `wheelBL`, `wheelBR`, `turret` (turns around z), `shoulder`, `elbow` and `wrist` (bend around x).
+- **Sizes, in game units:**
+
+  | Part | Size |
+  | --- | --- |
+  | Chassis length | 148 |
+  | Shoulder pivot | 92 above the street, over the turn axis |
+  | Shoulder to elbow | 104 |
+  | Elbow to wrist | 104 |
+  | Wrist to muzzle | 88 |
+  | Straight reach | 296 |
+
+  He stands about 230 tall in idle, against Eon's 180. The rules' body size (56) is unchanged.
+- **Arm lengths:** each link's length is a pose value (`up`, `fo`). Changing one moves the next pivot along the link and stretches nothing. The E pose sets both to 116, so the muzzle is at 320. The last 20 to E's 340 will be an energy edge in stage 3.
+- **Lenses:** a separate small model in seven versions, 0 to 6 lit, placed on the muzzle each frame.
+  - Lens `i` is emitter `i` in the rules (`ap`). Lens 0 is at the top, then they go round 60 degrees apart.
+  - Unlit lenses are dark teal: off, but still readable.
+- **Poses** (`POSES`):
+
+  | Pose | What it is |
+  | --- | --- |
+  | `idle` | Folded, elbow high, head forward and tipped up a little, so the lenses face the match camera |
+  | `aim` | Head level, forward |
+  | `e` | Arm straight out at 320 |
+  | `r` | Low: the hull sinks 10 on its wheels and the head comes down and forward |
+
+  In a match he holds idle, R while in R, and E turned along the sweep while E is on. There is no motion between them yet.
+- **For effects:**
+  - `rig(pose, x, y, z, face)` gives the muzzle, the ring and each lens's world spot and direction.
+  - `World.rig(u)` gives them from the last picture drawn, with `lit` and `next`.
+- **Shading:** a recipe with `shade: [light, dark]` gets simple shading by the way each face points. Only Servo uses it, the rest of the game stays flat.
+- **Cost:**
+  - About 1090 triangles for the body, plus 600 for the lens ring when all six are lit (fewer when they are off).
+  - Two draw calls, one for the body and one for the lenses. The capsule took seven.
+- **Champions page:** Model pose (As in play, Folded idle, Forward aim, E reach, R sentry) and Lit lenses (As in play, 0 to 6). Both change only the picture.
+  - With E reach on, a red ring shows the arm's 320 and a yellow one E's 340.
+  - The test layout's side dummies are now Smokey and Snorkel, to compare his size.
 
 ## Art direction (approved)
 

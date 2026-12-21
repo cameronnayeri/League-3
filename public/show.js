@@ -121,8 +121,8 @@ window.Show = c => {
     const me = c.me, x0 = street.x, y0 = street.y;
     put(me, x0, y0); Object.assign(me, { fx: 1, fy: 0, order: null, path: null });
     put(dummy, x0 + 440, y0); dummy.post = { x: dummy.x, y: dummy.y };
-    for (const [name, dx, dy, walk] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -280], ['Right', 0, 280], ['Field', 200, 250], ['Walker', 300, -330, 1]]) {
-      const u = c.w.hack.dummy(x0 + dx, y0 + dy, 'eon'); u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u });
+    for (const [name, dx, dy, walk, key] of [['Line 1', 220, 0], ['Line 2', 330, 0], ['Left', 0, -280, 0, 'smokey'], ['Right', 0, 280, 0, 'snorkel'], ['Field', 200, 250], ['Walker', 300, -330, 1]]) {
+      const u = c.w.hack.dummy(x0 + dx, y0 + dy, key || 'eon'); // two other champions on the sides, to see his size beside them u.max = u.hp = 5000; if (walk) u.mode = 'walk'; extra.push({ name, u });
     }
     c.w.zones.length = c.w.shots.length = 0;
   }
@@ -139,7 +139,9 @@ window.Show = c => {
       kit.btn('Add an attack speed item', () => { if (me().items.length < 6) { me().items.push('gloves'); c.w.refresh(me()); } }),
       kit.btn('No items', () => { me().items.length = 0; c.w.refresh(me()); }),
       kit.btn('Reach rings on or off', () => { rings = !rings; }),
-      read);
+      read,
+      el('h3', '', 'Model pose'), seg([['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']], () => me().servoPose || '', v => { me().servoPose = v || null; }),
+      el('h3', '', 'Lit lenses'), seg([[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])], () => me().servoLit ?? -1, v => { me().servoLit = v < 0 ? null : v; })); // only the picture: the rules never see these
   }
   function readout() {
     const u = c.me; if (u.key !== 'servo' || !read.isConnected) return;
@@ -170,7 +172,7 @@ window.Show = c => {
   drawServo();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { take() { hand(true); }, rings: () => !rings || c.me.key !== 'servo' ? [] : [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']], step() {
+  return { take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
     readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {
