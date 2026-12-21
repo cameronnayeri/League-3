@@ -6,7 +6,7 @@
  "glow": {
   "strength": 0.6,
   "spread": 0.4,
-  "from": 1.0
+  "from": 1
  },
  "picture": {
   "look": "Neutral",
@@ -19,6 +19,11 @@
   "targetAt": 900
  },
  "bolt": {
+  "growTime": 0.05,
+  "oval": 0,
+  "ovalMiddle": 0.6,
+  "ovalPoint": 0.7,
+  "resolution": 0.5,
   "length": 470,
   "headWidth": 62,
   "tailWidth": 56,
@@ -40,6 +45,9 @@
   "tailColour": "#19c9a0",
   "bodyColour": "#2fe0d0",
   "headColour": "#38b6ff",
+  "brightColour": "#d8fbff",
+  "hiCut": 0.45,
+  "hiAmount": 0.8,
   "headSolidity": 0.9,
   "headSharpness": 1.6,
   "hotSpot": 1.5,
@@ -47,10 +55,15 @@
   "morphSize": 380,
   "morphSpeed": 2.5,
   "deathFrom": 0.55,
+  "fixedWidth": false,
+  "textureWidth": 120,
+  "ageInPlace": false,
+  "erodeBy": 0.35,
+  "ageWobble": 2,
   "lightColour": "#2fd8e0",
   "light": 1,
   "lightReach": 900,
-  "groundGlow": 0.2,
+  "groundGlow": 0,
   "groundLength": 460,
   "groundWidth": 220,
   "hitLight": 30,

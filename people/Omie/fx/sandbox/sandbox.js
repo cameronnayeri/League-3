@@ -76,11 +76,11 @@ function tick() {
   if (!S.play.paused) t += dt * S.play.speed;
   FOE.x = FROM[0] + S.show.targetAt;
   /* one loop: it flies until it reaches the target's body or its full range, tears apart there, then a short rest */
-  const B = S.bolt, hits = S.show.target && S.show.targetAt - BODY < RANGE, stop = hits ? Math.max(0, S.show.targetAt - BODY) : RANGE, fly = stop / SPEED, cycle = fly + DIE + REST, k = t % cycle;
+  const B = S.bolt, hits = S.show.target && S.show.targetAt - BODY < RANGE, stop = hits ? Math.max(0, S.show.targetAt - BODY) : RANGE, fly = stop / SPEED, dieT = B.ageInPlace ? Math.max(DIE, B.erodeBy) : DIE, cycle = fly + dieT + REST, k = t % cycle;
   if (k < prevK) { hitAt = null; hitAge = 9; } prevK = k;
   const d = Math.min(k, fly) * SPEED, ranOut = d / RANGE, after = Math.max(0, k - fly) / DIE;
   age = k; death = Math.min(1, Math.max(hits ? 0 : Math.max(0, (ranOut - B.deathFrom) / (1 - B.deathFrom)), after));
-  shotAt = k < fly + DIE ? { x: FROM[0] + d + (k > fly ? (k - fly) * SPEED * .15 : 0), y: FROM[1], z: B.height, dx: 1, dy: 0 } : null;
+  shotAt = k < fly + dieT ? { x: FROM[0] + d + (k > fly && !B.ageInPlace ? (k - fly) * SPEED * .15 : 0), y: FROM[1], z: B.height, dx: 1, dy: 0, travelled: d, after: Math.max(0, k - fly) } : null; // aged in place: it stops where it lands and the trail finishes ageing there
   if (hits && k >= fly && !hitAt) { /* the hit: the target flashes in the bolt's colour, flinches, the screen shakes */
     hitAt = { x: FROM[0] + stop, y: FROM[1] }; hitAge = 0; shake = Math.max(shake, B.shake);
     W.struck(FOE, 1, 0, 1, new THREE.Color(B.lightColour).multiplyScalar(B.hitFlash)); }
@@ -113,6 +113,8 @@ gS.add(b, 'taper', .1, 4, .01).name('Taper'); gS.add(b, 'softness', .05, 1, .01)
 gS.add(b, 'growTime', 0, .2, .005).name('Grows to full length in (seconds)'); gS.add(b, 'oval', 0, 1, .01).name('Oval shape (one football)'); gS.add(b, 'ovalMiddle', .2, .9, .01).name('Oval widest at'); gS.add(b, 'ovalPoint', .2, 2, .01).name('Oval roundness (low is pointier)'); gS.add(b, 'morph', 0, 1, .01).name('Outline morph'); gS.add(b, 'morphSize', 40, 800, 1).name('Outline morph size'); gS.add(b, 'morphSpeed', 0, 10, .01).name('Outline morph speed');
 gI.add(b, 'stripPicture', PICTURES).name('Strip picture'); gI.add(b, 'stripLength', 50, 2000, 1).name('Strip length');
 gI.add(b, 'slideA', -1, 2, .01).name('Slide A (part of flight speed)'); gI.add(b, 'slideB', -1, 2, .01).name('Slide B (part of flight speed)'); gI.add(b, 'wobble', 0, .5, .005).name('Wobble');
+gI.add(b, 'fixedWidth').name('Texture at a fixed width (outline only masks)'); gI.add(b, 'textureWidth', 20, 400, 1).name('Texture width');
+gI.add(b, 'ageInPlace').name('Ages in place (erosion and wobble by age)'); gI.add(b, 'erodeBy', .05, 1, .01).name('Fully worn away at age (seconds)'); gI.add(b, 'ageWobble', 0, 6, .05).name('Wobble grows with age');
 gI.add(b, 'cut', 0, 1, .01).name('Cut'); gI.add(b, 'edgeSoftness', .005, .5, .005).name('Edge softness'); gI.add(b, 'solidity', 0, 1, .01).name('Solidity'); gI.add(b, 'backing', 0, 1, .01).name('Backing');
 gI.add({ reload: () => bolt.reload() }, 'reload').name('Reload textures');
 gC.addColor(b, 'darkColour').name('Dark colour'); gC.addColor(b, 'tailColour').name('Tail colour'); gC.addColor(b, 'bodyColour').name('Body colour'); gC.addColor(b, 'headColour').name('Head colour'); gC.addColor(b, 'brightColour').name('Bright stroke colour'); gC.add(b, 'hiCut', 0, 1, .01).name('Bright strokes cut'); gC.add(b, 'hiAmount', 0, 1, .01).name('Bright strokes amount');

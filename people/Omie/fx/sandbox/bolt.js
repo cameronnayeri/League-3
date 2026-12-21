@@ -7,6 +7,7 @@ export const BOLT = { // the sliders, with their starting values
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
   darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', brightColour: '#d8fbff', hiCut: .45, hiAmount: .8, headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
+  fixedWidth: false, textureWidth: 120, ageInPlace: false, erodeBy: .35, ageWobble: 2,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
 export const SPEED = 2000; // the Q's flight speed: slide speeds are parts of it
@@ -20,7 +21,7 @@ uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uQuadW, uPad,
 uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
 uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour;
-uniform float uHiCut, uHiAmount;
+uniform float uHiCut, uHiAmount, uFixedW, uTexW, uAgeMode, uAfter, uErodeBy, uAgeWobble;
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 float halfWidth(float x) {
   if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -40,18 +41,22 @@ void main() {
   float w = halfWidth(x) * max(0.15, 1.0 + m1 * uMorph * 2.5 * mix(1.0, 0.4, smoothstep(0.75, 1.0, x))), d = abs(y) / max(w, 0.001);
   float env = shapeMask(d, uSoft) * step(0.0001, w) * (1.0 - smoothstep(1.0 - uCapLen * uSoft * 0.7, 1.0, x)); // the soft shape, tip included
   /* the inside: two copies of the strip sliding back at different speeds, wobbled. Where they drift apart it morphs */
-  float u = x * uLen / uStripLen, v = y / max(w, 0.001) * 0.5 + 0.5;
+  /* material age: how long ago the head passed this spot, plus the time since the hit. Only used when it ages in place */
+  float matAge = (1.0 - x) * uLen / 2000.0 + uAfter, ageK = clamp(matAge / max(uErodeBy, 0.001), 0.0, 1.0);
+  float u = mix(x * uLen, (x - 1.0) * uLen, uAgeMode) / uStripLen;                              // aged: measured from the head, so it stays put in the world
+  float v = mix(y / max(w, 0.001) * 0.5 + 0.5, 0.5 + y / max(uTexW, 1.0), uFixedW);             // fixed width: the picture keeps its real size
+  float inside = mix(env, 1.0, uFixedW), mask = mix(1.0, env, uFixedW);                          // fixed width: the outline only masks
   vec2 wob = vec2(texture2D(uNoiseB, vec2(u * 0.5 - uTime * 0.7, uTime * 0.3)).r, texture2D(uNoiseB, vec2(u * 0.5 + 0.41 - uTime * 0.7, 0.57 + uTime * 0.3)).r) - 0.5;
-  wob *= uWobble;
+  wob *= uWobble * mix(1.0, ageK * uAgeWobble, uAgeMode);
   float a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r;
   float b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r;
-  float cut = uCut + uDeath * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
-  float ink = smoothstep(cut - uEdge, cut + uEdge, a * env);   // shape and eyes: copy A only, so the second copy never fills the eyes
-  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * b2 * env); // bright strokes where both copies agree
+  float cut = uCut + mix(uDeath, ageK, uAgeMode) * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
+  float ink = smoothstep(cut - uEdge, cut + uEdge, a * inside) * mask;   // shape and eyes: copy A only, so the second copy never fills the eyes
+  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * b2 * inside) * mask; // bright strokes where both copies agree
   vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
   vec3 col = mix(uDarkColour, tint, ink);
   col = mix(col, uBrightColour, hi * uHiAmount);
-  float alpha = max(ink * uSolid, env * uBacking);              // backing darkens the eddies
+  float alpha = max(ink * uSolid, env * uBacking * mix(1.0, 1.0 - ageK, uAgeMode)); // backing darkens the eddies, and wears away with the strokes when aged
   /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
   float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
   float h = exp(-(hx * hx + hy * hy) * uHeadSharp) * (1.0 - uDeath);
@@ -70,7 +75,7 @@ export async function makeBolt() {
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
     uStrip: { value: null }, uNoiseB: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uFixedW uTexW uAgeMode uAfter uErodeBy uAgeWobble'.split(' ').map(k => [k, { value: 0 }])),
     ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour uBrightColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
@@ -78,12 +83,13 @@ export async function makeBolt() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false;
   /* at: { x, y, z, dx, dy } the hit spot and the way it flies. age: seconds since it left, death: 0 to 1 while it tears apart */
   function place(B, at, age, death, camera, t) {
-    const grow = Math.min(1, age / Math.max(.001, B.growTime ?? .05)), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
+    const grow = Math.min(1, age / Math.max(.001, B.growTime)), len = B.ageInPlace ? Math.max(10, Math.min(B.length, (at.travelled || 0) + B.length * B.capLength * .5)) : B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
       uOval: B.oval, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
-      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut ?? .45, uHiAmount: B.hiAmount ?? .8 };
+      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut, uHiAmount: B.hiAmount,
+      uFixedW: B.fixedWidth ? 1 : 0, uTexW: B.textureWidth, uAgeMode: B.ageInPlace ? 1 : 0, uAfter: B.ageInPlace ? at.after || 0 : 0, uErodeBy: B.erodeBy, uAgeWobble: B.ageWobble };
     for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2');
-    U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour ?? '#d8fbff');
+    U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour);
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
     mesh.position.set(at.x + dx * mid, at.y + dy * mid, at.z); mesh.scale.set(full, qw * 2, 1);
@@ -94,15 +100,15 @@ export async function makeBolt() {
   }
   /* a soft patch of light on the ground under the shot, in the bolt's colour */
   const G = { uColour: { value: new THREE.Color() }, uStrength: { value: 0 }, uDepth: U.uDepth, uRes: U.uRes, uNear: U.uNear, uFar: U.uFar };
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: G, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: VERT, fragmentShader: lib + `uniform vec3 uColour; uniform float uStrength; uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar; varying vec2 vUv; varying float vViewZ;
       void main() { vec2 p = (vUv - 0.5) * 2.0; float r = dot(p, p), a = exp(-r * 3.0) * (1.0 - smoothstep(0.6, 1.0, r));
-        float front = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, 4.0); gl_FragColor = vec4(uColour * a * uStrength * front, 0.0); }` })); // alpha 0: only adds light
+        float front = depthFade(uDepth, gl_FragCoord.xy / uRes, vViewZ, uNear, uFar, 4.0); gl_FragColor = vec4(uColour * a * uStrength * front, 0.0); }` })); // alpha 0 and One/One blending: only adds light (AdditiveBlending multiplied it by that alpha 0, so it added nothing)
   glow.frustumCulled = false;
   /* B: the sliders, at: where the head is, strength: 0 to 1 */
   function ground(B, at, strength) {
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, l = B.groundLength, back = l * .3;
-    glow.position.set(at.x - dx * back, at.y - dy * back, 3); glow.scale.set(l, B.groundWidth, 1); glow.rotation.set(0, 0, Math.atan2(dy, dx));
+    glow.position.set(at.x - dx * back, at.y - dy * back, 15); glow.scale.set(l, B.groundWidth, 1); glow.rotation.set(0, 0, Math.atan2(dy, dx));
     G.uColour.value.set(B.lightColour); G.uStrength.value = B.groundGlow * strength;
   }
   /* the world's depth picture and the camera, for the soft meeting with the ground and walls */
