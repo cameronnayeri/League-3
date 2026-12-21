@@ -52,6 +52,12 @@ Next: Cameron plays with the faster coins, the free camera and Smokey's new R. A
 - The Effects tab (testing tools): how things look, from `fx()` at the top of the effects part of `world.js`. Only on that computer, kept in the browser (`localStorage.mobaFX`), anyone can change them, host or not. Copy gives the changed ones: bake them in as the start values in `fx()`. New effects get a line in `fx()` and are read with `F(id)`. The meshes are built again when a value changes (`fxBuild`). Whole game has Screen shake so far.
 - `gfx.js`: an item can have `size: [x, y, z]` to stretch a model. The jet uses it.
 
+## Clobber's effects
+
+- From Cameron's Midjourney picks (Dec 20 2026), in `world.js`: `clob(e)` takes his show events and draws a comic burst with a hot glow (a card facing the camera), white swooshes with a dark outline (flat on the street for hooks and the Haymaker, standing up for the uppercut, 14 pieces that sweep on and off), speed lines, shards, an orange shockwave ring on slams and dust when he dashes. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
+- He breaks the street (`smash()`, drawn by `scarring()` with `pen`): the Haymaker cracks the ground in its cone with a dent where it lands, the R slam leaves a round crater, the uppercut a few small cracks. Broken slabs, rocks and dust fly up. Marks stay 4 s.
+- Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
+
 ## Clobber's files
 
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
@@ -67,6 +73,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber has new punch effects from Cameron's Midjourney picks: comic bursts with a hot glow, white swooshes on hooks, the uppercut and the Haymaker, speed lines, shards, a shockwave on slams and dust when he dashes. The Haymaker cracks the street in its cone, the R slam leaves a crater and the uppercut small cracks. Four Clobber groups in Effects
 - 2026-12-20: Snorkel's whistle sweat drops are blue and see-through and mostly slide down. New Effects: how fast they slide down, how solid they look
 - 2026-12-20: Snorkel's E flies slower, 1240 (was 1700). Cameron's Effects picks for the E are the starting look: six thin streaks, two rows of faint, thick, swaying net
 - 2026-12-20: Champions slowed by Snorkel's whistle pop dark purple sweat drops instead of sparks. Cameron's Effects picks for her E net and whistle are the starting look
