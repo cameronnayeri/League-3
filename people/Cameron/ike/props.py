@@ -1,4 +1,5 @@
 """Makes Ike Sumi's three props in public/assets, at the Tripo size (about 1 long). build.py puts them in his hands.
+  (written next to this file, build.py bakes them into public/assets/ike.glb)
   ike_switchblade.glb  two bones: knife (the handle, origin in the middle of the grip) and blade (swings on the pin), moves fold, flick, twirl, closed
   ike_pipe.glb         the pipe, origin in the middle of the taped grip
   ike_comb.glb         a very simple comb: the outline from Cameron's picture, a bit thick, the picture as its texture
@@ -6,7 +7,7 @@ Run: python3 props.py     Needs: pip install bpy numpy
 Raw files in people/Cameron/art/ike/, off GitHub: props.fbx (+ props.fbm), his Tripo export of the knife and pipe together, and comb.png."""
 import bpy, bmesh, math, os, collections
 from mathutils import Vector, Quaternion
-HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', 'art', 'ike'); ASSETS = os.path.join(HERE, '..', '..', '..', 'public', 'assets')
+HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', 'art', 'ike')
 TEX = 512  # small props, small pictures
 
 
@@ -39,7 +40,7 @@ def tripo(keep):
 def export(name, objs):
   bpy.ops.object.select_all(action='DESELECT')
   for o in objs: o.select_set(True)
-  bpy.ops.export_scene.gltf(filepath=os.path.join(ASSETS, name + '.glb'), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_yup=True)
+  bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, name + '.glb'), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_yup=True)
 
 
 # ---------- switchblade ----------

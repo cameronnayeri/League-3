@@ -74,7 +74,7 @@ def grip(side):
   z = x.cross(y); F = Matrix((x, y, z)).transposed().to_4x4(); F.translation = f1 * .7 + J('hand' + side) * .3 + y * 2.5; return F   # game units by now
 parts = []
 for name, p in T['props'].items():
-  got, _ = load(os.path.join(ASSETS, p['file'])); o = max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()
+  got, _ = load(os.path.join(HERE, p['file'])); o = max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()
   for x in got:
     if x is not o: bpy.data.objects.remove(x, do_unlink=True)
   if 'pocket' in p:  # sticking out of his back pocket, handle up: comb x is up, its flat side faces back
