@@ -234,7 +234,7 @@ const pos = u => { const n = net && u === me ? net.off : null; return [u.px + (u
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) { const n = w.map.nav, W = n.W, H = n.H, N = W * H, now = w.lookN * 2 + (w.bare[0] ? 1 : 0); if (fogN !== now) { fogN = now; if (w.bare[0]) fogT.fill(0); else { const v = w.vis[0], B = n.bush, S = w.inBush[0], T = fogT; T.fill(1); for (let c = 0; c < N; c++) if (v[c] && (!B[c] || S.has(B[c]))) { T[c] -= .5; if (c > 0) T[c - 1] -= .125; if (c < N - 1) T[c + 1] -= .125; if (c >= W) T[c - W] -= .125; if (c < N - W) T[c + W] -= .125; } } }
   const k = 1 - Math.exp(-dt * 14), d = fogV && fogV.data; for (let c = 0; c < N; c++) { const a = fogA[c] += (fogT[c] - fogA[c]) * k; if (d) d[c] = a * 255; } if (fogV) fogV.show(panel.wide ? .2 : .55); }
-function draw(dt) { const t = w.t, [mx, my] = pos(me), sh = shake > 0 ? [(Math.random() - .5) * shake * 9, (Math.random() - .5) * shake * 9] : [0, 0];
+function draw(dt) { const t = w.t, [mx, my] = pos(me), shk = shake * (window.FX ? FX.get('game.shake') : 1), sh = shk > 0 ? [(Math.random() - .5) * shk * 9, (Math.random() - .5) * shk * 9] : [0, 0];
   const a = G(0, 0), b = G(VW, 0), c0 = G(VW / 2, VH + 60), X0 = Math.min(a.x, b.x) - 250, X1 = Math.max(a.x, b.x) + 250, Y1 = a.y + 150, Y0 = c0.y - 500, sees = (x, y) => x > X0 && x < X1 && y > Y0 && y < Y1, L = view.units.filter(u => sees(u.x, u.y));
   /* first the marks that lie on the street */
   if (!pen) return; pen.begin(DD / F); pen.halo = true;

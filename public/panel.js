@@ -3,7 +3,7 @@
 window.Panel = c => {
 const { el } = c, { TUNE, GEN, PICK, CHAMPS, noteOf, clamp, dist } = Moba, box = document.getElementById('tools'), P = c.P;
 const S = { tab: 'go', open: false, place: null, dummy: { key: Moba.ROSTER[0], mode: 'still', side: 1, level: 1 }, groups: { Towers: 1 }, find: '', only: false, gen: {}, tool: 'add', on: 'wall', cut: 'all', w: 320, mirror: true, free: false, stroke: null, drag: null, hot: null };
-try { const q = JSON.parse(localStorage.mobaTools || 'null'); if (q) { S.open = !!q.open; S.tab = q.tab === 'num' ? 'num' : 'go'; } } catch {} // whether the tools were open last time
+try { const q = JSON.parse(localStorage.mobaTools || 'null'); if (q) { S.open = !!q.open; S.tab = ['num', 'fx'].includes(q.tab) ? q.tab : 'go'; } } catch {} // whether the tools were open last time
 const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.open, tab: S.tab }); } catch {} };
 let rows = [], meter = { last: 0, sum: 0, n: 0, t0: 0, t: 0 };
 
@@ -43,6 +43,19 @@ function numbers() { const find = el('input', 'find'); find.type = 'search'; fin
     if (!any) body.append(el('p', 'mut', S.only ? 'Nothing is changed yet.' : 'No number by that name.')); rows.forEach(f => f()); }
   find.oninput = () => { S.find = find.value.trim(); list(); }; const only = sw('Only show changed', () => S.only, v => { S.only = v; list(); }), keep = rows.length; setTimeout(list, 0); const out = el('div', 'foot'); const cp = btn('Copy', b => copy({ numbers: c.w.tuned }, b, 'Copy')); out.append(grid(cp, btn('Reset all', b => sure(b, 'Reset all', () => c.ask({ k: 'tune', all: {} })), 'stop')), pasteBox('Paste copied numbers here', d => { const a = d.numbers || d; c.ask({ k: 'tune', all: a }); })); return [find, only, body, out]; }
 
+/* ---------- effects: how things look, from window.FX in world.js. Only on this computer, so anyone can change them, host or not ---------- */
+function effects() { const X = window.FX; if (!X) return [el('p', 'mut', 'Effects load with the 3D view.')]; const find = el('input', 'find'); find.type = 'search'; find.placeholder = 'Find an effect'; find.setAttribute('aria-label', 'Find an effect'); find.value = S.fxFind || ''; find.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { find.value = S.fxFind = ''; list(); find.blur(); } };
+  const body = el('div'), base = rows, keep = rows.length, open = S.fxOpen || (S.fxOpen = {});
+  const color = t => { const d = el('div', 'nr'), top = el('div', 'nt'), lab = el('span', 'nl', t.name), back = el('button', 'nb', 'Undo'), i = el('input'); i.type = 'color'; i.setAttribute('aria-label', t.name); i.style.cssText = 'width:44px;height:22px;padding:0;border:1px solid currentColor;background:none';
+    const up = () => { i.value = X.get(t.id); const ch = X.get(t.id) !== t.def; d.classList.toggle('ch', ch); back.hidden = !ch; }; i.oninput = () => X.set(t.id, i.value); i.onchange = () => { i.blur(); up(); }; back.onclick = () => { back.blur(); X.set(t.id, null); up(); }; top.append(lab, back, i); d.append(top); up(); rows.push(up); return d; };
+  function list() { rows = base.slice(0, keep); body.replaceChildren(); const words = (S.fxFind || '').toLowerCase().split(/\s+/).filter(Boolean), by = new Map(); for (const t of X.list) { if (!by.has(t.group)) by.set(t.group, []); by.get(t.group).push(t); }
+    for (const [g, all] of by) { const l = all.filter(t => words.every(q => (g + ' ' + t.name).toLowerCase().includes(q))); if (!l.length) continue; const on = words.length || open[g], h = el('button', 'gh'), n = el('span', 'cnt'); h.append(el('span', '', g), n, el('span', 'mut', on ? '-' : '+')); rows.push(() => { const k = all.filter(t => X.get(t.id) !== t.def).length; n.textContent = k ? k + ' changed' : ''; }); h.onclick = () => { h.blur(); if (words.length) return; open[g] = !open[g]; list(); }; body.append(h);
+      if (on) for (const t of l) body.append(t.unit === 'color' ? color(t) : dial(t.name, t.min, t.max, t.step, t.unit, () => X.get(t.id), v => X.set(t.id, v), () => t.def)); }
+    if (!body.children.length) body.append(el('p', 'mut', 'No effect by that name.')); rows.forEach(f => f()); }
+  find.oninput = () => { S.fxFind = find.value.trim(); list(); }; setTimeout(list, 0); const out = el('div', 'foot');
+  out.append(grid(btn('Copy', b => copy({ effects: X.changed() }, b, 'Copy')), btn('Reset all', b => sure(b, 'Reset all', () => { X.all({}); list(); }), 'stop')), pasteBox('Paste copied effects here', d => { X.all(d.effects || d); list(); }));
+  return [el('p', 'mut', 'How things look, only on this computer. Changes show right away and are kept in this browser. Copy sends them to Claude to make them the starting values.'), find, body, out]; }
+
 /* ---------- the map ---------- */
 const doc = () => c.w.doc, edits = () => (doc().edits || []).length;
 function map() { const hint = el('p', 'mut'), pen = el('div'), tools = seg([['add', 'Draw'], ['cut', 'Erase'], ['move', 'Move'], ['del', 'Delete'], ['', 'Off']], () => S.tool, v => { S.tool = v; S.stroke = S.drag = S.hot = null; pens(); }), base = () => rows.slice(0, keep); let keep = 0;
@@ -57,10 +70,10 @@ function map() { const hint = el('p', 'mut'), pen = el('div'), tools = seg([['ad
   keep = rows.length; const out = el('div', 'foot'); out.append(grid(btn('Copy map', b => copy(c.w.doc, b, 'Copy map')), btn('Keep here', () => c.keep())), pasteBox('Paste a map here, also from the map maker', d => c.ask({ k: 'map', doc: d.map || d }))); return [head('Draw on the map'), tools, pen, hint, jam, grid(un, re, clr, view), gen, out]; }
 
 /* ---------- the frame around it ---------- */
-const TABS = [['go', 'Practice'], ['num', 'Numbers'], ['map', 'Map']], dock = document.getElementById('d-tools');
+const TABS = [['go', 'Practice'], ['num', 'Numbers'], ['fx', 'Effects'], ['map', 'Map']], dock = document.getElementById('d-tools');
 function toggle(v = !S.open) { if (!c.on) return; S.open = v; S.place = S.stroke = S.drag = S.hot = null; c.lens(S.open && S.tab === 'map'); draw(); }
 function draw() { rows = []; keep0(); const open = !!c.on && S.open; box.hidden = !open; dock.hidden = !c.on; dock.classList.toggle('on', open); document.body.classList.toggle('tl', open); if (!open) return; const top = el('div', 'ph', 'Testing tools'), tabs = el('div', 'seg'); for (const [k, n] of TABS) { const b = el('button', S.tab === k ? 'on' : '', n); b.setAttribute('aria-pressed', S.tab === k); b.onclick = () => { b.blur(); if (S.tab === k) return; S.tab = k; S.place = S.stroke = S.drag = S.hot = null; c.lens(k === 'map'); draw(); }; tabs.append(b); } const x = el('button', 'x', 'Tab'); x.setAttribute('aria-label', 'Close the testing tools'); x.onclick = () => toggle(false); top.append(x);
-  const in0 = el('div', 'in'); if (c.can) in0.append(...(S.tab === 'go' ? practice() : S.tab === 'num' ? numbers() : map())); else in0.append(el('p', 'mut', 'Only the host can change things in this room.')); const y = S.scroll && S.scroll[0] === S.tab ? S.scroll[1] : 0; in0.onscroll = () => { S.scroll = [S.tab, in0.scrollTop]; }; box.replaceChildren(top, tabs, in0); setTimeout(() => { in0.scrollTop = y; }, 1); }
+  const in0 = el('div', 'in'); if (S.tab === 'fx') in0.append(...effects()); else if (c.can) in0.append(...(S.tab === 'go' ? practice() : S.tab === 'num' ? numbers() : map())); else in0.append(el('p', 'mut', 'Only the host can change things in this room.')); const y = S.scroll && S.scroll[0] === S.tab ? S.scroll[1] : 0; in0.onscroll = () => { S.scroll = [S.tab, in0.scrollTop]; }; box.replaceChildren(top, tabs, in0); setTimeout(() => { in0.scrollTop = y; }, 1); }
 const sync = () => { if (S.open && c.on && c.w) rows.forEach(f => f()); };
 
 /* ---------- drawing on the ground ---------- */
