@@ -114,26 +114,25 @@ def screech(P,t):
   stand(P,c,hands=H,head=Rx(-15-30*up)@Rz(6*shake),tailA=[a+8*up+6*shake for a in TAIL_IDLE_A],tailB=[b+10*shake for b in TAIL_IDLE_B])
 
 def sting_for(m):
-  """E, like a scorpion. The tail curls up over his back and cocks, shaking (0 to .29). It swings up into a high arch over his head and grows
-  along that arch (.29 to .37), then slams down onto the spot (.4) with the body lurching after it. It stays planted (to .95), then snaps back (to 1.25).
-  m: how much the tail stretches, worked out from how far the spot is"""
+  """E, like a scorpion. The tail straightens up into a pole (to .16), leans back and shakes (to .3), then swings forward over his body in an arch,
+  growing as it goes, and slams onto the spot (.4) with the body lurching after it. It stays planted (to .95), then goes back the way it came:
+  up into the pole, shrinking (to 1.12), and down into its curl (to 1.35). m: how much the tail stretches, worked out from how far the spot is"""
+  UP=[90]*10; BACK=[82,80,78,76,74,72,70,68,66,64]          # a straight pole, then leaning back a little, ready to swing
+  STING=[60,80,105,135,165,190,212,230,248,262]            # over the top and down onto the spot
+  KEYS=[(0,TAIL_IDLE_A,0),(.16,UP,0),(.3,BACK,0),(.4,STING,1),(.95,STING,1),(1.12,UP,0),(1.35,TAIL_IDLE_A,0)]
   def f(P,t):
-    cock=ss(0,.24,t)*(1-ss(.29,.34,t)); arch=ss(.29,.34,t)*(1-ss(.36,.4,t)); slam=ss(.36,.4,t); back=ss(.95,1.2,t)
-    grow=ss(.3,.37,t)*(1-back); over=math.sin(PI*ss(.38,.5,t))*(1-back)     # a little past the spot, then settles
-    shake=math.sin(t*60)*ss(.08,.25,t)*(1-ss(.27,.3,t)); hold=math.sin(t*40)*ss(.42,.5,t)*(1-ss(.6,.8,t))*.5
-    lurch=math.sin(PI*ss(.37,.6,t))
-    c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.04*lurch; c['hipy']=0.04*cock-0.05*lurch; c['hipp']=32+3*cock-4*arch+16*lurch; c['pelv']=12*cock-14*lurch; c['s2']=6+8*lurch; c['w']=5+4*lurch
-    COCK=[82,102,122,142,162,182,202,222,240,255]          # curled up over his back, the tip hanging over itself
-    ARCH=[72,88,103,117,130,142,154,166,178,190]           # a high arch reaching forward over his head, the tip level, well above his face
-    STING=[60,80,105,135,165,190,212,230,248,262]          # over the top and down onto the spot
-    stt=[(1-slam)*(1-cock)*(1-arch) for _ in range(1)][0]  # how much the tail is simply at rest
-    A=[]
-    for i in range(10):
-      a=TAIL_IDLE_A[i]*(1-cock-arch-slam)+COCK[i]*cock+ARCH[i]*arch+STING[i]*slam
-      a+=12*over*(i/9)+3*shake+2*hold
-      A.append(a*(1-back)+TAIL_IDLE_A[i]*back)
+    for (t0,A0,g0),(t1,A1,g1) in zip(KEYS,KEYS[1:]):
+      if t<=t1 or t1==KEYS[-1][0]:
+        k=min(1,max(0,(t-t0)/(t1-t0)))
+        k=k*k if t0==.3 else k*k*(3-2*k)             # the swing speeds up into the slam
+        A=[a+(b-a)*k for a,b in zip(A0,A1)]; grow=g0+(g1-g0)*k; break
+    shake=math.sin(t*60)*ss(.16,.24,t)*(1-ss(.29,.31,t)); over=math.sin(PI*ss(.38,.52,t))   # a little past the spot, then settles
+    A=[a+3*shake+10*over*(i/9) for i,a in enumerate(A)]
+    lean=ss(.12,.28,t)*(1-ss(.32,.38,t)); lurch=math.sin(PI*ss(.37,.6,t))
+    c=dict(BASE); c['hipz']=-0.05-0.02*lean-0.04*lurch; c['hipy']=0.03*lean-0.05*lurch; c['hipp']=32-3*lean+16*lurch; c['pelv']=8*lean-14*lurch; c['s2']=6+8*lurch; c['w']=5+4*lurch
     S=[1+m*(1+.8*(i/9))*grow for i in range(10)]           # each piece longer the further out
-    stand(P,c,hands={s:((0.23*sg,-0.24-0.04*lurch,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+14*lurch)@Rz(3*shake),tailA=A,tailB=[b*(1-max(cock,arch,slam)) for b in TAIL_IDLE_B],tailS=S)
+    straight=max(0,1-abs(sum(A)/10-90)/40)
+    stand(P,c,hands={s:((0.23*sg,-0.24-0.04*lurch,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+6*lean+14*lurch)@Rz(3*shake),tailA=A,tailB=[b*(1-min(1,straight+grow)) for b in TAIL_IDLE_B],tailS=S)
   return f
 STINGS={'sting1':200,'sting2':300,'sting3':400}   # how far ahead the tip lands, in game units (250 a metre)
 def sting_tip(arm,m):
@@ -180,7 +179,7 @@ def skyfall(P,t):
   A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
   stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,1.3,0.4),'sting2':(None,1.3,0.4),'sting3':(None,1.3,0.4),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'sting1':(None,1.4,0.4),'sting2':(None,1.4,0.4),'sting3':(None,1.4,0.4),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   if name in STINGS: m=sting_solve(arm,STINGS[name]); fn=sting_for(m); print(name,'stretch',round(m,2),'tip',round(sting_tip(arm,m)*250))
