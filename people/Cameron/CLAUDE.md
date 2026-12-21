@@ -44,6 +44,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 - Oil and fire: every oil zone (`oil` from W, `slick` from E) looks for fire ten times a second (`pour()` and `burning()` in his block). Fire is `flame` (oil on fire), `ember` (Q's circle), any zone with `fire` (the dragon) and the lit part of a `spill` (R). Oil on fire waits 0.06 s before it lights the next oil, so fire runs along a trail. `scorch()` gives each enemy one oil fire tick per half second.
 - W cans: `u.wN` cans, `u.wR` time to the next one. The cooldown on the button only shows when both are gone. `wCans` in Numbers.
+- In flames: `burn(u, t, form)` notes each of his fires on the target (`t.fires`). Two different ones within `pBoth` seconds make the burn `hot` (damage `p2`), which stays until the burn runs out. `blaze` in `net.js` tells the page, `world.js` draws the body on fire, `game.js` plays ignite when it starts.
 - E: `u.eS` is 1 while pouring, 2 while he can still light it, `u.eT` counts either down. Trail spots are `slick` zones dropped every `eStep` units, drawn as oil with no ring. Trail fire is a `flame` with `half: 1`, also drawn with no ring.
 
 ## Smokey's files
@@ -101,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Smokey's passive: a champion hit by two of his different fires (Q cigarette, W can, E trail, R grease) within 3 s goes up in flames: the burn deals 20 plus 18% of his damage each half second instead of 7 plus 7%, until the fire goes out. Their whole model burns (11 flames from feet to head) and an ignite sound plays when it starts
 - 2026-12-21: Nue's W also gives him 25% movement speed for 1.25 s (W movement speed, W speed lasts, in Numbers)
 - 2026-12-21: Nue's Q lunge is 320 long (was 650). If it misses he is slowed 30% for 1 s (Q miss slows him, Q miss slow lasts, in Numbers). His W no longer slows enemy attacks; it shakes off slows on him instead
 - 2026-12-21: Every ability description (all champions, plus Blink and Rush) is short and purely functional now, no flavor. Texts are in champs.js, Blink and Rush in tips.js
