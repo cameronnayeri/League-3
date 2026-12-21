@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's basic attack sounds are a third quieter (loudness 0.2 in `REC` in sound.js)
 - 2026-12-21: Nue's W screech is three new takes of a short, low ape roar with a thump (roar1 to roar3, taking turns), less shrill than before
 - 2026-12-21: Nue's basic attack sound is softer: round 1 take 2 with the thud and hiss rounded off, layered three times a few hundredths of a second apart like several claws, quieter (three versions taking turns)
 - 2026-12-21: Nue's Q wind up sound is half a second now, fading out from 0.2 s, so it is gone before the lunge and skid end
