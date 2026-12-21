@@ -11,7 +11,7 @@ function Match(go, settings, send) {
   const flip = go.team === 1, side = t => t > 1 ? t : flip ? 1 - t : t, w = Moba.World(settings, { client: true, flip }); w.t = go.t; w.setAll(go.tune); if (go.ids) w.units.forEach((u, i) => { u.id = go.ids[i]; });
   const M = { w, me: null, ready: false, off: { x: 0, y: 0 }, stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 }, score: [], rate: go.paused ? 0 : go.rate || 1, speed: go.rate || 1, paused: !!go.paused, mode: go.mode, can: !!go.can }, byId = new Map(), raw = new Map(), buf = new Map(), mine = Net.blank(P.length), shots = new Map(), late = [];
   for (const u of w.units) byId.set(u.id, u);
-  let n = 0, seq = 0, queue = [], touch = 0, rt = 0, clock = null, jit = 0, newest = 0, items = [], echo = [], odd = {}, inmatch = null; const anchor = new Map(), hist = new Map(), pend = { s: [], z: [] };
+  let n = 0, seq = 0, queue = [], touch = 0, rt = 0, clock = null, jit = 0, newest = 0, items = [], echo = [], odd = {}; const anchor = new Map(), hist = new Map(), pend = { s: [], z: [] };
 
   /* ---------- commands ---------- */
   const again = () => { anchor.clear(); hist.clear(); queue = []; M.lag = null; clock = null; syncT = 0; touch = n; };
@@ -29,7 +29,7 @@ function Match(go, settings, send) {
 
   /* ---------- the server's words: new things, gone things, what happened ---------- */
   const unitOf = v => byId.get(v.i) || { id: v.i, x: v.x, y: v.y, px: v.x, py: v.y, team: side(v.tm), kind: v.kd, type: v.ty, name: v.nm, r: 50, key: '', stub: 1 };
-  const bornCamp = { foe: null };
+
   M.text = m => { for (const b of m.a || []) { const [id, kind, type, tm, ex, bot] = b, team = side(tm); let u = byId.get(id); if (!u) { if (kind === 'champ') { u = w.join('p' + id, team, type, { name: ex }); u.gold = 0; u.bot = !!bot; u.dummy2 = bot > 1; u.prop = bot === 3 ? 1 : 0; } else { const k = kind === 'minion' ? MINION[type] : MONSTER[type]; u = w.unit({ kind, type, k, name: k.name || type, team, x: 0, y: 0, r: k.r, max: ex, ad: 0, range: k.range, camp: kind === 'monster' ? { foe: null } : null, fresh: 1 }); } u.id = id; byId.set(id, u); } else if (!w.units.includes(u)) w.units.push(u); if (kind === 'champ') u.name = ex; u.fresh = 1; u.hit = 9; raw.set(id, blank(C.length)); buf.set(id, []); if (id === go.you) { M.me = u; u.pid = 'me'; } }
     if (m.it) { items = m.it; if (M.me) { M.me.items = items.slice(); M.bag = true; } }
     for (const s of m.s || []) { const i = s.by === go.you ? pend.s.findIndex(q => q.k === s.k) : -1; if (i >= 0) { pend.s.splice(i, 1); shots.set(s.id, null); continue; } const o = { ...s, team: side(s.team), px: s.x, py: s.y, f: s.f ? byId.get(s.f) || { x: s.x + 1, y: s.y } : null, buf: [] }; if (!o.f) delete o.f; shots.set(s.id, o); w.rshots.push(o); }

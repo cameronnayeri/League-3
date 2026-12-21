@@ -6,14 +6,14 @@
       'loft' (loft: rings from bottom to top, each [height, half width, half depth, forward shift, sideways shift], n = sides)
       'box' (size [width, depth, height], taper = top size, shift = top slides [x, y])
       'cyl' (r, r2 = top radius, 0 makes a cone, h, n)    'ball' (r or [rx, ry, rz], n, rings)
-   name: what the lab calls it. bone: which bone carries it. at: its middle, from the bone. rot: [x, y, z] turn in degrees.
+   name: what it is. bone: which bone carries it. at: its middle, from the bone. rot: [x, y, z] turn in degrees.
    c: a colour name. mirror: true copies a right side part (x above 0) to the left bone. jit: roughens corners.
    tex: a small pixel picture. On a box it covers one face. On other shapes it is projected from face (front, back,
       left, right or top) onto texRect: [across, up, width, height] in the part's own space.
    ink: the outline. width in pixels, color, push = how far behind the inner lines sit.
    rig + clips: which shared animations (anims.js) play for idle, run and attack.
    The model faces +y, z is up, +x is its right hand. One unit is one game unit.
-   Edit these in the lab (open /lab), then press Copy recipe and paste it back here. */
+   */
 const Models = {
 
 minion: {

@@ -55,7 +55,7 @@ function create(R) {
     if (bad != null || names.length > MOST) throw new Error(`Ground surface ${o.name}: ${bad != null ? `"${bad}" is no name for a number` : `at most ${MOST} numbers of its own`}`);
     const mat = new THREE.ShaderMaterial({ name: 'ground ' + o.name, vertexShader: VERT, fragmentShader: FRAG(o, names), uniforms: { uTime: time, uPad: { value: o.pad || 0 }, ...o.uniforms },
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-    R.retro(mat, 1); // mood, fog and the rest, the same as every other material. It swaps lines three.js puts in, so look that it still found them
+    R.mooded(mat, 1); // mood, fog and the rest, the same as every other material. It swaps lines three.js puts in, so look that it still found them
     const before = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { before.call(mat, sh, r); if (!sh.fragmentShader.includes('mOn > .5 && rMood') || !sh.vertexShader.includes('vWorld = ')) console.error(`Ground surface ${o.name}: the mood did not get in. Has three.js or retro() in gfx.js changed?`); };
 
     const geo = new THREE.InstancedBufferGeometry(); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.setAttribute('position', new THREE.Float32BufferAttribute([0, -.5, 0, 1, -.5, 0, 1, .5, 0, 0, .5, 0], 3)); geo.instanceCount = 0;
@@ -70,7 +70,7 @@ function create(R) {
       flush(items) { const n = rows.length; geo.instanceCount = n; if (!n) return; if (n > room) grow(Math.max(n, room * 2));
         if (n > 1) rows.sort((a, b) => (b.age || 0) - (a.age || 0)); // the newest lies on top
         const A = buf.array; rows.forEach((q, i) => { const k = i * PER, l = Math.hypot(q.dx ?? 1, q.dy || 0) || 1; A[k] = q.x; A[k + 1] = q.y; A[k + 2] = (q.dx ?? 1) / l; A[k + 3] = (q.dy || 0) / l; A[k + 4] = q.len; A[k + 5] = q.wide; A[k + 6] = q.age || 0; A[k + 7] = q.seed || 0; for (let j = 0; j < names.length; j++) A[k + 8 + j] = q[names[j]] ?? first[j]; });
-        buf.clearUpdateRanges(); buf.addUpdateRange(0, n * PER); buf.needsUpdate = true; rows = []; items.push({ model, pick: false }); },
+        buf.clearUpdateRanges(); buf.addUpdateRange(0, n * PER); buf.needsUpdate = true; rows = []; items.push({ model }); },
       drop() { all.delete(self); rows = []; R.drop(model); geo.dispose(); mat.dispose(); } };
     all.add(self); return self; }
 

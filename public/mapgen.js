@@ -11,7 +11,6 @@
   const P = (x, y) => ({ x, y });
   const area2 = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a.x * b.y - b.x * a.y; } return s / 2; };
   const ccw = p => area2(p) < 0 ? p.slice().reverse() : p;
-  const lineHit = (p, d, q, e) => { const c = d.x * e.y - d.y * e.x, t = ((q.x - p.x) * e.y - (q.y - p.y) * e.x) / c; return P(p.x + d.x * t, p.y + d.y * t); };
 
   /* ---------- Clipper wrappers, paths are arrays of {x,y} in units ---------- */
   const up = ps => ps.map(p => p.map(v => ({ X: Math.round(v.x * K), Y: Math.round(v.y * K) })));
