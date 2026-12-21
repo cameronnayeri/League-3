@@ -15,10 +15,14 @@
   "idle2",
   "run",
   "slam",
+  "swing1",
+  "swing2",
   "ult",
   "weave"
  ],
  "events": {
+  "swing1": 0.2,
+  "swing2": 0.2,
   "attack": 0.4,
   "hook": 0.42,
   "haymaker": 0.62,

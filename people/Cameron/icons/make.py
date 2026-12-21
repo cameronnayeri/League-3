@@ -125,6 +125,11 @@ PLAIN = {
     'snorkel.q': ('#fff0a0', '#e08a14', [('💦', 34, 44, 66, 180, 0), ('🔫', 74, 74, 92, 0, 0)]),
     'snorkel.r': ('#ff9a8a', '#a31f3a', [('🎯', 70, 60, 100, 0, 0), ('🔫', 38, 92, 64, 0, 1), ('💧', 102, 100, 40, 0, 0)]),
     'smokey.passive': ('#a0546e', '#22142c', [('🔥', 64, 63, 112, 0, 0)]),
+    'nue.passive': ('#ff9a7a', '#7a1414', [('🐒', 56, 64, 104, 0, 0), ('💢', 98, 34, 48, 0, 0)]),
+    'nue.q': ('#ffd0a8', '#9a1c12', [('🐒', 56, 58, 96, -28, 0), ('🦷', 94, 92, 52, 15, 0)]),
+    'nue.w': ('#ffc2a8', '#a1221a', [('😡', 52, 66, 92, 0, 0), ('📢', 96, 52, 58, -15, 1), ('🩸', 26, 30, 36, 0, 0)]),
+    'nue.e': ('#f6f1c8', '#4f6e2a', [('🐍', 64, 64, 112, 0, 0)]),
+    'nue.r': ('#c9d2ff', '#2c2366', [('⛈️', 64, 52, 108, 0, 0), ('⚡', 92, 94, 52, -10, 0)]),
 }
 
 
@@ -240,11 +245,15 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['d', 'f'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
+PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png
 for key in ORDER:
-    if key in SPECIAL: im = SPECIAL[key]()
+    pic = os.path.join(PICS, key + '.png')
+    if os.path.exists(pic): im = Image.open(pic)
+    elif key not in SPECIAL and key not in PLAIN: continue
+    elif key in SPECIAL: im = SPECIAL[key]()
     else:
         inner, outer, parts = PLAIN[key]; im = glow(inner, outer)
         for p in parts: put(im, *p)
@@ -256,8 +265,8 @@ with open(os.path.join(HERE, '..', '..', '..', 'public', 'icons.js'), 'w') as f:
             "Made by people/Cameron/icons/make.py. */\nconst ICONS = {\n" + ',\n'.join(rows) + '\n};\n')
 
 if len(sys.argv) > 2:      # every picture large, then at 52 px as in the game
-    sheet = Image.new('RGB', (6 * 266, 4 * 266 + 70), '#111')
+    sheet = Image.new('RGB', (6 * 266, -(-len(done) // 6) * 266 + 70), '#111')
     for i, im in enumerate(done):
         sheet.paste(im.resize((256, 256), Image.LANCZOS), (i % 6 * 266, i // 6 * 266))
-        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i * 60 + 4, 4 * 266 + 6))
+        sheet.paste(im.resize((52, 52), Image.LANCZOS), (i % 26 * 60 + 4, -(-len(done) // 6) * 266 + 6))
     sheet.save(sys.argv[2])

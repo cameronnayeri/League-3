@@ -1,0 +1,37 @@
+{
+ "name": "nue",
+ "file": "nue.glb",
+ "tris": 2177,
+ "trisBefore": 990,
+ "tex": 1024,
+ "height": 211,
+ "bones": 88,
+ "clips": [
+  "attack",
+  "attack2",
+  "bite",
+  "idle",
+  "lunge",
+  "run",
+  "screech",
+  "skid",
+  "skyfall",
+  "sting1",
+  "sting2",
+  "sting3"
+ ],
+ "events": {
+  "attack": 0.2,
+  "attack2": 0.2,
+  "screech": 0.3,
+  "sting1": 0.4,
+  "sting2": 0.4,
+  "sting3": 0.4,
+  "lunge": 0.25,
+  "bite": 0.12,
+  "skid": 0.05,
+  "skyfall": 1.3
+ },
+ "speed": 425,
+ "note": "Cameron's Tripo monkey with a tail rig and hand made moves. Made by people/Cameron/nue/build.py"
+}

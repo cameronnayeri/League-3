@@ -93,7 +93,7 @@ window.Show = c => {
     paints.push(paint);
     return row;
   };
-  const top = el('h2', 'ph', 'Champions');
+  const top = el('h2', 'ph', 'Workshop');
   const back = el('a', 'x', 'Back to the menu');
   back.href = '/#bathhouse';
   top.append(back);
@@ -103,8 +103,13 @@ window.Show = c => {
   const layers = el('div', 'layers');
   function drawLayers() {
     kit.again();
-    layers.replaceChildren(el('h3', '', 'How the Q looks'));
-    if (c.me.key !== 'eon') return layers.append(el('p', 'mut', 'Only Eon\'s Q so far. The others have effects made in code.'));
+    layers.replaceChildren();
+    if (c.me.key === 'eon') eonQ();
+    const name = c.me.def.name, own = window.FX && FX.list.some(t => t.group.startsWith(name)); // the sliders of this champion if there are any, otherwise all of them
+    layers.append(el('h3', '', 'Effects'), ...kit.effects(own ? name : ''));
+  }
+  function eonQ() {
+    layers.append(el('h3', '', 'How the Q looks'));
     layers.append(el('p', 'mut', 'Stays in this browser. Copy, at the bottom, takes these too.'));
     for (const [k, n, a, b, st] of Vfx.QLIST) layers.append(kit.dial(n, a, b, st, '', () => Vfx.Q[k], v => Vfx.set(k, v), () => Vfx.Q0[k]));
     for (const [k, n] of Vfx.COLOURS) { const l = el('label', 'chk', n), i = el('input'); i.type = 'color'; i.value = Vfx.Q[k]; i.oninput = () => Vfx.set(k, i.value); l.prepend(i); layers.append(l); }
@@ -218,6 +223,23 @@ window.Show = c => {
       `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`, `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,
       `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
   }
+  /* every finished model, also those not in the game yet, standing next to you */
+  const models = el('div', 'layers'); let shown = { key: '', clip: '' };
+  function drawModels() {
+    const all = c.W3 ? c.W3.models() : [], info = all.find(m => m.name === shown.key);
+    const put = () => { const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
+    models.replaceChildren(pickFrom([['', 'None'], ...all.map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
+    if (!info) return;
+    if ((info.clips || []).length) models.append(el('p', 'mut', 'Moves'), pickFrom(info.clips.map(k => [k, k]), () => shown.clip, v => { shown.clip = v; put(); }));
+    models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
+  }
+  /* rows made again and again must not pile up in paints */
+  const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
+  /* the light of the city, kept in this browser */
+  const city = el('div', 'layers');
+  if (c.W3) { const m = c.W3.look.mood, was = { ...m }, all = c.W3.MOODS; city.append(seg(Object.keys(all).map(k => [k, k]), () => Object.keys(all).find(k => all[k].time === m.time), k => { Object.assign(m, all[k]); c.W3.keep(); }),
+    ...[['time', 'Dusk to night', 0, 1], ['tint', 'Tint', 0, 1], ['fog', 'Fog', 0, 1], ['sat', 'Colour', 0, 1.5], ['lamps', 'Lamps', 0, 2], ['smog', 'Smog', 0, 2]].map(([k, n, a, b]) => kit.dial(n, a, b, .01, '', () => m[k], v => { m[k] = v; c.W3.keep(); }, () => was[k]))); }
+  setTimeout(drawModels, 600); // the list of models arrives a moment after the page
   /* the test bench for ground.js, only fetched when asked for */
   const bench = el('div', 'layers'); let ground = null;
   bench.append(kit.btn('Open or close the test bench', async () => {
@@ -236,9 +258,11 @@ window.Show = c => {
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
-    el('h3', '', 'Ground surfaces'), bench,
     servo,
     layers,
+    el('h3', '', 'Models'), models,
+    el('h3', '', 'City light'), city,
+    el('h3', '', 'Ground surfaces'), bench,
     ...kit.out);
   box.append(top, body);
   document.body.append(box);
