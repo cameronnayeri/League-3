@@ -165,10 +165,10 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
   snd: { loose: 'paa', hit: 'pahit' }, plan: ['blade', 'boots', 'gloves', 'fang', 'stone', 'blade'], ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['at', 320], q: ['lead', 900, 1700, .2] },
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
-/* ---------- 5. Nue, the monkey with a snake for a tail, who brings the storm. Cameron's ---------- */
+/* ---------- 5. Goro (key nue), the monkey with a snake for a tail, who brings the storm. Cameron's ---------- */
 /* his R leap: up fast, hangs at the top, then drops like a stone. Gives [how far along, how high] for k from 0 to 1 */
 const SKY = k => { const e = q => 1 - (1 - q) ** 3; if (k < .25) return [.35 * e(k / .25), e(k / .25)]; if (k < .6) { const q = (k - .25) / .35; return [.35 + .35 * q, 1 + .06 * Math.sin(q * Math.PI)]; } const q = (k - .6) / .4; return [.7 + .3 * q, 1 - q ** 3]; };
-add('nue', { name: 'Nue', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, as: .68, asG: 2.8, ms: 345, range: 150, body: 64, regen: 5, wind: .2,
+add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, as: .68, asG: 2.8, ms: 345, range: 150, body: 64, regen: 5, wind: .2,
   passive: ['Frenzy', 'Basic attacks within a few seconds of each other give attack speed, stacking up to 5 times.'], q: ['Lunge', 'After a short wind up, lunge forward. Bites the first enemy champion hit, dealing damage, holding them in place briefly and healing him. On a miss, he slides a little further and is slowed for a moment.'], w: ['Screech', 'Removes slows from him and gives a burst of movement speed. For a few seconds, his basic attacks deal more damage and all his damage heals him. Nearby enemies take damage.'],
   e: ['Sting', 'After a wind up, strikes a target area, damaging and stunning enemies in a small circle.'], r: ['Thunderfall', 'Leap into the air and can\'t be targeted, then crash down at the target area, damaging and stunning enemies there.'],
   cd: { q: [12, 11, 10, 9, 8], w: [14, 13, 12, 11, 10], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Bite', [80, 120, 160, 200, 240], { ad: .9 }], w: ['Scream', [40, 65, 90, 115, 140], { ad: .3 }], e: ['Tail', [60, 95, 130, 165, 200], { ad: .6 }], r: ['The crash', [200, 320, 440], { ad: .8 }] },
