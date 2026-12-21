@@ -12,6 +12,7 @@ const boom=(c,o,f,d,v=1)=>{thud(c,o,{f:f*v,d,g:1.6});hiss(c,o,{f:2200*v,to:160,q
 const low=(c,o,f)=>{const b=c.createBiquadFilter();b.type='lowpass';b.frequency.value=f;b.connect(o);return b};
 /* name: [seconds, versions, loudness, reverb, recipe] */
 const S={
+ lock:[0.06,3,0.03,0,(c,o,v)=>{osc(c,o,{a:.002,f:2600*v,to:2000*v,d:.03,g:.5,type:'triangle'});osc(c,o,{t:.012,a:.002,f:3900*v,to:3300*v,d:.02,g:.22,type:'triangle'})}], /* the tiniest tick: you picked a target */
  coin:[0.75,4,0.5,0.16,(c,o)=>{thud(c,o,{f:190,d:.09,g:.75});coin(c,o,.004,1480);coin(c,o,.058,1976,.95);for(let i=0;i<4;i++)coin(c,o,.11+i*.037+rnd(0,.014),rnd(2100,3300),.28-.05*i)}],
  toss:[0.3,3,0.14,0.1,(c,o,v)=>hiss(c,o,{a:.05,f:700*v,to:2300*v,q:1.4,d:.12,g:1})],
  miss:[0.3,2,0.2,0.06,(c,o,v)=>{thud(c,o,{f:120*v,d:.1});hiss(c,o,{f:900*v,to:350,q:1.4,d:.08,g:.8})}],
