@@ -69,6 +69,7 @@ Next: Cameron tries Nue's heavier Q, Thunderfall R and scorpion E. The lightning
 
 ## Nue's effects
 
+- His lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring.png` (the ring where his R lands) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `world.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
 - In `world.js` with his lightning (`nue(e)`, `nuing()`), settings in Effects under Nue: bite (blood drops spurting the way he bit, a splat, a dark stain on the street), screech (wavy red rings in pieces racing out to the W edge, lines out of his mouth), lunge claws (three glowing claw streaks along his Q dash), thunderfall (a lightning trail following him through the air on his R leap, one big bolt, a crater, a blue shockwave and dust clouds bursting out from the middle). His E dust clouds also burst out from the middle (`outward()`).
 
 ## Nue's files
@@ -94,6 +95,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's lightning uses Cameron's Midjourney pictures: six bolts for the big R bolt, the ground arcs and the leap trail, a crackling lightning ring where he lands, and a red ring for his W screech. Settings in Effects under Nue: lightning pictures, and the top of Nue: screech
 - 2026-12-21: Nue's E (Sting) winds up in 0.2 seconds instead of 0.4, Cameron's pick from Numbers
 - 2026-12-21: Baked Cameron's Effects copy into the start values: Clobber's dash dust is much lighter (.15) and a bit bigger, his R warp is smaller (2 short lines, shoots up 70 instead of 700, less stretched, a bit thinner) and his blink twinkle is bigger (100). Everything else in the copy already matched. Three old Clobber colors in it (swoosh ink, ink, core) no longer exist, so they were skipped
 - 2026-12-21: test/kits.js checks Clobber's R punches a little later, after his warp
