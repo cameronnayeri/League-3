@@ -86,6 +86,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Nue's spikes are fixed: every spike is closed at the bottom and rooted under the fur where it meets his body, so none float or show an open end. The big one starts on his upper back right behind his head and is narrower. The small crown spikes are gone. Spikes are rounder so they read as spikes from every side
 - 2026-12-21: Nue's spikes start right behind his head and sit down in his fur. The big one is wider and lopsided, its tip bending to one side. Every spike glows like hot metal toward the tip: fur color, then dark red, light pink and white at the point
 - 2026-12-21: Clobber's two powered Q punches come 60% faster. W's dodge and his R no longer give the uppercut for free, the W dodge still fills the combo and makes the next uppercut hit harder
 - 2026-12-21: Nue's spikes are about half as long and sweep back low along his back instead of standing up. Still big, medium, small

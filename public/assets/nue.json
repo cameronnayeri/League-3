@@ -1,10 +1,10 @@
 {
  "name": "nue",
  "file": "nue.glb",
- "tris": 2165,
+ "tris": 2177,
  "trisBefore": 990,
  "tex": 1024,
- "height": 224,
+ "height": 211,
  "bones": 88,
  "clips": [
   "attack",
