@@ -102,6 +102,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Clobber's ability icons are Cameron's own art now (passive, Q, W, E, R). His Q button changes picture with the combo: jab, then hook after the first powered punch lands, then the uppercut once it is ready (clobber.q, clobber.q2, clobber.q3). The pictures are in people/Cameron/icons/pics/, and make.py uses any picture there as it is instead of the emoji collage. The page now gets qbuf for your own champion (net.js and online.js)
 - 2026-12-21: Nue's Q gouges draw on under him as he dashes instead of popping in at the end, are less than half as wide (60), and the thick end is now where he lands
 - 2026-12-21: Nue's Q leaves three straight claw gouges on the street along the whole lunge and slide, wide where he pushed off. Cameron's Midjourney picture, public/assets/fx/scrape.png, multiplied like the other marks. Width and length are in Effects under the lunge claws
 - 2026-12-21: Goro's slow from a missed Q shows as a box over the ability bar too, with the Q picture, a red edge (bad things have `bad: 1` in `tags`) and its timer. It goes away if his W shakes the slow off
