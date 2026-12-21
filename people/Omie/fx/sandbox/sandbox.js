@@ -115,7 +115,7 @@ gI.add(b, 'stripPicture', PICTURES).name('Strip picture'); gI.add(b, 'stripLengt
 gI.add(b, 'slideA', -1, 2, .01).name('Slide A (part of flight speed)'); gI.add(b, 'slideB', -1, 2, .01).name('Slide B (part of flight speed)'); gI.add(b, 'wobble', 0, .5, .005).name('Wobble');
 gI.add(b, 'cut', 0, 1, .01).name('Cut'); gI.add(b, 'edgeSoftness', .005, .5, .005).name('Edge softness'); gI.add(b, 'solidity', 0, 1, .01).name('Solidity'); gI.add(b, 'backing', 0, 1, .01).name('Backing');
 gI.add({ reload: () => bolt.reload() }, 'reload').name('Reload textures');
-gC.addColor(b, 'darkColour').name('Dark colour'); gC.addColor(b, 'tailColour').name('Tail colour'); gC.addColor(b, 'bodyColour').name('Body colour'); gC.addColor(b, 'headColour').name('Head colour');
+gC.addColor(b, 'darkColour').name('Dark colour'); gC.addColor(b, 'tailColour').name('Tail colour'); gC.addColor(b, 'bodyColour').name('Body colour'); gC.addColor(b, 'headColour').name('Head colour'); gC.addColor(b, 'brightColour').name('Bright stroke colour'); gC.add(b, 'hiCut', 0, 1, .01).name('Bright strokes cut'); gC.add(b, 'hiAmount', 0, 1, .01).name('Bright strokes amount');
 gE.add(b, 'headSolidity', 0, 1, .01).name('Head solidity'); gE.add(b, 'headSharpness', .2, 8, .01).name('Head sharpness'); gE.add(b, 'hotSpot', 0, 8, .01).name('Hot spot');
 const gL = gui.addFolder('Light on the world'); gL.addColor(b, 'lightColour').name('Light colour'); gL.add(b, 'light', 0, 20, .1).name('Light strength'); gL.add(b, 'lightReach', 100, 2000, 10).name('Light reach');
 gL.add(b, 'groundGlow', 0, 3, .01).name('Ground glow'); gL.add(b, 'groundLength', 50, 1200, 10).name('Ground glow length'); gL.add(b, 'groundWidth', 20, 600, 5).name('Ground glow width');

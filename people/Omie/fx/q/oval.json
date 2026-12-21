@@ -33,7 +33,7 @@
   "brightness": 0.62,
   "edgeColour": "#0b4f74",
   "midColour": "#1fb6c8",
-  "brightColour": "#9ff3ff",
+  "brightColour": "#e0fdff",
   "coreColour": "#ffffff",
   "headGlow": 0.2,
   "strands": 3,
@@ -61,9 +61,9 @@
   "hitLight": 36.1,
   "hitFlash": 0.63,
   "shake": 0,
-  "darkColour": "#2a95a2",
-  "tailColour": "#5fd6dc",
-  "bodyColour": "#8eecf4",
+  "darkColour": "#1d7684",
+  "tailColour": "#45c2c8",
+  "bodyColour": "#5fd2dc",
   "headColour": "#a6f2ff",
   "resolution": 0.33,
   "cut": 0.32,
@@ -79,6 +79,8 @@
   "stripPicture": "Strip4",
   "stripLength": 340,
   "wobble": 0.1,
-  "edgeSoftness": 0.28
+  "edgeSoftness": 0.28,
+  "hiCut": 0.2,
+  "hiAmount": 1
  }
 }

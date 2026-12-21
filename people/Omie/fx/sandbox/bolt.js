@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const BOLT = { // the sliders, with their starting values
   oval: 0, ovalMiddle: .6, ovalPoint: .7, resolution: .5, length: 470, headWidth: 62, tailWidth: 56, capLength: .32, taper: .35, softness: .6, height: 103, meetSoftness: 60,
   stripPicture: 'Strip1', stripLength: 420, slideA: .5, slideB: .8, wobble: .08, cut: .35, edgeSoftness: .12, solidity: .9, backing: .25,
-  darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
+  darkColour: '#03252b', tailColour: '#19c9a0', bodyColour: '#2fe0d0', headColour: '#38b6ff', brightColour: '#d8fbff', hiCut: .45, hiAmount: .8, headSolidity: .9, headSharpness: 1.6, hotSpot: 1.5,
   morph: .1, morphSize: 380, morphSpeed: 2.5, deathFrom: .8,
   lightColour: '#2fd8e0', light: 1, lightReach: 900, groundGlow: .2, groundLength: 460, groundWidth: 220, hitLight: 30, hitFlash: 2, shake: .25,
 };
@@ -19,7 +19,8 @@ uniform sampler2D uStrip, uNoiseB;
 uniform float uTime, uLen, uHeadW, uTailW, uCapLen, uTaper, uSoft, uQuadW, uPad, uDeath, uMorph, uMorphSize, uMorphSpeed;
 uniform float uOval, uOvalMid, uOvalPoint;
 uniform float uStripLen, uSlideA, uSlideB, uWobble, uCut, uEdge, uSolid, uBacking, uHeadSolid, uHeadSharp, uHot;
-uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour;
+uniform vec3 uDarkColour, uTailColour, uBodyColour, uHeadColour, uBrightColour;
+uniform float uHiCut, uHiAmount;
 float smax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
 float halfWidth(float x) {
   if (x <= 0.0 || x >= 1.0) return 0.0;
@@ -44,11 +45,12 @@ void main() {
   wob *= uWobble;
   float a = texture2D(uStrip, vec2(u + uTime * uSlideA, v) + wob).r;
   float b2 = texture2D(uStrip, vec2(u * 0.71 + 0.37 + uTime * uSlideB, 1.0 - v) + wob * 1.3).r;
-  float s = max(a, b2 * 0.85);
   float cut = uCut + uDeath * (1.0 - uCut) * 1.2;              // death: the cut rises, strokes thin and tear
-  float ink = smoothstep(cut - uEdge, cut + uEdge, s * env);   // strokes thin and break toward the tail
+  float ink = smoothstep(cut - uEdge, cut + uEdge, a * env);   // shape and eyes: copy A only, so the second copy never fills the eyes
+  float hi = smoothstep(uHiCut - uEdge, uHiCut + uEdge, a * b2 * env); // bright strokes where both copies agree
   vec3 tint = mix(uTailColour, uBodyColour, smoothstep(0.0, 0.6, x));
   vec3 col = mix(uDarkColour, tint, ink);
+  col = mix(col, uBrightColour, hi * uHiAmount);
   float alpha = max(ink * uSolid, env * uBacking);              // backing darkens the eddies
   /* the head: a solid oval in the cap, and one hot spot, the only thing brighter than 1 */
   float hx = (x - (1.0 - uCapLen * 0.55)) * uLen / max(uCapLen * uLen * 0.6, 1.0), hy = y / max(uHeadW * 0.75, 1.0);
@@ -68,8 +70,8 @@ export async function makeBolt() {
   const reload = () => { for (const k in got) got[k].dispose(); for (const k in got) delete got[k]; bust = Date.now(); };
   const U = { uTime: { value: 0 }, uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 10 }, uFar: { value: 60000 }, uMeet: { value: 40 }, uPad: { value: .03 },
     uStrip: { value: null }, uNoiseB: { value: null },
-    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot'.split(' ').map(k => [k, { value: 0 }])),
-    ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
+    ...Object.fromEntries('uLen uHeadW uTailW uCapLen uTaper uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOval uOvalMid uOvalPoint uStripLen uSlideA uSlideB uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount'.split(' ').map(k => [k, { value: 0 }])),
+    ...Object.fromEntries('uDarkColour uTailColour uBodyColour uHeadColour uBrightColour'.split(' ').map(k => [k, { value: new THREE.Color() }])) };
   /* premultiplied alpha: one blend that covers solid through glowing */
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: lib + FRAG,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
@@ -79,9 +81,9 @@ export async function makeBolt() {
     const grow = Math.min(1, age / .05), len = B.length * (.35 + .65 * grow), qw = Math.max(B.headWidth, B.tailWidth) * 1.35, pad = U.uPad.value, full = len / (1 - 2 * pad);
     const set = { uLen: len, uHeadW: B.headWidth, uTailW: B.tailWidth, uCapLen: B.capLength, uTaper: B.taper, uSoft: B.softness, uQuadW: qw, uDeath: death, uTime: t, uMeet: B.meetSoftness,
       uOval: B.oval, uOvalMid: B.ovalMiddle, uOvalPoint: B.ovalPoint, uMorph: B.morph, uMorphSize: B.morphSize, uMorphSpeed: B.morphSpeed, uStripLen: B.stripLength, uSlideA: B.slideA * SPEED / B.stripLength, uSlideB: B.slideB * SPEED / B.stripLength,
-      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot };
+      uWobble: B.wobble, uCut: B.cut, uEdge: B.edgeSoftness, uSolid: B.solidity, uBacking: B.backing, uHeadSolid: B.headSolidity, uHeadSharp: B.headSharpness, uHot: B.hotSpot, uHiCut: B.hiCut ?? .45, uHiAmount: B.hiAmount ?? .8 };
     for (const k in set) U[k].value = set[k]; U.uStrip.value = tex(B.stripPicture); U.uNoiseB.value = tex('Noise2');
-    U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour);
+    U.uDarkColour.value.set(B.darkColour); U.uTailColour.value.set(B.tailColour); U.uBodyColour.value.set(B.bodyColour); U.uHeadColour.value.set(B.headColour); U.uBrightColour.value.set(B.brightColour ?? '#d8fbff');
     /* the hit spot sits in the middle of the cap, so the tip is a little ahead of it */
     const f = Math.hypot(at.dx, at.dy) || 1, dx = at.dx / f, dy = at.dy / f, tip = len * B.capLength * .5, mid = tip - full / 2;
     mesh.position.set(at.x + dx * mid, at.y + dy * mid, at.z); mesh.scale.set(full, qw * 2, 1);

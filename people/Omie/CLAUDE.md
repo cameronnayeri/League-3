@@ -53,6 +53,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-20: The bolt has a third tone: bright strokes where the two sliding strip copies agree, curling around the dark eye, and only the first copy shapes the eye so the second no longer fills it in (Bright stroke colour, cut and amount). In fx/q/oval.json
 - 2026-12-20: The bolt can be one football-shaped oval from tip to tail (Oval shape sliders), head and trail in one colour, with a darker teal eye moving inside. New script strip Strip4 with bigger eyes. Settings in fx/q/oval.json (/fx-sandbox?name=oval)
 - 2026-12-20: The bolt can be drawn at a lower resolution than the game (Effect resolution slider), which makes it soft and a little smeared like painted effects. It now tears apart only near the end. Omie's saved shape with softer resolution, bluer colours and wider body is in fx/q/soft.json (/fx-sandbox?name=soft)
 - 2026-12-20: The bolt's inside now comes from a picture: a swirl strip (people/Omie/fx/q/tex/Strip1 to 3, made by make_strip.py, plain Python) in two copies sliding back at different speeds, cut into strokes, on a solid backing with a solid head and one hot spot. Premultiplied alpha instead of pure adding, so it keeps its colour and dark gaps on the night street. Strands, core line, blur and the old erosion are gone. Starting values in fx/q/strip.json (/fx-sandbox?name=strip), and a Reload textures button for repainted strips
