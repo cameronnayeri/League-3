@@ -84,14 +84,14 @@ def make(arm,name):
 def env(t,a,b,c,d):
   """0 before a, up to 1 by b, holds, back to 0 from c to d"""
   return ss(a,b,t)*(1-ss(c,d,t))
-def stand(P,c,hands=None,feet=None,head=Matrix(),tailA=None,tailB=None):
+def stand(P,c,hands=None,feet=None,head=Matrix(),tailA=None,tailB=None,tailS=None):
   base_body(P,c)
   P.aim_world('Head',head)
   H={'L':((0.21,-0.26,0.05),Rx(-75)),'R':((-0.21,-0.26,0.05),Rx(-75))}
   F={'L':((0.10,-0.02,0.055),Matrix()),'R':((-0.10,-0.02,0.055),Matrix())}
   H.update(hands or {}); F.update(feet or {})
   limbs(P,c,H,F)
-  set_tail(P,tailA or TAIL_IDLE_A,tailB or TAIL_IDLE_B)
+  set_tail(P,tailA or TAIL_IDLE_A,tailB or TAIL_IDLE_B,tailS)
 
 def swipe(side):
   sg=1 if side=='L' else -1
@@ -114,11 +114,15 @@ def screech(P,t):
   stand(P,c,hands=H,head=Rx(-15-30*up)@Rz(6*shake),tailA=[a+8*up+6*shake for a in TAIL_IDLE_A],tailB=[b+10*shake for b in TAIL_IDLE_B])
 
 def whip(P,t):
-  wind=env(t,0,.15,.15,.25); hit=env(t,.15,.25,.35,.6)
-  c=dict(BASE); c['hipz']=-0.05-0.03*hit; c['hipp']=32+8*hit; c['pelv']=8*wind-14*hit
-  A=[a-25*wind+ (ang-a)*hit for a,ang in zip(TAIL_IDLE_A,[55,95,128,150,165,175,180,183,186,190])]
-  B=[b*(1-hit) for b in TAIL_IDLE_B]
-  stand(P,c,head=Rx(-15+6*hit),tailA=A,tailB=B)
+  """E, like a scorpion: the tail curls high over his back and cocks (0 to .3), stings forward over his head and down to the street,
+  stretching to reach (.3), holds a moment, then pulls back in (to .75)"""
+  cock=env(t,0,.24,.28,.31); hit=env(t,.27,.31,.4,.6); shake=math.sin(t*60)*ss(.1,.25,t)*(1-ss(.27,.29,t))
+  c=dict(BASE); c['hipz']=-0.05-0.03*cock-0.02*hit; c['hipy']=0.03*cock-0.04*hit; c['hipp']=32+4*cock+12*hit; c['pelv']=10*cock-10*hit; c['s2']=6+6*hit
+  COCK=[80,100,118,135,152,170,190,215,240,262]          # curled up high, the tip hanging over his head
+  STING=[60,80,105,135,165,190,212,230,248,262]          # over the top and down to the street ahead
+  A=[a+(k-a)*cock for a,k in zip(TAIL_IDLE_A,COCK)]; A=[a+(g-a)*hit+3*shake for a,g in zip(A,STING)]
+  S=[1+(2.0+1.6*(i/9))*hit for i in range(10)]           # each piece longer the further out: the whole tail about four times as long
+  stand(P,c,hands={s:((0.23*sg,-0.24,0.05),Rx(-75)) for s,sg in (('L',1),('R',-1))},head=Rx(-15+8*cock+10*hit),tailA=A,tailB=[b*(1-max(cock,hit)) for b in TAIL_IDLE_B],tailS=S)
 
 def lunge(P,t):
   """coils back low for .25 s, then explodes forward into a long reach and holds it"""
@@ -154,7 +158,7 @@ def skyfall(P,t):
   A=[a+12*crouch+5*shake-20*burst+30*tuck*(i/9)-30*dive+10*crash for i,a in enumerate(TAIL_IDLE_A)]
   stand(P,c,hands=H,feet=F,head=Rx(-15+15*crouch-35*burst-10*tuck+20*dive+10*crash)@Rz(4*shake),tailA=A,tailB=[b*(1-tuck) for b in TAIL_IDLE_B])
 
-MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'whip':(whip,0.6,0.25),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
+MOVES={'attack':(swipe('L'),0.6,0.27),'attack2':(swipe('R'),0.6,0.27),'screech':(screech,0.9,0.3),'whip':(whip,0.75,0.3),'lunge':(lunge,0.6,0.25),'bite':(bite,0.6,0.12),'skyfall':(skyfall,1.75,1.3)}
 def make_move(arm,name):
   fn,dur,hit=MOVES[name]; N=round(dur*30)
   act=bpy.data.actions.new(name+'_src'); arm.animation_data_create(); arm.animation_data.action=act

@@ -404,6 +404,7 @@ function nue(e) { const u = e.u || {}, dx = e.dx ?? u.fx ?? 1, dy = e.dy ?? u.fy
     case 'rush': kick(u.x, u.y, 10, dx, dy, 1.2); return true;
     case 'bite': pop(e.x, e.y, 90, 10, 1.1, 300, 1); kick(e.x, e.y, 6, -dx, -dy, .8); return true;
     case 'coil': dustAt(u.x, u.y, 3, 60); return true;
+    case 'slap': { const r = (e.r || 380) * .85, x = u.x + dx * r, y = u.y + dy * r; pop(x, y, 60, 9, 1.1, 320, 1); kick(x, y, 8, 0, 0, .9); return false; }
     case 'charge': for (let i = 0; i < 4; i++) arcs.push({ x: u.x, y: u.y, x2: u.x + (Math.random() - .5) * 180, y2: u.y + (Math.random() - .5) * 180, z: 60 + i * 25, t: -i * .1, life: .22 }); return true;
     case 'rise': dustAt(u.x, u.y, 12, 180); flashes.push({ x: u.x, y: u.y, z: 40, s: 1.6, t: 0, life: .25 }); return true;
     /* the crash: one huge bolt where he lands, a ring of smaller ones, dust, and arcs crawling over the street */

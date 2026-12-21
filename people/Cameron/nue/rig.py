@@ -80,7 +80,7 @@ for n in ['FacialBone','L_Eye','R_Eye']:
 prev=eb['Pelvis']
 for i in range(N):
   b=eb.new('Tail%02d'%(i+1)); b.head=V(*J[i]); b.tail=V(*J[i+1]); b.parent=prev
-  b.use_connect=(i>0); b.use_deform=True
+  b.use_connect=False; b.use_deform=True   # loose, so a move can stretch the tail by sliding each bone out along the one before
   # roll so local X stays roughly sideways (world X)
   b.align_roll(V(0,0,1) if abs((b.tail-b.head).normalized().z)<0.9 else V(0,-1,0))
   prev=b

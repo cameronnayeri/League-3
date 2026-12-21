@@ -68,13 +68,15 @@ class Pose:
     target=(Rw@b.matrix_local.to_3x3().to_4x4())
     cur=(par@rel).to_3x3().to_4x4()
     s.B[n]=cur.inverted()@target
-  def point(s,n,d):   # rotate bone n (from its posed-parent frame) so its Y axis points along world d
+  def point(s,n,d,out=0):   # rotate bone n (from its posed-parent frame) so its Y axis points along world d. out: slide it that far further along its parent, to stretch a chain
     b=s.bones[n]; par=s.fk(b.parent.name); rel=b.parent.matrix_local.inverted()@b.matrix_local
     cur=(par@rel).to_3x3()
     y=cur.col[1].normalized()
     q=y.rotation_difference(Vector(d).normalized())
     target=q.to_matrix()@cur
-    s.B[n]=(cur.inverted()@target).to_4x4()
+    R=(cur.inverted()@target).to_4x4()
+    if out: R=T(rel.to_3x3().inverted()@Vector((0,out,0)))@R
+    s.B[n]=R
   def apply(s,frame=None):
     pb=s.arm.pose.bones
     for n,M in s.B.items():
@@ -85,8 +87,12 @@ class Pose:
 def tail_dir(a,b):
   a=R(a); b=R(b)
   return Vector((math.cos(a)*math.sin(b), math.cos(a)*math.cos(b), math.sin(a)))
-def set_tail(P,A,B):
-  for k in range(len(A)): P.point('Tail%02d'%(k+1), tail_dir(A[k],B[k]))
+def set_tail(P,A,B,S=None):
+  """A: how far each tail bone points up from straight back, B: how far to the side, in degrees. S: how many times its own length each bone is (stretch)"""
+  for k in range(len(A)):
+    n='Tail%02d'%(k+1); out=0
+    if S and k: par=P.bones[n].parent; out=par.length*(S[k-1]-1)
+    P.point(n, tail_dir(A[k],B[k]), out)
 def base_body(P,c):
   P.move('Hip',(c.get('hipx',0),c.get('hipy',0),c['hipz'])); P.rot('Hip',Rz(c.get('hipyaw',0))@Ry(c.get('hiproll',0))@Rx(c['hipp']))
   P.rot('Pelvis',Rx(c.get('pelv',0)))
