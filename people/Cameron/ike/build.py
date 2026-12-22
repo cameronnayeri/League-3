@@ -1,5 +1,5 @@
 """Makes public/assets/ike.glb: Cameron's Tripo model of Ike Sumi with his own six moves, his switchblade in the left hand (its blade
-on its own bone, closed in every move but slash), the katana in its sheath (saya) in his right hand, each on its own bone, and the comb in his back pocket.
+on its own bone, open), the katana in its sheath (saya) in his right hand, each on its own bone, and the comb in his back pocket.
 Run: python3 props.py && python3 build.py     Needs: pip install bpy numpy
 The raw file stays in people/Cameron/art/ike/, off GitHub: ike.fbx, his Tripo export with its rig and moves (and ike.fbm, its picture).
 tune.json: proportions (like Smokey's and Clobber's), game height, where the props sit and how big, which moves he has."""
@@ -40,7 +40,7 @@ def watch(src, act):
   for f in range(s, e + 1): sc.frame_set(f); out.append(({b.name: (C @ b.matrix.to_3x3().normalized()).to_quaternion() for b in src.pose.bones}, C @ src.pose.bones['hips'].matrix.translation))
   src.animation_data.action = None; return {'fps': FPS, 'poses': out}
 clips = {a.name.split('|')[1].split('.')[0]: watch(rig, a) for a in own}   # Armature|idle.001|Base Layer -> idle
-import takes; clips.update(takes.clips(rig, sc, FPS, clips)); T['clips'].update(takes.CLIPS); T['events'].update(takes.EVENTS); T['open'] += takes.OPEN   # the text to motion moves (takes.py)
+import takes; clips.update(takes.clips(rig, sc, FPS, clips)); T['clips'].update(takes.CLIPS); T['events'].update(takes.EVENTS)   # the text to motion moves (takes.py)
 for b in rig.pose.bones: b.matrix_basis.identity()
 bpy.context.view_layer.update(); rest0 = rig.data.bones['hips'].matrix_local.translation.copy()
 def rekey(name, c, legs):
@@ -85,7 +85,7 @@ for name, p in T['props'].items():
   elif 'wear' in p:  # worn on the body (the sheath at his hip): at is from that bone's joint in game units (x to his left, y back, z up), dir is where the prop's +x goes, up where its +y faces
     d = Vector(p['dir']).normalized(); up = Vector(p.get('up', (0, 0, 1))); y = (up - d * up.dot(d)).normalized(); F = Matrix((d, y, d.cross(y))).transposed().to_4x4(); F.translation = J(p['bone']) + Vector(p['wear'])
   else:  # point: which way the prop's far end goes, in the fist's own frame (x toward the index finger, y out of the palm, z along the fingers)
-    G = grip(p['bone'][-1]); d = (G.to_3x3() @ Vector(p['point'])).normalized(); X = -d; Y = G.to_3x3().col[1]; Y = (Y - X * Y.dot(X)).normalized(); F = Matrix((X, Y, X.cross(Y))).transposed().to_4x4(); F.translation = G.translation + G.to_3x3() @ Vector(p['at'])
+    G = grip(p['bone'][-1]); d = (G.to_3x3() @ Vector(p['point'])).normalized(); X = -d; Y = G.to_3x3() @ Vector(p.get('up', (0, 1, 0))); Y = (Y - X * Y.dot(X)).normalized(); F = Matrix((X, Y, X.cross(Y))).transposed().to_4x4(); F.translation = G.translation + G.to_3x3() @ Vector(p['at'])   # up: where the prop's +y faces, in the fist's frame (out of the palm to start)
   F = F @ Matrix.Scale(p['size'], 4); o.parent = None; o.modifiers.clear(); o.data.transform(F @ W0); o.matrix_world = Matrix()
   if name == 'knife':  # the knife keeps its two bones, the blade pin moves with it
     pin = F @ Vector((-0.2885, 0, -0.001)); moves.add_bones(rig, [('knife', p['bone'], F.translation), ('blade', 'knife', pin)])
@@ -95,12 +95,12 @@ for name, p in T['props'].items():
   o.data.uv_layers[0].name = body.data.uv_layers[0].name; parts.append(o)
 moves.join(body, parts)
 
-# ---------- moves: his own, and the blade folded in every one but slash ----------
+# ---------- moves: his own, and the blade folded in the ones listed in shut ----------
 ad = rig.animation_data_create(); ad.action = None
 R = rig.data.bones['blade'].matrix_local.to_quaternion(); shut = R.inverted() @ Quaternion(rig.matrix_world.inverted().to_3x3() @ AX, math.radians(-179.9)) @ R
 for n, c in T['clips'].items():
   v = clips[c['from']]; a = rekey('use_' + n, v, T['shape'].get('legs', 1))
-  if n not in T['open']:
+  if n in T.get('shut', ()):   # the switchblade is open in every move unless tune.json lists it in shut
     ad.action = a; pb = rig.pose.bones['blade']; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = shut
     for f in (0, len(v['poses']) - 1): pb.keyframe_insert('rotation_quaternion', frame=f)
     ad.action = None; pb.rotation_quaternion = Quaternion()

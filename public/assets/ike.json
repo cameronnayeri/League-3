@@ -20,14 +20,16 @@
   "slash",
   "sneak",
   "stab",
+  "stab2",
   "swagger"
  ],
  "events": {
   "q_stab": 0.12,
-  "stab": 0.12,
+  "stab": 0.16,
+  "stab2": 0.16,
   "comb": 0.35,
-  "katana1": 0.37,
-  "katana2": 0.39,
+  "katana1": 0.31,
+  "katana2": 0.27,
   "dash": 0.27
  },
  "speed": 287,
