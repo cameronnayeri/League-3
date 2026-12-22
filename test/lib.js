@@ -54,7 +54,7 @@ const until = async (f, ms = 20000) => {
 };
 
 /* two ports of its own for every run, so tests in two folders, or two at once, never talk to each other's server */
-const ports = () => 20000 + ((process.pid * 2) % 40000);
+const ports = () => 20000 + (process.pid % 14000) * 2; // below 49152, from there on Windows gives them away itself
 
 /* a real server, two players and a slow line between them. PORT is where the slow line listens, the server is one
    below. Delay and jitter in ms can be given when starting the test */
@@ -66,6 +66,7 @@ function online(D = +process.argv[2] || 30, J = +process.argv[3] || 8) {
     env: { ...process.env, PORT: PORT - 1, MOBA_TEST: '1' },
     stdio: 'inherit'
   });
+  process.on('exit', () => srv.kill());
   require('./lag.js')(PORT, PORT - 1, D, J);
   function player(name, champ, code, port = PORT) {
     const P = {name,msgs:[],ev:[],M:null,lobby:null,code:null};

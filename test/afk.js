@@ -8,6 +8,7 @@ const srv = require('child_process').spawn('node', [__dirname + '/../server.js']
   env: { ...process.env, PORT, AFK_MS: '1500' },
   stdio: ['ignore', 'ignore', 'inherit']
 });
+process.on('exit', () => srv.kill());
 
 function player(name, code = 'ARENA', mode) {
   const P = {name,M:null,gone:null,joins:0};
