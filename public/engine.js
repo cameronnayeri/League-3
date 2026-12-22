@@ -91,7 +91,7 @@ function cleanDrawn(d) {
     if (!dot && !closed) { const w = Math.round(num(s.w, s.k === 'lane' ? 250 : 40, 3000, 0)); if (w) q.w = w; else if (s.k !== 'lane') q.w = s.k === 'river' ? 500 : 300; }
     if (s.one) q.one = 1;
     if (['nexus', 'tower', 'inhib', 'base'].includes(s.k) && (s.team === 'blue' || s.team === 'red')) q.team = s.team;
-    if (s.k === 'camp') { q.type = ['small', 'buff', 'boss'].includes(s.type) ? s.type : 'small'; q.r = Math.round(num(s.r, 100, 900, { small: 230, buff: 290, boss: 430 }[q.type])); }
+    if (s.k === 'camp') { q.type = ['small', 'buff', 'boss'].includes(s.type) ? s.type : 'small'; q.r = Math.round(num(s.r, 100, 900, { small: 230, buff: 290, boss: 430 }[q.type])); if (q.type === 'boss' && (s.who === 'dragon' || s.who === 'baron')) q.who = s.who; }
     o.shapes.push(q);
   }
   try { o.lanes = clamp(root.drawLanes ? root.drawLanes(o).length : 2, 2, 3); } catch { o.lanes = 2; }
@@ -130,7 +130,7 @@ function loadMap(p, cache = {}) {
   /* camps: on each side the small ones take turns being wolves and stones, buffs take turns being ember and flow. The upper pit is baron */
   const pits = m.camps.filter(c => c.type === 'boss').map(c => T(c)).sort((a, b) => (b.y - b.x) - (a.y - a.x)), mine = { small: [0, 0], buff: [0, 0] };
   m.camps.map(c => Object.assign(T(c), { type: c.type, r: c.r, orbit: c.orbit, g: c.g })).sort((a, b) => Math.min(dist(a, M.spawn0), dist(a, M.spawn1)) - Math.min(dist(b, M.spawn0), dist(b, M.spawn1)) || a.x - b.x).forEach(v => { let type; const side = dist(v, M.spawn0) < dist(v, M.spawn1) ? 0 : 1;
-    if (v.type === 'boss') type = pits.length === 1 ? 'pit' : pits.findIndex(q => dist(q, v) < 1) < pits.length / 2 ? 'baron' : 'dragon';
+    if (v.type === 'boss') type = v.who ? v.who : pits.length === 1 ? 'pit' : pits.findIndex(q => dist(q, v) < 1) < pits.length / 2 ? 'baron' : 'dragon';
     else type = { small: ['wolves', 'stones'], buff: ['ember', 'flow'] }[v.type][mine[v.type][side]++ % 2];
     M.camps.push({ type, x: v.x, y: v.y, r: v.r, side, orbit: v.orbit, g: v.g }); });
   M.oneBuff = mine.buff[0] === 1 && mine.buff[1] === 1;

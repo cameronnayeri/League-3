@@ -655,7 +655,7 @@
     /* camps, each copy knows its original (orbit) and the factors that made it (g) */
     const camps = [], firsts = [];
     for (const s of of('camp')) { const type = CAMP_R[s.type] ? s.type : 'small', r = Number.isFinite(s.r) && s.r > 0 ? s.r : CAMP_R[type], cs = drawCopies(doc, s); if (!cs.length) continue;
-      firsts.push({ type, id: s.id, v: cs[0][0], line: Math.abs(cs[0][0].x) < 1 && Math.abs(cs[0][0].y) < 1 ? 'c' : '' }); for (const a of cs) camps.push({ type, x: a[0].x, y: a[0].y, r, orbit: firsts.length - 1, g: a.g }); }
+      firsts.push({ type, id: s.id, v: cs[0][0], line: Math.abs(cs[0][0].x) < 1 && Math.abs(cs[0][0].y) < 1 ? 'c' : '' }); for (const a of cs) camps.push({ type, x: a[0].x, y: a[0].y, r, orbit: firsts.length - 1, g: a.g, ...(type === 'boss' && s.who ? { who: s.who } : {}) }); }
     const ring = (c, r) => ccw(Array.from({ length: 36 }, (_, i) => P(c.x + r * Math.cos(i / 36 * 6.2832), c.y + r * Math.sin(i / 36 * 6.2832))));
     const clearings = camps.length ? bool('or', camps.map(c => ring(c, c.r))) : [], yards = bool('or', [nb, nr].map(v => ring(v, 450))); // a nexus always has room around it
     /* the ground: the outline, and the bases, lanes and clearings always stand on it */

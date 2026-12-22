@@ -52,7 +52,7 @@ body{background:var(--soft)}
     <h1>Map editor</h1>
     <span class="ed-lbl">Start from</span>
     <button class="btn" id="ed-example" title="The example drawn map">Example</button>
-    <button class="btn" id="ed-train" title="Two lanes with the railway across, from the sketch">Train map</button>
+    <button class="btn" id="ed-train" title="Two lanes, a dragon pit at the top and baron in the middle, from the sketch">Train map</button>
     <button class="btn" id="ed-blank">Blank</button>
     <button class="btn" id="ed-trace" title="Turn the City map into shapes you can reshape">City</button>
     <span class="ed-div"></span>
@@ -785,7 +785,7 @@ function range(label, v, a, b, st, fn, fmt = x => x) {
   return h('label', { cls: 'ed-rng' }, h('span', null, label), inp, out);
 }
 const seg = (label, list, cur, fn) => h('div', { cls: 'ed-segrow' }, h('span', null, label), h('div', { cls: 'seg' }, list.map(([v, t]) => h('button', { on: v === cur, onclick: () => fn(v) }, t))));
-const nameOf = s => isPoint(s) ? (s.k === 'camp' ? { small: 'Small', buff: 'Buff', boss: 'Boss' }[s.type] + ' camp' : POINT[s.k]) : KINDS[s.k].name + (s.closed || areaOnly(s.k) ? '' : ' line');
+const nameOf = s => isPoint(s) ? (s.k === 'camp' ? { small: 'Small', buff: 'Buff', boss: s.who === 'dragon' ? 'Dragon' : s.who === 'baron' ? 'Baron' : 'Boss' }[s.type] + ' camp' : POINT[s.k]) : KINDS[s.k].name + (s.closed || areaOnly(s.k) ? '' : ' line');
 const swatch = s => isPoint(s) ? (s.k === 'camp' ? (s.type === 'boss' ? C.gold : s.type === 'buff' ? C.buff : '#ffffff') : C[teamOf(s, [1, 1], s.pts[0][0])]) : KINDS[s.k].fill;
 function selPanel() {
   const box = $('ed-sel'), list = [...sel].map(id => byId.get(id)).filter(Boolean); box.replaceChildren();
@@ -802,6 +802,8 @@ function selPanel() {
   const camps = list.filter(s => s.k === 'camp');
   if (camps.length) {
     box.append(seg('Camp', [['small', 'Small'], ['buff', 'Buff'], ['boss', 'Boss']], camps.every(s => s.type === camps[0].type) ? camps[0].type : null, v => { mark(); for (const s of camps) { s.type = v; s.r = opt.campR[v]; } opt.camp = v; changed(true); }));
+    const bosses = camps.filter(s => s.type === 'boss');
+    if (bosses.length) box.append(seg('Who', [['', 'By place'], ['dragon', 'Dragon'], ['baron', 'Baron']], bosses.every(s => s.who === bosses[0].who) ? bosses[0].who || '' : null, v => { mark(); for (const s of bosses) { if (v) s.who = v; else delete s.who; } changed(true); }));
     box.append(range('Clearing', camps[0].r || 300, 120, 1200, 10, (v, first) => { if (first) mark(); for (const s of camps) s.r = v; opt.campR[camps[0].type] = v; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }));
   }
   const acts = h('div', { cls: 'ed-acts' });
