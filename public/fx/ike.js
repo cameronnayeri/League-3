@@ -4,7 +4,7 @@
    His katana is part of his model (the sheath hides during E's attacks, see hide in his look). ike(e) takes his show events and returns true when it drew them, so the flat mark on the street is left out.
    Drawing only. world.js makes this once and gives it env */
 (window.Effects ||= {}).ike = env => {
-const { shape, INK, faceOf, fx, set, sheet, addMesh, glow, softGlow, FACE, hex, fly, clamp, rnd, starOf, shing, star, cut, slivers, speed, blood: spill, dashDust, footSigns, bladeLook, R } = env;
+const { shape, INK, faceOf, fx, set, sheet, addMesh, glow, softGlow, FACE, hex, fly, clamp, rnd, starOf, shing, star, cut, slivers, speed, blood: spill, dashDust, smokePuff, footSigns, bladeLook, R } = env;
 
 fx('Ike: stabs and slashes', [['ik.stabLen', 'Shing length', 225, 0, 500, 5, ' units'], ['ik.stabW', 'Shing width', 21, 1, 60, .5, ' units'], ['ik.stabLife', 'Shing stays', .26, .03, 1, .01, ' s'], ['ik.z', 'Height of the shings and cuts', 100, 0, 250, 1, ' units'],
   ['ik.slashR', 'Katana cut size', 185, 0, 400, 1, ' units'], ['ik.slashArc', 'How far round the cut goes', 215, 30, 300, 5, ' degrees'], ['ik.slashThick', 'Cut thickness', 0.42, .02, .8, .01, ' x'], ['ik.slashTilt', 'Cut tilt', 28, 0, 80, 1, ' degrees'], ['ik.slashLife', 'Cut stays', .3, .03, 1, .01, ' s'],
@@ -18,6 +18,7 @@ fx('Ike: mark and pop', [['ik.markSize', 'Red X over a full mark', 46, 0, 200, 1
   ['ik.popLife', 'Pop: X cut stays', .3, .05, 1.5, .01, ' s'], ['ik.popRing', 'Pop: red ring size', 140, 0, 400, 1, ' units'], ['ik.cMark', 'Mark color', '#ff2a4a', 0, 0, 0, 'color'], ['ik.cMarkDark', 'Mark outline color', '#2a0710', 0, 0, 0, 'color']]);
 fx('Ike: marks on the target', [['ik.slashSize', 'Size of the three slashes', .74, 0, 2, .05, ' x'], ['ik.backSize', 'Size of the curve on their back', .74, 0, 2, .05, ' x'], ['ik.markGlint', 'Glint as a slash is added', 16, 0, 150, 1, ' units'], ['ik.markFade', 'They fade away in', .2, .02, 1.5, .01, ' s']]);
 fx('Ike: switchblade Q', [['ik.qGlint', 'Glints on the blade while charging, a second', 1, 0, 20, .5, ''], ['ik.qLen', 'Dash shing width', 26, 0, 60, 1, ' units'], ['ik.qLife', 'Dash shing stays', .36, .05, 1.5, .01, ' s'], ['ik.qLines', 'Speed lines on the dash', 3, 0, 40, 1, '']]);
+fx('Ike: turning invisible', [['ik.smokeN', 'Puffs of dark smoke', 5, 0, 30, 1, ''], ['ik.smokeSize', 'Size of a puff', 118, 10, 250, 1, ' units'], ['ik.smokeHigh', 'How far up his body', 80, 0, 250, 1, ' units'], ['ik.smokeWide', 'How far round him', 34, 0, 200, 1, ' units'], ['ik.smokeLife', 'It stays for', .7, .1, 3, .05, ' s'], ['ik.cSmoke', 'Smoke color', '#3f3850', 0, 0, 0, 'color']]);
 fx('Ike: backstab W', [['ik.bsZ', 'Height of the flash', 120, 0, 300, 1, ' units'], ['ik.bsBlood', 'Blood when it is used', 22, 0, 80, 1, ''], ['ik.bsFlash', 'Flash when it is used', 1.8, 0, 6, .05, ' x'],
   ['ik.healBits', 'Red wisps when he heals', 5, 0, 40, 1, ''], ['ik.cBack', 'Marker color', '#ff2a4a', 0, 0, 0, 'color'], ['ik.cBackLight', 'Marker shine color', '#ffe0a0', 0, 0, 0, 'color']]);
 fx('Ike: katana E', [['ik.drawFlash', 'Flash when he draws the katana', 70, 0, 300, 1, ' units'], ['ik.eLines', 'Speed lines on the dash', 3, 0, 40, 1, '']]);
@@ -86,5 +87,7 @@ function ikeing(items, units, pos, sees) { const dt = env.FDT || 0, T = env.NOW;
     if (u.ikQ > 0 && IS.qGlint > 0 && (st.glintT = (st.glintT || 0) - dt) <= 0) { st.glintT = 1 / IS.qGlint; star(x + u.fx * 40, y + u.fy * 40, 95, IS.twinkle * .7); } }
   for (const q of bits) { q.t += dt; const k = q.t / q.life; if (k >= 1) continue; for (const it of q.draw(q, k)) items.push(it); } bits = bits.filter(q => q.t < q.life);
   if (bits.length > 400) bits.splice(0, bits.length - 400); }
+/* he turned invisible, seen by anyone: the smoke stays there and says nothing about where he goes */
+function vanished(u, x, y) { if (u.key === 'ike') smokePuff(x, y, { n: IS.smokeN, size: IS.smokeSize, high: IS.smokeHigh, wide: IS.smokeWide, life: IS.smokeLife, color: IS.cSmoke }); }
 const ikeRoll = () => {};   /* the old bike R is gone; world.js still calls this for an ikebike shot */
-return { ikeing, ike, ikeRoll }; };
+return { ikeing, ike, vanished, ikeRoll }; };

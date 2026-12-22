@@ -702,6 +702,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let SPIN = new Map(); // who is in the middle of Smokey's R, by the zone it makes
 
   const reset = () => {
+    leaving = [];
     PEOPLE.clear();
     VX.clear();
     ST = new Map();
@@ -891,6 +892,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
 
   let HID = null; // who is invisible right now, from the engine
+  let leaving = []; // enemies who just turned invisible: the last picture of them, fading out where it was
+  const LEAVE = .2;
   /* a champion moved by human.js. The strike waits for the rules: landed() is their word that it hit. DRESS: what the
      Workshop changes about how somebody looks and moves */
   const PEOPLE = new Map();
@@ -1141,6 +1144,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
     s.hid = clamp((s.hid || 0) + (HID && HID(u) ? dt : -dt) / .15, 0, 1);
     if (s.hid > 0) look.see = 1 - .62 * s.hid;
+    const hid = !!(HID && HID(u));
+    if (hid && !s.hidden) env.vanished(u, x, y);
+    s.hidden = hid;
     if (L.human) return person(u, s, m, L.human, x, y, z, dt, look, scale, items);
 
     if (sp) {
@@ -1800,6 +1806,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         }
         if (u.kind === 'champ') {
           if (!u.dead) champion(u, x, y, dt, items);
+          const s = ST.get(u.id);
+          if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
         } else if (u.kind === 'minion') {
           minion(u, x, y, dt, T, items);
         } else {
@@ -1812,7 +1820,21 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].hi = hl;
       }
     }
-    for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
+    for (const [id, s] of ST) {
+      if (here.has(id)) continue;
+      if (s.last) {
+        leaving.push({ ...s.last, t: 0 });
+        env.vanished(s.last.u, s.last.x, s.last.y);
+      }
+      ST.delete(id);
+    }
+    for (const q of leaving) {
+      q.t += dt;
+      const k = q.t / LEAVE;
+      if (k >= 1) continue;
+      for (const it of q.items) items.push({ ...it, see: 1 - k, ink: k < .35 ? it.ink : null, tips: null });
+    }
+    leaving = leaving.filter(q => q.t < LEAVE);
 
     env.FDT = dt;
     for (const s of o.shots) shot(s, items, o.al, dt);

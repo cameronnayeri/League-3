@@ -935,6 +935,7 @@ function World(mapSettings, opt = {}) {
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
   w.sees = (team, u) =>
     u.team === team ||
     (!w.hid(u) &&

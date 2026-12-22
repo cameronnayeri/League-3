@@ -29,6 +29,9 @@ function stain(x, y, dx, dy, len, fan, stay) { stains.push({ x, y, dx, dy, len, 
 
 /* one puff low over the street that drifts along vx, vy and slows down */
 function dust(x, y, size, life, vx = 0, vy = 0, wait = 0, color) { if (!(size > 0)) return; const w = size * rand(1.1, 1.5), flip = Math.random() < .5 ? -1 : 1; add(life * rand(.8, 1.2), (k, q) => { const g = .5 + .5 * (1 - (1 - k) ** 3), m = (1 - Math.exp(-3.2 * k * life)) / 3.2, h = size * g; B.put(B.DUST, x + vx * m, y + vy * m, 6 + h * UP[2] * .5 + k * 9, { dir: [flip, 0, 0], side: UP, len: w * g, wide: h, k, seed: q.seed, color }); }, wait); }
+/* a puff of smoke that swells up round somebody and stays where it was made, thinning out as it rises. o: n (puffs), size, high (how far up the body), wide, life, color */
+function smokePuff(x, y, o) { const n = Math.round(o.n), a0 = Math.random() * 6.283; for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, a = a0 + i * 2.4, r = o.wide * (1 - f * .55) * rand(.5, 1), h0 = 10 + o.high * f, w = o.size * (1.15 - f * .45) * rand(.8, 1.2), flip = Math.random() < .5 ? -1 : 1, up = rand(18, 46);
+  add(o.life * rand(.7, 1.1), (k, q) => { const e = 1 - (1 - k) ** 4, s = w * (.45 + .55 * e); B.put(B.DUST, x + Math.cos(a) * r * (.35 + .65 * e), y + Math.sin(a) * r * (.35 + .65 * e), h0 + s * UP[2] * .3 + up * k, { dir: [flip, 0, 0], side: UP, len: s * 1.2, wide: s, k, seed: q.seed, color: o.color }); }, i * .008); } }
 /* the push off: a fan of puffs thrown back from the foot. The stop: a fan thrown on ahead */
 function dustBurst(x, y, dx, dy, n, o) { for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + ((i + .5) / n - .5) * 2.2 + rand(-.15, .15), v = rand(120, 330); dust(x + Math.cos(a) * 14, y + Math.sin(a) * 14, o.size * rand(.75, 1.2), o.life, Math.cos(a) * v, Math.sin(a) * v, rand(0, .03), o.color); } }
 /* anime dust, for dashes. Both are thrown back along dx, dy (the way the dust goes, so against the dash) and turned to the camera.
@@ -65,6 +68,7 @@ function blading(dt, items) { if (!kit()) return; for (const q of pieces) { q.t 
 const bladeLook = o => { if (kit()) B.look(o); }, bladeClear = () => { pieces = []; drops = []; stains = []; };
 /* in the library (library.js) */
 for (const [name, kind, use, play] of [
+  ['Smoke puff, for someone who vanishes', 'Smoke', "smokePuff(x, y, { n: 5, size: 118, high: 80, wide: 34, life: .7, color: '#3f3850' })", p => smokePuff(p.x, p.y, { n: 5, size: 118, high: 80, wide: 34, life: .7, color: '#3f3850' })],
   ['Shing', 'Metal', 'shing(x, y, z, dx, dy, { len: 230, wide: 21, life: .2, star: 24, color })', p => shing(p.x + p.dx * 60, p.y + p.dy * 60, p.z, p.dx, p.dy, { len: 230, wide: 21, life: .2, star: 24 })],
   ['Shing, blunt and warm for fists', 'Metal', "shing(x, y, z, dx, dy, { len: 210, wide: 18, life: .24, star: 30, color: '#ff9a2e' })", p => shing(p.x + p.dx * 60, p.y + p.dy * 60, p.z, p.dx, p.dy, { len: 210, wide: 18, life: .24, star: 30, color: '#ff9a2e' })],
   ['Sweeping cut', 'Metal', 'cut(x, y, z, dx, dy, { r: 175, arc: 200, tilt: 20, way: 1, life: .28, thick: .42, color })', p => cut(p.x - p.dx * 70, p.y - p.dy * 70, p.z, p.dx, p.dy, { r: 175, arc: 200, tilt: 20, way: 1, life: .28, thick: .42 })],
@@ -76,4 +80,4 @@ for (const [name, kind, use, play] of [
   ['Dash dust', 'Dust', 'dashDust(state(u), u, x, y, { n: 2, gap: 72, size: 100, life: .55, color }) every picture', p => { for (let i = 0; i < 4; i++) dustKick(p.x + p.dx * i * 72, p.y + p.dy * i * 72, -p.dx, -p.dy, i ? 0 : 2, { size: i ? 60 : 100, life: .55 }, i !== 2); }],
   ['Dust kick, one push of the foot', 'Dust', 'dustKick(x, y, dx, dy, 3, { size: 100, life: .55, color }, true)', p => dustKick(p.x, p.y, p.dx, p.dy, 3, { size: 100, life: .55 }, true)],
   ['Round puffs, for vents and smog', 'Dust', 'dustBurst(x, y, dx, dy, 7, { size: 78, life: .55, color })', p => dustBurst(p.x, p.y, p.dx, p.dy, 7, { size: 78, life: .55 })]]) env.lib({ name, kind, use, play });
-return { shing, star, cut, slivers, speed, blood, stain, dust, dustBurst, tuft, billow, dustKick, dashDust, footSigns, blading, bladeLook, bladeClear }; };
+return { shing, star, cut, slivers, speed, blood, stain, dust, smokePuff, dustBurst, tuft, billow, dustKick, dashDust, footSigns, blading, bladeLook, bladeClear }; };

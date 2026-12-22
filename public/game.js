@@ -3503,7 +3503,8 @@ function draw(dt) {
     me: [mx, my],
     hover,
     locked: picked,
-    hid: w.hid
+    hid: w.hid,
+    fades: w.fades
   });
   W3.kills.length = 0;
   /* a last hit is heard as its coin */

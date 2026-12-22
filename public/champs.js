@@ -799,6 +799,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       need: (u, key) => key === 'w' ? 'Backstab is always on' : u.ikQ > 0 && key !== 'q' ? 'Not while charging the stab' : '',
       lit: (u, key) => (key === 'q' && u.ikQ > 0) || (key === 'e' && u.ikK > 0) || (key === 'w' && w.champs.some(t => t.team !== u.team && t.ikW && t.ikW.f >= 1 && (CL || t.ikW.by === u))),
       hid: u => u.ikQ >= k(u).qHide, /* invisible to enemies, see w.hid in the engine */
+      fades: u => u.ikQ > k(u).qHide - .15, /* about to be. An enemy's page is not told when it happens, it only stops hearing of him, so this is how it knows to fade him out (world.js) */
       exec: u => u.rank.r ? k(u).rExec / 100 : 0, /* the line game.js draws on enemy health bars */
       rate: u => u.as + (u.ikK > 0 ? u.def.as * k(u).eAs / 100 : 0), reach: u => u.def.range + (u.ikK > 0 ? k(u).eRange : 0),
       speed: (u, v) => v * (u.ikQ > 0 ? 1 - k(u).qSlow / 100 : 1),
