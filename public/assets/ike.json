@@ -9,6 +9,7 @@
  "clips": [
   "box",
   "comb",
+  "dash",
   "flip",
   "idle",
   "katana1",
@@ -22,8 +23,9 @@
  "events": {
   "q_stab": 0.12,
   "comb": 0.35,
-  "katana1": 0.55,
-  "katana2": 0.58
+  "katana1": 0.37,
+  "katana2": 0.39,
+  "dash": 0.27
  },
  "speed": 287,
  "note": "Ike Sumi. Switchblade (its blade on its own bone), pipe and comb have their own bones. Made by people/Cameron/ike/build.py"

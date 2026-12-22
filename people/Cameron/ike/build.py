@@ -40,6 +40,7 @@ def watch(src, act):
   for f in range(s, e + 1): sc.frame_set(f); out.append(({b.name: (C @ b.matrix.to_3x3().normalized()).to_quaternion() for b in src.pose.bones}, C @ src.pose.bones['hips'].matrix.translation))
   src.animation_data.action = None; return {'fps': FPS, 'poses': out}
 clips = {a.name.split('|')[1].split('.')[0]: watch(rig, a) for a in own}   # Armature|idle.001|Base Layer -> idle
+import takes; clips.update(takes.clips(rig, sc, FPS, clips)); T['clips'].update(takes.CLIPS); T['events'].update(takes.EVENTS); T['open'] += takes.OPEN   # the text to motion moves (takes.py)
 for b in rig.pose.bones: b.matrix_basis.identity()
 bpy.context.view_layer.update(); rest0 = rig.data.bones['hips'].matrix_local.translation.copy()
 def rekey(name, c, legs):
