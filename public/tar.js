@@ -101,9 +101,11 @@ const LOOK = `vec2 p = uv - vec2(strip.len * 0.5, 0.0); if (max(abs(p.x) - strip
       c += (vec3(0.2, 0.85, 1.0) * vein * (1.0 - smoothstep(30.0, 60.0 + 520.0 * min(p_ca * 5.0, 0.32), r)) * 1.5 + vec3(0.5, 0.9, 1.0) * exp(-r * r / 1500.0) * 0.8) * g; } }
   s.glow = s.glow * (1.0 - body) + c * body;`;
 
+/* one for each drawing: what an ability shows and what the test bench changes are the same tar */
+const made = new WeakMap(); export const shared = G => { let t = made.get(G); if (!t) made.set(G, t = make(G)); return t; };
 export function make(G) {
   const uniforms = { uPad2: { value: 60 } }; for (const k of KEYS) uniforms['t_' + k] = { value: LOOKS.W[k] };
   const face = G.surface({ name: 'tar', fronts: true, pad: 60, uniforms, params: { speed: 0, left: 9, stop: 1e5, cx: 0, cy: 0, ca: -1 }, head: 'uniform float uPad2;\n' + HEAD, surface: LOOK });
   return { strip: face.strip, drop: face.drop, face, set(k, v) { uniforms['t_' + k].value = v; }, get: k => uniforms['t_' + k].value, look(q) { for (const k of KEYS) uniforms['t_' + k].value = LOOKS[q][k]; } }; }
 
-window.Tar = { make, LOOKS, DIALS }; // for the files that are not modules
+window.Tar = { make, shared, LOOKS, DIALS }; // for the files that are not modules

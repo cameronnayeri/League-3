@@ -58,6 +58,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Workshop, Servo: Practise W and E. Enemies that stand and walk, quick cooldowns, sliders for every number of W, E and being stuck, and the look of the tar
+- 2026-12-22: Servo's W and E work together: an enemy his E knocks into his own tar gets stuck in it, slowed by 70% for 0.8 s. A knock can have on() and done() now, to steer or stop it (engine.js, held)
 - 2026-12-22: Servo's E is new, Paddle: hold E, where you point is the middle of a cone, pull the mouse to a side to pick which way his head swings through it, let go. He drives the whole time. Any champion can have an ability aimed by holding its key now: look.swing in champs.js, swingStart in game.js
 - 2026-12-22: Servo's W is new, Meltdown: a laser drawn straight away from him while he drives. It hits everyone it passes once and leaves tar that slows for 2 s. Electric shot is gone. An ability can say tied() in champs.js: his other keys wait for his arm, he keeps moving
 - 2026-12-22: Three looks for melted street in the test bench, Tar A, B and C (public/tar.js), a study for Servo's new W. Nothing in the game uses it yet
