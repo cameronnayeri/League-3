@@ -303,6 +303,12 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
   quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' } });
 
+/* ---------- Beebo, not finished: only his basic attack is real. dev: nobody can pick him. The Workshop, Beebo, Play him yourself, is the only way to him, on your own computer. Omie's ---------- */
+add('beebo', { name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
+  passive: ['Passive', 'Not made yet.'], q: ['Q', 'Not made yet.'], w: ['W', 'Not made yet.'], e: ['E', 'Not made yet.'], r: ['R', 'Not made yet.'], cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] }, dmg: {}, kit: {},
+  make: () => ({ need: () => 'Not made yet' }), snd: { swing: 'bbcrack' }, plan: ['gloves', 'blade', 'boots', 'fang', 'heart', 'blade'], ai: {},
+  look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ } });
+
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, quiet, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };

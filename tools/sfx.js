@@ -1,6 +1,7 @@
 'use strict';
 /*
-  npm run sfx            builds every sound in tools/sfx/mix.json
+  npm run sfx            builds every sound in tools/sfx/mix.json, which are Eon's
+  npm run sfx beebo      builds tools/sfx/beebo.json into public/assets/beebo.sfx
 
   Layers real recordings on top of each other and packs them into public/assets/eon.sfx as <name>_1, _2 and so on. Needs ffmpeg.
   It is the same kind of pack people/Cameron/smokey/sfx.py makes. How loud each one plays is in EON in public/sound.js.
@@ -20,8 +21,8 @@ const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
 
 const RATE = 44100;
-const FROM = path.join(__dirname, 'sfx'), TO = path.join(__dirname, '..', 'public', 'assets', 'eon.sfx');
-const mix = JSON.parse(fs.readFileSync(path.join(FROM, 'mix.json'), 'utf8'));
+const WHO = process.argv[2] || 'eon', FROM = path.join(__dirname, 'sfx'), TO = path.join(__dirname, '..', 'public', 'assets', WHO + '.sfx');
+const mix = JSON.parse(fs.readFileSync(path.join(FROM, WHO === 'eon' ? 'mix.json' : WHO + '.json'), 'utf8'));
 
 function ffmpeg(args, input) {
   const r = spawnSync('ffmpeg', ['-v', 'error', ...args], { input, maxBuffer: 1 << 28 });

@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws');
 const here = f => [path.join(__dirname, 'public', f), path.join(__dirname, f)].find(p => fs.existsSync(p));
 globalThis.ClipperLib = require(here('clipper.js')); const mm = require(here('mapgen.js')); globalThis.makeMap = mm; globalThis.editMap = mm.editMap;
-const Moba = require(here('engine.js')), MAPS = require(here('maps.js')), Net = require(here('net.js')); const { CHAMPS, ROSTER, ITEMS, TICK } = Moba, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const Moba = require(here('engine.js')), MAPS = require(here('maps.js')), Net = require(here('net.js')); const { CHAMPS, ROSTER, ITEMS, TICK } = Moba, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) && (!(o[k] || {}).dev || !!process.env.MOBA_TEST); // dev: a champion who is not finished, only tests may pick them
 const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 45000, log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 /* ---------- the page ---------- */

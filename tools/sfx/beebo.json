@@ -1,0 +1,9 @@
+{
+  "bbrush": { "versions": 3, "long": 0.17, "layers": [
+    {"file": "kenney/cloth*", "vol": 0.9, "skip": 30, "pitch": 0.8, "high": 260, "low": 3200, "fadeIn": 55, "fade": 120},
+    {"file": "kenney/cloth*", "vol": 0.4, "skip": 45, "pitch": 1.7, "high": 1200, "low": 8000, "fadeIn": 60, "fade": 90} ] },
+  "bbcrack": { "versions": 5, "long": 0.3, "layers": [
+    {"file": "kenney/impactWood_medium_*", "vol": 1, "pitch": 1.12, "high": 180, "fade": 90},
+    {"file": "kenney/impactPlank_medium_*", "vol": 0.5, "pitch": 1.5, "high": 700, "fade": 55},
+    {"file": "kenney/impactSoft_heavy_*", "vol": 0.75, "pitch": 0.9, "low": 900, "fade": 150} ] }
+}
