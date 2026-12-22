@@ -1,5 +1,5 @@
 """Adds two moves to public/assets/snorkel.glb that need no raw files: soak (the sniper already in both hands, for the first two shots of R)
-and whistle (left hand to her mouth, for W). build.py runs it at the end. On its own: python3 extra.py     Needs numpy and scipy."""
+and whistle (left hand to her mouth, for W), and blast (her E) from Cameron's text to motion clip in blowback.json (take.py). build.py runs it at the end. On its own: python3 extra.py     Needs numpy and scipy."""
 import json, os, struct, sys
 import numpy as np
 from scipy.spatial.transform import Rotation as Ro, Slerp
@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(
 from glb import G, T as KIND
 ASSETS = os.path.join(HERE, '..', '..', '..', 'public', 'assets'); FILE = os.path.join(ASSETS, 'snorkel.glb')
 CUT = (.46, 1.12)                                       # which part of ult becomes soak
-EVENTS = {'soak': round(.7 - CUT[0], 3), 'whistle': .2}; OLD = ('wave', 'soak', 'whistle')   # wave was for her old W
+EVENTS = {'soak': round(.7 - CUT[0], 3), 'whistle': .2, 'blast': .12}; OLD = ('wave', 'soak', 'whistle', 'blast')   # wave was for her old W
 
 g = G(FILE); j = g.j; nodes = j['nodes']; idx = {n['name']: i for i, n in enumerate(nodes)}; bones = {nodes[i]['name'] for i in j['skins'][0]['joints']}
 up = {c: i for i, n in enumerate(nodes) for c in n.get('children', [])}; order = []
@@ -46,11 +46,11 @@ def curve(t, ks):
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)               # her left, up, forward
 idle, ult = clip('idle'), clip('ult')
 
-def reach(W, to, out, k):
-  """left hand to a spot, elbow pointing out, k of the way there"""
-  A, B, C = (W[b][0] for b in ('armL', 'foreL', 'handL')); l1, l2 = np.linalg.norm(B - A), np.linalg.norm(C - B); tg = C + (to - C) * k; d = tg - A; L = min(np.linalg.norm(d), l1 + l2 - .05); u = d / np.linalg.norm(d)
+def reach(W, to, out, k, s='L'):
+  """a hand (the left one, or s) to a spot, elbow pointing out, k of the way there"""
+  A, B, C = (W[b + s][0] for b in ('arm', 'fore', 'hand')); l1, l2 = np.linalg.norm(B - A), np.linalg.norm(C - B); tg = C + (to - C) * k; d = tg - A; L = min(np.linalg.norm(d), l1 + l2 - .05); u = d / np.linalg.norm(d)
   c = (l1 * l1 + L * L - l2 * l2) / (2 * L); h = np.sqrt(max(0, l1 * l1 - c * c)); f = (B - A) / l1 * (1 - k) + np.array(out, float) * k; f -= u * (f @ u); f /= np.linalg.norm(f)
-  turn(W, 'armL', swing(B - A, A + u * c + f * h - A)); turn(W, 'foreL', swing(W['handL'][0] - W['foreL'][0], tg - W['foreL'][0]))
+  turn(W, 'arm' + s, swing(B - A, A + u * c + f * h - A)); turn(W, 'fore' + s, swing(W['hand' + s][0] - W['fore' + s][0], tg - W['fore' + s][0]))
 MOUTH = np.array([2.2, 1.2, 12.5]); PALM = 5.5          # from the head bone. The hand bone is the wrist, so it stops short of that
 def whistle(t):
   P = sample(idle, t); W = fk(P); k = curve(t, [(0, 0), (.15, 1), (.62, 1), (.95, 0)]); puff = curve(t, [(0, 0), (.16, -9), (.24, 12), (.5, 9), (.9, 0)])
@@ -58,7 +58,43 @@ def whistle(t):
   head = W['head']; m = head[0] + (head[1] * REST['head'][1].inv()).apply(MOUTH); side = np.array([.75, -.6, .25]); reach(W, m + side / np.linalg.norm(side) * PALM, (.8, -.35, .1), k)
   a = W['handL'][0]; f = W['LeftHandMiddle1'][0] - a; turn(W, 'handL', Ro.from_rotvec(swing(f, m - a).as_rotvec() * k)); return local(W, P)
 REST = fk(rest)
-made = {'soak': (lambda t: sample(ult, CUT[0] + t), min(CUT[1], float(max(k[0][-1] for k in ult.values()))) - CUT[0]), 'whistle': (whistle, .95)}
+# ---------- blast, her E: the recoil throws her back with her legs in the air ----------
+# The rules move her (0.29 s for the whole way, the page plays a move 1.25 times as fast after the hit), so the clip stays on the spot. She lands when the slide ends
+TAKE = json.load(open(os.path.join(HERE, 'blowback.json')))
+PLAN = [(0, 0), (.06, 1.2), (.12, 2.2), (.17, 5.5), (.23, 8), (.37, 11.5)]   # second of the move, picture of the take. Then straight into the landing, without the long flight in between
+LAND = [(.37, 30.5), (.47, 33), (.54, 35.5), (.62, 38), (.86, 48)]
+HOP = [(0, 0), (.12, 0), (.23, 1), (.33, .92), (.47, 0), (1, 0)]
+HIGH, KICK, KNEE, BACK = 13, 20, 34, 12                 # how high she goes (her own units, 43 is her hips), in degrees: legs higher, knees straighter, chest further back
+def straight(t, ks): return float(np.interp(t, [k[0] for k in ks], [k[1] for k in ks]))
+NEXT = {f'{a}{s}': f'{b}{s}' for s in 'LR' for a, b in (('arm', 'fore'), ('fore', 'hand'), ('leg', 'shin'), ('shin', 'foot'), ('foot', 'toe'))}
+FIX = {a: swing(REST[b][0] - REST[a][0], np.subtract(TAKE['rest'][b], TAKE['rest'][a])) for a, b in NEXT.items()}   # arms and legs that stand another way in the take
+FIX.update({f'hand{s}': FIX[f'fore{s}'] for s in 'LR'}); FIX.update({f'toe{s}': FIX[f'foot{s}'] for s in 'LR'})
+def picture(f):
+  a = int(min(max(f, 0), len(TAKE['frames']) - 1.001)); k = f - a; A, B = TAKE['frames'][a], TAKE['frames'][a + 1]
+  D = {b: Slerp([0, 1], Ro.from_quat([A['turn'][b], B['turn'][b]]))(k) for b in A['turn']}; at = lambda n: np.array(A[n]) * (1 - k) + np.array(B[n]) * k; return D, at('hips') - (at('footL') + at('footR')) / 2
+hold = sample(clip('attack'), .13); calm = sample(idle, 0); SOLE = min(REST[f'toe{s}'][0][1] for s in 'LR'); LEG = REST['hips'][0][1] / (TAKE['rest']['hips'][1] - TAKE['rest']['footL'][1] + .08)
+def blast(t):
+  D, off = picture(straight(t, PLAN)); m = curve(t, [(.33, 0), (.47, 1)])
+  if m > 0: E, o2 = picture(straight(t, LAND)); D = {b: Slerp([0, 1], Ro.concatenate([D[b], E[b]]))(m) for b in D}; off = off * (1 - m) + o2 * m
+  P = {b: calm[b] for b in order}
+  for b in order:                                        # fingers and grip from her basic attack
+    if 'Hand' in b: P[b] = hold[b]
+  P['pistol'], P['pistoltip'] = hold['pistol'], hold['pistoltip']; W = {}
+  for b in order:
+    p, r, _ = P[b]; w = W.get(par[b]); at = w[0] + w[1].apply(p) if w else REST['hips'][0].copy(); W[b] = (at, D[b] * FIX.get(b, Ro.identity()) * REST[b][1] if b in D and not b.startswith('hand') else w[1] * r)
+  air = curve(t, HOP)
+  for s, q in (('L', 1), ('R', .7)): about(W, 'leg' + s, X, -KICK * air * q); about(W, 'shin' + s, X, -KNEE * air * q)   # one leg a little higher than the other
+  about(W, 'spine1', X, -BACK * air); about(W, 'head', X, BACK * air * .8)
+  aim = curve(t, [(0, .4), (.08, 1), (.5, 1), (.72, .35), (.86, .2)]); reach(W, W['armR'][0] + np.array([5.5, -5, 20.]), (-.8, -.6, 0), aim * curve(t, [(.47, 1), (.6, .5)]), 'R'); barrel = W['pistoltip'][0] - W['pistol'][0]; turn(W, 'handR', Ro.from_rotvec(swing(barrel, np.array([0, .06, 1.])).as_rotvec() * aim))   # the gun looks where she shoots
+  grip = W['handR'][0] + np.array([1.6, -1.2, .6]); reach(W, grip, (.7, -.7, 0), curve(t, [(0, .3), (.08, 1), (.5, 1), (.75, 0)]))   # the other hand holds on too
+  low = min(W[f'toe{s}'][0][1] for s in 'LR')
+  move = np.array([off[0] * LEG * (1 - air), SOLE - low if air <= 0 else max(SOLE - low, rise(t)), off[2] * LEG * (1 - air)])
+  for b in order: W[b] = (W[b][0] + move, W[b][1])
+  L = local(W, P); L['hips'] = (W['hips'][0], W['hips'][1], P['hips'][2]); return L
+RISE = {}                                               # how far her hips drop with both feet on the street, at take off and landing
+def rise(t): u = (t - .12) / .35; return (RISE.get(.12, 0) * (1 - u) + RISE.get(.47, 0) * u) + HIGH * curve(t, HOP)
+for t in (.12, .47): RISE[t] = blast(t)['hips'][0][1] - REST['hips'][0][1]
+made = {'blast': (blast, .86), 'soak': (lambda t: sample(ult, CUT[0] + t), min(CUT[1], float(max(k[0][-1] for k in ult.values()))) - CUT[0]), 'whistle': (whistle, .95)}
 
 # ---------- write it again: everything that is still used, then the new moves ----------
 buf, views, accs, seen = bytearray(), [], [], {}
