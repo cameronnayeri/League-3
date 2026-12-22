@@ -205,8 +205,37 @@ function create(cv) {
      so it is one lumpy cloud and never a pile of balls), low at the edge and fading out there, breathing slowly.
      Thinned round whoever must stay in sight (mCut), so a champion inside still shows. list = outlines, high = how tall in the middle.
      SMOG.col is the color (the mood tints it), SMOG.solid how solid (1 = no see-through), SMOG.size scales the height */
-  const SMOG = { time: { value: 0 }, dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, col: { value: new THREE.Vector3(.88, .89, .91) }, solid: { value: .75 }, size: { value: 1 }, mCut: MU.mCut, rScreen: RU.rScreen };
-  function smog(list, high = 130) {
+  const SMOG = { time: { value: 0 }, dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, col: { value: new THREE.Vector3(.88, .89, .91) }, solid: { value: .75 }, size: { value: 1 }, mCut: MU.mCut, rScreen: RU.rScreen, puffB: { value: 0 }, puffV: { value: .45 }, puffMats: [] };
+  /* solid puffs over the soft cloud: low poly balls with two step shading, see-through as one shape (a depth pass first, so where puffs overlap it does not get darker).
+     kind 'vent' reads SMOG.puffV, anything else SMOG.puffB; 0 hides them */
+  function puffs(list, high, kind) {
+    const P = [], N = [], C = [], near = (p, x, y) => { let d = 1e9, c = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c ? d : -d; };
+    const ball = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(); ball.computeVertexNormals(); const bp = ball.attributes.position.array, bn = ball.attributes.normal.array;
+    const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const blob = (x, y, z, rx, rz, ph) => { for (let i = 0; i < bp.length; i += 3) { P.push(x + bp[i] * rx, y + bp[i + 1] * rx, z + bp[i + 2] * rz); N.push(bn[i] / rx, bn[i + 1] / rx, bn[i + 2] / rz); C.push(x, y, z, ph); } };
+    for (const p of list) { const xs = p.map(v => v[0]), ys = p.map(v => v[1]), S = 95;
+      for (let y = Math.min(...ys) + S / 2; y < Math.max(...ys); y += S * .87) for (let x = Math.min(...xs) + S / 2 + ((Math.round(y / S) & 1) ? S / 2 : 0); x < Math.max(...xs); x += S) {
+        const jx = x + (hash(x, y) - .5) * S * .5, jy = y + (hash(y, x) - .5) * S * .5, d = near(p, jx, jy); if (d < 8) continue;
+        const k = Math.min(1, d / 200), r = (60 + 62 * k) * (.85 + hash(jx, jy) * .3), h = r * (.9 + .45 * k) * high / 130, ph = hash(jy, jx) * 6.283;
+        blob(jx, jy, h * .55, r, h, ph); if (d > 150 && hash(jx + 1, jy) < .55) blob(jx + (hash(jx, 3) - .5) * 40, jy + (hash(3, jy) - .5) * 40, h * 1.25, r * .62, h * .6, ph + 1.7); } }
+    if (!P.length) return [];
+    const geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('cen', new THREE.Float32BufferAttribute(C, 4)); return g; };
+    const U = { ...SMOG, pa: kind === 'vent' ? SMOG.puffV : SMOG.puffB };
+    const vs = `uniform float time, size; attribute vec4 cen; varying vec3 vN; varying float vH;
+        void main() { float b = size * (1. + .045 * sin(time * .8 + cen.w)); vec3 p = cen.xyz + (position - cen.xyz) * b + vec3(sin(time * .27 + cen.w) * 7., cos(time * .23 + cen.w * 1.3) * 7., 0.);
+          vN = normalize(mat3(modelMatrix) * normal); vH = clamp(p.z / 220., 0., 1.); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.); }`;
+    const hole = `if (mCut.w > 0.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; if (length(d * vec2(1., .8)) / mCut.w < .75) discard; }`;
+    const depth = new THREE.ShaderMaterial({ uniforms: U, colorWrite: false, vertexShader: vs, fragmentShader: `uniform vec4 mCut; uniform vec2 rScreen; void main() { ${hole} gl_FragColor = vec4(0.); }` });
+    const look = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, vertexShader: vs,
+      fragmentShader: `uniform float dens, pa; uniform vec3 tint, col; uniform vec4 mCut; uniform vec2 rScreen; varying vec3 vN; varying float vH;
+        void main() { ${hole}
+          float l = dot(normalize(vN), normalize(vec3(-.35, -.55, .8))), tone = l > .5 ? 1. : l > .1 ? .88 : .76;
+          gl_FragColor = vec4(col * tint * tone * mix(.96, 1.05, vH), min(pa * dens, .95));
+          #include <colorspace_fragment>
+        }` });
+    SMOG.puffMats.push([depth, look, U.pa]); depth.visible = look.visible = U.pa.value > .005;
+    return [[geo(), depth, 5.1], [geo(), look, 5.2]].map(([g, mt, ord]) => { const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.renderOrder = ord; MATS.set(g, { flat: mt, lit: mt }); return o; }); }
+  function smog(list, high = 130, kind = 'brush') {
     const P = [], N = [], A = [], ID = [], near = (p, x, y) => { let d = 1e9, c = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c ? d : -d; };
     const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
     list.forEach((p, pi) => { const xs = p.map(v => v[0]), ys = p.map(v => v[1]), x0 = Math.min(...xs) - 30, y0 = Math.min(...ys) - 30, x1 = Math.max(...xs) + 30, y1 = Math.max(...ys) + 30, S = 100, blobs = [];
@@ -235,7 +264,7 @@ function create(cv) {
           gl_FragColor = vec4(col * tint * wrap * (.97 + .06 * soft), min(a, .96));
           #include <colorspace_fragment>
         }` });
-    const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.renderOrder = 5; MATS.set(g, mt); const root = new THREE.Group(); root.add(o); const m = { kind: 'mesh', template: root, tris: P.length / 9, top: 0, pool: [], soft: true }; live.add(m); return m; }
+    const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.renderOrder = 5; MATS.set(g, mt); const root = new THREE.Group(); root.add(o); const pf = puffs(list, high, kind); for (const q of pf) root.add(q); const m = { kind: 'mesh', template: root, tris: P.length / 9 + pf.reduce((t, q) => t + q.geometry.attributes.position.count / 3, 0), top: 0, pool: [], soft: true }; live.add(m); return m; }
   const single = (g, mt, order, z = 0) => { const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.position.z = z; o.renderOrder = order; MATS.set(g, mt); const root = new THREE.Group(); root.add(o); const m = { kind: 'mesh', template: root, tris: 0, top: 0, pool: [], soft: true }; live.add(m); return m; };
   /* a pen for marks on the ground: rings, areas and lines, lying on the street so people and houses stand in front of them.
      begin(unit) once a picture, unit = how big one pixel is in the world. Then a path, circ, wedge, poly or line, and st (a line, width in pixels, dash [on, off]) or fill */
