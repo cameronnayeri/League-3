@@ -108,7 +108,7 @@ Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No import
   - About 1090 triangles for the body, plus 600 for the lens ring when all six are lit (fewer when they are off).
   - Two draw calls, one for the body and one for the lenses. The capsule took seven.
 - **Champions page:** Model pose (As in play, Folded idle, Forward aim, E reach, R sentry) and Lit lenses (As in play, 0 to 6). Both change only the picture.
-  - With E reach on, a red ring shows the arm's 320 and a yellow one E's 340.
+  - With E reach on, a ring shows E's reach.
   - The test layout's side dummies are now Smokey and Snorkel, to compare his size.
 
 ## The refined model (stage 2A.1)
@@ -237,7 +237,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **E, Paddle.**
 - Hold E: where you point is the middle of a 90 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
-- 0.15 s wind up, 0.15 s swing, reach 340, knock 300 straight along the tangent, seen from where they stand.
+- 0.15 s wind up, 0.15 s swing, reach 440 (was 340), knock 300 straight along the tangent, seen from where they stand.
 - **You must see when the head can hurt.** Wind up: head drawn in and cocked back, lenses dark. The moment it can hit, the arm has snapped to full reach, the head and lenses burn warm and the smear starts. All of it ends with the last step that can hit (`svLive` and `svSmear` in `fx/servo.js`). The way he faced before changes nothing.
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
@@ -386,3 +386,15 @@ Only what was picked is left: the refined model with painted shading, recoil B, 
 ### R in motion, a study (2026-12-22)
 
 `public/fx/servo-shot.js`, only in the Workshop. His real shots, from the rules' own event: 850 long, 30 wide (`wide` in the event is half of it). Up to 18 ms Pulse and Breakup are the same picture. Pulse: steady until 52 ms, the white snaps thin, then the cyan closes in six steps from the muzzle to the end, three glints. Breakup: strokes inside run at their own speeds, from about 48 ms white and cyan tear into streaks that run forward and thin out. All gone by 150 ms, the next shot at top speed comes at 400 ms. Q during R keeps its live look.
+
+### R: Hybrid, impacts, Q in R (2026-12-22, a study)
+
+In `public/fx/servo-shot.js`, only in the Workshop. Hybrid: strokes run inside like Breakup, the white is cut off between 53 and 61 ms like Pulse, then the cyan lets go in five pieces, from the muzzle on, gone by 150 ms. Impacts belong to the shot (`q.hits` in `fx/servo.js`): one for each enemy the rules name, never two. A small flash where it goes in, a forked tongue and fragments out of their back, a sliver that stays until 240 ms. Q in R: light is drawn into the muzzle while it waits, then a beam as wide as what hurts (40, and 14 more for each lens) with a strand for every lens, all running together into one core. Between the strands it is see-through, so enemies stay visible.
+
+### E: the arm slides out (2026-12-22)
+
+`eReach` is the only number: 440, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends. Timing is unchanged.
+
+### W: hot metal (2026-12-22)
+
+The beam and the spot where it bites are drawings in `public/fx/servo-heat.js`, the street is `tar.js` with `warm` 1: white, orange along the cut, red in the cracks, black after about a second (`cool`), a little red left in the cracks (`resid`). At the end it dries dull, then a dark red line eats it up in the last quarter second. The old look is `Vfx.SV.W.look = 'cyan'` with `warm` 0, kept to compare until Omie chooses.

@@ -14,7 +14,7 @@ function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k
   if (live(ot)) { svTake(sa, ot); return ot; }
   if (live(sa.tgt) && env.NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
   if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = env.NOW; } sa.tgt = null; return null; }
-function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
+function stub(u, x, y, z, s, look, scale, items) { svTarOf(); if (ServoRay.STUDY.motion && !svReady) { svReady = true; VX.prepare([ServoShot.art, ServoShot.hit, ServoShot.gather]); } let act = null;
   const lit = u.servoLit != null ? u.servoLit : u.em || 0, dt = s.svT == null ? 0 : env.NOW - s.svT; s.svT = env.NOW;
   let face = s.face, pose, r, dbg = null;
   if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.POSES[u.servoPose || (u.sen > 0 ? 'r' : 'idle')] }; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
@@ -179,6 +179,7 @@ function svRAfter() { const X = RV(), C = RP(); if (Timeline.hold != null && svL
     if (lit > .02 && last) { const p = lit * X.light * (q.emp ? 1.6 : 1), H = q.P, far = [(H[0] + q.E[0]) / 2, (H[1] + q.E[1]) / 2]; q.s.rLit = p; env.light({ x: H[0], y: H[1], z: 70, r: q.emp ? 340 : 270, color: C.light, power: 1.25 * p }); env.light({ x: far[0], y: far[1], z: 60, r: 330, color: C.light, power: 1 * p }); } } }
 /* R's moving study (fx/servo-shot.js): his own real shots with another look, only in the Workshop. The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
    The first picture of a shot is always its strongest moment, however slowly the game runs */
+let svReady = false; // the study's drawings are made ready when it is switched on, not for everyone
 const svMoving = u => ServoRay.STUDY.motion && !ServoRay.STUDY.on && u.id === ServoRay.STUDY.id ? ServoRay.STUDY.motion : '';
 let svLast = null; // the last shot, so the Workshop can hold any moment of it
 /* somebody it went through, once each: the rules name everyone they hit, the target first */

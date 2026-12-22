@@ -32,4 +32,5 @@ void main() { px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p = vec
   float o = edge(d + 2.0) * 0.7; vec3 hot = mix(cRed, cDeep, edge(d - 0.8)); hot = mix(hot, cOrange, edge(d - 2.0)); hot = mix(hot, cGold, edge(d - 4.2)); hot = mix(hot, cWhite * 1.35, edge(max(d - 7.0, pool - 6.0)));
   cover = max(o, edge(d)); c = c * (1.0 - cover) + mix(cInk, hot, edge(d)) * cover; gl_FragColor = vec4(c, cover); }`;
 const beam = { paint: BEAM, inks: INKS, nums: { uT: 0, uL: 100, uSeed: 1, uStart: 0, uPower: 1 } }, bite = { paint: BITE, inks: INKS, nums: { uT: 0, uSeed: 1, uStart: 0, uPower: 1 } };
+(window.DRAWINGS ||= []).push(beam, bite); // made ready while the page loads, see warm() in vfx.js
 return { LONG, HALF, INKS, beam, beamSheet, bite, biteSheet }; })();
