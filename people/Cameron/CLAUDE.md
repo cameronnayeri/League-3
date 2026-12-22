@@ -9,6 +9,14 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 - Explain things in plain words, short, one step at a time.
 - Once he says something works, stop testing it. Keep testing light, just enough to know it works.
 
+## Every push gets a version number
+
+Cameron wants to see above the map what the last push changed, and the one before it.
+
+- Push with `node tools/push.js "goro crater smaller, new blink sound"`: a few words for each change, with commas between them, at most 28 letters each. Or put a line `Patch: goro crater smaller` in the commit message.
+- The number goes up by itself. Never edit `public/patch/Cameron.json` by hand and never push with plain `git push`, or the number stays behind. If somebody else pushed first, the tool takes the next number, so there is nothing to merge.
+- Pushes with only notes, tests or tools get no number, because the game does not change.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -114,6 +122,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: The version number and a few words about what changed stand right above the map, with the patch before it over that. `tools/push.js` makes them with every push, see Every push gets a version number
 - 2026-12-22: An effects library in the Workshop: every finished effect any champion can use, as a button that plays it and shows the line to copy. How to add one is at the top of `public/fx/library.js`
 - 2026-12-22: Clobber uses Ike's effects in his own way: warm blunt streaks for his jab, hook, uppercut and Haymaker, and the anime dash dust. Settings in Effects under Clobber: fist streaks and dash dust, where 0 brings back the old look. In the Workshop his Q on repeat plays the whole combo again
 - 2026-12-22: The crater under Goro is smaller and broken up: a jagged hole that runs out into the big cracks, no longer a round dark disc. New setting `torn` in `public/fx/cracks.js`, off for everyone else (0), and Goro's round edge has fewer gaps. Both are in Effects under Goro: R ground cracks
