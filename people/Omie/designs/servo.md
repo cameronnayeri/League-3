@@ -413,8 +413,8 @@ He shoots somebody, drives away from them, and his arm stays on them: up to 125 
 - A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 475.
 - Only his own driving counts, and only the part of it that makes the distance to them bigger. Up to 53 degrees off straight back all of that part counts (straight 1, 45 degrees 0.71), then it fades: 60 degrees 0.37, from 72 degrees nothing.
 - It counts for as long as the lock lives, also when they are a little out of reach.
-- Driving toward them takes it back, one for one. Closing a gap from out of reach costs half: at the full price the edge would run away as fast as he drives, for free one retreat would last a whole chase.
-- Driving back with the 125 already full is remembered (`lkO`), so driving that bit in again costs nothing. Nothing is ever owed.
+- Driving toward them takes it back, one for one. Closing a gap from out of reach costs half: at the full price the edge would run away as fast as he drives, for free one retreat would last a whole chase. The other half he owes, but never more than 25 units (`OWE`), and drives back first: enough that clicking in and out quickly gains little, too little to feel after a chase.
+- Driving back with the 125 already full is remembered (`lkO`), so driving that bit in again costs nothing.
 - What they do never earns anything. Shooting them again keeps it and adds nothing.
 
 **An attack order when they are out of reach.** For the one he holds he drives in only as late as he has to, so that he is in reach when the next shot is ready (`late`). Before, he drove in at once, also while the shot still loaded, and lost the reach he had. He counts in how fast they run from him, and goes after somebody quick at once. With half of the 0.75 s gone he goes in whatever happens, or the lock would run out while he waits. For anybody else he drives in at once, as every champion does.
@@ -431,7 +431,7 @@ He shoots somebody, drives away from them, and his arm stays on them: up to 125 
 | W, E, R start or end | Nothing. Driving during them counts as always |
 | Minions and camps | Can be locked onto, the same rules |
 | Towers and buildings | Never, and shooting one ends the lock |
-| Attack and move | Takes the one nearest to the cursor. If that one is out of reach: the one he holds, or else the nearest one he can shoot from where he stands |
+| Attack and move | Takes the one nearest to the cursor. If that one is out of reach and not the one he holds: the one he holds, or else the nearest one he can shoot from where he stands |
 | He dies, or it is switched off | Ends at once |
 
 One tolerance everywhere, 2 units (`GIVE`), for shooting and for keeping the lock. He often stands exactly on the edge, and there a rounded number from the server was enough to send him driving in.
@@ -451,7 +451,7 @@ The arc is brightest in the second case. Red and the older pale ring can still b
 
 **What felt wrong before, and why the rules changed**
 
-- After a chase, driving back earned nothing. Closing a gap left a hidden debt of 32 after half a second and 251 after three, and it had to be driven back first. With the debt gone, dances gain about as much as before.
+- After a chase, driving back earned nothing. Closing a gap left a hidden debt of 32 after half a second and 251 after three, and it had to be driven back first. Now it is 25 at most. With no debt at all, clicking back and in every 0.1 s while they walked off gave the full 125. Now that gives 30.
 - One unit out of reach also earned nothing.
 - An attack order a little too far away drove in while the shot still loaded.
 - More than 61 degrees to the side fell from half to nothing in one step.
@@ -460,6 +460,8 @@ The arc is brightest in the second case. Red and the older pale ring can still b
 
 - The angle rule is still needed. Without it two who both dance from side to side for 10 s hand him about 30 on average and up to 125. Now it is 8 on average at 300 units apart and nothing from 500.
 - Standing in range keeps the lock for as long as he likes. Left as it is: it never grows, it is for one target only, and shooting anything else, a last hit too, ends it. If playtests say otherwise, end it some seconds after his last shot at them.
+- Slower dances of 0.2 to 0.5 s each way, with an enemy who walks off, still give up to about 70 more than he drove back.
+- When he backs off from somebody who stands still and clicks attack only briefly from too far, he waits instead of creeping in. That costs some shots (17 instead of 21 in 24 s at 1.5 a second). `late` in `champs.js` decides: `pGrace / 2` is how long he may wait at most, a larger share taken off means less waiting.
 - Driving 130 in and 130 back gives the full 125 at the same place. He has to go close first, that is the price.
 - The Workshop, under Servo, reads out what he has earned, what this moment earns, the real distance, how far he reaches and whether an attack can start.
 
