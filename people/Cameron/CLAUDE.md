@@ -114,6 +114,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Goro's crater is a little smaller now that it is one dark hollow without the brick shapes
 - 2026-12-22: The crater where Goro lands is bigger than Clobber's, so it shows around his body. Its size and how complete the round edge is are in Effects under Goro: R ground cracks
 - 2026-12-22: Dash dust has anime shapes after Cameron's pictures: sharp wedges kicked back (`tuft`) and smoke that drags out thin and curls up into a big head (`billow`), flat colors, uneven, gone by being eaten away. `dashDust` uses them for everyone. The round puffs (`dust`, `dustBurst`) are kept as they were for vents and smog. Blood stains only fade now, their shape stays still
 - 2026-12-22: Ike's full mark is popped by his Q or by any backstab (basic attack, Q, R or katana). A katana attack that is not a backstab no longer pops it
