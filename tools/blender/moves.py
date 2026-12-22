@@ -70,7 +70,7 @@ def add_bones(rig, list_):                           # (name, parent, place in t
   bpy.ops.object.select_all(action='DESELECT'); rig.select_set(True); bpy.context.view_layer.objects.active = rig
   bpy.ops.object.mode_set(mode='EDIT'); Wi = rig.matrix_world.inverted(); up = (Wi.to_3x3() @ Vector((0, 0, 4)))
   for n, p, at in list_:
-    b = rig.data.edit_bones.new(n); b.head = Wi @ at; b.tail = b.head + up; b.parent = rig.data.edit_bones[p]; b.use_deform = True
+    b = rig.data.edit_bones.new(n); b.head = Wi @ at; b.tail = b.head + up; b.parent = rig.data.edit_bones[p] if p else None; b.use_deform = True
   bpy.ops.object.mode_set(mode='OBJECT')
 def paint(name, col):
   m = bpy.data.materials.new(name); m.use_nodes = True; h = col.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]

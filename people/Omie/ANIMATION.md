@@ -4,6 +4,11 @@ You are given a rigged low poly character and a few Mixamo clips. The goal is on
 
 Working example in this repo: `tools/blender/prep.py` (the build), `tools/blender/moves.py` (everything below), `tools/blender/tune/eon.json` (one character's numbers), `cloth()` in `public/gfx.js` (the scarf).
 
+## Two ways to move a humanoid
+
+- **Clips in the .glb** (this file, Eon): fine for a body with nothing heavy in its hands.
+- **Poses solved while playing** (`public/human.js`, Beebo, our standard from now on for new humanoids): the same kind of key poses, kept in `public/moves/<name>.json`, but blended as poses and solved in every picture. Hands stay on a weapon and feet stay planted through every blend, timing follows the real rules, and every number is a live slider in the Workshop. What it needs is in `designs/beebo.md`.
+
 ## The main idea
 
 1. Never edit by hand and never edit the output. Source files + one JSON file of numbers + a script = the .glb. Every note from the person becomes a number change and a rebuild.

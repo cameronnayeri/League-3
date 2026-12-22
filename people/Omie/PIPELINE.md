@@ -32,6 +32,7 @@ Use `designs/eon/model.png` for proportions and level of detail, not for colours
 - `moves`: key poses. `events`: the second in a move when the shot leaves or the blink happens.
 
 - `looks`, `parts`, `rigid`, `eyes`: for one piece models such as Beebo, built with `--look <name>`. `paint` in a look is shading for each part. See `designs/beebo.md` and the top of `tools/blender/parts.py`.
+- `gear` in a look: things the character carries, on their own bones (bat, satchel, strap). See the top of `tools/blender/gear.py`.
 
 ## What stays off GitHub
 

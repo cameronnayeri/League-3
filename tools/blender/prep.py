@@ -126,6 +126,7 @@ if a.look:
   img = parts.clean(body, part, T['parts'], base, parts.picture(beside(T['lines'])), T['clean'], a.name) if T.get('clean') else bpy.data.images.load(beside(T['picture']))
   parts.paint(body, img, json.dumps({'smooth': T.get('smooth', 0), **T['paint']}) if T.get('paint') else None, a.name, T.get('smooth'))
   if T.get('eyes'): parts.eyes(rig, body, part, kind.index(T['eyes']['on']), T['eyes'])
+  if T.get('gear'): import gear; gear.make(rig, body, part, {kind.index(n) for n in T['gear']['skip']}, T['gear'], json.dumps({'smooth': T.get('smooth', 0), **T['paint']}))
 
 # 3. triangle budget. Where triangles go matters more than how many, and with flat colour they only shape the outline.
 # So the head and hair keep the most, then the hands, and the body the rest. Each region is cut on its own,
@@ -246,7 +247,7 @@ for img in bpy.data.images:
 out = os.path.join(OUT, a.name + '.glb')
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=not a.look, export_yup=True, export_image_format='JPEG' if a.tex > 512 and not T.get('png') else 'AUTO', export_image_quality=92,
-  **({'export_attributes': True, 'export_extras': True, 'export_morph': True} if a.look else {}))  # small pixel pictures stay PNG, so every pixel stays crisp
+  **({'export_attributes': True, 'export_extras': True, 'export_morph': True, 'export_vertex_color': 'ACTIVE'} if a.look else {}))  # small pixel pictures stay PNG, so every pixel stays crisp
 clips = sorted({t.name for t in (rig.animation_data.nla_tracks if rig and rig.animation_data else [])})
 info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'events': T.get('events', {}), 'note': a.note }
 if a.look: info.update({ 'of': key, 'title': T.get('title', key), 'look': a.look, 'about': T.get('about', ''), 'faces': (T.get('eyes') or {}).get('faces', {}), 'shapes': list((T.get('eyes') or {}).get('shapes', {})), 'tris': sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), **note })
