@@ -34,6 +34,11 @@ t.s({k:'q',x:0,y:Y});t.go(.05);ok('letting go shows him',seen())}
 /* a full mark: his Q or any backstab pops it, a katana attack alone does not */
 {const full=(f,e)=>{const t=near(f);t.d.ike={by:t.u,n:3,left:6};if(e){t.u.ikK=3;t.u.ikKT=6}one(t);return t};let t=full(-1,1);ok('a katana attack from the front leaves a full mark',!t.ev.includes('show:ikepop')&&t.d.ike);t=full(1,1);ok('a katana attack that backstabs pops it',t.ev.includes('show:ikepop')&&!t.d.ike);t=full(1,0);ok('so does a backstab with a basic attack',t.ev.includes('show:ikepop'));t=full(-1,0);ok('a basic attack from the front does not',!t.ev.includes('show:ikepop'))}
 
+/* Q adds to the mark by its charge, and the Q that fills it does not pop it */
+{const q=(s,n)=>{const t=mk();t.u.x=t.u.px=-180;t.d.fx=-1;t.d.fy=0;if(n)t.d.ike={by:t.u,n,left:6};t.go(.05);t.s({k:'q',x:0,y:Y});t.go(s);t.s({k:'q',x:0,y:Y});t.go(.4);return t},n=t=>t.d.ike?t.d.ike.n:0,p=t=>t.ev.includes('show:ikepop');
+let t=q(.1);ok('a quick Q adds one hit',n(t)===1,n(t));t=q(.6);ok('from half charge it adds two',n(t)===2,n(t));t=q(1.05);ok('a full charge adds all three, and does not pop them',n(t)===3&&!p(t)&&t.ev.includes('show:ikemark'),n(t));t=q(.1,2);ok('a quick Q can be the third hit',n(t)===3&&!p(t),n(t));t=q(1.05,1);ok('never more than three',n(t)===3&&!p(t),n(t));t=q(.1,3);ok('a full mark is popped and starts over',!t.d.ike&&p(t));
+t=near(-1);t.s({k:'q',x:600,y:Y});t.go(1.05);t.s({k:'q',x:600,y:Y});t.go(.6);ok('a full charge that lands behind with a backstab pops it',p(t)&&t.ev.includes('show:ikewstab')&&!t.d.ike)}
+
 /* the Level 18 button */
 {const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}
 

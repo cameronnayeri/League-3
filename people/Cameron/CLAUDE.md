@@ -122,6 +122,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Ike's Q adds to his passive: 1 hit, 2 from half charge and all 3 at full charge. If the mark was already full, Q pops it like before. The Q that fills it does not pop it, the next Q or a backstab does (a note in `release` in his block in `public/champs.js` says how to switch that)
 - 2026-12-22: Ike's marks round a target always lie on top of everything else on the street: blood, cracks, craters, oil, fire and rings. Champions still stand in front of them (`order: 8` on the surface `signs` in `public/blade.js`)
 - 2026-12-22: Ike's marks on a target: Cameron picked the white and red crescent, now smaller and only the curve, without the thorn or the diamond that flew off. The other two looks (black ink, ring of claws) are in git at e55a897. They are in the effects library
 - 2026-12-22: Ike's 3 hit passive and backstab are marks on the street round the target now (`footSigns()` in `public/fx/blades.js`): one slash per hit, silver until the third turns them red, and a mark on their back that grows until the backstab is ready. The pips and the yellow arc are gone
