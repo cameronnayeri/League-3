@@ -397,10 +397,10 @@ In `public/fx/servo-shot.js`, only in the Workshop. Hybrid: strokes run inside l
 
 ### W: the cutting laser (2026-12-22)
 
-One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A thin white filament with a little amber round it, a small glow in the mouth, one blinding point where it bites. Nothing has a step in brightness except the filament, so nothing looks like a tube. The amber covers a little of what is behind it: light that is only added turns pink on the blue street.
+One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A thin white filament with a little amber round it, a small glow in the mouth, one white hot point where it bites, drawn out along the way it runs: the brightest thing of the ability. Nothing has a step in brightness except the filament, so nothing looks like a tube. The amber covers a little of what is behind it: light that is only added turns pink on the blue street.
 
-- **The cut** is the tar's (`tar.js`, `cut: 1` for a strip): a narrow seam goes white, gold, orange, while the tar beside it is black with glowing cracks from the start. How wide: `seam`. From about 0.6 of `cool` on it is the same picture as before, and the outline, timing and duration never changed.
-- **Sparks and hot fragments**: `svSparks` in `fx/servo.js`. Every one is worked out from the cast alone (seed, when the laser passed, how long ago), nothing is kept. So everyone sees the same ones, and pause and slow motion hold. How many a second: `Vfx.SV.W.sparkN`.
+- **The cut** is the tar's (`tar.js`, `cut: 1` for a strip): a narrow seam is white only right behind the laser, orange within 0.2 s, then breaks into pieces, from the start of the cut toward its end. The tar beside it is black with thin glowing cracks from the start, and all of it cools sooner than with the look before. How wide: `seam`. The outline, timing and duration never changed.
+- **Sparks and hot fragments**: `svSparks` in `fx/servo.js`. Every one is worked out from the cast alone (seed, when the laser passed, how long ago), nothing is kept. They fly up and the way it cuts, almost as fast as the laser runs: thrown back they would be left behind in one picture. So everyone sees the same ones, and pause and slow motion hold. How many a second: `Vfx.SV.W.sparkN`.
 - **Light on him**: `svMouth`, short and in front of the lenses. The light where it bites: `cutLight`.
 - The look before is behind `ServoLook` `laser` `'old'`. The cyan look before that is gone.
 - The heat sliders in the Workshop work for both. How wide the cut is shows only for the new one.
