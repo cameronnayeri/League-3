@@ -12,13 +12,14 @@ import * as THREE from 'three';
 export const SLOTS = 24;
 /* what each stuff does. tint: how much its light takes its own colour (metal 1, paint and glass 0). spec: how strong the light is. thin, wide: the band along the grain and across it, small is sharp. sky: how much it mirrors. bevel: how much the narrow faces light up. bow: how far its flat faces bend, for a soft run of light over them. deep: how dark its shadow side is */
 export const STUFF = {
-  satin:    { tint: .92, spec: 1.25, thin: .042, wide: .62, sky: .26, bevel: .30, bow: .10, deep: .52 }, // machined, for the arm
-  brushed:  { tint: .88, spec: 1.0, thin: .052, wide: .70, sky: .22, bevel: .28, bow: .14, deep: .54 }, // softer and wider, for a housing
+  satin:    { tint: .92, spec: 1.25, thin: .042, wide: .62, sky: .26, bevel: .32, bow: .10, deep: .45 }, // machined, for the arm
+  brushed:  { tint: .88, spec: 1.0, thin: .052, wide: .70, sky: .22, bevel: .32, bow: .14, deep: .48 }, // softer and wider, for a housing
   polished: { tint: .30, spec: 1.2, thin: .030, wide: .45, sky: .50, bevel: .25, bow: .08, deep: .50 }, // bare steel rods and sleeves
   gun:      { tint: .35, spec: .26, thin: .045, wide: .40, sky: .15, bevel: .15, bow: .10, deep: .50 }, // gunmetal joints
   graphite: { tint: .20, spec: .10, thin: .05, wide: .50, sky: .09, bevel: .12, bow: .06, deep: .62 },
-  paint:    { tint: .12, spec: .42, thin: .040, wide: .32, sky: .07, bevel: .16, bow: .10, deep: .62 }, // a coat of paint: a small light, hardly a mirror
-  rubber:   { tint: .00, spec: .03, thin: .05, wide: .60, sky: .04, bevel: .04, bow: .00, deep: .62 },
+  enamel:   { tint: .12, spec: .42, thin: .040, wide: .32, sky: .12, bevel: .20, bow: .10, deep: .58 }, // glossy paint over metal, for a painted arm: a small light that still travels
+  paint:    { tint: .00, spec: .00, thin: .040, wide: .32, sky: .03, bevel: .07, bow: .00, deep: .60 }, // a flat coat, for a hull: light side, dark side, nothing that moves
+  rubber:   { tint: .00, spec: .00, thin: .05, wide: .60, sky: .04, bevel: .34, bow: .00, deep: .72 }, // the edge of the tread is lighter, or tire and ink line are one black blob
   glass:    { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 }, // its own colour as it is, with a window mirrored in it (below)
   glow:     { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 }, // nothing at all: a light
 };
@@ -46,12 +47,14 @@ const FS = `#include <color_fragment>
   if (vMetalB.z < 0.) { // glass: its own light stays as bright as it was. A window is mirrored in it high on the left, it slides as he turns; glass that is off is darker toward its rim, with a faint light low on it
     vec3 o = vMetalO, e = vec3(-.55, -.15, .9); e = normalize(e - n * dot(e, n)); vec3 p = e * .72 - (V - n * dot(V, n)) * .16, q = o - p; float lum = dot(c, vec3(.3333)), off = 1. - smoothstep(.05, .35, lum);
     float w = (1. - smoothstep(.09, .15, abs(dot(q, e)))) * (1. - smoothstep(.26, .36, abs(dot(q, cross(n, e))))), lo = smoothstep(.62, .95, length(o)) * smoothstep(.55, .95, -dot(normalize(o + 1e-4), e));
-    diffuseColor.rgb = c * (1. - .35 * off * smoothstep(.3, 1., length(o))) + vec3(.80, .93, 1.) * (w * mix(.50, .26, off) + lo * .07 * off); }
+    diffuseColor.rgb = c * (1. - .35 * off * smoothstep(.3, 1., length(o))) + vec3(.80, .93, 1.) * (w * mix(.50, .26, off) + lo * .07 * off) + off * smoothstep(.02, .05, c.b) * vec3(.025, .155, .17) * (.45 + .75 * smoothstep(.95, .1, length(o + e * .25))); } // glass that is off keeps a little teal deep inside, far weaker than one that is on
   else if (vMetalB.w < 1.) {
     n = normalize(n + (vMetalO - n * dot(vMetalO, n)) * vMetalB.z); vec3 g = normalize(vMetalG), pure = c / max(.001, max(c.r, max(c.g, c.b))), own = mix(vec3(1.), pow(pure, vec3(.62)), vMetalA.x); // .62: gold shines yellow, not orange
     vec3 L = normalize(vec3(-150., 60., 400.) - at);
     float t = smoothstep(-.30, .95, dot(n, L));
     vec3 shade = vMetalB.w * mix(vec3(.97, .98, 1.03), pure, min(.45, .42 * vMetalA.x + .12)), body = c * mix(shade, vec3(1.08, 1.05, 1.), t);
+    /* so an arm is never one flat tone, wherever the bands are: every piece of metal runs from dark at its near end to light at its far one, and its underside is darker and cooler */
+    float made = smoothstep(.10, .24, vMetalB.x), under = 1. - smoothstep(-.35, .55, n.z); body *= (1. + .15 * made * clamp(dot(vMetalO, g), -1., 1.)) * mix(vec3(1.), vec3(.74, .78, .87), under * made) * (1. + 1.4 * vMetalE * vMetalB.y);
     /* the bands: a row of long soft boxes hangs over him, so there is always one on the arm and the next comes in as it leaves. Thin along the grain, wide across it. The one in the middle is the strongest */
     vec3 h = normalize(L + V), s = normalize(cross(g, n) + 1e-4); float u = dot(g, h), nh = max(0., dot(n, h)), wd = vMetalA.z, across = dot(s, h) / vMetalA.w;
     float cell = abs(fract(u / .18 + .5) - .5) * .18, band = (1. - smoothstep(wd * .55, wd * 1.3, cell)) * (1. - .5 * min(1., abs(u) * 1.5)) * exp(-across * across) * smoothstep(.35, .85, nh), narrow = vMetalE * vMetalB.y * smoothstep(.5, .95, nh) * smoothstep(-.1, .5, n.z);

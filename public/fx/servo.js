@@ -25,7 +25,7 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
     const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: st ? st.aim : t ? aimAt(t) : null, lit, every, sen: st ? 1 : u.sen || 0, t: env.NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose });
-  s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
+  s.rig = r; r.hull = [x, y, face]; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
@@ -339,6 +339,15 @@ function svAfter() { const X = Vfx.SV; svWAfter(); if (svRs.length) svRAfter();
     for (const q of h.sh) { const t = at - q.at; if (t < 0) continue; const c = Math.cos(q.a), sn = Math.sin(q.a), vx = (bx * c - by * sn) * q.v, vy = (bx * sn + by * c) * q.v, go = (1 - Math.exp(-X.fragDrag * t)) / X.fragDrag, sh = 1 - Math.min(1, Math.max(0, (at - X.fragShrink) / (X.hitTime - X.fragShrink)));
       if (sh > 0) VX.servo('shard', { pal: h.pal, x: h.P[0] + vx * go, y: h.P[1] + vy * go, z: h.P[2] + q.up * go, dx: vx, dy: vy, dz: q.up * .3, k: 1 - sh, len: q.len * (.55 + .45 * sh), wide: q.wide * sh ** .5 }); } } }
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
+/* his shadow, on the street under everybody. The plain disc everyone gets hides under his hull, so his has his own shape: the hull, a darker patch under each tire, and the arm. Moved a little to the lower right, away from the light on him.
+   From the rig of the picture before, moved to where he is now. k: 1 on the ground, less when he is thrown up. False: he has not been drawn yet, or wears the old paint */
+function svShade(p, u, x, y, k) { const s = state(u), r = s && s.rig, h = r && r.hull; if (!h || ServoLook.get('material') === 'old') return false;
+  const c = Math.cos(h[2]), n = Math.sin(h[2]), at = (a, b, dx, dy) => [x + (a * c - b * n) * k + dx, y + (a * n + b * c) * k + dy], cut = (a, b, w, l, q, dx, dy) => p.poly([[-w + q, -l], [w - q, -l], [w, -l + q], [w, l - q], [w - q, l], [-w + q, l], [-w, l - q], [-w, -l + q]].map(v => at(a + v[0], b + v[1], dx, dy))), ink = '#070817';
+  cut(0, 0, 90, 90, 26, 13, -15); p.fill(ink, .2 * k); cut(0, 0, 76, 80, 18, 7, -9); p.fill(ink, .34 * k); // a soft edge, then the dark
+  for (const a of [-62, 62]) for (const b of [-44, 44]) { cut(a, b, 19, 31, 8, 5, -8); p.fill(ink, .4 * k); }
+  const J = [[x, y, 90], r.elbow, r.wrist, r.muzzle].map((q, i) => i ? [q[0] - h[0] + x + q[2] * .1, q[1] - h[1] + y - q[2] * .12] : [x + 9, y - 11]), W = [19, 17, 20]; // the arm: one strip for each link, and a round one for the head
+  for (let i = 0; i < 3; i++) { const [a, b] = [J[i], J[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 4) continue; if (i === 2) { p.circ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 41, 14); p.fill(ink, .2 * k); continue; } const m = W[i], e = W[i + 1], px = -dy / l, py = dx / l; p.poly([[a[0] + px * m, a[1] + py * m], [b[0] + px * e, b[1] + py * e], [b[0] - px * e, b[1] - py * e], [a[0] - px * m, a[1] - py * m]]); p.fill(ink, .2 * k); }
+  return true; }
 function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill(l.c || '#55f5ff', l.a * a); } }
 
-return { svTar, svTrisTo, svLog, stub, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svFire, svEndQ, svEnd, svW }; };
+return { svTar, svTrisTo, svLog, stub, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svShade, svFire, svEndQ, svEnd, svW }; };
