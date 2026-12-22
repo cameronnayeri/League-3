@@ -72,6 +72,8 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Numbers belong in `TUNE`** in `engine.js`, so they show up as live sliders. Each match has its own copy, so one room never changes another.
 - **Numbers on ability cards** are in `tips.js`, separate from the engine. `npm test tipcheck` compares them.
 - **Effects run on the game's clock** (`env.NOW`, or `NOW` in `world.js`), never `performance.now()`, so slow motion and pause reach them.
+- **Speed:** measure it in a real browser window, in Firefox as well as Chrome, with hardware acceleration on. Without it the game crawls. The counter at the top right shows frames per second (Settings turns it off). Hidden meshes cost nothing, so hide spare effects. A new effect shader in `vfx.js` goes in `warm()` too, or the game freezes the first time it shows.
+- **Things that fly** in `public/fx/` move with `fly()` in `kit.js`.
 - **New files in `public/`** must be added to the list at the top of `server.js` and to the scripts in `page.html`.
 
 ## Menus
