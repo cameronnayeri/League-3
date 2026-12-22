@@ -1,6 +1,6 @@
 # Renderer and effects: assessment and plan
 
-2026-12-21. Investigation only, no production code changed. First consumer: Servo's new W (a laser that melts a strip of street into reflective tar).
+2026-12-21, before the clean up of the same day: `retro()` is called `mooded()` now, the retro look, lit mode and shadows are gone, and the effects of each champion moved from `world.js` to `public/fx/`. Investigation only, no production code changed. First consumer: Servo's new W (a laser that melts a strip of street into reflective tar).
 
 Every claim is marked by how we know it: **[code]** read in the repo, **[measured]** timed, **[spike]** tried in a throwaway test that patched scripts in the browser and never touched the repo, **[estimate]** judgement.
 

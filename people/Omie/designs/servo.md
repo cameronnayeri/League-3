@@ -333,3 +333,7 @@ Drawing only. The rules are unchanged: 0.35 s charge (`servowc`), release (`serv
 - **Replaced**: the stand-in orb and the ring on hit.
 - **Q's volley**: at 4 to 6 emitters each round's soft glow is 18 percent lower (`qGlow`), cores, paths, timing and impact unchanged.
 - **Workshop**: Electric shot: hits a champion; misses, field at full range; through minions to a champion; charge interrupted; E knocks a champion into the field.
+
+## Cleaned up (2026-12-21)
+
+Only what was picked is left: the refined model with painted shading, recoil B, and the ground reticle. Models A and B, recoils A, C and B snap, and the other lock-on looks are gone (they are in git before `8154fb1`). His effects are in `public/fx/servo.js`.

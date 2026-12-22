@@ -103,22 +103,25 @@ function mooded(m, mood = 1, cut = 0, add = 0) { if (DONE.has(m)) return m; DONE
 
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft;
-void main() { vec2 at = gl_FragCoord.xy * px; float c = texture2D(ids, at).r, best = 99.; bool near = false;
-  for (int i = 0; i < 14; i++) { float a = float(i) * .4488, q = texture2D(ids, at + vec2(cos(a), sin(a)) * (i % 2 == 0 ? wid : wid * .55) * px).r; if (abs(q - c) > .002) { near = true; break; } }
+const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform vec2 who;
+float id(vec2 p) { return dot(texture2D(ids, p).rg, who); } // who: the inked things (red) or the highlighted ones (green)
+void main() { vec2 at = gl_FragCoord.xy * px; float c = id(at), best = 99.; bool near = false;
+  for (int i = 0; i < 14; i++) { float a = float(i) * .4488, q = id(at + vec2(cos(a), sin(a)) * (i % 2 == 0 ? wid : wid * .55) * px); if (abs(q - c) > .002) { near = true; break; } }
   if (!near) discard; // most of the picture ends here, after a few looks instead of 144
   for (int i = 0; i < 16; i++) { float a = float(i) * .3927; vec2 d = vec2(cos(a), sin(a));
-    for (int j = 1; j <= 5; j++) { float r = wid * float(j) / 5.; float q = texture2D(ids, at + d * r * px).r; if (q > .002 && abs(q - c) > .002) { best = min(best, r); break; } } }
+    for (int j = 1; j <= 5; j++) { float r = wid * float(j) / 5.; float q = id(at + d * r * px); if (q > .002 && abs(q - c) > .002) { best = min(best, r); break; } } }
   float a = soft > 0. ? soft * pow(clamp(1. - best / wid, 0., 1.), 1.6) : clamp(wid + .75 - best, 0., 1.); if (a <= 0.) discard; gl_FragColor = vec4(ink, a); }`; // soft: a glow fading out over wid instead of a hard line
 
 function create(cv) {
   let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' }); } catch { return null; }
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 10, 60000); camera.up.set(0, 0, 1);
+  scene.matrixWorldAutoUpdate = false; // frame() does it, once a picture and only for what is drawn. three.js would do all of it for every pass, also the hundreds of spare copies that are hidden
   const live = new Set(), MATS = new WeakMap(), SRC = new WeakMap(); // every model made; materials kept by shape, since cloning copies userData as plain data
-  const ids = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }), idMats = new Map(), black = mooded(new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }), -1), blackCut = mooded(new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }), -1, 1);
-  const idMat = n => { if (!idMats.has(n)) { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(n / 255, 0, 0, THREE.LinearSRGBColorSpace); idMats.set(n, mooded(m, -1)); } return idMats.get(n); };
-  const inkMat = new THREE.ShaderMaterial({ uniforms: { ids: { value: ids.texture }, px: { value: new THREE.Vector2() }, wid: { value: 2 }, ink: { value: new THREE.Vector3() }, soft: { value: 0 } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthTest: false, depthWrite: false });
+  const ids = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }), idMats = new Map(), flat = (r, g, cut) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r / 255, g / 255, 0, THREE.LinearSRGBColorSpace); return cut ? mooded(m, -1, 1) : mooded(m, -1); };
+  /* red says which inked thing it is, green which highlighted one, black neither. A mesh with bones never shares one with a mesh without: three.js would look its shader up again at every switch */
+  const idMat = (n, h, cut, me) => { const k = n + h * 256 + (cut ? 65536 : 0) + (me.isSkinnedMesh ? 131072 : 0); let m = idMats.get(k); if (!m) idMats.set(k, m = flat(n, h, cut)); return m; };
+  const inkMat = new THREE.ShaderMaterial({ uniforms: { ids: { value: ids.texture }, px: { value: new THREE.Vector2() }, wid: { value: 2 }, ink: { value: new THREE.Vector3() }, soft: { value: 0 }, who: { value: new THREE.Vector2(1, 0) } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthTest: false, depthWrite: false });
   const inkScene = new THREE.Scene(), inkCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const INKN = 200, inkGeo = new THREE.BufferGeometry(), inkPos = new THREE.BufferAttribute(new Float32Array(INKN * 18), 3).setUsage(THREE.DynamicDrawUsage); inkGeo.setAttribute('position', inkPos); inkGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(INKN * 12), 2)); { const q = new THREE.Mesh(inkGeo, inkMat); q.frustumCulled = false; inkScene.add(q); }
   /* the ink pass only looks at the boxes of the screen that hold an inked thing */
   let boxes = []; const BV = new THREE.Vector3(); function boxOf(m, it, pad, W, H) { const s = it.scale || 1, rad = (m.rad || m.top || 100) * s, t = Math.tan(camera.fov * RAD / 2); BV.set(it.x || 0, it.y || 0, (it.z || 0) + m.top * s / 2).applyMatrix4(camera.matrixWorldInverse); const d = -BV.z; if (d - rad < camera.near) { if (d + rad > camera.near) boxes.push([-1, -1, 1, 1]); return; }
@@ -128,7 +131,7 @@ function create(cv) {
   /* mul: a picture laid over what is behind it by multiplying, white leaves it as it is. The picture comes in decoded to linear, so it is put back to its own grays first, or a mid gray multiplies like near black. How strong is the red of the vertex color, so a mesh made weaker fades it */
   const mulMat = map => { const m = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
     vertexShader: 'varying vec2 vU; varying float vK; void main() { vU = uv; vK = pow(color.r, .4545); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying float vK; void main() { vec3 t = pow(texture2D(map, vU).rgb, vec3(.4545)); gl_FragColor = vec4(mix(vec3(1.), t, vK), 1.); }' }); return m; };
-  const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) => mooded(new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide, ...(add ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : fade != null ? { transparent: true, depthWrite: false, opacity: fade } : {}) }), mood, cut, add);
+  const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) => mooded(new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide, forceSinglePass: true, ...(add ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } : fade != null ? { transparent: true, depthWrite: false, opacity: fade } : {}) }), mood, cut, add); // forceSinglePass: or three.js draws see through ones twice and looks up their shader again both times
 
   /* a recipe becomes one skinned mesh: every corner follows exactly one bone */
   function model(rec, team = 0) {
@@ -267,31 +270,29 @@ function create(cv) {
         const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; const c = HITC.get(q); if (c) c.value.copy(it.flashColor || WHITE); }
         }
       inst.hit = it.flash || 0; });
-    for (const m of live) m.pool.forEach((inst, i) => { if (i >= (used.get(m) || 0)) inst.obj.visible = false; });
+    for (const m of live) { const n = used.get(m) || 0; for (let i = 0; i < m.pool.length; i++) { const obj = m.pool[i].obj; if (i < n) obj.updateMatrixWorld(); else obj.visible = false; } }
     const bw = renderer.domElement.width, bh = renderer.domElement.height; RU.rScreen.value.set(bw, bh);
     renderer.setRenderTarget(null); renderer.render(scene, camera);
-    /* ink: number each inked thing, everything else black, then draw where the numbers meet */
-    if (boxes.length && o.ink !== false) { if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh);
-      const saved = [], hid = []; for (const m of live) for (const inst of m.pool) if (inst.obj.visible) { if (m.soft) { inst.obj.visible = false; hid.push(inst.obj); continue; } for (const me of inst.meshes) { saved.push([me, me.material]); me.material = inst.ink ? idMat(inst.ink) : m.cut ? blackCut : black; } }
-      if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]]; const P = inkPos.array; let x0 = 1, y0 = 1, x1 = -1, y1 = -1; boxes.forEach((b, i) => { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); P.set([b[0], b[1], 0, b[2], b[1], 0, b[2], b[3], 0, b[0], b[1], 0, b[2], b[3], 0, b[0], b[3], 0], i * 18); }); inkPos.needsUpdate = true; inkGeo.setDrawRange(0, boxes.length * 6);
+    /* ink: number each inked thing, everything else black, then draw where the numbers meet.
+       a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it. Both read the same numbered picture */
+    if ((boxes.length || hiBoxes.length) && o.ink !== false) { if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh); const pr = renderer.getPixelRatio();
+      const saved = [], hid = [], his = []; let style = null; for (const m of live) for (const inst of m.pool) if (inst.obj.visible) { if (m.soft) { inst.obj.visible = false; hid.push(inst.obj); continue; } if (inst.ink && !style) style = inst.inkStyle; if (inst.hi) his.push(inst); const h = inst.hi ? his.length : 0; for (const me of inst.meshes) { saved.push([me, me.material]); me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me); } }
+      style = o.inkStyle || style || { width: 2, color: '#1c1424' }; if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]]; hiBoxes = hiBoxes.slice(0, INKN);
+      let x0 = 1, y0 = 1, x1 = -1, y1 = -1; for (const b of [...boxes, ...hiBoxes]) { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
       { const a = Math.max(0, Math.floor((x0 + 1) / 2 * bw) - 8), b = Math.max(0, Math.floor((y0 + 1) / 2 * bh) - 8); ids.scissorTest = true; ids.scissor.set(a, b, Math.min(bw, Math.ceil((x1 + 1) / 2 * bw) + 8) - a, Math.min(bh, Math.ceil((y1 + 1) / 2 * bh) + 8) - b); }
-      const bg = scene.background; scene.background = BLACK; renderer.setRenderTarget(ids); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = bg; for (const [me, mt] of saved) me.material = mt; for (const q of hid) q.visible = true;
-      const style = o.inkStyle || [...live].flatMap(m => m.pool).find(i => i.obj.visible && i.ink)?.inkStyle || { width: 2, color: '#1c1424' };
-      inkMat.uniforms.px.value.set(1 / bw, 1 / bh); inkMat.uniforms.wid.value = (style.width || 2) * renderer.getPixelRatio();
-      const ic = hex(style.color || '#1c1424'); inkMat.uniforms.ink.value.set(...ic);
-      renderer.autoClear = false; renderer.render(inkScene, inkCam); renderer.autoClear = true; }
-    /* a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it */
-    const his = []; for (const m of live) for (const inst of m.pool) if (inst.obj.visible && inst.hi) his.push(inst);
-    if (his.length && hiBoxes.length && o.ink !== false) { if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh); const pr = renderer.getPixelRatio();
-      const saved = [], hid = []; for (const m of live) for (const inst of m.pool) if (inst.obj.visible) { if (m.soft) { inst.obj.visible = false; hid.push(inst.obj); continue; } for (const me of inst.meshes) { saved.push([me, me.material]); me.material = inst.hi ? idMat(his.indexOf(inst) + 1) : m.cut ? blackCut : black; } }
-      const P = inkPos.array; hiBoxes = hiBoxes.slice(0, INKN); let x0 = 1, y0 = 1, x1 = -1, y1 = -1; hiBoxes.forEach((b, i) => { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); P.set([b[0], b[1], 0, b[2], b[1], 0, b[2], b[3], 0, b[0], b[1], 0, b[2], b[3], 0, b[0], b[3], 0], i * 18); }); inkPos.needsUpdate = true; inkGeo.setDrawRange(0, hiBoxes.length * 6);
-      { const a = Math.max(0, Math.floor((x0 + 1) / 2 * bw) - 8), b = Math.max(0, Math.floor((y0 + 1) / 2 * bh) - 8); ids.scissorTest = true; ids.scissor.set(a, b, Math.min(bw, Math.ceil((x1 + 1) / 2 * bw) + 8) - a, Math.min(bh, Math.ceil((y1 + 1) / 2 * bh) + 8) - b); }
-      const bg = scene.background; scene.background = BLACK; renderer.setRenderTarget(ids); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = bg; for (const [me, mt] of saved) me.material = mt; for (const q of hid) q.visible = true;
-      const h = his[0].hi, ic = hex(h.color || '#ffffff'); inkMat.uniforms.px.value.set(1 / bw, 1 / bh); inkMat.uniforms.ink.value.set(...ic); renderer.autoClear = false;
-      if (h.glow > 0) { inkMat.uniforms.wid.value = Math.max(1, ((h.width || 3) + h.glow) * pr); inkMat.uniforms.soft.value = h.glowA ?? .6; renderer.render(inkScene, inkCam); }
-      inkMat.uniforms.wid.value = Math.max(1, (h.width || 3) * pr); inkMat.uniforms.soft.value = 0; renderer.render(inkScene, inkCam); renderer.autoClear = true; }
+      const bg = scene.background; scene.background = BLACK; renderer.setRenderTarget(ids); renderer.clear(); renderer.info.render.frame--; /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */ renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = bg; for (const [me, mt] of saved) me.material = mt; for (const q of hid) q.visible = true;
+      const U = inkMat.uniforms, at = bs => { const P = inkPos.array; bs.forEach((b, i) => P.set([b[0], b[1], 0, b[2], b[1], 0, b[2], b[3], 0, b[0], b[1], 0, b[2], b[3], 0, b[0], b[3], 0], i * 18)); inkPos.needsUpdate = true; inkGeo.setDrawRange(0, bs.length * 6); }, line = (wid, soft) => { U.wid.value = wid; U.soft.value = soft; renderer.render(inkScene, inkCam); };
+      U.px.value.set(1 / bw, 1 / bh); renderer.autoClear = false;
+      if (boxes.length) { at(boxes); U.who.value.set(1, 0); U.ink.value.set(...hex(style.color || '#1c1424')); line((style.width || 2) * pr, 0); }
+      if (his.length && hiBoxes.length) { const h = his[0].hi; at(hiBoxes); U.who.value.set(0, 1); U.ink.value.set(...hex(h.color || '#ffffff')); if (h.glow > 0) line(Math.max(1, ((h.width || 3) + h.glow) * pr), h.glowA ?? .6); line(Math.max(1, (h.width || 3) * pr), 0); }
+      renderer.autoClear = true; }
     if (o.after) { renderer.setRenderTarget(null); o.after(camera); } // the effects layer from vfx.js, over the ink
     last = { W, H }; return last; }
+
+  /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
+  { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
 }
