@@ -32,6 +32,7 @@ float piece(vec2 p, float a, float b, float yc, float w, float from, float till,
   return min(half1 - abs(p.y - yc), mix(min(p.x - a1, b1 - p.x) + 3.0, 99.0, step(0.02, open))); }
 
 void main() {
+  if (uOff > 0.0 && vP.x < 0.0) discard; // the second piece starts where the first one ends
   A = uAge * 1000.0; H = uHalf; px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); int kind = int(vI.y + 0.5); vec2 p = vec2(vP.x + uOff, vP.y); float x = p.x - uFrom, y = p.y; vec3 c = vec3(0.0); float cover = 0.0; // x: from the muzzle as it is now, p.x: along the shot, which stays where it is
   if (kind == 0) { /* soft light around it, only added */
     float d = max(0.0, abs(y) - H), e = smoothstep(-30.0, 20.0, x) * (1.0 - smoothstep(uAll - 60.0, uAll + 30.0, p.x)), m = exp(-dot(vec2(x - 26.0, y), vec2(x - 26.0, y)) / 3000.0);
