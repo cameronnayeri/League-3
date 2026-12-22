@@ -122,6 +122,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Six new sounds to pick from for Clobber's R warp: pop, rubber snap, deep boom, fast slice, ring bell, arcade zap. Only in the effects library (Clobber, R, Warp sound 1 to 6), the match keeps the old one until Cameron picks. After that put the winner in `leap` in `sound.js` and take the `try` ones out of `sound.js`, `names.js` and `clobber.sfx`
 - 2026-12-22: The effects library is a page of its own in the Workshop (`/?effects=library`): every effect in the game by name, for each champion by ability and then the shared ones, one press to play it, with a search box, repeat, slow motion and its sliders. The names are in `public/fx/names.js`, how to add one is at the top of `public/fx/library.js`
 - 2026-12-22: Ike fades out quickly when his Q turns him invisible, also on the enemy's screen, and leaves a puff of dark smoke where he vanished. The smoke stays there and does not follow him. Settings in Effects under Ike: turning invisible. `smokePuff()` in `public/fx/blades.js` is in the effects library. An enemy's page fades him by itself (`fades` in his block, `leaving` in `public/world.js`), the server sends nothing extra
 - 2026-12-22: Bots playing Ike always charge his Q to the full before letting go, and aim it as they let go. Any champion with a charge can do the same with `charged` in their block (see his in `public/champs.js`)
