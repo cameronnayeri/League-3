@@ -918,7 +918,9 @@
       const D = [q.x, q.y, q.z - h * .8];
       const dk = q.dk || (q.dk = q.c.map(v => v * .55));
       const T = q.long ? [q.vx * .022, q.vy * .022, q.vz * .022] : null;
+
       if (T) for (let i = 0; i < 3; i++) P[2][i] -= T[i] * .9;
+
       svTris.tri(P[0], P[1], P[2], q.c);
       svTris.tri(P[0], P[2], P[3], q.c);
       svTris.tri(P[0], P[3], D, dk);
@@ -1374,12 +1376,14 @@
       });
     if (e > P.em) {
       for (let i = P.em; i < e; i++) P.on[i] = env.NOW;
+
       if (e === 6) {
         P.full = env.NOW;
         svLog('full');
       }
     } else if (e < P.em) {
       for (let i = e; i < P.em; i++) P.off[i] = env.NOW;
+
       svLog('decay', e);
     }
 

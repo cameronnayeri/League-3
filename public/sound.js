@@ -107,7 +107,7 @@ const Snd = (() => {
   };
   /* recorded sounds: name: [files, loudness, reverb, speed]. A number N is assets/sfx/punchN.wav, a word is assets/sfx/word.wav, and 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
-const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
+  const REC = {glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
  dodge:[['clobber/dodge1','clobber/dodge2'],0.6,0.12,1],grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],slam:[['clobber/slam1','clobber/slam2'],0.8,0.12,1],leap:[['clobber/warp1','clobber/warp2','clobber/warp3'],0.65,0.08,1],windup:[['clobber/windup'],0.35,0.04,1],
  ash:[['smokey/ash'],0.3,0.05,1],ashhit:[['smokey/ashhit'],0.3,0.05,1],flick:[['smokey/flick'],0.5,0.06,1],cigpop:[['smokey/cigpop'],0.55,0.1,1],lob:[['smokey/lob'],0.45,0.06,1],splash:[['smokey/splash'],0.6,0.1,1],
  ignite:[['smokey/ignite1','smokey/ignite2','smokey/ignite3'],0.75,0.14,1],dust:[['smokey/dust1','smokey/dust2'],0.55,0.08,1],pour:[['smokey/pour1','smokey/pour2'],0.6,0.1,1],breath:[['smokey/breath'],0.85,0.16,1],catchfire:[['smokey/catchfire1','smokey/catchfire2'],0.28,0.06,1],burnloop:[['smokey/burnloop'],0.2,0,1],
@@ -140,7 +140,9 @@ const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/g
           const [i, l] = h.at[k];
           const b = c.createBuffer(1, l, h.rate);
           const z = b.getChannelData(0);
+
           for (let j = 0; j < l; j++) z[j] = x[i + j] / 32768;
+
           b.level = 1;
           out[k] = b;
         }
@@ -166,7 +168,9 @@ const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/g
           const z = y.getChannelData(0);
           let m = b.level || 0;
           if (!m) for (const v of x) m = Math.max(m, Math.abs(v));
+
           for (let j = 0; j < x.length; j++) z[j] = (x[j] / (m || 1)) * lv;
+
           out.push(y);
         } catch {}
       }
@@ -192,8 +196,9 @@ const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/g
             for (const v of x) m = Math.max(m, Math.abs(v));
             const k = Math.tanh(2);
             const e = SR * .01;
-            for (let j = 0; j < x.length; j++)
+            for (let j = 0; j < x.length; j++) {
               x[j] = (Math.tanh((x[j] / (m || 1)) * 2) / k) * lv * Math.min(1, (x.length - j) / e);
+            }
             out.push(b);
           }
           if (!REC[n] || !BK[n]) BK[n] = out;
@@ -259,7 +264,9 @@ const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/g
     const g = ac.createGain();
     const p = ac.createStereoPanner();
     let pick = Math.floor(Math.random() * bs.length);
-    if (bs.length > 1 && pick === bs.last) pick = (pick + 1 + Math.floor(Math.random() * (bs.length - 1))) % bs.length;
+    if (bs.length > 1 && pick === bs.last) {
+      pick = (pick + 1 + Math.floor(Math.random() * (bs.length - 1))) % bs.length;
+    }
     bs.last = pick;
     s.buffer = bs[pick];
     s.playbackRate.value = rate * (bs.length > 1 ? rnd(.98, 1.02) : 1);

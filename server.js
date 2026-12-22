@@ -30,8 +30,12 @@ const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 4
 const BUILD = process.env.BUILD_BRANCH ? { branch: process.env.BUILD_BRANCH, commit: process.env.BUILD_COMMIT || '', note: process.env.BUILD_NOTE || '' } : null; // filled in by deploy/moba
 /* the version and the last changes above the map, for the branch this is. tools/push.js writes it with every push */
 const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(path.join(__dirname, '.git', 'HEAD'), 'utf8').trim().replace('ref: refs/heads/', ''); return JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'patch', b.replace(/[^\w.-]/g, '-') + '.json'), 'utf8')); } catch { return []; } })();
-const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' }, files = {};
-for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) files['/' + f] = fs.readFileSync(here(f));
+
+const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
+const files = {};
+for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) {
+  files['/' + f] = fs.readFileSync(here(f));
+}
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
 files['/editor'] = fs.readFileSync(here('editor.html')); // the map editor: draw a map with curves, shapes and brushes
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
@@ -49,19 +53,102 @@ for (const f of [
 for (const f of fs.readdirSync(here('vfx'))) {
   if (/\.png$/.test(f)) files['/vfx/' + f] = fs.readFileSync(here('vfx/' + f));
 }
-for (const f of fs.readdirSync(here('fx'))) files['/fx/' + f] = fs.readFileSync(here('fx/' + f)); // how each champion's abilities look, a file each
-for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'grounddemo.js']) files['/' + f] = fs.readFileSync(here(f)); // surfaces on the street, and their test bench in the Workshop
-const assets = path.join(__dirname, 'public', 'assets'); if (fs.existsSync(assets)) for (const f of fs.readdirSync(assets)) if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f)); // finished models from the Blender pipeline
+// how each champion's abilities look, a file each
+for (const f of fs.readdirSync(here('fx'))) files['/fx/' + f] = fs.readFileSync(here('fx/' + f));
+// surfaces on the street, and their test bench in the Workshop
+for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'grounddemo.js']) {
+  files['/' + f] = fs.readFileSync(here(f));
+}
+// finished models from the Blender pipeline
+const assets = path.join(__dirname, 'public', 'assets');
+if (fs.existsSync(assets)) {
+  for (const f of fs.readdirSync(assets)) {
+    if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
+  }
+}
 for (const d of ['face', 'item', 'fx', 'bld']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 const sfx = path.join(assets, 'sfx'); if (fs.existsSync(sfx)) for (const f of fs.readdirSync(sfx)) if (/\.wav$/.test(f)) files['/assets/sfx/' + f] = fs.readFileSync(path.join(sfx, f)); // recorded sounds, see REC in sound.js
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
-const VER = crypto.createHash('sha1'); for (const k in files) VER.update(files[k]); const ver = VER.digest('hex').slice(0, 12); files['/'] = Buffer.from(String(files['/']).replace('window.ONLINE=1;', `window.ONLINE=1;window.VER='${ver}';`)); // pages that are older than the server load again
-const tags = {}, zipped = {}; for (const k in files) { tags[k] = '"' + crypto.createHash('sha1').update(files[k]).digest('hex').slice(0, 16) + '"'; if (!k.endsWith('woff2')) zipped[k] = zlib.gzipSync(files[k]); }
-const web = http.createServer((q, s) => { const p = q.url.split('?')[0]; if (p === '/health') { s.end('ok'); return; } if (p === '/lab') { s.writeHead(302, { location: '/?effects' }); s.end(); return; } // the old model lab: the Workshop does its job now
-  if (p === '/status') { s.end(JSON.stringify({ playing: [...rooms.values()].filter(q => q.w && [...q.all.values()].some(v => v.ws)).length, people: wss.clients.size })); return; } if (p === '/rooms') { s.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); s.end(JSON.stringify([...rooms.values()].filter(q => q.listed && [...q.all.values()].some(v => v.ws)).slice(0, 40).map(q => ({ code: q.code, host: (q.all.get(q.host) || {}).name || '', mode: q.mode, n: q.all.size, max: cap(q) * 2, on: !!q.w, lanes: q.doc.lanes })))); return; } if (!own(files, p) || q.method !== 'GET') { s.writeHead(404); s.end('Not found'); return; }
-  const h = { 'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' ? 'html' : p.split('.').pop()], etag: tags[p], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }; if (q.headers['if-none-match'] === tags[p]) { s.writeHead(304, h); s.end(); return; }
-  const z = zipped[p] && /gzip/.test(q.headers['accept-encoding'] || ''); if (z) h['content-encoding'] = 'gzip'; s.writeHead(200, h); s.end(z ? zipped[p] : files[p]); });
+
+// pages that are older than the server load again
+const VER = crypto.createHash('sha1');
+for (const k in files) VER.update(files[k]);
+const ver = VER.digest('hex').slice(0, 12);
+
+files['/'] = Buffer.from(String(files['/']).replace('window.ONLINE=1;', `window.ONLINE=1;window.VER='${ver}';`));
+
+const tags = {};
+const zipped = {};
+for (const k in files) {
+  tags[k] = '"' + crypto.createHash('sha1').update(files[k]).digest('hex').slice(0, 16) + '"';
+  if (!k.endsWith('woff2')) zipped[k] = zlib.gzipSync(files[k]);
+}
+// the old model lab: the Workshop does its job now
+const web = http.createServer((q, s) => {
+  const p = q.url.split('?')[0];
+  if (p === '/health') {
+    s.end('ok');
+    return;
+  }
+  if (p === '/lab') {
+    s.writeHead(302, { location: '/?effects' });
+    s.end();
+    return;
+  }
+
+  if (p === '/status') {
+    s.end(
+      JSON.stringify({
+        playing: [...rooms.values()].filter(q => q.w && [...q.all.values()].some(v => v.ws)).length,
+        people: wss.clients.size
+      })
+    );
+    return;
+  }
+  if (p === '/rooms') {
+    s.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    s.end(
+      JSON.stringify(
+        [...rooms.values()]
+          .filter(q => q.listed && [...q.all.values()].some(v => v.ws))
+          .slice(0, 40)
+          .map(q => ({
+            code: q.code,
+            host: (q.all.get(q.host) || {}).name || '',
+            mode: q.mode,
+            n: q.all.size,
+            max: cap(q) * 2,
+            on: !!q.w,
+            lanes: q.doc.lanes
+          }))
+      )
+    );
+    return;
+  }
+  if (!own(files, p) || q.method !== 'GET') {
+    s.writeHead(404);
+    s.end('Not found');
+    return;
+  }
+
+  const h = {
+    'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' ? 'html' : p.split('.').pop()],
+    etag: tags[p],
+    'cache-control': 'no-cache',
+    'x-content-type-options': 'nosniff'
+  };
+  if (q.headers['if-none-match'] === tags[p]) {
+    s.writeHead(304, h);
+    s.end();
+    return;
+  }
+
+  const z = zipped[p] && /gzip/.test(q.headers['accept-encoding'] || '');
+  if (z) h['content-encoding'] = 'gzip';
+  s.writeHead(200, h);
+  s.end(z ? zipped[p] : files[p]);
+});
 
 /* ---------- rooms ---------- */
 const rooms = new Map();
@@ -85,10 +172,51 @@ const clean = s =>
 const say = (p, m) => {
   if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(m));
 };
-const lobby = r => { const m = { k: 'lobby', code: r.code, arena: !!r.arena, mode: r.mode, open: r.open, listed: r.listed, bots: r.bots, on: !!r.w, host: r.host, lanes: r.doc.lanes, mapName: r.mapName, tuned: Object.keys(r.w ? r.w.tuned : r.tune).length, all: [...r.all.values()].map(p => ({ id: p.id, name: p.name, team: p.team, champ: p.champ, here: !!p.ws, ping: p.ping, ready: p.ready })) }; for (const p of r.all.values()) say(p, { ...m, you: p.id }); };
-const room = c => { const r = { code: c, all: new Map(), host: null, mode: 'match', open: true, listed: true, bots: false, doc: Moba.cleanMap(MAPS.train || MAPS.city), mapName: MAPS.train ? 'Train map' : 'City', tune: {}, w: null, empty: 0 }; rooms.set(c, r); log('room', c, 'opened'); return r; };
-/* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been empty for a minute */
-const cap = r => r.arena ? 5 : SIZE, HALL = Moba.cleanMap(MAPS.arena), arena = () => Object.assign(room('ARENA'), { arena: true, mode: 'practice', listed: false, doc: HALL, mapName: 'Testing arena' });
+
+const lobby = r => {
+  const m = {
+    k: 'lobby',
+    code: r.code,
+    arena: !!r.arena,
+    mode: r.mode,
+    open: r.open,
+    listed: r.listed,
+    bots: r.bots,
+    on: !!r.w,
+    host: r.host,
+    lanes: r.doc.lanes,
+    mapName: r.mapName,
+    tuned: Object.keys(r.w ? r.w.tuned : r.tune).length,
+    all: [...r.all.values()].map(p => ({ id: p.id, name: p.name, team: p.team, champ: p.champ, here: !!p.ws, ping: p.ping, ready: p.ready }))
+  };
+  for (const p of r.all.values()) say(p, { ...m, you: p.id });
+};
+
+const room = c => {
+  const r = {
+    code: c,
+    all: new Map(),
+    host: null,
+    mode: 'match',
+    open: true,
+    listed: true,
+    bots: false,
+    doc: Moba.cleanMap(MAPS.train || MAPS.city),
+    mapName: MAPS.train ? 'Train map' : 'City',
+    tune: {},
+    w: null,
+    empty: 0
+  };
+  rooms.set(c, r);
+  log('room', c, 'opened');
+  return r;
+};
+
+/* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been
+   empty for a minute */
+const cap = r => (r.arena ? 5 : SIZE);
+const HALL = Moba.cleanMap(MAPS.arena);
+const arena = () => Object.assign(room('ARENA'), { arena: true, mode: 'practice', listed: false, doc: HALL, mapName: 'Testing arena' });
 
 const side = r => {
   if (r.arena) return [...r.all.values()].filter(p => p.team === 0).length < cap(r) ? 0 : 1;
@@ -243,8 +371,23 @@ function pack(w, p, e) {
   return o;
 }
 
-const bornOf = u => u.kind === 'champ' ? [u.id, u.kind, u.key, u.team, u.name, u.prop ? 3 : u.dummy ? 2 : u.bot ? 1 : 0] : [u.id, u.kind, u.type, u.team, u.max];
-function shotOf(s) { const o = { id: sid(s), k: s.k, team: s.team, by: s.by ? s.by.id : 0, x: r1(s.x), y: r1(s.y), big: s.big ? 1 : 0 }; if (s.f) o.f = s.f.id; else Object.assign(o, { dx: s.dx, dy: s.dy, w: s.w, ox: s.ox, oy: s.oy }); if (s.key) o.key = s.key; if (s.used) o.used = s.used; return o; }
+const bornOf = u =>
+  u.kind === 'champ'
+    ? [u.id, u.kind, u.key, u.team, u.name, u.prop ? 3 : u.dummy ? 2 : u.bot ? 1 : 0]
+    : [u.id, u.kind, u.type, u.team, u.max];
+
+function shotOf(s) {
+  const o = { id: sid(s), k: s.k, team: s.team, by: s.by ? s.by.id : 0, x: r1(s.x), y: r1(s.y), big: s.big ? 1 : 0 };
+  if (s.f) {
+    o.f = s.f.id;
+  } else {
+    Object.assign(o, { dx: s.dx, dy: s.dy, w: s.w, ox: s.ox, oy: s.oy });
+  }
+  if (s.key) o.key = s.key;
+  if (s.used) o.used = s.used;
+  return o;
+}
+
 const W = new Net.Writer();
 
 function feed(r, p, evs) {
@@ -268,11 +411,12 @@ function feed(r, p, evs) {
       }
     }
   }
-  for (const id of p.known)
+  for (const id of p.known) {
     if (!now.has(id)) {
       p.known.delete(id);
       p.base.delete(id);
     }
+  }
 
   const ex = new Set();
   for (const s of v.shots) {
@@ -303,11 +447,12 @@ function feed(r, p, evs) {
     }
   }
 
-  for (const id of p.extra.keys())
+  for (const id of p.extra.keys()) {
     if (!ex.has(id)) {
       p.extra.delete(id);
       add('x', id);
     }
+  }
   for (const c of w.coins) {
     if (c.own === u && !p.coins.has(sid(c))) {
       p.coins.add(c.sid);
@@ -369,10 +514,68 @@ function feed(r, p, evs) {
   }
 
   if (p.ws.bufferedAmount > 40000) return; // their line is full: skip a picture instead of queueing old ones
-  W.o = 0; W.u8(1); W.u32(r.tick); W.u32(p.ack); W.u32(p.ackTick); const cs = v.units.filter(q => q.kind === 'champ'); W.u8(cs.length); for (const c of cs) { let b = p.base.get(c.id); if (!b) p.base.set(c.id, b = Net.blank(Net.C.length)); W.u16(c.id); W.delta(Net.champ(c), b); } W.delta(Net.priv(u), p.priv);
-  const sh = v.shots.slice(0, 250); W.u8(sh.length); for (const s of sh) { W.u32(s.sid); W.i16(s.x * Net.S); W.i16(s.y * Net.S); }
-  const us = even ? v.units.filter(q => q.kind === 'minion' || q.kind === 'monster') : null; W.u8(us ? 1 : 0); if (us) { W.u16(us.length); for (const q of us) { W.u16(q.id); W.i16(q.x * Net.S); W.i16(q.y * Net.S); W.u16(Math.ceil(Math.max(0, q.hp) / q.max * 65535)); W.i8(q.fx * 127); W.i8(q.fy * 127); W.u8((q.dead ? 1 : 0) | (q.stun > 0 || q.up > 0 ? 2 : 0) | (q.slow > 0 ? 4 : 0) | (q.root > 0 ? 8 : 0) | (q.burn ? 16 : 0) | (q.camp && q.camp.foe ? 32 : 0) | (q.marks ? 64 : 0)); W.u8(q.wind ? Math.max(1, Math.min(255, q.wind.t / q.wind.d * 255)) : 0); } }
-  const bs = slow || evs.some(e => e.k === 'fall' || e.k === 'rise') || r.feeds % 3 === 0 || p.full ? w.units.filter(q => q.kind === 'building') : null; W.u8(bs ? bs.length : 0); if (bs) for (const q of bs) { W.u16(q.id); W.u16(Math.ceil(Math.max(0, q.hp) / q.max * 65535)); W.u8(q.gone ? 1 : 0); W.u16(q.tgt && w.sees(T, q.tgt) ? q.tgt.id : 0); W.f32(q.back || 0); }
+
+  W.o = 0;
+  W.u8(1);
+  W.u32(r.tick);
+  W.u32(p.ack);
+  W.u32(p.ackTick);
+  const cs = v.units.filter(q => q.kind === 'champ');
+  W.u8(cs.length);
+  for (const c of cs) {
+    let b = p.base.get(c.id);
+    if (!b) p.base.set(c.id, (b = Net.blank(Net.C.length)));
+    W.u16(c.id);
+    W.delta(Net.champ(c), b);
+  }
+  W.delta(Net.priv(u), p.priv);
+
+  const sh = v.shots.slice(0, 250);
+  W.u8(sh.length);
+  for (const s of sh) {
+    W.u32(s.sid);
+    W.i16(s.x * Net.S);
+    W.i16(s.y * Net.S);
+  }
+
+  const us = even ? v.units.filter(q => q.kind === 'minion' || q.kind === 'monster') : null;
+  W.u8(us ? 1 : 0);
+  if (us) {
+    W.u16(us.length);
+    for (const q of us) {
+      W.u16(q.id);
+      W.i16(q.x * Net.S);
+      W.i16(q.y * Net.S);
+      W.u16(Math.ceil((Math.max(0, q.hp) / q.max) * 65535));
+      W.i8(q.fx * 127);
+      W.i8(q.fy * 127);
+      W.u8(
+        (q.dead ? 1 : 0) |
+          (q.stun > 0 || q.up > 0 ? 2 : 0) |
+          (q.slow > 0 ? 4 : 0) |
+          (q.root > 0 ? 8 : 0) |
+          (q.burn ? 16 : 0) |
+          (q.camp && q.camp.foe ? 32 : 0) |
+          (q.marks ? 64 : 0)
+      );
+      W.u8(q.wind ? Math.max(1, Math.min(255, (q.wind.t / q.wind.d) * 255)) : 0);
+    }
+  }
+
+  const bs =
+    slow || evs.some(e => e.k === 'fall' || e.k === 'rise') || r.feeds % 3 === 0 || p.full
+      ? w.units.filter(q => q.kind === 'building')
+      : null;
+  W.u8(bs ? bs.length : 0);
+  if (bs) {
+    for (const q of bs) {
+      W.u16(q.id);
+      W.u16(Math.ceil((Math.max(0, q.hp) / q.max) * 65535));
+      W.u8(q.gone ? 1 : 0);
+      W.u16(q.tgt && w.sees(T, q.tgt) ? q.tgt.id : 0);
+      W.f32(q.back || 0);
+    }
+  }
 
   p.full = false;
   p.ws.send(W.done());
@@ -426,49 +629,534 @@ function wake() {
   }
 }
 
-function loop() { const t = performance.now(); let soon = Infinity, any = false; for (const r of rooms.values()) if (r.w) { any = true; if (r.paused && !r.skip) { r.next = t; soon = Math.min(soon, t + 16); continue; } if (r.skip > 0) { const a = performance.now(); try { while (r.skip > 0 && !r.w.over && performance.now() - a < 14) { r.tick++; r.skip--; r.w.tick(); } if (r.w.over) r.skip = 0; if (!r.skip) { clock(r); for (const p of r.all.values()) p.full = true; show(r, []); } } catch (e) { log(e.stack); r.skip = 0; } r.next = performance.now() + 2; soon = Math.min(soon, r.next); continue; } if (t - r.next > 250) r.next = t; let n = 0; while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) { try { step(r, r.rate > 1 ? r.rate : 1); } catch (e) { log('room', r.code, 'stopped:', e.stack); for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' }); end(r); } r.next += 1000 * TICK / Math.min(1, r.rate); } soon = Math.min(soon, r.next); } if (!any) { running = false; return; } const left = soon - performance.now(); if (left > (WIN ? 17 : 2.5)) setTimeout(loop, 1); else setImmediate(loop); }
+function loop() {
+  const t = performance.now();
+  let soon = Infinity,
+    any = false;
+  for (const r of rooms.values()) {
+    if (r.w) {
+      any = true;
+      if (r.paused && !r.skip) {
+        r.next = t;
+        soon = Math.min(soon, t + 16);
+        continue;
+      }
+      if (r.skip > 0) {
+        const a = performance.now();
+        try {
+          while (r.skip > 0 && !r.w.over && performance.now() - a < 14) {
+            r.tick++;
+            r.skip--;
+            r.w.tick();
+          }
+          if (r.w.over) r.skip = 0;
+          if (!r.skip) {
+            clock(r);
+            for (const p of r.all.values()) p.full = true;
+            show(r, []);
+          }
+        } catch (e) {
+          log(e.stack);
+          r.skip = 0;
+        }
+        r.next = performance.now() + 2;
+        soon = Math.min(soon, r.next);
+        continue;
+      }
+      if (t - r.next > 250) r.next = t;
+      let n = 0;
+      while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) {
+        try {
+          step(r, r.rate > 1 ? r.rate : 1);
+        } catch (e) {
+          log('room', r.code, 'stopped:', e.stack);
+          for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' });
+          end(r);
+        }
+        r.next += (1000 * TICK) / Math.min(1, r.rate);
+      }
+      soon = Math.min(soon, r.next);
+    }
+  }
+  if (!any) {
+    running = false;
+    return;
+  }
+  const left = soon - performance.now();
+  if (left > (WIN ? 17 : 2.5)) {
+    setTimeout(loop, 1);
+  } else {
+    setImmediate(loop);
+  }
+}
 
 /* ---------- commands: check everything before the engine sees it ---------- */
 const KINDS = new Set(['move', 'amove', 'attack', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
-function check(c) { if (!c || !KINDS.has(c.k)) return null; const o = { k: c.k }; if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'aim') { if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null; o.x = num(c.x, -2e4, 2e4, 0); o.y = num(c.y, -2e4, 2e4, 0); } if (c.k === 'e') { if (Number.isFinite(c.a)) o.a = num(c.a, -7, 7, 0); if (c.s === 1 || c.s === -1) o.s = c.s; } /* Servo's swing: its middle and its side */ if (c.k === 'attack') { if (!Number.isInteger(c.id)) return null; o.id = c.id; } if (c.k === 'rank') { if (!['q', 'w', 'e', 'r'].includes(c.a)) return null; o.a = c.a; } if (c.k === 'buy') { if (typeof c.item !== 'string' || !own(ITEMS, c.item)) return null; o.item = c.item; } if (c.k === 'sell' || c.k === 'use') { if (!Number.isInteger(c.slot) || c.slot < 0 || c.slot > 5) return null; o.slot = c.slot; } return o; }
-const clock = r => { for (const p of r.all.values()) { p.box.length = 0; p.ackTick = r.tick; } all(r, { k: 'clock', rate: r.rate, paused: r.paused, skip: r.skip > 0, t: r.w.t }); };
-/* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
-function practice(r, p, m) { const w = r.w, c = { a: m.a }, no = s => say(p, { k: 'note', s, bad: 1 }), who = p.name; if (m.k === 'pt') {
-    if (m.a === 'champ' || m.a === 'side') { const key = m.a === 'champ' ? m.key : p.champ, team = m.a === 'side' ? 1 - p.team : p.team; if (!own(CHAMPS, key)) return; if (m.a === 'side' && [...r.all.values()].filter(q => q.team === team).length >= cap(r)) return no('The other side is full'); p.champ = key; p.team = team; p.u = w.swap(p.u, key, team); hello(r, p); lobby(r); return still(r); }
-    if (!TOOLS.has(m.a)) return; if (m.n != null) c.n = Math.round(num(m.n, 0, 99999, 0)); if (typeof m.v === 'boolean') c.v = m.v; if (m.a === 'port' || m.a === 'dummy') { if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return; c.x = num(m.x, -2e4, 2e4, 0); c.y = num(m.y, -2e4, 2e4, 0); } if (m.a === 'dummy') { c.key = own(CHAMPS, m.key) ? m.key : ROSTER[0]; c.mode = ['still', 'walk', 'fight'].includes(m.mode) ? m.mode : 'still'; c.side = m.side ? 1 : 0; c.level = Math.round(num(m.level, 1, 18, 1)); } if (m.a === 'boss') c.boss = m.boss === 'baron' ? 'baron' : 'dragon'; if (m.a === 'spells') { p.spells = Moba.pickSpells([m.d, m.f]); [c.d, c.f] = p.spells; }
-    const err = w.tool(p.u, c); if (err) no(err); return still(r); }
-  if (m.k === 'clock') { if (m.reset) { r.doc = r.arena ? HALL : w.doc; r.tune = { ...w.tuned }; return begin(r); } if ([.25, .5, 1, 2, 4].includes(m.rate)) r.rate = m.rate; if (typeof m.paused === 'boolean') r.paused = m.paused; if (m.skip) r.skip = Math.min(60 * 120, r.skip + 60 * Math.round(num(m.skip, 1, 120, 30))); r.next = performance.now(); clock(r); all(r, { k: 'note', s: `${who}: ${m.skip ? `skipped ${Math.round(num(m.skip, 1, 120, 30))} seconds` : m.rate ? `speed ${m.rate}x` : r.paused ? 'paused' : 'resumed'}` }); return; }
-  if (m.k === 'tune') { const set = {}; let n = 0, last = ''; if (m.all) { w.setAll(null); if (typeof m.all === 'object') for (const id in m.all) if (Moba.TUNE.has(id) && Number.isFinite(m.all[id]) && n++ < 400) w.set(id, m.all[id]); all(r, { k: 'tune', all: w.tuned }); all(r, { k: 'note', s: `${who}: ${n ? `loaded ${n} numbers` : 'reset every number'}` }); return still(r); }
-    if (!m.set || typeof m.set !== 'object') return; for (const id in m.set) if (Moba.TUNE.has(id) && (m.set[id] === null || Number.isFinite(m.set[id])) && n++ < 400) { set[id] = w.set(id, m.set[id]); last = id; } if (!n) return; all(r, { k: 'tune', set, by: p.u.id }); const T = Moba.TUNE.get(last); all(r, { k: 'note', tune: last, s: n > 1 ? `${who}: changed ${n} numbers` : `${who}: ${['Towers', 'Minions', 'Jungle', 'Items', 'Items tier 1', 'Items tier 2', 'Items tier 3', 'Items tier 4', 'Gold and levels', 'Gold catch', 'All champions', 'Summoner spells'].includes(T.group) ? '' : T.group + ' '}${T.name} ${set[last]}${T.unit}` }); return still(r); }
-  if (m.k === 'map') { if (m.set != null && (typeof m.set !== 'object' || Array.isArray(m.set))) return; if (r.arena && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) return no('The arena keeps its shape, but you can draw on it and add buildings'); const t = Date.now(); if (m.more && t - (r.mapT || 0) < 90) return; r.mapT = t; const ids = w.ids().join(), q = w.mapOp(m); if (q.err) return no(q.err); if (m.doc) r.mapName = 'Loaded map'; else if (!/edited$/.test(r.mapName)) r.mapName += ', edited'; r.jam = !w.joined(); all(r, { k: 'map', ...q.msg, ids: w.ids().join() === ids ? undefined : w.ids(), jam: r.jam }); if (!m.more) all(r, { k: 'note', s: `${who}: ${q.what}` }); return still(r); } }
 
-/* one message that goes wrong is that message's problem. Without this it would end the whole server and every match */
-const safely = f => (...a) => {
-  try {
-    f(...a);
-  } catch (e) {
-    log('a message went wrong:', e.stack);
+function check(c) {
+  if (!c || !KINDS.has(c.k)) return null;
+  const o = { k: c.k };
+  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'aim') {
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
+    o.x = num(c.x, -2e4, 2e4, 0);
+    o.y = num(c.y, -2e4, 2e4, 0);
   }
+  if (c.k === 'e') {
+    if (Number.isFinite(c.a)) o.a = num(c.a, -7, 7, 0);
+    if (c.s === 1 || c.s === -1) o.s = c.s;
+  }
+  /* Servo's swing: its middle and its side */
+  if (c.k === 'attack') {
+    if (!Number.isInteger(c.id)) return null;
+    o.id = c.id;
+  }
+  if (c.k === 'rank') {
+    if (!['q', 'w', 'e', 'r'].includes(c.a)) return null;
+    o.a = c.a;
+  }
+  if (c.k === 'buy') {
+    if (typeof c.item !== 'string' || !own(ITEMS, c.item)) return null;
+    o.item = c.item;
+  }
+  if (c.k === 'sell' || c.k === 'use') {
+    if (!Number.isInteger(c.slot) || c.slot < 0 || c.slot > 5) return null;
+    o.slot = c.slot;
+  }
+  return o;
+}
+
+const clock = r => {
+  for (const p of r.all.values()) {
+    p.box.length = 0;
+    p.ackTick = r.tick;
+  }
+  all(r, { k: 'clock', rate: r.rate, paused: r.paused, skip: r.skip > 0, t: r.w.t });
 };
 
+/* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
+const TOOLS = new Set(['spells', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+
+function practice(r, p, m) {
+  const w = r.w;
+  const c = { a: m.a };
+  const no = s => say(p, { k: 'note', s, bad: 1 });
+  const who = p.name;
+  if (m.k === 'pt') {
+    if (m.a === 'champ' || m.a === 'side') {
+      const key = m.a === 'champ' ? m.key : p.champ;
+      const team = m.a === 'side' ? 1 - p.team : p.team;
+      if (!own(CHAMPS, key)) return;
+      if (m.a === 'side' && [...r.all.values()].filter(q => q.team === team).length >= cap(r)) {
+        return no('The other side is full');
+      }
+      p.champ = key;
+      p.team = team;
+      p.u = w.swap(p.u, key, team);
+      hello(r, p);
+      lobby(r);
+      return still(r);
+    }
+
+    if (!TOOLS.has(m.a)) return;
+    if (m.n != null) c.n = Math.round(num(m.n, 0, 99999, 0));
+    if (typeof m.v === 'boolean') c.v = m.v;
+    if (m.a === 'port' || m.a === 'dummy') {
+      if (!Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+      c.x = num(m.x, -2e4, 2e4, 0);
+      c.y = num(m.y, -2e4, 2e4, 0);
+    }
+    if (m.a === 'dummy') {
+      c.key = own(CHAMPS, m.key) ? m.key : ROSTER[0];
+      c.mode = ['still', 'walk', 'fight'].includes(m.mode) ? m.mode : 'still';
+      c.side = m.side ? 1 : 0;
+      c.level = Math.round(num(m.level, 1, 18, 1));
+    }
+    if (m.a === 'boss') c.boss = m.boss === 'baron' ? 'baron' : 'dragon';
+    if (m.a === 'spells') {
+      p.spells = Moba.pickSpells([m.d, m.f]);
+      [c.d, c.f] = p.spells;
+    }
+
+    const err = w.tool(p.u, c);
+    if (err) no(err);
+    return still(r);
+  }
+
+  if (m.k === 'clock') {
+    if (m.reset) {
+      r.doc = r.arena ? HALL : w.doc;
+      r.tune = { ...w.tuned };
+      return begin(r);
+    }
+    if ([.25, .5, 1, 2, 4].includes(m.rate)) r.rate = m.rate;
+    if (typeof m.paused === 'boolean') r.paused = m.paused;
+    if (m.skip) r.skip = Math.min(60 * 120, r.skip + 60 * Math.round(num(m.skip, 1, 120, 30)));
+    r.next = performance.now();
+    clock(r);
+    all(r, {
+      k: 'note',
+      s: `${who}: ${m.skip ? `skipped ${Math.round(num(m.skip, 1, 120, 30))} seconds` : m.rate ? `speed ${m.rate}x` : r.paused ? 'paused' : 'resumed'}`
+    });
+    return;
+  }
+
+  if (m.k === 'tune') {
+    const set = {};
+    let n = 0,
+      last = '';
+    if (m.all) {
+      w.setAll(null);
+      if (typeof m.all === 'object') {
+        for (const id in m.all) {
+          if (Moba.TUNE.has(id) && Number.isFinite(m.all[id]) && n++ < 400) w.set(id, m.all[id]);
+        }
+      }
+      all(r, { k: 'tune', all: w.tuned });
+      all(r, { k: 'note', s: `${who}: ${n ? `loaded ${n} numbers` : 'reset every number'}` });
+      return still(r);
+    }
+
+    if (!m.set || typeof m.set !== 'object') return;
+    for (const id in m.set) {
+      if (Moba.TUNE.has(id) && (m.set[id] === null || Number.isFinite(m.set[id])) && n++ < 400) {
+        set[id] = w.set(id, m.set[id]);
+        last = id;
+      }
+    }
+    if (!n) return;
+    all(r, { k: 'tune', set, by: p.u.id });
+    const T = Moba.TUNE.get(last);
+    all(r, {
+      k: 'note',
+      tune: last,
+      s:
+        n > 1
+          ? `${who}: changed ${n} numbers`
+          : `${who}: ${['Towers', 'Minions', 'Jungle', 'Items', 'Items tier 1', 'Items tier 2', 'Items tier 3', 'Items tier 4', 'Gold and levels', 'Gold catch', 'All champions', 'Summoner spells'].includes(T.group) ? '' : T.group + ' '}${T.name} ${set[last]}${T.unit}`
+    });
+    return still(r);
+  }
+
+  if (m.k === 'map') {
+    if (m.set != null && (typeof m.set !== 'object' || Array.isArray(m.set))) return;
+    if (r.arena && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) {
+      return no('The arena keeps its shape, but you can draw on it and add buildings');
+    }
+    const t = Date.now();
+    if (m.more && t - (r.mapT || 0) < 90) return;
+    r.mapT = t;
+    const ids = w.ids().join();
+    const q = w.mapOp(m);
+    if (q.err) return no(q.err);
+    if (m.doc) {
+      r.mapName = 'Loaded map';
+    } else if (!/edited$/.test(r.mapName)) {
+      r.mapName += ', edited';
+    }
+    r.jam = !w.joined();
+    all(r, { k: 'map', ...q.msg, ids: w.ids().join() === ids ? undefined : w.ids(), jam: r.jam });
+    if (!m.more) all(r, { k: 'note', s: `${who}: ${q.what}` });
+    return still(r);
+  }
+}
+
+/* one message that goes wrong is that message's problem. Without this it would end the whole server and every match */
+const safely =
+  f =>
+  (...a) => {
+    try {
+      f(...a);
+    } catch (e) {
+      log('a message went wrong:', e.stack);
+    }
+  };
+
 const wss = new WebSocketServer({ server: web, path: '/ws', maxPayload: 1500000, perMessageDeflate: false });
-wss.on('connection', ws => { let p = null, r = null, tokens = 240, last = Date.now(); ws.alive = true; ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {}); ws._socket.setNoDelay(true);
-  ws.on('message', safely((d, bin) => { const t = Date.now(); tokens = Math.min(240, tokens + (t - last) * .15); last = t; tokens -= 1 + d.length / 8000; if (tokens < 0 || bin) return; let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
-    if ('p' in m) { if (Number.isFinite(m.p)) ws.send(`{"k":"pong","p":${m.p}}`); if (p && Number.isFinite(m.ms)) p.ping = Math.round(num(m.ms, 0, 9999, 0)); return; }
-    if (m.k === 'join' && !p) { const c = text(m.code).toUpperCase(); if (c) r = rooms.get(c) || (c === 'ARENA' ? arena() : undefined); else if (rooms.size < 50) { r = room(code()); if (m.mode === 'practice') r.mode = 'practice'; } if (!r) { ws.send(JSON.stringify({ k: 'bad', s: c ? `There is no room called ${c.slice(0, 8).replace(/[^A-Z0-9]/g, '')}` : 'The server is full', gone: 1 })); return; }
-      const key = text(m.token); p = key.length >= 16 ? [...r.all.values()].find(q => q.token === key) : null;
-      if (p) { const old = p.ws; p.ws = ws; if (old && old !== ws) old.close(4001); p.name = clean(m.name); } else { if (r.all.size >= cap(r) * 2) { ws.send(JSON.stringify({ k: 'bad', s: 'That room is full', gone: 1 })); r = null; return; } const team = side(r); p = { id: crypto.randomBytes(5).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name: r.arena && clean(m.name) === 'Player' ? 'Guest ' + (r.all.size + 1) : clean(m.name), team, champ: own(CHAMPS, m.champ) ? m.champ : ROSTER[0], spells: Moba.pickSpells(m.spells), ready: false, ws, ping: 0, box: [], u: null, act: 0, pad: 0 }; r.all.set(p.id, p); if (!r.host) r.host = p.id; }
-      p.box = []; p.act = t; say(p, { k: 'in', code: r.code, ver, token: p.token, lan: /^(::1|::ffff:127\.|127\.)/.test(ws._socket.remoteAddress || '') ? lan()[0] : undefined }); if (r.w) { if (p.u) hello(r, p); else enter(r, p); still(r); } else if (r.arena) begin(r); if (!r.all.has(r.host)) r.host = p.id; /* the last host may be long gone */ log('room', r.code, p.name, 'joined'); lobby(r); return; }
-    if (!p || p.ws !== ws) return; // a socket that was removed or replaced has no say any more
-    if ('s' in m) { if (!r.w || !p.u || !Number.isInteger(m.s)) return; const c = check(m.c); if (c && !AUTO.has(c.k)) p.act = t; if (c && p.box.length < 40) p.box.push({ s: m.s >>> 0, c }); return; }
-    if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) { if (m.win) for (const q of r.w.units) if (q.kind === 'building' && q.team !== p.team) { if (q.type === 'nexus') { q.hp = 1; m.x = q.x + 300 * (q.x > 0 ? -1 : 1); m.y = q.y; } else q.gone = true; } for (let i = 0; i < 11; i++) r.w.hack.level(p.u); for (let i = 0; i < 30; i++) for (const k of ['r', 'q', 'w', 'e']) if (r.w.canRank(p.u, k)) { p.u.pts--; p.u.rank[k]++; } p.u.x = p.u.px = m.x; p.u.y = p.u.py = m.y; p.u.path = null; p.u.order = null; r.w.shots = r.w.shots.filter(q => q.f !== p.u); return; } // only for the automatic tests
-    if (TOUCH.has(m.k)) p.act = t;
-    if (r.arena && m.k === 'name') { p.name = clean(m.v); if (p.u) { p.u.name = p.name; for (const q of r.all.values()) { q.known.delete(p.u.id); q.base.delete(p.u.id); } } return lobby(r); }
-    const host = p.id === r.host && !r.arena; if (m.k === 'bye') { p.ws = null; ws.close(); return out(r, p); } if (m.k === 'kick' && host) { const q = r.all.get(m.id); if (q && q !== p) { say(q, { k: 'bad', s: 'The host removed you from the room', gone: 1 }); const old = q.ws; q.ws = null; if (old) old.close(); out(r, q); } return; } if (m.k === 'room' && host) { for (const k of ['open', 'listed', 'bots']) if (typeof m[k] === 'boolean') r[k] = m[k]; if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode; if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) }); return lobby(r); }
-    if (r.w) { if (m.k === 'stop' && host) return end(r); if (['pt', 'clock', 'tune', 'map'].includes(m.k)) { if (!p.u || !may(r, p)) return say(p, { k: 'note', s: r.mode === 'practice' ? 'Only the host can change things in this room' : 'Tools are for practice rooms', bad: 1 }); return practice(r, p, m); } return; } // the rest is for the lobby
-    if (m.k === 'champ' && own(CHAMPS, m.v)) p.champ = m.v; else if (m.k === 'spells') p.spells = Moba.pickSpells(m.v); else if (m.k === 'name') p.name = clean(m.v); else if (m.k === 'team' && (m.v === 0 || m.v === 1)) { if ([...r.all.values()].filter(q => q.team === m.v && q !== p).length < SIZE) p.team = m.v; } else if (m.k === 'ready') p.ready = !!m.v; else if (m.k === 'map' && host) { const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc, q = Moba.cleanMap(d); if (!q) return; if (q.draw) { try { Moba.loadMap(q); } catch { return say(p, { k: 'note', s: 'That drawn map could not be built', bad: 1 }); } } r.doc = q; const nm = typeof m.name === 'string' ? m.name.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 32) : ''; r.mapName = !m.key && nm ? nm : m.key === 'drawn' ? 'Drawn map' : m.key === 'train' ? 'Train map' : !m.key && q.draw ? 'Drawn map' : m.key ? 'City' : 'Edited map'; } /* a drawn map is built once here, so a broken one never reaches a match */ else if (m.k === 'tune' && host) { r.tune = {}; for (const id in m.all || {}) if (Moba.TUNE.has(id) && Number.isFinite(m.all[id])) r.tune[id] = m.all[id]; } else if (m.k === 'start' && p.id === r.host) return begin(r); else return; lobby(r); }));
-  ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.left = Date.now(); p.box = []; log('room', r.code, p.name, 'left'); if (!r.w) { const q = p; setTimeout(() => { if (!q.ws && !r.w) drop(r, q); }, 10500); } if (p.id === r.host) { const n = [...r.all.values()].find(q => q.ws); if (n) r.host = n.id; } lobby(r); }); });
+wss.on('connection', ws => {
+  let p = null;
+  let r = null;
+  let tokens = 240;
+  let last = Date.now();
+  ws.alive = true;
+  ws.on('pong', () => {
+    ws.alive = true;
+  });
+  ws.on('error', () => {});
+  ws._socket.setNoDelay(true);
+
+  ws.on(
+    'message',
+    safely((d, bin) => {
+      const t = Date.now();
+      tokens = Math.min(240, tokens + (t - last) * .15);
+      last = t;
+      tokens -= 1 + d.length / 8000;
+      if (tokens < 0 || bin) return;
+      let m;
+      try {
+        m = JSON.parse(d);
+      } catch {
+        return;
+      }
+      if (!m || typeof m !== 'object') return;
+
+      if ('p' in m) {
+        if (Number.isFinite(m.p)) ws.send(`{"k":"pong","p":${m.p}}`);
+        if (p && Number.isFinite(m.ms)) p.ping = Math.round(num(m.ms, 0, 9999, 0));
+        return;
+      }
+
+      if (m.k === 'join' && !p) {
+        const c = text(m.code).toUpperCase();
+        if (c) {
+          r = rooms.get(c) || (c === 'ARENA' ? arena() : undefined);
+        } else if (rooms.size < 50) {
+          r = room(code());
+          if (m.mode === 'practice') r.mode = 'practice';
+        }
+        if (!r) {
+          ws.send(
+            JSON.stringify({
+              k: 'bad',
+              s: c ? `There is no room called ${c.slice(0, 8).replace(/[^A-Z0-9]/g, '')}` : 'The server is full',
+              gone: 1
+            })
+          );
+          return;
+        }
+
+        const key = text(m.token);
+        p = key.length >= 16 ? [...r.all.values()].find(q => q.token === key) : null;
+
+        if (p) {
+          const old = p.ws;
+          p.ws = ws;
+          if (old && old !== ws) old.close(4001);
+          p.name = clean(m.name);
+        } else {
+          if (r.all.size >= cap(r) * 2) {
+            ws.send(JSON.stringify({ k: 'bad', s: 'That room is full', gone: 1 }));
+            r = null;
+            return;
+          }
+          const team = side(r);
+          p = {
+            id: crypto.randomBytes(5).toString('hex'),
+            token: crypto.randomBytes(16).toString('hex'),
+            name: r.arena && clean(m.name) === 'Player' ? 'Guest ' + (r.all.size + 1) : clean(m.name),
+            team,
+            champ: own(CHAMPS, m.champ) ? m.champ : ROSTER[0],
+            spells: Moba.pickSpells(m.spells),
+            ready: false,
+            ws,
+            ping: 0,
+            box: [],
+            u: null,
+            act: 0,
+            pad: 0
+          };
+          r.all.set(p.id, p);
+          if (!r.host) r.host = p.id;
+        }
+
+        p.box = [];
+        p.act = t;
+        say(p, {
+          k: 'in',
+          code: r.code,
+          ver,
+          token: p.token,
+          lan: /^(::1|::ffff:127\.|127\.)/.test(ws._socket.remoteAddress || '') ? lan()[0] : undefined
+        });
+        if (r.w) {
+          if (p.u) {
+            hello(r, p);
+          } else {
+            enter(r, p);
+          }
+          still(r);
+        } else if (r.arena) {
+          begin(r);
+        }
+        if (!r.all.has(r.host)) r.host = p.id;
+        /* the last host may be long gone */
+        log('room', r.code, p.name, 'joined');
+        lobby(r);
+        return;
+      }
+      if (!p || p.ws !== ws) return; // a socket that was removed or replaced has no say any more
+
+      if ('s' in m) {
+        if (!r.w || !p.u || !Number.isInteger(m.s)) return;
+        const c = check(m.c);
+        if (c && !AUTO.has(c.k)) p.act = t;
+        if (c && p.box.length < 40) p.box.push({ s: m.s >>> 0, c });
+        return;
+      }
+
+      // only for the automatic tests
+      if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) {
+        if (m.win) {
+          for (const q of r.w.units) {
+            if (q.kind === 'building' && q.team !== p.team) {
+              if (q.type === 'nexus') {
+                q.hp = 1;
+                m.x = q.x + 300 * (q.x > 0 ? -1 : 1);
+                m.y = q.y;
+              } else {
+                q.gone = true;
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < 11; i++) r.w.hack.level(p.u);
+
+        for (let i = 0; i < 30; i++) {
+          for (const k of ['r', 'q', 'w', 'e']) {
+            if (r.w.canRank(p.u, k)) {
+              p.u.pts--;
+              p.u.rank[k]++;
+            }
+          }
+        }
+        p.u.x = p.u.px = m.x;
+        p.u.y = p.u.py = m.y;
+        p.u.path = null;
+        p.u.order = null;
+        r.w.shots = r.w.shots.filter(q => q.f !== p.u);
+        return;
+      }
+
+      if (TOUCH.has(m.k)) p.act = t;
+
+      if (r.arena && m.k === 'name') {
+        p.name = clean(m.v);
+        if (p.u) {
+          p.u.name = p.name;
+          for (const q of r.all.values()) {
+            q.known.delete(p.u.id);
+            q.base.delete(p.u.id);
+          }
+        }
+        return lobby(r);
+      }
+
+      const host = p.id === r.host && !r.arena;
+      if (m.k === 'bye') {
+        p.ws = null;
+        ws.close();
+        return out(r, p);
+      }
+      if (m.k === 'kick' && host) {
+        const q = r.all.get(m.id);
+        if (q && q !== p) {
+          say(q, { k: 'bad', s: 'The host removed you from the room', gone: 1 });
+          const old = q.ws;
+          q.ws = null;
+          if (old) old.close();
+          out(r, q);
+        }
+        return;
+      }
+      if (m.k === 'room' && host) {
+        for (const k of ['open', 'listed', 'bots']) if (typeof m[k] === 'boolean') r[k] = m[k];
+        if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
+        if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
+        return lobby(r);
+      }
+
+      // the rest is for the lobby
+      if (r.w) {
+        if (m.k === 'stop' && host) return end(r);
+        if (['pt', 'clock', 'tune', 'map'].includes(m.k)) {
+          if (!p.u || !may(r, p)) {
+            return say(p, {
+              k: 'note',
+              s:
+                r.mode === 'practice' ? 'Only the host can change things in this room' : 'Tools are for practice rooms',
+              bad: 1
+            });
+          }
+          return practice(r, p, m);
+        }
+        return;
+      }
+
+      if (m.k === 'champ' && own(CHAMPS, m.v)) {
+        p.champ = m.v;
+      } else if (m.k === 'spells') {
+        p.spells = Moba.pickSpells(m.v);
+      } else if (m.k === 'name') {
+        p.name = clean(m.v);
+      } else if (m.k === 'team' && (m.v === 0 || m.v === 1)) {
+        if ([...r.all.values()].filter(q => q.team === m.v && q !== p).length < SIZE) p.team = m.v;
+      } else if (m.k === 'ready') {
+        p.ready = !!m.v;
+      } else if (m.k === 'map' && host) {
+        const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc;
+        const q = Moba.cleanMap(d);
+        if (!q) return;
+        if (q.draw) {
+          try {
+            Moba.loadMap(q);
+          } catch {
+            return say(p, { k: 'note', s: 'That drawn map could not be built', bad: 1 });
+          }
+        }
+        r.doc = q;
+        const nm =
+          typeof m.name === 'string'
+            ? m.name
+                .replace(/[^\p{L}\p{N} _.'-]/gu, '')
+                .trim()
+                .slice(0, 32)
+            : '';
+        r.mapName =
+          !m.key && nm
+            ? nm
+            : m.key === 'drawn'
+              ? 'Drawn map'
+              : m.key === 'train'
+                ? 'Train map'
+                : !m.key && q.draw
+                  ? 'Drawn map'
+                  : m.key
+                    ? 'City'
+                    : 'Edited map';
+      } /* a drawn map is built once here, so a broken one never reaches a match */ else if (m.k === 'tune' && host) {
+        r.tune = {};
+        for (const id in m.all || {}) {
+          if (Moba.TUNE.has(id) && Number.isFinite(m.all[id])) r.tune[id] = m.all[id];
+        }
+      } else if (m.k === 'start' && p.id === r.host) {
+        return begin(r);
+      } else {
+        return;
+      }
+      lobby(r);
+    })
+  );
+
+  ws.on('close', () => {
+    if (!p || p.ws !== ws) return;
+    p.ws = null;
+    p.left = Date.now();
+    p.box = [];
+    log('room', r.code, p.name, 'left');
+    if (!r.w) {
+      const q = p;
+      setTimeout(() => {
+        if (!q.ws && !r.w) drop(r, q);
+      }, 10500);
+    }
+    if (p.id === r.host) {
+      const n = [...r.all.values()].find(q => q.ws);
+      if (n) r.host = n.id;
+    }
+    lobby(r);
+  });
+});
 const drop = out;
 
 setInterval(() => {

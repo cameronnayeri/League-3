@@ -8,13 +8,13 @@ window.ServoShot = (() => {
   // the Workshop: whose shots to remember, and the last one, for its marks on the street
   const SEEN = { id: null, shot: null };
   // LIFE: seconds until nothing is left. BACK: room behind the start, the head jumps back while the beam stays
-  const HALO = 0,
-    BEAM = 1,
-    MOUTH = 2,
-    LIFE = .152,
-    PACE = .58,
-    HITLIFE = .25,
-    BACK = 130;
+  const HALO = 0;
+  const BEAM = 1;
+  const MOUTH = 2;
+  const LIFE = .152;
+  const PACE = .58;
+  const HITLIFE = .25;
+  const BACK = 130;
   /* first: this piece starts at the muzzle (up close a shot has two pieces) */
   function build(S, L, half, first, big = 1) {
     const out = S.sheet();

@@ -36,11 +36,12 @@ window.Show = c => {
     c.ask({ k: 'pt', a: 'god', v: true });
 
     for (let i = 0; i < 18; i++) {
-      for (const k of 'rqwe')
+      for (const k of 'rqwe') {
         if (c.w.canRank(me, k)) {
           me.pts--;
           me.rank[k]++;
         }
+      }
     }
 
     c.ask({ k: 'pt', a: 'free', v: S.play });
@@ -82,13 +83,54 @@ window.Show = c => {
   function plan() {
     const key = c.me.key;
     const go = x => () => c.w.send('me', { k: 'move', x: street.x + x, y: street.y });
-    if (now === 'run') return [[.1, go(480)], [2.2, go(-380)]];
+    if (now === 'run')
+      return [
+        [.1, go(480)],
+        [2.2, go(-380)]
+      ];
     if (now === 'a') return [[.3, () => c.w.send('me', { k: 'attack', id: dummy.id })]];
-    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.rBy = c.me; dummy.rT = 2; press('r'); }]]; // as if the uppercut or the Haymaker had just hit
-    if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })], [2.3, () => press('q')]]; // both powered punches, then the uppercut
-    if (key === 'snorkel' && now === 'q') return [[.3, () => press('q')], [1, () => press('q')]];
-    if (key === 'snorkel' && now === 'r') return [[.3, () => press('r')], [1.3, () => press('r')], [2.3, () => press('r')]];
-    if (key === 'smokey' && now === 'w') return [[.3, () => press('w')], [1.5, () => press('q')]]; // oil, then lit
+
+    // as if the uppercut or the Haymaker had just hit
+    if (key === 'clobber' && now === 'r') {
+      return [
+        [
+          .3,
+          () => {
+            dummy.rBy = c.me;
+            dummy.rT = 2;
+            press('r');
+          }
+        ]
+      ];
+    }
+
+    // both powered punches, then the uppercut
+    if (key === 'clobber' && now === 'q') {
+      return [
+        [.3, () => press('q')],
+        [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })],
+        [2.3, () => press('q')]
+      ];
+    }
+    if (key === 'snorkel' && now === 'q') {
+      return [
+        [.3, () => press('q')],
+        [1, () => press('q')]
+      ];
+    }
+    if (key === 'snorkel' && now === 'r') {
+      return [
+        [.3, () => press('r')],
+        [1.3, () => press('r')],
+        [2.3, () => press('r')]
+      ];
+    }
+    if (key === 'smokey' && now === 'w') {
+      return [
+        [.3, () => press('w')],
+        [1.5, () => press('q')]
+      ];
+    } // oil, then lit
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
@@ -278,6 +320,7 @@ window.Show = c => {
       ];
 
       for (let i = 0; i < 6; i++) L.push([6.8 + i * .25, () => at(i % 2 ? 330 : 250, 230)]);
+
       L.push([8.6, () => at(-420, -300)]);
       return L;
     },
@@ -836,7 +879,9 @@ window.Show = c => {
               }
             ]);
           }
+
           for (let i = 0; i < 5; i++) L.push([.7 + i * .25, () => hit(dummy)]);
+
           for (let i = 0; i < 160; i++) {
             L.push([
               2 + i / 60,
@@ -2458,15 +2503,35 @@ window.Show = c => {
   );
 
   new MutationObserver(() => tidy()).observe(body, { childList: true, subtree: true });
-  const newView = () => N.on && !N.play && N.view !== 'match' ? VIEWS[N.view] : null;
+  const newView = () => (N.on && !N.play && N.view !== 'match' ? VIEWS[N.view] : null);
 
   /* rows made again and again must not pile up in paints */
-  const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
+  const pickFrom = (...a) => {
+    const r = seg(...a);
+    paints.pop();
+    return r;
+  };
   /* the effects library: everything any champion can use (fx/library.js). A press plays it in front of the champion */
-  const shelf = el('div', 'layers'), line = el('p', 'mut', 'Press one to play it in front of your champion.');
-  const playOne = e => { const [x, y] = c.spot(), u = c.me, l = Math.hypot(u.fx, u.fy) || 1, dx = u.fx / l, dy = u.fy / l; e.play({ x: x + dx * 170, y: y + dy * 170, z: 95, dx, dy, u }); line.textContent = e.name + ': ' + e.use; };
-  const list = c.W3 && c.W3.library || [];
-  for (const kind of new Set(list.map(e => e.kind))) shelf.append(el('p', 'mut', kind), ...list.filter(e => e.kind === kind).map(e => kit.btn(e.name, () => playOne(e))));
+  const shelf = el('div', 'layers');
+  const line = el('p', 'mut', 'Press one to play it in front of your champion.');
+
+  const playOne = e => {
+    const [x, y] = c.spot();
+    const u = c.me;
+    const l = Math.hypot(u.fx, u.fy) || 1;
+    const dx = u.fx / l;
+    const dy = u.fy / l;
+    e.play({ x: x + dx * 170, y: y + dy * 170, z: 95, dx, dy, u });
+    line.textContent = e.name + ': ' + e.use;
+  };
+
+  const list = (c.W3 && c.W3.library) || [];
+  for (const kind of new Set(list.map(e => e.kind))) {
+    shelf.append(
+      el('p', 'mut', kind),
+      ...list.filter(e => e.kind === kind).map(e => kit.btn(e.name, () => playOne(e)))
+    );
+  }
   shelf.append(line);
   /* the light of the city, kept in this browser */
   const city = el('div', 'layers');
@@ -2544,19 +2609,42 @@ window.Show = c => {
     for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all');
   });
   body.append(
-    whoBox, foldBox, newBox,
+    whoBox,
+    foldBox,
+    newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
-    el('h3', '', 'Move'), moves,
-    el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
-    el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    el('h3', '', 'Move'),
+    moves,
+    el('h3', '', 'Speed'),
+    seg(
+      [[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']],
+      () => S.rate,
+      v => {
+        S.rate = v;
+        c.speed(v);
+      }
+    ),
+    el('h3', '', 'Camera'),
+    seg(
+      [[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']],
+      () => S.far,
+      v => {
+        S.far = v;
+      }
+    ),
     servo,
     layers,
-    el('h3', '', 'Effects library'), shelf,
-    el('h3', '', 'Models'), models,
-    el('h3', '', 'City light'), city,
-    el('h3', '', 'Ground surfaces'), bench,
-    ...kit.out);
+    el('h3', '', 'Effects library'),
+    shelf,
+    el('h3', '', 'Models'),
+    models,
+    el('h3', '', 'City light'),
+    city,
+    el('h3', '', 'Ground surfaces'),
+    bench,
+    ...kit.out
+  );
   box.append(top, body);
   document.body.append(box);
   for (const f of paints) f();
