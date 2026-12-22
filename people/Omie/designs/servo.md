@@ -395,6 +395,12 @@ In `public/fx/servo-shot.js`, only in the Workshop. Hybrid: strokes run inside l
 
 `eReach` is the only number: 440, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends. Timing is unchanged.
 
-### W: hot metal (2026-12-22)
+### W: the cutting laser (2026-12-22)
 
-The beam and the spot where it bites are drawings in `public/fx/servo-heat.js`, the street is `tar.js` with `warm` 1: white, orange along the cut, red in the cracks, black after about a second (`cool`), a little red left in the cracks (`resid`). At the end it dries dull, then a dark red line eats it up in the last quarter second. The old look is `Vfx.SV.W.look = 'cyan'` with `warm` 0, kept to compare until Omie chooses.
+One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A thin white filament with a little amber round it, a small glow in the mouth, one blinding point where it bites. Nothing has a step in brightness except the filament, so nothing looks like a tube. The amber covers a little of what is behind it: light that is only added turns pink on the blue street.
+
+- **The cut** is the tar's (`tar.js`, `cut: 1` for a strip): a narrow seam goes white, gold, orange, while the tar beside it is black with glowing cracks from the start. How wide: `seam`. From about 0.6 of `cool` on it is the same picture as before, and the outline, timing and duration never changed.
+- **Sparks and hot fragments**: `svSparks` in `fx/servo.js`. Every one is worked out from the cast alone (seed, when the laser passed, how long ago), nothing is kept. So everyone sees the same ones, and pause and slow motion hold. How many a second: `Vfx.SV.W.sparkN`.
+- **Light on him**: `svMouth`, short and in front of the lenses. The light where it bites: `cutLight`.
+- The look before is behind `ServoLook` `laser` `'old'`. The cyan look before that is gone.
+- The heat sliders in the Workshop work for both. How wide the cut is shows only for the new one.

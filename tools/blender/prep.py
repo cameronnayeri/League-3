@@ -31,6 +31,7 @@ ap.add_argument('--face', type=float, default=2.2, help='how much bigger the hea
 ap.add_argument('--keep-picture', action='store_true', help='keep the original picture layout instead of making a new one')
 ap.add_argument('--colors', type=int, default=0, help='round every colour of the picture to this many levels per channel, for a limited palette. 0 leaves it')
 ap.add_argument('--tune', help='a file of fixes and hand made moves for this character, see moves.py. Left out, tune/<name>.json is used if there is one')
+ap.add_argument('--look', help='which of the looks in the tune file to make. A look can set its own picture, sizes, shape, paint and eyes, and overrides the rest of the file')
 ap.add_argument('--note', default='')
 a = ap.parse_args(argv)
 
@@ -91,8 +92,16 @@ if a.texture:
 tune = a.tune or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tune', a.name + '.json')
 T = json.load(open(tune, encoding='utf8')) if os.path.exists(tune) else {}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import moves
+key = a.name; note = {}
+if a.look:                                         # one of several looks for the same character, see parts.py for what it can hold
+  import parts
+  T = {**T, **T['looks'][a.look]}; a.name = T.get('file', a.name); a.tex = T.get('tex', a.tex); a.height = T.get('height', a.height); beside = lambda f: os.path.join(os.path.dirname(os.path.abspath(a.model)), f)
+  base = parts.picture(beside(T['base'])); part = parts.classify(body, T['parts'], base); kind = [p['name'] for p in T['parts']]
 if rig:
   for b in rig.data.bones: b.name = ours(b.name)   # vertex groups and the rig's own clips follow the rename
+  if a.look:
+    if T.get('rigid'): note['bent'] = parts.rigid(body, part, {kind.index(n) for n in T['rigid']['parts']}, T['rigid']['bone'])
+    if T.get('brim'): parts.brim(body, part, kind.index(T['brim']['part']), T['brim'])
   if T.get('shape'): moves.shape(rig, body, T['shape'])
   for o in (rig, body): o.select_set(True)
 
@@ -110,6 +119,13 @@ top.scale = [s * k for s in top.scale]
 bpy.context.view_layer.update(); lo, hi = bounds()
 top.location[0] -= (lo[0] + hi[0]) / 2; top.location[1] -= (lo[1] + hi[1]) / 2; top.location[2] -= lo[2]
 bpy.context.view_layer.update()
+
+# 2b. a look: its picture, what each part is made of, and the eyes. Now everything is in game units
+if a.look:
+  if T.get('paint'): parts.number(body, part)
+  img = parts.clean(body, part, T['parts'], base, parts.picture(beside(T['lines'])), T['clean'], a.name) if T.get('clean') else bpy.data.images.load(beside(T['picture']))
+  parts.paint(body, img, json.dumps({'smooth': T.get('smooth', 0), **T['paint']}) if T.get('paint') else None, a.name, T.get('smooth'))
+  if T.get('eyes'): parts.eyes(rig, body, part, kind.index(T['eyes']['on']), T['eyes'])
 
 # 3. triangle budget. Where triangles go matters more than how many, and with flat colour they only shape the outline.
 # So the head and hair keep the most, then the hands, and the body the rest. Each region is cut on its own,
@@ -229,8 +245,10 @@ for img in bpy.data.images:
 # 6. save and list
 out = os.path.join(OUT, a.name + '.glb')
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=True, export_yup=True, export_image_format='JPEG' if a.tex > 512 else 'AUTO', export_image_quality=92)  # small pixel pictures stay PNG, so every pixel stays crisp
+bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_nla_strips=True, export_apply=not a.look, export_yup=True, export_image_format='JPEG' if a.tex > 512 and not T.get('png') else 'AUTO', export_image_quality=92,
+  **({'export_attributes': True, 'export_extras': True, 'export_morph': True} if a.look else {}))  # small pixel pictures stay PNG, so every pixel stays crisp
 clips = sorted({t.name for t in (rig.animation_data.nla_tracks if rig and rig.animation_data else [])})
 info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'events': T.get('events', {}), 'note': a.note }
+if a.look: info.update({ 'of': key, 'title': T.get('title', key), 'look': a.look, 'about': T.get('about', ''), 'faces': (T.get('eyes') or {}).get('faces', {}), 'shapes': list((T.get('eyes') or {}).get('shapes', {})), 'tris': sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), **note })
 json.dump(info, open(os.path.join(OUT, a.name + '.json'), 'w'), indent=1)  # the server lists every model from these
 print('PREP', json.dumps(info))

@@ -31,6 +31,8 @@ Use `designs/eon/model.png` for proportions and level of detail, not for colours
 - `scarf` and `bow`: extra pieces with their own bones. Scarves swing by themselves in the game.
 - `moves`: key poses. `events`: the second in a move when the shot leaves or the blink happens.
 
+- `looks`, `parts`, `rigid`, `eyes`: for one piece models such as Beebo, built with `--look <name>`. `paint` in a look is shading for each part. See `designs/beebo.md` and the top of `tools/blender/parts.py`.
+
 ## What stays off GitHub
 
 Raw downloads stay in `art/` on Omie's computer. Mixamo's licence allows its clips inside a game, but not handing out the files themselves, and this repo is public. Other people's art stays in `refs/`.

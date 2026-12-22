@@ -46,8 +46,8 @@ const EYE = { uIds: { value: null }, uDeep: { value: null }, uEye: { value: new 
 /* nobody's: nothing hides it */
 const FREE = { own: new THREE.Vector3(-1, 1, 0), box: new THREE.Vector4(1, 1, 0, 0), face: new THREE.Vector4(0, 0, 1, 0), veil: new THREE.Vector3(0, 1, 0) };
 const owned = () => ({ ...EYE, uOwn: { value: FREE.own }, uBox: { value: FREE.box }, uFace: { value: FREE.face }, uVeil: { value: FREE.veil } });
-/* how much of a drawing is light and how much is a solid shape is in what it paints: light covers nothing */
-const hidden = paint => '#define main drawn\n' + paint + '\n#undef main\nvoid main() { drawn(); vec2 q = solid(); if (q.x > 0.0) gl_FragColor *= mix(1.0 - q.x * (1.0 - q.y), 1.0 - q.x, smoothstep(0.0, 0.4, gl_FragColor.a)); }';
+/* what is hidden goes, all of it. What stays on his metal is only its light: it covers nothing, and however bright the hidden thing is, no more than a little, so a white point behind him never shows as a spot or a ring */
+const hidden = paint => '#define main drawn\n' + paint + '\n#undef main\nvoid main() { drawn(); vec2 q = solid(); if (q.x > 0.0) { vec4 g = gl_FragColor; float top = max(g.r, max(g.g, g.b)); gl_FragColor = mix(g, vec4(g.rgb * min(1.0, 0.14 / max(1e-4, top)) * q.y, 0.0), q.x); } }';
 /* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers, pics: black and white pictures of strokes, by address */
 const pic = src => { const t = new THREE.TextureLoader().load(src); t.anisotropy = 4; return t; };
 const material = ({ paint, inks, nums, pics = {} }, base) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + SOLID + hidden(paint), side: THREE.DoubleSide, ...base, uniforms: { ...owned(), uFlat: { value: 1 }, ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])), ...Object.fromEntries(Object.entries(pics).map(([k, src]) => [k, { value: pic(src) }])), ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }])) } });

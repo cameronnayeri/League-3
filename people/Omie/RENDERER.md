@@ -155,7 +155,7 @@ Blur is linear and both use the same spread, so a group alone on screen should m
 **Built (December 22), for Servo.** The effects layer reads the `ids` depth in the shader (`SOLID` in `strips.js`, on in every `VX.servo` piece and every `VX.drawing`). `frame()` hands it over in `camera.userData.solid`. The blue of the numbered picture says whose metal a pixel is.
 
 - **Who hides what:** only the metal of the one who made the effect, and the ink line round it. Other people, houses and the street hide nothing, so a beam stays readable on everyone it crosses.
-- **How to use it:** `VX.by(own)` before the pieces, `own` is `{ body, ring, dir }`: his inked item of this picture, the middle of the emitter's front and where it points. Everything asked for after it is his. A paint needs nothing: what it draws with cover is solid and hidden, what it adds without cover is light, and a little of that stays on the metal beside the emitter.
+- **How to use it:** `VX.by(own)` before the pieces, `own` is `{ body, ring, dir }`: his inked item of this picture, the middle of the emitter's front and where it points. Everything asked for after it is his. A paint needs nothing: all of it is hidden, and only a little of its light, never a bright spot, stays on the metal beside the emitter.
 - **A part without ink of its own** (the light inside Servo's barrel) says `partOf: body` in its item, so it counts as his metal.
 - **Not solved:** somebody standing in front of his head is not his metal, so the light of a hidden mouth shows on them. The numbered picture knows only the nearest thing.
 

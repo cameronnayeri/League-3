@@ -26,6 +26,7 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 - `public/show.js`: the champions page, `/?effects` or Workshop, Champions. The real game with one champion and a dummy: play by hand or repeat one move, slow motion, the camera, the sliders for how each ability looks (Eon's Q so far) and every Feel pick and slider. The only place for those. What to press for each champion is in `plan()`.
 - `fx: 1` in a champion's `look` (champs.js) gives basic attacks and hits the sparks and ribbons of juice.js. Only Eon has it, Cameron's champions keep their own effects.
 - `public/models.js`, `public/anims.js`: recipes and their moves, only for the minion and map props.
+- `tools/blender/parts.py`: for a model that comes as one piece: finds its parts, ties one stiffly to a bone, cleans its colours, makes its eyes. Used with `--look`, guide at the top.
 - `tools/blender/moves.py` and `tools/blender/tune/<name>.json`: shape and posture fixes, extra pieces, hand made moves. The guide is at the top of moves.py. `events` says when in a move the shot leaves.
 - `public/world.js` (Cameron's) draws the real match with gfx.js and city.js. Sparks, shots and how units react to hits are in there, sounds are in sound.js, and `react()` in game.js joins them to events.
 
@@ -41,6 +42,8 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 - What breaks this today: effects in juice.js, sounds in sound.js that are still made by code, and Eon's hand typed poses in tools/blender/tune/. Replace them as better ones are made.
 
 ## Now
+
+Beebo, a new champion, stage 1 (model, shading, rig, eyes) is done and waits for Omie's review: people/Omie/designs/beebo.md. Look C is the one to judge. Not started: his kit, moves, bat, satchel, bombs and effects.
 
 The speed fixes are in main (pull request 7) and Servo goes on. Servo's W (Meltdown), E (Paddle), Q that keeps his emitters, and R (Convergence) are done and waiting for Omie's review: people/Omie/designs/servo.md. R's rules are fine for now, its look is being made again: a still study (public/fx/servo-ray.js) and the same look in motion on his real shots, Pulse, Breakup or Hybrid, with new impacts and its own Q in R (public/fx/servo-shot.js), wait for Omie in the Workshop. The match still shows the old one. E with a telescoping arm (reach 440) and W in the colours of hot metal are in the match on this branch and wait for Omie too. Then: the chosen R goes into the match. Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
 
@@ -59,6 +62,7 @@ Nothing.
 Newest first. One line for each finished change, written so the others understand it.
 
 - 2026-12-22: Servo's own metal hides his shots, flashes and hits now: W no longer seems to come out through the side of his head. And when somebody hits him his lenses and his light stay on his head
+- 2026-12-22: Beebo, stage 1: a new character, only in the Workshop so far. Three looks, eyes that can change shape, a tested skeleton. New for every finished model: shading for each part (paint in the tune file, suited() in gfx.js), eyes made by prep, and prep --look (people/Omie/designs/beebo.md)
 - 2026-12-22: Effects can have a timeline now (public/fx/timeline.js): what changes when, and layers. The Workshop holds any moment of Servo's R, steps it a picture at a time and leaves layers out. VX.drawing can show the same drawing many times, and drawings are made ready while loading (window.DRAWINGS)
 - 2026-12-22: Servo's W is hot metal now: orange beam, the street glows and cools into black tar, cracks open again when somebody falls in. The old blue look and sliders for the heat are in the Workshop
 - 2026-12-22: Servo's E reaches 440 (was 340) and his arm really slides out that far. One slider in the Workshop, 260 to 600, moves the rules, the arm, the marks and bots together
