@@ -175,8 +175,9 @@ const ANIM = {
   idleHz: 3.2,                               // idle glances
   /* close range (stage 2B.2): inside closeFar the arm rises and looks down at the target, fully by closeNear. The barrel tips from closeMax to closeMin degrees below level,
      the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, and under yawHold the aim keeps its last turn */
-  /* W: the arm draws the laser over the street. Muzzle out from his middle and above the street, at the start and at the end of the strip; how hard the laser pushes it back while it runs, how much it shivers, degrees the hull leans from it */
-  wOut0: 78, wOut1: 205, wUp0: 104, wUp1: 142, wPush: 11, wShake: 1.3, wHull: 1.3,
+  /* W: he rises up over the street like something surveying it before a cut, then draws the laser. Muzzle out from his middle and above the street, at the start and at the end of the strip; how hard the laser pushes it back while it runs, how much it shivers, degrees the hull leans from it */
+  wOut0: 62, wOut1: 214, wUp0: 178, wUp1: 206, wPush: 11, wShake: 1.3, wHull: 1.3,
+  wHigh: 0, wRise: 5, wSh: 1.35, wEl: 1.05, // units higher or lower than that for all of it; how far the hull rises on its springs; how fast shoulder and elbow get there (more is sooner). The wrist does not wait for them: it aims by itself
   /* E, the paddle: how far the head is drawn in while he turns (shoulder, elbow, wrist, degrees), degrees he winds back past the edge, how far through the wind up the arm stays drawn in before it snaps out, degrees the wrist trails behind as the arm shoots out,
      degrees the hull leans against it, how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody */
   eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eTurn: 1.5, eTurnMax: 420, eHit: 1.6,
@@ -228,14 +229,14 @@ function hover(hT, vT, ph, L1, L2) { const A = ANIM, sp = A.closeSpare * RAD, fa
   return null; }
 function solve(q, M, pitch, x, y, z) {
   const c = chain({ ...q, yaw: 0, sh: 0, el: 0, wr: 0 }, x, y, z), p = tv(c.root.R, [M[0] - c.root.t[0], M[1] - c.root.t[1], M[2] - c.root.t[2]]);
-  let h = Math.hypot(p[0], p[1]), yaw = q.yaw;
+  let h = Math.hypot(p[0], p[1]), yaw = q.yaw; const wrLo = q.tall ? -138 * RAD : LIM.wr[0]; // reaching up high and looking down folds the wrist further than anything else
   if (h > 1e-6) yaw = q.yaw + wrapA(Math.atan2(-p[0], p[1]) - q.yaw);
-  h = Math.max(h, 70); const v = p[2] - D.shoulder;
+  h = Math.max(h, q.tall ? 40 : 70); const v = p[2] - D.shoulder;
   let wx = h - D.head * Math.cos(pitch), wz = v - D.head * Math.sin(pitch); const L1 = q.up, L2 = q.fo, far = L1 + L2 - 1, near = Math.abs(L1 - L2) + 45;
   let d = Math.hypot(wx, wz); if (d > far || d < near) { const k = cl(d, near, far) / (d || 1); if (d < 1e-6) { wx = near; wz = 0; } else { wx *= k; wz *= k; } d = Math.hypot(wx, wz); }
   let el = -Math.acos(cl((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1)); el = cl(el, ...LIM.el);
   let sh = Math.atan2(wz, wx) - Math.atan2(L2 * Math.sin(el), L1 + L2 * Math.cos(el)); sh = cl(sh, ...LIM.sh);
-  const wr = cl(pitch - sh - el, ...LIM.wr); return { yaw, sh, el, wr }; }
+  const wr = cl(pitch - sh - el, wrLo, LIM.wr[1]); return { yaw, sh, el, wr }; }
 /* deterministic numbers from a seed, for idle timing and the variety between shots */
 const hash = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
 const seedOf = id => { let h = 7; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
@@ -244,7 +245,7 @@ function make(id) { return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], ro
 function start(a, I) {
   Object.assign(a, { reset: 0, x: I.x, y: I.y, vel: [0, 0], acc: [0, 0], hd: I.face, hdV: 0, trav: [0, 0], tY: I.face, tYV: 0, mods: [0, 1, 2, 3].map(() => ({ s: 0, goal: 0, f: 0, roll: 0 })), pitch: 0, pitchV: 0, roll: 0, rollV: 0, drop: 0, dropV: 0, k: (I.lit || 0) / 6, kV: 0,
     c: I.tgt ? 1 : 0, cV: 0, rw: I.sen > 0 ? 1 : 0, rwV: 0, yaw: 0, P: null, PV: Z3(), r: Z3(), rV: Z3(), rho: 0, rhoV: 0, look: 0, lookV: 0, lean: 0, leanV: 0, tilt: 0, tiltV: 0, kicks: [], lastFire: -9, gap: 0,
-    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, lean2: [0, 0], idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
+    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, lean2: [0, 0], rise: 0, riseV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
 }
 /* the idle mind: long stillness, then something to one side catches his eye, he turns to it, leans in, holds, and settles back */
 function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n * 17 + i);
@@ -302,7 +303,8 @@ function step(a, I, dt) {
   [a.k, a.kV] = spr(a.k - (I.lit || 0) / 6, a.kV, 1.1, 1, dt); a.k += (I.lit || 0) / 6;
   [a.rw, a.rwV] = spr(a.rw - (I.sen > 0 ? 1 : 0), a.rwV, 2.5, 1, dt); a.rw += I.sen > 0 ? 1 : 0;
   [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, fight ? A.combatIn : A.combatOut, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
-  const drop = -A.rDrop * rw;
+  { const up = I.act && I.act.k === 'w' ? 1 : 0; [a.rise, a.riseV] = spr(a.rise - up, a.riseV, up ? 5 : 3, .8, dt); a.rise += up; } // W: the hull comes up on its springs, also out of R's crouch
+  const drop = -A.rDrop * rw * (1 - cl(a.rise, 0, 1)) + A.wRise * a.rise;
   /* idle glances, only when he stands still out of combat */
   idleMind(a, dt, A.idle && !moving && c < .05 && !I.act && rw < .05);
   const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
@@ -346,7 +348,7 @@ function step(a, I, dt) {
   const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
   /* an ability that uses the arm takes over the pose. Whenever one starts, stops or gives way to another, the arm goes on from where it really is, at the speed it has */
   const act = I.act; if (act) { (act.k === 'w' ? drawPose : swingPose)(a, I, q, act); a.aimY = wrapA(q.yaw + q.hd); a.aimYV = 0; a.wantPrev = null; a.P = a.Pw0 = null; } // his own aim starts from here again afterward
-  carry(a, q, act ? act.id : '', act ? act.hz : a.outHz || A.ioHz, dt); a.outHz = act ? act.out : a.outHz;
+  carry(a, q, act ? act.id : '', act ? act.hz : a.outHz || A.ioHz, dt); a.outHz = act ? act.out : a.outHz; if (act && act.k === 'w') aimWrist(a, q, act, I);
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt); }
 /* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
    Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
@@ -358,9 +360,9 @@ function carry(a, q, mode, hz, dt) { const g = a.lq;
 /* W. act: c, the spot on the street the laser touches [x, y, z]; fire, 0 while it winds up and 1 while it runs; t, seconds since it started; id; hz.
    The nearer the spot, the higher the elbow and the steeper the barrel, almost straight down at first. The barrel's line always runs through that spot, wherever he drives */
 function drawPose(a, I, q, w) { const A = ANIM, dx = w.c[0] - I.x, dy = w.c[1] - I.y, D = Math.hypot(dx, dy); if (D > 30 || a.wY == null) a.wY = Math.atan2(-dx, dy);
-  const s = smooth(80, 640, D), f = w.fire ? Math.min(1, w.t / .05) : 0, sh = f * A.wShake, h = mix(A.wOut0, A.wOut1, s) - f * A.wPush + sh * Math.sin(w.t * 211), z = mix(A.wUp0, A.wUp1, s) + f * 3 + sh * Math.sin(w.t * 173 + 1), u = [-Math.sin(a.wY), Math.cos(a.wY)];
+  const s = smooth(80, 640, D), f = w.fire ? Math.min(1, w.t / .05) : 0, sh = f * A.wShake, h = mix(A.wOut0, A.wOut1, s) - f * A.wPush + sh * Math.sin(w.t * 211), z = mix(A.wUp0, A.wUp1, s) + A.wHigh + f * 3 + sh * Math.sin(w.t * 173 + 1), u = [-Math.sin(a.wY), Math.cos(a.wY)];
   const M = [I.x + u[0] * h, I.y + u[1] * h, I.z + z], pitch = cl(Math.atan2(w.c[2] - M[2], Math.max(3, D - h)), -88 * RAD, .3);
-  Object.assign(q, solve({ ...q, yaw: wrapA(a.wY - q.hd) }, M, pitch, I.x, I.y, I.z)); a.lean2 = [u[0] * f * A.wHull, u[1] * f * A.wHull]; a.lastAim = a.wY; a.lostT = 0; } // afterward the head keeps looking there a moment
+  Object.assign(q, solve({ ...q, tall: 1, yaw: wrapA(a.wY - q.hd) }, M, pitch, I.x, I.y, I.z)); a.lean2 = [u[0] * f * A.wHull, u[1] * f * A.wHull]; a.lastAim = a.wY; a.lostT = 0; } // afterward the head keeps looking there a moment
 function knee(x, L) { const k = .7 * L, m = Math.abs(x); return m <= k ? x : Math.sign(x) * (k + (L - k) * Math.tanh((m - k) / (L - k))); }
 function shape(rise, back, over) { const z1 = .75, w1 = Math.PI / rise / Math.sqrt(1 - z1 * z1), lo = Math.log(Math.max(.005, over)), z2 = -lo / Math.sqrt(Math.PI * Math.PI + lo * lo), w2 = (Math.PI - Math.acos(z2)) / back / Math.sqrt(1 - z2 * z2);
   return { hz1: w1 / TAU, z1, hz2: w2 / TAU, z2 }; }
@@ -394,6 +396,8 @@ function recoil(a, I, dt, u, rw) { const A = ANIM, lit = I.lit || 0, every = cl(
    He is only dangerous while the arm is out: until just before the swing the head stays drawn in and cocked back, then it snaps to full reach.
    One movement: the elbow comes up and the head is drawn in while the turret turns to the starting edge and a little past it, then the elbow opens, the head comes over the top and the shoulder throws it down and out while it already turns,
    the wrist last, like a whip. Through the cone the turn is exactly the rules' own. After it carry() takes the speed over: that is the follow through */
+/* W's aim: whatever shoulder and elbow are still doing, the wrist turns the barrel onto the spot on the street. In the first part of the wind up it lets go of what it did before */
+function aimWrist(a, q, w, I) { const k = w.fire ? 1 : smooth(.15, .85, w.up ?? 1), c = chain(q, I.x, I.y, I.z), p = tv(c.el.R, [0, 1, 2].map(i => w.c[i] - c.wr.t[i])), want = cl(Math.atan2(p[2], p[1]), -142 * RAD, LIM.wr[1]); q.wr = mix(q.wr, want, k); }
 const soft5 = x => { x = cl(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 function swingPose(a, I, q, e) { const A = ANIM, { W, t } = e, T = e.A, way = root.Cast ? root.Cast.swing : p => p, w2 = 2 * e.half; let Y;
   if (t < W) { const k = t / W, D = Math.max(A.eBack * RAD, .35 * w2 * W / T); Y = e.g - e.s * e.half - e.s * (D * k * (1 - k) + A.eCock * RAD * 16 * k * k * (1 - k) * (1 - k)); } // comes back to the edge already moving

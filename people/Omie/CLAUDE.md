@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo rises up high to look down at the street before W, and stays tall while he draws the laser. Looks only, the timing is the same. Two sliders for the pose in the Workshop
 - 2026-12-22: Servo's E swings through 90 degrees and knocks straight along the tangent. You can see when it hurts: dark and drawn in first, then the head burns warm for exactly as long as it can hit
 - 2026-12-22: Servo after Omie played him: W goes through walls, W straight after E starts twice as fast, and the tar shines less
 - 2026-12-22: Servo's design notes say how the new W and E work (people/Omie/designs/servo.md)

@@ -60,7 +60,7 @@ function svTar(z) { const f = svTarOf(); if (!f) return; const g = svStrip(z), a
 function svDraws(u, s, x, y) { const up = u.wUp, z = up ? null : svLasing(u), on = !!(up || z); if (on && !s.wOn) s.wId = (s.wId || 0) + 1;
   if (s.wOn && !on && s.wZ) { if (s.sa) SA.release(s.sa, env.NOW); svGlows.push({ t: env.NOW, life: Vfx.SV.W.after + .12, x: s.wC[0], y: s.wC[1], z: 40, r: 300, c: '#46cfff', p: 1.6 }); svLog('wend'); } // it shuts off at once: a kick, and the last of its light
   s.wOn = on; s.wZ = z; if (!on) return null; const id = 'w' + s.wId;
-  if (up) { const dx = up.x - x, dy = up.y - y, h = Math.hypot(dx, dy) || 1, near = Cast.LIST.servo.look.near; return { k: 'w', id, hz: 1.15 / Math.max(.1, up.d), c: s.wC = [x + dx / h * near, y + dy / h * near, 0], fire: 0, t: 0, up: Math.min(1, (up.t + (env.AL || 0) * TICK) / up.d) }; }
+  if (up) { const dx = up.x - x, dy = up.y - y, h = Math.hypot(dx, dy) || 1, near = Cast.LIST.servo.look.near; const f = 1 / Math.max(.1, up.d), A = SA.ANIM; return { k: 'w', id, hz: { yaw: 1.15 * f, sh: A.wSh * f, el: A.wEl * f, wr: 1.5 * f, up: f, fo: f }, out: { yaw: 3.4, sh: 3, el: 3.6, wr: 4.2, up: 4, fo: 4 }, c: s.wC = [x + dx / h * near, y + dy / h * near, 0], fire: 0, t: 0, up: Math.min(1, (up.t + (env.AL || 0) * TICK) / up.d) }; }
   const g = svStrip(z), f = svFront(z); return { k: 'w', id, hz: 1.15 / .15, c: s.wC = [z.fx + g.dx * f, z.fy + g.dy * f, 0], fire: 1, t: svAge(z), up: 1, z }; }
 /* the lenses charge one after the other, then all burn */
 const svWLens = (L, act) => { const k = act.up; L.sel = -1; L.spec = [0, 1, 2, 3, 4, 5].map(i => act.fire || k > .8 ? 'hot' : k > i * .11 ? 'warm' : 'on'); };
