@@ -22,12 +22,19 @@ const STYLE = [
   { h: [140, 235], pitch: .42, lw: [120, 205], dep: [140, 215], rise: .7, walls: ['#e2d2b6', '#d8957f', '#cdb9a0', '#e9ddc8', '#c88d6f', '#d9c7a6'], roofs: ['#4c8c87', '#c86a40', '#47709a', '#a24f3e', '#5f8f9a'], slab: '#b8ae9e' },
   { h: [230, 520], pitch: .05, lw: [170, 300], dep: [180, 300], rise: .5, walls: ['#bab7b0', '#9fa3a8', '#cbc4b6', '#8e9298', '#d2cec4', '#a8a198', '#b3a99c'], roofs: ['#6b7680', '#7d6c64'], slab: '#8d9096' }];
 
+/* the houses' look, the start values of the City group in Effects (world.js) */
+const LOOK = { cHarbor: '#c09a7c', cMiddle: '#d9c6a6', cCity: '#a3a9b2', roof: .72, vary: .07, blockVary: .3, line: 1, cLine: '#1c1424', lineW: 9, edges: .45 };
+/* turn a colour's hue by deg degrees and its saturation by sat times */
+const hue = (c, deg, sat = 1) => { const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (d < 1e-6) return c; const s0 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h / 6 + deg / 360 + 1) % 1; const s = clamp(s0 * sat, 0, 1), q2 = l < .5 ? l * (1 + s) : l + s - l * s, p2 = 2 * l - q2, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q2 - p2) * 6 * t : t < .5 ? q2 : t < 2 / 3 ? p2 + (q2 - p2) * (2 / 3 - t) * 6 : p2; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
 /* ---------- shapes on paper. A shape is a list of [x, y] ---------- */
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (c, k) => c.map(v => Math.min(1, v * k));
 const flip = p => p.map(v => [v.x, -v.y]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }, ccw = p => area(p) < 0 ? p.slice().reverse() : p;
 const inside = (p, x, y) => { let r = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
-const clean = (p, tol = 1) => { let q = p; for (let pass = 0; pass < 3; pass++) { const n = q.length; if (n < 4) return q; const keep = q.filter((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], d = len(a, b) || 1; return Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / d > tol; }); if (keep.length === n) return q; q = keep.length > 2 ? keep : q; } return q; }; // real corners only
+/* fewer points, never moving the outline more than tol (Douglas Peucker, split at the two points furthest apart) */
+const clean = (p, tol = 1) => { const n = p.length; if (n < 4) return p; let i1 = 0; for (let i = 1; i < n; i++) if (len(p[i], p[0]) > len(p[i1], p[0])) i1 = i; const keep = new Uint8Array(n); keep[0] = keep[i1] = 1;
+  const dp = (a, b) => { const st = [[a, b]]; while (st.length) { const [s, e] = st.pop(), A = p[s % n], B = p[e % n], d = len(A, B) || 1; let best = -1, bd = tol; for (let k = s + 1; k < e; k++) { const v = p[k % n], q = Math.abs((B[0] - A[0]) * (v[1] - A[1]) - (B[1] - A[1]) * (v[0] - A[0])) / d; if (q > bd) { bd = q; best = k; } } if (best >= 0) { keep[best % n] = 1; st.push([s, best], [best, e]); } } };
+  dp(0, i1); dp(i1, n); const q = p.filter((v, i) => keep[i]); return q.length > 2 ? q : p; }; // real corners only
 const mid = p => p.reduce((s, v) => [s[0] + v[0] / p.length, s[1] + v[1] / p.length], [0, 0]);
 const rect = (x, y, w, d, f = 0) => { const c = Math.cos(f), s = Math.sin(f); return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c]); };
 const ngon = (x, y, rad, n, t = 0) => Array.from({ length: n }, (_, i) => [x + Math.cos(t + i / n * 6.2832) * rad, y + Math.sin(t + i / n * 6.2832) * rad]);
@@ -42,6 +49,15 @@ function solids(out, n = 0) { const C = root.ClipperLib, outer = out.filter(q =>
   const res = []; for (const q of outer) { const Q = dn(q), mine = holes.filter(h => inside(Q, h[0].X / CK, h[0].Y / CK)); if (!mine.length) { res.push(Q); continue; } const cx = mine[0].reduce((s, v) => s + v.X / CK, 0) / mine[0].length;
     for (const H of [half(Q, 1, 0, cx), half(Q, -1, 0, -cx)]) { const C2 = root.ClipperLib, k = new C2.Clipper(), o2 = new C2.Paths(), nz = C2.PolyFillType.pftNonZero; k.AddPaths(H.map(up), C2.PolyType.ptSubject, true); k.AddPaths(mine.map(h => h.map(v => ({ X: v.X, Y: v.Y }))), C2.PolyType.ptClip, true); k.Execute(C2.ClipType.ctDifference, o2, nz, nz); res.push(...solids(o2, n + 1)); } }
   return res.filter(q => q.length > 2 && area(q) > 300); }
+/* walls come as outlines and holes, in any order and either way round. A block is one outline with the holes inside it:
+   paths are the outline turned anticlockwise and the holes clockwise, so the solid side is always on the left */
+function blocksOf(polys) { const P = polys.filter(p => p.length > 2).map(p => ({ p: ccw(p), a: Math.abs(area(p)), bb: bbox(p) })), inB2 = (b, v) => v[0] >= b[0] && v[0] <= b[2] && v[1] >= b[1] && v[1] <= b[3];
+  const holder = P.map((q, i) => P.filter((h, j) => j !== i && h.a > q.a && inB2(h.bb, q.p[0]) && inside(h.p, ...q.p[0])));
+  const out = P.map((q, i) => holder[i].length % 2 ? null : { outer: q.p, holes: [], bb: q.bb }); // even depth: an outline
+  P.forEach((q, i) => { if (holder[i].length % 2 === 0) return; const parent = holder[i].reduce((b, h) => !b || h.a < b.a ? h : b, null), k = P.indexOf(parent); if (out[k]) out[k].holes.push(q.p.slice().reverse()); });
+  return out.filter(Boolean).map(b => ({ ...b, paths: [b.outer, ...b.holes] })); }
+const solids0 = b => b.holes.length ? clip('and', b.paths, [[[-1e6, -1e6], [1e6, -1e6], [1e6, 1e6], [-1e6, 1e6]]]) : [b.outer];
+const inBlock = (b, x, y) => x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && inside(b.outer, x, y) && !b.holes.some(h => inside(h, x, y));
 /* the part of a shape on one side of a line: where nx * x + ny * y < c */
 function half(poly, nx, ny, c) {
   const C = root.ClipperLib, B = 60000, ax = nx * c, ay = ny * c, tx = -ny, ty = nx;
@@ -55,7 +71,7 @@ function build(M, opts, { Geo, rng, tri }) {
   const G = { ground: Geo(), stone: Geo(), solid: Geo(), glow: Geo(), sign: Geo(), pool: Geo() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = Geo(); // the bld_ layers stay empty now: buildings have no pictures
   const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
   const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
-  const ground = M.ground.map(flip).map(ccw), walls = M.walls.map(flip).map(ccw), paths = M.paths.map(l => ({ w: l.w, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
+  const ground = M.ground.map(flip).map(ccw), walls = blocksOf(M.walls.map(flip)), paths = M.paths.map(l => ({ w: l.w, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
 
   /* the district: 0 by the sea (bottom left of the minimap), 1 in the city (top right). angle turns that line, blend says how quickly one becomes the other */
   const GB = bbox(ground.flat()), mx = (GB[0] + GB[2]) / 2, my = (GB[1] + GB[3]) / 2, hw = Math.max(1, (GB[2] - GB[0]) / 2), hh = Math.max(1, (GB[3] - GB[1]) / 2), an = (45 + (+o.angle || 0)) * Math.PI / 180, dca = Math.cos(an), dsa = Math.sin(an);
@@ -86,8 +102,8 @@ function build(M, opts, { Geo, rng, tri }) {
       const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3; flatTri(g || (kind === 'walk' || kind === 'square' || kind === 'base' ? G.stone : G.ground), a, b, c, z, tone(kind, x, y)); };
     for (const t of tri(p)) put(p[t[0]], p[t[1]], p[t[2]], 0); }
   const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = (x, y) => river.some(p => inside(p, x, y));
-  const WB = walls.map(bbox), GBs = ground.map(bbox), inB = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
-  const inWall = (x, y) => walls.some((p, i) => inB(WB[i], x, y) && inside(p, x, y)), onGround = (x, y) => ground.some((p, i) => inB(GBs[i], x, y) && inside(p, x, y)), solid = (x, y) => !onGround(x, y) || inWall(x, y);
+  const GBs = ground.map(bbox), inB = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  const inWall = (x, y) => walls.some(b => inBlock(b, x, y)), onGround = (x, y) => ground.some((p, i) => inB(GBs[i], x, y) && inside(p, x, y)), solid = (x, y) => !onGround(x, y) || inWall(x, y);
   const laneD = (x, y) => { let best = 1e9; for (const l of paths) { let m = 1e9; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } best = Math.min(best, m - l.w / 2); } return best; };
   for (const p of ground) cover(p, 0, 'alley');
   for (const p of M.clear.map(flip).map(ccw)) cover(p, 2, 'square');
@@ -144,29 +160,46 @@ function build(M, opts, { Geo, rng, tri }) {
   /* never hide more than half of the street behind it. The camera looks down from -y, so a wall covers about two thirds of its own height */
   /* so a building may be as tall as what stands behind it, plus half of the open ground after that */
   const capAt = p => { const x = mid(p)[0], y = Math.max(...p.map(v => v[1])) + 30; let d = 0; while (d < 1500 && solid(x, y + d)) d += 40; if (d >= 1500) return 900; const d0 = d; while (d < d0 + 900 && !solid(x, y + d)) d += 40; return Math.max(150, (d0 + (d - d0) * .5) / .67); };
-  function building(q, h, S, u, roofy = r() < S.pitch) {
-    const wall = hx(pick(S.pal.walls)), n = q.length; if (n < 3) return;
+  /* the look of the houses (o.look, the City group in Effects): a colour for each district, roofs a shade of the walls, how much houses differ, an ink outline round each block.
+     Each block is one clump: one colour, its houses only a little lighter or darker, so it reads as one mass */
+  const LK = { ...LOOK, ...(o.look || {}) }, ink = hx(LK.cLine), lw = LK.line ? Math.max(0, +LK.lineW || 0) : 0, DC = [LK.cHarbor, LK.cMiddle, LK.cCity].map(hx);
+  const districtColor = d => d < .5 ? mixc(DC[0], DC[1], d * 2) : mixc(DC[1], DC[2], (d - .5) * 2);
+  const clumpColor = (x, y) => { const k = hash(x * .0137 + 3, y * .0091 - 5), k2 = hash(y * .011, x * .017), bv = +LK.blockVary || 0; return mul(hue(districtColor(district(x, y)), (k - .5) * bv * 70, 1 + (k2 - .5) * bv * .8), 1 + (k2 - .5) * bv); };
+  /* q the footprint, h the wall, S its style (S.clump its block's colour), u along its street (the ridge of a hip roof runs that way). out(i): side i faces out of the block, so it gets the block's outline */
+  function building(q, h, S, u, roofy = r() < S.pitch, out = null) {
+    const n = q.length; if (n < 3) return;
+    const wall = S.clump ? mul(S.clump, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = clamp(+LK.edges || 0, 0, 1), edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
+    const ext = out ? q.map((v, i) => out(i)) : q.map(() => false), corner = i => { if (!ext[i] || !ext[(i - 1 + n) % n]) return false; const A = q[(i - 1 + n) % n], V = q[i], B = q[(i + 1) % n], u0 = [V[0] - A[0], V[1] - A[1]], u1 = [B[0] - V[0], B[1] - V[1]]; return Math.atan2(u0[0] * u1[1] - u0[1] * u1[0], u0[0] * u1[0] + u0[1] * u1[1]) > .6; }; // only where the outline really turns a corner
+    const walls = (top) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = q[i], b = q[j], l = len(a, b) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; Qd(G.solid, [...a, -2], [...b, -2], [...b, top], [...a, top], mul(wall, 1 - sk + sk * (.5 + .5 * (nx * -.45 + ny * -.89)) * 1.25)); }
+      for (let i = 0; i < n; i++) { const a = q[i], pv = q[(i - 1 + n) % n], b = q[(i + 1) % n], l = len(a, b) || 1, u1 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], no = [u1[1], -u1[0]], l0 = len(pv, a) || 1, u0 = [(a[0] - pv[0]) / l0, (a[1] - pv[1]) / l0], no0 = [u0[1], -u0[0]];
+        const wd = corner(i) && lw ? lw * .55 : ed > 0 ? 3 : 0, col = corner(i) && lw ? ink : edge; if (!wd) continue; // a line down each corner, in ink where the block's outline turns
+        for (const [nn, dd] of col === ink ? [[no, u1], [no0, [-u0[0], -u0[1]]]] : [no[1] < no0[1] ? [no, u1] : [no0, [-u0[0], -u0[1]]]]) { /* a plain edge line only on the side turned to the camera */ const o1 = [a[0] + nn[0] * .7, a[1] + nn[1] * .7], o2 = [o1[0] + dd[0] * Math.min(wd, l * .3), o1[1] + dd[1] * Math.min(wd, l * .3)]; Qd(G.solid, [...o1, 0], [...o2, 0], [...o2, top], [...o1, top], col); } } };
+    const rim = (A, B, z, inw, col) => { const l = len(A, B) || 1, ni = [-(B[1] - A[1]) / l * inw, (B[0] - A[0]) / l * inw]; Qd(G.solid, [...A, z], [...B, z], [B[0] + ni[0], B[1] + ni[1], z], [A[0] + ni[0], A[1] + ni[1], z], col); };
     const convex = n <= 9 && area(q) > area(hull(q)) * .92;
-    if (roofy && convex && h < 260) { // a hip roof: tiles over deep eaves, the ridge along the street
-      prism(G.solid, q, -2, h, wall, null); const roof = hx(pick(S.pal.roofs)), c = mid(q), e = 13;
+    if (roofy && convex && h < 260) { // a hip roof over deep eaves, the ridge along the street
+      walls(h); const roof = S.clump ? mul(wall, +LK.roof || .7) : hx(pick(S.pal.roofs)), c = mid(q), e = 13;
       const E = q.map((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], l1 = len(a, v) || 1, l2 = len(v, b) || 1, n1 = [(v[1] - a[1]) / l1, -(v[0] - a[0]) / l1], n2 = [(b[1] - v[1]) / l2, -(b[0] - v[0]) / l2], s = [n1[0] + n2[0], n1[1] + n2[1]], sl = Math.hypot(...s) || 1, k = e / Math.max(.5, (s[0] * n1[0] + s[1] * n1[1]) / sl); return [v[0] + s[0] / sl * k, v[1] + s[1] / sl * k]; });
       const w = [-u[1], u[0]], T0 = E.map(v => (v[0] - c[0]) * u[0] + (v[1] - c[1]) * u[1]), W0 = E.map(v => (v[0] - c[0]) * w[0] + (v[1] - c[1]) * w[1]), t0 = Math.min(...T0), t1 = Math.max(...T0), w0 = Math.min(...W0), w1 = Math.max(...W0), hd = (w1 - w0) / 2, wm = (w0 + w1) / 2;
       const ins = Math.min(hd * .8, (t1 - t0) / 2), ta = t0 + ins, tb = t1 - ins, rise = Math.min(120, hd * .8) * S.rise, z0 = h - 4, z1 = h - 4 + rise, R = E.map((v, i) => { const t = clamp(T0[i], ta, tb); return [c[0] + u[0] * t + w[0] * wm, c[1] + u[1] * t + w[1] * wm]; });
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [...E[i], z0], B = [...E[j], z0], Cc = [...R[j], z1], D = [...R[i], z1], ux = B[0] - A[0], uy = B[1] - A[1], vx = (Cc[0] + D[0]) / 2 - A[0], vy = (Cc[1] + D[1]) / 2 - A[1], vz = rise, nx = uy * vz, ny = -ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
-        const col = mul(roof, .72 + .3 * Math.abs(nz / nl) + .16 * (nx / nl * -.45 + ny / nl * -.89)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col); Qd(G.solid, [...E[i], z0 - 7], [...E[j], z0 - 7], B, A, mul(roof, .55)); }
+        const col = mul(roof, .68 + .3 * Math.abs(nz / nl) + .2 * (nx / nl * -.45 + ny / nl * -.89)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col);
+        const out1 = ext[i] && lw, fz = out1 ? Math.max(7, lw * .7) : 7; Qd(G.solid, [...E[i], z0 - fz], [...E[j], z0 - fz], B, A, out1 ? ink : mul(roof, .5)); // the eave board: ink on the block's outline
+        if (out1) { const k = Math.min(.45, lw * .8 / (len(E[i], R[i]) || 1)), k2 = Math.min(.45, lw * .8 / (len(E[j], R[j]) || 1)), L = (v, r2, t) => [v[0] + (r2[0] - v[0]) * t, v[1] + (r2[1] - v[1]) * t, z0 + rise * t + .6]; Qd(G.solid, [...E[i], z0 + .6], [...E[j], z0 + .6], L(E[j], R[j], k2), L(E[i], R[i], k), ink); } }
       return; }
-    prism(G.solid, q, -2, h, wall, null); // a flat roof: a slab sticking out a little, sometimes a box on top
-    const slab = hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(wall, .9), mul(slab, 1.12));
-    if (h > 200 && r() < .45 && area(q) > 9000) { const c = mid(q), f = Math.atan2(u[1], u[0]), s = Math.sqrt(area(q)) * .32; box(G.solid, c[0], c[1], h + 10, s, s * .8, 34 + r() * 30, f, mul(wall, .95), mul(slab, 1.05)); } }
+    walls(h); // a flat roof: a slab sticking out a little, sometimes a box on top
+    const slabC = S.clump ? mul(wall, +LK.roof || .7) : hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(wall, .86), mul(slabC, 1.1));
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = len(q[i], q[j]) || 1, no = [(q[j][1] - q[i][1]) / l * 4.6, -(q[j][0] - q[i][0]) / l * 4.6], A = [q[i][0] + no[0], q[i][1] + no[1]], B = [q[j][0] + no[0], q[j][1] + no[1]];
+      if (ext[i] && lw) { Qd(G.solid, [...A, h - lw * .35], [...B, h - lw * .35], [...B, h + 10.4], [...A, h + 10.4], ink); rim(A, B, h + 10.5, lw * .75, ink); } else if (ed > 0) rim(A, B, h + 10.4, 3, mul(slabC, 1 - ed * .5)); }
+    if (h > 200 && r() < .45 && area(q) > 9000) { const c = mid(q), f = Math.atan2(u[1], u[0]), s2 = Math.sqrt(area(q)) * .32; box(G.solid, c[0], c[1], h + 10, s2, s2 * .8, 34 + r() * 30, f, mul(wall, .95), mul(slabC, 1.05)); } }
 
   /* a block becomes lots: its outline is split into runs between real corners, each run into lots of a width from the district, each lot reaches a depth back from its street.
      A lot is the block cut by a strip that follows its edge, so lots follow curves. What is left in the middle is a courtyard, or more lots facing it */
-  function lots(poly, rr, inner = 0, most = 1e9) {
-    const p = clean(poly, 3), n = p.length, out = []; if (n < 3) return { out, core: [] };
+  function lots(blk, rr, inner = 0, most = 1e9) {
+    const out = [], taken = [], scale = o.lot / 330;
+    for (const ring of blk.paths) { const p = clean(ring, 3), n = p.length; if (n < 3) continue; // the outline, then each hole in the block: the solid side is always on the left
     const E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, ni: [-u[1], u[0]] }; });
     const bend = i => { const A = E[(i - 1 + n) % n].u, B = E[i].u; return Math.abs(Math.atan2(A[0] * B[1] - A[1] * B[0], A[0] * B[0] + A[1] * B[1])); };
     let cs = []; for (let i = 0; i < n; i++) if (bend(i) > .55) cs.push(i); if (!cs.length) cs = [0];
-    const scale = o.lot / 330, taken = [];
     for (let k = 0; k < cs.length; k++) { const i0 = cs[k], i1 = cs[(k + 1) % cs.length], ids = []; for (let i = i0; ids.length < n; i = (i + 1) % n) { ids.push(i); if ((i + 1) % n === i1) break; }
       const runL = ids.reduce((s, i) => s + E[i].l, 0); if (runL < 50) continue;
       const pt = s => { let acc = 0; for (let j = 0; j < ids.length; j++) { const e = E[ids[j]]; if (s <= acc + e.l || j === ids.length - 1) { const t = clamp(s - acc, 0, e.l); let nn = e.ni; // the normal leans into the next or last edge near a joint, so cuts turn with a curve
@@ -180,11 +213,11 @@ function build(M, opts, { Geo, rng, tri }) {
         const backA = [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep], backB = [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep]; if ((backB[0] - backA[0]) * ch[0] + (backB[1] - backA[1]) * ch[1] < cl * .2) { nA = nB = nc; }
         const reg = [...front.map(v => [v[0] - nc[0] * 60, v[1] - nc[1] * 60]), [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep], [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep]];
         if (area(reg) <= 0) { s0 = s1; continue; }
-        let got = clip('and', [poly], [reg]); const rb = bbox(reg), near = taken.filter(t => t.bb[0] < rb[2] && t.bb[2] > rb[0] && t.bb[1] < rb[3] && t.bb[3] > rb[1]).map(t => t.q);
+        let got = clip('and', blk.paths, [reg]); const rb = bbox(reg), near = taken.filter(t => t.bb[0] < rb[2] && t.bb[2] > rb[0] && t.bb[1] < rb[3] && t.bb[3] > rb[1]).map(t => t.q);
         if (near.length && got.length) got = clip('not', got, near);
         for (const q of got) { if (area(q) < 2500) continue; taken.push({ q, bb: bbox(q) }); out.push({ q, u: [ch[0] / cl, ch[1] / cl], S, inner }); }
-        s0 = s1; } }
-    const core = taken.length ? clip('not', [poly], taken.map(t => t.q)).filter(q => area(q) > 2500) : [poly];
+        s0 = s1; } } }
+    const core = taken.length ? clip('not', blk.paths, taken.map(t => t.q)).filter(q => area(q) > 2500) : solids0(blk);
     return { out, core }; }
 
   /* ---------- hand buildings (doc.bld): a plain box, a hip roof for a house. x, y the middle, w along the front, l deep, h the wall, f where the front faces, z0 what it stands on ---------- */
@@ -217,23 +250,26 @@ function build(M, opts, { Geo, rng, tri }) {
     const bb = bbox(p), near = feet.filter(F => F.bb[0] < bb[2] && F.bb[2] > bb[0] && F.bb[1] < bb[3] && F.bb[3] > bb[1]).map(F => F.q);
     if (near.length) { const left = rest(p, near); if (Math.abs(left.reduce((s, q) => s + area(q), 0) - area(p)) > 300) { for (const q of left) paveAt(q); return 0; } }
     const hk = hash(c[0] * 1.3 + 5, c[1] * .7 - 3); if (!L.inner && hk < .05) { paveAt(p); if (area(p) > 9000) tree(...c, .9); return 0; } // a small yard
-    const gap = 2 + hash(c[1], c[0]) * 7, q = clean((grow([p], -gap)[0] || []), 2.5); if (q.length < 3 || area(q) < 2000) { paveAt(p); return 0; }
+    const gap = 1.2 + hash(c[1], c[0]) * 2.5, q = clean((grow([p], -gap)[0] || []), 2.5); if (q.length < 3 || area(q) < 2000) { paveAt(p); return 0; }
     const roofy = hash(c[0] + 2, c[1] - 7) < S.pitch, cap = ringCap || capAt(q), h = Math.max(60, Math.min(rand(S.h[0], S.h[1], hash(c[1] - 3, c[0] + 1)) * (L.inner ? 1.3 : 1) * (roofy ? .85 : 1), cap)) * o.height;
-    paveAt(p, 1); building(q, h, S, L.u, roofy);
+    paveAt(p, 1); const blk = L.blk; building(q, h, L.clump ? { ...S, clump: L.clump } : S, L.u, roofy, blk ? i => { const a = q[i], b = q[(i + 1) % q.length], l = len(a, b) || 1, m = [(a[0] + b[0]) / 2 + (b[1] - a[1]) / l * (gap + 16), (a[1] + b[1]) / 2 - (b[0] - a[0]) / l * (gap + 16)]; return !inBlock(blk, ...m); } : null);
     const F = fit(q); if (F) { const fr = [L.u[1], -L.u[0]], alongU = Math.abs(F.u[0] * fr[0] + F.u[1] * fr[1]) > .7, dep = alongU ? F.A : F.B, wid = alongU ? F.B : F.A; auto.push({ key, k: roofy ? 'house' : S.i === 2 ? 'store' : 'cafe', x: Math.round(F.x * 10) / 10, y: Math.round(F.y * gy * 10) / 10, w: Math.round(wid), l: Math.round(dep), h: Math.round(h), a: Math.round(Math.atan2(fr[1], fr[0]) * gy * 180 / Math.PI) }); }
     return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
-  const bare = M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => ccw(q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; }))) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
-  let count = 0; for (const w of bare) { const m = mid(w), seed = Math.round(Math.abs(area(w)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr);
-    for (const L of out) count += lot(L);
-    for (const q of core) { const c = mid(q), S = style(...c), big = area(q), F = fit(q);
-      if (big > 60000 && F && Math.min(F.A, F.B) > 260) { const k2 = lots(q, rr, 1, Math.min(F.A, F.B) * .34); for (const L of k2.out) count += lot(L); for (const q2 of k2.core) { paveAt(q2, 1.2); if (area(q2) > 14000) tree(...mid(q2)); } }
-      else if (S.i === 2 && big > 12000 && F && Math.min(F.A, F.B) > 90) count += lot({ q, u: F.u, S, inner: 1 });
-      else { paveAt(q, 1.2); if (big > 9000 && hash(c[0], c[1]) < .6) tree(...c, .8 + hash(c[1], c[0]) * .4); else if (big > 5000) { const f = Math.atan2(F ? F.u[1] : 0, F ? F.u[0] : 1); box(G.solid, c[0], c[1], 0, 40, 34, 30, f, hx('#9a8069')); box(G.solid, c[0] + 30, c[1] + 10, 0, 34, 30, 26, f + .3, hx('#8c735e')); } } } }
+  const bare = M.gen && M.gen.walls && M.gen.T ? blocksOf(M.gen.walls.map(q => q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; }))) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
+  let count = 0; for (const w of bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
+    if (lw) for (const q of clip('not', grow(w.paths, lw, true), w.paths)) fill(G.solid, q, 4.8, ink); // the outline round the block, on the street
+    for (const L of out) count += lot({ ...L, clump, blk: w });
+    const fillCore = (q, level) => { const c = mid(q), S = style(...c), big = area(q), F = fit(q); // what is left in the middle: more lots facing in, a tall one in the city, or a yard
+      const thick = 2 * big / q.reduce((s2, v, i) => s2 + len(v, q[(i + 1) % q.length]), 0); // how wide it is, about
+      if (level < 3 && big > 40000 && thick > 110) { const k2 = lots({ outer: q, holes: [], paths: [q] }, rr, 1, thick * .75); for (const L of k2.out) count += lot({ ...L, clump, blk: w }); for (const q2 of k2.core) fillCore(q2, level + 1); return; }
+      if (S.i === 2 && big > 12000 && F && Math.min(F.A, F.B) > 90) { count += lot({ q, u: F.u, S, inner: 1, clump, blk: w }); return; }
+      paveAt(q, 1.2); if (big > 9000 && hash(c[0], c[1]) < .6) tree(...c, .8 + hash(c[1], c[0]) * .4); else if (big > 5000) { const f = Math.atan2(F ? F.u[1] : 0, F ? F.u[0] : 1); box(G.solid, c[0], c[1], 0, 40, 34, 30, f, hx('#9a8069')); box(G.solid, c[0] + 30, c[1] + 10, 0, 34, 30, 26, f + .3, hx('#8c735e')); } };
+    for (const q of core) fillCore(q, 0); }
 
   /* ---------- sidewalks along every block, with a curb, drains in the alley, and vending machines, planters and power poles on them ---------- */
   const SW = 46;
-  for (const w of walls) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
+  for (const w of walls.flatMap(b => b.paths)) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
     const has = E.map(e => { const m = [(e.a[0] + e.b[0]) / 2 + e.no[0] * (SW + 8), (e.a[1] + e.b[1]) / 2 + e.no[1] * (SW + 8)]; return e.l > 4 && onGround(...m) && !inWall(...m) && laneD(...m) > -30 && !onRail(...m); });
     let since = r() * 200, poles = null;
     for (let i = 0; i < n; i++) { const e = E[i]; if (!has[i]) { poles = null; continue; } const o2 = [e.a[0] + e.no[0] * SW, e.a[1] + e.no[1] * SW], o3 = [e.b[0] + e.no[0] * SW, e.b[1] + e.no[1] * SW], col = tone('walk', ...e.a);
@@ -301,7 +337,7 @@ function build(M, opts, { Geo, rng, tri }) {
         if (sea && row) continue; const W = sea ? 150 + r() * 150 : S.lw[0] * 1.3 + r() * (S.lw[1] - S.lw[0]) * 1.3, D = sea ? 100 + r() * 50 : Math.min(290, S.dep[1] * 1.2), q = ccw(rect(x, y, Math.min(290, W), D, f));
         if (done.some(v => Math.hypot(v[0] - x, v[1] - y) < 270) || q.some(v => onGround(...v) || wet(...v)) || (rail && Math.abs(x) < rail.half + 170) || (road.length && roadD(x, y) < 280)) continue; done.push([x, y]);
         const cap = n[1] < -.25 ? 110 + row * 15 : n[1] < .25 ? 200 + row * 70 : 900, h = Math.min(cap, rand(S.h[0], S.h[1]) * (sea ? .8 : 1 + row * .25) * (n[1] > .25 ? 1.25 : 1)) * o.height;
-        building(q, h, sea ? { ...S, pal: { ...STYLE[0], roofs: ['#7d8a94', '#6a7a86', '#8a8f96', '#9a5a46'] }, rise: .5 } : S, u, sea || undefined); count++;
+        building(q, h, sea ? { ...S, rise: .5, clump: mul(hue(districtColor(0), 160, .6), .95 + r() * .1) } : { ...S, clump: mul(districtColor(S.d), 1 + (r() - .5) * (+LK.blockVary || 0)) }, u, sea || undefined); count++;
         if (sea && r() < .6) { const v = [x - n[0] * (D / 2 + 40), y - n[1] * (D / 2 + 40)]; if (!onGround(...v)) for (let k = 0; k < 3; k++) box(G.solid, v[0] + u[0] * k * 42, v[1] + u[1] * k * 42, -1, 36, 30, 22 + (k % 2) * 20, f, hx(pick(['#9a8069', '#7a8ea0', '#b0705c']))); } }
       carry = s - l; } }
 
@@ -320,5 +356,5 @@ function build(M, opts, { Geo, rng, tri }) {
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
   return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
 }
-root.City = { build, DEFAULT, KIT, SIGNS, KINDS, STYLE };
+root.City = { build, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE };
 })(typeof window !== 'undefined' ? window : globalThis);
