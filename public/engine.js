@@ -772,18 +772,27 @@ function route(n, a, b0) {
   return out;
 }
 
-/* what one unit can see: spread out from it, stop at walls */
-/* every cell that can be seen from x, y. A cell on the border of two directions may be in the list twice */
-function cellsSeen(n, x, y, range) {
-  const seen = [];
+/* what one unit can see: spread out from it, stop at walls. Fills eye.cells with every cell that can be seen from x, y,
+   eye.count says how many. A cell on the border of two directions may be in there twice. The list is kept and filled again,
+   because this runs for everyone who walks */
+function cellsSeen(eye, n, x, y, range) {
+  eye.count = 0;
+  const add = c => {
+    if (eye.count === eye.cells.length) {
+      const more = new Int32Array(eye.cells.length * 2);
+      more.set(eye.cells);
+      eye.cells = more;
+    }
+    eye.cells[eye.count++] = c;
+  };
   const cx = Math.floor((x - n.ox) / n.D);
   const cy = Math.floor((y - n.oy) / n.D);
   const R = Math.round(range / n.D);
   const W = n.W;
   const H = n.H;
   const c0 = cy * W + cx;
-  if (cx < 0 || cy < 0 || cx >= W || cy >= H) return seen;
-  seen.push(c0);
+  if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
+  add(c0);
 
   const scan = (row, s0, e0, xx, xy, yx, yy) => {
     if (s0 < e0) return;
@@ -799,7 +808,7 @@ function cellsSeen(n, x, y, range) {
         if (e0 > l) break;
         const inn = X >= 0 && Y >= 0 && X < W && Y < H;
         const c = Y * W + X;
-        if (inn && dx * dx + dy * dy <= R * R) seen.push(c);
+        if (inn && dx * dx + dy * dy <= R * R) add(c);
         const wall = !inn || n.clr[c] < 1;
         if (blocked) {
           if (wall) {
@@ -821,7 +830,6 @@ function cellsSeen(n, x, y, range) {
   for (const [a, b, c, d] of [[1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0], [-1, 0, 0, 1], [-1, 0, 0, -1], [0, -1, -1, 0], [0, 1, -1, 0], [1, 0, 0, -1]]) {
     scan(1, 1, 0, a, b, c, d);
   }
-  return seen;
 }
 
 /* ---------- the match ---------- */
@@ -862,13 +870,16 @@ function World(mapSettings, opt = {}) {
   function lightUp(seen, u) {
     const at = cell(n, u.x, u.y);
     const range = sightOf(u);
-    let eye = u.eye;
-    if (!eye || eye.n !== n || eye.at !== at || eye.range !== range) {
-      eye = u.eye = { n, at, range, cells: cellsSeen(n, u.x, u.y, range) };
+    const eye = (u.eye ||= { n: null, at: -1, range: 0, cells: new Int32Array(256), count: 0 });
+    if (eye.n !== n || eye.at !== at || eye.range !== range) {
+      eye.n = n;
+      eye.at = at;
+      eye.range = range;
+      cellsSeen(eye, n, u.x, u.y, range);
     }
     const cells = eye.cells;
 
-    for (let i = 0; i < cells.length; i++) seen[cells[i]] = 1;
+    for (let i = 0; i < eye.count; i++) seen[cells[i]] = 1;
   }
   function look() {
     if (--lookT > 0) return;
