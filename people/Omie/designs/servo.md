@@ -28,13 +28,11 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - Attack speed is `(0.85 + 0.275 × emitters lit) × item bonuses`, stopping at 2.5. Levels add none for now.
   - Attacks take turns through the lit emitters. The first leaves from emitter 1.
   - After 1.5 s without a landing, one goes dark every 0.3 s.
-- **Q, Overload:**
-  - No cast time. It uses up the lit emitters and resets the attack timer.
-  - The next attack adds, for each emitter used, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`).
-  - With 0 emitters it is an ordinary bolt. It lights exactly one emitter when it lands, and it waits 6 s.
-  - Its wind-up runs at the speed he had before Q (`windRate` in the kit), so a normal bolt and the strong one go out back to back, both in the air together.
-  - Nothing else keeps the old speed. While Q waits his attack speed is the emptied one, and the attack after it waits at that speed (about 1.2 s from no emitters).
-  - Outside R it is one bolt with one hit. In stage 3 it will be drawn as one curved bolt per emitter used, meeting on the target. In R it is one instant thick beam, with full width `40 + 14 × emitters used` (`wide()`) for both the hit and the drawing.
+- **Q, Overload** (changed 2026-12-22: it uses nothing up any more):
+  - No cast time. It resets the attack timer. The emitters stay lit and his attack speed stays.
+  - The next attack adds, for each emitter lit as it leaves, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`). It lights one more when it lands, like any attack.
+  - With 0 emitters it is an ordinary bolt. It waits 6 s.
+  - The choice: early, to reach full speed sooner, or late, for the most damage.
 - **W, Meltdown** and **E, Paddle**: see "W and E" below.
 - **R, Sentry:**
   - 0.2 s to drop low, then 8 s, not ended early. +175 range for the ring, chasing into range and the range check.

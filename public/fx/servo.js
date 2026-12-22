@@ -148,7 +148,7 @@ function svLensFx(u, s, r, lit) { const F = s.fire, X = Vfx.SV; let sel = -1, st
 /* ---------- stage 3C: the passive (each lens's state, the charge glow) and Q, Overload (armed lenses, the fan of rounds, one impact) ---------- */
 const svSee = d => Math.min(1, Math.max(0, (-d[1] * Math.cos(PITCH) + d[2] * Math.sin(PITCH) + .05) / .35)); // how much a direction faces the camera: the effects layer has no depth, so anything at the lenses fades as they turn away
 /* every lens's state this picture. Lenses come online with a flash, go a little brighter at 4 and 5, surge together once on reaching 6, power down one by one when the emitters run out,
-   and stay armed (near white) while Q waits. Q's lenses discharge together when the strong shot leaves; if Q runs out unused they power down together */
+   and stay armed (near white) while Q waits. Q's lenses flash together when the strong shot leaves, and stay lit: it uses nothing up */
 /* close range (stage 2B.2): while the head looks steeply down at a target, a small cyan pool where the barrel meets the street, like a lamp over its subject.
    Faint while tracking, brighter with emitters and for a moment after each shot. No cone and no line, only light on the ground */
 function svSpot(s, r, lit) { const X = Vfx.SV, c = s.sa.close || 0, dz = -r.dir[2]; if (c < .02 || dz < .45 || !s.sa.tgt) return;
@@ -158,14 +158,14 @@ function svSpot(s, r, lit) { const X = Vfx.SV, c = s.sa.close || 0, dz = -r.dir[
 function svPassive(u, s, r, lit, sel, st) { const X = Vfx.SV, e = Math.max(0, Math.min(6, lit | 0)), armed = !!u.ovArm && !(u.sen > 0);
   const P = s.pv || (s.pv = { em: e, arm: false, on: Array(6).fill(-9), off: Array(6).fill(-9), full: -9, armT: -9, armN: 0, qf: null });
   if (e > P.em) { for (let i = P.em; i < e; i++) P.on[i] = env.NOW; if (e === 6) { P.full = env.NOW; svLog('full'); } }
-  else if (e < P.em && !(armed && !P.arm)) { for (let i = e; i < P.em; i++) P.off[i] = env.NOW; svLog('decay', e); }
+  else if (e < P.em) { for (let i = e; i < P.em; i++) P.off[i] = env.NOW; svLog('decay', e); }
   if (armed && !P.arm) { P.armT = env.NOW; P.armN = Math.min(6, u.ovN || 0); svLog('armed', P.armN); }
-  if (!armed && P.arm && !(P.qf && env.NOW - P.qf.t < .15)) { for (let i = 0; i < P.armN; i++) P.off[i] = env.NOW; svLog('disarmed'); }
+  if (armed) P.armN = Math.min(6, u.ovN || 0); // they stay lit, and it counts along when one more comes on
   P.em = e; P.arm = armed;
   const base = e >= 6 ? 'on3' : e >= 4 ? 'on2' : 'on', spec = [];
   for (let i = 0; i < 6; i++) { let f;
     if (armed && i < P.armN) f = env.NOW - P.armT < .05 ? 'hot' : 'warm';
-    else if (P.qf && i < P.qf.n && env.NOW - P.qf.t < .14) { const a = env.NOW - P.qf.t; f = a < .035 ? 'hot' : a < .08 ? 'mid' : 'dim'; }
+    else if (P.qf && i < P.qf.n && env.NOW - P.qf.t < .1) { const a = env.NOW - P.qf.t; f = a < .035 ? 'hot' : 'mid'; } // one flash together, then right back to what the passive says
     else if (i < e) { const a = env.NOW - P.on[i], b = env.NOW - P.full; f = a < .04 || b < .05 ? 'hot' : a < .11 || b < .14 ? 'warm' : base; }
     else { const a = env.NOW - P.off[i]; f = a < .05 ? 'mid' : a < .17 ? 'dim' : 'off'; }
     spec.push(i === sel && st ? st : f); }

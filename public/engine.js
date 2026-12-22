@@ -328,7 +328,7 @@ function World(mapSettings, opt = {}) {
     const t = a.t; if (!foes(u, t)) { u.path = null; if (a.k === 'amove') a.t = null; else { u.order = null; u.idle = .2; } return; }
     if (w.sees(u.team, t)) a.last = { x: t.x, y: t.y }; else { if (a.k === 'amove') { a.t = null; return; } if (!a.last || follow(u, a.last, speed(u))) { u.order = null; u.path = null; } return; } // lost them: go to where they were
     if (!reach(u, t, u.range)) { if (a.auto && !reach(u, t, u.range + 300)) { u.order = null; return; } follow(u, t, speed(u)); brush(u); return; }
-    u.path = null; if (u.atk <= 0) { face(u, t); u.wind = { t: u.late || 0, d: u.def.wind / (hook(u).windRate && hook(u).windRate(u) || rate(u)), t0: t }; /* windRate: a champion whose next wind up runs at another speed */ emit('wind', { u }); } else face(u, t);
+    u.path = null; if (u.atk <= 0) { face(u, t); u.wind = { t: u.late || 0, d: u.def.wind / rate(u), t0: t }; emit('wind', { u }); } else face(u, t);
   }
   function next(u) { const a = u.sbuf, b = u.buf; u.sbuf = u.buf = null; if (a) obey(u, a); if (b) obey(u, b); }
   const face = (u, t) => { const d = dist(u, t) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d; };
