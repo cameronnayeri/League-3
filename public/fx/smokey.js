@@ -2,7 +2,7 @@
 /* Smokey: flames, embers, smoke and burning oil.
    Drawing only. world.js makes this once and gives it env, what the files share: env.name is something that changes, or that is made later. The return at the end is what the others may use */
 (window.Effects ||= {}).smokey = env => {
-const { fly, fx, set, npic, puff, SMOKE, FLAME, clamp, rnd } = env;
+const { R, fly, fx, set, npic, puff, SMOKE, FLAME, clamp, rnd } = env;
 
 fx('Smokey: pictures', [['sm.pic', 'Use the Midjourney pictures (0 = old shapes)', 1, 0, 1, 1, '']]);
 fx('Smokey: flames', [['sm.floor', 'Flat orange fire painted on the street', .45, 0, 1, .01, ' x'], ['sm.flameH', 'Flame height', 170, 20, 500, 1, ' units'], ['sm.flameW', 'Flame width', 1, .2, 3, .05, ' x'], ['sm.flameGlow', 'Flame brightness', 1.6, 0, 3, .05, ' x'], ['sm.flameFlick', 'Flame flicker (pictures a second)', 12, 0, 40, 1, ''], ['sm.flameWobble', 'Flame size wobble', 1, 0, 3, .05, ' x'], ['sm.flameLean', 'Flames lean apart', .25, 0, 1, .01, ' radians'], ['sm.cFlame', 'Flame tint', '#ffffff', 0, 0, 0, 'color']]);
@@ -34,4 +34,20 @@ const DROPS = 44, dropOf = (z, i) => { const high = i % 2 === 0, d = high ? .35 
 /* what lies on the street. Returns true when it drew this one */
 const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.2832, q = r * (1 - w + w * Math.sin(a * 3 + z.x) + w * .7 * Math.sin(a * 7 + z.y)); return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q]; });
 
-return { SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };
+/* ---------- oil: the liquid of Servo's melted street (tar.js), in the shape of Smokey's puddles, trail and splash (oil.js). ground() in world.js says every picture which oil there is, frame() draws it.
+   Settings in Effects under Smokey: oil. 0 on the first one brings the flat shapes back ---------- */
+if (window.Tar) fx('Smokey: oil', [['oil.on', 'Liquid oil (0 = old flat shapes)', 1, 0, 1, 1, ''], ['oil.drops', 'Drops round a puddle', 6, 0, 16, 1, ''], ...Object.entries(Tar.DIALS).filter(([q]) => !['drops', 'heat', 'boil', 'splash'].includes(q)).map(([q, [name, a, b, s]]) => ['oil.' + q, name, Tar.LOOKS.W[q], a, b, s, ''])]);
+let oilFace = null, oilV = -1, oils = [];
+/* asked for as soon as a Smokey is seen, so the shader is ready before his first can lands */
+const oilOf = () => { if (!oilFace) oilFace = window.Oil && window.Tar && window.Ground ? Oil.shared(Ground.of(R)) : null; if (oilFace && oilV !== env.fxVer) { oilV = env.fxVer; for (const q in Tar.DIALS) if (window.FX.was('oil.' + q) != null && q !== 'drops') oilFace.set(q, window.FX.get('oil.' + q)); } return oilFace; };
+const oilOn = () => !!window.Tar && window.FX.get('oil.on') >= .5 && !!oilOf();
+const oilSpot = (x, y, r, gone) => { if (r > 1 && gone < 1) oils.push({ x, y, r, gone }); };
+/* a puddle (W, and the same one on fire) or a spot of the trail. r: how far it has spread, a: 1 there, 0 gone. The drops come from the place, so they stay the same when it catches fire */
+function oilPool(z, r, a, trail) { oilSpot(z.x, z.y, r, 1 - a); if (trail) return; const n = Math.round(window.FX.get('oil.drops')), s = Math.round(z.x) * .37 + Math.round(z.y) * .71; for (let i = 0; i < n; i++) { const an = (i + rnd(i, s)) / n * 6.2832, q = r * (.93 + .1 * rnd(i, s + 1)); oilSpot(z.x + Math.cos(an) * q, z.y + Math.sin(an) * q, r / z.r * (4 + 9 * rnd(i, s + 2) ** 2), 1 - a); } }
+/* his R: a pool with round fingers racing out ahead of it, and the drops that landed before it got there. n: how far out it is, 0 to 1 */
+function oilSplash(z, n, a) { oilSpot(z.x, z.y, z.r * n * (1 - (1 - n) * .28), 1 - a); if (n >= 1) return;
+  for (let i = 0; i < 14; i++) { const an = (i + .5 - z.x * .01) / 14 * 6.2832, f = .25 + 1.1 * rnd(i, 15), tip = z.r * Math.min(1, n * (1 + (1 - n) * (f - .28))), w = z.r * (.07 + .05 * rnd(i, 14)) * Math.min(1, n * 3); for (const [q, s] of [[tip - w, 1], [tip - w * 2.2, .85]]) if (q > 0) oilSpot(z.x + Math.cos(an) * q, z.y + Math.sin(an) * q, w * s, 1 - a); }
+  for (let i = 0; i < DROPS; i++) { const q = dropOf(z, i); if (z.t >= q.life) oilSpot(z.x + Math.cos(q.a) * q.d * z.r, z.y + Math.sin(q.a) * q.d * z.r, 8 + q.size * 6, 1 - a); } }
+function oiling(units) { if (oils.length) oilOf().draw(oils); else if (!oilFace && units.some(u => u.key === 'smokey')) oilOn(); oils = []; }
+
+return { oilOn, oilPool, oilSplash, oiling, SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };
