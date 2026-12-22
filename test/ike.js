@@ -54,7 +54,7 @@ ok('a kill makes R ready again for a moment',t.u.cd.r===0&&t.u.ikRw>0);t.go(7);o
 t=near(-1);t.u.cd.e=9;t.s({k:'r',x:0,y:Y+90});t.go(.5);ok('R lands on the side the cursor is on',t.u.y>Y+60&&Math.abs(t.u.x)<40,t.u.x|0,(t.u.y-Y)|0);
 t=near(-1);t.u.cd.e=9;t.s({k:'r',x:90,y:Y});t.go(.5);{const i=t.ev.indexOf('show:ikewstab');ok('R from behind uses the backstab, then hits',t.u.x>60&&i>=0&&i<t.ev.indexOf('show:ikerhit'),t.u.x|0)}ok('the backstab leaves E 1.8 s',t.u.cd.e<=1.8&&t.u.cd.e>1,t.u.cd.e);
 t=near(-1);t.u.cd.e=9;t.s({k:'r',x:-90,y:Y});t.go(.5);ok('R from the front does not',!t.ev.includes('show:ikewstab')&&t.u.cd.e>8&&t.u.x<-60);
-t=near(-1);t.d.max=2000;t.d.hp=2000*.15+40;t.s({k:'r',x:90,y:Y});t.go(.5);ok('the backstab counts toward the kill',t.d.dead&&t.ev.includes('show:ikewstab')&&t.ev.includes('show:ikerip')&&t.u.score.kills===1);
+t=near(-1);t.d.max=2000;t.d.hp=2000*.15+40;t.d.hurtT=0;t.s({k:'r',x:90,y:Y});t.go(.5);ok('the backstab counts toward the kill',t.d.dead&&t.ev.includes('show:ikewstab')&&t.ev.includes('show:ikerip')&&t.u.score.kills===1);
 t=near(1);t.u.cd.e=1;one(t);ok('a shorter E cooldown is left alone',t.u.cd.e<1);
 
 t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R out of range does nothing',t.ev.includes('no:Out of range')&&!(t.u.cd.r>0));
