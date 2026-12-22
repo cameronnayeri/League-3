@@ -59,6 +59,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/ground.js`, `public/glsl.js` | Any shader lying on the street under everyone, and shader functions to share. See `people/Omie/GROUND.md` |
 | `public/strips.js` | Drawn shapes with crisp edges and real darks for any champion's effects: strips with a left and a right edge, one mesh for each drawing. Draw it with `VX.drawing()` in `vfx.js`. The example is `public/fx/servo-shot.js` |
 | `public/servo.js`, `public/lock.js` | Servo's model and motion, made in code, the ring on his target and the arc for his longer reach |
+| `public/human.js`, `public/moves/<name>.json` | Moves a humanoid while the game runs, from written poses: planted feet, hands that stay on the weapon. A champion gets it with `look: { human: '<name>' }`. Example: Beebo |
 | `public/metal.js` | Metal, paint, rubber and glass for models built in code. A recipe asks for it with `shade: { metal }`. Example: `public/fx/servo-metal.js` |
 | `public/fx/timeline.js` | What changes when in an effect, and its layers, so the Workshop can hold and step any moment |
 | `public/models.js`, `public/anims.js` | Simple shapes and moves for the minion |
@@ -79,6 +80,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Things that fly** in `public/fx/` move with `fly()` in `kit.js`.
 - **Light from effects:** `env.light({ x, y, z, r, color, power })` lights the street, houses and champions for one picture, 8 at most for everyone together. See `people/Omie/GROUND.md`.
 - **Can he hit them from here?** Ask `rangeTo(u, t)` in `engine.js`, never `u.range`. A kit can add reach for one target with `stretch(u, t)` (Servo's passive).
+- **An unfinished champion:** `dev: 1` in the block in `champs.js` keeps them out of the menu, bots and matches. Only the Workshop and the tests can use them.
 - **An effect behind its own champion:** `VX.by(...)` in `vfx.js` says whose metal hides the next pieces.
 - **An ability aimed by holding its key:** `look.swing` in `champs.js`. `tied()` in a kit says which other keys wait. Servo's E and W use them.
 - **New files in `public/`** must be added to the list at the top of `server.js` and to the scripts in `page.html`.
@@ -168,6 +170,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
 - Six champions: Clobber, Eon, Goro (key `nue`), Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Ike Sumi, a greaser who moved to Japan, is only a model in the Workshop so far. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
 - Every branch except `main` opens in the testing arena.

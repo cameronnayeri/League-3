@@ -45,7 +45,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Beebo, a new champion: look C is approved. His motion pass is on the Omie branch: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop (people/Omie/designs/beebo.md). Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
+Beebo, a new champion: look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop (people/Omie/designs/beebo.md). Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
 
 The speed fixes are in main (pull request 7) and Servo goes on. All of Servo's abilities and his look are picked and the rest is cleaned out. Waiting for Omie's review: his longer reach while he drives away from the one he shoots (only that target, or a cone, or off, in the Workshop), notes in people/Omie/designs/servo.md. The merge into main waits for that. Backlog for the whole interface: damage numbers pile up and cannot be read when somebody is hit very often (Servo's R). Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
 
@@ -63,6 +63,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: The shared CLAUDE.md says what Beebo, public/human.js and `dev: 1` are
 - 2026-12-22: Servo's older tests know W's and E's new timings and E's new reach. All tests pass again
 - 2026-12-22: Beebo has one real basic attack: his bat hits in the same step as the rules' damage, with a wood sound and a small cream and red burst. His arm no longer shakes, he carries the bat clear of his helmet and struts. Only in the Workshop, Beebo, Play him yourself. New for unfinished champions: `dev: 1` in champs.js keeps one out of the menu, bots and matches. Any champion can have a body moved by public/human.js with `look: { human: '<name>' }`. Sounds: `npm run sfx beebo`
 - 2026-12-22: Servo reaches further while he drives away from the enemy he is shooting: up to 125 more, only for that enemy, and he loses it by driving back in. His arm slides out with it and a thin cyan arc shows how far he reaches. Everything that asks whether somebody can be hit uses rangeTo() in engine.js now, the same as before for all others. In the Workshop: off, only the target, or a cone
