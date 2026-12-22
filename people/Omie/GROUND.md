@@ -50,6 +50,26 @@ Colours are linear, as in three.js. Other settings: `order` (4), `z` (9.5), `pad
 
 **Edges:** `wornEdge` and `coverage` only cut inward, so nothing is drawn outside the real area. The drawn edge can be up to `amount` inside the hitbox, so an ability still needs a clear line on the true edge.
 
+## Reflections of the street
+
+Phase 2 of [RENDERER.md](RENDERER.md), in `public/fronts.js`. Say `fronts: true` and the surface can mirror whatever stands along it:
+
+```js
+surface: `...
+  vec3 here = vec3(at, vWorld.z), n = surfaceNormal(at, uv, 3.0);
+  Front f = front(here, n, 300.0, 0.5);          // 300 units of house fit in the strip, blur 0.5
+  float k = fresnel(here, n, 0.5);
+  s.base += f.base * 0.5 * k;                                              // walls: the mood colours them
+  s.glow += (f.glow * 0.6 + skyColor() * f.sky * 0.12) * k * s.alpha;      // lit windows, signs and sky: night does not dim them`
+```
+
+- It cuts the map into rows and takes a flat picture ahead from each one. It knows nothing about lanes or houses, so any map works, also one changed while the page is open.
+- **Designed, not true.** The camera looks down so steeply that a real mirror shows mostly sky. The houses stand upside down along the strip's far edge. What is where along the street is true, and it slides a little with the camera.
+- `tall` is the main choice: 150 is shop windows, 300 a whole front, 480 a skyline. The bumps of the surface bend it.
+- Only the map is in it: no champions, minions, towers, lamp light or smog. For our camera, which always looks the same way.
+- Nothing is photographed, and no memory used, until a surface asks for it. Then one row a picture: 27 rows on the city map, 54 to 75 ms in all, about 70 MB on the graphics card. Until it is ready the surface shows only sky. Changing the mood needs no new photos.
+- The plan was one long picture of each lane's north side. Rows need no lanes, so alleys, squares and the next map work too.
+
 ## How it works
 
 - All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.
@@ -92,10 +112,10 @@ A normal strip costs less than this can measure, and so does its JavaScript. The
 ## Limits
 
 - **Shoes sink in.** Anything below height 9.5 is covered, but its ink line is still drawn over the surface. Ground marks do the same. It may suit a liquid; to be judged with the real tar.
+- A very slanted or upright strip stretches the houses, since the same height has to fill it.
 - Flat strips only. Another shape can be drawn inside a strip with its own distance function.
 - Overlapping strips cover each other, they do not melt together.
 - The street is treated as flat. Rails (12) stick out of it.
 - The fog of war darkens it like the street. It does not hide it: whoever draws an enemy's strip must decide if it may be seen.
 - Strips off screen are still sent. Fine for dozens.
-- The reflection in the test bench is made up. Real street fronts are phase 2.
 - Only tested on one graphics card.
