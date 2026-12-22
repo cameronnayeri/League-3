@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
+import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const RAD = Math.PI / 180, hex = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -174,21 +175,22 @@ function create(cv) {
     const bones = [], at = {}; for (const [n, b] of Object.entries(rec.bones || {})) { at[n] = bones.length; const s = b[4] == null ? [1, 1, 1] : Array.isArray(b[4]) ? b[4] : [b[4], b[4], b[4]]; bones.push({ n, parent: b[0] == null ? -1 : at[b[0]] ?? -1, off: [b[1] || 0, b[2] || 0, b[3] || 0], scale: s }); }
     if (!bones.length) { at.root = 0; bones.push({ n: 'root', parent: -1, off: [0, 0, 0], scale: [1, 1, 1] }); }
     const rest = []; bones.forEach((b, i) => { const ps = b.parent < 0 ? [1, 1, 1] : bones[b.parent].scale, po = b.parent < 0 ? [0, 0, 0] : rest[b.parent]; b.local = [b.off[0] * ps[0], b.off[1] * ps[1], b.off[2] * ps[2]]; rest[i] = [po[0] + b.local[0], po[1] + b.local[1], po[2] + b.local[2]]; });
-    const P = [], C = [], U = [], SI = [], SW = []; let top = 0; const mtx = new THREE.Matrix4(), e = new THREE.Euler(), v3 = new THREE.Vector3();
+    const P = [], C = [], U = [], SI = [], SW = [], MT = [], MO = [], lk = rec.shade && rec.shade.metal; let top = 0; const mtx = new THREE.Matrix4(), e = new THREE.Euler(), v3 = new THREE.Vector3();
     for (const p of partsOf(rec)) { const S = SHAPES[p.s || 'box']; if (!S) continue; const bi = at[p.bone || 'root'] ?? 0, b = bones[bi], col = lin(hex(colRaw(p.c || '#ff00ff'))), spot = p.tex && where[p.tex + '|' + p.c], face = p.face || 'front';
       const r0 = p.rot || [0, 0, 0]; e.set(r0[0] * RAD, r0[1] * RAD, r0[2] * RAD, 'ZYX'); mtx.makeRotationFromEuler(e).setPosition(...(p.at || [0, 0, 0]));
       const tr = p.texRect || [0, 0, 20, 20], dir = SIDE[face] || SIDE.front, across = ACROSS[face] || ACROSS.front, pad = .01 / W, U0 = u => { u = Math.max(0, Math.min(1, p.flip ? 1 - u : u)); return spot[0] + pad + (spot[2] - spot[0] - 2 * pad) * u; }, V0 = v => spot[1] + pad + (spot[3] - spot[1] - 2 * pad) * Math.max(0, Math.min(1, v));
-      S(p, (q, side) => { let uv = null;
+      const tag = lk && Metal.tagger(lk, p, S, mtx);
+      S(p, (q, side) => { let uv = null; const mt = tag && tag(q, side);
         if (spot && (p.s || 'box') === 'box') { if (side === face && q.length === 4) uv = [[U0(0), V0(0)], [U0(1), V0(0)], [U0(1), V0(1)], [U0(0), V0(1)]]; }
         else if (spot) { const cen = [0, 1, 2].map(k => q.reduce((s, v) => s + v[k], 0) / q.length); let nn = cross(sub(q[1], q[0]), sub(q[q.length - 1], q[0])); if (dot(nn, [cen[0], cen[1], face === 'top' ? cen[2] : 0]) < 0) nn = nn.map(x => -x); const l = Math.hypot(...nn) || 1;
           const pr = v => [(dot(v, across) - tr[0]) / tr[2] + .5, face === 'top' ? .5 - (v[1] - tr[1]) / tr[3] : .5 - (v[2] - tr[1]) / tr[3]], pc = pr(cen);
           if (dot(nn, dir) / l > .2 && pc[0] >= 0 && pc[0] <= 1 && pc[1] >= 0 && pc[1] <= 1) uv = q.map(v => { const k = pr(v); return [U0(k[0]), V0(k[1])]; }); }
         const w = q.map(v => { v3.set(...wob(v, p.jit || 0)).applyMatrix4(mtx); return [v3.x * b.scale[0] + rest[bi][0], v3.y * b.scale[1] + rest[bi][1], v3.z * b.scale[2] + rest[bi][2]]; });
         const tris = q.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
-        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...(rec.tint ? rec.tint(w[k], p, col) : col)); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); } }); }
+        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...(rec.tint ? rec.tint(w[k], p, col) : col)); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); if (mt) { const a = mt(q[k]); MT.push(a[0], a[1]); MO.push(a[2], a[3], a[4]); } } }); }
     atlas.flipY = true; // pictures are written top row first
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.computeVertexNormals();
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); if (lk) { g.setAttribute('metalTag', new THREE.Float32BufferAttribute(MT, 2)); g.setAttribute('metalOff', new THREE.Float32BufferAttribute(MO, 3)); } g.computeVertexNormals();
     const B = bones.map(b => { const o = new THREE.Bone(); o.name = b.n; o.rotation.order = 'ZYX'; o.position.set(...b.local); return o; }), mesh = new THREE.SkinnedMesh(g, matOf(atlas)), root = new THREE.Group();
     bones.forEach((b, i) => (b.parent < 0 ? mesh : B[b.parent]).add(B[i])); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(B)); mesh.frustumCulled = false;
     g.computeBoundingSphere(); const m = { kind: 'recipe', rad: g.boundingSphere.radius * 1.5 + Math.abs(g.boundingSphere.center.z - top / 2), rec, template: root, atlas, geo: g, bones: bones.map(b => ({ n: b.n, local: b.local })), tris: P.length / 9, top, pool: [] }; live.add(m); return m;
@@ -253,7 +255,7 @@ function create(cv) {
   /* one copy of a model for each time a frame draws it */
   function instance(m) { const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template), inst = { obj, meshes: [], bones: [], mixer: null, actions: {} };
     obj.traverse(o => { if (o.isBone) inst.bones.push(o); if (o.isMesh) { inst.meshes.push(o);
-      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade) shaded(o.material); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
+      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade && m.rec.shade.metal) Metal.metal(o.material, m.rec.shade.metal); else if (m.rec.shade) shaded(o.material); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
     const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); if (by.eyeL && by.eyeR) inst.eyes = { mesh: inst.meshes.find(q => q.morphTargetDictionary), L: by.eyeL, R: by.eyeR, rest: { L: restOf(by.eyeL), R: restOf(by.eyeR) } }; inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
@@ -332,11 +334,11 @@ function create(cv) {
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
   { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(shaded(matOf(map, .45)), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
     all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, light, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
 }
 
-const Gfx = { create, Geo, paint, rng, hex, sample, clipOf };
+const Gfx = { create, metal: Metal, Geo, paint, rng, hex, sample, clipOf };
 window.Gfx = Gfx; export default Gfx;

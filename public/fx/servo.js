@@ -4,7 +4,7 @@
 (window.Effects ||= {}).servo = env => {
 const { R, faceOf, RAD, state, unitOf, VX, pen, chest, PITCH } = env;
 
-const SV = window.ServoRig, SA = window.ServoAnim, svLens = [], svBodies = {}, svHead = () => ServoLook.get('head') === 'old' ? 'old' : 'new', svBody = () => svBodies[svHead()] || (svBodies[svHead()] = R.model(SV.body(svHead()))), svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0); return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st, spec))); };
+const SV = window.ServoRig, SA = window.ServoAnim, svLens = {}, svHead = () => ServoLook.get('head') === 'old' ? 'old' : 'new', svBody = () => ServoMetal.body(R, SV, svHead()), /* in the material, palette and head that are picked: servo-metal.js */ svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0) + ServoMetal.key(); return svLens[k] || (svLens[k] = R.model(ServoMetal.glass(SV.lenses(n, eye, sel, st, spec)))); };
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 const aimAt = t => { const [x, y] = env.POS ? env.POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
 /* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while.
