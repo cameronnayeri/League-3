@@ -519,7 +519,7 @@ function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1
 let ST = new Map();
 const state = u => { let s = ST.get(u.id); if (!s) ST.set(u.id, s = { face: faceOf(u.fx || 0, u.fy || 1), clip: 'idle', t: Math.random() * 3, k: 1, from: null, v: 0, x: null, n: 0, up: 0 }); return s; };
 let SPIN = new Map(); // who is in the middle of Smokey's R, by the zone it makes
-const reset = () => { PEOPLE.clear(); VX.clear(); ST = new Map(); env.sparks = []; FX.clear(); env.puffs = []; env.prints = []; loots = []; };
+const reset = () => { PEOPLE.clear(); VX.clear(); ST = new Map(); env.sparks = []; env.calm(); FX.clear(); env.puffs = []; env.prints = []; loots = []; };
 /* how high on a body a hit lands, how big its pieces are, and their colours */
 const CHEST = { melee: 44, caster: 40, cannon: 56, super: 74, wolf: 44, pup: 34, stone: 34, ember: 84, flow: 84, dragon: 100, baron: 170 }, chest = u => u.kind === 'building' ? 90 : u.kind === 'champ' ? 84 : CHEST[u.type] || 60, HUNK = { cannon: 1.35, super: 1.7, pup: .8, ember: 1.6, flow: 1.6, dragon: 2.4, baron: 3 };
 const hues = {}, pieces = u => u.kind === 'minion' ? Juice.TEAMS[u.team ? 1 : 0] : hues[u.type] || (hues[u.type] = ['#ffffff', (SHAPES[u.type] || SHAPES.stone).colors.a, (SHAPES[u.type] || SHAPES.stone).colors.b]);
@@ -636,7 +636,7 @@ function frame(o) { NOW += o.dt; env.svLights = []; env.AL = o.al; env.ZONES = o
   SPIN = new Map(); for (const z of o.zones) if (z.k === 'spill') SPIN.set(z.own && z.own.id != null ? z.own.id : z.own, z);
   for (const u of o.units) { here.add(u.id); const n0 = items.length; if (u.kind === 'building') tower(u, T, items, dt); else { const [x, y] = o.pos(u); if (!o.sees(x, y)) { const s = ST.get(u.id); if (s) s.x = null; continue; } if (u.kind === 'champ') { if (!u.dead) champion(u, x, y, dt, items); } else if (u.kind === 'minion') minion(u, x, y, dt, T, items); else monster(u, x, y, dt, T, items); }
     const hl = highlight(u, o); if (hl) for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].hi = hl; } for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
-  env.FDT = dt; for (const s of o.shots) shot(s, items, o.al, dt); svAfter(); svTrisTo(items); jetsEnd(dt, items); whistles(dt, items); clobbering(dt, items, o.units, o.pos); nuing(dt, items, o.units, o.pos); ikeing(items, o.units, o.pos, o.sees); decaling(dt, items);
+  env.FDT = dt; for (const s of o.shots) shot(s, items, o.al, dt); svAfter(); svTrisTo(items); jetsEnd(dt, items); whistles(dt, items); clobbering(dt, items, o.units, o.pos); nuing(dt, items, o.units, o.pos); ikeing(items, o.units, o.pos, o.sees); decaling(dt, items); env.bolting(items);
   for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
   for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
   if (window.Ground) oiling(o.units), Ground.of(R).frame(NOW, items); // surfaces on the street (ground.js)
@@ -664,7 +664,7 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, time: NOW, mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 
 /* everything above is ready: now the champions. The order matters, a later file may use an earlier one */
-share({ state, VX, pen, chest, shape, INK, get ST() { return ST; } }); for (const k of ['spells', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike']) share(Effects[k](env));
+share({ state, VX, pen, chest, shape, INK, get ST() { return ST; } }); for (const k of ['bolt', 'spells', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike']) share(Effects[k](env));
 const { whistle, oilOn, oilPool, oilSplash, oiling, smPic, SM, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, svField, mote, floorFire, svLog, CL, stub, drip, summoning, turnOf, jet, net, svWBall, svSlug, svQ, SPX, fxBuild, svAfter, jetsEnd, whistles, clobbering, nuing, decaling, smoking, svPools, svWHit, ikeing, ike, ikeRoll, summonFx, splash, spray, squirtHit, blast, tooted, smash, clob, clHit, nue, nueHit, wetFeet, svFire, svEndQ, svEnd, svW } = env;
 
 /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in game coordinates */
