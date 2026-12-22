@@ -68,7 +68,7 @@ function mapArt(m) {
 /* ---------- what happened this tick ---------- */
 const seen = e => { const q = e.t || e.u || e.c || e; return !q || q.x == null || q === me || q.team === 0 || w.sees(0, q.kind ? q : { x: q.x, y: q.y }) ; };
 const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && u.team ? 1 : 0);
-const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' }; // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
+const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' }; // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' }; // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' }; // stand in sounds until there are recordings

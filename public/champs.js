@@ -351,7 +351,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
     /* W, Backstab: t.ikW is the marker on a champion's back, { by, n: seconds built up, away: seconds too far, f: 0 to .99 building, 1 ready }. One a champion. Only the server keeps it */
     const backstab = (u, t) => { if (CL || t.kind !== 'champ' || t.dead) return; const K = k(u), m = t.ikW; if (!m || m.by !== u || m.f < 1) return; const d = dist(u, t) || 1;
       if ((t.fx * (u.x - t.x) + t.fy * (u.y - t.y)) / d > -Math.cos(K.wCone / 2 * Math.PI / 180)) return; /* only from behind them */
-      t.ikW = { by: u, n: 0, away: 0, f: 0 }; show(u, 'ikewstab', { v: 'none', x: t.x, y: t.y }); const got = damage(u, t, dm(u, 'w'), { spell: 1 }); heal(u, K.wHeal + K.wHealUp * (u.rank.w - 1) + K.wHealPct / 100 * got); };
+      t.ikW = { by: u, n: 0, away: 0, f: 0 }; show(u, 'ikewstab', { v: 'none', x: t.x, y: t.y }); show(u, 'ikewheal', { v: 'none' }); /* the heal sound, layered over the stab */ const got = damage(u, t, dm(u, 'w'), { spell: 1 }); heal(u, K.wHeal + K.wHealUp * (u.rank.w - 1) + K.wHealPct / 100 * got); };
     const build = u => { const K = k(u); for (const t of w.champs) { if (t.team === u.team) continue; let m = t.ikW; if (m && m.by !== u) { if (!m.by.dead && w.champs.includes(m.by)) continue; m = t.ikW = null; } /* someone else's marker */
       if (t.dead || !u.rank.w) { if (m) t.ikW = null; continue; } const d = dist(u, t); if (!m) { if (d > K.wNear || !foe(u, t)) continue; m = t.ikW = { by: u, n: 0, away: 0, f: 0 }; }
       if (d > K.wFar) { if ((m.away += T) > K.wGone) t.ikW = null; continue; } m.away = 0;
