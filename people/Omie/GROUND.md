@@ -1,6 +1,6 @@
 # Ground surfaces
 
-`public/ground.js` puts any shader on the street, under everyone. `public/glsl.js` holds the shader functions it shares. Phase 1 of [RENDERER.md](RENDERER.md). No ability uses it yet.
+`public/ground.js` puts any shader on the street, under everyone. `public/glsl.js` holds the shader functions it shares. Phase 1 of [RENDERER.md](RENDERER.md). Servo's W and Smokey's oil are made with it.
 
 **Try it:** Workshop, Champions, Ground surfaces, Open or close the test bench. Four views, four layouts, sliders, moods, pause, champions walking over it.
 

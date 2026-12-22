@@ -20,7 +20,7 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
 
 - **Basic attack:**
   - **Outside R:** a fast bolt (3000, `pBolt`) that homes in on its target. Damage and the emitter come when it lands. Each bolt flies on its own, whatever he does after it leaves.
-  - **In R:** an instant laser. It hits the tick it fires and goes through everyone on the line to the target, never past it. Others on the line take 60%.
+  - **In R:** an instant laser. It hits the tick it fires and goes through everyone on the line to the target, never past it. Others on the line take 70%.
   - **When it is decided:** what an attack is (bolt or laser, plain or overloaded, emitters used, his damage) is decided when it leaves. Only the target's missing health is read when it lands.
   - **Wind-up:** `wind ÷ attack speed` with `wind = 0.15`, so 60 ms of the 400 ms at most speed. He can move as soon as it leaves.
 - **Passive, Emitters:**

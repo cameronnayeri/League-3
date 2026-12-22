@@ -24,7 +24,7 @@ Open rooms are listed on the front page, or join with a link or a four letter co
 ## The practice panel
 
 - **Practice**: gold, levels, teleport, no cooldowns, swap champion, dummies that stand or walk, bots that fight, waves, camps, bosses, towers, pause, speed, skip ahead and a damage meter.
-- **Numbers**: about 200 sliders, from tower range to item prices. Changed ones are marked. Copy and paste to keep a set.
+- **Numbers**: about 400 sliders, from tower range to item prices. Changed ones are marked. Copy and paste to keep a set.
 - **Map**: draw, erase, move or delete walls, brush and river while the game runs, mirrored across the map or not. Drag camps. Change lane width, towers per lane, jungle density and the rest of the map maker's settings live. Maps copy to and from the map maker.
 
 What you change stays in the room for the next match.
@@ -88,8 +88,10 @@ On the server, `moba status` shows what is running and why something did not upd
 | `public/game.js`, `public/page.html` | Drawing, controls and menus |
 | `public/maps.js`, `public/mapgen.js` | The maps |
 | `deploy/` | The server setup above |
-| `test/` | `npm test` plays a scripted match over a slow connection |
+| `test/` | `npm test` plays scripted matches, also over a slow connection |
+
+[CODE.md](CODE.md) shows how they work together.
 
 ## Credits
 
-Ability pictures are made from Fluent Emoji by Microsoft (MIT). The typeface is Commit Mono (SIL Open Font License). Polygon clipping by Clipper (Boost).
+Ability pictures are made from Fluent Emoji by Microsoft (MIT). The typeface is Overpass (SIL Open Font License). Polygon clipping by Clipper (Boost).

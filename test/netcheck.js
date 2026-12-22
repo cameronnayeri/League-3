@@ -121,9 +121,10 @@ const { srv, player, server, started } = online();
     '| the other player saw',
     cnt(B, 'S', 'loose')
   );
+  const theirs = a.w.units.find(u => u.name === 'Friend');
   ok(
     'damage arrives on both sides',
-    b.me.hp < hp0 && cnt(A, 'S', 'num') > 3, // they lose health, and I see the numbers
+    b.me.hp < hp0 && !!theirs && Math.abs(theirs.hp - b.me.hp) < 10 && cnt(A, 'S', 'num') > 0,
     'hp',
     hp0.toFixed(0),
     '->',

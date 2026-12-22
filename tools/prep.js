@@ -57,5 +57,5 @@ console.log(
     (i.trisBefore > i.tris ? ` (from ${i.trisBefore})` : '') +
     `, ${i.bones} bones, clips: ${i.clips.join(', ') || 'none'}` +
     (i.tex ? `, picture ${i.tex} px` : '') +
-    '. Restart the server to see it in /lab.'
+    '. Restart the server to see it in the Workshop.'
 );
