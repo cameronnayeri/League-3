@@ -330,7 +330,7 @@ add('beebo', { name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat
   look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ } });
 
 /* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down) and the comb. He carries his katana in its sheath in his right hand ---------- */
-add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .2,
+add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .1,
   passive: ['Sized up', 'Three basic attacks on the same enemy champion mark them. His Q or a katana attack from E on a marked champion pops the mark for bonus damage.'],
   q: ['Switchblade', 'Hold to charge, release to dash forward and stab the first enemy in the way. The longer the charge, the longer the dash and the harder the stab. Releases by itself after a while.'],
   w: ['Comb over', 'Combs his hair. Enemy champions nearby who are facing him are charmed and walk toward him.'],
@@ -369,7 +369,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       rate: u => u.as + (u.ikK > 0 ? u.def.as * k(u).eAs / 100 : 0), reach: u => u.def.range + (u.ikK > 0 ? k(u).eRange : 0),
       speed: (u, v) => v * (u.ikQ > 0 ? 1 - k(u).qSlow / 100 : 1),
       power: (u, t, d) => u.ikK > 0 ? d + dm(u, 'e') : d,
-      landed(u, t) { if (u.ikK > 0) { show(u, 'ikeslash', { v: 'none', x: t.x, y: t.y }); /* only the one it hits, no cone */ if (t.ike && t.ike.by === u && t.ike.n >= 3) pop(u, t); else sized(u, t); if (--u.ikK <= 0) u.ikK = 0; } else sized(u, t); }, /* a katana attack adds a mark, or pops it when it is full */
+      landed(u, t) { if (u.ikK > 0) { show(u, 'ikeslash', { v: 'none', x: t.x, y: t.y }); /* only the one it hits, no cone */ if (t.ike && t.ike.by === u && t.ike.n >= 3) pop(u, t); else sized(u, t); if (--u.ikK <= 0) u.ikK = 0; } else { show(u, 'ikestab', { v: 'none', x: t.x, y: t.y }); sized(u, t); } }, /* a katana attack adds a mark, or pops it when it is full. A switchblade stab plays its own sound (ikestab) */
       tags: u => [u.ikK > 0 && { a: 'e', n: u.ikK, t: u.ikKT, of: k(u).eTime }, u.ikQ > 0 && { a: 'q', t: Math.max(0, k(u).qMax - u.ikQ), of: k(u).qMax }],
       note: u => [u.ikK > 0 ? `Katana ${u.ikK} of 3` : '', u.ikQ > 0 ? 'Charging the stab' : '', u.ikB > 0 ? 'Riding' : ''].filter(Boolean).join(', '),
       fatal(u) { Object.assign(u, { ikQ: 0, ikK: 0, ikB: 0, swing: null }); return false; },
@@ -388,7 +388,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       r(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; show(u, 'ikemount', { v: 'none' }); u.swing = { x: c.x, y: c.y };
         cast(u, a, K.rWind, () => { u.ikB = 1; u.dash = { go: () => ride(u), dx: u.fx, dy: u.fy, left: K.rLen, v: K.rFast }; }); } }; },
   snd: {}, plan: ['blade', 'boots', 'cutter', 'tooth', 'opener', 'fang', 'skate', 'jackhammer'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
-  look: { attack: ['stab', 'stab2'], armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikB > 0 ? 'ride' : u.ikQ > 0 ? 'sneak' : null, /* riding, or creeping while Q charges */ /* on the bike he sits in the ride move */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
+  look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikB > 0 ? 'ride' : u.ikQ > 0 ? 'sneak' : null, /* riding, or creeping while Q charges */ /* on the bike he sits in the ride move */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

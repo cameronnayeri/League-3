@@ -4,7 +4,8 @@ stab_a.fbx and stab_b.fbx (Stabbing, Stabbing 1: basic attacks), slash_in.fbx an
 How: every bone turns the way it turned from the take's own rest pose, carried over onto Ike's rest pose. Arms and legs that stand another way at rest (his A pose, the take's T pose)
 are swung to match first. The rules move him, so the hips only go up and down, never along the street. The fingers make a fist, taken from his own slash.
 Each move in MOVES: take, plan ([second of the finished move, picture of the take], straight lines between), hit (when it lands, for ike.json), and
-mirror (left and right swapped: the take stabs with the right hand, his switchblade is in the left), aim ([picture, hand]: the whole move is turned so that hand reaches straight ahead there)."""
+mirror (left and right swapped: the take stabs with the right hand, his switchblade is in the left), aim ([picture, hand]: the whole move is turned so that hand reaches straight ahead there),
+wrist (his left wrist stays straight with the forearm, so the switchblade, which points along his forearm, stabs straight ahead)."""
 import bpy, os
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, '..', 'art', 'ike', 'moves')
@@ -14,9 +15,9 @@ SAME = {'head': 'neck', 'handL': 'foreL', 'handR': 'foreR', 'toeL': 'footL', 'to
 FLOOR = .035                                                                           # how high the take's toe joints are over the street when it stands
 MIXAMO = {'Hips': 'hips', 'Spine': 'spine', 'Spine1': 'spine1', 'Spine2': 'chest', 'Neck': 'neck', 'Head': 'head', **{s + a: b + s[0] for s in ('Left', 'Right') for a, b in (('UpLeg', 'leg'), ('Leg', 'shin'), ('Foot', 'foot'), ('ToeBase', 'toe'), ('Shoulder', 'shoulder'), ('Arm', 'arm'), ('ForeArm', 'fore'), ('Hand', 'hand'))}}   # Mixamo clips (mixamorig:LeftForeArm): their toe joints lie on the street
 MOVES = {
-  'q_stab': dict(take='q', plan=[(0, 19), (.12, 25), (.45, 45), (.8, 78), (1, 88)], hit=.12, mirror=1, aim=(30, 'L')),   # from the run into the lunge, the stab, hold it, back up
-  'stab': dict(take='stab_a', plan=[(0, 3), (.09, 10), (.16, 17), (.3, 25), (.6, 44)], hit=.16, aim=(19, 'L')),             # basic attack 1 (Mixamo Stabbing): pulls the knife back and stabs ahead with the left hand
-  'stab2': dict(take='stab_b', plan=[(0, 6), (.1, 12), (.16, 16), (.3, 27), (.45, 33), (.75, 60)], hit=.16, mirror=1, aim=(18, 'L')),   # basic attack 2 (Mixamo Stabbing 1, mirrored to his knife hand): a lunging stab
+  'q_stab': dict(take='q', plan=[(0, 19), (.12, 25), (.45, 45), (.8, 78), (1, 88)], hit=.12, mirror=1, wrist=1, aim=(30, 'L')),   # from the run into the lunge, the stab, hold it, back up
+  'stab': dict(take='stab_a', plan=[(0, 3), (.09, 10), (.16, 17), (.3, 25), (.6, 44)], hit=.16, wrist=1, aim=(19, 'L')),             # basic attack 1 (Mixamo Stabbing): pulls the knife back and stabs ahead with the left hand
+  'stab2': dict(take='stab_b', plan=[(0, 6), (.1, 12), (.16, 16), (.3, 27), (.45, 33), (.75, 60)], hit=.16, mirror=1, wrist=1, aim=(18, 'L')),   # basic attack 2 (Mixamo Stabbing 1, mirrored to his knife hand): a lunging stab
   'comb': dict(take='comb', plan=[(0, 1), (.25, 8), (.35, 11), (.9, 36), (1.2, 52), (1.4, 60)], hit=.35),               # hand up to the hair, a few strokes, hand down
   'katana1': dict(take='slash_in', plan=[(0, 1), (.2, 13), (.31, 18), (.45, 24), (.8, 40)], hit=.31, mirror=1, aim=(19, 'L')),   # E katana attack 1 (Mixamo Sword Inward Slash, mirrored: the katana is in his left hand)
   'katana2': dict(take='slash_out', plan=[(0, 12), (.15, 20), (.27, 26), (.4, 31), (.7, 52), (.85, 60)], hit=.27, mirror=1, aim=(26, 'L')),   # E katana attack 2 (Mixamo Sword Outward Slash, mirrored), starts where katana1 ends
@@ -63,6 +64,7 @@ def clips(rig, sc, fps, own):
       f = min(max(p[1] + (p[3] - p[1]) * (t - p[0]) / (p[2] - p[0]) - 1, 0), len(frames) - 1.001); a = int(f); u = f - a; F0, F1 = frames[a], frames[a + 1]; Q = {}
       for b in fix:
         D = F0[0][b].to_quaternion().slerp(F1[0][b].to_quaternion(), u).to_matrix(); Q[b] = (turn @ A.transposed() @ Y @ D @ Y.transposed() @ A @ fix[b] @ R[b]).to_quaternion()
+      if m.get('wrist'): Q['handL'] = (Q['foreL'].to_matrix() @ R['foreL'].transposed() @ R['handL']).to_quaternion()   # wrist kept straight, so the switchblade points along the arm
       for b in fingers:
         if b.name in fist and b.parent.name in Q: Q[b.name] = (Q[b.parent.name].to_matrix() @ fist[b.parent.name].to_matrix().transposed() @ fist[b.name].to_matrix()).to_quaternion()
       drop = (F0[1]['hips'].z * (1 - u) + F1[1]['hips'].z * u - stand - floor) * k; poses.append((Q, rig.data.bones['hips'].head_local + Ai @ Vector((0, 0, drop))))   # only up and down
