@@ -64,22 +64,7 @@ function sample(clip, t) { const out = {}; if (!clip) return out; const L = Math
   return out; }
 const clipOf = (rec, move, lib) => { const name = (rec.clips || {})[move] || move; return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null; };
 
-/* a recipe with shade gets shading by the way each face points, lit from the camera's upper left. Only that recipe: the rest of the game stays flat.
-   shade: { paint: 1 } is the illustrated look: painted yellow goes warm in the light and deep amber in shadow, ivory stays soft,
-   graphite goes cool, and faces turned right at the light catch a small highlight. Which is which comes from the colour itself */
-const SHADE_PAINT = `{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; vec3 L = normalize(vec3(-.5, .6, .62)), c = diffuseColor.rgb;
-  float t = smoothstep(-.35, .9, dot(n, L)), hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = hi > .001 ? (hi - lo) / hi : 0., lum = dot(c, vec3(.2126, .7152, .0722));
-  float wy = smoothstep(.45, .7, sat), wi = (1. - wy) * smoothstep(.12, .3, lum), wg = 1. - wy - wi;
-  vec3 dark = wy * vec3(.5, .33, .2) + wi * vec3(.66, .62, .62) + wg * vec3(.6, .64, .76), light = wy * vec3(1.1, 1.03, .88) + wi * vec3(1.05, 1.03, 1.) + wg * vec3(1.3, 1.32, 1.4);
-  float spec = smoothstep(.9, .975, dot(n, normalize(L + vec3(0., 0., 1.)))) * (wy * .16 + wi * .2 + wg * .04);
-  diffuseColor.rgb = c * mix(dark, light, t) + spec * mix(vec3(1., .93, .78), vec3(1.), wi); }`;
-function shaded(m) { const before = m.onBeforeCompile;
-  m.onBeforeCompile = (sh, r) => { if (before) before.call(m, sh, r);
-    sh.vertexShader = 'varying vec3 vShadeN;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvShadeN = normalize(transformedNormal);');
-    sh.fragmentShader = 'varying vec3 vShadeN;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SHADE_PAINT); };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'paint'; m.needsUpdate = true; return m; }
-
-/* the same illustrated idea for a finished model with a picture (a .glb): every part (helmet, jacket, boots) has its own colours in shadow and in light, its own highlight and its own light along the edge.
+/* illustrated shading for a finished model with a picture (a .glb): every part (helmet, jacket, boots) has its own colours in shadow and in light, its own highlight and its own light along the edge.
    The numbers come with the model (paint in tools/blender/tune/<name>.json, put there by prep, parts.py says what each part is), so nothing about one character is in here.
    parts: [{ dark, light: what the picture's colour is multiplied by, gloss: [how strong, where it starts (0 to 1, higher is smaller), how soft], rim }]. facet: 1 every triangle one tone, 0 smooth. steps: 1 three clear tones, 0 none. ao: how dark corners get, aoTint: their colour.
    look: sliders over all of it, for the Workshop, 1 is as made */
@@ -259,7 +244,7 @@ function create(cv) {
   /* one copy of a model for each time a frame draws it */
   function instance(m) { const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template), inst = { obj, meshes: [], bones: [], mixer: null, actions: {} };
     obj.traverse(o => { if (o.isBone) inst.bones.push(o); if (o.isMesh) { inst.meshes.push(o);
-      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade && m.rec.shade.metal) Metal.metal(o.material, m.rec.shade.metal); else if (m.rec.shade) shaded(o.material); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
+      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade && m.rec.shade.metal) Metal.metal(o.material, m.rec.shade.metal); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
     const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); if (by.eyeL && by.eyeR) inst.eyes = { mesh: inst.meshes.find(q => q.morphTargetDictionary), L: by.eyeL, R: by.eyeR, rest: { L: restOf(by.eyeL), R: restOf(by.eyeR) } }; inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
@@ -338,7 +323,7 @@ function create(cv) {
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
   { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(shaded(matOf(map, .45)), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
     all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, light, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };

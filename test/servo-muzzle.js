@@ -17,7 +17,7 @@ function scene(name, { act = () => null, at = () => [0, 0, 0], fire = [], sen = 
   ok(ring < 1e-6 && lens < 1e-6 && dir < 1e-6 && n > 60, `${name}: over ${n} pictures the light starts on the emitter (off by ${ring.toExponential(1)}), each lens too (${lens.toExponential(1)}), the head moved up to ${moved.toFixed(1)} units a picture`); return { open, moved }; }
 const every = (from, to, step) => { const l = []; for (let t = from; t < to; t += step) l.push(t); return l; }, round = t => [330 * t, 160 * Math.sin(t * 3), 0];
 const W = t => t < .3 ? null : t < .5 ? { k: 'w', id: 'w1', hz: { yaw: 5, sh: 5, el: 5, wr: 7, up: 5, fo: 5 }, out: { yaw: 3.4, sh: 3, el: 3.6, wr: 4.2, up: 4, fo: 4 }, c: [150, 60, 0], fire: 0, t: 0, up: (t - .3) / .2 } : t < 1.4 ? { k: 'w', id: 'w1', hz: 7, c: [150 + 400 * (t - .5), 60, 0], fire: 1, t: t - .5, up: 1 } : null;
-const E = t => t < .3 || t > .75 ? null : { k: 'e', id: 'e1', g: 0, s: 1, half: 60 * RAD, reach: 440, W: .25, A: .2, t: t - .3, hz: { yaw: 5, sh: 7, el: 7, wr: 7, up: 5, fo: 5 }, out: { yaw: 3, sh: 4, el: 4, wr: 4, up: 4, fo: 4 } };
+const E = t => t < .3 || t > .75 ? null : { k: 'e', id: 'e1', g: 0, s: 1, half: 60 * RAD, reach: 450, W: .25, A: .2, t: t - .3, hz: { yaw: 5, sh: 7, el: 7, wr: 7, up: 5, fo: 5 }, out: { yaw: 3, sh: 4, el: 4, wr: 4, up: 4, fo: 4 } };
 scene('standing, nobody near', { tgt: null });
 const kick = scene('basic attacks with recoil', { fire: every(.5, 3, .4) }); ok(kick.moved > .5, 'the recoil really moved the head');
 scene('driving in curves and firing', { at: round, fire: every(.5, 3, .4) });
