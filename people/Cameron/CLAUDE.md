@@ -18,6 +18,8 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 ## Now
 
+Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
+
 The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and Snorkel. Everything up to the merge of 2026-12-21 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
@@ -25,6 +27,16 @@ Next for maps: the Train map is Cameron's own drawing now and the start map of 2
 Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, picks or replaces the first round of sounds (flow League 3 - Ike sounds), then real moves and effects.
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+
+## Items and the shop on this branch
+
+- `public/items.js`: all 40 items (10 a tier, 400, 800, 1,600 and 3,200 gold) plus Lucky purse, every stat, the words and numbers of every passive and active (`EXTRAS`), and where each sits in the shop (`SHELVES`). A first version, Cameron expects to overhaul it. The plan is the Claude doc League 3 item system plan.
+- `from` makes a chain: an item costs less when you own a lower one of its chain and takes its slot. One item per chain, no doubles. `w.deal(u, key)` says the price, the slot and why not. Bots shop from `plan` in `champs.js`, `u.planN` is how far down the list they are.
+- Rules are in `engine.js`: `perks()` (attacks and damage), `flowed()` (after an ability), `carry()` (every step), `braced()` (stunned, rooted, charmed), `useItem()` (command `use` with a bag slot, keys 1 to 6). `u.eff` holds what a champion's items do, `u.icd` item cooldowns by item key.
+- `damage()` options: `basic` for a basic attack (crit, Rhythm, Echo, Spikes), `item` for damage from an item (sets nothing else off), `nocrit` for fire on the ground. A champion with their own `fire` has to pass `basic`.
+- `boost()` is the only way to give a burst of speed: a weaker one never replaces a stronger one.
+- Net: `zipBy`, `sugar`, `rhN`, `echoT` and `ic0` to `ic5` (cooldown of each bag slot) in your own numbers. Events: `use` and `proc`, with stand in sounds and rings in `react()`.
+- Shop: `shop()` and `about()` in `game.js`. Items never move, picking a stat fades the rest. A new item needs a line in `items.js`, a picture `public/assets/item/<key>.svg` and a place in `SHELVES`. `ART` is gone. `test/items.js` checks all of it.
 
 ## Drawn maps and the map editor on this branch
 
@@ -95,6 +107,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-22: Ike has Cameron's Mixamo moves: two basic attack stabs taking turns (`stab`, `stab2`), the E katana attacks are a sword inward and outward slash that chain (`katana1`, `katana2`), and Q charging is a sneak walk (`sneak`). `takes.py` reads Mixamo bones too. His switchblade is always open in his hand when the katana is not (`shut` in tune.json, empty). The hand katana is held the right way round now, blade out past the thumb with the edge forward (`up` for held props in build.py)
+- 2026-12-22: 40 items in 4 tiers that upgrade into each other, with crit, armor pen, tenacity and regen as new stats, 17 passives and 3 actives on keys 1 to 6, and a new shop laid out by tier with stat filters. Fixed the ability bar being built again every frame
 - 2026-12-22: Ike's round 2 sounds: mark full is a taiko DONG DONG, his Q stab has 4 takes with a blade shing layered on, W is a glistening hair shine and the old comb 3 plays when the charm lands, katana slashes have 4 takes with a bloody bass layer
 - 2026-12-22: Ike's stop really is smooth now: while the walk fades into the idle, only the walk's own share of the hips is pinned (its hips read straight from the swagger clip in `play()` in gfx.js). Before, pulling the blended hips part way left a lurch of up to a quarter of the walk's drift, worst halfway through the fade and late in the stride. Starting to walk is fixed the same way
 - 2026-12-22: Ike's sounds are Cameron's picks from the board (mark 5, pop 3, Q charge 2, Q 4 and 5, comb 3, draw 1, slash 1 and 3, rev 3, ride 3, bail 2, boom 4 and 5). His basic attacks are now knife stabs (`stab` in `takes.py`) with no swing or hit sound
