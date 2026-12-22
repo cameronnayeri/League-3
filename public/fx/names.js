@@ -85,12 +85,12 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
 
 /* ---------- Ike ---------- */
 { const I = (part, list) => rows('ike', part, list), stab = 'Ike: stabs and slashes', W = 'Ike: backstab W', Q = 'Ike: switchblade Q';
-  const mark = (p, n) => () => { p.foe.ike = { by: p.u, n, left: 2 }; };
+  const mark = (p, n) => () => { p.foe.ike = { by: p.u, n, left: 2 }; p.foe.ikW = null; };
   I('Basic attack', [
     ['Switchblade stab', 'A thin streak of the blade, a glint, metal chips and a little blood.', p => { p.move('attack', .12); p.at(.12, () => p.show('ikestab', { v: 'none', ...on(p.foe) })); }, { far: 140, lasts: 2, zoom: .55, group: stab }],
     ['Ike blood', 'Drops of blood that fly off and leave a stain on the street.', p => p.show('ikerhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3.6, zoom: .6, group: 'Ike: blood' }]]);
   I('Passive', [
-    ['Ike mark dots', 'Three dots at the enemy\'s feet that fill up, one for each hit. All three glow red with a ring.', p => { p.hold(.7, mark(p, 1)); p.at(.7, () => p.hold(.7, mark(p, 2))); p.at(1.4, () => p.hold(1.4, mark(p, 3))); }, { far: 330, lasts: 3.1, zoom: .6 }],
+    ['Ike hit marks', 'Three slashes on the street round the enemy\'s feet, one for each hit. The third shuts the triangle and all of them glow red.', p => { p.hold(.7, mark(p, 1)); p.at(.7, () => p.hold(.7, mark(p, 2))); p.at(1.4, () => p.hold(1.4, mark(p, 3))); p.at(2.8, () => { p.foe.ike = null; }); }, { far: 330, lasts: 3.4, zoom: .6, group: 'Ike: marks on the target' }],
     ['Ike mark X', 'The red X over an enemy when the third hit fills the mark.', p => p.show('ikemark', { v: 'none', ...on(p.foe) }), { far: 330, lasts: 1.5, zoom: .6, group: 'Ike: mark and pop' }],
     ['Ike mark pop', 'Two crossing red streaks, a red ring and blood when a full mark goes off.', p => p.show('ikepop', { v: 'blast', ...on(p.foe), r: 110, tint: '#ff4a6e' }), { far: 200, lasts: 3, zoom: .6, group: 'Ike: mark and pop' }]]);
   I('Q', [
@@ -100,8 +100,8 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Switchblade dash streak', 'The long thin glint and speed lines along his stab.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
     ['Switchblade dash hit', 'The streak, chips and blood on the enemy he stabs on the way.', p => p.show('ikeqhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: Q }]]);
   I('W', [
-    ['Backstab build up arc', 'The pale arc behind an enemy that grows while the backstab builds up.', p => { p.hold(2.2, t => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 0, away: 0, f: Math.min(.98, t / 2) }; }); }, { far: 330, lasts: 2.6, zoom: .6 }],
-    ['Backstab ready mark', 'The flash when it is ready and the mark that then floats at the enemy\'s back.', p => { p.show('ikewmark', { v: 'none', ...on(p.foe) }); p.hold(2, () => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 3, away: 0, f: 1 }; }); }, { far: 330, lasts: 2.4, zoom: .55, group: W }],
+    ['Backstab mark', 'The curve on the street behind an enemy that grows while the backstab builds up. It flashes and glows red when it is ready.', p => { p.hold(2.6, t => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 0, away: 0, f: Math.min(1, t / 1.6) }; }); p.at(2.6, () => { p.foe.ikW = null; }); }, { far: 330, lasts: 3.1, zoom: .6, group: 'Ike: marks on the target' }],
+    ['Backstab ready flash', 'The small red flash and light over an enemy the moment the backstab is ready.', p => { p.hold(1, () => { p.foe.ikW = null; }); p.show('ikewmark', { v: 'none', ...on(p.foe) }); }, { far: 330, lasts: 1.2, zoom: .55, group: W }],
     ['Backstab hit', 'A bigger red stab, a flash, a ring and more blood.', p => { p.foe.fx = 1; p.show('ikewstab', { v: 'none', ...on(p.foe) }); }, { far: 170, lasts: 3, zoom: .55, group: W }],
     ['Backstab heal stars', 'Little red stars rising round him when a backstab heals him.', p => p.show('ikewheal', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: W }]]);
   I('E', [
@@ -125,18 +125,28 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Servo close range light', 'The pool of cyan light on the street when he looks down at somebody right in front of him.', p => { em(p, 6); p.hit(); p.at(2, p.stop); }, { far: 150, lasts: 2.6, zoom: .6 }]]);
   S('Passive', [
     ['Servo lenses lighting up', 'His six lenses coming on one by one.', p => { for (let i = 1; i <= 6; i++) p.at(i * .3, () => { p.hold(.3, () => { p.u.em = i; p.u.emIdle = 0; }); }); }, { far: 600, lasts: 2.6, zoom: .4 }],
-    ['Servo full charge glow', 'The flare when the sixth lens lights, and the glow round the ring after it.', p => { em(p, 5); stay(p, 5, .5); p.at(.5, () => stay(p, 6, 1.8)); }, { far: 600, lasts: 2.6, zoom: .4 }]]);
+    ['Servo full charge glow', 'The flare when the sixth lens lights, and the glow round the ring after it.', p => { em(p, 5); stay(p, 5, .5); p.at(.5, () => stay(p, 6, 1.8)); }, { far: 600, lasts: 2.6, zoom: .4 }],
+    ['Servo longer reach arc', 'The thin cyan arc on the street that shows how far he reaches while he drives away from the enemy he is shooting.', p => { p.hit(); p.at(.5, () => p.walk(-600, 0)); p.at(1.6, p.stop); }, { far: 500, lasts: 2.4 }]]);
   S('Q', [
     ['Overload charge', 'All lenses go white and wait for the next shot.', p => { em(p, 6); p.at(.4, () => p.cast('q')); }, { far: 700, lasts: 2.2, zoom: .4 }],
     ['Overload shot', 'The strong shot: a flash at every lens, a fan of bolts and one big hit.', p => { em(p, 6); p.at(.3, () => { p.cast('q'); p.at(.05, () => p.hit()); }); p.at(1, p.stop); }, { far: 420, lasts: 2 }]]);
   S('W', [
-    ['Electric shot charge', 'Violet arcs jumping between his lenses before it fires.', p => p.cast('w'), { far: 700, lasts: 1.6, zoom: .4 }],
-    ['Electric shot', 'The violet ball of electricity in flight, and how it bursts on the enemy.', p => p.cast('w'), { far: 520, lasts: 2.4 }],
-    ['Electric field', 'The violet field it leaves on the street.', p => p.zone('servofield', p.foe.x, p.foe.y, p.kit.wField, p.kit.wFieldT), { far: 330, lasts: 3.4 }]]);
-  S('E', [['Arm sweep hit', 'The flash on everybody his arm hits as it swings round.', p => p.cast('e'), { far: 240, lasts: 1.8 }]]);
+    ['Meltdown wind up', 'He rises up, looks down at the street and his lenses charge from one to the next.', p => p.cast('w'), { far: 700, lasts: 1, zoom: .5 }],
+    ['Meltdown laser', 'The orange laser cutting along the street, with a white hot spot where it bites and sparks flying off.', p => p.cast('w'), { far: 420, lasts: 1.8 }],
+    ['Melted street', 'The glowing strip the laser leaves. It cools from orange into black tar.', p => p.cast('w'), { far: 420, lasts: 3.6 }],
+    ['Meltdown hit', 'The hot fragments thrown off everybody the laser passes through.', p => p.show('servowhit', { v: 'none', ...on(p.foe), t: p.foe }), { far: 330, lasts: 1.2, zoom: .6 }],
+    ['Tar splash', 'The splash and the wave through the tar when somebody is knocked into it and gets stuck.', p => { p.cast('w'); p.at(1.4, () => p.show('servocatch', { v: 'none', ...on(p.foe), t: p.foe })); }, { far: 420, lasts: 3.2 }]]);
+  S('E', [
+    ['Paddle swing', 'His head sweeps through the cone. It goes dark first, then glows warm for as long as it can hit, with a short smear behind it.', p => p.cast('e'), { far: 560, lasts: 1.6 }],
+    ['Paddle hit', 'The flash and chunky pieces where his head hits somebody.', p => p.show('servoehit', { v: 'none', x: p.foe.x, y: p.foe.y, dx: 0, dy: 1, t: p.foe }), { far: 300, lasts: 1.2, zoom: .6 }]]);
   S('R', [
-    ['Sentry laser', 'The laser that hits at once while he is planted.', p => { p.u.sen = 3; p.at(.3, () => p.hit()); p.at(2.2, p.stop); p.at(2.4, () => { p.u.sen = 0; }); }, { far: 560, lasts: 3 }],
-    ['Sentry overload beam', 'The wide beam when Q is used during his R.', p => { em(p, 6); p.u.sen = 3; p.at(.3, () => { p.cast('q'); p.at(.05, () => p.hit()); }); p.at(1.1, p.stop); p.at(1.6, () => { p.u.sen = 0; }); }, { far: 560, lasts: 2.2 }]]); }
+    ['Open barrel', 'His barrel opens and shows the light inside for as long as R lasts.', p => p.cast('r'), { far: 700, lasts: 2.6, zoom: .5 }],
+    ['Convergence laser', 'The laser that hits at once and goes on far past the enemy, then breaks up into streaks.', p => { p.u.sen = 3; p.at(.4, () => p.hit()); p.at(2.2, p.stop); p.at(2.6, () => { p.u.sen = 0; }); }, { far: 420, lasts: 3 }],
+    ['Convergence hit', 'The hard white flash where the laser goes in, and the fragments that leave by their back.', p => { p.u.sen = 3; p.at(.4, () => p.hit()); p.at(.8, p.stop); p.at(1.4, () => { p.u.sen = 0; }); }, { far: 300, lasts: 1.8, zoom: .6 }],
+    ['Convergence big beam', 'Q during R: light gathers in the barrel, then one much wider beam.', p => { em(p, 6); p.u.sen = 3; p.at(.4, () => { p.cast('q'); p.at(.4, () => p.hit()); }); p.at(1.4, p.stop); p.at(2.2, () => { p.u.sen = 0; }); }, { far: 420, lasts: 2.6 }]]); }
+
+/* ---------- Beebo, only in the Workshop so far. Whoever is there stands in for him ---------- */
+rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of light and a red one, thrown the way his bat went.', p => env.woodHit(p.foe.x - 20, p.foe.y, 88, 1, 0), { far: 170, lasts: .9, zoom: .5, group: 'Beebo: where the bat lands' }]]);
 
 /* ---------- Smokey ---------- */
 { const S = (part, list) => rows('smokey', part, list), F = 'Smokey: flames', E = 'Smokey: E trail and R';
