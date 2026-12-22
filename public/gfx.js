@@ -205,7 +205,7 @@ function create(cv) {
      so it is one lumpy cloud and never a pile of balls), low at the edge and fading out there, breathing slowly.
      Thinned round whoever must stay in sight (mCut), so a champion inside still shows. list = outlines, high = how tall in the middle.
      SMOG.col is the color (the mood tints it), SMOG.solid how solid (1 = no see-through), SMOG.size scales the height */
-  const SMOG = { time: { value: 0 }, dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, col: { value: new THREE.Vector3(.88, .89, .91) }, solid: { value: .75 }, size: { value: 1 }, mCut: MU.mCut, rScreen: RU.rScreen, puffB: { value: 0 }, puffV: { value: .45 }, puffMats: [] };
+  const SMOG = { time: { value: 0 }, dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) }, col: { value: new THREE.Vector3(.88, .89, .91) }, solid: { value: .75 }, size: { value: 1 }, mCut: MU.mCut, rScreen: RU.rScreen, puffB: { value: .45 }, puffV: { value: .45 }, puffMats: [] };
   /* solid puffs over the soft cloud: low poly balls with two step shading, see-through as one shape (a depth pass first, so where puffs overlap it does not get darker).
      kind 'vent' reads SMOG.puffV, anything else SMOG.puffB; 0 hides them */
   function puffs(list, high, kind) {
