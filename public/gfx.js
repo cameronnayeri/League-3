@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
+import { Tails } from './tails.js'; // the long skirt of a coat
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -1574,6 +1575,7 @@ function create(cv) {
     inst.by = by;
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
+    if (by.tail0_0) inst.fro = new Tails(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
         mesh: inst.meshes.find(q => q.morphTargetDictionary),
