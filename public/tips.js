@@ -5,7 +5,7 @@
 const ROWS = {}, GLOBAL = { 'eon.r': 1 };
 /* cards for everyone in champs.js are made from the same numbers the engine uses */
 for (const [key, o] of Object.entries(root.Cast.LIST)) { const of = (id, k) => k === 'passive' ? id[0] === 'p' || id[0] === 'l' : id[0] === k, up = s => s[0].toUpperCase() + s.slice(1);
-  ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([, [n, v, q = {}]]) => D(v, { n, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id }))]])); }
+  ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([, [n, v, q = {}]]) => D(v, { n, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k) && !(o.quiet || []).includes(id)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id }))]])); }
 /* summoner spells: the card for one, at a level. key is D or F, or empty in the pickers */
 const spell = (s, key, level = 1) => { const N = root.Tips.num || root.Moba, { BLINK, RUSH } = N, S = N.SPELLS[s] || {}, L = level - 1, cd = F('Cooldown', s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : S.cd, ' s'), card = (name, text, rows) => ({ id: 'spell.' + s, key, name, text, rank: 1, rows: [...rows, cd] });
   switch (s) {

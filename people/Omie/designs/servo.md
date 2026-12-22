@@ -28,26 +28,13 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - Attack speed is `(0.85 + 0.275 × emitters lit) × item bonuses`, stopping at 2.5. Levels add none for now.
   - Attacks take turns through the lit emitters. The first leaves from emitter 1.
   - After 1.5 s without a landing, one goes dark every 0.3 s.
-- **Q, Overload:**
-  - No cast time. It uses up the lit emitters and resets the attack timer.
-  - The next attack adds, for each emitter used, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`).
-  - With 0 emitters it is an ordinary bolt. It lights exactly one emitter when it lands, and it waits 6 s.
-  - Its wind-up runs at the speed he had before Q (`windRate` in the kit), so a normal bolt and the strong one go out back to back, both in the air together.
-  - Nothing else keeps the old speed. While Q waits his attack speed is the emptied one, and the attack after it waits at that speed (about 1.2 s from no emitters).
-  - Outside R it is one bolt with one hit. In stage 3 it will be drawn as one curved bolt per emitter used, meeting on the target. In R it is one instant thick beam, with full width `40 + 14 × emitters used` (`wide()`) for both the hit and the drawing.
-- **W, Electric shot:**
-  - Charges for 0.35 s, then a slow shot (750) out to 575 that stops only on champions.
-  - Damage, a 30% slow for 1.5 s, and one field (radius 160, 2 s, 20% slow) where it hits or where it ends.
-  - The engine keeps only the stronger slow, so the hit and the field never multiply.
-- **E, Arm swing:**
-  - First a wind up of 0.2 s (`eWind`): he keeps moving, nothing attacks, and the arm unfolds. A stun, a knock up or another cast stops it. Where it starts and which way it turns are fixed when E is pressed.
-  - Then one full turn in 0.4 s, reach 340 from his centre, each enemy's size counted.
-  - It turns the short way from where he faced (when E was pressed) toward the cursor. Straight ahead or behind turns counterclockwise.
-  - Each enemy is hit once when the arm passes, then knocked 420 at 1300 along the swing (`eKnockV`). Walls stop the knock.
-  - He stands still while it turns, for now. The wind up is sent as `euA`, `euS`, `euT`, `euD` (start angle, direction, time, length).
-- **R, Sentry:**
-  - 0.2 s to drop low, then 8 s, not ended early. +175 range for the ring, chasing into range and the range check.
-  - His attacks become lasers. A bolt fired before R stays a bolt.
+- **Q, Overload** (changed 2026-12-22: it uses nothing up any more):
+  - No cast time. It resets the attack timer. The emitters stay lit and his attack speed stays.
+  - The next attack adds, for each emitter lit as it leaves, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`). It lights one more when it lands, like any attack.
+  - With 0 emitters it is an ordinary bolt. It waits 6 s.
+  - The choice: early, to reach full speed sooner, or late, for the most damage.
+- **W, Meltdown** and **E, Paddle**: see "W and E" below.
+- **R, Convergence**: see "R" below.
 
 ## For the renderer
 
@@ -58,15 +45,13 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - `em`: emitters lit
   - `emA`: the next to fire
   - `ovArm` and `ovN`: Q ready, and how many it used
-  - `swA`, `swS`, `swT`, `swD`: the E sweep's start angle, direction, time and length
+  - `swA`, `swS`, `swT`, `swD`: the E swing's middle, side, time and length. `euA`, `euS`, `euT`, `euD`: the same for its wind up
+  - `wuA`, `wuT`, `wuD`: W's wind up, where it points, time and length. `lase`: the laser is on
   - `sen`: R time left
 - **No doubles:** your own page shows its own attacks at once. The server's copies of `servoshot` are dropped. `servoland` and `servolost` only ever come from the server.
 - **Stand-ins for now:**
   - plain bolts: a small orb
   - Q's bolt: a star that grows with the emitters used
-  - lasers: a line
-  - Q in R: a wide box
-  - W: an orb and a ring
 
 ## Testing
 
@@ -238,6 +223,66 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
   - The tip stays locked on the target while the base moves (the chicken head).
   - Recoil on every shot with a slight overshoot, still visible at 2.5. Spring stiffness follows attack speed.
   - W pulls back while charging, then thrusts. E follows the sweep sent from the server. R blends to a low pose in 0.2 s.
+
+## W and E (2026-12-22, waiting for Omie's review)
+
+Electric shot and the full turn are gone. What older parts of this file say about them is history. All numbers are in the kit in `champs.js` and have sliders in the Workshop under Practise W and E.
+
+**W, Meltdown.**
+- 0.15 s wind up, then a laser runs 600 units straight away from him in 0.25 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
+- It goes through everyone. Each enemy is hit once, as the front passes them, across the whole 220 width. Damage is what Electric shot did.
+- What is melted turns to tar for 2 s after the laser is done: 30% slow, no damage. The slow lasts 0.25 s after leaving it, like every ground slow, so it also works over a slow line.
+- He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. Houses do not stop it: it burns into the wall and comes out behind.
+- It is one zone, `servotar`: `fx`, `fy` where it starts, `x`, `y` its middle, `half` half its width, `v` how fast the laser runs. Rules, laser, head and tar all read that, so they cannot drift apart.
+
+**E, Paddle.**
+- Hold E: where you point is the middle of a 90 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
+- 0.15 s wind up, 0.15 s swing, reach 340, knock 300 straight along the tangent, seen from where they stand.
+- **You must see when the head can hurt.** Wind up: head drawn in and cocked back, lenses dark. The moment it can hit, the arm has snapped to full reach, the head and lenses burn warm and the smear starts. All of it ends with the last step that can hit (`svLive` and `svSmear` in `fx/servo.js`). The way he faced before changes nothing.
+- `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
+- While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
+
+**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.15 s, so the laser gets them while they are still flying.
+
+**W, then E.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
+- They stop where their own path crosses the middle of the strip's width. If the knock ends in the tar before that, right there. If they were in it already and are flying out, a little further on.
+- Clipping a corner and flying on does not count. Tar must be there already. Never further than the knock, and walls still stop them first.
+
+**Motion** (`servo.js`). `step` takes one `act`: `drawPose` for W, `swingPose` for E. `carry` makes every change smooth: the arm goes on from where it is, at the speed it has.
+- W: he rises up like something surveying the street: upper arm up, elbow opened, the head far above its usual place and drawn in over the chassis, the hull up on its springs. He stays tall and reaches out as the spot runs away. The wrist aims by itself (`aimWrist`), whatever shoulder and elbow are still doing, so the barrel's line is exactly on the spot, and within 4 degrees while he drives fast. `wHigh`, `wOut0`, `wOut1`, `wUp0`, `wUp1` and `wRise` in `ANIM` set the pose.
+- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
+
+**Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
+
+**Tests:** `test/servo.js` (rules), `test/servo-anim.js` (motion from every facing, 30 to 144 pictures a second), `test/servo-online.js` (two players over a slow line).
+
+**Not done:** no sounds, no menu pictures. The laser and the arcs are drawn over everything, like all glowing effects.
+
+## R, Convergence (2026-12-22, waiting for Omie's choice)
+
+**Rules** (`champs.js`, sliders in the Workshop):
+- 6 s. No cast time, no extra range, emitters or speed, and nothing he cannot do meanwhile. It can start in the middle of W or E.
+- Basic attacks hit at once. The line goes from him through the target to 850, fixed as it leaves. The target takes the full hit, everyone else on the line 70%, before and behind. Each once. One emitter for all of it.
+- It always reaches the target, however short the beam is set. Walls do not stop it, like W.
+- Q in R: the same with Q's damage and a wider beam, 40 plus 14 for each emitter lit.
+- Events: `servoshot` with `mode: 'laser'`, `r` how far the target is, `n` how far the beam goes, `wide` half its width. `servopierce` for everyone else it hits, only from the server.
+
+**The barrel** (`open` in `servo.js`): the ivory armour lifts, the two yellow bands slide apart, the dark muzzle draws back, one after the other in 0.3 s, and the same way back. Inside is a graphite core with rings of light (`inner`). `a.open` runs from 0 to 1 and can turn round at any moment. The muzzle ring is slimmer in the normal model too, so the lenses show from the side. He crouches and leans forward, W still rises up and E still swings.
+
+**Three looks for the same shot** (`Vfx.SV.R.variant`, `svRShot` to `svRBody` in `fx/servo.js`):
+- **A**: the whole face fires at once: full width for 35 ms, a thread by 90 ms, gone by 150 ms.
+- **B**: six pulses in 0.12 s, each from its own lens to its own spot. The first is the hit, the others only looks, with a small jolt each.
+- **C** (the default): the lenses light up in turn in the last 60 ms of the wind up, never longer than the wind up itself, then A. Stopped, they go back out.
+- **Q** is the same in all three: wider, longer, a harder kick, and one strand of light inside for each emitter lit.
+- Two palettes, cyan and violet. Looks are kept in the browser, only for whoever plays there.
+- The light starts at the muzzle, which is higher than the rules' line, and goes down to that line's end through the target. Close up it goes into the target first and then on, low over the street.
+- At most three of the eight lights for each Servo.
+
+### R's new look, a still study (2026-12-22)
+
+- `public/fx/servo-ray.js` says which shapes there are, where, and how each kind is painted. The shapes are strips from `public/strips.js`, shared by all champions. `VX.drawing()` draws them in the pass and glow Servo's other pieces already use.
+- What hurts is a strip 30 wide and 850 long from the middle of Servo, and the bright beam is exactly that wide on screen in every direction. Shards, plates and dark blades outside it are decoration, mostly near the muzzle. The light in the game today is 100 wide, over three times too much.
+- References (kept off GitHub): sharp shards, dark pieces and a clean point for about 60%, torn inked ribbons and layers for about 40%.
 
 ## Lock-on (stage 3A)
 

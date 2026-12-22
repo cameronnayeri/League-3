@@ -256,7 +256,7 @@ function World(mapSettings, opt = {}) {
   function jump(u, where, d, h, end, arc) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc }; }
   const busy = u => u.dash || u.cast || u.leap || u.knock;
   function spell(u, c) { const k = c.k, K = k.toUpperCase(); if (!u.rank[k]) return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` }); const again = w.again(u, k) > 0; const own = hook(u).own, gap = !again ? 0 : hook(u).gap ? hook(u).gap(u, k) : 0; if (gap > 0) { if (gap < .4) u.sbuf = c; else emit('no', { u, s: 'Not yet' }); return; }
-    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u)) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
+    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
   function stopAttack(u, said) { if (u.wind) { u.wind = null; u.atk = 0; if (said) emit('cancel', { u }); } }
 
   /* ---------- summoner spells on D and F ---------- */
@@ -310,7 +310,7 @@ function World(mapSettings, opt = {}) {
     if (u.qT > 0 && u.qT <= TICK) spent(u, 'q'); else if (u.qT > 0) { u.qT -= TICK; if (u.qG > 0 && (u.qG -= TICK) <= 0) { u.qG = 0; if (u.sbuf && !busy(u) && !(u.stun > 0)) next(u); } }
     if (u.inv > 0) u.inv -= TICK; if (u.stT > 0 && (u.stT -= TICK) <= 0) { u.stT = 0; if (hook(u).done) hook(u).done(u); } if (hook(u).tick) hook(u).tick(u); { const s = hook(u).size ? hook(u).size(u) : 1; if (s !== u.sz) { u.sz = s; u.r = u.def.body * s; } }
     /* an ability pressed a moment before it was ready goes off as soon as it is */
-    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0)) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
+    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
     if (u.recall > 0 && (u.recall -= TICK) <= 0) if (CL) u.recall = .01; else { u.recall = 0; const p = M['pad' + u.team]; emit('home', { u, from: { x: u.x, y: u.y } }); u.x = u.px = p.x; u.y = u.py = p.y; u.order = null; u.path = null; return; }
     if (u.port) { const P = u.port; if (u.stun > 0 || u.up > 0 || u.knock) stopPort(u, 1); else { if (!P.to.dead && !P.to.gone && P.to.x != null) { P.x = P.to.x; P.y = P.to.y; } if ((P.t -= TICK) <= 0) { if (CL) P.t = .01; else { stopPort(u); const q = nearFree(n, P.x, P.y), from = { x: u.x, y: u.y }; Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, order: null, path: null }); emit('portin', { u, from }); return; } } } }
     if (held(u)) return;
@@ -328,7 +328,7 @@ function World(mapSettings, opt = {}) {
     const t = a.t; if (!foes(u, t)) { u.path = null; if (a.k === 'amove') a.t = null; else { u.order = null; u.idle = .2; } return; }
     if (w.sees(u.team, t)) a.last = { x: t.x, y: t.y }; else { if (a.k === 'amove') { a.t = null; return; } if (!a.last || follow(u, a.last, speed(u))) { u.order = null; u.path = null; } return; } // lost them: go to where they were
     if (!reach(u, t, u.range)) { if (a.auto && !reach(u, t, u.range + 300)) { u.order = null; return; } follow(u, t, speed(u)); brush(u); return; }
-    u.path = null; if (u.atk <= 0) { face(u, t); u.wind = { t: u.late || 0, d: u.def.wind / (hook(u).windRate && hook(u).windRate(u) || rate(u)), t0: t }; /* windRate: a champion whose next wind up runs at another speed */ emit('wind', { u }); } else face(u, t);
+    u.path = null; if (u.atk <= 0) { face(u, t); u.wind = { t: u.late || 0, d: u.def.wind / rate(u), t0: t }; emit('wind', { u }); } else face(u, t);
   }
   function next(u) { const a = u.sbuf, b = u.buf; u.sbuf = u.buf = null; if (a) obey(u, a); if (b) obey(u, b); }
   const face = (u, t) => { const d = dist(u, t) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d; };
@@ -366,7 +366,7 @@ function World(mapSettings, opt = {}) {
       after(s, fn) { soon.push({ t: s, fn }); } };
     for (const key in CAST.LIST) KIT[key] = CAST.LIST[key].make({ ...A, k: () => CHAMPS[key].kit, dm(u, id) { const [, v, o = {}] = CAST.LIST[key].dmg[id]; return at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max; } }); }
   function held(u) { // knocked, lifted or stunned
-    if (u.knock) { const k = u.knock, s = Math.min(k.left, (k.v || 1300) * TICK), x = u.x + k.dx * s, y = u.y + k.dy * s; if (!walkable(n, x, y)) { u.knock = null; if (k.stun) { u.stun = k.stun; emit('wall', { t: u }); if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 }); } } else { u.x = x; u.y = y; k.left -= s; if (k.left <= 0) u.knock = null; } return true; }
+    if (u.knock) { const k = u.knock; if (k.on) k.on(u, k); /* on: may steer or stop it before each step. done: it is over, wherever that is. See Servo's tar */ const s = Math.min(k.left, (k.v || 1300) * TICK), x = u.x + k.dx * s, y = u.y + k.dy * s; if (!walkable(n, x, y)) { u.knock = null; if (k.done) k.done(u, k); if (k.stun) { u.stun = k.stun; emit('wall', { t: u }); if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 }); } } else { u.x = x; u.y = y; k.left -= s; if (k.left <= 0) { u.knock = null; if (k.done) k.done(u, k); } } return true; }
     if (u.up > 0) u.up -= TICK; if (u.stun > 0) { u.stun -= TICK; u.wind = null; u.cast = null; if (u.stun <= 0 && u.kind === 'champ') next(u); return true; } return false; }
   function sick(u) { u.hit += TICK; if (u.cutT > 0) u.cutT -= TICK; if (u.tenT > 0) u.tenT -= TICK; if (u.ign) { const g = u.ign; g.left -= TICK; if ((g.tick += TICK) >= .5 - 1e-6 || g.left <= 1e-6) { g.tick = 0; damage(g.by, u, g.dps, { pure: 1, burn: 1 }); } if (u.ign && g.left <= 1e-6) u.ign = null; } /* the last burn lands as it runs out */ if (u.shownT > 0) u.shownT -= TICK; if (u.wetT > 0) u.wetT -= TICK; if (u.weakT > 0) u.weakT -= TICK; if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null; u.slow = Math.max(0, u.slow - TICK); if (u.dull > 0) u.dull -= TICK; u.root = Math.max(0, u.root - TICK); if (u.burn) { const b = u.burn; b.left -= TICK; b.tick = (b.tick || 0) + TICK; if (b.tick >= .5) { b.tick = 0; damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 }); } if (u.burn && b.left <= 0) u.burn = null; } }
 

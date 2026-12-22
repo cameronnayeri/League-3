@@ -50,6 +50,67 @@ Colours are linear, as in three.js. Other settings: `order` (4), `z` (9.5), `pad
 
 **Edges:** `wornEdge` and `coverage` only cut inward, so nothing is drawn outside the real area. The drawn edge can be up to `amount` inside the hitbox, so an ability still needs a clear line on the true edge.
 
+## Reflections of the street
+
+Phase 2 of [RENDERER.md](RENDERER.md), in `public/fronts.js`. Say `fronts: true` and the surface can mirror whatever stands along it:
+
+```js
+surface: `...
+  vec3 here = vec3(at, vWorld.z), n = surfaceNormal(at, uv, 3.0);
+  Front f = front(here, n, 300.0, 0.5);          // 300 units of house fit in the strip, blur 0.5
+  float k = fresnel(here, n, 0.5);
+  s.base += f.base * 0.5 * k;                                              // walls: the mood colours them
+  s.glow += (f.glow * 0.6 + skyColor() * f.sky * 0.12) * k * s.alpha;      // lit windows, signs and sky: night does not dim them`
+```
+
+- It cuts the map into rows and takes a flat picture ahead from each one. It knows nothing about lanes or houses, so any map works, also one changed while the page is open.
+- **Designed, not true.** The camera looks down so steeply that a real mirror shows mostly sky. The houses stand upside down along the strip's far edge. What is where along the street is true, and it slides a little with the camera.
+- `tall` is the main choice: 150 is shop windows, 300 a whole front, 480 a skyline. The bumps of the surface bend it.
+- Only the map is in it: no champions, minions, towers, lamp light or smog. For our camera, which always looks the same way.
+- Nothing is photographed, and no memory used, until a surface asks for it. Then one row a picture: 27 rows on the city map, 54 to 75 ms in all, about 70 MB on the graphics card. Until it is ready the surface shows only sky. Changing the mood needs no new photos.
+- The plan was one long picture of each lane's north side. Rows need no lanes, so alleys, squares and the next map work too.
+
+## Lights from effects
+
+Phase 3 of [RENDERER.md](RENDERER.md), in `public/gfx.js`. A light that falls on the street, houses, champions, minions and ground surfaces near it. Ask again every picture, for as long as it should shine:
+
+```js
+env.light({ x, y, z: 80, r: 400, color: '#4a9dff', power: 3 });   // in public/fx/. R.light in the engine, W3.light in game.js
+```
+
+- `r` is how far it reaches, `power` 1 is faint, 3 a strong effect. Fade `power` to fade it out.
+- Each face has one brightness, from the way it points, so the flat look stays. Champions take a bit less than the street and never wash out. Night does not dim it.
+- 8 shine at once. When more are asked for, the weak, small and far ones are left out.
+- With no lights the shaders skip it all and nothing is sent.
+- A ground surface is lit by its `s.base`, so black stays black. For something wet add a glint: `if (lMany > 0) s.glow += lightShine(here, n, 60.0) * 0.8 * s.alpha;`
+- No shadows: a light shines through walls. Keep `r` small in narrow alleys. Marks on the street, smog and glowing things take no light.
+
+Try both in the test bench: Lights, and the Reflective view.
+
+## Tar
+
+`public/tar.js`: melted street, thick and nearly black. Servo's W uses the look `W`, a mix of the three studies. It is got ready when a Servo is first seen in a match, never otherwise. With `speed` and `left` a strip melts along its length and sinks back at the end; `cx`, `cy` and `ca` send a wave from where something fell in.
+
+- Three looks, one shader: A heavy tar, B glossy melted asphalt, C stylized viscous liquid. Test bench: Tar A, Tar B, Tar C, each with its own sliders and a copy button. `seed` gives another shape.
+- One chain: the outline is a distance, the thickness follows from it (bead, lip, basin, folds), the way it faces follows from the thickness, and everything that shines looks only at that.
+- It fills about 80% of its 600 by 220 strip (74 to 83 by look and seed) and 2% lies outside (at most 4): tongues and droplets. The ability still needs a clear line on the true edge.
+- The shape is worked out for every pixel. If many large ones are ever needed, bake it into a picture once: it never changes.
+
+## Cost of reflections, lights and tar
+
+RTX 3060, 2544 x 1345, a paused 3v3, GPU time of a whole picture, League closed. The timer sees differences of about 0.2 ms.
+
+| | GPU ms |
+| --- | --- |
+| Before all of this | 5.9 to 6.1 |
+| All of it there, nothing on | 5.5 to 6.3 |
+| 1 mirror strip, or 8 lights | no difference seen |
+| 1 tar strip, any look | 0.1 to 0.2 more |
+| 24 tar strips | about 0.7 more |
+| Tar over the whole screen | about 1.0 more |
+
+In a real Firefox window the same late fight ran at 113, 138 and 142 frames a second before (three stretches, three runs each) and 105, 133 and 143 after, with nothing on. A paused copy of it showed no difference. So up to half a millisecond of idle cost is possible, close to the noise.
+
 ## How it works
 
 - All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.
@@ -92,10 +153,10 @@ A normal strip costs less than this can measure, and so does its JavaScript. The
 ## Limits
 
 - **Shoes sink in.** Anything below height 9.5 is covered, but its ink line is still drawn over the surface. Ground marks do the same. It may suit a liquid; to be judged with the real tar.
+- A very slanted or upright strip stretches the houses, since the same height has to fill it.
 - Flat strips only. Another shape can be drawn inside a strip with its own distance function.
 - Overlapping strips cover each other, they do not melt together.
 - The street is treated as flat. Rails (12) stick out of it.
 - The fog of war darkens it like the street. It does not hide it: whoever draws an enemy's strip must decide if it may be seen.
 - Strips off screen are still sent. Fine for dozens.
-- The reflection in the test bench is made up. Real street fronts are phase 2.
 - Only tested on one graphics card.
