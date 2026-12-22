@@ -1,7 +1,7 @@
 'use strict';
 /* Lightning drawn in code, for any champion: angular strokes that swell from a hairline to a wedge, with a second thin strand that leaves the first and crosses back over it, so there are holes in between.
    A flat pale fill, a thin blue edge and a soft dark blue glow. Strokes that cross melt into one shape: all smoke is painted first, then all glows, all edges and all fills.
-   Drawing only. world.js makes this once and gives it env. It all goes into one mesh, so any number of bolts is one draw call.
+   Drawing only. world.js makes this once and gives it env. It all goes into one mesh, so any number of bolts of one color is one draw call. storm.js makes finished effects out of it.
 
    Ask every picture for what is there now:
      env.bolt({ a: [x, y, z], b: [x, y, z], w: 20, seed: 3 })     from one spot to another
@@ -9,6 +9,7 @@
      env.spots(x, y, z, r, k)                                     a soft round glow
      env.snake({ a: sky, b: street, w: 60, w2: 5, seed: 3 })      one big winding bolt, thick at a and thin at b: white, with a light and a dark blue edge
      env.hoop(x, y, z, r, w, glow, seed, die)                     a glowing white line all the way round
+     env.dye({ edge: '#ff5a5a' })                                 other colors for what comes next, env.dye() for the normal ones again
      env.smoke(x, y, z, size, seed, k)                            a soft rolling cloud of smoke, k from 0 (new) to 1 (worn away)
    The same seed is always the same shape. A new seed a few times a second is what makes it crackle: env.beat(rate) counts for that.
    w: half the width of the fattest wedge. sway: how far it zigzags, in units. knots: corners. twin: how many second strands. barbs: loose points sticking out.
@@ -18,10 +19,7 @@
 const { R, PITCH, clamp, hex, fx, set } = env, THREE = R.three;
 fx('Lightning made in code', [['v.cSmoke', 'Smoke color', '#5a86cf', 0, 0, 0, 'color'], ['v.cSmokeDark', 'Smoke shadow color', '#26386e', 0, 0, 0, 'color'], ['v.cSmokeEdge', 'Smoke light color', '#b9e4fb', 0, 0, 0, 'color'], ['v.cOuter', 'Big bolt outer edge color', '#1a6dff', 0, 0, 0, 'color'], ['v.cFill', 'Fill color', '#a9ecff', 0, 0, 0, 'color'], ['v.cEdge', 'Edge color', '#28b4f5', 0, 0, 0, 'color'], ['v.cGlow', 'Glow color', '#0b52b0', 0, 0, 0, 'color'], ['v.edge', 'Edge thickness', 3.2, 0, 12, .1, ' units'], ['v.glow', 'Glow strength', 1, 0, 3, .05, ' x'], ['v.halo', 'Glow width', 1, .2, 3, .05, ' x'], ['v.fat', 'Thickness of everything', 1, .2, 3, .05, ' x']]);
 const V = set('v'), CAP = 60000, SIZE = 10; // numbers for each corner: where (3), across and the two edges (3), kind, heat, alpha, spare
-const lists = [0, 1, 2, 3].map(() => ({ a: new Float32Array(CAP / 4 * SIZE), n: 0 })), all = new THREE.InterleavedBuffer(new Float32Array(CAP * SIZE), SIZE).setUsage(THREE.DynamicDrawUsage), g = new THREE.BufferGeometry();
-g.setAttribute('position', new THREE.InterleavedBufferAttribute(all, 3, 0)); g.setAttribute('edge', new THREE.InterleavedBufferAttribute(all, 3, 3)); g.setAttribute('info', new THREE.InterleavedBufferAttribute(all, 4, 6)); g.setDrawRange(0, 0);
-const U = { fill: { value: new THREE.Vector3() }, rim: { value: new THREE.Vector3() }, deep: { value: new THREE.Vector3() }, outer: { value: new THREE.Vector3() }, puff: { value: new THREE.Vector3() }, dark: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() } };
-const mt = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+const SHADER = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   vertexShader: 'attribute vec3 edge; attribute vec4 info; varying vec3 vE; varying vec4 vI; void main() { vE = edge; vI = info; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 fill, rim, deep, outer, puff, dark, lip; varying vec3 vE; varying vec4 vI;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -37,8 +35,16 @@ void main() { float k = vI.x, heat = vI.y, a = vI.z;
   if (k < .5) { float d = dot(vE.xy, vE.xy); if (d >= 1.) discard; float s = (1. - d) * (1. - d) * a; gl_FragColor = vec4(mix(deep, rim, max(0., heat) * .6) * s, s * .8); return; }
   float px = max(1e-3, fwidth(vE.x)), c = clamp(min(vE.y - vE.x, vE.x + vE.z) / px + .5, 0., 1.) * clamp((vE.y + vE.z) / px, 0., 1.) * a; // a stroke thinner than a pixel gets fainter, not ragged
   vec3 q = k > 2.5 ? outer : k < 1.5 ? mix(rim, fill, max(0., heat) * .5) : mix(fill, vec3(1.), max(0., heat)); q = mix(q, k < 1.5 ? deep * .35 : mix(rim, deep, .7), max(0., -heat));
-  gl_FragColor = vec4(q * c, c); }` });
-const model = R.single(g, mt, 7); // over the marks on the street, but champions and houses stand in front of it
+  gl_FragColor = vec4(q * c, c); }`  };
+/* one batch for every set of colors: its own corners, its own mesh. Most of the time there is only the first, with the colors of the sliders */
+const DYES = { fill: 'cFill', edge: 'cEdge', glow: 'cGlow', outer: 'cOuter', smoke: 'cSmoke', smokeDark: 'cSmokeDark', smokeEdge: 'cSmokeEdge' }, UNIFORM = { fill: 'fill', edge: 'rim', glow: 'deep', outer: 'outer', smoke: 'puff', smokeDark: 'dark', smokeEdge: 'lip' };
+const batches = new Map(); let lists;
+function batch(colors) { const lists = [0, 1, 2, 3].map(() => ({ a: new Float32Array(CAP / 4 * SIZE), n: 0 })), all = new THREE.InterleavedBuffer(new Float32Array(CAP * SIZE), SIZE).setUsage(THREE.DynamicDrawUsage), g = new THREE.BufferGeometry(), U = {};
+  for (const [k, n, at] of [['position', 3, 0], ['edge', 3, 3], ['info', 4, 6]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(all, n, at)); g.setDrawRange(0, 0); for (const k in UNIFORM) U[UNIFORM[k]] = { value: new THREE.Vector3() };
+  return { colors, lists, all, g, U, model: R.single(g, new THREE.ShaderMaterial({ ...SHADER, uniforms: U }), 7) }; } // 7: over the marks on the street, but champions and houses stand in front of it
+/* everything asked for after this has these colors, until dye() goes back to the normal ones: dye({ fill: '#fff0f0', edge: '#ff5a5a', glow: '#8a0f1c', outer: '#c01a2a', smoke: '#cf5a5a', smokeDark: '#6e2626', smokeEdge: '#fbb9b9' }). What is left out stays as it is */
+function dye(colors) { const key = colors ? JSON.stringify(colors) : ''; let b = batches.get(key); if (!b) batches.set(key, b = batch(colors || {})); lists = b.lists; }
+dye();
 const put = (L, x, y, z, e, l, r, k, heat, alpha) => { if ((L.n + 1) * SIZE > L.a.length) return; const a = L.a, i = L.n++ * SIZE; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = e; a[i + 4] = l; a[i + 5] = r; a[i + 6] = k; a[i + 7] = heat; a[i + 8] = alpha; a[i + 9] = 0; };
 /* which way a card looks: at the camera, or straight up */
 const CAM = [0, -Math.cos(PITCH), Math.sin(PITCH)], CUP = [0, Math.sin(PITCH), Math.cos(PITCH)], SKY = [0, 0, 1];
@@ -89,5 +95,6 @@ function bolt(o) { const { a, b, seed = 1, flat = false, loop = false, grow = 1,
   if (glow > 0) { const r = (o.halo ?? w * 3.2 + 14) * V.halo, m = clamp(Math.ceil(len / (r * .7)), 2, 26); for (let i = 0; i <= m; i++) { const t = i / m, c = cut(t); if (c <= 0) continue; let q = 0; while (q < N - 1 && K[q + 1].t < t) q++; const A = K[q], B = K[q + 1], p = off(t, A.d + (B.d - A.d) * clamp((t - A.t) / Math.max(.001, B.t - A.t), 0, 1)); spots(p[0], p[1], p[2], r * (.6 + .4 * c), .3 * glow * alpha * c, heat, flat); } } }
 const beat = (rate, i = 0) => Math.floor(env.NOW * rate + i * .37) + i * 57;
 /* once a picture, after everybody asked */
-function bolting(items) { const a = all.array; let n = 0; for (const L of lists) { a.set(L.a.subarray(0, L.n * SIZE), n * SIZE); n += L.n; L.n = 0; } g.setDrawRange(0, n); if (!n) return; for (const [k, c] of [['fill', V.cFill], ['rim', V.cEdge], ['deep', V.cGlow], ['outer', V.cOuter], ['puff', V.cSmoke], ['dark', V.cSmokeDark], ['lip', V.cSmokeEdge]]) U[k].value.fromArray(hex(c)); all.clearUpdateRanges(); all.addUpdateRange(0, n * SIZE); all.needsUpdate = true; items.push({ model, x: 0, y: 0, z: 0 }); }
-return { bolt, snake, smoke, hoop, spots, beat, bolting }; };
+function bolting(items) { dye(); for (const { colors, lists, all, g, U, model } of batches.values()) { const a = all.array; let n = 0; for (const L of lists) { a.set(L.a.subarray(0, L.n * SIZE), n * SIZE); n += L.n; L.n = 0; } g.setDrawRange(0, n); if (!n) continue;
+  for (const k in DYES) U[UNIFORM[k]].value.fromArray(hex(colors[k] || V[DYES[k]])); all.clearUpdateRanges(); all.addUpdateRange(0, n * SIZE); all.needsUpdate = true; items.push({ model, x: 0, y: 0, z: 0 }); } }
+return { bolt, snake, smoke, hoop, spots, beat, dye, bolting }; };
