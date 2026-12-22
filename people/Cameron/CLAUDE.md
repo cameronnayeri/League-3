@@ -74,7 +74,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Clobber's files
 
-- The cracks of his E: `public/fx/cracks.js`, for anyone who breaks the street. `crackle({ x, y, dx, dy, reach, spread, size, look })` once per blow, `whirl({ u, dx, dy, size, look })` is the arcs round a champion. `look` is a settings group (`ce` in `fx/clobber.js`). The shape is made once, the shader moves it. Built in the steps of Cameron's reference drawing: guide lines, jagged shapes, then color. `rays` above 0 with `front` 0 is a full circle that stops at `size` (his R, settings `cr` on top of `ce`). Each settings group is drawn with its own colors. His uppercut still uses `crater.png`.
+- The cracks of his E: `public/fx/cracks.js`, for anyone who breaks the street. `crackle({ x, y, dx, dy, reach, spread, size, look })` once per blow, `whirl({ u, dx, dy, size, look })` is the arcs round a champion. `look` is a settings group (`ce` in `fx/clobber.js`). The shape is made once, the shader moves it. Built in the steps of Cameron's reference drawing: guide lines, jagged shapes, then color. `rays` above 0 with `front` 0 is a full circle that stops at `size` (his R, settings `cr` on top of `ce`), with a round edge (`rim`) and a crater (`crater`, `cSlab`). Each settings group is drawn with its own colors. His uppercut still uses `crater.png`.
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -113,6 +113,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Clobber's R warp is twice as fast (R time he is gone .15 s, was .3), the twinkles with it. His E cracks start in a jagged point at the fist, not a flat end
+- 2026-12-22: Clobber's and Goro's R slams have a clean round edge and a crater in the middle: a dark hole with plates of street slid into it, made in code. Clobber's are in Effects under Clobber: R slam cracks (Crater in the middle, How complete the round edge is)
 - 2026-12-22: Clobber's health bar is hidden for everyone while he blinks for his R, until he shows up at his target
 - 2026-12-22: Goro's R smoke is thinner, with a tight white and light blue glowing line running round the middle of it (`env.hoop()` in `public/fx/bolt.js`). It goes off as a burst: it shoots out from where he lands with streaks of light, then eases onto the edge
 - 2026-12-22: The cracks where Goro lands reach nearly to the edge of the crash again, after the new slam cracks made them smaller, and they no longer trade colors with Clobber's

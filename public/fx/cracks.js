@@ -8,7 +8,9 @@
 (window.Effects ||= {}).cracks = env => {
 const { R, hex } = env, THREE = R.three, TAU = Math.PI * 2;
 const MOST = 10;                                     // blows at once, the oldest goes first
-const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5;   // what a corner belongs to, see the shader
+const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5, SLAB = 6;   // what a corner belongs to, see the shader
+/* settings only a full circle has, and what they are for a look that does not say */
+const CIRCLE = { crater: .36, rim: .92, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- the shape. A corner is 13 numbers: place (3), way out to the edge (2), [distance from the blow, kind, side -1 to 1, seed], [blow x, y, when, web size] ---------- */
@@ -46,20 +48,27 @@ function web(o) {
   for (const r of rays) { const dir = face + r.a, fr = n ? [...rings.map(f => f * o.size / r.l).filter(f => f < .96), 1] : [.1, .24, .42, .68, 1];   // with a web round the blow the rings are circles, so every ray meets them equally far out
     let bend = 0; r.at = fr.map(f => { bend += rand(-1, 1) * (r.far ? .15 * o.spread : .1); const a = dir + bend * f, l = r.l * f; return [o.x + Math.cos(a) * l, o.y + Math.sin(a) * l, l]; });
     const thick = S.middle * r.big, taper = r.big >= .75 ? .8 : 1.25, nodes = fr;
-    crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * r.big ** .5 : 0); });   // thicker where a ring meets it
+    crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (n ? 1 : Math.min(1, u * r.l / 42) ** .8) * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * r.big ** .5 : 0); });   // thicker where a ring meets it
     /* it ends in a fork, and little spurs stick out where the rings meet it */
     const end = r.at[r.at.length - 1], mid = r.at[r.at.length - 2];
     for (const s of [-1, 1]) if (Math.random() < .7 && !(r.big < .3)) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24) * (r.far ? .45 : 1); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * r.big * (1 - u)); }
     for (const p of r.at.slice(1)) if (Math.random() < S.spurs * (r.big < .3 ? .3 : 1)) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => (3 + 5 * r.big) * (1 - u) ** 1.4); } }
+  /* a cone starts in a jagged point: every crack is sharp where it begins, and a few splinters stick out backward from there */
+  if (!n) for (const [side, long, thick] of [[rand(-.25, .25), rand(20, 28), 6], [rand(.6, .95), rand(11, 17), 4], [-rand(.6, .95), rand(9, 14), 3]]) { const a = face + Math.PI + side, x = o.x + Math.cos(face) * 14, y = o.y + Math.sin(face) * 14; crack([[x, y, 0], [x + Math.cos(a) * (long + 14), y + Math.sin(a) * (long + 14), long]], u => thick * (1 - u), .5); }
   /* the rings: from ray to ray, each grows from both ends and closes in the middle. Farther out more of them are missing */
   rays.sort((a, b) => a.a - b.a);
   for (let i = 0; i < rays.length - (n ? 0 : 1); i++) for (let j = 0; j < 5; j++) { const r = rays[i]; let k0 = 1; if (n) while (k0 < 4 && rays[(i + k0) % rays.length].at.length - 1 <= j) k0++;   // past the rays that end before this ring
       const q = rays[(i + k0) % rays.length], m = Math.min(r.at.length, q.at.length); if (j >= m - (n ? 1 : 0)) continue;
       const a = r.at[n ? j : r.at.length - m + j], b = q.at[n ? j : q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
-      const k = rand(.35, .65), pull = rand(-.05, .09), c = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; c[0] += (c[0] - o.x) * pull; c[1] += (c[1] - o.y) * pull;
+      const k = rand(.35, .65), c = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; let pull = n ? rand(-.02, .03) : rand(-.05, .09); if (n) pull += ((a[2] + b[2]) / 2 / (Math.hypot(c[0] - o.x, c[1] - o.y) || 1) - 1) * [.2, .4, .8, 1][j]; c[0] += (c[0] - o.x) * pull;   // rounder farther out
+       c[1] += (c[1] - o.y) * pull;
       const thick = (7.5 - j * 1.1) * (.3 + .5 * Math.min(r.big, q.big)) * (n ? 1.5 * size ** .5 : 1), form = u => 1.1 + thick * Math.abs(2 * u - 1) ** 2.2;
       if (j > 1 && Math.random() < .22) { crack([a, [...c, a[2] + l * k]], u => .4 + thick * (1 - u) ** 2); continue; }   // one that never closed
       crack([a, [...c, (a[2] + b[2]) / 2 + l / 2], b], form); }
+  /* a full circle closes with a round edge: long bent cracks right on it, thick in the middle and sharp at both ends, with small gaps between them. rim is how much of the edge there is */
+  if (n) for (let a = rand(0, TAU), end = a + TAU - .1; a < end;) { const wide = Math.min(rand(.35, .95), end - a), thick = [9, 6, 3.5][Math.random() * 3 | 0] * (o.size / 230) ** .5, m = Math.max(2, Math.ceil(wide / .14)), at = rand(.965, 1) * o.size;
+    if (Math.random() < of(S, 'rim')) crack(Array.from({ length: m + 1 }, (_, i) => { const b = a + wide * i / m, d = Math.min(o.size, at + rand(-.012, .012) * o.size); return [o.x + Math.cos(b) * d, o.y + Math.sin(b) * d, d]; }), u => .8 + thick * Math.sin(Math.PI * u) ** .8, .6);
+    a += wide + rand(-.06, .07); }
   /* loose splinters round the outside */
   for (let i = 0; i < S.splinters; i++) { const fwd = front > 0 && (!n || Math.random() < .45), a = face + (fwd ? rand(-1.25, 1.25) * o.spread : rand(-Math.PI, Math.PI)), d = fwd ? rand(.4, .98) * o.reach : o.size * rand(.5, 1), l = 5 + 20 * Math.random() ** 2.5, b = a + rand(-.8, .8), x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; crack([[x, y, d], [x + Math.cos(b) * l, y + Math.sin(b) * l, d + l]], u => (1.5 + l * .25) * Math.sin(Math.PI * Math.min(1, u * 1.3 + .05)) * (u < .75 ? 1 : .4)); }
 
@@ -68,6 +77,16 @@ function web(o) {
   for (const c of cracks) strip(c.map(([p, lx, ly, rx, ry, a]) => [[p[0] + S.lip * .5, p[1] - S.lip, 0], lx, ly, rx, ry, a]), LIP);
   for (const c of cracks) if (c[0][5] < o.size * 1.6) strip(c.map(([p, lx, ly, rx, ry, a]) => { const l = Math.hypot(lx, ly) || 1, w = l + 9; return [p, lx / l * w, ly / l * w, -lx / l * w, -ly / l * w, a]; }), HALO);
   for (const c of cracks) strip(c, CRACK);
+
+  /* the crater in the middle of a full circle: a torn dark hole, plates of street that slid down into it, and a few pushed up round it. The light comes from the top left, so the plates across from it catch it.
+     Each plate opens from its own middle, side says how light it is */
+  const hollow = n ? o.size * of(S, 'crater') : 0;
+  if (hollow > 0) { const plate = (pts, light) => { const c = [0, 1].map(i => pts.reduce((t, p) => t + p[i], 0) / pts.length), l = Math.hypot(c[0], c[1]), put = p => corner([o.x + c[0], o.y + c[1]], p[0] - c[0], p[1] - c[1], l, SLAB, light, 0); for (let i = 0; i < pts.length; i++) { put(c); put(pts[i]); put(pts[(i + 1) % pts.length]); } };
+    const spot = (a, d) => [Math.cos(a) * d * hollow, Math.sin(a) * d * hollow], many = 9, turn = rand(0, TAU), lit = a => .5 - .5 * Math.cos(a - 2.1), edge = Array.from({ length: many * 2 }, (_, i) => rand(.9, 1.06) - (i % 2 ? .08 : 0));
+    plate(edge.map((d, i) => spot(turn + i / edge.length * TAU, d)), 0);
+    for (const [from, to, dark, count, miss] of [[.66, .97, 1, many, .06], [.34, .62, .5, many - 2, .12]]) for (let i = 0; i < count; i++) { if (Math.random() < miss) continue; const a0 = turn + (i + rand(.03, .1) + (count < many ? .4 : 0)) / count * TAU, a1 = turn + (i + rand(.9, .98) + (count < many ? .4 : 0)) / count * TAU, am = (a0 + a1) / 2 + rand(-.08, .08);
+      plate([spot(a0, from * rand(.96, 1.12)), spot(a0 + .03, to * rand(.9, 1)), spot(am, to * rand(.96, 1.04)), spot(a1 - .03, to * rand(.9, 1)), spot(a1, from * rand(.96, 1.12)), spot(am, from * rand(.88, 1.02))], dark * (.16 + .74 * lit(am)) + rand(-.05, .05)); }
+    for (let i = 0; i < 8; i++) { if (Math.random() < .3) continue; const a = turn + (i + rand(-.2, .2)) / 8 * TAU, w = rand(.12, .3), d = rand(1.07, 1.13), h = rand(.1, .24); plate([spot(a - w, d), spot(a - w * .5, d + h), spot(a + w * .4, d + h * .8), spot(a + w, d), spot(a, d - .04)], 1.05 - .4 * lit(a)); } }
 
   const street = out.length;
   /* 3. the darts: torn yellow flames, big medium and small too, lying along the cone (or out to all sides of a circle), sharp in front and ragged behind, shot forward out of the blow. They do not turn, so the shader only pushes them out */
@@ -91,7 +110,7 @@ function ring(o) { const { out, strip } = list(o), face = Math.atan2(o.dy, o.dx)
   return { street: new Float32Array(0), air: new Float32Array(out) }; }
 
 /* ---------- the drawing. a: distance from the blow, kind, side, seed. b: the blow's place, when, web size ---------- */
-const COLORS = ['cHot', 'cMid', 'cFar', 'cCold', 'cLip', 'cArc', 'cArcGlow', 'cPool'], NUMBERS = ['speed', 'swell', 'cool', 'glow', 'poolS', 'arcTime', 'whirl', 'stay', 'fadeTime', 'lipS'];
+const COLORS = ['cHot', 'cMid', 'cFar', 'cCold', 'cLip', 'cArc', 'cArcGlow', 'cPool', 'cSlab'], NUMBERS = ['speed', 'swell', 'cool', 'glow', 'poolS', 'arcTime', 'whirl', 'stay', 'fadeTime', 'lipS'];
 const SHADER = { name: 'cracks', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // color with no cover only adds light
   vertexShader: `attribute vec2 off; attribute vec4 a, b; uniform float now, ${NUMBERS.join(', ')};
@@ -120,6 +139,7 @@ void main() {
   if (vKind == ${POOL}) { float r = length(vOff); if (r > 1.0) discard; float f = 1.0 - r; f = f * f * (1.0 + 1.6 * exp(-r * r * 26.0)); gl_FragColor = vec4(cPool * f * poolS * cooled * smoothstep(0.0, 0.05, vAge), 0.0); return; }
   if (vAlong > vAge * speed) discard;
   float far = vAlong / vSize, heat = clamp(glow * cooled * 1.55 - far * (0.62 + 0.5 * (1.0 - cooled)), 0.0, 1.0);   // the tips cool first, the middle stays hot longest
+  if (vKind == ${SLAB}) { float hot = clamp(glow * cooled * 1.5 - far * 1.3, 0.0, 1.0) * (1.0 - 0.45 * vSide); vec3 c = mix(cCold, cSlab, vSide); c = mix(c, cMid, smoothstep(0.05, 0.6, hot)); gl_FragColor = vec4(mix(c, cHot, smoothstep(0.6, 1.0, hot)), 1.0) * smoothstep(0.0, 0.25, left); return; }
   if (vKind == ${LIP}) { gl_FragColor = vec4(cLip, 1.0) * lipS * left; return; }
   if (vKind == ${HALO}) { float s = 1.0 - abs(vSide); gl_FragColor = vec4(mix(cFar, cMid, heat) * s * s * heat * 0.38, 0.0); return; }
   vec3 c = mix(cCold, cFar, smoothstep(0.0, 0.22, heat)); c = mix(c, cMid, smoothstep(0.18, 0.6, heat)); c = mix(c, cHot, smoothstep(0.62, 1.0, heat));
@@ -138,7 +158,7 @@ function batch(look) {
   function follow(q) { const [x, y] = env.POS ? env.POS(q.u) : [q.u.x, q.u.y]; if (x === q.x && y === q.y) return; q.x = x; q.y = y; for (let i = SIZE - 4; i < q.v.air.length; i += SIZE) { q.v.air[i] = x; q.v.air[i + 1] = y; } stale = true; }
   const self = { add(q) { blows.push(q); if (blows.length > MOST) blows.shift(); stale = true; },
     draw(items) { if (!blows.length) return; const T = env.NOW, n = blows.length; blows = blows.filter(q => T - q.born < q.stay); for (const q of blows) if (q.u) follow(q); if (stale || blows.length !== n) lay(); if (!blows.length) return;
-      uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(look[k])); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
+      uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(of(look, k))); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
       for (const q of blows) { if (q.u) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
       items.push(...models); },
     warm(items) { const v = new Float32Array(SIZE * 3); blows = [{ v: { street: v, air: v } }]; lay(); blows = []; items.push(...models); } };
