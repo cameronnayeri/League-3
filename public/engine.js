@@ -16,7 +16,7 @@ const MONSTER = {
   wolf: { name: 'Wolf', hp: 720, ad: 22, range: 80, as: .7, r: 58, ms: 390, gold: 52, xp: 80, tall: 80 }, pup: { name: 'Pup', hp: 260, ad: 8, range: 60, as: .8, r: 38, ms: 400, gold: 14, xp: 22, tall: 50 },
   stone: { name: 'Stone', hp: 420, ad: 13, range: 70, as: .6, r: 48, ms: 340, gold: 27, xp: 42, tall: 70 },
   ember: { name: 'Ember', hp: 1900, ad: 50, range: 130, as: .55, r: 88, ms: 330, gold: 95, xp: 140, tall: 150, buff: 'ember' }, flow: { name: 'Flow', hp: 1900, ad: 50, range: 130, as: .55, r: 88, ms: 330, gold: 95, xp: 140, tall: 150, buff: 'flow' },
-  dragon: { name: 'Dragon', hp: 4000, ad: 82, range: 250, as: .5, r: 130, ms: 300, gold: 40, coins: 5, xp: 260, tall: 190, boss: 1 }, baron: { name: 'Baron', hp: 9000, ad: 170, range: 420, as: .6, r: 170, ms: 0, gold: 70, coins: 8, xp: 600, tall: 320, boss: 1 } };
+  dragon: { name: 'Dragon', hp: 4000, ad: 82, range: 250, as: .5, r: 130, ms: 300, gold: 200, xp: 260, tall: 190, boss: 1 }, baron: { name: 'Baron', hp: 9000, ad: 170, range: 420, as: .6, r: 170, ms: 0, gold: 560, xp: 600, tall: 320, boss: 1 } };
 const CAMP = { wolves: { of: ['wolf', 'pup', 'pup'], first: 10, again: 90 }, stones: { of: ['stone', 'stone', 'stone'], first: 10, again: 90 }, ember: { of: ['ember'], first: 20, again: 180 }, flow: { of: ['flow'], first: 20, again: 180 },
   dragon: { of: ['dragon'], first: 120, again: 240 }, pit: { of: ['dragon'], first: 120, again: 240 }, baron: { of: ['baron'], first: 360, again: 360 } };
 const BUILDING = { tower: { name: 'Tower', hp: 2400, ad: 165, range: 600, as: .83, r: 88, gold: 250 }, inhib: { name: 'Inhibitor tower', hp: 2800, ad: 190, range: 600, as: .83, r: 100, gold: 200 }, nexus: { name: 'Nexus', hp: 4000, ad: 0, range: 0, as: 1, r: 150, gold: 0 } };
@@ -54,7 +54,7 @@ for (const [k, c] of Object.entries(CHAMPS)) { const B = 'CHAMPS.' + k, T = (p, 
 for (const q of CAST.sliders) tune(`CHAMPS.${q.key}.kit.${q.k}`, CHAMPS[q.key].name, q.name, q.min, q.max, q.step, q.unit);
 tune('rules.buffTime', 'Jungle', 'Buffs last', 5, 600, 5, ' s'); tune('rules.ventEvery', 'Jungle', 'Steam vents blow every', 3, 60, 1, ' s'); tune('rules.ventUp', 'Jungle', 'Steam stays', 1, 30, .5, ' s'); tune('rules.baronFrom', 'Jungle', 'Baron from', 0, 1800, 30, ' s'); tune('rules.baronTime', 'Jungle', 'Baron buff lasts', 10, 600, 10, ' s'); tune('rules.dragonPow', 'Jungle', 'Damage per dragon', 0, 50, 1, '%');
 for (const [k, n] of [['wolves', 'Wolves'], ['stones', 'Stones'], ['ember', 'Ember'], ['flow', 'Flow'], ['pit', 'Dragon and baron']]) tune(`CAMP.${k}.again`, 'Jungle', n + ' return after', 3, 900, 1, ' s');
-for (const [k, c] of Object.entries(MONSTER)) { const B = 'MONSTER.' + k; tune(B + '.hp', 'Jungle', c.name + ' health', 10, 30000, 10); tune(B + '.ad', 'Jungle', c.name + ' damage', 0, 1000, 1); tune(B + '.gold', 'Jungle', c.name + ' gold', 0, 1000, 1); tune(B + '.xp', 'Jungle', c.name + ' experience', 0, 3000, 5); }
+for (const [k, c] of Object.entries(MONSTER)) { const B = 'MONSTER.' + k; tune(B + '.hp', 'Jungle', c.name + ' health', 10, 30000, 10); tune(B + '.ad', 'Jungle', c.name + ' damage', 0, 1000, 1); tune(B + '.gold', 'Jungle', c.name + ' gold, split by the team', 0, 1000, 1); tune(B + '.xp', 'Jungle', c.name + ' experience', 0, 3000, 5); }
 for (const [k, i] of Object.entries(ITEMS)) { const B = 'ITEMS.' + k; tune(B + '.cost', 'Items', i.name + ' cost', 0, 5000, 10); for (const [q, n, m, st] of [['ad', 'damage', 300, 1], ['hp', 'health', 3000, 10], ['armor', 'armor', 300, 1], ['as', 'attack speed', 200, 1], ['haste', 'haste', 200, 1], ['ms', 'move speed', 400, 5], ['steal', 'healing', 100, 1]]) if (i[q]) tune(`${B}.${q}`, 'Items', `${i.name} ${n}`, 0, m, st, q === 'as' || q === 'steal' ? '%' : ''); }
 /* what an item gives, worded from its current numbers */
 const noteOf = i => [i.ad && `+${i.ad} damage`, i.hp && `+${i.hp} health`, i.armor && `+${i.armor} armor`, i.as && `+${i.as}% attack speed`, i.ms && `+${i.ms} move speed`, i.haste && `+${i.haste} ability haste`, i.steal && `heal for ${i.steal}% of damage`, i.purse && 'catch circle 30% bigger, catches pay 25% more'].filter(Boolean).join(', ');
@@ -236,12 +236,14 @@ function World(mapSettings, opt = {}) {
     if (t.hp <= 0 && !t.dead) die(t, src); return d;
   }
   function wake(t, src) { const c = t.camp; if (c.calm > 0 || src.kind !== 'champ') return; if (!c.foe) emit('wake', { t }); c.foe = src; c.calmT = 0; }
-  function shareOut(t, k, by) { // everyone close enough on the other side gets the xp and a coin of their own
+  function shareOut(t, k, by) { // everyone close enough on the other side gets the xp. A minion throws them a coin of their own, a monster's gold is split evenly by the whole team that killed it
     const near = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) < rules.xpRange), split = near.length > 1 ? .62 : 1;
-    for (const c of near) learn(c, k.xp * split); const pay = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) - c.r - t.r < rules.gold.near * c.range); // coins come from minions within 1.5 times your own attack range, edge to edge
+    for (const c of near) learn(c, k.xp * split);
+    if (t.kind === 'monster') { const team = by ? w.champs.filter(c => c.team === by.team && !c.dummy) : [], g = k.gold / team.length; if (g > 0) for (const c of team) { give(c, g); emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1 }); } return; } // wherever they are, no coin to catch
+    const pay = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) - c.r - t.r < rules.gold.near * c.range); // coins come from minions within 1.5 times your own attack range, edge to edge
     const last = t.kind === 'minion' && by ? by : null; // a minion you last hit pays you at once, like a kill. Coins are for the ones that die near you
     if (last) { const g = k.gold * (last.purse ? 1.25 : 1); give(last, g); emit('loot', { u: last, t, g, x: t.x, y: t.y, m: 1 }); }
-    for (const c of pay) if (c !== last) for (let i = 0; i < (k.coins || 1); i++) toss(c, t, k.gold * (pay.length > 1 ? .7 : 1), k); }
+    for (const c of pay) if (c !== last) toss(c, t, k.gold * (pay.length > 1 ? .7 : 1), k); }
   function die(t, by) {
     if (t.kind === 'champ' && hook(t).fatal && hook(t).fatal(t)) return;
     t.hp = 0; t.hit = 0; const killer = by && by.kind === 'champ' ? by : null;
