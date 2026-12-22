@@ -12,7 +12,7 @@ const ART = new Set(['blade', 'heart', 'boots', 'vest', 'gloves', 'stone', 'fang
 const kindOf = it => it.purse ? 'purse' : ['ad', 'as', 'hp', 'armor', 'ms', 'haste'].find(q => it[q]) || 'ad'; // an item's color comes from what it gives
 
 /* ---------- saved choices ---------- */
-let o = { champ: Moba.ROSTER[0], spells: ['blink', 'rush'], map: 'city', brush: 4, custom: null, vol: 50, sens: 100, range: false, circles: false, bars: true, hold: true, follow: false, tools: true, tune: {} };
+let o = { champ: Moba.ROSTER[0], spells: ['blink', 'rush'], map: 'city', brush: 4, custom: null, vol: 50, sens: 100, range: false, circles: false, bars: true, hold: true, fps: true, follow: false, tools: true, tune: {} };
 const load = d => { if (d && typeof d === 'object') { o = { ...o, ...d }; delete o.gold; if (!CHAMPS[o.champ]) o.champ = Moba.ROSTER[0]; o.spells = Moba.pickSpells(o.spells); if (!MAPS[o.map] && !(o.map === 'mine' && o.custom)) o.map = 'city'; } };
 try { load(JSON.parse(localStorage.mobaTwo || 'null')); } catch {} if (o.custom) { o.custom = Moba.cleanMap(o.custom); if (!o.custom && o.map === 'mine') o.map = 'city'; } if (!o.tune || typeof o.tune !== 'object') o.tune = {};
 const save = () => { try { localStorage.mobaTwo = JSON.stringify(o); } catch {} }; Snd.vol = o.vol;

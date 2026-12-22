@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Frames per second now show at the top right in a match by default. Settings, Show frames per second, turns them off
 - 2026-12-21: Effect shaders are got ready in the background while the page loads. Before, the first effect of a match froze the game for a quarter to half a second
 - 2026-12-21: The game runs much faster, and looks the same. Spare copies of effects that are hidden no longer cost anything, skeletons are worked out once a picture, shaders are not looked up again while drawing, and pointing at an enemy no longer draws everything a third time. In Firefox a fight with the mouse on an enemy went from 50 to 111 frames a second, and three minutes into a match from 37 to 77
 - 2026-12-21: Everything that flies (sparks, puffs, embers, drops, blood, shards) moves with one shared function, fly() in public/fx/kit.js. Each effect keeps its own look
