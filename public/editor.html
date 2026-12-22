@@ -107,7 +107,7 @@ const KINDS = {
   brush: { name: 'Smog', fill: '#557d1c', stripe: '#d3e84a' },
   river: { name: 'Water', fill: '#2f9fb5' }
 };
-const POINT = { nexus: 'Nexus', tower: 'Tower', inhib: 'Inhib', camp: 'Camp' };
+const POINT = { nexus: 'Nexus', tower: 'Tower', inhib: 'Inhib', camp: 'Camp', vent: 'Steam vent' };
 const PICK = Object.keys(KINDS);
 const C = { blue: '#0a5fb4', red: '#c4122e', wall: '#3b332c', rim: '#17130f', open: '#4b8350', lane: '#86b857', base: '#8f949a', water: '#2f9fb5', floor: '#2c6238', gold: '#ffc72c', buff: '#ff9a2e', ink: '#16181c', tool: '#b8500c' };
 const CAMP_R = { small: 300, buff: 380, boss: 560 };
@@ -131,7 +131,7 @@ function tidy(d) {
     s.pts = s.pts.map(p => [0, 1, 2, 3, 4, 5].map(i => Number.isFinite(+p[i]) ? +p[i] : 0));
     if (POINT[s.k]) s.pts = [s.pts[0]];
     s.closed = s.closed ? 1 : 0; if (s.one) s.one = 1; else delete s.one;
-    if (s.k === 'camp') { s.type = CAMP_R[s.type] ? s.type : 'small'; s.r = +s.r || CAMP_R[s.type]; }
+    if (s.k === 'camp') { s.type = CAMP_R[s.type] ? s.type : 'small'; s.r = +s.r || CAMP_R[s.type]; } if (s.k === 'vent') s.r = +s.r || 200;
     if (!s.id || seen.has(String(s.id))) s.id = ''; else s.id = String(s.id);
     seen.add(s.id); return s;
   }).filter(s => isPoint(s) || s.pts.length > 1);
@@ -330,6 +330,7 @@ function mark2(s, g, x, y, a) { // a point shape, drawn in screen space so it st
   if (s.k === 'nexus') { cx.fillStyle = C[team]; cx.beginPath(); cx.moveTo(X, Y - r); cx.lineTo(X + r, Y); cx.lineTo(X, Y + r); cx.lineTo(X - r, Y); cx.closePath(); cx.fill(); cx.stroke(); }
   else if (s.k === 'tower') { cx.fillStyle = C[team]; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.fill(); cx.stroke(); }
   else if (s.k === 'inhib') { cx.strokeStyle = C[team]; cx.lineWidth = Math.max(2, r * .3); cx.beginPath(); cx.arc(X, Y, r * 1.25, 0, 7); cx.stroke(); cx.fillStyle = C[team]; cx.strokeStyle = C.ink; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(X, Y, r * .7, 0, 7); cx.fill(); cx.stroke(); }
+  else if (s.k === 'vent') { const R = (s.r || 200) * V.z; cx.fillStyle = 'rgba(241,242,245,.45)'; cx.beginPath(); cx.arc(X, Y, R, 0, 7); cx.fill(); cx.setLineDash([3, 3]); cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#23262e'; cx.beginPath(); cx.arc(X, Y, Math.max(5, R * .35), 0, 7); cx.fill(); }
   else {
     const R = (s.r || 300) * V.z; cx.setLineDash([4, 4]); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(X, Y, R, 0, 7); cx.stroke(); cx.setLineDash([]);
     cx.fillStyle = s.type === 'boss' ? C.gold : s.type === 'buff' ? C.buff : '#fff'; cx.strokeStyle = C.ink; cx.lineWidth = 1.2;
@@ -735,7 +736,7 @@ function downBox(e, sx, sy, x, y) {
 }
 function downPlace(e, sx, sy, x, y) {
   const [X, Y] = snap(x, y), k = opt.place, s = { id: newId(), k, pts: [[X, Y, 0, 0, 0, 0]], closed: 0 };
-  if (k === 'camp') { s.type = opt.camp; s.r = opt.campR[opt.camp]; }
+  if (k === 'camp') { s.type = opt.camp; s.r = opt.campR[opt.camp]; } if (k === 'vent') s.r = 200;
   add([s]); say(POINT[k] + ' placed on the ' + (X < 0 ? 'blue' : 'red') + ' side.');
 }
 function downMeasure(e, sx, sy, x, y) {
@@ -786,7 +787,7 @@ function range(label, v, a, b, st, fn, fmt = x => x) {
 }
 const seg = (label, list, cur, fn) => h('div', { cls: 'ed-segrow' }, h('span', null, label), h('div', { cls: 'seg' }, list.map(([v, t]) => h('button', { on: v === cur, onclick: () => fn(v) }, t))));
 const nameOf = s => isPoint(s) ? (s.k === 'camp' ? { small: 'Small', buff: 'Buff', boss: s.who === 'dragon' ? 'Dragon' : s.who === 'baron' ? 'Baron' : 'Boss' }[s.type] + ' camp' : POINT[s.k]) : KINDS[s.k].name + (s.closed || areaOnly(s.k) ? '' : ' line');
-const swatch = s => isPoint(s) ? (s.k === 'camp' ? (s.type === 'boss' ? C.gold : s.type === 'buff' ? C.buff : '#ffffff') : C[teamOf(s, [1, 1], s.pts[0][0])]) : KINDS[s.k].fill;
+const swatch = s => isPoint(s) ? (s.k === 'vent' ? '#cfd3dc' : s.k === 'camp' ? (s.type === 'boss' ? C.gold : s.type === 'buff' ? C.buff : '#ffffff') : C[teamOf(s, [1, 1], s.pts[0][0])]) : KINDS[s.k].fill;
 function selPanel() {
   const box = $('ed-sel'), list = [...sel].map(id => byId.get(id)).filter(Boolean); box.replaceChildren();
   $('ed-selcount').textContent = list.length ? list.length + (list.length === 1 ? ' shape' : ' shapes') : '';
@@ -799,6 +800,8 @@ function selPanel() {
   if (lines.length) box.append(range('Width', Math.round(widthOf(lines[0])), 40, 2400, 10, (v, first) => { if (first) mark(); for (const s of lines) { s.w = v; touch(s); } redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }));
   const teamed = list.filter(s => ['nexus', 'tower', 'inhib', 'base'].includes(s.k));
   if (teamed.length) { const t = teamed.every(s => s.team === teamed[0].team) ? teamed[0].team || '' : null; box.append(seg('Team', [['', 'By side'], ['blue', 'Blue'], ['red', 'Red']], t, v => { mark(); for (const s of teamed) { if (v) s.team = v; else delete s.team; } changed(true); })); }
+  const vents = list.filter(s => s.k === 'vent');
+  if (vents.length) box.append(range('Steam size', vents[0].r || 200, 100, 600, 10, (v, first) => { if (first) mark(); for (const s of vents) s.r = v; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }));
   const camps = list.filter(s => s.k === 'camp');
   if (camps.length) {
     box.append(seg('Camp', [['small', 'Small'], ['buff', 'Buff'], ['boss', 'Boss']], camps.every(s => s.type === camps[0].type) ? camps[0].type : null, v => { mark(); for (const s of camps) { s.type = v; s.r = opt.campR[v]; } opt.camp = v; changed(true); }));

@@ -6,7 +6,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 
 /* ---------- numbers to tune ---------- */
 const RULES = {
-  startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, recall: 6, sight: 500, chase: 750,
+  startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
   settle: 0, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
@@ -52,7 +52,7 @@ tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01,
   S('teleport', 'chan', 'Teleport channel', 0, 15, .25, ' s'); S('teleport', 'near', 'Teleport finds a target within', 100, 2000, 25, ' units'); S('teleport', 'back', 'Teleport cooldown when stopped', 0, 300, 1, ' s'); S('teleport', 'cd', 'Teleport cooldown', 1, 900, 1, ' s'); }
 for (const [k, c] of Object.entries(CHAMPS)) { const B = 'CHAMPS.' + k, T = (p, n, a, b, s, u) => tune(B + '.' + p, c.name, n, a, b, s, u); if (c.dev) T('wind', 'Wind up, times the time between attacks', .1, .4, .005, ''); c.spx = 100; c.cdx = { q: 100, w: 100, e: 100, r: 100 }; T('hp', 'Health', 50, 5000, 10); T('hpG', 'Health per level', 0, 600, 1); T('ad', 'Damage', 0, 500, 1); T('adG', 'Damage per level', 0, 50, .05); T('armor', 'Armor', 0, 400, 1); T('arG', 'Armor per level', 0, 30, .1); T('as', 'Attacks a second', .1, 4, .005); T('asG', 'Attack speed per level', 0, 30, .1, '%'); T('ms', 'Move speed', 100, 900, 5); T('range', 'Attack range', c.dev ? 40 : 80, 2000, 5, ' units'); T('regen', 'Healing over time', 0, 200, .5); T('spx', 'Ability damage', 0, 500, 5, '%'); for (const a of ['q', 'w', 'e', 'r']) if (c.cd[a][0]) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%'); }
 for (const q of CAST.sliders) tune(`CHAMPS.${q.key}.kit.${q.k}`, CHAMPS[q.key].name, q.name, q.min, q.max, q.step, q.unit);
-tune('rules.buffTime', 'Jungle', 'Buffs last', 5, 600, 5, ' s'); tune('rules.baronFrom', 'Jungle', 'Baron from', 0, 1800, 30, ' s'); tune('rules.baronTime', 'Jungle', 'Baron buff lasts', 10, 600, 10, ' s'); tune('rules.dragonPow', 'Jungle', 'Damage per dragon', 0, 50, 1, '%');
+tune('rules.buffTime', 'Jungle', 'Buffs last', 5, 600, 5, ' s'); tune('rules.ventEvery', 'Jungle', 'Steam vents blow every', 3, 60, 1, ' s'); tune('rules.ventUp', 'Jungle', 'Steam stays', 1, 30, .5, ' s'); tune('rules.baronFrom', 'Jungle', 'Baron from', 0, 1800, 30, ' s'); tune('rules.baronTime', 'Jungle', 'Baron buff lasts', 10, 600, 10, ' s'); tune('rules.dragonPow', 'Jungle', 'Damage per dragon', 0, 50, 1, '%');
 for (const [k, n] of [['wolves', 'Wolves'], ['stones', 'Stones'], ['ember', 'Ember'], ['flow', 'Flow'], ['pit', 'Dragon and baron']]) tune(`CAMP.${k}.again`, 'Jungle', n + ' return after', 3, 900, 1, ' s');
 for (const [k, c] of Object.entries(MONSTER)) { const B = 'MONSTER.' + k; tune(B + '.hp', 'Jungle', c.name + ' health', 10, 30000, 10); tune(B + '.ad', 'Jungle', c.name + ' damage', 0, 1000, 1); tune(B + '.gold', 'Jungle', c.name + ' gold', 0, 1000, 1); tune(B + '.xp', 'Jungle', c.name + ' experience', 0, 3000, 5); }
 for (const [k, i] of Object.entries(ITEMS)) { const B = 'ITEMS.' + k; tune(B + '.cost', 'Items', i.name + ' cost', 0, 5000, 10); for (const [q, n, m, st] of [['ad', 'damage', 300, 1], ['hp', 'health', 3000, 10], ['armor', 'armor', 300, 1], ['as', 'attack speed', 200, 1], ['haste', 'haste', 200, 1], ['ms', 'move speed', 400, 5], ['steal', 'healing', 100, 1]]) if (i[q]) tune(`${B}.${q}`, 'Items', `${i.name} ${n}`, 0, m, st, q === 'as' || q === 'steal' ? '%' : ''); }
@@ -74,7 +74,7 @@ function handmade(d, o) { o.edits = (Array.isArray(d.edits) ? d.edits : []).slic
   const nb = (v, lo, hi, def) => Number.isFinite(v) && Math.abs(v) < 1e6 ? clamp(v, lo, hi) : def; o.bld = (Array.isArray(d.bld) ? d.bld : []).filter(b => b && BLD.includes(b.k) && fin(b.u, 5) && fin(b.v, 5)).slice(0, 200).map(b => { const a = nb(b.a, -1e5, 1e5, -90), q = { k: b.k, u: +b.u.toFixed(3), v: +b.v.toFixed(3), w: Math.round(nb(b.w, 80, 1600, 300)), l: Math.round(nb(b.l, 80, 1600, 300)), h: Math.round(nb(b.h, 60, 900, 220)), s: +nb(b.s, .3, 3, 1).toFixed(2), a: +((((a + 180) % 360) + 360) % 360 - 180).toFixed(1) }; if (b.one) q.one = 1; return q; });
   o.off = [...new Set((Array.isArray(d.off) ? d.off : []).filter(k => typeof k === 'string' && /^-?\d{1,5},-?\d{1,5}$/.test(k)))].slice(0, 600); return o; }
 /* a map drawn in the editor (draw: 1): shapes in the generator's frame, see drawMap in mapgen.js. At most 600 shapes, 20000 anchors and 60000 points once curves are cut up */
-const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp'], DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp'], DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
+const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent'], DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp', 'vent'], DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
 function cleanDrawn(d) {
   const num = (v, a, b, def) => Number.isFinite(v) ? clamp(v, a, b) : def, r1 = v => Math.round(v * 10) / 10;
   const o = { draw: 1, symmetry: ['rotate', 'sides'].includes(d.symmetry) ? d.symmetry : 'mirror', turn: Math.round(num(d.turn, 0, 90, 45)), lane: Math.round(num(d.lane, 300, 1500, 750)), midLane: Math.round(num(d.midLane, 300, 1500, 650)), seed: fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1, gap: 0, grab: -1, pins: [], shapes: [] };
@@ -91,6 +91,7 @@ function cleanDrawn(d) {
     if (!dot && !closed) { const w = Math.round(num(s.w, s.k === 'lane' ? 250 : 40, 3000, 0)); if (w) q.w = w; else if (s.k !== 'lane') q.w = s.k === 'river' ? 500 : 300; }
     if (s.one) q.one = 1;
     if (['nexus', 'tower', 'inhib', 'base'].includes(s.k) && (s.team === 'blue' || s.team === 'red')) q.team = s.team;
+    if (s.k === 'vent') q.r = Math.round(num(s.r, 100, 600, 200));
     if (s.k === 'camp') { q.type = ['small', 'buff', 'boss'].includes(s.type) ? s.type : 'small'; q.r = Math.round(num(s.r, 100, 900, { small: 230, buff: 290, boss: 430 }[q.type])); if (q.type === 'boss' && (s.who === 'dragon' || s.who === 'baron')) q.who = s.who; }
     o.shapes.push(q);
   }
@@ -122,6 +123,7 @@ function loadMap(p, cache = {}) {
   for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; rel(i, i + 1, D); rel(i, i + W, D); rel(i, i + W + 1, S2); rel(i, i + W - 1, S2); }
   const solid = ok.slice(), bush = new Uint8Array(W * H); let patches = 0; // every patch of brush gets its own number
   for (const q of M.brush) { let ar = 0; q.forEach((v, i) => { const b = q[(i + 1) % q.length]; ar += v.x * b.y - b.x * v.y; }); if (Math.abs(ar) < 20000) continue; ok.fill(0); fill([q], 1); patches++; for (let i = 0; i < W * H; i++) if (ok[i] && solid[i]) bush[i] = patches; }
+  M.vents = (m.vents || []).slice(0, 40).map(v => { const q = T(v), cells = [], id = patches < 255 ? ++patches : 0; if (id) for (let i = 0; i < W * H; i++) if (solid[i] && !bush[i] && Math.hypot(ox + (i % W + .5) * D - q.x, oy + (Math.floor(i / W) + .5) * D - q.y) < v.r) cells.push(i); return { x: q.x, y: q.y, r: v.r, at: v.at, id, cells, on: false }; }); // steam vents: smog that comes and goes, see steam()
   M.nav = { D, ox, oy, W, H, clr, bush, block: new Uint8Array(W * H) };
   /* which lane each tower guards, and how far out it stands */
   const onLane = (v, red) => { let best = null; M.paths.forEach((l, li) => { const pts = red ? l.pts.slice().reverse() : l.pts; let run = 0; for (let i = 1; i < pts.length; i++) { const q = foot(v, pts[i - 1], pts[i]); if (!best || q.d < best.d - 1) best = { d: q.d, lane: li, out: run + q.t * dist(pts[i - 1], pts[i]) }; run += dist(pts[i - 1], pts[i]); } }); return best; };
@@ -176,6 +178,8 @@ function World(mapSettings, opt = {}) {
   const sightOf = u => SIGHTS[u.kind];
   function look() { if (--lookT > 0) return; lookT = 6; w.lookN++; for (const team of CL ? [0] : [0, 1]) { vis[team].fill(0); inBush[team].clear(); } const done = [[], []]; for (const u of w.units) { if (u.team > (CL ? 0 : 1) || u.dead || u.gone) continue; if (u.kind === 'minion') { if (!w.bushAt(u.x, u.y) && done[u.team].some(q => Math.abs(q.x - u.x) + Math.abs(q.y - u.y) < 170)) continue; done[u.team].push(u); } spot(n, vis[u.team], u.x, u.y, sightOf(u)); if (u.kind !== 'building') { const b = n.bush[cell(n, u.x, u.y)]; if (b) inBush[u.team].add(b); } } 
     if (!CL) for (const c of w.camps) for (const team of [0, 1]) if (vis[team][cell(n, c.x, c.y)]) c.known[team] = c.up; }
+  /* steam vents: while one blows, its circle is smog. It goes by the match clock alone, so the server and every page agree without a message */
+  function steam() { for (const v of M.vents) { const T = rules.ventEvery, up = (w.t + v.at * T) % T < Math.min(rules.ventUp, T); if (up === v.on) continue; v.on = up; for (const c of v.cells) n.bush[c] = up ? v.id : 0; lookT = 0; } }
   w.bushAt = (x, y) => n.bush[cell(n, x, y)] || 0;
   w.lit = (team, x, y) => { const c = cell(n, x, y); if (c < 0 || !vis[team][c]) return false; const b = n.bush[c]; return !b || inBush[team].has(b); };
   w.sees = (team, u) => u.team === team || ( u.kind === 'building' || u.shownT > 0 || u.wetT > 0 /* dripping, see Snorkel */ || w.cheat.map || w.bare[team] || team > 1 || w.lit(team, u.x, u.y));
@@ -454,13 +458,13 @@ function World(mapSettings, opt = {}) {
   const soon = [], timers = () => { for (const q of soon.slice()) if ((q.t -= TICK) <= 0) { soon.splice(soon.indexOf(q), 1); q.fn(); } };
   function zones() { for (const z of w.zones) { z.t += TICK; if (z.done) continue; if (z.run && !CL && (z.tk -= TICK) <= 0) { z.tk = z.every; z.run(z, under(z)); } if (z.t >= z.d && !z.done) { z.done = 1; if (z.end) z.end(z, under(z)); if (z.n && !CL) { emit('crash', { x: z.x, y: z.y, r: z.r, soft: 1, fire: z.fire }); for (const c of w.champs) if (!c.dead && dist(c, z) < z.r + c.r * .5 && !c.leap && !(c.inv > 0)) { damage(z.by, c, z.n); if (z.up) { c.up = z.up; c.stun = Math.max(c.stun, z.up); } } } } } w.zones = w.zones.filter(z => !z.done); }
 
-  w.tick = () => { w.events.length = 0; if (later.length) w.events.push(...later.splice(0)); for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); look(); timers();
+  w.tick = () => { w.events.length = 0; if (later.length) w.events.push(...later.splice(0)); for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); steam(); look(); timers();
     while (inbox.length) { const { pid, c } = inbox.shift(), u = w.champs.find(q => q.pid === pid); if (u) obey(u, c); }
     for (const t of w.team) t.baron = Math.max(0, t.baron - TICK); if ((w.nextWave -= TICK) <= 0) { w.nextWave = rules.waveEvery; if (w.opt.waves) spawnWave(); else w.wave++; }
     camps(); for (const u of w.units.slice()) { if (u.kind === 'building') { building(u); continue; } if (u.kind === 'champ') { if (!u.dead) sick(u); if (u.mode) brain(u); champ(u); continue; } if (u.dead) { u.hit += TICK; continue; } sick(u); if (u.dead) continue; u.kind === 'minion' ? minion(u) : monster(u); }
     shots(); zones(); coins(); if (w.t % 1 < TICK) w.units = w.units.filter(u => !u.dead || u.kind === 'champ' || u.hit < .6); };
   /* one step of a client: your champion obeys at once, everything else is placed by the server's snapshots */
-  w.clientTick = me => { w.events.length = 0; for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); look(); timers(); while (inbox.length) { const { c } = inbox.shift(); if (!c.far) obey(me, c); }
+  w.clientTick = me => { w.events.length = 0; for (const u of w.units) { u.px = u.x; u.py = u.y; } if (w.over) return; w.t += TICK; rehash(); steam(); look(); timers(); while (inbox.length) { const { c } = inbox.shift(); if (!c.far) obey(me, c); }
     if (!me.dead) sick(me); champ(me); for (const u of w.units) if (u !== me) u.hit += TICK; shots(); zones(); coins(); };
   w.free = (x, y) => nearFree(n, x, y); w.stamp = (u, on) => stamp(n, u, on); w.unit = unit;
   w.drop = () => { w.units.length = 0; };

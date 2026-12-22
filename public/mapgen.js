@@ -552,7 +552,7 @@
      Every shape: { id, k, pts: [[x, y, ix, iy, ox, oy]...], closed, w, one, team, type, r }, the handles relative to their anchor.
      drawPath and drawCopies are shared with the editor, so its preview and the game always agree. ---------- */
   const DRAW_SYM = s => s === 'rotate' ? [[1, 1], [-1, -1]] : s === 'sides' ? [[1, 1], [-1, 1]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]];
-  const DOT = { nexus: 1, tower: 1, inhib: 1, camp: 1 }, PAINT = { path: 1, plaza: 1, river: 1, brush: 1, block: 1 }, SHUT = { ground: 1, base: 1, plaza: 1, block: 1 }, CAMP_R = { boss: 430, buff: 290, small: 230 };
+  const DOT = { nexus: 1, tower: 1, inhib: 1, camp: 1, vent: 1 }, PAINT = { path: 1, plaza: 1, river: 1, brush: 1, block: 1 }, SHUT = { ground: 1, base: 1, plaza: 1, block: 1 }, CAMP_R = { boss: 430, buff: 290, small: 230 };
   /* a shape's anchors as points, curves cut into pieces of about 40 units */
   function drawPath(s) {
     const a = (s && Array.isArray(s.pts) ? s.pts : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
@@ -656,6 +656,8 @@
     const camps = [], firsts = [];
     for (const s of of('camp')) { const type = CAMP_R[s.type] ? s.type : 'small', r = Number.isFinite(s.r) && s.r > 0 ? s.r : CAMP_R[type], cs = drawCopies(doc, s); if (!cs.length) continue;
       firsts.push({ type, id: s.id, v: cs[0][0], line: Math.abs(cs[0][0].x) < 1 && Math.abs(cs[0][0].y) < 1 ? 'c' : '' }); for (const a of cs) camps.push({ type, x: a[0].x, y: a[0].y, r, orbit: firsts.length - 1, g: a.g, ...(type === 'boss' && s.who ? { who: s.who } : {}) }); }
+    /* steam vents: at is when each blows, as a share of the time between two blasts. Copies blow together, the vents of a map take turns */
+    const vents = of('vent').flatMap((s, i, l) => drawCopies(doc, s).map(a => ({ x: a[0].x, y: a[0].y, r: Number.isFinite(s.r) && s.r > 0 ? s.r : 200, at: i / l.length })));
     const ring = (c, r) => ccw(Array.from({ length: 36 }, (_, i) => P(c.x + r * Math.cos(i / 36 * 6.2832), c.y + r * Math.sin(i / 36 * 6.2832))));
     const clearings = camps.length ? bool('or', camps.map(c => ring(c, c.r))) : [], yards = bool('or', [nb, nr].map(v => ring(v, 450))); // a nexus always has room around it
     /* the ground: the outline, and the bases, lanes and clearings always stand on it */
@@ -685,7 +687,7 @@
     towers = towers.map(t => ({ t, o: along(t) })).sort((a, b) => (a.t.team === 'red') - (b.t.team === 'red') || rank[a.t.kind] - rank[b.t.kind] || a.o.lane - b.o.lane || (a.t.team === 'red' ? b.o.out - a.o.out : a.o.out - b.o.out)).map(q => q.t);
     /* what is wrong, in plain words */
     const bounds = ground.flat().reduce((o, v) => ({ x: Math.max(o.x, Math.abs(v.x)), y: Math.max(o.y, Math.abs(v.y)) }), { x: 1, y: 1 });
-    const m = { speed: SPEED, draw: 1, ground, bases: pieces(bases).map(w => w[0]), jungle, river, walls, brush, clearings, camps, towers, notes, lanes: lanes.map(l => l.pts), laneW: lanes.map(l => l.w), sym: G, round: true, reach: P(5000, 5000), bounds };
+    const m = { speed: SPEED, draw: 1, ground, bases: pieces(bases).map(w => w[0]), jungle, river, walls, brush, clearings, camps, vents, towers, notes, lanes: lanes.map(l => l.pts), laneW: lanes.map(l => l.w), sym: G, round: true, reach: P(5000, 5000), bounds };
     m.orbits = firsts.map(f => ({ type: f.type, id: f.id, pin: -1, u: f.v.x / m.reach.x, v: f.v.y / m.reach.y, line: f.line }));
     const names = ['top', 'bottom', 'middle'], Name = s => s[0].toUpperCase() + s.slice(1);
     const home = (v, team) => inPoly(bases, v) || dist(v, nx(team)) < 900;
