@@ -18,7 +18,7 @@ t=mk();t.u.x=t.u.px=-250;t.d.fx=-1;t.d.fy=0;t.go(.05);t.d.fx=-1;t.d.fy=0;t.s({k:
 t=mk();t.u.x=t.u.px=-250;t.go(.05);t.d.fx=1;t.d.fy=0;t.s({k:'w',x:0,y:Y});t.go(.05);t.d.fx=1;t.d.fy=0;t.go(.4);ok('but not one facing away',!t.d.charm);
 
 /* E: katana attacks, both styles */
-t=mk();t.u.x=t.u.px=-320;t.go(.05);const v0=M.speed?0:0;t.s({k:'e',x:0,y:Y});t.go(.05);ok('E style 1 gives speed and three katana attacks',t.u.ikFastT>0&&t.u.ikK===3);ok('the katana reaches further',t.w.reach(t.u)>t.u.def.range+100,t.w.reach(t.u));t.s({k:'attack',id:t.d.id});t.go(4);ok('the three katana attacks are used up',t.u.ikK===0&&t.ev.filter(e=>e==='show:ikeslash').length===3);
+t=mk();t.u.x=t.u.px=-320;t.go(.05);const v0=M.speed?0:0;t.s({k:'e',x:0,y:Y});t.go(.05);ok('E style 1 gives speed and three katana attacks',t.u.ikFastT>0&&t.u.ikK===3);ok('the katana reaches further',t.w.reach(t.u)>t.u.def.range+100,t.w.reach(t.u));t.s({k:'attack',id:t.d.id});t.go(4);ok('the three katana attacks are used up',t.u.ikK===0&&t.ev.filter(e=>e==='show:ikeslash').length===3);ok('the first three katana attacks mark the champion',t.d.ike&&t.d.ike.n===3,t.d.ike&&t.d.ike.n);
 t=mk({style:2});t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E style 2 dashes',t.u.x-ex>200,(t.u.x-ex)|0);t.u.def.kit.eStyle=1;
 
 /* R: the ride ends on the champion, the bike explodes there */

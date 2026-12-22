@@ -1,11 +1,11 @@
 {
  "name": "ike",
  "file": "ike.glb",
- "tris": 2202,
+ "tris": 2458,
  "trisBefore": 940,
  "tex": 1024,
  "height": 200,
- "bones": 70,
+ "bones": 71,
  "clips": [
   "box",
   "flip",

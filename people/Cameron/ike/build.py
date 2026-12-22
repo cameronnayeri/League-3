@@ -74,13 +74,15 @@ def grip(side):
   z = x.cross(y); F = Matrix((x, y, z)).transposed().to_4x4(); F.translation = f1 * .7 + J('hand' + side) * .3 + y * 2.5; return F   # game units by now
 parts = []
 for name, p in T['props'].items():
-  got, _ = load(os.path.join(HERE, p['file'])); o = next(x for x in got if x.name == p['mesh']) if 'mesh' in p else max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()   # mesh: which object of the file, when it holds more than one
+  got, _ = load(os.path.join(HERE, p['file'])); o = next(x for x in got if x.name.split('.')[0] == p['mesh']) if 'mesh' in p else max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()   # mesh: which object of the file, when it holds more than one
   for x in got:
     if x is not o: bpy.data.objects.remove(x, do_unlink=True)
   if 'pocket' in p:  # sticking out of his back pocket, handle up: comb x is up, its flat side faces back
     side, drop = p['pocket']; hip = J('hips'); x, z = hip.x + side, hip.z + drop   # from the hip joint, in game units
     near = [body.matrix_world @ v.co for v in body.data.vertices]; back = max((q.y for q in near if abs(q.z - z) < 5 and abs(q.x - x) < 5), default=hip.y + 12)
     F = Matrix(((0, 0, 1), (0, -1, 0), (1, 0, 0))).transposed().to_4x4(); F.translation = Vector((x, back + .6, z))
+  elif 'wear' in p:  # worn on the body (the sheath at his hip): at is from that bone's joint in game units (x to his left, y back, z up), dir is where the prop's +x goes, up where its +y faces
+    d = Vector(p['dir']).normalized(); up = Vector(p.get('up', (0, 0, 1))); y = (up - d * up.dot(d)).normalized(); F = Matrix((d, y, d.cross(y))).transposed().to_4x4(); F.translation = J(p['bone']) + Vector(p['wear'])
   else:  # point: which way the prop's far end goes, in the fist's own frame (x toward the index finger, y out of the palm, z along the fingers)
     G = grip(p['bone'][-1]); d = (G.to_3x3() @ Vector(p['point'])).normalized(); X = -d; Y = G.to_3x3().col[1]; Y = (Y - X * Y.dot(X)).normalized(); F = Matrix((X, Y, X.cross(Y))).transposed().to_4x4(); F.translation = G.translation + G.to_3x3() @ Vector(p['at'])
   F = F @ Matrix.Scale(p['size'], 4); o.parent = None; o.modifiers.clear(); o.data.transform(F @ W0); o.matrix_world = Matrix()

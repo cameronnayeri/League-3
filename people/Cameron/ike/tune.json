@@ -29,35 +29,52 @@
   "katana": {
    "file": "ike_katana.glb",
    "mesh": "katana",
-   "bone": "handR",
+   "bone": "handL",
    "size": 115,
    "always": 1,
    "at": [
-    -15.1,
+    14.4,
     0,
-    3.8
+    -5.8
    ],
    "point": [
     -1,
     0,
-    0.25
+    0.4
+   ]
+  },
+  "katanaS": {
+   "file": "ike_katana.glb",
+   "mesh": "katana",
+   "bone": "hips",
+   "size": 115,
+   "always": 1,
+   "wear": [
+    -20,
+    -8,
+    4
+   ],
+   "dir": [
+    0,
+    0.8,
+    -0.6
    ]
   },
   "saya": {
    "file": "ike_katana.glb",
    "mesh": "saya",
-   "bone": "handR",
+   "bone": "hips",
    "size": 115,
    "always": 1,
-   "at": [
-    -15.1,
-    0,
-    3.8
+   "wear": [
+    -20,
+    -8,
+    4
    ],
-   "point": [
-    -1,
+   "dir": [
     0,
-    0.25
+    0.8,
+    -0.6
    ]
   },
   "comb": {
