@@ -9,8 +9,8 @@
 const { R, hex } = env, THREE = R.three, TAU = Math.PI * 2;
 const MOST = 10;                                     // blows at once, the oldest goes first
 const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5, SLAB = 6;   // what a corner belongs to, see the shader
-/* settings only a full circle has, and what they are for a look that does not say */
-const CIRCLE = { crater: .36, rim: .97, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
+/* settings only a full circle has, and what they are for a look that does not say. torn breaks up the edge of the crater: 0 is a round hole, toward 1 it is a star that runs out into the cracks */
+const CIRCLE = { crater: .36, torn: 0, rim: .97, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- the shape. A corner is 13 numbers: place (3), way out to the edge (2), [distance from the blow, kind, side -1 to 1, seed], [blow x, y, when, web size] ---------- */
@@ -80,7 +80,15 @@ function web(o) {
   for (const c of cracks) strip(c, CRACK);
 
   /* the crater in the middle of a full circle: one clean dark hollow with a torn edge. The light comes from the top left, so its far wall catches a little of it, and the floor is dark. Bands from the edge to the middle, side says how light a corner is */
-  if (hollow > 0) { const many = 26, turn = rand(0, TAU), wall = a => (.5 - .5 * Math.cos(a - 2.1)) ** 1.6, edge = Array.from({ length: many }, (_, i) => rand(.93, 1.05) - (i % 2 ? .05 : 0)), bands = [[1, .5], [.84, .3], [.62, .06], [0, 0]];
+  if (hollow > 0 && of(S, 'torn') > 0) { const torn = of(S, 'torn'), rim = [], bands = [[1, .5], [.8, .3], [.55, .06], [0, 0]], wall = a => (.5 - .5 * Math.cos(a - 2.1)) ** 1.6;
+    /* it runs out to a point into the bigger cracks. Between two of them the street still stands, in big and small bites, no two alike */
+    const main = rays.filter(r => r.big >= .3); main.forEach((r, i) => { const a = face + r.a, next = i + 1 < main.length ? main[i + 1].a - r.a : main[0].a + TAU - r.a, slim = Math.min(.17, next * .2), many = Math.max(2, Math.round(next / .3)), deep = rand(.25, 1);
+      rim.push([a, 1 + torn * rand(.2, .8) * r.big], [a + slim * rand(.7, 1.3), 1 - torn * rand(.1, .5)]);
+      for (let k = 0; k < many; k++) rim.push([a + slim * 1.4 + (next - slim * 2.8) * (k + rand(.2, .8)) / many, Math.max(.25, 1 - torn * deep * (k % 2 ? rand(.2, .7) : rand(.8, 1.2)))]);
+      rim.push([a + next - slim * rand(.7, 1.3), 1 - torn * rand(.1, .5)]); });
+    const put = (i, b) => { const [a, far] = rim[i % rim.length], d = hollow * bands[b][0] * far; corner([o.x, o.y], Math.cos(a) * d, Math.sin(a) * d, d, SLAB, bands[b][1] * wall(a), 0); };
+    for (let b = 0; b < 3; b++) for (let i = 0; i < rim.length; i++) { put(i, b); put(i + 1, b); put(i + 1, b + 1); put(i, b); put(i + 1, b + 1); put(i, b + 1); } }
+  else if (hollow > 0) { const many = 26, turn = rand(0, TAU), wall = a => (.5 - .5 * Math.cos(a - 2.1)) ** 1.6, edge = Array.from({ length: many }, (_, i) => rand(.93, 1.05) - (i % 2 ? .05 : 0)), bands = [[1, .5], [.84, .3], [.62, .06], [0, 0]];
     const put = (i, b) => { const a = turn + i / many * TAU, d = hollow * bands[b][0] * (1 + (edge[i % many] - 1) * (1 - b / 3)), x = Math.cos(a) * d, y = Math.sin(a) * d; corner([o.x, o.y], x, y, d, SLAB, bands[b][1] * wall(a), 0); };
     for (let b = 0; b < 3; b++) for (let i = 0; i < many; i++) { put(i, b); put(i + 1, b); put(i + 1, b + 1); put(i, b); put(i + 1, b + 1); put(i, b + 1); } }
 
