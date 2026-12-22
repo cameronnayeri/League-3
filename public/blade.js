@@ -5,11 +5,11 @@
    every picture, for everything there is: B.put(B.STREAK, x, y, z, { dir: [dx, dy, dz], len, wide, k, seed })   then B.frame(items)
    k is the age from 0 to 1. dir is the way a piece points, it turns around that to face the camera. color: its own color for the edge and glow of metal, or for dust. side: its other direction, for a piece that lies in a plane of its own.
 
-   Metal (STREAK, ARC, STAR, SLIVER) is drawn over the picture with its own glow, in vfx.js. Blood and dust (BURST, DROP, DUST) stand in the street: houses hide them, the light of the day colours them. Stains lie on the street (ground.js). */
+   Metal (STREAK, ARC, STAR, SLIVER) is drawn over the picture with its own glow, in vfx.js. Blood and dust (BURST, DROP, DUST, TUFT, BILLOW) stand in the street: houses hide them, the light of the day colours them. Stains lie on the street (ground.js). */
 import * as THREE from 'three';
 import { GLSL } from './glsl.js';
 
-const STREAK = 0, ARC = 1, STAR = 2, SLIVER = 3, BURST = 4, DROP = 5, DUST = 6, PER = 20;
+const STREAK = 0, ARC = 1, STAR = 2, SLIVER = 3, BURST = 4, DROP = 5, DUST = 6, TUFT = 7, BILLOW = 8, PER = 20;
 const COLOURS = { white: '#ffffff', cool: '#e4eefc', shade: '#8fa9cc', steel: '#ff3850', deep: '#8a0c20', glow: '#ff1c38', hot: '#ff2a4a', hotDeep: '#5a0618', blood: '#b30f26', bloodDark: '#17060b', bloodShine: '#ff5a62', dust: '#efe8db', dustMid: '#c9bfb0', dustDark: '#94897f' };
 
 const VERT = `attribute vec4 iAt; attribute vec4 iDir; attribute vec4 iSide; attribute vec4 iSize; attribute vec4 iTint; uniform float uNear;
@@ -44,6 +44,23 @@ float splat(vec2 p, float grown, float thin, float spread, float sd) {
     float drop = length((vec2(t - l, y)) * vec2(0.7, 1.0)) - w * 1.05 * (1.0 - 0.6 * thin); d = join(d, min(arm, drop), 0.05); }
   return d + 0.10 * (noise(vec2(length(q) * 4.5, atan(q.y, q.x) * 5.0), sd + 4.0) - 0.5) * smoothstep(0.1, 0.5, length(q)); } // torn along the way it flew
 `;
+/* anime dust, flat cel shapes, below 0 inside. tuft: a few sharp wedges kicked out of one spot toward +x, never two the same. billow: a thin tail over the street that swells into a low puff, thins to a neck and curls up into a big head at +x. Both leave in pieces */
+const KICK = `
+float tuft(vec2 p, float k, float sd) { float d = 9.0, big = floor(rnd1(1.0, sd) * 3.0);
+  for (int i = 0; i < 4; i++) { float f = float(i), main = abs(f - big) < 0.5 ? 1.0 : 0.0, a = mix(-0.08, 0.8, (f + 0.8 * rnd1(f, sd + 1.0)) / 3.8), l = mix(mix(0.3, 0.62, rnd1(f, sd + 2.0)), 0.92, main) * ease(k / 0.35), from = l * smoothstep(0.25 + 0.2 * rnd1(f, sd + 3.0), 1.0, k), w = mix(0.05, 0.095, rnd1(f, sd + 4.0)) * mix(1.0, 1.5, main) * (1.0 - 0.7 * smoothstep(0.4, 1.0, k));
+    vec2 v = vec2(cos(a), sin(a)), q = p - vec2(-0.44 + 0.1 * rnd1(f, sd + 5.0), -0.2 + 0.035 * f); float t = dot(q, v), y = dot(q, vec2(-v.y, v.x)) - mix(0.1, 0.4, rnd1(f, sd + 6.0)) * t * t + 0.03, u = clamp((t - from) / max(0.02, l - from), 0.0, 1.0);
+    float h = w * 1.9 * pow(u + 1e-4, 0.55) * pow(1.0 - u + 1e-4, 0.85) * (y < 0.0 ? 0.75 : 1.0); d = min(d, max(abs(y) - h, max(from - t, t - l))); }
+  return d; }
+/* one lump. It grows, then a bite opens in it from below and eats it down to a sliver of its lit side */
+float blob(vec2 p, vec2 c, float r, float k, float i, float sd) { float j = rnd1(i, sd), g = ease(k / (0.35 + 0.25 * max(0.0, c.x))), bite = smoothstep(0.36 + 0.24 * rnd1(i, sd + 9.0), 1.0, k); r *= mix(0.8, 1.22, j) * g; vec2 q = p - vec2(c.x + 0.07 * (j - 0.5), -0.6 + (c.y + 0.6) * (0.35 + 0.65 * g));
+  return r < 0.012 ? 9.0 : max(length(q) - r, bite > 0.0 ? r * 1.12 * bite - length(q - vec2(-0.3, -0.75) * r * (1.0 - 0.8 * bite)) : -9.0); }
+float billow(vec2 p, float k, float sd) { p.y = (p.y + 0.6) * mix(0.92, 1.4, rnd1(20.0, sd)) - 0.6; p.x -= (rnd1(21.0, sd) - 0.6) * 0.5 * (p.y + 0.6); p.y -= 0.04 * sin(p.x * 4.0 + sd);
+  float d = blob(p, vec2(0.42, -0.36), 0.23, k, 0.0, sd); d = join(d, blob(p, vec2(0.66, -0.14), 0.2, k, 1.0, sd), 0.04); d = join(d, blob(p, vec2(0.56, 0.2), 0.27, k, 2.0, sd), 0.04); d = join(d, blob(p, vec2(0.3, 0.27), 0.16, k, 3.0, sd), 0.05); d = join(d, blob(p, vec2(0.8, 0.12), 0.15, k, 4.0, sd), 0.03);
+  d = max(d, mix(0.1, 0.2, rnd1(22.0, sd)) * ease(k / 0.5) - length(p - vec2(0.3, -0.02))); // the hook under the curl
+  float low = join(blob(p, vec2(-0.36, -0.44), 0.18, k, 5.0, sd), blob(p, vec2(-0.55, -0.52), 0.1, k, 6.0, sd), 0.08); low = min(low, blob(p, vec2(-0.08, -0.55), 0.09, k, 7.0, sd));
+  float thin = 1.0 - smoothstep(0.3, 0.7, k), u = clamp((p.x + 1.0) / 0.75, 0.0, 1.0), tail = max(abs(p.y + 0.56) - 0.085 * u * u * thin * smoothstep(-0.02, -0.4, p.x), p.x), neck = abs(length((p - vec2(0.1, -0.52)) * vec2(1.0, 0.8)) - 0.2) - (0.016 + 0.05 * clamp(p.x + 0.1, 0.0, 0.4)) * thin; neck = max(neck, -0.55 - p.y);
+  if (thin > 0.02) low = min(low, min(max(tail, -1.0 - p.x), neck)); return max(min(d, low), -0.63 - p.y); }
+`;
 const METAL = `uniform vec3 cWhite, cSteel, cShade, cDeep, cGlow, cHot, cHotDeep, cCool; uniform float uGlow;
 void main() { vec3 c = vec3(0.0), rim = tone < 0.0 ? cCool : mix(cSteel, cHot, tone), deep = tone < 0.0 ? cShade : mix(cDeep, cHotDeep, tone), halo = tone < 0.0 ? cCool * 0.3 : mix(cGlow, cHot, tone); float a = 0.0, light = 0.0; if (dot(vT.rgb, vec3(1.0)) > 0.0) { rim = halo = vT.rgb; deep = vT.rgb * 0.3; }
   if (kind < 1.5) { /* a shing: a white hot middle in a colored rim, both ends drawn out long and thin, with a few loose hairs beside it. It is laid down from its start to its end and thins out in the same order.
@@ -72,6 +89,10 @@ void main() { vec3 c = cBlood; float a = 0.0;
   else if (kind < 5.5) { /* a drop and the string it pulls behind it, which breaks into beads */
     float b = LEN * 0.5 - own - vP.x, T = max(1.0, LEN - 2.0 * own), k = clamp(b / T, 0.0, 1.0), neck = noise(vec2(b / (own * 1.7), 3.0), born), h = own * pow(1.0 - k, 0.8) * mix(1.0, 0.25 + 1.1 * smoothstep(0.35, 0.6, neck), smoothstep(0.08, 0.35, k)) * mix(1.0, 0.55, smoothstep(0.0, 0.3, k));
     float d = b < 0.0 ? length(vec2(b, vP.y)) - own : abs(vP.y) - h; a = crisp(-d) * step(b, T); c = wet(d, own * 0.24); }
+  else if (kind > 6.5) { /* anime dust: one flat light color, with a shade and a dark edge where the shape turns away from the light, cut as hard as paper */
+    bool t = dot(vT.rgb, vec3(1.0)) > 0.0, tf = kind < 7.5; vec2 p = vP / (tf ? LEN : LEN * 0.5), away = vec2(0.35 * own, -0.94); float s = tf ? 0.05 : 0.1, n = 0.6 + 0.8 * noise(p * 3.0, born + 3.0);
+    float d = tf ? tuft(p, age, born) : billow(p, age, born), d1 = tf ? tuft(p + away * s * n, age, born) : billow(p + away * s * 1.5 * n, age, born), d2 = tf ? tuft(p + away * s * 0.4, age, born) : billow(p + away * s * 0.5 * n, age, born); a = crisp(-d);
+    c = mix(t ? vT.rgb * vec3(0.33, 0.32, 0.34) : cDustDark, t ? vT.rgb * vec3(0.62, 0.6, 0.6) : cDustMid, crisp(-d2)); c = mix(c, t ? vT.rgb : cDust, crisp(-d1)); }
   else { /* dust: a few round lumps low over the street. They swell, then wear away from the thin places in, so a puff breaks up instead of fading */
     vec2 p = vP / (vec2(LEN, WIDE) * 0.5), w = vec2(noise(p * 2.6 + age * 0.8, born), noise(p * 2.6 - age * 0.6, born + 9.0)) - 0.5, q = p + w * 0.34; float best = -1.0, shade = 0.0, g = ease(age / 0.6);
     for (int i = 0; i < 7; i++) { float f = float(i), r = mix(0.34, 0.54, hash(ivec2(i, 3), born)) * (0.45 + 0.55 * g); vec2 m = vec2(mix(-0.52, 0.52, (f + 0.5) / 7.0) * (0.45 + 0.55 * g), -0.42 + 0.55 * hash(ivec2(i, 5), born) * (1.0 - abs(f - 3.0) / 4.0) + 0.16 * g), v = (q - m) / r; float h = 1.0 - dot(v, v); h = h > 0.0 ? sqrt(h) * r : h; if (h > best) { best = h; shade = dot(v, vec2(-0.45, 0.8)); } }
@@ -93,14 +114,14 @@ export function make(R, VX, G) {
   const C = Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => ['c' + k[0].toUpperCase() + k.slice(1), { value: new THREE.Color(c) }])), nums = { uGlow: { value: 1 }, uNear: { value: 70 } }, uniforms = { ...C, ...nums };
   const head = 'precision highp float; precision highp int;\n' + HEAD + GLSL.NOISE;
   const metal = heap(new THREE.ShaderMaterial({ name: 'blade metal', vertexShader: VERT, fragmentShader: head + METAL, ...over, depthTest: false, uniforms: { ...uniforms } }));
-  const stuff = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade blood and dust', vertexShader: VERT, fragmentShader: head + SPLAT + STUFF, ...over, uniforms: { ...uniforms } }), 1));
+  const stuff = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade blood and dust', vertexShader: VERT, fragmentShader: head + SPLAT + KICK + STUFF, ...over, uniforms: { ...uniforms } }), 1));
   const mesh = new THREE.Mesh(metal.geo, metal.mat), scene = new THREE.Scene(), layer = { scene, on: false, glow: .12, from: 1 }; mesh.frustumCulled = false; scene.add(mesh); VX.layer(layer);
   const model = R.single(stuff.geo, stuff.mat, 6);
   const stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark }, head: 'uniform vec3 cBlood, cBloodDark;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }' + SPLAT,
     surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
-      s.alpha = crisp(-d - p_gone * 0.2 * noise(p * 5.0, strip.seed + 8.0)) * (0.92 - 0.2 * dry) * (1.0 - p_gone * p_gone); s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` });
+      s.alpha = crisp(-d) * (0.92 - 0.2 * dry) * (1.0 - p_gone) /* once it lies there only how much shows changes, never its shape */; s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` });
   let cold = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
-  return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST,
+  return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST, TUFT, BILLOW,
     put(kind, x, y, z, q) { (kind < BURST ? metal : stuff).add(kind, x, y, z, q); },
     /* a stain on the street, asked for again every picture. x, y: where the blood came from, dx, dy: the way it was thrown */
     stain(q) { if (stains) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },

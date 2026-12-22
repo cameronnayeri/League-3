@@ -90,6 +90,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Shings, blood and dash dust for any champion
 
 - `public/blade.js` holds the shaders, one draw call for metal (on the glow layer, `VX.layer()` in vfx.js), one for blood and dust (in the street), one for stains (ground.js). `public/fx/blades.js` says when pieces are born and how they fly. A champion's file in `fx/` takes them from `env`: `shing(x, y, z, dx, dy, { len, wide, life, star, color })`, `cut(x, y, z, dx, dy, { r, arc, tilt, way, life, thick, color })`, `star`, `slivers`, `speed`, `blood`, `dust`, `dustBurst` and `dashDust(state(u), u, x, y, { n, gap, size, life, color })`, which is called every picture and does push off, trail and stop by itself.
+- Anime dust: `tuft(x, y, size, life, dx, dy)` is a kick of sharp wedges, `billow(x, y, size, life, dx, dy)` smoke with a thin tail and a curled head, `dustKick(x, y, dx, dy, n, { size, life, color }, big)` one push of the foot. dx, dy is the way the dust goes. `dashDust` puts them together. Round puffs for vents and smog: `dust`, `dustBurst`
 - `color` gives a piece its own color. Without it the colors are the ones Ike sets with `bladeLook()`, so another champion should always pass one.
 
 ## Ike's files
@@ -114,6 +115,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-22: The crater where Goro lands is bigger than Clobber's, so it shows around his body. Its size and how complete the round edge is are in Effects under Goro: R ground cracks
+- 2026-12-22: Dash dust has anime shapes after Cameron's pictures: sharp wedges kicked back (`tuft`) and smoke that drags out thin and curls up into a big head (`billow`), flat colors, uneven, gone by being eaten away. `dashDust` uses them for everyone. The round puffs (`dust`, `dustBurst`) are kept as they were for vents and smog. Blood stains only fade now, their shape stays still
+- 2026-12-22: Ike's full mark is popped by his Q or by any backstab (basic attack, Q, R or katana). A katana attack that is not a backstab no longer pops it
 - 2026-12-22: Clobber's R warp has its own short blink sound, three takes that take turns (`warp1` to `warp3` in `clobber.sfx`). The old jump sound (`leap1`, `leap2`) is still in the pack, to go back change `leap` in `sound.js`
 - 2026-12-22: Clobber's R warp is twice as fast (R time he is gone .15 s, was .3), the twinkles with it. His E cracks start in a jagged point at the fist, not a flat end
 - 2026-12-22: Clobber's and Goro's R slams have a clean round edge and a crater in the middle: a dark hole with plates of street slid into it, made in code. Clobber's are in Effects under Clobber: R slam cracks (Crater in the middle, How complete the round edge is)
