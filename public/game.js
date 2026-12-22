@@ -67,7 +67,7 @@ const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone f
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' }; // stand in sounds until there are recordings
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19], ring = (x, y, r, c = 'fg', k = 'ring') => fx.push({ k, x, y, r, c, t: 0 });
 const fancy = u => W3 && W3.styled(u.key); // has the new effects, see look.fx in champs.js
-const SVHITV = { r: .3, g: .1, b: .6 }, SVHITW = { r: .75, g: .22, b: .02 }, SVHIT = { r: .1, g: .42, b: .55 }; // Servo's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
+const SVHITV = { r: .3, g: .1, b: .6 }, SVHITW = { r: .45, g: .13, b: .012 }, SVHIT = { r: .1, g: .42, b: .55 }; // Servo's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
 function react(e) { const mine = e.u === me, S = Snd.play; if (window.SVLOG && ((e.u && e.u.key === 'servo') || (e.by && e.by.key === 'servo'))) SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +(W3 && W3.now || 0).toFixed(4)]); // captures only
   switch (e.k) {
     case 'catch': if (!mine) return; S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12)); ring(e.c.x, e.c.y, w.circle(me), 'yel'); fx.push({ k: 'num', x: e.c.x, y: e.c.y, z: 110, s: '+' + Math.round(e.g), c: 'gold', t: 0 }); pops(e.c.x, e.c.y, 40, 8, .9, 260); flash.gold = .3; return;
