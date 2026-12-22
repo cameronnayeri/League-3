@@ -21,7 +21,8 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
   else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa);
     const every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
     act = svDraws(u, s, x, y) || svSwings(u, s);
-    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, every, sen: u.sen || 0, t: env.NOW }, dt);
+    const st = ServoRay.STUDY.on && u.key === 'servo' && u.id === ServoRay.STUDY.id ? studyOf(u, x, y) : null; s.study = st;
+    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: st ? st.aim : t ? aimAt(t) : null, lit, every, sen: st ? 1 : u.sen || 0, t: env.NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
@@ -30,6 +31,7 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
   svSmear(s, r, act); svLive(s, r, act, L);
   if (s.sa && SA.ANIM.on && !u.servoPose) svRBody(u, s, r, act, L, items, dt);
+  if (s.study) svStudy(u, s, r, x, y);
   if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} })); } }
@@ -159,6 +161,10 @@ function svRAfter() { const X = RV(), C = RP(); for (let i = svRs.length - 1; i 
       if (q.k < 6) live = true; }
     if (!live) { if (last) q.s.rShot = null; q.s = null; svRs[i] = svRs[svRs.length - 1]; svRs.pop(); continue; }
     if (lit > .02 && last) { const p = lit * X.light * (q.emp ? 1.6 : 1), H = q.P, far = [(H[0] + q.E[0]) / 2, (H[1] + q.E[1]) / 2]; q.s.rLit = p; env.light({ x: H[0], y: H[1], z: 70, r: q.emp ? 340 : 270, color: C.light, power: 1.25 * p }); env.light({ x: far[0], y: far[1], z: 60, r: 330, color: C.light, power: 1 * p }); } } }
+/* R's study (fx/servo-ray.js): he holds his R pose and one shot stands still in front of him. The strip comes from the same numbers the rules use: from him, kit.rLen long and kit.rLine wide */
+const studyOf = (u, x, y) => { const a = ServoRay.STUDY.deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = u.def.kit.rLen; return { dx, dy, n, half: u.def.kit.rLine / 2, end: [x + dx * n, y + dy * n, 52], aim: [x + dx * 520, y + dy * 520, 84] }; };
+function svStudy(u, s, r, x, y) { const q = s.study, S = ServoRay.STUDY, M = r.ring.map((v, i) => v + r.dir[i] * 5), C = RP(); VX.drawing(ServoRay.art, M, q.end, [q.half, S.real, ...Object.values(S.look)].join(), (T, L) => ServoRay.build(T, L, q.half, S.look, S.real), { uDark: S.look.dark, uGlow: S.bloom ? S.look.bloom : 0, uLen: Math.hypot(q.end[0] - M[0], q.end[1] - M[1], q.end[2] - M[2]), uHalf: q.half * S.look.body }, S.bloom ? .55 * S.look.bloom : 0);
+  if (S.light) { env.light({ x: M[0] + q.dx * 60, y: M[1] + q.dy * 60, z: 60, r: 230, color: C.light, power: .8 }); env.light({ x: M[0] + q.dx * 330, y: M[1] + q.dy * 330, z: 60, r: 300, color: C.light, power: .6 }); } }
 /* the open barrel: the light inside, brighter as he winds up and as he fires, C's lenses lighting up one after the other, and the flash of the lenses. Only drawn while it is open. The six lenses keep saying what the passive says, except for a moment */
 function svRBody(u, s, r, act, L, items, dt) { const o = s.sa.open || 0; if (o <= .02) { s.rIg = 0; s.rLit = 0; return; } const X = RV(), C = RP(), q = s.rShot, a = q ? env.NOW - q.t : 9, W = u.wind, busy = act && !!act.k;
   /* the wind up is followed, never made longer. Stopped, the lights go back out in a moment, last one first */

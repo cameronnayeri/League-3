@@ -226,6 +226,16 @@ window.Show = c => {
       look('Light at its widest', 'beam', 30, 200, 5, ' units'), look('How long it stays', 'last', .4, 3, .1), look('Glow', 'glow', 0, 2, .05), look('Light on the street and people', 'light', 0, 2.5, .05), look('Recoil', 'recoil', 0, 2, .05), look('B: seconds for six pulses', 'barrage', .06, .24, .01, ' s'),
       kit.dial('Barrel opens in', .1, .6, .01, ' s', () => ServoAnim.ANIM.rOpen, v => { ServoAnim.ANIM.rOpen = v; }, () => ANIM0.rOpen), ...T.map(t => kit.dial(t.name.replace(/^R /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
       kit.btn('Back to the usual numbers', () => { for (const k of Vfx.RSET) Vfx.setR(k, null); ServoAnim.ANIM.rOpen = ANIM0.rOpen; c.ask({ k: 'tune', set: Object.fromEntries(T.map(t => [t.id, null])) }); drawServo(); }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('R: ')).map(n => kit.btn(n, () => run(n)))]; }
+  /* the new look for R, one shot standing still (fx/servo-ray.js). Only a picture: nobody is hurt and the match does not use it */
+  function study() { const S = ServoRay.STUDY, set = (k, n) => seg([[1, n + ' on'], [0, 'off']], () => S[k] ? 1 : 0, v => { S[k] = !!v; }), num = (k, n, a, b, st) => kit.dial(n, a, b, st, k === 'seed' ? '' : ' x', () => S.look[k], v => { S.look[k] = v; }, () => ServoRay.LOOK0[k]);
+    return [el('h3', '', 'R, new look (study)'), el('p', '', 'One shot at its strongest, standing still. The match does not use it yet.'), seg([[1, 'Show it'], [0, 'Hide it']], () => S.on ? 1 : 0, v => { S.on = !!v; S.id = me().id; }),
+      seg([[0, 'Right'], [35, 'Up right'], [90, 'Up'], [180, 'Left'], [215, 'Down left'], [270, 'Down']], () => S.deg, v => { S.deg = v; }), set('bloom', 'Bloom'), set('light', 'Light on the street'), set('real', 'What really hurts'), set('bare', 'Dark background'),
+      num('core', 'Core width', .3, 2, .05), num('body', 'Beam width', .6, 2, .05), num('shards', 'Shards, how strong', 0, 1.8, .05), num('long', 'Shards, how long', .4, 1.8, .05), num('torn', 'Torn edges', 0, 2, .05), num('dark', 'Dark shapes', 0, 1.5, .05), num('bloom', 'Bloom strength', 0, 2.5, .05), num('seed', 'Seed', 1, 40, 1),
+      kit.btn('Back to the usual look', () => { Object.assign(S.look, ServoRay.LOOK0); drawServo(); })]; }
+  /* what really hurts, on the street: the strip from the rules, and a ring round everyone it touches */
+  function mark(pen) { const S = ServoRay.STUDY, u = c.me; if (!S.on || !S.real || u.key !== 'servo') return; const K = u.def.kit, a = S.deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = K.rLen, h = K.rLine / 2, [x, y] = c.spot(), q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
+    pen.poly([q(0, h), q(n, h), q(n, -h), q(0, -h)]); pen.fill('#ffb020', .35); pen.st('#ffb020', 2);
+    for (const t of c.w.champs) if (t.team !== u.team && !t.dead) { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > 0 && on <= n + t.r && off < h + t.r) { pen.circ(t.x, t.y, t.r, 40); pen.st('#ffb020', 3); } } }
   let tarOpen = false;
   function tarLook() { const t = window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main); if (!tarOpen || !t) return []; return [...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => kit.dial(n, a, b, s, '', () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k])), kit.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, t.get(k)]))))), kit.btn('Back to the usual look', () => { t.look('W'); drawServo(); })]; }
   function run(n) { drill = null; hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
@@ -239,6 +249,7 @@ window.Show = c => {
       el('p', 'mut', 'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'),
       kit.btn('Set it up, or start again', () => { hand(true); practise(); }), seg([[1, 'Cooldowns nearly gone'], [0, 'Usual cooldowns']], () => quickCd, v => { quickCd = +v; c.ask({ k: 'pt', a: 'free', v: !!quickCd }); }),
       ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
+      ...study(),
       ...rPart(),
       el('h3', '', 'Testing'),
       kit.btn('Test layout', layout),
@@ -313,7 +324,7 @@ window.Show = c => {
   drawServo();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
+  return { mark, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
     tickScript(); drilling(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {

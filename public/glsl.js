@@ -1,6 +1,6 @@
 /* Small shader functions every effect can use. Plain GLSL text, put in front of a fragment shader: there is no build step.
    Lengths are game units, d is a signed distance: below 0 inside a shape, 0 on its edge.
-   Only what something uses is in here. Add a function when an effect needs it, not before. Used by ground.js. */
+   Only what something uses is in here. Add a function when an effect needs it, not before. Used by ground.js and strips.js. */
 
 /* ---------- numbers that look random but are always the same for the same place and seed. Whole number maths, so every graphics card agrees and far corners of the map are as good as the middle */
 const NOISE = `
@@ -19,6 +19,8 @@ const SHAPES = `
 float boxShape(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 /* wears a shape's edge away in big bays and small nibbles. It only ever cuts inward, at most by amount, so nothing is drawn outside the real area */
 float wornEdge(float d, vec2 p, float amount, float size, float seed) { return d + amount * (0.72 * noise(p / size, seed) + 0.28 * noise(p / (size * 0.3), seed + 5.0)); }
+/* a hard step at 0, as sharp as the screen allows: flat layers of paint with clean borders */
+float crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }
 /* how much of a pixel the shape covers. soft fades it over that many units, inward. Never harder than one pixel, so the edge does not crawl */
 float coverage(float d, float soft) { return 1.0 - smoothstep(-max(soft, fwidth(d)), 0.0, d); }
 `;

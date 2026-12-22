@@ -278,6 +278,12 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - The light starts at the muzzle, which is higher than the rules' line, and goes down to that line's end through the target. Close up it goes into the target first and then on, low over the street.
 - At most three of the eight lights for each Servo.
 
+### R's new look, a still study (2026-12-22)
+
+- `public/fx/servo-ray.js` says which shapes there are, where, and how each kind is painted. The shapes are strips from `public/strips.js`, shared by all champions. `VX.drawing()` draws them in the pass and glow Servo's other pieces already use.
+- What hurts is a strip 30 wide and 850 long from the middle of Servo, and the bright beam is exactly that wide on screen in every direction. Shards, plates and dark blades outside it are decoration, mostly near the muzzle. The light in the game today is 100 wide, over three times too much.
+- References (kept off GitHub): sharp shards, dark pieces and a clean point for about 60%, torn inked ribbons and layers for about 40%.
+
 ## Lock-on (stage 3A)
 
 Drawing only, for the player playing Servo. `public/lock.js`, joined in `draw()` in game.js. It knows only what this picture shows (`w.view(0)` is fogged, and online the server sends only what you see), so an enemy that goes out of sight or dies is let go at once, where it was last seen, and never followed.
