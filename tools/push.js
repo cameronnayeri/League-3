@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const mode = (process.argv[2] || '').startsWith('--') ? process.argv[2] : '';
 const said = mode ? '' : process.argv.slice(2).join(', ');
 const hook = mode === '--hook';
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim(), tryGit = (...a) => { try { return git(...a); } catch { return null; } };
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim(), tryGit = (...a) => { try { return git(...a); } catch { return null; } };
 
 // everyone's own file
 const fileOf = b => `people/${b.replace(/[^\w.-]/g, '-')}/CLAUDE.md`;
@@ -79,9 +79,25 @@ const unpatch = branch => {
   git('checkout', '-q', '--', patchFile(branch));
 };
 
+/* take back 'git add', but never in the middle of a merge: git would forget that it is one, and with it the other side's
+   commits */
+const unstage = () => {
+  if (!tryGit('rev-parse', '-q', '--verify', 'MERGE_HEAD')) git('reset', '-q');
+};
+
+/* a key that was committed and taken out again before the push would still be on GitHub for everyone to find */
+function secretsOnTheWay() {
+  const added = git('log', '-p', '--no-color', '--format=', 'HEAD', '--not', '--remotes=origin');
+  return SECRET.some(r => added.split('\n').some(l => l[0] === '+' && r.test(l)));
+}
+
 function save(nudge) {
   const branch = branchNow();
   if (!branch) return 'Not on a branch, so nothing was pushed.';
+  const clash = lines(tryGit('diff', '--name-only', '--diff-filter=U'));
+  if (clash.length) {
+    stop(`Nothing was pushed: a merge is not finished. Settle ${clash.slice(0, 5).join(', ')}, then git add them.`);
+  }
   git('add', '-A');
   const staged = lines(git('-c', 'core.quotepath=off', 'diff', '--cached', '--name-only', '--diff-filter=d'));
   const changed = lines(git('diff', '--cached', '--name-only'));
@@ -90,7 +106,7 @@ function save(nudge) {
   const unsent = !base || git('rev-list', '--count', `${base}..HEAD`) !== '0';
   if (!changed.length && !unsent) return '';
   if (/^(main|master)$/i.test(branch)) {
-    git('reset', '-q');
+    unstage();
     stop(`You are on ${branch}. Nobody works on it directly. Move to your own branch first: git switch YOUR-NAME`);
   }
   /* this repo is public, so look before sending. Commits that are not pushed yet count too */
@@ -105,17 +121,32 @@ function save(nudge) {
           ? 'seems to contain a password or key'
           : '';
     if (why) {
-      git('reset', '-q');
+      unstage();
       stop(
         `Nothing was pushed: ${f} ${why}, and this repo is public. Take it out of the project or add it to .gitignore.`
       );
     }
   }
 
+  if (secretsOnTheWay()) {
+    unstage();
+    stop(
+      'Nothing was pushed: a commit that is not on GitHub yet contains a password or key, and this repo is public. Taking it out in a later commit is not enough. Make that key useless first, then take the commit out.'
+    );
+  }
+
+  for (const f of staged.filter(f => /\.json$/.test(f))) {
+    try {
+      JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    } catch (e) {
+      unstage();
+      stop(`Nothing was pushed: ${f} has a mistake in it.\n${e.message}`);
+    }
+  }
   for (const f of staged.filter(f => /\.js$/.test(f))) {
     const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8' });
     if (r.status) {
-      git('reset', '-q');
+      unstage();
       stop(`Nothing was pushed: ${f} has a mistake in it.\n${r.stderr.split('\n').slice(0, 5).join('\n')}`);
     }
   }
@@ -123,7 +154,7 @@ function save(nudge) {
   const note = fileOf(branch);
   const all = new Set([...changed, ...ahead]);
   if (nudge && [...all].some(f => !isNote(f)) && !all.has(note)) {
-    git('reset', '-q');
+    unstage();
     stop(
       `Before finishing, add one line about this change at the top of the log in ${note}, and update "Now" there if it changed. Then it is pushed.`
     );
@@ -136,7 +167,7 @@ function save(nudge) {
     [...all].some(inGame) &&
     !trailers(base)
   ) {
-    git('reset', '-q');
+    unstage();
     stop(
       'Before finishing, say in a few words what changed, for the list above the map. Run: node tools/push.js "goro crater smaller, new blink sound"'
     );
@@ -148,14 +179,11 @@ function save(nudge) {
     try {
       said = (fs.readFileSync(path.join(ROOT, note), 'utf8').match(/^- \d{4}-\d\d-\d\d:? *(.+)$/m) || [])[1] || '';
     } catch {}
-    git(
-      'commit',
-      '-q',
-      '-m',
-      changed.includes(note) && said
-        ? said.replace(/[*`]/g, '').replace(/^(.{50,71})\s.*$/, '$1')
-        : `Update ${(top.length ? top : ['notes']).slice(0, 3).join(', ')}${top.length > 3 ? ` and ${top.length - 3} more` : ''}`
-    );
+    const whole = changed.includes(note) ? said.replace(/[*`]/g, '') : '';
+    const title = whole.replace(/^(.{50,71})\s.*$/, '$1'); // cut to fit, then the whole note goes underneath
+    const files = (top.length ? top : ['notes']).slice(0, 3).join(', ');
+    const more = top.length > 3 ? ` and ${top.length - 3} more` : '';
+    git('commit', '-q', '-m', title || `Update ${files}${more}`, ...(title !== whole ? ['-m', whole] : []));
   }
 
   for (let i = 0; i < 4; i++) {
@@ -171,11 +199,11 @@ function save(nudge) {
       }
       git('fetch', '-q', 'origin', branch);
       try {
-        git('rebase', '-q', 'FETCH_HEAD');
+        git('merge', '-q', '--no-edit', 'FETCH_HEAD'); // not a rebase: that would take merges of main apart
       } catch {
-        tryGit('rebase', '--abort');
+        tryGit('merge', '--abort');
         stop(
-          `Saved on this computer but not pushed: ${branch} on GitHub has changes that clash with these. Run "git pull --rebase origin ${branch}" and settle them.`
+          `Saved on this computer but not pushed: ${branch} on GitHub has changes that clash with these. Run "git pull --no-rebase origin ${branch}" and settle them.`
         );
       }
     }
@@ -200,7 +228,7 @@ function news() {
   if (me) {
     const b = tryGit('rev-list', '--count', `HEAD..refs/remotes/origin/${me}`);
     if (b && b !== '0') {
-      out.push(`GitHub has ${b} newer commits on ${me}. Get them first with: git pull --rebase origin ${me}`);
+      out.push(`GitHub has ${b} newer commits on ${me}. Get them first with: git pull --no-rebase origin ${me}`);
     }
   }
 
@@ -235,6 +263,7 @@ try {
     console.log(`Watching. Changes go to ${branchNow()} 15 seconds after you stop. Press Ctrl C to end.`);
     let seen = '',
       since = 0,
+      retry = 0,
       told = '';
 
     const look = () => {
@@ -256,10 +285,13 @@ try {
           since = Date.now();
           return;
         }
-        if (s && Date.now() - since > 15000) {
+        // retry: the last push did not get through, and what it saved is still only here
+        if ((s && Date.now() - since > 15000) || (retry && Date.now() > retry)) {
           since = Infinity;
+          retry = Date.now() + 60000;
           const m = save(false);
           if (m) console.log(new Date().toLocaleTimeString(), m);
+          retry = 0;
           seen = '';
         }
       } catch (e) {
