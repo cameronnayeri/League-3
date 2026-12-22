@@ -8,7 +8,7 @@
 (window.Effects ||= {}).cracks = env => {
 const { R, hex } = env, THREE = R.three, TAU = Math.PI * 2;
 const MOST = 10;                                     // blows at once, the oldest goes first
-const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5, SLAB = 6;   // what a corner belongs to, see the shader
+const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5, SLAB = 6, SWIPE = 7, SWIPEGLOW = 8;   // what a corner belongs to, see the shader
 /* settings only a full circle has, and what they are for a look that does not say. torn breaks up the edge of the crater: 0 is a round hole, toward 1 it is a star that runs out into the cracks */
 const CIRCLE = { crater: .36, torn: 0, rim: .97, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -113,6 +113,14 @@ function ring(o) { const { out, strip } = list(o), face = Math.atan2(o.dy, o.dx)
     for (let k = 0; k < 3; k++) { const u = rand(.1, .95), a = a0 + turn * (sweep * u + rand(-.06, .06)), rr = r + rand(-.5, .55) * fat * 1.6, c = Math.cos(a), s = Math.sin(a), l = rand(3, 8), w = rand(1.2, 3); const p = d => [c * rr - s * turn * d, s * rr + c * turn * d, z0 + (z1 - z0) * u]; strip([[p(-l), 0, 0, 0, 0, turn * .8, u], [p(0), c * w, s * w, -c * w, -s * w, turn * .8, u], [p(l), 0, 0, 0, 0, turn * .8, u]], ARC); } }
   return { street: new Float32Array(0), air: new Float32Array(out) }; }
 
+/* one thick torn swipe that stays where it is: laid on from its tail to its head, then eaten from the tail. o.f is the way it bulges and o.s the way it sweeps, both [x, y, z]. With an arc it is a crescent r wide round x, y, z, without one a blunt punch of length r with its head at x, y, z. fat: how thick at most */
+function slash(o) { const { out, strip } = list({ ...o, size: 100 }), N = 26, spot = (a, r) => [0, 1, 2].map(i => [o.x, o.y, o.z][i] + (o.f[i] * Math.cos(a) + o.s[i] * Math.sin(a)) * r), row = (more, grow) => Array.from({ length: N + 1 }, (_, j) => { const u = j / N, barb = u < .66 ? [0, .1, .55, 0, 0, .3, .8][j % 7] : 0;
+    if (o.arc) { const a = (u - .5) * o.arc, w = o.fat * Math.sin(Math.PI * u ** 1.35) ** 1.1 * more, g = grow * Math.sin(Math.PI * u); return [spot(a, o.r + w * (.35 + barb * .3) + g), spot(a, o.r - w * .65 - g), u]; }
+    const w = o.fat * more * (u < .82 ? (u / .82) ** 1.3 * (1 + barb * .6) : Math.sqrt(Math.max(0, 1 - ((u - .82) / .18) ** 2))) / 2 + grow * Math.sin(Math.PI * u), at = s => [0, 1, 2].map(i => [o.x, o.y, o.z][i] - o.f[i] * o.r * (1 - u) + o.s[i] * w * s); return [at(1), at(-1), u]; });
+  const lay = (rows, kind) => { for (let i = 0; i < N; i++) { const [a, b, u] = rows[i], [c, d, v] = rows[i + 1], put = (p, s, k) => out.push(p[0], p[1], p[2], 0, 0, 0, kind, s, k, o.x, o.y, o.born, 100); put(a, -1, u); put(b, 1, u); put(d, 1, v); put(a, -1, u); put(d, 1, v); put(c, -1, v); } };
+  lay(row(1, o.fat * .5), SWIPEGLOW); lay(row(1, 0), SWIPE);
+  return { street: new Float32Array(0), air: new Float32Array(out) }; }
+
 /* ---------- the drawing. a: distance from the blow, kind, side, seed. b: the blow's place, when, web size ---------- */
 const COLORS = ['cHot', 'cMid', 'cFar', 'cCold', 'cLip', 'cArc', 'cArcGlow', 'cPool', 'cSlab'], NUMBERS = ['speed', 'swell', 'cool', 'glow', 'poolS', 'arcTime', 'whirl', 'stay', 'fadeTime', 'lipS'];
 const SHADER = { name: 'cracks', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
@@ -124,12 +132,13 @@ void main() {
   if (kind == ${ARC} || kind == ${SHINE}) {                       // whirls round the blow, opening up and rising, fast first and then slower
     float k = clamp(age / arcTime, 0.0, 1.0), e = 1.0 - (1.0 - k) * (1.0 - k), t = a.x * whirl * (e - 0.6), c = cos(t), s = sin(t), grow = 0.72 + 0.34 * e; mat2 m = mat2(c, s, -s, c);
     p.xy = b.xy + m * p.xy * grow; p.z *= 0.4 + 0.9 * e; o = m * o * (k < 0.35 ? 0.6 + 1.1 * k : 1.0 - 0.75 * (k - 0.35) / 0.65);
-  } else if (kind != ${POOL}) {                                   // a thin line first, then it tears open, a little too far, and settles. From then on it never changes shape, it only fades (see left below)
+  } else if (kind < ${SWIPE} && kind != ${POOL}) {                                   // a thin line first, then it tears open, a little too far, and settles. From then on it never changes shape, it only fades (see left below)
     float t = (age - a.x / speed) / swell, open = clamp(t, 0.0, 1.0); open = open * open * (3.0 - 2.0 * open) + 0.22 * sin(3.1416 * clamp(t * 0.5, 0.0, 1.0));
     float w = kind == ${HALO} ? l * open : min(l, 1.0) * 0.9 * (1.0 - open) + l * open; o = l > 0.0 ? off / l * w : off;
   }
   p.xy += o; vAlong = a.x; vSide = a.z; vSeed = a.w; vAge = age; vSize = b.w; vKind = kind; vOff = vec2(a.z, a.w);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+  if (kind >= ${SWIPE}) { vec4 near = projectionMatrix * vec4(mv.xy, min(mv.z + 170.0, -1.0), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; } }`,   // a swipe shows in front of whoever threw it
   fragmentShader: `uniform vec3 ${COLORS.join(', ')}; uniform float ${NUMBERS.join(', ')};
 varying float vAlong, vSide, vSeed, vAge, vSize; flat varying int vKind; varying vec2 vOff;
 void main() {
@@ -139,6 +148,9 @@ void main() {
     float k = vAge / arcTime; if (k >= 1.0) discard; float head = k / 0.4, tail = (k - 0.45) / 0.55; if (vSeed > head || vSeed < tail) discard;
     if (vKind == ${ARC}) { gl_FragColor = vec4(mix(cArcGlow, cArc, smoothstep(-0.1, 0.35, vSeed - tail)), 1.0); return; }
     float s = 1.0 - abs(vSide); gl_FragColor = vec4(cArcGlow * s * s * 0.55 * (1.0 - k) * smoothstep(0.0, 0.15, vSeed - tail), 0.0); return; }
+  if (vKind >= ${SWIPE}) { float k = vAge / arcTime; if (k >= 1.0) discard; float head = k / 0.22, tail = (k - 0.4) / 0.6, on = vSeed - tail; if (vSeed > head || on < 0.0) discard;
+    if (vKind == ${SWIPEGLOW}) { float s = 1.0 - abs(vSide); gl_FragColor = vec4(cArcGlow * s * s * 0.5 * (1.0 - k) * smoothstep(0.0, 0.2, on), 0.0); return; }
+    gl_FragColor = vec4(mix(cArcGlow, cArc, step(abs(vSide), 0.62 * smoothstep(0.02, 0.4, on) * smoothstep(0.05, 0.45, vSeed))), 1.0); return; }
   float cooled = exp(-max(0.0, vAge - 0.07) / cool);
   if (vKind == ${POOL}) { float r = length(vOff); if (r > 1.0) discard; float f = 1.0 - r; f = f * f * (1.0 + 1.6 * exp(-r * r * 26.0)); gl_FragColor = vec4(cPool * f * poolS * cooled * smoothstep(0.0, 0.05, vAge), 0.0); return; }
   if (vAlong > vAge * speed) discard;
@@ -153,7 +165,7 @@ const batches = new Map();
 function batch(look) {
   if (batches.has(look)) return batches.get(look);
   const uniforms = { now: { value: 0 } }; for (const k of COLORS) uniforms[k] = { value: new THREE.Vector3() }; for (const k of NUMBERS) uniforms[k] = { value: 0 };
-  const mat = new THREE.ShaderMaterial({ ...SHADER, uniforms }), low = new THREE.BufferGeometry(), high = new THREE.BufferGeometry(), models = [{ model: R.single(low, mat, 4.5, 10) }, { model: R.single(high, mat, 5.5, 10) }];
+  const mat = new THREE.ShaderMaterial({ ...SHADER, uniforms }), low = new THREE.BufferGeometry(), high = new THREE.BufferGeometry(), models = [{ model: R.single(low, mat, 4.5, 10) }, { model: R.single(high, mat, 6.5, 10) }];
   let blows = [], buf = null, stale = false, room = 0;
   function lay() {
     stale = false; const list = [...blows.map(q => q.v.street), ...blows.map(q => q.v.air)], n = list.reduce((t, v) => t + v.length, 0), street = blows.reduce((t, q) => t + q.v.street.length, 0);
@@ -163,7 +175,7 @@ function batch(look) {
   const self = { add(q) { blows.push(q); if (blows.length > MOST) blows.shift(); stale = true; },
     draw(items) { if (!blows.length) return; const T = env.NOW, n = blows.length; blows = blows.filter(q => T - q.born < q.stay); for (const q of blows) if (q.u) follow(q); if (stale || blows.length !== n) lay(); if (!blows.length) return;
       uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(of(look, k))); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
-      for (const q of blows) { if (q.u) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
+      for (const q of blows) { if (q.u || q.air) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
       items.push(...models); },
     warm(items) { const v = new Float32Array(SIZE * 3); blows = [{ v: { street: v, air: v } }]; lay(); blows = []; items.push(...models); } };
   batches.set(look, self); return self; }
@@ -173,10 +185,13 @@ function batch(look) {
 function crackle(o) { const born = env.NOW; batch(o.look).add({ born, x: o.x, y: o.y, size: o.size, stay: o.look.stay, v: web({ ...o, born }) }); }
 /* the arcs, round champion u and going along with them while they move. size as above */
 function whirl(o) { const born = env.NOW, { x, y } = o.u; batch(o.look).add({ born, u: o.u, x, y, size: o.size, stay: o.look.arcTime, v: ring({ ...o, x, y, born }) }); }
+function swipe(o) { const born = env.NOW; batch(o.look).add({ born, air: 1, x: o.x, y: o.y, size: 100, stay: o.look.arcTime, v: slash({ ...o, born }) }); }
 let warm = 3;   // the first pictures draw one empty triangle, so the shader is ready before the first blow
 function cracking(items) { if (warm) { warm--; batch(null).warm(items); } for (const b of batches.values()) b.draw(items); }
 /* in the library, with Clobber's settings: a look is a group of settings from set(), copy his groups ce and cr for another champion */
 env.lib({ name: 'Ground cracks, cone', kind: 'Ground', use: 'crackle({ x, y, dx, dy, reach: 260, spread: .22, size: 120, look })', play: p => crackle({ ...p, reach: 260, spread: .22, size: env.coneLook.size, look: env.coneLook }) });
 env.lib({ name: 'Ground cracks, circle with a crater', kind: 'Ground', use: 'crackle({ x, y, dx, dy, reach: 230, spread: 0, size: 230, look }), with front: 0 in the look', play: p => crackle({ ...p, reach: 230, spread: 0, size: 230, look: env.slamLook }) });
 env.lib({ name: 'Arcs whirling round a champion', kind: 'Energy', use: 'whirl({ u, dx, dy, size: 120, look })', play: p => whirl({ u: p.u, dx: p.dx, dy: p.dy, size: env.coneLook.size, look: env.coneLook }) });
-return { crackle, whirl, cracking }; };
+env.lib({ name: 'Heavy swipe', kind: 'Energy', use: 'swipe({ x, y, z, f: [dx, dy, 0], s: [-dy, dx, .2], r: 150, arc: 2.7, fat: 62, look }), look needs arcTime, cArc and cArcGlow', play: p => swipe({ x: p.x - p.dx * 70, y: p.y - p.dy * 70, z: p.z, f: [p.dx, p.dy, 0], s: [-p.dy, p.dx, .2], r: 150, arc: 2.7, fat: 62, look: env.fistLook }) });
+env.lib({ name: 'Heavy punch', kind: 'Energy', use: 'swipe({ x, y, z, f: [dx, dy, 0], s: [-dy, dx, 0], r: 200, fat: 58, look }), with no arc', play: p => swipe({ x: p.x + p.dx * 40, y: p.y + p.dy * 40, z: p.z, f: [p.dx, p.dy, 0], s: [-p.dy, p.dx, 0], r: 200, fat: 58, look: env.fistLook }) });
+return { crackle, whirl, swipe, cracking }; };
