@@ -73,13 +73,30 @@ for (const n of [0, 3, 6]) { const t = mk(); t.s({ k: 'attack', id: t.d.id }); c
 { const t = mk(); t.s({ k: 'attack', id: t.d.id }); t.go(8); t.s({ k: 'stop' }); t.go(.3); const last = t.of('servoland').at(-1).tk, at = s => { while (t.tk < last + Math.round(s * 60)) t.go(TICK); return t.u.em; };
   const seen = [at(1.45), at(1.55), at(1.75), at(1.85), at(2.15), at(3.4)]; ok('emitters wait 1.5 s after the last landing, then go dark one every 0.3 s', seen.join(' ') === '6 5 5 4 3 0', seen.join(' ')); }
 
-// W: charge, then a slow ball at 750 that only champions stop, one field
-{ const t = mk({ at: [[500, 0]] }), w = t.w, K = M.MINION.melee, m = w.unit({ kind: 'minion', type: 'melee', k: K, team: 1, x: X + 200, y: Y, r: K.r, max: 5000, ad: 0, range: K.range, lane: 0, pts: [{ x: X + 200, y: Y }, { x: X + 200, y: Y }], i: 1, side: 0 }); m.hp = 5000;
-  t.s({ k: 'w', x: t.d.x, y: Y }); const k0 = t.tk; t.go(1.5); const go = t.of('servow')[0], hit = t.of('servowhit')[0], fields = w.zones.filter(z => z.k === 'servofield'), want = 21 + (500 - 40 - 30 - t.d.r * .8) / 750 * 60;
-  ok('W charges 0.35 s, then flies at 750', go && Math.abs(go.tk - k0 - 21) <= 1 && hit && Math.abs(hit.tk - k0 - want) <= 3, go && go.tk - k0, hit && hit.tk - k0, 'expected about', want.toFixed(0));
-  ok('it flies through a minion and hits the champion', m.hp === 5000 && t.d.hp < 90000, m.hp);
-  ok('one field where it hit, the 30% slow does not stack with the field', fields.length === 1 && t.d.slowBy === .3, fields.length, t.d.slowBy); }
-{ const t = mk({ at: [[0, 900]] }); t.s({ k: 'w', x: 1000, y: Y }); t.go(1.5); const f = t.w.zones.filter(z => z.k === 'servofield'); ok('W at full range: one field at the end', f.length === 1 && Math.abs(f[0].x - (X + 40 + 575)) < 15, f.length && Math.round(f[0].x - X)); }
+// W: a short wind up, then a laser draws a straight strip away from him in 0.25 s. Everyone it passes is hit once, what it melted slows, and he drives all the while
+const tar = t => t.w.zones.find(z => z.k === 'servotar' && !z.done), KW = globalThis.Cast.LIST.servo.kit, wDmg = t => 200 + .5 * t.u.ad, numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell && e.by === t.u);
+{ const t = mk({ at: [[200, 0], [400, 60], [620, -60], [900, 0], [400, 260]] }); t.s({ k: 'w', x: X + 300, y: Y }); const k0 = t.tk; t.go(.14); const early = !!tar(t); t.go(.05); const go = t.of('servow')[0];
+  ok('W winds up 0.15 s before the laser starts', !early && go && Math.abs(go.tk - k0 - 10) <= 1 && !!tar(t), go && go.tk - k0); t.go(.4);
+  const hits = t.ds.map(d => numsOn(t, d)), when = hits.slice(0, 3).map(h => h[0] && h[0].tk - go.tk), n = hits.map(h => h.length).join(' ');
+  ok('the laser goes through enemies: each on the strip once, none past its end or beside it', n === '1 1 1 0 0', n);
+  const want = [200, 400, 620].map(x => (x - 90 - t.d.r * .5) / 2400 * 60); ok('it hits them one after the other, as it reaches them', when.every((v, i) => Math.abs(v - want[i]) <= 1.6), when.join(' '), 'expected about', want.map(v => v.toFixed(1)).join(' '));
+  ok('W damage is what the shot did: 200 + 50% of his damage at rank 5', Math.abs(hits[0][0].n - wDmg(t)) < 1.5, hits[0][0].n, wDmg(t));
+  ok('the tar slows by 30% and does no more damage', t.ds.slice(0, 3).every(d => d.slow > 0 && Math.abs(d.slowBy - .3) < 1e-9) && !(t.ds[3].slow > 0) && !(t.ds[4].slow > 0)); t.go(1.4); ok('no damage from standing in it', t.ds.slice(0, 3).every(d => numsOn(t, d).length === 1)); t.go(.35); ok('it is there until 2 s after the laser is done', !!tar(t)); t.go(.15); ok('then it is gone, and so is the slow', !tar(t) && !(t.d.slow > .04), t.d.slow); }
+{ const t = mk({ at: [[600, 0]] }); t.s({ k: 'w', x: X + 300, y: Y }); let first = 0; for (let i = 0; i < 40; i++) { t.go(TICK); if (t.d.slow > 0 && !first) first = t.tk - t.of('servow')[0].tk; }
+  ok('the slow starts where the street is melted: the far end only when the laser gets there', first >= 10 && first <= 14, first, 'ticks after the laser started'); }
+{ const t = mk({ at: [[0, 900]] }); t.s({ k: 'move', x: X, y: Y + 300 }); t.go(.1); t.s({ k: 'w', x: X + 300, y: Y }); const y0 = t.u.y; t.go(.18); const z = tar(t), o = { x: z.x, y: z.y, fx: z.fx, fy: z.fy }, y1 = t.u.y; t.go(.3); const y2 = t.u.y;
+  ok('he drives during the wind up, the laser and after it', y1 - y0 > 40 && y2 - y1 > 80, Math.round(y1 - y0), Math.round(y2 - y1)); ok('the strip stays where it was when the laser started', z.x === o.x && z.y === o.y && z.fx === o.fx && Math.abs(o.fy - t.u.y) > 80 && Math.abs(Math.hypot(z.x - z.fx, z.y - z.fy) - 300) < 1);
+  ok('he can only shoot again when the laser is done', !fired(t).length); }
+{ const t = mk({ at: [[120, 0]] }); t.s({ k: 'move', x: X + 400, y: Y }); t.go(.05); t.s({ k: 'w', x: t.u.x + 20, y: Y }); t.go(.2); ok('driving past the spot he aimed at does not turn it round', tar(t) && tar(t).dx > .99, tar(t) && tar(t).dx); }
+{ const t = mk({ at: [[200, 0], [600, 0]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.05); t.u.stun = .3; t.go(.6); ok('a stun during the wind up stops W', !tar(t) && !t.of('servow').length);
+  const b = mk({ at: [[200, 0], [600, 0]] }); b.s({ k: 'w', x: X + 300, y: Y }); b.go(.28); b.u.stun = .3; b.go(.4); const z = tar(b); ok('a stun during the laser ends it there: what is melted stays, the rest is safe', z && z.len > 100 && z.len < 420 && numsOn(b, b.ds[0]).length === 1 && !numsOn(b, b.ds[1]).length && b.ds[0].slow > 0 && !(b.ds[1].slow > 0), z && Math.round(z.len)); }
+{ const t = mk({ at: [[400, 100], [400, 175]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.3); t.go(TICK); const run = d => { d.order = { k: 'move', x: d.x, y: Y + 700 }; d.mode = 'walk'; }; ok('the edge: hit by the laser when it touches a body', numsOn(t, t.ds[0]).length === 1 && numsOn(t, t.ds[1]).length === (175 < 110 + t.ds[1].r ? 1 : 0)); run(t.ds[0]);
+  t.ds[0].x = t.ds[0].px = X + 400; t.ds[0].y = t.ds[0].py = Y + 400; t.go(.1); ok('out of the tar the slow is gone at once', !(t.ds[0].slow > 0), t.ds[0].slow); t.ds[0].x = t.ds[0].px = X + 400; t.ds[0].y = t.ds[0].py = Y; t.go(.05); ok('walking into it slows, and does not hurt', t.ds[0].slow > 0 && numsOn(t, t.ds[0]).length === 1); }
+{ const t = mk({ at: [[300, 0]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.03); t.s({ k: 'q' }); t.s({ k: 'r' }); t.go(.1); ok('Q goes off during W, R waits for the arm', t.u.ovArm === 1 && !t.of('servor').length); t.go(.5); ok('and goes off right after', t.of('servor').length === 1); }
+{ let spot = null; const t = mk({ at: [[0, 900]] }), walk = t.w.nav.walkable; for (let x = -3000; x < 3000 && !spot; x += 40) for (let y = -2200; y < 2400 && !spot; y += 40) if ([0, 60, 120, 180, 240, 300].every(d => walk(x, y + d)) && ![420, 440, 460].some(d => walk(x, y + d))) spot = { x, y };
+  t.u.x = t.u.px = spot.x; t.u.y = t.u.py = spot.y; t.go(TICK); t.s({ k: 'w', x: spot.x, y: spot.y + 300 }); t.go(.5); const z = tar(t); ok('a house stops the laser', z && z.len < 340 && z.len > 150 && walk(z.fx + z.dx * (z.len - 13), z.fy + z.dy * (z.len - 13)), z && Math.round(z.len)); }
+{ const T2 = M.TUNE, has = k => { const q = T2.get('CHAMPS.servo.kit.' + k); return q && [q.min, q.max]; }; ok('the sliders go as far as they should', JSON.stringify(['wLen', 'wWide', 'wWind', 'wSweep', 'wLast', 'wSlow'].map(has)) === '[[400,900],[120,350],[0.05,0.4],[0.1,0.6],[1,4],[10,60]]', JSON.stringify(['wLen', 'wWide', 'wWind'].map(has)));
+  const t = mk({ at: [[700, 0]] }); t.w.set('CHAMPS.servo.kit.wLen', 900); t.w.set('CHAMPS.servo.kit.wSweep', .6); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.2); const z = tar(t); ok('and change it at once', z && Math.abs(z.v - 1500) < 1 && z.len > 800, z && [z.v, Math.round(z.len)].join(' ')); t.w.set('CHAMPS.servo.kit.wLen', null); t.w.set('CHAMPS.servo.kit.wSweep', null); }
 
 // E: reach 340, every enemy once, knocked 420 along the swing at 1300
 { const t = mk({ at: [[300, 0], [0, -300], [0, 300], [-300, 0], [480, 0]] }), walk = t.w.nav.walkable; let o = null; // open ground: nothing in the way within 560
@@ -105,11 +122,6 @@ for (const n of [0, 3, 6]) { const t = mk(); t.s({ k: 'attack', id: t.d.id }); c
   for (let x = -3000; x < 3000 && !spot; x += 40) for (let y = -2000; y < 2400 && !spot; y += 40) if (walk(x, y) && walk(x + 300, y) && walk(x + 300, y + 80) && !walk(x + 300, y + 240) && walk(x + 150, y)) spot = { x, y };
   const u = t.u, d = t.d; u.x = u.px = spot.x; u.y = u.py = spot.y; d.x = d.px = spot.x + 300; d.y = d.py = spot.y; d.post = { x: d.x, y: d.y }; u.fx = 1; u.fy = 0; t.go(TICK); t.s({ k: 'e', x: u.x, y: u.y + 300 }); t.go(1);
   ok('a knock into a wall stops at the wall, never inside it', walk(d.x, d.y) && d.y - spot.y > 40 && d.y - spot.y < 240, Math.round(d.y - spot.y), 'of 420, wall inside 240'); }
-// E knocks someone into W's field
-{ const t = mk({ at: [[300, 0], [300, 420]] }); t.s({ k: 'w', x: t.ds[1].x, y: t.ds[1].y }); t.go(1.4); const f = t.w.zones.find(z => z.k === 'servofield');
-  t.u.fx = 1; t.u.fy = 0; t.s({ k: 'e', x: t.u.x, y: Y + 300 }); t.go(.75); const a = t.ds[0];
-  ok('E knocks an enemy into W\'s field and the field slows them', f && Math.hypot(a.x - f.x, a.y - f.y) < f.r && a.slow > 0 && Math.abs(a.slowBy - .2) < 1e-9, f && Math.round(Math.hypot(a.x - f.x, a.y - f.y)), a.slowBy); }
-
 // other champions: attacks exactly as far apart as their attack speed says
 for (const key of ['eon', 'snorkel', 'smokey']) /* not Clobber: his combo raises his speed during the fight */ { const t = mk({ key, at: [[key === 'clobber' ? 120 : 400, 0]] }); t.s({ k: 'attack', id: t.d.id }); t.go(6); const sw = t.ev.filter(e => (e.k === 'swing' || e.k === 'loose') && e.u === t.u), g = gaps(sw).slice(3), avg = g.reduce((a, b) => a + b, 0) / g.length * TICK, want = 1 / t.w.rate(t.u);
   ok(`${key}: attacks ${Math.round(want * 1000)} ms apart`, Math.abs(avg - want) < .004, `measured ${(avg * 1000).toFixed(1)} ms`); }

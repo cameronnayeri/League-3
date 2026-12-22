@@ -14,7 +14,7 @@ function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k
   if (live(ot)) { svTake(sa, ot); return ot; }
   if (live(sa.tgt) && env.NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
   if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = env.NOW; } sa.tgt = null; return null; }
-function stub(u, x, y, z, s, look, scale, items) {
+function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
   const w = u.sweep, lit = u.servoLit != null ? u.servoLit : u.em || 0, g = w && (w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d)), dt = s.svT == null ? 0 : env.NOW - s.svT; s.svT = env.NOW;
   let face = s.face, pose, r, dbg = null;
   if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.POSES[u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle')] }; if (w && !u.servoPose) p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
@@ -22,14 +22,15 @@ function stub(u, x, y, z, s, look, scale, items) {
     /* E's wind up: its own clock from when it was first seen, so the unfold is smooth between the server's updates */
     if (E) { if (s.euT == null) s.euT = env.NOW - (E.t || 0); } else s.euT = null;
     const windE = E ? { g: faceOf(Math.cos(E.a0), Math.sin(E.a0)), k: Math.min(1, (env.NOW - s.euT) / (E.d || .2)) } : null, every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
-    const o = SA.step(sa, { x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, windE, every, sen: u.sen || 0, t: env.NOW }, dt);
+    act = svDraws(u, s, x, y);
+    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, windE, every, sen: u.sen || 0, t: env.NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
-  svWCharge(u, s, r);
+  if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
@@ -42,83 +43,49 @@ function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = st
   if (qShot) qPend(f);
   if (normal) { s.fire = { i: f.i, t: env.NOW }; svPend.push({ by: u.id, tid, t: env.NOW, f: { x: f.x, y: f.y, z: f.z }, spawn: { x: e.x, y: e.y } }); } // this shot's own lens, before the kick
   if (e.mode === 'laser') { e.x = f.x; e.y = f.y; e.z = f.z; } }
-/* W, Electric shot (stage 3D), drawing only: the charge (servowc), the release (servow), the shot in flight, the rupture, the victim's reaction and the ground field. Numbers in Vfx.SV.W */
-const svWs = new Map(), svWPend = [], svWBursts = [], svWZaps = [], svWSeen = new Map();
+/* ---------- W, Meltdown: the laser he draws over the street, and the tar it leaves. The rules own the strip (the zone servotar): where it starts, which way, how wide, how fast it runs and how old it is.
+   Everything here is worked out from that, so the head, the laser, the melting and the damage are always at the same spot. Numbers in Vfx.SV.W, the tar's look in tar.js ---------- */
 const svH = n => { n = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
-function svW(u, name) { const s = state(u), X = Vfx.SV.W; svLog(name);
-  if (name === 'servowc') { s.wc = { t: env.NOW, d: Cast.LIST.servo.kit.wCharge[1], seed: (svH(Math.round(env.NOW * 9973) + u.id * 7) * 1e6) | 0 }; s.wcEnd = null; }
-  else { if (s.wc) s.wcEnd = { t: env.NOW, k: 1, wc: s.wc }; s.wc = null; const r = s.rig;
-    if (r && r.ring) { svWPend.push({ by: u.id, t: env.NOW, M: r.ring.slice() }); svWBursts.push({ t: env.NOW, P: r.ring.map((v, i) => v + r.dir[i] * 8), d: r.dir.slice(), size: X.relSize, life: X.relTime, seed: (svH(u.id * 31 + Math.round(env.NOW * 997)) * 97) % 97, arcs: X.relArcs, len: X.relArcLen, see: svSee(r.dir) }); } }
-  if (!s.sa || !SA.ANIM.on || u.servoPose) return; if (name === 'servowc') SA.charge(s.sa, Cast.LIST.servo.kit.wCharge[1], env.NOW); else SA.release(s.sa, env.NOW); }
-/* the charge: brief irregular arcs jump between the six lenses, more of them, faster and nearer the middle as it builds, highly charged in the last 70 ms.
-   The lenses themselves are not touched, so the passive's look is exactly what it was when the charge ends. An interrupted charge lets the arm go and fades in 70 ms */
-function svWCharge(u, s, r) { const X = Vfx.SV.W;
-  if (s.wc && !u.cast && (env.NOW - s.wc.t < s.wc.d * .85 || env.NOW - s.wc.t > s.wc.d + .12)) { s.wcEnd = { t: env.NOW, k: Math.min(1, (env.NOW - s.wc.t) / s.wc.d), wc: s.wc }; s.wc = null; if (s.sa) SA.drop(s.sa, env.NOW); svLog('wcancel'); }
-  const end = s.wcEnd && env.NOW - s.wcEnd.t < .07 ? s.wcEnd : null, C = s.wc || (end && end.wc); if (!C || !r || !r.ap) return;
-  const fade = s.wc ? 1 : 1 - (env.NOW - end.t) / .07, el = env.NOW - C.t, k = s.wc ? Math.min(1, el / C.d) : end.k, see = svSee(r.dir), vis = (.15 + .85 * see) * fade, hot = k > 1 - X.hot / C.d;
-  const n = Math.round(X.arcs[0] + (X.arcs[1] - X.arcs[0]) * k * k) + (hot ? 1 : 0), per = X.arcMin + (X.arcMax - X.arcMin) * k, br = (X.arcBright[0] + (X.arcBright[1] - X.arcBright[0]) * Math.pow(k, 2.2)) * vis;
-  for (let i = 0; i < n; i++) { const P = per * (1 + .23 * i), q = (el + i * .37 * P) / P, cyc = Math.floor(q), ph = q - cyc; if (ph > X.arcOn) continue;
-    const sd = C.seed + i * 131 + cyc * 7919, a = Math.floor(svH(sd) * 6), mid = svH(sd + 1) < .2 + .6 * k; let b = Math.floor(svH(sd + 2) * 5); if (b >= a) b++;
-    const A = r.ap[a], B = mid ? { x: r.ring[0], y: r.ring[1], z: r.ring[2] } : r.ap[b]; if (!A || !B) continue; const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, L = Math.hypot(dx, dy, dz); if (L < 2) continue;
-    VX.servo('arc', { pal: 'w', x: (A.x + B.x) / 2 + r.dir[0] * 2, y: (A.y + B.y) / 2 + r.dir[1] * 2, z: (A.z + B.z) / 2 + r.dir[2] * 2, dx, dy, dz, len: L + 3, wide: 16, stray: 2 + 1.6 * k, seed: (sd % 1000) / 10, time: el, bright: br * (1 - .4 * ph / X.arcOn) }); }
-  const R = Math.hypot(r.ap[0].x - r.ring[0], r.ap[0].y - r.ring[1], r.ap[0].z - r.ring[2]) || 19, d = r.dir;
-  VX.servo('halo', { pal: 'w', x: r.ring[0] + d[0] * 5, y: r.ring[1] + d[1] * 5, z: r.ring[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], ring: R, bright: (X.haloBright[0] + (X.haloBright[1] - X.haloBright[0]) * k * k) * vis, k: hot ? .3 * vis : 0 });
-  svLights.push({ x: r.ring[0] + d[0] * 30, y: r.ring[1] + d[1] * 30, r: 55 + 35 * k, a: (.035 + .1 * k * k) * fade, c: '#9a6bff' }); }
-/* in flight: on the real shot, its own clock. It leaves from the muzzle before the kick and eases onto the shot's line over the first stretch, never slower than half its speed, so it never stalls or runs back */
-function svWBall(s, q, al) { const X = Vfx.SV.W, id = s.id != null ? s.id : s, by = unitOf(s.by), byId = by ? by.id : s.by, dx = s.dx ?? 1, dy = s.dy ?? 0; let o = svWs.get(id);
-  if (!o) { const i = svWPend.findIndex(p => p.by === byId && env.NOW - p.t < .5), p = i >= 0 ? svWPend.splice(i, 1)[0] : null, P0 = [s.ox != null ? s.ox + dx * 40 : s.x, s.oy != null ? s.oy + dy * 40 : s.y];
-    const M = p ? p.M : [P0[0], P0[1], X.z], off = [M[0] - P0[0], M[1] - P0[1], M[2] - X.z], lead = off[0] * dx + off[1] * dy;
-    o = { P0, off, D: Math.max(X.blendMin, X.blend * Math.abs(lead)), t0: env.NOW, seed: (svH(typeof id === 'number' ? id : 7) * 997) % 50, prev: null, trav: 0, d: [dx, dy, 0] }; svWs.set(id, o); svLog('wball'); }
-  const v = Cast.LIST.servo.kit.wFast[1], x = s.x + dx * v * TICK * al, y = s.y + dy * v * TICK * al, a = Math.max(0, (x - o.P0[0]) * dx + (y - o.P0[1]) * dy), f = a < o.D ? (1 - a / o.D) ** 2 : 0;
-  const H = [x + o.off[0] * f, y + o.off[1] * f, X.z + o.off[2] * f];
-  if (o.prev) { const m = [H[0] - o.prev[0], H[1] - o.prev[1], H[2] - o.prev[2]], l = Math.hypot(...m); if (l > .3) { o.d = m.map(w => w / l); o.trav += l; } } o.prev = H; o.seen = env.NOW;
-  const t = env.NOW - o.t0, d = o.d, WL = X.wakeLen;
-  VX.servo('wake', { pal: 'w', x: H[0] - d[0] * WL / 2, y: H[1] - d[1] * WL / 2, z: H[2] - d[2] * WL / 2, dx: d[0], dy: d[1], dz: d[2], len: WL, wide: X.wakeHalf * 3.2, stray: X.wakeHalf, trav: o.trav, seed: o.seed, time: t });
-  VX.servo('ball', { pal: 'w', x: H[0], y: H[1], z: H[2], dx: d[0], dy: d[1], dz: d[2], len: X.size * 5.5, wide: X.size * 5.5, size: X.size, stray: X.coreR, seed: o.seed, time: t, bright: X.glow });
-  svLights.push({ x: H[0], y: H[1], r: 62, a: .09, c: '#9a6bff' }); }
-/* the champion W stopped on: the nearest enemy champion to the hit's spot. Short arcs crawl over its body while it flashes */
-function svWHit(u, e) { let best = null, bd = 60; for (const v of env.UNITS.values()) if (v.kind === 'champ' && v.team !== u.team && !v.dead) { const d = Math.hypot(v.x - e.x, v.y - e.y); if (d < bd) { bd = d; best = v; } }
-  if (best) svWZaps.push({ t: env.NOW, id: best.id, seed: (svH(best.id * 13 + Math.round(env.NOW * 977)) * 1e5) | 0 }); svLog('whit', best ? best.id : -1); return best; }
-/* the field, on the street under everyone: exactly the rules' spot and size. A light violet fill, an edge whose brightness and thickness vary, short discharges along it
-   and now and then partway across. A wave runs out to the edge when it appears; in its last 250 ms it flickers and dims, the edge still readable until it is gone */
-function svField(z) { const X = Vfx.SV.W, t = z.t, left = z.d - z.t, r = z.r, key = Math.round(z.x) + ',' + Math.round(z.y), sd0 = (Math.round(z.x) * 73856093 ^ Math.round(z.y) * 19349663) | 0;
-  if (!svWSeen.has(key)) { svWSeen.set(key, env.NOW); if (t < .15) svWBursts.push({ t: env.NOW - t, P: [z.x, z.y, 46], d: [1, 0, 0], size: X.rupSize, life: X.rupTime, seed: svH(sd0) * 97, rup: 1 }); svLog('wfield', Math.round(z.x), Math.round(z.y), r); }
-  svWSeen.set(key, env.NOW);
-  const e = left < X.endT ? Math.max(0, left / X.endT) : 1, flick = e < 1 ? (svH(Math.floor(t * 40) * 31 + sd0) < .2 + .7 * e ? 1 : .45) : 1, est = Math.min(1, t / X.wave), wave = 1 - (1 - est) ** 2;
-  const A = (c, a) => c + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0'), line = (P, c, w) => { for (let i = 0; i + 1 < P.length; i++) pen.line(P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], c, w); };
-  const halo0 = pen.halo; pen.halo = false; // light, not ink: no dark outline under these strokes
-  pen.circ(z.x, z.y, r * 1.04, 56); pen.fill('#8f6bff', X.light * e * wave);
-  pen.circ(z.x, z.y, r * wave, 64); pen.fill('#7a3cff', X.fill * (.55 + .45 * e) * flick);
-  if (est >= 1) { pen.circ(z.x, z.y, r - 6, 72); pen.st(A('#9d63ff', X.band * e * flick), 12); }
-  const rimA = (.45 + .55 * est) * flick * (.55 + .45 * e); pen.circ(z.x, z.y, r, 80); pen.st(A('#6f63ff', X.glowRim * rimA), 9);
-  for (let i = 0; i < 24; i++) { const a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2 + .012, v = .5 + .5 * Math.sin(i * 2.3 + sd0 + t * 1.7) * Math.sin(i * .9 + t * 1.1 + sd0 * 2);
-    pen.circ(z.x, z.y, r, 4, 0, a0, a1); pen.st(A('#d8b8ff', (X.rim[0] + (X.rim[1] - X.rim[0]) * v) * rimA), X.rimW[0] + (X.rimW[1] - X.rimW[0]) * v); }
-  if (est < 1) { pen.circ(z.x, z.y, r * wave, 72); pen.st(A('#a066ff', .35 * (1 - est)), 14); pen.circ(z.x, z.y, r * wave, 72); pen.st(A('#f2e8ff', .9 * (1 - .6 * est)), 3.2); }
-  if (est >= 1 && e > .3) {
-    for (let i = 0; i < X.runs; i++) { const P = .5 + .17 * i, ph = svH(sd0 + i) * P, c = Math.floor((t + ph) / P), u = (t + ph - c * P) / X.runLife; if (u >= 1) continue;
-      const sd = sd0 * 7 + i * 131 + c * 977, a = svH(sd) * Math.PI * 2, dir = svH(sd + 1) < .5 ? -1 : 1, a0 = a + dir * u * .5, pts = [];
-      for (let k = 0; k <= 8; k++) { const ang = a0 + dir * .42 * k / 8, rr = r + (svH(sd + 3 + k + Math.floor(u * 4) * 17) - .5) * 9 * (k > 0 && k < 8 ? 1 : .3); pts.push([z.x + Math.cos(ang) * rr, z.y + Math.sin(ang) * rr]); }
-      const g = (1 - u) * e; line(pts, A('#b06bff', .45 * g), 6); line(pts, A('#f6eeff', .95 * g), 1.8); }
-    const P = X.crossEvery, c = Math.floor(t / P), u = (t - c * P - P * .4) / X.cross;
-    if (u >= 0 && u < 1) { const sd = sd0 * 3 + c * 389, a = svH(sd) * Math.PI * 2, inn = .3 + .2 * svH(sd + 1), b = a + (svH(sd + 2) - .5) * .3, pts = [];
-      for (let k = 0; k <= 6; k++) { const f = k / 6, rr = r * (1 - inn * f), ang = a + (b - a) * f, j = k && k < 6 ? (svH(sd + 5 + k) - .5) * 18 : 0; pts.push([z.x + Math.cos(ang) * rr - Math.sin(ang) * j, z.y + Math.sin(ang) * rr + Math.cos(ang) * j]); }
-      const g = (1 - u) * e; line(pts, A('#b06bff', .4 * g), 5); line(pts, A('#f6eeff', .9 * g), 1.6); } }
-  pen.halo = halo0; return true; }
-/* the release, the rupture and the victim's arcs */
-function svWAfter() { const X = Vfx.SV.W;
-  for (let i = svWBursts.length - 1; i >= 0; i--) { const b = svWBursts[i], a = env.NOW - b.t; if (a > b.life) { svWBursts.splice(i, 1); continue; } const k = a / b.life, vis = b.see != null ? .3 + .7 * b.see : 1;
-    VX.servo('burst', { pal: 'w', x: b.P[0], y: b.P[1], z: b.P[2], dx: b.d[0], dy: b.d[1], dz: b.d[2], len: b.size * 2.6, wide: b.size * 2.6, size: b.size, k, seed: b.seed, bright: vis });
-    if (b.arcs) for (let j = 0; j < b.arcs; j++) { const h = svH(Math.round(b.seed * 100) + j * 17 + Math.floor(a / .04) * 3), ang = (h - .5) * 1.3, c = Math.cos(ang), sn = Math.sin(ang), d = [b.d[0] * c - b.d[1] * sn, b.d[0] * sn + b.d[1] * c, b.d[2] + (svH(j + 9) - .5) * .4], L = b.len * (.55 + .45 * svH(j * 5 + 1));
-      VX.servo('arc', { pal: 'w', x: b.P[0] + d[0] * L / 2, y: b.P[1] + d[1] * L / 2, z: b.P[2] + d[2] * L / 2, dx: d[0], dy: d[1], dz: d[2], len: L, wide: 18, stray: 3.5, seed: h * 50, time: a, bright: 1.2 * (1 - k) * vis }); }
-    svLights.push({ x: b.P[0], y: b.P[1], r: b.rup ? 125 : 80, a: (b.rup ? .17 : .12) * (1 - k), c: '#9a6bff' }); }
-  for (let i = svWZaps.length - 1; i >= 0; i--) { const z = svWZaps[i], a = env.NOW - z.t; if (a > X.zapTime) { svWZaps.splice(i, 1); continue; } const v = env.UNITS.get(z.id); if (!v) continue;
-    const [x, y] = env.POS ? env.POS(v) : [v.x, v.y], h = chest(v) + (v.z || 0), k = a / X.zapTime, cyc = Math.floor(a / .05), rr = (v.r || 30) * .8;
-    for (let j = 0; j < X.zapArcs; j++) { const sd = z.seed + j * 37 + cyc * 101, a0 = svH(sd) * Math.PI * 2, a1 = a0 + (svH(sd + 3) - .5) * 2.2, A = [x + Math.cos(a0) * rr * .5, y + Math.sin(a0) * rr * .5, h * (.35 + .55 * svH(sd + 1))], B = [x + Math.cos(a1) * rr, y + Math.sin(a1) * rr, h * (.2 + .8 * svH(sd + 2))];
-      const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz); if (L < 4) continue;
-      VX.servo('arc', { pal: 'w', x: (A[0] + B[0]) / 2, y: (A[1] + B[1]) / 2, z: (A[2] + B[2]) / 2, dx, dy, dz, len: L + 4, wide: 16, stray: 3, seed: (sd % 997) / 10, time: a, bright: 1.1 * (1 - k) }); } }
-  for (const [id, o] of svWs) if (o.seen !== env.NOW) svWs.delete(id);
-  for (let i = svWPend.length - 1; i >= 0; i--) if (env.NOW - svWPend[i].t > .5) svWPend.splice(i, 1);
-  for (const [k, t] of svWSeen) if (env.NOW - t > 1) svWSeen.delete(k); }
+let svTarFace = null; const svStrips = new WeakMap(), svBits = [], svGlows = [];
+/* asked for as soon as a Servo is seen: its shader and the photos of the street are got ready in the background */
+const svTarOf = () => svTarFace || (svTarFace = window.Tar && window.Ground ? Tar.make(Ground.of(R)) : null);
+const svAge = z => z.t + (env.AL || 0) * TICK, svOwn = (z, u) => (z.own && z.own.id != null ? z.own.id : z.own) === u.id;
+/* a strip's shape on the street, worked out once. seed: from where it lies, so it keeps its outline for as long as it is there. stop: how far it got, if he was stopped */
+function svStrip(z) { let g = svStrips.get(z); if (!g) { const dx = z.x - z.fx, dy = z.y - z.fy, h = Math.hypot(dx, dy) || 1; svStrips.set(z, g = { dx: dx / h, dy: dy / h, len: 2 * h, stop: 1e5, seed: 1 + Math.floor(svH(Math.round(z.fx) * 7919 + Math.round(z.fy) * 104729) * 96), fall: null }); } return g; }
+const svFront = z => { const g = svStrip(z); return Math.min(g.len, g.stop, svAge(z) * z.v); };
+/* the strip his laser is drawing right now, or nothing */
+function svLasing(u) { if (env.ZONES) for (const z of env.ZONES) if (z.k === 'servotar' && !z.done && svOwn(z, u)) { const g = svStrip(z); if (svAge(z) * z.v < Math.min(g.len, g.stop)) return z; } return null; }
+function svTar(z) { const f = svTarOf(); if (!f) return; const g = svStrip(z), a = svAge(z), c = g.fall;
+  f.strip({ x: z.fx, y: z.fy, dx: g.dx, dy: g.dy, len: g.len, wide: z.half * 2, age: a, seed: g.seed, speed: z.v, left: Math.max(0, z.d - a), stop: g.stop, ...(c ? { cx: c.x, cy: c.y, ca: a - c.t } : null) }); }
+/* what he is doing with the arm, for ServoAnim.step: c, where the laser meets the street. While it winds up that is where it will touch down */
+function svDraws(u, s, x, y) { const up = u.wUp, z = up ? null : svLasing(u), on = !!(up || z); if (on && !s.wOn) s.wId = (s.wId || 0) + 1;
+  if (s.wOn && !on && s.wZ) { if (s.sa) SA.release(s.sa, env.NOW); svGlows.push({ t: env.NOW, life: Vfx.SV.W.after + .12, x: s.wC[0], y: s.wC[1], z: 40, r: 300, c: '#46cfff', p: 1.6 }); svLog('wend'); } // it shuts off at once: a kick, and the last of its light
+  s.wOn = on; s.wZ = z; if (!on) return null; const id = 'w' + s.wId;
+  if (up) { const dx = up.x - x, dy = up.y - y, h = Math.hypot(dx, dy) || 1, near = Cast.LIST.servo.look.near; return { k: 'w', id, hz: 1.15 / up.d, c: s.wC = [x + dx / h * near, y + dy / h * near, 0], fire: 0, t: 0, up: Math.min(1, (up.t + (env.AL || 0) * TICK) / up.d) }; }
+  const g = svStrip(z), f = svFront(z); return { k: 'w', id, hz: 1.15 / .15, c: s.wC = [z.fx + g.dx * f, z.fy + g.dy * f, 0], fire: 1, t: svAge(z), up: 1, z }; }
+/* the lenses charge one after the other, then all burn */
+const svWLens = (L, act) => { const k = act.up; L.sel = -1; L.spec = [0, 1, 2, 3, 4, 5].map(i => act.fire || k > .8 ? 'hot' : k > i * .11 ? 'warm' : 'on'); };
+/* the laser itself, from the lenses to the street */
+function svLaser(u, s, r, act, dt) { const X = Vfx.SV.W, M = r.ring, d = r.dir, C = act.c, see = svSee(d);
+  if (!act.fire) { const k = act.up * act.up; VX.servo('halo', { x: M[0] + d[0] * 5, y: M[1] + d[1] * 5, z: M[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], bright: k * (.4 + .6 * see), k: k * k * .35 }); env.light({ x: M[0], y: M[1], z: M[2], r: 170, color: '#7fe6ff', power: .8 * k }); return; }
+  const t = act.t, D = [C[0] - M[0], C[1] - M[1], C[2] + 4 - M[2]], L = Math.hypot(...D) || 1, ig = Math.max(0, 1 - t / X.igniteT), wob = .92 + .08 * Math.sin(t * 190) + .3 * ig;
+  VX.servo('beam', { x: M[0] + D[0] / 2, y: M[1] + D[1] / 2, z: M[2] + D[2] / 2, dx: D[0], dy: D[1], dz: D[2], len: L, wide: 130, stray: 1 + .6 * ig, size: 1.75 + 1.1 * ig, time: t, bright: X.bright * wob });
+  VX.servo('contact', { x: C[0], y: C[1], z: 14, len: X.contact * 2 * (1 + (X.ignite / X.contact - 1) * ig), wide: X.contact * 2 * (1 + (X.ignite / X.contact - 1) * ig), size: X.contact * (1 + (X.ignite / X.contact - 1) * ig), seed: s.wId * 13.7 % 50, time: t, bright: 1 + .5 * ig });
+  VX.servo('burst', { x: M[0] + d[0] * 6, y: M[1] + d[1] * 6, z: M[2] + d[2] * 6, dx: d[0], dy: d[1], dz: d[2], len: X.muzzle * 2.4, wide: X.muzzle * 2.4, size: X.muzzle * .55, k: .25 + .15 * Math.sin(t * 160), seed: Math.floor(t * 30) * 3.1, bright: (.35 + .65 * see) * (1 + ig) });
+  const g = svStrip(act.z), sd = s.wId * 977 + Math.floor(t * 28) * 131; // short arcs crawl over the street, away from the spot
+  for (let i = 0; i < X.arcs; i++) { const h = svH(sd + i * 17), a = h * 6.283, l = X.arcLen[0] + (X.arcLen[1] - X.arcLen[0]) * svH(sd + i * 29 + 3), ax = Math.cos(a), ay = Math.sin(a); VX.servo('arc', { x: C[0] + ax * l * .55, y: C[1] + ay * l * .55, z: 13, dx: ax, dy: ay, dz: .04, len: l, wide: 22, stray: 6, seed: h * 50, time: t, bright: .8 }); }
+  /* sparks: mostly the way it runs and to the sides, low, a few high */
+  s.wSp = (s.wSp || 0) + dt * X.sparks * (1 + 3 * ig); while (s.wSp >= 1) { s.wSp--; const a = (Math.random() - .5) * 3.6, c = Math.cos(a), n = Math.sin(a), v = X.sparkV[0] + Math.random() * (X.sparkV[1] - X.sparkV[0]); svBits.push({ x: C[0], y: C[1], z: 10, vx: (g.dx * c - g.dy * n) * v, vy: (g.dy * c + g.dx * n) * v, vz: 60 + Math.random() * Math.random() * 520, t: 0, life: X.sparkLife[0] + Math.random() * (X.sparkLife[1] - X.sparkLife[0]), s: .6 + Math.random() * .7 }); }
+  s.wVa = (s.wVa || 0) + dt * X.vapour; while (s.wVa >= 1) { s.wVa--; env.puff(env.SMOKE, C[0] - g.dx * 30 + (Math.random() - .5) * 60, C[1] - g.dy * 30 + (Math.random() - .5) * 60, 14, { vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, vz: 70 + Math.random() * 40, a: .35, b: 1.1, life: .5 }); }
+  const [lr, lp] = X.light, [hr, hp] = X.lightHead, fl = .9 + .1 * Math.sin(t * 147); env.light({ x: C[0], y: C[1], z: 55, r: lr * (1 + .3 * ig), color: '#46cfff', power: lp * fl * (1 + .35 * ig) }); env.light({ x: M[0] + d[0] * 20, y: M[1] + d[1] * 20, z: M[2] + 25, r: hr, color: '#8fe9ff', power: hp * fl }); }
+/* an enemy the laser went through: the white hot point and fragments of his other hits, a little bigger, thrown the way it ran */
+function svWHurt(u, e) { const t = unitOf(e.t); if (!t) return; const [x, y] = env.POS ? env.POS(t) : [t.x, t.y], z = svLasing(u), g = z && svStrip(z), d = g ? [g.dx, g.dy, 0] : [u.fx, u.fy, 0]; svHits.push({ P: [x, y, chest(t) * .6], d, t: env.NOW, sc: 1.25, T: Vfx.SV.hitTime, sh: svFrags(4, 1.2) }); }
+function svW(u, name, e) { const s = state(u); svLog(name); if (name === 'servowhit') return svWHurt(u, e);
+  if (name === 'servowstop' && env.ZONES) for (const z of env.ZONES) if (z.k === 'servotar' && svOwn(z, u) && Math.hypot(z.fx - e.x, z.fy - e.y) < 40) { svStrip(z).stop = e.n; z.d = Math.min(z.d, e.d); } }
+/* sparks in the air and lights going out, every picture */
+function svWAfter() { const dt = env.FDT || 0; for (let i = svBits.length - 1; i >= 0; i--) { const q = svBits[i]; q.t += dt; if (q.t >= q.life) { svBits[i] = svBits[svBits.length - 1]; svBits.pop(); continue; } q.vz -= 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < 6) { q.z = 6; q.vz *= -.35; } const k = q.t / q.life;
+    VX.servo('shard', { x: q.x, y: q.y, z: q.z, dx: q.vx, dy: q.vy, dz: q.vz, k: k * .8, len: Vfx.SV.W.sparkLen * q.s * (1 - .5 * k), wide: 5 * q.s * (1 - k), bright: 1.3 }); }
+  for (let i = svGlows.length - 1; i >= 0; i--) { const q = svGlows[i], k = (env.NOW - q.t) / q.life; if (k >= 1) { svGlows.splice(i, 1); continue; } env.light({ x: q.x, y: q.y, z: q.z, r: q.r, color: q.c, power: q.p * (1 - k) * (1 - k) }); } }
 /* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
 const svPend = [], svSlugs = new Map(), svHits = [];
 let svLights = [];
@@ -238,4 +205,4 @@ function svAfter() { const X = Vfx.SV; svWAfter();
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
 function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill(l.c || '#55f5ff', l.a * a); } }
 
-return { svField, svLog, stub, svWBall, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svWHit, svFire, svEndQ, svEnd, svW }; };
+return { svTar, svLog, stub, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svFire, svEndQ, svEnd, svW }; };

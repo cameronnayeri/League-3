@@ -256,7 +256,7 @@ function World(mapSettings, opt = {}) {
   function jump(u, where, d, h, end, arc) { u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc }; }
   const busy = u => u.dash || u.cast || u.leap || u.knock;
   function spell(u, c) { const k = c.k, K = k.toUpperCase(); if (!u.rank[k]) return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` }); const again = w.again(u, k) > 0; const own = hook(u).own, gap = !again ? 0 : hook(u).gap ? hook(u).gap(u, k) : 0; if (gap > 0) { if (gap < .4) u.sbuf = c; else emit('no', { u, s: 'Not yet' }); return; }
-    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u)) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
+    if (u.cd[k] > 0 && !again) { if (u.cd[k] < .3) { u.sbuf = c; return; } return emit('no', { u, s: `${K} is not ready` }); } if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) { u.sbuf = c; return; } { const N = w.need(u, k); if (N) { if (!CL) emit('no', { u, s: N }); return; } } stopAttack(u); u.recall = 0; if (KIT[u.key][k](u, c) === false) return; if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k); emit('spell', { u, s: k }); }
   function stopAttack(u, said) { if (u.wind) { u.wind = null; u.atk = 0; if (said) emit('cancel', { u }); } }
 
   /* ---------- summoner spells on D and F ---------- */
@@ -310,7 +310,7 @@ function World(mapSettings, opt = {}) {
     if (u.qT > 0 && u.qT <= TICK) spent(u, 'q'); else if (u.qT > 0) { u.qT -= TICK; if (u.qG > 0 && (u.qG -= TICK) <= 0) { u.qG = 0; if (u.sbuf && !busy(u) && !(u.stun > 0)) next(u); } }
     if (u.inv > 0) u.inv -= TICK; if (u.stT > 0 && (u.stT -= TICK) <= 0) { u.stT = 0; if (hook(u).done) hook(u).done(u); } if (hook(u).tick) hook(u).tick(u); { const s = hook(u).size ? hook(u).size(u) : 1; if (s !== u.sz) { u.sz = s; u.r = u.def.body * s; } }
     /* an ability pressed a moment before it was ready goes off as soon as it is */
-    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0)) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
+    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) { const k = u.sbuf.k, more = w.again(u, k) > 0; if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u); }
     if (u.recall > 0 && (u.recall -= TICK) <= 0) if (CL) u.recall = .01; else { u.recall = 0; const p = M['pad' + u.team]; emit('home', { u, from: { x: u.x, y: u.y } }); u.x = u.px = p.x; u.y = u.py = p.y; u.order = null; u.path = null; return; }
     if (u.port) { const P = u.port; if (u.stun > 0 || u.up > 0 || u.knock) stopPort(u, 1); else { if (!P.to.dead && !P.to.gone && P.to.x != null) { P.x = P.to.x; P.y = P.to.y; } if ((P.t -= TICK) <= 0) { if (CL) P.t = .01; else { stopPort(u); const q = nearFree(n, P.x, P.y), from = { x: u.x, y: u.y }; Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, order: null, path: null }); emit('portin', { u, from }); return; } } } }
     if (held(u)) return;

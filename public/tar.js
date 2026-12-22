@@ -1,8 +1,10 @@
 /* Melted street: thick, nearly black liquid with a raised lip. A material for ground.js, not an ability: nothing in here knows who made it, or when.
-   One shader, three treatments (LOOKS), every number a slider in the test bench (Workshop, Ground surfaces).
+   One shader, a look is a set of numbers (LOOKS: W is the one abilities use, A, B and C are the study it came from), every number a slider in the test bench (Workshop, Ground surfaces).
 
    const tar = Tar.make(Ground.of(R)); tar.look('A');          // while loading
-   every picture: tar.strip({ x, y, dx, dy, len: 600, wide: 220, age, seed })
+   every picture: tar.strip({ x, y, dx, dy, len: 600, wide: 220, age, seed })          // it is simply there
+   or, melted by something that runs along it: speed (units a second), left (seconds until it is gone), stop (how far it got, if it was stopped). Each spot then goes from
+   white hot to blue to black by its own age. Something falling in: cx, cy (along the strip, off its middle) and ca, seconds since then
 
    How it is made: the outline is a distance, the thickness follows from the distance (lip, basin, folds), the way it faces follows from the thickness,
    and everything that shines (sky, houses, glints, lights) only looks at the way it faces. So they always agree. */
@@ -12,15 +14,18 @@ const N = 7, M = 11; // tongues, droplets
 export const DIALS = {
   big: ['Shape: large lobes (units)', 0, 80, 1], mid: ['Shape: medium waves', 0, 40, 1], tongue: ['Shape: tongues', 0, 60, 1], drops: ['Shape: droplets', 0, 2, .05],
   bead: ['Edge bead: how high', 0, 6, .1], rim: ['Lip: how wide', 4, 80, 1], rimH: ['Lip: how high', 0, 40, .5], level: ['Lip: basin level beside it', 0, 1, .02], fold: ['Folds near the edge', 0, 4, .05], broad: ['Broad swells inside', 0, 30, .5],
-  ink: ['Ink: how light', 0, 4, .05], sky: ['Sky: brightness', 0, 3, .05], walls: ['Houses: brightness', 0, 1, .01], lamps: ['Windows: brightness', 0, 1, .01], tall: ['Houses: units that fit in', 100, 900, 10], soft: ['Reflection: blur', 0, 5, .1], edge: ['Reflection: how soft its edges are', .02, .5, .01], rag: ['Reflection: how torn its edges are', 0, 1, .02], bend: ['Reflection: how much the surface bends it', 0, 3, .05], patch: ['Reflection: dull patches', 0, 1, .02],
+  stain: ['Shape: dark wet street out to the true edge', 0, 1, .02], heat: ['Melting: brightness', 0, 3, .05], boil: ['Melting: how rough the surface is', 0, 20, .5], splash: ['Something falls in: waves', 0, 20, .5], ink: ['Ink: how light', 0, 4, .05], sky: ['Sky: brightness', 0, 3, .05], walls: ['Houses: brightness', 0, 1, .01], lamps: ['Windows: brightness', 0, 1, .01], tall: ['Houses: units that fit in', 100, 900, 10], soft: ['Reflection: blur', 0, 5, .1], edge: ['Reflection: how soft its edges are', .02, .5, .01], rag: ['Reflection: how torn its edges are', 0, 1, .02], bend: ['Reflection: how much the surface bends it', 0, 3, .05], patch: ['Reflection: dull patches', 0, 1, .02],
   lipLight: ['Lights: on the lip', 0, 3, .05], glint: ['Glints: strength', 0, 4, .05], thin: ['Glints: how thin', 0, 1, .01], gaps: ['Glints: how broken', 0, 1, .01], streak: ['Glints: long streaks inside', 0, 3, .05], sheen: ['Soft shine on the lip', 0, 2, .05], light: ['Lights: sharp glints', 0, 6, .1], lightSoft: ['Lights: soft shine', 0, 3, .05], flat: ['Flat tones instead of smooth ones', 0, 1, .05] };
 export const LOOKS = {
-  A: { name: 'Heavy tar', bead: 2.6, lipLight: 1, big: 40, mid: 10, tongue: 40, drops: 1, rim: 40, rimH: 15, level: .3, fold: 1.1, broad: 7, ink: 1, sky: .6, walls: .05, lamps: .025, tall: 520, soft: 3, edge: .22, rag: .55, bend: 1, patch: .7, streak: .6, glint: 2.2, thin: .72, gaps: .45, sheen: .35, light: 2.6, lightSoft: .35, flat: 0 },
-  B: { name: 'Glossy melted asphalt', bead: 1.8, lipLight: 1.2, big: 34, mid: 7, tongue: 30, drops: .7, rim: 24, rimH: 9, level: .5, fold: .45, broad: 11, ink: 1.2, sky: 1.45, walls: .05, lamps: .05, tall: 430, soft: 1.8, edge: .12, rag: .35, bend: 1.7, patch: .3, streak: 1.2, glint: 1.7, thin: .6, gaps: .4, sheen: .5, light: 2.4, lightSoft: .8, flat: 0 },
-  C: { name: 'Stylized viscous liquid', bead: 2.4, lipLight: 1.4, big: 46, mid: 4, tongue: 46, drops: 1.3, rim: 32, rimH: 14, level: .3, fold: 0, broad: 9, ink: 1.4, sky: .85, walls: 0, lamps: 0, tall: 500, soft: 3.4, edge: .03, rag: .3, bend: 1.2, patch: 0, streak: 1, glint: 2.4, thin: .5, gaps: .3, sheen: .6, light: 3.2, lightSoft: .5, flat: 1 } };
+  /* mostly B's torn reflections, C's deep blacks and clean highlights, A's thick lip and folds */
+  W: { name: 'Meltdown', stain: .42, heat: 1, boil: 7, splash: 9, bead: 2.4, lipLight: 1.3, big: 25, mid: 13, tongue: 34, drops: 1.1, rim: 30, rimH: 12, level: .36, fold: .55, broad: 9, ink: .9, sky: 1.15, walls: .025, lamps: .03, tall: 470, soft: 2.4, edge: .06, rag: .42, bend: 1.5, patch: .25, streak: 1.05, glint: 2.2, thin: .62, gaps: .4, sheen: .5, light: 2.8, lightSoft: .6, flat: .45 },
+  A: { stain: 0, heat: 1, boil: 6, splash: 9, name: 'Heavy tar', bead: 2.6, lipLight: 1, big: 40, mid: 10, tongue: 40, drops: 1, rim: 40, rimH: 15, level: .3, fold: 1.1, broad: 7, ink: 1, sky: .6, walls: .05, lamps: .025, tall: 520, soft: 3, edge: .22, rag: .55, bend: 1, patch: .7, streak: .6, glint: 2.2, thin: .72, gaps: .45, sheen: .35, light: 2.6, lightSoft: .35, flat: 0 },
+  B: { stain: 0, heat: 1, boil: 6, splash: 9, name: 'Glossy melted asphalt', bead: 1.8, lipLight: 1.2, big: 34, mid: 7, tongue: 30, drops: .7, rim: 24, rimH: 9, level: .5, fold: .45, broad: 11, ink: 1.2, sky: 1.45, walls: .05, lamps: .05, tall: 430, soft: 1.8, edge: .12, rag: .35, bend: 1.7, patch: .3, streak: 1.2, glint: 1.7, thin: .6, gaps: .4, sheen: .5, light: 2.4, lightSoft: .8, flat: 0 },
+  C: { stain: 0, heat: 1, boil: 6, splash: 9, name: 'Stylized viscous liquid', bead: 2.4, lipLight: 1.4, big: 46, mid: 4, tongue: 46, drops: 1.3, rim: 32, rimH: 14, level: .3, fold: 0, broad: 9, ink: 1.4, sky: .85, walls: 0, lamps: 0, tall: 500, soft: 3.4, edge: .03, rag: .3, bend: 1.2, patch: 0, streak: 1, glint: 2.4, thin: .5, gaps: .3, sheen: .6, light: 3.2, lightSoft: .5, flat: 1 } };
 const KEYS = Object.keys(DIALS);
 
 const HEAD = `${KEYS.map(k => `uniform float t_${k};`).join(' ')}
+float born, gone; vec2 fell; // of this spot: seconds since it melted, and how far the whole strip is on its way out, 0 to 1. Where something fell in, from the middle
 vec4 tongueAt[${N}]; vec4 tongueTo[${N}]; vec4 dropAt[${M}]; // from, how thick there and at its end; droplets: place, half its size along x and y
 float wob(vec2 p, float s) { return noise(p, s) * 2.0 - 1.0; }
 float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; } // two shapes that flow into each other
@@ -39,12 +44,16 @@ float shape(vec2 p) { float hx = strip.len * 0.5; vec2 r = reach(p.x); float up 
   d += t_mid * wob(p / 58.0, strip.seed + 6.0) * smoothstep(0.42, 0.7, noise(p / 150.0, strip.seed + 7.0)); // waves only here and there
   for (int i = 0; i < ${N}; i++) { vec2 a = tongueAt[i].xy, b = tongueTo[i].xy, ab = b - a; float k = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0); k = k * k * (3.0 - 2.0 * k) * 0.35 + k * 0.65; float own = length(p - a - ab * k) - mix(tongueAt[i].z, tongueTo[i].z, sqrt(k)); d = melt(d, max(own, min(d, -14.0)), 26.0); } // it only adds at the edge: deep inside, the pool stays as it was
   for (int i = 0; i < ${M}; i++) { vec2 e = max(dropAt[i].zw, vec2(0.01)), v = p - dropAt[i].xy; d = melt(d, (length(v / e) - 1.0) * min(e.x, e.y), 5.0); }
+  if (p_speed > 0.0) { float x = p.x + hx, front = min(strip.age * p_speed, p_stop), a = strip.age - x / p_speed, w = clamp(a / 0.13, 0.0, 1.0); // only as far as it is melted. A fresh spot starts narrow and pushes the street aside, a little too far, then settles
+    d += (1.0 - w * (2.0 - w)) * strip.wide * 0.24 - 5.0 * exp(-pow((a - 0.13) / 0.05, 2.0)); if (front < strip.len - 1.0 || p_stop < strip.len - 1.0) d = -melt(-d, front - x - p.y * p.y * 0.0016 + 5.0 * wob(p / 24.0, strip.seed + 9.0), 22.0); }
   return d; }
 /* how thick it is, from how far inside: it swells up at once at the edge, stands as a lip, then sinks into the basin. lip: how wide the lip is there */
 float lipAt(vec2 p) { vec2 r = reach(p.x); return min((r.x + r.y) * 0.33, t_rim * mix(0.45, 1.5, noise(p / 95.0, strip.seed + 11.0)) * mix(0.75, 1.2, smoothstep(-0.4, 0.4, p.y / strip.wide))); } // never so wide that two lips meet in a narrow place
 float thick(float d, vec2 p, float lip) { float t = max(-d, 0.0), a = lip * 0.36, rise = min(t / a, 1.0), h = t_rimH * (t < a ? sqrt(max(0.0, 1.0 - (1.0 - rise) * (1.0 - rise))) : mix(1.0, t_level, smoothstep(a, lip, t)));
   h += t_bead * exp(-pow((t - 5.0) / 3.2, 2.0)); // the skin pulled tight along the edge: where the thin glints sit
-  float in1 = smoothstep(lip * 0.7, lip + 26.0, t); h += t_broad * wob(p / vec2(170.0, 105.0), strip.seed + 13.0) * in1;
+  float in1 = smoothstep(lip * 0.7, lip + 26.0, t); h += t_broad * wob(p / vec2(170.0, 105.0) + time * vec2(0.035, 0.022), strip.seed + 13.0) * in1; // it never quite stops moving
+  if (born < 0.42) h += (1.0 - smoothstep(0.12, 0.42, born)) * t_boil * wob(p / 25.0 + time * vec2(1.3, -0.9), strip.seed + 19.0) * smoothstep(0.0, 14.0, t);
+  if (p_ca >= 0.0) { float r = length((p - fell) * vec2(0.8, 1.0)) - 24.0, run = p_ca * 330.0; h += t_splash * exp(-p_ca * 3.4) * sin((r - run) * 0.115) * exp(-pow((r - run * 0.75) / (26.0 + run * 0.3), 2.0)) * smoothstep(0.0, 10.0, t); }
   if (t_fold > 0.0) h += t_fold * sin((t + 13.0 * wob(p / 42.0, strip.seed + 15.0)) * 0.36) * smoothstep(0.0, a * 1.5, t) * exp(-max(t - a, 0.0) / (lip * 0.8)) * smoothstep(0.4, 0.75, noise(p / 80.0, strip.seed + 17.0)) * 1.5; // folds run along the edge and die out toward the middle
   return h; }
 float step2(float lo, float hi, float v) { float m = (lo + hi) * 0.5, w = clamp(fwidth(v), 0.0001, (hi - lo) * 1.5 + 0.02); return mix(smoothstep(lo, hi, v), smoothstep(m - w, m + w, v), t_flat); } // smooth, or one hard edge when tones are flat
@@ -52,11 +61,17 @@ float step2(float lo, float hi, float v) { float m = (lo + hi) * 0.5, w = clamp(
 float glintOf(vec3 n, vec3 h) { float k = dot(n, normalize(h)); return step2(mix(0.955, 0.991, t_thin), mix(0.985, 0.9985, t_thin), k); }`;
 
 const LOOK = `vec2 p = uv - vec2(strip.len * 0.5, 0.0); if (max(abs(p.x) - strip.len * 0.5, abs(p.y) - strip.wide * 0.5) > uPad2) { s.alpha = 0.0; return; }
+  born = p_speed > 0.0 ? strip.age - uv.x / p_speed : 9.0; gone = p_speed > 0.0 ? clamp(1.0 - p_left / 0.25, 0.0, 1.0) : 0.0; fell = vec2(p_cx - strip.len * 0.5, p_cy);
   prepare(); float px = max(length(dFdx(uv)), length(dFdy(uv))), e = clamp(px, 1.0, 4.0), d = shape(p); // from far away the slopes are taken over a whole pixel, or the glints would sparkle
   vec2 gd = vec2(shape(p + vec2(e, 0.0)) - d, shape(p + vec2(0.0, e)) - d) / e; // which way is out
   mat2 toWorld = mat2(strip.dir, vec2(-strip.dir.y, strip.dir.x)); vec2 out2 = toWorld * gd;
   float body = coverage(d, 0.0), under = (1.0 - smoothstep(0.0, 8.0, d)) * smoothstep(0.1, 0.9, -out2.y) * 0.55; // a dark line where the near side meets the street
-  s.alpha = max(body, under); s.base = vec3(0.0); if (s.alpha < 0.004) return;
+  if (gone > 0.0) { float eat = 0.65 * noise(at / 40.0, 41.0) + 0.35 * noise(at / 13.0, 43.0); body *= smoothstep(gone * 1.3 - 0.3, gone * 1.3, eat); under *= 1.0 - gone; } // it sinks back into the street in patches
+  /* the true edge of the ability: the street is dark and wet up to there, fading in, so the tar's own shape can wander */
+  float box = boxShape(p, vec2(strip.len, strip.wide) * 0.5, 34.0) + 7.0 * wob(at / 34.0, 45.0), wet = 0.0; if (t_stain > 0.0 && p_speed > 0.0) wet = (1.0 - smoothstep(-13.0, 5.0, box)) * t_stain * smoothstep(0.03, 0.2, born) * (uv.x < p_stop ? 1.0 : 0.0) * (1.0 - gone);
+  s.alpha = max(max(body, under), wet); s.base = vec3(0.0); float hot = born < 0.4 && born > 0.0 ? 1.0 - smoothstep(0.08, 0.36, born) : 0.0;
+  if (hot > 0.0 && d > 0.0 && d < 40.0) s.glow = vec3(0.05, 0.42, 1.0) * hot * exp(-d / 9.0) * 0.55 * t_heat; // the street beside it lights up
+  if (max(body, under) < 0.004) return;
   float lip = lipAt(p), h = thick(d, p, lip); vec2 slope = vec2(thick(d + gd.x * e, p + vec2(e, 0.0), lip) - h, thick(d + gd.y * e, p + vec2(0.0, e), lip) - h) / e; slope = toWorld * slope; slope *= min(1.0, 1.6 / max(length(slope), 0.001));
   vec3 n = normalize(vec3(-slope, 1.0)), here = vec3(at, vWorld.z); float t = max(-d, 0.0), basin = smoothstep(lip * 0.45, lip * 1.15, t);
 
@@ -75,11 +90,20 @@ const LOOK = `vec2 p = uv - vec2(strip.len * 0.5, 0.0); if (max(abs(p.x) - strip
   c += (vec3(0.62, 0.8, 1.0) * g1 + vec3(1.0, 0.72, 0.42) * g2 * 0.6) * broken * t_glint * keep * 0.55;
   /* and long thin streaks on the broad swells, where the pool tips just a little toward the sky. Only in a few places */
   vec2 swell = vec2(wob((p + vec2(4.0, 0.0)) / vec2(150.0, 62.0), strip.seed + 33.0) - wob((p - vec2(4.0, 0.0)) / vec2(150.0, 62.0), strip.seed + 33.0), wob((p + vec2(0.0, 4.0)) / vec2(150.0, 62.0), strip.seed + 33.0) - wob((p - vec2(0.0, 4.0)) / vec2(150.0, 62.0), strip.seed + 33.0)); swell = toWorld * swell; // a swell of its own: the outline's middle line would make them dead straight
-  float across = dot(swell, vec2(0.25, 0.97)) - 0.03, along = dot(swell, vec2(0.97, -0.25)), wide = 0.007 + 0.5 * fwidth(across), whole = (1.0 - smoothstep(0.02, 0.06, fwidth(across))) * smoothstep(0.2, 0.7, -dFdy(across) / (fwidth(across) + 1e-6)); /* one side of a swell only, or it would close into a ring */ c += vec3(0.6, 0.82, 1.0) * step2(0.25, 0.9, exp(-across * across / (wide * wide)) * exp(-along * along / 0.003)) * whole * smoothstep(lip * 1.1, lip * 1.1 + 25.0, t) * step2(0.5, 0.72, noise(at / vec2(120.0, 60.0), 31.0)) * basin * t_streak * 0.5;
+  float across = dot(swell, vec2(0.25, 0.97)) - 0.03, along = dot(swell, vec2(0.97, -0.25)), wide = 0.007 + 0.5 * fwidth(across), whole = (1.0 - smoothstep(0.02, 0.06, fwidth(across))) * smoothstep(0.2, 0.7, -dFdy(across) / (fwidth(across) + 1e-6)); /* one side of a swell only, or it would close into a ring */ c += vec3(0.6, 0.82, 1.0) * step2(0.25, 0.9, exp(-across * across / (wide * wide)) * exp(-along * along / 0.003)) * whole * smoothstep(lip * 1.1, lip * 1.1 + 25.0, t) * step2(0.5, 0.72, noise(at / vec2(120.0, 60.0), 31.0)) * basin * t_streak * 0.5 * (p_speed > 0.0 ? 0.55 + 0.45 * sin(time * 1.1 + at.x * 0.021) : 1.0);
   if (lMany > 0) { c += lightAt(here, normalize(vec3(-slope * 1.4, 1.0))) * (1.0 - basin * 0.92) * t_lipLight * 0.045 * step2(0.15, 0.6, length(slope)); vec3 sharp = lightShine(here, n, 110.0) * mix(0.25, 1.0, broken) * t_light + lightShine(here, normalize(vec3(-calm, 1.0)), 9.0) * t_lightSoft * 0.12 * mix(0.4, 1.0, dull); float m = max(sharp.r, max(sharp.g, sharp.b)); sharp *= mix(1.0, m > 0.12 ? 0.75 / max(m, 0.75) + 0.25 : 0.35, t_flat); c += sharp + vec3(smoothstep(0.7, 1.6, m)) * 0.5; } // the brightest spots go white
-  s.glow = c * body;`;
+  if (p_speed > 0.0) { c = mix(c, c * 0.35 + 0.002, gone); // the gloss goes first
+    if (born < 0.4) { /* melting: white where the laser is, then blue and rough, then the black closes over it from the edges */
+      vec2 fl = uv / vec2(46.0, 24.0); fl += 0.9 * vec2(wob(at / 38.0 + time * 0.9, 55.0), wob(at / 38.0 - time * 0.8, 57.0)); float m = 1.0 - abs(noise(fl, 51.0) * 2.0 - 1.0); m = m * 0.8 + 0.2 * noise(fl * 2.7, 53.0); float blue = 1.0 - smoothstep(0.1 + 0.12 * m, 0.24 + 0.12 * m, born + 0.05 * (1.0 - smoothstep(0.0, 22.0, t))), white = 1.0 - smoothstep(0.025, 0.075, born);
+      c = mix(c * smoothstep(0.1, 0.34, born), vec3(0.012, 0.17, 0.62) * (0.12 + 1.3 * m * m) + vec3(0.2, 0.75, 1.0) * pow(m, 9.0) * 1.9, blue * min(1.0, t_heat)) * mix(1.0, t_heat, blue) + vec3(0.85, 0.97, 1.0) * white * 1.6 * t_heat; }
+    if (p_ca >= 0.0) { /* a short discharge through the tar, and a glance of light where it fell in */
+      float r = length(p - fell), g = exp(-p_ca * 9.0), vein = 1.0 - smoothstep(0.0, 0.05 + r * 0.00012, abs(noise(at / 44.0 + floor(p_ca * 24.0) * 3.7, 61.0) - 0.5));
+      c += (vec3(0.2, 0.85, 1.0) * vein * (1.0 - smoothstep(30.0, 60.0 + 520.0 * min(p_ca * 5.0, 0.32), r)) * 1.5 + vec3(0.5, 0.9, 1.0) * exp(-r * r / 1500.0) * 0.8) * g; } }
+  s.glow = s.glow * (1.0 - body) + c * body;`;
 
 export function make(G) {
-  const uniforms = { uPad2: { value: 60 } }; for (const k of KEYS) uniforms['t_' + k] = { value: LOOKS.A[k] };
-  const face = G.surface({ name: 'tar', fronts: true, pad: 60, uniforms, head: 'uniform float uPad2;\n' + HEAD, surface: LOOK });
+  const uniforms = { uPad2: { value: 60 } }; for (const k of KEYS) uniforms['t_' + k] = { value: LOOKS.W[k] };
+  const face = G.surface({ name: 'tar', fronts: true, pad: 60, uniforms, params: { speed: 0, left: 9, stop: 1e5, cx: 0, cy: 0, ca: -1 }, head: 'uniform float uPad2;\n' + HEAD, surface: LOOK });
   return { strip: face.strip, drop: face.drop, face, set(k, v) { uniforms['t_' + k].value = v; }, get: k => uniforms['t_' + k].value, look(q) { for (const k of KEYS) uniforms['t_' + k].value = LOOKS[q][k]; } }; }
+
+window.Tar = { make, LOOKS, DIALS }; // for the files that are not modules

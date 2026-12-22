@@ -1,7 +1,7 @@
 /* A test bench for ground.js: Workshop, Champions, Ground surfaces. Loaded only when that is opened, no match uses it.
    It shows what a surface can do, not what any ability looks like. */
 import * as Tar from './tar.js';
-const VIEWS = [[0, 'Flat'], [1, 'Pooled edge'], [2, 'Normals'], [3, 'Reflective'], ['A', 'Tar A'], ['B', 'Tar B'], ['C', 'Tar C']], LAYOUTS = [['one', 'One'], ['lap', 'Three overlapping'], ['four', 'All four views'], ['many', 'Twenty four']];
+const VIEWS = [[0, 'Flat'], [1, 'Pooled edge'], [2, 'Normals'], [3, 'Reflective'], ['W', 'Tar W'], ['A', 'Tar A'], ['B', 'Tar B'], ['C', 'Tar C']], LAYOUTS = [['one', 'One'], ['lap', 'Three overlapping'], ['four', 'All four views'], ['many', 'Twenty four']];
 const FIRST = { view: 3, layout: 'one', len: 600, wide: 220, turn: 0, edge: 34, edgeSize: 95, soft: 5, ripple: 3, bump: 240, flow: .12, mirror: .5, tall: 300, blur: .5, walls: .5, lamps: .6, sky: .12, shine: .8, heat: 0, speed: 0, seed: 1 };
 const DIALS = [['len', 'Length', 50, 1500, 10], ['wide', 'Width', 20, 600, 5], ['turn', 'Direction (degrees)', -180, 180, 1], ['seed', 'Seed', 1, 50, 1],
   ['edge', 'Edge: how deep it is worn', 0, 100, 1], ['edgeSize', 'Edge: size of the bays', 20, 300, 5], ['soft', 'Edge: softness', 0, 60, 1],

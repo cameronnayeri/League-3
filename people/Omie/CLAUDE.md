@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo's W is new, Meltdown: a laser drawn straight away from him while he drives. It hits everyone it passes once and leaves tar that slows for 2 s. Electric shot is gone. An ability can say tied() in champs.js: his other keys wait for his arm, he keeps moving
 - 2026-12-22: Three looks for melted street in the test bench, Tar A, B and C (public/tar.js), a study for Servo's new W. Nothing in the game uses it yet
 - 2026-12-22: Lamp light really lies under surfaces and range rings now. Yesterday's try put it on top of them
 - 2026-12-21: Effects can cast light on the street, houses and champions near them: env.light({ x, y, z, r, color, power }), up to 8 at once, see people/Omie/GROUND.md. Nothing uses it yet but the test bench in the Workshop

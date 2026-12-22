@@ -158,7 +158,15 @@ function kick(o = {}) { const a = A.make('k'), dt = o.dt || 1 / 240, rows = [];
     A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt, lit: 6, sen: 0, t }, dt); if (t > .5) { const e = A.wrapA(a.aimY - want); if (set == null && Math.abs(e) < 2 * RAD) set = t - .5; if (set != null) over = Math.max(over, Math.abs(e)); } }
   ok(set != null && set < .3 && over < 6 * RAD, `switching targets 90 degrees: on it in ${set && Math.round(set * 1000)} ms, with a settle of at most ${(over / RAD).toFixed(1)} degrees`); }
 
-/* W: the arm draws back while it charges, then kicks on release, with no jump, and settles */
+/* W, Meltdown: the arm goes from any pose into the draw, the barrel's line stays on the moving spot, also while he drives, and leaving it is smooth */
+for (const [name, face, vx, vy] of [['standing', 0, 0, 0], ['driving sideways, turned away', 2.8, 0, 330], ['driving at it', -1.2, 330, 0]]) for (const dt of [1 / 30, 1 / 60, 1 / 144]) { const a = A.make('d' + name), L = A.LIM; let off = 0, jump = 0, prev = null, inside = true, near = 0, far = 0;
+  for (let i = 0; i * dt < 1.6; i++) { const t = i * dt, tw = t - .6, ts = tw - .15, x = Math.max(0, tw) * vx, y = Math.max(0, tw) * vy; let act = null; const f = Math.min(600, Math.max(0, ts) * 2400), o0 = [.15 * vx + 90, .15 * vy];
+    if (tw >= 0 && ts < .25) act = { k: 'w', id: 'w1', hz: 1.15 / .15, c: ts < 0 ? [x + 90, y, 0] : [o0[0] + f, o0[1], 0], fire: ts >= 0 ? 1 : 0, t: Math.max(0, ts) };
+    const o = A.step(a, { x, y, z: 0, face, tgt: null, lit: 3, sen: 0, act, t }, dt), r = o.rig, q = a.q; for (const k of ['sh', 'el', 'wr']) if (q[k] < L[k][0] - .2 || q[k] > L[k][1] + .2) inside = false;
+    if (act && act.fire && ts > .02) { const v = act.c.map((c, j) => c - r.ring[j]), n = Math.hypot(...v); off = Math.max(off, Math.acos(Math.min(1, v.reduce((s, c, j) => s + c * r.dir[j], 0) / n)) / RAD); if (ts < .06) near = -Math.asin(r.dir[2]) / RAD; far = -Math.asin(r.dir[2]) / RAD; }
+    if (prev) jump = Math.max(jump, Math.hypot(...r.muzzle.map((m, j) => m - prev[j])) / dt); prev = r.muzzle.slice(); }
+  ok(off < 5 && near > 35 && far < 25 && inside && jump < 6500, `W ${name}, ${Math.round(1 / dt)} pictures a second: the barrel points at the spot within ${off.toFixed(1)} degrees, from ${near.toFixed(0)} down up to ${far.toFixed(0)}, at most ${jump.toFixed(0)} units a second`); }
+/* the kick of W when the laser shuts off (the charge is only used by tests of the kick now) */
 { const a = A.make('w'), dt = 1 / 60; let prev = null, jump = 0, back = 0, after = 0;
   for (let i = 0; i < 120; i++) { const t = i * dt; if (i === 30) A.charge(a, .35, t); if (i === 51) A.release(a, t);
     A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: [600, 0, 95], lit: 3, sen: 0, t }, dt); const r = Math.hypot(...a.r);
