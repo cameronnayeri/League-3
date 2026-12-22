@@ -71,11 +71,6 @@ ok(k0.peak > 10 && Math.abs(k6.peak - k0.peak) < .4 * k0.peak, `at 0 emitters (1
   A.fire(a, { ap: 0, t: { id: 1 }, mode: 'bolt' }, 1); const o = A.step(a, { x: 5000, y: 5000, z: 0, face: 0, tgt: null, lit: 0, sen: 0, t: 1.1 }, 1 / 60);
   ok(Math.hypot(...a.r) < 1e-9 && Math.hypot(...a.vel) < 1e-9 && dist(o.rig.muzzle, A.rigOf({ ...a.q }, 5000, 5000, 0).muzzle) < 1e-6 && a.c === 0, 'after a jump of 5000 units there is no kick, speed or combat left over'); }
 
-/* 9. E: the arm is straight out at 320 and turns with the sweep */
-{ const a = A.make('e'); A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: null, lit: 0, sen: 0, t: 0 }, 1 / 60); let r = 0;
-  for (let i = 0; i < 24; i++) { const g = i / 24 * Math.PI * 2, o = A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: null, lit: 0, sen: 0, sweep: { g }, t: i / 60 }, 1 / 60); r = Math.max(r, Math.abs(Math.hypot(o.rig.muzzle[0], o.rig.muzzle[1]) - 320)); }
-  ok(r < .01, `E: the muzzle stays 320 from the middle through the whole turn (off by at most ${r.toFixed(3)})`); }
-
 /* 10. the held muzzle: driving toward the target in a fight, the muzzle moves much less than the chassis */
 { const a = A.make('s'), dt = 1 / 120; let t = 0, x = 0; for (; t < 2; t += dt) A.step(a, { x, y: 0, z: 0, face: -Math.PI / 2, tgt: [700, 0, 95], lit: 6, sen: 0, t }, dt);
   const m0 = A.step(a, { x, y: 0, z: 0, face: -Math.PI / 2, tgt: [700, 0, 95], lit: 6, sen: 0, t }, 0).rig.muzzle.slice();
@@ -139,14 +134,20 @@ function kick(o = {}) { const a = A.make('k'), dt = o.dt || 1 / 240, rows = [];
 { const s = [1 / 30, 1 / 60, 1 / 120].map(dt => kick({ dt, at: [.5, .9] })); let d = 0;
   for (const ms of [1, 2, 3, 6, 9, 13, 15, 21].map(k => k * 1000 / 30)) d = Math.max(d, ...s.map(k => Math.abs(k.at(ms) - s[2].at(ms))));
   ok(d < 1.5, `the same kick at 30, 60 and 120 pictures a second, apart by at most ${d.toFixed(2)}`); }
-/* E: the wind up unfolds into the exact start of the sweep, and leaving it carries on smoothly */
-{ const a = A.make('e'), dt = 1 / 60, g0 = 1.1, d = .2, T = .4; let prev = null, jump = 0, atStart = null, first = null;
-  for (let i = 0; i < 120; i++) { const t = i * dt, tw = t - .3, ts = tw - d; const windE = tw >= 0 && ts < 0 ? { g: g0, k: tw / d } : null, sweep = ts >= 0 && ts < T ? { g: g0 + Math.PI * 2 * ts / T } : null;
-    const o = A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: t < .3 || ts >= T ? [500, 300, 95] : null, lit: 6, sen: 0, windE, sweep, t }, dt), m = o.rig.muzzle;
-    if (windE && windE.k > 1 - dt / d - 1e-9) atStart = m.slice(); if (sweep && !first) first = m.slice();
-    if (prev && !(sweep && prev.s)) { const st = dist(m, prev.m); if (!(sweep && !prev.s)) jump = Math.max(jump, st); } prev = { m: m.slice(), s: !!sweep }; }
-  ok(atStart && first && dist(atStart, first) < 60, `the wind up ends where the sweep begins (the last frames ${atStart && dist(atStart, first).toFixed(1)} units apart, one frame of the sweep's turn)`);
-  ok(jump < 85, `into and out of E the muzzle never moves faster than the sweep itself (83 units a frame): biggest step ${jump.toFixed(1)}`); }
+/* E, the paddle: from any facing, at any picture rate, with or without a target, the head is on the rules' line all through the swing, at full reach, never in the street, and nothing jumps on the way in or out */
+require('../public/champs.js');
+const swingRun = ({ face = 0, side = 1, dt = 1 / 60, W = .15, T = .1, arc = 35, tgt = null, before = null, after = null, cut = 9 }) => { const a = A.make('e'), L = A.LIM, g = .7, half = arc * RAD / 2, R = { line: 0, reach: 1e9, low: 1e9, jump: 0, inside: true, over: 0, end: null, back: 0 }; let prev = null, t = 0;
+  for (; t < 2; t += dt) { const tw = t - .8, x = 0, y = 0; let act = null; if (before) act = before(tw); if (tw >= 0 && tw < Math.min(W + T, cut)) act = { k: 'e', id: 'e1', g, s: side, half, W, A: T, t: tw, hz: { yaw: 1.15 / W, sh: 1.7 / W, el: 1.7 / W, wr: 1.7 / W, up: 1 / W, fo: 1 / W }, out: { yaw: 2.8, sh: 3.7, el: 3.3, wr: 4, up: 4, fo: 4 } }; else if (after && tw >= W + T) act = after(tw - W - T);
+    const o = A.step(a, { x, y, z: 0, face, tgt, lit: 3, sen: 0, act, t }, dt), r = o.rig, q = a.q, Y = Math.atan2(-r.muzzle[0], r.muzzle[1]), m = r.muzzle; for (const k of ['sh', 'el', 'wr']) if (q[k] < L[k][0] - .25 || q[k] > L[k][1] + .25) R.inside = false;
+    if (tw >= W && tw < W + T) { const want = g + side * half * (2 * Cast.swing((tw - W) / T) - 1); R.line = Math.max(R.line, Math.abs(A.wrapA(Y - want)) / RAD); if (tw > W + T * .15) R.reach = Math.min(R.reach, Math.hypot(m[0], m[1])); }
+    if (tw >= 0 && tw < .6) R.low = Math.min(R.low, m[2]); if (tw >= W + T && tw < W + T + .25) R.over = Math.max(R.over, side * A.wrapA(Y - g - side * half) / RAD);
+    if (prev && tw > -.05) R.jump = Math.max(R.jump, dist(m, prev) / dt); prev = m.slice(); if (Math.abs(tw - .75) < dt) R.end = dist(m, A.rigOf({ ...a.q, ...{} }, 0, 0, 0).muzzle); } return R; };
+{ let worst = { line: 0, reach: 1e9, low: 1e9, jump: 0 }, inside = true, over = [1e9, 0], n = 0; for (const face of [0, .7, 2.2, .7 + Math.PI, -1.6]) for (const side of [1, -1]) for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const tgt of [null, [-500, -300, 95]]) { const r = swingRun({ face, side, dt, tgt }); n++; worst.line = Math.max(worst.line, r.line); worst.reach = Math.min(worst.reach, r.reach); worst.low = Math.min(worst.low, r.low); worst.jump = Math.max(worst.jump, r.jump); inside = inside && r.inside; if (!tgt) over = [Math.min(over[0], r.over), Math.max(over[1], r.over)]; }
+  ok(worst.line < 3 && worst.reach > 300, `E, ${n} swings from every facing, both sides, 30 to 144 pictures a second: the head is on the rules' line within ${worst.line.toFixed(1)} degrees, at least ${worst.reach.toFixed(0)} out`);
+  ok(inside && worst.low > 45, `the joints stay inside their limits and the head never goes into the street (lowest ${worst.low.toFixed(0)})`); ok(worst.jump < 9500, `nothing jumps, even turned right round: at most ${worst.jump.toFixed(0)} units a second`); ok(over[0] > 5 && over[1] < 45, `it carries on past the end for ${over.map(v => v.toFixed(0)).join(' to ')} degrees`); }
+for (const [W, T, arc] of [[.05, .05, 15], [.05, .25, 100], [.3, .05, 100], [.3, .25, 35]]) { const r = swingRun({ W, T, arc, face: 2.5 }); ok(r.line < 6 && r.inside && r.low > 20, `E at the ends of its sliders (${W * 1000} ms, ${T * 1000} ms, ${arc} degrees): within ${r.line.toFixed(1)} degrees, lowest ${r.low.toFixed(0)}`); }
+{ const draw = (c, id, fire, t) => ({ k: 'w', id, hz: 7.7, c, fire, t }), r = swingRun({ before: tw => tw > -.3 && tw < 0 ? draw([-300 - 900 * (tw + .3), 200, 0], 'w1', 1, tw + .3) : null }), s = swingRun({ after: t => t < .4 ? draw([300, 300 + 600 * t, 0], 'w2', t > .15 ? 1 : 0, t) : null }), c = swingRun({ cut: .18 });
+  ok(r.jump < 9500 && r.line < 3, `straight from W into E: no jump (${r.jump.toFixed(0)} a second)`); ok(s.jump < 9500, `straight from E into W: no jump (${s.jump.toFixed(0)})`); ok(c.jump < 9500, `stopped in the middle: no jump (${c.jump.toFixed(0)})`); }
 /* losing a target: the head keeps its aim a moment, then comes back with no snap; a target behind him while he drives away stays tracked */
 { const a = A.make('lose'), dt = 1 / 60; let held = null, snap = 0, prev = null;
   for (let i = 0; i < 180; i++) { const t = i * dt, tgt = t < 1 ? [-200, -700, 95] : null; A.step(a, { x: 0, y: 330 * t, z: 0, face: 0, tgt, lit: 6, sen: 0, t }, dt);

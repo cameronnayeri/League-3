@@ -139,6 +139,7 @@ const SV = {
     /* close range spotlight (stage 2B.2): radius, while tracking, extra at six emitters, extra just after a shot, and how long that lasts */
     spotR: 44, spotTrack: .05, spotLit: .05, spotShot: .14, spotFire: .16,
   core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
+  E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
   /* W, Meltdown: the laser. Half widths of its white core, cyan body and soft glow, at the muzzle and at the street; sizes of the discharge at the muzzle and of the burst where it touches down, and of the flash it starts with */
   W: { core: [1.7, 3], body: [5, 9], glow: [20, 34], bright: 1, muzzle: 46, contact: 118, ignite: 165, igniteT: .09, after: .1,
@@ -265,7 +266,7 @@ function create(renderer) {
       let dx = o.dx ?? 0, dy = o.dy ?? 0, dz = o.dz ?? 0; const f = Math.hypot(dx, dy, dz); if (f > 1e-9) { dx /= f; dy /= f; dz /= f; } else { dx = 1; dy = 0; dz = 0; } // a zero along x is real: never swap it for 1
       const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
       const L = o.len || (M >= 6 ? 40 : M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
-      const P = svPal(SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
+      const P = svPal(o.pal === 'e' ? SV.E : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
       const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : M >= 6 ? o.size ?? 10 : cl, uH: M >= 6 ? o.stray ?? 4 : hf, uT: M >= 6 ? o.time ?? 0 : tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : M >= 6 ? o.seed ?? 0 : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; // uX: a slug's soft glow alone, its core untouched
       const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 }; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },

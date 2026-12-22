@@ -10,6 +10,7 @@
      make    gets the tools A from the engine and returns q, w, e, r and the hooks below
              tick(u) every step | power(u, t, d) changes a basic attack | landed(u, t) after one lands | hurt(u, d, src) changes damage taken
              fatal(u) return true to survive | rate(u) attacks a second | speed(u, v) | done(u) when stT runs out | note(u) text by the level
+             swingWay(u, a) which way a swing around direction a goes if the player did not pick a side, 1 or -1
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now | windRate(u) attacks a second for the next wind up only, 0 for the usual
      ai      how a bot uses it: [how to aim, range, shot speed, wind up, chance]
@@ -20,6 +21,7 @@
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
+   quiet   numbers that have a slider but are not on the ability card
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            fx: basic attacks and hits use the sparks and ribbons from juice.js
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
@@ -202,12 +204,12 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
   passive: ['Emitters', 'Every basic attack that lands lights one of six emitters, and each one lit makes him attack faster. When he stops landing them they go dark one by one.'],
   q: ['Overload', 'Uses up every lit emitter and resets his attack. The next basic attack hits harder for each emitter used, and harder still the more health they are missing.'],
   w: ['Meltdown', 'Draws a laser across the street, straight away from him, while he keeps driving. It goes through everyone and hits each enemy once as it passes. The street it melts turns to tar, which slows enemies standing in it.'],
-  e: ['Arm swing', 'His arm unfolds for a moment while he keeps moving, then sweeps all the way around him, starting the way he faced and turning the short way toward the cursor. Every enemy it passes is hit once and knocked along the swing.'], r: ['Sentry', 'Drops low for 8 seconds. More range, and his basic attacks become lasers that hit at once and go through every enemy on the line to the target. Q fires one thick beam down that line.'],
+  e: ['Paddle', 'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. S or Esc calls it off.'], r: ['Sentry', 'Drops low for 8 seconds. More range, and his basic attacks become lasers that hit at once and go through every enemy on the line to the target. Q fires one thick beam down that line.'],
   cd: { q: [10, 9, 8, 7, 6], w: [9, 8.5, 8, 7.5, 7], e: [16, 15, 14, 13, 12], r: [100, 85, 70] }, dmg: { q: ['Each emitter used', [12, 16, 20, 24, 28], { ad: .1 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], e: ['Damage', [70, 110, 150, 190, 230], { plus: .6 }] },
   kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
     qExec: ['Q missing health per emitter', 1.5, '%'], qLast: ['Q waits for the next attack', 6, ' s'],
     wWind: ['W wind up', .15, ' s', [.05, .4, .01]], wLen: ['W length', 600, ' units', [400, 900, 10]], wWide: ['W width', 220, ' units', [120, 350, 5]], wSweep: ['W laser takes', .25, ' s', [.1, .6, .01]], wLast: ['W tar lasts', 2, ' s', [1, 4, .1]], wSlow: ['W tar slow', 30, '%', [10, 60, 1]],
-    eWind: ['E wind up', .2, ' s'], eReach: ['E reach', 340, ' units'], eTime: ['E sweep takes', .4, ' s'], eKnock: ['E knock', 420, ' units'], eKnockV: ['E knock speed', 1300, ''],
+    eWind: ['E wind up', .15, ' s', [.05, .3, .01]], eReach: ['E reach', 340, ' units', [250, 450, 5]], eArc: ['E swings through', 35, ' degrees', [15, 100, 1]], eTime: ['E swing takes', .1, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 15, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eRec: ['E arm settles in', .15, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
     rTime: ['R lasts', 8, ' s'], rCast: ['R drops low in', .2, ' s'], rRange: ['R extra range', 175, ' units'], rSide: ['R others on the line take', 60, '%'], rLine: ['R line width', 30, ' units'], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
   make: ({ w, CL, k, dm, aim, cast, march, send, zone, hits, damage, slow, shove, show, move, dist }) => {
     const TAU = Math.PI * 2, MAX = 6, wrap = a => { a %= TAU; return a < 0 ? a + TAU : a; };
@@ -233,14 +235,21 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
     function quench(u) { const z = u.beam; u.wUp = u.beam = null; if (!z || CL) return; z.len = Math.max(1, frontOf(z)); z.on = z.len; z.d = z.t + k(u).wLast; show(u, 'servowstop', { x: z.fx, y: z.fy, n: z.len, d: z.d }); }
     /* one hit of a basic attack. used: emitters Q put in it, 0 for a plain one. Missing health is read when it lands */
     const hurt = (u, q, base, used, share) => damage(u, q, (base + (used ? used * dm(u, 'q') + k(u).qExec / 100 * used * Math.max(0, q.max - q.hp) : 0)) * share);
-    function sweepE(u, K, a0, dir) { const S = u.sweep = { a0, dir, t: 0, d: K.eTime, at: a0, hit: new Set() };
-        show(u, 'servoe', { a0, dir }); move(u, 'e', K.eTime); cast(u, [Math.cos(a0), Math.sin(a0)], K.eTime, () => { u.sweep = null; if (!CL) u.eLog = [...S.hit].map(q => q.id); });
-        u.cast.step = c2 => { S.t = c2.t; const from = S.at, to = a0 + dir * TAU * Math.min(1, c2.t / S.d), span = (to - from) * dir; S.at = to; u.fx = Math.cos(to); u.fy = Math.sin(to);
-          hits(u, u.x, u.y, K.eReach, q => { if (S.hit.has(q)) return; const dx = q.x - u.x, dy = q.y - u.y, d = Math.hypot(dx, dy) || 1, pad = d > q.r ? Math.asin(q.r / d) : Math.PI, rel = wrap((Math.atan2(dy, dx) - from) * dir);
-            if (rel > span + pad && rel < TAU - pad) return; S.hit.add(q); damage(u, q, dm(u, 'e'), { spell: 1 }); shove(q, -dy / d * dir, dx / d * dir, K.eKnock, { v: K.eKnockV }); show(u, 'servoehit', { v: 'spark', x: q.x, y: q.y }); }); }; }
-    /* E's wind up: he keeps moving, nothing else attacks. A stun, a knock up or another spell's cast stops it */
-    function windE(u, K) { const E = u.eUp; if (!E) return; if (u.stun > 0 || u.up > 0 || u.cast || u.leap || u.dead) { u.eUp = null; return; }
-      E.t += T; u.atk = Math.max(u.atk, E.d - E.t + T); if (E.t >= E.d - 1e-9) { u.eUp = null; u.wind = null; u.path = null; sweepE(u, K, E.a0, E.dir); } }
+    /* E, the paddle. a0 is the middle of the cone and never moves, dir which way he swings: 1 is counterclockwise. A short wind up, then the head sweeps from one edge of the cone to the other */
+    const half = K => K.eArc * Math.PI / 360, near = a => { a = wrap(a); return a > Math.PI ? TAU - a : a; };
+    const swingWay = (u, a) => { const f = Math.atan2(u.fy, u.fx), h = half(k(u)); return near(f - (a - h)) <= near(f - (a + h)) + 1e-6 ? 1 : -1; }; // from the edge he faces the most
+    function windE(u, K) { const E = u.eUp; if (!E) return; if (stopped(u)) { u.eUp = null; return; } E.t += T; u.atk = Math.max(u.atk, E.d - E.t + K.eTime + T);
+      if (E.t >= E.d - 1e-9) { u.eUp = null; u.sweep = { a0: E.a0, dir: E.dir, t: 0, d: K.eTime, at: E.a0 - E.dir * half(K), hit: new Set(), was: new Map(), go: 0 }; show(u, 'servoe', { a0: E.a0, dir: E.dir }); } }
+    /* one step of the swing. Between two steps the head turns up to 10 degrees and everyone moves, so it is looked at in small slices: an enemy is hit when the arm's line touches the circle of their body.
+       They fly the way the head moves at that moment, leaning a little outward */
+    function swingE(u, K) { const S = u.sweep; if (!S) return; if (stopped(u)) { u.sweep = null; return; } if (!S.go) { S.go = 1; return; } // the step it was started in
+      S.t = Math.min(S.d, S.t + T); u.atk = Math.max(u.atk, S.d - S.t + T); const from = S.at, to = S.at = S.a0 + S.dir * half(K) * (2 * swing(S.t / S.d) - 1), n = Math.max(1, Math.ceil(Math.abs(to - from) / .06)), slice = (to - from) * S.dir / n;
+      hits(u, u.x, u.y, K.eReach + 80, q => { if (S.hit.has(q)) return; const nx = q.x - u.x, ny = q.y - u.y, w0 = S.was.get(q) || [nx, ny]; S.was.set(q, [nx, ny]);
+        for (let i = 0; i < n; i++) { const m = (i + 1) / n, dx = w0[0] + (nx - w0[0]) * m, dy = w0[1] + (ny - w0[1]) * m, d = Math.hypot(dx, dy); if (d > K.eReach + q.r) continue;
+          const pad = d > q.r ? Math.asin(q.r / d) : Math.PI, f = from + S.dir * slice * i; let rel = wrap((Math.atan2(dy, dx) - f) * S.dir); if (rel > slice + pad && rel < TAU - pad) continue; if (rel > Math.PI) rel -= TAU;
+          const at = f + S.dir * Math.min(slice, Math.max(0, rel - pad)), out = K.eOut * Math.PI / 180, c = Math.cos(at), s = Math.sin(at), kx = -s * S.dir * Math.cos(out) + c * Math.sin(out), ky = c * S.dir * Math.cos(out) + s * Math.sin(out);
+          S.hit.add(q); damage(u, q, dm(u, 'e'), { spell: 1 }); if (!q.dead) shove(q, kx, ky, K.eKnock, { v: K.eKnockV, by: u, paddle: 1 }); show(u, 'servoehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q }); return; } });
+      if (S.t >= S.d - 1e-9) { if (!CL) u.eLog = [...S.hit].map(q => q.id); u.sweep = null; } }
     return {
       rate: u => (u.def.as + k(u).pPer * (u.em || 0)) * (u.asUp || 1), reach: u => u.def.range + (u.sen > 0 ? k(u).rRange : 0), wide,
       /* the wind up of the overloaded shot keeps the speed he had before Q used the emitters. Nothing else does */
@@ -249,7 +258,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
       lit: (u, q) => (q === 'q' && !!u.ovArm) || (q === 'r' && u.sen > 0),
       note: u => `Emitters ${u.em || 0} of ${MAX}` + (u.ovArm ? `, overload ready (${u.ovN || 0})` : '') + (u.sen > 0 ? `, sentry ${u.sen.toFixed(1)} s` : ''),
       fatal(u) { quench(u); Object.assign(u, { em: 0, emA: 0, ovArm: 0, ovN: 0, sen: 0, sweep: null, eUp: null }); return false; },
-      tick(u) { const K = k(u); if (u.sen > 0) u.sen = Math.max(0, u.sen - T); windE(u, K); windW(u, K); lase(u); u.range = u.def.range + (u.sen > 0 ? K.rRange : 0);
+      tick(u) { const K = k(u); if (u.sen > 0) u.sen = Math.max(0, u.sen - T); windE(u, K); windW(u, K); lase(u); swingE(u, K); u.range = u.def.range + (u.sen > 0 ? K.rRange : 0);
         if (u.ovArm && (u.ovT -= T) <= 0) u.ovArm = u.ovN = 0;
         if (!CL && u.em > 0 && (u.emIdle = (u.emIdle || 0) + T) >= K.pWait && (u.emDrop = (u.emDrop || 0) - T) <= 0) { u.em--; u.emDrop = K.pDrop; }
         if (!u.em) u.emA = 0; },
@@ -272,19 +281,19 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
       q(u) { u.ovRate = Math.min(2.5, w.rate(u)); u.ovN = u.em || 0; u.ovArm = 1; u.ovT = k(u).qLast; u.em = 0; u.emA = 0; u.atk = 0; show(u, 'servoq', { n: u.ovN }); },
       /* the spot he aims at is moved out past the end of the strip, so driving on during the wind up never turns it round */
       w(u, c) { const K = k(u), a = aim(u, c), far = Math.max(a[2], K.wLen + NEAR); u.wUp = { t: 0, d: K.wWind, x: u.x + a[0] * far, y: u.y + a[1] * far }; u.atk = Math.max(u.atk, K.wWind + T); show(u, 'servowc'); },
-      /* one full turn, starting from where he faced, the short way toward the cursor. Straight ahead or exactly behind turns counterclockwise */
-      /* E: a short wind up while he keeps moving (the arm unfolds), then the sweep. The start and the way round are fixed when the key is pressed */
-      e(u, c) { const K = k(u), a0 = Math.atan2(u.fy, u.fx), a = aim(u, c), dir = wrap(Math.atan2(a[1], a[0]) - a0) > Math.PI + 1e-6 ? -1 : 1;
-        if (!(K.eWind > 0)) return sweepE(u, K, a0, dir); u.eUp = { t: 0, d: K.eWind, a0, dir }; u.atk = Math.max(u.atk, K.eWind + T); show(u, 'servoeup', { a0, dir, d: K.eWind }); },
+      /* c.a: the direction the key was pressed in, c.s: the side the mouse was pulled to. A bot only gives a spot */
+      swingWay, e(u, c) { const K = k(u), a = aim(u, c), a0 = Number.isFinite(c.a) ? c.a : Math.atan2(a[1], a[0]), dir = c.s === 1 || c.s === -1 ? c.s : swingWay(u, a0); u.eUp = { t: 0, d: K.eWind, a0, dir }; u.atk = Math.max(u.atk, K.eWind + K.eTime + T); show(u, 'servoeup', { a0, dir, d: K.eWind }); },
       r(u) { const K = k(u); move(u, 'r', K.rCast); show(u, 'servor'); cast(u, [u.fx, u.fy], K.rCast, () => { u.sen = K.rTime; }); } }; },
-  snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 600, 0, 0, .7] },
-  look: { stub: 'servo', near: SERVO_NEAR } });
+  quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 600, 0, 0, .7] },
+  look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
-for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
+for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, quiet, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit, range]] of Object.entries(kit)) { if (range) { sliders.push({ key, k, name, min: range[0], max: range[1], step: range[2], unit }); continue; } const of = /^ of (\d+)$/.exec(unit); /* ' of 3': pick one of three */ sliders.push(of ? { key, k, name, min: 1, max: +of[1], step: 1, unit } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); } }
 
-root.Cast = { LIST, champs, sliders, spill, flood, FIRELAG };
+/* how far through his swing Servo's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
+const swing = p => { p = Math.min(1, Math.max(0, p)); return .35 * p + .65 * p * p; };
+root.Cast = { LIST, champs, sliders, swing, spill, flood, FIRELAG };
 if (typeof module !== 'undefined') module.exports = root.Cast;
 })(typeof window !== 'undefined' ? window : globalThis);

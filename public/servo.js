@@ -177,6 +177,9 @@ const ANIM = {
      the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, and under yawHold the aim keeps its last turn */
   /* W: the arm draws the laser over the street. Muzzle out from his middle and above the street, at the start and at the end of the strip; how hard the laser pushes it back while it runs, how much it shivers, degrees the hull leans from it */
   wOut0: 78, wOut1: 205, wUp0: 104, wUp1: 142, wPush: 11, wShake: 1.3, wHull: 1.3,
+  /* E, the paddle: how far the head is drawn in while he turns (shoulder, elbow, wrist, degrees), degrees he winds back past the edge, degrees the wrist trails behind as the arm shoots out,
+     degrees the hull leans against it, how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody */
+  eTuck: [118, -152, 34], eBack: 26, eWhip: 16, eHull: 2.4, eTurn: 1.5, eTurnMax: 420, eHit: 1.6,
   closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: .45, yawHold: 40, closeSpare: 14,
 };
 const smooth = (e0, e1, x) => { const t = cl((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -265,19 +268,20 @@ function fire(a, e, now) { if (a.reset || !a.rig) return null; const key = (e.em
   const L = a.rig.ap[Math.max(0, Math.min(5, e.ap || 0))]; a.fired = { i: e.ap || 0, x: L.x, y: L.y, z: L.z, dir: a.rig.dir.slice(), t: now, emp: !!e.emp, mode: e.mode };
   a.kicks.push({ emp: !!e.emp, used: e.used || 0, n: a.shots, t: now, laser: !!e.laser || e.mode === 'laser' }); return a.fired; }
 /* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
-   sweep, E's turn in the world or null; sen, R left; dt, seconds of game time since the last picture */
+   act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture */
 function step(a, I, dt) {
   const A = ANIM; if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240) start(a, I);
   dt = Math.max(0, dt);
   /* speed from where he really is. It is filtered by a spring, whose own speed is the acceleration: smooth, and the same at any frame rate */
   const mx = I.x - a.x, my = I.y - a.y; if (dt > 0) for (let i = 0; i < 2; i++) { const vm = (i ? my : mx) / dt; let e; [e, a.acc[i]] = spr(a.vel[i] - vm, a.acc[i], 6, 1, dt); a.vel[i] = vm + e; }
-  a.x = I.x; a.y = I.y; const sp = Math.hypot(a.vel[0], a.vel[1]), moving = sp > 40, fight = !!I.tgt && !I.sweep;
+  a.x = I.x; a.y = I.y; const sp = Math.hypot(a.vel[0], a.vel[1]), moving = sp > 40, fight = !!I.tgt, paddle = I.act && I.act.k === 'e' ? I.act : null;
   /* the chassis heading is its own: it follows travel that lasts, or turns slowly toward a target in a fight. Brief moves and reversals leave it */
   if (dt > 0) { const kT = 1 - Math.exp(-dt / A.hdTravel); a.trav = [mix(a.trav[0], mx / dt, kT), mix(a.trav[1], my / dt, kT)]; }
   let goal = a.hd, hz = A.hdHz;
   if (fight) { const e = wrapA(Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y) - a.hd), b = A.hdBand * RAD; goal = a.hd + Math.sign(e) * Math.max(0, Math.abs(e) - b); hz = A.hdFight; }
-  else if (Math.hypot(a.trav[0], a.trav[1]) > A.hdSustain) goal = Math.atan2(-a.trav[0], a.trav[1]);
-  const hd0 = a.hd; { let e; [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt); const mr = A.hdRate * RAD; a.hdV = cl(a.hdV, -mr, mr); a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt); }
+  if (paddle) { goal = paddle.g; hz = A.eTurn; } // he turns his whole body into the swing
+  else if (!fight && Math.hypot(a.trav[0], a.trav[1]) > A.hdSustain) goal = Math.atan2(-a.trav[0], a.trav[1]);
+  const hd0 = a.hd; { let e; [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt); const mr = (paddle ? A.eTurnMax : Math.max(A.hdRate, a.hdLoose || 0)) * RAD; a.hdLoose = paddle ? A.eTurnMax : (a.hdLoose || 0) * Math.exp(-dt * 6); a.hdV = cl(a.hdV, -mr, mr); a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt); }
   const dth = wrapA(a.hd - hd0), hm = hd0 + dth / 2, fw = [-Math.sin(hm), Math.cos(hm)], rt = [Math.cos(hm), Math.sin(hm)];
   /* swerve modules: each wheel's travel is the chassis' travel plus the turn times where the wheel sits (v + w x r).
      Each picks the steering, forward or backward, that turns it least, keeps it near standstill, and rolls with its real distance */
@@ -300,13 +304,10 @@ function step(a, I, dt) {
   [a.c, a.cV] = spr(a.c - (fight ? 1 : 0), a.cV, fight ? A.combatIn : A.combatOut, 1, dt); a.c += fight ? 1 : 0; const c = cl(a.c, 0, 1), k = cl(a.k, 0, 1), rw = cl(a.rw, 0, 1);
   const drop = -A.rDrop * rw;
   /* idle glances, only when he stands still out of combat */
-  idleMind(a, dt, A.idle && !moving && c < .05 && !I.sweep && rw < .05);
+  idleMind(a, dt, A.idle && !moving && c < .05 && !I.act && rw < .05);
   const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
   /* the hull's lean is held softly under its limit (less when braced in R): the wheel clearance test checks exactly these */
   const lim = A.suspMax * (1 - (1 - A.rBrace) * rw) * RAD, q = { hd: a.hd, pitch: knee(a.pitch, lim), roll: knee(a.roll, lim), drop, yaw: a.yaw, up: D.upper, fo: D.fore };
-  /* E: the server's sweep comes first. The arm is straight out at 320 and turns with it; when it ends the springs start from there */
-  if (I.sweep) { const P = POSES.e; Object.assign(q, { yaw: wrapA(I.sweep.g - a.hd), sh: 0, el: 0, wr: 0, up: P.up, fo: P.fo }); a.yaw = q.yaw; a.mode = 'sweep'; const r = rigOf(q, I.x, I.y, I.z); a.P = r.muzzle.slice(); a.PV = Z3(); a.Pw0 = null; a.aimY = I.sweep.g; a.aimYV = 0; a.wantPrev = null;
-    for (const k of IOK) { a.io[k] = 0; a.ioV[k] = 0; } recoil(a, I, dt, [-Math.sin(I.sweep.g), Math.cos(I.sweep.g)], rw); return out(a, q, r, null, dt); }
   /* where the muzzle wants to be: a posture in the arm's plane, turned toward the target or the way he faces */
   const relax = { h: RELAX.h + a.lean + 14 * k, v: RELAX.v - .4 * a.lean - 8 * k, p: RELAX.p + a.tilt * RAD }, ready = { h: mix(READY0.h, READY6.h, k), v: mix(READY0.v, READY6.v, k) };
   let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); h = mix(h, LOW.h, rw); v = mix(v, LOW.v + 10, rw);
@@ -344,11 +345,8 @@ function step(a, I, dt) {
   recoil(a, I, dt, u, rw);
   const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
   /* an ability that uses the arm takes over the pose. Whenever one starts, stops or gives way to another, the arm goes on from where it really is, at the speed it has */
-  const act = I.act; if (act && act.k === 'w') drawPose(a, I, q, act);
-  carry(a, q, act ? act.id : '', act ? act.hz : A.ioHz, dt);
-  /* E's wind up: the arm unfolds from wherever it is into the start of the sweep, arriving exactly as the server's sweep begins */
-  if (I.windE) { const kk = cl(I.windE.k, 0, 1), sm = kk * kk * (3 - 2 * kk), P = POSES.e; q.yaw += wrapA(wrapA(I.windE.g - a.hd) - q.yaw) * sm;
-    for (const k of ['sh', 'el', 'wr']) q[k] *= 1 - sm; q.up = mix(q.up, P.up, sm); q.fo = mix(q.fo, P.fo, sm); }
+  const act = I.act; if (act) { (act.k === 'w' ? drawPose : swingPose)(a, I, q, act); a.aimY = wrapA(q.yaw + q.hd); a.aimYV = 0; a.wantPrev = null; a.P = a.Pw0 = null; } // his own aim starts from here again afterward
+  carry(a, q, act ? act.id : '', act ? act.hz : a.outHz || A.ioHz, dt); a.outHz = act ? act.out : a.outHz;
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt); }
 /* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
    Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
@@ -392,12 +390,24 @@ function recoil(a, I, dt, u, rw) { const A = ANIM, lit = I.lit || 0, every = cl(
   for (const o of a.osc) { adv(o, I.t - dt, I.t); r = add(r, o.x); rho += o.rx; }
   a.osc = a.osc.filter(o => I.t - o.t0 < 2.5 || Math.hypot(...o.x, ...o.v) > .01);
   const n = Math.hypot(...r); if (n > 1e-9) { const k = knee(n, A.kickMax) / n; r = r.map(v => v * k); } a.r = r; a.rho = knee(rho, 25 * RAD); }
+/* E. act: g, the middle of the cone as a turn of the model; s, 1 or -1, the way he swings; half, half the cone; W, A, how long the wind up and the swing take; t, seconds since the key.
+   One movement: the elbow comes up and the head is drawn in while the turret turns to the starting edge and a little past it, then the elbow opens, the head comes over the top and the shoulder throws it down and out while it already turns,
+   the wrist last, like a whip. Through the cone the turn is exactly the rules' own. After it carry() takes the speed over: that is the follow through */
+const soft5 = x => { x = cl(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+function swingPose(a, I, q, e) { const A = ANIM, { W, t } = e, T = e.A, way = root.Cast ? root.Cast.swing : p => p, w2 = 2 * e.half; let Y;
+  if (t < W) { const k = t / W, D = Math.max(A.eBack * RAD, .35 * w2 * W / T); Y = e.g - e.s * e.half - e.s * D * k * (1 - k); } // comes back to the edge already moving
+  else Y = e.g - e.s * e.half + e.s * w2 * way((t - W) / T);
+  const E = soft5((t - .26 * W) / (.74 * W)), S = soft5((t - .3 * W) / (.7 * W + .1 * T)), R = soft5((t - .4 * W) / (.62 * W + .35 * T)), [s0, e0, r0] = A.eTuck, L = mix(D.upper, 116, E);
+  Object.assign(q, { yaw: wrapA(Y - q.hd), sh: mix(s0, 1, S) * RAD, el: mix(e0, -7, E) * RAD, wr: (mix(r0, 3, R) - A.eWhip * Math.sin(Math.PI * R)) * RAD, up: L, fo: L });
+  const u = [-Math.sin(Y), Math.cos(Y)]; a.lean2 = [u[0] * A.eHull * E, u[1] * A.eHull * E]; a.lastAim = Y + e.s * .3; a.lostT = 0; }
+/* the head hit somebody: the hull rocks back against the way it swung. dx, dy: the way they fly */
+function bump(a, dx, dy, n = 1) { if (a.reset || a.x == null) return; const f = [-Math.sin(a.hd), Math.cos(a.hd)], r = [Math.cos(a.hd), Math.sin(a.hd)], g = ANIM.eHit * n * RAD / reachOf(ANIM.suspHz, ANIM.suspZeta); a.pitchV += (dx * f[0] + dy * f[1]) * g; a.rollV -= (dx * r[0] + dy * r[1]) * g; }
 function out(a, q, r, dbg, dt) { a.q = q; a.rig = r;
   { const g = a.lq || (a.lq = {}), Y = q.yaw + q.hd; for (const k of IOK) { const v = k === 'yaw' ? Y : q[k]; if (dt > 1e-5 && g[k] != null) a.lv[k] = cl((k === 'yaw' ? wrapA(v - g[k]) : v - g[k]) / dt, -40, 40) * (k === 'up' || k === 'fo' ? 0 : 1); g[k] = v; } } // what was drawn last, and how fast it moved
   const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0] };
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; });
   return { hd: a.hd, bones, rig: r, dbg }; }
-const SA = root.ServoAnim = { ANIM, step, fire, charge, release, drop, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
+const SA = root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
 root.ServoRig = { D, C, INK, POSES, lenses, bones, rig, body };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -15,21 +15,20 @@ function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k
   if (live(sa.tgt) && env.NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
   if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = env.NOW; } sa.tgt = null; return null; }
 function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
-  const w = u.sweep, lit = u.servoLit != null ? u.servoLit : u.em || 0, g = w && (w.at != null ? w.at : w.a0 + w.dir * Math.PI * 2 * Math.min(1, w.t / w.d)), dt = s.svT == null ? 0 : env.NOW - s.svT; s.svT = env.NOW;
+  const lit = u.servoLit != null ? u.servoLit : u.em || 0, dt = s.svT == null ? 0 : env.NOW - s.svT; s.svT = env.NOW;
   let face = s.face, pose, r, dbg = null;
-  if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.POSES[u.servoPose || (w ? 'e' : u.sen > 0 ? 'r' : 'idle')] }; if (w && !u.servoPose) p.yaw = (faceOf(Math.cos(g), Math.sin(g)) - s.face) / RAD; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
-  else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa), E = u.eUp;
-    /* E's wind up: its own clock from when it was first seen, so the unfold is smooth between the server's updates */
-    if (E) { if (s.euT == null) s.euT = env.NOW - (E.t || 0); } else s.euT = null;
-    const windE = E ? { g: faceOf(Math.cos(E.a0), Math.sin(E.a0)), k: Math.min(1, (env.NOW - s.euT) / (E.d || .2)) } : null, every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
-    act = svDraws(u, s, x, y);
-    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, sweep: w ? { g: faceOf(Math.cos(g), Math.sin(g)) } : null, windE, every, sen: u.sen || 0, t: env.NOW }, dt);
+  if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.POSES[u.servoPose || (u.sen > 0 ? 'r' : 'idle')] }; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
+  else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa);
+    const every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
+    act = svDraws(u, s, x, y) || svSwings(u, s);
+    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: t ? aimAt(t) : null, lit, every, sen: u.sen || 0, t: env.NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   items.push({ ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose });
   s.rig = r; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
+  svSmear(s, r, act);
   if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} })); } }
@@ -80,12 +79,33 @@ function svLaser(u, s, r, act, dt) { const X = Vfx.SV.W, M = r.ring, d = r.dir, 
   const [lr, lp] = X.light, [hr, hp] = X.lightHead, fl = .9 + .1 * Math.sin(t * 147); env.light({ x: C[0], y: C[1], z: 55, r: lr * (1 + .3 * ig), color: '#46cfff', power: lp * fl * (1 + .35 * ig) }); env.light({ x: M[0] + d[0] * 20, y: M[1] + d[1] * 20, z: M[2] + 25, r: hr, color: '#8fe9ff', power: hp * fl }); }
 /* an enemy the laser went through: the white hot point and fragments of his other hits, a little bigger, thrown the way it ran */
 function svWHurt(u, e) { const t = unitOf(e.t); if (!t) return; const [x, y] = env.POS ? env.POS(t) : [t.x, t.y], z = svLasing(u), g = z && svStrip(z), d = g ? [g.dx, g.dy, 0] : [u.fx, u.fy, 0]; svHits.push({ P: [x, y, chest(t) * .6], d, t: env.NOW, sc: 1.25, T: Vfx.SV.hitTime, sh: svFrags(4, 1.2) }); }
-function svW(u, name, e) { const s = state(u); svLog(name); if (name === 'servowhit') return svWHurt(u, e);
+function svW(u, name, e) { const s = state(u); svLog(name); if (name === 'servoehit') return svPaddleHit(u, e); if (name === 'servowhit') return svWHurt(u, e);
   if (name === 'servowstop' && env.ZONES) for (const z of env.ZONES) if (z.k === 'servotar' && svOwn(z, u) && Math.hypot(z.fx - e.x, z.fy - e.y) < 40) { svStrip(z).stop = e.n; z.d = Math.min(z.d, e.d); } }
 /* sparks in the air and lights going out, every picture */
 function svWAfter() { const dt = env.FDT || 0; for (let i = svBits.length - 1; i >= 0; i--) { const q = svBits[i]; q.t += dt; if (q.t >= q.life) { svBits[i] = svBits[svBits.length - 1]; svBits.pop(); continue; } q.vz -= 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < 6) { q.z = 6; q.vz *= -.35; } const k = q.t / q.life;
     VX.servo('shard', { x: q.x, y: q.y, z: q.z, dx: q.vx, dy: q.vy, dz: q.vz, k: k * .8, len: Vfx.SV.W.sparkLen * q.s * (1 - .5 * k), wide: 5 * q.s * (1 - k), bright: 1.3 }); }
   for (let i = svGlows.length - 1; i >= 0; i--) { const q = svGlows[i], k = (env.NOW - q.t) / q.life; if (k >= 1) { svGlows.splice(i, 1); continue; } env.light({ x: q.x, y: q.y, z: q.z, r: q.r, color: q.c, power: q.p * (1 - k) * (1 - k) }); } }
+/* ---------- E, the paddle. The swing runs on one clock from the moment the key counts: wind up, then the swing, both as long as the rules say. The turn is the rules' own (Cast.swing) ---------- */
+function svSwings(u, s) { const U = u.eUp, S = u.sweep, on = U || S, K = u.def.kit; if (!on) { s.eT = null; return null; }
+  const at = (U ? U.t : K.eWind + S.t) + (env.AL || 0) * TICK; if (s.eT == null || at < s.eT - .1) { s.eT = at; s.eId = (s.eId || 0) + 1; } else { const n = s.eT + (env.FDT || 0), d = at - n; s.eT = Math.abs(d) > .03 ? at : n + d * .5; } // somebody else's comes in steps over the line: its own clock, pulled toward theirs
+  const W = K.eWind, A = K.eTime, R = K.eRec || .15, hz = 1.15 / W, o = 1 / R; return { k: 'e', id: 'e' + s.eId, g: faceOf(Math.cos(on.a0), Math.sin(on.a0)), s: on.dir, half: K.eArc * RAD / 2, W, A, t: Math.min(W + A, s.eT), hz: { yaw: hz, sh: hz * 1.5, el: hz * 1.5, wr: hz * 1.5, up: hz, fo: hz }, out: { yaw: .42 * o, sh: .55 * o, el: .5 * o, wr: .6 * o, up: .6 * o, fo: .6 * o } }; }
+/* what is drawn as loose flat triangles, all in one go: the smear behind the head and the pieces that fly off */
+const svTris = R.shards(900), svChunks = []; let svTriOn = false;
+const svCol = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), SMEAR = ['#fff6dc', '#ffc65c', '#c9822a'].map(svCol), IRON = ['#e9a83c', '#efe2c6', '#47484f', '#2a2b31', '#fff6dc'].map(svCol);
+/* a short tapered smear along the way the head really went in the last moments, thick at the head and thin behind it. Only while it is fast */
+function svSmear(s, r, act) { const H = s.eH || (s.eH = []), sw = act && act.k === 'e' && act.t > act.W * .86; if (sw || H.length) { const q = r.wrist, m = r.muzzle, k = .62; H.push({ t: env.NOW, on: sw, p: [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k, q[2] + (m[2] - q[2]) * k], d: r.dir }); while (H.length && env.NOW - H[0].t > .1) H.shift(); if (!H.some(h => h.on)) H.length = 0; }
+  if (H.length < 3) return; svTriOn = true; const last = H[H.length - 1], n = H.length - 1, life = .1, edge = (h, w, side) => [h.p[0] + h.d[0] * w * side, h.p[1] + h.d[1] * w * side, h.p[2] + h.d[2] * w * side - 6];
+  for (const [w, c, up, part] of [[46, SMEAR[1], 0, 1], [28, SMEAR[0], 3, .7]]) for (let i = 0; i < n; i++) { const a = H[i], b = H[i + 1], ka = Math.max(0, 1 - (last.t - a.t) / (life * part)), kb = Math.max(0, 1 - (last.t - b.t) / (life * part)); if (kb <= 0 || Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) < 1) continue;
+    const A = edge(a, w * ka ** 1.4, 1), B = edge(a, w * ka ** 1.4, -1), C = edge(b, w * kb ** 1.4, 1), D = edge(b, w * kb ** 1.4, -1); for (const q of [A, B, C, D]) q[2] += up; svTris.tri(A, B, C, c); svTris.tri(B, D, C, c); } }
+/* the head hit somebody (servoehit). dx, dy: the way they fly */
+function svPaddleHit(u, e) { const s = state(u), t = unitOf(e.t), [x, y] = t && env.POS ? env.POS(t) : [e.x, e.y], ux = u.x - x, uy = u.y - y, l = Math.hypot(ux, uy) || 1, rr = ((t && t.r) || 30) * .45, z = Math.min(95, (t && t.kind ? chest(t) : 90) * .85), P = [x + ux / l * rr * .4 - e.dx * rr, y + uy / l * rr * .4 - e.dy * rr, z]; svLog('ehit');
+  if (s.sa) SA.bump(s.sa, e.dx, e.dy); svHits.push({ P, d: [e.dx, e.dy, .12], t: env.NOW, sc: 1.75, T: .17, sh: [], pal: 'e' }); svGlows.push({ t: env.NOW, life: .13, x: P[0], y: P[1], z: 70, r: 210, c: '#ffc070', p: 3.2 });
+  const n = 9, a0 = Math.atan2(e.dy, e.dx); for (let i = 0; i < n; i++) { const a = a0 + (Math.random() - .5) * 1.7, v = 260 + Math.random() * 520; svChunks.push({ x: P[0], y: P[1], z: z + Math.random() * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 120 + Math.random() * 330, g: 1500, t: 0, life: .34 + Math.random() * .22, s: 4 + Math.random() * 8, a: Math.random() * 6, w: (Math.random() - .5) * 34, c: IRON[i % IRON.length] }); } }
+/* chunky pieces, tumbling: a flat top and a darker side. They shrink away at the end */
+function svPieces() { const dt = env.FDT || 0; for (const q of env.fly(svChunks, dt, { drag: 1.6, floor: 4 })) { svTriOn = true; const k = q.t / q.life, s = q.s * Math.min(1, (1 - k) * 3), a = q.a + q.w * q.t, c = Math.cos(a) * s, n = Math.sin(a) * s, h = s * .9, P = [[q.x + c, q.y + n, q.z], [q.x - n, q.y + c, q.z + h * .5], [q.x - c, q.y - n, q.z + h], [q.x + n, q.y - c, q.z + h * .5]], D = [q.x, q.y, q.z - h * .8], dk = q.dk || (q.dk = q.c.map(v => v * .55)), T = q.long ? [q.vx * .022, q.vy * .022, q.vz * .022] : null; if (T) for (let i = 0; i < 3; i++) P[2][i] -= T[i] * .9; svTris.tri(P[0], P[1], P[2], q.c); svTris.tri(P[0], P[2], P[3], q.c); svTris.tri(P[0], P[3], D, dk); svTris.tri(P[0], D, P[1], dk); }
+  for (let i = svChunks.length - 1; i >= 0; i--) if (svChunks[i].t >= svChunks[i].life) { svChunks[i] = svChunks[svChunks.length - 1]; svChunks.pop(); } }
+/* one draw for all of them, and none when there is nothing */
+function svTrisTo(items) { svPieces(); svTris.end(); if (svTriOn) items.push({ model: svTris.model }); svTriOn = false; svTris.begin(); }
 /* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
 const svPend = [], svSlugs = new Map(), svHits = [];
 let svLights = [];
@@ -198,11 +218,11 @@ function svAfter() { const X = Vfx.SV; svWAfter();
   for (const [id, o] of svQs) { if (o.seen === env.NOW) continue; if (o.fade != null && o.heads) { const k = (env.NOW - o.fade) / .08; if (k < 1) { for (const h of o.heads) VX.servo('slug', { x: h.H[0], y: h.H[1], z: h.H[2], dx: h.d[0], dy: h.d[1], dz: h.d[2], trav: h.tr * (1 - k), k, half: X.qHalf, core: X.qCore, tail: X.qTail, glow: o.n >= 4 ? X.qGlow : 1 }); continue; } } if (o.seen == null || env.NOW - o.seen > .15 || o.fade != null) svQs.delete(id); }
   for (let i = svPendQ.length - 1; i >= 0; i--) if (env.NOW - svPendQ[i].t > .4) svPendQ.splice(i, 1);
   for (let i = svHits.length - 1; i >= 0; i--) { const h = svHits[i], HT = h.T || X.hitTime, a = env.NOW - h.t, d = h.d, at = a * X.hitTime / HT; if (a > HT) { svHits.splice(i, 1); continue; }
-    VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: d[0], dy: d[1], dz: d[2], k: a / HT, seed: h.sh.length, scale: h.sc || 1 }); svLights.push({ x: h.P[0], y: h.P[1], r: 90 * (1 + .45 * ((h.sc || 1) - 1)), a: (.2 + .04 * (h.q || 0)) * Math.max(0, 1 - at / .09) });
+    VX.servo('hit', { x: h.P[0], y: h.P[1], z: h.P[2], dx: d[0], dy: d[1], dz: d[2], k: a / HT, seed: h.sh.length, scale: h.sc || 1, pal: h.pal }); if (!h.pal) svLights.push({ x: h.P[0], y: h.P[1], r: 90 * (1 + .45 * ((h.sc || 1) - 1)), a: (.2 + .04 * (h.q || 0)) * Math.max(0, 1 - at / .09) });
     const hl = Math.hypot(d[0], d[1]) || 1, bx = -d[0] / hl, by = -d[1] / hl; /* back toward Servo, flat */
     for (const q of h.sh) { const t = at - q.at; if (t < 0) continue; const c = Math.cos(q.a), sn = Math.sin(q.a), vx = (bx * c - by * sn) * q.v, vy = (bx * sn + by * c) * q.v, go = (1 - Math.exp(-X.fragDrag * t)) / X.fragDrag, sh = 1 - Math.min(1, Math.max(0, (at - X.fragShrink) / (X.hitTime - X.fragShrink)));
       if (sh > 0) VX.servo('shard', { x: h.P[0] + vx * go, y: h.P[1] + vy * go, z: h.P[2] + q.up * go, dx: vx, dy: vy, dz: q.up * .3, k: 1 - sh, len: q.len * (.55 + .45 * sh), wide: q.wide * sh ** .5 }); } } }
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
 function svPools(p) { for (const l of svLights) for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) { p.circ(l.x, l.y, l.r * f, 20); p.fill(l.c || '#55f5ff', l.a * a); } }
 
-return { svTar, svLog, stub, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svFire, svEndQ, svEnd, svW }; };
+return { svTar, svTrisTo, svLog, stub, svSlug, svQ, get svLights() { return svLights; }, set svLights(v) { svLights = v; }, svAfter, svPools, svFire, svEndQ, svEnd, svW }; };
