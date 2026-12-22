@@ -28,7 +28,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
-The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and Snorkel. Everything up to the merge of 2026-12-21 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+The main link is the 3D game with seven champions: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel. Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
@@ -181,6 +181,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2026-12-22: Clobber's E pushes further the closer the enemy is: 420 point blank down to 220 at the tip (was 260 flat). Sliders E push up close and E push at the tip
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: This branch sits on top of the newest `main` now (rebased, the old commits have new numbers), with Omie's finished Servo and Beebo's bat attack in it. Smokey's oil uses Omie's newest tar. Servo's basic attacks count as basic attacks for the new items. Beebo's shopping list uses the new items
 - 2026-12-22: Ike's proportions match Clobber and Smokey better, less chibi: his head is about a quarter of his height (was 29%), legs longer, arms a bit shorter (`shape` in his tune.json: head 1, legs .93, arms .85). While Q charges he creeps forward hunched low, the start of Cameron's Q stab clip on repeat (`sneak` in takes.py, `loop` in his look)
 - 2026-12-22: Ike has his own moves from Cameron's text to motion clips: `q_stab` (Q, a deep lunge with the switchblade out in his left hand, the take mirrored and turned so the stab points ahead), `comb` (W, left hand combs his hair), `katana1` and `katana2` (E katana attacks, taking turns: a cut down from high, a cut right to left), `dash` (E, a dive ahead that lands in a crouch with a hand down, timed to land as the dash ends) and `ride` (R, sitting on the bike holding the bars, a loop while `u.ikB`). `people/Cameron/ike/takes.py` puts them on him (build.py calls it): each bone turns from the take's rest pose onto his, hips only go up and down. Raw clips in `people/Cameron/art/ike/moves/` (off GitHub). New `look.loop` in world.js: a move that goes round while it returns one. He no longer floats 38 over the bike, the ride move sits him on it. First pass, needs refinement
 - 2026-12-22: Ike's E is always the dash now (the speed style and E style in Numbers are gone), and his katana attacks no longer draw a cone on the street: they only hit the one target, with the extra reach. They still attack faster, hit harder and add or pop the mark

@@ -40,7 +40,9 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | --- | --- |
 | `public/engine.js` | Every rule: champions, minions, towers, gold, camps, bots, practice tools. No drawing and no sound |
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
-| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, and the two maps: `city`, the one people play, and `arena`, the testing room |
+| `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
+| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, and `arena`, the testing room |
+| `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
 | `server.js` | Rooms, the 60 steps a second clock, checking commands, and what each player may see |
 | `public/net.js` | The message format. The server and the page must agree on it |
 | `public/online.js` | The player's side of the connection: moves your champion at once, then corrects it |
@@ -54,7 +56,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/gfx.js` | The 3D drawing (three.js), used by the game. Every material goes through `mooded()` for mood, fog and hit flashes. `pen()` draws marks on the ground, `veil()` is the fog |
 | `public/city.js` | Turns a map into a 3D Japanese city. Drawing only. `towers: false` hands the towers back one by one, so one can fall |
 | `public/show.js` | The Workshop, `/?effects` (`/lab` leads there too): every champion against a dummy in slow motion, all effect and feel sliders, every finished model with its moves, the city light, ground surfaces |
-| `public/fx/` | How each champion's abilities look, a file each: `clobber`, `goro`, `smokey`, `snorkel`, `servo`, and `spells` for the summoner spells. `kit.js` has the tools and the slider settings they share. `world.js` makes them and gives them `env`. A new champion gets a new file, added in `page.html` and at the end of `world.js` |
+| `public/fx/` | How each champion's abilities look, a file each: `clobber`, `goro`, `smokey`, `snorkel`, `servo`, `ike`, and `spells` for the summoner spells. `library.js` lists the finished effects any champion can use (slashes, dash dust, street cracks, lightning), and the Workshop shows them all. `kit.js` has the tools and the slider settings they share. `world.js` makes them and gives them `env`. A new champion gets a new file, added in `page.html` and at the end of `world.js` |
 | `public/vfx.js`, `public/juice.js` | Glowing shader effects on their own layer, and how a hit feels: the flash, freeze and flinch of whoever is hit |
 | `public/ground.js`, `public/glsl.js` | Any shader lying on the street under everyone, and shader functions to share. See `people/Omie/GROUND.md` |
 | `public/strips.js` | Drawn shapes with crisp edges and real darks for any champion's effects: strips with a left and a right edge, one mesh for each drawing. Draw it with `VX.drawing()` in `vfx.js`. The example is `public/fx/servo-shot.js` |
@@ -158,6 +160,17 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - In `fx/goro.js` with his lightning (`nue(e)`, `nuing()`), settings in Effects under Nue: bite (blood drops spurting the way he bit, a splat, a dark stain on the street), screech (wavy red rings in pieces racing out to the W edge, lines out of his mouth), lunge claws (three glowing claw streaks along his Q dash), thunderfall (a lightning trail following him through the air on his R leap, one big bolt, a crater, a blue shockwave and dust clouds bursting out from the middle). His E dust clouds also burst out from the middle (`outward()`).
 - Smokey: pictures in `public/assets/fx/`: `smflame1` to `smflame5`, `smspark1` to `smspark7` (embers and stars), `smstreak1` to `smstreak3` (cigarette trail), `smfburst`, `smfring1` and `smfring2`, `smoke1` to `smoke7` (1, 2, 4, 6 puffs for fire, 3, 5, 7 wisps for the cigarette, with their own see through). Cut from Cameron's sheets. Drawn with `npic()` in `fx/kit.js` (shapes `up`, `face`, `len`, `flat`; `see` for smoke). `fire()` draws a flame picture when `sm.pic` is on, `fireRing()`, `ember()`, `smoking()`.
 
+## New from Cameron, December 22
+
+- **Items:** `from` in `items.js` makes a chain: an item costs less when you own the lower one and takes its slot. Damage from a basic attack has to say so (`basic` in the options of `damage()`), also for a champion with their own `fire`, or crit and on hit items do nothing. Bots buy from `plan` in `champs.js`: use keys that are in `items.js`, or they stop shopping.
+- **Oil and tar:** Smokey's oil (`public/oil.js`) reads its material out of Servo's `tar.js` and swaps the outline. If you change `tar.js`, run `npm test oil`.
+- **Shader names:** `public/blade.js` (metal, blood, dust) uses the shared functions in `glsl.js` too. A new function there must not have a name that a surface already uses, or that surface goes blank. Only a real browser shows it, the tests do not.
+- **Knocks:** `ease` on a knock starts fast and slows down. Knocks move in steps of 30 units so they stop right at a wall. `on` and `done` run once a step of the game.
+- **Invisible:** `hid: u => ...` in a kit hides a champion from the other team, `see` on an item in `gfx.js` draws them see through.
+- **Tests that walk around** should pick the map first (`{ k: 'map', key: 'city' }`), because new rooms start on the Train map.
+- **Version number above the map:** only for a branch with a file `public/patch/<branch>.json`. `node tools/push.js "a few words, a few more"` raises it.
+- The details are in `people/Cameron/CLAUDE.md`.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
@@ -167,7 +180,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Six champions: Clobber, Eon, Goro (key `nue`), Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Ike Sumi, a greaser who moved to Japan, is only a model in the Workshop so far. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Seven champions: Clobber, Eon, Goro (key `nue`), Ike, Servo, Smokey and Snorkel. Beebo is only in the Workshop so far (`dev: 1` in his block). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
 - Every branch except `main` opens in the testing arena.

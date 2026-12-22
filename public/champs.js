@@ -256,7 +256,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
       u.ext = e; const gap = d - body - e; u.lkO = Math.min(over, Math.max(0, gap) * Math.max(1, K.pGain)); if (see) { const a = Math.atan2(t.y - u.y, t.x - u.x), turn = K.pTurn * Math.PI / 180 * T, off = apart(a, u.lkA); if (K.pReach === 2 || off <= turn) u.lkA = a; else u.lkA += (Math.sin(a - u.lkA) >= 0 ? 1 : -1) * turn; }
       if (see && gap <= .5) u.lkG = K.pGrace; else if ((u.lkG -= T) <= 0) letGo(u); }
     /* one hit of a basic attack. used: emitters that were lit when Q's shot left, 0 for a plain one. Missing health is read when it lands */
-    const hurt = (u, q, base, used, share) => damage(u, q, (base + (used ? used * dm(u, 'q') + k(u).qExec / 100 * used * Math.max(0, q.max - q.hp) : 0)) * share);
+    const hurt = (u, q, base, used, share) => damage(u, q, (base + (used ? used * dm(u, 'q') + k(u).qExec / 100 * used * Math.max(0, q.max - q.hp) : 0)) * share, { basic: share === 1 ? 1 : 0 });
     /* W and E together: an enemy the paddle knocks into his own tar gets stuck in it. Looked at before every step of their flight, with exact lines, so nobody flies over it between two steps.
        They stop where their own path crosses the middle of the strip's width. If it never does (they only clip a corner, fly along it, or were already in it and are leaving), they stop a little way in.
        Only tar that is there already counts, they never fly further than the knock would have, and a wall still stops them first */
@@ -277,7 +277,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
     /* E, the paddle. a0 is the middle of the cone and never moves, dir which way he swings: 1 is counterclockwise. A short wind up, then the head sweeps from one edge of the cone to the other */
     const half = K => K.eArc * Math.PI / 360, near = a => { a = wrap(a); return a > Math.PI ? TAU - a : a; };
     const swingWay = (u, a) => { const f = Math.atan2(u.fy, u.fx), h = half(k(u)); return near(f - (a - h)) <= near(f - (a + h)) + 1e-6 ? 1 : -1; }; // from the edge he faces the most
-    function windE(u, K) { const E = u.eUp; if (!E) return; if (stopped(u)) { u.eUp = null; return; } E.t += T; u.atk = Math.max(u.atk, E.d - E.t + K.eTime + share, { basic: share === 1 ? 1 : 0 });
+    function windE(u, K) { const E = u.eUp; if (!E) return; if (stopped(u)) { u.eUp = null; return; } E.t += T; u.atk = Math.max(u.atk, E.d - E.t + K.eTime + T);
       if (E.t >= E.d - 1e-9) { u.eUp = null; u.sweep = { a0: E.a0, dir: E.dir, t: 0, d: K.eTime, at: E.a0 - E.dir * half(K), hit: new Set(), was: new Map(), go: 0 }; show(u, 'servoe', { a0: E.a0, dir: E.dir }); } }
     /* one step of the swing. Between two steps the head turns up to 10 degrees and everyone moves, so it is looked at in small slices: an enemy is hit when the arm's line touches the circle of their body.
        They fly the way the head swings, seen from where they stand: straight along the tangent, or turned outward by eOut */
@@ -328,7 +328,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
 /* ---------- Beebo, not finished: only his basic attack is real. dev: nobody can pick him. The Workshop, Beebo, Play him yourself, is the only way to him, on your own computer. Omie's ---------- */
 add('beebo', { name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
   passive: ['Passive', 'Not made yet.'], q: ['Q', 'Not made yet.'], w: ['W', 'Not made yet.'], e: ['E', 'Not made yet.'], r: ['R', 'Not made yet.'], cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] }, dmg: {}, kit: {},
-  make: () => ({ need: () => 'Not made yet' }), snd: { swing: 'bbcrack' }, plan: ['gloves', 'blade', 'boots', 'fang', 'heart', 'blade'], ai: {},
+  make: () => ({ need: () => 'Not made yet' }), snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {},
   look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ } });
 
 /* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down). He carries his katana in its sheath in his right hand ---------- */
