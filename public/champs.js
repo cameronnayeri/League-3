@@ -13,7 +13,7 @@
              swingWay(u, a) which way a swing around direction a goes if the player did not pick a side, 1 or -1
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now
-     ai      how a bot uses it: [how to aim, range, shot speed, wind up, chance]
+     ai      how a bot uses it: [how to aim, range (or the name of a kit number), shot speed, wind up, chance]
 
    Own movement and drawings also run on the player's page, so they feel instant. Anything that touches
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
@@ -209,7 +209,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
   kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
     qExec: ['Q missing health per emitter', 1.5, '%'], qLast: ['Q waits for the next attack', 6, ' s'],
     wWind: ['W wind up', .15, ' s', [.05, .4, .01]], wAfterE: ['W wind up right after E', .07, ' s', [.03, .4, .01]], wLen: ['W length', 600, ' units', [400, 900, 10]], wWide: ['W width', 220, ' units', [120, 350, 5]], wSweep: ['W laser takes', .25, ' s', [.1, .6, .01]], wLast: ['W tar lasts', 2, ' s', [1, 4, .1]], wSlow: ['W tar slow', 30, '%', [10, 60, 1]],
-    eWind: ['E wind up', .15, ' s', [.05, .3, .01]], eReach: ['E reach', 340, ' units', [250, 450, 5]], eArc: ['E swings through', 90, ' degrees', [15, 180, 1]], eTime: ['E swing takes', .15, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 0, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eCatch: ['E stuck in tar, slow', 70, '%', [40, 90, 1]], eCatchT: ['E stuck in tar for', .8, ' s', [.3, 1.5, .05]], eRec: ['E arm settles in', .15, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
+    eWind: ['E wind up', .15, ' s', [.05, .3, .01]], eReach: ['E reach', 440, ' units', [260, 600, 5]], eArc: ['E swings through', 90, ' degrees', [15, 180, 1]], eTime: ['E swing takes', .15, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 0, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eCatch: ['E stuck in tar, slow', 70, '%', [40, 90, 1]], eCatchT: ['E stuck in tar for', .8, ' s', [.3, 1.5, .05]], eRec: ['E arm settles in', .15, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
     rTime: ['R lasts', 6, ' s', [2, 15, .5]], rLen: ['R beam reaches', 850, ' units', [400, 1500, 25]], rSide: ['R others on the line take', 70, '%', [0, 100, 5]], rLine: ['R beam width', 30, ' units', [10, 160, 5]], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
   make: ({ w, CL, k, dm, aim, cast, send, zone, hits, damage, slow, shove, show, move, dist }) => {
     const TAU = Math.PI * 2, MAX = 6, wrap = a => { a %= TAU; return a < 0 ? a + TAU : a; };
@@ -300,7 +300,7 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
       swingWay, e(u, c) { const K = k(u), a = aim(u, c), a0 = Number.isFinite(c.a) ? c.a : Math.atan2(a[1], a[0]), dir = c.s === 1 || c.s === -1 ? c.s : swingWay(u, a0); u.eUp = { t: 0, d: K.eWind, a0, dir }; u.atk = Math.max(u.atk, K.eWind + K.eTime + T); show(u, 'servoeup', { a0, dir, d: K.eWind }); },
       /* no cast time and nothing he cannot do meanwhile: what you see him do is only looks */
       r(u) { u.sen = k(u).rTime; show(u, 'servor'); } }; },
-  quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 475, 0, 0, .7] },
+  quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };

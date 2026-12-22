@@ -18,7 +18,7 @@ const cylY = (bone, at, r, h, c, n = 10, o = {}) => ({ bone, s: 'cyl', at, r, h,
 const box = (bone, at, size, c, o = {}) => ({ bone, s: 'box', at, size, c, ...o });
 
 /* ---------- the model. Shapes ---------- */
-const C2 = { h: '#e6a940', h2: '#c58a33', i: '#eee0c4', g: '#47484f', g2: '#303137', m: '#222327', d: '#17171b' };
+const C2 = { h: '#e6a940', h2: '#c58a33', i: '#eee0c4', g: '#47484f', g2: '#303137', m: '#222327', d: '#17171b', i2: '#cfc7b4', s: '#aeb4bd' }; // i2, s: the sections inside the arm, worn ivory and bare steel
 /* a flat outline pushed along one axis. poly: points in the plane across that axis, as [a, b]:
    along x the plane is (y, z), along y it is (x, z), along z it is (x, y). rings: [where along the axis, scale a, scale b] */
 const ROT = { x: [0, 90, 0], y: [-90, 0, 0], z: [0, 0, 0] };
@@ -37,6 +37,16 @@ const plate = (bone, ax, at, poly, t, b, c, o = {}) => { const sz = Math.min(...
 const round = (bone, ax, at, rings, c, n = 12, o = {}) => ({ bone, s: 'loft', n, turn: 180 / n, at, rot: ax === 'x' ? [0, 90, 0] : ax === 'y' ? [-90, 0, 0] : [0, 0, 0], loft: rings.map(([t, r]) => [t, r, r]), c, ...o });
 /* a joint cap along x: an ivory rim with a dark recessed centre. side: +1 faces +x */
 const cap = (bone, x, y, z, r, side, c = 'i') => [round(bone, 'x', [x, y, z], [[0, r], [3 * side, r], [5.5 * side, r - 4], [5.5 * side, r * .42], [3.5 * side, r * .42]].map(([t, q]) => [t * 1, q]), c, 14), round(bone, 'x', [x + 3.7 * side, y, z], [[-.3, r * .4], [.3, r * .4]], 'd', 10)];
+
+/* one section of the telescope along y, from a to b: a w by h beam with a dark rail down each side and a collar at its far end */
+const section = (bone, a, b, z, w, h, c, rail) => [slab(bone, 'y', [0, (a + b) / 2, z], w, h, b - a, 2.5, 1, c), ...[1, -1].map(sx => slab(bone, 'y', [sx * w / 2, (a + b) / 2, z], 1.6, h * .3, b - a - 6, .4, .3, rail)), slab(bone, 'y', [0, b - 4, z], w + 1.8, h + 1.8, 6, 4, 1, rail)];
+/* the arm's telescope: how far its parts slide when the two links are up and fo long. The sections come out one after the other's share, so each always stays a good way inside the one before it, up to LONG */
+const LONG = 258, slide = (up, fo) => { const a = Math.max(0, up - D.upper), b = Math.max(0, fo - D.fore), y = v => [0, 0, 0, 0, v, 0]; return { upA: y(a * .3), upB: y(a * .84), upE: y(a), foA: y(b * .45), foB: y(b * .9), foE: y(b) }; };
+
+/* the arm held out for E so that the front of the head is exactly reach away from his middle: links as long as that takes, nearly straight. Nearer than the closed arm can lie flat, the elbow comes up instead */
+const STRAIGHT = { sh: 4, el: -12, wr: 5 }; // a little up from the shoulder, so the sleeves clear the fenders
+function held(reach) { const p = (STRAIGHT.sh + STRAIGHT.el + STRAIGHT.wr) * RAD, w = reach - D.head * Math.cos(p), a = STRAIGHT.sh * RAD, b = (STRAIGHT.sh + STRAIGHT.el) * RAD, L = w / (Math.cos(a) + Math.cos(b)); if (L >= D.upper) return { ...STRAIGHT, up: Math.min(L, LONG), fo: Math.min(L, LONG) };
+  const U = D.upper, v = U * (Math.sin(a) + Math.sin(b)), el = -Math.acos(Math.max(-1, Math.min(1, (w * w + v * v) / (2 * U * U) - 1))), sh = Math.atan2(v, w) - el / 2; return { sh: sh / RAD, el: el / RAD, wr: (p - sh - el) / RAD, up: U, fo: U }; }
 
 function body() {
   const L = D.upper, F = D.fore;
@@ -77,16 +87,19 @@ function body() {
     round('turret', 'x', [0, 0, 26], [[-21, 21], [21, 21]], 'g', 12),
     /* upper arm, along +y. Inside of the fold is -z. Broad yellow plates near the shoulder, a graphite spine between them, a piston on the inside */
     round('shoulder', 'x', [0, 0, 0], [[-20, 19], [20, 19]], 'g2', 12),
-    slab('shoulder', 'y', [0, L / 2, 2], 20, 22, L - 8, 5, 3, 'g'),
-    slab('shoulder', 'y', [0, L / 2 + 2, 13], 30, 7, L - 34, 3, 2.5, 'h'),
-    ...[1, -1].flatMap(sx => [plate('shoulder', 'x', [sx * 15.5, 0, 0], [[-16, -18], [24, -23], [76, -19], [L + 15, -13], [L + 20, 0], [L + 15, 13], [76, 17], [24, 22], [-16, 18], [-23, 0]], 8, 2.5, 'h'), ...cap('shoulder', sx * 19.5, L, 0, 18, sx)]),
-    round('shoulder', 'y', [0, 0, -17], [[14, 6], [46, 6]], 'g', 8), round('shoulder', 'y', [0, 0, -17], [[44, 3.2], [92, 3.2]], 'g2', 6),
+    /* it telescopes (E): the sleeve stays on the shoulder, the far end with the elbow's caps slides out (upE), and two sections that lie one inside the other in there follow (upA, upB). At rest it looks like one piece */
+    slab('shoulder', 'y', [0, 35, 2], 20, 22, 62, 5, 3, 'g'), slab('upE', 'y', [0, (66 + L - 4) / 2, 2], 20, 22, L - 4 - 66, 5, 3, 'g'),
+    slab('shoulder', 'y', [0, 41, 13], 30, 7, 46, 3, 2.5, 'h'), slab('upE', 'y', [0, (65 + L - 15) / 2, 13], 30, 7, L - 15 - 65, 3, 2.5, 'h'),
+    ...[1, -1].flatMap(sx => [plate('shoulder', 'x', [sx * 15.5, 0, 0], [[-16, -18], [24, -23], [64, -20], [64, 18], [24, 22], [-16, 18], [-23, 0]], 8, 2.5, 'h'), plate('upE', 'x', [sx * 15.5, 0, 0], [[64, -20], [76, -19], [L + 15, -13], [L + 20, 0], [L + 15, 13], [76, 17], [64, 18]], 8, 2.5, 'h'), ...cap('upE', sx * 19.5, L, 0, 18, sx)]),
+    round('shoulder', 'y', [0, 0, -17], [[14, 6], [60, 6]], 'g', 8), round('upA', 'y', [0, 0, -17], [[17, 3.2], [92, 3.2]], 'g2', 6), // the piston that pushes the first section
+    ...section('upA', 6, 98, 2, 16.5, 18, 'i2', 'g2'), ...section('upB', 6, 98, 2, 11, 12.5, 's', 'g'),
     /* forearm: a graphite core, a tapered yellow shell on top, a rod underneath, and a fork with caps at the wrist */
     round('elbow', 'x', [0, 0, 0], [[-11, 16], [11, 16]], 'g2', 12),
-    slab('elbow', 'y', [0, F / 2 - 4, -2], 24, 22, F - 22, 6, 3, 'g'),
+    slab('elbow', 'y', [0, F / 2 - 4, -2], 24, 22, F - 22, 6, 3, 'g'), slab('foE', 'y', [0, 80, -2], 20, 18, 28, 4, 2, 'g'), // the stub the fork stands on, inside the core until it slides out
+    ...section('foA', 9, 87, -2, 17.5, 15.5, 'i2', 'g2'), ...section('foB', 9, 87, -2, 11.5, 10, 's', 'g'),
     prism('elbow', 'y', [0, 0, 0], [[-19, 2], [19, 2], [23, 12], [16, 25], [-16, 25], [-23, 12]], [[8, .84], [13, 1], [62, 1], [82, .74]], 'h'),
     round('elbow', 'y', [0, 0, -13], [[12, 3.5], [84, 3.5]], 'g2', 6),
-    ...[1, -1].flatMap(sx => [plate('elbow', 'x', [sx * 16, 0, 0], [[F - 34, -13], [F - 2, -16], [F + 8, -9], [F + 8, 9], [F - 2, 16], [F - 34, 13]], 6, 2, 'h'), ...cap('elbow', sx * 19, F, 0, 13, sx, 'g')]),
+    ...[1, -1].flatMap(sx => [plate('foE', 'x', [sx * 16, 0, 0], [[F - 34, -13], [F - 2, -16], [F + 8, -9], [F + 8, 9], [F - 2, 16], [F - 34, 13]], 6, 2, 'h'), ...cap('foE', sx * 19, F, 0, 13, sx, 'g')]),
     /* wrist: a knuckle, then a stepped collar into the head */
     round('wrist', 'x', [0, 0, 0], [[-13, 13], [13, 13]], 'g2', 10),
     round('wrist', 'y', [0, 0, 0], [[2, 15], [7, 18], [7, 24], [10, 26], [14, 26]], 'g', 12),
@@ -105,7 +118,7 @@ function body() {
   );
   const rec = { name: 'Servo', shade: { paint: 1 }, ink: INK, colors: C2, parts,
     bones: { base: [null, 0, 0, 0], root: ['base', 0, 0, 0], ...Object.fromEntries(['FL', 'FR', 'BL', 'BR'].flatMap(w => [['steer' + w, ['base', (w[1] === 'L' ? -1 : 1) * D.track, w[0] === 'F' ? 44 : -44, 25]], ['wheel' + w, ['steer' + w, 0, 0, 0]]])),
-      turret: ['root', 0, 0, 66], shoulder: ['turret', 0, 0, D.shoulder - 66], elbow: ['shoulder', 0, L, 0], wrist: ['elbow', 0, F, 0], ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]])) } };
+      turret: ['root', 0, 0, 66], shoulder: ['turret', 0, 0, D.shoulder - 66], elbow: ['shoulder', 0, L, 0], wrist: ['elbow', 0, F, 0], upA: ['shoulder', 0, 0, 0], upB: ['shoulder', 0, 0, 0], upE: ['shoulder', 0, 0, 0], foA: ['elbow', 0, 0, 0], foB: ['elbow', 0, 0, 0], foE: ['elbow', 0, 0, 0], ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]])) } };
   rec.tint = shadeIn; // recesses darkened, baked into the colours
   return rec;
 }
@@ -129,7 +142,7 @@ function inner(col, core) { const at = y => y - D.face, parts = [cylY('root', [0
 const POSES = {
   idle: { yaw: 0, sh: 118, el: -133, wr: 19, up: D.upper, fo: D.fore, drop: 0 },
   aim: { yaw: 0, sh: 45, el: -65, wr: 20, up: D.upper, fo: D.fore, drop: 0 },
-  e: { yaw: 0, sh: 0, el: 0, wr: 0, up: 116, fo: 116, drop: 0 },
+  e: { yaw: 0, ...held(440), drop: 0 },
   r: { yaw: 0, sh: 34, el: -70, wr: 40, up: D.upper, fo: D.fore, drop: -6 }, // sinks 6 on its springs (was 10), so the turret base stays clear of the fenders
 };
 
@@ -147,9 +160,9 @@ function lenses(lit, eye, sel = -1, state = null, spec = null) {
 const LENS = Array.from({ length: 6 }, (_, i) => [Math.sin(i * 60 * RAD) * D.ring, Math.cos(i * 60 * RAD) * D.ring]);
 
 /* poses: turn of the turret (degrees, + to his left), shoulder angle from flat (+ is up), elbow and wrist bends, and the two arm lengths.
-   E is the arm straight out, with both links at 116, so the muzzle is 320 from the middle. R is low and braced: the hull sinks 10 on its wheels */
+   E is the arm held out (see held()), as far as E's reach. R is low and braced: the hull sinks 10 on its wheels */
 /* a pose as bone turns for gfx.js. Lengths move the next pivot along the link, nothing is stretched */
-const bones = p => ({ root: [0, 0, 0, 0, 0, p.drop], turret: [0, 0, p.yaw, 0, 0, 0], shoulder: [p.sh, 0, 0, 0, 0, 0], elbow: [p.el, 0, 0, 0, p.up - D.upper, 0], wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0] });
+const bones = p => ({ root: [0, 0, 0, 0, 0, p.drop], turret: [0, 0, p.yaw, 0, 0, 0], shoulder: [p.sh, 0, 0, 0, 0, 0], elbow: [p.el, 0, 0, 0, p.up - D.upper, 0], wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0], ...slide(p.up, p.fo) });
 /* where the muzzle and each lens are in the world. x, y: where he stands. face: the model's turn as world.js gives it (faceOf) */
 function rig(p, x, y, z, face) {
   const yaw = face + p.yaw * RAD, fx = -Math.sin(yaw), fy = Math.cos(yaw), rx = Math.cos(yaw), ry = Math.sin(yaw); // forward and right on the street
@@ -194,8 +207,8 @@ const ANIM = {
   wOut0: 62, wOut1: 214, wUp0: 178, wUp1: 206, wPush: 11, wShake: 1.3, wHull: 1.3,
   wHigh: 0, wRise: 5, wSh: 1.35, wEl: 1.05, // units higher or lower than that for all of it; how far the hull rises on its springs; how fast shoulder and elbow get there (more is sooner). The wrist does not wait for them: it aims by itself
   /* E, the paddle: how far the head is drawn in while he turns (shoulder, elbow, wrist, degrees), degrees he winds back past the edge, how far through the wind up the arm stays drawn in before it snaps out, degrees the wrist trails behind as the arm shoots out,
-     degrees the hull leans against it, how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody */
-  eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eTurn: 1.5, eTurnMax: 420, eHit: 1.6,
+     degrees the hull leans against it, when the upper arm and the forearm slide out (shares of the wind up), degrees the hull rocks as they lock and as the swing stops (all of these grow with the reach), how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody */
+  eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eLong: [.4, .92, .5, 1], eClunk: .7, eStop: 1.1, eTurn: 1.5, eTurnMax: 420, eHit: 1.6,
   closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: .85, yawHold: 40, closeSpare: 14,
 };
 const smooth = (e0, e1, x) => { const t = cl((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -297,6 +310,7 @@ function step(a, I, dt) {
   if (dt > 0) { const kT = 1 - Math.exp(-dt / A.hdTravel); a.trav = [mix(a.trav[0], mx / dt, kT), mix(a.trav[1], my / dt, kT)]; }
   let goal = a.hd, hz = A.hdHz;
   if (fight) { const e = wrapA(Math.atan2(-(I.tgt[0] - I.x), I.tgt[1] - I.y) - a.hd), b = A.hdBand * RAD; goal = a.hd + Math.sign(e) * Math.max(0, Math.abs(e) - b); hz = A.hdFight; }
+  if (!paddle && a.eRun) { bump(a, -a.eRun[0], -a.eRun[1], a.eRun[2]); a.eRun = null; } // the swing stops: its weight goes on into the hull
   if (paddle) { goal = paddle.g; hz = A.eTurn; } // he turns his whole body into the swing
   else if (!fight && Math.hypot(a.trav[0], a.trav[1]) > A.hdSustain) goal = Math.atan2(-a.trav[0], a.trav[1]);
   const hd0 = a.hd; { let e; [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt); const mr = (paddle ? A.eTurnMax : Math.max(A.hdRate, a.hdLoose || 0)) * RAD; a.hdLoose = paddle ? A.eTurnMax : (a.hdLoose || 0) * Math.exp(-dt * 6); a.hdV = cl(a.hdV, -mr, mr); a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt); }
@@ -374,7 +388,7 @@ const IOK = ['yaw', 'sh', 'el', 'wr', 'up', 'fo'];
 /* from one thing to the next without a jump: the difference between the last pose drawn and the new one, with the speed the joint had, fades on a spring. hz: one for all joints, or one each */
 function carry(a, q, mode, hz, dt) { const g = a.lq;
   if (mode !== a.mode && g) { for (const k of IOK) { a.io[k] = k === 'yaw' ? wrapA(g.yaw - q.yaw - q.hd) : g[k] - q[k]; a.ioV[k] = a.lv[k]; } a.ioHz = hz; }
-  a.mode = mode; for (const k of IOK) { [a.io[k], a.ioV[k]] = spr(a.io[k], a.ioV[k], a.ioHz == null ? ANIM.ioHz : a.ioHz[k] || a.ioHz, 1, dt); q[k] += a.io[k]; } }
+  a.mode = mode; for (const k of IOK) { [a.io[k], a.ioV[k]] = spr(a.io[k], a.ioV[k], a.ioHz == null ? ANIM.ioHz : a.ioHz[k] || a.ioHz, 1, dt); q[k] += a.io[k]; } q.up = Math.max(q.up, D.upper); q.fo = Math.max(q.fo, D.fore); }
 /* W. act: c, the spot on the street the laser touches [x, y, z]; fire, 0 while it winds up and 1 while it runs; t, seconds since it started; id; hz.
    The nearer the spot, the higher the elbow and the steeper the barrel, almost straight down at first. The barrel's line always runs through that spot, wherever he drives */
 function drawPose(a, I, q, w) { const A = ANIM, dx = w.c[0] - I.x, dy = w.c[1] - I.y, D = Math.hypot(dx, dy); if (D > 30 || a.wY == null) a.wY = Math.atan2(-dx, dy);
@@ -411,7 +425,8 @@ function recoil(a, I, dt, u, rw) { const A = ANIM, lit = I.lit || 0, every = cl(
   for (const o of a.osc) { adv(o, I.t - dt, I.t); r = add(r, o.x); rho += o.rx; }
   a.osc = a.osc.filter(o => I.t - o.t0 < 2.5 || Math.hypot(...o.x, ...o.v) > .01);
   const n = Math.hypot(...r); if (n > 1e-9) { const k = knee(n, A.kickMax) / n; r = r.map(v => v * k); } a.r = r; a.rho = knee(rho, 25 * RAD); }
-/* E. act: g, the middle of the cone as a turn of the model; s, 1 or -1, the way he swings; half, half the cone; W, A, how long the wind up and the swing take; t, seconds since the key.
+/* E. The reach is the rules' own (kit.eReach): from the first moment it can hurt to the last, the front of the head is that far out. A longer arm costs no time, it only looks heavier: he leans back further against it, the wrist trails more and the hull rocks when the sections lock and when the swing stops.
+   act: g, the middle of the cone as a turn of the model; s, 1 or -1, the way he swings; half, half the cone; W, A, how long the wind up and the swing take; t, seconds since the key, reach.
    He is only dangerous while the arm is out: until just before the swing the head stays drawn in and cocked back, then it snaps to full reach.
    One movement: the elbow comes up and the head is drawn in while the turret turns to the starting edge and a little past it, then the elbow opens, the head comes over the top and the shoulder throws it down and out while it already turns,
    the wrist last, like a whip. Through the cone the turn is exactly the rules' own. After it carry() takes the speed over: that is the follow through */
@@ -421,18 +436,19 @@ const soft5 = x => { x = cl(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10)
 function swingPose(a, I, q, e) { const A = ANIM, { W, t } = e, T = e.A, way = root.Cast ? root.Cast.swing : p => p, w2 = 2 * e.half; let Y;
   if (t < W) { const k = t / W, D = Math.max(A.eBack * RAD, .35 * w2 * W / T); Y = e.g - e.s * e.half - e.s * (D * k * (1 - k) + A.eCock * RAD * 16 * k * k * (1 - k) * (1 - k)); } // comes back to the edge already moving
   else Y = e.g - e.s * e.half + e.s * w2 * way((t - W) / T);
-  const n0 = A.eSnap, n1 = 1 - n0, E = soft5((t - n0 * W) / (n1 * W + .02 * T)), S = soft5((t - (n0 + .03) * W) / (n1 * W + .06 * T)), R = soft5((t - (n0 + .08) * W) / (n1 * W + .3 * T)), [s0, e0, r0] = A.eTuck, L = mix(D.upper, 116, E);
-  Object.assign(q, { yaw: wrapA(Y - q.hd), sh: mix(s0, 1, S) * RAD, el: mix(e0, -7, E) * RAD, wr: (mix(r0, 3, R) - A.eWhip * Math.sin(Math.PI * R)) * RAD, up: L, fo: L });
-  const u = [-Math.sin(Y), Math.cos(Y)]; a.lean2 = [u[0] * A.eHull * E, u[1] * A.eHull * E]; a.lastAim = Y + e.s * .3; a.lostT = 0; }
+  const n0 = A.eSnap, n1 = 1 - n0, E = soft5((t - n0 * W) / (n1 * W)), S = soft5((t - (n0 + .02) * W) / ((n1 - .02) * W)), R = soft5((t - (n0 + .06) * W) / ((n1 - .06) * W + .12 * T)), [s0, e0, r0] = A.eTuck, H = held(e.reach || 340), heavy = cl(((e.reach || 340) - 340) / 200, -.4, 1.3), [u0, u1, f0, f1] = A.eLong;
+  Object.assign(q, { yaw: wrapA(Y - q.hd), sh: mix(s0, H.sh, S) * RAD, el: mix(e0, H.el, E) * RAD, wr: (mix(r0, H.wr, R) - A.eWhip * (1 + .4 * heavy) * Math.sin(Math.PI * R)) * RAD, up: mix(D.upper, H.up, soft5((t / W - u0) / (u1 - u0))), fo: mix(D.fore, H.fo, soft5((t / W - f0) / (f1 - f0))) });
+  const u = [-Math.sin(Y), Math.cos(Y)]; const lean = A.eHull * (1 + .45 * heavy) * E; a.lean2 = [u[0] * lean, u[1] * lean];
+  if (t >= W) { if (a.eLock !== e.id) { a.eLock = e.id; bump(a, u[0], u[1], A.eClunk / A.eHit * (1 + heavy)); } a.eRun = [-u[1] * e.s, u[0] * e.s, A.eStop / A.eHit * (1 + heavy)]; } a.lastAim = Y + e.s * .3; a.lostT = 0; }
 /* the head hit somebody: the hull rocks back against the way it swung. dx, dy: the way they fly */
 function bump(a, dx, dy, n = 1) { if (a.reset || a.x == null) return; const f = [-Math.sin(a.hd), Math.cos(a.hd)], r = [Math.cos(a.hd), Math.sin(a.hd)], g = ANIM.eHit * n * RAD / reachOf(ANIM.suspHz, ANIM.suspZeta); a.pitchV += (dx * f[0] + dy * f[1]) * g; a.rollV -= (dx * r[0] + dy * r[1]) * g; }
 function out(a, q, r, dbg, dt) { a.q = q; a.rig = r;
   { const g = a.lq || (a.lq = {}), Y = q.yaw + q.hd; for (const k of IOK) { const v = k === 'yaw' ? Y : q[k]; if (dt > 1e-5 && g[k] != null) a.lv[k] = cl((k === 'yaw' ? wrapA(v - g[k]) : v - g[k]) / dt, -40, 40) * (k === 'up' || k === 'fo' ? 0 : 1); g[k] = v; } } // what was drawn last, and how fast it moved
-  const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0] };
+  const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0], ...slide(q.up, q.fo) };
   if (a.open > 0) Object.assign(bones, open(a.open));
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; });
   return { hd: a.hd, bones, rig: r, dbg }; }
 const SA = root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, jolt, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
-root.ServoRig = { D, C, INK, POSES, open, inner, lenses, bones, rig, body };
+root.ServoRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body };
 })(typeof window !== 'undefined' ? window : globalThis);
