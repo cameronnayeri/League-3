@@ -56,7 +56,7 @@ function create(R) {
   function surface(o) {
     const names = Object.keys(o.params || {}), first = names.map(n => o.params[n]), bad = names.find(n => !/^[a-z]\w*$/i.test(n));
     if (bad != null || names.length > MOST) throw new Error(`Ground surface ${o.name}: ${bad != null ? `"${bad}" is no name for a number` : `at most ${MOST} numbers of its own`}`);
-    const mat = new THREE.ShaderMaterial({ name: 'ground ' + o.name, vertexShader: VERT, fragmentShader: FRAG(o, names), uniforms: { uTime: time, uPad: { value: o.pad || 0 }, ...(o.fronts ? photos.uniforms : {}), ...o.uniforms },
+    const mat = new THREE.ShaderMaterial({ name: 'ground ' + o.name, defines: { LIT_DARK: '0.0' }, vertexShader: VERT, fragmentShader: FRAG(o, names), uniforms: { uTime: time, uPad: { value: o.pad || 0 }, ...(o.fronts ? photos.uniforms : {}), ...o.uniforms },
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     R.mooded(mat, 1); // mood, fog and the rest, the same as every other material. It swaps lines three.js puts in, so look that it still found them
     const before = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { before.call(mat, sh, r); if (!sh.fragmentShader.includes('mOn > .5 && rMood') || !sh.vertexShader.includes('vWorld = ')) console.error(`Ground surface ${o.name}: the mood did not get in. Has three.js or retro() in gfx.js changed?`); };

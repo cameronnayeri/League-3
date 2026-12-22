@@ -83,22 +83,32 @@ const RU = { rScreen: { value: new THREE.Vector2(1, 1) } }, DONE = new WeakSet()
 /* the mood: one colour laid over the whole world, fog with distance, and how strong lamps are. Each material has a weight, rMood: the world 1, characters less so
    they stay readable, lights 0, and -1 for passes that must not change. rCut: buildings between the player and the camera turn see through */
 const MU = { mOn: { value: 0 }, mMul: { value: new THREE.Vector3(1, 1, 1) }, mSat: { value: 1 }, mFog: { value: new THREE.Vector3() }, mFogA: { value: 0 }, mDist: { value: 2000 }, mLamp: { value: 1 }, mCut: { value: new THREE.Vector4(0, 0, 0, 0) } };
+/* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
+   No lights: the shaders skip all of it and nothing is sent. LIGHTS is how many shine at once */
+const LIGHTS = 8, LDATA = new Float32Array(LIGHTS * 8), LU = { lMany: { value: 0 }, lData: { value: new THREE.DataTexture(LDATA, 2, LIGHTS, THREE.RGBAFormat, THREE.FloatType) } };
+/* how lights fall on a spot. The flat look stays: each face has one brightness, from the way it points, with the edge of the light worn soft. Characters (their mood weight is under 1) take less, and never so much that their own colours wash out */
+const LIGHT_GLSL = `#ifndef LIT_DARK\n#define LIT_DARK .03 // what even black things give back, so a dark street still shows the light. A surface that is really black, like liquid, sets 0\n#endif\nuniform int lMany;\nuniform sampler2D lData;
+vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = d2 / (q.w * q.w); if (k >= 1.) continue; k = (1. - k) * (1. - k); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * (.3 + .7 * max(0., dot(n, to) / sqrt(d2 + 1.))); } return sum; }
+/* the lights mirrored in something wet: a glint where the ray that bounces off meets one. sharp: 20 a wide sheen, 200 a small bright spot */
+vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 const MOOD_HEAD = 'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut;\n';
 const MOOD_FS = `#include <opaque_fragment>
   if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
+  vec3 lit = vec3(0.); if (lMany > 0 && rMood > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); vec3 b = lightAt(vWorld, dot(n, cameraPosition - vWorld) < 0. ? -n : n);
+    lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
-    if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c, mFog, fog * (rMood > .9 ? 1. : .6)); }
+    if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c + lit, mFog, fog * (rMood > .9 ? 1. : .6)); }
     else { c *= mLamp; c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
-    gl_FragColor.rgb = c; }
+    gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
 const MOOD_VS = `#include <project_vertex>
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
 const HIT = new WeakMap(), HITC = new WeakMap(), WHITE = new THREE.Color(1, 1, 1); // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
 /* every material goes through here: mood, fog, see through buildings and the flash on a hit */
 function mooded(m, mood = 1, cut = 0, add = 0) { if (DONE.has(m)) return m; DONE.add(m); const hit = { value: 0 }, hitC = { value: new THREE.Color(1, 1, 1) }; HIT.set(m, hit); HITC.set(m, hitC); const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); Object.assign(sh.uniforms, RU, MU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC });
+  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC });
     sh.vertexShader = 'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', MOOD_VS);
-    sh.fragmentShader = MOOD_HEAD + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS); };
+    sh.fragmentShader = MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS); };
   m.customProgramCacheKey = () => key + '|mood'; return m; }
 
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
@@ -248,9 +258,16 @@ function create(cv) {
   function play(inst, a) { for (const k in inst.actions) inst.actions[k].setEffectiveWeight(0); const use = (name, t, w) => { const x = inst.actions[name]; if (!x || w <= 0) return; x.setEffectiveWeight(w); x.time = ((t % x.getClip().duration) + x.getClip().duration) % x.getClip().duration; };
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1; if (a.from) use(a.from.clip, a.from.t, 1 - k); use(a.clip, a.t, k); inst.mixer.update(0); }
 
+  /* a light in this picture: ask again every picture for as long as it should shine. x, y, z where, r how far it reaches, color, power 1 is a normal lamp.
+     Only the ground, houses and characters take it. When more than 8 shine, the ones that matter least are left out: weak, small or far from the middle of the picture */
+  let lamps = [], lampOf = new Map(); const light = q => { if (q.power > 0 && q.r > 0) lamps.push(q); };
+  function lighting(tg) { if (!lamps.length) { LU.lMany.value = 0; return; } if (lamps.length > LIGHTS) { for (const q of lamps) q.rank = q.power * q.r / (600 + Math.max(0, Math.hypot(q.x - tg[0], q.y - tg[1]) - q.r)); lamps.sort((a, b) => b.rank - a.rank); lamps.length = LIGHTS; }
+    lamps.forEach((q, i) => { let c = lampOf.get(q.color); if (!c) { if (lampOf.size > 200) lampOf.clear(); lampOf.set(q.color, c = lin(hex(q.color || '#ffffff'))); } LDATA.set([q.x, q.y, q.z ?? 60, q.r, c[0] * q.power, c[1] * q.power, c[2] * q.power, 0], i * 8); });
+    LU.lData.value.needsUpdate = true; LU.lMany.value = lamps.length; lamps = []; }
+
   const LEAN = new THREE.Quaternion(), LAX = new THREE.Vector3(); let last = null, clock = 0; const BLACK = new THREE.Color(0, 0, 0);
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
-  function frame(o) { clock = o.time || 0; const W = cv.clientWidth, H = cv.clientHeight; if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
+  function frame(o) { clock = o.time || 0; lighting(o.cam.target); const W = cv.clientWidth, H = cv.clientHeight; if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
     const c = o.cam, tg = c.target, cp = Math.cos(c.pitch); camera.fov = c.fov || 40; camera.aspect = W / H; camera.near = Math.max(2, c.dist / 80); camera.position.set(tg[0] - Math.sin(c.yaw) * cp * c.dist, tg[1] - Math.cos(c.yaw) * cp * c.dist, tg[2] + Math.sin(c.pitch) * c.dist); camera.lookAt(tg[0], tg[1], tg[2]); camera.updateProjectionMatrix();
     /* mood = { time: 0 dusk to 1 night, tint: 0 to 1 toward color, color, fog, sat, lamps, smog }. cutAt = [x, y, z] of whoever must stay in sight */
     const md = o.mood; MU.mOn.value = md ? 1 : 0; MU.mCut.value.w = 0; camera.updateMatrixWorld();
@@ -294,7 +311,7 @@ function create(cv) {
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
     all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
-  return { three: THREE, renderer, scene, model, load, mesh, single, mooded, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
+  return { three: THREE, renderer, scene, model, load, mesh, single, mooded, light, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
 }
 
 const Gfx = { create, Geo, paint, rng, hex, sample, clipOf };

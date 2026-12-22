@@ -70,6 +70,23 @@ surface: `...
 - Nothing is photographed, and no memory used, until a surface asks for it. Then one row a picture: 27 rows on the city map, 54 to 75 ms in all, about 70 MB on the graphics card. Until it is ready the surface shows only sky. Changing the mood needs no new photos.
 - The plan was one long picture of each lane's north side. Rows need no lanes, so alleys, squares and the next map work too.
 
+## Lights from effects
+
+Phase 3 of [RENDERER.md](RENDERER.md), in `public/gfx.js`. A light that falls on the street, houses, champions, minions and ground surfaces near it. Ask again every picture, for as long as it should shine:
+
+```js
+env.light({ x, y, z: 80, r: 400, color: '#4a9dff', power: 3 });   // in public/fx/. R.light in the engine, W3.light in game.js
+```
+
+- `r` is how far it reaches, `power` 1 is faint, 3 a strong effect. Fade `power` to fade it out.
+- Each face has one brightness, from the way it points, so the flat look stays. Champions take a bit less than the street and never wash out. Night does not dim it.
+- 8 shine at once. When more are asked for, the weak, small and far ones are left out.
+- With no lights the shaders skip it all and nothing is sent.
+- A ground surface is lit by its `s.base`, so black stays black. For something wet add a glint: `if (lMany > 0) s.glow += lightShine(here, n, 60.0) * 0.8 * s.alpha;`
+- No shadows: a light shines through walls. Keep `r` small in narrow alleys. Marks on the street, smog and glowing things take no light.
+
+Try both in the test bench: Lights, and the Reflective view.
+
 ## How it works
 
 - All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.
