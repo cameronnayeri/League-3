@@ -89,7 +89,7 @@ Try both in the test bench: Lights, and the Reflective view.
 
 ## Tar
 
-`public/tar.js`: melted street, thick and nearly black. A material study for Servo's new W (stage 3D.1), waiting for Omie's choice. No ability uses it and no match loads it.
+`public/tar.js`: melted street, thick and nearly black. Servo's W uses the look `W`, a mix of the three studies. It is got ready when a Servo is first seen in a match, never otherwise. With `speed` and `left` a strip melts along its length and sinks back at the end; `cx`, `cy` and `ca` send a wave from where something fell in.
 
 - Three looks, one shader: A heavy tar, B glossy melted asphalt, C stylized viscous liquid. Test bench: Tar A, Tar B, Tar C, each with its own sliders and a copy button. `seed` gives another shape.
 - One chain: the outline is a distance, the thickness follows from it (bead, lip, basin, folds), the way it faces follows from the thickness, and everything that shines looks only at that.
