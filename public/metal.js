@@ -10,38 +10,97 @@
    - narrow faces (the bevels) catch a little more light. */
 import * as THREE from 'three';
 export const SLOTS = 24;
-/* what each stuff does. tint: how much its light takes its own colour (metal 1, paint and glass 0). spec: how strong the light is. thin, wide: the band along the grain and across it, small is sharp. sky: how much it mirrors. bevel: how much the narrow faces light up. bow: how far its flat faces bend, for a soft run of light over them. deep: how dark its shadow side is */
+
+/* what each stuff does. tint: how much its light takes its own colour (metal 1, paint and glass 0). spec: how strong
+   the light is. thin, wide: the band along the grain and across it, small is sharp. sky: how much it mirrors. bevel:
+   how much the narrow faces light up. bow: how far its flat faces bend, for a soft run of light over them. deep: how
+   dark its shadow side is */
 export const STUFF = {
-  satin:    { tint: .92, spec: 1.25, thin: .042, wide: .62, sky: .26, bevel: .32, bow: .10, deep: .45 }, // machined, for the arm
-  brushed:  { tint: .88, spec: 1.0, thin: .052, wide: .70, sky: .22, bevel: .32, bow: .14, deep: .48 }, // softer and wider, for a housing
+  satin: { tint: .92, spec: 1.25, thin: .042, wide: .62, sky: .26, bevel: .32, bow: .10, deep: .45 }, // machined, for the arm
+  brushed: { tint: .88, spec: 1.0, thin: .052, wide: .70, sky: .22, bevel: .32, bow: .14, deep: .48 }, // softer and wider, for a housing
   polished: { tint: .30, spec: 1.2, thin: .030, wide: .45, sky: .50, bevel: .25, bow: .08, deep: .50 }, // bare steel rods and sleeves
-  gun:      { tint: .35, spec: .26, thin: .045, wide: .40, sky: .15, bevel: .15, bow: .10, deep: .50 }, // gunmetal joints
+  gun: { tint: .35, spec: .26, thin: .045, wide: .40, sky: .15, bevel: .15, bow: .10, deep: .50 }, // gunmetal joints
   graphite: { tint: .20, spec: .10, thin: .05, wide: .50, sky: .09, bevel: .12, bow: .06, deep: .62 },
-  enamel:   { tint: .12, spec: .42, thin: .040, wide: .32, sky: .12, bevel: .20, bow: .10, deep: .58 }, // glossy paint over metal, for a painted arm: a small light that still travels
-  paint:    { tint: .00, spec: .00, thin: .040, wide: .32, sky: .03, bevel: .07, bow: .00, deep: .60 }, // a flat coat, for a hull: light side, dark side, nothing that moves
-  rubber:   { tint: .00, spec: .00, thin: .05, wide: .60, sky: .04, bevel: .34, bow: .00, deep: .72 }, // the edge of the tread is lighter, or tire and ink line are one black blob
-  glass:    { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 }, // its own colour as it is, with a window mirrored in it (below)
-  glow:     { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 }, // nothing at all: a light
+  enamel: { tint: .12, spec: .42, thin: .040, wide: .32, sky: .12, bevel: .20, bow: .10, deep: .58 }, // glossy paint over metal, for a painted arm: a small light that still travels
+  paint: { tint: .00, spec: .00, thin: .040, wide: .32, sky: .03, bevel: .07, bow: .00, deep: .60 }, // a flat coat, for a hull: light side, dark side, nothing that moves
+  rubber: { tint: .00, spec: .00, thin: .05, wide: .60, sky: .04, bevel: .34, bow: .00, deep: .72 }, // the edge of the tread is lighter, or tire and ink line are one black blob
+  glass: { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 }, // its own colour as it is, with a window mirrored in it (below)
+  glow: { tint: .00, spec: .00, thin: .30, wide: .30, sky: .00, bevel: .00, bow: .00, deep: 1.0 } // nothing at all: a light
 };
+
 /* a look: list = [[colour, stuff], ...], one for each slot. set() swaps what the slots are made of */
 export function look(slot, list) {
-  const col = Array.from({ length: SLOTS }, () => new THREE.Vector3(1, 1, 1)), a = Array.from({ length: SLOTS }, () => new THREE.Vector4()), b = Array.from({ length: SLOTS }, () => new THREE.Vector4()), c = new THREE.Color();
-  const T = { slot, table: { mCol: { value: col }, mA: { value: a }, mB: { value: b } }, set(l) { l.forEach(([hex, stuff], i) => { const s = STUFF[stuff] || STUFF.paint; c.set(hex); col[i].set(c.r, c.g, c.b); a[i].set(s.tint, s.spec, s.thin, s.wide); b[i].set(s.sky, s.bevel, stuff === 'glass' ? -1 : s.bow, s.deep); }); } };
-  T.set(list); return T; }
-/* for one part: what the shader has to know about each corner. The slot, how much of a bevel its face is, and where the corner sits in the part (-1 to 1 each way, turned like the part) */
-export function tagger(lk, p, shape, turn) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; shape(p, q => { for (const v of q) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], v[i]); hi[i] = Math.max(hi[i], v[i]); } });
-  const slot = lk.slot(p), v3 = new THREE.Vector3(), flat = new THREE.Matrix4().extractRotation(turn), size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-  return (q, side) => { let thin = 1e9; const n = q.length; if (n === 4) { const mid = (i, j) => [0, 1, 2].map(k => (q[i][k] + q[j][k]) / 2), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); thin = Math.min(far(mid(0, 1), mid(2, 3)), far(mid(1, 2), mid(3, 0))); }
-    const edge = n === 4 && side === 'side' && size > 12 ? Math.max(0, Math.min(1, (6.5 - thin) / 3)) : 0;
-    return v => { v3.set(...[0, 1, 2].map(i => hi[i] - lo[i] > .01 ? (v[i] - lo[i]) / (hi[i] - lo[i]) * 2 - 1 : 0)).applyMatrix4(flat); return [slot, edge, v3.x, v3.y, v3.z]; }; }; }
+  const col = Array.from({ length: SLOTS }, () => new THREE.Vector3(1, 1, 1));
+  const a = Array.from({ length: SLOTS }, () => new THREE.Vector4());
+  const b = Array.from({ length: SLOTS }, () => new THREE.Vector4());
+  const c = new THREE.Color();
 
-const VARY = 'varying vec3 vMetalN, vMetalG, vMetalO, vMetalAt;\nvarying vec4 vMetalA, vMetalB;\nvarying float vMetalE;\n';
+  const T = {
+    slot,
+    table: { mCol: { value: col }, mA: { value: a }, mB: { value: b } },
+    set(l) {
+      l.forEach(([hex, stuff], i) => {
+        const s = STUFF[stuff] || STUFF.paint;
+        c.set(hex);
+        col[i].set(c.r, c.g, c.b);
+        a[i].set(s.tint, s.spec, s.thin, s.wide);
+        b[i].set(s.sky, s.bevel, stuff === 'glass' ? -1 : s.bow, s.deep);
+      });
+    }
+  };
+
+  T.set(list);
+  return T;
+}
+
+/* for one part: what the shader has to know about each corner. The slot, how much of a bevel its face is, and where the
+   corner sits in the part (-1 to 1 each way, turned like the part) */
+export function tagger(lk, p, shape, turn) {
+  const lo = [1e9, 1e9, 1e9];
+  const hi = [-1e9, -1e9, -1e9];
+  shape(p, q => {
+    for (const v of q) {
+      for (let i = 0; i < 3; i++) {
+        lo[i] = Math.min(lo[i], v[i]);
+        hi[i] = Math.max(hi[i], v[i]);
+      }
+    }
+  });
+
+  const slot = lk.slot(p);
+  const v3 = new THREE.Vector3();
+  const flat = new THREE.Matrix4().extractRotation(turn);
+  const size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  return (q, side) => {
+    let thin = 1e9;
+    const n = q.length;
+    if (n === 4) {
+      const mid = (i, j) => [0, 1, 2].map(k => (q[i][k] + q[j][k]) / 2);
+      const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      thin = Math.min(far(mid(0, 1), mid(2, 3)), far(mid(1, 2), mid(3, 0)));
+    }
+
+    const edge = n === 4 && side === 'side' && size > 12 ? Math.max(0, Math.min(1, (6.5 - thin) / 3)) : 0;
+
+    return v => {
+      v3.set(
+        ...[0, 1, 2].map(i => (hi[i] - lo[i] > .01 ? ((v[i] - lo[i]) / (hi[i] - lo[i])) * 2 - 1 : 0))
+      ).applyMatrix4(flat);
+      return [slot, edge, v3.x, v3.y, v3.z];
+    };
+  };
+}
+
+const VARY =
+  'varying vec3 vMetalN, vMetalG, vMetalO, vMetalAt;\nvarying vec4 vMetalA, vMetalB;\nvarying float vMetalE;\n';
+
 const VS = `#include <defaultnormal_vertex>
 #ifdef USE_SKINNING
   vMetalN = transformedNormal; { mat3 mw = mat3(modelMatrix) * mat3(skinMatrix); vMetalG = mw * vec3(0., 1., 0.); vMetalO = mw * metalOff; } vMetalAt = (modelMatrix * vec4(0., 0., 0., 1.)).xyz;
 #endif
   { int s = int(metalTag.x + .5); vMetalA = mA[s]; vMetalB = mB[s]; vMetalE = metalTag.y; vColor.rgb *= mCol[s]; }`;
-/* the lights are places near him, in the world: above and a little to the left, as the match camera likes it. Colours of the sky and the street are fixed and quiet, the mood of the map goes over all of it afterwards */
+/* the lights are places near him, in the world: above and a little to the left, as the match camera likes it. Colours
+   of the sky and the street are fixed and quiet, the mood of the map goes over all of it afterwards */
 const FS = `#include <color_fragment>
 { vec3 c = diffuseColor.rgb, n = normalize(vMetalN) * (gl_FrontFacing ? 1. : -1.) * mat3(viewMatrix), at = vWorld - vMetalAt, V = normalize(cameraPosition - vWorld);
   if (vMetalB.z < 0.) { // glass: its own light stays as bright as it was. A window is mirrored in it high on the left, it slides as he turns; glass that is off is darker toward its rim, with a faint light low on it
@@ -65,9 +124,23 @@ const FS = `#include <color_fragment>
     if (lMany > 0) { vec3 q = lightShine(vWorld, n, mix(50., 22., vMetalA.w)) * vMetalA.y; add += q * .30 / (1. + max(q.r, max(q.g, q.b))); }
     body *= 1. - vMetalB.x * (.32 * (1. - min(1., band * 1.4)) + .9 * (1. - sky)); // metal is darker beside its lights, and where it mirrors the street
     diffuseColor.rgb = max(vec3(0.), body + add); } }`;
+
 /* turns a material made by gfx.js (it has been through mooded(), so vWorld and the lights are there) into metal */
-export function metal(m, lk) { const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); Object.assign(sh.uniforms, lk.table);
-    sh.vertexShader = `${VARY}attribute vec2 metalTag;\nattribute vec3 metalOff;\nuniform vec3 mCol[${SLOTS}];\nuniform vec4 mA[${SLOTS}], mB[${SLOTS}];\n` + sh.vertexShader.replace('#include <defaultnormal_vertex>', VS);
-    sh.fragmentShader = VARY + sh.fragmentShader.replace('#include <color_fragment>', FS); };
-  m.customProgramCacheKey = () => key() + '|metal'; m.needsUpdate = true; return m; }
+export function metal(m, lk) {
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r);
+    Object.assign(sh.uniforms, lk.table);
+
+    sh.vertexShader =
+      `${VARY}attribute vec2 metalTag;\nattribute vec3 metalOff;\nuniform vec3 mCol[${SLOTS}];\nuniform vec4 mA[${SLOTS}], mB[${SLOTS}];\n` +
+      sh.vertexShader.replace('#include <defaultnormal_vertex>', VS);
+
+    sh.fragmentShader = VARY + sh.fragmentShader.replace('#include <color_fragment>', FS);
+  };
+
+  m.customProgramCacheKey = () => key() + '|metal';
+  m.needsUpdate = true;
+  return m;
+}

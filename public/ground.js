@@ -87,5 +87,14 @@ function create(R) {
     get surfaces() { return [...all]; } }; }
 
 /* one for each drawing (gfx.js), made the first time it is asked for */
-const Ground = { of(R) { let g = made.get(R); if (!g) made.set(R, g = Ground.main = create(R)); return g; }, main: null };
-window.Ground = Ground; export default Ground;
+const Ground = {
+  of(R) {
+    let g = made.get(R);
+    if (!g) made.set(R, (g = Ground.main = create(R)));
+    return g;
+  },
+  main: null
+};
+
+window.Ground = Ground;
+export default Ground;

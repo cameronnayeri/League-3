@@ -1,10 +1,25 @@
 /* The client: draws what the engine lets this team see, and turns mouse and keys into commands. */
 (() => {
 const { World, CHAMPS, ITEMS, TICK, xpFor, maxRank, clamp, dist } = Moba;
-const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
-const cv = $('view'), top2 = cv.getContext('2d'); let g = top2; const mini = $('map'), mg = mini.getContext('2d');
+
+const $ = id => document.getElementById(id);
+
+const el = (t, c, h) => {
+  const e = document.createElement(t);
+  if (c) e.className = c;
+  if (h != null) e.textContent = h;
+  return e;
+};
+
+const cv = $('view');
+const top2 = cv.getContext('2d');
+let g = top2;
+const mini = $('map');
+const mg = mini.getContext('2d');
+
 const C = { bg: '#000', fg: '#f4f4f4', mut: '#9a9a9a', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', grn: '#35c463', street: '#7b8098', alley: '#565b72', square: '#7f849c', base: '#8c91aa', rail: '#6f6a70', wall: '#272a3a', smog: '#9aa2d0' };
-const W3 = World3D($('world')), pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
+const W3 = World3D($('world'));
+const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 
 /* ---------- small pictures ---------- */
 document.documentElement.classList.add('game'); const face = k => { const i = el('i', 'face'); i.style.backgroundImage = `url(assets/face/${k}.jpg)`; return i; }; // assets/face/<champion>.jpg
@@ -18,39 +33,300 @@ try { load(JSON.parse(localStorage.mobaTwo || 'null')); } catch {} if (o.custom)
 const save = () => { try { localStorage.mobaTwo = JSON.stringify(o); } catch {} }; Snd.vol = o.vol;
 
 /* ---------- camera, same lens as the trainers ---------- */
-const D0 = 2250, NEAR = .42; let PS = Math.sin(56 * Math.PI / 180), PC = Math.cos(56 * Math.PI / 180), ZT = D0, zAt = null, DD = D0, VW = 1, VH = 1, F = 1, cam = { x: 0, y: 0 }, locked = false, centering = false;
-function size() { VW = innerWidth; VH = innerHeight; const d = Math.min(2, devicePixelRatio || 1, Math.max(1, Math.sqrt(5e6 / (VW * VH)))); cv.width = VW * d; cv.height = VH * d; top2.setTransform(d, 0, 0, d, 0, 0); if (W3) W3.quality(o.pic || 'auto'); F = Math.max(Math.min(VH / 2 / Math.tan(Math.PI / 9), VW / 2912 * D0), VH * .95); } addEventListener('resize', size);
-const P = (x, y, z = 0) => { const dx = x - cam.x, dy = y - cam.y, q = F / Math.max(350, dy * PC + DD - z * PS); return [VW / 2 + dx * q, VH / 2 - (dy * PS + z * PC) * q, q]; };
+const D0 = 2250,
+  NEAR = .42;
+let PS = Math.sin((56 * Math.PI) / 180);
+let PC = Math.cos((56 * Math.PI) / 180);
+let ZT = D0;
+let zAt = null;
+let DD = D0;
+let VW = 1;
+let VH = 1;
+let F = 1;
+let cam = { x: 0, y: 0 };
+let locked = false;
+let centering = false;
+
+function size() {
+  VW = innerWidth;
+  VH = innerHeight;
+  const d = Math.min(2, devicePixelRatio || 1, Math.max(1, Math.sqrt(5e6 / (VW * VH))));
+  cv.width = VW * d;
+  cv.height = VH * d;
+  top2.setTransform(d, 0, 0, d, 0, 0);
+  if (W3) W3.quality(o.pic || 'auto');
+  F = Math.max(Math.min(VH / 2 / Math.tan(Math.PI / 9), (VW / 2912) * D0), VH * .95);
+}
+
+addEventListener('resize', size);
+
+const P = (x, y, z = 0) => {
+  const dx = x - cam.x;
+  const dy = y - cam.y;
+  const q = F / Math.max(350, dy * PC + DD - z * PS);
+  return [VW / 2 + dx * q, VH / 2 - (dy * PS + z * PC) * q, q];
+};
+
 const near = () => clamp(D0 / DD, .3, 1); // how small bars and letters get when the camera is far away
-const G = (sx, sy) => { const v = (VH / 2 - sy) / F, dy = clamp(v * DD / Math.max(.05, PS - v * PC), -4000 * DD / D0, 4000 * DD / D0); return { x: cam.x + (sx - VW / 2) / F * (dy * PC + DD), y: cam.y + dy }; };
+
+const G = (sx, sy) => {
+  const v = (VH / 2 - sy) / F;
+  const dy = clamp((v * DD) / Math.max(.05, PS - v * PC), (-4000 * DD) / D0, (4000 * DD) / D0);
+  return { x: cam.x + ((sx - VW / 2) / F) * (dy * PC + DD), y: cam.y + dy };
+};
 
 /* ---------- match ---------- */
-let w = null, me = null, art = null, mode = 'menu', view = { units: [], shots: [], zones: [] }, fx = [], marks = [], acc = 0, al = 0, news = [], hover = null, mouse = { x: 0, y: 0, in: false }, rmb = false, rmbT = 0, aim = false, shake = 0, flash = {}, fogA = null, fogT = null, fogN = -1, fogV = null, fogC = null, fogI = null, recallS = null, shopOpen = false;
+let w = null;
+let me = null;
+let art = null;
+let mode = 'menu';
+let view = { units: [], shots: [], zones: [] };
+let fx = [];
+let marks = [];
+let acc = 0;
+let al = 0;
+let news = [];
+let hover = null;
+let mouse = { x: 0, y: 0, in: false };
+let rmb = false;
+let rmbT = 0;
+let aim = false;
+let shake = 0;
+let flash = {};
+let fogA = null;
+let fogT = null;
+let fogN = -1;
+let fogV = null;
+let fogC = null;
+let fogI = null;
+let recallS = null;
+let shopOpen = false;
 let net = null, wire = null, room = null, joinNote = ''; // playing on a server
 const settings = () => o.map === 'mine' ? o.custom : Moba.cleanMap(MAPS[o.map]), items = () => w ? w.num.ITEMS : ITEMS;
 let slowmo = 1, rate = 1, paused = false, skip = 0, jam = false, panel = null;
-function begin() { if (room) { if (room.host === room.you) wire.send({ k: 'start' }); return; } if (document.activeElement) document.activeElement.blur(); Snd.wake(); net = null; rate = 1; paused = false; skip = 0; try { w = World(settings()); w.setAll(o.tune); jam = !w.joined(); } catch (e) { $('mapnote').textContent = 'That map could not be loaded. Pick another one.'; return; }
-  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells }); ready(); tell('Minions in 5 seconds. Spend your gold, then head to a lane'); say('Press P for the shop. Shift and Q, W or E learns an ability'); play(); }
-function ground() { art = mapArt(w.map); if (W3) { W3.map(w.map); backed = false; } const n = w.map.nav; fogN = -1; if (fogC && fogA && fogA.length === n.W * n.H && fogC.width === n.W) return; fogA = new Float32Array(n.W * n.H).fill(1); fogT = new Float32Array(n.W * n.H).fill(1); fogV = W3 && W3.fog(n); fogC = document.createElement('canvas'); fogC.width = n.W; fogC.height = n.H; fogI = fogC.getContext('2d').createImageData(n.W, n.H); }
-function ready() { Tips.num = w.num; DD = ZT = D0; tilt(); panel.close(); fogA = null; ground(); if (W3) W3.reset();
-  $('ttl').textContent = $('sub').textContent = ''; $('row').dataset.k = ''; home0 = null; scores(false); fx = []; marks = []; news = []; acc = 0; toMe(); shop(false); if (innerWidth < 900) panel.S.open = false; panel.draw(); bar(); size(); }
+
+function begin() {
+  if (room) {
+    if (room.host === room.you) wire.send({ k: 'start' });
+    return;
+  }
+  if (document.activeElement) document.activeElement.blur();
+  Snd.wake();
+  net = null;
+  rate = 1;
+  paused = false;
+  skip = 0;
+  try {
+    w = World(settings());
+    w.setAll(o.tune);
+    jam = !w.joined();
+  } catch (e) {
+    $('mapnote').textContent = 'That map could not be loaded. Pick another one.';
+    return;
+  }
+
+  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells });
+  ready();
+  tell('Minions in 5 seconds. Spend your gold, then head to a lane');
+  say('Press P for the shop. Shift and Q, W or E learns an ability');
+  play();
+}
+
+function ground() {
+  art = mapArt(w.map);
+  if (W3) {
+    W3.map(w.map);
+    backed = false;
+  }
+  const n = w.map.nav;
+  fogN = -1;
+  if (fogC && fogA && fogA.length === n.W * n.H && fogC.width === n.W) return;
+  fogA = new Float32Array(n.W * n.H).fill(1);
+  fogT = new Float32Array(n.W * n.H).fill(1);
+  fogV = W3 && W3.fog(n);
+  fogC = document.createElement('canvas');
+  fogC.width = n.W;
+  fogC.height = n.H;
+  fogI = fogC.getContext('2d').createImageData(n.W, n.H);
+}
+
+function ready() {
+  Tips.num = w.num;
+  DD = ZT = D0;
+  tilt();
+  panel.close();
+  fogA = null;
+  ground();
+  if (W3) W3.reset();
+
+  $('ttl').textContent = $('sub').textContent = '';
+  $('row').dataset.k = '';
+  home0 = null;
+  scores(false);
+  fx = [];
+  marks = [];
+  news = [];
+  acc = 0;
+  toMe();
+  shop(false);
+  if (innerWidth < 900) panel.S.open = false;
+  panel.draw();
+  bar();
+  size();
+}
+
 /* asking for a change: alone it happens here, online the server decides and tells everyone */
-function ask(m) { if (net) { wire.send(m); if (m.k === 'pt' && m.a === 'champ') { o.champ = m.key; save(); wire.hello.champ = m.key; } if (m.k === 'pt' && m.a === 'spells') { o.spells = [m.d, m.f]; save(); wire.hello.spells = o.spells; } if (m.k === 'pt' && m.a === 'port' && me) { me.order = null; me.path = null; } return; } if (!w || !me) return;
-  if (m.k === 'pt') { if (m.a === 'champ') { me = w.swap(me, m.key, 0); if (!CHAMPS[m.key].dev) o.champ = m.key; save(); $('row').dataset.k = ''; } else { if (m.a === 'spells') { o.spells = [m.d, m.f]; save(); } const e = w.tool(me, m); if (e) { say(e, 'red'); Snd.play('no'); } if (paused) w.flush().forEach(react); if (m.a === 'port') toMe(); } bar(); }
-  else if (m.k === 'clock') { if (m.reset) return begin(); if (m.rate) rate = m.rate; if (typeof m.paused === 'boolean') paused = m.paused; if (m.skip) skip += m.skip * 60; }
-  else if (m.k === 'tune') { if (m.all) w.setAll(m.all); else for (const id in m.set) w.set(id, m.set[id]); o.tune = { ...w.tuned }; save(); bar(); if (shopOpen) shop(true); }
-  else if (m.k === 'map') { const q = w.mapOp(m); if (q.err) { say(q.err, 'red'); Snd.play('no'); } else { ground(); jam = !w.joined(); o.custom = w.doc; o.map = 'mine'; save(); } } panel.sync(); }
-/* the camera goes to you once and then stays free, or keeps following if you chose that with Y. It stays on you for a moment, because online the new spot can come just after the news */
+function ask(m) {
+  if (net) {
+    wire.send(m);
+    if (m.k === 'pt' && m.a === 'champ') {
+      o.champ = m.key;
+      save();
+      wire.hello.champ = m.key;
+    }
+    if (m.k === 'pt' && m.a === 'spells') {
+      o.spells = [m.d, m.f];
+      save();
+      wire.hello.spells = o.spells;
+    }
+    if (m.k === 'pt' && m.a === 'port' && me) {
+      me.order = null;
+      me.path = null;
+    }
+    return;
+  }
+  if (!w || !me) return;
+
+  if (m.k === 'pt') {
+    if (m.a === 'champ') {
+      me = w.swap(me, m.key, 0);
+      if (!CHAMPS[m.key].dev) o.champ = m.key;
+      save();
+      $('row').dataset.k = '';
+    } else {
+      if (m.a === 'spells') {
+        o.spells = [m.d, m.f];
+        save();
+      }
+      const e = w.tool(me, m);
+      if (e) {
+        say(e, 'red');
+        Snd.play('no');
+      }
+      if (paused) w.flush().forEach(react);
+      if (m.a === 'port') toMe();
+    }
+    bar();
+  } else if (m.k === 'clock') {
+    if (m.reset) return begin();
+    if (m.rate) rate = m.rate;
+    if (typeof m.paused === 'boolean') paused = m.paused;
+    if (m.skip) skip += m.skip * 60;
+  } else if (m.k === 'tune') {
+    if (m.all) {
+      w.setAll(m.all);
+    } else {
+      for (const id in m.set) w.set(id, m.set[id]);
+    }
+    o.tune = { ...w.tuned };
+    save();
+    bar();
+    if (shopOpen) shop(true);
+  } else if (m.k === 'map') {
+    const q = w.mapOp(m);
+    if (q.err) {
+      say(q.err, 'red');
+      Snd.play('no');
+    } else {
+      ground();
+      jam = !w.joined();
+      o.custom = w.doc;
+      o.map = 'mine';
+      save();
+    }
+  }
+  panel.sync();
+}
+
+/* the camera goes to you once and then stays free, or keeps following if you chose that with Y. It stays on you for a
+   moment, because online the new spot can come just after the news */
 let show = null; // the effects page, show.js
-let seekT = 0; function toMe() { cam = { x: me.x, y: me.y }; seekT = .25; if (!panel.wide) locked = !!o.follow; }
-/* the wheel zooms like League: in toward your champion, never further out than normal in play. Closer in, the camera tips down a little */
-function tilt() { const k = clamp((D0 - DD) / (D0 * (1 - NEAR)), 0, 1), a = (56 - 10 * k * (2 - k)) * Math.PI / 180; PS = Math.sin(a); PC = Math.cos(a); }
-function lens(far) { if (far) { locked = false; seekT = 0; if (ZT <= D0) DD = ZT = D0 * 2; } else if (ZT > D0) { DD = ZT = D0; if (me) toMe(); } }
-function whole() { const b = w.map.box; locked = false; const L = panel.widthOf(); DD = ZT = clamp(Math.max((b.x1 - b.x0) * F / ((VW - L) * .9), (b.y1 - b.y0) * PS * F / (VH * .66)), D0, D0 * 7); cam = { x: (b.x0 + b.x1) / 2 - L / 2 * DD / F, y: (b.y0 + b.y1) / 2 - VH * .06 * DD / F }; }
-function play() { mode = 'play'; where(); $('menu').hidden = true; $('hud').hidden = false; last = 0; clearTimeout(lostT); hold(); }
-function menu() { mode = 'menu'; letGo(); rmb = false; $('menu').hidden = false; $('hud').hidden = true; scores(false); $('resume').hidden = !w || !!w.over; tab('play'); cursor('n'); build(); }
-const tab = t => { $('menu').dataset.tab = t; for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', b.dataset.t === t); } $('side').scrollTop = 0; }; for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.t);
-const say = (t, c) => { $('msg').textContent = t; $('msg').style.color = c ? `var(--${c})` : ''; }, tell = (t, c = '') => news.push({ t, c, left: 2.6 });
+
+let seekT = 0;
+
+function toMe() {
+  cam = { x: me.x, y: me.y };
+  seekT = .25;
+  if (!panel.wide) locked = !!o.follow;
+}
+
+/* the wheel zooms like League: in toward your champion, never further out than normal in play. Closer in, the camera
+   tips down a little */
+function tilt() {
+  const k = clamp((D0 - DD) / (D0 * (1 - NEAR)), 0, 1);
+  const a = ((56 - 10 * k * (2 - k)) * Math.PI) / 180;
+  PS = Math.sin(a);
+  PC = Math.cos(a);
+}
+
+function lens(far) {
+  if (far) {
+    locked = false;
+    seekT = 0;
+    if (ZT <= D0) DD = ZT = D0 * 2;
+  } else if (ZT > D0) {
+    DD = ZT = D0;
+    if (me) toMe();
+  }
+}
+
+function whole() {
+  const b = w.map.box;
+  locked = false;
+  const L = panel.widthOf();
+  DD = ZT = clamp(Math.max(((b.x1 - b.x0) * F) / ((VW - L) * .9), ((b.y1 - b.y0) * PS * F) / (VH * .66)), D0, D0 * 7);
+  cam = { x: (b.x0 + b.x1) / 2 - ((L / 2) * DD) / F, y: (b.y0 + b.y1) / 2 - (VH * .06 * DD) / F };
+}
+
+function play() {
+  mode = 'play';
+  where();
+  $('menu').hidden = true;
+  $('hud').hidden = false;
+  last = 0;
+  clearTimeout(lostT);
+  hold();
+}
+
+function menu() {
+  mode = 'menu';
+  letGo();
+  rmb = false;
+  $('menu').hidden = false;
+  $('hud').hidden = true;
+  scores(false);
+  $('resume').hidden = !w || !!w.over;
+  tab('play');
+  cursor('n');
+  build();
+}
+
+const tab = t => {
+  $('menu').dataset.tab = t;
+  for (const b of $('tabs').children) {
+    b.classList.toggle('on', b.dataset.t === t);
+    b.setAttribute('aria-pressed', b.dataset.t === t);
+  }
+  $('side').scrollTop = 0;
+};
+
+for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.t);
+
+const say = (t, c) => {
+  $('msg').textContent = t;
+  $('msg').style.color = c ? `var(--${c})` : '';
+};
+const tell = (t, c = '') => news.push({ t, c, left: 2.6 });
 
 /* the little map */
 function mapArt(m) {
@@ -104,47 +380,424 @@ function react(e) { const mine = e.u === me, S = Snd.play; if (window.SVLOG && (
     case 'tshot': S('tower', e.t); if (e.at === me) say('A tower is shooting you', 'red'); return; case 'warn': if (mine) S('warn'); return; case 'mshot': S('pew', e.u); return; case 'mhit': S('tick', e.u); return; case 'wake': S('growl', e.t); return; case 'breath': S(e.u.type === 'dragon' ? 'growl' : 'roar', e.u); return; case 'bite': S('thump', e.u, 1.3, .6); if (W3) W3.bite(e.u); return; } }
 
 /* ---------- mouse and keys ---------- */
-const held = () => document.pointerLockElement === cv, vc = () => { $('vc').style.transform = `translate(${mouse.x}px,${mouse.y}px)`; };
-async function hold() { if (!o.hold || !document.fullscreenElement || held() || mode !== 'play') return; try { await cv.requestPointerLock(); } catch {} /* the browser can refuse for a second after Esc. The next click asks again */ } const letGo = () => { if (held()) document.exitPointerLock(); };
-/* Esc and alt tab both take the mouse away and look the same at first. A moment later only Esc still has the window in front, and only that opens the menu */
-let away = false, lostT = 0; const lost = () => { clearTimeout(lostT); if (mode === 'play' && !away) lostT = setTimeout(() => { if (mode === 'play' && !away && !held() && document.hasFocus() && !document.hidden) menu(); }, 150); };
-document.addEventListener('pointerlockchange', () => { const h = held(); $('vc').hidden = !h; if (h) { mouse.x = clamp(mouse.x, 2, innerWidth - 2); mouse.y = clamp(mouse.y, 2, innerHeight - 2); mouse.in = true; vc(); if (mode !== 'play') letGo(); } else lost(); });
-async function full() { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); navigator.keyboard?.lock?.(['Escape']).catch(() => {}); hold(); } } catch { $('fullt').textContent = 'Blocked'; $('full2t').textContent = 'Full screen is blocked here'; } }
-document.addEventListener('fullscreenchange', () => { $('fullt').textContent = document.fullscreenElement ? 'Leave' : 'Full'; $('full2t').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; if (!document.fullscreenElement) lost(); size(); });
-let cur = ''; function cursor(k) { if (k === cur) return; cur = k; $('vc').className = k; const a = k === 't' ? C.red : k === 'a' ? C.blu : C.fg, svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'>${k === 'a' ? `<circle cx='14' cy='14' r='9' fill='none' stroke='#000' stroke-width='5'/><circle cx='14' cy='14' r='9' fill='none' stroke='${a}' stroke-width='2.5'/><circle cx='14' cy='14' r='2' fill='${a}'/>` : `<circle cx='14' cy='14' r='8' fill='${a}' stroke='#000' stroke-width='2'/>`}</svg>`; document.documentElement.style.setProperty('--cur', `url("data:image/svg+xml,${encodeURIComponent(svg)}") 14 14, crosshair`); }
-const tallOf = u => u.kind === 'building' ? (u.type === 'nexus' ? 220 : 330) : u.kind === 'champ' ? 150 : u.kind === 'monster' ? u.k.tall : u.type === 'super' ? 100 : 60;
-function under(ally) { let b = null, m = 1e9; for (const u of view.units) { if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone) continue; /* ally: also your own team, for the blue outline, never yourself */ const a = P(u.x, u.y), h = P(u.x, u.y, tallOf(u)), dy = h[1] - a[1], t = clamp((mouse.y - a[1]) / dy, 0, 1), d = Math.hypot(mouse.x - a[0], mouse.y - a[1] - dy * t) / a[2], R = Math.max(u.r * 1.15, u.kind === 'champ' ? 85 : 48); if (d < R && d / R < m) { m = d / R; b = u; } } return b; }
-const send = c => net ? net.ready && net.cmd(c) : w.send('me', c), mark = (p, c) => marks.push({ x: p.x, y: p.y, t: 0, c });
-function right(first) { const u = first && under(); if (u) { send({ k: 'attack', id: u.id }); lock(u); return true; } const p = G(mouse.x, mouse.y); send({ k: 'move', ...p }); if (first) mark(p, 'fg'); }
-function amove() { aim = false; const u = under(), p = G(mouse.x, mouse.y); send(u ? { k: 'attack', id: u.id } : { k: 'amove', ...p }); mark(p, 'blu'); }
+const held = () => document.pointerLockElement === cv;
+const vc = () => {
+  $('vc').style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
+};
+
+async function hold() {
+  if (!o.hold || !document.fullscreenElement || held() || mode !== 'play') return;
+  try {
+    await cv.requestPointerLock();
+  } catch {} /* the browser can refuse for a second after Esc. The next click asks again */
+}
+
+const letGo = () => {
+  if (held()) document.exitPointerLock();
+};
+/* Esc and alt tab both take the mouse away and look the same at first. A moment later only Esc still has the window in
+   front, and only that opens the menu */
+let away = false,
+  lostT = 0;
+
+const lost = () => {
+  clearTimeout(lostT);
+  if (mode === 'play' && !away) {
+    lostT = setTimeout(() => {
+      if (mode === 'play' && !away && !held() && document.hasFocus() && !document.hidden) menu();
+    }, 150);
+  }
+};
+
+document.addEventListener('pointerlockchange', () => {
+  const h = held();
+  $('vc').hidden = !h;
+  if (h) {
+    mouse.x = clamp(mouse.x, 2, innerWidth - 2);
+    mouse.y = clamp(mouse.y, 2, innerHeight - 2);
+    mouse.in = true;
+    vc();
+    if (mode !== 'play') letGo();
+  } else {
+    lost();
+  }
+});
+
+async function full() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+      navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+      hold();
+    }
+  } catch {
+    $('fullt').textContent = 'Blocked';
+    $('full2t').textContent = 'Full screen is blocked here';
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  $('fullt').textContent = document.fullscreenElement ? 'Leave' : 'Full';
+  $('full2t').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+  if (!document.fullscreenElement) lost();
+  size();
+});
+
+let cur = '';
+
+function cursor(k) {
+  if (k === cur) return;
+  cur = k;
+  $('vc').className = k;
+  const a = k === 't' ? C.red : k === 'a' ? C.blu : C.fg;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'>${k === 'a' ? `<circle cx='14' cy='14' r='9' fill='none' stroke='#000' stroke-width='5'/><circle cx='14' cy='14' r='9' fill='none' stroke='${a}' stroke-width='2.5'/><circle cx='14' cy='14' r='2' fill='${a}'/>` : `<circle cx='14' cy='14' r='8' fill='${a}' stroke='#000' stroke-width='2'/>`}</svg>`;
+  document.documentElement.style.setProperty(
+    '--cur',
+    `url("data:image/svg+xml,${encodeURIComponent(svg)}") 14 14, crosshair`
+  );
+}
+
+const tallOf = u =>
+  u.kind === 'building'
+    ? u.type === 'nexus'
+      ? 220
+      : 330
+    : u.kind === 'champ'
+      ? 150
+      : u.kind === 'monster'
+        ? u.k.tall
+        : u.type === 'super'
+          ? 100
+          : 60;
+
+function under(ally) {
+  let b = null,
+    m = 1e9;
+  for (const u of view.units) {
+    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone) continue;
+    /* ally: also your own team, for the blue outline, never yourself */
+    const a = P(u.x, u.y);
+    const h = P(u.x, u.y, tallOf(u));
+    const dy = h[1] - a[1];
+    const t = clamp((mouse.y - a[1]) / dy, 0, 1);
+    const d = Math.hypot(mouse.x - a[0], mouse.y - a[1] - dy * t) / a[2];
+    const R = Math.max(u.r * 1.15, u.kind === 'champ' ? 85 : 48);
+    if (d < R && d / R < m) {
+      m = d / R;
+      b = u;
+    }
+  }
+  return b;
+}
+
+const send = c => (net ? net.ready && net.cmd(c) : w.send('me', c));
+const mark = (p, c) => marks.push({ x: p.x, y: p.y, t: 0, c });
+
+function right(first) {
+  const u = first && under();
+  if (u) {
+    send({ k: 'attack', id: u.id });
+    lock(u);
+    return true;
+  }
+  const p = G(mouse.x, mouse.y);
+  send({ k: 'move', ...p });
+  if (first) mark(p, 'fg');
+}
+
+function amove() {
+  aim = false;
+  const u = under();
+  const p = G(mouse.x, mouse.y);
+  send(u ? { k: 'attack', id: u.id } : { k: 'amove', ...p });
+  mark(p, 'blu');
+}
+
 /* an ability aimed by holding its key (look.swing in champs.js, Servo's E). Where you point when you press it is the middle of the swing and stays that way in the world, wherever you drive.
    Pulling the mouse sideways, as seen on the screen, picks the side, and pulling back changes it again. How far you pull means nothing. Let go to swing */
-let swingIt = null; const swings = k => (Cast.LIST[me.key].look || {}).swing === k;
-function swingStart(k) { const p = G(mouse.x, mouse.y), [x, y] = pos(me); swingIt = { k, a: Math.hypot(p.x - x, p.y - y) > 5 ? Math.atan2(p.y - y, p.x - x) : Math.atan2(me.fy, me.fx), mx: mouse.x, my: mouse.y, s: 0, top: 0 }; }
-function swingPull() { const S = swingIt; if (!S) return; if (me.dead || mode !== 'play' || !swings(S.k)) { swingIt = null; return; } const [x, y] = pos(me), a = P(x, y), b = P(x + Math.cos(S.a) * 200, y + Math.sin(S.a) * 200), ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy) || 1;
-  const v = ((mouse.x - S.mx) * -uy + (mouse.y - S.my) * ux) / l, dead = me.def.kit.eDrag || 14; // v: pixels to the right of the way you point
-  if (!S.s) { if (Math.abs(v) > dead) { S.s = v > 0 ? -1 : 1; S.top = v; } } else { const r = -S.s; if (v * r > S.top * r) S.top = v; else if ((S.top - v) * r > dead * 1.5) { S.s = -S.s; S.top = v; } } }
-function swingGo() { const S = swingIt; if (!S) return; swingPull(); if (swingIt) { swingIt = null; if (me.cd[S.k] > 0 && !w.again(me, S.k)) flash[S.k] = .18; send({ k: S.k, x: me.x + Math.cos(S.a) * 300, y: me.y + Math.sin(S.a) * 300, a: S.a, ...(S.s ? { s: S.s } : {}) }); } }
+let swingIt = null;
+const swings = k => (Cast.LIST[me.key].look || {}).swing === k;
+
+function swingStart(k) {
+  const p = G(mouse.x, mouse.y);
+  const [x, y] = pos(me);
+  swingIt = {
+    k,
+    a: Math.hypot(p.x - x, p.y - y) > 5 ? Math.atan2(p.y - y, p.x - x) : Math.atan2(me.fy, me.fx),
+    mx: mouse.x,
+    my: mouse.y,
+    s: 0,
+    top: 0
+  };
+}
+
+function swingPull() {
+  const S = swingIt;
+  if (!S) return;
+  if (me.dead || mode !== 'play' || !swings(S.k)) {
+    swingIt = null;
+    return;
+  }
+  const [x, y] = pos(me);
+  const a = P(x, y);
+  const b = P(x + Math.cos(S.a) * 200, y + Math.sin(S.a) * 200);
+  const ux = b[0] - a[0];
+  const uy = b[1] - a[1];
+  const l = Math.hypot(ux, uy) || 1;
+
+  // v: pixels to the right of the way you point
+  const v = ((mouse.x - S.mx) * -uy + (mouse.y - S.my) * ux) / l;
+  const dead = me.def.kit.eDrag || 14;
+
+  if (!S.s) {
+    if (Math.abs(v) > dead) {
+      S.s = v > 0 ? -1 : 1;
+      S.top = v;
+    }
+  } else {
+    const r = -S.s;
+    if (v * r > S.top * r) {
+      S.top = v;
+    } else if ((S.top - v) * r > dead * 1.5) {
+      S.s = -S.s;
+      S.top = v;
+    }
+  }
+}
+
+function swingGo() {
+  const S = swingIt;
+  if (!S) return;
+  swingPull();
+  if (swingIt) {
+    swingIt = null;
+    if (me.cd[S.k] > 0 && !w.again(me, S.k)) flash[S.k] = .18;
+    send({ k: S.k, x: me.x + Math.cos(S.a) * 300, y: me.y + Math.sin(S.a) * 300, a: S.a, ...(S.s ? { s: S.s } : {}) });
+  }
+}
+
 /* the cone on the street: what it hits, the edge he starts from, which way he swings, and about where they fly */
-function swingDraw(x, y) { const S = swingIt, K = me.def.kit, h = K.eArc * Math.PI / 360, R = K.eReach, H = w.hook(me), s = S.s || (H.swingWay ? H.swingWay(me, S.a) : 1), a0 = S.a - s * h, A = (r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r], c = '#ffc861', on = S.s ? 1 : .55;
-  const arrow = (px, py, a, z) => { const q = (b, r) => [px + Math.cos(a + b) * r, py + Math.sin(a + b) * r]; pen.poly([q(0, z), q(2.45, z * .8), q(-2.45, z * .8)]); pen.fill('#ffffff', on); };
-  pen.wedge(x, y, R, S.a - h, S.a + h, 24); pen.fill(c, .2); pen.st(c + 'aa', 2); pen.line(...A(40, a0), ...A(R, a0), c, 5);
-  const r1 = R + 34 /* outside, where nobody stands on it */, b0 = a0 + s * h * .3, b1 = a0 + s * h * 1.62; pen.alpha = on; pen.circ(x, y, r1, 18, 0, Math.min(b0, b1), Math.max(b0, b1)); pen.st('#ffffff', 5); pen.alpha = 1; arrow(...A(r1, b1), b1 + s * Math.PI / 2, 26);
-  const o = K.eOut * Math.PI / 180, kn = S.a + s * (Math.PI / 2 - o), m0 = A(R * .72, S.a + s * h * .5), m = [m0[0] + Math.cos(kn) * 45, m0[1] + Math.sin(kn) * 45], e = [m0[0] + Math.cos(kn) * 170, m0[1] + Math.sin(kn) * 170]; pen.alpha = on * .8; pen.line(...m, ...e, c, 3); pen.alpha = 1; const q = (b, r) => [e[0] + Math.cos(kn + b) * r, e[1] + Math.sin(kn + b) * r]; pen.poly([q(0, 17), q(2.45, 14), q(-2.45, 14)]); pen.fill(c, on); }
-function act(k, shift) { aim = false; swingIt = null; if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k); if ('qwer'.includes(k)) { if (shift || (!me.rank[k] && w.canRank(me, k))) { if (w.canRank(me, k)) send({ k: 'rank', a: k }); else say(me.pts ? 'That one cannot go higher yet' : 'No points to spend', 'red'); return; } } if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18; const at = G(mouse.x, mouse.y); send({ k, ...at }); if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) { const t = under(); if (t) lock(t); } }
+function swingDraw(x, y) {
+  const S = swingIt;
+  const K = me.def.kit;
+  const h = (K.eArc * Math.PI) / 360;
+  const R = K.eReach;
+  const H = w.hook(me);
+  const s = S.s || (H.swingWay ? H.swingWay(me, S.a) : 1);
+  const a0 = S.a - s * h;
+  const A = (r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
+  const c = '#ffc861';
+  const on = S.s ? 1 : .55;
+
+  const arrow = (px, py, a, z) => {
+    const q = (b, r) => [px + Math.cos(a + b) * r, py + Math.sin(a + b) * r];
+    pen.poly([q(0, z), q(2.45, z * .8), q(-2.45, z * .8)]);
+    pen.fill('#ffffff', on);
+  };
+
+  pen.wedge(x, y, R, S.a - h, S.a + h, 24);
+  pen.fill(c, .2);
+  pen.st(c + 'aa', 2);
+  pen.line(...A(40, a0), ...A(R, a0), c, 5);
+
+  const r1 = R + 34; /* outside, where nobody stands on it */
+  const b0 = a0 + s * h * .3;
+  const b1 = a0 + s * h * 1.62;
+  pen.alpha = on;
+  pen.circ(x, y, r1, 18, 0, Math.min(b0, b1), Math.max(b0, b1));
+  pen.st('#ffffff', 5);
+  pen.alpha = 1;
+  arrow(...A(r1, b1), b1 + (s * Math.PI) / 2, 26);
+
+  const o = (K.eOut * Math.PI) / 180;
+  const kn = S.a + s * (Math.PI / 2 - o);
+  const m0 = A(R * .72, S.a + s * h * .5);
+  const m = [m0[0] + Math.cos(kn) * 45, m0[1] + Math.sin(kn) * 45];
+  const e = [m0[0] + Math.cos(kn) * 170, m0[1] + Math.sin(kn) * 170];
+  pen.alpha = on * .8;
+  pen.line(...m, ...e, c, 3);
+  pen.alpha = 1;
+  const q = (b, r) => [e[0] + Math.cos(kn + b) * r, e[1] + Math.sin(kn + b) * r];
+  pen.poly([q(0, 17), q(2.45, 14), q(-2.45, 14)]);
+  pen.fill(c, on);
+}
+
+function act(k, shift) {
+  aim = false;
+  swingIt = null;
+  if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
+  if ('qwer'.includes(k)) {
+    if (shift || (!me.rank[k] && w.canRank(me, k))) {
+      if (w.canRank(me, k)) {
+        send({ k: 'rank', a: k });
+      } else {
+        say(me.pts ? 'That one cannot go higher yet' : 'No points to spend', 'red');
+      }
+      return;
+    }
+  }
+  if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
+  const at = G(mouse.x, mouse.y);
+  send({ k, ...at });
+  if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
+    const t = under();
+    if (t) lock(t);
+  }
+}
+
 /* picking an enemy, with a right click or an ability aimed at them: their outline swells for a moment, with the tiniest tick */
-let picked = null; const lock = u => { picked = { u, t: 0 }; Snd.play('lock'); };
-let slide = null; const slideTo = (i, x) => { const b = i.getBoundingClientRect(), v = +i.min + clamp((x - b.left) / b.width, 0, 1) * (i.max - i.min); i.value = v; i.dispatchEvent(new Event('input')); };
-cv.addEventListener('pointerdown', e => { away = false; if (mode !== 'play') return; if (show) show.take(); e.preventDefault(); Snd.wake(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  if (held()) { const t = document.elementsFromPoint(mouse.x, mouse.y), b = t.find(x => x.matches('button')), f = t.find(x => x.matches('input,textarea')); if (f && e.button === 0) { if (f.type === 'range') { slide = f; slideTo(f, mouse.x); } else f.focus(); return; } if (b) { if (e.button === 0) b.click(); return; } if (t.includes(mini)) { onMini(e.button, mouse.x, mouse.y); return; } if (t.some(x => x.matches('#shop,#tools,#bar,#dock,#score'))) return; }
-  else { try { cv.setPointerCapture(e.pointerId); } catch {} mouse = { x: e.clientX, y: e.clientY, in: true }; hold(); }
+let picked = null;
+const lock = u => {
+  picked = { u, t: 0 };
+  Snd.play('lock');
+};
+
+let slide = null;
+
+const slideTo = (i, x) => {
+  const b = i.getBoundingClientRect();
+  const v = +i.min + clamp((x - b.left) / b.width, 0, 1) * (i.max - i.min);
+  i.value = v;
+  i.dispatchEvent(new Event('input'));
+};
+
+cv.addEventListener('pointerdown', e => {
+  away = false;
+  if (mode !== 'play') return;
+  if (show) show.take();
+  e.preventDefault();
+  Snd.wake();
+  if (document.activeElement && document.activeElement !== document.body) {
+    document.activeElement.blur();
+  }
+
+  if (held()) {
+    const t = document.elementsFromPoint(mouse.x, mouse.y);
+    const b = t.find(x => x.matches('button'));
+    const f = t.find(x => x.matches('input,textarea'));
+    if (f && e.button === 0) {
+      if (f.type === 'range') {
+        slide = f;
+        slideTo(f, mouse.x);
+      } else {
+        f.focus();
+      }
+      return;
+    }
+    if (b) {
+      if (e.button === 0) b.click();
+      return;
+    }
+    if (t.includes(mini)) {
+      onMini(e.button, mouse.x, mouse.y);
+      return;
+    }
+    if (t.some(x => x.matches('#shop,#tools,#bar,#dock,#score'))) return;
+  } else {
+    try {
+      cv.setPointerCapture(e.pointerId);
+    } catch {}
+    mouse = { x: e.clientX, y: e.clientY, in: true };
+    hold();
+  }
   if (panel.down(e)) return;
-  if (e.button === 2 || e.pointerType === 'touch') { if (e.shiftKey) return amove(); aim = false; rmb = !right(true); rmbT = .18; } else if (e.button === 0 && aim) amove(); });
-let dragMini = false; const onMini = (b, x, y) => { const r = mini.getBoundingClientRect(), p = art.U((x - r.left) / r.width * mini.width, (y - r.top) / r.height * mini.height); if (panel.S.place && b === 0 && !dragMini) return panel.use(p); if (b === 2) { send({ k: 'move', ...p }); mark(p, 'fg'); } else { locked = false; cam = { x: p.x, y: p.y }; dragMini = true; } };
-mini.addEventListener('pointerdown', e => { e.preventDefault(); onMini(e.button, e.clientX, e.clientY); });
-const up = e => { if (slide) { slide.dispatchEvent(new Event('change')); slide = null; } dragMini = false; if (e.type === 'pointercancel') panel.cancel(); else panel.up(); if (e.button === 2 || e.pointerType === 'touch' || e.type === 'pointercancel') rmb = false; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-addEventListener('pointermove', e => { if (held()) { const k = o.sens / 100; mouse.x = clamp(mouse.x + e.movementX * k, 0, innerWidth - 1); mouse.y = clamp(mouse.y + e.movementY * k, 0, innerHeight - 1); mouse.in = true; vc(); } else { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = !away && (e.target === cv || rmb); } if (slide) return slideTo(slide, mouse.x); if (dragMini) onMini(0, mouse.x, mouse.y); else if (mode === 'play' && w && me) panel.move(); });
-addEventListener('wheel', e => { if (mode !== 'play') return; if (show) { if (e.target === cv) show.zoom(Math.exp(e.deltaY * .0012)); return; } if (held()) { const q = document.elementsFromPoint(mouse.x, mouse.y).find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop')); if (q) { q.scrollTop += e.deltaY; return; } } else if (e.target !== cv) return; e.preventDefault(); ZT = clamp(ZT * Math.exp(e.deltaY * .0012), D0 * NEAR, panel.wide ? D0 * 7 : Math.max(D0, ZT)); zAt = panel.wide ? { x: mouse.x, y: mouse.y } : null; if (panel.wide) locked = false; }, { passive: false });
+
+  if (e.button === 2 || e.pointerType === 'touch') {
+    if (e.shiftKey) return amove();
+    aim = false;
+    rmb = !right(true);
+    rmbT = .18;
+  } else if (e.button === 0 && aim) {
+    amove();
+  }
+});
+
+let dragMini = false;
+
+const onMini = (b, x, y) => {
+  const r = mini.getBoundingClientRect();
+  const p = art.U(((x - r.left) / r.width) * mini.width, ((y - r.top) / r.height) * mini.height);
+  if (panel.S.place && b === 0 && !dragMini) return panel.use(p);
+  if (b === 2) {
+    send({ k: 'move', ...p });
+    mark(p, 'fg');
+  } else {
+    locked = false;
+    cam = { x: p.x, y: p.y };
+    dragMini = true;
+  }
+};
+
+mini.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  onMini(e.button, e.clientX, e.clientY);
+});
+
+const up = e => {
+  if (slide) {
+    slide.dispatchEvent(new Event('change'));
+    slide = null;
+  }
+  dragMini = false;
+  if (e.type === 'pointercancel') {
+    panel.cancel();
+  } else {
+    panel.up();
+  }
+  if (e.button === 2 || e.pointerType === 'touch' || e.type === 'pointercancel') rmb = false;
+};
+
+addEventListener('pointerup', up);
+addEventListener('pointercancel', up);
+
+addEventListener('pointermove', e => {
+  if (held()) {
+    const k = o.sens / 100;
+    mouse.x = clamp(mouse.x + e.movementX * k, 0, innerWidth - 1);
+    mouse.y = clamp(mouse.y + e.movementY * k, 0, innerHeight - 1);
+    mouse.in = true;
+    vc();
+  } else {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.in = !away && (e.target === cv || rmb);
+  }
+  if (slide) return slideTo(slide, mouse.x);
+  if (dragMini) {
+    onMini(0, mouse.x, mouse.y);
+  } else if (mode === 'play' && w && me) {
+    panel.move();
+  }
+});
+
+addEventListener(
+  'wheel',
+  e => {
+    if (mode !== 'play') return;
+    if (show) {
+      if (e.target === cv) show.zoom(Math.exp(e.deltaY * .0012));
+      return;
+    }
+    if (held()) {
+      const q = document
+        .elementsFromPoint(mouse.x, mouse.y)
+        .find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop'));
+      if (q) {
+        q.scrollTop += e.deltaY;
+        return;
+      }
+    } else if (e.target !== cv) {
+      return;
+    }
+    e.preventDefault();
+    ZT = clamp(ZT * Math.exp(e.deltaY * .0012), D0 * NEAR, panel.wide ? D0 * 7 : Math.max(D0, ZT));
+    zAt = panel.wide ? { x: mouse.x, y: mouse.y } : null;
+    if (panel.wide) locked = false;
+  },
+  { passive: false }
+);
 document.documentElement.addEventListener('pointerleave', () => { if (!held()) mouse.in = false; }); addEventListener('contextmenu', e => { if (e.target.id !== 'paste') e.preventDefault(); });
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'l' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('textarea,input:not([type=range])')) { e.preventDefault(); full(); return; } /* one key for full screen, in the menu and in a match */ if (show) { if (k.length > 1 || !'qwerdfas'.includes(k) || e.target.matches('textarea,input:not([type=range])')) return; if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) show.take(); } if (mode !== 'play') { if (e.target.matches('textarea,input:not([type=range])') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if ((k === 'escape' || k === 'm') && w && !w.over) { e.preventDefault(); play(); } return; } if (k === 'tab') { e.preventDefault(); if (!e.altKey && !e.repeat) panel.toggle(); return; } if (e.target.matches('textarea,input:not([type=range])')) return; if ((e.ctrlKey || e.metaKey) && panel.wide && (k === 'z' || k === 'y')) { e.preventDefault(); ask({ k: 'map', [k === 'y' || e.shiftKey ? 'redo' : 'undo']: 1 }); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; if (k === 'escape' && panel.cancel()) { e.preventDefault(); return; } if (' qwerdfasbpyo'.includes(k) || k === 'escape' || k === 'tab') e.preventDefault(); if (k === ' ') { centering = true; return; } if (e.repeat) return;
   if ('qwerdf'.includes(k) && k.length === 1) act(k, e.shiftKey); else if (k === 'a') { aim = true; swingIt = null; } else if (k === 's') { aim = false; if (swingIt) { swingIt = null; return; } send({ k: 'stop' }); } else if (k === 'b') send({ k: 'recall' }); else if (k === 'p') shop(!shopOpen); else if (k === 'o') scores($('score').hidden); else if (k === 't') panel.port(); else if (k === 'm') menu(); else if (k === 'y') { o.follow = locked = !locked; save(); if (locked) DD = D0; say(locked ? 'Camera follows you' : 'Camera free. Push the edge of the screen to pan'); } else if (k === 'escape') { if (swingIt) swingIt = null; else if (shopOpen) shop(false); else menu(); } });
@@ -170,92 +823,891 @@ let tipOn = null; function tip() { const box = $('tip'), hit = mode === 'play' &
     const f = v => String(+(v).toFixed(v < 10 ? 2 : 1)); for (const q of t.rows) { const dd = el('dd'); if (q.say) dd.append(q.say); else { const many = q.v.length > 1; q.v.forEach((v, i) => { if (i) dd.append(el('span', 'mut', ' / ')); dd.append(el('span', !many ? '' : i === t.rank - 1 ? 'cur' : 'mut', f(v))); }); if (q.u) dd.append(el('span', many ? 'mut' : '', q.u)); const add = [q.ad && `${+(q.ad * 100).toFixed(1)}% of your damage`, q.plus && `${+(q.plus * 100).toFixed(1)}% of your bonus damage`, q.hp && `${+(q.hp * 100).toFixed(1)}% of your max health`, q.more].filter(Boolean); if (add.length) dd.append(el('span', 'mut', ' + ' + add.join(' + '))); if (t.rank && (q.dmg && (q.ad || q.plus || q.hp) || q.now)) dd.append(el('em', '', `${f(q.now ? q.now(me, t.rank - 1) : Math.round(Tips.value(me, q, t.rank) * (q.n === 'Shield' ? 1 : w.num.rules.spell * me.def.spx / 1e4)))}${q.n === 'Cooldown' ? ' s' : ''} now`)); } dl.append(el('dt', 'mut', q.n), dd); }
     const can = t.max && w.canRank(me, b.dataset.a), foot = t.foot || (can ? `Click or press Shift and ${t.key} to ${t.rank ? 'level it up' : 'learn it'}` : t.key === 'R' && !t.rank && me.level < 6 ? 'Opens at level 6' : ''); box.replaceChildren(head, el('p', '', t.text), ...(t.rows.length ? [dl] : []), ...(foot ? [el('p', can ? 'can' : 'mut', foot)] : [])); }
   box.hidden = false; const a = b.getBoundingClientRect(), z = box.getBoundingClientRect(), y = $('bar').getBoundingClientRect().top; box.style.left = clamp(Math.min(a.left + a.width / 2 - z.width / 2, innerWidth / 2 - 80 - z.width), 12, Math.max(12, innerWidth - z.width - 12)) + 'px'; box.style.top = Math.max(8, y - z.height - 10) + 'px'; }
-panel = Panel({ el, P, G, say, ask, lens, whole, get mouse() { return mouse; }, get w() { return w; }, get me() { return me; }, get net() { return net; }, get on() { return !!w && (!net || net.mode === 'practice'); }, get can() { return !net || net.can; }, get speed() { return net ? net.speed : rate; }, get paused() { return net ? net.paused : paused; }, get jam() { return net ? net.jam : jam; }, pan(x, y) { locked = false; cam = { x: cam.x + x, y: cam.y + y }; }, keep() { o.custom = w.doc; o.tune = { ...w.tuned }; save(); say('This map and these numbers are kept in this browser'); } });
+
+panel = Panel({
+  el,
+  P,
+  G,
+  say,
+  ask,
+  lens,
+  whole,
+  get mouse() {
+    return mouse;
+  },
+  get w() {
+    return w;
+  },
+  get me() {
+    return me;
+  },
+  get net() {
+    return net;
+  },
+  get on() {
+    return !!w && (!net || net.mode === 'practice');
+  },
+  get can() {
+    return !net || net.can;
+  },
+  get speed() {
+    return net ? net.speed : rate;
+  },
+  get paused() {
+    return net ? net.paused : paused;
+  },
+  get jam() {
+    return net ? net.jam : jam;
+  },
+  pan(x, y) {
+    locked = false;
+    cam = { x: cam.x + x, y: cam.y + y };
+  },
+  keep() {
+    o.custom = w.doc;
+    o.tune = { ...w.tuned };
+    save();
+    say('This map and these numbers are kept in this browser');
+  }
+});
 
 /* ---------- playing together ---------- */
-function scores(on) { const s = $('score'); on = on && !!w; s.hidden = !on; $('d-score').classList.toggle('on', on); if (!on) return; const rows = net ? net.score : [{ name: 'You', key: me.key, team: 0, level: me.level, ...me.score }], mine = net && room ? room.all.find(p => p.id === room.you) : null;
-  const out = []; for (const team of [0, 1]) { const l = rows.filter(q => q.team === team); if (!l.length && !net) continue; const h = el('div', 'sc hd' + (team ? ' r' : '')); for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) h.append(el('span', '', t)); out.push(h);
-    for (const p of l) { const r = el('div', 'sc' + (!net || (mine && p.name === mine.name && p.key === me.key && team === me.team) ? ' me' : '')); r.append(face(p.key), el('b', '', p.name), el('span', '', p.level), el('span', 'k', p.kills), el('span', 'd', p.deaths)); for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) r.append(el('span', '', v)); out.push(r); } } s.replaceChildren(...out); }
-const gone = () => { room = null; net = null; w = null; me = null; wire = null; $('hud').hidden = true; history.replaceState(null, '', location.pathname); };
-function dial(code, kind) { const name = $('nick').value.trim() || 'Player'; o.name = $('nick').value.trim(); save(); Snd.wake(); joinNote = code ? 'Joining' : 'Opening a room'; build(); wire = Online.connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`, { name, champ: o.champ, spells: o.spells, code, mode: kind }, {
-  line(open, end) { if (open) { joinNote = ''; return; } if (end) { if (room) { gone(); joinNote = joinNote || 'The connection was lost'; menu(); } build(); return; } if (net) tell('Connection lost. Trying again', 'bad'); else { joinNote = 'Cannot reach the server. Trying again'; build(); } },
-  bin(d) { if (net) { net.bin(d); if (!me && net.ready) { me = net.me; const same = swapped; swapped = false; ready(); if (same) return bar(); say(room && room.arena ? 'Testing arena. The shop works anywhere, press P' : 'Press P for the shop. Shift and Q, W or E learns an ability'); play(); } } },
-  msg(m) { if (m.k === 'in') { let old = ''; try { old = sessionStorage.mobaVer; sessionStorage.mobaVer = m.ver; } catch {} if (window.VER && m.ver && m.ver !== VER && old !== m.ver) { history.replaceState(null, '', '#' + m.code); return location.reload(); } lanUrl = /^(localhost|127\.|\[::1\])/.test(location.hostname) && m.lan || ''; try { sessionStorage.mobaRoom = JSON.stringify({ code: m.code, token: m.token }); } catch {} history.replaceState(null, '', '#' + m.code); }
-    else if (m.k === 'lobby') { const was = room && room.on; room = m; if (was && !m.on) { net = null; if (!(w && w.over && me)) { if (w) joinNote = 'The match was ended'; w = null; me = null; menu(); return; } } else if (m.on) joinNote = ''; if (mode === 'menu') build(); }
-    else if (m.k === 'go') { me = null; net = Online.Match(m, m.map, x => wire.send(x)); w = net.w; if (mode === 'play') swapped = true; }
-    else if (m.k === 'map') { if (net) { const e = net.map(m); if (e) say(e, 'red'); ground(); panel.sync(); } } else if (m.k === 'tune') { if (net) { net.tune(m); if (me) bar(); if (shopOpen) shop(true); panel.sync(); } } else if (m.k === 'clock') { if (net) { net.clock(m); panel.sync(); } } else if (m.k === 'can') { if (net) { net.can = m.can; panel.draw(); } } else if (m.k === 'note') { if (net && mode === 'play') { say(m.s, m.bad ? 'red' : ''); if (m.bad) Snd.play('no'); } else { joinNote = m.s; build(); } }
-    else if (m.k === 't') { if (net) { net.text(m); if (net.bag && me) { net.bag = false; bar(); } } }
-    else if (m.k === 'bad') { joinNote = m.s; if (m.gone) { gone(); menu(); } else build(); } } });
-  try { const s = JSON.parse(sessionStorage.mobaRoom || 'null'); if (s && s.code === code) wire.setToken(s.token); } catch {} }
-function leave() { if (wire) { wire.send({ k: 'bye' }); wire.close(); } try { delete sessionStorage.mobaRoom; } catch {} gone(); joinNote = ''; $('ttl').textContent = $('sub').textContent = ''; menu(); }
-let list = null; async function look() { if (!window.ONLINE || room || mode !== 'menu' || document.hidden) return; try { list = await (await fetch('/rooms', { cache: 'no-store' })).json(); } catch { list = null; } if (!room && mode === 'menu') rooms(); } setInterval(look, 3000);
-function rooms() { const b = $('rooms'); b.hidden = !!room || !window.ONLINE; if (b.hidden) return; const rows = (list || []).map(q => { const d = el('div', 'rw'), full = q.n >= q.max, j = el('button', 'btn', full ? 'Full' : 'Join'); j.disabled = full; j.onclick = () => dial(q.code); d.append(el('b', '', `${q.host}'s ${q.mode === 'practice' ? 'practice' : 'match'}`), el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}`), j); return d; }); const sig = JSON.stringify(list); if (b.dataset.s === sig) return; b.dataset.s = sig; b.replaceChildren(...(rows.length ? rows : [el('p', 'mut', list ? 'No open rooms right now' : 'Looking for rooms')])); }
-const crew = t => { const d = el('div', 'team'); d.append(el('div', 'th2' + (t ? ' r' : ''), t ? 'Red team' : 'Blue team')); return d; }, seat = (p, note) => { const d = el('div', 'seat' + (p ? p.id === room.you ? ' me' : '' : ' none')); if (p) d.append(face(p.champ), el('b', '', p.name)); d.append(el('span', '', note)); return d; };
-function together() { const box = $('net'), host = room && room.host === room.you, prac = room && room.mode === 'practice', I = room && room.all.find(p => p.id === room.you); $('netsec').hidden = !window.ONLINE; $('go').hidden = room ? !host || room.on : !!window.ONLINE; /* online, the big button only starts a room's match. Playing alone is gone */ $('go').textContent = room ? prac ? 'Start practice' : 'Start match' : w ? 'Start a new practice' : window.ONLINE ? 'Practice alone' : 'Start practice'; $('resume').textContent = room && room.arena ? 'Back to the arena' : w && (!net || net.mode === 'practice') ? 'Back to practice' : 'Back to match'; $('mapsec').hidden = !!room; rooms(); if (!window.ONLINE) return;
-  $('nick').disabled = !!room && !room.arena; $('nickrow').hidden = !!room; $('netnote').textContent = joinNote; if (!room) { box.replaceChildren(); return; }
-  if (room.arena) { const lv = el('button', 'btn stop', 'Leave'); lv.onclick = leave; const top = el('div', 'wrap'); top.append(el('span', 'code', 'Testing arena'), lv); const who = el('div', 'teams'); for (const t of [0, 1]) { const d = crew(t), l = room.all.filter(q => q.team === t); for (const p of l) d.append(seat(p, p.here ? '' : 'away')); if (!l.length) d.append(seat(null, 'Nobody yet')); who.append(d); } box.replaceChildren(top, who, el('p', 'mut', 'Everyone who opens this link lands here. Pick another champion below to swap. Switch sides is in the testing tools.')); return; }
+function scores(on) {
+  const s = $('score');
+  on = on && !!w;
+  s.hidden = !on;
+  $('d-score').classList.toggle('on', on);
+  if (!on) return;
+  const rows = net ? net.score : [{ name: 'You', key: me.key, team: 0, level: me.level, ...me.score }];
+  const mine = net && room ? room.all.find(p => p.id === room.you) : null;
+
+  const out = [];
+  for (const team of [0, 1]) {
+    const l = rows.filter(q => q.team === team);
+    if (!l.length && !net) continue;
+    const h = el('div', 'sc hd' + (team ? ' r' : ''));
+    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) {
+      h.append(el('span', '', t));
+    }
+    out.push(h);
+
+    for (const p of l) {
+      const r = el(
+        'div',
+        'sc' + (!net || (mine && p.name === mine.name && p.key === me.key && team === me.team) ? ' me' : '')
+      );
+      r.append(
+        face(p.key),
+        el('b', '', p.name),
+        el('span', '', p.level),
+        el('span', 'k', p.kills),
+        el('span', 'd', p.deaths)
+      );
+      for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
+        r.append(el('span', '', v));
+      }
+      out.push(r);
+    }
+  }
+  s.replaceChildren(...out);
+}
+
+const gone = () => {
+  room = null;
+  net = null;
+  w = null;
+  me = null;
+  wire = null;
+  $('hud').hidden = true;
+  history.replaceState(null, '', location.pathname);
+};
+
+function dial(code, kind) {
+  const name = $('nick').value.trim() || 'Player';
+  o.name = $('nick').value.trim();
+  save();
+  Snd.wake();
+  joinNote = code ? 'Joining' : 'Opening a room';
+  build();
+  wire = Online.connect(
+    `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
+    { name, champ: o.champ, spells: o.spells, code, mode: kind },
+    {
+      line(open, end) {
+        if (open) {
+          joinNote = '';
+          return;
+        }
+        if (end) {
+          if (room) {
+            gone();
+            joinNote = joinNote || 'The connection was lost';
+            menu();
+          }
+          build();
+          return;
+        }
+        if (net) {
+          tell('Connection lost. Trying again', 'bad');
+        } else {
+          joinNote = 'Cannot reach the server. Trying again';
+          build();
+        }
+      },
+      bin(d) {
+        if (net) {
+          net.bin(d);
+          if (!me && net.ready) {
+            me = net.me;
+            const same = swapped;
+            swapped = false;
+            ready();
+            if (same) return bar();
+            say(
+              room && room.arena
+                ? 'Testing arena. The shop works anywhere, press P'
+                : 'Press P for the shop. Shift and Q, W or E learns an ability'
+            );
+            play();
+          }
+        }
+      },
+      msg(m) {
+        if (m.k === 'in') {
+          let old = '';
+          try {
+            old = sessionStorage.mobaVer;
+            sessionStorage.mobaVer = m.ver;
+          } catch {}
+          if (window.VER && m.ver && m.ver !== VER && old !== m.ver) {
+            history.replaceState(null, '', '#' + m.code);
+            return location.reload();
+          }
+          lanUrl = (/^(localhost|127\.|\[::1\])/.test(location.hostname) && m.lan) || '';
+          try {
+            sessionStorage.mobaRoom = JSON.stringify({ code: m.code, token: m.token });
+          } catch {}
+          history.replaceState(null, '', '#' + m.code);
+        } else if (m.k === 'lobby') {
+          const was = room && room.on;
+          room = m;
+          if (was && !m.on) {
+            net = null;
+            if (!(w && w.over && me)) {
+              if (w) joinNote = 'The match was ended';
+              w = null;
+              me = null;
+              menu();
+              return;
+            }
+          } else if (m.on) {
+            joinNote = '';
+          }
+          if (mode === 'menu') build();
+        } else if (m.k === 'go') {
+          me = null;
+          net = Online.Match(m, m.map, x => wire.send(x));
+          w = net.w;
+          if (mode === 'play') swapped = true;
+        } else if (m.k === 'map') {
+          if (net) {
+            const e = net.map(m);
+            if (e) say(e, 'red');
+            ground();
+            panel.sync();
+          }
+        } else if (m.k === 'tune') {
+          if (net) {
+            net.tune(m);
+            if (me) bar();
+            if (shopOpen) shop(true);
+            panel.sync();
+          }
+        } else if (m.k === 'clock') {
+          if (net) {
+            net.clock(m);
+            panel.sync();
+          }
+        } else if (m.k === 'can') {
+          if (net) {
+            net.can = m.can;
+            panel.draw();
+          }
+        } else if (m.k === 'note') {
+          if (net && mode === 'play') {
+            say(m.s, m.bad ? 'red' : '');
+            if (m.bad) Snd.play('no');
+          } else {
+            joinNote = m.s;
+            build();
+          }
+        } else if (m.k === 't') {
+          if (net) {
+            net.text(m);
+            if (net.bag && me) {
+              net.bag = false;
+              bar();
+            }
+          }
+        } else if (m.k === 'bad') {
+          joinNote = m.s;
+          if (m.gone) {
+            gone();
+            menu();
+          } else {
+            build();
+          }
+        }
+      }
+    }
+  );
+
+  try {
+    const s = JSON.parse(sessionStorage.mobaRoom || 'null');
+    if (s && s.code === code) wire.setToken(s.token);
+  } catch {}
+}
+
+function leave() {
+  if (wire) {
+    wire.send({ k: 'bye' });
+    wire.close();
+  }
+  try {
+    delete sessionStorage.mobaRoom;
+  } catch {}
+  gone();
+  joinNote = '';
+  $('ttl').textContent = $('sub').textContent = '';
+  menu();
+}
+
+let list = null;
+
+async function look() {
+  if (!window.ONLINE || room || mode !== 'menu' || document.hidden) return;
+  try {
+    list = await (await fetch('/rooms', { cache: 'no-store' })).json();
+  } catch {
+    list = null;
+  }
+  if (!room && mode === 'menu') rooms();
+}
+
+setInterval(look, 3000);
+
+function rooms() {
+  const b = $('rooms');
+  b.hidden = !!room || !window.ONLINE;
+  if (b.hidden) return;
+  const rows = (list || []).map(q => {
+    const d = el('div', 'rw');
+    const full = q.n >= q.max;
+    const j = el('button', 'btn', full ? 'Full' : 'Join');
+    j.disabled = full;
+    j.onclick = () => dial(q.code);
+    d.append(
+      el('b', '', `${q.host}'s ${q.mode === 'practice' ? 'practice' : 'match'}`),
+      el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}`),
+      j
+    );
+    return d;
+  });
+  const sig = JSON.stringify(list);
+  if (b.dataset.s === sig) return;
+  b.dataset.s = sig;
+  b.replaceChildren(...(rows.length ? rows : [el('p', 'mut', list ? 'No open rooms right now' : 'Looking for rooms')]));
+}
+
+const crew = t => {
+  const d = el('div', 'team');
+  d.append(el('div', 'th2' + (t ? ' r' : ''), t ? 'Red team' : 'Blue team'));
+  return d;
+};
+
+const seat = (p, note) => {
+  const d = el('div', 'seat' + (p ? (p.id === room.you ? ' me' : '') : ' none'));
+  if (p) d.append(face(p.champ), el('b', '', p.name));
+  d.append(el('span', '', note));
+  return d;
+};
+
+function together() {
+  const box = $('net');
+  const host = room && room.host === room.you;
+  const prac = room && room.mode === 'practice';
+  const I = room && room.all.find(p => p.id === room.you);
+  $('netsec').hidden = !window.ONLINE;
+  $('go').hidden = room ? !host || room.on : !!window.ONLINE;
+  /* online, the big button only starts a room's match. Playing alone is gone */
+  $('go').textContent = room
+    ? prac
+      ? 'Start practice'
+      : 'Start match'
+    : w
+      ? 'Start a new practice'
+      : window.ONLINE
+        ? 'Practice alone'
+        : 'Start practice';
+  $('resume').textContent =
+    room && room.arena
+      ? 'Back to the arena'
+      : w && (!net || net.mode === 'practice')
+        ? 'Back to practice'
+        : 'Back to match';
+  $('mapsec').hidden = !!room;
+  rooms();
+  if (!window.ONLINE) return;
+
+  $('nick').disabled = !!room && !room.arena;
+  $('nickrow').hidden = !!room;
+  $('netnote').textContent = joinNote;
+  if (!room) {
+    box.replaceChildren();
+    return;
+  }
+
+  if (room.arena) {
+    const lv = el('button', 'btn stop', 'Leave');
+    lv.onclick = leave;
+    const top = el('div', 'wrap');
+    top.append(el('span', 'code', 'Testing arena'), lv);
+    const who = el('div', 'teams');
+    for (const t of [0, 1]) {
+      const d = crew(t);
+      const l = room.all.filter(q => q.team === t);
+      for (const p of l) d.append(seat(p, p.here ? '' : 'away'));
+      if (!l.length) d.append(seat(null, 'Nobody yet'));
+      who.append(d);
+    }
+    box.replaceChildren(
+      top,
+      who,
+      el(
+        'p',
+        'mut',
+        'Everyone who opens this link lands here. Pick another champion below to swap. Switch sides is in the testing tools.'
+      )
+    );
+    return;
+  }
   const set = m => wire.send({ k: 'room', ...m }), url = (lanUrl || location.origin) + '/#' + room.code, top = el('div', 'wrap'), cp = el('button', 'btn', 'Copy invite link'), link = el('span', 'link', url); cp.onclick = async () => { try { await navigator.clipboard.writeText(url); cp.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents(link); const s = getSelection(); s.removeAllRanges(); s.addRange(r); cp.textContent = 'Press Ctrl C'; } }; const lv = el('button', 'btn stop', 'Leave'); lv.onclick = leave; top.append(el('span', 'code', room.code), cp, lv); if (host && room.on) { const st = el('button', 'btn', prac ? 'End practice' : 'End match'); st.onclick = () => wire.send({ k: 'stop' }); top.append(st); } if (!host && !room.on) { const b = el('button', 'btn' + (I.ready ? ' on' : ' go'), I.ready ? 'Ready' : 'Press when ready'); b.setAttribute('aria-pressed', I.ready); b.onclick = () => wire.send({ k: 'ready', v: !I.ready }); top.append(b); }
   const pick = (n, opts, v, f) => { const d = el('div', 'opt'), s = el('div', 'seg'); for (const [k, t] of opts) { const b = el('button', k === v ? 'on' : '', t); b.setAttribute('aria-pressed', k === v); b.onclick = () => f(k); s.append(b); } d.append(el('span', 'mut', n), s); return d; }, yes = [[true, 'Yes'], [false, 'No']], o0 = el('div', 'opts');
   if (host) { if (!room.on) o0.append(pick('Mode', [['match', 'Match'], ['practice', 'Practice']], room.mode, k => set({ mode: k })), ...(o.custom ? [pick('Map', [['city', 'City'], ['mine', 'Edited map']], room.mapName === 'City' ? 'city' : 'mine', k => wire.send(k === 'mine' ? { k: 'map', doc: o.custom } : { k: 'map', key: k }))] : [])); if (prac) o0.append(pick('Tools for', [[true, 'Everyone'], [false, 'Only me']], room.open, v => set({ open: v }))); if (!room.on) o0.append(pick('Bots in empty seats', yes, room.bots, v => set({ bots: v }))); o0.append(pick('Show in the room list', yes, room.listed, v => set({ listed: v }))); }
   else o0.append(el('p', '', `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} lanes.${prac ? room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.' : ''}${room.bots ? ' Bots fill empty seats.' : ''}`));
-  const nt = room.tuned, mineN = Object.keys(o.tune).length; if (!room.on && (nt || (host && mineN))) { const d = el('div', 'opt'); d.append(el('span', 'mut', 'Numbers'), el('span', '', nt ? `${nt} changed` : 'Standard')); if (host && mineN) { const b = el('button', 'btn', `Use my ${mineN} changed`); b.onclick = () => wire.send({ k: 'tune', all: o.tune }); d.append(b); } if (host && nt) { const b = el('button', 'btn', 'Back to standard'); b.onclick = () => wire.send({ k: 'tune', all: {} }); d.append(b); } o0.append(d); }
-  const teams = el('div', 'teams'); for (const t of [0, 1]) { const c = crew(t), mine = room.all.filter(p => p.team === t); for (let i = 0; i < 3; i++) { const p = mine[i]; if (p) { const d = seat(p, [p.id === room.host ? 'host' : p.ready && !room.on ? 'ready' : '', p.here ? '' : 'away'].filter(Boolean).join(', ')); if (host && p.id !== room.you) { const k = el('button', 'kick', 'Remove'); k.setAttribute('aria-label', `Remove ${p.name}`); k.onclick = () => wire.send({ k: 'kick', id: p.id }); d.append(k); } c.append(d); } else if (!room.on && I && I.team !== t && mine.length === i) { const d = seat(null, ''), b = el('button', 'btn', 'Switch to this side'); b.onclick = () => wire.send({ k: 'team', v: t }); d.replaceChildren(b); c.append(d); } else c.append(seat(null, room.bots ? 'Bot' : 'Empty')); } teams.append(c); }
-  const others = room.all.filter(p => p.id !== room.host), rd = others.filter(p => p.ready).length; box.replaceChildren(top, link, ...(lanUrl ? [el('span', 'mut', 'This link works for people on your network.')] : []), o0, teams, el('p', 'mut', room.on ? `${prac ? 'Practice' : 'A match'} is running.` : host ? others.length ? `${rd} of ${others.length} ready. You can start at any time.` : 'You are the host. Send the link, or start and let people join later.' : 'Waiting for the host to start. Pick your champion below.')); }
-let swapped = false, lanUrl = '';
-/* where you are, said plainly: a sign at the top of the menu column, the menu dimmed over a match, a chip in the match and the browser tab */
-function where() { const live = w && !w.over, over = w && w.over, host = room && room.host === room.you, prac = room && room.mode === 'practice';
-  const [t, s, c] = mode === 'play' ? [room ? room.arena ? 'Testing arena' : `${prac ? 'Practice room' : 'Match'} ${room.code}` : 'Practice alone', '', room ? room.arena ? 'tool' : 'ink' : 'slate']
-    : over ? ['Match over', 'Pick a champion and play again', $('ttl').textContent === 'Defeat' ? 'red' : 'blue']
-    : room && room.arena ? live ? ['Testing arena, menu', 'The arena keeps going behind this. Press M to go back', 'tool'] : ['Testing arena', 'Joining', 'tool']
-    : room && !room.on ? [`Lobby, room ${room.code}`, host ? 'You are the host. Start when everyone is in' : 'Waiting for the host to start', 'teal']
-    : room ? [`${prac ? 'Practice' : 'Match'} menu`, `The ${prac ? 'practice' : 'match'} keeps going behind this. Press M to go back`, 'slate']
-    : live ? ['Paused', 'Your practice waits here. Press M to go back', 'slate']
-    : ['Main menu', '', 'ink'];
-  if (mode === 'play') { const c2 = $('where2'); c2.textContent = t; c2.style.background = `var(--${c})`; document.title = `${t} - League 3`; return; }
-  $('wt').textContent = t; $('ws').textContent = s; $('menu').style.setProperty('--c', `var(--${c})`); $('menu').classList.toggle('over', !!w && mode === 'menu'); document.title = `${t} - League 3`; }
+
+  const nt = room.tuned;
+  const mineN = Object.keys(o.tune).length;
+  if (!room.on && (nt || (host && mineN))) {
+    const d = el('div', 'opt');
+    d.append(el('span', 'mut', 'Numbers'), el('span', '', nt ? `${nt} changed` : 'Standard'));
+    if (host && mineN) {
+      const b = el('button', 'btn', `Use my ${mineN} changed`);
+      b.onclick = () => wire.send({ k: 'tune', all: o.tune });
+      d.append(b);
+    }
+    if (host && nt) {
+      const b = el('button', 'btn', 'Back to standard');
+      b.onclick = () => wire.send({ k: 'tune', all: {} });
+      d.append(b);
+    }
+    o0.append(d);
+  }
+
+  const teams = el('div', 'teams');
+  for (const t of [0, 1]) {
+    const c = crew(t);
+    const mine = room.all.filter(p => p.team === t);
+    for (let i = 0; i < 3; i++) {
+      const p = mine[i];
+      if (p) {
+        const d = seat(
+          p,
+          [p.id === room.host ? 'host' : p.ready && !room.on ? 'ready' : '', p.here ? '' : 'away']
+            .filter(Boolean)
+            .join(', ')
+        );
+        if (host && p.id !== room.you) {
+          const k = el('button', 'kick', 'Remove');
+          k.setAttribute('aria-label', `Remove ${p.name}`);
+          k.onclick = () => wire.send({ k: 'kick', id: p.id });
+          d.append(k);
+        }
+        c.append(d);
+      } else if (!room.on && I && I.team !== t && mine.length === i) {
+        const d = seat(null, '');
+        const b = el('button', 'btn', 'Switch to this side');
+        b.onclick = () => wire.send({ k: 'team', v: t });
+        d.replaceChildren(b);
+        c.append(d);
+      } else {
+        c.append(seat(null, room.bots ? 'Bot' : 'Empty'));
+      }
+    }
+    teams.append(c);
+  }
+
+  const others = room.all.filter(p => p.id !== room.host);
+  const rd = others.filter(p => p.ready).length;
+  box.replaceChildren(
+    top,
+    link,
+    ...(lanUrl ? [el('span', 'mut', 'This link works for people on your network.')] : []),
+    o0,
+    teams,
+    el(
+      'p',
+      'mut',
+      room.on
+        ? `${prac ? 'Practice' : 'A match'} is running.`
+        : host
+          ? others.length
+            ? `${rd} of ${others.length} ready. You can start at any time.`
+            : 'You are the host. Send the link, or start and let people join later.'
+          : 'Waiting for the host to start. Pick your champion below.'
+    )
+  );
+}
+
+let swapped = false,
+  lanUrl = '';
+
+/* where you are, said plainly: a sign at the top of the menu column, the menu dimmed over a match, a chip in the match
+   and the browser tab */
+function where() {
+  const live = w && !w.over;
+  const over = w && w.over;
+  const host = room && room.host === room.you;
+  const prac = room && room.mode === 'practice';
+  const [t, s, c] =
+    mode === 'play'
+      ? [
+          room ? (room.arena ? 'Testing arena' : `${prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
+          '',
+          room ? (room.arena ? 'tool' : 'ink') : 'slate'
+        ]
+      : over
+        ? ['Match over', 'Pick a champion and play again', $('ttl').textContent === 'Defeat' ? 'red' : 'blue']
+        : room && room.arena
+          ? live
+            ? ['Testing arena, menu', 'The arena keeps going behind this. Press M to go back', 'tool']
+            : ['Testing arena', 'Joining', 'tool']
+          : room && !room.on
+            ? [
+                `Lobby, room ${room.code}`,
+                host ? 'You are the host. Start when everyone is in' : 'Waiting for the host to start',
+                'teal'
+              ]
+            : room
+              ? [
+                  `${prac ? 'Practice' : 'Match'} menu`,
+                  `The ${prac ? 'practice' : 'match'} keeps going behind this. Press M to go back`,
+                  'slate'
+                ]
+              : live
+                ? ['Paused', 'Your practice waits here. Press M to go back', 'slate']
+                : ['Main menu', '', 'ink'];
+
+  if (mode === 'play') {
+    const c2 = $('where2');
+    c2.textContent = t;
+    c2.style.background = `var(--${c})`;
+    document.title = `${t} - League 3`;
+    return;
+  }
+
+  $('wt').textContent = t;
+  $('ws').textContent = s;
+  $('menu').style.setProperty('--c', `var(--${c})`);
+  $('menu').classList.toggle('over', !!w && mode === 'menu');
+  document.title = `${t} - League 3`;
+}
+
 /* the picked champion's abilities. Point at one to read it */
-function skills() { const s = $('skills'); if (s.dataset.k === o.champ) return; s.dataset.k = o.champ; const c = CHAMPS[o.champ], h = el('h3'), say = el('p'), row = el('div', 'sk'), [kind, ...rest] = c.role.split('. ');
-  const read = (b, a) => { for (const q of row.children) q.classList.toggle('on', q === b); h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s')); say.textContent = c[a][1]; };
-  row.append(...['passive', 'q', 'w', 'e', 'r'].map(a => { const b = el('button'), p = el('i', 'pic'); p.style.backgroundImage = `url(${ICONS[o.champ + '.' + a]})`; if (a !== 'passive') p.append(el('b', '', a.toUpperCase())); b.setAttribute('aria-label', c[a][0]); b.append(p); b.onpointerenter = b.onfocus = b.onclick = () => read(b, a); return b; }));
-  s.replaceChildren(row, h, say); read(row.children[0], 'passive'); $('champ').replaceChildren(el('span', 'kind ' + kind.toLowerCase(), kind), el('h2', '', c.name), el('p', '', rest.join('. '))); }
+function skills() {
+  const s = $('skills');
+  if (s.dataset.k === o.champ) return;
+  s.dataset.k = o.champ;
+  const c = CHAMPS[o.champ];
+  const h = el('h3');
+  const say = el('p');
+  const row = el('div', 'sk');
+  const [kind, ...rest] = c.role.split('. ');
+
+  const read = (b, a) => {
+    for (const q of row.children) q.classList.toggle('on', q === b);
+    h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s'));
+    say.textContent = c[a][1];
+  };
+
+  row.append(
+    ...['passive', 'q', 'w', 'e', 'r'].map(a => {
+      const b = el('button');
+      const p = el('i', 'pic');
+      p.style.backgroundImage = `url(${ICONS[o.champ + '.' + a]})`;
+      if (a !== 'passive') p.append(el('b', '', a.toUpperCase()));
+      b.setAttribute('aria-label', c[a][0]);
+      b.append(p);
+      b.onpointerenter = b.onfocus = b.onclick = () => read(b, a);
+      return b;
+    })
+  );
+
+  s.replaceChildren(row, h, say);
+  read(row.children[0], 'passive');
+  $('champ').replaceChildren(
+    el('span', 'kind ' + kind.toLowerCase(), kind),
+    el('h2', '', c.name),
+    el('p', '', rest.join('. '))
+  );
+}
+
 /* summoner spells in the menu: a row for D and one for F. Picking the one the other key has swaps them */
-function spells(fixed) { const s = $('spells'), key = o.spells.join() + (fixed ? 1 : 0); if (s.dataset.k === key) return; s.dataset.k = key; const tip = el('p'), read = v => { const t = Tips.spell(v, '', 1); tip.replaceChildren(el('b', '', t.name + '. '), t.text); };
-  const row = (slot, i) => { const r = el('div', 'spl'); r.append(el('b', 'slot', slot)); for (const v of Moba.SPELL) { const b = el('button'); b.style.backgroundImage = `url(${ICONS['spell.' + v]})`; b.title = Moba.SPELL_NAME[v]; b.setAttribute('aria-label', `${slot}: ${Moba.SPELL_NAME[v]}`); b.setAttribute('aria-pressed', o.spells[i] === v); b.classList.toggle('on', o.spells[i] === v); b.disabled = fixed; b.onpointerenter = b.onfocus = () => read(v); b.onclick = () => { b.blur(); pickSpell(i, v); }; r.append(b); } return r; };
-  s.replaceChildren(el('h3', '', 'Summoner spells'), row('D', 0), row('F', 1), tip); read(o.spells[0]); }
-function pickSpell(i, v) { const a = o.spells.slice(); if (a[1 - i] === v) a[1 - i] = a[i]; a[i] = v; if (room && room.arena && room.on) { ask({ k: 'pt', a: 'spells', d: a[0], f: a[1] }); return build(); } if (room && room.on) return; o.spells = a; save(); if (wire) wire.hello.spells = a; if (room) wire.send({ k: 'spells', v: a }); build(); }
-function build() { together(); where(); const fixed = !!room && room.on && !room.arena; // nobody changes champion in the middle of a match
-  if (!$('cols').children.length) for (const k of Moba.ROSTER) { const b = el('button', 'pick'); b.dataset.k = k; b.append(face(k), CHAMPS[k].name); b.onclick = () => { if (room && room.arena && room.on) { ask({ k: 'pt', a: 'champ', key: k }); return build(); } if (room && room.on) return; o.champ = k; save(); if (room) wire.send({ k: 'champ', v: k }); build(); }; $('cols').append(b); }
+function spells(fixed) {
+  const s = $('spells');
+  const key = o.spells.join() + (fixed ? 1 : 0);
+  if (s.dataset.k === key) return;
+  s.dataset.k = key;
+  const tip = el('p');
+  const read = v => {
+    const t = Tips.spell(v, '', 1);
+    tip.replaceChildren(el('b', '', t.name + '. '), t.text);
+  };
+
+  const row = (slot, i) => {
+    const r = el('div', 'spl');
+    r.append(el('b', 'slot', slot));
+    for (const v of Moba.SPELL) {
+      const b = el('button');
+      b.style.backgroundImage = `url(${ICONS['spell.' + v]})`;
+      b.title = Moba.SPELL_NAME[v];
+      b.setAttribute('aria-label', `${slot}: ${Moba.SPELL_NAME[v]}`);
+      b.setAttribute('aria-pressed', o.spells[i] === v);
+      b.classList.toggle('on', o.spells[i] === v);
+      b.disabled = fixed;
+      b.onpointerenter = b.onfocus = () => read(v);
+      b.onclick = () => {
+        b.blur();
+        pickSpell(i, v);
+      };
+      r.append(b);
+    }
+    return r;
+  };
+
+  s.replaceChildren(el('h3', '', 'Summoner spells'), row('D', 0), row('F', 1), tip);
+  read(o.spells[0]);
+}
+
+function pickSpell(i, v) {
+  const a = o.spells.slice();
+  if (a[1 - i] === v) a[1 - i] = a[i];
+  a[i] = v;
+  if (room && room.arena && room.on) {
+    ask({ k: 'pt', a: 'spells', d: a[0], f: a[1] });
+    return build();
+  }
+  if (room && room.on) return;
+  o.spells = a;
+  save();
+  if (wire) wire.hello.spells = a;
+  if (room) wire.send({ k: 'spells', v: a });
+  build();
+}
+
+function build() {
+  // nobody changes champion in the middle of a match
+  together();
+  where();
+  const fixed = !!room && room.on && !room.arena;
+
+  if (!$('cols').children.length) {
+    for (const k of Moba.ROSTER) {
+      const b = el('button', 'pick');
+      b.dataset.k = k;
+      b.append(face(k), CHAMPS[k].name);
+      b.onclick = () => {
+        if (room && room.arena && room.on) {
+          ask({ k: 'pt', a: 'champ', key: k });
+          return build();
+        }
+        if (room && room.on) return;
+        o.champ = k;
+        save();
+        if (room) wire.send({ k: 'champ', v: k });
+        build();
+      };
+      $('cols').append(b);
+    }
+  }
   for (const b of $('cols').children) { b.classList.toggle('on', b.dataset.k === o.champ); b.setAttribute('aria-pressed', b.dataset.k === o.champ); b.disabled = fixed; } skills(); spells(fixed);
   const list = [['city', 'City'], ...(o.custom && !room ? [['mine', 'Edited map']] : [])]; $('maps').replaceChildren(...list.map(([k, n]) => { const b = el('button', o.map === k ? 'on' : '', n); b.onclick = () => { o.map = k; save(); build(); }; return b; })); if (!$('mapnote').dataset.hold) $('mapnote').textContent = o.map === 'mine' ? 'Your last edited or pasted map, kept in this browser.' : 'Streets, alleys and a railway down the middle.'; delete $('mapnote').dataset.hold;
   const sl = (box, label, min, max, step, get, set, f) => { const l = el('label', 'sl'), i = el('input'), out = el('output'); Object.assign(i, { type: 'range', min, max, step }); i.id = 's-' + label.replace(/\W/g, ''); i.value = get(); const sh = () => { i.style.setProperty('--p', (i.value - min) / (max - min) * 100 + '%'); out.textContent = f(+i.value); }; i.oninput = () => { set(+i.value); sh(); save(); }; sh(); l.append(el('span', '', label), i, out); box.append(l); };
   if (W3) { const m = W3.look.mood, now = Object.entries(W3.MOODS).find(([, q]) => q.time === m.time); $('moods').replaceChildren(...Object.keys(W3.MOODS).map(n => { const b = el('button', now && now[0] === n ? 'on' : '', n); b.onclick = () => { Object.assign(m, W3.MOODS[n]); W3.keep(); build(); }; return b; })); }
   $('pics').replaceChildren(...[['auto', 'Auto'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([k, n]) => { const b = el('button', (o.pic || 'auto') === k ? 'on' : '', n); b.onclick = () => { o.pic = k; save(); if (W3) W3.quality(k); build(); }; return b; }));
-  const op = $('opts'); op.replaceChildren(...[['range', 'Attack range ring'], ['circles', 'Circles under champions'], ['hold', 'Full screen keeps the mouse inside'], ['fps', 'Show frames per second']].map(([k, n]) => { const b = el('button', 'ln' + (o[k] ? ' on' : '')); b.append(el('span', '', n)); const t = el('span', 'track'); t.append(el('i')); b.append(t); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', o[k]); b.onclick = () => { o[k] = !o[k]; save(); build(); }; return b; })); sl(op, 'Sound', 0, 100, 5, () => o.vol, v => { o.vol = v; Snd.vol = v; }, v => v ? v + '%' : 'Off'); sl(op, 'Mouse speed', 30, 250, 5, () => o.sens, v => { o.sens = v; }, v => v + '%'); }
-$('paste').addEventListener('input', e => { const t = e.target.value.trim(), note = m => { $('mapnote').textContent = m; $('mapnote').dataset.hold = 1; }; if (!t) return; let d; try { d = JSON.parse(t); } catch { return note('That does not look like map settings. Use Copy settings in the map maker.'); }
-  try { const full = Moba.cleanMap({ ...MAPS.city, ...d, pins: d.pins || [], edits: d.edits || [] }), m = Moba.loadMap(full); if (!m.towers.length) throw 0; o.custom = full; o.map = 'mine'; save(); e.target.value = ''; note(`Loaded: ${m.lanes} lanes, ${m.towers.length / 2} buildings per team, ${m.camps.length} camps and pits.`); build(); } catch { note('Those settings did not make a playable map.'); } });
+
+  const op = $('opts');
+  op.replaceChildren(
+    ...[['range', 'Attack range ring'], ['circles', 'Circles under champions'], ['hold', 'Full screen keeps the mouse inside'], ['fps', 'Show frames per second']].map(([k, n]) => {
+      const b = el('button', 'ln' + (o[k] ? ' on' : ''));
+      b.append(el('span', '', n));
+      const t = el('span', 'track');
+      t.append(el('i'));
+      b.append(t);
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', o[k]);
+      b.onclick = () => {
+        o[k] = !o[k];
+        save();
+        build();
+      };
+      return b;
+    })
+  );
+  sl(
+    op,
+    'Sound',
+    0,
+    100,
+    5,
+    () => o.vol,
+    v => {
+      o.vol = v;
+      Snd.vol = v;
+    },
+    v => (v ? v + '%' : 'Off')
+  );
+  sl(
+    op,
+    'Mouse speed',
+    30,
+    250,
+    5,
+    () => o.sens,
+    v => {
+      o.sens = v;
+    },
+    v => v + '%'
+  );
+}
+
+$('paste').addEventListener('input', e => {
+  const t = e.target.value.trim();
+  const note = m => {
+    $('mapnote').textContent = m;
+    $('mapnote').dataset.hold = 1;
+  };
+  if (!t) return;
+  let d;
+  try {
+    d = JSON.parse(t);
+  } catch {
+    return note('That does not look like map settings. Use Copy settings in the map maker.');
+  }
+
+  try {
+    const full = Moba.cleanMap({ ...MAPS.city, ...d, pins: d.pins || [], edits: d.edits || [] });
+    const m = Moba.loadMap(full);
+    if (!m.towers.length) throw 0;
+    o.custom = full;
+    o.map = 'mine';
+    save();
+    e.target.value = '';
+    note(`Loaded: ${m.lanes} lanes, ${m.towers.length / 2} buildings per team, ${m.camps.length} camps and pits.`);
+    build();
+  } catch {
+    note('Those settings did not make a playable map.');
+  }
+});
 
 /* ---------- drawing helpers ---------- */
-const circ = (x, y, r, n = 48, z = 0, a0 = 0, a1 = 6.2832) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, q = P(x + Math.cos(a) * r, y + Math.sin(a) * r, z); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } };
+const circ = (x, y, r, n = 48, z = 0, a0 = 0, a1 = 6.2832) => {
+  g.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    const q = P(x + Math.cos(a) * r, y + Math.sin(a) * r, z);
+    if (i) {
+      g.lineTo(q[0], q[1]);
+    } else {
+      g.moveTo(q[0], q[1]);
+    }
+  }
+};
+
 let halo = false; // a dark edge under every line, so white reads on the green lanes
-const st = (c, lw = 1.5, d) => { if (halo) { g.strokeStyle = 'rgb(0 0 0/.55)'; g.lineWidth = lw + 2.5; if (d) g.setLineDash(d); g.stroke(); if (d) g.setLineDash([]); } g.strokeStyle = C[c] || c; g.lineWidth = lw; if (d) { g.setLineDash(d); g.stroke(); g.setLineDash([]); } else g.stroke(); }, fill = (c, a = 1) => { g.globalAlpha *= a; g.fillStyle = C[c] || c; g.fill(); g.globalAlpha /= a; };
-const line = (a, b, c, lw) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); st(c, lw); };
-const lately = new WeakMap(); function hp(u, x, y, z, wd, h, c, seg) { const nr = near(); wd *= nr; h = Math.max(2, h * nr); const q = P(x, y, z), X = Math.round(q[0] - wd / 2), Y = Math.round(q[1]); g.fillStyle = '#000'; g.fillRect(X - 2, Y - 2, wd + 4, h + 4); g.strokeStyle = seg ? C.fg : C.mut; g.lineWidth = 1; g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3); const sh = u.shield || 0, tot = Math.max(u.max, u.hp + sh); /* what was just lost stays white for a moment, then drains */ let l = lately.get(u); if (!l) lately.set(u, l = { v: u.hp, hp: u.hp, t: 0, at: w.t }); const pass = clamp(w.t - l.at, 0, .1); l.at = w.t; if (u.hp < l.hp - .5) l.t = .14; l.hp = u.hp; if (u.hp > l.v || u.hp <= 0) l.v = u.hp; else if ((l.t -= pass) <= 0) l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass); if (l.v > u.hp) { g.fillStyle = '#ffffff'; g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h); } g.fillStyle = C[c]; g.fillRect(X, Y, wd * u.hp / tot, h); if (sh > 0) { g.fillStyle = C.yel; g.fillRect(X + wd * u.hp / tot, Y, wd * sh / tot, h); } if (seg) { g.fillStyle = '#000'; const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100; for (let i = s; i < u.max; i += s) g.fillRect(Math.round(X + wd * i / tot), Y, i % 1000 ? 1 : 2, i % 1000 ? h * .5 : h); } return [X, Y]; }
-const dots = (x, y, z) => { const h = P(x, y, z); for (let i = 0; i < 3; i++) { const q = w.t * 5 + i * 2.09; g.beginPath(); g.arc(h[0] + Math.cos(q) * 24, h[1] + Math.sin(q) * 7, 5, 0, 7); fill('yel'); } };
+
+const st = (c, lw = 1.5, d) => {
+  if (halo) {
+    g.strokeStyle = 'rgb(0 0 0/.55)';
+    g.lineWidth = lw + 2.5;
+    if (d) g.setLineDash(d);
+    g.stroke();
+    if (d) g.setLineDash([]);
+  }
+  g.strokeStyle = C[c] || c;
+  g.lineWidth = lw;
+  if (d) {
+    g.setLineDash(d);
+    g.stroke();
+    g.setLineDash([]);
+  } else {
+    g.stroke();
+  }
+};
+
+const fill = (c, a = 1) => {
+  g.globalAlpha *= a;
+  g.fillStyle = C[c] || c;
+  g.fill();
+  g.globalAlpha /= a;
+};
+
+const line = (a, b, c, lw) => {
+  g.beginPath();
+  g.moveTo(a[0], a[1]);
+  g.lineTo(b[0], b[1]);
+  st(c, lw);
+};
+
+const lately = new WeakMap();
+
+function hp(u, x, y, z, wd, h, c, seg) {
+  const nr = near();
+  wd *= nr;
+  h = Math.max(2, h * nr);
+  const q = P(x, y, z);
+  const X = Math.round(q[0] - wd / 2);
+  const Y = Math.round(q[1]);
+  g.fillStyle = '#000';
+  g.fillRect(X - 2, Y - 2, wd + 4, h + 4);
+  g.strokeStyle = seg ? C.fg : C.mut;
+  g.lineWidth = 1;
+  g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
+  const sh = u.shield || 0;
+  const tot = Math.max(u.max, u.hp + sh);
+  /* what was just lost stays white for a moment, then drains */
+  let l = lately.get(u);
+  if (!l) lately.set(u, (l = { v: u.hp, hp: u.hp, t: 0, at: w.t }));
+  const pass = clamp(w.t - l.at, 0, .1);
+  l.at = w.t;
+  if (u.hp < l.hp - .5) l.t = .14;
+  l.hp = u.hp;
+  if (u.hp > l.v || u.hp <= 0) {
+    l.v = u.hp;
+  } else if ((l.t -= pass) <= 0) {
+    l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass);
+  }
+  if (l.v > u.hp) {
+    g.fillStyle = '#ffffff';
+    g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h);
+  }
+  g.fillStyle = C[c];
+  g.fillRect(X, Y, (wd * u.hp) / tot, h);
+  if (sh > 0) {
+    g.fillStyle = C.yel;
+    g.fillRect(X + (wd * u.hp) / tot, Y, (wd * sh) / tot, h);
+  }
+  if (seg) {
+    g.fillStyle = '#000';
+    const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100;
+    for (let i = s; i < u.max; i += s) {
+      g.fillRect(Math.round(X + (wd * i) / tot), Y, i % 1000 ? 1 : 2, i % 1000 ? h * .5 : h);
+    }
+  }
+  return [X, Y];
+}
+
+const dots = (x, y, z) => {
+  const h = P(x, y, z);
+  for (let i = 0; i < 3; i++) {
+    const q = w.t * 5 + i * 2.09;
+    g.beginPath();
+    g.arc(h[0] + Math.cos(q) * 24, h[1] + Math.sin(q) * 7, 5, 0, 7);
+    fill('yel');
+  }
+};
 
 /* ---------- what is drawn over the 3D picture: bars and names ---------- */
-const hue = c => C[c] || c, HIGH = { melee: 78, caster: 74, cannon: 104, super: 130 }, highOf = u => u.kind === 'champ' ? 232 * (u.sz || 1) : u.kind === 'minion' ? HIGH[u.type] : u.kind === 'monster' ? u.k.tall + (u.k.boss ? 120 : 50) : u.type === 'nexus' ? 480 : 400;
-const word = (t, x, y, c = C.fg) => { g.font = '700 14px Overpass,Arial,sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#000'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-const timer = new WeakMap(), casting = new WeakMap(); // when somebody was last in the middle of an ability, for the bar under their health
-function bars(u, x, y) { const z = highOf(u) + (u.z || 0), mine = u === me; if (u.stun > 0 || u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
-  if (u.kind === 'minion') return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
-  if (u.kind === 'monster') return hp(u, x, y, z, u.k.boss ? 170 : u.k.buff ? 110 : u.type === 'pup' ? 48 : 70, u.k.boss ? 10 : 6, 'yel', u.k.boss || u.k.buff);
+const hue = c => C[c] || c;
+const HIGH = { melee: 78, caster: 74, cannon: 104, super: 130 };
+
+const highOf = u =>
+  u.kind === 'champ'
+    ? 232 * (u.sz || 1)
+    : u.kind === 'minion'
+      ? HIGH[u.type]
+      : u.kind === 'monster'
+        ? u.k.tall + (u.k.boss ? 120 : 50)
+        : u.type === 'nexus'
+          ? 480
+          : 400;
+
+const word = (t, x, y, c = C.fg) => {
+  g.font = '700 14px Overpass,Arial,sans-serif';
+  g.textAlign = 'center';
+  g.lineWidth = 4;
+  g.strokeStyle = '#000';
+  g.strokeText(t, x, y);
+  g.fillStyle = c;
+  g.fillText(t, x, y);
+};
+
+// when somebody was last in the middle of an ability, for the bar under their health
+const timer = new WeakMap();
+const casting = new WeakMap();
+
+function bars(u, x, y) {
+  const z = highOf(u) + (u.z || 0);
+  const mine = u === me;
+  if (u.stun > 0 || u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  if (u.kind === 'minion') {
+    return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
+  }
+  if (u.kind === 'monster') {
+    return hp(
+      u,
+      x,
+      y,
+      z,
+      u.k.boss ? 170 : u.k.buff ? 110 : u.type === 'pup' ? 48 : 70,
+      u.k.boss ? 10 : 6,
+      'yel',
+      u.k.boss || u.k.buff
+    );
+  }
   if (u.kind === 'building') { if (u.gone) return; const b = hp(u, x, y, z, 140, 9, u.team ? 'red' : 'blu', 0); if (!w.open(u) && u.team && near() > .7) word('Protected', b[0] + 70, b[1] - 7, C.mut); return; }
   const q = P(x, y, z); if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8); const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1); if (near() < .9) return; g.fillStyle = '#000'; g.fillRect(b[0] - 24, b[1] - 2, 21, 14); g.font = '700 14px Overpass,Arial,sans-serif'; g.textAlign = 'center'; g.fillStyle = C.fg; g.fillText(u.level, b[0] - 13.5, b[1] + 9.5);
   /* every move with a cast time fills a bar until it goes off. It stays full and white for a blink, so even a quick one can be seen */
   const k = u.cast || u.eUp || u.wUp, seen = casting.get(u), /* eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */ full = k && k.d < 5 ? clamp((k.t + al * TICK) / k.d, 0, 1) : 0; if (full) casting.set(u, { at: w.t, k: full }); const done = !full && seen && w.t - seen.at < .07 && seen.k > .85;
-  const low = mine ? 21 : 13; // your own attack timer is above it and never hidden, so it is clear that a spell does not restart it
-  if (full || done) { g.fillStyle = '#000'; g.fillRect(b[0] - 2, b[1] + low, 114, 9); g.fillStyle = done ? '#ffffff' : '#58c8ff'; g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : full), 5); }
-  if (mine && u.atk > 0) { const was = timer.get(u) || { atk: 0, k: 0 }; /* getting faster halfway never moves it back */ const k = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1)); timer.set(u, { atk: u.atk, k }); g.fillStyle = '#000'; g.fillRect(b[0] - 1, b[1] + 13, 112, 5); g.fillStyle = C.yel; g.fillRect(b[0], b[1] + 14, 110 * k, 3); } if (u.force > 0 && u.key === 'clobber') for (let i = 0; i < 10; i++) { g.fillStyle = i < u.force ? u.force >= 10 ? C.red : C.yel : '#000a'; g.fillRect(b[0] + i * 11, b[1] - (net || u.bot ? 26 : 10), 9, 5); } }
+
+  // your own attack timer is above it and never hidden, so it is clear that a spell does not restart it
+  const low = mine ? 21 : 13;
+
+  if (full || done) {
+    g.fillStyle = '#000';
+    g.fillRect(b[0] - 2, b[1] + low, 114, 9);
+    g.fillStyle = done ? '#ffffff' : '#58c8ff';
+    g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : full), 5);
+  }
+
+  if (mine && u.atk > 0) {
+    const was = timer.get(u) || { atk: 0, k: 0 };
+    /* getting faster halfway never moves it back */
+    const k = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1));
+    timer.set(u, { atk: u.atk, k });
+    g.fillStyle = '#000';
+    g.fillRect(b[0] - 1, b[1] + 13, 112, 5);
+    g.fillStyle = C.yel;
+    g.fillRect(b[0], b[1] + 14, 110 * k, 3);
+  }
+  if (u.force > 0 && u.key === 'clobber') {
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = i < u.force ? (u.force >= 10 ? C.red : C.yel) : '#000a';
+      g.fillRect(b[0] + i * 11, b[1] - (net || u.bot ? 26 : 10), 9, 5);
+    }
+  }
+}
+
 /* ---------- marks on the street, under everyone's feet ---------- */
 function feet(u, x, y, t) { const foe = u === hover && u.team !== 0, r = u.r, aimed = me.order && me.order.t === u && !ServoLock.hides(me); /* Servo's lock-on replaces this ring when a new look is picked */ if (u.kind === 'building') { if (u.gone) { if (u.type === 'inhib') { pen.circ(x, y, r + 20, 40, 0, 1.57, 1.57 + 6.283 * (1 - u.back / w.num.rules.inhibDown)); pen.st(hue(u.team ? 'red' : 'blu'), 4); } return; } if (u.range && (u.tgt === me || (u.team && dist(u, me) < 1150 && !me.dead))) { pen.circ(x, y, u.range + r, 90); pen.st(hue(u.tgt === me || u.team ? 'red' : 'blu'), u.tgt === me ? 4 : 2, u.tgt === me ? null : [6, 6]); } if (foe) { pen.circ(x, y, r + 12, 32); pen.st(C.red, 4); } return; }
   const k = 1 - clamp((u.z || 0) / 600, 0, .6); if (!(u.key === 'servo' && W3 && W3.svShade(pen, u, x, y, k))) { pen.circ(x, y, r * .85 * k, 20); pen.fill('#0a0c1c', .38 * k); } if (o.circles && (foe || aimed)) { pen.circ(x, y, r + 8, 28); pen.st(C.red, aimed ? 4 : 2.5, aimed ? null : [5, 5]); }
@@ -267,7 +1719,10 @@ function burst(f) { const k = Math.min(1, f.t * 7), a0 = Math.atan2(f.dy || 0, f
   else if (f.v === 'cone') { const h = f.deg * Math.PI / 180; pen.wedge(f.x, f.y, f.r * k, a0 - h, a0 + h); pen.fill(hue(f.tint), .4); pen.st(hue(f.tint), 4); } else if (f.v === 'zap') pen.line(f.x, f.y, f.x2, f.y2, hue(f.tint || '#9be8ff'), 5); }
 
 /* ---------- the frame ---------- */
-const pos = u => { const n = net && u === me ? net.off : null; return [u.px + (u.x - u.px) * al + (n ? n.x : 0), u.py + (u.y - u.py) * al + (n ? n.y : 0)]; };
+const pos = u => {
+  const n = net && u === me ? net.off : null;
+  return [u.px + (u.x - u.px) * al + (n ? n.x : 0), u.py + (u.y - u.py) * al + (n ? n.y : 0)];
+};
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) { const n = w.map.nav, W = n.W, H = n.H, N = W * H, now = w.lookN * 2 + (w.bare[0] ? 1 : 0); if (fogN !== now) { fogN = now; if (w.bare[0]) fogT.fill(0); else { const v = w.vis[0], B = n.bush, S = w.inBush[0], T = fogT; T.fill(1); for (let c = 0; c < N; c++) if (v[c] && (!B[c] || S.has(B[c]))) { T[c] -= .5; if (c > 0) T[c - 1] -= .125; if (c < N - 1) T[c + 1] -= .125; if (c >= W) T[c - W] -= .125; if (c < N - W) T[c + W] -= .125; } } }
   const k = 1 - Math.exp(-dt * 14), d = fogV && fogV.data; for (let c = 0; c < N; c++) { const a = fogA[c] += (fogT[c] - fogA[c]) * k; if (d) d[c] = a * 255; } if (fogV) fogV.show(panel.wide ? .2 : .55); }
@@ -301,13 +1756,68 @@ let miniN = 0; function minimap() { if (miniN++ % 2 === 0) { const d = fogI.data
   for (const u of view.units) { if (u.kind === 'building') { if (u.gone) continue; const [x, y] = T(u.x, u.y), r = u.type === 'nexus' ? 13 : 9; mg.fillStyle = u.team ? C.red : C.blu; mg.strokeStyle = C.fg; mg.lineWidth = 2; if (u.type === 'tower') { mg.fillRect(x - r, y - r, r * 2, r * 2); mg.strokeRect(x - r, y - r, r * 2, r * 2); } else { mg.beginPath(); mg.moveTo(x, y - r * 1.4); mg.lineTo(x + r * 1.4, y); mg.lineTo(x, y + r * 1.4); mg.lineTo(x - r * 1.4, y); mg.closePath(); mg.fill(); mg.stroke(); } } else if (u.kind === 'minion' && !u.dead) dot(u, 4, u.team ? 'red' : 'blu'); }
   for (const u of view.units) if (u.kind === 'champ' && !u.dead) { dot(u, 12, '#000'); dot(u, 9, u === me ? 'fg' : u.team ? 'red' : 'blu'); }
   mg.beginPath(); [[0, 0], [VW, 0], [VW, VH], [0, VH]].forEach((v, i) => { const q = G(v[0], v[1]), [x, y] = T(q.x, q.y); i ? mg.lineTo(x, y) : mg.moveTo(x, y); }); mg.closePath(); mg.strokeStyle = C.fg; mg.lineWidth = 2; mg.stroke(); }
-const css = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } }, txt = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }, mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
-/* little boxes over the ability bar, like League's: stacks with their number, and a timer that runs round like a clock for anything that runs out (a recast, a buff) */
-const tagMax = {}; function tags() { const box = $('tags'), list = me.dead ? [] : w.tags(me).map(q => ({ ...q })), seen = new Set(list.map(q => q.a));
-  for (const k of 'qwer') { const re = w.again(me, k); if (!(re > 0)) { delete tagMax[k]; continue; } tagMax[k] = Math.max(tagMax[k] || 0, re); const q = list.find(q => q.a === k); if (q) { if (!(q.t > 0)) { q.t = re; q.of = tagMax[k]; } } else if (!seen.has(k)) list.push({ a: k, t: re, of: tagMax[k] }); }
-  const key = list.map(q => q.a + (q.bad ? '!' : '')).join(); if (box.dataset.k !== key) { box.dataset.k = key; box.replaceChildren(...list.map(q => { const d = el('i', 'tg' + (q.bad ? ' bad' : '')), t = Tips.get(me, q.a, w.cool); d.style.backgroundImage = `url(${ICONS[t.id]})`; d.append(el('s'), el('b')); return d; })); }
-  list.forEach((q, i) => { const d = box.children[i]; d.children[0].style.setProperty('--p', q.t > 0 && q.of > 0 ? clamp(q.t / q.of, 0, 1).toFixed(3) : 1); txt(d.children[1], q.n != null ? q.n + '' : ''); }); }
-/* Firefox needs 150 ms the first time it turns a picture grey, and that was everyone's first ability in a match. So they are grey for the first few pictures, when nothing is going on yet */
+
+const css = (e, k, v) => {
+  if (e['_' + k] !== v) {
+    e['_' + k] = v;
+    e.style[k] = v;
+  }
+};
+
+const txt = (e, t) => {
+  if (e && e.textContent !== t) e.textContent = t;
+};
+const mmss = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+/* little boxes over the ability bar, like League's: stacks with their number, and a timer that runs round like a clock
+   for anything that runs out (a recast, a buff) */
+const tagMax = {};
+
+function tags() {
+  const box = $('tags');
+  const list = me.dead ? [] : w.tags(me).map(q => ({ ...q }));
+  const seen = new Set(list.map(q => q.a));
+
+  for (const k of 'qwer') {
+    const re = w.again(me, k);
+    if (!(re > 0)) {
+      delete tagMax[k];
+      continue;
+    }
+    tagMax[k] = Math.max(tagMax[k] || 0, re);
+    const q = list.find(q => q.a === k);
+    if (q) {
+      if (!(q.t > 0)) {
+        q.t = re;
+        q.of = tagMax[k];
+      }
+    } else if (!seen.has(k)) {
+      list.push({ a: k, t: re, of: tagMax[k] });
+    }
+  }
+
+  const key = list.map(q => q.a + (q.bad ? '!' : '')).join();
+  if (box.dataset.k !== key) {
+    box.dataset.k = key;
+    box.replaceChildren(
+      ...list.map(q => {
+        const d = el('i', 'tg' + (q.bad ? ' bad' : ''));
+        const t = Tips.get(me, q.a, w.cool);
+        d.style.backgroundImage = `url(${ICONS[t.id]})`;
+        d.append(el('s'), el('b'));
+        return d;
+      })
+    );
+  }
+
+  list.forEach((q, i) => {
+    const d = box.children[i];
+    d.children[0].style.setProperty('--p', q.t > 0 && q.of > 0 ? clamp(q.t / q.of, 0, 1).toFixed(3) : 1);
+    txt(d.children[1], q.n != null ? q.n + '' : '');
+  });
+}
+
+/* Firefox needs 150 ms the first time it turns a picture grey, and that was everyone's first ability in a match. So
+   they are grey for the first few pictures, when nothing is going on yet */
 let greyN = 0;
 function hud(dt) { if (greyN < 4) greyN++; txt($('clock'), mmss(w.t)); $('shopb').classList.toggle('lit', flash.gold > 0); txt($('t0'), w.team[0].towers + ''); txt($('t1'), w.team[1].towers + ''); txt($('caught'), `Caught ${me.score.caught} of ${me.score.caught + me.score.missed}${me.streak > 2 ? `, streak ${me.streak}` : ''}`); txt($('kda'), w.team[0].dragons ? `Dragons ${w.team[0].dragons}` : '');
   txt($('ping'), [o.fps && `${fps} fps`, net && `${wire.rtt.toFixed(0)} ms`].filter(Boolean).join(', ')); { const p = net ? net.paused || net.skip : paused || skip, v = net ? net.speed : rate, t = (net ? net.skip : skip) ? 'Skipping ahead' : p ? 'Paused' : v !== 1 ? `${v}x` : ''; txt($('state'), t); $('state').hidden = !t; }
@@ -315,18 +1825,176 @@ function hud(dt) { if (greyN < 4) greyN++; txt($('clock'), mmss(w.t)); $('shopb'
   tags(); if ($('row').dataset.k !== me.key + w.map.lanes) bar();
   const tot = Math.max(me.max, me.hp + me.shield); css($('hp'), 'width', (me.hp / tot * 100).toFixed(1) + '%'); css($('sh'), 'left', (me.hp / tot * 100).toFixed(1) + '%'); css($('sh'), 'width', (me.shield / tot * 100).toFixed(1) + '%'); txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`); css($('xp'), 'width', me.level >= 18 ? '100%' : (me.xp / xpFor(me.level) * 100).toFixed(1) + '%'); txt($('lv'), me.level + ''); txt($('info'), [me.pts && `${me.pts} to spend`, w.note(me), `damage ${me.ad}`].filter(Boolean).join(', ').replace(/^./, q => q.toUpperCase())); txt($('shopb'), `${Math.floor(me.gold)} gold`); if (shopOpen) { txt($('shopg'), `${Math.floor(me.gold)} gold`); const q = Object.values(items()).filter(i => i.cost <= me.gold).length; if (q !== shopQ) shop(true); } if (!$('score').hidden && Math.floor(w.t * 2) !== scT) { scT = Math.floor(w.t * 2); scores(true); }
   if (news.length) { const q = news[0]; q.left -= dt; const N = $('news'); if (N.dataset.t !== q.t) { N.dataset.t = q.t; N.replaceChildren(el('span', q.c, q.t)); } if (q.left <= 0 || (news.length > 2 && q.left < 1.6)) { news.shift(); if (!news.length) { N.replaceChildren(); delete N.dataset.t; } } } }
-const calm = matchMedia('(prefers-reduced-motion:reduce)'); let fps = 0, fpsN = 0, fpsT = 0, backed = false, backM = null; let syncN = 0, aimT = 0, scT = 0, last = 0, hudT = 0, home0 = null; /* captures only: SIMSTEP() draws exactly one 60th of a second and stops the normal loop, so a slow machine still records every picture */
-let stepT = 0; window.SIMSTEP = n => { if (!stepT) stepT = last || performance.now(); for (let i = 0; i < (n || 1); i++) { step(stepT += 1000 / 60); if (window.SVLOG && W3) SVLOG.push(['step', +W3.now.toFixed(4)]); } return stepT; };
-window.CAP = { get w() { return w; }, get me() { return me; }, pause(v) { paused = v; } }; // captures only: move the dummy, pause
-function frame(t) { requestAnimationFrame(frame); if (!stepT) step(t); }
-function step(t) { const dt = last ? Math.min(.05, (t - last) / 1000) : 0; if (last) { fpsN++; fpsT += t - last; if (fpsT > 500) { fps = Math.round(fpsN * 1000 / fpsT); fpsN = fpsT = 0; } if (W3 && mode === 'play' && w) W3.pace(t - last); } last = t; if (!w || !me) { if (W3) { if (!backed && !(wire && !room && t < 4000)) { backed = true; top2.clearRect(0, 0, VW, VH); backM = backM || Moba.loadMap(Moba.cleanMap(MAPS.city)); W3.map(backM); } W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0); } return; }
-  if (mode === 'play' || net) { if (!net && skip > 0) { const a = performance.now(); while (skip > 0 && !w.over && performance.now() - a < 12) { w.tick(); skip--; } if (w.over) skip = 0; } const spd = net ? net.rate : paused || skip ? 0 : rate; acc += dt * spd; let n = 0; while (acc >= TICK && n++ < 16) { acc -= TICK; if (net) net.tick().forEach(react); else { w.tick(); for (const e of w.events) react(e); } } if (n > 15) acc = 0; if (net) net.frame(dt).forEach(react); if (!w || !me) return; al = clamp(acc / TICK, 0, 1); if (recallS && !(me.recall > 0)) { try { recallS.stop(); } catch {} recallS = null; } if (home0 !== (me.home || me.dead)) { home0 = me.home || me.dead; if (shopOpen) shop(true); }
-    if (spd && mode === 'play' && rmb && (rmbT -= dt) <= 0) { rmbT = .1; right(false); } for (const k in flash) flash[k] -= dt; shake = Math.max(0, shake - dt * 4); if (calm.matches) shake = 0; 
-    if (me.swing && mouse.in && t - aimT > 30) { aimT = t; send({ k: 'aim', ...G(mouse.x, mouse.y) }); } // the slam follows the cursor until it lands
-    tilt(); if (DD !== ZT) { const a = zAt && G(zAt.x, zAt.y); DD += (ZT - DD) * (1 - Math.exp(-dt * 14)); if (Math.abs(ZT - DD) < 1) DD = ZT; tilt(); if (a) { const b = G(zAt.x, zAt.y); cam.x += a.x - b.x; cam.y += a.y - b.y; } }
-    if (locked || centering || (seekT -= dt) > 0) { const [x, y] = pos(me); cam.x = x; cam.y = y; } else if (mouse.in && mode === 'play') { const v = 2400 * dt, m = 14, b = w.map.box; if (mouse.x < m) cam.x -= v; if (mouse.x > VW - m) cam.x += v; if (mouse.y < m) cam.y += v; if (mouse.y > VH - m) cam.y -= v; cam.x = clamp(cam.x, b.x0, b.x1); cam.y = clamp(cam.y, b.y0, b.y1); }
-    if (swingIt) swingPull(); if (show) show.step();
-    Snd.ear = { x: cam.x, y: cam.y }; view = w.view(0); hover = mouse.in && !me.dead ? under(true) : null; cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n'); slowmo = spd; if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null; draw(dt * spd); hud(dt); /* the match picture runs at the game's speed, the screen around it does not */ if ((hudT += dt) > .06) { hudT = 0; minimap(); if ((syncN = (syncN + 1) % 4) === 0) panel.sync(); tip(); } } }
+
+/* captures only: SIMSTEP() draws exactly one 60th of a second and stops the normal loop, so a slow machine still
+   records every picture */
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let fps = 0,
+  fpsN = 0,
+  fpsT = 0,
+  backed = false,
+  backM = null;
+let syncN = 0,
+  aimT = 0,
+  scT = 0,
+  last = 0,
+  hudT = 0,
+  home0 = null;
+
+let stepT = 0;
+
+window.SIMSTEP = n => {
+  if (!stepT) stepT = last || performance.now();
+  for (let i = 0; i < (n || 1); i++) {
+    step((stepT += 1000 / 60));
+    if (window.SVLOG && W3) SVLOG.push(['step', +W3.now.toFixed(4)]);
+  }
+  return stepT;
+};
+
+// captures only: move the dummy, pause
+window.CAP = {
+  get w() {
+    return w;
+  },
+  get me() {
+    return me;
+  },
+  pause(v) {
+    paused = v;
+  }
+};
+
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (!stepT) step(t);
+}
+
+function step(t) {
+  const dt = last ? Math.min(.05, (t - last) / 1000) : 0;
+  if (last) {
+    fpsN++;
+    fpsT += t - last;
+    if (fpsT > 500) {
+      fps = Math.round((fpsN * 1000) / fpsT);
+      fpsN = fpsT = 0;
+    }
+    if (W3 && mode === 'play' && w) W3.pace(t - last);
+  }
+  last = t;
+  if (!w || !me) {
+    if (W3) {
+      if (!backed && !(wire && !room && t < 4000)) {
+        backed = true;
+        top2.clearRect(0, 0, VW, VH);
+        backM = backM || Moba.loadMap(Moba.cleanMap(MAPS.city));
+        W3.map(backM);
+      }
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0);
+    }
+    return;
+  }
+
+  if (mode === 'play' || net) {
+    if (!net && skip > 0) {
+      const a = performance.now();
+      while (skip > 0 && !w.over && performance.now() - a < 12) {
+        w.tick();
+        skip--;
+      }
+      if (w.over) skip = 0;
+    }
+    const spd = net ? net.rate : paused || skip ? 0 : rate;
+    acc += dt * spd;
+    let n = 0;
+    while (acc >= TICK && n++ < 16) {
+      acc -= TICK;
+      if (net) {
+        net.tick().forEach(react);
+      } else {
+        w.tick();
+        for (const e of w.events) react(e);
+      }
+    }
+    if (n > 15) acc = 0;
+    if (net) net.frame(dt).forEach(react);
+    if (!w || !me) return;
+    al = clamp(acc / TICK, 0, 1);
+    if (recallS && !(me.recall > 0)) {
+      try {
+        recallS.stop();
+      } catch {}
+      recallS = null;
+    }
+    if (home0 !== (me.home || me.dead)) {
+      home0 = me.home || me.dead;
+      if (shopOpen) shop(true);
+    }
+
+    if (spd && mode === 'play' && rmb && (rmbT -= dt) <= 0) {
+      rmbT = .1;
+      right(false);
+    }
+    for (const k in flash) flash[k] -= dt;
+    shake = Math.max(0, shake - dt * 4);
+    if (calm.matches) shake = 0;
+
+    // the slam follows the cursor until it lands
+    if (me.swing && mouse.in && t - aimT > 30) {
+      aimT = t;
+      send({ k: 'aim', ...G(mouse.x, mouse.y) });
+    }
+
+    tilt();
+    if (DD !== ZT) {
+      const a = zAt && G(zAt.x, zAt.y);
+      DD += (ZT - DD) * (1 - Math.exp(-dt * 14));
+      if (Math.abs(ZT - DD) < 1) DD = ZT;
+      tilt();
+      if (a) {
+        const b = G(zAt.x, zAt.y);
+        cam.x += a.x - b.x;
+        cam.y += a.y - b.y;
+      }
+    }
+
+    if (locked || centering || (seekT -= dt) > 0) {
+      const [x, y] = pos(me);
+      cam.x = x;
+      cam.y = y;
+    } else if (mouse.in && mode === 'play') {
+      const v = 2400 * dt;
+      const m = 14;
+      const b = w.map.box;
+      if (mouse.x < m) cam.x -= v;
+      if (mouse.x > VW - m) cam.x += v;
+      if (mouse.y < m) cam.y += v;
+      if (mouse.y > VH - m) cam.y -= v;
+      cam.x = clamp(cam.x, b.x0, b.x1);
+      cam.y = clamp(cam.y, b.y0, b.y1);
+    }
+
+    if (swingIt) swingPull();
+    if (show) show.step();
+
+    Snd.ear = { x: cam.x, y: cam.y };
+    view = w.view(0);
+    hover = mouse.in && !me.dead ? under(true) : null;
+    cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n');
+    slowmo = spd;
+    if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
+    draw(dt * spd);
+    hud(dt);
+    /* the match picture runs at the game's speed, the screen around it does not */
+    if ((hudT += dt) > .06) {
+      hudT = 0;
+      minimap();
+      if ((syncN = (syncN + 1) % 4) === 0) panel.sync();
+      tip();
+    }
+  }
+}
+
 function effects() { const keep = o.map, was = o.tune; o.map = 'city'; o.tune = {}; begin(); o.map = keep; o.tune = was; if (!w) return; news = []; $('hud').hidden = true; document.body.classList.add('showing');
   show = Show({ el, ask, W3, feel: () => panel.feel(), spot: () => pos(me), now: () => W3 ? W3.now : 0, get w() { return w; }, get me() { return me; }, speed(v) { rate = v; }, /* left and low: how many pixels the page covers there, so the fight stays in the middle of what is free */ look(x, y, far, left, low, yaw = null) { seekT = 0; locked = false; DD = ZT = D0 * far; tilt(); const off = left / 2 * DD / F; cam = yaw == null ? { x: x - off, y: y - low / 2 * DD / F / PS } : { x: x - off * Math.cos(yaw), y: y + off * Math.sin(yaw) }; } }); }
 const start = d => { if (d && d.o) load(d.o); $('nick').value = o.name || ''; if (window.BUILD) { $('build').hidden = false; $('build').textContent = `Branch ${BUILD.branch}, ${BUILD.commit}. ${BUILD.note}`; } $('open').onclick = () => dial('', 'match'); $('arena').onclick = () => dial('ARENA'); $('nick').onchange = () => { if (room && room.arena) { o.name = $('nick').value.trim(); save(); wire.hello.name = o.name; wire.send({ k: 'name', v: o.name }); } }; setTimeout(look, 50); $('join').onclick = () => { const c = $('code').value.trim().toUpperCase(); if (c.length === 4) dial(c); else { joinNote = 'A room code has four letters'; build(); } }; $('code').onkeydown = e => { if (e.key === 'Enter') $('join').click(); }; if (/^\?effects/.test(location.search)) setTimeout(effects, 0); else if (window.ONLINE && (/^#arena$/i.test(location.hash) || (!/^#([A-Za-z]{4}|bathhouse)$/.test(location.hash) && window.BUILD && BUILD.branch !== 'main'))) setTimeout(() => dial('ARENA'), 0); /* every branch except main opens in the testing arena */ else if (window.ONLINE && /^#[A-Za-z]{4}$/.test(location.hash)) { $('code').value = location.hash.slice(1).toUpperCase(); if (o.name) setTimeout(() => dial($('code').value), 0); else joinNote = 'Type your name and press Join'; } if (W3) backM = Moba.loadMap(Moba.cleanMap(MAPS.city)); else $('sub').textContent = 'This browser has no WebGL 2, so the game cannot draw.'; cursor('n'); size(); tab('play'); build(); requestAnimationFrame(frame); setTimeout(() => Snd.bake(), 300); document.fonts?.ready.then(() => build()); };

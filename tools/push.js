@@ -7,7 +7,10 @@
 const { execFileSync, spawnSync } = require('child_process'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), mode = process.argv[2] || '', hook = mode === '--hook';
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim(), tryGit = (...a) => { try { return git(...a); } catch { return null; } };
-const fileOf = b => `people/${b.replace(/[^\w.-]/g, '-')}/CLAUDE.md`, isNote = f => f.startsWith('people/'); // everyone's own file
+
+// everyone's own file
+const fileOf = b => `people/${b.replace(/[^\w.-]/g, '-')}/CLAUDE.md`;
+const isNote = f => f.startsWith('people/');
 class Stop extends Error {} const stop = s => { throw new Stop(s); };
 const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bsk-[A-Za-z0-9_-]{24,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bdop_v1_[a-f0-9]{40,}/, /\bxox[abprs]-[A-Za-z0-9-]{20,}/], NAMES = /(^|\/)(\.env(\..*)?|id_(rsa|ed25519|ecdsa)|.*\.(pem|key|p12|pfx))$/i;
 const branchNow = () => tryGit('symbolic-ref', '--short', 'HEAD'), lines = s => (s || '').split('\n').filter(Boolean);
@@ -24,15 +27,110 @@ function save(nudge) {
   if (changed.length) { const top = changed.filter(f => !isNote(f)).map(f => path.basename(f)); let said = ''; try { said = (fs.readFileSync(path.join(ROOT, note), 'utf8').match(/^- \d{4}-\d\d-\d\d:? *(.+)$/m) || [])[1] || ''; } catch {} git('commit', '-q', '-m', changed.includes(note) && said ? said.replace(/[*`]/g, '').replace(/^(.{50,71})\s.*$/, '$1') : `Update ${(top.length ? top : ['notes']).slice(0, 3).join(', ')}${top.length > 3 ? ` and ${top.length - 3} more` : ''}`); }
   for (let i = 0; i < 2; i++) { try { git('push', '-q', '-u', 'origin', `HEAD:refs/heads/${branch}`); return `Pushed to ${branch}: ${git('log', '-1', '--format=%h %s')}`; } catch (e) { const why = String(e.stderr || e.message).trim(); if (i || !/rejected|fetch first|non-fast-forward/.test(why)) stop(`Saved on this computer, but GitHub did not take it:\n${why.slice(-500)}`); git('fetch', '-q', 'origin', branch); try { git('rebase', '-q', 'FETCH_HEAD'); } catch { tryGit('rebase', '--abort'); stop(`Saved on this computer but not pushed: ${branch} on GitHub has changes that clash with these. Run "git pull --rebase origin ${branch}" and settle them.`); } } } }
 
-function news() { const me = branchNow() || '', out = []; tryGit('fetch', '-q', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*');
-  const all = lines(tryGit('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin')).filter(b => b !== 'HEAD'); out.push(`You are on branch ${me || 'none'}.${/^(main|master)$/i.test(me) ? ' Do not work here. Switch to your own branch first.' : ''}`);
-  const behind = tryGit('rev-list', '--count', 'HEAD..refs/remotes/origin/main'); if (behind && behind !== '0') out.push(`main has ${behind} commits this branch does not. Bring them in with: git merge origin/main`); if (me) { const b = tryGit('rev-list', '--count', `HEAD..refs/remotes/origin/${me}`); if (b && b !== '0') out.push(`GitHub has ${b} newer commits on ${me}. Get them first with: git pull --rebase origin ${me}`); }
-  if (me && fs.existsSync(path.join(ROOT, fileOf(me)))) out.push(`\n===== ${fileOf(me)}, your own CLAUDE.md for this branch. Follow it on top of the shared one =====\n${fs.readFileSync(path.join(ROOT, fileOf(me)), 'utf8').trim()}\n===== end =====`);
-  for (const b of all) { if (b === me) continue; const last = tryGit('log', '-1', '--format=%h, %ar: %s', `refs/remotes/origin/${b}`), n = tryGit('show', `refs/remotes/origin/${b}:${fileOf(b)}`); out.push(`\n${b}, last change ${last}`); if (n) { const now = (n.match(/## Now\s+([\s\S]*?)(?=\n## |$)/) || [])[1]; if (now && now.trim()) out.push(`  Now: ${now.trim().slice(0, 400)}`); lines(n).filter(l => /^- \d{4}-/.test(l)).slice(0, 4).forEach(l => out.push('  ' + l.slice(0, 200))); } }
-  return out.join('\n'); }
+function news() {
+  const me = branchNow() || '';
+  const out = [];
+  tryGit('fetch', '-q', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*');
+  const all = lines(tryGit('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/remotes/origin')).filter(
+    b => b !== 'HEAD'
+  );
+  out.push(
+    `You are on branch ${me || 'none'}.${/^(main|master)$/i.test(me) ? ' Do not work here. Switch to your own branch first.' : ''}`
+  );
+
+  const behind = tryGit('rev-list', '--count', 'HEAD..refs/remotes/origin/main');
+  if (behind && behind !== '0') {
+    out.push(`main has ${behind} commits this branch does not. Bring them in with: git merge origin/main`);
+  }
+  if (me) {
+    const b = tryGit('rev-list', '--count', `HEAD..refs/remotes/origin/${me}`);
+    if (b && b !== '0') {
+      out.push(`GitHub has ${b} newer commits on ${me}. Get them first with: git pull --rebase origin ${me}`);
+    }
+  }
+
+  if (me && fs.existsSync(path.join(ROOT, fileOf(me)))) {
+    out.push(
+      `\n===== ${fileOf(me)}, your own CLAUDE.md for this branch. Follow it on top of the shared one =====\n${fs.readFileSync(path.join(ROOT, fileOf(me)), 'utf8').trim()}\n===== end =====`
+    );
+  }
+
+  for (const b of all) {
+    if (b === me) continue;
+    const last = tryGit('log', '-1', '--format=%h, %ar: %s', `refs/remotes/origin/${b}`);
+    const n = tryGit('show', `refs/remotes/origin/${b}:${fileOf(b)}`);
+    out.push(`\n${b}, last change ${last}`);
+    if (n) {
+      const now = (n.match(/## Now\s+([\s\S]*?)(?=\n## |$)/) || [])[1];
+      if (now && now.trim()) out.push(`  Now: ${now.trim().slice(0, 400)}`);
+      lines(n)
+        .filter(l => /^- \d{4}-/.test(l))
+        .slice(0, 4)
+        .forEach(l => out.push('  ' + l.slice(0, 200)));
+    }
+  }
+
+  return out.join('\n');
+}
 
 try {
-  if (mode === '--start') console.log(news());
-  else if (mode === '--watch') { console.log(`Watching. Changes go to ${branchNow()} 15 seconds after you stop. Press Ctrl C to end.`); let seen = '', since = 0, told = ''; const look = () => { try { const s = git('status', '--porcelain') && git('status', '--porcelain') + lines(git('-c', 'core.quotepath=off', 'ls-files', '-mo', '--exclude-standard')).map(f => { try { return fs.statSync(path.join(ROOT, f)).mtimeMs; } catch { return 0; } }).join(); if (s !== seen) { seen = s; since = Date.now(); return; } if (s && Date.now() - since > 15000) { since = Infinity; const m = save(false); if (m) console.log(new Date().toLocaleTimeString(), m); seen = ''; } } catch (e) { if (e.message !== told) console.log(told = e.message); } }; setInterval(look, 3000); look(); }
-  else { let again = false; if (hook) try { again = !!JSON.parse(fs.readFileSync(0, 'utf8')).stop_hook_active; } catch {} try { const m = save(hook && !again); if (m && !hook) console.log(m); if (m && hook) console.log(JSON.stringify({ systemMessage: m })); } catch (e) { if (!(e instanceof Stop)) throw e; console.error(e.message); process.exit(hook && again ? 1 : hook ? 2 : 1); } }
-} catch (e) { console.error(String(e.stderr || e.message)); process.exit(1); }
+  if (mode === '--start') {
+    console.log(news());
+  } else if (mode === '--watch') {
+    console.log(`Watching. Changes go to ${branchNow()} 15 seconds after you stop. Press Ctrl C to end.`);
+    let seen = '',
+      since = 0,
+      told = '';
+
+    const look = () => {
+      try {
+        const s =
+          git('status', '--porcelain') &&
+          git('status', '--porcelain') +
+            lines(git('-c', 'core.quotepath=off', 'ls-files', '-mo', '--exclude-standard'))
+              .map(f => {
+                try {
+                  return fs.statSync(path.join(ROOT, f)).mtimeMs;
+                } catch {
+                  return 0;
+                }
+              })
+              .join();
+        if (s !== seen) {
+          seen = s;
+          since = Date.now();
+          return;
+        }
+        if (s && Date.now() - since > 15000) {
+          since = Infinity;
+          const m = save(false);
+          if (m) console.log(new Date().toLocaleTimeString(), m);
+          seen = '';
+        }
+      } catch (e) {
+        if (e.message !== told) console.log((told = e.message));
+      }
+    };
+
+    setInterval(look, 3000);
+    look();
+  } else {
+    let again = false;
+    if (hook)
+      try {
+        again = !!JSON.parse(fs.readFileSync(0, 'utf8')).stop_hook_active;
+      } catch {}
+    try {
+      const m = save(hook && !again);
+      if (m && !hook) console.log(m);
+      if (m && hook) console.log(JSON.stringify({ systemMessage: m }));
+    } catch (e) {
+      if (!(e instanceof Stop)) throw e;
+      console.error(e.message);
+      process.exit(hook && again ? 1 : hook ? 2 : 1);
+    }
+  }
+} catch (e) {
+  console.error(String(e.stderr || e.message));
+  process.exit(1);
+}

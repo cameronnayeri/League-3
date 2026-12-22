@@ -12,76 +12,367 @@ import { Dangle } from './dangle.js'; // a loose snorkel
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
-const RAD = Math.PI / 180, hex = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const RAD = Math.PI / 180;
+const hex = h => {
+  const n = parseInt(String(h).replace('#', ''), 16) || 0;
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+
 const TEAM = [['#3f6fe0', '#284a9e'], ['#d9483c', '#932e26']]; // blue side, red side: "team" and "team2" in a recipe
-const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const wob = (p, a) => { if (!a) return p; const h = k => { const s = Math.sin(Math.round(p[0] * 10) * 12.9898 + Math.round(p[1] * 10) * 78.233 + Math.round(p[2] * 10) * 37.719 + k * 19.19) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; }; return [p[0] + h(1) * a, p[1] + h(2) * a, p[2] + h(3) * a]; };
-const lin = c => { const k = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return [k.r, k.g, k.b]; };
+
+const rng = seed => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const wob = (p, a) => {
+  if (!a) return p;
+  const h = k => {
+    const s =
+      Math.sin(
+        Math.round(p[0] * 10) * 12.9898 + Math.round(p[1] * 10) * 78.233 + Math.round(p[2] * 10) * 37.719 + k * 19.19
+      ) * 43758.5453;
+    return (s - Math.floor(s)) * 2 - 1;
+  };
+  return [p[0] + h(1) * a, p[1] + h(2) * a, p[2] + h(3) * a];
+};
+
+const lin = c => {
+  const k = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+  return [k.r, k.g, k.b];
+};
 
 /* ---------- plain triangles for ground and such. Each vertex: place 3, picture spot 2, colour 3, part 1 ---------- */
-const NOTEX = [-999, -999], STRIDE = 9;
-function Geo() { const v = []; return { v,
-  tri(a, b, c, ta, tb, tc, col, id) { for (const [p, t] of [[a, ta], [b, tb], [c, tc]]) v.push(p[0], p[1], p[2], t[0], t[1], col[0], col[1], col[2], id); },
-  quad(a, b, c, d, col, id, uv) { const [t0, t1, t2, t3] = uv || [NOTEX, NOTEX, NOTEX, NOTEX]; this.tri(a, b, c, t0, t1, t2, col, id); this.tri(a, c, d, t0, t2, t3, col, id); } }; }
+const NOTEX = [-999, -999];
+const STRIDE = 9;
+
+function Geo() {
+  const v = [];
+  return {
+    v,
+    tri(a, b, c, ta, tb, tc, col, id) {
+      for (const [p, t] of [[a, ta], [b, tb], [c, tc]]) {
+        v.push(p[0], p[1], p[2], t[0], t[1], col[0], col[1], col[2], id);
+      }
+    },
+    quad(a, b, c, d, col, id, uv) {
+      const [t0, t1, t2, t3] = uv || [NOTEX, NOTEX, NOTEX, NOTEX];
+      this.tri(a, b, c, t0, t1, t2, col, id);
+      this.tri(a, c, d, t0, t2, t3, col, id);
+    }
+  };
+}
 
 /* ---------- recipe shapes, in their own space. Each calls out(corners, side) for every face ---------- */
 const SHAPES = {
-  box(p, out) { const [w, d, h] = p.size || [20, 20, 20], tp = Array.isArray(p.taper) ? p.taper : [p.taper ?? 1, p.taper ?? 1], W = w / 2, D = d / 2, H = h / 2, X = W * tp[0], Y = D * tp[1], sh = p.shift || [0, 0];
-    const b = [[-W, -D, -H], [W, -D, -H], [W, D, -H], [-W, D, -H]], t = [[-X + sh[0], -Y + sh[1], H], [X + sh[0], -Y + sh[1], H], [X + sh[0], Y + sh[1], H], [-X + sh[0], Y + sh[1], H]];
-    out([t[2], t[3], b[3], b[2]], 'front'); out([t[0], t[1], b[1], b[0]], 'back'); out([t[1], t[2], b[2], b[1]], 'right'); out([t[3], t[0], b[0], b[3]], 'left'); out([t[3], t[2], t[1], t[0]], 'top'); out([b[0], b[1], b[2], b[3]], 'bottom'); },
-  cyl(p, out) { const r = p.r ?? 10, r2 = p.r2 ?? r, h = p.h ?? 20; SHAPES.loft({ n: p.n || 8, turn: p.turn, loft: [[-h / 2, r, r], [h / 2, r2, r2]] }, out); },
-  ball(p, out) { const n = Math.max(3, p.n || 8), m = Math.max(2, p.rings || 5), r = Array.isArray(p.r) ? p.r : [p.r ?? 10, p.r ?? 10, p.r ?? 10], at = (i, j) => { const a = i / n * Math.PI * 2, b = j / m * Math.PI; return [Math.cos(a) * Math.sin(b) * r[0], Math.sin(a) * Math.sin(b) * r[1], Math.cos(b) * r[2]]; };
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); if (j === 0) out([a, d, c], 'side'); else if (j === m - 1) out([a, d, b], 'side'); else out([a, d, c, b], 'side'); } },
-  /* prism: a flat outline (poly, [x, y] points going round, convex) pushed along z through rings [z, scale x, scale y, move x, move y]. Chamfered plates and housings */
-  prism(p, out) { const P = p.poly || [[-10, -10], [10, -10], [10, 10], [-10, 10]], R = p.rings || [[-10, 1, 1], [10, 1, 1]], n = P.length, rs = R.map(r => P.map(([x, y]) => [x * (r[1] ?? 1) + (r[3] || 0), y * (r[2] ?? r[1] ?? 1) + (r[4] || 0), r[0]]));
-    for (let k = 0; k + 1 < rs.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; out([rs[k][i], rs[k][j], rs[k + 1][j], rs[k + 1][i]], 'side'); }
-    if (p.cap !== false) { const lo = rs[0], hi = rs[rs.length - 1]; for (let i = 1; i < n - 1; i++) { out([lo[0], lo[i + 1], lo[i]], 'bottom'); out([hi[0], hi[i], hi[i + 1]], 'top'); } } },
-  loft(p, out) { const n = Math.max(3, p.n || 10), R = (p.loft && p.loft.length > 1) ? p.loft : [[-10, 10, 10], [10, 10, 10]], a0 = (p.turn || 0) * RAD;
-    const ring = r => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * Math.PI * 2; return [Math.cos(a) * (r[1] ?? 0) + (r[4] || 0), Math.sin(a) * (r[2] ?? r[1] ?? 0) + (r[3] || 0), r[0]]; }), rs = R.map(ring);
-    for (let k = 0; k + 1 < rs.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = rs[k][i], b = rs[k][j], c = rs[k + 1][j], d = rs[k + 1][i], tiny = r => (r[1] ?? 0) < .01;
-      if (tiny(R[k + 1])) out([a, b, d], 'side'); else if (tiny(R[k])) out([a, c, d], 'side'); else out([a, b, c, d], 'side'); }
-    if (p.cap !== false) { const lo = rs[0], hi = rs[rs.length - 1]; if ((R[0][1] ?? 0) > .01) for (let i = 1; i < n - 1; i++) out([lo[0], lo[i + 1], lo[i]], 'bottom'); if ((R[R.length - 1][1] ?? 0) > .01) for (let i = 1; i < n - 1; i++) out([hi[0], hi[i], hi[i + 1]], 'top'); } },
+  box(p, out) {
+    const [w, d, h] = p.size || [20, 20, 20];
+    const tp = Array.isArray(p.taper) ? p.taper : [p.taper ?? 1, p.taper ?? 1];
+    const W = w / 2;
+    const D = d / 2;
+    const H = h / 2;
+    const X = W * tp[0];
+    const Y = D * tp[1];
+    const sh = p.shift || [0, 0];
+    const b = [[-W, -D, -H], [W, -D, -H], [W, D, -H], [-W, D, -H]];
+    const t = [
+      [-X + sh[0], -Y + sh[1], H],
+      [X + sh[0], -Y + sh[1], H],
+      [X + sh[0], Y + sh[1], H],
+      [-X + sh[0], Y + sh[1], H]
+    ];
+
+    out([t[2], t[3], b[3], b[2]], 'front');
+    out([t[0], t[1], b[1], b[0]], 'back');
+    out([t[1], t[2], b[2], b[1]], 'right');
+    out([t[3], t[0], b[0], b[3]], 'left');
+    out([t[3], t[2], t[1], t[0]], 'top');
+    out([b[0], b[1], b[2], b[3]], 'bottom');
+  },
+  cyl(p, out) {
+    const r = p.r ?? 10;
+    const r2 = p.r2 ?? r;
+    const h = p.h ?? 20;
+    SHAPES.loft(
+      {
+        n: p.n || 8,
+        turn: p.turn,
+        loft: [
+          [-h / 2, r, r],
+          [h / 2, r2, r2]
+        ]
+      },
+      out
+    );
+  },
+  ball(p, out) {
+    const n = Math.max(3, p.n || 8);
+    const m = Math.max(2, p.rings || 5);
+    const r = Array.isArray(p.r) ? p.r : [p.r ?? 10, p.r ?? 10, p.r ?? 10];
+    const at = (i, j) => {
+      const a = (i / n) * Math.PI * 2;
+      const b = (j / m) * Math.PI;
+      return [Math.cos(a) * Math.sin(b) * r[0], Math.sin(a) * Math.sin(b) * r[1], Math.cos(b) * r[2]];
+    };
+
+    for (let j = 0; j < m; j++) {
+      for (let i = 0; i < n; i++) {
+        const a = at(i, j);
+        const b = at(i + 1, j);
+        const c = at(i + 1, j + 1);
+        const d = at(i, j + 1);
+        if (j === 0) {
+          out([a, d, c], 'side');
+        } else if (j === m - 1) {
+          out([a, d, b], 'side');
+        } else {
+          out([a, d, c, b], 'side');
+        }
+      }
+    }
+  },
+  /* prism: a flat outline (poly, [x, y] points going round, convex) pushed along z through rings [z, scale x, scale y,
+     move x, move y]. Chamfered plates and housings */
+  prism(p, out) {
+    const P = p.poly || [[-10, -10], [10, -10], [10, 10], [-10, 10]];
+    const R = p.rings || [[-10, 1, 1], [10, 1, 1]];
+    const n = P.length;
+    const rs = R.map(r =>
+      P.map(([x, y]) => [x * (r[1] ?? 1) + (r[3] || 0), y * (r[2] ?? r[1] ?? 1) + (r[4] || 0), r[0]])
+    );
+
+    for (let k = 0; k + 1 < rs.length; k++) {
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        out([rs[k][i], rs[k][j], rs[k + 1][j], rs[k + 1][i]], 'side');
+      }
+    }
+
+    if (p.cap !== false) {
+      const lo = rs[0];
+      const hi = rs[rs.length - 1];
+      for (let i = 1; i < n - 1; i++) {
+        out([lo[0], lo[i + 1], lo[i]], 'bottom');
+        out([hi[0], hi[i], hi[i + 1]], 'top');
+      }
+    }
+  },
+  loft(p, out) {
+    const n = Math.max(3, p.n || 10);
+    const R = p.loft && p.loft.length > 1 ? p.loft : [[-10, 10, 10], [10, 10, 10]];
+    const a0 = (p.turn || 0) * RAD;
+
+    const ring = r =>
+      Array.from({ length: n }, (_, i) => {
+        const a = a0 + (i / n) * Math.PI * 2;
+        return [Math.cos(a) * (r[1] ?? 0) + (r[4] || 0), Math.sin(a) * (r[2] ?? r[1] ?? 0) + (r[3] || 0), r[0]];
+      });
+    const rs = R.map(ring);
+
+    for (let k = 0; k + 1 < rs.length; k++) {
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const a = rs[k][i];
+        const b = rs[k][j];
+        const c = rs[k + 1][j];
+        const d = rs[k + 1][i];
+        const tiny = r => (r[1] ?? 0) < .01;
+
+        if (tiny(R[k + 1])) {
+          out([a, b, d], 'side');
+        } else if (tiny(R[k])) {
+          out([a, c, d], 'side');
+        } else {
+          out([a, b, c, d], 'side');
+        }
+      }
+    }
+
+    if (p.cap !== false) {
+      const lo = rs[0];
+      const hi = rs[rs.length - 1];
+      if ((R[0][1] ?? 0) > .01) for (let i = 1; i < n - 1; i++) out([lo[0], lo[i + 1], lo[i]], 'bottom');
+      if ((R[R.length - 1][1] ?? 0) > .01) {
+        for (let i = 1; i < n - 1; i++) out([hi[0], hi[i], hi[i + 1]], 'top');
+      }
+    }
+  }
 };
-const SIDE = { front: [0, 1, 0], back: [0, -1, 0], right: [1, 0, 0], left: [-1, 0, 0], top: [0, 0, 1] }, ACROSS = { front: [-1, 0, 0], back: [1, 0, 0], right: [0, 1, 0], left: [0, -1, 0], top: [1, 0, 0] };
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const swapSide = b => /R$/.test(b) ? b.slice(0, -1) + 'L' : /L$/.test(b) ? b.slice(0, -1) + 'R' : b;
-function partsOf(rec) { const out = []; (rec.parts || []).forEach((p, id) => { if (p.hide) return; out.push({ ...p, id }); if (p.mirror) { const at = p.at || [0, 0, 0], r = p.rot || [0, 0, 0];
-  out.push({ ...p, id, at: [-at[0], at[1], at[2]], rot: [r[0], -r[1], -r[2]], bone: swapSide(p.bone || 'root'), flip: true, shift: p.shift ? [-p.shift[0], p.shift[1]] : undefined, loft: p.loft ? p.loft.map(q => [q[0], q[1], q[2], q[3] || 0, -(q[4] || 0)]) : undefined }); } }); return out; }
-function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'), d = k.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = fn(x, y), i = (y * w + x) * 4; if (!v) continue; const [r, g, b] = hex(v); d.data[i] = r * 255; d.data[i + 1] = g * 255; d.data[i + 2] = b * 255; d.data[i + 3] = 255; } k.putImageData(d, 0, 0); return c; }
+const SIDE = { front: [0, 1, 0], back: [0, -1, 0], right: [1, 0, 0], left: [-1, 0, 0], top: [0, 0, 1] };
+const ACROSS = { front: [-1, 0, 0], back: [1, 0, 0], right: [0, 1, 0], left: [0, -1, 0], top: [1, 0, 0] };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const swapSide = b => (/R$/.test(b) ? b.slice(0, -1) + 'L' : /L$/.test(b) ? b.slice(0, -1) + 'R' : b);
+
+function partsOf(rec) {
+  const out = [];
+  (rec.parts || []).forEach((p, id) => {
+    if (p.hide) return;
+    out.push({ ...p, id });
+    if (p.mirror) {
+      const at = p.at || [0, 0, 0];
+      const r = p.rot || [0, 0, 0];
+      out.push({
+        ...p,
+        id,
+        at: [-at[0], at[1], at[2]],
+        rot: [r[0], -r[1], -r[2]],
+        bone: swapSide(p.bone || 'root'),
+        flip: true,
+        shift: p.shift ? [-p.shift[0], p.shift[1]] : undefined,
+        loft: p.loft ? p.loft.map(q => [q[0], q[1], q[2], q[3] || 0, -(q[4] || 0)]) : undefined
+      });
+    }
+  });
+  return out;
+}
+
+function paint(w, h, fn) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const k = c.getContext('2d');
+  const d = k.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = fn(x, y);
+      const i = (y * w + x) * 4;
+      if (!v) continue;
+      const [r, g, b] = hex(v);
+      d.data[i] = r * 255;
+      d.data[i + 1] = g * 255;
+      d.data[i + 2] = b * 255;
+      d.data[i + 3] = 255;
+    }
+  }
+  k.putImageData(d, 0, 0);
+  return c;
+}
 
 /* ---------- keyframe clips: keys are [time, turn x, turn y, turn z, move x, move y, move z], turns in degrees ---------- */
 const val = k => [k[1] || 0, k[2] || 0, k[3] || 0, k[4] || 0, k[5] || 0, k[6] || 0];
-function sample(clip, t) { const out = {}; if (!clip) return out; const L = Math.max(.01, clip.len || 1), loop = clip.loop !== false, ease = clip.ease || 'curve'; t = loop ? ((t % L) + L) % L : Math.max(0, Math.min(L, t));
-  for (const b in clip.keys || {}) { const K = clip.keys[b], n = K ? K.length : 0; if (!n) continue; if (n === 1) { out[b] = val(K[0]); continue; }
-    let i0, i1, ta, tc; const i = K.findIndex(k => k[0] > t);
-    if (i === 0 || i < 0) { if (!loop) { out[b] = val(K[i === 0 ? 0 : n - 1]); continue; } i0 = n - 1; i1 = 0; ta = K[i0][0] - (i === 0 ? L : 0); tc = K[i1][0] + (i === 0 ? 0 : L); }
-    else { i0 = i - 1; i1 = i; ta = K[i0][0]; tc = K[i1][0]; }
-    const f = tc > ta ? (t - ta) / (tc - ta) : 0, a = val(K[i0]), c = val(K[i1]);
-    if (ease === 'linear') out[b] = a.map((v, j) => v + (c[j] - v) * f);
-    else if (ease === 'smooth') { const s = f * f * (3 - 2 * f); out[b] = a.map((v, j) => v + (c[j] - v) * s); }
-    else { const p0 = val(K[loop ? (i0 - 1 + n) % n : Math.max(0, i0 - 1)]), p3 = val(K[loop ? (i1 + 1) % n : Math.min(n - 1, i1 + 1)]), f2 = f * f, f3 = f2 * f;
-      out[b] = a.map((v, j) => .5 * (2 * v + (-p0[j] + c[j]) * f + (2 * p0[j] - 5 * v + 4 * c[j] - p3[j]) * f2 + (-p0[j] + 3 * v - 3 * c[j] + p3[j]) * f3)); } }
-  return out; }
-const clipOf = (rec, move, lib) => { const name = (rec.clips || {})[move] || move; return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null; };
+
+function sample(clip, t) {
+  const out = {};
+  if (!clip) return out;
+  const L = Math.max(.01, clip.len || 1);
+  const loop = clip.loop !== false;
+  const ease = clip.ease || 'curve';
+  t = loop ? ((t % L) + L) % L : Math.max(0, Math.min(L, t));
+
+  for (const b in clip.keys || {}) {
+    const K = clip.keys[b];
+    const n = K ? K.length : 0;
+    if (!n) continue;
+    if (n === 1) {
+      out[b] = val(K[0]);
+      continue;
+    }
+
+    let i0, i1, ta, tc;
+    const i = K.findIndex(k => k[0] > t);
+    if (i === 0 || i < 0) {
+      if (!loop) {
+        out[b] = val(K[i === 0 ? 0 : n - 1]);
+        continue;
+      }
+      i0 = n - 1;
+      i1 = 0;
+      ta = K[i0][0] - (i === 0 ? L : 0);
+      tc = K[i1][0] + (i === 0 ? 0 : L);
+    } else {
+      i0 = i - 1;
+      i1 = i;
+      ta = K[i0][0];
+      tc = K[i1][0];
+    }
+    const f = tc > ta ? (t - ta) / (tc - ta) : 0;
+    const a = val(K[i0]);
+    const c = val(K[i1]);
+    if (ease === 'linear') {
+      out[b] = a.map((v, j) => v + (c[j] - v) * f);
+    } else if (ease === 'smooth') {
+      const s = f * f * (3 - 2 * f);
+      out[b] = a.map((v, j) => v + (c[j] - v) * s);
+    } else {
+      const p0 = val(K[loop ? (i0 - 1 + n) % n : Math.max(0, i0 - 1)]);
+      const p3 = val(K[loop ? (i1 + 1) % n : Math.min(n - 1, i1 + 1)]);
+      const f2 = f * f;
+      const f3 = f2 * f;
+      out[b] = a.map(
+        (v, j) =>
+          .5 *
+          (2 * v +
+            (-p0[j] + c[j]) * f +
+            (2 * p0[j] - 5 * v + 4 * c[j] - p3[j]) * f2 +
+            (-p0[j] + 3 * v - 3 * c[j] + p3[j]) * f3)
+      );
+    }
+  }
+  return out;
+}
+
+const clipOf = (rec, move, lib) => {
+  const name = (rec.clips || {})[move] || move;
+  return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null;
+};
 
 /* illustrated shading for a finished model with a picture (a .glb): every part (helmet, jacket, boots) has its own colours in shadow and in light, its own highlight and its own light along the edge.
    The numbers come with the model (paint in tools/blender/tune/<name>.json, put there by prep, parts.py says what each part is), so nothing about one character is in here.
    parts: [{ dark, light: what the picture's colour is multiplied by, gloss: [how strong, where it starts (0 to 1, higher is smaller), how soft], rim }]. facet: 1 every triangle one tone, 0 smooth. steps: 1 three clear tones, 0 none. ao: how dark corners get, aoTint: their colour.
    look: sliders over all of it, for the Workshop, 1 is as made */
 const PARTS = 12;
-function suited(m, u) { const before = m.onBeforeCompile;
-  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); Object.assign(sh.uniforms, u);
-    sh.vertexShader = `attribute float _part, _ao; uniform vec3 pDark[${PARTS}], pLight[${PARTS}]; uniform vec4 pGloss[${PARTS}]; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n` + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvPN = normalize(transformedNormal);')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nint pI = int(_part + .5); vPV = mvPosition.xyz; vPD = pDark[pI]; vPL = pLight[pI]; vPG = pGloss[pI]; vPA = _ao;');
-    sh.fragmentShader = 'uniform vec4 pLook; uniform vec3 pMix, pTint; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+
+function suited(m, u) {
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r);
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader =
+      `attribute float _part, _ao; uniform vec3 pDark[${PARTS}], pLight[${PARTS}]; uniform vec4 pGloss[${PARTS}]; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n` +
+      sh.vertexShader
+        .replace(
+          '#include <defaultnormal_vertex>',
+          '#include <defaultnormal_vertex>\nvPN = normalize(transformedNormal);'
+        )
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nint pI = int(_part + .5); vPV = mvPosition.xyz; vPD = pDark[pI]; vPL = pLight[pI]; vPG = pGloss[pI]; vPA = _ao;'
+        );
+    sh.fragmentShader =
+      'uniform vec4 pLook; uniform vec3 pMix, pTint; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
       { vec3 e = -normalize(vPV), f = normalize(cross(dFdx(vPV), dFdy(vPV))), n = normalize(vPN), L = normalize(vec3(-.5, .6, .62)), c = diffuseColor.rgb; if (dot(f, e) < 0.) f = -f; if (dot(n, f) < 0.) n = -n; n = normalize(mix(n, f, clamp(pMix.x * pLook.x, 0., 1.)));
       float open = mix(1., smoothstep(.0, .95, vPA), clamp(pMix.z * pLook.y, 0., 1.)), t = smoothstep(-.35, .9, dot(n, L)) * mix(.72, 1., open), q = t * 3.; t = mix(t, (floor(q) + smoothstep(.3, .7, fract(q))) / 3., pMix.y);
       vec3 col = c * mix(vPD, vPL, t) * mix(pTint, vec3(1.), open);
       float s = smoothstep(vPG.y, min(1., vPG.y + vPG.z), dot(n, normalize(L + e))) * vPG.x * pLook.z * open; col = mix(col, mix(c, vec3(1., .97, .9), .62) * 1.12, clamp(s, 0., 1.));
       col += mix(c, vec3(.62, .72, 1.), .5) * pow(1. - max(0., dot(n, e)), 2.5) * smoothstep(-.1, .7, n.y) * vPG.w * pLook.w * open;
-      diffuseColor.rgb = col; }`); };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'suit'; return m; }
-const suitOf = p => { const v3 = a => new THREE.Vector3(...a), all = f => Array.from({ length: PARTS }, (_, i) => f(p.parts[Math.min(i, p.parts.length - 1)])); return { pDark: { value: all(q => v3(q.dark)) }, pLight: { value: all(q => v3(q.light)) }, pGloss: { value: all(q => new THREE.Vector4(...(q.gloss || [0, .9, .1]), q.rim || 0)) }, pMix: { value: new THREE.Vector3(p.facet ?? 1, p.steps ?? 0, p.ao ?? 1) }, pTint: { value: v3(p.aoTint || [.4, .4, .5]) }, pLook: { value: new THREE.Vector4(1, 1, 1, 1) } }; };
+      diffuseColor.rgb = col; }`
+      );
+  };
+
+  const key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + 'suit';
+  return m;
+}
+
+const suitOf = p => {
+  const v3 = a => new THREE.Vector3(...a);
+  const all = f => Array.from({ length: PARTS }, (_, i) => f(p.parts[Math.min(i, p.parts.length - 1)]));
+  return {
+    pDark: { value: all(q => v3(q.dark)) },
+    pLight: { value: all(q => v3(q.light)) },
+    pGloss: { value: all(q => new THREE.Vector4(...(q.gloss || [0, .9, .1]), q.rim || 0)) },
+    pMix: { value: new THREE.Vector3(p.facet ?? 1, p.steps ?? 0, p.ao ?? 1) },
+    pTint: { value: v3(p.aoTint || [.4, .4, .5]) },
+    pLook: { value: new THREE.Vector4(1, 1, 1, 1) }
+  };
+};
 
 /* how big the picture is, for the see through buildings */
 const RU = { rScreen: { value: new THREE.Vector2(1, 1) } }, DONE = new WeakSet();
@@ -91,7 +382,9 @@ const MU = { mOn: { value: 0 }, mMul: { value: new THREE.Vector3(1, 1, 1) }, mSa
 /* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
    No lights: the shaders skip all of it and nothing is sent. LIGHTS is how many shine at once */
 const LIGHTS = 8, LDATA = new Float32Array(LIGHTS * 8), LU = { lMany: { value: 0 }, lData: { value: new THREE.DataTexture(LDATA, 2, LIGHTS, THREE.RGBAFormat, THREE.FloatType) } };
-/* how lights fall on a spot. The flat look stays: each face has one brightness, from the way it points, with the edge of the light worn soft. Characters (their mood weight is under 1) take less, and never so much that their own colours wash out */
+/* how lights fall on a spot. The flat look stays: each face has one brightness, from the way it points, with the edge
+   of the light worn soft. Characters (their mood weight is under 1) take less, and never so much that their own colours
+   wash out */
 const LIGHT_GLSL = `#ifndef LIT_DARK\n#define LIT_DARK .03 // what even black things give back, so a dark street still shows the light. A surface that is really black, like liquid, sets 0\n#endif\nuniform int lMany;\nuniform sampler2D lData;
 vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = d2 / (q.w * q.w); if (k >= 1.) continue; k = (1. - k) * (1. - k); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * (.3 + .7 * max(0., dot(n, to) / sqrt(d2 + 1.))); } return sum; }
 /* the lights mirrored in something wet: a glint where the ray that bounces off meets one. sharp: 20 a wide sheen, 200 a small bright spot */
@@ -108,7 +401,10 @@ const MOOD_FS = `#include <opaque_fragment>
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
 const MOOD_VS = `#include <project_vertex>
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
-const HIT = new WeakMap(), HITC = new WeakMap(), WHITE = new THREE.Color(1, 1, 1); // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
+// how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
+const HIT = new WeakMap();
+const HITC = new WeakMap();
+const WHITE = new THREE.Color(1, 1, 1);
 /* every material goes through here: mood, fog, see through buildings and the flash on a hit */
 function mooded(m, mood = 1, cut = 0, add = 0) { if (DONE.has(m)) return m; DONE.add(m); const hit = { value: 0 }, hitC = { value: new THREE.Color(1, 1, 1) }; HIT.set(m, hit); HITC.set(m, hitC); const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC });
@@ -118,6 +414,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) { if (DONE.has(m)) return m; DONE
 
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+
 const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform vec2 who;
 float id(vec2 p) { return dot(texture2D(ids, p).rg, who); } // who: the inked things (red) or the highlighted ones (green)
 void main() { vec2 at = gl_FragCoord.xy * px; float c = id(at), best = 99.; bool near = false;
@@ -330,4 +627,5 @@ function create(cv) {
 }
 
 const Gfx = { create, metal: Metal, Geo, paint, rng, hex, sample, clipOf };
-window.Gfx = Gfx; export default Gfx;
+window.Gfx = Gfx;
+export default Gfx;

@@ -1,19 +1,111 @@
-/* Sounds without a recording yet are built here from noise, strings and metal, baked once, then replayed. As soon as one has a recording (REC), delete its recipe */
-const Snd=(()=>{const SR=44100,rnd=(a,b)=>a+Math.random()*(b-a);let ac=null,bus=null,wet=null,vol=50,ear={x:0,y:0};const BK={},heard={};
-const env=(c,o,t,a,d,g)=>{const e=c.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+a);e.gain.exponentialRampToValueAtTime(g*.006,t+a+d*.93);e.gain.linearRampToValueAtTime(0,t+a+d);e.connect(o);return e};
-const hiss=(c,o,{t=0,a=.001,d=.1,f=1000,to=f,q=1,g=1,type='bandpass'})=>{if(!c.nz){c.nz=c.createBuffer(1,SR*2,SR);const x=c.nz.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
- const s=c.createBufferSource(),b=c.createBiquadFilter();s.buffer=c.nz;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+a+d);s.connect(b).connect(env(c,o,t,a,d,g));s.start(t,Math.random()*1.5);s.stop(t+a+d)};
-const osc=(c,o,{t=0,a=.001,d=.1,f=200,to=f,g=1,type='sine',bend=d,vib=0,vr=6})=>{const s=c.createOscillator();s.type=type;s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(to,t+a+bend);if(vib){const l=c.createOscillator(),m=c.createGain();l.frequency.value=vr;m.gain.value=vib;l.connect(m).connect(s.frequency);l.start(t);l.stop(t+a+d)}s.connect(env(c,o,t,a,d,g));s.start(t);s.stop(t+a+d)};
-const metal=(c,o,{t=0,f=2000,d=.4,g=1,p=[1,1.47,2.09,2.56,3.39,4.2]})=>p.forEach((k,i)=>osc(c,o,{t,f:f*k*rnd(.997,1.003),d:d/(1+i*.45),g:g/(1+i*.8)}));
-const thud=(c,o,{t=0,f=150,d=.12,g=1})=>{osc(c,o,{t,f,to:f*.35,d,g});hiss(c,o,{t,f:f*3,to:f*1.2,q:.6,d:d*.5,g:g*.8,type:'lowpass'})};
+/* Sounds without a recording yet are built here from noise, strings and metal, baked once, then replayed. As soon as
+   one has a recording (REC), delete its recipe */
+const Snd = (() => {
+  const SR = 44100;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let ac = null,
+    bus = null,
+    wet = null,
+    vol = 50,
+    ear = {x:0,y:0};
+  const BK = {};
+  const heard = {};
 
-/* only Heal, Cleanse and Barrier, until there are recordings. name: [seconds, versions, loudness, reverb, recipe] */
-const S={
- buff:[1.2,1,0.42,0.4,(c,o)=>{for(const[t,f]of[[0,196],[.1,294],[.2,440]])osc(c,o,{t,a:.03,f,d:.7,g:.35,type:'triangle'});hiss(c,o,{a:.2,f:700,to:3600,q:1.5,d:.5,g:.7})}],
- hop:[0.35,3,0.34,0.1,(c,o,v)=>{osc(c,o,{f:180*v,to:420*v,d:.11,g:.7,type:'triangle'});hiss(c,o,{a:.02,f:600,to:1900,q:1,d:.12,g:.6})}],
- counter:[0.8,1,0.66,0.25,(c,o)=>{metal(c,o,{f:820,d:.5,g:.5});hiss(c,o,{f:5200,to:1600,q:1.2,d:.1,g:1.2});thud(c,o,{f:140,d:.16})}]
-};
-/* recorded sounds: name: [files, loudness, reverb, speed]. A number N is assets/sfx/punchN.wav, a word is assets/sfx/word.wav, and 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
+  const env = (c, o, t, a, d, g) => {
+    const e = c.createGain();
+    e.gain.setValueAtTime(0, t);
+    e.gain.linearRampToValueAtTime(g, t + a);
+    e.gain.exponentialRampToValueAtTime(g * .006, t + a + d * .93);
+    e.gain.linearRampToValueAtTime(0, t + a + d);
+    e.connect(o);
+    return e;
+  };
+
+  const hiss = (c, o, { t = 0, a = .001, d = .1, f = 1000, to = f, q = 1, g = 1, type = 'bandpass' }) => {
+    if (!c.nz) {
+      c.nz = c.createBuffer(1, SR * 2, SR);
+      const x = c.nz.getChannelData(0);
+      for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    }
+
+    const s = c.createBufferSource();
+    const b = c.createBiquadFilter();
+    s.buffer = c.nz;
+    s.loop = true;
+    b.type = type;
+    b.Q.value = q;
+    b.frequency.setValueAtTime(f, t);
+    b.frequency.exponentialRampToValueAtTime(to, t + a + d);
+    s.connect(b).connect(env(c, o, t, a, d, g));
+    s.start(t, Math.random() * 1.5);
+    s.stop(t + a + d);
+  };
+
+  const osc = (
+    c,
+    o,
+    { t = 0, a = .001, d = .1, f = 200, to = f, g = 1, type = 'sine', bend = d, vib = 0, vr = 6 }
+  ) => {
+    const s = c.createOscillator();
+    s.type = type;
+    s.frequency.setValueAtTime(f, t);
+    s.frequency.exponentialRampToValueAtTime(to, t + a + bend);
+    if (vib) {
+      const l = c.createOscillator();
+      const m = c.createGain();
+      l.frequency.value = vr;
+      m.gain.value = vib;
+      l.connect(m).connect(s.frequency);
+      l.start(t);
+      l.stop(t + a + d);
+    }
+    s.connect(env(c, o, t, a, d, g));
+    s.start(t);
+    s.stop(t + a + d);
+  };
+
+  const metal = (c, o, { t = 0, f = 2000, d = .4, g = 1, p = [1,1.47,2.09,2.56,3.39,4.2] }) =>
+    p.forEach((k, i) => osc(c, o, { t, f: f * k * rnd(.997, 1.003), d: d / (1 + i * .45), g: g / (1 + i * .8) }));
+  const thud = (c, o, { t = 0, f = 150, d = .12, g = 1 }) => {
+    osc(c, o, { t, f, to: f * .35, d, g });
+    hiss(c, o, { t, f: f * 3, to: f * 1.2, q: .6, d: d * .5, g: g * .8, type: 'lowpass' });
+  };
+
+  /* only Heal, Cleanse and Barrier, until there are recordings. name: [seconds, versions, loudness, reverb, recipe] */
+  const S = {
+    buff: [
+      1.2,
+      1,
+      .42,
+      .4,
+      (c, o) => {
+        for (const [t, f] of [[0,196],[.1,294],[.2,440]]) osc(c, o, {t,a:.03,f,d:.7,g:.35,type:'triangle'});
+        hiss(c, o, {a:.2,f:700,to:3600,q:1.5,d:.5,g:.7});
+      }
+    ],
+    hop: [
+      .35,
+      3,
+      .34,
+      .1,
+      (c, o, v) => {
+        osc(c, o, { f: 180 * v, to: 420 * v, d: .11, g: .7, type: 'triangle' });
+        hiss(c, o, {a:.02,f:600,to:1900,q:1,d:.12,g:.6});
+      }
+    ],
+    counter: [
+      .8,
+      1,
+      .66,
+      .25,
+      (c, o) => {
+        metal(c, o, {f:820,d:.5,g:.5});
+        hiss(c, o, {f:5200,to:1600,q:1.2,d:.1,g:1.2});
+        thud(c, o, {f:140,d:.16});
+      }
+    ]
+  };
+  /* recorded sounds: name: [files, loudness, reverb, speed]. A number N is assets/sfx/punchN.wav, a word is assets/sfx/word.wav, and 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
 const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
  dodge:[['clobber/dodge1','clobber/dodge2'],0.6,0.12,1],grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],slam:[['clobber/slam1','clobber/slam2'],0.8,0.12,1],leap:[['clobber/leap1','clobber/leap2'],0.65,0.1,1],windup:[['clobber/windup'],0.35,0.04,1],
@@ -24,19 +116,215 @@ const REC={glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/g
  pahit:[['snorkel/pahit'],0.3,0.1,1],ppump:[['snorkel/ppump1','snorkel/ppump2','snorkel/ppump3'],0.22,0.04,1],
  no:[['game/no'],0.04,0,1],buy:[['game/buy1','game/buy2','game/buy3'],0.3,0.05,1],level:[['game/level'],0.34,0.2,1],recall:[['game/recall'],0.16,0.2,1],home:[['game/home1','game/home2'],0.42,0.2,1],win:[['game/win'],0.6,0.25,1],die:[['game/die'],0.6,0.25,1],fall:[['game/fall1','game/fall2','game/fall3'],0.85,0.22,1],buffember:[['game/buffember'],0.42,0.2,1],buffflow:[['game/buffflow'],0.42,0.2,1],blink:[['game/blink'],0.5,0.15,1],hurt:[['game/hurt'],0.42,0.05,1],crash:[['game/crash'],0.75,0.15,1],rush:[['game/rush'],0.38,0.17,1],wall:[['game/wall'],0.75,0.15,1],thump:[['game/thump'],0.45,0.07,1],fire:[['game/fire1','game/fire2','game/fire3'],0.5,0.1,1],tower:[['game/tower'],0.5,0.12,1],warn:[['game/warn'],0.34,0.05,1],tick:[['game/tick'],0.018,0.005,1],pew:[['game/pew1','game/pew2'],0.018,0.005,1],growl:[['game/growl1','game/growl2','game/growl3','game/growl4','game/growl5'],0.66,0.1,1],roar:[['game/roar'],0.6,0.2,1],miss:[['game/miss1','game/miss2'],0.2,0.03,1],
  lock:[['ui/lock'],0.035,0,1],toss:[['ui/toss'],0.17,0.04,0.85],coin:[['ui/coin'],0.42,0.06,0.88],loot:[['ui/loot1','ui/loot2'],0.5,0.08,0.9],dead:[['ui/dead'],0.9,0.2,1],back:[['ui/back'],0.6,0.16,1]};
-/* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
-Object.assign(REC,{bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
-/* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx from tools/sfx/mix.json. */
-const EON={eonaa:[5,0.3,0.08],eondraw:[3,0.07,0.08],eonhit:[6,0.3,0.03],meat:[4,0.4,0.04],eonq:[3,0.42,0.22],eonqhit:[3,0.46,0.2],eonw:[2,0.32,0.25],eonwhit:[2,0.24,0.25],eonpop:[2,0.5,0.3],eone:[1,0.24,0.25],eonblink:[2,0.42,0.3],eonrc:[1,0.38,0.35],eonr:[1,0.75,0.5]};for(const n in EON){const[many,lv,rv]=EON[n];REC[n]=[Array.from({length:many},(_,i)=>`eon/${n}_${i+1}`),lv,rv,1]}
-const packs={},pack=(c,p)=>packs[p]??=fetch(`assets/${p}.sfx`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>{const n=new DataView(a).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(a,4,n))),x=new Int16Array(a,4+n),out={};for(const k in h.at){const[i,l]=h.at[k],b=c.createBuffer(1,l,h.rate),z=b.getChannelData(0);for(let j=0;j<l;j++)z[j]=x[i+j]/32768;b.level=1;out[k]=b}return out});
-const hear=async()=>{const c=new OfflineAudioContext(1,1,SR),raw={};for(const n in REC){const[fs,lv]=REC[n],out=[];for(const i of fs)try{const[pk,nm]=String(i).split('/');if(nm&&!(raw[i]??=(await pack(c,pk))[nm]))continue;raw[i]??=await fetch(`assets/sfx/${typeof i==='number'?'punch'+i:i}.wav`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>c.decodeAudioData(a));const b=raw[i],x=b.getChannelData(0),y=c.createBuffer(1,x.length,b.sampleRate),z=y.getChannelData(0);let m=b.level||0;if(!m)for(const v of x)m=Math.max(m,Math.abs(v));for(let j=0;j<x.length;j++)z[j]=x[j]/(m||1)*lv;out.push(y)}catch{}if(out.length)BK[n]=out}};
-let baking=null;const bake=()=>baking||(baking=(async()=>{hear();for(const n in S)try{const[d,ver,lv,,fn]=S[n],out=[];for(let i=0;i<ver;i++){const c=new OfflineAudioContext(1,Math.ceil(SR*(d+.05)),SR);fn(c,c.destination,ver>1?.94+.12*i/(ver-1):1);const b=await c.startRendering(),x=b.getChannelData(0);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));const k=Math.tanh(2),e=SR*.01;for(let j=0;j<x.length;j++)x[j]=Math.tanh(x[j]/(m||1)*2)/k*lv*Math.min(1,(x.length-j)/e);out.push(b)}if(!REC[n]||!BK[n])BK[n]=out}catch{}})());
-function wake(){bake();if(ac){if(ac.state!=='running')ac.resume?.();return}try{ac=new AudioContext({latencyHint:'interactive'});const k=ac.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=4;k.attack.value=.002;k.release.value=.12;bus=ac.createGain();bus.connect(k).connect(ac.destination);const v=ac.createConvolver(),n=Math.floor(ac.sampleRate*1.2),b=ac.createBuffer(2,n,ac.sampleRate);for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=(Math.random()*2-1-y)*(.75-.6*t);x[i]=y*Math.pow(1-t,3.2)}}v.buffer=b;wet=ac.createGain();wet.gain.value=.8;wet.connect(v).connect(bus)}catch{ac=null}}
-/* names that share a recipe */
-const AS={qbuff:'swish'};
-function play(n,at,rate=1,k=1){n=AS[n]||n;if(!ac||!vol||!BK[n]||!BK[n].length)return null;const R=REC[n],lv=R?R[1]:S[n][2],rv=R?R[2]:S[n][3];rate*=R?R[3]:1;const t=ac.currentTime;if(t-(heard[n]??-1)<(n==='no'?.5:lv<.1?.07:.02))return null;if(at){const d=Math.hypot(at.x-ear.x,at.y-ear.y);if(d>2600)return null;k/=1+(d/1000)**2}heard[n]=t;const bs=BK[n],s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();let pick=Math.floor(Math.random()*bs.length);if(bs.length>1&&pick===bs.last)pick=(pick+1+Math.floor(Math.random()*(bs.length-1)))%bs.length;bs.last=pick;s.buffer=bs[pick];s.playbackRate.value=rate*(bs.length>1?rnd(.98,1.02):1);if(at)p.pan.value=Math.max(-.7,Math.min(.7,(at.x-ear.x)/1500));g.gain.value=k*(vol/100)**1.5*2;s.connect(g).connect(p).connect(bus);const e=ac.createGain();e.gain.value=rv;p.connect(e).connect(wet);s.start();return s}
-/* a sound that keeps going, like a fire. Call it every picture with the spots it comes from ({ x, y, k }, k is how strong). It fades out by itself when the calls stop */
-const HUM={};function hum(n,spots){if(!ac||!vol||!BK[n]||!BK[n].length)return;const t=ac.currentTime;let h=HUM[n];if(h&&t-h.t<.04)return;let sum=0,side=0;for(const q of spots){const d=Math.hypot(q.x-ear.x,q.y-ear.y);if(d>2600)continue;const v=q.k/(1+(d/1000)**2);sum+=v*v;side+=v*v*Math.max(-.7,Math.min(.7,(q.x-ear.x)/1500))}if(!sum)return;
- if(!h){const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=BK[n][0];s.loop=true;g.gain.value=0;s.connect(g).connect(p).connect(bus);s.start(t,Math.random()*s.buffer.duration);h=HUM[n]={s,g,p};s.onended=()=>{if(HUM[n]===h)delete HUM[n]}}
- h.t=t;const G=h.g.gain;G.cancelScheduledValues(t);G.setTargetAtTime(Math.min(1.4,Math.sqrt(sum))*(vol/100)**1.5*2,t,.06);G.setTargetAtTime(0,t+.15,.12);h.p.pan.setTargetAtTime(side/sum,t,.08);h.s.stop(t+1.2)}
-return{wake,play,hum,bake,BK,names:[...Object.keys(S),...Object.keys(REC)],set vol(v){vol=v},set ear(v){ear=v}}})();
+  /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
+  Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
+  /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx
+     from tools/sfx/mix.json. */
+  const EON = {eonaa:[5,0.3,0.08],eondraw:[3,0.07,0.08],eonhit:[6,0.3,0.03],meat:[4,0.4,0.04],eonq:[3,0.42,0.22],eonqhit:[3,0.46,0.2],eonw:[2,0.32,0.25],eonwhit:[2,0.24,0.25],eonpop:[2,0.5,0.3],eone:[1,0.24,0.25],eonblink:[2,0.42,0.3],eonrc:[1,0.38,0.35],eonr:[1,0.75,0.5]};
+  for (const n in EON) {
+    const [many, lv, rv] = EON[n];
+    REC[n] = [Array.from({ length: many }, (_, i) => `eon/${n}_${i + 1}`), lv, rv, 1];
+  }
+
+  const packs = {};
+  const pack = (c, p) =>
+    (packs[p] ??= fetch(`assets/${p}.sfx`)
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then(a => {
+        const n = new DataView(a).getUint32(0, true);
+        const h = JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n)));
+        const x = new Int16Array(a, 4 + n);
+        const out = {};
+        for (const k in h.at) {
+          const [i, l] = h.at[k];
+          const b = c.createBuffer(1, l, h.rate);
+          const z = b.getChannelData(0);
+          for (let j = 0; j < l; j++) z[j] = x[i + j] / 32768;
+          b.level = 1;
+          out[k] = b;
+        }
+        return out;
+      }));
+
+  const hear = async () => {
+    const c = new OfflineAudioContext(1, 1, SR);
+    const raw = {};
+    for (const n in REC) {
+      const [fs, lv] = REC[n];
+      const out = [];
+      for (const i of fs) {
+        try {
+          const [pk, nm] = String(i).split('/');
+          if (nm && !(raw[i] ??= (await pack(c, pk))[nm])) continue;
+          raw[i] ??= await fetch(`assets/sfx/${typeof i === 'number' ? 'punch' + i : i}.wav`)
+            .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+            .then(a => c.decodeAudioData(a));
+          const b = raw[i];
+          const x = b.getChannelData(0);
+          const y = c.createBuffer(1, x.length, b.sampleRate);
+          const z = y.getChannelData(0);
+          let m = b.level || 0;
+          if (!m) for (const v of x) m = Math.max(m, Math.abs(v));
+          for (let j = 0; j < x.length; j++) z[j] = (x[j] / (m || 1)) * lv;
+          out.push(y);
+        } catch {}
+      }
+      if (out.length) BK[n] = out;
+    }
+  };
+
+  let baking = null;
+  const bake = () =>
+    baking ||
+    (baking = (async () => {
+      hear();
+      for (const n in S) {
+        try {
+          const [d, ver, lv, , fn] = S[n];
+          const out = [];
+          for (let i = 0; i < ver; i++) {
+            const c = new OfflineAudioContext(1, Math.ceil(SR * (d + .05)), SR);
+            fn(c, c.destination, ver > 1 ? .94 + (.12 * i) / (ver - 1) : 1);
+            const b = await c.startRendering();
+            const x = b.getChannelData(0);
+            let m = 0;
+            for (const v of x) m = Math.max(m, Math.abs(v));
+            const k = Math.tanh(2);
+            const e = SR * .01;
+            for (let j = 0; j < x.length; j++)
+              x[j] = (Math.tanh((x[j] / (m || 1)) * 2) / k) * lv * Math.min(1, (x.length - j) / e);
+            out.push(b);
+          }
+          if (!REC[n] || !BK[n]) BK[n] = out;
+        } catch {}
+      }
+    })());
+
+  function wake() {
+    bake();
+    if (ac) {
+      if (ac.state !== 'running') ac.resume?.();
+      return;
+    }
+    try {
+      ac = new AudioContext({ latencyHint: 'interactive' });
+      const k = ac.createDynamicsCompressor();
+      k.threshold.value = -14;
+      k.ratio.value = 4;
+      k.attack.value = .002;
+      k.release.value = .12;
+      bus = ac.createGain();
+      bus.connect(k).connect(ac.destination);
+      const v = ac.createConvolver();
+      const n = Math.floor(ac.sampleRate * 1.2);
+      const b = ac.createBuffer(2, n, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const x = b.getChannelData(ch);
+        let y = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / n;
+          y += (Math.random() * 2 - 1 - y) * (.75 - .6 * t);
+          x[i] = y * Math.pow(1 - t, 3.2);
+        }
+      }
+      v.buffer = b;
+      wet = ac.createGain();
+      wet.gain.value = .8;
+      wet.connect(v).connect(bus);
+    } catch {
+      ac = null;
+    }
+  }
+  /* names that share a recipe */
+  const AS = { qbuff: 'swish' };
+
+  function play(n, at, rate = 1, k = 1) {
+    n = AS[n] || n;
+    if (!ac || !vol || !BK[n] || !BK[n].length) return null;
+    const R = REC[n];
+    const lv = R ? R[1] : S[n][2];
+    const rv = R ? R[2] : S[n][3];
+    rate *= R ? R[3] : 1;
+    const t = ac.currentTime;
+    if (t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
+    if (at) {
+      const d = Math.hypot(at.x - ear.x, at.y - ear.y);
+      if (d > 2600) return null;
+      k /= 1 + (d / 1000) ** 2;
+    }
+    heard[n] = t;
+    const bs = BK[n];
+    const s = ac.createBufferSource();
+    const g = ac.createGain();
+    const p = ac.createStereoPanner();
+    let pick = Math.floor(Math.random() * bs.length);
+    if (bs.length > 1 && pick === bs.last) pick = (pick + 1 + Math.floor(Math.random() * (bs.length - 1))) % bs.length;
+    bs.last = pick;
+    s.buffer = bs[pick];
+    s.playbackRate.value = rate * (bs.length > 1 ? rnd(.98, 1.02) : 1);
+    if (at) p.pan.value = Math.max(-.7, Math.min(.7, (at.x - ear.x) / 1500));
+    g.gain.value = k * (vol / 100) ** 1.5 * 2;
+    s.connect(g).connect(p).connect(bus);
+    const e = ac.createGain();
+    e.gain.value = rv;
+    p.connect(e).connect(wet);
+    s.start();
+    return s;
+  }
+  /* a sound that keeps going, like a fire. Call it every picture with the spots it comes from ({ x, y, k }, k is how
+     strong). It fades out by itself when the calls stop */
+  const HUM = {};
+  function hum(n, spots) {
+    if (!ac || !vol || !BK[n] || !BK[n].length) return;
+    const t = ac.currentTime;
+    let h = HUM[n];
+    if (h && t - h.t < .04) return;
+    let sum = 0,
+      side = 0;
+    for (const q of spots) {
+      const d = Math.hypot(q.x - ear.x, q.y - ear.y);
+      if (d > 2600) continue;
+      const v = q.k / (1 + (d / 1000) ** 2);
+      sum += v * v;
+      side += v * v * Math.max(-.7, Math.min(.7, (q.x - ear.x) / 1500));
+    }
+    if (!sum) return;
+
+    if (!h) {
+      const s = ac.createBufferSource();
+      const g = ac.createGain();
+      const p = ac.createStereoPanner();
+      s.buffer = BK[n][0];
+      s.loop = true;
+      g.gain.value = 0;
+      s.connect(g).connect(p).connect(bus);
+      s.start(t, Math.random() * s.buffer.duration);
+      h = HUM[n] = {s,g,p};
+      s.onended = () => {
+        if (HUM[n] === h) delete HUM[n];
+      };
+    }
+
+    h.t = t;
+    const G = h.g.gain;
+    G.cancelScheduledValues(t);
+    G.setTargetAtTime(Math.min(1.4, Math.sqrt(sum)) * (vol / 100) ** 1.5 * 2, t, .06);
+    G.setTargetAtTime(0, t + .15, .12);
+    h.p.pan.setTargetAtTime(side / sum, t, .08);
+    h.s.stop(t + 1.2);
+  }
+  return {
+    wake,
+    play,
+    hum,
+    bake,
+    BK,
+    names: [...Object.keys(S), ...Object.keys(REC)],
+    set vol(v) {
+      vol = v;
+    },
+    set ear(v) {
+      ear = v;
+    }
+  };
+})();

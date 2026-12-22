@@ -1,4 +1,5 @@
 'use strict';
+
 /* The 3D picture of the match. game.js says what is where, this file draws it with gfx.js and city.js. No rules here.
    Champions are finished models, assets/<key>.glb, with these moves
      idle, run   play by themselves
@@ -7,8 +8,8 @@
    When a move hits is in its .json, under events. speed there is how fast the run was recorded, in units a second.
    Minions, camps, the dummy and coins are simple shapes: recipes in models.js or here. */
 window.World3D = cv => {
-const R = Gfx.create(cv);
-if (!R) return null;
+  const R = Gfx.create(cv);
+  if (!R) return null;
 const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v, a, b) => v < a ? a : v > b ? b : v, faceOf = (x, y) => Math.atan2(-x, y), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
 
 /* ---------- the look of the city, kept in this browser ---------- */
@@ -23,9 +24,12 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   City.SIGNS.forEach((t, i) => { k.fillStyle = '#4b5070'; k.fillRect(i * 40, 0, 40, 112); k.fillStyle = BG[i % BG.length]; k.fillRect(i * 40 + 3, 3, 34, 106); k.fillStyle = '#353a54'; const z = Math.min(28, 98 / t.length); k.font = 'bold ' + z + 'px "Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; [...t].forEach((q, j) => k.fillText(q === 'ー' ? '｜' : q, i * 40 + 20, 56 + (j - (t.length - 1) / 2) * z)); });
   return { asphalt, stone, pool, sign: R.texture(c), white: R.texture(Gfx.paint(2, 2, () => '#ffffff')) }; })();
 
-/* ---------- the city, built again only when the map really changed ---------- */
-let city = null, cityKey = '', want = null, wantT = 0;
-/* city.js wants y pointing down and turns it around, so it is turned around once before */
+  /* ---------- the city, built again only when the map really changed ---------- */
+  let city = null,
+    cityKey = '',
+    want = null,
+    wantT = 0;
+  /* city.js wants y pointing down and turns it around, so it is turned around once before */
 const flat = M => { const p = v => ({ ...v, y: -v.y }), ps = a => a.map(q => q.map(p)); return { ...M, ground: ps(M.ground), bases: ps(M.bases), walls: ps(M.walls), brush: ps(M.brush), river: ps(M.river), jungle: ps(M.jungle), clear: ps(M.clear), camps: M.camps.map(p), towers: M.towers.map(p), paths: M.paths.map(l => ({ ...l, pts: l.pts.map(p) })), box: { ...M.box, y0: -M.box.y1, y1: -M.box.y0 } }; };
 function build(M) { const c = City.build(flat(M), { ...City.DEFAULT, ...kept.city, towers: false }, { Geo, rng, tri: R.triangles }), L = c.layers; if (city) for (const m of [...city.parts, ...city.towers.map(t => t.m)]) R.drop(m);
   city = { parts: [R.mesh([{ v: L.ground.v, tex: TX.asphalt }, { v: L.stone.v, tex: TX.stone }, { v: L.solid.v, cut: true }, { v: L.glow.v, cut: true, glow: true }, { v: L.sign.v, tex: TX.sign, cut: true, glow: true }], 1300), R.mesh([{ v: L.pool.v, tex: TX.pool, add: true }], 1300), R.smog(c.smog)], towers: c.towers.map(t => ({ x: t.x, y: t.y, m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }]) })) }; city.parts[1].template.traverse(q => { if (q.isMesh) q.renderOrder = 3; }); /* lamp light lies on the street itself: under surfaces (4) and marks (5) */ if (window.Ground) Ground.of(R).photos.map(city.parts, M.box); }
@@ -33,27 +37,61 @@ const keyOf = M => JSON.stringify([M.walls, M.brush, M.river, M.towers, M.box]);
 function map(M) { want = M; wantT = city ? .25 : 0; if (!city || Math.abs((city.w || 0) - (M.box.x1 - M.box.x0)) > 1) load(); }
 function load() { env.NAV = want.nav || null; const M = want, k = keyOf(M); want = null; if (k === cityKey) return; cityKey = k; build(M); city.w = M.box.x1 - M.box.x0; }
 
-/* ---------- finished characters ---------- */
-const AS = {}, INFO = {};
-fetch('assets/index.json').then(r => r.json()).then(l => { for (const a of l) INFO[a.name] = a; }).catch(() => {});
-let NOW = 0; // seconds of match picture. It follows the game's speed, so slow motion and pause slow every effect too
-const asset = k => { if (!(k in AS)) { AS[k] = null; R.load('assets/' + k + '.glb').then(m => { AS[k] = m; }, e => console.error('Could not open ' + k, e)); } return AS[k]; };
-const INK = { width: 3, color: '#1c1424' };
+  /* ---------- finished characters ---------- */
+  const AS = {};
+  const INFO = {};
+  fetch('assets/index.json')
+    .then(r => r.json())
+    .then(l => {
+      for (const a of l) INFO[a.name] = a;
+    })
+    .catch(() => {});
+  let NOW = 0; // seconds of match picture. It follows the game's speed, so slow motion and pause slow every effect too
 
-/* ---------- simple shapes ---------- */
-const made = {}, shape = (k, team = 0) => made[k + team] || (made[k + team] = R.model(Models[k] || SHAPES[k], team));
-const beast = (c, c2, o = {}) => ({ ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 52] }, colors: { a: c, b: c2, eye: '#ffe27a' }, parts: [
-  { bone: 'root', s: 'ball', at: [0, -4, 42], r: [22, 38, 22], n: 7, rings: 4, c: 'a', jit: 2 }, { bone: 'root', s: 'box', at: [13, 20, 14], size: [11, 12, 30], taper: [1.2, 1.2], c: 'b', mirror: true }, { bone: 'root', s: 'box', at: [13, -26, 14], size: [12, 13, 30], taper: [1.3, 1.3], c: 'b', mirror: true },
-  { bone: 'head', s: 'box', at: [0, 8, 4], size: [26, 28, 24], taper: [.8, .8], c: 'a' }, { bone: 'head', s: 'box', at: [0, 26, -2], size: [15, 16, 13], c: 'b' }, { bone: 'head', s: 'cyl', at: [9, 0, 22], r: 6, r2: 0, h: o.horn || 18, n: 4, c: 'b', mirror: true }, { bone: 'head', s: 'box', at: [9, 22, 8], size: [6, 3, 4], c: 'eye', mirror: true }, { bone: 'root', s: 'cyl', at: [0, -44, 52], rot: [55, 0, 0], r: 7, r2: 1, h: 34, n: 5, c: 'b' }] });
-const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 108] }, colors: { a: c, b: c2, g: glow }, parts: [
+  const asset = k => {
+    if (!(k in AS)) {
+      AS[k] = null;
+      R.load('assets/' + k + '.glb').then(
+        m => {
+          AS[k] = m;
+        },
+        e => console.error('Could not open ' + k, e)
+      );
+    }
+    return AS[k];
+  };
+
+  const INK = { width: 3, color: '#1c1424' };
+
+  /* ---------- simple shapes ---------- */
+  const made = {};
+  const shape = (k, team = 0) => made[k + team] || (made[k + team] = R.model(Models[k] || SHAPES[k], team));
+  const beast = (c, c2, o = {}) => ({
+    ink: { width: 2.4, color: '#1c1424' },
+    bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 52] },
+    colors: { a: c, b: c2, eye: '#ffe27a' },
+    parts: [
+      { bone: 'root', s: 'ball', at: [0, -4, 42], r: [22, 38, 22], n: 7, rings: 4, c: 'a', jit: 2 },
+      { bone: 'root', s: 'box', at: [13, 20, 14], size: [11, 12, 30], taper: [1.2, 1.2], c: 'b', mirror: true },
+      { bone: 'root', s: 'box', at: [13, -26, 14], size: [12, 13, 30], taper: [1.3, 1.3], c: 'b', mirror: true },
+      { bone: 'head', s: 'box', at: [0, 8, 4], size: [26, 28, 24], taper: [.8, .8], c: 'a' },
+      { bone: 'head', s: 'box', at: [0, 26, -2], size: [15, 16, 13], c: 'b' },
+      { bone: 'head', s: 'cyl', at: [9, 0, 22], r: 6, r2: 0, h: o.horn || 18, n: 4, c: 'b', mirror: true },
+      { bone: 'head', s: 'box', at: [9, 22, 8], size: [6, 3, 4], c: 'eye', mirror: true },
+      { bone: 'root', s: 'cyl', at: [0, -44, 52], rot: [55, 0, 0], r: 7, r2: 1, h: 34, n: 5, c: 'b' }
+    ]
+  });
+  const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 108] }, colors: { a: c, b: c2, g: glow }, parts: [
   { bone: 'root', s: 'ball', at: [0, 0, 82], r: [52, 40, 46], n: 7, rings: 4, c: 'a', jit: 5 }, { bone: 'root', s: 'box', at: [24, 0, 22], size: [28, 32, 46], taper: [1.1, 1], c: 'b', mirror: true }, { bone: 'root', s: 'box', at: [64, 12, 60], size: [26, 30, 78], taper: [.8, .8], c: 'b', mirror: true }, { bone: 'root', s: 'ball', at: [0, 30, 84], r: [18, 14, 18], n: 6, rings: 3, c: 'g' }, { bone: 'root', s: 'cyl', at: [44, -8, 128], rot: [0, 25, 0], r: 13, r2: 0, h: 46, n: 5, c: 'g', mirror: true },
   { bone: 'head', s: 'box', at: [0, 8, 4], size: [38, 34, 32], taper: [.75, .8], c: 'a' }, { bone: 'head', s: 'box', at: [10, 25, 8], size: [9, 3, 6], c: 'g', mirror: true }] });
-/* a champion drawn by code. Servo (servo.js): the body takes a pose, the lens ring is placed on the muzzle with as many lit as he has emitters.
+  /* a champion drawn by code. Servo (servo.js): the body takes a pose, the lens ring is placed on the muzzle with as many lit as he has emitters.
    His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
    u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
-const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
-let UNITS = new Map(), POS = null, RATE = null;
-const unitOf = t => t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null;
+  const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
+  let UNITS = new Map();
+  let POS = null;
+  let RATE = null;
+  const unitOf = t => (t == null ? null : typeof t === 'object' ? t : UNITS.get(t) || null);
 const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e8c', { horn: 12 }), ember: brute('#a4483a', '#5c2b2c', '#ffb25e'), flow: brute('#4a6fb0', '#2c3c68', '#8fe4ff'),
   stone: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 8, 50] }, colors: { a: '#8d8a96', b: '#6c6a78', g: '#ffe27a' }, parts: [{ bone: 'root', s: 'ball', at: [0, 0, 28], r: [38, 34, 30], n: 6, rings: 4, c: 'a', jit: 6 }, { bone: 'root', s: 'ball', at: [36, 8, 18], r: 14, n: 5, rings: 3, c: 'b', jit: 3, mirror: true }, { bone: 'head', s: 'ball', at: [0, 0, 8], r: [22, 20, 18], n: 6, rings: 3, c: 'b', jit: 3 }, { bone: 'head', s: 'box', at: [8, 18, 10], size: [7, 4, 5], c: 'g', mirror: true }] },
   dragon: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 104, 128], wingR: ['root', 34, 10, 116], wingL: ['root', -34, 10, 116] }, colors: { a: '#3f8f80', b: '#e8c98a', c: '#2a5f60', g: '#ffe27a' }, parts: [{ bone: 'root', s: 'ball', at: [0, 0, 86], r: [52, 78, 46], n: 8, rings: 5, c: 'a', jit: 3 }, { bone: 'root', s: 'ball', at: [0, 10, 66], r: [38, 62, 34], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [0, 78, 112], rot: [-52, 0, 0], r: 27, r2: 19, h: 80, n: 7, c: 'a' }, { bone: 'root', s: 'cyl', at: [0, -108, 78], rot: [100, 0, 0], r: 28, r2: 3, h: 120, n: 6, c: 'a' }, { bone: 'root', s: 'box', at: [40, 30, 24], size: [28, 34, 50], taper: [1.2, 1.1], c: 'c', mirror: true }, { bone: 'root', s: 'box', at: [38, -44, 24], size: [30, 36, 50], taper: [1.2, 1.1], c: 'c', mirror: true },
@@ -69,9 +107,19 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
 const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return NOW; }, get UNITS() { return UNITS; }, faceOf, RAD, get RATE() { return RATE; }, unitOf, PITCH, Geo, hex, TX, clamp }, share = o => Object.defineProperties(env, Object.getOwnPropertyDescriptors(o)); share(Effects.kit(env));
 const { fly, boltOf, starOf, gemOf, bowOf, npic, rnd, ASH, DUST, DROP, pop, puff, SMOKE, FLAME, fx, set, WATER, FOAM, JET } = env;
 
-const LIGHT = [['#ffffff', '#eafaff', '#9be8ff', '#7fd8f7'], ['#ffffff', '#fff0ec', '#ffb09a', '#ff7f6a']], BOLT = LIGHT.map(c => boltOf(...c)), STAR = LIGHT.map(c => starOf(c[0], c[2])), ORB = LIGHT.map(c => gemOf(c[0], c[2], c[3])), BOW = LIGHT.map(c => bowOf(c[0], c[2])), GEM = [gemOf('#8fb4ff', '#c4d8ff', '#5b82e0'), gemOf('#ff8a7a', '#ffc4b8', '#d8574a')];
-/* effects drawn by shaders on their own glowing layer (vfx.js): Eon's Q for now. What is not there gets sparks and ribbons from juice.js */
-const VX = Vfx.create(R.renderer); VX.warm(); const FX = Juice.create(R, PITCH), kills = []; // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
+  const LIGHT = [['#ffffff', '#eafaff', '#9be8ff', '#7fd8f7'], ['#ffffff', '#fff0ec', '#ffb09a', '#ff7f6a']];
+  const BOLT = LIGHT.map(c => boltOf(...c));
+  const STAR = LIGHT.map(c => starOf(c[0], c[2]));
+  const ORB = LIGHT.map(c => gemOf(c[0], c[2], c[3]));
+  const BOW = LIGHT.map(c => bowOf(c[0], c[2]));
+  const GEM = [gemOf('#8fb4ff', '#c4d8ff', '#5b82e0'), gemOf('#ff8a7a', '#ffc4b8', '#d8574a')];
+  /* effects drawn by shaders on their own glowing layer (vfx.js): Eon's Q for now. What is not there gets sparks and
+     ribbons from juice.js */
+  // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
+  const VX = Vfx.create(R.renderer);
+  VX.warm();
+  const FX = Juice.create(R, PITCH);
+  const kills = [];
 asset('jerrycan');
 asset('cigarette');
 function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return whistle(z);
@@ -111,39 +159,255 @@ function ground(z, col, T) { const left = z.d - z.t, fade = clamp(left * 3, 0, 1
           for (let i = 0; i < N; i++) { const a = z.fx + i / N * 6.2832, b = a + 6.2832 / N, p = far[i], q = far[i + 1]; for (let j = 0; j < 5; j++) if (p[j] > p[j + 1] || q[j] > q[j + 1]) { pen.poly([at(a, p[j + 1]), at(a, p[j]), at(b, q[j]), at(b, q[j + 1])]); pen.fill(C[j], A[j] * fade * floorFire()); } } }
         edge(t > 0 ? null : undefined); return true; } } return false; }
 
-/* ---------- what each unit is doing, remembered between pictures ---------- */
-let ST = new Map();
-const state = u => { let s = ST.get(u.id); if (!s) ST.set(u.id, s = { face: faceOf(u.fx || 0, u.fy || 1), clip: 'idle', t: Math.random() * 3, k: 1, from: null, v: 0, x: null, n: 0, up: 0 }); return s; };
+  /* ---------- what each unit is doing, remembered between pictures ---------- */
+  let ST = new Map();
+
+  const state = u => {
+    let s = ST.get(u.id);
+    if (!s) {
+      ST.set(
+        u.id,
+        (s = {
+          face: faceOf(u.fx || 0, u.fy || 1),
+          clip: 'idle',
+          t: Math.random() * 3,
+          k: 1,
+          from: null,
+          v: 0,
+          x: null,
+          n: 0,
+          up: 0
+        })
+      );
+    }
+    return s;
+  };
 let SPIN = new Map(); // who is in the middle of Smokey's R, by the zone it makes
 const reset = () => { PEOPLE.clear(); VX.clear(); ST = new Map(); env.sparks = []; FX.clear(); env.puffs = []; env.prints = []; loots = []; };
 /* how high on a body a hit lands, how big its pieces are, and their colours */
 const CHEST = { melee: 44, caster: 40, cannon: 56, super: 74, wolf: 44, pup: 34, stone: 34, ember: 84, flow: 84, dragon: 100, baron: 170 }, chest = u => u.kind === 'building' ? 90 : u.kind === 'champ' ? 84 : CHEST[u.type] || 60, HUNK = { cannon: 1.35, super: 1.7, pup: .8, ember: 1.6, flow: 1.6, dragon: 2.4, baron: 3 };
-const hues = {}, pieces = u => u.kind === 'minion' ? Juice.TEAMS[u.team ? 1 : 0] : hues[u.type] || (hues[u.type] = ['#ffffff', (SHAPES[u.type] || SHAPES.stone).colors.a, (SHAPES[u.type] || SHAPES.stone).colors.b]);
-/* look.fx in champs.js: who has sparks and ribbons from juice.js. The others draw their own */
-const styled = key => !!(Cast.LIST[key] && Cast.LIST[key].look || {}).fx;
-/* a champion's hit lands. power: 1 a basic attack, 2 an ability. mine: it is yours, so it is drawn at full strength */
-function hit(by, t, power, mine, name, c) { const d = Math.hypot(t.x - by.x, t.y - by.y), dx = d > 1 ? (t.x - by.x) / d : by.fx, dy = d > 1 ? (t.y - by.y) / d : by.fy, p = mine ? power : power * .6, r = t.kind === 'building' ? t.r * .9 : t.r * .3; if (!styled(by.key)) ; else if (name === 'eonqhit') VX.flash('land', { x: t.x - dx * r, y: t.y - dy * r, z: chest(t), dx, dy }); else FX.impact([t.x - dx * r, t.y - dy * r, chest(t)], dx, dy, p, Juice.styleOf(by.key, by.team), t.dead); if (by && by.key === 'servo') svLog('flash+flinch', t.id); if (!t.stub) { FX.struck(state(t), dx, dy, t.kind === 'building' ? p * .12 : p * (t.k && t.k.boss || t.pid === 'me' ? .3 : t.kind === 'champ' ? .7 : 1)); if (c) { const h = state(t).hx; h.c = c; h.flash *= .5; } } } // Servo's: a shorter body flash, so his impact owns the moment of contact
-/* remember who hurt it last, so a body knows which way to break and whether it was your last hit */
-const tag = (by, t, mine) => { if (t.stub) return; const s = state(t), d = Math.hypot(t.x - by.x, t.y - by.y) || 1; s.tag = { mine, at: NOW * 1000, dx: (t.x - by.x) / d, dy: (t.y - by.y) / d, c: Juice.styleOf(by.key, by.team) }; };
-function slain(t, by) { const d = by ? Math.hypot(t.x - by.x, t.y - by.y) || 1 : 1, c = Juice.styleOf(by && by.key, by ? by.team : 1 - t.team); FX.shatter([t.x, t.y, 84], by ? (t.x - by.x) / d : 0, by ? (t.y - by.y) / d : 0, 1.5, Juice.TEAMS[t.team ? 1 : 0], true, c); FX.ring([t.x, t.y, 14], 30, 190, 16, .32, c, true); }
-/* a body: white for a blink, then it breaks. Returns false once there is nothing left to draw */
-function falling(u, s, x, y, dt) { if (!s.down) s.down = { t: 0, fresh: s.x != null }; const k = s.down, g = s.tag && NOW * 1000 - s.tag.at < 700 ? s.tag : null; if (g && g.mine && !k.told && k.fresh) { k.told = 1; kills.push(u); } k.t += dt; if (k.t < .055 && k.fresh) return true; if (!k.done) { k.done = 1; if (k.fresh) FX.shatter([x, y, chest(u)], g ? g.dx : 0, g ? g.dy : 0, HUNK[u.type] || 1, pieces(u), !!(g && g.mine), g ? g.c : null); } return false; }
-/* gold for a kill: three coins burst out of the body and fly home to the killer, wherever he walks. got() when the first one is there */
-let loots = [];
-function loot(x, y, u, got, n = 3) { const a = Math.random() * 6.283; for (let i = 0; i < n; i++) loots.push({ x, y, u, got: i ? null : got, t: -i * .07, vx: Math.cos(a + i * 2.094) * 95, vy: Math.sin(a + i * 2.094) * 95, n: i }); }
-function looting(o, items) { for (const c of loots) { c.t += o.dt; const t = Math.max(0, c.t), [ux, uy] = o.pos(c.u), out = 1 - (1 - Math.min(1, t / .3)) ** 3, k = clamp((t - .22) / .4, 0, 1) ** 2, x = c.x + c.vx * out, y = c.y + c.vy * out, z = 70 + 130 * out; if (k >= 1) { c.done = 1; if (c.got) c.got(); else pop(ux, uy, 90, 3, .5, 160); continue; } items.push({ model: shape('coin'), x: x + (ux - x) * k, y: y + (uy - y) * k, z: z + (90 - z) * k, face: o.t * 14 + c.n * 2, scale: 1 - k * .35, ink: { width: 2, color: '#1c1424' } }); } loots = loots.filter(c => !c.done); }
-const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4, has = (m, c) => m.clips.some(q => q.name === c), longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
-/* start a move so that its hit lands d seconds from now */
+  const hues = {};
+  const pieces = u =>
+    u.kind === 'minion'
+      ? Juice.TEAMS[u.team ? 1 : 0]
+      : hues[u.type] ||
+        (hues[u.type] = [
+          '#ffffff',
+          (SHAPES[u.type] || SHAPES.stone).colors.a,
+          (SHAPES[u.type] || SHAPES.stone).colors.b
+        ]);
+  /* look.fx in champs.js: who has sparks and ribbons from juice.js. The others draw their own */
+  const styled = key => !!((Cast.LIST[key] && Cast.LIST[key].look) || {}).fx;
+  /* a champion's hit lands. power: 1 a basic attack, 2 an ability. mine: it is yours, so it is drawn at full strength */
+  // Servo's: a shorter body flash, so his impact owns the moment of contact
+  function hit(by, t, power, mine, name, c) {
+    const d = Math.hypot(t.x - by.x, t.y - by.y);
+    const dx = d > 1 ? (t.x - by.x) / d : by.fx;
+    const dy = d > 1 ? (t.y - by.y) / d : by.fy;
+    const p = mine ? power : power * .6;
+    const r = t.kind === 'building' ? t.r * .9 : t.r * .3;
+    if (!styled(by.key));
+    else if (name === 'eonqhit') {
+      VX.flash('land', { x: t.x - dx * r, y: t.y - dy * r, z: chest(t), dx, dy });
+    } else {
+      FX.impact([t.x - dx * r, t.y - dy * r, chest(t)], dx, dy, p, Juice.styleOf(by.key, by.team), t.dead);
+    }
+    if (by && by.key === 'servo') svLog('flash+flinch', t.id);
+    if (!t.stub) {
+      FX.struck(
+        state(t),
+        dx,
+        dy,
+        t.kind === 'building'
+          ? p * .12
+          : p * ((t.k && t.k.boss) || t.pid === 'me' ? .3 : t.kind === 'champ' ? .7 : 1)
+      );
+      if (c) {
+        const h = state(t).hx;
+        h.c = c;
+        h.flash *= .5;
+      }
+    }
+  }
+  /* remember who hurt it last, so a body knows which way to break and whether it was your last hit */
+  const tag = (by, t, mine) => {
+    if (t.stub) return;
+    const s = state(t);
+    const d = Math.hypot(t.x - by.x, t.y - by.y) || 1;
+    s.tag = { mine, at: NOW * 1000, dx: (t.x - by.x) / d, dy: (t.y - by.y) / d, c: Juice.styleOf(by.key, by.team) };
+  };
+
+  function slain(t, by) {
+    const d = by ? Math.hypot(t.x - by.x, t.y - by.y) || 1 : 1;
+    const c = Juice.styleOf(by && by.key, by ? by.team : 1 - t.team);
+    FX.shatter(
+      [t.x, t.y, 84],
+      by ? (t.x - by.x) / d : 0,
+      by ? (t.y - by.y) / d : 0,
+      1.5,
+      Juice.TEAMS[t.team ? 1 : 0],
+      true,
+      c
+    );
+    FX.ring([t.x, t.y, 14], 30, 190, 16, .32, c, true);
+  }
+  /* a body: white for a blink, then it breaks. Returns false once there is nothing left to draw */
+  function falling(u, s, x, y, dt) {
+    if (!s.down) s.down = { t: 0, fresh: s.x != null };
+    const k = s.down;
+    const g = s.tag && NOW * 1000 - s.tag.at < 700 ? s.tag : null;
+    if (g && g.mine && !k.told && k.fresh) {
+      k.told = 1;
+      kills.push(u);
+    }
+    k.t += dt;
+    if (k.t < .055 && k.fresh) return true;
+    if (!k.done) {
+      k.done = 1;
+      if (k.fresh) {
+        FX.shatter(
+          [x, y, chest(u)],
+          g ? g.dx : 0,
+          g ? g.dy : 0,
+          HUNK[u.type] || 1,
+          pieces(u),
+          !!(g && g.mine),
+          g ? g.c : null
+        );
+      }
+    }
+    return false;
+  }
+  /* gold for a kill: three coins burst out of the body and fly home to the killer, wherever he walks. got() when the
+     first one is there */
+  let loots = [];
+
+  function loot(x, y, u, got, n = 3) {
+    const a = Math.random() * 6.283;
+    for (let i = 0; i < n; i++) {
+      loots.push({
+        x,
+        y,
+        u,
+        got: i ? null : got,
+        t: -i * .07,
+        vx: Math.cos(a + i * 2.094) * 95,
+        vy: Math.sin(a + i * 2.094) * 95,
+        n: i
+      });
+    }
+  }
+
+  function looting(o, items) {
+    for (const c of loots) {
+      c.t += o.dt;
+      const t = Math.max(0, c.t);
+      const [ux, uy] = o.pos(c.u);
+      const out = 1 - (1 - Math.min(1, t / .3)) ** 3;
+      const k = clamp((t - .22) / .4, 0, 1) ** 2;
+      const x = c.x + c.vx * out;
+      const y = c.y + c.vy * out;
+      const z = 70 + 130 * out;
+      if (k >= 1) {
+        c.done = 1;
+        if (c.got) {
+          c.got();
+        } else {
+          pop(ux, uy, 90, 3, .5, 160);
+        }
+        continue;
+      }
+      items.push({
+        model: shape('coin'),
+        x: x + (ux - x) * k,
+        y: y + (uy - y) * k,
+        z: z + (90 - z) * k,
+        face: o.t * 14 + c.n * 2,
+        scale: 1 - k * .35,
+        ink: { width: 2, color: '#1c1424' }
+      });
+    }
+    loots = loots.filter(c => !c.done);
+  }
+
+  const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4;
+  const has = (m, c) => m.clips.some(q => q.name === c);
+  const longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
+  /* start a move so that its hit lands d seconds from now */
 function act(u, clip, d) { const s = state(u); s.rest = null; s.still = 0; const h = hitOf(u.key, clip), L = Cast.LIST[u.key].look || {}, t0 = L.snap && (L.attack || []).includes(clip) ? h * L.snap : 0; /* snap: skip that much of a basic attack's wind up, so the punch comes at once */ s.act = { clip, rate: (h - t0) / Math.max(.05, d), hit: h, t0, d: Math.max(.05, d), e: 0 }; s.fresh = 1; s.t0 = 0; }
 function blendTo(s, clip, t, mix) { s.from = { clip: s.clip, t: s.t, once: s.once }; s.once = false; s.k = 0; s.mix = mix; s.clip = clip; s.t = t; }
 /* a champion moved by human.js. The strike waits for the rules: landed() is their word that it hit. DRESS: what the Workshop changes about how somebody looks and moves */
 const PEOPLE = new Map(), MOVESOF = {}, DRESS = {}, cues = [], TICK = Moba.TICK;
-const movesOf = k => { if (!(k in MOVESOF)) { MOVESOF[k] = null; fetch('moves/' + k + '.json').then(r => r.json()).then(j => { MOVESOF[k] = j; }); } return MOVESOF[k]; };
-function person(u, s, m, name, x, y, z, dt, look, scale, items) { const M = movesOf(name), o = DRESS[u.key] || {}, info = INFO[u.key] || {}; if (!M || !m.nodes) return; let q = PEOPLE.get(u.id); if (!q || q.M !== M || q.set !== o.set) PEOPLE.set(u.id, q = { M, set: o.set, H: new Human(m.nodes, M, o.set || {}), n: 0, was: null, rushes: 0 });
-  const W = u.wind, H = q.H; if (W && (!q.was || W !== q.wind && W.t < q.t - 1e-6)) { q.n++; q.d = W.t + Math.ceil((W.d - W.t) / TICK - 1e-6) * TICK; } /* the rules only look every 60th of a second: this is the moment it really lands */ q.was = W; q.wind = W; q.t = W ? W.t : 0; const t = W && W.t0;
-  H.face = o.face ? o.face() : { ...Object.values(info.faces || { a: {} })[0] }; const k = o.scale ? o.scale() : 1; if (dt > 0 || !H.D) H.step(dt || 1e-5, { x, y, z, face: s.face, scale: k, move: !!u.moving && !(u.stun > 0), stance: o.stance, carry: o.carry, fight: u.atk > 0 && !u.moving && !(u.stun > 0), wait: 1, look: null, attack: W ? { id: q.n, wind: q.d, every: W.d / u.def.wind, t: Math.min(q.d, W.t + (env.AL || 0) * TICK), dist: t && t.x != null ? Math.hypot(t.x - u.x, t.y - u.y) / k : 0 } : null });
-  if ((H.rushes || 0) > q.rushes) { q.rushes = H.rushes; cues.push(u); } s.rig2 = H; items.push({ ...look, model: m, x, y, z, face: s.face, scale: scale * k, rig: H, eyes: H.eyes, ink: INK }); }
-/* the rules say his swing hit t. Returns false for everybody who is not moved this way */
+
+  const movesOf = k => {
+    if (!(k in MOVESOF)) {
+      MOVESOF[k] = null;
+      fetch('moves/' + k + '.json')
+        .then(r => r.json())
+        .then(j => {
+          MOVESOF[k] = j;
+        });
+    }
+    return MOVESOF[k];
+  };
+
+  function person(u, s, m, name, x, y, z, dt, look, scale, items) {
+    const M = movesOf(name);
+    const o = DRESS[u.key] || {};
+    const info = INFO[u.key] || {};
+    if (!M || !m.nodes) return;
+    let q = PEOPLE.get(u.id);
+    if (!q || q.M !== M || q.set !== o.set) {
+      PEOPLE.set(u.id, (q = { M, set: o.set, H: new Human(m.nodes, M, o.set || {}), n: 0, was: null, rushes: 0 }));
+    }
+
+    const W = u.wind;
+    const H = q.H;
+    if (W && (!q.was || (W !== q.wind && W.t < q.t - 1e-6))) {
+      q.n++;
+      q.d = W.t + Math.ceil((W.d - W.t) / TICK - 1e-6) * TICK;
+    }
+    /* the rules only look every 60th of a second: this is the moment it really lands */
+    q.was = W;
+    q.wind = W;
+    q.t = W ? W.t : 0;
+    const t = W && W.t0;
+
+    H.face = o.face ? o.face() : { ...Object.values(info.faces || { a: {} })[0] };
+    const k = o.scale ? o.scale() : 1;
+    if (dt > 0 || !H.D) {
+      H.step(dt || 1e-5, {
+        x,
+        y,
+        z,
+        face: s.face,
+        scale: k,
+        move: !!u.moving && !(u.stun > 0),
+        stance: o.stance,
+        carry: o.carry,
+        fight: u.atk > 0 && !u.moving && !(u.stun > 0),
+        wait: 1,
+        look: null,
+        attack: W
+          ? {
+              id: q.n,
+              wind: q.d,
+              every: W.d / u.def.wind,
+              t: Math.min(q.d, W.t + (env.AL || 0) * TICK),
+              dist: t && t.x != null ? Math.hypot(t.x - u.x, t.y - u.y) / k : 0
+            }
+          : null
+      });
+    }
+
+    if ((H.rushes || 0) > q.rushes) {
+      q.rushes = H.rushes;
+      cues.push(u);
+    }
+    s.rig2 = H;
+    items.push({ ...look, model: m, x, y, z, face: s.face, scale: scale * k, rig: H, eyes: H.eyes, ink: INK });
+  }
+  /* the rules say his swing hit t. Returns false for everybody who is not moved this way */
 function landed(u, t, mine) { const q = PEOPLE.get(u.id); if (!q || !((Cast.LIST[u.key] || {}).look || {}).human) return false; q.H.landed(); const d = Math.hypot(t.x - u.x, t.y - u.y) || 1, fx = d > 1 ? (t.x - u.x) / d : u.fx, fy = d > 1 ? (t.y - u.y) / d : u.fy, a = 48 * RAD, dx = fx * Math.cos(a) - fy * Math.sin(a), dy = fx * Math.sin(a) + fy * Math.cos(a); /* the bat comes from his right: the blow goes away from him and to his left */
   if (!t.stub) FX.struck(state(t), dx, dy, t.kind === 'building' ? .15 : (mine ? 1 : .6) * 1.2 * (t.k && t.k.boss || t.pid === 'me' ? .3 : 1)); const near = t.kind === 'building' ? t.r * .9 : 20; env.woodHit(t.x - fx * near, t.y - fy * near, Math.min(88, chest(t)), dx, dy, mine ? 1 : .7); return true; }
 function champion(u, x, y, dt, items) { const s = state(u), m = u.prop || stubOf(u.key) ? null : asset(u.key); s.v += ((s.x == null || dt <= 0 ? 0 : Math.min(900, Math.hypot(x - s.x, y - s.y) / dt)) - s.v) * Math.min(1, dt * 12); s.x = x; s.y = y; s.face = turn(s.face, faceOf(u.fx, u.fy), dt * (u.cast || u.wind ? 30 : 16));
@@ -178,14 +442,104 @@ function champion(u, x, y, dt, items) { const s = state(u), m = u.prop || stubOf
   s.k = Math.min(1, s.k + dt / (s.mix || .1)); if (s.from) { s.from.t += dt; /* a finished move holds its last pose while it fades. Without this it would start over for a moment */ if (s.from.once) s.from.t = Math.min(s.from.t, longOf(m, s.from.clip) - .01); } if (s.k >= 1) s.from = null;
   items.push({ ...look, model: m, x, y, z, face: s.face, scale, anim: { clip: has(m, s.clip) ? s.clip : 'idle', t: s.act ? Math.min(s.t, longOf(m, s.clip) - .01) : s.t, from: s.from, k: s.k }, ink: INK, tips }); }
 const MOVE = {}, sample = (c, t) => Gfx.sample(MOVE[c] || (MOVE[c] = Gfx.clipOf(Models.minion, c, Anims)), t), SIZE = { melee: 1, caster: .88, cannon: 1.3, super: 1.7 };
-function minion(u, x, y, dt, T, items) { const s = state(u), far = s.x == null ? 0 : Math.hypot(x - s.x, y - s.y); s.v += ((dt > 0 ? far / dt : 0) - s.v) * Math.min(1, dt * 8); s.x = x; s.y = y; s.face = turn(s.face, faceOf(u.fx, u.fy), dt * 10); const L = MOVE.attack ? MOVE.attack.len : 1;
-  if (u.dead) { if (!falling(u, s, x, y, dt)) return; } else s.down = null; const b = FX.body(s, x, y, dt); x = b.x; y = b.y; if (u.wind) s.a = L * .55 * clamp(u.wind.t / u.wind.d, 0, 1) + .001; else if (s.a > 0 && !b.held && (s.a += dt * 1.4) > L) s.a = 0;
-  items.push({ model: shape('minion', u.team), x, y, face: s.face, flash: u.dead ? 1 : b.flash, lean: b.lean, squash: b.squash, scale: SIZE[u.type] * (u.hit < .08 && !u.dead && !s.hx ? 1.06 : 1), pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37), ink: INK }); if (u.burn && !u.dead) fire(items, x, y, .42, u.id, T, 38); }
-function monster(u, x, y, dt, T, items) { const s = state(u); s.v += ((s.x == null || dt <= 0 ? 0 : Math.hypot(x - s.x, y - s.y) / dt) - s.v) * Math.min(1, dt * 8); s.x = x; s.y = y; s.face = turn(s.face, faceOf(u.fx, u.fy), dt * 8); if (s.bite > 0) s.bite -= dt; const w = u.wind ? -u.wind.t / u.wind.d : s.bite > 0 ? s.bite / .25 : 0, b = Math.sin(T * 2 + u.id), run = s.v > 40 ? Math.sin(T * 13) : 0; if (u.dead) { if (!falling(u, s, x, y, dt)) return; } else s.down = null; const h = FX.body(s, x, y, dt); x = h.x; y = h.y;
-  items.push({ model: shape(u.type), x, y, z: u.type === 'dragon' ? 30 + b * 8 : Math.abs(run) * 8, face: s.face, flash: u.dead ? 1 : h.flash, lean: h.lean, squash: h.squash, scale: u.hit < .08 && !u.dead && !s.hx ? 1.03 : 1, pose: { root: [-w * 16 + run * 4, 0, 0, 0, w * 24, 0], head: [-w * 22 + b * 4, 0, b * 6, 0, 0, 0], mid: [-w * 14 + b * 3, b * 4, 0, 0, 0, 0], wingR: [0, Math.sin(T * 4) * 22 - 8, 0, 0, 0, 0], wingL: [0, 8 - Math.sin(T * 4) * 22, 0, 0, 0, 0] }, ink: INK }); }
-function tower(u, T, items, dt) { const h = FX.body(state(u), u.x, u.y, dt); if (u.gone) return items.push({ model: shape('rubble'), x: u.x, y: u.y, scale: u.r / 88 }); const t = city.towers.find(q => Math.hypot(q.x - u.x, q.y - u.y) < 5); if (t) items.push({ model: t.m, x: h.x, y: h.y, flash: h.flash * .45, scale: u.hit < .08 ? 1.01 : 1 }); if (u.type !== 'tower') items.push({ model: GEM[u.team], x: u.x, y: u.y, z: (u.type === 'nexus' ? 560 : 330) + Math.sin(T * 2) * 10, face: T, scale: u.type === 'nexus' ? 1.6 : .8 }); }
-/* a shot with the new effects: Eon, towers and minions */
-const LONG = { auto: [9, 210], bolt: [10, 260], star: [17, 420], orb: [20, 260], wave: [46, 900], tower: [12, 200] }; // how wide and how long the ribbon behind each kind of shot is
+  function minion(u, x, y, dt, T, items) {
+    const s = state(u);
+    const far = s.x == null ? 0 : Math.hypot(x - s.x, y - s.y);
+    s.v += ((dt > 0 ? far / dt : 0) - s.v) * Math.min(1, dt * 8);
+    s.x = x;
+    s.y = y;
+    s.face = turn(s.face, faceOf(u.fx, u.fy), dt * 10);
+    const L = MOVE.attack ? MOVE.attack.len : 1;
+
+    if (u.dead) {
+      if (!falling(u, s, x, y, dt)) return;
+    } else {
+      s.down = null;
+    }
+    const b = FX.body(s, x, y, dt);
+    x = b.x;
+    y = b.y;
+    if (u.wind) {
+      s.a = L * .55 * clamp(u.wind.t / u.wind.d, 0, 1) + .001;
+    } else if (s.a > 0 && !b.held && (s.a += dt * 1.4) > L) {
+      s.a = 0;
+    }
+
+    items.push({
+      model: shape('minion', u.team),
+      x,
+      y,
+      face: s.face,
+      flash: u.dead ? 1 : b.flash,
+      lean: b.lean,
+      squash: b.squash,
+      scale: SIZE[u.type] * (u.hit < .08 && !u.dead && !s.hx ? 1.06 : 1),
+      pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37),
+      ink: INK
+    });
+    if (u.burn && !u.dead) fire(items, x, y, .42, u.id, T, 38);
+  }
+  function monster(u, x, y, dt, T, items) {
+    const s = state(u);
+    s.v += ((s.x == null || dt <= 0 ? 0 : Math.hypot(x - s.x, y - s.y) / dt) - s.v) * Math.min(1, dt * 8);
+    s.x = x;
+    s.y = y;
+    s.face = turn(s.face, faceOf(u.fx, u.fy), dt * 8);
+    if (s.bite > 0) s.bite -= dt;
+    const w = u.wind ? -u.wind.t / u.wind.d : s.bite > 0 ? s.bite / .25 : 0;
+    const b = Math.sin(T * 2 + u.id);
+    const run = s.v > 40 ? Math.sin(T * 13) : 0;
+    if (u.dead) {
+      if (!falling(u, s, x, y, dt)) return;
+    } else {
+      s.down = null;
+    }
+    const h = FX.body(s, x, y, dt);
+    x = h.x;
+    y = h.y;
+
+    items.push({
+      model: shape(u.type),
+      x,
+      y,
+      z: u.type === 'dragon' ? 30 + b * 8 : Math.abs(run) * 8,
+      face: s.face,
+      flash: u.dead ? 1 : h.flash,
+      lean: h.lean,
+      squash: h.squash,
+      scale: u.hit < .08 && !u.dead && !s.hx ? 1.03 : 1,
+      pose: {
+        root: [-w * 16 + run * 4, 0, 0, 0, w * 24, 0],
+        head: [-w * 22 + b * 4, 0, b * 6, 0, 0, 0],
+        mid: [-w * 14 + b * 3, b * 4, 0, 0, 0, 0],
+        wingR: [0, Math.sin(T * 4) * 22 - 8, 0, 0, 0, 0],
+        wingL: [0, 8 - Math.sin(T * 4) * 22, 0, 0, 0, 0]
+      },
+      ink: INK
+    });
+  }
+
+  function tower(u, T, items, dt) {
+    const h = FX.body(state(u), u.x, u.y, dt);
+    if (u.gone) return items.push({ model: shape('rubble'), x: u.x, y: u.y, scale: u.r / 88 });
+    const t = city.towers.find(q => Math.hypot(q.x - u.x, q.y - u.y) < 5);
+    if (t) {
+      items.push({ model: t.m, x: h.x, y: h.y, flash: h.flash * .45, scale: u.hit < .08 ? 1.01 : 1 });
+    }
+    if (u.type !== 'tower') {
+      items.push({
+        model: GEM[u.team],
+        x: u.x,
+        y: u.y,
+        z: (u.type === 'nexus' ? 560 : 330) + Math.sin(T * 2) * 10,
+        face: T,
+        scale: u.type === 'nexus' ? 1.6 : .8
+      });
+    }
+  }
+  /* a shot with the new effects: Eon, towers and minions */
+  // how wide and how long the ribbon behind each kind of shot is
+  const LONG = { auto: [9, 210], bolt: [10, 260], star: [17, 420], orb: [20, 260], wave: [46, 900], tower: [12, 200] };
 function flying(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d = Math.hypot(s.f.x - s.x, s.f.y - s.y) || 1; dx = (s.f.x - s.x) / d; dy = (s.f.y - s.y) / d; } /* the rules move sixty times a second, the picture can be faster */ const lead = s.v && !s.buf ? s.v / 60 * (al - 1) : 0, q = { x: s.x + dx * lead, y: s.y + dy * lead, face: faceOf(dx, dy) }, t = s.team ? 1 : 0;
   /* one height all the way. From this camera, coming down looks like a curve */ let z = 70; if (s.k === 'auto' || s.k === 'bolt') { if (s.f) { const d = Math.hypot(s.f.x - q.x, s.f.y - q.y); s.far0 = s.far0 || Math.max(1, d); z = 112 + (chest(s.f) - 112) * clamp(1 - d / s.far0, 0, 1); } } const up = s.by && s.by.force || 0, w = LONG[s.k]; if (s.k === 'star') { const kit = (s.by && s.by.def && s.by.def.kit) || Cast.champs.eon.kit; return VX.bolt(s, { x: q.x, y: q.y, dx, dy }, s.ox == null ? 0 : Math.hypot(q.x - s.ox, q.y - s.oy) - 40, kit.qLen); } if (s.k === 'tower') z = 60 + 240 * clamp(Math.hypot(s.f.x - s.x, s.f.y - s.y) / 800, 0, 1); if (w) FX.trail(s, [q.x - dx * 20, q.y - dy * 20, z], Juice.styleOf(s.key || (s.k === 'tower' ? 'eon' : s.by && s.by.key), s.team), w[0] * (s.k === 'auto' ? 1 + up * .12 : 1), w[1] * (s.k === 'auto' ? 1 + up * .12 : 1));
   if (s.k === 'tower') items.push({ ...q, model: ORB[t], z, scale: .45 }); else if (s.k === 'minion') items.push({ ...q, model: ORB[t], z: 52, scale: s.big ? .34 : .2 }); else if (s.k === 'orb') items.push({ ...q, model: ORB[t], z, scale: 1.6 }, { ...q, model: STAR[t], z, scale: 4.4 }); else if (s.k === 'wave') items.push({ ...q, model: BOW[t], z }, { ...q, model: BOLT[t], z, scale: 3 }); else items.push({ ...q, model: BOLT[t], z, scale: s.k === 'star' ? 1.7 : 1 + up * .05 }); }
@@ -200,24 +554,134 @@ function shot(s, items, al, dt) { let dx = s.dx, dy = s.dy; if (s.f) { const d =
   else if (s.k === 'servoemp') svQ(s, q, al); // stage 3C: Q's fan of rounds replaces the stand-in star
   else flying(s, items, al, dt); }
 
-/* ---------- marks on the ground and the fog of war. game.js fills both ---------- */
-const pen = R.pen();
-let veil = null;
-function fog(n) { if (veil) R.drop(veil); veil = R.veil(n.W, n.H, n.ox, n.oy, n.D); return veil; }
-/* everything that can turn up in a match is drawn once under the street, so nothing has to be prepared in the middle of a fight */
-/* the outline of what the mouse is over: blue for your team, red for the rest. A right click or an ability aimed at an enemy makes it swell and glow for half a second */
-fx('Outlines', [['hl.width', 'Hover outline width', 3, 0, 10, .5, ' px'], ['hl.glow', 'Hover glow size', 4, 0, 20, .5, ' px'], ['hl.glowA', 'Hover glow strength', .35, 0, 1, .01, ''], ['hl.pick', 'Picked: outline grows by', 3, 0, 12, .5, ' px'], ['hl.pickGlow', 'Picked: glow grows by', 8, 0, 30, .5, ' px'], ['hl.pickA', 'Picked: glow strength', .7, 0, 1, .01, ''], ['hl.rise', 'Picked: time to grow', .06, .01, .5, .01, ' s'], ['hl.fall', 'Picked: time to shrink back', .3, .05, .45, .01, ' s'],
-  ['hl.cAlly', 'Ally color', '#3d8bff', 0, 0, 0, 'color'], ['hl.cFoe', 'Enemy color', '#ff3344', 0, 0, 0, 'color']]);
-const HL = set('hl'), highlight = (u, o) => { const L = o.locked && o.locked.u === u ? o.locked : null; if (!L && o.hover !== u) return null; const ally = u.team === 0, k = !L ? 0 : L.t < HL.rise ? 1 - (1 - L.t / HL.rise) ** 2 : Math.max(0, 1 - (L.t - HL.rise) / HL.fall) ** 2; /* snaps out fast, then eases back */
-  return { color: ally ? HL.cAlly : HL.cFoe, width: HL.width + HL.pick * k, glow: HL.glow + HL.pickGlow * k, glowA: HL.glowA + (HL.pickA - HL.glowA) * k }; };
-let warm = 3;
-const under = (items, x, y) => { if (!warm) return; warm--; for (const t of [0, 1]) for (const m of [BOLT[t], STAR[t], ORB[t], BOW[t], GEM[t], shape('minion', t), ...(t ? [] : [FLAME, SMOKE, DUST, DROP, ASH, WATER, FOAM, JET, ...Object.values(SPX), ...['q', 'r', 'a', 'e', 'rs'].flatMap(p => { const K = fxBuild(p); return [K.bulb, K.glint, K.glow, K.comet, K.flake, ...K.beads]; }), asset('jerrycan'), asset('cigarette')].filter(Boolean))]) items.push({ model: m, x, y, z: -700, scale: .3, ink: m.kind === 'recipe' ? INK : null, pose: {} }); for (const k in SHAPES) items.push({ model: shape(k), x, y, z: -700, scale: .3, ink: INK, pose: {} }); };
-/* how sharp the picture is. Auto starts sharp and steps down while the computer cannot keep up. If a step does not help, the picture was not the reason and it goes back */
-const Q = { mode: 'auto', ratio: 1, n: 0, sum: 0, was: 0, back: 0, stop: false }, most = () => Math.min(2, devicePixelRatio || 1, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight)));
-function quality(mode) { Object.assign(Q, { mode, n: 0, sum: 0, was: 0, stop: false, ratio: mode === 'fast' ? Math.min(1, most()) * .7 : most() }); R.ratio(Q.ratio); }
-function pace(ms) { if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidden) return; Q.sum += ms; if (++Q.n < 50) return; const m = Q.sum / Q.n; Q.n = Q.sum = 0; if (Q.was) { if (m > Q.was * .93) { Q.ratio = Q.back; Q.stop = true; Q.was = 0; return R.ratio(Q.ratio); } Q.was = 0; } if (m < 18.5 || Q.ratio <= .55) return; Q.was = m; Q.back = Q.ratio; Q.ratio = Math.max(.55, Q.ratio * .8); R.ratio(Q.ratio); }
+  /* ---------- marks on the ground and the fog of war. game.js fills both ---------- */
+  const pen = R.pen();
+  let veil = null;
 
-function puffing(dt, items) { for (const p of env.puffs = fly(env.puffs, dt)) { const k = p.t / p.life; if (p.m === SMOKE && smPic()) { const sz = 46 * SM.smokeSize * Math.max(p.a, p.b) * (1 + (SM.smokeGrow - 1) * k), a = SM.smokeA * Math.min(1, k * 6) * (1 - k), m = a > .02 && npic('smoke' + p.pk, 'face', a * 16, SM.cSmoke, true); if (m) items.push({ model: m, x: p.x, y: p.y, z: p.z, size: [sz * p.flip, sz, sz] }); continue; } items.push({ model: p.m, x: p.x, y: p.y, z: p.z, face: p.x, scale: Math.max(.01, (p.a + (p.b - p.a) * k) * Math.min(1, (1 - k) * 3.5)) }); } }
+  function fog(n) {
+    if (veil) R.drop(veil);
+    veil = R.veil(n.W, n.H, n.ox, n.oy, n.D);
+    return veil;
+  }
+  /* everything that can turn up in a match is drawn once under the street, so nothing has to be prepared in the middle
+     of a fight */
+  /* the outline of what the mouse is over: blue for your team, red for the rest. A right click or an ability aimed at
+     an enemy makes it swell and glow for half a second */
+  fx('Outlines', [['hl.width', 'Hover outline width', 3, 0, 10, .5, ' px'], ['hl.glow', 'Hover glow size', 4, 0, 20, .5, ' px'], ['hl.glowA', 'Hover glow strength', .35, 0, 1, .01, ''], ['hl.pick', 'Picked: outline grows by', 3, 0, 12, .5, ' px'], ['hl.pickGlow', 'Picked: glow grows by', 8, 0, 30, .5, ' px'], ['hl.pickA', 'Picked: glow strength', .7, 0, 1, .01, ''], ['hl.rise', 'Picked: time to grow', .06, .01, .5, .01, ' s'], ['hl.fall', 'Picked: time to shrink back', .3, .05, .45, .01, ' s'],
+  ['hl.cAlly', 'Ally color', '#3d8bff', 0, 0, 0, 'color'], ['hl.cFoe', 'Enemy color', '#ff3344', 0, 0, 0, 'color']]);
+  /* snaps out fast, then eases back */
+  const HL = set('hl');
+  const highlight = (u, o) => {
+    const L = o.locked && o.locked.u === u ? o.locked : null;
+    if (!L && o.hover !== u) return null;
+    const ally = u.team === 0;
+    const k = !L ? 0 : L.t < HL.rise ? 1 - (1 - L.t / HL.rise) ** 2 : Math.max(0, 1 - (L.t - HL.rise) / HL.fall) ** 2;
+
+    return {
+      color: ally ? HL.cAlly : HL.cFoe,
+      width: HL.width + HL.pick * k,
+      glow: HL.glow + HL.pickGlow * k,
+      glowA: HL.glowA + (HL.pickA - HL.glowA) * k
+    };
+  };
+  let warm = 3;
+
+  const under = (items, x, y) => {
+    if (!warm) return;
+    warm--;
+    for (const t of [0, 1]) {
+      for (const m of [
+        BOLT[t],
+        STAR[t],
+        ORB[t],
+        BOW[t],
+        GEM[t],
+        shape('minion', t),
+        ...(t
+          ? []
+          : [
+              FLAME,
+              SMOKE,
+              DUST,
+              DROP,
+              ASH,
+              WATER,
+              FOAM,
+              JET,
+              ...Object.values(SPX),
+              ...['q', 'r', 'a', 'e', 'rs'].flatMap(p => {
+                const K = fxBuild(p);
+                return [K.bulb, K.glint, K.glow, K.comet, K.flake, ...K.beads];
+              }),
+              asset('jerrycan'),
+              asset('cigarette')
+            ].filter(Boolean))
+      ]) {
+        items.push({ model: m, x, y, z: -700, scale: .3, ink: m.kind === 'recipe' ? INK : null, pose: {} });
+      }
+    }
+    for (const k in SHAPES) {
+      items.push({ model: shape(k), x, y, z: -700, scale: .3, ink: INK, pose: {} });
+    }
+  };
+  /* how sharp the picture is. Auto starts sharp and steps down while the computer cannot keep up. If a step does not
+     help, the picture was not the reason and it goes back */
+  const Q = { mode: 'auto', ratio: 1, n: 0, sum: 0, was: 0, back: 0, stop: false };
+  const most = () => Math.min(2, devicePixelRatio || 1, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight)));
+  function quality(mode) {
+    Object.assign(Q, {
+      mode,
+      n: 0,
+      sum: 0,
+      was: 0,
+      stop: false,
+      ratio: mode === 'fast' ? Math.min(1, most()) * .7 : most()
+    });
+    R.ratio(Q.ratio);
+  }
+
+  function pace(ms) {
+    if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidden) return;
+    Q.sum += ms;
+    if (++Q.n < 50) return;
+    const m = Q.sum / Q.n;
+    Q.n = Q.sum = 0;
+    if (Q.was) {
+      if (m > Q.was * .93) {
+        Q.ratio = Q.back;
+        Q.stop = true;
+        Q.was = 0;
+        return R.ratio(Q.ratio);
+      }
+      Q.was = 0;
+    }
+    if (m < 18.5 || Q.ratio <= .55) return;
+    Q.was = m;
+    Q.back = Q.ratio;
+    Q.ratio = Math.max(.55, Q.ratio * .8);
+    R.ratio(Q.ratio);
+  }
+
+  function puffing(dt, items) {
+    for (const p of (env.puffs = fly(env.puffs, dt))) {
+      const k = p.t / p.life;
+      if (p.m === SMOKE && smPic()) {
+        const sz = 46 * SM.smokeSize * Math.max(p.a, p.b) * (1 + (SM.smokeGrow - 1) * k);
+        const a = SM.smokeA * Math.min(1, k * 6) * (1 - k);
+        const m = a > .02 && npic('smoke' + p.pk, 'face', a * 16, SM.cSmoke, true);
+        if (m) items.push({ model: m, x: p.x, y: p.y, z: p.z, size: [sz * p.flip, sz, sz] });
+        continue;
+      }
+      items.push({
+        model: p.m,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        face: p.x,
+        scale: Math.max(.01, (p.a + (p.b - p.a) * k) * Math.min(1, (1 - k) * 3.5))
+      });
+    }
+  }
 let guests = [], view = null;
 /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
 function frame(o) { NOW += o.dt; env.svLights = []; env.AL = o.al; env.ZONES = o.zones; env.FDT = o.dt; /* al: how far this picture is between two steps of the rules */ UNITS = new Map(o.units.map(u => [u.id, u])); POS = o.pos; RATE = o.rate || null; if (want && (wantT -= o.dt) <= 0) load(); if (!city) return; const items = city.parts.map(m => ({ model: m })), T = o.t, dt = o.dt; pen.end(); items.push({ model: pen.model }, { model: FX.model }); FX.begin(); if (veil) items.push({ model: veil }); under(items, o.cam.x, o.cam.y); const here = new Set();
@@ -233,12 +697,42 @@ function frame(o) { NOW += o.dt; env.svLights = []; env.AL = o.al; env.ZONES = o
   for (const c of o.coins) { const k = clamp(c.t / c.fly, 0, 1); items.push({ model: shape('coin'), x: c.x0 + (c.x - c.x0) * k, y: c.y0 + (c.y - c.y0) * k, z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60), face: T * 11 + c.x, scale: c.big ? .8 : .6, ink: { width: 1.6, color: '#1c1424' } }); } looting(o, items);
   for (const s of env.sparks = fly(env.sparks, dt, { drag: 5, lift: 5 })) items.push({ model: STAR[s.team], x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)) });
   FX.step(dt); const H = cv.clientHeight, VIEW = window.CAPCAM || view; /* look from somewhere else: { yaw, pitch, dist, z }. The Workshop sets view, captures CAPCAM */ R.frame({ cam: { target: [o.cam.x - o.shake[0] * o.dist / o.F, o.cam.y + o.shake[1] * o.dist / o.F, VIEW ? VIEW.z || 0 : 0], yaw: VIEW ? VIEW.yaw : 0, pitch: VIEW ? VIEW.pitch : o.pitch || PITCH, dist: o.dist * (VIEW ? VIEW.dist || 1 : 1), fov: 2 * Math.atan(H / 2 / o.F) / RAD }, items, sky: '#1a2230', time: NOW, mood: look.mood, after: camera => VX.draw(camera, dt), cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null }); }
-/* the home screen: everyone waits in the bathhouse (bath.js). The camera goes to the picked one, who takes a step forward */
-let bath = null, bathT = 0, slideTo = 0, slow = 0, slowN = 0;
-const FRONT = -88, BACK = 102, spot = {}, still = matchMedia('(prefers-reduced-motion:reduce)');
-function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (!bath) bath = Bath.build(R, { Geo, hex, rng, pool: TX.pool }); const calm = still.matches /* a computer set to less motion: only the camera stops swaying, people still walk and the fog still drifts */, T = bathT += dt; if (!bath.thin && T > 2) { slow += dt; if (++slowN === 60) { if (slow > 60 * .03) bath.thin = true; slow = slowN = 0; } }
-  const W = cv.clientWidth, H = cv.clientHeight, mid = (keys.length - 1) / 2, small = W < 700, GAP = 156, dist = (small ? 860 : 620) + low * .6, fov = 34, people = [];
-  slideTo += ((Math.max(0, keys.indexOf(pick)) - mid) * GAP * (small ? 1 : keys.length > 3 ? .85 : .32) - slideTo) * Math.min(1, dt * 4);
+  /* the home screen: everyone waits in the bathhouse (bath.js). The camera goes to the picked one, who takes a step forward */
+  let bath = null,
+    bathT = 0,
+    slideTo = 0,
+    slow = 0,
+    slowN = 0;
+  const FRONT = -88;
+  const BACK = 102;
+  const spot = {};
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  function menu(keys, pick, left, dt, low = 0) {
+    NOW += dt;
+    if (want) load();
+    if (!bath) bath = Bath.build(R, { Geo, hex, rng, pool: TX.pool });
+    const calm =
+      still.matches; /* a computer set to less motion: only the camera stops swaying, people still walk and the fog still drifts */
+    const T = (bathT += dt);
+    if (!bath.thin && T > 2) {
+      slow += dt;
+      if (++slowN === 60) {
+        if (slow > 60 * .03) bath.thin = true;
+        slow = slowN = 0;
+      }
+    }
+
+    const W = cv.clientWidth;
+    const H = cv.clientHeight;
+    const mid = (keys.length - 1) / 2;
+    const small = W < 700;
+    const GAP = 156;
+    const dist = (small ? 860 : 620) + low * .6;
+    const fov = 34;
+    const people = [];
+    slideTo +=
+      ((Math.max(0, keys.indexOf(pick)) - mid) * GAP * (small ? 1 : keys.length > 3 ? .85 : .32) - slideTo) *
+      Math.min(1, dt * 4);
   pen.begin(1.5); keys.forEach((k, i) => { const m = stubOf(k) ? null : asset(k), q = spot[k] || (spot[k] = { y: k === pick ? FRONT : BACK, v: 0, w: 0, rt: 0, face: null, clip: 'idle', t: i * 1.3, k: 1, next: 5 + i * 3.1, n: 0, puffT: 0 }); q.t += dt; q.k = Math.min(1, q.k + dt / .35); if (!m) return;
     const has = c => m.clips.find(x => x.name === c), L = Cast.LIST[k].look || {}, rest = [...(L.rest || []), 'idle2'].filter(has), go = c => { q.from = { clip: q.clip, t: q.t }; q.clip = c; q.t = 0; q.k = 0; }; // now and then a small move of their own
     if (q.clip === 'idle') { if ((q.next -= dt) < 0 && rest.length) { go(rest[q.n++ % rest.length]); q.next = 6 + (i * 2.3 + q.n * 1.7) % 5; } } else if (q.t > has(q.clip).duration - .4) go('idle');
@@ -247,17 +741,270 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
     { q.face = turn(q.face, go2 && dir > 0 ? 0 : ahead, dt * 8); const facing = dir > 0 ? Math.cos(q.face) : -Math.cos(q.face), most = go2 ? Math.min(225, Math.abs(gap) * 5 + 25) * clamp(facing * 1.4 - .3, 0, 1) : 0; q.v += (most - q.v) * Math.min(1, dt * 9); q.y = go2 ? q.y + dir * Math.min(Math.abs(gap), q.v * dt) : to; q.w += ((go2 ? clamp(q.v / 130, 0, 1) : 0) - q.w) * Math.min(1, dt * 10); q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * .72)); }
     const y = q.y, walk = q.w > .03, tips = { cig: null, lip: null }; people.push({ model: m, x, y, z: q.w * 10, face: q.face, anim: walk ? { clip: 'run', t: q.rt, from: { clip: q.clip, t: q.t }, k: q.w * .66 } : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k }, ink: y < -26 ? INK : null, tips }); /* two thirds of a run over standing still makes a walk */ /* no ink line on people in the fog */ q.tips = tips; for (const [r, a] of [[62, .16], [46, .22], [30, .2]]) { pen.circ(x, y, r, 22); pen.fill('#22344a', a); } });
   pen.end(); const items = bath.items(T, people); items.push({ model: pen.model });
-  for (const k of keys) { const q = spot[k], p = q.last; if (!p) continue; items.push({ model: ASH, x: p[0], y: p[1], z: p[2], face: T * 3, scale: .1 + .03 * Math.sin(T * 5) }); if ((q.puffT -= dt) <= 0) { q.puffT = .17; puff(SMOKE, p[0], p[1], p[2] + 3, { vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10, vz: 34, a: .14, b: .5, life: 1.15 }); } } puffing(dt, items);
-  const t = Math.tan(fov / 2 * RAD), push = left / W * t * dist * W / H, sway = calm ? 0 : Math.sin(T * .21) * 10, night = clamp((look.mood.time - .42) / .38, -.6, 1), mixh = (a, b, k) => '#' + a.map((v, n) => Math.round(v + (b[n] - v) * k).toString(16).padStart(2, '0')).join(''), hz = night > 0 ? mixh([204, 219, 228], [96, 112, 160], night) : mixh([204, 219, 228], [226, 204, 190], -night), mood = { time: 0, tint: 0, fog: .28, sat: 1.12, lamps: 1, haze: hz, light: night > 0 ? mixh([250, 252, 255], [150, 162, 205], night) : '#fff8f0' };
-  bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, time: NOW, mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 
-/* everything above is ready: now the champions. The order matters, a later file may use an earlier one */
-share({ state, VX, pen, chest, get ST() { return ST; } }); for (const k of ['spells', 'snorkel', 'clobber', 'goro', 'smokey', 'servo', 'beebo']) share(Effects[k](env));
-const { whistle, smPic, SM, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, svTar, svTrisTo, mote, floorFire, svLog, CL, stub, drip, summoning, turnOf, jet, net, svSlug, svQ, SPX, fxBuild, svAfter, jetsEnd, whistles, clobbering, nuing, decaling, smoking, svPools, summonFx, splash, spray, squirtHit, blast, tooted, smash, clob, clHit, nue, nueHit, wetFeet, svFire, svEndQ, svEnd, svW, woodHits } = env;
+    for (const k of keys) {
+      const q = spot[k];
+      const p = q.last;
+      if (!p) continue;
+      items.push({ model: ASH, x: p[0], y: p[1], z: p[2], face: T * 3, scale: .1 + .03 * Math.sin(T * 5) });
+      if ((q.puffT -= dt) <= 0) {
+        q.puffT = .17;
+        puff(SMOKE, p[0], p[1], p[2] + 3, {
+          vx: (Math.random() - .5) * 10,
+          vy: (Math.random() - .5) * 10,
+          vz: 34,
+          a: .14,
+          b: .5,
+          life: 1.15
+        });
+      }
+    }
+    puffing(dt, items);
 
-return { R, VX, pen, light: R.light, /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models: () => Object.values(INFO), view(v) { view = v; }, dress(key, o) { if (o) DRESS[key] = o; else delete DRESS[key]; }, /* how a champion moved by human.js looks: { stance, carry, set, face(), scale() } */ human: u => (PEOPLE.get(u.id) || {}).H || null, landed, cues, guest(g) { const was = guests; guests = [].concat(g || []).map((q, i) => ({ ...q, t: was[i] && was[i].clip === q.clip ? was[i].t : 0 })); }, model: asset, rig: u => (ST.get(u.id) || {}).rig || null, // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
-  /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot (lens, before the kick) and the rig */
-  svPools, svShade: (...a) => env.svShade(...a), servo: u => { const s = ST.get(u.id), a = s && s.sa; return a ? { target: a.tgt || null, previous: a.prev || null, lockT: a.lockT ?? null, lostT: a.lostT ?? null, fired: a.fired || null, rig: s.rig || null, now: NOW } : null; },
-  struck(u, dx, dy, power, c) { const s = state(u); FX.struck(s, dx, dy, power); s.hx.c = c; }, // struck: the flash, freeze and flinch of a hit, c the flash colour
-   ground, summonFx, splash, spray, squirtHit, blast, tooted, smash, clob, clHit, nue, nueHit, wetFeet, fog, quality, pace, get ratio() { return Q.ratio; }, get now() { return NOW; }, look, MOODS, keep, map, frame, menu, act, pop, loot, reset, styled, hit, show(name, u, e) { if (name === 'servoshot' && u) { svFire(u, e); return false; } if ((name === 'servoland' || name === 'servolost') && u) { if (e.emp) svEndQ(u, e, name === 'servoland'); else svEnd(u, e, name === 'servoland'); return false; } if (/^servo(w(c|hit|stop)?|ehit|catch|pierce)$/.test(name) && u) { svW(u, name, e); return false; } if (name !== 'eonq') return false; VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy }); return true; }, tag, slain, kills, loose(u) { if (!styled(u.key)) return; state(u).kick = 1; FX.muzzle([u.x + u.fx * 56, u.y + u.fy * 56, 112], u.fx, u.fy, 1 + (u.force || 0) * .12, Juice.styleOf(u.key, u.team)); }, bite: u => { state(u).bite = .25; } };
+    const t = Math.tan((fov / 2) * RAD);
+    const push = ((left / W) * t * dist * W) / H;
+    const sway = calm ? 0 : Math.sin(T * .21) * 10;
+    const night = clamp((look.mood.time - .42) / .38, -.6, 1);
+    const mixh = (a, b, k) =>
+      '#' +
+      a
+        .map((v, n) =>
+          Math.round(v + (b[n] - v) * k)
+            .toString(16)
+            .padStart(2, '0')
+        )
+        .join('');
+    const hz =
+      night > 0 ? mixh([204, 219, 228], [96, 112, 160], night) : mixh([204, 219, 228], [226, 204, 190], -night);
+    const mood = {
+      time: 0,
+      tint: 0,
+      fog: .28,
+      sat: 1.12,
+      lamps: 1,
+      haze: hz,
+      light: night > 0 ? mixh([250, 252, 255], [150, 162, 205], night) : '#fff8f0'
+    };
+
+    bath.frame(
+      T,
+      1 - .5 * Math.max(0, night),
+      hex(hz).map(v => v ** 2.2)
+    );
+    R.frame({
+      cam: {
+        target: [
+          slideTo - push + sway,
+          0,
+          (small ? 160 : 137) - ((low * 2 * t * dist) / H) * .5 + (calm ? 0 : Math.sin(T * .17) * 4)
+        ],
+        yaw: 0,
+        pitch: -.055,
+        dist,
+        fov
+      },
+      items,
+      time: NOW,
+      mood
+    });
+    for (const k of keys) {
+      const q = spot[k];
+      q.last = q.tips && (q.tips.cig || q.tips.lip);
+    }
+  }
+
+  /* everything above is ready: now the champions. The order matters, a later file may use an earlier one */
+  share({
+    state,
+    VX,
+    pen,
+    chest,
+    get ST() {
+      return ST;
+    }
+  });
+  for (const k of ['spells', 'snorkel', 'clobber', 'goro', 'smokey', 'servo', 'beebo']) {
+    share(Effects[k](env));
+  }
+  const {
+    whistle,
+    smPic,
+    SM,
+    fire,
+    fireRing,
+    burstSeen,
+    ember,
+    spread,
+    DROPS,
+    dropOf,
+    blot,
+    svTar,
+    svTrisTo,
+    mote,
+    floorFire,
+    svLog,
+    CL,
+    stub,
+    drip,
+    summoning,
+    turnOf,
+    jet,
+    net,
+    svSlug,
+    svQ,
+    SPX,
+    fxBuild,
+    svAfter,
+    jetsEnd,
+    whistles,
+    clobbering,
+    nuing,
+    decaling,
+    smoking,
+    svPools,
+    summonFx,
+    splash,
+    spray,
+    squirtHit,
+    blast,
+    tooted,
+    smash,
+    clob,
+    clHit,
+    nue,
+    nueHit,
+    wetFeet,
+    svFire,
+    svEndQ,
+    svEnd,
+    svW,
+    woodHits
+  } = env;
+
+  // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
+  return {
+    R,
+    VX,
+    pen,
+    light: R.light,
+    /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models:
+      () => Object.values(INFO),
+    view(v) {
+      view = v;
+    },
+    dress(key, o) {
+      if (o) {
+        DRESS[key] = o;
+      } else {
+        delete DRESS[key];
+      }
+    },
+    /* how a champion moved by human.js looks: { stance, carry, set, face(), scale() } */ human: u =>
+      (PEOPLE.get(u.id) || {}).H || null,
+    landed,
+    cues,
+    guest(g) {
+      const was = guests;
+      guests = [].concat(g || []).map((q, i) => ({ ...q, t: was[i] && was[i].clip === q.clip ? was[i].t : 0 }));
+    },
+    model: asset,
+    rig: u => (ST.get(u.id) || {}).rig || null,
+    /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
+       (lens, before the kick) and the rig */
+    svPools,
+    svShade: (...a) => env.svShade(...a),
+    servo: u => {
+      const s = ST.get(u.id);
+      const a = s && s.sa;
+      return a
+        ? {
+            target: a.tgt || null,
+            previous: a.prev || null,
+            lockT: a.lockT ?? null,
+            lostT: a.lostT ?? null,
+            fired: a.fired || null,
+            rig: s.rig || null,
+            now: NOW
+          }
+        : null;
+    },
+    struck(u, dx, dy, power, c) {
+      // struck: the flash, freeze and flinch of a hit, c the flash colour
+      const s = state(u);
+      FX.struck(s, dx, dy, power);
+      s.hx.c = c;
+    },
+    ground,
+    summonFx,
+    splash,
+    spray,
+    squirtHit,
+    blast,
+    tooted,
+    smash,
+    clob,
+    clHit,
+    nue,
+    nueHit,
+    wetFeet,
+    fog,
+    quality,
+    pace,
+    get ratio() {
+      return Q.ratio;
+    },
+    get now() {
+      return NOW;
+    },
+    look,
+    MOODS,
+    keep,
+    map,
+    frame,
+    menu,
+    act,
+    pop,
+    loot,
+    reset,
+    styled,
+    hit,
+    show(name, u, e) {
+      if (name === 'servoshot' && u) {
+        svFire(u, e);
+        return false;
+      }
+      if ((name === 'servoland' || name === 'servolost') && u) {
+        if (e.emp) {
+          svEndQ(u, e, name === 'servoland');
+        } else {
+          svEnd(u, e, name === 'servoland');
+        }
+        return false;
+      }
+      if (/^servo(w(c|hit|stop)?|ehit|catch|pierce)$/.test(name) && u) {
+        svW(u, name, e);
+        return false;
+      }
+      if (name !== 'eonq') return false;
+      VX.flash('release', { x: u.x + u.fx * 60, y: u.y + u.fy * 60, z: 108, dx: u.fx, dy: u.fy });
+      return true;
+    },
+    tag,
+    slain,
+    kills,
+    loose(u) {
+      if (!styled(u.key)) return;
+      state(u).kick = 1;
+      FX.muzzle(
+        [u.x + u.fx * 56, u.y + u.fy * 56, 112],
+        u.fx,
+        u.fy,
+        1 + (u.force || 0) * .12,
+        Juice.styleOf(u.key, u.team)
+      );
+    },
+    bite: u => {
+      state(u).bite = .25;
+    }
+  };
 };

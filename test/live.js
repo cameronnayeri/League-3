@@ -1,4 +1,11 @@
-const{M,MAPS,ok}=require('./lib.js');const T=f=>{const t=performance.now();const r=f();return[r,(performance.now()-t).toFixed(0)+' ms']};
+const { M, MAPS, ok } = require('./lib.js');
+
+const T = f => {
+  const t = performance.now();
+  const r = f();
+  return [r, (performance.now() - t).toFixed(0) + ' ms'];
+};
+
 for(const k in MAPS){if(k==="arena")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
 const w=M.World(d),c=M.World(d,{client:true,flip:true});for(let i=0;i<60*40;i++)w.tick();const u=w.join('me',0,'eon');const raw=w.map.gen.raw,un=w.map.gen.un,sh=p=>{const q=un(p);return[q.x/raw.reach.x,q.y/raw.reach.y]};
 // a free spot in the jungle
@@ -12,4 +19,18 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
 // numbers
 {const w=M.World(MAPS.city),u=w.join('me',0,'eon');for(let i=0;i<60*20;i++)w.tick();const tw=w.units.find(q=>q.type==='tower');w.set('BUILDING.tower.range',1200);w.set('BUILDING.tower.hp',4800);ok('tower range and health change live',tw.range===1200&&tw.max===4800&&Math.abs(tw.hp-4800)<1);w.set('CHAMPS.eon.ms',500);w.set('CHAMPS.eon.range',900);ok('champion changes live',u.ms===500&&u.range===900);w.set('MINION.melee.ad',100);const w2=M.World(MAPS.city);ok('other matches are untouched',w2.num.BUILDING.tower.range===600&&w2.num.CHAMPS.eon.ms===325);w.set('rules.spell',9999);ok('limits hold',w.num.rules.spell===500);ok('unknown names are ignored',w.set('__proto__.x',1)===undefined&&w.set('rules.nope',1)===undefined);w.setAll({});ok('reset',tw.range===600&&u.ms===325&&!Object.keys(w.tuned).length);let bad=[];for(const [id,t]of M.TUNE){const v=w.was(id);if(v==null||v<t.min||v>t.max)bad.push(id+'='+v);for(const x of[t.min,t.max]){w.set(id,x)}w.set(id,null);if(w.tuned[id]!=null)bad.push('reset '+id)}ok('all '+M.TUNE.size+' numbers are in range and reset',!bad.length,bad.slice(0,8).join());for(const[id,t]of M.TUNE)w.set(id,Math.random()<.5?t.min:t.max);w.addBot(1,'eon');w.addBot(0,'clobber');let er='';try{for(let i=0;i<60*120;i++)w.tick()}catch(e){er=e.stack}ok('extreme numbers do not crash it',!er&&!w.units.some(q=>Number.isNaN(q.x)||Number.isNaN(q.hp)),er)}
 // the testing arena: no towers, dummies that come back, open to both sides
-{const w=M.World(M.cleanMap(MAPS.arena)),u=w.join('me',0,'eon');const d=w.addBot(1,'clobber',{mode:'still',level:6,x:150,y:0,prop:'Training dummy'});w.tool(u,{a:'six'});w.opt.waves=false;d.x+=200;d.hp=100;for(let i=0;i<60*12;i++)w.tick();ok('arena dummy walks back and heals',Math.abs(d.x-150)<2&&d.hp===5000&&u.level===6);w.tool(u,{a:'nobots'});ok('arena dummy stays',w.champs.includes(d));const r=w.mapOp({add:{kind:'add',on:'wall',line:[[0,.2],[.2,.2]],w:120}});ok('arena can be drawn on',!r.err,r.err||'')}
+{
+  const w = M.World(M.cleanMap(MAPS.arena));
+  const u = w.join('me', 0, 'eon');
+  const d = w.addBot(1, 'clobber', {mode:'still',level:6,x:150,y:0,prop:'Training dummy'});
+  w.tool(u, { a: 'six' });
+  w.opt.waves = false;
+  d.x += 200;
+  d.hp = 100;
+  for (let i = 0; i < 60 * 12; i++) w.tick();
+  ok('arena dummy walks back and heals', Math.abs(d.x - 150) < 2 && d.hp === 5000 && u.level === 6);
+  w.tool(u, { a: 'nobots' });
+  ok('arena dummy stays', w.champs.includes(d));
+  const r = w.mapOp({add:{kind:'add',on:'wall',line:[[0,.2],[.2,.2]],w:120}});
+  ok('arena can be drawn on', !r.err, r.err || '');
+}

@@ -5,19 +5,34 @@
    This file is only the picture. When a shot leaves, along which line and whom it hits comes from the rules (fx/servo.js, svRShot). Shapes from strips.js, drawn by VX.drawing in vfx.js.
    x runs from the muzzle to the end, y across, in game units. The three sheets only give the paint room, the shapes are drawn in the paint */
 window.ServoShot = (() => {
-const SEEN = { id: null, shot: null }; // the Workshop: whose shots to remember, and the last one, for its marks on the street
-const HALO = 0, BEAM = 1, MOUTH = 2, LIFE = .152, PACE = .58, HITLIFE = .25, BACK = 130; // LIFE: seconds until nothing is left. BACK: room behind the start, the head jumps back while the beam stays
-/* first: this piece starts at the muzzle (up close a shot has two pieces) */
-function build(S, L, half, first, big = 1) { const out = S.sheet(), box = (kind, a, b, w) => out.strip(kind, [[a, 0, w, w], [b, 0, w, w]]); box(HALO, -BACK - 110, L + 90, 155 + half); box(BEAM, -BACK, L + 2, half * 2.1); if (first) box(MOUTH, -BACK - 20, 60 + 150 * big, 92 * big); return out.done(); }
-/* what changes when, in seconds of a plain shot. The other times are in the paint */
-const TIME = Timeline.make('R, the shot', { life: LIFE, tracks: { uShut: [[0, 1], [.053, 1], [.061, 0, 'in']] }, layers: { uShowHalo: 'Soft light', uShowBody: 'Cyan', uShowCore: 'White', uShowInk: 'Strokes', uShowMouth: 'Muzzle' } });
-const HITTIME = Timeline.make('R, the impact', { life: HITLIFE, tracks: { uFlash: [[0, 1], [.016, 1], [.055, 0, 'in']], uBurst: [[0, .55], [.02, 1, 'out'], [.11, 0, 'in']], uRest: [[0, 0], [.03, 1], [.09, .8], [.24, 0]] }, layers: { uShowFlash: 'Contact flash', uShowExit: 'Out of their back', uShowShards: 'Fragments', uShowRest: 'What lingers' } });
-/* how much light the shot gives at this age: all of it at once, then quickly gone. */
-const light = a => a < .03 ? 1 : Math.max(0, 1 - (a - .03) / .06) ** 1.5;
+  // the Workshop: whose shots to remember, and the last one, for its marks on the street
+  const SEEN = { id: null, shot: null };
+  // LIFE: seconds until nothing is left. BACK: room behind the start, the head jumps back while the beam stays
+  const HALO = 0,
+    BEAM = 1,
+    MOUTH = 2,
+    LIFE = .152,
+    PACE = .58,
+    HITLIFE = .25,
+    BACK = 130;
+  /* first: this piece starts at the muzzle (up close a shot has two pieces) */
+  function build(S, L, half, first, big = 1) {
+    const out = S.sheet();
+    const box = (kind, a, b, w) => out.strip(kind, [[a, 0, w, w], [b, 0, w, w]]);
+    box(HALO, -BACK - 110, L + 90, 155 + half);
+    box(BEAM, -BACK, L + 2, half * 2.1);
+    if (first) box(MOUTH, -BACK - 20, 60 + 150 * big, 92 * big);
+    return out.done();
+  }
+  /* what changes when, in seconds of a plain shot. The other times are in the paint */
+  const TIME = Timeline.make('R, the shot', { life: LIFE, tracks: { uShut: [[0, 1], [.053, 1], [.061, 0, 'in']] }, layers: { uShowHalo: 'Soft light', uShowBody: 'Cyan', uShowCore: 'White', uShowInk: 'Strokes', uShowMouth: 'Muzzle' } });
+  const HITTIME = Timeline.make('R, the impact', { life: HITLIFE, tracks: { uFlash: [[0, 1], [.016, 1], [.055, 0, 'in']], uBurst: [[0, .55], [.02, 1, 'out'], [.11, 0, 'in']], uRest: [[0, 0], [.03, 1], [.09, .8], [.24, 0]] }, layers: { uShowFlash: 'Contact flash', uShowExit: 'Out of their back', uShowShards: 'Fragments', uShowRest: 'What lingers' } });
+  /* how much light the shot gives at this age: all of it at once, then quickly gone. */
+  const light = a => (a < .03 ? 1 : Math.max(0, 1 - (a - .03) / .06) ** 1.5);
 
-/* linear light, brighter than 1 is what glows */
-const INKS = { cInk: '#04102e', cNavy: '#08246b', cDeep: '#0a50c8', cBlue: '#0a90f2', cCyan: '#1fdcff', cPale: '#a9f7ff', cWhite: '#ffffff' };
-const PAINT = `uniform float uAge, uSeed, uLen, uOff, uAll, uFrom, uHalf, uLight, uTilt, uPower, uStrands, uBig, uShut, uShowHalo, uShowBody, uShowCore, uShowInk, uShowMouth; uniform sampler2D uInk; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
+  /* linear light, brighter than 1 is what glows */
+  const INKS = { cInk: '#04102e', cNavy: '#08246b', cDeep: '#0a50c8', cBlue: '#0a90f2', cCyan: '#1fdcff', cPale: '#a9f7ff', cWhite: '#ffffff' };
+  const PAINT = `uniform float uAge, uSeed, uLen, uOff, uAll, uFrom, uHalf, uLight, uTilt, uPower, uStrands, uBig, uShut, uShowHalo, uShowBody, uShowCore, uShowInk, uShowMouth; uniform sampler2D uInk; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
 float A, H, px; // its age in milliseconds, half the width that hurts, how many units one pixel is
 float edge(float d) { return clamp(d / px + 0.5, 0.0, 1.0); } // a clean border, also where two pieces with different numbers meet
 float rnd(int i, int k) { return hash(ivec2(i, k), uSeed); }
@@ -76,11 +91,18 @@ void main() {
     c = mix(c, mix(cCyan, cPale, 0.5), ring * (1.0 - cover)); cover = max(cover, ring) * uShowMouth; }
   gl_FragColor = vec4(c * cover, cover);
 }`;
-/* ---------- what it does to somebody it goes through. x runs the way the shot went, 0 is the middle of the body. A small hard flash where it goes in, everything else leaves by their back: a forked tongue, a few long fragments, and a sliver that stays a moment.
+  /* ---------- what it does to somebody it goes through. x runs the way the shot went, 0 is the middle of the body. A small hard flash where it goes in, everything else leaves by their back: a forked tongue, a few long fragments, and a sliver that stays a moment.
    Nothing round and nothing over the body, so they can still be seen */
-const HB = 80, HF = 250;
-const buildHit = (S, L) => { const out = S.sheet(); out.strip(0, [[0, 0, 120, 120], [L, 0, 120, 120]]); return out.done(); };
-const HITPAINT = `uniform float uAge, uSeed, uR, uSize, uFlash, uBurst, uRest, uShowFlash, uShowExit, uShowShards, uShowRest; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
+  const HB = 80,
+    HF = 250;
+
+  const buildHit = (S, L) => {
+    const out = S.sheet();
+    out.strip(0, [[0, 0, 120, 120], [L, 0, 120, 120]]);
+    return out.done();
+  };
+
+  const HITPAINT = `uniform float uAge, uSeed, uR, uSize, uFlash, uBurst, uRest, uShowFlash, uShowExit, uShowShards, uShowRest; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
 float px; float edge(float d) { return clamp(d / px + 0.5, 0.0, 1.0); } float rnd(int i, int k) { return hash(ivec2(i, k), uSeed); }
 /* a long kite from a, at an angle, so long and so wide. fat: where along it is widest */
 float kite(vec2 p, vec2 a, float an, float len, float w, float fat) { p -= a; p = vec2(p.x * cos(an) + p.y * sin(an), -p.x * sin(an) + p.y * cos(an)); float s = p.x / max(1.0, len); return s <= 0.0 || s >= 1.0 || w < 0.4 ? -99.0 : w * min(s / fat, (1.0 - s) / (1.0 - fat)) - abs(p.y); }
@@ -93,15 +115,38 @@ void main() { px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))) / uSize; vec2
       float w = (4.4 + 4.6 * rnd(i, 25)) * (1.0 - k * k), len = (32.0 + 34.0 * rnd(i, 26)) * (1.15 - 0.5 * k), f = kite(p, vec2(R * 0.5, up * 5.0 * rnd(i, 27)) + vec2(cos(an), sin(an)) * go, an, len, w, 0.68), o = edge(f + 1.8) * (1.0 - edge(f)) * 0.75; c = mix(c, cNavy, o); cover = max(cover, o); c = mix(c, mix(cCyan, cWhite, edge(f - w * 0.36)), edge(f)); cover = max(cover, edge(f)); }
   if (uShowFlash > 0.5 && uFlash > 0.0) { d = -99.0; vec2 a = vec2(-R * 0.75, 0.0); for (int i = 0; i < 5; i++) { float an = i == 0 ? 1.42 : i == 1 ? -1.7 : i == 2 ? 2.35 : i == 3 ? -2.6 : 3.05; an += 0.3 * (rnd(i, 31) - 0.5); d = max(d, kite(p, a, an, (i < 2 ? 54.0 : 34.0) * (0.75 + 0.5 * rnd(i, 32)) * uFlash, 7.0 * uFlash, 0.16)); } d = max(d, 8.5 * uFlash - length(p - a)); c = mix(c, mix(cPale, cWhite, edge(d - 1.5)), edge(d)); cover = max(cover, edge(d)); }
   gl_FragColor = vec4(c * cover, cover); }`;
-/* ---------- Q waits, then goes: light is drawn in from around the muzzle. x along the barrel, uK how far the attack has wound up */
-const buildGather = (S, L) => { const out = S.sheet(); out.strip(0, [[0, 0, 110, 110], [L, 0, 110, 110]]); return out.done(); };
-const GATHERPAINT = `uniform float uTime, uK, uN, uTilt, uMid; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
+  /* ---------- Q waits, then goes: light is drawn in from around the muzzle. x along the barrel, uK how far the attack
+     has wound up */
+  const buildGather = (S, L) => {
+    const out = S.sheet();
+    out.strip(0, [[0, 0, 110, 110], [L, 0, 110, 110]]);
+    return out.done();
+  };
+
+  const GATHERPAINT = `uniform float uTime, uK, uN, uTilt, uMid; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
 void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p = vec2((vP.x - uMid) / uTilt, vP.y); vec3 c = vec3(0.0); float cover = 0.0; int many = int(uN + 0.5) + 2 + int(uK * 5.0);
   for (int i = 0; i < 12; i++) { if (i >= many) break; float r0 = hash(ivec2(i, 3), 5.0), go = uTime * (1.5 + 0.7 * r0) + uK * 1.3 + r0 * 7.0, n = floor(go), f = go - n, an = 6.28318 * hash(ivec2(i, int(n)), 9.0) + 1.5 * f; vec2 u = vec2(cos(an), sin(an)); float at = mix(98.0, 21.0, f * f), s = (dot(p, u) - at) / (22.0 + 40.0 * f), y = dot(p, vec2(-u.y, u.x)) + 5.0 * s * s, w = (2.4 + 3.4 * uK) * sin(3.14159 * min(1.0, f * 1.02)), d = s < 0.0 || s > 1.0 || w < 0.3 ? -99.0 : w * (1.0 - s) * min(1.0, s * 8.0) - abs(y); float e = clamp(d / px + 0.5, 0.0, 1.0); c = mix(c, mix(cCyan, cWhite, clamp((d - 0.8) / px, 0.0, 1.0)), e); cover = max(cover, e); }
   float ball = (4.0 + 13.0 * uK) * (1.0 + 0.08 * sin(uTime * 60.0)) - length(vec2((vP.x - uMid) * 0.9, vP.y)), b = clamp(ball / px + 0.5, 0.0, 1.0); c = mix(c, mix(cCyan, cWhite, clamp((ball - 2.0) / px, 0.0, 1.0)), b); cover = max(cover, b);
   gl_FragColor = vec4(c * cover, cover); }`;
-const zeros = s => Object.fromEntries(s.split(' ').map(k => [k, 0]));
-const art = { paint: PAINT, inks: INKS, pics: { uInk: 'vfx/ink.png' }, nums: { ...zeros('uAge uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'), uTilt: .4, uBig: 1 } };
-const hit = { paint: HITPAINT, inks: INKS, nums: zeros('uAge uSeed uR uSize uFlash uBurst uRest uShowFlash uShowExit uShowShards uShowRest') }, gather = { paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
-(window.DRAWINGS ||= []).push(art, hit, gather); // made ready while the page loads
-return { LIFE, PACE, HITLIFE, TIME, HITTIME, SEEN, build, light, art, hit, buildHit, HB, HF, gather, buildGather }; })();
+  const zeros = s => Object.fromEntries(s.split(' ').map(k => [k, 0]));
+  const art = {
+    paint: PAINT,
+    inks: INKS,
+    pics: { uInk: 'vfx/ink.png' },
+    nums: {
+      ...zeros(
+        'uAge uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'
+      ),
+      uTilt: .4,
+      uBig: 1
+    }
+  };
+  const hit = {
+    paint: HITPAINT,
+    inks: INKS,
+    nums: zeros('uAge uSeed uR uSize uFlash uBurst uRest uShowFlash uShowExit uShowShards uShowRest')
+  };
+  const gather = { paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
+  (window.DRAWINGS ||= []).push(art, hit, gather); // made ready while the page loads
+  return { LIFE, PACE, HITLIFE, TIME, HITTIME, SEEN, build, light, art, hit, buildHit, HB, HF, gather, buildGather };
+})();

@@ -29,11 +29,28 @@ const QLIST = [
   ['glow', 'Glow strength', 0, 2, .01], ['glowFrom', 'Glow starts at brightness', 0, 2, .01], ['resolution', 'Effect sharpness', .15, 1, .01],
 ];
 const COLOURS = [['headColour', 'Head'], ['coreColour', 'Brightest spot'], ['transitionColour', 'Between head and body'], ['bodyColour', 'Body'], ['tailColour', 'Tail'], ['darkColour', 'Stroke edges'], ['brightColour', 'Highlights']];
-const Q = { ...Q0 }; try { const k = JSON.parse(localStorage.eonq || '{}'); for (const n in k) if (n in Q0) Q[n] = k[n]; } catch {}
-const keepQ = () => { try { localStorage.eonq = JSON.stringify(changed()); } catch {} };
-const changed = () => Object.fromEntries(Object.keys(Q0).filter(k => Q[k] !== Q0[k]).map(k => [k, Q[k]]));
+const Q = { ...Q0 };
+try {
+  const k = JSON.parse(localStorage.eonq || '{}');
+  for (const n in k) if (n in Q0) Q[n] = k[n];
+} catch {}
 
-const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const keepQ = () => {
+  try {
+    localStorage.eonq = JSON.stringify(changed());
+  } catch {}
+};
+
+const changed = () =>
+  Object.fromEntries(
+    Object.keys(Q0)
+      .filter(k => Q[k] !== Q0[k])
+      .map(k => [k, Q[k]])
+  );
+
+const VERT =
+  'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+
 const BOLT_FS = `
 uniform float uTime, uLen, uHeadW, uCapLen, uSoft, uQuadW, uPad, uDeath, uMorph, uMorphSize, uMorphSpeed, uOvalMid, uOvalPoint, uWobble, uCut, uEdge, uSolid, uBacking;
 uniform float uHeadSolid, uHeadSharp, uHot, uHiCut, uHiAmount, uAfter, uErodeBy, uAgeWobble, uHeadLen, uTransAmt, uTailFade, uBridge;
@@ -110,7 +127,8 @@ void main() {
   vec3 glow = uCoreColour * pow(h, 4.0 * uHotTight) * uHot;
   gl_FragColor = vec4(col * alpha + glow, alpha); // premultiplied
 }`;
-/* a flash: release (a streak along the shot) or landing (a burst with a thin ring going out). k: 0 to 1 over its life. Pure light: alpha 0 */
+/* a flash: release (a streak along the shot) or landing (a burst with a thin ring going out). k: 0 to 1 over its life.
+   Pure light: alpha 0 */
 const FLASH_FS = `
 uniform float uK, uLand, uBright; uniform vec3 uCore, uEdge; varying vec2 vUv;
 void main() {
@@ -124,31 +142,97 @@ void main() {
 /* Servo's basic attack: the slug, the muzzle flash, the impact, its fragments and the lens glint. One shader, a mode each. Sizes in game units on the quad.
    Drawn in immediate mode: world.js puts what is alive this picture, with its age, and it is gone the next picture unless put again */
 const SV = {
-  coreLen: 36, coreHalf: 5.6, tail: 54, glowWide: 2.3, taper: 1.15,      // slug: white-hot head length, half thickness, tapered tail behind it (fuller with a lower taper), soft glow width (times the half thickness)
-  muzzleLen: 44, muzzleWide: 26, muzzleTime: .05,                          // muzzle wedge
-  aim: .72,                                                                // the slug aims at this share of the target's chest height: the torso, under the health bar and the damage numbers
-  hitSize: 130, hitTime: .16,                                               // impact: its square, and how long all of it lasts after contact
-  flashTime: .03, flashR: 8, flashGlow: 18,                                // 0 to 30 ms: the white-hot contact point and its tight cyan glow
-  splash: [.012, .062], splashA: 50, splashB: 32, splashW: 11, splashLean: 26, // 15 to 60 ms: two unequal wedges across the shot, leaning back toward Servo by this many degrees
-  fragMin: 3, fragMax: 5, fragStart: .026, fragSpeed: 1050, fragDrag: 15, fragAngle: [30, 80], fragLen: 30, fragWide: 13, fragShrink: .085, // fragments: how many, when they leave, speed and slowing, degrees off straight back, size, when they start to shrink
-  glint: 11, resolution: 1, bloom: .22, bloomFrom: .6,                     // lens glint size; the layer renders at least this sharp while Servo's shots show; Servo's own glow (never Eon's)
-  /* stage 3C, the passive: glow at 4, 5 and 6 emitters, a very small flutter and an occasional tick at 6, the flare when 6 is reached */
-  glow4: .2, glow5: .3, glow6: .44, flutter: .05, tick: .14, flareTime: .2,
+  coreLen: 36,
+  coreHalf: 5.6,
+  tail: 54,
+  glowWide: 2.3,
+  taper: 1.15, // slug: white-hot head length, half thickness, tapered tail behind it (fuller with a lower taper), soft glow width (times the half thickness)
+  muzzleLen: 44,
+  muzzleWide: 26,
+  muzzleTime: .05, // muzzle wedge
+  aim: .72, // the slug aims at this share of the target's chest height: the torso, under the health bar and the damage numbers
+  hitSize: 130,
+  hitTime: .16, // impact: its square, and how long all of it lasts after contact
+  flashTime: .03,
+  flashR: 8,
+  flashGlow: 18, // 0 to 30 ms: the white-hot contact point and its tight cyan glow
+  splash: [.012, .062],
+  splashA: 50,
+  splashB: 32,
+  splashW: 11,
+  splashLean: 26, // 15 to 60 ms: two unequal wedges across the shot, leaning back toward Servo by this many degrees
+  fragMin: 3,
+  fragMax: 5,
+  fragStart: .026,
+  fragSpeed: 1050,
+  fragDrag: 15,
+  fragAngle: [30, 80],
+  fragLen: 30,
+  fragWide: 13,
+  fragShrink: .085, // fragments: how many, when they leave, speed and slowing, degrees off straight back, size, when they start to shrink
+  glint: 11,
+  resolution: 1,
+  bloom: .22,
+  bloomFrom: .6, // lens glint size; the layer renders at least this sharp while Servo's shots show; Servo's own glow (never Eon's)
+  /* stage 3C, the passive: glow at 4, 5 and 6 emitters, a very small flutter and an occasional tick at 6, the flare
+     when 6 is reached */
+  glow4: .2,
+  glow5: .3,
+  glow6: .44,
+  flutter: .05,
+  tick: .14,
+  flareTime: .2,
   /* stage 3C, Q: armed glow, the fan (share of the distance, most units, a single round's share, lift in the middle), each round (half thickness, white-hot length, tail),
      their brightness (and how much each extra round dims all of them), a Q with nothing in it, the shared muzzle flash per round, the impact per round, its time and most fragments */
-  qArmGlow: .4, qFan: .26, qFanMax: 150, qFanOne: .3, qLift: .25, qHalf: 3.6, qCore: 24, qTail: 74, qBright: 1, qDim: .07, qZero: .6, qMuzzlePer: .12, qHitPer: .13, qHitTime: .23, qFragMax: 8, qGlow: .82, // the soft glow of each of Q's rounds at 4 to 6 emitters, so six stay six and do not merge
-    /* close range spotlight (stage 2B.2): radius, while tracking, extra at six emitters, extra just after a shot, and how long that lasts */
-    spotR: 44, spotTrack: .05, spotLit: .05, spotShot: .14, spotFire: .16,
-  core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
-  /* R, Convergence: the light of the shots (fx/servo-shot.js), the light inside the open barrel (dark to bright), and for how many seconds before a shot the lenses light up */
+  qArmGlow: .4,
+  qFan: .26,
+  qFanMax: 150,
+  qFanOne: .3,
+  qLift: .25,
+  qHalf: 3.6,
+  qCore: 24,
+  qTail: 74,
+  qBright: 1,
+  qDim: .07,
+  qZero: .6,
+  qMuzzlePer: .12,
+  qHitPer: .13,
+  qHitTime: .23,
+  qFragMax: 8,
+  qGlow: .82, // the soft glow of each of Q's rounds at 4 to 6 emitters, so six stay six and do not merge
+  /* close range spotlight (stage 2B.2): radius, while tracking, extra at six emitters, extra just after a shot, and how
+     long that lasts */
+  spotR: 44,
+  spotTrack: .05,
+  spotLit: .05,
+  spotShot: .14,
+  spotFire: .16,
+  core: '#f2ffff',
+  body: '#55f5ff',
+  edge: '#00bdeb',
+  glow: '#008fd8',
+  /* R, Convergence: the light of the shots (fx/servo-shot.js), the light inside the open barrel (dark to bright), and
+     for how many seconds before a shot the lenses light up */
   R: { ignite: .06, light: '#4fdcff', inner: ['#0f4a5c', '#38c8e6', '#b8f6ff'], core: '#f4ffff', body: '#35e0ff', edge: '#00b4f0', glow: '#0a5fd0' },
   E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
-  coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
+  coreBright: 2.4,
+  bodyBright: 1.2,
+  glowBright: .26,
   /* W, Meltdown, drawn by fx/servo-heat.js. hot: the colours of the small pieces, power: how strong its light is, igniteT: how long it starts stronger, after: how long its last light takes,
      sparks and puffs of vapour a second, the sparks' speed and life, light: where it bites, how far and how strong */
-  W: { hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, igniteT: .09, after: .1, sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, vapour: 16, light: [400, 2.7] },
+  W: { hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, igniteT: .09, after: .1, sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, vapour: 16, light: [400, 2.7] }
 };
-const svCol = new Map(), svPal = o => [o.core, o.body, o.edge, o.glow].map(c => { let v = svCol.get(c); if (!v) svCol.set(c, v = new THREE.Color(c)); return v; }); // colours stay strings in SV (it is copied as plain data), turned into colours here
+
+// colours stay strings in SV (it is copied as plain data), turned into colours here
+const svCol = new Map();
+
+const svPal = o =>
+  [o.core, o.body, o.edge, o.glow].map(c => {
+    let v = svCol.get(c);
+    if (!v) svCol.set(c, (v = new THREE.Color(c)));
+    return v;
+  });
+
 const SV_FS = `
 uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG, uX; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
 ${Strips.SOLID}
@@ -175,7 +259,7 @@ void main() {
     float f = a < ${SV.flashTime.toFixed(3)} ? 1.0 - 0.75 * a / ${SV.flashTime.toFixed(3)} : 0.25 * max(0.0, 1.0 - (a - ${SV.flashTime.toFixed(3)}) / 0.03);
     float flash = exp(-r2 / ${(SV.flashR ** 2).toFixed(1)}) * f, glow = exp(-r2 / ${(SV.flashGlow ** 2).toFixed(1)}) * f;
     float s0 = ${SV.splash[0].toFixed(3)}, s1 = ${SV.splash[1].toFixed(3)}, e = smoothstep(s0 - 0.01, s0 + 0.006, a) * (1.0 - smoothstep(s1 - 0.022, s1, a)), grow = 0.6 + 0.4 * smoothstep(s0 - 0.01, s0 + 0.03, a);
-    float lean = ${(SV.splashLean * Math.PI / 180).toFixed(4)}; vec2 dA = vec2(-sin(lean), uG * cos(lean)), dB = vec2(-sin(lean * 1.5), -uG * cos(lean * 1.5)); vec2 p = vec2(X + 2.0, Y);
+    float lean = ${((SV.splashLean * Math.PI) / 180).toFixed(4)}; vec2 dA = vec2(-sin(lean), uG * cos(lean)), dB = vec2(-sin(lean * 1.5), -uG * cos(lean * 1.5)); vec2 p = vec2(X + 2.0, Y);
     float LA = ${SV.splashA.toFixed(1)} * grow, LB = ${SV.splashB.toFixed(1)} * grow, wA = wedge(p, dA, LA, ${SV.splashW.toFixed(2)}), wB = wedge(p, dB, LB, ${(SV.splashW * .78).toFixed(2)});
     float cA = wedge(p, dA, LA * 0.62, ${(SV.splashW * .42).toFixed(2)}), cB = wedge(p, dB, LB * 0.55, ${(SV.splashW * .36).toFixed(2)});
     float wb = clamp(wA + wB, 0.0, 1.0), wc = clamp(cA + cB, 0.0, 1.0); c = (uCore * (flash * 1.8 + wc * e * 0.75) + uEdge * wb * e * (1.0 - wc) * 0.75 + uBody * glow * 0.35) * uB; // flat bright shapes: white only in the middle, saturated cyan around it, kept under the glow threshold
@@ -300,6 +384,34 @@ function create(renderer) {
     },
   };
 }
-const v2 = new THREE.Vector2(), VEIL = new THREE.Vector3(.4, 22, 1e4), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const Vfx = { create, SV, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
-window.Vfx = Vfx; export default Vfx;
+const v2 = new THREE.Vector2();
+const VEIL = new THREE.Vector3(.4, 22, 1e4);
+const c0 = new THREE.Color();
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const Vfx = {
+  create,
+  SV,
+  Q,
+  Q0,
+  QLIST,
+  COLOURS,
+  changed,
+  set(k, v) {
+    if (k in Q0) {
+      Q[k] = v;
+      keepQ();
+    }
+  },
+  reset() {
+    Object.assign(Q, Q0);
+    keepQ();
+  },
+  paste(d) {
+    for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k];
+    keepQ();
+  }
+};
+
+window.Vfx = Vfx;
+export default Vfx;

@@ -1,10 +1,25 @@
 'use strict';
 /* The game server. It owns every match: pages only send commands and draw what they are told.
    Run: node server.js    Port: PORT (8787)    Needs: npm install */
-const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { WebSocketServer } = require('ws');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
 const here = f => [path.join(__dirname, 'public', f), path.join(__dirname, f)].find(p => fs.existsSync(p));
-globalThis.ClipperLib = require(here('clipper.js')); const mm = require(here('mapgen.js')); globalThis.makeMap = mm; globalThis.editMap = mm.editMap;
-const Moba = require(here('engine.js')), MAPS = require(here('maps.js')), Net = require(here('net.js')); const { CHAMPS, ROSTER, ITEMS, TICK } = Moba, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) && (!(o[k] || {}).dev || !!process.env.MOBA_TEST); // dev: a champion who is not finished, only tests may pick them
+
+globalThis.ClipperLib = require(here('clipper.js'));
+const mm = require(here('mapgen.js'));
+globalThis.makeMap = mm;
+globalThis.editMap = mm.editMap;
+
+// dev: a champion who is not finished, only tests may pick them
+const Moba = require(here('engine.js'));
+const MAPS = require(here('maps.js'));
+const Net = require(here('net.js'));
+const { CHAMPS, ROSTER, ITEMS, TICK } = Moba;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) && (!(o[k] || {}).dev || !!process.env.MOBA_TEST);
 const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 45000, log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 /* ---------- the page ---------- */
@@ -13,8 +28,19 @@ const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 
 for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) files['/' + f] = fs.readFileSync(here(f));
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
 for (const [u, f] of [['three.module.js', 'build/three.module.js'], ['three.core.js', 'build/three.core.js'], ['addons/loaders/GLTFLoader.js', 'examples/jsm/loaders/GLTFLoader.js'], ['addons/utils/BufferGeometryUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js'], ['addons/utils/SkeletonUtils.js', 'examples/jsm/utils/SkeletonUtils.js']]) files['/three/' + u] = fs.readFileSync(three(f));
-for (const f of ['postprocessing/Pass.js', 'postprocessing/UnrealBloomPass.js', 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js']) files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f)); // the glow on the effects layer (vfx.js)
-for (const f of fs.readdirSync(here('vfx'))) if (/\.png$/.test(f)) files['/vfx/' + f] = fs.readFileSync(here('vfx/' + f)); // pictures for the effects
+// the glow on the effects layer (vfx.js)
+for (const f of [
+  'postprocessing/Pass.js',
+  'postprocessing/UnrealBloomPass.js',
+  'shaders/CopyShader.js',
+  'shaders/LuminosityHighPassShader.js'
+]) {
+  files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f));
+}
+// pictures for the effects
+for (const f of fs.readdirSync(here('vfx'))) {
+  if (/\.png$/.test(f)) files['/vfx/' + f] = fs.readFileSync(here('vfx/' + f));
+}
 for (const f of fs.readdirSync(here('fx'))) files['/fx/' + f] = fs.readFileSync(here('fx/' + f)); // how each champion's abilities look, a file each
 for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'grounddemo.js']) files['/' + f] = fs.readFileSync(here(f)); // surfaces on the street, and their test bench in the Workshop
 const assets = path.join(__dirname, 'public', 'assets'); if (fs.existsSync(assets)) for (const f of fs.readdirSync(assets)) if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f)); // finished models from the Blender pipeline
@@ -29,55 +55,368 @@ const web = http.createServer((q, s) => { const p = q.url.split('?')[0]; if (p =
   const h = { 'content-type': TYPES[p === '/' ? 'html' : p.split('.').pop()], etag: tags[p], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }; if (q.headers['if-none-match'] === tags[p]) { s.writeHead(304, h); s.end(); return; }
   const z = zipped[p] && /gzip/.test(q.headers['accept-encoding'] || ''); if (z) h['content-encoding'] = 'gzip'; s.writeHead(200, h); s.end(z ? zipped[p] : files[p]); });
 
-
 /* ---------- rooms ---------- */
-const rooms = new Map(), LET = 'ABCDEFGHJKMNPQRSTUVWXYZ', code = () => { for (;;) { const c = Array.from({ length: 4 }, () => LET[crypto.randomInt(LET.length)]).join(''); if (!rooms.has(c)) return c; } };
-const num = (v, a, b, d) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, clean = s => String(s || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 14) || 'Player';
-const say = (p, m) => { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(m)); };
+const rooms = new Map();
+const LET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+
+const code = () => {
+  for (;;) {
+    const c = Array.from({ length: 4 }, () => LET[crypto.randomInt(LET.length)]).join('');
+    if (!rooms.has(c)) return c;
+  }
+};
+
+const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
+
+const clean = s =>
+  String(s || '')
+    .replace(/[^\p{L}\p{N} _.'-]/gu, '')
+    .trim()
+    .slice(0, 14) || 'Player';
+
+const say = (p, m) => {
+  if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(m));
+};
 const lobby = r => { const m = { k: 'lobby', code: r.code, arena: !!r.arena, mode: r.mode, open: r.open, listed: r.listed, bots: r.bots, on: !!r.w, host: r.host, lanes: r.doc.lanes, mapName: r.mapName, tuned: Object.keys(r.w ? r.w.tuned : r.tune).length, all: [...r.all.values()].map(p => ({ id: p.id, name: p.name, team: p.team, champ: p.champ, here: !!p.ws, ping: p.ping, ready: p.ready })) }; for (const p of r.all.values()) say(p, { ...m, you: p.id }); };
 const room = c => { const r = { code: c, all: new Map(), host: null, mode: 'match', open: true, listed: true, bots: false, doc: Moba.cleanMap(MAPS.city), mapName: 'City', tune: {}, w: null, empty: 0 }; rooms.set(c, r); log('room', c, 'opened'); return r; };
 /* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been empty for a minute */
 const cap = r => r.arena ? 5 : SIZE, HALL = Moba.cleanMap(MAPS.arena), arena = () => Object.assign(room('ARENA'), { arena: true, mode: 'practice', listed: false, doc: HALL, mapName: 'Testing arena' });
-const side = r => { if (r.arena) return [...r.all.values()].filter(p => p.team === 0).length < cap(r) ? 0 : 1; const n = t => [...r.all.values()].filter(p => p.team === t).length; return n(0) <= n(1) ? 0 : 1; };
 
-function begin(r) { r.w = Moba.World(r.doc); r.w.setAll(r.tune); Object.assign(r, { tick: 0, feeds: 0, next: performance.now(), done: 0, rate: 1, paused: false, skip: 0 }); if (r.arena) { const w = r.w, d = { mode: 'still', level: 6 }; w.opt.waves = false; w.bare[0] = w.bare[1] = true; w.addBot(1, ROSTER[0], { ...d, x: 150, y: 0, prop: 'Training dummy' }); w.addBot(0, ROSTER[0], { ...d, x: -800, y: -260, prop: 'Friendly dummy' }); } for (const p of r.all.values()) { p.ready = false; enter(r, p); } if (r.bots) { const ks = Object.keys(CHAMPS); for (const t of [0, 1]) for (let i = [...r.all.values()].filter(p => p.team === t).length; i < SIZE; i++) r.w.addBot(t, ks[(i * 2 + t + 1) % ks.length], { mode: 'fight' }); } log('room', r.code, r.mode, 'started,', r.all.size, 'players'); lobby(r); wake(); }
-function enter(r, p) { p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells }); if (r.arena) { p.u.y = p.u.py += (r.all.size % 5 - 2) * 90; r.w.tool(p.u, { a: 'six' }); r.w.tool(p.u, { a: 'free', v: true }); r.w.flush(); } /* the arena starts with No cooldowns on */ hello(r, p); }
-function hello(r, p) { Object.assign(p, { ack: 0, ackTick: r.tick, base: new Map(), priv: Net.blank(Net.P.length), known: new Set(), extra: new Map(), coins: new Set(), items: '', st: '', full: true }); say(p, { k: 'go', map: r.w.doc, tune: r.w.tuned, ids: r.w.ids(), mode: r.mode, can: may(r, p), rate: r.rate, paused: r.paused, you: p.u.id, team: p.team, t: r.w.t, tick: r.tick }); }
-const may = (r, p) => r.mode === 'practice' && (r.open || p.id === r.host), all = (r, m) => { for (const p of r.all.values()) say(p, m); };
-function end(r) { if (r.arena) { r.doc = HALL; r.tune = {}; return begin(r); } if (r.w) { r.doc = r.w.doc; r.tune = { ...r.w.tuned }; } r.w = null; for (const p of r.all.values()) { p.u = null; p.ready = false; } lobby(r); }
-function out(r, p) { if (r.all.get(p.id) !== p) return; r.all.delete(p.id); if (r.w && p.u) r.w.leave(p.u); if (r.host === p.id) { const n = [...r.all.values()].find(q => q.ws); if (n) r.host = n.id; } lobby(r); }
+const side = r => {
+  if (r.arena) return [...r.all.values()].filter(p => p.team === 0).length < cap(r) ? 0 : 1;
+  const n = t => [...r.all.values()].filter(p => p.team === t).length;
+  return n(0) <= n(1) ? 0 : 1;
+};
+
+function begin(r) {
+  r.w = Moba.World(r.doc);
+  r.w.setAll(r.tune);
+  Object.assign(r, { tick: 0, feeds: 0, next: performance.now(), done: 0, rate: 1, paused: false, skip: 0 });
+  if (r.arena) {
+    const w = r.w;
+    const d = { mode: 'still', level: 6 };
+    w.opt.waves = false;
+    w.bare[0] = w.bare[1] = true;
+    w.addBot(1, ROSTER[0], { ...d, x: 150, y: 0, prop: 'Training dummy' });
+    w.addBot(0, ROSTER[0], { ...d, x: -800, y: -260, prop: 'Friendly dummy' });
+  }
+  for (const p of r.all.values()) {
+    p.ready = false;
+    enter(r, p);
+  }
+  if (r.bots) {
+    const ks = Object.keys(CHAMPS);
+    for (const t of [0, 1]) {
+      for (let i = [...r.all.values()].filter(p => p.team === t).length; i < SIZE; i++) {
+        r.w.addBot(t, ks[(i * 2 + t + 1) % ks.length], { mode: 'fight' });
+      }
+    }
+  }
+  log('room', r.code, r.mode, 'started,', r.all.size, 'players');
+  lobby(r);
+  wake();
+}
+
+function enter(r, p) {
+  p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells });
+  if (r.arena) {
+    p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
+    r.w.tool(p.u, { a: 'six' });
+    r.w.tool(p.u, { a: 'free', v: true });
+    r.w.flush();
+  }
+  /* the arena starts with No cooldowns on */
+  hello(r, p);
+}
+
+function hello(r, p) {
+  Object.assign(p, {
+    ack: 0,
+    ackTick: r.tick,
+    base: new Map(),
+    priv: Net.blank(Net.P.length),
+    known: new Set(),
+    extra: new Map(),
+    coins: new Set(),
+    items: '',
+    st: '',
+    full: true
+  });
+  say(p, {
+    k: 'go',
+    map: r.w.doc,
+    tune: r.w.tuned,
+    ids: r.w.ids(),
+    mode: r.mode,
+    can: may(r, p),
+    rate: r.rate,
+    paused: r.paused,
+    you: p.u.id,
+    team: p.team,
+    t: r.w.t,
+    tick: r.tick
+  });
+}
+
+const may = (r, p) => r.mode === 'practice' && (r.open || p.id === r.host);
+const all = (r, m) => {
+  for (const p of r.all.values()) say(p, m);
+};
+
+function end(r) {
+  if (r.arena) {
+    r.doc = HALL;
+    r.tune = {};
+    return begin(r);
+  }
+  if (r.w) {
+    r.doc = r.w.doc;
+    r.tune = { ...r.w.tuned };
+  }
+  r.w = null;
+  for (const p of r.all.values()) {
+    p.u = null;
+    p.ready = false;
+  }
+  lobby(r);
+}
+
+function out(r, p) {
+  if (r.all.get(p.id) !== p) return;
+  r.all.delete(p.id);
+  if (r.w && p.u) r.w.leave(p.u);
+  if (r.host === p.id) {
+    const n = [...r.all.values()].find(q => q.ws);
+    if (n) r.host = n.id;
+  }
+  lobby(r);
+}
 
 /* ---------- what each player is sent ---------- */
-const PRIV = new Set(['catch', 'toss', 'miss', 'loot', 'no', 'cancel', 'blocked', 'buy', 'rank', 'level', 'recall', 'buff', 'warn']), ALL = new Set(['over', 'fall', 'rise', 'boss', 'slain']), SKIP = new Set(['land', 'die', 'spell', 'calm']), r1 = v => Math.round(v * 10) / 10;
-let ids = 1; const sid = o => o.sid || (o.sid = ids++);
-function tells(w, p, e) { if (SKIP.has(e.k)) return false; const o = e.u || (e.c && e.c.own); if (PRIV.has(e.k)) return o === p.u; if (ALL.has(e.k)) return true; if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]); if (e.k === 'num') return e.by === p.u || e.t === p.u; if (e.u === p.u) return true; const q = e.t || e.u; return q ? w.sees(p.team, q) : w.lit(p.team, e.x, e.y); }
-function pack(w, p, e) { const o = {}; for (const k in e) { const v = e[k]; if (v && typeof v === 'object') { if (v.kind) o[k] = w.sees(p.team, v) || ALL.has(e.k) ? { i: v.id, x: r1(v.x), y: r1(v.y), tm: v.team, kd: v.kind, ty: v.type, nm: v.name } : { i: v.id }; else if (k === 'c') o[k] = v.own ? { id: sid(v), x: r1(v.x), y: r1(v.y) } : { x: r1(v.x), y: r1(v.y), of: v.def.of }; else if (v.x != null) o[k] = { x: r1(v.x), y: r1(v.y) }; } else o[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v; } return o; }
+const PRIV = new Set(['catch', 'toss', 'miss', 'loot', 'no', 'cancel', 'blocked', 'buy', 'rank', 'level', 'recall', 'buff', 'warn']);
+const ALL = new Set(['over', 'fall', 'rise', 'boss', 'slain']);
+const SKIP = new Set(['land', 'die', 'spell', 'calm']);
+const r1 = v => Math.round(v * 10) / 10;
+let ids = 1;
+const sid = o => o.sid || (o.sid = ids++);
+
+function tells(w, p, e) {
+  if (SKIP.has(e.k)) return false;
+  const o = e.u || (e.c && e.c.own);
+  if (PRIV.has(e.k)) return o === p.u;
+  if (ALL.has(e.k)) return true;
+  if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]);
+  if (e.k === 'num') return e.by === p.u || e.t === p.u;
+  if (e.u === p.u) return true;
+  const q = e.t || e.u;
+  return q ? w.sees(p.team, q) : w.lit(p.team, e.x, e.y);
+}
+
+function pack(w, p, e) {
+  const o = {};
+  for (const k in e) {
+    const v = e[k];
+    if (v && typeof v === 'object') {
+      if (v.kind) {
+        o[k] =
+          w.sees(p.team, v) || ALL.has(e.k)
+            ? { i: v.id, x: r1(v.x), y: r1(v.y), tm: v.team, kd: v.kind, ty: v.type, nm: v.name }
+            : { i: v.id };
+      } else if (k === 'c') {
+        o[k] = v.own ? { id: sid(v), x: r1(v.x), y: r1(v.y) } : { x: r1(v.x), y: r1(v.y), of: v.def.of };
+      } else if (v.x != null) {
+        o[k] = { x: r1(v.x), y: r1(v.y) };
+      }
+    } else {
+      o[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+    }
+  }
+  return o;
+}
+
 const bornOf = u => u.kind === 'champ' ? [u.id, u.kind, u.key, u.team, u.name, u.prop ? 3 : u.dummy ? 2 : u.bot ? 1 : 0] : [u.id, u.kind, u.type, u.team, u.max];
 function shotOf(s) { const o = { id: sid(s), k: s.k, team: s.team, by: s.by ? s.by.id : 0, x: r1(s.x), y: r1(s.y), big: s.big ? 1 : 0 }; if (s.f) o.f = s.f.id; else Object.assign(o, { dx: s.dx, dy: s.dy, w: s.w, ox: s.ox, oy: s.oy }); if (s.key) o.key = s.key; if (s.used) o.used = s.used; return o; }
 const W = new Net.Writer();
-function feed(r, p, evs) { const w = r.w, u = p.u, T = p.team, v = w.view(T), m = {}, now = new Set(), add = (k, x) => (m[k] || (m[k] = [])).push(x), even = r.feeds % 2 === 0 || p.full, slow = r.feeds % 10 === 0 || p.full; if (!p.ws || p.ws.readyState !== 1) return;
-  for (const q of v.units) if (q.kind !== 'building') { now.add(q.id); if (!p.known.has(q.id)) { p.known.add(q.id); add('a', bornOf(q)); } } for (const id of p.known) if (!now.has(id)) { p.known.delete(id); p.base.delete(id); }
-  const ex = new Set(); for (const s of v.shots) { const id = sid(s); ex.add(id); if (!p.extra.has(id)) { p.extra.set(id, 's'); add('s', shotOf(s)); } } for (const z of v.zones) { const id = sid(z); ex.add(id); if (!p.extra.has(id)) { p.extra.set(id, 'z'); add('z', { id, x: r1(z.x), y: r1(z.y), r: z.r, t: z.t, d: z.d, team: z.team, up: z.up ? 1 : 0, own: z.own ? z.own.id : 0, ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {}) }); } }
-  for (const id of p.extra.keys()) if (!ex.has(id)) { p.extra.delete(id); add('x', id); }
-  for (const c of w.coins) if (c.own === u && !p.coins.has(sid(c))) { p.coins.add(c.sid); add('c', { id: c.sid, x0: r1(c.x0), y0: r1(c.y0), x: r1(c.x), y: r1(c.y), t: c.t, fly: c.fly, big: c.big ? 1 : 0, ride: c.ride ? 1 : 0 }); }
+
+function feed(r, p, evs) {
+  const w = r.w;
+  const u = p.u;
+  const T = p.team;
+  const v = w.view(T);
+  const m = {};
+  const now = new Set();
+  const add = (k, x) => (m[k] || (m[k] = [])).push(x);
+  const even = r.feeds % 2 === 0 || p.full;
+  const slow = r.feeds % 10 === 0 || p.full;
+  if (!p.ws || p.ws.readyState !== 1) return;
+
+  for (const q of v.units) {
+    if (q.kind !== 'building') {
+      now.add(q.id);
+      if (!p.known.has(q.id)) {
+        p.known.add(q.id);
+        add('a', bornOf(q));
+      }
+    }
+  }
+  for (const id of p.known)
+    if (!now.has(id)) {
+      p.known.delete(id);
+      p.base.delete(id);
+    }
+
+  const ex = new Set();
+  for (const s of v.shots) {
+    const id = sid(s);
+    ex.add(id);
+    if (!p.extra.has(id)) {
+      p.extra.set(id, 's');
+      add('s', shotOf(s));
+    }
+  }
+  for (const z of v.zones) {
+    const id = sid(z);
+    ex.add(id);
+    if (!p.extra.has(id)) {
+      p.extra.set(id, 'z');
+      add('z', {
+        id,
+        x: r1(z.x),
+        y: r1(z.y),
+        r: z.r,
+        t: z.t,
+        d: z.d,
+        team: z.team,
+        up: z.up ? 1 : 0,
+        own: z.own ? z.own.id : 0,
+        ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {})
+      });
+    }
+  }
+
+  for (const id of p.extra.keys())
+    if (!ex.has(id)) {
+      p.extra.delete(id);
+      add('x', id);
+    }
+  for (const c of w.coins) {
+    if (c.own === u && !p.coins.has(sid(c))) {
+      p.coins.add(c.sid);
+      add('c', {
+        id: c.sid,
+        x0: r1(c.x0),
+        y0: r1(c.y0),
+        x: r1(c.x),
+        y: r1(c.y),
+        t: c.t,
+        fly: c.fly,
+        big: c.big ? 1 : 0,
+        ride: c.ride ? 1 : 0
+      });
+    }
+  }
   for (const e of evs) if (tells(w, p, e)) add('e', pack(w, p, e));
-  const it = u.items.join(); if (it !== p.items) { p.items = it; m.it = u.items; } if (slow) { const st = JSON.stringify({ c: w.camps.map(c => c.known[T] ? c.type === 'pit' ? c.def.of[0] : c.type : 0), tm: w.team, over: w.over, opt: w.opt, bare: w.bare[T], jam: r.jam ? 1 : 0, sc: w.champs.filter(c => !c.dummy).map(c => [c.id, c.name, c.key, c.team, c.level, c.score.kills, c.score.deaths, c.score.minions, c.score.caught, c.score.missed, Math.round(c.score.earned), r.all.get(c.pid) && r.all.get(c.pid).ping]) }); if (st !== p.st) { p.st = st; m.st = JSON.parse(st); } }
-  if (Object.keys(m).length) { m.k = 't'; m.n = r.tick; p.ws.send(JSON.stringify(m)); }
+
+  const it = u.items.join();
+  if (it !== p.items) {
+    p.items = it;
+    m.it = u.items;
+  }
+  if (slow) {
+    const st = JSON.stringify({
+      c: w.camps.map(c => (c.known[T] ? (c.type === 'pit' ? c.def.of[0] : c.type) : 0)),
+      tm: w.team,
+      over: w.over,
+      opt: w.opt,
+      bare: w.bare[T],
+      jam: r.jam ? 1 : 0,
+      sc: w.champs
+        .filter(c => !c.dummy)
+        .map(c => [
+          c.id,
+          c.name,
+          c.key,
+          c.team,
+          c.level,
+          c.score.kills,
+          c.score.deaths,
+          c.score.minions,
+          c.score.caught,
+          c.score.missed,
+          Math.round(c.score.earned),
+          r.all.get(c.pid) && r.all.get(c.pid).ping
+        ])
+    });
+    if (st !== p.st) {
+      p.st = st;
+      m.st = JSON.parse(st);
+    }
+  }
+
+  if (Object.keys(m).length) {
+    m.k = 't';
+    m.n = r.tick;
+    p.ws.send(JSON.stringify(m));
+  }
+
   if (p.ws.bufferedAmount > 40000) return; // their line is full: skip a picture instead of queueing old ones
   W.o = 0; W.u8(1); W.u32(r.tick); W.u32(p.ack); W.u32(p.ackTick); const cs = v.units.filter(q => q.kind === 'champ'); W.u8(cs.length); for (const c of cs) { let b = p.base.get(c.id); if (!b) p.base.set(c.id, b = Net.blank(Net.C.length)); W.u16(c.id); W.delta(Net.champ(c), b); } W.delta(Net.priv(u), p.priv);
   const sh = v.shots.slice(0, 250); W.u8(sh.length); for (const s of sh) { W.u32(s.sid); W.i16(s.x * Net.S); W.i16(s.y * Net.S); }
   const us = even ? v.units.filter(q => q.kind === 'minion' || q.kind === 'monster') : null; W.u8(us ? 1 : 0); if (us) { W.u16(us.length); for (const q of us) { W.u16(q.id); W.i16(q.x * Net.S); W.i16(q.y * Net.S); W.u16(Math.ceil(Math.max(0, q.hp) / q.max * 65535)); W.i8(q.fx * 127); W.i8(q.fy * 127); W.u8((q.dead ? 1 : 0) | (q.stun > 0 || q.up > 0 ? 2 : 0) | (q.slow > 0 ? 4 : 0) | (q.root > 0 ? 8 : 0) | (q.burn ? 16 : 0) | (q.camp && q.camp.foe ? 32 : 0) | (q.marks ? 64 : 0)); W.u8(q.wind ? Math.max(1, Math.min(255, q.wind.t / q.wind.d * 255)) : 0); } }
   const bs = slow || evs.some(e => e.k === 'fall' || e.k === 'rise') || r.feeds % 3 === 0 || p.full ? w.units.filter(q => q.kind === 'building') : null; W.u8(bs ? bs.length : 0); if (bs) for (const q of bs) { W.u16(q.id); W.u16(Math.ceil(Math.max(0, q.hp) / q.max * 65535)); W.u8(q.gone ? 1 : 0); W.u16(q.tgt && w.sees(T, q.tgt) ? q.tgt.id : 0); W.f32(q.back || 0); }
-  p.full = false; p.ws.send(W.done()); }
+
+  p.full = false;
+  p.ws.send(W.done());
+}
 /* buildings can leave a tick late, so a fallen one is always sent */
 
-function step(r, times = 1) { const w = r.w, evs = []; for (let i = 0; i < times && !(w.over && i); i++) { r.tick++; if (!i) for (const p of r.all.values()) if (p.box.length) { for (const { s, c } of p.box) { if (c.k !== 'sync') w.send(p.id, c); p.ack = s; } p.ackTick = r.tick; p.box.length = 0; } w.tick(); evs.push(...w.events); } show(r, evs); if (w.over && ++r.done > 60 * 5) end(r); }
-function show(r, evs) { r.feeds++; for (const p of r.all.values()) if (p.u) feed(r, p, evs); }
+function step(r, times = 1) {
+  const w = r.w;
+  const evs = [];
+  for (let i = 0; i < times && !(w.over && i); i++) {
+    r.tick++;
+    if (!i) {
+      for (const p of r.all.values()) {
+        if (p.box.length) {
+          for (const { s, c } of p.box) {
+            if (c.k !== 'sync') w.send(p.id, c);
+            p.ack = s;
+          }
+          p.ackTick = r.tick;
+          p.box.length = 0;
+        }
+      }
+    }
+    w.tick();
+    evs.push(...w.events);
+  }
+  show(r, evs);
+  if (w.over && ++r.done > 60 * 5) end(r);
+}
+
+function show(r, evs) {
+  r.feeds++;
+  for (const p of r.all.values()) if (p.u) feed(r, p, evs);
+}
+
 /* a look at the game while it stands still */
-const still = r => { if (!r.paused || !r.w) return; for (const p of r.all.values()) p.full = true; show(r, r.w.flush()); };
+const still = r => {
+  if (!r.paused || !r.w) return;
+  for (const p of r.all.values()) p.full = true;
+  show(r, r.w.flush());
+};
 
 /* ---------- the clock: 60 steps a second, as even as the computer allows ---------- */
-let running = false; const WIN = process.platform === 'win32'; function wake() { if (!running) { running = true; loop(); } }
+let running = false;
+const WIN = process.platform === 'win32';
+
+function wake() {
+  if (!running) {
+    running = true;
+    loop();
+  }
+}
+
 function loop() { const t = performance.now(); let soon = Infinity, any = false; for (const r of rooms.values()) if (r.w) { any = true; if (r.paused && !r.skip) { r.next = t; soon = Math.min(soon, t + 16); continue; } if (r.skip > 0) { const a = performance.now(); try { while (r.skip > 0 && !r.w.over && performance.now() - a < 14) { r.tick++; r.skip--; r.w.tick(); } } catch (e) { log(e.stack); r.skip = 0; } if (r.w.over) r.skip = 0; if (!r.skip) { clock(r); for (const p of r.all.values()) p.full = true; show(r, []); } r.next = performance.now() + 2; soon = Math.min(soon, r.next); continue; } if (t - r.next > 250) r.next = t; let n = 0; while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) { try { step(r, r.rate > 1 ? r.rate : 1); } catch (e) { log('room', r.code, 'stopped:', e.stack); for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' }); end(r); } r.next += 1000 * TICK / Math.min(1, r.rate); } soon = Math.min(soon, r.next); } if (!any) { running = false; return; } const left = soon - performance.now(); if (left > (WIN ? 17 : 2.5)) setTimeout(loop, 1); else setImmediate(loop); }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
@@ -113,11 +452,73 @@ wss.on('connection', ws => { let p = null, r = null, tokens = 240, last = Date.n
     if (m.k === 'champ' && own(CHAMPS, m.v)) p.champ = m.v; else if (m.k === 'spells') p.spells = Moba.pickSpells(m.v); else if (m.k === 'name') p.name = clean(m.v); else if (m.k === 'team' && (m.v === 0 || m.v === 1)) { if ([...r.all.values()].filter(q => q.team === m.v && q !== p).length < SIZE) p.team = m.v; } else if (m.k === 'ready') p.ready = !!m.v; else if (m.k === 'map' && host) { const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc, q = Moba.cleanMap(d); if (!q) return; r.doc = q; r.mapName = m.key ? 'City' : 'Edited map'; } else if (m.k === 'tune' && host) { r.tune = {}; for (const id in m.all || {}) if (Moba.TUNE.has(id) && Number.isFinite(m.all[id])) r.tune[id] = m.all[id]; } else if (m.k === 'start' && p.id === r.host) return begin(r); else return; lobby(r); });
   ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.left = Date.now(); p.box = []; log('room', r.code, p.name, 'left'); if (!r.w) { const q = p; setTimeout(() => { if (!q.ws && !r.w) drop(r, q); }, 10500); } if (p.id === r.host) { const n = [...r.all.values()].find(q => q.ws); if (n) r.host = n.id; } lobby(r); }); });
 const drop = out;
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } for (const r of rooms.values()) { const on = [...r.all.values()].some(p => p.ws); r.empty = on ? 0 : r.empty + 5; if (r.empty >= 60) { rooms.delete(r.code); log('room', r.code, 'closed'); } else for (const p of [...r.all.values()]) if (!p.ws && Date.now() - p.left > (r.w ? 60000 : 10000)) drop(r, p); } }, 5000).unref();
+
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.alive) {
+      ws.terminate();
+      continue;
+    }
+    ws.alive = false;
+    ws.ping();
+  }
+  for (const r of rooms.values()) {
+    const on = [...r.all.values()].some(p => p.ws);
+    r.empty = on ? 0 : r.empty + 5;
+    if (r.empty >= 60) {
+      rooms.delete(r.code);
+      log('room', r.code, 'closed');
+    } else {
+      for (const p of [...r.all.values()]) {
+        if (!p.ws && Date.now() - p.left > (r.w ? 60000 : 10000)) drop(r, p);
+      }
+    }
+  }
+}, 5000).unref();
 /* the arena makes room: whoever stands in the fountain without touching anything for 45 seconds has to leave. Time counts from the last input, from walking in, or from coming back, whichever is later.
    Nothing counts while you are dead, or while the game is paused, because a paused page sends no commands */
-const AUTO = new Set(['sync', 'aim']), TOUCH = new Set(['pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']); // AUTO: what the page sends by itself
-setInterval(() => { const t = Date.now(), r = rooms.get('ARENA'); if (!r || !r.w) return; for (const p of [...r.all.values()]) { if (!p.ws || !p.u || p.u.dead || !p.u.atPad || r.paused) { p.pad = 0; continue; } if (!p.pad) p.pad = t; if (t - Math.max(p.act, p.pad) < AFK) continue; say(p, { k: 'bad', s: `You were away for ${Math.round(AFK / 1000)} seconds, so you left the arena`, gone: 1 }); const old = p.ws; p.ws = null; old.close(); log('room', r.code, p.name, 'was away'); out(r, p); } }, Math.min(1000, AFK / 4)).unref();
-const lan = () => Object.values(require('os').networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal).map(a => `http://${a.address}:${PORT}`); // what others on the same network can open
-web.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is the server already running?` : e.message); process.exit(1); });
-web.listen(PORT, () => { const n = lan(); console.log(`\nMOBA server is running\n  On this computer:    http://localhost:${PORT}${n.map(a => `\n  On the same network: ${a}`).join('')}\n\nKeep this window open while you play.\n`); });
+// AUTO: what the page sends by itself
+const AUTO = new Set(['sync', 'aim']);
+const TOUCH = new Set(['pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']);
+
+setInterval(
+  () => {
+    const t = Date.now();
+    const r = rooms.get('ARENA');
+    if (!r || !r.w) return;
+    for (const p of [...r.all.values()]) {
+      if (!p.ws || !p.u || p.u.dead || !p.u.atPad || r.paused) {
+        p.pad = 0;
+        continue;
+      }
+      if (!p.pad) p.pad = t;
+      if (t - Math.max(p.act, p.pad) < AFK) continue;
+      say(p, { k: 'bad', s: `You were away for ${Math.round(AFK / 1000)} seconds, so you left the arena`, gone: 1 });
+      const old = p.ws;
+      p.ws = null;
+      old.close();
+      log('room', r.code, p.name, 'was away');
+      out(r, p);
+    }
+  },
+  Math.min(1000, AFK / 4)
+).unref();
+
+// what others on the same network can open
+const lan = () =>
+  Object.values(require('os').networkInterfaces())
+    .flat()
+    .filter(a => a.family === 'IPv4' && !a.internal)
+    .map(a => `http://${a.address}:${PORT}`);
+
+web.on('error', e => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Is the server already running?` : e.message);
+  process.exit(1);
+});
+
+web.listen(PORT, () => {
+  const n = lan();
+  console.log(
+    `\nMOBA server is running\n  On this computer:    http://localhost:${PORT}${n.map(a => `\n  On the same network: ${a}`).join('')}\n\nKeep this window open while you play.\n`
+  );
+});

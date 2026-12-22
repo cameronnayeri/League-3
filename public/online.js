@@ -2,23 +2,106 @@
 /* Playing against a server. Your own champion runs here the moment you press a key, and is then checked against
    the server's answer for that same moment. Everyone else is drawn a few hundredths of a second in the past, so they move smoothly. */
 (root => {
-const { TICK, clamp, CHAMPS, MINION, MONSTER } = Moba, { C, P, Reader, blank, idx, S } = Net, c = idx(C), p = idx(P), MS = 1000 / 60;
+const { TICK, clamp, CHAMPS, MINION, MONSTER } = Moba;
+const { C, P, Reader, blank, idx, S } = Net;
+const c = idx(C);
+const p = idx(P);
+const MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
 const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck']);
 
 function Match(go, settings, send) {
-  const flip = go.team === 1, side = t => t > 1 ? t : flip ? 1 - t : t, w = Moba.World(settings, { client: true, flip }); w.t = go.t; w.setAll(go.tune); if (go.ids) w.units.forEach((u, i) => { u.id = go.ids[i]; });
-  const M = { w, me: null, ready: false, off: { x: 0, y: 0 }, stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 }, score: [], rate: go.paused ? 0 : go.rate || 1, speed: go.rate || 1, paused: !!go.paused, mode: go.mode, can: !!go.can }, byId = new Map(), raw = new Map(), buf = new Map(), mine = Net.blank(P.length), shots = new Map(), late = [];
+  const flip = go.team === 1;
+  const side = t => (t > 1 ? t : flip ? 1 - t : t);
+  const w = Moba.World(settings, { client: true, flip });
+  w.t = go.t;
+  w.setAll(go.tune);
+  if (go.ids)
+    w.units.forEach((u, i) => {
+      u.id = go.ids[i];
+    });
+
+  const M = {
+    w,
+    me: null,
+    ready: false,
+    off: { x: 0, y: 0 },
+    stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 },
+    score: [],
+    rate: go.paused ? 0 : go.rate || 1,
+    speed: go.rate || 1,
+    paused: !!go.paused,
+    mode: go.mode,
+    can: !!go.can
+  };
+  const byId = new Map();
+  const raw = new Map();
+  const buf = new Map();
+  const mine = Net.blank(P.length);
+  const shots = new Map();
+  const late = [];
   for (const u of w.units) byId.set(u.id, u);
-  let n = 0, seq = 0, queue = [], touch = 0, rt = 0, clock = null, jit = 0, newest = 0, items = [], echo = [], odd = {}; const anchor = new Map(), hist = new Map(), pend = { s: [], z: [] };
+  let n = 0;
+  let seq = 0;
+  let queue = [];
+  let touch = 0;
+  let rt = 0;
+  let clock = null;
+  let jit = 0;
+  let newest = 0;
+  let items = [];
+  let echo = [];
+  let odd = {};
+  const anchor = new Map();
+  const hist = new Map();
+  const pend = { s: [], z: [] };
 
   /* ---------- commands ---------- */
-  const again = () => { anchor.clear(); hist.clear(); queue = []; M.lag = null; clock = null; syncT = 0; touch = n; };
-  M.clock = m => { M.speed = m.rate; M.paused = m.paused; M.skip = m.skip; M.rate = m.paused || m.skip ? 0 : m.rate; w.t = m.t; for (const q of w.coins) q.t = Math.min(q.t, q.fly); again(); };
-  M.map = m => { const doc = m.add ? { ...w.doc, edits: [...(w.doc.edits || []), m.add] } : m.doc, e = w.remap(doc, m.ids); for (const [id, u] of byId) if (u.kind === 'building') byId.delete(id); for (const u of w.units) if (u.kind === 'building') byId.set(u.id, u); M.jam = m.jam; return e; };
-  M.tune = m => { if (m.all) w.setAll(m.all); else for (const id in m.set) w.set(id, m.set[id]); };
-  M.cmd = cmd => { if (M.rate === 0) return; seq++; send({ s: seq, c: cmd }); queue.push({ s: seq, c: cmd }); };
+  const again = () => {
+    anchor.clear();
+    hist.clear();
+    queue = [];
+    M.lag = null;
+    clock = null;
+    syncT = 0;
+    touch = n;
+  };
+
+  M.clock = m => {
+    M.speed = m.rate;
+    M.paused = m.paused;
+    M.skip = m.skip;
+    M.rate = m.paused || m.skip ? 0 : m.rate;
+    w.t = m.t;
+    for (const q of w.coins) q.t = Math.min(q.t, q.fly);
+    again();
+  };
+
+  M.map = m => {
+    const doc = m.add ? { ...w.doc, edits: [...(w.doc.edits || []), m.add] } : m.doc;
+    const e = w.remap(doc, m.ids);
+    for (const [id, u] of byId) if (u.kind === 'building') byId.delete(id);
+    for (const u of w.units) if (u.kind === 'building') byId.set(u.id, u);
+    M.jam = m.jam;
+    return e;
+  };
+
+  M.tune = m => {
+    if (m.all) {
+      w.setAll(m.all);
+    } else {
+      for (const id in m.set) w.set(id, m.set[id]);
+    }
+  };
+
+  M.cmd = cmd => {
+    if (M.rate === 0) return;
+    seq++;
+    send({ s: seq, c: cmd });
+    queue.push({ s: seq, c: cmd });
+  };
+
   let syncT = 0;
 
   /* ---------- one local step ---------- */
@@ -28,7 +111,21 @@ function Match(go, settings, send) {
     hist.set(n, { lx: me.lx, ly: me.ly, x: me.x, y: me.y, atk: me.atk, cd: { ...me.cd }, lk: me.lk ? me.lk.id : 0, ext: me.ext || 0 }); hist.delete(n - 240); for (const [s, t] of anchor) if (n - t > 400) anchor.delete(s); else break; for (const q of w.rshots) if (q.f == null) { q.gone = 1; } return ev; };
 
   /* ---------- the server's words: new things, gone things, what happened ---------- */
-  const unitOf = v => byId.get(v.i) || { id: v.i, x: v.x, y: v.y, px: v.x, py: v.y, team: side(v.tm), kind: v.kd, type: v.ty, name: v.nm, r: 50, key: '', stub: 1 };
+  const unitOf = v =>
+    byId.get(v.i) || {
+      id: v.i,
+      x: v.x,
+      y: v.y,
+      px: v.x,
+      py: v.y,
+      team: side(v.tm),
+      kind: v.kd,
+      type: v.ty,
+      name: v.nm,
+      r: 50,
+      key: '',
+      stub: 1
+    };
 
   M.text = m => { for (const b of m.a || []) { const [id, kind, type, tm, ex, bot] = b, team = side(tm); let u = byId.get(id); if (!u) { if (kind === 'champ') { u = w.join('p' + id, team, type, { name: ex }); u.gold = 0; u.bot = !!bot; u.dummy2 = bot > 1; u.prop = bot === 3 ? 1 : 0; } else { const k = kind === 'minion' ? MINION[type] : MONSTER[type]; u = w.unit({ kind, type, k, name: k.name || type, team, x: 0, y: 0, r: k.r, max: ex, ad: 0, range: k.range, camp: kind === 'monster' ? { foe: null } : null, fresh: 1 }); } u.id = id; byId.set(id, u); } else if (!w.units.includes(u)) w.units.push(u); if (kind === 'champ') u.name = ex; u.fresh = 1; u.hit = 9; raw.set(id, blank(C.length)); buf.set(id, []); if (id === go.you) { M.me = u; u.pid = 'me'; } }
     if (m.it) { items = m.it; if (M.me) { M.me.items = items.slice(); M.bag = true; } }
@@ -48,7 +145,16 @@ function Match(go, settings, send) {
     u.em = a[c.em] || 0; u.emA = a[c.emA] || 0; if (all) u.sen = a[c.sen] || 0; /* your own R starts at once: what the server said before it heard of it does not count */ if (u.pid !== 'me') { u.ovArm = a[c.ovArm] || 0; u.ovN = a[c.ovN] || 0; } // your own Q is shown at once and kept by your page
     if (!all) return; for (const k of ['rush', 'zip', 'aura']) a[c[k]] > 0 ? u.buffs[k] = a[c[k]] : delete u.buffs[k]; u.recall = a[c.recall]; if (!(a[c.tp] > 0)) u.port = null; else if (u.port) u.port.t = Math.max(u.port.t, .01); else u.port = { t: a[c.tp], to: {}, x: u.x, y: u.y }; u.st = a[c.st]; u.stT = a[c.stT]; u.force = a[c.force]; }
   function other(u, a) { dress(u, a, true); Object.assign(u, { lx: a[c.lx], ly: a[c.ly], stun: a[c.stun], up: a[c.up], slow: a[c.slow], slowBy: a[c.slowBy], root: a[c.root], atk: a[c.atk], moving: !!a[c.moving], z: a[c.z], fx: a[c.fx], fy: a[c.fy] }); u.wind = a[c.windD] ? { t: a[c.windT], d: a[c.windD] } : null; u.cast = a[c.castD] ? { t: a[c.castT], d: a[c.castD], big: !!a[c.castBig] } : null; u.dash = a[c.dash] ? { dx: a[c.dashX], dy: a[c.dashY] } : null; u.sweep = a[c.swD] ? { a0: a[c.swA], dir: a[c.swS], t: a[c.swT], d: a[c.swD] } : null; u.eUp = a[c.euD] ? { a0: a[c.euA], dir: a[c.euS], t: a[c.euT], d: a[c.euD] } : null; u.wUp = a[c.wuD] ? { x: a[c.x] + Math.cos(a[c.wuA]) * 700, y: a[c.y] + Math.sin(a[c.wuA]) * 700, t: a[c.wuT], d: a[c.wuD] } : null; u.lase = !!a[c.lase]; hold(u, a); }
-  function hold(u, a) { const own = u === M.me; /* the time left is only for himself: it would tell the other one whether he sees them */ u.lk = byId.get(a[c.lk]) || null; u.ext = a[c.ext] || 0; u.lkG = own ? mine[p.lkG] : u.lk ? 1 : 0; u.lkA = own ? mine[p.lkA] : 0; if (u.lk) u.lkS = { x: u.lk.x, y: u.lk.y }; }
+
+  function hold(u, a) {
+    const own = u === M.me;
+    /* the time left is only for himself: it would tell the other one whether he sees them */
+    u.lk = byId.get(a[c.lk]) || null;
+    u.ext = a[c.ext] || 0;
+    u.lkG = own ? mine[p.lkG] : u.lk ? 1 : 0;
+    u.lkA = own ? mine[p.lkA] : 0;
+    if (u.lk) u.lkS = { x: u.lk.x, y: u.lk.y };
+  }
 
   function fixMe(a, T, ack, ackT) { const u = M.me, at0 = anchor.get(ack); Object.assign(u, { gold: mine[p.gold], xp: mine[p.xp], pts: mine[p.pts], haste: mine[p.haste], ad: mine[p.ad], ms: mine[p.ms], armor: mine[p.armor], streak: mine[p.streak], respawn: mine[p.respawn], free: !!mine[p.free], god: !!mine[p.god], lock: !!mine[p.lock], qbuf: mine[p.qbuf], eS: mine[p.eS] }); { const sp = Net.spOf(mine[p.sp]); if (sp) u.spells = sp; } u.rank.q = mine[p.rq]; u.rank.w = mine[p.rw]; u.rank.e = mine[p.re]; u.rank.r = mine[p.rr]; u.steal = 0;
     const was = u.dead; let at = at0 == null ? null : at0 + (T - ackT); if (at != null && at > n) { for (let i = 0; i < 30 && n < at; i++) for (const e of M.tick()) late.push({ e, at: 0 }); } if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
@@ -64,29 +170,211 @@ function Match(go, settings, send) {
     if (u.lk || a[c.lk] || h.lk) { const id = u.lk ? u.lk.id : 0; if (id === a[c.lk]) { odd.lk = 0; if (h.lk === id) { const e = a[c.ext] - h.ext; if (Math.abs(e) > .5) { u.ext = Math.max(0, u.ext + e); for (let i = at; i <= n; i++) { const o = hist.get(i); if (o) o.ext += e; } } } } else if (h.lk === a[c.lk]) odd.lk = 0; /* over there it is still a moment ago */ else if (quiet && (odd.lk = (odd.lk || 0) + 1) >= 5) { odd.lk = 0; hold(u, a); } }
     if (quiet) { if (u.cast && !a[c.castD] && age < 60 && u.cast.t - age * TICK > .05) u.cast = null; /* it may start a step or two later over there */ if (u.wind && !a[c.windD] && n - touch > 2 && at > touch) u.wind = null; u.qT = left(mine[p.qT]); u.qG = left(mine[p.qG]); u.forceT = mine[p.forceT]; } }
 
-  M.bin = data => { const r = new Reader(data), t = now(); r.u8(); const T = r.u32(), ack = r.u32(), ackT = r.u32(), cn = r.u8(), here = new Set(); let mineRaw = null; M.stats.snaps++; M.stats.bytes = (M.stats.bytes || 0) + data.byteLength;
+  M.bin = data => {
+    const r = new Reader(data);
+    const t = now();
+    r.u8();
+    const T = r.u32();
+    const ack = r.u32();
+    const ackT = r.u32();
+    const cn = r.u8();
+    const here = new Set();
+    let mineRaw = null;
+    M.stats.snaps++;
+    M.stats.bytes = (M.stats.bytes || 0) + data.byteLength;
     /* how far behind to draw: one picture, plus whatever the line wobbles */
-    const o = T - t / MS * M.rate; if (clock == null || Math.abs(o - clock) > 60) { clock = o; rt = T - 3 * Math.max(1, M.rate); jit = 0; } const e = o - clock; clock += e * (e > 0 ? .25 : .02); jit += (Math.abs(e) - jit) * .05; newest = T;
+    const o = T - (t / MS) * M.rate;
+    if (clock == null || Math.abs(o - clock) > 60) {
+      clock = o;
+      rt = T - 3 * Math.max(1, M.rate);
+      jit = 0;
+    }
+    const e = o - clock;
+    clock += e * (e > 0 ? .25 : .02);
+    jit += (Math.abs(e) - jit) * .05;
+    newest = T;
     for (let i = 0; i < cn; i++) { const id = r.u16(), a = r.delta(raw.get(id) || raw.set(id, blank(C.length)).get(id)), u = byId.get(id); here.add(id); if (!u) continue; if (id === go.you) mineRaw = a; else { other(u, a); push(u, T, a[c.x], a[c.y]); } } r.delta(mine); if (M.me && mineRaw) { if (!M.ready) { M.ready = true; M.me.x = M.me.px = mineRaw[c.x]; M.me.y = M.me.py = mineRaw[c.y]; } fixMe(mineRaw, T, ack, ackT); }
     const sn = r.u8(); for (let i = 0; i < sn; i++) { const id = r.u32(), x = r.i16() / S, y = r.i16() / S, s = shots.get(id); if (s) put(s.buf, T, x, y); }
     if (r.u8()) { const un = r.u16(); for (let i = 0; i < un; i++) { const id = r.u16(), x = r.i16() / S, y = r.i16() / S, hp = r.u16() / 65535, fx = r.i8() / 127, fy = r.i8() / 127, f = r.u8(), wd = r.u8(), u = byId.get(id); here.add(id); if (!u) continue; const h = hp * u.max; if (h < u.hp - .5) u.hit = 0; u.hp = h; const dead = !!(f & 1); if (dead && !u.dead) u.hit = 0; u.dead = dead; u.fx = fx; u.fy = fy; u.stun = f & 2 ? 1 : 0; u.slow = f & 4 ? 1 : 0; u.slowBy = 0; u.root = f & 8 ? 1 : 0; u.burn = f & 16 ? { left: 1 } : null; if (u.camp) u.camp.foe = f & 32 ? 1 : null; u.marks = f & 64 ? { n: 1, left: 1 } : null; u.wind = wd ? { t: wd / 255, d: 1 } : null; push(u, T, x, y); }
       w.units = w.units.filter(u => u.kind === 'building' || u.kind === 'champ' || here.has(u.id) || (byId.delete(u.id), buf.delete(u.id), false)); }
-    w.units = w.units.filter(u => u.kind !== 'champ' || here.has(u.id) || u === M.me || (u.fresh = 1, false)); w.champs = w.units.filter(u => u.kind === 'champ');
-    const bn = r.u8(); for (let i = 0; i < bn; i++) { const u = byId.get(r.u16()), hp = r.u16() / 65535 * u.max, g = !!r.u8(), tg = r.u16(), bk = r.f32(); if (hp < u.hp - .5) u.hit = 0; u.hp = hp; if (g !== !!u.gone) { u.gone = g; w.stamp(u, g ? 0 : 1); } u.tgt = tg ? byId.get(tg) || null : null; u.back = bk; } };
-  const put = (b, T, x, y) => { b.push({ T, x, y }); if (b.length > 40) b.shift(); }, push = (u, T, x, y) => { const b = buf.get(u.id); if (!b) return; if (u.fresh) { u.fresh = 0; b.length = 0; u.x = u.px = x; u.y = u.py = y; } put(b, T, x, y); };
-  function at(b, T) { if (!b.length) return null; let i = b.length - 1; while (i > 0 && b[i].T > T) i--; const a = b[i], z = b[i + 1]; if (!z || T <= a.T) { const q = b[i - 1], k = Math.min(3, T - a.T); if (!z && q && k > 0 && Math.hypot(a.x - q.x, a.y - q.y) < 30 * (a.T - q.T)) { const f = k / (a.T - q.T); return { x: a.x + (a.x - q.x) * f, y: a.y + (a.y - q.y) * f }; } return a; } if (Math.hypot(z.x - a.x, z.y - a.y) > 60 * (z.T - a.T)) return T - a.T > (z.T - a.T) / 2 ? z : a; const k = (T - a.T) / (z.T - a.T); return { x: a.x + (z.x - a.x) * k, y: a.y + (z.y - a.y) * k }; }
+    w.units = w.units.filter(u => u.kind !== 'champ' || here.has(u.id) || u === M.me || ((u.fresh = 1), false));
+    w.champs = w.units.filter(u => u.kind === 'champ');
+
+    const bn = r.u8();
+    for (let i = 0; i < bn; i++) {
+      const u = byId.get(r.u16());
+      const hp = (r.u16() / 65535) * u.max;
+      const g = !!r.u8();
+      const tg = r.u16();
+      const bk = r.f32();
+      if (hp < u.hp - .5) u.hit = 0;
+      u.hp = hp;
+      if (g !== !!u.gone) {
+        u.gone = g;
+        w.stamp(u, g ? 0 : 1);
+      }
+      u.tgt = tg ? byId.get(tg) || null : null;
+      u.back = bk;
+    }
+  };
+
+  const put = (b, T, x, y) => {
+    b.push({ T, x, y });
+    if (b.length > 40) b.shift();
+  };
+  const push = (u, T, x, y) => {
+    const b = buf.get(u.id);
+    if (!b) return;
+    if (u.fresh) {
+      u.fresh = 0;
+      b.length = 0;
+      u.x = u.px = x;
+      u.y = u.py = y;
+    }
+    put(b, T, x, y);
+  };
+
+  function at(b, T) {
+    if (!b.length) return null;
+    let i = b.length - 1;
+    while (i > 0 && b[i].T > T) i--;
+    const a = b[i];
+    const z = b[i + 1];
+    if (!z || T <= a.T) {
+      const q = b[i - 1];
+      const k = Math.min(3, T - a.T);
+      if (!z && q && k > 0 && Math.hypot(a.x - q.x, a.y - q.y) < 30 * (a.T - q.T)) {
+        const f = k / (a.T - q.T);
+        return { x: a.x + (a.x - q.x) * f, y: a.y + (a.y - q.y) * f };
+      }
+      return a;
+    }
+    if (Math.hypot(z.x - a.x, z.y - a.y) > 60 * (z.T - a.T)) return T - a.T > (z.T - a.T) / 2 ? z : a;
+    const k = (T - a.T) / (z.T - a.T);
+    return { x: a.x + (z.x - a.x) * k, y: a.y + (z.y - a.y) * k };
+  }
   /* ---------- once per drawn frame: place everyone else, ease out small corrections ---------- */
-  M.frame = dt => { if (clock == null) return []; const back = clamp(1.6 + jit * 2.5, 1.6, 14) * Math.max(1, M.rate), run = dt / TICK * M.rate, want = now() / MS * M.rate + clock - back, e = want - rt - run; rt += run + (Math.abs(e) > 25 ? e : clamp(e * .08, -.5, .5)); M.stats.delay = back * MS; M.stats.jit = jit * MS;
-    for (const u of w.units) if (u !== M.me && u.kind !== 'building') { const b = buf.get(u.id), q = b && at(b, rt); if (q) { u.x = u.px = q.x; u.y = u.py = q.y; } } for (const s of w.rshots) { const q = at(s.buf, rt); if (q) { s.x = q.x; s.y = q.y; } }
-    const k = Math.exp(-dt / .07); M.off.x *= k; M.off.y *= k; const out = [], keep = []; for (const q of late) (q.at <= rt ? out : keep).push(q); late.length = 0; late.push(...keep); return out.map(q => q.e); };
-  M.byId = byId; M.settings = settings; return M; }
+  M.frame = dt => {
+    if (clock == null) return [];
+    const back = clamp(1.6 + jit * 2.5, 1.6, 14) * Math.max(1, M.rate);
+    const run = (dt / TICK) * M.rate;
+    const want = (now() / MS) * M.rate + clock - back;
+    const e = want - rt - run;
+    rt += run + (Math.abs(e) > 25 ? e : clamp(e * .08, -.5, .5));
+    M.stats.delay = back * MS;
+    M.stats.jit = jit * MS;
+
+    for (const u of w.units) {
+      if (u !== M.me && u.kind !== 'building') {
+        const b = buf.get(u.id);
+        const q = b && at(b, rt);
+        if (q) {
+          u.x = u.px = q.x;
+          u.y = u.py = q.y;
+        }
+      }
+    }
+    for (const s of w.rshots) {
+      const q = at(s.buf, rt);
+      if (q) {
+        s.x = q.x;
+        s.y = q.y;
+      }
+    }
+
+    const k = Math.exp(-dt / .07);
+    M.off.x *= k;
+    M.off.y *= k;
+    const out = [];
+    const keep = [];
+    for (const q of late) (q.at <= rt ? out : keep).push(q);
+    late.length = 0;
+    late.push(...keep);
+    return out.map(q => q.e);
+  };
+
+  M.byId = byId;
+  M.settings = settings;
+  return M;
+}
 
 /* ---------- the line to the server ---------- */
-function connect(url, hello, on) { let ws, shut = false, tries = 0, token = '', code = hello.code || '', beat, seen = 0; const L = { hello, rtt: 0, open: false, send: m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }, close() { shut = true; clearInterval(beat); ws && ws.close(); } };
-  const dial = () => { ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; ws.onopen = () => { tries = 0; seen = now(); L.open = true; L.send({ k: 'join', ...hello, code, token }); on.line(true); };
-    ws.onmessage = e => { seen = now(); if (typeof e.data !== 'string') return on.bin(e.data); const m = JSON.parse(e.data); if (m.k === 'pong') { const r = now() - m.p; L.rtt = L.rtt ? L.rtt + (r - L.rtt) * .2 : r; return; } if (m.k === 'in') { token = m.token; code = m.code; } if (m.k === 'bad' && m.gone) shut = true; on.msg(m); };
-    ws.onclose = e => { L.open = false; if (shut || e.code === 4001) return on.line(false, true); on.line(false); if (++tries > 20) return on.line(false, true); setTimeout(dial, Math.min(3000, 200 * tries)); }; ws.onerror = () => {}; };
-  dial(); beat = setInterval(() => { L.send({ p: now(), ms: Math.round(L.rtt) }); if (L.open && now() - seen > 5000) { seen = now(); ws.close(); } }, 400); L.setToken = t => { token = t; }; return L; }
+function connect(url, hello, on) {
+  let ws;
+  let shut = false;
+  let tries = 0;
+  let token = '';
+  let code = hello.code || '';
+  let beat;
+  let seen = 0;
+  const L = {
+    hello,
+    rtt: 0,
+    open: false,
+    send: m => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify(m));
+    },
+    close() {
+      shut = true;
+      clearInterval(beat);
+      if (ws) {
+        ws.close();
+      }
+    }
+  };
+
+  const dial = () => {
+    ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      tries = 0;
+      seen = now();
+      L.open = true;
+      L.send({ k: 'join', ...hello, code, token });
+      on.line(true);
+    };
+
+    ws.onmessage = e => {
+      seen = now();
+      if (typeof e.data !== 'string') return on.bin(e.data);
+      const m = JSON.parse(e.data);
+      if (m.k === 'pong') {
+        const r = now() - m.p;
+        L.rtt = L.rtt ? L.rtt + (r - L.rtt) * .2 : r;
+        return;
+      }
+      if (m.k === 'in') {
+        token = m.token;
+        code = m.code;
+      }
+      if (m.k === 'bad' && m.gone) shut = true;
+      on.msg(m);
+    };
+
+    ws.onclose = e => {
+      L.open = false;
+      if (shut || e.code === 4001) return on.line(false, true);
+      on.line(false);
+      if (++tries > 20) return on.line(false, true);
+      setTimeout(dial, Math.min(3000, 200 * tries));
+    };
+    ws.onerror = () => {};
+  };
+
+  dial();
+  beat = setInterval(() => {
+    L.send({ p: now(), ms: Math.round(L.rtt) });
+    if (L.open && now() - seen > 5000) {
+      seen = now();
+      ws.close();
+    }
+  }, 400);
+  L.setToken = t => {
+    token = t;
+  };
+  return L;
+}
+
 root.Online = { Match, connect };
 if (typeof module !== 'undefined') module.exports = root.Online;
 })(typeof window !== 'undefined' ? window : globalThis);
