@@ -13,7 +13,7 @@ const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v
 
 /* ---------- the look of the city, kept in this browser ---------- */
 /* time of day, picked by each player for themselves (Settings, or N in a match). Day is warm late afternoon light like Cameron's overpass picture: haze is the fog and sky, light multiplies everything */
-const MOODS = { Day: { time: 0, tint: 0, fog: .32, sat: 1.06, lamps: .45, smog: .9, haze: '#dccab0', light: '#fff3e4' }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1 } };
+const MOODS = { Day: { time: 0, tint: 0, fog: .32, sat: 1, lamps: .45, smog: .9, haze: '#d4ccc4', light: '#fffaf6' }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1 } };
 const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...MOODS.Day, ...(kept.mood && Object.values(MOODS).some(q => q.time === kept.mood.time) ? kept.mood : {}) }, cut: kept.cutaway !== false }; /* an old saved mood (Dusk, Evening) starts as Day */
 const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut }); } catch {} };
 const setMood = n => { const m = look.mood; delete m.haze; delete m.light; Object.assign(m, MOODS[n]); keep(); }, moodName = () => (Object.entries(MOODS).find(([, q]) => q.time === look.mood.time) || ['Day'])[0];
@@ -120,12 +120,14 @@ const fx = (group, list) => { for (const [id, name, def, min, max, step, unit] o
 let fxVer = 0; const fxSave = () => { fxVer++; try { localStorage.mobaFX = JSON.stringify(fxv); } catch {} };
 window.FX = { list: FXL, get: F, was: id => FXD[id], changed: () => ({ ...fxv }), set(id, v) { if (v == null || v === FXD[id]) delete fxv[id]; else fxv[id] = v; fxSave(); }, all(d) { for (const k of Object.keys(fxv)) delete fxv[k]; for (const k in d || {}) if (k in FXD) fxv[k] = d[k]; fxSave(); } };
 /* the houses' look (city.js): a colour for each district, roofs, the outline round each block. Changing one builds the city again (see cityFx in frame) */
-const CL0 = City.LOOK; fx('City', [['city.cHarbor', 'House color by the harbor', CL0.cHarbor, 0, 0, 0, 'color'], ['city.cMiddle', 'House color in the middle', CL0.cMiddle, 0, 0, 0, 'color'], ['city.cCity', 'House color in the city', CL0.cCity, 0, 0, 0, 'color'],
-  ['city.roof', 'Roof brightness', CL0.roof, .3, 1.5, .01, ' x'], ['city.vary', 'How much houses in a block differ', CL0.vary, 0, .4, .01, ' x'], ['city.blockVary', 'How much blocks differ from each other', CL0.blockVary, 0, .6, .01, ' x'], ['city.edges', 'Edge lines on each house', CL0.edges, 0, 1, .01, ' x'],
-  ['city.line', 'Outline round each block (0 = off)', CL0.line, 0, 1, 1, ''], ['city.cLine', 'Outline color', CL0.cLine, 0, 0, 0, 'color'], ['city.lineW', 'Outline width', CL0.lineW, 1, 40, .5, ' units']]);
+const CL0 = City.LOOK; fx('City', [['city.mask', 'Keep every color inside the teardrop (0 = off)', CL0.mask, 0, 1, 1, ''], ['city.hue', 'Teardrop point hue', CL0.hue, 0, 360, 1, ' degrees'], ['city.reach', 'How far the point reaches (saturation)', CL0.reach, 0, .35, .005, ''], ['city.round', 'Size of the round end', CL0.round, 0, .2, .005, ''],
+  ['city.flat', 'How flat (less light and shadow)', CL0.flat, 0, 1, .01, ' x'], ['city.value', 'Value contrast (1 = as made)', CL0.value, 0, 1.5, .01, ' x'],
+  ['city.cHarbor', 'House color by the harbor', CL0.cHarbor, 0, 0, 0, 'color'], ['city.cMiddle', 'House color in the middle', CL0.cMiddle, 0, 0, 0, 'color'], ['city.cCity', 'House color in the city', CL0.cCity, 0, 0, 0, 'color'],
+  ['city.roof', 'Roof brightness', CL0.roof, .3, 1.5, .01, ' x'], ['city.vary', 'How much houses in a block differ', CL0.vary, 0, .4, .01, ' x'], ['city.blockVary', 'How much blocks differ from each other', CL0.blockVary, 0, .6, .01, ' x'],
+  ['city.line', 'Line where the street meets the buildings (0 = off)', CL0.line, 0, 1, 1, ''], ['city.cLine', 'That line\'s color', CL0.cLine, 0, 0, 0, 'color'], ['city.lineW', 'That line\'s width', CL0.lineW, 1, 40, .5, ' units']]);
 const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)])); let cityFx = 0;
 /* the smog (brush): solid low poly puffs drawn by smog() in gfx.js, read every picture */
-fx('Smog', [['smog.col', 'Smog color', '#e1e2e8', 0, 0, 0, 'color'], ['smog.solid', 'How solid', .75, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x']]);
+fx('Smog', [['smog.col', 'Smog color', '#ddd6ce', 0, 0, 0, 'color'], ['smog.solid', 'How solid', .75, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x']]);
 const smogLook = () => { const L = R.smogLook; if (!L) return; const c = parseInt(String(F('smog.col')).replace('#', ''), 16) || 0xe1e2e8; L.col.value.set((c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255); L.solid.value = F('smog.solid'); L.size.value = F('smog.size'); };
 /* a water jet's settings, the same list for each jet: p is its name (q for Snorkel's Q, r for her sniper shot), d its start values */
 const jetFx = (p, title, d) => { const c = (k, name) => [p + '.' + k, name, d[k], 0, 0, 0, 'color'], n = (k, name, min, max, step, unit) => [p + '.' + k, name, d[k], min, max, step, unit];
