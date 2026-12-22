@@ -25,6 +25,7 @@ ${GLSL.NOISE}${GLSL.SHAPES}
 /* how much of a pixel a strip covers */
 float drawnEdge(vec3 e) { float px = max(1e-4, fwidth(e.x)); return clamp(min(e.y - e.x, e.x + e.z) / px + 0.5, 0.0, 1.0) * min(1.0, (e.y + e.z) / px); }
 `;
-/* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers */
-const material = ({ paint, inks, nums }, base) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + paint, side: THREE.DoubleSide, ...base, uniforms: { uFlat: { value: 1 }, ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])), ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }])) } });
+/* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers, pics: black and white pictures of strokes, by address */
+const pic = src => { const t = new THREE.TextureLoader().load(src); t.anisotropy = 4; return t; };
+const material = ({ paint, inks, nums, pics = {} }, base) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + paint, side: THREE.DoubleSide, ...base, uniforms: { uFlat: { value: 1 }, ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])), ...Object.fromEntries(Object.entries(pics).map(([k, src]) => [k, { value: pic(src) }])), ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }])) } });
 export default { dice, path, sheet, material };

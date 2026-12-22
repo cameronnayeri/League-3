@@ -382,3 +382,7 @@ Drawing only. The rules are unchanged: 0.35 s charge (`servowc`), release (`serv
 ## Cleaned up (2026-12-21)
 
 Only what was picked is left: the refined model with painted shading, recoil B, and the ground reticle. Models A and B, recoils A, C and B snap, and the other lock-on looks are gone (they are in git before `8154fb1`). His effects are in `public/fx/servo.js`.
+
+### R in motion, a study (2026-12-22)
+
+`public/fx/servo-shot.js`, only in the Workshop. His real shots, from the rules' own event: 850 long, 30 wide (`wide` in the event is half of it). Up to 18 ms Pulse and Breakup are the same picture. Pulse: steady until 52 ms, the white snaps thin, then the cyan closes in six steps from the muzzle to the end, three glints. Breakup: strokes inside run at their own speeds, from about 48 ms white and cyan tear into streaks that run forward and thin out. All gone by 150 ms, the next shot at top speed comes at 400 ms. Q during R keeps its live look.

@@ -5,8 +5,9 @@
    x runs from the muzzle to the end, y across, in game units. Each piece has a seed and a place on the beam, so later its life can be played and each shot can differ a little */
 window.ServoRay = (() => {
 const LOOK0 = { core: 1, body: 1, shards: 1, long: 1, torn: 1, dark: 1, bloom: 1, seed: 1 }; // the Workshop's controls, 1 is the usual look
-/* what the Workshop has set. on: shown, deg: which way he fires, bloom, light and real (what really hurts): switches, bare: nothing but Servo on a dark ground */
-const STUDY = { on: false, id: null, deg: 0, bloom: true, light: true, real: false, bare: false, look: { ...LOOK0 } };
+/* what the Workshop has set. on: shown, deg: which way he fires, bloom, light and real (what really hurts): switches, bare: nothing but Servo on a dark ground.
+   motion: the moving look for his real shots (fx/servo-shot.js), '' is the live one, 'pulse' or 'breakup'. shot: the last one, for the marks on the street. hold: for checking only, a shot stands still at this many seconds */
+const STUDY = { on: false, id: null, deg: 0, bloom: true, light: true, real: false, bare: false, motion: '', shot: null, hold: null, look: { ...LOOK0 } };
 const DARK = 0, SHEATH = 1, PLATE = 2, SHARD = 3, BODY = 4, CORE = 5, LINE = 6, HALO = 7, RAIL = 8, FLASH = 9;
 
 /* S: strips.js, L: how long the beam is, half: half the width that really hurts, look: LOOK0's numbers, rails: show that width */

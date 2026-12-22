@@ -137,7 +137,7 @@ window.Show = c => {
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
     ['kickIn', 'Recoil, share that folds the elbow', 0, .8, .01], ['kickRise', 'Recoil, seconds to full kick (0 is a push)', 0, .1, .005], ['kickHold', 'Recoil, seconds held back', 0, .1, .005], ['kickMax', 'Recoil, most it can pile up', 20, 90, 1],
     ['aimRate', 'Head, top turn speed on a target (degrees a second)', 120, 1500, 10], ['retain', 'Head, seconds it keeps aiming after a target is gone', 0, 1.5, .05]];
-  let script = null;
+  let script = null; const MOVER = 'R: two enemies, while moving';
   const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
   function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
   /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
@@ -173,6 +173,7 @@ window.Show = c => {
         'R: from no emitters up to six': () => { scene(0); sit(400, 0); return [[.2, go], [.5, () => hit(dummy)]]; },
         'R: at six, keep firing': () => { scene(6); sit(400, 0); return [[.2, go], [.6, () => hit(dummy)]]; },
         'R: through a line of enemies': () => { scene(6); sit(330, 0); line(); return [[.2, go], [.6, () => hit(dummy)]]; },
+        [MOVER]: () => { scene(6); sit(400, 0); champ('Behind', 160, 0, 'smokey'); const L = [[.2, go]]; for (let i = 0; i < 6; i++) L.push([.56 + i * .4, () => hit(dummy)], [.66 + i * .4, () => at(0, i % 4 < 2 ? 90 : -90)]); return L; },
         'R: orb walking': () => { scene(6); sit(0, 0); stand(420, 0); const L = [[.2, go], [.5, () => hit(dummy)]]; for (let i = 0; i < 13; i++) L.push([.85 + i * .4, () => at(30 + 50 * Math.sin(i), i % 4 < 2 ? 130 : -130)], [.85 + i * .4 + .21, () => hit(dummy)]); return L; },
         'R: attack, then Q at once': () => { scene(6); sit(380, 0); let n0 = -1; const q = t => [[t, () => { n0 = fired(); }], [[() => n0 !== -1 && n0 !== -2 && fired() !== n0], () => { n0 = -2; cast('q'); }]]; return [[.2, go], [.5, () => hit(dummy)], ...q(1.4), [2.6, () => { fresh(); }], ...q(2.7), [4, () => { fresh(); }], ...q(4.1)]; },
         'R: very close, firing down': () => { scene(6); sit(95, 10); line(); return [[.2, go], [.6, () => hit(dummy)]]; },
@@ -232,8 +233,12 @@ window.Show = c => {
       seg([[0, 'Right'], [35, 'Up right'], [90, 'Up'], [180, 'Left'], [215, 'Down left'], [270, 'Down']], () => S.deg, v => { S.deg = v; }), set('bloom', 'Bloom'), set('light', 'Light on the street'), set('real', 'What really hurts'), set('bare', 'Dark background'),
       num('core', 'Core width', .3, 2, .05), num('body', 'Beam width', .6, 2, .05), num('shards', 'Shards, how strong', 0, 1.8, .05), num('long', 'Shards, how long', .4, 1.8, .05), num('torn', 'Torn edges', 0, 2, .05), num('dark', 'Dark shapes', 0, 1.5, .05), num('bloom', 'Bloom strength', 0, 2.5, .05), num('seed', 'Seed', 1, 40, 1),
       kit.btn('Back to the usual look', () => { Object.assign(S.look, ServoRay.LOOK0); drawServo(); })]; }
-  /* what really hurts, on the street: the strip from the rules, and a ring round everyone it touches */
-  function mark(pen) { const S = ServoRay.STUDY, u = c.me; if (!S.on || !S.real || u.key !== 'servo') return; const K = u.def.kit, a = S.deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = K.rLen, h = K.rLine / 2, [x, y] = c.spot(), q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
+  /* the same R in motion, on his real shots (fx/servo-shot.js). Two ways for the light to go out */
+  function moving() { const S = ServoRay.STUDY; return [el('h3', '', 'R, new look in motion (study)'), el('p', '', 'Your real shots in here with a new look. The match does not use it yet.'),
+    seg([['', 'Live look'], ['pulse', 'Pulse'], ['breakup', 'Breakup']], () => S.on ? '' : S.motion, v => { S.motion = v; S.on = false; drawServo(); }), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => S.real ? 1 : 0, v => { S.real = !!v; }),
+    ...[MOVER, 'R: through a line of enemies', 'R: orb walking', 'R: very close, firing down'].map(n => kit.btn(n, () => run(n)))]; }
+  /* what really hurts, on the street: the strip from the rules, and a ring round everyone it touches. In motion: the last shot's own strip, a moment longer than its light */
+  function mark(pen) { const S = ServoRay.STUDY, u = c.me, f = S.on ? null : S.motion && S.shot; if (!S.real || u.key !== 'servo' || !S.on && !(f && c.now() - f.t < .25)) return; const K = u.def.kit, a = S.deg * Math.PI / 180, dx = f ? f.dx : Math.cos(a), dy = f ? f.dy : Math.sin(a), n = f ? f.n : K.rLen, h = f ? f.half : K.rLine / 2, [x, y] = f ? [f.x, f.y] : c.spot(), q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
     pen.poly([q(0, h), q(n, h), q(n, -h), q(0, -h)]); pen.fill('#ffb020', .35); pen.st('#ffb020', 2);
     for (const t of c.w.champs) if (t.team !== u.team && !t.dead) { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > 0 && on <= n + t.r && off < h + t.r) { pen.circ(t.x, t.y, t.r, 40); pen.st('#ffb020', 3); } } }
   let tarOpen = false;
@@ -249,7 +254,7 @@ window.Show = c => {
       el('p', 'mut', 'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'),
       kit.btn('Set it up, or start again', () => { hand(true); practise(); }), seg([[1, 'Cooldowns nearly gone'], [0, 'Usual cooldowns']], () => quickCd, v => { quickCd = +v; c.ask({ k: 'pt', a: 'free', v: !!quickCd }); }),
       ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
-      ...study(),
+      ...moving(), ...study(),
       ...rPart(),
       el('h3', '', 'Testing'),
       kit.btn('Test layout', layout),

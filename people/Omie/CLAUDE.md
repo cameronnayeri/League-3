@@ -42,7 +42,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-The speed fixes are in main (pull request 7) and Servo goes on. Servo's W (Meltdown), E (Paddle), Q that keeps his emitters, and R (Convergence) are done and waiting for Omie's review: people/Omie/designs/servo.md. R's rules are fine for now, its look is being made again: a still study in the Workshop waits for Omie (public/fx/servo-ray.js). Then: its movement, its impacts, Q in R in the same style. Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
+The speed fixes are in main (pull request 7) and Servo goes on. Servo's W (Meltdown), E (Paddle), Q that keeps his emitters, and R (Convergence) are done and waiting for Omie's review: people/Omie/designs/servo.md. R's rules are fine for now, its look is being made again: a still study (public/fx/servo-ray.js) and the same look in motion on his real shots, Pulse or Breakup (public/fx/servo-shot.js), wait for Omie in the Workshop. The match still shows the old one. Then: its impacts, Q in R in the same style. Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
 
 The renderer plan, people/Omie/RENDERER.md, is approved. Phase 1, ground surfaces, is approved. Phase 2, street reflections, and phase 3, lights from effects (all in people/Omie/GROUND.md), are done. Cameron's work came in through main on 2026-12-21. The clean up is done and in main (pull request 6).
 
@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo's R, new look in motion, only in the Workshop: his real shots with a beam as wide as what hurts, and two ways for the light to go out, Pulse and Breakup. Drawings from strips.js can use a black and white picture of ink strokes now (pics)
 - 2026-12-22: The button Show it for the new look of Servo's R works now
 - 2026-12-22: A new look for Servo's R to judge in the Workshop, R, new look (study): one drawn shot standing still, exactly as wide as what hurts. The match still shows the old one. New for every champion: drawn shapes with crisp edges and real darks (public/strips.js, VX.drawing in vfx.js), in the same pass and glow as before
 - 2026-12-22: Servo's R is new, Convergence: 6 s of lasers that go on through everyone on the line, 850 far, while he drives and does everything else. His barrel opens. Three looks and two colours to compare in the Workshop, under R
