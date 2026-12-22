@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Clobber's E push is 500 up close and 160 at the tip (Cameron's numbers)
 - 2026-12-22: Clobber's E push eases out: starts fast and slows to a stop (`ease` on a knock in the engine, slider E push speed). Fast knocks move in steps of 30 so they stop right at a wall
 - 2026-12-22: Haymaker card says it pushes further up close
 - 2026-12-22: Clobber's E pushes further the closer the enemy is: 420 point blank down to 220 at the tip (was 260 flat). Sliders E push up close and E push at the tip
