@@ -122,6 +122,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Ike's 3 hit passive and backstab are marks on the street round the target now (`footSigns()` in `public/fx/blades.js`): one slash per hit, silver until the third turns them red, and a mark on their back that grows until the backstab is ready. Three looks to choose from: Effects, Ike: marks on the target, Look. The pips and the yellow arc are gone
+- 2026-12-22: Ike's cuts are thicker and solid, with fewer stars, splinters and hairs
+- 2026-12-22: Dash dust: fewer wedges, every one points straight back, and dust from a dash up or down the picture is a heap seen from behind instead of a curl seen from the side
 - 2026-12-22: Ike's invisibility is real now: nothing shows him to the other team while he charges Q past 0.8 s, not a tower, not a fresh attack, and not the testing arena, where the fog is off for everyone (that is why opponents still saw him). `test/ike-online.js` looks from an opponent's screen
 - 2026-12-22: Clobber's uppercut (Q) leaves nothing on the street any more: no crack, crater, rocks or dust
 - 2026-12-22: Clobber's Q is heavier: thick solid orange swipes in place of the thin streaks (`swipe()` in `cracks.js`, in the library), solid bursts and chunks on a hit, and the uppercut breaks the street with code made cracks as far as it hits, with a clean crater. The old crater picture comes back with New cracks on 0. His E punch has the same swipe. Settings in Effects under Clobber: Q uppercut cracks, and fist streaks and dash dust
