@@ -250,7 +250,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **Motion** (`servo.js`). `step` takes one `act`: `drawPose` for W, `swingPose` for E. `carry` makes every change smooth: the arm goes on from where it is, at the speed it has.
 - W: he rises up like something surveying the street: upper arm up, elbow opened, the head far above its usual place and drawn in over the chassis, the hull up on its springs. He stays tall and reaches out as the spot runs away. The wrist aims by itself (`aimWrist`), whatever shoulder and elbow are still doing, so the barrel's line is exactly on the spot, and within 4 degrees while he drives fast. `wHigh`, `wOut0`, `wOut1`, `wUp0`, `wUp1` and `wRise` in `ANIM` set the pose.
-- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
+- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits. While it can hurt the head is 7% bigger (`eSwell`), its front still exactly on the reach.
 
 **Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
 
@@ -395,6 +395,21 @@ In `public/fx/servo-shot.js`, only in the Workshop. Hybrid: strokes run inside l
 
 `eReach` is the only number: 440, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends. Timing is unchanged.
 
-### W: hot metal (2026-12-22)
+### W: the cutting laser (2026-12-22)
 
-The beam and the spot where it bites are drawings in `public/fx/servo-heat.js`, the street is `tar.js` with `warm` 1: white, orange along the cut, red in the cracks, black after about a second (`cool`), a little red left in the cracks (`resid`). At the end it dries dull, then a dark red line eats it up in the last quarter second. The old look is `Vfx.SV.W.look = 'cyan'` with `warm` 0, kept to compare until Omie chooses.
+One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A thin white filament with a little amber round it, a small glow in the mouth, one white hot point where it bites, drawn out along the way it runs: the brightest thing of the ability. Nothing has a step in brightness except the filament, so nothing looks like a tube. The amber covers a little of what is behind it: light that is only added turns pink on the blue street.
+
+- **The cut** is the tar's (`tar.js`, `cut: 1` for a strip): a narrow seam is white only right behind the laser, orange within 0.2 s, then breaks into pieces, from the start of the cut toward its end. The tar beside it is black with thin glowing cracks from the start, and all of it cools sooner than with the look before. How wide: `seam`. The outline, timing and duration never changed.
+- **Sparks and hot fragments**: `svSparks` in `fx/servo.js`. Every one is worked out from the cast alone (seed, when the laser passed, how long ago), nothing is kept. They fly up and the way it cuts, almost as fast as the laser runs: thrown back they would be left behind in one picture. So everyone sees the same ones, and pause and slow motion hold. How many a second: `Vfx.SV.W.sparkN`.
+- **Light on him**: `svMouth`, short and in front of the lenses. The light where it bites: `cutLight`.
+- The look before is behind `ServoLook` `laser` `'old'`. The cyan look before that is gone.
+- The heat sliders in the Workshop work for both. How wide the cut is shows only for the new one.
+
+## The final look (2026-12-22, waiting for Omie's choice)
+
+Four switches, none depends on another, in the Workshop under How he looks. They are only in your browser (`public/fx/servo-look.js`): `material`, `palette`, `head`, `laser`. What everyone sees is `START` in that file.
+
+- **Material.** `public/metal.js` is the shading, for any model built in code: satin, brushed, polished, gunmetal, graphite, paint, rubber, glass. The light stands in the world, so it slides over him as he turns. No extra pass, no picture of surroundings. A recipe asks for it with `shade: { metal: Gfx.metal.look(...) }`; everything else is drawn as before.
+- **Palettes.** `public/fx/servo-metal.js`: `slotOf` gives every part a slot from its bone and colour key, a palette is one colour and one stuff for each slot. A new palette is one more entry in `PALETTES`, the button appears by itself.
+- **Head.** `ServoRig.body(head)`. The lens ring, the muzzle and all bones are where they were, so aim, effects and E's reach are the same for both.
+- **Hiding.** Effects are painted over the finished picture, so nothing used to hide them. Now the picture drawn for the ink line also gives its depth and whose metal each pixel is, and `VX.by(...)` says whose metal hides the next pieces. Only his own metal hides his effects: beams stay readable on enemies and houses.

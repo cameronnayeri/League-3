@@ -235,7 +235,7 @@ window.Show = c => {
   let eShow = 0; const REACH = 'CHAMPS.servo.kit.eReach';
   function ePart() { const t = Moba.TUNE.get(REACH), get = () => c.w.tuned[REACH] ?? c.w.was(REACH), set = v => c.ask({ k: 'tune', set: { [REACH]: +v } });
     return [el('h3', '', 'E, how far he reaches'), kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)), seg([[260, '260'], [340, '340, the old one'], [440, '440'], [550, '550'], [600, '600']], get, v => { set(v); setTimeout(drawServo, 0); }),
-      seg([[1, 'Show what really hurts'], [0, 'Hide']], () => eShow, v => { eShow = +v; }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('E: ')).map(n => kit.btn(n, () => run(n)))]; }
+      kit.dial('Head bigger while it hits', 0, .2, .01, ' x', () => ServoAnim.ANIM.eSwell, v => { ServoAnim.ANIM.eSwell = v; }, () => ANIM0.eSwell), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => eShow, v => { eShow = +v; }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('E: ')).map(n => kit.btn(n, () => run(n)))]; }
   /* what E can hit, on the street, from the rules: the cone while he winds up, and the line that hurts while the head goes through it. An enemy is hit when that line touches their ring */
   function eMark(pen) { const u = c.me, S = u.eUp || u.sweep; if (!eShow || u.key !== 'servo' || !S) return; const K = u.def.kit, [x, y] = c.spot(), h = K.eArc * Math.PI / 360, R = K.eReach; pen.wedge(x, y, R, S.a0 - h, S.a0 + h, 32); pen.fill('#ffb020', u.sweep ? .28 : .14); pen.st('#ffb020', 3);
     if (u.sweep && S.at != null) pen.line(x, y, x + Math.cos(S.at) * R, y + Math.sin(S.at) * R, '#ff5a2a', 6);
@@ -257,18 +257,21 @@ window.Show = c => {
   function score() { const T = Timeline, step = d => () => { T.hold = Math.min(.3, Math.max(0, (T.hold ?? 0) + d)); drawServo(); };
     return [kit.dial('Hold this moment of the last shot', 0, 300, 1, ' ms', () => Math.round((T.hold ?? 0) * 1000), v => { T.hold = v / 1000; }, () => 0), kit.btn('One picture back', step(-1 / 60)), kit.btn('One picture on', step(1 / 60)), kit.btn('Let it run', () => { T.hold = null; drawServo(); }), kit.btn(layersOpen ? 'Close the layers' : 'Layers of the shot and the impact', () => { layersOpen = !layersOpen; drawServo(); }),
       ...(layersOpen ? [...T.all.values()].filter(t => t.name.startsWith('R')).flatMap(t => [el('p', 'mut', t.name), ...Object.entries(t.layers).map(([k, n]) => seg([[1, n], [0, 'off']], () => t.off[k] ? 0 : 1, v => { t.off[k] = !+v; }))]) : [])]; }
-  /* the same R in motion, on his real shots (fx/servo-shot.js). Two ways for the light to go out */
-  function moving() { const S = ServoRay.STUDY; return [el('h3', '', 'R, new look in motion (study)'), el('p', '', 'Your real shots in here with a new look. The match does not use it yet.'),
-    seg([['', 'Live look'], ['pulse', 'Pulse'], ['breakup', 'Breakup'], ['hybrid', 'Hybrid']], () => S.on ? '' : S.motion, v => { S.motion = v; S.on = false; drawServo(); }), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => S.real ? 1 : 0, v => { S.real = !!v; }),
+  /* which version of him is drawn: one switch each, none depends on another (fx/servo-look.js) */
+  function looks() { const L = window.ServoLook, pick = (k, list) => seg(list, () => L.get(k), v => L.set(k, v)), pal = window.ServoMetal ? Object.entries(ServoMetal.PALETTES).map(([k, q]) => [k, q.name]) : [['gold', 'Gold']];
+    return [el('h3', '', 'How he looks'), el('p', 'mut', 'Material'), pick('material', [['new', 'Metal'], ['old', 'Flat paint, before']]), el('p', 'mut', 'Palette'), pick('palette', pal), el('p', 'mut', 'Head'), pick('head', [['new', 'Refined'], ['old', 'Before']]), el('p', 'mut', 'W laser'), pick('laser', [['new', 'Cutting laser'], ['old', 'Before']])]; }
+  /* the same R in motion, on his real shots (fx/servo-shot.js). Three ways for the light to go out */
+  function moving() { const S = ServoRay.STUDY; return [el('h3', '', 'R, how a shot goes out'), el('p', 'mut', 'The match uses Hybrid. The other two are here to compare.'),
+    seg([['hybrid', 'Hybrid'], ['pulse', 'Pulse'], ['breakup', 'Breakup']], () => S.on ? '' : S.motion, v => { S.motion = v; S.on = false; drawServo(); }), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => S.real ? 1 : 0, v => { S.real = !!v; }),
     ...score(), ...[MOVER, 'R: empowered, Q in R', 'R: through a line of enemies', 'R: orb walking', 'R: very close, firing down'].map(n => kit.btn(n, () => run(n)))]; }
   /* what really hurts, on the street: the strip from the rules, and a ring round everyone it touches. In motion: the last shot's own strip, a moment longer than its light */
   function mark(pen) { const S = ServoRay.STUDY, u = c.me, f = S.on ? null : S.motion && S.shot; if (!S.real || u.key !== 'servo' || !S.on && !(f && c.now() - f.t < .25)) return; const K = u.def.kit, a = S.deg * Math.PI / 180, dx = f ? f.dx : Math.cos(a), dy = f ? f.dy : Math.sin(a), n = f ? f.n : K.rLen, h = f ? f.half : K.rLine / 2, [x, y] = f ? [f.x, f.y] : c.spot(), q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
     pen.poly([q(0, h), q(n, h), q(n, -h), q(0, -h)]); pen.fill('#ffb020', .35); pen.st('#ffb020', 2);
     for (const t of c.w.champs) if (t.team !== u.team && !t.dead) { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > 0 && on <= n + t.r && off < h + t.r) { pen.circ(t.x, t.y, t.r, 40); pen.st('#ffb020', 3); } } }
-  /* W's heat. Which look, and the numbers that matter most; every other number of the tar is under Change the look of the tar */
+  /* W's heat: the numbers that matter most, for either laser. Every other number of the tar is under Change the look of the tar */
+  ServoLook.changed(k => { if (k === 'laser') drawServo(); }); // the cut's own slider comes and goes
   const tarFace = () => window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main);
-  function heat(v) { Vfx.SV.W.look = v; const t = tarFace(); if (t) t.set('warm', v === 'cyan' ? 0 : 1); drawServo(); }
-  function hotDials() { const t = tarFace(); if (!t || Vfx.SV.W.look === 'cyan') return []; return [kit.dial('Heat: beam, sparks and light', .3, 2, .05, ' x', () => Vfx.SV.W.power, v => { Vfx.SV.W.power = v; }, () => 1), ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', ''], ['bubble', 'Heat: bubbles', ' x']].map(([k, n, unit]) => kit.dial(n, ...Tar.DIALS[k].slice(1), unit, () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k]))]; }
+  function hotDials() { const t = tarFace(); if (!t) return []; return [kit.dial('Heat: beam, sparks and light', .3, 2, .05, ' x', () => Vfx.SV.W.power, v => { Vfx.SV.W.power = v; }, () => 1), ...[...(ServoLook.get('laser') === 'old' ? [] : [['seam', 'Heat: how wide the cut is', '']]), ['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', ''], ['bubble', 'Heat: bubbles', ' x']].map(([k, n, unit]) => kit.dial(n, ...Tar.DIALS[k].slice(1), unit, () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k]))]; }
   let tarOpen = false;
   function tarLook() { const t = window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main); if (!tarOpen || !t) return []; return [...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => kit.dial(n, a, b, s, '', () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k])), kit.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, t.get(k)]))))), kit.btn('Back to the usual look', () => { t.look('W'); drawServo(); })]; }
   function run(n) { drill = null; hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
@@ -278,10 +281,10 @@ window.Show = c => {
     servo.replaceChildren();
     if (c.me.key !== 'servo') return;
     const me = () => c.me, emit = n => () => { Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 }); };
-    servo.append(el('h3', '', 'Practise W and E'),
+    servo.append(...looks(), el('h3', '', 'Practise W and E'),
       el('p', 'mut', 'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'),
       kit.btn('Set it up, or start again', () => { hand(true); practise(); }), seg([[1, 'Cooldowns nearly gone'], [0, 'Usual cooldowns']], () => quickCd, v => { quickCd = +v; c.ask({ k: 'pt', a: 'free', v: !!quickCd }); }),
-      seg([['hot', 'W: hot metal'], ['cyan', 'W: old cyan']], () => Vfx.SV.W.look, heat), ...hotDials(), ...ePart(), ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
+      ...hotDials(), ...ePart(), ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
       ...moving(), ...study(),
       ...rPart(),
       el('h3', '', 'Testing'),

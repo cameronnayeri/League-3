@@ -6,8 +6,8 @@
 window.ServoRay = (() => {
 const LOOK0 = { core: 1, body: 1, shards: 1, long: 1, torn: 1, dark: 1, bloom: 1, seed: 1 }; // the Workshop's controls, 1 is the usual look
 /* what the Workshop has set. on: shown, deg: which way he fires, bloom, light and real (what really hurts): switches, bare: nothing but Servo on a dark ground.
-   motion: the moving look for his real shots (fx/servo-shot.js), '' is the live one, or 'pulse', 'breakup', 'hybrid'. shot: the last one, for the marks on the street */
-const STUDY = { on: false, id: null, deg: 0, bloom: true, light: true, real: false, bare: false, motion: '', shot: null, look: { ...LOOK0 } };
+   motion: how R's shots go out (fx/servo-shot.js): 'hybrid' is what everyone sees in a match, 'pulse' and 'breakup' only for your own Servo in the Workshop. shot: the last one, for the marks on the street */
+const STUDY = { on: false, id: null, deg: 0, bloom: true, light: true, real: false, bare: false, motion: 'hybrid', shot: null, look: { ...LOOK0 } };
 const DARK = 0, SHEATH = 1, PLATE = 2, SHARD = 3, BODY = 4, CORE = 5, LINE = 6, HALO = 7, RAIL = 8, FLASH = 9;
 
 /* S: strips.js, L: how long the beam is, half: half the width that really hurts, look: LOOK0's numbers, rails: show that width */

@@ -1,5 +1,5 @@
 'use strict';
-/* Servo's R in motion: one laser from the moment it leaves until the last of its light is gone. A study in the Workshop, the match does not use it yet.
+/* Servo's R in motion: one laser from the moment it leaves until the last of its light is gone. The match uses Hybrid, the Workshop can also show the other two.
    Three ways to go out: Pulse, Breakup and Hybrid. Up to 18 ms they are the same picture, only what happens after that differs. Q's strong shot is the same drawing, wider, slower to go (PACE) and with a strand inside for every lens it used.
    Also here: what a shot does to everyone it goes through (hit) and the light Q gathers before it (gather). Everything is worked out from the shot's age and its seed, so slow motion, pause and any frame rate show the same shot.
    This file is only the picture. When a shot leaves, along which line and whom it hits comes from the rules (fx/servo.js, svRShot). Shapes from strips.js, drawn by VX.drawing in vfx.js.
@@ -113,4 +113,5 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
 const zeros = s => Object.fromEntries(s.split(' ').map(k => [k, 0]));
 const art = { paint: PAINT, inks: INKS, pics: { uInk: 'vfx/ink.png' }, nums: { ...zeros('uAge uMove uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'), uTilt: .4, uBig: 1 } };
 const hit = { paint: HITPAINT, inks: INKS, nums: zeros('uAge uSeed uR uSize uFlash uBurst uRest uShowFlash uShowExit uShowShards uShowRest') }, gather = { paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
+(window.DRAWINGS ||= []).push(art, hit, gather); // made ready while the page loads
 return { LIFE, PACE, HITLIFE, TIME, HITTIME, MOVES: { pulse: 0, breakup: 1, hybrid: 2 }, build, light, art, hit, buildHit, HB, HF, gather, buildGather }; })();
