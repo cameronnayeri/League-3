@@ -99,6 +99,8 @@ function web(o) {
     const row = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, w = fat * Math.sin(Math.PI * Math.min(1, u ** 1.25)) ** 1.3, barb = u < .7 ? [0, .3, 1.1, 0, 0, .5][j % 6] : 0, d = from + l * u, le = w * (.5 + (side > 0 ? barb : 0)), ri = w * (.5 + (side < 0 ? barb : 0)); return [[c * d, t * d, z], -t * le, c * le, t * ri, -c * ri, 0, u]; });
     strip(row.map(([p, lx, ly, rx, ry, k, u]) => { const g = fat * 1.7 * Math.sin(Math.PI * u); return [p, -t * g, c * g, t * g, -c * g, k, u]; }), SHINE);
     strip(row, ARC); }
+  /* a circle that is not round: shape(angle from the way of the blow) says how far it goes there, as a share. Only the places move, no crack gets thicker or thinner. A hollow is kept in its off numbers */
+  if (o.shape) for (let i = 0; i < street; i += SIZE) { const at = out[i + 6] === SLAB || out[i + 6] === POOL ? i + 3 : i, bx = at === i ? o.x : 0, by = at === i ? o.y : 0, x = out[at] - bx, y = out[at + 1] - by, k = o.shape(Math.atan2(y, x) - face); out[at] = bx + x * k; out[at + 1] = by + y * k; }
   return { street: new Float32Array(out.slice(0, street)), air: new Float32Array(out.slice(street)) }; }
 
 /* bright torn crescents whirling round a champion. seed is where on the arc (0 the tail, 1 the head), the shader sweeps them on, whirls them and eats them from the tail */
@@ -181,7 +183,7 @@ function batch(look) {
   batches.set(look, self); return self; }
 
 /* the street breaks at x, y, now. dx, dy is the way of the blow, reach how far its cracks run that way, spread how far to each side of it (radians), size how far they go all round and how far the glow goes,
-   look a group of settings from set() (see Clobber: E slam in clobber.js for all of them) */
+   look a group of settings from set() (see Clobber: E slam in clobber.js for all of them), shape (or nothing) a function that bends the circle, see the end of web() */
 function crackle(o) { const born = env.NOW; batch(o.look).add({ born, x: o.x, y: o.y, size: o.size, stay: o.look.stay, v: web({ ...o, born }) }); }
 /* the arcs, round champion u and going along with them while they move. size as above */
 function whirl(o) { const born = env.NOW, { x, y } = o.u; batch(o.look).add({ born, u: o.u, x, y, size: o.size, stay: o.look.arcTime, v: ring({ ...o, x, y, born }) }); }
