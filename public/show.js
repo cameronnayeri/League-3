@@ -235,7 +235,7 @@ window.Show = c => {
   let eShow = 0; const REACH = 'CHAMPS.servo.kit.eReach';
   function ePart() { const t = Moba.TUNE.get(REACH), get = () => c.w.tuned[REACH] ?? c.w.was(REACH), set = v => c.ask({ k: 'tune', set: { [REACH]: +v } });
     return [el('h3', '', 'E, how far he reaches'), kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)), seg([[260, '260'], [340, '340, the old one'], [440, '440'], [550, '550'], [600, '600']], get, v => { set(v); setTimeout(drawServo, 0); }),
-      seg([[1, 'Show what really hurts'], [0, 'Hide']], () => eShow, v => { eShow = +v; }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('E: ')).map(n => kit.btn(n, () => run(n)))]; }
+      kit.dial('Head bigger while it hits', 0, .2, .01, ' x', () => ServoAnim.ANIM.eSwell, v => { ServoAnim.ANIM.eSwell = v; }, () => ANIM0.eSwell), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => eShow, v => { eShow = +v; }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('E: ')).map(n => kit.btn(n, () => run(n)))]; }
   /* what E can hit, on the street, from the rules: the cone while he winds up, and the line that hurts while the head goes through it. An enemy is hit when that line touches their ring */
   function eMark(pen) { const u = c.me, S = u.eUp || u.sweep; if (!eShow || u.key !== 'servo' || !S) return; const K = u.def.kit, [x, y] = c.spot(), h = K.eArc * Math.PI / 360, R = K.eReach; pen.wedge(x, y, R, S.a0 - h, S.a0 + h, 32); pen.fill('#ffb020', u.sweep ? .28 : .14); pen.st('#ffb020', 3);
     if (u.sweep && S.at != null) pen.line(x, y, x + Math.cos(S.at) * R, y + Math.sin(S.at) * R, '#ff5a2a', 6);

@@ -282,7 +282,7 @@ function create(cv) {
   function eyes(inst, m, e) { const E = inst.eyes, M = E.mesh; if (M) for (const k in M.morphTargetDictionary) M.morphTargetInfluences[M.morphTargetDictionary[k]] = e[k] || 0;
     for (const [k, sg] of [['L', 1], ['R', -1]]) { const b = E[k], r = E.rest[k], o = e[k] || {}, mul = n => (e[n] ?? 1) * (o[n] ?? 1), add = n => (e[n] || 0) + (o[n] || 0), u = m.unit; b.quaternion.copy(r.q).multiply(EQ.setFromAxisAngle(OUT, add('turn') * sg * RAD)); b.position.copy(r.p).add(EV.set(add('apart') * sg / u, add('up') / u, 0).applyQuaternion(r.q)); b.scale.set(r.s.x * mul('size') * mul('width'), r.s.y * mul('size') * mul('height') * Math.max(.04, mul('open')), r.s.z); } }
   const ZERO = [0, 0, 0, 0, 0, 0], NOEYES = {};
-  function pose(inst, m, P) { inst.bones.forEach((b, i) => { const k = P[b.name] || ZERO, l = m.bones[i].local; b.position.set(l[0] + k[3], l[1] + k[4], l[2] + k[5]); b.rotation.set(k[0] * RAD, k[1] * RAD, k[2] * RAD, 'ZYX'); }); }
+  function pose(inst, m, P) { inst.bones.forEach((b, i) => { const k = P[b.name] || ZERO, l = m.bones[i].local; b.position.set(l[0] + k[3], l[1] + k[4], l[2] + k[5]); b.rotation.set(k[0] * RAD, k[1] * RAD, k[2] * RAD, 'ZYX'); b.scale.setScalar(k[6] || 1); }); } // a seventh number makes that bone, and all that hangs on it, bigger
   function play(inst, a) { for (const k in inst.actions) inst.actions[k].setEffectiveWeight(0); const use = (name, t, w) => { const x = inst.actions[name]; if (!x || w <= 0) return; x.setEffectiveWeight(w); x.time = ((t % x.getClip().duration) + x.getClip().duration) % x.getClip().duration; };
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1; if (a.from) use(a.from.clip, a.from.t, 1 - k); use(a.clip, a.t, k); inst.mixer.update(0); }
 

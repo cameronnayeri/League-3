@@ -34,7 +34,7 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
   if (s.study) svStudy(u, s, r, x, y);
   if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   VX.by(null);
-  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale, squash: look.squash, lean: look.lean, pose: {} });
+  items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: scale * (r.grow || 1), squash: look.squash, lean: look.lean, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} })); } }
 /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there. Lasers are moved to it at once */
 function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = state(u); s.spotT = env.NOW; const normal = e.mode === 'bolt' && !e.emp, tid = e.t && e.t.id != null ? e.t.id : e.t;
@@ -218,7 +218,7 @@ function svStudy(u, s, r, x, y) { const q = s.study, S = ServoRay.STUDY, M = r.r
 function svRBody(u, s, r, act, L, items, dt) { const o = s.sa.open || 0; if (o <= .02) { s.rIg = 0; s.rLit = 0; s.rNth = 0; return; } const X = RV(), C = RP(), q = s.rShot, a = q ? env.NOW - q.t : 9, W = u.wind, mine = svMoving(u), busy = act && !!act.k;
   /* the wind up is followed, never made longer. Stopped, the lights go back out in a moment, last one first */
   let want = 0; if (W && W.d > 0 && !busy && u.sen > 0) { const left = W.d - W.t - (env.AL || 0) * TICK, over = Math.min(X.ignite, W.d * .9); want = Math.min(1, Math.max(0, 1 - left / over)); } const ig = s.rIg = want > (s.rIg || 0) ? want : Math.max(want, (s.rIg || 0) - dt / .06), see = svSee(r.dir);
-  const hot = a < .06 ? 1 - a / .06 : 0; items.push({ model: svInnerOf(hot > .2 ? 2 : o > .7 ? 1 : 0), partOf: s.own.body, x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: s.own.body.scale, squash: s.own.body.squash, lean: s.own.body.lean, pose: {} });
+  const hot = a < .06 ? 1 - a / .06 : 0; items.push({ model: svInnerOf(hot > .2 ? 2 : o > .7 ? 1 : 0), partOf: s.own.body, x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: s.own.body.scale * (r.grow || 1), squash: s.own.body.squash, lean: s.own.body.lean, pose: {} });
   const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36); VX.by(s.own, { soft: .8, over: 1e6 }); /* it shines through the gaps of the open barrel */ VX.servo('halo', { pal: 'r', x: B[0], y: B[1], z: B[2], dx: r.dir[0], dy: r.dir[1], dz: r.dir[2], ring: 44, len: 330, wide: 330, bright: (.05 + .3 * ig) * o * X.glow, k: .1 * hot * X.glow }); VX.by(s.own);
   env.light({ x: r.ring[0] + r.dir[0] * 45, y: r.ring[1] + r.dir[1] * 45, z: Math.max(20, r.ring[2] - 45), r: 170 + 110 * hot, color: C.light, power: (.12 * o + .2 * ig + .9 * (s.rLit || 0)) * X.light }); s.rLit = 0;
   if (busy) return;

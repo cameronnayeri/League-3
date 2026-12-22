@@ -250,7 +250,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **Motion** (`servo.js`). `step` takes one `act`: `drawPose` for W, `swingPose` for E. `carry` makes every change smooth: the arm goes on from where it is, at the speed it has.
 - W: he rises up like something surveying the street: upper arm up, elbow opened, the head far above its usual place and drawn in over the chassis, the hull up on its springs. He stays tall and reaches out as the spot runs away. The wrist aims by itself (`aimWrist`), whatever shoulder and elbow are still doing, so the barrel's line is exactly on the spot, and within 4 degrees while he drives fast. `wHigh`, `wOut0`, `wOut1`, `wUp0`, `wUp1` and `wRise` in `ANIM` set the pose.
-- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
+- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits. While it can hurt the head is 7% bigger (`eSwell`), its front still exactly on the reach.
 
 **Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
 

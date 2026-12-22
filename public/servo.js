@@ -43,9 +43,9 @@ const section = (bone, a, b, z, [w, h, k = 2.5], c, rail) => [slab(bone, 'y', [0
 /* the arm's telescope: how far its parts slide when the two links are up and fo long. The sections come out one after the other's share, so each always stays a good way inside the one before it, up to LONG */
 const LONG = 258, slide = (up, fo) => { const a = Math.max(0, up - D.upper), b = Math.max(0, fo - D.fore), y = v => [0, 0, 0, 0, v, 0]; return { upA: y(a * .3), upB: y(a * .84), upE: y(a), foA: y(b * .45), foB: y(b * .9), foE: y(b) }; };
 
-/* the arm held out for E so that the front of the head is exactly reach away from his middle: links as long as that takes, nearly straight. Nearer than the closed arm can lie flat, the elbow comes up instead */
+/* the arm held out for E so that the front of the head is exactly reach away from his middle: links as long as that takes, nearly straight. Nearer than the closed arm can lie flat, the elbow comes up instead. grow: how much bigger the head is drawn; the links are shorter by what it gains, so its front stays where it was */
 const STRAIGHT = { sh: 4, el: -12, wr: 5 }; // a little up from the shoulder, so the sleeves clear the fenders
-function held(reach) { const p = (STRAIGHT.sh + STRAIGHT.el + STRAIGHT.wr) * RAD, w = reach - D.head * Math.cos(p), a = STRAIGHT.sh * RAD, b = (STRAIGHT.sh + STRAIGHT.el) * RAD, L = w / (Math.cos(a) + Math.cos(b)); if (L >= D.upper) return { ...STRAIGHT, up: Math.min(L, LONG), fo: Math.min(L, LONG) };
+function held(reach, grow = 1) { const p = (STRAIGHT.sh + STRAIGHT.el + STRAIGHT.wr) * RAD, w = reach - D.head * grow * Math.cos(p), a = STRAIGHT.sh * RAD, b = (STRAIGHT.sh + STRAIGHT.el) * RAD, L = w / (Math.cos(a) + Math.cos(b)); if (L >= D.upper) return { ...STRAIGHT, up: Math.min(L, LONG), fo: Math.min(L, LONG) };
   const U = D.upper, v = U * (Math.sin(a) + Math.sin(b)), el = -Math.acos(Math.max(-1, Math.min(1, (w * w + v * v) / (2 * U * U) - 1))), sh = Math.atan2(v, w) - el / 2; return { sh: sh / RAD, el: el / RAD, wr: (p - sh - el) / RAD, up: U, fo: U }; }
 
 /* an eight sided housing along y with its corners cut into narrow bevels, so every edge has a face of its own to catch the light. rings: [where along y, from the middle to a flat side] */
@@ -238,8 +238,9 @@ const ANIM = {
   wOut0: 62, wOut1: 214, wUp0: 178, wUp1: 206, wPush: 11, wShake: 1.3, wHull: 1.3,
   wHigh: 0, wRise: 5, wSh: 1.35, wEl: 1.05, // units higher or lower than that for all of it; how far the hull rises on its springs; how fast shoulder and elbow get there (more is sooner). The wrist does not wait for them: it aims by itself
   /* E, the paddle: how far the head is drawn in while he turns (shoulder, elbow, wrist, degrees), degrees he winds back past the edge, how far through the wind up the arm stays drawn in before it snaps out, degrees the wrist trails behind as the arm shoots out,
-     degrees the hull leans against it, when the upper arm and the forearm slide out (shares of the wind up), degrees the hull rocks as they lock and as the swing stops (all of these grow with the reach), how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody */
-  eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eLong: [.4, .92, .5, 1], eClunk: .7, eStop: 1.1, eTurn: 1.5, eTurnMax: 420, eHit: 1.6,
+     degrees the hull leans against it, when the upper arm and the forearm slide out (shares of the wind up), degrees the hull rocks as they lock and as the swing stops (all of these grow with the reach), how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody.
+     eSwell: how much bigger the head is while it can hurt. It grows as the forearm slides out and shrinks as it slides back; its front stays on E's reach */
+  eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eLong: [.4, .92, .5, 1], eClunk: .7, eStop: 1.1, eTurn: 1.5, eTurnMax: 420, eHit: 1.6, eSwell: .07,
   closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: .85, yawHold: 40, closeSpare: 14,
 };
 const smooth = (e0, e1, x) => { const t = cl((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -265,11 +266,11 @@ const sprungAt = (S, drop) => { const h = D.sprung; return [-S[2] * h, -S[5] * h
 /* the whole chain, as gfx.js builds it: the object turned to hd, the hull (sinks by drop, tips by pitch and roll), turret, shoulder, elbow, wrist */
 function chain(q, x, y, z) {
   const O = { R: Rz(q.hd), t: [x, y, z] }, S = mm(Ry(q.roll), Rx(q.pitch)), root = child(O, S, sprungAt(S, q.drop)), tur = child(root, Rz(q.yaw), [0, 0, 66]);
-  const sh = child(tur, Rx(q.sh), [0, 0, D.shoulder - 66]), el = child(sh, Rx(q.el), [0, q.up, 0]), wr = child(el, Rx(q.wr), [0, q.fo, 0]); return { root, tur, sh, el, wr }; }
+  const sh = child(tur, Rx(q.sh), [0, 0, D.shoulder - 66]), el = child(sh, Rx(q.el), [0, q.up, 0]), wr = child(el, Rx(q.wr), [0, q.fo, 0]); if (q.grow) wr.R = wr.R.map(v => v * q.grow); /* the head drawn bigger, from the wrist (E) */ return { root, tur, sh, el, wr }; }
 /* where everything is, from the joints: the same answer rig() gives for held poses, plus the hull's tilt */
-function rigOf(q, x, y, z) { const c = chain(q, x, y, z), W = c.wr, at = p => add(W.t, mv(W.R, p)), dir = [W.R[1], W.R[4], W.R[7]];
+function rigOf(q, x, y, z) { const c = chain(q, x, y, z), W = c.wr, at = p => add(W.t, mv(W.R, p)), g = q.grow || 1, dir = [W.R[1] / g, W.R[4] / g, W.R[7] / g];
   const ring = at([0, D.face, 0]), ap = LENS.map(([lx, lz]) => { const p = at([lx, D.face, lz]); return { x: p[0], y: p[1], z: p[2], dir }; });
-  return { yaw: q.hd + q.yaw, pitch: q.sh + q.el + q.wr, ring, dir, ap, muzzle: at([0, D.head, 0]), shoulder: c.sh.t, elbow: c.el.t, wrist: W.t, reach: q.up + q.fo + D.head }; }
+  return { yaw: q.hd + q.yaw, pitch: q.sh + q.el + q.wr, ring, dir, ap, muzzle: at([0, D.head, 0]), shoulder: c.sh.t, elbow: c.el.t, wrist: W.t, grow: g, reach: q.up + q.fo + D.head * g }; }
 /* the same places when the whole model is drawn bigger, squashed or tipped over, as it is for a moment when somebody hits him (scale, squash and lean of an item, see frame() in gfx.js). Without this the lenses and every effect would come off his head then. x, y, z: where he stands. A new one: the springs go on from the old */
 function leant(r, x, y, z, scale = 1, squash = 0, lean = null) { const w = lean && lean[2] || 0; if (scale === 1 && !squash && !w) return r; const l = w ? Math.hypot(lean[0], lean[1]) || 1 : 1, ax = w ? -lean[1] / l : 0, ay = w ? lean[0] / l : 0, c = Math.cos(w), s = Math.sin(w), h = scale * (1 + squash), v = scale * (1 - squash);
   const turn = p => { const a = p[0] * h, b = p[1] * h, d = p[2] * v, k = (ax * a + ay * b) * (1 - c); return [a * c + ay * d * s + ax * k, b * c - ax * d * s + ay * k, d * c + (ax * b - ay * a) * s]; }, at = p => { const q = turn([p[0] - x, p[1] - y, p[2] - z]); return [q[0] + x, q[1] + y, q[2] + z]; };
@@ -308,7 +309,7 @@ function make(id) { return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], ro
 function start(a, I) {
   Object.assign(a, { reset: 0, x: I.x, y: I.y, vel: [0, 0], acc: [0, 0], hd: I.face, hdV: 0, trav: [0, 0], tY: I.face, tYV: 0, mods: [0, 1, 2, 3].map(() => ({ s: 0, goal: 0, f: 0, roll: 0 })), pitch: 0, pitchV: 0, roll: 0, rollV: 0, drop: 0, dropV: 0, k: (I.lit || 0) / 6, kV: 0,
     c: I.tgt ? 1 : 0, cV: 0, rw: I.sen > 0 ? 1 : 0, rwV: 0, yaw: 0, P: null, PV: Z3(), r: Z3(), rV: Z3(), rho: 0, rhoV: 0, look: 0, lookV: 0, lean: 0, leanV: 0, tilt: 0, tiltV: 0, kicks: [], lastFire: -9, gap: 0,
-    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0 }, lean2: [0, 0], rise: 0, riseV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
+    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, lean2: [0, 0], rise: 0, riseV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
 }
 /* the idle mind: long stillness, then something to one side catches his eye, he turns to it, leans in, holds, and settles back */
 function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n * 17 + i);
@@ -376,7 +377,7 @@ function step(a, I, dt) {
   idleMind(a, dt, A.idle && !moving && c < .05 && !I.act && rw < .05);
   const m = a.idle; [a.look, a.lookV] = spr(a.look - m.look, a.lookV, m.hz, m.z, dt); a.look += m.look; [a.lean, a.leanV] = spr(a.lean - m.lean, a.leanV, m.hz, m.z, dt); a.lean += m.lean; [a.tilt, a.tiltV] = spr(a.tilt - m.tilt, a.tiltV, m.hz, m.z, dt); a.tilt += m.tilt;
   /* the hull's lean is held softly under its limit (less when braced in R): the wheel clearance test checks exactly these */
-  const lim = A.suspMax * (1 - (1 - A.rBrace) * rw) * RAD, q = { hd: a.hd, pitch: knee(a.pitch, lim), roll: knee(a.roll, lim), drop, yaw: a.yaw, up: D.upper, fo: D.fore };
+  const lim = A.suspMax * (1 - (1 - A.rBrace) * rw) * RAD, q = { hd: a.hd, pitch: knee(a.pitch, lim), roll: knee(a.roll, lim), drop, yaw: a.yaw, up: D.upper, fo: D.fore, grow: 1 };
   /* where the muzzle wants to be: a posture in the arm's plane, turned toward the target or the way he faces */
   const relax = { h: RELAX.h + a.lean + 14 * k, v: RELAX.v - .4 * a.lean - 8 * k, p: RELAX.p + a.tilt * RAD }, ready = { h: mix(READY0.h, READY6.h, k), v: mix(READY0.v, READY6.v, k) };
   let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); h = mix(h, LOW.h, rw); v = mix(v, LOW.v + 10, rw);
@@ -419,11 +420,11 @@ function step(a, I, dt) {
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt); }
 /* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
    Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
-const IOK = ['yaw', 'sh', 'el', 'wr', 'up', 'fo'];
+const IOK = ['yaw', 'sh', 'el', 'wr', 'up', 'fo', 'grow']; // grow: the head's size, comes and goes with the forearm
 /* from one thing to the next without a jump: the difference between the last pose drawn and the new one, with the speed the joint had, fades on a spring. hz: one for all joints, or one each */
 function carry(a, q, mode, hz, dt) { const g = a.lq;
   if (mode !== a.mode && g) { for (const k of IOK) { a.io[k] = k === 'yaw' ? wrapA(g.yaw - q.yaw - q.hd) : g[k] - q[k]; a.ioV[k] = a.lv[k]; } a.ioHz = hz; }
-  a.mode = mode; for (const k of IOK) { [a.io[k], a.ioV[k]] = spr(a.io[k], a.ioV[k], a.ioHz == null ? ANIM.ioHz : a.ioHz[k] || a.ioHz, 1, dt); q[k] += a.io[k]; } q.up = Math.max(q.up, D.upper); q.fo = Math.max(q.fo, D.fore); }
+  a.mode = mode; for (const k of IOK) { [a.io[k], a.ioV[k]] = spr(a.io[k], a.ioV[k], a.ioHz == null ? ANIM.ioHz : a.ioHz[k] || a.ioHz.fo || a.ioHz, 1, dt); q[k] += a.io[k]; } q.up = Math.max(q.up, D.upper); q.fo = Math.max(q.fo, D.fore); q.grow = Math.max(q.grow, 1); }
 /* W. act: c, the spot on the street the laser touches [x, y, z]; fire, 0 while it winds up and 1 while it runs; t, seconds since it started; id; hz.
    The nearer the spot, the higher the elbow and the steeper the barrel, almost straight down at first. The barrel's line always runs through that spot, wherever he drives */
 function drawPose(a, I, q, w) { const A = ANIM, dx = w.c[0] - I.x, dy = w.c[1] - I.y, D = Math.hypot(dx, dy); if (D > 30 || a.wY == null) a.wY = Math.atan2(-dx, dy);
@@ -471,15 +472,15 @@ const soft5 = x => { x = cl(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10)
 function swingPose(a, I, q, e) { const A = ANIM, { W, t } = e, T = e.A, way = root.Cast ? root.Cast.swing : p => p, w2 = 2 * e.half; let Y;
   if (t < W) { const k = t / W, D = Math.max(A.eBack * RAD, .35 * w2 * W / T); Y = e.g - e.s * e.half - e.s * (D * k * (1 - k) + A.eCock * RAD * 16 * k * k * (1 - k) * (1 - k)); } // comes back to the edge already moving
   else Y = e.g - e.s * e.half + e.s * w2 * way((t - W) / T);
-  const n0 = A.eSnap, n1 = 1 - n0, E = soft5((t - n0 * W) / (n1 * W)), S = soft5((t - (n0 + .02) * W) / ((n1 - .02) * W)), R = soft5((t - (n0 + .06) * W) / ((n1 - .06) * W + .12 * T)), [s0, e0, r0] = A.eTuck, H = held(e.reach || 340), heavy = cl(((e.reach || 340) - 340) / 200, -.4, 1.3), [u0, u1, f0, f1] = A.eLong;
-  Object.assign(q, { yaw: wrapA(Y - q.hd), sh: mix(s0, H.sh, S) * RAD, el: mix(e0, H.el, E) * RAD, wr: (mix(r0, H.wr, R) - A.eWhip * (1 + .4 * heavy) * Math.sin(Math.PI * R)) * RAD, up: mix(D.upper, H.up, soft5((t / W - u0) / (u1 - u0))), fo: mix(D.fore, H.fo, soft5((t / W - f0) / (f1 - f0))) });
+  const n0 = A.eSnap, n1 = 1 - n0, E = soft5((t - n0 * W) / (n1 * W)), S = soft5((t - (n0 + .02) * W) / ((n1 - .02) * W)), R = soft5((t - (n0 + .06) * W) / ((n1 - .06) * W + .12 * T)), [s0, e0, r0] = A.eTuck, H = held(e.reach || 340, 1 + A.eSwell), out = soft5((t / W - A.eLong[2]) / (A.eLong[3] - A.eLong[2])), heavy = cl(((e.reach || 340) - 340) / 200, -.4, 1.3), [u0, u1] = A.eLong;
+  Object.assign(q, { yaw: wrapA(Y - q.hd), sh: mix(s0, H.sh, S) * RAD, el: mix(e0, H.el, E) * RAD, wr: (mix(r0, H.wr, R) - A.eWhip * (1 + .4 * heavy) * Math.sin(Math.PI * R)) * RAD, up: mix(D.upper, H.up, soft5((t / W - u0) / (u1 - u0))), fo: mix(D.fore, H.fo, out), grow: 1 + A.eSwell * out });
   const u = [-Math.sin(Y), Math.cos(Y)]; const lean = A.eHull * (1 + .45 * heavy) * E; a.lean2 = [u[0] * lean, u[1] * lean];
   if (t >= W) { if (a.eLock !== e.id) { a.eLock = e.id; bump(a, u[0], u[1], A.eClunk / A.eHit * (1 + heavy)); } a.eRun = [-u[1] * e.s, u[0] * e.s, A.eStop / A.eHit * (1 + heavy)]; } a.lastAim = Y + e.s * .3; a.lostT = 0; }
 /* the head hit somebody: the hull rocks back against the way it swung. dx, dy: the way they fly */
 function bump(a, dx, dy, n = 1) { if (a.reset || a.x == null) return; const f = [-Math.sin(a.hd), Math.cos(a.hd)], r = [Math.cos(a.hd), Math.sin(a.hd)], g = ANIM.eHit * n * RAD / reachOf(ANIM.suspHz, ANIM.suspZeta); a.pitchV += (dx * f[0] + dy * f[1]) * g; a.rollV -= (dx * r[0] + dy * r[1]) * g; }
 function out(a, q, r, dbg, dt) { a.q = q; a.rig = r;
-  { const g = a.lq || (a.lq = {}), Y = q.yaw + q.hd; for (const k of IOK) { const v = k === 'yaw' ? Y : q[k]; if (dt > 1e-5 && g[k] != null) a.lv[k] = cl((k === 'yaw' ? wrapA(v - g[k]) : v - g[k]) / dt, -40, 40) * (k === 'up' || k === 'fo' ? 0 : 1); g[k] = v; } } // what was drawn last, and how fast it moved
-  const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0], ...slide(q.up, q.fo) };
+  { const g = a.lq || (a.lq = {}), Y = q.yaw + q.hd; for (const k of IOK) { const v = k === 'yaw' ? Y : q[k]; if (dt > 1e-5 && g[k] != null) a.lv[k] = cl((k === 'yaw' ? wrapA(v - g[k]) : v - g[k]) / dt, -40, 40) * (k === 'up' || k === 'fo' || k === 'grow' ? 0 : 1); g[k] = v; } } // what was drawn last, and how fast it moved
+  const bones = { root: [q.pitch / RAD, q.roll / RAD, 0, 0, 0, q.drop], turret: [0, 0, q.yaw / RAD, 0, 0, 0], shoulder: [q.sh / RAD, 0, 0, 0, 0, 0], elbow: [q.el / RAD, 0, 0, 0, q.up - D.upper, 0], wrist: [q.wr / RAD, 0, 0, 0, q.fo - D.fore, 0, q.grow || 1], ...slide(q.up, q.fo) };
   if (a.open > 0) Object.assign(bones, open(a.open));
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; });

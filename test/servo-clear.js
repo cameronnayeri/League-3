@@ -24,7 +24,7 @@ let parts = build();
 
 /* a pose: the bones' turns and moves as servo.js gives them to gfx.js */
 function frames(pose) { const W = {};
-  for (const n of names) { const b = rec.bones[n], k = pose[n] || [0, 0, 0, 0, 0, 0], loc = add([b[1] || 0, b[2] || 0, b[3] || 0], [k[3], k[4], k[5]]), R = zyx(k);
+  for (const n of names) { const b = rec.bones[n], k = pose[n] || [0, 0, 0, 0, 0, 0], loc = add([b[1] || 0, b[2] || 0, b[3] || 0], [k[3], k[4], k[5]]), R = zyx(k).map(v => v * (k[6] || 1)); // the seventh number: that bone drawn bigger
     W[n] = b[0] == null ? { R, t: loc } : { R: mm(W[b[0]].R, R), t: add(W[b[0]].t, mv(W[b[0]].R, loc)) }; }
   return W; }
 function posed(part, W) { const f = W[part.bone], r = rest[part.bone]; const faces = part.faces.map(q => q.map(v => add(f.t, mv(f.R, sub(v, r)))));
