@@ -664,7 +664,7 @@ function menu(keys, pick, left, dt, low = 0) { NOW += dt; if (want) load(); if (
   bath.frame(T, 1 - .5 * Math.max(0, night), hex(hz).map(v => v ** 2.2)); R.frame({ cam: { target: [slideTo - push + sway, 0, (small ? 160 : 137) - low * 2 * t * dist / H * .5 + (calm ? 0 : Math.sin(T * .17) * 4)], yaw: 0, pitch: -.055, dist, fov }, items, time: NOW, mood }); for (const k of keys) { const q = spot[k]; q.last = q.tips && (q.tips.cig || q.tips.lip); } }
 
 /* everything above is ready: now the champions. The order matters, a later file may use an earlier one */
-share({ state, VX, pen, chest, shape, INK, get ST() { return ST; } }); for (const k of ['spells', 'snorkel', 'clobber', 'goro', 'smokey', 'servo', 'ike']) share(Effects[k](env));
+share({ state, VX, pen, chest, shape, INK, get ST() { return ST; } }); for (const k of ['spells', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike']) share(Effects[k](env));
 const { whistle, oilOn, oilPool, oilSplash, oiling, smPic, SM, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, svField, mote, floorFire, svLog, CL, stub, drip, summoning, turnOf, jet, net, svWBall, svSlug, svQ, SPX, fxBuild, svAfter, jetsEnd, whistles, clobbering, nuing, decaling, smoking, svPools, svWHit, ikeing, ike, ikeRoll, summonFx, splash, spray, squirtHit, blast, tooted, smash, clob, clHit, nue, nueHit, wetFeet, svFire, svEndQ, svEnd, svW } = env;
 
 /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in game coordinates */

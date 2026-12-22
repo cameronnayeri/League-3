@@ -74,6 +74,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Clobber's files
 
+- The cracks of his E: `public/fx/cracks.js`, for anyone who breaks the street. `crackle({ x, y, dx, dy, reach, spread, size, look })` once per blow, `look` is a settings group (`ce` in `fx/clobber.js`). The shape is made once, the shader moves it. Built in the steps of Cameron's reference drawing: guide lines, jagged shapes, then color. His R slam and uppercut still use `crater.png`.
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
@@ -107,6 +108,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Clobber's E slam cracks the street in a new way, all made in code with no pictures: lines run out from his fist, tear open into jagged black cracks, glow blue in the middle and cool down, with yellow arcs whirling round it and dark rocks. Settings and colors in Effects under Clobber: E slam cracks, and E slam glow and arcs
 - 2026-12-22: While you play Ike, an enemy champion's health bar glows red and pulses once they are below his R's execute line (game.js, next to the execute line)
 - 2026-12-22: Smokey's oil (W, E and R, lit or not) is the liquid from Servo's W on Omie's branch. `public/oil.js` reads the material out of Omie's `tar.js` and swaps only the outline, so his spots melt into one pool. Settings in Effects under Smokey: oil (first one 0 = old flat shapes). Brought over from `Omie`, unchanged: `tar.js`, `fronts.js`, `ground.js` and the lights in `gfx.js`. Servo himself is not brought over. `test/oil.js` says so if `tar.js` changes too much
 - 2026-12-22: Ike's Q dashes all the way through enemies: the first one he passes is stabbed at once (show `ikeqhit`), and if he lands behind a champion whose backstab marker is ready, it is used. His E dash cuts every enemy it passes once (`e2` damage, 50 to 150 plus 40% attack damage, show `ikeecut` with blood). A kill with R makes it ready again for 6 s (R ready again after a kill for, `u.ikRw`), then the rest of its cooldown comes back
