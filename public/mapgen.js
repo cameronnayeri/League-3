@@ -61,7 +61,7 @@
     const pts = ground.flat(), lanes = [[P(-1350, 0), P(1350, 0)]];
     return { speed: SPEED, ground, bases, jungle: ground, river, walls: walls.map(ccw), brush, clearings: [], camps: [], orbits: [], reach: P(X, Y), sym: [[1, 1]], towers: [], lanes, notes: [], pads: [P(-1350, 0), P(1350, 0)], bounds: P(X, Y), stats: { length: 8, side: 8, across: 7, small: 0, buff: 0, boss: 0, wall: .1 } };
   }
-  function makeMap(p) { if (p.arena) return arena(); let m = plan(p); if (p.gap > 0) m = widen(m, p.gap, p); return p.corners === 'city' ? blocks(m, p) : m; }
+  function makeMap(p) { if (p.draw) return drawMap(p); if (p.arena) return arena(); let m = plan(p); if (p.gap > 0) m = widen(m, p.gap, p); return p.corners === 'city' ? blocks(m, p) : m; }
   function plan(p) {
     const three = p.lanes === 3, mir = p.symmetry === 'mirror', notes = [];
     const R = name => rng(p.seed + '/' + name);
@@ -548,6 +548,171 @@
       bld.push({ k: b.k, x, y, dx, dy, w: b.w, l: b.l, h: b.h, mir: g[0] * g[1] < 0, g, i: b.i, p }); rects.push(ccw(p)); }
     return { walls: rects.length ? bool('or', walls.concat(rects)) : walls, bld };
   }
+  /* ---------- drawn maps: a doc with draw: 1 holds shapes drawn by hand in the editor (/editor). See drawMap.
+     Every shape: { id, k, pts: [[x, y, ix, iy, ox, oy]...], closed, w, one, team, type, r }, the handles relative to their anchor.
+     drawPath and drawCopies are shared with the editor, so its preview and the game always agree. ---------- */
+  const DRAW_SYM = s => s === 'rotate' ? [[1, 1], [-1, -1]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  const DOT = { nexus: 1, tower: 1, inhib: 1, camp: 1 }, PAINT = { path: 1, plaza: 1, river: 1, brush: 1, block: 1 }, SHUT = { ground: 1, base: 1, plaza: 1, block: 1 }, CAMP_R = { boss: 430, buff: 290, small: 230 };
+  /* a shape's anchors as points, curves cut into pieces of about 40 units */
+  function drawPath(s) {
+    const a = (s && Array.isArray(s.pts) ? s.pts : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
+    if (!a.length) return [];
+    if (DOT[s.k] || a.length === 1) return [P(a[0][0], a[0][1])];
+    const n = a.length, closed = (s.closed || SHUT[s.k]) && n > 1, out = [P(a[0][0], a[0][1])];
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const u = a[i], v = a[(i + 1) % n], ox = +u[4] || 0, oy = +u[5] || 0, ix = +v[2] || 0, iy = +v[3] || 0, p0 = P(u[0], u[1]), p3 = P(v[0], v[1]);
+      if (!ox && !oy && !ix && !iy) { out.push(p3); continue; }
+      const p1 = P(p0.x + ox, p0.y + oy), p2 = P(p3.x + ix, p3.y + iy), k = Math.max(2, Math.min(120, Math.ceil((dist(p0, p1) + dist(p1, p2) + dist(p2, p3)) / 40)));
+      for (let j = 1; j <= k; j++) { const t = j / k, m = 1 - t, A = m * m * m, B = 3 * m * m * t, Cc = 3 * m * t * t, D = t * t * t; out.push(P(A * p0.x + B * p1.x + Cc * p2.x + D * p3.x, A * p0.y + B * p1.y + Cc * p2.y + D * p3.y)); }
+    }
+    const res = out.filter((v, i) => !i || dist(v, out[i - 1]) > .5);
+    if (closed && res.length > 1 && dist(res[0], res[res.length - 1]) < .5) res.pop();
+    return res;
+  }
+  /* the shape and its copies through the map's symmetry (only itself with one: 1). Each copy carries g, the factors that made it */
+  function drawCopies(doc, s) {
+    const base = drawPath(s); if (!base.length) return [];
+    const out = [], near = (a, b) => a.length === b.length && (a.every((v, i) => dist(v, b[i]) < 1) || a.every((v, i) => dist(v, b[b.length - 1 - i]) < 1));
+    for (const g of s.one ? [[1, 1]] : DRAW_SYM(doc && doc.symmetry)) {
+      const c = base.map(v => P(v.x * g[0] || 0, v.y * g[1] || 0));
+      if (out.some(o => near(o, c))) continue;
+      c.g = g; out.push(c);
+    }
+    return out;
+  }
+  /* a stroke of width w along a line */
+  function line(ps, w) { const o = new C.ClipperOffset(2, 60), out = new C.Paths(); o.AddPaths(up(ps), C.JoinType.jtRound, C.EndType.etOpenRound); o.Execute(out, w / 2 * K); return down(out); }
+  const len = a => a.slice(1).reduce((s, v, i) => s + dist(a[i], v), 0);
+  const meanY = a => { let s = 0, l = 0; for (let i = 1; i < a.length; i++) { const d = dist(a[i - 1], a[i]); s += (a[i - 1].y + a[i].y) / 2 * d; l += d; } return l ? s / l : a[0].y; };
+  const toLine = (v, a) => { let m = 1e9; for (let i = 1; i < a.length; i++) { const u = a[i - 1], b = a[i], dx = b.x - u.x, dy = b.y - u.y, t = Math.max(0, Math.min(1, ((v.x - u.x) * dx + (v.y - u.y) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(u.x + dx * t - v.x, u.y + dy * t - v.y)); } return m; };
+  /* the structures: copies on the other side of the middle line change team, a structure without a team takes the side it stands on */
+  function drawTowers(doc, shapes, say) {
+    const towers = [], name = { nexus: 'nexus', tower: 'tower', inhib: 'inhibitor tower' };
+    for (const k of ['nexus', 'inhib', 'tower']) for (const s of shapes.filter(q => q.k === k)) for (const a of drawCopies(doc, s)) {
+      const v = a[0], g = a.g; let team = s.team === 'blue' || s.team === 'red' ? s.team : null;
+      if (team && g[0] < 0) team = team === 'blue' ? 'red' : 'blue';
+      if (!team) { if (Math.abs(v.x) < 1) { say(`A ${name[k]} stands on the middle line, so it belongs to no team. Give it a team or move it.`); continue; } team = v.x < 0 ? 'blue' : 'red'; }
+      towers.push({ kind: k, team, x: v.x, y: v.y });
+    }
+    return towers;
+  }
+  /* the lanes, blue end first: [top, bottom, middle]. A half lane that ends at the middle line is joined to the copy that meets it there */
+  function drawLanes(doc, ctx = {}) {
+    const shapes = (doc && doc.shapes || []).filter(s => s && s.k === 'lane'), say = ctx.say || (() => {}), mir = (doc && doc.symmetry) !== 'rotate';
+    const nb = ctx.blue || P(-1, 0), nr = ctx.red || P(1, 0), tol = 260, whole = [], halves = [];
+    for (const s of shapes) {
+      const w = s.w || 0;
+      for (const a of drawCopies(doc, s)) {
+        if (a.length < 2) continue;
+        const e0 = Math.abs(a[0].x) < tol, e1 = Math.abs(a[a.length - 1].x) < tol;
+        if (e0 !== e1) { let p = e1 ? a.slice() : a.slice().reverse(); const sx = Math.sign(p[0].x) || -1; // ends at the middle: cut it there, or carry it on to it
+          const k = p.findIndex(v => v.x * sx <= 0); if (k > 0) { const u = p[k - 1], v = p[k], t = u.x / (u.x - v.x); p = p.slice(0, k).concat(P(0, u.y + (v.y - u.y) * t)); } else if (k < 0) p.push(P(0, p[p.length - 1].y));
+          halves.push({ p, w, s, side: sx }); }
+        else { if (mir && a.g[0] < 0 && !s.one) continue; whole.push({ p: a.slice(), w, s }); } // a lane drawn whole: its copy across the middle is the same lane
+      }
+    }
+    const lanes = whole.slice(), used = new Set();
+    halves.forEach((h, i) => { if (used.has(i)) return; used.add(i); const end = h.p[h.p.length - 1]; let best = -1, bd = Math.max(700, h.w || doc.lane || 750);
+      halves.forEach((q, j) => { if (used.has(j) || q.side === h.side) return; const d = dist(end, q.p[q.p.length - 1]); if (d < bd) { bd = d; best = j; } });
+      if (best < 0) { say('A lane stops at the middle line and nothing meets it there. Draw its other half.'); lanes.push(h); return; }
+      used.add(best); const q = halves[best].p.slice().reverse(); lanes.push({ p: h.p.concat(dist(q[0], end) < 1 ? q.slice(1) : q), w: h.w || halves[best].w, s: h.s }); });
+    const kept = []; // the same lane twice is one lane
+    for (const l of lanes) { const w = l.w || doc.lane || 750; if (kept.some(k => { const pts = l.p.filter((_, i) => i % 3 === 0); return pts.reduce((m, v) => m + toLine(v, k.p), 0) / pts.length < w * .5; })) continue; kept.push(l); }
+    for (const l of kept) if (dist(l.p[0], nb) + dist(l.p[l.p.length - 1], nr) > dist(l.p[0], nr) + dist(l.p[l.p.length - 1], nb)) l.p.reverse();
+    kept.sort((a, b) => meanY(a.p) - meanY(b.p));
+    let out = kept;
+    if (kept.length > 3) { say(`There are ${kept.length} lanes. Only the top, bottom and middle ones are used.`); const top = kept[0], bot = kept[kept.length - 1], mid = kept.slice(1, -1).sort((a, b) => Math.abs(meanY(a.p)) - Math.abs(meanY(b.p)))[0]; out = [top, mid, bot]; }
+    if (out.length === 3) out = [out[0], out[2], out[1]];
+    return out.map((l, i) => ({ pts: l.p, w: l.w || (i === 2 ? doc.midLane || doc.lane || 650 : doc.lane || 750), id: l.s && l.s.id }));
+  }
+  /* the raw map from a drawn doc. Inside the ground everything is buildings unless a shape opens it, shapes apply in list order,
+     then lanes, bases and camp clearings are always opened. notes: { say } sentences for whatever is missing or broken */
+  function drawMap(doc) {
+    const G = DRAW_SYM(doc.symmetry), notes = [], said = new Set(), say = s => { if (!said.has(s)) { said.add(s); notes.push({ say: s }); } };
+    const shapes = (Array.isArray(doc.shapes) ? doc.shapes : []).filter(s => s && typeof s.k === 'string'), of = k => shapes.filter(s => s.k === k);
+    const wide = s => s.w || (s.k === 'brush' ? 300 : s.k === 'river' ? 500 : 300);
+    const area = s => { const out = []; for (const a of drawCopies(doc, s)) { if ((s.closed || SHUT[s.k]) && a.length > 2) out.push(...bool('or', [ccw(a)])); else out.push(...line([a], wide(s))); } return out.length > 1 ? bool('or', out) : out; };
+    const union = list => { const a = list.flat(); return a.length ? bool('or', a) : []; }, inPoly = (ps, v) => { let c = false; for (const a of ps) if (hit(a, v)) c = !c; return c; };
+    const mid = a => a.reduce((s, v) => P(s.x + v.x / a.length, s.y + v.y / a.length), P(0, 0));
+
+    let ground = union(of('ground').map(area)); const bases = union(of('base').map(area));
+    if (!of('ground').length) say('There is no ground. Draw the outline of the map.');
+    /* structures, then a nexus for any team that has none, so the map still plays */
+    let towers = drawTowers(doc, shapes, say);
+    for (const team of ['blue', 'red']) {
+      const mine = towers.filter(t => t.team === team && t.kind === 'nexus'), Team = team === 'blue' ? 'Blue' : 'Red', s = team === 'blue' ? -1 : 1;
+      if (mine.length > 1) { say(`${Team} has ${mine.length} nexuses. Only the first one counts.`); towers = towers.filter(t => !(t.team === team && t.kind === 'nexus') || t === mine[0]); }
+      if (!mine.length) { // in its base, else where its lanes start, else far out on its side
+        const b = pieces(bases).map(w => mid(w[0])).filter(v => v.x * s > 0).sort((u, v) => v.x * s - u.x * s)[0], ends = drawLanes(doc).map(l => team === 'blue' ? l.pts[0] : l.pts[l.pts.length - 1]), far = shapes.flatMap(q => drawPath(q)).reduce((m, v) => Math.max(m, Math.abs(v.x)), 1500) * .8;
+        const e = ends.length && mid(ends), v = b || (e ? P(e.x + s * 400, e.y) : P(s * far, 0)); say(`${Team} has no nexus. One stands in for it until you draw one.`); towers.push({ kind: 'nexus', team, x: v.x, y: v.y }); }
+    }
+    const nx = t => towers.find(q => q.kind === 'nexus' && q.team === t), nb = nx('blue'), nr = nx('red');
+    /* lanes */
+    let lanes = drawLanes(doc, { blue: nb, red: nr, say });
+    if (!lanes.length) { say('There are no lanes. A straight one runs between the nexuses until you draw some.'); lanes = [{ pts: [P(nb.x, nb.y), P(nr.x, nr.y)], w: doc.lane || 750 }]; }
+    else if (lanes.length < 2) say('There is only one lane. Draw at least two.');
+    const laneArea = union(lanes.map(l => line([l.pts], l.w)));
+    /* camps, each copy knows its original (orbit) and the factors that made it (g) */
+    const camps = [], firsts = [];
+    for (const s of of('camp')) { const type = CAMP_R[s.type] ? s.type : 'small', r = Number.isFinite(s.r) && s.r > 0 ? s.r : CAMP_R[type], cs = drawCopies(doc, s); if (!cs.length) continue;
+      firsts.push({ type, id: s.id, v: cs[0][0], line: Math.abs(cs[0][0].x) < 1 && Math.abs(cs[0][0].y) < 1 ? 'c' : '' }); for (const a of cs) camps.push({ type, x: a[0].x, y: a[0].y, r, orbit: firsts.length - 1, g: a.g }); }
+    const ring = (c, r) => ccw(Array.from({ length: 36 }, (_, i) => P(c.x + r * Math.cos(i / 36 * 6.2832), c.y + r * Math.sin(i / 36 * 6.2832))));
+    const clearings = camps.length ? bool('or', camps.map(c => ring(c, c.r))) : [], yards = bool('or', [nb, nr].map(v => ring(v, 450))); // a nexus always has room around it
+    /* the ground: the outline, and the bases, lanes and clearings always stand on it */
+    if (!ground.length) { const pts = shapes.flatMap(q => drawPath(q)).concat(towers), x = pts.reduce((m, v) => Math.max(m, Math.abs(v.x)), 2000) + 800, y = pts.reduce((m, v) => Math.max(m, Math.abs(v.y)), 1500) + 800; ground = [ccw([P(-x, -y), P(x, -y), P(x, y), P(-x, y)])]; }
+    ground = bool('or', ground, bases.concat(laneArea, clearings, yards));
+    /* buildings everywhere, then the shapes in list order: a spot is open when the last shape over it opens it. Worked out per copy of each shape,
+       against only the later shapes whose box touches it, so a busy drawing stays quick */
+    const simple = ps => ps.map(a => down([C.Clipper.CleanPolygon(up([a])[0], 2.5 * K)])[0]).filter(a => a.length > 2);
+    const pieceOf = (s, a) => simple((s.closed || SHUT[s.k]) && a.length > 2 ? bool('or', [ccw(a)]) : line([a], wide(s)));
+    const items = []; shapes.forEach((s, n) => { if (!(s.k in PAINT)) return; for (const a of drawCopies(doc, s)) { const A = pieceOf(s, a); if (!A.length) continue; const v = A.flat(); items.push({ n, k: s.k, A, x0: Math.min(...v.map(q => q.x)), x1: Math.max(...v.map(q => q.x)), y0: Math.min(...v.map(q => q.y)), y1: Math.max(...v.map(q => q.y)) }); } });
+    const touch = (a, b) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1, later = (it, f) => items.filter(q => q.n > it.n && f(q.k) && touch(q, it)).flatMap(q => q.A);
+    const t0 = Date.now(), minus = (it, f) => { if (Date.now() - t0 > 8000) throw new Error('This drawing takes too long to build. Use fewer or simpler shapes.'); const c = later(it, f); return c.length ? bool('not', it.A, c) : it.A; };
+    const opens = items.filter(q => q.k !== 'block').flatMap(q => q.A);
+    let walls = bool('and', (opens.length ? bool('not', ground, opens) : ground).concat(items.filter(q => q.k === 'block').flatMap(q => minus(q, k => k !== 'block'))), ground);
+    let brush = items.filter(q => q.k === 'brush').flatMap(q => minus(q, k => k === 'block')), river = items.filter(q => q.k === 'river').flatMap(q => minus(q, k => k === 'block'));
+    brush = brush.length ? bool('or', brush) : []; river = river.length ? bool('or', river) : [];
+    /* fewer corners: curves were cut finer than anyone can see, and the live tools carry wall outlines around */
+    const keep = laneArea.concat(bases, yards, clearings);
+    ground = simple(ground);
+    walls = simple(scrap(bool('and', grow(grow(bool('not', walls, keep), -25), 25), ground), 12000));
+    brush = brush.length ? simple(scrap(bool('not', bool('and', brush, ground), walls), 6000)) : [];
+    river = river.length ? simple(scrap(bool('not', bool('and', river, ground), walls), 6000)) : [];
+    const jungle = simple(scrap(bool('not', ground, laneArea.concat(bases, yards)), 20000));
+    /* towers: blue first, nexus first, then along their lanes */
+    const along = v => { let best = { d: 1e9, lane: 0, out: 0 }; lanes.forEach((l, li) => { let run = 0; for (let i = 1; i < l.pts.length; i++) { const a = l.pts[i - 1], b = l.pts[i], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, t = Math.max(0, Math.min(1, ((v.x - a.x) * dx + (v.y - a.y) * dy) / (L * L))), d = Math.hypot(a.x + dx * t - v.x, a.y + dy * t - v.y); if (d < best.d - 1) best = { d, lane: li, out: run + t * L }; run += L; } }); return best; };
+    const rank = { nexus: 0, inhib: 1, tower: 2 };
+    towers = towers.map(t => ({ t, o: along(t) })).sort((a, b) => (a.t.team === 'red') - (b.t.team === 'red') || rank[a.t.kind] - rank[b.t.kind] || a.o.lane - b.o.lane || (a.t.team === 'red' ? b.o.out - a.o.out : a.o.out - b.o.out)).map(q => q.t);
+    /* what is wrong, in plain words */
+    const bounds = ground.flat().reduce((o, v) => ({ x: Math.max(o.x, Math.abs(v.x)), y: Math.max(o.y, Math.abs(v.y)) }), { x: 1, y: 1 });
+    const m = { speed: SPEED, draw: 1, ground, bases: pieces(bases).map(w => w[0]), jungle, river, walls, brush, clearings, camps, towers, notes, lanes: lanes.map(l => l.pts), laneW: lanes.map(l => l.w), sym: G, round: true, reach: P(5000, 5000), bounds };
+    m.orbits = firsts.map(f => ({ type: f.type, id: f.id, pin: -1, u: f.v.x / m.reach.x, v: f.v.y / m.reach.y, line: f.line }));
+    const names = ['top', 'bottom', 'middle'], Name = s => s[0].toUpperCase() + s.slice(1);
+    const home = (v, team) => inPoly(bases, v) || dist(v, nx(team)) < 900;
+    lanes.forEach((l, i) => { const a = l.pts[0], b = l.pts[l.pts.length - 1], n = lanes.length > 1 ? `The ${names[i]} lane` : 'The lane';
+      if (!home(a, 'blue') && !home(b, 'red')) say(`${n} reaches neither base.`); else if (!home(a, 'blue')) say(`${n} does not reach the blue base.`); else if (!home(b, 'red')) say(`${n} does not reach the red base.`); });
+    if (!of('base').length) say('There are no bases. Draw one for each team.');
+    const reach = walk(m, walls), lost = camps.filter(c => !reach(c));
+    m.sealed = lost.length;
+    for (const c of lost) say(`${Name(c.type === 'boss' ? 'boss pit' : c.type + ' camp')} at ${Math.round(c.x)}, ${Math.round(c.y)} is walled in. Open a street to it.`);
+    if (!reach(nr)) say('The bases are not joined. Open a way from one to the other.');
+    const count = t => camps.filter(c => c.type === t).length;
+    m.stats = { length: dist(nb, nr) / SPEED, side: len(lanes[0].pts) / SPEED, across: lanes.length > 1 ? Math.abs(meanY(lanes[1].pts) - meanY(lanes[0].pts)) / SPEED : 0, small: count('small') / 2, buff: count('buff') / 2, boss: count('boss'), wall: areaOf(walls) / (areaOf(jungle) || 1) };
+    return m;
+  }
+  /* which spots a champion can walk to from the blue nexus: returns a test for a point */
+  function walk(m, walls) {
+    const d = 70, nx = Math.ceil(m.bounds.x / d) + 1, ny = Math.ceil(m.bounds.y / d) + 1, W = 2 * nx + 1, grid = new Uint8Array(W * (2 * ny + 1));
+    const fill = (ps, val) => { for (let j = -ny; j <= ny; j++) { const y = j * d + .37, xs = []; for (const a of ps) for (let i = 0, k = a.length - 1; i < a.length; k = i++) { const u = a[i], v = a[k]; if (u.y > y !== v.y > y) xs.push((v.x - u.x) * (y - u.y) / (v.y - u.y) + u.x); }
+      xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] / d); x * d <= xs[i + 1]; x++) if (x >= -nx && x <= nx) grid[(j + ny) * W + x + nx] = val; } };
+    fill(m.ground, 1); if (walls.length) fill(grow(walls, 55, true), 0);
+    const id = v => (Math.round(v.y / d) + ny) * W + Math.round(v.x / d) + nx, seen = new Uint8Array(grid.length);
+    const start = m.towers.find(t => t.team === 'blue' && t.kind === 'nexus') || m.towers[0], go = [];
+    for (let r = 0; r < 5 && !go.length; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const c = id(P(start.x + a * d, start.y + b * d)); if (grid[c]) go.push(c); } // the nexus itself may sit on a wall
+    while (go.length) { const c = go.pop(); if (seen[c] || !grid[c]) continue; seen[c] = 1; go.push(c + 1, c - 1, c + W, c - W); }
+    return v => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (seen[id(P(v.x + a * d, v.y + b * d))]) return true; return false; };
+  }
+  root.drawPath = drawPath; root.drawCopies = drawCopies; root.drawMap = drawMap; root.drawLanes = drawLanes;
   root.grabWall = grabWall; root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real; root.placeBuildings = placeBuildings;
-  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces, placeBuildings }); }
+  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces, placeBuildings, drawMap, drawPath, drawCopies, drawLanes }); }
 })(typeof window !== 'undefined' ? window : globalThis);

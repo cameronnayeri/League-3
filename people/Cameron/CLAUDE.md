@@ -20,9 +20,20 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and Snorkel. Everything up to the merge of 2026-12-21 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
+Next for maps: Cameron tries the map editor (/editor), draws a map and plays it. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
+
 Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade and comb, not in the game yet.
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
+
+## Drawn maps and the map editor on this branch
+
+- `public/editor.html` (served at `/editor`, one page, script inline): the map editor. Saves to `localStorage['moba-editor']`, Use in the game writes `localStorage.mobaTwo` (`custom`, `map: 'mine'`). `window.ED` for tests. The playable check runs `makeMap` in a Web Worker.
+- A drawn map doc: `{ draw: 1, symmetry, turn, lane, midLane, seed, shapes: [{ id, k, pts: [[x, y, ix, iy, ox, oy]], closed, w, one, team, type, r }], edits, bld, off }`. Kinds: ground, lane, base, path, plaza, block, brush, river, nexus, tower, inhib, camp. Painter's order: a spot is open when the last shape over it opens it; lanes, bases, camp clearings and a yard round each nexus are always open and part of the ground.
+- `mapgen.js`: `drawMap`, `drawPath`, `drawCopies`, `drawLanes`; `makeMap` sends `draw` docs to `drawMap`. Fixed `reach` of 5000 so live edits stay put. Notes are `{ say }` sentences. Too slow a drawing (over 8 s) throws.
+- `engine.js`: `cleanDrawn` (600 shapes, 20000 anchors, 60000 flattened points). `server.js` builds a drawn doc once in try/catch before a room takes it; `maxPayload` is 1500000.
+- `city.js` is rewritten: `district(x, y)` from 0 (harbor, minimap bottom left) to 1 (city, top right), `style()` and `STYLE`. Untextured buildings (the `bld_` picture layers are empty now). The lab's Split angle turns the line between harbor and city.
+- `test/drawn.js` is in `npm test`.
 
 ## The map maker on this branch
 
@@ -73,6 +84,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Map editor and drawn maps. /editor (Workshop in the menu) draws a whole map with pen (bezier), spline, brush and shapes, plus node editing, layers, snapping, Mirror or Rotate with a Mirror switch per shape, preview and Use in the game. A drawn map (`draw: 1`) is filled by the game: everything inside the outline is buildings unless a street, plaza, lane, base or camp opens it. The city fill is new for every map: plain flat colored buildings cut into lots that follow any block shape at any angle, low harbor houses by a sea past the bottom left edge (piers, boats, lighthouse), shops in the middle, tall blocks and an elevated highway at the top right, curbs, sidewalks and crosswalks along every block. The Map tab gets Open in the editor and New city look for drawn maps, and the live tools work on them. MAPS.drawn is an example
 - 2026-12-21: New jungle and New walls only (Map in the testing tools) make walls in any shape instead of rectangles: alleys cut at random angles. New setting Wall angles under Jungle (`free` in the map, 0 is the old square blocks, 100 lets an alley run up to 80 degrees off square). The buttons use 70% when it is at 0. The city map itself has no `free`, so it is unchanged
 - 2026-12-21: The map maker from before the city is back, as a page of the game at /maker (Workshop in the menu, or the link under Map in Settings). Morph the outline (square, diamond, hexagon, octagon, rectangle, oval, hourglass, your sketch), bases, lanes, towers, camps, walls, brush and river, drag camps, draw and erase terrain, measure walking time. Use in the game makes it the Edited map, even in a game tab that is already open, and a host can pick it for a room. It draws with the game's own mapgen.js, so what you see is what you play
 - 2026-12-21: Textured buildings from Cameron's pictures (store, cafe, mechanic, house) fill the city's blocks by themselves, block like walls, and can be placed and changed by hand in the Map tab under Buildings (size, width, length, height, turn). Wider walls repeat their middle

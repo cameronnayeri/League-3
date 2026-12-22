@@ -1,120 +1,138 @@
 /* Turns a game map into a Japanese city. It only reads what loadMap() in engine.js returns (walls, lanes, camps, brush), so any layout
-   from the map generator works and the rules of the game never change. Drawing only.
+   from the map generator or the editor works, whatever shape the blocks are, and the rules of the game never change. Drawing only.
 
-   walls -> city blocks, cut into lots with one building each      lanes -> streets        jungle -> alleys       camps -> small squares
-   brush -> smog (drawn by gfx.js)                                  river -> the railway between the two districts
+   walls -> city blocks, cut into lots along their edges, one plain building each      lanes -> streets      jungle -> alleys with sidewalks
+   camps -> small squares      brush -> smog (drawn by gfx.js)      river -> the railway      outside the map -> the harbor and the outer city
 
-   Every place has a district number from 0 (new town) to 1 (old town), see district(). Everything asks it what to look like.
-   The buildings and props here are stand-ins. KIT is where finished models take over: add a name from assets/ and it is used instead.
+   Every place has a district number from 0 (the harbor, bottom left as the minimap shows it) to 1 (the dense city, top right), see district().
+   style() turns it into what things look like: low wooden houses with tiled roofs by the sea, small shops in the middle, tall concrete in the city.
+   Buildings are plain flat colored shapes for now: a prism on the lot, a roof slab or a hip roof. KIT is where finished props take over.
 
    Units are game units. The map's y points down, the 3D world's y points up, so y is flipped once, in flip(). */
 (function (root) {
-const DEFAULT = { seed: 7, angle: 0, blend: 900, height: 1, lot: 330, props: 1, ring: true };
+const DEFAULT = { seed: 7, angle: 0, blend: 4000, height: 1, lot: 330, props: 1, ring: true };
 const KIT = {}; // for example { vending: 'vending_machine' }
-const KINDS = ['store', 'cafe', 'mech', 'house']; // the textured buildings, pictures in assets/bld, made by people/Cameron/bld/make.py
+const KINDS = ['store', 'cafe', 'mech', 'house']; // kinds of hand placed buildings (doc.bld). Drawn as plain shapes
 const SIGNS = ['ラーメン', '酒', '茶', '本', '花', '薬', '湯', 'うどん', '喫茶', '寿司', '電気', '時計'];
-const INK = { // the plain colours, before the mood is laid over them: [new town, old town]
-  street: ['#6c7184', '#8a8388'], walk: ['#969ab0', '#a49a9a'], alley: ['#585d72', '#77706f'], square: ['#7f849c', '#a39a90'], base: ['#8489a2', '#989095'], rail: ['#6f6a70', '#7b7370'],
-  wall: [['#9aa0ba', '#b4b2c4', '#8791b0', '#c0b6c0', '#7c84a2', '#a8adc2'], ['#86705f', '#a08a78', '#c9beb0', '#6f5d55', '#b5a796', '#7c6a60']],
-  roof: [['#737990', '#7d8298', '#686e86'], ['#545c78', '#5f6580', '#4b536e']] };
+const INK = { // ground colours: [harbor, city]. The middle is between them
+  street: ['#5f8d88', '#5d6168'], alley: ['#6b928c', '#666a70'], walk: ['#c98a76', '#aeaca6'], square: ['#c7a48e', '#b4b1aa'], base: ['#b89c88', '#a6a49f'], rail: ['#7b7370', '#6f6a70'], quay: ['#aaa69c', '#9e9c97'] };
+/* what each district looks like. Numbers are blended between the three, colours are picked from the nearest one */
+const STYLE = [
+  { h: [85, 150], pitch: .88, lw: [95, 165], dep: [115, 175], rise: .85, walls: ['#c8b08c', '#a98a6a', '#dccdb2', '#8c755e', '#b99f7c', '#d3bfa0'], roofs: ['#3f6c88', '#4b7e84', '#b3573f', '#8e4a3c', '#5d6a78', '#6f7f8a'], slab: '#8f8a80' },
+  { h: [140, 235], pitch: .42, lw: [120, 205], dep: [140, 215], rise: .7, walls: ['#e2d2b6', '#d8957f', '#cdb9a0', '#e9ddc8', '#c88d6f', '#d9c7a6'], roofs: ['#4c8c87', '#c86a40', '#47709a', '#a24f3e', '#5f8f9a'], slab: '#b8ae9e' },
+  { h: [230, 520], pitch: .05, lw: [170, 300], dep: [180, 300], rise: .5, walls: ['#bab7b0', '#9fa3a8', '#cbc4b6', '#8e9298', '#d2cec4', '#a8a198', '#b3a99c'], roofs: ['#6b7680', '#7d6c64'], slab: '#8d9096' }];
 
 /* ---------- shapes on paper. A shape is a list of [x, y] ---------- */
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (c, k) => c.map(v => Math.min(1, v * k));
-const flip = p => p.map(v => [v.x, -v.y]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const flip = p => p.map(v => [v.x, -v.y]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }, ccw = p => area(p) < 0 ? p.slice().reverse() : p;
 const inside = (p, x, y) => { let r = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
-const clean = p => p.filter((v, i) => { const a = p[(i - 1 + p.length) % p.length], b = p[(i + 1) % p.length], d = len(a, b) || 1; return Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / d > 1; }); // real corners only
+const clean = (p, tol = 1) => { let q = p; for (let pass = 0; pass < 3; pass++) { const n = q.length; if (n < 4) return q; const keep = q.filter((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], d = len(a, b) || 1; return Math.abs((b[0] - a[0]) * (v[1] - a[1]) - (b[1] - a[1]) * (v[0] - a[0])) / d > tol; }); if (keep.length === n) return q; q = keep.length > 2 ? keep : q; } return q; }; // real corners only
 const mid = p => p.reduce((s, v) => [s[0] + v[0] / p.length, s[1] + v[1] / p.length], [0, 0]);
 const rect = (x, y, w, d, f = 0) => { const c = Math.cos(f), s = Math.sin(f); return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c]); };
 const ngon = (x, y, rad, n, t = 0) => Array.from({ length: n }, (_, i) => [x + Math.cos(t + i / n * 6.2832) * rad, y + Math.sin(t + i / n * 6.2832) * rad]);
-/* the part of a shape on one side of a line */
+const bbox = q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v of q) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); } return [x0, y0, x1, y1]; };
+const hull = p => { const s = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; for (const v of s) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], v) <= 0) lo.pop(); lo.push(v); } for (const v of s.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], v) <= 0) up.pop(); up.push(v); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
+/* Clipper: and, or, not, and growing or shrinking a shape. Holes are cut open, so every result is a plain list of outlines */
+const CK = 10, up = q => q.map(v => ({ X: Math.round(v[0] * CK), Y: Math.round(v[1] * CK) }));
+function clip(op, A, B = []) { const C = root.ClipperLib, k = new C.Clipper(), out = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPaths(A.map(up), C.PolyType.ptSubject, true); if (B.length) k.AddPaths(B.map(up), C.PolyType.ptClip, true); k.Execute(op === 'and' ? C.ClipType.ctIntersection : op === 'or' ? C.ClipType.ctUnion : C.ClipType.ctDifference, out, nz, nz); return solids(out); }
+function grow(A, d, round) { const C = root.ClipperLib, o = new C.ClipperOffset(2, 2.5 * CK), out = new C.Paths(); o.AddPaths(A.map(up), round ? C.JoinType.jtRound : C.JoinType.jtMiter, C.EndType.etClosedPolygon); o.Execute(out, d * CK); return solids(out); }
+function solids(out, n = 0) { const C = root.ClipperLib, outer = out.filter(q => C.Clipper.Orientation(q)), holes = out.filter(q => !C.Clipper.Orientation(q)), dn = q => ccw(q.map(v => [v.X / CK, v.Y / CK]));
+  if (!holes.length || n > 3) return outer.map(dn).filter(q => q.length > 2 && area(q) > 300);
+  const res = []; for (const q of outer) { const Q = dn(q), mine = holes.filter(h => inside(Q, h[0].X / CK, h[0].Y / CK)); if (!mine.length) { res.push(Q); continue; } const cx = mine[0].reduce((s, v) => s + v.X / CK, 0) / mine[0].length;
+    for (const H of [half(Q, 1, 0, cx), half(Q, -1, 0, -cx)]) { const C2 = root.ClipperLib, k = new C2.Clipper(), o2 = new C2.Paths(), nz = C2.PolyFillType.pftNonZero; k.AddPaths(H.map(up), C2.PolyType.ptSubject, true); k.AddPaths(mine.map(h => h.map(v => ({ X: v.X, Y: v.Y }))), C2.PolyType.ptClip, true); k.Execute(C2.ClipType.ctDifference, o2, nz, nz); res.push(...solids(o2, n + 1)); } }
+  return res.filter(q => q.length > 2 && area(q) > 300); }
+/* the part of a shape on one side of a line: where nx * x + ny * y < c */
 function half(poly, nx, ny, c) {
-  const C = root.ClipperLib, K = 10, B = 30000, ax = nx * c, ay = ny * c, tx = -ny, ty = nx, up = p => p.map(v => ({ X: Math.round(v[0] * K), Y: Math.round(v[1] * K) }));
+  const C = root.ClipperLib, B = 60000, ax = nx * c, ay = ny * c, tx = -ny, ty = nx;
   const big = [[ax + tx * B, ay + ty * B], [ax - tx * B, ay - ty * B], [ax - tx * B - nx * B, ay - ty * B - ny * B], [ax + tx * B - nx * B, ay + ty * B - ny * B]];
   const k = new C.Clipper(), out = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPath(up(poly), C.PolyType.ptSubject, true); k.AddPath(up(big), C.PolyType.ptClip, true); k.Execute(C.ClipType.ctIntersection, out, nz, nz);
-  return out.map(p => ccw(p.map(v => [v.X / K, v.Y / K]))).filter(p => p.length > 2 && area(p) > 400); }
-/* cut a block into lots, always across its longest side, until they are small enough */
-function lots(poly, size, r) {
-  const out = [];
-  const go = (p, n) => {
-    let best = null;
-    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l < 40) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-      for (const q of p) { const u = q[0] * ux + q[1] * uy, v = -q[0] * uy + q[1] * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } const A = (u1 - u0) * (v1 - v0); if (!best || A < best.A - 1) best = { A, ux, uy, u0, u1, v0, v1 }; }
-    const w = best ? best.u1 - best.u0 : 0, h = best ? best.v1 - best.v0 : 0; if (!best || n > 6 || Math.max(w, h) < size * 1.45) { out.push(p); return; }
-    const t = .5 + (r() - .5) * .16, nx = w >= h ? best.ux : -best.uy, ny = w >= h ? best.uy : best.ux, c = w >= h ? best.u0 + w * t : best.v0 + h * t, A = half(p, nx, ny, c), B = half(p, -nx, -ny, -c);
-    if (!A.length || !B.length) { out.push(p); return; } for (const q of [...A, ...B]) go(clean(q), n + 1); };
-  go(clean(poly), 0); return out; }
+  return out.map(p => ccw(p.map(v => [v.X / CK, v.Y / CK]))).filter(p => p.length > 2 && area(p) > 400); }
 
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { Geo, rng, tri }) {
-  const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = a => a[Math.floor(r() * a.length) % a.length];
-  const G = { ground: Geo(), stone: Geo(), solid: Geo(), glow: Geo(), sign: Geo(), pool: Geo() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = Geo(); // one layer a kind, each with its own picture
+  const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = (a, q = r()) => a[Math.floor(q * a.length) % a.length], rand = (a, b, q = r()) => a + (b - a) * q;
+  const G = { ground: Geo(), stone: Geo(), solid: Geo(), glow: Geo(), sign: Geo(), pool: Geo() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = Geo(); // the bld_ layers stay empty now: buildings have no pictures
   const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
-  const an = o.angle * Math.PI / 180, ax = Math.cos(an), ay = Math.sin(an), hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
-  const district = (x, y) => { const t = Math.max(0, Math.min(1, (x * ax + y * ay) / Math.max(1, o.blend) + .5)); return t * t * (3 - 2 * t); }, old = (x, y) => hash(Math.round(x), Math.round(y)) < district(x, y);
+  const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
+  const ground = M.ground.map(flip).map(ccw), walls = M.walls.map(flip).map(ccw), paths = M.paths.map(l => ({ w: l.w, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
+
+  /* the district: 0 by the sea (bottom left of the minimap), 1 in the city (top right). angle turns that line, blend says how quickly one becomes the other */
+  const GB = bbox(ground.flat()), mx = (GB[0] + GB[2]) / 2, my = (GB[1] + GB[3]) / 2, hw = Math.max(1, (GB[2] - GB[0]) / 2), hh = Math.max(1, (GB[3] - GB[1]) / 2), an = (45 + (+o.angle || 0)) * Math.PI / 180, dca = Math.cos(an), dsa = Math.sin(an);
+  const slope = (x, y) => (x - mx) / hw * dca + gy * (y - my) / hh * dsa; // -1.4 to 1.4 over the corners
+  const district = (x, y) => { const t = clamp(.5 + slope(x, y) * 2000 / Math.max(1, o.blend), 0, 1); return t * t * (3 - 2 * t); };
+  const style = (x, y, jit = .2) => { const d = clamp(district(x, y) + (hash(x * .0071, y * .0053) - .5) * jit, 0, 1), k = d < .5 ? d * 2 : (d - .5) * 2, A = STYLE[d < .5 ? 0 : 1], B = STYLE[d < .5 ? 1 : 2], L = (a, b) => a + (b - a) * k;
+    return { d, i: d < .34 ? 0 : d < .67 ? 1 : 2, h: [L(A.h[0], B.h[0]), L(A.h[1], B.h[1])], lw: [L(A.lw[0], B.lw[0]), L(A.lw[1], B.lw[1])], dep: [L(A.dep[0], B.dep[0]), L(A.dep[1], B.dep[1])], pitch: L(A.pitch, B.pitch), rise: L(A.rise, B.rise), pal: STYLE[d < .34 ? 0 : d < .67 ? 1 : 2] }; };
+  const tone = (kind, x, y, k = 0) => mul(mixc(...INK[kind].map(hx), district(x, y)), .96 + hash(x + k, y) * .07);
 
   /* plain pieces */
   const T = (g, a, b, c, col) => g.tri(a, b, c, NO, NO, NO, col, -2), Qd = (g, a, b, c, d, col) => { T(g, a, b, c, col); T(g, a, c, d, col); };
   const shade = (nx, ny) => .80 + .20 * (nx * -.45 + ny * -.89); // the side facing the player is the lightest
   function prism(g, p, z0, z1, col, top = col, taper = 1) {
-    const c = mid(p), q = p.map(v => [c[0] + (v[0] - c[0]) * taper, c[1] + (v[1] - c[1]) * taper]);
+    const c = mid(p), q = taper === 1 ? p : p.map(v => [c[0] + (v[0] - c[0]) * taper, c[1] + (v[1] - c[1]) * taper]);
     for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, a = p[i], b = p[j], l = len(a, b) || 1; Qd(g, [...a, z0], [...b, z0], [...q[j], z1], [...q[i], z1], mul(col, shade((b[1] - a[1]) / l, -(b[0] - a[0]) / l))); }
-    for (const t of tri(q)) T(g, ...t.map(i => [...q[i], z1]), top); }
+    if (top) for (const t of tri(q)) T(g, ...t.map(i => [...q[i], z1]), top); }
   const box = (g, x, y, z, w, d, h, f, col, top) => prism(g, rect(x, y, w, d, f), z, z + h, col, top || mul(col, 1.12));
   const pool = (x, y, rad, col) => { const p = rect(x, y, rad * 2, rad * 2), z = 7, c = hx(col); G.pool.tri([...p[0], z], [...p[1], z], [...p[2], z], [0, 0], [1, 0], [1, 1], c, -2); G.pool.tri([...p[0], z], [...p[2], z], [...p[3], z], [0, 0], [1, 1], [0, 1], c, -2); };
   const line = (g, a, b, w, z, col) => { const l = len(a, b) || 1, nx = -(b[1] - a[1]) / l * w / 2, ny = (b[0] - a[0]) / l * w / 2; Qd(g, [a[0] + nx, a[1] + ny, z], [a[0] - nx, a[1] - ny, z], [b[0] - nx, b[1] - ny, z], [b[0] + nx, b[1] + ny, z], col); };
+  const flatTri = (g, a, b, c, z, col) => { const uv = v => [v[0] / 320, v[1] / 320]; g.tri([...a, z], [...b, z], [...c, z], uv(a), uv(b), uv(c), col, -2); };
+  const fill = (g, p, z, col) => { for (const t of tri(p)) flatTri(g, p[t[0]], p[t[1]], p[t[2]], z, col); };
 
-  /* the ground is cut small, so each bit can be asphalt or paving: that is how the districts melt together */
-  function cover(p, z, kind, size = 170) {
-    const tint = INK[kind].map(hx);
+  /* the ground is cut small, so the colour can drift from the harbor to the city across it */
+  function cover(p, z, kind, size = 340, g) {
     const put = (a, b, c, n) => {
       const L = [len(a, b), len(b, c), len(c, a)], m = Math.max(...L);
       if (m > size && n < 14) { const i = L.indexOf(m), [u, v, w] = i === 0 ? [a, b, c] : i === 1 ? [b, c, a] : [c, a, b], h = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; put(u, h, w, n + 1); put(h, v, w, n + 1); return; }
-      const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3, uv = v => [v[0] / 320, v[1] / 320];
-      (old(x, y) ? G.stone : G.ground).tri([...a, z], [...b, z], [...c, z], uv(a), uv(b), uv(c), mul(mixc(tint[0], tint[1], district(x, y)), .97 + hash(x, y) * .06), -2); };
+      const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3; flatTri(g || (kind === 'walk' || kind === 'square' || kind === 'base' ? G.stone : G.ground), a, b, c, z, tone(kind, x, y)); };
     for (const t of tri(p)) put(p[t[0]], p[t[1]], p[t[2]], 0); }
-  const ground = M.ground.map(flip).map(ccw), walls = M.walls.map(flip).map(ccw), paths = M.paths.map(l => ({ w: l.w, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
-  const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = (x, y) => river.some(p => inside(p, x, y)), solid = (x, y) => walls.some(p => inside(p, x, y)) || !ground.some(p => inside(p, x, y));
-  const laneD = (x, y) => Math.min(...paths.map(l => { let m = 1e9; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return m - l.w / 2; }));
+  const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = (x, y) => river.some(p => inside(p, x, y));
+  const WB = walls.map(bbox), GBs = ground.map(bbox), inB = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  const inWall = (x, y) => walls.some((p, i) => inB(WB[i], x, y) && inside(p, x, y)), onGround = (x, y) => ground.some((p, i) => inB(GBs[i], x, y) && inside(p, x, y)), solid = (x, y) => !onGround(x, y) || inWall(x, y);
+  const laneD = (x, y) => { let best = 1e9; for (const l of paths) { let m = 1e9; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } best = Math.min(best, m - l.w / 2); } return best; };
   for (const p of ground) cover(p, 0, 'alley');
   for (const p of M.clear.map(flip).map(ccw)) cover(p, 2, 'square');
-  for (const p of M.bases.map(flip).map(ccw)) cover(p, 3, 'base', 240);
+  for (const p of M.bases.map(flip).map(ccw)) cover(p, 3, 'base', 400);
 
   /* ---------- streets. A lane is walked in short steps: p the place, u the direction, s how far along ---------- */
   const steps = l => { const out = []; let run = 0; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], d = len(a, b); if (d < 1) continue; const n = Math.max(1, Math.round(d / 130)); for (let k = 0; k < n; k++) out.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], run + d * k / n]); run += d; } out.push([l.pts[l.pts.length - 1], run]);
     return out.map((c, i) => { const a = out[Math.max(0, i - 1)][0], b = out[Math.min(out.length - 1, i + 1)][0], d = len(a, b) || 1; return { p: c[0], u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], s: c[1] }; }); };
-  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#c9cbd8');
+  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#dcdad2'), yellow = hx('#d9ae4c'), curbC = hx('#cdc6b8'), grate = hx('#3d3f44');
+  const zebra = (c, K, from, to) => { const on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, from), on(m, to), 24, 5.6, white); } };
   for (const l of paths) {
     const C = steps(l), W = l.w / 2, K = W - 74;
     for (let i = 0; i + 1 < C.length; i++) { const a = C[i], b = C[i + 1];
-      cover(ccw([at(a, -K), at(b, -K), at(b, K), at(a, K)]), 4, 'street', 150); for (const s of [-1, 1]) cover(ccw([at(a, s * K), at(b, s * K), at(b, s * W), at(a, s * W)]), 4, 'walk', 150);
-      const x = (a.p[0] + b.p[0]) / 2, y = (a.p[1] + b.p[1]) / 2; if (onRail(x, y) || old(x, y)) continue;
-      if (i % 2) line(G.solid, a.p, b.p, 9, 6, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K - 16)), at(b, s * (K - 16)), 6, 6, white); }
-    for (const t of towers) { // zebra crossings
-      if (t.kind !== 'tower' || district(t.x, t.y) > .6) continue; let best = null; for (const c of C) { const d = Math.hypot(c.p[0] - t.x, c.p[1] - t.y); if (d < W + 60 && (!best || d < best.d)) best = { d, c }; } if (!best) continue;
-      const c = best.c, on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, -210), on(m, -110), 24, 6.5, white); } }
-    let last = null; // lamps on both sides in turn, power poles with wires along one side
+      cover(ccw([at(a, -K), at(b, -K), at(b, K), at(a, K)]), 4, 'street', 300); for (const s of [-1, 1]) { cover(ccw([at(a, s * K), at(b, s * K), at(b, s * W), at(a, s * W)]), 4.4, 'walk', 300); line(G.solid, at(a, s * (K + 4)), at(b, s * (K + 4)), 9, 6.4, curbC); }
+      const x = (a.p[0] + b.p[0]) / 2, y = (a.p[1] + b.p[1]) / 2; if (onRail(x, y)) continue;
+      if (i % 2) line(G.solid, a.p, b.p, 9, 5, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K - 18)), at(b, s * (K - 18)), 7, 5, yellow);
+      if (i % 3 === 1) for (const s of [-1, 1]) { const g = at(a, s * (K - 40)); prism(G.solid, rect(g[0], g[1], 44, 18, Math.atan2(a.u[1], a.u[0])), 4, 5.2, grate); } } // drains by the curb
+    for (const t of towers) { // zebra crossings by the towers
+      if (t.kind !== 'tower') continue; let best = null; for (const c of C) { const d = Math.hypot(c.p[0] - t.x, c.p[1] - t.y); if (d < W + 60 && (!best || d < best.d)) best = { d, c }; } if (best) zebra(best.c, K, -210, -110); }
+    /* and where an alley meets the street, a crossing just beside it */
+    for (const s of [-1, 1]) { let run = 0, last = -1e9; for (let i = 0; i < C.length; i++) { const q = at(C[i], s * (W + 70)), open = !solid(...q) && laneD(...q) > 20; if (open) { run++; continue; }
+        if (run >= 2 && run <= 8 && C[i].s - last > 900 && !onRail(...C[i].p) && !towers.some(t => Math.hypot(t.x - C[i].p[0], t.y - C[i].p[1]) < W + 300)) { zebra(C[i], K, 30, 130); last = C[i].s; } run = 0; } }
+    let lastPole = null; // lamps on both sides in turn, power poles with wires along one side
     for (let s = 260, side = 1; s < C[C.length - 1].s - 200; s += 430, side = -side) {
-      const c = C.find(q => q.s >= s); if (!c || onRail(...c.p) || towers.some(t => Math.hypot(t.x - c.p[0], t.y - c.p[1]) < 260)) { last = null; continue; }
-      const v = at(c, side * (W - 34)), f = Math.atan2(c.u[1], c.u[0]), post = hx('#4f546c');
-      if (old(...v)) { box(G.solid, ...v, 0, 34, 34, 26, f, hx('#8d8a90')); box(G.solid, ...v, 26, 16, 16, 60, f, hx('#9a979c')); box(G.glow, ...v, 86, 30, 30, 30, f, hx('#ffd9a0')); prism(G.solid, rect(...v, 54, 54, f), 116, 140, hx('#7f7d86'), undefined, .2); pool(...v, 210, '#6b4a26'); }
-      else { const q = at(c, side * (W - 110)); box(G.solid, ...v, 0, 10, 10, 285, f, post); line(G.solid, v, q, 8, 285, post); box(G.glow, ...q, 274, 40, 22, 8, f, hx('#f3ecff')); pool(...q, 300, '#4c4a72'); }
+      const c = C.find(q => q.s >= s); if (!c || onRail(...c.p) || towers.some(t => Math.hypot(t.x - c.p[0], t.y - c.p[1]) < 260)) { lastPole = null; continue; }
+      const v = at(c, side * (W - 34)), f = Math.atan2(c.u[1], c.u[0]), dd = district(...v);
+      if (dd < .3) { box(G.solid, ...v, 0, 30, 30, 22, f, hx('#7d6c5c')); box(G.solid, ...v, 22, 10, 10, 130, f, hx('#6b5a4c')); box(G.glow, ...v, 152, 26, 26, 30, f, hx('#ffd9a0')); prism(G.solid, rect(...v, 40, 40, f), 182, 196, hx('#5a4c44'), undefined, .3); pool(...v, 220, '#6b4a26'); }
+      else { const q = at(c, side * (W - 110)), post = hx('#59606a'); box(G.solid, ...v, 0, 10, 10, 285, f, post); line(G.solid, v, q, 8, 285, post); box(G.glow, ...q, 274, 40, 22, 8, f, hx('#f3ecff')); pool(...q, 300, '#4c4a72'); }
       if (side > 0) continue;
       const w = at(c, W - 8), top = 330, here = [-42, 0, 42].map(k => at(c, W - 8 + k)); box(G.solid, ...w, 0, 15, 15, top + 40, f, hx('#6d6468')); box(G.solid, ...w, top, 8, 100, 8, f, hx('#5d565c')); if (r() < .5) prism(G.solid, ngon(w[0] + 18, w[1], 17, 6), top - 70, top - 20, hx('#7d8296'));
-      if (last) here.forEach((b, i) => { const a = last[i]; let p = null; for (let k = 0; k <= 6; k++) { const t = k / 6, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top + 10 - Math.sin(t * Math.PI) * 46]; if (p) Qd(G.solid, [p[0], p[1] - 1.6, p[2]], [q[0], q[1] - 1.6, q[2]], [q[0], q[1] + 1.6, q[2]], [p[0], p[1] + 1.6, p[2]], hx('#343848')); p = q; } });
-      last = here; } }
+      if (lastPole) wire(lastPole, here, top + 10);
+      lastPole = here; } }
+  function wire(A, B, top) { B.forEach((b, i) => { const a = A[i]; let p = null; for (let k = 0; k <= 6; k++) { const t = k / 6, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top - Math.sin(t * Math.PI) * 46]; if (p) Qd(G.solid, [p[0], p[1] - 1.6, p[2]], [q[0], q[1] - 1.6, q[2]], [q[0], q[1] + 1.6, q[2]], [p[0], p[1] + 1.6, p[2]], hx('#343848')); p = q; } }); }
 
   /* ---------- the railway, where the river was. Flat on the ground, so nobody trips over it ----------
      City maps say where their tracks are (rail, from mapgen.js): those run straight across both streets and out of the map, and trains use them */
-  const raw = M.gen && M.gen.raw.rail, rail = raw && !raw.along ? raw : null, tracks = [], reach = M.box.y1 + 2600;
-  if (rail) { for (const p of river) cover(p, 5, 'rail', 170); const iron = hx('#b9bccb'), wood = hx('#6a5a54'), deck = hx('#8a8a96'), stop = hx('#c9b27a');
+  const raw = M.gen && M.gen.raw && M.gen.raw.rail, rail = raw && !raw.along ? raw : null, tracks = [], reach = M.box.y1 + 2600;
+  if (rail) { for (const p of river) cover(p, 5, 'rail', 340); const iron = hx('#b9bccb'), wood = hx('#6a5a54'), deck = hx('#8a8a96'), stop = hx('#c9b27a');
     for (const t of rail.tracks) { const x = t.at, on = y => solid(x, y) ? 2 : laneD(x, y) < 0 ? 1 : 0; let lo = 1e9, hi = -1e9;
       for (let y = -reach; y < reach; y += 60) { const k = on(y); if (k < 2) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (k === 1) Qd(G.solid, [x - 78, y, 7], [x + 78, y, 7], [x + 78, y + 60, 7], [x - 78, y + 60, 7], deck); else box(G.solid, x, y + 14, k ? -2 : 5, 124, 18, k ? 8 : 4, 0, wood); for (const e of [-42, 42]) line(G.solid, [x + e, y], [x + e, y + 60], 8, 12, iron); }
       tracks.push({ x, dir: -t.dir, lo, hi }); }
     for (const l of paths) { const C = steps(l); for (const c of C) { if (Math.abs(c.p[0]) > 66) continue; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = sx * (rail.half + 60), y = c.p[1] + sy * (l.w / 2 - 30); // a crossing: posts with lamps, and a stop line
           box(G.solid, x, y, 0, 14, 14, 190, 0, hx('#d0cdd2')); for (const z of [60, 120]) box(G.solid, x, y, z, 15, 15, 24, 0, hx('#5a5664')); box(G.solid, x, y, 190, 70, 10, 26, 0, hx('#4a4a5c')); } for (const sx of [-1, 1]) line(G.solid, [sx * (rail.half + 40), c.p[1] - l.w / 2 + 80], [sx * (rail.half + 40), c.p[1] + l.w / 2 - 80], 16, 8, stop); break; } } }
   else for (const p of river) {
-    cover(p, 5, 'rail', 170); const ys = p.map(v => v[1]), y1 = Math.max(...ys), pts = [];
+    cover(p, 5, 'rail', 340); const ys = p.map(v => v[1]), y1 = Math.max(...ys), pts = [];
     for (let y = Math.min(...ys) + 20; y < y1; y += 60) { const xs = []; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k]; if (a[1] > y !== b[1] > y) xs.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]); } if (xs.length > 1) pts.push([(Math.min(...xs) + Math.max(...xs)) / 2, y]); }
     for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1]; if (pits.some(c => Math.hypot(a[0] - c.x, a[1] - c.y) < c.r * .8) || solid(...a)) continue; const street = laneD(...a) < 0;
       for (const t of [-105, 105]) { if (street) Qd(G.solid, [a[0] + t - 60, a[1], 7], [a[0] + t + 60, a[1], 7], [b[0] + t + 60, b[1], 7], [b[0] + t - 60, b[1], 7], hx('#8a8a96')); else box(G.solid, a[0] + t, a[1] + 14, 4, 104, 17, 5, 0, hx('#6a5a54')); for (const e of [-34, 34]) line(G.solid, [a[0] + t + e, a[1]], [b[0] + t + e, b[1]], 7, 12, hx('#b9bccb')); } } }
@@ -122,133 +140,176 @@ function build(M, opts, { Geo, rng, tri }) {
     box(G.solid, x, y, 205 * k, 300 * k, 14 * k, 18 * k, f, red); box(G.solid, x, y, 262 * k, 350 * k, 24 * k, 20 * k, f, red); box(G.solid, x, y, 282 * k, 390 * k, 32 * k, 14 * k, f, hx('#4a4152')); };
   for (const c of pits) { if (!rail) cover(ngon(c.x, c.y, c.r * .8, 12), 8, 'square'); for (const e of [-1, 1]) if (rail) torii(c.x, c.y + c.r * .88 * e, 0, .95); else torii(c.x + c.r * .78 * e, c.y, Math.PI / 2, 1.1); }
 
-  /* ---------- buildings. ring is set for the ones around the map, and is how tall they may be ---------- */
-  const open = (x, y) => { let d = 0; while (d < 900 && !solid(x, y + d)) d += 45; return d; };
-  function house(p, ring) {
-    const c = mid(p), isOld = hash(c[0], c[1]) < district(...c), rad = Math.min(...p.map((a, i) => { const b = p[(i + 1) % p.length]; return Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / (len(a, b) || 1); }));
-    /* never hide more than half of the alley behind it. The camera looks down, so a wall covers about two thirds of its own height */
-    const cap = ring || Math.max(170, open(c[0], Math.max(...p.map(v => v[1])) + 30) * .72), h = Math.min(isOld ? 165 : ring > 300 ? ring : pick([190, 250, 330, 410]), cap) * o.height, base = hx(pick(INK.wall[isOld ? 1 : 0]));
-    const sides = p.map((a, i) => { const b = p[(i + 1) % p.length], l = len(a, b), u = [(b[0] - a[0]) / (l || 1), (b[1] - a[1]) / (l || 1)], n = [u[1], -u[0]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ok = l > 70 && (ring ? n[1] < -.3 : !solid(m[0] + n[0] * 45, m[1] + n[1] * 45)); return { a, l, u, n, ok, lane: ok && laneD(m[0] + n[0] * 60, m[1] + n[1] * 60) < 60 }; });
-    const on = (s, t, out, z) => [s.a[0] + s.u[0] * t + s.n[0] * out, s.a[1] + s.u[1] * t + s.n[1] * out, z], flat = (s, t, out) => on(s, t, out, 0).slice(0, 2);
-    const panel = (g, s, t0, t1, z0, z1, out, col) => Qd(g, on(s, t0, out, z0), on(s, t1, out, z0), on(s, t1, out, z1), on(s, t0, out, z1), col), slab = (g, s, t0, t1, z0, z1, deep, col) => prism(g, ccw([flat(s, t0, 0), flat(s, t1, 0), flat(s, t1, deep), flat(s, t0, deep)]), z0, z1, col);
-    prism(G.solid, p, -2, h, base, hx(pick(INK.roof[isOld ? 1 : 0])));
-    if (isOld) oldHouse(); else newHouse();
-    if (!ring) clutter();
+  /* ---------- buildings: plain shapes. q the footprint, h the wall, S its style, u along its street (the ridge of a hip roof runs that way) ---------- */
+  /* never hide more than half of the street behind it. The camera looks down from -y, so a wall covers about two thirds of its own height */
+  /* so a building may be as tall as what stands behind it, plus half of the open ground after that */
+  const capAt = p => { const x = mid(p)[0], y = Math.max(...p.map(v => v[1])) + 30; let d = 0; while (d < 1500 && solid(x, y + d)) d += 40; if (d >= 1500) return 900; const d0 = d; while (d < d0 + 900 && !solid(x, y + d)) d += 40; return Math.max(150, (d0 + (d - d0) * .5) / .67); };
+  function building(q, h, S, u, roofy = r() < S.pitch) {
+    const wall = hx(pick(S.pal.walls)), n = q.length; if (n < 3) return;
+    const convex = n <= 9 && area(q) > area(hull(q)) * .92;
+    if (roofy && convex && h < 260) { // a hip roof: tiles over deep eaves, the ridge along the street
+      prism(G.solid, q, -2, h, wall, null); const roof = hx(pick(S.pal.roofs)), c = mid(q), e = 13;
+      const E = q.map((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], l1 = len(a, v) || 1, l2 = len(v, b) || 1, n1 = [(v[1] - a[1]) / l1, -(v[0] - a[0]) / l1], n2 = [(b[1] - v[1]) / l2, -(b[0] - v[0]) / l2], s = [n1[0] + n2[0], n1[1] + n2[1]], sl = Math.hypot(...s) || 1, k = e / Math.max(.5, (s[0] * n1[0] + s[1] * n1[1]) / sl); return [v[0] + s[0] / sl * k, v[1] + s[1] / sl * k]; });
+      const w = [-u[1], u[0]], T0 = E.map(v => (v[0] - c[0]) * u[0] + (v[1] - c[1]) * u[1]), W0 = E.map(v => (v[0] - c[0]) * w[0] + (v[1] - c[1]) * w[1]), t0 = Math.min(...T0), t1 = Math.max(...T0), w0 = Math.min(...W0), w1 = Math.max(...W0), hd = (w1 - w0) / 2, wm = (w0 + w1) / 2;
+      const ins = Math.min(hd * .8, (t1 - t0) / 2), ta = t0 + ins, tb = t1 - ins, rise = Math.min(120, hd * .8) * S.rise, z0 = h - 4, z1 = h - 4 + rise, R = E.map((v, i) => { const t = clamp(T0[i], ta, tb); return [c[0] + u[0] * t + w[0] * wm, c[1] + u[1] * t + w[1] * wm]; });
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [...E[i], z0], B = [...E[j], z0], Cc = [...R[j], z1], D = [...R[i], z1], ux = B[0] - A[0], uy = B[1] - A[1], vx = (Cc[0] + D[0]) / 2 - A[0], vy = (Cc[1] + D[1]) / 2 - A[1], vz = rise, nx = uy * vz, ny = -ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
+        const col = mul(roof, .72 + .3 * Math.abs(nz / nl) + .16 * (nx / nl * -.45 + ny / nl * -.89)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col); Qd(G.solid, [...E[i], z0 - 7], [...E[j], z0 - 7], B, A, mul(roof, .55)); }
+      return; }
+    prism(G.solid, q, -2, h, wall, null); // a flat roof: a slab sticking out a little, sometimes a box on top
+    const slab = hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(wall, .9), mul(slab, 1.12));
+    if (h > 200 && r() < .45 && area(q) > 9000) { const c = mid(q), f = Math.atan2(u[1], u[0]), s = Math.sqrt(area(q)) * .32; box(G.solid, c[0], c[1], h + 10, s, s * .8, 34 + r() * 30, f, mul(wall, .95), mul(slab, 1.05)); } }
 
-    /* tiled roof with deep eaves, dark posts, paper windows */
-    function oldHouse() {
-      const roof = hx(pick(INK.roof[1])), wood = hx('#4d4247'), to = (kx, ky = kx) => p.map(v => [c[0] + (v[0] - c[0]) * kx, c[1] + (v[1] - c[1]) * ky]), e = to(1 + 26 / Math.max(60, rad)), q = to(.42), rise = Math.min(110, rad * .75);
-      const L = (v, w, t) => [v[0] + (w[0] - v[0]) * t, v[1] + (w[1] - v[1]) * t, h - 12 + (rise + 12) * t];
-      for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, col = mul(roof, .7 + .45 * Math.max(0, shade(...sides[i].n) - .4)); for (let b = 0; b < 4; b++) Qd(G.solid, L(e[i], q[i], b / 4), L(e[j], q[j], b / 4), L(e[j], q[j], (b + 1) / 4), L(e[i], q[i], (b + 1) / 4), mul(col, b % 2 ? 1.08 : .96)); Qd(G.solid, [...e[i], h - 22], [...e[j], h - 22], [...e[j], h - 12], [...e[i], h - 12], mul(roof, .7)); }
-      for (const t of tri(q)) T(G.solid, ...t.map(i => [...q[i], h + rise]), mul(roof, 1.12)); prism(G.solid, to(.1, .34), h + rise, h + rise + 12, mul(roof, 1.3));
-      for (const s of sides) { if (!s.ok) continue; const n = Math.max(1, Math.round(s.l / 82)), w = s.l / n, door = Math.floor(r() * n);
-        for (let i = 0; i <= n; i++) panel(G.solid, s, Math.max(0, i * w - 4), Math.min(s.l, i * w + 4), 0, h - 14, 1.5, wood); panel(G.solid, s, 0, s.l, 0, 26, 1.2, hx('#77727a'));
-        for (let i = 0; i < n; i++) { const lit = r() < (s.lane ? .75 : .5), t0 = i * w + 10, t1 = (i + 1) * w - 10, z0 = i === door ? 8 : 52; panel(lit ? G.glow : G.solid, s, t0, t1, z0, 122, 1.8, hx(lit ? pick(['#f3cf98', '#f7dcae', '#e8bf8a']) : '#8d8580'));
-          for (let k = 1; k < 3; k++) { const t = t0 + (t1 - t0) * k / 3; panel(G.solid, s, t - 1.5, t + 1.5, z0, 122, 2.6, wood); } panel(G.solid, s, t0, t1, 86, 89, 2.6, wood);
-          if (i === door && lit) { panel(G.solid, s, t0, t1, 96, 128, 12, hx(pick(['#5f6ea0', '#9a5f5f', '#68808a', '#7a6a94']))); pool(...flat(s, (t0 + t1) / 2, 70), 130, '#5a3f22'); } }
-        if (s.lane || r() < .4) prism(G.glow, ngon(...flat(s, (door + .5) * w + 46, 22), 13, 8), 92, 128, hx(pick(['#e8a08a', '#f0c9a0']))); } }
+  /* a block becomes lots: its outline is split into runs between real corners, each run into lots of a width from the district, each lot reaches a depth back from its street.
+     A lot is the block cut by a strip that follows its edge, so lots follow curves. What is left in the middle is a courtyard, or more lots facing it */
+  function lots(poly, rr, inner = 0, most = 1e9) {
+    const p = clean(poly, 3), n = p.length, out = []; if (n < 3) return { out, core: [] };
+    const E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, ni: [-u[1], u[0]] }; });
+    const bend = i => { const A = E[(i - 1 + n) % n].u, B = E[i].u; return Math.abs(Math.atan2(A[0] * B[1] - A[1] * B[0], A[0] * B[0] + A[1] * B[1])); };
+    let cs = []; for (let i = 0; i < n; i++) if (bend(i) > .55) cs.push(i); if (!cs.length) cs = [0];
+    const scale = o.lot / 330, taken = [];
+    for (let k = 0; k < cs.length; k++) { const i0 = cs[k], i1 = cs[(k + 1) % cs.length], ids = []; for (let i = i0; ids.length < n; i = (i + 1) % n) { ids.push(i); if ((i + 1) % n === i1) break; }
+      const runL = ids.reduce((s, i) => s + E[i].l, 0); if (runL < 50) continue;
+      const pt = s => { let acc = 0; for (let j = 0; j < ids.length; j++) { const e = E[ids[j]]; if (s <= acc + e.l || j === ids.length - 1) { const t = clamp(s - acc, 0, e.l); let nn = e.ni; // the normal leans into the next or last edge near a joint, so cuts turn with a curve
+            if (t < 25 && j > 0) { const q = E[ids[j - 1]].ni; nn = [nn[0] + q[0], nn[1] + q[1]]; } else if (e.l - t < 25 && j < ids.length - 1) { const q = E[ids[j + 1]].ni; nn = [nn[0] + q[0], nn[1] + q[1]]; } const nl = Math.hypot(...nn) || 1;
+            return { v: [e.a[0] + e.u[0] * t, e.a[1] + e.u[1] * t], n: [nn[0] / nl, nn[1] / nl], j }; } acc += e.l; } };
+      const m0 = pt(runL / 2), S = style(...m0.v), wAvg = (S.lw[0] + S.lw[1]) / 2 * scale * (inner ? 1.25 : 1), cnt = Math.max(1, Math.round(runL / wAvg)), ws = Array.from({ length: cnt }, () => .65 + rr() * .7), sw = ws.reduce((a, b) => a + b, 0);
+      let s0 = 0; for (let c = 0; c < cnt; c++) { const s1 = c === cnt - 1 ? runL : s0 + ws[c] / sw * runL, A = pt(s0), B = pt(s1), dep = Math.min(most, rand(S.dep[0], S.dep[1], rr()) * scale * (inner ? 1.15 : 1)), front = [A.v];
+        for (let j = A.j + 1; j <= B.j; j++) front.push(E[ids[j]].a); front.push(B.v);
+        let nA = A.n, nB = B.n; const ch = [B.v[0] - A.v[0], B.v[1] - A.v[1]], cl = Math.hypot(...ch) || 1, nc = [-ch[1] / cl, ch[0] / cl];
+        if (c === 0) nA = E[ids[0]].ni; if (c === cnt - 1) nB = E[ids[ids.length - 1]].ni;
+        const backA = [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep], backB = [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep]; if ((backB[0] - backA[0]) * ch[0] + (backB[1] - backA[1]) * ch[1] < cl * .2) { nA = nB = nc; }
+        const reg = [...front.map(v => [v[0] - nc[0] * 60, v[1] - nc[1] * 60]), [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep], [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep]];
+        if (area(reg) <= 0) { s0 = s1; continue; }
+        let got = clip('and', [poly], [reg]); const rb = bbox(reg), near = taken.filter(t => t.bb[0] < rb[2] && t.bb[2] > rb[0] && t.bb[1] < rb[3] && t.bb[3] > rb[1]).map(t => t.q);
+        if (near.length && got.length) got = clip('not', got, near);
+        for (const q of got) { if (area(q) < 2500) continue; taken.push({ q, bb: bbox(q) }); out.push({ q, u: [ch[0] / cl, ch[1] / cl], S, inner }); }
+        s0 = s1; } }
+    const core = taken.length ? clip('not', [poly], taken.map(t => t.q)).filter(q => area(q) > 2500) : [poly];
+    return { out, core }; }
 
-    /* flat roof with machines on it, rows of windows, shopfronts and signs toward the streets */
-    function newHouse() {
-      const lip = p.map(v => [c[0] + (v[0] - c[0]) * .94, c[1] + (v[1] - c[1]) * .94]); for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; Qd(G.solid, [...p[i], h], [...p[j], h], [...p[j], h + 16], [...p[i], h + 16], mul(base, shade(...sides[i].n) * 1.05)); Qd(G.solid, [...p[i], h + 16], [...p[j], h + 16], [...lip[j], h + 16], [...lip[i], h + 16], mul(base, 1.15)); }
-      for (let i = 0; i < 3; i++) { const a = r() * 6.28; if (r() < .7) box(G.solid, c[0] + Math.cos(a) * rad * .5, c[1] + Math.sin(a) * rad * .5, h, 44, 32, 26, r() < .5 ? 0 : 1.57, hx('#a9adbf')); } if (r() < .22 && rad > 90) prism(G.solid, ngon(...c, 34, 8), h + 14, h + 80, hx('#9197ac'));
-      for (const s of sides) { if (!s.ok) continue; const shop = s.lane || r() < .35, n = Math.max(1, Math.floor(s.l / 76)), w = s.l / n, lit0 = r() < .85; let z = 46;
-        if (shop) { panel(lit0 ? G.glow : G.solid, s, 16, s.l - 16, 20, 128, 1.6, hx(lit0 ? pick(['#f2e3c4', '#dfe6f5', '#f0d3b0', '#d5e3ea']) : '#5e6480')); for (let i = 1; i < n; i++) panel(G.solid, s, i * w - 3, i * w + 3, 20, 128, 2.4, hx('#4c526a')); slab(G.solid, s, 8, s.l - 8, 134, 146, 34, hx(pick(['#8c6f8c', '#6f86a8', '#a0806f', '#6f9490', '#8a8fb4']))); if (lit0) for (let t = 90; t < s.l; t += 190) pool(...flat(s, Math.min(t, s.l - 40), 80), 170, '#35313c'); z = 168; }
-        for (; z + 62 < h; z += 92) for (let i = 0; i < n; i++) { if (r() < .12) continue; const lit = r() < .42; panel(lit ? G.glow : G.solid, s, i * w + 13, (i + 1) * w - 13, z, z + 54, 1.6, hx(lit ? pick(['#f1dcae', '#e6e3ee', '#cfdcf2']) : pick(['#4d5574', '#566083']))); }
-        if (s.lane && h > 230 && r() < .75) { // a tall sign standing out from the wall, readable from both sides
-          const t = 30 + r() * (s.l - 60), k = Math.floor(r() * SIGNS.length), z0 = 160, z1 = Math.min(h - 6, 290), N = SIGNS.length, u0 = k / N + .002, u1 = (k + 1) / N - .002, wh = [1, 1, 1]; slab(G.solid, s, t - 6, t + 6, z0, z1, 48, hx('#5b6180'));
-          for (const e of [-7, 7]) { const A = on(s, t + e, 2, z0), B = on(s, t + e, 48, z0), [l, g] = e < 0 ? [B, A] : [A, B], up = v => [v[0], v[1], z1]; G.sign.tri(l, g, up(g), [u0, 0], [u1, 0], [u1, 1], wh, -2); G.sign.tri(l, up(g), up(l), [u0, 0], [u1, 1], [u0, 1], wh, -2); } }
-        else if (shop && s.l > 130) panel(G.glow, s, s.l * .25, s.l * .75, 150, Math.min(h - 4, 176), 35, hx(pick(['#cfd6f0', '#e9cfae', '#d8c6e6', '#bfdcdc']))); } }
-
-    /* things standing against the walls in the alleys */
-    function clutter() {
-      for (const s of sides) { if (!s.ok || s.lane || s.l < 130 || r() > .62 * o.props) continue; const t = 45 + r() * (s.l - 90), m = flat(s, t, 22), f = Math.atan2(s.u[1], s.u[0]), what = isOld ? pick(['pots', 'crates', 'lantern']) : pick(['vending', 'vending', 'bins', 'ac']);
-        if (KIT[what]) props.push({ asset: KIT[what], x: m[0], y: m[1], face: f + Math.PI });
-        else if (what === 'vending') for (let i = 0; i < (s.l > 230 ? 2 : 1); i++) { const k = t + i * 64; box(G.solid, ...flat(s, k, 22), 0, 58, 40, 138, f, hx(pick(['#b9c2dc', '#a56d6d', '#6c86b4']))); panel(G.glow, s, k - 24, k + 24, 58, 126, 43, hx('#e9f0ff')); pool(...flat(s, k, 110), 170, '#2e3550'); }
-        else if (what === 'bins') for (let i = 0; i < 3; i++) prism(G.solid, ngon(...flat(s, t + i * 34 - 30, 20), 15, 7), 0, 48, hx(['#7d8a9c', '#8a7d86', '#7f9488'][i]));
-        else if (what === 'ac') for (let i = 0; i < 2; i++) box(G.solid, ...flat(s, t, 14), 60 + i * 60, 52, 26, 36, f, hx('#b6bacb'));
-        else if (what === 'pots') for (let i = 0; i < 3; i++) { const v = flat(s, t + i * 36 - 36, 18); prism(G.solid, ngon(...v, 11, 6), 0, 22, hx('#8f6b5c')); prism(G.solid, ngon(...v, 18, 6), 22, 54 + r() * 20, hx(pick(['#6d8a70', '#7c957a', '#8a8fb0'])), undefined, .3); }
-        else if (what === 'crates') { box(G.solid, ...m, 0, 46, 38, 32, f, hx('#9a8069')); box(G.solid, ...m, 32, 40, 34, 28, f + .2, hx('#8c735e')); }
-        else { prism(G.glow, ngon(...m, 15, 8), 96, 138, hx('#eeb794')); pool(...m, 170, '#5a3a24'); } } } }
-  /* ---------- kit buildings: store, cafe, mech and house, from their pictures. o.kit = { json, ready } comes from world.js (json is assets/bld/bld.json), without it they are plain boxes.
-     x, y the middle, w along the front, l deep, h the wall, f where the front faces, mir flips the pictures left to right, z0 what it stands on.
-     A wall picture is cut in three: the left edge, a middle that repeats as often as fits, the right edge. So a wider store gets more windows, not fatter ones ---------- */
-  const KJ = (o.kit && o.kit.json) || {}, KR = !!(o.kit && o.kit.ready), PLAIN = { store: '#a8adc2', cafe: '#b5a796', mech: '#9a7468', house: '#6f5d55' };
-  const natural = k => KJ[k] || { w: 300, l: 300, h: 220, roof: k === 'house' ? 'gable' : 'flat', rise: k === 'house' ? 110 : 0, eave: 20 };
+  /* ---------- hand buildings (doc.bld): a plain box, a hip roof for a house. x, y the middle, w along the front, l deep, h the wall, f where the front faces, z0 what it stands on ---------- */
+  const PLAIN = { store: '#c7c1b6', cafe: '#d6c2a4', mech: '#b98f7c', house: '#a88a6a' };
   function kit(k, x, y, w, l, h, f, mir, z0 = 0) {
-    const D = natural(k), tx = KR && KJ[k] && KJ[k].atlas ? KJ[k] : null, gt = tx ? G['bld_' + k] : G.solid, gs = G.solid, s = h / (D.h || 220), nf = [Math.cos(f), Math.sin(f)], R = [-nf[1], nf[0]], hl = l / 2, white = [1, 1, 1], tint = tx ? white : hx(PLAIN[k] || '#a0a0b0');
-    const P = (a, b) => [x + nf[0] * a + R[0] * b, y + nf[1] * a + R[1] * b], uv = (px, py) => tx ? [px / tx.atlas[0], 1 - py / tx.atlas[1]] : NO, face = (g, A, B, C, E, ta, tb, tc, te, col) => { g.tri(A, B, C, ta, tb, tc, col, -2); g.tri(A, C, E, ta, tc, te, col, -2); };
-    const out = [P(hl, -w / 2), P(hl, w / 2), P(-hl, w / 2), P(-hl, -w / 2)], lips = []; // front left, front right, back right, back left: each wall runs from its left to its right, seen from outside
-    for (let i = 0; i < 4; i++) { const a = out[i], b = out[(i + 1) % 4], L = len(a, b) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], col = mul(tint, shade(d[1], -d[0])), S = tx && tx[i % 2 ? 'side' : 'front'];
-      if (!S) { face(gs, [...a, z0], [...b, z0], [...b, z0 + h], [...a, z0 + h], NO, NO, NO, NO, col); lips.push(0); continue; }
-      const [x0, y0, x1, y1] = S.rect, ky = h / Math.max(1, y1 - y0 - (S.top || 0)), zt = z0 + (y1 - y0) * ky, [c0, c1] = S.cut || [x0, x1], eL = (c0 - x0) * ky, eR = (x1 - c1) * ky, m = (c1 - c0) * ky, n = Math.max(1, Math.round((L - eL - eR) / Math.max(1, m))); lips.push(zt - z0 - h);
-      let parts = !S.cut || m < 1 || L < eL + eR + m * .4 ? [[x0, x1, L]] : [[x0, c0, eL], ...Array(n).fill([c0, c1, (L - eL - eR) / n]), [c1, x1, eR]]; if (mir !== (i === 3)) parts = parts.reverse().map(([p, q, t]) => [q, p, t]); // the left end of a side picture is the front, so the left side wall (back to front) turns it round
-      let t = 0; for (const [p, q, wd] of parts) { const A = [a[0] + d[0] * t, a[1] + d[1] * t], B = [a[0] + d[0] * (t + wd), a[1] + d[1] * (t + wd)]; face(gt, [...A, z0], [...B, z0], [...B, zt], [...A, zt], uv(p, y1), uv(q, y1), uv(q, y0), uv(p, y0), col); t += wd; } }
-    const lip = Math.min(...lips), roofZ = z0 + h + (lip > 2 ? lip * .45 : 0);
-    if (D.roof !== 'gable') { // flat roof, sunk a little behind the lip when the picture has one, with the lip given some thickness
-      const top = tx && D.top ? D.top : hx('#737990'), e = Math.min(6, w / 8, l / 8), inn = [P(hl - e, -w / 2 + e), P(hl - e, w / 2 - e), P(-hl + e, w / 2 - e), P(-hl + e, -w / 2 + e)];
-      face(gs, [...inn[0], roofZ], [...inn[1], roofZ], [...inn[2], roofZ], [...inn[3], roofZ], NO, NO, NO, NO, top);
-      if (lip > 2) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, zt = z0 + h + lips[i]; face(gs, [...inn[i], roofZ], [...inn[j], roofZ], [...inn[j], zt], [...inn[i], zt], NO, NO, NO, NO, mul(top, .78)); face(gs, [...out[i], zt], [...out[j], zt], [...inn[j], zt], [...inn[i], zt], NO, NO, NO, NO, mul(top, 1.12)); } }
-    else { // the house: a tiled roof with its ridge along the front, hanging out past the walls, and the triangle ends over the sides
-      const rise = (D.rise || 0) * s, e = (D.eave || 0) * s, sl = rise / Math.max(1, hl), zE = z0 + h - e * sl, zR = z0 + h + rise, RT = tx && tx.roofTex, B0 = -w / 2 - e, B1 = w / 2 + e, SL = Math.hypot(hl + e, zR - zE);
-      for (const sd of [1, -1]) { const col = mul(RT ? white : hx('#545c78'), shade(nf[0] * sd, nf[1] * sd) * .96), at = (k2, b) => [...P(sd * (hl + e) * (1 - k2), b), zE + (zR - zE) * k2];
-        if (!RT) { face(gs, at(0, B0), at(0, B1), at(1, B1), at(1, B0), NO, NO, NO, NO, col); continue; }
-        const [rx0, ry0, rx1, ry1] = RT.rect, [tw, th] = (RT.tile || [100, 100]).map(v => Math.max(10, v * s)), nu = Math.ceil((B1 - B0) / tw - .01), nv = Math.ceil(SL / th - .01); // the patch repeats, eave at its bottom
-        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const b0 = B0 + i * tw, b1 = Math.min(B1, b0 + tw), v0 = j * th, v1 = Math.min(SL, v0 + th), U = b => rx0 + (rx1 - rx0) * (b - b0) / tw, V = v => ry1 - (ry1 - ry0) * (v - v0) / th;
-          face(gt, at(v0 / SL, b0), at(v0 / SL, b1), at(v1 / SL, b1), at(v1 / SL, b0), uv(U(b0), V(v0)), uv(U(b1), V(v0)), uv(U(b1), V(v1)), uv(U(b0), V(v1)), col); } }
-      const GB = tx && tx.gable; for (const sd of [1, -1]) { const col = mul(GB ? white : tint, shade(R[0] * sd, R[1] * sd)), A = [...P(sd * hl, sd * w / 2), z0 + h], B = [...P(-sd * hl, sd * w / 2), z0 + h], C = [...P(0, sd * w / 2), zR];
-        if (!GB) { gs.tri(A, B, C, NO, NO, NO, col, -2); continue; } const [gx0, gy0, gx1, gy1] = GB.rect, fl = mir !== (sd < 0), L0 = fl ? gx1 : gx0, L1 = fl ? gx0 : gx1; gt.tri(A, B, C, uv(L0, gy1), uv(L1, gy1), uv((gx0 + gx1) / 2, gy0), col, -2); } }
-    const SG = tx && D.sign; if (SG && SG.rect) { // the mechanic's sign board on two posts. Never flipped, so it always reads
-      const sw0 = SG.w * s, sw = Math.min(sw0, w * .96), sh = SG.h * s * sw / Math.max(1, sw0), z1 = roofZ + (SG.lift || 0) * s, a0 = hl - Math.min(l * .25, 30 * s), bs = Math.max(0, Math.min(w * .15, w / 2 - sw / 2)) * (mir ? -1 : 1) /* about two thirds across the front */, dark = hx('#3b3a44'), [sx0, sy0, sx1, sy1] = SG.rect;
-      for (const b of [-.3, .3]) box(gs, ...P(a0, bs + sw * b), roofZ - 2, 9 * s, 9 * s, z1 - roofZ + 6, f, dark); box(gs, ...P(a0, bs), z1, 6, sw, sh, f, dark);
-      for (const sd of [1, -1]) { const aa = a0 + sd * 3.4, A = P(aa, bs - sd * sw / 2), B = P(aa, bs + sd * sw / 2); face(gt, [...A, z1], [...B, z1], [...B, z1 + sh], [...A, z1 + sh], uv(sx0, sy1), uv(sx1, sy1), uv(sx1, sy0), uv(sx0, sy0), mul(white, shade(nf[0] * sd, nf[1] * sd))); } } }
+    const S = style(x, y, 0), q = ccw(rect(x, y, l, w, f)); if (z0) prism(G.solid, q, -2, z0, mul(hx(PLAIN[k] || '#b0aaa0'), .8));
+    building(q.map(v => v), h + z0, { ...S, pal: { ...S.pal, walls: [PLAIN[k] || '#b0aaa0'] } }, [-Math.sin(f), Math.cos(f)], k === 'house'); }
 
-  /* the biggest rectangle that fits in a lot, lined up with one of its sides, gap away from its edges. u, v its directions, A and B how long it is along them */
-  function fit(p, gap = 12) { const c = mid(p); let best = null;
+  /* the biggest rectangle that fits in a lot, lined up with one of its sides, gap away from its edges. u, v its directions, A and B how long it is along them. The testing tools pick and move a city building by it */
+  function fit(p, gap = 6) { const c = mid(p); let best = null;
     for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = len(a, b); if (L < 40) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], v = [-u[1], u[0]]; let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9;
       for (const q of p) { const s = (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1], t = (q[0] - c[0]) * v[0] + (q[1] - c[1]) * v[1]; s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
-      const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, at = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], ok = e => { const xa = sm - e[0] - gap, xb = sm + e[1] + gap, ya = tm - e[2] - gap, yb = tm + e[3] + gap; return [[xa, ya], [xb, ya], [xb, yb], [xa, yb], [(xa + xb) / 2, ya], [(xa + xb) / 2, yb], [xa, (ya + yb) / 2], [xb, (ya + yb) / 2]].every(q => inside(p, ...at(...q))); };
-      const most = [(s1 - s0) / 2 - gap, (t1 - t0) / 2 - gap]; if (most[0] < 20 || most[1] < 20) continue; let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (ok([most[0] * m, most[0] * m, most[1] * m, most[1] * m])) lo = m; else hi = m; } if (lo <= 0) continue;
-      const e = [most[0] * lo, most[0] * lo, most[1] * lo, most[1] * lo]; for (let round = 0; round < 2; round++) for (let j = 0; j < 4; j++) { let g0 = e[j], g1 = most[j >> 1] * 2; for (let k = 0; k < 9; k++) { const m = (g0 + g1) / 2, t = e.slice(); t[j] = m; if (ok(t)) g0 = m; else g1 = m; } e[j] = g0; } // then each side grows on its own, so a lot that is not quite square still gets filled
-      const A = (e[0] + e[1]) / 2, B = (e[2] + e[3]) / 2, mc = at(sm + (e[1] - e[0]) / 2, tm + (e[3] - e[2]) / 2);
+      const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, at2 = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], ok = e => { const xa = sm - e[0] - gap, xb = sm + e[1] + gap, ya = tm - e[2] - gap, yb = tm + e[3] + gap; return [[xa, ya], [xb, ya], [xb, yb], [xa, yb], [(xa + xb) / 2, ya], [(xa + xb) / 2, yb], [xa, (ya + yb) / 2], [xb, (ya + yb) / 2]].every(q => inside(p, ...at2(...q))); };
+      const most = [(s1 - s0) / 2 - gap, (t1 - t0) / 2 - gap]; if (most[0] < 20 || most[1] < 20) continue; let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (ok([most[0] * m, most[0] * m, most[1] * m, most[1] * m])) lo = m; else hi = m; } if (lo <= 0) continue;
+      const e = [most[0] * lo, most[0] * lo, most[1] * lo, most[1] * lo]; for (let j = 0; j < 4; j++) { let g0 = e[j], g1 = most[j >> 1] * 2; for (let k = 0; k < 7; k++) { const m = (g0 + g1) / 2, t = e.slice(); t[j] = m; if (ok(t)) g0 = m; else g1 = m; } e[j] = g0; }
+      const A = (e[0] + e[1]) / 2, B = (e[2] + e[3]) / 2, mc = at2(sm + (e[1] - e[0]) / 2, tm + (e[3] - e[2]) / 2);
       if (!best || A * B > best.A * best.B / 4) best = { x: mc[0], y: mc[1], A: A * 2, B: B * 2, u, v }; }
     return best; }
-  /* what is left of a lot once the hand buildings are taken out of it. A building inside it would leave a hole, so the lot is cut in two through it first */
-  function rest(p, cuts, n = 0) { const C = root.ClipperLib, K = 10, up = q => q.map(v => ({ X: Math.round(v[0] * K), Y: Math.round(v[1] * K) })), k = new C.Clipper(), got = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPath(up(p), C.PolyType.ptSubject, true); k.AddPaths(cuts.map(up), C.PolyType.ptClip, true); k.Execute(C.ClipType.ctDifference, got, nz, nz);
-    const holes = got.filter(q => !C.Clipper.Orientation(q)); if (holes.length && n < 4) { const cx = holes[0].reduce((s, v) => s + v.X / K, 0) / holes[0].length; return [...half(p, 1, 0, cx), ...half(p, -1, 0, -cx)].flatMap(q => rest(q, cuts, n + 1)); }
-    return got.filter(q => C.Clipper.Orientation(q)).map(q => ccw(q.map(v => [v.X / K, v.Y / K]))).filter(q => q.length > 2 && area(q) > 1500); }
-  const box2 = q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v of q) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); } return [x0, y0, x1, y1]; };
-  const hands = (M.bld || []).map(b => ({ ...b, y: b.y * gy, f: b.f * gy })), feet = hands.map(b => { const q = rect(b.x, b.y, b.l, b.w, b.f); return { q, bb: box2(q) }; }), offs = new Set(M.off || []), auto = [];
+  /* what is left of a lot once the hand buildings are taken out of it */
+  const rest = (p, cuts) => clip('not', [p], cuts).filter(q => area(q) > 1500);
+  const hands = (M.bld || []).map(b => ({ ...b, y: b.y * gy, f: b.f * gy })), feet = hands.map(b => { const q = rect(b.x, b.y, b.l, b.w, b.f); return { q, bb: bbox(q) }; }), offs = new Set(M.off || []), auto = [];
   for (const b of hands) kit(b.k, b.x, b.y, b.w, b.l, b.h, b.f, !!b.mir);
-  /* a lot: empty when it is in M.off (a low wall round plain ground), only what is around a hand building when one stands on it, else a kit building facing its nearest street on a low base filling the rest */
-  /* cut a lot in two across its longest side, for an L shaped lot no single building fits well */
-  const split = p => { let L = 0, u = [1, 0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l > L) { L = l; u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } } const ds = p.map(v => v[0] * u[0] + v[1] * u[1]), c = (Math.min(...ds) + Math.max(...ds)) / 2; return [...half(p, u[0], u[1], c), ...half(p, -u[0], -u[1], -c)]; };
-  function lot(p, deep = 0) { const c = mid(p), key = Math.round(c[0] / 10) + ',' + Math.round(c[1] * gy / 10), isOld = hash(c[0], c[1]) < district(...c), base = hx(INK.wall[isOld ? 1 : 0][Math.floor(hash(c[1], c[0]) * 6) % 6]), pave = mul(mixc(hx(INK.walk[0]), hx(INK.walk[1]), district(...c)), .9);
-    if (offs.has(key)) { cover(p, 1, 'square'); for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = len(a, b) || 1, q = [-(b[1] - a[1]) / L * 12, (b[0] - a[0]) / L * 12]; prism(G.solid, ccw([a, b, [b[0] + q[0], b[1] + q[1]], [a[0] + q[0], a[1] + q[1]]]), 0, 40, base); } return; }
-    const bb = box2(p), near = feet.filter(F => F.bb[0] < bb[2] && F.bb[2] > bb[0] && F.bb[1] < bb[3] && F.bb[3] > bb[1]).map(F => F.q), left = near.length ? rest(p, near) : null;
-    if (left && Math.abs(left.reduce((s, q) => s + area(q), 0) - area(p)) > 300) { for (const q of left) prism(G.solid, q, -2, 30, base, mul(base, 1.1)); return; }
-    const F = fit(p); if ((!F || F.A * F.B < area(p) * .45) && deep < 2 && area(p) > 40000) { const q = split(p); if (q.length > 1) { for (const k of q) lot(clean(k), deep + 1); return; } } if (!F || Math.min(F.A, F.B) < 90 || F.A * F.B < 14000) { prism(G.solid, p, -2, 30, base, mul(base, 1.1)); return; }
-    let best = null; for (const [nx, ny, dep, wid] of [[F.u[0], F.u[1], F.A, F.B], [-F.u[0], -F.u[1], F.A, F.B], [F.v[0], F.v[1], F.B, F.A], [-F.v[0], -F.v[1], F.B, F.A]]) { const mx = F.x + nx * (dep / 2 + 60), my = F.y + ny * (dep / 2 + 60), sc = laneD(mx, my) + (solid(mx, my) ? 5000 : 0) + ny * 120; if (!best || sc < best.sc) best = { sc, nx, ny, dep, wid }; } // the camera looks from -y, so that side wins a tie
-    const hk = hash(c[0] * 1.3 + 5, c[1] * .7 - 3), k = isOld ? (hk < .78 ? 'house' : hk < .9 ? 'cafe' : 'store') : hk < .36 ? 'store' : hk < .68 ? 'cafe' : hk < .94 ? 'mech' : 'house', D = natural(k);
-    const cap = Math.max(170, open(c[0], Math.max(...p.map(v => v[1])) + 30) * .72), over = 1 + .4 * (D.roof === 'gable' ? D.rise || 0 : 0) / D.h /* a roof hides less than a wall */, fitK = Math.max(.85, Math.min(1, best.wid / (D.w || 300), best.dep / (D.l || 300))) /* a picture bigger than the lot comes down in size a little, the rest is done by repeating less of the middle */, h = Math.max(60, Math.min(D.h * fitK * (.92 + hash(c[1], c[0] + 1) * .16), cap / over) * o.height), f = Math.atan2(best.ny, best.nx);
-    prism(G.solid, p, -2, 10, base, pave); kit(k, F.x, F.y, best.wid, best.dep, h, f, false, 10);
-    auto.push({ key, k, x: Math.round(F.x * 10) / 10, y: Math.round(F.y * gy * 10) / 10, w: Math.round(best.wid), l: Math.round(best.dep), h: Math.round(h), a: Math.round(f * gy * 180 / Math.PI) }); }
+
+  /* a lot: empty when it is in M.off (a low wall round plain ground), only what is around a hand building when one stands on it, a small yard now and then, else a building */
+  const paveAt = (q, z = 1.5) => cover(q, z, 'square', 400);
+  function tree(x, y, k = 1) { box(G.solid, x, y, 0, 12 * k, 12 * k, 60 * k, 0, hx('#6b5444')); const g = hx(pick(['#6f9a5c', '#5f8c58', '#7da463'])); prism(G.solid, ngon(x, y, 44 * k, 6, r()), 50 * k, 100 * k, g, mul(g, 1.12), .6); prism(G.solid, ngon(x, y, 30 * k, 6, r()), 96 * k, 136 * k, mul(g, 1.08), mul(g, 1.2), .4); }
+  function lot(L, ringCap) {
+    const p = L.q, c = mid(p), key = Math.round(c[0] / 10) + ',' + Math.round(c[1] * gy / 10), S = L.S || style(...c);
+    if (offs.has(key)) { paveAt(p); const base = hx(S.pal.walls[0]); for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], Ll = len(a, b) || 1, q = [-(b[1] - a[1]) / Ll * 12, (b[0] - a[0]) / Ll * 12]; prism(G.solid, ccw([a, b, [b[0] + q[0], b[1] + q[1]], [a[0] + q[0], a[1] + q[1]]]), 0, 40, base); } return 0; }
+    const bb = bbox(p), near = feet.filter(F => F.bb[0] < bb[2] && F.bb[2] > bb[0] && F.bb[1] < bb[3] && F.bb[3] > bb[1]).map(F => F.q);
+    if (near.length) { const left = rest(p, near); if (Math.abs(left.reduce((s, q) => s + area(q), 0) - area(p)) > 300) { for (const q of left) paveAt(q); return 0; } }
+    const hk = hash(c[0] * 1.3 + 5, c[1] * .7 - 3); if (!L.inner && hk < .05) { paveAt(p); if (area(p) > 9000) tree(...c, .9); return 0; } // a small yard
+    const gap = 2 + hash(c[1], c[0]) * 7, q = clean((grow([p], -gap)[0] || []), 2.5); if (q.length < 3 || area(q) < 2000) { paveAt(p); return 0; }
+    const roofy = hash(c[0] + 2, c[1] - 7) < S.pitch, cap = ringCap || capAt(q), h = Math.max(60, Math.min(rand(S.h[0], S.h[1], hash(c[1] - 3, c[0] + 1)) * (L.inner ? 1.3 : 1) * (roofy ? .85 : 1), cap)) * o.height;
+    paveAt(p, 1); building(q, h, S, L.u, roofy);
+    const F = fit(q); if (F) { const fr = [L.u[1], -L.u[0]], alongU = Math.abs(F.u[0] * fr[0] + F.u[1] * fr[1]) > .7, dep = alongU ? F.A : F.B, wid = alongU ? F.B : F.A; auto.push({ key, k: roofy ? 'house' : S.i === 2 ? 'store' : 'cafe', x: Math.round(F.x * 10) / 10, y: Math.round(F.y * gy * 10) / 10, w: Math.round(wid), l: Math.round(dep), h: Math.round(h), a: Math.round(Math.atan2(fr[1], fr[0]) * gy * 180 / Math.PI) }); }
+    return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
   const bare = M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => ccw(q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; }))) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
-  let count = 0; for (const w of bare) { const m = mid(w), seed = Math.round(Math.abs(area(w)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131; for (const p of lots(w, o.lot, rng(seed))) { lot(p); count++; } }
+  let count = 0; for (const w of bare) { const m = mid(w), seed = Math.round(Math.abs(area(w)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr);
+    for (const L of out) count += lot(L);
+    for (const q of core) { const c = mid(q), S = style(...c), big = area(q), F = fit(q);
+      if (big > 60000 && F && Math.min(F.A, F.B) > 260) { const k2 = lots(q, rr, 1, Math.min(F.A, F.B) * .34); for (const L of k2.out) count += lot(L); for (const q2 of k2.core) { paveAt(q2, 1.2); if (area(q2) > 14000) tree(...mid(q2)); } }
+      else if (S.i === 2 && big > 12000 && F && Math.min(F.A, F.B) > 90) count += lot({ q, u: F.u, S, inner: 1 });
+      else { paveAt(q, 1.2); if (big > 9000 && hash(c[0], c[1]) < .6) tree(...c, .8 + hash(c[1], c[0]) * .4); else if (big > 5000) { const f = Math.atan2(F ? F.u[1] : 0, F ? F.u[0] : 1); box(G.solid, c[0], c[1], 0, 40, 34, 30, f, hx('#9a8069')); box(G.solid, c[0] + 30, c[1] + 10, 0, 34, 30, 26, f + .3, hx('#8c735e')); } } } }
 
-  /* the city goes on around the map: tall behind it, low in front, so nothing hides a lane */
-  if (o.ring) for (const g of ground) { const p = clean(g), done = []; let carry = 0;
-    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l < 1) continue; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]]; let s = carry;
-      for (; s < l; s += 330) for (let row = 0; row < 3; row++) { const d = 190 + row * 350, x = a[0] + u[0] * s + n[0] * d, y = a[1] + u[1] * s + n[1] * d, q = ccw(rect(x, y, 300, 310, Math.atan2(u[1], u[0]))); if (done.some(v => Math.hypot(v[0] - x, v[1] - y) < 290) || q.some(v => ground.some(h => inside(h, ...v))) || (rail && Math.abs(x) < rail.half + 130)) continue; done.push([x, y]); house(q, n[1] < -.25 ? 120 + row * 10 : n[1] < .25 ? 200 + row * 60 : 330 + row * 170 + r() * 160); count++; }
+  /* ---------- sidewalks along every block, with a curb, drains in the alley, and vending machines, planters and power poles on them ---------- */
+  const SW = 46;
+  for (const w of walls) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
+    const has = E.map(e => { const m = [(e.a[0] + e.b[0]) / 2 + e.no[0] * (SW + 8), (e.a[1] + e.b[1]) / 2 + e.no[1] * (SW + 8)]; return e.l > 4 && onGround(...m) && !inWall(...m) && laneD(...m) > -30 && !onRail(...m); });
+    let since = r() * 200, poles = null;
+    for (let i = 0; i < n; i++) { const e = E[i]; if (!has[i]) { poles = null; continue; } const o2 = [e.a[0] + e.no[0] * SW, e.a[1] + e.no[1] * SW], o3 = [e.b[0] + e.no[0] * SW, e.b[1] + e.no[1] * SW], col = tone('walk', ...e.a);
+      flatTri(G.stone, e.a, e.b, o3, 3, col); flatTri(G.stone, e.a, o3, o2, 3, col); Qd(G.solid, [...o2, -1], [...o3, -1], [...o3, 3.4], [...o2, 3.4], mul(curbC, .86)); line(G.solid, o2, o3, 7, 3.6, curbC);
+      const nx = E[(i + 1) % n]; if (has[(i + 1) % n]) { const cr = e.u[0] * nx.u[1] - e.u[1] * nx.u[0]; if (cr > .02) { const a0 = Math.atan2(e.no[1], e.no[0]); let a1 = Math.atan2(nx.no[1], nx.no[0]); while (a1 < a0) a1 += 6.2832; const k = Math.max(1, Math.ceil((a1 - a0) / .35)); let prev = [e.b[0] + Math.cos(a0) * SW, e.b[1] + Math.sin(a0) * SW]; // a rounded corner
+          for (let j = 1; j <= k; j++) { const t = a0 + (a1 - a0) * j / k, q = [e.b[0] + Math.cos(t) * SW, e.b[1] + Math.sin(t) * SW]; flatTri(G.stone, e.b, prev, q, 3, col); Qd(G.solid, [...prev, -1], [...q, -1], [...q, 3.4], [...prev, 3.4], mul(curbC, .86)); line(G.solid, prev, q, 7, 3.6, curbC); prev = q; }
+          if (cr > .7 && hash(e.b[0] * .3, e.b[1] * .3) < .45) { const s0 = [e.b[0] + e.no[0] * SW * .5, e.b[1] + e.no[1] * SW * .5], at2 = k2 => [s0[0] + e.u[0] * k2, s0[1] + e.u[1] * k2]; let L = SW + 20; while (L < 700 && !solid(...at2(L))) L += 20; // a crossing over the side street, on from this sidewalk
+            if (L < 700 && L > SW + 120 && laneD(...at2((L + SW) / 2)) > 30) for (let k2 = SW + 26; k2 < L - 30; k2 += 44) { const m = at2(k2); line(G.solid, [m[0] - nx.u[0] * 40, m[1] - nx.u[1] * 40], [m[0] + nx.u[0] * 40, m[1] + nx.u[1] * 40], 22, .8, white); } } } }
+      const S = style(...e.a), alley = laneD(...o2) > 40;
+      for (since += e.l; since > 300 / Math.max(.2, o.props); since -= 300 / Math.max(.2, o.props)) { const t = clamp(e.l - (since - 300 / Math.max(.2, o.props)), 20, e.l - 20), v = [e.a[0] + e.u[0] * t + e.no[0] * SW * .5, e.a[1] + e.u[1] * t + e.no[1] * SW * .5], f = Math.atan2(e.u[1], e.u[0]), what = hash(v[0] * .1, v[1] * .1);
+        if (alley && what < .22) { const g = [v[0] + e.no[0] * (SW * .5 + 16), v[1] + e.no[1] * (SW * .5 + 16)]; prism(G.solid, rect(g[0], g[1], 40, 16, f), 0, 1.2, grate); }
+        else if (what < .42) { const k2 = KIT.vending; if (k2) props.push({ asset: k2, x: v[0], y: v[1], face: f + Math.PI }); else { box(G.solid, v[0] - e.no[0] * 6, v[1] - e.no[1] * 6, 3, 34, 26, 74, f, hx(pick(['#8fd0c0', '#e0dcd2', '#c8564c', '#6c90c4'])), hx('#d8d8d8')); const fv = [v[0] + e.no[0] * 8, v[1] + e.no[1] * 8]; Qd(G.glow, [fv[0] - e.u[0] * 12, fv[1] - e.u[1] * 12, 30], [fv[0] + e.u[0] * 12, fv[1] + e.u[1] * 12, 30], [fv[0] + e.u[0] * 12, fv[1] + e.u[1] * 12, 70], [fv[0] - e.u[0] * 12, fv[1] - e.u[1] * 12, 70], hx('#eef6ff')); pool(...fv, 120, '#2e3550'); } }
+        else if (what < .62) { box(G.solid, v[0] - e.no[0] * 8, v[1] - e.no[1] * 8, 3, 40, 20, 16, f, hx('#9a7a62')); const g = hx(pick(['#6f9a5c', '#5f8c58', '#7da463'])); prism(G.solid, rect(v[0] - e.no[0] * 8, v[1] - e.no[1] * 8, 36, 18, f), 19, 40, g, mul(g, 1.15), .7); }
+        else if (what < .8 && S.d > .25) { const top = 300, pv = [v[0] + e.no[0] * 12, v[1] + e.no[1] * 12]; box(G.solid, ...pv, 0, 13, 13, top + 30, f, hx('#7a7470')); box(G.solid, ...pv, top, 8, 80, 7, f + Math.PI / 2, hx('#5d565c')); const here = [-32, 0, 32].map(k => [pv[0] + e.no[0] * k, pv[1] + e.no[1] * k]); if (poles && len(poles[1], here[1]) < 700) wire(poles, here, top + 8); poles = here; } } } }
+
+  /* ---------- outside the map: the harbor by the sea in the bottom left, the outer city and its highway in the top right ---------- */
+  const far = 24000, BIG = [[-far, -far], [far, -far], [far, far], [-far, far]], shore = grow(ground, 250, true), near = grow(ground, 520, true), nearB = near.map(bbox), nearIt = (x, y) => near.some((p, i) => inB(nearB[i], x, y) && inside(p, x, y));
+  const railCut = rail ? [rect(0, 0, (rail.half + 170) * 2, far * 2)] : [];
+  /* the sea: everything on the far side of a line across the bottom left corner, past a quay round the map */
+  const ax = dca, ay = gy * dsa, coastOf = v => v[0] * ax + v[1] * ay, cs = ground.flat().map(coastOf), cMin = Math.min(...cs), cMax = Math.max(...cs); // the coast runs square to the district line, in plain units
+  let water = [], landFar = [BIG];
+  if (o.sea !== 0) { water = clip('not', half(BIG, ax, ay, cMin + (cMax - cMin) * .2 * (o.sea || 1)), [...shore, ...railCut]); landFar = water.length ? clip('not', [BIG], water) : [BIG]; }
+  const wetB = water.map(bbox), wet = (x, y) => water.some((p, i) => inB(wetB[i], x, y) && inside(p, x, y)), SEA = -46;
+  for (const p of landFar) fill(G.solid, p, -14, hx('#6d6a66'));
+  for (const p of shore) cover(p, -1, 'quay', 900, G.ground); // the quay round the map
+  const seawall = hx('#b1aa9d'), sea = hx('#3f7f93'), foam = hx('#8fc1c6'), sand = hx('#d9c39a');
+  for (const p of water) { fill(G.solid, p, SEA, sea);
+    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], top = nearIt(...m) ? -1 : -14, beach = top === -1 && hash(Math.round(m[0] / 900), Math.round(m[1] / 900)) < .3, l = len(a, b) || 1, nw = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // nw points into the water
+      if (beach) { const a2 = [a[0] + nw[0] * 170, a[1] + nw[1] * 170], b2 = [b[0] + nw[0] * 170, b[1] + nw[1] * 170]; Qd(G.solid, [...a, top], [...b, top], [...b2, SEA + 3], [...a2, SEA + 3], sand); line(G.solid, a2, b2, 18, SEA + 4, foam); }
+      else { Qd(G.solid, [...a, SEA], [...b, SEA], [...b, top], [...a, top], mul(seawall, shade(-nw[0], -nw[1]))); line(G.solid, [a[0] - nw[0] * 6, a[1] - nw[1] * 6], [b[0] - nw[0] * 6, b[1] - nw[1] * 6], 12, top + .5, mul(seawall, 1.1)); line(G.solid, [a[0] + nw[0] * 10, a[1] + nw[1] * 10], [b[0] + nw[0] * 10, b[1] + nw[1] * 10], 10, SEA + 1, foam); } } }
+  if (water.length) { const wr = rng(o.seed * 31 + 5); // waves, piers, boats, a breakwater with a lighthouse
+    for (let i = 0; i < 260; i++) { const x = mx + (wr() - .5) * hw * 4, y = my + (wr() - .5) * hh * 5; if (!wet(x, y) || !wet(x + 80, y) || !nearIt(x * .9 + mx * .1, y * .9 + my * .1) && wr() < .6) continue; line(G.solid, [x, y], [x + 50 + wr() * 70, y + (wr() - .5) * 10], 7, SEA + 1, foam); }
+    const coast = []; for (const p of water) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l < 1) continue; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (nearIt(...m)) coast.push({ a, b, l, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], nw: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] }); }
+    const boat = (x, y, f, k = 1) => { const hull = hx(pick(['#e8e4da', '#c95a4a', '#4f78a8', '#e2c060'], wr())), c = Math.cos(f), s = Math.sin(f), P = (a, b) => [x + c * a - s * b, y + s * a + c * b], q = ccw([P(-85 * k, -30 * k), P(55 * k, -30 * k), P(95 * k, 0), P(55 * k, 30 * k), P(-85 * k, 30 * k)]);
+      prism(G.solid, q, SEA - 2, SEA + 22 * k, hull, hx('#b89a76')); box(G.solid, ...P(-30 * k, 0), SEA + 22 * k, 50 * k, 40 * k, 30 * k, f, hx('#f0ece2'), hx('#5f7f9a')); };
+    let run = 0; for (const e of coast) { for (run += e.l; run > 950; run -= 950) { const t = clamp(e.l - (run - 950), 0, e.l), a = [e.a[0] + e.u[0] * t, e.a[1] + e.u[1] * t], L = 320 + wr() * 320, f = Math.atan2(e.nw[1], e.nw[0]), b = [a[0] + e.nw[0] * L, a[1] + e.nw[1] * L];
+        if (!wet(...b) || !wet(a[0] + e.nw[0] * 40, a[1] + e.nw[1] * 40)) continue; prism(G.solid, ccw(rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L, 64, f)), -8, -1, hx('#8a6f58'), hx('#a48668'));
+        for (let k = 60; k < L; k += 110) for (const sd of [-1, 1]) box(G.solid, a[0] + e.nw[0] * k + e.u[0] * 28 * sd, a[1] + e.nw[1] * k + e.u[1] * 28 * sd, SEA, 10, 10, SEA * -1 - 6, 0, hx('#5c4a3e'));
+        for (const sd of [-1, 1]) if (wr() < .75) { const k = 120 + wr() * (L - 160); boat(a[0] + e.nw[0] * k + e.u[0] * 80 * sd, a[1] + e.nw[1] * k + e.u[1] * 80 * sd, f + (wr() - .5) * .2, .9 + wr() * .3); } } }
+    for (let i = 0; i < 6; i++) { const x = mx + (wr() - .5) * hw * 3, y = my + (wr() - .5) * hh * 4; if (wet(x, y) && wet(x + 120, y) && wet(x - 120, y) && !nearIt(x, y)) boat(x, y, wr() * 6.28, 1.1); }
+    const tip = ground.flat().reduce((b, v) => coastOf(v) < coastOf(b) ? v : b), dir = [-ax, -ay]; // the breakwater runs out to sea from the corner
+    let a = [tip[0] + dir[0] * 280, tip[1] + dir[1] * 280]; for (let k = 0; k < 40 && !wet(...a); k++) a = [a[0] + dir[0] * 60, a[1] + dir[1] * 60];
+    if (wet(...a)) { const L = 1500, f = Math.atan2(dir[1], dir[0]); for (let k = 0; k < L; k += 70) { const v = [a[0] + dir[0] * k, a[1] + dir[1] * k]; box(G.solid, v[0], v[1], SEA, 80, 100 + (k % 140 ? 0 : 14), 42 + (k % 140 ? 0 : 6), f + (k % 140 ? .1 : -.1), hx(k % 140 ? '#b7b0a2' : '#a59e90')); }
+      const e = [a[0] + dir[0] * (L + 40), a[1] + dir[1] * (L + 40)]; prism(G.solid, ngon(...e, 70, 8), SEA, 0, hx('#b7b0a2')); prism(G.solid, ngon(...e, 36, 8), 0, 150, hx('#f2eee6'), undefined, .82); prism(G.solid, ngon(...e, 30, 8), 150, 182, hx('#c9483c')); prism(G.glow, ngon(...e, 22, 8), 182, 214, hx('#fff1b8')); prism(G.solid, ngon(...e, 30, 8), 214, 240, hx('#c9483c'), undefined, .3); pool(...e, 300, '#6b5a26'); } }
+
+  /* the highway: on concrete pillars outside the map in the city corner, behind the map from the camera, running off past the edge */
+  const road = []; if (o.highway !== 0) { const ring = grow(ground, 760, true).sort((a, b) => area(b) - area(a))[0];
+    if (ring) { const p = clean(ring, 4), n = p.length, good = p.map((v, i) => { const b = p[(i + 1) % n], no = [(b[1] - v[1]), -(b[0] - v[0])]; return district(...v) > .6 && no[1] / (Math.hypot(...no) || 1) > .3 && !wet(...v); });
+      let best = null; for (let i = 0; i < n; i++) { if (!good[i] || good[(i - 1 + n) % n]) continue; let j = i, L = 0; while (good[j % n] && j - i < n) { L += len(p[j % n], p[(j + 1) % n]); j++; } if (!best || L > best.L) best = { i, j, L }; }
+      if (best && best.L > 1500) { let pts = []; for (let k = best.i; k <= best.j; k++) pts.push(p[k % n]); for (let it = 0; it < 2; it++) pts = [pts[0], ...pts.slice(0, -1).flatMap((a, i) => { const b = pts[i + 1]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; }), pts[pts.length - 1]];
+        /* on along the road past its ends, bending away from the map */
+        const ext = (A, B) => { const l = len(A, B) || 1, ob = len(B, [mx, my]) || 1, u0 = [(B[0] - A[0]) / l + (B[0] - mx) / ob, (B[1] - A[1]) / l + (B[1] - my) / ob], ul = Math.hypot(...u0) || 1, u = [u0[0] / ul, u0[1] / ul], out = []; for (let k = 200; k <= 5000; k += 200) { const v = [B[0] + u[0] * k, B[1] + u[1] * k]; if (nearIt(...v) || wet(...v)) break; out.push(v); } return out; };
+        road.push(...ext(pts[1], pts[0]).reverse(), ...pts, ...ext(pts[pts.length - 2], pts[pts.length - 1])); } } }
+  const roadD = (x, y) => { let m = 1e9; for (let i = 0; i + 1 < road.length; i++) { const a = road[i], b = road[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return m; };
+  if (road.length > 1) { const HZ = 360, HW = 130, conc = hx('#c4beb2'), deckC = hx('#55585e'); let run = 0;
+    for (let i = 0; i + 1 < road.length; i++) { const a = road[i], b = road[i + 1], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], nn = [-u[1], u[0]], an2 = i ? (() => { const q = road[i - 1], l2 = len(q, a) || 1; return [-(a[1] - q[1]) / l2, (a[0] - q[0]) / l2]; })() : nn, na = [(an2[0] + nn[0]) / 2, (an2[1] + nn[1]) / 2], P = (v, n2, k) => [v[0] + n2[0] * k, v[1] + n2[1] * k];
+      Qd(G.solid, [...P(a, na, -HW), HZ], [...P(b, nn, -HW), HZ], [...P(b, nn, HW), HZ], [...P(a, na, HW), HZ], deckC); if (i % 2) line(G.solid, a, b, 8, HZ + .5, white);
+      for (const sd of [-1, 1]) { Qd(G.solid, [...P(a, na, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], mul(conc, shade(nn[0] * sd, nn[1] * sd))); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], mul(conc, 1.1)); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(a, na, sd * (HW - 14)), HZ + 34], mul(conc, .85)); }
+      for (run += l; run > 560; run -= 560) { const t = clamp(l - (run - 560), 0, l), v = [a[0] + u[0] * t, a[1] + u[1] * t], f = Math.atan2(u[1], u[0]); if (rail && Math.abs(v[0]) < rail.half + 200) continue; box(G.solid, ...v, -14, 62, 62, HZ - 46 + 14, f, mul(conc, .95)); box(G.solid, ...v, HZ - 80, 44, HW * 2 - 20, 34, f, conc); } } }
+
+  /* ---------- the city goes on around the map: tall behind it, low in front, so nothing hides a lane. Sheds and warehouses on the quay by the sea ---------- */
+  if (o.ring) for (const g of ground) { const p = clean(g, 3), done = []; let carry = 0;
+    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l < 1) continue; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]], f = Math.atan2(u[1], u[0]); let s = carry;
+      for (; s < l; s += 300) for (let row = 0; row < 4; row++) { const d = 200 + row * 330 - (row ? 0 : 50), x = a[0] + u[0] * s + n[0] * d, y = a[1] + u[1] * s + n[1] * d, S = style(x, y), sea = S.d < .3 && (wet(x + n[0] * 400, y + n[1] * 400) || wet(x, y));
+        if (sea && row) continue; const W = sea ? 150 + r() * 150 : S.lw[0] * 1.3 + r() * (S.lw[1] - S.lw[0]) * 1.3, D = sea ? 100 + r() * 50 : Math.min(290, S.dep[1] * 1.2), q = ccw(rect(x, y, Math.min(290, W), D, f));
+        if (done.some(v => Math.hypot(v[0] - x, v[1] - y) < 270) || q.some(v => onGround(...v) || wet(...v)) || (rail && Math.abs(x) < rail.half + 170) || (road.length && roadD(x, y) < 280)) continue; done.push([x, y]);
+        const cap = n[1] < -.25 ? 110 + row * 15 : n[1] < .25 ? 200 + row * 70 : 900, h = Math.min(cap, rand(S.h[0], S.h[1]) * (sea ? .8 : 1 + row * .25) * (n[1] > .25 ? 1.25 : 1)) * o.height;
+        building(q, h, sea ? { ...S, pal: { ...STYLE[0], roofs: ['#7d8a94', '#6a7a86', '#8a8f96', '#9a5a46'] }, rise: .5 } : S, u, sea || undefined); count++;
+        if (sea && r() < .6) { const v = [x - n[0] * (D / 2 + 40), y - n[1] * (D / 2 + 40)]; if (!onGround(...v)) for (let k = 0; k < 3; k++) box(G.solid, v[0] + u[0] * k * 42, v[1] + u[1] * k * 42, -1, 36, 30, 22 + (k % 2) * 20, f, hx(pick(['#9a8069', '#7a8ea0', '#b0705c']))); } }
       carry = s - l; } }
 
-  /* ---------- towers: a signal mast in the new town, a small pagoda in the old one ---------- */
+  /* ---------- towers: a small pagoda by the harbor, a signal mast in the city ---------- */
   /* with o.towers off they are left out of the city and handed back one by one, standing at 0, 0, so the game can take one away when it falls */
   const apart = []; for (const t of towers) { const k = t.kind === 'nexus' ? 1.9 : t.kind === 'inhib' ? .8 : 1.25, lamp = hx(t.team ? '#ff8a7a' : '#8fb4ff'), x = o.towers === false ? 0 : t.x, y = o.towers === false ? 0 : t.y, T0 = o.towers === false ? { solid: Geo(), glow: Geo() } : G; pool(t.x, t.y, 330 * k, t.team ? '#5a2a2a' : '#2a3a62'); if (T0 !== G) apart.push({ x: t.x, y: t.y, layers: T0 });
-    if (district(t.x, t.y) < .5) { prism(T0.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#7c819a')); prism(T0.solid, ngon(x, y, 34 * k, 6), 26, 190 * k, hx('#a3a8bf'), undefined, .55); prism(T0.glow, ngon(x, y, 33 * k, 8), 190 * k, 214 * k, lamp); prism(T0.solid, ngon(x, y, 40 * k, 8), 214 * k, 224 * k, hx('#6c728c')); prism(T0.solid, ngon(x, y, 5 * k, 5), 224 * k, 290 * k, hx('#6c728c')); continue; }
+    if (district(t.x, t.y) >= .5) { prism(T0.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#7c819a')); prism(T0.solid, ngon(x, y, 34 * k, 6), 26, 190 * k, hx('#a3a8bf'), undefined, .55); prism(T0.glow, ngon(x, y, 33 * k, 8), 190 * k, 214 * k, lamp); prism(T0.solid, ngon(x, y, 40 * k, 8), 214 * k, 224 * k, hx('#6c728c')); prism(T0.solid, ngon(x, y, 5 * k, 5), 224 * k, 290 * k, hx('#6c728c')); continue; }
     prism(T0.solid, ngon(x, y, 62 * k, 8, .39), 0, 26, hx('#8d888c')); let z = 26; for (let i = 0; i < 3; i++) { const w = (70 - i * 14) * k; box(T0.solid, x, y, z, w, w, 46 * k, 0, hx('#9a7468')); box(T0.glow, x, y, z + 14 * k, w + 2, w + 2, 18 * k, 0, lamp, lamp); z += 46 * k; prism(T0.solid, rect(x, y, w * 1.75, w * 1.75), z, z + 24 * k, hx('#535b78'), undefined, .5); z += 20 * k; } prism(T0.solid, ngon(x, y, 4 * k, 5), z, z + 46 * k, hx('#b59a6a')); }
-  const far = 24000; Qd(G.solid, [-far, -far, -14], [far, -far, -14], [far, far, -14], [-far, far, -14], hx('#4f5468'));
   /* ---------- the train: three cars with flat roofs you can stand on. Its middle is at 0, 0 and it drives toward +y ---------- */
   const TR = { solid: Geo(), glow: Geo(), pool: Geo(), lamp: Geo() }, car = { w: 150, l: 480, gap: 26, n: 3, top: 150 }, body = hx('#c3c6d6'), band = hx('#7d86c4'), dark = hx('#454a63'); car.len = car.n * car.l + (car.n - 1) * car.gap;
   for (let i = 0; i < car.n; i++) { const y = -car.len / 2 + car.l / 2 + i * (car.l + car.gap); box(TR.solid, 0, y, 14, car.w - 26, car.l - 40, 16, 0, dark); box(TR.solid, 0, y, 28, car.w, car.l, car.top - 28, 0, body, hx('#a3a8bd')); if (i) box(TR.solid, 0, y - car.l / 2 - car.gap / 2, 34, car.w - 50, car.gap + 4, 96, 0, dark);
@@ -257,7 +318,7 @@ function build(M, opts, { Geo, rng, tri }) {
   for (const e of [-1, 1]) { const y = e * (car.len / 2 + 1), f = (g, x0, x1, z0, z1, c, o = 0) => Qd(g, [x0, y + e * o, z0], [x1, y + e * o, z0], [x1, y + e * o, z1], [x0, y + e * o, z1], c); f(TR.solid, -62, 62, 78, 132, dark); f(TR.solid, -75, 75, 44, 60, band, .5); for (const x of [-48, 48]) f(TR.glow, x - 13, x + 13, 48, 66, hx(e > 0 ? '#fff6dc' : '#e0564a'), 1.5); }
   { const y0 = car.len / 2 - 40, y1 = y0 + 760, c = hx('#8a8270'); TR.pool.tri([-230, y0, 13], [230, y0, 13], [230, y1, 13], [0, .35], [1, .35], [1, 1], c, -2); TR.pool.tri([-230, y0, 13], [230, y1, 13], [-230, y1, 13], [0, .35], [1, 1], [0, 1], c, -2); }
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
-  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, buildings: count, auto };
+  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
 }
-root.City = { build, DEFAULT, KIT, SIGNS, KINDS };
-})(window);
+root.City = { build, DEFAULT, KIT, SIGNS, KINDS, STYLE };
+})(typeof window !== 'undefined' ? window : globalThis);
