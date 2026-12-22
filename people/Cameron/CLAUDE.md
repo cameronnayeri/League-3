@@ -113,6 +113,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: The crater where Goro lands is bigger than Clobber's, so it shows around his body. Its size and how complete the round edge is are in Effects under Goro: R ground cracks
 - 2026-12-22: Clobber's R warp has its own short blink sound, three takes that take turns (`warp1` to `warp3` in `clobber.sfx`). The old jump sound (`leap1`, `leap2`) is still in the pack, to go back change `leap` in `sound.js`
 - 2026-12-22: Clobber's R warp is twice as fast (R time he is gone .15 s, was .3), the twinkles with it. His E cracks start in a jagged point at the fist, not a flat end
 - 2026-12-22: Clobber's and Goro's R slams have a clean round edge and a crater in the middle: a dark hole with plates of street slid into it, made in code. Clobber's are in Effects under Clobber: R slam cracks (Crater in the middle, How complete the round edge is)
