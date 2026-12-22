@@ -65,8 +65,8 @@ window.Show = c => {
     const go = x => () => c.w.send('me', { k: 'move', x: street.x + x, y: street.y });
     if (now === 'run') return [[.1, go(480)], [2.2, go(-380)]];
     if (now === 'a') return [[.3, () => c.w.send('me', { k: 'attack', id: dummy.id })]];
-    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.stun = 2; press('r'); }]];
-    if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [1.4, () => press('q')], [2.5, () => press('q')]];
+    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.rBy = c.me; dummy.rT = 2; press('r'); }]]; // as if the uppercut or the Haymaker had just hit
+    if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })], [2.3, () => press('q')]]; // both powered punches, then the uppercut
     if (key === 'snorkel' && now === 'q') return [[.3, () => press('q')], [1, () => press('q')]];
     if (key === 'snorkel' && now === 'r') return [[.3, () => press('r')], [1.3, () => press('r')], [2.3, () => press('r')]];
     if (key === 'smokey' && now === 'w') return [[.3, () => press('w')], [1.5, () => press('q')]]; // oil, then lit
@@ -370,6 +370,12 @@ window.Show = c => {
 
   /* rows made again and again must not pile up in paints */
   const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
+  /* the effects library: everything any champion can use (fx/library.js). A press plays it in front of the champion */
+  const shelf = el('div', 'layers'), line = el('p', 'mut', 'Press one to play it in front of your champion.');
+  const playOne = e => { const [x, y] = c.spot(), u = c.me, l = Math.hypot(u.fx, u.fy) || 1, dx = u.fx / l, dy = u.fy / l; e.play({ x: x + dx * 170, y: y + dy * 170, z: 95, dx, dy, u }); line.textContent = e.name + ': ' + e.use; };
+  const list = c.W3 && c.W3.library || [];
+  for (const kind of new Set(list.map(e => e.kind))) shelf.append(el('p', 'mut', kind), ...list.filter(e => e.kind === kind).map(e => kit.btn(e.name, () => playOne(e))));
+  shelf.append(line);
   /* the light of the city, kept in this browser */
   const city = el('div', 'layers');
   if (c.W3) { const m = c.W3.look.mood, was = { ...m }, all = c.W3.MOODS; city.append(seg(Object.keys(all).map(k => [k, k]), () => Object.keys(all).find(k => all[k].time === m.time), k => { Object.assign(m, all[k]); c.W3.keep(); }),
@@ -395,6 +401,7 @@ window.Show = c => {
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
     servo,
     layers,
+    el('h3', '', 'Effects library'), shelf,
     el('h3', '', 'Models'), models,
     el('h3', '', 'City light'), city,
     el('h3', '', 'Ground surfaces'), bench,

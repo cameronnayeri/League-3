@@ -201,6 +201,7 @@ void main() { vec4 c = texture2D(pic, vUv); gl_FragColor = vec4(srgb(clamp(neutr
 const premult = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 
 function create(renderer) {
+  const more = []; // scenes other files draw in this layer, see layer()
   const scene = new THREE.Scene(), load = new THREE.TextureLoader(), quad = new THREE.PlaneGeometry(1, 1);
   const strokes = load.load('vfx/strokes.png', t => { t.needsUpdate = true; }); strokes.wrapS = strokes.wrapT = THREE.ClampToEdgeWrapping; strokes.generateMipmaps = false; strokes.minFilter = THREE.LinearFilter;
   const noise = load.load('vfx/noise.png'); noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
@@ -268,6 +269,8 @@ function create(renderer) {
       d.position.set(...A); d.at = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L]; d.on = true; d.by = maker; d.veil = veil; glowK = Math.min(glowK, glow); d.renderOrder = drawnN++; },
     /* get drawings ready in the background, before they are needed: the first one would stop the game for a moment otherwise */
     prepare(arts) { const all = new THREE.Scene(); for (const a of arts) { const m = new THREE.Mesh(bit(), Strips.material(a, premult)); m.frustumCulled = false; all.add(m); } const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); const done = renderer.compileAsync(all, new THREE.PerspectiveCamera()); renderer.setRenderTarget(out); (this.kept ||= []).push(all); return done; },
+    /* another file's own scene in this layer, with its own glow: { scene, on, glow, from }. on says if there is anything in it this picture. First used by blade.js */
+    layer(q) { more.push(q); const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); renderer.compileAsync(q.scene, new THREE.PerspectiveCamera()); renderer.setRenderTarget(out); },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* get every shader here ready while the page loads. The graphics card needs up to half a second for them, and without this that is the first shot of a fight. It works in the background, then one round is drawn that nobody sees */
     warm() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = (m, g = quad) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; all.add(q); }; for (const m of [boltMat, flashMat, svMat, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m); for (const a of window.DRAWINGS || []) add(Strips.material(a, premult), bit()); // drawings the match uses
@@ -283,11 +286,11 @@ function create(renderer) {
       for (const q of drawn.values()) { q.n = 0; for (const d of q.all) { d.visible = !!d.on; if (!d.on) continue; d.on = false; svAny = true; along(d, d.at[0], d.at[1], camera, false, d.at[2]); const l = Math.hypot(d.at[0], d.at[1]) || 1; d.material.uniforms.uFlat.value = Math.max(.5, Math.abs(across.set(-d.at[1] / l, d.at[0] / l, 0).dot(s))); } } drawnN = 1;
       const glowNow = SV.bloom * glowK; glowK = 1;
       let eon = false; for (const b of bolts) { b.mesh.visible = b.on; eon = eon || b.on; } for (const f of flashes) { f.mesh.visible = f.on; eon = eon || f.on; }
-      if (!eon && !svAny) return;
+      const extra = more.filter(q => q.on); if (!eon && !svAny && !extra.length) return;
       for (const b of bolts) if (b.on) drawBolt(b, camera, t);
       for (const f of flashes) if (f.on) { const land = f.kind === 'land', size = land ? Q.landSize : Q.releaseSize, U = f.U; U.uK.value = f.t / (land ? Q.landTime : Q.releaseTime); U.uLand.value = land ? 1 : 0; U.uBright.value = Q.flashBright; U.uCore.value.set(Q.coreColour); U.uEdge.value.set(Q.headColour);
         f.mesh.position.set(f.at.x, f.at.y, f.at.z); f.mesh.scale.set(size * (land ? 1 : 1.6), size * (land ? 1 : .6), 1); along(f.mesh, f.at.dx || 1, f.at.dy || 0, camera, true); }
-      const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(Math.max(eon ? Q.resolution : 0, svAny ? SV.resolution : 0), .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
+      const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(Math.max(eon ? Q.resolution : 0, svAny || extra.length ? SV.resolution : 0), .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
       if (layer.width !== w || layer.height !== h) { layer.setSize(w, h); bloom.setSize(size.x, size.y); } // the glow is worked out at full size, so its spread is the same at any effect sharpness
       if (svAny) { const q = eyes(camera); for (const m of svs) if (m.mesh.visible) hideBy(m.U, m, camera, q); for (const p of drawn.values()) for (const d of p.all) if (d.visible) hideBy(d.material.uniforms, d, camera, q); }
       const auto = renderer.autoClear, cc = renderer.getClearColor(c0).clone(), ca = renderer.getClearAlpha(), cut = renderer.getScissorTest(); renderer.setScissorTest(false); // the ink pass leaves a scissor box on
@@ -295,7 +298,7 @@ function create(renderer) {
       const pass = (sc, glow, from) => { renderer.setRenderTarget(layer); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.autoClear = false; renderer.render(sc, camera);
         bloom.strength = glow; bloom.radius = Q.glowSpread; bloom.threshold = from; if (glow > 0) bloom.render(renderer, null, layer, dt, false);
         renderer.setRenderTarget(out); renderer.autoClear = false; renderer.render(putScene, flat); };
-      if (eon) pass(scene, Q.glow, Q.glowFrom); if (svAny) pass(svScene, glowNow, SV.bloomFrom);
+      if (eon) pass(scene, Q.glow, Q.glowFrom); if (svAny) pass(svScene, glowNow, SV.bloomFrom); for (const q of extra) pass(q.scene, q.glow, q.from);
       renderer.autoClear = auto; renderer.setClearColor(cc, ca); renderer.setScissorTest(cut);
     },
   };

@@ -30,7 +30,7 @@ def run(path, clips, made, T):
       still = np.abs(v - v[0]).max() < 1e-5; tt = put(np.zeros((1, 1)), 5126, 'SCALAR', extra={'min': [0], 'max': [0]}) if still else ti; v = v[:1] if still else v; s = put(np.round(v * 32767), 5122, 'VEC4', True) if path_ == 'rotation' else put(v, 5126, 'VEC3'); o['samplers'].append({'input': tt, 'output': s}); o['channels'].append({'sampler': len(o['samplers']) - 1, 'target': {'node': node, 'path': path_}})
     for (node, p), (t, v) in ch.items():
       name = j['nodes'][node].get('name', '')
-      if name.startswith('fro') or name.rstrip('tip') in held or name in held or (p == 'scale') or (p == 'translation' and name != 'hips' and name not in T.get('loose', ())): continue
+      if name.startswith('fro') or ((name.rstrip('tip') in held or name in held) and name not in T.get('posed', ())) or (p == 'scale') or (p == 'translation' and name != 'hips' and name not in T.get('loose', ())): continue
       v = sample(t, v, xs, p == 'rotation')
       if p == 'translation' and c.get('inplace'):  # take the travel out of a run and put him back over his own feet
         v = v - np.linspace(0, 1, num)[:, None] * (v[-1] - v[0]); rest = np.array(j['nodes'][node]['translation']); side = np.array([1, 0, 1]) if abs(rest[1]) == abs(rest).max() else 1 - np.eye(3)[abs(rest).argmax()]; v = v - side * (v.mean(0) - rest)

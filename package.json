@@ -13,7 +13,8 @@
     "watch": "node tools/push.js --watch",
     "news": "node tools/push.js --start",
     "sfx": "node tools/sfx.js",
-    "prep": "node tools/prep.js"
+    "prep": "node tools/prep.js",
+    "move": "node tools/move.js"
   },
   "dependencies": {
     "three": "^0.187.0",

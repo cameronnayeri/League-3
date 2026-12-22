@@ -1,0 +1,547 @@
+<!-- The map maker from before the city (Dec 19 2026): morph the outline, bases, lanes, camps, walls, brush and river, then Use in the game. Drawn with mapgen.js, the same generator the game uses -->
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Map maker - League 3</title>
+
+<style>
+@font-face{font-family:Overpass;font-weight:100 900;src:url(overpass.woff2) format("woff2");font-display:swap}
+:root{--bg:#000;--fg:#f4f4f4;--mut:#9a9a9a;--blu:#3b5bff;--red:#ff3b2f;--yel:#ffd60a;--w:1.5px;--e:cubic-bezier(.2,0,0,1);color-scheme:dark;
+ --dash:repeating-linear-gradient(90deg,var(--fg) 0 4px,transparent 4px 8px);--solid:linear-gradient(var(--fg),var(--fg))}
+:root.light{--bg:#fff;--fg:#000;--mut:#5f5f5f;--blu:#2746e6;--red:#d4160b;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:400 14px/20px Overpass,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit;margin:0;border:0;border-radius:0;background:none;padding:0;appearance:none;outline:none;text-align:left}
+h1,h2,p{margin:0;font:inherit}
+:focus-visible{outline:2px solid var(--blu);outline-offset:3px}
+.app{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 372px;height:100%}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px max(24px,env(safe-area-inset-right,0px)) 14px max(24px,env(safe-area-inset-left,0px));background:var(--dash) 0 100%/100% var(--w) no-repeat}
+header h1{margin-right:auto;font-weight:700}
+.seed{display:flex;align-items:center;gap:8px}.seed span{color:var(--mut)}
+.seed input{width:8ch;height:36px;background:var(--dash) 0 100%/100% var(--w) no-repeat}.seed input:hover,.seed input:focus{background:var(--solid) 0 100%/100% var(--w) no-repeat;outline:none}
+.btn{height:36px;padding:0 16px;text-align:center;white-space:nowrap;outline:var(--w) dashed var(--fg);outline-offset:calc(var(--w)*-1)}
+.btn:hover{outline-style:solid}.btn:active,.btn.pri{background:var(--fg);color:var(--bg);outline-style:solid}
+.btn.pri:hover{background:var(--blu);color:#fff;outline:none}
+.btn:focus-visible{outline:2px solid var(--blu);outline-offset:3px}
+.btn.ic{width:36px;padding:0}.btn:disabled{color:var(--mut);outline:var(--w) dashed var(--mut);pointer-events:none}
+main{display:flex;flex-direction:column;padding:16px 24px 18px max(24px,env(safe-area-inset-left,0px));gap:12px}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#tools{display:flex;align-items:center;gap:8px 28px;min-height:36px}#tools .seg{flex:none}
+#ctx{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:16px}#hint{color:var(--mut);text-align:right}#del{flex:none}#penrow{display:flex;align-items:center;gap:12px;flex:0 1 280px}#penrow span{flex:none}#penrow output{flex:none;width:4ch;text-align:right}
+#map{flex:1;min-height:0;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+#map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--mut)}.key span{display:flex;align-items:center;gap:8px;white-space:nowrap}.key svg{width:18px;height:18px;flex:none}
+.note{display:flex;gap:12px;align-items:baseline}.note b{font-weight:400;background:var(--yel);color:#000;padding:0 5px}.light .note b{box-shadow:0 0 0 1px #000}
+aside{overflow-y:auto;overscroll-behavior:contain;padding:18px max(24px,env(safe-area-inset-right,0px)) 40px 8px;scrollbar-width:thin;scrollbar-color:var(--mut) transparent}
+section+section{margin-top:30px}
+h2{display:flex;align-items:center;gap:12px;color:var(--mut);margin-bottom:8px}
+h2::after{content:"";flex:1;height:var(--w);background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px);opacity:.6}
+.row{display:grid;grid-template-columns:128px minmax(0,1fr) 64px;align-items:center;gap:12px;min-height:34px}
+.row output{text-align:right;white-space:nowrap}
+.row .seg,.row .track{grid-column:2/-1}
+input[type=range]{height:34px;width:100%;background:linear-gradient(var(--blu),var(--blu)) 0 50%/var(--p) 3px no-repeat,var(--dash) 100% 50%/calc(100% - var(--p)) var(--w) no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:3px;height:18px;background:var(--fg)}
+input[type=range]::-moz-range-thumb{width:3px;height:18px;border:0;border-radius:0;background:var(--fg)}
+.seg{display:flex;flex-wrap:wrap;gap:0 18px}.seg button{height:30px}.seg button:hover{background:var(--dash) 0 100%/100% var(--w) no-repeat}
+.seg .on,.seg .on:hover{background:var(--solid) 0 100%/100% var(--w) no-repeat}
+.sw{width:100%}.track{justify-self:end;position:relative;width:40px;height:18px;background:var(--dash) 0 50%/100% var(--w) no-repeat}
+.track i{position:absolute;left:0;top:0;width:var(--w);height:18px;background:var(--fg);transition:left 200ms var(--e)}
+.on>.track{background:linear-gradient(var(--blu),var(--blu)) 0 50%/100% 3px no-repeat}.on>.track i{left:calc(100% - var(--w))}
+.tab{width:100%;border-spacing:0}.tab td{height:34px;padding:0;background:var(--dash) 0 100%/100% var(--w) no-repeat}.tab td+td{text-align:right}.tab tr:last-child td{background:none}
+.wrap{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+#cur{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--fg);box-shadow:0 0 0 2px var(--bg);pointer-events:none;z-index:9;transition:scale 120ms;opacity:0}
+body:active #cur{scale:.7}
+@media (hover:hover){*{cursor:none!important}input[type=text]{cursor:text!important}}
+@media (hover:none){#cur{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:880px){
+ html,body{height:auto}body{overflow:visible}
+ .app{display:block;height:auto}
+ header{padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}header h1{flex-basis:100%}
+ main{display:contents}
+ #stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);display:block}
+ #tools{display:block;padding:0 max(16px,env(safe-area-inset-left,0px))}#tools .seg{gap:0 20px}#ctx{height:44px;justify-content:space-between}#hint{text-align:left;font-size:13px;line-height:18px}#penrow{flex:1}#penrow span{display:none}#paint{flex-wrap:nowrap}#tools #paint{gap:0 14px}
+ #map{height:min(92vw,46vh);margin:0 max(8px,env(safe-area-inset-left,0px))}
+ .key,.note{padding:10px max(16px,env(safe-area-inset-left,0px)) 0}
+ aside{overflow:visible;padding:22px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+ .row,.seg button{min-height:44px}.btn{height:44px}.btn.ic{width:44px}input[type=range]{height:44px}
+}
+</style>
+
+<div class="app">
+  <header>
+    <a class="btn" href="/" id="home">Back to the game</a>
+    <h1>Map maker</h1>
+    <label class="seed"><span>Seed</span><input id="seed" type="text" inputmode="numeric" maxlength="7" autocomplete="off"></label>
+    <button class="btn ic" id="back" aria-label="Undo">&lt;</button>
+    <button class="btn pri" id="next">New jungle</button>
+  </header>
+  <main>
+    <div id="stage">
+      <div id="tools">
+        <div class="seg" id="tool" role="group" aria-label="Tool"><button data-t="move">Move</button><button data-t="add">Draw</button><button data-t="cut">Erase</button><button data-t="measure">Measure</button></div>
+        <div id="ctx"><p id="hint" role="status"></p><div class="seg" id="paint" role="group" aria-label="Terrain" hidden><button data-p="all">All</button><button data-p="wall">Wall</button><button data-p="brush">Brush</button><button data-p="river">River</button></div><label id="penrow" hidden><span>Width</span><input type="range" id="pen" min="120" max="900" step="20"><output id="penout"></output></label><button class="btn" id="del" hidden>Delete wall</button></div>
+      </div>
+      <div id="map" role="img" aria-label="Map drawing"></div>
+    </div>
+    <p class="note" id="note" hidden><b>!</b><span></span></p>
+    <div class="key" id="key"></div>
+  </main>
+  <aside id="panel"></aside>
+</div>
+<div id="cur"></div>
+
+<script src="clipper.js"></script>
+<script src="mapgen.js"></script>
+<script src="maps.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- shapes: tall is [2 lanes, 3 lanes] as a share of a true square ---------- */
+const SHAPES = {
+  square: ['Square', { tall: [100, 100], flat: 0, blunt: 0, waist: 0, soft: 0, stick: 0, turn: 45, baseShape: 'diamond' }],
+  diamond: ['Diamond', { tall: [58, 74], flat: 0, blunt: 0, waist: 0, soft: 0, stick: 45, turn: 0, baseShape: 'diamond' }],
+  hexagon: ['Hexagon', { tall: [58, 80], flat: 50, blunt: 0, waist: 0, soft: 0, stick: 0, turn: 0, baseShape: 'round' }],
+  octagon: ['Octagon', { tall: [64, 90], flat: 42, blunt: 42, waist: 0, soft: 0, stick: 0, turn: 0, baseShape: 'octagon' }],
+  rectangle: ['Rectangle', { tall: [42, 56], flat: 100, blunt: 100, waist: 0, soft: 0, stick: 0, turn: 0, baseShape: 'square' }],
+  oval: ['Oval', { tall: [60, 84], flat: 42, blunt: 42, waist: 0, soft: 100, stick: 0, turn: 0, baseShape: 'round' }],
+  hourglass: ['Hourglass', { tall: [64, 84], flat: 70, blunt: 55, waist: 35, soft: 0, stick: 10, turn: 0, baseShape: 'octagon' }],
+  sketch: ['Your sketch', { tall: [42, 57], flat: 62, blunt: 22, waist: 0, soft: 0, stick: 90, turn: 0, baseShape: 'diamond' }]
+};
+const MORPH = ['flat', 'blunt', 'waist', 'soft', 'stick', 'turn'];
+
+/* ---------- settings. Keys in OWN are kept separately for the 2 and 3 lane maps ---------- */
+let past = [];
+const remember = () => { past.push({ seed: s.seed, pins: copy(s.pins || {}), edits: copy(s.edits || {}) }); if (past.length > 60) past.shift(); };
+const START = { lanes: 3, symmetry: 'mirror', seed: 7, length: 30, base: 1250, lane: 750, midLane: 650, shape: 'square', morph: 100, target: null, flat: 0, blunt: 0, waist: 0, soft: 0, stick: 0, turn: 45, baseShape: 'diamond', towers: 2, push: 75, midInhib: false,
+  clearing: 100, density: 90, rock: 900, path: 260, paths: 55, rough: 40, corners: 'angular', brush: 4, riverWidth: 600, riverBend: 50,
+  ranges: false, range: 750, labels: true, grid: false, color: true, v: 3, light: true,
+  own: { 3: { tall: 100, small: 3, buff: 2, boss: 2, river: 'none' }, 2: { tall: 100, small: 3, buff: 2, boss: 1, river: 'along' } } };
+const OWN = ['tall', 'small', 'buff', 'boss', 'river'];
+const copy = o => JSON.parse(JSON.stringify(o));
+let s = copy(START);
+const merge = d => { if (d && d.own) { if (d.v !== 3) { for (const o of Object.values(d.own)) { o.small = 3; o.buff = o.buff * 2; } d.v = 3; } s = Object.assign(copy(START), d); s.own = { 2: Object.assign({}, START.own[2], d.own[2]), 3: Object.assign({}, START.own[3], d.own[3]) }; } };
+try { merge(JSON.parse(localStorage.getItem('moba-map-2'))); } catch (e) {}
+const get = k => k === 'hold' ? !!pins() : OWN.includes(k) ? s.own[s.lanes][k] : s[k];
+const grab = () => ({ tall: [s.own[2].tall, s.own[3].tall], baseShape: s.baseShape, ...Object.fromEntries(MORPH.map(k => [k, s[k]])) });
+/* blend every outline number from the true square (0) to the chosen shape (100) */
+function blend() {
+  const a = SHAPES.square[1], b = s.target || SHAPES[s.shape][1], t = s.morph / 100, mix = (x, y) => Math.round(x + (y - x) * t);
+  for (const k of MORPH) s[k] = mix(a[k], b[k]);
+  [2, 3].forEach((l, i) => s.own[l].tall = mix(a.tall[i], b.tall[i]));
+  s.baseShape = t < .5 ? a.baseShape : b.baseShape;
+}
+const put = (k, v) => {
+  if (k === 'hold') { remember(); return hold(v ? asPins(map) : null); }
+  if (k === 'shape') { s.shape = v; s.morph = 100; s.target = null; return blend(); }
+  if (k === 'morph') { s.target = s.target || (s.morph === 100 ? grab() : null); s.morph = v; return blend(); }
+  set(k, v);
+  if (MORPH.includes(k) || k === 'tall' || k === 'baseShape') { s.target = s.morph === 100 ? grab() : s.target; if (s.morph !== 100) { s.morph = 100; s.target = grab(); } }
+};
+const set = (k, v) => { if (OWN.includes(k)) s.own[s.lanes][k] = v; else s[k] = v; };
+const params = () => ({ ...s, ...s.own[s.lanes], own: undefined, edits: edits(), pins: pins(), grab: drag ? drag.pin : -1 });
+/* camps placed by hand, kept apart for each lane count and symmetry */
+const mode = () => s.lanes + s.symmetry, pins = () => (s.pins || {})[mode()] || null;
+const hold = list => { s.pins = { ...s.pins, [mode()]: list }; };
+const asPins = m => m.orbits.map(o => ({ type: o.type, id: o.id, u: o.u, v: o.v, line: o.line }));
+let drag = null;
+/* wall edits, kept apart the same way */
+const edits = () => (s.edits || {})[mode()] || [];
+const setEdits = list => { s.edits = { ...s.edits, [mode()]: list }; };
+let tool = 'move', pen = { add: 320, cut: 260 }, ground = { add: 'wall', cut: 'all' }, sel = null, act = null, raw = null, flat = [], nib = null;
+
+const sec = v => v + ' sec', pct = v => v + '%', n = v => '' + v, three = () => s.lanes === 3, wet = () => get('river') !== 'none';
+const PANEL = [
+  ['Map', [
+    ['seg', 'lanes', 'Lanes', [[2, '2'], [3, '3']]],
+    ['seg', 'symmetry', 'Symmetry', [['mirror', 'Mirror'], ['rotate', 'Rotate']]],
+    ['range', 'length', 'Base to base', 18, 50, 1, sec],
+    ['range', 'lane', 'Lane width', 400, 1200, 25, n],
+    ['range', 'midLane', 'Mid lane width', 300, 1200, 25, n, three]]],
+  ['Shape', [
+    ['seg', 'shape', 'Start from', Object.entries(SHAPES).map(([k, v]) => [k, v[0]])],
+    ['range', 'morph', 'Square to shape', 0, 100, 1, pct, () => s.shape !== 'square'],
+    ['range', 'tall', 'Thickness', 30, 120, 1, pct],
+    ['range', 'flat', 'Flat side', 0, 100, 1, pct],
+    ['range', 'blunt', 'Blunt ends', 0, 100, 1, pct],
+    ['range', 'waist', 'Pinch middle', -40, 60, 1, pct, () => s.flat > 0],
+    ['range', 'soft', 'Round outline', 0, 100, 1, pct],
+    ['range', 'turn', 'Turn', 0, 90, 1, v => v + ' deg']]],
+  ['Bases', [
+    ['seg', 'baseShape', 'Shape', [['diamond', 'Diamond'], ['square', 'Square'], ['octagon', 'Octagon'], ['round', 'Round']]],
+    ['range', 'base', 'Size', 800, 1700, 50, n],
+    ['range', 'stick', 'Stick out', 0, 100, 1, pct]]],
+  ['Towers', [
+    ['range', 'towers', 'Per lane', 1, 4, 1, n],
+    ['range', 'push', 'Reach to mid', 40, 92, 1, pct],
+    ['switch', 'midInhib', 'Mid inhib tower', three],
+    ['switch', 'ranges', 'Show range'],
+    ['range', 'range', 'Range', 400, 1100, 25, n, () => s.ranges]]],
+  ['Camps', [
+    ['range', 'small', 'Small per team', 0, 10, 1, n],
+    ['range', 'buff', 'Buff per team', 0, 6, 1, n],
+    ['seg', 'boss', 'Boss pits', () => (three() ? [0, 2, 4] : [0, 1, 2, 3, 4]).map(v => [v, '' + v])],
+    ['switch', 'hold', 'Hold camps'],
+    ['range', 'clearing', 'Clearing size', 70, 150, 5, pct]]],
+  ['Terrain', [
+    ['range', 'density', 'Wall density', 0, 100, 5, pct],
+    ['range', 'rock', 'Wall size', 500, 1800, 50, n],
+    ['range', 'path', 'Path width', 160, 500, 10, n],
+    ['range', 'paths', 'Path count', 0, 100, 5, pct],
+    ['range', 'rough', 'Roughness', 0, 100, 5, pct],
+    ['seg', 'corners', 'Corners', [['angular', 'Angular'], ['round', 'Round']]],
+    ['range', 'brush', 'Brush', 0, 12, 1, n],
+    ['edits', 'edits', 'Terrain edits']]],
+  ['River', [
+    ['seg', 'river', 'Runs', () => three() ? [['none', 'None'], ['across', 'Lane to lane']] : [['none', 'None'], ['along', 'Base to base'], ['across', 'Lane to lane']]],
+    ['range', 'riverWidth', 'Width', 250, 1400, 50, n, wet],
+    ['range', 'riverBend', 'Bend', 0, 100, 5, pct, wet]]],
+  ['View', [
+    ['switch', 'color', 'Map colors'],
+    ['switch', 'labels', 'Labels'],
+    ['switch', 'grid', '5 second grid'],
+    ['switch', 'light', 'White paper']]]
+];
+
+/* ---------- panel ---------- */
+const refresh = [];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+for (const [title, rows] of PANEL) {
+  const box = el('section'); box.append(el('h2', '', title));
+  for (const r of rows) {
+    const [type, k, label] = r;
+    if (type === 'range') {
+      const [, , , min, max, step, fmt, show] = r, row = el('label', 'row'), inp = el('input'), out = el('output');
+      Object.assign(inp, { type: 'range', id: 'p-' + k, min, max, step }); row.append(el('span', '', label), inp, out); box.append(row);
+      inp.oninput = () => { put(k, +inp.value); change(); };
+      refresh.push(() => { const v = get(k); inp.value = v; inp.style.setProperty('--p', (v - min) / (max - min) * 100 + '%'); out.textContent = fmt(v); row.hidden = show ? !show() : false; });
+    } else if (type === 'seg') {
+      const row = el('div', 'row'), seg = el('div', 'seg'); row.append(el('span', '', label), seg); box.append(row); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', label);
+      let was = '';
+      refresh.push(() => {
+        const opts = typeof r[3] === 'function' ? r[3]() : r[3], sig = JSON.stringify(opts);
+        if (sig !== was) { was = sig; seg.replaceChildren(...opts.map(([v, t]) => { const b = el('button', '', t); b.id = 'p-' + k + '-' + v; b.dataset.v = v; b.onclick = () => { put(k, v); change(); }; return b; })); }
+        for (const b of seg.children) { const on = b.dataset.v === String(get(k)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+      });
+    } else if (type === 'edits') {
+      const row = el('div', 'row'), b = el('button', 'btn', 'Reset edits'), out = el('output'); b.id = 'p-unedit'; b.style.justifySelf = 'start'; row.append(el('span', '', label), b, out); box.append(row);
+      b.onclick = () => { remember(); setEdits([]); sel = null; change(); };
+      refresh.push(() => { row.hidden = !edits().length; out.textContent = edits().length; });
+    } else {
+      const b = el('button', 'row sw'), tr = el('span', 'track'); tr.append(el('i')); b.id = 'p-' + k; b.setAttribute('role', 'switch'); b.append(el('span', '', label), tr); box.append(b);
+      b.onclick = () => { put(k, !get(k)); change(); };
+      refresh.push(() => { b.classList.toggle('on', !!get(k)); b.setAttribute('aria-checked', !!get(k)); b.hidden = r[3] ? !r[3]() : false; });
+    }
+  }
+  $('panel').append(box);
+}
+{
+  const box = el('section'); box.innerHTML = '<h2>Walking times</h2><table class="tab"><tbody id="stats"></tbody></table>';
+  const sv = el('section'); sv.innerHTML = '<h2>Save</h2><div class="wrap"><button class="btn pri" id="use">Use in the game</button><button class="btn" id="copy">Copy settings</button><button class="btn" id="svg">SVG</button><button class="btn" id="png">PNG</button><button class="btn" id="reset">Reset</button></div><p id="said" role="status" style="color:var(--mut);margin-top:12px"></p>';
+  $('panel').append(box, sv);
+}
+
+/* ---------- drawing ---------- */
+const INK = { dark: { bg: '#000', fg: '#f4f4f4', lane: '#474747', floor: '#262626', mut: '#9a9a9a', blue: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', edge: '#000' },
+  light: { bg: '#fff', fg: '#000', lane: '#c9c9c9', floor: '#ebebeb', mut: '#5f5f5f', blue: '#2746e6', red: '#d4160b', yel: '#ffd60a', edge: '#000' } };
+const PLAN = c => ({ base: c.lane, wall: c.bg, rim: c.fg, clear: c.floor, brush: c.fg, brushFloor: 'none', water: c.floor, wave: c.mut, line: c.mut, leash: c.mut, gate: c.fg, buff: c.fg, small: c.fg, text: c.fg, halo: c.bg, hole: c.floor });
+/* the map's own colors, only there to tell things apart */
+const COLOR = { lane: '#86b857', floor: '#2c6238', base: '#8f949a', wall: '#3b332c', rim: '#17130f', clear: '#4b8350', brush: '#d3e84a', brushFloor: '#557d1c', water: '#2f9fb5', wave: '#a6e3ec', line: '#f3f7d8', leash: '#d5e8cf', gate: '#f4f4f4', buff: '#ff9a2e', small: '#fff', text: '#fff', halo: '#111', hole: '#3b2205' };
+const ink = () => { const c = INK[s.light ? 'light' : 'dark']; return { ...c, ...PLAN(c), ...(s.color ? COLOR : {}) }; };
+const f = v => Math.round(v * 10) / 10;
+const pathOf = (ps, soft) => ps.map(p => {
+  if (soft) for (let k = 0; k < 2; k++) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b.x - a.x, b.y - a.y), t = Math.min(.25, 90 / (l || 1)); return [{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, { x: b.x - (b.x - a.x) * t, y: b.y - (b.y - a.y) * t }]; });
+  return 'M' + p.map(v => f(v.x) + ' ' + f(v.y)).join('L') + 'Z';
+}).join('');
+
+/* marks share one function so the map and the key always match; u = units per pixel */
+function mark(kind, x, y, r, c, color, u) {
+  const t = `transform="translate(${f(x)} ${f(y)})"`, w = f(1.5 * u);
+  if (kind === 'nexus') return `<path ${t} d="M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z" fill="${color}" stroke="${c.fg}" stroke-width="${w}"/>`;
+  if (kind === 'tower') return `<circle ${t} r="${f(r)}" fill="${color}" stroke="${c.fg}" stroke-width="${w}"/>`;
+  if (kind === 'inhib') return `<g ${t}><circle r="${f(r * 1.75)}" fill="none" stroke="${color}" stroke-width="${f(r * .36)}"/><circle r="${f(r)}" fill="${color}" stroke="${c.fg}" stroke-width="${w}"/></g>`;
+  if (kind === 'boss') return `<circle ${t} r="${f(r)}" fill="${c.yel}" stroke="${c.edge}" stroke-width="${w}"/>`;
+  if (kind === 'buff') return `<g ${t}><circle r="${f(r)}" fill="${c.buff}"/><circle r="${f(r * .42)}" fill="${c.hole}"/></g>`;
+  return `<g ${t} fill="${c.small}"><circle cy="${f(-r * .6)}" r="${f(r * .46)}"/><circle cx="${f(-r * .58)}" cy="${f(r * .42)}" r="${f(r * .46)}"/><circle cx="${f(r * .58)}" cy="${f(r * .42)}" r="${f(r * .46)}"/></g>`;
+}
+const pats = (c, u) => `<pattern id="pb" width="${f(5 * u)}" height="${f(5 * u)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${f(1.6 * u)}" height="${f(5 * u)}" fill="${c.brush}"/></pattern><pattern id="pr" width="${f(22 * u)}" height="${f(10 * u)}" patternUnits="userSpaceOnUse"><path d="M0 ${f(2.5 * u)}h${f(11 * u)}M${f(11 * u)} ${f(7.5 * u)}h${f(11 * u)}" stroke="${c.wave}" stroke-width="${f(1.3 * u)}"/></pattern>`;
+
+function turned(m, deg) { // blue ends up bottom left at 45
+  m.tops = [m.lanes[0], m.lanes[1], m.lanes[2]].filter(Boolean).map(l => ({ ...l[(l.length - 1) / 2] }));
+  if (!deg) return m;
+  const c = Math.cos(deg * Math.PI / 180), n = Math.sin(deg * Math.PI / 180), go = v => Object.assign({}, v, { x: v.x * c + v.y * n, y: v.y * c - v.x * n });
+  for (const k of ['ground', 'bases', 'jungle', 'river', 'clearings', 'walls', 'brush', 'lanes']) m[k] = m[k].map(p => p.map(go));
+  for (const k of ['camps', 'towers', 'tops']) m[k] = m[k].map(go);
+  const a = m.ground.flat(); m.bounds = { x: Math.max(...a.map(v => v.x)), y: Math.max(...a.map(v => v.y)) };
+  return m;
+}
+let map = null, view = { x: 0, y: 0, w: 1, h: 1, u: 1 };
+function drawing(W, H) {
+  const c = ink(), m = map, b = m.bounds, soft = s.corners === 'round';
+  const pad = 1.03, foot = 46, u = Math.max(b.x * 2 * pad / W, b.y * 2 * pad / Math.max(60, H - foot)), w = W * u, h = H * u;
+  view = { x: -w / 2, y: -(h - foot * u) / 2, w, h, u };
+  const o = [], line = f(1.5 * u), dash = `stroke-dasharray="${f(4 * u)} ${f(4 * u)}"`, small = W < 620;
+  o.push(`<defs>${pats(c, u)}</defs><rect x="${f(view.x)}" y="${f(view.y)}" width="${f(w)}" height="${f(h)}" fill="${c.bg}"/>`);
+  o.push(`<g id="ground"><path d="${pathOf(m.ground)}" fill="${c.lane}" /><path d="${pathOf(m.jungle)}" fill="${c.floor}"/><path d="${pathOf(m.clearings, soft)}" fill="${c.clear}"/><path d="${pathOf(m.bases)}" fill="${c.base}" stroke="${c.gate}" stroke-width="${line}" ${dash}/></g>`);
+  if (m.river.length) { const d = pathOf(m.river, soft); o.push(`<g id="river"><path d="${d}" fill="${c.water}"/><path d="${d}" fill="url(#pr)"/></g>`); }
+  o.push(`<g id="lanes" fill="none" stroke="${c.line}" stroke-width="${line}" ${dash}>${m.lanes.map(l => `<path d="M${l.map(v => f(v.x) + ' ' + f(v.y)).join('L')}"/>`).join('')}</g>`);
+  if (m.walls.length) o.push(`<path id="walls" d="${pathOf(m.walls, soft)}" fill="${c.wall}" fill-rule="evenodd" stroke="${c.rim}" stroke-width="${line}" stroke-linejoin="round"/>`);
+  if (m.brush.length) { const d = pathOf(m.brush, soft); o.push(`<g id="brush"><path d="${d}" fill="${c.brushFloor}"/><path d="${d}" fill="url(#pb)"/></g>`); }
+  o.push(`<path id="outline" d="${pathOf(m.ground)}" fill="none" stroke="${c.fg}" stroke-width="${f(2 * u)}" stroke-linejoin="round"/>`);
+  if (s.grid) { const g = 5 * m.speed, a = []; for (let x = 0; x < w / 2; x += g) a.push(`M${x} ${f(view.y)}v${f(h)}M${-x} ${f(view.y)}v${f(h)}`); for (let y = 0; y < h / 2; y += g) a.push(`M${f(view.x)} ${y}h${f(w)}M${f(view.x)} ${-y}h${f(w)}`); o.push(`<path id="grid" d="${a.join('')}" stroke="${c.mut}" stroke-opacity=".55" stroke-width="${f(u)}" ${dash}/>`); }
+  if (s.ranges) o.push(`<g id="ranges" fill="none" stroke-width="${line}" ${dash}>${m.towers.filter(t => t.kind !== 'nexus').map(t => `<circle cx="${f(t.x)}" cy="${f(t.y)}" r="${s.range}" stroke="${c[t.team]}"/>`).join('')}</g>`);
+  const px = v => Math.max(v, (small ? 3.4 : 5) * u);
+  o.push(`<g id="camps">${m.camps.map(k => `<circle cx="${f(k.x)}" cy="${f(k.y)}" r="${f(k.r * .78)}" fill="none" stroke="${c.leash}" stroke-width="${f(1.2 * u)}" ${dash}/>` + mark(k.type, k.x, k.y, k.type === 'boss' ? k.r * .42 : k.type === 'buff' ? px(k.r * .34) : px(k.r * .4), c, '', u)).join('')}</g>`);
+  o.push(`<g id="towers">${m.towers.map(t => mark(t.kind, t.x, t.y, t.kind === 'nexus' ? 270 : px(t.kind === 'inhib' ? 88 : 100), c, c[t.team], u)).join('')}</g>`);
+  const font = `font-family="Overpass, system-ui, sans-serif" font-size="${f((small ? 11 : 14) * u)}"`;
+  if (s.labels) {
+    const halo = `paint-order="stroke" stroke="${c.halo}" stroke-width="${f(4 * u)}" stroke-linejoin="round"`, t = (x, y, k, a = 'middle') => `<text x="${f(x)}" y="${f(y)}" text-anchor="${a}">${k}</text>`, a = [];
+    for (const k of m.camps) if (k.type === 'boss' || (k.type === 'buff' && !small)) a.push(t(k.x, k.y + k.r * (k.type === 'boss' ? .42 : .34) + (small ? 13 : 18) * u, k.type === 'boss' ? 'Boss' : 'Buff'));
+    if (!small) m.tops.forEach((v, i) => { const e = s.lane / 2, side = v.x < -b.x * .6 ? -1 : v.x > b.x * .6 ? 1 : 0; a.push(t(v.x + side * (e - 12 * u), v.y + 5 * u, ['Top lane', 'Bottom lane', 'Mid lane'][i], side < 0 ? 'start' : side ? 'end' : 'middle')); });
+    o.push(`<g id="labels" fill="${c.text}" ${font} ${halo}>${a.join('')}</g>`);
+  }
+  { /* scale bar: five seconds of walking, and a champion at true size */
+    const x = -b.x, y = view.y + h - 14 * u, l = 5 * m.speed, k = 6 * u, seg = [0, 1, 2, 3, 4, 5].map(i => `M${x + i * m.speed} ${f(y - (i % 5 ? k / 2 : k))}V${f(y)}`).join('');
+    o.push(`<g id="scale" ${font} fill="${c.fg}"><path d="M${f(x)} ${f(y)}h${l}${seg}" fill="none" stroke="${c.fg}" stroke-width="${line}"/><text x="${f(x + l + 10 * u)}" y="${f(y + 2 * u)}">5 sec walk</text><circle cx="${f(x + l + (small ? 100 : 124) * u)}" cy="${f(y - 3 * u)}" r="65"/><text x="${f(x + l + (small ? 108 : 134) * u + 20)}" y="${f(y + 2 * u)}">Champion</text></g>`);
+  }
+  return { body: o.join('\n'), box: [view.x, view.y, w, h].map(f).join(' ') };
+}
+
+let ruler = null, over = -1;
+/* ring around the camp under the pointer and its copies: solid means you can grab it */
+function ringSvg() {
+  return campRing() + wallSvg();
+}
+const inRing = (a, q) => { let c = false; for (let i = 0, j = a.length - 1; i < a.length; j = i++) { const u = a[i], v = a[j]; if (u.y > q.y !== v.y > q.y && q.x < (v.x - u.x) * (q.y - u.y) / (v.y - u.y) + u.x) c = !c; } return c; };
+const spin2 = a => a.reduce((t, u, i) => { const v = a[(i + 1) % a.length]; return t + u.x * v.y - v.x * u.y; }, 0);
+const shown = () => (sel.reshaped ? sel.rings : sel.full).map(q => realOf(raw, q.p));
+/* corners of the chosen wall, and the spots between them where a new corner can be pulled out */
+function handles() {
+  if (!sel) return [];
+  const out = [];
+  sel.rings.forEach((q, ri) => { const a = realOf(raw, q.p); a.forEach((v, i) => {
+    const b = a[(i + 1) % a.length], lock = sel.spin && Math.abs(v.y) < 1 || sel.mx && sel.my && Math.hypot(v.x, v.y) < 1;
+    if (!lock) out.push({ r: ri, i, v: turnTo(v), raw: v });
+    const seam = sel.mx && Math.abs(v.x) < 1 && Math.abs(b.x) < 1 || (sel.my || sel.spin) && Math.abs(v.y) < 1 && Math.abs(b.y) < 1;
+    if (!seam && Math.hypot(b.x - v.x, b.y - v.y) > 30 * view.u) { const m = { x: (v.x + b.x) / 2, y: (v.y + b.y) / 2 }; out.push({ r: ri, i: i + 1, mid: true, v: turnTo(m), raw: m }); }
+  }); });
+  return out;
+}
+let overWall = null;
+function wallSvg() {
+  const u = view.u, c = ink();
+  if (!sel) return overWall ? `<path d="${pathOf([overWall], s.corners === 'round')}" fill="none" stroke="#fff" stroke-width="${f(2 * u)}" stroke-linejoin="round"/>` : '';
+  const d = raw.sym.map(g => pathOf(shown().map(a => a.map(v => turnTo({ x: v.x * g[0], y: v.y * g[1] }))), s.corners === 'round')), busy = act && act.moved && act.type === 'body';
+  return `<g fill="none" stroke-linejoin="round"><path d="${d.join('')}" stroke="#fff" stroke-width="${f(1.5 * u)}" stroke-dasharray="${f(4 * u)} ${f(4 * u)}"/><path d="${d[0]}" stroke="#fff" stroke-width="${f(5 * u)}"/><path d="${d[0]}" stroke="${c.blue}" stroke-width="${f(3 * u)}"/></g>` +
+    (busy ? '' : handles().map(h => { const on = sel.at && !h.mid && sel.at[0] === h.r && sel.at[1] === h.i; return `<circle cx="${f(h.v.x)}" cy="${f(h.v.y)}" r="${f((h.mid ? 2.5 : on ? 6.5 : 4.5) * u)}" fill="${on ? c.blue : '#fff'}" stroke="${on ? '#fff' : c.blue}" stroke-width="${f((h.mid ? 1 : 2) * u)}"/>`; }).join(''));
+}
+function nibSvg() { return nib && (tool === 'add' || tool === 'cut') ? `<circle cx="${f(nib.x)}" cy="${f(nib.y)}" r="${pen[tool] / 2}" fill="none" stroke="#fff" stroke-width="${f(1.5 * view.u)}" ${tool === 'cut' ? `stroke-dasharray="${f(4 * view.u)} ${f(4 * view.u)}"` : ''}/>` : ''; }
+function campRing() {
+  const n = drag ? map.orbits.findIndex(o => o.pin === drag.pin) : over; if (n < 0) return '';
+  return map.camps.filter(k => k.orbit === n).map(k => `<circle cx="${f(k.x)}" cy="${f(k.y)}" r="${f(k.r + 30)}" fill="none" stroke="#fff" stroke-width="${f((drag ? 3 : 2) * view.u)}"/>`).join('');
+}
+function rulerSvg() {
+  if (!ruler) return '';
+  const { a, b } = ruler, c = ink(), u = view.u, d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 10 * u) return '';
+  const label = (d / map.speed).toFixed(1) + ' sec, ' + Math.round(d), w = (label.length * 8.4 + 12) * u, right = b.x + 14 * u + w > view.x + view.w, tx = right ? b.x - 14 * u - w : b.x + 14 * u, ty = Math.max(view.y + 14 * u, b.y - 22 * u);
+  return `<g><path d="M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}" stroke="${c.blue}" stroke-width="${f(3 * u)}"/><circle cx="${f(a.x)}" cy="${f(a.y)}" r="${f(5 * u)}" fill="${c.blue}"/><circle cx="${f(b.x)}" cy="${f(b.y)}" r="${f(5 * u)}" fill="${c.blue}"/><rect x="${f(tx)}" y="${f(ty - 12 * u)}" width="${f(w)}" height="${f(24 * u)}" fill="${c.blue}"/><text x="${f(tx + 6 * u)}" y="${f(ty + 5 * u)}" font-family="Overpass, system-ui, sans-serif" font-size="${f(14 * u)}" fill="#fff">${label}</text></g>`;
+}
+function paint() {
+  const r = $('map').getBoundingClientRect(); if (r.width < 20 || r.height < 20) return;
+  const d = drawing(r.width, r.height);
+  $('map').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${d.box}">${d.body}<g id="ring">${ringSvg()}</g><g id="nib">${nibSvg()}</g><g id="ruler">${rulerSvg()}</g></svg>`;
+}
+
+/* ---------- update ---------- */
+let queued = 0, sig = '';
+function change() { if (!queued) queued = requestAnimationFrame(() => { queued = 0; update(); }); }
+function update() {
+  if (s.lanes === 3) { const o = s.own[3]; if (o.boss % 2) o.boss = 2; if (o.river === 'along') o.river = 'none'; }
+  document.documentElement.classList.toggle('light', !!s.light);
+  const p = params(), k = JSON.stringify({ ...p, edits: 0, turn: 0, ranges: 0, range: 0, color: 0, labels: 0, grid: 0, light: 0 });
+  if (k !== sig) { sig = k; raw = makeMap(p); ruler = null; if (!act) sel = null; }
+  const done = editMap(raw, p.edits); flat = done.walls; map = turned({ ...raw, ...done }, p.turn); overWall = null;
+  if (pins() && map.orbits.some(o => o.pin < 0)) hold(pins().concat(map.orbits.filter(o => o.pin < 0).map(o => ({ type: o.type, id: o.id, u: o.u, v: o.v, line: o.line }))));
+  $('next').textContent = pins() ? 'New walls' : 'New jungle';
+  refresh.forEach(x => x());
+  if (document.activeElement !== $('seed')) $('seed').value = s.seed;
+  $('back').disabled = !past.length;
+  const t = map.stats, one = v => v.toFixed(1) + ' sec';
+  $('stats').innerHTML = [['Base to base, straight', one(t.length)], ['Base to base, side lane', one(t.side)], ['Top lane to bottom lane', one(t.across)], ['Small camps per team', t.small], ['Buff camps per team', t.buff], ['Boss pits', t.boss], ['Jungle that is wall', Math.round(t.wall * 100) + '%']].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('note').hidden = !map.notes.length && !map.sealed;
+  $('note').lastElementChild.textContent = [map.sealed ? (map.sealed > 1 ? map.sealed + ' camps are' : 'A camp is') + ' walled in. Erase some wall to get there.' : '', map.notes.map(q => `Only ${q.got} of ${q.want} ${q.what} fit.`).join(' ') + (map.notes.length ? ' Try a bigger map, smaller clearings or another seed.' : '')].join(' ').trim();
+  bar();
+  paint(); key();
+  try { localStorage.setItem('moba-map-2', JSON.stringify(s)); } catch (e) {}
+}
+let keySig = '';
+function key() {
+  const g = s.light + '' + s.color + !!map.river.length + s.own[s.lanes].boss; if (g === keySig) return; keySig = g;
+  const c = ink(), box = i => `<svg viewBox="-9 -9 18 18">${i}</svg>`;
+  const sw = (fill, st, id) => box(`<defs>${pats(c, 1).replace(/id="/g, 'id="k' + id)}</defs><rect x="-7.5" y="-7.5" width="15" height="15" fill="${fill}" ${st ? `stroke="${c.fg}" stroke-width="1.5"` : ''}/>`);
+  const sw2 = (floor, pat, id) => sw(`url(#k${id}${pat})`, 0, id).replace('<rect x="-7.5"', `<rect x="-7.5" y="-7.5" width="15" height="15" fill="${floor}"/><rect x="-7.5"`);
+  const items = [[box(mark('nexus', 0, 0, 8, c, c.blue, .7)), 'Nexus'], [box(mark('tower', 0, 0, 6, c, c.blue, .7)), 'Tower'], [box(mark('inhib', 0, 0, 4.4, c, c.blue, .7)), 'Inhib tower'],
+    [box(mark('boss', 0, 0, 7.5, c, '', .7)), 'Boss'], [box(mark('buff', 0, 0, 6, c, '', 1)), 'Buff camp'], [box(mark('small', 0, 0, 7, { ...c, small: c.fg }, '', 1)), 'Small camp'],
+    [sw(c.lane, 0, 'l'), 'Lane'], [sw(c.floor, 0, 'j'), 'Jungle'], [sw(c.base, 0, 'g'), 'Base'], [sw(c.wall, 1, 'w'), 'Wall'], [sw2(c.brushFloor, 'pb', 'b'), 'Brush']];
+  if (map.river.length) items.push([sw2(c.water, 'pr', 'r'), 'River']);
+  $('key').innerHTML = items.map(i => `<span>${i[0]}${i[1]}</span>`).join('');
+}
+
+/* ---------- actions ---------- */
+const seedTo = v => { remember(); if (edits().length) hint('That replaced your terrain edits. < brings them back.'); setEdits([]); sel = null; s.seed = v; change(); };
+$('next').onclick = () => seedTo(1 + Math.floor(Math.random() * 99999));
+$('back').onclick = () => { if (past.length) { const q = past.pop(); s.seed = q.seed; s.pins = q.pins; s.edits = q.edits || {}; sel = null; change(); } };
+$('seed').onchange = e => { const v = parseInt(e.target.value, 10); if (v > 0 && v !== s.seed) seedTo(v); e.target.value = s.seed; };
+$('seed').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+const say = t => { $('said').textContent = t; };
+$('reset').onclick = () => { remember(); const keep = { lanes: s.lanes, seed: s.seed, light: s.light }; s = Object.assign(copy(START), keep); change(); say('Sliders are back to their starting values.'); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(params())); say('Settings copied.'); } catch (e) { say('Could not copy here.'); } };
+const name = () => `moba-map-${s.lanes}-lane-seed-${s.seed}`;
+const file = () => { const W = 2400, H = Math.round(W * map.bounds.y / map.bounds.x / 1 + 60), d = drawing(W, H); const x = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${d.box}">${d.body}</svg>`; paint(); return { x, W, H }; };
+{ /* files are saved by the browser itself */
+  const save = (ext, data) => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'image/svg+xml' })), l = document.createElement('a'); l.href = u; l.download = name() + '.' + ext; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); say('Saved.'); };
+  $('svg').onclick = () => save('svg', file().x);
+  $('png').onclick = () => { const { x, W, H } = file(), i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(i, 0, 0, W, H); c.toBlob(b => b ? save('png', b) : say('Could not make the image.')); }; i.onerror = () => say('Could not make the image.'); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x); };
+}
+/* the game keeps its settings in localStorage.mobaTwo. This map becomes its Edited map, the same as pasting Copy settings in the menu */
+$('use').onclick = () => { try { const o = JSON.parse(localStorage.mobaTwo || 'null') || {}, p = params(), keep = {};
+    for (const k in p) if (!['shape', 'morph', 'target', 'ranges', 'range', 'labels', 'grid', 'color', 'light', 'v', 'own', 'hold'].includes(k) && p[k] !== undefined) keep[k] = p[k];
+    o.custom = { ...(window.MAPS ? MAPS.city : {}), ...keep, pins: p.pins || [], edits: p.edits || [], grab: -1 }; o.map = 'mine'; localStorage.mobaTwo = JSON.stringify(o);
+    say('Sent. In the game it is the Edited map under Settings. A host can also pick it for a room.'); } catch (e) { say('Could not hand it to the game here.'); } };
+
+/* ruler */
+const spot = e => { const r = $('map').getBoundingClientRect(); return { x: view.x + (e.clientX - r.left) * view.u, y: view.y + (e.clientY - r.top) * view.u }; };
+const showRuler = () => { const g = $('map').querySelector('#ruler'); if (g) g.innerHTML = rulerSvg(); };
+const showRing = () => { const g = $('map').querySelector('#ring'); if (g) g.innerHTML = ringSvg(); };
+/* back from the turned drawing to the generator's own left to right map */
+const turnTo = v => { const a = s.turn * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return { x: v.x * c + v.y * n, y: v.y * c - v.x * n }; };
+const unturn = v => { const a = s.turn * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return { x: v.x * c - v.y * n, y: v.y * c + v.x * n }; };
+const campAt = (v, slack) => { let best = null, d0 = 1e9; for (const k of map.camps) { const d = Math.hypot(k.x - v.x, k.y - v.y); if (d < Math.max(k.r, slack * view.u) && d < d0) { d0 = d; best = k; } } return best; };
+const showNib = () => { const g = $('map').querySelector('#nib'); if (g) g.innerHTML = nibSvg(); };
+
+/* ---------- tools ---------- */
+let hintText = '', hintFor = '';
+const hint = t => { hintText = t; hintFor = tool + !!sel; };
+function bar() {
+  for (const b of $('tool').children) { const on = b.dataset.t === tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  const drawing = tool === 'add' || tool === 'cut';
+  $('penrow').hidden = $('paint').hidden = !drawing;
+  for (const b of $('paint').children) { const on = drawing && ground[tool] === b.dataset.p; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (b.dataset.p === 'all') b.hidden = tool === 'add'; } $('hint').hidden = drawing; $('del').hidden = !sel || tool !== 'move';
+  if (hintFor !== tool + !!sel) hintText = '';
+  $('hint').textContent = hintText || (tool === 'measure' ? 'Drag to measure walking time.' : sel ? 'Drag a corner to reshape, or the wall to move it.' : 'Drag a camp or a wall. Select a wall to see its corners.');
+  if (sel) $('del').textContent = sel.at ? 'Delete corner' : 'Delete wall';
+  if (drawing) { $('pen').value = pen[tool]; $('pen').style.setProperty('--p', (pen[tool] - 120) / 780 * 100 + '%'); $('penout').textContent = pen[tool]; }
+}
+$('paint').onclick = e => { const b = e.target.closest('button'); if (b) { ground[tool] = b.dataset.p; bar(); } };
+$('tool').onclick = e => { const b = e.target.closest('button'); if (b) use(b.dataset.t); };
+const use = t => { tool = t; sel = null; ruler = null; overWall = null; over = -1; bar(); showRing(); showNib(); showRuler(); };
+$('pen').oninput = e => { pen[tool] = +e.target.value; bar(); showNib(); };
+/* write the chosen wall back as one edit, the same one for as long as it stays chosen */
+function commit(gone) {
+  const list = edits().slice(), e = { kind: 'shape', from: sel.from, rings: gone ? [] : sel.reshaped ? sel.rings : sel.full };
+  if (sel.op === undefined) { sel.op = list.length; list.push(e); } else list[sel.op] = e;
+  setEdits(list);
+}
+function remove() {
+  if (!sel) return; remember();
+  const q = sel.at && sel.rings[sel.at[0]];
+  if (q && q.p.length > 3) { q.p.splice(sel.at[1], 1); sel.at = null; sel.reshaped = true; commit(); } else { commit(true); sel = null; }
+  change();
+}
+$('del').onclick = remove;
+addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); remove(); } }
+  else if (!e.metaKey && !e.ctrlKey && !e.altKey && { v: 1, d: 1, e: 1, m: 1 }[e.key]) use({ v: 'move', d: 'add', e: 'cut', m: 'measure' }[e.key]);
+  else if ((e.key === '[' || e.key === ']') && pen[tool]) { pen[tool] = Math.max(120, Math.min(900, pen[tool] + (e.key === ']' ? 40 : -40))); bar(); showNib(); }
+  else if (e.key === 'Escape') { sel = null; bar(); showRing(); }
+  else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('back').click(); }
+});
+
+const tidyShare = v => shareOf(raw, [v])[0].map(x => Math.round(x * 1e4) / 1e4);
+$('map').onpointerdown = e => {
+  if (drag || act || (ruler && ruler.on) || e.button) return;
+  $('map').setPointerCapture(e.pointerId);
+  const mouse = e.pointerType === 'mouse', a = spot(e), q = unturn(a); ruler = null; showRuler();
+  if (tool === 'measure') { ruler = { a, b: a, on: true }; return showRuler(); }
+  if (tool !== 'move') { remember(); setEdits([...edits(), { kind: tool, on: ground[tool], line: [tidyShare(q)], w: pen[tool] }]); act = { type: 'pen', last: a }; nib = a; return change(); }
+  if (sel) {
+    const near = handles().map(h => ({ h, d: Math.hypot(h.v.x - a.x, h.v.y - a.y) / view.u + (h.mid ? 3 : 0) })).sort((x, y) => x.d - y.d)[0];
+    if (near && near.d < (mouse ? 11 : 22)) { act = { type: 'corner', h: near.h, from: a, start: near.h.raw, q }; if (!near.h.mid) sel.at = [near.h.r, near.h.i]; bar(); return showRing(); }
+  }
+  const inWall = map.walls.reduce((c, w) => c !== inRing(w, a), false), k = campAt(a, mouse ? 12 : inWall ? 14 : 22);
+  if (k) {
+    const o = map.orbits[k.orbit]; sel = null; overWall = null; bar();
+    drag = { pin: pins() ? o.pin : k.orbit, g: k.g, dx: k.x - a.x, dy: k.y - a.y, from: a, moved: false, fixed: o.line === 'c', line: o.line }; return showRing();
+  }
+  if (inWall) {
+    if (!sel || !shown().reduce((c, w) => c !== inRing(w, q), false)) sel = pickWall(raw, flat, q, Math.max(35, 3 * view.u));
+    if (sel) { sel.at = null; overWall = null; act = { type: 'body', from: a, q, full: copy(sel.full), rings: copy(sel.rings) }; bar(); return showRing(); }
+  }
+  sel = null; bar(); showRing(); ruler = { a, b: a, on: true };
+};
+$('map').onpointermove = e => {
+  const v = spot(e), mouse = e.pointerType === 'mouse';
+  if (tool === 'add' || tool === 'cut') { nib = mouse || act ? v : null; showNib(); }
+  if (ruler && ruler.on) { ruler.b = v; return showRuler(); }
+  if (act && act.type === 'pen') {
+    if (Math.hypot(v.x - act.last.x, v.y - act.last.y) < Math.max(50, 3 * view.u)) return;
+    act.last = v; const list = edits().slice(), e0 = list[list.length - 1]; list[list.length - 1] = { ...e0, line: [...e0.line, tidyShare(unturn(v))] }; setEdits(list); return change();
+  }
+  if (act) {
+    if (!act.moved) {
+      if (Math.hypot(v.x - act.from.x, v.y - act.from.y) < 4 * view.u) return;
+      act.moved = true; remember();
+      if (act.type === 'corner' && act.h.mid) { sel.rings[act.h.r].p.splice(act.h.i, 0, shareOf(raw, [act.start])[0]); sel.at = [act.h.r, act.h.i]; }
+    }
+    const t = unturn(v), dx = t.x - act.q.x, dy = t.y - act.q.y;
+    if (act.type === 'corner') {
+      const p0 = act.start, n = { x: p0.x + dx, y: p0.y + dy };
+      if (!act.h.mid) { if (sel.mx && Math.abs(p0.x) < 1) n.x = 0; if (sel.my && Math.abs(p0.y) < 1) n.y = 0; }
+      sel.rings[act.h.r].p[act.h.i] = shareOf(raw, [n])[0]; sel.reshaped = true;
+    } else {
+      if (sel.spin || sel.mx && sel.my) return;
+      const u = sel.mx ? 0 : dx / raw.reach.x, w = sel.my ? 0 : dy / raw.reach.y, go = list => list.map(r => ({ ...r, p: r.p.map(([a, b]) => [a + u, b + w]) }));
+      sel.full = go(act.full); sel.rings = go(act.rings);
+    }
+    commit(); return change();
+  }
+  if (!drag) {
+    if (!mouse || tool !== 'move') return;
+    const k = campAt(v, 12), n = k ? k.orbit : -1, w = k || sel ? null : map.walls.filter(a => inRing(a, v)).sort((a, b) => Math.abs(spin2(a)) - Math.abs(spin2(b)))[0] || null;
+    if (n !== over || w !== overWall) { over = n; overWall = w; showRing(); } return;
+  }
+  if (!drag.moved) { if (Math.hypot(v.x - drag.from.x, v.y - drag.from.y) < 4 * view.u) return; drag.moved = true; remember(); if (!pins()) hold(asPins(map)); }
+  if (drag.fixed) return;
+  const q = unturn({ x: v.x + drag.dx, y: v.y + drag.dy }), o = pins()[drag.pin];
+  o.u = q.x * drag.g[0] / map.reach.x; o.v = q.y * drag.g[1] / map.reach.y; change();
+};
+$('map').onpointerup = $('map').onpointercancel = e => {
+  if (ruler) ruler.on = false;
+  if (act) {
+    if (act.moved && act.type === 'body' && (sel.spin || sel.mx && sel.my)) hint('This wall sits in the exact center, so only its corners move.');
+    else if (act.moved && act.type === 'body' && (sel.mx || sel.my)) hint('This wall sits on the center line, so it only slides along it.');
+    if (act.moved && act.type !== 'pen') {
+      const cutBack = trimWall(raw, sel, sel.reshaped ? sel.rings : sel.full, Math.max(35, 3 * view.u));
+      if (cutBack) { sel.full = cutBack.full; sel.rings = cutBack.rings; sel.reshaped = false; sel.at = null; commit(); hint('Walls stop at the edge of the lane.'); }
+    }
+    act = null; if (e.pointerType !== 'mouse') nib = null; change(); return;
+  }
+  if (!drag) return;
+  if (drag.moved) { // keep the spot it really landed on
+    if (queued) { cancelAnimationFrame(queued); queued = 0; update(); }
+    const o = map.orbits.find(q => q.pin === drag.pin), w = pins()[drag.pin]; if (o) { w.u = o.u; w.v = o.v; }
+    hint(drag.fixed ? 'The boss in the middle has to stay there to keep the map even.' : drag.line ? 'This camp sits on the center line, so it only slides along it.' : '');
+  }
+  drag = null; change(); showRing();
+};
+$('map').onpointerleave = () => { nib = null; showNib(); if (!drag && !act && (over >= 0 || overWall)) { over = -1; overWall = null; showRing(); } };
+addEventListener('pointermove', e => { $('cur').style.translate = e.clientX + 'px ' + e.clientY + 'px'; $('cur').style.opacity = 1; });
+document.documentElement.addEventListener('pointerleave', () => { $('cur').style.opacity = 0; });
+
+const start = d => { if (d && d.s) { merge(d.s); past = (d.past || []).filter(q => q && q.seed); } update(); const ro = new ResizeObserver(paint); ro.observe($('map')); };
+start({});
+}
+</script>
+
+</body></html>

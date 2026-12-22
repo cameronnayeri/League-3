@@ -15,4 +15,6 @@ const c=w.coins.find(q=>!q.ride);Object.assign(u,{x:c.x,px:c.x,y:c.y,py:c.y,orde
 ok('six minions at once land on one spot as one catch',spots.size===1&&lands.length===1&&lands[0].k==='catch'&&Math.abs(u.gold-g-6*21)<.01,spots.size,lands.length,(u.gold-g).toFixed(1))}
 /* with joining off they stagger */
 {const{w,u}=mk(),a=ally(w);w.set('rules.gold.join',0);w.tick();for(let i=0;i<3;i++)mob(w,u,a,150);w.tick();w.tick();const L=w.coins.filter(q=>q.own===u).map(q=>q.fly-q.t).sort((x,y)=>x-y);ok('with joining off, three land one after another',L.length===3&&L[1]-L[0]>.7&&L[2]-L[1]>.7,L.map(x=>x.toFixed(2)).join(' '))}
-
+/* a monster's gold is split evenly by the whole team that killed it, near or far, with nothing to catch */
+for(const type of['wolf','dragon']){const{w,u}=mk(),a=ally(w),f=w.join('far',0,'eon'),e=w.join('foe',1,'eon');Object.assign(f,{x:-6200,px:-6200,y:0,py:0});for(const c of w.camps)if(c.def.of.includes(type)||type==='dragon'&&c.type==='pit')c.next=0;w.tick();const t=w.units.find(q=>q.type===type&&!q.dead);const g=[u,a,f,e].map(q=>q.gold),L=[];let coins=0;if(!t){ok('a '+type+' is there',false);continue}hurt(w,u,t);for(let i=0;i<60;i++){w.tick();coins+=w.coins.length;for(const q of w.events)if(q.k==='loot')L.push(q)}
+const want=M.MONSTER?M.MONSTER[type].gold/3:t.k.gold/3,got=[u,a,f,e].map((q,i)=>q.gold-g[i]);ok(`a ${type} pays each of the three ${want.toFixed(1)}, the other team nothing`,got.slice(0,3).every(v=>Math.abs(v-want)<.01)&&!got[3]&&L.length===3&&!coins,got.map(v=>v.toFixed(1)).join(' '))}

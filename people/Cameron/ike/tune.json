@@ -1,83 +1,137 @@
 {
-  "height": 200,
-  "tex": 1024,
-  "lift": 0.84,
-  "colour": 1.05,
-  "speed": 430,
-  "shape": {
-    "head": 1.22,
-    "legs": 0.88,
-    "arms": 0.87
+ "height": 200,
+ "tex": 1024,
+ "lift": 0.84,
+ "colour": 1.05,
+ "speed": 287,
+ "shape": {
+  "head": 1.0,
+  "legs": 0.93,
+  "arms": 0.85
+ },
+ "props": {
+  "knife": {
+   "file": "ike_switchblade.glb",
+   "bone": "handL",
+   "size": 55,
+   "always": 1,
+   "at": [
+    -1.19,
+    -1.73,
+    4.47
+   ],
+   "point": [
+    -0.258,
+    -0.355,
+    0.899
+   ],
+   "idle": [
+    0.99,
+    0,
+    0.15
+   ]
   },
-  "props": {
-    "knife": {
-      "file": "ike_switchblade.glb",
-      "bone": "handL",
-      "size": 55,
-      "always": 1,
-      "at": [
-        -10,
-        0,
-        0
-      ],
-      "point": [
-        1,
-        0,
-        0.15
-      ]
-    },
-    "pipe": {
-      "file": "ike_pipe.glb",
-      "bone": "handR",
-      "size": 105,
-      "always": 1,
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "point": [
-        0.35,
-        0,
-        1
-      ]
-    },
-    "comb": {
-      "file": "ike_comb.glb",
-      "bone": "hips",
-      "size": 26,
-      "always": 1,
-      "pocket": [
-        -11,
-        -14
-      ]
-    }
+  "katana": {
+   "file": "ike_katana.glb",
+   "mesh": "katana",
+   "bone": "handL",
+   "size": 115,
+   "always": 1,
+   "at": [
+    14.4,
+    0,
+    -5.8
+   ],
+   "point": [
+    -1,
+    0,
+    0.4
+   ],
+   "up": [
+    0,
+    -1,
+    0
+   ]
   },
-  "open": [
-    "slash"
-  ],
-  "clips": {
-    "idle": {
-      "from": "idle",
-      "loop": 0.5
-    },
-    "swagger": {
-      "from": "swagger",
-      "loop": 0.3
-    },
-    "box": {
-      "from": "box_01"
-    },
-    "flip": {
-      "from": "flip"
-    },
-    "kick": {
-      "from": "front_kick_02"
-    },
-    "slash": {
-      "from": "slash"
-    }
+  "katanaS": {
+   "file": "ike_katana.glb",
+   "mesh": "katana",
+   "bone": "hips",
+   "size": 115,
+   "always": 1,
+   "wear": [
+    -20,
+    -8,
+    4
+   ],
+   "dir": [
+    0,
+    0.8,
+    -0.6
+   ]
   },
-  "shown": {},
-  "events": {}
+  "saya": {
+   "file": "ike_katana.glb",
+   "mesh": "saya",
+   "bone": "hips",
+   "size": 115,
+   "always": 1,
+   "wear": [
+    -20,
+    -8,
+    4
+   ],
+   "dir": [
+    0,
+    0.8,
+    -0.6
+   ]
+  },
+  "comb": {
+   "file": "ike_comb.glb",
+   "bone": "hips",
+   "size": 26,
+   "always": 1,
+   "pocket": [
+    -11,
+    -14
+   ]
+  }
+ },
+ "clips": {
+  "idle": {
+   "from": "idle",
+   "loop": 0.5
+  },
+  "swagger": {
+   "from": "swagger",
+   "loop": 0.3
+  },
+  "box": {
+   "from": "box_01"
+  },
+  "flip": {
+   "from": "flip"
+  },
+  "kick": {
+   "from": "front_kick_02"
+  },
+  "slash": {
+   "from": "slash"
+  }
+ },
+ "shown": {},
+ "events": {},
+ "shut": [],
+ "stabs": [
+  "q_stab",
+  "stab",
+  "stab2"
+ ],
+ "posed": [
+  "knife"
+ ],
+ "loose": [
+  "knife"
+ ]
 }

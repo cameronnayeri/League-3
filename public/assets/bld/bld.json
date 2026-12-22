@@ -1,0 +1,6 @@
+{
+  "store": {"w": 485, "l": 384, "h": 230, "roof": "flat", "top": [0.655, 0.812, 0.78], "atlas": [894, 776], "front": {"rect": [4, 4, 890, 424], "cut": [241, 718], "top": 0}, "side": {"rect": [4, 432, 572, 772], "cut": [74, 230], "top": 0}, "roofTex": null, "gable": null, "rise": 0, "eave": 0, "sign": null},
+  "cafe": {"w": 373, "l": 305, "h": 230, "roof": "flat", "top": [0.682, 0.569, 0.482], "atlas": [716, 991], "front": {"rect": [4, 4, 712, 493], "cut": [238, 301], "top": 53}, "side": {"rect": [4, 501, 648, 987], "cut": [171, 329], "top": 0}, "roofTex": null, "gable": null, "rise": 0, "eave": 0, "sign": null},
+  "mech": {"w": 536, "l": 469, "h": 210, "roof": "flat", "top": [0.698, 0.6, 0.49], "atlas": [858, 846], "front": {"rect": [4, 4, 833, 329], "cut": [124, 471], "top": 0}, "side": {"rect": [4, 337, 854, 718], "cut": [409, 521], "top": 0}, "roofTex": null, "gable": null, "rise": 0, "eave": 0, "sign": {"rect": [4, 726, 278, 842], "w": 177, "h": 75, "lift": 6}},
+  "house": {"w": 430, "l": 581, "h": 170, "roof": "gable", "top": [0.216, 0.443, 0.616], "atlas": [716, 800], "front": {"rect": [4, 4, 712, 284], "cut": [39, 273], "top": 0}, "side": {"rect": [4, 292, 694, 494], "cut": [236, 525], "top": 0}, "roofTex": {"rect": [4, 502, 240, 606], "tile": [143.3, 172.8]}, "gable": {"rect": [4, 614, 694, 796]}, "rise": 140, "eave": 40, "sign": null}
+}
