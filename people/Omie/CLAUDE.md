@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo's own metal hides his shots, flashes and hits now: W no longer seems to come out through the side of his head. And when somebody hits him his lenses and his light stay on his head
 - 2026-12-22: Effects can have a timeline now (public/fx/timeline.js): what changes when, and layers. The Workshop holds any moment of Servo's R, steps it a picture at a time and leaves layers out. VX.drawing can show the same drawing many times, and drawings are made ready while loading (window.DRAWINGS)
 - 2026-12-22: Servo's W is hot metal now: orange beam, the street glows and cools into black tar, cracks open again when somebody falls in. The old blue look and sliders for the heat are in the Workshop
 - 2026-12-22: Servo's E reaches 440 (was 340) and his arm really slides out that far. One slider in the Workshop, 260 to 600, moves the rules, the arm, the marks and bots together

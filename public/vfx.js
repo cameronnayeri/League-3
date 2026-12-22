@@ -159,11 +159,12 @@ const setR = (k, v) => { SV.R[k] = v ?? R0[k]; try { localStorage.servoR = JSON.
 const svCol = new Map(), svPal = o => [o.core, o.body, o.edge, o.glow].map(c => { let v = svCol.get(c); if (!v) svCol.set(c, v = new THREE.Color(c)); return v; }); // colours stay strings in SV (it is copied as plain data), turned into colours here
 const SV_FS = `
 uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG, uX; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
+${Strips.SOLID}
 float tri(vec2 q, float len, float hw) { return q.x < 0.0 || q.x > len ? 0.0 : 1.0 - smoothstep(-0.8, 0.8, abs(q.y) - hw * (1.0 - q.x / len)); }
 float hh(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float wedge(vec2 p, vec2 d, float len, float hw) { vec2 n = vec2(-d.y, d.x); return tri(vec2(dot(p, d), dot(p, n)), len, hw); }
 void main() {
-  float X = (vUv.x - 0.5) * uL, Y = (vUv.y - 0.5) * uW; vec3 c = vec3(0.0);
+  float X = (vUv.x - 0.5) * uL, Y = (vUv.y - 0.5) * uW; vec3 c = vec3(0.0); vec2 hid = solid(); float seen = 1.0 - hid.x, soft = 1.0 - hid.x * (1.0 - hid.y); // hidden by his own metal, see strips.js. Only the wide glow of the halo may lie on it
   if (uMode < 0.5) { /* slug: the front is near the quad's front end, everything behind it is limited to how far it has come. A smooth white core, a full cyan body, a tight glow */
     float back = (uL * 0.5 - 6.0) - X, vis = 1.0 - smoothstep(uTrav - 8.0, uTrav, back);
     float hw = back < uC ? uH : uH * pow(max(0.0, 1.0 - (back - uC) / uT), ${SV.taper.toFixed(3)}); hw *= sqrt(clamp((back + 1.2) / (uH * 1.1), 0.0, 1.0));
@@ -220,11 +221,11 @@ void main() {
     c = (uCore * (core * 2.0 + br * 1.1 * f) + uBody * (halo * 0.55 + br * 0.35 * f) + uGlow * halo * 0.3) * uB;
   } else if (uMode > 4.5) { /* the charge around the muzzle: a soft glow on the ring of lenses (uC its radius), uB how strong; uK the flare on reaching 6 */
     float r = sqrt(X * X + Y * Y), ann = exp(-pow((r - uC) / (uC * 0.5), 2.0)), inner = exp(-r * r / (uC * uC * 1.1)), outer = exp(-r * r / (uC * uC * 5.0)) * (1.0 - smoothstep(0.3, 0.5, r / uL)); /* gone before its square ends */
-    c = (uBody * ann * 0.22 + uGlow * outer * 0.2) * uB + (uCore * inner * 0.9 + uBody * ann * 0.9 + uGlow * outer * 0.7) * uK;
+    c = (uBody * ann * 0.22 * seen + uGlow * outer * 0.2 * soft) * uB + ((uCore * inner * 0.9 + uBody * ann * 0.9) * seen + uGlow * outer * 0.7 * soft) * uK; seen = 1.0;
   } else { /* lens glint: a small hot dot with a soft edge */
     float r2 = X * X + Y * Y, R = uW * 0.2; c = (uCore * exp(-r2 / (R * R)) * 2.0 + uBody * exp(-r2 / (R * R * 4.0)) * 0.5) * uB;
   }
-  gl_FragColor = vec4(c, 0.0);
+  gl_FragColor = vec4(c * seen, 0.0);
 }`;
 /* the layer onto the game picture: its glow is already in it, then tone mapping to the screen. Premultiplied */
 const PUT_FS = `
@@ -251,12 +252,19 @@ function create(renderer) {
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
   const svScene = new THREE.Scene(); /* Servo's pieces get a pass of their own with their own glow, so they look the same whether or not an Eon effect is on screen */
   const svMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
-  function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) };
+  function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) }; Object.assign(U, Strips.owned());
     const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; svScene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
   const bit = () => { const s = Strips.sheet(); s.strip(0, [[0, 0, 1, 1], [1, 0, 1, 1]]); return s.done(); }; // the smallest drawing. A program made ready with another kind of shape would not be used again
-  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1, drawnN = 1; // drawings (strips.js), in the same pass as Servo's pieces
+  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1, drawnN = 1, maker = null, veil = VEIL; // drawings (strips.js), in the same pass as Servo's pieces
   const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  /* who made a piece, for Strips.SOLID. Worked out once a picture for everyone who made one. Not drawn with an ink line this picture (out of sight), or no numbered picture at all: nothing hides it */
+  const F3 = new THREE.Vector3(), D3 = new THREE.Vector3();
+  function eyes(camera) { const q = camera.userData.solid, E = Strips.EYE; if (!q || !q.on) return null; E.uIds.value = q.ids; E.uDeep.value = q.depth; E.uEye.value.set(camera.near, camera.far, 1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]); E.uIdsAll.value.set(q.w, q.h); E.uIdsPx.value.set(q.w / layer.width, q.h / layer.height); return q; }
+  function ownerOf(o, camera, q) { const b = o && q && o.body; if (!b || !b.inkBox || b.inkPic !== q.pic || b.inkN > 255) return Strips.FREE; if (o.pic === q.pic) return o.see; o.pic = q.pic; const S = o.see || (o.see = { own: new THREE.Vector3(), box: new THREE.Vector4(), face: new THREE.Vector4() }), B = b.inkBox;
+    D3.set(...o.dir); F3.set(...o.ring); const turned = D3.dot(v3.copy(camera.position).sub(F3).normalize()); F3.applyMatrix4(camera.matrixWorldInverse); D3.transformDirection(camera.matrixWorldInverse);
+    S.own.set(b.inkN / 255, ((b.ink || {}).width || 2) * q.pr, clamp(turned / .12, 0, 1)); S.face.set(D3.x, D3.y, D3.z, -D3.dot(F3)); S.box.set(Math.max(q.box[0], (B[0] + 1) / 2 * q.w), Math.max(q.box[1], (B[1] + 1) / 2 * q.h), Math.min(q.box[2], (B[2] + 1) / 2 * q.w), Math.min(q.box[3], (B[3] + 1) / 2 * q.h)); return S; }
+  const hideBy = (U, m, camera, q) => { const S = ownerOf(m.by, camera, q); U.uOwn.value = S.own; U.uBox.value = S.box; U.uFace.value = S.face; U.uVeil.value = m.veil; };
   /* lie along the way it flies, then turn around that line until the face looks at the camera */
   function along(mesh, dx, dy, camera, free, dz = 0) { ax.set(dx, dy, dz).normalize(); to.copy(camera.position).sub(mesh.position); n.copy(to).sub(v3.copy(ax).multiplyScalar(to.dot(ax)));
     if (n.lengthSq() < 1e-6 * to.lengthSq()) { free = true; } else n.normalize(); /* pointing straight at the camera: face it, and keep whatever of the line is left on screen */
@@ -273,6 +281,9 @@ function create(renderer) {
     U.uTipS.value = at.travelled + tip; b.mesh.position.set(at.x + dx * mid, at.y + dy * mid, B.height); b.mesh.scale.set(full, B.quadWidth * 2, 1); along(b.mesh, dx, dy, camera, false);
   }
   return {
+    /* whose the next pieces and drawings are, until the next call or the end of the picture: only his own metal hides them. own: { body, ring, dir }, his inked item of this picture, the middle of his emitter's front and which way it points. Null: nobody's.
+       soft: how much of the wide glow may lie on his metal, over: across what distance it fades there. reach: how far behind his emitter's front a piece may be and still sit on it: no limit for what is at the muzzle, short for what has flown off */
+    by(own, { soft = VEIL.x, over = VEIL.y, reach = VEIL.z } = {}) { maker = own || null; veil = soft === VEIL.x && over === VEIL.y && reach === VEIL.z ? VEIL : new THREE.Vector3(soft, over, reach); },
     /* a flying Q, called every picture while it flies. key: the shot. at: { x, y, dx, dy } where the head is, travelled: how far from where it left, range: how far it can go */
     bolt(key, at, travelled, range) { let b = live.get(key); if (!b) { b = boltMesh(); b.on = true; b.seed = 8 + (seeds++ % 997) * 7.13; b.after = 0; live.set(key, b); } b.at = { ...at, travelled: Math.max(0, travelled) }; b.seen = true; b.ran = clamp((travelled + 40) / (range || 1200), 0, 1); },
     /* kind: 'release' or 'land'. at: { x, y, z, dx, dy } */
@@ -285,12 +296,12 @@ function create(renderer) {
       const L = o.len || (M >= 6 ? 40 : M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
       const P = svPal(o.pal === 'e' ? SV.E : o.pal === 'w' ? SV.W.hot : o.pal === 'r' ? SV.R[SV.R.pal] || SV.R.cyan : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
       const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : M >= 6 ? o.size ?? 10 : cl, uH: M >= 6 ? o.stray ?? 4 : hf, uT: M >= 6 ? o.time ?? 0 : tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : M >= 6 ? o.seed ?? 0 : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; // uX: a slug's soft glow alone, its core untouched
-      const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 && M !== 12 }; },
+      const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.by = maker; m.veil = veil; m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 && M !== 12 }; },
     /* a drawing made of strips (strips.js), asked for again every picture, in the same pass and glow as the pieces above. art: { paint, inks, nums }, from A to B in the world. It is built again only when key changes, make(Strips, length) builds it.
        It faces the camera, but squeezed so that a width in it looks exactly as wide as the same width lying on the street. glow: how much of the pass's glow, 1 is the usual */
     drawing(art, A, B, key, make, nums, glow = 1) { const L = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) || 1; let q = drawn.get(art); if (!q) drawn.set(art, q = { n: 0, all: [] }); let d = q.all[q.n++]; if (!d) { d = new THREE.Mesh(quad, Strips.material(art, premult)); d.frustumCulled = false; svScene.add(d); q.all.push(d); } // the same drawing as often as needed in one picture: every one has its own numbers
       key = Math.round(L) + ',' + key; if (d.key !== key) { d.key = key; if (d.geometry !== quad) d.geometry.dispose(); d.geometry = make(Strips, Math.round(L)); } for (const k in nums) d.material.uniforms[k].value = nums[k];
-      d.position.set(...A); d.at = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L]; d.on = true; glowK = Math.min(glowK, glow); d.renderOrder = drawnN++; },
+      d.position.set(...A); d.at = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L]; d.on = true; d.by = maker; d.veil = veil; glowK = Math.min(glowK, glow); d.renderOrder = drawnN++; },
     /* get drawings ready in the background, before they are needed: the first one would stop the game for a moment otherwise */
     prepare(arts) { const all = new THREE.Scene(); for (const a of arts) { const m = new THREE.Mesh(bit(), Strips.material(a, premult)); m.frustumCulled = false; all.add(m); } const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); const done = renderer.compileAsync(all, new THREE.PerspectiveCamera()); renderer.setRenderTarget(out); (this.kept ||= []).push(all); return done; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
@@ -300,7 +311,7 @@ function create(renderer) {
       return Promise.all([a, b]).then(() => { const was = renderer.getRenderTarget(), auto = renderer.autoClear, cut = renderer.getScissorTest(); renderer.setScissorTest(false); layer.setSize(8, 8); bloom.setSize(64, 64); renderer.setRenderTarget(layer); renderer.render(all, cam); bloom.strength = 0; bloom.render(renderer, null, layer, 0, false); renderer.setRenderTarget(was); renderer.autoClear = auto; renderer.setScissorTest(cut); }); },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */
     draw(camera, dt) {
-      const t = (clock += dt); // the effect's own time, at the game's speed
+      maker = null; veil = VEIL; const t = (clock += dt); // the effect's own time, at the game's speed
       for (const [key, b] of live) { if (!b.seen) { b.after += dt; if (b.after > Math.max(Q.erodeBy, Q.headFade)) { b.on = false; live.delete(key); continue; } } b.seen = false;
         const run = Math.max(0, (b.ran - Q.deathFrom) / Math.max(.01, 1 - Q.deathFrom)); b.death = Math.min(1, Math.max(run, b.after / Math.max(.01, Q.headFade))); }
       for (const f of flashes) if (f.on && (f.t += dt) > (f.kind === 'land' ? Q.landTime : Q.releaseTime)) f.on = false;
@@ -314,6 +325,7 @@ function create(renderer) {
         f.mesh.position.set(f.at.x, f.at.y, f.at.z); f.mesh.scale.set(size * (land ? 1 : 1.6), size * (land ? 1 : .6), 1); along(f.mesh, f.at.dx || 1, f.at.dy || 0, camera, true); }
       const out = renderer.getRenderTarget(), size = renderer.getDrawingBufferSize(v2), k = clamp(Math.max(eon ? Q.resolution : 0, svAny ? SV.resolution : 0), .15, 1), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
       if (layer.width !== w || layer.height !== h) { layer.setSize(w, h); bloom.setSize(size.x, size.y); } // the glow is worked out at full size, so its spread is the same at any effect sharpness
+      if (svAny) { const q = eyes(camera); for (const m of svs) if (m.mesh.visible) hideBy(m.U, m, camera, q); for (const p of drawn.values()) for (const d of p.all) if (d.visible) hideBy(d.material.uniforms, d, camera, q); }
       const auto = renderer.autoClear, cc = renderer.getClearColor(c0).clone(), ca = renderer.getClearAlpha(), cut = renderer.getScissorTest(); renderer.setScissorTest(false); // the ink pass leaves a scissor box on
       /* one pass each: the layer, its glow, then onto the screen */
       const pass = (sc, glow, from) => { renderer.setRenderTarget(layer); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.autoClear = false; renderer.render(sc, camera);
@@ -324,6 +336,6 @@ function create(renderer) {
     },
   };
 }
-const v2 = new THREE.Vector2(), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const v2 = new THREE.Vector2(), VEIL = new THREE.Vector3(.4, 22, 1e4), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const Vfx = { create, SV, R0, RSET, setR, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
 window.Vfx = Vfx; export default Vfx;

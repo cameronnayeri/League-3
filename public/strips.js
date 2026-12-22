@@ -25,7 +25,30 @@ ${GLSL.NOISE}${GLSL.SHAPES}
 /* how much of a pixel a strip covers */
 float drawnEdge(vec3 e) { float px = max(1e-4, fwidth(e.x)); return clamp(min(e.y - e.x, e.x + e.z) / px + 0.5, 0.0, 1.0) * min(1.0, (e.y + e.z) / px); }
 `;
+/* ---------- who hides what. The effects are painted over the finished picture, without its depth, so that a beam stays readable on everyone it goes through. One thing has to hide them all the same: the metal of the one who makes them.
+   gfx.js has already drawn a numbered picture for the ink line. Its blue says whose metal a pixel is, its depth how far away. So: his own metal, nearer than the effect, hides it, and the ink line round that metal belongs to it. Anybody else's body, houses and the street hide nothing.
+   The front of the emitter (uFace: its plane, seen from the camera) hides nothing either as long as it is turned to the camera: light that sits on the lenses lies on them, whatever way its flat picture leans.
+   solid(): x how much is hidden, y how much soft light still falls there: most beside the emitter, less the further back along the metal, never a spot where the hidden mouth is.
+   uOwn: his number / 255, how wide the ink is in pixels, how far the front is turned to the camera (0 or 1, soft between). uBox: the pixels he can be in, nothing is looked up outside. uVeil: how much soft light, over what distance it fades, and how far behind the front a piece may be and still count as sitting on it. uEye: near, far, half the width and height of what the camera sees at distance 1 */
+const SOLID = `uniform sampler2D uIds; uniform highp sampler2D uDeep; uniform highp vec4 uEye, uFace, uBox; uniform highp vec2 uIdsPx, uIdsAll; uniform vec3 uOwn; uniform vec3 uVeil;
+highp vec3 solidAt(highp vec2 p, highp float z) { return vec3((p / uIdsAll * 2.0 - 1.0) * uEye.zw * z, -z); }
+/* his metal at this pixel: how much it hides (-1: not his), and how far in front of the emitter's plane it is */
+vec2 solidHit(highp vec2 p, highp float z, float on) { ivec2 q = ivec2(floor(p)); if (abs(texelFetch(uIds, q, 0).b - uOwn.x) > 0.002) return vec2(-1.0, 0.0);
+  highp float m = uEye.x * uEye.y / (uEye.y - texelFetch(uDeep, q, 0).r * (uEye.y - uEye.x)), s = dot(uFace.xyz, solidAt(p, m)) + uFace.w; return vec2(smoothstep(0.0, 3.0, z - m) * (1.0 - on * smoothstep(-9.0, -6.5, s)), s); }
+vec2 solid() { highp vec2 p = gl_FragCoord.xy * uIdsPx; if (p.x < uBox.x || p.y < uBox.y || p.x >= uBox.z || p.y >= uBox.w) return vec2(0.0, 1.0);
+  highp float z = 1.0 / gl_FragCoord.w; float on = uOwn.z * step(-uVeil.z, dot(uFace.xyz, solidAt(p, z)) + uFace.w); vec2 c = solidHit(p, z, on), h = c;
+  if (c.x >= 0.0) { h.x *= 0.5; for (int i = 0; i < 4; i++) { vec2 q = solidHit(p + vec2(i < 2 ? 1.0 : -1.0, i % 2 == 0 ? 1.0 : -1.0), z, on); h.x += 0.125 * (q.x < 0.0 ? c.x : q.x); } } // on him: only the steps between two of his own edges are worn off
+  else { h = vec2(0.0); for (int i = 0; i < 24; i++) { float a = float(i) * 0.7854 + float(i / 8) * 0.3927, w = i < 8 ? 0.5 : i < 16 ? 1.0 : 1.0 + 0.75 / uOwn.y; vec2 q = solidHit(p + vec2(cos(a), sin(a)) * uOwn.y * w, z, on); q.x *= i < 16 ? 1.0 : 0.5; if (q.x > h.x) h = q; } } // beside him: his ink line, its last bit worn soft like the line itself
+  return vec2(h.x, uVeil.x * exp(min(0.0, h.y) / uVeil.y)); }
+`;
+/* the same for every effect, filled in by vfx.js once a picture */
+const EYE = { uIds: { value: null }, uDeep: { value: null }, uEye: { value: new THREE.Vector4(1, 2, 1, 1) }, uIdsPx: { value: new THREE.Vector2(1, 1) }, uIdsAll: { value: new THREE.Vector2(1, 1) } };
+/* nobody's: nothing hides it */
+const FREE = { own: new THREE.Vector3(-1, 1, 0), box: new THREE.Vector4(1, 1, 0, 0), face: new THREE.Vector4(0, 0, 1, 0), veil: new THREE.Vector3(0, 1, 0) };
+const owned = () => ({ ...EYE, uOwn: { value: FREE.own }, uBox: { value: FREE.box }, uFace: { value: FREE.face }, uVeil: { value: FREE.veil } });
+/* how much of a drawing is light and how much is a solid shape is in what it paints: light covers nothing */
+const hidden = paint => '#define main drawn\n' + paint + '\n#undef main\nvoid main() { drawn(); vec2 q = solid(); if (q.x > 0.0) gl_FragColor *= mix(1.0 - q.x * (1.0 - q.y), 1.0 - q.x, smoothstep(0.0, 0.4, gl_FragColor.a)); }';
 /* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers, pics: black and white pictures of strokes, by address */
 const pic = src => { const t = new THREE.TextureLoader().load(src); t.anisotropy = 4; return t; };
-const material = ({ paint, inks, nums, pics = {} }, base) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + paint, side: THREE.DoubleSide, ...base, uniforms: { uFlat: { value: 1 }, ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])), ...Object.fromEntries(Object.entries(pics).map(([k, src]) => [k, { value: pic(src) }])), ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }])) } });
-export default { dice, path, sheet, material };
+const material = ({ paint, inks, nums, pics = {} }, base) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + SOLID + hidden(paint), side: THREE.DoubleSide, ...base, uniforms: { ...owned(), uFlat: { value: 1 }, ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])), ...Object.fromEntries(Object.entries(pics).map(([k, src]) => [k, { value: pic(src) }])), ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }])) } });
+export default { dice, path, sheet, material, SOLID, EYE, FREE, owned };
