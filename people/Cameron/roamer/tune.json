@@ -1,0 +1,12 @@
+{
+ "height": 200, "tex": 1024, "lift": 0.84, "colour": 1.05, "speed": 235,
+ "shape": { "head": 1.0 },
+ "props": {},
+ "clips": {
+  "idle": { "from": "extends", "cut": [2.0, 2.95], "speed": 0.35, "loop": 0.6 },
+  "walk": { "from": "walk", "inplace": "line", "speed": 2, "loop": 0.08 },
+  "attack": { "from": "extends", "cut": [0.05, 1.6] }
+ },
+ "shown": {},
+ "events": { "attack": 0.6 }
+}
