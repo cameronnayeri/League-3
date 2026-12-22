@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Ike's sounds are Cameron's picks from the board (mark 5, pop 3, Q charge 2, Q 4 and 5, comb 3, draw 1, slash 1 and 3, rev 3, ride 3, bail 2, boom 4 and 5). His basic attacks are now knife stabs (`stab` in `takes.py`) with no swing or hit sound
 - 2026-12-22: Clobber's E push is 500 up close and 160 at the tip (Cameron's numbers)
 - 2026-12-22: Clobber's E push eases out: starts fast and slows to a stop (`ease` on a knock in the engine, slider E push speed). Fast knocks move in steps of 30 so they stop right at a wall
 - 2026-12-22: Haymaker card says it pushes further up close

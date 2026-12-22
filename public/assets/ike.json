@@ -19,10 +19,12 @@
   "ride",
   "slash",
   "sneak",
+  "stab",
   "swagger"
  ],
  "events": {
   "q_stab": 0.12,
+  "stab": 0.12,
   "comb": 0.35,
   "katana1": 0.37,
   "katana2": 0.39,

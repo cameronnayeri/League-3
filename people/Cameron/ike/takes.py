@@ -13,6 +13,7 @@ SAME = {'head': 'neck', 'handL': 'foreL', 'handR': 'foreR', 'toeL': 'footL', 'to
 FLOOR = .035                                                                           # how high the take's toe joints are over the street when it stands
 MOVES = {
   'q_stab': dict(take='q', plan=[(0, 19), (.12, 25), (.45, 45), (.8, 78), (1, 88)], hit=.12, mirror=1, aim=(30, 'L')),   # from the run into the lunge, the stab, hold it, back up
+  'stab': dict(take='q', plan=[(0, 21), (.12, 25), (.22, 30), (.45, 80), (.6, 88)], hit=.12, mirror=1, aim=(30, 'L')),   # basic attack: the Q stab without the long lunge hold, standing back up fast
   'comb': dict(take='comb', plan=[(0, 1), (.25, 8), (.35, 11), (.9, 36), (1.2, 52), (1.4, 60)], hit=.35),               # hand up to the hair, a few strokes, hand down
   'katana1': dict(take='katana_slashes', plan=[(0, 1), (.2, 11), (.3, 26), (.37, 32), (.42, 35), (.6, 44), (.85, 58)], hit=.37),      # turns away with the blade up, cuts across
   'katana2': dict(take='katana_rtl', plan=[(0, 1), (.25, 22), (.42, 40), (.65, 52), (.95, 85), (1.15, 110)], hit=.39),   # winds up behind him, cuts right to left
@@ -22,7 +23,7 @@ MOVES = {
 }
 EVENTS = {n: m['hit'] for n, m in MOVES.items() if 'hit' in m}
 CLIPS = {n: {'from': n, **({'loop': .3} if n in ('ride', 'sneak') else {})} for n in MOVES}
-OPEN = ['q_stab']                                                                      # the switchblade is open in these
+OPEN = ['q_stab', 'stab']                                                                      # the switchblade is open in these
 SWAP = lambda b: b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]] if b[-1] in 'LR' else b
 
 def read(name, sc, mirror):
