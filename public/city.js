@@ -26,7 +26,7 @@ const STYLE = [
   { h: [230, 520], pitch: .05, lw: [170, 300], dep: [180, 300], rise: .5, walls: ['#bab7b0', '#9fa3a8', '#cbc4b6', '#8e9298', '#d2cec4', '#a8a198', '#b3a99c'], roofs: ['#6b7680', '#7d6c64'], slab: '#8d9096' }];
 
 /* the houses' look, the start values of the City group in Effects (world.js) */
-const LOOK = { cHarbor: '#a08c7c', cMiddle: '#a39a90', cCity: '#9b9792', roof: 1, vary: .05, blockVary: .2, line: 1, cLine: '#6f6760', lineW: 6, mask: 1, shape: 0, hue: 40, reach: .15, round: .055, flat: .75, value: .8 };
+const LOOK = { cHarbor: '#a08c7c', cMiddle: '#a39a90', cCity: '#9b9792', roof: 1, vary: .15, blockVary: .31, line: 1, cLine: '#6f6760', lineW: 6, mask: 1, shape: 2, hue: 40, reach: .29, round: .055, flat: .49, value: 1.18 };
 /* ---------- the gamut mask (Cameron's teardrop): every colour the city bakes is moved inside a teardrop on the colour wheel, in OKLab.
    Its point reaches out to one hue (orange, blood orange), its round end sits a little past grey toward the opposite hue. Lightness is kept, then pulled toward the middle so the map stays calm ---------- */
 const toLab = c => { const l = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), L = Math.cbrt(.4122214708 * l[0] + .5363325363 * l[1] + .0514459929 * l[2]), M = Math.cbrt(.2119034982 * l[0] + .6806995451 * l[1] + .1073969566 * l[2]), S = Math.cbrt(.0883024619 * l[0] + .2817188376 * l[1] + .6299787005 * l[2]);
