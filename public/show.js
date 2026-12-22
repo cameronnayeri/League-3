@@ -65,7 +65,7 @@ window.Show = c => {
     const go = x => () => c.w.send('me', { k: 'move', x: street.x + x, y: street.y });
     if (now === 'run') return [[.1, go(480)], [2.2, go(-380)]];
     if (now === 'a') return [[.3, () => c.w.send('me', { k: 'attack', id: dummy.id })]];
-    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.stun = 2; press('r'); }]];
+    if (key === 'clobber' && now === 'r') return [[.3, () => { dummy.rBy = c.me; dummy.rT = 2; press('r'); }]]; // as if the uppercut or the Haymaker had just hit
     if (key === 'clobber' && now === 'q') return [[.3, () => press('q')], [1.4, () => press('q')], [2.5, () => press('q')]];
     if (key === 'snorkel' && now === 'q') return [[.3, () => press('q')], [1, () => press('q')]];
     if (key === 'snorkel' && now === 'r') return [[.3, () => press('r')], [1.3, () => press('r')], [2.3, () => press('r')]];

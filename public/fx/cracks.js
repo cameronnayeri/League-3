@@ -1,9 +1,9 @@
 'use strict';
 /* The street breaking under a heavy blow, made in code. It is built the way Cameron's reference drawing is:
-     1. guide lines   rays from where the blow lands, tied together by rough rings, like a web. With no rays round the blow it is a thin cone running forward
+     1. guide lines   rays from where the blow lands, tied together by rough rings, like a web. With no rays all round it is a thin cone running forward, with no rays to the front (front 0) a full circle that stops at size
      2. main shape    the lines swell into jagged black cracks: thick where they meet, thin between, with forks, spurs and loose splinters
      3. color         the middle glows and cools from the tips inward, and bright arcs whirl round it
-   In the game that is also the order you see it in. web() makes the shape once per blow, the shader does all the moving, and all the cracks in the match are one draw call and all the arcs another.
+   In the game that is also the order you see it in. web() makes the shape once per blow, the shader does all the moving, and all the cracks of one kind of blow are one draw call and all their flames another.
    Nothing in here knows who hit the street. Drawing only. world.js makes this once and gives it env */
 (window.Effects ||= {}).cracks = env => {
 const { R, hex } = env, THREE = R.three, TAU = Math.PI * 2;
@@ -37,29 +37,31 @@ function web(o) {
       return [[p[0], p[1]], nx * le, ny * le, -nx * ri, -ny * ri, p[2]]; })); };
 
   /* 1. the rays. Those toward the front stretch out to the reach, the rest only as far as the web */
-  const n = Math.round(S.rays), front = Math.max(1, Math.round(S.front)), rays = [], rings = [.2, .42, .68, 1];
+  const n = Math.round(S.rays), front = Math.max(n ? 0 : 1, Math.round(S.front)), rays = [], rings = [.16, .34, .58, .84];
   /* big, medium, small: one spine that runs all the way, two about half as thick on either side of it, then thin short ones. big is how thick, 1 for the spine */
   const lean = Math.random() < .5 ? 1 : -1;
   for (let i = 0; i < front; i++) { const role = i === 0 ? 0 : i < 3 ? 1 : 2, s = (i % 2 ? 1 : -1) * lean; rays.push({ far: 1, big: [1, i === 1 ? .52 : .38, rand(.14, .22)][role], a: o.spread * [rand(-.15, .15), s * rand(.55, .8), s * rand(.3, 1.15)][role], l: o.reach * [1, i === 1 ? rand(.72, .82) : rand(.52, .64), rand(.24, .46)][role] }); }
-  const gap = (TAU - 2 * o.spread) / (n + 1); for (let i = 1; i <= n; i++) rays.push({ a: o.spread + gap * (i + rand(-.28, .28)), l: o.size * rand(.8, 1.25), far: 0 });
-  for (const r of rays) { const dir = face + r.a, fr = r.far ? [.1, .24, .42, .68, 1] : [...rings.slice(0, 3), 1];
+  /* all round the same: every third is a big one, no two of them alike */
+  const free = front ? o.spread : 0, gap = (TAU - 2 * free) / (n + (front ? 1 : 0)), size = o.size / 120; for (let i = 1; i <= n; i++) { const role = [0, 2, 1, 2][i % 4]; rays.push({ far: 0, big: [rand(.75, 1), rand(.36, .52), rand(.12, .2)][role], a: free + gap * (i + rand(-.28, .28)), l: o.size * [rand(.92, 1), rand(.62, .88), rand(.36, .6)][role] }); }
+  for (const r of rays) { const dir = face + r.a, fr = n ? [...rings.map(f => f * o.size / r.l).filter(f => f < .96), 1] : [.1, .24, .42, .68, 1];   // with a web round the blow the rings are circles, so every ray meets them equally far out
     let bend = 0; r.at = fr.map(f => { bend += rand(-1, 1) * (r.far ? .15 * o.spread : .1); const a = dir + bend * f, l = r.l * f; return [o.x + Math.cos(a) * l, o.y + Math.sin(a) * l, l]; });
-    const thick = S.middle * (r.far ? r.big : rand(.55, 1)), taper = r.far && r.big === 1 ? .8 : 1.25, nodes = fr;
-    crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * (r.big ?? 1) ** .5 : 0); });   // thicker where a ring meets it
+    const thick = S.middle * r.big, taper = r.big >= .75 ? .8 : 1.25, nodes = fr;
+    crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * r.big ** .5 : 0); });   // thicker where a ring meets it
     /* it ends in a fork, and little spurs stick out where the rings meet it */
     const end = r.at[r.at.length - 1], mid = r.at[r.at.length - 2];
-    for (const s of [-1, 1]) if (Math.random() < .7 && !(r.big < .3)) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24) * (r.far ? .45 : 1); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * (r.big ?? 1) * (1 - u)); }
-    for (const p of r.at.slice(1)) if (Math.random() < S.spurs * (r.big < .3 ? .3 : 1)) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => (r.big ? 3 + 5 * r.big : 5.5) * (1 - u) ** 1.4); } }
+    for (const s of [-1, 1]) if (Math.random() < .7 && !(r.big < .3)) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24) * (r.far ? .45 : 1); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * r.big * (1 - u)); }
+    for (const p of r.at.slice(1)) if (Math.random() < S.spurs * (r.big < .3 ? .3 : 1)) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => (3 + 5 * r.big) * (1 - u) ** 1.4); } }
   /* the rings: from ray to ray, each grows from both ends and closes in the middle. Farther out more of them are missing */
   rays.sort((a, b) => a.a - b.a);
-  for (let i = 0; i < rays.length - (n ? 0 : 1); i++) { const r = rays[i], q = rays[(i + 1) % rays.length], m = Math.min(r.at.length, q.at.length);
-    for (let j = 0; j < m; j++) { const a = r.at[r.at.length - m + j], b = q.at[q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
+  for (let i = 0; i < rays.length - (n ? 0 : 1); i++) for (let j = 0; j < 5; j++) { const r = rays[i]; let k0 = 1; if (n) while (k0 < 4 && rays[(i + k0) % rays.length].at.length - 1 <= j) k0++;   // past the rays that end before this ring
+      const q = rays[(i + k0) % rays.length], m = Math.min(r.at.length, q.at.length); if (j >= m - (n ? 1 : 0)) continue;
+      const a = r.at[n ? j : r.at.length - m + j], b = q.at[n ? j : q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
       const k = rand(.35, .65), pull = rand(-.05, .09), c = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; c[0] += (c[0] - o.x) * pull; c[1] += (c[1] - o.y) * pull;
-      const thick = (7.5 - j * 1.1) * (r.far && q.far ? .3 + .5 * Math.min(r.big, q.big) : 1), form = u => 1.1 + thick * Math.abs(2 * u - 1) ** 2.2;
+      const thick = (7.5 - j * 1.1) * (.3 + .5 * Math.min(r.big, q.big)) * (n ? 1.5 * size ** .5 : 1), form = u => 1.1 + thick * Math.abs(2 * u - 1) ** 2.2;
       if (j > 1 && Math.random() < .22) { crack([a, [...c, a[2] + l * k]], u => .4 + thick * (1 - u) ** 2); continue; }   // one that never closed
-      crack([a, [...c, (a[2] + b[2]) / 2 + l / 2], b], form); } }
+      crack([a, [...c, (a[2] + b[2]) / 2 + l / 2], b], form); }
   /* loose splinters round the outside */
-  for (let i = 0; i < S.splinters; i++) { const fwd = !n || Math.random() < .45, a = face + (fwd ? rand(-1.25, 1.25) * o.spread : rand(-Math.PI, Math.PI)), d = fwd ? rand(.4, .98) * o.reach : o.size * rand(.75, 1.3), l = 5 + 20 * Math.random() ** 2.5, b = a + rand(-.8, .8), x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; crack([[x, y, d], [x + Math.cos(b) * l, y + Math.sin(b) * l, d + l]], u => (1.5 + l * .25) * Math.sin(Math.PI * Math.min(1, u * 1.3 + .05)) * (u < .75 ? 1 : .4)); }
+  for (let i = 0; i < S.splinters; i++) { const fwd = front > 0 && (!n || Math.random() < .45), a = face + (fwd ? rand(-1.25, 1.25) * o.spread : rand(-Math.PI, Math.PI)), d = fwd ? rand(.4, .98) * o.reach : o.size * rand(.5, 1), l = 5 + 20 * Math.random() ** 2.5, b = a + rand(-.8, .8), x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; crack([[x, y, d], [x + Math.cos(b) * l, y + Math.sin(b) * l, d + l]], u => (1.5 + l * .25) * Math.sin(Math.PI * Math.min(1, u * 1.3 + .05)) * (u < .75 ? 1 : .4)); }
 
   /* 2. lay it down, what is under everything first: the pool of light, the light edge of the broken street, the glow along the cracks, the cracks */
   { const r = o.size * S.pool, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) corner([o.x, o.y], q[i][0] * r, q[i][1] * r, 0, POOL, q[i][0], q[i][1]); }
@@ -68,9 +70,9 @@ function web(o) {
   for (const c of cracks) strip(c, CRACK);
 
   const street = out.length;
-  /* 3. the darts: torn yellow flames, big medium and small too, lying along the cone, sharp in front and ragged behind, shot forward out of the blow. They do not turn, so the shader only pushes them out */
+  /* 3. the darts: torn yellow flames, big medium and small too, lying along the cone (or out to all sides of a circle), sharp in front and ragged behind, shot forward out of the blow. They do not turn, so the shader only pushes them out */
   const darts = Math.round(S.darts);
-  for (let i = 0; i < darts; i++) { const a = face + (darts === 1 ? 0 : i / (darts - 1) * 2 - 1) * o.spread * 1.15 + rand(-.03, .03), c = Math.cos(a), t = Math.sin(a), sz = [.55, 1, .32][i % 3], from = o.reach * rand(.04, .16) / sz ** .5, l = o.reach * .62 * sz ** .7, fat = S.dartWide * 1.25 * sz, side = Math.random() < .5 ? 1 : -1, N = 20, z = rand(12, 30);
+  for (let i = 0; i < darts; i++) { const a = face + (front ? (darts === 1 ? 0 : i / (darts - 1) * 2 - 1) * o.spread * 1.15 + rand(-.03, .03) : (i + rand(-.2, .2)) / darts * TAU), c = Math.cos(a), t = Math.sin(a), sz = [.55, 1, .32][i % 3], from = o.reach * rand(.04, .16) / sz ** .5, l = o.reach * .62 * sz ** .7, fat = S.dartWide * 1.25 * sz, side = Math.random() < .5 ? 1 : -1, N = 20, z = rand(12, 30);
     const row = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, w = fat * Math.sin(Math.PI * Math.min(1, u ** 1.25)) ** 1.3, barb = u < .7 ? [0, .3, 1.1, 0, 0, .5][j % 6] : 0, d = from + l * u, le = w * (.5 + (side > 0 ? barb : 0)), ri = w * (.5 + (side < 0 ? barb : 0)); return [[c * d, t * d, z], -t * le, c * le, t * ri, -c * ri, 0, u]; });
     strip(row.map(([p, lx, ly, rx, ry, k, u]) => { const g = fat * 1.7 * Math.sin(Math.PI * u); return [p, -t * g, c * g, t * g, -c * g, k, u]; }), SHINE);
     strip(row, ARC); }
@@ -90,8 +92,7 @@ function ring(o) { const { out, strip } = list(o), face = Math.atan2(o.dy, o.dx)
 
 /* ---------- the drawing. a: distance from the blow, kind, side, seed. b: the blow's place, when, web size ---------- */
 const COLORS = ['cHot', 'cMid', 'cFar', 'cCold', 'cLip', 'cArc', 'cArcGlow', 'cPool'], NUMBERS = ['speed', 'swell', 'cool', 'glow', 'poolS', 'arcTime', 'whirl', 'stay', 'fadeTime', 'lipS'];
-const uniforms = { now: { value: 0 } }; for (const k of COLORS) uniforms[k] = { value: new THREE.Vector3() }; for (const k of NUMBERS) uniforms[k] = { value: 0 };
-const mat = new THREE.ShaderMaterial({ name: 'cracks', uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+const SHADER = { name: 'cracks', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // color with no cover only adds light
   vertexShader: `attribute vec2 off; attribute vec4 a, b; uniform float now, ${NUMBERS.join(', ')};
 varying float vAlong, vSide, vSeed, vAge, vSize; flat varying int vKind; varying vec2 vOff;
@@ -122,22 +123,32 @@ void main() {
   if (vKind == ${LIP}) { gl_FragColor = vec4(cLip, 1.0) * lipS * left; return; }
   if (vKind == ${HALO}) { float s = 1.0 - abs(vSide); gl_FragColor = vec4(mix(cFar, cMid, heat) * s * s * heat * 0.38, 0.0); return; }
   vec3 c = mix(cCold, cFar, smoothstep(0.0, 0.22, heat)); c = mix(c, cMid, smoothstep(0.18, 0.6, heat)); c = mix(c, cHot, smoothstep(0.62, 1.0, heat));
-  gl_FragColor = vec4(c, 1.0) * smoothstep(0.0, 0.25, left); }` });
-/* the street and what whirls over it share one list of corners. The arcs come after the shadows and rings on the street */
-const geo = new THREE.BufferGeometry(), high = new THREE.BufferGeometry(), models = [{ model: R.single(geo, mat, 4.5, 10) }, { model: R.single(high, mat, 5.5, 10) }];
-let blows = [], buf = null, stale = false, room = 0;
-function lay() { stale = false; const list = [...blows.map(q => q.v.street), ...blows.map(q => q.v.air)], n = list.reduce((t, v) => t + v.length, 0), low = blows.reduce((t, q) => t + q.v.street.length, 0); if (n > room) { geo.dispose(); high.dispose(); room = Math.max(n, room * 2); buf = new THREE.InterleavedBuffer(new Float32Array(room), SIZE).setUsage(THREE.DynamicDrawUsage); let at = 0; for (const [k, w] of [['position', 3], ['off', 2], ['a', 4], ['b', 4]]) { const part = new THREE.InterleavedBufferAttribute(buf, w, at); geo.setAttribute(k, part); high.setAttribute(k, part); at += w; } }
-  let at = 0; for (const v of list) { buf.array.set(v, at); at += v.length; } if (buf) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; } geo.setDrawRange(0, low / SIZE); high.setDrawRange(low / SIZE, (n - low) / SIZE); }
+  gl_FragColor = vec4(c, 1.0) * smoothstep(0.0, 0.25, left); }` };
+/* everything made with the same settings (look) is drawn together, with its own colors and timing. The street and what flies over it share one list of corners: the arcs and flames come after the shadows and rings on the street */
+const batches = new Map();
+function batch(look) {
+  if (batches.has(look)) return batches.get(look);
+  const uniforms = { now: { value: 0 } }; for (const k of COLORS) uniforms[k] = { value: new THREE.Vector3() }; for (const k of NUMBERS) uniforms[k] = { value: 0 };
+  const mat = new THREE.ShaderMaterial({ ...SHADER, uniforms }), low = new THREE.BufferGeometry(), high = new THREE.BufferGeometry(), models = [{ model: R.single(low, mat, 4.5, 10) }, { model: R.single(high, mat, 5.5, 10) }];
+  let blows = [], buf = null, stale = false, room = 0;
+  function lay() {
+    stale = false; const list = [...blows.map(q => q.v.street), ...blows.map(q => q.v.air)], n = list.reduce((t, v) => t + v.length, 0), street = blows.reduce((t, q) => t + q.v.street.length, 0);
+    if (n > room) { low.dispose(); high.dispose(); room = Math.max(n, room * 2); buf = new THREE.InterleavedBuffer(new Float32Array(room), SIZE).setUsage(THREE.DynamicDrawUsage); let at = 0; for (const [k, w] of [['position', 3], ['off', 2], ['a', 4], ['b', 4]]) { const part = new THREE.InterleavedBufferAttribute(buf, w, at); low.setAttribute(k, part); high.setAttribute(k, part); at += w; } }
+    let at = 0; for (const v of list) { buf.array.set(v, at); at += v.length; } if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; } low.setDrawRange(0, street / SIZE); high.setDrawRange(street / SIZE, (n - street) / SIZE); }
+  function follow(q) { const [x, y] = env.POS ? env.POS(q.u) : [q.u.x, q.u.y]; if (x === q.x && y === q.y) return; q.x = x; q.y = y; for (let i = SIZE - 4; i < q.v.air.length; i += SIZE) { q.v.air[i] = x; q.v.air[i + 1] = y; } stale = true; }
+  const self = { add(q) { blows.push(q); if (blows.length > MOST) blows.shift(); stale = true; },
+    draw(items) { if (!blows.length) return; const T = env.NOW, n = blows.length; blows = blows.filter(q => T - q.born < q.stay); for (const q of blows) if (q.u) follow(q); if (stale || blows.length !== n) lay(); if (!blows.length) return;
+      uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(look[k])); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
+      for (const q of blows) { if (q.u) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
+      items.push(...models); },
+    warm(items) { const v = new Float32Array(SIZE * 3); blows = [{ v: { street: v, air: v } }]; lay(); blows = []; items.push(...models); } };
+  batches.set(look, self); return self; }
 
-/* the street breaks at x, y, now. dx, dy is the way of the blow, reach how far its cracks run that way, spread how far to each side of it (radians), size the web round the blow, look the settings (see Clobber: E slam in clobber.js) */
-let look = null, warm = 3;   // the first pictures draw one empty triangle, so the shader is ready before the first blow
-function crackle(o) { look = o.look; blows.push({ born: env.NOW, x: o.x, y: o.y, size: o.size, stay: look.stay, v: web({ ...o, born: env.NOW }) }); if (blows.length > MOST) blows.shift(); stale = true; }
+/* the street breaks at x, y, now. dx, dy is the way of the blow, reach how far its cracks run that way, spread how far to each side of it (radians), size how far they go all round and how far the glow goes,
+   look a group of settings from set() (see Clobber: E slam in clobber.js for all of them) */
+function crackle(o) { const born = env.NOW; batch(o.look).add({ born, x: o.x, y: o.y, size: o.size, stay: o.look.stay, v: web({ ...o, born }) }); }
 /* the arcs, round champion u and going along with them while they move. size as above */
-function whirl(o) { look = o.look; const [x, y] = [o.u.x, o.u.y]; blows.push({ born: env.NOW, u: o.u, x, y, size: o.size, stay: look.arcTime, v: ring({ ...o, x, y, born: env.NOW }) }); if (blows.length > MOST) blows.shift(); stale = true; }
-function follow(q) { const [x, y] = env.POS ? env.POS(q.u) : [q.u.x, q.u.y]; if (x === q.x && y === q.y) return; q.x = x; q.y = y; for (let i = SIZE - 4; i < q.v.air.length; i += SIZE) { q.v.air[i] = x; q.v.air[i + 1] = y; } stale = true; }
-function cracking(items) { if (warm) { if (warm-- === 3 && !blows.length) { const v = new Float32Array(SIZE * 3); blows.push({ v: { street: v, air: v } }); lay(); blows = []; stale = true; } if (!blows.length) items.push(...models); }
-  if (!blows.length) return; const T = env.NOW, n = blows.length; blows = blows.filter(q => T - q.born < q.stay); for (const q of blows) if (q.u) follow(q); if (stale || blows.length !== n) lay(); if (!blows.length) return;
-  uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(look[k])); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
-  for (const q of blows) { if (q.u) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
-  items.push(...models); }
+function whirl(o) { const born = env.NOW, { x, y } = o.u; batch(o.look).add({ born, u: o.u, x, y, size: o.size, stay: o.look.arcTime, v: ring({ ...o, x, y, born }) }); }
+let warm = 3;   // the first pictures draw one empty triangle, so the shader is ready before the first blow
+function cracking(items) { if (warm) { warm--; batch(null).warm(items); } for (const b of batches.values()) b.draw(items); }
 return { crackle, whirl, cracking }; };
