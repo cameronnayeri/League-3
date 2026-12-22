@@ -6,7 +6,7 @@ He has no idle of his own: it is the quiet end of the snap clip, played slowly."
 import bpy, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets')
-sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
+sys.path[:0] = [HERE, os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
 import moves, trim
 T = json.load(open(os.path.join(HERE, 'tune.json')))
 NAMES = {'hips': 'hips', 'spine': 'spine', 'spine1': 'spine1', 'spine2': 'chest', 'neck': 'neck', 'head': 'head', 'shoulder': 'shoulder', 'arm': 'arm', 'forearm': 'fore', 'hand': 'hand', 'upleg': 'leg', 'leg': 'shin', 'foot': 'foot', 'toebase': 'toe'}
@@ -38,6 +38,12 @@ moves.shape(rig, body, T['shape']); bpy.context.view_layer.update()
 def bounds(): q = [body.matrix_world @ v.co for v in body.data.vertices]; return [min(p[i] for p in q) for i in range(3)], [max(p[i] for p in q) for i in range(3)]
 lo, hi = bounds(); k = T['height'] / (hi[2] - lo[2]); rig.scale = [s * k for s in rig.scale]; bpy.context.view_layer.update(); lo, hi = bounds()
 rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[1] -= (lo[1] + hi[1]) / 2; rig.location[2] -= lo[2]; bpy.context.view_layer.update()
+
+# what he wears and carries, each in its own file: add(rig, body, T) puts its bones on the rig and gives back the pieces to join onto him. He is at game size by now, standing in his rest pose
+parts = []
+for piece in ('coat', 'case'):
+  if os.path.exists(os.path.join(HERE, piece + '.py')): parts += __import__(piece).add(rig, body, T) or []
+if parts: moves.join(body, parts)
 
 for n, c in T['clips'].items():
   act = next(a for a in bpy.data.actions if a.name.split('|')[1].startswith(c['from'])); tr = ad.nla_tracks.new(); tr.name = n; s = tr.strips.new(n, 0, act)

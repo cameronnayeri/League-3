@@ -709,6 +709,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.sparks = [];
     env.calm();
     env.stormClear();
+    env.hexClear();
+    env.catsClear();
+    env.quakeClear();
+    env.ticketClear();
+    env.chainsClear();
     FX.clear();
     env.puffs = [];
     env.prints = [];
@@ -1849,6 +1854,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     blading(dt, items);
     decaling(dt, items);
     env.storms(dt);
+    env.hexing(dt);
+    env.catsStep(dt, items);
+    env.quakeStep(dt, items);
+    env.ticketStep(dt, items);
+    env.chainsStep(dt, items);
     env.bolting(items);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
@@ -2130,7 +2140,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'names']) {
     share(Effects[k](env));
   }
   const {

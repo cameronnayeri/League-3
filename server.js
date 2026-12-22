@@ -56,7 +56,7 @@ for (const f of fs.readdirSync(here('vfx'))) {
 // how each champion's abilities look, a file each
 for (const f of fs.readdirSync(here('fx'))) files['/fx/' + f] = fs.readFileSync(here('fx/' + f));
 // surfaces on the street, and their test bench in the Workshop
-for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'grounddemo.js']) {
+for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'hex.js', 'grounddemo.js']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 // finished models from the Blender pipeline
