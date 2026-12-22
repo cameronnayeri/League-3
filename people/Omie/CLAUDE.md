@@ -42,7 +42,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-The speed fixes are in main (pull request 7) and Servo goes on. Servo's new W (Meltdown) and E (Paddle) and how they work together are done and waiting for Omie's review: people/Omie/designs/servo.md, W and E. Not in main yet. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
+The speed fixes are in main (pull request 7) and Servo goes on. Servo's W (Meltdown), E (Paddle), Q that keeps his emitters, and R (Convergence) are done and waiting for Omie's review: people/Omie/designs/servo.md. For R Omie picks a look (A, B or C) and a colour. Next, not started: attack range measured from his head, sounds. Not in main yet. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
 
 The renderer plan, people/Omie/RENDERER.md, is approved. Phase 1, ground surfaces, is approved. Phase 2, street reflections, and phase 3, lights from effects (all in people/Omie/GROUND.md), are done. Cameron's work came in through main on 2026-12-21. The clean up is done and in main (pull request 6).
 
@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo's R is new, Convergence: 6 s of lasers that go on through everyone on the line, 850 far, while he drives and does everything else. His barrel opens. Three looks and two colours to compare in the Workshop, under R
 - 2026-12-22: Servo's Q uses nothing up any more: the emitters stay lit, his attack speed stays, the shot hits harder for each one lit and lights one more. Early to ramp up faster, or late for the most damage
 - 2026-12-22: Servo rises up high to look down at the street before W, and stays tall while he draws the laser. Looks only, the timing is the same. Two sliders for the pose in the Workshop
 - 2026-12-22: Servo's E swings through 90 degrees and knocks straight along the tangent. You can see when it hurts: dark and drawn in first, then the head burns warm for exactly as long as it can hit

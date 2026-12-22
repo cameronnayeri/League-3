@@ -139,6 +139,11 @@ const SV = {
     /* close range spotlight (stage 2B.2): radius, while tracking, extra at six emitters, extra just after a shot, and how long that lasts */
     spotR: 44, spotTrack: .05, spotLit: .05, spotShot: .14, spotFire: .16,
   core: '#f2ffff', body: '#55f5ff', edge: '#00bdeb', glow: '#008fd8',
+  /* R, Convergence. variant: A the whole face fires at once, B six quick pulses, one from each lens, C the lenses light up in turn and then the whole face fires. pal: cyan or violet. The Workshop changes these while you play.
+     beam: how wide the light is at its widest, last: how long it stays (1 is 0.15 s), glow, light and recoil: how strong, barrage: seconds for B's six pulses, ignite: seconds for C's six lenses */
+  R: { variant: 'C', pal: 'cyan', beam: 100, last: 1, glow: 1, light: 1, recoil: 1, barrage: .12, ignite: .06, full: .035, thin: .09, gone: .15,
+    cyan: { core: '#f4ffff', body: '#35e0ff', edge: '#00b4f0', glow: '#0a5fd0', light: '#4fdcff', inner: ['#0f4a5c', '#38c8e6', '#b8f6ff'], hot: 'hot', mid: 'mid' },
+    violet: { core: '#fbf4ff', body: '#a03cff', edge: '#7a22f0', glow: '#3a2ad8', light: '#a566ff', inner: ['#2f1a5c', '#9a4cff', '#e6ccff'], hot: 'vhot', mid: 'vmid' } },
   E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
   /* W, Meltdown: the laser. Half widths of its white core, cyan body and soft glow, at the muzzle and at the street; sizes of the discharge at the muzzle and of the burst where it touches down, and of the flash it starts with */
@@ -146,6 +151,9 @@ const SV = {
     sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, arcs: 3, arcLen: [50, 115], vapour: 16,       // sparks a second, their speed and life; short arcs over the street; puffs of vapour a second
     light: [400, 2.7], lightHead: [190, 1] },                                                                    // the light at the contact and at the muzzle: how far, how strong
 };
+const R0 = { ...SV.R }, RSET = ['variant', 'pal', 'beam', 'last', 'glow', 'light', 'recoil', 'barrage']; // what the Workshop may change about R's look. Kept in this browser
+try { const d = JSON.parse(localStorage.servoR || '{}'); for (const k of RSET) if (typeof d[k] === typeof R0[k] && (k !== 'variant' || 'ABC'.includes(d[k])) && (k !== 'pal' || d[k] === 'cyan' || d[k] === 'violet')) SV.R[k] = d[k]; } catch {}
+const setR = (k, v) => { SV.R[k] = v ?? R0[k]; try { localStorage.servoR = JSON.stringify(Object.fromEntries(RSET.filter(q => SV.R[q] !== R0[q]).map(q => [q, SV.R[q]]))); } catch {} };
 const svCol = new Map(), svPal = o => [o.core, o.body, o.edge, o.glow].map(c => { let v = svCol.get(c); if (!v) svCol.set(c, v = new THREE.Color(c)); return v; }); // colours stay strings in SV (it is copied as plain data), turned into colours here
 const SV_FS = `
 uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG, uX; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
@@ -192,6 +200,11 @@ void main() {
     float core = 1.0 - smoothstep(${(SV.W.core[0] * .5).toFixed(2)}, ${(SV.W.core[0] * 1.15).toFixed(2)}, y), body = exp(-pow(y / ${SV.W.body[0].toFixed(2)}, 2.0) * 1.6), glow = exp(-y / ${(SV.W.glow[0] * .42).toFixed(2)}) * (1.0 - smoothstep(${(SV.W.glow[0] * .8).toFixed(2)}, ${(SV.W.glow[0] * 1.6).toFixed(2)}, y));
     float heads = exp(-at / 26.0) * exp(-pow(Y / 9.0, 2.0)), foot = exp(-(uL - at) / 34.0) * exp(-pow(Y / 15.0, 2.0));
     c = (uCore * core * 2.6 + uBody * body * (0.7 + 0.6 * n) + uGlow * glow * wisp * 0.34 + uBody * (heads + foot) * 0.8) * on * uB;
+  } else if (uMode > 11.5) { /* R's lance, from the muzzle to its end. uH: half its width now, uK: how far it has faded, uT its clock, uG: Q's strands inside it, uX: the soft glow. White in the middle, saturated at its edge, narrower toward the far end */
+    float x = X + uL * 0.5, u = x / uL, hw = max(0.6, uH * (1.0 - 0.5 * smoothstep(0.35, 1.0, u)) * (0.97 + 0.03 * sin(x * 0.09 - uT * 210.0))), y = abs(Y) / hw, ends = smoothstep(-1.0, 6.0, x) * (1.0 - smoothstep(0.7, 1.0, u)), f = 1.0 - uK;
+    float run = 0.5 + 0.5 * sin(x * 0.043 - uT * 260.0 + sin(Y * 0.21) * 1.7), core = 1.0 - smoothstep(0.16 + 0.12 * run, 0.6, y), body = 1.0 - smoothstep(0.8, 1.06, y), glow = exp(-max(0.0, y - 0.75) * 1.7) * (1.0 - smoothstep(2.0, 2.55, y)), s = 0.0;
+    if (uG > 0.5) { for (int i = 0; i < 6; i++) { if (float(i) >= uG) break; float a = x * 0.021 + float(i) * 1.0472 - uT * 34.0, q = (Y - sin(a) * hw * 0.7) / (2.0 + hw * 0.05); s += exp(-q * q) * (0.45 + 0.55 * cos(a)); } core *= 0.04; body *= 0.3 + 0.35 * exp(-pow((y - 0.86) / 0.13, 2.0)); glow *= 0.5; } // seen inside, wound round each other
+    c = (uCore * (core * 1.7 + s * 1.8) + uBody * body * (0.8 + 0.3 * run) + uGlow * glow * 0.42 * uX) * ends * uB * f;
   } else if (uMode > 10.5) { /* where it touches the street: a white hot point, a flat burst of uneven rays that reseeds fast, a low wide glow. uC its size, uG the seed, uT its clock */
     vec2 q = vec2(X, Y * 1.55); float r = length(q) / uC, th = atan(q.y, q.x), step0 = floor(uT * 40.0), rays = 0.0, k = 1.0 - uK;
     for (int i = 0; i < 9; i++) { float fi = float(i), a = hh(uG + fi * 7.1 + step0 * 0.37) * 6.2832, len = 0.18 + 0.4 * pow(hh(uG + fi * 3.3 + step0 * 1.9), 2.0), da = atan(sin(th - a), cos(th - a)), al = r * cos(da), wd = r * abs(sin(da)); rays += step(0.0, al) * (1.0 - smoothstep(len * 0.3, len, al)) * (1.0 - smoothstep(0.0, 0.016 + 0.02 * (1.0 - al / len), wd)); }
@@ -262,13 +275,13 @@ function create(renderer) {
     flash(kind, at) { const f = flashMesh(); f.on = true; f.t = 0; f.kind = kind; f.at = at; },
     /* Servo's basic attack, one piece this picture. kind: slug (at = its front), muzzle (at = the aperture), hit, shard or glint (at = the middle).
        o: { x, y, z, dx, dy, k (0 to 1, its age), len, wide, bright, trav (slug: how far it has come) } */
-    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4, halo: 5, arc: 6, burst: 9, beam: 10, contact: 11 }[kind], m = svMesh(), U = m.U;
+    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4, halo: 5, arc: 6, burst: 9, beam: 10, contact: 11, lance: 12 }[kind], m = svMesh(), U = m.U;
       let dx = o.dx ?? 0, dy = o.dy ?? 0, dz = o.dz ?? 0; const f = Math.hypot(dx, dy, dz); if (f > 1e-9) { dx /= f; dy /= f; dz /= f; } else { dx = 1; dy = 0; dz = 0; } // a zero along x is real: never swap it for 1
       const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
       const L = o.len || (M >= 6 ? 40 : M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
-      const P = svPal(o.pal === 'e' ? SV.E : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
+      const P = svPal(o.pal === 'e' ? SV.E : o.pal === 'r' ? SV.R[SV.R.pal] || SV.R.cyan : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
       const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : M >= 6 ? o.size ?? 10 : cl, uH: M >= 6 ? o.stray ?? 4 : hf, uT: M >= 6 ? o.time ?? 0 : tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : M >= 6 ? o.seed ?? 0 : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; // uX: a slug's soft glow alone, its core untouched
-      const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 }; },
+      const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 && M !== 12 }; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* get every shader here ready while the page loads. The graphics card needs up to half a second for them, and without this that is the first shot of a fight. It works in the background, then one round is drawn that nobody sees */
     warm() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = m => { const q = new THREE.Mesh(quad, m); q.frustumCulled = false; all.add(q); }; for (const m of [boltMat, flashMat, svMat, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m);
@@ -299,5 +312,5 @@ function create(renderer) {
   };
 }
 const v2 = new THREE.Vector2(), c0 = new THREE.Color(), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const Vfx = { create, SV, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
+const Vfx = { create, SV, R0, RSET, setR, Q, Q0, QLIST, COLOURS, changed, set(k, v) { if (k in Q0) { Q[k] = v; keepQ(); } }, reset() { Object.assign(Q, Q0); keepQ(); }, paste(d) { for (const k in d || {}) if (k in Q0 && typeof d[k] === typeof Q0[k]) Q[k] = d[k]; keepQ(); } };
 window.Vfx = Vfx; export default Vfx;

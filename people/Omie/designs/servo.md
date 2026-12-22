@@ -34,9 +34,7 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - With 0 emitters it is an ordinary bolt. It waits 6 s.
   - The choice: early, to reach full speed sooner, or late, for the most damage.
 - **W, Meltdown** and **E, Paddle**: see "W and E" below.
-- **R, Sentry:**
-  - 0.2 s to drop low, then 8 s, not ended early. +175 range for the ring, chasing into range and the range check.
-  - His attacks become lasers. A bolt fired before R stays a bolt.
+- **R, Convergence**: see "R" below.
 
 ## For the renderer
 
@@ -54,8 +52,6 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
 - **Stand-ins for now:**
   - plain bolts: a small orb
   - Q's bolt: a star that grows with the emitters used
-  - lasers: a line
-  - Q in R: a wide box
 
 ## Testing
 
@@ -261,6 +257,26 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 **Tests:** `test/servo.js` (rules), `test/servo-anim.js` (motion from every facing, 30 to 144 pictures a second), `test/servo-online.js` (two players over a slow line).
 
 **Not done:** no sounds, no menu pictures. The laser and the arcs are drawn over everything, like all glowing effects.
+
+## R, Convergence (2026-12-22, waiting for Omie's choice)
+
+**Rules** (`champs.js`, sliders in the Workshop):
+- 6 s. No cast time, no extra range, emitters or speed, and nothing he cannot do meanwhile. It can start in the middle of W or E.
+- Basic attacks hit at once. The line goes from him through the target to 850, fixed as it leaves. The target takes the full hit, everyone else on the line 70%, before and behind. Each once. One emitter for all of it.
+- It always reaches the target, however short the beam is set. Walls do not stop it, like W.
+- Q in R: the same with Q's damage and a wider beam, 40 plus 14 for each emitter lit.
+- Events: `servoshot` with `mode: 'laser'`, `r` how far the target is, `n` how far the beam goes, `wide` half its width. `servopierce` for everyone else it hits, only from the server.
+
+**The barrel** (`open` in `servo.js`): the ivory armour lifts, the two yellow bands slide apart, the dark muzzle draws back, one after the other in 0.3 s, and the same way back. Inside is a graphite core with rings of light (`inner`). `a.open` runs from 0 to 1 and can turn round at any moment. The muzzle ring is slimmer in the normal model too, so the lenses show from the side. He crouches and leans forward, W still rises up and E still swings.
+
+**Three looks for the same shot** (`Vfx.SV.R.variant`, `svRShot` to `svRBody` in `fx/servo.js`):
+- **A**: the whole face fires at once: full width for 35 ms, a thread by 90 ms, gone by 150 ms.
+- **B**: six pulses in 0.12 s, each from its own lens to its own spot. The first is the hit, the others only looks, with a small jolt each.
+- **C** (the default): the lenses light up in turn in the last 60 ms of the wind up, never longer than the wind up itself, then A. Stopped, they go back out.
+- **Q** is the same in all three: wider, longer, a harder kick, and one strand of light inside for each emitter lit.
+- Two palettes, cyan and violet. Looks are kept in the browser, only for whoever plays there.
+- The light starts at the muzzle, which is higher than the rules' line, and goes down to that line's end through the target. Close up it goes into the target first and then on, low over the street.
+- At most three of the eight lights for each Servo.
 
 ## Lock-on (stage 3A)
 
