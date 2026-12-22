@@ -84,6 +84,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Glowing effects show by day again (Snorkel's water, Goro's lightning, Smokey's fire, Clobber's glows). The lighting overhaul turned the street light pools off by day, and effects lit by adding light shared that switch. Pools are `add: 'pool'` now, effects stay `add: true` and never follow the time of day
 - 2026-12-21: Baked Cameron's Effects copy into the start values: the city uses the Split gamut shape, reaches further (.29), is less flat (.49), has more value contrast (1.18) and more change between houses (.15) and blocks (.31) (`LOOK` in city.js). Everything else in the copy already matched; three old Clobber colors in it no longer exist
 - 2026-12-21: Steam vent clouds are easier to see: the old solid low poly puffs (two step shading) sit over the soft cloud, see-through as one shape (a depth pass first, so overlaps do not get darker). `puffs()` in gfx.js, `smog(list, high, 'vent')`. Effects, Smog: Solid puffs in steam vents (.45, 0 is off) and Solid puffs in the smog for the brush patches (0, off to start)
 - 2026-12-21: The Train map is Cameron's new drawing (his edited version with lane cuts, extra walls and smog), and it is the start map of every 2 Lane Simulation room (`room()` in server.js). The host can still pick another map in the lobby. Picking Train map in a lobby now shows its name instead of City

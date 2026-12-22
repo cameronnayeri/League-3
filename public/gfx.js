@@ -103,7 +103,7 @@ const MOOD_FS = `#include <opaque_fragment>
     lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
     if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c + lit, mFog, fog * (rMood > .9 ? 1. : .6)); }
-    else { c *= rAdd > .5 ? mPool : mLamp; c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
+    else { c *= rAdd > 1.5 ? mPool : rAdd > .5 ? 1. : mLamp; /* street light pools (add: 'pool') follow the time of day, effects lit by adding light never do */ c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
 const MOOD_VS = `#include <project_vertex>
@@ -196,7 +196,7 @@ function create(cv) {
      glow: a light, the mood does not darken it. add: a pool of light on the ground. mul: a picture multiplied onto what is behind it, like a crack in the street. cut: gets see through in front of the player */
   /* cut = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all */
   const pieces = (v, size) => { if (!size) return [v]; const by = new Map(), T = STRIDE * 3; for (let i = 0; i < v.length; i += T) { const k = Math.floor((v[i] + v[i + STRIDE] + v[i + 2 * STRIDE]) / 3 / size) + ',' + Math.floor((v[i + 1] + v[i + 1 + STRIDE] + v[i + 1 + 2 * STRIDE]) / 3 / size); let a = by.get(k); if (!a) by.set(k, a = []); for (let j = 0; j < T; j++) a.push(v[i + j]); } return [...by.values()]; };
-  function mesh(subs, size = 0) { const root = new THREE.Group(); let tris = 0; for (const s0 of subs) { if (!s0.v.length) continue; const mm = s0.mul ? mulMat(s0.tex) : matOf(s0.tex || null, s0.glow || s0.add ? 0 : 1, s0.cut ? 1 : 0, s0.add ? 1 : 0, s0.fade ?? null); mm.userData.glow = !!s0.glow; for (const v of pieces(s0.v, size)) { const s = { v }; const n = s.v.length / STRIDE, P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3);
+  function mesh(subs, size = 0) { const root = new THREE.Group(); let tris = 0; for (const s0 of subs) { if (!s0.v.length) continue; const mm = s0.mul ? mulMat(s0.tex) : matOf(s0.tex || null, s0.glow || s0.add ? 0 : 1, s0.cut ? 1 : 0, s0.add === 'pool' ? 2 : s0.add ? 1 : 0, s0.fade ?? null); mm.userData.glow = !!s0.glow; for (const v of pieces(s0.v, size)) { const s = { v }; const n = s.v.length / STRIDE, P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { const o = i * STRIDE; P.set([s.v[o], s.v[o + 1], s.v[o + 2]], i * 3); U.set([s.v[o + 3], s.v[o + 4]], i * 2); C.set(lin([s.v[o + 5], s.v[o + 6], s.v[o + 7]]), i * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
       tris += n / 3; const o = new THREE.Mesh(g, mm); MATS.set(g, mm); if (s0.add || s0.fade != null) o.renderOrder = 6; /* light and see through pictures after the marks on the street (5), so oil does not cover the flames standing in it */ root.add(o); } }
