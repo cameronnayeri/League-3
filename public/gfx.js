@@ -334,6 +334,11 @@ function create(cv) {
     lamps.forEach((q, i) => { let c = lampOf.get(q.color); if (!c) { if (lampOf.size > 200) lampOf.clear(); lampOf.set(q.color, c = lin(hex(q.color || '#ffffff'))); } LDATA.set([q.x, q.y, q.z ?? 60, q.r, c[0] * q.power, c[1] * q.power, c[2] * q.power, 0], i * 8); });
     LU.lData.value.needsUpdate = true; LU.lMany.value = lamps.length; lamps = []; }
 
+  /* see: how much of a model shows, 0 to 1, for someone invisible. Its shape is laid down first, so only the nearest side shows and not his insides */
+  const shapeOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  function ghost(inst, see) { const on = see < 1; for (const me of inst.meshes) { for (const q of [].concat(me.material)) { if (!q.ghost0) q.ghost0 = [q.blending, me.renderOrder]; q.blending = on ? THREE.CustomBlending : q.ghost0[0]; if (on) { q.blendSrc = THREE.ConstantAlphaFactor; q.blendDst = THREE.OneMinusConstantAlphaFactor; q.blendAlpha = see; } me.renderOrder = on ? 5.5 : q.ghost0[1]; }
+      if (on && !me.under) { const c = me.under = me.clone(false); c.material = shapeOnly; if (me.isSkinnedMesh) c.bind(me.skeleton, me.bindMatrix); c.renderOrder = 5.4; c.onBeforeRender = () => {}; me.parent.add(c); } if (me.under) me.under.visible = on; } }
+
   const LEAN = new THREE.Quaternion(), LAX = new THREE.Vector3(); let last = null, clock = 0; const BLACK = new THREE.Color(0, 0, 0);
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
   function frame(o) { clock = o.time || 0; lighting(o.cam.target); const W = cv.clientWidth, H = cv.clientHeight; if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
@@ -355,7 +360,7 @@ function create(cv) {
       for (const me of inst.meshes) {
         const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; const c = HITC.get(q); if (c) c.value.copy(it.flashColor || WHITE); }
         }
-      inst.hit = it.flash || 0; });
+      inst.hit = it.flash || 0; const see = it.see ?? 1; if (see !== (inst.see ?? 1)) { inst.see = see; ghost(inst, see); } });
     for (const m of live) { const n = used.get(m) || 0; for (let i = 0; i < m.pool.length; i++) { const obj = m.pool[i].obj; if (i < n) obj.updateMatrixWorld(); else obj.visible = false; } }
     const bw = renderer.domElement.width, bh = renderer.domElement.height; RU.rScreen.value.set(bw, bh);
     renderer.setRenderTarget(null); renderer.render(scene, camera);
@@ -377,7 +382,7 @@ function create(cv) {
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
   { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); add(shapeOnly, 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
     all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, light, smog, smogLook: SMOG, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
