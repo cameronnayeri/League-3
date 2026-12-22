@@ -147,11 +147,12 @@ const SV = {
     violet: { core: '#fbf4ff', body: '#a03cff', edge: '#7a22f0', glow: '#3a2ad8', light: '#a566ff', inner: ['#2f1a5c', '#9a4cff', '#e6ccff'], hot: 'vhot', mid: 'vmid' } },
   E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
-  /* W, Meltdown: the laser. Half widths of its white core, cyan body and soft glow, at the muzzle and at the street; sizes of the discharge at the muzzle and of the burst where it touches down, and of the flash it starts with */
-  W: { look: 'hot', hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, // look: 'hot' is the colours of hot metal (fx/servo-heat.js), 'cyan' the look before that, kept to compare
-    core: [1.7, 3], body: [5, 9], glow: [20, 34], bright: 1, muzzle: 46, contact: 118, ignite: 165, igniteT: .09, after: .1,
-    sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, arcs: 3, arcLen: [50, 115], vapour: 16,       // sparks a second, their speed and life; short arcs over the street; puffs of vapour a second
-    light: [400, 2.7], lightHead: [190, 1] },                                                                    // the light at the contact and at the muzzle: how far, how strong
+  /* W, Meltdown, drawn by fx/servo-heat.js. igniteT: how long it starts stronger, after: how long its last light takes. core, body, glow: only the piece 'beam' below still reads them, and nothing asks for that piece any more */
+  W: { hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, igniteT: .09, after: .1,
+    core: [1.7, 3], body: [5, 9], glow: [20, 34],
+    sparkN: 95, cutLight: [300, 1.7],                                           // the cutting laser: sparks a second, and the light where it bites: how far, how strong
+    sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, vapour: 16, // the look before: sparks a second, their speed and life. Puffs of vapour a second, for both
+    light: [400, 2.7] },                                                         // the look before: the light where it bites
 };
 const R0 = { ...SV.R }, RSET = ['variant', 'pal', 'beam', 'last', 'glow', 'light', 'recoil', 'barrage']; // what the Workshop may change about R's look. Kept in this browser
 try { const d = JSON.parse(localStorage.servoR || '{}'); for (const k of RSET) if (typeof d[k] === typeof R0[k] && (k !== 'variant' || 'ABC'.includes(d[k])) && (k !== 'pal' || d[k] === 'cyan' || d[k] === 'violet')) SV.R[k] = d[k]; } catch {}
