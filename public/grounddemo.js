@@ -25,7 +25,7 @@ const SPEC = { name: 'demo', fronts: true, params: { view: 0, edge: 0, soft: 0, 
 /* h: what show.js lends. el, seg, dial, btn: parts of the panel. w(), me(), street: the match */
 export function open(h) {
   const G = window.Ground.main, W3 = window.__m.W3, S = { ...FIRST }, at = { x: h.street.x - 40, y: h.street.y }, U = Object.fromEntries(['uEdgeSize', 'uFlow', 'uSpeed', 'uBlur', 'uWalls', 'uLamps', 'uSky', 'uShine'].map(k => [k, { value: 0 }]));
-  let born = null, now = 0, walkers = [], churn = 0; const face = G.surface({ ...SPEC, uniforms: U }), tar = Tar.make(G), isTar = () => typeof S.view === 'string' && S.view > '9', out = h.el('pre', 'mut'); out.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
+  let born = null, now = 0, walkers = [], churn = 0; const face = G.surface({ ...SPEC, uniforms: U }), tar = Tar.shared(G) /* the one Servo's W uses: changes here show there too */, isTar = () => typeof S.view === 'string' && S.view > '9', out = h.el('pre', 'mut'); out.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
   const info = () => { const i = G.R.renderer.info; return { programs: i.programs.length, geometries: i.memory.geometries, textures: i.memory.textures }; };
   const own = view => ({ view, edge: S.edge, soft: S.soft, ripple: S.ripple, bump: S.bump, mirror: S.mirror, tall: S.tall, heat: S.heat });
   function strips(t) { const a = S.turn * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), one = (x, y, view, seed, age, len = S.len, wide = S.wide) => isTar() ? tar.strip({ x, y, dx, dy, len, wide, seed, age }) : face.strip({ x, y, dx, dy, len, wide, seed, age, ...own(view) });
@@ -40,7 +40,7 @@ export function open(h) {
   let first = ''; function say(s) { const i = info(); out.textContent = `${first}${s}${i.programs} shader programs, ${i.geometries} shapes, ${i.textures} pictures`; }
   const tarBox = h.el('div', 'layers'); function tarDials() { tarBox.replaceChildren(h.el('h3', '', `Tar ${S.view}: ${Tar.LOOKS[S.view].name}`), ...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => h.dial(n, a, b, s, '', () => tar.get(k), v => tar.set(k, v), () => Tar.LOOKS[S.view][k])), h.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, tar.get(k)])))))); }
   const box = h.el('div', 'layers'), mood = () => W3.look.mood;
-  box.append(h.el('p', 'mut', 'A test bench for the engine, not the look of any ability.'), h.seg(VIEWS, () => S.view, v => { S.view = v; if (isTar()) { tar.look(v); tarDials(); } }), tarBox, h.seg(LAYOUTS, () => S.layout, v => { S.layout = v; }),
+  box.append(h.el('p', 'mut', 'A test bench for the engine, not the look of any ability.'), h.seg(VIEWS, () => S.view, v => { S.view = v; if (!isTar()) tar.look('W'); if (isTar()) { tar.look(v); tarDials(); } }), tarBox, h.seg(LAYOUTS, () => S.layout, v => { S.layout = v; }),
     h.btn('Put it here, the way I face', () => { const u = h.me(); at.x = u.x; at.y = u.y; S.turn = Math.round(Math.atan2(u.fy, u.fx) * 180 / Math.PI); born = null; }), h.btn('Start again', () => { born = null; }),
     h.btn('Champions walk over it, or stop', () => { if (walkers.length) { for (const u of walkers) h.w().leave(u); walkers = []; } else walkers = ['clobber', 'smokey', 'snorkel'].map(k => h.w().hack.dummy(at.x, at.y, k)); }),
     h.el('h3', '', 'Time'), h.seg([[0, 'Running'], [1, 'Paused']], () => +S.held || 0, v => { S.held = v; window.CAP.pause(!!v); }),
@@ -49,5 +49,5 @@ export function open(h) {
     h.el('h3', '', 'Lights'), h.seg([[0, 'One colour'], [1, 'Mixed']], () => L.mix, v => { L.mix = +v; }), ...LITDIALS.map(([k, n, a, b, s]) => h.dial(n, a, b, s, '', () => L[k], v => { L[k] = v; }, () => LIT[k])),
     (() => { const l = h.el('label', 'chk', 'Colour'), i = h.el('input'); i.type = 'color'; i.value = L.color; i.oninput = () => { L.color = i.value; }; l.prepend(i); return l; })(),
     h.el('h3', '', 'Leaks'), h.btn('Make and remove 200 surfaces', () => { const i = info(); first = `Before: ${i.programs} programs, ${i.geometries} shapes, ${i.textures} pictures\n`; churn = 400; }), out);
-  return { box, S, L, at, tar, tarDials, face, info, photos: G.photos, restart() { born = null; }, close() { stop(); face.drop(); tar.drop(); if (G.churned) G.churned.drop(); G.churned = null; for (const u of walkers) h.w().leave(u); if (S.held) window.CAP.pause(false); box.remove(); } };
+  return { box, S, L, at, tar, tarDials, face, info, photos: G.photos, restart() { born = null; }, close() { stop(); face.drop(); tar.look('W'); if (G.churned) G.churned.drop(); G.churned = null; for (const u of walkers) h.w().leave(u); if (S.held) window.CAP.pause(false); box.remove(); } };
 }

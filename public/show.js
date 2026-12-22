@@ -119,7 +119,7 @@ window.Show = c => {
   /* ---------- Servo: a test layout, controls and what the rules are doing ---------- */
   const servo = el('div', 'layers'), read = el('pre', 'mut');
   read.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
-  function layout() { // a line to shoot through, one on each side for the arm, one to knock into a Q field, one that walks
+  function layout() { drill = null; // a line to shoot through, one on each side for the arm, one to knock into a Q field, one that walks
     hand(true);
     for (const d of extra) c.w.leave(d.u);
     extra = [];
@@ -143,7 +143,7 @@ window.Show = c => {
   /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
   const champ = (name, dx, dy, key) => { const u = c.w.hack.dummy(dummy.x + dx, dummy.y + dy, key || 'clobber'); u.max = u.hp = 5000; u.post = { x: u.x, y: u.y }; extra.push({ name, u }); return u; };
   const minion = (dx, dy, team, hp) => { const K = c.w.num.MINION.melee, x = dummy.x + dx, y = dummy.y + dy, u = c.w.unit({ kind: 'minion', type: 'melee', k: K, team, x, y, r: K.r, max: hp, ad: 0, range: K.range, lane: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0 }); u.hp = hp; extra.push({ name: 'Minion', u }); return u; };
-  const aimE = (dx, dy) => c.w.send('me', { k: 'e', x: street.x + dx, y: street.y + dy });
+  const aimE = (dx, dy, s) => c.w.send('me', { k: 'e', x: street.x + dx, y: street.y + dy, a: Math.atan2(street.y + dy - c.me.y, street.x + dx - c.me.x), s }), stand = (dx, dy) => { put(dummy, street.x + dx, street.y + dy); dummy.post = { x: dummy.x, y: dummy.y }; }, fresh = () => { for (const k of 'qwer') c.me.cd[k] = 0; };
   const aimW = (dx, dy) => c.w.send('me', { k: 'w', x: street.x + dx, y: street.y + dy });
   const fired = () => (c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1;
   const SCRIPTS = {
@@ -166,12 +166,16 @@ window.Show = c => {
     'Overload: Q waits and runs out': () => { scene(6); put(dummy, street.x + 110, street.y - 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('q')]]; },
     'Overload: Q up close': () => { scene(6); put(dummy, street.x + 150, street.y - 60); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
     'Overload: Q from behind': () => { scene(6); put(dummy, street.x + 110, street.y + 420); dummy.post = { x: dummy.x, y: dummy.y }; return [[.2, () => cast('q')], [.25, () => hit(dummy)]]; },
-    /* W, Electric shot (stage 3D). aimW: W toward a spot beside the street's middle (dx, dy), not at the dummy */
-    'Electric shot: hits a champion': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')]]; },
-    'Electric shot: misses, field at full range': () => { scene(3); put(dummy, street.x + 420, street.y - 260); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => aimW(600, 80)]]; },
-    'Electric shot: through minions to a champion': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; for (const dx of [-300, -200, -110]) minion(dx, dx % 200 ? 12 : -12, dummy.team, 4000); return [[.3, () => cast('w')]]; },
-    'Electric shot: charge interrupted': () => { scene(3); put(dummy, street.x + 420, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [.48, () => { c.me.stun = .5; }], [1.4, () => cast('w')]]; },
-    'Electric shot: E knocks a champion into the field': () => { scene(3); put(dummy, street.x + 470, street.y); dummy.post = { x: dummy.x, y: dummy.y }; return [[.3, () => cast('w')], [1.05, () => champ('Knocked', -270, -250)], [1.2, () => aimE(0, 300)]]; }, // the champion comes after W lands, or W would stop on it. E always turns a full circle from where he faces; aimed this side it turns the way that pushes the champion into the field
+    /* W and E. aimW and aimE: toward a spot beside the street's middle (dx, dy). side: 1 counterclockwise, -1 clockwise */
+    'Meltdown: through two enemies': () => { scene(3); stand(330, 30); champ('Second', 210, -40, 'smokey'); return [[.3, () => aimW(500, 0)]]; },
+    'Meltdown: while driving across': () => { scene(3); stand(380, 0); return [[.1, () => at(0, -300)], [.4, () => aimW(500, -100)], [.9, () => at(0, 200)]]; },
+    'Meltdown: stopped halfway': () => { scene(3); stand(480, 0); return [[.3, () => aimW(500, 0)], [.58, () => { c.me.stun = .5; }]]; },
+    'Paddle: left, then right': () => { scene(3); stand(270, 0); return [[.4, () => aimE(300, 0, 1)], [2.2, () => { stand(270, 0); fresh(); }], [2.6, () => aimE(300, 0, -1)]]; },
+    'Paddle: turned right round, driving': () => { scene(3); stand(270, 0); return [[.1, () => at(-160, 0)], [.45, () => { stand(180, 0); aimE(200, 0, 1); }], [1.4, () => at(0, 0)]]; },
+    'Paddle: three at once': () => { scene(3); stand(290, 0); champ('Left', 0, 120, 'smokey'); champ('Right', 0, -120, 'snorkel'); return [[.4, () => aimE(300, 0, -1)]]; },
+    'Both: straight into the tar': () => { scene(3); stand(255, -190); return [[.3, () => aimW(500, 60)], [1.2, () => aimE(255, -190, 1)]]; },
+    'Both: from the other side, at an angle': () => { scene(3); stand(235, 190); return [[.3, () => aimW(500, -190)], [1.2, () => aimE(235, 190, -1)]]; },
+    'Both: straight after a shot and Q': () => { scene(6); stand(250, -180); return [[.2, () => aimW(500, 60)], [.8, () => hit(dummy)], [1.15, () => { cast('q'); aimE(250, -180, 1); }]]; },
     /* close range (stage 2B.2): the target is moved along a line 30 times a second while he attacks at six emitters */
     'Close range: target walks through him': () => { scene(6); const L = [], T = 8, A = [420, -50], B = [-420, 40]; put(dummy, street.x + A[0], street.y + A[1]); dummy.post = { x: dummy.x, y: dummy.y }; L.push([.2, () => hit(dummy)]);
       for (let i = 0; i <= T * 30; i++) { const k = i / (T * 30); L.push([.4 + i / 30, () => { put(dummy, street.x + A[0] + (B[0] - A[0]) * k, street.y + A[1] + (B[1] - A[1]) * k); dummy.post = { x: dummy.x, y: dummy.y }; }]); } return L; },
@@ -189,14 +193,33 @@ window.Show = c => {
       return [[.3, () => hit(dummy)], [2.2, () => hit(a)], [3.6, () => at(-120, 60)], [3.85, () => hit(a)], [4.6, () => hit(b)], [6, () => at(-800, 0)]]; },
     'Switch targets, then rest': () => { scene(3); const left = extra.find(d => d.name === 'Left').u, right = extra.find(d => d.name === 'Right').u; return [[.3, () => hit(dummy)], [2.6, () => hit(left)], [4.9, () => hit(right)], [7.2, () => at(-80, 0)]]; },
   };
-  function run(n) { hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
+  /* a place to practise W and E by hand: three who stand (and walk back to their spot when they were knocked away), two who walk across. drill holds them, or nothing */
+  let drill = null, quickCd = 1;
+  function practise() { scene(3); for (const d of extra) c.w.leave(d.u); extra = []; stand(300, 0); drill = [{ u: dummy, home: [dummy.x, dummy.y] }];
+    for (const [dx, dy, key] of [[150, 330, 'smokey'], [150, -330, 'snorkel']]) { const u = c.w.hack.dummy(street.x + dx, street.y + dy, key); u.max = u.hp = 5000; extra.push({ name: 'Practice', u }); drill.push({ u, home: [u.x, u.y] }); }
+    for (const [x, y0, y1, key] of [[430, -380, 380, 'eon'], [-300, 340, -340, 'nue']]) { const u = c.w.hack.dummy(street.x + x, street.y + y0, key); u.max = u.hp = 5000; u.mode = 'patrol'; u.wait = 1e9; /* no mind of its own: it only goes where it is told */ extra.push({ name: 'Walker', u }); drill.push({ u, path: [[street.x + x, street.y + y1], [street.x + x, street.y + y0]], i: 0 }); }
+    put(c.me, street.x, street.y); fresh(); }
+  function drilling() { if (!drill) return; if (c.me.key !== 'servo' || !drill.every(d => c.w.units.includes(d.u))) { drill = null; return; } if (quickCd) for (const k of 'qwer') if (c.me.cd[k] > .5) c.me.cd[k] = .5;
+    for (const d of drill) { const u = d.u; if (d.path) { const q = d.path[d.i]; if (Math.hypot(u.x - q[0], u.y - q[1]) < 40) d.i ^= 1; if (!u.order && !u.knock) { const g = d.path[d.i]; u.order = { k: 'move', x: g[0], y: g[1] }; } } else { const go = u.hurtT > 2.4 && !u.knock && Math.hypot(u.x - d.home[0], u.y - d.home[1]) > 30; u.mode = go ? 'patrol' : ''; u.wait = 1e9; if (go) { if (!u.order) u.order = { k: 'move', x: d.home[0], y: d.home[1] }; } else u.order = null; } } }
+  /* W's and E's numbers, the same ones the match and the ability cards use. They change at once, also for the tar already there where that makes sense */
+  function tunes() { const out = [], T = [...Moba.TUNE.values()].filter(t => t.id.startsWith('CHAMPS.servo.kit.')), key = t => t.id.split('.').pop(), of = f => T.filter(t => f(key(t)));
+    for (const [n, list] of [['W, Meltdown', of(k => k[0] === 'w')], ['E, Paddle', of(k => k[0] === 'e' && !k.startsWith('eCatch'))], ['Knocked into the tar', of(k => k.startsWith('eCatch'))]]) out.push(el('h3', '', n), ...list.map(t => kit.dial(t.name.replace(/^[WE] /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
+      kit.btn('Back to the usual numbers', () => { c.ask({ k: 'tune', set: Object.fromEntries(list.map(t => [t.id, null])) }); drawServo(); }));
+    return out; }
+  let tarOpen = false;
+  function tarLook() { const t = window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main); if (!tarOpen || !t) return []; return [...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => kit.dial(n, a, b, s, '', () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k])), kit.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, t.get(k)]))))), kit.btn('Back to the usual look', () => { t.look('W'); drawServo(); })]; }
+  function run(n) { drill = null; hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
   function tickScript() { if (!script) return; const t = c.w.t - script.t0; for (const e of script.list) { if (e.done) continue; if (Array.isArray(e.w) ? e.w[0]() : t >= e.w) { e.done = 1; e.f(); } } if (script.list.every(e => e.done)) script = null; }
   const named = id => id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
   function drawServo() {
     servo.replaceChildren();
     if (c.me.key !== 'servo') return;
     const me = () => c.me, emit = n => () => { Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 }); };
-    servo.append(el('h3', '', 'Testing'),
+    servo.append(el('h3', '', 'Practise W and E'),
+      el('p', 'mut', 'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'),
+      kit.btn('Set it up, or start again', () => { hand(true); practise(); }), seg([[1, 'Cooldowns nearly gone'], [0, 'Usual cooldowns']], () => quickCd, v => { quickCd = +v; c.ask({ k: 'pt', a: 'free', v: !!quickCd }); }),
+      ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
+      el('h3', '', 'Testing'),
       kit.btn('Test layout', layout),
       kit.btn('Attack the target', () => { hand(true); c.w.send('me', { k: 'attack', id: dummy.id }); }),
       kit.btn('Emitters 0', emit(0)), kit.btn('Emitters 6', emit(6)),
@@ -270,7 +293,7 @@ window.Show = c => {
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
   return { take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
-    tickScript(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
+    tickScript(); drilling(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
