@@ -258,13 +258,13 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
     function windE(u, K) { const E = u.eUp; if (!E) return; if (stopped(u)) { u.eUp = null; return; } E.t += T; u.atk = Math.max(u.atk, E.d - E.t + K.eTime + T);
       if (E.t >= E.d - 1e-9) { u.eUp = null; u.sweep = { a0: E.a0, dir: E.dir, t: 0, d: K.eTime, at: E.a0 - E.dir * half(K), hit: new Set(), was: new Map(), go: 0 }; show(u, 'servoe', { a0: E.a0, dir: E.dir }); } }
     /* one step of the swing. Between two steps the head turns up to 10 degrees and everyone moves, so it is looked at in small slices: an enemy is hit when the arm's line touches the circle of their body.
-       They fly the way the head moves at that moment, leaning a little outward */
+       They fly the way the head swings, seen from where they stand, turned outward by eOut: at 45 as far away from him as to the side */
     function swingE(u, K) { const S = u.sweep; if (!S) return; if (stopped(u)) { u.sweep = null; return; } if (!S.go) { S.go = 1; return; } // the step it was started in
       S.t = Math.min(S.d, S.t + T); u.atk = Math.max(u.atk, S.d - S.t + T); const from = S.at, to = S.at = S.a0 + S.dir * half(K) * (2 * swing(S.t / S.d) - 1), n = Math.max(1, Math.ceil(Math.abs(to - from) / .06)), slice = (to - from) * S.dir / n;
       hits(u, u.x, u.y, K.eReach + 80, q => { if (S.hit.has(q)) return; const nx = q.x - u.x, ny = q.y - u.y, w0 = S.was.get(q) || [nx, ny]; S.was.set(q, [nx, ny]);
         for (let i = 0; i < n; i++) { const m = (i + 1) / n, dx = w0[0] + (nx - w0[0]) * m, dy = w0[1] + (ny - w0[1]) * m, d = Math.hypot(dx, dy); if (d > K.eReach + q.r) continue;
           const pad = d > q.r ? Math.asin(q.r / d) : Math.PI, f = from + S.dir * slice * i; let rel = wrap((Math.atan2(dy, dx) - f) * S.dir); if (rel > slice + pad && rel < TAU - pad) continue; if (rel > Math.PI) rel -= TAU;
-          const at = f + S.dir * Math.min(slice, Math.max(0, rel - pad)), out = K.eOut * Math.PI / 180, c = Math.cos(at), s = Math.sin(at), kx = -s * S.dir * Math.cos(out) + c * Math.sin(out), ky = c * S.dir * Math.cos(out) + s * Math.sin(out);
+          const at = Math.atan2(dy, dx), out = K.eOut * Math.PI / 180, c = Math.cos(at), s = Math.sin(at), kx = -s * S.dir * Math.cos(out) + c * Math.sin(out), ky = c * S.dir * Math.cos(out) + s * Math.sin(out);
           S.hit.add(q); damage(u, q, dm(u, 'e'), { spell: 1 }); if (!q.dead) shove(q, kx, ky, K.eKnock, { v: K.eKnockV, on: (t, kn) => snare(u, t, kn), done: (t, kn) => stuck(u, t, kn) }); show(u, 'servoehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q }); return; } });
       if (S.t >= S.d - 1e-9) { u.eEnd = w.t; if (!CL) u.eLog = [...S.hit].map(q => q.id); u.sweep = null; } }
     return {
