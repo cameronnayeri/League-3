@@ -28,6 +28,8 @@ body{background:var(--soft)}
 #ed-panel{grid-column:3;grid-row:2/4;display:flex;flex-direction:column;min-height:0;background:var(--bg);border-left:1px solid var(--line)}
 .ed-sb{flex:none;display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;background:var(--tool);color:#fff;font-size:13px;font-weight:800}.ed-sb span{margin-left:auto;font-weight:600;opacity:.85}
 .ed-sec{flex:none;display:grid;gap:4px;padding:6px 10px 8px}
+#ed-name{flex:none;width:150px;height:30px;padding:0 8px;border:1px solid var(--line);font:inherit;font-size:13px;background:var(--bg);color:inherit}#ed-name:focus{outline:2px solid #000;outline-offset:-1px}
+.ed-lib{display:flex;align-items:center;gap:6px;min-height:28px}.ed-lib .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.ed-lib.on .nm{font-weight:700}.ed-lib small{color:var(--mut);font-size:11px;flex:none}
 .ed-sec p{font-size:13px;line-height:17px;color:var(--mut)}
 .ed-sec .btn{height:28px;padding:0 9px;font-size:13px}
 .ed-acts{display:flex;flex-wrap:wrap;gap:2px}
@@ -58,6 +60,10 @@ body{background:var(--soft)}
     <button class="btn" id="ed-fit" title="Fit the map in view (F)">Fit</button>
     <button class="btn" id="ed-preview" title="Show what the game makes from the drawing (W)">Preview</button>
     <span class="ed-sp"></span>
+    <input id="ed-name" maxlength="32" placeholder="Map name" aria-label="Map name" autocomplete="off">
+    <button class="btn" id="ed-save" title="Save this map in this browser, to pick it in a lobby (Ctrl S)">Save</button>
+    <button class="btn" id="ed-saveas" title="Save a copy under this name">Save as new</button>
+    <span class="ed-div"></span>
     <button class="btn" id="ed-export" title="Save the map as a .json file">Export</button>
     <button class="btn" id="ed-import" title="Open a .json map file">Import</button>
     <button class="btn" id="ed-copy" title="Copy the map settings to paste in the game">Copy settings</button>
@@ -72,6 +78,8 @@ body{background:var(--soft)}
     <div class="ed-sec" id="ed-sel"></div>
     <div class="ed-sb">Layers<span id="ed-count"></span></div>
     <div id="ed-layers"></div>
+    <div class="ed-sb">Saved maps<span id="ed-libcount"></span></div>
+    <div class="ed-sec" id="ed-lib"></div>
     <div class="ed-sb">Map</div>
     <div class="ed-sec" id="ed-map"></div>
   </aside>
@@ -227,7 +235,7 @@ function changed(struct) {
   selPanel(); schedule();
   $('ed-undo').disabled = !past.length; $('ed-redo').disabled = !future.length;
 }
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(doc)); localStorage.setItem(VIEWSTORE, JSON.stringify({ V, turn: doc.turn, hidden: [...hidden], tool, kind, opt })); } catch (e) {} };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(doc)); localStorage.setItem(VIEWSTORE, JSON.stringify({ V, turn: doc.turn, hidden: [...hidden], tool, kind, opt, cur })); } catch (e) {} };
 const schedule = () => { clearTimeout(checkT); checkT = setTimeout(() => { if (drag) return schedule(); check(); }, 350); };
 /* the playable check: what the game makes of the drawing, with its plain notes. makeMap runs in a worker, so a big map never stops the drawing */
 let worker = null, wBusy = false, wWant = false, wFail = false;
@@ -901,7 +909,7 @@ function trace(src) {
   dot(m.camps, 'camp', t => ({ type: t.type, r: Math.round(t.r || CAMP_R[t.type]) }));
   return Object.assign(fresh(), { symmetry: src.symmetry === 'rotate' ? 'rotate' : 'mirror', turn: src.turn || 0, lane: src.lane || 750, midLane: src.midLane || 650, seed: src.seed || 7, shapes: out });
 }
-function start(d, what) { if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; changed(true); mapPanel(); fit(); say(what); }
+function start(d, what, as) { cur = as || { id: null, name: '' }; $('ed-name').value = cur.name; libList(); if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; changed(true); mapPanel(); fit(); say(what); }
 $('ed-example').onclick = () => { if (!window.MAPS || !MAPS.drawn) return say('The example drawn map is not in maps.js yet.'); start(copy(MAPS.drawn), 'Started from the example map.'); };
 $('ed-blank').onclick = () => start(blank(), 'Started from a blank outline. Draw lanes, bases, towers and streets on it.');
 $('ed-trace').onclick = () => { if (!window.makeMap || !window.MAPS) return say('The map generator did not load.'); try { start(trace(MAPS.city), 'Traced the City map into shapes. Each pair through the symmetry is one shape now.'); } catch (e) { say('Could not trace the map: ' + e.message); } };
@@ -934,6 +942,28 @@ $('ed-use').onclick = () => {
   catch (e) { say('Could not hand it to the game here.'); } };
 $('ed-undo').onclick = undo; $('ed-redo').onclick = redo; $('ed-fit').onclick = fit; $('ed-preview').onclick = togglePreview;
 
+/* ---------- saved maps: localStorage['moba-maps'] = [{ id, name, doc, at }], newest first, read by the game's lobby and Settings ---------- */
+const LIB = 'moba-maps';
+const lib = () => { try { const a = JSON.parse(localStorage.getItem(LIB) || '[]'); return Array.isArray(a) ? a.filter(q => q && q.id && q.doc) : []; } catch (e) { return []; } };
+const putLib = a => { try { localStorage.setItem(LIB, JSON.stringify(a)); return true; } catch (e) { say('This browser has no room left for saved maps. Delete one or Export it as a file.'); return false; } };
+function saveMap(asNew) {
+  const name = $('ed-name').value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 32) || 'Untitled map', a = lib(), id = !asNew && cur.id && a.some(q => q.id === cur.id) ? cur.id : 'm' + Date.now().toString(36);
+  if (!putLib([{ id, name, doc: forGame(), at: Date.now() }, ...a.filter(q => q.id !== id)])) return;
+  cur = { id, name }; $('ed-name').value = name; save(); libList(); say('Saved "' + name + '". Pick it under Map in a lobby, or under Settings, Map.' + (notes.length ? ' Still to fix: ' + notes[0] : ''));
+}
+function libList() {
+  const a = lib(), box = $('ed-lib'); $('ed-libcount').textContent = a.length || '';
+  box.replaceChildren(...(a.length ? a.map(q => h('div', { cls: 'ed-lib' + (q.id === cur.id ? ' on' : '') }, h('span', { cls: 'nm', title: q.name }, q.name), h('small', null, new Date(q.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
+    h('button', { cls: 'btn', onclick: () => { start(copy(q.doc), 'Opened "' + q.name + '".', { id: q.id, name: q.name }); save(); } }, 'Open'),
+    h('button', { cls: 'btn', onclick: () => { if (!confirm('Delete the saved map "' + q.name + '"? This cannot be undone.')) return; putLib(lib().filter(z => z.id !== q.id)); if (cur.id === q.id) cur = { id: null, name: cur.name }; libList(); say('Deleted "' + q.name + '".'); } }, 'Delete')))
+    : [h('p', null, 'Name the map above and press Save. Saved maps show up under Map in a lobby.')]));
+}
+let cur = { id: null, name: '' };
+$('ed-save').onclick = () => saveMap(false); $('ed-saveas').onclick = () => saveMap(true);
+$('ed-name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveMap(false); e.target.blur(); } };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveMap(false); } }, true);
+addEventListener('storage', e => { if (e.key === LIB) libList(); });
+
 /* ---------- start ---------- */
 $('ed-tools').append(...TOOLS.flatMap(([t, k, name, icon], i) => [h('button', { cls: 'ed-t', title: name + ' (' + k + ')', innerHTML: `<svg viewBox="0 0 20 20">${icon}</svg><i>${k}</i>`, onclick: () => setTool(t) }), i === 1 || i === 4 || i === 8 ? h('div', { cls: 'ed-gap' }) : null]).filter(Boolean));
 for (const b of $('ed-tools').children) if (b.title) b.dataset.t = TOOLS.find(t => b.title.startsWith(t[2] + ' ('))[0];
@@ -943,6 +973,7 @@ try { view = JSON.parse(localStorage.getItem(VIEWSTORE)); } catch (e) {}
 doc = tidy(saved && saved.draw ? saved : window.MAPS && MAPS.drawn ? copy(MAPS.drawn) : blank()); settle(); turnAgain();
 if (view) { if (view.opt) { Object.assign(opt, view.opt, { width: { ...opt.width, ...view.opt.width }, campR: { ...opt.campR, ...view.opt.campR } }); } if (Array.isArray(view.hidden)) hidden = new Set(view.hidden.filter(id => byId.has(id))); if (PICK.includes(view.kind)) kind = view.kind; }
 $('ed-preview').classList.toggle('on', opt.preview);
+if (view && view.cur && view.cur.id !== undefined) { cur = { id: view.cur.id || null, name: String(view.cur.name || '') }; $('ed-name').value = cur.name; } libList();
 if (!window.MAPS || !MAPS.drawn) $('ed-example').title = 'The example drawn map is not in maps.js yet';
 resize();
 if (view && view.V && view.turn === doc.turn) V = view.V; else fit();
