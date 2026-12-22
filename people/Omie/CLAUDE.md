@@ -63,6 +63,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Servo's older tests know W's and E's new timings and E's new reach. All tests pass again
 - 2026-12-22: Beebo has one real basic attack: his bat hits in the same step as the rules' damage, with a wood sound and a small cream and red burst. His arm no longer shakes, he carries the bat clear of his helmet and struts. Only in the Workshop, Beebo, Play him yourself. New for unfinished champions: `dev: 1` in champs.js keeps one out of the menu, bots and matches. Any champion can have a body moved by public/human.js with `look: { human: '<name>' }`. Sounds: `npm run sfx beebo`
 - 2026-12-22: Servo reaches further while he drives away from the enemy he is shooting: up to 125 more, only for that enemy, and he loses it by driving back in. His arm slides out with it and a thin cyan arc shows how far he reaches. Everything that asks whether somebody can be hit uses rangeTo() in engine.js now, the same as before for all others. In the Workshop: off, only the target, or a cone
 - 2026-12-22: Servo cleaned up: Omie's settings are the real ones now (W winds up 0.25 s and draws for 0.41 s, E reaches 450, winds up 0.19 s), warm ceramic, the hot metal W and the Hybrid R stay, every look that was not picked is gone. What they taught is in people/Omie/designs/servo.md
