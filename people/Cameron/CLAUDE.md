@@ -22,7 +22,7 @@ The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
-Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade and comb, not in the game yet.
+Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, then real moves, effects and sounds.
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
@@ -74,6 +74,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
+- His kit is the `ike` block in `public/champs.js`. Network fields: `chm` (charmed), `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikB` (riding). His bike and katana are plain shapes in `SHAPES` in world.js, drawn by `public/fx/ike.js`; the bike rolling on alone is the shot `ikebike`. Pictures are `ike.*` in make.py.
+
 - `people/Cameron/ike/`: `props.py` makes `ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`, kept next to it. `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
 - The raw files are on nobody's GitHub. To build him again, put `ike.fbx` and `props.fbx` (Tripo exports, with their `.fbm` folders) in `people/Cameron/art/ike/`.
 
@@ -92,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Ike is playable, a first pass with his existing moves and plain effects. Passive Sized up: three basic attacks mark an enemy champion (three pips under them, red when ready), his Q or an E katana attack pops it for bonus damage. Q Switchblade: hold to charge (slowed, a line shows the dash), let go to dash and stab the first enemy; a longer charge dashes further and hits harder, and it lets go by itself. W Comb over: charms enemy champions near him who face him (Cassiopeia's R); charmed champions walk toward him. E Katana: speed or a short dash (E style in Numbers, 1 or 2), then three faster, longer, harder katana attacks. R Joyride: rides his bike toward the cursor (click or cursor steers), R again bails; at the end he jumps off to the side and the bike rolls on and explodes, and riding into an enemy champion blows it up there. He walks with his swagger, arms toned down (`calm` in his look, `play()` in gfx.js). New in the engine: charm (`charm()` for kits, `u.charm`, cleansable, Charmed champions walk at under All champions), a kit can charge while a key is held (`hold`, released on key up in game.js). Plain bike and katana shapes in world.js, drawn by fx/ike.js. Ability pictures from make.py (Fluent Emoji) and a menu picture. No sounds yet. `test/ike.js` checks the kit
 - 2026-12-22: `npm run move` makes moves from words with HY-Motion on fal.ai (`tools/move.js`). Each person needs their own fal key in `.env`. The automatic push now also stops fal keys
 - 2026-12-22: Snorkel's E has its own move, from Cameron's text to motion clip: the recoil throws her back with her legs swept up in front, both hands on the pistol, and she lands in a crouch as the slide ends. Distance, damage and cooldown are the same
 - 2026-12-22: All smog on the map gets the vents' look: the see-through solid puffs over the soft cloud are on for the regular smog patches too, at the same .45 (Effects, Smog: Solid puffs in the smog; `puffB` in gfx.js)

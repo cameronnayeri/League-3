@@ -130,6 +130,11 @@ PLAIN = {
     'nue.w': ('#ffc2a8', '#a1221a', [('😡', 52, 66, 92, 0, 0), ('📢', 96, 52, 58, -15, 1), ('🩸', 26, 30, 36, 0, 0)]),
     'nue.e': ('#f6f1c8', '#4f6e2a', [('🐍', 64, 64, 112, 0, 0)]),
     'nue.r': ('#c9d2ff', '#2c2366', [('⛈️', 64, 52, 108, 0, 0), ('⚡', 92, 94, 52, -10, 0)]),
+    'ike.passive': ('#ffd9c2', '#6a1a2a', [('🎯', 58, 62, 100, 0, 0), ('🔪', 96, 92, 54, -30, 0)]),
+    'ike.q': ('#ffe2b0', '#7a3a12', [('🔪', 64, 64, 110, -40, 0), ('💨', 26, 92, 50, 0, 1)]),
+    'ike.w': ('#ffd0e6', '#8a1650', [('🪮', 60, 66, 108, -25, 0), ('💖', 98, 34, 48, 15, 0)]),
+    'ike.e': ('#d8eeff', '#1c3a6a', [('🗡️', 66, 62, 112, 0, 0), ('💨', 28, 96, 46, 0, 1)]),
+    'ike.r': ('#ffd6a0', '#7a2410', [('🏍️', 60, 70, 108, 0, 0), ('💥', 98, 34, 52, 0, 0)]),
 }
 
 
@@ -245,7 +250,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png
