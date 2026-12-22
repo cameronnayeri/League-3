@@ -1,11 +1,11 @@
 {
  "name": "roamer",
  "file": "roamer.glb",
- "tris": 1060,
- "trisBefore": 1060,
+ "tris": 3815,
+ "trisBefore": 3815,
  "tex": 1024,
  "height": 200,
- "bones": 66,
+ "bones": 95,
  "clips": [
   "attack",
   "idle",
