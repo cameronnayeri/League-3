@@ -104,8 +104,6 @@ run(.3);
     'switching: the old one lets go and the new one is acquired at once'
   );
 
-  ok(!(s.lock.u === A) && [s.lock].length === 1, 'never two active locks');
-
   for (let i = 0; i < 5; i++) {
     me.order = { k: 'attack', t: B };
     run(dt);
@@ -136,13 +134,11 @@ run(.3);
   run(.3);
   units = [me, B];
   run(dt);
-  const before = JSON.stringify(st());
+  const { x, y } = st().ghost;
   A.x = 2000;
   run(dt);
-  ok(
-    !st().lock && JSON.stringify(st().ghost.u) === JSON.stringify(A),
-    'and it never follows where a hidden enemy goes'
-  );
+  const g = st().ghost;
+  ok(!st().lock && g.x === x && g.y === y && x < 2000, 'and it never follows where a hidden enemy goes');
 }
 
 fresh();

@@ -38,8 +38,6 @@ const cylY = (bone, at, r, h, c, n = 10, o = {}) => ({
   ...o
 });
 
-const box = (bone, at, size, c, o = {}) => ({ bone, s: 'box', at, size, c, ...o });
-
 /* ---------- the model. Shapes ---------- */
 // i2, s: the sections inside the arm, worn ivory and bare steel
 const C2 = { h: '#e6a940', h2: '#c58a33', i: '#eee0c4', g: '#47484f', g2: '#303137', m: '#222327', d: '#17171b', i2: '#cfc7b4', s: '#aeb4bd' };
@@ -1921,6 +1919,6 @@ function out(a, q, r, dbg, dt) {
   return { hd: a.hd, bones, rig: r, dbg };
 }
 
-const SA = (root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant });
+root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant };
 root.ServoRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1517,7 +1517,6 @@ class Human {
     const P = this.P;
     if (!D) return;
     const Q = {};
-    const X = {};
     for (const n of this.driven) {
       const b = bones[n.name];
       if (!b) continue;

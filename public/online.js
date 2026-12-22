@@ -2,7 +2,7 @@
 /* Playing against a server. Your own champion runs here the moment you press a key, and is then checked against
    the server's answer for that same moment. Everyone else is drawn a few hundredths of a second in the past, so they move smoothly. */
 (root => {
-const { TICK, clamp, CHAMPS, MINION, MONSTER } = Moba;
+const { TICK, clamp, MINION, MONSTER } = Moba;
 const { C, P, Reader, blank, idx, S } = Net;
 const c = idx(C);
 const p = idx(P);

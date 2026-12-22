@@ -17,7 +17,7 @@ let g = top2;
 const mini = $('map');
 const mg = mini.getContext('2d');
 
-const C = { bg: '#000', fg: '#f4f4f4', mut: '#9a9a9a', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', grn: '#35c463', street: '#7b8098', alley: '#565b72', square: '#7f849c', base: '#8c91aa', rail: '#6f6a70', wall: '#272a3a', smog: '#9aa2d0' };
+const C = { fg: '#f4f4f4', mut: '#9a9a9a', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', grn: '#35c463', street: '#7b8098', alley: '#565b72', square: '#7f849c', base: '#8c91aa', rail: '#6f6a70', wall: '#272a3a', smog: '#9aa2d0' };
 const W3 = World3D($('world'));
 const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 
@@ -45,17 +45,14 @@ let o = {
   champ: Moba.ROSTER[0],
   spells: ['blink', 'rush'],
   map: 'city',
-  brush: 4,
   custom: null,
   vol: 50,
   sens: 100,
   range: false,
   circles: false,
-  bars: true,
   hold: true,
   fps: true,
   follow: false,
-  tools: true,
   tune: {}
 };
 

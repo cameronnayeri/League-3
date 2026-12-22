@@ -105,7 +105,7 @@ const Snd = (() => {
       }
     ]
   };
-  /* recorded sounds: name: [files, loudness, reverb, speed]. A number N is assets/sfx/punchN.wav, a word is assets/sfx/word.wav, and 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
+  /* recorded sounds: name: [files, loudness, reverb, speed]. 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
   const REC = {glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
  dodge:[['clobber/dodge1','clobber/dodge2'],0.6,0.12,1],grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],slam:[['clobber/slam1','clobber/slam2'],0.8,0.12,1],leap:[['clobber/warp1','clobber/warp2','clobber/warp3'],0.65,0.08,1],windup:[['clobber/windup'],0.35,0.04,1],
@@ -157,12 +157,9 @@ const Snd = (() => {
       const out = [];
       for (const i of fs) {
         try {
-          const [pk, nm] = String(i).split('/');
-          if (nm && !(raw[i] ??= (await pack(c, pk))[nm])) continue;
-          raw[i] ??= await fetch(`assets/sfx/${typeof i === 'number' ? 'punch' + i : i}.wav`)
-            .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
-            .then(a => c.decodeAudioData(a));
-          const b = raw[i];
+          const [pk, nm] = i.split('/');
+          const b = (raw[i] ??= (await pack(c, pk))[nm]);
+          if (!b) continue;
           const x = b.getChannelData(0);
           const y = c.createBuffer(1, x.length, b.sampleRate);
           const z = y.getChannelData(0);
@@ -327,8 +324,6 @@ const Snd = (() => {
     play,
     hum,
     bake,
-    BK,
-    names: [...Object.keys(S), ...Object.keys(REC)],
     set vol(v) {
       vol = v;
     },

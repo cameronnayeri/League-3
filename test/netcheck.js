@@ -123,8 +123,7 @@ const { srv, player, server, started } = online();
   );
   ok(
     'damage arrives on both sides',
-    (cnt(A, 'S', 'num') > 3 && b.me.hp < hp0 && b.me.hp === (a.w.units.find(u => u.name === 'Friend') || b.me).hp) ||
-      b.me.hp < hp0,
+    b.me.hp < hp0 && cnt(A, 'S', 'num') > 3, // they lose health, and I see the numbers
     'hp',
     hp0.toFixed(0),
     '->',
@@ -163,13 +162,13 @@ const { srv, player, server, started } = online();
   await wait(500);
   ok('nonsense is ignored', a.me.gold > 0 && a.w.t > t1 && a.me.key === 'eon');
   // drop out and come back
-  const oldEv = B.M;
   B.L.close();
   await wait(500);
   ok('others see a player drop', A.lobby.all.find(p => p.name === 'Friend').here === false);
 
-  const rec = a.w.t;
-  ok('match keeps going', a.w.t > 0);
+  const left = a.w.t;
+  await wait(300);
+  ok('match keeps going without them', a.w.t > left);
   A.L.send({ k: 'stop' });
   await wait(300);
   ok('host can end it', A.lobby.on === false);

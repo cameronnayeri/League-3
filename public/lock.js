@@ -268,7 +268,7 @@ function reticle(pen, l, e, p, out) {
 /* for tests and the champions page */
 const state = () => ({
   lock: L && { u: L.u, k: L.k, p: L.p, sub: L.sub, s: L.s },
-  ghost: R && { u: R.u, t: R.t, d: R.d },
+  ghost: R && { u: R.u, t: R.t, d: R.d, x: R.seen.x, y: R.seen.y },
   arc: X && { ...X }
 });
 
