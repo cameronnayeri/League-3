@@ -228,7 +228,7 @@ window.Show = c => {
       kit.btn('Back to the usual numbers', () => { for (const k of Vfx.RSET) Vfx.setR(k, null); ServoAnim.ANIM.rOpen = ANIM0.rOpen; c.ask({ k: 'tune', set: Object.fromEntries(T.map(t => [t.id, null])) }); drawServo(); }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('R: ')).map(n => kit.btn(n, () => run(n)))]; }
   /* the new look for R, one shot standing still (fx/servo-ray.js). Only a picture: nobody is hurt and the match does not use it */
   function study() { const S = ServoRay.STUDY, set = (k, n) => seg([[1, n + ' on'], [0, 'off']], () => S[k] ? 1 : 0, v => { S[k] = !!v; }), num = (k, n, a, b, st) => kit.dial(n, a, b, st, k === 'seed' ? '' : ' x', () => S.look[k], v => { S.look[k] = v; }, () => ServoRay.LOOK0[k]);
-    return [el('h3', '', 'R, new look (study)'), el('p', '', 'One shot at its strongest, standing still. The match does not use it yet.'), seg([[1, 'Show it'], [0, 'Hide it']], () => S.on ? 1 : 0, v => { S.on = !!v; S.id = me().id; }),
+    return [el('h3', '', 'R, new look (study)'), el('p', '', 'One shot at its strongest, standing still. The match does not use it yet.'), seg([[1, 'Show it'], [0, 'Hide it']], () => S.on ? 1 : 0, v => { S.on = !!v; }),
       seg([[0, 'Right'], [35, 'Up right'], [90, 'Up'], [180, 'Left'], [215, 'Down left'], [270, 'Down']], () => S.deg, v => { S.deg = v; }), set('bloom', 'Bloom'), set('light', 'Light on the street'), set('real', 'What really hurts'), set('bare', 'Dark background'),
       num('core', 'Core width', .3, 2, .05), num('body', 'Beam width', .6, 2, .05), num('shards', 'Shards, how strong', 0, 1.8, .05), num('long', 'Shards, how long', .4, 1.8, .05), num('torn', 'Torn edges', 0, 2, .05), num('dark', 'Dark shapes', 0, 1.5, .05), num('bloom', 'Bloom strength', 0, 2.5, .05), num('seed', 'Seed', 1, 40, 1),
       kit.btn('Back to the usual look', () => { Object.assign(S.look, ServoRay.LOOK0); drawServo(); })]; }
@@ -325,7 +325,7 @@ window.Show = c => {
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
   return { mark, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
-    tickScript(); drilling(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
+    ServoRay.STUDY.id = c.me.id; tickScript(); drilling(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;

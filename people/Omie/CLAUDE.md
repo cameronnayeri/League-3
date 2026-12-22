@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: The button Show it for the new look of Servo's R works now
 - 2026-12-22: A new look for Servo's R to judge in the Workshop, R, new look (study): one drawn shot standing still, exactly as wide as what hurts. The match still shows the old one. New for every champion: drawn shapes with crisp edges and real darks (public/strips.js, VX.drawing in vfx.js), in the same pass and glow as before
 - 2026-12-22: Servo's R is new, Convergence: 6 s of lasers that go on through everyone on the line, 850 far, while he drives and does everything else. His barrel opens. Three looks and two colours to compare in the Workshop, under R
 - 2026-12-22: Servo's Q uses nothing up any more: the emitters stay lit, his attack speed stays, the shot hits harder for each one lit and lights one more. Early to ramp up faster, or late for the most damage
