@@ -13,10 +13,10 @@ const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v
 
 /* ---------- the look of the city, kept in this browser ---------- */
 /* time of day, picked by each player for themselves (Settings, or N in a match). Day is warm late afternoon light like Cameron's overpass picture: haze is the fog and sky, light multiplies everything */
-const MOODS = { Day: { time: 0, tint: 0, fog: .32, sat: 1, lamps: .45, smog: .9, haze: '#d4ccc4', light: '#fffaf6' }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1 } };
-const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...MOODS.Day, ...(kept.mood && Object.values(MOODS).some(q => q.time === kept.mood.time) ? kept.mood : {}) }, cut: kept.cutaway !== false }; /* an old saved mood (Dusk, Evening) starts as Day */
+const MOODS = { Day: { time: 0, tint: 0, fog: .2, sat: 1.02, lamps: .8, pools: 0, smog: .9, haze: '#cdd9e4', light: '#f8faff', zenith: '#6fa3d6', veil: '#22304a', veilA: .8 }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1, zenith: '#141a33' } };
+const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...((kept.mood && Object.values(MOODS).find(q => q.time === kept.mood.time)) || MOODS.Day) }, cut: kept.cutaway !== false }; /* only which mood was picked is kept: its colors always come fresh from MOODS */ /* an old saved mood (Dusk, Evening) starts as Day */
 const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut }); } catch {} };
-const setMood = n => { const m = look.mood; delete m.haze; delete m.light; Object.assign(m, MOODS[n]); keep(); }, moodName = () => (Object.entries(MOODS).find(([, q]) => q.time === look.mood.time) || ['Day'])[0];
+const setMood = n => { const m = look.mood; for (const k of ['haze', 'light', 'zenith', 'pools', 'veil', 'veilA']) delete m[k]; Object.assign(m, MOODS[n]); keep(); }, moodName = () => (Object.entries(MOODS).find(([, q]) => q.time === look.mood.time) || ['Day'])[0];
 
 /* ---------- pictures for the ground ---------- */
 const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0'); return '#' + h + h + h; }, off = Array.from({ length: 4 }, () => Math.floor(r() * 8)), tone = Array.from({ length: 64 }, () => .86 + r() * .12);

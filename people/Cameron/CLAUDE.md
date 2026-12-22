@@ -84,6 +84,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: Lighting overhaul, same cost to draw. Day: clear pale blue haze instead of beige (less yellow), a sky gradient from blue overhead down to the haze (`zenith` in a mood, `skyOf()` in gfx.js, made again only when the colors change), street light pools on the ground off by day (`pools` in a mood, a new `mPool` uniform; lamp heads stay), the fog of war is a cool blue haze by day instead of black (`veil`, `veilA`), and the light on champions follows the time of day (sun and sky light weaker and bluer at night). A saved mood now only remembers which one was picked, its colors always come fresh from MOODS
 - 2026-12-21: The ground is completely flat now: one color for each kind of ground (road, sidewalk, square, quay), with no speckle and no drift between districts (`tone()` in city.js). Road lines, crosswalks, stop bars, tactile strips and curbs are a little brighter than before
 - 2026-12-21: The ground (streets, sidewalks, plazas) has no grain texture any more, just flat color, in the game and the lab
 - 2026-12-21: Jungle camps and bosses throw no coins to catch any more. Their gold is split evenly by the whole team that killed them, wherever they are, and flies to each player like a last hit (three coins for buffs and bosses). The gold sliders under Jungle are the team's total now: Dragon 200, Baron 560. Minion coins are unchanged.
