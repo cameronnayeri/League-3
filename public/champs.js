@@ -388,7 +388,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       r(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; show(u, 'ikemount', { v: 'none' }); u.swing = { x: c.x, y: c.y };
         cast(u, a, K.rWind, () => { u.ikB = 1; u.dash = { go: () => ride(u), dx: u.fx, dy: u.fy, left: K.rLen, v: K.rFast }; }); } }; },
   snd: { swing: 'iattack', hit: 'ihit' }, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
-  look: { attack: ['box', 'kick'], armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikB > 0 ? 'ride' : null, /* on the bike he sits in the ride move */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
+  look: { attack: ['box', 'kick'], armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikB > 0 ? 'ride' : u.ikQ > 0 ? 'sneak' : null, /* riding, or creeping while Q charges */ /* on the bike he sits in the ride move */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

@@ -17,10 +17,11 @@ MOVES = {
   'katana1': dict(take='katana_slashes', plan=[(0, 1), (.2, 11), (.3, 26), (.37, 32), (.42, 35), (.6, 44), (.85, 58)], hit=.37),      # turns away with the blade up, cuts across
   'katana2': dict(take='katana_rtl', plan=[(0, 1), (.25, 22), (.42, 40), (.65, 52), (.95, 85), (1.15, 110)], hit=.39),   # winds up behind him, cuts right to left
   'dash': dict(take='dash', plan=[(0, 1), (.05, 5), (.22, 17), (.27, 23), (.4, 30), (.65, 52), (.8, 58)], hit=.27),                # E: dives ahead, lands in a crouch with a hand down, stands
+  'sneak': dict(take='q', plan=[(0, 1), (.63, 19)], mirror=1),                                                         # Q charging: the creep before the lunge, on repeat
   'ride': dict(take='motorcycle', plan=[(0, 1), (1.6, 20)]),                                                             # sitting on the bike, holding the bars
 }
 EVENTS = {n: m['hit'] for n, m in MOVES.items() if 'hit' in m}
-CLIPS = {n: {'from': n, **({'loop': .3} if n == 'ride' else {})} for n in MOVES}
+CLIPS = {n: {'from': n, **({'loop': .3} if n in ('ride', 'sneak') else {})} for n in MOVES}
 OPEN = ['q_stab']                                                                      # the switchblade is open in these
 SWAP = lambda b: b[:-1] + {'L': 'R', 'R': 'L'}[b[-1]] if b[-1] in 'LR' else b
 

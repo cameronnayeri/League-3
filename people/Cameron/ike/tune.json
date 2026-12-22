@@ -5,9 +5,9 @@
  "colour": 1.05,
  "speed": 287,
  "shape": {
-  "head": 1.22,
-  "legs": 0.88,
-  "arms": 0.87
+  "head": 1.0,
+  "legs": 0.93,
+  "arms": 0.85
  },
  "props": {
   "knife": {
