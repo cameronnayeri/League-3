@@ -315,19 +315,47 @@ window.Show = c => {
   const models = el('div', 'layers'); let shown = { key: '', clip: '' };
   function drawModels() {
     const all = c.W3 ? c.W3.models() : [], info = all.find(m => m.name === shown.key);
-    const put = () => { const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
-    models.replaceChildren(pickFrom([['', 'None'], ...all.map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
+    const put = () => { N.on = 0; drawNew(); const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
+    models.replaceChildren(pickFrom([['', 'None'], ...all.filter(m => !m.of).map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
     if (!info) return;
     if ((info.clips || []).length) models.append(el('p', 'mut', 'Moves'), pickFrom(info.clips.map(k => [k, k]), () => shown.clip, v => { shown.clip = v; put(); }));
     models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
   }
+  /* ---------- a new character, before the rules know about them: every look from the tune file, faces, eyes, size, the tests of the rig, and where to look from. Which one it is, the name and the faces come from the model's .json (title, of, look) ---------- */
+  const newBox = el('div', 'layers'), EYES = [['open', 'Open', 0, 1.3, .01, 1], ['size', 'Size', .4, 2, .01, 1], ['width', 'Width', .4, 2, .01, 1], ['height', 'Height', .4, 2, .01, 1], ['turn', 'Angle, outer end up', -45, 45, 1, 0], ['apart', 'Further apart', -5, 6, .1, 0], ['up', 'Higher', -5, 5, .1, 0]];
+  const N = { on: 0, look: 'c', face: '', eyes: {}, side: '', clip: 'idle', at: null, pct: 0, turn: 0, view: 'match', line: '' }, NLOOK = [1, 1, 1, 1];
+  const VIEWS = { match: ['As in a match'], front: ['Front', 0, .04], three: ['Three quarter', .62, .22], side: ['Side', Math.PI / 2, .04], rear: ['Rear', Math.PI, .04], top: ['Top', 0, 1.5], camera: ['Match angle, close', 0, 56 * Math.PI / 180] };
+  const newOnes = () => c.W3 ? c.W3.models().filter(m => m.of) : [], newOne = l => newOnes().find(m => m.look === (l || N.look));
+  const newAt = () => [street.x + 60, street.y - 60];
+  /* you and the dummy step aside, so nobody stands in the picture */
+  const aside = () => { const [x, y] = newAt(); put(c.me, x - 420, y + 40); put(dummy, x + 520, y + 260); dummy.post = { x: dummy.x, y: dummy.y }; Object.assign(c.me, { order: null, path: null }); };
+  let standing = [];
+  function placeNew() { const info = newOne(); if (!info || !N.on) return; const [x, y] = newAt(), eyes = { ...info.faces[N.face], ...N.eyes }, g = (l, dx) => ({ key: newOne(l).name, x: x + dx, y, face: Math.PI + N.turn * Math.PI / 180, scale: (N.pct || info.height / 1.9) * 1.9 / info.height, clip: N.clip, at: N.at, eyes });
+    c.W3.guest(standing = N.line === 'looks' ? [g('a', -115), g('b', 0), g('c', 115)] : N.line === 'faces' ? Object.keys(info.faces).map((f, i, a) => ({ ...g(N.look, (i - (a.length - 1) / 2) * 105), eyes: { ...info.faces[f], ...N.eyes } })) : [g(N.look, 0)]);
+    for (const m of newOnes()) { const a = c.W3.model(m.name); if (a) for (const u of a.looks) u.pLook.value.set(...NLOOK); else setTimeout(placeNew, 200); } }
+  /* Servo on one side and Eon on the other, everybody facing the camera */
+  function beside() { hand(true); N.line = 'beside'; if (c.me.key !== 'servo') { S.key = 'servo'; c.ask({ k: 'pt', a: 'champ', key: 'servo' }); ready(); drawLayers(); drawServo(); } for (const d of extra) c.w.leave(d.u); extra = []; const [x, y] = newAt(); put(c.me, x - 190, y); Object.assign(c.me, { order: null, path: null, fx: 0, fy: -1 }); put(dummy, x + 170, y); Object.assign(dummy, { fx: 0, fy: -1 }); dummy.post = { x: dummy.x, y: dummy.y }; }
+  function drawNew() { const info = newOne(), set = (k, again) => v => { N[k] = v; placeNew(); if (again) drawNew(); }; newBox.replaceChildren(); if (!info) return; newBox.append(el('h3', '', info.title), pickFrom([[1, 'Show'], [0, 'Hide']], () => N.on, v => { N.on = +v; if (N.on) { shown = { key: '', clip: '' }; hand(true); aside(); } else c.W3.guest(standing = null); drawNew(); drawModels(); placeNew(); })); if (!N.on) return;
+    const E = () => N.side ? N.eyes[N.side] || (N.eyes[N.side] = {}) : N.eyes, clip = c.W3.model(info.name), long = clip ? (clip.clips.find(q => q.name === N.clip) || { duration: 1 }).duration : 1;
+    newBox.append(pickFrom(newOnes().sort((a, b) => a.look < b.look ? -1 : 1).map(m => [m.look, 'Look ' + m.look.toUpperCase()]), () => N.look, set('look', 1)), el('p', 'mut', info.about),
+      pickFrom([['', 'Alone'], ['looks', 'A, B and C together'], ['faces', 'Every face'], ['beside', 'Beside Servo and Eon']], () => N.line, v => { N.line = v; if (v === 'beside') beside(); else aside(); placeNew(); }),
+      el('p', 'mut', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, v => { N.view = v; }), kit.dial('Turn', -180, 180, 1, ' degrees', () => N.turn, set('turn'), () => 0),
+      kit.dial('Height, compared with Eon', 60, 120, 1, ' %', () => N.pct || Math.round(info.height / 1.9), set('pct'), () => Math.round(info.height / 1.9)),
+      el('p', 'mut', 'Face'), pickFrom(Object.keys(info.faces).map(k => [k, k]), () => N.face || Object.keys(info.faces)[0], v => { N.face = v; N.eyes = {}; placeNew(); drawNew(); }), pickFrom([['', 'Both eyes'], ['L', 'His left'], ['R', 'His right']], () => N.side, v => { N.side = v; drawNew(); }),
+      ...info.shapes.slice(1).filter(() => !N.side).map(k => kit.dial('Shape: ' + k, 0, 1, .01, '', () => ({ ...info.faces[N.face], ...N.eyes })[k] || 0, v => { N.eyes[k] = v; placeNew(); }, () => (info.faces[N.face] || {})[k] || 0)),
+      ...EYES.map(([k, n, a, b, st, d]) => kit.dial(n, a, b, st, '', () => E()[k] ?? (N.side ? d : (info.faces[N.face] || {})[k] ?? d), v => { E()[k] = v; placeNew(); }, () => N.side ? d : (info.faces[N.face] || {})[k] ?? d)),
+      kit.btn('Copy this face', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify({ ...info.faces[N.face], ...N.eyes }))), kit.btn('Put the eyes back', () => { N.eyes = {}; placeNew(); drawNew(); }),
+      el('p', 'mut', 'Moves. The ones that start with rig only test the skeleton'), pickFrom(info.clips.map(k => [k, k.replace('_', ' ')]), () => N.clip, v => { N.clip = v; N.at = null; placeNew(); drawNew(); }), kit.dial('Hold this moment', 0, +long.toFixed(2), .01, ' s', () => N.at ?? 0, set('at'), () => 0), kit.btn('Let it run', () => { N.at = null; placeNew(); drawNew(); }),
+      ...(N.look === 'a' ? [] : [el('p', 'mut', 'Shading, 1 is as made'), ...['Triangles, 0 is smooth', 'Dark corners', 'Highlights', 'Light along the edges'].map((n, i) => kit.dial(n, 0, 2, .05, ' x', () => NLOOK[i], v => { NLOOK[i] = v; placeNew(); }, () => 1))])); }
+  const newView = () => N.on && N.view !== 'match' ? VIEWS[N.view] : null, newWide = () => N.line === 'looks' || N.line === 'faces' ? 2 : N.line === 'beside' ? 2.7 : 1;
+
   /* rows made again and again must not pile up in paints */
   const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
   /* the light of the city, kept in this browser */
   const city = el('div', 'layers');
   if (c.W3) { const m = c.W3.look.mood, was = { ...m }, all = c.W3.MOODS; city.append(seg(Object.keys(all).map(k => [k, k]), () => Object.keys(all).find(k => all[k].time === m.time), k => { Object.assign(m, all[k]); c.W3.keep(); }),
     ...[['time', 'Dusk to night', 0, 1], ['tint', 'Tint', 0, 1], ['fog', 'Fog', 0, 1], ['sat', 'Colour', 0, 1.5], ['lamps', 'Lamps', 0, 2], ['smog', 'Smog', 0, 2]].map(([k, n, a, b]) => kit.dial(n, a, b, .01, '', () => m[k], v => { m[k] = v; c.W3.keep(); }, () => was[k]))); }
-  setTimeout(drawModels, 600); // the list of models arrives a moment after the page
+  (function listed() { if (c.W3 && !c.W3.models().length) return setTimeout(listed, 100); drawModels(); drawNew(); })(); // the list of models arrives a moment after the page
   /* the test bench for ground.js, only fetched when asked for */
   const bench = el('div', 'layers'); let ground = null;
   bench.append(kit.btn('Open or close the test bench', async () => {
@@ -346,6 +374,7 @@ window.Show = c => {
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
+    newBox,
     servo,
     layers,
     el('h3', '', 'Models'), models,
@@ -360,9 +389,11 @@ window.Show = c => {
   drawServo();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { mark(pen) { mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
+  return { mark(pen) { if (N.on) for (const g of standing || []) { pen.circ(g.x, g.y, 38 * g.scale, 22); pen.fill('#0a0c1c', .38); } mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
     ServoRay.STUDY.id = c.me.id; tickScript(); drilling(); readout(); if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(c.me.def.kit.eReach)); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
+    const nv = newView(); if (c.W3) c.W3.view(nv && { yaw: nv[1], pitch: nv[2], z: N.view === 'top' ? 0 : 82, dist: 1 }); document.body.classList.toggle('posing', !!nv);
+    if (nv) { const [x, y] = newAt(); return c.look(x, y, .12 * newWide() * S.far, left, low, nv[1]); }
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
       const [x, y] = c.spot();
