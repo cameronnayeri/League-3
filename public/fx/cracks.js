@@ -10,7 +10,7 @@ const { R, hex } = env, THREE = R.three, TAU = Math.PI * 2;
 const MOST = 10;                                     // blows at once, the oldest goes first
 const POOL = 0, LIP = 1, CRACK = 2, HALO = 3, ARC = 4, SHINE = 5, SLAB = 6;   // what a corner belongs to, see the shader
 /* settings only a full circle has, and what they are for a look that does not say */
-const CIRCLE = { crater: .36, rim: .92, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
+const CIRCLE = { crater: .36, rim: .97, cSlab: '#8f8998' }, of = (look, k) => look[k] ?? CIRCLE[k];
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- the shape. A corner is 13 numbers: place (3), way out to the edge (2), [distance from the blow, kind, side -1 to 1, seed], [blow x, y, when, web size] ---------- */
@@ -38,6 +38,7 @@ function web(o) {
     cracks.push(line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, w = wide(p[3]) * S.wide / 2, le = w * rand(.55, 1.45), ri = w * rand(.55, 1.45); // each side wanders by itself: that is what makes it look torn
       return [[p[0], p[1]], nx * le, ny * le, -nx * ri, -ny * ri, p[2]]; })); };
 
+  const hollow = o.look.rays > 0 ? o.size * of(S, 'crater') : 0;   // how wide the crater of a full circle is. Its cracks start at its edge, so nothing shows through while it fades
   /* 1. the rays. Those toward the front stretch out to the reach, the rest only as far as the web */
   const n = Math.round(S.rays), front = Math.max(n ? 0 : 1, Math.round(S.front)), rays = [], rings = [.16, .34, .58, .84];
   /* big, medium, small: one spine that runs all the way, two about half as thick on either side of it, then thin short ones. big is how thick, 1 for the spine */
@@ -47,19 +48,19 @@ function web(o) {
   const free = front ? o.spread : 0, gap = (TAU - 2 * free) / (n + (front ? 1 : 0)), size = o.size / 120; for (let i = 1; i <= n; i++) { const role = [0, 2, 1, 2][i % 4]; rays.push({ far: 0, big: [rand(.75, 1), rand(.36, .52), rand(.12, .2)][role], a: free + gap * (i + rand(-.28, .28)), l: o.size * [rand(.92, 1), rand(.62, .88), rand(.36, .6)][role] }); }
   for (const r of rays) { const dir = face + r.a, fr = n ? [...rings.map(f => f * o.size / r.l).filter(f => f < .96), 1] : [.1, .24, .42, .68, 1];   // with a web round the blow the rings are circles, so every ray meets them equally far out
     let bend = 0; r.at = fr.map(f => { bend += rand(-1, 1) * (r.far ? .15 * o.spread : .1); const a = dir + bend * f, l = r.l * f; return [o.x + Math.cos(a) * l, o.y + Math.sin(a) * l, l]; });
-    const thick = S.middle * r.big, taper = r.big >= .75 ? .8 : 1.25, nodes = fr;
-    crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (n ? 1 : Math.min(1, u * r.l / 42) ** .8) * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * r.big ** .5 : 0); });   // thicker where a ring meets it
+    const from = hollow * .86, thick = S.middle * r.big, taper = r.big >= .75 ? .8 : 1.25, nodes = fr.map(f => (f * r.l - from) / Math.max(1, r.l - from));
+    if (r.l > from + 8) crack([[o.x + Math.cos(dir) * from, o.y + Math.sin(dir) * from, from], ...r.at.filter(p => p[2] > from + 4)], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** taper * (n ? 1 : Math.min(1, u * r.l / 42) ** .8) * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 * r.big ** .5 : 0); });   // thicker where a ring meets it
     /* it ends in a fork, and little spurs stick out where the rings meet it */
     const end = r.at[r.at.length - 1], mid = r.at[r.at.length - 2];
     for (const s of [-1, 1]) if (Math.random() < .7 && !(r.big < .3)) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24) * (r.far ? .45 : 1); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * r.big * (1 - u)); }
-    for (const p of r.at.slice(1)) if (Math.random() < S.spurs * (r.big < .3 ? .3 : 1)) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => (3 + 5 * r.big) * (1 - u) ** 1.4); } }
+    for (const p of r.at.slice(1)) if (p[2] > hollow && Math.random() < S.spurs * (r.big < .3 ? .3 : 1)) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => (3 + 5 * r.big) * (1 - u) ** 1.4); } }
   /* a cone starts in a jagged point: every crack is sharp where it begins, and a few splinters stick out backward from there */
   if (!n) for (const [side, long, thick] of [[rand(-.25, .25), rand(20, 28), 6], [rand(.6, .95), rand(11, 17), 4], [-rand(.6, .95), rand(9, 14), 3]]) { const a = face + Math.PI + side, x = o.x + Math.cos(face) * 14, y = o.y + Math.sin(face) * 14; crack([[x, y, 0], [x + Math.cos(a) * (long + 14), y + Math.sin(a) * (long + 14), long]], u => thick * (1 - u), .5); }
   /* the rings: from ray to ray, each grows from both ends and closes in the middle. Farther out more of them are missing */
   rays.sort((a, b) => a.a - b.a);
   for (let i = 0; i < rays.length - (n ? 0 : 1); i++) for (let j = 0; j < 5; j++) { const r = rays[i]; let k0 = 1; if (n) while (k0 < 4 && rays[(i + k0) % rays.length].at.length - 1 <= j) k0++;   // past the rays that end before this ring
       const q = rays[(i + k0) % rays.length], m = Math.min(r.at.length, q.at.length); if (j >= m - (n ? 1 : 0)) continue;
-      const a = r.at[n ? j : r.at.length - m + j], b = q.at[n ? j : q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
+      const a = r.at[n ? j : r.at.length - m + j], b = q.at[n ? j : q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.min(a[2], b[2]) < hollow * 1.05 || Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
       const k = rand(.35, .65), c = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; let pull = n ? rand(-.02, .03) : rand(-.05, .09); if (n) pull += ((a[2] + b[2]) / 2 / (Math.hypot(c[0] - o.x, c[1] - o.y) || 1) - 1) * [.2, .4, .8, 1][j]; c[0] += (c[0] - o.x) * pull;   // rounder farther out
        c[1] += (c[1] - o.y) * pull;
       const thick = (7.5 - j * 1.1) * (.3 + .5 * Math.min(r.big, q.big)) * (n ? 1.5 * size ** .5 : 1), form = u => 1.1 + thick * Math.abs(2 * u - 1) ** 2.2;
@@ -78,15 +79,10 @@ function web(o) {
   for (const c of cracks) if (c[0][5] < o.size * 1.6) strip(c.map(([p, lx, ly, rx, ry, a]) => { const l = Math.hypot(lx, ly) || 1, w = l + 9; return [p, lx / l * w, ly / l * w, -lx / l * w, -ly / l * w, a]; }), HALO);
   for (const c of cracks) strip(c, CRACK);
 
-  /* the crater in the middle of a full circle: a torn dark hole, plates of street that slid down into it, and a few pushed up round it. The light comes from the top left, so the plates across from it catch it.
-     Each plate opens from its own middle, side says how light it is */
-  const hollow = n ? o.size * of(S, 'crater') : 0;
-  if (hollow > 0) { const plate = (pts, light) => { const c = [0, 1].map(i => pts.reduce((t, p) => t + p[i], 0) / pts.length), l = Math.hypot(c[0], c[1]), put = p => corner([o.x + c[0], o.y + c[1]], p[0] - c[0], p[1] - c[1], l, SLAB, light, 0); for (let i = 0; i < pts.length; i++) { put(c); put(pts[i]); put(pts[(i + 1) % pts.length]); } };
-    const spot = (a, d) => [Math.cos(a) * d * hollow, Math.sin(a) * d * hollow], many = 9, turn = rand(0, TAU), lit = a => .5 - .5 * Math.cos(a - 2.1), edge = Array.from({ length: many * 2 }, (_, i) => rand(.9, 1.06) - (i % 2 ? .08 : 0));
-    plate(edge.map((d, i) => spot(turn + i / edge.length * TAU, d)), 0);
-    for (const [from, to, dark, count, miss] of [[.66, .97, 1, many, .06], [.34, .62, .5, many - 2, .12]]) for (let i = 0; i < count; i++) { if (Math.random() < miss) continue; const a0 = turn + (i + rand(.03, .1) + (count < many ? .4 : 0)) / count * TAU, a1 = turn + (i + rand(.9, .98) + (count < many ? .4 : 0)) / count * TAU, am = (a0 + a1) / 2 + rand(-.08, .08);
-      plate([spot(a0, from * rand(.96, 1.12)), spot(a0 + .03, to * rand(.9, 1)), spot(am, to * rand(.96, 1.04)), spot(a1 - .03, to * rand(.9, 1)), spot(a1, from * rand(.96, 1.12)), spot(am, from * rand(.88, 1.02))], dark * (.16 + .74 * lit(am)) + rand(-.05, .05)); }
-    for (let i = 0; i < 8; i++) { if (Math.random() < .3) continue; const a = turn + (i + rand(-.2, .2)) / 8 * TAU, w = rand(.12, .3), d = rand(1.07, 1.13), h = rand(.1, .24); plate([spot(a - w, d), spot(a - w * .5, d + h), spot(a + w * .4, d + h * .8), spot(a + w, d), spot(a, d - .04)], 1.05 - .4 * lit(a)); } }
+  /* the crater in the middle of a full circle: one clean dark hollow with a torn edge. The light comes from the top left, so its far wall catches a little of it, and the floor is dark. Bands from the edge to the middle, side says how light a corner is */
+  if (hollow > 0) { const many = 26, turn = rand(0, TAU), wall = a => (.5 - .5 * Math.cos(a - 2.1)) ** 1.6, edge = Array.from({ length: many }, (_, i) => rand(.93, 1.05) - (i % 2 ? .05 : 0)), bands = [[1, .5], [.84, .3], [.62, .06], [0, 0]];
+    const put = (i, b) => { const a = turn + i / many * TAU, d = hollow * bands[b][0] * (1 + (edge[i % many] - 1) * (1 - b / 3)), x = Math.cos(a) * d, y = Math.sin(a) * d; corner([o.x, o.y], x, y, d, SLAB, bands[b][1] * wall(a), 0); };
+    for (let b = 0; b < 3; b++) for (let i = 0; i < many; i++) { put(i, b); put(i + 1, b); put(i + 1, b + 1); put(i, b); put(i + 1, b + 1); put(i, b + 1); } }
 
   const street = out.length;
   /* 3. the darts: torn yellow flames, big medium and small too, lying along the cone (or out to all sides of a circle), sharp in front and ragged behind, shot forward out of the blow. They do not turn, so the shader only pushes them out */
@@ -120,9 +116,9 @@ void main() {
   if (kind == ${ARC} || kind == ${SHINE}) {                       // whirls round the blow, opening up and rising, fast first and then slower
     float k = clamp(age / arcTime, 0.0, 1.0), e = 1.0 - (1.0 - k) * (1.0 - k), t = a.x * whirl * (e - 0.6), c = cos(t), s = sin(t), grow = 0.72 + 0.34 * e; mat2 m = mat2(c, s, -s, c);
     p.xy = b.xy + m * p.xy * grow; p.z *= 0.4 + 0.9 * e; o = m * o * (k < 0.35 ? 0.6 + 1.1 * k : 1.0 - 0.75 * (k - 0.35) / 0.65);
-  } else if (kind != ${POOL}) {                                   // a thin line first, then it tears open, a little too far, and settles. At the end it closes again
+  } else if (kind != ${POOL}) {                                   // a thin line first, then it tears open, a little too far, and settles. From then on it never changes shape, it only fades (see left below)
     float t = (age - a.x / speed) / swell, open = clamp(t, 0.0, 1.0); open = open * open * (3.0 - 2.0 * open) + 0.22 * sin(3.1416 * clamp(t * 0.5, 0.0, 1.0));
-    open *= 1.0 - smoothstep(0.0, 1.0, (age - stay + fadeTime) / fadeTime); float w = kind == ${HALO} ? l * open : min(l, 1.0) * step(0.02, 1.0 - (age - stay + fadeTime) / fadeTime) * 0.9 * (1.0 - open) + l * open; o = l > 0.0 ? off / l * w : off;
+    float w = kind == ${HALO} ? l * open : min(l, 1.0) * 0.9 * (1.0 - open) + l * open; o = l > 0.0 ? off / l * w : off;
   }
   p.xy += o; vAlong = a.x; vSide = a.z; vSeed = a.w; vAge = age; vSize = b.w; vKind = kind; vOff = vec2(a.z, a.w);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
@@ -130,7 +126,7 @@ void main() {
 varying float vAlong, vSide, vSeed, vAge, vSize; flat varying int vKind; varying vec2 vOff;
 void main() {
   if (vAge < 0.0 || vAge > stay) discard;
-  float left = clamp((stay - vAge) / fadeTime, 0.0, 1.0);
+  float left = clamp((stay - vAge) / fadeTime, 0.0, 1.0);      // the whole mark fades out as one
   if (vKind == ${ARC} || vKind == ${SHINE}) {
     float k = vAge / arcTime; if (k >= 1.0) discard; float head = k / 0.4, tail = (k - 0.45) / 0.55; if (vSeed > head || vSeed < tail) discard;
     if (vKind == ${ARC}) { gl_FragColor = vec4(mix(cArcGlow, cArc, smoothstep(-0.1, 0.35, vSeed - tail)), 1.0); return; }
@@ -139,11 +135,11 @@ void main() {
   if (vKind == ${POOL}) { float r = length(vOff); if (r > 1.0) discard; float f = 1.0 - r; f = f * f * (1.0 + 1.6 * exp(-r * r * 26.0)); gl_FragColor = vec4(cPool * f * poolS * cooled * smoothstep(0.0, 0.05, vAge), 0.0); return; }
   if (vAlong > vAge * speed) discard;
   float far = vAlong / vSize, heat = clamp(glow * cooled * 1.55 - far * (0.62 + 0.5 * (1.0 - cooled)), 0.0, 1.0);   // the tips cool first, the middle stays hot longest
-  if (vKind == ${SLAB}) { float hot = clamp(glow * cooled * 1.5 - far * 1.3, 0.0, 1.0) * (1.0 - 0.45 * vSide); vec3 c = mix(cCold, cSlab, vSide); c = mix(c, cMid, smoothstep(0.05, 0.6, hot)); gl_FragColor = vec4(mix(c, cHot, smoothstep(0.6, 1.0, hot)), 1.0) * smoothstep(0.0, 0.25, left); return; }
+  if (vKind == ${SLAB}) { float hot = clamp(glow * cooled * 1.05 - far * 1.3, 0.0, 1.0) * (1.0 - 0.45 * vSide); vec3 c = mix(cCold, cSlab, vSide); c = mix(c, cMid, smoothstep(0.05, 0.6, hot)); gl_FragColor = vec4(mix(c, cHot, smoothstep(0.6, 1.0, hot)), 1.0) * left; return; }
   if (vKind == ${LIP}) { gl_FragColor = vec4(cLip, 1.0) * lipS * left; return; }
   if (vKind == ${HALO}) { float s = 1.0 - abs(vSide); gl_FragColor = vec4(mix(cFar, cMid, heat) * s * s * heat * 0.38, 0.0); return; }
   vec3 c = mix(cCold, cFar, smoothstep(0.0, 0.22, heat)); c = mix(c, cMid, smoothstep(0.18, 0.6, heat)); c = mix(c, cHot, smoothstep(0.62, 1.0, heat));
-  gl_FragColor = vec4(c, 1.0) * smoothstep(0.0, 0.25, left); }` };
+  gl_FragColor = vec4(c, 1.0) * left; }` };
 /* everything made with the same settings (look) is drawn together, with its own colors and timing. The street and what flies over it share one list of corners: the arcs and flames come after the shadows and rings on the street */
 const batches = new Map();
 function batch(look) {
