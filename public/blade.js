@@ -98,7 +98,7 @@ export function make(R, VX, G) {
   const model = R.single(stuff.geo, stuff.mat, 6);
   const stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark }, head: 'uniform vec3 cBlood, cBloodDark;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }' + SPLAT,
     surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
-      s.alpha = crisp(-d - p_gone * 0.2 * noise(p * 5.0, strip.seed + 8.0)) * (0.92 - 0.2 * dry) * (1.0 - p_gone * p_gone); s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry)); /* black at the rim like ink, red where it is thick */` });
+      s.alpha = crisp(-d - p_gone * 0.2 * noise(p * 5.0, strip.seed + 8.0)) * (0.92 - 0.2 * dry) * (1.0 - p_gone * p_gone); s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` });
   let cold = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
   return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST,
     put(kind, x, y, z, q) { (kind < BURST ? metal : stuff).add(kind, x, y, z, q); },

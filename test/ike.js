@@ -18,7 +18,7 @@ const one=t=>{const h0=t.hit(),hp0=t.u.hp;t.s({k:'attack',id:t.d.id});for(let i=
 const near=f=>{const t=mk();t.u.x=t.u.px=-250;t.d.fx=f;t.d.fy=0;t.go(3.1);t.d.fx=f;t.d.fy=0;return t};
 t=near(1);ok('the backstab marker appears after 3 s near an enemy',t.d.ikW&&t.d.ikW.f===1&&t.ev.includes('show:ikewmark'));t.u.hp=t.u.max-400;const bs=one(t);ok('a basic attack from behind uses it and heals him',t.ev.includes('show:ikewstab')&&t.d.ikW&&t.d.ikW.f<1&&bs.heal>20,bs.heal|0);t.go(.3);const plain=one(t);ok('it deals more than a plain hit',bs.dmg>plain.dmg+20,bs.dmg|0,plain.dmg|0);
 t=near(-1);ok('a hit from the front does not use it',one(t).dmg>0&&!t.ev.includes('show:ikewstab')&&t.d.ikW&&t.d.ikW.f===1);
-t=near(1);t.u.x=t.u.px=-1200;t.go(1.2);ok('walking away resets it',!t.d.ikW);
+t=near(1);t.u.x=t.u.px=-1600;t.go(1.2);ok('walking away resets it',!t.d.ikW);
 t=near(-1);t.go(.05);t.s({k:'q',x:600,y:Y});t.go(1.05);t.s({k:'q',x:600,y:Y});t.go(.6);ok('Q dashes through them and, landing behind, uses the marker',t.u.x>t.d.x&&t.ev.includes('show:ikeqhit')&&t.ev.includes('show:ikewstab'),(t.u.x-t.d.x)|0);
 
 /* E: katana attacks, both styles */
@@ -26,8 +26,18 @@ t=mk();t.u.x=t.u.px=-320;t.go(.05);t.s({k:'e',x:0,y:Y});t.go(.05);ok('E gives th
 t=mk();t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E dashes',t.u.x-ex>200,(t.u.x-ex)|0);
 t=mk();t.u.x=t.u.px=-320;t.go(.05);{const h0=t.hit();t.s({k:'e',x:600,y:Y});t.go(.4);ok('the E dash cuts the enemy it passes',t.ev.includes('show:ikeecut')&&t.hit()>h0,(t.hit()-h0)|0)}
 
+/* the Level 18 button */
+{const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}
+
 /* R: a short dash to a champion in range, kills them below 15% */
 t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R dashes to a champion in range and hits them',t.ev.includes('show:ikerdash')&&t.ev.includes('show:ikerhit')&&t.u.x>-180&&t.hit()>0&&!t.d.dead&&t.u.cd.r>0,t.u.x|0,t.hit()|0);
 t=mk();t.u.x=t.u.px=-250;t.d.hp=t.d.max*.14;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R kills a champion below 15%, and the kill is his',t.ev.includes('show:ikerip')&&t.d.dead&&t.u.score.kills===1);
 ok('a kill makes R ready again for a moment',t.u.cd.r===0&&t.u.ikRw>0);t.go(7);ok('then the rest of its cooldown comes back',t.u.cd.r>0,t.u.cd.r);
+/* the cursor picks the side he lands on, and behind them a ready backstab goes off first */
+t=near(-1);t.u.cd.e=9;t.s({k:'r',x:0,y:Y+90});t.go(.5);ok('R lands on the side the cursor is on',t.u.y>Y+60&&Math.abs(t.u.x)<40,t.u.x|0,(t.u.y-Y)|0);
+t=near(-1);t.u.cd.e=9;t.s({k:'r',x:90,y:Y});t.go(.5);{const i=t.ev.indexOf('show:ikewstab');ok('R from behind uses the backstab, then hits',t.u.x>60&&i>=0&&i<t.ev.indexOf('show:ikerhit'),t.u.x|0)}ok('the backstab leaves E 1.8 s',t.u.cd.e<=1.8&&t.u.cd.e>1,t.u.cd.e);
+t=near(-1);t.u.cd.e=9;t.s({k:'r',x:-90,y:Y});t.go(.5);ok('R from the front does not',!t.ev.includes('show:ikewstab')&&t.u.cd.e>8&&t.u.x<-60);
+t=near(-1);t.d.max=2000;t.d.hp=2000*.15+40;t.s({k:'r',x:90,y:Y});t.go(.5);ok('the backstab counts toward the kill',t.d.dead&&t.ev.includes('show:ikewstab')&&t.ev.includes('show:ikerip')&&t.u.score.kills===1);
+t=near(1);t.u.cd.e=1;one(t);ok('a shorter E cooldown is left alone',t.u.cd.e<1);
+
 t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R out of range does nothing',t.ev.includes('no:Out of range')&&!(t.u.cd.r>0));
