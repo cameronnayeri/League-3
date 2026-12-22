@@ -654,7 +654,6 @@ const ANIM = {
   rOpen: .3, // R: seconds the barrel takes to open and close
   rDrop: 6,
   rBrace: .4, // R: how far the hull sinks, and the share of its lean it keeps (braced)
-  combatHz: 1.4,
   hold: 2.6, // blend into combat, and seconds he keeps tracking after the last shot
   idleHz: 3.2, // idle glances
   /* the longer reach: the arm follows what the rules say he has earned (I.ext), nothing here adds to it. exHz: how closely, exBack: how fast it comes home when the lock ends, exLink: the share of it each link slides out (more bends the elbow more), exUp: the head rises this much at 125,
@@ -780,8 +779,18 @@ const Rz = a => {
   return [c, -s, 0, s, c, 0, 0, 0, 1];
 };
 
-const mm = (A, B) =>
-  [0, 1, 2].flatMap(i => [0, 1, 2].map(j => A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]));
+// A times B, both 3 by 3, row after row. Written out: it runs dozens of times for every Servo in every picture
+const mm = (A, B) => [
+  A[0] * B[0] + A[1] * B[3] + A[2] * B[6],
+  A[0] * B[1] + A[1] * B[4] + A[2] * B[7],
+  A[0] * B[2] + A[1] * B[5] + A[2] * B[8],
+  A[3] * B[0] + A[4] * B[3] + A[5] * B[6],
+  A[3] * B[1] + A[4] * B[4] + A[5] * B[7],
+  A[3] * B[2] + A[4] * B[5] + A[5] * B[8],
+  A[6] * B[0] + A[7] * B[3] + A[8] * B[6],
+  A[6] * B[1] + A[7] * B[4] + A[8] * B[7],
+  A[6] * B[2] + A[7] * B[5] + A[8] * B[8]
+];
 
 const mv = (A, p) => [
   A[0] * p[0] + A[1] * p[1] + A[2] * p[2],
@@ -805,10 +814,14 @@ const sprungAt = (S, drop) => {
 
 /* the whole chain, as gfx.js builds it: the object turned to hd, the hull (sinks by drop, tips by pitch and roll),
    turret, shoulder, elbow, wrist */
+// the hull on its springs, for him standing at x, y, z
+const hullOf = (q, x, y, z) => {
+  const lean = mm(Ry(q.roll), Rx(q.pitch));
+  return child({ R: Rz(q.hd), t: [x, y, z] }, lean, sprungAt(lean, q.drop));
+};
+
 function chain(q, x, y, z) {
-  const O = { R: Rz(q.hd), t: [x, y, z] };
-  const S = mm(Ry(q.roll), Rx(q.pitch));
-  const root = child(O, S, sprungAt(S, q.drop));
+  const root = hullOf(q, x, y, z);
   const tur = child(root, Rz(q.yaw), [0, 0, 66]);
 
   const sh = child(tur, Rx(q.sh), [0, 0, D.shoulder - 66]);
@@ -947,8 +960,8 @@ function hover(hT, vT, ph, L1, L2) {
 }
 
 function solve(q, M, pitch, x, y, z) {
-  const c = chain({ ...q, yaw: 0, sh: 0, el: 0, wr: 0 }, x, y, z);
-  const p = tv(c.root.R, [M[0] - c.root.t[0], M[1] - c.root.t[1], M[2] - c.root.t[2]]);
+  const root = hullOf(q, x, y, z);
+  const p = tv(root.R, [M[0] - root.t[0], M[1] - root.t[1], M[2] - root.t[2]]); // the muzzle, seen from the hull
   // reaching up high and looking down folds the wrist further than anything else
   let h = Math.hypot(p[0], p[1]);
   let yaw = q.yaw;
@@ -1001,7 +1014,7 @@ const seedOf = id => {
 
 const Z3 = () => [0, 0, 0];
 function make(id) {
-  return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], rolls: 0 };
+  return { seed: seedOf(id), reset: 1, shots: 0, kicks: [] };
 }
 
 function start(a, I) {
@@ -1043,8 +1056,9 @@ function start(a, I) {
     tilt: 0,
     tiltV: 0,
     kicks: [],
+    eRun: null, // a swing he was in the middle of, and which one: both belong to the life before
+    eLock: null,
     lastFire: -9,
-    gap: 0,
     Pw0: null,
     osc: [],
     aimY: null,
@@ -1169,7 +1183,6 @@ function fire(a, e, now) {
   if (a.lastKey === key && now - a.lastFire < .03) return a.fired;
   a.lastKey = key;
 
-  if (now - a.lastFire < 1.5) a.gap = now - a.lastFire;
   a.lastFire = now;
   a.shots++;
 
@@ -1186,16 +1199,9 @@ function fire(a, e, now) {
   return a.fired;
 }
 
-/* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
-   act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture */
-function step(a, I, dt) {
-  const A = ANIM;
-  if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240) start(a, I);
-  dt = Math.max(0, dt);
-  /* speed from where he really is. It is filtered by a spring, whose own speed is the acceleration: smooth, and the
-     same at any frame rate */
-  const mx = I.x - a.x;
-  const my = I.y - a.y;
+/* speed from where he really is. mx, my: how far he came since the last picture. It is filtered by a spring, whose own
+   speed is the acceleration: smooth, and the same at any frame rate */
+function travel(a, I, mx, my, dt) {
   if (dt > 0) {
     for (let i = 0; i < 2; i++) {
       const vm = (i ? my : mx) / dt;
@@ -1207,12 +1213,13 @@ function step(a, I, dt) {
 
   a.x = I.x;
   a.y = I.y;
-  const sp = Math.hypot(a.vel[0], a.vel[1]);
-  const moving = sp > 40;
+}
+
+/* the chassis heading is its own: it follows travel that lasts, or turns slowly toward a target in a fight. Brief
+   moves and reversals leave it. Gives back how far he turned */
+function heading(a, I, mx, my, paddle, dt) {
+  const A = ANIM;
   const fight = !!I.tgt;
-  const paddle = I.act && I.act.k === 'e' ? I.act : null;
-  /* the chassis heading is its own: it follows travel that lasts, or turns slowly toward a target in a fight. Brief
-     moves and reversals leave it */
   if (dt > 0) {
     const kT = 1 - Math.exp(-dt / A.hdTravel);
     a.trav = [mix(a.trav[0], mx / dt, kT), mix(a.trav[1], my / dt, kT)];
@@ -1241,21 +1248,20 @@ function step(a, I, dt) {
   }
 
   const hd0 = a.hd;
-  {
-    let e;
-    [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt);
-    const mr = (paddle ? A.eTurnMax : Math.max(A.hdRate, a.hdLoose || 0)) * RAD;
-    a.hdLoose = paddle ? A.eTurnMax : (a.hdLoose || 0) * Math.exp(-dt * 6);
-    a.hdV = cl(a.hdV, -mr, mr);
-    a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt);
-  }
+  let e;
+  [e, a.hdV] = spr(wrapA(a.hd - goal), a.hdV, hz, 1, dt);
+  const mr = (paddle ? A.eTurnMax : Math.max(A.hdRate, a.hdLoose || 0)) * RAD;
+  a.hdLoose = paddle ? A.eTurnMax : (a.hdLoose || 0) * Math.exp(-dt * 6);
+  a.hdV = cl(a.hdV, -mr, mr);
+  a.hd = hd0 + cl(wrapA(goal + e - hd0), -mr * dt, mr * dt);
+  return wrapA(a.hd - hd0);
+}
 
-  const dth = wrapA(a.hd - hd0);
-  const hm = hd0 + dth / 2;
-  const fw = [-Math.sin(hm), Math.cos(hm)];
-  const rt = [Math.cos(hm), Math.sin(hm)];
-  /* swerve modules: each wheel's travel is the chassis' travel plus the turn times where the wheel sits (v + w x r).
-     Each picks the steering, forward or backward, that turns it least, keeps it near standstill, and rolls with its real distance */
+/* swerve modules: each wheel's travel is the chassis' travel plus the turn times where the wheel sits (v + w x r).
+   Each picks the steering, forward or backward, that turns it least, keeps it near standstill, and rolls with its real
+   distance. fw, rt: forward and to the right of the chassis on the street, dth: how far it turned */
+function wheels(a, mx, my, dth, fw, rt, dt) {
+  const A = ANIM;
   const dxL = mx * rt[0] + my * rt[1];
   const dyL = mx * fw[0] + my * fw[1];
   const rate = Math.PI / 2 / A.steerTime;
@@ -1278,8 +1284,12 @@ function step(a, I, dt) {
     m.s += cl(e * (1 - Math.exp(-dt * 40)), -rate * dt, rate * dt);
     m.roll -= (dx * -Math.sin(m.s) + dy * Math.cos(m.s)) / 25;
   });
-  /* suspension: the hull leans back when he speeds up, forward when he brakes, outward on the side he pushes toward.
-     The wheels stay on the street */
+}
+
+/* suspension: the hull leans back when he speeds up, forward when he brakes, outward on the side he pushes toward.
+   The wheels stay on the street */
+function suspension(a, fw, rt, dt) {
+  const A = ANIM;
   const aL = a.acc[0] * fw[0] + a.acc[1] * fw[1];
   const aS = a.acc[0] * rt[0] + a.acc[1] * rt[1];
   const sg = 1.4e-3 * A.susp;
@@ -1294,6 +1304,116 @@ function step(a, I, dt) {
   a.pitch += tP;
   [a.roll, a.rollV] = spr(a.roll - tR, a.rollV, A.suspHz, A.suspZeta, dt);
   a.roll += tR;
+}
+
+/* the longer reach: the muzzle goes out by what he earned, the links slide out to carry it with the elbow still bent.
+   While he drives away it grows as fast as he drives, so the head stays where it is and the chassis leaves from under
+   it */
+function longReach(a, I, h, dt) {
+  const A = ANIM;
+  const room = I.tgt ? Math.max(0, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) - h - A.exRoom) : 0;
+  const to = Math.min(I.ext || 0, room);
+  const hz = to > 0 ? A.exHz : A.exBack;
+  const vt = a.exT != null && dt > 0 && Math.abs(to - a.exT) < 900 * dt ? (to - a.exT) / dt : 0;
+  let e;
+  [e, a.exV] = sprM(a.ex - (to - vt * dt), a.exV, vt, hz, 1, dt);
+  a.ex = Math.max(0, to + e);
+  a.exT = to;
+}
+
+/* a.aimY goes toward want, the short way round. held: he has a target, or just lost one. Then it is quicker */
+function turnAim(a, want, held, dt) {
+  const A = ANIM;
+  if (a.aimY == null) a.aimY = want;
+  const jump = a.wantPrev == null || Math.abs(wrapA(want - a.wantPrev)) > .25 || held !== a.heldPrev;
+  const vt = !jump && dt > 0 ? wrapA(want - a.wantPrev) / dt : 0;
+  let e;
+  [e, a.aimYV] = sprM(
+    wrapA(a.aimY - (want - vt * dt)),
+    a.aimYV,
+    vt,
+    held ? A.switchHz : A.returnHz,
+    held ? A.switchZeta : 1,
+    dt
+  );
+  /* a turret has a top speed: beyond following the target itself, it turns at most this fast */
+  const top = (held ? A.aimRate : A.backRate) * RAD;
+  const step = wrapA(want + e - a.aimY);
+  const most = top * dt + Math.abs(vt) * dt;
+
+  if (Math.abs(step) > most) {
+    a.aimY = wrapA(a.aimY + Math.sign(step) * most);
+    a.aimYV = Math.sign(step) * (top + Math.abs(vt));
+  } else {
+    a.aimY = wrapA(want + e);
+  }
+
+  a.wantPrev = want;
+  a.heldPrev = held;
+}
+
+/* the muzzle point, held in the world by springs: along the aim and up and down it is soft (the chicken head),
+   sideways tighter so the aim stays true. Pw: where it should be, u: the way it aims across the street, c: how much he
+   is in a fight, k: how many emitters are lit, 0 to 1 */
+function floatMuzzle(a, Pw, u, c, k, dt) {
+  const A = ANIM;
+  if (!a.P) {
+    a.P = Pw.slice();
+    a.PV = Z3();
+  }
+  if (!A.stab) {
+    a.P = Pw.slice();
+    a.PV = Z3();
+  } else {
+    const ul = [-u[1], u[0]];
+    const P0 = a.Pw0 || Pw;
+    const e = [a.P[0] - P0[0], a.P[1] - P0[1], a.P[2] - P0[2]];
+    const ev = a.PV;
+    const pv = dt > 0 ? [(Pw[0] - P0[0]) / dt, (Pw[1] - P0[1]) / dt, (Pw[2] - P0[2]) / dt] : Z3();
+    const hzR = mix(A.followHz, A.stabHz, c);
+    const hzL = mix(A.followHz, mix(A.aimHz0, A.aimHz6, k), c);
+    const zz = mix(A.followZeta, A.stabZeta, c);
+    const d2 = (p, w) => p[0] * w[0] + p[1] * w[1];
+    let [er, vr] = sprM(d2(e, u), d2(ev, u), d2(pv, u), hzR, zz, dt);
+    let [el, vl] = sprM(d2(e, ul), d2(ev, ul), d2(pv, ul), hzL, zz, dt);
+    let [ez, vz] = sprM(e[2], ev[2], pv[2], hzR, zz, dt);
+
+    const n = Math.hypot(er, el, ez);
+    if (n > A.stabMax) {
+      const s = A.stabMax / n;
+      er *= s;
+      el *= s;
+      ez *= s;
+    }
+
+    a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez];
+    a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz];
+  }
+}
+
+/* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
+   act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture */
+function step(a, I, dt) {
+  const A = ANIM;
+  if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240) start(a, I);
+  dt = Math.max(0, dt);
+  const mx = I.x - a.x;
+  const my = I.y - a.y;
+  const fight = !!I.tgt;
+  const paddle = I.act && I.act.k === 'e' ? I.act : null;
+
+  /* 1. the chassis: how fast he goes, where it points, its wheels and its springs */
+  travel(a, I, mx, my, dt);
+  const moving = Math.hypot(a.vel[0], a.vel[1]) > 40;
+  const hd0 = a.hd;
+  const dth = heading(a, I, mx, my, paddle, dt);
+  const hm = hd0 + dth / 2;
+  const fw = [-Math.sin(hm), Math.cos(hm)];
+  const rt = [Math.cos(hm), Math.sin(hm)];
+  wheels(a, mx, my, dth, fw, rt, dt);
+  suspension(a, fw, rt, dt);
+
+  /* 2. where the muzzle wants to be */
   /* out of fights the turret turns toward where he goes, round the side, never through the middle */
   {
     let e;
@@ -1359,20 +1479,7 @@ function step(a, I, dt) {
     h = mix(h, LOW.h, far) - A.rIn * rw * n;
     v = mix(v, LOW.v + 10, far) + A.rIn * rw * n;
   }
-  /* the longer reach: the muzzle goes out by what he earned, the links slide out to carry it with the elbow still bent.
-     While he drives away it grows as fast as he drives, so the head stays where it is and the chassis leaves from under
-     it */
-  {
-    const room = I.tgt ? Math.max(0, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) - h - A.exRoom) : 0;
-    const to = Math.min(I.ext || 0, room);
-    const hz = to > 0 ? A.exHz : A.exBack;
-    const vt = a.exT != null && dt > 0 && Math.abs(to - a.exT) < 900 * dt ? (to - a.exT) / dt : 0;
-    let e;
-    [e, a.exV] = sprM(a.ex - (to - vt * dt), a.exV, vt, hz, 1, dt);
-    a.ex = Math.max(0, to + e);
-    a.exT = to;
-  }
-
+  longReach(a, I, h, dt);
   h += a.ex;
   v += (A.exUp * a.ex) / 125;
   if (!I.act) {
@@ -1408,34 +1515,7 @@ function step(a, I, dt) {
   const keep = tY == null && a.lastAim != null && a.lostT < A.retain;
   const want = tY != null ? tY : keep ? a.lastAim : idleYaw;
   const held = tY != null || keep;
-  if (a.aimY == null) a.aimY = want;
-  {
-    const jump = a.wantPrev == null || Math.abs(wrapA(want - a.wantPrev)) > .25 || held !== a.heldPrev;
-    const vt = !jump && dt > 0 ? wrapA(want - a.wantPrev) / dt : 0;
-    let e;
-    [e, a.aimYV] = sprM(
-      wrapA(a.aimY - (want - vt * dt)),
-      a.aimYV,
-      vt,
-      held ? A.switchHz : A.returnHz,
-      held ? A.switchZeta : 1,
-      dt
-    );
-    /* a turret has a top speed: beyond following the target itself, it turns at most this fast */
-    const top = (held ? A.aimRate : A.backRate) * RAD;
-    const step = wrapA(want + e - a.aimY);
-    const most = top * dt + Math.abs(vt) * dt;
-
-    if (Math.abs(step) > most) {
-      a.aimY = wrapA(a.aimY + Math.sign(step) * most);
-      a.aimYV = Math.sign(step) * (top + Math.abs(vt));
-    } else {
-      a.aimY = wrapA(want + e);
-    }
-
-    a.wantPrev = want;
-    a.heldPrev = held;
-  }
+  turnAim(a, want, held, dt);
   const yawW = a.aimY;
   /* close range: the muzzle hovers over the target and looks down at its torso, like a lamp leaning over its subject. The nearer, the steeper, almost straight down at point blank.
      From the barrel's angle and the stand-off, the muzzle's spot follows; solve() then puts the wrist the head's length behind it */
@@ -1469,40 +1549,7 @@ function step(a, I, dt) {
     pitch = mix(pitch, cl(ap, mix(-.6, -A.closeMin * RAD, cw), .5), c);
   }
   a.close = cw; // for the effects: how much he is looking down at a target right now
-  /* the muzzle point, held in the world by springs: along the aim and up and down it is soft (the chicken head),
-     sideways tighter so the aim stays true */
-  if (!a.P) {
-    a.P = Pw.slice();
-    a.PV = Z3();
-  }
-  if (!A.stab) {
-    a.P = Pw.slice();
-    a.PV = Z3();
-  } else {
-    const ul = [-u[1], u[0]];
-    const P0 = a.Pw0 || Pw;
-    const e = [a.P[0] - P0[0], a.P[1] - P0[1], a.P[2] - P0[2]];
-    const ev = a.PV;
-    const pv = dt > 0 ? [(Pw[0] - P0[0]) / dt, (Pw[1] - P0[1]) / dt, (Pw[2] - P0[2]) / dt] : Z3();
-    const hzR = mix(A.followHz, A.stabHz, c);
-    const hzL = mix(A.followHz, mix(A.aimHz0, A.aimHz6, k), c);
-    const zz = mix(A.followZeta, A.stabZeta, c);
-    const d2 = (p, w) => p[0] * w[0] + p[1] * w[1];
-    let [er, vr] = sprM(d2(e, u), d2(ev, u), d2(pv, u), hzR, zz, dt);
-    let [el, vl] = sprM(d2(e, ul), d2(ev, ul), d2(pv, ul), hzL, zz, dt);
-    let [ez, vz] = sprM(e[2], ev[2], pv[2], hzR, zz, dt);
-
-    const n = Math.hypot(er, el, ez);
-    if (n > A.stabMax) {
-      const s = A.stabMax / n;
-      er *= s;
-      el *= s;
-      ez *= s;
-    }
-
-    a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez];
-    a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz];
-  }
+  floatMuzzle(a, Pw, u, c, k, dt);
   a.Pw0 = Pw;
   /* close up, the barrel aims from where the muzzle really is after its springs, not where it wants to be: small
      offsets are big angles there */
@@ -1515,6 +1562,8 @@ function step(a, I, dt) {
   } else if (cw > 1e-4 && a.lastAp != null) {
     pitch = mix(pitch, a.lastAp, cw);
   } // it is gone: the barrel comes up from where it pointed, no snap
+
+  /* 3. the shots he fired push it back, then the arm has to get it there */
   recoil(a, I, dt, u, rw);
 
   const M = add(a.P, a.r);

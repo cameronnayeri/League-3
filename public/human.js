@@ -237,6 +237,16 @@ const twice = tracks => {
   return o;
 };
 
+/* ---------- feet, see walk() ---------- */
+// a foot turns only so fast: most radians a second
+const turnBy = (angle, most, dt) => cl(angle, -most * dt, most * dt);
+
+/* a foot leaves the street. kind: 'run' or 'step', d: seconds a step takes, high: how far up */
+const lift = (f, kind, d, high) => {
+  const from = { x: f.x, y: f.y, z: f.z, yaw: f.yaw, heel: f.heel };
+  Object.assign(f, { on: 0, q0: null, kind, u: 0, d, high, from, land: null });
+};
+
 /* ---------- one character ---------- */
 class Human {
   constructor(nodes, moves, set = {}) {
@@ -265,6 +275,10 @@ class Human {
     const d = (a, b) => len(sub(H(a), H(b)));
     this.arm = [d('armL', 'foreL'), d('foreL', 'handL')];
     this.leg = [d('legL', 'shinL'), d('shinL', 'footL')];
+    this.fingers = N.flatMap(n => {
+      const m = /^(Left|Right)Hand(\w+?)\d$/.exec(n.name);
+      return m ? [{ name: n.name, above: n.up.name, k: m[1][0], kind: m[2] === 'Thumb' ? 'thumb' : 'finger' }] : [];
+    });
     this.driven = N.filter(n => n.up && !/^eye/.test(n.name) && n.bone);
 
     this.own = {};
@@ -337,9 +351,6 @@ class Human {
     this.feet = null;
     this.idleT = 0;
     this.stance = null;
-    this.mark = null;
-    this.seen = [0, 0, 0, 0];
-    this.out = null;
   }
 
   /* ---------- 1. what he does ---------- */
@@ -667,149 +678,163 @@ class Human {
     const T = mix(R.beat[0], R.beat[1], cl(sp / R.speed, 0, 1.4));
     const duty = mix(.62, R.duty, sm(0, .14, this.go));
     if (run) {
-      if (this.go <= dt * 1.5) {
+      // the first step of a run, or of a new one after a sharp turn. Exactly once, however uneven the pictures come
+      if (this.go === dt) {
         this.lap++;
         this.ph = this.start(F, vx / sp, vy / sp, duty);
       } else {
         this.ph = (this.ph + dt / T) % 1;
       }
     }
-    const pivot = (a, m) => cl(a, -m * dt, m * dt); // a foot turns only so fast
-    const lift = (f, kind, d, high) => {
-      Object.assign(f, { on: 0, q0: null, kind, u: 0, d, high, from: { x: f.x, y: f.y, z: f.z, yaw: f.yaw, heel: f.heel }, land: null });
-    };
+    /* what both ways of moving a foot need to know. dx, dy: the way he goes, T: seconds for two steps, duty: the share
+       of that a foot stands */
+    const W = { I, dt, sp, vx, vy, dx: vx / sp, dy: vy / sp, T, duty, out };
     for (const k of 'LR') {
-      const f = F[k];
-      const o = F[k === 'L' ? 'R' : 'L'];
-      const sg = k === 'L' ? 1 : -1;
-      const g = goal(k);
       if (run) {
-        const q = (this.ph + (k === 'L' ? 0 : .5)) % 1;
-        const dx = vx / sp;
-        const dy = vy / sp;
-        const half = (sp * T * R.duty) / 2;
-        const way = Math.atan2(-vx, vy);
-
-        if (f.on) {
-          const back = -((f.x - I.x) * dx + (f.y - I.y) * dy);
-          const far =
-            (back > R.far ||
-              Math.hypot(f.x - I.x, f.y - I.y) > R.far + 3 ||
-              this['miss' + k] > .5 ||
-              Math.abs(wrap(f.yaw - I.face)) > 1.3) &&
-            (o.on || this['miss' + k] > 3);
-          if (far || (q >= duty && q < duty + .3)) {
-            lift(f, 'run', 0, 0);
-            f.early = far && q < duty;
-          } else {
-            f.heel = mix(
-              f.heel,
-              R.push * sm(.42, 1, q / duty) + R.land * (1 - sm(0, .35, q / duty)),
-              1 - Math.exp(-dt * 70)
-            );
-            const tw = wrap(way + sg * R.out * RAD - f.yaw);
-            if (Math.abs(tw) > .35) f.yaw += pivot(tw, 14);
-          }
-        }
-
-        if (!f.on) {
-          if (f.kind !== 'run') lift(f, 'run', 0, 0);
-          let u = cl((q - duty) / (1 - duty), 0, 1);
-          if (f.q0 == null) f.q0 = Math.min(.8, u);
-          u = Math.max(0, (u - f.q0) / (1 - f.q0));
-          /* lifted late: the whole arc still, only quicker */
-          const late = f.early || q < duty;
-          if (f.u >= 1) {
-            f.on = 1;
-            f.z = 0;
-            if (f.land) {
-              f.x = f.land.x;
-              f.y = f.land.y;
-            }
-            f.early = 0;
-            this.stepped = k;
-          } else {
-            f.u = Math.min(1, Math.max(f.u + (late ? dt / .11 : 0), u));
-            const left = (1 - f.u) * (late ? .11 : (1 - duty) * T * (1 - f.q0));
-            const ahead = half + R.reach;
-            const L = {
-              x: I.x + vx * left + dx * ahead - dy * sg * R.wide,
-              y: I.y + vy * left + dy * ahead + dx * sg * R.wide
-            };
-
-            if (!f.land) {
-              f.land = { ...L, vx: 0, vy: 0 };
-            } else {
-              const mv = f.land;
-              [mv.x, mv.vx] = (r => [r[0] + L.x, r[1]])(spr(mv.x - L.x, mv.vx, 9, 1, dt));
-              [mv.y, mv.vy] = (r => [r[0] + L.y, r[1]])(spr(mv.y - L.y, mv.vy, 9, 1, dt));
-            }
-            {
-              const mv = f.land;
-              const dx1 = mv.x - I.x;
-              const dy1 = mv.y - I.y;
-              const l = Math.hypot(dx1, dy1);
-              if (l > R.far) {
-                mv.x = I.x + (dx1 / l) * R.far;
-                mv.y = I.y + (dy1 / l) * R.far;
-              }
-            }
-
-            const e = sm(0, 1, f.u);
-            const w = f.u;
-            f.x = mix(f.from.x, f.land.x, e);
-            f.y = mix(f.from.y, f.land.y, e);
-            f.z = f.from.z * (1 - sm(0, .5, w)) + R.high * Math.sin(Math.PI * w ** .8) ** 1.2;
-            f.heel = mix(f.from.heel, R.kick, sm(0, .3, w)) * (1 - sm(.32, .8, w)) + R.land * sm(.5, .85, w);
-            f.yaw += pivot((wrap(way + sg * R.out * RAD - f.yaw) * dt) / (left + dt), 24);
-          }
-        }
+        this.runFoot(k, W);
       } else {
-        const a = this.act;
-        const st = a && a.T != null && (this.M.attack.steps || []).filter(q => q.foot === k && a.T >= q.t).pop();
+        this.standFoot(k, goal(k), W);
+      }
+    }
+  }
 
-        if (st) {
-          const to = st.to === '$' ? this.stances[this.M.attack.guard || I.stance]['foot' + k] : st.to;
-          const [x, z] = out(to[0], to[1]);
-          g.x = x;
-          g.y = z;
+  /* one foot of a run. It stands for the first part of the beat and flies for the rest, to where he will be when it lands */
+  runFoot(k, W) {
+    const { I, dt, sp, vx, vy, dx, dy, T, duty } = W;
+    const R = this.M.run;
+    const f = this.feet[k];
+    const o = this.feet[k === 'L' ? 'R' : 'L'];
+    const sg = k === 'L' ? 1 : -1;
+    const q = (this.ph + (k === 'L' ? 0 : .5)) % 1;
+    const half = (sp * T * R.duty) / 2;
+    const way = Math.atan2(-vx, vy);
+
+    if (f.on) {
+      const back = -((f.x - I.x) * dx + (f.y - I.y) * dy);
+      const far =
+        (back > R.far ||
+          Math.hypot(f.x - I.x, f.y - I.y) > R.far + 3 ||
+          this['miss' + k] > .5 ||
+          Math.abs(wrap(f.yaw - I.face)) > 1.3) &&
+        (o.on || this['miss' + k] > 3);
+      if (far || (q >= duty && q < duty + .3)) {
+        lift(f, 'run', 0, 0);
+        f.early = far && q < duty;
+      } else {
+        f.heel = mix(
+          f.heel,
+          R.push * sm(.42, 1, q / duty) + R.land * (1 - sm(0, .35, q / duty)),
+          1 - Math.exp(-dt * 70)
+        );
+        const tw = wrap(way + sg * R.out * RAD - f.yaw);
+        if (Math.abs(tw) > .35) f.yaw += turnBy(tw, 14, dt);
+      }
+    }
+
+    if (!f.on) {
+      if (f.kind !== 'run') lift(f, 'run', 0, 0);
+      let u = cl((q - duty) / (1 - duty), 0, 1);
+      if (f.q0 == null) f.q0 = Math.min(.8, u);
+      u = Math.max(0, (u - f.q0) / (1 - f.q0));
+      /* lifted late: the whole arc still, only quicker */
+      const late = f.early || q < duty;
+      if (f.u >= 1) {
+        f.on = 1;
+        f.z = 0;
+        if (f.land) {
+          f.x = f.land.x;
+          f.y = f.land.y;
         }
+        f.early = 0;
+        this.stepped = k;
+      } else {
+        f.u = Math.min(1, Math.max(f.u + (late ? dt / .11 : 0), u));
+        const left = (1 - f.u) * (late ? .11 : (1 - duty) * T * (1 - f.q0));
+        const ahead = half + R.reach;
+        const L = {
+          x: I.x + vx * left + dx * ahead - dy * sg * R.wide,
+          y: I.y + vy * left + dy * ahead + dx * sg * R.wide
+        };
 
-        if (!f.on && f.kind === 'run') {
-          const z0 = f.z;
-          lift(f, 'step', .13, Math.max(2, z0 * .6));
+        if (!f.land) {
+          f.land = { ...L, vx: 0, vy: 0 };
+        } else {
+          const mv = f.land;
+          [mv.x, mv.vx] = (r => [r[0] + L.x, r[1]])(spr(mv.x - L.x, mv.vx, 9, 1, dt));
+          [mv.y, mv.vy] = (r => [r[0] + L.y, r[1]])(spr(mv.y - L.y, mv.vy, 9, 1, dt));
         }
-
-        if (f.on) {
-          const far = Math.hypot(f.x - g.x, f.y - g.y);
-          const tw = Math.abs(wrap(f.yaw - g.yaw));
-          const n = st ? a.T - st.t < .09 : 0;
-          if (n && f.step !== st && far > 1) {
-            f.step = st;
-            lift(f, 'step', st.d * Math.max(.4, Math.min(1.2, a.wind / this.M.attack.contact)), st.high);
-          } else if ((far > (st ? 5 : 3.2) || (tw > .3 && !a) || this['miss' + k] > 1) && (o.on || o.u > .6)) {
-            lift(f, 'step', cl(.12 + far * .002, .13, .22), cl(3 + far * .17, 3.5, 11));
-          } else {
-            f.heel = mix(f.heel, g.heel, 1 - Math.exp(-dt * 40));
-            if (a) f.yaw += wrap(g.yaw - f.yaw) * (1 - Math.exp(-dt * 45));
-          } /* in an attack he turns on the ball of the foot */
-        }
-
-        if (!f.on) {
-          f.u = Math.min(1, f.u + dt / f.d);
-          const e = sm(0, 1, f.u);
-          const w = Math.sin(Math.PI * f.u);
-          f.x = mix(f.from.x, g.x, e);
-          f.y = mix(f.from.y, g.y, e);
-          f.z = f.from.z * (1 - e) + f.high * w;
-          f.yaw += pivot((wrap(g.yaw - f.yaw) * dt) / ((1 - f.u) * f.d + dt), 24);
-          f.heel = mix(f.from.heel, g.heel, e) + 16 * Math.sin(Math.PI * Math.min(1, f.u * 1.5)) * (f.u < .67 ? 1 : 0);
-          if (f.u >= 1) {
-            f.on = 1;
-            f.z = 0;
-            this.stepped = k;
+        {
+          const mv = f.land;
+          const dx1 = mv.x - I.x;
+          const dy1 = mv.y - I.y;
+          const l = Math.hypot(dx1, dy1);
+          if (l > R.far) {
+            mv.x = I.x + (dx1 / l) * R.far;
+            mv.y = I.y + (dy1 / l) * R.far;
           }
         }
+
+        const e = sm(0, 1, f.u);
+        const w = f.u;
+        f.x = mix(f.from.x, f.land.x, e);
+        f.y = mix(f.from.y, f.land.y, e);
+        f.z = f.from.z * (1 - sm(0, .5, w)) + R.high * Math.sin(Math.PI * w ** .8) ** 1.2;
+        f.heel = mix(f.from.heel, R.kick, sm(0, .3, w)) * (1 - sm(.32, .8, w)) + R.land * sm(.5, .85, w);
+        f.yaw += turnBy((wrap(way + sg * R.out * RAD - f.yaw) * dt) / (left + dt), 24, dt);
+      }
+    }
+  }
+
+  /* one foot while he stands or attacks. It stays where it is until it is too far from where the pose wants it (g), then
+     it takes one step there */
+  standFoot(k, g, W) {
+    const { dt, out } = W;
+    const I = W.I;
+    const f = this.feet[k];
+    const o = this.feet[k === 'L' ? 'R' : 'L'];
+    const a = this.act;
+    const st = a && a.T != null && (this.M.attack.steps || []).filter(q => q.foot === k && a.T >= q.t).pop();
+
+    if (st) {
+      const to = st.to === '$' ? this.stances[this.M.attack.guard || I.stance]['foot' + k] : st.to;
+      const [x, z] = out(to[0], to[1]);
+      g.x = x;
+      g.y = z;
+    }
+
+    if (!f.on && f.kind === 'run') {
+      const z0 = f.z;
+      lift(f, 'step', .13, Math.max(2, z0 * .6));
+    }
+
+    if (f.on) {
+      const far = Math.hypot(f.x - g.x, f.y - g.y);
+      const tw = Math.abs(wrap(f.yaw - g.yaw));
+      const n = st ? a.T - st.t < .09 : 0;
+      if (n && f.step !== st && far > 1) {
+        f.step = st;
+        lift(f, 'step', st.d * Math.max(.4, Math.min(1.2, a.wind / this.M.attack.contact)), st.high);
+      } else if ((far > (st ? 5 : 3.2) || (tw > .3 && !a) || this['miss' + k] > 1) && (o.on || o.u > .6)) {
+        lift(f, 'step', cl(.12 + far * .002, .13, .22), cl(3 + far * .17, 3.5, 11));
+      } else {
+        f.heel = mix(f.heel, g.heel, 1 - Math.exp(-dt * 40));
+        if (a) f.yaw += wrap(g.yaw - f.yaw) * (1 - Math.exp(-dt * 45));
+      } /* in an attack he turns on the ball of the foot */
+    }
+
+    if (!f.on) {
+      f.u = Math.min(1, f.u + dt / f.d);
+      const e = sm(0, 1, f.u);
+      const w = Math.sin(Math.PI * f.u);
+      f.x = mix(f.from.x, g.x, e);
+      f.y = mix(f.from.y, g.y, e);
+      f.z = f.from.z * (1 - e) + f.high * w;
+      f.yaw += turnBy((wrap(g.yaw - f.yaw) * dt) / ((1 - f.u) * f.d + dt), 24, dt);
+      f.heel = mix(f.from.heel, g.heel, e) + 16 * Math.sin(Math.PI * Math.min(1, f.u * 1.5)) * (f.u < .67 ? 1 : 0);
+      if (f.u >= 1) {
+        f.on = 1;
+        f.z = 0;
+        this.stepped = k;
       }
     }
   }
@@ -1017,10 +1042,38 @@ class Human {
     return [qm(frame(sub(m, P), now), qc(frame(r1, rest))), qm(frame(sub(e, m), now), qc(frame(r2, rest))), m, e];
   }
 
-  solve(p, I) {
+  /* one part of the body: turned by d, it hangs from the part above it. D holds how every part is turned, P where its
+     joint is. Both are in his own space: x to his left, y forward, z up, the street at 0 under his middle */
+  put(name, above, d) {
     const H = this.H;
-    const D = (this.D = {});
-    const P = (this.P = {});
+    this.D[name] = d;
+    this.P[name] = add(this.P[above], qv(this.D[above], sub(H(name), H(above))));
+  }
+
+  /* the pose p becomes a whole body. The order matters: the feet say how low the hips are, the hips carry the trunk,
+     the trunk carries the bat, and the hands go where the bat is */
+  solve(p, I) {
+    this.D = {};
+    this.P = {};
+    this.bends2 = { ...this.bends };
+    const hip = turned(p.turn);
+    this.P.hips = add(this.H('hips'), V(p.hips));
+
+    const soles = this.solveHips(I, hip);
+    this.solveTrunk(p, hip);
+    this.solveLegs(soles, hip);
+    const curl = this.solveArms(p, this.solveBat(p, I));
+    if (I.end) this.solveFingers(curl); // nothing else looks at them, so only for the step that is drawn
+
+    this.hipsZ = this.P.hips[2];
+    this.bends = this.bends2;
+  }
+
+  /* how low the hips have to be for both feet to reach the street. A heel comes up before the body goes down. Gives back
+     where each sole is: { at: [turn, ankle], h: heel in degrees, r: turned out from his face, yaw } */
+  solveHips(I, hip) {
+    const H = this.H;
+    const P = this.P;
     const G = this.M.rig;
     const c = Math.cos(I.face);
     const s = Math.sin(I.face);
@@ -1029,18 +1082,9 @@ class Human {
       const b = y - I.y;
       return [a * c + b * s, -a * s + b * c, z];
     };
-    const put = (n, up, d) => {
-      D[n] = d;
-      P[n] = add(P[up], qv(D[up], sub(H(n), H(up))));
-    };
-
-    this.bends2 = { ...this.bends };
     const ball0 = H('toeL')[2];
-    const hip = turned(p.turn);
     const F = {};
     let low = 0;
-    P.hips = add(H('hips'), V(p.hips));
-    /* legs first tell how low the hips have to be for the feet to reach the street: a heel comes up before the body goes down */
     for (const k of 'LR') {
       const f = this.feet[k];
       const b = local(f.x, f.y, f.z + ball0);
@@ -1100,31 +1144,39 @@ class Human {
     }
 
     // smooth, whatever the feet ask for
-    {
-      const T = Math.min(low, 11);
-      let L = this.low;
-      if (!L || !this.dt) {
-        L = [T, 0];
-      } else {
-        const r = spr(L[0] - T, L[1], 7, 1, this.dt);
-        L = [T + r[0], r[1]];
-      }
-      this.low = L;
-      P.hips[2] -= L[0];
+    const goal = Math.min(low, 11);
+    let L = this.low;
+    if (!L || !this.dt) {
+      L = [goal, 0];
+    } else {
+      const r = spr(L[0] - goal, L[1], 7, 1, this.dt);
+      L = [goal + r[0], r[1]];
     }
+    this.low = L;
+    P.hips[2] -= L[0];
+    return F;
+  }
 
+  solveTrunk(p, hip) {
+    const D = this.D;
     D.hips = hip;
     const third = turned(p.chest.map(x => x / 3));
-    put('spine', 'hips', qm(hip, third));
-    put('spine1', 'spine', qm(D.spine, third));
-    put('chest', 'spine1', qm(D.spine1, third));
+    this.put('spine', 'hips', qm(hip, third));
+    this.put('spine1', 'spine', qm(D.spine, third));
+    this.put('chest', 'spine1', qm(D.spine1, third));
     const hq = turned(p.head);
-    put('neck', 'chest', slerp(D.chest, hq, .5));
-    put('head', 'neck', hq);
+    this.put('neck', 'chest', slerp(D.chest, hq, .5));
+    this.put('head', 'neck', hq);
+    /* which way each elbow points, for everything the arms do in this step */
+    this.poles = { L: qv(D.chest, V(p.elbowL)), R: qv(D.chest, V(p.elbowR)) };
+  }
 
+  solveLegs(soles, hip) {
+    const D = this.D;
+    const P = this.P;
     for (const k of 'LR') {
-      put('leg' + k, 'hips', hip);
-      const f = F[k];
+      this.put('leg' + k, 'hips', hip);
+      const f = soles[k];
       const [a, b, m, e] = this.limb(
         P['leg' + k],
         'leg' + k,
@@ -1141,72 +1193,92 @@ class Human {
       P['shin' + k] = m;
       D['foot' + k] = f.at[0];
       P['foot' + k] = e;
-      put('toe' + k, 'foot' + k, f.h > 0 ? f.yaw : f.at[0]);
+      this.put('toe' + k, 'foot' + k, f.h > 0 ? f.yaw : f.at[0]);
       this['miss' + k] = len(sub(e, f.at[1]));
     }
-    /* the bat: where the chest says the hold is, then out of the helmet, the body and the street, then close enough for
-       the hands that hold it */
-    const chest = v => add(P.chest, qv(D.chest, sub(v, H('chest'))));
-    const Lb = this.num('batLong');
-    const wide = this.num('batWide');
-    const low1 = this.num('gripLow');
-    const high = low1 + this.num('gripGap') + p.slide[0];
-    const thick = u => G.bat.thick * wide * sm(.28, .7, u / Lb) + 4;
-    let g = chest(V(p.grip));
-    let d = qv(p.bat, [0, 1, 0]);
-    // grip is where the top (right) hand holds it, or the bottom one while the right one is off the bat
-    const S = G.solid.map(b => ({ c: add(P[b.bone], qv(D[b.bone], sub(V(b.at), H(b.bone)))), r: b.r }));
-    const held = { L: p.holdL[0], R: p.holdR[0] };
-    const spot = { L: low1, R: high };
-    const root0 = mix(low1, low1 + this.num('gripGap'), sm(0, 1, held.R));
+  }
 
+  /* the bat: where the chest says the hold is, then out of the helmet, the body and the street, then close enough for
+     the hands that hold it. The hold it gives back:
+       g, d     a point on the bat and the way the bat points from there
+       root0    how far g is up the handle
+       spot     where each hand holds it, up the handle
+       held     how much each hand holds it, 0 to 1
+       solid    the balls the bat must stay out of
+       arms     each shoulder: where it is, how it is turned, how far it sticks out */
+  solveBat(p, I) {
+    const H = this.H;
+    const D = this.D;
+    const P = this.P;
+    const long = this.num('batLong');
+    const low = this.num('gripLow');
+    const gap = this.num('gripGap');
+    const hold = {
+      g: this.onChest(p.grip), // where the top (right) hand holds it, or the bottom one while the right one is off the bat
+      d: qv(p.bat, [0, 1, 0]),
+      long,
+      held: { L: p.holdL[0], R: p.holdR[0] },
+      spot: { L: low, R: low + gap + p.slide[0] },
+      root0: mix(low, low + gap, sm(0, 1, p.holdR[0])),
+      solid: this.M.rig.solid.map(b => ({ c: add(P[b.bone], qv(D[b.bone], sub(V(b.at), H(b.bone)))), r: b.r })),
+      arms: this.shoulders(p)
+    };
     this.nudged = 0;
-    /* how far the bat had to be pushed out of him in this step. On the shoulder: never, the pose keeps clear */
-    const clear = () => {
-      for (let i = 0; i < 2; i++) {
-        for (const b of S) {
-          const w = sub(b.c, g);
-          const u = cl(dot(w, d), 14, Lb - root0);
-          const n = sub(add(g, mul(d, u)), b.c);
-          const l = len(n) || 1;
-          const deep = b.r + thick(u + root0) - l;
-          if (deep > 0) this.nudged = Math.max(this.nudged, deep);
-          if (deep > 0) d = unit(add(mul(d, u), mul(n, deep / l)));
-        }
-      }
-      const end = Lb - root0;
-      const z = -I.z + thick(Lb) * .96 + .4;
-      const k = (z - g[2]) / end;
-      if (d[2] < k) {
-        const h = Math.hypot(d[0], d[1]) || 1;
-        const q = Math.sqrt(Math.max(0, 1 - k * k)) / h;
-        d = [d[0] * q, d[1] * q, k];
-      }
-    };
-    clear();
-    /* a hand on the handle. The elbow is guessed from where the palm goes and the pose's own elbow direction, never
-       from last time: hand and elbow used to chase each other and shook on every step */
-    const hold = (k, sh) => {
-      const own = this.own[k];
-      const c0 = add(g, mul(d, spot[k] - root0));
-      const away = across(sub(c0, P.chest), d);
-      /* a forearm nearly in line with the bat says little about which way the hand lies: then away from the chest decides */
-      let fore = unit(sub(c0, this.elbow(k, sh, c0, p)));
-      let w = c0;
-      let q = I4;
-      for (let i = 0; i < 2; i++) {
-        const tilt = cl(Math.asin(cl(dot(fore, d), -1, 1)), -G.tilt * RAD, G.tilt * RAD);
-        const v0 = sub(fore, mul(d, dot(fore, d)));
-        const f0 = across(add(v0, mul(away, Math.max(0, .6 - len(v0)))), d);
-        const f = add(mul(f0, Math.cos(tilt)), mul(d, Math.sin(tilt)));
-        const t = across(d, f);
-        q = qm(basis(f, t, cross(f, t)), qc(own.Q));
-        w = sub(c0, qv(q, add(mul(own.f, G.palm[0]), mul(own.n, G.palm[1]))));
-        if (!i) fore = unit(lerp(fore, unit(sub(w, this.elbow(k, sh, w, p))), .5));
-      }
-      return [w, q];
-    };
 
+    this.clearBat(hold, I);
+    this.pullBat(hold);
+    // his arms are short: the bat comes to him, the hands never leave it. They have the last word, after the helmet
+    if (hold.solid.length) {
+      this.clearBat(hold, I);
+      this.pullBat(hold);
+    }
+
+    this.bat = { p: sub(hold.g, mul(hold.d, hold.root0)), d: hold.d, long };
+    D.bat = qm(qt([0, 0, 1], hold.d), I4);
+    P.bat = this.bat.p;
+    return hold;
+  }
+
+  // a place given on the resting body, where his chest carries it now
+  onChest(v) {
+    return add(this.P.chest, qv(this.D.chest, sub(V(v), this.H('chest'))));
+  }
+
+  /* turns the bat out of him and out of the street. nudged: how far it had to be pushed in this step. On the shoulder:
+     never, the pose keeps clear */
+  clearBat(hold, I) {
+    const { g, root0, long: Lb } = hold;
+    const G = this.M.rig;
+    const wide = this.num('batWide');
+    const thick = u => G.bat.thick * wide * sm(.28, .7, u / Lb) + 4;
+    let d = hold.d;
+    for (let i = 0; i < 2; i++) {
+      for (const b of hold.solid) {
+        const w = sub(b.c, g);
+        const u = cl(dot(w, d), 14, Lb - root0);
+        const n = sub(add(g, mul(d, u)), b.c);
+        const l = len(n) || 1;
+        const deep = b.r + thick(u + root0) - l;
+        if (deep > 0) this.nudged = Math.max(this.nudged, deep);
+        if (deep > 0) d = unit(add(mul(d, u), mul(n, deep / l)));
+      }
+    }
+    const end = Lb - root0;
+    const z = -I.z + thick(Lb) * .96 + .4;
+    const k = (z - g[2]) / end;
+    if (d[2] < k) {
+      const h = Math.hypot(d[0], d[1]) || 1;
+      const q = Math.sqrt(Math.max(0, 1 - k * k)) / h;
+      d = [d[0] * q, d[1] * q, k];
+    }
+    hold.d = d;
+  }
+
+  /* how both shoulders are turned by the pose. from: where the arm starts, way: which way it goes, both before the shoulder gives */
+  shoulders(p) {
+    const H = this.H;
+    const D = this.D;
+    const P = this.P;
     const arms = {};
     for (const k of 'LR') {
       const sd = k === 'L' ? -1 : 1;
@@ -1217,79 +1289,117 @@ class Human {
         P: add(P.chest, qv(D.chest, sub(H('shoulder' + k), H('chest')))),
         v: sub(H('arm' + k), H('shoulder' + k))
       };
-    }
-
-    const joint = (k, to) => {
       const A = arms[k];
-      const v = qv(A.base, A.v);
-      const w = sub(to, A.P);
-      const full0 = this.arm[0] + this.arm[1];
-      const far = len(sub(to, add(A.P, v)));
-      const t = qlog(qt(unit(v), unit(w)));
-      const k1 = cl(G.shoulder + (1 - G.shoulder) * sm(.8, 1.08, far / full0), 0, 1);
-      const a = len(t);
-      const m = Math.min(a * k1, G.shoulderMax * RAD);
-      A.D = a > 1e-4 ? qm(qexp(mul(t, m / a)), A.base) : A.base;
-      A.J = add(A.P, qv(A.D, A.v));
-      return A.J;
-    };
+      const reach = qv(A.base, A.v);
+      A.from = add(A.P, reach);
+      A.way = unit(reach);
+    }
+    return arms;
+  }
 
-    // his arms are short: the bat comes to him, the hands never leave it. They have the last word, after the helmet
+  /* the shoulder gives a little toward where the hand has to go. Gives back where the arm starts then */
+  joint(A, to) {
+    const G = this.M.rig;
+    const w = sub(to, A.P);
+    const full0 = this.arm[0] + this.arm[1];
+    const far = len(sub(to, A.from));
+    const t = qlog(qt(A.way, unit(w)));
+    const k1 = cl(G.shoulder + (1 - G.shoulder) * sm(.8, 1.08, far / full0), 0, 1);
+    const a = len(t);
+    const m = Math.min(a * k1, G.shoulderMax * RAD);
+    A.D = a > 1e-4 ? qm(qexp(mul(t, m / a)), A.base) : A.base;
+    A.J = add(A.P, qv(A.D, A.v));
+    return A.J;
+  }
+
+  // where on the bat this hand's palm goes
+  gripAt(hold, k) {
+    return add(hold.g, mul(hold.d, hold.spot[k] - hold.root0));
+  }
+
+  /* a hand on the handle, for an arm that starts at sh: [where the wrist is, how the hand is turned]. The elbow is
+     guessed from where the palm goes and the pose's own elbow direction, never from last time: hand and elbow used to
+     chase each other and shook on every step */
+  handOn(hold, k, sh) {
+    const own = this.own[k];
+    const G = this.M.rig;
+    const d = hold.d;
+    const c0 = this.gripAt(hold, k);
+    const palm = add(mul(own.f, G.palm[0]), mul(own.n, G.palm[1]));
+    const back = qc(own.Q);
+    const away = across(sub(c0, this.P.chest), d);
+    /* a forearm nearly in line with the bat says little about which way the hand lies: then away from the chest decides */
+    let fore = unit(sub(c0, this.elbow(k, sh, c0)));
+    let w = c0;
+    let q = I4;
+    for (let i = 0; i < 2; i++) {
+      const tilt = cl(Math.asin(cl(dot(fore, d), -1, 1)), -G.tilt * RAD, G.tilt * RAD);
+      const v0 = sub(fore, mul(d, dot(fore, d)));
+      const f0 = across(add(v0, mul(away, Math.max(0, .6 - len(v0)))), d);
+      const f = add(mul(f0, Math.cos(tilt)), mul(d, Math.sin(tilt)));
+      const t = across(d, f);
+      q = qm(basis(f, t, cross(f, t)), back);
+      w = sub(c0, qv(q, palm));
+      if (!i) fore = unit(lerp(fore, unit(sub(w, this.elbow(k, sh, w))), .5));
+    }
+    return [w, q];
+  }
+
+  /* moves the bat until both hands that hold it can reach it, not nearer than an arm folds */
+  pullBat(hold) {
     const R = (this.arm[0] + this.arm[1]) * .985;
     const near = Math.abs(this.arm[0] - this.arm[1]) + 5;
-    const pull = () => {
-      for (let i = 0; i < 16; i++) {
-        let mv = [0, 0, 0];
-        let n = 0;
-        for (const k of 'LR') {
-          if (held[k] < .5) continue;
-          const c0 = add(g, mul(d, spot[k] - root0));
-          const J = joint(k, c0);
-          const [w] = hold(k, J);
-          const e = sub(w, joint(k, w));
-          const l = len(e);
-          const to = cl(l, near, R);
-          if (Math.abs(to - l) > .02) {
-            mv = add(mv, mul(e, (to - l) / (l || 1)));
-            n++;
-          }
+    for (let i = 0; i < 16; i++) {
+      let mv = [0, 0, 0];
+      let n = 0;
+      for (const k of 'LR') {
+        if (hold.held[k] < .5) continue;
+        const A = hold.arms[k];
+        const J = this.joint(A, this.gripAt(hold, k));
+        const [w] = this.handOn(hold, k, J);
+        const e = sub(w, this.joint(A, w));
+        const l = len(e);
+        const to = cl(l, near, R);
+        if (Math.abs(to - l) > .02) {
+          mv = add(mv, mul(e, (to - l) / (l || 1)));
+          n++;
         }
-        if (!n) break;
-        g = add(g, mul(mv, 1 / n));
       }
-    };
-    pull();
-    if (S.length) {
-      clear();
-      pull();
+      if (!n) break;
+      hold.g = add(hold.g, mul(mv, 1 / n));
     }
+  }
 
-    this.bat = { p: sub(g, mul(d, root0)), d, long: Lb };
-    D.bat = qm(qt([0, 0, 1], d), I4);
-    P.bat = this.bat.p;
+  /* arms and hands, from the hold solveBat() found. Gives back how far the fingers of each hand are closed */
+  solveArms(p, hold) {
+    const D = this.D;
+    const P = this.P;
+    const G = this.M.rig;
+    const held = hold.held;
     const curl = {};
 
     for (const k of 'LR') {
       const h = sm(0, 1, held[k]);
-      const free = chest(V(p['hand' + k]));
-      const J0 = joint(k, h > 0 ? lerp(free, add(g, mul(d, spot[k] - root0)), h) : free);
+      const A = hold.arms[k];
+      const free = this.onChest(p['hand' + k]);
+      const J0 = this.joint(A, h > 0 ? lerp(free, this.gripAt(hold, k), h) : free);
       let w = free,
         q = null;
       if (h > 0) {
-        const [a, b] = hold(k, J0);
+        const [a, b] = this.handOn(hold, k, J0);
         w = lerp(free, a, h);
         q = b;
       }
-      const J = joint(k, w);
-      D['shoulder' + k] = arms[k].D;
-      P['shoulder' + k] = arms[k].P;
+      const J = this.joint(A, w);
+      D['shoulder' + k] = A.D;
+      P['shoulder' + k] = A.P;
       if (h > 0 && h >= 1) {
-        const [a, b] = hold(k, J);
+        const [a, b] = this.handOn(hold, k, J);
         w = a;
         q = b;
       }
 
-      let pole = qv(D.chest, V(p['elbow' + k]));
+      let pole = this.poles[k];
       let [a, b, m, e] = this.limb(J, 'arm' + k, 'fore' + k, 'hand' + k, w, [0, 1, 0], pole, this.arm);
       if (!q) {
         [a, b, m, e] = this.limb(J, 'arm' + k, 'fore' + k, 'hand' + k, w, [0, 1, 0], pole, this.arm, 'elbow' + k);
@@ -1322,39 +1432,31 @@ class Human {
               h
             )
           : p['fist' + k][0];
-      this['slip' + k] = held[k] >= 1 ? len(sub(e, w)) : 0;
-
       const o = this.own[k];
       const palm = add(e, qv(D['hand' + k], add(mul(o.f, G.palm[0]), mul(o.n, G.palm[1]))));
       this['palm' + k] = palm;
     }
-
-    for (const n of this.N) {
-      const m = /^(Left|Right)Hand(\w+?)(\d)$/.exec(n.name);
-      if (!m) continue;
-      const k = m[1][0];
-      const o = this.own[k];
-      const th = m[2] === 'Thumb';
-      put(
-        n.name,
-        n.up.name,
-        qm(
-          D[n.up.name],
-          qa(k === 'L' ? mul(o.g, 1) : mul(o.g, -1), (th ? 26 : G.curl) * curl[k] * RAD * (k === 'L' ? G.way : G.way))
-        )
-      );
-    }
-
-    this.hipsZ = P.hips[2];
-    this.bends = this.bends2;
+    return curl;
   }
 
-  elbow(k, J, w, p) {
+  solveFingers(curl) {
+    const G = this.M.rig;
+    const bend = {};
+    for (const k of 'LR') {
+      const axis = k === 'L' ? this.own[k].g : mul(this.own[k].g, -1);
+      const by = deg => qa(axis, deg * curl[k] * RAD * G.way);
+      bend[k] = { finger: by(G.curl), thumb: by(26) };
+    }
+    for (const { name, above, k, kind } of this.fingers) this.put(name, above, qm(this.D[above], bend[k][kind]));
+  }
+
+  // where the elbow is when an arm goes from J to w
+  elbow(k, J, w) {
     const L = this.arm;
     const to = sub(w, J);
     const n = cl(len(to), Math.abs(L[0] - L[1]) + .5, (L[0] + L[1]) * .9985);
     const d = unit(to);
-    const q = across(qv(this.D.chest, V(p['elbow' + k])), d);
+    const q = across(this.poles[k], d);
     const c = cl((L[0] * L[0] + n * n - L[1] * L[1]) / (2 * L[0] * n), -1, 1);
     return add(J, add(mul(d, L[0] * c), mul(q, L[0] * Math.sqrt(1 - c * c))));
   }

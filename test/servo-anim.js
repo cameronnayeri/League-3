@@ -1207,5 +1207,23 @@ for (const [name, face, vx, vy] of [['standing', 0, 0, 0], ['driving sideways, t
   );
 }
 
+/* he dies in the middle of a swing and comes back at home: the end of that swing must not rock him there */
+{
+  const swing = t => ({ k: 'e', id: 'e1', g: 1, s: 1, half: .6, reach: 340, W: .4, A: .3, t, hz: 4, out: 3 });
+  const rocks = act => {
+    const a = A.make('back');
+    let most = 0;
+    for (let i = 0; i < 180; i++) {
+      const home = i >= 60;
+      const I = { x: home ? 5000 : 0, y: 0, z: 0, face: 0, tgt: null, lit: 0, sen: 0, t: i / 60 };
+      if (!home && act) I.act = swing(Math.min(.69, i / 85));
+      A.step(a, I, 1 / 60);
+      if (home) most = Math.max(most, Math.abs(a.pitch) + Math.abs(a.roll));
+    }
+    return most;
+  };
+  ok(rocks(true) <= rocks(false) + 1e-9, 'a swing cut off by his death does not rock him when he is back', rocks(true));
+}
+
 console.log(bad ? `${bad} failed` : 'all good');
 process.exit(bad ? 1 : 0);

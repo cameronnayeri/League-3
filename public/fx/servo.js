@@ -14,9 +14,14 @@
     return svLens[k] || (svLens[k] = R.model(ServoMetal.glass(SV.lenses(n, eye, sel, st, spec))));
   };
 
-  const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c =>
-    R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] })
-  );
+  // little balls on his joints, for the switch Show joints in the Workshop. Built when it is turned on
+  let joints = null;
+  const jointBall = i => {
+    joints ||= ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c =>
+      R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] })
+    );
+    return joints[i];
+  };
 
   const aimAt = t => {
     const [x, y] = env.POS ? env.POS(t) : [t.x, t.y];
@@ -145,7 +150,7 @@
     });
     if (SA.ANIM.debug) {
       const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held];
-      pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} }));
+      pts.forEach((p, i) => p && items.push({ model: jointBall(i), x: p[0], y: p[1], z: p[2], pose: {} }));
     }
   }
   /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there.
