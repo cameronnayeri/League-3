@@ -179,9 +179,9 @@ function World(mapSettings, opt = {}) {
   function steam() { for (const v of M.vents) { const T = rules.ventEvery, up = (w.t + v.at * T) % T < Math.min(rules.ventUp, T); if (up === v.on) continue; v.on = up; for (const c of v.cells) n.bush[c] = up ? v.id : 0; lookT = 0; } }
   w.bushAt = (x, y) => n.bush[cell(n, x, y)] || 0;
   w.lit = (team, x, y) => { const c = cell(n, x, y); if (c < 0 || !vis[team][c]) return false; const b = n.bush[c]; return !b || inBush[team].has(b); };
-  /* invisible: a champion whose kit says so (hid in champs.js). Being near is not enough to see them, only a tower in reach does. What shows someone anyway still does: attacking, dripping, Ignite */
-  w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u); const spotted = (team, u) => w.units.some(b => b.kind === 'building' && b.team === team && !b.gone && b.range && reach(b, u, b.range));
-  w.sees = (team, u) => u.team === team || ( u.kind === 'building' || u.shownT > 0 || u.wetT > 0 /* dripping, see Snorkel */ || w.cheat.map || w.bare[team] || team > 1 || (w.lit(team, u.x, u.y) && (!w.hid(u) || spotted(team, u))));
+  /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower, not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
+  w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.sees = (team, u) => u.team === team || (!w.hid(u) && (u.kind === 'building' || u.shownT > 0 || u.wetT > 0 /* dripping, see Snorkel */ || w.cheat.map || w.bare[team] || team > 1 || w.lit(team, u.x, u.y)));
   /* the only thing a client should ever be sent */
   w.view = team => ({ units: w.units.filter(u => w.sees(team, u)), shots: w.shots.filter(s => s.team === team || w.cheat.map || w.bare[team] || w.lit(team, s.x, s.y)), zones: w.zones.filter(z => z.team === team || w.cheat.map || w.bare[team] || w.lit(team, z.x, z.y) || z.all || (z.by && w.sees(team, z.by))) });
   if (CL) { w.client = true; w.rshots = []; w.sees = () => true; w.view = () => ({ units: w.units, shots: w.shots.concat(w.rshots), zones: w.zones }); }

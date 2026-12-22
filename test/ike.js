@@ -26,9 +26,9 @@ t=mk();t.u.x=t.u.px=-320;t.go(.05);t.s({k:'e',x:0,y:Y});t.go(.05);ok('E gives th
 t=mk();t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E dashes',t.u.x-ex>200,(t.u.x-ex)|0);
 t=mk();t.u.x=t.u.px=-320;t.go(.05);{const h0=t.hit();t.s({k:'e',x:600,y:Y});t.go(.4);ok('the E dash cuts the enemy it passes',t.ev.includes('show:ikeecut')&&t.hit()>h0,(t.hit()-h0)|0)}
 
-/* Q: charging for .8 s makes him invisible to enemies, unless a tower is near or something shows him anyway */
+/* Q: charging for .8 s makes him invisible to enemies, whatever else would show him */
 {const t=mk(),T=t.d.team,W=t.w;t.go(1.2);const seen=()=>W.sees(T,t.u);ok('the enemy sees him before the charge',seen());t.s({k:'q',x:0,y:Y});t.go(.7);ok('and early in it',seen());t.go(.2);ok('after .8 s of charging Q he is invisible',!seen()&&!W.view(T).units.includes(t.u)&&W.sees(t.u.team,t.u));
-t.u.shownT=1;ok('something that shows him still does',seen());t.u.shownT=0;const b=W.units.find(q=>q.kind==='building'&&q.team===T&&q.range),bx=b.x,by=b.y;b.x=t.u.x+200;b.y=t.u.y;ok('a tower in reach sees him',seen());b.x=bx;b.y=by;ok('and away from it he is gone again',!seen());
+t.u.shownT=1;ok('having just attacked does not give him away',!seen());t.u.shownT=0;W.bare[T]=true;ok('nor does the arena with its fog off',!seen());W.bare[T]=false;const b=W.units.find(q=>q.kind==='building'&&q.team===T&&q.range),bx=b.x,by=b.y;b.x=t.u.x+200;b.y=t.u.y;b.tgt=null;t.w.tick();ok('nor does a tower, and it does not shoot',!seen()&&b.tgt!==t.u);b.x=bx;b.y=by;
 t.s({k:'q',x:0,y:Y});t.go(.05);ok('letting go shows him',seen())}
 
 /* a full mark: his Q or any backstab pops it, a katana attack alone does not */

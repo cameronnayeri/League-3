@@ -122,6 +122,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Ike's invisibility is real now: nothing shows him to the other team while he charges Q past 0.8 s, not a tower, not a fresh attack, and not the testing arena, where the fog is off for everyone (that is why opponents still saw him). `test/ike-online.js` looks from an opponent's screen
 - 2026-12-22: Clobber's Q is heavier: thick solid orange swipes in place of the thin streaks (`swipe()` in `cracks.js`, in the library), solid bursts and chunks on a hit, and the uppercut breaks the street with code made cracks as far as it hits, with a clean crater. The old crater picture comes back with New cracks on 0. His E punch has the same swipe. Settings in Effects under Clobber: Q uppercut cracks, and fist streaks and dash dust
 - 2026-12-22: The version number and a few words about what changed stand right above the map, with the patch before it over that. `tools/push.js` makes them with every push, see Every push gets a version number
 - 2026-12-22: An effects library in the Workshop: every finished effect any champion can use, as a button that plays it and shows the line to copy. How to add one is at the top of `public/fx/library.js`
