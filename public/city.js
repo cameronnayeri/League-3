@@ -26,7 +26,7 @@ const STYLE = [
   { h: [230, 520], pitch: .05, lw: [170, 300], dep: [180, 300], rise: .5, walls: ['#bab7b0', '#9fa3a8', '#cbc4b6', '#8e9298', '#d2cec4', '#a8a198', '#b3a99c'], roofs: ['#6b7680', '#7d6c64'], slab: '#8d9096' }];
 
 /* the houses' look, the start values of the City group in Effects (world.js) */
-const LOOK = { cHarbor: '#a08c7c', cMiddle: '#a39a90', cCity: '#9b9792', roof: 1, vary: .05, blockVary: .2, line: 1, cLine: '#6f6760', lineW: 6, mask: 1, hue: 40, reach: .15, round: .055, flat: .75, value: .8 };
+const LOOK = { cHarbor: '#a08c7c', cMiddle: '#a39a90', cCity: '#9b9792', roof: 1, vary: .05, blockVary: .2, line: 1, cLine: '#6f6760', lineW: 6, mask: 1, shape: 0, hue: 40, reach: .15, round: .055, flat: .75, value: .8 };
 /* ---------- the gamut mask (Cameron's teardrop): every colour the city bakes is moved inside a teardrop on the colour wheel, in OKLab.
    Its point reaches out to one hue (orange, blood orange), its round end sits a little past grey toward the opposite hue. Lightness is kept, then pulled toward the middle so the map stays calm ---------- */
 const toLab = c => { const l = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), L = Math.cbrt(.4122214708 * l[0] + .5363325363 * l[1] + .0514459929 * l[2]), M = Math.cbrt(.2119034982 * l[0] + .6806995451 * l[1] + .1073969566 * l[2]), S = Math.cbrt(.0883024619 * l[0] + .2817188376 * l[1] + .6299787005 * l[2]);
@@ -34,14 +34,30 @@ const toLab = c => { const l = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) 
 const fromLab = ([L, a, b]) => { const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
   return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s].map(v => { v = Math.max(0, Math.min(1, v)); return v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055; }); };
 /* hue in degrees (OKLCH), reach how far the point goes (chroma), round the round end's radius, back how far past grey its middle sits, value how much lightness is kept around the middle (1 all, 0 none) */
-function teardrop({ hue = 40, reach = .15, round = .055, back = .015, value = 1, on = 1 } = {}) {
+const SHAPES = ['Teardrop', 'Complementary', 'Split', 'Triad', 'One hue', 'Warm half']; // the gamut shapes, picked in Effects, City
+function teardrop({ hue = 40, reach = .15, round = .055, back = .015, value = 1, on = 1, shape = 0 } = {}) {
   if (!on) return c => c;
-  const h = hue * Math.PI / 180, u = [Math.cos(h), Math.sin(h)], P = [u[0] * reach, u[1] * reach], O = [-u[0] * back, -u[1] * back], D = reach + back, Rr = Math.min(round, D * .95), al = Math.acos(Rr / D);
-  const rot = (v, t) => [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)], T1 = rot(u, al), T2 = rot(u, -al), A = [O[0] + T1[0] * Rr, O[1] + T1[1] * Rr], B = [O[0] + T2[0] * Rr, O[1] + T2[1] * Rr];
-  const side = (p, q, x) => (q[0] - p[0]) * (x[1] - p[1]) - (q[1] - p[1]) * (x[0] - p[0]), inTri = x => { const d1 = side(P, A, x), d2 = side(A, B, x), d3 = side(B, P, x); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
-  const inside = x => (x[0] - O[0]) ** 2 + (x[1] - O[1]) ** 2 <= Rr * Rr || inTri(x), memo = new Map();
+  /* the whole palette turns with the gamut: the city's colours are made around hue 40, so every colour is turned by (hue - 40) before it is fitted in */
+  const h = hue * Math.PI / 180, turn = (hue - 40) * Math.PI / 180, ct = Math.cos(turn), st = Math.sin(turn), at = (deg, c) => [Math.cos(h + deg * Math.PI / 180) * c, Math.sin(h + deg * Math.PI / 180) * c];
+  const circ = (cx, cy, r) => Array.from({ length: 24 }, (_, i) => [cx + Math.cos(i / 24 * 6.2832) * r, cy + Math.sin(i / 24 * 6.2832) * r]), O = at(180, back);
+  const pts = shape === 1 ? [at(0, reach), at(180, reach * .85), ...circ(0, 0, round * .7)] /* two opposite hues through grey */
+    : shape === 2 ? [at(0, reach), at(150, reach * .75), at(210, reach * .75), ...circ(0, 0, round * .5)] /* one hue and the two beside its opposite */
+    : shape === 3 ? [at(0, reach * .85), at(120, reach * .85), at(240, reach * .85)] /* three hues a third apart */
+    : shape === 4 ? [at(0, reach), ...circ(0, 0, round * .45)] /* one hue and greys */
+    : shape === 5 ? circ(...at(0, reach * .4), reach * .62) /* the half of the wheel round one hue */
+    : [at(0, reach), ...circ(O[0], O[1], round)]; /* Cameron's teardrop */
+  const S2 = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]), lo = [], up = [];
+  for (const p of S2) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of S2.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const H = lo.slice(0, -1).concat(up.slice(0, -1)), C0 = H.reduce((s, p) => [s[0] + p[0] / H.length, s[1] + p[1] / H.length], [0, 0]); // the shape's outline (convex) and its middle
+  const inside = x => H.every((p, i) => cr(p, H[(i + 1) % H.length], x) >= -1e-9), memo = new Map();
   return c => { const key = Math.round(c[0] * 255) * 65536 + Math.round(c[1] * 255) * 256 + Math.round(c[2] * 255); let o = memo.get(key); if (o) return o;
-    const [L, a, b] = toLab(c); let q = [a, b]; if (!inside(q)) { let lo = 0, hi = 1; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (inside([O[0] + (a - O[0]) * m, O[1] + (b - O[1]) * m])) lo = m; else hi = m; } q = [O[0] + (a - O[0]) * lo, O[1] + (b - O[1]) * lo]; }
+    const [L, a0, b0] = toLab(c), ch = Math.hypot(a0, b0); let a = a0 * ct - b0 * st, b = a0 * st + b0 * ct;
+    if (shape && ch > .012) { /* bend each colour's hue toward the shape's own hues, so a triad or split really shows its hues (the palette is made of oranges and teals) */
+      let f = Math.atan2(b, a) - h; f = Math.atan2(Math.sin(f), Math.cos(f)); const sg = Math.sign(f) || 1, far = Math.abs(f) > Math.PI / 2, side = L > .62 ? 1 : -1, R2 = Math.PI / 180;
+      f = shape === 1 ? (far ? Math.PI : 0) : shape === 2 ? (far ? side * 150 * R2 : f * .3) : shape === 3 ? (far ? side * 120 * R2 : f * .3) : shape === 4 ? 0 : f * .5;
+      a = Math.cos(h + f) * ch; b = Math.sin(h + f) * ch; }
+    let q = [a, b];
+    if (!inside(q)) { let lo2 = 0, hi = 1; for (let k = 0; k < 14; k++) { const m = (lo2 + hi) / 2; if (inside([C0[0] + (a - C0[0]) * m, C0[1] + (b - C0[1]) * m])) lo2 = m; else hi = m; } q = [C0[0] + (a - C0[0]) * lo2, C0[1] + (b - C0[1]) * lo2]; }
     o = fromLab([.6 + (L - .6) * value, q[0], q[1]]); memo.set(key, o); return o; }; }
 /* turn a colour's hue by deg degrees and its saturation by sat times */
 const hue = (c, deg, sat = 1) => { const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (d < 1e-6) return c; const s0 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h / 6 + deg / 360 + 1) % 1; const s = clamp(s0 * sat, 0, 1), q2 = l < .5 ? l * (1 + s) : l + s - l * s, p2 = 2 * l - q2, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q2 - p2) * 6 * t : t < .5 ? q2 : t < 2 / 3 ? p2 + (q2 - p2) * (2 / 3 - t) * 6 : p2; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
@@ -87,7 +103,7 @@ function half(poly, nx, ny, c) {
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { Geo, rng, tri }) {
   const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = (a, q = r()) => a[Math.floor(q * a.length) % a.length], rand = (a, b, q = r()) => a + (b - a) * q;
-  const LK = { ...LOOK, ...Object.fromEntries(Object.entries(o.look || {}).filter(([, v]) => v != null)) }, MASK = teardrop({ on: +LK.mask, hue: +LK.hue, reach: +LK.reach, round: +LK.round, value: +LK.value });
+  const LK = { ...LOOK, ...Object.fromEntries(Object.entries(o.look || {}).filter(([, v]) => v != null)) }, MASK = teardrop({ on: +LK.mask, shape: +LK.shape || 0, hue: +LK.hue, reach: +LK.reach, round: +LK.round, value: +LK.value });
   const MG = () => { const g = Geo(), t0 = g.tri; g.tri = (a, b, c, ta, tb, tc, col, id) => t0.call(g, a, b, c, ta, tb, tc, MASK(col), id); return g; }; // every triangle the city makes goes through the mask
   const G = { ground: MG(), stone: MG(), solid: MG(), glow: MG(), sign: MG(), pool: MG() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = MG(); // the bld_ layers stay empty now: buildings have no pictures
   const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
@@ -386,5 +402,5 @@ function build(M, opts, { Geo, rng, tri }) {
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
   return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
 }
-root.City = { build, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE };
+root.City = { build, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
 })(typeof window !== 'undefined' ? window : globalThis);
