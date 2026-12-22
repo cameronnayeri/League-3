@@ -312,42 +312,44 @@ window.Show = c => {
   const models = el('div', 'layers'); let shown = { key: '', clip: '' };
   function drawModels() {
     const all = c.W3 ? c.W3.models() : [], info = all.find(m => m.name === shown.key);
-    const put = () => { N.on = 0; drawNew(); const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
+    const put = () => { if (N.on) showNew(0); const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
     models.replaceChildren(pickFrom([['', 'None'], ...all.filter(m => !m.of).map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
     if (!info) return;
     if ((info.clips || []).length) models.append(el('p', 'mut', 'Moves'), pickFrom(info.clips.map(k => [k, k]), () => shown.clip, v => { shown.clip = v; put(); }));
     models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
   }
-  /* ---------- a new character, before the rules know about them: every look from the tune file, faces, eyes, size, the tests of the rig, and where to look from. Which one it is, the name and the faces come from the model's .json (title, of, look) ---------- */
+  /* ---------- a new character, before the rules know about them: scenes, stances, sliders (show-human.js), face, size and shading. Everything is remembered in this browser. The name and the faces come from the model's .json (title, of) ---------- */
   const whoBox = el('div'), newBox = el('div', 'layers'), EYES = [['open', 'Open', 0, 1.3, .01, 1], ['size', 'Size', .4, 2, .01, 1], ['width', 'Width', .4, 2, .01, 1], ['height', 'Height', .4, 2, .01, 1], ['turn', 'Angle, outer end up', -45, 45, 1, 0], ['apart', 'Further apart', -5, 6, .1, 0], ['up', 'Higher', -5, 5, .1, 0]];
-  const N = { on: 0, look: 'c', face: '', eyes: {}, side: '', clip: 'idle', at: null, pct: 0, turn: 0, view: 'three', line: '' }, NLOOK = [1, 1, 1, 1];
-  const VIEWS = { match: ['As in a match'], front: ['Front', 0, .04], three: ['Three quarter', .62, .22], side: ['Side', Math.PI / 2, .04], rear: ['Rear', Math.PI, .04], top: ['Top', 0, 1.5], camera: ['Match angle, close', 0, 56 * Math.PI / 180] };
-  const newOnes = () => c.W3 ? c.W3.models().filter(m => m.of) : [], newOne = l => newOnes().find(m => m.look === (l || N.look));
-  const newAt = () => [street.x + 60, street.y - 60];
+  const N0 = { face: '', eyes: {}, side: '', pct: 0, view: 'three', shade: [1, 1, 1, 1] }, N = { ...N0, on: 0, play: 0 }; try { Object.assign(N, JSON.parse(localStorage.mobaNew || '{}')); } catch {}
+  const keepNew = () => { try { localStorage.mobaNew = JSON.stringify(Object.fromEntries(Object.keys(N0).map(k => [k, N[k]]))); } catch {} };
+  const VIEWS = { match: ['As in a match'], camera: ['Match angle, close', 0, 56 * Math.PI / 180], front: ['Front', 0, .04], three: ['Three quarter', .62, .22], side: ['Side', Math.PI / 2, .04], rear: ['Rear', Math.PI, .04], top: ['Top', 0, 1.5] }; if (!VIEWS[N.view]) N.view = 'three';
+  const newOne = () => c.W3 ? c.W3.models().find(m => m.of) : null, newAt = () => [street.x + 60, street.y - 60];
+  let human = null; const bodyOf = info => human || (human = HumanBench({ el, kit, pick: pickFrom, W3: c.W3, key: info.name, at: newAt, face: () => ({ ...info.faces[N.face], ...N.eyes }), scale: () => (N.pct || info.height / 1.9) * 1.9 / info.height }), window.BENCH = human);  // BENCH: for captures
   /* you and the dummy step aside, so nobody stands in the picture */
-  const aside = () => { const [x, y] = newAt(); put(c.me, x - 420, y + 40); put(dummy, x + 520, y + 260); dummy.post = { x: dummy.x, y: dummy.y }; Object.assign(c.me, { order: null, path: null }); };
-  let standing = [];
-  function placeNew() { const info = newOne(); if (!info || !N.on) return; const [x, y] = newAt(), eyes = { ...info.faces[N.face], ...N.eyes }, g = (l, dx) => ({ key: newOne(l).name, x: x + dx, y, face: Math.PI + N.turn * Math.PI / 180, scale: (N.pct || info.height / 1.9) * 1.9 / info.height, clip: N.clip, at: N.at, eyes });
-    c.W3.guest(standing = N.line === 'looks' ? [g('a', -115), g('b', 0), g('c', 115)] : N.line === 'faces' ? Object.keys(info.faces).map((f, i, a) => ({ ...g(N.look, (i - (a.length - 1) / 2) * 105), eyes: { ...info.faces[f], ...N.eyes } })) : [g(N.look, 0)]);
-    for (const m of newOnes()) { const a = c.W3.model(m.name); if (a) for (const u of a.looks) u.pLook.value.set(...NLOOK); else setTimeout(placeNew, 200); } }
+  const aside = () => { const [x, y] = newAt(); put(c.me, x - 1500, y + 40); put(dummy, x - 1500, y + 260); dummy.post = { x: dummy.x, y: dummy.y }; Object.assign(c.me, { order: null, path: null }); };
+  function placeNew() { keepNew(); const info = newOne(), a = info && c.W3.model(info.name); if (!info || !N.on) return; if (!a) return void setTimeout(placeNew, 200); for (const u of a.looks) u.pLook.value.set(...N.shade); }
   /* Servo on one side and Eon on the other, everybody facing the camera */
-  function beside() { hand(true); N.line = 'beside'; if (c.me.key !== 'servo') { S.key = 'servo'; c.ask({ k: 'pt', a: 'champ', key: 'servo' }); ready(); drawLayers(); drawServo(); } for (const d of extra) c.w.leave(d.u); extra = []; const [x, y] = newAt(); put(c.me, x - 190, y); Object.assign(c.me, { order: null, path: null, fx: 0, fy: -1 }); put(dummy, x + 170, y); Object.assign(dummy, { fx: 0, fy: -1 }); dummy.post = { x: dummy.x, y: dummy.y }; }
-  const showNew = on => { N.on = on ? 1 : 0; if (on) { shown = { key: '', clip: '' }; hand(true); aside(); } else c.W3.guest(standing = null); drawNew(); drawModels(); placeNew(); };
+  function beside() { hand(true); if (c.me.key !== 'servo') { S.key = 'servo'; c.ask({ k: 'pt', a: 'champ', key: 'servo' }); ready(); } for (const d of extra) c.w.leave(d.u); extra = []; const [x, y] = newAt(); put(c.me, x - 190, y); Object.assign(c.me, { order: null, path: null, fx: 0, fy: -1 }); put(dummy, x + 190, y); Object.assign(dummy, { fx: 0, fy: -1 }); dummy.post = { x: dummy.x, y: dummy.y }; }
+  /* you move and attack with the rules of a champion who fights up close, and see him */
+  function playNew(on) { N.play = on ? 1 : 0; hand(true); if (on) { if (c.me.key !== 'clobber') { S.key = 'clobber'; c.ask({ k: 'pt', a: 'champ', key: 'clobber' }); } ready(); S.far = Math.max(S.far, .7); human.wear(c.me); } else { human.wear(null); aside(); } drawNew(); }
+  const showNew = on => { N.on = on ? 1 : 0; if (on) { const info = newOne(); shown = { key: '', clip: '' }; hand(true); N.play = 0; bodyOf(info); aside(); human.wear(null); } else { N.play = 0; if (human) human.wear(null); c.W3.guest(null); ready(); } drawNew(); drawModels(); placeNew(); };
   /* who you look at: every champion, and the new character next to them */
-  function drawWho() { const info = newOnes().find(m => m.name === m.of); if (info) c.W3.model(info.name); /* loads while you look around */ whoBox.replaceChildren(pickFrom([...Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), ...(info ? [[info.name, info.title]] : [])], () => N.on ? info.name : S.key, k => { if (info && k === info.name) return showNew(1); if (N.on) showNew(0); S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); drawWho(); }, 'faces')); }
-  function drawNew() { const info = newOne(), set = (k, again) => v => { N[k] = v; placeNew(); if (again) drawNew(); }; drawWho(); newBox.replaceChildren(); if (!info) return; if (!N.on) return; newBox.append(el('h3', '', info.title));
-    const E = () => N.side ? N.eyes[N.side] || (N.eyes[N.side] = {}) : N.eyes, clip = c.W3.model(info.name), long = clip ? (clip.clips.find(q => q.name === N.clip) || { duration: 1 }).duration : 1;
-    newBox.append(pickFrom(newOnes().sort((a, b) => a.look < b.look ? -1 : 1).map(m => [m.look, 'Look ' + m.look.toUpperCase()]), () => N.look, set('look', 1)), el('p', 'mut', info.about),
-      pickFrom([['', 'Alone'], ['looks', 'A, B and C together'], ['faces', 'Every face'], ['beside', 'Beside Servo and Eon']], () => N.line, v => { N.line = v; if (v === 'beside') { beside(); if (N.view === 'three') { N.view = 'front'; drawNew(); } } else aside(); placeNew(); }, 'seg many'),
-      el('p', 'mut', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, v => { N.view = v; }, 'seg many'), kit.dial('Turn', -180, 180, 1, ' degrees', () => N.turn, set('turn'), () => 0),
-      kit.dial('Height, compared with Eon', 60, 120, 1, ' %', () => N.pct || Math.round(info.height / 1.9), set('pct'), () => Math.round(info.height / 1.9)),
-      el('p', 'mut', 'Face'), pickFrom(Object.keys(info.faces).map(k => [k, k]), () => N.face || Object.keys(info.faces)[0], v => { N.face = v; N.eyes = {}; placeNew(); drawNew(); }), pickFrom([['', 'Both eyes'], ['L', 'His left'], ['R', 'His right']], () => N.side, v => { N.side = v; drawNew(); }),
-      ...info.shapes.slice(1).filter(() => !N.side).map(k => kit.dial('Shape: ' + k, 0, 1, .01, '', () => ({ ...info.faces[N.face], ...N.eyes })[k] || 0, v => { N.eyes[k] = v; placeNew(); }, () => (info.faces[N.face] || {})[k] || 0)),
-      ...EYES.map(([k, n, a, b, st, d]) => kit.dial(n, a, b, st, '', () => E()[k] ?? (N.side ? d : (info.faces[N.face] || {})[k] ?? d), v => { E()[k] = v; placeNew(); }, () => N.side ? d : (info.faces[N.face] || {})[k] ?? d)),
-      kit.btn('Copy this face', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify({ ...info.faces[N.face], ...N.eyes }))), kit.btn('Put the eyes back', () => { N.eyes = {}; placeNew(); drawNew(); }),
-      el('p', 'mut', 'Moves. The ones that start with rig only test the skeleton'), pickFrom(info.clips.map(k => [k, k.replace('_', ' ')]), () => N.clip, v => { N.clip = v; N.at = null; placeNew(); drawNew(); }, 'seg many'), kit.dial('Hold this moment', 0, +long.toFixed(2), .01, ' s', () => N.at ?? 0, set('at'), () => 0), kit.btn('Let it run', () => { N.at = null; placeNew(); drawNew(); }),
-      ...(N.look === 'a' ? [] : [el('p', 'mut', 'Shading, 1 is as made'), ...['Triangles, 0 is smooth', 'Dark corners', 'Highlights', 'Light along the edges'].map((n, i) => kit.dial(n, 0, 2, .05, ' x', () => NLOOK[i], v => { NLOOK[i] = v; placeNew(); }, () => 1))])); }
-  const newView = () => N.on && N.view !== 'match' ? VIEWS[N.view] : null, newWide = () => N.line === 'looks' || N.line === 'faces' ? 2 : N.line === 'beside' ? 2.7 : 1;
+  function drawWho() { const info = newOne(); if (info) c.W3.model(info.name); /* loads while you look around */ whoBox.replaceChildren(pickFrom([...Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), ...(info ? [[info.name, info.title]] : [])], () => N.on ? info.name : S.key, k => { if (info && k === info.name) return showNew(1); S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); if (N.on) showNew(0); ready(); drawLayers(); drawServo(); drawWho(); }, 'seg many')); }
+  function drawNew() { const info = newOne(), set = k => v => { N[k] = v; placeNew(); }, E = () => N.side ? N.eyes[N.side] || (N.eyes[N.side] = {}) : N.eyes; drawWho(); newBox.replaceChildren(); if (!info || !N.on) return tidy(); const own = info.faces[N.face] || {}, tall = Math.round(info.height / 1.9);
+    newBox.append(pickFrom([[0, 'Watch him'], [1, 'Play him yourself']], () => N.play, playNew)); if (N.play) newBox.append(el('p', 'mut', 'Right click the ground to run, right click the dummy to attack. The rules are Clobber\'s for now, only the body and the motion are his.'));
+    newBox.append(human.box, el('h3', '', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, set('view'), 'seg many'), pickFrom([[1, 'As it is'], [.7, 'Closer'], [.45, 'Close up']], () => S.far, v => { S.far = v; }), el('p', 'mut', 'The wheel zooms too.'), kit.btn('Servo and Eon next to him', beside), kit.btn('Nobody next to him', aside),
+      el('h3', '', 'Face and eyes'), pickFrom(Object.keys(info.faces).map(k => [k, k]), () => N.face || Object.keys(info.faces)[0], v => { N.face = v; N.eyes = {}; placeNew(); drawNew(); }), pickFrom([['', 'Both eyes'], ['L', 'His left'], ['R', 'His right']], () => N.side, v => { N.side = v; drawNew(); }),
+      ...info.shapes.slice(1).filter(() => !N.side).map(k => kit.dial('Shape: ' + k, 0, 1, .01, '', () => N.eyes[k] ?? own[k] ?? 0, v => { N.eyes[k] = v; placeNew(); }, () => own[k] || 0)),
+      ...EYES.map(([k, n, a, b, st, d]) => kit.dial(n, a, b, st, '', () => E()[k] ?? (N.side ? d : own[k] ?? d), v => { E()[k] = v; placeNew(); }, () => N.side ? d : own[k] ?? d)),
+      kit.btn('Copy this face', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify({ ...own, ...N.eyes }))), kit.btn('Put the eyes back', () => { N.eyes = {}; placeNew(); drawNew(); }),
+      el('h3', '', 'Size and shading'), kit.dial('Height, compared with Eon', 60, 120, 1, ' %', () => N.pct || tall, set('pct'), () => tall), ...['Triangles, 0 is smooth', 'Dark corners', 'Highlights', 'Light along the edges'].map((n, i) => kit.dial(n, 0, 2, .05, ' x', () => N.shade[i], v => { N.shade[i] = v; placeNew(); }, () => 1))); tidy(); }
+  /* ---------- sections open and close, on the pages of the new character and Servo. Which ones are open is remembered ---------- */
+  const OPEN = new Set(['What he does', 'Ready stance', 'Look from', 'Move', 'Speed', 'Camera']); let open = {}; try { open = JSON.parse(localStorage.mobaOpen || '{}'); } catch {}
+  function tidy() { const on = N.on || c.me.key === 'servo', id = h => (N.on ? 'new ' : 'servo ') + h.dataset.name, all = [...body.querySelectorAll('h3')]; for (const k of body.children) k.classList.toggle('gone', !!N.on && k !== whoBox && k !== newBox && k !== foldBox);
+    foldBox.classList.toggle('gone', !on); for (const h of all) { h.dataset.name = h.dataset.name || h.textContent; const is = !on || (open[id(h)] ?? OPEN.has(h.dataset.name)); h.classList.toggle('fold', !!on); h.classList.toggle('open', is); if (on) { h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', is); h.onclick = () => { open[id(h)] = !is; keepOpen(); tidy(); }; h.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); h.onclick(); } }; } else { h.onclick = h.onkeydown = null; h.removeAttribute('role'); h.removeAttribute('tabindex'); h.removeAttribute('aria-expanded'); } for (let k = h.nextElementSibling; k && k.tagName !== 'H3'; k = k.nextElementSibling) if (!k.querySelector('h3')) k.classList.toggle('shut', !is); } }
+  const keepOpen = () => { try { localStorage.mobaOpen = JSON.stringify(open); } catch {} }, allOpen = v => { for (const h of body.querySelectorAll('h3')) open[(N.on ? 'new ' : 'servo ') + h.dataset.name] = v; keepOpen(); tidy(); }, foldBox = el('div', 'steps'); foldBox.append(kit.btn('Open every section', () => allOpen(true)), kit.btn('Close every section', () => allOpen(false)));
+  new MutationObserver(() => tidy()).observe(body, { childList: true, subtree: true });
+  const newView = () => N.on && !N.play && N.view !== 'match' ? VIEWS[N.view] : null;
 
   /* rows made again and again must not pile up in paints */
   const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
@@ -368,7 +370,7 @@ window.Show = c => {
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
   paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
-    whoBox, newBox,
+    whoBox, foldBox, newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
     el('h3', '', 'Move'), moves,
@@ -389,11 +391,11 @@ window.Show = c => {
   drawWho();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { mark(pen) { if (N.on) for (const g of standing || []) { pen.circ(g.x, g.y, 38 * g.scale, 22); pen.fill('#0a0c1c', .38); } mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
+  return { mark(pen) { if (N.on && !N.play && human) for (const g of human.sims) { pen.circ(g.x, g.y, 38, 22); pen.fill('#0a0c1c', .38); } mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
     ServoRay.STUDY.id = c.me.id; tickScript(); drilling(); readout(); if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(c.me.def.kit.eReach)); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
     const nv = newView(); if (c.W3) c.W3.view(nv && { yaw: nv[1], pitch: nv[2], z: N.view === 'top' ? 0 : 82, dist: 1 }); document.body.classList.toggle('posing', !!nv);
-    if (nv) { const [x, y] = newAt(); return c.look(x, y, .12 * newWide() * S.far, left, low, nv[1]); }
+    if (N.on && !N.play && human) { const f = human.focus() || newAt(); return nv ? c.look(f[0], f[1], .15 * human.wide() * S.far, left, low, nv[1]) : c.look(f[0], f[1] + 60, S.far, left, low); }
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
       const [x, y] = c.spot();
