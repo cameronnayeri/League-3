@@ -71,7 +71,7 @@ const { fly, boltOf, starOf, gemOf, bowOf, npic, rnd, ASH, DUST, DROP, pop, puff
 
 const LIGHT = [['#ffffff', '#eafaff', '#9be8ff', '#7fd8f7'], ['#ffffff', '#fff0ec', '#ffb09a', '#ff7f6a']], BOLT = LIGHT.map(c => boltOf(...c)), STAR = LIGHT.map(c => starOf(c[0], c[2])), ORB = LIGHT.map(c => gemOf(c[0], c[2], c[3])), BOW = LIGHT.map(c => bowOf(c[0], c[2])), GEM = [gemOf('#8fb4ff', '#c4d8ff', '#5b82e0'), gemOf('#ff8a7a', '#ffc4b8', '#d8574a')];
 /* effects drawn by shaders on their own glowing layer (vfx.js): Eon's Q for now. What is not there gets sparks and ribbons from juice.js */
-const VX = Vfx.create(R.renderer), FX = Juice.create(R, PITCH), kills = []; // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
+const VX = Vfx.create(R.renderer); VX.warm(); const FX = Juice.create(R, PITCH), kills = []; // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
 asset('jerrycan');
 asset('cigarette');
 function zone(z, T, items) { const left = z.d - z.t; if (z.k === 'toot') return whistle(z);

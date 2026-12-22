@@ -289,6 +289,11 @@ function create(cv) {
     if (o.after) { renderer.setRenderTarget(null); o.after(camera); } // the effects layer from vfx.js, over the ink
     last = { W, H }; return last; }
 
+  /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
+  { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
+
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
 }
 
