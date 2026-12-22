@@ -122,6 +122,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Bots playing Ike always charge his Q to the full before letting go, and aim it as they let go. Any champion with a charge can do the same with `charged` in their block (see his in `public/champs.js`)
 - 2026-12-22: Ike's Q adds to his passive: 1 hit, 2 from half charge and all 3 at full charge. If the mark was already full, Q pops it like before. The Q that fills it does not pop it, the next Q or a backstab does (a note in `release` in his block in `public/champs.js` says how to switch that)
 - 2026-12-22: Ike's marks round a target always lie on top of everything else on the street: blood, cracks, craters, oil, fire and rings. Champions still stand in front of them (`order: 8` on the surface `signs` in `public/blade.js`)
 - 2026-12-22: Cameron likes Goro's R, so its lightning is in the effects library for any champion: a bolt from the sky, an electric smoke burst and a stream behind a champion (`public/fx/storm.js`, the guide is at the top). Sizes, times and colors come from whoever uses them (`look`, with `colors` for red or green lightning). Goro's R is made of these now and looks the same

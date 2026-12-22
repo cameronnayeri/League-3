@@ -19,6 +19,7 @@
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
+             charged(u, k, t) for bots: null is no charge, false holds it, true lets go at t
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
    quiet   numbers that have a slider but are not on the ability card
@@ -373,6 +374,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       if (t.dead) { u.ikRleft = u.cd.r; u.cd.r = 0; u.ikRw = K.rWin; } }; /* a kill: R is ready again for rWin seconds, then the rest of its cooldown comes back */
     return { own: 'q',
       again: (u, key) => key === 'q' && u.ikQ > 0 ? Math.max(.05, k(u).qMax + k(u).qKeep - u.ikQ) : 0, hold: 'q', /* the time left before the charge lets go by itself */
+      charged: (u, key, t) => key === 'q' ? u.ikQ >= k(u).qMax && dist(u, t) - t.r <= k(u).qLen + u.r + 20 : null, /* for bots: true lets go of the charge. Always a full one, and once they are in reach of the dash. If they never are, it lets go by itself, still full */
       need: (u, key) => key === 'w' ? 'Backstab is always on' : u.ikQ > 0 && key !== 'q' ? 'Not while charging the stab' : '',
       lit: (u, key) => (key === 'q' && u.ikQ > 0) || (key === 'e' && u.ikK > 0) || (key === 'w' && w.champs.some(t => t.team !== u.team && t.ikW && t.ikW.f >= 1 && (CL || t.ikW.by === u))),
       hid: u => u.ikQ >= k(u).qHide, /* invisible to enemies, see w.hid in the engine */
