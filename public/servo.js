@@ -56,7 +56,7 @@ const oct = (bone, rings, c, o = {}) => prism(bone, 'y', [0, 0, 0], OCT, rings, 
 const HEADS = {
   /* the first one. Tapered back, two raised yellow bands, the middle in two halves that meet under the ivory armour, a dark muzzle kept slim so the lenses show from the side.
      In R it opens (see open() below): bandB and bandF slide apart with their half of the middle, the armour lifts off on flapL, flapR and flapT, and muz draws back. What is inside is always there */
-  old: { core: [39.4, 40.2], stub: [20, 18], upA: [16.5, 18], upB: [11, 12.5], foA: [17.5, 15.5], foB: [11.5, 10], parts: () => [
+  old: { core: [39.4, 40.2], stub: [20, 18], upA: [16.5, 18], upB: [11, 12.5], foA: [17.5, 15.5], foB: [11.5, 10], fork: (sx, F) => plate('foE', 'x', [sx * 16, 0, 0], [[F - 34, -13], [F - 2, -16], [F + 8, -9], [F + 8, 9], [F - 2, 16], [F - 34, 13]], 6, 2, 'h'), parts: () => [
     round('wrist', 'y', [0, 0, 0], [[2, 15], [7, 18], [7, 24], [10, 26], [14, 26]], 'g', 12),
     round('wrist', 'y', [0, 0, 0], [[24, 34], [78, 34]], 'g2', 8), ...[30, 42, 54, 66].map(y => round('wrist', 'y', [0, y, 0], [[-2, 37], [2, 37]], 'g', 8)),
     ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ bone: 'wrist', s: 'box', at: [Math.sin((i + .5) * Math.PI / 4) * 36, 50, Math.cos((i + .5) * Math.PI / 4) * 36], size: [6, 44, 5], rot: [0, (i + .5) * 45, 0], c: 'g' })),
@@ -71,7 +71,9 @@ const HEADS = {
   ] },
   /* the slimmer one: about 8% less across and a tenth less deep. All the depth comes off the back, where a long narrow neck now stands between the wrist and the housing. The housing widens toward the lenses,
      a dark groove parts it from the muzzle, and the rim stands 3 in front of the lenses, so they sit in a socket. The rim ends exactly at D.head */
-  new: { core: [36, 36.8], stub: [20.5, 18.5], gland: [23, 21], upA: [18, 20, 4], upB: [14.5, 16, 3], foA: [20.5, 18.5, 4], foB: [16.5, 14.5, 3], parts: () => [
+  new: { core: [36, 36.8], stub: [20.5, 18.5], gland: [23, 21], upA: [18, 20, 4], upB: [14.5, 16, 3], foA: [20.5, 18.5, 4], foB: [16.5, 14.5, 3],
+    fork: (sx, F) => plate('foE', 'x', [sx * 16, F - 13, 0], [[-21, -6], [-11, -14], [11, -16], [21, -9], [21, 9], [11, 16], [-11, 14], [-21, 6]], 6, 2, 'h'), // drawn round its own middle: plate() shrinks its bevelled faces toward 0, 0, which left a jagged notch behind the first one
+    parts: () => [
     round('wrist', 'y', [0, 0, 0], [[2, 12.5], [34, 12.5]], 'g2', 12), // the neck, narrow enough to turn inside the fork
     round('wrist', 'y', [0, 0, 0], [[13.5, 17], [15, 20], [18.5, 20], [20, 17]], 'g', 12), // the flange, in front of the fork's ends. In R the housing slides back over it
     /* the core, seen in R only */
@@ -85,7 +87,7 @@ const HEADS = {
     ...[1, -1].map(sx => prism(sx > 0 ? 'flapR' : 'flapL', 'x', [sx * 39.2, 49.5, 0], [[-12, -11], [-8, -14.5], [9, -16.5], [12.5, -13], [12.5, 13], [9, 16.5], [-8, 14.5], [-12, 11]], [[-2.4 * sx, .9, .92], [-.4 * sx, 1, 1], [1.6 * sx, 1, 1], [2.8 * sx, .84, .88]], 'i')),
     slab('flapT', 'y', [0, 49.5, 39.4], 23, 5.4, 25, 3, 1.8, 'h'),
     oct('muz', [[71, 38], [74.5, 38], [76, 41], [81.2, 41]], 'm'),
-    oct('muz', [[80.4, 40], [80.4, 41.6], [86.4, 41.6], [88, 40], [88, 36.4], [86.8, 35.2], [84.4, 35.2]], 'g', { cap: false }), // the rim
+    oct('muz', [[80.4, 40], [80.4, 41.6], [85.2, 41.6], [88, 38.8], [88, 36.2], [86.8, 35.2], [84.4, 35.2]], 'g', { cap: false }), // the rim, its front bevel wide enough to show as a light edge at match zoom
     oct('muz', [[84.4, 35.2], [84.4, 33.4], [81, 32.4]], 'm', { cap: false }), // the step down to the lenses
   ] },
 };
@@ -140,7 +142,7 @@ function body(head = 'old') {
     ...section('foA', 9, 87, -2, H.foA, 'i2', 'g2'), ...section('foB', 9, 87, -2, H.foB, 's', 'g'),
     prism('elbow', 'y', [0, 0, 0], [[-19, 2], [19, 2], [23, 12], [16, 25], [-16, 25], [-23, 12]], [[8, .84], [13, 1], [62, 1], [82, .74]], 'h'),
     round('elbow', 'y', [0, 0, -13], [[12, 3.5], [84, 3.5]], 'g2', 6),
-    ...[1, -1].flatMap(sx => [plate('foE', 'x', [sx * 16, 0, 0], [[F - 34, -13], [F - 2, -16], [F + 8, -9], [F + 8, 9], [F - 2, 16], [F - 34, 13]], 6, 2, 'h'), ...cap('foE', sx * 19, F, 0, 13, sx, 'g')]),
+    ...[1, -1].flatMap(sx => [H.fork(sx, F), ...cap('foE', sx * 19, F, 0, 13, sx, 'g')]),
     /* wrist: a knuckle, then the head */
     round('wrist', 'x', [0, 0, 0], [[-13, 13], [13, 13]], 'g2', 10),
     ...H.parts(),
