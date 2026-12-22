@@ -79,6 +79,8 @@ body{background:var(--soft)}
     <div class="ed-sec" id="ed-sel"></div>
     <div class="ed-sb">Layers<span id="ed-count"></span></div>
     <div id="ed-layers"></div>
+    <div class="ed-sb">Random walls<span id="ed-wallcount"></span></div>
+    <div class="ed-sec" id="ed-walls"></div>
     <div class="ed-sb">Saved maps<span id="ed-libcount"></span></div>
     <div class="ed-sec" id="ed-lib"></div>
     <div class="ed-sb">Map</div>
@@ -222,7 +224,7 @@ const joined = p => { const a = Math.hypot(p[2], p[3]), b = Math.hypot(p[4], p[5
 /* ---------- history ---------- */
 const past = [], future = [];
 const mark = () => { past.push(JSON.stringify(doc)); if (past.length > 200) past.shift(); future.length = 0; };
-function restore(json) { doc = tidy(JSON.parse(json)); settle(); turnAgain(); sel = new Set([...sel].filter(id => byId.has(id))); nodes = nodes.filter(n => byId.has(n.id)); broken.clear(); changed(true); mapPanel(); }
+function restore(json) { doc = tidy(JSON.parse(json)); settle(); noteWalls(); turnAgain(); sel = new Set([...sel].filter(id => byId.has(id))); nodes = nodes.filter(n => byId.has(n.id)); broken.clear(); changed(true); mapPanel(); wallPanel(); }
 function undo() { if (draft) { draft = null; return redraw(); } if (!past.length) return say('Nothing to undo.'); future.push(JSON.stringify(doc)); restore(past.pop()); }
 function redo() { if (!future.length) return say('Nothing to redo.'); past.push(JSON.stringify(doc)); restore(future.pop()); }
 
@@ -252,7 +254,30 @@ onmessage = e => { let r; try { const m = makeMap(e.data); r = { m: { ground: m.
   } catch (e) { worker = null; wFail = true; }
   return worker;
 }
+/* random walls (scatter in mapgen.js): blocks with auto: 1 are replaced by New walls. One you reshape or move is locked by that, one you delete leaves its spot open,
+   and when anything else moves the random ones make room for it */
+let wallsWere = new Map(), restWas = '';
+const restOf = () => JSON.stringify([doc.symmetry, doc.lane, doc.shapes.filter(s => !s.auto)]);
+function noteWalls() { wallsWere = new Map(doc.shapes.filter(s => s.auto).map(s => [s.id, JSON.stringify(s)])); restWas = restOf(); }
+function newWalls(more) { const r = window.scatter(doc, more); doc.fill = r.fill; doc.shapes = r.shapes; settle(); for (const s of doc.shapes) if (s.auto) touch(s); sel = new Set([...sel].filter(id => byId.has(id))); nodes = nodes.filter(n => byId.has(n.id)); noteWalls(); }
+function keepWalls() {
+  if (!doc.fill || !window.scatter) return false; let hit = false;
+  for (const s of doc.shapes) if (s.auto && wallsWere.get(s.id) !== JSON.stringify(s)) { delete s.auto; hit = true; }
+  for (const [id, j] of wallsWere) if (!byId.has(id)) { const p = JSON.parse(j).pts; doc.fill.gaps = [...(doc.fill.gaps || []), [r1(p.reduce((a, q) => a + q[0] / p.length, 0)), r1(p.reduce((a, q) => a + q[1] / p.length, 0))]].slice(-100); }
+  if (restOf() !== restWas) { newWalls(); hit = true; } else noteWalls();
+  return hit;
+}
+function lockWalls(ids, on) { const l = [...ids].map(id => byId.get(id)).filter(s => s && s.k === 'block'); if (!l.length) return say('Pick a block first.'); keepWalls(); mark(); if (on === undefined) on = l.some(s => s.auto); for (const s of l) if (on) delete s.auto; else s.auto = 1; noteWalls(); changed(true); say(on ? 'Locked. New walls leaves it alone.' : 'Unlocked. New walls replaces it.'); }
+function wallPanel() {
+  const box = $('ed-walls'), on = doc.shapes.some(s => s.k === 'plaza' && s.fill); wallCount();
+  if (!on || !window.scatter) return box.replaceChildren(h('p', null, 'Pick a plaza and turn on Fill with random walls.'));
+  const F = { ...window.FILL, ...doc.fill }, dial = (label, k, a, b, st, fmt) => range(label, F[k], a, b, st, (v, first) => { if (first) mark(); newWalls({ [k]: v }); layers(); redraw(); wallCount(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }, fmt);
+  box.replaceChildren(h('button', { cls: 'btn go', title: 'Shuffle every wall that is not locked (N)', onclick: shuffleWalls }, 'New walls'), dial('Building size', 'size', 400, 1500, 10), dial('Street width', 'street', 190, 500, 5), dial('How full', 'full', 30, 100, 1, v => v + '%'), dial('Uneven', 'rough', 0, 100, 5, v => v + '%'), h('p', null, 'Click a building and press L to lock it. Moving one locks it too.'));
+}
+const wallCount = () => { const b = doc.shapes.filter(s => s.k === 'block'), n = b.filter(s => !s.auto).length; $('ed-wallcount').textContent = b.length ? n + ' locked, ' + (b.length - n) + ' random' : ''; };
+function shuffleWalls() { if (!doc.shapes.some(s => s.k === 'plaza' && s.fill)) return say('Pick a plaza and turn on Fill with random walls first.'); keepWalls(); mark(); newWalls({ seed: 1 + Math.floor(Math.random() * 99999), gaps: [] }); changed(true); say('New walls. Locked ones stayed. Ctrl Z brings the old ones back.'); }
 function check() {
+  if (keepWalls()) { layers(); selPanel(); redraw(); save(); } wallCount();
   if (typeof window.drawMap !== 'function' || typeof window.makeMap !== 'function') { built = null; notes = [...limits(), ...ownNotes()]; return showNotes(); }
   const w = workerOf();
   if (w) { if (wBusy) { wWant = true; return; } wBusy = true; w.postMessage(copy(doc)); return; }
@@ -340,6 +365,8 @@ function mark2(s, g, x, y, a) { // a point shape, drawn in screen space so it st
   cx.globalAlpha = 1;
 }
 function pointsLayer() { for (const s of doc.shapes) if (isPoint(s) && !hidden.has(s.id)) { const gs = syms(s); for (let i = gs.length - 1; i >= 0; i--) mark2(s, gs[i], s.pts[0][0] * gs[i][0], s.pts[0][1] * gs[i][1], i ? .45 : 1); } }
+/* a small padlock on every block that New walls leaves alone */
+function padlocks() { for (const s of doc.shapes) if (s.k === 'block' && !s.auto && !hidden.has(s.id)) { const f = flat(s), c = centroid(s); let b = f[0], d = 1e18; if (hx.isPointInPath(pathOf(s), c.x, c.y)) b = c; else { const n = f.length; for (let i = 0; i < n; i++) { const a = f[i], q = f[n - 1 - i], m = { x: (a.x + q.x) / 2, y: (a.y + q.y) / 2 }, e = Math.hypot(m.x - c.x, m.y - c.y); if (e < d && hx.isPointInPath(pathOf(s), m.x, m.y)) { d = e; b = m; } } } const [x, y] = w2s(b.x, b.y); cx.fillStyle = C.gold; cx.fillRect(x - 5, y - 1, 10, 7); cx.strokeStyle = C.gold; cx.lineWidth = 1.8; cx.beginPath(); cx.arc(x, y - 1, 3.2, Math.PI, 0); cx.stroke(); } }
 function gridLayer() {
   const c = [s2w(0, 0), s2w(W, 0), s2w(0, H), s2w(W, H)], x0 = Math.min(...c.map(v => v[0])), x1 = Math.max(...c.map(v => v[0])), y0 = Math.min(...c.map(v => v[1])), y1 = Math.max(...c.map(v => v[1]));
   const lines = (step, color) => { if (step * V.z < 7) return; cx.beginPath(); for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { cx.moveTo(x, y0); cx.lineTo(x, y1); } for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { cx.moveTo(x0, y); cx.lineTo(x1, y); } cx.strokeStyle = color; cx.lineWidth = 1 / V.z; cx.stroke(); };
@@ -418,7 +445,7 @@ function render() {
   dirty = false; screenView(); cx.fillStyle = '#e2e6ea'; cx.fillRect(0, 0, W, H);
   worldView(); gridLayer();
   if (opt.preview) { if (built) builtLayer(built); else fillRule(); outlines(); } else drawLayer();
-  screenView(); pointsLayer(); overlay();
+  screenView(); pointsLayer(); if (doc.fill) padlocks(); overlay();
 }
 const frame = () => { if (dirty) render(); requestAnimationFrame(frame); };
 
@@ -769,6 +796,8 @@ addEventListener('keydown', e => {
     const kk = KINDS[kind] && !areaOnly(kind) ? kind : 'path'; opt.width[kk] = Math.round(Math.min(2400, Math.max(40, widthFor(kk) * f))); say('Brush width ' + opt.width[kk]); optsBar(); return redraw(); }
   if (k === 'f' || k === 'F') return fit();
   if (k === 'w' || k === 'W') return togglePreview();
+  if (k === 'l' || k === 'L') return lockWalls(sel);
+  if (k === 'n' || k === 'N') return shuffleWalls();
   if (/^[1-8]$/.test(k)) return setKind(PICK[+k - 1]);
   const t = TOOLS.find(t => t[1] === k.toUpperCase()); if (t) setTool(t[0]);
 });
@@ -794,6 +823,9 @@ function selPanel() {
   if (!list.length) { box.append(h('p', null, (TOOLS.find(t => t[0] === tool) || [])[2] + '. ' + ((TOOLS.find(t => t[0] === tool) || [])[4] || ''))); return; }
   const one = list.length === 1 ? list[0] : null, set = (fn, struct) => { mark(); for (const s of list) { fn(s); touch(s); } changed(struct); };
   box.append(h('p', { style: 'color:var(--ink);font-weight:700' }, one ? nameOf(one) : [...new Set(list.map(nameOf))].slice(0, 3).join(', ') + (new Set(list.map(nameOf)).size > 3 ? ' and more' : '')));
+  const blocks = list.filter(s => s.k === 'block'), plazas = list.filter(s => s.k === 'plaza');
+  if (blocks.length) box.append(sw('Locked (L)', blocks.every(s => !s.auto), () => lockWalls(sel), 'New walls leaves locked blocks alone'));
+  if (plazas.length) { const all = plazas.every(s => s.fill); box.append(sw('Fill with random walls', all, () => { mark(); for (const s of plazas) if (all) delete s.fill; else s.fill = 1; newWalls(); changed(true); wallPanel(); })); }
   const allOne = list.every(s => s.one);
   box.append(sw('Mirror', !allOne, () => set(s => { if (allOne) delete s.one; else s.one = 1; }, true), 'Off leaves out the copies on the other sides'));
   const lines = list.filter(s => !isPoint(s) && !s.closed);
@@ -831,7 +863,7 @@ function layers() {
   const rows = [];
   for (let j = n - 1; j >= 0; j--) { const s = doc.shapes[j];
     const eye = h('button', { cls: 'ed-eye', title: 'Hide or show while editing', innerHTML: hidden.has(s.id) ? SHUT : EYE, onclick: e => { e.stopPropagation(); hidden.has(s.id) ? hidden.delete(s.id) : hidden.add(s.id); sel.delete(s.id); changed(true); } });
-    rows.push(h('div', { cls: 'ed-row' + (sel.has(s.id) ? ' on' : '') + (hidden.has(s.id) ? ' off' : ''), title: 'Drag to change the order' }, h('span', { cls: 'ed-sw', style: 'background:' + swatch(s) }), h('span', { cls: 'nm' }, names.get(s.id)), s.one ? h('span', { cls: 'tag', title: 'No mirrored copies' }, 'single') : null, eye));
+    rows.push(h('div', { cls: 'ed-row' + (sel.has(s.id) ? ' on' : '') + (hidden.has(s.id) ? ' off' : ''), title: 'Drag to change the order' }, h('span', { cls: 'ed-sw', style: 'background:' + swatch(s) }), h('span', { cls: 'nm' }, names.get(s.id)), s.one ? h('span', { cls: 'tag', title: 'No mirrored copies' }, 'single') : null, s.auto ? h('span', { cls: 'tag', title: 'New walls replaces it' }, 'random') : null, eye));
     rows[rows.length - 1].dataset.id = s.id; }
   box.replaceChildren(...rows); $('ed-count').textContent = n ? n + '' : '';
 }
@@ -915,7 +947,7 @@ function trace(src) {
   dot(m.camps, 'camp', t => ({ type: t.type, r: Math.round(t.r || CAMP_R[t.type]) }));
   return Object.assign(fresh(), { symmetry: src.symmetry === 'rotate' ? 'rotate' : 'mirror', turn: src.turn || 0, lane: src.lane || 750, midLane: src.midLane || 650, seed: src.seed || 7, shapes: out });
 }
-function start(d, what, as) { cur = as || { id: null, name: '' }; $('ed-name').value = cur.name; libList(); if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; changed(true); mapPanel(); fit(); say(what); }
+function start(d, what, as) { cur = as || { id: null, name: '' }; $('ed-name').value = cur.name; libList(); if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; noteWalls(); changed(true); mapPanel(); wallPanel(); fit(); say(what); }
 $('ed-example').onclick = () => { if (!window.MAPS || !MAPS.drawn) return say('The example drawn map is not in maps.js yet.'); start(copy(MAPS.drawn), 'Started from the example map.'); };
 $('ed-train').onclick = () => start(copy(MAPS.train), 'Started from the train map. Change one side and the other follows.');
 $('ed-blank').onclick = () => start(blank(), 'Started from a blank outline. Draw lanes, bases, towers and streets on it.');
@@ -985,7 +1017,7 @@ if (!window.MAPS || !MAPS.drawn) $('ed-example').title = 'The example drawn map 
 resize();
 if (view && view.V && view.turn === doc.turn) V = view.V; else fit();
 setTool(view && TOOLS.some(t => t[0] === view.tool) && view.tool !== 'hand' ? view.tool : 'select');
-layers(); mapPanel(); changed(true); check(); requestAnimationFrame(frame);
+noteWalls(); layers(); mapPanel(); wallPanel(); changed(true); check(); requestAnimationFrame(frame);
 /* for tests and the console */
 /* a clicked button gives the keys back to the drawing, so Space pans instead of pressing it again */
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });

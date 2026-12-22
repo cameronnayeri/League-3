@@ -89,12 +89,13 @@ function cleanDrawn(d) {
     let id = typeof s.id === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(s.id) && !seen.has(s.id) ? s.id : ''; while (!id || seen.has(id)) id = 's' + (++n); seen.add(id);
     const q = { id, k: s.k, pts, closed };
     if (!dot && !closed) { const w = Math.round(num(s.w, s.k === 'lane' ? 250 : 40, 3000, 0)); if (w) q.w = w; else if (s.k !== 'lane') q.w = s.k === 'river' ? 500 : 300; }
-    if (s.one) q.one = 1;
+    if (s.one) q.one = 1; if (s.k === 'block' && s.auto) q.auto = 1; if (s.k === 'plaza' && s.fill) q.fill = 1; // see scatter() in mapgen.js
     if (['nexus', 'tower', 'inhib', 'base'].includes(s.k) && (s.team === 'blue' || s.team === 'red')) q.team = s.team;
     if (s.k === 'vent') q.r = Math.round(num(s.r, 100, 600, 200));
     if (s.k === 'camp') { q.type = ['small', 'buff', 'boss'].includes(s.type) ? s.type : 'small'; q.r = Math.round(num(s.r, 100, 900, { small: 230, buff: 290, boss: 430 }[q.type])); if (q.type === 'boss' && (s.who === 'dragon' || s.who === 'baron')) q.who = s.who; }
     o.shapes.push(q);
   }
+  if (d.fill && typeof d.fill === 'object') { const f = d.fill, i = (v, a, b, k) => Math.round(num(v, a, b, k)); o.fill = { seed: i(f.seed, 1, 99999, 1), size: i(f.size, 400, 1500, 770), street: i(f.street, 190, 500, 190), full: i(f.full, 30, 100, 100), rough: i(f.rough, 0, 100, 100), gaps: (Array.isArray(f.gaps) ? f.gaps : []).slice(0, 100).filter(q => Array.isArray(q) && fin(q[0], 20000) && fin(q[1], 20000)).map(q => [r1(q[0]), r1(q[1])]) }; }
   try { o.lanes = clamp(root.drawLanes ? root.drawLanes(o).length : 2, 2, 3); } catch { o.lanes = 2; }
   return handmade(d, o);
 }
@@ -534,7 +535,7 @@ function World(mapSettings, opt = {}) {
     if (m.add) { const e = cleanEdit(m.add); if (!e) return { err: 'That drawing could not be read' }; if (E.length >= 500) return { err: 'Five hundred drawings is the most. Clear some first' }; doc = { ...was, edits: [...E, e] }; msg = { add: e }; what = e.kind === 'cut' ? `erased ${e.on === 'all' ? 'terrain' : e.on}` : e.kind === 'shape' ? e.rings.length ? 'moved a wall' : 'deleted a wall' : `drew ${e.on}`; }
     else if (m.undo || m.redo) { const from = m.undo ? w.past : w.redo, to = m.undo ? w.redo : w.past; if (!from.length) return { err: `Nothing to ${m.undo ? 'undo' : 'redo'}` }; doc = from[from.length - 1]; msg = { doc }; const err = w.remap(doc); if (err) return { err }; from.pop(); to.push(was); return { msg, what: m.undo ? 'undid a map change' : 'redid a map change' }; }
     else if (m.clear) { doc = { ...was, edits: [] }; msg = { doc }; what = 'cleared the drawing'; } else if (m.doc) { doc = cleanMap(m.doc); if (!doc) return { err: 'That does not look like a map' }; msg = { doc }; what = 'loaded a map'; }
-    else if (m.set && typeof m.set === 'object') { doc = cleanMap({ ...was, ...m.set, edits: E }); msg = { doc }; if (m.set.pins || m.set.shapes) what = 'moved a camp'; else if (m.set.seed) what = was.draw ? 'gave the city a new look' : 'made a new jungle'; else if (Object.keys(m.set).every(k => k === 'bld' || k === 'off')) what = 'changed the buildings'; } else return { err: 'Unknown map change' };
+    else if (m.set && typeof m.set === 'object') { doc = cleanMap({ ...was, ...m.set, edits: E }); msg = { doc }; if (typeof m.set.what === 'string' && ['made new walls', 'locked a wall', 'unlocked a wall', 'moved a wall', 'deleted a wall', 'moved a tower', 'moved a steam vent'].includes(m.set.what)) what = m.set.what; else if (m.set.pins || m.set.shapes) what = 'moved a camp'; else if (m.set.seed) what = was.draw ? 'gave the city a new look' : 'made a new jungle'; else if (Object.keys(m.set).every(k => k === 'bld' || k === 'off')) what = 'changed the buildings'; } else return { err: 'Unknown map change' };
     const look0 = m.add ? JSON.stringify([M.walls, M.brush, M.river]) : ''; const err = w.remap(doc); if (err) return { err }; if (m.add && look0 === JSON.stringify([M.walls, M.brush, M.river])) { w.remap(was); return { err: m.add.kind === 'add' && m.add.on === 'wall' && !m.add.free ? 'Walls stay out of lanes and camps. Turn on Walls may stand anywhere to draw there' : 'Nothing there to change' }; } if (m.more) pre = pre || was; else { w.past.push(pre || was); pre = null; if (w.past.length > 60) w.past.shift(); w.redo.length = 0; } return { msg, what }; };
   w.joined = () => M.paths.every(l => { const e = M.spawn1, p = route(n, M.spawn0, e); return p.length > 1 || see(n, M.spawn0, e); });
   w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => route(n, a, b) };

@@ -702,6 +702,37 @@
     m.stats = { length: dist(nb, nr) / SPEED, side: len(lanes[0].pts) / SPEED, across: lanes.length > 1 ? Math.abs(meanY(lanes[1].pts) - meanY(lanes[0].pts)) / SPEED : 0, small: count('small') / 2, buff: count('buff') / 2, boss: count('boss'), wall: areaOf(walls) / (areaOf(jungle) || 1) };
     return m;
   }
+  /* ---------- random walls in a drawn map: uneven lots with streets between them, in every plaza with fill: 1. The ones it made carry auto: 1 and are
+     replaced each time. Everything else (locked, drawn or moved by hand, camps, towers, lanes, streets) stays, and the new walls keep clear of it.
+     fill = { seed, size, street, full, rough, gaps: spots of deleted walls that stay empty }. Same settings, same walls. Returns { fill, shapes } ---------- */
+  const FILL = { seed: 1, size: 770, street: 190, full: 100, rough: 100, gaps: [] };
+  function scatter(doc, more) {
+    const F = Object.assign({}, FILL, doc.fill, more), G = DRAW_SYM(doc.symmetry), kept = doc.shapes.filter(s => !(s.k === 'block' && s.auto)), rot = doc.symmetry === 'rotate', four = G.length === 4, far = 3e4;
+    const poly = s => drawCopies(doc, s).map(ccw), union = a => a.length ? bool('or', a) : [], area = union(kept.filter(s => s.k === 'plaza' && s.fill).flatMap(poly)), done = shapes => ({ fill: F, shapes });
+    if (!area.length) return done(kept);
+    const part = [[P(-far, -far), P(6, -far), P(6, four ? 6 : far), P(-far, four ? 6 : far)]]; // one side is made, its copies are the rest. 6 past the middle, so the halves melt together
+    const round = (v, r) => ccw(Array.from({ length: 24 }, (_, i) => P(v.x + r * Math.cos(i * Math.PI / 12), v.y + r * Math.sin(i * Math.PI / 12)))), off = [];
+    for (const s of kept) for (const a of drawCopies(doc, s)) { if (!a.length) continue; const open = ['lane', 'path', 'river', 'brush'].includes(s.k);
+      if (DOT[s.k]) off.push(round(a[0], s.k === 'camp' ? (s.r || CAMP_R[s.type] || 230) + 70 : s.k === 'vent' ? (s.r || 200) + 40 : s.k === 'nexus' ? 500 : 230));
+      else if (s.k === 'block') off.push(...grow([ccw(a)], Math.min(F.street, 250))); else if (s.k === 'base') off.push(...grow([ccw(a)], 200));
+      else if (open) off.push(...(s.closed && a.length > 2 ? grow([ccw(a)], 15) : line([a], (s.w || (s.k === 'lane' ? doc.lane || 750 : s.k === 'river' ? 500 : 300)) + 30))); }
+    let room = bool('and', area, part); if (off.length) room = bool('not', room, union(off)); if (!room.length) return done(kept);
+    const v = area.flat(), x0 = Math.min(...v.map(q => q.x)), y0 = Math.min(...v.map(q => q.y)), x1 = rot ? Math.max(...v.map(q => q.x)) : 0, y1 = four ? 0 : Math.max(...v.map(q => q.y)), r = rng('walls/' + F.seed), z = F.size;
+    /* one spot for each lot. Spots close to a mirror line sit on it, so a lot can reach across the middle */
+    let spots = []; const snap = p => { if (!rot && p.x > -.3 * z) p.x = 0; if (four && p.y > -.3 * z) p.y = 0; return p; }, all = () => { const o = []; for (const p of spots) for (const g of G) { const q = P(p.x * g[0] || 0, p.y * g[1] || 0); if (!o.some(k => dist(k, q) < 1)) o.push(q); } return o; };
+    for (let t = 0; t < 2500 && spots.length < 400; t++) { const p = snap(P(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0))), m = z * (.9 + r() * .2); if (rot && Math.hypot(p.x, p.y) < m * .5) continue; if (spots.every(q => G.every(g => Math.hypot(q.x * g[0] - p.x, q.y * g[1] - p.y) > m))) spots.push(p); }
+    const cell = (p, pts, gap) => { let q = [P(p.x - z * 1.2, p.y - z * 1.2), P(p.x + z * 1.2, p.y - z * 1.2), P(p.x + z * 1.2, p.y + z * 1.2), P(p.x - z * 1.2, p.y + z * 1.2)]; for (const o of pts) { const dx = o.x - p.x, dy = o.y - p.y, l = Math.hypot(dx, dy); if (l < 1 || l > z * 3.4) continue; q = cut(q, dx / l, dy / l, (dx * (o.x + p.x) + dy * (o.y + p.y)) / 2 / l - gap); if (q.length < 3) return []; } return q; };
+    const mean = q => { let x = 0, y = 0, A = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length], c = a.x * b.y - b.x * a.y; A += c; x += (a.x + b.x) * c; y += (a.y + b.y) * c; }); return A ? P(x / A / 3, y / A / 3) : q[0]; };
+    for (let n = Math.round((100 - F.rough) / 14); n > 0; n--) { const pts = all(); spots = spots.map(p => { const q = cell(p, pts, 0); if (q.length < 3) return p; const c = mean(q); if (!rot && p.x === 0) c.x = 0; if (four && p.y === 0) c.y = 0; return c; }); } // evened out: calmer, more alike lots
+    const ids = new Set(kept.map(s => s.id)), out = [], r1 = q => Math.round(q * 10) / 10, small = Math.min(50000, z * z * .085); let n = 0;
+    const pts = all(), gaps = Array.isArray(F.gaps) ? F.gaps : [];
+    for (const p of pts) { if (p.x > z * 1.3 || (four && p.y > z * 1.3)) continue; const twin = G.map(g => P(p.x * g[0], p.y * g[1])).sort((a, b) => a.x - b.x || a.y - b.y)[0]; if (rng(F.seed + '/' + Math.round(twin.x) + '/' + Math.round(twin.y))() * 100 >= F.full) continue; // left empty: an open square
+      const q = cell(p, pts, F.street / 2); if (q.length < 3) continue; let c = bool('and', [ccw(q)], room); c = grow(grow(c, -85), 85); if (!c.length) continue; c = bool('and', grow(grow(c, 70), -70), room);
+      for (const w of c) { const b = down([C.Clipper.CleanPolygon(up([w])[0], 30 * K)])[0]; if (!b || b.length < 3 || area2(b) < small) continue; const m = b.reduce((a, k) => P(a.x + k.x / b.length, a.y + k.y / b.length), P(0, 0)); if (gaps.some(g => Math.hypot(g[0] - m.x, g[1] - m.y) < 160)) continue;
+        let id; do id = 'w' + (++n); while (ids.has(id)); out.push({ id, k: 'block', closed: 1, auto: 1, pts: b.map(k => [r1(k.x > -12 && !rot ? 6 : k.x), r1(four && k.y > -12 ? 6 : k.y), 0, 0, 0, 0]) }); } }
+    const at = kept.reduce((m, s, i) => s.k === 'plaza' || s.k === 'ground' ? i + 1 : m, 0); // right over the plazas, so whatever is drawn later stays on top
+    return done([...kept.slice(0, at), ...out.slice(0, Math.max(0, 600 - kept.length)), ...kept.slice(at)]);
+  }
   /* which spots a champion can walk to from the blue nexus: returns a test for a point */
   function walk(m, walls) {
     const d = 70, nx = Math.ceil(m.bounds.x / d) + 1, ny = Math.ceil(m.bounds.y / d) + 1, W = 2 * nx + 1, grid = new Uint8Array(W * (2 * ny + 1));
@@ -714,7 +745,7 @@
     while (go.length) { const c = go.pop(); if (seen[c] || !grid[c]) continue; seen[c] = 1; go.push(c + 1, c - 1, c + W, c - W); }
     return v => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (seen[id(P(v.x + a * d, v.y + b * d))]) return true; return false; };
   }
-  root.drawPath = drawPath; root.drawCopies = drawCopies; root.drawMap = drawMap; root.drawLanes = drawLanes;
+  root.drawPath = drawPath; root.drawCopies = drawCopies; root.drawMap = drawMap; root.drawLanes = drawLanes; root.scatter = scatter; root.FILL = FILL;
   root.grabWall = grabWall; root.makeMap = makeMap; root.editMap = editMap; root.pickWall = pickWall; root.trimWall = trimWall; root.shareOf = share; root.realOf = real; root.placeBuildings = placeBuildings;
-  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces, placeBuildings, drawMap, drawPath, drawCopies, drawLanes }); }
+  if (typeof module !== 'undefined') { module.exports = makeMap; Object.assign(makeMap, { editMap, pickWall, grabWall, share, real, pieces, placeBuildings, drawMap, drawPath, drawCopies, drawLanes, scatter, FILL }); }
 })(typeof window !== 'undefined' ? window : globalThis);
