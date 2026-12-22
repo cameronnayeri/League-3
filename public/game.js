@@ -516,6 +516,7 @@ const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone f
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 const ring = (x, y, r, c = 'fg', k = 'ring') => fx.push({ k, x, y, r, c, t: 0 });
+const gooey = u => W3 && W3.goo(u.key);
 const fancy = u => W3 && W3.styled(u.key); // has the new effects, see look.fx in champs.js
 // Servo's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
 const SVHITW = { r: .45, g: .13, b: .012 },
@@ -740,7 +741,7 @@ function react(e) {
       S(said(e.u).loose, e.u, 1 + (e.u.force || 0) * .012, mine ? 1 : .55);
       if (fancy(e.u)) {
         W3.loose(e.u);
-      } else {
+      } else if (!gooey(e.u)) {
         pops(e.u.x + e.u.fx * 60, e.u.y + e.u.fy * 60, 90, 2, .5, 160, e.u);
       }
       return;
@@ -749,7 +750,8 @@ function react(e) {
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
-      if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
+      if (gooey(e.u)) W3.gooHit(e.u, e.t);
+      else if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
       return;
     case 'show':
       const made = W3 && W3.show(e.s, e.u, e);
@@ -1765,7 +1767,8 @@ function bar() {
     life.innerHTML =
       '<b id="lv"></b><div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
-    r.replaceChildren(mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap, mk('d', 1), mk('f', 1), life);
+    const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
+    r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
   }
 
   const bag = $('bag');
@@ -2595,8 +2598,12 @@ function skills() {
     })
   );
 
-  s.replaceChildren(row, h, say);
-  read(row.children[0], 'passive');
+  if (c.bare) {
+    s.replaceChildren(el('p', '', 'No abilities yet. Only basic attacks work.'));
+  } else {
+    s.replaceChildren(row, h, say);
+    read(row.children[0], 'passive');
+  }
   $('champ').replaceChildren(
     el('span', 'kind ' + kind.toLowerCase(), kind),
     el('h2', '', c.name),

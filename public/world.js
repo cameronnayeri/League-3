@@ -1091,7 +1091,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const own = (L.armed && L.armed(u)) || L.attack || ['attack'];
     const /* armed: moves for basic attacks while something is in hand, like Ike's katana */ tips =
         s.tips ||
-        (s.tips = m.kind === 'asset' && L.rest ? { cig: null, lip: null, pistol: null, sniper: null } : null);
+        (s.tips =
+          m.kind === 'asset' && L.goo
+            ? { hand: null }
+            : m.kind === 'asset' && L.rest
+              ? { cig: null, lip: null, pistol: null, sniper: null }
+              : null);
     const sp = L.spin && SPIN.get(u.id);
     /* a lit cigarette smokes and glows, in his hand or in his mouth */
     if (tips) {
@@ -1147,6 +1152,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (u.wetT > 0 && !u.dead) drip(u, x, y, dt, z);
     summoning(u, x, y, z, dt);
+    /* goo gathers round his hand while he winds up */
+    if (L.goo && u.wind && !u.dead && tips.hand) {
+      env.hexHand(u.id, ...tips.hand, clamp(u.wind.t / u.wind.d, 0, 1), L.goo);
+    }
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
     s.hid = clamp((s.hid || 0) + (HID && HID(u) ? dt : -dt) / .15, 0, 1);
     if (s.hid > 0) look.see = 1 - .62 * s.hid;
@@ -1477,6 +1486,33 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       items.push({ ...q, model: BOLT[t], z, scale: s.k === 'star' ? 1.7 : 1 + up * .05 });
     }
   }
+  /* goo magic (look.goo in champs.js, drawn by fx/hex.js): it leaves from the hand, wherever the snap has it, and comes
+     over to the middle of whoever it hits on the way */
+  const gooOf = key => ((Cast.LIST[key] || {}).look || {}).goo;
+  const gooHit = (u, t) => {
+    const d = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    const dx = (t.x - u.x) / d;
+    const dy = (t.y - u.y) / d;
+    const r = t.kind === 'building' ? t.r * .9 : t.r * .3;
+    env.hexHit(t.x - dx * r, t.y - dy * r, chest(t), dx, dy, gooOf(u.key));
+  };
+  function gooShot(s, dx, dy, al) {
+    const L = gooOf(s.key);
+    const lead = s.v && !s.buf ? (s.v / 60) * (al - 1) : 0;
+    const x = s.x + dx * lead;
+    const y = s.y + dy * lead;
+    const d = s.f ? Math.hypot(s.f.x - x, s.f.y - y) : 0;
+    if (!s.goo) {
+      const st = s.by && ST.get(s.by.id);
+      const h = st && st.tips && st.tips.hand;
+      s.goo = { far: Math.max(1, d), off: h ? [h[0] - x, h[1] - y] : [0, 0], z: h ? h[2] : 100 };
+      env.hexOff(x + s.goo.off[0], y + s.goo.off[1], s.goo.z, dx, dy, L);
+    }
+    const g = s.goo;
+    const k = clamp(1 - d / g.far, 0, 1);
+    const z1 = s.f ? chest(s.f) : g.z;
+    env.hexShot(s, x + g.off[0] * (1 - k), y + g.off[1] * (1 - k), g.z + (z1 - g.z) * k, dx, dy, L);
+  }
   function shot(s, items, al, dt) {
     let dx = s.dx;
     let dy = s.dy;
@@ -1525,6 +1561,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
       jet(s, 'a', 'pistol', dx, dy, items);
+    } else if (s.k === 'auto' && gooOf(s.key)) {
+      gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
       jet(s, 'q', 'pistol', dx, dy, items);
     } else if (s.k === 'snipe') {
@@ -2306,6 +2344,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     loot,
     reset,
     styled,
+    goo: gooOf,
+    gooHit,
     hit,
     show(name, u, e) {
       if (name === 'servoshot' && u) {

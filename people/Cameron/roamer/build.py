@@ -39,6 +39,9 @@ def bounds(): q = [body.matrix_world @ v.co for v in body.data.vertices]; return
 lo, hi = bounds(); k = T['height'] / (hi[2] - lo[2]); rig.scale = [s * k for s in rig.scale]; bpy.context.view_layer.update(); lo, hi = bounds()
 rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[1] -= (lo[1] + hi[1]) / 2; rig.location[2] -= lo[2]; bpy.context.view_layer.update()
 
+# the spot his magic comes from: the tips of the fingers he snaps
+moves.add_bones(rig, [('handtip', 'handR', rig.matrix_world @ rig.data.bones['RightHandMiddle2'].head_local)])
+
 # what he wears and carries, each in its own file: add(rig, body, T) puts its bones on the rig and gives back the pieces to join onto him. He is at game size by now, standing in his rest pose
 parts = []
 for piece in ('coat', 'case'):

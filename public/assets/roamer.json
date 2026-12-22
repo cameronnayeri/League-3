@@ -5,7 +5,7 @@
  "trisBefore": 1060,
  "tex": 1024,
  "height": 200,
- "bones": 65,
+ "bones": 66,
  "clips": [
   "attack",
   "idle",
@@ -14,6 +14,6 @@
  "events": {
   "attack": 0.6
  },
- "speed": 235,
+ "speed": 222,
  "note": "Roamer, the traveller with the briefcase. Made by people/Cameron/roamer/build.py"
 }

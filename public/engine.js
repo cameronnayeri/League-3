@@ -1091,7 +1091,7 @@ function World(mapSettings, opt = {}) {
       range: c.range,
       level: 1,
       xp: 0,
-      pts: 1,
+      pts: c.bare ? 0 : 1,
       rank: { q: 0, w: 0, e: 0, r: 0 },
       cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
@@ -1236,7 +1236,7 @@ function World(mapSettings, opt = {}) {
     while (u.level < 18 && u.xp >= xpFor(u.level)) {
       u.xp -= xpFor(u.level);
       u.level++;
-      u.pts++;
+      if (!u.def.bare) u.pts++;
       refresh(u);
       emit('level', { u });
     }
@@ -1253,6 +1253,7 @@ function World(mapSettings, opt = {}) {
     rules.xp = xp;
   }
   const canRank = (u, k) =>
+    !u.def.bare &&
     u.pts > 0 &&
     u.rank[k] < maxRank(k) &&
     (k === 'r' ? u.level >= [6, 11, 16][u.rank.r] : u.rank[k] < Math.ceil(u.level / 2));
@@ -1979,7 +1980,8 @@ function World(mapSettings, opt = {}) {
     const k = c.k;
     const K = k.toUpperCase();
     if (!u.rank[k]) {
-      return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` });
+      const why = k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first`;
+      return emit('no', { u, s: u.def.bare ? `${u.def.name} has no abilities yet` : why });
     }
     const again = w.again(u, k) > 0;
     const own = hook(u).own;
@@ -3801,6 +3803,7 @@ function World(mapSettings, opt = {}) {
       if (w.again(u, k) > 0 && !(w.hook(u).gap && w.hook(u).gap(u, k) > 0) && some(.35)) return c(k, at0);
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
+      if (!spec.ai[k]) continue; // nothing made yet
       const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
       if (!can(u, k) || w.need(u, k)) continue;
       if (d > (typeof range === 'string' ? u.def.kit[range] : range)) continue;
@@ -4013,7 +4016,7 @@ function World(mapSettings, opt = {}) {
       god: u.god,
       lock: u.lock,
       six: u.level === 6 && !u.pts && u.rank.q === 3 && u.rank.w === 1 && u.rank.e === 1 && u.rank.r === 1,
-      full: [...'qwer'].every(k => u.rank[k] === maxRank(k))
+      full: u.def.bare ? u.level >= 18 : [...'qwer'].every(k => u.rank[k] === maxRank(k))
     };
     w.leave(u);
     const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f] });
@@ -4033,11 +4036,11 @@ function World(mapSettings, opt = {}) {
       v.x = v.px = at0.x;
       v.y = v.py = at0.y;
     }
-    if (at0.six) {
+    if (at0.six && !v.def.bare) {
       v.pts = 0;
       v.rank = { q: 3, w: 1, e: 1, r: 1 };
     }
-    if (at0.full) {
+    if (at0.full && !v.def.bare) {
       v.pts = 0;
       for (const k of 'qwer') v.rank[k] = maxRank(k);
     }
@@ -4073,7 +4076,7 @@ function World(mapSettings, opt = {}) {
         }
         raise(u, to);
         u.lock = keep;
-        if (c.n >= 18) {
+        if (c.n >= 18 && !u.def.bare) {
           for (const k of 'qwer') u.rank[k] = maxRank(k);
           u.pts = 0;
           refresh(u);
@@ -4083,7 +4086,12 @@ function World(mapSettings, opt = {}) {
         return;
       }
       case 'six':
-        Object.assign(u, { level: 6, xp: 0, pts: 0, rank: { q: 3, w: 1, e: 1, r: 1 } });
+        Object.assign(u, {
+          level: 6,
+          xp: 0,
+          pts: 0,
+          rank: u.def.bare ? { q: 0, w: 0, e: 0, r: 0 } : { q: 3, w: 1, e: 1, r: 1 }
+        });
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         if (!u.dead) u.hp = u.max;
@@ -4122,7 +4130,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);

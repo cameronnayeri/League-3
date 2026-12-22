@@ -28,7 +28,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
-The main link is the 3D game with seven champions: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel. Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+This branch has eight champions, the main link seven: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel, and only here Roamer. Roamer has a ranged basic attack and no abilities yet. His Q, W, E and R effects, his long coat and his briefcase are being made next. Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
@@ -109,6 +109,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `people/Cameron/ike/`: `props.py` makes `ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`, kept next to it, and `ike_katana.glb` (Cameron's katana and sheath, used twice: the sheathed `katanaS` and `saya` on his hips with `wear`, and `katana` in his left hand). `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `takes.py` adds the text to motion moves (`MOVES`: which take, a plan of [second, picture], when it hits, mirror, aim) from `people/Cameron/art/ike/moves/` (off GitHub). `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is folded in (`shut`, none now), `up` where a held prop's flat side faces and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
 - The raw files are on nobody's GitHub. To build him again, put `ike.fbx` and `props.fbx` (Tripo exports, with their `.fbm` folders) in `people/Cameron/art/ike/`.
 
+## Roamer's files
+
+- `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`, the walking speed at which his planted feet do not slide. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
+- `bare: 1` in his block in `public/champs.js` means no abilities yet: nothing to learn, no buttons for them, and pressing Q, W, E or R says so. Take it out when he gets his first one. Standing around is a slowed down piece of his finger snap clip, his sounds are borrowed and his numbers are first guesses.
+- Goo magic, for any champion's basic attack: `look: { goo: {} }` in their block. It gathers round the bone `handtip` while winding up, flies and splats. What it looks like is `public/hex.js`, how it moves is `public/fx/hex.js` (the guide is at the top), the sliders are under Goo magic in Effects. `goo: { body: '#3ddc6a' }` makes it green.
+- `public/fx/cats.js`, `quake.js`, `ticket.js` and `chains.js` are empty so far. They are for his Q, W, E and R.
+
 ## Buildings
 
 - Four textured buildings from Cameron's Midjourney pictures: store, cafe, mechanic (`mech`) and house. `people/Cameron/bld/make.py` cuts the raw pictures in `people/Cameron/art/bld/` (off GitHub) into `public/assets/bld/<kind>.png` and `bld.json`: natural size, each wall's picture rect, `cut` (where the repeating middle starts and ends, chosen so the repeat is seamless), the cafe's parapet lip, the house's roof tiles and gable, the mechanic's sign. In every side picture the left end is the front.
@@ -122,6 +129,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Roamer is in the game: he walks, and snaps his fingers to throw purple goo magic at range. No abilities yet, and his sounds and numbers are stand ins
 - 2026-12-22: Six new sounds to pick from for Clobber's R warp: pop, rubber snap, deep boom, fast slice, ring bell, arcade zap. Only in the effects library (Clobber, R, Warp sound 1 to 6), the match keeps the old one until Cameron picks. After that put the winner in `leap` in `sound.js` and take the `try` ones out of `sound.js`, `names.js` and `clobber.sfx`
 - 2026-12-22: The effects library is a page of its own in the Workshop (`/?effects=library`): every effect in the game by name, for each champion by ability and then the shared ones, one press to play it, with a search box, repeat, slow motion and its sliders. The names are in `public/fx/names.js`, how to add one is at the top of `public/fx/library.js`
 - 2026-12-22: Ike fades out quickly when his Q turns him invisible, also on the enemy's screen, and leaves a puff of dark smoke where he vanished. The smoke stays there and does not follow him. Settings in Effects under Ike: turning invisible. `smokePuff()` in `public/fx/blades.js` is in the effects library. An enemy's page fades him by itself (`fades` in his block, `leaving` in `public/world.js`), the server sends nothing extra
