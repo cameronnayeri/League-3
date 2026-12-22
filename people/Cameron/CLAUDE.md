@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Haymaker card says it pushes further up close
 - 2026-12-22: Clobber's E pushes further the closer the enemy is: 420 point blank down to 220 at the tip (was 260 flat). Sliders E push up close and E push at the tip
 Newest first. One line for each finished change, written so the others understand it.
 
