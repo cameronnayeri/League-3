@@ -334,13 +334,13 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
   passive: ['Sized up', 'Three basic attacks on the same enemy champion mark them. His Q or a katana attack from E on a marked champion pops the mark for bonus damage.'],
   q: ['Switchblade', 'Hold to charge, release to dash forward and stab the first enemy in the way. The longer the charge, the longer the dash and the harder the stab. Releases by itself after a while.'],
   w: ['Comb over', 'Combs his hair. Enemy champions nearby who are facing him are charmed and walk toward him.'],
-  e: ['Katana', 'A burst of speed or a short dash (pick which with E style in Numbers). His next three basic attacks pull out a katana: faster, longer reach and bonus damage. Each one adds a mark, or pops it when it is full.'],
+  e: ['Katana', 'A short dash. His next three basic attacks pull out a katana: faster, longer reach and bonus damage. Each one adds a mark, or pops it when it is full.'],
   r: ['Joyride', 'Gets on his bike and rides toward the cursor. Press R again to bail early. When the ride ends he jumps off to the side and the bike rolls on and explodes. Running into an enemy champion blows it up right there.'],
   cd: { q: [10, 9.5, 9, 8.5, 8], w: [18, 17, 16, 15, 14], e: [12, 11.5, 11, 10.5, 10], r: [110, 95, 80] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], r: ['Explosion', [200, 300, 400], { ad: .8 }] },
   kit: { pTime: ['Passive marks last', 4, ' s'], pReady: ['Passive stays ready to pop', 6, ' s'], pBase: ['Passive pop', 40, ' damage'], pLevel: ['Passive pop per level', 12, ' damage'], pAd: ['Passive pop share of attack damage', 60, '%'],
     qMax: ['Q full charge', 1, ' s'], qKeep: ['Q releases by itself after', 1.2, ' s'], qMin: ['Q shortest dash', 110, ' units'], qLen: ['Q longest dash', 280, ' units'], qFast: ['Q dash speed', 1900, ''], qSlow: ['Q charging slows him', 50, '%'], qMore: ['Q full charge damage', 50, '% more'],
     wWind: ['W comb takes', .175, ' s'], wSize: ['W reach', 450, ' units'], wDeg: ['W facing him within', 70, ' degrees'], wCharm: ['W charm', 1.25, ' s'],
-    eStyle: ['E style (1 speed, 2 dash)', 1, ' of 2'], eFast: ['E speed', 40, '%'], eFastT: ['E speed lasts', 1.5, ' s'], eDash: ['E dash', 300, ' units'], eHits: ['E katana attacks', 3, ' attacks'], eTime: ['E katana lasts', 6, ' s'], eAs: ['E attack speed', 50, '%'], eRange: ['E extra reach', 125, ' units'],
+    eDash: ['E dash', 300, ' units'], eHits: ['E katana attacks', 3, ' attacks'], eTime: ['E katana lasts', 6, ' s'], eAs: ['E attack speed', 50, '%'], eRange: ['E extra reach', 125, ' units'],
     rWind: ['R gets on in', .2, ' s'], rLen: ['R ride', 2400, ' units'], rFast: ['R speed', 800, ''], rTurn: ['R turns', 90, ' degrees a second'], rRoll: ['R bike rolls on', 260, ' units'], rBail: ['R jumps off', 140, ' units'], rWide: ['R explosion size', 350, ' units'], rUp: ['R knock up', .75, ' s'] },
   make: ({ w, CL, k, dm, aim, cast, jump, march, damage, lift, charm, hits, beam, show, move, cd, dist, clamp, free }) => {
     const foe = (u, t) => t.team !== u.team && !t.dead && !(t.inv > 0) && w.sees(u.team, t);
@@ -367,13 +367,13 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       need: (u, key) => u.ikB > 0 && key !== 'r' ? 'Not while riding' : u.ikQ > 0 && key !== 'q' ? 'Not while charging the stab' : '',
       lit: (u, key) => (key === 'q' && u.ikQ > 0) || (key === 'e' && u.ikK > 0) || (key === 'r' && u.ikB > 0),
       rate: u => u.as + (u.ikK > 0 ? u.def.as * k(u).eAs / 100 : 0), reach: u => u.def.range + (u.ikK > 0 ? k(u).eRange : 0),
-      speed: (u, v) => v * (u.ikQ > 0 ? 1 - k(u).qSlow / 100 : 1) * (u.ikFastT > 0 ? 1 + k(u).eFast / 100 : 1),
+      speed: (u, v) => v * (u.ikQ > 0 ? 1 - k(u).qSlow / 100 : 1),
       power: (u, t, d) => u.ikK > 0 ? d + dm(u, 'e') : d,
-      landed(u, t) { if (u.ikK > 0) { show(u, 'ikeslash', { v: 'cone', x: u.x, y: u.y, dx: u.fx, dy: u.fy, r: w.reach(u) + 30, deg: 35, tint: '#e8f4ff' }); if (t.ike && t.ike.by === u && t.ike.n >= 3) pop(u, t); else sized(u, t); if (--u.ikK <= 0) u.ikK = 0; } else sized(u, t); }, /* a katana attack adds a mark, or pops it when it is full */
+      landed(u, t) { if (u.ikK > 0) { show(u, 'ikeslash', { v: 'none', x: t.x, y: t.y }); /* only the one it hits, no cone */ if (t.ike && t.ike.by === u && t.ike.n >= 3) pop(u, t); else sized(u, t); if (--u.ikK <= 0) u.ikK = 0; } else sized(u, t); }, /* a katana attack adds a mark, or pops it when it is full */
       tags: u => [u.ikK > 0 && { a: 'e', n: u.ikK, t: u.ikKT, of: k(u).eTime }, u.ikQ > 0 && { a: 'q', t: Math.max(0, k(u).qMax - u.ikQ), of: k(u).qMax }],
       note: u => [u.ikK > 0 ? `Katana ${u.ikK} of 3` : '', u.ikQ > 0 ? 'Charging the stab' : '', u.ikB > 0 ? 'Riding' : ''].filter(Boolean).join(', '),
-      fatal(u) { Object.assign(u, { ikQ: 0, ikK: 0, ikB: 0, ikFastT: 0, swing: null }); return false; },
-      tick(u) { const K = k(u); if (u.ikFastT > 0) u.ikFastT -= T; if (u.ikK > 0 && (u.ikKT -= T) <= 0) u.ikK = 0; u.range = u.def.range + (u.ikK > 0 ? K.eRange : 0);
+      fatal(u) { Object.assign(u, { ikQ: 0, ikK: 0, ikB: 0, swing: null }); return false; },
+      tick(u) { const K = k(u); if (u.ikK > 0 && (u.ikKT -= T) <= 0) u.ikK = 0; u.range = u.def.range + (u.ikK > 0 ? K.eRange : 0);
         if (u.ikQ > 0) { if (u.stun > 0 || u.up > 0 || u.charm || u.knock) { u.ikQ = 0; u.swing = null; cd(u, 'q'); } else { u.ikQ += T; u.atk = Math.max(u.atk, 2 * T); if (u.ikQ >= K.qMax + K.qKeep) release(u); } }
         if (u.ikB > 0 && (u.stun > 0 || u.up > 0 || u.charm || u.knock)) off(u, 'stop');
         if (!CL) for (const t of w.champs) if (t.ike && t.ike.by === u && (t.dead || (t.ike.left -= T) <= 0)) t.ike = null; },
@@ -384,8 +384,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       w(u, c) { const K = k(u); move(u, 'swagger', K.wWind); show(u, 'ikecomb', { v: 'none' }); cast(u, aim(u, c), K.wWind, () => { show(u, 'ikew', { v: 'ring', r: K.wSize, tint: '#ff7ab8' });
         hits(u, u.x, u.y, K.wSize, t => { if (t.kind !== 'champ') return; const d = dist(u, t) || 1, look = (t.fx * (u.x - t.x) + t.fy * (u.y - t.y)) / d; if (look < Math.cos(K.wDeg * Math.PI / 180)) return; charm(t, u, K.wCharm); show(u, 'ikecharm', { v: 'ring', x: t.x, y: t.y, r: t.r + 30, tint: '#ff7ab8' }); }); }); },
       e(u, c) { const K = k(u), a = aim(u, c); u.ikK = K.eHits; u.ikKT = K.eTime; u.atk = 0; show(u, 'ikekatana', { v: 'none' });
-        if (K.eStyle >= 2) { u.fx = a[0]; u.fy = a[1]; u.path = null; move(u, 'kick', .05); show(u, 'ikee', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: K.eDash, wide: 30, tint: '#9be8ff' }); u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], K.eDash)), v: 1500, step() {} }; }
-        else { u.ikFastT = K.eFastT; show(u, 'ikee', { v: 'ring', r: 90, tint: '#9be8ff' }); } },
+        u.fx = a[0]; u.fy = a[1]; u.path = null; move(u, 'kick', .05); show(u, 'ikee', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: K.eDash, wide: 30, tint: '#9be8ff' }); u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], K.eDash)), v: 1500, step() {} }; },
       r(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; show(u, 'ikemount', { v: 'none' }); u.swing = { x: c.x, y: c.y };
         cast(u, a, K.rWind, () => { u.ikB = 1; u.dash = { go: () => ride(u), dx: u.fx, dy: u.fy, left: K.rLen, v: K.rFast }; }); } }; },
   snd: { swing: 'iattack', hit: 'ihit' }, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
