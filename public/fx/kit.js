@@ -143,7 +143,7 @@
     return R.mesh([{ v: g.v, tex: TX.white, glow: true }]);
   };
 const lumpOf = (c1, c2, glows) => { const g = Geo(), n = 6, P = [[0, 0, 11]], F = []; for (const [z, r, w] of [[5, 9.5, 0], [-5, 9, .5]]) for (let i = 0; i < n; i++) { const a = (i + w) / n * 6.2832; P.push([Math.cos(a) * r, Math.sin(a) * r, z]); } P.push([0, 0, -10]); for (let i = 0; i < n; i++) { const a = 1 + i, b = 1 + (i + 1) % n, c = 7 + i, d = 7 + (i + 1) % n; F.push([0, a, b, c1], [a, c, b, c1], [b, c, d, c2], [13, d, c, c2]); } for (const [a, b, c, k] of F) g.tri(P[a], P[b], P[c], [0, 0], [0, 0], [0, 0], hex(k), -2); return R.mesh([{ v: g.v, tex: TX.white, glow: glows }]); };
-const FLAME = flameOf(), SMOKE = lumpOf('#d9d6d2', '#b9b5b4'), DUST = lumpOf('#cdb491', '#a98d6c'), DROP = lumpOf('#2b2436', '#15101c'), ASH = starOf('#ffd27a', '#ff6a1f'), rnd = (i, k = 0) => { const h = Math.sin(i * 91.7 + k * 47.3 + 3) * 43758.5; return h - Math.floor(h); };
+const FLAME = flameOf(), SMOKE = lumpOf('#d9d6d2', '#b9b5b4'), DUST = lumpOf('#cdb491', '#a98d6c'), DROP = lumpOf('#1d2532', '#090c12'), ASH = starOf('#ffd27a', '#ff6a1f'), rnd = (i, k = 0) => { const h = Math.sin(i * 91.7 + k * 47.3 + 3) * 43758.5; return h - Math.floor(h); };
 SMOKE.soft = ASH.soft = true; // the ink line does not go around these
 let puffs = [];
 

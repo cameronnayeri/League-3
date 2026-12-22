@@ -8,6 +8,8 @@ const { srv, player, server, started } = online();
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
+  A.L.send({ k: 'map', key: 'city' });
+  await wait(300); /* made for the City map; a new room starts on the Train map */
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);

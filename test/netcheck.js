@@ -7,6 +7,8 @@ const { srv, player, server, started } = online();
   const B = player('Friend', process.argv[4] || 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
   console.log('room', A.code, '| lobby', A.lobby.all.map(p => p.name + ':' + p.team + ':' + p.champ).join(' '));
+  A.L.send({ k: 'map', key: 'city' });
+  await wait(300); /* the walks below are for the City map; a new room starts on the Train map */
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);

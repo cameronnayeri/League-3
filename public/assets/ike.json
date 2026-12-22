@@ -1,20 +1,37 @@
 {
  "name": "ike",
  "file": "ike.glb",
- "tris": 2226,
+ "tris": 2458,
  "trisBefore": 940,
  "tex": 1024,
  "height": 200,
- "bones": 69,
+ "bones": 71,
  "clips": [
   "box",
+  "comb",
+  "dash",
   "flip",
   "idle",
+  "katana1",
+  "katana2",
   "kick",
+  "q_stab",
+  "ride",
   "slash",
+  "sneak",
+  "stab",
+  "stab2",
   "swagger"
  ],
- "events": {},
- "speed": 430,
+ "events": {
+  "q_stab": 0.12,
+  "stab": 0.16,
+  "stab2": 0.16,
+  "comb": 0.35,
+  "katana1": 0.31,
+  "katana2": 0.27,
+  "dash": 0.27
+ },
+ "speed": 287,
  "note": "Ike Sumi. Switchblade (its blade on its own bone), pipe and comb have their own bones. Made by people/Cameron/ike/build.py"
 }
