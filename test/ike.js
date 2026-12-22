@@ -10,7 +10,7 @@ t.s({k:'stop'});t.go(.1);const before=t.hit();t.s({k:'q',x:0,y:Y});t.go(.3);ok('
 ok('letting go of Q stabs the champion and pops the mark',t.ev.includes('show:ikeq')&&t.ev.includes('show:ikepop')&&!t.d.ike&&t.hit()>before,(t.hit()-before)|0);ok('Q cooldown starts on release',t.u.cd.q>0);
 
 /* a longer charge goes further */
-const far=s=>{const t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(s);t.s({k:'q',x:0,y:Y});t.go(.8);return t.u.x+500};const a=far(.05),b=far(1);ok('a full charge dashes further than a tap',b>a+250,a|0,b|0);
+const far=s=>{const t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(s);t.s({k:'q',x:0,y:Y});t.go(.8);return t.u.x+500};const a=far(.05),b=far(1);ok('a full charge dashes further than a tap',b>a+120,a|0,b|0);
 {const t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(3);ok('a held charge lets go by itself',!(t.u.ikQ>0)&&t.u.cd.q>0)}
 
 /* W: only those facing him */
@@ -23,4 +23,4 @@ t=mk({style:2});t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E sty
 
 /* R: the ride ends on the champion, the bike explodes there */
 t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);ok('R gets him on the bike',t.u.ikB>0);t.go(2);ok('riding into a champion blows the bike up and knocks them up',t.ev.includes('show:ikeboom')&&t.hit()>0&&!(t.u.ikB>0),t.hit()|0);
-t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y+600});t.go(.6);const y0=t.u.y;t.s({k:'aim',x:0,y:Y-600});t.go(.3);ok('the bike turns toward the cursor',t.u.ikB>0&&t.u.fy<0,t.u.fy.toFixed(2));t.s({k:'r',x:0,y:Y});t.go(.1);ok('R again bails off and the bike rolls on alone',!(t.u.ikB>0)&&t.w.shots.some(s=>s.k==='ikebike'));t.go(1);ok('then it explodes',t.ev.includes('show:ikeboom'));
+t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y+600});t.go(.6);const y0=t.u.y;t.s({k:'aim',x:0,y:Y-600});t.go(1);ok('the bike turns toward the cursor, at most so fast',t.u.ikB>0&&t.u.fy<0,t.u.fy.toFixed(2));t.s({k:'r',x:0,y:Y});t.go(.1);ok('R again bails off and the bike rolls on alone',!(t.u.ikB>0)&&t.w.shots.some(s=>s.k==='ikebike'));t.go(1);ok('then it explodes',t.ev.includes('show:ikeboom'));

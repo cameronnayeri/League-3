@@ -329,7 +329,7 @@ add('beebo', { name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat
   make: () => ({ need: () => 'Not made yet' }), snd: { swing: 'bbcrack' }, plan: ['gloves', 'blade', 'boots', 'fang', 'heart', 'blade'], ai: {},
   look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ } });
 
-/* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down) and the comb ---------- */
+/* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down) and the comb. He carries his katana in its sheath in his right hand ---------- */
 add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .2,
   passive: ['Sized up', 'Three basic attacks on the same enemy champion mark them. His Q or a katana attack from E on a marked champion pops the mark for bonus damage.'],
   q: ['Switchblade', 'Hold to charge, release to dash forward and stab the first enemy in the way. The longer the charge, the longer the dash and the harder the stab. Releases by itself after a while.'],
@@ -338,10 +338,10 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
   r: ['Joyride', 'Gets on his bike and rides toward the cursor. Press R again to bail early. When the ride ends he jumps off to the side and the bike rolls on and explodes. Running into an enemy champion blows it up right there.'],
   cd: { q: [10, 9.5, 9, 8.5, 8], w: [18, 17, 16, 15, 14], e: [12, 11.5, 11, 10.5, 10], r: [110, 95, 80] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], r: ['Explosion', [200, 300, 400], { ad: .8 }] },
   kit: { pTime: ['Passive marks last', 4, ' s'], pReady: ['Passive stays ready to pop', 6, ' s'], pBase: ['Passive pop', 40, ' damage'], pLevel: ['Passive pop per level', 12, ' damage'], pAd: ['Passive pop share of attack damage', 60, '%'],
-    qMax: ['Q full charge', 1, ' s'], qKeep: ['Q releases by itself after', 1.2, ' s'], qMin: ['Q shortest dash', 220, ' units'], qLen: ['Q longest dash', 560, ' units'], qFast: ['Q dash speed', 1900, ''], qSlow: ['Q charging slows him', 25, '%'], qMore: ['Q full charge damage', 50, '% more'],
-    wWind: ['W comb takes', .35, ' s'], wSize: ['W reach', 450, ' units'], wDeg: ['W facing him within', 70, ' degrees'], wCharm: ['W charm', 1.25, ' s'],
+    qMax: ['Q full charge', 1, ' s'], qKeep: ['Q releases by itself after', 1.2, ' s'], qMin: ['Q shortest dash', 110, ' units'], qLen: ['Q longest dash', 280, ' units'], qFast: ['Q dash speed', 1900, ''], qSlow: ['Q charging slows him', 50, '%'], qMore: ['Q full charge damage', 50, '% more'],
+    wWind: ['W comb takes', .175, ' s'], wSize: ['W reach', 450, ' units'], wDeg: ['W facing him within', 70, ' degrees'], wCharm: ['W charm', 1.25, ' s'],
     eStyle: ['E style (1 speed, 2 dash)', 1, ' of 2'], eFast: ['E speed', 40, '%'], eFastT: ['E speed lasts', 1.5, ' s'], eDash: ['E dash', 300, ' units'], eHits: ['E katana attacks', 3, ' attacks'], eTime: ['E katana lasts', 6, ' s'], eAs: ['E attack speed', 50, '%'], eRange: ['E extra reach', 125, ' units'],
-    rWind: ['R gets on in', .2, ' s'], rLen: ['R ride', 1500, ' units'], rFast: ['R speed', 800, ''], rTurn: ['R turns', 200, ' degrees a second'], rRoll: ['R bike rolls on', 260, ' units'], rBail: ['R jumps off', 140, ' units'], rWide: ['R explosion size', 300, ' units'], rUp: ['R knock up', .75, ' s'] },
+    rWind: ['R gets on in', .2, ' s'], rLen: ['R ride', 2400, ' units'], rFast: ['R speed', 800, ''], rTurn: ['R turns', 90, ' degrees a second'], rRoll: ['R bike rolls on', 260, ' units'], rBail: ['R jumps off', 140, ' units'], rWide: ['R explosion size', 350, ' units'], rUp: ['R knock up', .75, ' s'] },
   make: ({ w, CL, k, dm, aim, cast, jump, march, damage, lift, charm, hits, beam, show, move, cd, dist, clamp, free }) => {
     const foe = (u, t) => t.team !== u.team && !t.dead && !(t.inv > 0) && w.sees(u.team, t);
     /* the mark: three hits make it ready. Only the server counts */
@@ -388,8 +388,8 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
         else { u.ikFastT = K.eFastT; show(u, 'ikee', { v: 'ring', r: 90, tint: '#9be8ff' }); } },
       r(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; show(u, 'ikemount', { v: 'none' }); u.swing = { x: c.x, y: c.y };
         cast(u, a, K.rWind, () => { u.ikB = 1; u.dash = { go: () => ride(u), dx: u.fx, dy: u.fy, left: K.rLen, v: K.rFast }; }); } }; },
-  snd: {}, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 450, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
-  look: { attack: ['box', 'kick'], armed: u => u.ikK > 0 ? ['slash'] : null, run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
+  snd: {}, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
+  look: { attack: ['box', 'kick'], armed: u => u.ikK > 0 ? ['slash'] : null, hide: u => u.ikK > 0 ? ['saya'] : null, /* the sheath goes while the katana is out */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

@@ -1,11 +1,11 @@
 {
  "name": "ike",
  "file": "ike.glb",
- "tris": 2226,
+ "tris": 2202,
  "trisBefore": 940,
  "tex": 1024,
  "height": 200,
- "bones": 69,
+ "bones": 70,
  "clips": [
   "box",
   "flip",
@@ -15,6 +15,6 @@
   "swagger"
  ],
  "events": {},
- "speed": 430,
+ "speed": 287,
  "note": "Ike Sumi. Switchblade (its blade on its own bone), pipe and comb have their own bones. Made by people/Cameron/ike/build.py"
 }

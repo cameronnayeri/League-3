@@ -1,5 +1,5 @@
 """Makes public/assets/ike.glb: Cameron's Tripo model of Ike Sumi with his own six moves, his switchblade in the left hand (its blade
-on its own bone, closed in every move but slash), the pipe in his right hand and the comb in his back pocket.
+on its own bone, closed in every move but slash), the katana in its sheath (saya) in his right hand, each on its own bone, and the comb in his back pocket.
 Run: python3 props.py && python3 build.py     Needs: pip install bpy numpy
 The raw file stays in people/Cameron/art/ike/, off GitHub: ike.fbx, his Tripo export with its rig and moves (and ike.fbm, its picture).
 tune.json: proportions (like Smokey's and Clobber's), game height, where the props sit and how big, which moves he has."""
@@ -74,7 +74,7 @@ def grip(side):
   z = x.cross(y); F = Matrix((x, y, z)).transposed().to_4x4(); F.translation = f1 * .7 + J('hand' + side) * .3 + y * 2.5; return F   # game units by now
 parts = []
 for name, p in T['props'].items():
-  got, _ = load(os.path.join(HERE, p['file'])); o = max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()
+  got, _ = load(os.path.join(HERE, p['file'])); o = next(x for x in got if x.name == p['mesh']) if 'mesh' in p else max((x for x in got if x.type == 'MESH' and not x.name.startswith('Icosphere')), key=lambda x: len(x.data.vertices)); W0 = o.matrix_world.copy()   # mesh: which object of the file, when it holds more than one
   for x in got:
     if x is not o: bpy.data.objects.remove(x, do_unlink=True)
   if 'pocket' in p:  # sticking out of his back pocket, handle up: comb x is up, its flat side faces back

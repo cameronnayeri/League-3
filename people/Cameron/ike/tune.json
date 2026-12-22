@@ -1,83 +1,101 @@
 {
-  "height": 200,
-  "tex": 1024,
-  "lift": 0.84,
-  "colour": 1.05,
-  "speed": 430,
-  "shape": {
-    "head": 1.22,
-    "legs": 0.88,
-    "arms": 0.87
+ "height": 200,
+ "tex": 1024,
+ "lift": 0.84,
+ "colour": 1.05,
+ "speed": 287,
+ "shape": {
+  "head": 1.22,
+  "legs": 0.88,
+  "arms": 0.87
+ },
+ "props": {
+  "knife": {
+   "file": "ike_switchblade.glb",
+   "bone": "handL",
+   "size": 55,
+   "always": 1,
+   "at": [
+    -10,
+    0,
+    0
+   ],
+   "point": [
+    1,
+    0,
+    0.15
+   ]
   },
-  "props": {
-    "knife": {
-      "file": "ike_switchblade.glb",
-      "bone": "handL",
-      "size": 55,
-      "always": 1,
-      "at": [
-        -10,
-        0,
-        0
-      ],
-      "point": [
-        1,
-        0,
-        0.15
-      ]
-    },
-    "pipe": {
-      "file": "ike_pipe.glb",
-      "bone": "handR",
-      "size": 105,
-      "always": 1,
-      "at": [
-        0,
-        0,
-        0
-      ],
-      "point": [
-        -1,
-        0,
-        0.25
-      ]
-    },
-    "comb": {
-      "file": "ike_comb.glb",
-      "bone": "hips",
-      "size": 26,
-      "always": 1,
-      "pocket": [
-        -11,
-        -14
-      ]
-    }
+  "katana": {
+   "file": "ike_katana.glb",
+   "mesh": "katana",
+   "bone": "handR",
+   "size": 115,
+   "always": 1,
+   "at": [
+    -15.1,
+    0,
+    3.8
+   ],
+   "point": [
+    -1,
+    0,
+    0.25
+   ]
   },
-  "open": [
-    "slash"
-  ],
-  "clips": {
-    "idle": {
-      "from": "idle",
-      "loop": 0.5
-    },
-    "swagger": {
-      "from": "swagger",
-      "loop": 0.3
-    },
-    "box": {
-      "from": "box_01"
-    },
-    "flip": {
-      "from": "flip"
-    },
-    "kick": {
-      "from": "front_kick_02"
-    },
-    "slash": {
-      "from": "slash"
-    }
+  "saya": {
+   "file": "ike_katana.glb",
+   "mesh": "saya",
+   "bone": "handR",
+   "size": 115,
+   "always": 1,
+   "at": [
+    -15.1,
+    0,
+    3.8
+   ],
+   "point": [
+    -1,
+    0,
+    0.25
+   ]
   },
-  "shown": {},
-  "events": {}
+  "comb": {
+   "file": "ike_comb.glb",
+   "bone": "hips",
+   "size": 26,
+   "always": 1,
+   "pocket": [
+    -11,
+    -14
+   ]
+  }
+ },
+ "open": [
+  "slash"
+ ],
+ "clips": {
+  "idle": {
+   "from": "idle",
+   "loop": 0.5
+  },
+  "swagger": {
+   "from": "swagger",
+   "loop": 0.3
+  },
+  "box": {
+   "from": "box_01"
+  },
+  "flip": {
+   "from": "flip"
+  },
+  "kick": {
+   "from": "front_kick_02"
+  },
+  "slash": {
+   "from": "slash"
+  }
+ },
+ "shown": {},
+ "events": {}
 }
