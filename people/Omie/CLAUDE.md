@@ -45,7 +45,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Beebo, a new champion: look C is approved. Stage 2 (bat, satchel, three ready stances, idle, run, transitions and one attack) is done, only in the Workshop, and waits for Omie's review: people/Omie/designs/beebo.md. The Delinquent is the stance he starts in, Omie picks the final one. Not started: his kit, bombs, effects and sounds.
+Beebo, a new champion: look C is approved. His motion pass waits for Omie's review: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop (people/Omie/designs/beebo.md). Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
 
 The speed fixes are in main (pull request 7) and Servo goes on. Servo's W (Meltdown), E (Paddle), Q that keeps his emitters, and R (Convergence) are done and waiting for Omie's review: people/Omie/designs/servo.md. R is Hybrid in the match. His final visual pass waits for Omie: metal materials and five palettes, a slimmer head, W as a cutting laser, and his own metal hides his effects. Each can be switched against the version before it in the Workshop (How he looks). After Omie picks a palette and a head: remove everything that was not chosen and keep only what was learned. Backlog for the whole interface: damage numbers pile up and cannot be read when somebody is hit very often (Servo's R). Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
 
@@ -63,6 +63,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Beebo has one real basic attack: his bat hits in the same step as the rules' damage, with a wood sound and a small cream and red burst. His arm no longer shakes, he carries the bat clear of his helmet and struts. Only in the Workshop, Beebo, Play him yourself. New for unfinished champions: `dev: 1` in champs.js keeps one out of the menu, bots and matches. Any champion can have a body moved by public/human.js with `look: { human: '<name>' }`. Sounds: `npm run sfx beebo`
 - 2026-12-22: Servo's final visual pass, waiting for Omie: real metal materials for models built in code (public/metal.js, `shade: { metal }` in a recipe), five palettes (public/fx/servo-metal.js), a slimmer head that grows a little while E hits, W as a thin cutting laser with molten sparks, R Hybrid in the match. The blue W is gone. Each new look has a switch in the Workshop (public/fx/servo-look.js)
 - 2026-12-22: Online tests wait until the match has really started and use ports of their own, so they pass on a busy computer and two can run at once
 - 2026-12-22: When an enemy right beside Servo dies, his arm comes up smoothly. Before, the picture stopped for a third of a second
