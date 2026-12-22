@@ -398,7 +398,7 @@ function step(a, I, dt) {
   const yawW = a.aimY;
   /* close range: the muzzle hovers over the target and looks down at its torso, like a lamp leaning over its subject. The nearer, the steeper, almost straight down at point blank.
      From the barrel's angle and the stand-off, the muzzle's spot follows; solve() then puts the wrist the head's length behind it */
-  if (cw > 1e-4) { const f = hover(dT, I.tgt[2] - A.closeLow - zS, mix(A.closeMax, A.closeMin, 1 - smooth(A.closeNear * .5, A.closeFar, dT)) * RAD, q.up, q.fo) || a.hov; /* a new target far away: the old look down fades out from where it was */ if (f) { a.hov = f; h = mix(h, f.h, cw); v = mix(v, f.v, cw); } }
+  if (cw > 1e-4) { const f = I.tgt && hover(dT, I.tgt[2] - A.closeLow - zS, mix(A.closeMax, A.closeMin, 1 - smooth(A.closeNear * .5, A.closeFar, dT)) * RAD, q.up, q.fo) || a.hov; /* a new target far away, or none any more because it died: the old look down fades out from where it was */ if (f) { a.hov = f; h = mix(h, f.h, cw); v = mix(v, f.v, cw); } }
   const u = [-Math.sin(yawW), Math.cos(yawW)], Pw = [I.x + u[0] * h, I.y + u[1] * h, zS + v];
   let pitch = mix(relax.p, LOW.p, rw); if (I.tgt) { const Tz = I.tgt[2] - A.closeLow * cw, da = (I.tgt[0] - Pw[0]) * u[0] + (I.tgt[1] - Pw[1]) * u[1], dh = Math.hypot(I.tgt[0] - Pw[0], I.tgt[1] - Pw[1]), ap = Math.atan2(Tz - Pw[2], Math.max(mix(60, 6, cw), mix(dh, da, cw))); pitch = mix(pitch, cl(ap, mix(-.6, -A.closeMin * RAD, cw), .5), c); }
   a.close = cw; // for the effects: how much he is looking down at a target right now
@@ -411,7 +411,8 @@ function step(a, I, dt) {
     a.P = [Pw[0] + u[0] * er + ul[0] * el, Pw[1] + u[1] * er + ul[1] * el, Pw[2] + ez]; a.PV = [u[0] * vr + ul[0] * vl, u[1] * vr + ul[1] * vl, vz]; }
   a.Pw0 = Pw;
   /* close up, the barrel aims from where the muzzle really is after its springs, not where it wants to be: small offsets are big angles there */
-  if (I.tgt && cw > 1e-4) { const Tz = I.tgt[2] - A.closeLow * cw, da = (I.tgt[0] - a.P[0]) * u[0] + (I.tgt[1] - a.P[1]) * u[1], ap = cl(Math.atan2(Tz - a.P[2], Math.max(6, da)), -A.closeMin * RAD, .5); pitch = mix(pitch, ap, cw); }
+  if (I.tgt && cw > 1e-4) { const Tz = I.tgt[2] - A.closeLow * cw, da = (I.tgt[0] - a.P[0]) * u[0] + (I.tgt[1] - a.P[1]) * u[1], ap = cl(Math.atan2(Tz - a.P[2], Math.max(6, da)), -A.closeMin * RAD, .5); a.lastAp = ap; pitch = mix(pitch, ap, cw); }
+  else if (cw > 1e-4 && a.lastAp != null) pitch = mix(pitch, a.lastAp, cw); // it is gone: the barrel comes up from where it pointed, no snap
   recoil(a, I, dt, u, rw);
   const M = add(a.P, a.r), J = solve(q, M, pitch + a.rho, I.x, I.y, I.z); Object.assign(q, J); a.yaw = J.yaw;
   /* an ability that uses the arm takes over the pose. Whenever one starts, stops or gives way to another, the arm goes on from where it really is, at the speed it has */

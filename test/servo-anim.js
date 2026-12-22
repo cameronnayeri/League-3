@@ -208,4 +208,8 @@ for (const [name, face, vx, vy] of [['standing', 0, 0, 0], ['driving sideways, t
   ok(inside && jump < 6 * RAD, `walking through him every joint stays inside its limits and moves at most 6 degrees a frame (${(jump / RAD).toFixed(1)})`);
   ok(farPitch < 20, `375 away the barrel keeps its usual shallow angle (${farPitch.toFixed(0)} degrees down)`); }
 
+/* the target right beside him dies: the arm rises back smoothly, it used to fail for a third of a second */
+{ const a = A.make('gone'); let o, fine = true, jump = 0, was = null; try { for (let i = 0; i < 150; i++) { o = A.step(a, { x: 0, y: 0, z: 0, face: 0, tgt: i < 90 ? [70, 0, 95] : null, lit: 3, sen: 0, t: i / 60 }, 1 / 60); const m = o.rig.muzzle; if (was && i >= 90) jump = Math.max(jump, dist(m, was)); was = m.slice(); fine = fine && m.every(Number.isFinite); } } catch (e) { fine = false; }
+  ok(fine && jump < 25, `a target that dies right beside him leaves the arm whole and calm (${jump.toFixed(1)} units a frame at most)`); }
+
 console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);

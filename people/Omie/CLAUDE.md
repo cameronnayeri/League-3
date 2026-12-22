@@ -65,6 +65,7 @@ Newest first. One line for each finished change, written so the others understan
 
 - 2026-12-22: Servo's final visual pass, waiting for Omie: real metal materials for models built in code (public/metal.js, `shade: { metal }` in a recipe), five palettes (public/fx/servo-metal.js), a slimmer head that grows a little while E hits, W as a thin cutting laser with molten sparks, R Hybrid in the match. The blue W is gone. Each new look has a switch in the Workshop (public/fx/servo-look.js)
 - 2026-12-22: Online tests wait until the match has really started and use ports of their own, so they pass on a busy computer and two can run at once
+- 2026-12-22: When an enemy right beside Servo dies, his arm comes up smoothly. Before, the picture stopped for a third of a second
 - 2026-12-22: Servo's own metal hides his shots, flashes and hits now: W no longer seems to come out through the side of his head. And when somebody hits him his lenses and his light stay on his head
 - 2026-12-22: Beebo, stage 2, only in the Workshop: bat, satchel, three ready stances, idle, run, turns, a two handed swing, and you can play him yourself. New for every humanoid: public/human.js works the body out while the game runs, so feet stay planted and hands stay on the weapon. Sections on Beebo's and Servo's pages fold up, and the Workshop remembers what you set
 - 2026-12-22: Beebo is in the row of champions at the top of the Workshop, his controls open right under it
