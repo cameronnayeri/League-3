@@ -148,7 +148,8 @@ const SV = {
   E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
   coreBright: 2.4, bodyBright: 1.2, glowBright: .26,
   /* W, Meltdown: the laser. Half widths of its white core, cyan body and soft glow, at the muzzle and at the street; sizes of the discharge at the muzzle and of the burst where it touches down, and of the flash it starts with */
-  W: { core: [1.7, 3], body: [5, 9], glow: [20, 34], bright: 1, muzzle: 46, contact: 118, ignite: 165, igniteT: .09, after: .1,
+  W: { look: 'hot', hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, // look: 'hot' is the colours of hot metal (fx/servo-heat.js), 'cyan' the look before that, kept to compare
+    core: [1.7, 3], body: [5, 9], glow: [20, 34], bright: 1, muzzle: 46, contact: 118, ignite: 165, igniteT: .09, after: .1,
     sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, arcs: 3, arcLen: [50, 115], vapour: 16,       // sparks a second, their speed and life; short arcs over the street; puffs of vapour a second
     light: [400, 2.7], lightHead: [190, 1] },                                                                    // the light at the contact and at the muzzle: how far, how strong
 };
@@ -253,7 +254,7 @@ function create(renderer) {
   function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) };
     const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; svScene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
-  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1; // drawings (strips.js), in the same pass as Servo's pieces
+  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1, drawnN = 1; // drawings (strips.js), in the same pass as Servo's pieces
   const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
   /* lie along the way it flies, then turn around that line until the face looks at the camera */
   function along(mesh, dx, dy, camera, free, dz = 0) { ax.set(dx, dy, dz).normalize(); to.copy(camera.position).sub(mesh.position); n.copy(to).sub(v3.copy(ax).multiplyScalar(to.dot(ax)));
@@ -281,14 +282,14 @@ function create(renderer) {
       let dx = o.dx ?? 0, dy = o.dy ?? 0, dz = o.dz ?? 0; const f = Math.hypot(dx, dy, dz); if (f > 1e-9) { dx /= f; dy /= f; dz /= f; } else { dx = 1; dy = 0; dz = 0; } // a zero along x is real: never swap it for 1
       const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
       const L = o.len || (M >= 6 ? 40 : M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
-      const P = svPal(o.pal === 'e' ? SV.E : o.pal === 'r' ? SV.R[SV.R.pal] || SV.R.cyan : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
+      const P = svPal(o.pal === 'e' ? SV.E : o.pal === 'w' ? SV.W.hot : o.pal === 'r' ? SV.R[SV.R.pal] || SV.R.cyan : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
       const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : M >= 6 ? o.size ?? 10 : cl, uH: M >= 6 ? o.stray ?? 4 : hf, uT: M >= 6 ? o.time ?? 0 : tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : M >= 6 ? o.seed ?? 0 : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; // uX: a slug's soft glow alone, its core untouched
       const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.at = { dx, dy, dz, free: M >= 2 && M !== 6 && M !== 10 && M !== 12 }; },
     /* a drawing made of strips (strips.js), asked for again every picture, in the same pass and glow as the pieces above. art: { paint, inks, nums }, from A to B in the world. It is built again only when key changes, make(Strips, length) builds it.
        It faces the camera, but squeezed so that a width in it looks exactly as wide as the same width lying on the street. glow: how much of the pass's glow, 1 is the usual */
-    drawing(art, A, B, key, make, nums, glow = 1) { const L = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) || 1; let d = drawn.get(art); if (!d) { d = new THREE.Mesh(quad, Strips.material(art, premult)); d.frustumCulled = false; svScene.add(d); drawn.set(art, d); }
+    drawing(art, A, B, key, make, nums, glow = 1) { const L = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) || 1; let q = drawn.get(art); if (!q) drawn.set(art, q = { n: 0, all: [] }); let d = q.all[q.n++]; if (!d) { d = new THREE.Mesh(quad, Strips.material(art, premult)); d.frustumCulled = false; svScene.add(d); q.all.push(d); } // the same drawing as often as needed in one picture: every one has its own numbers
       key = Math.round(L) + ',' + key; if (d.key !== key) { d.key = key; if (d.geometry !== quad) d.geometry.dispose(); d.geometry = make(Strips, Math.round(L)); } for (const k in nums) d.material.uniforms[k].value = nums[k];
-      d.position.set(...A); d.at = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L]; d.on = true; glowK = glow; },
+      d.position.set(...A); d.at = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L]; d.on = true; glowK = Math.min(glowK, glow); d.renderOrder = drawnN++; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
     /* get every shader here ready while the page loads. The graphics card needs up to half a second for them, and without this that is the first shot of a fight. It works in the background, then one round is drawn that nobody sees */
     warm() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = m => { const q = new THREE.Mesh(quad, m); q.frustumCulled = false; all.add(q); }; for (const m of [boltMat, flashMat, svMat, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m);
@@ -301,7 +302,7 @@ function create(renderer) {
         const run = Math.max(0, (b.ran - Q.deathFrom) / Math.max(.01, 1 - Q.deathFrom)); b.death = Math.min(1, Math.max(run, b.after / Math.max(.01, Q.headFade))); }
       for (const f of flashes) if (f.on && (f.t += dt) > (f.kind === 'land' ? Q.landTime : Q.releaseTime)) f.on = false;
       for (let i = svN; i < svs.length; i++) svs[i].mesh.visible = false; for (let i = 0; i < svN; i++) along(svs[i].mesh, svs[i].at.dx, svs[i].at.dy, camera, svs[i].at.free, svs[i].at.dz); let svAny = svN > 0; svN = 0;
-      for (const d of drawn.values()) { d.visible = !!d.on; if (!d.on) continue; d.on = false; svAny = true; along(d, d.at[0], d.at[1], camera, false, d.at[2]); const l = Math.hypot(d.at[0], d.at[1]) || 1; d.material.uniforms.uFlat.value = Math.max(.5, Math.abs(across.set(-d.at[1] / l, d.at[0] / l, 0).dot(s))); }
+      for (const q of drawn.values()) { q.n = 0; for (const d of q.all) { d.visible = !!d.on; if (!d.on) continue; d.on = false; svAny = true; along(d, d.at[0], d.at[1], camera, false, d.at[2]); const l = Math.hypot(d.at[0], d.at[1]) || 1; d.material.uniforms.uFlat.value = Math.max(.5, Math.abs(across.set(-d.at[1] / l, d.at[0] / l, 0).dot(s))); } } drawnN = 1;
       const glowNow = SV.bloom * glowK; glowK = 1;
       let eon = false; for (const b of bolts) { b.mesh.visible = b.on; eon = eon || b.on; } for (const f of flashes) { f.mesh.visible = f.on; eon = eon || f.on; }
       if (!eon && !svAny) return;
