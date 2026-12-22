@@ -14,16 +14,20 @@
   "idle",
   "run",
   "soak",
+  "soak2",
+  "squirt",
   "twirl",
   "ult",
   "whistle"
  ],
  "events": {
-  "attack": 0.13,
   "draw": 0.34,
   "flair": 0.55,
-  "ult": 0.7,
-  "soak": 0.24,
+  "attack": 0.13,
+  "squirt": 0.2,
+  "soak": 0.2,
+  "soak2": 0.2,
+  "ult": 0.55,
   "whistle": 0.2,
   "blast": 0.12
  },
