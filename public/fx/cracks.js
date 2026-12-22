@@ -167,4 +167,8 @@ function crackle(o) { const born = env.NOW; batch(o.look).add({ born, x: o.x, y:
 function whirl(o) { const born = env.NOW, { x, y } = o.u; batch(o.look).add({ born, u: o.u, x, y, size: o.size, stay: o.look.arcTime, v: ring({ ...o, x, y, born }) }); }
 let warm = 3;   // the first pictures draw one empty triangle, so the shader is ready before the first blow
 function cracking(items) { if (warm) { warm--; batch(null).warm(items); } for (const b of batches.values()) b.draw(items); }
+/* in the library, with Clobber's settings: a look is a group of settings from set(), copy his groups ce and cr for another champion */
+env.lib({ name: 'Ground cracks, cone', kind: 'Ground', use: 'crackle({ x, y, dx, dy, reach: 260, spread: .22, size: 120, look })', play: p => crackle({ ...p, reach: 260, spread: .22, size: env.coneLook.size, look: env.coneLook }) });
+env.lib({ name: 'Ground cracks, circle with a crater', kind: 'Ground', use: 'crackle({ x, y, dx, dy, reach: 230, spread: 0, size: 230, look }), with front: 0 in the look', play: p => crackle({ ...p, reach: 230, spread: 0, size: 230, look: env.slamLook }) });
+env.lib({ name: 'Arcs whirling round a champion', kind: 'Energy', use: 'whirl({ u, dx, dy, size: 120, look })', play: p => whirl({ u: p.u, dx: p.dx, dy: p.dy, size: env.coneLook.size, look: env.coneLook }) });
 return { crackle, whirl, cracking }; };

@@ -114,6 +114,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: An effects library in the Workshop: every finished effect any champion can use, as a button that plays it and shows the line to copy. How to add one is at the top of `public/fx/library.js`
+- 2026-12-22: Clobber uses Ike's effects in his own way: warm blunt streaks for his jab, hook, uppercut and Haymaker, and the anime dash dust. Settings in Effects under Clobber: fist streaks and dash dust, where 0 brings back the old look. In the Workshop his Q on repeat plays the whole combo again
 - 2026-12-22: Goro's crater is a little smaller now that it is one dark hollow without the brick shapes
 - 2026-12-22: The crater where Goro lands is bigger than Clobber's, so it shows around his body. Its size and how complete the round edge is are in Effects under Goro: R ground cracks
 - 2026-12-22: Dash dust has anime shapes after Cameron's pictures: sharp wedges kicked back (`tuft`) and smoke that drags out thin and curls up into a big head (`billow`), flat colors, uneven, gone by being eaten away. `dashDust` uses them for everyone. The round puffs (`dust`, `dustBurst`) are kept as they were for vents and smog. Blood stains only fade now, their shape stays still

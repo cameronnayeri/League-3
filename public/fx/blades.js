@@ -50,4 +50,16 @@ function blading(dt, items) { if (!kit()) return; for (const q of pieces) { q.t 
   for (const q of fly(drops, dt)) { if (q.z <= 9 && q.vz < 0) { q.t = q.life; if (q.stay > 0) stain(q.x, q.y, q.vx, q.vy, q.s * rand(4, 7), rand(.5, 1.1), q.stay * rand(.7, 1)); continue; } const v = Math.hypot(q.vx, q.vy, q.vz) || 1, len = q.s * 2 + Math.min(70, v * .085) * Math.min(1, q.t * 9), d = [q.vx / v, q.vy / v, q.vz / v]; B.put(B.DROP, q.x - d[0] * len / 2, q.y - d[1] * len / 2, q.z - d[2] * len / 2, { dir: d, len, wide: q.s * 2.6, own: q.s, seed: q.seed }); } drops = drops.filter(q => q.t < q.life);
   for (const q of stains) { q.t += dt; if (q.t < q.stay) B.stain({ x: q.x, y: q.y, dx: q.dx, dy: q.dy, len: q.len, wide: q.wide, age: q.t, seed: q.seed, fan: q.fan, gone: clamp((q.t / q.stay - .65) / .35, 0, 1) }); } stains = stains.filter(q => q.t < q.stay); B.frame(items); }
 const bladeLook = o => { if (kit()) B.look(o); }, bladeClear = () => { pieces = []; drops = []; stains = []; };
+/* in the library (library.js) */
+for (const [name, kind, use, play] of [
+  ['Shing', 'Metal', 'shing(x, y, z, dx, dy, { len: 230, wide: 11, life: .2, star: 26, color })', p => shing(p.x + p.dx * 60, p.y + p.dy * 60, p.z, p.dx, p.dy, { len: 230, wide: 11, life: .2, star: 26 })],
+  ['Shing, blunt and warm for fists', 'Metal', "shing(x, y, z, dx, dy, { len: 210, wide: 18, life: .24, star: 30, color: '#ff9a2e' })", p => shing(p.x + p.dx * 60, p.y + p.dy * 60, p.z, p.dx, p.dy, { len: 210, wide: 18, life: .24, star: 30, color: '#ff9a2e' })],
+  ['Sweeping cut', 'Metal', 'cut(x, y, z, dx, dy, { r: 175, arc: 200, tilt: 20, way: 1, life: .28, thick: .3, color })', p => cut(p.x - p.dx * 70, p.y - p.dy * 70, p.z, p.dx, p.dy, { r: 175, arc: 200, tilt: 20, way: 1, life: .28, thick: .3 })],
+  ['Rising cut, for an uppercut', 'Metal', "cut(x, y, 128, dx, dy, { r: 150, arc: 190, tilt: 90, life: .24, thick: .27, color: '#ff9a2e' })", p => cut(p.x - p.dx * 70, p.y - p.dy * 70, 128, p.dx, p.dy, { r: 150, arc: 190, tilt: 90, life: .24, thick: .27, color: '#ff9a2e' })],
+  ['Star flash', 'Metal', 'star(x, y, z, size, life, tone, wait, color)', p => star(p.x, p.y, p.z, 60)],
+  ['Splinters of light', 'Metal', 'slivers(x, y, z, n, { dx, dy, spread, speed, color })', p => slivers(p.x, p.y, p.z, 16)],
+  ['Blood', 'Blood', 'blood(x, y, z, dx, dy, { splat: 60, n: 14, size: 1, far: 1, stay: 3 })', p => blood(p.x, p.y, p.z, p.dx, p.dy, { splat: 60, n: 14, size: 1, far: 1, stay: 3 })],
+  ['Dash dust', 'Dust', 'dashDust(state(u), u, x, y, { n: 3, gap: 72, size: 100, life: .55, color }) every picture', p => { for (let i = 0; i < 4; i++) dustKick(p.x + p.dx * i * 72, p.y + p.dy * i * 72, -p.dx, -p.dy, i ? 1 : 3, { size: 100, life: .55 }, !i); }],
+  ['Dust kick, one push of the foot', 'Dust', 'dustKick(x, y, dx, dy, 3, { size: 100, life: .55, color }, true)', p => dustKick(p.x, p.y, p.dx, p.dy, 3, { size: 100, life: .55 }, true)],
+  ['Round puffs, for vents and smog', 'Dust', 'dustBurst(x, y, dx, dy, 7, { size: 78, life: .55, color })', p => dustBurst(p.x, p.y, p.dx, p.dy, 7, { size: 78, life: .55 })]]) env.lib({ name, kind, use, play });
 return { shing, star, cut, slivers, speed, blood, stain, dust, dustBurst, tuft, billow, dustKick, dashDust, blading, bladeLook, bladeClear }; };
