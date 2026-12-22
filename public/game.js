@@ -1,6 +1,6 @@
 /* The client: draws what the engine lets this team see, and turns mouse and keys into commands. */
 (() => {
-const { World, CHAMPS, ITEMS, TICK, xpFor, maxRank, clamp, dist } = Moba;
+const { World, CHAMPS, ITEMS, TICK, xpFor, clamp, dist } = Moba;
 
 const $ = id => document.getElementById(id);
 
@@ -208,8 +208,8 @@ const settings = () =>
       : Moba.cleanMap(MAPS[o.map]);
 
 const items = () => (w ? w.num.ITEMS : ITEMS);
-let slowmo = 1,
-  rate = 1,
+const icon = id => (ICONS[id] ? `url(${ICONS[id]})` : ''); // some abilities have no picture yet
+let rate = 1,
   paused = false,
   skip = 0,
   jam = false,
@@ -276,6 +276,8 @@ function ready() {
   fx = [];
   marks = [];
   news = [];
+  $('news').replaceChildren();
+  delete $('news').dataset.t;
   acc = 0;
   toMe();
   shop(false);
@@ -1737,7 +1739,7 @@ function bar() {
     b.append(el('s'), el('b', '', k === 'passive' ? '' : k.toUpperCase()), el('i'), el('u'));
     if (sm) b.lastChild.remove();
     const t = Tips.get(me, k, w.cool);
-    b.style.backgroundImage = `url(${ICONS[t.id]})`;
+    b.style.backgroundImage = icon(t.id);
     b.setAttribute('aria-label', `${t.key}. ${t.name}. ${t.text}`);
     if (k === 'passive') {
       b.classList.add('pas');
@@ -1888,7 +1890,7 @@ function tip() {
     const nm = el('div');
     if (t.id) {
       const i = el('i', 'pic');
-      i.style.backgroundImage = `url(${ICONS[t.id]})`;
+      i.style.backgroundImage = icon(t.id);
       head.append(i);
     } else if (it) {
       head.append(itemPic(b.dataset.item));
@@ -2056,9 +2058,12 @@ const gone = () => {
   w = null;
   me = null;
   wire = null;
+  calls++; // whatever the old line still says is not for us
   $('hud').hidden = true;
   history.replaceState(null, '', location.pathname);
 };
+
+let calls = 0; // goes up with every new line and when one is given up
 
 function dial(code, kind) {
   const name = $('nick').value.trim() || 'Player';
@@ -2067,11 +2072,16 @@ function dial(code, kind) {
   Snd.wake();
   joinNote = code ? 'Joining' : 'Opening a room';
   build();
+  /* a second press while the first is still on its way: only the newest line counts, the other one is closed */
+  if (wire) wire.close();
+  const call = ++calls;
+  const old = () => call !== calls;
   wire = Online.connect(
     `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
     { name, champ: o.champ, spells: o.spells, code, mode: kind },
     {
       line(open, end) {
+        if (old()) return;
         if (open) {
           joinNote = '';
           return;
@@ -2093,7 +2103,7 @@ function dial(code, kind) {
         }
       },
       bin(d) {
-        if (net) {
+        if (net && !old()) {
           net.bin(d);
           if (!me && net.ready) {
             me = net.me;
@@ -2111,13 +2121,14 @@ function dial(code, kind) {
         }
       },
       msg(m) {
+        if (old()) return;
         if (m.k === 'in') {
-          let old = '';
+          let seen = '';
           try {
-            old = sessionStorage.mobaVer;
+            seen = sessionStorage.mobaVer;
             sessionStorage.mobaVer = m.ver;
           } catch {}
-          if (window.VER && m.ver && m.ver !== VER && old !== m.ver) {
+          if (window.VER && m.ver && m.ver !== VER && seen !== m.ver) {
             history.replaceState(null, '', '#' + m.code);
             return location.reload();
           }
@@ -2238,6 +2249,9 @@ function rooms() {
   const b = $('rooms');
   b.hidden = !!room || !window.ONLINE;
   if (b.hidden) return;
+  const sig = JSON.stringify(list);
+  if (b.dataset.s === sig) return;
+  b.dataset.s = sig;
   const rows = (list || []).map(q => {
     const d = el('div', 'rw');
     const full = q.n >= q.max;
@@ -2251,9 +2265,6 @@ function rooms() {
     );
     return d;
   });
-  const sig = JSON.stringify(list);
-  if (b.dataset.s === sig) return;
-  b.dataset.s = sig;
   b.replaceChildren(...(rows.length ? rows : [el('p', 'mut', list ? 'No open rooms right now' : 'Looking for rooms')]));
 }
 
@@ -2578,7 +2589,7 @@ function skills() {
     ...['passive', 'q', 'w', 'e', 'r'].map(a => {
       const b = el('button');
       const p = el('i', 'pic');
-      p.style.backgroundImage = `url(${ICONS[o.champ + '.' + a]})`;
+      p.style.backgroundImage = icon(o.champ + '.' + a);
       if (a !== 'passive') p.append(el('b', '', a.toUpperCase()));
       b.setAttribute('aria-label', c[a][0]);
       b.append(p);
@@ -2613,7 +2624,7 @@ function spells(fixed) {
     r.append(el('b', 'slot', slot));
     for (const v of Moba.SPELL) {
       const b = el('button');
-      b.style.backgroundImage = `url(${ICONS['spell.' + v]})`;
+      b.style.backgroundImage = icon('spell.' + v);
       b.title = Moba.SPELL_NAME[v];
       b.setAttribute('aria-label', `${slot}: ${Moba.SPELL_NAME[v]}`);
       b.setAttribute('aria-pressed', o.spells[i] === v);
@@ -3519,7 +3530,7 @@ function draw(dt) {
 
   g.textAlign = 'center';
   for (const f of fx) {
-    f.t += dt * slowmo;
+    f.t += dt; // already at the game's speed, see draw(dt * spd)
     if (f.k !== 'num') continue;
     g.globalAlpha = clamp((.85 - f.t) * 4, 0, 1);
     const hit = f.big != null;
@@ -3688,7 +3699,7 @@ function tags() {
       ...list.map(q => {
         const d = el('i', 'tg' + (q.bad ? ' bad' : ''));
         const t = Tips.get(me, q.a, w.cool);
-        d.style.backgroundImage = `url(${ICONS[t.id]})`;
+        d.style.backgroundImage = icon(t.id);
         d.append(el('s'), el('b'));
         return d;
       })
@@ -3734,7 +3745,7 @@ function hud(dt) {
       const id = alt && me.key + '.' + b.dataset.a + alt(me);
       if (alt && b.dataset.pic !== id && ICONS[id]) {
         b.dataset.pic = id;
-        b.style.backgroundImage = `url(${ICONS[id]})`;
+        b.style.backgroundImage = icon(id);
       }
     }
     /* abilities whose picture changes as they go: see ALTPIC */
@@ -3990,7 +4001,6 @@ function step(t) {
     view = w.view(0);
     hover = mouse.in && !me.dead ? under(true) : null;
     cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n');
-    slowmo = spd;
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
     hud(dt);

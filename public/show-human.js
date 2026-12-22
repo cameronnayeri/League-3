@@ -267,9 +267,15 @@ window.HumanBench = o => {
   /* ---------- the timeline: what happens when, a red line at each contact, drag anywhere to hold that moment ---------- */
   function line() {
     if (!cv || !cv.isConnected) return;
-    const W = (cv.width = cv.clientWidth * devicePixelRatio);
-    const h = (cv.height = 40 * devicePixelRatio);
+    const W = Math.round(cv.clientWidth * devicePixelRatio);
+    const h = Math.round(40 * devicePixelRatio);
     const c = cv.getContext('2d');
+    if (cv.width !== W || cv.height !== h) {
+      cv.width = W;
+      cv.height = h;
+    } else {
+      c.clearRect(0, 0, W, h);
+    }
     const T = long();
     const X = v => (v / T) * W;
     let at = 0;
@@ -339,7 +345,8 @@ window.HumanBench = o => {
     Object.entries(l)
       .filter(([, q]) => !q.hide)
       .map(([k, q]) => [k, q.title]);
-  function draw() {
+  const draw = () => kit.part('human', build);
+  function build() {
     if (!M) return;
     box.replaceChildren();
     const go = (k, v) => {

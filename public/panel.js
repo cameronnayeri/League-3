@@ -834,9 +834,12 @@ function drawn(gen, set, starts) {
       in0.scrollTop = y;
     }, 1);
   }
+  const parts = {}; // the rows of each part the Workshop builds again and again, see part() below
   let lone = false; // the effects page has borrowed the Feel controls and there are no tools beside it
   const sync = () => {
-    if (lone || (S.open && c.on && c.w)) rows.forEach(f => f());
+    if (!lone && !(S.open && c.on && c.w)) return;
+    rows.forEach(f => f());
+    for (const name in parts) parts[name].forEach(f => f());
   };
 
   /* ---------- drawing on the ground ---------- */
@@ -1389,6 +1392,13 @@ function drawn(gen, set, starts) {
         },
         /* a part of the page that is built again and again: forget the sliders it had before */ again() {
           rows = first.slice();
+        },
+        /* the same for a part with a name: its new sliders take the place of its old ones */ part(name, build) {
+          const others = rows;
+          rows = [];
+          build();
+          parts[name] = rows;
+          rows = others;
         }
       };
     },

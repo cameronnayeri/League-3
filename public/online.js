@@ -251,7 +251,7 @@ function Match(go, settings, send) {
     }
 
     for (const z of m.z || []) {
-      const zi = z.own === go.you ? pend.z.findIndex(q => q.q.k === z.k) : -1;
+      const zi = z.own === go.you ? pend.z.findIndex(q => (q.q.k || '') === (z.k || '')) : -1;
       if (zi >= 0) {
         pend.z.splice(zi, 1)[0].q.sid = z.id;
         continue;
@@ -870,6 +870,7 @@ function connect(url, hello, on) {
   };
 
   const dial = () => {
+    if (shut) return; // closed while it was waiting for the next try
     ws = new WebSocket(url);
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
@@ -899,9 +900,12 @@ function connect(url, hello, on) {
 
     ws.onclose = e => {
       L.open = false;
-      if (shut || e.code === 4001) return on.line(false, true);
-      on.line(false);
-      if (++tries > 20) return on.line(false, true);
+      const over = shut || e.code === 4001;
+      if (!over) on.line(false);
+      if (over || ++tries > 20) {
+        clearInterval(beat);
+        return on.line(false, true);
+      }
       setTimeout(dial, Math.min(3000, 200 * tries));
     };
     ws.onerror = () => {};

@@ -176,6 +176,7 @@ const Snd = (() => {
       }
       if (out.length) BK[n] = out;
     }
+    for (const p in packs) delete packs[p]; // every sound has its own copy now, the packs are 22 MB
   };
 
   let baking = null;

@@ -29,6 +29,7 @@ window.Show = c => {
 
   function ready() {
     const me = c.me;
+    script = null; // a scene that was still running was for the champion before
     if (dummy) c.w.leave(dummy);
     for (const d of extra) c.w.leave(d.u);
     extra = [];
@@ -70,7 +71,10 @@ window.Show = c => {
     if (S.play === v) return;
     S.play = v;
     c.ask({ k: 'pt', a: 'free', v });
-    if (!v) again();
+    if (!v) {
+      script = null;
+      again();
+    }
     for (const f of paints) f();
   }
   function pick(v) {
@@ -1419,6 +1423,7 @@ window.Show = c => {
   let drill = null,
     quickCd = 1;
   function practise() {
+    script = null;
     scene(3);
     for (const d of extra) c.w.leave(d.u);
     extra = [];
@@ -1928,7 +1933,8 @@ window.Show = c => {
 
   const named = id =>
     id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
-  function drawServo() {
+  const drawServo = () => kit.part('servo', buildServo);
+  function buildServo() {
     servo.replaceChildren();
     if (c.me.key !== 'servo') return;
     const me = () => c.me;
@@ -2313,7 +2319,8 @@ window.Show = c => {
     );
   }
 
-  function drawNew() {
+  const drawNew = () => kit.part('new', buildNew);
+  function buildNew() {
     const info = newOne();
     const set = k => v => {
       N[k] = v;
@@ -2502,7 +2509,12 @@ window.Show = c => {
     kit.btn('Close every section', () => allOpen(false))
   );
 
-  new MutationObserver(() => tidy()).observe(body, { childList: true, subtree: true });
+  /* only when a part of the page came or went. Numbers that change all the time are text, and would fold the whole page
+     again in every picture */
+  const isPart = n => n.nodeType === 1;
+  new MutationObserver(list => {
+    if (list.some(m => [...m.addedNodes, ...m.removedNodes].some(isPart))) tidy();
+  }).observe(body, { childList: true, subtree: true });
   const newView = () => (N.on && !N.play && N.view !== 'match' ? VIEWS[N.view] : null);
 
   /* rows made again and again must not pile up in paints */
