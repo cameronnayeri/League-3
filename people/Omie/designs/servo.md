@@ -108,7 +108,7 @@ Built in code in `public/servo.js` from the recipe shapes in `gfx.js`. No import
   - About 1090 triangles for the body, plus 600 for the lens ring when all six are lit (fewer when they are off).
   - Two draw calls, one for the body and one for the lenses. The capsule took seven.
 - **Champions page:** Model pose (As in play, Folded idle, Forward aim, E reach, R sentry) and Lit lenses (As in play, 0 to 6). Both change only the picture.
-  - With E reach on, a red ring shows the arm's 320 and a yellow one E's 340.
+  - With E reach on, a ring shows E's reach.
   - The test layout's side dummies are now Smokey and Snorkel, to compare his size.
 
 ## The refined model (stage 2A.1)
@@ -229,7 +229,7 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
 Electric shot and the full turn are gone. What older parts of this file say about them is history. All numbers are in the kit in `champs.js` and have sliders in the Workshop under Practise W and E.
 
 **W, Meltdown.**
-- 0.15 s wind up, then a laser runs 600 units straight away from him in 0.25 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
+- 0.25 s wind up, then a laser runs 600 units straight away from him in 0.41 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
 - It goes through everyone. Each enemy is hit once, as the front passes them, across the whole 220 width. Damage is what Electric shot did.
 - What is melted turns to tar for 2 s after the laser is done: 30% slow, no damage. The slow lasts 0.25 s after leaving it, like every ground slow, so it also works over a slow line.
 - He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. Houses do not stop it: it burns into the wall and comes out behind.
@@ -237,12 +237,12 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **E, Paddle.**
 - Hold E: where you point is the middle of a 90 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
-- 0.15 s wind up, 0.15 s swing, reach 340, knock 300 straight along the tangent, seen from where they stand.
+- 0.19 s wind up, 0.15 s swing, reach 450, knock 300 straight along the tangent, seen from where they stand.
 - **You must see when the head can hurt.** Wind up: head drawn in and cocked back, lenses dark. The moment it can hit, the arm has snapped to full reach, the head and lenses burn warm and the smear starts. All of it ends with the last step that can hit (`svLive` and `svSmear` in `fx/servo.js`). The way he faced before changes nothing.
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
 
-**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.15 s, so the laser gets them while they are still flying.
+**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.25 s, so the laser gets them while they are still flying.
 
 **W, then E.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
 - They stop where their own path crosses the middle of the strip's width. If the knock ends in the tar before that, right there. If they were in it already and are flying out, a little further on.
@@ -250,7 +250,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **Motion** (`servo.js`). `step` takes one `act`: `drawPose` for W, `swingPose` for E. `carry` makes every change smooth: the arm goes on from where it is, at the speed it has.
 - W: he rises up like something surveying the street: upper arm up, elbow opened, the head far above its usual place and drawn in over the chassis, the hull up on its springs. He stays tall and reaches out as the spot runs away. The wrist aims by itself (`aimWrist`), whatever shoulder and elbow are still doing, so the barrel's line is exactly on the spot, and within 4 degrees while he drives fast. `wHigh`, `wOut0`, `wOut1`, `wUp0`, `wUp1` and `wRise` in `ANIM` set the pose.
-- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
+- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits. While it can hurt the head is 7% bigger (`eSwell`), its front still exactly on the reach.
 
 **Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
 
@@ -277,12 +277,6 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - Two palettes, cyan and violet. Looks are kept in the browser, only for whoever plays there.
 - The light starts at the muzzle, which is higher than the rules' line, and goes down to that line's end through the target. Close up it goes into the target first and then on, low over the street.
 - At most three of the eight lights for each Servo.
-
-### R's new look, a still study (2026-12-22)
-
-- `public/fx/servo-ray.js` says which shapes there are, where, and how each kind is painted. The shapes are strips from `public/strips.js`, shared by all champions. `VX.drawing()` draws them in the pass and glow Servo's other pieces already use.
-- What hurts is a strip 30 wide and 850 long from the middle of Servo, and the bright beam is exactly that wide on screen in every direction. Shards, plates and dark blades outside it are decoration, mostly near the muzzle. The light in the game today is 100 wide, over three times too much.
-- References (kept off GitHub): sharp shards, dark pieces and a clean point for about 60%, torn inked ribbons and layers for about 40%.
 
 ## Lock-on (stage 3A)
 
@@ -382,3 +376,66 @@ Drawing only. The rules are unchanged: 0.35 s charge (`servowc`), release (`serv
 ## Cleaned up (2026-12-21)
 
 Only what was picked is left: the refined model with painted shading, recoil B, and the ground reticle. Models A and B, recoils A, C and B snap, and the other lock-on looks are gone (they are in git before `8154fb1`). His effects are in `public/fx/servo.js`.
+
+### R: the shot (Hybrid)
+
+`public/fx/servo-shot.js`, from the rules' own event: 850 long, 30 wide (`wide` in the event is half of it). Strokes run inside it, the white is cut off between 53 and 61 ms, then the cyan lets go in five pieces from the muzzle on, gone by 150 ms. The next shot at top speed comes at 400 ms. The bright beam is exactly as wide as what hurts, shards and dark blades outside it are decoration. Impacts belong to the shot (`q.hits` in `fx/servo.js`): one for each enemy the rules name, never two. Q in R: light is drawn into the muzzle, then a beam 40 wide and 14 more for each lens, with a strand for every lens. Between the strands it is see-through, so enemies stay visible.
+
+### E: the arm slides out
+
+`eReach` is the only number: 450, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends.
+
+## The final look (picked 2026-12-22)
+
+Warm ceramic metal, one head, the first hot metal laser for W, Hybrid for R. The other choices and their switches are gone, git has them before the commit that says so.
+
+- **Material.** `public/metal.js` is the shading, for any model built in code. The light stands in the world, so it slides over him as he turns. No extra pass. A recipe asks for it with `shade: { metal: Gfx.metal.look(...) }`. His colours are in `public/fx/servo-metal.js`.
+- **Hiding.** Effects are painted over the finished picture, so nothing used to hide them. The picture drawn for the ink line also gives its depth and whose metal each pixel is, and `VX.by(...)` says whose metal hides the next pieces. Only his own metal hides his effects: beams stay readable on enemies and houses.
+
+### What was learned from the looks that were not picked
+
+- **W as a thin cutting laser with a molten seam:** sharp and precise, but the wider hot beam says more at match zoom. Amber light that is only added turns pink on the blue street: it has to cover a little of what is behind it. Sparks thrown backwards are left behind in one picture, they must fly the way the laser runs.
+- **R as Pulse** (steady, then snaps thin) was clean but still. **R as Breakup** (torn into running streaks) was lively but had no clear end. Hybrid is the inside of one with the end of the other.
+- **A still study first** settled R's shapes faster than motion did: exact width, a few shards, darks inside the light. A light 100 wide for a hit 30 wide lied to the player.
+- **Violet** for W had nothing to do with the rest of him. Cyan is his shots, orange is his heat, and nothing else.
+- **Steel, celadon and precision palettes:** cold greys sink into the blue street. Warm white with dark joints is what reads as a shape.
+- **The slimmer head** was built, compared and went away with the switches: aim and effects hang on the lens ring and the muzzle, so a head can change without touching them.
+- **Too many switches cost more than they gave.** One switch for one question, removed once it is answered.
+
+## Longer reach (2026-12-22, waiting for Omie's review)
+
+He shoots somebody, drives away from them, and his arm stays on them: up to 125 units more than his 475. Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the arc and the arm. The arm only shows it, it never decides.
+
+**Numbers**, all sliders: `pReach` 1 off, 2 only the target, 3 a cone. `pMax` 125, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
+
+**How it is earned**
+
+- A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 475.
+- Only his own driving counts, and only the part of it that makes the distance to them bigger. Straight back counts fully, 45 degrees about 0.7. More sideways than 60 degrees counts for nothing, or two who both dance from side to side would hand it to him for free.
+- Driving toward them takes it back, one for one. If they are out of reach, closing that gap costs half: at the full price the edge would run away from him as fast as he drives. The other half he owes, and drives back before he earns again (`lkO` below 0). So no dance ever gains.
+- What they do never earns anything. Shooting them again keeps it and adds nothing.
+
+**When it ends**
+
+| What happens | What it does |
+| --- | --- |
+| Another target | Starts from nothing. With the cone it stays if they are inside it |
+| They die | Ends at once. With the cone the arm waits out the 0.75 s for the next one |
+| Out of reach, out of sight or untouchable | 0.75 s, then it is gone. That time gives no reach, and only the place where they were last seen is used |
+| He is stunned, slowed or held | The lock stays, nothing is earned |
+| He is thrown, or blinks | Never earns. If it brings him nearer, it costs |
+| W, E, R start or end | Nothing. Driving during them counts as always |
+| Minions and camps | Can be locked onto, the same rules |
+| Towers and buildings | Never, and shooting one ends the lock |
+| Attack and move | Takes the one he holds if the nearest one is out of reach from where he stands |
+| He dies, or it is switched off | Ends at once |
+
+**Online.** The server decides. The page plays the same rules for its own Servo, so the arm moves at once. `lk` and `ext` go to everyone who sees him, the time left (`lkG`) only to him: it would tell the other player whether he sees them.
+
+**What everyone sees.** The arm: links slide out with `ext`, a spring smooths it, the hull leans back, and at the end the elbow is still bent. **What only he sees:** the pale ring on the target stays fully lit while the lock holds and loosens as it runs out, and one thin cyan arc shows how far he reaches right now. No arc while there is nothing extra. Red for the ring disappears next to red health bars, so pale stays. Amber is the other one that works. Both are in the Workshop.
+
+**Things to know**
+
+- Standing in range keeps the lock for as long as he likes.
+- Driving 130 in and 130 back gives the full 125 at the same place. He has to go close first, that is the price.
+- Found while building it: standing exactly at the edge is the usual case (shot from as far as he can, then drove back). There a rounded number from the server was enough to send him driving in. So a held target has 2 units of give, never past 600.

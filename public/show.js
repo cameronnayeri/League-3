@@ -137,9 +137,9 @@ window.Show = c => {
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
     ['kickIn', 'Recoil, share that folds the elbow', 0, .8, .01], ['kickRise', 'Recoil, seconds to full kick (0 is a push)', 0, .1, .005], ['kickHold', 'Recoil, seconds held back', 0, .1, .005], ['kickMax', 'Recoil, most it can pile up', 20, 90, 1],
     ['aimRate', 'Head, top turn speed on a target (degrees a second)', 120, 1500, 10], ['retain', 'Head, seconds it keeps aiming after a target is gone', 0, 1.5, .05]];
-  let script = null;
+  let script = null; const MOVER = 'R: two enemies, while moving';
   const at = (x, y) => c.w.send('me', { k: 'move', x: street.x + x, y: street.y + y }), hit = t => c.w.send('me', { k: 'attack', id: t.id }), cast = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
-  function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
+  function scene(em) { layout(); for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u); extra = extra.filter(d => /Left|Right/.test(d.name)); Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0, stun: 0, up: 0 }); for (const k of 'qwer') c.me.cd[k] = 0; } // only the target and the two side dummies stay
   /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
   const champ = (name, dx, dy, key) => { const u = c.w.hack.dummy(dummy.x + dx, dummy.y + dy, key || 'clobber'); u.max = u.hp = 5000; u.post = { x: u.x, y: u.y }; extra.push({ name, u }); return u; };
   const minion = (dx, dy, team, hp) => { const K = c.w.num.MINION.melee, x = dummy.x + dx, y = dummy.y + dy, u = c.w.unit({ kind: 'minion', type: 'melee', k: K, team, x, y, r: K.r, max: hp, ad: 0, range: K.range, lane: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0 }); u.hp = hp; extra.push({ name: 'Minion', u }); return u; };
@@ -173,15 +173,37 @@ window.Show = c => {
         'R: from no emitters up to six': () => { scene(0); sit(400, 0); return [[.2, go], [.5, () => hit(dummy)]]; },
         'R: at six, keep firing': () => { scene(6); sit(400, 0); return [[.2, go], [.6, () => hit(dummy)]]; },
         'R: through a line of enemies': () => { scene(6); sit(330, 0); line(); return [[.2, go], [.6, () => hit(dummy)]]; },
+        [MOVER]: () => { scene(6); sit(400, 0); champ('Behind', 160, 0, 'smokey'); const L = [[.2, go]]; for (let i = 0; i < 6; i++) L.push([.56 + i * .4, () => hit(dummy)], [.66 + i * .4, () => at(0, i % 4 < 2 ? 90 : -90)]); return L; },
+        'R: empowered, Q in R': () => { scene(6); sit(400, 0); champ('Behind', 160, 0, 'smokey'); champ('Beside', 60, 72, 'nue'); return [[.2, go], [.56, () => hit(dummy)], [1.3, () => { fresh(); cast('q'); }], [1.9, () => { fresh(); cast('q'); }], [2.7, () => at(0, 160)]]; },
         'R: orb walking': () => { scene(6); sit(0, 0); stand(420, 0); const L = [[.2, go], [.5, () => hit(dummy)]]; for (let i = 0; i < 13; i++) L.push([.85 + i * .4, () => at(30 + 50 * Math.sin(i), i % 4 < 2 ? 130 : -130)], [.85 + i * .4 + .21, () => hit(dummy)]); return L; },
         'R: attack, then Q at once': () => { scene(6); sit(380, 0); let n0 = -1; const q = t => [[t, () => { n0 = fired(); }], [[() => n0 !== -1 && n0 !== -2 && fired() !== n0], () => { n0 = -2; cast('q'); }]]; return [[.2, go], [.5, () => hit(dummy)], ...q(1.4), [2.6, () => { fresh(); }], ...q(2.7), [4, () => { fresh(); }], ...q(4.1)]; },
         'R: very close, firing down': () => { scene(6); sit(95, 10); line(); return [[.2, go], [.6, () => hit(dummy)]]; },
         'R: opens and closes, no shots': () => { scene(3); sit(700, 300); return [[.3, go]]; },
         'R: W standing, W driving': () => { scene(3); sit(420, 0); return [[.3, () => aimW(500, 0)], [2.6, () => { fresh(); at(0, 260); }], [2.8, () => aimW(500, 150)]]; },
         'R: with W and E in it': () => { scene(6); sit(300, 0); return [[.2, go], [.5, () => hit(dummy)], [1.6, () => aimW(500, 60)], [2.2, () => hit(dummy)], [3.2, () => aimE(300, 0, 1)], [3.8, () => hit(dummy)], [5.9, () => { fresh(); aimW(500, 0); }], [7, () => hit(dummy)]]; } }; })(),
+    /* the longer reach. kite: shoot, drive on, shoot, at the pace he has. away: where to, for every shot. chase: the target drives after him at this speed */
+    ...(() => { const kite = (t0, n, away, who = () => dummy, step = .4) => { const L = []; for (let i = 0; i < n; i++) L.push([t0 + i * step, () => hit(who(i))], [t0 + i * step + .1, () => { const [x, y] = away(i); at(x, y); }]); return L; }, chase = (T, v, from = 430) => { const L = []; let x = from; for (let i = 0; i < T * 60; i++) L.push([.5 + i / 60, () => { const d = Math.hypot(c.me.x - dummy.x, c.me.y - dummy.y); if (d > 330) { const s = v / 60; put(dummy, dummy.x + (c.me.x - dummy.x) / d * s, dummy.y + (c.me.y - dummy.y) / d * s); dummy.post = { x: dummy.x, y: dummy.y }; } }]); return L; };
+      return {
+        'Reach: back from somebody who stands still': () => { scene(6); stand(330, 0); return [...kite(.4, 9, () => [-900, 0]), [4.2, () => at(-900, 0)]]; },
+        'Reach: kiting somebody who follows': () => { scene(6); stand(450, 0); return [...chase(7, 165), ...kite(.4, 16, i => [-1500, i % 4 < 2 ? 60 : -60])]; },
+        'Reach: slantwise and sideways': () => { scene(6); stand(430, 0); return [...kite(.4, 5, () => [-300, 420]), ...kite(2.6, 5, i => [-160, i % 2 ? 300 : 100])]; },
+        'Reach: back, then in again': () => { scene(6); stand(400, 0); return [...kite(.4, 3, () => [-500, 0]), [1.7, () => at(300, 0)], [2.5, () => at(-500, 0)], [3, () => hit(dummy)]]; },
+        'Reach: two in different directions': () => { scene(6); stand(420, -190); const o = champ('Other', 0, 380, 'smokey'); return [...kite(.4, 4, () => [-700, 0]), [2.1, () => hit(o)], ...kite(3.2, 4, () => [-700, 0], () => o)]; },
+        'Reach: three close together, the next one after a kill': () => { scene(6); stand(430, 60); const a = champ('Close by', 60, 90, 'smokey'); minion(-10, -110, 1, 150); const m = extra[extra.length - 1].u; return [...kite(.4, 3, () => [-700, 0], () => m), [1.75, () => hit(dummy)], ...kite(2.2, 3, () => [-700, 0]), ...kite(3.5, 3, () => [-700, 0], () => a)]; },
+        'Reach: losing the lock': () => { scene(6); stand(400, 0); return [...kite(.4, 4, () => [-700, 0]), [1.95, () => at(-700, 0)], [4.4, () => at(-60, 0)], [5.4, () => hit(dummy)]]; },
+        'Reach: a whole fight': () => { scene(6); stand(430, 0); return [...chase(9.4, 290), ...kite(.4, 5, i => [-1700, i % 4 < 2 ? 70 : -70]), [2.4, () => { fresh(); cast('q'); }], [2.45, () => hit(dummy)], [2.6, () => at(-1700, 0)], [2.95, () => c.w.send('me', { k: 'stop' })], [3, () => { fresh(); c.w.send('me', { k: 'w', x: dummy.x, y: dummy.y }); }], ...kite(3.85, 2, () => [-1700, 60]), [4.6, () => c.w.send('me', { k: 'stop' })], [4.7, () => { fresh(); c.w.send('me', { k: 'e', x: dummy.x, y: dummy.y, a: Math.atan2(dummy.y - c.me.y, dummy.x - c.me.x), s: 1 }); }], [5.25, () => { fresh(); cast('r'); }], ...kite(5.35, 4, i => [-1900, i % 4 < 2 ? 70 : -70]), [7, () => { fresh(); cast('q'); }], ...kite(7.05, 5, () => [-2100, 0])]; } }; })(),
+    /* everything he has, one after the other, the way a fight goes */
+    'Everything: a whole fight': () => { scene(2); stand(380, 0); champ('Second', 60, -190, 'smokey'); champ('Third', 210, 40, 'clobber'); const L = [[.2, () => hit(dummy)], [1.15, () => at(20, 70)], [1.35, () => hit(dummy)], [1.95, () => { fresh(); cast('q'); }], [2.45, () => { fresh(); aimW(520, -20); }], [2.6, () => at(-20, -40)], [3.15, () => { fresh(); aimE(300, -150, 1); }], [3.75, () => hit(dummy)], [4.3, () => { fresh(); cast('r'); }]];
+      for (let i = 0; i < 4; i++) L.push([4.65 + i * .4, () => hit(dummy)], [4.8 + i * .4, () => at(0, i % 2 ? -60 : 70)]); L.push([6.3, () => { fresh(); cast('q'); hit(dummy); }], [7.05, () => at(10, 0)], [7.25, () => { fresh(); aimW(520, 40); }], [7.75, () => hit(dummy)], [8.5, () => { fresh(); cast('q'); }], [9.1, () => at(-160, 60)]); return L; },
     'Meltdown: through two enemies': () => { scene(3); stand(330, 30); champ('Second', 210, -40, 'smokey'); return [[.3, () => aimW(500, 0)]]; },
     'Meltdown: while driving across': () => { scene(3); stand(380, 0); return [[.1, () => at(0, -300)], [.4, () => aimW(500, -100)], [.9, () => at(0, 200)]]; },
     'Meltdown: stopped halfway': () => { scene(3); stand(480, 0); return [[.3, () => aimW(500, 0)], [.58, () => { c.me.stun = .5; }]]; },
+    /* E's reach: the same three swings whatever the slider says. The three stand just inside reach, just outside it, and close in */
+    'E: one swing, at the edge of his reach': () => { scene(3); const R = c.me.def.kit.eReach; stand(R + dummy.r - 12, 0); champ('Too far', 100, 130, 'smokey'); champ('Close', 190 - R - dummy.r, -40, 'snorkel'); return [[.4, () => aimE(300, 0, 1)]]; },
+    'E: all round, one after the other': () => { scene(3); stand(-900, 0); const L = []; for (let i = 0; i < 4; i++) { const a = .5 + i * 1.75; L.push([.4 + i * 1.1, () => { fresh(); aimE(Math.cos(a) * 300, Math.sin(a) * 300, i % 2 ? -1 : 1); }]); } return L; },
+    'E: while driving': () => { scene(3); stand(330, 90); return [[.1, () => at(0, -260)], [.5, () => { fresh(); aimE(300, -120, 1); }], [1.3, () => at(60, 260)], [1.8, () => { fresh(); aimE(300, 140, -1); }]]; },
+    'E: out of an attack, then attack, Q, R and W': () => { scene(6); stand(400, 0); const back = () => stand(400, 0); return [[.2, () => hit(dummy)], [.9, () => aimE(300, 0, 1)], [1.2, () => hit(dummy)], [2.4, () => { back(); fresh(); aimE(300, 0, -1); }], [2.7, () => { cast('q'); hit(dummy); }], [3.9, () => { back(); fresh(); aimE(300, 0, 1); }], [4.2, () => { cast('r'); hit(dummy); }], [5.6, () => { back(); fresh(); aimE(300, 0, -1); }], [5.9, () => aimW(500, -60)]]; },
+    'E: stunned, then knocked up in the middle': () => { scene(3); stand(900, 0); return [[1.6, () => { fresh(); aimE(300, 0, 1); }], [1.8, () => { c.me.stun = .5; }], [3, () => { fresh(); aimE(300, 0, 1); }], [3.18, () => { c.me.up = .7; }]]; },
     'Paddle: left, then right': () => { scene(3); stand(270, 0); return [[.4, () => aimE(300, 0, 1)], [2.2, () => { stand(270, 0); fresh(); }], [2.6, () => aimE(300, 0, -1)]]; },
     'Paddle: turned right round, driving': () => { scene(3); stand(270, 0); return [[.1, () => at(-160, 0)], [.45, () => { stand(180, 0); aimE(200, 0, 1); }], [1.4, () => at(0, 0)]]; },
     'Paddle: three at once': () => { scene(3); stand(290, 0); champ('Left', 0, 120, 'smokey'); champ('Right', 0, -120, 'snorkel'); return [[.4, () => aimE(300, 0, -1)]]; },
@@ -213,29 +235,52 @@ window.Show = c => {
     for (const [x, y0, y1, key] of [[430, -380, 380, 'eon'], [-300, 340, -340, 'nue']]) { const u = c.w.hack.dummy(street.x + x, street.y + y0, key); u.max = u.hp = 5000; u.mode = 'patrol'; u.wait = 1e9; /* no mind of its own: it only goes where it is told */ extra.push({ name: 'Walker', u }); drill.push({ u, path: [[street.x + x, street.y + y1], [street.x + x, street.y + y0]], i: 0 }); }
     put(c.me, street.x, street.y); fresh(); }
   function drilling() { if (!drill) return; if (c.me.key !== 'servo' || !drill.every(d => c.w.units.includes(d.u))) { drill = null; return; } if (quickCd) for (const k of 'qwer') if (c.me.cd[k] > .5) c.me.cd[k] = .5;
-    for (const d of drill) { const u = d.u; if (d.path) { const q = d.path[d.i]; if (Math.hypot(u.x - q[0], u.y - q[1]) < 40) d.i ^= 1; if (!u.order && !u.knock) { const g = d.path[d.i]; u.order = { k: 'move', x: g[0], y: g[1] }; } } else { const go = u.hurtT > 2.4 && !u.knock && Math.hypot(u.x - d.home[0], u.y - d.home[1]) > 30; u.mode = go ? 'patrol' : ''; u.wait = 1e9; if (go) { if (!u.order) u.order = { k: 'move', x: d.home[0], y: d.home[1] }; } else u.order = null; } } }
+    for (const d of drill) { const u = d.u; if (d.chase) { u.mode = 'patrol'; u.wait = 1e9; const m = c.me, l = Math.hypot(m.x - u.x, m.y - u.y); if (l > 380 && !u.knock) u.order = { k: 'move', x: m.x, y: m.y }; else u.order = null; u.post = { x: u.x, y: u.y }; continue; } /* drives after him, never closer than a good shooting distance */ if (d.path) { const q = d.path[d.i]; if (Math.hypot(u.x - q[0], u.y - q[1]) < 40) d.i ^= 1; if (!u.order && !u.knock) { const g = d.path[d.i]; u.order = { k: 'move', x: g[0], y: g[1] }; } } else { const go = u.hurtT > 2.4 && !u.knock && Math.hypot(u.x - d.home[0], u.y - d.home[1]) > 30; u.mode = go ? 'patrol' : ''; u.wait = 1e9; if (go) { if (!u.order) u.order = { k: 'move', x: d.home[0], y: d.home[1] }; } else u.order = null; } } }
   /* W's and E's numbers, the same ones the match and the ability cards use. They change at once, also for the tar already there where that makes sense */
   function tunes() { const out = [], T = [...Moba.TUNE.values()].filter(t => t.id.startsWith('CHAMPS.servo.kit.')), key = t => t.id.split('.').pop(), of = f => T.filter(t => f(key(t)));
-    for (const [n, list] of [['W, Meltdown', of(k => k[0] === 'w')], ['E, Paddle', of(k => k[0] === 'e' && !k.startsWith('eCatch'))], ['Knocked into the tar', of(k => k.startsWith('eCatch'))]]) out.push(el('h3', '', n), ...list.map(t => kit.dial(t.name.replace(/^[WE] /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
+    for (const [n, list] of [['W, Meltdown', of(k => k[0] === 'w')], ['E, Paddle', of(k => k[0] === 'e' && k !== 'eReach' && !k.startsWith('eCatch'))], ['Knocked into the tar', of(k => k.startsWith('eCatch'))]]) out.push(el('h3', '', n), ...list.map(t => kit.dial(t.name.replace(/^[WE] /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
       ...(n[0] === 'W' ? [['wHigh', 'Pose: higher or lower', -70, 25, 1], ['wOut1', 'Pose: how far the arm reaches out', 110, 260, 5], ['wRise', 'Pose: hull rises on its springs', 0, 8, .5]].map(([k, m, a, b, st]) => kit.dial(m, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])) : []),
       kit.btn('Back to the usual numbers', () => { if (n[0] === 'W') for (const k of ['wHigh', 'wOut1', 'wRise']) ServoAnim.ANIM[k] = ANIM0[k]; c.ask({ k: 'tune', set: Object.fromEntries(list.map(t => [t.id, null])) }); drawServo(); }));
     return out; }
-  /* R: how it looks is up to whoever plays it, the numbers of the rules below are everyone's */
-  function rPart() { const X = Vfx.SV.R, look = (n, k, a, b, st, unit = ' x') => kit.dial(n, a, b, st, unit, () => X[k], v => Vfx.setR(k, v), () => Vfx.R0[k]), T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.servo\.kit\.r/.test(t.id));
-    return [el('h3', '', 'R, Convergence'), seg([['A', 'A Whole face'], ['B', 'B Barrage'], ['C', 'C Ignite, then all']], () => X.variant, v => Vfx.setR('variant', v)), seg([['cyan', 'Cyan'], ['violet', 'Violet']], () => X.pal, v => Vfx.setR('pal', v)),
-      look('Light at its widest', 'beam', 30, 200, 5, ' units'), look('How long it stays', 'last', .4, 3, .1), look('Glow', 'glow', 0, 2, .05), look('Light on the street and people', 'light', 0, 2.5, .05), look('Recoil', 'recoil', 0, 2, .05), look('B: seconds for six pulses', 'barrage', .06, .24, .01, ' s'),
-      kit.dial('Barrel opens in', .1, .6, .01, ' s', () => ServoAnim.ANIM.rOpen, v => { ServoAnim.ANIM.rOpen = v; }, () => ANIM0.rOpen), ...T.map(t => kit.dial(t.name.replace(/^R /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
-      kit.btn('Back to the usual numbers', () => { for (const k of Vfx.RSET) Vfx.setR(k, null); ServoAnim.ANIM.rOpen = ANIM0.rOpen; c.ask({ k: 'tune', set: Object.fromEntries(T.map(t => [t.id, null])) }); drawServo(); }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('R: ')).map(n => kit.btn(n, () => run(n)))]; }
-  /* the new look for R, one shot standing still (fx/servo-ray.js). Only a picture: nobody is hurt and the match does not use it */
-  function study() { const S = ServoRay.STUDY, set = (k, n) => seg([[1, n + ' on'], [0, 'off']], () => S[k] ? 1 : 0, v => { S[k] = !!v; }), num = (k, n, a, b, st) => kit.dial(n, a, b, st, k === 'seed' ? '' : ' x', () => S.look[k], v => { S.look[k] = v; }, () => ServoRay.LOOK0[k]);
-    return [el('h3', '', 'R, new look (study)'), el('p', '', 'One shot at its strongest, standing still. The match does not use it yet.'), seg([[1, 'Show it'], [0, 'Hide it']], () => S.on ? 1 : 0, v => { S.on = !!v; S.id = me().id; }),
-      seg([[0, 'Right'], [35, 'Up right'], [90, 'Up'], [180, 'Left'], [215, 'Down left'], [270, 'Down']], () => S.deg, v => { S.deg = v; }), set('bloom', 'Bloom'), set('light', 'Light on the street'), set('real', 'What really hurts'), set('bare', 'Dark background'),
-      num('core', 'Core width', .3, 2, .05), num('body', 'Beam width', .6, 2, .05), num('shards', 'Shards, how strong', 0, 1.8, .05), num('long', 'Shards, how long', .4, 1.8, .05), num('torn', 'Torn edges', 0, 2, .05), num('dark', 'Dark shapes', 0, 1.5, .05), num('bloom', 'Bloom strength', 0, 2.5, .05), num('seed', 'Seed', 1, 40, 1),
-      kit.btn('Back to the usual look', () => { Object.assign(S.look, ServoRay.LOOK0); drawServo(); })]; }
-  /* what really hurts, on the street: the strip from the rules, and a ring round everyone it touches */
-  function mark(pen) { const S = ServoRay.STUDY, u = c.me; if (!S.on || !S.real || u.key !== 'servo') return; const K = u.def.kit, a = S.deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = K.rLen, h = K.rLine / 2, [x, y] = c.spot(), q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
+  /* E's reach. One number for the rules, the arm, the marks on the street and the smear behind the head. The arm slides out as far as it takes */
+  let eShow = 0; const REACH = 'CHAMPS.servo.kit.eReach';
+  function ePart() { const t = Moba.TUNE.get(REACH), get = () => c.w.tuned[REACH] ?? c.w.was(REACH), set = v => c.ask({ k: 'tune', set: { [REACH]: +v } });
+    return [el('h3', '', 'E, how far he reaches'), kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)), seg([[260, '260'], [340, '340'], [450, '450'], [550, '550'], [600, '600']], get, v => { set(v); setTimeout(drawServo, 0); }),
+      kit.dial('Head bigger while it hits', 0, .2, .01, ' x', () => ServoAnim.ANIM.eSwell, v => { ServoAnim.ANIM.eSwell = v; }, () => ANIM0.eSwell), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => eShow, v => { eShow = +v; }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('E: ')).map(n => kit.btn(n, () => run(n)))]; }
+  /* what E can hit, on the street, from the rules: the cone while he winds up, and the line that hurts while the head goes through it. An enemy is hit when that line touches their ring */
+  function eMark(pen) { const u = c.me, S = u.eUp || u.sweep; if (!eShow || u.key !== 'servo' || !S) return; const K = u.def.kit, [x, y] = c.spot(), h = K.eArc * Math.PI / 360, R = K.eReach; pen.wedge(x, y, R, S.a0 - h, S.a0 + h, 32); pen.fill('#ffb020', u.sweep ? .28 : .14); pen.st('#ffb020', 3);
+    if (u.sweep && S.at != null) pen.line(x, y, x + Math.cos(S.at) * R, y + Math.sin(S.at) * R, '#ff5a2a', 6);
+    for (const t of c.w.champs) if (t.team !== u.team && !t.dead) { pen.circ(t.x, t.y, t.r, 32); pen.st(u.sweep && S.hit && S.hit.has(t) ? '#ff5a2a' : '#ffb020', 3); } }
+  /* R: the numbers of the rules, they are everyone's */
+  function rPart() { const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.servo\.kit\.r/.test(t.id));
+    return [el('h3', '', 'R, Convergence'), kit.dial('Barrel opens in', .1, .6, .01, ' s', () => ServoAnim.ANIM.rOpen, v => { ServoAnim.ANIM.rOpen = v; }, () => ANIM0.rOpen), ...T.map(t => kit.dial(t.name.replace(/^R /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => c.w.tuned[t.id] ?? c.w.was(t.id), v => c.ask({ k: 'tune', set: { [t.id]: v } }), () => c.w.was(t.id))),
+      kit.btn('Back to the usual numbers', () => { ServoAnim.ANIM.rOpen = ANIM0.rOpen; c.ask({ k: 'tune', set: Object.fromEntries(T.map(t => [t.id, null])) }); drawServo(); }), ...Object.keys(SCRIPTS).filter(n => n.startsWith('R: ')).map(n => kit.btn(n, () => run(n)))]; }
+  /* look at one moment of the last shot: hold it, step a picture at a time, leave layers out (fx/timeline.js) */
+  let layersOpen = false;
+  function score() { const T = Timeline, step = d => () => { T.hold = Math.min(.3, Math.max(0, (T.hold ?? 0) + d)); drawServo(); };
+    return [kit.dial('Hold this moment of the last shot', 0, 300, 1, ' ms', () => Math.round((T.hold ?? 0) * 1000), v => { T.hold = v / 1000; }, () => 0), kit.btn('One picture back', step(-1 / 60)), kit.btn('One picture on', step(1 / 60)), kit.btn('Let it run', () => { T.hold = null; drawServo(); }), kit.btn(layersOpen ? 'Close the layers' : 'Layers of the shot and the impact', () => { layersOpen = !layersOpen; drawServo(); }),
+      ...(layersOpen ? [...T.all.values()].filter(t => t.name.startsWith('R')).flatMap(t => [el('p', 'mut', t.name), ...Object.entries(t.layers).map(([k, n]) => seg([[1, n], [0, 'off']], () => t.off[k] ? 0 : 1, v => { t.off[k] = !+v; }))]) : [])]; }
+  /* his longer reach: which of the three ways, the numbers, and scenes to try it */
+  const KITX = 'CHAMPS.servo.kit.', numX = k => c.w.tuned[KITX + k] ?? c.w.was(KITX + k), setX = (k, v) => c.ask({ k: 'tune', set: { [KITX + k]: v } });
+  /* the arena counts as home, where everyone drives 40% faster. To judge kiting he and whoever follows him drive as fast as in a match */
+  let pace = 1; function paced() { for (const u of [c.me, dummy]) { if (u.msPace !== u.ms) { u.msFull = u.ms; u.msPace = null; } const to = pace && c.me.key === 'servo' ? u.msFull / 1.4 : u.msFull; if (u.ms !== to) u.ms = to; u.msPace = to; } }
+  function longer() { const all = ['pMax', 'pGain', 'pGrace', 'pCone', 'pTurn'].map(k => [k, Moba.TUNE.get(KITX + k)]); return [el('h3', '', 'Longer reach while driving away'), seg([[1, 'A Off'], [2, 'B Only the target'], [3, 'C A cone']], () => numX('pReach'), v => { setX('pReach', +v); }),
+    el('p', 'mut', 'Shoot somebody, then drive away from them and keep shooting. The cyan arc is how far you reach.'),
+    seg([[1, 'Drives as fast as in a match'], [0, '40% faster, as in the arena']], () => pace, v => { pace = +v; }),
+    kit.btn('Try it yourself: one enemy follows you', () => { hand(true); script = null; scene(6); stand(430, 0); drill = [{ u: dummy, chase: 1 }]; }), kit.btn('Try it yourself: three stand still', () => { hand(true); script = null; scene(6); stand(430, 0); champ('Left', -60, -260, 'smokey'); champ('Right', -60, 260, 'snorkel'); }),
+    ...Object.keys(SCRIPTS).filter(n => n.startsWith('Reach: ')).map(n => kit.btn(n.slice(7), () => run(n))),
+    ...all.map(([k, t]) => kit.dial(t.name.replace(/^Passive /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => numX(k), v => setX(k, v), () => c.w.was(KITX + k))), kit.btn('Back to the usual numbers', () => { c.ask({ k: 'tune', set: Object.fromEntries(['pReach', ...all.map(q => q[0])].map(k => [KITX + k, null])) }); drawServo(); }),
+    el('p', 'mut', 'Mark on the target'), seg([['pale', 'Pale, today'], ['red', 'Red'], ['amber', 'Amber']], () => Object.keys(ServoLock.COLOURS).find(k => ServoLock.COLOURS[k] === ServoLock.K.colour), v => { ServoLock.K.colour = ServoLock.COLOURS[v]; })]; }
+  /* his real shots: hold a moment of the last one, and what it really hurts */
+  let shotMarks = 0;
+  function moving() { return [el('h3', '', 'R, a shot picture by picture'), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => shotMarks, v => { shotMarks = +v; }), ...score()]; }
+  /* on the street: the last shot's own strip from the rules, a moment longer than its light, and a ring round everyone it touches */
+  function mark(pen) { const f = ServoShot.SEEN.shot, u = c.me; if (!shotMarks || u.key !== 'servo' || !f || c.now() - f.t >= .25) return; const { x, y, dx, dy, n, half: h } = f, q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
     pen.poly([q(0, h), q(n, h), q(n, -h), q(0, -h)]); pen.fill('#ffb020', .35); pen.st('#ffb020', 2);
     for (const t of c.w.champs) if (t.team !== u.team && !t.dead) { const on = (t.x - x) * dx + (t.y - y) * dy, off = Math.abs((t.x - x) * dy - (t.y - y) * dx); if (on > 0 && on <= n + t.r && off < h + t.r) { pen.circ(t.x, t.y, t.r, 40); pen.st('#ffb020', 3); } } }
+  /* W's heat: the numbers that matter most. Every other number of the tar is under Change the look of the tar */
+  const tarFace = () => window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main);
+  function hotDials() { const t = tarFace(); if (!t) return []; return [kit.dial('Heat: beam, sparks and light', .3, 2, .05, ' x', () => Vfx.SV.W.power, v => { Vfx.SV.W.power = v; }, () => 1), ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', ''], ['bubble', 'Heat: bubbles', ' x']].map(([k, n, unit]) => kit.dial(n, ...Tar.DIALS[k].slice(1), unit, () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k]))]; }
   let tarOpen = false;
   function tarLook() { const t = window.Tar && window.Ground && Ground.main && Tar.shared(Ground.main); if (!tarOpen || !t) return []; return [...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => kit.dial(n, a, b, s, '', () => t.get(k), v => t.set(k, v), () => Tar.LOOKS.W[k])), kit.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, t.get(k)]))))), kit.btn('Back to the usual look', () => { t.look('W'); drawServo(); })]; }
   function run(n) { drill = null; hand(true); script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) }; }
@@ -248,8 +293,8 @@ window.Show = c => {
     servo.append(el('h3', '', 'Practise W and E'),
       el('p', 'mut', 'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'),
       kit.btn('Set it up, or start again', () => { hand(true); practise(); }), seg([[1, 'Cooldowns nearly gone'], [0, 'Usual cooldowns']], () => quickCd, v => { quickCd = +v; c.ask({ k: 'pt', a: 'free', v: !!quickCd }); }),
-      ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
-      ...study(),
+      ...hotDials(), ...ePart(), ...tunes(), kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => { tarOpen = !tarOpen; drawServo(); }), ...tarLook(),
+      ...longer(), ...moving(),
       ...rPart(),
       el('h3', '', 'Testing'),
       kit.btn('Test layout', layout),
@@ -264,14 +309,14 @@ window.Show = c => {
       ...[['on', 'Animation'], ['idle', 'Idle glances'], ['stab', 'Hold the muzzle in the world'], ['debug', 'Show joints']].map(([k, n]) => seg([[1, n + ' on'], [0, 'off']], () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; })),
       ...ANIMDIALS.map(([k, n, a, b, st]) => kit.dial(n, a, b, st, '', () => ServoAnim.ANIM[k], v => { ServoAnim.ANIM[k] = v; }, () => ANIM0[k])),
       el('h3', '', 'Scripted moves'),
-      ...Object.keys(SCRIPTS).filter(n => !n.startsWith('R: ')).map(n => kit.btn(n, () => run(n))),
+      ...Object.keys(SCRIPTS).filter(n => !/^[RE]: /.test(n)).map(n => kit.btn(n, () => run(n))),
       el('h3', '', 'Model pose'), seg([['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']], () => me().servoPose || '', v => { me().servoPose = v || null; }),
       el('h3', '', 'Lit lenses'), seg([[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])], () => me().servoLit ?? -1, v => { me().servoLit = v < 0 ? null : v; })); // only the picture: the rules never see these
   }
   function readout() {
     const u = c.me; if (u.key !== 'servo' || !read.isConnected) return;
     const log = u.log || [], f = u.fired || [], gaps = f.slice(1).map((t, i) => Math.round((t - f[i]) * 1000));
-    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.ovArm ? `, Q ready with ${u.ovN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
+    read.textContent = [`Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`, `Emitters ${u.em || 0} of 6` + (u.ovArm ? `, Q ready with ${u.ovN || 0}` : ''), u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`, u.lkG > 0 ? `Locked onto ${u.lk ? named(u.lk.id) : 'nobody now'}, reach +${Math.round(u.ext || 0)}, so ${Math.round(u.range + (u.ext || 0))}` : 'No lock',
       `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`, `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,
       `Last E hit: ${u.eLog ? u.eLog.map(named).join(', ') || 'nobody' : 'no E yet'}`].join('\n');
   }
@@ -279,19 +324,57 @@ window.Show = c => {
   const models = el('div', 'layers'); let shown = { key: '', clip: '' };
   function drawModels() {
     const all = c.W3 ? c.W3.models() : [], info = all.find(m => m.name === shown.key);
-    const put = () => { const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
-    models.replaceChildren(pickFrom([['', 'None'], ...all.map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
+    const put = () => { if (N.on) showNew(0); const [x, y] = c.spot(); c.W3.guest(shown.key ? { ...shown, x: x + 170, y } : null); drawModels(); };
+    models.replaceChildren(pickFrom([['', 'None'], ...all.filter(m => !m.of).map(m => [m.name, m.name])], () => shown.key, v => { shown = { key: v, clip: '' }; put(); }));
     if (!info) return;
     if ((info.clips || []).length) models.append(el('p', 'mut', 'Moves'), pickFrom(info.clips.map(k => [k, k]), () => shown.clip, v => { shown.clip = v; put(); }));
     models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
   }
+  /* ---------- a new character, before the rules know about them: scenes, stances, sliders (show-human.js), face, size and shading. Everything is remembered in this browser. The name and the faces come from the model's .json (title, of) ---------- */
+  const whoBox = el('div'), newBox = el('div', 'layers'), EYES = [['open', 'Open', 0, 1.3, .01, 1], ['size', 'Size', .4, 2, .01, 1], ['width', 'Width', .4, 2, .01, 1], ['height', 'Height', .4, 2, .01, 1], ['turn', 'Angle, outer end up', -45, 45, 1, 0], ['apart', 'Further apart', -5, 6, .1, 0], ['up', 'Higher', -5, 5, .1, 0]];
+  const N0 = { face: '', eyes: {}, side: '', pct: 0, view: 'three', shade: [1, 1, 1, 1] }, N = { ...N0, on: 0, play: 0 }; try { Object.assign(N, JSON.parse(localStorage.mobaNew || '{}')); } catch {}
+  const keepNew = () => { try { localStorage.mobaNew = JSON.stringify(Object.fromEntries(Object.keys(N0).map(k => [k, N[k]]))); } catch {} };
+  const VIEWS = { match: ['As in a match'], camera: ['Match angle, close', 0, 56 * Math.PI / 180], front: ['Front', 0, .04], three: ['Three quarter', .62, .22], side: ['Side', Math.PI / 2, .04], rear: ['Rear', Math.PI, .04], top: ['Top', 0, 1.5] }; if (!VIEWS[N.view]) N.view = 'three';
+  const newOne = () => c.W3 ? c.W3.models().find(m => m.of) : null, newAt = () => [street.x + 60, street.y - 60];
+  let human = null; const bodyOf = info => human || (human = HumanBench({ el, kit, pick: pickFrom, W3: c.W3, key: info.name, at: newAt, face: () => ({ ...info.faces[N.face], ...N.eyes }), scale: () => (N.pct || info.height / 1.9) * 1.9 / info.height }), window.BENCH = human);  // BENCH: for captures
+  /* you and the dummy step aside, so nobody stands in the picture */
+  const aside = () => { const [x, y] = newAt(); put(c.me, x - 1500, y + 40); put(dummy, x - 1500, y + 260); dummy.post = { x: dummy.x, y: dummy.y }; Object.assign(c.me, { order: null, path: null }); };
+  function placeNew() { keepNew(); const info = newOne(), a = info && c.W3.model(info.name); if (!info || !N.on) return; if (!a) return void setTimeout(placeNew, 200); for (const u of a.looks) u.pLook.value.set(...N.shade); }
+  /* Servo on one side and Eon on the other, everybody facing the camera */
+  function beside() { hand(true); if (c.me.key !== 'servo') { S.key = 'servo'; c.ask({ k: 'pt', a: 'champ', key: 'servo' }); ready(); } for (const d of extra) c.w.leave(d.u); extra = []; const [x, y] = newAt(); put(c.me, x - 190, y); Object.assign(c.me, { order: null, path: null, fx: 0, fy: -1 }); put(dummy, x + 190, y); Object.assign(dummy, { fx: 0, fy: -1 }); dummy.post = { x: dummy.x, y: dummy.y }; }
+  /* you move and attack as him: a real champion on your own computer, only not one anybody can pick yet. Level 1, so his attack speed is the number he was given */
+  const ME = 'beebo', num = k => c.w.tuned['CHAMPS.' + ME + '.' + k] ?? c.w.was('CHAMPS.' + ME + '.' + k), tuneMe = (k, v) => c.ask({ k: 'tune', set: { ['CHAMPS.' + ME + '.' + k]: v } }), GOES = { near: 90, usual: 150, edge: 0 };
+  function goAt(k) { const far = k === 'edge' ? c.me.range + c.me.r + dummy.r - 2 : GOES[k]; put(c.me, street.x - 80, street.y); Object.assign(c.me, { order: null, path: null, wind: null, atk: 0, fx: 1, fy: 0 }); put(dummy, c.me.x + far, street.y); dummy.post = { x: dummy.x, y: dummy.y }; dummy.hp = dummy.max; }
+  function playNew(on) { N.play = on ? 1 : 0; hand(true); if (on) { if (c.me.key !== ME) { S.key = ME; c.ask({ k: 'pt', a: 'champ', key: ME }); } ready(); Object.assign(c.me, { level: 1, xp: 0 }); c.w.refresh(c.me); goAt('usual'); S.far = Math.max(S.far, .7); human.wear(true); } else { human.wear(null); aside(); } drawNew(); }
+  function playPart() { const s = human.state.set, box = el('div', 'layers'); box.append(el('p', 'mut', 'Right click the ground to run, right click the dummy to attack. Moving before the hit cancels it, right after the hit he can run at once. Only his basic attack is real so far.'),
+    el('p', 'mut', 'From the click to the hit'), pickFrom([[.15, '200 ms'], [.18, '240 ms'], [.21, '280 ms']], () => num('wind'), v => tuneMe('wind', v)), el('p', 'mut', 'Attacks a second'), pickFrom([[.75, '0.75'], [1.5, '1.5'], [2.5, '2.5']], () => num('as'), v => tuneMe('as', v)),
+    el('p', 'mut', 'The bat sticks when it hits'), pickFrom([[0, 'Not at all'], [.033, '33 ms']], () => s.bite ?? .033, v => human.setNumber('bite', v)), el('p', 'mut', 'The dummy'), pickFrom([['still', 'Stands still'], ['walk', 'Walks around']], () => dummy.mode || 'still', v => { dummy.mode = v; dummy.bot = v === 'walk'; dummy.order = null; }), kit.btn('Close to him', () => goAt('near')), kit.btn('At the edge of his reach', () => goAt('edge')), kit.btn('Usual distance', () => goAt('usual'))); return box; }
+  const showNew = on => { N.on = on ? 1 : 0; if (on) { const info = newOne(); shown = { key: '', clip: '' }; hand(true); N.play = 0; bodyOf(info); aside(); human.wear(null); } else { N.play = 0; if (human) human.wear(null); c.W3.guest(null); ready(); } drawNew(); drawModels(); placeNew(); };
+  /* who you look at: every champion, and the new character next to them */
+  function drawWho() { const info = newOne(); if (info) c.W3.model(info.name); /* loads while you look around */ whoBox.replaceChildren(pickFrom([...Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), ...(info ? [[info.name, info.title]] : [])], () => N.on ? info.name : S.key, k => { if (info && k === info.name) return showNew(1); S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); if (N.on) showNew(0); ready(); drawLayers(); drawServo(); drawWho(); }, 'seg many')); }
+  function drawNew() { const info = newOne(), set = k => v => { N[k] = v; placeNew(); }, E = () => N.side ? N.eyes[N.side] || (N.eyes[N.side] = {}) : N.eyes; drawWho(); newBox.replaceChildren(); if (!info || !N.on) return tidy(); const own = info.faces[N.face] || {}, tall = Math.round(info.height / 1.9);
+    newBox.append(pickFrom([[0, 'Watch him'], [1, 'Play him yourself']], () => N.play, playNew)); if (N.play) newBox.append(playPart());
+    newBox.append(human.box, el('h3', '', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, set('view'), 'seg many'), pickFrom([[1, 'As it is'], [.7, 'Closer'], [.45, 'Close up']], () => S.far, v => { S.far = v; }), el('p', 'mut', 'The wheel zooms too.'), kit.btn('Servo and Eon next to him', beside), kit.btn('Nobody next to him', aside),
+      el('h3', '', 'Face and eyes'), pickFrom(Object.keys(info.faces).map(k => [k, k]), () => N.face || Object.keys(info.faces)[0], v => { N.face = v; N.eyes = {}; placeNew(); drawNew(); }), pickFrom([['', 'Both eyes'], ['L', 'His left'], ['R', 'His right']], () => N.side, v => { N.side = v; drawNew(); }),
+      ...info.shapes.slice(1).filter(() => !N.side).map(k => kit.dial('Shape: ' + k, 0, 1, .01, '', () => N.eyes[k] ?? own[k] ?? 0, v => { N.eyes[k] = v; placeNew(); }, () => own[k] || 0)),
+      ...EYES.map(([k, n, a, b, st, d]) => kit.dial(n, a, b, st, '', () => E()[k] ?? (N.side ? d : own[k] ?? d), v => { E()[k] = v; placeNew(); }, () => N.side ? d : own[k] ?? d)),
+      kit.btn('Copy this face', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify({ ...own, ...N.eyes }))), kit.btn('Put the eyes back', () => { N.eyes = {}; placeNew(); drawNew(); }),
+      el('h3', '', 'Size and shading'), kit.dial('Height, compared with Eon', 60, 120, 1, ' %', () => N.pct || tall, set('pct'), () => tall), ...['Triangles, 0 is smooth', 'Dark corners', 'Highlights', 'Light along the edges'].map((n, i) => kit.dial(n, 0, 2, .05, ' x', () => N.shade[i], v => { N.shade[i] = v; placeNew(); }, () => 1))); tidy(); }
+  /* ---------- sections open and close, on the pages of the new character and Servo. Which ones are open is remembered ---------- */
+  const OPEN = new Set(['What he does', 'Ready stance', 'Look from', 'Move', 'Speed', 'Camera']); let open = {}; try { open = JSON.parse(localStorage.mobaOpen || '{}'); } catch {}
+  function tidy() { const on = N.on || c.me.key === 'servo', id = h => (N.on ? 'new ' : 'servo ') + h.dataset.name, all = [...body.querySelectorAll('h3')]; for (const k of body.children) k.classList.toggle('gone', !!N.on && k !== whoBox && k !== newBox && k !== foldBox);
+    foldBox.classList.toggle('gone', !on); for (const h of all) { h.dataset.name = h.dataset.name || h.textContent; const is = !on || (open[id(h)] ?? OPEN.has(h.dataset.name)); h.classList.toggle('fold', !!on); h.classList.toggle('open', is); if (on) { h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', is); h.onclick = () => { open[id(h)] = !is; keepOpen(); tidy(); }; h.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); h.onclick(); } }; } else { h.onclick = h.onkeydown = null; h.removeAttribute('role'); h.removeAttribute('tabindex'); h.removeAttribute('aria-expanded'); } for (let k = h.nextElementSibling; k && k.tagName !== 'H3'; k = k.nextElementSibling) if (!k.querySelector('h3')) k.classList.toggle('shut', !is); } }
+  const keepOpen = () => { try { localStorage.mobaOpen = JSON.stringify(open); } catch {} }, allOpen = v => { for (const h of body.querySelectorAll('h3')) open[(N.on ? 'new ' : 'servo ') + h.dataset.name] = v; keepOpen(); tidy(); }, foldBox = el('div', 'steps'); foldBox.append(kit.btn('Open every section', () => allOpen(true)), kit.btn('Close every section', () => allOpen(false)));
+  new MutationObserver(() => tidy()).observe(body, { childList: true, subtree: true });
+  const newView = () => N.on && !N.play && N.view !== 'match' ? VIEWS[N.view] : null;
+
   /* rows made again and again must not pile up in paints */
   const pickFrom = (...a) => { const r = seg(...a); paints.pop(); return r; };
   /* the light of the city, kept in this browser */
   const city = el('div', 'layers');
   if (c.W3) { const m = c.W3.look.mood, was = { ...m }, all = c.W3.MOODS; city.append(seg(Object.keys(all).map(k => [k, k]), () => Object.keys(all).find(k => all[k].time === m.time), k => { Object.assign(m, all[k]); c.W3.keep(); }),
     ...[['time', 'Dusk to night', 0, 1], ['tint', 'Tint', 0, 1], ['fog', 'Fog', 0, 1], ['sat', 'Colour', 0, 1.5], ['lamps', 'Lamps', 0, 2], ['smog', 'Smog', 0, 2]].map(([k, n, a, b]) => kit.dial(n, a, b, .01, '', () => m[k], v => { m[k] = v; c.W3.keep(); }, () => was[k]))); }
-  setTimeout(drawModels, 600); // the list of models arrives a moment after the page
+  (function listed() { if (c.W3 && !c.W3.models().length) return setTimeout(listed, 100); drawModels(); drawNew(); })(); // the list of models arrives a moment after the page
   /* the test bench for ground.js, only fetched when asked for */
   const bench = el('div', 'layers'); let ground = null;
   bench.append(kit.btn('Open or close the test bench', async () => {
@@ -304,7 +387,7 @@ window.Show = c => {
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
   paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
-    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); }, 'faces'),
+    whoBox, foldBox, newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
     el('h3', '', 'Move'), moves,
@@ -322,11 +405,14 @@ window.Show = c => {
   ready();
   drawLayers();
   drawServo();
+  drawWho();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
-  return { mark, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[320, 'red'], [c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, the arm's 320 in red and E's 340 in yellow
-    tickScript(); drilling(); readout(); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
+  return { mark(pen) { if (N.on && !N.play && human) for (const g of human.sims) { pen.circ(g.x, g.y, 38, 22); pen.fill('#0a0c1c', .38); } mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
+    ServoShot.SEEN.id = c.me.id; paced(); tickScript(); drilling(); readout(); if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(c.me.def.kit.eReach)); for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
     const r = box.getBoundingClientRect(), wide = innerWidth > 700, left = wide ? r.right : 0, low = wide ? 0 : innerHeight - r.top;
+    const nv = newView(); if (c.W3) c.W3.view(nv && { yaw: nv[1], pitch: nv[2], z: N.view === 'top' ? 0 : 82, dist: 1 }); document.body.classList.toggle('posing', !!nv);
+    if (N.on && !N.play && human) { const f = human.focus() || newAt(); return nv ? c.look(f[0], f[1], .15 * human.wide() * S.far, left, low, nv[1]) : c.look(f[0], f[1] + 60, S.far, left, low); }
     if (S.play) {
       if (dummy.hp < 1500) dummy.hp = dummy.max;
       const [x, y] = c.spot();

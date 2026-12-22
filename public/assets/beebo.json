@@ -1,0 +1,37 @@
+{
+ "name": "beebo",
+ "file": "beebo.glb",
+ "tris": 2069,
+ "trisBefore": 1086,
+ "tex": 1024,
+ "height": 162,
+ "bones": 56,
+ "clips": [
+  "idle"
+ ],
+ "events": {},
+ "note": "",
+ "of": "beebo",
+ "title": "Beebo",
+ "look": "c",
+ "about": "Clean flat colours, deeper corners, a hard hat that shines, a shorter raised brim, bigger mittens and boots, and his chin up",
+ "faces": {
+  "Stern": {},
+  "Focused": {
+   "narrow": 1
+  },
+  "Surprised": {
+   "wide": 1
+  },
+  "Closed": {
+   "closed": 1
+  }
+ },
+ "shapes": [
+  "stern",
+  "narrow",
+  "wide",
+  "closed"
+ ],
+ "bent": 0.186
+}

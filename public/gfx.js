@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
+import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const RAD = Math.PI / 180, hex = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
@@ -63,20 +64,24 @@ function sample(clip, t) { const out = {}; if (!clip) return out; const L = Math
   return out; }
 const clipOf = (rec, move, lib) => { const name = (rec.clips || {})[move] || move; return (rec.anims || {})[name] || ((lib || {})[rec.rig || 'biped'] || {})[name] || null; };
 
-/* a recipe with shade gets shading by the way each face points, lit from the camera's upper left. Only that recipe: the rest of the game stays flat.
-   shade: { paint: 1 } is the illustrated look: painted yellow goes warm in the light and deep amber in shadow, ivory stays soft,
-   graphite goes cool, and faces turned right at the light catch a small highlight. Which is which comes from the colour itself */
-const SHADE_PAINT = `{ vec3 n = normalize(vShadeN); n *= gl_FrontFacing ? 1. : -1.; vec3 L = normalize(vec3(-.5, .6, .62)), c = diffuseColor.rgb;
-  float t = smoothstep(-.35, .9, dot(n, L)), hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = hi > .001 ? (hi - lo) / hi : 0., lum = dot(c, vec3(.2126, .7152, .0722));
-  float wy = smoothstep(.45, .7, sat), wi = (1. - wy) * smoothstep(.12, .3, lum), wg = 1. - wy - wi;
-  vec3 dark = wy * vec3(.5, .33, .2) + wi * vec3(.66, .62, .62) + wg * vec3(.6, .64, .76), light = wy * vec3(1.1, 1.03, .88) + wi * vec3(1.05, 1.03, 1.) + wg * vec3(1.3, 1.32, 1.4);
-  float spec = smoothstep(.9, .975, dot(n, normalize(L + vec3(0., 0., 1.)))) * (wy * .16 + wi * .2 + wg * .04);
-  diffuseColor.rgb = c * mix(dark, light, t) + spec * mix(vec3(1., .93, .78), vec3(1.), wi); }`;
-function shaded(m) { const before = m.onBeforeCompile;
-  m.onBeforeCompile = (sh, r) => { if (before) before.call(m, sh, r);
-    sh.vertexShader = 'varying vec3 vShadeN;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvShadeN = normalize(transformedNormal);');
-    sh.fragmentShader = 'varying vec3 vShadeN;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SHADE_PAINT); };
-  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'paint'; m.needsUpdate = true; return m; }
+/* illustrated shading for a finished model with a picture (a .glb): every part (helmet, jacket, boots) has its own colours in shadow and in light, its own highlight and its own light along the edge.
+   The numbers come with the model (paint in tools/blender/tune/<name>.json, put there by prep, parts.py says what each part is), so nothing about one character is in here.
+   parts: [{ dark, light: what the picture's colour is multiplied by, gloss: [how strong, where it starts (0 to 1, higher is smaller), how soft], rim }]. facet: 1 every triangle one tone, 0 smooth. steps: 1 three clear tones, 0 none. ao: how dark corners get, aoTint: their colour.
+   look: sliders over all of it, for the Workshop, 1 is as made */
+const PARTS = 12;
+function suited(m, u) { const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); Object.assign(sh.uniforms, u);
+    sh.vertexShader = `attribute float _part, _ao; uniform vec3 pDark[${PARTS}], pLight[${PARTS}]; uniform vec4 pGloss[${PARTS}]; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n` + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvPN = normalize(transformedNormal);')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nint pI = int(_part + .5); vPV = mvPosition.xyz; vPD = pDark[pI]; vPL = pLight[pI]; vPG = pGloss[pI]; vPA = _ao;');
+    sh.fragmentShader = 'uniform vec4 pLook; uniform vec3 pMix, pTint; varying vec3 vPN, vPV, vPD, vPL; varying vec4 vPG; varying float vPA;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 e = -normalize(vPV), f = normalize(cross(dFdx(vPV), dFdy(vPV))), n = normalize(vPN), L = normalize(vec3(-.5, .6, .62)), c = diffuseColor.rgb; if (dot(f, e) < 0.) f = -f; if (dot(n, f) < 0.) n = -n; n = normalize(mix(n, f, clamp(pMix.x * pLook.x, 0., 1.)));
+      float open = mix(1., smoothstep(.0, .95, vPA), clamp(pMix.z * pLook.y, 0., 1.)), t = smoothstep(-.35, .9, dot(n, L)) * mix(.72, 1., open), q = t * 3.; t = mix(t, (floor(q) + smoothstep(.3, .7, fract(q))) / 3., pMix.y);
+      vec3 col = c * mix(vPD, vPL, t) * mix(pTint, vec3(1.), open);
+      float s = smoothstep(vPG.y, min(1., vPG.y + vPG.z), dot(n, normalize(L + e))) * vPG.x * pLook.z * open; col = mix(col, mix(c, vec3(1., .97, .9), .62) * 1.12, clamp(s, 0., 1.));
+      col += mix(c, vec3(.62, .72, 1.), .5) * pow(1. - max(0., dot(n, e)), 2.5) * smoothstep(-.1, .7, n.y) * vPG.w * pLook.w * open;
+      diffuseColor.rgb = col; }`); };
+  const key = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => key() + 'suit'; return m; }
+const suitOf = p => { const v3 = a => new THREE.Vector3(...a), all = f => Array.from({ length: PARTS }, (_, i) => f(p.parts[Math.min(i, p.parts.length - 1)])); return { pDark: { value: all(q => v3(q.dark)) }, pLight: { value: all(q => v3(q.light)) }, pGloss: { value: all(q => new THREE.Vector4(...(q.gloss || [0, .9, .1]), q.rim || 0)) }, pMix: { value: new THREE.Vector3(p.facet ?? 1, p.steps ?? 0, p.ao ?? 1) }, pTint: { value: v3(p.aoTint || [.4, .4, .5]) }, pLook: { value: new THREE.Vector4(1, 1, 1, 1) } }; };
 
 /* how big the picture is, for the see through buildings */
 const RU = { rScreen: { value: new THREE.Vector2(1, 1) } }, DONE = new WeakSet();
@@ -128,9 +133,11 @@ function create(cv) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 10, 60000); camera.up.set(0, 0, 1);
   scene.matrixWorldAutoUpdate = false; // frame() does it, once a picture and only for what is drawn. three.js would do all of it for every pass, also the hundreds of spare copies that are hidden
   const live = new Set(), MATS = new WeakMap(), SRC = new WeakMap(); // every model made; materials kept by shape, since cloning copies userData as plain data
-  const ids = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }), idMats = new Map(), flat = (r, g, cut) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r / 255, g / 255, 0, THREE.LinearSRGBColorSpace); return cut ? mooded(m, -1, 1) : mooded(m, -1); };
+  const ids = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), idMats = new Map(), flat = (r, g, cut, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r / 255, g / 255, b / 255, THREE.LinearSRGBColorSpace); return cut ? mooded(m, -1, 1) : mooded(m, -1); };
+  /* the numbered picture is also what hides an effect behind the one who makes it (Strips.SOLID in strips.js): its depth, and in blue whose metal it is. The number of an inked thing, or of the item it says it is part of (partOf). Good only for this picture and only inside its scissor box */
+  const solid = { on: false, pic: 0, ids: ids.texture, depth: ids.depthTexture, w: 1, h: 1, pr: 1, box: [0, 0, 0, 0] }; camera.userData.solid = solid;
   /* red says which inked thing it is, green which highlighted one, black neither. A mesh with bones never shares one with a mesh without: three.js would look its shader up again at every switch */
-  const idMat = (n, h, cut, me) => { const k = n + h * 256 + (cut ? 65536 : 0) + (me.isSkinnedMesh ? 131072 : 0); let m = idMats.get(k); if (!m) idMats.set(k, m = flat(n, h, cut)); return m; };
+  const idMat = (n, h, cut, me, b = 0) => { const k = n + h * 256 + (cut ? 65536 : 0) + (me.isSkinnedMesh ? 131072 : 0) + b * 262144; let m = idMats.get(k); if (!m) idMats.set(k, m = flat(n, h, cut, b)); return m; };
   const inkMat = new THREE.ShaderMaterial({ uniforms: { ids: { value: ids.texture }, px: { value: new THREE.Vector2() }, wid: { value: 2 }, ink: { value: new THREE.Vector3() }, soft: { value: 0 }, who: { value: new THREE.Vector2(1, 0) } }, vertexShader: INK_VS, fragmentShader: INK_FS, transparent: true, depthTest: false, depthWrite: false });
   const inkScene = new THREE.Scene(), inkCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const INKN = 200, inkGeo = new THREE.BufferGeometry(), inkPos = new THREE.BufferAttribute(new Float32Array(INKN * 18), 3).setUsage(THREE.DynamicDrawUsage); inkGeo.setAttribute('position', inkPos); inkGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(INKN * 12), 2)); { const q = new THREE.Mesh(inkGeo, inkMat); q.frustumCulled = false; inkScene.add(q); }
   /* the ink pass only looks at the boxes of the screen that hold an inked thing */
@@ -155,31 +162,35 @@ function create(cv) {
     const bones = [], at = {}; for (const [n, b] of Object.entries(rec.bones || {})) { at[n] = bones.length; const s = b[4] == null ? [1, 1, 1] : Array.isArray(b[4]) ? b[4] : [b[4], b[4], b[4]]; bones.push({ n, parent: b[0] == null ? -1 : at[b[0]] ?? -1, off: [b[1] || 0, b[2] || 0, b[3] || 0], scale: s }); }
     if (!bones.length) { at.root = 0; bones.push({ n: 'root', parent: -1, off: [0, 0, 0], scale: [1, 1, 1] }); }
     const rest = []; bones.forEach((b, i) => { const ps = b.parent < 0 ? [1, 1, 1] : bones[b.parent].scale, po = b.parent < 0 ? [0, 0, 0] : rest[b.parent]; b.local = [b.off[0] * ps[0], b.off[1] * ps[1], b.off[2] * ps[2]]; rest[i] = [po[0] + b.local[0], po[1] + b.local[1], po[2] + b.local[2]]; });
-    const P = [], C = [], U = [], SI = [], SW = []; let top = 0; const mtx = new THREE.Matrix4(), e = new THREE.Euler(), v3 = new THREE.Vector3();
+    const P = [], C = [], U = [], SI = [], SW = [], MT = [], MO = [], lk = rec.shade && rec.shade.metal; let top = 0; const mtx = new THREE.Matrix4(), e = new THREE.Euler(), v3 = new THREE.Vector3();
     for (const p of partsOf(rec)) { const S = SHAPES[p.s || 'box']; if (!S) continue; const bi = at[p.bone || 'root'] ?? 0, b = bones[bi], col = lin(hex(colRaw(p.c || '#ff00ff'))), spot = p.tex && where[p.tex + '|' + p.c], face = p.face || 'front';
       const r0 = p.rot || [0, 0, 0]; e.set(r0[0] * RAD, r0[1] * RAD, r0[2] * RAD, 'ZYX'); mtx.makeRotationFromEuler(e).setPosition(...(p.at || [0, 0, 0]));
       const tr = p.texRect || [0, 0, 20, 20], dir = SIDE[face] || SIDE.front, across = ACROSS[face] || ACROSS.front, pad = .01 / W, U0 = u => { u = Math.max(0, Math.min(1, p.flip ? 1 - u : u)); return spot[0] + pad + (spot[2] - spot[0] - 2 * pad) * u; }, V0 = v => spot[1] + pad + (spot[3] - spot[1] - 2 * pad) * Math.max(0, Math.min(1, v));
-      S(p, (q, side) => { let uv = null;
+      const tag = lk && Metal.tagger(lk, p, S, mtx);
+      S(p, (q, side) => { let uv = null; const mt = tag && tag(q, side);
         if (spot && (p.s || 'box') === 'box') { if (side === face && q.length === 4) uv = [[U0(0), V0(0)], [U0(1), V0(0)], [U0(1), V0(1)], [U0(0), V0(1)]]; }
         else if (spot) { const cen = [0, 1, 2].map(k => q.reduce((s, v) => s + v[k], 0) / q.length); let nn = cross(sub(q[1], q[0]), sub(q[q.length - 1], q[0])); if (dot(nn, [cen[0], cen[1], face === 'top' ? cen[2] : 0]) < 0) nn = nn.map(x => -x); const l = Math.hypot(...nn) || 1;
           const pr = v => [(dot(v, across) - tr[0]) / tr[2] + .5, face === 'top' ? .5 - (v[1] - tr[1]) / tr[3] : .5 - (v[2] - tr[1]) / tr[3]], pc = pr(cen);
           if (dot(nn, dir) / l > .2 && pc[0] >= 0 && pc[0] <= 1 && pc[1] >= 0 && pc[1] <= 1) uv = q.map(v => { const k = pr(v); return [U0(k[0]), V0(k[1])]; }); }
         const w = q.map(v => { v3.set(...wob(v, p.jit || 0)).applyMatrix4(mtx); return [v3.x * b.scale[0] + rest[bi][0], v3.y * b.scale[1] + rest[bi][1], v3.z * b.scale[2] + rest[bi][2]]; });
         const tris = q.length === 4 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]];
-        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...(rec.tint ? rec.tint(w[k], p, col) : col)); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); } }); }
+        for (const t of tris) for (const k of t) { P.push(...w[k]); top = Math.max(top, w[k][2]); if (uv) { C.push(1, 1, 1); U.push(uv[k][0], 1 - uv[k][1]); } else { C.push(...(rec.tint ? rec.tint(w[k], p, col) : col)); U.push(WHITE[0], 1 - WHITE[1]); } SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); if (mt) { const a = mt(q[k]); MT.push(a[0], a[1]); MO.push(a[2], a[3], a[4]); } } }); }
     atlas.flipY = true; // pictures are written top row first
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); g.computeVertexNormals();
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4)); if (lk) { g.setAttribute('metalTag', new THREE.Float32BufferAttribute(MT, 2)); g.setAttribute('metalOff', new THREE.Float32BufferAttribute(MO, 3)); } g.computeVertexNormals();
     const B = bones.map(b => { const o = new THREE.Bone(); o.name = b.n; o.rotation.order = 'ZYX'; o.position.set(...b.local); return o; }), mesh = new THREE.SkinnedMesh(g, matOf(atlas)), root = new THREE.Group();
     bones.forEach((b, i) => (b.parent < 0 ? mesh : B[b.parent]).add(B[i])); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(B)); mesh.frustumCulled = false;
     g.computeBoundingSphere(); const m = { kind: 'recipe', rad: g.boundingSphere.radius * 1.5 + Math.abs(g.boundingSphere.center.z - top / 2), rec, template: root, atlas, geo: g, bones: bones.map(b => ({ n: b.n, local: b.local })), tris: P.length / 9, top, pool: [] }; live.add(m); return m;
   }
+  const unitOf = o => { let s = 1; o.traverse(b => { if (b.name === 'eyeL') s = b.parent.getWorldScale(new THREE.Vector3()).x; }); return s; }; // game units in one unit of its skeleton
   /* finished assets from the pipeline: a .glb with its own skeleton and clips */
   const loader = new GLTFLoader();
   async function load(url) { const gl = await loader.loadAsync(url), root = new THREE.Group(), turn = new THREE.Group(); turn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))); turn.add(gl.scene); root.add(turn);
-    let tris = 0, maps = 0; gl.scene.traverse(o => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; o.frustumCulled = false; const mm = Array.isArray(o.material) ? o.material : [o.material]; for (const q of mm) { if (q.map) { maps = Math.max(maps, q.map.image ? q.map.image.width : 0); q.map.magFilter = THREE.NearestFilter; } } SRC.set(o.geometry, o.material); } });
+    const looks = []; let tris = 0, maps = 0; gl.scene.traverse(o => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; o.frustumCulled = false; const mm = Array.isArray(o.material) ? o.material : [o.material]; for (const q of mm) { const p = q.userData.look && JSON.parse(q.userData.look); if (p && p.parts) looks.push(q.userData.suit = suitOf(p)); if (q.map) { maps = Math.max(maps, q.map.image ? q.map.image.width : 0); if (p && p.smooth) q.map.anisotropy = 4; else q.map.magFilter = THREE.NearestFilter; } } SRC.set(o.geometry, o.material); } });
     root.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(root), bones = new Set(); gl.scene.traverse(o => { if (o.isBone) bones.add(o.name); });
-    const rad = box.getSize(new THREE.Vector3()).length() * .62, m = { kind: 'asset', rad, url, template: root, clips: gl.animations, tris: Math.round(tris), top: box.max.z, tex: maps, boneCount: bones.size, pool: [] }; live.add(m); return m; }
+    const rad = box.getSize(new THREE.Vector3()).length() * .62, m = { kind: 'asset', unit: unitOf(gl.scene), rad, url, template: root, clips: gl.animations, tris: Math.round(tris), top: box.max.z, tex: maps, boneCount: bones.size, looks, nodes: nodesOf(root), pool: [] }; live.add(m); return m; }
+  /* the resting skeleton as plain numbers, parents first, for public/human.js */
+  const nodesOf = root => { const out = [], seen = new Map(); root.traverse(o => { if (o.isMesh) return; seen.set(o, out.length); out.push({ name: o.name, parent: seen.has(o.parent) ? seen.get(o.parent) : -1, q: o.quaternion.toArray(), t: o.position.toArray(), s: o.scale.toArray(), bone: !!o.isBone }); }); return out; };
   /* plain triangles with their own texture: subs = [{ v: Geo().v, tex, glow, add, cut, mul, fade }], fade: see through, how much shows (0 to 1), for a picture with its own see through parts like smoke.
      glow: a light, the mood does not darken it. add: a pool of light on the ground. mul: a picture multiplied onto what is behind it, like a crack in the street. cut: gets see through in front of the player */
   /* cut = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all */
@@ -233,10 +244,10 @@ function create(cv) {
   /* one copy of a model for each time a frame draws it */
   function instance(m) { const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template), inst = { obj, meshes: [], bones: [], mixer: null, actions: {} };
     obj.traverse(o => { if (o.isBone) inst.bones.push(o); if (o.isMesh) { inst.meshes.push(o);
-      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade) shaded(o.material); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
+      if (m.kind === 'recipe') { o.material = matOf(o.material.map, .45); if (m.rec.shade && m.rec.shade.metal) Metal.metal(o.material, m.rec.shade.metal); } else if (m.kind === 'asset') { const src = SRC.get(o.geometry) || o.material; o.material = Array.isArray(src) ? src.map(flatOf) : flatOf(src); } else o.material = MATS.get(o.geometry); } });
     if (m.kind === 'recipe') { const sk = inst.meshes[0].skeleton; inst.bones = sk.bones; }
     if (m.kind === 'asset' && m.clips.length) { inst.mixer = new THREE.AnimationMixer(obj); for (const c of m.clips) { const a = inst.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); inst.actions[c.name] = a; } }
-    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
+    const by = {}; for (const b of inst.bones) by[b.name] = b; inst.by = by; if (by.froTop) inst.fro = new Fro(THREE, obj); if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel'); if (by.eyeL && by.eyeR) inst.eyes = { mesh: inst.meshes.find(q => q.morphTargetDictionary), L: by.eyeL, R: by.eyeR, rest: { L: restOf(by.eyeL), R: restOf(by.eyeR) } }; inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD'].map(t => { const c = []; while (by[t + c.length]) c.push(by[t + c.length]); return c; }).filter(c => c.length > 2).map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
     scene.add(obj); m.pool.push(inst); return inst; }
   /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs after the clip, so it works with every clip */
   const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), PQ = new THREE.Quaternion(), WQ = new THREE.Quaternion(), DQ = new THREE.Quaternion(), S3 = new THREE.Vector3(), TO = new THREE.Vector3(), down = b => { b.updateMatrix(); b.matrixWorld.multiplyMatrices(b.parent.matrixWorld, b.matrix); };
@@ -252,9 +263,13 @@ function create(cv) {
         for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) { const p = c.p[i], q = c.p[i - 1], d = A3.copy(p).sub(q), l = d.length() || 1, f = (l - c.len[i] * size) / l; if (i === 1) p.addScaledVector(d, -f); else { p.addScaledVector(d, -f * .5); q.addScaledVector(d, f * .5); }
           const back = (p.x - c.p[0].x) * bx + (p.y - c.p[0].y) * by, min = 1.5 * i; if (back < min) { p.x += bx * (min - back); p.y += by * (min - back); } if (p.z < 4) p.z = 4; } }
       for (let i = 0; i + 1 < n; i++) { const b = c.bones[i], k = c.bones[i + 1]; down(b); down(k); A3.setFromMatrixPosition(b.matrixWorld); B3.setFromMatrixPosition(k.matrixWorld).sub(A3).normalize(); TO.copy(c.p[i + 1]).sub(c.p[i]).normalize(); DQ.setFromUnitVectors(B3, TO); b.parent.matrixWorld.decompose(A3, PQ, S3); b.matrixWorld.decompose(A3, WQ, S3); WQ.premultiply(DQ); b.quaternion.copy(PQ.invert().multiply(WQ)); } } }
-  const flatOf = s => { const f = new THREE.MeshBasicMaterial({ map: s.map || null, color: s.color ? s.color.clone() : 0xffffff, vertexColors: !!s.vertexColors, transparent: s.transparent, alphaTest: s.alphaTest, side: s.side }); return mooded(f, .45); };
-  const ZERO = [0, 0, 0, 0, 0, 0];
-  function pose(inst, m, P) { inst.bones.forEach((b, i) => { const k = P[b.name] || ZERO, l = m.bones[i].local; b.position.set(l[0] + k[3], l[1] + k[4], l[2] + k[5]); b.rotation.set(k[0] * RAD, k[1] * RAD, k[2] * RAD, 'ZYX'); }); }
+  const flatOf = s => { const f = new THREE.MeshBasicMaterial({ map: s.map || null, color: s.color ? s.color.clone() : 0xffffff, vertexColors: !!s.vertexColors, transparent: s.transparent, alphaTest: s.alphaTest, side: s.side }); mooded(f, .45); return s.userData.suit ? suited(f, s.userData.suit) : f; };
+  /* eyes made by prep (bones eyeL and eyeR, and shapes to blend to). it.eyes: { any shape: 0 to 1, open, size, width, height: 1 is as made, turn: degrees, + raises the outer end, apart, up: game units along the face. L, R: the same for one eye only, on top }. Runs after the clip, so it works with every clip */
+  const restOf = b => ({ p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }), EV = new THREE.Vector3(), EQ = new THREE.Quaternion(), OUT = new THREE.Vector3(0, 0, 1);
+  function eyes(inst, m, e) { const E = inst.eyes, M = E.mesh; if (M) for (const k in M.morphTargetDictionary) M.morphTargetInfluences[M.morphTargetDictionary[k]] = e[k] || 0;
+    for (const [k, sg] of [['L', 1], ['R', -1]]) { const b = E[k], r = E.rest[k], o = e[k] || {}, mul = n => (e[n] ?? 1) * (o[n] ?? 1), add = n => (e[n] || 0) + (o[n] || 0), u = m.unit; b.quaternion.copy(r.q).multiply(EQ.setFromAxisAngle(OUT, add('turn') * sg * RAD)); b.position.copy(r.p).add(EV.set(add('apart') * sg / u, add('up') / u, 0).applyQuaternion(r.q)); b.scale.set(r.s.x * mul('size') * mul('width'), r.s.y * mul('size') * mul('height') * Math.max(.04, mul('open')), r.s.z); } }
+  const ZERO = [0, 0, 0, 0, 0, 0], NOEYES = {};
+  function pose(inst, m, P) { inst.bones.forEach((b, i) => { const k = P[b.name] || ZERO, l = m.bones[i].local; b.position.set(l[0] + k[3], l[1] + k[4], l[2] + k[5]); b.rotation.set(k[0] * RAD, k[1] * RAD, k[2] * RAD, 'ZYX'); b.scale.setScalar(k[6] || 1); }); } // a seventh number makes that bone, and all that hangs on it, bigger
   function play(inst, a) { for (const k in inst.actions) inst.actions[k].setEffectiveWeight(0); const use = (name, t, w) => { const x = inst.actions[name]; if (!x || w <= 0) return; x.setEffectiveWeight(w); x.time = ((t % x.getClip().duration) + x.getClip().duration) % x.getClip().duration; };
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1; if (a.from) use(a.from.clip, a.from.t, 1 - k); use(a.clip, a.t, k); inst.mixer.update(0); }
 
@@ -276,12 +291,12 @@ function create(cv) {
       const fg = mixv(mixv(lin(hex('#b7a9b8')), lin(hex('#5c6284')), md.time), peri.map(v => v * (.85 - .6 * md.time)), md.tint * .7); if (md.haze) { const z = lin(hex(md.haze)); for (let i = 0; i < 3; i++) fg[i] = z[i]; MU.mMul.value.set(...lin(hex(md.light || '#ffffff'))); } /* a place with a light of its own */ MU.mFog.value.set(...fg); o.sky = new THREE.Color().setRGB(...fg, THREE.LinearSRGBColorSpace);
       SMOG.tint.value.set(...mixv(fg, [1, 1, 1], .16 + .1 * (1 - md.time))); SMOG.dens.value = md.smog; } else { SMOG.tint.value.set(.6, .62, .7); SMOG.dens.value = 1; } SMOG.time.value = clock;
     if (o.cutAt) { const v = new THREE.Vector3(...o.cutAt), w = -v.clone().applyMatrix4(camera.matrixWorldInverse).z; v.project(camera); MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, 190 / c.dist * 1.35); }
-    scene.background = new THREE.Color(o.sky || '#1b2433'); boxes = []; let hiBoxes = []; const inkPad = 8 * renderer.getPixelRatio(), used = new Map(); let inked = 0;
+    scene.background = new THREE.Color(o.sky || '#1b2433'); boxes = []; let hiBoxes = []; const inkPad = 8 * renderer.getPixelRatio(), used = new Map(); let inked = 0; solid.on = false; solid.pic++;
     o.items.forEach(it => { const m = it.model; if (!m) return; const n = used.get(m) || 0; used.set(m, n + 1); const inst = m.pool[n] || instance(m), obj = inst.obj, s = it.scale || 1;
-      obj.visible = true; obj.position.set(it.x || 0, it.y || 0, it.z || 0); obj.rotation.set(it.roll || 0, 0, it.face || 0, 'ZYX'); const sz = it.size; obj.scale.set(s * (sz ? sz[0] : 1), s * (sz ? sz[1] : 1), s * (sz ? sz[2] : 1)); if (it.flip) { obj.position.z *= -1; obj.rotation.x *= -1; obj.scale.z *= -1; } inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0; inst.hi = it.hi || null; if (inst.hi) { const n0 = boxes.length; boxOf(m, it, inkPad + ((inst.hi.glow || 0) + (inst.hi.width || 3)) * renderer.getPixelRatio(), W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); hiBoxes.push(...boxes.splice(n0)); } if (inst.ink) { inst.inkStyle = it.ink; boxOf(m, it, inkPad, W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); }
+      obj.visible = true; obj.position.set(it.x || 0, it.y || 0, it.z || 0); obj.rotation.set(it.roll || 0, 0, it.face || 0, 'ZYX'); const sz = it.size; obj.scale.set(s * (sz ? sz[0] : 1), s * (sz ? sz[1] : 1), s * (sz ? sz[2] : 1)); if (it.flip) { obj.position.z *= -1; obj.rotation.x *= -1; obj.scale.z *= -1; } inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0; if (inst.ink) { it.inkN = inst.ink; it.inkPic = solid.pic; it.inkBox = null; } inst.own = inst.ink || (it.partOf && it.partOf.inkPic === solid.pic ? it.partOf.inkN : 0); inst.hi = it.hi || null; if (inst.hi) { const n0 = boxes.length; boxOf(m, it, inkPad + ((inst.hi.glow || 0) + (inst.hi.width || 3)) * renderer.getPixelRatio(), W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); hiBoxes.push(...boxes.splice(n0)); } if (inst.ink) { inst.inkStyle = it.ink; const n0 = boxes.length; boxOf(m, it, inkPad, W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); it.inkBox = boxes[n0] || null; }
       if (it.squash) obj.scale.set(s * (1 + it.squash), s * (1 + it.squash), s * (1 - it.squash)); if (it.lean && it.lean[2]) obj.quaternion.premultiply(LEAN.setFromAxisAngle(LAX.set(-it.lean[1], it.lean[0], 0), it.lean[2])); // lean: [x, y, how far] tips it over that way
       if (it.flip) { if (inst.bones.length) inst.bones.forEach((b, i) => { const a = m.pool[n - 1].bones[i]; b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }); } // a reflection: the same thing upside down, copied from the one just before it
-      else if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.cloth.length && !it.flip) cloth(inst, it); if (inst.fro && !it.flip) { inst.obj.updateMatrixWorld(true); inst.fro.update(Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)))); inst.froT = clock; }
+      else if (m.kind === 'recipe') pose(inst, m, it.pose || {}); else if (it.rig) it.rig.apply(inst.by); /* moved by human.js, no clip */ else if (m.kind === 'asset' && inst.mixer && it.anim) play(inst, it.anim); if (inst.eyes) eyes(inst, m, it.eyes || NOEYES); if (inst.cloth.length && !it.flip) cloth(inst, it); if (inst.fro && !it.flip) { inst.obj.updateMatrixWorld(true); inst.fro.update(Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)))); inst.froT = clock; }
       if (it.tips) for (const k in it.tips) { const b = inst.by[k + 'tip']; if (!b) continue; if (!inst.fro) inst.obj.updateMatrixWorld(true); it.tips[k] = S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null; } // where the end of something he holds is, for smoke
       for (const me of inst.meshes) {
         const hit = it.flash || 0; if (inst.hit !== hit || hit) for (const q of [].concat(me.material)) { const u = HIT.get(q); if (u) u.value = hit; const c = HITC.get(q); if (c) c.value.copy(it.flashColor || WHITE); }
@@ -293,10 +308,10 @@ function create(cv) {
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
        a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it. Both read the same numbered picture */
     if ((boxes.length || hiBoxes.length) && o.ink !== false) { if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh); const pr = renderer.getPixelRatio();
-      const saved = [], hid = [], his = []; let style = null; for (const m of live) for (const inst of m.pool) if (inst.obj.visible) { if (m.soft) { inst.obj.visible = false; hid.push(inst.obj); continue; } if (inst.ink && !style) style = inst.inkStyle; if (inst.hi) his.push(inst); const h = inst.hi ? his.length : 0; for (const me of inst.meshes) { saved.push([me, me.material]); me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me); } }
+      const saved = [], hid = [], his = []; let style = null; for (const m of live) for (const inst of m.pool) if (inst.obj.visible) { if (m.soft) { inst.obj.visible = false; hid.push(inst.obj); continue; } if (inst.ink && !style) style = inst.inkStyle; if (inst.hi) his.push(inst); const h = inst.hi ? his.length : 0; for (const me of inst.meshes) { saved.push([me, me.material]); me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own); } }
       style = o.inkStyle || style || { width: 2, color: '#1c1424' }; if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]]; hiBoxes = hiBoxes.slice(0, INKN);
       let x0 = 1, y0 = 1, x1 = -1, y1 = -1; for (const b of [...boxes, ...hiBoxes]) { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
-      { const a = Math.max(0, Math.floor((x0 + 1) / 2 * bw) - 8), b = Math.max(0, Math.floor((y0 + 1) / 2 * bh) - 8); ids.scissorTest = true; ids.scissor.set(a, b, Math.min(bw, Math.ceil((x1 + 1) / 2 * bw) + 8) - a, Math.min(bh, Math.ceil((y1 + 1) / 2 * bh) + 8) - b); }
+      { const a = Math.max(0, Math.floor((x0 + 1) / 2 * bw) - 8), b = Math.max(0, Math.floor((y0 + 1) / 2 * bh) - 8); const c = Math.min(bw, Math.ceil((x1 + 1) / 2 * bw) + 8), d = Math.min(bh, Math.ceil((y1 + 1) / 2 * bh) + 8); ids.scissorTest = true; ids.scissor.set(a, b, c - a, d - b); solid.on = c > a && d > b; solid.w = bw; solid.h = bh; solid.pr = pr; solid.box = [a, b, c, d]; }
       const bg = scene.background; scene.background = BLACK; renderer.setRenderTarget(ids); renderer.clear(); renderer.info.render.frame--; /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */ renderer.render(scene, camera); renderer.setRenderTarget(null); scene.background = bg; for (const [me, mt] of saved) me.material = mt; for (const q of hid) q.visible = true;
       const U = inkMat.uniforms, at = bs => { const P = inkPos.array; bs.forEach((b, i) => P.set([b[0], b[1], 0, b[2], b[1], 0, b[2], b[3], 0, b[0], b[1], 0, b[2], b[3], 0, b[0], b[3], 0], i * 18)); inkPos.needsUpdate = true; inkGeo.setDrawRange(0, bs.length * 6); }, line = (wid, soft) => { U.wid.value = wid; U.soft.value = soft; renderer.render(inkScene, inkCam); };
       U.px.value.set(1 / bw, 1 / bh); renderer.autoClear = false;
@@ -308,11 +323,11 @@ function create(cv) {
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game for a moment the first time something uses it */
   { const all = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), map = texture(paint(4, 4, () => '#ffffff')), g = new THREE.PlaneGeometry(1, 1), bone = new THREE.Bone(), add = (m, rig) => { const q = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (rig) q.bind(new THREE.Skeleton([bone])); q.frustumCulled = false; all.add(q); };
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3)); const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)]; for (const m of mats) add(m); add(matOf(map, .45), 1); add(Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), 1); renderer.compile(all, cam); renderer.compile(inkScene, inkCam);
     all.clear(); for (const rig of [0, 1]) for (const cut of [0, 1]) add(idMat(0, 0, cut, { isSkinnedMesh: !!rig }), rig); renderer.setRenderTarget(ids); renderer.compile(all, cam); renderer.setRenderTarget(null); }
 
   return { three: THREE, renderer, scene, model, load, mesh, single, mooded, light, smog, pen, shards, veil, ratio(v) { if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v); }, triangles: p => THREE.ShapeUtils.triangulateShape(p.map(v => new THREE.Vector2(v[0], v[1])), []), texture, drop, frame };
 }
 
-const Gfx = { create, Geo, paint, rng, hex, sample, clipOf };
+const Gfx = { create, metal: Metal, Geo, paint, rng, hex, sample, clipOf };
 window.Gfx = Gfx; export default Gfx;

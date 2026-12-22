@@ -1,0 +1,121 @@
+{
+  "title": "Beebo",
+  "height": 162,
+  "base": "texture_diffuse.png",
+  "parts": [
+    {"name": "helmet", "is": "yellow", "where": [["z", 1.1, 9]]},
+    {"name": "face", "is": "dark", "where": [["z", 1.1, 9], ["y", -9, -0.03]]},
+    {"name": "jacket", "is": "blue"},
+    {"name": "gloves", "is": "dark", "where": [["x", 0.45, 9]]},
+    {"name": "trousers", "is": "pale"},
+    {"name": "boots", "is": "yellow", "where": [["z", -1, 0.4]]},
+    {"name": "buttons", "is": "yellow"}
+  ],
+  "rigid": {"parts": ["helmet", "face"], "bone": "head"},
+  "rename": {"idle": "base_basic_shaded"},
+  "eyes": {
+    "on": "face",
+    "at": [0.5, 0.42],
+    "size": [11.6, 8.8],
+    "color": "#fff2cf",
+    "shapes": {
+      "stern": [[-1, -0.72], [-0.95, -0.1], [-0.55, 0.12], [0.1, 0.5], [0.75, 0.88], [0.98, 0.8], [1, 0.1], [0.86, -0.55], [0.4, -0.86], [-0.5, -0.92]],
+      "narrow": [[-1, -0.6], [-0.98, -0.3], [-0.5, -0.12], [0.1, 0.08], [0.8, 0.32], [1.02, 0.3], [1.02, 0.02], [0.8, -0.3], [0.3, -0.52], [-0.5, -0.66]],
+      "wide": [[-0.82, -0.72], [-0.9, 0.3], [-0.6, 0.98], [-0.05, 1.25], [0.55, 1.05], [0.88, 0.4], [0.88, -0.4], [0.6, -1.0], [0.05, -1.2], [-0.5, -1.08]],
+      "closed": [[-1, -0.42], [-1, -0.24], [-0.5, -0.36], [0.05, -0.4], [0.6, -0.32], [1, -0.16], [1, -0.34], [0.6, -0.5], [0.05, -0.6], [-0.5, -0.56]]
+    },
+    "faces": {"Stern": {}, "Focused": {"narrow": 1}, "Surprised": {"wide": 1}, "Closed": {"closed": 1}}
+  },
+  "looks": {
+    "a": {"file": "beebo-a", "about": "Rodin's model the way Eon is drawn: his picture at 256 pixels, no shading", "picture": "shaded.png", "tex": 256},
+    "b": {
+      "file": "beebo-b",
+      "about": "The same model with Servo's kind of shading: each part has its own light and shadow, every triangle one tone",
+      "picture": "texture_diffuse.png",
+      "tex": 1024,
+      "smooth": 1,
+      "paint": {
+        "facet": 0.8,
+        "steps": 0,
+        "ao": 0.45,
+        "aoTint": [0.55, 0.5, 0.6],
+        "parts": [
+          {"dark": [0.56, 0.38, 0.24], "light": [1.08, 1.02, 0.9], "gloss": [0.35, 0.93, 0.05], "rim": 0},
+          {"dark": [0.7, 0.7, 0.8], "light": [1.1, 1.1, 1.2], "gloss": [0, 0.9, 0.1], "rim": 0},
+          {"dark": [0.58, 0.62, 0.78], "light": [1.25, 1.26, 1.32], "gloss": [0, 0.9, 0.1], "rim": 0.1},
+          {"dark": [0.6, 0.56, 0.62], "light": [1.25, 1.2, 1.2], "gloss": [0, 0.9, 0.1], "rim": 0.1},
+          {"dark": [0.68, 0.6, 0.58], "light": [1.02, 1.0, 0.96], "gloss": [0, 0.9, 0.1], "rim": 0},
+          {"dark": [0.56, 0.38, 0.24], "light": [1.06, 1.0, 0.9], "gloss": [0.15, 0.93, 0.05], "rim": 0},
+          {"dark": [0.6, 0.45, 0.3], "light": [1.1, 1.05, 0.95], "gloss": [0.3, 0.9, 0.05], "rim": 0}
+        ]
+      }
+    },
+    "c": {
+      "file": "beebo",
+      "about": "Clean flat colours, deeper corners, a hard hat that shines, a shorter raised brim, bigger mittens and boots, and his chin up",
+      "tex": 1024,
+      "smooth": 1,
+      "png": 1,
+      "lines": "shaded.png",
+      "clean": {"colors": ["#fdc02e", "#121015", "#24395f", "#6e4a42", "#f3e6cb", "#e89a28", "#ffd062"], "lines": 1.3, "plain": [6], "other": [[2, "yellow", "#ffd062"], [0, "dark", "#2a1c12"]]},
+      "shape": {"head": 1.06, "hands": 1.2, "boots": 1.1},
+      "brim": {"part": "helmet", "from": 0.25, "above": 1.36, "long": 0.55, "lift": 0.42},
+      "fix": {"base_basic_shaded": {"chest": [-3, 0, 0], "neck": [-5, 0, 0], "head": [-10, 0, 0]}},
+      "paint": {
+        "facet": 0.85,
+        "steps": 0.35,
+        "ao": 0.8,
+        "aoTint": [0.42, 0.38, 0.56],
+        "parts": [
+          {"dark": [0.66, 0.46, 0.26], "light": [1.06, 1.02, 0.95], "gloss": [0.6, 0.93, 0.04], "rim": 0},
+          {"dark": [0.8, 0.8, 1], "light": [1.2, 1.15, 1.3], "gloss": [0, 0.9, 0.1], "rim": 0},
+          {"dark": [0.5, 0.55, 0.8], "light": [1.3, 1.3, 1.3], "gloss": [0, 0.9, 0.1], "rim": 0.22},
+          {"dark": [0.55, 0.48, 0.58], "light": [1.25, 1.2, 1.15], "gloss": [0, 0.9, 0.1], "rim": 0.16},
+          {"dark": [0.66, 0.56, 0.58], "light": [1.02, 1.0, 0.97], "gloss": [0, 0.9, 0.1], "rim": 0},
+          {"dark": [0.55, 0.32, 0.2], "light": [1.1, 1.04, 0.95], "gloss": [0.25, 0.93, 0.04], "rim": 0},
+          {"dark": [0.7, 0.5, 0.3], "light": [1.05, 1.03, 0.95], "gloss": [0.4, 0.9, 0.05], "rim": 0},
+          {"dark": [0.62, 0.5, 0.5], "light": [1.03, 1.0, 0.96], "gloss": [0.3, 0.94, 0.04], "rim": 0.05},
+          {"dark": [0.55, 0.4, 0.5], "light": [1.1, 1.0, 0.95], "gloss": [0.3, 0.94, 0.04], "rim": 0},
+          {"dark": [0.5, 0.5, 0.65], "light": [1.3, 1.2, 1.2], "gloss": [0, 0.9, 0.1], "rim": 0.15},
+          {"dark": [0.6, 0.48, 0.5], "light": [1.02, 1.0, 0.96], "gloss": [0, 0.9, 0.1], "rim": 0},
+          {"dark": [0.6, 0.5, 0.55], "light": [1.1, 1.05, 1.0], "gloss": [0, 0.9, 0.1], "rim": 0.1}
+        ]
+      },
+      "gear": {
+        "parts": {"bat": 7, "stripe": 8, "wrap": 9, "bag": 10, "strap": 11, "button": 6},
+        "colors": {"bat": "#f4e6c8", "stripe": "#d23a2c", "wrap": "#3b2a2e", "bag": "#eed9b0", "strap": "#8a5a3c", "button": "#ffd062"},
+        "skip": ["helmet", "face", "gloves", "boots", "trousers"],
+        "bat": {
+          "sides": 10,
+          "rings": [
+            [0, 4.6, "wrap"],
+            [1.8, 6.4, "wrap"],
+            [5, 6, "wrap"],
+            [7, 3.7, "wrap"],
+            [13, 4.1, "wrap"],
+            [14.5, 3.7, "wrap"],
+            [20.5, 4.1, "wrap"],
+            [22, 3.7, "wrap"],
+            [28, 4.1, "wrap"],
+            [29.5, 3.7, "wrap"],
+            [35.5, 4.1, "wrap"],
+            [37, 3.7, "wrap"],
+            [43, 4.2, "wrap"],
+            [44.5, 4.1, "bat"],
+            [56, 5.2, "bat"],
+            [76, 9.4, "bat"],
+            [94, 11.6, "bat"],
+            [113, 12.2, "stripe"],
+            [128, 12.2, "bat"],
+            [138, 11.7, "bat"],
+            [144, 9.6, "bat"],
+            [146, 6, "bat"]
+          ]
+        },
+        "satchel": {"at": [-36, -10, 47], "size": [27, 21, 10]},
+        "strap": {"over": 15, "side": 27, "top": 89, "low": 60, "bend": 1.15, "deep": 14, "wide": 5.4, "lift": 3.6, "pieces": 22}
+      }
+    }
+  },
+  "moves": {}
+}
