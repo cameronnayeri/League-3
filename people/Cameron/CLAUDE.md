@@ -94,6 +94,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Clobber's E pushes further the closer the enemy is: 420 point blank down to 220 at the tip (was 260 flat). Sliders E push up close and E push at the tip
 Newest first. One line for each finished change, written so the others understand it.
 
 - 2026-12-22: Ike has his own moves from Cameron's text to motion clips: `q_stab` (Q, a deep lunge with the switchblade out in his left hand, the take mirrored and turned so the stab points ahead), `comb` (W, left hand combs his hair), `katana1` and `katana2` (E katana attacks, taking turns: a cut down from high, a cut right to left), `dash` (E, a dive ahead that lands in a crouch with a hand down, timed to land as the dash ends) and `ride` (R, sitting on the bike holding the bars, a loop while `u.ikB`). `people/Cameron/ike/takes.py` puts them on him (build.py calls it): each bone turns from the take's rest pose onto his, hips only go up and down. Raw clips in `people/Cameron/art/ike/moves/` (off GitHub). New `look.loop` in world.js: a move that goes round while it returns one. He no longer floats 38 over the bike, the ride move sits him on it. First pass, needs refinement
