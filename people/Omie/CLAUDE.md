@@ -61,6 +61,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Beebo is in the row of champions at the top of the Workshop, his controls open right under it
 - 2026-12-22: Beebo, stage 1: a new character, only in the Workshop so far. Three looks, eyes that can change shape, a tested skeleton. New for every finished model: shading for each part (paint in the tune file, suited() in gfx.js), eyes made by prep, and prep --look (people/Omie/designs/beebo.md)
 - 2026-12-22: Effects can have a timeline now (public/fx/timeline.js): what changes when, and layers. The Workshop holds any moment of Servo's R, steps it a picture at a time and leaves layers out. VX.drawing can show the same drawing many times, and drawings are made ready while loading (window.DRAWINGS)
 - 2026-12-22: Servo's W is hot metal now: orange beam, the street glows and cools into black tar, cracks open again when somebody falls in. The old blue look and sliders for the heat are in the Workshop

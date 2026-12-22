@@ -6,7 +6,7 @@ Stage 1 (model, shading, rig, eyes) is done and waits for Omie. He is only in th
 
 ## Look at him
 
-`npm start`, open http://localhost:8787/?effects, scroll to **Beebo**, press Show.
+`npm start`, open http://localhost:8787/?effects, press **Beebo** in the row of champions at the top.
 
 - Look A, B or C, or all three together. Every face, or beside Servo and Eon.
 - Look from: as in a match, front, three quarter, side, rear, top, or close at the match angle. Turn turns him.

@@ -319,8 +319,8 @@ window.Show = c => {
     models.append(el('p', 'mut', [info.tris && info.tris + ' triangles', info.bones && info.bones + ' bones', info.tex && info.tex + ' pixel picture', info.note].filter(Boolean).join('. ')));
   }
   /* ---------- a new character, before the rules know about them: every look from the tune file, faces, eyes, size, the tests of the rig, and where to look from. Which one it is, the name and the faces come from the model's .json (title, of, look) ---------- */
-  const newBox = el('div', 'layers'), EYES = [['open', 'Open', 0, 1.3, .01, 1], ['size', 'Size', .4, 2, .01, 1], ['width', 'Width', .4, 2, .01, 1], ['height', 'Height', .4, 2, .01, 1], ['turn', 'Angle, outer end up', -45, 45, 1, 0], ['apart', 'Further apart', -5, 6, .1, 0], ['up', 'Higher', -5, 5, .1, 0]];
-  const N = { on: 0, look: 'c', face: '', eyes: {}, side: '', clip: 'idle', at: null, pct: 0, turn: 0, view: 'match', line: '' }, NLOOK = [1, 1, 1, 1];
+  const whoBox = el('div'), newBox = el('div', 'layers'), EYES = [['open', 'Open', 0, 1.3, .01, 1], ['size', 'Size', .4, 2, .01, 1], ['width', 'Width', .4, 2, .01, 1], ['height', 'Height', .4, 2, .01, 1], ['turn', 'Angle, outer end up', -45, 45, 1, 0], ['apart', 'Further apart', -5, 6, .1, 0], ['up', 'Higher', -5, 5, .1, 0]];
+  const N = { on: 0, look: 'c', face: '', eyes: {}, side: '', clip: 'idle', at: null, pct: 0, turn: 0, view: 'three', line: '' }, NLOOK = [1, 1, 1, 1];
   const VIEWS = { match: ['As in a match'], front: ['Front', 0, .04], three: ['Three quarter', .62, .22], side: ['Side', Math.PI / 2, .04], rear: ['Rear', Math.PI, .04], top: ['Top', 0, 1.5], camera: ['Match angle, close', 0, 56 * Math.PI / 180] };
   const newOnes = () => c.W3 ? c.W3.models().filter(m => m.of) : [], newOne = l => newOnes().find(m => m.look === (l || N.look));
   const newAt = () => [street.x + 60, street.y - 60];
@@ -332,17 +332,20 @@ window.Show = c => {
     for (const m of newOnes()) { const a = c.W3.model(m.name); if (a) for (const u of a.looks) u.pLook.value.set(...NLOOK); else setTimeout(placeNew, 200); } }
   /* Servo on one side and Eon on the other, everybody facing the camera */
   function beside() { hand(true); N.line = 'beside'; if (c.me.key !== 'servo') { S.key = 'servo'; c.ask({ k: 'pt', a: 'champ', key: 'servo' }); ready(); drawLayers(); drawServo(); } for (const d of extra) c.w.leave(d.u); extra = []; const [x, y] = newAt(); put(c.me, x - 190, y); Object.assign(c.me, { order: null, path: null, fx: 0, fy: -1 }); put(dummy, x + 170, y); Object.assign(dummy, { fx: 0, fy: -1 }); dummy.post = { x: dummy.x, y: dummy.y }; }
-  function drawNew() { const info = newOne(), set = (k, again) => v => { N[k] = v; placeNew(); if (again) drawNew(); }; newBox.replaceChildren(); if (!info) return; newBox.append(el('h3', '', info.title), pickFrom([[1, 'Show'], [0, 'Hide']], () => N.on, v => { N.on = +v; if (N.on) { shown = { key: '', clip: '' }; hand(true); aside(); } else c.W3.guest(standing = null); drawNew(); drawModels(); placeNew(); })); if (!N.on) return;
+  const showNew = on => { N.on = on ? 1 : 0; if (on) { shown = { key: '', clip: '' }; hand(true); aside(); } else c.W3.guest(standing = null); drawNew(); drawModels(); placeNew(); };
+  /* who you look at: every champion, and the new character next to them */
+  function drawWho() { const info = newOnes().find(m => m.name === m.of); if (info) c.W3.model(info.name); /* loads while you look around */ whoBox.replaceChildren(pickFrom([...Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), ...(info ? [[info.name, info.title]] : [])], () => N.on ? info.name : S.key, k => { if (info && k === info.name) return showNew(1); if (N.on) showNew(0); S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); drawWho(); }, 'faces')); }
+  function drawNew() { const info = newOne(), set = (k, again) => v => { N[k] = v; placeNew(); if (again) drawNew(); }; drawWho(); newBox.replaceChildren(); if (!info) return; if (!N.on) return; newBox.append(el('h3', '', info.title));
     const E = () => N.side ? N.eyes[N.side] || (N.eyes[N.side] = {}) : N.eyes, clip = c.W3.model(info.name), long = clip ? (clip.clips.find(q => q.name === N.clip) || { duration: 1 }).duration : 1;
     newBox.append(pickFrom(newOnes().sort((a, b) => a.look < b.look ? -1 : 1).map(m => [m.look, 'Look ' + m.look.toUpperCase()]), () => N.look, set('look', 1)), el('p', 'mut', info.about),
-      pickFrom([['', 'Alone'], ['looks', 'A, B and C together'], ['faces', 'Every face'], ['beside', 'Beside Servo and Eon']], () => N.line, v => { N.line = v; if (v === 'beside') beside(); else aside(); placeNew(); }),
-      el('p', 'mut', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, v => { N.view = v; }), kit.dial('Turn', -180, 180, 1, ' degrees', () => N.turn, set('turn'), () => 0),
+      pickFrom([['', 'Alone'], ['looks', 'A, B and C together'], ['faces', 'Every face'], ['beside', 'Beside Servo and Eon']], () => N.line, v => { N.line = v; if (v === 'beside') { beside(); if (N.view === 'three') { N.view = 'front'; drawNew(); } } else aside(); placeNew(); }, 'seg many'),
+      el('p', 'mut', 'Look from'), pickFrom(Object.entries(VIEWS).map(([k, q]) => [k, q[0]]), () => N.view, v => { N.view = v; }, 'seg many'), kit.dial('Turn', -180, 180, 1, ' degrees', () => N.turn, set('turn'), () => 0),
       kit.dial('Height, compared with Eon', 60, 120, 1, ' %', () => N.pct || Math.round(info.height / 1.9), set('pct'), () => Math.round(info.height / 1.9)),
       el('p', 'mut', 'Face'), pickFrom(Object.keys(info.faces).map(k => [k, k]), () => N.face || Object.keys(info.faces)[0], v => { N.face = v; N.eyes = {}; placeNew(); drawNew(); }), pickFrom([['', 'Both eyes'], ['L', 'His left'], ['R', 'His right']], () => N.side, v => { N.side = v; drawNew(); }),
       ...info.shapes.slice(1).filter(() => !N.side).map(k => kit.dial('Shape: ' + k, 0, 1, .01, '', () => ({ ...info.faces[N.face], ...N.eyes })[k] || 0, v => { N.eyes[k] = v; placeNew(); }, () => (info.faces[N.face] || {})[k] || 0)),
       ...EYES.map(([k, n, a, b, st, d]) => kit.dial(n, a, b, st, '', () => E()[k] ?? (N.side ? d : (info.faces[N.face] || {})[k] ?? d), v => { E()[k] = v; placeNew(); }, () => N.side ? d : (info.faces[N.face] || {})[k] ?? d)),
       kit.btn('Copy this face', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify({ ...info.faces[N.face], ...N.eyes }))), kit.btn('Put the eyes back', () => { N.eyes = {}; placeNew(); drawNew(); }),
-      el('p', 'mut', 'Moves. The ones that start with rig only test the skeleton'), pickFrom(info.clips.map(k => [k, k.replace('_', ' ')]), () => N.clip, v => { N.clip = v; N.at = null; placeNew(); drawNew(); }), kit.dial('Hold this moment', 0, +long.toFixed(2), .01, ' s', () => N.at ?? 0, set('at'), () => 0), kit.btn('Let it run', () => { N.at = null; placeNew(); drawNew(); }),
+      el('p', 'mut', 'Moves. The ones that start with rig only test the skeleton'), pickFrom(info.clips.map(k => [k, k.replace('_', ' ')]), () => N.clip, v => { N.clip = v; N.at = null; placeNew(); drawNew(); }, 'seg many'), kit.dial('Hold this moment', 0, +long.toFixed(2), .01, ' s', () => N.at ?? 0, set('at'), () => 0), kit.btn('Let it run', () => { N.at = null; placeNew(); drawNew(); }),
       ...(N.look === 'a' ? [] : [el('p', 'mut', 'Shading, 1 is as made'), ...['Triangles, 0 is smooth', 'Dark corners', 'Highlights', 'Light along the edges'].map((n, i) => kit.dial(n, 0, 2, .05, ' x', () => NLOOK[i], v => { NLOOK[i] = v; placeNew(); }, () => 1))])); }
   const newView = () => N.on && N.view !== 'match' ? VIEWS[N.view] : null, newWide = () => N.line === 'looks' || N.line === 'faces' ? 2 : N.line === 'beside' ? 2.7 : 1;
 
@@ -365,13 +368,12 @@ window.Show = c => {
   const moves = seg(MOVES, () => S.play ? '' : S.what, pick);
   paints.push(() => { for (const b of moves.children) b.hidden = S.play && (b.value === 'run' || b.value === 'all'); }); // those two only make sense on repeat
   body.append(
-    seg(Moba.ROSTER.map(k => [k, Moba.CHAMPS[k].name]), () => S.key, k => { S.key = k; c.ask({ k: 'pt', a: 'champ', key: k }); ready(); drawLayers(); drawServo(); }, 'faces'),
+    whoBox, newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
     el('h3', '', 'Move'), moves,
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; }),
-    newBox,
     servo,
     layers,
     el('h3', '', 'Models'), models,
@@ -384,6 +386,7 @@ window.Show = c => {
   ready();
   drawLayers();
   drawServo();
+  drawWho();
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) b.addEventListener('click', () => setTimeout(drawLayers, 0)); // Reset all and paste change the sliders
 
   return { mark(pen) { if (N.on) for (const g of standing || []) { pen.circ(g.x, g.y, 38 * g.scale, 22); pen.fill('#0a0c1c', .38); } mark(pen); eMark(pen); }, take() { hand(true); }, rings: () => c.me.key !== 'servo' ? [] : [...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []), ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])], step() { // rings: with the E pose, how far E reaches in yellow
