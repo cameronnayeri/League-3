@@ -1,22 +1,23 @@
 'use strict';
-/* Servo's R in motion: one laser from the moment it leaves until the last of its light is gone. The match uses Hybrid, the Workshop can also show the other two.
-   Three ways to go out: Pulse, Breakup and Hybrid. Up to 18 ms they are the same picture, only what happens after that differs. Q's strong shot is the same drawing, wider, slower to go (PACE) and with a strand inside for every lens it used.
+/* Servo's R in motion: one laser from the moment it leaves until the last of its light is gone. 
+   All of it at once, steady for about 53 ms, then the white is cut off and the cyan breaks into five streaks that run on and thin out. Q's strong shot is the same drawing, wider, slower to go (PACE) and with a strand inside for every lens it used.
    Also here: what a shot does to everyone it goes through (hit) and the light Q gathers before it (gather). Everything is worked out from the shot's age and its seed, so slow motion, pause and any frame rate show the same shot.
    This file is only the picture. When a shot leaves, along which line and whom it hits comes from the rules (fx/servo.js, svRShot). Shapes from strips.js, drawn by VX.drawing in vfx.js.
    x runs from the muzzle to the end, y across, in game units. The three sheets only give the paint room, the shapes are drawn in the paint */
 window.ServoShot = (() => {
+const SEEN = { id: null, shot: null }; // the Workshop: whose shots to remember, and the last one, for its marks on the street
 const HALO = 0, BEAM = 1, MOUTH = 2, LIFE = .152, PACE = .58, HITLIFE = .25, BACK = 130; // LIFE: seconds until nothing is left. BACK: room behind the start, the head jumps back while the beam stays
 /* first: this piece starts at the muzzle (up close a shot has two pieces) */
 function build(S, L, half, first, big = 1) { const out = S.sheet(), box = (kind, a, b, w) => out.strip(kind, [[a, 0, w, w], [b, 0, w, w]]); box(HALO, -BACK - 110, L + 90, 155 + half); box(BEAM, -BACK, L + 2, half * 2.1); if (first) box(MOUTH, -BACK - 20, 60 + 150 * big, 92 * big); return out.done(); }
-/* what changes when, in seconds of a plain shot. Pulse and Breakup keep their times in the paint, they are approved as they are */
+/* what changes when, in seconds of a plain shot. The other times are in the paint */
 const TIME = Timeline.make('R, the shot', { life: LIFE, tracks: { uShut: [[0, 1], [.053, 1], [.061, 0, 'in']] }, layers: { uShowHalo: 'Soft light', uShowBody: 'Cyan', uShowCore: 'White', uShowInk: 'Strokes', uShowMouth: 'Muzzle' } });
 const HITTIME = Timeline.make('R, the impact', { life: HITLIFE, tracks: { uFlash: [[0, 1], [.016, 1], [.055, 0, 'in']], uBurst: [[0, .55], [.02, 1, 'out'], [.11, 0, 'in']], uRest: [[0, 0], [.03, 1], [.09, .8], [.24, 0]] }, layers: { uShowFlash: 'Contact flash', uShowExit: 'Out of their back', uShowShards: 'Fragments', uShowRest: 'What lingers' } });
-/* how much light the shot gives at this age: all of it at once, then quickly gone. The same for both */
+/* how much light the shot gives at this age: all of it at once, then quickly gone. */
 const light = a => a < .03 ? 1 : Math.max(0, 1 - (a - .03) / .06) ** 1.5;
 
 /* linear light, brighter than 1 is what glows */
 const INKS = { cInk: '#04102e', cNavy: '#08246b', cDeep: '#0a50c8', cBlue: '#0a90f2', cCyan: '#1fdcff', cPale: '#a9f7ff', cWhite: '#ffffff' };
-const PAINT = `uniform float uAge, uMove, uSeed, uLen, uOff, uAll, uFrom, uHalf, uLight, uTilt, uPower, uStrands, uBig, uShut, uShowHalo, uShowBody, uShowCore, uShowInk, uShowMouth; uniform sampler2D uInk; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
+const PAINT = `uniform float uAge, uSeed, uLen, uOff, uAll, uFrom, uHalf, uLight, uTilt, uPower, uStrands, uBig, uShut, uShowHalo, uShowBody, uShowCore, uShowInk, uShowMouth; uniform sampler2D uInk; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
 float A, H, px; // its age in milliseconds, half the width that hurts, how many units one pixel is
 float edge(float d) { return clamp(d / px + 0.5, 0.0, 1.0); } // a clean border, also where two pieces with different numbers meet
 float rnd(int i, int k) { return hash(ivec2(i, k), uSeed); }
@@ -40,31 +41,22 @@ void main() {
 
   if (kind == 1) { /* ---------- the beam */
     float shape = (uPower > 0.5 ? mix(0.4, 1.0, ease(-20.0, 95.0, x)) : 1.0 + 0.55 * pow(max(0.0, 1.0 - max(0.0, x) / 74.0), 2.0)) * sqrt(clamp((uAll - p.x) / 46.0, 0.0, 1.0)), hw = H * shape, a = abs(y) / H;
-    float body = hw - abs(y), core = hw * (0.42 + 0.1 * (noise(vec2(p.x / 46.0, sign(y) * 4.0), uSeed) - 0.5)) - abs(y), T = uMove * max(0.0, A - 18.0) / 1000.0; // T: seconds the strokes inside have been running
+    float body = hw - abs(y), core = hw * (0.42 + 0.1 * (noise(vec2(p.x / 46.0, sign(y) * 4.0), uSeed) - 0.5)) - abs(y), T = max(0.0, A - 18.0) / 500.0; // T: how far the strokes inside have run
 
-    if (uMove > 1.5) { /* Hybrid: Breakup's running strokes, Pulse's shutoff. The white is cut off at once, then the cyan lets go from the muzzle on, in five pieces */
+    /* the white is cut off at once, then the cyan lets go from the muzzle on, in five pieces */
       core = uShut < 0.02 ? -99.0 : (core + abs(y)) * uShut - abs(y);
       if (A > 56.0) { float d = -99.0; for (int i = 0; i < 5; i++) { bool top = i < 3; int k = top ? i : i - 3, many = top ? 3 : 2; float n = uAll / float(many), t0 = 57.0 + 6.0 * float(k) + 7.0 * rnd(i, 61), t1 = 104.0 + 9.0 * float(k) + 26.0 * rnd(i, 62);
             float a0 = k == 0 ? -130.0 : n * (float(k) + 0.45 * (rnd(i, 63) - 0.5)), b0 = k == many - 1 ? uAll : n * (float(k + 1) + 0.45 * (rnd(i + 1, 63) - 0.5));
             d = max(d, piece(p, a0, b0, (top ? 1.0 : -1.0) * hw * (0.48 - 0.1 * ease(60.0, 100.0, A)), hw * 0.56, t0, t1, 90.0 + 270.0 * rnd(i, 64), i)); } body = min(body, d); }
-    } else if (uMove > 0.5) { /* Breakup: two lanes of cyan and one of white, each cut in other places. Few and big: the whole beam is about a dozen pixels wide in a match */
-      if (A > 46.0) { float d = -99.0; for (int j = 0; j < 2; j++) for (int k = 0; k < 3; k++) { int id = j * 3 + k; float lane = j == 0 ? 1.0 : -1.0, t0 = 48.0 + 26.0 * rnd(id, 1), t1 = 114.0 + 36.0 * rnd(id, 2), n = uAll / 3.0, off = j == 0 ? 0.22 : -0.22;
-            float a0 = k == 0 ? -130.0 : n * (float(k) + off + 0.3 * (rnd(id, 3) - 0.5)), b0 = k == 2 ? uAll : n * (float(k + 1) + off + 0.3 * (rnd(id + 1, 3) - 0.5));
-            d = max(d, piece(p, a0, b0, lane * hw * (0.48 - 0.14 * ease(60.0, 100.0, A)), hw * 0.54, t0, t1, 110.0 + 210.0 * rnd(id, 4), id)); } body = min(body, d); }
-      if (A > 46.0) { float d = -99.0; for (int k = 0; k < 4; k++) { float t0 = 46.0 + 20.0 * rnd(k, 5), t1 = 104.0 + 38.0 * rnd(k, 6), n = uAll / 4.0, a0 = k == 0 ? -130.0 : n * (float(k) + 0.6 * (rnd(k, 7) - 0.5)), b0 = k == 3 ? uAll : n * (float(k + 1) + 0.6 * (rnd(k + 1, 7) - 0.5));
-            d = max(d, piece(p, a0, b0, 0.0, hw * 0.46, t0, t1, 140.0 + 260.0 * rnd(k, 8), 20 + k)); } core = min(core, d); }
-    } else { /* Pulse: the core snaps to a thread, then the edges close in six steps from the muzzle to the end */
-      float step0 = floor(clamp(p.x / uAll, 0.0, 0.999) * 6.0), shut = ease(0.0, 1.0, (A - 64.0 - step0 * 6.5) / 13.0); core -= hw * 0.4 * ease(52.0, 62.0, A);
-      body = hw * (1.0 - shut) - abs(y); if (shut > 0.99) body = core = -99.0; }
 
-    float late = uMove > 1.5 ? ease(66.0, 98.0, A) : uMove > 0.5 ? ease(62.0, 92.0, A) : 0.0; // what is left at the end is light, not dark paint
+    float late = ease(66.0, 98.0, A); // what is left at the end is light, not dark paint
     /* flat paint: blue at the rim, cyan, a paler band beside the white */
     float grain = noise(vec2((p.x - 900.0 * T) / 70.0, y / 5.0), uSeed + 3.0) - 0.5; c = mix(cBlue, cCyan, max(late, edge((0.86 + 0.3 * grain - a) * H))); c = mix(c, mix(cCyan, cPale, 0.35), edge((0.56 + 0.4 * grain - a) * H));
-    /* dark cuts along the cyan, then white strokes that tear the border of the core. In Breakup each runs at its own speed and gets longer */
+    /* dark cuts along the cyan, then white strokes that tear the border of the core. Each runs at its own speed and gets longer */
     float cut = 0.0, deep = 0.0, hot = 0.0;
     for (int i = 0; i < 6; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, v = 500.0 + 2600.0 * rnd(i, 11), x0 = uAll * (float(i) + 0.7 * rnd(i, 12) - 0.3) / 6.0 + 26.0, len = 210.0 + 190.0 * rnd(i, 13), s = ink(p, x0 + v * T, len * (1.0 + 5.0 * T), up * H * (0.62 + 0.12 * rnd(i, 14)), H * (0.36 + 0.14 * rnd(i, 15)) * (1.0 - late), up); if (i % 4 < 2) cut = max(cut, s); else deep = max(deep, s); }
     deep *= uShowInk; cut *= uShowInk; c = mix(c, cDeep, deep); c = mix(c, cNavy, cut);
-    for (int i = 0; i < 6; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, v = 900.0 + 2800.0 * rnd(i, 21), x0 = uAll * (float(i) + 0.6 * rnd(i, 22) - 0.4) / 6.0, len = 210.0 + 190.0 * rnd(i, 23), thin = uMove > 1.5 ? uShut : uMove > 0.5 ? 1.0 - ease(50.0 + 24.0 * rnd(i, 25), 84.0 + 34.0 * rnd(i, 26), A) : 1.0 - ease(50.0, 60.0, A); hot = max(hot, ink(p, x0 + v * T, len * (1.0 + 6.0 * T), up * H * 0.26, H * 0.4 * thin, up)); }
+    for (int i = 0; i < 6; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, v = 900.0 + 2800.0 * rnd(i, 21), x0 = uAll * (float(i) + 0.6 * rnd(i, 22) - 0.4) / 6.0, len = 210.0 + 190.0 * rnd(i, 23), thin = uShut; hot = max(hot, ink(p, x0 + v * T, len * (1.0 + 6.0 * T), up * H * 0.26, H * 0.4 * thin, up)); }
     float thin2 = 1.0; if (uPower > 0.5) { /* Q's: a strand for every lens it used. They leave the mouth apart, wind round each other and run together into one core, thicker and thicker. Between them it is see-through, so whoever is in it can still be seen */
       float rim = max(late, edge((a - 0.76 - 0.3 * grain) * H)), join = ease(uAll * 0.08, uAll * 0.62, p.x), solid = rim; c = mix(mix(cDeep, cBlue, edge(grain * 9.0 - 0.6)), c, rim);
       float close = mix(0.7, 0.13, join); for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 6; i++) { if (float(i) >= uStrands) break; float an = p.x / 118.0 + float(i) * 6.28318 / max(1.0, uStrands) - A * 0.045, front = cos(an); if ((front > 0.0) != (pass == 1)) continue;
@@ -73,9 +65,7 @@ void main() {
     float white = max(edge(core), hot * uShowInk * edge(hw * 0.58 - abs(y))) * uShowCore; c = mix(c, cPale, edge(core + 1.2) * 0.7 * uShowCore); c = mix(c, cWhite, white);
     cover = max(edge(body) * uShowBody * thin2, white); float line = edge(max(body, core) + 2.2) * (1.0 - cover) * (1.0 - 0.55 * late) * uShowBody; // a thin dark outline, so it reads on a light street
     /* fine strokes that got out, thinner than anything that hurts */
-    for (int i = 0; i < 3; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, x0 = uAll * (0.12 + 0.27 * float(i) + 0.12 * rnd(i, 31)), len = 60.0 + 80.0 * rnd(i, 32), go = uMove > 0.5 ? T * (900.0 + 1500.0 * rnd(i, 33)) : 0.0, w = 1.9 * (uMove > 0.5 ? 1.0 - ease(60.0, 86.0 + 20.0 * rnd(i, 34), A) : 1.0 - ease(48.0, 62.0, A)), s = (p.x - x0 - go) / (len * (1.0 + 4.0 * T)), f = edge(w * leaf(s) - abs(y - up * H * (1.2 + 0.25 * rnd(i, 35)))) * step(0.15, w); c = mix(c, cCyan, f * (1.0 - cover)); cover = max(cover, f); }
-    /* Pulse leaves three glints on the line */
-    if (uMove < 0.5 && A > 74.0) for (int i = 0; i < 3; i++) { float t0 = 72.0 + 11.0 * float(i), t1 = 122.0 + 14.0 * float(i), s = ease(t0, t0 + 6.0, A) * (1.0 - ease(t0 + 8.0, t1, A)), gx = abs(p.x - uAll * (0.2 + 0.29 * float(i) + 0.08 * rnd(i, 41))), g = min(1.0 - pow(gx / (44.0 * s + 0.01), 0.7) - pow(abs(y) / (13.0 * s + 0.01), 0.7), 1.0); if (s > 0.05) { float f = edge(g * 14.0 * s); c = mix(c, mix(cCyan, cWhite, edge((g - 0.22) * 14.0 * s)), f); cover = max(cover, f); } }
+    for (int i = 0; i < 3; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, x0 = uAll * (0.12 + 0.27 * float(i) + 0.12 * rnd(i, 31)), len = 60.0 + 80.0 * rnd(i, 32), go = T * (900.0 + 1500.0 * rnd(i, 33)), w = 1.9 * (1.0 - ease(60.0, 86.0 + 20.0 * rnd(i, 34), A)), s = (p.x - x0 - go) / (len * (1.0 + 4.0 * T)), f = edge(w * leaf(s) - abs(y - up * H * (1.2 + 0.25 * rnd(i, 35)))) * step(0.15, w); c = mix(c, cCyan, f * (1.0 - cover)); cover = max(cover, f); }
     c = mix(cInk, c, cover / max(1e-3, max(cover, line))); cover = max(cover, line * 0.7); float root = clamp((x + 1.0) / px, 0.0, 1.0); cover *= root;
   } else { /* ---------- at the muzzle: the basic attack's wedge and two accents, bigger, and a ring of pressure in pieces. Gone by 60 ms */
     x /= uBig; y /= uBig; px /= uBig; float k = clamp(A / 56.0, 0.0, 1.0), keep = 1.0 - k * k, d = -99.0, hotter = -99.0; vec2 q = vec2(x + 4.0, y);
@@ -111,7 +101,7 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
   float ball = (4.0 + 13.0 * uK) * (1.0 + 0.08 * sin(uTime * 60.0)) - length(vec2((vP.x - uMid) * 0.9, vP.y)), b = clamp(ball / px + 0.5, 0.0, 1.0); c = mix(c, mix(cCyan, cWhite, clamp((ball - 2.0) / px, 0.0, 1.0)), b); cover = max(cover, b);
   gl_FragColor = vec4(c * cover, cover); }`;
 const zeros = s => Object.fromEntries(s.split(' ').map(k => [k, 0]));
-const art = { paint: PAINT, inks: INKS, pics: { uInk: 'vfx/ink.png' }, nums: { ...zeros('uAge uMove uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'), uTilt: .4, uBig: 1 } };
+const art = { paint: PAINT, inks: INKS, pics: { uInk: 'vfx/ink.png' }, nums: { ...zeros('uAge uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'), uTilt: .4, uBig: 1 } };
 const hit = { paint: HITPAINT, inks: INKS, nums: zeros('uAge uSeed uR uSize uFlash uBurst uRest uShowFlash uShowExit uShowShards uShowRest') }, gather = { paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
 (window.DRAWINGS ||= []).push(art, hit, gather); // made ready while the page loads
-return { LIFE, PACE, HITLIFE, TIME, HITTIME, MOVES: { pulse: 0, breakup: 1, hybrid: 2 }, build, light, art, hit, buildHit, HB, HF, gather, buildGather }; })();
+return { LIFE, PACE, HITLIFE, TIME, HITTIME, SEEN, build, light, art, hit, buildHit, HB, HF, gather, buildGather }; })();

@@ -4,7 +4,7 @@
 (window.Effects ||= {}).servo = env => {
 const { R, faceOf, RAD, state, unitOf, VX, pen, chest, PITCH } = env;
 
-const SV = window.ServoRig, SA = window.ServoAnim, svLens = {}, svHead = () => ServoLook.get('head') === 'old' ? 'old' : 'new', svBody = () => ServoMetal.body(R, SV, svHead()), /* in the material, palette and head that are picked: servo-metal.js */ svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0) + ServoMetal.key(); return svLens[k] || (svLens[k] = R.model(ServoMetal.glass(SV.lenses(n, eye, sel, st, spec)))); };
+const SV = window.ServoRig, SA = window.ServoAnim, svLens = {}, svBody = () => ServoMetal.body(R, SV), svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0); return svLens[k] || (svLens[k] = R.model(ServoMetal.glass(SV.lenses(n, eye, sel, st, spec)))); };
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 const aimAt = t => { const [x, y] = env.POS ? env.POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
 /* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while.
@@ -12,6 +12,7 @@ const aimAt = t => { const [x, y] = env.POS ? env.POS(t) : [t.x, t.y]; return [x
 function svTake(sa, t) { if (t !== sa.tgt) { if (sa.tgt) sa.prev = sa.tgt; sa.tgt = t; sa.lockT = env.NOW; } sa.tgtT = env.NOW; }
 function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k === 'amove') && o.t, live = t => t && !t.dead && !t.gone && env.UNITS.has(t.id);
   if (live(ot)) { svTake(sa, ot); return ot; }
+  if (u.lkG > 0 && live(u.lk)) { svTake(sa, u.lk); return u.lk; } // the rules say he is locked onto them: his head stays there while he drives
   if (live(sa.tgt) && env.NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
   if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = env.NOW; } sa.tgt = null; return null; }
 function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
@@ -21,8 +22,7 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
   else { const sa = s.sa || (s.sa = SA.make(u.id)), t = svTarget(u, sa);
     const every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
     act = svDraws(u, s, x, y) || svSwings(u, s);
-    const st = ServoRay.STUDY.on && u.key === 'servo' && u.id === ServoRay.STUDY.id ? studyOf(u, x, y) : null; s.study = st;
-    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: st ? st.aim : t ? aimAt(t) : null, lit, every, sen: st ? 1 : u.sen || 0, t: env.NOW }, dt);
+    const o = SA.step(sa, { act, x, y, z, face: s.face, tgt: t ? aimAt(t) : null, ext: t ? Cast.stretch(u, t) : 0, lit, every, sen: u.sen || 0, t: env.NOW }, dt);
     face = o.hd; pose = o.bones; r = o.rig; dbg = o.dbg; }
   r = SA.leant(r, x, y, z, scale, look.squash, look.lean); const body = { ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose }; items.push(body); s.own = { body, ring: r.ring, dir: r.dir }; VX.by(s.own); // everything he makes from here to the end of stub is his: only his own metal hides it (Strips.SOLID)
   s.rig = r; r.hull = [x, y, face]; r.lit = lit; r.next = (u.emA || 0) % Math.max(1, lit); r.fired = s.sa && s.sa.fired || null; // for effects: where each lens is and where it points, and the last shot's lens before the kick
@@ -31,7 +31,6 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
   svSmear(s, r, act); svLive(s, r, act, L);
   if (s.sa && SA.ANIM.on && !u.servoPose) svRBody(u, s, r, act, L, items, dt);
-  if (s.study) svStudy(u, s, r, x, y);
   if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   VX.by(null);
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: scale * (r.grow || 1), squash: look.squash, lean: look.lean, pose: {} });
@@ -42,7 +41,7 @@ function svFire(u, e) { svLog('fire', e.ap, e.mode, e.emp ? 1 : 0); const s = st
   const qPend = f => { const L = n && R0 ? R0.ap.slice(0, n).map(a => [a.x, a.y, a.z]) : f ? [[f.x, f.y, f.z]] : [], C = R0 ? R0.ring.slice() : f ? [f.x, f.y, f.z] : [e.x, e.y, 112];
     svPendQ.push({ by: u.id, t: env.NOW, L, C, n, spawn: { x: e.x, y: e.y } }); if (s.pv) s.pv.qf = { t: env.NOW, n }; s.qMuz = { t: env.NOW, n }; svLog('qfire', n); };
   if (!s.sa || !SA.ANIM.on || u.servoPose) { if (qShot) qPend(null); if (normal) { s.fire = { i: e.ap || 0, t: env.NOW }; svPend.push({ by: u.id, tid, t: env.NOW, f: null, spawn: { x: e.x, y: e.y } }); } return; }
-  const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser', gain: Vfx.SV.R.recoil * (e.emp ? 1.25 : Vfx.SV.R.variant === 'B' && !svMoving(u) ? .75 : 1.35) }, env.NOW); if (!f) return;
+  const t = unitOf(e.t); if (t) svTake(s.sa, t); const f = SA.fire(s.sa, { ...e, laser: e.mode === 'laser', gain: e.emp ? 1.25 : 1.35 }, env.NOW); if (!f) return;
   if (qShot) qPend(f);
   if (normal) { s.fire = { i: f.i, t: env.NOW }; svPend.push({ by: u.id, tid, t: env.NOW, f: { x: f.x, y: f.y, z: f.z }, spawn: { x: e.x, y: e.y } }); } // this shot's own lens, before the kick
   if (e.mode === 'laser') svRShot(u, s, e, t); }
@@ -59,49 +58,26 @@ const svFront = z => { const g = svStrip(z); return Math.min(g.len, g.stop, svAg
 /* the strip his laser is drawing right now, or nothing */
 function svLasing(u) { if (env.ZONES) for (const z of env.ZONES) if (z.k === 'servotar' && !z.done && svOwn(z, u)) { const g = svStrip(z); if (svAge(z) * z.v < Math.min(g.len, g.stop)) return z; } return null; }
 function svTar(z) { const f = svTarOf(); if (!f) return; const g = svStrip(z), a = svAge(z), c = g.fall;
-  f.strip({ x: z.fx, y: z.fy, dx: g.dx, dy: g.dy, len: g.len, wide: z.half * 2, age: a, seed: g.seed, speed: z.v, left: Math.max(0, z.d - a), stop: g.stop, cut: svCut() ? 1 : 0, ...(c ? { cx: c.x, cy: c.y, ca: a - c.t } : null) }); }
+  f.strip({ x: z.fx, y: z.fy, dx: g.dx, dy: g.dy, len: g.len, wide: z.half * 2, age: a, seed: g.seed, speed: z.v, left: Math.max(0, z.d - a), stop: g.stop, ...(c ? { cx: c.x, cy: c.y, ca: a - c.t } : null) }); }
 /* what he is doing with the arm, for ServoAnim.step: c, where the laser meets the street. While it winds up that is where it will touch down */
 function svDraws(u, s, x, y) { const up = u.wUp, z = up ? null : svLasing(u), on = !!(up || z); if (on && !s.wOn) s.wId = (s.wId || 0) + 1;
-  if (s.wOn && !on && s.wZ) { if (s.sa) SA.release(s.sa, env.NOW); svGlows.push({ t: env.NOW, life: Vfx.SV.W.after + .12, x: s.wC[0], y: s.wC[1], z: 40, r: svCut() ? 220 : 300, c: '#ff6a1c', p: svCut() ? 1 : 1.6 }); svLog('wend'); } // it shuts off at once: a kick, and the last of its light
+  if (s.wOn && !on && s.wZ) { if (s.sa) SA.release(s.sa, env.NOW); svGlows.push({ t: env.NOW, life: Vfx.SV.W.after + .12, x: s.wC[0], y: s.wC[1], z: 40, r: 300, c: '#ff6a1c', p: 1.6 }); svLog('wend'); } // it shuts off at once: a kick, and the last of its light
   s.wOn = on; s.wZ = z; if (!on) return null; const id = 'w' + s.wId;
   if (up) { const dx = up.x - x, dy = up.y - y, h = Math.hypot(dx, dy) || 1, near = Cast.LIST.servo.look.near; const f = 1 / Math.max(.1, up.d), A = SA.ANIM; return { k: 'w', id, hz: { yaw: 1.15 * f, sh: A.wSh * f, el: A.wEl * f, wr: 1.5 * f, up: f, fo: f }, out: { yaw: 3.4, sh: 3, el: 3.6, wr: 4.2, up: 4, fo: 4 }, c: s.wC = [x + dx / h * near, y + dy / h * near, 0], fire: 0, t: 0, up: Math.min(1, (up.t + (env.AL || 0) * TICK) / up.d) }; }
   const g = svStrip(z), f = svFront(z); return { k: 'w', id, hz: 1.15 / .15, c: s.wC = [z.fx + g.dx * f, z.fy + g.dy * f, 0], fire: 1, t: svAge(z), up: 1, z }; }
 /* the lenses charge one after the other, then all burn */
-const svCut = () => ServoLook.get('laser') !== 'old'; // the cutting laser, or the beam before it
 const svWLens = (L, act) => { const k = act.up; L.sel = -1; L.spec = [0, 1, 2, 3, 4, 5].map(i => act.fire || k > .85 ? 'w3' : k > .3 + i * .08 ? 'w2' : 'w1'); };
 /* under a house, or outside the map */
 const svBuried = (x, y) => { const n = env.NAV; if (!n) return false; const i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H || !(n.clr[j * n.W + i] > 0); };
 /* the laser itself, from the lenses to the street */
 function svLaser(u, s, r, act, dt) { const M = r.ring, d = r.dir, C = act.c, see = svSee(d);
-  if (!act.fire) { const k = act.up * act.up, n = svCut(); VX.servo('halo', { x: M[0] + d[0] * 5, y: M[1] + d[1] * 5, z: M[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], bright: k * (.4 + .6 * see) * (n ? .3 : 1), k: k * k * (n ? .07 : .35), pal: 'w' });
-    if (n) svMouth(M, d, .35 * k); else env.light({ x: M[0], y: M[1], z: M[2], r: 210, color: '#ff9a3c', power: 1.7 * k }); return; }
+  if (!act.fire) { const k = act.up * act.up; VX.servo('halo', { x: M[0] + d[0] * 5, y: M[1] + d[1] * 5, z: M[2] + d[2] * 5, dx: d[0], dy: d[1], dz: d[2], bright: k * (.4 + .6 * see), k: k * k * .35, pal: 'w' });
+    env.light({ x: M[0], y: M[1], z: M[2], r: 210, color: '#ff9a3c', power: 1.7 * k }); return; }
   /* it goes through houses: seen up to the wall it burns into, and again on the street behind it */
   let E = [C[0], C[1], C[2] + 4], wall = false; const inside = svBuried(C[0], C[1]); for (let i = 1; i < 40; i++) { const k = i / 40, x = M[0] + (C[0] - M[0]) * k, y = M[1] + (C[1] - M[1]) * k; if (svBuried(x, y)) { E = [x, y, M[2] + (4 - M[2]) * k]; wall = true; break; } }
-  (svCut() ? svCutLaser : svHotLaser)(u, s, r, act, dt, E, wall, inside); }
-/* its light on his own metal: in front of the lenses and short, so only what is near them turns warm and the housing keeps its colours */
-const svMouth = (M, d, p) => env.light({ x: M[0] + d[0] * 30, y: M[1] + d[1] * 30, z: M[2] + d[2] * 30, r: 115, color: '#ff8f38', power: .8 * p * Vfx.SV.W.power });
-/* the cutting laser (fx/servo-heat.js): a filament, its glow in the mouth, the point where it bites, and the light of that on the street. What it throws up is svSparks, the hot seam is the tar's */
-function svCutLaser(u, s, r, act, dt, E, wall, inside) { const X = Vfx.SV.W, H = window.ServoHeat, M = r.ring, d = r.dir, C = act.c, g = svStrip(act.z), t = act.t, D = [E[0] - M[0], E[1] - M[1], E[2] - M[2]], L = Math.hypot(...D) || 1, ig = Math.max(0, 1 - t / X.igniteT), P = X.power, fl = .94 + .06 * Math.sin(t * 131), nums = { uT: t, uSeed: 1 + g.seed % 40, uStart: ig, uPower: P };
-  VX.drawing(H.cut, M, M.map((v, i) => v + D[i] / L * H.LONG), 'n', H.cutSheet, { ...nums, uL: L }, .22);
-  const spot = (x, y, z) => { svBy(s); /* it lies on the street: only what of him really stands in front of it hides it */ VX.drawing(H.spot, [x - g.dx * H.HALF, y - g.dy * H.HALF, z], [x + g.dx * H.HALF, y + g.dy * H.HALF, z], 's', H.spotSheet, nums, .22); VX.by(s.own); };
-  svMouth(M, d, fl); if (wall || inside) { spot(E[0], E[1], E[2]); env.light({ x: E[0], y: E[1], z: E[2], r: 180, color: '#ff7a20', power: .5 * P }); } if (inside) return; spot(C[0], C[1], 7);
-  s.wVa = (s.wVa || 0) + dt * X.vapour; while (s.wVa >= 1) { s.wVa--; const h = k => svH(g.seed * 53 + Math.floor(t * 60) * 7 + k) - .5; env.puff(env.SMOKE, C[0] - g.dx * 40 + h(1) * 50, C[1] - g.dy * 40 + h(2) * 50, 14, { vx: h(3) * 40, vy: h(4) * 40, vz: 90 + h(5) * 40, a: .3, b: 1, life: .5 }); }
-  const [lr, lp] = X.cutLight; env.light({ x: C[0], y: C[1], z: 40, r: lr * (1 + .25 * ig), color: '#ff9c34', power: lp * fl * (1 + .5 * ig) * P }); }
-/* molten sparks and hot fragments. Every one is worked out from the cast alone: when the laser passed, its own dice, and how long ago. So nothing is kept, everybody sees the same ones, and pause, slow motion and going back in time just work.
-   One loose fan, up and the way it cuts, nearly as fast as the laser runs: thrown back they would be left behind in a single picture and belong to nothing. They fall, some bounce once, and cool from white to orange to dull red to dark. Real triangles in the scene: people stand in front of them */
-function svSparks(z) { const X = Vfx.SV.W, g = svStrip(z), age = svAge(z), far = Math.min(g.len, g.stop), end = far / z.v; if (age > end + .8) return; const N = Math.floor(end * X.sparkN), V = [0, -Math.cos(PITCH), Math.sin(PITCH)];
-  for (let i = -7; i < N + 5; i++) { const t0 = i < 0 ? 0 : i < N ? i / X.sparkN : end, a = age - t0; if (a <= 0 || i >= N && age < end) continue; const h = k => svH(g.seed * 7907 + (i + 9) * 131 + k), gob = h(0) < .24, life = gob ? .26 + .22 * h(1) : .13 + .22 * h(1); if (a >= life) continue;
-    const x0 = z.fx + g.dx * t0 * z.v, y0 = z.fy + g.dy * t0 * z.v; if (svBuried(x0, y0)) continue;
-    const side = h(2) < .5 ? -1 : 1, w = h(3), turn = side * (w < .85 ? .6 * w / .85 : .6 + (w - .85) * 3), v = (gob ? 260 + 420 * h(4) : 750 + 1050 * h(4)) * (i >= N ? .6 : 1), up = gob ? 240 + 280 * h(5) : 330 + 720 * h(5), c = Math.cos(turn), n = Math.sin(turn), dx = (g.dx * c - g.dy * n) * v, dy = (g.dy * c + g.dx * n) * v, G = 1650, slow = gob ? 1.5 : 4.5; // the air holds the small ones back: they leap out and hang
-    const go = q => (1 - Math.exp(-slow * q)) / slow, high = q => 7 + up * go(q) - G * q * q / 2; let land = life; if (high(life) < 3) { let lo = 0, hi = life; for (let j = 0; j < 9; j++) { const m = (lo + hi) / 2; if (high(m) > 3) lo = m; else hi = m; } land = lo; } const hop = h(6) < .5 ? .36 * Math.max(0, G * land - up * Math.exp(-slow * land)) : 0;
-    const at = q => { if (q <= land) return [x0 + dx * go(q), y0 + dy * go(q), high(q)]; const b = Math.min(q - land, 2 * hop / G), f = go(land) + b * .5 * Math.exp(-slow * land); return [x0 + dx * f, y0 + dy * f, 3 + hop * b - G * b * b / 2]; };
-    const k = a / life, A = at(Math.max(0, a - (gob ? .014 : .028))), B = at(a), size = (gob ? 4.5 + 5 * h(7) : 2.6 + 2.2 * h(7)) * Math.min(1, (1 - k) * 3), D = v3n(B[0] - A[0], B[1] - A[1], B[2] - A[2]) || [g.dx, g.dy, 0], S = v3n(D[1] * V[2] - D[2] * V[1], D[2] * V[0] - D[0] * V[2], D[0] * V[1] - D[1] * V[0]) || [1, 0, 0]; if (size < .4) continue;
-    if (gob) for (let j = 0; j < 3; j++) { A[j] -= D[j] * size * .8; B[j] += D[j] * size * .5; }
-    const M = [0, 1, 2].map(j => A[j] + (B[j] - A[j]) * (gob ? .55 : .75)), P = M.map((q, j) => q + S[j] * size * .5), Q = M.map((q, j) => q - S[j] * size * .5), T = (k ** 1.5 + (gob ? .12 : 0)) / Math.max(.3, X.power); svTriOn = true;
-    svTris.tri(A, P, Q, svHeat(T + (gob ? .3 : .14))); svTris.tri(B, P, Q, svHeat(T));
-    if (!gob && k < .5) VX.servo('shard', { pal: 'w', x: M[0], y: M[1], z: M[2], dx: D[0], dy: D[1], dz: D[2], k: 0, len: Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) * 1.15, wide: size * 1.5, bright: 1.5 * (1 - 2 * k) * X.power }); } } // the hottest ones also shine
-/* the look before (ServoLook 'laser' old): the beam, the spot where it bites, what flies out of it, and its light on him and on the street */
-function svHotLaser(u, s, r, act, dt, E, wall, inside) { const X = Vfx.SV.W, H = window.ServoHeat, M = r.ring, d = r.dir, C = act.c, g = svStrip(act.z), t = act.t, D = [E[0] - M[0], E[1] - M[1], E[2] - M[2]], L = Math.hypot(...D) || 1, ig = Math.max(0, 1 - t / X.igniteT), P = X.power, fl = .9 + .1 * Math.sin(t * 147), seed = 1 + s.wId % 40;
+  svBurn(u, s, r, act, dt, E, wall, inside); }
+/* the beam, the spot where it bites, what flies out of it, and its light on him and on the street (fx/servo-heat.js) */
+function svBurn(u, s, r, act, dt, E, wall, inside) { const X = Vfx.SV.W, H = window.ServoHeat, M = r.ring, d = r.dir, C = act.c, g = svStrip(act.z), t = act.t, D = [E[0] - M[0], E[1] - M[1], E[2] - M[2]], L = Math.hypot(...D) || 1, ig = Math.max(0, 1 - t / X.igniteT), P = X.power, fl = .9 + .1 * Math.sin(t * 147), seed = 1 + s.wId % 40;
   VX.drawing(H.beam, M, M.map((v, i) => v + D[i] / L * H.LONG), 'b', H.beamSheet, { uT: t, uL: L, uSeed: seed, uStart: ig, uPower: P }, .8);
   const bite = (x, y, z) => { svBy(s); VX.drawing(H.bite, [x - g.dx * H.HALF, y - g.dy * H.HALF, z], [x + g.dx * H.HALF, y + g.dy * H.HALF, z], 'c', H.biteSheet, { uT: t, uSeed: seed, uStart: ig, uPower: P }, .8); VX.by(s.own); };
   if (wall || inside) { bite(E[0], E[1], E[2]); env.light({ x: E[0], y: E[1], z: E[2], r: 260, color: '#ff8a2c', power: 1.8 * P }); } if (!inside) bite(C[0], C[1], 12);
@@ -118,7 +94,7 @@ function svW(u, name, e) { const s = state(u); svLog(name); if (name === 'servoe
 /* what has left him still goes behind his own metal, see VX.by: s is his state. Impacts too: one behind his head would look like a flash on it. Only E's belongs to nobody, his head is what hits there */
 const svBy = s => VX.by(s && s.own, { reach: 30 }), svStateOf = id => { const u = unitOf(id); return u && u.key ? state(u) : null; };
 /* sparks in the air and lights going out, every picture */
-function svWAfter() { const dt = env.FDT || 0; if (env.ZONES && svCut()) for (const z of env.ZONES) if (z.k === 'servotar' && !z.done) { svBy(svStateOf(z.own)); svSparks(z); } for (let i = svBits.length - 1; i >= 0; i--) { const q = svBits[i]; q.t += dt; if (q.t >= q.life) { svBits[i] = svBits[svBits.length - 1]; svBits.pop(); continue; } q.vz -= 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < 6) { q.z = 6; q.vz *= -.35; } const k = q.t / q.life;
+function svWAfter() { const dt = env.FDT || 0; for (let i = svBits.length - 1; i >= 0; i--) { const q = svBits[i]; q.t += dt; if (q.t >= q.life) { svBits[i] = svBits[svBits.length - 1]; svBits.pop(); continue; } q.vz -= 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < 6) { q.z = 6; q.vz *= -.35; } const k = q.t / q.life;
     svBy(q.s0); VX.servo('shard', { pal: q.pal, x: q.x, y: q.y, z: q.z, dx: q.vx, dy: q.vy, dz: q.vz, k: k * .8, len: Vfx.SV.W.sparkLen * q.s * (1 - .5 * k), wide: 5 * q.s * (1 - k), bright: 1.3 }); }
   for (let i = svGlows.length - 1; i >= 0; i--) { const q = svGlows[i], k = (env.NOW - q.t) / q.life; if (k >= 1) { svGlows.splice(i, 1); continue; } env.light({ x: q.x, y: q.y, z: q.z, r: q.r, color: q.c, power: q.p * (1 - k) * (1 - k) }); } }
 /* ---------- E, the paddle. The swing runs on one clock from the moment the key counts: wind up, then the swing, both as long as the rules say. The turn is the rules' own (Cast.swing) ---------- */
@@ -128,7 +104,6 @@ function svSwings(u, s) { const U = u.eUp, S = u.sweep, on = U || S, K = u.def.k
 /* what is drawn as loose flat triangles, all in one go: the smear behind the head and the pieces that fly off */
 const svTris = R.shards(900), svChunks = []; let svTriOn = false;
 const svCol = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), SMEAR = ['#fff6dc', '#ffc65c', '#c9822a'].map(svCol), IRON = ['#e9a83c', '#efe2c6', '#47484f', '#2a2b31', '#fff6dc'].map(svCol);
-const HEATS = ['#fff8e4', '#ffd98a', '#ff9a26', '#e24a08', '#7a1c06', '#1c0c09'].map(svCol), svHeat = k => { const x = Math.max(0, Math.min(.999, k)) * (HEATS.length - 1), i = Math.floor(x), f = x - i; return HEATS[i].map((v, j) => v + (HEATS[i + 1][j] - v) * f); };
 /* you must see when the head can hurt. While he winds up the lenses go dark and the head is drawn in. The moment it goes live it glows warm, only as much as leaves the metal its colours, for exactly as long as the rules can hit with it. Then it is dead: dark, slack, and coming back */
 function svLive(s, r, act, L) { const e = act && act.k === 'e' ? act : null, all = v => { L.sel = -1; L.spec = [v, v, v, v, v, v]; }; if (e && e.t < e.W) { s.eOn = 0; return all(e.t < .04 ? 'dim' : 'off'); }
   if (!e || e.t >= e.W + e.A) { if (s.eOn) { s.eOn = 0; s.eOff = env.NOW; } if (s.eOff != null && env.NOW - s.eOff < .16) all(env.NOW - s.eOff < .05 ? 'mid' : 'off'); return; }
@@ -159,73 +134,51 @@ function svPieces() { const dt = env.FDT || 0; for (const q of env.fly(svChunks,
   for (let i = svChunks.length - 1; i >= 0; i--) if (svChunks[i].t >= svChunks[i].life) { svChunks[i] = svChunks[svChunks.length - 1]; svChunks.pop(); } }
 /* one draw for all of them, and none when there is nothing */
 function svTrisTo(items) { svPieces(); svTris.end(); if (svTriOn) items.push({ model: svTris.model }); svTriOn = false; svTris.begin(); }
-/* ---------- R, Convergence. The rules say when a laser leaves, along which line, how far and how wide it hits. Three looks for the same shot (Vfx.SV.R.variant), two palettes. Nothing here decides anything ----------
+/* ---------- R, Convergence. The rules say when a laser leaves, along which line, how far and how wide it hits. Nothing here decides anything ----------
    A shot's line is fixed when it leaves. It starts at the muzzle, which is above and in front of the rules' line, and goes straight to that line's end, lower and lower, through the target's body.
    Close up he looks down steeply: then it goes into the target first and on from there, low over the street, so it still covers everyone the rules hit */
-const svRs = [], svInner = {}, RV = () => Vfx.SV.R, RP = () => RV()[RV().pal] || RV().cyan;
-const svInnerOf = lv => { const X = RV(), k = X.pal + lv + svHead(); return svInner[k] || (svInner[k] = R.model(SV.inner(RP().inner[lv], RP().inner[Math.min(2, lv + 1)], svHead()))); };
-function svRShot(u, s, e, t) { const X = RV(), r = s.rig; if (!r || !r.ring) return; const M = r.ring.map((v, i) => v + r.dir[i] * 4), [tx, ty] = t && env.POS ? env.POS(t) : [u.x + e.dx * e.r, u.y + e.dy * e.r], z = (t && t.kind ? chest(t) : 90) * .7;
-  const E = [e.x + e.dx * e.n, e.y + e.dy * e.n], hd = Math.hypot(tx - M[0], ty - M[1]), ahead = (tx - M[0]) * e.dx + (ty - M[1]) * e.dy, rest = Math.hypot(E[0] - M[0], E[1] - M[1]), f = Math.max(.02, ahead / rest), steep = ahead < 70 || (M[2] - z) / Math.max(1, hd) > (svMoving(u) ? .85 : .42);
+const svRs = [], svInner = {}, RP = () => Vfx.SV.R;
+const svInnerOf = lv => svInner[lv] || (svInner[lv] = R.model(SV.inner(RP().inner[lv], RP().inner[Math.min(2, lv + 1)])));
+function svRShot(u, s, e, t) { const r = s.rig; if (!r || !r.ring) return; const M = r.ring.map((v, i) => v + r.dir[i] * 4), [tx, ty] = t && env.POS ? env.POS(t) : [u.x + e.dx * e.r, u.y + e.dy * e.r], z = (t && t.kind ? chest(t) : 90) * .7;
+  const E = [e.x + e.dx * e.n, e.y + e.dy * e.n], hd = Math.hypot(tx - M[0], ty - M[1]), ahead = (tx - M[0]) * e.dx + (ty - M[1]) * e.dy, rest = Math.hypot(E[0] - M[0], E[1] - M[1]), f = Math.max(.02, ahead / rest), steep = ahead < 70 || (M[2] - z) / Math.max(1, hd) > .85;
   const T = steep ? [tx, ty, z] : null, end = steep ? [E[0], E[1], 34] : [E[0], E[1], Math.max(24, M[2] + (z - M[2]) / f)]; // straight: aimed so that it passes through the target's body on its way
-  const q = { t: env.NOW, id: u.id, s, M, d: r.dir.slice(), T, E: end, P: [tx, ty, z], emp: !!e.emp, n: Math.min(6, e.used || 0), v: svMoving(u) ? 'S' : e.emp ? 'A' : X.variant === 'B' ? 'B' : 'A', k: 0, O: [], seed: (svH(u.id * 31 + Math.round(env.NOW * 997)) * 40) }; svRs.push(q); s.rShot = q; s.rIg = 0; svLog('rshot', q.v, q.emp ? q.n : -1);
-  if (q.v === 'S') { if (!q.T && Math.abs((tx - M[0]) * (E[1] - M[1]) - (ty - M[1]) * (E[0] - M[0])) / rest > e.wide + 20) q.T = [tx, ty, z]; /* the head is still turning: into the target first, then along the rules' line */ q.seed = 1 + (s.rNth = (s.rNth || 0) + 1) % 60; q.half = e.wide; q.hits = []; svLast = q; /* half the width that hurts, as the rules sent it */ if (u.id === ServoRay.STUDY.id) ServoRay.STUDY.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide }; }
-  if (q.v === 'S') { if (q.emp && s.sa) SA.bump(s.sa, -e.dx, -e.dy, 2.4); return svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1); }
-  const rr = ((t && t.r) || 30) * .5, d = v3n(e.dx, e.dy, (z - M[2]) / Math.max(60, hd) * .5) || [e.dx, e.dy, 0]; svHits.push({ s0: state(u), P: [tx - e.dx * rr, ty - e.dy * rr, z], d, t: env.NOW, sc: q.emp ? 1.9 : q.v === 'B' ? 1.3 : 1.7, T: q.emp ? .24 : .17, sh: svFrags(q.emp ? 8 : 5, q.emp ? 1.7 : 1.15), pal: 'r' }); }
+  const q = { t: env.NOW, id: u.id, s, M, d: r.dir.slice(), T, E: end, P: [tx, ty, z], emp: !!e.emp, n: Math.min(6, e.used || 0), seed: 1 + (s.rNth = (s.rNth || 0) + 1) % 60, half: e.wide /* half the width that hurts, as the rules sent it */, hits: [] }; svRs.push(q); s.rShot = q; s.rIg = 0; svLog('rshot', 'S', q.emp ? q.n : -1);
+  if (!q.T && Math.abs((tx - M[0]) * (E[1] - M[1]) - (ty - M[1]) * (E[0] - M[0])) / rest > e.wide + 20) q.T = [tx, ty, z]; /* the head is still turning: into the target first, then along the rules' line */ svLast = q; if (u.id === ServoShot.SEEN.id) ServoShot.SEEN.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide };
+  if (q.emp && s.sa) SA.bump(s.sa, -e.dx, -e.dy, 2.4); svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1); }
 /* somebody else on the line (servopierce): the rules hit them, a smaller impact where they stand */
-function svRPierce(u, e) { const t = unitOf(e.t), [x, y] = t && env.POS ? env.POS(t) : [e.x, e.y], q0 = state(u).rShot; if (q0 && q0.v === 'S') return svStruck(q0, e.t, t, x, y, e.dx, e.dy, .8); const rr = ((t && t.r) || 30) * .5; svHits.push({ s0: state(u), P: [x - e.dx * rr, y - e.dy * rr, (t && t.kind ? chest(t) : 80) * .6], d: [e.dx, e.dy, 0], t: env.NOW, sc: e.emp ? 1.5 : 1.05, T: .15, sh: svFrags(e.emp ? 4 : 2, 1), pal: 'r' }); }
-/* one straight piece of light. half: half its width */
-function svLance(A, B, half, fade, o) { const X = RV(), dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz); if (L < 4 || half < .3) return; VX.servo('lance', { pal: 'r', x: A[0] + dx / 2, y: A[1] + dy / 2, z: A[2] + dz / 2, dx, dy, dz, len: L, wide: half * 5.2, k: fade, glow: X.glow, half, stray: half, ...o }); }
-/* the width of the whole face firing: all of it for a moment, then very quickly a thread, then only glow */
-function svWidth(a, X, slow) { const l = X.last * slow, f = X.full * l, t = X.thin * l, g = X.gone * l; if (a < f) return [1, 0]; if (a < t) { const k = 1 - (a - f) / (t - f); return [.1 + .9 * k * k * k, .15 * (1 - k)]; } if (a < g) { const k = (a - t) / (g - t); return [.1 * (1 - .6 * k), .15 + .85 * k]; } return null; }
-function svRAfter() { const X = RV(), C = RP(); if (Timeline.hold != null && svLast && !svRs.includes(svLast)) svRs.push(svLast); for (let i = svRs.length - 1; i >= 0; i--) { const q = svRs[i], a = env.NOW - q.t, last = q.s.rShot === q; let live = false, lit = 0; VX.by(q.s.own);
-    if (q.v === 'A') { const w = svWidth(a, X, q.emp ? 1.7 : 1), now = last && q.s.rig; if (now && now.ring) for (let j = 0; j < 3; j++) { q.M[j] = now.ring[j] + now.dir[j] * 4; q.d[j] = now.dir[j]; } /* the muzzle jumps back from its own shot: the light stays in it. Where it goes does not change */ if (w) { live = true; lit = (1 - w[1]) * (.35 + .65 * w[0]); const h = X.beam / 2 * w[0] * (q.emp ? 1.4 : 1), o = { time: a, seed: q.n, bright: 1 };
-        if (q.T) { svLance(q.M, q.T, h, w[1], o); svLance(q.T, q.E, h * .8, w[1], o); } else svLance(q.M, q.E, h, w[1], o);
-        const m = Math.max(0, 1 - a / (.075 * X.last * (q.emp ? 1.6 : 1))), size = X.beam * (q.emp ? 1.5 : 1.15); if (m > 0) VX.servo('contact', { pal: 'r', x: q.M[0] + q.d[0] * 8, y: q.M[1] + q.d[1] * 8, z: q.M[2] + q.d[2] * 8, len: size * 2, wide: size * 2, size, seed: q.seed, time: a, bright: m * (q.emp ? .45 : .6) * X.glow }); } }
-    else if (q.v === 'S') live = svShot(q, a, last || q === svLast && Timeline.hold != null);
-    else { const one = Math.max(.004, X.barrage / 6), stay = .034 * X.last, A = q.s.rig; while (q.k < 6 && a >= q.k * one) { const L = A && A.ap && A.ap[q.k]; q.O.push(L ? [L.x, L.y, L.z, L.dir[0], L.dir[1], L.dir[2], [(L.x - A.ring[0]) * .75, (L.y - A.ring[1]) * .75, (L.z - A.ring[2]) * .75]] : [...q.M, ...q.d, [0, 0, 0]]); if (q.k && q.s.sa) SA.jolt(q.s.sa, env.NOW, X.recoil); svLog('pulse', q.k); q.k++; }
-      /* each its own line: from its lens to its own spot on the target, a little nearer to the others, and on beside them. So you see them go round */
-      for (let j = 0; j < q.k; j++) { const b = a - j * one, k = b / stay; if (k >= 1) continue; live = true; const O = q.O[j], off = O[6], h = X.beam * .17 * (1 - k * k), F = P => [P[0] + off[0], P[1] + off[1], P[2] + off[2]], o = { time: b, bright: 1.1 }, w = k * k * .8; lit = Math.max(lit, .6 * (1 - k));
-        if (q.T) { svLance(O, F(q.T), h, w, o); svLance(F(q.T), F(q.E), h * .8, w, o); } else svLance(O, F(q.E), h, w, o);
-        VX.servo('muzzle', { pal: 'r', x: O[0], y: O[1], z: O[2], dx: O[3], dy: O[4], dz: O[5], k, dot: 1, len: 96, wide: 46, bright: 1.3 }); }
-      if (q.k < 6) live = true; }
-    if (!live) { if (last) q.s.rShot = null; if (q !== svLast) q.s = null; svRs[i] = svRs[svRs.length - 1]; svRs.pop(); continue; }
-    if (lit > .02 && last) { const p = lit * X.light * (q.emp ? 1.6 : 1), H = q.P, far = [(H[0] + q.E[0]) / 2, (H[1] + q.E[1]) / 2]; q.s.rLit = p; env.light({ x: H[0], y: H[1], z: 70, r: q.emp ? 340 : 270, color: C.light, power: 1.25 * p }); env.light({ x: far[0], y: far[1], z: 60, r: 330, color: C.light, power: 1 * p }); } } }
+function svRPierce(u, e) { const t = unitOf(e.t), [x, y] = t && env.POS ? env.POS(t) : [e.x, e.y], q = state(u).rShot; if (q) svStruck(q, e.t, t, x, y, e.dx, e.dy, .8); }
+function svRAfter() { if (Timeline.hold != null && svLast && !svRs.includes(svLast)) svRs.push(svLast); for (let i = svRs.length - 1; i >= 0; i--) { const q = svRs[i], last = q.s.rShot === q; VX.by(q.s.own);
+    if (svShot(q, env.NOW - q.t, last || q === svLast && Timeline.hold != null)) continue; if (last) q.s.rShot = null; if (q !== svLast) q.s = null; svRs[i] = svRs[svRs.length - 1]; svRs.pop(); } }
 /* R's shots (fx/servo-shot.js). The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
    The first picture of a shot is always its strongest moment, however slowly the game runs */
-const svMoving = u => ServoRay.STUDY.on && u.id === ServoRay.STUDY.id ? '' : u.id === ServoRay.STUDY.id && ServoRay.STUDY.motion || 'hybrid';
 let svLast = null; // the last shot, so the Workshop can hold any moment of it
 /* somebody it went through, once each: the rules name everyone they hit, the target first */
 function svStruck(q, ref, t, x, y, dx, dy, big) { const id = ref && ref.id != null ? ref.id : ref; if (q.hits.some(h => h.id === id)) return; const r = (t && t.r) || 30; svLog('struck', id); q.hits.push({ id, P: [x, y, Math.min(70, (t && t.kind ? chest(t) : 80) * .62)], dx, dy, r: r * .8, size: (q.emp ? 1.55 : 1) * big, seed: q.seed + q.hits.length * 7.3 }); }
 /* every hit at its own age: the same clock as the shot, so the kick, the flash and the hit are one moment */
 function svHitDraw(q, a) { const H = ServoShot, C = RP(), slow = q.emp ? .8 : 1, T = a * slow; if (T >= H.HITLIFE) return false; const on = H.HITTIME.read(T);
   for (const h of q.hits) { const f = (n) => [h.P[0] + h.dx * n * h.size, h.P[1] + h.dy * n * h.size, h.P[2]]; VX.drawing(H.hit, f(-H.HB), f(H.HF), 'h', H.buildHit, { uAge: T, uSeed: h.seed, uR: h.r, uSize: h.size, ...on }, .5);
-    const k = Math.max(0, 1 - T / .075) ** 1.5; if (k > .02) env.light({ x: h.P[0] + h.dx * 34, y: h.P[1] + h.dy * 34, z: 62, r: 175 * h.size, color: C.light, power: 2.1 * k * RV().light }); }
+    const k = Math.max(0, 1 - T / .075) ** 1.5; if (k > .02) env.light({ x: h.P[0] + h.dx * 34, y: h.P[1] + h.dy * 34, z: 62, r: 175 * h.size, color: C.light, power: 2.1 * k }); }
   return true; }
-function svShot(q, a, last) { const S = ServoRay.STUDY, H = ServoShot, now = q.s && q.s.rig, C = RP(), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), pace = q.emp ? H.PACE : 1; if (!q.drawn) { q.drawn = 1; a = Math.min(a, .008); q.M0 = q.M.slice(); } if (Timeline.hold != null && q === svLast) a = Timeline.hold;
+function svShot(q, a, last) { const H = ServoShot, now = q.s && q.s.rig, C = RP(), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), pace = q.emp ? H.PACE : 1; if (!q.drawn) { q.drawn = 1; a = Math.min(a, .008); q.M0 = q.M.slice(); } if (Timeline.hold != null && q === svLast) a = Timeline.hold;
   svBy(q.s); const hits = svHitDraw(q, a); VX.by(q.s && q.s.own); a *= pace; if (!last || a >= H.LIFE) return hits;
   const M = now && now.ring ? now.ring.map((v, i) => v + now.dir[i] * 4) : q.M, legs = q.T ? [[q.M0, q.T], [q.T, q.E]] : [[q.M0, q.E]], all = legs.reduce((n, l) => n + len(...l), 0), k = ServoShot.light(a); let off = 0;
   legs.forEach(([A, B], i) => { const L = Math.round(len(A, B)), P = i ? A : M, big = Math.sqrt(Math.max(1, q.half / 15)), l = len(P, B), D = [0, 1, 2].map(j => (B[j] - P[j]) / l), O = B.map((v, j) => v - D[j] * L), toward = Math.abs(-D[1] * Math.cos(PITCH) + D[2] * Math.sin(PITCH)); // from the muzzle as it is now to the same end, the picture itself stays put
-    VX.drawing(H.art, O, B, [q.half, i].join(), (T, n) => H.build(T, n, q.half, !i, big), { ...H.TIME.read(a), uBig: big, uPower: q.emp ? 1 : 0, uStrands: q.emp ? Math.max(2, q.n) : 0, uAge: a, uMove: H.MOVES[q.id === S.id && S.motion || 'hybrid'], uSeed: q.seed, uLen: L, uOff: off, uAll: all, uFrom: i ? -99 : L - l, uHalf: q.half, uLight: k, uTilt: Math.max(.3, Math.min(1, toward * 1.2)) }, .5); off += L; });
-  if (k > .02) { const H = q.P, X = RV(), big = q.emp ? 1.7 : 1; q.s.rLit = k * X.light * big; env.light({ x: (H[0] + q.E[0]) / 2, y: (H[1] + q.E[1]) / 2, z: 60, r: q.emp ? 430 : 330, color: C.light, power: k * X.light * big }); }
+    VX.drawing(H.art, O, B, [q.half, i].join(), (T, n) => H.build(T, n, q.half, !i, big), { ...H.TIME.read(a), uBig: big, uPower: q.emp ? 1 : 0, uStrands: q.emp ? Math.max(2, q.n) : 0, uAge: a, uSeed: q.seed, uLen: L, uOff: off, uAll: all, uFrom: i ? -99 : L - l, uHalf: q.half, uLight: k, uTilt: Math.max(.3, Math.min(1, toward * 1.2)) }, .5); off += L; });
+  if (k > .02) { const H = q.P, big = q.emp ? 1.7 : 1; q.s.rLit = k * big; env.light({ x: (H[0] + q.E[0]) / 2, y: (H[1] + q.E[1]) / 2, z: 60, r: q.emp ? 430 : 330, color: C.light, power: k * big }); }
   return true; }
 /* Q armed in R: light drawn into the open muzzle, slowly while it waits, all at once as the attack winds up */
 function svGather(u, r, ig) { const A = r.ring.map((v, i) => v - r.dir[i] * 95), B = r.ring.map((v, i) => v + r.dir[i] * 105), toward = Math.abs(-r.dir[1] * Math.cos(PITCH) + r.dir[2] * Math.sin(PITCH)); VX.drawing(ServoShot.gather, A, B, 'g', ServoShot.buildGather, { uTime: env.NOW, uK: ig, uN: Math.max(2, u.ovN || 0), uTilt: Math.max(.35, Math.min(1, toward * 1.2)), uMid: 106 }, .6); env.light({ x: r.ring[0] + r.dir[0] * 30, y: r.ring[1] + r.dir[1] * 30, z: r.ring[2], r: 220, color: RP().light, power: .25 + 1.3 * ig }); }
-/* R's study (fx/servo-ray.js): he holds his R pose and one shot stands still in front of him. The strip comes from the same numbers the rules use: from him, kit.rLen long and kit.rLine wide */
-const studyOf = (u, x, y) => { const a = ServoRay.STUDY.deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), n = u.def.kit.rLen; return { dx, dy, n, half: u.def.kit.rLine / 2, end: [x + dx * n, y + dy * n, 52], aim: [x + dx * 520, y + dy * 520, 84] }; };
-function svStudy(u, s, r, x, y) { const q = s.study, S = ServoRay.STUDY, M = r.ring.map((v, i) => v + r.dir[i] * 5), C = RP(); VX.drawing(ServoRay.art, M, q.end, [q.half, S.real, ...Object.values(S.look)].join(), (T, L) => ServoRay.build(T, L, q.half, S.look, S.real), { uDark: S.look.dark, uGlow: S.bloom ? S.look.bloom : 0, uLen: Math.hypot(q.end[0] - M[0], q.end[1] - M[1], q.end[2] - M[2]), uHalf: q.half * S.look.body }, S.bloom ? .55 * S.look.bloom : 0);
-  if (S.light) { env.light({ x: M[0] + q.dx * 60, y: M[1] + q.dy * 60, z: 60, r: 230, color: C.light, power: .8 }); env.light({ x: M[0] + q.dx * 330, y: M[1] + q.dy * 330, z: 60, r: 300, color: C.light, power: .6 }); } }
-/* the open barrel: the light inside, brighter as he winds up and as he fires, C's lenses lighting up one after the other, and the flash of the lenses. Only drawn while it is open. The six lenses keep saying what the passive says, except for a moment */
-function svRBody(u, s, r, act, L, items, dt) { const o = s.sa.open || 0; if (o <= .02) { s.rIg = 0; s.rLit = 0; s.rNth = 0; return; } const X = RV(), C = RP(), q = s.rShot, a = q ? env.NOW - q.t : 9, W = u.wind, mine = svMoving(u), busy = act && !!act.k;
+/* the open barrel: the light inside, brighter as he winds up and as he fires, and the flash of the lenses. Only drawn while it is open. The six lenses keep saying what the passive says, except for a moment */
+function svRBody(u, s, r, act, L, items, dt) { const o = s.sa.open || 0; if (o <= .02) { s.rIg = 0; s.rLit = 0; s.rNth = 0; return; } const C = RP(), q = s.rShot, a = q ? env.NOW - q.t : 9, W = u.wind, busy = act && !!act.k;
   /* the wind up is followed, never made longer. Stopped, the lights go back out in a moment, last one first */
-  let want = 0; if (W && W.d > 0 && !busy && u.sen > 0) { const left = W.d - W.t - (env.AL || 0) * TICK, over = Math.min(X.ignite, W.d * .9); want = Math.min(1, Math.max(0, 1 - left / over)); } const ig = s.rIg = want > (s.rIg || 0) ? want : Math.max(want, (s.rIg || 0) - dt / .06), see = svSee(r.dir);
+  let want = 0; if (W && W.d > 0 && !busy && u.sen > 0) { const left = W.d - W.t - (env.AL || 0) * TICK, over = Math.min(C.ignite, W.d * .9); want = Math.min(1, Math.max(0, 1 - left / over)); } const ig = s.rIg = want > (s.rIg || 0) ? want : Math.max(want, (s.rIg || 0) - dt / .06), see = svSee(r.dir);
   const hot = a < .06 ? 1 - a / .06 : 0; items.push({ model: svInnerOf(hot > .2 ? 2 : o > .7 ? 1 : 0), partOf: s.own.body, x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: s.own.body.scale * (r.grow || 1), squash: s.own.body.squash, lean: s.own.body.lean, pose: {} });
-  const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36); VX.by(s.own, { soft: .8, over: 1e6 }); /* it shines through the gaps of the open barrel */ VX.servo('halo', { pal: 'r', x: B[0], y: B[1], z: B[2], dx: r.dir[0], dy: r.dir[1], dz: r.dir[2], ring: 44, len: 330, wide: 330, bright: (.05 + .3 * ig) * o * X.glow, k: .1 * hot * X.glow }); VX.by(s.own);
-  env.light({ x: r.ring[0] + r.dir[0] * 45, y: r.ring[1] + r.dir[1] * 45, z: Math.max(20, r.ring[2] - 45), r: 170 + 110 * hot, color: C.light, power: (.12 * o + .2 * ig + .9 * (s.rLit || 0)) * X.light }); s.rLit = 0;
+  const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36); VX.by(s.own, { soft: .8, over: 1e6 }); /* it shines through the gaps of the open barrel */ VX.servo('halo', { pal: 'r', x: B[0], y: B[1], z: B[2], dx: r.dir[0], dy: r.dir[1], dz: r.dir[2], ring: 44, len: 330, wide: 330, bright: (.05 + .3 * ig) * o, k: .1 * hot }); VX.by(s.own);
+  env.light({ x: r.ring[0] + r.dir[0] * 45, y: r.ring[1] + r.dir[1] * 45, z: Math.max(20, r.ring[2] - 45), r: 170 + 110 * hot, color: C.light, power: (.12 * o + .2 * ig + .9 * (s.rLit || 0)) }); s.rLit = 0;
   if (busy) return;
-  if (q && (q.v === 'A' || q.v === 'S') && a < (q.emp && mine ? .16 : .1)) { L.sel = -1; const f = a < .05 ? C.hot : C.mid; L.spec = [f, f, f, f, f, f]; }
-  if (mine && u.ovArm && u.sen > 0) svGather(u, r, ig);
-  if (ig > 0 && (X.variant === 'C' || mine) && !u.ovArm || ig > 0 && u.ovArm) for (let i = 0; i < 6; i++) { const k = mine && !u.ovArm ? ig : Math.min(1, Math.max(0, ig * 6 - i)); if (k <= 0 || !r.ap[i]) continue; const A = r.ap[i]; VX.servo('glint', { pal: 'r', x: A.x + r.dir[0] * 3, y: A.y + r.dir[1] * 3, z: A.z + r.dir[2] * 3, len: 34, wide: 34, bright: k * (.25 + .9 * see) }); }
-  else if (ig > 0 && X.variant === 'B' && r.ap[0]) VX.servo('glint', { pal: 'r', x: r.ap[0].x + r.dir[0] * 3, y: r.ap[0].y + r.dir[1] * 3, z: r.ap[0].z + r.dir[2] * 3, len: 30, wide: 30, bright: ig * (.25 + .7 * see) }); }
+  if (q && a < (q.emp ? .16 : .1)) { L.sel = -1; const f = a < .05 ? 'hot' : 'mid'; L.spec = [f, f, f, f, f, f]; }
+  if (u.ovArm && u.sen > 0) svGather(u, r, ig);
+  if (ig > 0) for (let i = 0; i < 6; i++) { const k = !u.ovArm ? ig : Math.min(1, Math.max(0, ig * 6 - i)); if (k <= 0 || !r.ap[i]) continue; const A = r.ap[i]; VX.servo('glint', { pal: 'r', x: A.x + r.dir[0] * 3, y: A.y + r.dir[1] * 3, z: A.z + r.dir[2] * 3, len: 34, wide: 34, bright: k * (.25 + .9 * see) }); } }
 /* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
 const svPend = [], svSlugs = new Map(), svHits = [];
 let svLights = [];
@@ -345,7 +298,7 @@ function svAfter() { const X = Vfx.SV; svWAfter(); if (svRs.length) svRAfter();
 /* the light they throw on the street, drawn with the ground marks (game.js) so people stand in front of it */
 /* his shadow, on the street under everybody. The plain disc everyone gets hides under his hull, so his has his own shape: the hull, a darker patch under each tire, and the arm. Moved a little to the lower right, away from the light on him.
    From the rig of the picture before, moved to where he is now. k: 1 on the ground, less when he is thrown up. False: he has not been drawn yet, or wears the old paint */
-function svShade(p, u, x, y, k) { const s = state(u), r = s && s.rig, h = r && r.hull; if (!h || ServoLook.get('material') === 'old') return false;
+function svShade(p, u, x, y, k) { const s = state(u), r = s && s.rig, h = r && r.hull; if (!h) return false;
   const c = Math.cos(h[2]), n = Math.sin(h[2]), at = (a, b, dx, dy) => [x + (a * c - b * n) * k + dx, y + (a * n + b * c) * k + dy], cut = (a, b, w, l, q, dx, dy) => p.poly([[-w + q, -l], [w - q, -l], [w, -l + q], [w, l - q], [w - q, l], [-w + q, l], [-w, l - q], [-w, -l + q]].map(v => at(a + v[0], b + v[1], dx, dy))), ink = '#070817';
   cut(0, 0, 90, 90, 26, 13, -15); p.fill(ink, .2 * k); cut(0, 0, 76, 80, 18, 7, -9); p.fill(ink, .34 * k); // a soft edge, then the dark
   for (const a of [-62, 62]) for (const b of [-44, 44]) { cut(a, b, 19, 31, 8, 5, -8); p.fill(ink, .4 * k); }

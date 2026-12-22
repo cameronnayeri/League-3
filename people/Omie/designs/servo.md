@@ -229,7 +229,7 @@ Measured (`test/servo-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 2
 Electric shot and the full turn are gone. What older parts of this file say about them is history. All numbers are in the kit in `champs.js` and have sliders in the Workshop under Practise W and E.
 
 **W, Meltdown.**
-- 0.15 s wind up, then a laser runs 600 units straight away from him in 0.25 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
+- 0.25 s wind up, then a laser runs 600 units straight away from him in 0.41 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
 - It goes through everyone. Each enemy is hit once, as the front passes them, across the whole 220 width. Damage is what Electric shot did.
 - What is melted turns to tar for 2 s after the laser is done: 30% slow, no damage. The slow lasts 0.25 s after leaving it, like every ground slow, so it also works over a slow line.
 - He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. Houses do not stop it: it burns into the wall and comes out behind.
@@ -237,12 +237,12 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **E, Paddle.**
 - Hold E: where you point is the middle of a 90 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
-- 0.15 s wind up, 0.15 s swing, reach 440 (was 340), knock 300 straight along the tangent, seen from where they stand.
+- 0.19 s wind up, 0.15 s swing, reach 450, knock 300 straight along the tangent, seen from where they stand.
 - **You must see when the head can hurt.** Wind up: head drawn in and cocked back, lenses dark. The moment it can hit, the arm has snapped to full reach, the head and lenses burn warm and the smear starts. All of it ends with the last step that can hit (`svLive` and `svSmear` in `fx/servo.js`). The way he faced before changes nothing.
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
 
-**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.15 s, so the laser gets them while they are still flying.
+**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.25 s, so the laser gets them while they are still flying.
 
 **W, then E.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
 - They stop where their own path crosses the middle of the strip's width. If the knock ends in the tar before that, right there. If they were in it already and are flying out, a little further on.
@@ -277,12 +277,6 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - Two palettes, cyan and violet. Looks are kept in the browser, only for whoever plays there.
 - The light starts at the muzzle, which is higher than the rules' line, and goes down to that line's end through the target. Close up it goes into the target first and then on, low over the street.
 - At most three of the eight lights for each Servo.
-
-### R's new look, a still study (2026-12-22)
-
-- `public/fx/servo-ray.js` says which shapes there are, where, and how each kind is painted. The shapes are strips from `public/strips.js`, shared by all champions. `VX.drawing()` draws them in the pass and glow Servo's other pieces already use.
-- What hurts is a strip 30 wide and 850 long from the middle of Servo, and the bright beam is exactly that wide on screen in every direction. Shards, plates and dark blades outside it are decoration, mostly near the muzzle. The light in the game today is 100 wide, over three times too much.
-- References (kept off GitHub): sharp shards, dark pieces and a clean point for about 60%, torn inked ribbons and layers for about 40%.
 
 ## Lock-on (stage 3A)
 
@@ -383,33 +377,65 @@ Drawing only. The rules are unchanged: 0.35 s charge (`servowc`), release (`serv
 
 Only what was picked is left: the refined model with painted shading, recoil B, and the ground reticle. Models A and B, recoils A, C and B snap, and the other lock-on looks are gone (they are in git before `8154fb1`). His effects are in `public/fx/servo.js`.
 
-### R in motion, a study (2026-12-22)
+### R: the shot (Hybrid)
 
-`public/fx/servo-shot.js`, only in the Workshop. His real shots, from the rules' own event: 850 long, 30 wide (`wide` in the event is half of it). Up to 18 ms Pulse and Breakup are the same picture. Pulse: steady until 52 ms, the white snaps thin, then the cyan closes in six steps from the muzzle to the end, three glints. Breakup: strokes inside run at their own speeds, from about 48 ms white and cyan tear into streaks that run forward and thin out. All gone by 150 ms, the next shot at top speed comes at 400 ms. Q during R keeps its live look.
+`public/fx/servo-shot.js`, from the rules' own event: 850 long, 30 wide (`wide` in the event is half of it). Strokes run inside it, the white is cut off between 53 and 61 ms, then the cyan lets go in five pieces from the muzzle on, gone by 150 ms. The next shot at top speed comes at 400 ms. The bright beam is exactly as wide as what hurts, shards and dark blades outside it are decoration. Impacts belong to the shot (`q.hits` in `fx/servo.js`): one for each enemy the rules name, never two. Q in R: light is drawn into the muzzle, then a beam 40 wide and 14 more for each lens, with a strand for every lens. Between the strands it is see-through, so enemies stay visible.
 
-### R: Hybrid, impacts, Q in R (2026-12-22, a study)
+### E: the arm slides out
 
-In `public/fx/servo-shot.js`, only in the Workshop. Hybrid: strokes run inside like Breakup, the white is cut off between 53 and 61 ms like Pulse, then the cyan lets go in five pieces, from the muzzle on, gone by 150 ms. Impacts belong to the shot (`q.hits` in `fx/servo.js`): one for each enemy the rules name, never two. A small flash where it goes in, a forked tongue and fragments out of their back, a sliver that stays until 240 ms. Q in R: light is drawn into the muzzle while it waits, then a beam as wide as what hurts (40, and 14 more for each lens) with a strand for every lens, all running together into one core. Between the strands it is see-through, so enemies stay visible.
+`eReach` is the only number: 450, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends.
 
-### E: the arm slides out (2026-12-22)
+## The final look (picked 2026-12-22)
 
-`eReach` is the only number: 440, slider 260 to 600. `ServoRig.held(reach)` turns it into link lengths and angles, `ServoRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends. Timing is unchanged.
+Warm ceramic metal, one head, the first hot metal laser for W, Hybrid for R. The other choices and their switches are gone, git has them before the commit that says so.
 
-### W: the cutting laser (2026-12-22)
+- **Material.** `public/metal.js` is the shading, for any model built in code. The light stands in the world, so it slides over him as he turns. No extra pass. A recipe asks for it with `shade: { metal: Gfx.metal.look(...) }`. His colours are in `public/fx/servo-metal.js`.
+- **Hiding.** Effects are painted over the finished picture, so nothing used to hide them. The picture drawn for the ink line also gives its depth and whose metal each pixel is, and `VX.by(...)` says whose metal hides the next pieces. Only his own metal hides his effects: beams stay readable on enemies and houses.
 
-One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A thin white filament with a little amber round it, a small glow in the mouth, one white hot point where it bites, drawn out along the way it runs: the brightest thing of the ability. Nothing has a step in brightness except the filament, so nothing looks like a tube. The amber covers a little of what is behind it: light that is only added turns pink on the blue street.
+### What was learned from the looks that were not picked
 
-- **The cut** is the tar's (`tar.js`, `cut: 1` for a strip): a narrow seam is white only right behind the laser, orange within 0.2 s, then breaks into pieces, from the start of the cut toward its end. The tar beside it is black with thin glowing cracks from the start, and all of it cools sooner than with the look before. How wide: `seam`. The outline, timing and duration never changed.
-- **Sparks and hot fragments**: `svSparks` in `fx/servo.js`. Every one is worked out from the cast alone (seed, when the laser passed, how long ago), nothing is kept. They fly up and the way it cuts, almost as fast as the laser runs: thrown back they would be left behind in one picture. So everyone sees the same ones, and pause and slow motion hold. How many a second: `Vfx.SV.W.sparkN`.
-- **Light on him**: `svMouth`, short and in front of the lenses. The light where it bites: `cutLight`.
-- The look before is behind `ServoLook` `laser` `'old'`. The cyan look before that is gone.
-- The heat sliders in the Workshop work for both. How wide the cut is shows only for the new one.
+- **W as a thin cutting laser with a molten seam:** sharp and precise, but the wider hot beam says more at match zoom. Amber light that is only added turns pink on the blue street: it has to cover a little of what is behind it. Sparks thrown backwards are left behind in one picture, they must fly the way the laser runs.
+- **R as Pulse** (steady, then snaps thin) was clean but still. **R as Breakup** (torn into running streaks) was lively but had no clear end. Hybrid is the inside of one with the end of the other.
+- **A still study first** settled R's shapes faster than motion did: exact width, a few shards, darks inside the light. A light 100 wide for a hit 30 wide lied to the player.
+- **Violet** for W had nothing to do with the rest of him. Cyan is his shots, orange is his heat, and nothing else.
+- **Steel, celadon and precision palettes:** cold greys sink into the blue street. Warm white with dark joints is what reads as a shape.
+- **The slimmer head** was built, compared and went away with the switches: aim and effects hang on the lens ring and the muzzle, so a head can change without touching them.
+- **Too many switches cost more than they gave.** One switch for one question, removed once it is answered.
 
-## The final look (2026-12-22, waiting for Omie's choice)
+## Longer reach (2026-12-22, waiting for Omie's review)
 
-Four switches, none depends on another, in the Workshop under How he looks. They are only in your browser (`public/fx/servo-look.js`): `material`, `palette`, `head`, `laser`. What everyone sees is `START` in that file.
+He shoots somebody, drives away from them, and his arm stays on them: up to 125 units more than his 475. Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the arc and the arm. The arm only shows it, it never decides.
 
-- **Material.** `public/metal.js` is the shading, for any model built in code: satin, brushed, polished, gunmetal, graphite, paint, rubber, glass. The light stands in the world, so it slides over him as he turns. No extra pass, no picture of surroundings. A recipe asks for it with `shade: { metal: Gfx.metal.look(...) }`; everything else is drawn as before.
-- **Palettes.** `public/fx/servo-metal.js`: `slotOf` gives every part a slot from its bone and colour key, a palette is one colour and one stuff for each slot. A new palette is one more entry in `PALETTES`, the button appears by itself.
-- **Head.** `ServoRig.body(head)`. The lens ring, the muzzle and all bones are where they were, so aim, effects and E's reach are the same for both.
-- **Hiding.** Effects are painted over the finished picture, so nothing used to hide them. Now the picture drawn for the ink line also gives its depth and whose metal each pixel is, and `VX.by(...)` says whose metal hides the next pieces. Only his own metal hides his effects: beams stay readable on enemies and houses.
+**Numbers**, all sliders: `pReach` 1 off, 2 only the target, 3 a cone. `pMax` 125, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
+
+**How it is earned**
+
+- A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 475.
+- Only his own driving counts, and only the part of it that makes the distance to them bigger. Straight back counts fully, 45 degrees about 0.7. More sideways than 60 degrees counts for nothing, or two who both dance from side to side would hand it to him for free.
+- Driving toward them takes it back, one for one. If they are out of reach, closing that gap costs half: at the full price the edge would run away from him as fast as he drives. The other half he owes, and drives back before he earns again (`lkO` below 0). So no dance ever gains.
+- What they do never earns anything. Shooting them again keeps it and adds nothing.
+
+**When it ends**
+
+| What happens | What it does |
+| --- | --- |
+| Another target | Starts from nothing. With the cone it stays if they are inside it |
+| They die | Ends at once. With the cone the arm waits out the 0.75 s for the next one |
+| Out of reach, out of sight or untouchable | 0.75 s, then it is gone. That time gives no reach, and only the place where they were last seen is used |
+| He is stunned, slowed or held | The lock stays, nothing is earned |
+| He is thrown, or blinks | Never earns. If it brings him nearer, it costs |
+| W, E, R start or end | Nothing. Driving during them counts as always |
+| Minions and camps | Can be locked onto, the same rules |
+| Towers and buildings | Never, and shooting one ends the lock |
+| Attack and move | Takes the one he holds if the nearest one is out of reach from where he stands |
+| He dies, or it is switched off | Ends at once |
+
+**Online.** The server decides. The page plays the same rules for its own Servo, so the arm moves at once. `lk` and `ext` go to everyone who sees him, the time left (`lkG`) only to him: it would tell the other player whether he sees them.
+
+**What everyone sees.** The arm: links slide out with `ext`, a spring smooths it, the hull leans back, and at the end the elbow is still bent. **What only he sees:** the pale ring on the target stays fully lit while the lock holds and loosens as it runs out, and one thin cyan arc shows how far he reaches right now. No arc while there is nothing extra. Red for the ring disappears next to red health bars, so pale stays. Amber is the other one that works. Both are in the Workshop.
+
+**Things to know**
+
+- Standing in range keeps the lock for as long as he likes.
+- Driving 130 in and 130 back gives the full 125 at the same place. He has to go close first, that is the price.
+- Found while building it: standing exactly at the edge is the usual case (shot from as far as he can, then drove back). There a rounded number from the server was enough to send him driving in. So a held target has 2 units of give, never past 600.
