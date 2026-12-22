@@ -1,19 +1,13 @@
 {
  "name": "beebo",
  "file": "beebo.glb",
- "tris": 1142,
+ "tris": 2069,
  "trisBefore": 1086,
  "tex": 1024,
  "height": 162,
- "bones": 54,
+ "bones": 56,
  "clips": [
-  "idle",
-  "rig_arms",
-  "rig_crouch",
-  "rig_elbows",
-  "rig_grip",
-  "rig_head",
-  "rig_twist"
+  "idle"
  ],
  "events": {},
  "note": "",
