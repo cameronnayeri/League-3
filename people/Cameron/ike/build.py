@@ -90,6 +90,8 @@ for name, p in T['props'].items():
   if name == 'knife':  # the knife keeps its two bones, the blade pin moves with it
     pin = F @ Vector((-0.2885, 0, -0.001)); moves.add_bones(rig, [('knife', p['bone'], F.translation), ('blade', 'knife', pin)])
     AX = (F.to_3x3() @ Vector((0, 1, 0))).normalized()   # the blade folds around the knife's thickness
+    if 'idle' in p:  # in every move but the stabs the knife turns around the middle of his fist, so the blade sticks out past his thumb (idle, in the fist's frame) instead of along his forearm
+      G = grip(p['bone'][-1]); turn = (G.to_3x3() @ Vector(p['point'])).normalized().rotation_difference((G.to_3x3() @ Vector(p['idle'])).normalized()); KNIFE = (turn, G.translation + turn.to_matrix() @ (F.translation - G.translation) - F.translation)
   else:
     moves.add_bones(rig, [(name, p['bone'], F.translation)]); o.vertex_groups.clear(); o.vertex_groups.new(name=name).add(list(range(len(o.data.vertices))), 1, 'REPLACE')
   o.data.uv_layers[0].name = body.data.uv_layers[0].name; parts.append(o)
@@ -101,9 +103,14 @@ R = rig.data.bones['blade'].matrix_local.to_quaternion(); shut = R.inverted() @ 
 for n, c in T['clips'].items():
   v = clips[c['from']]; a = rekey('use_' + n, v, T['shape'].get('legs', 1))
   if n in T.get('shut', ()):   # the switchblade is open in every move unless tune.json lists it in shut
-    ad.action = a; pb = rig.pose.bones['blade']; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = shut
+    ad.action = a; ad.action_slot = a.slots[0]; pb = rig.pose.bones['blade']; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = shut
     for f in (0, len(v['poses']) - 1): pb.keyframe_insert('rotation_quaternion', frame=f)
     ad.action = None; pb.rotation_quaternion = Quaternion()
+  if 'idle' in T['props']['knife']:   # the knife turned to stick out past his thumb, except in the stabs
+    ad.action = a; ad.action_slot = a.slots[0]; pb = rig.pose.bones['knife']; pb.rotation_mode = 'QUATERNION'; B = (rig.matrix_world.to_3x3() @ rig.data.bones['knife'].matrix_local.to_3x3()); Bn = B.normalized()
+    stab = n in T.get('stabs', ()); pb.rotation_quaternion = Quaternion() if stab else (Bn.transposed() @ KNIFE[0].to_matrix() @ Bn).to_quaternion(); pb.location = Vector() if stab else B.inverted() @ KNIFE[1]
+    for f in (0, len(v['poses']) - 1): pb.keyframe_insert('rotation_quaternion', frame=f); pb.keyframe_insert('location', frame=f)
+    ad.action = None; pb.rotation_quaternion = Quaternion(); pb.location = Vector()
   tr = ad.nla_tracks.new(); tr.name = n; tr.strips.new(n, 0, a)
 ad.action = None
 for img in [i for i in bpy.data.images if i.size[0] and 'ike.fbm' in i.filepath]:   # his own picture (Tripo links it twice)

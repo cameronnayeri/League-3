@@ -24,6 +24,11 @@
     -0.258,
     -0.355,
     0.899
+   ],
+   "idle": [
+    0.99,
+    0,
+    0.15
    ]
   },
   "katana": {
@@ -117,5 +122,16 @@
  },
  "shown": {},
  "events": {},
- "shut": []
+ "shut": [],
+ "stabs": [
+  "q_stab",
+  "stab",
+  "stab2"
+ ],
+ "posed": [
+  "knife"
+ ],
+ "loose": [
+  "knife"
+ ]
 }
