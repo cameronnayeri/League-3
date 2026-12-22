@@ -242,8 +242,9 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - It is one zone, `servotar`: `fx`, `fy` where it starts, `x`, `y` its middle, `half` half its width, `v` how fast the laser runs. Rules, laser, head and tar all read that, so they cannot drift apart.
 
 **E, Paddle.**
-- Hold E: where you point is the middle of a 45 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
-- 0.15 s wind up, 0.1 s swing, reach 340, knock 300, 45 degrees between the way the head swings and straight outward, so they land in front of him. The way he faced before changes nothing.
+- Hold E: where you point is the middle of a 90 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
+- 0.15 s wind up, 0.15 s swing, reach 340, knock 300 straight along the tangent, seen from where they stand.
+- **You must see when the head can hurt.** Wind up: head drawn in and cocked back, lenses dark. The moment it can hit, the arm has snapped to full reach, the head and lenses burn warm and the smear starts. All of it ends with the last step that can hit (`svLive` and `svSmear` in `fx/servo.js`). The way he faced before changes nothing.
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
 
@@ -255,7 +256,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **Motion** (`servo.js`). `step` takes one `act`: `drawPose` for W, `swingPose` for E. `carry` makes every change smooth: the arm goes on from where it is, at the speed it has.
 - W: the elbow comes up, the head tucks under and looks almost straight down, then follows the spot out. The barrel's line is on the spot within 3 degrees, whatever he does.
-- E: the head is drawn in while the turret and the chassis turn, comes over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
+- E: the head stays drawn in for the first 58% of the wind up (`eSnap`) while the turret and the chassis turn, then snaps out over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
 
 **Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
 

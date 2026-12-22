@@ -28,7 +28,7 @@ function stub(u, x, y, z, s, look, scale, items) { svTarOf(); let act = null;
   const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose); // the red optic: lit while his head tracks an enemy
   const L = svLensFx(u, s, r, lit);
   if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
-  svSmear(s, r, act);
+  svSmear(s, r, act); svLive(s, r, act, L);
   if (act && act.k === 'w') { svWLens(L, act); svLaser(u, s, r, act, dt); }
   items.push({ model: svLensOf(Math.max(0, Math.min(6, lit)), eye, L.sel, L.st, L.spec), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: 1, pose: {} });
   if (SA.ANIM.debug) { const pts = [r.shoulder, r.elbow, r.wrist, r.muzzle, dbg && dbg.want, dbg && dbg.held]; pts.forEach((p, i) => p && items.push({ model: SVDOT[i], x: p[0], y: p[1], z: p[2], pose: {} })); } }
@@ -98,10 +98,20 @@ function svSwings(u, s) { const U = u.eUp, S = u.sweep, on = U || S, K = u.def.k
 /* what is drawn as loose flat triangles, all in one go: the smear behind the head and the pieces that fly off */
 const svTris = R.shards(900), svChunks = []; let svTriOn = false;
 const svCol = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), SMEAR = ['#fff6dc', '#ffc65c', '#c9822a'].map(svCol), IRON = ['#e9a83c', '#efe2c6', '#47484f', '#2a2b31', '#fff6dc'].map(svCol);
+/* you must see when the head can hurt. While he winds up the lenses go dark and the head is drawn in. The moment it goes live it flares and burns warm white for exactly as long as the rules can hit with it. Then it is dead: dark, slack, and coming back */
+function svLive(s, r, act, L) { const e = act && act.k === 'e' ? act : null, all = v => { L.sel = -1; L.spec = [v, v, v, v, v, v]; }; if (e && e.t < e.W) { s.eOn = 0; return all(e.t < .04 ? 'dim' : 'off'); }
+  if (!e || e.t >= e.W + e.A) { if (s.eOn) { s.eOn = 0; s.eOff = env.NOW; } if (s.eOff != null && env.NOW - s.eOff < .16) all(env.NOW - s.eOff < .05 ? 'mid' : 'off'); return; }
+  const q = r.wrist, m = r.muzzle, k = .55, H = [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k, q[2] + (m[2] - q[2]) * k], a = e.t - e.W, pop = Math.max(0, 1 - a / .05); if (!s.eOn) { s.eOn = 1; svLog('elive'); } s.eOff = null; all('hot');
+  VX.servo('halo', { pal: 'e', x: H[0], y: H[1], z: H[2], dx: r.dir[0], dy: r.dir[1], dz: r.dir[2], ring: 40, len: 440, wide: 440, bright: .5, k: .05 + .2 * pop });
+  if (pop > 0) VX.servo('burst', { pal: 'e', x: m[0], y: m[1], z: m[2], dx: 1, dy: 0, dz: 0, len: 190, wide: 190, size: 60, k: .3 + .4 * (1 - pop), seed: s.eId * 3.7 % 40, bright: .55 * pop });
+  env.light({ x: H[0], y: H[1], z: H[2] + 20, r: 250, color: '#ffc070', power: 1 + .9 * pop }); }
 /* a short tapered smear along the way the head really went in the last moments, thick at the head and thin behind it. Only while it is fast */
-function svSmear(s, r, act) { const H = s.eH || (s.eH = []), sw = act && act.k === 'e' && act.t > act.W * .86; if (sw || H.length) { const q = r.wrist, m = r.muzzle, k = .62; H.push({ t: env.NOW, on: sw, p: [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k, q[2] + (m[2] - q[2]) * k], d: r.dir }); while (H.length && env.NOW - H[0].t > .1) H.shift(); if (!H.some(h => h.on)) H.length = 0; }
-  if (H.length < 3) return; svTriOn = true; const last = H[H.length - 1], n = H.length - 1, life = .1, edge = (h, w, side) => [h.p[0] + h.d[0] * w * side, h.p[1] + h.d[1] * w * side, h.p[2] + h.d[2] * w * side - 6];
-  for (const [w, c, up, part] of [[46, SMEAR[1], 0, 1], [28, SMEAR[0], 3, .7]]) for (let i = 0; i < n; i++) { const a = H[i], b = H[i + 1], ka = Math.max(0, 1 - (last.t - a.t) / (life * part)), kb = Math.max(0, 1 - (last.t - b.t) / (life * part)); if (kb <= 0 || Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) < 1) continue;
+function svSmear(s, r, act) { const H = s.eH || (s.eH = []), sw = act && act.k === 'e' && act.t >= act.W && act.t < act.W + act.A; if (sw || H.length) { const q = r.wrist, m = r.muzzle, k = .62; H.push({ t: env.NOW, on: sw, p: [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k, q[2] + (m[2] - q[2]) * k], d: r.dir, o: r.shoulder }); while (H.length && env.NOW - H[0].t > .1) H.shift(); if (!H.some(h => h.on)) H.length = 0; }
+  if (H.length < 2) return; svTriOn = true; const last0 = H[H.length - 1], full = [H[0]]; // between two pictures the head turns up to 20 degrees: filled in round his shoulder, so the smear is a curve
+  for (let i = 1; i < H.length; i++) { const a = H[i - 1], b = H[i], ax = a.p[0] - a.o[0], ay = a.p[1] - a.o[1], bx = b.p[0] - b.o[0], by = b.p[1] - b.o[1], ra = Math.hypot(ax, ay), rb = Math.hypot(bx, by), g0 = Math.atan2(ay, ax), dg = SA.wrapA(Math.atan2(by, bx) - g0), n = Math.max(1, Math.ceil(Math.abs(dg) / .07)); for (let j = 1; j <= n; j++) { const f = j / n, g = g0 + dg * f, rr = ra + (rb - ra) * f; full.push({ t: a.t + (b.t - a.t) * f, p: [a.o[0] + (b.o[0] - a.o[0]) * f + Math.cos(g) * rr, a.o[1] + (b.o[1] - a.o[1]) * f + Math.sin(g) * rr, a.p[2] + (b.p[2] - a.p[2]) * f], d: [Math.cos(g), Math.sin(g), 0] }); } }
+  svArc(full, last0); }
+function svArc(H, last0) { const last = H[H.length - 1], n = H.length - 1, life = .1, edge = (h, w, side) => [h.p[0] + h.d[0] * w * side, h.p[1] + h.d[1] * w * side, h.p[2] + h.d[2] * w * side - 6];
+  for (const [w, c, up, part] of [[54, SMEAR[1], 0, 1], [36, SMEAR[0], 3, .8]]) for (let i = 0; i < n; i++) { const a = H[i], b = H[i + 1], ka = Math.max(0, 1 - (last.t - a.t) / (life * part)), kb = Math.max(0, 1 - (last.t - b.t) / (life * part)); if (kb <= 0 || Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) < 1) continue;
     const A = edge(a, w * ka ** 1.4, 1), B = edge(a, w * ka ** 1.4, -1), C = edge(b, w * kb ** 1.4, 1), D = edge(b, w * kb ** 1.4, -1); for (const q of [A, B, C, D]) q[2] += up; svTris.tri(A, B, C, c); svTris.tri(B, D, C, c); } }
 /* the head hit somebody (servoehit). dx, dy: the way they fly */
 function svPaddleHit(u, e) { const s = state(u), t = unitOf(e.t), [x, y] = t && env.POS ? env.POS(t) : [e.x, e.y], ux = u.x - x, uy = u.y - y, l = Math.hypot(ux, uy) || 1, rr = ((t && t.r) || 30) * .45, z = Math.min(95, (t && t.kind ? chest(t) : 90) * .85), P = [x + ux / l * rr * .4 - e.dx * rr, y + uy / l * rr * .4 - e.dy * rr, z]; svLog('ehit');

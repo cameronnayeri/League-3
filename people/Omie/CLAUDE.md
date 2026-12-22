@@ -58,7 +58,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
-- 2026-12-22: Servo after Omie played him: W goes through walls, E swings through 45 degrees and knocks people out in front of him instead of sideways, W straight after E starts twice as fast, and the tar shines less
+- 2026-12-22: Servo's E swings through 90 degrees and knocks straight along the tangent. You can see when it hurts: dark and drawn in first, then the head burns warm for exactly as long as it can hit
+- 2026-12-22: Servo after Omie played him: W goes through walls, W straight after E starts twice as fast, and the tar shines less
 - 2026-12-22: Servo's design notes say how the new W and E work (people/Omie/designs/servo.md)
 - 2026-12-22: The first ability of a match no longer stalls Firefox for 150 ms, for every champion: the grey of a picture on cooldown is got ready when the match opens. Surfaces on the street are drawn once unseen while loading, too
 - 2026-12-22: Workshop, Servo: Practise W and E. Enemies that stand and walk, quick cooldowns, sliders for every number of W, E and being stuck, and the look of the tar

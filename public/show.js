@@ -173,10 +173,10 @@ window.Show = c => {
     'Paddle: left, then right': () => { scene(3); stand(270, 0); return [[.4, () => aimE(300, 0, 1)], [2.2, () => { stand(270, 0); fresh(); }], [2.6, () => aimE(300, 0, -1)]]; },
     'Paddle: turned right round, driving': () => { scene(3); stand(270, 0); return [[.1, () => at(-160, 0)], [.45, () => { stand(180, 0); aimE(200, 0, 1); }], [1.4, () => at(0, 0)]]; },
     'Paddle: three at once': () => { scene(3); stand(290, 0); champ('Left', 0, 120, 'smokey'); champ('Right', 0, -120, 'snorkel'); return [[.4, () => aimE(300, 0, -1)]]; },
-    'Both: E, then W gets them': () => { scene(3); stand(270, 0); return [[.4, () => aimE(300, 0, 1)], [.5, () => aimW(500, 110)]]; },
-    'Both: straight into the tar': () => { scene(3); stand(250, -100); return [[.3, () => aimW(500, 60)], [1.2, () => aimE(250, -100, 1)]]; },
-    'Both: from the other side, at an angle': () => { scene(3); stand(240, 60); return [[.3, () => aimW(500, -60)], [1.2, () => aimE(240, 60, -1)]]; },
-    'Both: straight after a shot and Q': () => { scene(6); stand(250, -100); return [[.2, () => aimW(500, 60)], [.8, () => hit(dummy)], [1.15, () => { cast('q'); aimE(250, -100, 1); }]]; },
+    'Both: E, then W gets them': () => { scene(3); stand(270, 0); return [[.4, () => aimE(300, 0, 1)], [.5, () => aimW(270, 290)]]; },
+    'Both: straight into the tar': () => { scene(3); stand(250, -160); return [[.3, () => aimW(500, 60)], [1.2, () => aimE(250, -160, 1)]]; },
+    'Both: from the other side, at an angle': () => { scene(3); stand(240, 140); return [[.3, () => aimW(500, -90)], [1.2, () => aimE(240, 140, -1)]]; },
+    'Both: straight after a shot and Q': () => { scene(6); stand(250, -160); return [[.2, () => aimW(500, 60)], [.8, () => hit(dummy)], [1.15, () => { cast('q'); aimE(250, -160, 1); }]]; },
     /* close range (stage 2B.2): the target is moved along a line 30 times a second while he attacks at six emitters */
     'Close range: target walks through him': () => { scene(6); const L = [], T = 8, A = [420, -50], B = [-420, 40]; put(dummy, street.x + A[0], street.y + A[1]); dummy.post = { x: dummy.x, y: dummy.y }; L.push([.2, () => hit(dummy)]);
       for (let i = 0; i <= T * 30; i++) { const k = i / (T * 30); L.push([.4 + i / 30, () => { put(dummy, street.x + A[0] + (B[0] - A[0]) * k, street.y + A[1] + (B[1] - A[1]) * k); dummy.post = { x: dummy.x, y: dummy.y }; }]); } return L; },
