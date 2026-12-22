@@ -12,7 +12,7 @@ function slotOf(p) { const b = p.bone || 'root', c = p.c, wheel = /^wheel/.test(
   if (c === 'm') return head ? 'muz' : 'tire';
   if (c === 'h' || c === 'h2') return head ? (c === 'h2' ? 'groove' : /^flap/.test(b) ? 'lid' : 'head') : b === 'turret' ? 'yoke' : /^steer/.test(b) ? 'fender' : low ? 'hull' : 'arm';
   if (c === 'i') return head ? 'armour' : low ? 'bumper' : 'cap';
-  if (sec) return 'rail'; if (head) return 'vent';
+  if (sec) return 'rail'; if (b === 'muz') return 'joint'; /* the rim round the lenses, lighter than their face */ if (head) return 'vent';
   return b === 'turret' ? 'base' : c === 'g2' ? (low ? 'frame' : 'joint') : low ? 'frame' : 'joint'; }
 
 /* the dark parts are nearly the same in all of them, so his mechanics always read */
@@ -45,7 +45,7 @@ function dress(rec) { if (isNew()) return { ...rec, shade: { metal: bodyLook() }
   const k = ServoLook.get('palette'); if (k === 'gold' || !PALETTES[k]) return rec; // exactly as it was
   const q = palette(), old = rec.tint; return { ...rec, parts: rec.parts.map(p => ({ ...p, c: q[slotOf(p)][0], key: p.c })), tint: (v, p, col) => old(v, { ...p, c: p.key }, col) }; }
 /* his body to draw now. The new look is built once for each head and changes its palette in place, the old paint once for each palette that is looked at */
-const made = {}; function bodyOf(R, SV) { const k = ServoLook.get('head') + (isNew() ? '' : '|' + ServoLook.get('palette')); return made[k] || (made[k] = R.model(dress(SV.body()))); }
+const made = {}; function bodyOf(R, SV, head) { const k = head + (isNew() ? '' : '|' + ServoLook.get('palette')); return made[k] || (made[k] = R.model(dress(SV.body(head)))); }
 const glass = rec => isNew() ? { ...rec, shade: { metal: lensLook() } } : rec;
 ServoLook.changed(k => { if (k === 'palette' && body) body.set(listOf(palette())); });
 return { PALETTES, SLOT, slotOf, body: bodyOf, glass, key: () => isNew() ? 'n' : 'o' }; })();
