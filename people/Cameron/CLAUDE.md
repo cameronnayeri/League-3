@@ -20,7 +20,7 @@ Loaded by itself on the `Cameron` branch, on top of the shared `CLAUDE.md`. Only
 
 The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and Snorkel. Everything up to the merge of 2026-12-21 is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
-Next for maps: Cameron looks at the Train map in the map editor (/editor), reshapes it and plays it. Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
+Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
 Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade and comb, not in the game yet.
 
@@ -84,6 +84,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: The Train map is Cameron's new drawing (his edited version with lane cuts, extra walls and smog), and it is the start map of every 2 Lane Simulation room (`room()` in server.js). The host can still pick another map in the lobby. Picking Train map in a lobby now shows its name instead of City
 - 2026-12-21: Gamut options. Effects, City: Gamut shape picks Teardrop, Complementary, Split, Triad, One hue or Warm half (`SHAPES` in city.js), and Turn the gamut sets its main hue: the whole palette turns with it (every color is turned by hue minus 40 before it is fitted in), so 210 is a teal city and 310 a violet one. For the shapes with more than one hue, each color's hue is bent toward the shape's own hues so they really show. Effects settings can now be a pick of names (a list as the unit, `choice()` in panel.js)
 - 2026-12-21: Lighting overhaul, same cost to draw. Day: clear pale blue haze instead of beige (less yellow), a sky gradient from blue overhead down to the haze (`zenith` in a mood, `skyOf()` in gfx.js, made again only when the colors change), street light pools on the ground off by day (`pools` in a mood, a new `mPool` uniform; lamp heads stay), the fog of war is a cool blue haze by day instead of black (`veil`, `veilA`), and the light on champions follows the time of day (sun and sky light weaker and bluer at night). A saved mood now only remembers which one was picked, its colors always come fresh from MOODS
 - 2026-12-21: The ground is completely flat now: one color for each kind of ground (road, sidewalk, square, quay), with no speckle and no drift between districts (`tone()` in city.js). Road lines, crosswalks, stop bars, tactile strips and curbs are a little brighter than before
