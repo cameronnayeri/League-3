@@ -339,7 +339,7 @@ function World(mapSettings, opt = {}) {
   function summon(u, k, c) { const s = u.spells[k], S = SPELLS[s], N = SPELL_NAME[s], lv = u.level - 1, used = () => { u.cd[k] = w.cheat.cd || u.free ? 1 : spellCd(s); };
     if (s === 'teleport' && u.port) return stopPort(u, 1);
     if (u.cd[k] > 0) return emit('no', { u, s: N + ' is not ready' }); if (u.port) return;
-    if (s === 'blink') { if (u.dash || u.leap) { u.sbuf = c; return; } const a = aim(u, c), m = Math.min(a[2], BLINK.len), q = nearFree(n, u.x + a[0] * m, u.y + a[1] * m), o = { x: u.x, y: u.y }; u.x = u.px = q.x; u.y = u.py = q.y; u.path = null; u.recall = 0; used(); return emit('blink', { u, from: o }); }
+    if (s === 'blink') { if (u.dash || u.leap || (u.cast && u.cast.lock)) { u.sbuf = c; return; } const a = aim(u, c), m = Math.min(a[2], BLINK.len), q = nearFree(n, u.x + a[0] * m, u.y + a[1] * m), o = { x: u.x, y: u.y }; u.x = u.px = q.x; u.y = u.py = q.y; u.path = null; u.recall = 0; used(); return emit('blink', { u, from: o }); }
     if (s === 'rush') { u.buffs.rush = RUSH.dur; used(); return emit('rush', { u }); }
     if (s === 'ignite' || s === 'exhaust') { const t = foeAt(u, c, S.range); if (typeof t === 'string') return emit('no', { u, s: t }); used(); u.recall = 0; emit('summon', { u, s, t }); if (CL) return;
       if (s === 'ignite') { const all = S.dmg + S.dmgLv * lv; t.ign = { by: u, left: S.dur, dps: all / (S.dur * 2), tick: 0 }; t.cutT = S.dur; t.shownT = Math.max(t.shownT || 0, S.dur); } else { slowDown(t, S.slow / 100, S.dur); t.weakBy = S.weak; t.weakT = S.dur * ten(t); } return; }
