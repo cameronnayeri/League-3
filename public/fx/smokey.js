@@ -2,7 +2,7 @@
 /* Smokey: flames, embers, smoke and burning oil.
    Drawing only. world.js makes this once and gives it env, what the files share: env.name is something that changes, or that is made later. The return at the end is what the others may use */
 (window.Effects ||= {}).smokey = env => {
-const { fx, set, npic, puff, SMOKE, FLAME, clamp, rnd } = env;
+const { fly, fx, set, npic, puff, SMOKE, FLAME, clamp, rnd } = env;
 
 fx('Smokey: pictures', [['sm.pic', 'Use the Midjourney pictures (0 = old shapes)', 1, 0, 1, 1, '']]);
 fx('Smokey: flames', [['sm.floor', 'Flat orange fire painted on the street', .45, 0, 1, .01, ' x'], ['sm.flameH', 'Flame height', 170, 20, 500, 1, ' units'], ['sm.flameW', 'Flame width', 1, .2, 3, .05, ' x'], ['sm.flameGlow', 'Flame brightness', 1.6, 0, 3, .05, ' x'], ['sm.flameFlick', 'Flame flicker (pictures a second)', 12, 0, 40, 1, ''], ['sm.flameWobble', 'Flame size wobble', 1, 0, 3, .05, ' x'], ['sm.flameLean', 'Flames lean apart', .25, 0, 1, .01, ' radians'], ['sm.cFlame', 'Flame tint', '#ffffff', 0, 0, 0, 'color']]);
@@ -22,7 +22,7 @@ function fireCard(items, x, y, z, size, i, T) { const w = SM.flameWobble, n = 1 
 const floorFire = () => smPic() ? SM.floor : 1; // how strong the flat orange fire painted on the street is, so the flame pictures stand out on it
 function fireRing(z, fade, T, items) { if (fade <= 0) return; const fl = SM.ringFlick ? Math.floor(T * SM.ringFlick) : 0, m = npic('smfring' + (1 + fl % 2), 'flat', 16 * SM.ringGlow * fade, SM.cFlame), D = z.r * 2 * SM.ring / .66; if (m) items.push({ model: m, x: z.x, y: z.y, z: 4, face: fl * 2.1 + z.x, size: [D, D, 1] });
   const n = Math.round(SM.ringFlames); for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + z.x * .01; fire(items, z.x + Math.cos(a) * z.r * .85, z.y + Math.sin(a) * z.r * .85, SM.ringFlameSize * fade, i + Math.floor(z.x), T); } }
-function smoking(dt, items) { for (const e of embs) { e.t += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; e.vz -= e.g * dt; e.vx *= Math.exp(-dt * 1.5); e.vy *= Math.exp(-dt * 1.5); } embs = embs.filter(e => e.t < e.life);
+function smoking(dt, items) { embs = fly(embs, dt, { drag: 1.5 });
   for (const e of embs) { const k = e.t / e.life, f = Math.min(1, k * 8) * (1 - k) * (.75 + .25 * Math.sin(e.t * 30 + e.ph)), m = npic('smspark' + e.k, 'face', 16 * SM.emberGlow * f + 1); if (m) items.push({ model: m, x: e.x, y: e.y, z: e.z, scale: e.s * (1 - k * .5) + .01 }); } }
 const fire = (items, x, y, size, i, T, z = 0) => { if (size > .03 && smPic() && fireCard(items, x, y, z, size, i, T)) return; if (size > .03) items.push({ model: FLAME, x, y, z, face: i * 2.4 + Math.sin(T * 3 + i) * .5, scale: size * (.82 + .2 * Math.sin(T * 17 + i * 2.4) + .12 * Math.sin(T * 29 + i * 5)) }); };
 /* n spots spread evenly over a circle */

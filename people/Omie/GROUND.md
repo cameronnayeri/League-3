@@ -53,7 +53,7 @@ Colours are linear, as in three.js. Other settings: `order` (4), `z` (9.5), `pad
 ## How it works
 
 - All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.
-- It goes through `R.single()`, so units, walls and rails hide it and it gets no ink line. `retro()` gives it mood and fog. If a three.js update breaks that, the console says so.
+- It goes through `R.single()`, so units, walls and rails hide it and it gets no ink line. `mooded()` gives it mood and fog. If a three.js update breaks that, the console says so.
 - Each strip is a few numbers sent every picture. Nothing is stored, so there is nothing to clean up when one ends.
 
 **Changed from the plan:** the plan had `s.height`. A normal needs the height at three spots, so height is its own function.

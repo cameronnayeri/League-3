@@ -2,7 +2,7 @@
 /* Snorkel: her water jets, the net, the sniper shot, the whistle, splashes and wet feet.
    Drawing only. world.js makes this once and gives it env, what the files share: env.name is something that changes, or that is made later. The return at the end is what the others may use */
 (window.Effects ||= {}).snorkel = env => {
-const { jetFx, fx, KIT, R, set, hex, mixc, scl, sheet, PITCH, addMesh, toHex, glow, soft, starOf, Geo, TX, puff, rnd, faceOf, piece, RAD, WK, W, FACE, clamp, pen, WET, state, WATER } = env;
+const { fly, jetFx, fx, KIT, R, set, hex, mixc, scl, sheet, PITCH, addMesh, toHex, glow, soft, starOf, Geo, TX, puff, rnd, faceOf, piece, RAD, WK, W, FACE, clamp, pen, WET, state, WATER } = env;
 
 const BLUE = { cCore: '#ffffff', cEdge: '#0080ff', cGlow: '#0080ff', cBulb: '#cae4ff', cBulbDeep: '#0055aa', cShine: '#ffffff', cWet: '#06122a', cWetShine: '#7fc8ff' };
 jetFx('q', 'Snorkel Q', { ...BLUE, wide: 6.5, core: .45, glowW: 2, glowS: .42, bright: 1, trail: 660, hold: .2, curve: 1.5, wob: .05, z: 100, fade: .16, bulb: 21.5, bLong: 2.6, bwob: .25, headLen: 800, headW: 34, headS: .85,
@@ -97,7 +97,7 @@ function jetsEnd(dt, items) { const T = env.NOW; for (const [s, m] of JETS) if (
   for (const g of netGhosts) { g.e += dt / set(g.p).fade; if (g.e < 1) netDraw(g, g.e, T, items); } netGhosts = netGhosts.filter(g => g.e < 1);
   for (const g of ghosts) { g.e += dt / set(g.p).fade; if (g.e < 1) jetDraw(g, g.e, T, items); } ghosts = ghosts.filter(g => g.e < 1); jetN++;
   for (const g of glows) { g.t += dt; const k = g.t / g.life; if (k < 1) items.push({ model: fxBuild(g.p).glow, x: g.x, y: g.y, z: g.z, scale: g.a + (g.b - g.a) * k }); } glows = glows.filter(g => g.t < g.life);
-  for (const f of flakes) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= Math.exp(-6 * dt); f.vy *= Math.exp(-6 * dt); const k = f.t / f.life; if (k < 1) { const sz = f.s * Math.min(1, k * 6) * (1 - k); items.push({ model: f.m || fxBuild(f.p).flake, x: f.x, y: f.y, z: f.z, face: f.face, size: [(f.wide || 9) * sz, (f.long || 26) * sz * (1 + k), 1] }); } } flakes = flakes.filter(f => f.t < f.life); if (flakes.length > 300) flakes.splice(0, flakes.length - 300); }
+  for (const f of fly(flakes, dt, { drag: 6 })) { const k = f.t / f.life; { const sz = f.s * Math.min(1, k * 6) * (1 - k); items.push({ model: f.m || fxBuild(f.p).flake, x: f.x, y: f.y, z: f.z, face: f.face, size: [(f.wide || 9) * sz, (f.long || 26) * sz * (1 + k), 1] }); } } flakes = flakes.filter(f => f.t < f.life); if (flakes.length > 300) flakes.splice(0, flakes.length - 300); }
 /* her R sprays: a fan of short streaks of water from the sniper, a flash and drops at the gun, and a wet fan on the street. e is the event: x, y, dx, dy, r (range), deg (to each side), n (which shot) */
 function blast(e) { const p = 'rs', S = set(p), dx = e.dx, dy = e.dy, tip = tipOf(e.u, 'sniper'); let nx = e.x + dx * 70, ny = e.y + dy * 70, nz = 100; if (tip && Math.hypot(tip[0] - nx, tip[1] - ny) < 200) [nx, ny, nz] = tip;
   muzzle(p, nx, ny, nz, dx, dy); const a0 = Math.atan2(dy, dx), h = e.deg * RAD, n = Math.max(1, Math.round(S.streaks * (e.n === 1 ? 1 : S.second)));
@@ -145,9 +145,9 @@ function whistles(dt, items) { const K = wBuild(), T = env.NOW; for (const [z, q
       if (fade < 1) items[items.length - 1].scale = r * (1 + (1 - fade) * .04); }
     const st = W.stay, b = q.t / st; if (b < 1) { const pop = b < .12 ? (b / .12) * W.pop : b < .25 ? W.pop + (1 - W.pop) * (b - .12) / .13 : b > .82 ? 1 - (b - .82) / .18 : 1; items.push({ model: K.burst, x: ox, y: oy, z: W.high, face: Math.sin(T * 14) * W.spin * (1 - b), scale: Math.max(.01, W.burst * pop) }); }
     if (q.t > Math.max(total, st) + .1) TOOTS.delete(z); }
-  for (const f of shards) { f.t += dt; f.vz -= 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(4, f.z + f.vz * dt); f.vx *= Math.exp(-2.5 * dt); f.vy *= Math.exp(-2.5 * dt); f.roll += f.spin * dt; const k = f.t / f.life; if (k < 1) items.push({ model: f.m, x: f.x, y: f.y, z: f.z, face: f.face, roll: f.roll, scale: f.s * Math.min(1, (1 - k) * 4) }); }
+  for (const f of fly(shards, dt, { g: 900, drag: 2.5, floor: 4 })) { f.roll += f.spin * dt; const k = f.t / f.life; items.push({ model: f.m, x: f.x, y: f.y, z: f.z, face: f.face, roll: f.roll, scale: f.s * Math.min(1, (1 - k) * 4) }); }
   shards = shards.filter(f => f.t < f.life); if (shards.length > 300) shards.splice(0, shards.length - 300);
-  for (const d of sweats) { d.t += dt; if (d.t < 0) continue; d.vz -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z = Math.max(10, d.z + d.vz * dt); const k = d.t / d.life; if (k < 1) items.push({ model: d.m, x: d.x, y: d.y, z: d.z, scale: d.s * (k < .12 ? k / .12 * 1.25 : k < .22 ? 1.25 - (k - .12) * 2.5 : k > .75 ? 1 - (k - .75) / .25 : 1) + .01 }); }
+  for (const d of fly(sweats, dt, { floor: 10 })) { const k = d.t / d.life; items.push({ model: d.m, x: d.x, y: d.y, z: d.z, scale: d.s * (k < .12 ? k / .12 * 1.25 : k < .22 ? 1.25 - (k - .12) * 2.5 : k > .75 ? 1 - (k - .75) / .25 : 1) + .01 }); }
   sweats = sweats.filter(d => d.t < d.life); if (sweats.length > 60) sweats.splice(0, sweats.length - 60); }
 /* the wet line a shot leaves on the street: ragged, darker, with a shine down the middle, drying from the edges */
 function wetLines(dt) { for (const q of wets) { const S = set(q.p), life = q.life; q.t += dt; const k = q.t / life, a = clamp((1 - k) * 2.5, 0, 1); if (a <= 0) continue; const wob = (i, f = 1) => Math.sin(q.seed + i * 1.7 * f) * .5 + Math.sin(q.seed * 2 + i * .63 * f) * .5;
