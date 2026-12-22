@@ -4,7 +4,7 @@
 (window.Effects ||= {}).servo = env => {
 const { R, faceOf, RAD, state, unitOf, VX, pen, chest, PITCH } = env;
 
-const SV = window.ServoRig, SA = window.ServoAnim, svLens = [], svBody = () => svBody.m || (svBody.m = R.model(SV.body())), svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0); return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st, spec))); };
+const SV = window.ServoRig, SA = window.ServoAnim, svLens = [], svBodies = {}, svHead = () => ServoLook.get('head') === 'old' ? 'old' : 'new', svBody = () => svBodies[svHead()] || (svBodies[svHead()] = R.model(SV.body(svHead()))), svLensOf = (n, eye, sel = -1, st = null, spec = null) => { const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0); return svLens[k] || (svLens[k] = R.model(SV.lenses(n, eye, sel, st, spec))); };
 const SVDOT = ['#ffffff', '#ff4fd8', '#4fff8a', '#ffe14f', '#4fc3ff', '#ff6a3d'].map(c => R.model({ bones: { root: [null, 0, 0, 0] }, colors: { a: c }, parts: [{ s: 'ball', r: 7, n: 8, rings: 4, c: 'a' }] }));
 const aimAt = t => { const [x, y] = env.POS ? env.POS(t) : [t.x, t.y]; return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)]; };
 /* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while.
@@ -150,7 +150,7 @@ function svTrisTo(items) { svFalling(); svPieces(); svTris.end(); if (svTriOn) i
    A shot's line is fixed when it leaves. It starts at the muzzle, which is above and in front of the rules' line, and goes straight to that line's end, lower and lower, through the target's body.
    Close up he looks down steeply: then it goes into the target first and on from there, low over the street, so it still covers everyone the rules hit */
 const svRs = [], svInner = {}, RV = () => Vfx.SV.R, RP = () => RV()[RV().pal] || RV().cyan;
-const svInnerOf = lv => { const X = RV(), k = X.pal + lv; return svInner[k] || (svInner[k] = R.model(SV.inner(RP().inner[lv], RP().inner[Math.min(2, lv + 1)]))); };
+const svInnerOf = lv => { const X = RV(), k = X.pal + lv + svHead(); return svInner[k] || (svInner[k] = R.model(SV.inner(RP().inner[lv], RP().inner[Math.min(2, lv + 1)], svHead()))); };
 function svRShot(u, s, e, t) { const X = RV(), r = s.rig; if (!r || !r.ring) return; const M = r.ring.map((v, i) => v + r.dir[i] * 4), [tx, ty] = t && env.POS ? env.POS(t) : [u.x + e.dx * e.r, u.y + e.dy * e.r], z = (t && t.kind ? chest(t) : 90) * .7;
   const E = [e.x + e.dx * e.n, e.y + e.dy * e.n], hd = Math.hypot(tx - M[0], ty - M[1]), ahead = (tx - M[0]) * e.dx + (ty - M[1]) * e.dy, rest = Math.hypot(E[0] - M[0], E[1] - M[1]), f = Math.max(.02, ahead / rest), steep = ahead < 70 || (M[2] - z) / Math.max(1, hd) > (svMoving(u) ? .85 : .42);
   const T = steep ? [tx, ty, z] : null, end = steep ? [E[0], E[1], 34] : [E[0], E[1], Math.max(24, M[2] + (z - M[2]) / f)]; // straight: aimed so that it passes through the target's body on its way
