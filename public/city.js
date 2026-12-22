@@ -100,7 +100,7 @@ function build(M, opts, { Geo, rng, tri }) {
   const district = (x, y) => { const t = clamp(.5 + slope(x, y) * 2000 / Math.max(1, o.blend), 0, 1); return t * t * (3 - 2 * t); };
   const style = (x, y, jit = .2) => { const d = clamp(district(x, y) + (hash(x * .0071, y * .0053) - .5) * jit, 0, 1), k = d < .5 ? d * 2 : (d - .5) * 2, A = STYLE[d < .5 ? 0 : 1], B = STYLE[d < .5 ? 1 : 2], L = (a, b) => a + (b - a) * k;
     return { d, i: d < .34 ? 0 : d < .67 ? 1 : 2, h: [L(A.h[0], B.h[0]), L(A.h[1], B.h[1])], lw: [L(A.lw[0], B.lw[0]), L(A.lw[1], B.lw[1])], dep: [L(A.dep[0], B.dep[0]), L(A.dep[1], B.dep[1])], pitch: L(A.pitch, B.pitch), rise: L(A.rise, B.rise), pal: STYLE[d < .34 ? 0 : d < .67 ? 1 : 2] }; };
-  const tone = (kind, x, y, k = 0) => mul(mixc(...INK[kind].map(hx), district(x, y)), .96 + hash(x + k, y) * .07);
+  const tone = (kind, x, y, k = 0) => mixc(...INK[kind].map(hx), .5); // the ground is one flat color for each kind: no drift from district to district, no speckle
 
   /* plain pieces */
   const T = (g, a, b, c, col) => g.tri(a, b, c, NO, NO, NO, col, -2), Qd = (g, a, b, c, d, col) => { T(g, a, b, c, col); T(g, a, c, d, col); };
@@ -136,7 +136,7 @@ function build(M, opts, { Geo, rng, tri }) {
   /* ---------- streets. A lane is walked in short steps: p the place, u the direction, s how far along ---------- */
   const steps = l => { const out = []; let run = 0; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], d = len(a, b); if (d < 1) continue; const n = Math.max(1, Math.round(d / 130)); for (let k = 0; k < n; k++) out.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], run + d * k / n]); run += d; } out.push([l.pts[l.pts.length - 1], run]);
     return out.map((c, i) => { const a = out[Math.max(0, i - 1)][0], b = out[Math.min(out.length - 1, i + 1)][0], d = len(a, b) || 1; return { p: c[0], u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], s: c[1] }; }); };
-  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#7d7771'), orange = hx('#88695a'), tactile = hx('#8f7b69'), curbC = hx('#87807a'), grate = hx('#5f5a55'); // marks only a little lighter than the road, so the street stays in the background
+  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#8b857e'), orange = hx('#977463'), tactile = hx('#9d8775'), curbC = hx('#938c85'), grate = hx('#5f5a55'); // marks a little lighter than the road, so the street stays in the background
   const zebra = (c, K, from, to) => { const on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, from), on(m, to), 24, 5.6, white); }
     const sb = from < 0 ? from - 50 : to + 50; line(G.solid, on(at(c, 0), sb), on(at(c, from < 0 ? K - 30 : -K + 30), sb), 11, 5.6, orange); // an orange stop bar on the way in
     for (const sd of [-1, 1]) { const m = at(c, sd * (K + 34)); line(G.solid, on(m, from), on(m, to), 26, 4.9, tactile); } }; // yellow bumps on the walk where people cross

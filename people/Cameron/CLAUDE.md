@@ -84,6 +84,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: The ground is completely flat now: one color for each kind of ground (road, sidewalk, square, quay), with no speckle and no drift between districts (`tone()` in city.js). Road lines, crosswalks, stop bars, tactile strips and curbs are a little brighter than before
 - 2026-12-21: The ground (streets, sidewalks, plazas) has no grain texture any more, just flat color, in the game and the lab
 - 2026-12-21: Jungle camps and bosses throw no coins to catch any more. Their gold is split evenly by the whole team that killed them, wherever they are, and flies to each player like a last hit (three coins for buffs and bosses). The gold sliders under Jungle are the team's total now: Dragon 200, Baron 560. Minion coins are unchanged.
 - 2026-12-21: Train map: the dragon pit is now an arena behind the top lane, with a mouth and two side alleys, curved walls round the dragon and three steam vents. The bottom lane is the solo lane: its alcove is slimmer, a thin back alley behind two rows of buildings, with a gap and smog in the middle. New in drawn maps: steam vents (kind `vent`, Place in the map editor). A vent is smog that comes and goes: `steam()` in `engine.js` goes by the match clock alone, so nothing is sent for it. Drawn by `venting()` in `world.js`, times are under Jungle in Numbers (every 12 s, stays 5 s).
