@@ -238,16 +238,18 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - 0.15 s wind up, then a laser runs 600 units straight away from him in 0.25 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
 - It goes through everyone. Each enemy is hit once, as the front passes them, across the whole 220 width. Damage is what Electric shot did.
 - What is melted turns to tar for 2 s after the laser is done: 30% slow, no damage. The slow lasts 0.25 s after leaving it, like every ground slow, so it also works over a slow line.
-- He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. A house stops it too.
+- He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. Houses do not stop it: it burns into the wall and comes out behind.
 - It is one zone, `servotar`: `fx`, `fy` where it starts, `x`, `y` its middle, `half` half its width, `v` how fast the laser runs. Rules, laser, head and tar all read that, so they cannot drift apart.
 
 **E, Paddle.**
-- Hold E: where you point is the middle of a 35 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
-- 0.15 s wind up, 0.1 s swing, reach 340, knock 300 along the swing, leaning 15 degrees outward. The way he faced before changes nothing.
+- Hold E: where you point is the middle of a 45 degree cone and stays that way in the world. Pull the mouse to a side to pick the way he swings, pull back to change it. Let go to swing. S, Esc or another ability calls it off. A quick tap starts from the edge he faces the most.
+- 0.15 s wind up, 0.1 s swing, reach 340, knock 300, 45 degrees between the way the head swings and straight outward, so they land in front of him. The way he faced before changes nothing.
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
 
-**Together.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
+**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.15 s, so the laser gets them while they are still flying.
+
+**W, then E.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
 - They stop where their own path crosses the middle of the strip's width. If the knock ends in the tar before that, right there. If they were in it already and are flying out, a little further on.
 - Clipping a corner and flying on does not count. Tar must be there already. Never further than the knock, and walls still stop them first.
 
@@ -255,7 +257,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - W: the elbow comes up, the head tucks under and looks almost straight down, then follows the spot out. The barrel's line is on the spot within 3 degrees, whatever he does.
 - E: the head is drawn in while the turret and the chassis turn, comes over the top, and goes through the cone at full reach, within 1 degree of the rules. The hull leans against it and rocks when it hits.
 
-**Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
+**Look** (`fx/servo.js`, `tar.js`, `vfx.js`). The tar's look is `LOOKS.W`: mostly B's reflections, C's blacks, A's lip, made softer on 2026-12-22: Omie found it too shiny. Each spot goes white, blue, black by its own age. The dark wet street around it reaches out to the true edge. The Workshop and the test bench change the same tar the ability shows.
 
 **Tests:** `test/servo.js` (rules), `test/servo-anim.js` (motion from every facing, 30 to 144 pictures a second), `test/servo-online.js` (two players over a slow line).
 

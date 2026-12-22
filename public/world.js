@@ -31,7 +31,7 @@ function build(M) { const c = City.build(flat(M), { ...City.DEFAULT, ...kept.cit
   city = { parts: [R.mesh([{ v: L.ground.v, tex: TX.asphalt }, { v: L.stone.v, tex: TX.stone }, { v: L.solid.v, cut: true }, { v: L.glow.v, cut: true, glow: true }, { v: L.sign.v, tex: TX.sign, cut: true, glow: true }], 1300), R.mesh([{ v: L.pool.v, tex: TX.pool, add: true }], 1300), R.smog(c.smog)], towers: c.towers.map(t => ({ x: t.x, y: t.y, m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }]) })) }; city.parts[1].template.traverse(q => { if (q.isMesh) q.renderOrder = 3; }); /* lamp light lies on the street itself: under surfaces (4) and marks (5) */ if (window.Ground) Ground.of(R).photos.map(city.parts, M.box); }
 const keyOf = M => JSON.stringify([M.walls, M.brush, M.river, M.towers, M.box]);
 function map(M) { want = M; wantT = city ? .25 : 0; if (!city || Math.abs((city.w || 0) - (M.box.x1 - M.box.x0)) > 1) load(); }
-function load() { const M = want, k = keyOf(M); want = null; if (k === cityKey) return; cityKey = k; build(M); city.w = M.box.x1 - M.box.x0; }
+function load() { env.NAV = want.nav || null; const M = want, k = keyOf(M); want = null; if (k === cityKey) return; cityKey = k; build(M); city.w = M.box.x1 - M.box.x0; }
 
 /* ---------- finished characters ---------- */
 const AS = {}, INFO = {};
