@@ -15,7 +15,8 @@ const kindOf = it => it.purse ? 'purse' : ['ad', 'as', 'hp', 'armor', 'ms', 'has
 let o = { champ: Moba.ROSTER[0], spells: ['blink', 'rush'], map: 'city', brush: 4, custom: null, vol: 50, sens: 100, range: false, circles: false, bars: true, hold: true, fps: true, follow: false, tools: true, tune: {} };
 const load = d => { if (d && typeof d === 'object') { o = { ...o, ...d }; delete o.gold; if (!Moba.ROSTER.includes(o.champ)) o.champ = Moba.ROSTER[0]; o.spells = Moba.pickSpells(o.spells); if (!MAPS[o.map] && !(o.map === 'mine' && o.custom)) o.map = 'city'; } };
 try { load(JSON.parse(localStorage.mobaTwo || 'null')); } catch {} if (o.custom) { o.custom = Moba.cleanMap(o.custom); if (!o.custom && o.map === 'mine') o.map = 'city'; } if (!o.tune || typeof o.tune !== 'object') o.tune = {};
-const save = () => { try { localStorage.mobaTwo = JSON.stringify(o); } catch {} }; Snd.vol = o.vol;
+const save = () => { try { localStorage.mobaTwo = JSON.stringify(o); } catch {} };
+addEventListener('storage', e => { if (e.key !== 'mobaTwo') return; try { const d = JSON.parse(e.newValue || 'null'), m = d && d.custom && Moba.cleanMap({ ...MAPS.city, ...d.custom }); if (!m || JSON.stringify(m) === JSON.stringify(o.custom)) return; o.custom = m; o.map = 'mine'; if (mode === 'menu') build(); } catch {} }); // a map sent from the map maker in another tab Snd.vol = o.vol;
 
 /* ---------- camera, same lens as the trainers ---------- */
 const D0 = 2250, NEAR = .42; let PS = Math.sin(56 * Math.PI / 180), PC = Math.cos(56 * Math.PI / 180), ZT = D0, zAt = null, DD = D0, VW = 1, VH = 1, F = 1, cam = { x: 0, y: 0 }, locked = false, centering = false;

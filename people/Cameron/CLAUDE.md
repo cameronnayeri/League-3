@@ -24,6 +24,10 @@ Ike Sumi, a greaser who moved to Japan, is in the lab with his pipe, switchblade
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
+## The map maker on this branch
+
+- `public/maker.html`, served at `/maker` (`server.js`), is the old standalone MOBA map maker from Dec 19 2026, now drawing with the game's own `mapgen.js` and `maps.js`. Its settings are kept in `localStorage['moba-map-2']`. Use in the game writes the map into the game's saved options (`localStorage.mobaTwo`: `custom` on top of `MAPS.city`, `map: 'mine'`), the same as pasting Copy settings. `game.js` listens for that `storage` change, so an open game tab picks it up. Linked from Workshop and the Map part of Settings in `page.html`.
+
 ## Smokey's files
 
 - `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips and `trim.py` cuts and packs the clips. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
@@ -69,6 +73,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: The map maker from before the city is back, as a page of the game at /maker (Workshop in the menu, or the link under Map in Settings). Morph the outline (square, diamond, hexagon, octagon, rectangle, oval, hourglass, your sketch), bases, lanes, towers, camps, walls, brush and river, drag camps, draw and erase terrain, measure walking time. Use in the game makes it the Edited map, even in a game tab that is already open, and a host can pick it for a room. It draws with the game's own mapgen.js, so what you see is what you play
 - 2026-12-21: Textured buildings from Cameron's pictures (store, cafe, mechanic, house) fill the city's blocks by themselves, block like walls, and can be placed and changed by hand in the Map tab under Buildings (size, width, length, height, turn). Wider walls repeat their middle
 - 2026-12-21: Ike's pipe points forward out of his fist, angled a little down, instead of hanging down along his leg (`point` of the pipe in people/Cameron/ike/tune.json)
 - 2026-12-21: The lab's side panel shows again. Since the new menu layout, ui.css no longer places `#side`, so the 3D view covered it; lab.html now pins the panel on top itself
