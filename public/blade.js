@@ -1,0 +1,109 @@
+/* Blades, blood and dust for any champion, every shape worked out in a shader: no pictures and no flat models. Ike uses it first (fx/ike.js).
+   The way of working is Omie's (people/Omie/fx/VFX_LESSONS.md): a mark is left behind in the world by whatever passed, and every spot of it ages from the moment it was reached. Edges are crisp, gaps stay open, and only the hottest metal is brighter than white.
+
+   const B = Blade.make(R, VX, Ground.of(R));                       // while loading
+   every picture, for everything there is: B.put(B.STREAK, x, y, z, { dir: [dx, dy, dz], len, wide, k, seed })   then B.frame(items)
+   k is the age from 0 to 1. dir is the way a piece points, it turns around that to face the camera. color: its own color for the edge and glow of metal, or for dust. side: its other direction, for a piece that lies in a plane of its own.
+
+   Metal (STREAK, ARC, STAR, SLIVER) is drawn over the picture with its own glow, in vfx.js. Blood and dust (BURST, DROP, DUST) stand in the street: houses hide them, the light of the day colours them. Stains lie on the street (ground.js). */
+import * as THREE from 'three';
+import { GLSL } from './glsl.js';
+
+const STREAK = 0, ARC = 1, STAR = 2, SLIVER = 3, BURST = 4, DROP = 5, DUST = 6, PER = 20;
+const COLOURS = { white: '#ffffff', cool: '#e4eefc', shade: '#8fa9cc', steel: '#ff3850', deep: '#8a0c20', glow: '#ff1c38', hot: '#ff2a4a', hotDeep: '#5a0618', blood: '#b30f26', bloodDark: '#17060b', bloodShine: '#ff5a62', dust: '#efe8db', dustMid: '#c9bfb0', dustDark: '#94897f' };
+
+const VERT = `attribute vec4 iAt; attribute vec4 iDir; attribute vec4 iSide; attribute vec4 iSize; attribute vec4 iTint; uniform float uNear;
+varying vec2 vP; flat varying vec4 vA; flat varying vec4 vB; flat varying vec4 vT;
+void main() { vec3 f = normalize(iDir.xyz), to = cameraPosition - iAt.xyz, s = dot(iSide.xyz, iSide.xyz) > 0.01 ? iSide.xyz : cross(to, f); s = normalize(s + vec3(1e-5, 0.0, 0.0));
+  vP = position.xy * iSize.xy; vA = vec4(iAt.w, iDir.w, iSide.w, iSize.z); vB = vec4(iSize.xy, iSize.w, iTint.w); vT = iTint;
+  vec3 transformed = iAt.xyz + f * vP.x + s * vP.y;
+  #include <project_vertex>
+  vec4 near = projectionMatrix * vec4(mvPosition.xy, min(mvPosition.z + (iSize.z < 5.5 ? uNear : 0.0), -1.0), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; // blood starts inside a body and still shows
+}`;
+const HEAD = `varying vec2 vP; flat varying vec4 vA; flat varying vec4 vB; flat varying vec4 vT; // vT: a color of its own (black: the usual one), and how thick a cut is
+#define born vA.x
+#define age vA.y
+#define tone vA.z
+#define kind vA.w
+#define LEN vB.x
+#define WIDE vB.y
+#define own vB.z
+float ease(float k) { k = 1.0 - clamp(k, 0.0, 1.0); return 1.0 - k * k * k; }
+/* 1 where d is above 0, one pixel soft */
+float crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }
+`;
+/* thrown liquid, below 0 inside. p from -1 to 1, thrown along +x from the left. grown: how far out it is, thin: how much of it has run out, spread: how wide the fan is */
+const SPLAT = `
+float rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }
+float join(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+float splat(vec2 p, float grown, float thin, float spread, float sd) {
+  vec2 q = p - vec2(-0.42, 0.0); float d = length((q - vec2(0.2, 0.0)) * vec2(0.55, 1.0)) - 0.2 * grown * (1.0 - 1.25 * thin);
+  for (int i = 0; i < 10; i++) { float f = float(i), a = ((f + 0.5) / 10.0 - 0.5 + (rnd1(f, sd) - 0.5) * 0.12) * spread, mid = 1.0 - abs(a) / max(0.01, spread), l = mix(0.4, 1.3, rnd1(f, sd + 1.0)) * mix(0.6, 1.0, mid) * grown, w = mix(0.03, 0.1, rnd1(f, sd + 2.0));
+    vec2 v = vec2(cos(a), sin(a)); float t = dot(q, v), y = dot(q, vec2(-v.y, v.x)) - 0.05 * sin(t * 5.0 + rnd1(f, sd + 3.0) * 6.28);
+    float from = thin * l * 0.92, u = clamp(t, from, l), arm = length(vec2(t - u, y)) - w * mix(1.5, 0.3, clamp(u / max(l, 0.01), 0.0, 1.0)) * (1.0 - 0.75 * thin);
+    float drop = length((vec2(t - l, y)) * vec2(0.7, 1.0)) - w * 1.05 * (1.0 - 0.6 * thin); d = join(d, min(arm, drop), 0.05); }
+  return d + 0.10 * (noise(vec2(length(q) * 4.5, atan(q.y, q.x) * 5.0), sd + 4.0) - 0.5) * smoothstep(0.1, 0.5, length(q)); } // torn along the way it flew
+`;
+const METAL = `uniform vec3 cWhite, cSteel, cShade, cDeep, cGlow, cHot, cHotDeep, cCool; uniform float uGlow;
+void main() { vec3 c = vec3(0.0), rim = tone < 0.0 ? cCool : mix(cSteel, cHot, tone), deep = tone < 0.0 ? cShade : mix(cDeep, cHotDeep, tone), halo = tone < 0.0 ? cCool * 0.3 : mix(cGlow, cHot, tone); float a = 0.0, light = 0.0; if (dot(vT.rgb, vec3(1.0)) > 0.0) { rim = halo = vT.rgb; deep = vT.rgb * 0.3; }
+  if (kind < 1.5) { /* a shing: a white hot middle in a colored rim, both ends drawn out long and thin, with a few loose hairs beside it. It is laid down from its start to its end and thins out in the same order.
+       u: how far along (0 to 1), y: how far beside its middle line in units, + is the outside. A stab is straight with a slight bow, a cut runs round */
+    float u, y, h, run; 
+    if (kind < 0.5) { u = vP.x / LEN + 0.5; run = LEN; h = own; y = vP.y - own * 1.6 * (4.0 * u * (1.0 - u) - 0.6); }
+    else { float R = LEN / 2.6; u = atan(vP.y, vP.x) / own + 0.5; run = R * own; h = R * vT.w * 0.5; y = length(vP) - R + h * 0.9; }
+    float front = ease(age / 0.42), old = clamp((age - 0.22 - 0.3 * u) / 0.48, 0.0, 1.0), on = step(0.0, u) * step(u, front), fat = u < 0.62 ? pow(max(0.0, u / 0.62), 1.9) : pow(max(0.0, (1.0 - u) / 0.38), 1.5); fat = max(fat, 0.0);
+    float comb = noise(vec2(u * run / 90.0, y / 3.2), born), half1 = h * fat * (1.0 - old) + 0.7 * smoothstep(0.0, 0.1, u) * smoothstep(1.0, 0.9, u) * (1.0 - old), core = half1 * (0.8 - 0.55 * old) - h * 0.07 * (0.4 + comb);
+    float e = half1 - abs(y + h * 0.16 * (comb - 0.5)), split = crisp(noise(vec2(u * run / 120.0, y / 2.2), born + 5.0) - 0.7) * smoothstep(0.62, 0.8, u); // the end splits into strands
+    a = crisp(e) * on * (1.0 - 0.85 * split); c = mix(deep, rim, crisp(e - half1 * 0.14)); c = mix(c, cWhite * 1.6, crisp(core - abs(y)) * (1.0 - split));
+    for (int i = 0; i < 3; i++) { float f = float(i), g = hash(ivec2(i, 7), born), from = 0.12 + 0.3 * g + 0.08 * f, to = from + 0.3 + 0.25 * hash(ivec2(i, 8), born), v = clamp((u - from) / (to - from), 0.0, 1.0), off = (i == 1 ? -1.0 : 1.0) * h * (1.0 + 0.5 * f * v + 0.7 * v), w = 1.0 * sin(3.14159 * v) * (1.0 - old), t = crisp(w - abs(y - off)) * step(0.2, w) * on; a = max(a, t); c = mix(c, mix(rim, cWhite, 0.55 * sin(3.14159 * v)), t * (1.0 - crisp(e))); }
+    light = on * exp(-max(0.0, abs(y) - half1 * 0.8) / max(3.0, h * 0.45)) * smoothstep(0.02, 0.45, u) * smoothstep(1.0, 0.75, u) * (1.0 - old) * 0.42;
+    if (kind < 0.5) light *= 1.0 - smoothstep(0.32, 0.48, abs(vP.y) / WIDE); else light *= 1.0 - smoothstep(1.05, 1.28, length(vP) / (LEN / 2.6));
+  } else if (kind < 2.5) { /* a glint: a star with hollow sides and one long ray */
+    float k = age < 0.22 ? age / 0.22 : 1.0 - (age - 0.22) / 0.78, s = own * (0.15 + 0.85 * k); vec2 q = abs(vP) / vec2(s, s * 0.52); float d = 1.0 - pow(q.x + 1e-4, 0.55) - pow(q.y + 1e-4, 0.55);
+    a = crisp(d) * smoothstep(0.0, 0.08, k); c = mix(rim, cWhite * 1.8, crisp(d - 0.12)); float r = length(vP) / own; light = exp(-r * r * 9.0) * k * k * 0.75;
+  } else { /* a sliver: a splinter of light, a hot bit in the blood, or a line of speed */
+    float u = vP.x / LEN + 0.5, h = own * (u > 0.8 ? (1.0 - u) / 0.2 : u / 0.8) * (1.0 - age * age), e = h - abs(vP.y); a = crisp(e) * step(0.12, h); c = mix(rim, cWhite * 1.2, crisp(e - h * 0.45) * (1.0 - age)); a *= 1.0 - 0.6 * age; light = exp(-abs(vP.y) / max(1.0, own * 1.4)) * sin(3.14159 * clamp(u, 0.0, 1.0)) * (1.0 - age) * 0.5 * (1.0 - smoothstep(0.3, 0.5, abs(vP.y) / WIDE)); }
+  gl_FragColor = vec4(c * a + halo * light * uGlow * (1.0 - 0.9 * a), a); }`; // the glow stays off the metal, or the white turns pink
+const STUFF = `uniform vec3 cBlood, cBloodDark, cBloodShine, cDust, cDustMid, cDustDark;
+/* wet: a dark rim, the body, and a hard shine on the side turned to the light. d in units */
+vec3 wet(float d, float thick) { vec2 g = vec2(dFdx(d), dFdy(d)); float up = dot(g / max(1e-5, length(g)), normalize(vec2(-0.55, 0.83))); vec3 c = mix(cBloodDark, cBlood, crisp(-d - thick * (0.75 - 0.5 * up))); return mix(c, cBloodShine, crisp(-d - thick * 1.1) * crisp(thick * 2.3 + d) * smoothstep(0.55, 0.7, up)); }
+void main() { vec3 c = cBlood; float a = 0.0;
+  if (kind < 4.5) { vec2 p = vP / (LEN * 0.5); float d = splat(p, ease(age / 0.42), smoothstep(0.28, 1.0, age), own, born); a = crisp(-d); c = wet(d * LEN * 0.5, max(1.2, LEN * 0.012)); }
+  else if (kind < 5.5) { /* a drop and the string it pulls behind it, which breaks into beads */
+    float b = LEN * 0.5 - own - vP.x, T = max(1.0, LEN - 2.0 * own), k = clamp(b / T, 0.0, 1.0), neck = noise(vec2(b / (own * 1.7), 3.0), born), h = own * pow(1.0 - k, 0.8) * mix(1.0, 0.25 + 1.1 * smoothstep(0.35, 0.6, neck), smoothstep(0.08, 0.35, k)) * mix(1.0, 0.55, smoothstep(0.0, 0.3, k));
+    float d = b < 0.0 ? length(vec2(b, vP.y)) - own : abs(vP.y) - h; a = crisp(-d) * step(b, T); c = wet(d, own * 0.24); }
+  else { /* dust: a few round lumps low over the street. They swell, then wear away from the thin places in, so a puff breaks up instead of fading */
+    vec2 p = vP / (vec2(LEN, WIDE) * 0.5), w = vec2(noise(p * 2.6 + age * 0.8, born), noise(p * 2.6 - age * 0.6, born + 9.0)) - 0.5, q = p + w * 0.34; float best = -1.0, shade = 0.0, g = ease(age / 0.6);
+    for (int i = 0; i < 7; i++) { float f = float(i), r = mix(0.34, 0.54, hash(ivec2(i, 3), born)) * (0.45 + 0.55 * g); vec2 m = vec2(mix(-0.52, 0.52, (f + 0.5) / 7.0) * (0.45 + 0.55 * g), -0.42 + 0.55 * hash(ivec2(i, 5), born) * (1.0 - abs(f - 3.0) / 4.0) + 0.16 * g), v = (q - m) / r; float h = 1.0 - dot(v, v); h = h > 0.0 ? sqrt(h) * r : h; if (h > best) { best = h; shade = dot(v, vec2(-0.45, 0.8)); } }
+    float worn = noise(p * vec2(3.4, 4.2) + vec2(0.0, -age), born + 21.0), cut = smoothstep(0.4, 1.0, age) * 0.6; a = crisp(best - cut * (0.25 + 0.95 * worn)) * (0.94 - 0.35 * age) * smoothstep(-1.0, -0.8, p.y);
+    bool t = dot(vT.rgb, vec3(1.0)) > 0.0; c = mix(t ? vT.rgb * vec3(0.33, 0.32, 0.34) : cDustDark, t ? vT.rgb * vec3(0.62, 0.6, 0.6) : cDustMid, crisp(shade + 0.38 + 0.4 * w.x)); c = mix(c, t ? vT.rgb : cDust, crisp(shade - 0.22 + 0.4 * w.y)); }
+  if (a < 0.004) discard; vec3 outgoingLight = c; vec4 diffuseColor = vec4(c, 1.0);
+  #include <opaque_fragment>
+  gl_FragColor = vec4(linearToOutputTexel(vec4(gl_FragColor.rgb, 1.0)).rgb * a, a); }`;
+const over = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+
+const tints = new Map(), tintOf = h => { let c = tints.get(h); if (!c) { const k = new THREE.Color(h); tints.set(h, c = [Math.max(.001, k.r), k.g, k.b]); } return c; };
+/* one draw call for all pieces of a material, however many */
+function heap(mat) { const geo = new THREE.InstancedBufferGeometry(); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); geo.instanceCount = 0; let room = 0, buf, n = 0;
+  const grow = to => { const old = buf && buf.array; if (room) geo.dispose(); room = to; buf = new THREE.InstancedInterleavedBuffer(new Float32Array(to * PER), PER).setUsage(THREE.DynamicDrawUsage); if (old) buf.array.set(old); ['iAt', 'iDir', 'iSide', 'iSize', 'iTint'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); }; grow(64);
+  return { geo, mat, add(kind, x, y, z, q) { if (n === room) grow(room * 2); const d = q.dir || [1, 0, 0], s = q.side || [0, 0, 0], c = q.color ? tintOf(q.color) : [0, 0, 0]; buf.array.set([x, y, z, q.seed || 0, d[0], d[1], d[2] || 0, q.k || 0, s[0], s[1], s[2] || 0, q.tone || 0, q.len, q.wide || q.len, kind, q.own || 0, c[0], c[1], c[2], q.thick ?? .34], n++ * PER); },
+    flush() { geo.instanceCount = n; if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * PER); buf.needsUpdate = true; } const was = n; n = 0; return was; } }; }
+
+export function make(R, VX, G) {
+  const C = Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => ['c' + k[0].toUpperCase() + k.slice(1), { value: new THREE.Color(c) }])), nums = { uGlow: { value: 1 }, uNear: { value: 70 } }, uniforms = { ...C, ...nums };
+  const head = 'precision highp float; precision highp int;\n' + HEAD + GLSL.NOISE;
+  const metal = heap(new THREE.ShaderMaterial({ name: 'blade metal', vertexShader: VERT, fragmentShader: head + METAL, ...over, depthTest: false, uniforms: { ...uniforms } }));
+  const stuff = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade blood and dust', vertexShader: VERT, fragmentShader: head + SPLAT + STUFF, ...over, uniforms: { ...uniforms } }), 1));
+  const mesh = new THREE.Mesh(metal.geo, metal.mat), scene = new THREE.Scene(), layer = { scene, on: false, glow: .12, from: 1 }; mesh.frustumCulled = false; scene.add(mesh); VX.layer(layer);
+  const model = R.single(stuff.geo, stuff.mat, 6);
+  const stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark }, head: 'uniform vec3 cBlood, cBloodDark;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }' + SPLAT,
+    surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
+      s.alpha = crisp(-d - p_gone * 0.2 * noise(p * 5.0, strip.seed + 8.0)) * (0.92 - 0.2 * dry) * (1.0 - p_gone * p_gone); s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry)); /* black at the rim like ink, red where it is thick */` });
+  let cold = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
+  return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST,
+    put(kind, x, y, z, q) { (kind < BURST ? metal : stuff).add(kind, x, y, z, q); },
+    /* a stain on the street, asked for again every picture. x, y: where the blood came from, dx, dy: the way it was thrown */
+    stain(q) { if (stains) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },
+    look(o) { for (const k in o) { const c = C['c' + k[0].toUpperCase() + k.slice(1)]; if (c) c.value.set(o[k]); } if (o.glow1 != null) nums.uGlow.value = o.glow1; if (o.bloom != null) layer.glow = o.bloom; },
+    frame(items) { if (cold && cold--) { metal.add(SLIVER, 0, 0, -900, { len: 1, own: .1 }); stuff.add(DROP, 0, 0, -900, { len: 1, own: .1 }); } layer.on = metal.flush() > 0; if (stuff.flush()) items.push({ model }); } }; }
+if (typeof window !== 'undefined') window.Blade = { make }; // for the files that are not modules
