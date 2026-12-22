@@ -1,7 +1,7 @@
 """
 Fixes and hand made moves for one character, read from tools/blender/tune/<name>.json. Used by prep.py (--tune).
 
-shape   legs, boots, head: 1 is unchanged. toes: degrees to turn the feet inward.
+shape   legs, boots, head, hands: 1 is unchanged. toes: degrees to turn the feet inward.
 fix     for recorded clips: degrees to turn a bone in every frame. [lean forward, tip to his left, turn to his left]
 scarf   cloth strips on his back. They only hang here, gfx.js makes them swing while playing
 bow     a bow of light in the left hand. Hidden unless a move shows it
@@ -36,7 +36,7 @@ def curves(act):
 
 # ---------- shape: moves the points and the joints together ----------
 def shape(rig, body, t):
-  legs, boots, big, toes, arms = t.get('legs', 1), t.get('boots', 1), t.get('head', 1), t.get('toes', 0), t.get('arms', 1)
+  legs, boots, big, toes, arms = t.get('legs', 1), t.get('boots', 1), t.get('head', 1), t.get('toes', 0), t.get('arms', 1); hands = t.get('hands', 1)
   W, B = rig.matrix_world.copy(), body.matrix_world.copy(); bones = rig.data.bones
   head = {b.name: W @ b.head_local for b in bones}; L = {}; I = Matrix.Identity(3)
   def along(d, k, side):                             # k along a limb, side across it
@@ -46,11 +46,12 @@ def shape(rig, body, t):
     L['shin' + s] = along(head['foot' + s] - head['shin' + s], legs, (1 + boots) / 2)
     L['foot' + s] = L['toe' + s] = Matrix.Rotation(math.radians(sign * toes), 3, 'Z') * boots
     if arms != 1: L['arm' + s] = along(head['fore' + s] - head['arm' + s], arms, 1); L['fore' + s] = along(head['hand' + s] - head['fore' + s], arms, 1)   # upper arm and forearm get shorter or longer
+    if hands != 1: L['hand' + s] = I * hands
   L['head'] = I * big
   new, A = {}, {}
   for b in bones:                                    # parents come first
     p = b.parent; new[b.name] = A[p.name](head[b.name]) if p else head[b.name]
-    if b.name not in L: L[b.name] = L['head'] if p and p.name == 'head' else L['toe' + p.name[-1]] if p and p.name.startswith('toe') else I
+    if b.name not in L: L[b.name] = L['head'] if p and p.name == 'head' else L['toe' + p.name[-1]] if p and p.name.startswith('toe') else L[p.name] if hands != 1 and p and 'hand' in p.name.lower() else I
     A[b.name] = (lambda n: lambda v: new[n] + L[n] @ (v - head[n]))(b.name)
   g = {x.index: x.name for x in body.vertex_groups}; Bi = B.inverted()
   for v in body.data.vertices:
