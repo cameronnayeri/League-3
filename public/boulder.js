@@ -1,0 +1,332 @@
+'use strict';
+/* Boulder, the earth shaper. Clug's.
+   His numbers, cards and rules. champs.js adds him to the cast, its guide at the top says what each part of a block is.
+   How he looks is in fx/boulder.js.
+
+     1  the shape of his curved wall, for the rules and the drawing
+     2  rules           what his keys do
+     3  his numbers and cards */
+(root => {
+const T = 1 / 60;
+
+/* ---------- 1. the curved wall ---------- */
+/* One wall is the zone `bouldercurve`: x, y is its peak, r the radius of the curve, fx the way the peak points,
+   fy half its angle and half its half thickness */
+const isWall = z => z.k === 'bouldercurve';
+const mid = z => [z.x - Math.cos(z.fx) * z.r, z.y - Math.sin(z.fx) * z.r];
+
+/* how far a spot is from a wall (under 0 is inside) and which way is out */
+const wallAt = (z, x, y) => {
+  const [cx, cy] = mid(z), b = Math.atan2(y - cy, x - cx) - z.fx;
+  const a = z.fx + Math.max(-z.fy, Math.min(z.fy, Math.atan2(Math.sin(b), Math.cos(b))));
+  const nx = x - (cx + Math.cos(a) * z.r), ny = y - (cy + Math.sin(a) * z.r), d = Math.hypot(nx, ny);
+  return { d: d - z.half, nx: d ? nx / d : 1, ny: d ? ny / d : 0 };
+};
+
+/* the outline, k times as thick: the outer edge, a round end, the inner edge, a round end */
+const curveLine = (z, k = 1) => {
+  const [cx, cy] = mid(z), n = Math.max(6, Math.ceil(z.r * z.fy / 14)), m = 8, h = z.half * k, out = [];
+  const arc = r => i => { const a = z.fx - z.fy + i / n * 2 * z.fy; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const spine = arc(z.r), outer = arc(z.r + h), inner = arc(Math.max(0, z.r - h));
+  const end = (i, a0) => { const [x, y] = spine(i); for (let j = 1; j < m; j++) { const a = a0 + j / m * Math.PI; out.push([x + Math.cos(a) * h, y + Math.sin(a) * h]); } };
+  for (let i = 0; i <= n; i++) out.push(outer(i));
+  end(n, z.fx + z.fy);
+  for (let i = n; i >= 0; i--) out.push(inner(i));
+  end(0, z.fx - z.fy + Math.PI);
+  return { out, n, m, a: spine(0), b: spine(n) };
+};
+
+/* ---------- 2. the rules ---------- */
+/* He can have several boulders out: Q bounces all that are in the circle around him (ripe), else it throws a new one, up to qMost at once.
+   s.canSelfBounce is true while Q may bounce a boulder. E turns it red (s.red): faster, and it explodes at the first enemy.
+   R throws a giant rock at the cursor, the zone `giantrock`. r is its outer circle, half the inner one */
+const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, show, move, put, march, CL, dist, free, at }) => {
+  /* the passive is u.force and u.forceT, like Clobber's combo: both are sent to players and run out by themselves */
+  const gain = u => { u.force = Math.min(Math.round(k(u).pMax), (u.force || 0) + 1); u.forceT = k(u).pTime; };
+  const gainOn = (u, t) => { if (t.kind === 'champ') gain(u); };
+  const quick = u => 1 + (u.force || 0) * k(u).pUp / 100;
+  const dm = (u, id, n = id) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
+
+  /* ----- what a boulder bounces off ----- */
+  /* the city and towers by the squares of the map, his walls by their true shape, so it leaves a curve cleanly.
+     The squares under his walls are 2, under a tower 1 */
+  const hard = (x, y) => {
+    const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D), c = j * n.W + i;
+    return i < 0 || j < 0 || i >= n.W || j >= n.H || n.clr[c] < 1 || n.block[c] === 1;
+  };
+  const GAP = 18;
+  const touch = (x, y, gap = GAP) => {
+    let best = null;
+    for (const z of w.zones) if (isWall(z) && !z.done) { const q = wallAt(z, x, y); if (q.d < gap && (!best || q.d < best.d)) best = Object.assign(q, { z }); }
+    return best;
+  };
+  const wayOut = s => {
+    for (let r = 10; r <= 400; r += 10) for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, x = Math.cos(a), y = Math.sin(a);
+      if (!hard(s.x + x * r, s.y + y * r) && !touch(s.x + x * r, s.y + y * r)) return { r, x, y };
+    }
+    return null;
+  };
+  /* ----- Q, the boulder ----- */
+  const inCircle = (u, s) => dist(u, s) < k(u).qRing + s.w;
+  /* every boulder he has out, those in his circle, those of them Q can bounce, and how long until Q may bounce again */
+  const rocks = u => w.shots.filter(s => s.by === u && s.k === 'boulder' && !s.done && s.len > 0);
+  const inside = u => rocks(u).filter(s => inCircle(u, s));
+  const ripe = u => inside(u).filter(s => s.canSelfBounce);
+  const held = u => Math.max(0, ...rocks(u).map(s => s.hold || 0));
+  const explode = (u, s) => {
+    const K = k(u), r = Math.max(K.eBlast, s.w); s.done = 1;
+    show(u, 'rockblast', { v: 'blast', x: s.x, y: s.y, r, tint: '#ff3b30' });
+    hits(u, s.x, s.y, r, t => { damage(u, t, dm(u, 'e', 'eB'), { spell: 1 }); if (t.dead) return; slow(t, K.eSlow / 100, K.eSlowT); gainOn(u, t); });
+  };
+  /* a throw. The page also makes one with this when the server says there is a boulder it missed (see adopt) */
+  const far = (s, K) => { s.len = Math.max(s.len, K.qBack); };
+  const rock = (u, a, K, more) => beam(u, 'boulder', a, { v: K.qSpeed, w: K.qWide, len: K.qLen, fly: 1, seen: new Set(), canSelfBounce: true, sure: true, step: s => rollOn(u, s, K), hit: (t, s) => rockHit(u, t, s), ...more });
+  /* one step of a boulder: bounce off his walls, then off the city */
+  const rollOn = (u, s, K) => {
+    const bounced = () => { s.canSelfBounce = true; s.seen = new Set(); show(u, 'bouncew', { v: 'spark', x: s.x, y: s.y }); };
+    if (s.hold > 0) s.hold = Math.max(0, s.hold - T); // until Q can bounce it again
+    const look = Math.max(GAP, s.v * T + 6); // a fast one looks further ahead
+
+    /* his own walls: off the true surface. One that rises on top of it pushes it out of the closest side */
+    const q = touch(s.x, s.y, look);
+    if (q) {
+      s.x += q.nx * (look - q.d); s.y += q.ny * (look - q.d);
+      const into = s.dx * q.nx + s.dy * q.ny;
+      if (into < 0) { s.dx -= 2 * into * q.nx; s.dy -= 2 * into * q.ny; bounced(); far(s, K); crack(u, q.z); }
+    }
+    /* squeezed between a wall and the city: to the closest open spot, and on from there */
+    const out = (hard(s.x, s.y) || (q && touch(s.x, s.y, look)?.d < look - 1)) && wayOut(s);
+    if (out) { s.x += out.x * out.r; s.y += out.y * out.r; s.dx = out.x; s.dy = out.y; bounced(); }
+
+    /* the city */
+    const dx = s.dx, dy = s.dy, nx = s.x + dx * look, ny = s.y + dy * look;
+    if (hard(nx, ny)) {
+      const hitX = hard(nx, s.y), hitY = hard(s.x, ny);
+      if (hitX) s.dx = -s.dx;
+      if (hitY) s.dy = -s.dy;
+      if ((!hitX && !hitY) || hard(s.x + s.dx * look, s.y + s.dy * look)) { s.dx = -dx; s.dy = -dy; } // a corner sends it back the way it came
+      bounced();
+    }
+  };
+  const rockHit = (u, t, s) => {
+    if (CL || s.done) return;
+    if (s.red) return explode(u, s);
+    damage(u, t, dm(u, 'q'), { spell: 1 });
+    gainOn(u, t);
+  };
+
+  /* ----- W, the wall ----- */
+  /* a wall blocks the street in circles, 25 units further than the size given to stamp. When one goes, what is left is marked again,
+     so it opens nothing under another wall or a tower */
+  const lay = () => {
+    for (const z of w.zones) if (z.walls && !z.done) for (const q of z.walls) w.stamp(q, 2);
+    for (const b of w.units) if (b.kind === 'building' && !b.gone) w.stamp(b, 1);
+  };
+  const raise = (u, z, time, walls, spots) => {
+    zone(u, z.k, z.x, z.y, z.r, time, { walls, fx: z.fx, fy: z.fy, half: z.half, spots, end() { for (const q of walls) w.stamp(q, 0); lay(); } });
+    lay();
+  };
+  /* his boulder hit a wall. The last time it can take, the wall is gone at once and everyone around it is hurt and stunned */
+  const crack = (u, z) => {
+    const K = k(u), most = Math.round(K.wBreak);
+    z.hits = (z.hits || 0) + 1;
+    if (z.hits < most) return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most });
+    z.done = 1; z.end();
+    show(u, 'wallbreak', { v: 'curve', x: z.x, y: z.y, r: z.r, a: z.fx, h: z.fy, half: z.half + K.wBlast, wide: z.half });
+    const [cx, cy] = mid(z);
+    hits(u, cx, cy, z.r + z.half + K.wBlast, t => {
+      if (wallAt(z, t.x, t.y).d > K.wBlast + t.r) return;
+      damage(u, t, dm(u, 'w'), { spell: 1 });
+      if (!t.dead) { stun(t, K.wStun); gainOn(u, t); }
+    });
+  };
+
+  return {
+    own: '',
+
+    /* ----- what the engine and the page ask about him ----- */
+    need(u, q) {
+      if (q !== 'q' || ripe(u).length) return '';
+      const n = rocks(u).length;
+      return inside(u).length ? 'It has to hit a wall first' : n >= Math.round(k(u).qMost) ? `You already have ${n} boulder${n > 1 ? 's' : ''} out` : '';
+    },
+    again(u, q) { const s = q === 'q' && ripe(u)[0]; return s ? s.len / s.v : 0; },
+    /* the page only: the server has a boulder of his that this page never threw */
+    adopt: (u, s) => { rock(u, [s.dx, s.dy], k(u), { x: s.x, y: s.y, w: s.w, sid: s.id }); },
+    gap: (u, q) => q === 'q' && ripe(u).length ? held(u) : 0,
+    rings(u, own) {
+      const K = k(u), B = ripe(u)[0] || inside(u)[0], can = q => u.rank[q] && !(u.cd[q] > 0);
+      /* his bounce circle: green when Q would bounce a boulder now, gray when it needs a wall or a moment first */
+      const out = [{ r: K.qRing, c: !B ? '#4ff0ff' : !B.canSelfBounce || held(u) > 0 ? '#8a90a8' : '#6dff6a' }];
+      if (!own) return out;
+      if (can('w')) out.push({ r: K.wLen, c: '#c8a86a', soft: 1 });
+      if (can('r')) out.push({ r: K.rLen, c: '#ff9d3c', soft: 1 });
+      if (can('e')) out.push({ r: K.eDash, c: '#7be0a0', soft: 1 });
+      return out;
+    },
+    tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }],
+    note: u => u.force ? `Momentum ${u.force}` : '',
+    speed: (u, v) => v * quick(u),
+    tick(u) {
+      if (u.swing && !u.dash && !u.cast) u.swing = null;
+      if (u.sbuf && u.sbuf.k === 'q' && u.cd.q > .3 && !ripe(u).length) u.sbuf = null; // it rolled out of the circle before he could: do not throw one much later
+    },
+
+    /* ----- the keys ----- */
+    q(u, c) {
+      const K = k(u), a = aim(u, c), again = ripe(u);
+      for (const B of again) { // pressed again: toward the cursor
+        const x = c.x - B.x, y = c.y - B.y, l = Math.hypot(x, y), g = l > 30 ? [x / l, y / l] : a;
+        Object.assign(B, { dx: g[0], dy: g[1], canSelfBounce: false, hold: K.qAgain, seen: new Set() }); far(B, K);
+        gain(u); show(u, 'bounces', { v: 'spark', x: B.x, y: B.y });
+      }
+      if (again.length) return;
+      move(u, 'throw', K.qWait);
+      cast(u, a, K.qWait, () => { show(u, 'boulderq', { v: 'none' }); rock(u, a, K); });
+    },
+
+    w(u, c) {
+      const K = k(u), a = aim(u, c), p = at(u, c, K.wLen);
+      move(u, 'stomp', K.wWait);
+      cast(u, a, K.wWait, () => { // one curve, its peak at the cursor and its ends going away from him
+        const z = { k: 'bouldercurve', x: p.x, y: p.y, r: Math.max(1, K.wArc), fx: Math.atan2(a[1], a[0]) + Math.PI, fy: Math.min(360, K.wDeg) * Math.PI / 360, half: Math.max(1, K.wWide / 2) };
+        const [cx, cy] = mid(z), way = i => { const b = z.fx + i * z.fy; return { x: cx + Math.cos(b) * z.r, y: cy + Math.sin(b) * z.r }; };
+        const N = Math.min(400, Math.ceil(2 * z.r * z.fy / Math.max(8, z.half / 4))) || 1;
+        raise(u, z, K.wTime, Array.from({ length: N + 1 }, (_, i) => ({ ...way(i / N * 2 - 1), r: z.half - 25 })), [-1, -.5, .5, 1].map(way));
+        if (!CL) hits(u, cx, cy, z.r + z.half + 60, t => { if (wallAt(z, t.x, t.y).d < 60) { put(t, t.x, t.y); gainOn(u, t); } });
+        if (!free(u.x, u.y)) put(u, u.x, u.y);
+      });
+    },
+
+    /* a dash that stops at the cursor, then the swing. The page sends 'aim' while u.swing is set, so it goes where the cursor is at that moment.
+       The circle on the street (a part of one under 180 degrees) is drawn by game.js from eLen and eDeg */
+    e(u, c) {
+      const K = k(u), a = aim(u, c), deg = Math.min(180, K.eDeg);
+      const way = () => { const b = u.swing ? aim(u, u.swing) : a; return b[2] > 20 ? b : a; };
+      u.swing = { x: c.x, y: c.y }; u.fx = a[0]; u.fy = a[1]; u.path = null;
+      if (u.order && u.order.k !== 'attack') u.order = null;
+      show(u, 'charge', { v: 'none' });
+
+      const reached = (s, b) => { // any part of the boulder in the swing counts
+        const x = s.x - u.x, y = s.y - u.y, d = Math.hypot(x, y), off = Math.abs(Math.atan2(x * b[1] - y * b[0], x * b[0] + y * b[1]));
+        return d <= K.eLen + s.w && (d <= s.w || off <= deg * Math.PI / 180 + Math.asin(s.w / d));
+      };
+      const send = (s, to, b) => { // toward the cursor. With the cursor right on the boulder: straight on
+        const x = to.x - s.x, y = to.y - s.y, l = Math.hypot(x, y), [dx, dy] = l > 60 ? [x / l, y / l] : b;
+        Object.assign(s, { dx, dy, seen: new Set(), v: K.eFast, len: K.qLen, red: 1 });
+        gain(u); show(u, 'redden', { v: 'none', x: s.x, y: s.y }); // a red one has its own ring, see under() in fx/boulder.js
+      };
+      const swing = () => {
+        const b = way(), to = u.swing || c; u.swing = null; u.fx = b[0]; u.fy = b[1];
+        show(u, 'swing', { v: 'cone', dx: b[0], dy: b[1], r: K.eLen, deg, tint: '#ffd23f' });
+        cone(u, u.x, u.y, b[0], b[1], K.eLen, deg, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); gainOn(u, t); });
+        for (const s of w.shots) if (s.by === u && s.k === 'boulder' && reached(s, b)) send(s, to, b);
+      };
+      u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], Math.min(K.eDash, a[2]))), v: K.eSpeed, step() {
+        if (u.dash.left > .01) return;
+        if (!free(u.x, u.y)) put(u, u.x, u.y);
+        move(u, 'attack', K.eWait);
+        cast(u, way(), K.eWait, swing);
+        u.cast.step = () => { const b = way(); u.fx = b[0]; u.fy = b[1]; };
+      } };
+    },
+
+    r(u, c) { // a giant rock at the cursor. Big damage and a stun in the inner circle, less and a slow in the outer one
+      const K = k(u), p = at(u, c, K.rLen), inner = Math.max(1, K.rIn), outer = Math.max(inner, K.rOut);
+      move(u, 'throw', K.rWait);
+      cast(u, aim(u, c), K.rWait, () => {
+        show(u, 'lob', { v: 'none' });
+        zone(u, 'giantrock', p.x, p.y, outer, K.rAir, { lob: 1, half: inner, end() {
+          show(u, 'rockland', { v: 'blast', x: p.x, y: p.y, r: inner, tint: '#ff5a2f' });
+          show(u, 'thump', { v: 'blast', x: p.x, y: p.y, r: outer, tint: '#c8a86a' });
+          if (!CL) hits(u, p.x, p.y, outer, t => {
+            const mid = dist(t, p) <= inner + t.r;
+            damage(u, t, dm(u, 'r', mid ? 'r' : 'rO'), { spell: 1 });
+            if (!t.dead) { if (mid) stun(t, K.rStun); else slow(t, K.rSlow / 100, K.rSlowT); gainOn(u, t); }
+          });
+        } });
+      });
+    },
+  };
+};
+
+/* ---------- the blocks ---------- */
+/* three sliders for one damage number: at rank 1, added per rank, and from attack damage. They start as the numbers in dmg */
+const hurts = (id, name, base, up, ad) => ({ [id + 'Dmg']: [`${name} damage at rank 1`, base, ' damage'], [id + 'Up']: [`${name} damage added per rank`, up, ' damage'], [id + 'Ad']: [`${name} damage from attack damage`, ad, '%'] });
+/* a number that is counted: whole steps from 1 up */
+const count = (name, v, unit) => [name, v, unit, [1, v * 4, 1]];
+/* those sliders are in the damage rows of the cards already, so the cards do not list them again */
+const inRows = dmg => Object.values(dmg).flatMap(([, , q]) => ['Dmg', 'Up', 'Ad'].map(e => q.kit + e));
+
+const add = put => {
+/* ---------- 3. his numbers and cards ---------- */
+const dmg = {
+  q: ['Each hit', [70, 110, 150, 190, 230], { ad: .6, kit: 'q' }],
+  w: ['Explosion', [80, 120, 160, 200, 240], { ad: .5, kit: 'w' }],
+  e: ['Swing', [60, 95, 130, 165, 200], { ad: .5, kit: 'e' }],
+  e2: ['Red boulder, explosion', [100, 145, 190, 235, 280], { ad: .7, kit: 'eB' }],
+  r: ['Inner circle', [250, 370, 490], { ad: .8, kit: 'r' }],
+  r2: ['Outer circle', [190, 280, 370], { ad: .6, kit: 'rO' }] };
+put('boulder', {
+  name: 'Boulder', role: 'Mage. Keeps boulders bouncing, and drops a giant rock',
+  hp: 570, hpG: 90, ad: 54, adG: 2.6, armor: 22, arG: 4, as: .62, asG: 2.2, ms: 325, range: 150, body: 58, regen: 3.5, wind: .2,
+  passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
+  q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
+  w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
+  e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits turns red and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, hurting and slowing everyone close by.'],
+  r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage and is stunned. Everyone in the bigger circle around it takes a little less damage and is slowed.'],
+  cd: { q: [10, 10, 10, 10, 10], w: [15, 14, 13, 12, 11], e: [12, 11, 10, 9, 8], r: [120, 100, 80] },
+  dmg, quiet: inRows(dmg), make: rules,
+  snd: {}, plan: ['blade', 'boots', 'stone', 'heart', 'vest', 'blade'],
+  ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
+  tuneCd: true, look: { shape: 'dummy' },
+  kit: {
+    ...hurts('q', 'Q', 70, 40, 60),
+    ...hurts('w', 'W explosion', 80, 40, 50),
+    ...hurts('e', 'E swing', 60, 35, 50),
+    pUp: ['Passive each', 6, '% move speed'],
+    pMax: count('Passive stacks up to', 6, ' times'),
+    pTime: ['Passive lasts', 4, ' s'],
+    qLen: ['Q range', 2000, ' units'],
+    qWide: ['Q boulder radius', 75, ' units'],
+    qSpeed: ['Q speed', 600, ''],
+    qWait: ['Q wind up', .3, ' s'],
+    wLen: ['W cast range', 700, ' units'],
+    wArc: ['W curve radius', 210, ' units'],
+    wDeg: ['W curve angle', 120, ' degrees'],
+    wWide: ['W wall thickness', 80, ' units'],
+    wTime: ['W wall lasts', 5, ' s'],
+    wWait: ['W wind up', .25, ' s'],
+    wBreak: count('W wall explodes after Q hits it', 3, ' times'),
+    wBlast: ['W explosion reach from the wall', 200, ' units'],
+    wStun: ['W explosion stun', 1, ' s'],
+    eDash: ['E dash length', 350, ' units'],
+    eSpeed: ['E dash speed', 1200, ''],
+    eWait: ['E wind up of the swing', .2, ' s'],
+    eLen: ['E swing reach', 260, ' units'],
+    eDeg: ['E swing to each side (180 is a full circle)', 180, ' degrees'],
+    ...hurts('eB', 'E red boulder explosion', 100, 45, 70),
+    qAgain: ['Q wait before it can be bounced again', 1, ' s'],
+    qBack: ['Q range left at least, after his wall or Q again', 2000, ' units'],
+    eFast: ['E red boulder speed', 1200, ''],
+    eBlast: ['E red boulder explosion reach', 200, ' units'],
+    eSlow: ['E red boulder explosion slow', 40, '%'],
+    eSlowT: ['E red boulder explosion slow lasts', 1.5, ' s'],
+    qRing: ['Q bounce circle', 150, ' units'],
+    qMost: count('Q boulders out at once, at most', 3, ' boulders'),
+    ...hurts('r', 'R inner circle', 250, 120, 80),
+    ...hurts('rO', 'R outer circle', 190, 90, 60),
+    rLen: ['R range', 900, ' units'],
+    rWait: ['R wind up', .3, ' s'],
+    rAir: ['R time in the air', .9, ' s'],
+    rIn: ['R inner circle', 180, ' units'],
+    rOut: ['R outer circle', 350, ' units'],
+    rStun: ['R stun in the inner circle', 1.5, ' s'],
+    rSlow: ['R slow in the outer circle', 40, '%'],
+    rSlowT: ['R slow lasts', 2, ' s'] } });
+};
+
+root.Boulder = { add, wallAt, curveLine };
+if (typeof module !== 'undefined') module.exports = root.Boulder;
+})(typeof window !== 'undefined' ? window : globalThis);

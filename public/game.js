@@ -76,6 +76,7 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19], ring = (x, y, r, c = 'fg', k = 'r
 const fancy = u => W3 && W3.styled(u.key); // has the new effects, see look.fx in champs.js
 const SVHITW = { r: .45, g: .13, b: .012 }, SVHIT = { r: .1, g: .42, b: .55 }; // Servo's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
 function react(e) { const mine = e.u === me, S = Snd.play; if (window.SVLOG && ((e.u && e.u.key === 'servo') || (e.by && e.by.key === 'servo'))) SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +(W3 && W3.now || 0).toFixed(4)]); // captures only
+  if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
   switch (e.k) {
     case 'catch': if (!mine) return; S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12)); ring(e.c.x, e.c.y, w.circle(me), 'yel'); fx.push({ k: 'num', x: e.c.x, y: e.c.y, z: 110, s: '+' + Math.round(e.g), c: 'gold', t: 0 }); pops(e.c.x, e.c.y, 40, 8, .9, 260); flash.gold = .3; return;
     case 'loot': if (mine) { S(e.m ? 'coin' : 'loot'); const u = me, got = () => { if (u !== me) return; const [x, y] = pos(me); fx.push({ k: 'num', x, y, z: 170, s: '+' + Math.round(e.g), c: 'gold', t: 0 }); pops(x, y, e.m ? 50 : 90, e.m ? 5 : 9, .9, 240); flash.gold = e.m ? .2 : .4; }; W3 ? W3.loot(e.x, e.y, me, got, e.m ? 1 : 3) : got(); } return; // gold for a kill or a last hit (m) flies to you by itself
@@ -292,6 +293,8 @@ function feet(u, x, y, t) { const foe = u === hover && u.team !== 0, r = u.r, ai
 /* a burst that fades in under half a second */
 function burst(f) { const k = Math.min(1, f.t * 7), a0 = Math.atan2(f.dy || 0, f.dx == null ? 1 : f.dx); if (f.v === 'ring') { pen.circ(f.x, f.y, f.r * (.45 + .55 * k), 48); pen.st(hue(f.tint), 6); } else if (f.v === 'none' || f.v === 'splash' || f.v === 'squirt' || f.v === 'toot') return; else if (f.v === 'spray' && f.p) return; else if (f.v === 'spray') { const h = f.deg * Math.PI / 180; pen.wedge(f.x, f.y, f.r * k, a0 - h, a0 + h); pen.fill('#58b9ee', .42); pen.st('#dff5ff', 4); } else if (f.v === 'flare') { pen.circ(f.x, f.y, f.r * (.5 + .6 * k), 40); pen.st('#ffc23a', 6); } else if (f.v === 'blast') { pen.circ(f.x, f.y, f.r * k, 48); pen.fill(hue(f.tint), .3); pen.st(hue(f.tint), 5); }
   else if (f.v === 'box') { const q = (a, s) => [f.x + f.dx * a - f.dy * s, f.y + f.dy * a + f.dx * s], L = f.r * Math.min(1, .4 + f.t * 12); pen.poly([q(30, -f.wide), q(L, -f.wide), q(L, f.wide), q(30, f.wide)]); pen.fill(f.tint, .5); pen.st(f.tint, 4); }
+  else if (f.v === 'curve') W3.boulder.blast(f, k);
+  else if (f.v === 'cone' && f.deg >= 180) { pen.circ(f.x, f.y, f.r * k); pen.fill(hue(f.tint), .4); pen.st(hue(f.tint), 4); }
   else if (f.v === 'cone') { const h = f.deg * Math.PI / 180; pen.wedge(f.x, f.y, f.r * k, a0 - h, a0 + h); pen.fill(hue(f.tint), .4); pen.st(hue(f.tint), 4); } else if (f.v === 'zap') pen.line(f.x, f.y, f.x2, f.y2, hue(f.tint || '#9be8ff'), 5); }
 
 /* ---------- the frame ---------- */
@@ -299,6 +302,21 @@ const pos = u => { const n = net && u === me ? net.off : null; return [u.px + (u
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) { const n = w.map.nav, W = n.W, H = n.H, N = W * H, now = w.lookN * 2 + (w.bare[0] ? 1 : 0); if (fogN !== now) { fogN = now; if (w.bare[0]) fogT.fill(0); else { const v = w.vis[0], B = n.bush, S = w.inBush[0], T = fogT; T.fill(1); for (let c = 0; c < N; c++) if (v[c] && (!B[c] || S.has(B[c]))) { T[c] -= .5; if (c > 0) T[c - 1] -= .125; if (c < N - 1) T[c + 1] -= .125; if (c >= W) T[c - W] -= .125; if (c < N - W) T[c + W] -= .125; } } }
   const k = 1 - Math.exp(-dt * 14), d = fogV && fogV.data; for (let c = 0; c < N; c++) { const a = fogA[c] += (fogT[c] - fogA[c]) * k; if (d) d[c] = a * 255; } if (fogV) fogV.show(panel.wide ? .2 : .55); }
+/* the reach and size of abilities, for a champion whose block has rings() */
+function rings(list) {
+  for (const u of list) {
+    const H = u.kind === 'champ' && !u.dead && w.hook(u); if (!H || !H.rings) continue;
+    const [x, y] = pos(u);
+    for (const q of H.rings(u, u === me)) {
+      pen.alpha = q.soft ? .75 : 1;
+      pen.circ(q.x ?? x, q.y ?? y, q.r, 80);
+      pen.st(q.c, q.soft ? 2 : 3, q.soft ? [8, 6] : null);
+    }
+  }
+  pen.alpha = 1;
+}
+/* a swing that is aimed: h to each side of a, or a full circle */
+const sweep = (x, y, r, a, h) => h >= Math.PI ? pen.circ(x, y, r) : pen.wedge(x, y, r, a - h, a + h);
 function draw(dt) { const t = w.t, [mx, my] = pos(me), shk = shake * (window.FX ? FX.get('game.shake') : 1), sh = shk > 0 ? [(Math.random() - .5) * shk * 9, (Math.random() - .5) * shk * 9] : [0, 0];
   const a = G(0, 0), b = G(VW, 0), c0 = G(VW / 2, VH + 60), X0 = Math.min(a.x, b.x) - 250, X1 = Math.max(a.x, b.x) + 250, Y1 = a.y + 150, Y0 = c0.y - 500, sees = (x, y) => x > X0 && x < X1 && y > Y0 && y < Y1, L = view.units.filter(u => sees(u.x, u.y));
   /* first the marks that lie on the street */
@@ -307,13 +325,14 @@ function draw(dt) { const t = w.t, [mx, my] = pos(me), shk = shake * (window.FX 
   if (o.range && !me.dead || aim) { pen.circ(mx, my, me.range + me.r, 60); pen.st(hue(aim ? 'blu' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]); } if (tipOn && tipOn.reach && !me.dead) { pen.circ(mx, my, tipOn.reach, 60); pen.st(C.blu, 3); } if (show && show.rings) for (const [r, c] of show.rings()) { pen.circ(mx, my, r, 72); pen.st(hue(c), 3, [8, 6]); } if (show && show.mark) show.mark(pen); // the champions page asks for reach rings
   if (swingIt && !me.dead) swingDraw(mx, my);
   if (me.ikQ > 0 && !me.dead) { const K = me.def.kit, f = clamp(me.ikQ / K.qMax, 0, 1), len = K.qMin + (K.qLen - K.qMin) * f, g = G(mouse.x, mouse.y), d = Math.hypot(g.x - mx, g.y - my) || 1, dx = (g.x - mx) / d, dy = (g.y - my) / d; pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f); pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16); pen.st('#ffd9a0', 3); } // how far Ike's stab will dash if he lets go now
-  if (me.swing && !me.dead && me.key === 'clobber') { const a = Math.atan2(me.swing.y - my, me.swing.x - mx), h = me.def.kit.eDeg * Math.PI / 180; pen.wedge(mx, my, me.def.kit.eLen, a - h, a + h); pen.fill('#ff9d3c', .22); pen.st('#ff9d3c', 3); } // where the Haymaker will land
+  if (me.swing && !me.dead && (me.key === 'clobber' || me.key === 'boulder')) { const a = Math.atan2(me.swing.y - my, me.swing.x - mx), h = me.def.kit.eDeg * Math.PI / 180; sweep(mx, my, me.def.kit.eLen, a, h); pen.fill('#ff9d3c', .22); pen.st('#ff9d3c', 3); } // where the Haymaker will land
   { const H = w.hook && w.hook(me); if (me.cast && me.cast.big && !me.dead && H && H.scope) { const n = H.scope(me), q = clamp(me.cast.t / me.cast.d, 0, 1); pen.alpha = .35 + q * .5; pen.line(mx + me.fx * 70, my + me.fy * 70, mx + me.fx * n, my + me.fy * n, '#9fdcf8', 2 + q * 3); pen.alpha = 1; } } W3.wetFeet(paused ? 0 : dt); // where the sniper shot will go
   for (const z of view.zones) { if (z.k && W3.ground(z, hue(z.team === 0 ? 'blu' : 'red'), t)) continue; const k = clamp(z.t / z.d, 0, 1), c = z.team === 0 ? 'blu' : z.up ? 'yel' : 'red'; pen.circ(z.x, z.y, z.r, 44); pen.st(hue(c), 2.5, [5, 4]); pen.circ(z.x, z.y, z.r * k, 44); pen.fill(hue(c), .35); }
   if (!paused) { const hot = view.zones.filter(z => !z.done && (z.k === 'flame' || z.k === 'spill' && z.t > z.half)).map(z => ({ x: z.x, y: z.y, k: clamp((z.d - z.t) * 3, 0, 1) })); if (hot.length) Snd.hum('burnloop', hot); } // oil on fire keeps burning out loud
   for (const u of L) { if (u.burn && !u.burnt && !u.dead) Snd.play('catchfire', u, 1, u.kind === 'champ' ? 1 : .45); u.burnt = !!u.burn && !u.dead; if (u.burn && u.burn.hot && !u.hott && !u.dead) Snd.play('ignite', u, 1.1, u.kind === 'champ' ? .8 : .4); u.hott = !!(u.burn && u.burn.hot) && !u.dead; }
   for (const c of w.coins) { if (c.own !== me) continue; const k = clamp(c.t / c.fly, 0, 1), R = w.circle(me); if (!c.ride) { pen.circ(c.x, c.y, R); if (c.inside) pen.fill(C.yel, .25); pen.alpha = .8; pen.st(hue(c.inside ? 'yel' : 'fg'), c.inside ? 2.5 : 1.8); pen.circ(c.x, c.y, R * (1 + (1 - k) * .6)); pen.alpha = .15 + k * .45; pen.st(hue(c.inside ? 'yel' : 'fg'), 1.2); pen.alpha = 1; } /* a coin that joined another lands in its circle */ pen.circ(c.x0 + (c.x - c.x0) * k, c.y0 + (c.y - c.y0) * k, 13, 12); pen.fill('#0a0c1c', .45); }
   pen.halo = false; for (const u of L) if (!u.dead) { const [x, y] = pos(u); feet(u, x, y, t); } pen.halo = true;
+  rings(L); W3.boulder.under(view.shots);
   ServoLock.update(paused ? 0 : dt, me, view.units, W3.servo && W3.servo(me), pos, view.zones.some(z => z.k === 'servotar' && !z.done && z.own && (z.own.id != null ? z.own.id : z.own) === me.id)); ServoLock.ground(pen); if (W3.svPools) W3.svPools(pen); // Servo's lock-on (lock.js), only what this picture shows
   /* the true size of everything: a shot hits when its circle touches a body's circle */
   if (Juice.P.areas) { for (const u of L) if (!u.dead && u.kind !== 'building') { const [x, y] = pos(u); pen.circ(x, y, u.r * w.num.rules.hurt / 100, 32); pen.fill(u.team ? C.red : C.blu, .4); pen.st('#ffffff', 3); } for (const s of view.shots) if (!s.f) { const k = s.by && s.by.def && s.by.def.kit, r = s.w || (k && { star: k.qWide, orb: k.wWide, wave: k.rWide }[s.k]); if (r) { pen.circ(s.x, s.y, r, 32); pen.fill(C.yel, .5); pen.st('#ffffff', 3); } } }

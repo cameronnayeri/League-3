@@ -19,9 +19,12 @@
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
+             rings(u, mine) circles to draw on the street around a champion, mine: it is your own
              charged(u, k, t) for bots: null is no charge, false holds it, true lets go at t
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
+   tuneCd  true gives sliders for the cooldowns too
+   dmg     with { kit: 'q' } reads its numbers from the sliders qDmg, qUp and qAd. See hurts() in boulder.js
    quiet   numbers that have a slider but are not on the ability card
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            fx: basic attacks and hits use the sparks and ribbons from juice.js
@@ -402,10 +405,16 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
   snd: {}, plan: ['blade', 'boots', 'cutter', 'tooth', 'opener', 'fang', 'skate', 'jackhammer'], ai: { q: ['at', 260, 0, .3, .7], e: ['at', 350], r: ['at', 300, 0, 0, .8, 'low'] },
   look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikQ > 0 ? 'sneak' : null, /* creeping while Q charges */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
+/* ---------- 8. Boulder. Clug's, in a file of his own ---------- */
+(root.Boulder || require('./boulder.js')).add(add);
+
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, quiet, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit, range]] of Object.entries(kit)) { if (range) { sliders.push({ key, k, name, min: range[0], max: range[1], step: range[2], unit }); continue; } const of = /^ of (\d+)$/.exec(unit); /* ' of 3': pick one of three */ sliders.push(of ? { key, k, name, min: 1, max: +of[1], step: 1, unit } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); } }
+
+/* tuneCd: a slider for the cooldown at every rank */
+for (const [key, o] of Object.entries(LIST)) if (o.tuneCd) for (const k of 'qwer') o.cd[k].forEach((v, i) => sliders.push({ key, path: `cd.${k}.${i}`, name: `${k.toUpperCase()} cooldown at rank ${i + 1}`, min: .5, max: round(v * 3), step: .5, unit: ' s' }));
 
 /* how far through his swing Servo's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
 const swing = p => { p = Math.min(1, Math.max(0, p)); return .35 * p + .65 * p * p; };

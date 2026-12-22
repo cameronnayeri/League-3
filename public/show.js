@@ -70,6 +70,7 @@ window.Show = c => {
     if (key === 'snorkel' && now === 'q') return [[.3, () => press('q')], [1, () => press('q')]];
     if (key === 'snorkel' && now === 'r') return [[.3, () => press('r')], [1.3, () => press('r')], [2.3, () => press('r')]];
     if (key === 'smokey' && now === 'w') return [[.3, () => press('w')], [1.5, () => press('q')]]; // oil, then lit
+    if (key === 'boulder' && now === 'e') return [[.3, () => press('q')], [.75, () => press('e')]]; // catches his boulder and smashes it on
     return [[.3, () => press(now)]];
   }
   const lasts = () => c.me.key === 'clobber' && now === 'q' ? 3.6 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
