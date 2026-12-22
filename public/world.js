@@ -715,6 +715,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     loots = [];
     bladeClear();
     for (const f of env.wipe) f();
+    env.cracksClear();
     ServoLock.reset();
   };
   /* how high on a body a hit lands, how big its pieces are, and their colours */
@@ -2129,7 +2130,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo']) {
+  for (const k of ['library', 'bolt', 'storm', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'names']) {
     share(Effects[k](env));
   }
   const {
@@ -2211,6 +2212,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     R,
     VX,
     pen,
+    ready: k => !!(stubOf(k) || asset(k)), // is this champion's model here yet
     light: R.light,
     /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models:
       () => Object.values(INFO),

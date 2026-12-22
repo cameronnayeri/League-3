@@ -4,7 +4,7 @@
    or played by hand: a click on the ground or a key takes over,
    and next to it everything about how hits feel (feel() in panel.js, numbers in juice.js).
    Nothing is drawn here: it presses the keys and holds the camera, so what you see is exactly what a match shows.
-   c is what game.js lends it: w, me, ask, feel(), spot() where the champion is, look(x, y, distance, ...) and speed(n). Call step() every picture. */
+   c is what game.js lends it: w, me, ask, feel(), spot() where the champion is, look(x, y, distance, ...), speed(n), and for the effects library react(event), mark(spot) and pick(champion). Call step() every picture. */
 window.Show = c => {
   const { el } = c;
   const S = { key: c.me.key, what: 'q', far: 1, rate: 1, play: true };
@@ -2523,28 +2523,113 @@ window.Show = c => {
     paints.pop();
     return r;
   };
-  /* the effects library: everything any champion can use (fx/library.js). A press plays it in front of the champion */
-  const shelf = el('div', 'layers');
-  const line = el('p', 'mut', 'Press one to play it in front of your champion.');
-
-  const playOne = e => {
-    const [x, y] = c.spot();
-    const u = c.me;
-    const l = Math.hypot(u.fx, u.fy) || 1;
-    const dx = u.fx / l;
-    const dy = u.fy / l;
-    e.play({ x: x + dx * 170, y: y + dy * 170, z: 95, dx, dy, u });
-    line.textContent = e.name + ': ' + e.use;
-  };
-
-  const list = (c.W3 && c.W3.library) || [];
-  for (const kind of new Set(list.map(e => e.kind))) {
-    shelf.append(
-      el('p', 'mut', kind),
-      ...list.filter(e => e.kind === kind).map(e => kit.btn(e.name, () => playOne(e)))
-    );
+  /* ---------- the effects library: every effect in the game by name (fx/library.js and fx/names.js). A press plays it, with its own champion, and says what it is ---------- */
+  const list = c.W3 && c.W3.library || [], libBox = el('div', 'in fxlib');
+  const LIB = { find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
+  const PARTS = ['Any time', 'Passive', 'Basic attack', 'Q', 'W', 'E', 'R', 'Not used now'], PIECES = 'Pieces to build with', champOf = e => Moba.ROSTER.includes(e.who) ? e.who : '';
+  const homeOf = e => champOf(e) ? Moba.CHAMPS[e.who].name : e.who || PIECES, partOf = e => e.part || e.kind || '';
+  const spellOf = (who, k) => { const q = 'QWER'.includes(k) && who && Moba.CHAMPS[who][k.toLowerCase()]; return Array.isArray(q) ? `${k}, ${q[0]}` : k; };
+  /* what an effect may use while it plays, see the top of fx/library.js. Everything happens on the match clock, so slow motion and pause reach it */
+  function stageFor(e, run) {
+    const u = c.me, L = Math.hypot(u.fx, u.fy) || 1, dx = u.fx / L, dy = u.fy / L, now = () => c.w.t - run.t0, off = f => { run.off.push(f); return f; };
+    const add = v => { run.props.push(v); return v; };
+    const spawn = o => add(c.w.unit({ pts: [{ x: o.x, y: o.y }, { x: o.x, y: o.y }], i: 1, side: 0, lane: 0, ...o }));
+    return { x: u.x + dx * 170, y: u.y + dy * 170, z: 95, dx, dy, u, foe: dummy, w: c.w, W3: c.W3, kit: u.def.kit || {},
+      send: c.react, show: (s, o) => c.react({ k: 'show', u, s, x: u.x, y: u.y, ...o }), move: (s, d) => c.react({ k: 'move', u, s, d }), mark: c.mark, pick: c.pick,
+      ask: (a, v) => c.ask({ k: 'pt', a, v }),
+      cast: k => c.w.send('me', { k, x: dummy.x, y: dummy.y }), hit: () => c.w.send('me', { k: 'attack', id: dummy.id }), stop: () => c.w.send('me', { k: 'stop' }),
+      walk: (x, y) => c.w.send('me', { k: 'move', x: u.x + x, y: u.y + y }), foeWalk: (x, y, s) => { const d = dummy, x0 = d.x, y0 = d.y, L2 = Math.hypot(x, y) || 1; run.held.push({ t: now(), end: now() + s, f: t => { d.px = d.x; d.py = d.y; d.x = x0 + x * t / s; d.y = y0 + y * t / s; d.fx = x / L2; d.fy = y / L2; } }); },
+      at: (s, f) => run.todo.push({ t: now() + s, f }), hold: (s, f) => run.held.push({ t: now(), end: now() + s, f }), after: off, look: (x, y) => { run.eye = [x, y]; },
+      zone: (k, x, y, r, d, o) => { const z = { k, x, y, r, t: 0, d, team: 0, own: u, fx: x, fy: y, half: 0, tk: 0, ...o }; c.w.zones.push(z); return z; },
+      shot: o => { c.w.shots.push(o); return o; },
+      minion: (type, x, y, team) => { const K = c.w.num.MINION[type]; return spawn({ kind: 'minion', type, k: K, team, x: u.x + x, y: u.y + y, r: K.r, max: K.hp, ad: 0, range: K.range, fx: -1, fy: 0 }); },
+      monster: (type, x, y) => { const K = c.w.num.MONSTER[type], q = { x: u.x + x, y: u.y + y }; return spawn({ kind: 'monster', type, k: K, name: K.name, team: 2, ...q, hx: q.x, hy: q.y, r: K.r, max: K.hp, ad: 0, range: K.range, as: K.as, ms: K.ms, camp: { x: q.x, y: q.y, r: 500, foe: null, calm: 0, alive: [], def: { of: [type] } }, sp: 99, fx: -1, fy: -.2 }); },
+      tower: (type = 'tower') => c.w.units.filter(q => q.kind === 'building' && q.type === type && !q.gone).sort((a, b) => (b.team - a.team) || Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0],
+      smog: () => { const n = c.w.map.nav; let b = null, bd = 1e12; for (let i = 0; i < n.bush.length; i += 3) if (n.bush[i]) { const x = n.ox + (i % n.W + .5) * n.D, y = n.oy + (Math.floor(i / n.W) + .5) * n.D, d = (x - u.x) ** 2 + (y - u.y) ** 2; if (d < bd) { bd = d; b = { x, y }; } } return b; } };
   }
-  shelf.append(line);
+  /* put everything back the way it was before it played */
+  function clearRun() { const r = LIB.run; if (!r || r.over) return; r.over = true; for (const f of r.off) f(); if (r.props.length) c.w.units = c.w.units.filter(u => !r.props.includes(u)); }
+  function stopLib() { clearRun(); LIB.run = null; }
+  function playOne(e) {
+    LIB.e = e;
+    clearRun();
+    if (e.play) {
+      if (S.play !== true) hand(true);
+      const who = champOf(e) || c.me.key, was = c.me.key;
+      S.key = who;
+      c.ask({ k: 'pt', a: 'champ', key: who }); // also the one that is there already: a fresh one, with nothing left of the last effect
+      ready();
+      if (who !== was) { drawLayers(); drawServo(); for (const f of paints) f(); }
+      if (c.W3) c.W3.reset();
+      if (e.foe && e.foe !== dummy.key) { c.w.leave(dummy); dummy = c.w.hack.dummy(street.x + 300, street.y, e.foe); }
+      const far = e.far || 330;
+      put(dummy, street.x + far, street.y);
+      dummy.post = { x: dummy.x, y: dummy.y };
+      dummy.max = dummy.hp = 5000;
+      Object.assign(dummy, { fx: -1, fy: 0 });
+      LIB.run = { e, far, t0: c.w.t, todo: [], held: [], off: [], props: [], eye: null, over: false, going: false };
+      LIB.run.todo.push({ t: .25, f: () => e.play(stageFor(e, LIB.run)) });
+    } else LIB.run = null;
+    drawNow();
+    for (const b of libBox.querySelectorAll('.fxl')) b.classList.toggle('on', b.fx === e);
+  }
+  function stepLib() {
+    const r = LIB.run;
+    if (!r) return;
+    if (!r.going) { if (c.W3 && !(c.W3.ready(c.me.key) && c.W3.ready(dummy.key))) { r.t0 = c.w.t; return; } r.going = true; } // the model is still on its way
+    const t = c.w.t - r.t0;
+    if (r.over) { if (LIB.loop && t > (r.e.lasts || 2.4) + .5) playOne(r.e); return; }
+    for (let i = 0; i < r.todo.length; i++) if (t >= r.todo[i].t) r.todo.splice(i--, 1)[0].f();
+    for (const h of r.held) if (t < h.end) h.f(t - h.t);
+    r.held = r.held.filter(h => t < h.end);
+    if (t > (r.e.lasts || 2.4) + .25) clearRun();
+  }
+  /* what is playing: its name, what it is, the line to copy, and its sliders */
+  const nowBox = el('div', 'fxnow'), groupsBox = el('div');
+  function drawNow() {
+    const e = LIB.e;
+    nowBox.replaceChildren();
+    if (!e) { nowBox.append(el('b', '', 'Press an effect to play it'), el('p', 'mut', 'Every effect in the game is here with its name. Use the name when you ask for a change.')); }
+    else {
+      nowBox.append(el('b', '', e.name), el('p', 'mut', [homeOf(e), spellOf(champOf(e), partOf(e))].filter(Boolean).join(', ')), el('p', '', e.say || 'A piece any champion can use.'));
+      if (e.why) nowBox.append(el('p', 'fxwhy', 'It cannot be played here. ' + e.why));
+      if (e.use) nowBox.append(el('code', '', e.use));
+    }
+    const row = el('div', 'fxrow'), again = kit.btn('Play again', () => playOne(e)), sl = kit.btn(LIB.dials ? 'Hide its sliders' : 'Its sliders', () => { LIB.dials = !LIB.dials; drawNow(); });
+    again.disabled = !e || !e.play;
+    sl.disabled = !e || !e.group || !(window.FX && FX.list.some(q => q.group.startsWith(e.group)));
+    row.append(again, pickFrom([[false, 'Once'], [true, 'On repeat']], () => LIB.loop, v => { LIB.loop = v === true || v === 'true'; if (LIB.loop && LIB.e && LIB.e.play && (!LIB.run || LIB.run.over)) playOne(LIB.e); }), sl);
+    nowBox.append(row, pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }));
+    if (LIB.dials && !sl.disabled) { const d = el('div', 'layers fxdials'); d.append(...kit.effects(e.group)); nowBox.append(d); }
+  }
+  function drawGroups() {
+    const q = LIB.find.trim().toLowerCase(), hit = e => !q || [e.name, e.say, homeOf(e), partOf(e)].join(' ').toLowerCase().includes(q), all = list.filter(hit), homes = [...new Set(list.map(homeOf))].sort((a, b) => (a === PIECES) - (b === PIECES));
+    groupsBox.replaceChildren();
+    for (const h of homes) {
+      const mine = all.filter(e => homeOf(e) === h);
+      if (!mine.length) continue;
+      const open = !!q || LIB.open.has(h), head = el('button', 'gh');
+      head.append(el('span', '', h), el('span', 'cnt', String(mine.length)), el('span', 'mut', open ? '−' : '+'));
+      head.onclick = () => { if (q) return; LIB.open.has(h) ? LIB.open.delete(h) : LIB.open.add(h); drawGroups(); };
+      groupsBox.append(head);
+      if (!open) continue;
+      const parts = [...new Set(mine.map(partOf))], at = k => { const i = PARTS.indexOf(k); return i < 0 ? 99 : i; };
+      if (champOf(mine[0])) parts.sort((a, b) => at(a) - at(b));
+      for (const k of parts) {
+        if (k) groupsBox.append(el('p', 'fxpart', spellOf(champOf(mine[0]), k)));
+        for (const e of mine.filter(e => partOf(e) === k)) { const b = el('button', 'fxl' + (e.play ? '' : ' off') + (LIB.e === e ? ' on' : ''), e.name); b.fx = e; b.title = e.say || ''; b.onclick = () => { b.blur(); playOne(e); }; groupsBox.append(b); }
+      }
+    }
+    if (!all.length) groupsBox.append(el('p', 'mut', 'Nothing with that name.'));
+  }
+  const find = el('input', 'find');
+  find.type = 'search';
+  find.placeholder = `Search ${list.length} effects`;
+  find.oninput = () => { LIB.find = find.value; drawGroups(); };
+  find.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { find.value = LIB.find = ''; drawGroups(); find.blur(); } };
+  const topBox = el('div', 'fxtop'); // stays in sight while the list scrolls
+  topBox.append(nowBox, find);
+  libBox.append(topBox, groupsBox);
   /* the light of the city, kept in this browser */
   const city = el('div', 'layers');
   if (c.W3) {
@@ -2647,8 +2732,6 @@ window.Show = c => {
     ),
     servo,
     layers,
-    el('h3', '', 'Effects library'),
-    shelf,
     el('h3', '', 'Models'),
     models,
     el('h3', '', 'City light'),
@@ -2657,7 +2740,20 @@ window.Show = c => {
     bench,
     ...kit.out
   );
-  box.append(top, body);
+  /* two pages: one champion and what it does, or every effect by name. /?effects=library opens the second */
+  let page = /^\?effects=library/.test(location.search) ? 'lib' : 'try';
+  const turnTo = v => {
+    page = v;
+    if (v === 'lib' && N.on) showNew(0);
+    body.hidden = v !== 'try';
+    libBox.hidden = v !== 'lib';
+    if (v !== 'lib') stopLib();
+  };
+  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library']], () => page, turnTo, 'seg fxtabs');
+  drawNow();
+  drawGroups();
+  turnTo(page);
+  box.append(top, pages, body, libBox);
   document.body.append(box);
   for (const f of paints) f();
   ready();
@@ -2682,6 +2778,7 @@ window.Show = c => {
       eMark(pen);
     },
     take() {
+      stopLib();
       hand(true);
     },
     rings: () =>
@@ -2716,7 +2813,15 @@ window.Show = c => {
           : c.look(f[0], f[1] + 60, S.far, left, low);
       }
       if (S.play) {
-        if (dummy.hp < 1500) dummy.hp = dummy.max;
+        stepLib();
+        const r = LIB.run;
+        if (dummy.hp < 1500 && !(r && !r.over)) dummy.hp = dummy.max;
+        if (r) {
+          const zoom = r.e.zoom || 1;
+          if (r.eye) return c.look(r.eye[0], r.eye[1] + 60, S.far * zoom, left, low);
+          const aside = r.e.zoom <= .5 && r.far >= 450 ? 30 : Math.min(r.far, 520) / 2;
+          return c.look(street.x + aside, street.y + 60, S.far * zoom, left, low);
+        }
         const [x, y] = c.spot();
         return c.look(x, y + 60, S.far, left, low);
       }

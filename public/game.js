@@ -4034,6 +4034,10 @@ function effects() {
     el,
     ask,
     W3,
+    react,
+    mark: p => mark(p, 'fg'),
+    pick: lock,
+    /* for the effects library */
     feel: () => panel.feel(),
     spot: () => pos(me),
     now: () => (W3 ? W3.now : 0),
