@@ -404,3 +404,12 @@ One beam that feels like light: `cut` and `spot` in `public/fx/servo-heat.js`. A
 - **Light on him**: `svMouth`, short and in front of the lenses. The light where it bites: `cutLight`.
 - The look before is behind `ServoLook` `laser` `'old'`. The cyan look before that is gone.
 - The heat sliders in the Workshop work for both. How wide the cut is shows only for the new one.
+
+## The final look (2026-12-22, waiting for Omie's choice)
+
+Four switches, none depends on another, in the Workshop under How he looks. They are only in your browser (`public/fx/servo-look.js`): `material`, `palette`, `head`, `laser`. What everyone sees is `START` in that file.
+
+- **Material.** `public/metal.js` is the shading, for any model built in code: satin, brushed, polished, gunmetal, graphite, paint, rubber, glass. The light stands in the world, so it slides over him as he turns. No extra pass, no picture of surroundings. A recipe asks for it with `shade: { metal: Gfx.metal.look(...) }`; everything else is drawn as before.
+- **Palettes.** `public/fx/servo-metal.js`: `slotOf` gives every part a slot from its bone and colour key, a palette is one colour and one stuff for each slot. A new palette is one more entry in `PALETTES`, the button appears by itself.
+- **Head.** `ServoRig.body(head)`. The lens ring, the muzzle and all bones are where they were, so aim, effects and E's reach are the same for both.
+- **Hiding.** Effects are painted over the finished picture, so nothing used to hide them. Now the picture drawn for the ink line also gives its depth and whose metal each pixel is, and `VX.by(...)` says whose metal hides the next pieces. Only his own metal hides his effects: beams stay readable on enemies and houses.
