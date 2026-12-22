@@ -98,7 +98,7 @@ function cleanEdit(e) { if (!e || typeof e !== 'object') return null; const pts 
   if (e.kind === 'add' || e.kind === 'cut') { const line = pts(e.line, 240), on = e.on || (e.kind === 'add' ? 'wall' : 'all'); if (!line || !['wall', 'brush', 'river', 'all'].includes(on) || (e.kind === 'add' && on === 'all') || !fin(e.w, 2000)) return null; return { kind: e.kind, on, line, w: clamp(e.w, 40, 1200), ...extra }; }
   if (e.kind === 'shape') { const rings = a => Array.isArray(a) && a.length <= 40 ? a.map(q => { const p = q && pts(q.p, 400); return p && p.length > 2 ? { hole: !!q.hole, p } : null; }) : [null], from = rings(e.from), to = rings(e.rings); if (!from.length || from.includes(null) || to.includes(null)) return null; return { kind: 'shape', from, rings: to, ...extra }; } return null; }
 function cleanMap(d) { if (!d || typeof d !== 'object') return null; const o = {}; for (const [k, , , a, b] of GEN) o[k] = fin(d[k], 1e6) ? clamp(d[k], a, b) : k === 'midLane' ? 650 : k === 'waist' || k === 'gap' ? 0 : clamp(k === 'turn' ? 45 : k === 'length' ? 30 : (a + b) / 2, a, b); for (const k in PICK) o[k] = PICK[k].includes(d[k]) ? d[k] : PICK[k][0]; o.seed = fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1; o.midInhib = !!d.midInhib; if (d.arena) { o.arena = 1; o.turn = 0; o.gap = 0; } if (o.lanes === 3) { o.boss -= o.boss % 2; if (o.river === 'along') o.river = 'none'; } o.grab = -1;
-  o.pins = (Array.isArray(d.pins) ? d.pins : []).slice(0, 60).filter(q => q && ['boss', 'buff', 'small'].includes(q.type) && /^[a-z]{1,8}\d{0,3}$/.test(q.id) && ['', 'c', 'x', 'y'].includes(q.line || '') && fin(q.u, 3) && fin(q.v, 3)).map(q => ({ type: q.type, id: q.id, line: q.line || '', u: q.u, v: q.v })); o.edits = (Array.isArray(d.edits) ? d.edits : []).slice(0, 500).map(cleanEdit).filter(Boolean); return o; }
+  o.pins = (Array.isArray(d.pins) ? d.pins : []).slice(0, 60).filter(q => q && ['boss', 'buff', 'small'].includes(q.type) && typeof q.id === 'string' && /^[a-z]{1,8}\d{0,3}$/.test(q.id) && ['', 'c', 'x', 'y'].includes(q.line || '') && fin(q.u, 3) && fin(q.v, 3)).map(q => ({ type: q.type, id: q.id, line: q.line || '', u: q.u, v: q.v })); o.edits = (Array.isArray(d.edits) ? d.edits : []).slice(0, 500).map(cleanEdit).filter(Boolean); return o; }
 /* ---------- map: takes the settings copied from the map maker ---------- */
 function loadMap(p, cache = {}) {
   const ck = JSON.stringify({ ...p, edits: 0 }); let m = cache.k === ck ? cache.raw : root.makeMap(p); cache.k = ck; cache.raw = m; const raw = m; if (p.edits && p.edits.length && root.editMap) m = Object.assign({}, m, root.editMap(m, p.edits));
@@ -215,6 +215,7 @@ function route(n, a, b0) {
   const s0 = nearFree(n, a.x, a.y);
   const s = cell(n, s0.x, s0.y);
   const e = cell(n, b.x, b.y);
+  if (e < 0) return [b]; // off the map: there is no way to look for
   const ex = e % n.W;
   const ey = (e / n.W) | 0;
   const H = c => {
@@ -316,15 +317,17 @@ function route(n, a, b0) {
 }
 
 /* what one unit can see: spread out from it, stop at walls */
-function spot(n, vis, x, y, range) {
+/* every cell that can be seen from x, y. A cell on the border of two directions may be in the list twice */
+function cellsSeen(n, x, y, range) {
+  const seen = [];
   const cx = Math.floor((x - n.ox) / n.D);
   const cy = Math.floor((y - n.oy) / n.D);
   const R = Math.round(range / n.D);
   const W = n.W;
   const H = n.H;
   const c0 = cy * W + cx;
-  if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
-  vis[c0] = 1;
+  if (cx < 0 || cy < 0 || cx >= W || cy >= H) return seen;
+  seen.push(c0);
 
   const scan = (row, s0, e0, xx, xy, yx, yy) => {
     if (s0 < e0) return;
@@ -340,7 +343,7 @@ function spot(n, vis, x, y, range) {
         if (e0 > l) break;
         const inn = X >= 0 && Y >= 0 && X < W && Y < H;
         const c = Y * W + X;
-        if (inn && dx * dx + dy * dy <= R * R) vis[c] = 1;
+        if (inn && dx * dx + dy * dy <= R * R) seen.push(c);
         const wall = !inn || n.clr[c] < 1;
         if (blocked) {
           if (wall) {
@@ -362,6 +365,7 @@ function spot(n, vis, x, y, range) {
   for (const [a, b, c, d] of [[1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0], [-1, 0, 0, 1], [-1, 0, 0, -1], [0, -1, -1, 0], [0, 1, -1, 0], [1, 0, 0, -1]]) {
     scan(1, 1, 0, a, b, c, d);
   }
+  return seen;
 }
 
 /* ---------- the match ---------- */
@@ -395,7 +399,21 @@ function World(mapSettings, opt = {}) {
   w.lookN = 0;
 
   const sightOf = u => SIGHTS[u.kind];
-  function look() { if (--lookT > 0) return; lookT = 6; w.lookN++; for (const team of CL ? [0] : [0, 1]) { vis[team].fill(0); inBush[team].clear(); } const done = [[], []]; for (const u of w.units) { if (u.team > (CL ? 0 : 1) || u.dead || u.gone) continue; if (u.kind === 'minion') { if (!w.bushAt(u.x, u.y) && done[u.team].some(q => Math.abs(q.x - u.x) + Math.abs(q.y - u.y) < 170)) continue; done[u.team].push(u); } spot(n, vis[u.team], u.x, u.y, sightOf(u)); if (u.kind !== 'building') { const b = n.bush[cell(n, u.x, u.y)]; if (b) inBush[u.team].add(b); } } 
+  /* the slider for the pit counts for whichever boss is in it */
+  const againIn = c => (c.type === 'pit' && w.tuned['CAMP.pit.again'] != null ? CAMP.pit.again : c.def.again);
+  /* What a unit sees depends only on its cell, how far it looks and the walls (n.clr, which never changes: a new map is
+     a new n). Towers stand still and most others are in the same cell as last time, so the list is kept on the unit */
+  function lightUp(seen, u) {
+    const at = cell(n, u.x, u.y);
+    const range = sightOf(u);
+    let eye = u.eye;
+    if (!eye || eye.n !== n || eye.at !== at || eye.range !== range) {
+      eye = u.eye = { n, at, range, cells: cellsSeen(n, u.x, u.y, range) };
+    }
+    const cells = eye.cells;
+    for (let i = 0; i < cells.length; i++) seen[cells[i]] = 1;
+  }
+  function look() { if (--lookT > 0) return; lookT = 6; w.lookN++; for (const team of CL ? [0] : [0, 1]) { vis[team].fill(0); inBush[team].clear(); } const done = [[], []]; for (const u of w.units) { if (u.team > (CL ? 0 : 1) || u.dead || u.gone) continue; if (u.kind === 'minion') { if (!w.bushAt(u.x, u.y) && done[u.team].some(q => Math.abs(q.x - u.x) + Math.abs(q.y - u.y) < 170)) continue; done[u.team].push(u); } lightUp(vis[u.team], u); if (u.kind !== 'building') { const b = n.bush[cell(n, u.x, u.y)]; if (b) inBush[u.team].add(b); } } 
     if (!CL) for (const c of w.camps) for (const team of [0, 1]) if (vis[team][cell(n, c.x, c.y)]) c.known[team] = c.up; }
   w.bushAt = (x, y) => n.bush[cell(n, x, y)] || 0;
   w.lit = (team, x, y) => { const c = cell(n, x, y); if (c < 0 || !vis[team][c]) return false; const b = n.bush[c]; return !b || inBush[team].has(b); };
@@ -561,6 +579,17 @@ function World(mapSettings, opt = {}) {
       emit('level', { u });
     }
   }
+  /* up to a level at once, for tools and bots. Not through rules.xp: with Experience at 0% nobody would ever get there */
+  function raise(u, to) {
+    const xp = rules.xp;
+    rules.xp = 100;
+    while (u.level < to) {
+      const was = u.level;
+      learn(u, xpFor(was) - u.xp);
+      if (u.level === was) break; // locked
+    }
+    rules.xp = xp;
+  }
   const canRank = (u, k) => u.pts > 0 && u.rank[k] < maxRank(k) && (k === 'r' ? u.level >= [6, 11, 16][u.rank.r] : u.rank[k] < Math.ceil(u.level / 2)); w.canRank = canRank;
 
   /* ---------- damage and dying ---------- */
@@ -589,7 +618,7 @@ function World(mapSettings, opt = {}) {
     else if (t.kind === 'monster') { const c = t.camp; c.alive = c.alive.filter(u => u !== t); shareOut(t, t.k, killer); if (killer) killer.score.monsters++; emit('die', { t });
       if (killer && t.k.buff) { killer.buffs[t.k.buff] = rules.buffTime; refresh(killer); emit('buff', { u: killer, b: t.k.buff }); }
       if (t.k.boss && killer) { if (t.type === 'dragon') { w.team[killer.team].dragons++; for (const u of w.champs) if (u.team === killer.team) refresh(u); } else for (const u of w.champs) if (u.team === killer.team && !u.dead) { u.buffs.baron = rules.baronTime; refresh(u); } if (t.type === 'baron') w.team[killer.team].baron = rules.baronTime; emit('boss', { t, u: killer }); }
-      if (!c.alive.length) { c.up = false; c.next = c.def.again; c.foe = null; for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false; } }
+      if (!c.alive.length) { c.up = false; c.next = againIn(c); c.foe = null; for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false; } }
     else { t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv; t.score.deaths++; Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, weakT: 0, ign: null, cutT: 0, tenT: 0 }); if (t.port) stopPort(t); spent(t, 'q'); for (const k in t.buffs) delete t.buffs[k]; if (t.streak) { t.streak = 0; }
       t.up = 0; if (killer) { killer.score.kills++; w.team[killer.team].kills++; give(killer, rules.bounty); learn(killer, 100 + 20 * t.level); if (rules.bounty) emit('loot', { u: killer, t, g: rules.bounty, x: t.x, y: t.y }); } emit('slain', { t, by }); }
   }
@@ -1146,7 +1175,7 @@ function World(mapSettings, opt = {}) {
           'melee',
           'melee',
           'melee',
-          ...(!sup && k % rules.cannonEvery === 2 ? ['cannon'] : []),
+          ...(!sup && k % rules.cannonEvery === Math.min(2, rules.cannonEvery - 1) ? ['cannon'] : []),
           'caster',
           'caster',
           'caster'
@@ -1776,9 +1805,7 @@ function World(mapSettings, opt = {}) {
     u.mode = mode === 'still' ? '' : mode;
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
-    for (let i = 1; i < (o.level || 1); i++) {
-      learn(u, ((xpFor(u.level) - u.xp) * 100) / Math.max(1, rules.xp));
-    }
+    raise(u, o.level || 1);
     if (o.x != null) {
       const q = nearFree(n, o.x, o.y);
       u.x = u.px = q.x;
@@ -1808,7 +1835,7 @@ function World(mapSettings, opt = {}) {
     }
   };
   function tool(u, c) { const O = w.opt, on = k => c.v == null ? !O[k] : !!c.v; switch (c.a) {
-    case 'gold': u.gold += c.n || 1000; return; case 'level': { const keep = u.lock, to = Math.min(18, c.n > 1 ? c.n : u.level + 1); u.lock = false; if (u.level >= 18) return 'You are already level 18'; while (u.level < to) learn(u, (xpFor(u.level) - u.xp) * 100 / Math.max(1, rules.xp)); u.lock = keep; return; }
+    case 'gold': u.gold += c.n || 1000; return; case 'level': { const keep = u.lock, to = Math.min(18, c.n > 1 ? c.n : u.level + 1); u.lock = false; if (u.level >= 18) return 'You are already level 18'; raise(u, to); u.lock = keep; return; }
     case 'six': Object.assign(u, { level: 6, xp: 0, pts: 0, rank: { q: 3, w: 1, e: 1, r: 1 } }); for (const k in u.cd) u.cd[k] = 0; refresh(u); if (!u.dead) u.hp = u.max; emit('rank', { u, a: 'q' }); return;
     case 'refill': u.hp = u.max; for (const k in u.cd) u.cd[k] = 0; return; case 'revive': if (!u.dead) return 'You are not dead'; u.respawn = 0; return;
     case 'free': u.free = c.v == null ? !u.free : !!c.v; if (u.free) for (const k in u.cd) u.cd[k] = 0; return; case 'god': u.god = c.v == null ? !u.god : !!c.v; if (u.god) u.hp = u.max; return; case 'lock': u.lock = c.v == null ? !u.lock : !!c.v; return;
@@ -1828,9 +1855,7 @@ function World(mapSettings, opt = {}) {
       give(u, g);
     },
     level(u) {
-      if (u.level < 18) {
-        learn(u, ((xpFor(u.level) - u.xp) * 100) / Math.max(1, rules.xp));
-      }
+      raise(u, Math.min(18, u.level + 1));
     },
     dummy(x, y, key) {
       const d = w.join('dummy' + ids, 1, key, { dummy: 1, name: 'Dummy' });

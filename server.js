@@ -14,12 +14,16 @@ const mm = require(here('mapgen.js'));
 globalThis.makeMap = mm;
 globalThis.editMap = mm.editMap;
 
-// dev: a champion who is not finished, only tests may pick them
 const Moba = require(here('engine.js'));
 const MAPS = require(here('maps.js'));
 const Net = require(here('net.js'));
 const { CHAMPS, ROSTER, ITEMS, TICK } = Moba;
-const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) && (!(o[k] || {}).dev || !!process.env.MOBA_TEST);
+/* everything a player sends goes through these. A list or an object where a word belongs counts as nothing */
+const text = v => (typeof v === 'string' ? v : '');
+const own = (o, k) => {
+  if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(o, k)) return false;
+  return !(o[k] || {}).dev || !!process.env.MOBA_TEST; // dev: a champion who is not finished, only tests may pick them
+};
 const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 45000, log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 /* ---------- the page ---------- */
@@ -69,7 +73,7 @@ const code = () => {
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
 
 const clean = s =>
-  String(s || '')
+  text(s)
     .replace(/[^\p{L}\p{N} _.'-]/gu, '')
     .trim()
     .slice(0, 14) || 'Player';
@@ -92,6 +96,8 @@ function begin(r) {
   r.w = Moba.World(r.doc);
   r.w.setAll(r.tune);
   Object.assign(r, { tick: 0, feeds: 0, next: performance.now(), done: 0, rate: 1, paused: false, skip: 0 });
+  if (r.arena) r.mapName = 'Testing arena';
+  r.jam = r.doc.edits.length > 0 && !r.w.joined(); // drawn walls that shut a lane
   if (r.arena) {
     const w = r.w;
     const d = { mode: 'still', level: 6 };
@@ -105,10 +111,9 @@ function begin(r) {
     enter(r, p);
   }
   if (r.bots) {
-    const ks = Object.keys(CHAMPS);
     for (const t of [0, 1]) {
       for (let i = [...r.all.values()].filter(p => p.team === t).length; i < SIZE; i++) {
-        r.w.addBot(t, ks[(i * 2 + t + 1) % ks.length], { mode: 'fight' });
+        r.w.addBot(t, ROSTER[(i * 2 + t + 1) % ROSTER.length], { mode: 'fight' });
       }
     }
   }
@@ -417,7 +422,7 @@ function wake() {
   }
 }
 
-function loop() { const t = performance.now(); let soon = Infinity, any = false; for (const r of rooms.values()) if (r.w) { any = true; if (r.paused && !r.skip) { r.next = t; soon = Math.min(soon, t + 16); continue; } if (r.skip > 0) { const a = performance.now(); try { while (r.skip > 0 && !r.w.over && performance.now() - a < 14) { r.tick++; r.skip--; r.w.tick(); } } catch (e) { log(e.stack); r.skip = 0; } if (r.w.over) r.skip = 0; if (!r.skip) { clock(r); for (const p of r.all.values()) p.full = true; show(r, []); } r.next = performance.now() + 2; soon = Math.min(soon, r.next); continue; } if (t - r.next > 250) r.next = t; let n = 0; while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) { try { step(r, r.rate > 1 ? r.rate : 1); } catch (e) { log('room', r.code, 'stopped:', e.stack); for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' }); end(r); } r.next += 1000 * TICK / Math.min(1, r.rate); } soon = Math.min(soon, r.next); } if (!any) { running = false; return; } const left = soon - performance.now(); if (left > (WIN ? 17 : 2.5)) setTimeout(loop, 1); else setImmediate(loop); }
+function loop() { const t = performance.now(); let soon = Infinity, any = false; for (const r of rooms.values()) if (r.w) { any = true; if (r.paused && !r.skip) { r.next = t; soon = Math.min(soon, t + 16); continue; } if (r.skip > 0) { const a = performance.now(); try { while (r.skip > 0 && !r.w.over && performance.now() - a < 14) { r.tick++; r.skip--; r.w.tick(); } if (r.w.over) r.skip = 0; if (!r.skip) { clock(r); for (const p of r.all.values()) p.full = true; show(r, []); } } catch (e) { log(e.stack); r.skip = 0; } r.next = performance.now() + 2; soon = Math.min(soon, r.next); continue; } if (t - r.next > 250) r.next = t; let n = 0; while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) { try { step(r, r.rate > 1 ? r.rate : 1); } catch (e) { log('room', r.code, 'stopped:', e.stack); for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' }); end(r); } r.next += 1000 * TICK / Math.min(1, r.rate); } soon = Math.min(soon, r.next); } if (!any) { running = false; return; } const left = soon - performance.now(); if (left > (WIN ? 17 : 2.5)) setTimeout(loop, 1); else setImmediate(loop); }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
 const KINDS = new Set(['move', 'amove', 'attack', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'sync']);
@@ -434,14 +439,23 @@ function practice(r, p, m) { const w = r.w, c = { a: m.a }, no = s => say(p, { k
     if (!m.set || typeof m.set !== 'object') return; for (const id in m.set) if (Moba.TUNE.has(id) && (m.set[id] === null || Number.isFinite(m.set[id])) && n++ < 400) { set[id] = w.set(id, m.set[id]); last = id; } if (!n) return; all(r, { k: 'tune', set, by: p.u.id }); const T = Moba.TUNE.get(last); all(r, { k: 'note', tune: last, s: n > 1 ? `${who}: changed ${n} numbers` : `${who}: ${['Towers', 'Minions', 'Jungle', 'Items', 'Gold and levels', 'Gold catch', 'All champions', 'Summoner spells'].includes(T.group) ? '' : T.group + ' '}${T.name} ${set[last]}${T.unit}` }); return still(r); }
   if (m.k === 'map') { if (r.arena && (m.doc || m.set)) return no('The arena keeps its shape, but you can draw on it'); const t = Date.now(); if (m.more && t - (r.mapT || 0) < 90) return; r.mapT = t; const ids = w.ids().join(), q = w.mapOp(m); if (q.err) return no(q.err); if (m.doc) r.mapName = 'Loaded map'; else if (!/edited$/.test(r.mapName)) r.mapName += ', edited'; r.jam = !w.joined(); all(r, { k: 'map', ...q.msg, ids: w.ids().join() === ids ? undefined : w.ids(), jam: r.jam }); if (!m.more) all(r, { k: 'note', s: `${who}: ${q.what}` }); return still(r); } }
 
+/* one message that goes wrong is that message's problem. Without this it would end the whole server and every match */
+const safely = f => (...a) => {
+  try {
+    f(...a);
+  } catch (e) {
+    log('a message went wrong:', e.stack);
+  }
+};
+
 const wss = new WebSocketServer({ server: web, path: '/ws', maxPayload: 700000, perMessageDeflate: false });
 wss.on('connection', ws => { let p = null, r = null, tokens = 240, last = Date.now(); ws.alive = true; ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {}); ws._socket.setNoDelay(true);
-  ws.on('message', (d, bin) => { const t = Date.now(); tokens = Math.min(240, tokens + (t - last) * .15); last = t; tokens -= 1 + d.length / 8000; if (tokens < 0 || bin) return; let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
+  ws.on('message', safely((d, bin) => { const t = Date.now(); tokens = Math.min(240, tokens + (t - last) * .15); last = t; tokens -= 1 + d.length / 8000; if (tokens < 0 || bin) return; let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
     if ('p' in m) { if (Number.isFinite(m.p)) ws.send(`{"k":"pong","p":${m.p}}`); if (p && Number.isFinite(m.ms)) p.ping = Math.round(num(m.ms, 0, 9999, 0)); return; }
-    if (m.k === 'join' && !p) { const c = String(m.code || '').toUpperCase(); if (c) r = rooms.get(c) || (c === 'ARENA' ? arena() : undefined); else if (rooms.size < 50) { r = room(code()); if (m.mode === 'practice') r.mode = 'practice'; } if (!r) { ws.send(JSON.stringify({ k: 'bad', s: c ? `There is no room called ${c.slice(0, 8).replace(/[^A-Z0-9]/g, '')}` : 'The server is full', gone: 1 })); return; }
-      const key = String(m.token || ''); p = key.length >= 16 ? [...r.all.values()].find(q => q.token === key) : null;
+    if (m.k === 'join' && !p) { const c = text(m.code).toUpperCase(); if (c) r = rooms.get(c) || (c === 'ARENA' ? arena() : undefined); else if (rooms.size < 50) { r = room(code()); if (m.mode === 'practice') r.mode = 'practice'; } if (!r) { ws.send(JSON.stringify({ k: 'bad', s: c ? `There is no room called ${c.slice(0, 8).replace(/[^A-Z0-9]/g, '')}` : 'The server is full', gone: 1 })); return; }
+      const key = text(m.token); p = key.length >= 16 ? [...r.all.values()].find(q => q.token === key) : null;
       if (p) { const old = p.ws; p.ws = ws; if (old && old !== ws) old.close(4001); p.name = clean(m.name); } else { if (r.all.size >= cap(r) * 2) { ws.send(JSON.stringify({ k: 'bad', s: 'That room is full', gone: 1 })); r = null; return; } const team = side(r); p = { id: crypto.randomBytes(5).toString('hex'), token: crypto.randomBytes(16).toString('hex'), name: r.arena && clean(m.name) === 'Player' ? 'Guest ' + (r.all.size + 1) : clean(m.name), team, champ: own(CHAMPS, m.champ) ? m.champ : ROSTER[0], spells: Moba.pickSpells(m.spells), ready: false, ws, ping: 0, box: [], u: null, act: 0, pad: 0 }; r.all.set(p.id, p); if (!r.host) r.host = p.id; }
-      p.box = []; p.act = t; say(p, { k: 'in', code: r.code, ver, token: p.token, lan: /^(::1|::ffff:127\.|127\.)/.test(ws._socket.remoteAddress || '') ? lan()[0] : undefined }); if (r.w) { if (p.u) hello(r, p); else enter(r, p); still(r); } else if (r.arena) begin(r); log('room', r.code, p.name, 'joined'); lobby(r); return; }
+      p.box = []; p.act = t; say(p, { k: 'in', code: r.code, ver, token: p.token, lan: /^(::1|::ffff:127\.|127\.)/.test(ws._socket.remoteAddress || '') ? lan()[0] : undefined }); if (r.w) { if (p.u) hello(r, p); else enter(r, p); still(r); } else if (r.arena) begin(r); if (!r.all.has(r.host)) r.host = p.id; /* the last host may be long gone */ log('room', r.code, p.name, 'joined'); lobby(r); return; }
     if (!p || p.ws !== ws) return; // a socket that was removed or replaced has no say any more
     if ('s' in m) { if (!r.w || !p.u || !Number.isInteger(m.s)) return; const c = check(m.c); if (c && !AUTO.has(c.k)) p.act = t; if (c && p.box.length < 40) p.box.push({ s: m.s >>> 0, c }); return; }
     if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) { if (m.win) for (const q of r.w.units) if (q.kind === 'building' && q.team !== p.team) { if (q.type === 'nexus') { q.hp = 1; m.x = q.x + 300 * (q.x > 0 ? -1 : 1); m.y = q.y; } else q.gone = true; } for (let i = 0; i < 11; i++) r.w.hack.level(p.u); for (let i = 0; i < 30; i++) for (const k of ['r', 'q', 'w', 'e']) if (r.w.canRank(p.u, k)) { p.u.pts--; p.u.rank[k]++; } p.u.x = p.u.px = m.x; p.u.y = p.u.py = m.y; p.u.path = null; p.u.order = null; r.w.shots = r.w.shots.filter(q => q.f !== p.u); return; } // only for the automatic tests
@@ -449,7 +463,7 @@ wss.on('connection', ws => { let p = null, r = null, tokens = 240, last = Date.n
     if (r.arena && m.k === 'name') { p.name = clean(m.v); if (p.u) { p.u.name = p.name; for (const q of r.all.values()) { q.known.delete(p.u.id); q.base.delete(p.u.id); } } return lobby(r); }
     const host = p.id === r.host && !r.arena; if (m.k === 'bye') { p.ws = null; ws.close(); return out(r, p); } if (m.k === 'kick' && host) { const q = r.all.get(m.id); if (q && q !== p) { say(q, { k: 'bad', s: 'The host removed you from the room', gone: 1 }); const old = q.ws; q.ws = null; if (old) old.close(); out(r, q); } return; } if (m.k === 'room' && host) { for (const k of ['open', 'listed', 'bots']) if (typeof m[k] === 'boolean') r[k] = m[k]; if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode; if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) }); return lobby(r); }
     if (r.w) { if (m.k === 'stop' && host) return end(r); if (['pt', 'clock', 'tune', 'map'].includes(m.k)) { if (!p.u || !may(r, p)) return say(p, { k: 'note', s: r.mode === 'practice' ? 'Only the host can change things in this room' : 'Tools are for practice rooms', bad: 1 }); return practice(r, p, m); } return; } // the rest is for the lobby
-    if (m.k === 'champ' && own(CHAMPS, m.v)) p.champ = m.v; else if (m.k === 'spells') p.spells = Moba.pickSpells(m.v); else if (m.k === 'name') p.name = clean(m.v); else if (m.k === 'team' && (m.v === 0 || m.v === 1)) { if ([...r.all.values()].filter(q => q.team === m.v && q !== p).length < SIZE) p.team = m.v; } else if (m.k === 'ready') p.ready = !!m.v; else if (m.k === 'map' && host) { const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc, q = Moba.cleanMap(d); if (!q) return; r.doc = q; r.mapName = m.key ? 'City' : 'Edited map'; } else if (m.k === 'tune' && host) { r.tune = {}; for (const id in m.all || {}) if (Moba.TUNE.has(id) && Number.isFinite(m.all[id])) r.tune[id] = m.all[id]; } else if (m.k === 'start' && p.id === r.host) return begin(r); else return; lobby(r); });
+    if (m.k === 'champ' && own(CHAMPS, m.v)) p.champ = m.v; else if (m.k === 'spells') p.spells = Moba.pickSpells(m.v); else if (m.k === 'name') p.name = clean(m.v); else if (m.k === 'team' && (m.v === 0 || m.v === 1)) { if ([...r.all.values()].filter(q => q.team === m.v && q !== p).length < SIZE) p.team = m.v; } else if (m.k === 'ready') p.ready = !!m.v; else if (m.k === 'map' && host) { const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc, q = Moba.cleanMap(d); if (!q) return; r.doc = q; r.mapName = m.key ? 'City' : 'Edited map'; } else if (m.k === 'tune' && host) { r.tune = {}; for (const id in m.all || {}) if (Moba.TUNE.has(id) && Number.isFinite(m.all[id])) r.tune[id] = m.all[id]; } else if (m.k === 'start' && p.id === r.host) return begin(r); else return; lobby(r); }));
   ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.left = Date.now(); p.box = []; log('room', r.code, p.name, 'left'); if (!r.w) { const q = p; setTimeout(() => { if (!q.ws && !r.w) drop(r, q); }, 10500); } if (p.id === r.host) { const n = [...r.all.values()].find(q => q.ws); if (n) r.host = n.id; } lobby(r); }); });
 const drop = out;
 
