@@ -87,6 +87,30 @@ env.light({ x, y, z: 80, r: 400, color: '#4a9dff', power: 3 });   // in public/f
 
 Try both in the test bench: Lights, and the Reflective view.
 
+## Tar
+
+`public/tar.js`: melted street, thick and nearly black. A material study for Servo's new W (stage 3D.1), waiting for Omie's choice. No ability uses it and no match loads it.
+
+- Three looks, one shader: A heavy tar, B glossy melted asphalt, C stylized viscous liquid. Test bench: Tar A, Tar B, Tar C, each with its own sliders and a copy button. `seed` gives another shape.
+- One chain: the outline is a distance, the thickness follows from it (bead, lip, basin, folds), the way it faces follows from the thickness, and everything that shines looks only at that.
+- It fills about 80% of its 600 by 220 strip (74 to 83 by look and seed) and 2% lies outside (at most 4): tongues and droplets. The ability still needs a clear line on the true edge.
+- The shape is worked out for every pixel. If many large ones are ever needed, bake it into a picture once: it never changes.
+
+## Cost of reflections, lights and tar
+
+RTX 3060, 2544 x 1345, a paused 3v3, GPU time of a whole picture, League closed. The timer sees differences of about 0.2 ms.
+
+| | GPU ms |
+| --- | --- |
+| Before all of this | 5.9 to 6.1 |
+| All of it there, nothing on | 5.5 to 6.3 |
+| 1 mirror strip, or 8 lights | no difference seen |
+| 1 tar strip, any look | 0.1 to 0.2 more |
+| 24 tar strips | about 0.7 more |
+| Tar over the whole screen | about 1.0 more |
+
+In a real Firefox window the same late fight ran at 113, 138 and 142 frames a second before (three stretches, three runs each) and 105, 133 and 143 after, with nothing on. A paused copy of it showed no difference. So up to half a millisecond of idle cost is possible, close to the noise.
+
 ## How it works
 
 - All strips of a surface are one instanced draw: one material, one shader, however many. The newest strip lies on top.

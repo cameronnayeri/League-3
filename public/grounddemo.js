@@ -1,6 +1,7 @@
 /* A test bench for ground.js: Workshop, Champions, Ground surfaces. Loaded only when that is opened, no match uses it.
    It shows what a surface can do, not what any ability looks like. */
-const VIEWS = [[0, 'Flat'], [1, 'Pooled edge'], [2, 'Normals'], [3, 'Reflective']], LAYOUTS = [['one', 'One'], ['lap', 'Three overlapping'], ['four', 'All four views'], ['many', 'Twenty four']];
+import * as Tar from './tar.js';
+const VIEWS = [[0, 'Flat'], [1, 'Pooled edge'], [2, 'Normals'], [3, 'Reflective'], ['A', 'Tar A'], ['B', 'Tar B'], ['C', 'Tar C']], LAYOUTS = [['one', 'One'], ['lap', 'Three overlapping'], ['four', 'All four views'], ['many', 'Twenty four']];
 const FIRST = { view: 3, layout: 'one', len: 600, wide: 220, turn: 0, edge: 34, edgeSize: 95, soft: 5, ripple: 3, bump: 240, flow: .12, mirror: .5, tall: 300, blur: .5, walls: .5, lamps: .6, sky: .12, shine: .8, heat: 0, speed: 0, seed: 1 };
 const DIALS = [['len', 'Length', 50, 1500, 10], ['wide', 'Width', 20, 600, 5], ['turn', 'Direction (degrees)', -180, 180, 1], ['seed', 'Seed', 1, 50, 1],
   ['edge', 'Edge: how deep it is worn', 0, 100, 1], ['edgeSize', 'Edge: size of the bays', 20, 300, 5], ['soft', 'Edge: softness', 0, 60, 1],
@@ -24,11 +25,11 @@ const SPEC = { name: 'demo', fronts: true, params: { view: 0, edge: 0, soft: 0, 
 /* h: what show.js lends. el, seg, dial, btn: parts of the panel. w(), me(), street: the match */
 export function open(h) {
   const G = window.Ground.main, W3 = window.__m.W3, S = { ...FIRST }, at = { x: h.street.x - 40, y: h.street.y }, U = Object.fromEntries(['uEdgeSize', 'uFlow', 'uSpeed', 'uBlur', 'uWalls', 'uLamps', 'uSky', 'uShine'].map(k => [k, { value: 0 }]));
-  let born = null, now = 0, walkers = [], churn = 0; const face = G.surface({ ...SPEC, uniforms: U }), out = h.el('pre', 'mut'); out.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
+  let born = null, now = 0, walkers = [], churn = 0; const face = G.surface({ ...SPEC, uniforms: U }), tar = Tar.make(G), isTar = () => typeof S.view === 'string' && S.view > '9', out = h.el('pre', 'mut'); out.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
   const info = () => { const i = G.R.renderer.info; return { programs: i.programs.length, geometries: i.memory.geometries, textures: i.memory.textures }; };
   const own = view => ({ view, edge: S.edge, soft: S.soft, ripple: S.ripple, bump: S.bump, mirror: S.mirror, tall: S.tall, heat: S.heat });
-  function strips(t) { const a = S.turn * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), one = (x, y, view, seed, age, len = S.len, wide = S.wide) => face.strip({ x, y, dx, dy, len, wide, seed, age, ...own(view) });
-    if (S.layout === 'one') one(at.x, at.y, S.view, S.seed, t); else if (S.layout === 'four') VIEWS.forEach(([v], i) => one(at.x, at.y + (1.5 - i) * (S.wide + 40), v, S.seed, t));
+  function strips(t) { const a = S.turn * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), one = (x, y, view, seed, age, len = S.len, wide = S.wide) => isTar() ? tar.strip({ x, y, dx, dy, len, wide, seed, age }) : face.strip({ x, y, dx, dy, len, wide, seed, age, ...own(view) });
+    if (S.layout === 'one') one(at.x, at.y, S.view, S.seed, t); else if (S.layout === 'four') VIEWS.slice(0, 4).forEach(([v], i) => one(at.x, at.y + (1.5 - i) * (S.wide + 40), v, S.seed, t));
     else if (S.layout === 'lap') for (let i = 0; i < 3; i++) one(at.x + i * 130, at.y + (i - 1) * 90, S.view, S.seed + i, t + (2 - i) * .5); // each half a second newer than the one before
     else for (let i = 0; i < 24; i++) one(at.x - 500 + (i % 4) * 330, at.y + 420 - Math.floor(i / 4) * 170, S.view, S.seed + i, t, 300, 150); }
   const L = { ...LIT }, MIX = ['#4a9dff', '#ff8a3c', '#b06cff', '#5dffb0'];
@@ -37,8 +38,9 @@ export function open(h) {
     walkers.forEach((u, i) => { u.x = u.px = at.x + 300 + Math.sin(t * .9 + i * 2.1) * 420; u.y = u.py = at.y + (i - 1) * 70; u.post = { x: u.x, y: u.y }; u.hp = u.max; });
     if (churn > 0) { if (churn % 2) { G.churned.drop(); G.churned = null; } else { G.churned = G.surface({ ...SPEC, name: 'churn', uniforms: U }); G.churned.strip({ x: at.x, y: at.y, len: 100, wide: 60, ...own(3) }); } if (!--churn) say('After 200 made and removed: '); } });
   let first = ''; function say(s) { const i = info(); out.textContent = `${first}${s}${i.programs} shader programs, ${i.geometries} shapes, ${i.textures} pictures`; }
+  const tarBox = h.el('div', 'layers'); function tarDials() { tarBox.replaceChildren(h.el('h3', '', `Tar ${S.view}: ${Tar.LOOKS[S.view].name}`), ...Object.entries(Tar.DIALS).map(([k, [n, a, b, s]]) => h.dial(n, a, b, s, '', () => tar.get(k), v => tar.set(k, v), () => Tar.LOOKS[S.view][k])), h.btn('Copy these numbers', () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.keys(Tar.DIALS).map(k => [k, tar.get(k)])))))); }
   const box = h.el('div', 'layers'), mood = () => W3.look.mood;
-  box.append(h.el('p', 'mut', 'A test bench for the engine, not the look of any ability.'), h.seg(VIEWS, () => S.view, v => { S.view = v; }), h.seg(LAYOUTS, () => S.layout, v => { S.layout = v; }),
+  box.append(h.el('p', 'mut', 'A test bench for the engine, not the look of any ability.'), h.seg(VIEWS, () => S.view, v => { S.view = v; if (isTar()) { tar.look(v); tarDials(); } }), tarBox, h.seg(LAYOUTS, () => S.layout, v => { S.layout = v; }),
     h.btn('Put it here, the way I face', () => { const u = h.me(); at.x = u.x; at.y = u.y; S.turn = Math.round(Math.atan2(u.fy, u.fx) * 180 / Math.PI); born = null; }), h.btn('Start again', () => { born = null; }),
     h.btn('Champions walk over it, or stop', () => { if (walkers.length) { for (const u of walkers) h.w().leave(u); walkers = []; } else walkers = ['clobber', 'smokey', 'snorkel'].map(k => h.w().hack.dummy(at.x, at.y, k)); }),
     h.el('h3', '', 'Time'), h.seg([[0, 'Running'], [1, 'Paused']], () => +S.held || 0, v => { S.held = v; window.CAP.pause(!!v); }),
@@ -47,5 +49,5 @@ export function open(h) {
     h.el('h3', '', 'Lights'), h.seg([[0, 'One colour'], [1, 'Mixed']], () => L.mix, v => { L.mix = +v; }), ...LITDIALS.map(([k, n, a, b, s]) => h.dial(n, a, b, s, '', () => L[k], v => { L[k] = v; }, () => LIT[k])),
     (() => { const l = h.el('label', 'chk', 'Colour'), i = h.el('input'); i.type = 'color'; i.value = L.color; i.oninput = () => { L.color = i.value; }; l.prepend(i); return l; })(),
     h.el('h3', '', 'Leaks'), h.btn('Make and remove 200 surfaces', () => { const i = info(); first = `Before: ${i.programs} programs, ${i.geometries} shapes, ${i.textures} pictures\n`; churn = 400; }), out);
-  return { box, S, L, at, face, info, photos: G.photos, restart() { born = null; }, close() { stop(); face.drop(); if (G.churned) G.churned.drop(); G.churned = null; for (const u of walkers) h.w().leave(u); if (S.held) window.CAP.pause(false); box.remove(); } };
+  return { box, S, L, at, tar, tarDials, face, info, photos: G.photos, restart() { born = null; }, close() { stop(); face.drop(); tar.drop(); if (G.churned) G.churned.drop(); G.churned = null; for (const u of walkers) h.w().leave(u); if (S.held) window.CAP.pause(false); box.remove(); } };
 }
