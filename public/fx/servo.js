@@ -1496,6 +1496,10 @@
   /* Q's rounds. Each starts at its own lens (before the kick) and they fan out sideways, widest about 40 percent of the way, then close in on the point the shot lands.
    All of them are exactly as far along as the real shot, so they arrive together on its land event */
   const svPendQ = [];
+  env.wipe.push(() => {
+    for (const list of [svBits, svGlows, svChunks, svRs, svPend, svPendQ, svHits]) list.length = 0;
+    svLast = null;
+  });
   const svQs = new Map();
   const svFan = k => (k * Math.pow(1 - k, 1.5)) / .1859; // 0 at both ends, 1 at 40 percent
   function svQ(s, q, al) {

@@ -14,6 +14,7 @@ fx('Smokey: E trail and R', [['sm.trailFlames', 'Flames on each burning trail sp
 /* ---------- Smokey's fire from Cameron's Midjourney picks: flames (five pictures taking turns so they flicker), embers rising off them, cartoon smoke, a fiery trail behind his cigarette, a burst where it lands and a ring of fire round the burning circle. Settings in Effects under Smokey ---------- */
 const SM = set('sm'), smPic = () => SM.pic >= .5;
 let FDT = 0, embs = [], burstSeen = new WeakSet();
+env.wipe.push(() => { embs = []; }); // a new match
 function ember(x, y, z, o = {}) { const star = Math.random() < SM.emberStar, k = star ? 4 + (Math.random() * 3 | 0) : 1 + (Math.random() * 3 | 0); embs.push({ x, y, z, vx: (Math.random() - .5) * 2 * SM.emberDrift, vy: (Math.random() - .5) * 2 * SM.emberDrift, vz: SM.emberRise * (.6 + Math.random() * .8), g: 0, t: 0, life: SM.emberLife * (.6 + Math.random() * .8), s: SM.emberSize * (.6 + Math.random() * .8), k, ph: Math.random() * 9, ...o }); if (embs.length > 260) embs.shift(); }
 function fireCard(items, x, y, z, size, i, T) { const w = SM.flameWobble, n = 1 + (((Math.floor(T * SM.flameFlick + i * 1.7)) % 5) + 5) % 5, H = SM.flameH * size * (.88 + .12 * w * Math.sin(T * 17 + i * 2.4) + .08 * w * Math.sin(T * 29 + i * 5)), m = npic('smflame' + n, 'up', 16 * SM.flameGlow, SM.cFlame); if (!m) return false;
   items.push({ model: m, x, y, z, face: Math.sin(i * 12.9898) * SM.flameLean, size: [H * SM.flameW * (i % 2 ? -1 : 1), H, H] });

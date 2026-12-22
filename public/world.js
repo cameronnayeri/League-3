@@ -37,7 +37,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   let city = null,
     cityKey = '',
     want = null,
-    wantT = 0;
+    wantAt = 0; // when to build, by the real clock: the map tools work while the game is paused
   /* city.js wants y pointing down and turns it around, so it is turned around once before */
   const flat = M => {
     const p = v => ({ ...v, y: -v.y });
@@ -121,7 +121,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
           if (lastM) {
             cityKey = '';
             want = lastM;
-            wantT = 0;
+            wantAt = 0;
           }
         };
         im.onerror = () => console.error('Could not open the building picture ' + k);
@@ -179,7 +179,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
 
   function map(M) {
     want = M;
-    wantT = city ? .25 : 0;
+    wantAt = performance.now() + (city ? 250 : 0);
     if (!city || Math.abs((city.w || 0) - (M.box.x1 - M.box.x0)) > 1) load();
   }
 
@@ -206,6 +206,14 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     .catch(() => {});
   let NOW = 0; // seconds of match picture. It follows the game's speed, so slow motion and pause slow every effect too
 
+  /* a file that did not come through is asked for again, three more times. Until then AS and MOVESOF hold null for it */
+  const RETRY = 4000;
+  const tries = {};
+  const again = (store, k, e) => {
+    console.error('Could not open ' + k, e);
+    tries[k] = (tries[k] || 0) + 1;
+    if (tries[k] <= 3) setTimeout(() => delete store[k], RETRY);
+  };
   const asset = k => {
     if (!(k in AS)) {
       AS[k] = null;
@@ -213,7 +221,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
         m => {
           AS[k] = m;
         },
-        e => console.error('Could not open ' + k, e)
+        e => again(AS, k, e)
       );
     }
     return AS[k];
@@ -265,7 +273,7 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   rubble: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#7c819a', b: '#5f647e' }, parts: [{ s: 'cyl', at: [0, 0, 10], r: 74, r2: 66, h: 22, n: 8, c: 'b' }, { s: 'box', at: [-26, 10, 34], rot: [10, 18, 20], size: [42, 40, 40], c: 'a' }, { s: 'box', at: [30, -18, 28], rot: [-14, 8, 50], size: [34, 30, 28], c: 'a' }, { s: 'box', at: [16, 30, 24], rot: [4, -20, 10], size: [24, 26, 22], c: 'b' }] } };
 
   /* ---------- effects: a file for each champion in fx/, sharing env. kit.js is the tools they all use ---------- */
-const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return NOW; }, get UNITS() { return UNITS; }, faceOf, RAD, get RATE() { return RATE; }, unitOf, PITCH, Geo, hex, TX, clamp }, share = o => Object.defineProperties(env, Object.getOwnPropertyDescriptors(o)); share(Effects.kit(env));
+const env = { wipe: [], /* what each effects file clears when a new match starts */ R, light: R.light, get POS() { return POS; }, get NOW() { return NOW; }, get UNITS() { return UNITS; }, faceOf, RAD, get RATE() { return RATE; }, unitOf, PITCH, Geo, hex, TX, clamp }, share = o => Object.defineProperties(env, Object.getOwnPropertyDescriptors(o)); share(Effects.kit(env));
 
   const {
     fly,
@@ -522,7 +530,7 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
     switch (z.k) {
       case 'tp': {
         const T = NOW;
-        if (Math.random() < .5) {
+        if (env.FDT > 0 && Math.random() < .5) {
           const a = Math.random() * 6.28;
           const r = z.r * (.4 + Math.random() * .6);
           mote('teleport', z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0, {
@@ -705,6 +713,8 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
     env.prints = [];
     loots = [];
     bladeClear();
+    for (const f of env.wipe) f();
+    ServoLock.reset();
   };
   /* how high on a body a hit lands, how big its pieces are, and their colours */
   const CHEST = { melee: 44, caster: 40, cannon: 56, super: 74, wolf: 44, pup: 34, stone: 34, ember: 84, flow: 84, dragon: 100, baron: 170 };
@@ -893,10 +903,11 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
     if (!(k in MOVESOF)) {
       MOVESOF[k] = null;
       fetch('moves/' + k + '.json')
-        .then(r => r.json())
+        .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
         .then(j => {
           MOVESOF[k] = j;
-        });
+        })
+        .catch(e => again(MOVESOF, k, e));
     }
     return MOVESOF[k];
   };
@@ -1485,12 +1496,12 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
           SM.cFlame
         );
         if (tm) items.push({ ...q, model: tm, z: 87, size: [SM.trail * SM.trailW, SM.trail, 1] });
-        if (Math.random() < .6) {
+        if (env.FDT > 0 && Math.random() < .6) {
           ember(s.x, s.y, 86, { vz: 20 + Math.random() * 40, life: .35, s: SM.emberSize * .7 });
         }
       }
-      puff(SMOKE, s.x, s.y, 86, { vz: 22, a: .55, b: .1, life: .4 });
-      if (Math.random() < .5) {
+      if (env.FDT > 0) puff(SMOKE, s.x, s.y, 86, { vz: 22, a: .55, b: .1, life: .4 });
+      if (env.FDT > 0 && Math.random() < .5) {
         puff(ASH, s.x, s.y, 86, {
           vx: (Math.random() - .5) * 90,
           vy: (Math.random() - .5) * 90,
@@ -1521,7 +1532,7 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
           scale: i ? .62 - i * .12 : .24
         });
       }
-      if (Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 });
+      if (env.FDT > 0 && Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 });
     } else if (s.k === 'servobolt') {
       svSlug(s, q, al);
     } // stage 3B: the slug replaces the old orb
@@ -1744,7 +1755,7 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
       cityFx = env.fxVer;
       if (lastM && city && !want) {
         want = lastM;
-        wantT = .3;
+        wantAt = performance.now() + 300;
       }
     }
     /* an Effects setting changed: load() builds the city again only when the City group did */
@@ -1757,7 +1768,7 @@ const env = { R, light: R.light, get POS() { return POS; }, get NOW() { return N
     UNITS = new Map(o.units.map(u => [u.id, u]));
     POS = o.pos;
     RATE = o.rate || null;
-    if (want && (wantT -= o.dt) <= 0) load();
+    if (want && performance.now() >= wantAt) load();
     if (!city) return;
     const items = city.parts.map(m => ({ model: m }));
     const T = o.t;

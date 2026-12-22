@@ -3260,11 +3260,16 @@ function fog(dt) {
 
   const k = 1 - Math.exp(-dt * 14);
   const d = fogV && fogV.data;
+  let moved = false;
   for (let c = 0; c < N; c++) {
     const a = (fogA[c] += (fogT[c] - fogA[c]) * k);
-    if (d) d[c] = a * 255;
+    if (!d) continue;
+    const grey = (a * 255) | 0;
+    if (d[c] === grey) continue;
+    d[c] = grey;
+    moved = true;
   }
-  if (fogV) fogV.show(panel.wide ? .2 : .55);
+  if (fogV) fogV.show(panel.wide ? .2 : .55, moved);
 }
 
 function draw(dt) {

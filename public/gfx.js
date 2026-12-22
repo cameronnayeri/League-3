@@ -253,6 +253,7 @@ function paint(w, h, fn) {
 }
 
 /* ---------- keyframe clips: keys are [time, turn x, turn y, turn z, move x, move y, move z], turns in degrees ---------- */
+// one key of a clip: [time, turn x, y, z, move x, y, z], numbers at the end may be left out
 const val = k => [k[1] || 0, k[2] || 0, k[3] || 0, k[4] || 0, k[5] || 0, k[6] || 0];
 
 function sample(clip, t) {
@@ -273,7 +274,9 @@ function sample(clip, t) {
     }
 
     let i0, i1, ta, tc;
-    const i = K.findIndex(k => k[0] > t);
+    let i = 0;
+    while (i < n && K[i][0] <= t) i++;
+    if (i === n) i = -1;
     if (i === 0 || i < 0) {
       if (!loop) {
         out[b] = val(K[i === 0 ? 0 : n - 1]);
@@ -290,26 +293,38 @@ function sample(clip, t) {
       tc = K[i1][0];
     }
     const f = tc > ta ? (t - ta) / (tc - ta) : 0;
-    const a = val(K[i0]);
-    const c = val(K[i1]);
+    /* the four keys around t, read in place: this runs for every bone of every minion in every picture */
+    const a = K[i0];
+    const c = K[i1];
+    const v6 = (out[b] = [0, 0, 0, 0, 0, 0]);
     if (ease === 'linear') {
-      out[b] = a.map((v, j) => v + (c[j] - v) * f);
+      for (let j = 0; j < 6; j++) {
+        const v = a[j + 1] || 0;
+        v6[j] = v + ((c[j + 1] || 0) - v) * f;
+      }
     } else if (ease === 'smooth') {
       const s = f * f * (3 - 2 * f);
-      out[b] = a.map((v, j) => v + (c[j] - v) * s);
+      for (let j = 0; j < 6; j++) {
+        const v = a[j + 1] || 0;
+        v6[j] = v + ((c[j + 1] || 0) - v) * s;
+      }
     } else {
-      const p0 = val(K[loop ? (i0 - 1 + n) % n : Math.max(0, i0 - 1)]);
-      const p3 = val(K[loop ? (i1 + 1) % n : Math.min(n - 1, i1 + 1)]);
+      const before = K[loop ? (i0 - 1 + n) % n : Math.max(0, i0 - 1)];
+      const after = K[loop ? (i1 + 1) % n : Math.min(n - 1, i1 + 1)];
       const f2 = f * f;
       const f3 = f2 * f;
-      out[b] = a.map(
-        (v, j) =>
+      for (let j = 0; j < 6; j++) {
+        const p0 = before[j + 1] || 0;
+        const p1 = a[j + 1] || 0;
+        const p2 = c[j + 1] || 0;
+        const p3 = after[j + 1] || 0;
+        v6[j] =
           .5 *
-          (2 * v +
-            (-p0[j] + c[j]) * f +
-            (2 * p0[j] - 5 * v + 4 * c[j] - p3[j]) * f2 +
-            (-p0[j] + 3 * v - 3 * c[j] + p3[j]) * f3)
-      );
+          (2 * p1 +
+            (-p0 + p2) * f +
+            (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 +
+            (-p0 + 3 * p1 - 3 * p2 + p3) * f3);
+      }
     }
   }
   return out;
@@ -1391,6 +1406,7 @@ function create(cv) {
       },
       end() {
         g.setDrawRange(0, n);
+        if (!n) return; // a range of nothing would send the whole buffer to the graphics card
         for (const k in A) {
           A[k].clearUpdateRanges();
           A[k].addUpdateRange(0, n * DEF[k][0]);
@@ -1470,6 +1486,7 @@ function create(cv) {
       },
       end() {
         g.setDrawRange(0, n);
+        if (!n) return;
         for (const a of [pos, tint]) {
           a.clearUpdateRanges();
           a.addUpdateRange(0, n * 3);
@@ -1499,8 +1516,9 @@ function create(cv) {
 
     return Object.assign(single(new THREE.PlaneGeometry(60000, 60000), mt, 90), {
       data,
-      show(much) {
-        t.needsUpdate = true;
+      atlas: t, // so drop() lets go of it
+      show(much, moved = true) {
+        if (moved) t.needsUpdate = true;
         u.much.value = much;
       }
     });
@@ -1631,12 +1649,16 @@ function create(cv) {
           c.o[i].z += jump.z * .75;
         }
       }
-      const steps = Math.max(1, Math.round(dt / .008));
-      const h = dt / steps;
+      const steps = dt > 0 ? Math.max(1, Math.round(dt / .008)) : 0; // paused: nothing moves
+      const h = steps ? dt / steps : 0;
+      /* o is where a point was one step ago, so the way from o to p is its speed. When steps get longer or shorter,
+         that way has to as well, or the scarf speeds up with the frame rate */
+      const other = steps && c.h ? h / c.h : 1;
+      if (steps) c.h = h;
       const p0 = c.p[0].clone();
       for (let s = 1; s <= steps; s++) {
         c.p[0].lerpVectors(p0, hang[0], s / steps);
-        const keep = Math.exp(-3.2 * h);
+        const keep = Math.exp(-3.2 * h) * (s === 1 ? other : 1);
 
         for (let i = 1; i < n; i++) {
           const p = c.p[i];
@@ -1894,8 +1916,9 @@ function create(cv) {
     const W = cv.clientWidth;
     const H = cv.clientHeight;
     if (
-      renderer.domElement.width !== Math.round(W * renderer.getPixelRatio()) ||
-      renderer.domElement.height !== Math.round(H * renderer.getPixelRatio())
+      // rounded down, as setSize does it. Otherwise it would start over in every picture when Windows is set to 125%
+      renderer.domElement.width !== Math.floor(W * renderer.getPixelRatio()) ||
+      renderer.domElement.height !== Math.floor(H * renderer.getPixelRatio())
     ) {
       renderer.setSize(W, H, false);
     }
@@ -2066,10 +2089,14 @@ function create(cv) {
 
       // where the end of something he holds is, for smoke
       if (it.tips) {
+        let fresh = !!inst.fro; // the bones are where this picture has them. Working that out once is enough
         for (const k in it.tips) {
           const b = inst.by[k + 'tip'];
           if (!b) continue;
-          if (!inst.fro) inst.obj.updateMatrixWorld(true);
+          if (!fresh) {
+            inst.obj.updateMatrixWorld(true);
+            fresh = true;
+          }
           it.tips[k] =
             S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null;
         }

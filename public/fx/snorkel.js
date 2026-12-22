@@ -1306,6 +1306,16 @@
   }
   /* wherever somebody wet walks: prints on the street and drops off the body */
   let prints = [];
+  env.wipe.push(() => {
+    glows = [];
+    flakes = [];
+    wets = [];
+    streaks = [];
+    ghosts = [];
+    netGhosts = [];
+    shards = [];
+    sweats = [];
+  });
 
   function drip(u, x, y, dt, z) {
     const s = state(u);

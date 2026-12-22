@@ -8,6 +8,7 @@
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
+  env.wipe.push(() => (hits = []));
   /* one splinter, from the contact forward (y), a thin kite with a ridge, so it shows from every side */
   function build() {
     if (K.v === env.fxVer) return K;
