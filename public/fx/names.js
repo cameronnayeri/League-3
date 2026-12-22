@@ -96,7 +96,7 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
   I('Q', [
     ['Stab charge glint', 'The glints on his blade while he charges, and the glint when he starts.', p => { p.cast('q'); p.at(.7, () => { p.u.ikQ = .02; }); p.at(1.4, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 1.8, zoom: .5, group: Q }],
     ['Stab aim line', 'The line on the street that grows while he charges. It points at your mouse.', p => { p.cast('q'); p.at(1.05, () => { p.hold(.6, () => { p.u.ikQ = Math.min(p.u.ikQ, p.kit.qMax); }); }); p.at(1.65, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 2 }],
-    ['Ike going invisible', 'He turns see through while he holds the charge. Enemies do not see him at all.', p => { p.hold(2, () => { p.u.ikQ = Math.min(p.kit.qMax, Math.max(p.u.ikQ || 0, p.kit.qHide)); }); p.at(2, () => { p.u.ikQ = 0; }); }, { far: 500, lasts: 2.6, zoom: .5 }],
+    ['Ike turning invisible', 'He fades and leaves puffs of dark smoke where he stood. You see your own Ike see through, enemies do not see him at all.', p => { p.at(.3, () => p.hold(1.6, () => { p.u.ikQ = Math.min(p.kit.qMax, Math.max(p.u.ikQ || 0, p.kit.qHide)); })); p.at(1.9, () => { p.u.ikQ = 0; }); }, { far: 500, lasts: 2.6, zoom: .5, group: 'Ike: turning invisible' }],
     ['Switchblade dash streak', 'The long thin glint and speed lines along his stab.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
     ['Switchblade dash hit', 'The streak, chips and blood on the enemy he stabs on the way.', p => p.show('ikeqhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: Q }]]);
   I('W', [
