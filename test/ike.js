@@ -1,4 +1,4 @@
-/* Ike: the mark from three basic attacks, the charged Q stab that pops it, the W charm on those facing him, E's katana attacks and the R bike */
+/* Ike: the mark from three basic attacks, the charged Q stab that pops it, the W backstab marker, E's katana attacks and the R heart rip */
 const{M,MAPS,ok}=require('./lib.js');
 
 const Y=2130,mk=(o={})=>{const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<18;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}if(o.style)u.def.kit.eStyle=o.style;u.x=u.px=-500;u.y=u.py=Y;const d=w.hack.dummy(0,Y,'clobber');d.post={x:0,y:Y};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
@@ -13,14 +13,18 @@ ok('letting go of Q stabs the champion and pops the mark',t.ev.includes('show:ik
 const far=s=>{const t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(s);t.s({k:'q',x:0,y:Y});t.go(.8);return t.u.x+500};const a=far(.05),b=far(1);ok('a full charge dashes further than a tap',b>a+120,a|0,b|0);
 {const t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(3);ok('a held charge lets go by itself',!(t.u.ikQ>0)&&t.u.cd.q>0)}
 
-/* W: only those facing him */
-t=mk();t.u.x=t.u.px=-250;t.d.fx=-1;t.d.fy=0;t.go(.05);t.d.fx=-1;t.d.fy=0;t.s({k:'w',x:0,y:Y});t.go(.45);ok('W charms a champion facing him',!!t.d.charm,t.d.charm&&t.d.charm.left.toFixed(2));const x0=t.d.x;t.go(.4);ok('a charmed champion walks toward him',t.d.x<x0-10,(x0-t.d.x)|0);
-t=mk();t.u.x=t.u.px=-250;t.go(.05);t.d.fx=1;t.d.fy=0;t.s({k:'w',x:0,y:Y});t.go(.05);t.d.fx=1;t.d.fy=0;t.go(.4);ok('but not one facing away',!t.d.charm);
+/* W: a marker on their back after 3 s near them, used by a hit from behind */
+const one=t=>{const h0=t.hit(),hp0=t.u.hp;t.s({k:'attack',id:t.d.id});for(let i=0;i<180&&t.hit()<=h0;i++){t.w.tick();t.u.ev.push(...t.w.events.map(e=>e.k+(e.s?':'+e.s:'')))}t.s({k:'stop'});return{dmg:t.hit()-h0,heal:t.u.hp-hp0}};
+const near=f=>{const t=mk();t.u.x=t.u.px=-250;t.d.fx=f;t.d.fy=0;t.go(3.1);t.d.fx=f;t.d.fy=0;return t};
+t=near(1);ok('the backstab marker appears after 3 s near an enemy',t.d.ikW&&t.d.ikW.f===1&&t.ev.includes('show:ikewmark'));t.u.hp=t.u.max-400;const bs=one(t);ok('a basic attack from behind uses it and heals him',t.ev.includes('show:ikewstab')&&t.d.ikW&&t.d.ikW.f<1&&bs.heal>20,bs.heal|0);t.go(.3);const plain=one(t);ok('it deals more than a plain hit',bs.dmg>plain.dmg+20,bs.dmg|0,plain.dmg|0);
+t=near(-1);ok('a hit from the front does not use it',one(t).dmg>0&&!t.ev.includes('show:ikewstab')&&t.d.ikW&&t.d.ikW.f===1);
+t=near(1);t.u.x=t.u.px=-1200;t.go(1.2);ok('walking away resets it',!t.d.ikW);
 
 /* E: katana attacks, both styles */
 t=mk();t.u.x=t.u.px=-320;t.go(.05);t.s({k:'e',x:0,y:Y});t.go(.05);ok('E gives three katana attacks',t.u.ikK===3);ok('the katana reaches further',t.w.reach(t.u)>t.u.def.range+100,t.w.reach(t.u));t.s({k:'attack',id:t.d.id});t.u.x=t.u.px=-320;t.go(.3);t.s({k:'attack',id:t.d.id});t.go(4);ok('the three katana attacks are used up',t.u.ikK===0&&t.ev.filter(e=>e==='show:ikeslash').length===3);ok('the first three katana attacks mark the champion',t.d.ike&&t.d.ike.n===3,t.d.ike&&t.d.ike.n);
 t=mk();t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E dashes',t.u.x-ex>200,(t.u.x-ex)|0);
 
-/* R: the ride ends on the champion, the bike explodes there */
-t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.3);ok('R gets him on the bike',t.u.ikB>0);t.go(2);ok('riding into a champion blows the bike up and knocks them up',t.ev.includes('show:ikeboom')&&t.hit()>0&&!(t.u.ikB>0),t.hit()|0);
-t=mk();t.d.x=t.d.px=t.d.post.x=2500;t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y+600});t.go(.6);const y0=t.u.y;t.s({k:'aim',x:0,y:Y-600});t.go(1);ok('the bike turns toward the cursor, at most so fast',t.u.ikB>0&&t.u.fy<0,t.u.fy.toFixed(2));t.s({k:'r',x:0,y:Y});t.go(.1);ok('R again bails off and the bike rolls on alone',!(t.u.ikB>0)&&t.w.shots.some(s=>s.k==='ikebike'));t.go(1);ok('then it explodes',t.ev.includes('show:ikeboom'));
+/* R: a short dash to a champion in range, kills them below 15% */
+t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R dashes to a champion in range and hits them',t.ev.includes('show:ikerdash')&&t.ev.includes('show:ikerhit')&&t.u.x>-180&&t.hit()>0&&!t.d.dead&&t.u.cd.r>0,t.u.x|0,t.hit()|0);
+t=mk();t.u.x=t.u.px=-250;t.d.hp=t.d.max*.14;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R kills a champion below 15%, and the kill is his',t.ev.includes('show:ikerip')&&t.d.dead&&t.u.score.kills===1);
+t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R out of range does nothing',t.ev.includes('no:Out of range')&&!(t.u.cd.r>0));
