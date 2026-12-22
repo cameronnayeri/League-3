@@ -122,7 +122,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-- 2026-12-22: Ike's 3 hit passive and backstab are marks on the street round the target now (`footSigns()` in `public/fx/blades.js`): one slash per hit, silver until the third turns them red, and a mark on their back that grows until the backstab is ready. Three looks to choose from: Effects, Ike: marks on the target, Look. The pips and the yellow arc are gone
+- 2026-12-22: Ike's marks on a target: Cameron picked the white and red crescent, now smaller and only the curve, without the thorn or the diamond that flew off. The other two looks (black ink, ring of claws) are in git at e55a897. They are in the effects library
+- 2026-12-22: Ike's 3 hit passive and backstab are marks on the street round the target now (`footSigns()` in `public/fx/blades.js`): one slash per hit, silver until the third turns them red, and a mark on their back that grows until the backstab is ready. The pips and the yellow arc are gone
 - 2026-12-22: Ike's cuts are thicker and solid, with fewer stars, splinters and hairs
 - 2026-12-22: Dash dust: fewer wedges, every one points straight back, and dust from a dash up or down the picture is a heap seen from behind instead of a curl seen from the side
 - 2026-12-22: Ike's invisibility is real now: nothing shows him to the other team while he charges Q past 0.8 s, not a tower, not a fresh attack, and not the testing arena, where the fog is off for everyone (that is why opponents still saw him). `test/ike-online.js` looks from an opponent's screen

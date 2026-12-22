@@ -64,59 +64,23 @@ float billow(vec2 p, float k, float sd, float end) { p.y = (p.y + 0.6) * mix(0.9
 `;
 /* signs lying on the street round somebody's feet, below 0 inside, lengths in units with their feet at 0, 0. A slash runs out along +x, the sign on their back points along +x */
 const SIGNS = `
-float join(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
-mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 /* a bent spike from a to b, w thick at its fattest, which is mid of the way along (0: a thorn that grows out of something). bow: how far its middle is pushed aside */
 float spike(vec2 p, vec2 a, vec2 b, float bow, float w, float mid) { vec2 v = b - a; float l = length(v); v /= l; p -= a; float t = dot(p, v) / l, y = dot(p, vec2(-v.y, v.x)) - bow * 4.0 * t * (1.0 - t), c = clamp(t, 0.0, 1.0);
   return length(vec2((t - c) * l * (t > 1.0 ? 2.6 : 1.0), y)) - w * (c < mid ? pow(c / mid, 0.75) : pow((1.0 - c) / (1.0 - mid), 0.95)); }
-float oval(vec2 p, vec2 c, vec2 r, float a) { p = turn(-a) * (p - c); float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
-/* 1. a clean cut: thin, long at both ends, a little crooked */
+/* a clean cut: long at both ends, a little crooked */
 float cutLine(vec2 p, float sd) { float t = clamp((p.x - 62.0) / 140.0, 0.0, 1.0), j = hash(ivec2(3, 1), sd); p.y -= (j < 0.5 ? -1.0 : 1.0) * (22.0 * abs(t - 0.34) - 8.0) * mix(0.7, 1.0, hash(ivec2(4, 1), sd)); return spike(p, vec2(54.0, 0.0), vec2(212.0, 0.0), 0.0, 11.0, 0.27); }
-/* the crescent on the back: d.x the crescent, d.y the thorn that grows out of it */
-vec2 crescent(vec2 p, float grow) { float a = atan(p.y, p.x), r = length(p), smear = noise(vec2(a * 3.2, r / 3.4), 5.0), A = mix(0.62, 0.2, grow), w = mix(20.0, 40.0, grow); // two circles, one pushed aside: that is what draws the ends out so long
-  vec2 d; float in1 = 128.0 - w * (cos(a + 0.12) - A); d.x = max(r - 128.0 - 9.0 * smear * smear * clamp(1.0 - abs(a) * 0.8, 0.0, 1.0), in1 - r + 1.0) + 60.0 * max(0.0, abs(a) - 1.35);
-  float t = spike(p, vec2(218.0, 12.0), vec2(62.0, 0.0), 6.0, 12.5, 0.6); t = join(t, spike(p, vec2(112.0, 6.0), vec2(170.0, 50.0), 13.0, 10.0, 0.12), 4.0); t = join(t, spike(p, vec2(114.0, -6.0), vec2(162.0, -52.0), -13.0, 9.0, 0.12), 4.0); t = min(t, spike(p, vec2(150.0, -20.0), vec2(192.0, -30.0), -4.0, 3.6, 0.3)); d.y = t; /* a barbed thorn stuck in their back */
-  return d; }
-/* 2. a gouge torn into the street, wet and black, with barbs and a hole */
-float gouge(vec2 p, float sd) { float m = hash(ivec2(5, 2), sd) < 0.5 ? -1.0 : 1.0; p.y *= m; p += (vec2(noise(p / 24.0 + time * 0.3, sd), noise(p / 24.0 - time * 0.25, sd + 2.0)) - 0.5) * 9.0;
-  float d = spike(p, vec2(52.0, 3.0), vec2(220.0, -4.0), 9.0, 11.0, 0.27); d = join(d, spike(p, vec2(110.0, 10.0), vec2(76.0, 34.0), -9.0, 7.0, 0.0), 8.0); d = join(d, spike(p, vec2(122.0, 4.0), vec2(172.0, -22.0), 9.0, 7.0, 0.0), 8.0);
-  return max(d, -oval(p, vec2(98.0, 9.5), vec2(17.0, 3.8), 0.03)); }
-/* the same as spike, but it runs round: from angle a0 at r0 out to a1 at r1 */
-float hook(vec2 p, float a0, float a1, float r0, float r1, float w, float mid) { float r = length(p), t = (atan(p.y, p.x) - a0) / (a1 - a0), c = clamp(t, 0.0, 1.0), y = r - mix(r0, r1, c * c * 0.6 + c * 0.4); return length(vec2((t - c) * abs(a1 - a0) * r * (t > 1.0 ? 2.6 : 1.0), y)) - w * (c < mid ? pow(c / mid, 0.75) : pow((1.0 - c) / (1.0 - mid), 0.95)); }
-/* liquid ink on the back: two long tails, tongues that peel off them, a tall thorn in the middle, and holes */
-float ink(vec2 p, float grow, float sd) { p += (vec2(noise(p / 30.0 + time * 0.4, sd), noise(p / 30.0 - time * 0.35, sd + 4.0)) - 0.5) * 9.0; float a = atan(p.y, p.x), g = mix(0.42, 1.0, grow);
-  float r = length(p), w = mix(24.0, 36.0, grow), d = max(r - 122.0, 122.0 - w * (cos(a + 0.1) - mix(0.7, 0.16, grow)) - r) + 60.0 * max(0.0, abs(a) - 1.4); /* a crescent, the way look 1 has it */
-  d = join(d, spike(p, vec2(94.0, 6.0), vec2(98.0 + 124.0 * g, -20.0 * g), 17.0 * g, 16.0, 0.3), 12.0); d = join(d, spike(p, vec2(108.0, -6.0), vec2(62.0, 6.0), -6.0, 11.0, 0.0), 10.0);
-  if (grow > 0.7) { float k = smoothstep(0.7, 1.0, grow); d = join(d, spike(p, vec2(122.0, 10.0), vec2(122.0 + 50.0 * k, 10.0 + 32.0 * k), 11.0, 8.0, 0.0), 8.0); d = join(d, hook(p, -0.36, -0.36 - 0.42 * k, 114.0, 158.0, 9.0, 0.0), 8.0); d = join(d, hook(p, 0.5, 0.5 + 0.36 * k, 114.0, 150.0, 8.0, 0.0), 8.0);
-    d = join(d, hook(p, -0.4, -0.4 + 0.36 * k, 98.0, 74.0, 7.0, 0.0), 8.0); d = join(d, hook(p, 0.42, 0.42 + 0.34 * k, 98.0, 80.0, 7.0, 0.0), 7.0); d = join(d, hook(p, -0.86, -0.86 - 0.24 * k, 114.0, 136.0, 6.0, 0.0), 6.0); }
-  d = max(d, -hook(p, -0.24, -0.84, 111.0, 114.0, 5.0, 0.4)); d = max(d, -hook(p, 0.22, 0.72, 110.0, 114.0, 4.4, 0.4)); return max(d, -spike(p, vec2(118.0, 5.0), vec2(168.0, 4.0), 3.0, 5.5, 0.35)); }
-/* 3. a claw of steel, ground on one side: d.x the claw, d.y below 0 on the bright side of its ridge. at: where it starts, to: its tip */
-vec2 claw(vec2 p, vec2 at, vec2 to, float bow, float w) { vec2 v = to - at; float l = length(v); v /= l; vec2 q = p - at; float t = dot(q, v) / l, y = dot(q, vec2(-v.y, v.x)) - bow * 4.0 * t * (1.0 - t), c = clamp(t, 0.0, 1.0), h = w * (c < 0.24 ? pow(c / 0.24, 0.6) : pow((1.0 - c) / 0.76, 0.85));
-  float d = length(vec2((t - c) * l, y)) - h; return vec2(max(d, w * 0.55 - length(q - v * l * 0.06 + vec2(-v.y, v.x) * w * -0.9)), y - h * 0.1); }
-vec2 nearer(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
-vec2 bigClaw(vec2 p) { return nearer(claw(p, vec2(60.0, -22.0), vec2(204.0, 32.0), -22.0, 14.5), claw(p, vec2(112.0, -44.0), vec2(160.0, -22.0), -7.0, 4.6)); }
-vec2 jaws(vec2 p, float grow, float both) { vec2 d = vec2(99.0, 1.0); float r = length(p), a = atan(p.y, p.x);
-  for (int i = -2; i <= 2; i++) { float f = float(i), g = clamp(grow * 3.4 - abs(f), 0.0, 1.0), k = (i == 0 ? 1.4 : 1.0 - 0.13 * abs(f)); if (g <= 0.0) continue; vec2 q = turn(-f * 0.35 - 0.025 * sin(time * 2.2 + f * 1.7) * step(0.99, grow)) * p; q.x = 104.0 + (q.x - 104.0) / k; q.y /= k; vec2 e = claw(q, vec2(94.0, -32.0), vec2(94.0 + 56.0 * g, 30.0 * g), -14.0, 12.0 * g); e.x *= k; d = nearer(d, e); }
-  if (both > 0.0) { float n = floor(a / 0.2618 + 0.5); for (float i = n - 1.0; i <= n + 1.0; i++) { float m = abs(i) > 12.5 ? 24.0 - abs(i) : abs(i); if (m < 3.5 || m == 4.0 || m == 12.0 || (m - 4.0) / 8.0 > both * 1.2) continue; vec2 e = claw(turn(-i * 0.2618) * p, vec2(101.0, -16.0), vec2(120.0, 15.0), -5.5, 5.2); d = nearer(d, e); } }
-  return d; }
+/* the crescent on their back. Two circles, one pushed aside: that is what draws the ends out so long */
+float crescent(vec2 p, float grow) { float a = atan(p.y, p.x), r = length(p), smear = noise(vec2(a * 3.2, r / 3.4), 5.0), A = mix(0.62, 0.2, grow), w = mix(20.0, 40.0, grow), in1 = 128.0 - w * (cos(a) - A);
+  return max(r - 128.0 - 9.0 * smear * smear * clamp(1.0 - abs(a) * 0.8, 0.0, 1.0), in1 - r + 1.0) + 60.0 * max(0.0, abs(a) - 1.35); }
 `;
 const SIGN = `vec2 p = vec2(uv.x - strip.len * 0.5, uv.y) / p_zoom; s.alpha = 0.0; float r = length(p), age = strip.age, hot = p_hot, back = p_part, live = 0.5 + 0.5 * sin(time * 5.0 + strip.seed);
   float reach = 60.0 + 170.0 * (1.0 - pow(1.0 - clamp(age / 0.13, 0.0, 1.0), 3.0)), on = back > 0.5 ? 1.0 : crisp(reach - p.x) * step(20.0, p.x), run = back > 0.5 ? 0.0 : exp(-abs(p.x - 60.0 - age * 620.0) / 16.0) * step(age, 0.4), bright = max(p_flash, run); // it is cut from the body outward, and a glint runs after the edge
   vec3 rim = mix(cCool, cSteel, hot), dark = mix(cShade * 0.5, cDeep, hot), core = mix(cCool * 1.05, cWhite * 1.5, hot), halo = mix(cCool * 0.22, cGlow, hot); float show = 1.0, d = 99.0; vec3 c = vec3(0.0);
   if (back > 0.5) { rim = mix(cSteel * 0.55, cSteel, hot); dark = cDeep; core = mix(cSteel * 0.8, cWhite * 1.5, hot); halo = cGlow; show = mix(0.62, 1.0, hot); }
-  if (p_look < 1.5) { /* white hot in a red rim */
-    float t = 99.0; if (back > 0.5) { vec2 e = crescent(p, mix(0.25, 1.0, p_grow)); d = e.x; t = e.y + 60.0 * (1.0 - hot); } else { d = cutLine(p, strip.seed); }
-    float w = back > 0.5 ? 4.2 : 2.6, comb = noise(vec2(back > 0.5 ? atan(p.y, p.x) * 5.0 : p.x / 40.0, (back > 0.5 ? r : p.y) / 2.6), strip.seed); c = mix(dark, rim, crisp(-d - 0.8)); c = mix(c, core, crisp(-d - w - 2.2 * comb));
-    float all = d;
-    if (back > 0.5 && t < 7.0) { c = mix(cBloodDark, c, crisp(t - 3.0)); c = mix(c, rim, crisp(-t)); c = mix(c, cBloodDark, crisp(-t - 3.2)); c = mix(c, core, crisp(-t - 10.0 + 1.5 * live)); } /* the thorn: a black heart in a red rim, cut free from the crescent by a dark line */
-    all = min(all, t); s.alpha = max(crisp(-all), 0.8 * crisp(2.4 - min(d, t))); if (all > 0.0) c = cBloodDark; d = min(d, t); }
-  else if (p_look < 2.5) { /* black liquid with a burning rim */
-    d = back > 0.5 ? ink(p, p_grow, strip.seed) : gouge(p, strip.seed); float w = back > 0.5 ? 7.5 : 5.0, tip = smoothstep(110.0, 215.0, r); w *= back > 0.5 ? mix(1.0, 0.6, smoothstep(150.0, 215.0, r)) : mix(1.0, 0.6, smoothstep(140.0, 208.0, p.x)); vec3 lit = mix(rim, core, clamp(0.14 * tip * hot + bright, 0.0, 1.0));
-    c = mix(mix(dark, lit, smoothstep(0.1, 0.75, d / w)), cBloodDark * 0.6, crisp(-d)); s.alpha = crisp(w - d); d -= w; }
-  else { /* steel ground on one side */
-    vec2 e = back > 0.5 ? jaws(p, p_grow, p_both) : bigClaw(p); d = e.x + 16.0 * max(0.0, noise(p / 8.0, strip.seed + 3.0) - 0.8); /* nicks in the edge */ c = mix(mix(dark, rim, 0.25), rim, crisp(-e.y)); c = mix(c, core, crisp(-e.y - 1.0) * crisp(2.6 + e.y * 0.9 + 1.5 * hot) ); c = mix(rim, c, crisp(-d - 1.3)); if (d > 0.0) c = cBloodDark; s.alpha = crisp(2.6 - d); d -= 1.0; }
+  d = back > 0.5 ? crescent(p, mix(0.25, 1.0, p_grow)) : cutLine(p, strip.seed); /* white hot in a red rim, with a thin dark line round it */
+  float w = back > 0.5 ? 4.2 : 2.6, comb = noise(vec2(back > 0.5 ? atan(p.y, p.x) * 5.0 : p.x / 40.0, (back > 0.5 ? r : p.y) / 2.6), strip.seed); c = mix(dark, rim, crisp(-d - 0.8)); c = mix(c, core, crisp(-d - w - 2.2 * comb)); s.alpha = max(crisp(-d), 0.8 * crisp(2.4 - d)); if (d > 0.0) c = cBloodDark;
   float rest = 1.0 - smoothstep(0.75, 1.0, r / 228.0), wisp = noise(p / 13.0 - normalize(p + 0.01) * time * 0.9, strip.seed + 8.0), glow = exp(-pow(max(d, 0.0) / 12.0, 1.3)) * (0.3 + 0.7 * wisp) * mix(0.05, 0.85 + 0.25 * live, hot) * rest;
-  float lay = show * on * (1.0 - p_gone), body = s.alpha * lay * step(r, 227.0) * (back > 0.5 && p_look < 2.5 ? step(-60.0, p.x) : 1.0); c = mix(c, cWhite * 1.2, clamp(bright, 0.0, 1.0) * crisp(-d) * 0.8);
+  float lay = show * on * (1.0 - p_gone), body = s.alpha * lay * step(r, 227.0) * (back > 0.5 ? step(-60.0, p.x) : 1.0); c = mix(c, cWhite * 1.2, clamp(bright, 0.0, 1.0) * crisp(-d) * 0.8);
   s.base = vec3(0.0); s.alpha = max(body, 0.7 * hot * min(1.0, glow) * lay); /* the street goes dark round something that glows, or the red would turn pink on it by day */ s.glow = (c * body + halo * mix(1.0, 0.42, hot) * glow * lay * (1.0 - body)) * (1.0 - p_gone); /* light looks brighter than its number, so it has to leave faster than the ink */`;
 const METAL = `uniform vec3 cWhite, cSteel, cShade, cDeep, cGlow, cHot, cHotDeep, cCool; uniform float uGlow;
 void main() { vec3 c = vec3(0.0), rim = tone < 0.0 ? cCool : mix(cSteel, cHot, tone), deep = tone < 0.0 ? cShade : mix(cDeep, cHotDeep, tone), halo = tone < 0.0 ? cCool * 0.3 : mix(cGlow, cHot, tone); float a = 0.0, light = 0.0; if (dot(vT.rgb, vec3(1.0)) > 0.0) { rim = halo = vT.rgb; deep = vT.rgb * 0.3; }
@@ -177,13 +141,13 @@ export function make(R, VX, G) {
   const stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark }, head: 'uniform vec3 cBlood, cBloodDark;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }' + SPLAT,
     surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
       s.alpha = crisp(-d) * (0.92 - 0.2 * dry) * (1.0 - p_gone) /* once it lies there only how much shows changes, never its shape */; s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` });
-  const signs = G && G.surface({ name: 'signs', params: { look: 1, part: 0, grow: 1, hot: 0, gone: 0, both: 0, flash: 0, zoom: 1 }, uniforms: { cBloodDark: C.cBloodDark, cSteel: C.cSteel, cDeep: C.cDeep, cGlow: C.cGlow, cWhite: C.cWhite, cCool: C.cCool, cShade: C.cShade }, head: 'uniform vec3 cBloodDark, cSteel, cDeep, cGlow, cWhite, cCool, cShade;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }\nfloat rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }' + SIGNS, surface: SIGN });
+  const signs = G && G.surface({ name: 'signs', params: { part: 0, grow: 1, hot: 0, gone: 0, flash: 0, zoom: 1 }, uniforms: { cBloodDark: C.cBloodDark, cSteel: C.cSteel, cDeep: C.cDeep, cGlow: C.cGlow, cWhite: C.cWhite, cCool: C.cCool, cShade: C.cShade }, head: 'uniform vec3 cBloodDark, cSteel, cDeep, cGlow, cWhite, cCool, cShade;\nfloat crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }\nfloat rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }' + SIGNS, surface: SIGN });
   let cold = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
   return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST, TUFT, BILLOW,
     put(kind, x, y, z, q) { (kind < BURST ? metal : stuff).add(kind, x, y, z, q); },
     /* a stain on the street, asked for again every picture. x, y: where the blood came from, dx, dy: the way it was thrown */
     stain(q) { if (stains) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },
-    /* one slash (part 0) or the sign on somebody's back (part 1), asked for again every picture. x, y: their feet, dx, dy: the way it points. look 1 to 3, grow: how much of it is there, hot 0 to 1, gone 0 to 1, both 1: joined with the other part, flash, zoom, age and seed */
+    /* one slash (part 0) or the sign on somebody's back (part 1), asked for again every picture. x, y: their feet, dx, dy: the way it points. grow: how much of it is there, hot 0 to 1, gone 0 to 1, flash, zoom, age and seed */
     sign(q) { const l = Math.hypot(q.dx, q.dy) || 1, s = 460 * (q.zoom || 1); if (signs) signs.strip({ ...q, x: q.x - q.dx / l * s / 2, y: q.y - q.dy / l * s / 2, len: s, wide: s }); },
     look(o) { for (const k in o) { const c = C['c' + k[0].toUpperCase() + k.slice(1)]; if (c) c.value.set(o[k]); } if (o.glow1 != null) nums.uGlow.value = o.glow1; if (o.bloom != null) layer.glow = o.bloom; },
     frame(items) { if (cold && cold--) { metal.add(SLIVER, 0, 0, -900, { len: 1, own: .1 }); stuff.add(DROP, 0, 0, -900, { len: 1, own: .1 }); } layer.on = metal.flush() > 0; if (stuff.flush()) items.push({ model }); } }; }

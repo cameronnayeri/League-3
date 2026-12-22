@@ -1,5 +1,5 @@
 'use strict';
-/* Ike: steel shings on his stabs, katana cuts, blood and dash dust, the red X of his mark and its pop, the sneak glint on his Q, the slashes round a marked champion's feet and the backstab sign behind them (footSigns in blades.js), its crit, and his heart rip.
+/* Ike: steel shings on his stabs, katana cuts, blood and dash dust, the red X of his mark and its pop, the sneak glint on his Q, the slashes round a marked champion's feet and the curve behind them (footSigns in blades.js), its crit, and his heart rip.
    The metal, the blood and the dust are shaders (blade.js, called through blades.js). The X, the marker, the rings and the heart are flat shapes made in here. Every number and color is in the Effects tab under Ike.
    His katana is part of his model (the sheath hides during E's attacks, see hide in his look). ike(e) takes his show events and returns true when it drew them, so the flat mark on the street is left out.
    Drawing only. world.js makes this once and gives it env */
@@ -16,16 +16,16 @@ fx('Ike: dash dust', [['ik.dustN', 'Wedges as he pushes off', 2, 0, 30, 1, ''], 
   ['ik.cDust', 'Dust color', '#efe8db', 0, 0, 0, 'color'], ['ik.cDustMid', 'Dust shade', '#c9bfb0', 0, 0, 0, 'color'], ['ik.cDustDark', 'Dust dark side', '#94897f', 0, 0, 0, 'color']]);
 fx('Ike: mark and pop', [['ik.markSize', 'Red X over a full mark', 46, 0, 200, 1, ' units'], ['ik.markZ', 'Its height', 215, 0, 400, 1, ' units'], ['ik.markLife', 'It pops up for', .55, .05, 2, .01, ' s'], ['ik.popLen', 'Pop: X cut length', 230, 0, 600, 5, ' units'], ['ik.popW', 'Pop: X cut width', 28, 1, 80, .5, ' units'],
   ['ik.popLife', 'Pop: X cut stays', .3, .05, 1.5, .01, ' s'], ['ik.popRing', 'Pop: red ring size', 140, 0, 400, 1, ' units'], ['ik.cMark', 'Mark color', '#ff2a4a', 0, 0, 0, 'color'], ['ik.cMarkDark', 'Mark outline color', '#2a0710', 0, 0, 0, 'color']]);
-fx('Ike: marks on the target', [['ik.markLook', 'Look: 1 bloody crescent, 2 black ink, 3 ring of claws', 1, 1, 3, 1, ''], ['ik.slashSize', 'Size of the three slashes', .88, 0, 2, .05, ' x'], ['ik.backSize', 'Size of the mark on their back', .88, 0, 2, .05, ' x'], ['ik.markGlint', 'Glint as a slash is added', 16, 0, 150, 1, ' units'], ['ik.markFade', 'They fade away in', .2, .02, 1.5, .01, ' s']]);
+fx('Ike: marks on the target', [['ik.slashSize', 'Size of the three slashes', .74, 0, 2, .05, ' x'], ['ik.backSize', 'Size of the curve on their back', .74, 0, 2, .05, ' x'], ['ik.markGlint', 'Glint as a slash is added', 16, 0, 150, 1, ' units'], ['ik.markFade', 'They fade away in', .2, .02, 1.5, .01, ' s']]);
 fx('Ike: switchblade Q', [['ik.qGlint', 'Glints on the blade while charging, a second', 1, 0, 20, .5, ''], ['ik.qLen', 'Dash shing width', 26, 0, 60, 1, ' units'], ['ik.qLife', 'Dash shing stays', .36, .05, 1.5, .01, ' s'], ['ik.qLines', 'Speed lines on the dash', 3, 0, 40, 1, '']]);
-fx('Ike: backstab W', [['ik.bsSize', 'Diamond that flies off as it is used', 30, 0, 150, 1, ' units'], ['ik.bsZ', 'Its height', 120, 0, 300, 1, ' units'], ['ik.bsBlood', 'Blood when it is used', 22, 0, 80, 1, ''], ['ik.bsFlash', 'Flash when it is used', 1.8, 0, 6, .05, ' x'],
+fx('Ike: backstab W', [['ik.bsZ', 'Height of the flash', 120, 0, 300, 1, ' units'], ['ik.bsBlood', 'Blood when it is used', 22, 0, 80, 1, ''], ['ik.bsFlash', 'Flash when it is used', 1.8, 0, 6, .05, ' x'],
   ['ik.healBits', 'Red wisps when he heals', 5, 0, 40, 1, ''], ['ik.cBack', 'Marker color', '#ff2a4a', 0, 0, 0, 'color'], ['ik.cBackLight', 'Marker shine color', '#ffe0a0', 0, 0, 0, 'color']]);
 fx('Ike: katana E', [['ik.drawFlash', 'Flash when he draws the katana', 70, 0, 300, 1, ' units'], ['ik.eLines', 'Speed lines on the dash', 3, 0, 40, 1, '']]);
 fx('Ike: heart rip R', [['ik.rLines', 'Speed lines on the dash', 3, 0, 40, 1, ''], ['ik.ripBlood', 'Blood on the kill', 40, 0, 120, 1, ''], ['ik.ripHeart', 'Heart size', 40, 0, 150, 1, ' units'], ['ik.ripFlash', 'Flash on the kill', 3, 0, 8, .05, ' x'], ['ik.ripRing', 'Red ring on the kill', 220, 0, 600, 5, ' units'], ['ik.cHeart', 'Heart color', '#d81e3a', 0, 0, 0, 'color']]);
 
 const IS = set('ik'), IK = { v: -1 };
 const card = draw => { const P = [], Fc = [], fan = (pts, col, d) => { const c = pts.reduce((q, p) => [q[0] + p[0] / pts.length, q[1] + p[1] / pts.length], [0, 0]), b = P.length; P.push(FACE(c[0], c[1], d)); for (const q of pts) P.push(FACE(q[0], q[1], d)); for (let i = 0; i < pts.length; i++) Fc.push([b, b + 1 + i, b + 1 + (i + 1) % pts.length, col]); }; draw(fan); return glow(P, Fc); };
-function ikBuild() { if (IK.v === env.fxVer) return IK; if (IK.x) for (const m of [IK.redStar, IK.flash, IK.redFlash, IK.x, IK.heart, IK.back, IK.redRing]) R.drop(m); IK.v = env.fxVer;
+function ikBuild() { if (IK.v === env.fxVer) return IK; if (IK.x) for (const m of [IK.redStar, IK.flash, IK.redFlash, IK.x, IK.heart, IK.redRing]) R.drop(m); IK.v = env.fxVer;
   bladeLook({ steel: IS.cSteel, deep: IS.cSteelDark, glow: IS.cSteelGlow, hot: IS.cMark, blood: IS.cBlood, bloodDark: IS.cBloodDark, bloodShine: IS.cBloodShine, dust: IS.cDust, dustMid: IS.cDustMid, dustDark: IS.cDustDark, glow1: IS.glowS, bloom: IS.bloom });
   IK.redStar = starOf(IS.cBackLight, IS.cBack); IK.flash = softGlow(hex(IS.cSteelGlow), 1.2); IK.redFlash = softGlow(hex(IS.cMark), 1.2);
   /* the red X over a full mark: two bars with a dark outline, facing the camera */
@@ -34,8 +34,6 @@ function ikBuild() { if (IK.v === env.fxVer) return IK; if (IK.x) for (const m o
   /* a heart, facing the camera, with a dark outline */
   const heart = k => Array.from({ length: 24 }, (_, i) => { const t = i / 24 * 6.2832; return [16 * Math.sin(t) ** 3 / 17 * k, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 * k]; });
   IK.heart = card(f => { f(heart(1.18), IS.cMarkDark, 0); f(heart(1), IS.cHeart, 1); f(heart(.38).map(([x, y]) => [x - .3, y + .25]), '#ff8a9a', 2); });
-  /* what flies off a back when the backstab is used: a diamond with a dark outline and a bright middle */
-  const dia = k => [[0, 1.3 * k], [.7 * k, 0], [0, -1.3 * k], [-.7 * k, 0]]; IK.back = card(f => { f(dia(1.2), IS.cMarkDark, 0); f(dia(1), IS.cBack, 1); f(dia(.45), IS.cBackLight, 2); });
   /* a thin ring, radius 1 */
   IK.ring = (c, w) => { const v = [], n = 64, put = (x, y, k) => v.push(x, y, 0, 0, 0, c[0] * k, c[1] * k, c[2] * k, -2); for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; for (const [ra, ka, rb, kb] of [[1 - w, 0, 1 - w * .3, 1], [1 - w * .3, 1, 1, 0]]) { put(Math.cos(a0) * ra, Math.sin(a0) * ra, ka); put(Math.cos(a0) * rb, Math.sin(a0) * rb, kb); put(Math.cos(a1) * rb, Math.sin(a1) * rb, kb); put(Math.cos(a0) * ra, Math.sin(a0) * ra, ka); put(Math.cos(a1) * rb, Math.sin(a1) * rb, kb); put(Math.cos(a1) * ra, Math.sin(a1) * ra, ka); } } return addMesh(v); };
   IK.redRing = IK.ring(hex(IS.cMark), .1);
@@ -68,7 +66,7 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
     case 'ikekatana': star(u.x + dx * 25, u.y + dy * 25, 120, IS.twinkle * 1.6, .3); flash(() => ikBuild().flash, u.x, u.y, 110, IS.drawFlash / 60, .2); return true;
     case 'ikee': speed(u.x, u.y, Z - 10, dx, dy, Math.round(IS.eLines), e.r || 300, (e.r || 300) / 1500); return true;
     case 'ikewmark': star(X, Y, IS.bsZ, IS.twinkle, .3, 1); flash(() => ikBuild().redFlash, X, Y, IS.bsZ, 1, .25); return true;
-    case 'ikewstab': stab(X + sx * 70, Y + sy * 70, sx, sy, 1.5, 1); add({ x: X, y: Y, z: IS.bsZ, life: .35 }, (q, k) => [{ model: ikBuild().back, x: q.x, y: q.y, z: q.z + k * 30, scale: IS.bsSize * (1 + k * 1.4) * (1 - k) + .01 }]);
+    case 'ikewstab': stab(X + sx * 70, Y + sy * 70, sx, sy, 1.5, 1);
       flash(() => ikBuild().redFlash, X, Y, Z, IS.bsFlash, .25); ring(() => ikBuild().redRing, X, Y, IS.popRing * .7, .25); blood(X, Y, sx, sy, IS.bsBlood, 1.6, 1.5); chips(X, Y, sx, sy, 1.6, 1); return true;
     case 'ikewheal': for (let i = 0; i < IS.healBits; i++) { const a = Math.random() * 6.2832, r = 25 + Math.random() * 35; add({ x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r, z: 40 + Math.random() * 60, life: .45 + Math.random() * .3, spin: Math.random() * 6 }, (q, k) => [{ model: ikBuild().redStar, x: q.x, y: q.y, z: q.z + k * 120, face: q.spin + k * 3, scale: .8 * Math.sin(Math.PI * k) + .01 }]); } return true;
     case 'ikerdash': speed(u.x, u.y, Z, dx, dy, Math.round(IS.rLines), 240, .12); return true;
@@ -81,7 +79,7 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
 /* every picture: his marks on the street round each champion who wears them, a glint on his blade while Q charges, then all the bits */
 function ikeing(items, units, pos, sees) { const dt = env.FDT || 0, T = env.NOW; if (IK.v !== env.fxVer && units.some(u => u.key === 'ike')) ikBuild();
   for (const u of units) { if (u.kind !== 'champ') continue; const [x, y] = pos(u); if (sees && !sees(x, y)) continue;
-    { const n = u.dead || !u.ike ? 0 : u.ike.n, f = u.dead || !u.ikW ? 0 : u.ikW.f; if (n && IK.v !== env.fxVer) ikBuild(); footSigns(env.state(u), u, x, y, { n, ready: n >= 3, f, look: Math.round(IS.markLook), size: IS.slashSize, back: IS.backSize, glint: IS.markGlint, fade: IS.markFade }); } if (u.dead) continue; // his hits and his backstab, on whoever wears them
+    { const n = u.dead || !u.ike ? 0 : u.ike.n, f = u.dead || !u.ikW ? 0 : u.ikW.f; if (n && IK.v !== env.fxVer) ikBuild(); footSigns(env.state(u), u, x, y, { n, ready: n >= 3, f, size: IS.slashSize, back: IS.backSize, glint: IS.markGlint, fade: IS.markFade }); } if (u.dead) continue; // his hits and his backstab, on whoever wears them
     if (u.key !== 'ike') continue; const face = faceOf(u.fx, u.fy), st = env.state(u); dashDust(st, u, x, y, { n: IS.dustN, gap: IS.dustGap, size: IS.dustSize, life: IS.dustLife });
     if (u.ikQ > 0 && IS.qGlint > 0 && (st.glintT = (st.glintT || 0) - dt) <= 0) { st.glintT = 1 / IS.qGlint; star(x + u.fx * 40, y + u.fy * 40, 95, IS.twinkle * .7); } }
   for (const q of bits) { q.t += dt; const k = q.t / q.life; if (k >= 1) continue; for (const it of q.draw(q, k)) items.push(it); } bits = bits.filter(q => q.t < q.life);
