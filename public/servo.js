@@ -209,7 +209,7 @@ const ANIM = {
      exRoom: the head never comes nearer to the target than this, less what sticks out in front of the wrist: the muzzle stops about 70 before their body, so he shoots and never pokes, exHull: degrees the hull leans back against the long arm */
   exHz: 7, exBack: 2.4, exLink: .5, exUp: 6, exRoom: 180, exHull: 1.1,
   /* close range (stage 2B.2): inside closeFar the arm rises and looks down at the target, fully by closeNear. The barrel tips from closeMax to closeMin degrees below level,
-     the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, and under yawHold the aim keeps its last turn */
+     the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, R's long low arm comes in between rFar and rNear, by rIn more at the end, so the head does not cover somebody near, and under yawHold the aim keeps its last turn */
   /* W: he rises up over the street like something surveying it before a cut, then draws the laser. Muzzle out from his middle and above the street, at the start and at the end of the strip; how hard the laser pushes it back while it runs, how much it shivers, degrees the hull leans from it */
   wOut0: 62, wOut1: 214, wUp0: 178, wUp1: 206, wPush: 11, wShake: 1.3, wHull: 1.3,
   wHigh: 0, wRise: 5, wSh: 1.35, wEl: 1.05, // units higher or lower than that for all of it; how far the hull rises on its springs; how fast shoulder and elbow get there (more is sooner). The wrist does not wait for them: it aims by itself
@@ -217,7 +217,7 @@ const ANIM = {
      degrees the hull leans against it, when the upper arm and the forearm slide out (shares of the wind up), degrees the hull rocks as they lock and as the swing stops (all of these grow with the reach), how fast the chassis helps turning (Hz, most degrees a second), degrees the hull rocks when it hits somebody.
      eSwell: how much bigger the head is while it can hurt. It grows as the forearm slides out and shrinks as it slides back; its front stays on E's reach */
   eTuck: [118, -152, 34], eBack: 26, eCock: 14, eSnap: .58, eWhip: 16, eHull: 2.4, eLong: [.4, .92, .5, 1], eClunk: .7, eStop: 1.1, eTurn: 1.5, eTurnMax: 420, eHit: 1.6, eSwell: .07,
-  closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: .85, yawHold: 40, closeSpare: 14,
+  closeNear: 80, closeFar: 300, closeMax: 30, closeMin: 84, closeStand: 120, closeStand0: 60, closeLow: 30, closeHz: 3.5, closeR: 1, rNear: 260, rFar: 460, rIn: 26, yawHold: 40, closeSpare: 14,
 };
 const smooth = (e0, e1, x) => { const t = cl((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2, wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + TAU - Math.PI : a - Math.PI; }, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -285,7 +285,7 @@ function make(id) { return { seed: seedOf(id), reset: 1, shots: 0, kicks: [], ro
 function start(a, I) {
   Object.assign(a, { reset: 0, x: I.x, y: I.y, vel: [0, 0], acc: [0, 0], hd: I.face, hdV: 0, trav: [0, 0], tY: I.face, tYV: 0, mods: [0, 1, 2, 3].map(() => ({ s: 0, goal: 0, f: 0, roll: 0 })), pitch: 0, pitchV: 0, roll: 0, rollV: 0, drop: 0, dropV: 0, k: (I.lit || 0) / 6, kV: 0,
     c: I.tgt ? 1 : 0, cV: 0, rw: I.sen > 0 ? 1 : 0, rwV: 0, yaw: 0, P: null, PV: Z3(), r: Z3(), rV: Z3(), rho: 0, rhoV: 0, look: 0, lookV: 0, lean: 0, leanV: 0, tilt: 0, tiltV: 0, kicks: [], lastFire: -9, gap: 0,
-    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, lean2: [0, 0], ex: 0, exV: 0, rise: 0, riseV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
+    Pw0: null, osc: [], aimY: null, aimYV: 0, lastAim: null, lostT: 9, wantPrev: null, io: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioV: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, ioHz: null, mode: '', lq: null, lv: { yaw: 0, sh: 0, el: 0, wr: 0, up: 0, fo: 0, grow: 0 }, lean2: [0, 0], ex: 0, exV: 0, rn: null, rnV: 0, rise: 0, riseV: 0, idle: { ph: 'rest', t: 0, dur: 1.5 + 2 * hash(a.seed + 1), n: 0, look: 0, lean: 0, tilt: 0, hz: ANIM.idleHz, z: .8 } });
 }
 /* the idle mind: long stillness, then something to one side catches his eye, he turns to it, leans in, holds, and settles back */
 function idleMind(a, dt, quiet) { const m = a.idle, r = i => hash(a.seed + m.n * 17 + i);
@@ -354,7 +354,9 @@ function step(a, I, dt) {
   const lim = A.suspMax * (1 - (1 - A.rBrace) * rw) * RAD, q = { hd: a.hd, pitch: knee(a.pitch, lim), roll: knee(a.roll, lim), drop, yaw: a.yaw, up: D.upper, fo: D.fore, grow: 1 };
   /* where the muzzle wants to be: a posture in the arm's plane, turned toward the target or the way he faces */
   const relax = { h: RELAX.h + a.lean + 14 * k, v: RELAX.v - .4 * a.lean - 8 * k, p: RELAX.p + a.tilt * RAD }, ready = { h: mix(READY0.h, READY6.h, k), v: mix(READY0.v, READY6.v, k) };
-  let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); h = mix(h, LOW.h, rw); v = mix(v, LOW.v + 10, rw);
+  let h = mix(relax.h, ready.h, c), v = mix(relax.v, ready.v, c); 
+  { const to = I.tgt ? 1 - smooth(A.rNear, A.rFar, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y)) : 0; if (a.rn == null) a.rn = to; [a.rn, a.rnV] = spr(a.rn - to, a.rnV || 0, 1.8, 1, dt); a.rn += to;
+    const n = cl(a.rn, 0, 1), far = rw * (1 - n); h = mix(h, LOW.h, far) - A.rIn * rw * n; v = mix(v, LOW.v + 10, far) + A.rIn * rw * n; }
   /* the longer reach: the muzzle goes out by what he earned, the links slide out to carry it with the elbow still bent. While he drives away it grows as fast as he drives, so the head stays where it is and the chassis leaves from under it */
   { const room = I.tgt ? Math.max(0, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) - h - A.exRoom) : 0, to = Math.min(I.ext || 0, room), hz = to > 0 ? A.exHz : A.exBack, vt = a.exT != null && dt > 0 && Math.abs(to - a.exT) < 900 * dt ? (to - a.exT) / dt : 0; let e; [e, a.exV] = sprM(a.ex - (to - vt * dt), a.exV, vt, hz, 1, dt); a.ex = Math.max(0, to + e); a.exT = to; }
   h += a.ex; v += A.exUp * a.ex / 125; if (!I.act) { q.up += a.ex * A.exLink; q.fo += a.ex * A.exLink; }

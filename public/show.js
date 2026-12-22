@@ -270,7 +270,7 @@ window.Show = c => {
     kit.btn('Try it yourself: one enemy follows you', () => { hand(true); script = null; scene(6); stand(430, 0); drill = [{ u: dummy, chase: 1 }]; }), kit.btn('Try it yourself: three stand still', () => { hand(true); script = null; scene(6); stand(430, 0); champ('Left', -60, -260, 'smokey'); champ('Right', -60, 260, 'snorkel'); }),
     ...Object.keys(SCRIPTS).filter(n => n.startsWith('Reach: ')).map(n => kit.btn(n.slice(7), () => run(n))),
     ...all.map(([k, t]) => kit.dial(t.name.replace(/^Passive /, '').replace(/^./, s => s.toUpperCase()), t.min, t.max, t.step, t.unit, () => numX(k), v => setX(k, v), () => c.w.was(KITX + k))), kit.btn('Back to the usual numbers', () => { c.ask({ k: 'tune', set: Object.fromEntries(['pReach', ...all.map(q => q[0])].map(k => [KITX + k, null])) }); drawServo(); }),
-    el('p', 'mut', 'Mark on the target'), seg([['pale', 'Pale, today'], ['red', 'Red'], ['amber', 'Amber']], () => Object.keys(ServoLock.COLOURS).find(k => ServoLock.COLOURS[k] === ServoLock.K.colour), v => { ServoLock.K.colour = ServoLock.COLOURS[v]; })]; }
+    el('p', 'mut', 'Mark on the target'), seg([['amber', 'Amber'], ['pale', 'Pale'], ['red', 'Red']], () => Object.keys(ServoLock.COLOURS).find(k => ServoLock.COLOURS[k] === ServoLock.K.colour), v => { ServoLock.K.colour = ServoLock.COLOURS[v]; })]; }
   /* his real shots: hold a moment of the last one, and what it really hurts */
   let shotMarks = 0;
   function moving() { return [el('h3', '', 'R, a shot picture by picture'), seg([[1, 'Show what really hurts'], [0, 'Hide']], () => shotMarks, v => { shotMarks = +v; }), ...score()]; }
