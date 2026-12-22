@@ -333,16 +333,16 @@ add('beebo', { name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat
 /* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down). He carries his katana in its sheath in his right hand ---------- */
 add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .1,
   passive: ['Sized up', 'Three basic attacks on the same enemy champion mark them. His Q or a katana attack from E on a marked champion pops the mark for bonus damage.'],
-  q: ['Switchblade', 'Hold to charge, release to dash forward and stab the first enemy in the way. The longer the charge, the longer the dash and the harder the stab. Releases by itself after a while.'],
+  q: ['Switchblade', 'Hold to charge, release to dash forward through enemies and stab the first one he passes. The longer the charge, the longer the dash and the harder the stab. Landing behind a champion with a Backstab mark uses it. Releases by itself after a while.'],
   w: ['Backstab', 'Always on. Staying near an enemy champion for 3 s puts a mark on their back. A basic attack or Q from behind them uses it for bonus damage and heals him.'],
-  e: ['Katana', 'A short dash. His next three basic attacks pull out a katana: faster, longer reach and bonus damage. Each one adds a mark, or pops it when it is full.'],
-  r: ['Heart rip', 'Short dash to an enemy champion and hits them. Kills them outright if they are below 15% of their max health.'],
-  cd: { q: [10, 9.5, 9, 8.5, 8], w: [0, 0, 0, 0, 0], e: [12, 11.5, 11, 10.5, 10], r: [90, 75, 60] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], w: ['Backstab', [30, 50, 70, 90, 110], { ad: .3 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], r: ['Heart rip', [150, 250, 350], { ad: .9 }] },
+  e: ['Katana', 'A short dash that cuts every enemy he passes through. His next three basic attacks pull out a katana: faster, longer reach and bonus damage. Each one adds a mark, or pops it when it is full.'],
+  r: ['Heart rip', 'Short dash to an enemy champion and hits them. Kills them outright if they are below 15% of their max health. A kill makes it ready again for a few seconds.'],
+  cd: { q: [10, 9.5, 9, 8.5, 8], w: [0, 0, 0, 0, 0], e: [12, 11.5, 11, 10.5, 10], r: [90, 75, 60] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], w: ['Backstab', [30, 50, 70, 90, 110], { ad: .3 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], e2: ['The dash', [50, 75, 100, 125, 150], { ad: .4 }], r: ['Heart rip', [150, 250, 350], { ad: .9 }] },
   kit: { pTime: ['Passive marks last', 4, ' s'], pReady: ['Passive stays ready to pop', 6, ' s'], pBase: ['Passive pop', 40, ' damage'], pLevel: ['Passive pop per level', 12, ' damage'], pAd: ['Passive pop share of attack damage', 60, '%'],
     qMax: ['Q full charge', 1, ' s'], qKeep: ['Q releases by itself after', 1.2, ' s'], qMin: ['Q shortest dash', 110, ' units'], qLen: ['Q longest dash', 280, ' units'], qFast: ['Q dash speed', 1900, ''], qSlow: ['Q charging slows him', 50, '%'], qMore: ['Q full charge damage', 50, '% more'],
     wNear: ['W builds up within', 350, ' units'], wTime: ['W builds up for', 3, ' s'], wFar: ['W resets beyond', 700, ' units'], wGone: ['W resets after he is away', 1, ' s'], wCone: ['W behind them within', 120, ' degrees'], wHeal: ['W heal', 25, ' health'], wHealUp: ['W heal per rank', 10, ' health'], wHealPct: ['W heal share of the bonus damage', 30, '%'],
     eDash: ['E dash', 300, ' units'], eHits: ['E katana attacks', 3, ' attacks'], eTime: ['E katana lasts', 6, ' s'], eAs: ['E attack speed', 50, '%'], eRange: ['E extra reach', 125, ' units'],
-    rRange: ['R range', 300, ' units'], rFast: ['R dash speed', 1800, ''], rExec: ['R kills below max health', 15, '%'] },
+    rRange: ['R range', 300, ' units'], rFast: ['R dash speed', 1800, ''], rExec: ['R kills below max health', 15, '%'], rWin: ['R ready again after a kill for', 6, ' s'] },
   make: ({ w, CL, k, dm, aim, march, damage, heal, show, move, cd, dist, clamp }) => {
     const foe = (u, t) => t.team !== u.team && !t.dead && !(t.inv > 0) && w.sees(u.team, t);
     /* the mark: three hits make it ready. Only the server counts */
@@ -359,15 +359,17 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
     /* Q: a charge that runs while he walks, slowed. The release is Q again (letting go of the key on a player's page) */
     const release = (u, c) => { const K = k(u), f = clamp(u.ikQ / K.qMax, 0, 1), a = aim(u, c && c.x != null ? c : u.swing || { x: u.x + u.fx * 100, y: u.y + u.fy * 100 }), len = K.qMin + (K.qLen - K.qMin) * f; u.ikQ = 0; u.swing = null; cd(u, 'q'); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
       move(u, 'q_stab', .12); show(u, 'ikeqgo', { v: 'none', dx: a[0], dy: a[1], f }); const hurt = dm(u, 'q') * (1 + K.qMore / 100 * f);
-      u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], len)), v: K.qFast, step() { const t = w.units.find(q => (q.kind === 'champ' || q.kind === 'minion' || q.kind === 'monster') && foe(u, q) && dist(u, q) < u.r + q.r + 20);
-        if (!t) { if (u.dash.left <= .01) show(u, 'ikeq', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: 140, wide: 16, tint: '#d8d2c8' }); return; }
-        u.dash.left = 0; show(u, 'ikeq', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: dist(u, t) + t.r, wide: 22, tint: '#ffd9a0' }); damage(u, t, hurt, { spell: 1 }); pop(u, t); backstab(u, t); } }; };
+      /* he dashes all the way, through enemies: the first one he passes is stabbed at once, and where he lands decides the backstab (behind them uses it) */
+      const go = Math.max(1, march(u, a[0], a[1], len)); let hit = null, done = false; show(u, 'ikeq', { v: 'none', x: u.x, y: u.y, dx: a[0], dy: a[1], r: go });
+      u.dash = { dx: a[0], dy: a[1], left: go, v: K.qFast, step() { if (!hit) { const t = w.units.find(q => (q.kind === 'champ' || q.kind === 'minion' || q.kind === 'monster') && foe(u, q) && dist(u, q) < u.r + q.r + 20); if (t) { hit = t; show(u, 'ikeqhit', { v: 'none', x: t.x, y: t.y }); damage(u, t, hurt, { spell: 1 }); pop(u, t); } }
+        if (hit && !done && u.dash.left <= .01) { done = true; backstab(u, hit); } } }; };
     /* R, Heart rip: the enemy champion nearest the cursor (within 300 of it) and in range, or why there is none */
     const prey = (u, c) => { const K = k(u); let b = null, bd = 1e9, far = false; for (const t of w.champs) { if (t.kind !== 'champ' || !foe(u, t)) continue; const dc = Math.hypot(t.x - c.x, t.y - c.y) - t.r; if (dc > 300) continue; if (dist(u, t) - t.r > K.rRange) { far = true; continue; } if (dc < bd) { bd = dc; b = t; } } return b || (far ? 'Out of range' : 'Point at an enemy champion'); };
     /* he lands: below the line it kills, true damage worth all their health and shield, so the kill is his */
     const rip = (u, t) => { if (CL || t.dead) return; const K = k(u);
       if (t.hp < t.max * K.rExec / 100) { show(u, 'ikerip', { v: 'none', x: t.x, y: t.y }); for (let i = 0; i < 2 && !t.dead && t.hp > 0; i++) damage(u, t, i ? 1e7 : t.hp + t.shield + 1, { pure: 1, spell: 1 }); }
-      else { show(u, 'ikerhit', { v: 'none', x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); } };
+      else { show(u, 'ikerhit', { v: 'none', x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }
+      if (t.dead) { u.ikRleft = u.cd.r; u.cd.r = 0; u.ikRw = K.rWin; } }; /* a kill: R is ready again for rWin seconds, then the rest of its cooldown comes back */
     return { own: 'q',
       again: (u, key) => key === 'q' && u.ikQ > 0 ? Math.max(.05, k(u).qMax + k(u).qKeep - u.ikQ) : 0, hold: 'q', /* the time left before the charge lets go by itself */
       need: (u, key) => key === 'w' ? 'Backstab is always on' : u.ikQ > 0 && key !== 'q' ? 'Not while charging the stab' : '',
@@ -377,18 +379,18 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       speed: (u, v) => v * (u.ikQ > 0 ? 1 - k(u).qSlow / 100 : 1),
       power: (u, t, d) => u.ikK > 0 ? d + dm(u, 'e') : d,
       landed(u, t) { if (u.ikK > 0) { show(u, 'ikeslash', { v: 'none', x: t.x, y: t.y }); /* only the one it hits, no cone */ if (t.ike && t.ike.by === u && t.ike.n >= 3) pop(u, t); else sized(u, t); if (--u.ikK <= 0) u.ikK = 0; } else { show(u, 'ikestab', { v: 'none', x: t.x, y: t.y }); sized(u, t); } backstab(u, t); }, /* a katana attack adds a mark, or pops it when it is full. A switchblade stab plays its own sound (ikestab) */
-      tags: u => [u.ikK > 0 && { a: 'e', n: u.ikK, t: u.ikKT, of: k(u).eTime }, u.ikQ > 0 && { a: 'q', t: Math.max(0, k(u).qMax - u.ikQ), of: k(u).qMax }],
+      tags: u => [u.ikK > 0 && { a: 'e', n: u.ikK, t: u.ikKT, of: k(u).eTime }, u.ikRw > 0 && { a: 'r', t: u.ikRw, of: k(u).rWin }, u.ikQ > 0 && { a: 'q', t: Math.max(0, k(u).qMax - u.ikQ), of: k(u).qMax }],
       note: u => [u.ikK > 0 ? `Katana ${u.ikK} of 3` : '', u.ikQ > 0 ? 'Charging the stab' : ''].filter(Boolean).join(', '),
-      fatal(u) { Object.assign(u, { ikQ: 0, ikK: 0, swing: null }); for (const t of w.champs) if (t.ikW && t.ikW.by === u) t.ikW = null; return false; },
-      tick(u) { const K = k(u); if (u.ikK > 0 && (u.ikKT -= T) <= 0) u.ikK = 0; u.range = u.def.range + (u.ikK > 0 ? K.eRange : 0);
+      fatal(u) { Object.assign(u, { ikQ: 0, ikK: 0, ikRw: 0, swing: null }); for (const t of w.champs) if (t.ikW && t.ikW.by === u) t.ikW = null; return false; },
+      tick(u) { const K = k(u); if (u.ikK > 0 && (u.ikKT -= T) <= 0) u.ikK = 0; if (u.ikRw > 0 && (u.ikRw -= T) <= 0) { u.ikRw = 0; u.cd.r = Math.max(u.cd.r, (u.ikRleft || 0) - K.rWin); } u.range = u.def.range + (u.ikK > 0 ? K.eRange : 0);
         if (u.ikQ > 0) { if (u.stun > 0 || u.up > 0 || u.charm || u.knock) { u.ikQ = 0; u.swing = null; cd(u, 'q'); } else { u.ikQ += T; u.atk = Math.max(u.atk, 2 * T); if (u.ikQ >= K.qMax + K.qKeep) release(u); } }
         if (!CL) { for (const t of w.champs) if (t.ike && t.ike.by === u && (t.dead || (t.ike.left -= T) <= 0)) t.ike = null; build(u); } },
       q(u, c) { if (u.ikQ > 0) return release(u, c); u.ikQ = T; u.swing = { x: c.x, y: c.y }; show(u, 'ikeqon', { v: 'none' }); },
       w: () => false, /* always on, the press is stopped by need */
       e(u, c) { const K = k(u), a = aim(u, c); u.ikK = K.eHits; u.ikKT = K.eTime; u.atk = 0; show(u, 'ikekatana', { v: 'none' });
-        u.fx = a[0]; u.fy = a[1]; u.path = null; const go = Math.max(1, march(u, a[0], a[1], K.eDash)); move(u, 'dash', go / 1500 + .03); /* he lands as the dash ends */ show(u, 'ikee', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: K.eDash, wide: 30, tint: '#9be8ff' }); u.dash = { dx: a[0], dy: a[1], left: go, v: 1500, step() {} }; },
+        u.fx = a[0]; u.fy = a[1]; u.path = null; const go = Math.max(1, march(u, a[0], a[1], K.eDash)); move(u, 'dash', go / 1500 + .03); /* he lands as the dash ends */ show(u, 'ikee', { v: 'box', x: u.x, y: u.y, dx: a[0], dy: a[1], r: K.eDash, wide: 30, tint: '#9be8ff' }); const cut = new Set(); u.dash = { dx: a[0], dy: a[1], left: go, v: 1500, step() { if (CL) return; for (const t of w.units) if ((t.kind === 'champ' || t.kind === 'minion' || t.kind === 'monster') && !cut.has(t) && foe(u, t) && dist(u, t) < u.r + t.r + 25) { cut.add(t); const got = damage(u, t, dm(u, 'e2'), { spell: 1 }); if (got > 0) show(u, 'ikeecut', { v: 'none', x: t.x, y: t.y, dx: a[0], dy: a[1] }); } } }; }, /* every enemy he passes is cut once, with blood if it hurt */
       /* a very short dash that follows the target, then the hit (q_stab until he has his own move) */
-      r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; }
+      r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } u.ikRw = 0; /* used again inside the window after a kill: its normal cooldown starts */
         const gap = () => u.r + t.r + 10, a = aim(u, t), len = Math.max(1, a[2] - gap()); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
         move(u, 'q_stab', len / K.rFast); show(u, 'ikerdash', { v: 'none', dx: a[0], dy: a[1] }); let time = 0;
         u.dash = { dx: a[0], dy: a[1], left: len, v: K.rFast, step() { const D = u.dash; if (t.dead || t.gone || t.inv > 0 || !w.champs.includes(t) || (time += T) > .6) { D.left = 0; return; } const d = dist(u, t) || 1; D.dx = (t.x - u.x) / d; D.dy = (t.y - u.y) / d; u.fx = D.dx; u.fy = D.dy; D.left = Math.max(0, d - gap()); if (D.left <= .01) rip(u, t); } }; } }; },
