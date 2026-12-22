@@ -14,7 +14,7 @@ function svTarget(u, sa) { const o = u.order, ot = o && (o.k === 'attack' || o.k
   if (live(ot)) { svTake(sa, ot); return ot; }
   if (live(sa.tgt) && env.NOW - sa.tgtT < SA.ANIM.hold && Math.hypot(sa.tgt.x - u.x, sa.tgt.y - u.y) < u.range + 500) return sa.tgt;
   if (sa.tgt) { sa.prev = sa.tgt; sa.lostT = env.NOW; } sa.tgt = null; return null; }
-function stub(u, x, y, z, s, look, scale, items) { svTarOf(); if (ServoRay.STUDY.motion && !svReady) { svReady = true; VX.prepare([ServoShot.art, ServoShot.hit, ServoShot.gather]); } let act = null;
+function stub(u, x, y, z, s, look, scale, items) { svTarOf();  let act = null;
   const lit = u.servoLit != null ? u.servoLit : u.em || 0, dt = s.svT == null ? 0 : env.NOW - s.svT; s.svT = env.NOW;
   let face = s.face, pose, r, dbg = null;
   if (u.servoPose || !SA.ANIM.on) { const p = { ...SV.POSES[u.servoPose || (u.sen > 0 ? 'r' : 'idle')] }; pose = SV.bones(p); r = SV.rig(p, x, y, z, s.face); if (s.sa) s.sa.reset = 1; }
@@ -155,7 +155,7 @@ function svRShot(u, s, e, t) { const X = RV(), r = s.rig; if (!r || !r.ring) ret
   const E = [e.x + e.dx * e.n, e.y + e.dy * e.n], hd = Math.hypot(tx - M[0], ty - M[1]), ahead = (tx - M[0]) * e.dx + (ty - M[1]) * e.dy, rest = Math.hypot(E[0] - M[0], E[1] - M[1]), f = Math.max(.02, ahead / rest), steep = ahead < 70 || (M[2] - z) / Math.max(1, hd) > (svMoving(u) ? .85 : .42);
   const T = steep ? [tx, ty, z] : null, end = steep ? [E[0], E[1], 34] : [E[0], E[1], Math.max(24, M[2] + (z - M[2]) / f)]; // straight: aimed so that it passes through the target's body on its way
   const q = { t: env.NOW, id: u.id, s, M, d: r.dir.slice(), T, E: end, P: [tx, ty, z], emp: !!e.emp, n: Math.min(6, e.used || 0), v: svMoving(u) ? 'S' : e.emp ? 'A' : X.variant === 'B' ? 'B' : 'A', k: 0, O: [], seed: (svH(u.id * 31 + Math.round(env.NOW * 997)) * 40) }; svRs.push(q); s.rShot = q; s.rIg = 0; svLog('rshot', q.v, q.emp ? q.n : -1);
-  if (q.v === 'S') { if (!q.T && Math.abs((tx - M[0]) * (E[1] - M[1]) - (ty - M[1]) * (E[0] - M[0])) / rest > e.wide + 20) q.T = [tx, ty, z]; /* the head is still turning: into the target first, then along the rules' line */ q.seed = 1 + (s.rNth = (s.rNth || 0) + 1) % 60; q.half = e.wide; q.hits = []; svLast = q; /* half the width that hurts, as the rules sent it */ ServoRay.STUDY.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide }; }
+  if (q.v === 'S') { if (!q.T && Math.abs((tx - M[0]) * (E[1] - M[1]) - (ty - M[1]) * (E[0] - M[0])) / rest > e.wide + 20) q.T = [tx, ty, z]; /* the head is still turning: into the target first, then along the rules' line */ q.seed = 1 + (s.rNth = (s.rNth || 0) + 1) % 60; q.half = e.wide; q.hits = []; svLast = q; /* half the width that hurts, as the rules sent it */ if (u.id === ServoRay.STUDY.id) ServoRay.STUDY.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide }; }
   if (q.v === 'S') { if (q.emp && s.sa) SA.bump(s.sa, -e.dx, -e.dy, 2.4); return svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1); }
   const rr = ((t && t.r) || 30) * .5, d = v3n(e.dx, e.dy, (z - M[2]) / Math.max(60, hd) * .5) || [e.dx, e.dy, 0]; svHits.push({ P: [tx - e.dx * rr, ty - e.dy * rr, z], d, t: env.NOW, sc: q.emp ? 1.9 : q.v === 'B' ? 1.3 : 1.7, T: q.emp ? .24 : .17, sh: svFrags(q.emp ? 8 : 5, q.emp ? 1.7 : 1.15), pal: 'r' }); }
 /* somebody else on the line (servopierce): the rules hit them, a smaller impact where they stand */
@@ -177,10 +177,9 @@ function svRAfter() { const X = RV(), C = RP(); if (Timeline.hold != null && svL
       if (q.k < 6) live = true; }
     if (!live) { if (last) q.s.rShot = null; if (q !== svLast) q.s = null; svRs[i] = svRs[svRs.length - 1]; svRs.pop(); continue; }
     if (lit > .02 && last) { const p = lit * X.light * (q.emp ? 1.6 : 1), H = q.P, far = [(H[0] + q.E[0]) / 2, (H[1] + q.E[1]) / 2]; q.s.rLit = p; env.light({ x: H[0], y: H[1], z: 70, r: q.emp ? 340 : 270, color: C.light, power: 1.25 * p }); env.light({ x: far[0], y: far[1], z: 60, r: 330, color: C.light, power: 1 * p }); } } }
-/* R's moving study (fx/servo-shot.js): his own real shots with another look, only in the Workshop. The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
+/* R's shots (fx/servo-shot.js). The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
    The first picture of a shot is always its strongest moment, however slowly the game runs */
-let svReady = false; // the study's drawings are made ready when it is switched on, not for everyone
-const svMoving = u => ServoRay.STUDY.motion && !ServoRay.STUDY.on && u.id === ServoRay.STUDY.id ? ServoRay.STUDY.motion : '';
+const svMoving = u => ServoRay.STUDY.on && u.id === ServoRay.STUDY.id ? '' : u.id === ServoRay.STUDY.id && ServoRay.STUDY.motion || 'hybrid';
 let svLast = null; // the last shot, so the Workshop can hold any moment of it
 /* somebody it went through, once each: the rules name everyone they hit, the target first */
 function svStruck(q, ref, t, x, y, dx, dy, big) { const id = ref && ref.id != null ? ref.id : ref; if (q.hits.some(h => h.id === id)) return; const r = (t && t.r) || 30; svLog('struck', id); q.hits.push({ id, P: [x, y, Math.min(70, (t && t.kind ? chest(t) : 80) * .62)], dx, dy, r: r * .8, size: (q.emp ? 1.55 : 1) * big, seed: q.seed + q.hits.length * 7.3 }); }
@@ -193,7 +192,7 @@ function svShot(q, a, last) { const S = ServoRay.STUDY, H = ServoShot, now = q.s
   const hits = svHitDraw(q, a); a *= pace; if (!last || a >= H.LIFE) return hits;
   const M = now && now.ring ? now.ring.map((v, i) => v + now.dir[i] * 4) : q.M, legs = q.T ? [[q.M0, q.T], [q.T, q.E]] : [[q.M0, q.E]], all = legs.reduce((n, l) => n + len(...l), 0), k = ServoShot.light(a); let off = 0;
   legs.forEach(([A, B], i) => { const L = Math.round(len(A, B)), P = i ? A : M, big = Math.sqrt(Math.max(1, q.half / 15)), l = len(P, B), D = [0, 1, 2].map(j => (B[j] - P[j]) / l), O = B.map((v, j) => v - D[j] * L), toward = Math.abs(-D[1] * Math.cos(PITCH) + D[2] * Math.sin(PITCH)); // from the muzzle as it is now to the same end, the picture itself stays put
-    VX.drawing(H.art, O, B, [q.half, i].join(), (T, n) => H.build(T, n, q.half, !i, big), { ...H.TIME.read(a), uBig: big, uPower: q.emp ? 1 : 0, uStrands: q.emp ? Math.max(2, q.n) : 0, uAge: a, uMove: H.MOVES[S.motion] ?? 0, uSeed: q.seed, uLen: L, uOff: off, uAll: all, uFrom: i ? -99 : L - l, uHalf: q.half, uLight: k, uTilt: Math.max(.3, Math.min(1, toward * 1.2)) }, .5); off += L; });
+    VX.drawing(H.art, O, B, [q.half, i].join(), (T, n) => H.build(T, n, q.half, !i, big), { ...H.TIME.read(a), uBig: big, uPower: q.emp ? 1 : 0, uStrands: q.emp ? Math.max(2, q.n) : 0, uAge: a, uMove: H.MOVES[q.id === S.id && S.motion || 'hybrid'], uSeed: q.seed, uLen: L, uOff: off, uAll: all, uFrom: i ? -99 : L - l, uHalf: q.half, uLight: k, uTilt: Math.max(.3, Math.min(1, toward * 1.2)) }, .5); off += L; });
   if (k > .02) { const H = q.P, X = RV(), big = q.emp ? 1.7 : 1; q.s.rLit = k * X.light * big; env.light({ x: (H[0] + q.E[0]) / 2, y: (H[1] + q.E[1]) / 2, z: 60, r: q.emp ? 430 : 330, color: C.light, power: k * X.light * big }); }
   return true; }
 /* Q armed in R: light drawn into the open muzzle, slowly while it waits, all at once as the attack winds up */
