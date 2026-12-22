@@ -15,7 +15,10 @@ const KIT = {}; // for example { vending: 'vending_machine' }
 const KINDS = ['store', 'cafe', 'mech', 'house']; // kinds of hand placed buildings (doc.bld). Drawn as plain shapes
 const SIGNS = ['ラーメン', '酒', '茶', '本', '花', '薬', '湯', 'うどん', '喫茶', '寿司', '電気', '時計'];
 const INK = { // ground colours: [harbor, city]. The middle is between them
-  street: ['#5f8d88', '#5d6168'], alley: ['#6b928c', '#666a70'], walk: ['#c98a76', '#aeaca6'], square: ['#c7a48e', '#b4b1aa'], base: ['#b89c88', '#a6a49f'], rail: ['#7b7370', '#6f6a70'], quay: ['#aaa69c', '#9e9c97'] };
+  street: ['#6e6c69', '#626264'], alley: ['#76736f', '#6b6b6c'], walk: ['#c4beb3', '#bcbab4'], square: ['#c9c2b5', '#bdbab3'], base: ['#c2baab', '#b6b3ab'], rail: ['#7d7872', '#706d6a'], quay: ['#cbc4b6', '#bdb9b0'] };
+/* the houses' colours, like Cameron's overpass picture: each block takes one pair, its walls and its roofs. The numbers are how likely it is by the harbor, in the middle and in the city */
+const PAIRS = [['#e6dbc8', '#5b8f8a', [3, 3, 1]], ['#d9c8ad', '#c47a55', [3, 3, 1]], ['#ad8f74', '#5b8f8a', [3, 1, 0]], ['#a2624d', '#cbc6bc', [1, 2, 1]], ['#ebdcc9', '#cf8a5c', [2, 2, 0]],
+  ['#d2cec6', '#bebab2', [0, 2, 4]], ['#bebbb4', '#acaaa4', [0, 1, 4]], ['#d8cdb9', '#93aaa6', [1, 1, 2]], ['#c4a283', '#ccc6ba', [2, 1, 1]]];
 /* what each district looks like. Numbers are blended between the three, colours are picked from the nearest one */
 const STYLE = [
   { h: [85, 150], pitch: .88, lw: [95, 165], dep: [115, 175], rise: .85, walls: ['#c8b08c', '#a98a6a', '#dccdb2', '#8c755e', '#b99f7c', '#d3bfa0'], roofs: ['#3f6c88', '#4b7e84', '#b3573f', '#8e4a3c', '#5d6a78', '#6f7f8a'], slab: '#8f8a80' },
@@ -23,7 +26,7 @@ const STYLE = [
   { h: [230, 520], pitch: .05, lw: [170, 300], dep: [180, 300], rise: .5, walls: ['#bab7b0', '#9fa3a8', '#cbc4b6', '#8e9298', '#d2cec4', '#a8a198', '#b3a99c'], roofs: ['#6b7680', '#7d6c64'], slab: '#8d9096' }];
 
 /* the houses' look, the start values of the City group in Effects (world.js) */
-const LOOK = { cHarbor: '#c09a7c', cMiddle: '#d9c6a6', cCity: '#a3a9b2', roof: .72, vary: .07, blockVary: .3, line: 1, cLine: '#1c1424', lineW: 9, edges: .45 };
+const LOOK = { cHarbor: '#d4bfa4', cMiddle: '#e4dccd', cCity: '#d0cdc6', roof: 1, vary: .06, blockVary: .2, line: 1, cLine: '#3a281e', lineW: 8, edges: .4 };
 /* turn a colour's hue by deg degrees and its saturation by sat times */
 const hue = (c, deg, sat = 1) => { const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (d < 1e-6) return c; const s0 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h / 6 + deg / 360 + 1) % 1; const s = clamp(s0 * sat, 0, 1), q2 = l < .5 ? l * (1 + s) : l + s - l * s, p2 = 2 * l - q2, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q2 - p2) * 6 * t : t < .5 ? q2 : t < 2 / 3 ? p2 + (q2 - p2) * (2 / 3 - t) * 6 : p2; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
 /* ---------- shapes on paper. A shape is a list of [x, y] ---------- */
@@ -83,11 +86,13 @@ function build(M, opts, { Geo, rng, tri }) {
 
   /* plain pieces */
   const T = (g, a, b, c, col) => g.tri(a, b, c, NO, NO, NO, col, -2), Qd = (g, a, b, c, d, col) => { T(g, a, b, c, col); T(g, a, c, d, col); };
-  const shade = (nx, ny) => .80 + .20 * (nx * -.45 + ny * -.89); // the side facing the player is the lightest
+  /* light: a warm late afternoon sun from the left of the screen, a little toward the camera. Sides turned to it are warm and bright, sides turned away cool and darker. Tops get the full warm light */
+  const SUN = [-.86, -.5], WARM = [1.03, 1, .95], COOL = [.88, .95, 1.08], warm = c => c.map((v, i) => Math.min(1, v * WARM[i]));
+  const lit = (col, nx, ny) => { const k = clamp(nx * SUN[0] + ny * SUN[1], -1, 1); return k >= 0 ? col.map((v, i) => Math.min(1, v * (.95 + .1 * k) * (1 + (WARM[i] - 1) * k))) : col.map((v, i) => v * (.93 + .3 * k) * (1 + (COOL[i] - 1) * -k)); };
   function prism(g, p, z0, z1, col, top = col, taper = 1) {
     const c = mid(p), q = taper === 1 ? p : p.map(v => [c[0] + (v[0] - c[0]) * taper, c[1] + (v[1] - c[1]) * taper]);
-    for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, a = p[i], b = p[j], l = len(a, b) || 1; Qd(g, [...a, z0], [...b, z0], [...q[j], z1], [...q[i], z1], mul(col, shade((b[1] - a[1]) / l, -(b[0] - a[0]) / l))); }
-    if (top) for (const t of tri(q)) T(g, ...t.map(i => [...q[i], z1]), top); }
+    for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, a = p[i], b = p[j], l = len(a, b) || 1; Qd(g, [...a, z0], [...b, z0], [...q[j], z1], [...q[i], z1], lit(col, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); }
+    if (top) { const tw = warm(top); for (const t of tri(q)) T(g, ...t.map(i => [...q[i], z1]), tw); } }
   const box = (g, x, y, z, w, d, h, f, col, top) => prism(g, rect(x, y, w, d, f), z, z + h, col, top || mul(col, 1.12));
   const pool = (x, y, rad, col) => { const p = rect(x, y, rad * 2, rad * 2), z = 7, c = hx(col); G.pool.tri([...p[0], z], [...p[1], z], [...p[2], z], [0, 0], [1, 0], [1, 1], c, -2); G.pool.tri([...p[0], z], [...p[2], z], [...p[3], z], [0, 0], [1, 1], [0, 1], c, -2); };
   const line = (g, a, b, w, z, col) => { const l = len(a, b) || 1, nx = -(b[1] - a[1]) / l * w / 2, ny = (b[0] - a[0]) / l * w / 2; Qd(g, [a[0] + nx, a[1] + ny, z], [a[0] - nx, a[1] - ny, z], [b[0] - nx, b[1] - ny, z], [b[0] + nx, b[1] + ny, z], col); };
@@ -112,14 +117,16 @@ function build(M, opts, { Geo, rng, tri }) {
   /* ---------- streets. A lane is walked in short steps: p the place, u the direction, s how far along ---------- */
   const steps = l => { const out = []; let run = 0; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], d = len(a, b); if (d < 1) continue; const n = Math.max(1, Math.round(d / 130)); for (let k = 0; k < n; k++) out.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], run + d * k / n]); run += d; } out.push([l.pts[l.pts.length - 1], run]);
     return out.map((c, i) => { const a = out[Math.max(0, i - 1)][0], b = out[Math.min(out.length - 1, i + 1)][0], d = len(a, b) || 1; return { p: c[0], u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], s: c[1] }; }); };
-  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#dcdad2'), yellow = hx('#d9ae4c'), curbC = hx('#cdc6b8'), grate = hx('#3d3f44');
-  const zebra = (c, K, from, to) => { const on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, from), on(m, to), 24, 5.6, white); } };
+  const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#e9e6dd'), orange = hx('#e07a3c'), tactile = hx('#e0a63a'), curbC = hx('#dcd6ca'), grate = hx('#3d3f44');
+  const zebra = (c, K, from, to) => { const on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, from), on(m, to), 24, 5.6, white); }
+    const sb = from < 0 ? from - 50 : to + 50; line(G.solid, on(at(c, 0), sb), on(at(c, from < 0 ? K - 30 : -K + 30), sb), 11, 5.6, orange); // an orange stop bar on the way in
+    for (const sd of [-1, 1]) { const m = at(c, sd * (K + 34)); line(G.solid, on(m, from), on(m, to), 26, 4.9, tactile); } }; // yellow bumps on the walk where people cross
   for (const l of paths) {
     const C = steps(l), W = l.w / 2, K = W - 74;
     for (let i = 0; i + 1 < C.length; i++) { const a = C[i], b = C[i + 1];
       cover(ccw([at(a, -K), at(b, -K), at(b, K), at(a, K)]), 4, 'street', 300); for (const s of [-1, 1]) { cover(ccw([at(a, s * K), at(b, s * K), at(b, s * W), at(a, s * W)]), 4.4, 'walk', 300); line(G.solid, at(a, s * (K + 4)), at(b, s * (K + 4)), 9, 6.4, curbC); }
       const x = (a.p[0] + b.p[0]) / 2, y = (a.p[1] + b.p[1]) / 2; if (onRail(x, y)) continue;
-      if (i % 2) line(G.solid, a.p, b.p, 9, 5, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K - 18)), at(b, s * (K - 18)), 7, 5, yellow);
+      if (i % 2) line(G.solid, a.p, b.p, 9, 5, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K - 18)), at(b, s * (K - 18)), 7, 5, white);
       if (i % 3 === 1) for (const s of [-1, 1]) { const g = at(a, s * (K - 40)); prism(G.solid, rect(g[0], g[1], 44, 18, Math.atan2(a.u[1], a.u[0])), 4, 5.2, grate); } } // drains by the curb
     for (const t of towers) { // zebra crossings by the towers
       if (t.kind !== 'tower') continue; let best = null; for (const c of C) { const d = Math.hypot(c.p[0] - t.x, c.p[1] - t.y); if (d < W + 60 && (!best || d < best.d)) best = { d, c }; } if (best) zebra(best.c, K, -210, -110); }
@@ -162,32 +169,35 @@ function build(M, opts, { Geo, rng, tri }) {
   const capAt = p => { const x = mid(p)[0], y = Math.max(...p.map(v => v[1])) + 30; let d = 0; while (d < 1500 && solid(x, y + d)) d += 40; if (d >= 1500) return 900; const d0 = d; while (d < d0 + 900 && !solid(x, y + d)) d += 40; return Math.max(150, (d0 + (d - d0) * .5) / .67); };
   /* the look of the houses (o.look, the City group in Effects): a colour for each district, roofs a shade of the walls, how much houses differ, an ink outline round each block.
      Each block is one clump: one colour, its houses only a little lighter or darker, so it reads as one mass */
-  const LK = { ...LOOK, ...(o.look || {}) }, ink = hx(LK.cLine), lw = LK.line ? Math.max(0, +LK.lineW || 0) : 0, DC = [LK.cHarbor, LK.cMiddle, LK.cCity].map(hx);
+  const LK = { ...LOOK, ...Object.fromEntries(Object.entries(o.look || {}).filter(([, v]) => v != null)) }, ink = hx(LK.cLine), lw = LK.line ? Math.max(0, +LK.lineW || 0) : 0, DC = [LK.cHarbor, LK.cMiddle, LK.cCity].map(hx);
   const districtColor = d => d < .5 ? mixc(DC[0], DC[1], d * 2) : mixc(DC[1], DC[2], (d - .5) * 2);
-  const clumpColor = (x, y) => { const k = hash(x * .0137 + 3, y * .0091 - 5), k2 = hash(y * .011, x * .017), bv = +LK.blockVary || 0; return mul(hue(districtColor(district(x, y)), (k - .5) * bv * 70, 1 + (k2 - .5) * bv * .8), 1 + (k2 - .5) * bv); };
+  /* a block's colours: a pair from PAIRS leaning toward its district, the walls drawn a little toward the district's house colour, every block a little different */
+  const clumpColor = (x, y, d = district(x, y)) => { const k = hash(x * .0137 + 3, y * .0091 - 5), k2 = hash(y * .011, x * .017), k3 = hash(x * .0071 - 9, y * .0123 + 2), bv = +LK.blockVary || 0, i = d < .34 ? 0 : d < .67 ? 1 : 2;
+    const tot = PAIRS.reduce((t, q) => t + q[2][i], 0); let at2 = k3 * tot, P = PAIRS[0]; for (const q of PAIRS) { at2 -= q[2][i]; if (at2 <= 0) { P = q; break; } }
+    const wall = mul(hue(mixc(hx(P[0]), districtColor(d), .35), (k - .5) * bv * 40, 1 + (k2 - .5) * bv), 1 + (k2 - .5) * bv * .7), roof = mul(hue(hx(P[1]), (k2 - .5) * bv * 25), (+LK.roof || 1) * (1 + (k - .5) * bv * .5)); return { wall, roof }; };
   /* q the footprint, h the wall, S its style (S.clump its block's colour), u along its street (the ridge of a hip roof runs that way). out(i): side i faces out of the block, so it gets the block's outline */
   function building(q, h, S, u, roofy = r() < S.pitch, out = null) {
     const n = q.length; if (n < 3) return;
-    const wall = S.clump ? mul(S.clump, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = clamp(+LK.edges || 0, 0, 1), edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
+    const wall = S.clump ? mul(S.clump.wall, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = clamp(+LK.edges || 0, 0, 1), edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
     const ext = out ? q.map((v, i) => out(i)) : q.map(() => false), corner = i => { if (!ext[i] || !ext[(i - 1 + n) % n]) return false; const A = q[(i - 1 + n) % n], V = q[i], B = q[(i + 1) % n], u0 = [V[0] - A[0], V[1] - A[1]], u1 = [B[0] - V[0], B[1] - V[1]]; return Math.atan2(u0[0] * u1[1] - u0[1] * u1[0], u0[0] * u1[0] + u0[1] * u1[1]) > .6; }; // only where the outline really turns a corner
-    const walls = (top) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = q[i], b = q[j], l = len(a, b) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; Qd(G.solid, [...a, -2], [...b, -2], [...b, top], [...a, top], mul(wall, 1 - sk + sk * (.5 + .5 * (nx * -.45 + ny * -.89)) * 1.25)); }
+    const walls = (top) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = q[i], b = q[j], l = len(a, b) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; Qd(G.solid, [...a, -2], [...b, -2], [...b, top], [...a, top], lit(wall, nx, ny)); }
       for (let i = 0; i < n; i++) { const a = q[i], pv = q[(i - 1 + n) % n], b = q[(i + 1) % n], l = len(a, b) || 1, u1 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], no = [u1[1], -u1[0]], l0 = len(pv, a) || 1, u0 = [(a[0] - pv[0]) / l0, (a[1] - pv[1]) / l0], no0 = [u0[1], -u0[0]];
         const wd = corner(i) && lw ? lw * .55 : ed > 0 ? 3 : 0, col = corner(i) && lw ? ink : edge; if (!wd) continue; // a line down each corner, in ink where the block's outline turns
         for (const [nn, dd] of col === ink ? [[no, u1], [no0, [-u0[0], -u0[1]]]] : [no[1] < no0[1] ? [no, u1] : [no0, [-u0[0], -u0[1]]]]) { /* a plain edge line only on the side turned to the camera */ const o1 = [a[0] + nn[0] * .7, a[1] + nn[1] * .7], o2 = [o1[0] + dd[0] * Math.min(wd, l * .3), o1[1] + dd[1] * Math.min(wd, l * .3)]; Qd(G.solid, [...o1, 0], [...o2, 0], [...o2, top], [...o1, top], col); } } };
     const rim = (A, B, z, inw, col) => { const l = len(A, B) || 1, ni = [-(B[1] - A[1]) / l * inw, (B[0] - A[0]) / l * inw]; Qd(G.solid, [...A, z], [...B, z], [B[0] + ni[0], B[1] + ni[1], z], [A[0] + ni[0], A[1] + ni[1], z], col); };
     const convex = n <= 9 && area(q) > area(hull(q)) * .92;
     if (roofy && convex && h < 260) { // a hip roof over deep eaves, the ridge along the street
-      walls(h); const roof = S.clump ? mul(wall, +LK.roof || .7) : hx(pick(S.pal.roofs)), c = mid(q), e = 13;
+      walls(h); const roof = S.clump ? mul(S.clump.roof, 1 + (r() - .5) * (+LK.vary || 0)) : hx(pick(S.pal.roofs)), c = mid(q), e = 13;
       const E = q.map((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], l1 = len(a, v) || 1, l2 = len(v, b) || 1, n1 = [(v[1] - a[1]) / l1, -(v[0] - a[0]) / l1], n2 = [(b[1] - v[1]) / l2, -(b[0] - v[0]) / l2], s = [n1[0] + n2[0], n1[1] + n2[1]], sl = Math.hypot(...s) || 1, k = e / Math.max(.5, (s[0] * n1[0] + s[1] * n1[1]) / sl); return [v[0] + s[0] / sl * k, v[1] + s[1] / sl * k]; });
       const w = [-u[1], u[0]], T0 = E.map(v => (v[0] - c[0]) * u[0] + (v[1] - c[1]) * u[1]), W0 = E.map(v => (v[0] - c[0]) * w[0] + (v[1] - c[1]) * w[1]), t0 = Math.min(...T0), t1 = Math.max(...T0), w0 = Math.min(...W0), w1 = Math.max(...W0), hd = (w1 - w0) / 2, wm = (w0 + w1) / 2;
       const ins = Math.min(hd * .8, (t1 - t0) / 2), ta = t0 + ins, tb = t1 - ins, rise = Math.min(120, hd * .8) * S.rise, z0 = h - 4, z1 = h - 4 + rise, R = E.map((v, i) => { const t = clamp(T0[i], ta, tb); return [c[0] + u[0] * t + w[0] * wm, c[1] + u[1] * t + w[1] * wm]; });
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [...E[i], z0], B = [...E[j], z0], Cc = [...R[j], z1], D = [...R[i], z1], ux = B[0] - A[0], uy = B[1] - A[1], vx = (Cc[0] + D[0]) / 2 - A[0], vy = (Cc[1] + D[1]) / 2 - A[1], vz = rise, nx = uy * vz, ny = -ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
-        const col = mul(roof, .68 + .3 * Math.abs(nz / nl) + .2 * (nx / nl * -.45 + ny / nl * -.89)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col);
+        const hl = Math.hypot(nx, ny) || 1, col = mul(lit(warm(roof), nx / hl * (1 - Math.abs(nz / nl)) * 1.6, ny / hl * (1 - Math.abs(nz / nl)) * 1.6), .9 + .12 * Math.abs(nz / nl)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col);
         const out1 = ext[i] && lw, fz = out1 ? Math.max(7, lw * .7) : 7; Qd(G.solid, [...E[i], z0 - fz], [...E[j], z0 - fz], B, A, out1 ? ink : mul(roof, .5)); // the eave board: ink on the block's outline
         if (out1) { const k = Math.min(.45, lw * .8 / (len(E[i], R[i]) || 1)), k2 = Math.min(.45, lw * .8 / (len(E[j], R[j]) || 1)), L = (v, r2, t) => [v[0] + (r2[0] - v[0]) * t, v[1] + (r2[1] - v[1]) * t, z0 + rise * t + .6]; Qd(G.solid, [...E[i], z0 + .6], [...E[j], z0 + .6], L(E[j], R[j], k2), L(E[i], R[i], k), ink); } }
       return; }
     walls(h); // a flat roof: a slab sticking out a little, sometimes a box on top
-    const slabC = S.clump ? mul(wall, +LK.roof || .7) : hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(wall, .86), mul(slabC, 1.1));
+    const slabC = S.clump ? S.clump.roof : hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(slabC, .9), slabC);
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = len(q[i], q[j]) || 1, no = [(q[j][1] - q[i][1]) / l * 4.6, -(q[j][0] - q[i][0]) / l * 4.6], A = [q[i][0] + no[0], q[i][1] + no[1]], B = [q[j][0] + no[0], q[j][1] + no[1]];
       if (ext[i] && lw) { Qd(G.solid, [...A, h - lw * .35], [...B, h - lw * .35], [...B, h + 10.4], [...A, h + 10.4], ink); rim(A, B, h + 10.5, lw * .75, ink); } else if (ed > 0) rim(A, B, h + 10.4, 3, mul(slabC, 1 - ed * .5)); }
     if (h > 200 && r() < .45 && area(q) > 9000) { const c = mid(q), f = Math.atan2(u[1], u[0]), s2 = Math.sqrt(area(q)) * .32; box(G.solid, c[0], c[1], h + 10, s2, s2 * .8, 34 + r() * 30, f, mul(wall, .95), mul(slabC, 1.05)); } }
@@ -277,7 +287,8 @@ function build(M, opts, { Geo, rng, tri }) {
       const nx = E[(i + 1) % n]; if (has[(i + 1) % n]) { const cr = e.u[0] * nx.u[1] - e.u[1] * nx.u[0]; if (cr > .02) { const a0 = Math.atan2(e.no[1], e.no[0]); let a1 = Math.atan2(nx.no[1], nx.no[0]); while (a1 < a0) a1 += 6.2832; const k = Math.max(1, Math.ceil((a1 - a0) / .35)); let prev = [e.b[0] + Math.cos(a0) * SW, e.b[1] + Math.sin(a0) * SW]; // a rounded corner
           for (let j = 1; j <= k; j++) { const t = a0 + (a1 - a0) * j / k, q = [e.b[0] + Math.cos(t) * SW, e.b[1] + Math.sin(t) * SW]; flatTri(G.stone, e.b, prev, q, 3, col); Qd(G.solid, [...prev, -1], [...q, -1], [...q, 3.4], [...prev, 3.4], mul(curbC, .86)); line(G.solid, prev, q, 7, 3.6, curbC); prev = q; }
           if (cr > .7 && hash(e.b[0] * .3, e.b[1] * .3) < .45) { const s0 = [e.b[0] + e.no[0] * SW * .5, e.b[1] + e.no[1] * SW * .5], at2 = k2 => [s0[0] + e.u[0] * k2, s0[1] + e.u[1] * k2]; let L = SW + 20; while (L < 700 && !solid(...at2(L))) L += 20; // a crossing over the side street, on from this sidewalk
-            if (L < 700 && L > SW + 120 && laneD(...at2((L + SW) / 2)) > 30) for (let k2 = SW + 26; k2 < L - 30; k2 += 44) { const m = at2(k2); line(G.solid, [m[0] - nx.u[0] * 40, m[1] - nx.u[1] * 40], [m[0] + nx.u[0] * 40, m[1] + nx.u[1] * 40], 22, .8, white); } } } }
+            if (L < 700 && L > SW + 120 && laneD(...at2((L + SW) / 2)) > 30) for (let k2 = SW + 26; k2 < L - 30; k2 += 44) { const m = at2(k2); line(G.solid, [m[0] - nx.u[0] * 40, m[1] - nx.u[1] * 40], [m[0] + nx.u[0] * 40, m[1] + nx.u[1] * 40], 22, .8, white); }
+            if (L < 700 && L > SW + 120 && laneD(...at2((L + SW) / 2)) > 30) { const m = at2(SW * .45); line(G.solid, [m[0] - nx.u[0] * 34, m[1] - nx.u[1] * 34], [m[0] + nx.u[0] * 34, m[1] + nx.u[1] * 34], 20, 3.3, tactile); } } } }
       const S = style(...e.a), alley = laneD(...o2) > 40;
       for (since += e.l; since > 300 / Math.max(.2, o.props); since -= 300 / Math.max(.2, o.props)) { const t = clamp(e.l - (since - 300 / Math.max(.2, o.props)), 20, e.l - 20), v = [e.a[0] + e.u[0] * t + e.no[0] * SW * .5, e.a[1] + e.u[1] * t + e.no[1] * SW * .5], f = Math.atan2(e.u[1], e.u[0]), what = hash(v[0] * .1, v[1] * .1);
         if (alley && what < .22) { const g = [v[0] + e.no[0] * (SW * .5 + 16), v[1] + e.no[1] * (SW * .5 + 16)]; prism(G.solid, rect(g[0], g[1], 40, 16, f), 0, 1.2, grate); }
@@ -293,13 +304,13 @@ function build(M, opts, { Geo, rng, tri }) {
   let water = [], landFar = [BIG];
   if (o.sea !== 0) { water = clip('not', half(BIG, ax, ay, cMin + (cMax - cMin) * .2 * (o.sea || 1)), [...shore, ...railCut]); landFar = water.length ? clip('not', [BIG], water) : [BIG]; }
   const wetB = water.map(bbox), wet = (x, y) => water.some((p, i) => inB(wetB[i], x, y) && inside(p, x, y)), SEA = -46;
-  for (const p of landFar) fill(G.solid, p, -14, hx('#6d6a66'));
+  for (const p of landFar) fill(G.solid, p, -14, hx('#8a857c'));
   for (const p of shore) cover(p, -1, 'quay', 900, G.ground); // the quay round the map
-  const seawall = hx('#b1aa9d'), sea = hx('#3f7f93'), foam = hx('#8fc1c6'), sand = hx('#d9c39a');
+  const seawall = hx('#cfc6b4'), sea = hx('#3f8796'), foam = hx('#8fc1c6'), sand = hx('#d9c39a');
   for (const p of water) { fill(G.solid, p, SEA, sea);
     for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], top = nearIt(...m) ? -1 : -14, beach = top === -1 && hash(Math.round(m[0] / 900), Math.round(m[1] / 900)) < .3, l = len(a, b) || 1, nw = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // nw points into the water
       if (beach) { const a2 = [a[0] + nw[0] * 170, a[1] + nw[1] * 170], b2 = [b[0] + nw[0] * 170, b[1] + nw[1] * 170]; Qd(G.solid, [...a, top], [...b, top], [...b2, SEA + 3], [...a2, SEA + 3], sand); line(G.solid, a2, b2, 18, SEA + 4, foam); }
-      else { Qd(G.solid, [...a, SEA], [...b, SEA], [...b, top], [...a, top], mul(seawall, shade(-nw[0], -nw[1]))); line(G.solid, [a[0] - nw[0] * 6, a[1] - nw[1] * 6], [b[0] - nw[0] * 6, b[1] - nw[1] * 6], 12, top + .5, mul(seawall, 1.1)); line(G.solid, [a[0] + nw[0] * 10, a[1] + nw[1] * 10], [b[0] + nw[0] * 10, b[1] + nw[1] * 10], 10, SEA + 1, foam); } } }
+      else { Qd(G.solid, [...a, SEA], [...b, SEA], [...b, top], [...a, top], lit(seawall, -nw[0], -nw[1])); line(G.solid, [a[0] - nw[0] * 6, a[1] - nw[1] * 6], [b[0] - nw[0] * 6, b[1] - nw[1] * 6], 12, top + .5, mul(seawall, 1.1)); line(G.solid, [a[0] + nw[0] * 10, a[1] + nw[1] * 10], [b[0] + nw[0] * 10, b[1] + nw[1] * 10], 10, SEA + 1, foam); } } }
   if (water.length) { const wr = rng(o.seed * 31 + 5); // waves, piers, boats, a breakwater with a lighthouse
     for (let i = 0; i < 260; i++) { const x = mx + (wr() - .5) * hw * 4, y = my + (wr() - .5) * hh * 5; if (!wet(x, y) || !wet(x + 80, y) || !nearIt(x * .9 + mx * .1, y * .9 + my * .1) && wr() < .6) continue; line(G.solid, [x, y], [x + 50 + wr() * 70, y + (wr() - .5) * 10], 7, SEA + 1, foam); }
     const coast = []; for (const p of water) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b); if (l < 1) continue; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (nearIt(...m)) coast.push({ a, b, l, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], nw: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] }); }
@@ -324,10 +335,10 @@ function build(M, opts, { Geo, rng, tri }) {
         const ext = (A, B) => { const l = len(A, B) || 1, ob = len(B, [mx, my]) || 1, u0 = [(B[0] - A[0]) / l + (B[0] - mx) / ob, (B[1] - A[1]) / l + (B[1] - my) / ob], ul = Math.hypot(...u0) || 1, u = [u0[0] / ul, u0[1] / ul], out = []; for (let k = 200; k <= 5000; k += 200) { const v = [B[0] + u[0] * k, B[1] + u[1] * k]; if (nearIt(...v) || wet(...v)) break; out.push(v); } return out; };
         road.push(...ext(pts[1], pts[0]).reverse(), ...pts, ...ext(pts[pts.length - 2], pts[pts.length - 1])); } } }
   const roadD = (x, y) => { let m = 1e9; for (let i = 0; i + 1 < road.length; i++) { const a = road[i], b = road[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return m; };
-  if (road.length > 1) { const HZ = 360, HW = 130, conc = hx('#c4beb2'), deckC = hx('#55585e'); let run = 0;
+  if (road.length > 1) { const HZ = 360, HW = 130, conc = hx('#ddd3c1'), deckC = hx('#5e5d5c'); let run = 0;
     for (let i = 0; i + 1 < road.length; i++) { const a = road[i], b = road[i + 1], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], nn = [-u[1], u[0]], an2 = i ? (() => { const q = road[i - 1], l2 = len(q, a) || 1; return [-(a[1] - q[1]) / l2, (a[0] - q[0]) / l2]; })() : nn, na = [(an2[0] + nn[0]) / 2, (an2[1] + nn[1]) / 2], P = (v, n2, k) => [v[0] + n2[0] * k, v[1] + n2[1] * k];
       Qd(G.solid, [...P(a, na, -HW), HZ], [...P(b, nn, -HW), HZ], [...P(b, nn, HW), HZ], [...P(a, na, HW), HZ], deckC); if (i % 2) line(G.solid, a, b, 8, HZ + .5, white);
-      for (const sd of [-1, 1]) { Qd(G.solid, [...P(a, na, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], mul(conc, shade(nn[0] * sd, nn[1] * sd))); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], mul(conc, 1.1)); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(a, na, sd * (HW - 14)), HZ + 34], mul(conc, .85)); }
+      for (const sd of [-1, 1]) { Qd(G.solid, [...P(a, na, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ - 46], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], lit(conc, nn[0] * sd, nn[1] * sd)); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(b, nn, sd * HW), HZ + 34], [...P(a, na, sd * HW), HZ + 34], mul(conc, 1.1)); Qd(G.solid, [...P(a, na, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ], [...P(b, nn, sd * (HW - 14)), HZ + 34], [...P(a, na, sd * (HW - 14)), HZ + 34], mul(conc, .85)); }
       for (run += l; run > 560; run -= 560) { const t = clamp(l - (run - 560), 0, l), v = [a[0] + u[0] * t, a[1] + u[1] * t], f = Math.atan2(u[1], u[0]); if (rail && Math.abs(v[0]) < rail.half + 200) continue; box(G.solid, ...v, -14, 62, 62, HZ - 46 + 14, f, mul(conc, .95)); box(G.solid, ...v, HZ - 80, 44, HW * 2 - 20, 34, f, conc); } } }
 
   /* ---------- the city goes on around the map: tall behind it, low in front, so nothing hides a lane. Sheds and warehouses on the quay by the sea ---------- */
@@ -337,7 +348,7 @@ function build(M, opts, { Geo, rng, tri }) {
         if (sea && row) continue; const W = sea ? 150 + r() * 150 : S.lw[0] * 1.3 + r() * (S.lw[1] - S.lw[0]) * 1.3, D = sea ? 100 + r() * 50 : Math.min(290, S.dep[1] * 1.2), q = ccw(rect(x, y, Math.min(290, W), D, f));
         if (done.some(v => Math.hypot(v[0] - x, v[1] - y) < 270) || q.some(v => onGround(...v) || wet(...v)) || (rail && Math.abs(x) < rail.half + 170) || (road.length && roadD(x, y) < 280)) continue; done.push([x, y]);
         const cap = n[1] < -.25 ? 110 + row * 15 : n[1] < .25 ? 200 + row * 70 : 900, h = Math.min(cap, rand(S.h[0], S.h[1]) * (sea ? .8 : 1 + row * .25) * (n[1] > .25 ? 1.25 : 1)) * o.height;
-        building(q, h, sea ? { ...S, rise: .5, clump: mul(hue(districtColor(0), 160, .6), .95 + r() * .1) } : { ...S, clump: mul(districtColor(S.d), 1 + (r() - .5) * (+LK.blockVary || 0)) }, u, sea || undefined); count++;
+        building(q, h, sea ? { ...S, rise: .5, clump: { wall: mul(hx(pick(['#b58a63', '#c79b74', '#cfc6b4'])), .95 + r() * .1), roof: hx(pick(['#4e9893', '#bdb9b0', '#8eaaa6', '#d6703f'])) } } : { ...S, clump: clumpColor(Math.round(x / 700) * 700, Math.round(y / 700) * 700, S.d) }, u, sea || undefined); count++;
         if (sea && r() < .6) { const v = [x - n[0] * (D / 2 + 40), y - n[1] * (D / 2 + 40)]; if (!onGround(...v)) for (let k = 0; k < 3; k++) box(G.solid, v[0] + u[0] * k * 42, v[1] + u[1] * k * 42, -1, 36, 30, 22 + (k % 2) * 20, f, hx(pick(['#9a8069', '#7a8ea0', '#b0705c']))); } }
       carry = s - l; } }
 
