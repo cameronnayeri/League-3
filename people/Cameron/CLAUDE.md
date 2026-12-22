@@ -22,7 +22,7 @@ The main link is the 3D game with five champions: Clobber, Eon, Goro, Smokey and
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
-Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, then real moves, effects and sounds.
+Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, picks or replaces the first round of sounds (flow League 3 - Ike sounds), then real moves and effects.
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
@@ -75,6 +75,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
+- Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
 - His kit is the `ike` block in `public/champs.js`. Network fields: `chm` (charmed), `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikB` (riding). His bike and katana are plain shapes in `SHAPES` in world.js, drawn by `public/fx/ike.js`; the bike rolling on alone is the shot `ikebike`. Pictures are `ike.*` in make.py.
 
 - `people/Cameron/ike/`: `props.py` makes `ike_switchblade.glb` (bones `knife` and `blade`, moves fold, flick, twirl, closed), `ike_pipe.glb` and `ike_comb.glb`, kept next to it, and `ike_katana.glb` (Cameron's katana and sheath). `build.py` makes `public/assets/ike.glb` from Cameron's Tripo export with his own moves and puts the three props on him. `tune.json` holds the numbers: proportions (`shape`), each prop's hand, size and which way it points (`point`, in the fist: x toward the index finger, y out of the palm, z along the fingers), the comb's pocket spot, which moves the blade is open in (`open`) and which part of each clip is used. Run `python3 props.py && python3 build.py` in there.
@@ -95,6 +96,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Ike has sounds, made with ElevenLabs in the flow League 3 - Ike sounds, two takes of each taking turns: basic attack swing and hit, katana slash, Q charge click and dash stab, the mark ready ding and its pop, W comb and the charm on each champion, E katana draw, R engine rev, the engine while he rides (a loop that also follows the bike rolling on alone), the bail and the explosion. Packed in `public/assets/ike.sfx` by `python3 sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). `IKE` in game.js turns his show events into the sound names (`iattack`, `ihit`, `islash`, `iqon`, `iq`, `imark`, `ipop`, `icomb`, `icharm`, `idraw`, `irev`, `iride`, `ibail`, `iboom` in `REC`). These are first picks, not Cameron's
 - 2026-12-22: Ike tuning: walk plays 1.5 times faster (speed 287 in his tune.json), Q charge slows him 50% and reaches half as far (110 to 280), W comb takes half as long (.175 s), R turns at most 90 degrees a second, rides 2400 and the explosion is 350 wide
 - 2026-12-22: Ike carries Cameron's katana in its sheath (saya) in his right hand instead of the pipe, pointing forward like the pipe did. Katana and sheath have their own bones (`ike_katana.glb`, `mesh` in tune.json picks each piece). While E's katana attacks last the sheath hides (`hide` in his look, shrunk in `play()` in gfx.js), so the bare blade shows. The floating stand-in katana is gone
 - 2026-12-22: Ike no longer drifts forward and snaps back while walking: his swagger moves his hips about 200 units forward by itself, so while it is his walk the hips stay where his idle has them, front to back and side to side, and only bob up and down (`pin: 'hips'` in his `calm`, `play()` in gfx.js)

@@ -345,7 +345,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
   make: ({ w, CL, k, dm, aim, cast, jump, march, damage, lift, charm, hits, beam, show, move, cd, dist, clamp, free }) => {
     const foe = (u, t) => t.team !== u.team && !t.dead && !(t.inv > 0) && w.sees(u.team, t);
     /* the mark: three hits make it ready. Only the server counts */
-    const sized = (u, t) => { if (CL || t.kind !== 'champ' || !foe(u, t)) return; const K = k(u), m = t.ike && t.ike.by === u ? t.ike : (t.ike = { by: u, n: 0, left: 0 }); if (m.n >= 3) return; m.n++; m.left = m.n >= 3 ? K.pReady : K.pTime; };
+    const sized = (u, t) => { if (CL || t.kind !== 'champ' || !foe(u, t)) return; const K = k(u), m = t.ike && t.ike.by === u ? t.ike : (t.ike = { by: u, n: 0, left: 0 }); if (m.n >= 3) return; m.n++; m.left = m.n >= 3 ? K.pReady : K.pTime; if (m.n >= 3) show(u, 'ikemark', { v: 'none', x: t.x, y: t.y }); };
     const pop = (u, t) => { if (CL || !t.ike || t.ike.by !== u || t.ike.n < 3 || t.dead) return; const K = k(u); t.ike = null; show(u, 'ikepop', { v: 'blast', x: t.x, y: t.y, r: 110, tint: '#ff4a6e' }); damage(u, t, K.pBase + K.pLevel * (u.level - 1) + K.pAd / 100 * u.ad, { spell: 1 }); };
     /* Q: a charge that runs while he walks, slowed. The release is Q again (letting go of the key on a player's page) */
     const release = (u, c) => { const K = k(u), f = clamp(u.ikQ / K.qMax, 0, 1), a = aim(u, c && c.x != null ? c : u.swing || { x: u.x + u.fx * 100, y: u.y + u.fy * 100 }), len = K.qMin + (K.qLen - K.qMin) * f; u.ikQ = 0; u.swing = null; cd(u, 'q'); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
@@ -388,7 +388,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
         else { u.ikFastT = K.eFastT; show(u, 'ikee', { v: 'ring', r: 90, tint: '#9be8ff' }); } },
       r(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; show(u, 'ikemount', { v: 'none' }); u.swing = { x: c.x, y: c.y };
         cast(u, a, K.rWind, () => { u.ikB = 1; u.dash = { go: () => ride(u), dx: u.fx, dy: u.fy, left: K.rLen, v: K.rFast }; }); } }; },
-  snd: {}, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
+  snd: { swing: 'iattack', hit: 'ihit' }, plan: ['blade', 'boots', 'fang', 'blade', 'vest', 'heart'], ai: { q: ['at', 260, 0, .3, .7], w: ['at', 380, 0, .35, .5], e: ['at', 350], r: ['at', 900, 0, .2, .7, 'low'] },
   look: { attack: ['box', 'kick'], armed: u => u.ikK > 0 ? ['slash'] : null, hide: u => u.ikK > 0 ? ['saya'] : null, /* the sheath goes while the katana is out */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
