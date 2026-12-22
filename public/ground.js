@@ -51,7 +51,9 @@ void main() {
 
 const made = new WeakMap();
 function create(R) {
-  const THREE = R.three, time = { value: 0 }, all = new Set(), painters = new Set(), photos = fronts(R);
+  const THREE = R.three, time = { value: 0 }, all = new Set(), painters = new Set(), photos = fronts(R), cold = [];
+  /* ready is not enough for every browser: Firefox only really builds a shader when it is first drawn, a stall of 150 ms in the middle of a fight. So each is drawn once, one pixel of it, right before a picture that covers it */
+  function thaw() { const { s, self } = cold.pop(), r = R.renderer, cam = new THREE.PerspectiveCamera(); cam.position.set(0, 0, 90); cam.updateMatrixWorld(); if (self.count) return; self.strip({ x: -200, y: 0, len: 400, wide: 400, age: .1 }); self.flush([]); const auto = r.autoClear, cut = r.getScissorTest(), box = r.getScissor(new THREE.Vector4()); r.setRenderTarget(null); r.autoClear = false; r.setScissor(0, 0, 1, 1); r.setScissorTest(true); r.render(s, cam); r.setScissor(box); r.setScissorTest(cut); r.autoClear = auto; self.flush([]); }
 
   function surface(o) {
     const names = Object.keys(o.params || {}), first = names.map(n => o.params[n]), bad = names.find(n => !/^[a-z]\w*$/i.test(n));
@@ -65,7 +67,7 @@ function create(R) {
     let room = 0, buf = null; const grow = n => { if (room) geo.dispose(); room = n; buf = new THREE.InstancedInterleavedBuffer(new Float32Array(n * PER), PER).setUsage(THREE.DynamicDrawUsage); ['iPlace', 'iShape', 'iA', 'iB'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); };
     grow(FIRST); if (o.fronts) photos.use();
     const model = R.single(geo, mat, o.order ?? ORDER, o.z ?? Z); let rows = [];
-    R.renderer.compile(model.template, new THREE.PerspectiveCamera(), R.scene); // ask for the shader now: the graphics card gets it ready in the background (about 60 ms), not at the first strip. So make surfaces while loading, not when an ability is used
+    { const s = new THREE.Scene(); s.add(model.template); R.renderer.compileAsync(s, new THREE.PerspectiveCamera(), R.scene).then(() => { if (all.has(self)) cold.push({ s, self }); }); } // ask for the shader now: the graphics card gets it ready in the background (about 60 ms), not at the first strip. So make surfaces while loading, not when an ability is used
 
     const self = { name: o.name, uniforms: mat.uniforms, get count() { return geo.instanceCount; },
       /* one strip in this picture. Ask again every picture for as long as it should be there. age and seed: seconds since it began, and any number */
@@ -81,7 +83,7 @@ function create(R) {
     /* fn(now) runs every picture and asks for strips. Gives back a function that stops it */
     paint(fn) { painters.add(fn); return () => painters.delete(fn); },
     /* world.js calls this once a picture, before the scene is drawn. now: the match clock, so pause and slow motion work by themselves */
-    frame(now, items) { time.value = now; photos.frame(); for (const f of painters) f(now); for (const s of all) s.flush(items); },
+    frame(now, items) { time.value = now; if (cold.length) thaw(); photos.frame(); for (const f of painters) f(now); for (const s of all) s.flush(items); },
     get surfaces() { return [...all]; } }; }
 
 /* one for each drawing (gfx.js), made the first time it is asked for */

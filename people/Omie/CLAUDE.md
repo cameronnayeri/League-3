@@ -58,6 +58,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: The first ability of a match no longer stalls Firefox for 150 ms, for every champion: the grey of a picture on cooldown is got ready when the match opens. Surfaces on the street are drawn once unseen while loading, too
 - 2026-12-22: Workshop, Servo: Practise W and E. Enemies that stand and walk, quick cooldowns, sliders for every number of W, E and being stuck, and the look of the tar
 - 2026-12-22: Servo's W and E work together: an enemy his E knocks into his own tar gets stuck in it, slowed by 70% for 0.8 s. A knock can have on() and done() now, to steer or stop it (engine.js, held)
 - 2026-12-22: Servo's E is new, Paddle: hold E, where you point is the middle of a cone, pull the mouse to a side to pick which way his head swings through it, let go. He drives the whole time. Any champion can have an ability aimed by holding its key now: look.swing in champs.js, swingStart in game.js
