@@ -20,7 +20,7 @@
   };
   const ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3), cl = (v, a, b) => v < a ? a : v > b ? b : v;
   /* h: half of each piece (radians), a: how visible, w: line, r: how far outside their body, tick: the four ticks */
-  const LOOK = { near: { h: .5, a: .8, w: 2.6, r: 16, tick: 1 }, far: { h: .7, a: 1, w: 3.4, r: 14, tick: 0 }, out: { h: .28, a: .6, w: 2.4, r: 22, tick: 0 } };
+  const LOOK = { near: { h: .5, a: .8, w: 2.6, r: 16, tick: 1 }, far: { h: .7, a: 1, w: 3.4, r: 14, tick: 0 }, out: { h: .28, a: .85, w: 2.8, r: 22, tick: 0 } };
   const reachOf = (me, t) => root.Cast && me.def ? root.Cast.stretch(me, t) : 0;
   /* what an attack order would do. A little slack between near and far, both can be shot. Out waits a moment, in never does */
   function where(l, me, dt) { const t = l.u, g = Math.hypot(me.x - t.x, me.y - t.y) - (me.range == null ? 1e9 : me.range) - (me.r || 0) - (t.r || 0); if (g > 0 && g > reachOf(me, t)) { l.off = (l.off || 0) + dt; return !l.s || l.off >= K.keep ? 'out' : l.s; } l.off = 0; return g > (l.s === 'far' ? -8 : 4) || (g > 0 && l.s !== 'near') ? 'far' : 'near'; }

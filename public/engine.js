@@ -300,7 +300,7 @@ function World(mapSettings, opt = {}) {
     if (k === 'move') { stopAttack(u, 1); u.recall = 0; const q = nearFree(n, c.x, c.y); u.order = { k, x: q.x, y: q.y }; if (!u.goal || dist(u.goal, q) > 20) u.path = null; }
     else if (k === 'stop') { stopAttack(u, 1); u.recall = 0; u.order = { k }; u.path = null; }
     else if (k === 'attack') { const t = w.units.find(q => q.id === c.id); if (!t || !foes(u, t) || !w.sees(u.team, t)) return; if (u.wind && u.wind.t0 !== t) stopAttack(u, 1); u.recall = 0; if (!u.order || u.order.t !== t) u.path = null; u.order = { k, t }; }
-    else if (k === 'amove') { u.recall = 0; if (u.wind) return; let t = closest(u, c, u.range + 250); { const h = hook(u).held && hook(u).held(u); if (h && t && t !== h && foes(u, h) && w.sees(u.team, h) && reach(u, h, rangeTo(u, h)) && !reach(u, t, rangeTo(u, t))) t = h; } /* rather the one he can still hit from here than one he has to drive to */ const q = nearFree(n, c.x, c.y); u.path = null; u.order = { k, x: q.x, y: q.y, t }; }
+    else if (k === 'amove') { u.recall = 0; if (u.wind) return; let t = closest(u, c, u.range + 250); { const h = hook(u).held && hook(u).held(u); if (h && t && t !== h && foes(u, h) && w.sees(u.team, h) && reach(u, h, rangeTo(u, h)) && !reach(u, t, rangeTo(u, t))) t = h; else if (hook(u).held && t && !reach(u, t, rangeTo(u, t))) t = closest(u, u, u.range) || t; } /* rather the one he can still hit from here than one he has to drive to */ const q = nearFree(n, c.x, c.y); u.path = null; u.order = { k, x: q.x, y: q.y, t }; }
     else if (k === 'recall') { if (u.atPad) return; stopAttack(u); u.order = { k: 'stop' }; u.path = null; u.recall = rules.recall; emit('recall', { u }); } }
   const closest = (u, to, r) => { let b = null, d = 1e9; for (const t of w.units) if (foes(u, t) && reach(u, t, r) && w.sees(u.team, t) && (t.kind !== 'building' || w.open(t)) && !(t.kind === 'monster' && !t.camp.foe)) { const k = dist(to, t); if (k < d) { d = k; b = t; } } return b; };
 
@@ -331,7 +331,7 @@ function World(mapSettings, opt = {}) {
     if (a.k === 'amove') { if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, u.range + 420)) a.t = closest(u, u, u.range + 250); if (!a.t) { if (follow(u, a, speed(u))) { u.order = null; u.path = null; } else brush(u); return; } }
     const t = a.t; if (!foes(u, t)) { u.path = null; if (a.k === 'amove') a.t = null; else { u.order = null; u.idle = .2; } return; }
     if (w.sees(u.team, t)) a.last = { x: t.x, y: t.y }; else { if (a.k === 'amove') { a.t = null; return; } if (!a.last || follow(u, a.last, speed(u))) { u.order = null; u.path = null; } return; } // lost them: go to where they were
-    if (!reach(u, t, rangeTo(u, t))) { if (a.auto && !reach(u, t, u.range + 300)) { u.order = null; return; } follow(u, t, speed(u)); brush(u); return; }
+    if (!reach(u, t, rangeTo(u, t))) { if (a.auto && !reach(u, t, u.range + 300)) { u.order = null; return; } const H = hook(u); if (H.late && H.held(u) === t && H.late(u, dist(u, t) - rangeTo(u, t) - u.r - t.r, speed(u))) { u.path = null; face(u, t); return; } follow(u, t, speed(u)); brush(u); return; }
     u.path = null; if (u.atk <= 0) { face(u, t); u.wind = { t: u.late || 0, d: u.def.wind / rate(u), t0: t }; emit('wind', { u }); } else face(u, t);
   }
   function next(u) { const a = u.sbuf, b = u.buf; u.sbuf = u.buf = null; if (a) obey(u, a); if (b) obey(u, b); }

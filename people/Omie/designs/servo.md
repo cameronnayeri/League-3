@@ -402,18 +402,22 @@ Warm ceramic metal, one head, the first hot metal laser for W, Hybrid for R. The
 - **The slimmer head** was built, compared and went away with the switches: aim and effects hang on the lens ring and the muzzle, so a head can change without touching them.
 - **Too many switches cost more than they gave.** One switch for one question, removed once it is answered.
 
-## Longer reach (2026-12-22, waiting for Omie's review)
+## Longer reach (2026-12-22, final pass, waiting for Omie's playtest)
 
-He shoots somebody, drives away from them, and his arm stays on them: up to 125 units more than his 475. Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the arc and the arm. The arm only shows it, it never decides.
+He shoots somebody, drives away from them, and his arm stays on them: up to 125 units more than his 475. Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`, `late`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the ring, the arc and the arm. The arm only shows it, it never decides.
 
-**Numbers**, all sliders: `pReach` 1 off, 2 only the target, 3 a cone. `pMax` 125, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
+**Numbers**, all sliders: `pReach` 1 off, 2 only the target (the default), 3 a cone (only to try in the Workshop). `pMax` 125, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
 
 **How it is earned**
 
 - A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 475.
-- Only his own driving counts, and only the part of it that makes the distance to them bigger. Straight back counts fully, 45 degrees about 0.7. More sideways than 60 degrees counts for nothing, or two who both dance from side to side would hand it to him for free.
-- Driving toward them takes it back, one for one. If they are out of reach, closing that gap costs half: at the full price the edge would run away from him as fast as he drives. The other half he owes, and drives back before he earns again (`lkO` below 0). So no dance ever gains.
+- Only his own driving counts, and only the part of it that makes the distance to them bigger. Up to 53 degrees off straight back all of that part counts (straight 1, 45 degrees 0.71), then it fades: 60 degrees 0.37, from 72 degrees nothing.
+- It counts for as long as the lock lives, also when they are a little out of reach.
+- Driving toward them takes it back, one for one. Closing a gap from out of reach costs half: at the full price the edge would run away as fast as he drives, for free one retreat would last a whole chase.
+- Driving back with the 125 already full is remembered (`lkO`), so driving that bit in again costs nothing. Nothing is ever owed.
 - What they do never earns anything. Shooting them again keeps it and adds nothing.
+
+**An attack order when they are out of reach.** For the one he holds he drives in only as late as he has to, so that he is in reach when the next shot is ready (`late`). Before, he drove in at once, also while the shot still loaded, and lost the reach he had. He counts in how fast they run from him, and goes after somebody quick at once. With half of the 0.75 s gone he goes in whatever happens, or the lock would run out while he waits. For anybody else he drives in at once, as every champion does.
 
 **When it ends**
 
@@ -421,21 +425,43 @@ He shoots somebody, drives away from them, and his arm stays on them: up to 125 
 | --- | --- |
 | Another target | Starts from nothing. With the cone it stays if they are inside it |
 | They die | Ends at once. With the cone the arm waits out the 0.75 s for the next one |
-| Out of reach, out of sight or untouchable | 0.75 s, then it is gone. That time gives no reach, and only the place where they were last seen is used |
+| Out of reach, out of sight or untouchable | 0.75 s, then it is gone. Only the place where they were last seen is used |
 | He is stunned, slowed or held | The lock stays, nothing is earned |
 | He is thrown, or blinks | Never earns. If it brings him nearer, it costs |
 | W, E, R start or end | Nothing. Driving during them counts as always |
 | Minions and camps | Can be locked onto, the same rules |
 | Towers and buildings | Never, and shooting one ends the lock |
-| Attack and move | Takes the one he holds if the nearest one is out of reach from where he stands |
+| Attack and move | Takes the one nearest to the cursor. If that one is out of reach: the one he holds, or else the nearest one he can shoot from where he stands |
 | He dies, or it is switched off | Ends at once |
+
+One tolerance everywhere, 2 units (`GIVE`), for shooting and for keeping the lock. He often stands exactly on the edge, and there a rounded number from the server was enough to send him driving in.
 
 **Online.** The server decides. The page plays the same rules for its own Servo, so the arm moves at once. `lk` and `ext` go to everyone who sees him, the time left (`lkG`) only to him: it would tell the other player whether he sees them.
 
-**What everyone sees.** The arm: links slide out with `ext`, a spring smooths it, the hull leans back, and at the end the elbow is still bent. **What only he sees:** the pale ring on the target stays fully lit while the lock holds and loosens as it runs out, and one thin cyan arc shows how far he reaches right now. No arc while there is nothing extra. Red for the ring disappears next to red health bars, so pale stays. Amber is the other one that works. Both are in the Workshop.
+**What everyone sees.** The arm: links slide out with `ext`, a spring smooths it, the hull leans back, and at the end the elbow is still bent. **What only he sees:** the amber ring on the target and one thin cyan arc at the end of his reach. The ring says what an attack order would do:
+
+| Ring | Means |
+| --- | --- |
+| Four pieces with ticks | In his usual reach |
+| Thicker, nearly closed | In reach only thanks to the longer reach |
+| Four short pieces, turning, then fading | Out of reach, the 0.75 s are running |
+| Gone | No lock |
+
+The arc is brightest in the second case. Red and the older pale ring can still be picked in the Workshop.
+
+**What felt wrong before, and why the rules changed**
+
+- After a chase, driving back earned nothing. Closing a gap left a hidden debt of 32 after half a second and 251 after three, and it had to be driven back first. With the debt gone, dances gain about as much as before.
+- One unit out of reach also earned nothing.
+- An attack order a little too far away drove in while the shot still loaded.
+- More than 61 degrees to the side fell from half to nothing in one step.
 
 **Things to know**
 
-- Standing in range keeps the lock for as long as he likes.
+- The angle rule is still needed. Without it two who both dance from side to side for 10 s hand him about 30 on average and up to 125. Now it is 8 on average at 300 units apart and nothing from 500.
+- Standing in range keeps the lock for as long as he likes. Left as it is: it never grows, it is for one target only, and shooting anything else, a last hit too, ends it. If playtests say otherwise, end it some seconds after his last shot at them.
 - Driving 130 in and 130 back gives the full 125 at the same place. He has to go close first, that is the price.
-- Found while building it: standing exactly at the edge is the usual case (shot from as far as he can, then drove back). There a rounded number from the server was enough to send him driving in. So a held target has 2 units of give, never past 600.
+- The Workshop, under Servo, reads out what he has earned, what this moment earns, the real distance, how far he reaches and whether an attack can start.
+
+**R up close.** Near a target (under 460, fully at 260) the arm folds up instead of lying low, so his head covers less of them. Somebody straight up the screen from him and very close is still mostly behind the arm: it lies on the camera's own line there.
+
