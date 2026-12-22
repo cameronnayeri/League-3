@@ -270,6 +270,10 @@ function chain(q, x, y, z) {
 function rigOf(q, x, y, z) { const c = chain(q, x, y, z), W = c.wr, at = p => add(W.t, mv(W.R, p)), dir = [W.R[1], W.R[4], W.R[7]];
   const ring = at([0, D.face, 0]), ap = LENS.map(([lx, lz]) => { const p = at([lx, D.face, lz]); return { x: p[0], y: p[1], z: p[2], dir }; });
   return { yaw: q.hd + q.yaw, pitch: q.sh + q.el + q.wr, ring, dir, ap, muzzle: at([0, D.head, 0]), shoulder: c.sh.t, elbow: c.el.t, wrist: W.t, reach: q.up + q.fo + D.head }; }
+/* the same places when the whole model is drawn bigger, squashed or tipped over, as it is for a moment when somebody hits him (scale, squash and lean of an item, see frame() in gfx.js). Without this the lenses and every effect would come off his head then. x, y, z: where he stands. A new one: the springs go on from the old */
+function leant(r, x, y, z, scale = 1, squash = 0, lean = null) { const w = lean && lean[2] || 0; if (scale === 1 && !squash && !w) return r; const l = w ? Math.hypot(lean[0], lean[1]) || 1 : 1, ax = w ? -lean[1] / l : 0, ay = w ? lean[0] / l : 0, c = Math.cos(w), s = Math.sin(w), h = scale * (1 + squash), v = scale * (1 - squash);
+  const turn = p => { const a = p[0] * h, b = p[1] * h, d = p[2] * v, k = (ax * a + ay * b) * (1 - c); return [a * c + ay * d * s + ax * k, b * c - ax * d * s + ay * k, d * c + (ax * b - ay * a) * s]; }, at = p => { const q = turn([p[0] - x, p[1] - y, p[2] - z]); return [q[0] + x, q[1] + y, q[2] + z]; };
+  const e = turn(r.dir), n = Math.hypot(...e) || 1, dir = e.map(q => q / n); return { ...r, dir, ring: at(r.ring), muzzle: at(r.muzzle), shoulder: at(r.shoulder), elbow: at(r.elbow), wrist: at(r.wrist), ap: r.ap.map(q => { const p = at([q.x, q.y, q.z]); return { x: p[0], y: p[1], z: p[2], dir }; }) }; }
 /* plane coordinates of a held pose: how far forward and up from the shoulder the muzzle is, and the barrel's angle */
 const hvOf = (sh, el, wr, L1 = D.upper, L2 = D.fore) => { const a1 = sh * RAD, a2 = a1 + el * RAD, a3 = a2 + wr * RAD; return { h: L1 * Math.cos(a1) + L2 * Math.cos(a2) + D.head * Math.cos(a3), v: L1 * Math.sin(a1) + L2 * Math.sin(a2) + D.head * Math.sin(a3), p: a3 }; };
 const RELAX = hvOf(118, -133, 19), READY0 = hvOf(100, -120, 20), READY6 = hvOf(74, -102, 28), LOW = hvOf(30, -57, 24);
@@ -480,6 +484,6 @@ function out(a, q, r, dbg, dt) { a.q = q; a.rig = r;
   const S = mm(Ry(q.roll), Rx(q.pitch)); bones.root.splice(3, 3, ...sprungAt(S, q.drop));
   ['FL', 'FR', 'BL', 'BR'].forEach((w, i) => { const m = a.mods[i]; bones['steer' + w] = [0, 0, m.s / RAD, 0, 0, 0]; bones['wheel' + w] = [m.roll / RAD, 0, 0, 0, 0, 0]; });
   return { hd: a.hd, bones, rig: r, dbg }; }
-const SA = root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, jolt, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee };
+const SA = root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, jolt, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant };
 root.ServoRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body, HEADS };
 })(typeof window !== 'undefined' ? window : globalThis);
