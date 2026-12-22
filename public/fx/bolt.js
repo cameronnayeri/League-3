@@ -8,6 +8,7 @@
      env.bolt({ at: t => [x, y, z], w: 20, seed: 3 })             along any line, t from 0 to 1
      env.spots(x, y, z, r, k)                                     a soft round glow
      env.snake({ a: sky, b: street, w: 60, w2: 5, seed: 3 })      one big winding bolt, thick at a and thin at b: white, with a light and a dark blue edge
+     env.hoop(x, y, z, r, w, glow, seed, die)                     a glowing white line all the way round
      env.smoke(x, y, z, size, seed, k)                            a soft rolling cloud of smoke, k from 0 (new) to 1 (worn away)
    The same seed is always the same shape. A new seed a few times a second is what makes it crackle: env.beat(rate) counts for that.
    w: half the width of the fattest wedge. sway: how far it zigzags, in units. knots: corners. twin: how many second strands. barbs: loose points sticking out.
@@ -28,8 +29,9 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); v
 /* billows: rolling smoke, softer the finer it gets */
 float billow(vec2 p) { return vn(p) * .55 + vn(p * 2.1 + 7.3) * .28 + vn(p * 4.3 + 3.1) * .17; }
 void main() { float k = vI.x, heat = vI.y, a = vI.z;
+  if (k > 4.5) { float s = max(0., 1. - abs(vE.x) / vE.y), t = s * s * s * a; gl_FragColor = vec4(mix(rim, fill, s) * t * 1.15, t * .55); return; } // the tight glow along a hoop
   if (k > 3.5) { vec2 p = vE.xy, w = p * 1.25 + vec2(vI.w * 1.7, vI.w * .9 - heat * .8); w += .35 * vec2(vn(w * 1.1 + 11.), vn(w * 1.1 + 23.)); float n = billow(w), body = 1. - length((p + vec2(0., .1)) * vec2(1., 1.1));
-    float thick = body * 1.35 + (n - .5) * 1.5 * min(1., body * 3.) - .1 - heat * 1.7, c = smoothstep(0., .75, thick) * .74 * a; if (c <= .004 || body <= 0.) discard;
+    float thick = body * 1.35 + (n - .5) * 1.5 * min(1., body * 3.) - .1 - heat * 1.7, c = smoothstep(0., .85, thick) * .68 * a; if (c <= .004 || body <= 0.) discard;
     float up = clamp(.4 + (vn(w * 1.4) - vn(w * 1.4 + vec2(-.3, .42))) * .75 + (n - .5) * .5 + p.y * .55, 0., 1.); // lit from above, only the big rolls show. No outline
     vec3 q = mix(dark, puff, smoothstep(0., .8, up)); q = mix(q, lip, smoothstep(.55, 1.1, up) * .6); q += lip * vE.z * (1. - smoothstep(-.8, .35, p.y)) * .4; gl_FragColor = vec4(q * c, c); return; }
   if (k < .5) { float d = dot(vE.xy, vE.xy); if (d >= 1.) discard; float s = (1. - d) * (1. - d) * a; gl_FragColor = vec4(mix(deep, rim, max(0., heat) * .6) * s, s * .8); return; }
@@ -63,9 +65,12 @@ function snake(o) { const { a, b, w = 60, w2 = 5, seed = 1, bends = 5, alpha = 1
   for (const [t, side, x] of tops) { if (rnd() < .25) continue; const f = fat(t), x2 = side * (x + f * .8 + 26 + 30 * rnd()), l = .5 / bends, q = [[t - l * .5, x2 * .72], [t - l * .3, x2], [t + l * .1, x2 * .93], [t + l * .35, x2 * 1.08], [t + l * .9, x2 * .8]].map(([u, v], i) => [at(u, v + (rnd() - .5) * 12), [0, 3.4, 1.6, 3, 0][i] * thin, [0, 3.4, 1.6, 3, 0][i] * thin]); stroke(q, CAM, .3, alpha); }
   for (let i = 0; i + 1 < tops.length; i += 2) { const [t, side, x] = tops[i], [t2, , x3] = tops[i + 1]; bolt({ a: at(t + .3 / bends, side * x * .7), b: at(Math.min(.97, t2 + .5 / bends), side * x3 * .3), w: 5 * thin, sway: 15, knots: 7, twin: 0, barbs: 2, seed: seed + i, heat: .3, alpha, glow: .5, halo: 34 }); } }
 /* a strip with its own two edges, for wide shapes with many points */
-function strip(P, L, kind, heat, alpha) { const m = P.length, S = []; for (let i = 0; i + 1 < m; i++) S.push(sideOf(sub(P[i + 1][0], P[i][0]), CAM)); const c = (i, s) => { const [p, l, r] = P[i], a = S[Math.max(0, i - 1)], b = S[Math.min(m - 2, i)], q = [a[0] + b[0], a[1] + b[1], a[2] + b[2]], n = Math.hypot(...q) || 1, e = s > 0 ? l : -r; put(L, p[0] + q[0] / n * e, p[1] + q[1] / n * e, p[2] + q[2] / n * e, e, l, r, kind, heat, alpha); }; for (let i = 0; i + 1 < m; i++) { c(i, 1); c(i, -1); c(i + 1, 1); c(i, -1); c(i + 1, -1); c(i + 1, 1); } }
+function strip(P, L, kind, heat, alpha, face = CAM) { const m = P.length, S = []; for (let i = 0; i + 1 < m; i++) S.push(sideOf(sub(P[i + 1][0], P[i][0]), face)); const c = (i, s) => { const [p, l, r] = P[i], a = S[Math.max(0, i - 1)], b = S[Math.min(m - 2, i)], q = [a[0] + b[0], a[1] + b[1], a[2] + b[2]], n = Math.hypot(...q) || 1, e = s > 0 ? l : -r; put(L, p[0] + q[0] / n * e, p[1] + q[1] / n * e, p[2] + q[2] / n * e, e, l, r, kind, heat, alpha); }; for (let i = 0; i + 1 < m; i++) { c(i, 1); c(i, -1); c(i + 1, 1); c(i, -1); c(i + 1, -1); c(i + 1, 1); } }
 /* lit: 0 to 1, light from below, for clouds near the bolt */
 function smoke(x, y, z, size, seed, k = 0, alpha = 1, lit = 0) { if (k >= 1 || alpha <= 0) return; const L = lists[0], f = seed % 2 < 1 ? 1 : -1; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const h = (b + .72) * size, n = L.n; put(L, x + a * size * f, y + CUP[1] * h, z + CUP[2] * h, a, b, lit, 4, k, alpha); if (L.n > n) L.a[n * SIZE + 9] = seed % 97; } }
+/* a glowing line running all the way round, flat over the street: white in the middle, light blue beside it. w: half its width, glow: how far the light reaches, die: 0 whole, 1 gone (it breaks into pieces) */
+function hoop(x, y, z, r, w, glow, seed = 1, die = 0, alpha = 1) { if (r < 8 || die >= 1) return; const N = 84, L = [], G = [], wave = (a, k) => Math.sin(a * 3 + seed + k) * .5 + Math.sin(a * 7 + seed * 2.3 - k) * .3 + Math.sin(a * 13 + seed * 1.7) * .2; for (let i = 0; i <= N; i++) { const a = (i % N) / N * 6.2832, c = clamp(1.2 - die * (1.35 + .9 * wave(a, 9)), 0, 1), q = r * (1 + .018 * wave(a, 2)), p = [x + Math.cos(a) * q, y + Math.sin(a) * q, z], k = w * V.fat * (1 + .55 * wave(a, 5)) * c; L.push([p, k, k]); G.push([p, glow * c + .01, glow * c + .01]); }
+  strip(G, lists[1], 5, 1, alpha, SKY); stroke(L, SKY, 1, alpha, true); }
 function bolt(o) { const { a, b, seed = 1, flat = false, loop = false, grow = 1, die = 0, heat = 0, alpha = 1, twin = 2, barbs = 2, glow = 1 } = o; if (die >= 1 || alpha <= 0 || grow <= 0) return;
   const at = o.at || (t => mix3(a, b, t)), rnd = dice(seed), n = flat ? SKY : CAM, w = (o.w ?? 14) * V.fat; let len = 0; { let p = at(0); for (let i = 1; i <= 8; i++) { const q = at(i / 8); len += Math.hypot(...sub(q, p)); p = q; } } if (len < 4) return;
   const N = o.knots || Math.round(clamp(len / 75, 3, 12)), sway = o.sway ?? len * .09, cut = t => { const g0 = grow >= 1 ? 1 : clamp((grow - t) / .14, 0, 1), k = die <= 0 ? 1 : clamp(1.25 - die * (1 + 1.3 * Math.abs(Math.sin(t * 23 + seed * 7)))  - die * .25, 0, 1); return g0 * k; };
@@ -85,4 +90,4 @@ function bolt(o) { const { a, b, seed = 1, flat = false, loop = false, grow = 1,
 const beat = (rate, i = 0) => Math.floor(env.NOW * rate + i * .37) + i * 57;
 /* once a picture, after everybody asked */
 function bolting(items) { const a = all.array; let n = 0; for (const L of lists) { a.set(L.a.subarray(0, L.n * SIZE), n * SIZE); n += L.n; L.n = 0; } g.setDrawRange(0, n); if (!n) return; for (const [k, c] of [['fill', V.cFill], ['rim', V.cEdge], ['deep', V.cGlow], ['outer', V.cOuter], ['puff', V.cSmoke], ['dark', V.cSmokeDark], ['lip', V.cSmokeEdge]]) U[k].value.fromArray(hex(c)); all.clearUpdateRanges(); all.addUpdateRange(0, n * SIZE); all.needsUpdate = true; items.push({ model, x: 0, y: 0, z: 0 }); }
-return { bolt, snake, smoke, spots, beat, bolting }; };
+return { bolt, snake, smoke, hoop, spots, beat, bolting }; };
