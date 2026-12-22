@@ -204,13 +204,13 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
   passive: ['Emitters', 'Every attack that lands on anything lights one of six emitters, and each one lit makes him attack faster. When he stops landing them they go dark one by one.'],
   q: ['Overload', 'Resets his attack. The next one hits harder for every lit emitter, and harder still the more health they are missing. The emitters stay lit, and landing it lights one more.'],
   w: ['Meltdown', 'Draws a laser across the street, straight away from him, while he keeps driving. It goes through everyone and through walls, and hits each enemy once as it passes. The street it melts turns to tar, which slows enemies standing in it.'],
-  e: ['Paddle', 'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. Knocked into his tar, they get stuck in the middle of it. S or Esc calls it off.'], r: ['Sentry', 'Drops low for 8 seconds. More range, and his basic attacks become lasers that hit at once and go through every enemy on the line to the target. Q fires one thick beam down that line.'],
+  e: ['Paddle', 'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. Knocked into his tar, they get stuck in the middle of it. S or Esc calls it off.'], r: ['Convergence', 'Opens his barrel for 6 seconds. His basic attacks become lasers that hit at once and go on far past the target, through everyone on the line. He drives, builds emitters and uses everything else as usual. Q fires one much wider beam.'],
   cd: { q: [10, 9, 8, 7, 6], w: [9, 8.5, 8, 7.5, 7], e: [16, 15, 14, 13, 12], r: [100, 85, 70] }, dmg: { q: ['Each lit emitter', [12, 16, 20, 24, 28], { ad: .1 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], e: ['Damage', [70, 110, 150, 190, 230], { plus: .6 }] },
   kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
     qExec: ['Q missing health per emitter', 1.5, '%'], qLast: ['Q waits for the next attack', 6, ' s'],
     wWind: ['W wind up', .15, ' s', [.05, .4, .01]], wAfterE: ['W wind up right after E', .07, ' s', [.03, .4, .01]], wLen: ['W length', 600, ' units', [400, 900, 10]], wWide: ['W width', 220, ' units', [120, 350, 5]], wSweep: ['W laser takes', .25, ' s', [.1, .6, .01]], wLast: ['W tar lasts', 2, ' s', [1, 4, .1]], wSlow: ['W tar slow', 30, '%', [10, 60, 1]],
     eWind: ['E wind up', .15, ' s', [.05, .3, .01]], eReach: ['E reach', 340, ' units', [250, 450, 5]], eArc: ['E swings through', 90, ' degrees', [15, 180, 1]], eTime: ['E swing takes', .15, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 0, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eCatch: ['E stuck in tar, slow', 70, '%', [40, 90, 1]], eCatchT: ['E stuck in tar for', .8, ' s', [.3, 1.5, .05]], eRec: ['E arm settles in', .15, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
-    rTime: ['R lasts', 8, ' s'], rCast: ['R drops low in', .2, ' s'], rRange: ['R extra range', 175, ' units'], rSide: ['R others on the line take', 60, '%'], rLine: ['R line width', 30, ' units'], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
+    rTime: ['R lasts', 6, ' s', [2, 15, .5]], rLen: ['R beam reaches', 850, ' units', [400, 1500, 25]], rSide: ['R others on the line take', 70, '%', [0, 100, 5]], rLine: ['R beam width', 30, ' units', [10, 160, 5]], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
   make: ({ w, CL, k, dm, aim, cast, send, zone, hits, damage, slow, shove, show, move, dist }) => {
     const TAU = Math.PI * 2, MAX = 6, wrap = a => { a %= TAU; return a < 0 ? a + TAU : a; };
     /* the full width of Q's beam in R. The hit and the drawing both use this */
@@ -268,17 +268,17 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
           S.hit.add(q); damage(u, q, dm(u, 'e'), { spell: 1 }); if (!q.dead) shove(q, kx, ky, K.eKnock, { v: K.eKnockV, on: (t, kn) => snare(u, t, kn), done: (t, kn) => stuck(u, t, kn) }); show(u, 'servoehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q }); return; } });
       if (S.t >= S.d - 1e-9) { u.eEnd = w.t; if (!CL) u.eLog = [...S.hit].map(q => q.id); u.sweep = null; } }
     return {
-      rate: u => (u.def.as + k(u).pPer * (u.em || 0)) * (u.asUp || 1), reach: u => u.def.range + (u.sen > 0 ? k(u).rRange : 0), wide,
-      tied: (u, q) => q !== 'q' && !!(u.wUp || u.beam || u.eUp || u.sweep), // the arm is busy. Q only loads the next shot, so it never waits
+      rate: u => (u.def.as + k(u).pPer * (u.em || 0)) * (u.asUp || 1), wide,
+      tied: (u, q) => (q === 'w' || q === 'e') && !!(u.wUp || u.beam || u.eUp || u.sweep), // the arm is busy. Q only loads the next shot and R only opens the barrel, so they never wait
       lit: (u, q) => (q === 'q' && !!u.ovArm) || (q === 'r' && u.sen > 0),
-      note: u => `Emitters ${u.em || 0} of ${MAX}` + (u.ovArm ? `, overload ready (${u.ovN || 0})` : '') + (u.sen > 0 ? `, sentry ${u.sen.toFixed(1)} s` : ''),
+      note: u => `Emitters ${u.em || 0} of ${MAX}` + (u.ovArm ? `, overload ready (${u.ovN || 0})` : '') + (u.sen > 0 ? `, convergence ${u.sen.toFixed(1)} s` : ''),
       fatal(u) { quench(u); Object.assign(u, { em: 0, emA: 0, ovArm: 0, ovN: 0, sen: 0, sweep: null, eUp: null }); return false; },
-      tick(u) { const K = k(u); if (u.sen > 0) u.sen = Math.max(0, u.sen - T); windE(u, K); windW(u, K); lase(u); swingE(u, K); u.range = u.def.range + (u.sen > 0 ? K.rRange : 0);
+      tick(u) { const K = k(u); if (u.sen > 0) u.sen = Math.max(0, u.sen - T); windE(u, K); windW(u, K); lase(u); swingE(u, K);
         if (u.ovArm) { u.ovN = u.em || 0; if ((u.ovT -= T) <= 0) u.ovArm = u.ovN = 0; } // while Q waits it counts along with the emitters
         if (!CL && u.em > 0 && (u.emIdle = (u.emIdle || 0) + T) >= K.pWait && (u.emDrop = (u.emDrop || 0) - T) <= 0) { u.em--; u.emDrop = K.pDrop; }
         if (!u.em) u.emA = 0; },
       /* a basic attack leaves. Outside R: a bolt that flies to the target, and everything about it is decided now except the missing health.
-         In R: a laser that hits at once, through everyone on the line to the target and never past it */
+         In R: a laser that hits at once. Its line is fixed as it leaves, from him through the target and on to the end of its reach. Everyone on it is hit once, and all of it together lights one emitter */
       fire(u, t) { const K = k(u), d0 = dist(u, t) || 1, dx = (t.x - u.x) / d0, dy = (t.y - u.y) / d0, lit = u.em || 0, ap = (u.emA || 0) % Math.max(1, lit), used = u.ovArm ? lit : 0, emp = u.ovArm ? 1 : 0, laser = u.sen > 0, base = u.ad;
         u.emA = ap + 1; u.ovArm = u.ovN = 0;
         if (!CL) { (u.fired || (u.fired = [])).push(w.t); if (u.fired.length > 8) u.fired.shift(); } // when each one left, for the readout
@@ -287,10 +287,10 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
           show(u, 'servoshot', { ...o, x: u.x + dx * 40, y: u.y + dy * 40 });
           const s = send(u, t, emp ? 'servoemp' : 'servobolt', K.pBolt, q => { const d = hurt(u, q, base, used, 1); light(u); log(u, { d: Math.round(d), n: 1, emp: emp ? used : -1, mode: 'bolt' }); show(u, 'servoland', { v: 'none', x: q.x, y: q.y, t: q, emp, used }); }, 0, { x: u.x + dx * 40, y: u.y + dy * 40 });
           s.used = used; s.lost = () => show(u, 'servolost', { v: 'none', x: s.x, y: s.y, emp, used }); return; }
-        const width = emp ? wide(u, used) : K.rLine;
-        show(u, 'servoshot', emp ? { ...o, v: 'box', x: u.x, y: u.y, r: d0, wide: width / 2, tint: '#ffe27a' } : { ...o, v: 'zap', x: u.x + dx * 30, y: u.y + dy * 30, x2: t.x, y2: t.y, tint: '#9be8ff' });
+        const width = emp ? wide(u, used) : K.rLine, len = Math.max(K.rLen, d0 + t.r); // it always gets to the target
+        show(u, 'servoshot', { ...o, x: u.x, y: u.y, r: d0, n: len, wide: width / 2 });
         let dealt = hurt(u, t, base, used, 1), more = 0;
-        hits(u, (u.x + t.x) / 2, (u.y + t.y) / 2, d0 / 2 + width, q => { if (q === t) return; const on = (q.x - u.x) * dx + (q.y - u.y) * dy, off = Math.abs((q.x - u.x) * dy - (q.y - u.y) * dx); if (on > 0 && on <= d0 && off < width / 2 + q.r) { more++; dealt += hurt(u, q, base, used, K.rSide / 100); } });
+        hits(u, u.x + dx * len / 2, u.y + dy * len / 2, len / 2 + width, q => { if (q === t) return; const on = (q.x - u.x) * dx + (q.y - u.y) * dy, off = Math.abs((q.x - u.x) * dy - (q.y - u.y) * dx); if (on > 0 && on <= len + q.r && off < width / 2 + q.r) { more++; dealt += hurt(u, q, base, used, K.rSide / 100); show(u, 'servopierce', { x: q.x, y: q.y, dx, dy, t: q, used, emp }); } });
         if (!CL) light(u); log(u, { d: Math.round(dealt), n: 1 + more, emp: emp ? used : -1, mode: 'laser' }); },
       /* no cast time: the reset has to let a normal attack and the strong one go out back to back */
       q(u) { u.ovN = u.em || 0; u.ovArm = 1; u.ovT = k(u).qLast; u.atk = 0; show(u, 'servoq', { n: u.ovN }); },
@@ -298,8 +298,9 @@ add('servo', { name: SERVO_NAME, role: 'Marksman. Fast bolts that fire faster th
       w(u, c) { const K = k(u), a = aim(u, c), far = Math.max(a[2], K.wLen + NEAR); const d = w.t - (u.eEnd ?? -9) < .2 ? Math.min(K.wWind, K.wAfterE) : K.wWind; /* straight out of E's swing the arm is already moving: W follows at once */ u.wUp = { t: 0, d, x: u.x + a[0] * far, y: u.y + a[1] * far }; u.atk = Math.max(u.atk, d + T); show(u, 'servowc'); },
       /* c.a: the direction the key was pressed in, c.s: the side the mouse was pulled to. A bot only gives a spot */
       swingWay, e(u, c) { const K = k(u), a = aim(u, c), a0 = Number.isFinite(c.a) ? c.a : Math.atan2(a[1], a[0]), dir = c.s === 1 || c.s === -1 ? c.s : swingWay(u, a0); u.eUp = { t: 0, d: K.eWind, a0, dir }; u.atk = Math.max(u.atk, K.eWind + K.eTime + T); show(u, 'servoeup', { a0, dir, d: K.eWind }); },
-      r(u) { const K = k(u); move(u, 'r', K.rCast); show(u, 'servor'); cast(u, [u.fx, u.fy], K.rCast, () => { u.sen = K.rTime; }); } }; },
-  quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 600, 0, 0, .7] },
+      /* no cast time and nothing he cannot do meanwhile: what you see him do is only looks */
+      r(u) { u.sen = k(u).rTime; show(u, 'servor'); } }; },
+  quiet: ['eRec', 'eDrag'], snd: {}, plan: ['gloves', 'blade', 'gloves', 'boots', 'fang', 'gloves'], ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 320], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };

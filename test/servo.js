@@ -13,6 +13,7 @@ function mk(o = {}) {
   T.s = c => w.send('me', c); T.of = s => T.ev.filter(e => e.k === 'show' && e.s === s);
   T.go(.05); return T;
 }
+const tarOf = t => t.w.zones.find(z => z.k === 'servotar' && !z.done);
 const gaps = l => l.slice(1).map((e, i) => e.tk - l[i].tk), fired = t => t.of('servoshot');
 
 // the passive: base 0.85, plus 0.275 for each emitter, capped at 2.5
@@ -58,16 +59,16 @@ for (const n of [0, 3, 6]) { const t = mk(); t.s({ k: 'attack', id: t.d.id }); c
 { const t = mk(); t.u.em = 6; t.s({ k: 'q' }); t.go(TICK); t.s({ k: 'attack', id: t.d.id }); while (!fired(t).length) t.go(TICK); t.u.sen = 8; t.u.em = 3; t.d.hp = 40000; t.go(.4);
   const q = t.u.log[0], want = t.u.ad + 6 * (28 + .1 * t.u.ad) + .015 * 6 * 50000; ok('a strong bolt in the air stays a bolt with 6 emitters when R starts', q.mode === 'bolt' && Math.abs(q.d - Math.round(want)) <= 1, q.mode, q.d); }
 
-// R: lasers that hit at once, through the line, never past the target
-{ const t = mk({ at: [[250, 0], [400, 0], [600, 0], [700, 0], [600, 120]] }); t.s({ k: 'r' }); t.go(.3);
-  ok('R adds range', t.u.range === 650, t.u.range); const hp = t.ds.map(d => d.hp); t.s({ k: 'attack', id: t.ds[2].id }); const n0 = fired(t).length; while (fired(t).length === n0) t.go(TICK);
-  const lost = t.ds.map((d, i) => Math.round(hp[i] - d.hp)), f = fired(t).at(-1);
-  ok('a laser hits the tick it fires: the target, 60% to the others on the line, none past it', f.mode === 'laser' && lost[2] === t.u.ad && lost[0] === Math.round(t.u.ad * .6) && lost[1] === lost[0] && lost[3] === 0 && lost[4] === 0, lost.join(' '));
-  ok('lasers leave nothing in the air', !t.w.shots.some(s => s.k === 'servobolt'), t.w.shots.length);
-  t.u.em = 6; t.s({ k: 'stop' }); t.go(.1); t.s({ k: 'q' }); t.go(TICK); const h2 = t.ds.map(d => d.hp); t.s({ k: 'attack', id: t.ds[2].id }); const n1 = fired(t).length; while (fired(t).length === n1) t.go(TICK);
-  const lost2 = t.ds.map((d, i) => Math.round(h2[i] - d.hp)), b = fired(t).at(-1);
-  ok('Q in R: one thick beam at once, drawn as wide as it hits', b.mode === 'laser' && b.emp === 1 && b.wide === (40 + 14 * 6) / 2 && lost2[4] > 0 && lost2[3] === 0 && lost2[2] > lost2[0], 'half width', b.wide, lost2.join(' '));
-  t.go(8); ok('R ends after 8 s on its own', !(t.u.sen > 0) && t.u.range === 475, t.u.range); }
+// R, Convergence: lasers that hit at once, through the target and on, everyone on the line once. Nothing else about him changes
+{ const t = mk({ at: [[200, 0], [400, 0], [600, 0], [820, 0], [980, 0], [400, 120], [600, -90]] }), hp = () => t.ds.map(d => d.hp); t.s({ k: 'move', x: X + 100, y: Y }); t.go(.05); const x0 = t.u.x; t.s({ k: 'r' }); t.go(.1); ok('R starts at once and he never stops driving', t.u.sen > 5.8 && t.u.x > x0 + 20, t.u.sen); ok('no extra range, emitters or speed', t.u.range === 475 && !t.u.em && t.w.rate(t.u) === .85); t.s({ k: 'stop' }); t.u.x = t.u.px = X; t.go(TICK);
+  let h = hp(); t.s({ k: 'attack', id: t.ds[1].id }); while (!fired(t).length) t.go(TICK); const lost = t.ds.map((d, i) => Math.round(h[i] - d.hp)), f = fired(t)[0], side = Math.round(t.u.ad * .7);
+  ok('a laser hits the tick it fires: the target in full, 70% to everyone before and behind it, up to 850 away', f.mode === 'laser' && lost.join() === [side, t.u.ad, side, side, 0, 0, side * (90 < 15 + t.ds[6].r ? 1 : 0)].join(), lost.join(' '), 'of', t.u.ad); ok('one emitter for all of it, and nothing in the air', t.u.em === 1 && !t.w.shots.some(s => s.k === 'servobolt'));
+  t.s({ k: 'stop' }); t.go(.6); t.u.em = 6; t.d.hp = 9e4; h = hp(); t.s({ k: 'q' }); t.go(TICK); const n1 = fired(t).length; t.s({ k: 'attack', id: t.ds[1].id }); while (fired(t).length === n1) t.go(TICK); const l2 = t.ds.map((d, i) => Math.round(h[i] - d.hp)), b = fired(t).at(-1), full = t.u.ad + 6 * (28 + .1 * t.u.ad) + .015 * 6 * (t.ds[1].max - h[1]);
+  ok('Q in R: one much wider beam, with Q counted once', b.emp === 1 && b.used === 6 && b.wide === (40 + 14 * 6) / 2 && Math.abs(l2[1] - full) <= 1 && l2[5] > 0 && l2[4] === 0 && t.u.em === 6, l2.join(' '), 'expected', Math.round(full)); }
+{ const t = mk({ at: [[300, 200]] }); t.s({ k: 'r' }); t.go(.05); t.s({ k: 'attack', id: t.d.id }); while (!fired(t).length) t.go(TICK); const f = fired(t)[0], hp = t.d.hp; t.d.x = t.d.px = X + 300; t.d.y = t.d.py = Y - 300; t.go(.2); ok('its line is fixed as it leaves: no following', Math.abs(f.dx - 300 / Math.hypot(300, 200)) < .02 && t.d.hp >= hp, f.dx.toFixed(2)); }
+{ const t = mk({ at: [[400, 0]] }); t.s({ k: 'r' }); t.go(.05); t.s({ k: 'attack', id: t.d.id }); t.go(5.7); const n = fired(t).filter(f => f.mode === 'laser').length; ok('emitters build up in R as always, and he shoots as fast as ever', t.u.em === 6 && n > 9, t.u.em, n); t.go(.5); ok('R ends after 6 s on its own, and bolts are back', !(t.u.sen > 0) && fired(t).at(-1).mode === 'bolt'); }
+{ const t = mk({ at: [[480, 0]] }); t.w.set('CHAMPS.servo.kit.rLen', 400); t.s({ k: 'r' }); t.go(.05); t.s({ k: 'attack', id: t.d.id }); t.go(1); ok('it always gets to the target, however short it is set', t.u.log && t.u.log[0].mode === 'laser' && fired(t)[0].n >= 480); t.w.set('CHAMPS.servo.kit.rLen', null); }
+{ const t = mk({ at: [[300, 0]] }); t.s({ k: 'r' }); t.go(.05); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.5); const a = !!tarOf(t); t.s({ k: 'e', x: X + 300, y: Y, a: 0, s: 1 }); t.go(.5); ok('W and E work during R, and R goes on', a && t.of('servoehit').length === 1 && t.u.sen > 4.8); const v = mk({ at: [[300, 0]] }); v.s({ k: 'w', x: X + 300, y: Y }); v.go(.2); v.s({ k: 'r' }); v.go(TICK * 2); ok('R can start in the middle of W', v.u.sen > 5.9 && !!v.u.beam); }
 { const t = mk(); t.s({ k: 'attack', id: t.d.id }); while (!fired(t).length) t.go(TICK); t.s({ k: 'stop' }); t.s({ k: 'r' }); t.go(.5);
   ok('a bolt fired before R stays a bolt and lands as one', t.u.log[0] && t.u.log[0].mode === 'bolt' && t.of('servoland').length === 1, t.u.log[0] && t.u.log[0].mode); }
 
@@ -94,7 +95,7 @@ const tar = t => t.w.zones.find(z => z.k === 'servotar' && !z.done), KW = global
   const b = mk({ at: [[200, 0], [600, 0]] }); b.s({ k: 'w', x: X + 300, y: Y }); b.go(.28); b.u.stun = .3; b.go(.4); const z = tar(b); ok('a stun during the laser ends it there: what is melted stays, the rest is safe', z && z.len > 100 && z.len < 420 && numsOn(b, b.ds[0]).length === 1 && !numsOn(b, b.ds[1]).length && b.ds[0].slow > 0 && !(b.ds[1].slow > 0), z && Math.round(z.len)); }
 { const t = mk({ at: [[400, 100], [400, 175]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.3); t.go(TICK); const run = d => { d.order = { k: 'move', x: d.x, y: Y + 700 }; d.mode = 'walk'; }; ok('the edge: hit by the laser when it touches a body', numsOn(t, t.ds[0]).length === 1 && numsOn(t, t.ds[1]).length === (175 < 110 + t.ds[1].r ? 1 : 0)); run(t.ds[0]);
   t.ds[0].x = t.ds[0].px = X + 400; t.ds[0].y = t.ds[0].py = Y + 400; t.go(.27); ok('out of the tar the slow is gone a quarter second later', !(t.ds[0].slow > 0), t.ds[0].slow); t.ds[0].x = t.ds[0].px = X + 400; t.ds[0].y = t.ds[0].py = Y; t.go(.05); ok('walking into it slows, and does not hurt', t.ds[0].slow > 0 && numsOn(t, t.ds[0]).length === 1); }
-{ const t = mk({ at: [[300, 0]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.03); t.s({ k: 'q' }); t.s({ k: 'r' }); t.go(.1); ok('Q goes off during W, R waits for the arm', t.u.ovArm === 1 && !t.of('servor').length); t.go(.5); ok('and goes off right after', t.of('servor').length === 1); }
+{ const t = mk({ at: [[300, 0]] }); t.s({ k: 'w', x: X + 300, y: Y }); t.go(.03); t.s({ k: 'q' }); t.s({ k: 'r' }); t.go(.1); ok('Q and R go off during W', t.u.ovArm === 1 && t.of('servor').length === 1); }
 { let spot = null; const t = mk({ at: [[0, 900]] }), walk = t.w.nav.walkable, d = t.d; for (let x = -3000; x < 3000 && !spot; x += 40) for (let y = -2200; y < 2400 && !spot; y += 40) if ([0, 60, 120, 180, 240].every(q => walk(x, y + q)) && ![320, 360, 400].some(q => walk(x, y + q)) && [600, 630, 660].every(q => walk(x, y + q))) spot = { x, y };
   t.u.x = t.u.px = spot.x; t.u.y = t.u.py = spot.y; d.x = d.px = spot.x; d.y = d.py = spot.y + 630; d.post = { x: d.x, y: d.y }; t.go(TICK); t.s({ k: 'w', x: spot.x, y: spot.y + 300 }); t.go(.5); const z = tar(t); ok('W goes through walls: whole length, and hits whoever is behind them', z && z.len === 600 && numsOn(t, d).length === 1 && d.slow > 0, z && Math.round(z.len)); }
 { const T2 = M.TUNE, has = k => { const q = T2.get('CHAMPS.servo.kit.' + k); return q && [q.min, q.max]; }; ok('the sliders go as far as they should', JSON.stringify(['wLen', 'wWide', 'wWind', 'wSweep', 'wLast', 'wSlow'].map(has)) === '[[400,900],[120,350],[0.05,0.4],[0.1,0.6],[1,4],[10,60]]', JSON.stringify(['wLen', 'wWide', 'wWind'].map(has)));
