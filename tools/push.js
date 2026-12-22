@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..'), mode = process.argv[2] || '', hook = mo
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim(), tryGit = (...a) => { try { return git(...a); } catch { return null; } };
 const fileOf = b => `people/${b.replace(/[^\w.-]/g, '-')}/CLAUDE.md`, isNote = f => f.startsWith('people/'); // everyone's own file
 class Stop extends Error {} const stop = s => { throw new Stop(s); };
-const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bsk-[A-Za-z0-9_-]{24,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bdop_v1_[a-f0-9]{40,}/, /\bxox[abprs]-[A-Za-z0-9-]{20,}/], NAMES = /(^|\/)(\.env(\..*)?|id_(rsa|ed25519|ecdsa)|.*\.(pem|key|p12|pfx))$/i;
+const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bsk-[A-Za-z0-9_-]{24,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bdop_v1_[a-f0-9]{40,}/, /\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:[0-9a-f]{32}\b/ /* fal.ai */, /\bxox[abprs]-[A-Za-z0-9-]{20,}/], NAMES = /(^|\/)(\.env(\..*)?|id_(rsa|ed25519|ecdsa)|.*\.(pem|key|p12|pfx))$/i;
 const branchNow = () => tryGit('symbolic-ref', '--short', 'HEAD'), lines = s => (s || '').split('\n').filter(Boolean);
 
 function save(nudge) {

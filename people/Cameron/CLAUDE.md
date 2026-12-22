@@ -45,6 +45,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx` (`python3 sfx.py clobber` does Clobber's). The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
 - The raw files are on nobody's GitHub. To build him again, put `smokey.fbx` (the Tripo export), `Smoking.fbx`, `Shooting_Gun.fbx` and `Happy_Idle.fbx` in `people/Cameron/art/smokey/`.
 
+## Moves from words
+
+- `npm run move -- snorkel_e "A person jumps backward" --seconds 2 --guidance 7 --takes 3` makes takes with `fal-ai/hunyuan-motion` and saves them in `people/<branch>/art/moves/` (off GitHub), each with a `.json` of its words and seed. `--resume` collects takes that were paid for but not saved.
+- Every take costs money ($0.08 on 2026-12-22), so Claude says how many it wants and what that costs, and waits for a yes, before running it.
+- The key is `FAL_KEY` in `.env`, never in a file that goes to GitHub and never in the chat. The game and the server do not use it.
+- Putting a take on Snorkel: see `take.py` and `extra.py` below.
+
 ## Snorkel's files
 
 - `people/Cameron/snorkel/lowres.py` makes `public/assets/snorkel.glb` now. It takes Cameron's low poly model and rig (`people/Cameron/art/snorkel/lowres.fbx`, off GitHub), gives it the snorkel bones, and copies every move and both guns from `moves.glb` (her old high poly model, kept in the repo as the source of moves). `tune.json` → `lowres` says where the snorkel runs and which materials are the guns. Run `python3 lowres.py` in there. `--check` shows how far the two rigs differ.
@@ -85,6 +92,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: `npm run move` makes moves from words with HY-Motion on fal.ai (`tools/move.js`). Each person needs their own fal key in `.env`. The automatic push now also stops fal keys
 - 2026-12-22: Snorkel's E has its own move, from Cameron's text to motion clip: the recoil throws her back with her legs swept up in front, both hands on the pistol, and she lands in a crouch as the slide ends. Distance, damage and cooldown are the same
 - 2026-12-22: All smog on the map gets the vents' look: the see-through solid puffs over the soft cloud are on for the regular smog patches too, at the same .45 (Effects, Smog: Solid puffs in the smog; `puffB` in gfx.js)
 - 2026-12-22: Brought in main (Omie's pull requests 6 and 7): Servo, the faster drawing, shaders made ready before a match, the frames per second counter, the Workshop instead of the old lab (/lab now opens the Workshop; Ike is in its Models list), each champion's effects in their own file in public/fx, and the new test runner (npm test runs every file in test/). Everything on this branch is kept: the map editor and maker, saved maps, drawn maps and the Train map, vents, the city colors and gamut, Day and Night (N), the sky and the soft smog with vent puffs. In gfx.js the lit mode is gone on main, so the light on champions no longer changes with the time of day; mood, pools, sky and fog of war color still do. Tests fixed for drawn maps: the drawn example is rounded so the map check keeps it as it is, live.js keeps a map's own edits under its test edits and knows lanes always stay open on a drawn map, netcheck picks City, since a new room starts on Train
