@@ -73,6 +73,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-21: New jungle and New walls only (Map in the testing tools) make walls in any shape instead of rectangles: alleys cut at random angles. New setting Wall angles under Jungle (`free` in the map, 0 is the old square blocks, 100 lets an alley run up to 80 degrees off square). The buttons use 70% when it is at 0. The city map itself has no `free`, so it is unchanged
 - 2026-12-21: The map maker from before the city is back, as a page of the game at /maker (Workshop in the menu, or the link under Map in Settings). Morph the outline (square, diamond, hexagon, octagon, rectangle, oval, hourglass, your sketch), bases, lanes, towers, camps, walls, brush and river, drag camps, draw and erase terrain, measure walking time. Use in the game makes it the Edited map, even in a game tab that is already open, and a host can pick it for a room. It draws with the game's own mapgen.js, so what you see is what you play
 - 2026-12-21: Textured buildings from Cameron's pictures (store, cafe, mechanic, house) fill the city's blocks by themselves, block like walls, and can be placed and changed by hand in the Map tab under Buildings (size, width, length, height, turn). Wider walls repeat their middle
 - 2026-12-21: Ike's pipe points forward out of his fist, angled a little down, instead of hanging down along his leg (`point` of the pipe in people/Cameron/ike/tune.json)

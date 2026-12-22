@@ -410,7 +410,8 @@
   /* ---------- city blocks: corners 'city' keeps the outline, lanes, towers and camps, and lays the jungle out again as blocks between alleys.
      One side is cut in two by an alley, then each part again, until the blocks are small enough; the other side is its copy. An alley always runs
      through the middle of a camp first, so every camp has a way in from two sides. Camps become square. A river becomes a straight railway.
-     path = alley width, rock = block size, paths = how often a big block is cut, rough = how crooked the alleys are, density = how few blocks are left empty */
+     path = alley width, rock = block size, paths = how often a big block is cut, rough = how crooked the alleys are, density = how few blocks are left empty,
+     free = how far an alley may turn from square (0 makes rectangles, 100 lets it run up to 80 degrees off, so blocks come out as any shape) */
   function blocks(m, p) {
     const r = rng(p.seed + '/city'), far = 1e5, mir = p.symmetry === 'mirror', along = p.river === 'along', rail = p.river !== 'none', h = (rail ? p.riverWidth : p.path) / 2, box = (a, b, c, d) => [P(a, b), P(c, b), P(c, d), P(a, d)];
     const part = along ? box(-far, -far, mir ? 0 : far, -h) : box(-far, -far, -h, mir ? 0 : far), square = (c, k) => box(c.x - k, c.y - k, c.x + k, c.y + k), plazas = m.camps.map(c => square(c, c.r * .88));
@@ -419,7 +420,7 @@
     const go = (a, n) => {
       const xs = a.map(v => v.x), ys = a.map(v => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, l = y1 - y0, wide = w >= l, c = m.camps.filter(c => hit(a, c)).sort((u, v) => v.r - u.r)[0], most = Math.max(w, l);
       if (!c && (n > 9 || most < p.rock * (.85 + r() * .3) || (r() > p.paths / 100 && most < p.rock * 2))) { if (r() < .6 + p.density / 100 * .4) out.push(a); return; }
-      const at = .5 + (r() - .5) * .26, o = c ? P(c.x + (r() - .5) * c.r * .7, c.y + (r() - .5) * c.r * .7) : P(wide ? x0 + w * at : (x0 + x1) / 2, wide ? (y0 + y1) / 2 : y0 + l * at), t = (wide ? Math.PI / 2 : 0) + (r() - .5) * crook, size = p.path * (.9 + .35 * r()), strip = road(o, t, size);
+      const at = .5 + (r() - .5) * .26, o = c ? P(c.x + (r() - .5) * c.r * .7, c.y + (r() - .5) * c.r * .7) : P(wide ? x0 + w * at : (x0 + x1) / 2, wide ? (y0 + y1) / 2 : y0 + l * at), t = (wide ? Math.PI / 2 : 0) + (r() - .5) * (crook + (p.free || 0) / 100 * 2.8), size = p.path * (.9 + .35 * r()), strip = road(o, t, size);
       for (const q of bool('and', [a], [strip])) { const f = q.map(v => v.x * Math.cos(t) + v.y * Math.sin(t)), s = Math.max(...f) - Math.min(...f); if (s > 500) alleys.push({ c: P(q.reduce((z, v) => z + v.x, 0) / q.length, q.reduce((z, v) => z + v.y, 0) / q.length), t, w: size, s }); }
       for (const q of bool('not', [a], [strip])) if (areaOf([q]) > 9000) go(q, n + 1); };
     for (const a of pieces(bool('and', m.jungle, [part]))) go(a[0], 0);
