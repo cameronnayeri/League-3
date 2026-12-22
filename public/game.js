@@ -19,7 +19,7 @@ const save = () => { try { localStorage.mobaTwo = JSON.stringify(o); } catch {} 
 /* maps saved in the map editor: localStorage['moba-maps'] = [{ id, name, doc, at }], newest first. o.map is 'saved:' + id for one of them */
 const savedMaps = () => { try { const a = JSON.parse(localStorage['moba-maps'] || '[]'); return Array.isArray(a) ? a.filter(q => q && q.id && q.doc) : []; } catch { return []; } };
 const savedDoc = key => { const q = key && key.startsWith('saved:') && savedMaps().find(q => 'saved:' + q.id === key); return q ? Moba.cleanMap(q.doc) : null; };
-const mapList = () => [['city', 'City'], ...(MAPS.drawn ? [['drawn', 'Drawn example']] : []), ...(o.custom ? [['mine', 'Edited map']] : []), ...savedMaps().map(q => ['saved:' + q.id, q.name || 'Saved map'])];
+const mapList = () => [['city', 'City'], ...(MAPS.drawn ? [['drawn', 'Drawn example']] : []), ...(MAPS.train ? [['train', 'Train map']] : []), ...(o.custom ? [['mine', 'Edited map']] : []), ...savedMaps().map(q => ['saved:' + q.id, q.name || 'Saved map'])];
 addEventListener('storage', e => { if (e.key === 'moba-maps' && mode === 'menu') return build(); if (e.key !== 'mobaTwo') return; try { const d = JSON.parse(e.newValue || 'null'), m = d && d.custom && Moba.cleanMap(d.custom.draw ? d.custom : { ...MAPS.city, ...d.custom }); if (!m || JSON.stringify(m) === JSON.stringify(o.custom)) return; o.custom = m; o.map = 'mine'; if (mode === 'menu') build(); } catch {} }); // a map sent from the map maker or the map editor in another tab (a drawn map is taken as it is)
 Snd.vol = o.vol;
 

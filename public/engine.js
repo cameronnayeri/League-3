@@ -77,7 +77,7 @@ function handmade(d, o) { o.edits = (Array.isArray(d.edits) ? d.edits : []).slic
 const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp'], DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp'], DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
 function cleanDrawn(d) {
   const num = (v, a, b, def) => Number.isFinite(v) ? clamp(v, a, b) : def, r1 = v => Math.round(v * 10) / 10;
-  const o = { draw: 1, symmetry: d.symmetry === 'rotate' ? 'rotate' : 'mirror', turn: Math.round(num(d.turn, 0, 90, 45)), lane: Math.round(num(d.lane, 300, 1500, 750)), midLane: Math.round(num(d.midLane, 300, 1500, 650)), seed: fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1, gap: 0, grab: -1, pins: [], shapes: [] };
+  const o = { draw: 1, symmetry: ['rotate', 'sides'].includes(d.symmetry) ? d.symmetry : 'mirror', turn: Math.round(num(d.turn, 0, 90, 45)), lane: Math.round(num(d.lane, 300, 1500, 750)), midLane: Math.round(num(d.midLane, 300, 1500, 650)), seed: fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1, gap: 0, grab: -1, pins: [], shapes: [] };
   const seen = new Set(); let anchors = 0, flat = 0, n = 0;
   for (const s of (Array.isArray(d.shapes) ? d.shapes : []).slice(0, 600)) {
     if (!s || typeof s !== 'object' || !DRAW_K.includes(s.k) || !Array.isArray(s.pts)) continue;

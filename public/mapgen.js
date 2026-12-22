@@ -551,7 +551,7 @@
   /* ---------- drawn maps: a doc with draw: 1 holds shapes drawn by hand in the editor (/editor). See drawMap.
      Every shape: { id, k, pts: [[x, y, ix, iy, ox, oy]...], closed, w, one, team, type, r }, the handles relative to their anchor.
      drawPath and drawCopies are shared with the editor, so its preview and the game always agree. ---------- */
-  const DRAW_SYM = s => s === 'rotate' ? [[1, 1], [-1, -1]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  const DRAW_SYM = s => s === 'rotate' ? [[1, 1], [-1, -1]] : s === 'sides' ? [[1, 1], [-1, 1]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]];
   const DOT = { nexus: 1, tower: 1, inhib: 1, camp: 1 }, PAINT = { path: 1, plaza: 1, river: 1, brush: 1, block: 1 }, SHUT = { ground: 1, base: 1, plaza: 1, block: 1 }, CAMP_R = { boss: 430, buff: 290, small: 230 };
   /* a shape's anchors as points, curves cut into pieces of about 40 units */
   function drawPath(s) {

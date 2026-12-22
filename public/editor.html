@@ -7,7 +7,7 @@
 body{background:var(--soft)}
 #ed{display:grid;grid-template-columns:44px minmax(0,1fr) 292px;grid-template-rows:48px 40px minmax(0,1fr) 26px;height:100%}
 #ed-head{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bg);border-bottom:4px solid var(--tool);white-space:nowrap;overflow:hidden}
-#ed-head h1{font-size:18px;font-weight:800;margin:0 8px 0 8px}
+#ed-head h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 8px}
 #ed-head .btn{flex:none}
 .ed-lbl{color:var(--mut);font-size:13px;margin:0 4px 0 10px;white-space:nowrap}
 .ed-sp{flex:1}
@@ -51,9 +51,10 @@ body{background:var(--soft)}
     <a class="btn" href="/">Back to the game</a>
     <h1>Map editor</h1>
     <span class="ed-lbl">Start from</span>
-    <button class="btn" id="ed-example" title="The example drawn map">Example map</button>
-    <button class="btn" id="ed-blank">Blank outline</button>
-    <button class="btn" id="ed-trace" title="Turn the City map into shapes you can reshape">Trace the current map</button>
+    <button class="btn" id="ed-example" title="The example drawn map">Example</button>
+    <button class="btn" id="ed-train" title="Two lanes with the railway across, from the sketch">Train map</button>
+    <button class="btn" id="ed-blank">Blank</button>
+    <button class="btn" id="ed-trace" title="Turn the City map into shapes you can reshape">City</button>
     <span class="ed-div"></span>
     <button class="btn" id="ed-undo" title="Undo (Ctrl Z)">Undo</button>
     <button class="btn" id="ed-redo" title="Redo (Ctrl Shift Z)">Redo</button>
@@ -93,7 +94,7 @@ body{background:var(--soft)}
 'use strict';
 const $ = id => document.getElementById(id);
 const cv = $('ed-cv'), cx = cv.getContext('2d'), hx = document.createElement('canvas').getContext('2d');
-const SYM = { mirror: [[1, 1], [-1, 1], [1, -1], [-1, -1]], rotate: [[1, 1], [-1, -1]] };
+const SYM = { mirror: [[1, 1], [-1, 1], [1, -1], [-1, -1]], rotate: [[1, 1], [-1, -1]], sides: [[1, 1], [-1, 1]] };
 const SPEED = 340, KAPPA = 0.5523, STORE = 'moba-editor', VIEWSTORE = 'moba-editor-view';
 /* each kind has a map color, only there to tell kinds apart */
 const KINDS = {
@@ -844,7 +845,7 @@ function layerMarks() { for (const r of $('ed-layers').children) if (r.dataset.i
 }
 function mapPanel() {
   const box = $('ed-map'); box.replaceChildren(
-    seg('Symmetry', [['mirror', 'Mirror'], ['rotate', 'Rotate']], doc.symmetry, v => { mark(); doc.symmetry = v; changed(true); mapPanel(); }),
+    seg('Symmetry', [['mirror', 'Mirror'], ['sides', 'Two sides'], ['rotate', 'Rotate']], doc.symmetry, v => { mark(); doc.symmetry = v; changed(true); mapPanel(); }),
     range('Turn', doc.turn, 0, 90, 1, (v, first) => { if (first) mark(); const [a, b] = s2w(W / 2, H / 2); doc.turn = v; turnAgain(); const [X, Y] = toT(a, b); V.ox = W / 2 - X * V.z; V.oy = H / 2 - Y * V.z; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }, v => v + ' deg'),
     range('Lane width', doc.lane, 300, 1400, 10, (v, first) => { if (first) mark(); doc.lane = v; for (const s of doc.shapes) if (s.k === 'lane') touch(s); redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }),
     range('Mid lane', doc.midLane, 300, 1400, 10, (v, first) => { if (first) mark(); doc.midLane = v; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }),
@@ -911,6 +912,7 @@ function trace(src) {
 }
 function start(d, what, as) { cur = as || { id: null, name: '' }; $('ed-name').value = cur.name; libList(); if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; changed(true); mapPanel(); fit(); say(what); }
 $('ed-example').onclick = () => { if (!window.MAPS || !MAPS.drawn) return say('The example drawn map is not in maps.js yet.'); start(copy(MAPS.drawn), 'Started from the example map.'); };
+$('ed-train').onclick = () => start(copy(MAPS.train), 'Started from the train map. Change one side and the other follows.');
 $('ed-blank').onclick = () => start(blank(), 'Started from a blank outline. Draw lanes, bases, towers and streets on it.');
 $('ed-trace').onclick = () => { if (!window.makeMap || !window.MAPS) return say('The map generator did not load.'); try { start(trace(MAPS.city), 'Traced the City map into shapes. Each pair through the symmetry is one shape now.'); } catch (e) { say('Could not trace the map: ' + e.message); } };
 
