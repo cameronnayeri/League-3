@@ -1,6 +1,6 @@
 'use strict';
 /* The street breaking under a heavy blow, made in code. It is built the way Cameron's reference drawing is:
-     1. guide lines   rays from where the blow lands, tied together by rough rings, like a web
+     1. guide lines   rays from where the blow lands, tied together by rough rings, like a web. With no rays round the blow it is a thin cone running forward
      2. main shape    the lines swell into jagged black cracks: thick where they meet, thin between, with forks, spurs and loose splinters
      3. color         the middle glows and cools from the tips inward, and bright arcs whirl round it
    In the game that is also the order you see it in. web() makes the shape once per blow, the shader does all the moving, and all the cracks in the match are one draw call and all the arcs another.
@@ -35,27 +35,27 @@ function web(o) {
       return [[p[0], p[1]], nx * le, ny * le, -nx * ri, -ny * ri, p[2]]; })); };
 
   /* 1. the rays. Those toward the front stretch out to the reach, the rest only as far as the web */
-  const n = Math.max(3, Math.round(S.rays)), front = Math.max(1, Math.round(S.front)), rays = [], rings = [.2, .42, .68, 1];
-  for (let i = 0; i < front; i++) rays.push({ a: (front === 1 ? 0 : i / (front - 1) * 2 - 1) * o.spread + rand(-.03, .03), l: o.reach * (Math.abs(i - (front - 1) / 2) < 1 ? 1 : rand(.62, .9)), far: 1 });
+  const n = Math.round(S.rays), front = Math.max(1, Math.round(S.front)), rays = [], rings = [.2, .42, .68, 1];
+  for (let i = 0; i < front; i++) rays.push({ a: (front === 1 ? 0 : i / (front - 1) * 2 - 1) * o.spread + rand(-.12, .12) * o.spread, l: o.reach * (Math.abs(i - (front - 1) / 2) < 1 ? 1 : rand(.62, .9)), far: 1 });
   const gap = (TAU - 2 * o.spread) / (n + 1); for (let i = 1; i <= n; i++) rays.push({ a: o.spread + gap * (i + rand(-.28, .28)), l: o.size * rand(.8, 1.25), far: 0 });
   for (const r of rays) { const dir = face + r.a, fr = r.far ? [.1, .24, .42, .68, 1] : [...rings.slice(0, 3), 1];
-    let bend = 0; r.at = fr.map(f => { bend += rand(-1, 1) * (r.far ? .035 : .1); const a = dir + bend * f, l = r.l * f; return [o.x + Math.cos(a) * l, o.y + Math.sin(a) * l, l]; });
+    let bend = 0; r.at = fr.map(f => { bend += rand(-1, 1) * (r.far ? .15 * o.spread : .1); const a = dir + bend * f, l = r.l * f; return [o.x + Math.cos(a) * l, o.y + Math.sin(a) * l, l]; });
     const thick = S.middle * (r.far ? 1.15 : rand(.55, 1)), nodes = fr;
     crack([[o.x, o.y, 0], ...r.at], u => { const near = Math.min(...nodes.map(f => Math.abs(f - u))); return thick * (1 - u) ** 1.25 * (.62 + .5 * Math.max(0, 1 - near / .07)) + (u < .97 ? 1.6 : 0); });   // thicker where a ring meets it
     /* it ends in a fork, and little spurs stick out where the rings meet it */
     const end = r.at[r.at.length - 1], mid = r.at[r.at.length - 2];
-    for (const s of [-1, 1]) if (Math.random() < .7) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * (1 - u)); }
-    for (const p of r.at.slice(1)) if (Math.random() < S.spurs) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => 5.5 * (1 - u) ** 1.4); } }
+    for (const s of [-1, 1]) if (Math.random() < .7) { const a = dir + s * rand(.3, .75) * (r.far ? .55 : 1), l = r.l * rand(.12, .24) * (r.far ? .45 : 1); crack([[mid[0] + (end[0] - mid[0]) * .55, mid[1] + (end[1] - mid[1]) * .55, mid[2] + (end[2] - mid[2]) * .55], [end[0] + Math.cos(a) * l * .2, end[1] + Math.sin(a) * l * .2, end[2]]].map((p, i) => i ? [p[0] - Math.sin(dir) * s * l * .6, p[1] + Math.cos(dir) * s * l * .6, p[2]] : p), u => 4.4 * (1 - u)); }
+    for (const p of r.at.slice(1)) if (Math.random() < S.spurs) { const a = dir + (Math.random() < .5 ? -1 : 1) * rand(.5, 1.3) * (r.far ? .6 : 1), l = rand(10, 26); crack([p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, p[2] + l]], u => 5.5 * (1 - u) ** 1.4); } }
   /* the rings: from ray to ray, each grows from both ends and closes in the middle. Farther out more of them are missing */
   rays.sort((a, b) => a.a - b.a);
-  for (let i = 0; i < rays.length; i++) { const r = rays[i], q = rays[(i + 1) % rays.length], m = Math.min(r.at.length, q.at.length);
+  for (let i = 0; i < rays.length - (n ? 0 : 1); i++) { const r = rays[i], q = rays[(i + 1) % rays.length], m = Math.min(r.at.length, q.at.length);
     for (let j = 0; j < m; j++) { const a = r.at[r.at.length - m + j], b = q.at[q.at.length - m + j], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (Math.random() < [.04, .06, .16, .4, .6][j] * S.gaps || l > o.size * 1.9) continue;
       const k = rand(.35, .65), pull = rand(-.05, .09), c = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; c[0] += (c[0] - o.x) * pull; c[1] += (c[1] - o.y) * pull;
       const thick = 7.5 - j * 1.1, form = u => 1.1 + thick * Math.abs(2 * u - 1) ** 2.2;
       if (j > 1 && Math.random() < .22) { crack([a, [...c, a[2] + l * k]], u => .4 + thick * (1 - u) ** 2); continue; }   // one that never closed
       crack([a, [...c, (a[2] + b[2]) / 2 + l / 2], b], form); } }
   /* loose splinters round the outside */
-  for (let i = 0; i < S.splinters; i++) { const fwd = Math.random() < .45, a = face + (fwd ? rand(-1.5, 1.5) * o.spread : rand(-Math.PI, Math.PI)), d = fwd ? rand(.4, .98) * o.reach : o.size * rand(.75, 1.3), l = rand(7, 20), b = a + rand(-.8, .8), x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; crack([[x, y, d], [x + Math.cos(b) * l, y + Math.sin(b) * l, d + l]], u => 5 * Math.sin(Math.PI * Math.min(1, u * 1.3 + .05)) * (u < .75 ? 1 : .4)); }
+  for (let i = 0; i < S.splinters; i++) { const fwd = !n || Math.random() < .45, a = face + (fwd ? rand(-1.25, 1.25) * o.spread : rand(-Math.PI, Math.PI)), d = fwd ? rand(.4, .98) * o.reach : o.size * rand(.75, 1.3), l = rand(7, 20), b = a + rand(-.8, .8), x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; crack([[x, y, d], [x + Math.cos(b) * l, y + Math.sin(b) * l, d + l]], u => 5 * Math.sin(Math.PI * Math.min(1, u * 1.3 + .05)) * (u < .75 ? 1 : .4)); }
 
   /* 2. lay it down, what is under everything first: the pool of light, the light edge of the broken street, the glow along the cracks, the cracks */
   { const r = o.size * S.pool, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) corner([o.x, o.y], q[i][0] * r, q[i][1] * r, 0, POOL, q[i][0], q[i][1]); }
@@ -72,6 +72,12 @@ function web(o) {
     strip(row, ARC);
     /* flecks torn off it */
     for (let k = 0; k < 3; k++) { const u = rand(.1, .95), a = a0 + turn * (sweep * u + rand(-.06, .06)), rr = r + rand(-.5, .55) * fat * 1.6, c = Math.cos(a), s = Math.sin(a), l = rand(3, 8), w = rand(1.2, 3); const p = d => [o.x + c * rr - s * turn * d, o.y + s * rr + c * turn * d, z0 + (z1 - z0) * u]; strip([[p(-l), 0, 0, 0, 0, turn * .8, u], [p(0), c * w, s * w, -c * w, -s * w, turn * .8, u], [p(l), 0, 0, 0, 0, turn * .8, u]], ARC); } }
+  /* or darts: torn yellow flames lying along the cone, sharp in front and ragged behind, shot forward out of the blow. They do not turn, so the shader only pushes them out */
+  const darts = Math.round(S.darts);
+  for (let i = 0; i < darts; i++) { const a = face + (darts === 1 ? 0 : i / (darts - 1) * 2 - 1) * o.spread * 1.15 + rand(-.03, .03), c = Math.cos(a), t = Math.sin(a), from = o.reach * rand(.04, .3), l = o.reach * rand(.38, .6), fat = S.dartWide * rand(.7, 1.15), side = Math.random() < .5 ? 1 : -1, N = 20, z = rand(12, 30);
+    const row = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, w = fat * Math.sin(Math.PI * Math.min(1, u ** 1.25)) ** 1.3, barb = u < .7 ? [0, .3, 1.1, 0, 0, .5][j % 6] : 0, d = from + l * u, le = w * (.5 + (side > 0 ? barb : 0)), ri = w * (.5 + (side < 0 ? barb : 0)); return [[o.x + c * d, o.y + t * d, z], -t * le, c * le, t * ri, -c * ri, 0, u]; });
+    strip(row.map(([p, lx, ly, rx, ry, k, u]) => { const g = fat * 1.7 * Math.sin(Math.PI * u); return [p, -t * g, c * g, t * g, -c * g, k, u]; }), SHINE);
+    strip(row, ARC); }
   return { street: new Float32Array(out.slice(0, street)), air: new Float32Array(out.slice(street)) }; }
 
 /* ---------- the drawing. a: distance from the blow, kind, side, seed. b: the blow's place, when, web size ---------- */
