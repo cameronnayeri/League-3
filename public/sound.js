@@ -142,9 +142,9 @@ const Snd = (() => {
     sh: [['snorkel/sh1', 'snorkel/sh2', 'snorkel/sh3'], .44, .06, 1], // and it lands
     sbig: [['snorkel/sbig'], .48, .08, 1], // the big attack on a netted champion
     sbighit: [['snorkel/sbighit'], .55, .08, 1],
-    spump: [['snorkel/spump1', 'snorkel/spump2'], .66, .04, 1], // Q and R pressed
-    sq: [['snorkel/sq'], .74, .06, 1],
-    sq2: [['snorkel/sq'], .74, .06, 1.12], // the second shot, a bit higher
+    spump: [['snorkel/spump1', 'snorkel/spump2'], .62, .04, 1], // Q and R pressed
+    sq: [['snorkel/sq'], .7, .06, 1],
+    sq2: [['snorkel/sq'], .7, .06, 1.12], // the second shot, a bit higher
     smark: [['snorkel/smark'], .42, .08, 1], // the first Q marks a champion
     spop: [['snorkel/spop'], .62, .12, 1], // the second pops the mark
     slost: [['snorkel/slost'], .13, .08, 1], // a mark or a net ran out
