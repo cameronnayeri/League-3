@@ -5,24 +5,27 @@
    every picture: oil.draw([{ x, y, r, gone }, ...])          // every spot there is. gone: 0 there, 1 sunk back into the street
 
    Everything is worked out from the place on the map, not from the pool, so a pool keeps its outline while it grows, joins another one or burns. */
-const MOST = 512, FLOW = 40; // spots at once, how close two of them have to be to share a pool
+import { MANY } from './glsl.js';
+
+const many = MANY.draw, { ask, three, look: lookUp } = many, MOST = 512, FLOW = 40; // spots at once, how close two of them have to be to share a pool
 
 /* the outline: below 0 inside. Like in tar.js for three spots at once, X and Y are places on the map. It also leaves behind how big the spots here are, how far gone, and the distance to the true edge */
 const SHAPE = `uniform sampler2D oilAt; float oilR, oilEdge;
 vec3 shape(vec3 X, vec3 Y) { vec3 d = vec3(1e4), sum = vec3(0.0001), r = vec3(0.0); float g = 0.0; oilEdge = 1e4; int from = int(p_from + 0.5), many = int(p_many + 0.5);
-  for (int i = 0; i < 3 * uOne; i++) { vec2 q = vec2(X[i], Y[i]); ask[3 + i] = vec3(q / 104.0, strip.seed + 2.0); ask[6 + i] = vec3(q / 58.0, strip.seed + 6.0); ask[9 + i] = vec3(q / 150.0, strip.seed + 7.0); ask[12 + i] = vec3(q / 36.0, strip.seed + 20.0); }
-  for (int i = 0; i < 15 * uOne; i++) N[i] = noise(ask[i].xy, ask[i].z);
+  vec2 a = vec2(X.x, Y.x), b = vec2(X.y, Y.y), c = vec2(X.z, Y.z); ${ask(3, 'a / 104.0', 'strip.seed + 2.0')} ${ask(4, 'b / 104.0', 'strip.seed + 2.0')} ${ask(5, 'c / 104.0', 'strip.seed + 2.0')} ${ask(6, 'a / 58.0', 'strip.seed + 6.0')} ${ask(7, 'b / 58.0', 'strip.seed + 6.0')} ${ask(8, 'c / 58.0', 'strip.seed + 6.0')}
+  ${ask(9, 'a / 150.0', 'strip.seed + 7.0')} ${ask(10, 'b / 150.0', 'strip.seed + 7.0')} ${ask(11, 'c / 150.0', 'strip.seed + 7.0')} ${ask(12, 'a / 36.0', 'strip.seed + 20.0')} ${ask(13, 'b / 36.0', 'strip.seed + 20.0')} ${ask(14, 'c / 36.0', 'strip.seed + 20.0')}
+  ${lookUp(0, 15)}
   for (int i = 0; i < many; i++) { vec4 c = texelFetch(oilAt, ivec2(from + i, 0), 0); vec3 x = X - c.x, y = Y - c.y, own = sqrt(x * x + y * y) - c.z; bvec3 out3 = greaterThan(own, vec3(70.0));
     d = mix(melt(d, own + min(10.0, c.z * 0.12), clamp(c.z * 0.7, 3.0, 30.0)), d, out3); vec3 w = mix(exp(-max(own, -90.0) / 14.0), vec3(0.0), out3); sum += w; if (!out3.z) oilEdge = min(oilEdge, own.z); r += c.z * w; g += c.w * w.z; }
   r /= sum; oilR = r.z; gone = g / sum.z; vec3 k = clamp(r / 70.0, 0.0, 1.0);
-  d += k * (t_big * 0.5 * smoothstep(0.15, 0.85, vec3(N[3], N[4], N[5])) + t_mid * 0.7 * (vec3(N[6], N[7], N[8]) * 2.0 - 1.0) * smoothstep(0.42, 0.7, vec3(N[9], N[10], N[11]))); // bays and waves
-  return d - k * t_tongue * 0.4 * smoothstep(0.5, 0.85, vec3(N[12], N[13], N[14])) * smoothstep(-24.0, -4.0, d); } // and tongues, back out to the true edge
+  d += k * (t_big * 0.5 * smoothstep(0.15, 0.85, ${three(3)}) + t_mid * 0.7 * (${three(6)} * 2.0 - 1.0) * smoothstep(0.42, 0.7, ${three(9)})); // bays and waves
+  return d - k * t_tongue * 0.4 * smoothstep(0.5, 0.85, ${three(12)}) * smoothstep(-24.0, -4.0, d); } // and tongues, back out to the true edge
 float lipAt(vec2 p, float n) { return max(2.0, min(oilR * 0.5, t_rim * mix(0.45, 1.5, n))); } // never so wide that two lips meet
 `;
 
 /* swaps one piece of tar.js, from one bit of text up to another. If that text is gone, say so instead of drawing something odd */
 function swap(s, from, to, by) { const a = s.indexOf(from), b = a < 0 ? -1 : s.indexOf(to, a); if (b < 0) throw new Error(`oil.js: tar.js has changed, "${a < 0 ? from : to}" is not in it any more`); return s.slice(0, a) + by + s.slice(b); }
-export function recipe(Tar) { let o = null; Tar.make({ surface: q => (o = q, {}) }); // what tar.js would hand to ground.js
+export function recipe(Tar) { let o = null; Tar.make({ surface: q => (o = q, {}) }, many); // what tar.js would hand to ground.js
   const head = swap(o.head, '/* how far the pool reaches', '/* how thick it is', SHAPE);
   let look = swap(o.surface, 'float px = ', 'max(length(dFdx(uv))', 'p = at; float px = '); look = swap(look, 'float box = ', 's.alpha = max(', 'float wet = (1.0 - smoothstep(-13.0, 5.0, oilEdge + 7.0 * worn)) * t_stain * (1.0 - gone);\n  ');
   look = swap(look, 'haze = dot(', '; vec3 sky', 'haze = min(dot(skyColor(), vec3(0.3, 0.5, 0.2)), 0.13)'); // tar.js was made for dusk. A bright day sky would turn the black milky
