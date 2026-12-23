@@ -1,4 +1,4 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning orb]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning splash orb angle]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    gen: made by its generator, with the kit of the particle studio (kit.js) in place of fld.js. ways: only these, for what looks the same whichever way it is cast. loop: the drawings that go round while it stays, first and last
@@ -6,7 +6,15 @@
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
-const FX = { dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] }, dash: { small: 9, big: 12, far: 0, in: 'dust' }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 }, orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } } }, PX = 1.2, FLAT = .829;
+const FX = {
+  dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] },
+  dash: { small: 9, big: 12, far: 0, in: 'dust' },
+  shot: { small: 9, big: 25, far: 500 },
+  lightning: { small: 9, big: 18, far: 420 },
+  angle: { small: 10, big: 14, far: 0 },
+  splash: { small: 13, big: 26, far: 420 },
+  orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } }
+}, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here((FX[n].in || n) + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
 function sheet(name, big, n, way, px, flat, far) {
@@ -26,5 +34,5 @@ function sheet(name, big, n, way, px, flat, far) {
   const work = async () => { const pages = {}, open = async (gen, files) => { const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); for (const f of files || new Set([gen ? 'kit' : 'fld', ...names.filter(n => !!FX[n].gen === gen).map(n => FX[n].in || n)])) await p.addScriptTag({ path: here(f + '.js') }); return p; }; for (let j; (j = jobs.shift());) { const [k, s, w] = j, near = w < 2 && FX[k].near /* other files for the ways toward the camera */, p = near ? pages[k] ||= await open(true, near) : pages[!!FX[k].gen] ||= await open(!!FX[k].gen), r = await p.evaluate(`(${sheet})(${JSON.stringify(k)}, ${s === 'big'}, ${FX[k][s]}, ${w}, ${PX}, ${FLAT}, ${FX[k].far})`), name = `drawn-${k}-${s}-${w}`, save = (n, u) => fs.writeFileSync(path.join(out, 'assets', 'fx', n + '.png'), Buffer.from(u.split(',')[1], 'base64')) || made.push(path.join(out, 'assets', 'fx', n + '.png')); save(name, r.png); if (r.glow) save(name + '-glow', r.glow); old[`${k}-${s}-${w}`] = { at: r.at, n: r.n, ...(r.glow ? { glow: r.wide } : {}), ...(FX[k].loop ? { loop: FX[k].loop[s] } : {}) }; console.log(name, r.at.join(' '), Math.round(r.png.length * .75 / 1024) + ' KB'); } };
   await Promise.all(Array.from({ length: 4 }, work)); await b.close();
   require('child_process').execFileSync('python3', [here('small.py'), ...made]);
-  fs.writeFileSync(sheets, `/* made by people/Cameron/drawn/bake.js, do not edit. at: columns, rows, left, right, bottom, top in units */\nwindow.DRAWN = ${JSON.stringify(Object.fromEntries(Object.entries(old).sort(([a], [b]) => a < b ? -1 : 1)))};\n`);
+  fs.writeFileSync(sheets, `/* made by people/Cameron/drawn/bake.js, do not edit. at: columns, rows, left, right, bottom, top in units */\nwindow.DRAWN = {\n${Object.entries(old).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n};\n`);
 })();
