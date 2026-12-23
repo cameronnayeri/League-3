@@ -27,7 +27,9 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Looks for the whole game
 
-- `public/looks.js`: the finished picture goes through one more shader. A test, Cameron has not picked one yet. `LOOKS` holds them, `ids`, `glow` and `brush` say what each needs. Without a look picked it costs nothing. Whoever has an ink line (`who()`) is changed less than the street, so champions stay easy to read. The choice is `o.shade`, K goes to the next.
+- `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. From the depth of the picture it also makes real shadows from the sun and dark corners.
+- Cameron picked Cartoon from the first six (2026-12-23), the other five are gone. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
+- Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
 
 ## Chat
 
@@ -164,6 +166,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Looks again, done properly. Cartoon stays, the other five are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
 - 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
 - 2026-12-23: Snorkel's E hits where it shows. It used to catch people after the net had faded. Now it stops catching once the net is half faded: range 610 (was 750), and it looks the same as before. It catches as wide and as flat as the net is drawn, so nobody is caught before it touches them. Her big attack on a netted champion follows by itself: range about 1040 (was 1214)
