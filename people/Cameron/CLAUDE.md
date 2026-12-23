@@ -118,7 +118,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Fear, for any champion: `fear(t, by, seconds, pace, x, y)` in a kit. They run from the spot x, y at that share of their speed. It is kept in `t.charm` with `fear` set, so whatever stops for a charm stops for a fear. A stun or root on top keeps them in place. Bosses and buildings are immune. Drawn by `scared()` and `feet()` in `game.js`. The page of a feared player moves them too (`frP`, `frX`, `frY` in `net.js`).
 - His ability effects, called from `public/fx/roamer.js`, with a guide at the top of each file: `public/fx/cats.js` (Q, `catSwarm`), `quake.js` (W, `quake`, and `quakeEdge(angle)` for the shape it covers), `ticket.js` (E, `ticketThrow`, `ticketLies`, `ticketGo`, `ticketCome`, `ticketGone`) and `chains.js` (R, `chainsOn`, `chainsHold`, `chainsOff`). They are in the effects library under Roamer.
 - `coat.py` puts the coat on him, with bones `tail0_0` to `tail8_2` in the skirt. `public/tails.js` swings them and lets the legs push them, any model with such bones gets it. The feel is in `FEEL` at the top.
-- `case.py` puts the suitcase in his left fist and bends that arm in every clip. A new clip needs `case.hold(rig, act, T['case'])`. The bone `lid` opens the suitcase, for his Q.
+- `case.py` puts the suitcase in his left fist and bends that arm in every clip. A new clip needs `case.hold(rig, act, T['case'])`. The bone `lid` opens the suitcase, see the next line.
+- His suitcase opens: `public/lid.js` turns the bones `lid`, `case`, `handL`, `foreL` and `armL` after the animation, so it works with every clip (how far and how he holds it is in `FEEL` at the top). `openCase(u, { wait, hold })` and `burstCase(u, hold)` in `public/fx/roamer.js` say when, for any ability. Now only Q: a crack while he winds up, wide open just before the cats come out, then shut. A stun shuts it. The cats and the magic start from the middle of the opening.
 
 ## Buildings
 
@@ -135,6 +136,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - 2026-12-23: Each chain of Roamer's R that breaks before the big shatter makes its own small snap, each a little higher than the last
 - 2026-12-23: Roamer's Q and W wind up for 0.4 s instead of 0.6
+- 2026-12-23: Roamer's suitcase opens on Q. He turns it to face his target, it opens a crack while he winds up, bursts wide open as the cats jump out of it, then claps shut. A stun shuts it early. The magic round it is a bit smaller, so the suitcase stays visible
 - 2026-12-23: Roamer's Q, W, E and R have their own sounds, mixed by Cameron on the sound board: a room full of cats, a street that breaks, a ghostly ticket, and chains that tighten and then shatter
 - 2026-12-23: Roamer has a new walk and idle with the suitcase in his hand, and he stomps for his W: his foot lands as the shockwave goes off. The walk plays at the pace it was recorded
 - 2026-12-23: Roamer's wind up event (`roamcall`) says which ability it is for (`key`, q or w), ready for a suitcase that opens on Q. Nothing looks different yet

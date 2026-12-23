@@ -1330,6 +1330,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         from: s.from,
         k: s.k
       },
+      open: env.caseOf(u), // how far his suitcase is open, see fx/roamer.js
       ink: INK,
       tips
     });

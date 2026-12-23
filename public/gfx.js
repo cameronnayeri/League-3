@@ -10,6 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
+import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -1576,6 +1577,7 @@ function create(cv) {
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
+    if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
         mesh: inst.meshes.find(q => q.morphTargetDictionary),
@@ -2081,6 +2083,7 @@ function create(cv) {
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
       if (inst.cloth.length && !it.flip) cloth(inst, it);
+      if (inst.lid && !it.flip) inst.lid.update(it.open);
       if (inst.fro && !it.flip) {
         inst.obj.updateMatrixWorld(true);
         inst.fro.update(
@@ -2093,7 +2096,11 @@ function create(cv) {
       if (it.tips) {
         let fresh = !!inst.fro; // the bones are where this picture has them. Working that out once is enough
         for (const k in it.tips) {
-          const b = inst.by[k + 'tip'] || (k === 'case' && inst.by.case); // case: Roamer's suitcase
+          if (k === 'case' && inst.lid) {
+            it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
+            continue;
+          }
+          const b = inst.by[k + 'tip'];
           if (!b) continue;
           if (!fresh) {
             inst.obj.updateMatrixWorld(true);
