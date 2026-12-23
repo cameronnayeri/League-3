@@ -56,6 +56,10 @@ let o = {
   hold: true,
   fps: true,
   shade: '',
+  song: 'citypop', // the music (music.js): which track, playing or not, how loud, and if it stays on that one
+  songOn: true,
+  songVol: 35,
+  songStay: false,
   follow: false,
   tune: {}
 };
@@ -416,6 +420,7 @@ function ask(m) {
 /* the camera goes to you once and then stays free, or keeps following if you chose that with Y. It stays on you for a
    moment, because online the new spot can come just after the news */
 let show = null; // the effects page, show.js
+let tunes = null; // the music, music.js
 
 let seekT = 0;
 
@@ -1471,7 +1476,7 @@ addEventListener(
     if (held()) {
       const q = document
         .elementsFromPoint(mouse.x, mouse.y)
-        .find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop,#chat.open .log'));
+        .find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop,.songs,#lookl,#chat.open .log'));
       if (q) {
         q.scrollTop += e.deltaY;
         return;
@@ -2956,6 +2961,16 @@ function build() {
       o.vol = v;
       Snd.vol = v;
     },
+    v => (v ? v + '%' : 'Off')
+  );
+  sl(
+    op,
+    'Music',
+    0,
+    100,
+    5,
+    () => (o.songOn ? o.songVol : 0),
+    v => tunes.volume(v),
     v => (v ? v + '%' : 'Off')
   );
   sl(
@@ -4500,6 +4515,7 @@ const start = d => {
   setTimeout(() => Snd.bake(), 300);
   document.fonts?.ready.then(() => build());
   if (window.ONLINE) {
+    tunes = Music.start({ o, save: () => save(), quiet: () => !!show, box: $('music') });
     Chat.start({
       name: () => o.name || '',
       rename(name) {

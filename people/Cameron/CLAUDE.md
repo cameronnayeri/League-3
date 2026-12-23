@@ -44,6 +44,12 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
+## Music
+
+- `public/music.js` is all of it: the tracks (`SONGS`), the loop without a gap, and the player above the list of looks. Saved as `song`, `songOn`, `songVol`, `songStay`. The volume is also in Settings.
+- Only you hear it. It plays in the menu and in matches from the first click on, goes to the next track after about four minutes, and is quiet in a hidden tab and in the Workshop.
+- The files are `public/assets/music/`, how they are made is in `people/Cameron/music/README.md`. `test/music.js` checks them.
+
 ## Chat
 
 - `public/chat.js` is the page's side, `talk` in `server.js` the other. It has its own line, `/chat`, because in the menu there is no room to talk through. One chat for each site, so each branch has its own. The server keeps the last 50 lines and forgets them when it restarts.
@@ -192,6 +198,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The game has background music: 8 chill looping tracks, with a player above the list of looks left of the map (pause, next, pick a track, volume, repeat). It starts with your first click, only you hear it, and the volume is also in Settings
 - 2026-12-23: In the looks, shadows stay whole now when a champion walks by. Only the house itself turns see-through. Shadows also come from houses outside the picture, so they no longer change when the camera moves
 - 2026-12-23: Clobber's uppercut has a new effect: one big solid crescent that scoops low along the street, out as far as he hits, and up over his head, with a little dust. The five old looks and the box on the street are gone. The hit area is the same. After his shield broke it is bigger and blue. Settings in Effects under Clobber: uppercut
 - 2026-12-23: Clobber and Roamer have chromas, 6 other color schemes each. Pick one with the color buttons under the champion in the menu, or in the testing tools under Play as. Everyone in the match sees it. Bots keep the original colors
