@@ -12,11 +12,11 @@ Themes.add('dark', D => {
   /* a drawing in several flat colors, one on the other: [[shape, color], ...] */
   const parts = (T, L, C, b, list, where, alpha = 1) => { for (const [S, c] of list) T.fill(L, C, b, S, c, alpha, where); };
   /* how everything here ends, Cameron's core rule: it comes in with energy, stands, and then circles, big, medium and small, grow and melt together until they have swallowed it (the same ones as D.engulf). It does not shrink meanwhile.
-     swallow(D.K.top, age, seed) draws like D.K.top while age is 0, and with growing holes from there to 1. Everything drawn with one of them has the same holes, through all its colors. The first piece drawn says where the middle is and how far they reach, at least half of size. from: the side they start at, [x, y], or true for all round the rim */
+     swallow(D.K.top, age, seed) draws like D.K.top while age is 0, and with growing holes from there to 1. Everything drawn with one of them has the same holes, through all its colors. The first piece drawn says where the middle is and how far they reach, at least half of size. from: the side they start at, [x, y], or true for all round the rim.
+     box: { hot: [x, y], size } instead, when the first piece is only a small part of it */
   const flatName = c => { const n = 't flat ' + c; return D.PALETTE[n] ? n : D.palette(n, { DEEP: c, LIT: c, CORE: c }); };
-  const swallow = (T, age, seed, size = 190, from = true) => {
+  const swallow = (T, age, seed, size = 190, from = true, box = null) => {
     if (age <= 0) return T;
-    let box = null;
     const F = D.K.flame, room = S => { if (box) return box; const X = S.pts.map(p => p[0]), Y = S.pts.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return box = { hot: [(x0 + x1) / 2, (y0 + y1) / 2], size: Math.max(size * .5, Math.hypot(x1 - x0, y1 - y0) / 2) }; };
     const on = (color, f) => { if (age >= 1) return; const was = Object.keys(D.PALETTE)[D.NTH]; D.use(flatName(color)); f(); D.use(was); };
     return {
@@ -520,14 +520,16 @@ Themes.add('dark', D => {
       const STOP = .34, FIRE = .44;
       S.move('r', .2);
       S.play({ ...S.me }, 1.9, (q, t) => {
-        const { DEEP, LIT, CORE, GHOST } = D.C, b = q.b, C = [q.x, q.y, 150], gone = leave(t, 1.15, 1.86), T = swallow(D.K.top, gone, q.seed, 230), H = mix(-60, q.far - 185, pop(t, .1)) - 16 * out((t - FIRE) / .1) * (1 - clamp((t - FIRE) / .5, 0, 1)), far = q.far - H;
+        const { DEEP, LIT, CORE, GHOST } = D.C, b = q.b, C = [q.x, q.y, 150], gone = leave(t, 1.15, 1.86), H = mix(-60, q.far - 185, pop(t, .1)) - 16 * out((t - FIRE) / .1) * (1 - clamp((t - FIRE) / .5, 0, 1)), far = q.far - H;
+        /* the circles run from its tail to its neck, and take the head last */
+        const T = swallow(D.K.top, gone, q.seed, 230, [-1, 0], { hot: [H - 265, 14], size: 260 }), face = swallow(D.K.top, clamp((gone - .2) / .8, 0, 1), q.seed + 1, 230, [-1, 0], { hot: [30, 20], size: 120 });
         /* its body follows the way of its head: a wave that runs from the neck to the tail */
         const N = 30, LONG = 470, P = []; for (let i = 0; i <= N; i++) { const f = i / N, x = H - 30 - f * LONG * mix(.55, 1, out(t / .4)), amp = 78 * Math.min(1, f * 2.2) * (1 - .25 * f); P.push([x, Math.sin(f * 7.4 - t * 7.5) * amp + 14, (25 + 7 * Math.sin(f * 3.1)) * (1 - f) ** .55 + 3]); }
         const B = P;
         behind(D.spot(C, b, H, 20), 230, .4 * (1 - gone));
         {
           for (let i = 1; i < B.length - 2 && gone < .2; i += 2) { const [x, y, w] = B[i], [x1, y1] = B[i + 1], a = Math.atan2(y - y1, x - x1); T.fill(2, C, b, SPINE, i % 4 === 1 ? CORE : LIT, 1, { x: x - Math.sin(a) * w * .8, y: y + Math.cos(a) * w * .8, a, s: .5 + w / 34 }); }
-          { const [e, d] = [B[N], B[N - 2]]; T.fill(2, C, b, TUFT, CORE, 1, { x: e[0], y: e[1], a: Math.atan2(d[1] - e[1], d[0] - e[0]) }); }
+          { const [e, d] = [B[N], B[N - 2]]; if (gone < .2) T.fill(2, C, b, TUFT, CORE, 1, { x: e[0], y: e[1], a: Math.atan2(d[1] - e[1], d[0] - e[0]) }); }
           T.strip(3, C, b, B.map(([x, y, w]) => [x, y, w, w]), DEEP); T.strip(4, C, b, B.map(([x, y, w]) => [x, y, w * .86, -w * .12]), LIT); T.strip(4, C, b, B.map(([x, y, w]) => [x, y, -w * .52, w * .92]), CORE);
           /* the joints of its belly */
           for (let i = 1; i < B.length - 5; i++) { const [x, y, w] = B[i], [x1, y1] = B[i + 1], l = Math.hypot(x - x1, y - y1) || 1, nx = -(y - y1) / l, ny = (x - x1) / l; T.strip(5, C, b, [[x - nx * w * .5, y - ny * w * .5, 1.8, 1.8], [x - nx * w * .95, y - ny * w * .95, 1.8, 1.8]], DEEP); }
@@ -536,9 +538,9 @@ Themes.add('dark', D => {
         /* the head turns up while it takes a breath, and comes down with the fire */
         const open = clamp((t - .22) / .1, 0, 1) * (1 - clamp((t - 1) / .14, 0, 1)), nod = .32 * clamp((t - .2) / .14, 0, 1) * (1 - out((t - FIRE) / .07)) - .06 + .03 * Math.sin(t * 40) * (t > FIRE && t < 1 ? 1 : 0), hp = [H, 16 + Math.sin(-t * 7.5) * 8], s = 1.05, w = { x: hp[0], y: hp[1], a: nod, s };
         if (s > .02) {
-          T.fill(5, C, b, CHIN, DEEP, 1, { ...w, a: nod - .62 * open }); T.fill(5, C, b, CROWN, DEEP, 1, w); for (const S1 of CROWNLIT) T.fill(6, C, b, S1, LIT, 1, w); T.fill(6, C, b, BROW, CORE, 1, w);
+          face.fill(5, C, b, CHIN, DEEP, 1, { ...w, a: nod - .62 * open }); face.fill(5, C, b, CROWN, DEEP, 1, w); for (const S1 of CROWNLIT) face.fill(6, C, b, S1, LIT, 1, w); face.fill(6, C, b, BROW, CORE, 1, w);
           /* two long whiskers trail behind */
-          for (const [y0, k] of [[14, 1], [2, -1]]) T.strip(6, C, b, limb([0, .3, .65, 1].map((f, i) => { const a = nod, X = 96 - f * 150, Y = y0 + k * (16 + 40 * Math.sin(f * 2.6)) + Math.sin(t * 11 - f * 4) * 12 * f; return [hp[0] + (X * Math.cos(a) - Y * Math.sin(a)) * s, hp[1] + (X * Math.sin(a) + Y * Math.cos(a)) * s, [4, 4.5, 3, .5][i] * s]; })).map(([x, y, r]) => [x, y, r, r]), CORE);
+          for (const [y0, k] of [[14, 1], [2, -1]]) swallow(D.K.top, clamp(gone * 1.5, 0, 1), q.seed + 2, 150).strip(6, C, b, limb([0, .3, .65, 1].map((f, i) => { const a = nod, X = 96 - f * 150, Y = y0 + k * (16 + 40 * Math.sin(f * 2.6)) + Math.sin(t * 11 - f * 4) * 12 * f; return [hp[0] + (X * Math.cos(a) - Y * Math.sin(a)) * s, hp[1] + (X * Math.sin(a) + Y * Math.cos(a)) * s, [4, 4.5, 3, .5][i] * s]; })).map(([x, y, r]) => [x, y, r, r]), CORE);
         }
         const T1 = t - FIRE; if (T1 <= 0) return;
         const age = leave(T1, .34, .78); if (age >= 1) return;
@@ -687,14 +689,14 @@ Themes.add('dark', D => {
           /* a cloud round the champion, one tight stream, round them for a moment, and then every way */
           const k = clamp(f / .5, 0, 1), d = f < .5 ? mix(0, q.far, k ** 1.7) : q.far + over * ((f - .5) / .7) ** 1.3, spread = f < .5 ? 120 * Math.sin(k * Math.PI) ** .6 * (1 - .4 * k) + 34 : 40 + 210 * ((f - .5) / .7), sw = Math.sin(f * 11 + ph) * 18, small = clamp((1.25 - f) / .3, 0, 1);
           const P = [q.x + q.dx * d - q.dy * (side * spread + sw), q.y + q.dy * d + q.dx * (side * spread + sw), Math.max(16, 95 + z * (.5 + spread / 90) + sw * .6 + 90 * Math.max(0, f - .5))], flap = (f * 13 + ph) % 1, m = flap < .3 ? flap / .3 : 1 - (flap - .3) / .7;
-          all.push([P, s * small * out(f / .08), shape(m < .5 ? D.morph(BAT[0], BAT[1], m * 2) : D.morph(BAT[1], BAT[2], m * 2 - 1)), i, Math.sin(f * 7 + ph) * .28 - (q.dx || 0) * .3]);
+          all.push([P, s * small * out(f / .08), shape(m < .5 ? D.morph(BAT[0], BAT[1], m * 2) : D.morph(BAT[1], BAT[2], m * 2 - 1)), i, Math.sin(f * 7 + ph) * .28 - (q.dx || 0) * .3, d > q.far * .7 && (s > .8 || i % 4 > 0)]);
         }
-        /* the ones further away first */
+        /* the ones further away first. Once they are there only a few small ones pass in front of them, so they stay in sight */
         all.sort((a, b) => b[0][1] - a[0][1]);
-        for (const [P, s, S1, i, a] of all) {
+        for (const [P, s, S1, i, a, back] of all) (back ? D.under : h => h())(() => {
           const w = { s: s * 1.05, a }, T = D.K.top; T.fill(3, P, CARD, edged(S1, 3.5), i % 3 ? DEEP : LIT, 1, w); T.fill(3, P, CARD, S1, GHOST, 1, w);
           if (s > .6) for (const e of [-1, 1]) T.fill(3, P, CARD, SCRAPS[2], CORE, 1, { ...w, s: .16 * s, bend: ([x, y]) => [x + e * 28, y + 14] });
-        }
+        });
         if (t < .5) behind([q.x, q.y, 100], 200, .7 * (1 - t / .5));
         if (t > .46) scraps(q, [q.ex, q.ey, 110], t - .46, 9, 360, { a0: Math.atan2(q.dy, q.dx), wide: 1 });
       }, { color: 't bat' });
@@ -716,7 +718,7 @@ Themes.add('dark', D => {
         const to = wind, seg = L.filter(p => p.f <= to), run = (list, far) => {
           const T = swallow(D.K.top, back, q.seed), R0 = list.map(p => [p.x, p.y, p.w]); if (R0.length < 2) return;
           T.strip(3, P, STAND, R0.map(([x, y, w]) => [x, y, w, w]), DEEP); T.strip(3, P, STAND, R0.map(([x, y, w], i) => { const up = i + 1 < R0.length ? R0[i + 1][0] - x : x - R0[i - 1][0]; return up > 0 ? [x, y, w * .9, -w * .3] : [x, y, -w * .3, w * .9]; }), far ? '#8c8a26' : LIT);
-          for (const [i, p] of list.entries()) if (Math.round(p.f * n) % 4 === 0 && i && i < list.length - 1) T.fill(4, P, STAND, SCRAPS[1], GHOST, 1, { x: p.x, y: p.y + 2, s: p.w / 19, a: p.a });
+          for (const [i, p] of list.entries()) if (back < .4 && Math.round(p.f * n) % 4 === 0 && i && i < list.length - 1) T.fill(4, P, STAND, SCRAPS[1], GHOST, 1, { x: p.x, y: p.y + 2, s: p.w / 19, a: p.a });
         };
         let part = []; const flush = () => { if (part.length > 1) { const far = part[Math.floor(part.length / 2)].far > 0, l = part; far ? D.under(() => run(l, true)) : run(l, false); } part = part.slice(-1); };
         for (const p of seg) { if (part.length && (p.far > 0) !== (part[part.length - 1].far > 0)) { part.push(p); flush(); } part.push(p); } flush();
@@ -755,7 +757,7 @@ Themes.add('dark', D => {
         const T1 = t - UP; if (T1 <= 0) return;
         const up = pop(T1, .055), sink = leave(t, .95, 1.55), shut = out((t - SNAP) / .06, 2), open = mix(.52 * out(T1 / .08), -.14, shut), P = [q.ex, q.ey + 34, 4], tall = up; if (sink >= 1) return;
         D.K.low.fill(3, [q.ex, q.ey, 5], GROUND, BLOT, GHOST, 1 - sink, { s: 1.45 * out(T1 / .08), a: 1 });
-        D.under(() => { behind([q.ex, q.ey, 140], 280, .45 * (1 - sink)); const T = swallow(D.K.top, sink, q.seed, 200), s = 1.06, w = { s, sx: flip, sy: tall * (1 + .1 * (1 - shut)) }, jaw = a => ({ ...w, bend: ([x, y]) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; } }), A = jaw(open * .72), B = jaw(-open);
+        D.under(() => { behind([q.ex, q.ey, 140], 280, .45 * (1 - sink)); const T = swallow(D.K.top, sink, q.seed, 200, true, { hot: [0, 140], size: 190 }), s = 1.06, w = { s, sx: flip, sy: tall * (1 + .1 * (1 - shut)) }, jaw = a => ({ ...w, bend: ([x, y]) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; } }), A = jaw(open * .72), B = jaw(-open);
           T.fill(1, P, STAND, shape([[-60, 0], [-70, 120], [-20, 170], [30, 160], [70, 110], [60, 0]]), GHOST, 1, w);
           parts(T, 2, P, STAND, [[UNDERJAW, LIT], [GUMS[1], '#b5394a']], B); parts(T, 3, P, STAND, [[SNOUT, DEEP], [SNOUTLIT, LIT], [GUMS[0], '#b5394a'], [SEYE, GHOST], ...GILLS.map(g => [g, GHOST])], A);
           for (const [side, at, wh] of [[-1, [226, 184, 142, 98], A], [1, [190, 148, 104], B]]) for (const y of at) T.fill(4, P, STAND, shape([[side * 52, y + 20], [side * (side < 0 ? 12 : 10), y - 2], [side * 50, y - 18]]), CORE, 1, wh);

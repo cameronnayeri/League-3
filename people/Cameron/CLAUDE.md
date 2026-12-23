@@ -216,6 +216,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Dark themes checked in all eight directions. The bats no longer hide the enemy, the dragon is eaten from its tail to its head, and the shark and the snake end cleaner
 - 2026-12-23: Clobber's Q3 in style 2 punched straight down the screen has its own flame, that opens round whoever it hits, so they no longer hide it
 - 2026-12-23: Snorkel in style 2 after Cameron's review. Her water is round in front and torn behind, and every ending is `D.engulf()`. E is a net of water, no pool floats. The mark is racing water again, its pop is smaller and points along the shot. R2 looks like R1, R3 is a round torpedo, its aim a red laser. The whistle is pieces of a ring in three sizes. Style 5 unchanged
 - 2026-12-23: Goro after Cameron's review, style 2 only: longer red trail from his paws, new dust, no drawn jaw, W basic attacks are the sweeping slash, thin electric circle for Frenzy, uneven W waves, new E above the ground, new lightning for R. Shapes keep their size and are swallowed by holes
