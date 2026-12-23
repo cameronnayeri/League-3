@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
-const FX = { dust: { small: 12, big: 24, far: 420 }, dash: { small: 9, big: 12, far: 0, in: 'dust' }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 } }, PX = 1.2, FLAT = .829;
+const FX = { dust: { small: 12, big: 24, far: 420 }, dash: { small: 9, big: 12, far: 0, in: 'dust' }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 }, smoke: { small: 17, big: 30, far: 420 } }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here((FX[n].in || n) + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
 function sheet(name, big, n, way, px, flat, far) {
