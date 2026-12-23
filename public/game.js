@@ -407,6 +407,16 @@ function play() {
   last = 0;
   clearTimeout(lostT);
   hold();
+  /* another map than the one that stands there: the loading screen comes back until its city is made, see arrive() */
+  if (W3 && came && Works.busy) {
+    came = false;
+    shown = 0;
+    had = null;
+    movedAt = performance.now();
+    W3.R.dry = true;
+    Load.show(room ? (room.arena ? 'Testing arena' : 'Match') : 'Practice', room && room.arena ? 'tool' : 'slate');
+    Load.step('place', 'Building the city');
+  }
 }
 
 function menu() {
@@ -2150,6 +2160,8 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn' }[m.mapName];
+          if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
             if (!(w && w.over && me)) {
@@ -3930,10 +3942,11 @@ function open(name, color, what, fn) {
   shown = 0;
   had = null;
   Load.step('place', what);
+  if (name === 'Practice') Works.map(settings());
   /* the models are asked for now, so they arrive while the page is busy building */
   if (W3) for (const k of name === 'Main menu' ? Moba.ROSTER : [o.champ]) W3.expect(k);
   const go = () => {
-    if (made) return;
+    if (made || Works.wait(go)) return; // the map is still being made behind the page
     made = true;
     movedAt = performance.now();
     if (W3) W3.R.dry = true;
@@ -3964,7 +3977,7 @@ function arrive() {
   W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
   if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
   const keys = w && me ? here : Moba.ROSTER;
-  const m = W3.missing(keys);
+  const m = W3.missing(keys, !!(w && me));
   if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
   const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
   if (now !== left) {
@@ -4012,7 +4025,8 @@ function step(t) {
   last = t;
   if (!w || !me) {
     if (W3 && made && !joining()) {
-      if (!backed) {
+      if (!backed && !backM) Works.map(Moba.cleanMap(MAPS.city));
+      if (!backed && !Works.making) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));

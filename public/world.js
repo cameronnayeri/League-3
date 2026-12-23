@@ -61,42 +61,35 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   let lastM = null;
   let lots = [];
 
+  /* the heavy part happens behind the page (works.js). Until it is there the old city stays, or the loading screen */
   function build(M) {
-    const c = City.build(
-      flat(M),
-      {
-        ...City.DEFAULT,
-        ...kept.city,
-        look: cityLook(),
-        towers: false,
-        flat: true
-      },
-      { Geo, rng, tri: R.triangles }
-    );
+    const opts = { ...City.DEFAULT, ...kept.city, look: cityLook(), towers: false, flat: true };
+    Works.city(City.plain(flat(M), true), opts, { tri: R.triangles, ball: R.ball() }, c => PF.span('Placing the city', () => place(M, c)));
+  }
+
+  function place(M, c) {
     const L = c.layers;
     if (city) for (const m of [...city.parts, ...city.towers.map(t => t.m)]) R.drop(m);
-    lots = c.auto || [];
+    lots = c.lots;
 
     city = {
       parts: [
-        R.mesh(
-          [
-            { v: L.ground.v },
-            { v: L.stone.v },
-            { v: L.solid.v, cut: true },
-            { v: L.glow.v, cut: true, glow: true },
-            { v: L.sign.v, tex: TX.sign, cut: true, glow: true }
-          ],
-          1300
-        ),
-        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300),
-        R.smog(c.smog)
+        R.mesh([
+          { cuts: L.ground },
+          { cuts: L.stone },
+          { cuts: L.solid, cut: true },
+          { cuts: L.glow, cut: true, glow: true },
+          { cuts: L.sign, tex: TX.sign, cut: true, glow: true }
+        ]),
+        R.mesh([{ cuts: L.pool, tex: TX.pool, add: 'pool' }]),
+        R.smog([], 130, 'brush', c.smog)
       ],
       towers: c.towers.map(t => ({
         x: t.x,
         y: t.y,
-        m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }])
-      }))
+        m: R.mesh([{ cuts: t.layers.solid }, { cuts: t.layers.glow, glow: true }])
+      })),
+      w: M.box.x1 - M.box.x0
     };
     city.parts[1].template.traverse(q => {
       if (q.isMesh) q.renderOrder = 3;
@@ -120,8 +113,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     lastM = M;
     if (k === cityKey) return;
     cityKey = k;
-    PF.span('Building the city', () => build(M));
-    city.w = M.box.x1 - M.box.x0;
+    PF.span('Asking for the city', () => build(M));
   }
 
   /* ---------- finished characters ---------- */
@@ -308,8 +300,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     PF.out();
   }
   /* what is still missing of the place, these champions and their shaders, for the loading screen */
-  const missing = keys => ({
-    place: !(city || bath),
+  const missing = (keys, match) => ({
+    place: match ? !city || Works.busy : !(city || bath),
     models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
     shaders: R.unready() + jobs.filter(j => j.need).length,
     all: R.shaders,
