@@ -110,12 +110,28 @@ def add_bones(rig, list_):                           # (name, parent, place in t
   for n, p, at in list_:
     b = rig.data.edit_bones.new(n); b.head = Wi @ at; b.tail = b.head + up; b.parent = rig.data.edit_bones[p] if p else None; b.use_deform = True
   bpy.ops.object.mode_set(mode='OBJECT')
+def side(rig, body, wide, low, high):
+  """gives what arms, shoulders and legs hold of the sides of a coat to the back, by height"""
+  M = body.matrix_world; g = body.vertex_groups; arm = {g[n].index for n in ('shoulderL', 'armL', 'foreL', 'shoulderR', 'armR', 'foreR', 'legL', 'legR') if n in g}
+  back = [(n, (rig.matrix_world @ rig.data.bones[n].head_local).z) for n in ('hips', 'spine', 'spine1', 'chest')]
+  for v in body.data.vertices:
+    p = M @ v.co
+    if abs(p.x) > wide or not back[0][1] + 6 < p.z < high: continue
+    k = max(0, min(1, (p.z - low) / (high - low))); moved = 0
+    for x in v.groups:
+      if x.group in arm: moved += x.weight * (1 - k); x.weight *= k
+    if moved < .001: continue
+    i = max([q for q in range(4) if back[q][1] <= p.z]); j = min(3, i + 1); t = 0 if i == j else (p.z - back[i][1]) / (back[j][1] - back[i][1])
+    for n, w in ((back[i][0], 1 - t), (back[j][0], t)):
+      if w > 0: g[n].add([v.index], moved * w, 'ADD')
 def coat(rig, body, c):
   """The skirt of a coat gets bones of its own, tail0_0 to tail8_2, hanging from the hips in order round the body. public/tails.js swings them and the legs
   push them. For a coat that is part of the model but loose from the legs below top. In the tune file:
-    "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 3, "slit": [-30, 210], "mid": 3, "folds": 1 }
+    "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 3, "slit": [-30, 210], "mid": 3, "folds": 1, "side": [30, 112, 124] }
   top: how high the strips start, loose: below this height the coat and the legs are separate pieces, slit: degrees round the body where the two front edges
-  are (0 his left, 90 his back), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend"""
+  are (0 his left, 90 his back), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend,
+  side: [how far from the middle, from, to]: the sides of the coat below the armpit follow the back up to the height from, and the arm again above to.
+  Otherwise a raised arm pulls the coat off its own lining"""
   import bmesh
   from mathutils.bvhtree import BVHTree
   M = body.matrix_world.copy(); me = body.data; n, m = c['chains'], c['pieces']; a0, a1 = c['slit']; top, loose = c['top'], c['loose']
@@ -151,6 +167,7 @@ def coat(rig, body, c):
     chains.append((a, z, [on(a, top + (z - top) * j / m) for j in range(m)]))
   bm.to_mesh(me); picked = {v.index for v in verts}; bm.free(); me.update()
   add_bones(rig, [(f'tail{i}_{j}', f'tail{i}_{j - 1}' if j else 'hips', p) for i, (a, z, ps) in enumerate(chains) for j, p in enumerate(ps)])
+  if c.get('side'): side(rig, body, *c['side'])
   g = body.vertex_groups; tails = [[g.new(name=f'tail{i}_{j}') for j in range(m)] for i in range(n)]; soft = lambda k: (lambda k: k * k * (3 - 2 * k))(max(0, min(1, k)))
   for i in picked:
     v = me.vertices[i]; p = M @ v.co; k = soft((top + 4 - p.z) / 10)   # the top stays with the body and goes over to the strips
