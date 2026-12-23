@@ -34,6 +34,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/vents.js` draws all of it, brush and steam vents, in one draw call (settings: Smog in Effects). `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
 - A cloud opens (see-through and lighter) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
+- The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
 ## Chat
 
@@ -175,6 +176,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Walking into the smoke of a vent or brush now makes a soft whoosh that gets duller, and coming out one that gets clearer. Never heard for an enemy you cannot see. First pick by Claude, Cameron chooses on the vent sound board
 - 2026-12-23: New smoke for the steam vents and the brush: rolling clouds that well up, drift and wear away, in place of the see-through balls. When you, or anyone you can see, stand in one, that whole cloud turns light and see-through and whoever is inside a little darker, like League. The round hole that followed you is gone. The settings are under Smog in Effects.
 - 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range

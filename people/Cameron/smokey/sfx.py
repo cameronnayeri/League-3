@@ -52,7 +52,7 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
     # Clobber's that start with a c, Snorkel's that start with an s and Goro's that start with a g are finished mixes from their sound boards
     'roamer': lambda n: -12 if n in ('rqup', 'rgone') else -10,  # finished mixes from the sound board: quieter only, never pushed
     'ui': lambda n: -18 if n == 'lock' else -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
-    'game': lambda n: -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
+    'game': lambda n: None if n.startswith('vent') else -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
