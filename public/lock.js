@@ -6,6 +6,7 @@
      near: in his usual reach. Four pieces with ticks
      far:  only in reach because of what he earned. Nearly a whole ring, brighter
      out:  out of reach, he would drive in. Four short pieces, wider and fainter. Losing the lock, they turn: an eighth of a turn, and it is gone
+   Another champion gets the reticle and the arc for whoever he can reach from further away right now, as long as he can (far in game.js, Snorkel's net).
    And the cyan arc on the street: how far he reaches right now, only while that is further than usual. With reach 2 a short piece in front of the one he is locked onto, with 3 the whole cone it holds for */
 (root => {
 const K = {
@@ -26,13 +27,13 @@ const ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 /* h: half of each piece (radians), a: how visible, w: line, r: how far outside their body, tick: the four ticks */
 const LOOK = { near: { h: .5, a: .8, w: 2.6, r: 16, tick: 1 }, far: { h: .7, a: 1, w: 3.4, r: 14, tick: 0 }, out: { h: .28, a: .85, w: 2.8, r: 22, tick: 0 } };
-const reachOf = (me, t) => (root.Cast && me.def ? root.Cast.stretch(me, t) : 0);
+const reachOf = (me, t, far) => (far ? far.ext : root.Cast && me.def ? root.Cast.stretch(me, t) : 0);
 
 /* what an attack order would do. A little slack between near and far, both can be shot. Out waits a moment, in never does */
-function where(l, me, dt) {
+function where(l, me, dt, far) {
   const t = l.u;
   const g = Math.hypot(me.x - t.x, me.y - t.y) - (me.range == null ? 1e9 : me.range) - (me.r || 0) - (t.r || 0);
-  if (g > 0 && g > reachOf(me, t)) {
+  if (g > 0 && g > reachOf(me, t, far)) {
     l.off = (l.off || 0) + dt;
     return !l.s || l.off >= K.keep ? 'out' : l.s;
   }
@@ -48,21 +49,28 @@ let lastShot = null;
 let shown = new Set();
 
 /* once a picture, before drawing. me: the local champion; units: what the player sees; sv: W3.servo(me); dt: the game's
-   picture time (0 when paused) */
-function update(dt, me, units, sv, pos, tar) {
+   picture time (0 when paused); far: { t, ext }, for a champion who is not Servo, whom he reaches from further away and by how much, or nothing */
+function update(dt, me, units, sv, pos, tar, far) {
   shown = new Set(units.filter(u => !u.dead && !u.gone));
   const on = me && me.key === 'servo' && !me.dead;
+  const her = !on && me && !me.dead && far && shown.has(far.t) ? far : null;
   if (R) {
     R.t += dt;
     if (R.t >= R.d) R = null;
   }
 
-  arc(on ? me : null, dt, pos);
+  if (on || !me || me.dead) arc(on ? me : null, dt, pos);
+  else ahead(me, her, dt, pos);
   if (X) X.tar = tar;
   /* his own tar is down: the arc steps back, or it looks like a part of W */
-  if (!on) {
-    L = null;
-    R = null;
+  if (!on && !her) {
+    if (L && me && !me.dead && me.key !== 'servo') {
+      letGo(L, K.release);
+      L = null;
+    } else if (!me || me.dead || me.key === 'servo') {
+      L = null;
+      R = null;
+    }
     return;
   }
 
@@ -74,9 +82,9 @@ function update(dt, me, units, sv, pos, tar) {
       : null;
   // idle: only his head still points there
   const mine = me.lkG > 0 && me.lk && shown.has(me.lk) ? me.lk : null;
-  const want = ord || mine || head;
+  const want = her ? her.t : ord || mine || head;
   const grace = (me.def && me.def.kit.pGrace) || 1;
-  const idle = u => (u === ord || u === mine ? 0 : 1);
+  const idle = u => (her || u === ord || u === mine ? 0 : 1);
   // the one it is letting go, before a new release replaces it
   const back = R && want && R.u === want ? cl(1 - R.t / R.d, 0, 1) : null;
 
@@ -105,7 +113,7 @@ function update(dt, me, units, sv, pos, tar) {
   }
 
   const first = !L.s;
-  const q = LOOK[(L.s = where(L, me, dt))];
+  const q = LOOK[(L.s = where(L, me, dt, her))];
   const f1 = first ? 1 : 1 - Math.exp(-dt * K.turn);
   L.f = L.f || {};
   for (const k in q) L.f[k] = first ? q[k] : L.f[k] + (q[k] - L.f[k]) * f1;
@@ -156,6 +164,28 @@ function arc(me, dt, pos) {
     X.b = X.b == null ? to : X.b + (to - X.b) * (1 - Math.exp(-dt * K.turn));
   } else if (X) {
     if (me) [X.x, X.y] = pos(me);
+    X.k -= dt / K.arcOut;
+    X.e *= Math.exp(-dt * 9);
+    if (X.k <= 0) X = null;
+  }
+}
+
+/* the same arc for anybody else: a short piece in front of the one it is for. It slides out from the usual reach, and is brighter
+   once they are inside it */
+function ahead(me, far, dt, pos) {
+  const [x, y] = pos(me);
+  if (far && far.ext > K.arcFrom) {
+    const t = far.t;
+    const r0 = me.range + me.r;
+    const [tx, ty] = pos(t);
+    if (!X || X.id !== t) X = { id: t, k: 0, e: 0 };
+    X.e += (far.ext - X.e) * (1 - Math.exp(-dt * 22));
+    const to = Math.hypot(tx - x, ty - y) - t.r <= r0 + far.ext ? 1 : .55;
+    Object.assign(X, { x, y, r0, a: Math.atan2(ty - y, tx - x), cone: false, w: Math.atan((t.r + 160) / (r0 + X.e)) });
+    X.k = Math.min(1, X.k + dt / K.arcIn);
+    X.b = X.b == null ? to : X.b + (to - X.b) * (1 - Math.exp(-dt * K.turn));
+  } else if (X) {
+    Object.assign(X, { x, y });
     X.k -= dt / K.arcOut;
     X.e *= Math.exp(-dt * 9);
     if (X.k <= 0) X = null;
@@ -219,9 +249,9 @@ function drawArc(pen) {
   }
 }
 
-// the red ring stays off: the reticle shows the same thing
-function hides(me) {
-  return me && me.key === 'servo';
+// the red ring stays off where the reticle shows the same thing. t: the one it would go round
+function hides(me, t) {
+  return me && (me.key === 'servo' || !!(t && L && L.u === t));
 }
 
 /* the reticle, drawn with the street pen so people stand in front of it */

@@ -3179,7 +3179,7 @@ function bars(u, x, y) {
 function feet(u, x, y, t) {
   const foe = u === hover && u.team !== 0;
   const r = u.r;
-  const aimed = me.order && me.order.t === u && !ServoLock.hides(me);
+  const aimed = me.order && me.order.t === u && !ServoLock.hides(me, u);
   /* Servo's lock-on replaces this ring when a new look is picked */
   if (u.kind === 'building') {
     if (u.gone) {
@@ -3513,14 +3513,16 @@ function draw(dt) {
     }
   pen.halo = true;
 
-  // Servo's lock-on (lock.js), only what this picture shows
+  // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
+  const farOne = w.hook(me).far && w.hook(me).far(me);
   ServoLock.update(
     paused ? 0 : dt,
     me,
     view.units,
     W3.servo && W3.servo(me),
     pos,
-    view.zones.some(z => z.k === 'servotar' && !z.done && z.own && (z.own.id != null ? z.own.id : z.own) === me.id)
+    view.zones.some(z => z.k === 'servotar' && !z.done && z.own && (z.own.id != null ? z.own.id : z.own) === me.id),
+    farOne && { t: farOne, ext: w.rangeTo(me, farOne) - me.range }
   );
   ServoLock.ground(pen);
   if (W3.svPools) W3.svPools(pen);
