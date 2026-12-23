@@ -542,6 +542,10 @@ function create(cv) {
   const idView = lay(); // the numbered picture, for the ink line
   // every model made; materials kept by shape, since cloning copies userData as plain data
   const live = new Set();
+  let now = []; // the ones in this picture, in the order they were made, and the picture before
+  let before = [];
+  let born = 0;
+  const byAge = (a, b) => a.age - b.age;
   const MATS = new WeakMap();
   const SRC = new WeakMap();
 
@@ -1591,7 +1595,7 @@ function create(cv) {
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
-    const inst = { obj, meshes: [], bones: [], mixer: null, actions: {}, see: 1 };
+    const inst = { obj, meshes: [], bones: [], mixer: null, actions: {}, on: [], see: 1 };
     obj.traverse(o => {
       if (o.isBone) inst.bones.push(o);
       if (o.isMesh) {
@@ -1640,6 +1644,7 @@ function create(cv) {
         const a = inst.mixer.clipAction(c);
         a.play();
         a.setEffectiveWeight(0);
+        a.enabled = false;
         inst.actions[c.name] = a;
       }
     }
@@ -1673,6 +1678,7 @@ function create(cv) {
   /* where everything in one copy is now. The parts of a plain mesh never move in it, so a copy that did not move is done at once */
   function settle(inst) {
     const obj = inst.obj;
+    inst.done = solid.pic;
     obj.updateMatrix();
     if (inst.balls) {
       if (inst.set && obj.matrixWorld.equals(obj.matrix)) return;
@@ -1903,7 +1909,6 @@ function create(cv) {
     const now = clock;
     const dt = Math.min(.04, Math.max(0, now - (inst.clothT ?? now - .016)));
     inst.clothT = now;
-    inst.obj.updateMatrixWorld(true);
 
     const bx = Math.sin(it.face || 0);
     const by = -Math.cos(it.face || 0); // straight behind him
@@ -2006,6 +2011,7 @@ function create(cv) {
         b.quaternion.copy(PQ.invert().multiply(WQ));
       }
     }
+    for (const c of inst.cloth) c.bones[0].updateMatrixWorld(true);
   }
 
   const flatOf = s => {
@@ -2070,11 +2076,17 @@ function create(cv) {
     const use = (name, t, w) => {
       const x = inst.actions[name];
       if (!x || w <= 0) return;
+      x.enabled = true;
       x.setEffectiveWeight(w);
+      inst.on.push(x);
       x.time = ((t % x.getClip().duration) + x.getClip().duration) % x.getClip().duration;
     };
     const none = () => {
-      for (const k in inst.actions) inst.actions[k].setEffectiveWeight(0);
+      for (const x of inst.on) {
+        x.setEffectiveWeight(0);
+        x.enabled = false; // or the mixer asks each move of his in every picture
+      }
+      inst.on.length = 0;
     };
     /* calm: { from, k, re }: the bones whose names match re are pulled k of the way toward the first pose of the move
        from. Ike walks with his swagger, arms toned down */
@@ -2191,6 +2203,7 @@ function create(cv) {
         me.parent.add(c);
         inst.nodes.push(c);
         inst.tops.push(c);
+        inst.done = 0; // it has no place yet
       }
       if (me.under) me.under.visible = on;
     }
@@ -2333,6 +2346,8 @@ function create(cv) {
     let inked = 0;
     solid.on = false;
     solid.pic++;
+    [before, now] = [now, before];
+    now.length = 0;
 
     o.items.forEach(it => {
       const m = it.model;
@@ -2340,6 +2355,7 @@ function create(cv) {
       if (m.pic !== solid.pic) {
         m.pic = solid.pic;
         m.used = 0;
+        now.push(m);
       }
       const n = m.used++;
       const inst = m.pool[n] || instance(m);
@@ -2405,9 +2421,10 @@ function create(cv) {
         play(inst, it.anim);
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
+      /* what hangs loose needs to know where the rest of him is. It puts its own bones right again after it moved them, so once is enough */
+      if ((inst.cloth.length || inst.fro) && !it.flip) settle(inst);
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
-        inst.obj.updateMatrixWorld(true);
         inst.fro.update(
           Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)))
         );
@@ -2416,14 +2433,10 @@ function create(cv) {
 
       // where the end of something he holds is, for smoke
       if (it.tips) {
-        let fresh = !!inst.fro; // the bones are where this picture has them. Working that out once is enough
         for (const k in it.tips) {
           const b = inst.by[k + 'tip'];
           if (!b) continue;
-          if (!fresh) {
-            inst.obj.updateMatrixWorld(true);
-            fresh = true;
-          }
+          if (inst.done !== solid.pic) settle(inst);
           it.tips[k] =
             S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null;
         }
@@ -2452,14 +2465,16 @@ function create(cv) {
     const shown = view.children;
     shown.length = 0;
     FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const m of live) {
-      const n = m.pic === solid.pic ? m.used : 0;
+    if (now.some(m => !m.age)) for (const m of live) m.age ??= ++born;
+    now.sort(byAge);
+    for (const m of now) {
+      const n = m.used;
       for (let i = 0; i < n; i++) {
         const inst = m.pool[i];
-        settle(inst);
+        if (inst.done !== solid.pic) settle(inst);
         for (let k = 0; k < inst.tops.length; k++) {
           const me = inst.tops[k];
-          if (inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
+          if (!dry && inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
           if (!me.visible) continue;
           me.seen = solid.pic;
           deepOf(me, inst.balls && me.frustumCulled ? inst.balls[k] : null);
@@ -2476,9 +2491,13 @@ function create(cv) {
           }
         }
       }
-      for (let i = n; i < (m.was || 0); i++) m.pool[i].obj.visible = false;
-      m.was = n;
     }
+    /* copies the picture before had, and this one does not */
+    for (const m of before) {
+      const n = m.pic === solid.pic ? m.used : 0;
+      for (let i = n; i < m.was; i++) m.pool[i].obj.visible = false;
+    }
+    for (const m of now) m.was = m.used;
     gather(shown);
 
     const bw = renderer.domElement.width;
@@ -2505,8 +2524,8 @@ function create(cv) {
       drawn.length = 0;
       const his = [];
       let style = null;
-      for (const m of live) {
-        if (m.soft || m.pic !== solid.pic) continue;
+      for (const m of now) {
+        if (m.soft) continue;
         for (let i = 0; i < m.used; i++) {
           const inst = m.pool[i];
           if (inst.ink && !style) style = inst.inkStyle;
@@ -2516,7 +2535,7 @@ function create(cv) {
           for (let k = 0; k < inst.tops.length; k++) {
             const me = inst.tops[k];
             if (me.seen !== solid.pic || me.gone === solid.pic) continue;
-            if (inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
+            if (!dry && inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
             drawn.push(me);
             if (me.material === shapeOnly) continue;
             saved.push(me, me.material);
