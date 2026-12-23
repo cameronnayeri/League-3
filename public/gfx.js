@@ -424,10 +424,14 @@ vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < ${LIGHT
 vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 
 const MOOD_HEAD =
-  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform vec3 rDyeOld;\n';
+  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform vec3 rDyeOld;\n#ifdef DYE_MASK\nuniform sampler2D rDyeMap;\n#endif\n';
 
 const MOOD_FS = `#include <opaque_fragment>
-  if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4))); gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
+  if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4)));
+#ifdef DYE_MASK
+    same = texture2D(rDyeMap, vMapUv).r;
+#endif
+    gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
   if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (.3 + edge * edge); }
   if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
   vec3 lit = vec3(0.); if (lMany > 0 && rMood > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); vec3 b = lightAt(vWorld, dot(n, cameraPosition - vWorld) < 0. ? -n : n);
@@ -443,7 +447,8 @@ const MOOD_VS = `#include <project_vertex>
 const HIT = new WeakMap();
 const HITC = new WeakMap();
 const WHITE = new THREE.Color(1, 1, 1);
-/* an item can also glow softly (shine: { color, much }) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo */
+/* an item can also glow softly (shine: { color, much }) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo.
+   A model can say itself what may be swapped, when other parts have the same color: a black and white picture as its emissive picture, and dye: 1 in the material's extras */
 const COAT = new WeakMap();
 const C3 = new THREE.Color();
 
@@ -1738,6 +1743,10 @@ function create(cv) {
       alphaTest: s.alphaTest,
       side: s.side
     });
+    if (s.userData.dye && s.map && s.emissiveMap) {
+      f.defines = { DYE_MASK: '' };
+      f.onBeforeCompile = sh => { sh.uniforms.rDyeMap = { value: s.emissiveMap }; };
+    }
     mooded(f, .45);
     return s.userData.suit ? suited(f, s.userData.suit) : f;
   };
