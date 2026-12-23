@@ -132,6 +132,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Brought in main (rebased onto pull request 11): Omie's clean up of the whole project, Servo's final pass and Beebo's motion. Nothing of this branch changed. Most files are written out now, one step on each line, so old line numbers are gone. `CODE.md` says where to look for what. A copy of the branch from before this has old commit numbers
 - 2026-12-23: The tails of Roamer's Q cats trail smoothly behind them now instead of wiggling, and so does the smoke
 - 2026-12-23: Roamer's Q throws Cameron's new cat: long and round, with stubby legs, big ears and glowing eyes. It has a new simple skeleton, so its body arches as it leaps. New sliders under Black cats: How far they bend, and Eye color
 - 2026-12-23: The browser tab has an icon, L3 with a red outline, on the game, the Workshop and both map pages. The letters are dark on a light computer theme and white on a dark one (`public/favicon.svg`, with `favicon.png` for browsers that cannot show it)
