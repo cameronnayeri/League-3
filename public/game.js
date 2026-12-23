@@ -513,9 +513,8 @@ const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ik
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
-// his Q opening the suitcase, and his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
+// his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
 const roamHeard = e => {
-  if (e.s === 'roamcall' && e.key === 'q') return Snd.play('rqup', e.u);
   if (e.s !== 'roamcathit' && e.s !== 'roamshake') return;
   const champ = e.t && e.t.kind === 'champ';
   Snd.play(e.s === 'roamcathit' ? 'rqhit' : 'rwhit', e.t || e.u, 1, champ ? 1 : .35);
