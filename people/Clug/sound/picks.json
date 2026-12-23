@@ -1,0 +1,4 @@
+[
+{"id":"batk","name":"Attack swing","mix":{"name":"Clean air","oomph":0,"layers":[{"s":"a_air","t":4,"v":65,"at":0,"p":0}],"loud":28}},
+{"id":"bhit","name":"Attack hit","mix":{"name":"Stone slap","oomph":0,"layers":[{"s":"h_stone","t":3,"v":55,"at":0,"p":0},{"s":"thud","t":3,"v":50,"at":0,"p":3},{"s":"punch","t":3,"v":50,"at":0,"p":5},{"s":"h_slap","t":2,"v":50,"at":0,"p":0}],"loud":40}}
+]

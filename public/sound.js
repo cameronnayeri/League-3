@@ -186,6 +186,12 @@ const Snd = (() => {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
     ventout: [['game/ventout1', 'game/ventout2', 'game/ventout3'], .04, .03, 1]
   });
+  /* Boulder's, Clug's own mixes from his sound board, packed by people/Clug/sound/pack.js. The loudness is in the mix already.
+     A sound listed twice plays at a slightly different pitch every time */
+  Object.assign(REC, {
+    batk: [['boulder/batk', 'boulder/batk'], 1, .03, 1], // his arm starts to move
+    bhit: [['boulder/bhit', 'boulder/bhit'], 1, .04, 1] // and his fist lands
+  });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx

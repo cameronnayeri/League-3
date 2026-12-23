@@ -10,7 +10,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game (none are in yet). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack. Next: Q wind up. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder has his first sounds: the swing and the hit of his basic attack, picked by Clug on the sound board (public/assets/boulder.sfx). people/Clug/sound/picks.json has the picks, pack.js packs them
 - 2026-12-23: Boulder's coat no longer gets shorter for good after W: it took a pose made for Roamer's coat, because both moves are called `stomp`. `public/tails.js` skips a pose that does not fit the coat now. The small dark nicks at his hips while he walks are gone: they were the coat's own dark inside coming through. New in the tune file for coats: `lining` (tools/blender/moves.py). Roamer's coat is the same as before
 - 2026-12-23: Boulder: new recordings and 6 options each for the swing and the hit of his basic attack on his sound board, which now shows only the sounds being picked. Nothing in the game changed yet
 - 2026-12-23: Boulder's coat falls flat down his back while he stands, it no longer sticks out behind him. New in `public/tails.js` for loose coats: `still` (other numbers while he stands with calm legs) and `tuck` (the waist of the coat sinks in against his back). Roamer's coat is the same as before
