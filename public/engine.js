@@ -1658,7 +1658,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -1975,7 +1975,8 @@ function World(mapSettings, opt = {}) {
     u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc };
   }
 
-  const busy = u => u.dash || u.cast || u.leap || u.knock;
+  /* rest: an ability just went off and he cannot walk, attack or use the next one yet. A kit starts it with rest(u, seconds) */
+  const busy = u => u.dash || u.cast || u.leap || u.knock || u.rest > 0;
   function spell(u, c) {
     const k = c.k;
     const K = k.toUpperCase();
@@ -2402,6 +2403,11 @@ function World(mapSettings, opt = {}) {
     }
 
     if (u.inv > 0) u.inv -= TICK;
+    /* whatever was clicked meanwhile happens the moment it is over */
+    if (u.rest > 0 && (u.rest -= TICK) <= 1e-6) {
+      u.rest = 0;
+      if (!busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm) next(u);
+    }
     if (u.stT > 0 && (u.stT -= TICK) <= 0) {
       u.stT = 0;
       if (hook(u).done) hook(u).done(u);
@@ -2517,6 +2523,8 @@ function World(mapSettings, opt = {}) {
       }
       return;
     }
+
+    if (u.rest > 0) return;
 
     if (u.wind) {
       swing(u);
@@ -2773,6 +2781,10 @@ function World(mapSettings, opt = {}) {
       aim,
       cast,
       jump,
+      rest(u, s) {
+        u.rest = Math.max(u.rest || 0, s);
+        if (u.rest > 0) u.path = null;
+      },
       march: (u, dx, dy, len) => march(u, dx, dy, len),
       slide,
       damage,

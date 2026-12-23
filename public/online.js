@@ -515,7 +515,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;

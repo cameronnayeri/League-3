@@ -17,6 +17,7 @@
 
    Own movement and drawings also run on the player's page, so they feel instant. Anything that touches
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
+             rest(u, s) stands still for s seconds after an ability went off. Clicks wait and count the moment it is over. Not calling it means no pause. Example: Roamer
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
              wait(u, k, t)   for bots: true means do not press this key at t yet. A second press then comes as soon as it is false
@@ -839,11 +840,11 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
   passive: ['No passive yet', 'He does not have one yet.'], q: ['Black cats', 'Throw a swarm of black cats out of his suitcase in a narrow cone, after a moment of standing still. They damage every enemy they run through and push them back. A stun during that moment stops it.'], w: ['Tremor', 'Stand still for a moment, then stomp the ground. The street shakes in a circle that reaches a little further in front of him, damaging enemies and scaring them: they run away from him, slower than usual, and can do nothing else.'],
   e: ['Round trip', 'Throw a train ticket onto the ground. Use it again while the ticket lies there to travel back to it, over walls. Enemies can see the ticket.'], r: ['End of the line', 'Chain up an enemy champion near him. They are damaged and stunned.'],
   cd: { q: [8, 7.5, 7, 6.5, 6], w: [13, 12, 11, 10, 9], e: [20, 18, 16, 14, 12], r: [110, 95, 80] }, dmg: { q: ['Damage', [70, 110, 150, 190, 230], { ad: .7 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .6 }], r: ['Damage', [150, 250, 350], { ad: .8 }] },
-  kit: { qLen: ['Q range', 650, ' units'], qDeg: ['Q to each side', 11, ' degrees'], qWait: ['Q wind up', .4, ' s'], qPush: ['Q pushes back', 200, ' units'], qTime: ['Q cats reach the end after', .55, ' s'],
-    wSize: ['W reach in front', 340, ' units'], wWait: ['W wind up', .4, ' s'], wTime: ['W reaches the edge after', .27, ' s'], wFear: ['W fear lasts', 1, ' s'], wPace: ['W feared enemies run at', 60, '% of their speed', [0, 150, 5]],
-    eLen: ['E range', 650, ' units'], eFly: ['E ticket flies for', .3, ' s'], eTime: ['E ticket lasts', 6, ' s'], eGo: ['E travel wind up', .2, ' s'],
-    rRange: ['R range', 500, ' units'], rWait: ['R wind up', .2, ' s'], rFly: ['R chains arrive after', .18, ' s'], rStun: ['R stun', 1.75, ' s'] }, quiet: ['qWait', 'qTime', 'wWait', 'wTime', 'eFly', 'eGo', 'rWait', 'rFly'],
-  make: ({ w, CL, k, dm, aim, cast, cone, hits, damage, shove, fear, stun, zone, spotAt, put, mine, after, show, move, cd, dist }) => {
+  kit: { qLen: ['Q range', 650, ' units'], qDeg: ['Q to each side', 11, ' degrees'], qWait: ['Q wind up', .4, ' s'], qRest: ['Q stands still after', .2, ' s', [0, 1, .05]], qPush: ['Q pushes back', 200, ' units'], qTime: ['Q cats reach the end after', .55, ' s'],
+    wSize: ['W reach in front', 340, ' units'], wWait: ['W wind up', .4, ' s'], wRest: ['W stands still after', .2, ' s', [0, 1, .05]], wTime: ['W reaches the edge after', .27, ' s'], wFear: ['W fear lasts', 1, ' s'], wPace: ['W feared enemies run at', 60, '% of their speed', [0, 150, 5]],
+    eLen: ['E range', 650, ' units'], eFly: ['E ticket flies for', .3, ' s'], eTime: ['E ticket lasts', 6, ' s'], eGo: ['E travel wind up', .2, ' s'], eRest: ['E stands still after the throw', .2, ' s', [0, 1, .05]],
+    rRange: ['R range', 500, ' units'], rWait: ['R wind up', .2, ' s'], rRest: ['R stands still after', .2, ' s', [0, 1, .05]], rFly: ['R chains arrive after', .18, ' s'], rStun: ['R stun', 1.75, ' s'] }, quiet: ['qWait', 'qRest', 'qTime', 'wWait', 'wRest', 'wTime', 'eFly', 'eGo', 'eRest', 'rWait', 'rRest', 'rFly'],
+  make: ({ w, CL, k, dm, aim, cast, rest, cone, hits, damage, shove, fear, stun, zone, spotAt, put, mine, after, show, move, cd, dist }) => {
     const foe = (u, t) => t.team !== u.team && !t.dead && !(t.inv > 0) && w.sees(u.team, t), ticket = u => mine(u, 'ticket').find(z => !z.done);
     /* something that runs outward for so many seconds: f(share of the way, 0 to 1) every step. Only the server hurts anyone */
     const spread = (time, f) => { if (CL) return; let t = 0; const step = () => { t += T; f(Math.min(1, t / Math.max(T, time))); if (t < time) after(T, step); }; step(); };
@@ -854,19 +855,19 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
       lit: (u, key) => key === 'e' && u.stT > 0 && !!ticket(u), wait: (u, key, t) => key === 'e' && u.stT > 0 && dist(ticket(u) || u, t) < dist(u, t), /* bots: never back toward whoever they run from */
       tags: u => [u.stT > 0 && ticket(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eTime), of: k(u).eTime }],
       /* the cats run out through the cone, everyone is hurt once, as they reach them */
-      q(u, c) { const K = k(u), a = aim(u, c); move(u, 'attack', K.qWait); show(u, 'roamcall', { v: 'none', d: K.qWait, key: 'q' }); cast(u, a, K.qWait, () => { const x = u.x, y = u.y, hit = new Set(); show(u, 'roamcats', { v: 'none', dx: a[0], dy: a[1], r: K.qLen, deg: K.qDeg, d: K.qTime });
+      q(u, c) { const K = k(u), a = aim(u, c); move(u, 'attack', K.qWait); show(u, 'roamcall', { v: 'none', d: K.qWait, key: 'q' }); cast(u, a, K.qWait, () => { const x = u.x, y = u.y, hit = new Set(); rest(u, K.qRest); show(u, 'roamcats', { v: 'none', dx: a[0], dy: a[1], r: K.qLen, deg: K.qDeg, d: K.qTime });
         spread(K.qTime, f => cone(u, x, y, a[0], a[1], K.qLen * (1 - (1 - f) ** 1.45) /* fast at first, like the cats */, K.qDeg, t => { if (hit.has(t)) return; hit.add(t); show(u, 'roamcathit', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'q'), { spell: 1 }); if (t.dead) return; const l = Math.hypot(t.x - x, t.y - y) || 1; shove(t, (t.x - x) / l, (t.y - y) / l, K.qPush, { v: 700, ease: 1 }); })); }); },
-      w(u, c) { const K = k(u), a = aim(u, c), face = Math.atan2(a[1], a[0]); move(u, 'stomp', K.wWait); show(u, 'roamcall', { v: 'none', d: K.wWait, key: 'w' }); cast(u, a, K.wWait, () => { const x = u.x, y = u.y, hit = new Set(); show(u, 'roamquake', { v: 'none', dx: a[0], dy: a[1], r: K.wSize });
+      w(u, c) { const K = k(u), a = aim(u, c), face = Math.atan2(a[1], a[0]); move(u, 'stomp', K.wWait); show(u, 'roamcall', { v: 'none', d: K.wWait, key: 'w' }); cast(u, a, K.wWait, () => { const x = u.x, y = u.y, hit = new Set(); rest(u, K.wRest); show(u, 'roamquake', { v: 'none', dx: a[0], dy: a[1], r: K.wSize });
         spread(K.wTime, f => hits(u, x, y, K.wSize * f, t => { const d = Math.hypot(t.x - x, t.y - y); if (hit.has(t) || d - t.r > K.wSize * f * quakeEdge(Math.atan2(t.y - y, t.x - x) - face)) return; hit.add(t); show(u, 'roamshake', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'w'), { spell: 1 }); if (!t.dead) fear(t, u, K.wFear, K.wPace / 100, x, y); })); }); },
       e(u, c) { const K = k(u), old = ticket(u);
         /* back to the ticket. It waits for him while he winds up, and stays if a stun stops him */
         if (u.stT > 0 && old) { u.stT = Math.max(u.stT, K.eGo + .1); old.d = Math.max(old.d, old.t + K.eGo + .1); show(u, 'roamgo', { v: 'none', x2: old.x, y2: old.y, d: K.eGo }); u.path = null;
           cast(u, [u.fx, u.fy], K.eGo, () => { if (old.done) return; old.done = 1; u.stT = 0; put(u, old.x, old.y); show(u, 'roamcome', { v: 'none', x: old.x, y: old.y }); }); u.cast.lock = 1; return; }
-        const q = spotAt(u, c, K.eLen), a = aim(u, q); move(u, 'attack', .1); u.fx = a[0]; u.fy = a[1]; u.path = null; u.stT = K.eFly + K.eTime; show(u, 'roamticket', { v: 'none', x: q.x, y: q.y, d: K.eFly, n: K.eTime });
+        const q = spotAt(u, c, K.eLen), a = aim(u, q); move(u, 'attack', .1); u.fx = a[0]; u.fy = a[1]; u.path = null; u.stT = K.eFly + K.eTime; rest(u, K.eRest); show(u, 'roamticket', { v: 'none', x: q.x, y: q.y, d: K.eFly, n: K.eTime });
         zone(u, 'ticket', q.x, q.y, 60, K.eFly + K.eTime, { every: .1, run(z) { if (!u.dead) return; z.done = 1; u.stT = 0; show(u, 'roamlost', { v: 'none', x: z.x, y: z.y }); }, end(z) { u.stT = 0; show(u, 'roamlost', { v: 'none', x: z.x, y: z.y }); } }); },
       /* the chains follow whoever they were meant for, however they dodge. The cooldown starts when they leave his hand */
       r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } const a = aim(u, t); move(u, 'attack', K.rWait);
-        cast(u, a, K.rWait, () => { if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
+        cast(u, a, K.rWait, () => { rest(u, K.rRest); if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
   snd: { loose: 'flick', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
