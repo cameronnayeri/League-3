@@ -81,6 +81,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 ## Now
 
 Particles: champion and theme effects are paused. Cameron looks at the drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, sand spray, energy shot, lightning burst, lightning strike, fire into smoke, water splash, angular slash, energy orb, beam and fire burst. The orb and the big beam last: their middle is a loop, `hold` in `drawn()` says how long it goes on. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `sand`, `dash`, `shot`, `lightning`, `strike`, `smoke`, `splash`, `angle`, `orb`, `beam`, `fire`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there. The dust slam aimed toward the camera comes from the particle studio's generator (`studio/` there).
+Particles: champion and theme effects are paused. Cameron looks at the drawn tests in the Style test (`/?effects=styles`, style 1). Which ones there are is `KINDS` in `public/fx/styles.js`, so do not list them here: changed in several threads at once, this line comes back once for each. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. The orb and the big beam last: their middle is a loop, `hold` in `drawn()` says how long it goes on. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or another file name there, without .js). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there. The dust slam aimed toward the camera comes from the particle studio's generator (`studio/` there).
 
 Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike, Snorkel and Roamer are done, Cameron looks at them: testing tools, Practice, Ability effects. Roamer waits for Cameron's pick between his two versions of style 2.
 
@@ -218,6 +219,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The note about the drawn tests no longer lists them, so it stops coming back in ten copies
+- 2026-12-23: The code that draws fire into smoke is twice as quick, same pictures, and the note about the drawn tests is one paragraph again
+- 2026-12-23: Style test page: another drawn effect, the crater hit, small and big (style 1). The street breaks open, slabs of stone stand up and crumble, dust and a short light with it
 - 2026-12-23: Style test page: a new drawn effect, the fire burst, small and big. One solid claw shape that is torn open, its tips stay hanging and the foot burns longest. The big one leaves dark smoke
 - 2026-12-23: Style test page: the lightning strike, small and big, in style 1. A bolt from the sky, gone, back on a new path, gone again
 - 2026-12-23: Style test page: fire into smoke, small and big, as style 1. Smoke opens inside the fire and leaves it in the cracks, then air empties the smoke from below
