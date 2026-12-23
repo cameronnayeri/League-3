@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Eight more weapon and machine themes in the Workshop's library: bullets, rockets, hextech, lasers, chemtech, gears and steam, music, and ink. The first eight follow Cameron's review now: the sword is the sweeping slash in steel (small, medium, big), every theme has big, medium and small shapes, and drawings are swallowed by growing holes (`eaten()` in `themes-arms.js`)
 - 2026-12-23: Eight weapon themes in the Workshop's library (Themes): sword slashes, heavy axes, thrown blades, spears, arrows, fists, ground slams, and chains and hooks. Each is drawn as the weapon itself, in `public/fx/themes-arms.js`
 - 2026-12-23: Eight dark effects in the library of themes (Workshop, Themes): a clawed hand, a shadow with a knife, a tear in the air, three ghosts, blood, a horned head, a straw doll with nails and a spider with its web (`public/fx/themes-dark.js`)
 - 2026-12-23: Workshop themes, first eight of Magic and sky: a magic ray, a letter cut in the street, a church window, a sunrise, the moon's phases, a galaxy, a clock running backwards, a spirit stag
