@@ -167,7 +167,7 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Cigarette burst', 'Flames thrown out where it lands, then the burning circle.', p => { p.zone('ember', p.foe.x, p.foe.y, p.kit.qSpot, p.kit.qStay); p.show('cigpop', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.qSpot }); }, { far: 330, lasts: 3, group: 'Smokey: Q cigarette and burst' }]]);
   S('W', [
     ['Flying oil can', 'The jerry can tumbling through the air.', p => p.zone('can', p.foe.x, p.foe.y, p.kit.wSize, .5, { fx: p.u.x, fy: p.u.y }), { far: 480, lasts: 1.1 }],
-    ['Oil puddle', 'The dark puddle with drops round it and the can lying in it.', p => p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, 2.6), { far: 330, lasts: 3, group: 'Smokey: oil' }],
+    ['Oil puddle', 'The dark puddle with drops round it and the can lying in it.', p => { p.show('splash', { v: 'none', x: p.foe.x, y: p.foe.y }); p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, 2.6); }, { far: 330, lasts: 3, group: 'Smokey: oil' }],
     ['Oil catching fire', 'The puddle lights up, then burns: a white hot edge where it hurts, flames round it and black oil in the middle.', p => { p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, .6); p.at(.6, () => { p.show('ignite', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.wSize }); p.zone('flame', p.foe.x, p.foe.y, p.kit.wSize, 2.2); }); }, { far: 330, lasts: 3.2, group: F }]]);
   S('E', [
     ['Oil trail', 'The trail of oil he pours behind him as he runs.', p => { p.cast('e'); p.walk(420, 60); }, { far: 560, lasts: 2.6, group: 'Smokey: oil' }],
