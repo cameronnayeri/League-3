@@ -186,7 +186,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 ## New from Cameron, December 23
 
 - **Roamer** is the eighth champion: `public/fx/roamer.js` and the files it draws with (`cats`, `quake`, `ticket`, `chains`, `hex`). He has no passive yet.
-- **Whole game looks:** `public/looks.js`, everything is explained at its top. Off, it costs nothing. While one is on, `gfx.js` draws solid things first and effects after.
+- **Whole game looks:** `public/looks.js`, everything is explained at its top. Off, it costs nothing. While one is on, `gfx.js` draws solid things first and effects after. K and Shift K step through them in a match.
 - **Chat:** `public/chat.js` in the page, `talk` in `server.js`, over its own line `/chat`. What people write goes on the page only as `textContent`.
 - **Brush and vent smoke:** `public/fx/vents.js` draws all of it. A cloud opens only for somebody this page draws, so it never gives away a hidden enemy. Keep it that way.
 - **Stunned:** `public/fx/dizzy.js` draws the chicks and rings over everyone with `u.stun`.
