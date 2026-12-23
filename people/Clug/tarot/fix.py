@@ -339,6 +339,21 @@ cx, cz = at(568, 568); paint(np.maximum(np.hypot(fx - cx, fz - cz) - .0160, .013
 cx, cz = at(450, 372); paint(poly(cx, cz, star(8, .025, .0105))); draw(np.hypot(fx - cx, fz - cz) - .0112, EDGE); draw(np.hypot(fx - cx, fz - cz) - .0098, SHINE)
 paint(np.maximum(ex - .0029, np.maximum(fz - 1.5880, 1.5415 - fz)))  # from the top of the lower lip to the chin
 
+# feet: clean skin, a soft line between the toes and five round nails, laid out as seen from above. Both feet are the same, mirrored
+tx, ty = np.abs(fx), pos[..., 1]
+anklet = (np.bincount(f[has], gold[has], F) > .25 * np.bincount(f[has], minlength=F)) & (cen[:, 2] > .125)
+foot = has & ((cen[:, 2] < .172) & ~anklet)[f] & (tx < .25) & (fz < .172)
+up = nor[f][..., 2]
+def toe(d, col, soft, much=1.):
+    k = (np.clip(.5 - d / soft, 0, 1) * foot * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
+toe(np.full(tx.shape, -1.), (rgb(147, 84, 57) + (rgb(135, 74, 48) - rgb(147, 84, 57)) * ramp(fz, .06, .17)[..., None]) * (.93 + .07 * ramp(up, -.3, .5))[..., None], 1)
+for x, y, lean, long in ((.1190, -.2775, -.05, .034), (.1485, -.2720, -.18, .026), (.1690, -.2550, -.32, .023), (.1820, -.2330, -.45, .020)):  # between two toes, from the front back
+    n = math.hypot(lean, 1); k = ((tx - x) * lean + (ty - y)) / n; side_ = np.abs((tx - x) - (ty - y) * lean) / n
+    toe(side_ - .0012 * (1 - ramp(k, 0, long)), rgb(84, 42, 31), .003, .85 * ramp(k, long, long * .4) * (k > -.02))
+for x, y, lean, wide, long in ((.0965, -.2760, 0, .0118, .0135), (.1340, -.2670, -.10, .0078, .0085), (.1555, -.2540, -.25, .0068, .0075), (.1700, -.2370, -.40, .0060, .0068), (.1815, -.2160, -.50, .0052, .0060)):
+    n = math.hypot(lean, 1); k = ((tx - x) * lean + (ty - y)) / n; side_ = ((tx - x) - (ty - y) * lean) / n
+    toe(((np.abs(side_ / wide) ** 2.6 + np.abs(k / long) ** 2.6) ** (1 / 2.6) - 1) * wide, NAIL, .0026, ramp(up, .1, .2))
+
 # the light falls softly over the face, Rodin left hard breaks at the nose and mouth
 cn = np.array([c.vector[:] for c in me.attributes['keep'].data]); smooth = {}; fc = set(own[face]) - {-1}
 fc = {i for i in fc if (isle == isle[i]).sum() > 1 and abs(cen[i][0]) < .09 and nor[i][1] < -.1}
