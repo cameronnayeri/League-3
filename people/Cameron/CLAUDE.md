@@ -28,7 +28,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 ## Looks for the whole game
 
 - `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. From the depth of the picture it also makes real shadows from the sun and dark corners.
-- Cameron picked Cartoon from the first six (2026-12-23), the other five are gone. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
+- Cameron kept Cartoon and Neon night from the first six (2026-12-23), the other four are gone. Neon night has `over: 1`: it only colors the finished picture. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
 - Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
 
 ## Smoke of the vents and the brush
@@ -177,7 +177,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-- 2026-12-23: Looks again, done properly. Cartoon stays, the other five are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
+- 2026-12-23: Looks again, done properly. Cartoon and Neon night stay, the other four are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
 - 2026-12-23: Whoever stands in a brush or a steam vent is much darker now and a little see-through (Smog in Effects: how much darker, how see-through).
 - 2026-12-23: New smoke for the steam vents and the brush: rolling clouds that well up, drift and wear away, in place of the see-through balls. When you, or anyone you can see, stand in one, that whole cloud turns light and see-through and whoever is inside a little darker, like League. The round hole that followed you is gone. The settings are under Smog in Effects.
 - 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.

@@ -14,6 +14,7 @@
        up    1 street or roof, 0 wall     road  1 street                  P     the place in the world, q the place on its surface
        pool  1 under a street lamp at night
        ln    1 on an edge                 night 0 by day, 1 at night      lamp  1 on what shines by itself at night
+     over: 1  the game is drawn as always, with its own light and fog of war, and main only colors the finished picture: it has at() and glow(), none of the rest
      who, fx, fow: what happens to champions, effects and the fog of war. The usual ones are USUAL */
 import * as THREE from 'three';
 
@@ -106,6 +107,16 @@ const LOOKS = {
     main: `vec3 o = b0; c = flatten(bare, vUv, 5.); float l = max(lum(c), .001), s = steps(pow(l, .72), 6.) + .04; c *= s / l; c = sat(c, 1.5); c = mix(c, vec3(.09, .06, .13), ln * .85);`,
     who: 'vec3 h = raw; { float l = max(lum(h), .001); h = sat(h * mix(steps(pow(l, .72), 6.) + .04, pow(l, .85), .55) / l, 1.5); }',
     fx: 'vec3 f = raw; { float l = max(lum(f), .001); f = sat(f * (steps(pow(l, .72), 6.) + .04) / l, 1.4); }'
+  },
+  neon: {
+    name: 'Neon night',
+    about: 'Dark blue city, everything bright glows',
+    over: 1,
+    glow: .5,
+    main: `vec2 d = (vUv - .5); d *= dot(d, d) * .006; c = vec3(at(vUv + d).r, at(vUv).g, at(vUv - d).b);
+      float l = lum(c); c = sat(c, 1.45); c *= mix(vec3(.42, .50, .95), vec3(1.12, 1., 1.1), smoothstep(.12, .75, l)); c = mix(c, c * c * (3. - 2. * c), .7);
+      c += vec3(.02, .015, .06) * (1. - l); vec3 g = sat(glow(vUv), 1.7) * vec3(1.05, .85, 1.25); c = 1. - (1. - clamp(c, 0., 1.)) * (1. - clamp(g * .95, 0., 1.));
+      c *= 1. - .35 * smoothstep(.4, .95, distance(vUv, vec2(.5)));`
   },
   summer: {
     name: 'Cartoon, summer',
@@ -308,7 +319,7 @@ const LOOKS = {
   }
 };
 
-const FINAL = L => `void main() { ${START} ${L.soft ? SOFT : ''} ${L.main}
+const FINAL = L => L.over ? `void main() { vec3 c; ${L.main} gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` : `void main() { ${START} ${L.soft ? SOFT : ''} ${L.main}
   if (sky > .5) c = b0;
   { ${L.who || USUAL.who} c = mix(c, h, m); } { ${L.fx || USUAL.fx} ${L.smoke === 0 ? '' : 'float col = max(raw.r, max(raw.g, raw.b)) - min(raw.r, min(raw.g, raw.b)); f = mix(f * mix(vec3(1.), tint, 1.5) * mix(1.28, 1.05, night), f, smoothstep(.10, .28, col)); /* grey smoke stands in the light of the place */'} c = mix(c, f, fx); }
   { ${L.fow || USUAL.fow} } ${L.last || ''} gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`;
@@ -351,7 +362,7 @@ function make(renderer, ids) {
     const L = LOOKS[key];
     const p = (made[key] = pass(FINAL(L)));
     p.L = L;
-    const asks = [p, surf];
+    const asks = L.over ? [] : [p, surf];
     if (L.glow && !blur) {
       small = [target(), target()];
       bright = pass(BRIGHT, { from: v(.6) });
@@ -391,8 +402,10 @@ function make(renderer, ids) {
       const p = picked ? get(picked) : null;
       on = p && p.ready ? p : null;
       Looks.on = on ? picked : ''; // the one that is really drawn: a new one first waits for its shader
-      return !!on;
+      return !!on && !on.L.over;
     },
+    /* a look that only colors the finished picture */
+    over: () => !!(on && on.L.over),
     /* the light of the place in this look. md is the game's own */
     mood(md) {
       const own = on && md && on.L[md.time > .4 ? 'night' : 'day'];
@@ -410,7 +423,7 @@ function make(renderer, ids) {
       renderer.autoClear = false;
       renderer.setScissorTest(false);
       copy = grab(copy, w, h);
-      U.bare.value = bare;
+      U.bare.value = L.over ? null : bare;
       U.time.value = q.time % 3600;
       U.hole.value.copy(q.hole);
       U.night.value = q.night;
@@ -424,9 +437,11 @@ function make(renderer, ids) {
       U.fogA.value = q.veil ? q.veil.much.value / .65 : 0;
       if (q.veil) U.fogBox.value.copy(q.veil.box.value);
       const pr = (U.pr.value = renderer.getPixelRatio());
-      if (surfRT.width !== w || surfRT.height !== h) surfRT.setSize(w, h);
-      run(surf, copy, surfRT, w, h);
-      U.surf.value = surfRT.texture;
+      if (!L.over) {
+        if (surfRT.width !== w || surfRT.height !== h) surfRT.setSize(w, h);
+        run(surf, copy, surfRT, w, h);
+        U.surf.value = surfRT.texture;
+      }
       if (L.glow) {
         const a = Math.max(1, Math.round(w / pr / 4)), b = Math.max(1, Math.round(h / pr / 4));
         for (const t of small) if (t.width !== a || t.height !== b) t.setSize(a, b);

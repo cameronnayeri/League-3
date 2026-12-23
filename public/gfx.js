@@ -2125,7 +2125,7 @@ function create(cv) {
       o.after(camera);
       PF.out();
     }
-    if (whole) {
+    if (whole || (!o.home && !dry && looks.over())) {
       PF.in('Look');
       looks.end({ time: clock, hole: MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
       PF.out();
