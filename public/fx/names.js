@@ -232,6 +232,7 @@ rows('What is wrong with somebody', '', [
   ['Held in place ring', 'The solid yellow ring under somebody who cannot walk.', p => p.hold(2, () => { p.foe.root = .2; }), { lasts: 2.4, zoom: .6 }],
   ['Burn ring', 'The dotted red ring under somebody who is burning.', p => p.hold(2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { lasts: 2.4, zoom: .6 }],
   ['Charm ring', 'The pink ring with circling dots under somebody who is charmed. No champion can charm right now.', p => { p.foe.charm = { left: 2, by: null }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
+  ['Fear mark', 'The purple ring and the shaking exclamation mark on somebody who runs away in fear.', p => { p.foe.charm = { left: 2, by: null, fear: .01, x: p.u.x, y: p.u.y }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [
   ['Flying coin', 'The coin tossed from a minion that dies near you, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],

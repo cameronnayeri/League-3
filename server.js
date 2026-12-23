@@ -555,7 +555,8 @@ function feed(r, p, evs) {
           (q.root > 0 ? 8 : 0) |
           (q.burn ? 16 : 0) |
           (q.camp && q.camp.foe ? 32 : 0) |
-          (q.marks ? 64 : 0)
+          (q.marks ? 64 : 0) |
+          (q.charm && q.charm.fear ? 128 : 0)
       );
       W.u8(q.wind ? Math.max(1, Math.min(255, (q.wind.t / q.wind.d) * 255)) : 0);
     }

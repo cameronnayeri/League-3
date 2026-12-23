@@ -1440,7 +1440,7 @@ function World(mapSettings, opt = {}) {
       emit('proc', { u: t, s: 'unbreak' });
     }
   }
-  /* somebody was stunned, rooted or charmed */
+  /* somebody was stunned, rooted, charmed or feared */
   const braced = t => {
     const X = !CL && t.eff && t.eff.getup;
     if (!X || t.dead || !idle(t, X)) return;
@@ -1658,7 +1658,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2415,7 +2415,7 @@ function World(mapSettings, opt = {}) {
       }
     }
     /* an ability pressed a moment before it was ready goes off as soon as it is */
-    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) {
+    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) {
       const k = u.sbuf.k;
       const more = w.again(u, k) > 0;
       if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u);
@@ -2438,7 +2438,7 @@ function World(mapSettings, opt = {}) {
 
     if (u.port) {
       const P = u.port;
-      if (u.stun > 0 || u.up > 0 || u.knock) {
+      if (u.stun > 0 || u.up > 0 || u.knock || u.charm) {
         stopPort(u, 1);
       } else {
         if (!P.to.dead && !P.to.gone && P.to.x != null) {
@@ -2838,6 +2838,12 @@ function World(mapSettings, opt = {}) {
         return n;
       },
       stun: stun1,
+      /* feared: runs away from the spot x, y (where the scary thing happened) at this share of their speed and can do
+         nothing else. Kept in t.charm like a charm, so everything that stops for one stops for the other */
+      fear(t, by, s, pace, x = by.x, y = by.y) {
+        A.charm(t, by, s);
+        if (t.charm) t.charm = { by, left: t.charm.left, fear: pace, x, y };
+      },
       charm(t, by, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0 || (t.k && t.k.boss)) return;
         s *= ten(t);
@@ -2998,18 +3004,36 @@ function World(mapSettings, opt = {}) {
     }
 
     /* charmed: walks slowly toward whoever charmed them and can do nothing else. On a player's own page only the time
-       is known, the server moves them */
+       is known, the server moves them. Feared: runs away instead, and the page knows from where. Somebody who is also
+       stunned, in the air or rooted stays put, and those run out at the same time. A leap is finished first */
     if (u.charm) {
       const c = u.charm;
+      const stuck = u.stun > 0 || u.up > 0;
       c.left -= TICK;
       u.wind = null;
       u.cast = null;
       u.dash = null;
       u.path = null;
 
-      if (c.left <= 0 || (c.by && c.by.dead) || u.dead) {
+      if (c.left <= 0 || (!c.fear && c.by && c.by.dead) || u.dead) {
         u.charm = null;
-        if (u.kind === 'champ') next(u);
+        if (u.kind === 'champ' && !stuck && !u.leap) next(u);
+      } else if (stuck || u.root > 0 || u.leap) {
+        /* stays put */
+      } else if (c.fear) {
+        const d = Math.hypot(u.x - c.x, u.y - c.y);
+        const dx = d > 1 ? (u.x - c.x) / d : -u.fx;
+        const dy = d > 1 ? (u.y - c.y) / d : -u.fy;
+        const s = speed(u) * c.fear * TICK;
+        u.fx = dx;
+        u.fy = dy;
+        u.moving = true;
+        if (walkable(n, u.x + dx * s, u.y + dy * s)) {
+          u.x += dx * s;
+          u.y += dy * s;
+        } else {
+          slide(u, dx * s, dy * s);
+        }
       } else if (c.by) {
         const d = dist(u, c.by);
         if (d > u.r + c.by.r + 6) {
@@ -3026,7 +3050,7 @@ function World(mapSettings, opt = {}) {
           }
         }
       }
-      if (u.charm) return true;
+      if (u.charm && !stuck) return !u.leap;
     }
 
     if (u.up > 0) u.up -= TICK;
@@ -3847,7 +3871,7 @@ function World(mapSettings, opt = {}) {
       }
     }
 
-    if (busy(u) || u.stun > 0 || u.wind) return;
+    if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
     const hp = u.hp / u.max;
     const pad = M['pad' + u.team];
     if (u.atPad && hp < .95) return;

@@ -512,7 +512,7 @@ const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ik
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
 // Roamer's, all borrowed until he has his own
-const ROAM = { roamcats: 'swish', roamcathit: 'pahit', roamquake: 'slam', roamticket: 'flick', roamgo: 'hop', roamcome: 'blink', roamlost: 'miss', roamchain: 'grab', roambind: 'wall' };
+const ROAM = { roamcall: 'none', roamcats: 'swish', roamcathit: 'pahit', roamquake: 'slam', roamticket: 'flick', roamgo: 'hop', roamcome: 'blink', roamlost: 'miss', roamchain: 'grab', roambind: 'wall' };
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -2967,6 +2967,22 @@ const dots = (x, y, z) => {
   }
 };
 
+/* a purple bubble with a shaking exclamation mark: feared */
+const scared = (x, y, z) => {
+  const [X, Y] = P(x, y, z);
+  const s = Math.sin(w.t * 45) * 1.5;
+  g.beginPath();
+  g.arc(X, Y, 14, 0, 7);
+  g.fillStyle = '#2a0b57';
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = '#a877ff';
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.fillRect(X - 2 + s, Y - 8, 4, 9);
+  g.fillRect(X - 2 + s, Y + 4, 4, 4);
+};
+
 /* ---------- what is drawn over the 3D picture: bars and names ---------- */
 const hue = c => C[c] || c;
 const HIGH = { melee: 78, caster: 74, cannon: 104, super: 130 };
@@ -3000,6 +3016,7 @@ function bars(u, x, y) {
   const z = highOf(u) + (u.z || 0);
   const mine = u === me;
   if (u.stun > 0 || u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  else if (u.charm && u.charm.fear) scared(x, y, z + (u.kind === 'champ' ? 60 : 30));
   if (u.kind === 'minion') {
     return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
   }
@@ -3178,7 +3195,10 @@ function feet(u, x, y, t) {
     pen.circ(x, y, r + 20, 20);
     pen.st(C.red, 2.5, [3, 6]);
   }
-  if (u.charm) {
+  if (u.charm && u.charm.fear) {
+    pen.circ(x, y, r + 20, 28);
+    pen.st('#a877ff', 4, [6, 5]);
+  } else if (u.charm) {
     pen.circ(x, y, r + 20, 28);
     pen.st('#ff7ab8', 4, [6, 5]);
     for (let i = 0; i < 3; i++) {
@@ -3187,7 +3207,7 @@ function feet(u, x, y, t) {
       pen.fill('#ff7ab8');
     }
   }
-  /* charmed */
+  /* charmed, or feared: a purple ring, with scared() over their head */
   if (u.marks) {
     pen.circ(x, y, r + 34, 30);
     pen.st('#9be8ff', 4);

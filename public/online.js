@@ -379,7 +379,7 @@ function Match(go, settings, send) {
     }
 
     // charmed, and Ike's: his backstab marker on this champion; your own charge is kept by your page
-    u.charm = a[c.chm] > 0 ? { left: a[c.chm], by: null } : null;
+    u.charm = a[c.chm] > 0 ? { left: a[c.chm], by: null, fear: a[c.frP], x: a[c.frX], y: a[c.frY] } : null;
     u.ike = a[c.ikS] > 0 ? { n: a[c.ikS] } : null;
     u.ikK = a[c.ikK] || 0;
     u.ikW = a[c.ikW] > 0 ? { f: a[c.ikW] } : null;
@@ -535,6 +535,7 @@ function Match(go, settings, send) {
       u[k] = v > 0 ? left(v) : 0;
     }
     u.slowBy = a[c.slowBy];
+    if (u.charm && !((u.charm.left -= age * TICK) > 0)) u.charm = null;
     if (mine[p.knL] > 0 && !u.leap) {
       if (!u.knock) {
         u.dash = null;
@@ -734,6 +735,7 @@ function Match(go, settings, send) {
         u.burn = f & 16 ? { left: 1 } : null;
         if (u.camp) u.camp.foe = f & 32 ? 1 : null;
         u.marks = f & 64 ? { n: 1, left: 1 } : null;
+        u.charm = f & 128 ? { left: 1, by: null, fear: 1, x, y } : null;
         u.wind = wd ? { t: wd / 255, d: 1 } : null;
         push(u, T, x, y);
       }
