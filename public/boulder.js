@@ -186,6 +186,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
         return;
       }
       move(u, 'throw', K.qWait);
+      show(u, 'pull', { v: 'none', dx: a[0], dy: a[1], d: K.qWait }); // the street behind him comes loose
       cast(u, a, K.qWait, () => { show(u, 'boulderq', { v: 'none' }); rock(u, a, K); });
     },
 
