@@ -148,6 +148,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel's Q is one nearly straight stream, blue in front and white toward its tail. The streams of her first two R shots are nearly straight too
 - 2026-12-23: Clobber's passive shows on his body now: blue energy rises off him and grows with every combo stack. At a full combo it jumps a level: a burst with a ring on the street, then a bigger golden flame with an orange one round it, lightning and lifted pebbles. It fades when the combo runs out. Only the look, the passive does the same as before. Settings in Effects under Clobber: combo aura
 - 2026-12-23: Goro has new layered sounds, Cameron's picks from the sound board: Q wind up, bite and miss, W screech, and E slam (his old gong with a thud, a street crack and lightning). The wind ups of E and W have a sound now too. His attack, Q lunge and R are still the old ones
 - 2026-12-23: Clobber's R hurts more the further away the target is when he uses it: the same as before up close (185 units), rising evenly to 50% more at full range (800). Counts for all the punches and the slam. Slider: R bonus damage at full range. Bots wait for the Haymaker's push to nearly run out before they use it

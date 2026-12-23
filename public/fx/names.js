@@ -182,7 +182,7 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Water hit flash', 'The white flash on whoever her normal shot hits.', p => p.send({ k: 'struck', u: p.u, t: p.foe }), { far: 330, lasts: 1, zoom: .6 }]]);
   N('Passive', [['Dripping wet', 'Drops running off an enemy she has hit, and the wet footprints they leave.', p => { p.hold(3, () => { p.foe.wetT = 1; }); p.at(.3, () => p.foeWalk(-60, -330, 1.6)); }, { far: 330, lasts: 3.4, zoom: .7 }]]);
   N('Q', [
-    ['Squirt jet', 'A thick snaking stream of water, with two thinner ones peeling off its sides.', p => p.cast('q'), { far: 900, lasts: 1.8, group: 'Snorkel Q' }],
+    ['Squirt jet', 'One thick, straight stream of water, blue in front and white toward its tail.', p => p.cast('q'), { far: 900, lasts: 1.8, group: 'Snorkel Q' }],
     ['Squirt splash', 'Spikes of water going on past whoever it hits, and a low splash round them.', p => p.show('pqhit', { v: 'squirt', ...on(p.foe) }), { far: 330, lasts: 1.4, zoom: .6, group: 'Snorkel Q' }],
     ['Squirt mark', 'The streams of water that race round a champion her first shot hit. The second shot pops them.', p => p.hold(2.4, () => { p.foe.snQ = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: Q mark' }],
     ['Squirt mark pops', 'The streams burst into spikes of water when the second shot hits a marked champion.', p => { p.hold(.4, () => { p.foe.snQ = { by: p.u.id, t: 3 }; }); p.at(.42, () => { p.foe.snQ = null; p.show('pqpop', { v: 'squirt', p: 'r', ...on(p.foe) }); }); }, { far: 330, lasts: 1.8, zoom: .7, group: 'Snorkel: Q mark' }]]);

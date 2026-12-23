@@ -1,6 +1,6 @@
 'use strict';
 /* The water Snorkel shoots all the time: her basic attack (a), her Q (q) and the first two shots of her R (rs).
-     each shot is one thick stream with a blunt front and a long thin tail, torn off at the gun. The Q has two thinner streams that peel off its sides, her R throws a whole fan of streams that fall on the street
+     each shot is one thick stream with a blunt front and a long thin tail, torn off at the gun. The Q turns white toward its tail, her R throws a whole fan of streams that fall on the street
      where one lands, spikes of water go on past whoever it hits
    Made of the same water as the mark of her Q, her net and her big shots (env.water, in nets.js). Rings and spirals belong to the big shots (soaked.js), these stay simple.
      waterShot(s, p, tipKey, dx, dy)   every picture while a shot flies. s: the shot, tipKey: the bone it leaves from
@@ -29,10 +29,10 @@
     ]);
   };
   const LAND = [['z', 'Height', 0, 300, 1, ' units'], ['hit', 'Size of the splash where it lands', 0, 3, .05, ' x'], ['hGlow', 'Flash where it lands', 0, 400, 1, ' units'], ['hDrops', 'Drops where it lands', 0, 60, 1, '']];
-  dials('q', 'Snorkel Q', { bulb: 21.5, trail: 660, wave: .7, white: .8, glow: .7, fade: .16, drops: .59, dropSize: 1.5, mGlow: 67, mDrops: 8, z: 100, hit: 1, hGlow: 48, hDrops: 12, side: .45 },
-    [['side', 'Thickness of the streams at its sides', 0, 1, .05, ' x'], ...LAND]);
+  dials('q', 'Snorkel Q', { bulb: 21.5, trail: 660, wave: .05, white: 0, tail: 1, glow: .7, fade: .16, drops: .59, dropSize: 1.5, mGlow: 67, mDrops: 8, z: 100, hit: 1, hGlow: 48, hDrops: 12 },
+    [['tail', 'White toward the tail', 0, 1.5, .05, ' x'], ...LAND]);
   dials('a', 'Snorkel basic attack', { bulb: 12, trail: 200, wave: .5, white: .8, glow: .4, fade: .12, drops: .3, dropSize: 1.1, mGlow: 30, mDrops: 3, z: 100, hit: .5, hGlow: 30, hDrops: 4 }, LAND);
-  dials('rs', 'Snorkel R sprays', { bulb: 11, trail: 340, wave: 1, white: .8, glow: .8, fade: .2, drops: .3, dropSize: 1.3, mGlow: 140, mDrops: 12, streaks: 16, second: .6, time: .26, reach: .5, land: 1 }, [
+  dials('rs', 'Snorkel R sprays', { bulb: 11, trail: 340, wave: .05, white: .8, glow: .8, fade: .2, drops: .3, dropSize: 1.3, mGlow: 140, mDrops: 12, streaks: 16, second: .6, time: .26, reach: .5, land: 1 }, [
     ['streaks', 'Streams in the wide first shot', 1, 60, 1, ''],
     ['second', 'Streams in the second shot, times the first', .1, 2, .05, ' x'],
     ['time', 'How long they fly', .05, 1.5, .01, ' s'],
@@ -63,7 +63,7 @@
   const drip = o => env.water.drip(o);
 
   /* one stream from its front m.x, m.y, m.z back toward the gun. m.run: how far it has come, m.r: how thick. end: 0 whole, 1 gone */
-  function stream(m, S, end, sides, points) {
+  function stream(m, S, end, points) {
     const W = env.water;
     const ax = m.x - m.nx;
     const ay = m.y - m.ny;
@@ -74,20 +74,16 @@
     const uy = ay / D;
     /* the bends stand still on the street and the water runs through them. The front itself flies straight */
     const bend = o => S.wave * m.r * .75 * Math.sin((D - o) * .021 + m.seed) * Math.min(1, o / 150);
-    const at = (o, off) => {
-      const w = bend(o) + off;
+    const at = o => {
+      const w = bend(o);
       return [m.x - ux * o - uy * w, m.y - uy * o + ux * w, m.high ? m.high(1 - o / D) : m.z + (m.nz - m.z) * o / D];
     };
-    const line = (from, long, off) => Array.from({ length: points }, (_, i) => at(from + (i / (points - 1)) * long, off(i / (points - 1))));
+    const line = Array.from({ length: points }, (_, i) => at(-m.r * .6 + (i / (points - 1)) * len));
+    const tail = m.p === 'q' ? S.tail : 0;
     const melt = end ** 1.5;
     const thin = 1 - .4 * end;
-    W.rope(line(-m.r * .6, len, () => 0), f => m.r * thin * taper(f) + .25, { hot: f => clamp(S.white * (1 - f * len / (m.r * 3.2)), 0, 1), gone: melt, wind: .012 });
-    for (const w of sides) {
-      const from = m.r * (w > 0 ? 1.2 : 3.4);
-      if (len < from + 60) continue;
-      W.rope(line(from, Math.min(len - from, S.trail * .34), f => w * m.r * (.75 + 1.1 * f ** .8)), f => m.r * S.side * thin * taper(f) + .2,
-        { hot: f => clamp(S.white * (.8 - f * 6), 0, 1), gone: melt, wind: .02, shadow: false });
-    }
+    const hot = f => clamp(Math.max(S.white * (1 - f * len / (m.r * 3.2)), tail * f * 1.25), 0, 1);
+    W.rope(line, f => m.r * thin * taper(f) + .25, { hot, gone: melt, wind: .012 });
   }
 
   function burst(p, x, y, z, dx, dy, wide) {
@@ -116,7 +112,7 @@
       burst(p, nx, ny, nz, dx, dy, .4);
     }
     Object.assign(m, { x: s.x, y: s.y, z: S.z, dx, dy, r: S.bulb, seen: true });
-    stream(m, S, 0, p === 'q' && S.side > 0 ? [-1, 1] : [], p === 'q' ? 26 : 11);
+    stream(m, S, 0, p === 'q' ? 26 : 11);
     env.water.glow([s.x - dx * S.bulb * 2, s.y - dy * S.bulb * 2, S.z], S.bulb * 5, S.glow, 0, .8);
     if (env.FDT > 0 && Math.random() < S.drops * env.FDT * 60) {
       const w = Math.random() < .5 ? -1 : 1;
@@ -195,7 +191,7 @@
       q.end = Math.min(1, q.end + dt / S.fade);
     } else if (dt > 0 && Math.random() < S.drops * dt * 20)
       drip({ x: q.x, y: q.y, z: q.high(1), vx: q.dx * 200 + rand(-120, 120), vy: q.dy * 200 + rand(-120, 120), vz: rand(20, 160), r: rand(2, 3.6) * S.dropSize, life: .28 });
-    stream(q, S, q.end, [], 12);
+    stream(q, S, q.end, 12);
     return q.end < 1;
   }
 
@@ -212,7 +208,7 @@
       const S = set(m.p);
       m.end += dt / S.fade;
       if (m.end >= 1) return false;
-      stream(m, S, m.end, m.p === 'q' && S.side > 0 ? [-1, 1] : [], m.p === 'q' ? 26 : 11);
+      stream(m, S, m.end, m.p === 'q' ? 26 : 11);
       return true;
     });
     if (streams.length) {
