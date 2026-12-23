@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Ike in style 2: a sharp red outline instead of the shadow, growing holes that swallow every shape, a new cut for the E dash and draw, and a more real heart
 - 2026-12-23: Workshop themes, the rest of Magic and sky: mirrors, fae mushrooms, a magical girl's ribbon, a falling star, a constellation whale, foresight, gravity, aurora, a spellbook. The moon is a broken one now
 - 2026-12-23: PARTICLES.md: never uniform, always big, medium and small. Violent slashes all use the sweeping slash. Effects look caused by the champion
 - 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
