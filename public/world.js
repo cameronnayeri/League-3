@@ -265,7 +265,6 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   baron: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], mid: ['root', 0, 0, 120], head: ['mid', 0, 26, 120] }, colors: { a: '#6d4a86', b: '#b89ac8', c: '#3c2a52', g: '#ff8a7a' }, parts: [{ bone: 'root', s: 'loft', n: 9, loft: [[-10, 112, 104], [40, 88, 80], [125, 66, 60]], c: 'a' }, { bone: 'mid', s: 'loft', n: 9, loft: [[-6, 67, 60], [60, 58, 52, 8], [122, 48, 42, 22]], c: 'a' }, { bone: 'root', s: 'ball', at: [0, 56, 60], r: [52, 34, 62], n: 7, rings: 4, c: 'b' }, { bone: 'mid', s: 'ball', at: [0, 42, 46], r: [36, 22, 56], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [86, 40, 60], rot: [-20, 50, 0], r: 18, r2: 2, h: 130, n: 5, c: 'c', mirror: true },
     { bone: 'head', s: 'box', at: [0, 22, 24], size: [100, 92, 62], taper: [.7, .8], c: 'a' }, { bone: 'head', s: 'box', at: [0, 62, 4], size: [78, 46, 26], c: 'b' }, { bone: 'head', s: 'cyl', at: [42, -8, 72], rot: [20, 30, 0], r: 14, r2: 0, h: 72, n: 5, c: 'c', mirror: true }, { bone: 'head', s: 'box', at: [28, 66, 34], size: [16, 6, 10], c: 'g', mirror: true }] },
   dummy: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 0, 132] }, colors: { s: '#d8b877', w: '#7a5a42', c: '#c9483c' }, parts: [{ bone: 'root', s: 'box', at: [0, 0, 5], size: [78, 78, 10], c: 'w' }, { bone: 'root', s: 'cyl', at: [0, 0, 44], r: 8, h: 80, n: 6, c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 92], loft: [[-34, 24, 20], [0, 30, 25], [34, 25, 21]], c: 's' }, { bone: 'root', s: 'box', at: [0, 0, 112], size: [128, 13, 13], c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 90], loft: [[-5, 31, 26], [5, 31, 26]], c: 'c' }, { bone: 'head', s: 'ball', at: [0, 0, 18], r: 22, n: 7, rings: 5, c: 's' }, { bone: 'head', s: 'loft', n: 8, at: [0, 0, 16], loft: [[-4, 23, 23], [4, 23, 23]], c: 'c' }] },
-  fist: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { a: '#0a74ff', w: '#fde3c0' }, parts: [{ s: 'ball', at: [0, 6, 0], r: [15, 18, 14], n: 7, rings: 4, c: 'a' }, { s: 'box', at: [-12, 2, 6], size: [9, 18, 10], c: 'a' }, { s: 'box', at: [0, -15, 0], size: [20, 12, 20], c: 'w' }] },
   coin: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { g: '#ffd60a', d: '#d39a12' }, parts: [{ s: 'cyl', rot: [90, 0, 0], r: 28, h: 8, n: 12, c: 'g' }, { s: 'cyl', rot: [90, 0, 0], r: 18, h: 11, n: 8, c: 'd' }] },
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
@@ -1245,7 +1244,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       if (u.dead) s.act = null;
     }
-    /* a move that goes on as long as he is untouchable, with gloves flying everywhere */
+    /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
     const loop = u.inv > 0 && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
@@ -1254,29 +1253,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       } else {
         s.t += dt;
       }
-      s.fist = (s.fist || 0) + dt * 7;
-
-      for (let i = 0; i < 14; i++) {
-        const q = s.fist + i * .618;
-        const n = Math.floor(q);
-        const p = q - n;
-        const r = v => {
-          const h = Math.sin(i * 91.7 + n * 47.3 + v) * 43758.5;
-          return h - Math.floor(h);
-        };
-        const sd = (r(1) - .5) * 210;
-        const f = 70 + p * 110;
-        items.push({
-          model: shape('fist'),
-          x: x + u.fx * f + u.fy * sd,
-          y: y + u.fy * f - u.fx * sd,
-          z: 60 + r(2) * 170 + p * 15,
-          face: s.face + (r(3) - .5) * .5,
-          scale: (.8 + r(4) * .45) * Math.min(1, p * 5, (1 - p) * 6) + .01,
-          pose: {},
-          ink: INK
-        });
-      }
+      const f = s.fists || (s.fists = {});
+      Object.assign(f, { x, y, dx: u.fx, dy: u.fy });
+      env.fistsFly(f, dt);
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
@@ -1906,6 +1885,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.roaming();
     env.ticketStep(dt, items); // before the cats: it says where its own cat is
     env.catsStep(dt, items);
+    env.fistsStep(dt);
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
     env.netsStep(dt);
@@ -2190,7 +2170,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'cracks', 'clobber', 'fists', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

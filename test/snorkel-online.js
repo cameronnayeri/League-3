@@ -110,8 +110,11 @@ const { srv, player, server, started } = online();
     a.stats.big = 0;
     a.cmd({k:'attack',id:foe().id});
     await until(() => cnt(A, 'L', 'show:pabig') || (walked = a.me.x !== at), 3000);
+    /* a stop in the very step it fires can reach the server a step early there and call the attack off, for any champion.
+       Nobody clicks that fast, so give it a moment */
+    await wait(100);
     a.cmd({ k: 'stop' });
-    await wait(500);
+    await wait(400);
     ok(
       'the big attack leaves at once from there, once for each of us',
       !walked && cnt(A, 'L', 'show:pabig') === 1 && !cnt(A, 'S', 'show:pabig') && cnt(B, 'S', 'show:pabig') === 1 && cnt(B, 'S', 'show:pabighit') === 1 && a.stats.big < 60 && !foe().snE && !b.me.snE,
