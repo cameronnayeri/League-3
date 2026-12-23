@@ -74,10 +74,11 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   const inside = u => rocks(u).filter(s => inCircle(u, s));
   const ripe = u => inside(u).filter(s => s.canSelfBounce);
   const held = u => Math.max(0, ...rocks(u).map(s => s.hold || 0));
-  const explode = (u, s) => {
-    const K = k(u), r = Math.max(K.eBlast, s.w); s.done = 1;
-    show(u, 'rockblast', { v: 'blast', x: s.x, y: s.y, r, tint: '#ff3b30' });
-    hits(u, s.x, s.y, r, t => { damage(u, t, dm(u, 'e', 'eB'), { spell: 1 }); if (t.dead) return; slow(t, K.eSlow / 100, K.eSlowT); gainOn(u, t); });
+  /* a red one explodes where its edge touches the enemy, not around its own middle */
+  const explode = (u, s, e) => {
+    const K = k(u), r = Math.max(K.eBlast, s.w), d = dist(s, e), q = d ? Math.min(1, s.w / d) : 0, x = s.x + (e.x - s.x) * q, y = s.y + (e.y - s.y) * q; s.done = 1;
+    show(u, 'rockblast', { v: 'blast', x, y, r, tint: '#ff3b30' });
+    hits(u, x, y, r, t => { damage(u, t, dm(u, 'e', 'eB'), { spell: 1 }); if (t.dead) return; slow(t, K.eSlow / 100, K.eSlowT); gainOn(u, t); });
   };
   /* a throw. The page also makes one with this when the server says there is a boulder it missed (see adopt) */
   const far = (s, K) => { s.len = Math.max(s.len, K.qBack); };
@@ -111,7 +112,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   };
   const rockHit = (u, t, s) => {
     if (CL || s.done) return;
-    if (s.red) return explode(u, s);
+    if (s.red) return explode(u, s, t);
     damage(u, t, dm(u, 'q'), { spell: 1 });
     gainOn(u, t);
   };
@@ -127,11 +128,11 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
     zone(u, z.k, z.x, z.y, z.r, time, { walls, fx: z.fx, fy: z.fy, half: z.half, spots, end() { for (const q of walls) w.stamp(q, 0); lay(); } });
     lay();
   };
-  /* his boulder hit a wall. The last time it can take, the wall is gone at once and everyone around it is hurt and stunned */
+  /* his boulder hit a wall, which makes it last longer. The last time it can take, the wall is gone at once and everyone around it is hurt and stunned */
   const crack = (u, z) => {
     const K = k(u), most = Math.round(K.wBreak);
     z.hits = (z.hits || 0) + 1;
-    if (z.hits < most) return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most, last: z.hits === most - 1 ? 1 : 0 }); // last: the next one breaks it
+    if (z.hits < most) { z.d += K.wMore; return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most, last: z.hits === most - 1 ? 1 : 0 }); } // last: the next one breaks it
     z.done = 1; z.end();
     show(u, 'wallbreak', { v: 'curve', x: z.x, y: z.y, r: z.r, a: z.fx, h: z.fy, half: z.half + K.wBlast, wide: z.half });
     const [cx, cy] = mid(z);
@@ -279,7 +280,7 @@ put('boulder', {
   hp: 570, hpG: 90, ad: 54, adG: 2.6, armor: 22, arG: 4, as: .62, asG: 2.2, ms: 325, range: 150, body: 58, regen: 3.5, wind: .2,
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
-  w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
+  w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
   e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, hurting and slowing everyone close by.'],
   r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage and is stunned. Everyone in the bigger circle around it takes a little less damage and is slowed.'],
   cd: { q: [10, 10, 10, 10, 10], w: [15, 14, 13, 12, 11], e: [12, 11, 10, 9, 8], r: [120, 100, 80] },
@@ -303,6 +304,7 @@ put('boulder', {
     wDeg: ['W curve angle', 120, ' degrees'],
     wWide: ['W wall thickness', 80, ' units'],
     wTime: ['W wall lasts', 5, ' s'],
+    wMore: ['W wall lasts longer per bounce', 1, ' s'],
     wWait: ['W wind up', .35, ' s'],
     wBreak: count('W wall explodes after Q hits it', 3, ' times'),
     wBlast: ['W explosion reach from the wall', 200, ' units'],
@@ -317,7 +319,7 @@ put('boulder', {
     qBack: ['Q range left at least, after his wall or Q again', 2000, ' units'],
     eFast: ['E spiked boulder speed', 1200, ''],
     eWide: ['E spiked boulder radius', 100, ' units'],
-    eBlast: ['E spiked boulder explosion reach', 200, ' units'],
+    eBlast: ['E spiked boulder explosion reach', 300, ' units'],
     eSlow: ['E spiked boulder explosion slow', 40, '%'],
     eSlowT: ['E spiked boulder explosion slow lasts', 1.5, ' s'],
     qRing: ['Q bounce circle', 150, ' units'],

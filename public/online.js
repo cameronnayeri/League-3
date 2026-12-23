@@ -271,6 +271,11 @@ function Match(go, settings, send) {
       w.zones.push({ ...z, team: side(z.team), sid: z.id, own: z.own === go.you ? M.me : z.own });
     }
 
+    for (const [id, d] of m.zd || []) { // only ever longer: your own page may be a bounce ahead
+      const z = w.zones.find(q => q.sid === id);
+      if (z) z.d = Math.max(z.d, d);
+    }
+
     if (m.x) {
       const g = new Set(m.x);
       gone(g);

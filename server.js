@@ -456,7 +456,7 @@ function feed(r, p, evs) {
     const id = sid(z);
     ex.add(id);
     if (!p.extra.has(id)) {
-      p.extra.set(id, 'z');
+      p.extra.set(id, z.d);
       add('z', {
         id,
         x: r1(z.x),
@@ -469,6 +469,9 @@ function feed(r, p, evs) {
         own: z.own ? z.own.id : 0,
         ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {})
       });
+    } else if (p.extra.get(id) !== z.d) { // it lasts longer now, like Boulder's wall after a bounce
+      p.extra.set(id, z.d);
+      add('zd', [id, z.d]);
     }
   }
 
