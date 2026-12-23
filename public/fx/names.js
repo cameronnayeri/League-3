@@ -275,7 +275,8 @@ for (const [name, say] of [['Shing', 'A thin glint of a blade with a star at its
   ['Arcs whirling round a champion', 'Bright arcs that spin round somebody.'], ['Heavy swipe', 'A thick solid curved swipe.'], ['Heavy punch', 'A thick solid straight streak.']]) { const e = env.library.find(q => q.name === name); if (e) { e.say ||= say; e.zoom ||= /circle/.test(name) ? .8 : .6; e.far ||= 420; e.lasts ||= /racks/.test(name) ? 4.6 : /Blood/.test(name) ? 3 : 1.6; } }
 /* Roamer. His abilities are not in his kit yet, these are the finished effects for them */
 { const R = (part, list) => rows('roamer', part, list), piece = name => p => env.library.find(q => q.name === name).play(p);
-R('Q', [['Roamer cat swarm', 'Black cats pour out of his suitcase in a cone.', piece('Swarm of black cats'), { far: 520, lasts: 2 }]]);
+R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic flies, cooling to dark purple.', p => p.hit(), { far: 480, lasts: 1.8, group: 'Ghost magic' }]]);
+R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', piece('Swarm of black cats'), { far: 520, lasts: 2, group: 'Black cats' }]]);
 R('W', [['Roamer quake', 'He stomps and a trembling lopsided oval runs out through the street.', piece('Quake, a stomp that buzzes'), { far: 300, lasts: 4 }]]);
 R('E', [['Roamer ticket', 'A ticket on the street, and the jump back to it.', piece('Travel ticket, the whole move'), { far: 420, lasts: 6 }]]);
 R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and burst.', piece('Chains, a whole hold'), { far: 350, lasts: 3 }]]); }

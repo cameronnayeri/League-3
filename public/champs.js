@@ -27,7 +27,7 @@
            fx: basic attacks and hits use the sparks and ribbons from juice.js
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
 
-           goo: basic attacks are goo magic (fx/hex.js) that comes off the bone handtip
+           goo: basic attacks are ghost magic (fx/hex.js) that comes off the bone handtip
    bare    1 while a champion has no abilities yet: nothing to learn, no points and no buttons
 
    47 more champions, made before the 3D models, are on the branch cameron-legacy in champs.js to champs4.js. Their rules fit this
@@ -827,11 +827,11 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
   snd: {}, plan: ['blade', 'boots', 'cutter', 'tooth', 'opener', 'fang', 'skate', 'jackhammer'], ai: { q: ['at', 260, 0, .3, .7], e: ['at', 350], r: ['at', 300, 0, 0, .8, 'low'] },
   look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikQ > 0 ? 'sneak' : null, /* creeping while Q charges */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
-/* ---------- 8. Roamer, a traveller with a briefcase. So far only his basic attack: he snaps his fingers and goo magic flies. bare: no abilities yet, so nothing to learn, no points and no buttons. Take it out once he has them. Cameron's ---------- */
-add('roamer', { name: 'Roamer', bare: 1, role: 'Ranged. A traveller with goo magic', hp: 600, hpG: 101, ad: 58, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 2.6, ms: 330, range: 550, body: 58, regen: 3.5, wind: .2, shot: 1700,
+/* ---------- 8. Roamer, a traveller with a briefcase. So far only his basic attack: he snaps his fingers and ghost magic flies. bare: no abilities yet, so nothing to learn, no points and no buttons. Take it out once he has them. Cameron's ---------- */
+add('roamer', { name: 'Roamer', bare: 1, role: 'Ranged. A traveller with ghost magic', hp: 600, hpG: 101, ad: 58, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 2.6, ms: 330, range: 550, body: 58, regen: 3.5, wind: .2, shot: 1700,
   passive: ['Passive', 'Not made yet.'], q: ['Q', 'Not made yet.'], w: ['W', 'Not made yet.'], e: ['E', 'Not made yet.'], r: ['R', 'Not made yet.'], cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] }, dmg: {}, kit: {},
   make: () => ({ need: () => 'Not made yet' }), snd: { loose: 'flick', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: {},
-  look: { run: 'walk', goo: {} /* basic attacks are the goo magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
+  look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
