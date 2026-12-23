@@ -210,6 +210,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel's sniper aim line has a style 2 and a style 5 look too: a lane as wide as the shot and as long as it reaches (event `scope`, sent by `game.js` once a picture while she aims, `lane` in `snorkel-cel.js`)
 - 2026-12-23: Snorkel has all her effects in styles 2 and 5: basic attack, Q with its mark and pop, W, E with the lane rope, all three R shots and the wet passive. Where things are and when they happen is shared by both styles, `SnorkelWater` at the top of `fx/snorkel-cel.js`. The mark, the yellow sight and the reach rings in `fx/soaked.js` step aside while a style is on (`mark`, `sight`, `reach`). Only the look, the current look is still the default
 - 2026-12-23: Ike has his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. The current look stays the default. His R aim line follows the style too
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
