@@ -322,7 +322,6 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     ];
     if (c.net) list.push(btn('Switch sides', () => pt('side'), 'wide'));
-    list.push(head('Summoner spells'), spl());
 
     list.push(
       head('Dummies and bots'),
@@ -444,6 +443,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         btn('Restart', b => sure(b, 'Restart', () => c.ask({ k: 'clock', reset: 1 })), 'stop')
       )
     );
+    list.push(head('Summoner spells'), spl());
     return list;
   }
   /* a button that asks for a second press */
