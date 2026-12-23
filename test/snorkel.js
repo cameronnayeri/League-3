@@ -75,7 +75,7 @@ const Q = (t, x = 0, y = Y) => {
   t.go(1.1);
   const h = t.hit();
   const x = t.u.x;
-  ok('the net gives her more reach on them alone', t.d.snE && t.w.rangeTo(t.u, t.d) === 1025 && t.w.rangeTo(t.u, t.w.units.find(q => q !== t.d && q.team === 1)) === 525);
+  ok('the net gives her more reach on them alone', t.d.snE && t.w.rangeTo(t.u, t.d) > 1100 && t.w.rangeTo(t.u, t.w.units.find(q => q !== t.d && q.team === 1)) === 525);
   t.s({ k: 'attack', id: t.d.id });
   while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
   ok('the big attack leaves from where she stands', t.n('pabig') === 1 && t.u.x === x && !t.d.snE, x.toFixed(0));
@@ -95,6 +95,26 @@ const Q = (t, x = 0, y = Y) => {
   t.s({ k: 'amove', x: 0, y: Y });
   while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
   ok('an attack move picks the netted one too', t.n('pabig') === 1 && t.u.x === x);
+}
+for (const [len, back] of [[750, 375], [900, 200]]) {
+  /* step back until the net misses: from the last spot where it hits, the big attack must reach without a step */
+  let best = null;
+  for (let far = len; far < len + 200; far += 5) {
+    const t = mk(-far);
+    t.w.set('CHAMPS.snorkel.kit.eLen', len);
+    t.w.set('CHAMPS.snorkel.kit.eBack', back);
+    t.s({ k: 'e', x: 0, y: Y });
+    t.go(1.3);
+    if (t.d.snE) best = { t, far };
+  }
+  const { t, far } = best;
+  const gap = Math.hypot(t.u.x - t.d.x, t.u.y - t.d.y);
+  const range = t.w.rangeTo(t.u, t.d);
+  const spare = range + t.u.r + t.d.r - gap;
+  const x = t.u.x;
+  t.s({ k: 'attack', id: t.d.id });
+  while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
+  ok('the big attack reaches after the furthest net hit, E range ' + len, t.n('pabig') === 1 && t.u.x === x && spare >= 50 && spare < 90, 'hit from', far, 'apart', gap.toFixed(0), 'range', range.toFixed(0), 'to spare', spare.toFixed(0));
 }
 {
   const t = mk(-700);
