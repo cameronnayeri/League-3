@@ -90,6 +90,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Clobber's files
 
+- The arms of his R: `public/fx/fists.js` (`fistsFly` every picture while he punches, called from `world.js`). It cuts his right arm out of `clobber.glb` when the page loads, so a new model or picture changes the arms too. Same idea as Roamer's cats.
 - The cracks of his E: `public/fx/cracks.js`, for anyone who breaks the street. `crackle({ x, y, dx, dy, reach, spread, size, look })` once per blow, `whirl({ u, dx, dy, size, look })` is the arcs round a champion. `look` is a settings group (`ce` in `fx/clobber.js`). The shape is made once, the shader moves it. Built in the steps of Cameron's reference drawing: guide lines, jagged shapes, then color. `rays` above 0 with `front` 0 is a full circle that stops at `size` (his R, settings `cr` on top of `ce`), with a round edge (`rim`) and a crater (`crater`, `cSlab`). Each settings group is drawn with its own colors. His uppercut still uses `crater.png`.
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
@@ -149,6 +150,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2026-12-23: Snorkel's net fades over the last bit of its flight and is gone when it reaches the end of its range, so a miss never hangs still. It catches exactly as far as before
 - 2026-12-23: Snorkel's Q shot has its old sound back, and the pump before Q and R is Cameron's own mix: goggles snapping down, a plastic pump and a bubble pop
 - 2026-12-23: The version number and what changed also show at the bottom right of the menu, the same list as above the map. A change is no longer listed twice when it was both typed at the push and in the commit message
+- 2026-12-23: Clobber's R punches with spectral copies of his own arm instead of floating gloves: solid glove in front, the sleeve behind it comes apart into blue ghost light, then the whole arm blows away. Damage, timing and reach are the same. Settings in Effects under Clobber: R spectral arms
 - 2026-12-23: Snorkel's mark pop, big netted shot and its hit are slimmer: fewer layers, no deep boom, short, and much quieter. Both R shotgun sounds stop sooner (0.6 and 0.7 s, were 1 and 1.6)
 - 2026-12-23: Snorkel's whistle no longer plays the slowed sound or shows sweat drops for an enemy she cannot see (behind a wall or in smog), or one that nothing can touch right then. They are still slowed
 - 2026-12-23: Snorkel's net ends quietly: when it lets go or misses, the floats turn into a little mist where they are, gone in 0.3 s. Nothing bounces away any more
