@@ -1073,6 +1073,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       lean: b.lean ? [b.lean[0], b.lean[1], b.lean[2] * .6] : kb ? [-u.fx, -u.fy, .13 * kb] : null,
       squash: (b.squash || 0) * .6
     };
+    if (s.aura) Object.assign(look, s.aura.look); // Clobber's combo: a soft glow, and white hair when it is full
 
     if (u.prop) {
       items.push({
@@ -1876,7 +1877,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     jetsEnd(dt, items);
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
-    env.auraing(dt, items, o.units, o.pos, o.sees);
+    env.auraing(dt, o.units, o.pos, o.sees);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
     soaking(dt, items, o.units, o.pos, o.sees);

@@ -424,9 +424,11 @@ vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < ${LIGHT
 vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 
 const MOOD_HEAD =
-  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut;\n';
+  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform vec3 rDyeOld;\n';
 
 const MOOD_FS = `#include <opaque_fragment>
+  if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4))); gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
+  if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (.3 + edge * edge); }
   if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
   vec3 lit = vec3(0.); if (lMany > 0 && rMood > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); vec3 b = lightAt(vWorld, dot(n, cameraPosition - vWorld) < 0. ? -n : n);
     lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
@@ -441,6 +443,9 @@ const MOOD_VS = `#include <project_vertex>
 const HIT = new WeakMap();
 const HITC = new WeakMap();
 const WHITE = new THREE.Color(1, 1, 1);
+/* an item can also glow softly (shine: { color, much }) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo */
+const COAT = new WeakMap();
+const C3 = new THREE.Color();
 
 /* every material goes through here: mood, fog, see through buildings and the flash on a hit */
 function mooded(m, mood = 1, cut = 0, add = 0) {
@@ -450,12 +455,14 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
   const hitC = { value: new THREE.Color(1, 1, 1) };
   HIT.set(m, hit);
   HITC.set(m, hitC);
+  const coat = { rShine: { value: new THREE.Vector4() }, rDye: { value: new THREE.Vector4() }, rDyeOld: { value: new THREE.Vector3() } };
+  COAT.set(m, coat);
   const prev = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
 
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
-    Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC });
+    Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC }, coat);
 
     sh.vertexShader =
       'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', MOOD_VS);
@@ -2125,6 +2132,22 @@ function create(cv) {
       }
 
       inst.hit = it.flash || 0;
+      if (it.shine || it.dye || inst.coated) {
+        inst.coated = !!(it.shine || it.dye);
+        const put = (v, color, much) => {
+          C3.set(color);
+          v.set(C3.r, C3.g, C3.b, much);
+        };
+        for (const me of inst.meshes) {
+          for (const q of [].concat(me.material)) {
+            const c = COAT.get(q);
+            if (!c) continue;
+            put(c.rShine.value, it.shine ? it.shine.color : '#000000', it.shine ? it.shine.much : 0);
+            put(c.rDye.value, it.dye ? it.dye.to : '#000000', it.dye ? it.dye.much : 0);
+            if (it.dye) put(c.rDyeOld.value, it.dye.old);
+          }
+        }
+      }
       const see = it.see ?? 1;
       if (see !== (inst.see ?? 1)) {
         inst.see = see;
