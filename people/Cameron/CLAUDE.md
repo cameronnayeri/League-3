@@ -80,7 +80,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Next, every ability of every champion gets drawn in both, one champion at a time (`people/Cameron/PARTICLES.md`).
+Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike and Snorkel are done, Cameron looks at them: testing tools, Practice, Ability effects.
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
