@@ -17,11 +17,14 @@
     low, high      leaves out everything above low, or below high
     back   true plays it backwards
 */
-const fs = require('fs'), path = require('path');
+const fs = require('fs');
+const path = require('path');
 const { spawnSync } = require('child_process');
 
 const RATE = 44100;
-const WHO = process.argv[2] || 'eon', FROM = path.join(__dirname, 'sfx'), TO = path.join(__dirname, '..', 'public', 'assets', WHO + '.sfx');
+const WHO = process.argv[2] || 'eon';
+const FROM = path.join(__dirname, 'sfx');
+const TO = path.join(__dirname, '..', 'public', 'assets', WHO + '.sfx');
 const mix = JSON.parse(fs.readFileSync(path.join(FROM, WHO === 'eon' ? 'mix.json' : WHO + '.json'), 'utf8'));
 
 function ffmpeg(args, input) {
@@ -33,8 +36,18 @@ function ffmpeg(args, input) {
 
 function find(pattern, version) {
   const folder = path.join(FROM, path.dirname(pattern));
-  const test = new RegExp('^' + path.basename(pattern).replace(/[.+()]/g, '\\$&').replace('*', '.*') + '\\.(ogg|wav|mp3)$');
-  const files = fs.readdirSync(folder).filter(f => test.test(f)).sort();
+  const test = new RegExp(
+    '^' +
+      path
+        .basename(pattern)
+        .replace(/[.+()]/g, '\\$&')
+        .replace('*', '.*') +
+      '\\.(ogg|wav|mp3)$'
+  );
+  const files = fs
+    .readdirSync(folder)
+    .filter(f => test.test(f))
+    .sort();
   if (!files.length) throw new Error(`No recording called ${pattern}`);
   return path.join(folder, files[version % files.length]);
 }
@@ -47,27 +60,32 @@ function layer(l, version, wobble) {
   const raw = ffmpeg(['-i', file, '-ac', '1', '-af', [`aresample=${RATE}`, ...steps].join(','), '-f', 'f32le', '-']);
   let x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~3)));
   if (l.back) x = x.slice().reverse();
-  x = x.slice(Math.round((l.skip || 0) * RATE / 1000));
+  x = x.slice(Math.round(((l.skip || 0) * RATE) / 1000));
   const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
-  const inn = (l.fadeIn || 1) * RATE / 1000, out = (l.fade || 0) * RATE / 1000;
-  return x.map((v, i) => v / top * l.vol * Math.min(1, i / inn) * (out ? Math.exp(-3 * i / out) : 1));
+  const inn = ((l.fadeIn || 1) * RATE) / 1000;
+  const out = ((l.fade || 0) * RATE) / 1000;
+  return x.map((v, i) => (v / top) * l.vol * Math.min(1, i / inn) * (out ? Math.exp((-3 * i) / out) : 1));
 }
 
-const at = {}, pieces = [];
+const at = {};
+const pieces = [];
 let start = 0;
 for (const [name, s] of Object.entries(mix)) {
   for (let v = 0; v < s.versions; v++) {
-    const wobble = s.versions > 1 ? .96 + .08 * ((v * 2) % s.versions) / (s.versions - 1) : 1;
+    const wobble = s.versions > 1 ? .96 + (.08 * ((v * 2) % s.versions)) / (s.versions - 1) : 1;
     const sum = new Float32Array(Math.round(s.long * RATE));
     for (const l of s.layers) {
-      const x = layer(l, v, wobble), at = Math.round((l.at || 0) * RATE / 1000);
+      const x = layer(l, v, wobble);
+      const at = Math.round(((l.at || 0) * RATE) / 1000);
+
       for (let i = 0; i < x.length && i + at < sum.length; i++) sum[i + at] += x[i];
     }
-    const top = sum.reduce((m, q) => Math.max(m, Math.abs(q)), 1e-6), tail = RATE * .03;
+    const top = sum.reduce((m, q) => Math.max(m, Math.abs(q)), 1e-6);
+    const tail = RATE * .03;
     /* a little pressed together, so the body of the sound is loud and not only its first click */
     const piece = Buffer.alloc(sum.length * 2);
     for (let i = 0; i < sum.length; i++) {
-      const v = Math.tanh(sum[i] / top * 1.5) / Math.tanh(1.5) * Math.min(1, (sum.length - i) / tail);
+      const v = (Math.tanh((sum[i] / top) * 1.5) / Math.tanh(1.5)) * Math.min(1, (sum.length - i) / tail);
       piece.writeInt16LE(Math.round(v * 32000), i * 2);
     }
     at[`${name}_${v + 1}`] = [start, sum.length];
@@ -77,7 +95,7 @@ for (const [name, s] of Object.entries(mix)) {
   console.log(`${name}: ${s.versions}`);
 }
 let head = JSON.stringify({ rate: RATE, at });
-head += ' '.repeat((4 - head.length % 4) % 4);
+head += ' '.repeat((4 - (head.length % 4)) % 4);
 const size = Buffer.alloc(4);
 size.writeUInt32LE(head.length);
 fs.writeFileSync(TO, Buffer.concat([size, Buffer.from(head), ...pieces]));

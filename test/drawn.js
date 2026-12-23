@@ -1,7 +1,7 @@
 // Drawn maps (draw: 1, made in the editor): they clean, build, play, minions walk every lane, every camp can be reached, and the live tools work on them
 globalThis.ClipperLib = require('../public/clipper.js'); const mm = require('../public/mapgen.js'); globalThis.makeMap = mm; globalThis.editMap = mm.editMap; globalThis.placeBuildings = mm.placeBuildings;
 const Moba = require('../public/engine.js'), MAPS = require('../public/maps.js');
-let bad = 0; const ok = (c, s) => { if (!c) { bad++; console.log('BAD', s); } };
+let bad = 0; const said = require('./lib.js').ok, ok = (c, s) => { if (!said(s, c)) bad++; };
 const copy = o => JSON.parse(JSON.stringify(o)), base = () => copy(MAPS.drawn), says = w => (w.map.notes || []).filter(q => q.say).map(q => q.say);
 const box = (x0, y0, x1, y1) => [[x0, y0, 0, 0, 0, 0], [x1, y0, 0, 0, 0, 0], [x1, y1, 0, 0, 0, 0], [x0, y1, 0, 0, 0, 0]];
 

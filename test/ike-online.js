@@ -1,6 +1,6 @@
 // what an opponent's screen has of Ike while he charges Q in the testing arena, where the fog is off
-const{ok,wait,up}=require('./lib.js');globalThis.Net=require('../public/net.js');const Online=require('../public/online.js');
-const PORT=+process.env.PORT||8807,srv=require('child_process').spawn('node',[__dirname+'/../server.js'],{env:{...process.env,PORT},stdio:['ignore','ignore','inherit']});
+const{ok,wait,up,ports}=require('./lib.js');globalThis.Net=require('../public/net.js');const Online=require('../public/online.js');
+const PORT=ports(),srv=require('child_process').spawn('node',[__dirname+'/../server.js'],{env:{...process.env,PORT},stdio:['ignore','ignore','inherit']});
 function player(name,champ){const P={name,M:null,ev:[]};P.L=Online.connect(`ws://127.0.0.1:${PORT}/ws`,{name,champ,code:'ARENA'},{line(){},bin(d){P.M&&P.M.bin(d)},msg(m){if(m.k==='go')P.M=Online.Match(m,m.map,x=>P.L.send(x));else if(m.k==='t'){if(P.M){P.M.text(m);for(const e of m.e||[])P.ev.push(e)}}}});let last=performance.now();setInterval(()=>{const t=performance.now(),dt=(t-last)/1000;last=t;if(P.M){for(let i=0;i<Math.round(dt*60);i++)P.M.tick();P.M.frame(dt)}},1000/60);return P}
 (async()=>{await up(PORT);const A=player('Ike','ike');await wait(300);const B=player('Other','eon');await wait(300);const F=player('Friend','eon');await wait(300);B.L.send({k:'pt',a:'side'});await wait(900);
 const on=P=>P.M.w.units.find(u=>u.key==='ike'&&u.name==='Ike'),side=P=>P.M.w.flip;const foe=[B,F].find(P=>on(P)&&on(P).team!==P.M.me.team),pal=[B,F].find(P=>on(P)&&on(P).team===P.M.me.team);

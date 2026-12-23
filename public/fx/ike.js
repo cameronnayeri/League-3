@@ -41,6 +41,8 @@ function ikBuild() { if (IK.v === env.fxVer) return IK; if (IK.x) for (const m o
 
 /* his flat marks (the X, the marker, flashes, rings, the heart): { x, y, z, t, life, ... } and draw(q, k) gives what to push, k from 0 to 1. Metal, blood and dust are in blades.js */
 let bits = [];
+env.wipe.push(() => { bits = []; }); // a new match
+
 const add = (q, draw) => { bits.push({ t: 0, ...q, draw }); };
 /* a shing of the switchblade, its tip at x, y */
 const stab = (x, y, dx, dy, more = 1, tone = 0) => shing(x, y, IS.z, dx, dy, { len: IS.stabLen * more, wide: IS.stabW * more, life: IS.stabLife, star: 0, tone });

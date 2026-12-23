@@ -119,6 +119,8 @@ const kick = (x, y, n, dx = 0, dy = 0, sp = 1) => { for (let i = 0; i < n; i++) 
     if (Math.random() < .4) drops.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: 20 + Math.random() * 25, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 140 + Math.random() * 140, s: (3 + Math.random() * 4) * CL.dustSize, t: 0, life: .35 + Math.random() * .2 }); } if (kicks.length > 200) kicks.splice(0, kicks.length - 200); };
 const dustAt = (x, y, n, sp = 80) => kick(x, y, n * 2, 0, 0, sp / 100);
 let rises = [], twinks = [];
+env.wipe.push(() => { decals = []; pows = []; swooshes = []; clRings = []; sparks2 = []; areas = []; tells = []; kicks = []; drops = []; rises = []; twinks = []; }); // a new match
+
 /* his R: gone in a twinkle and there in a twinkle, like an instant teleport. there is the end he arrives at */
 function blink(x, y, there, late = 0) { if (late > 0) { twinks.push({ x, y, z: 110, t: -late, life: .2, s: CL.blink * 1.15 }); return; } twinks.push({ x, y, z: 110, t: there ? -.04 : 0, life: .2, s: CL.blink * (there ? 1.15 : 1) }); sparksAt(x, y, 110, Math.round(CL.sparks * .6)); const K = clBuild(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.random() * .3, v = 700; env.flakes.push({ m: K.line, x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, z: 90 + Math.random() * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v, face: faceOf(Math.cos(a), Math.sin(a)), s: CL.lineLen * .8, t: 0, life: .16, wide: 4, long: 24 }); } }
 /* one of his events. e has s (the sound name), u (him), and for some x, y, dx, dy, r, deg */

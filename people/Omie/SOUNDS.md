@@ -21,4 +21,4 @@ Only ones we may share, because this repo is public: CC0 packs, or your own. Nev
 
 ## The names
 
-`eondraw` pulling the bow, `eonaa` letting go, `eonhit` it lands, `meat` under every hit, `lasthit` your last hit, `eonq` and `eonqhit`, `eonw`, `eonwhit` and `eonpop` (the mark going off), `eone` and `eonblink`, `eonrc` (charging) and `eonr`.
+`eondraw` pulling the bow, `eonaa` letting go, `eonhit` it lands, `meat` under every hit, `eonq` and `eonqhit`, `eonw`, `eonwhit` and `eonpop` (the mark going off), `eone` and `eonblink`, `eonrc` (charging) and `eonr`.
