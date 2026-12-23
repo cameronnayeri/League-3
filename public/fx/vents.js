@@ -20,7 +20,8 @@ fx('Smog', [
   ['smog.solid', 'How solid', .95, .1, 1, .01, ' x'], ['smog.size', 'Size of the clouds', 1, .5, 1.8, .01, ' x'], ['smog.rise', 'How far they rise', 46, 0, 150, 1, ' units'],
   ['smog.life', 'How long a cloud lasts', 5.5, 1, 15, .1, ' s'], ['smog.ventLife', 'How long a cloud lasts in a steam vent', 2.6, .5, 15, .1, ' s'],
   ['smog.open', 'With somebody you see inside: how much of the clouds stays', .05, 0, 1, .01, ' x'], ['smog.floor', 'With somebody you see inside: how much of the smoke on the street stays', .42, 0, 1, .01, ' x'],
-  ['smog.light', 'With somebody you see inside: how much lighter', .6, 0, 1, .01, ' x'], ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .22, .02, 1, .01, ' s']]);
+  ['smog.light', 'With somebody you see inside: how much lighter', .6, 0, 1, .01, ' x'], ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .22, .02, 1, .01, ' s'],
+  ['smog.muffle', 'You are inside: how muffled everything else sounds', .7, 0, 1, .01, ' x']]);
 const S = set('smog');
 const STEP = 76, FLOOR = 88, CAP = 900, PER = 12;
 

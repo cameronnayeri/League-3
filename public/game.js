@@ -3386,6 +3386,9 @@ function smoky() {
       Snd.play(on ? 'ventin' : 'ventout', u, 1, u === me ? 1 : .5);
     }
   }
+  // inside, you hear everything else without its high end
+  const s = inSmoke.get(me);
+  Snd.muffle(s && s.n === smokeN && s.on && window.FX ? FX.get('smog.muffle') : 0);
 }
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) {
@@ -4178,6 +4181,7 @@ function step(t) {
   }
   last = t;
   if (!w || !me) {
+    Snd.muffle(0);
     if (W3 && made && !joining()) {
       if (!backed) {
         backed = true;

@@ -6,6 +6,8 @@ const Snd = (() => {
   let ac = null,
     bus = null,
     wet = null,
+    room = null, // everything from the match goes through here, so it can get muffled
+    dull = 0,
     vol = 50,
     ear = {x:0,y:0};
   const BK = {};
@@ -296,6 +298,16 @@ const Snd = (() => {
       k.release.value = .12;
       bus = ac.createGain();
       bus.connect(k).connect(ac.destination);
+      // two in a row, so the high end really goes. Wide open they change nothing
+      room = [0, 1].map(() => {
+        const f = ac.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = ac.sampleRate / 2;
+        f.Q.value = -3;
+        return f;
+      });
+      room[0].connect(room[1]).connect(bus);
+      muffle(dull, true);
       const v = ac.createConvolver();
       const n = Math.floor(ac.sampleRate * 1.2);
       const b = ac.createBuffer(2, n, ac.sampleRate);
@@ -311,10 +323,21 @@ const Snd = (() => {
       v.buffer = b;
       wet = ac.createGain();
       wet.gain.value = .8;
-      wet.connect(v).connect(bus);
+      wet.connect(v).connect(room[0]);
     } catch {
       ac = null;
     }
+  }
+  /* takes the high end off the whole match, 0 is not at all and 1 is the most. It slides there, so nothing clicks. Call it as
+     often as you like. What is in CLEAR never gets muffled: the vent sounds and the clicks of the menus and the shop */
+  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock']);
+  function muffle(k, again) {
+    if (k === dull && !again) return;
+    dull = k;
+    if (!ac) return;
+    // in cents, so it sounds as even on the way down as on the way up. At 1 only what is under 150 Hz is left
+    const cents = -1200 * Math.log2(ac.sampleRate / 2 / 150) * k;
+    for (const f of room) f.detune.setTargetAtTime(cents, ac.currentTime, .07);
   }
   function play(n, at, rate = 1, k = 1) {
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
@@ -343,7 +366,7 @@ const Snd = (() => {
     s.playbackRate.value = rate * (bs.length > 1 ? rnd(.98, 1.02) : 1);
     if (at) p.pan.value = Math.max(-.7, Math.min(.7, (at.x - ear.x) / 1500));
     g.gain.value = k * (vol / 100) ** 1.5 * 2;
-    s.connect(g).connect(p).connect(bus);
+    s.connect(g).connect(p).connect(CLEAR.has(n) ? bus : room[0]);
     const e = ac.createGain();
     e.gain.value = rv;
     p.connect(e).connect(wet);
@@ -381,7 +404,7 @@ const Snd = (() => {
       s.buffer = BK[n][0];
       s.loop = true;
       g.gain.value = 0;
-      s.connect(g).connect(p).connect(bus);
+      s.connect(g).connect(p).connect(room[0]);
       s.start(t, Math.random() * s.buffer.duration);
       h = HUM[n] = {s,g,p};
       s.onended = () => {
@@ -401,6 +424,7 @@ const Snd = (() => {
     wake,
     play,
     hum,
+    muffle,
     bake,
     go: () => go(),
     set vol(v) {
