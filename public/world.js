@@ -1825,8 +1825,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         } else {
           monster(u, x, y, dt, T, items);
         }
-        const dim = env.within(u, x, y, dt); // in smoke: a little darker
-        if (dim > 0) for (let i = n0; i < items.length; i++) items[i].dim = dim;
+        const deep = env.within(u, x, y, dt); // in smoke: darker and a bit see-through
+        if (deep > 0) env.shadow(items, n0, deep);
       }
 
       const hl = highlight(u, o);
