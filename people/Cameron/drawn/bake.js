@@ -7,10 +7,11 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
 const FX = {
+  sand: { small: 14, big: 20, far: 420, gen: 1 },
   dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] },
   dash: { small: 9, big: 12, far: 0, in: 'dust' },
   shot: { small: 9, big: 25, far: 500 },
-  lightning: { small: 9, big: 18, far: 420 },
+  lightning: { small: 9, big: 18, far: 420 }, smoke: { small: 17, big: 30, far: 420 },
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
