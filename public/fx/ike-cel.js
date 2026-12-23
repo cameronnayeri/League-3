@@ -48,9 +48,7 @@ window.IkeShapes = {
   spray: { fat: 20, bow: .05, out: [[[-34, -6], [-12, 16], [6, 30], [-4, 44], [26, 48], [38, 70], [92, 112], [62, 70], [70, 62], [118, 88], [156, 126], [124, 78], [92, 52, 1], [116, 48], [176, 66], [214, 62], [164, 44], [112, 30, 1], [138, 20], [196, 18], [236, 0], [174, 2], [122, 0, 1], [114, -12], [150, -20], [194, -48], [138, -32], [94, -26, 1], [86, -38], [108, -68], [62, -44], [40, -36, 1], [28, -64], [14, -36], [-14, -30], [-4, -18]], [[222, 76], [240, 88], [262, 88], [244, 74]], [[246, 2], [264, 4, 1], [284, -8], [256, -8]], [[98, 122], [102, 134], [120, 150], [112, 126]], [[198, -60], [208, -64], [226, -84], [204, -72]]],
     lit: [[[-18, -4], [8, 18], [18, 34], [44, 42, 1], [66, 36, 1], [84, 20, 1], [88, 4, 1], [74, -16, 1], [46, -26, 1], [20, -26, 1], [2, -14]]], holes: [[104, 38, 7, .7, 2.6], [128, 10, 6, .5, 3], [100, -18, 6, .6, 2.4], [70, 58, 6, .5, 1.6], [58, 8, 20, 0, 1.3], [24, 6, 15], [60, -30, 9], [150, 56, 8, 0, 2], [160, 16, 7, 0, 2]] },
   stain: { fat: 20, bow: .05, out: [[[-64, 4], [-36, 12], [-50, 30], [-24, 26], [-22, 52], [-4, 32, 1], [8, 38], [22, 62], [28, 36], [46, 34, 1], [84, 58], [62, 28], [76, 18, 1], [126, 22], [160, 12], [92, 4], [74, -8, 1], [112, -34], [60, -24], [48, -32, 1], [54, -64], [30, -34], [6, -32, 1], [-14, -56], [-16, -26], [-44, -34], [-34, -12]], [[100, 44], [116, 56, 1], [130, 52], [116, 42, 1]], [[170, 14], [182, 16, 1], [196, 8], [180, 6, 1]], [[-44, 54], [-52, 66, 1], [-46, 74], [-38, 62, 1]], [[72, -54], [84, -60, 1], [90, -74], [76, -66, 1]]],
-    lit: [[[-26, 2], [-14, 18, 1], [10, 26, 1], [44, 22, 1], [62, 8, 1], [50, -14, 1], [18, -22, 1], [-16, -16, 1]]], holes: [[74, 44, 5, .8, 1.4], [-24, 34, 4, .8]] },
-  /* blood that leaves by the far side: tongues that thicken into drops at their ends. Only ever a helper */
-  spill: { fat: 13, out: [[[-14, 0], [2, 14], [40, 13, 1], [62, 24, 1], [86, 26, 1], [98, 8, 1], [82, -8, 1], [56, -4, 1], [34, -10], [10, -14]], [[96, 34], [112, 46, 1], [140, 50], [122, 30, 1]], [[62, -20], [76, -14, 1], [92, -18, 1], [120, -36], [84, -36, 1]], [[124, 8], [136, 14, 1], [168, 6], [138, -2, 1]]], holes: [[24, 1, 10, .4], [78, 10, 9]], lit: [[[-2, 2], [36, 8, 1], [64, 18, 1], [86, 18, 1], [88, 8, 1], [60, 4, 1], [30, -2]]] } };
+    lit: [[[-26, 2], [-14, 18, 1], [10, 26, 1], [44, 22, 1], [62, 8, 1], [50, -14, 1], [18, -22, 1], [-16, -16, 1]]], holes: [[74, 44, 5, .8, 1.4], [-24, 34, 4, .8]] } };
 /* how each of them moves, the same in both styles: { at, eat } for drawn() and cutout(). Out at full speed, a hold, then it lets go the way it went */
 window.IkeMoves = ({ pop, leave, out, mix, clamp }) => ({
   /* shot in from behind, long and thin, then short and heavy */
@@ -70,8 +68,7 @@ window.IkeMoves = ({ pop, leave, out, mix, clamp }) => ({
   sever(t, s = 1, stay = .15, life = .42) { const p = pop(t + .012, .024), z = leave(t, stay, life), o = out((t - .035) / .2, 3); return { eat: z, at: (x, y) => { const up = y > 7, m = up ? -1 : 1; return [s * (x * (.4 + .6 * p) + m * (18 * o + 60 * z)), s * 1.5 * (y + m * 22 * (1 - o) - m * 7 * o)]; } }; },
   /* l: how far he came. The arm is stretched, the hand opens as it gets there */
   hand(t, l, z, s = 1) { const o = .45 + .55 * out(t / .13, 2); return { eat: z, at: (x, y) => x < 0 ? [x / 100 * Math.max(70, l) * (1 - .6 * z), y * s] : [x * s, y * s * o] }; },
-  hole(t, s = 1, stay = .15, life = .46) { const p = pop(t + .012, .03), z = leave(t, stay, life); return { eat: z, at: (x, y) => { const m = s * (.3 + .7 * p) * (1 + .1 * out(t / life)); return [x * m + 40 * z, y * m]; } }; },
-  spill(t, s = 1, stay = .1, life = .4) { const p = pop(t, .035), z = leave(t, stay, life); return { eat: z, at: (x, y) => [s * (x * (.3 + .7 * p) * (1 + .25 * out(t / life)) + 70 * z), s * y * (.5 + .5 * p) - 26 * z * z] }; } });
+  hole(t, s = 1, stay = .15, life = .46) { const p = pop(t + .012, .03), z = leave(t, stay, life); return { eat: z, at: (x, y) => { const m = s * (.3 + .7 * p) * (1 + .1 * out(t / life)); return [x * m + 40 * z, y * m]; } }; } });
 
 window.IkeDraw = D => { const { spot, turned, TAU } = D;
 /* ---------- draws the shapes above. shape() in paints.js fills a drawing as it is, here it can also get thin from its edges and be eaten by holes of its own.
@@ -109,30 +106,18 @@ function cutout(C, b, shape, { at = null, eat = 0, white = 1, alpha = 1, rim = 3
   fill(H, 2, C, b, shape.out.map(P => make(P, d - 2.2)), D.C.DARK, alpha * .7); fill(H, 3, C, b, shape.out.map(P => make(P, d)), D.C.H1, alpha); fill(H, 4, spot(C, b, rim * .75, rim * .75), b, shape.out.map(P => make(P, d + rim)), D.C.DEEP, alpha); if (shape.lit) fill(H, 5, C, b, shape.lit.map(P => make(P, d * .8)), D.C.H2, alpha); if (white > .05 && shape.core) fill(H, 6, C, b, shape.core.map(P => make(P, d * .8 + (1 - white) * fat * .4)), D.C.CORE, alpha); }
 return { fill, inset: (P, d) => inward(turns(P) < 0 ? P.slice().reverse() : P, d), drawn, cutout }; };
 
-/* Ike's blood in the two other ways Cameron can pick in the testing tools: 1 a splatter, 2 liquid that hangs together in strings and beads. 0 is what each style draws itself. True: it is drawn */
-window.IkeBlood = D => { const { drawn, cutout } = window.IkeDraw(D), S = window.IkeShapes, { pop, leave, out, mix, clamp, dice, CARD, UP } = D, Z = 100;
-return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => { const mode = window.FX.get('style.blood') || 0; if (!mode) return false;
+/* Ike's blood in both styles: a splatter thrown one way, and the one it leaves on the street. Cameron picked it on December 23. a: turned away from the way he hits, spread above 1.8: to all sides, stain: how long it stays on the street, 0 none, hot: for style 5 */
+window.IkeBlood = D => { const { drawn, cutout } = window.IkeDraw(D), S = window.IkeShapes, { pop, leave, out, clamp, dice } = D;
+return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => {
   D.use('ike blood'); const base = Math.atan2(q.dy, q.dx) + a, dx = Math.cos(base), dy = Math.sin(base), b = D.along(dx, dy), w = D.longer(b, dy), g = dice(q.seed + 71), m = .5 + .32 * size, turn = g(-.12, .12), flip = g() > .5 ? 1 : -1;
   const wide = spread > 1.8; // it bursts out of them to all sides
   /* the street: there as soon as the first drops come down, then its shape never moves again */
   const s1 = stain * 3, on = clamp((t - .05) / .07, 0, 1); if (stain && on && t < s1) { const L = clamp((s1 - t) / 1.1, 0, 1), f = D.turned({ u: [dx, dy, 0], v: [-dy, dx, 0] }, turn * 2), z = m * 1.05; drawn([q.ex + dx * 26, q.ey + dy * 26, 4], f, S.stain, { at: (x, y) => [x * z * (.6 + .4 * on), y * z * flip], alpha: L * .95, edge: 0, heat: .4, B: D.K.low, L: 1, colors: hot ? ['DEEP', 'DARK'] : ['DARK', 'GHOST'] }); }
-  if (mode === 1) { const p = pop(t + .008, .032), z = leave(t, hot ? .1 : .15, hot ? .36 : .5), C = [q.E[0] - dx * 8, q.E[1] - dy * 8, q.E[2] - 4];
-    for (const [r, k] of wide ? [[0, 1], [2.3, .72], [-1.9, .62]] : [[0, 1]]) { const at = (x, y) => [m * k * far * (x * (.25 + .75 * p) * (1 + .1 * out(t / .5)) + 40 * z), m * k * flip * y * (.55 + .45 * p) - 34 * z * z]; const B = D.turned(w, turn + r); if (hot) cutout(C, B, S.spray, { at, eat: z, rim: 3, white: 0 }); else drawn(C, B, S.spray, { at, eat: z, edge: 0, heat: .4, L: 2, colors: ['DEEP', 'DARK'] }); }
-    return true; }
-  /* strings: drops thrown at different speeds that still hold on to each other. Thick at the head, a lump on the way, thin between, and where it gets too thin it tears */
-  const N = hot ? 13 : 26, life = hot ? .5 : .78, T = Math.min(t, life), dead = leave(t, life * .45, life), n = wide ? 6 : 4; if (t >= life) return true;
-  for (let i = 0; i < n; i++) { const r = base + turn + (wide ? i / n * D.TAU + g(-.3, .3) : (i / (n - 1) - .5) * 1.25 * (i % 2 ? .8 : 1.1) + g(-.15, .15)), v = g(1100, 1700) * far * (i === 1 ? 1.4 : 1) * m, up = g(60, 260), W = (i === 1 ? 26 : g(12, 19)) * m, swirl = g(.9, 1.9) * (i % 2 ? 1 : -1), lump = g(.35, .6), wave = g(0, 6), drag = (1 - Math.exp(-7.5 * T)) / 7.5;
-    const P = f => { const go = v * (.1 + .9 * f) * drag, c = r + swirl * (1 - f) * out(T / .35, 1.5) * .9, h = Math.max(6, Z + up * f * T - 330 * T * T * (.5 + .5 * f)); return [q.ex - q.E[0] + Math.cos(c) * go, (q.ey - q.E[1] + Math.sin(c) * go) * UP[1] + (h - q.E[2]) * UP[2]]; };
-    const fat = f => W * (1 * Math.exp(-(((f - .9) / (f > .9 ? .055 : .12)) ** 2)) + .95 * Math.exp(-(((f - lump) / .085) ** 2)) + .2 * (1 - T / life) + .16 * Math.sin(f * 17 + wave)) * (1 - .75 * dead) * Math.min(1, f * 9 + .25) * Math.min(1, (1 - f) * 16) - W * (.2 * clamp(T / life, 0, 1) ** 2 - .1);
-    /* cut where it is torn */
-    let run = []; const put = () => { if (run.length > 2) { const C = q.E, last = run.length - 1, ends = run.map((p, j) => { const k = p[2] * Math.min(1, j / 5 + .05, ((last - j) / 3 + .02) ** .6); return [p[0], p[1], k, k]; }); /* a pointed tail, a round head */
-      if (hot) { D.K.hot.strip(3, C, CARD, ends, D.C.H1); D.K.hot.strip(4, C, CARD, ends.map(p => [p[0] + p[2] * .2, p[1] + p[2] * .3, p[2] * .5, p[3] * .5]), D.C.H2); }
-      else { D.K.top.strip(2, C, CARD, ends, D.C.DARK); D.K.top.strip(3, C, CARD, ends.map(p => [p[0] + p[2] * .1, p[1] + p[2] * .26, p[2] * .74, p[3] * .74]), D.C.DEEP); const top = ends.filter(p => p[2] > W * .6); if (top.length > 2) D.K.top.strip(4, C, CARD, top.map((p, j) => [p[0] + p[2] * .2, p[1] + p[2] * .5, p[2] * .2 * Math.sin(Math.PI * j / (top.length - 1)), p[2] * .2 * Math.sin(Math.PI * j / (top.length - 1))]), D.C.CORE); } } run = []; };
-    for (let j = 0; j <= N * 2; j++) { const f = j / (N * 2), k = fat(f), [x, y] = P(f); if (k > .6) run.push([x, y, k]); else put(); } put(); }
-  return true; }; };
+  const p = pop(t + .008, .032), z = leave(t, hot ? .1 : .15, hot ? .36 : .5), C = [q.E[0] - dx * 8, q.E[1] - dy * 8, q.E[2] - 4];
+    for (const [r, k] of wide ? [[0, 1], [2.3, .72], [-1.9, .62]] : [[0, 1]]) { const at = (x, y) => [m * k * far * (x * (.25 + .75 * p) * (1 + .1 * out(t / .5)) + 40 * z), m * k * flip * y * (.55 + .45 * p) - 34 * z * z]; const B = D.turned(w, turn + r); if (hot) cutout(C, B, S.spray, { at, eat: z, rim: 3, white: 0 }); else drawn(C, B, S.spray, { at, eat: z, edge: 0, heat: .4, L: 2, colors: ['DEEP', 'DARK'] }); } }; };
 
 (window.Restyle ||= {})['ike-cel'] = D => {
-const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), other = window.IkeBlood(D);
+const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), blood = window.IkeBlood(D);
 /* ike-laser.js has the same colors under the same names, there is only room for a few */
 palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
@@ -145,15 +130,6 @@ const TAU = Math.PI * 2, Z = 100, near = (C, d) => [C[0], C[1] - UP[2] * d, C[2]
 function hit(e, u, face) { const X = e.x ?? u.x, Y = e.y ?? u.y; let dx = face ? e.dx ?? u.fx : X - u.x, dy = face ? e.dy ?? u.fy : Y - u.y; const far = Math.hypot(X - u.x, Y - u.y); if (Math.hypot(dx, dy) < 1e-3) { dx = u.fx || 1; dy = u.fy || 0; } const l = Math.hypot(dx, dy); return cast({ x: X - dx / l * far, y: Y - dy / l * far, dx, dy, far, z: Z }); }
 /* a path from x0 to x1 that bows h to one side, for flame.bend() and trace() */
 const bow = (x0, x1, h) => ({ long: (x1 - x0) * (1 + 2.6 * (h / (x1 - x0)) ** 2), flip: h < 0 ? -1 : 1, at(s) { const n = 4 * h * (1 - 2 * s) / (x1 - x0), l = Math.hypot(n, 1) * (h < 0 ? -1 : 1); return [mix(x0, x1, s), 4 * h * s * (1 - s), 1, -n / l, 1 / l]; } });
-
-/* blood: a few drawn tongues that leave by the far side, drops in a real arc, and a stain that only fades */
-function blood(q, t, { n = 8, a = 0, spread = 1.1, size = 1, far = 1, stain = 1, big = 1 }) {
-  if (other(q, t, { a, spread, size, far, stain })) return;
-  use('ike blood'); const g = dice(q.seed + 71), B = D.K.top, p = pop(t, .035), z = leave(t, .12, .42), base = Math.atan2(q.dy, q.dx) + a, dx = Math.cos(base), dy = Math.sin(base), C = [q.E[0] + dx * 16, q.E[1] + dy * 16, q.E[2] - 6], w = a ? D.longer(D.along(dx, dy), dy) : q.w;
-  if (stain && t < stain * 3.2) { const L = clamp((stain * 3.2 - t) / 1.1, 0, 1), s = 78 * size * big * Math.min(1, .55 + t * 6), S = [q.ex + dx * s * .55, q.ey + dy * s * .55, 4], f = { u: [dx, dy, 0], v: [-dy, dx, 0] }; const d = dice(q.seed + 6), pool = (m, c, k) => { for (const [x0, y0, r0, fl] of [[0, 0, .4, .62], [.34, .16, .27, .7], [-.3, -.12, .2, .7], [.72, -.1, .13, .75]]) D.K.low.round(k, [S[0] + dx * x0 * s - dy * y0 * s, S[1] + dy * x0 * s + dx * y0 * s, 4], f, s * r0 * m * d(.85, 1.15), c, L, D.DISC, 0, fl); }; pool(1, '#4a0b1a', 1); pool(.72, D.C.DARK, 2); }
-  if (big) drawn(C, w, S.spill, { ...M.spill(t, size * .92), L: 2, edge: 0, heat: .4, B });
-  for (let i = 0; i < n; i++) { const r = base + (g() + g() - 1) * spread, v = g(110, 420) * far, up = g(40, 300), x = Math.cos(r), y = Math.sin(r), s = g(3.2, 7.2) * size, c = [D.C.DEEP, D.C.GHOST, D.C.DEEP, D.C.LIT][i % 4], m = (1 - Math.exp(-2.2 * t)) / 2.2, H = Z + up * t - 620 * t * t; if (H < 6) continue;
-    const vx = x * v, vy = y * v * UP[1] + (up - 1240 * t) * UP[2], fast = Math.hypot(vx, vy); B.strip(4, [q.ex + x * v * m, q.ey + y * v * m, H], CARD, kite(0, 0, Math.atan2(vy, vx) + Math.PI, s * 2.4 + fast * .045, s, .18), c); } }
 
 /* two or three splinters off the steel */
 const chips = (q, C, b, t, n, wide = 1, v = 1500) => D.slivers(q, C, b, t, n, wide, v, 4.4);
@@ -179,9 +155,9 @@ function facing(m, t, dt) { const to = Math.atan2(t.fy, t.fx); return m.face = m
 return {
   off: ['marks', 'dash dust', 'blade glint'],
   show: {
-    ikestab(e, u) { const q = hit(e, u); q.way = 1; play(q, .7, (q, t) => { blood(q, t, { n: 4, size: .7, stain: 0 }); use('ike steel'); stab(q, t); }, { color: 'ike steel' }); },
+    ikestab(e, u) { const q = hit(e, u); q.way = 1; play(q, .7, (q, t) => { blood(q, t, { size: .7, stain: 0 }); use('ike steel'); stab(q, t); }, { color: 'ike steel' }); },
     /* it goes in thin and tears out in three prongs */
-    ikeqhit(e, u) { const q = hit(e, u, 1); play(q, 3.2, (q, t) => { behind(q.E, 150, .8 * Math.max(0, 1 - t / .2)); blood(q, t, { n: 8, size: .95, big: 0 }); use('ike rose'); drawn(near(q.E, 42), q.w, S.tear, { ...M.tear(Math.min(t, .14), .8, .14, .56), eat: leave(t, .14, .56) }); }, { color: 'ike rose' }); },
+    ikeqhit(e, u) { const q = hit(e, u, 1); play(q, 3.2, (q, t) => { behind(q.E, 150, .8 * Math.max(0, 1 - t / .2)); blood(q, t, { size: .95 }); use('ike rose'); drawn(near(q.E, 42), q.w, S.tear, { ...M.tear(Math.min(t, .14), .8, .14, .56), eat: leave(t, .14, .56) }); }, { color: 'ike rose' }); },
 
     /* the katana: one big thin crescent through them, from the left, then from the right */
     ikeslash(e, u) { const q = hit(e, u), way = side = -side, R = 200; q.O = [q.ex - q.dx * R * .72, q.ey - q.dy * R * .72, 92]; { const vx = -q.dy * way, vy = q.dx * way, up = .46 * clamp(vy * 2.2, -1, 1), l = Math.hypot(1, up); /* tilted so that it always opens to the camera */ q.k = { u: [q.dx, q.dy, 0], v: [vx / l, vy / l, up / l] }; }
@@ -191,12 +167,12 @@ return {
           F.put(form, O, turned(b, a + .3 + .1 * z), R * 1.1, R * 1.1, q.seed + 2, Math.max(0, z - .05), { ghost: 1, alpha: .75 * (1 - z) }); F.put(form, O, turned(b, a), R * 1.02, R * 1.02, q.seed, z, { heat: 1.25 });
           flat(T, O, b, arc(0, 0, R * .97, mix(a, a + 2.5 * e, .92 - .5 * z), a - .02, 11 * (1 - z), .8, 30), { lead: .75, heat: 1 }); flat(T, O, b, arc(0, 0, R * .7, a + 1.6 * e * (1 - .6 * z) + .3, a + .22, 7 * (1 - z), .75, 20), { lead: .75, heat: .4 }); }
         for (let i = 0; i < 9; i++) { const f = i / 8, a0 = mix(1.2, -1.35, f) + g(-.06, .06), s = t - .09 * f, k = s / g(.24, .44), go = g(150, 330) * (1 - Math.exp(-s * 8)) * .55, r = R * g(.88, 1.02), x = Math.cos(a0), y = Math.sin(a0), l = g(28, 58), w = g(4.5, 8); if (s < 0 || k >= 1) continue; T.strip(4, O, b, kite(x * (r + go * .4) + y * go, y * (r + go * .4) - x * go, a0 - Math.PI / 2 + .42, l * (1 - k * .5), w * (1 - k * k), .6), [D.C.LIT, D.C.GHOST, D.C.CORE][i % 3]); }
-        blood(q, t, { n: 9, a: -.75 * way, size: .95, stain: .75 }); }, { color: 'ike steel' }); },
+        blood(q, t, { a: -.75 * way, size: .95, stain: .75 }); }, { color: 'ike steel' }); },
 
     /* the third hit: a cross over their head */
     ikemark(e) { const C = [e.x, e.y, 226]; play({ x: e.x, y: e.y }, .72, (q, t) => { behind(C, 95, .8 * (1 - t / .7)); drawn(C, CARD, S.cross, { ...M.cross(t, .42, .4, .7), heat: t < .3 ? 1 : .5 }); }, { color: 'ike red' }); },
     /* and when it goes off the same cross breaks open, right through them */
-    ikepop(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { behind(q.E, 210, .9 * Math.max(0, 1 - t / .3)); light(q.ex, q.ey, 90, 380, 2 * Math.max(0, 1 - t / .35)); ring(q, t, 150); blood(q, t, { n: 14, spread: 2.2, size: 1.1, far: 1.2, big: 0 }); use('ike red');
+    ikepop(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { behind(q.E, 210, .9 * Math.max(0, 1 - t / .3)); light(q.ex, q.ey, 90, 380, 2 * Math.max(0, 1 - t / .35)); ring(q, t, 150); blood(q, t, { spread: 2.2, size: 1.1, far: 1.2 }); use('ike red');
         drawn(near(q.E, 30), CARD, S.cross, { ...M.cross(t, .8, .18, .64) }); for (const a of [.84, 2.6, 3.98, 5.7]) chips({ seed: q.seed + a }, q.E, turned(CARD, a), t, 3, .3, 1900); }, { color: 'ike red' }); },
 
     /* ---- Q ---- */
@@ -215,7 +191,7 @@ return {
     /* ready: his knife hangs over their back for a moment, point down */
     ikewmark(e) { play({ x: e.x, y: e.y }, .46, (q, t) => { const C = near([e.x, e.y, 176 - 40 * pop(t, .05)], 45); behind(C, 110, .8 * (1 - t / .46)); drawn(C, turned(CARD, -Math.PI / 2), S.knife, { ...M.knife(t, .62, .2, .44) }); }, { color: 'ike red' }); },
     /* from behind: blood shoots up out of their back. It stands up whichever way he stabs, so it looks the same from everywhere */
-    ikewstab(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.8 * Math.max(0, 1 - t / .3)); ring(q, t, 118, .36); behind(q.E, 190, .85 * Math.max(0, 1 - t / .3)); blood(q, t, { n: 12, size: 1.1, spread: 1.4, far: 1.15, big: 0 }); use('ike red'); drawn(near([q.ex, q.ey, 96], 40), CARD, S.geyser, { ...M.geyser(Math.min(t, .17), q.dx < -.02 ? -1 : 1, .3 * Math.abs(q.dx), .72, .17, .7), eat: leave(t, .17, .7) }); }, { color: 'ike red' }); },
+    ikewstab(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.8 * Math.max(0, 1 - t / .3)); ring(q, t, 118, .36); behind(q.E, 190, .85 * Math.max(0, 1 - t / .3)); blood(q, t, { size: 1.1, spread: 1.4, far: 1.15 }); use('ike red'); drawn(near([q.ex, q.ey, 96], 40), CARD, S.geyser, { ...M.geyser(Math.min(t, .17), q.dx < -.02 ? -1 : 1, .3 * Math.abs(q.dx), .72, .17, .7), eat: leave(t, .17, .7) }); }, { color: 'ike red' }); },
     /* what he took comes to him: red strands wind up round him and into his chest */
     ikewheal(e, u) { play({ x: u.x, y: u.y }, .8, (q, t) => { const n = 5; behind([q.x, q.y, 85], 90, .5 * Math.sin(Math.PI * clamp(t / .8, 0, 1))); for (let i = 0; i < n; i++) { const k = (t - i * .045) / .58; if (k <= 0 || k >= 1) continue; const way = i % 2 ? 1 : -1, a0 = i / n * TAU, P = f => { const s = clamp(out(k, 1.7) * 1.25 - (1 - f) * .5, 0, 1), a = a0 + way * s * 3.4, r = 96 * (1 - s) ** .7; return [Math.cos(a) * r, (24 + 84 * s) * UP[2] + Math.sin(a) * r * UP[1]]; }; const S = line(P, f => (i % 3 ? 5.5 : 8) * Math.sin(Math.PI * k) ** .6 * leaf(f, .72), 16); flat(D.K.top, near([q.x, q.y, 0], 50), STAND, S, { lead: .7, heat: i % 2 ? .4 : 1 }); } }, { color: 'ike red', follow: u }); },
 
@@ -225,16 +201,16 @@ return {
     ikekatana() {},
     ikee(e) { D.env.drawn({ name: 'ikecut', big: 1, x: e.x, y: e.y, z: 74, dx: e.dx, dy: e.dy }); },
     /* everybody he passes: a short one of the same kind through them, and blood */
-    ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 60, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { n: 9, size: 1, big: 0 }), { color: 'ike steel' }); },
+    ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 60, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
     /* a hand of blood reaches ahead of him, its arm stretched back to where he started */
     ikerdash(e, u) { const q = cast({ x: u.x, y: u.y, dx: e.dx, dy: e.dy, z: 88 }); play(q, .5, (q, t) => { if (t < .02) q.real = !!u.dash; if (q.real && (u.dash || !q.P)) q.P = D.env.POS ? D.env.POS(u) : [u.x, u.y]; const f = out(t / .12), [x, y] = q.real ? q.P : [q.x + q.dx * 220 * f, q.y + q.dy * 220 * f], go = Math.max(12, Math.hypot(x - q.x, y - q.y)), z = leave(t, .16, .48), l = Math.hypot(x - q.x, y - q.y), b = l > 8 ? D.along((x - q.x) / l, (y - q.y) / l) : q.b; behind([x, y, 88], 110, .6 * (1 - z)); if (z >= 1) return false; drawn([x + q.dx * 8, y + q.dy * 8, 88], b, S.hand, { ...M.hand(t, l, 0, .95), eat: z }); }, { color: 'ike blood' }); },
     /* the hole that hand tears in them */
-    ikerhit(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 170, .8 * Math.max(0, 1 - t / .25)); blood(q, t, { n: 12, size: 1.1, spread: 1.3, big: 0 }); drawn(near(q.E, 42), q.w, S.hole, { ...M.hole(t, .66, .15, .62) }); }, { color: 'ike blood' }); },
+    ikerhit(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 170, .8 * Math.max(0, 1 - t / .25)); blood(q, t, { size: 1.1, spread: 1.3 }); drawn(near(q.E, 42), q.w, S.hole, { ...M.hole(t, .66, .15, .62) }); }, { color: 'ike blood' }); },
     /* the kill: they burst toward him, and the heart comes along, torn out on a string of blood, into his hand. It beats once and he crushes it */
     ikerip(e, u) { const q = hit(e, u); play(q, 3.6, (q, t) => { const p = pop(t, .04), z = leave(t, .22, .62), F = D.K.flame, g = dice(q.seed), T = D.K.top, age = .02 + .24 * out(t / .2) + .74 * z; behind(q.E, 330, Math.max(0, 1 - t / .35)); light(q.ex, q.ey, 90, 460, 2.6 * Math.max(0, 1 - t / .4)); ring(q, t, 200, .4);
-        blood(q, t, { n: 26, a: Math.PI, spread: 2.6, size: 1.35, far: 1.25, big: 0 }); const back = { u: q.w.u.map(v => -v), v: q.w.v };
+        blood(q, t, { a: Math.PI, spread: 2.6, size: 1.35, far: 1.25 }); const back = { u: q.w.u.map(v => -v), v: q.w.v };
         if (z < 1) { /* the gush: a torn wave toward him */
           for (const [a, l, h, w, d, s] of [[.1, Math.max(90, Math.min(230, q.far - 6)), 34, 150, 0, 1]]) if (t > d) { const path = bow(-20, l, h), b = turned(back, a), s1 = Math.min(1, pop(t - d, .035)); F.bend(spot(q.E, b, -10, -8), path, .6 * z, s1, w * 1.25, q.seed + s, z, { ghost: 1, alpha: .6 * (1 - z), b }); F.bend(q.E, path, .6 * z, s1, w, q.seed + s + 1, z, { heat: 1, b }); } }
         /* the heart */
