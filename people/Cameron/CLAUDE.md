@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: PARTICLES.md corrected: round shapes are fine, as long as they are dynamic, sharp and interesting
 - 2026-12-23: The lessons of Cameron's first review are in PARTICLES.md, for all effects. Ignite's flames have a round foot in styles 2 and 5
 - 2026-12-23: Eight weapon themes in the Workshop's library (Themes): sword slashes, heavy axes, thrown blades, spears, arrows, fists, ground slams, and chains and hooks. Each is drawn as the weapon itself, in `public/fx/themes-arms.js`
 - 2026-12-23: Eight dark effects in the library of themes (Workshop, Themes): a clawed hand, a shadow with a knife, a tear in the air, three ghosts, blood, a horned head, a straw doll with nails and a spider with its web (`public/fx/themes-dark.js`)

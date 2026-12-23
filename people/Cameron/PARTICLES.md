@@ -54,7 +54,7 @@ That is the most important rule here. The slash was good because its shape belon
 
 Cameron prefers **style 2**, so it comes first and gets the most care. For every effect:
 
-- **Almost never a pure circle or a round shape.** Give it corners, a lean, a bite, uneven sides. Round is only for what really is round.
+- **Round is fine, dull is not.** A round shape has to be dynamic, sharp and interesting: a lean, a crisp edge, a bite, one thick side and one thin side, an outline that changes as it moves. Snorkel's old bubble was a plain, even circle that did nothing, and that is what to avoid.
 - **No cartoon bubbles, no drips, no droopy goo.** Water, oil and blood are torn flat shapes with a direction.
 - **No hole at the head of something that flies.** The front is whole and solid. Holes belong in its tail, or everywhere once it falls apart.
 - **No flat bottom on a flame.** Its foot is round and fades out a little, also on a hand and on the street.
