@@ -566,6 +566,8 @@ const snorkHeard = e => {
 };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
+// Boulder's, Clug's mixes from his sound board. The others still have none of their own
+const BOULD = { pull: 'bqup', boulderq: 'bq' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -863,6 +865,7 @@ function react(e) {
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
+            (e.u.key === 'boulder' && BOULD[e.s]) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
