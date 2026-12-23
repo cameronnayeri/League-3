@@ -131,7 +131,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   const crack = (u, z) => {
     const K = k(u), most = Math.round(K.wBreak);
     z.hits = (z.hits || 0) + 1;
-    if (z.hits < most) return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most });
+    if (z.hits < most) return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most, last: z.hits === most - 1 ? 1 : 0 }); // last: the next one breaks it
     z.done = 1; z.end();
     show(u, 'wallbreak', { v: 'curve', x: z.x, y: z.y, r: z.r, a: z.fx, h: z.fy, half: z.half + K.wBlast, wide: z.half });
     const [cx, cy] = mid(z);
@@ -286,7 +286,7 @@ put('boulder', {
   dmg, quiet: inRows(dmg), make: rules,
   snd: {}, plan: ['blade', 'boots', 'stone', 'heart', 'vest', 'blade'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
-  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 18 } },
+  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 15 } },
   kit: {
     ...hurts('q', 'Q', 70, 40, 60),
     ...hurts('w', 'W explosion', 80, 40, 50),

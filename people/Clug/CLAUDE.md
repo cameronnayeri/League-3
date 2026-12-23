@@ -9,7 +9,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Next: decide which circles come back before he goes into main (enemies cannot see where R lands but for its shadow), a menu picture (public/assets/face/boulder.jpg), then sounds. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Next:  a menu picture (public/assets/face/boulder.jpg), then sounds. Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: the circles where R lands and the flash of the W explosion are back on. His dash rides a round piece of street exactly as wide as E's swing hits, and the swing breaks it. The wall shows what it took: whole, cracked, then glowing and trembling when the next bounce breaks it. When it blows up one crack runs all along where it stood. New for everyone in cracks.js: `lines` in crackle(), cracks along any line
 - 2026-12-23: Boulder's E swing is a leg sweep (his own move). All his circles on the street are off as a try, for him and for his enemies: ranges, rings under boulders, where R lands, the wall's line, hit flashes. Each has a switch in Effects, Boulder: circles. Boulders have a shadow now
 - 2026-12-23: Boulder's spiked boulder (E) is bigger: radius 100 (was 75, the same as Q, new slider E spiked boulder radius), drawn as wide as that with the spike tips a little past the ring. The giant rock of R grows to its full size over his head before he throws it
 - 2026-12-23: Boulder's R pulls dirt and rocks up from all around him into the giant rock, which grows over his head while he winds up. The boulder he swings with E is plain rock with steel tipped spikes now, all inside its red ring, and the cards and sliders call it the spiked boulder

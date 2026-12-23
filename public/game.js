@@ -792,7 +792,7 @@ function react(e) {
             (e.u.key === 'nue' && W3.nue(e)) ||
             (e.u.key === 'ike' && W3.ike(e)));
         /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
-        if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles('hit')))) fx.push({ ...e, k: 'show', t: 0 });
+        if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles(e.v === 'curve' ? 'boom' : 'hit')))) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);
       if (W3 && e.v === 'toot') W3.tooted(e.x, e.y);

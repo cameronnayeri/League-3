@@ -38,6 +38,13 @@ function web(o) {
     cracks.push(line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, w = wide(p[3]) * S.wide / 2, le = w * rand(.55, 1.45), ri = w * rand(.55, 1.45); // each side wanders by itself: that is what makes it look torn
       return [[p[0], p[1]], nx * le, ny * le, -nx * ri, -ny * ri, p[2]]; })); };
 
+  const lay = () => {
+    for (const c of cracks) strip(c.map(([p, lx, ly, rx, ry, a]) => [[p[0] + S.lip * .5, p[1] - S.lip, 0], lx, ly, rx, ry, a]), LIP);
+    for (const c of cracks) if (c[0][5] < o.size * 1.6) strip(c.map(([p, lx, ly, rx, ry, a]) => { const l = Math.hypot(lx, ly) || 1, w = l + 9; return [p, lx / l * w, ly / l * w, -lx / l * w, -ly / l * w, a]; }), HALO);
+    for (const c of cracks) strip(c, CRACK);
+  };
+  /* cracks along lines the caller made up, and nothing else: [[[x, y, distance from the blow], ...], how thick], ... Boulder's wall */
+  if (o.lines) { for (const [pts, thick] of o.lines) crack(pts, u => .8 + thick * (1 - u) ** .8); lay(); return { street: new Float32Array(out), air: new Float32Array(0) }; }
   const hollow = o.look.rays > 0 ? o.size * of(S, 'crater') : 0;   // how wide the crater of a full circle is. Its cracks start at its edge, so nothing shows through while it fades
   /* 1. the rays. Those toward the front stretch out to the reach, the rest only as far as the web */
   const n = Math.round(S.rays), front = Math.max(n ? 0 : 1, Math.round(S.front)), rays = [], rings = [.16, .34, .58, .84];
@@ -75,9 +82,7 @@ function web(o) {
 
   /* 2. lay it down, what is under everything first: the pool of light, the light edge of the broken street, the glow along the cracks, the cracks */
   { const r = o.size * S.pool, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const i of [0, 1, 2, 0, 2, 3]) corner([o.x, o.y], q[i][0] * r, q[i][1] * r, 0, POOL, q[i][0], q[i][1]); }
-  for (const c of cracks) strip(c.map(([p, lx, ly, rx, ry, a]) => [[p[0] + S.lip * .5, p[1] - S.lip, 0], lx, ly, rx, ry, a]), LIP);
-  for (const c of cracks) if (c[0][5] < o.size * 1.6) strip(c.map(([p, lx, ly, rx, ry, a]) => { const l = Math.hypot(lx, ly) || 1, w = l + 9; return [p, lx / l * w, ly / l * w, -lx / l * w, -ly / l * w, a]; }), HALO);
-  for (const c of cracks) strip(c, CRACK);
+  lay();
 
   /* the crater in the middle of a full circle: one clean dark hollow with a torn edge. The light comes from the top left, so its far wall catches a little of it, and the floor is dark. Bands from the edge to the middle, side says how light a corner is */
   if (hollow > 0 && of(S, 'torn') > 0) { const torn = of(S, 'torn'), rim = [], bands = [[1, .5], [.8, .3], [.55, .06], [0, 0]], wall = a => (.5 - .5 * Math.cos(a - 2.1)) ** 1.6;
