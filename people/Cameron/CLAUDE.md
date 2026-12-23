@@ -93,6 +93,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Smokey's files
 
+- Smoke: `public/fx/wisps.js`, for anything that smoulders: `wisp(key, x, y, z)` every picture. Each piece remembers where it left the tip, so it trails by itself. `wisp.on` on 0 brings the old puffs back.
 - Fire: `public/fx/flames.js`, for any champion: `fireCircle`, `fireSpot` (spots that run together), `fireBurst`, `fireTail`, `fireOn` (somebody on fire) and `flame`. Ask again every picture. The fire on the street is one surface with a real height (`LOOK`: it looks through a thin layer of flames from the top down). Flames on a body or behind something that flies are cards, one draw call. `look` gives other colors. `burning()` in `fx/smokey.js` turns his zones into it, `sweep` is the fire of his R and uses the same numbers as the rules (`FIRELAG`).
 - Oil: `ground()` in world.js says which oil there is (`oilPool`, `oilSplash` in `fx/smokey.js`), `oiling()` draws it all at once through `oil.js`. The sky it mirrors is capped there, because `tar.js` is tuned for dusk and the day would turn it milky.
 - `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips and `trim.py` cuts and packs the clips. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
@@ -179,6 +180,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Looks again, done properly. Cartoon and Neon night stay, the other four are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
+- 2026-12-23: Smokey's cigarette smoke is one wispy ribbon now: it bends, turns over, curls up at the top and trails behind him when he moves. The cigarette he throws leaves one too. Sliders: Effects, Cigarette smoke
 - 2026-12-23: Walking into the smoke of a vent or brush now makes a soft whoosh that gets duller, and coming out one that gets clearer. Never heard for an enemy you cannot see. First pick by Claude, Cameron chooses on the vent sound board
 - 2026-12-23: Whoever stands in a brush or a steam vent is much darker now and a little see-through (Smog in Effects: how much darker, how see-through).
 - 2026-12-23: New smoke for the steam vents and the brush: rolling clouds that well up, drift and wear away, in place of the see-through balls. When you, or anyone you can see, stand in one, that whole cloud turns light and see-through and whoever is inside a little darker, like League. The round hole that followed you is gone. The settings are under Smog in Effects.

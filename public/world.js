@@ -1119,7 +1119,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           face: s.puff * 3 || 0,
           scale: .1 + .04 * Math.sin((s.puff || 0) * 5)
         });
-        if ((s.puffT = (s.puffT || 0) - dt) <= 0) {
+        env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
+        if (!env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
           s.puffT = .17;
           puff(SMOKE, p[0], p[1], p[2] + 3, {
             vx: (Math.random() - .5) * 10,
@@ -1534,6 +1535,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const T = NOW;
       if (m) items.push({ ...q, model: m, z: 88, roll: T * 24, scale: 430, ink: INK });
       items.push({ ...q, model: ASH, z: 88, scale: .9 + .2 * Math.sin(T * 40) });
+      if (env.wispQ > 0) env.wisp('cig' + (s.id ?? t), s.x, s.y, 90, { size: 1.6, life: .5, rise: .35, long: 3, power: env.wispQ });
       if (env.coded()) {
         env.cigTail(s, dx, dy);
         return;
@@ -1883,6 +1885,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
     env.flaming(); // after everything that burns
     env.smogging(o, dt, items);
+    env.wisping(); // and everything that smokes
     PF.in('Oil, tar and blood on the street');
     if (window.Ground) {
       oiling(o.units);
@@ -2115,7 +2118,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const p = q.last;
       if (!p) continue;
       items.push({ model: ASH, x: p[0], y: p[1], z: p[2], face: T * 3, scale: .1 + .03 * Math.sin(T * 5) });
-      if ((q.puffT -= dt) <= 0) {
+      env.wisp('menu ' + k, p[0], p[1], p[2] + 2);
+      if (!env.wispy() && (q.puffT -= dt) <= 0) {
         q.puffT = .17;
         puff(SMOKE, p[0], p[1], p[2] + 3, {
           vx: (Math.random() - .5) * 10,
@@ -2128,6 +2132,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     puffing(dt, items);
+    env.wisping();
 
     const push = ((left / W) * t * dist * W) / H;
     const sway = calm ? 0 : Math.sin(T * .21) * 10;
@@ -2193,7 +2198,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

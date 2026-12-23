@@ -158,7 +158,7 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
   S('Passive', [
     ['Small burn', 'Small flames beside an enemy one of his fires has touched. Ignite looks the same.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
     ['Whole body burn', 'Tall flames behind them, low ones at their feet and an orange glow on the body, when two different fires touched them.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0, hot: 1 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
-    ['Cigarette smoke', 'The thin smoke and the glow at the tip of his cigarette. It is always there.', p => p.look(p.u.x, p.u.y), { far: 700, lasts: 3, zoom: .35, group: 'Smokey: smoke' }]]);
+    ['Cigarette smoke', 'The wispy ribbon of smoke rising off his cigarette, and the glow at its tip. It is always there and trails behind him when he walks.', p => { p.look(p.u.x, p.u.y); p.at(3, () => p.walk(420, 60)); }, { far: 700, lasts: 5, zoom: .5, group: 'Cigarette smoke' }]]);
   S('Q', [
     ['Flicked cigarette', 'The spinning cigarette with a trail of fire behind it.', p => p.cast('q'), { far: 700, lasts: 1.7, group: 'Smokey: Q cigarette and burst' }],
     ['Cigarette burst', 'Flames thrown out where it lands, then the burning circle.', p => { p.zone('ember', p.foe.x, p.foe.y, p.kit.qSpot, p.kit.qStay); p.show('cigpop', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.qSpot }); }, { far: 330, lasts: 3, group: 'Smokey: Q cigarette and burst' }]]);
