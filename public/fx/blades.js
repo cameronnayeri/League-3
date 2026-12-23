@@ -49,7 +49,7 @@ function dashDust(s, u, x, y, o) { const D = u.dash; if (D && !(o.size > 0)) ret
    Call it every picture, also with n 0 and f 0, or nothing can fade. s: a place to remember things for this champion. o: n (slashes there, 0 to 3), ready (all of them glow), f (the curve, 0 to 1, 1 is ready), size, back (sizes, 1 is normal), glint (star at the tip of a new slash), fade (seconds).
    What goes away only gets fainter where it is, it never changes its shape */
 const POINTS = [2.094, -2.094, 0]; // the hits that build it up lie at the back corners, the last one shuts it in front
-function footSigns(s, u, x, y, o) { if (!kit()) return; const dt = env.FDT || 0, m = s.fs || (o.n || o.f > 0 ? s.fs = { cuts: [], gone: [], mark: null, face: null } : null); if (!m) return;
+function footSigns(s, u, x, y, o) { if (!s.fs && !o.n && !(o.f > 0)) return; /* nobody marked: nothing to load */ if (!kit()) return; const dt = env.FDT || 0, m = s.fs || (o.n || o.f > 0 ? s.fs = { cuts: [], gone: [], mark: null, face: null } : null); if (!m) return;
   const to = Math.atan2(u.fy, u.fx); m.face = m.face == null ? to : m.face + Math.atan2(Math.sin(to - m.face), Math.cos(to - m.face)) * (1 - Math.exp(-22 * dt)); /* quick, but no jump */ const at = a => ({ x, y, dx: Math.cos(m.face + a), dy: Math.sin(m.face + a) });
   while (m.cuts.length > o.n) m.gone.push({ t: 0, ...m.cuts.pop() }); while (m.cuts.length < o.n) { const a = POINTS[m.cuts.length], p = at(a); m.cuts.push({ a, part: 0, age: 0, hot: 0, flash: 0, zoom: o.size, seed: 3.1 + m.cuts.length * 5.7 + (u.id % 7) }); star(x + p.dx * 190 * o.size, y + p.dy * 190 * o.size, 14, o.glint, .24, o.ready ? 1 : -1, .07); }
   if (m.mark && (!(o.f > 0) || (m.mark.ready && o.f < 1))) { m.gone.push({ t: 0, ...m.mark }); m.mark = null; } if (!m.mark && o.f > 0) m.mark = { a: Math.PI, part: 1, age: 1e4, /* under the slashes, they are laid down oldest first */ hot: 0, flash: 0, grow: 0, zoom: o.back, seed: 7.3 };
@@ -59,7 +59,7 @@ function footSigns(s, u, x, y, o) { if (!kit()) return; const dt = env.FDT || 0,
   if (!m.gone.length && !k && !m.cuts.length) s.fs = null; }
 
 /* world.js, once a picture, after every champion */
-function blading(dt, items) { if (!kit()) return; for (const q of pieces) { q.t += dt; if (q.t >= 0 && q.t < q.life) q.draw(q.t / q.life, q); } pieces = pieces.filter(q => q.t < q.life);
+function blading(dt, items) { if (!B) return; /* nothing was ever asked for */ for (const q of pieces) { q.t += dt; if (q.t >= 0 && q.t < q.life) q.draw(q.t / q.life, q); } pieces = pieces.filter(q => q.t < q.life);
   for (const q of fly(drops, dt)) { if (q.z <= 9 && q.vz < 0) { q.t = q.life; if (q.stay > 0) stain(q.x, q.y, q.vx, q.vy, q.s * rand(4, 7), rand(.5, 1.1), q.stay * rand(.7, 1)); continue; } const v = Math.hypot(q.vx, q.vy, q.vz) || 1, len = q.s * 2 + Math.min(70, v * .085) * Math.min(1, q.t * 9), d = [q.vx / v, q.vy / v, q.vz / v]; B.put(B.DROP, q.x - d[0] * len / 2, q.y - d[1] * len / 2, q.z - d[2] * len / 2, { dir: d, len, wide: q.s * 2.6, own: q.s, seed: q.seed }); } drops = drops.filter(q => q.t < q.life);
   for (const q of stains) { q.t += dt; if (q.t < q.stay) B.stain({ x: q.x, y: q.y, dx: q.dx, dy: q.dy, len: q.len, wide: q.wide, age: q.t, seed: q.seed, fan: q.fan, gone: clamp((q.t / q.stay - .65) / .35, 0, 1) }); } stains = stains.filter(q => q.t < q.stay); B.frame(items); }
 const bladeLook = o => { if (kit()) B.look(o); }, bladeClear = () => { pieces = []; drops = []; stains = []; };
@@ -76,4 +76,6 @@ for (const [name, kind, use, play] of [
   ['Dash dust', 'Dust', 'dashDust(state(u), u, x, y, { n: 2, gap: 72, size: 100, life: .55, color }) every picture', p => { for (let i = 0; i < 4; i++) dustKick(p.x + p.dx * i * 72, p.y + p.dy * i * 72, -p.dx, -p.dy, i ? 0 : 2, { size: i ? 60 : 100, life: .55 }, i !== 2); }],
   ['Dust kick, one push of the foot', 'Dust', 'dustKick(x, y, dx, dy, 3, { size: 100, life: .55, color }, true)', p => dustKick(p.x, p.y, p.dx, p.dy, 3, { size: 100, life: .55 }, true)],
   ['Round puffs, for vents and smog', 'Dust', 'dustBurst(x, y, dx, dy, 7, { size: 78, life: .55, color })', p => dustBurst(p.x, p.y, p.dx, p.dy, 7, { size: 78, life: .55 })]]) env.lib({ name, kind, use, play });
+/* load what these need before a fight. all: the metal and the blood too, not only the dust */
+env.bladesReady = all => { if (kit()) B.prepare(all); };
 return { shing, star, cut, slivers, speed, blood, stain, dust, dustBurst, tuft, billow, dustKick, dashDust, footSigns, blading, bladeLook, bladeClear }; };

@@ -1,6 +1,7 @@
 /* The client: draws what the engine lets this team see, and turns mouse and keys into commands. */
 (() => {
 const { World, CHAMPS, ITEMS, TICK, xpFor, clamp, dist } = Moba;
+const PF = window.Perf; // where the time goes, perf.js
 
 const $ = id => document.getElementById(id);
 
@@ -18,7 +19,7 @@ const mini = $('map');
 const mg = mini.getContext('2d');
 
 const C = { fg: '#f4f4f4', mut: '#9a9a9a', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', grn: '#35c463', street: '#7b8098', alley: '#565b72', square: '#7f849c', base: '#8c91aa', rail: '#6f6a70', wall: '#272a3a', smog: '#9aa2d0' };
-const W3 = World3D($('world'));
+const W3 = PF.span('Setting up 3D', () => World3D($('world')));
 const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 
 /* ---------- small pictures ---------- */
@@ -27,14 +28,14 @@ document.documentElement.classList.add('game');
 
 const face = k => {
   const i = el('i', 'face');
-  i.style.backgroundImage = `url(assets/face/${k}.jpg)`;
+  i.style.backgroundImage = `url(${at(`assets/face/${k}.jpg`)})`;
   return i;
 };
 
 // assets/item/<item>.svg
 const itemPic = k => {
   const i = el('i', 'ii');
-  i.style.backgroundImage = `url(assets/item/${k}.svg)`;
+  i.style.backgroundImage = `url(${at(`assets/item/${k}.svg`)})`;
   return i;
 };
 
@@ -224,7 +225,7 @@ function begin() {
   paused = false;
   skip = 0;
   try {
-    w = World(settings());
+    w = PF.span('Making the match', () => World(settings()));
     w.setAll(o.tune);
     jam = !w.joined();
   } catch (e) {
@@ -3228,6 +3229,12 @@ const pos = u => {
 
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) {
+  PF.in('Fog of war');
+  fogged(dt);
+  PF.out();
+}
+
+function fogged(dt) {
   const n = w.map.nav;
   const W = n.W;
   const H = n.H;
@@ -3285,6 +3292,7 @@ function draw(dt) {
   const L = view.units.filter(u => sees(u.x, u.y));
   /* first the marks that lie on the street */
   if (!pen) return;
+  PF.in('Marks on the street');
   pen.begin(DD / F);
   pen.halo = true;
 
@@ -3480,6 +3488,7 @@ function draw(dt) {
   pen.alpha = 1;
   /* then the 3D picture */
   // the air just before a bat lands
+  PF.out();
   fog(dt);
   W3.frame({
     cam,
@@ -3506,6 +3515,7 @@ function draw(dt) {
     hid: w.hid
   });
   W3.kills.length = 0;
+  PF.in('Bars and numbers');
   /* a last hit is heard as its coin */
   for (const u of W3.cues.splice(0)) Snd.play('bbrush', u, 1, u === me ? 1 : .5);
   /* last, over everything: fog, bars, numbers */
@@ -3558,6 +3568,7 @@ function draw(dt) {
   g.globalAlpha = 1;
   fx = fx.filter(f => f.t < (f.life || (f.k === 'num' ? .85 : .42)));
   halo = false;
+  PF.out();
   g.restore();
 }
 
@@ -3889,8 +3900,38 @@ window.CAP = {
 
 function frame(t) {
   requestAnimationFrame(frame);
-  if (!stepT) step(t);
+  if (stepT) return;
+  PF.frame(t);
+  if (window.Speed) Speed.before();
+  step(t);
+  arrive();
+  if (window.Speed) Speed.after();
+  PF.done();
 }
+
+/* what the 3D still has to load for who is here now, and the moment everything is there */
+let came = false;
+let touched = 0;
+addEventListener('pointerdown', () => (touched = performance.now()), true);
+addEventListener('keydown', () => (touched = performance.now()), true);
+
+function arrive() {
+  if (!W3 || joining()) return;
+  const here = w && me ? [...new Set(w.champs.map(u => u.key))] : [];
+  /* what may be needed later is loaded while a short stop bothers nobody: on the home screen when you do nothing, online when you are at home, dead or in the shop */
+  const idle = performance.now() - touched > 1500;
+  W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
+  if (came) return;
+  PF.mark('First picture');
+  if (!W3.whole(w && me ? here : Moba.ROSTER)) return;
+  came = true;
+  PF.mark('Everything is there');
+  Snd.go();
+}
+
+/* the page opens straight into a room: until the server has answered there is nothing to draw, and the home screen would only be in the way */
+let dialT = 0;
+const joining = () => !!dialT && !(w && me) && !!wire && (!room || room.arena || room.on) && performance.now() - dialT < 4000;
 
 function step(t) {
   const dt = last ? Math.min(.05, (t - last) / 1000) : 0;
@@ -3905,11 +3946,11 @@ function step(t) {
   }
   last = t;
   if (!w || !me) {
-    if (W3) {
-      if (!backed && !(wire && !room && t < 4000)) {
+    if (W3 && !joining()) {
+      if (!backed) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
-        backM = backM || Moba.loadMap(Moba.cleanMap(MAPS.city));
+        backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
       W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0);
@@ -3918,6 +3959,7 @@ function step(t) {
   }
 
   if (mode === 'play' || net) {
+    PF.in('Rules');
     if (!net && skip > 0) {
       const a = performance.now();
       while (skip > 0 && !w.over && performance.now() - a < 12) {
@@ -3940,6 +3982,7 @@ function step(t) {
     }
     if (n > 15) acc = 0;
     if (net) net.frame(dt).forEach(react);
+    PF.out();
     if (!w || !me) return;
     al = clamp(acc / TICK, 0, 1);
     if (recallS && !(me.recall > 0)) {
@@ -4005,6 +4048,7 @@ function step(t) {
     cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
+    PF.in('Buttons, map and tips');
     hud(dt);
     /* the match picture runs at the game's speed, the screen around it does not */
     if ((hudT += dt) > .06) {
@@ -4013,6 +4057,7 @@ function step(t) {
       if ((syncN = (syncN + 1) % 4) === 0) panel.sync();
       tip();
     }
+    PF.out();
   }
 }
 
@@ -4082,6 +4127,7 @@ const start = d => {
   }
   $('open').onclick = () => dial('', 'match');
   $('arena').onclick = () => dial('ARENA');
+  let first = null; // where this page opens, if not on the home screen. Done at the end, so the home screen is never built for nothing
   $('nick').onchange = () => {
     if (room && room.arena) {
       o.name = $('nick').value.trim();
@@ -4104,33 +4150,35 @@ const start = d => {
     if (e.key === 'Enter') $('join').click();
   };
   if (/^\?effects/.test(location.search)) {
-    setTimeout(effects, 0);
+    first = effects;
   } else if (
     window.ONLINE &&
     (/^#arena$/i.test(location.hash) ||
       (!/^#([A-Za-z]{4}|bathhouse)$/.test(location.hash) && window.BUILD && BUILD.branch !== 'main'))
   ) {
-    setTimeout(() => dial('ARENA'), 0);
+    first = () => dial('ARENA');
   } /* every branch except main opens in the testing arena */ else if (
     window.ONLINE &&
     /^#[A-Za-z]{4}$/.test(location.hash)
   ) {
     $('code').value = location.hash.slice(1).toUpperCase();
     if (o.name) {
-      setTimeout(() => dial($('code').value), 0);
+      first = () => dial($('code').value);
     } else {
       joinNote = 'Type your name and press Join';
     }
   }
-  if (W3) {
-    backM = Moba.loadMap(Moba.cleanMap(MAPS.city));
-  } else {
+  if (!W3) {
     $('sub').textContent = 'This browser has no WebGL 2, so the game cannot draw.';
   }
   cursor('n');
   size();
   tab('play');
   build();
+  if (first) {
+    if (first !== effects) dialT = performance.now();
+    first();
+  }
   requestAnimationFrame(frame);
   setTimeout(() => Snd.bake(), 300);
   document.fonts?.ready.then(() => build());

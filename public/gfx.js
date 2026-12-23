@@ -390,6 +390,7 @@ const suitOf = p => {
 };
 
 /* how big the picture is, for the see through buildings */
+const PF = window.Perf || { in() {}, out() {}, span: (n, f) => f(), mark() {}, note() {} }; // where the time goes, perf.js
 const RU = { rScreen: { value: new THREE.Vector2(1, 1) } };
 const DONE = new WeakSet();
 /* the mood: one colour laid over the whole world, fog with distance, and how strong lamps are. Each material has a weight, rMood: the world 1, characters less so
@@ -417,9 +418,9 @@ const LU = {
    of the light worn soft. Characters (their mood weight is under 1) take less, and never so much that their own colours
    wash out */
 const LIGHT_GLSL = `#ifndef LIT_DARK\n#define LIT_DARK .03 // what even black things give back, so a dark street still shows the light. A surface that is really black, like liquid, sets 0\n#endif\nuniform int lMany;\nuniform sampler2D lData;
-vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = d2 / (q.w * q.w); if (k >= 1.) continue; k = (1. - k) * (1. - k); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * (.3 + .7 * max(0., dot(n, to) / sqrt(d2 + 1.))); } return sum; }
+vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < lMany; i++) { vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = d2 / (q.w * q.w); if (k >= 1.) continue; k = (1. - k) * (1. - k); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * (.3 + .7 * max(0., dot(n, to) / sqrt(d2 + 1.))); } return sum; }
 /* the lights mirrored in something wet: a glint where the ray that bounces off meets one. sharp: 20 a wide sheen, 200 a small bright spot */
-vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < ${LIGHTS}; i++) { if (i >= lMany) break; vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
+vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < lMany; i++) { vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 
 const MOOD_HEAD =
   'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut;\n';
@@ -524,7 +525,7 @@ function create(cv) {
     return m;
   };
 
-  const inkMat = new THREE.ShaderMaterial({
+  const inkMat = new THREE.ShaderMaterial({ name: 'Ink line',
     uniforms: {
       ids: { value: ids.texture },
       px: { value: new THREE.Vector2() },
@@ -612,7 +613,7 @@ function create(cv) {
      to linear, so it is put back to its own grays first, or a mid gray multiplies like near black. How strong is the
      red of the vertex color, so a mesh made weaker fades it */
   const mulMat = map => {
-    const m = new THREE.ShaderMaterial({ uniforms: { map: { value: map } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+    const m = new THREE.ShaderMaterial({ name: 'Crack pictures', uniforms: { map: { value: map } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
     vertexShader: 'varying vec2 vU; varying float vK; void main() { vU = uv; vK = pow(color.r, .4545); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying float vK; void main() { vec3 t = pow(texture2D(map, vU).rgb, vec3(.4545)); gl_FragColor = vec4(mix(vec3(1.), t, vK), 1.); }' });
     return m;
   };
@@ -856,7 +857,10 @@ function create(cv) {
   /* finished assets from the pipeline: a .glb with its own skeleton and clips */
   const loader = new GLTFLoader();
   async function load(url) {
-    const gl = await loader.loadAsync(url);
+    const file = await loader.loadAsync(url);
+    return PF.span('Model ' + url.split('/').pop().split('?')[0], () => opened(url, file));
+  }
+  function opened(url, gl) {
     const root = new THREE.Group();
     const turn = new THREE.Group();
     turn.quaternion.setFromRotationMatrix(
@@ -1104,14 +1108,14 @@ function create(cv) {
 
     const hole = `if (mCut.w > 0.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; if (length(d * vec2(1., .8)) / mCut.w < .75) discard; }`;
 
-    const depth = new THREE.ShaderMaterial({
+    const depth = new THREE.ShaderMaterial({ name: 'Smog: depth',
       uniforms: U,
       colorWrite: false,
       vertexShader: vs,
       fragmentShader: `uniform vec4 mCut; uniform vec2 rScreen; void main() { ${hole} gl_FragColor = vec4(0.); }`
     });
 
-    const look = new THREE.ShaderMaterial({
+    const look = new THREE.ShaderMaterial({ name: 'Smog: puffs',
       uniforms: U,
       transparent: true,
       depthWrite: false,
@@ -1235,7 +1239,7 @@ function create(cv) {
     g.setAttribute('ht', new THREE.Float32BufferAttribute(A, 1));
     g.setAttribute('pid', new THREE.Float32BufferAttribute(ID, 1));
 
-    const mt = new THREE.ShaderMaterial({ uniforms: SMOG, transparent: true, depthWrite: false,
+    const mt = new THREE.ShaderMaterial({ name: 'Smog', uniforms: SMOG, transparent: true, depthWrite: false,
       vertexShader: `uniform float time, size; attribute float ht, pid; varying vec3 vN, vP; varying float vH;
         void main() { vec3 p = position; float w = 1. + .06 * sin(time * .7 + p.x / 260. + p.y / 310. + pid); p.z = 6. + (p.z - 6.) * size * w; p.x += sin(time * .23 + p.y / 400. + pid) * 6. * ht / 150.;
           vN = normalize(mat3(modelMatrix) * normal); vH = ht * size; vec4 q = modelMatrix * vec4(p, 1.); vP = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
@@ -1306,7 +1310,7 @@ function create(cv) {
     };
     room();
 
-    const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec4 tint; attribute vec3 dash; varying vec4 vT; varying vec3 vD; void main() { vT = tint; vD = dash; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec4 vT; varying vec3 vD; void main() { if (vD.y > 0. && mod(vD.x, vD.y + vD.z) > vD.y) discard; gl_FragColor = vT; }' });
+    const mt = new THREE.ShaderMaterial({ name: 'Marks on the street', transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec4 tint; attribute vec3 dash; varying vec4 vT; varying vec3 vD; void main() { vT = tint; vD = dash; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec4 vT; varying vec3 vD; void main() { if (vD.y > 0. && mod(vD.x, vD.y + vD.z) > vD.y) discard; gl_FragColor = vT; }' });
 
     const hue = c => {
       let h = hues.get(c);
@@ -1462,7 +1466,7 @@ function create(cv) {
     g.setAttribute('tint', tint);
     g.setDrawRange(0, 0);
 
-    const mt = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, vertexShader: 'attribute vec3 tint; varying vec3 vT; void main() { vT = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vT; void main() { gl_FragColor = vec4(vT, 1.); }' });
+    const mt = new THREE.ShaderMaterial({ name: 'Sparks and pieces', transparent: true, side: THREE.DoubleSide, vertexShader: 'attribute vec3 tint; varying vec3 vT; void main() { vT = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vT; void main() { gl_FragColor = vec4(vT, 1.); }' });
 
     return {
       model: single(g, mt, 6),
@@ -1512,7 +1516,7 @@ function create(cv) {
       mul: VEIL.mul
     };
 
-    const mt = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 vW; void main() { vW = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D fog; uniform vec4 box; uniform float much, mul; uniform vec3 col; varying vec2 vW; void main() { float a = texture2D(fog, (vW - box.xy) / box.zw).r * much * mul; if (a < .004) discard; gl_FragColor = vec4(col, min(a, 1.)); }' });
+    const mt = new THREE.ShaderMaterial({ name: 'Fog of war', uniforms: u, transparent: true, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 vW; void main() { vW = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D fog; uniform vec4 box; uniform float much, mul; uniform vec3 col; varying vec2 vW; void main() { float a = texture2D(fog, (vW - box.xy) / box.zw).r * much * mul; if (a < .004) discard; gl_FragColor = vec4(col, min(a, 1.)); }' });
 
     return Object.assign(single(new THREE.PlaneGeometry(60000, 60000), mt, 90), {
       data,
@@ -1911,6 +1915,7 @@ function create(cv) {
   const BLACK = new THREE.Color(0, 0, 0);
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
   function frame(o) {
+    PF.in('Placing everyone');
     clock = o.time || 0;
     lighting(o.cam.target);
     const W = cv.clientWidth;
@@ -2138,7 +2143,10 @@ function create(cv) {
     const bh = renderer.domElement.height;
     RU.rScreen.value.set(bw, bh);
     renderer.setRenderTarget(null);
+    PF.in('Drawing the picture');
     renderer.render(scene, camera);
+    PF.out();
+    PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
        a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it. Both read the same numbered picture */
     if ((boxes.length || hiBoxes.length) && o.ink !== false) {
@@ -2245,11 +2253,15 @@ function create(cv) {
 
       renderer.autoClear = true;
     }
+    PF.out();
     // the effects layer from vfx.js, over the ink
     if (o.after) {
       renderer.setRenderTarget(null);
+      PF.in('Glowing effects');
       o.after(camera);
+      PF.out();
     }
+    PF.out();
     last = { W, H };
     return last;
   }
@@ -2274,13 +2286,6 @@ function create(cv) {
     for (const m of mats) add(m);
     add(matOf(map, .45), 1);
     add(shapeOnly, 1);
-    add(
-      Metal.metal(
-        matOf(map, .45),
-        Metal.look(() => 0, [])
-      ),
-      1
-    );
     renderer.compile(all, cam);
     renderer.compile(inkScene, inkCam);
 
@@ -2292,8 +2297,56 @@ function create(cv) {
     renderer.compile(all, cam);
     renderer.setRenderTarget(null);
   }
+  /* one material got ready before it is needed: start() asks for it, which only helps a browser that can do that in the background (`ahead`),
+     finish() draws it once where nobody sees it. Firefox cannot, and stands still in finish(), so there it is done one at a time (soon() in world.js) */
+  const ahead = !!renderer.getContext().getExtension('KHR_parallel_shader_compile');
+  const tiny = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  function prep(name, mat, { geo = null, rig = false, layer = false } = {}) {
+    const s = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera();
+    const g = geo || new THREE.PlaneGeometry(1, 1);
+    const m = rig ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
+    if (rig) m.bind(new THREE.Skeleton([new THREE.Bone()]));
+    m.frustumCulled = false;
+    s.add(m);
+    const into = f => {
+      const was = renderer.getRenderTarget();
+      const cut = renderer.getScissorTest();
+      const auto = renderer.autoClear;
+      const box = renderer.getScissor(new THREE.Vector4());
+      renderer.setRenderTarget(layer ? tiny : null);
+      if (!layer) {
+        renderer.autoClear = false;
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+      }
+      const r = f();
+      renderer.setRenderTarget(was);
+      renderer.setScissor(box);
+      renderer.setScissorTest(cut);
+      renderer.autoClear = auto;
+      return r;
+    };
+    return {
+      name,
+      start: () => into(() => renderer.compileAsync(s, cam)),
+      finish: () => into(() => renderer.render(s, cam))
+    };
+  }
+  /* metal, for models built in code: only Servo so far, so it is not among the shaders everybody waits for */
+  const prepMetal = () => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(16), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(16).fill(.25), 4));
+    const map = texture(paint(4, 4, () => '#ffffff'));
+    return prep('Metal', Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), { geo: g, rig: true });
+  };
 
   return {
+    prep,
+    prepMetal,
+    ahead,
     three: THREE,
     renderer,
     scene,

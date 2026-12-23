@@ -5,10 +5,12 @@
 /* ---------- numbers that look random but are always the same for the same place and seed. Whole number maths, so every graphics card agrees and far corners of the map are as good as the middle */
 const NOISE = `
 uint mixBits(uint n) { n ^= n >> 16; n *= 0x7feb352dU; n ^= n >> 15; n *= 0x846ca68bU; return n ^ (n >> 16); }
+uvec4 mixBits4(uvec4 n) { n ^= n >> 16; n *= 0x7feb352dU; n ^= n >> 15; n *= 0x846ca68bU; return n ^ (n >> 16); }
 float hash(ivec2 p, float seed) { return float(mixBits(uint(p.x) * 0x9e3779b9U ^ mixBits(uint(p.y) + floatBitsToUint(seed))) >> 8) / 16777216.0; }
 /* smooth noise from 0 to 1, about one bump for every 1 of p */
-float noise(vec2 p, float seed) { ivec2 i = ivec2(floor(p)); vec2 f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(hash(i, seed), hash(i + ivec2(1, 0), seed), f.x), mix(hash(i + ivec2(0, 1), seed), hash(i + ivec2(1, 1), seed), f.x), f.y); }
+float noise(vec2 p, float seed) { vec2 c = floor(p), f = p - c; ivec2 i = ivec2(c); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  uvec4 y = mixBits4(uvec4(uint(i.y), uint(i.y), uint(i.y + 1), uint(i.y + 1)) + floatBitsToUint(seed)); // hash() of all four corners at once. One by one they give the same numbers, but the shader takes three times as long to load
+  vec4 h = vec4(mixBits4(uvec4(uint(i.x), uint(i.x + 1), uint(i.x), uint(i.x + 1)) * 0x9e3779b9U ^ y) >> 8) / 16777216.0; vec2 m = mix(h.xz, h.yw, f.x); return mix(m.x, m.y, f.y); }
 /* the same with finer bumps added, each half as strong. Still 0 to 1 */
 float layers(vec2 p, int n, float seed) { float v = 0.0, a = 1.0, t = 0.0; for (int i = 0; i < n; i++) { v += noise(p, seed + float(i) * 7.31) * a; t += a; a *= 0.5; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; } return v / t; }
 `;

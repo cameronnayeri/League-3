@@ -130,6 +130,7 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
   gl_FragColor = vec4(c * cover, cover); }`;
   const zeros = s => Object.fromEntries(s.split(' ').map(k => [k, 0]));
   const art = {
+    name: 'R and Q beam',
     paint: PAINT,
     inks: INKS,
     pics: { uInk: 'vfx/ink.png' },
@@ -142,11 +143,12 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
     }
   };
   const hit = {
+    name: 'R impact',
     paint: HITPAINT,
     inks: INKS,
     nums: zeros('uAge uSeed uR uSize uFlash uBurst uRest uShowFlash uShowExit uShowShards uShowRest')
   };
-  const gather = { paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
+  const gather = { name: 'Q gathering', paint: GATHERPAINT, inks: INKS, nums: { ...zeros('uTime uK uN uMid'), uTilt: .4 } };
   (window.DRAWINGS ||= []).push(art, hit, gather); // made ready while the page loads
   return { LIFE, PACE, HITLIFE, TIME, HITTIME, SEEN, build, light, art, hit, buildHit, HB, HF, gather, buildGather };
 })();

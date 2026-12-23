@@ -129,7 +129,7 @@ const Snd = (() => {
 
   const packs = {};
   const pack = (c, p) =>
-    (packs[p] ??= fetch(`assets/${p}.sfx`)
+    (packs[p] ??= fetch((window.at || String)(`assets/${p}.sfx`))
       .then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
       .then(a => {
         const n = new DataView(a).getUint32(0, true);
@@ -149,7 +149,15 @@ const Snd = (() => {
         return out;
       }));
 
+  /* the recordings are 12 MB. They wait until the picture is there (Snd.go), or they would hold up the models. Until then a stand in made by code plays */
+  let go = null;
+  const quiet = new Promise(r => {
+    go = r;
+    setTimeout(r, 12000);
+  });
+
   const hear = async () => {
+    await quiet;
     const c = new OfflineAudioContext(1, 1, SR);
     const raw = {};
     for (const n in REC) {
@@ -324,6 +332,7 @@ const Snd = (() => {
     play,
     hum,
     bake,
+    go: () => go(),
     set vol(v) {
       vol = v;
     },

@@ -28,17 +28,20 @@ const HEAD = `varying vec2 vP; flat varying vec4 vA; flat varying vec4 vB; flat 
 #define LEN vB.x
 #define WIDE vB.y
 #define own vB.z
+uniform int uOne; // always 1. A loop to 8 * uOne stays a loop: with a plain 8 the graphics compiler copies it out, inside other loops too, and the page waits for it
 float ease(float k) { k = 1.0 - clamp(k, 0.0, 1.0); return 1.0 - k * k * k; }
 /* 1 where d is above 0, one pixel soft */
 float crisp(float d) { return clamp(d / max(1e-4, fwidth(d)) + 0.5, 0.0, 1.0); }
 `;
 /* thrown liquid, below 0 inside. p from -1 to 1, thrown along +x from the left. grown: how far out it is, thin: how much of it has run out, spread: how wide the fan is */
-const SPLAT = `
+const PARTS = `
 float rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }
 float join(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+`;
+const SPLAT = `
 float splat(vec2 p, float grown, float thin, float spread, float sd) {
   vec2 q = p - vec2(-0.42, 0.0); float d = length((q - vec2(0.2, 0.0)) * vec2(0.55, 1.0)) - 0.2 * grown * (1.0 - 1.25 * thin);
-  for (int i = 0; i < 10; i++) { float f = float(i), a = ((f + 0.5) / 10.0 - 0.5 + (rnd1(f, sd) - 0.5) * 0.12) * spread, mid = 1.0 - abs(a) / max(0.01, spread), l = mix(0.4, 1.3, rnd1(f, sd + 1.0)) * mix(0.6, 1.0, mid) * grown, w = mix(0.03, 0.1, rnd1(f, sd + 2.0));
+  for (int i = 0; i < 10 * uOne; i++) { float f = float(i), a = ((f + 0.5) / 10.0 - 0.5 + (rnd1(f, sd) - 0.5) * 0.12) * spread, mid = 1.0 - abs(a) / max(0.01, spread), l = mix(0.4, 1.3, rnd1(f, sd + 1.0)) * mix(0.6, 1.0, mid) * grown, w = mix(0.03, 0.1, rnd1(f, sd + 2.0));
     vec2 v = vec2(cos(a), sin(a)); float t = dot(q, v), y = dot(q, vec2(-v.y, v.x)) - 0.05 * sin(t * 5.0 + rnd1(f, sd + 3.0) * 6.28);
     float from = thin * l * 0.92, u = clamp(t, from, l), arm = length(vec2(t - u, y)) - w * mix(1.5, 0.3, clamp(u / max(l, 0.01), 0.0, 1.0)) * (1.0 - 0.75 * thin);
     float drop = length((vec2(t - l, y)) * vec2(0.7, 1.0)) - w * 1.05 * (1.0 - 0.6 * thin); d = join(d, min(arm, drop), 0.05); }
@@ -47,18 +50,21 @@ float splat(vec2 p, float grown, float thin, float spread, float sd) {
 /* anime dust, flat cel shapes, below 0 inside. tuft: a few sharp wedges kicked out of one spot toward +x, never two the same. billow: a thin tail over the street that swells into a low puff, thins to a neck and curls up into a big head at +x. Both leave in pieces */
 const KICK = `
 float tuft(vec2 p, float k, float sd) { float d = 9.0, big = floor(rnd1(1.0, sd) * 3.0);
-  for (int i = 0; i < 4; i++) { float f = float(i), main = abs(f - big) < 0.5 ? 1.0 : 0.0, a = mix(-0.1, 0.3, (f + 0.8 * rnd1(f, sd + 1.0)) / 3.8), l = mix(mix(0.3, 0.62, rnd1(f, sd + 2.0)), 0.92, main) * ease(k / 0.35), from = l * smoothstep(0.25 + 0.2 * rnd1(f, sd + 3.0), 1.0, k), w = mix(0.05, 0.095, rnd1(f, sd + 4.0)) * mix(1.0, 1.5, main) * (1.0 - 0.7 * smoothstep(0.4, 1.0, k));
+  for (int i = 0; i < 4 * uOne; i++) { float f = float(i), main = abs(f - big) < 0.5 ? 1.0 : 0.0, a = mix(-0.1, 0.3, (f + 0.8 * rnd1(f, sd + 1.0)) / 3.8), l = mix(mix(0.3, 0.62, rnd1(f, sd + 2.0)), 0.92, main) * ease(k / 0.35), from = l * smoothstep(0.25 + 0.2 * rnd1(f, sd + 3.0), 1.0, k), w = mix(0.05, 0.095, rnd1(f, sd + 4.0)) * mix(1.0, 1.5, main) * (1.0 - 0.7 * smoothstep(0.4, 1.0, k));
     vec2 v = vec2(cos(a), sin(a)), q = p - vec2(-0.44 + 0.1 * rnd1(f, sd + 5.0), -0.12 + 0.05 * f); float t = dot(q, v), y = dot(q, vec2(-v.y, v.x)) - mix(0.1, 0.4, rnd1(f, sd + 6.0)) * t * t + 0.03, u = clamp((t - from) / max(0.02, l - from), 0.0, 1.0);
     float h = w * 1.9 * pow(u + 1e-4, 0.55) * pow(1.0 - u + 1e-4, 0.85) * (y < 0.0 ? 0.75 : 1.0); d = min(d, max(abs(y) - h, max(from - t, t - l))); }
   return d; }
 /* one lump. It grows, then a bite opens in it from below and eats it down to a sliver of its lit side */
 float blob(vec2 p, vec2 c, float r, float k, float i, float sd) { float j = rnd1(i, sd), g = ease(k / (0.35 + 0.25 * max(0.0, c.x))), bite = smoothstep(0.36 + 0.24 * rnd1(i, sd + 9.0), 1.0, k); r *= mix(0.8, 1.22, j) * g; vec2 q = p - vec2(c.x + 0.07 * (j - 0.5), -0.6 + (c.y + 0.6) * (0.35 + 0.65 * g));
   return r < 0.012 ? 9.0 : max(length(q) - r, bite > 0.0 ? r * 1.12 * bite - length(q - vec2(-0.3, -0.75) * r * (1.0 - 0.8 * bite)) : -9.0); }
+/* where each lump of a billow sits, seen from the side and from behind, then how big it is and how softly it melts into the one before */
+const vec4 LUMP[8] = vec4[8](vec4(0.42, -0.36, -0.12, -0.34), vec4(0.66, -0.14, 0.3, -0.36), vec4(0.56, 0.2, 0.1, 0.02), vec4(0.3, 0.27, -0.26, -0.02), vec4(0.8, 0.12, 0.42, -0.1), vec4(-0.36, -0.44, -0.44, -0.4), vec4(-0.55, -0.52, -0.68, -0.5), vec4(-0.08, -0.55, 0.62, -0.5));
+const vec2 LUMPR[8] = vec2[8](vec2(0.23, 0.0), vec2(0.2, 0.04), vec2(0.27, 0.04), vec2(0.16, 0.05), vec2(0.15, 0.03), vec2(0.18, 0.0), vec2(0.1, 0.08), vec2(0.09, 0.0));
 /* end: 0 seen from the side, 1 from behind, for dust thrown up or down the picture: the same lumps heaped up round the middle, with no tail */
 float billow(vec2 p, float k, float sd, float end) { p.y = (p.y + 0.6) * mix(0.92, 1.4, rnd1(20.0, sd)) - 0.6; p.x -= (rnd1(21.0, sd) - 0.6) * 0.5 * (p.y + 0.6); p.y -= 0.04 * sin(p.x * 4.0 + sd);
-  float d = blob(p, mix(vec2(0.42, -0.36), vec2(-0.12, -0.34), end), 0.23, k, 0.0, sd); d = join(d, blob(p, mix(vec2(0.66, -0.14), vec2(0.3, -0.36), end), 0.2, k, 1.0, sd), 0.04); d = join(d, blob(p, mix(vec2(0.56, 0.2), vec2(0.1, 0.02), end), 0.27, k, 2.0, sd), 0.04); d = join(d, blob(p, mix(vec2(0.3, 0.27), vec2(-0.26, -0.02), end), 0.16, k, 3.0, sd), 0.05); d = join(d, blob(p, mix(vec2(0.8, 0.12), vec2(0.42, -0.1), end), 0.15, k, 4.0, sd), 0.03);
+  float d = 9.0, low = 9.0; // d: the head, five lumps. low: what stays down by the street, three
+  for (int i = 0; i < 8 * uOne; i++) { float b = blob(p, mix(LUMP[i].xy, LUMP[i].zw, end), LUMPR[i].x, k, float(i), sd), soft = LUMPR[i].y; if (i == 0) d = b; else if (i < 5) d = join(d, b, soft); else if (i == 5) low = b; else if (i == 6) low = join(low, b, soft); else low = min(low, b); }
   d = max(d, mix(0.1, 0.2, rnd1(22.0, sd)) * ease(k / 0.5) * (1.0 - end) - length(p - vec2(0.3, -0.02))); // the hook under the curl
-  float low = join(blob(p, mix(vec2(-0.36, -0.44), vec2(-0.44, -0.4), end), 0.18, k, 5.0, sd), blob(p, mix(vec2(-0.55, -0.52), vec2(-0.68, -0.5), end), 0.1, k, 6.0, sd), 0.08); low = min(low, blob(p, mix(vec2(-0.08, -0.55), vec2(0.62, -0.5), end), 0.09, k, 7.0, sd));
   float thin = (1.0 - smoothstep(0.3, 0.7, k)) * (1.0 - smoothstep(0.15, 0.5, end)), u = clamp((p.x + 1.0) / 0.75, 0.0, 1.0), tail = max(abs(p.y + 0.56) - 0.085 * u * u * thin * smoothstep(-0.02, -0.4, p.x), p.x), neck = abs(length((p - vec2(0.1, -0.52)) * vec2(1.0, 0.8)) - 0.2) - (0.016 + 0.05 * clamp(p.x + 0.1, 0.0, 0.4)) * thin; neck = max(neck, -0.55 - p.y);
   if (thin > 0.02) low = min(low, min(max(tail, -1.0 - p.x), neck)); return max(min(d, low), -0.63 - p.y); }
 `;
@@ -102,26 +108,38 @@ void main() { vec3 c = vec3(0.0), rim = tone < 0.0 ? cCool : mix(cSteel, cHot, t
   } else { /* a sliver: a splinter of light, a hot bit in the blood, or a line of speed */
     float u = vP.x / LEN + 0.5, h = own * (u > 0.8 ? (1.0 - u) / 0.2 : u / 0.8) * (1.0 - age * age), e = h - abs(vP.y); a = crisp(e) * step(0.12, h); c = mix(rim, cWhite * 1.2, crisp(e - h * 0.45) * (1.0 - age)); a *= 1.0 - 0.6 * age; light = exp(-abs(vP.y) / max(1.0, own * 1.4)) * sin(3.14159 * clamp(u, 0.0, 1.0)) * (1.0 - age) * 0.5 * (1.0 - smoothstep(0.3, 0.5, abs(vP.y) / WIDE)); }
   gl_FragColor = vec4(c * a + halo * light * uGlow * (1.0 - 0.9 * a), a); }`; // the glow stays off the metal, or the white turns pink
-const STUFF = `uniform vec3 cBlood, cBloodDark, cBloodShine, cDust, cDustMid, cDustDark;
-/* wet: a dark rim, the body, and a hard shine on the side turned to the light. d in units */
-vec3 wet(float d, float thick) { vec2 g = vec2(dFdx(d), dFdy(d)); float up = dot(g / max(1e-5, length(g)), normalize(vec2(-0.55, 0.83))); vec3 c = mix(cBloodDark, cBlood, crisp(-d - thick * (0.75 - 0.5 * up))); return mix(c, cBloodShine, crisp(-d - thick * 1.1) * crisp(thick * 2.3 + d) * smoothstep(0.55, 0.7, up)); }
-void main() { vec3 c = cBlood; float a = 0.0;
-  if (kind < 4.5) { vec2 p = vP / (LEN * 0.5); float d = splat(p, ease(age / 0.42), smoothstep(0.28, 1.0, age), own, born); a = crisp(-d); c = wet(d * LEN * 0.5, max(1.2, LEN * 0.012)); }
-  else if (kind < 5.5) { /* a drop and the string it pulls behind it, which breaks into beads */
-    float b = LEN * 0.5 - own - vP.x, T = max(1.0, LEN - 2.0 * own), k = clamp(b / T, 0.0, 1.0), neck = noise(vec2(b / (own * 1.7), 3.0), born), h = own * pow(1.0 - k, 0.8) * mix(1.0, 0.25 + 1.1 * smoothstep(0.35, 0.6, neck), smoothstep(0.08, 0.35, k)) * mix(1.0, 0.55, smoothstep(0.0, 0.3, k));
-    float d = b < 0.0 ? length(vec2(b, vP.y)) - own : abs(vP.y) - h; a = crisp(-d) * step(b, T); c = wet(d, own * 0.24); }
-  else if (kind > 6.5) { /* anime dust: one flat light color, with a shade and a dark edge where the shape turns away from the light, cut as hard as paper */
-    bool t = dot(vT.rgb, vec3(1.0)) > 0.0, tf = kind < 7.5; vec2 p = vP / (tf ? LEN : LEN * 0.5), away = vec2(0.35 * own, -0.94); float s = tf ? 0.05 : 0.1, n = 0.6 + 0.8 * noise(p * 3.0, born + 3.0);
-    float d = tf ? tuft(p, age, born) : billow(p, age, born, tone), d1 = tf ? tuft(p + away * s * n, age, born) : billow(p + away * s * 1.5 * n, age, born, tone), d2 = tf ? tuft(p + away * s * 0.4, age, born) : billow(p + away * s * 0.5 * n, age, born, tone); a = crisp(-d);
-    c = mix(t ? vT.rgb * vec3(0.33, 0.32, 0.34) : cDustDark, t ? vT.rgb * vec3(0.62, 0.6, 0.6) : cDustMid, crisp(-d2)); c = mix(c, t ? vT.rgb : cDust, crisp(-d1)); }
-  else { /* dust: a few round lumps low over the street. They swell, then wear away from the thin places in, so a puff breaks up instead of fading */
-    vec2 p = vP / (vec2(LEN, WIDE) * 0.5), w = vec2(noise(p * 2.6 + age * 0.8, born), noise(p * 2.6 - age * 0.6, born + 9.0)) - 0.5, q = p + w * 0.34; float best = -1.0, shade = 0.0, g = ease(age / 0.6);
-    for (int i = 0; i < 7; i++) { float f = float(i), r = mix(0.34, 0.54, hash(ivec2(i, 3), born)) * (0.45 + 0.55 * g); vec2 m = vec2(mix(-0.52, 0.52, (f + 0.5) / 7.0) * (0.45 + 0.55 * g), -0.42 + 0.55 * hash(ivec2(i, 5), born) * (1.0 - abs(f - 3.0) / 4.0) + 0.16 * g), v = (q - m) / r; float h = 1.0 - dot(v, v); h = h > 0.0 ? sqrt(h) * r : h; if (h > best) { best = h; shade = dot(v, vec2(-0.45, 0.8)); } }
-    float worn = noise(p * vec2(3.4, 4.2) + vec2(0.0, -age), born + 21.0), cut = smoothstep(0.4, 1.0, age) * 0.6; a = crisp(best - cut * (0.25 + 0.95 * worn)) * (0.94 - 0.35 * age) * smoothstep(-1.0, -0.8, p.y);
-    bool t = dot(vT.rgb, vec3(1.0)) > 0.0; c = mix(t ? vT.rgb * vec3(0.33, 0.32, 0.34) : cDustDark, t ? vT.rgb * vec3(0.62, 0.6, 0.6) : cDustMid, crisp(shade + 0.38 + 0.4 * w.x)); c = mix(c, t ? vT.rgb : cDust, crisp(shade - 0.22 + 0.4 * w.y)); }
+/* The shapes are worked out first, then their edges: crisp() looks at the pixels next to this one, and a graphics compiler that finds that inside
+   a branch or a loop copies every loop round it out in full. Written the other way, blood and dust in one, this took 1.6 seconds to load in Firefox,
+   on every visit. So nothing that calls crisp(), fwidth() or dFdx() goes inside an if or a for in here. F8 shows what each shader costs */
+const COLORED = `
+/* one flat light color, with a shade and a dark edge where the shape turns away from the light. edges: above 0 where the middle and the light color begin */
+vec3 dry(vec2 edges) { bool t = dot(vT.rgb, vec3(1.0)) > 0.0; vec3 c = mix(t ? vT.rgb * vec3(0.33, 0.32, 0.34) : cDustDark, t ? vT.rgb * vec3(0.62, 0.6, 0.6) : cDustMid, crisp(edges.x)); return mix(c, t ? vT.rgb : cDust, crisp(edges.y)); }`;
+const END = `
   if (a < 0.004) discard; vec3 outgoingLight = c; vec4 diffuseColor = vec4(c, 1.0);
   #include <opaque_fragment>
   gl_FragColor = vec4(linearToOutputTexel(vec4(gl_FragColor.rgb, 1.0)).rgb * a, a); }`;
+/* blood, drops and soft round dust */
+const STUFF = `uniform vec3 cBlood, cBloodDark, cBloodShine, cDust, cDustMid, cDustDark;${COLORED}
+void main() { float e = 0.0, a1 = 1.0; // e: above 0 inside, a1: how solid
+  float d = 0.0, thick = 1.0; vec2 edges = vec2(0.0); // d: blood, below 0 inside, in units
+  if (kind < 4.5) { vec2 p = vP / (LEN * 0.5); float s = splat(p, ease(age / 0.42), smoothstep(0.28, 1.0, age), own, born); e = -s; d = s * LEN * 0.5; thick = max(1.2, LEN * 0.012); }
+  else if (kind < 5.5) { /* a drop and the string it pulls behind it, which breaks into beads */
+    float b = LEN * 0.5 - own - vP.x, T = max(1.0, LEN - 2.0 * own), k = clamp(b / T, 0.0, 1.0), neck = noise(vec2(b / (own * 1.7), 3.0), born), h = own * pow(1.0 - k, 0.8) * mix(1.0, 0.25 + 1.1 * smoothstep(0.35, 0.6, neck), smoothstep(0.08, 0.35, k)) * mix(1.0, 0.55, smoothstep(0.0, 0.3, k));
+    d = b < 0.0 ? length(vec2(b, vP.y)) - own : abs(vP.y) - h; e = -d; a1 = step(b, T); thick = own * 0.24; }
+  else { /* dust: a few round lumps low over the street. They swell, then wear away from the thin places in, so a puff breaks up instead of fading */
+    vec2 p = vP / (vec2(LEN, WIDE) * 0.5), w = vec2(noise(p * 2.6 + age * 0.8, born), noise(p * 2.6 - age * 0.6, born + 9.0)) - 0.5, q = p + w * 0.34; float best = -1.0, shade = 0.0, g = ease(age / 0.6);
+    for (int i = 0; i < 7 * uOne; i++) { float f = float(i), r = mix(0.34, 0.54, hash(ivec2(i, 3), born)) * (0.45 + 0.55 * g); vec2 m = vec2(mix(-0.52, 0.52, (f + 0.5) / 7.0) * (0.45 + 0.55 * g), -0.42 + 0.55 * hash(ivec2(i, 5), born) * (1.0 - abs(f - 3.0) / 4.0) + 0.16 * g), v = (q - m) / r; float h = 1.0 - dot(v, v); h = h > 0.0 ? sqrt(h) * r : h; if (h > best) { best = h; shade = dot(v, vec2(-0.45, 0.8)); } }
+    float worn = noise(p * vec2(3.4, 4.2) + vec2(0.0, -age), born + 21.0), cut = smoothstep(0.4, 1.0, age) * 0.6; e = best - cut * (0.25 + 0.95 * worn); a1 = (0.94 - 0.35 * age) * smoothstep(-1.0, -0.8, p.y);
+    edges = vec2(shade + 0.38 + 0.4 * w.x, shade - 0.22 + 0.4 * w.y); }
+  /* blood is wet: a dark rim, the body, and a hard shine on the side turned to the light */
+  vec2 g = vec2(dFdx(d), dFdy(d)); float up = dot(g / max(1e-5, length(g)), normalize(vec2(-0.55, 0.83))); vec3 wet = mix(cBloodDark, cBlood, crisp(-d - thick * (0.75 - 0.5 * up))); wet = mix(wet, cBloodShine, crisp(-d - thick * 1.1) * crisp(thick * 2.3 + d) * smoothstep(0.55, 0.7, up));
+  vec3 pale = dry(edges), c = kind < 5.5 ? wet : pale; float a = crisp(e) * a1;${END}`;
+/* anime dust, cut as hard as paper. The same shape three times: itself, and moved a little for the light and for the shade */
+const DUSTY = `uniform vec3 cDust, cDustMid, cDustDark;${COLORED}
+void main() {
+    bool tf = kind < 7.5; vec2 p = vP / (tf ? LEN : LEN * 0.5), away = vec2(0.35 * own, -0.94); float s = tf ? 0.05 : 0.1, n = 0.6 + 0.8 * noise(p * 3.0, born + 3.0); vec3 off = vec3(0.0, tf ? s * n : s * 1.5 * n, tf ? s * 0.4 : s * 0.5 * n), at = vec3(0.0);
+    for (int i = 0; i < 3 * uOne; i++) { vec2 q = p + away * off[i]; at[i] = tf ? tuft(q, age, born) : billow(q, age, born, tone); }
+  vec3 c = dry(-at.zy); float a = crisp(-at.x);${END}`;
 const over = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 
 const tints = new Map(), tintOf = h => { let c = tints.get(h); if (!c) { const k = new THREE.Color(h); tints.set(h, c = [Math.max(.001, k.r), k.g, k.b]); } return c; };
@@ -132,23 +150,29 @@ function heap(mat) { const geo = new THREE.InstancedBufferGeometry(); geo.setInd
     flush() { geo.instanceCount = n; if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * PER); buf.needsUpdate = true; } const was = n; n = 0; return was; } }; }
 
 export function make(R, VX, G) {
-  const C = Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => ['c' + k[0].toUpperCase() + k.slice(1), { value: new THREE.Color(c) }])), nums = { uGlow: { value: 1 }, uNear: { value: 70 } }, uniforms = { ...C, ...nums };
+  const C = Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => ['c' + k[0].toUpperCase() + k.slice(1), { value: new THREE.Color(c) }])), nums = { uGlow: { value: 1 }, uNear: { value: 70 }, uOne: { value: 1 } }, uniforms = { ...C, ...nums };
   const head = 'precision highp float; precision highp int;\n' + HEAD + GLSL.NOISE;
   const metal = heap(new THREE.ShaderMaterial({ name: 'blade metal', vertexShader: VERT, fragmentShader: head + METAL, ...over, depthTest: false, uniforms: { ...uniforms } }));
-  const stuff = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade blood and dust', vertexShader: VERT, fragmentShader: head + SPLAT + KICK + STUFF, ...over, uniforms: { ...uniforms } }), 1));
-  const mesh = new THREE.Mesh(metal.geo, metal.mat), scene = new THREE.Scene(), layer = { scene, on: false, glow: .12, from: 1 }; mesh.frustumCulled = false; scene.add(mesh); VX.layer(layer);
-  const model = R.single(stuff.geo, stuff.mat, 6);
-  const stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark }, head: 'uniform vec3 cBlood, cBloodDark;\n' + SPLAT,
+  const stuff = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade blood', vertexShader: VERT, fragmentShader: head + PARTS + SPLAT + STUFF, ...over, uniforms: { ...uniforms } }), 1));
+  const kick = heap(R.mooded(new THREE.ShaderMaterial({ name: 'blade dust', vertexShader: VERT, fragmentShader: head + PARTS + KICK + DUSTY, ...over, uniforms: { ...uniforms } }), 1));
+  const mesh = new THREE.Mesh(metal.geo, metal.mat), scene = new THREE.Scene(), layer = { scene, on: false, glow: .12, from: 1 }; mesh.frustumCulled = false; scene.add(mesh);
+  const model = R.single(stuff.geo, stuff.mat, 6), puffs = R.single(kick.geo, kick.mat, 6);
+  /* metal, stains and signs are made when somebody first needs them: each is a shader the page has to wait for, and dust alone (Clobber) needs none of them */
+  let shining = 0, stains = null, signs = null, coldMetal = 0;
+  const shine = () => { if (!shining) { shining = 1; coldMetal = 4; VX.layer(layer); } };
+  const stainsOf = () => stains || (stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark, uOne: nums.uOne }, head: 'uniform vec3 cBlood, cBloodDark; uniform int uOne;\n' + PARTS + SPLAT,
     surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
-      s.alpha = crisp(-d) * (0.92 - 0.2 * dry) * (1.0 - p_gone) /* once it lies there only how much shows changes, never its shape */; s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` });
-  const signs = G && G.surface({ name: 'signs', order: 8, z: 13, /* they tell a player something, so they lie over everything else on the street: stains, oil, cracks and flat fire and lightning (up to 7). Champions still stand in front */ params: { part: 0, grow: 1, hot: 0, gone: 0, flash: 0, zoom: 1 }, uniforms: { cBloodDark: C.cBloodDark, cSteel: C.cSteel, cDeep: C.cDeep, cGlow: C.cGlow, cWhite: C.cWhite, cCool: C.cCool, cShade: C.cShade }, head: 'uniform vec3 cBloodDark, cSteel, cDeep, cGlow, cWhite, cCool, cShade;\nfloat rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }' + SIGNS, surface: SIGN });
-  let cold = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
+      s.alpha = crisp(-d) * (0.92 - 0.2 * dry) * (1.0 - p_gone) /* once it lies there only how much shows changes, never its shape */; s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` }));
+  const signsOf = () => signs || (signs = G && G.surface({ name: 'signs', order: 8, z: 13, /* they tell a player something, so they lie over everything else on the street: stains, oil, cracks and flat fire and lightning (up to 7). Champions still stand in front */ params: { part: 0, grow: 1, hot: 0, gone: 0, flash: 0, zoom: 1 }, uniforms: { cBloodDark: C.cBloodDark, cSteel: C.cSteel, cDeep: C.cDeep, cGlow: C.cGlow, cWhite: C.cWhite, cCool: C.cCool, cShade: C.cShade }, head: 'uniform vec3 cBloodDark, cSteel, cDeep, cGlow, cWhite, cCool, cShade;\nfloat rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }' + SIGNS, surface: SIGN }));
+  let wet = 0, cold = 0, coldKick = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
   return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST, TUFT, BILLOW,
-    put(kind, x, y, z, q) { (kind < BURST ? metal : stuff).add(kind, x, y, z, q); },
+    /* get the shaders ready before they are needed. all: metal, blood and signs too, not only dust */
+    prepare(all) { if (all) { shine(); stainsOf(); signsOf(); if (!wet) wet = cold = 4; } },
+    put(kind, x, y, z, q) { if (kind < BURST) shine(); (kind < BURST ? metal : kind < TUFT ? stuff : kick).add(kind, x, y, z, q); if (kind >= BURST && kind < TUFT && !wet) wet = cold = 4; },
     /* a stain on the street, asked for again every picture. x, y: where the blood came from, dx, dy: the way it was thrown */
-    stain(q) { if (stains) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },
+    stain(q) { if (stainsOf()) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },
     /* one slash (part 0) or the sign on somebody's back (part 1), asked for again every picture. x, y: their feet, dx, dy: the way it points. grow: how much of it is there, hot 0 to 1, gone 0 to 1, flash, zoom, age and seed */
-    sign(q) { const l = Math.hypot(q.dx, q.dy) || 1, s = 460 * (q.zoom || 1); if (signs) signs.strip({ ...q, x: q.x - q.dx / l * s / 2, y: q.y - q.dy / l * s / 2, len: s, wide: s }); },
+    sign(q) { const l = Math.hypot(q.dx, q.dy) || 1, s = 460 * (q.zoom || 1); if (signsOf()) signs.strip({ ...q, x: q.x - q.dx / l * s / 2, y: q.y - q.dy / l * s / 2, len: s, wide: s }); },
     look(o) { for (const k in o) { const c = C['c' + k[0].toUpperCase() + k.slice(1)]; if (c) c.value.set(o[k]); } if (o.glow1 != null) nums.uGlow.value = o.glow1; if (o.bloom != null) layer.glow = o.bloom; },
-    frame(items) { if (cold && cold--) { metal.add(SLIVER, 0, 0, -900, { len: 1, own: .1 }); stuff.add(DROP, 0, 0, -900, { len: 1, own: .1 }); } layer.on = metal.flush() > 0; if (stuff.flush()) items.push({ model }); } }; }
+    frame(items) { if (coldMetal && coldMetal--) metal.add(SLIVER, 0, 0, -900, { len: 1, own: .1 }); if (cold && cold--) stuff.add(DROP, 0, 0, -900, { len: 1, own: .1 }); if (coldKick && coldKick--) kick.add(TUFT, 0, 0, -900, { len: 1, own: .1 }); layer.on = metal.flush() > 0; if (stuff.flush()) items.push({ model }); if (kick.flush()) items.push({ model: puffs }); } }; }
 if (typeof window !== 'undefined') window.Blade = { make }; // for the files that are not modules

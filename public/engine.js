@@ -1,6 +1,7 @@
 /* MOBA rules. No drawing, no mouse, no clock of its own: feed it commands, call tick(), read the state.
    Runs the same in a page or in node, so a server can own the match later. y points up, blue starts bottom left. */
 (function (root) {
+const PF = root.Perf || { in() {}, out() {} }; // where the time goes, perf.js. Without it nothing is measured
 const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // every champion lives in champs.js
 const { ITEMS, STATS, EXTRAS, noteOf, below } = root.Items || (typeof require !== 'undefined' ? require('./items.js') : 0); // every item lives in items.js
 const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a);
@@ -3661,7 +3662,13 @@ function World(mapSettings, opt = {}) {
     w.zones = w.zones.filter(z => !z.done);
   }
 
+  /* PF: how long each part takes, perf.js */
   w.tick = () => {
+    PF.in('Rules: the rest');
+    ticked();
+    PF.out();
+  };
+  const ticked = () => {
     w.events.length = 0;
     if (later.length) w.events.push(...later.splice(0));
     for (const u of w.units) {
@@ -3672,7 +3679,9 @@ function World(mapSettings, opt = {}) {
     w.t += TICK;
     rehash();
     steam();
+    PF.in('Rules: who sees what');
     look();
+    PF.out();
     timers();
 
     while (inbox.length) {
@@ -3694,13 +3703,21 @@ function World(mapSettings, opt = {}) {
     camps();
     for (const u of w.units.slice()) {
       if (u.kind === 'building') {
+        PF.in('Rules: towers');
         building(u);
+        PF.out();
         continue;
       }
       if (u.kind === 'champ') {
         if (!u.dead) sick(u);
-        if (u.mode) brain(u);
+        if (u.mode) {
+          PF.in('Rules: bots');
+          brain(u);
+          PF.out();
+        }
+        PF.in('Rules: champions');
         champ(u);
+        PF.out();
         continue;
       }
       if (u.dead) {
@@ -3710,14 +3727,20 @@ function World(mapSettings, opt = {}) {
       sick(u);
       if (u.dead) continue;
       if (u.kind === 'minion') {
+        PF.in('Rules: minions');
         minion(u);
+        PF.out();
       } else {
+        PF.in('Rules: camps');
         monster(u);
+        PF.out();
       }
     }
 
+    PF.in('Rules: shots and zones');
     shots();
     zones();
+    PF.out();
     coins();
     if (w.t % 1 < TICK) w.units = w.units.filter(u => !u.dead || u.kind === 'champ' || u.hit < .6);
   };

@@ -284,23 +284,25 @@ vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.05
 void main() { vec4 c = texture2D(pic, vUv); gl_FragColor = vec4(srgb(clamp(neutral(max(c.rgb, 0.0)), 0.0, 1.0)), clamp(c.a, 0.0, 1.0)); }`;
 const premult = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 
+const at = window.at || String; // the address of a file with its version, see server.js
+
 function create(renderer) {
   const more = []; // scenes other files draw in this layer, see layer()
   const scene = new THREE.Scene(), load = new THREE.TextureLoader(), quad = new THREE.PlaneGeometry(1, 1);
-  const strokes = load.load('vfx/strokes.png', t => { t.needsUpdate = true; }); strokes.wrapS = strokes.wrapT = THREE.ClampToEdgeWrapping; strokes.generateMipmaps = false; strokes.minFilter = THREE.LinearFilter;
-  const noise = load.load('vfx/noise.png'); noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  const strokes = load.load(at('vfx/strokes.png'), t => { t.needsUpdate = true; }); strokes.wrapS = strokes.wrapT = THREE.ClampToEdgeWrapping; strokes.generateMipmaps = false; strokes.minFilter = THREE.LinearFilter;
+  const noise = load.load(at('vfx/noise.png')); noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
   const layer = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), Q.glow, Q.glowSpread, Q.glowFrom);
   Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // glow only adds light: on this see-through layer it must not add cover too
-  const put = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { pic: { value: layer.texture } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PUT_FS, ...premult }));
+  const put = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ name: 'Effects onto the screen', uniforms: { pic: { value: layer.texture } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PUT_FS, ...premult }));
   const putScene = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); putScene.add(put); put.frustumCulled = false;
-  const boltMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BOLT_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), flashMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FLASH_FS, side: THREE.DoubleSide, ...premult, uniforms: {} });
+  const boltMat = new THREE.ShaderMaterial({ name: 'Eon: bolt', vertexShader: VERT, fragmentShader: BOLT_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), flashMat = new THREE.ShaderMaterial({ name: 'Eon: flash', vertexShader: VERT, fragmentShader: FLASH_FS, side: THREE.DoubleSide, ...premult, uniforms: {} });
   const NAMES = 'uTime uLen uHeadW uCapLen uSoft uQuadW uDeath uMorph uMorphSize uMorphSpeed uOvalMid uOvalPoint uWobble uCut uEdge uSolid uBacking uHeadSolid uHeadSharp uHot uHiCut uHiAmount uAfter uErodeBy uAgeWobble uHeadLen uTransAmt uTailFade uBridge uHeadSquash uHeadPoint uHeadFeather uHeadInto uHeadWarp uHotTight uStrandW uStrandOp uStrandFeather uBrightVary uErodeAmt uDiffAmt uDiffW uHiBreak uTipS uSpacing uLenMin uLenMax uSweepMin uSweepMax uRadMin uRadMax uThMin uThMax uSeed uCross'.split(' ');
   const CNAMES = [['uDarkColour', 'darkColour'], ['uTailColour', 'tailColour'], ['uBodyColour', 'bodyColour'], ['uHeadColour', 'headColour'], ['uBrightColour', 'brightColour'], ['uCoreColour', 'coreColour'], ['uTransColour', 'transitionColour']];
   /* pools: made once, reused */
   const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0, clock = 0;
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
   const svScene = new THREE.Scene(); /* Servo's pieces get a pass of their own with their own glow, so they look the same whether or not an Eon effect is on screen */
-  const svMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
+  const svMat = new THREE.ShaderMaterial({ name: 'Servo: shots', vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
   function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) }; Object.assign(U, Strips.owned());
     const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; svScene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
@@ -356,10 +358,12 @@ function create(renderer) {
     /* another file's own scene in this layer, with its own glow: { scene, on, glow, from }. on says if there is anything in it this picture. First used by blade.js */
     layer(q) { more.push(q); const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); renderer.compileAsync(q.scene, new THREE.PerspectiveCamera()); renderer.setRenderTarget(out); },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
-    /* get every shader here ready while the page loads. The graphics card needs up to half a second for them, and without this that is the first shot of a fight. It works in the background, then one round is drawn that nobody sees */
-    warm() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = (m, g = quad) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; all.add(q); }; for (const m of [boltMat, flashMat, svMat, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m); for (const a of window.DRAWINGS || []) add(Strips.material(a, premult), bit()); // drawings the match uses
+    /* the shaders in here, got ready before they are needed (see soon() in world.js). for everybody: the glow and putting the layer on the screen. For one champion: jobs('eon'), jobs('servo'). prep: from gfx.js */
+    warm() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = (m, g = quad) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; all.add(q); }; for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m);
       const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); const a = renderer.compileAsync(all, cam); renderer.setRenderTarget(null); const b = renderer.compileAsync(putScene, flat); renderer.setRenderTarget(out);
       return Promise.all([a, b]).then(() => { const was = renderer.getRenderTarget(), auto = renderer.autoClear, cut = renderer.getScissorTest(); renderer.setScissorTest(false); layer.setSize(8, 8); bloom.setSize(64, 64); renderer.setRenderTarget(layer); renderer.render(all, cam); bloom.strength = 0; bloom.render(renderer, null, layer, 0, false); renderer.setRenderTarget(was); renderer.autoClear = auto; renderer.setScissorTest(cut); }); },
+    jobs(who, prep) { const on = { layer: true }; if (who === 'eon') return [prep('Eon: bolt', boltMat, on), prep('Eon: flash', flashMat, on)];
+      if (who === 'servo') return [prep('Servo: shots', svMat, on), ...(window.DRAWINGS || []).map(a => prep('Servo: ' + (a.name || 'drawing'), Strips.material(a, premult), { ...on, geo: bit() }))]; return []; },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */
     draw(camera, dt) {
       maker = null; veil = VEIL; const t = (clock += dt); // the effect's own time, at the game's speed

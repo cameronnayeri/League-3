@@ -129,13 +129,14 @@ const hidden = paint =>
 /* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers, pics: black
    and white pictures of strokes, by address */
 const pic = src => {
-  const t = new THREE.TextureLoader().load(src);
+  const t = new THREE.TextureLoader().load((window.at || String)(src));
   t.anisotropy = 4;
   return t;
 };
 
-const material = ({ paint, inks, nums, pics = {} }, base) =>
+const material = ({ name = 'drawing', paint, inks, nums, pics = {} }, base) =>
   new THREE.ShaderMaterial({
+    name,
     vertexShader: VERT,
     fragmentShader: HEAD + SOLID + hidden(paint),
     side: THREE.DoubleSide,
