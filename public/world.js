@@ -1901,6 +1901,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     soaking(dt, items, o.units, o.pos, o.sees);
     blading(dt, items);
     decaling(dt, items);
+    env.uppering(dt, items); // before his arms: one look is made of them
     env.storms(dt);
     env.hexing(dt);
     env.roaming();
@@ -2229,11 +2230,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     chest,
     shape,
     INK,
+    skinOf, // the colors of a chroma, for whatever is made out of a model
     get ST() {
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

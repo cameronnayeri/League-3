@@ -8,7 +8,8 @@ const rows = (who, part, list) => { for (const [name, say, play, o] of list) env
 const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o }); // at somebody, going to the right
 
 /* ---------- Clobber ---------- */
-{ const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
+{ const upper = 'Clobber: uppercut', upperOf = (p, strong, s) => { const K = p.kit, o = { ...ahead, r: K.qBig, wide: K.qWide, n: 3, strong }; p.move('ult', K.qWait); p.show('qtell', { v: 'qtell', d: K.qWait, ...o }); p.at(K.qWait, () => p.show(s, { v: 'lane', ...o })); };
+  const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
   C('Basic attack', [
     ['Clobber punch burst', 'The small orange burst where a normal punch lands.', p => { p.move('swing1', .2); p.at(.2, () => p.send({ k: 'swing', u: p.u, t: p.foe })); }, { far: near, lasts: 1.2, zoom: .6, group: 'Clobber: hit bursts' }]]);
   C('Passive', [
@@ -19,9 +20,10 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Clobber glove sparks', 'The small spark that rises off his gloves every moment while his next punch is powered up.', p => p.hold(2.2, () => { p.u.qbuf = 1; p.u.qbufT = 1; }), { far: 330, lasts: 2.6, zoom: .5 }],
     ['Clobber jab', 'The punch after his first Q: a straight orange streak and a burst.', p => { p.move('swing1', .12); p.at(.12, () => p.show('glove', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
     ['Clobber hook', 'The punch after his second Q: a wide orange swipe and a burst.', p => { p.move('swing2', .12); p.at(.12, () => p.show('hook', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
-    ['Uppercut warning cone', 'The cone on the street that fills up while he winds up the uppercut.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, d: p.kit.qWait }), { lasts: 1.2 }],
-    ['Uppercut swipe', 'The big orange swipe going up, with rising lines, a burst and chunks.', p => { p.move('ult', .15); p.at(.15, () => p.show('upper', { v: 'cone', ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, n: 3 })); }, { far: near, lasts: 1.6, zoom: .7, group: hits }],
-    ['Uppercut miss', 'The same swipe with no burst, for when nobody is there.', p => { p.move('ult', .15); p.at(.15, () => p.show('whiff', { v: 'cone', ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, n: 3 })); }, { far: 600, lasts: 1.6, zoom: .7, group: st }]]);
+    ['Uppercut wind up', 'The rectangle on the street that fills up while he winds up the uppercut. It is exactly what gets hit.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, wide: p.kit.qWide, d: p.kit.qWait }), { lasts: 1.2, group: upper }],
+    ['Uppercut', 'The whole uppercut landing. Its look is the first slider: light walls, wave, fists, street slabs or spikes.', p => upperOf(p, 0, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
+    ['Uppercut after a broken shield', 'The same, bigger and blue: the stronger one he gets when damage breaks his W shield.', p => upperOf(p, 1, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
+    ['Uppercut miss', 'The same with no burst, for when nobody is there.', p => upperOf(p, 0, 'whiff'), { far: 700, lasts: 1.6, zoom: .8, group: upper }]]);
   C('W', [
     ['Clobber dash dust', 'The dust kicked up behind him on his W step and his E dash.', p => p.cast('w'), { far: 500, lasts: 1.6, group: st }],
     ['Clobber shield', 'The soft blue glow on his body while the shield of his W holds.', p => { p.hold(1.6, () => { p.u.shield = 60; p.u.stT = .3; }); p.after(() => { p.u.shield = 0; p.u.stT = 0; }); }, { far: 330, lasts: 2, zoom: .7, group: 'Clobber: W shield' }],

@@ -136,6 +136,26 @@ ok(
   'the uppercut misses anyone beside him',
   t.ev.includes('show:whiff') && !t.ev.includes('show:upper') && !(t.d.up > 0)
 );
+
+/* what the uppercut hits is a rectangle: from his middle qBig out and qWide to each side, and whoever it touches with their edge */
+{
+  const lands = (ahead, side) => {
+    const t = mk('clobber');
+    const at = { x: -250 + ahead, y: Y + side };
+    t.u.x = t.u.px = -250;
+    Object.assign(t.u, { st: 2, qT: 3 });
+    t.w.tick();
+    Object.assign(t.d, { ...at, px: at.x, py: at.y, post: at });
+    t.s({ k: 'q', x: 250, y: Y });
+    t.go(.4);
+    return t.d.up > 0;
+  };
+  const { qBig, qWide } = M.World(MAPS.city).num.CHAMPS.clobber.kit;
+  const L = qBig[1] ?? qBig, W = qWide[1] ?? qWide, r = t.d.r;
+  ok('the uppercut hits all the way out, in the corners too', lands(L + r - 6, 0) && lands(L - 10, W + r - 6) && lands(L - 10, -W - r + 6));
+  ok('and right beside him', lands(20, W + r - 6));
+  ok('but nobody outside the rectangle', !lands(L + r + 6, 0) && !lands(L - 10, W + r + 6) && !lands(20, -W - r - 6) && !lands(-r - 6, 0));
+}
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or the Haymaker')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E knock back opens R',t.d.rT>0&&t.d.rBy===t.u);{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('still open just after they stop',t.d.rT>0);t.go(.2);t.s({k:'r',x:t.d.x,y:Y});t.go(.3);ok('but not long after',!(t.u.cd.r>0)&&!t.u.inv);
 /* R hurts more the further away they are when he presses it. Double from 1500, nothing extra from 185 */

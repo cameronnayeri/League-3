@@ -25,6 +25,12 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/watershots.js` draws her basic attack (`a`), Q (`q`) and first two R shots (`rs`) with the same water: `waterShot()`, `waterHit()`, `waterBlast()`. `jet()`, `squirtHit()` and `blast()` in `fx/snorkel.js` hand over to it. Order of size: basic attack, Q, R sprays, then the big shots. Rings and spirals are only for the big shots.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
+## Clobber's uppercut
+
+- It hits a rectangle from his middle: `qBig` long, `qWide` to each side (`line()` in the engine). `public/fx/uppercut.js` draws it: `upperTell()` for the wind up, `upperHit()` as it hits. The border on the street is exactly what gets hit, so keep every look on those numbers.
+- Five looks, `cu.look`. When Cameron has picked one, take the others out. `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
+- `fistPut()` in `fx/fists.js` puts one of his arms anywhere, in any color.
+
 ## Looks for the whole game
 
 - `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. From the depth of the picture it also makes real shadows from the sun and dark corners.
@@ -189,6 +195,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2026-12-23: Clobber and Roamer have chromas, 6 other color schemes each. Pick one with the color buttons under the champion in the menu, or in the testing tools under Play as. Everyone in the match sees it. Bots keep the original colors
 - 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
 - 2026-12-23: Goro's E takes longer to land the further away he aims it: 0.12 s right next to him as before, 0.3 s at full range, evenly in between (E takes longer at full range by, in Numbers). The tail, the circle and the hit all go by the same time. The circle that hurts is 122 units now (was 130), right on the edge of the crater, which kept its size. Measured from the crater's shape
+- 2026-12-23: Clobber's uppercut hits a rectangle now, 380 long and 200 wide (the cone was 380 long, 380 wide at its far end, the same area in all). Five looks to pick from in Effects, Clobber: uppercut: light walls, wave, fists, street slabs, spikes. Wave is on until Cameron picks. After his shield broke it is bigger and blue
 - 2026-12-23: Summoner spells are at the very bottom of Practice in the testing tools now, under Time
 - 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
 - 2026-12-23: While you stand in a vent or brush, everything else sounds muffled (the high end is taken off, `Snd.muffle()` in `sound.js`). The vent sounds and shop and menu clicks stay clear. Slider: Smog in Effects
