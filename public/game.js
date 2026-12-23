@@ -831,6 +831,7 @@ function react(e) {
           e.u &&
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
+            (e.u.key === 'smokey' && W3.smoked(e)) ||
             (e.u.key === 'ike' && W3.ike(e)) ||
             (e.u.key === 'snorkel' && W3.soaked(e)) ||
             (e.u.key === 'roamer' && W3.roam(e)));

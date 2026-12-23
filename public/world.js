@@ -370,6 +370,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           ink: INK
         });
       }
+    } else if (env.coded() && (z.k === 'flame' || z.k === 'ember' || z.k === 'spill') && env.burning(z)) {
+      return; // his fire made in code (fx/smokey.js)
     } else if (z.k === 'flame' && smPic()) {
       const fade = clamp((z.d - z.t) * 3, 0, 1) * Math.min(1, z.t * 8);
       if (z.half) {
@@ -510,8 +512,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);
     const k = clamp(z.t / z.d, 0, 1);
-    const edge = (dash = [7, 5]) => {
-      pen.circ(z.x, z.y, z.r, 52);
+    const edge = (dash = [7, 5], out = 0) => {
+      pen.circ(z.x, z.y, z.r + out, 52);
       pen.st(col, 2.5, dash);
     };
     const oil = (r, a) => {
@@ -574,6 +576,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         {
           const fl = floorFire();
           oil(z.r, fade);
+          if (env.coded()) {
+            if (!z.half) edge(null, 5); // the team's color, just outside the white edge of the fire
+            return true;
+          }
           pen.poly(blot(z, z.r));
           pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade * fl);
           pen.circ(z.x, z.y, z.r * .55, 30);
@@ -582,6 +588,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         if (!z.half) edge(null);
         return true;
       case 'ember':
+        if (env.coded()) {
+          edge(null, 5);
+          return true;
+        }
         pen.circ(z.x, z.y, z.r * Math.min(1, z.t * 12), 30);
         pen.fill('#ff9d3c', .5 * (1 - k) * floorFire());
         pen.st(col, 3);
@@ -649,7 +659,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         const W = [0, .05, .12, .2, .31, 99];
         const C = ['#fff0b0', '#ffdb78', '#ffc23a', '#ff9424', '#ff7420'];
         const A = [.92, .86, .8, .7, .56 + .05 * Math.sin(T * 11)];
-        if (t > 0) {
+        if (t > 0 && !env.coded()) {
           const far = Array.from({ length: N + 1 }, (_, i) => {
             const q = i / N;
             const w = .014 * Math.sin(q * 75 - T * 10) + .01 * Math.sin(q * 130 + T * 14);
@@ -671,7 +681,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             }
           }
         }
-        edge(t > 0 ? null : undefined);
+        edge(t > 0 ? null : undefined, t > 0 && env.coded() ? 5 : 0);
         return true;
       }
     }
@@ -1074,6 +1084,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       squash: (b.squash || 0) * .6
     };
     if (s.aura) Object.assign(look, s.aura.look); // Clobber's combo: a soft glow, and white hair when it is full
+    else if (u.burn && u.burn.hot && env.coded()) look.shine = { color: window.FX.get('fire.deep'), much: .16 + .05 * Math.sin(NOW * 23 + u.id) }; // in flames
 
     if (u.prop) {
       items.push({
@@ -1129,7 +1140,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
 
-    if (((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
+    const coded = env.coded();
+    if (coded && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
+    if (!coded && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
       for (let i = 0; i < 3; i++) {
         fire(
           items,
@@ -1143,7 +1156,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     /* in flames (Smokey's two fires): the whole body burns, flames all around from the feet up over the head */
-    if (u.burn && !u.dead && u.burn.hot) {
+    if (!coded && u.burn && !u.dead && u.burn.hot) {
       const T = NOW;
       const h = 150 * (u.sz || 1);
       for (let i = 0; i < 11; i++) {
@@ -1356,7 +1369,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37),
       ink: INK
     });
-    if (u.burn && !u.dead) fire(items, x, y, .42, u.id, T, 38);
+    if (u.burn && !u.dead) {
+      if (env.coded()) env.fireOn(u.id, x, y, 0, .62, 0);
+      else fire(items, x, y, .42, u.id, T, 38);
+    }
   }
   function monster(u, x, y, dt, T, items) {
     const s = state(u);
@@ -1524,6 +1540,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const T = NOW;
       if (m) items.push({ ...q, model: m, z: 88, roll: T * 24, scale: 430, ink: INK });
       items.push({ ...q, model: ASH, z: 88, scale: .9 + .2 * Math.sin(T * 40) });
+      if (env.coded()) {
+        env.cigTail(s, dx, dy);
+        return;
+      }
       if (smPic() && SM.trail > 0) {
         const tm = npic(
           'smstreak' + (1 + ((((s.id || 0) % 3) + 3) % 3)),
@@ -1561,6 +1581,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       net(s, dx, dy, items);
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') {
       const T = NOW;
+      if (env.coded()) {
+        items.push({ ...q, model: ASH, z: 88, scale: .62 });
+        env.ashTail(s, dx, dy);
+        return;
+      }
       for (let i = 0; i < 4; i++) {
         items.push({
           ...q,
@@ -1893,9 +1918,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.chainsStep(dt, items);
     env.netsStep(dt);
     env.bolting(items);
+    env.lighting(dt);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    env.flaming(); // after everything that burns
     if (window.Ground) {
       oiling(o.units);
       Ground.of(R).frame(NOW, items);
@@ -2173,7 +2200,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'fists', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {
@@ -2315,6 +2342,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     blast,
     tooted,
     smash,
+    smoked: e => env.smoked(e),
     clob,
     clHit,
     nue,

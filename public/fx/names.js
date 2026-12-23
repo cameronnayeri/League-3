@@ -153,28 +153,28 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
 rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of light and a red one, thrown the way his bat went.', p => env.woodHit(p.foe.x - 20, p.foe.y, 88, 1, 0), { far: 170, lasts: .9, zoom: .5, group: 'Beebo: where the bat lands' }]]);
 
 /* ---------- Smokey ---------- */
-{ const S = (part, list) => rows('smokey', part, list), F = 'Smokey: flames', E = 'Smokey: E trail and R';
-  S('Basic attack', [['Ash flick', 'The little lump of burning ash he flicks at people.', p => { p.hit(); p.at(.5, p.stop); }, { far: 480, lasts: 1.5 }]]);
+{ const S = (part, list) => rows('smokey', part, list), F = 'Fire';
+  S('Basic attack', [['Ash flick', 'The little lump of burning ash he flicks at people, with a short flame behind it.', p => { p.hit(); p.at(.5, p.stop); }, { far: 480, lasts: 1.5 }]]);
   S('Passive', [
-    ['Small burn', 'A few flames on an enemy one of his fires has touched.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
-    ['Whole body burn', 'Flames from the feet up over the head, when two different fires touched them.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0, hot: 1 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
+    ['Small burn', 'Small flames beside an enemy one of his fires has touched. Ignite looks the same.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
+    ['Whole body burn', 'Tall flames behind them, low ones at their feet and an orange glow on the body, when two different fires touched them.', p => p.hold(2.2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0, hot: 1 }; }), { far: 330, lasts: 2.6, zoom: .6, group: F }],
     ['Cigarette smoke', 'The thin smoke and the glow at the tip of his cigarette. It is always there.', p => p.look(p.u.x, p.u.y), { far: 700, lasts: 3, zoom: .35, group: 'Smokey: smoke' }]]);
   S('Q', [
     ['Flicked cigarette', 'The spinning cigarette with a trail of fire behind it.', p => p.cast('q'), { far: 700, lasts: 1.7, group: 'Smokey: Q cigarette and burst' }],
-    ['Cigarette burst', 'The burst of flame and sparks where it lands, then the burning circle with a ring of fire.', p => { p.zone('ember', p.foe.x, p.foe.y, p.kit.qSpot, p.kit.qStay); p.show('cigpop', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.qSpot }); }, { far: 330, lasts: 3, group: 'Smokey: Q cigarette and burst' }]]);
+    ['Cigarette burst', 'Flames thrown out where it lands, then the burning circle.', p => { p.zone('ember', p.foe.x, p.foe.y, p.kit.qSpot, p.kit.qStay); p.show('cigpop', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.qSpot }); }, { far: 330, lasts: 3, group: 'Smokey: Q cigarette and burst' }]]);
   S('W', [
     ['Flying oil can', 'The jerry can tumbling through the air.', p => p.zone('can', p.foe.x, p.foe.y, p.kit.wSize, .5, { fx: p.u.x, fy: p.u.y }), { far: 480, lasts: 1.1 }],
     ['Oil puddle', 'The dark puddle with drops round it and the can lying in it.', p => p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, 2.6), { far: 330, lasts: 3, group: 'Smokey: oil' }],
-    ['Oil catching fire', 'The flash ring and the burning puddle when oil is lit.', p => { p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, .6); p.at(.6, () => { p.show('ignite', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.wSize }); p.zone('flame', p.foe.x, p.foe.y, p.kit.wSize, 2.2); }); }, { far: 330, lasts: 3.2, group: F }]]);
+    ['Oil catching fire', 'The puddle lights up, then burns: a white hot edge where it hurts, flames round it and black oil in the middle.', p => { p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, .6); p.at(.6, () => { p.show('ignite', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.wSize }); p.zone('flame', p.foe.x, p.foe.y, p.kit.wSize, 2.2); }); }, { far: 330, lasts: 3.2, group: F }]]);
   S('E', [
     ['Oil trail', 'The trail of oil he pours behind him as he runs.', p => { p.cast('e'); p.walk(420, 60); }, { far: 560, lasts: 2.6, group: 'Smokey: oil' }],
-    ['Burning trail', 'Fire running along the trail once he lights it.', p => { p.cast('e'); p.walk(420, 60); p.at(1.5, () => p.cast('e')); }, { far: 560, lasts: 4, group: E }],
-    ['Lighter spark', 'The small orange ring at his feet when he strikes the lighter.', p => { p.move('flick', .15); p.show('flick', { v: 'flare', x: p.u.x, y: p.u.y, r: 50 }); }, { far: 330, lasts: 1, zoom: .6 }]]);
+    ['Burning trail', 'Fire running along the trail once he lights it.', p => { p.cast('e'); p.walk(420, 60); p.at(1.5, () => p.cast('e')); }, { far: 560, lasts: 4, group: F }],
+    ['Lighter spark', 'The small burst of flame at his hands when he strikes the lighter.', p => { p.move('flick', .15); p.show('flick', { v: 'flare', x: p.u.x, y: p.u.y, r: 50 }); }, { far: 330, lasts: 1, zoom: .6 }]]);
   S('R', [
     ['Oil spin splash', 'Oil flying out all round him on the first spin, with fingers and drops.', p => p.zone('spill', p.u.x, p.u.y, p.kit.rSize, p.kit.rOil, { fx: 0, fy: p.kit.rFire, half: p.kit.rOil }), { far: 520, lasts: 2, group: 'Smokey: oil' }],
-    ['Fire spin', 'The fire that sweeps round over the oil on the second spin and keeps burning.', p => p.cast('r'), { far: 520, lasts: 4.4, group: E }]]);
-  S('Any time', [['Embers', 'The sparks and small stars that rise off all his fires.', p => p.hold(1.6, () => { if (Math.random() < .5) env.ember(p.x + (Math.random() - .5) * 90, p.y + (Math.random() - .5) * 60, 30); }), { far: 420, lasts: 2.8, zoom: .5, group: 'Smokey: embers' }]]);
-  S('Not used now', [['Boot dust cloud', 'Sparks off his boots and then a wide cloud of dust, from an older E. No ability makes it any more.', p => p.zone('dust', p.x, p.y, 190, 1.4, { fx: 1, fy: 0 }), { far: 520, lasts: 2 }]]); }
+    ['Fire spin', 'The fire that sweeps round over the oil on the second spin and keeps burning.', p => p.cast('r'), { far: 520, lasts: 4.4, group: F }]]);
+  S('Not used now', [['Embers', 'The sparks and small stars that rose off his old fires.', p => p.hold(1.6, () => { if (Math.random() < .5) env.ember(p.x + (Math.random() - .5) * 90, p.y + (Math.random() - .5) * 60, 30); }), { far: 420, lasts: 2.8, zoom: .5, group: 'Smokey: embers' }],
+    ['Boot dust cloud', 'Sparks off his boots and then a wide cloud of dust, from an older E. No ability makes it any more.', p => p.zone('dust', p.x, p.y, 190, 1.4, { fx: 1, fy: 0 }), { far: 520, lasts: 2 }]]); }
 
 /* ---------- Snorkel ---------- */
 { const N = (part, list) => rows('snorkel', part, list);

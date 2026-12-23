@@ -4,7 +4,7 @@
 (window.Effects ||= {}).smokey = env => {
 const { R, fly, fx, set, npic, puff, SMOKE, FLAME, clamp, rnd } = env;
 
-fx('Smokey: pictures', [['sm.pic', 'Use the Midjourney pictures (0 = old shapes)', 1, 0, 1, 1, '']]);
+fx('Smokey: pictures', [['sm.code', 'Fire made in code (0 = the old fire)', 1, 0, 1, 1, ''], ['sm.pic', 'Use the Midjourney pictures (0 = old shapes)', 1, 0, 1, 1, '']]);
 fx('Smokey: flames', [['sm.floor', 'Flat orange fire painted on the street', .45, 0, 1, .01, ' x'], ['sm.flameH', 'Flame height', 170, 20, 500, 1, ' units'], ['sm.flameW', 'Flame width', 1, .2, 3, .05, ' x'], ['sm.flameGlow', 'Flame brightness', 1.6, 0, 3, .05, ' x'], ['sm.flameFlick', 'Flame flicker (pictures a second)', 12, 0, 40, 1, ''], ['sm.flameWobble', 'Flame size wobble', 1, 0, 3, .05, ' x'], ['sm.flameLean', 'Flames lean apart', .25, 0, 1, .01, ' radians'], ['sm.cFlame', 'Flame tint', '#ffffff', 0, 0, 0, 'color']]);
 fx('Smokey: embers', [['sm.embers', 'Embers off each flame (a second)', 2.5, 0, 20, .1, ''], ['sm.emberSize', 'Ember size', 14, 2, 60, 1, ' units'], ['sm.emberRise', 'How fast they rise', 90, 0, 400, 5, ' units a second'], ['sm.emberDrift', 'How far they drift sideways', 40, 0, 200, 5, ' units a second'], ['sm.emberLife', 'How long they last', .9, .1, 3, .05, ' s'], ['sm.emberGlow', 'Ember brightness', 1.4, 0, 3, .05, ' x'], ['sm.emberStar', 'Share that are little stars', .25, 0, 1, .05, '']]);
 fx('Smokey: smoke', [['sm.smokeA', 'Smoke strength', .55, 0, 1, .01, ''], ['sm.smokeSize', 'Smoke size', 1, .1, 4, .05, ' x'], ['sm.smokeGrow', 'Smoke grows by', 1.6, .5, 4, .05, ' x'], ['sm.smokeLife', 'Smoke lasts', 1, .2, 4, .05, ' x'], ['sm.fireSmoke', 'Smoke off each flame (a second)', .5, 0, 5, .05, ''], ['sm.cSmoke', 'Smoke tint', '#ffffff', 0, 0, 0, 'color']]);
@@ -51,4 +51,35 @@ function oilSplash(z, n, a) { oilSpot(z.x, z.y, z.r * n * (1 - (1 - n) * .28), 1
   for (let i = 0; i < DROPS; i++) { const q = dropOf(z, i); if (z.t >= q.life) oilSpot(z.x + Math.cos(q.a) * q.d * z.r, z.y + Math.sin(q.a) * q.d * z.r, 8 + q.size * 6, 1 - a); } }
 function oiling(units) { if (oils.length) oilOf().draw(oils); else if (!oilFace && units.some(u => u.key === 'smokey')) oilOn(); oils = []; }
 
-return { oilOn, oilPool, oilSplash, oiling, SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };
+/* ---------- his fire, made in code (flames.js). The old one with the pictures above comes back with "Fire made in code" on 0 ---------- */
+const coded = () => SM.code >= .5;
+/* what burns on the street. False for the part of his R before the fire starts, then only the oil is there */
+function burning(z) {
+  const left = z.d - z.t;
+  const seed = 1 + (Math.abs(Math.round(z.x * 3 + z.y * 7)) % 97);
+  if (z.k === 'spill') {
+    if (z.t <= z.half) return false;
+    env.fireCircle({ x: z.x, y: z.y, r: z.r, t: z.t - z.half, left, seed, sweep: { from: z.fx, time: z.fy, lag: Cast.FIRELAG } });
+    return true;
+  }
+  if (z.k === 'flame' && z.half) env.fireSpot({ x: z.x, y: z.y, r: z.r, t: z.t, left, seed });
+  else env.fireCircle({ x: z.x, y: z.y, r: z.r, t: z.t, left, seed });
+  if (z.k === 'ember') env.fireBurst(z.x, z.y, 34, SM.burst * .8, z.t / SM.burstTime);
+  return true;
+}
+const cigTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, SM.trail, 17 * SM.trailW);
+const ashTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, 62, 8);
+/* his show events: the flat rings are not needed any more. The lighter is a small burst at his hand */
+let sparks = [];
+env.wipe.push(() => { sparks = []; });
+function smoked(e) {
+  if (!coded() || e.v !== 'flare') return false;
+  if (e.s === 'flick') sparks.push({ x: e.x, y: e.y, t: 0, life: .22 });
+  return true;
+}
+function lighting(dt) {
+  for (const q of sparks) env.fireBurst(q.x, q.y, 105, 74, (q.t += dt) / q.life);
+  sparks = sparks.filter(q => q.t < q.life);
+}
+
+return { coded, burning, cigTail, ashTail, smoked, lighting, oilOn, oilPool, oilSplash, oiling, SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };
