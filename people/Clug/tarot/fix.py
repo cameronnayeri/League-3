@@ -8,6 +8,7 @@
 - Hands: the bump at the end of one finger is gone, and every finger has a dark nail.
 - Skin: warm brown as in the drawing, it had turned gray.
 - Face: clean skin, nose, mouth, and the gold sun, star, moon and lip line are painted again, the eyes and brows are Rodin's.
+- Bold: light and shade on the cloth, gold, hair and skin in big shapes, and bigger coins, so she reads from the game's camera.
 
 Saves tarot.glb (to look at), tarot.png (the picture) and tarot_mixamo.fbx (upload this one). All places are measured on this one model.
 """
@@ -58,7 +59,7 @@ def sort():
 sort()
 
 # ---- a new skirt: Rodin's had a crooked slit, a low front and a back that was pushed in ----
-TOP, HEM, GOLDEN = .885, .31, .07  # where the new cloth starts, where it ends, how high the gold is
+TOP, HEM, GOLDEN = .885, .31, .10  # where the new cloth starts, where it ends, how high the gold is
 SLIT = ((.0935, .020), (.0945, .215))  # its left and right edge: x at the top and at the hem, straight in between
 WIDE, FRONT, BACK, MID = .338, .255, .215, -.03  # half its width at the hem, how far it reaches to the front and back, its middle
 ROWS, COLS = 6, 26
@@ -333,16 +334,19 @@ draw(np.maximum(np.abs(fx - .0545) - .0075, np.abs(fz - 1.6605) - .0022), rgb(21
 draw(np.hypot(fx + .083, fz - 1.6595) - .0045, rgb(136, 80, 55), .004)  # a white scratch at the corner of the other
 for x in (-.0515, .0515):
     e = np.hypot(fx - x, fz - 1.6665)
-    draw(e - .0090, rgb(44, 22, 16)); draw(e - .0078, rgb(172, 98, 44)); draw(np.maximum(e - .0078, 1.6675 - fz), rgb(112, 58, 28), .003)
-    draw(e - .0042, rgb(20, 12, 12)); draw(np.hypot(fx - x + .0032, fz - 1.6702) - .0015, rgb(250, 240, 228), .0012)
+    draw(e - .0112, rgb(34, 16, 14)); draw(e - .0094, rgb(178, 98, 40)); draw(np.maximum(e - .0094, 1.6675 - fz), rgb(104, 50, 24), .003)
+    draw(e - .0055, rgb(20, 12, 12)); draw(np.hypot(fx - x + .0032, fz - 1.6702) - .0015, rgb(250, 240, 228), .0012)
+
+lid = 1.6845 - np.where(ex < .052, 14, 7) * (ex - .052) ** 2   # a thick dark line along the upper lid, or her eyes are gone from far away
+draw(np.maximum(np.abs(fz - lid) - .0036, np.maximum(.020 - ex, ex - .090)), rgb(28, 14, 16), .002)
 
 # gold face paint with a dark edge
 SHINE, EDGE = rgb(246, 200, 58), rgb(98, 52, 24)
 def paint(d): draw(d - .0014, EDGE); draw(d, SHINE)
-cx, cz = at(332, 568); paint(poly(cx, cz, star(5, .0180, .0082)))
-cx, cz = at(568, 568); paint(np.maximum(np.hypot(fx - cx, fz - cz) - .0160, .0135 - np.hypot(fx - cx - .0085, fz - cz - .003)))
-cx, cz = at(450, 372); paint(poly(cx, cz, star(8, .025, .0105))); draw(np.hypot(fx - cx, fz - cz) - .0112, EDGE); draw(np.hypot(fx - cx, fz - cz) - .0098, SHINE)
-paint(np.maximum(ex - .0029, np.maximum(fz - 1.5880, 1.5415 - fz)))  # from the top of the lower lip to the chin
+cx, cz = at(332, 568); paint(poly(cx, cz, star(5, .0235, .0105)))
+cx, cz = at(568, 568); paint(np.maximum(np.hypot(fx - cx, fz - cz) - .0205, .0170 - np.hypot(fx - cx - .0110, fz - cz - .004)))
+cx, cz = at(450, 372); paint(poly(cx, cz, star(8, .031, .0135))); draw(np.hypot(fx - cx, fz - cz) - .0144, EDGE); draw(np.hypot(fx - cx, fz - cz) - .0126, SHINE)
+paint(np.maximum(ex - .0046, np.maximum(fz - 1.5880, 1.5415 - fz)))  # from the top of the lower lip to the chin
 
 # feet: clean skin, a soft line between the toes and five round nails, laid out as seen from above. Both feet are the same, mirrored
 tx, ty = np.abs(fx), pos[..., 1]
@@ -387,6 +391,72 @@ for i in fc:
     for l in p.loop_indices: n = smooth[key(me.loops[l].vertex_index)]; cn[l] = n / np.linalg.norm(n)
 cn /= np.maximum(np.linalg.norm(cn, axis=1), 1e-6)[:, None]; me.normals_split_custom_set(cn.tolist())
 for n in ('keep', 'part', 'skin', 'sheet'): me.attributes.remove(me.attributes[n])
+
+# ---- bold: made to be read from the game's camera, where one dot on the screen is about .02 of her ----
+kept = bpy.data.images.new('kinds', W, H); px[..., 3] = 1; kept.pixels.foreach_set(px.ravel()); kept.filepath_raw = os.path.join(out, 'kinds.png'); kept.file_format = 'PNG'; kept.save()  # skin.py tells hair, cloth and skin apart by these plain colors
+LIGHT, SHADE = rgb(232, 223, 214), rgb(160, 143, 165)          # white cloth in the light and in the shadow
+SUN, BRONZE = rgb(255, 194, 52), rgb(138, 78, 26)              # gold, the same
+CURL, DEEP = rgb(80, 58, 56), rgb(18, 13, 20)                  # hair, the same
+COINS = 1.6                                                    # how much bigger the coins on the belt are
+def grow(m, n):
+    for _ in range(n): m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    return m
+def mix(a, b, t): return a + (b - a) * np.clip(t, 0, 1)[..., None]
+def put(m, col, much=1.): k = (m * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
+r, g, b = [px[..., i].copy() for i in range(3)]; hi = np.maximum(np.maximum(r, g), b); sat = (hi - np.minimum(np.minimum(r, g), b)) / np.maximum(hi, 1e-4)
+lamp = np.array([.30, -.60, .74]); lit = np.clip(nor @ lamp / np.linalg.norm(lamp) * .62 + .42, 0, 1)[f]  # flat faces, each with its own light, like in her drawing
+ax_, ay_, az_ = np.abs(pos[..., 0]), pos[..., 1], pos[..., 2]
+gilt = np.bincount(f[has & (g > .73 * r) & (r > g) & (g > b) & (sat > .3)], minlength=F) > .25 * np.bincount(f[has], minlength=F)  # faces that are gold, not skin with a warm spot
+gold = has & (r > g) & (g > b) & (g > .69 * r) & (sat > .3) & (hi > .3) & ~face & (gilt[f] | (g > .77 * r))
+gold |= has & anklet[f] & (r > g)
+gold &= (ax_ < .3) | low[f]; gold &= (az_ < 1.40) | ((az_ > 1.74) & (ay_ < .06)) | ((az_ < 1.535) & (ax_ < .11) & (ay_ < -.02))   # near her head only the band and the necklace
+purple = has & (b > g * 1.35) & (b > r) & (hi > .12)
+hair = has & (az_ > 1.40) & (ax_ < .45) & (hi < .33) & ~purple & ~face
+white = has & ~gold & (az_ < 1.52) & (sat < .17) & (hi > np.where(ax_ > .24, .2, .42)) & ~hair
+
+# white cloth
+skirt = white & low[f]; body_ = white & ~low[f] & (ax_ < .24); sleeve = white & ~low[f] & ~body_
+down = np.clip((TOP - az_) / (TOP - HEM), 0, 1)
+wave = np.sin(turn * 7 + .9 * np.sin(turn * 3 + 1)); crease = ramp(wave, .15 - .5 * down, .55) * (.35 + .65 * down)     # wide folds that open toward the hem
+under = ramp(az_, TOP - .13, TOP + .02)                                                                                    # the shadow of the sash
+put(skirt, mix(LIGHT, SHADE, np.maximum(.72 * crease, .75 * under)))
+a, e = np.array([.30, -.05, 1.43]), np.array([.509, -.086, 1.088]); ln = np.linalg.norm(e - a); x_ = (e - a) / ln; rel = np.stack([ax_, ay_, az_], -1) - a; along = rel @ x_ / ln
+v_ = np.cross(x_, [0, 1, 0]); v_ /= np.linalg.norm(v_); w_ = np.cross(x_, v_); round_ = np.arctan2(rel @ w_, rel @ v_)
+gather = ramp(np.sin(round_ * 8), .0, .7) * np.maximum(ramp(along, .45, .05), ramp(along, .62, .92))                         # folds where the sleeve is gathered, at both ends
+cuffline = np.exp(-((along - .93) / .045) ** 2)
+put(sleeve, mix(SHADE, LIGHT, np.clip(ramp(lit, .22, .78) - .5 * gather - .7 * cuffline, 0, 1)))
+put(body_, mix(SHADE, LIGHT, np.clip(.35 + .75 * ramp(hi, .55, .95) - .4 * ramp(az_, 1.36, 1.31), 0, 1)))
+
+# gold: warmer, wider where it is only a line, and a dark edge on the cloth beside it
+trim = gold & ~low[f] & ~metal[f] & (az_ > 1.05) & (az_ < 1.3)
+wide = grow(trim, 9) & purple & (az_ > 1.05) & (az_ < 1.32); band = gold & (az_ > 1.7); wideband = grow(band, 9) & hair
+gold = gold | wide | wideband
+flash = .5 + .5 * np.sin(turn * 11 + 2 * np.sin(turn * 4))                                                                   # light and dark plates along the hem
+shine = np.where(low[f], .55 + .45 * ramp(flash, .3, .7), .45 + .6 * lit)
+put(gold, mix(BRONZE, SUN, shine))
+put(grow(gold & ~low[f], 7) & has & ~gold & (purple | hair), rgb(30, 16, 34), .8)
+put(low[f] & has & (kind[f] == 0) & (az_ < HEM + GOLDEN + .02), rgb(92, 66, 104), .85)                                         # a dark line above the gold hem
+
+# hair: every curl has a light side
+curl = np.clip(.75 * ramp(lit, .35, .95) + .6 * ramp(hi, .12, .27) - .25, 0, 1); put(hair & ~gold, mix(DEEP, CURL, curl))
+lock = has & (az_ > 1.5) & (sat < .2) & (hi > .45) & ~face; put(lock, mix(rgb(150, 150, 172), rgb(236, 238, 246), ramp(hi, .5, .85)))
+# vest and sash: lit from above
+put(purple & ~low[f] & ~wide, px[..., :3] * (.78 + .5 * lit)[..., None])
+# skin: the hair shades her neck and shoulders
+skin_ = has & (r > g) & (g > b) & (g < .69 * r) & (sat > .3) & (hi > .25) & ~face
+put(skin_ & (az_ > 1.42) & (az_ < 1.56), px[..., :3] * np.array([.70, .62, .66]), .8 * ramp(az_, 1.43, 1.52))
+put(skin_ & (az_ < 1.42), px[..., :3] * (.80 + .38 * lit)[..., None])
+
+glow = face & (r > g) & (g > b) & (g < .69 * r) & (r > .42); put(glow, np.minimum(px[..., :3] * np.array([1.2, 1.17, 1.12]), 1))                # her face is the lightest skin
+
+# bigger coins, a little further out so they stay on top of the cloth
+mark_ = np.array([(isle == isle[i]).sum() for i in range(F)])
+for k in {isle[i] for i in np.nonzero(metal)[0] if mark_[i] <= 24}:
+    vs = {v for i in np.nonzero(isle == k)[0] for v in me.polygons[i].vertices}; c = sum((me.vertices[v].co for v in vs), mathutils.Vector()) / len(vs); s = max((me.vertices[v].co - c).length for v in vs)
+    print('COIN', [round(q, 3) for q in c], round(s, 3), len(vs))
+    if s < .05:
+        o = mathutils.Vector((c.x, c.y - MID, 0)).normalized()
+        for v in vs: me.vertices[v].co = c + (me.vertices[v].co - c) * COINS + o * .008
 
 # ---- save ----
 px[..., 3] = 1; png = os.path.join(out, 'tarot.png')

@@ -29,6 +29,7 @@ ARMS['one card, ready'] = {'Right': ARMS['one card']['Right'], 'Left': 'idle2'}
 if len(args) > 4: ARMS = {n: ARMS[n] for n in args[4].split('+')}
 TWIST = .65                         # how much of the hand's turn the forearm and its sleeve take over, so the wrist is not wrung out
 SWAY, BOB, STEP = 4, .018, 5        # degrees the arms drift, how far she goes up and down, frames between keys
+UP = 15   # how far she lifts her face, in degrees. The game looks down on her, so lower hides it
 LEGS = ('UpLeg', 'Leg', 'Foot', 'Toe')
 
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=rigged); sc = bpy.context.scene; sc.render.fps = 30
@@ -82,7 +83,7 @@ for name, arms in ARMS.items():
                 if way == 'fore': q = q.slerp((turn @ was).rotation_difference(d) @ turn, TWIST)
                 aim(side + bone, q @ rest[N(bone)])
             aim(side + 'Hand', turn @ rest[N('Hand')])
-        look = Quaternion((0, 0, 1), math.radians(5 * math.sin(t))) @ Quaternion((1, 0, 0), math.radians(-7 + 2 * math.sin(t + 1)))
+        look = Quaternion((0, 0, 1), math.radians(5 * math.sin(t))) @ Quaternion((1, 0, 0), math.radians(-UP + 2 * math.sin(t + 1)))
         aim('Neck', Quaternion().slerp(look, .5) @ rest['mixamorig:Neck']); aim('Head', look @ rest['mixamorig:Head'])
         for b in rig.pose.bones:
             if i: q = b.rotation_quaternion.copy(); q.make_compatible(last[b.name]); b.rotation_quaternion = q   # the short way round

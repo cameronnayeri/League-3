@@ -24,7 +24,8 @@ tree.balance()
 
 # the real one: its corners, joined where the picture's seams split them, and the color of the faces round each
 W = body.matrix_world; me = body.data; at = [W @ v.co for v in me.vertices]; key = lambda p: (round(p.x, 3), round(p.y, 3), round(p.z, 3)); spot = [key(p) for p in at]
-img = next(i for i in bpy.data.images if i.size[0] > 1000); w, h = img.size; px = np.array(img.pixels[:], np.float32).reshape(h, w, 4); uv = me.uv_layers.active.data
+img = next(n.image for n in me.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE');  # not just any picture, Mixamo's file has an old copy of it
+w, h = img.size; plainly = bpy.data.images.load(os.path.join(os.path.dirname(model), 'kinds.png')); px = np.array(plainly.pixels[:], np.float32).reshape(h, w, 4); uv = me.uv_layers.active.data
 up = {}
 def find(k):
     while up.setdefault(k, k) != k: k = up[k]
@@ -82,6 +83,14 @@ for s, arm in ((1, 'Left'), (-1, 'Right')):
         near = min(new_at, key=lambda k: (Vector(k) - at[v.index]).length)
         if (Vector(near) - at[v.index]).length < .004: v.co = W.inverted() @ new_at[near]; moved += 1   # not by its rounded place, the copies at a seam differ a little
     print('CUFF', arm, moved)
+
+# her head was the smallest of all champions, so it grows from the top of her neck
+HEAD = float(os.environ.get('HEAD', 1.3))
+neck = rig.matrix_world @ rig.data.bones[full['Head']].head_local
+tall = max((W @ v.co).z for v in me.vertices)
+for v in me.vertices:
+    p = W @ v.co; v.co = W.inverted() @ (p + (p - neck) * (HEAD - 1) * done[spot[v.index]].get('Head', 0))
+print('HEIGHT for npm run prep, --height keeps her body the same size:', round(190 * max((W @ v.co).z for v in me.vertices) / tall, 1))
 
 world = W.copy(); body.parent = None; body.matrix_world = world
 bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body
