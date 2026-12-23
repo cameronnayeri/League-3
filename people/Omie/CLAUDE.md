@@ -45,7 +45,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-**Loading and measuring**, done 2026-12-23, in main: a loading screen with a bar, shaders that load behind the page, F8 shows where the time goes and `npm run bench` measures it the same way every time. Second round, on this branch: Servo's shaders are simpler, the map and the city are made behind the page (`public/works.js`), and a fight takes about 18 percent less work a picture. Left over: Roamer's `ground quake` is now the slowest shader, then the tar. Omie still has to say if the tar may look calmer to load a little faster. The colour of the ink line around everyone depends on whose model loads first.
+**Loading and measuring**, done 2026-12-23, in main: a loading screen with a bar, shaders that load behind the page, F8 shows where the time goes and `npm run bench` measures it the same way every time. Second round, on this branch: Servo's shaders are simpler, the map and the city are made behind the page (`public/works.js`), and a fight takes about 18 percent less work a picture. Omie chose to lose some detail in the tar, and so in Smokey's oil, to load faster. Left over: Roamer's `ground quake` is now the slowest shader. The colour of the ink line around everyone depends on whose model loads first.
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Servo's melted street and Smokey's oil look a little calmer and their shaders load about 30 percent faster: no bubbles or folds, and a glow instead of bright cracks when somebody falls in. Their sliders for bubbles, folds and long streaks are gone
 - 2026-12-23: Servo loads about 2 seconds faster in Firefox and nothing stands still for more than about a second while loading (it was 6 to 10). Fights take about 18 percent less work a picture. The same picture as before. Main is merged in
 - 2026-12-23: Servo has sounds: 14 of them, for his shots, Q, W, E and R, made with ElevenLabs and layered in tools/sfx/servo.json (npm run sfx servo). First set, Omie still has to pick (people/Omie/designs/servo.md)
 - 2026-12-23: A loading screen with a bar that says what is loading, and shaders now load behind the page in Firefox too, so the page no longer freezes for them. The Workshop opens from the menu without loading the page again, and the rest loads while you do nothing

@@ -6,7 +6,7 @@
    or, melted by something that runs along it: speed (units a second), left (seconds until it is gone), stop (how far it got, if it was stopped). Each spot then goes from
    white hot to orange to dull red to black by its own age. The middle, where the laser cut, stays hot the longest. Something falling in: cx, cy (along the strip, off its middle) and ca, seconds since then
 
-   How it is made: the outline is a distance, the thickness follows from the distance (lip, basin, folds), the way it faces follows from the thickness,
+   How it is made: the outline is a distance, the thickness follows from the distance (lip, basin), the way it faces follows from the thickness,
    and everything that shines (sky, houses, glints, lights) only looks at the way it faces. So they always agree. */
 import { MANY } from './glsl.js';
 
@@ -15,20 +15,20 @@ const N = 7, M = 11; // tongues, droplets
 /* what each number does, and its slider: [name, from, to, step] */
 export const DIALS = {
   big: ['Shape: large lobes (units)', 0, 80, 1], mid: ['Shape: medium waves', 0, 40, 1], tongue: ['Shape: tongues', 0, 60, 1], drops: ['Shape: droplets', 0, 2, .05],
-  bead: ['Edge bead: how high', 0, 6, .1], rim: ['Lip: how wide', 4, 80, 1], rimH: ['Lip: how high', 0, 40, .5], level: ['Lip: basin level beside it', 0, 1, .02], fold: ['Folds near the edge', 0, 4, .05], broad: ['Broad swells inside', 0, 30, .5],
-  stain: ['Shape: dark wet street out to the true edge', 0, 1, .02], heat: ['Melting: brightness', 0, 3, .05], boil: ['Melting: how rough the surface is', 0, 20, .5], splash: ['Something falls in: waves', 0, 20, .5], ink: ['Ink: how light', 0, 4, .05], sky: ['Sky: brightness', 0, 3, .05], walls: ['Houses: brightness', 0, 1, .01], lamps: ['Windows: brightness', 0, 1, .01], tall: ['Houses: units that fit in', 100, 900, 10], soft: ['Reflection: blur', 0, 5, .1], edge: ['Reflection: how soft its edges are', .02, .5, .01], rag: ['Reflection: how torn its edges are', 0, 1, .02], bend: ['Reflection: how much the surface bends it', 0, 3, .05], patch: ['Reflection: dull patches', 0, 1, .02],
-  cool: ['Heat: seconds until it is black', .2, 2.5, .05], resid: ['Heat: what stays in the cracks', 0, 2, .05], hue: ['Heat: colour, red to gold', -1, 1, .05], bubble: ['Heat: bubbles', 0, 2, .05],
-  lipLight: ['Lights: on the lip', 0, 3, .05], glint: ['Glints: strength', 0, 4, .05], thin: ['Glints: how thin', 0, 1, .01], gaps: ['Glints: how broken', 0, 1, .01], streak: ['Glints: long streaks inside', 0, 3, .05], sheen: ['Soft shine on the lip', 0, 2, .05], spread: ['Lights: how spread out', 0, 1, .02], light: ['Lights: sharp glints', 0, 6, .1], lightSoft: ['Lights: soft shine', 0, 3, .05], flat: ['Flat tones instead of smooth ones', 0, 1, .05] };
+  bead: ['Edge bead: how high', 0, 6, .1], rim: ['Lip: how wide', 4, 80, 1], rimH: ['Lip: how high', 0, 40, .5], level: ['Lip: basin level beside it', 0, 1, .02], broad: ['Broad swells inside', 0, 30, .5],
+  stain: ['Shape: dark wet street out to the true edge', 0, 1, .02], heat: ['Melting: brightness', 0, 3, .05], boil: ['Melting: how rough the surface is', 0, 20, .5], splash: ['Something falls in: waves', 0, 20, .5], ink: ['Ink: how light', 0, 4, .05], sky: ['Sky: brightness', 0, 3, .05], walls: ['Houses: brightness', 0, 1, .01], lamps: ['Windows: brightness', 0, 1, .01], tall: ['Houses: units that fit in', 100, 900, 10], soft: ['Reflection: blur', 0, 5, .1], edge: ['Reflection: how soft its edges are', .02, .5, .01], rag: ['Reflection: how torn its edges are', 0, 1, .02], bend: ['Reflection: how much the surface bends it', 0, 3, .05], patch: ['Reflection: how dull', 0, 1, .02],
+  cool: ['Heat: seconds until it is black', .2, 2.5, .05], resid: ['Heat: what stays in the cracks', 0, 2, .05], hue: ['Heat: colour, red to gold', -1, 1, .05],
+  lipLight: ['Lights: on the lip', 0, 3, .05], glint: ['Glints: strength', 0, 4, .05], thin: ['Glints: how thin', 0, 1, .01], gaps: ['Glints: how broken', 0, 1, .01], sheen: ['Soft shine on the lip', 0, 2, .05], spread: ['Lights: how spread out', 0, 1, .02], light: ['Lights: sharp glints', 0, 6, .1], lightSoft: ['Lights: soft shine', 0, 3, .05], flat: ['Flat tones instead of smooth ones', 0, 1, .05] };
 export const LOOKS = {
   /* mostly B's torn reflections, C's deep blacks and clean highlights, A's thick lip and folds */
-  W: { name: 'Meltdown', cool: 1, resid: .7, hue: 0, bubble: 1, stain: .42, heat: 1, boil: 7, splash: 9, bead: 2.4, lipLight: 1, big: 25, mid: 13, tongue: 34, drops: 1.1, rim: 30, rimH: 12, level: .36, fold: .55, broad: 9, ink: .9, sky: .74, walls: .03, lamps: .02, tall: 470, soft: 3.6, edge: .24, rag: .42, bend: 1.4, patch: .5, streak: .4, glint: 1.05, thin: .5, gaps: .5, sheen: .36, spread: .5, light: 1.1, lightSoft: .9, flat: .12 },
-  A: { cool: 1, resid: 0, hue: 0, bubble: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Heavy tar', bead: 2.6, lipLight: 1, big: 40, mid: 10, tongue: 40, drops: 1, rim: 40, rimH: 15, level: .3, fold: 1.1, broad: 7, ink: 1, sky: .6, walls: .05, lamps: .025, tall: 520, soft: 3, edge: .22, rag: .55, bend: 1, patch: .7, streak: .6, glint: 2.2, thin: .72, gaps: .45, sheen: .35, light: 2.6, lightSoft: .35, flat: 0 },
-  B: { cool: 1, resid: 0, hue: 0, bubble: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Glossy melted asphalt', bead: 1.8, lipLight: 1.2, big: 34, mid: 7, tongue: 30, drops: .7, rim: 24, rimH: 9, level: .5, fold: .45, broad: 11, ink: 1.2, sky: 1.45, walls: .05, lamps: .05, tall: 430, soft: 1.8, edge: .12, rag: .35, bend: 1.7, patch: .3, streak: 1.2, glint: 1.7, thin: .6, gaps: .4, sheen: .5, light: 2.4, lightSoft: .8, flat: 0 },
-  C: { cool: 1, resid: 0, hue: 0, bubble: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Stylized viscous liquid', bead: 2.4, lipLight: 1.4, big: 46, mid: 4, tongue: 46, drops: 1.3, rim: 32, rimH: 14, level: .3, fold: 0, broad: 9, ink: 1.4, sky: .85, walls: 0, lamps: 0, tall: 500, soft: 3.4, edge: .03, rag: .3, bend: 1.2, patch: 0, streak: 1, glint: 2.4, thin: .5, gaps: .3, sheen: .6, light: 3.2, lightSoft: .5, flat: 1 } };
+  W: { name: 'Meltdown', cool: 1, resid: .7, hue: 0, stain: .42, heat: 1, boil: 7, splash: 9, bead: 2.4, lipLight: 1, big: 25, mid: 13, tongue: 34, drops: 1.1, rim: 30, rimH: 12, level: .36, broad: 9, ink: .9, sky: .74, walls: .03, lamps: .02, tall: 470, soft: 3.6, edge: .24, rag: .42, bend: 1.4, patch: .5, glint: 1.05, thin: .5, gaps: .5, sheen: .36, spread: .5, light: 1.1, lightSoft: .9, flat: .12 },
+  A: { cool: 1, resid: 0, hue: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Heavy tar', bead: 2.6, lipLight: 1, big: 40, mid: 10, tongue: 40, drops: 1, rim: 40, rimH: 15, level: .3, broad: 7, ink: 1, sky: .6, walls: .05, lamps: .025, tall: 520, soft: 3, edge: .22, rag: .55, bend: 1, patch: .7, glint: 2.2, thin: .72, gaps: .45, sheen: .35, light: 2.6, lightSoft: .35, flat: 0 },
+  B: { cool: 1, resid: 0, hue: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Glossy melted asphalt', bead: 1.8, lipLight: 1.2, big: 34, mid: 7, tongue: 30, drops: .7, rim: 24, rimH: 9, level: .5, broad: 11, ink: 1.2, sky: 1.45, walls: .05, lamps: .05, tall: 430, soft: 1.8, edge: .12, rag: .35, bend: 1.7, patch: .3, glint: 1.7, thin: .6, gaps: .4, sheen: .5, light: 2.4, lightSoft: .8, flat: 0 },
+  C: { cool: 1, resid: 0, hue: 0, spread: 0, stain: 0, heat: 1, boil: 6, splash: 9, name: 'Stylized viscous liquid', bead: 2.4, lipLight: 1.4, big: 46, mid: 4, tongue: 46, drops: 1.3, rim: 32, rimH: 14, level: .3, broad: 9, ink: 1.4, sky: .85, walls: 0, lamps: 0, tall: 500, soft: 3.4, edge: .03, rag: .3, bend: 1.2, patch: 0, glint: 2.4, thin: .5, gaps: .3, sheen: .6, light: 3.2, lightSoft: .5, flat: 1 } };
 const KEYS = Object.keys(DIALS);
 
-/* what thick() needs to know at one of its three spots: broad swells, boiling, and two for the folds */
-const askThick = (ask, p, i) => [ask(i, `(${p}) / vec2(170.0, 105.0) + time * vec2(0.035, 0.022)`, 'strip.seed + 13.0'), ask(i + 3, `(${p}) / 27.0 + (1.0 - exp(-2.2 * born)) * vec2(1.1, -0.8)`, 'strip.seed + 19.0'), ask(i + 6, `(${p}) / 42.0`, 'strip.seed + 15.0'), ask(i + 9, `(${p}) / 80.0`, 'strip.seed + 17.0')].join(' ');
+/* what thick() needs to know at one of its three spots: broad swells and boiling */
+const askThick = (ask, p, i) => [ask(i, `(${p}) / vec2(170.0, 105.0) + time * vec2(0.035, 0.022)`, 'strip.seed + 13.0'), ask(i + 3, `(${p}) / 27.0 + (1.0 - exp(-2.2 * born)) * vec2(1.1, -0.8)`, 'strip.seed + 19.0')].join(' ');
 
 /* both are texts, made with one of the two ways to look up many noises: MANY.load or MANY.draw in glsl.js */
 const HEAD = ({ head, get, ask, three, look }) => `uniform int uOne; // always 1, so the loops below stay loops: with a plain number the graphics compiler writes every round out in full, and this shader took 20 seconds to load in Firefox
@@ -37,7 +37,7 @@ ${KEYS.map(k => `uniform float t_${k};`).join(' ')}
 vec3 burn(float T) { vec3 c = mix(vec3(0.045, 0.002, 0.0), vec3(0.62, 0.035, 0.003), smoothstep(0.0, 0.3, T)); c = mix(c, vec3(1.25, 0.24, 0.012), smoothstep(0.26, 0.55, T)); c = mix(c, vec3(1.6, 0.72, 0.1), smoothstep(0.52, 0.78, T)); c = mix(c, vec3(1.7, 1.5, 0.85), smoothstep(0.78, 1.0, T)); return c * vec3(1.0, 1.0 + 0.55 * t_hue, 1.0); }
 float born, gone; vec2 fell; // of this spot: seconds since it melted, and how far the whole strip is on its way out, 0 to 1. Where something fell in, from the middle
 uniform sampler2D pieces; // the tongues and droplets of each strip, worked out in pieceOf() below: they are the same for all of its pixels
-${head(30)} // many noises, each with a slot: see MANY in glsl.js. shape() uses slots 0 to 17, then the same slots are used again for everything else
+${head(18)} // many noises, each with a slot: see MANY in glsl.js. shape() uses slots 0 to 17, then the same slots are used again for everything else
 float wob(vec2 p, float s) { return noise(p, s) * 2.0 - 1.0; }
 float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; } // two shapes that flow into each other
 vec3 melt(vec3 a, vec3 b, float k) { vec3 h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
@@ -61,7 +61,7 @@ vec3 shape(vec3 X, vec3 Y) { float hx = strip.len * 0.5, hy = strip.wide * 0.5 -
   return d; }
 /* how wide the lip is here. n: a noise */
 float lipAt(vec2 p, float n) { return min(half3.x * 0.66, t_rim * mix(0.45, 1.5, n) * mix(0.75, 1.2, smoothstep(-0.4, 0.4, p.y / strip.wide))); } // never so wide that two lips meet in a narrow place
-/* how thick it is, from how far inside: it swells up at once at the edge, stands as a lip, then sinks into the basin. lip: how wide the lip is there. It uses slots 0 to 11, asked for in askThick() */
+/* how thick it is, from how far inside: it swells up at once at the edge, stands as a lip, then sinks into the basin. lip: how wide the lip is there. It uses slots 0 to 5, asked for in askThick() */
 vec3 thick(vec3 d, vec3 X, vec3 Y, float lip) { vec3 t = max(-d, 0.0), k; float a = lip * 0.36; vec3 rise = 1.0 - min(t / a, 1.0), h = t_rimH * mix(mix(vec3(1.0), vec3(t_level), smoothstep(a, lip, t)), sqrt(max(vec3(0.0), 1.0 - rise * rise)), lessThan(t, vec3(a)));
   k = (t - 5.0) / 3.2; h += t_bead * exp(-k * k); // the skin pulled tight along the edge: where the thin glints sit
   h += t_broad * (${three(0)} * 2.0 - 1.0) * smoothstep(lip * 0.7, lip + 26.0, t); // it never quite stops moving
@@ -87,46 +87,42 @@ const LOOK = ({ get, ask, look }) => `vec2 p = uv - vec2(strip.len * 0.5, 0.0); 
   float box = boxShape(p, vec2(strip.len, strip.wide) * 0.5, 34.0) + 7.0 * worn, wet = 0.0; if (t_stain > 0.0 && p_speed > 0.0) wet = (1.0 - smoothstep(-13.0, 5.0, box)) * t_stain * smoothstep(0.03, 0.2, born) * (uv.x < p_stop ? 1.0 : 0.0) * (1.0 - gone);
   s.alpha = max(max(body, under), wet); s.base = vec3(0.0); float hot = p_speed > 0.0 && born > 0.0 ? 1.0 - smoothstep(0.06, 0.5, born / t_cool) : 0.0; if (hot > 0.0 && d > 0.0 && d < 34.0) s.glow = burn(0.14 + 0.24 * hot) * vec3(1.0, 1.9, 1.0) /* more yellow than the melt itself: on a blue street it would look pink */ * hot * exp(-d / 7.0) * (1.0 - smoothstep(14.0, 34.0, d)) * 0.9 * t_heat; // the street beside it lights up
   if (max(body, under) < 0.004) return;
-  /* every noise below is looked up here: slot, place and seed. The first 12 are for thick() */
-  float drift = (1.0 - exp(-2.2 * born)) * 0.75; vec2 sw = vec2(150.0, 62.0); float ss = strip.seed + 33.0; ${askThick(ask, 'p', 0)} ${askThick(ask, 'vec2(X.y, Y.y)', 1)} ${askThick(ask, 'vec2(X.z, Y.z)', 2)}
-  ${ask(12, 'at / vec2(46.0, 21.0)', '3.0')} ${ask(13, 'at / 60.0', '9.0')} // torn edges, dull patches, the lip
-  ${ask(14, 'at / vec2(34.0, 26.0)', '21.0')} // glints
-  ${ask(15, 'vec2(p.x / 70.0, 2.0)', 'strip.seed + 73.0')} ${ask(16, 'at / 78.0', '71.0')} ${ask(17, 'at / 44.0 + drift', '55.0')} ${ask(18, 'at / 44.0 - drift', '57.0')} // heat
-  ${ask(19, 'at / 26.0', '65.0')} ${ask(20, 'at / 26.0', '67.0')} ${ask(21, 'p / 95.0', 'strip.seed + 11.0')} // somebody falling in, how wide the lip is
-  ${look(0, 22)}
-  float lip = lipAt(p, ${get(21)}); vec3 hs = thick(d + e * vec3(0.0, gd), X, Y, lip); vec2 slope = (hs.yz - hs.x) / e; slope = toWorld * slope; slope *= min(1.0, 1.6 / max(length(slope), 0.001));
-  vec2 q = uv / vec2(104.0, 25.0) + 0.6 * (vec2(${get(17)}, ${get(18)}) * 2.0 - 1.0); ${ask(0, 'q', '51.0')} ${ask(1, 'q * 2.3 + 7.0', '53.0')} ${ask(2, `at / 30.0 + 0.4 * (vec2(${get(19)}, ${get(20)}) * 2.0 - 1.0)`, '61.0')} ${look(0, 3)} // these three look at a place that other noises have bent. thick() is done with the first slots
+  /* every noise below is looked up here: slot, place and seed. The first 6 are for thick() */
+  float drift = (1.0 - exp(-2.2 * born)) * 0.75; ${askThick(ask, 'p', 0)} ${askThick(ask, 'vec2(X.y, Y.y)', 1)} ${askThick(ask, 'vec2(X.z, Y.z)', 2)}
+  ${ask(6, 'at / vec2(46.0, 21.0)', '3.0')} ${ask(7, 'at / 60.0', '9.0')} ${ask(8, 'at / vec2(34.0, 26.0)', '21.0')} // torn edges, the lip, glints
+  ${ask(9, 'vec2(p.x / 70.0, 2.0)', 'strip.seed + 73.0')} ${ask(10, 'at / 78.0', '71.0')} ${ask(11, 'at / 44.0 + drift', '55.0')} ${ask(12, 'at / 44.0 - drift', '57.0')} ${ask(13, 'p / 95.0', 'strip.seed + 11.0')} // heat, how wide the lip is
+  ${look(0, 14)}
+  float lip = lipAt(p, ${get(13)}); vec3 hs = thick(d + e * vec3(0.0, gd), X, Y, lip); vec2 slope = (hs.yz - hs.x) / e; slope = toWorld * slope; slope *= min(1.0, 1.6 / max(length(slope), 0.001));
+  vec2 q = uv / vec2(104.0, 25.0) + 0.6 * (vec2(${get(11)}, ${get(12)}) * 2.0 - 1.0); ${ask(0, 'q', '51.0')} ${look(0, 1)} // this one looks at a place that other noises have bent. thick() is done with the first slots
   vec3 n = normalize(vec3(-slope, 1.0)), here = vec3(at, vWorld.z); float t = max(-d, 0.0), basin = smoothstep(lip * 0.45, lip * 1.15, t);
 
   /* what it mirrors: the sky as one dull mass, the houses as dark shapes with torn edges, windows barely */
   vec2 calm = slope * t_bend; calm *= min(1.0, 0.3 / max(length(calm), 0.001)); vec3 lit, sa, sb; lights(here, normalize(vec3(-slope * 1.4, 1.0)), n, normalize(vec3(-calm, 1.0)), mix(110.0, 9.0, t_spread), lit, sa, sb); // the lights come this early because a loop further down can make the shader slower to load
   Front f = front(here, normalize(vec3(-calm, 1.0)), t_tall, t_soft);
-  float torn = t_rag * (0.5 * (${get(12)} * 2.0 - 1.0)), open = step2(0.5 - t_edge, 0.5 + t_edge, f.sky + torn * smoothstep(0.02, 0.2, f.sky * (1.0 - f.sky)));
+  float torn = t_rag * 0.5 * (${get(6)} * 2.0 - 1.0), open = step2(0.5 - t_edge, 0.5 + t_edge, f.sky + torn * smoothstep(0.02, 0.2, f.sky * (1.0 - f.sky)));
   float dull = 1.0 - 0.4 * t_patch, haze = dot(skyColor(), vec3(0.3, 0.5, 0.2)); vec3 sky = vec3(0.42, 0.62, 1.05) * haze; // the brightness of the mood's haze, always a cold steel blue
   vec3 c = vec3(0.0035, 0.0045, 0.0085) * t_ink;
   c += (sky * open * 0.42 * t_sky * dull + (dot(f.base, vec3(0.4)) * vec3(0.5, 0.66, 1.0) * t_walls + mix(vec3(dot(f.glow, vec3(0.33))) * vec3(0.7, 0.85, 1.1), f.glow, 0.3) * t_lamps) * (1.0 - open) * (1.0 - open)) * basin;
   /* the lip faces everywhere: where it leans away from us it sees the sky, where it leans toward us the dark street */
-  float lean = step2(0.1, 0.75, n.y + 0.25 * n.x), wall = basin * (1.0 - basin) * 4.0; c += sky * lean * (1.0 - basin * 0.6) * t_sheen * mix(0.35, 1.0, ${get(13)}) * 0.55;
+  float lean = step2(0.1, 0.75, n.y + 0.25 * n.x), wall = basin * (1.0 - basin) * 4.0; c += sky * lean * (1.0 - basin * 0.6) * t_sheen * mix(0.35, 1.0, ${get(7)}) * 0.55;
   c *= 1.0 - 0.75 * smoothstep(0.05, 0.6, -n.y) * max(wall, 1.0 - basin); c *= mix(1.0, smoothstep(0.0, 3.5, t), 0.8);
 
-  /* glints: thin, broken lines. Two far lights, a cold one behind and a warm one to the side */
-  float broken = step2(mix(-0.2, 0.42, t_gaps), mix(0.1, 0.7, t_gaps), ${get(14)}), g1 = glintOf(n, vec3(-0.42, 0.36, 0.83)); float keep = body * mix(1.0, 0.25, basin);
-  c += (vec3(0.62, 0.8, 1.0) * g1) * broken * t_glint * keep * 0.55;
+  /* glints: thin, broken lines, from one cold light far behind */
+  float broken = step2(mix(-0.2, 0.42, t_gaps), mix(0.1, 0.7, t_gaps), ${get(8)}), g1 = glintOf(n, vec3(-0.42, 0.36, 0.83)); float keep = body * mix(1.0, 0.25, basin);
+  c += vec3(0.62, 0.8, 1.0) * g1 * broken * t_glint * keep * 0.55;
   float tilt = step2(0.15, 0.6, length(slope)); if (lMany > 0) { c += lit * (1.0 - basin * 0.92) * t_lipLight * 0.045 * tilt; vec3 sharp = sa * mix(0.25, 1.0, broken) * t_light + sb * t_lightSoft * 0.12 * mix(0.4, 1.0, dull); float m = max(sharp.r, max(sharp.g, sharp.b)); sharp *= mix(1.0, m > 0.12 ? 0.75 / max(m, 0.75) + 0.25 : 0.35, t_flat); c += sharp + vec3(smoothstep(0.7, 1.6, m)) * 0.5; } // the brightest spots go white
   if (p_speed > 0.0) { /* heat. It starts white, and the black closes over it in plates: first where the melt is calm, last in the cracks between them. Those stay red for a while. Everything slows down as it cools */
     c *= mix(0.55, 1.7, smoothstep(0.035, 0.22, max(c.r, max(c.g, c.b)))) * mix(1.0, 0.55, smoothstep(0.7, 0.1, p_left)); // blacker blacks and harder gloss
-    float k = born / t_cool, seam = abs(p.y + 9.0 * (${get(15)} * 2.0 - 1.0)) / (strip.wide * 0.5), own = k * mix(0.75, 1.35, ${get(16)}) * (0.8 + 0.75 * seam) + (0.05 + 0.3 * seam * seam) * smoothstep(0.0, 0.16, k); /* the cut itself is the hottest, down the middle: a seam, not a pool */
+    float k = born / t_cool, seam = abs(p.y + 9.0 * (${get(9)} * 2.0 - 1.0)) / (strip.wide * 0.5), own = k * mix(0.75, 1.35, ${get(10)}) * (0.8 + 0.75 * seam) + (0.05 + 0.3 * seam * seam) * smoothstep(0.0, 0.16, k); /* the cut itself is the hottest, down the middle: a seam, not a pool */
     // it dries at the end; each place cools at its own pace, the edge a little sooner
-    if (k < 3.2) { float m = 1.0 - abs(${get(0)} * 2.0 - 1.0), m2 = 1.0 - abs(${get(1)} * 2.0 - 1.0); m = m * 0.84 + 0.16 * m2;
+    if (k < 3.2) { float m = 1.0 - abs(${get(0)} * 2.0 - 1.0);
       float kk = clamp(own, 0.0, 1.0), from = mix(-0.3, 0.95, pow(kk, 0.42)), open = smoothstep(from, from + mix(0.5, 0.07, sqrt(kk)), m), near1 = smoothstep(from - 0.24, from + 0.04, m), T = open * (0.86 - 0.52 * sqrt(kk)) * (0.78 + 0.34 * m);
       float live = 1.0 - smoothstep(0.86, 1.12, own); c = mix(c, c * 0.3, near1 * live * 0.8); c += burn(0.17) * near1 * (1.0 - kk) * live * 0.9 * t_heat; c = mix(c, burn(T) * t_heat, open * live);
       c += burn(0.2) * smoothstep(0.93, 0.985, m) * smoothstep(0.7, 1.0, own) * exp(-max(0.0, k - 0.9) * 1.5) * (0.8 + 0.2 * sin(time * 5.0 + at.x * 0.05)) * t_resid * 1.6; // the last red, deep in the cracks
-      if (t_bubble > 0.0 && k > 0.12 && k < 1.25) { vec2 g = at / 31.0; ivec2 cell = ivec2(floor(g)); vec2 o = vec2(hash(cell, 81.0), hash(cell, 83.0)); float when = 0.15 + 0.8 * hash(cell, 85.0), a = (k - when) * t_cool / 0.26, rr = (2.6 + 4.4 * hash(cell, 87.0)) * t_bubble; if (a > 0.0 && a < 1.0 && t > 9.0) { float R = rr * min(1.0, a * 1.7), far = length((g - floor(g) - 0.28 - 0.44 * o) * 31.0), pop = smoothstep(0.62, 0.7, a), ring = 1.0 - smoothstep(0.0, 1.4 + px * 0.5, abs(far - R * (1.0 + 0.7 * pop))); float inR = 1.0 - smoothstep(R - 1.0, R, far); c = mix(c, vec3(0.012, 0.007, 0.008), inR * (1.0 - pop) * 0.8); c += burn(0.62 - 0.4 * kk) * (ring * (1.0 - pop * a) + inR * pop * (1.0 - a) * 1.4) * 0.9; } }
       c += burn(1.0 - 0.3 * seam) * (1.0 - smoothstep(0.02, 0.085, born)) * (1.0 - 0.6 * seam) * t_heat; }
     if (gone > 0.0) { float line = gone * 1.3 - 0.15; c = mix(c, vec3(0.006, 0.005, 0.006), gone * 0.7) + burn(0.24) * (1.0 - smoothstep(0.0, 0.07, abs(eat - line))) * (1.0 - gone) * 0.45 * body; } // a thin red line eats it up
-    if (p_ca >= 0.0 && p_ca < 1.2) { /* somebody fell in: the skin breaks round them and the heat below shows, then it closes again */
-      float r = length(p - fell), wide = 34.0 + 210.0 * (1.0 - exp(-p_ca * 9.0)), g = exp(-p_ca * 3.2), m = 1.0 - abs(${get(2)} * 2.0 - 1.0), in2 = 1.0 - smoothstep(wide * 0.45, wide, r), crack = smoothstep(0.97 - 0.22 * g, 0.99, m) * in2;
-      c = mix(c, burn(0.25 + 0.6 * g) * t_heat, crack * min(1.0, g * 1.8)); c += burn(0.7) * exp(-r * r / 1500.0) * exp(-p_ca * 8.0) * 1.1; } }
+    if (p_ca >= 0.0 && p_ca < 1.2) { /* somebody fell in: the heat below shows round them, then it closes again */
+      float r = length(p - fell); c += burn(0.7) * exp(-r * r / 2600.0) * exp(-p_ca * 5.0) * 1.1; } }
   s.glow = s.glow * (1.0 - body) + c * body;`;
 
 /* one for each drawing: what an ability shows and what the test bench changes are the same tar */

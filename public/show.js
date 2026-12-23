@@ -1875,7 +1875,7 @@ window.Show = c => {
         },
         () => 1
       ),
-      ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', ''], ['bubble', 'Heat: bubbles', ' x']].map(([k, n, unit]) =>
+      ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', '']].map(([k, n, unit]) =>
         kit.dial(
           n,
           ...Tar.DIALS[k].slice(1),
