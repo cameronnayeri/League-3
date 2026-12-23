@@ -78,6 +78,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`) and picks one look for every effect in the game. The hammer slam of style 1 waits for its drawn frames.
+
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
 This branch and the main link have the same eight champions: Clobber, Eon, Goro, Ike, Roamer, Servo, Smokey and Snorkel. Roamer has his long coat, his suitcase, a ranged basic attack and working Q, W, E and R, with no passive yet. Next: Cameron tries his abilities and tunes the numbers (Numbers, Roamer). All his effects have the glowing, ghostly look Cameron asked for. His Q cats have the shape of Cameron's own cat model. Later maybe: moves of his own. Everything up to v111 (merged 2026-12-23) is in `main`, except Servo's placeholder portrait, which stays on this branch only. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
@@ -197,8 +199,15 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - `public/fx/dizzy.js`: chicks and two rings over everybody with `u.stun`, champions, minions and camps. It reads only `u.stun`, so a new stun gets it by itself. It sits over the health bar and the name (`aboveBar` in `game.js` works out how high that is at every zoom). Knock ups keep the yellow dots, fear its purple mark. Effects library: What is wrong with somebody.
 
+## The style test
+
+- `/?effects=styles` in the Workshop: an energy bolt, a magic shot and a hammer slam that belong to no champion, each in five styles, to pick one look for every effect in the game. No winner yet. All of it is in `public/fx/styles.js`, explained at its top.
+- The look Cameron goes by for Arcane: flat crisp shapes with no outline, three tones of one color up to almost white, a glow behind that never blurs the shape, thick to hair thin, round holes eating the flames, a dark ghost behind. Thick dark outlines with pink and purple were turned down.
+- `cards()` plays frames drawn by GPT Image 2.6 (`assets/fx/style-frames.png`, made from Cameron's sheets). `paint()` draws flames with holes in code. `LYING` puts a drawing behind everybody standing in it without the street cutting it off.
+
 ## Log
 
+- 2026-12-23: New page in the Workshop, Style test (`/?effects=styles`): an energy bolt, a magic shot and a hammer slam in five styles, to pick one look for every effect. Style 1 uses Cameron's own drawn frames, its hammer slam is borrowed from style 2 until those frames are drawn. Messy fight shows each style in a crowd
 - 2026-12-23: Clobber's uppercut waits after the hook the same way: a normal attack fits in first, or the time it takes. About 2.9 s are left to use it. The slider is now called Q next use is ready after a powered punch and sets both waits
 - 2026-12-23: The music gets muffled too while you stand in the smoke of a vent, together with all other sounds
 - 2026-12-23: The game has background music: 8 chill looping tracks, with a player above the list of looks left of the map (pause, next, pick a track, volume, repeat). It starts with your first click, only you hear it, and the volume is also in Settings

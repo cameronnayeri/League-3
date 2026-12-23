@@ -1910,6 +1910,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.fistsStep(dt);
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
+    env.stylesStep(dt, items);
     env.netsStep(dt);
     env.bolting(items);
     env.lighting(dt);
@@ -2234,7 +2235,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'styles', 'names']) {
     share(Effects[k](env));
   }
   const {
@@ -2312,6 +2313,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     get lots() {
       return lots;
     },
+    styles: env.styleTest, // the style test in the Workshop
     get library() {
       return env.library;
     },

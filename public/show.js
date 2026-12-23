@@ -2749,23 +2749,88 @@ window.Show = c => {
     bench,
     ...kit.out
   );
-  /* two pages: one champion and what it does, or every effect by name. /?effects=library opens the second */
-  let page = /^\?effects=library/.test(location.search) ? 'lib' : 'try';
+  /* ---------- the style test: the same plain effects in several styles, to pick one look for the whole game (fx/styles.js) ---------- */
+  const styBox = el('div', 'in'), ST = c.W3 && c.W3.styles, sty = { kind: 'bolt', style: 'drawn', loop: true, left: 0, gap: 0, n: 0, crowd: [] };
+  const styleNames = ST ? ST.STYLES.filter(q => !q[2]) : [];
+  const crowdOff = () => { for (const u of sty.crowd) if (u.champ) c.w.leave(u); c.w.units = c.w.units.filter(u => !sty.crowd.includes(u)); sty.crowd = []; };
+  /* a fight to look through: two champions and four minions a side, all standing where the effects go off */
+  function crowdOn() {
+    crowdOff();
+    const K = c.w.num.MINION;
+    [['ike', 210, -170], ['snorkel', 420, 190], ['smokey', 610, -120], ['clobber', 90, 200]].forEach(([key, x, y]) => { const d = c.w.hack.dummy(street.x + x, street.y + y, key); d.champ = 1; Object.assign(d, { fx: x > 300 ? -1 : 1, fy: 0, max: 5000, hp: 5000 }); sty.crowd.push(d); });
+    for (let i = 0; i < 8; i++) { const type = i % 4 > 1 ? 'caster' : 'melee', k = K[type] || Object.values(K)[0], x = street.x + (i < 4 ? 170 : 380) + (i % 2) * 55, y = street.y + (i % 4 - 1.5) * 95; sty.crowd.push(c.w.unit({ kind: 'minion', type: K[type] ? type : Object.keys(K)[0], k, team: i < 4 ? 0 : 1, x, y, r: k.r, max: 5000, ad: 0, range: k.range, fx: i < 4 ? 1 : -1, fy: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0, lane: 0 })); }
+  }
+  const styleFar = 500;
+  function playStyle() {
+    if (!ST) return;
+    ST.clear();
+    clearRun();
+    LIB.run = null;
+    put(c.me, street.x, street.y);
+    put(dummy, street.x + styleFar, street.y);
+    dummy.post = { x: dummy.x, y: dummy.y };
+    Object.assign(dummy, { fx: -1, fy: 0 });
+    Object.assign(c.me, { order: null, path: null, fx: 1, fy: 0 });
+    if ((sty.kind === 'fight') !== sty.crowd.length > 0) sty.kind === 'fight' ? crowdOn() : crowdOff();
+    sty.n = 0;
+    sty.gap = 0;
+    sty.left = sty.kind === 'fight' ? 6 : ST.lasts[sty.kind];
+    if (sty.kind !== 'fight') ST.cast({ kind: sty.kind, style: sty.style, x: street.x, y: street.y, dx: 1, dy: 0, far: styleFar });
+  }
+  let styT = 0;
+  function stepStyle() {
+    const dt = Math.max(0, Math.min(.1, c.w.t - styT));
+    styT = c.w.t;
+    sty.left -= dt;
+    /* the same fight for every style: who throws what, and when, never changes */
+    if (sty.kind === 'fight' && sty.left > .8 && (sty.gap -= dt) <= 0) {
+      const all = [c.me, dummy, ...sty.crowd.filter(u => u.champ)], i = sty.n++, u = all[(i * 5) % all.length], foes = all.filter(q => q !== u), t = foes[(i * 3 + 1) % foes.length];
+      ST.cast({ kind: ['shot', 'bolt', 'slam', 'shot'][i % 4], style: sty.style, x: u.x, y: u.y, dx: t.x - u.x, dy: t.y - u.y, far: Math.max(260, Math.hypot(t.x - u.x, t.y - u.y)) });
+      sty.gap = .33;
+    }
+    if (sty.left < -.35 && sty.loop) playStyle();
+  }
+  const kindSeg = seg([...(ST ? ST.KINDS : []), ['fight', 'Messy fight']], () => sty.kind, v => { sty.kind = v; playStyle(); });
+  const styleSeg = seg(styleNames.map(([k, n], i) => [k, `${i + 1}. ${n}`]), () => sty.style, v => { sty.style = v; playStyle(); });
+  const pickStyle = i => { const b = styleSeg.children[i]; if (b) b.click(); };
+  addEventListener('keydown', e => {
+    if (page !== 'sty' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !box.isConnected) return;
+    const n = +e.key;
+    if (n >= 1 && n <= styleNames.length) pickStyle(n - 1);
+    else if (e.key === ' ') playStyle();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  styBox.append(
+    el('p', 'mut', `Three plain effects in every style, with the same colors, sizes and timing, so you only judge the style. Keys 1 to ${styleNames.length} switch it, Space plays it again, K turns the Cartoon look on.`),
+    el('h3', '', 'Effect'), kindSeg, el('h3', '', 'Style'), styleSeg,
+    el('p', 'mut', 'The hammer slam of style 1 is borrowed from style 2 until its frames are drawn.'),
+    el('h3', '', 'Play'), seg([[true, 'On repeat'], [false, 'Once']], () => sty.loop, v => { sty.loop = v === true || v === 'true'; if (sty.loop) playStyle(); }), kit.btn('Play again', playStyle),
+    el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),
+    el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; for (const f of paints) f(); })
+  );
+  /* three pages: one champion and what it does, every effect by name (/?effects=library), and the style test (/?effects=styles) */
+  let page = /^\?effects=library/.test(location.search) ? 'lib' : /^\?effects=styles/.test(location.search) ? 'sty' : 'try';
   const turnTo = v => {
     page = v;
     if (v === 'lib' && N.on) showNew(0);
     body.hidden = v !== 'try';
     libBox.hidden = v !== 'lib';
     if (v !== 'lib') stopLib();
+    const was = !styBox.hidden;
+    styBox.hidden = v !== 'sty';
+    if (v === 'sty') { hand(true); playStyle(); } else if (was && ST) { ST.clear(); crowdOff(); }
   };
-  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library']], () => page, turnTo, 'seg fxtabs');
+  styBox.hidden = true;
+  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library'], ['sty', 'Style test']], () => page, turnTo, 'seg fxtabs');
   drawNow();
   drawGroups();
-  turnTo(page);
-  box.append(top, pages, body, libBox);
+  box.append(top, pages, body, libBox, styBox);
   document.body.append(box);
   for (const f of paints) f();
   ready();
+  turnTo(page);
   drawLayers();
   drawServo();
   drawWho();
@@ -2822,6 +2887,7 @@ window.Show = c => {
           : c.look(f[0], f[1] + 60, S.far, left, low);
       }
       if (S.play) {
+        if (page === 'sty') { stepStyle(); return c.look(street.x + (sty.kind === 'slam' ? 200 : 260), street.y + 60, S.far, left, low); }
         stepLib();
         const r = LIB.run;
         if (dummy.hp < 1500 && !(r && !r.over)) dummy.hp = dummy.max;
