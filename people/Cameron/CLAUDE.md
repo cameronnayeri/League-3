@@ -133,6 +133,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer's Q and W wind up for 0.4 s instead of 0.6
 - 2026-12-23: Roamer's Q, W, E and R have their own sounds, mixed by Cameron on the sound board: a room full of cats, a street that breaks, a ghostly ticket, and chains that tighten and then shatter
 - 2026-12-23: Roamer has a new walk and idle with the suitcase in his hand, and he stomps for his W: his foot lands as the shockwave goes off. The walk plays at the pace it was recorded
 - 2026-12-23: Roamer's wind up event (`roamcall`) says which ability it is for (`key`, q or w), ready for a suitcase that opens on Q. Nothing looks different yet
