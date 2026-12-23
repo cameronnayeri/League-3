@@ -124,6 +124,19 @@ def side(rig, body, wide, low, high):
     i = max([q for q in range(4) if back[q][1] <= p.z]); j = min(3, i + 1); t = 0 if i == j else (p.z - back[i][1]) / (back[j][1] - back[i][1])
     for n, w in ((back[i][0], 1 - t), (back[j][0], t)):
       if w > 0: g[n].add([v.index], moved * w, 'ADD')
+def clean(body, c):
+  M = body.matrix_world; me = body.data; uv = me.uv_layers.active.data; x0, x1, z0, z1 = c['box']
+  img = next(n.image for m in me.materials if m and m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image); w, h = img.size; px = img.pixels[:]
+  def at(f): return sum((M @ me.vertices[i].co for i in f.vertices), Vector()) / len(f.vertices)
+  def mid(f): return sum((uv[l].uv for l in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
+  def color(f): u = mid(f); i = (min(h - 1, int(u.y % 1 * h)) * w + min(w - 1, int(u.x % 1 * w))) * 4; return [v * 255 for v in px[i:i + 3]]
+  spot = mid(min(me.polygons, key=lambda f: (at(f) - Vector(c['like'])).length)); n = 0
+  for f in me.polygons:
+    p, k = at(f), color(f)
+    if x0 <= abs(p.x) <= x1 and z0 <= p.z <= z1 and k[0] < c['dark'] and k[0] > k[2] * 2.2 and k[1] > k[0] * .6:   # dark yellow, not skin or trousers
+      for l in f.loop_indices: uv[l].uv = spot
+      n += 1
+  print('clean:', n, 'faces')
 def coat(rig, body, c):
   """The skirt of a coat gets bones of its own, tail0_0 to tail8_2, hanging from the hips in order round the body. public/tails.js swings them and the legs
   push them. For a coat that is part of the model but loose from the legs below top. In the tune file:
@@ -131,7 +144,9 @@ def coat(rig, body, c):
   top: how high the strips start, loose: below this height the coat and the legs are separate pieces, slit: degrees round the body where the two front edges
   are (0 his left, 90 his back), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend,
   side: [how far from the middle, from, to]: the sides of the coat below the armpit follow the back up to the height from, and the arm again above to.
-  Otherwise a raised arm pulls the coat off its own lining"""
+  Otherwise a raised arm pulls the coat off its own lining,
+  clean: { dark, box, like }: a shadow painted into the picture under the arms. Faces of the coat in the box (how far out from, to, height from, to) that are darker
+  than dark (0 to 255) take the color of the face nearest to like"""
   import bmesh
   from mathutils.bvhtree import BVHTree
   M = body.matrix_world.copy(); me = body.data; n, m = c['chains'], c['pieces']; a0, a1 = c['slit']; top, loose = c['top'], c['loose']
@@ -168,6 +183,7 @@ def coat(rig, body, c):
   bm.to_mesh(me); picked = {v.index for v in verts}; bm.free(); me.update()
   add_bones(rig, [(f'tail{i}_{j}', f'tail{i}_{j - 1}' if j else 'hips', p) for i, (a, z, ps) in enumerate(chains) for j, p in enumerate(ps)])
   if c.get('side'): side(rig, body, *c['side'])
+  if c.get('clean'): clean(body, c['clean'])
   g = body.vertex_groups; tails = [[g.new(name=f'tail{i}_{j}') for j in range(m)] for i in range(n)]; soft = lambda k: (lambda k: k * k * (3 - 2 * k))(max(0, min(1, k)))
   for i in picked:
     v = me.vertices[i]; p = M @ v.co; k = soft((top + 4 - p.z) / 10)   # the top stays with the body and goes over to the strips

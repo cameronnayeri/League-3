@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's coat is loose, light cloth now: it hangs straight down, drapes over his legs, settles without bouncing and has slow waves in it when he runs. New in `public/tails.js` for any coat, off unless a model asks for it in `OWN`: fall, flare, wave, beat, over, share, rise, sink and rounds. Roamer's coat feels the same as before. The dark shadow painted under his arms is gone (`clean` under `coat` in his tune file)
 - 2026-12-23: Boulder: a spiked boulder flies at 1400 (was 1200), and his wall's explosion reaches 150 units from the wall (was 200)
 - 2026-12-23: Boulder: no dark spot under his arm while he stands (the side of his coat follows his back now, not his arm, `side` under `coat` in his tune file), and his hands rest on top of the coat when he runs (`fix` for run)
 - 2026-12-23: Boulder's Q rolls at 700 (was 600), which is also the speed his bots aim with
