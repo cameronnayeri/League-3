@@ -34,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -57,7 +57,7 @@ for (const f of fs.readdirSync(here('vfx'))) {
 // how each champion's abilities look, a file each
 for (const f of fs.readdirSync(here('fx'))) files['/fx/' + f] = fs.readFileSync(here('fx/' + f));
 // surfaces on the street, and their test bench in the Workshop
-for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'grounddemo.js']) {
+for (const f of ['glsl.js', 'strips.js', 'ground.js', 'fronts.js', 'tar.js', 'oil.js', 'blade.js', 'hex.js', 'grounddemo.js']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 // finished models from the Blender pipeline
@@ -70,7 +70,7 @@ if (fs.existsSync(assets)) {
 for (const d of ['face', 'item', 'fx', 'bld']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
-files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
+files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 
 // pages that are older than the server load again
 const VER = crypto.createHash('sha1');
@@ -367,7 +367,8 @@ function tells(w, p, e) {
   if (ALL.has(e.k)) return true;
   if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]);
   if (e.k === 'num') return e.by === p.u || e.t === p.u;
-  if (e.u === p.u) return true;
+  /* sly: your own ability reached somebody you cannot see, and it must not give them away */
+  if (e.u === p.u && !e.sly) return true;
   const q = e.t || e.u;
   return q ? w.sees(p.team, q) : w.lit(p.team, e.x, e.y);
 }
@@ -591,7 +592,8 @@ function feed(r, p, evs) {
           (q.root > 0 ? 8 : 0) |
           (q.burn ? 16 : 0) |
           (q.camp && q.camp.foe ? 32 : 0) |
-          (q.marks ? 64 : 0)
+          (q.marks ? 64 : 0) |
+          (q.charm && q.charm.fear ? 128 : 0)
       );
       W.u8(q.wind ? Math.max(1, Math.min(255, (q.wind.t / q.wind.d) * 255)) : 0);
     }
@@ -910,7 +912,76 @@ const safely =
     }
   };
 
-const wss = new WebSocketServer({ server: web, path: '/ws', maxPayload: 1500000, perMessageDeflate: false });
+/* ---------- the chat: one for everyone who has the page open, in the menu or in a match (public/chat.js) ---------- */
+const talk = new WebSocketServer({ noServer: true, maxPayload: 4000, perMessageDeflate: false });
+const said = []; // the last lines, for whoever comes in later. They are gone when the server starts again
+const BOOT = crypto.randomBytes(4).toString('hex'); // so the numbers of two starts never look the same
+const pace = new Map(); // how much each address may still send: 6 lines at once, then one a second
+let lines = 0;
+
+const line = s =>
+  Array.from(
+    text(s)
+      .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, c => (c === '\u200d' ? c : ' ')) // nothing invisible, except what holds an emoji together
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
+    .slice(0, 200)
+    .join('');
+
+const paced = who => {
+  const t = Date.now();
+  const q = pace.get(who) || { n: 6, t };
+  q.n = Math.min(6, q.n + (t - q.t) / 1000);
+  q.t = t;
+  pace.set(who, q);
+  if (q.n < 1) return false;
+  q.n--;
+  return true;
+};
+
+talk.on('connection', (ws, q) => {
+  const via = text(q.headers['x-forwarded-for']).split(',').pop().trim(); // the server's own proxy adds the last one
+  const who = via || q.socket.remoteAddress;
+  ws.alive = true;
+  ws.on('pong', () => {
+    ws.alive = true;
+  });
+  ws.on('error', () => {});
+  ws.send(JSON.stringify({ k: 'old', all: said }));
+  ws.on(
+    'message',
+    safely((d, bin) => {
+      if (bin) return;
+      let m;
+      try {
+        m = JSON.parse(d);
+      } catch {
+        return;
+      }
+      if (!m || typeof m !== 'object') return;
+      if (m.k === 'hi') return ws.send('{"k":"hi"}');
+      if (m.k !== 'say') return;
+      const s = line(m.s);
+      if (!s) return;
+      if (!paced(who)) return ws.send('{"k":"slow"}');
+      const o = { id: `${BOOT}.${++lines}`, name: clean(m.name), s };
+      said.push(o);
+      if (said.length > 50) said.shift();
+      for (const c of talk.clients) {
+        if (c.readyState === 1 && c.bufferedAmount < 100000) c.send(JSON.stringify({ k: 'say', ...o, ...(c === ws ? { me: 1 } : {}) }));
+      }
+    })
+  );
+});
+
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1500000, perMessageDeflate: false });
+web.on('upgrade', (q, sock, head) => {
+  const p = q.url.split('?')[0];
+  const to = p === '/ws' ? wss : p === '/chat' && talk.clients.size < 300 ? talk : null;
+  if (!to) return sock.destroy();
+  to.handleUpgrade(q, sock, head, ws => to.emit('connection', ws, q));
+});
 wss.on('connection', ws => {
   let p = null;
   let r = null;
@@ -1199,7 +1270,8 @@ wss.on('connection', ws => {
 const drop = out;
 
 setInterval(() => {
-  for (const ws of wss.clients) {
+  for (const [who, q] of pace) if (Date.now() - q.t > 10000) pace.delete(who);
+  for (const ws of [...wss.clients, ...talk.clients]) {
     if (!ws.alive) {
       ws.terminate();
       continue;
@@ -1224,7 +1296,7 @@ setInterval(() => {
    Nothing counts while you are dead, or while the game is paused, because a paused page sends no commands */
 // AUTO: what the page sends by itself
 const AUTO = new Set(['sync', 'aim']);
-const TOUCH = new Set(['pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']);
+const TOUCH = new Set(['here', 'pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']);
 
 setInterval(
   () => {

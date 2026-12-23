@@ -28,7 +28,7 @@ const lines = s => (s || '').split('\n').filter(Boolean);
 /* the version number above the map. It is public/patch/<branch>.json: this patch and the one before it. A branch without that file has none.
    It is made here at the last moment, one higher than what GitHub has, in a commit of its own on top. When somebody else was first it is taken off, and made again with the next number, so two pushes never get the same one and it never clashes */
 const patchFile = b => `public/patch/${b.replace(/[^\w.-]/g, '-')}.json`, inGame = f => !/^(notes|people|tools|test|deploy|\.claude|public\/patch)\/|\.(md|bat)$/.test(f); // the same list as in deploy/moba: what does not restart the game is no patch
-const words = s => s.split(',').map(q => q.trim()).filter(Boolean).map(q => { let t = q; while (t.length > 28 && t.includes(' ')) t = t.slice(0, t.lastIndexOf(' ')); t = t.slice(0, 28); return t[0].toUpperCase() + t.slice(1); }).slice(0, 5);
+const words = s => s.split(',').map(q => q.trim()).filter(Boolean).map(q => { let t = q; while (t.length > 28 && t.includes(' ')) t = t.slice(0, t.lastIndexOf(' ')); t = t.slice(0, 28); return t[0].toUpperCase() + t.slice(1); }).filter((t, i, all) => all.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i).slice(0, 5); // each change once, also when it is both typed here and on a Patch: line
 
 const trailers = base =>
   lines(tryGit('log', '--reverse', '--format=%B', `${base}..HEAD`))

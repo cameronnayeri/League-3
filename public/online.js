@@ -415,10 +415,13 @@ function Match(go, settings, send) {
     }
 
     // charmed, and Ike's: his backstab marker on this champion; your own charge is kept by your page
-    u.charm = a[c.chm] > 0 ? { left: a[c.chm], by: null } : null;
+    u.charm = a[c.chm] > 0 ? { left: a[c.chm], by: null, fear: a[c.frP], x: a[c.frX], y: a[c.frY] } : null;
     u.ike = a[c.ikS] > 0 ? { n: a[c.ikS] } : null;
     u.ikK = a[c.ikK] || 0;
     u.ikW = a[c.ikW] > 0 ? { f: a[c.ikW] } : null;
+    // Snorkel's: her Q mark and her net on this champion
+    u.snQ = a[c.snQ] ? { by: a[c.snQ], t: a[c.snQt] } : null;
+    u.snE = a[c.snE] ? { by: a[c.snE], t: a[c.snEt] } : null;
     u.rT = a[c.clb] > 0 ? 1 : 0;
     u.rTeam = a[c.clb] - 1;
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;
@@ -503,7 +506,6 @@ function Match(go, settings, send) {
       free: !!mine[p.free],
       god: !!mine[p.god],
       lock: !!mine[p.lock],
-      qbuf: mine[p.qbuf],
       eS: mine[p.eS]
     });
     {
@@ -529,6 +531,7 @@ function Match(go, settings, send) {
     u.rhT = 9;
     u.echoT = mine[p.echoT] || 0;
     if (quiet) {
+      u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
       if (mine[p.sugar] > 0) {
         u.buffs.sugar = mine[p.sugar];
@@ -552,7 +555,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
@@ -572,6 +575,7 @@ function Match(go, settings, send) {
       u[k] = v > 0 ? left(v) : 0;
     }
     u.slowBy = a[c.slowBy];
+    if (u.charm && !((u.charm.left -= age * TICK) > 0)) u.charm = null;
     if (mine[p.knL] > 0 && !u.leap) {
       if (!u.knock) {
         u.dash = null;
@@ -591,6 +595,7 @@ function Match(go, settings, send) {
     let ex = sx - h.x;
     let ey = sy - h.y;
     let d = Math.hypot(ex, ey);
+    if (d > 150 && hopped(at, n, sx, sy)) return;
     if (d > .6) {
       M.stats.fixes++;
       M.stats.fix += d;
@@ -686,6 +691,22 @@ function Match(go, settings, send) {
     }
   }
 
+  /* somebody who jumps from one spot to another in one step (Roamer's ticket) may do it a few steps earlier or later on
+     the server. Then the server's spot is one we were at just before or after, and putting it right would throw them
+     back for a moment. If it is a real difference, the next messages still say so */
+  function hopped(at, n, x, y) {
+    let near = false;
+    let hop = false;
+    let o = null;
+    for (let i = at - 6; i <= Math.min(n, at + 6); i++) {
+      const p = hist.get(i);
+      if (p && o && Math.hypot(p.x - o.x, p.y - o.y) > 150) hop = true;
+      if (p && Math.hypot(p.x - x, p.y - y) < 30) near = true;
+      if (p) o = p;
+    }
+    return hop && near;
+  }
+
   M.bin = data => {
     const r = new Reader(data);
     const t = now();
@@ -779,6 +800,7 @@ function Match(go, settings, send) {
         u.burn = f & 16 ? { left: 1 } : null;
         if (u.camp) u.camp.foe = f & 32 ? 1 : null;
         u.marks = f & 64 ? { n: 1, left: 1 } : null;
+        u.charm = f & 128 ? { left: 1, by: null, fear: 1, x, y } : null;
         u.wind = wd ? { t: wd / 255, d: 1 } : null;
         push(u, T, x, y);
       }

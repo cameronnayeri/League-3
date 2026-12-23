@@ -89,8 +89,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
           ],
           1300
         ),
-        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300),
-        R.smog(c.smog)
+        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300)
       ],
       towers: c.towers.map(t => ({
         x: t.x,
@@ -98,6 +97,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
         m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }])
       }))
     };
+    city.parts[1].base = 1; // belongs to the street, also when a look draws the picture in parts
     city.parts[1].template.traverse(q => {
       if (q.isMesh) q.renderOrder = 3;
     });
@@ -121,6 +121,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     if (k === cityKey) return;
     cityKey = k;
     PF.span('Building the city', () => build(M));
+    env.smogMap(M);
     city.w = M.box.x1 - M.box.x0;
   }
 
@@ -194,7 +195,6 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   baron: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], mid: ['root', 0, 0, 120], head: ['mid', 0, 26, 120] }, colors: { a: '#6d4a86', b: '#b89ac8', c: '#3c2a52', g: '#ff8a7a' }, parts: [{ bone: 'root', s: 'loft', n: 9, loft: [[-10, 112, 104], [40, 88, 80], [125, 66, 60]], c: 'a' }, { bone: 'mid', s: 'loft', n: 9, loft: [[-6, 67, 60], [60, 58, 52, 8], [122, 48, 42, 22]], c: 'a' }, { bone: 'root', s: 'ball', at: [0, 56, 60], r: [52, 34, 62], n: 7, rings: 4, c: 'b' }, { bone: 'mid', s: 'ball', at: [0, 42, 46], r: [36, 22, 56], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [86, 40, 60], rot: [-20, 50, 0], r: 18, r2: 2, h: 130, n: 5, c: 'c', mirror: true },
     { bone: 'head', s: 'box', at: [0, 22, 24], size: [100, 92, 62], taper: [.7, .8], c: 'a' }, { bone: 'head', s: 'box', at: [0, 62, 4], size: [78, 46, 26], c: 'b' }, { bone: 'head', s: 'cyl', at: [42, -8, 72], rot: [20, 30, 0], r: 14, r2: 0, h: 72, n: 5, c: 'c', mirror: true }, { bone: 'head', s: 'box', at: [28, 66, 34], size: [16, 6, 10], c: 'g', mirror: true }] },
   dummy: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 0, 132] }, colors: { s: '#d8b877', w: '#7a5a42', c: '#c9483c' }, parts: [{ bone: 'root', s: 'box', at: [0, 0, 5], size: [78, 78, 10], c: 'w' }, { bone: 'root', s: 'cyl', at: [0, 0, 44], r: 8, h: 80, n: 6, c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 92], loft: [[-34, 24, 20], [0, 30, 25], [34, 25, 21]], c: 's' }, { bone: 'root', s: 'box', at: [0, 0, 112], size: [128, 13, 13], c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 90], loft: [[-5, 31, 26], [5, 31, 26]], c: 'c' }, { bone: 'head', s: 'ball', at: [0, 0, 18], r: 22, n: 7, rings: 5, c: 's' }, { bone: 'head', s: 'loft', n: 8, at: [0, 0, 16], loft: [[-4, 23, 23], [4, 23, 23]], c: 'c' }] },
-  fist: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { a: '#0a74ff', w: '#fde3c0' }, parts: [{ s: 'ball', at: [0, 6, 0], r: [15, 18, 14], n: 7, rings: 4, c: 'a' }, { s: 'box', at: [-12, 2, 6], size: [9, 18, 10], c: 'a' }, { s: 'box', at: [0, -15, 0], size: [20, 12, 20], c: 'w' }] },
   coin: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { g: '#ffd60a', d: '#d39a12' }, parts: [{ s: 'cyl', rot: [90, 0, 0], r: 28, h: 8, n: 12, c: 'g' }, { s: 'cyl', rot: [90, 0, 0], r: 18, h: 11, n: 8, c: 'd' }] },
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
@@ -320,7 +320,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   asset('jerrycan');
   asset('cigarette');
   /* steam vent puffs; F reads a setting of the Effects tab (window.FX, from fx/kit.js) */
-  const STEAM = env.lumpOf('#f1f2f5', '#cfd3dc');
   const F = id => window.FX.get(id);
   /* the houses' look (city.js): a colour for each district, roofs, the outline round each block. Changing one builds
      the city again (see cityFx in frame) */
@@ -332,20 +331,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   ['city.line', 'Line where the street meets the buildings (0 = off)', CL0.line, 0, 1, 1, ''], ['city.cLine', 'That line\'s color', CL0.cLine, 0, 0, 0, 'color'], ['city.lineW', 'That line\'s width', CL0.lineW, 1, 40, .5, ' units']]);
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
-  /* the smog (brush): solid low poly puffs drawn by smog() in gfx.js, read every picture */
-  fx('Smog', [['smog.col', 'Smog color', '#ddd6ce', 0, 0, 0, 'color'], ['smog.solid', 'How solid', .75, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x'], ['smog.ventPuff', 'Solid puffs in steam vents (how see-through, 0 = off)', .45, 0, 1, .01, ' x'], ['smog.puff', 'Solid puffs in the smog (how see-through, 0 = off)', .45, 0, 1, .01, ' x']]);
-
-  const smogLook = () => {
-    const L = R.smogLook;
-    if (!L) return;
-    const c = parseInt(String(F('smog.col')).replace('#', ''), 16) || 0xe1e2e8;
-    L.col.value.set(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
-    L.solid.value = F('smog.solid');
-    L.size.value = F('smog.size');
-    L.puffV.value = F('smog.ventPuff');
-    L.puffB.value = F('smog.puff');
-    for (const [a, b, u] of L.puffMats) a.visible = b.visible = u.value > .005;
-  };
   function zone(z, T, items) {
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
@@ -378,6 +363,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           ink: INK
         });
       }
+    } else if (env.coded() && (z.k === 'flame' || z.k === 'ember' || z.k === 'spill') && env.burning(z)) {
+      return; // his fire made in code (fx/smokey.js)
     } else if (z.k === 'flame' && smPic()) {
       const fade = clamp((z.d - z.t) * 3, 0, 1) * Math.min(1, z.t * 8);
       if (z.half) {
@@ -522,8 +509,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);
     const k = clamp(z.t / z.d, 0, 1);
-    const edge = (dash = [7, 5]) => {
-      pen.circ(z.x, z.y, z.r, 52);
+    const edge = (dash = [7, 5], out = 0) => {
+      pen.circ(z.x, z.y, z.r + out, 52);
       pen.st(col, 2.5, dash);
     };
     const oil = (r, a) => {
@@ -567,6 +554,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         pen.alpha = 1;
         return true;
       }
+      case 'ticket':
+        env.roamTicket(z); // Roamer's E, see fx/roamer.js
+        return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
@@ -585,6 +575,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         {
           const fl = floorFire();
           oil(z.r, fade);
+          if (env.coded()) {
+            if (!z.half) edge(null, 5); // the team's color, just outside the white edge of the fire
+            return true;
+          }
           pen.poly(blot(z, z.r));
           pen.fill('#ff7420', (.56 + .07 * Math.sin(T * 13)) * fade * fl);
           pen.circ(z.x, z.y, z.r * .55, 30);
@@ -593,6 +587,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         if (!z.half) edge(null);
         return true;
       case 'ember':
+        if (env.coded()) {
+          edge(null, 5);
+          return true;
+        }
         pen.circ(z.x, z.y, z.r * Math.min(1, z.t * 12), 30);
         pen.fill('#ff9d3c', .5 * (1 - k) * floorFire());
         pen.st(col, 3);
@@ -660,7 +658,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         const W = [0, .05, .12, .2, .31, 99];
         const C = ['#fff0b0', '#ffdb78', '#ffc23a', '#ff9424', '#ff7420'];
         const A = [.92, .86, .8, .7, .56 + .05 * Math.sin(T * 11)];
-        if (t > 0) {
+        if (t > 0 && !env.coded()) {
           const far = Array.from({ length: N + 1 }, (_, i) => {
             const q = i / N;
             const w = .014 * Math.sin(q * 75 - T * 10) + .01 * Math.sin(q * 130 + T * 14);
@@ -682,7 +680,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             }
           }
         }
-        edge(t > 0 ? null : undefined);
+        edge(t > 0 ? null : undefined, t > 0 && env.coded() ? 5 : 0);
         return true;
       }
     }
@@ -715,18 +713,26 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let SPIN = new Map(); // who is in the middle of Smokey's R, by the zone it makes
 
   const reset = () => {
+    leaving = [];
     PEOPLE.clear();
     VX.clear();
     ST = new Map();
     env.sparks = [];
     env.calm();
     env.stormClear();
+    env.hexClear();
+    env.catsClear();
+    env.quakeClear();
+    env.ticketClear();
+    env.chainsClear();
+    env.roamClear();
     FX.clear();
     env.puffs = [];
     env.prints = [];
     loots = [];
     bladeClear();
     for (const f of env.wipe) f();
+    env.cracksClear();
     ServoLock.reset();
   };
   /* how high on a body a hit lands, how big its pieces are, and their colours */
@@ -904,6 +910,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
 
   let HID = null; // who is invisible right now, from the engine
+  let leaving = []; // enemies who just turned invisible: the last picture of them, fading out where it was
+  const LEAVE = .2;
   /* a champion moved by human.js. The strike waits for the rules: landed() is their word that it hit. DRESS: what the
      Workshop changes about how somebody looks and moves */
   const PEOPLE = new Map();
@@ -1074,6 +1082,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       lean: b.lean ? [b.lean[0], b.lean[1], b.lean[2] * .6] : kb ? [-u.fx, -u.fy, .13 * kb] : null,
       squash: (b.squash || 0) * .6
     };
+    if (s.aura) Object.assign(look, s.aura.look); // Clobber's combo: a soft glow, and white hair when it is full
+    else if (u.burn && u.burn.hot && env.coded()) look.shine = { color: window.FX.get('fire.deep'), much: .16 + .05 * Math.sin(NOW * 23 + u.id) }; // in flames
+    if (s.guard) look.shine = s.guard; // the shield of his W, blue
 
     if (!u.prop && u.key === 'boulder' && boulder.body(u, { ...look, x, y, z, face: s.face, scale }, items, m)) return;
     if (u.prop) {
@@ -1096,7 +1107,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const own = (L.armed && L.armed(u)) || L.attack || ['attack'];
     const /* armed: moves for basic attacks while something is in hand, like Ike's katana */ tips =
         s.tips ||
-        (s.tips = m.kind === 'asset' && L.rest ? { cig: null, lip: null, pistol: null, sniper: null } : null);
+        (s.tips =
+          m.kind === 'asset' && L.goo
+            ? { hand: null, case: null }
+            : m.kind === 'asset' && L.rest
+              ? { cig: null, lip: null, pistol: null, sniper: null }
+              : null);
     const sp = L.spin && SPIN.get(u.id);
     /* a lit cigarette smokes and glows, in his hand or in his mouth */
     if (tips) {
@@ -1110,7 +1126,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           face: s.puff * 3 || 0,
           scale: .1 + .04 * Math.sin((s.puff || 0) * 5)
         });
-        if ((s.puffT = (s.puffT || 0) - dt) <= 0) {
+        env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
+        if (!env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
           s.puffT = .17;
           puff(SMOKE, p[0], p[1], p[2] + 3, {
             vx: (Math.random() - .5) * 10,
@@ -1125,7 +1142,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
 
-    if (((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
+    const coded = env.coded();
+    if (coded && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
+    if (!coded && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
       for (let i = 0; i < 3; i++) {
         fire(
           items,
@@ -1139,7 +1158,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     /* in flames (Smokey's two fires): the whole body burns, flames all around from the feet up over the head */
-    if (u.burn && !u.dead && u.burn.hot) {
+    if (!coded && u.burn && !u.dead && u.burn.hot) {
       const T = NOW;
       const h = 150 * (u.sz || 1);
       for (let i = 0; i < 11; i++) {
@@ -1152,9 +1171,16 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (u.wetT > 0 && !u.dead) drip(u, x, y, dt, z);
     summoning(u, x, y, z, dt);
+    /* goo gathers round his hand while he winds up */
+    if (L.goo && u.wind && !u.dead && tips.hand) {
+      env.hexHand(u.id, ...tips.hand, clamp(u.wind.t / u.wind.d, 0, 1), L.goo);
+    }
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
     s.hid = clamp((s.hid || 0) + (HID && HID(u) ? dt : -dt) / .15, 0, 1);
     if (s.hid > 0) look.see = 1 - .62 * s.hid;
+    const hid = !!(HID && HID(u));
+    if (hid && !s.hidden) env.vanished(u, x, y);
+    s.hidden = hid;
     if (L.human) return person(u, s, m, L.human, x, y, z, dt, look, scale, items);
 
     if (sp) {
@@ -1251,7 +1277,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       if (u.dead) s.act = null;
     }
-    /* a move that goes on as long as he is untouchable, with gloves flying everywhere */
+    /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
     const loop = u.inv > 0 && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
@@ -1260,29 +1286,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       } else {
         s.t += dt;
       }
-      s.fist = (s.fist || 0) + dt * 7;
-
-      for (let i = 0; i < 14; i++) {
-        const q = s.fist + i * .618;
-        const n = Math.floor(q);
-        const p = q - n;
-        const r = v => {
-          const h = Math.sin(i * 91.7 + n * 47.3 + v) * 43758.5;
-          return h - Math.floor(h);
-        };
-        const sd = (r(1) - .5) * 210;
-        const f = 70 + p * 110;
-        items.push({
-          model: shape('fist'),
-          x: x + u.fx * f + u.fy * sd,
-          y: y + u.fy * f - u.fx * sd,
-          z: 60 + r(2) * 170 + p * 15,
-          face: s.face + (r(3) - .5) * .5,
-          scale: (.8 + r(4) * .45) * Math.min(1, p * 5, (1 - p) * 6) + .01,
-          pose: {},
-          ink: INK
-        });
-      }
+      const f = s.fists || (s.fists = {});
+      Object.assign(f, { x, y, dx: u.fx, dy: u.fy });
+      env.fistsFly(f, dt);
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
@@ -1336,6 +1342,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         from: s.from,
         k: s.k
       },
+      open: env.caseOf(u), // how far his suitcase is open, see fx/roamer.js
+      /* his coat in a move that has it made by hand, also while that move fades out */
+      coat:
+        env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),
       ink: INK,
       tips
     });
@@ -1378,7 +1388,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37),
       ink: INK
     });
-    if (u.burn && !u.dead) fire(items, x, y, .42, u.id, T, 38);
+    if (u.burn && !u.dead) {
+      if (env.coded()) env.fireOn(u.id, x, y, 0, .62, 0);
+      else fire(items, x, y, .42, u.id, T, 38);
+    }
   }
   function monster(u, x, y, dt, T, items) {
     const s = state(u);
@@ -1496,6 +1509,33 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       items.push({ ...q, model: BOLT[t], z, scale: s.k === 'star' ? 1.7 : 1 + up * .05 });
     }
   }
+  /* goo magic (look.goo in champs.js, drawn by fx/hex.js): it leaves from the hand, wherever the snap has it, and comes
+     over to the middle of whoever it hits on the way */
+  const gooOf = key => ((Cast.LIST[key] || {}).look || {}).goo;
+  const gooHit = (u, t) => {
+    const d = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    const dx = (t.x - u.x) / d;
+    const dy = (t.y - u.y) / d;
+    const r = t.kind === 'building' ? t.r * .9 : t.r * .3;
+    env.hexHit(t.x - dx * r, t.y - dy * r, chest(t), dx, dy, gooOf(u.key));
+  };
+  function gooShot(s, dx, dy, al) {
+    const L = gooOf(s.key);
+    const lead = s.v && !s.buf ? (s.v / 60) * (al - 1) : 0;
+    const x = s.x + dx * lead;
+    const y = s.y + dy * lead;
+    const d = s.f ? Math.hypot(s.f.x - x, s.f.y - y) : 0;
+    if (!s.goo) {
+      const st = s.by && ST.get(s.by.id);
+      const h = st && st.tips && st.tips.hand;
+      s.goo = { far: Math.max(1, d), off: h ? [h[0] - x, h[1] - y] : [0, 0], z: h ? h[2] : 100 };
+      env.hexOff(x + s.goo.off[0], y + s.goo.off[1], s.goo.z, dx, dy, L);
+    }
+    const g = s.goo;
+    const k = clamp(1 - d / g.far, 0, 1);
+    const z1 = s.f ? chest(s.f) : g.z;
+    env.hexShot(s, x + g.off[0] * (1 - k), y + g.off[1] * (1 - k), g.z + (z1 - g.z) * k, dx, dy, L);
+  }
   function shot(s, items, al, dt) {
     let dx = s.dx;
     let dy = s.dy;
@@ -1519,6 +1559,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const T = NOW;
       if (m) items.push({ ...q, model: m, z: 88, roll: T * 24, scale: 430, ink: INK });
       items.push({ ...q, model: ASH, z: 88, scale: .9 + .2 * Math.sin(T * 40) });
+      if (env.wispQ > 0) env.wisp('cig' + (s.id ?? t), s.x, s.y, 90, { size: 1.6, life: .5, rise: .35, long: 3, power: env.wispQ });
+      if (env.coded()) {
+        env.cigTail(s, dx, dy);
+        return;
+      }
       if (smPic() && SM.trail > 0) {
         const tm = npic(
           'smstreak' + (1 + ((((s.id || 0) % 3) + 3) % 3)),
@@ -1543,15 +1588,24 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       }
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
-      jet(s, 'a', 'pistol', dx, dy, items);
+      if (s.big) env.lance(s, dx, dy); // on somebody she netted
+      jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
+    } else if (s.k === 'auto' && gooOf(s.key)) {
+      gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
       jet(s, 'q', 'pistol', dx, dy, items);
     } else if (s.k === 'snipe') {
+      env.torpedo(s, dx, dy);
       jet(s, 'r', 'sniper', dx, dy, items);
     } else if (s.k === 'blob') {
       net(s, dx, dy, items);
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'ash') {
       const T = NOW;
+      if (env.coded()) {
+        items.push({ ...q, model: ASH, z: 88, scale: .62 });
+        env.ashTail(s, dx, dy);
+        return;
+      }
       for (let i = 0; i < 4; i++) {
         items.push({
           ...q,
@@ -1633,7 +1687,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               FOAM,
               JET,
               ...Object.values(SPX),
-              ...['q', 'r', 'a', 'e', 'rs'].flatMap(p => {
+              ...['r', 'e'].flatMap(p => {
                 const K = fxBuild(p);
                 return [K.bulb, K.glint, K.glow, K.comet, K.flake, ...K.beads];
               }),
@@ -1709,39 +1763,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let guests = [];
   let view = null;
   /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
-  /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that spits and glows for
-     a second before it blows, then a cloud of smog with puffs going up */
-  const ventM = new Map();
+  /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that glows for a second
+     before it blows. The smoke is in fx/vents.js */
   const ventS = new WeakMap();
-  const ventCloud = r => {
-    let m = ventM.get(r);
-    if (!m) {
-      ventM.set(
-        r,
-        (m = R.smog(
-          [
-            Array.from({ length: 28 }, (_, i) => [
-              Math.cos((i / 28) * 6.2832) * (r + 25),
-              Math.sin((i / 28) * 6.2832) * (r + 25)
-            ])
-          ],
-          165,
-          'vent'
-        ))
-      );
-    }
-    return m;
-  };
-
-  function venting(o, items) {
+  function venting(o) {
     for (const v of o.vents || []) {
       let s = ventS.get(v);
-      if (!s) ventS.set(v, (s = { k: v.on ? 1 : 0, p: 0, on: v.on }));
+      if (!s) ventS.set(v, (s = { on: v.on }));
       const left = v.on ? 0 : o.ventEvery - ((o.clock + v.at * o.ventEvery) % o.ventEvery);
       const soon = !v.on && left < 1.2;
       const g = Math.min(80, v.r * .4);
 
-      s.k = clamp(s.k + (v.on ? o.dt * 3.5 : -o.dt * 1.6), 0, 1);
       if (v.on && !s.on && o.sees && window.Snd) Snd.play('dust', v, .7);
       s.on = v.on;
 
@@ -1762,30 +1794,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         pen.alpha = 1;
       }
       pen.halo = was;
-
-      if (o.dt && (v.on || soon) && (s.p -= o.dt) <= 0) {
-        s.p = v.on ? .13 : .22;
-        const a = Math.random() * 6.2832;
-        const d = Math.random() * (v.on ? v.r * .5 : g * .6);
-        puff(STEAM, v.x + Math.cos(a) * d, v.y + Math.sin(a) * d, 20, {
-          vx: Math.cos(a) * 30,
-          vy: Math.sin(a) * 30,
-          vz: v.on ? 230 : 110,
-          a: v.on ? 1.3 : .5,
-          b: v.on ? 3 : 1,
-          life: v.on ? .9 : .5
-        });
-      }
-
-      if (s.k > .02) {
-        const e = 1 - (1 - s.k) ** 2;
-        items.push({ model: ventCloud(v.r), x: v.x, y: v.y, size: [e, e, e], pick: false });
-      }
     }
   }
   function frame(o) {
     PF.in('Everything that moves');
-    smogLook();
     if (cityFx !== env.fxVer) {
       cityFx = env.fxVer;
       if (lastM && city && !want) {
@@ -1808,7 +1820,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const items = city.parts.map(m => ({ model: m }));
     const T = o.t;
     const dt = o.dt;
-    venting(o, items);
+    venting(o);
     pen.end();
     items.push({ model: pen.model }, { model: FX.model });
     FX.begin();
@@ -1836,11 +1848,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         }
         if (u.kind === 'champ') {
           if (!u.dead) champion(u, x, y, dt, items);
+          const s = ST.get(u.id);
+          if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
         } else if (u.kind === 'minion') {
           minion(u, x, y, dt, T, items);
         } else {
           monster(u, x, y, dt, T, items);
         }
+        const deep = env.within(u, x, y, dt); // in smoke: darker and a bit see-through
+        if (deep > 0) env.shadow(items, n0, deep);
       }
 
       const hl = highlight(u, o);
@@ -1848,7 +1864,21 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].hi = hl;
       }
     }
-    for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
+    for (const [id, s] of ST) {
+      if (here.has(id)) continue;
+      if (s.last) {
+        leaving.push({ ...s.last, t: 0 });
+        env.vanished(s.last.u, s.last.x, s.last.y);
+      }
+      ST.delete(id);
+    }
+    for (const q of leaving) {
+      q.t += dt;
+      const k = q.t / LEAVE;
+      if (k >= 1) continue;
+      for (const it of q.items) items.push({ ...it, see: 1 - k, ink: k < .35 ? it.ink : null, tips: null });
+    }
+    leaving = leaving.filter(q => q.t < LEAVE);
     PF.out();
     PF.in('Ability effects');
 
@@ -1860,15 +1890,30 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
+    env.auraing(dt, o.units, o.pos, o.sees);
+    env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
+    soaking(dt, items, o.units, o.pos, o.sees);
     blading(dt, items);
     decaling(dt, items);
     env.storms(dt);
+    env.hexing(dt);
+    env.roaming();
+    env.ticketStep(dt, items); // before the cats: it says where its own cat is
+    env.catsStep(dt, items);
+    env.fistsStep(dt);
+    env.quakeStep(dt, items);
+    env.chainsStep(dt, items);
+    env.netsStep(dt);
     env.bolting(items);
+    env.lighting(dt);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    env.flaming(); // after everything that burns
+    env.smogging(o, dt, items);
+    env.wisping(); // and everything that smokes
     PF.in('Oil, tar and blood on the street');
     if (window.Ground) {
       oiling(o.units);
@@ -1946,11 +1991,19 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     slideTo = 0,
     slow = 0,
     slowN = 0;
-  const FRONT = -88;
-  const BACK = 102;
+  /* they stand like in a team photo: two rows, the back row looking through the gaps of the front row. The picked one walks out in front of the fog
+     (the banks in bath.js at y -96 and -122). Everything in the room that they could touch starts at y 92 */
+  const PICKED = -200;
+  const ROWS = [-62, 38];
+  /* half of the room each of them takes from left to right, so nobody touches the others, also when one from the back row walks out between two in front */
+  const SIDE = { clobber: 56, eon: 43, smokey: 48, snorkel: 60, nue: 80, ike: 50, roamer: 48, servo: 76 };
+  const sideOf = k => SIDE[k] || 52;
+  const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(keys, pick, left, dt, low = 0) {
+  function menu(all, pick, left, dt, low = 0) {
+    /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
+    const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
     if (want) load();
     if (!bath) bath = PF.span('Building the bathhouse', () => Bath.build(R, { Geo, hex, rng, pool: TX.pool }));
@@ -1967,22 +2020,32 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     const W = cv.clientWidth;
     const H = cv.clientHeight;
-    const mid = (keys.length - 1) / 2;
+    const spots = {};
+    let wide = 0;
+    for (const k of keys) {
+      spots[k] = wide + sideOf(k);
+      wide += 2 * sideOf(k);
+    }
+    if (keys.some(stubOf)) wide += 44; // Servo's head swings out further than his wheels
+    for (const k of keys) spots[k] -= wide / 2;
     const small = W < 700;
-    const GAP = 156;
-    const dist = (small ? 860 : 620) + low * .6;
     const fov = 34;
+    const t = Math.tan((fov / 2) * RAD);
+    /* as close as the free part of the window allows with everyone in it, also when the first or the last one is picked and stands closer */
+    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left)) - PICKED) + low * .6;
     const people = [];
     slideTo +=
-      ((Math.max(0, keys.indexOf(pick)) - mid) * GAP * (small ? 1 : keys.length > 3 ? .85 : .32) - slideTo) *
+      ((spots[pick] || 0) * .05 - slideTo) *
       Math.min(1, dt * 4);
     pen.begin(1.5);
     keys.forEach((k, i) => {
-      const m = stubOf(k) ? null : asset(k);
+      const made = stubOf(k); // Servo: no clips, his wheels and arm move by themselves
+      const m = made ? null : asset(k);
+      const row = ROWS[i % ROWS.length];
       const q =
         spot[k] ||
         (spot[k] = {
-          y: k === pick ? FRONT : BACK,
+          y: k === pick ? PICKED : row,
           v: 0,
           w: 0,
           rt: 0,
@@ -1996,10 +2059,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       q.t += dt;
       q.k = Math.min(1, q.k + dt / .35);
-      if (!m) return;
+      if (!m && !made) return;
 
       // now and then a small move of their own
-      const has = c => m.clips.find(x => x.name === c);
+      const has = c => m && m.clips.find(x => x.name === c);
       const L = Cast.LIST[k].look || {};
       const rest = [...(L.rest || []), 'idle2'].filter(has);
       const go = c => {
@@ -2018,8 +2081,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         go('idle');
       }
       /* picked: they walk out of the fog toward you. Not picked any more: they turn around and walk back in */
-      const x = (i - mid) * GAP;
-      const to = k === pick ? FRONT : BACK;
+      const x = spots[k];
+      const to = k === pick ? PICKED : row;
       const gap = to - q.y;
       const dir = Math.sign(gap);
       const go2 = Math.abs(gap) > 1.5;
@@ -2033,34 +2096,45 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         q.v += (most - q.v) * Math.min(1, dt * 9);
         q.y = go2 ? q.y + dir * Math.min(Math.abs(gap), q.v * dt) : to;
         q.w += ((go2 ? clamp(q.v / 130, 0, 1) : 0) - q.w) * Math.min(1, dt * 10);
-        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * .72));
+        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * (L.run ? 1 : .72)));
       }
 
       const y = q.y;
       const walk = q.w > .03;
       const tips = { cig: null, lip: null };
+      for (const [r, a] of [[62, .16], [46, .22], [30, .2]]) {
+        pen.circ(x, y, r, 22);
+        pen.fill('#22344a', a);
+      }
+      if (made) {
+        people.push(...env.svWait(q, x, y, q.face, dt, y < INKED));
+        return;
+      }
       const hid = L.hide ? L.hide({}) : null;
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
         x,
         y,
-        z: q.w * 10,
+        z: q.w * 2,
         face: q.face,
         anim: walk
-          ? { clip: 'run', t: q.rt, from: { clip: q.clip, t: q.t }, k: q.w * .66, hide: hid }
+          ? {
+              clip: L.run || 'run',
+              t: q.rt,
+              from: { clip: q.clip, t: q.t },
+              k: q.w * (L.run ? 1 : .66),
+              hide: hid,
+              calm: L.run && L.calm ? { ...L.calm, clip: L.run } : null
+            }
           : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k, hide: hid },
-        ink: y < -26 ? INK : null,
+        ink: y < INKED ? INK : null,
         tips
       });
-      /* two thirds of a run over standing still makes a walk */
+      /* L.run is a real walk (Ike, Roamer). For the others two thirds of a run over standing still makes one */
 
       /* no ink line on people in the fog */
       q.tips = tips;
-      for (const [r, a] of [[62, .16], [46, .22], [30, .2]]) {
-        pen.circ(x, y, r, 22);
-        pen.fill('#22344a', a);
-      }
     });
 
     pen.end();
@@ -2072,7 +2146,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const p = q.last;
       if (!p) continue;
       items.push({ model: ASH, x: p[0], y: p[1], z: p[2], face: T * 3, scale: .1 + .03 * Math.sin(T * 5) });
-      if ((q.puffT -= dt) <= 0) {
+      env.wisp('menu ' + k, p[0], p[1], p[2] + 2);
+      if (!env.wispy() && (q.puffT -= dt) <= 0) {
         q.puffT = .17;
         puff(SMOKE, p[0], p[1], p[2] + 3, {
           vx: (Math.random() - .5) * 10,
@@ -2085,8 +2160,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     puffing(dt, items);
+    env.wisping();
 
-    const t = Math.tan((fov / 2) * RAD);
     const push = ((left / W) * t * dist * W) / H;
     const sway = calm ? 0 : Math.sin(T * .21) * 10;
     const night = clamp((look.mood.time - .42) / .38, -.6, 1);
@@ -2117,14 +2192,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       hex(hz).map(v => v ** 2.2)
     );
     R.frame({
+      home: 1,
       cam: {
         target: [
           slideTo - push + sway,
           0,
-          (small ? 160 : 137) - ((low * 2 * t * dist) / H) * .5 + (calm ? 0 : Math.sin(T * .17) * 4)
+          160 - ((low * 2 * t * dist) / H) * .5 + (calm ? 0 : Math.sin(T * .17) * 4)
         ],
         yaw: 0,
-        pitch: -.055,
+        pitch: -Math.asin(Math.min(.055, 80 / dist)), // looking up a little, but from far away the camera must stay above the floor
         dist,
         fov
       },
@@ -2150,7 +2226,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {
@@ -2194,6 +2270,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     smoking,
     svPools,
     ikeing,
+    soaking,
+    soaked,
     ike,
     ikeRoll,
     blading,
@@ -2234,6 +2312,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     R,
     VX,
     pen,
+    ready: k => !!(stubOf(k) || asset(k)), // is this champion's model here yet
     light: R.light,
     /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models:
       () => Object.values(INFO),
@@ -2292,11 +2371,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     blast,
     tooted,
     smash,
+    smoked: e => env.smoked(e),
     clob,
     clHit,
     nue,
     nueHit,
     ike,
+    soaked,
+    roam: env.roam,
     wetFeet,
     fog,
     quality,
@@ -2327,6 +2409,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     loot,
     reset,
     styled,
+    goo: gooOf,
+    gooHit,
     hit,
     show(name, u, e) {
       if (name === 'servoshot' && u) {

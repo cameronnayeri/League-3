@@ -104,6 +104,8 @@ function web(o) {
     const row = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, w = fat * Math.sin(Math.PI * Math.min(1, u ** 1.25)) ** 1.3, barb = u < .7 ? [0, .3, 1.1, 0, 0, .5][j % 6] : 0, d = from + l * u, le = w * (.5 + (side > 0 ? barb : 0)), ri = w * (.5 + (side < 0 ? barb : 0)); return [[c * d, t * d, z], -t * le, c * le, t * ri, -c * ri, 0, u]; });
     strip(row.map(([p, lx, ly, rx, ry, k, u]) => { const g = fat * 1.7 * Math.sin(Math.PI * u); return [p, -t * g, c * g, t * g, -c * g, k, u]; }), SHINE);
     strip(row, ARC); }
+  /* a circle that is not round: shape(angle from the way of the blow) says how far it goes there, as a share. Only the places move, no crack gets thicker or thinner. A hollow is kept in its off numbers */
+  if (o.shape) for (let i = 0; i < street; i += SIZE) { const at = out[i + 6] === SLAB || out[i + 6] === POOL ? i + 3 : i, bx = at === i ? o.x : 0, by = at === i ? o.y : 0, x = out[at] - bx, y = out[at + 1] - by, k = o.shape(Math.atan2(y, x) - face); out[at] = bx + x * k; out[at + 1] = by + y * k; }
   return { street: new Float32Array(out.slice(0, street)), air: new Float32Array(out.slice(street)) }; }
 
 /* bright torn crescents whirling round a champion. seed is where on the arc (0 the tail, 1 the head), the shader sweeps them on, whirls them and eats them from the tail */
@@ -177,7 +179,7 @@ function batch(look) {
     if (n > room) { low.dispose(); high.dispose(); room = Math.max(n, room * 2); buf = new THREE.InterleavedBuffer(new Float32Array(room), SIZE).setUsage(THREE.DynamicDrawUsage); let at = 0; for (const [k, w] of [['position', 3], ['off', 2], ['a', 4], ['b', 4]]) { const part = new THREE.InterleavedBufferAttribute(buf, w, at); low.setAttribute(k, part); high.setAttribute(k, part); at += w; } }
     let at = 0; for (const v of list) { buf.array.set(v, at); at += v.length; } if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; } low.setDrawRange(0, street / SIZE); high.setDrawRange(street / SIZE, (n - street) / SIZE); }
   function follow(q) { const [x, y] = env.POS ? env.POS(q.u) : [q.u.x, q.u.y]; if (x === q.x && y === q.y) return; q.x = x; q.y = y; for (let i = SIZE - 4; i < q.v.air.length; i += SIZE) { q.v.air[i] = x; q.v.air[i + 1] = y; } stale = true; }
-  const self = { add(q) { blows.push(q); if (blows.length > MOST) blows.shift(); stale = true; },
+  const self = { clear() { blows = []; }, add(q) { blows.push(q); if (blows.length > MOST) blows.shift(); stale = true; },
     draw(items) { if (!blows.length) return; const T = env.NOW, n = blows.length; blows = blows.filter(q => T - q.born < q.stay); for (const q of blows) if (q.u) follow(q); if (stale || blows.length !== n) lay(); if (!blows.length) return;
       uniforms.now.value = T; for (const k of COLORS) uniforms[k].value.set(...hex(of(look, k))); for (const k of NUMBERS) uniforms[k].value = Math.max(look[k], k === 'glow' || k === 'poolS' || k === 'lipS' || k === 'whirl' ? 0 : .01);
       for (const q of blows) { if (q.u || q.air) continue; const a = T - q.born, k = Math.exp(-Math.max(0, a - .05) / (look.cool * .6)); if (k > .03) env.light({ x: q.x, y: q.y, z: 45, r: q.size * 3.2, color: look.cMid, power: look.light * k }); }
@@ -186,7 +188,7 @@ function batch(look) {
   batches.set(look, self); return self; }
 
 /* the street breaks at x, y, now. dx, dy is the way of the blow, reach how far its cracks run that way, spread how far to each side of it (radians), size how far they go all round and how far the glow goes,
-   look a group of settings from set() (see Clobber: E slam in clobber.js for all of them) */
+   look a group of settings from set() (see Clobber: E slam in clobber.js for all of them), shape (or nothing) a function that bends the circle, see the end of web() */
 function crackle(o) { const born = env.NOW; batch(o.look).add({ born, x: o.x, y: o.y, size: o.size, stay: o.look.stay, v: web({ ...o, born }) }); }
 /* the arcs, round champion u and going along with them while they move. size as above */
 function whirl(o) { const born = env.NOW, { x, y } = o.u; batch(o.look).add({ born, u: o.u, x, y, size: o.size, stay: o.look.arcTime, v: ring({ ...o, x, y, born }) }); }
@@ -199,4 +201,4 @@ env.lib({ name: 'Ground cracks, circle with a crater', kind: 'Ground', use: 'cra
 env.lib({ name: 'Arcs whirling round a champion', kind: 'Energy', use: 'whirl({ u, dx, dy, size: 120, look })', play: p => whirl({ u: p.u, dx: p.dx, dy: p.dy, size: env.coneLook.size, look: env.coneLook }) });
 env.lib({ name: 'Heavy swipe', kind: 'Energy', use: 'swipe({ x, y, z, f: [dx, dy, 0], s: [-dy, dx, .2], r: 150, arc: 2.7, fat: 62, look }), look needs arcTime, cArc and cArcGlow', play: p => swipe({ x: p.x - p.dx * 70, y: p.y - p.dy * 70, z: p.z, f: [p.dx, p.dy, 0], s: [-p.dy, p.dx, .2], r: 150, arc: 2.7, fat: 62, look: env.fistLook }) });
 env.lib({ name: 'Heavy punch', kind: 'Energy', use: 'swipe({ x, y, z, f: [dx, dy, 0], s: [-dy, dx, 0], r: 200, fat: 58, look }), with no arc', play: p => swipe({ x: p.x + p.dx * 40, y: p.y + p.dy * 40, z: p.z, f: [p.dx, p.dy, 0], s: [-p.dy, p.dx, 0], r: 200, fat: 58, look: env.fistLook }) });
-return { crackle, whirl, swipe, cracking }; };
+return { crackle, whirl, swipe, cracking, cracksClear() { for (const b of batches.values()) b.clear(); } }; };

@@ -47,8 +47,10 @@ const { srv, player, server, started } = online();
   await wait(40);
   ok('second shot opens at once', a.me.qT > 3, a.me.qT.toFixed(2));
   await wait(600);
+  ok('both see her mark on them', !!foe().snQ && foe().snQ.by === a.me.id && !!b.me.snQ && b.me.snQ.by === him().id);
   a.cmd({k:'q',x:b.me.x,y:b.me.y});
   await wait(700);
+  ok('it pops for both', !foe().snQ && !b.me.snQ && cnt(A, 'S', 'show:pqpop') === 1 && cnt(B, 'S', 'show:pqpop') === 1);
   ok(
     'both shots hit',
     cnt(A, 'S', 'show:pqhit') === 2 && b.me.hp < hp,
@@ -101,6 +103,25 @@ const { srv, player, server, started } = online();
     'biggest fix',
     a.stats.big.toFixed(0)
   );
+  ok('both see the net on them', !!foe().snE && !!b.me.snE && a.w.rangeTo(a.me, foe()) > a.me.range + 400);
+  {
+    const at = a.me.x;
+    let walked = null;
+    a.stats.big = 0;
+    a.cmd({k:'attack',id:foe().id});
+    await until(() => cnt(A, 'L', 'show:pabig') || (walked = a.me.x !== at), 3000);
+    /* a stop in the very step it fires can reach the server a step early there and call the attack off, for any champion.
+       Nobody clicks that fast, so give it a moment */
+    await wait(100);
+    a.cmd({ k: 'stop' });
+    await wait(400);
+    ok(
+      'the big attack leaves at once from there, once for each of us',
+      !walked && cnt(A, 'L', 'show:pabig') === 1 && !cnt(A, 'S', 'show:pabig') && cnt(B, 'S', 'show:pabig') === 1 && cnt(B, 'S', 'show:pabighit') === 1 && a.stats.big < 60 && !foe().snE && !b.me.snE,
+      'biggest fix',
+      a.stats.big.toFixed(0)
+    );
+  }
   await wait(200);
 
   A.L.send({k:'hack',x:px,y:py});
@@ -136,6 +157,7 @@ const { srv, player, server, started } = online();
     'them',
     cnt(B, 'S', 'show:pr2')
   );
+  ok('each blast lands once', cnt(A, 'S', 'show:prhit') === 2 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 2, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
   await wait(300);
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
   await wait(1100);
