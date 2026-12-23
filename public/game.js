@@ -3358,6 +3358,30 @@ const pos = u => {
   return [u.px + (u.x - u.px) * al + (n ? n.x : 0), u.py + (u.y - u.py) * al + (n ? n.y : 0)];
 };
 
+/* walking into the smoke of the brush or a vent, and out of it. Only for a champion this page drew in the picture before too, so
+   no sound ever tells that somebody hidden is in there */
+const inSmoke = new WeakMap();
+let smokeN = 0;
+function smoky() {
+  smokeN++;
+  const now = performance.now();
+  for (const u of view.units) {
+    if (u.kind !== 'champ' || u.dead || W3.away(u)) continue;
+    const on = !!w.bushAt(u.x, u.y);
+    const s = inSmoke.get(u);
+    if (!s || s.n !== smokeN - 1 || Math.hypot(u.x - s.x, u.y - s.y) > 900) inSmoke.set(u, { on, n: smokeN, x: u.x, y: u.y, t: 0 });
+    else {
+      s.n = smokeN;
+      s.x = u.x;
+      s.y = u.y;
+      // along the edge it would go in and out all the time
+      if (on === s.on || now - s.t < 300) continue;
+      s.on = on;
+      s.t = now;
+      Snd.play(on ? 'ventin' : 'ventout', u, 1, u === me ? 1 : .5);
+    }
+  }
+}
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) {
   PF.in('Fog of war');
@@ -3667,6 +3691,7 @@ function draw(dt) {
   PF.in('Bars and numbers');
   /* a last hit is heard as its coin */
   for (const u of W3.cues.splice(0)) Snd.play('bbrush', u, 1, u === me ? 1 : .5);
+  smoky();
   /* last, over everything: fog, bars, numbers */
   g = top2;
   g.clearRect(0, 0, VW, VH);
