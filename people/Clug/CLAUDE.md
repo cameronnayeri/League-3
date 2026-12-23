@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The block under Boulder's E dash is 20 high (was 42) and tilts 20 degrees (was 16), picked by Clug
 - 2026-12-23: Boulder: new recordings and 6 options each for Q hit, bounces and Q again on the sound board, which can play them on top of the rolling. Nothing in the game changed
 - 2026-12-23: Boulder's boulders make a rolling sound for as long as they roll (broll, played with Snd.hum in game.js), and his Q wind up and throw have new sounds to go with it
 - 2026-12-23: Boulder: 6 options for a rolling sound on the sound board, and 6 new Q throws without rolling in them. Sounds that go round and round are evened out and repeat without a click (steady() in board.js, round() in mix.js). Nothing in the game changed

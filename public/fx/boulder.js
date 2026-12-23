@@ -295,7 +295,7 @@ function heave(u, d, inner) {
 }
 /* E: the block, and he on top of it, tilt the way he slides and come level again when he stops. Asked by whoever draws one of them (world.js for him), so
    both tilt the same. { dx, dy, far }: far in radians, or null */
-fx('Boulder E: the block he rides', [['bo.high', 'How high it is', BLOCK, 15, 120, 1, ' units'], ['bo.tilt', 'How far he and it tilt in the dash', 16, 0, 35, 1, '°']]);
+fx('Boulder E: the block he rides', [['bo.high', 'How high it is', 20, 15, 120, 1, ' units'], ['bo.tilt', 'How far he and it tilt in the dash', 20, 0, 35, 1, '°']]);
 const high = () => window.FX.get('bo.high'); // world.js lifts him just as high
 function tip(u) {
   const dash = !u.dead && !(u.stun > 0) && u.dash;
