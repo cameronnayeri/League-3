@@ -9,7 +9,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game (none are in yet). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game (none are in yet). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder is a fighter now: health, armor, damage, attack speed and healing like Clobber's and Goro's, and his bots buy fighter items. Q, E and R hurt less, because his boulders hit more than once. W and all cooldowns are the same
 - 2026-12-23: Boulder: the green to red time left is a line on the street round his wall and under each boulder now. The colored outlines on the rocks are gone, they have their ink line again, and `one` in gfx.js is gone too
 - 2026-12-23: Boulder's E: the spikes in the swing are all steel, without the rock at their foot, and the ripples in the dirt are thin lines
 - 2026-12-23: Boulder's E: 8 spikes in the swing (was 14) that turn half as fast, and the ripples run a little faster
