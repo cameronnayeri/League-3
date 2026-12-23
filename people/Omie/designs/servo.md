@@ -256,7 +256,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 
 **Tests:** `test/servo.js` (rules), `test/servo-anim.js` (motion from every facing, 30 to 144 pictures a second), `test/servo-online.js` (two players over a slow line).
 
-**Not done:** no sounds, no menu pictures. The laser and the arcs are drawn over everything, like all glowing effects.
+**Not done:** no menu pictures. The laser and the arcs are drawn over everything, like all glowing effects.
 
 ## R, Convergence (2026-12-22, waiting for Omie's choice)
 
@@ -467,3 +467,12 @@ The arc is brightest in the second case. Red and the older pale ring can still b
 
 **R up close.** Near a target (under 460, fully at 260) the arm folds up instead of lying low, so his head covers less of them. Somebody straight up the screen from him and very close is still mostly behind the arm: it lies on the camera's own line there.
 
+## Sounds (2026-12-23, first set, waiting for Omie's ears)
+
+A precise industrial robot: short, dry, a punch and a little electricity. The basic shot and R's laser stay light, they come up to 2.5 times a second.
+
+- 47 ElevenLabs recordings in `people/Omie/art/servo/sfx`, kept off GitHub. `tools/sfx/servo.json` layers them (`@` in front means that folder), `npm run sfx servo` packs them into `public/assets/servo.sfx`. Without the recordings the pack cannot be built again.
+- A sound has the name of what happens (`show` in his block in `champs.js`), so it plays by itself. Two are split in `servoSays()` in `game.js`: Q's shot is `servobig` and its hit `servobighit`, R's laser is `servolaser`. How loud each is: `SERVO` in `sound.js`. Other people's Servo plays at 55%.
+- The laser hits at once, so it has no hit sound of its own. Neither have the ones it goes through.
+- Left out because they came out almost silent: shot4, slam2, splat1.
+- Not there: driving, the arm sliding out, lenses lighting up, R ending, tar bubbling.

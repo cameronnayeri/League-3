@@ -200,6 +200,13 @@ const Snd = (() => {
   });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
+  /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.
+     From tools/sfx/servo.json with npm run sfx servo */
+  const SERVO = {servoshot:[4,0.3,0.04],servoland:[4,0.24,0.04],servoq:[3,0.28,0.06],servobig:[3,0.6,0.1],servobighit:[3,0.6,0.08],servowc:[3,0.22,0.04],servow:[3,0.4,0.08],servowhit:[3,0.3,0.05],servoeup:[3,0.2,0.03],servoe:[3,0.4,0.05],servoehit:[3,0.7,0.09],servocatch:[2,0.45,0.06],servor:[3,0.55,0.1],servolaser:[5,0.25,0.04]};
+  for (const n in SERVO) {
+    const [many, lv, rv] = SERVO[n];
+    REC[n] = [Array.from({ length: many }, (_, i) => `servo/${n}_${i + 1}`), lv, rv, 1];
+  }
   /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx
      from tools/sfx/mix.json. */
   const EON = {eonaa:[5,0.3,0.08],eondraw:[3,0.07,0.08],eonhit:[6,0.3,0.03],meat:[4,0.4,0.04],eonq:[3,0.42,0.22],eonqhit:[3,0.46,0.2],eonw:[2,0.32,0.25],eonwhit:[2,0.24,0.25],eonpop:[2,0.5,0.3],eone:[1,0.24,0.25],eonblink:[2,0.42,0.3],eonrc:[1,0.38,0.35],eonr:[1,0.75,0.5]};

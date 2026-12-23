@@ -8,7 +8,8 @@
   The recordings are in tools/sfx. Any .ogg, .wav or .mp3 put there works, but only ones we may share: this repo is public.
 
   In mix.json each sound has "versions" (how many, so it never repeats exactly), "long" (seconds) and "layers":
-    file   which recording. A * takes a different one for each version
+    file   which recording. A * takes a different one for each version, [135] only those. With @ in front it is in
+           people/Omie/art/<name>/sfx, which stays off GitHub: ElevenLabs recordings, only the finished pack is public
     vol    how loud, 1 is full. Every recording is brought to the same level first
     pitch  2 is an octave up, 0.5 an octave down
     at     when it starts, in thousandths of a second
@@ -34,8 +35,12 @@ function ffmpeg(args, input) {
   return r.stdout;
 }
 
+const OWN = path.join(__dirname, '..', 'people', 'Omie', 'art', WHO, 'sfx');
+
 function find(pattern, version) {
-  const folder = path.join(FROM, path.dirname(pattern));
+  const own = pattern[0] === '@';
+  if (own) pattern = pattern.slice(1);
+  const folder = own ? OWN : path.join(FROM, path.dirname(pattern));
   const test = new RegExp(
     '^' +
       path

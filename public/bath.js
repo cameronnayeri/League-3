@@ -22,17 +22,38 @@ function canvas(w, h, f) {
   return c;
 }
 
+/* f says the colour of every dot, or nothing. Dots of the same colour beside each other are drawn in one go */
 const dots = (k, w, h, f) => {
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const c = f(x, y);
-      if (c) {
-        k.fillStyle = c;
-        k.fillRect(x, y, 1, 1);
+    let from = 0;
+    let was = null;
+    for (let x = 0; x <= w; x++) {
+      const c = x < w ? f(x, y) : null;
+      if (c === was) continue;
+      if (was) {
+        k.fillStyle = was;
+        k.fillRect(from, y, x - from, 1);
       }
+      from = x;
+      was = c;
     }
   }
 };
+
+/* the same for a part from y0 down where every dot is painted: f gives [red, green, blue] from 0 to 1, written straight into the picture */
+const solid = (k, y0, w, h, f) => {
+  const m = k.createImageData(w, h);
+  const d = m.data;
+  for (let y = 0, o = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, o += 4) {
+      const c = f(x, y0 + y);
+      for (let i = 0; i < 3; i++) d[o + i] = Math.round(Math.max(0, Math.min(1, c[i])) * 255);
+      d[o + 3] = 255;
+    }
+  }
+  k.putImageData(m, 0, y0);
+};
+const each = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 const rgb = (c, a = 1) => `rgba(${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)).join()},${a})`;
 
@@ -53,9 +74,9 @@ const mural = hex =>
       return h(i, s) + (h(i + 1, s) - h(i, s)) * g;
     };
 
-    dots(k, W, HZ, (x, y) => {
+    solid(k, 0, W, HZ, (x, y) => {
       const v = (y / HZ) * 7 + ((x + y) % 2 ? .22 : -.22);
-      return rgb(SKY[Math.max(0, Math.min(7, Math.round(v)))]);
+      return SKY[Math.max(0, Math.min(7, Math.round(v)))];
     });
 
     k.fillStyle = '#fff1c9';
@@ -77,21 +98,23 @@ const mural = hex =>
     for (const [x, y, w, c] of [[20, 18, 74, '#8f8ac6'], [48, 23, 88, '#a79acb'], [330, 33, 70, '#f0c7b4'], [352, 38, 96, '#f8dcc0'], [452, 14, 58, '#8580c0'], [434, 19, 50, '#9c92c9'], [150, 47, 70, '#eab9ac'], [124, 52, 62, '#f6d0b4']]) {
       bar(x, y, w, c);
     }
-    const far = x => HZ - 8 - soft(x / 26, 4) * 12 - soft(x / 9, 5) * 3;
-    dots(k, W, HZ, (x, y) => (y > far(x) ? '#7f7fb8' : null));
+    const far = each(W, x => HZ - 8 - soft(x / 26, 4) * 12 - soft(x / 9, 5) * 3);
+    dots(k, W, HZ, (x, y) => (y > far[x] ? '#7f7fb8' : null));
 
     // the mountain
     const top = x => {
       const d = Math.abs(x - 244);
       return 13 + (d < 9 ? soft(x / 2.4, 8) * 2.4 : 0) + 71 * (1 - Math.exp(-Math.max(0, d - 7) / 62)) * 1.12;
     };
-    const snow = x => 33 + soft(x / 5, 2) * 13 - Math.abs(x - 244) * .05;
+    const snow = each(W, x => 33 + soft(x / 5, 2) * 13 - Math.abs(x - 244) * .05);
+    const edge = each(W, top);
+    const bent = each(HZ, y => soft(y / 5, 6) * 10);
 
     dots(k, W, HZ, (x, y) => {
-      const t = top(x);
+      const t = edge[x];
       if (y < t) return null;
-      const lit = x + soft(y / 5, 6) * 10 < 247;
-      const s = y < snow(x) + (lit ? 4 : 0);
+      const lit = x + bent[y] < 247;
+      const s = y < snow[x] + (lit ? 4 : 0);
       return s
         ? lit
           ? '#fff6ea'
@@ -107,20 +130,22 @@ const mural = hex =>
               : '#3b4989';
     });
 
-    const near = x => HZ - 3 - soft(x / 15, 12) * 8;
-    dots(k, W, HZ, (x, y) => (y > near(x) && (x < 190 || x > 330) ? (y - near(x) < 2 ? '#4f7a78' : '#3c625f') : null));
-    dots(k, W, H, (x, y) => {
-      if (y < HZ) return null;
+    const near = each(W, x => HZ - 3 - soft(x / 15, 12) * 8);
+    dots(k, W, HZ, (x, y) => (y > near[x] && (x < 190 || x > 330) ? (y - near[x] < 2 ? '#4f7a78' : '#3c625f') : null));
+    const deep = hex('#2f6f86');
+    const white = hex('#e9e6f2');
+    const blue = hex('#43549a');
+    solid(k, HZ, W, H - HZ, (x, y) => {
       const d = y - HZ;
       const my = HZ - d * 1.9;
       const m = my > 0 && my > top(x + Math.sin(y * 1.7) * (1 + d / 14));
       const g = Math.min(7, Math.max(0, 7 - (d / 41) * 6.2 + ((x + y) % 2 ? .3 : -.3)));
-      let c = mixc(SKY[Math.round(g)], hex('#2f6f86'), .42 + d / 90);
-      if (m) c = mixc(c, hex(my < 34 ? '#e9e6f2' : '#43549a'), .55);
+      let c = mixc(SKY[Math.round(g)], deep, .42 + d / 90);
+      if (m) c = mixc(c, my < 34 ? white : blue, .55);
 
       const w = Math.sin(x * .21 + Math.sin(y * 2.3) * 3 + y * y * .9);
       if (w > .93 - d / 160) c = mixc(c, [1, .93, .85], .42);
-      return rgb(c);
+      return c;
     });
 
     for (let i = 0; i < 17; i++) {
@@ -219,10 +244,7 @@ function build(R, { Geo, hex, rng, pool }) {
   const JP = '"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP",serif';
 
   const tx = (c, rep = true) => R.texture(c, rep);
-  const g = v => {
-    const q = Math.round(Math.max(0, Math.min(1, v)) * 255);
-    return `rgb(${q},${q},${q})`;
-  };
+  const g = v => [v, v, v];
 
   const PIC = {
     paint: tx(mural(hex), false),
@@ -230,7 +252,7 @@ function build(R, { Geo, hex, rng, pool }) {
       canvas(64, 32, (k, w, h) => {
         const row = [0, 1, 2, 3].map(() => .84 + rnd() * .16);
         const off = [0, 1, 2, 3].map(() => Math.floor(rnd() * 64));
-        dots(k, w, h, (x, y) => {
+        solid(k, 0, w, h, (x, y) => {
           const b = y >> 3;
           if (y % 8 === 0) return g(.5);
           if ((x + off[b]) % 64 === 0) return g(.56);
@@ -241,7 +263,7 @@ function build(R, { Geo, hex, rng, pool }) {
     ),
     beam: tx(
       canvas(32, 32, (k, w, h) =>
-        dots(k, w, h, (x, y) => {
+        solid(k, 0, w, h, (x, y) => {
           const s = Math.sin(y * 1.15 + Math.sin(x * .196) * 1.3) + Math.sin(y * .52 + 1) * .5;
           return g(.9 + (s > .95 ? -.14 : s < -1 ? .1 : 0) + rnd() * .03);
         })
@@ -250,19 +272,16 @@ function build(R, { Geo, hex, rng, pool }) {
     tile: tx(
       canvas(48, 48, (k, w, h) => {
         const t = Array.from({ length: 36 }, () => rnd());
-        dots(k, w, h, (x, y) => {
+        const line = hex('#b9c8d1');
+        solid(k, 0, w, h, (x, y) => {
           const a = x % 8;
           const b = y % 8;
           const q = t[(x >> 3) + (y >> 3) * 6];
-          if (a === 0 || b === 0) return '#b9c8d1';
+          if (a === 0 || b === 0) return line;
           const v = q > .93 ? -.07 : q < .12 ? .02 : -.02 * q;
-          return rgb(
-            [.955 + v, .975 + v, .985 + v * .7].map(
-              c =>
-                c +
-                (a === 1 || b === 7 ? .03 : a === 7 || b === 1 ? -.045 : 0) +
-                (a === 2 && b === 5 && q > .4 ? .05 : 0)
-            )
+          return [.955 + v, .975 + v, .985 + v * .7].map(
+            c =>
+              c + (a === 1 || b === 7 ? .03 : a === 7 || b === 1 ? -.045 : 0) + (a === 2 && b === 5 && q > .4 ? .05 : 0)
           );
         });
       })
@@ -307,15 +326,21 @@ function build(R, { Geo, hex, rng, pool }) {
   /* ---------- light and shapes ---------- */
   const warm = [1, .74, .46];
   const lit = (p, n, ao = 1) => {
-    const c = [.62, .72, .79];
+    let r0 = .62;
+    let g0 = .72;
+    let b0 = .79;
     for (const l of LAMPS) {
-      const d = [l.x - p[0], l.y - p[1], l.z - p[2]];
-      const r = Math.hypot(...d) || 1;
-      const f = .3 + .7 * Math.max(0, n ? (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / r : 1);
+      const x = l.x - p[0];
+      const y = l.y - p[1];
+      const z = l.z - p[2];
+      const r = Math.hypot(x, y, z) || 1;
+      const f = .3 + .7 * Math.max(0, n ? (x * n[0] + y * n[1] + z * n[2]) / r : 1);
       const k = (.46 * f) / (1 + (r / 250) ** 2);
-      for (let i = 0; i < 3; i++) c[i] += warm[i] * k;
+      r0 += warm[0] * k;
+      g0 += warm[1] * k;
+      b0 += warm[2] * k;
     }
-    return c.map(v => Math.min(1.08, v) * ao);
+    return [Math.min(1.08, r0) * ao, Math.min(1.08, g0) * ao, Math.min(1.08, b0) * ao];
   };
 
   const L = () => ({ wood: [], beam: [], tile: [], paint: [], sign: [], plain: [], glow: [] });
@@ -338,9 +363,12 @@ function build(R, { Geo, hex, rng, pool }) {
       return [p, uv ? [uv[0] + (uv[2] - uv[0]) * s, uv[1] + (uv[3] - uv[1]) * t] : NO, tint.map((q, i) => q * k[i])];
     };
 
+    /* a corner is shared by up to four squares, so each is worked out once */
+    const all = each((nu + 1) * (nv + 1), i => at(Math.floor(i / (nv + 1)), i % (nv + 1)));
     for (let i = 0; i < nu; i++) {
       for (let j = 0; j < nv; j++) {
-        const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+        const m0 = i * (nv + 1) + j;
+        const q = [all[m0], all[m0 + nv + 1], all[m0 + nv + 2], all[m0 + 1]];
         for (const m of [0, 1, 2, 0, 2, 3]) put(v, ...q[m]);
       }
     }

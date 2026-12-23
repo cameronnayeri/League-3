@@ -450,6 +450,16 @@ function play() {
   last = 0;
   clearTimeout(lostT);
   hold();
+  /* another map than the one that stands there: the loading screen comes back until its city is made, see arrive() */
+  if (W3 && came && Works.busy) {
+    came = false;
+    shown = 0;
+    had = null;
+    movedAt = performance.now();
+    W3.R.dry = true;
+    Load.show(room ? (room.arena ? 'Testing arena' : 'Match') : 'Practice', room && room.arena ? 'tool' : 'slate');
+    Load.step('place', 'Building the city');
+  }
 }
 
 function menu() {
@@ -565,6 +575,15 @@ const snorkHeard = e => {
   if (e.s === 'prhit') Snd.play('srhit', e.t || e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); // quieter when it only hit minions
 };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
+// Servo's shots: Q's strong one and R's laser sound different. Everything else of his is named like what happens
+const servoSays = e =>
+  e.s === 'servoshot' && (e.emp || e.mode === 'laser')
+    ? e.emp
+      ? 'servobig'
+      : 'servolaser'
+    : e.s === 'servoland' && e.emp
+      ? 'servobighit'
+      : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, Clug's mixes from his sound board. The others still have none of their own
 const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
@@ -868,9 +887,12 @@ function react(e) {
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
             (e.u.key === 'boulder' && BOULD[e.s]) ||
-            (e.u.key === 'roamer' && ROAM[e.s]))) ||
+            (e.u.key === 'roamer' && ROAM[e.s]) ||
+            (e.u.key === 'servo' && servoSays(e)))) ||
           e.s,
-        e.v && e.v !== 'zap' ? e : e.u
+        e.v && e.v !== 'zap' ? e : e.u,
+        1,
+        e.u && e.u.key === 'servo' && !mine ? .55 : 1
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
@@ -2259,6 +2281,8 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn' }[m.mapName];
+          if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
             if (!(w && w.over && me)) {
@@ -4130,6 +4154,8 @@ window.CAP = {
 function frame(t) {
   requestAnimationFrame(frame);
   if (stepT) return;
+  /* under the loading screen nobody sees the game, and in Firefox the shaders are ready sooner when the page leaves the browser alone */
+  if (W3 && W3.R.dry && W3.R.unready() && t - last < 250) return;
   PF.frame(t);
   if (window.Speed) Speed.before();
   step(t);
@@ -4147,10 +4173,11 @@ function open(name, color, what, fn) {
   shown = 0;
   had = null;
   Load.step('place', what);
+  if (name === 'Practice') Works.map(settings());
   /* the models are asked for now, so they arrive while the page is busy building */
   if (W3) for (const k of name === 'Main menu' ? Moba.ROSTER : [o.champ]) W3.expect(k);
   const go = () => {
-    if (made) return;
+    if (made || Works.wait(go)) return; // the map is still being made behind the page
     made = true;
     movedAt = performance.now();
     if (W3) W3.R.dry = true;
@@ -4181,7 +4208,7 @@ function arrive() {
   W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
   if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
   const keys = w && me ? here : Moba.ROSTER;
-  const m = W3.missing(keys);
+  const m = W3.missing(keys, !!(w && me));
   if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
   const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
   if (now !== left) {
@@ -4229,7 +4256,8 @@ function step(t) {
   last = t;
   if (!w || !me) {
     if (W3 && made && !joining()) {
-      if (!backed) {
+      if (!backed && !backM) Works.map(Moba.cleanMap(MAPS.city));
+      if (!backed && !Works.making) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
