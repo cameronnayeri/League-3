@@ -221,6 +221,7 @@ if rig and T:
   if T.get('scarf'): parts += moves.scarf(rig, T['scarf']['strips'], T['scarf']['colors'])
   if T.get('bow'): parts += moves.bow(rig, T['bow']['colors'])
   if parts: moves.join(body, parts)
+  if T.get('coat'): moves.coat(rig, body, T['coat'])
   for n, act in clips.items():
     if n not in T.get('moves', {}):
       moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))

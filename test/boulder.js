@@ -59,3 +59,6 @@ for (const [x, y] of [[-150, Y], [-800, Y]]) { const t = mk(); t.s({ k: 'w', x, 
   ok('each bounce makes the wall last a second longer, and the third still breaks it', open && last.map(v => v.toFixed(1)).join() === '5.0,6.0,7.0,7.0' && z.done && z.hits === 3, last.join(), z.hits); }
 
 { const t = mk(), U = [...M.TUNE.keys()], has = k => U.includes('CHAMPS.boulder.kit.' + k); t.w.set('CHAMPS.boulder.kit.qSpeed', 800); ok('his numbers are sliders', t.u.def.kit.qSpeed === 800 && ['qRing', 'qMost', 'eFast', 'eBlast', 'eSlow', 'eSlowT', 'eBDmg', 'rIn', 'rOut', 'rODmg'].every(has) && U.includes('CHAMPS.boulder.cd.q.0')); }
+
+/* his coat hangs on bones of its own (coat in tools/blender/tune/boulder.json), or his legs come through it */
+{ const B = require('./glb.js')(__dirname + '/../public/assets/boulder.glb').filter(b => /^tail[0-8]_[0-2]$/.test(b.name)); ok('the skirt of his coat has its 27 bones', B.length === 27, B.length); }

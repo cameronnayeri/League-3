@@ -26,13 +26,15 @@ export const FEEL = {
   give: 1.12,    // how far two neighbours can move apart, next to how they were made
   reach: .65     // the farthest the bottom can swing, next to the length of the skirt
 };
+/* what is different for one model, by its name: Boulder's coat is short, and his trousers are wide next to his short legs */
+export const OWN = { boulder: { leg: .47, shin: .47, foot: .3 } };
 /* what changes while a pose made by hand counts fully */
 const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
 const LEGS = [['legL', 'shinL'], ['shinL', 'footL'], ['footL', 'toeL'], ['legR', 'shinR'], ['shinR', 'footR'], ['footR', 'toeR']];
 
 export class Tails {
   constructor(THREE, root, set = {}) {
-    this.set = { ...FEEL, ...set }; const by = {}, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(); root.traverse(o => { if (o.isBone) by[o.name] = o; });
+    const by = {}, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(); let own; root.traverse(o => { if (o.isBone) by[o.name] = o; else own ||= OWN[o.name]; }); this.set = { ...FEEL, ...own, ...set };
     const C = []; for (let c = 0; by[`tail${c}_0`]; c++) { const b = []; while (by[`tail${c}_${b.length}`]) b.push(by[`tail${c}_${b.length}`]); C.push(b); }
     this.ok = C.length > 2 && C.every(b => b.length > 1); if (!this.ok) return;
     root.updateMatrixWorld(true); this.hips = C[0][0].parent; const inv = this.hips.matrixWorld.clone().invert(), hq = Q(), S = V(); this.hips.matrixWorld.decompose(V(), hq, S); this.scale0 = S.x; hq.invert();

@@ -271,9 +271,9 @@ const inRows = dmg => Object.values(dmg).flatMap(([, , q]) => ['Dmg', 'Up', 'Ad'
 const add = put => {
 /* ---------- 3. his numbers and cards ---------- */
 const dmg = {
-  q: ['Each hit', [75, 115, 155, 195, 235], { ad: .7, kit: 'q' }],
+  q: ['Each hit', [70, 105, 140, 175, 210], { ad: .65, kit: 'q' }],
   w: ['Explosion', [80, 120, 160, 200, 240], { ad: .6, kit: 'w' }],
-  e: ['Swing', [55, 85, 115, 145, 175], { ad: .5, kit: 'e' }],
+  e: ['Swing', [45, 70, 95, 120, 145], { ad: .4, kit: 'e' }],
   e2: ['Spiked boulder, on top of Q', [30, 50, 70, 90, 110], { ad: .2, kit: 'eB' }],
   r: ['Inner circle', [225, 340, 455], { ad: .8, kit: 'r' }],
   r2: ['Outer circle', [150, 235, 320], { ad: .6, kit: 'rO' }] };
@@ -291,9 +291,9 @@ put('boulder', {
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
   tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 42 } },
   kit: {
-    ...hurts('q', 'Q', 75, 40, 70),
+    ...hurts('q', 'Q', 70, 35, 65),
     ...hurts('w', 'W explosion', 80, 40, 60),
-    ...hurts('e', 'E swing', 55, 30, 50),
+    ...hurts('e', 'E swing', 45, 25, 40),
     pUp: ['Passive each', 6, '% move speed'],
     pMax: count('Passive stacks up to', 6, ' times'),
     pTime: ['Passive lasts', 4, ' s'],

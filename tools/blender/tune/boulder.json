@@ -3,5 +3,6 @@
   "trim": { "attack": [0.45, 1.9], "throw": [0.85, 2.7], "bounce": [0.75, 2.5], "ult": [0.6, 2.6], "stomp": [0.2, 1.83], "sweep": [0.85, 1.75] },
   "stay": { "run": "line", "attack": 6, "throw": 6, "bounce": 6, "ult": 6, "stomp": 6, "sweep": 20 },
   "plant": ["ult"],
+  "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 3, "slit": [-30, 210], "mid": 3, "folds": 1 },
   "speed": 253
 }

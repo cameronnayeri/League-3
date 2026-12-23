@@ -1,11 +1,11 @@
 {
  "name": "boulder",
  "file": "boulder.glb",
- "tris": 1117,
+ "tris": 1297,
  "trisBefore": 1117,
  "tex": 256,
  "height": 190,
- "bones": 25,
+ "bones": 52,
  "clips": [
   "attack",
   "bounce",

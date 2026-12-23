@@ -19,6 +19,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's coat has bones of its own (27, in 9 strips) and swings with Cameron's `public/tails.js`, so his legs push it out of the way and no longer poke through. New for any model with a coat: `coat` in its tune file (tools/blender/moves.py) makes the bones, and `OWN` in tails.js has the leg sizes of one model. Roamer's coat is the same as before
+- 2026-12-23: Boulder: Q hurts a bit less (70 to 210 + 65%), so his spiked boulder does too, and so does the E swing (45 to 145 + 40%)
 - 2026-12-23: Boulder's basic attack reach is 100 (was 150)
 - 2026-12-23: Boulder: sliders for how long the rock chunks stay after the E explosion, the R landing and when the W wall breaks. In Effects, Boulder: how long rock chunks stay
 - 2026-12-23: Boulder: his boulders leave only dust behind while they roll, no bits of rock, so pieces falling off always mean time is running out
