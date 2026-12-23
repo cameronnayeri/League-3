@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
-Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, her model is repaired, next is Mixamo (skeleton and moves), and a name. Raw pictures go in people/Clug/art/tarot/.
+Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, her model is repaired and has a skeleton and an idle from Mixamo. Next: bones for her skirt, the rest of her moves, and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -25,6 +25,7 @@ Newest first. One line for each finished change, written so the others understan
 
 - 2026-12-23: Clug is rebased onto main: Servo has sounds, faster loading and faster drawing. Nothing clashed
 - 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
+- 2026-12-23: The tarot champion stands on her Mixamo skeleton with her first idle (people/Clug/tarot/skin.py): her hair follows only her head and her vest only her body, not her arms. Her skirt still needs its own bones. Not in the game yet
 - 2026-12-23: The tarot champion gets her skeleton from a plain body without the big hair and the skirt (people/Clug/tarot/rigbody.py), because Mixamo put the bones of the real one too high. Claude puts the real model on that skeleton after. Not in the game yet
 - 2026-12-23: The tarot champion has neat finger nails like her toe nails, clean skin on her hands, and soft folds in her sash again (SASH in people/Clug/tarot/fix.py is how strong). Not in the game yet
 - 2026-12-23: The tarot champion has neat toe nails in the same dark color as her finger nails, and clean skin on her feet (people/Clug/tarot/fix.py). Not in the game yet
