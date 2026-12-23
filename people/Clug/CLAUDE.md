@@ -9,7 +9,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Next:  a menu picture (public/assets/face/boulder.jpg), then sounds. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game (none are in yet). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: the tools for his sounds are in people/Clug/sound. layers.json is what to ask ElevenLabs for, make.js makes the takes, moments.js has the ready mixes, board.js builds the sound board, mix.js mixes for the board and later for the game. Nothing in the game changed yet
 - 2026-12-23: Boulder: the dirt of his E is lighter, no chunks fly at its end, and the ring of rocks in his swing is bigger, even and lasts longer. The spiked boulder's explosion throws some more rock chunks that stay near it
 - 2026-12-23: Boulder: the spiked boulder's explosion reaches 200 again (was 300). It still starts where the boulder touches the enemy
 - 2026-12-23: All of Boulder's dust is the shared anime dust now (billow, tuft and dust in fx/blades.js, the same as Ike and Clobber). It rolls out to exactly where his wall and red boulder explosions hit. The rocks at the end of his E are back as they first were
