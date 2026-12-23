@@ -136,7 +136,9 @@ function burns(t, x, y, hot, m) { const s = (t.sz || 1) * (t.kind === 'champ' ? 
 
 /* ---------- smoke: one ribbon that remembers where the tip was. Wide where it faces us, narrow where it turns over ---------- */
 function ribbon(m, p, { life = 1.5, rise = 78, wide = 7.5 } = {}) { const T = env.NOW; (m.way ||= []); if (T < (m.last || 0) - .01 || T - (m.last || 0) > .15) m.way = []; /* a gap: it starts anew, or a straight line runs from there to here */ const l = m.way[m.way.length - 1]; if (!l || T - l[3] > .045) m.way.push([...p, T]); m.last = T; while (m.way.length && T - m.way[0][3] > life) m.way.shift(); if (m.way.length < 3) return;
-  const P = m.way.map(([x, y, z, t0]) => { const a = T - t0, k = a / life, s = 15 * k ** .7, X = x - p[0] + s * Math.sin(t0 * 3.4 + k * 2.4) + 9 * k * Math.sin(t0 * 7), Y = (y - p[1]) * UP[1] + (z - p[2] + rise * out(k, 1.6)) * UP[2], w = wide * Math.sin(Math.PI * Math.min(1, k * .97 + .03)) ** .7 * (.24 + .76 * Math.abs(Math.sin(t0 * 2.9 + 1))); return [X, Y, w + .5, w * .7 + .5]; });
+  /* when he runs, only the last bit of it stays with him and thins out, or it is pulled into a long hair behind him */
+  const far = []; for (let i = m.way.length - 1, d = 0, b = p; i >= 0; b = m.way[i--]) { d += Math.hypot(m.way[i][0] - b[0], m.way[i][1] - b[1]); far[i] = clamp((1 - d / 95) * 2.2, 0, 1); }
+  const P = m.way.map(([x, y, z, t0], i) => { const a = T - t0, k = a / life, s = 15 * k ** .7, X = x - p[0] + s * Math.sin(t0 * 3.4 + k * 2.4) + 9 * k * Math.sin(t0 * 7), Y = (y - p[1]) * UP[1] + (z - p[2] + rise * out(k, 1.6)) * UP[2], w = wide * Math.sin(Math.PI * Math.min(1, k * .97 + .03)) ** .7 * (.24 + .76 * Math.abs(Math.sin(t0 * 2.9 + 1))); return [X, Y, (w + .5) * far[i], (w * .7 + .5) * far[i]]; }).filter((q, i) => far[i] > 0);
   P.push([0, 0, .8, .8]); const B = D.K.air; B.strip(3, p, CARD, P, D.C.DEEP, .8); B.strip(4, p, CARD, P.map(([x, y, a, b]) => [x + a * .22, y, a * .55, b * .55]), D.C.LIT, .95); }
 
 /* ---------- things that fly ---------- */

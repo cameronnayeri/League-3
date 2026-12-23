@@ -34,10 +34,20 @@ That is the most important rule here. The slash was good because its shape belon
 
 - *moving/water-splash* (`references/moving/`, sent by Cameron, step through its frames): **three drawn things, each in ONE flat color**: a tall pale spear with small steps in its sides, a dark cup of thick petals round its foot, thin broken rings on the water. No rim, no white core, almost no glow: they read because they lie against each other. **Its timing**, 25 pictures a second: a dot, then full height in 3 pictures, then it stands for 8 with only a slight swell, small upright holes open inside it for 6 while the cup sinks, the holes eat it down to one crooked strand in 4, and a few drops are left. It dies from the inside, it does not fade or shrink.
 
+- **`references/moving/` is the most important folder: Cameron keeps adding to it.** Look what is new before you start. Each GIF has its frames on one sheet beside it. Step through them. What they all share:
+  - **The outline itself changes from picture to picture.** Nothing is one shape that is scaled up and faded out. *wind-puff*: a fat tongue, then a thin neck with a heavy head, the neck tears, a hook is left, then scraps. *smoke-sparkle*: one skewed spark, then two or three lopsided lobes folding over each other, a hole opens in the middle, odd pieces drift off. *fire-smoke*: a flat jet, a wave of dark smoke on a thin foot with fire only in its folds, then the fire goes out piece by piece while the smoke hangs. *fire*: long licks with a curl at the end that swallow each other.
+  - **Big calm areas** in one flat color, with the detail in one or two places. The rest is quiet.
+  - **It ends by holes and tears** that leave a few odd pieces, each of another size.
+  - So draw four or five poses with the same number of points and run through them: `D.shape(D.through([A, B, C, D], [0, .08, .3, .5], t))`.
+
+- **`references/hits-shapes.jpg` and `hits-15-16.jpg`: hits, for every champion.** Seven hits in one style, and each has another uneven outline: a lopsided star with two long and two short points, a boomerang, a thin torn streak, a hand with four fingers, a sail with a bite out of it. The middle is one big calm white patch, the detail is small teeth on the edge, and one or two points are three times as long as the rest and show the way the hit came from. In the second picture each hit goes small seed, full shape, torn thin, gone, in four drawings. Give each ability its own hit from this family, never the same star. The thin dark outline in them is **not** for us, take only the shapes.
+- `references/blood-patterns.jpg` and the `blood-` files in `moving` are for blood.
+
 **Cameron meant this mostly for style 2, and style 5 a bit.**
 
 **Check it with the sheet of silhouettes**, before you work on colors and again at the end:
 - `node tools/look.js clobber shapes` draws every effect of one champion as a black shape on white. `node tools/look.js all shapes` does it for everyone.
+- It takes 1 to 5 minutes for a champion, so run it in the background.
 - Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
 
 ## The sweeping slash, and what made it work
@@ -74,6 +84,7 @@ Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, no
 **Clear in a fight**
 - What it hits must be readable: the drawing reaches exactly as far as the ability does. Take sizes from the event (`e.r`, `e.deg`, `e.wide`) or the kit (`u.def.kit`), never typed in, so the sliders still work.
 - A warning before a hit is information: use `danger(q, k)` or the same clear edge, in every style. Keep the team colors that tell friend from enemy (`q.team` on a zone: 0 is yours).
+- Warning circles without a name of their own (`zones` with no kind) are drawn by `zone.plain` in a champion's style file. It works for everybody since v134.
 - People stay visible. Big things on the ground are drawn `under: true`. Nothing covers a champion for more than about 0.15 s.
 - Never draw something for a champion this page does not show. `body` and `on` only get those it does.
 
