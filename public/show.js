@@ -114,7 +114,7 @@ window.Show = c => {
         [.3, () => press('q')],
         [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })],
         [2.1, () => press('q')],
-        [3.3, () => press('q')]
+        [3.9, () => press('q')]
       ];
     }
     if (key === 'snorkel' && now === 'q') {
@@ -147,7 +147,7 @@ window.Show = c => {
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
-    c.me.key === 'clobber' && now === 'q' ? 4.2 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
+    c.me.key === 'clobber' && now === 'q' ? 5 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
 
   /* ---------- the panel ---------- */
   const box = el('div', 'pn');

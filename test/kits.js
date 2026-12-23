@@ -50,7 +50,7 @@ t.s({k:'attack',id:t.d.id});till(()=>n('swing')===1);const slow=u.atk;Q();const 
 till(()=>n('swing')===3);ok('a normal punch fits in between, and Q is still open',n('show:glove')===1&&n('show:hook')===0&&t.w.again(u,'q')>0);Q();t.go(1/30);Q();t.go(1/30);ok('no third use before the punch lands',u.st===2&&n('show:qtell')===0);
 u.sbuf=null;till(()=>n('show:hook')===1);ok('the second Q does the same with a hook, then the uppercut is ready',n('swing')===4&&u.st===2&&u.qT>0&&!u.qbuf&&!(u.cd.q>0),t.hit().toFixed(0));
 const H=t.w.hook(u);u.qbuf=0;const r0=H.rate(u);u.qbuf=1;const r1=H.rate(u);u.qbuf=0;ok('powered punches come faster',r1>r0*1.2,(r1/r0).toFixed(2))}
-t.s({k:'q',x:0,y:Y});t.go(.4);ok('the uppercut lifts them and starts the cooldown',t.ev.includes('show:upper')&&t.d.up>0&&t.u.cd.q>0);ok('combo counts',t.u.force>=3,t.u.force);t=mk('clobber');t.u.x=t.u.px=-200;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:-200,y:Y+600});t.go(.4);ok('an uppercut into the air swooshes',t.ev.includes('show:whiff')&&!t.ev.includes('show:upper'));
+t.go(1);t.s({k:'q',x:0,y:Y});t.go(.4);ok('the uppercut lifts them and starts the cooldown',t.ev.includes('show:upper')&&t.d.up>0&&t.u.cd.q>0);ok('combo counts',t.u.force>=3,t.u.force);t=mk('clobber');t.u.x=t.u.px=-200;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:-200,y:Y+600});t.go(.4);ok('an uppercut into the air swooshes',t.ev.includes('show:whiff')&&!t.ev.includes('show:upper'));
 t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force;t.s({k:'e',x:t.d.x,y:Y});t.go(1.2);ok('haymaker dashes, then pushes, and the combo stays',t.u.x-ux>150&&t.d.x-x0>180&&t.u.force>=f0,(t.d.x-x0).toFixed(0));
 // Clobber's W: a shield for the step and a moment after. Broken by damage it powers up the uppercut, and it never gives combo stacks
 {
@@ -118,9 +118,32 @@ t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'attack',id:t.d.id});t.go(.05
   const away = wait(0, 1);
   ok('pressing Q all the time, one normal punch still comes before the hook', slow.punches === 1 && fast.punches === 1, slow.s.toFixed(2), 's, faster attacks', fast.s.toFixed(2), 's');
   ok('the wait gets shorter with attack speed', fast.s < slow.s * .75);
+  /* the same between the hook and the uppercut, and there is plenty of time left to use it */
+  const third = stop => {
+    const t = mk('clobber');
+    t.u.x = t.u.px = -200;
+    Object.assign(t.u, { st: 2, qbuf: 1, qbufT: 4 });
+    t.go(.05);
+    const count = s => t.ev.filter(e => e === s).length;
+    t.s({ k: 'attack', id: t.d.id });
+    for (let i = 0; i < 180 && !count('show:hook'); i++) t.go(1 / 60);
+    if (stop) t.s({ k: 'move', x: -200, y: Y });
+    const before = count('swing');
+    let n = 0;
+    while (!count('show:qtell') && n++ < 240) {
+      t.s({ k: 'q', x: 0, y: Y });
+      t.go(1 / 60);
+    }
+    const punches = count('swing') - before;
+    return { s: n / 60, punches, left: t.w.num.CHAMPS.clobber.kit.qTime - n / 60 };
+  };
+  const up = third(0);
+  const alone = third(1);
+  ok('one normal punch comes before the uppercut too', up.punches === 1 && up.s > .5 && up.left > 2, up.s.toFixed(2), 's,', up.left.toFixed(2), 's left to use it');
+  ok('and with nobody to hit it is ready after the same time', alone.punches === 0 && Math.abs(alone.s - up.s) < .2, alone.s.toFixed(2));
   ok('with nobody to hit the hook is ready after the same time', away.punches === 0 && Math.abs(away.s - slow.s) < .2, away.s.toFixed(2));
 }
-{const w=M.World(MAPS.city),b=w.addBot(0,'clobber',{level:9,x:-300,y:Y}),d=w.hack.dummy(-100,Y,'smokey');w.nextWave=1e9;d.post={x:-100,y:Y};d.max=d.hp=9e6;b.max=b.hp=9e6;b.god=true;for(let i=0;i<20;i++)w.tick();const L=[];for(let i=0;i<60*20;i++){w.tick();for(const e of w.events)if(e.u===b){if(e.k==='swing')L.push('A');if(e.k==='show'&&e.s==='qbuff')L.push('Q');if(e.k==='show'&&e.s==='qtell')L.push('U')}}const s=L.join('');ok('a bot weaves normal punches into its Q',/AQAA+QAU/.test(s),s)}
+{const w=M.World(MAPS.city),b=w.addBot(0,'clobber',{level:9,x:-300,y:Y}),d=w.hack.dummy(-100,Y,'smokey');w.nextWave=1e9;d.post={x:-100,y:Y};d.max=d.hp=9e6;b.max=b.hp=9e6;b.god=true;for(let i=0;i<20;i++)w.tick();const L=[];for(let i=0;i<60*20;i++){w.tick();for(const e of w.events)if(e.u===b){if(e.k==='swing')L.push('A');if(e.k==='show'&&e.s==='qbuff')L.push('Q');if(e.k==='show'&&e.s==='qtell')L.push('U')}}const s=L.join('');ok('a bot weaves normal punches into its Q',/AQAA+QAA+U/.test(s),s)}
 
 {
   const w = M.World(MAPS.city);

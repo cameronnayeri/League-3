@@ -199,6 +199,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's uppercut waits after the hook the same way: a normal attack fits in first, or the time it takes. About 2.9 s are left to use it. The slider is now called Q next use is ready after a powered punch and sets both waits
 - 2026-12-23: The music gets muffled too while you stand in the smoke of a vent, together with all other sounds
 - 2026-12-23: The game has background music: 8 chill looping tracks, with a player above the list of looks left of the map (pause, next, pick a track, volume, repeat). It starts with your first click, only you hear it, and the volume is also in Settings
 - 2026-12-23: Clobber's R only works on a champion lifted by his uppercut, or stunned by his E slamming them into a wall (open for as long as the stun lasts). An E that only pushes them no longer opens it. And his second Q waits after the jab until a normal attack fits in: ready when that attack lands, or after the time it takes, shorter with more attack speed. Slider: Q hook is ready after the jab. `u.slam` in the engine says who threw somebody into a wall
