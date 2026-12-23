@@ -179,11 +179,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-<<<<<<< HEAD
 - 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
-=======
 - 2026-12-23: The sounds for going into and out of a vent or brush are Cameron's own mixes now: a low, very quiet foomp with air closing in or opening up
->>>>>>> origin/Cameron
 - 2026-12-23: Looks again, done properly. Cartoon and Neon night stay, the other four are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
 - 2026-12-23: Smokey's cigarette smoke is one wispy ribbon now: it bends, turns over, curls up at the top and trails behind him when he moves. The cigarette he throws leaves one too. Sliders: Effects, Cigarette smoke
 - 2026-12-23: Walking into the smoke of a vent or brush now makes a soft whoosh that gets duller, and coming out one that gets clearer. Never heard for an enemy you cannot see. First pick by Claude, Cameron chooses on the vent sound board
