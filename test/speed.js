@@ -31,6 +31,7 @@ ok('a part left open is counted and does no harm', Perf.lost === 1 && Perf.pictu
     const page = await (await fetch(url + '/')).text();
     const files = [...page.matchAll(/(?:src|href)="(\/?[\w/.-]+\?v=\w+)"/g)].map(m => new URL(m[1], url + '/').href);
     ok('the page asks for its files by version', files.length > 20, files.length);
+    ok('the loading screen comes before every other script', /id="load"[^]*?<script src="\/load\.js\?v=\w+"><\/script>[^]*?<script[^>]*src="\/perf\.js/.test(page) && page.indexOf('load.js?v=') < page.indexOf('type="module"'));
     const got = await Promise.all([...new Set(files)].map(async f => { const r = await fetch(f); await r.arrayBuffer(); return r.ok && /immutable/.test(r.headers.get('cache-control')); }));
     ok('all of them are there, and are kept', got.every(Boolean));
     const cache = async f => (await fetch(url + f)).headers.get('cache-control');

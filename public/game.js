@@ -3954,6 +3954,7 @@ function arrive() {
   if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
   const keys = w && me ? here : Moba.ROSTER;
   const m = W3.missing(keys);
+  if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
   const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
   if (now !== left) {
     left = now;
@@ -3968,6 +3969,7 @@ function arrive() {
   W3.R.dry = false;
   Load.step('last', 'Almost there');
   if (shown++ < 2 || (!late && m.surfaces)) return;
+  if (late) console.warn('The loading screen gave up waiting', m);
   PF.mark('First picture');
   came = true;
   touched = performance.now(); // first let them play, then load the rest
