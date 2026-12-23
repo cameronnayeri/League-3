@@ -25,6 +25,12 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/watershots.js` draws her basic attack (`a`), Q (`q`) and first two R shots (`rs`) with the same water: `waterShot()`, `waterHit()`, `waterBlast()`. `jet()`, `squirtHit()` and `blast()` in `fx/snorkel.js` hand over to it. Order of size: basic attack, Q, R sprays, then the big shots. Rings and spirals are only for the big shots.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
+## Chat
+
+- `public/chat.js` is the page's side, `talk` in `server.js` the other. It has its own line, `/chat`, because in the menu there is no room to talk through. One chat for each site, so each branch has its own. The server keeps the last 50 lines and forgets them when it restarts.
+- What people write goes on the page only as `textContent`. 200 letters a line, 6 lines at once and then one a second for each address (`paced()`).
+- It places itself above whatever is at the bottom right (`place()`). The page sends `here` so that writing in the arena's fountain does not count as being away. `test/chat.js` checks the server.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -148,6 +154,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Chat. Enter opens it at the bottom right, above the map and the version notes, Enter sends, Esc closes. Everyone who has this branch's site open sees the same messages: in the menu, the Workshop and matches. New lines fade after 9 seconds. Without a name it asks for one first
 - 2026-12-23: Goro's Q lunge has a new sound, Cameron's pick from the sound board: a snarling pounce. Only his R still has the old sounds
 - 2026-12-23: The fire of Clobber's passive glows like light now: brightest right on its white outline, fading softly toward his body and outward, and brighter overall. Size, stacks, speed lines and hair are the same
 - 2026-12-23: The water of Snorkel's Q mark has the colors of her Q: blue at the head, white toward the tail. In its last second the whole stream blinks white

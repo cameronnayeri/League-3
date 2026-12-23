@@ -1309,7 +1309,7 @@ cv.addEventListener('pointerdown', e => {
       onMini(e.button, mouse.x, mouse.y);
       return;
     }
-    if (t.some(x => x.matches('#shop,#tools,#bar,#dock,#score'))) return;
+    if (t.some(x => x.matches('#shop,#tools,#bar,#dock,#score,#chat.open'))) return;
   } else {
     try {
       cv.setPointerCapture(e.pointerId);
@@ -1398,7 +1398,7 @@ addEventListener(
     if (held()) {
       const q = document
         .elementsFromPoint(mouse.x, mouse.y)
-        .find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop'));
+        .find(x => x.scrollHeight > x.clientHeight + 2 && x.matches('.in,#shop,#chat.open .log'));
       if (q) {
         q.scrollTop += e.deltaY;
         return;
@@ -4221,6 +4221,27 @@ const start = d => {
   requestAnimationFrame(frame);
   setTimeout(() => Snd.bake(), 300);
   document.fonts?.ready.then(() => build());
+  if (window.ONLINE) {
+    Chat.start({
+      name: () => o.name || '',
+      rename(name) {
+        o.name = $('nick').value = name;
+        save();
+        if (!wire) return;
+        wire.hello.name = name;
+        wire.send({ k: 'name', v: name });
+      },
+      playing: () => mode === 'play' && !show,
+      /* keys that were down when the chat opened come up in there, so let go of them here */
+      open() {
+        centering = aim = false;
+        swingIt = null;
+      },
+      used() {
+        if (room && wire) wire.send({ k: 'here' }); // writing in the fountain of the arena is not being away
+      }
+    });
+  }
 };
 
 window.claude?.hot?.snapshot?.(() => ({ o }));
