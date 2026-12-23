@@ -47,16 +47,16 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
     'clobber': lambda n: None if n[0] == 'c' else -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
     'snorkel': lambda n: None if n[0] == 's' else -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
-    'nue': lambda n: -7 if n.startswith('thunder') else -9 if n.startswith(('bite', 'sting', 'roar')) else -12 if n.startswith('skid') else -13 if n.startswith(('coil', 'charge')) else -14 if n.startswith('attack') else -11 if n.startswith('rise') else -10,
+    'nue': lambda n: None if n[0] == 'g' else -7 if n.startswith('thunder') else -9 if n.startswith(('bite', 'sting', 'roar')) else -12 if n.startswith('skid') else -13 if n.startswith(('coil', 'charge')) else -14 if n.startswith('attack') else -11 if n.startswith('rise') else -10,
     'ike': lambda n: -7 if n.startswith('boom') else -9 if n.startswith(('pop', 'stab')) else -14 if n.startswith('atk') else -13 if n.startswith(('mark', 'qon')) else -12 if n.startswith(('charm', 'comb')) else -11 if n.startswith('bail') else -10,
-    # Clobber's that start with a c, and Snorkel's that start with an s, are finished mixes from their sound boards
+    # Clobber's that start with a c, Snorkel's that start with an s and Goro's that start with a g are finished mixes from their sound boards
     'roamer': lambda n: -12 if n in ('rqup', 'rgone') else -10,  # finished mixes from the sound board: quieter only, never pushed
     'ui': lambda n: -18 if n == 'lock' else -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
     'game': lambda n: -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
-GONE = {'snorkel': 'paa1 paa2 pahit pq pw pmope pehit pr1 pr2 pr3c pr3 pr3hit ppump1 ppump2 ppump3'.split(), 'clobber': 'glove1 glove2 glove3 glove4 glove5 glove6 glove7 hook1 hook2 upper1 upper2 whiff1 whiff2 swish1 swish2 swish3 dodge1 dodge2 slam1 slam2 leap1 leap2 warp1 windup'.split()}.get(CHAMP, [])  # not used any more, so they leave the pack
+GONE = {'nue': 'coil bite1 bite2 bite3 bite4 skid roar1 roar2 roar3 sting'.split(), 'snorkel': 'paa1 paa2 pahit pq pw pmope pehit pr1 pr2 pr3c pr3 pr3hit ppump1 ppump2 ppump3'.split(), 'clobber': 'glove1 glove2 glove3 glove4 glove5 glove6 glove7 hook1 hook2 upper1 upper2 whiff1 whiff2 swish1 swish2 swish3 dodge1 dodge2 slam1 slam2 leap1 leap2 warp1 windup'.split()}.get(CHAMP, [])  # not used any more, so they leave the pack
 at, out, p = {}, [], 0
 PACK = os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'); old = {}
 if os.path.exists(PACK):  # what the pack already holds, so sounds without a take here are kept
