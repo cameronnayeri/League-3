@@ -50,6 +50,23 @@ That is the most important rule here. The slash was good because its shape belon
 - It takes 1 to 5 minutes for a champion, so run it in the background.
 - Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
 
+## What Cameron said about the first champions (December 23)
+
+Cameron prefers **style 2**, so it comes first and gets the most care. For every effect:
+
+- **Round is fine, dull is not.** A round shape has to be dynamic, sharp and interesting: a lean, a crisp edge, a bite, one thick side and one thin side, an outline that changes as it moves. Snorkel's old bubble was a plain, even circle that did nothing, and that is what to avoid.
+- **No cartoon bubbles, no drips, no droopy goo.** Water, oil and blood are torn flat shapes with a direction.
+- **No hole at the head of something that flies.** The front is whole and solid. Holes belong in its tail, or everywhere once it falls apart.
+- **Water is round at the front and spiky at the back.** A full, heavy head, and behind it the torn points. Never thin and jagged all over: that is ice or glass.
+- **Holes that eat a shape come in big, medium and small**, never all about the same size. The ones `flame.fill()` makes by itself are quite even, so draw one or two big ones yourself, as holes in `shape()`, and let the small ones come by themselves.
+- **The parts of one ability are one family.** The first, second and third use of the same key share their shape, colors and way of moving, and only grow.
+- **No flat bottom on a flame.** Its foot is round and fades out a little, also on a hand and on the street.
+- **One ability reads as one thing.** If it looks like three separate pieces, join them into one shape.
+- **A hit is not bigger or longer than the blow deserves.** A basic attack or a small Q is small. When in doubt, smaller.
+- **The point of a hit follows the line of what hit them**: along the shot or the punch, never just up or sideways.
+- **Layers.** A mark on the ground in one or two tones looks empty next to the current look. Give it at least as many layers as that has.
+- No frames, boxes or marks around somebody that do not tell the player anything.
+
 ## The sweeping slash, and what made it work
 
 Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, not to take its shape.
