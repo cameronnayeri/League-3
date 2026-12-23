@@ -1,5 +1,5 @@
 {
- "height": 200, "tex": 1024, "lift": 0.84, "colour": 1.05, "speed": 222,
+ "height": 200, "tex": 1024, "lift": 0.84, "colour": 1.05, "speed": 444,
  "shape": { "head": 1.0 },
  "coat": { "size": 0.63, "at": [0.4, 1.5, 19], "sleeve": [16, 0.95, 0.95], "hem": 1.0, "waist": 86, "low": 19, "rows": 3, "pic": 512, "deep": 1.45, "shade": 0.92, "colour": 0.68, "skin": 0.15 },
  "props": {},

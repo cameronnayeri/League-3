@@ -111,7 +111,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Roamer's files
 
-- `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`, the walking speed at which his planted feet do not slide. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
+- `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`: a higher number plays his walk slower. Planted feet do not slide at 222, but that looked twice too fast to Cameron, so it is 444. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
 - `bare: 1` in his block in `public/champs.js` means no abilities yet: nothing to learn, no buttons for them, and pressing Q, W, E or R says so. Take it out when he gets his first one. Standing around is a slowed down piece of his finger snap clip, his sounds are borrowed and his numbers are first guesses.
 - Goo magic, for any champion's basic attack: `look: { goo: {} }` in their block. It gathers round the bone `handtip` while winding up, flies and splats. What it looks like is `public/hex.js`, how it moves is `public/fx/hex.js` (the guide is at the top), the sliders are under Goo magic in Effects. `goo: { body: '#3ddc6a' }` makes it green.
 - His ability effects, ready to be called from a kit, with a guide at the top of each file: `public/fx/cats.js` (Q, `catSwarm`), `quake.js` (W, `quake`, and `quakeEdge(angle)` for the shape it covers), `ticket.js` (E, `ticketThrow`, `ticketLies`, `ticketGo`, `ticketCome`, `ticketGone`) and `chains.js` (R, `chainsOn`, `chainsHold`, `chainsOff`). They are in the effects library under Roamer.
@@ -131,6 +131,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Roamer's walk plays at half the speed. He moves as fast as before
 - 2026-12-22: Roamer wears his long coat, which swings, and carries his suitcase. The effects for his Q (black cats), W (quake), E (train ticket) and R (chains) are in the effects library. His keys do nothing yet
 - 2026-12-22: Ike's plain basic attacks leave no blood on the street any more. Katana attacks leave only small stains (Stain size of a katana attack in Effects under Ike: blood). The blood in the air stays, and backstabs, passive pops and abilities leave the same stains as before
 - 2026-12-22: Roamer is in the game: he walks, and snaps his fingers to throw purple goo magic at range. No abilities yet, and his sounds and numbers are stand ins
