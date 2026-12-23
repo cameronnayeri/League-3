@@ -132,6 +132,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The magic round Roamer's ticket (E) is large again: swirl, ring and streak. Only the paper is small. The ring is purple, for both teams
 - 2026-12-23: Roamer's ticket (E) is less than half as big, in the air and on the street, and so are its swirl and ring. It is plain paper with one red band now. The teleport is the same. The size is a slider: Ticket, in Effects
 - 2026-12-23: Roamer's W is nearly a circle now, only a little farther ahead than behind. The rings barely shiver, the curling smoke is gone and the edge glows softly instead. It covers as much ground as before: 340 units ahead (was 420), but much farther behind him. Slider for the shiver: Ripples: how hard they tremble, under Quake
 - 2026-12-23: Brought in main (rebased onto pull request 11): Omie's clean up of the whole project, Servo's final pass and Beebo's motion. Nothing of this branch changed. Most files are written out now, one step on each line, so old line numbers are gone. `CODE.md` says where to look for what. A copy of the branch from before this has old commit numbers
