@@ -27,11 +27,11 @@ function bend(q, side, much, B, at) { for (const o of order) { const [a, w] = TU
 
 const OPEN = 'vec3 open(float c) { vec3 s = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s)); }';
 const VERT = `attribute vec4 aBone; attribute vec4 aMuch; attribute vec4 iAt; attribute vec4 iTurn; attribute vec4 iMore; attribute vec4 iTint; uniform float uStream, uTime; uniform highp sampler2D uBones;
-varying vec3 vN; varying vec3 vW; flat varying float vSeed, vCalm; varying vec3 vRest; flat varying float vGo; flat varying vec3 vFur; flat varying vec3 vBody; flat varying vec3 vLine; flat varying vec3 vHaze; ${OPEN}
+varying vec3 vN; varying vec3 vW; flat varying float vSeed, vCalm, vTone; varying vec3 vRest; flat varying float vGo; flat varying vec3 vFur; flat varying vec3 vBody; flat varying vec3 vLine; flat varying vec3 vHaze; ${OPEN}
 mat3x4 bone(float b) { int x = int(b + 0.5) * 3; return mat3x4(texelFetch(uBones, ivec2(x, gl_InstanceID), 0), texelFetch(uBones, ivec2(x + 1, gl_InstanceID), 0), texelFetch(uBones, ivec2(x + 2, gl_InstanceID), 0)); }
 vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() { mat3x4 B = bone(aBone.x) * aMuch.x + bone(aBone.y) * aMuch.y + bone(aBone.z) * aMuch.z + bone(aBone.w) * aMuch.w; vec3 p = vec4(position, 1.0) * B, n = vec4(normal, 0.0) * B; vRest = position; vGo = iMore.w; vFur = open(iTint.x); vBody = open(iTint.y); vLine = open(iTint.z); vHaze = open(iTint.w);
-  vSeed = iMore.x;
+  vSeed = iMore.x; vTone = iMore.z;
   /* the back half is pulled out behind it like smoke, and sways slowly. Fast or wide waves here make the tail look nervous */
   float stream = uStream * (1.0 - iMore.y), back = max(0.0, -0.3 - position.x), pull = back * back * (1.6 + vGo * 2.6) * stream; vCalm = iMore.y; p.x -= pull * 0.75; p.z = mix(p.z, 0.12, clamp(back * 0.6 * stream, 0.0, 0.8)); float wave = back * back * stream * (0.05 + 0.2 * vGo); p.y += sin(position.x * 2.2 + uTime * 5.0 + vSeed) * wave; p.z += cos(position.x * 2.0 + uTime * 4.0 + vSeed * 1.7) * wave;
   vec3 nw = normalize(spin(iTurn, n)), w = iAt.xyz + spin(iTurn, p) * iAt.w;
@@ -39,13 +39,16 @@ void main() { mat3x4 B = bone(aBone.x) * aMuch.x + bone(aBone.y) * aMuch.y + bon
   w += nw * iAt.w * (0.02 + 0.05 * vGo + 0.035 * back);
 #endif
   vN = nw; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+#ifdef GHOST
+  if (vTone > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // flat cats have no ghost over them
+#endif
 }`;
 const NOISE = `float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float haze(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 /* premultiplied. The solid front has holes that grow toward the back. The ghost over it is see through and adds up where parts lie over each other */
-const FRAG = `uniform float uIds, uEdge, uSolid, uTime; uniform vec3 uEyes; varying vec3 vRest; varying vec3 vN; varying vec3 vW; flat varying float vGo, vSeed, vCalm; flat varying vec3 vFur; flat varying vec3 vBody; flat varying vec3 vLine; flat varying vec3 vHaze; ${NOISE}
+const FRAG = `uniform float uIds, uEdge, uSolid, uTime; uniform vec3 uEyes; varying vec3 vRest; varying vec3 vN; varying vec3 vW; flat varying float vGo, vSeed, vCalm, vTone; flat varying vec3 vFur; flat varying vec3 vBody; flat varying vec3 vLine; flat varying vec3 vHaze; ${NOISE}
 void main() { vec3 at = vec3(vRest.x * 3.2 + uTime * 5.0, vRest.y * 7.0, vRest.z * 7.0) + vSeed; float rag = haze(at) * 0.62 + haze(at * 2.1 + 7.0) * 0.38;
-  float front = mix(-0.55 - 0.5 * (uSolid - 1.0) - 0.65 * vCalm, 1.25, smoothstep(0.0, 0.8, vGo)), in1 = vRest.x + (rag - 0.5) * 0.7 - front; /* above 0: still solid. The border runs forward as it fades */
+  float front = mix(-0.55 - 0.5 * (uSolid - 1.0) - 0.65 * vCalm - 0.7 * min(vTone, 1.0), 1.25, smoothstep(0.0, 0.8, vGo)), in1 = vRest.x + (rag - 0.5) * 0.7 - front; /* above 0: still solid. The border runs forward as it fades */
   float face = abs(dot(normalize(cameraPosition - vW), normalize(vN))), edge = pow(1.0 - face, 2.4);
 #ifdef GHOST
   if (uIds > 0.5) discard; float s = clamp((0.35 - vRest.x) / 1.7, 0.0, 1.0), live = 1.0 - smoothstep(0.35, 1.0, vGo), tear = smoothstep(0.1 + s * 0.45 + vGo * 0.65, 0.5 + s * 0.4 + vGo * 0.6, rag + 0.14), wisp = smoothstep(0.12, -0.12, in1);
@@ -53,7 +56,9 @@ void main() { vec3 at = vec3(vRest.x * 3.2 + uTime * 5.0, vRest.y * 7.0, vRest.z
   vec3 c = vHaze * edge * 0.7 * uEdge * (1.0 - wisp) + wisp * tear * (mix(vBody, vBody * 0.2, s) * (0.2 + 0.55 * edge) + vLine * pow(rag, 5.0) * (1.0 - s) * 0.8) + (vHaze * 0.55 + vLine * 0.45 * burn) * burn * tear * 0.5;
   float a = wisp * tear * mix(0.62, 0.3, s); gl_FragColor = vec4(c * live, a * live);
 #else
-  if (in1 < 0.0) discard; float eye = vRest.x > 0.5 ? smoothstep(0.105, 0.09, length(vec2(abs(vRest.y) - 0.22, vRest.z - 0.015))) : 0.0; gl_FragColor = vec4(mix(vFur, uEyes, eye), 1.0);
+  if (in1 < 0.0) discard; float eye = vRest.x > 0.5 ? smoothstep(0.105, 0.09, length(vec2(abs(vRest.y) - 0.22, vRest.z - 0.015))) : 0.0; vec3 fur = vFur;
+  if (vTone > 1.5) fur = mix(mix(vFur, vBody, step(0.42, face)), vLine, step(0.8, face)); else if (vTone > 0.5) { float up = dot(normalize(vN), vec3(-0.3, 0.12, 0.945)); fur = mix(mix(vFur, vBody, step(0.6, up)), vLine, step(0.93, up)); }
+  gl_FragColor = vec4(mix(fur, uEyes, eye), 1.0);
 #endif
   #include <colorspace_fragment>
   if (uIds > 0.5) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }`;
@@ -97,19 +102,25 @@ const start = c => { cats.push(Object.assign(c, { t: -(c.wait || 0), seed: ++see
 function where(c, k, out) { if (c.path) { const p = c.path, f = clamp(k, 0, 1) * (p.length - 1), i = Math.min(p.length - 2, Math.floor(f)), t = f - i, a = p[Math.max(0, i - 1)], b = p[i], d = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]; for (let j = 0; j < 3; j++) out[j] = .5 * (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * t * t * t); return out; }
   const s = 1 - (1 - k) ** 1.45, far = c.far * s, off = c.off * smooth(0, .55, s); out[0] = c.x + c.dx * far - c.dy * far * off; out[1] = c.y + c.dy * far + c.dx * far * off;
   const L = c.land, low = c.low; if (k < L) { const t = k / L; out[2] = mix(c.z, low, t * t) + c.up * 4 * t * (1 - t); } else { const t = (k - L) / (1 - L); out[2] = low + c.up * .62 * 4 * t * (1 - t * .86); } return out; }
-function catSwarm({ x, y, z, dx, dy, reach = 650, deg = 11, n: many = 9, time = .55, look }) { const l = Math.hypot(dx, dy) || 1, size = S(look, 'size'), high = S(look, 'high'), gap = S(look, 'gap'), vary = S(look, 'vary'), wide = Math.tan(deg * Math.PI / 180), s0 = ++seeds; dx /= l; dy /= l;
+/* the cats of a swarm, not started yet: for catSwarm, and for whoever draws them another way (catAt) */
+function catPack({ x, y, z, dx, dy, reach = 650, deg = 11, n: many = 9, time = .55, look }) { const l = Math.hypot(dx, dy) || 1, size = S(look, 'size'), high = S(look, 'high'), gap = S(look, 'gap'), vary = S(look, 'vary'), wide = Math.tan(deg * Math.PI / 180), s0 = ++seeds; dx /= l; dy /= l; const pack = [];
   /* one tight clump: they lie over each other from the first moment to the last, the big ones in the middle and in front */
   for (let i = 0; i < many; i++) { const r = j => rnd(i + s0 * 13, j), slot = many > 1 ? (i * 2 / (many - 1) - 1) : 0, order = (i * 5 + s0) % many / many, u = clamp(slot + (r(1) - .5) * .22, -1, 1), a = Math.sign(u) * Math.abs(u) ** 1.12, back = order * .2, big = size * (1 + vary * (r(2) * 2 - 1)) * (1.14 - .3 * Math.abs(a));
-    start({ x, y, z, dx, dy, look, size: big, far: (reach - big * .7) * (1 - back) * Math.cos(Math.atan(a * wide) * .55), off: a * wide * .93, up: (30 + 74 * r(3)) * high, low: big * .5, land: .5 + .14 * r(4), time: time * (.94 + .12 * r(5)), wait: order * gap, way: WAYS[(i + s0) % WAYS.length], spin: (i % 3 === 1 ? 1 : i % 3 === 2 ? .12 : 0) * S(look, 'tumble') * (r(6) < .75 ? 1 : -1), yaw: (r(7) - .5) * .5 - a * .1, roll: (r(8) - .5) * .9, swarm: true }); }
-}
+    pack.push({ x, y, z, dx, dy, look, seed: (s0 * 7 + i) % 211, size: big, far: (reach - big * .7) * (1 - back) * Math.cos(Math.atan(a * wide) * .55), off: a * wide * .93, up: (30 + 74 * r(3)) * high, low: big * .5, land: .5 + .14 * r(4), time: time * (.94 + .12 * r(5)), wait: order * gap, way: WAYS[(i + s0) % WAYS.length], spin: (i % 3 === 1 ? 1 : i % 3 === 2 ? .12 : 0) * S(look, 'tumble') * (r(6) < .75 ? 1 : -1), yaw: (r(7) - .5) * .5 - a * .1, roll: (r(8) - .5) * .9, swarm: true }); }
+  return pack; }
+const catSwarm = o => { for (const c of catPack(o)) start(c); };
+/* where cat c of a pack is t seconds after the throw, ready for catPut, or null before it is out. go: how far it has come apart */
+function catAt(c, t) { t -= c.wait || 0; if (t <= 0) return null; const k = clamp(t / c.time, 0, 1), a = where(c, k, [0, 0, 0]), b = where(c, Math.min(1, k + .02), [0, 0, 0]), v = Math.hypot(b[0] - a[0], b[1] - a[1]), o = clamp(t / Math.min(.2, c.time * .4), 0, 1), melt = S(c.look, 'melt');
+  if (v > .01) { c.a = Math.atan2(b[1] - a[1], b[0] - a[0]); c.p = Math.atan2(b[2] - a[2], v) * .75; }
+  return { x: a[0], y: a[1], z: a[2], a: (c.a || 0) + c.yaw * smooth(0, .4, k), tip: (c.p || 0) - c.spin * TAU * smooth(.04, .82, k), roll: c.roll * Math.sin(Math.PI * Math.min(1, k * 1.2)), pose: pose(c.way, clamp(k * 1.04, 0, 1)).slice(), side: Math.sin(c.seed * 2.3 + k * 4), size: c.size * (o < .7 ? mix(.34, 1.12, smooth(0, .7, o)) : mix(1.12, 1, smooth(.7, 1, o))), go: clamp((t - c.time + melt * .8) / melt, 0, 1), seed: c.seed, ground: c.low, k }; }
 function catThrow({ path, time = .5, size, spin = 1, wait = 0, look }) { if (!path || path.length < 2) return; start({ path, time, look, size: size || S(look, 'size'), spin, wait, way: WAYS[seeds % WAYS.length], yaw: 0, roll: 0, low: 0 }); }
 
-/* one cat, placed by somebody else. a: the way it faces, tip: nose up, roll, pose: like POSES plus the four legs (or the name of a way in WAYS by number and k), side: how far it bends to its left, go: 0 whole to 1 blown away, calm: 0 streams behind like the swarm, 1 walks and keeps its shape, move: [x, y, z] the way it flies, for the smoke behind it, ground: how high it stands when it is down */
+/* one cat, placed by somebody else. tone: 1 or 2 draws it whole, in flat colors with sharp edges and nothing see through, for styles 2 and 5 (restyle.js): 1 lit from above, 2 hot in the middle. a: the way it faces, tip: nose up, roll, pose: like POSES plus the four legs (or the name of a way in WAYS by number and k), side: how far it bends to its left, go: 0 whole to 1 blown away, calm: 0 streams behind like the swarm, 1 walks and keeps its shape, move: [x, y, z] the way it flies, for the smoke behind it, ground: how high it stands when it is down */
 let puts = []; const catPose = (way, k) => pose(WAYS[way], clamp(k, 0, 1));
 function catPut(c) { if (!kit || !kit.ready || puts.length >= 24) return null; const b = new Float32Array(WIDE * 4); bend(c.pose, c.side || 0, S(c.look, 'bend'), b, 0); qa.setFromAxisAngle(Z, c.a); qb.setFromAxisAngle(Y, -(c.tip || 0)); qa.multiply(qb); qb.setFromAxisAngle(X, c.roll || 0); qa.multiply(qb); puts.push({ ...c, b, q: [qa.x, qa.y, qa.z, qa.w] });
   const at = order.find(o => o.name === 'head').i * 12, to = (x, y, z, w) => V3.set(b[at] * x + b[at + 1] * y + b[at + 2] * z + b[at + 3] * w, b[at + 4] * x + b[at + 5] * y + b[at + 6] * z + b[at + 7] * w, b[at + 8] * x + b[at + 9] * y + b[at + 10] * z + b[at + 11] * w).applyQuaternion(qa); to(1, 0, 0, 0); const a = Math.atan2(V3.y, V3.x); to(.84, 0, -.09, 1); return { x: c.x + V3.x * c.size, y: c.y + V3.y * c.size, z: c.z + V3.z * c.size, a }; }
 const V3 = new THREE.Vector3();
-function drawPut(c) { const P = pal(c.look), s = c.size, go = clamp(c.go || 0, 0, 1), calm = c.calm || 0, left = 1 - go; if (n < MOST) { const B = kit.B, i = n++ * PER; B.set([c.x, c.y, c.z, s, ...c.q, (c.seed || 0) * 1.7, calm, 0, go, P.fur, P.body, P.line, P.glow], i); kit.bones.set(c.b, (n - 1) * WIDE * 4); }
+function drawPut(c) { const P = pal(c.look), s = c.size, go = clamp(c.go || 0, 0, 1), calm = c.calm || 0, left = 1 - go; if (n < MOST) { const B = kit.B, i = n++ * PER; B.set([c.x, c.y, c.z, s, ...c.q, (c.seed || 0) * 1.7, calm, c.tone || 0, go, P.fur, P.body, P.line, P.glow], i); kit.bones.set(c.b, (n - 1) * WIDE * 4); }
   card(0, c.x, c.y, c.z, s * 1.75 * S(c.look, 'halo'), S(c.look, 'shine') * left, 0, P.glow); const h = Math.max(0, c.z - (c.ground || 0)); card(1, c.x, c.y, 2, s * .75 / (1 + h / 260), .5 * left / (1 + h / 130), 0, 0x0a0318);
   if (c.move && calm < 1) { const [vx, vy, vz] = c.move, v = Math.hypot(vx, vy) || 1, far = s * 1.9; card(3, c.x - vx / v * far * .62, c.y - vy / v * far * .62, c.z, far, S(c.look, 'trail') * left * (1 - calm), Math.atan2(vy * UP + vz * HIGH, vx), P.body); } }
 
@@ -117,7 +128,7 @@ function draw(c) { const k = clamp(c.t / c.time, 0, 1), melt = S(c.look, 'melt')
   /* squeezed at the mouth, then a pop a little past full size */
   const o = clamp(c.t / Math.min(.2, c.time * .4), 0, 1), grow = o < .7 ? mix(.34, 1.12, smooth(0, .7, o)) : mix(1.12, 1, smooth(.7, 1, o)), s = c.size * grow, q = pose(c.way, clamp(k * 1.04, 0, 1)), wob = Math.sin(c.t * 24 + c.seed) * .12;
   if (n < MOST) { const B = kit.B, i = n++ * PER; qa.setFromAxisAngle(Z, (c.a || 0) + c.yaw * smooth(0, .4, k)); qb.setFromAxisAngle(Y, -(c.p || 0) + c.spin * TAU * smooth(.04, .82, k)); qa.multiply(qb); qb.setFromAxisAngle(X, c.roll * Math.sin(Math.PI * Math.min(1, k * 1.2))); qa.multiply(qb);
-    B[i] = SPOT[0]; B[i + 1] = SPOT[1]; B[i + 2] = SPOT[2]; B[i + 3] = s; B[i + 4] = qa.x; B[i + 5] = qa.y; B[i + 6] = qa.z; B[i + 7] = qa.w; B[i + 8] = c.seed * 1.7; B[i + 11] = go; B[i + 12] = P.fur; B[i + 13] = P.body; B[i + 14] = P.line; B[i + 15] = P.glow; q[0] += wob; q[1] -= wob; bend(q, Math.sin(c.seed * 2.3 + k * 4), S(c.look, 'bend'), kit.bones, (n - 1) * WIDE * 4); }
+    B[i] = SPOT[0]; B[i + 1] = SPOT[1]; B[i + 2] = SPOT[2]; B[i + 3] = s; B[i + 4] = qa.x; B[i + 5] = qa.y; B[i + 6] = qa.z; B[i + 7] = qa.w; B[i + 8] = c.seed * 1.7; B[i + 9] = B[i + 10] = 0; B[i + 11] = go; B[i + 12] = P.fur; B[i + 13] = P.body; B[i + 14] = P.line; B[i + 15] = P.glow; q[0] += wob; q[1] -= wob; bend(q, Math.sin(c.seed * 2.3 + k * 4), S(c.look, 'bend'), kit.bones, (n - 1) * WIDE * 4); }
   const left = (1 - go) * smooth(0, .3, o); card(0, SPOT[0], SPOT[1], SPOT[2], s * 1.75 * S(c.look, 'halo'), S(c.look, 'shine') * left, 0, P.glow); { const px = -vx, py = -(vy * UP + vz * HIGH), l = Math.hypot(px, py) || 1, far = s * 1.9, turn = Math.atan2(-py, -px); card(3, SPOT[0] - vx / (v || 1) * far * .62, SPOT[1] - vy / (v || 1) * far * .62, SPOT[2], far, S(c.look, 'trail') * (1 - go * .8) * smooth(.1, .5, o), turn, P.body); } const h = SPOT[2] - (c.low || 0); card(1, SPOT[0], SPOT[1], 2, s * .62 / (1 + Math.max(0, h) / 260), .42 * left / (1 + Math.max(0, h) / 130), 0, 0x0a0318);
   if (k > c.star && !c.starred && S(c.look, 'sparkle') > 0) { c.starred = true; if (c.seed % 2 === 0 || !c.swarm) stars.push({ x: SPOT[0] - vx * 2, y: SPOT[1] - vy * 2, z: SPOT[2] + s * .8, size: 22 * Math.min(1.8, S(c.look, 'sparkle')), t: 0, life: .3, turn: rnd(c.seed, 3) * .6 - .3, color: P.line }); } }
 
@@ -136,4 +147,4 @@ const catsClear = () => { cats = []; puts = []; stars = []; if (kit) for (const 
 
 env.lib({ name: 'Swarm of black cats', kind: 'Magic', use: "catSwarm({ x, y, z, dx, dy, reach: 650, deg: 11, n: 9, time: .55, look }) from the mouth of the case. deg: to each side. look: { size: 74, body: '#7a2cf0' }", play: p => catSwarm({ x: p.x - p.dx * 110, y: p.y - p.dy * 110, z: 80, dx: p.dx, dy: p.dy }) });
 env.lib({ name: 'One black cat', kind: 'Magic', use: 'catThrow({ path: [[x, y, z], ...], time: .5, size: 70, spin: 1, look })', play: p => { const at = (d, z) => [p.x + p.dx * d, p.y + p.dy * d, z]; catThrow({ path: [at(-100, 80), at(110, 190), at(330, 42)], time: .6 }); } });
-return { catSwarm, catThrow, catPut, catPose, catsStep, catsClear }; };
+return { catPack, catAt, catSwarm, catThrow, catPut, catPose, catsStep, catsClear }; };

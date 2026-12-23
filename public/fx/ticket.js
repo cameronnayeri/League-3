@@ -96,7 +96,7 @@ function ticketGo(o) { bits.push({ x: o.x, y: o.y, look: o.look, t: 0, seed: ++m
 /* ---------- the cat that carries it. Where it is comes from the time alone, so everybody sees it in the same place ---------- */
 const stand = q => 11 + .37 * S(q.look, 'cat') * S(q.look, 'size'), LAND = .14, WALK = new Float32Array(10);
 /* puts the cat down for this picture and gives back its mouth, with the paper's middle just in front of it. t: since the throw, go: how far it has blown away */
-function carry(q, t, c, go) { const { look } = q, size = S(look, 'cat') * S(look, 'size'); if (!(size > 1) || !env.catPut) return null; const low = stand(q), o = { size, look: kitty(look), seed: q.seed, go, ground: low };
+function carry(q, t, c, go) { const { look } = q, size = S(look, 'cat') * S(look, 'size'); if (!(size > 1) || !env.catPut) return null; const low = stand(q), o = { size, look: q.kit || kitty(look), tone: q.tone, seed: q.seed, go, ground: low };
   if (t < q.fly) { const k = t / q.fly, [x, y, z] = pathAt(q, t), b = pathAt(q, t + .01), p = k < .97 ? b : pathAt(q, t - .01), s = k < .97 ? 1 : -1, move = [(p[0] - x) * s, (p[1] - y) * s, (p[2] - z) * s], grow = clamp(k / .5, 0, 1); q.a0 = Math.atan2(q.y - q.from[1], q.x - q.from[0]);
     Object.assign(o, { x, y, z, a: q.a0, move, tip: Math.atan2(move[2], Math.hypot(move[0], move[1])) * .7 * (1 - smooth(.7, 1, k)), pose: env.catPose(0, k), side: 0, calm: .15, size: size * (.4 + .6 * smooth(0, 1, grow) + .1 * Math.sin(grow * Math.PI)) }); }
   else { const a = t - q.fly, w = Math.max(0, a - (q.fly ? LAND : -2)), R = S(look, 'round') * S(look, 'size'), v = S(look, 'pace') / Math.max(10, S(look, 'round')), way = u => { const e = u < .4 ? u * u / .8 : u - .2 /* it starts slowly */, r = R * (1 - (1 - clamp(e / 1.1, 0, 1)) ** 2), g = (q.a0 || 0) + e * v; return [q.x + Math.cos(g) * r, q.y + Math.sin(g) * r]; };
@@ -105,6 +105,9 @@ function carry(q, t, c, go) { const { look } = q, size = S(look, 'cat') * S(look
     const leg = .62 * go1; WALK.set([.9 * crouch, -.9 * crouch, .5 * crouch - .12, 1.5 + .12 * Math.sin(a * 1.7), .5, .12 + .05 * h * go1 - .3 * crouch, s * leg, -s * leg, -s * leg, s * leg]);
     Object.assign(o, { x: p[0], y: p[1], z: low + size * (.035 * Math.abs(h) * go1 - .16 * crouch), a: face, pose: WALK, side: .8 * go1, roll: .05 * h * go1, calm: smooth(0, .3, a) }); }
   const m = env.catPut(o); if (!m) return null; const f = HW * c * .72; q.paper = { x: m.x + Math.cos(m.a) * f, y: m.y + Math.sin(m.a) * f, z: m.z, turn: m.a }; return q.paper; }
+
+/* the same cat for another look of the same ticket (roamer-cel.js, roamer-laser.js). q: { x, y, from, fly, seed, kit: the cat's colors, tone }. Keep one q for each ticket. Gives back where the paper is, or null while the model loads */
+const ticketCat = (q, t, go = 0) => carry(q, t, S(q.look, 'size') * S(q.look, 'card'), go);
 
 /* ---------- one ticket: in the air, lying, and its three endings ---------- */
 const pathAt = (q, t) => { const k = clamp(t / q.fly, 0, 1), f = q.from, arc = S(q.look, 'arc'), low = q.cat ? stand(q) : 14; return [f[0] + (q.x - f[0]) * k, f[1] + (q.y - f[1]) * k, f[2] + (low - f[2]) * k * k + arc * 4 * k * (1 - k) * .8]; };
@@ -166,4 +169,4 @@ env.lib({ name: 'Travel ticket, an enemy\'s', kind: 'Magic', use: 'the same with
 env.lib({ name: 'Travel ticket, waiting, both teams', kind: 'Magic', use: 'ticketLies({ id, x, y, left, of: 8, foe, look }) every picture, on its own: how someone sees it who was not there for the throw', play: p => { const { u } = spots(p), key = 'both' + ++made; let t = 0; const f = dt => { if (t > 5) { f.done = true; ticketGone({ x: u.x - 190, y: u.y - 260 }); return; } for (const d of [0, 1]) ticketLies({ id: key + d, x: u.x - 190 + d * 380, y: u.y - 260, left: 7 - t - d * 2, of: 8, foe: !!d }); t += dt; }; plays.push(f); } });
 env.lib({ name: 'Travel ticket, never used', kind: 'Magic', use: 'ticketGone({ x, y, look }), or let the life of ticketThrow run out', play: p => { const { x, y, from } = spots(p); ticketThrow({ from, x, y, life: 3 }); } });
 env.lib({ name: 'Ghostly suitcase snaps shut', kind: 'Magic', use: 'ticketGo({ x, y, look })', play: p => ticketGo({ x: p.x, y: p.y }) });
-return { ticketThrow, ticketLies, ticketGo, ticketCome, ticketGone, ticketStep, ticketClear }; };
+return { ticketCat, ticketThrow, ticketLies, ticketGo, ticketCome, ticketGone, ticketStep, ticketClear }; };
