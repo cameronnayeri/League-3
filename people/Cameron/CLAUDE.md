@@ -177,6 +177,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The sounds for going into and out of a vent or brush are Cameron's own mixes now: a low, very quiet foomp with air closing in or opening up
 - 2026-12-23: Smokey's cigarette smoke is one wispy ribbon now: it bends, turns over, curls up at the top and trails behind him when he moves. The cigarette he throws leaves one too. Sliders: Effects, Cigarette smoke
 - 2026-12-23: Walking into the smoke of a vent or brush now makes a soft whoosh that gets duller, and coming out one that gets clearer. Never heard for an enemy you cannot see. First pick by Claude, Cameron chooses on the vent sound board
 - 2026-12-23: Whoever stands in a brush or a steam vent is much darker now and a little see-through (Smog in Effects: how much darker, how see-through).
