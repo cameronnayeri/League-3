@@ -172,7 +172,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
-- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. The leading shapes are drawn point by point in `IkeShapes` at the top of `ike-cel.js`, `IkeMoves` moves them and `IkeDraw` draws them, for both styles. `IkeBlood` there is the blood picked in the testing tools (`style.blood`). They share their colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
+- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. The leading shapes are drawn point by point in `IkeShapes` at the top of `ike-cel.js`, `IkeMoves` moves them and `IkeDraw` draws them, for both styles. In style 2 the cuts of E and the smoke of Q are drawings: `ikecut` and `ikesmoke` in `people/Cameron/drawn/ike.js`, baked with `bake.js`. `IkeBlood` there is the blood picked in the testing tools (`style.blood`). They share their colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
 - Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
 - His kit is the `ike` block in `public/champs.js`. Network fields: `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikW` (his backstab marker on a champion: 0 none, under 1 building up, 1 ready; `t.ikW` on the server). `chm` (charmed) stays for the engine's charm tool, which nobody uses now. His R execute line on enemy health bars comes from `exec(u)` in his kit, drawn in `bars()` in game.js; the backstab marker is a stand in drawn in `feet()` in game.js. The bike shape in `SHAPES` and the `ikebike` shot in world.js are left from his old R, unused. Effects are in `public/fx/ike.js`. Pictures are `ike.*` in make.py.
 
@@ -219,6 +219,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Ike in style 2: the katana draw and dash (one cut now), the cut on everybody he passes and the smoke when he turns invisible are drawn one drawing at a time
 - 2026-12-23: The sand spray on the style test page has its own drawings for down and both downward diagonals: the blades come toward the camera instead of standing up. The other directions did not change
 - 2026-12-23: The note about the drawn tests no longer lists them, so it stops coming back in ten copies
 - 2026-12-23: The code that draws fire into smoke is twice as quick, same pictures, and the note about the drawn tests is one paragraph again
