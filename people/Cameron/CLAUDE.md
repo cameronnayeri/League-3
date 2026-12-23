@@ -160,7 +160,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Nue's files
 
 - Style 2 after Cameron's review (December 23), all in `public/fx/goro-cel.js`: `SKY` and `ARM` are the hand drawn bolts (sky and street, one big, one middle, small ones), `TRAIL` the red of Q, `scream()` the uneven W waves. `eaten()` ends any bolt, claw or spurt with the shared circles. Red basic attacks are the sweeping slash. The older shapes in `GoroLines` stay for style 5.
-- Drawn one drawing at a time (December 23): his blue claws, E, R landing and the skid of a missed Q are `goroclaw`, `gorosting`, `gorofall` and `goroskid` in `people/Cameron/drawn/goro.js`, made with the studio's generators in his colors. After a change there run `node people/Cameron/drawn/bake.js` with their names. The claws start with the full drawing, because the game stands still at the moment of a hit.
+- Drawn one drawing at a time (December 23): his blue claws, E, R landing and the skid of a missed Q are `goroclaw`, `gorosting`, `gorofall` and `goroskid` in `people/Cameron/drawn/goro.js`, made with the studio's generators in his colors. After a change there run `node people/Cameron/drawn/bake.js` with their names. The claws start with the full drawing, because the game stands still at the moment of a hit. E is one hand of claws, laid along the throw for each direction. The skid's dust is placed where his slide ends (`slide`): placed where it starts, he runs over it and hides it.
 - Sounds: `public/assets/nue.sfx`, packed by `python3 sfx.py nue` from `people/Cameron/art/nue/sfx/` (kept off GitHub). In `sound.js` they are `nattack`, `ncoil`, `nrush`, `nbite`, `ncharge`, `nrise`, `nthunder`. `NUE` in `game.js` turns his show sounds into these names. Also `nskid`, `nroar` and `nsting` (his E slam, the show sound `slap`). `nswing` is the start of his basic attack (`wind` in `snd`), `nattack` is the hit. `ntail` (E wind up) and `ninhale` (W wind up) are sounds only. Takes that start with a g are finished mixes from his sound board, so `sfx.py` leaves them alone. The ElevenLabs flow is called League 3 - Nue sounds.
 
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
@@ -223,6 +223,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Goro in style 2: R lands with one thick main bolt, E is thrown the right way in all eight directions, the dust of a missed Q is ahead of his paws and bigger (he used to cover it)
 - 2026-12-23: Roamer has one look in style 2 now, Drawn frames (Cameron's pick). The other two and their buttons are gone
 - 2026-12-23: Ike's blood in styles 2 and 5 is the splatter for everyone, the switch in the testing tools is gone
 - 2026-12-23: Roamer's new basic attack points right at the target from every side

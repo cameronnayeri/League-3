@@ -125,7 +125,7 @@ window.GoroLines = D => {
   /* a miss: he brakes on all fours, and his claws throw the street ahead of him (goroskid in people/Cameron/drawn/goro.js) */
   function skid(q, t, k) { const { K } = D, { DEEP, LIT, CORE, DARK, GHOST } = D.C, z = leave(t, .25, .6), p = pop(t, .06), go = 58 * out(t / .4), g = dice(q.seed + 1), side = q.dx < -.1 ? -1 : 1; if (z >= 1) return;
     for (const [y, l, w] of [[-40, 90, 4], [-24, 190, 8], [26, 150, 6], [42, 70, 3.5]]) K.low.strip(2, [q.x, q.y, 5], q.f, line(f => [90 + go * .4 - l * f * p, y + 3 * Math.sin(f * 8 + y)], f => w * leaf(f, .1), 12), GHOST, .7 * (1 - z));
-    if (!q.up) { q.up = 1; env.drawn({ name: 'goroskid', quick: 1, stand: 1, x: q.x + q.dx * 70, y: q.y + q.dy * 70, dx: q.dx, dy: q.dy }); }
+    if (!q.up) { q.up = 1; env.drawn({ name: 'goroskid', quick: 1, stand: 1, size: 1.45, x: q.x + q.dx * (80 + q.slide), y: q.y + q.dy * (80 + 50 * Math.max(0, q.dy) + q.slide), dx: q.dx, dy: q.dy }); }
     for (let i = 0; i < 5; i++) { const a = g(-.6, .6), m = t / g(.3, .55), d = 110 + g(160, 340) * (1 - Math.exp(-6 * t)) * .6, r = [13, 7, 4, 8, 3][i] * (1 - m * m); if (m < 1) K.top.strip(3, spot([q.x, q.y, 14 + 90 * m * (1 - m)], q.b, Math.cos(a) * d, Math.sin(a) * d), turned(CARD, i + t * 9), stone(r), i % 2 ? DEEP : DARK); } }
   function inhale(q, t, k) { const { K } = D, e = k ** 1.4, C = [q.x + q.dx * 40, q.y + q.dy * 40, 74], s = held(t, 20); behind(C, 60 + 60 * e, .7 * e); /* the voice before it is one: shaking lines are sucked into his mouth */
     for (const [d, h, w] of [[0, 20, 10], [45, 14, 7]]) for (let i = 0; i < 3; i++) { const r = mix(165 + d, 34 + d * .3, e), a = i / 3 * TAU + q.seed + e; flat(K.top, C, CARD, G.voice(r, a, a + 1.35, h * (1 - .5 * e), w * (.4 + .6 * k), q.seed + i + s, 13), { heat: .4 }); } }
@@ -141,8 +141,8 @@ window.GoroLines = D => {
   /* the sting: his tail comes down in one heavy stroke. Street breaks exactly in the circle that hurts */
   function sting(q, t) { const { K, C: { DEEP, LIT, CORE, DARK } } = D, R = q.area, C = [q.ix, q.iy - 4, 5], m = R / 122, lean = (Math.abs(q.dx) < .1 ? .12 : q.dx) * .3; G.crater(q, t, R, { rays: 8, stay: 2.6, cool: .7 }); behind([q.ix, q.iy, 40], 230, .95 * (1 - t / .3));
     if (t < .45) { const r = R * (.35 + .66 * out(t / .14)) / .97; K.street.put(4, [q.ix, q.iy, 6], GROUND, r, r, q.seed, .03 + t / .45, { heat: 1.3 }); }
-    /* a crown of claws tears out of the street and leans away from him, and is eaten down to threads: gorosting in people/Cameron/drawn/goro.js */
-    if (!q.up) { q.up = 1; env.drawn({ name: 'gorosting', stand: 1, x: q.ix, y: q.iy, dx: q.dx, dy: q.dy }); }
+    /* a hand of claws is torn out of the street the way the tail came, and is eaten down to threads: gorosting in people/Cameron/drawn/goro.js */
+    if (!q.up) { q.up = 1; env.drawn({ name: 'gorosting', stand: 1, size: .9, x: q.ix, y: q.iy, dx: q.dx, dy: q.dy }); }
     const g = dice(q.seed + 6); for (const [l, w, v] of [[64, 11, 300], [34, 7, 420], [22, 5, 260], [15, 4, 480], [40, 6, 200]]) { const a = Math.PI / 2 - lean * 2 + g(-.9, .9), k = t / g(.3, .5), d = 60 + v * (1 - Math.exp(-6 * t)) * .6; if (k < 1) K.top.strip(3, C, CARD, kite(Math.cos(a) * d, Math.sin(a) * d, a, l * (1 - k * .5), w * (1 - k * k), .65), w > 6 ? LIT : DEEP); }
     rocks(q, t * 1.3, 4, (P, b, s) => { K.top.strip(3, P, b, stone(s * .8), DARK); }); light(q.ix, q.iy, 60, R * 2.6, 2 * (1 - t / .4)); }
   function charge(q, t, k) { const { K } = D, s = held(t, 13), C = [q.x, q.y, 6], e = out(k, 1.7); behind([q.x, q.y, 60], 100 + 120 * k, .3 + .6 * k); /* the street gives him its lightning: roots that grow in from all sides and run together under him */
@@ -162,8 +162,8 @@ window.GoroLines = D => {
     if (t > .02 && t < .74) { const n = 7, s = held(t, 9) >> 1, e = out(t / .2, 4), W = i => { const a = (i + .3 * dice(q.seed + i % n)(-1, 1)) / n * TAU; return G.on(C, q.ix + Math.cos(a) * R * .95 * e, q.iy + Math.sin(a) * R * .95 * e, 6); }; for (let i = 0; i < n; i++) { const y = leave(t, .26 + .03 * (i * 3 % 5), .74), A = W(i), B = W(i + 1), back = A[1] + B[1] > 0, low = back ? 1 : .45; if (y >= 1) continue; const P = cut(G.hop(A, B, [215, 60, 120, 38, 150, 74, 46][i] * p * low, q.seed + i * 3 + s), y * .5, 1 - y * .5), w = [40, 13, 24, 10, 28, 17, 11][i] * (1 - y) * (.35 + .65 * low); if (P.length < 4) continue; bolt(back ? K.air : K.top, 2, C, CARD, P, w); } }
     if (t < .55) { const r = R * (.25 + .755 * out(t / .2, 4)) / .97; K.flame.put(4, [q.ix, q.iy, 8], GROUND, r, r, q.seed, .02 + t / .57, { heat: 1.35 }); }
     if (t < .5) K.street.put(4, [q.ix, q.iy, 7], turned(GROUND, 2), R * .62 * out((t - .04) / .2) + 1, R * .62 * out((t - .04) / .2) + 1, q.seed + 5, .1 + t / .56, { heat: .9 });
-    /* he is the bolt: it stands there the moment he lands, thick, with a crown of claws at its foot. Gone, then a thin one breaks up on another path: gorofall in people/Cameron/drawn/goro.js */
-    if (!q.up) { q.up = 1; env.drawn({ name: 'gorofall', big: 1, stand: 1, x: q.ix, y: q.iy, dx: 1, dy: 0 }); }
+    /* he is the bolt: one thick one from the sky down to him, there the moment he lands. It keeps its path and is eaten away: gorofall in people/Cameron/drawn/goro.js */
+    if (!q.up) { q.up = 1; env.drawn({ name: 'gorofall', big: 1, stand: 1, size: 1.6, x: q.ix, y: q.iy, dx: 1, dy: 0 }); }
     rocks(q, t * 1.2, 8, (P, b, s) => { s *= 1.2; K.top.strip(5, P, b, stone(s), INK); K.top.strip(6, P, b, stone(s * .58).map(p => [p[0] + s * .22, p[1] + s * .2, p[2], p[3]]), '#27477f'); }); slivers(q, C, CARD, t, 8, 1.5, 1900, 8); light(q.ix, q.iy, 150, R * 3, 3.2 * clamp(1 - t / .45, 0, 1)); }
   /* what stays with him */
   function body(u, x, y, dt, m) { for (const n of ['goroclaw', 'gorosting', 'gorofall', 'goroskid']) env.drawnSoon(n); const air = G.flight(u, x, y, dt, m), T = m.trail, seed = (+u.id || 1) * 3.7, now = env.NOW; if (T.length > 2) { /* up: a ribbon of lightning, jagged, fat at his end. Down: he is the tip of the huge bolt */ D.use('goro storm'); const C = [x, y, (u.z || 0) + 60], { K } = D, s = held(now, 16), P = T.map((p, i) => { const f = i / (T.length - 1), [a, b] = G.on(C, p.x, p.y, p.z), g = dice(seed + s + Math.round(p.x + p.z)), j = i ? 12 : 0; return [a + g(-j, j), b + g(-j, j), (1 - f) ** .8 * (.45 + .55 * Math.abs(Math.sin(f * 7 + s)))]; }); if (air) behind(C, 150, .8); if (!m.fall) { bolt(K.air, 2, C, CARD, P, 20); } else { const n = Math.floor(m.fall / .075); sky(K.air, C, CARD, 0, 10, 760, n + 4, seed, 40); light(x, y, 120, 520, 1.4); } }
@@ -184,7 +184,7 @@ window.GoroLines = D => {
       coil(e, u) { play(at({}, u), Math.max(.1, kit(u).qWind), (q, t, k) => coil(q, t, k), { color: 'goro blood', follow: u }); },
       rush(e, u) { play({ ...at({ dx: e.dx, dy: e.dy }, u), u, L: 0 }, 2.5, rush, { color: 'goro blood', under: true }); },
       bite(e, u) { play({ ...at(e, u), u }, 2.6, bite, { color: 'goro blood' }); },
-      skid(e, u) { play(at({ dx: e.dx, dy: e.dy }, u), .6, skid, { color: 'goro cloud', follow: u, under: true }); },
+      skid(e, u) { /* he still slides a little: the dust belongs where his paws stop, or he covers it. Another player's dash does not say how far */ const slide = u.dash ? u.dash.left ?? 150 : 0; play({ ...at({ dx: e.dx, dy: e.dy }, u), slide }, .6, skid, { color: 'goro cloud', follow: u, under: true }); },
       inhale(e, u) { play(at({}, u), Math.max(.08, kit(u).wWind), inhale, { color: 'goro roar', follow: u }); },
       roar(e, u) { G.fury.set(u.id, { t: 0, of: kit(u).wTime }); play({ ...at({}, u), area: e.r, turn: Math.atan2(u.fy, u.fx) - 1.3 }, .56, roar, { color: 'goro roar', under: true }); },
       slap(e, u) { play({ x: u.x, y: u.y, dx: e.x - u.x, dy: e.y - u.y, reach: Math.hypot(e.x - u.x, e.y - u.y), area: e.r }, 2.6, sting, { color: 'goro storm', under: true }); },

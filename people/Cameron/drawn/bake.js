@@ -29,7 +29,7 @@ const FX = {
   clobhit: { small: 6, big: 7, far: 0, use: ['kit', 'studio/shot', 'crater', 'clobber'] },
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
-  goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 15, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
+  goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 13, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 9, big: 17, far: 300, in: ['angle', 'ike'] }, ikesmoke: { small: 17, far: 0, in: ['angle', 'dust', 'ike'], ways: [2] },
   ignite: { small: 17, far: 0, gen: 1, in: ['fire', 'beam', 'spells'] }, port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['fire', 'beam', 'spells'] }
