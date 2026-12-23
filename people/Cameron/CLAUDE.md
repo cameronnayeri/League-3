@@ -129,6 +129,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Ike's plain basic attacks leave no blood on the street any more. Katana attacks leave only small stains (Stain size of a katana attack in Effects under Ike: blood). The blood in the air stays, and backstabs, passive pops and abilities leave the same stains as before
 - 2026-12-22: Roamer is in the game: he walks, and snaps his fingers to throw purple goo magic at range. No abilities yet, and his sounds and numbers are stand ins
 - 2026-12-22: Six new sounds to pick from for Clobber's R warp: pop, rubber snap, deep boom, fast slice, ring bell, arcade zap. Only in the effects library (Clobber, R, Warp sound 1 to 6), the match keeps the old one until Cameron picks. After that put the winner in `leap` in `sound.js` and take the `try` ones out of `sound.js`, `names.js` and `clobber.sfx`
 - 2026-12-22: The effects library is a page of its own in the Workshop (`/?effects=library`): every effect in the game by name, for each champion by ability and then the shared ones, one press to play it, with a search box, repeat, slow motion and its sliders. The names are in `public/fx/names.js`, how to add one is at the top of `public/fx/library.js`
