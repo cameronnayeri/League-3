@@ -2819,7 +2819,7 @@ window.Show = c => {
   styBox.append(
     el('p', 'mut', `Plain effects, each with the same colors, sizes and timing in every style, so you only judge the style. Keys ${styleNames.map(q => q[2]).join(', ')} switch it, Space plays it again, K turns the Cartoon look on.`),
     el('h3', '', 'Effect'), kindSeg, el('h3', '', 'Style'), styleSeg,
-    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5. The dust slam, the energy shot, the crater hit, the lightning burst, the lightning strike, the fire into smoke, the water splash, the energy orb, the angular slash, the beam and the sand spray are only in style 1.'),
+    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5. The dust slam, the energy shot, the crater hit, the lightning burst, the lightning strike, the fire into smoke, the water splash, the energy orb, the angular slash, the beam, the sand spray and the fire burst are only in style 1.'),
     el('h3', '', 'Cast toward'), seg([...WAYS.map((w, i) => [i, w]), ['all', 'All in turn']], () => sty.way, v => { sty.way = v; playStyle(); }),
     el('h3', '', 'Play'), seg([[true, 'On repeat'], [false, 'Once']], () => sty.loop, v => { sty.loop = v === true || v === 'true'; if (sty.loop) playStyle(); }), kit.btn('Play again', playStyle),
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),
