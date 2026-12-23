@@ -1956,7 +1956,9 @@ function create(cv) {
         me.parent.add(c);
         inst.nodes.push(c);
         inst.tops.push(c);
+        if (inst.balls) inst.balls.push(new THREE.Sphere()); // one for each in tops
         inst.done = 0; // it has no place yet
+        inst.set = false;
       }
       if (me.under) me.under.visible = on;
     }
