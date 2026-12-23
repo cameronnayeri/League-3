@@ -32,7 +32,7 @@ const FX = {
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 15, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 10, big: 16, far: 300, in: 'ike' }, ikesmoke: { small: 17, far: 0, in: ['dust', 'ike'], ways: [2] },
-  ignite: { small: 17, far: 0, gen: 1, in: ['fire', 'beam', 'spells'] }, port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['fire', 'beam', 'spells'] }
+  port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['beam', 'spells'] }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => FX[n].use || fs.existsSync(here([].concat(FX[n].in || n)[0] + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
