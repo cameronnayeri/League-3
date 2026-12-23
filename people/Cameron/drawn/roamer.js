@@ -61,5 +61,9 @@ function rspikes(d) { const L = [], C = []; for (const [i, [x0, y0, x1, y1, w, c
     if (a < 2) { L.push(f0); continue; } const m = Math.min(a - 2, 5), at = t => [mix(x0, x1, t), mix(y0, y1, t)], s = i % 2 ? 1 : -1, big = [0, 1, 1.35, 1.6, 1.75, 1.85][m] * w, [ax, ay] = at(.08), [bx, by] = at(.42), [cx, cy] = at(.68), less = [0, .5, 1.8, 3.4, 5, 6.6][m] * (w / 13);
     (m > 2 ? C : L).push(bitten(f0, [[ax, ay, m ? big * 1.25 : w * .7, 1.3], [bx + s * w * .9, by, big * .95 + (m ? 0 : w * .5), 1.5, 1.4], ...(m > 1 ? [[cx - s * w * .8, cy, big * .55, 1.6, 1.4]] : [])], less, 4 + i * 3)); }
   return [...(C.length ? two(any(C), { cold: 1 }) : []), ...(L.length ? two(any(L), { by: 4, back: 0, front: 0 }) : [])]; }
-Object.assign(globalThis, { rflare, rbolt, rhit, rring, rspikes });
+/* ---------- E: ghost fire, by the fire generator. It takes him away (rgo: narrow and tall, one big tongue, full as he goes) and brings him back (rcome: wide, open in the middle) ---------- */
+const GHOST = { angle: 90, lean: 0, light: HOT, mid: '#8a45ff', dark: '#4a16b8', glowCol: GLOW, smoke: 0, tones: 3 }, FIRE = {}, fired = (k, set, d) => (FIRE[k] ||= Studio.make('fire', { ...GHOST, ...set })).draw(d);
+const rgo = d => fired('go', { seed: 5, tall: 250, lumps: 3, mix: 10, thick: 40, spread: 26, barb: 90, foot: 104, footTall: 10, crest: 4, scraps: 8, n: 13, grow: 3, biteStart: 3, heat: 55 }, d);
+const rcome = d => fired('come', { seed: 12, tall: 235, lumps: 5, mix: 20, thick: 32, spread: 50, barb: 80, foot: 170, footTall: 11, crest: 7, scraps: 12, n: 13, grow: 2, biteStart: 2, heat: 55 }, d);
+Object.assign(globalThis, { rflare, rbolt, rhit, rring, rspikes, rgo, rcome });
 }

@@ -104,7 +104,10 @@ window.RoamerDrawn = D => {
     shot: { auto(q, s) { if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); q.n = -1; } const n = Math.floor(q.t * 25 + 1e-6); if (n === q.n) return; q.n = n; if (n < 2) return; /* the thorn of the flare is its front until here */ const k = clamp(1 - q.went / q.long, 0, 1); pose('rbolt', [q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.dx, q.dy, { big: n % 2, light: { x: q.C[0], y: q.C[1], color: '#7a2bf5', k: [.5] } }); } },
     show: {
       /* W: rring is a circle of 320, moved a little ahead: that is quakeEdge. The cracks are the ones he always had, a mark on the street may stay and fade */
-      roamquake(e) { const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l; D.env.quake({ x: e.x, y: e.y, dx, dy, reach: e.r, look: CRACKS }); pose('rring', [e.x + dx * e.r * .06, e.y + dy * e.r * .06, 6], dx, dy, { lie: 1, size: e.r * .94 / 320, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.6, 1.6, 1.3, 1, .7, .4, .2] } }); pose('rspikes', [e.x, e.y, 8], 1, 0, { stand: 1 }); } }
+      roamquake(e) { const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l; D.env.quake({ x: e.x, y: e.y, dx, dy, reach: e.r, look: CRACKS }); pose('rring', [e.x + dx * e.r * .06, e.y + dy * e.r * .06, 6], dx, dy, { lie: 1, size: e.r * .94 / 320, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.6, 1.6, 1.3, 1, .7, .4, .2] } }); pose('rspikes', [e.x, e.y, 8], 1, 0, { stand: 1 }); },
+      /* E: ghost fire takes him, over him, and brings him back, behind him so he is seen at once. Everything else is still drawn by ticket.js */
+      roamgo(e) { const [x, y] = W.place(e.u); pose('rgo', [x, y, 8], 1, 0, { stand: 1, near: 190, light: { x, y, color: '#7a2bf5', k: [.6, 1, 1.3, 1.2, 1, .7, .4, .2] } }); return false; },
+      roamcome(e) { pose('rcome', [e.x, e.y + 26, 8], 1, 0, { stand: 1, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.2, 1.5, 1.3, 1, .8, .5, .3, .2] } }); return false; } }
   }, CRACKS = { ripples: 0, spikes: 0, light: 0 };
   const FLOW = (t, n = 20) => held(t, n) * .15 % 1;
 
@@ -147,7 +150,7 @@ window.RoamerDrawn = D => {
     else { const h = size * .125, P = [[-size * .46, 0, h * .6, h * .6], [-size * .36, 0, h, h], [size * .36, 0, h, h], [size * .46, 0, h * .6, h * .6]]; B.strip(L + 2, C, b, P, base); B.strip(L + 3, C, b, [[-size * .34, h * .3, 0, 0], [-size * .1, h * .3, h * .42, h * .42], [size * .34, h * .3, 0, 0]], lit); } }
 
   return {
-    get off() { return V() === 2 ? ['hand'] : old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear, step() { if (V() === 2) for (const n of ['rflare', 'rbolt', 'rhit', 'rring', 'rspikes']) D.env.drawnSoon(n); },
+    get off() { return V() === 2 ? ['hand'] : old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear, step() { if (V() === 2) for (const n of ['rflare', 'rbolt', 'rhit', 'rring', 'rspikes', 'rgo', 'rcome']) D.env.drawnSoon(n); },
     body(u, x, y, dt, m) { if (old()) return; const tip = u.wind && D.env.ST.get(u.id); if (!tip || !tip.tips || !tip.tips.hand) return; use('roamer'); const k = clamp(u.wind.t / u.wind.d, 0, 1), C = tip.tips.hand, s = held(D.env.NOW, 20); behind(C, 30 + 50 * k, .8 * k);
       /* the ghost cat grows out of his hand, already looking where it will go */
       const b = D.along(u.fx, u.fy); W.ghost(C, b, .62 * k ** .7 + .001, s / 20, inks(D.K.top), darkIn(D.K.top), k * .7); },

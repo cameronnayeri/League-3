@@ -1,4 +1,4 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire crater ignite port rflare rbolt rhit rring rspikes]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire crater ignite port rflare rbolt rhit rring rspikes rgo rcome]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    use: exactly these files, in this order, for what belongs to one champion. Only small or only big is fine too
@@ -24,11 +24,11 @@ const FX = {
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
-  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8], rring: [12, 0, .75], rspikes: [8] }).map(([k, [small, big = 0, px = 1.2]]) => [k, { small, big, px, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
+  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8], rring: [12, 0, .75], rspikes: [8], rgo: [13, 0, 1], rcome: [13, 0, 1] }).map(([k, [small, big = 0, px = 1.2]]) => [k, { small, big, px, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   clobslam: { big: 26, far: 0, ways: [2], use: ['kit', 'crater', 'clobber'] },
   clobhit: { small: 6, big: 7, far: 0, use: ['kit', 'studio/shot', 'crater', 'clobber'] },
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
-  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
+  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 15, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 9, big: 17, far: 300, in: ['angle', 'ike'] }, ikesmoke: { small: 17, far: 0, in: ['angle', 'dust', 'ike'], ways: [2] },
