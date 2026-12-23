@@ -222,7 +222,9 @@ if rig and T:
   if T.get('bow'): parts += moves.bow(rig, T['bow']['colors'])
   if parts: moves.join(body, parts)
   for n, act in clips.items():
-    if n not in T.get('moves', {}): moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))
+    if n not in T.get('moves', {}):
+      moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))
+      if n in T.get('trim', {}) or n in T.get('stay', {}): moves.cut(rig, act, bpy.context.scene.render.fps, T.get('trim', {}).get(n), T.get('stay', {}).get(n))
   for new, old in T.get('rename', {}).items():  # keep a recorded clip under another name
     if old in clips: clips[new] = clips.pop(old); clips[new].name = new
   for n, mv in T.get('moves', {}).items():
@@ -250,6 +252,7 @@ bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=T
   **({'export_attributes': True, 'export_extras': True, 'export_morph': True, 'export_vertex_color': 'ACTIVE'} if a.look else {}))  # small pixel pictures stay PNG, so every pixel stays crisp
 clips = sorted({t.name for t in (rig.animation_data.nla_tracks if rig and rig.animation_data else [])})
 info = { 'name': a.name, 'file': a.name + '.glb', 'tris': tris(), 'trisBefore': before, 'tex': biggest, 'height': a.height, 'bones': len(rig.data.bones) if rig else 0, 'clips': clips, 'events': T.get('events', {}), 'note': a.note }
+if T.get('speed'): info['speed'] = T['speed']
 if a.look: info.update({ 'of': key, 'title': T.get('title', key), 'look': a.look, 'about': T.get('about', ''), 'faces': (T.get('eyes') or {}).get('faces', {}), 'shapes': list((T.get('eyes') or {}).get('shapes', {})), 'tris': sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons), **note })
 json.dump(info, open(os.path.join(OUT, a.name + '.json'), 'w'), indent=1)  # the server lists every model from these
 print('PREP', json.dumps(info))

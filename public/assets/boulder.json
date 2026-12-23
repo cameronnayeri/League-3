@@ -1,0 +1,27 @@
+{
+ "name": "boulder",
+ "file": "boulder.glb",
+ "tris": 1117,
+ "trisBefore": 1117,
+ "tex": 256,
+ "height": 190,
+ "bones": 25,
+ "clips": [
+  "attack",
+  "bounce",
+  "idle",
+  "run",
+  "stomp",
+  "throw",
+  "ult"
+ ],
+ "events": {
+  "attack": 0.68,
+  "throw": 0.85,
+  "bounce": 0.6,
+  "ult": 1.05,
+  "stomp": 0.6
+ },
+ "note": "Boulder, from Rodin and Mixamo. tools/blender/tune/boulder.json trims the moves",
+ "speed": 253
+}

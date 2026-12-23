@@ -3,6 +3,10 @@ Fixes and hand made moves for one character, read from tools/blender/tune/<name>
 
 shape   legs, boots, head, hands: 1 is unchanged. toes: degrees to turn the feet inward.
 fix     for recorded clips: degrees to turn a bone in every frame. [lean forward, tip to his left, turn to his left]
+trim    for recorded clips: [from, to] in seconds, the part that is kept. events count from the new start
+stay    for recorded clips: how far the hips may travel from where the model stands, so he does not walk off his spot.
+        "line" takes away only the steady travel, for a run that goes round
+speed   how fast the run was recorded, in game units a second
 scarf   cloth strips on his back. They only hang here, gfx.js makes them swing while playing
 bow     a bow of light in the left hand. Hidden unless a move shows it
 moves   hand made clips, as key poses. Between two keys every value slides over, using the later key's "ease"
@@ -33,6 +37,29 @@ def curves(act):
     for s in l.strips:
       for b in s.channelbags:
         for c in b.fcurves: yield c
+
+# ---------- a recorded clip: cut to the part that is wanted, and kept on its spot ----------
+def cut(rig, act, fps, trim=None, stay=None):
+  s, e = [round(x) for x in act.frame_range]
+  a, b = (s + round(trim[0] * fps), min(e, s + round(trim[1] * fps))) if trim else (s, e)
+  vals = {c: [c.evaluate(f) for f in range(a, b + 1)] for c in curves(act)}
+  if stay is not None:
+    hips = [c for c in vals if c.data_path == 'pose.bones["hips"].location']
+    M = rig.matrix_world @ rig.data.bones['hips'].matrix_local; R = M.to_3x3(); Ri = R.inverted()
+    at = [Vector((0, 0, 0)) for _ in range(b - a + 1)]
+    for c in hips:
+      for i, v in enumerate(vals[c]): at[i][c.array_index] = v
+    home = M.translation; w = [home + R @ v for v in at]; n = max(1, len(w) - 1); keep = []
+    for i, p in enumerate(w):
+      d = p - home; flat = Vector((d.x, d.y, 0))
+      gone = (w[-1] - w[0]) * (i / n) if stay == 'line' else flat - flat.normalized() * min(flat.length, stay)
+      keep.append(Ri @ (p - home - Vector((gone.x, gone.y, 0))))
+    for c in hips: vals[c] = [v[c.array_index] for v in keep]
+  for c, v in vals.items():
+    c.keyframe_points.clear()
+    c.keyframe_points.add(len(v))
+    for i, k in enumerate(c.keyframe_points): k.co = (1 + i, v[i]); k.interpolation = 'LINEAR'
+    c.update()
 
 # ---------- shape: moves the points and the joints together ----------
 def shape(rig, body, t):

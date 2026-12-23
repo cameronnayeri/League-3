@@ -181,7 +181,10 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
         Object.assign(B, { dx: g[0], dy: g[1], canSelfBounce: false, hold: K.qAgain, seen: new Set() }); far(B, K);
         gain(u); show(u, 'bounces', { v: 'spark', x: B.x, y: B.y });
       }
-      if (again.length) return;
+      if (again.length) { // a flick of the hand for the bounce. Looks only: it never cuts into another ability's move
+        if (!u.cast) { if (!u.path) { u.fx = a[0]; u.fy = a[1]; } move(u, 'bounce', .12); }
+        return;
+      }
       move(u, 'throw', K.qWait);
       cast(u, a, K.qWait, () => { show(u, 'boulderq', { v: 'none' }); rock(u, a, K); });
     },
@@ -234,7 +237,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
 
     r(u, c) { // a giant rock at the cursor. Big damage and a stun in the inner circle, less and a slow in the outer one
       const K = k(u), p = at(u, c, K.rLen), inner = Math.max(1, K.rIn), outer = Math.max(inner, K.rOut);
-      move(u, 'throw', K.rWait);
+      move(u, 'ult', K.rWait);
       cast(u, aim(u, c), K.rWait, () => {
         show(u, 'lob', { v: 'none' });
         zone(u, 'giantrock', p.x, p.y, outer, K.rAir, { lob: 1, half: inner, end() {

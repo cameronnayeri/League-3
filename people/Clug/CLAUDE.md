@@ -9,7 +9,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new mage. His kit is final (it was Boulder 2). Next is his look: an eccentric old stone gardener with a bald head, white tufts and eyebrows and a mustard yellow coat. Front view picture is done in Midjourney, the model from Rodin is next. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. Next: judge the moves in the Workshop, a menu picture (public/assets/face/boulder.jpg), then sounds and effects. Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Boulder has his model and his own moves: idle, run, a punch (basic attack and E's swing), a cast for Q, a flick for Q again, a stomp for W and an overhead throw for R. Built with npm run prep, tools/blender/tune/boulder.json. New for any recorded move: trim, stay (keeps him on his spot) and speed in the tune file (tools/blender/moves.py)
 - 2026-12-22: Brought in main (up to 10122ec): Omie's clean up of the shared files and Servo's final pass. Boulder plays the same, his lines in the shared files are laid out like the rest now, and his walls are cleared when a new match starts
 - 2026-12-22: Boulder's model came from Rodin, made from a front and side picture (1,137 triangles). people/Clug/boulder/mixamo.py saves it for Mixamo, in people/Clug/art/boulder/ (kept off GitHub). Not in the game yet
 - 2026-12-22: Rebased onto main (afe108f) as one commit, ready to go into main. Both sides of every clash are kept, and the orange circle of Boulder's E still shows. The Beebo test counts eight champions now, and the online test of Boulder picks the City map
