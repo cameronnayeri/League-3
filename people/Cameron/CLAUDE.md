@@ -215,7 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-- 2026-12-23: Eight more weapon and machine themes in the Workshop's library: bullets, rockets, hextech, lasers, chemtech, gears and steam, music, and ink. The first eight follow Cameron's review now: the sword is the sweeping slash in steel (small, medium, big), every theme has big, medium and small shapes, and drawings are swallowed by growing holes (`eaten()` in `themes-arms.js`)
+- 2026-12-23: Eight more weapon and machine themes in the Workshop's library: bullets, rockets, hextech, lasers, chemtech, gears and steam, music, and ink. The first eight follow Cameron's review now: the sword is the sweeping slash in steel (small, medium, big), every theme has big, medium and small shapes, and a finished shape keeps its size and is swallowed from its tail by growing circles (`swallow()` in `themes-arms.js`). Hextech and lasers are flat, style 2
 - 2026-12-23: Magic and sky themes go away the way Cameron described it for Ike: a few big round holes grow until nothing is left. No dark copies behind shapes any more. The magical girl's bow is now streamers that lash out
 - 2026-12-23: PARTICLES.md: all new effects work is style 2, style 5 stays in the switch unchanged
 - 2026-12-23: Effects can end the way Cameron wants: `engulf()` in `public/fx/paints.js` swallows a drawing with growing circles, big, medium and small. `edged()` gives a shape an edge with sharp corners. Ignite, Rush and Cleanse use the first in style 2. The core of every effect stands at the top of PARTICLES.md

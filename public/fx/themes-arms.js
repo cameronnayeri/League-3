@@ -1,6 +1,6 @@
 'use strict';
 /* The library of themes, group "Weapons and machines". How a theme is written: public/fx/themes.js. How it should look: people/Cameron/PARTICLES.md
-   Every theme is a thing you can name, drawn point by point: a hooked cut, an axe head, a windmill star, a barbed spear ... The shapes stand above the theme that uses them */
+   Every theme is a thing you can name, drawn point by point: a sweeping cut, an axe head, a windmill star, a barbed spear ... Everything is style 2: flat colors, one shape in big, medium and small, and swallow() at the end. The shapes stand above the theme that uses them */
 Themes.add('arms', D => {
   const { mix, out, clamp, dice, pop, leave, STAND, CARD, GROUND, TAU, shape, through, turned, spot, behind } = D;
 
@@ -30,15 +30,21 @@ Themes.add('arms', D => {
       put([C[0] + Math.cos(a) * v * t, C[1] + Math.sin(a) * v * t, Math.max(6, z + up * t - drop * t * t)], CARD, S, c, { a: a + spin * t, s: s * (1 - k ** 3) });
     }
   };
-  /* the end of a drawing: round holes open in it and grow until they have swallowed it, while it keeps its size. age: 0 whole, 1 gone. All layers of one thing get the same q, size and place, so they are eaten by the same holes */
-  const NAMES = new Set(), eaten = (C, b, S, color, q, age, where = null, size = S.size) => {
-    if (age <= 0) return put(C, b, S, color, where);
-    if (age >= 1) return;
-    const now = Object.keys(D.PALETTE)[D.NTH], name = 't flat ' + color;
-    if (!NAMES.has(name)) { D.palette(name, { DEEP: color, LIT: color, CORE: color }); NAMES.add(name); }
-    D.use(name);
-    D.K.flame.fill(C, b, S, q.seed, .16 + .84 * age, { where, size });
-    D.use(now);
+  /* the end of a drawing: D.engulf() for pieces that each have a color and a place of their own. pieces: [shape, color, where]. The first is the biggest: all of them are eaten by the same circles, laid out over that one.
+     k: 0 whole, 1 gone. from: the side it starts at, mostly the tail. Nothing shrinks or fades meanwhile */
+  const till = (t, from, to) => clamp((t - from) / (to - from), 0, 1), NAMES = new Set();
+  const swallow = (C, b, pieces, seed, k, from = [-1, 0]) => {
+    if (k >= 1) return;
+    const now = Object.keys(D.PALETTE)[D.NTH], INKS = { [D.C.DEEP]: { heat: -10 }, [D.C.LIT]: { heat: -20 }, [D.C.CORE]: { heat: -30 }, [D.C.GHOST]: { ghost: 1 } };
+    let frame = null;
+    for (const [S, color, where] of pieces) {
+      const pts = D.placed(S, where).map(p => [p[0], p[1]]);
+      if (!frame) { const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), a = Math.min(...X), c = Math.max(...X), d = Math.min(...Y), e = Math.max(...Y); frame = { hot: [(a + c) / 2, (d + e) / 2], size: Math.hypot(c - a, e - d) / 2 }; }
+      const ink = INKS[color], name = 't flat ' + color;
+      if (!ink) { if (!NAMES.has(name)) { D.palette(name, { DEEP: color, LIT: color, CORE: color }); NAMES.add(name); } D.use(name); }
+      D.K.flame.fill(C, b, { ...S, pts }, seed, k, { from, ...frame, ...(ink || { heat: -10 }) });
+      if (!ink) D.use(now);
+    }
   };
   const CHIP = shape([[-12, -8], [-4, 13], [11, 9], [14, -5], [2, -12]]), SPLINT = shape([[-26, -2], [-6, 6], [30, 1], [-2, -5]]), STONE = shape([[-15, -9], [-13, 7], [-2, 13], [12, 8], [16, -6], [4, -13]]);
   const way = q => Math.atan2(q.dy, q.dx);
@@ -67,6 +73,7 @@ Themes.add('arms', D => {
   /* ---------- spear: a barbed spear, whole, with a red tassel torn back by the thrust ---------- */
   D.palette('t spear', { DEEP: '#a3262b', LIT: '#f0653a', CORE: '#fff1d2', GHOST: '#4a1a26' });
   const HEAD = shape([[190, 0], [104, 23], [54, 30, 1], [30, 14], [-4, 46], [6, 12], [-26, 9], [-26, -9], [6, -12], [-4, -46], [30, -14], [54, -30, 1], [104, -23]]), HEADLIT = shape([[190, 0], [104, 23], [54, 30, 1], [30, 14], [24, 0]]), FULLER = shape([[132, 0], [58, 6], [40, 0], [58, -5]]);
+  const SHAFT = shape([[-330, 5], [0, 6], [0, -6], [-330, -5]]), SHAFTLIT = shape([[-330, 5], [0, 6], [0, 1], [-330, 1]]);
   const TASSEL = [[[0, 6], [-34, 40, 1], [-92, 52, 1], [-148, 88], [-100, 34, 1], [-40, 10, 1]], [[0, 4], [-60, 22, 1], [-122, 18, 1], [-206, 34], [-128, 2, 1], [-50, -2, 1]], [[0, -4], [-44, -26, 1], [-90, -32, 1], [-168, -70], [-84, -14, 1], [-40, 0, 1]]].map(P => shape(P));
   const TORN = shape([[0, 0], [-60, 34], [-52, 20], [-150, 44], [-128, 26], [-250, 22], [-190, 8], [-330, 0], [-200, -10], [-236, -22], [-120, -20], [-146, -40], [-50, -18], [-58, -30]]);
 
@@ -191,7 +198,7 @@ Themes.add('arms', D => {
     play(S) {
       S.move('q', .24);
       S.play({ ...S.foe, area: 200 }, 2, (q, t) => {
-        const m = q.dx < -.02 ? -1 : 1, hit = .24, f = t - hit, a1 = 1.36, a = f < 0 ? mix(3.3, 3.6, out(t / .14)) + (a1 - 3.6) * clamp((t - .13) / .11, 0, 1) ** 2 : a1 - .07 * Math.exp(-f * 9) * Math.sin(f * 46), gone = leave(f, .62, .95);
+        const m = q.dx < -.02 ? -1 : 1, hit = .24, f = t - hit, a1 = 1.36, a = f < 0 ? mix(3.3, 3.6, out(t / .14)) + (a1 - 3.6) * clamp((t - .13) / .11, 0, 1) ** 2 : a1 - .07 * Math.exp(-f * 9) * Math.sin(f * 46), gone = till(f, .6, 1);
         /* it turns round the end of its haft, where the hands would be. Up and down the screen it is seen from behind, so it is narrower */
         const L = 250, px = 34 + 46 * q.dy * q.dy - Math.sin(a1) * L, py = 132 + Math.cos(a1) * L, x = px + Math.sin(a) * L, y = py - Math.cos(a) * L, w = { x: x * m, y, a: a * m, sx: m }, C = [q.x, q.y, 6], b = { ...STAND, u: [1 - .36 * q.dy * q.dy, 0, 0] }, left = clamp((2 - t) / .7, 0, 1);
         if (f > -.02) {
@@ -214,10 +221,9 @@ Themes.add('arms', D => {
           const back = f < 0 ? clamp((t - .13) / .11, 0, 1) : f < .34 ? 1 : 0;
           if (back > .02) {
             const g = f < 0 ? a : a1, reach = 1.5 * back, arcs = s => { const b = g + reach * (1 - s); return [(px + Math.sin(b) * L) * m, py - Math.cos(b) * L]; }, up = s => 112 * s ** .7 * (1 - .4 * steps(s, 5, 3)), lo = s => 70 * s ** 1.4;
-            const eat = leave(f, .02, .34); eaten(C, b, m > 0 ? band(arcs, up, lo) : band(arcs, lo, up), D.C.DEEP, q, eat, null, 330);
-            eaten(C, b, m > 0 ? band(arcs, s => up(s) * .96, s => lo(s) * .1, .3) : band(arcs, s => lo(s) * .1, s => up(s) * .96, .3), D.C.LIT, q, eat, null, 330);
+            swallow(C, b, m > 0 ? [[band(arcs, up, lo), D.C.DEEP], [band(arcs, s => up(s) * .96, s => lo(s) * .1, .3), D.C.LIT]] : [[band(arcs, lo, up), D.C.DEEP], [band(arcs, s => lo(s) * .1, s => up(s) * .96, .3), D.C.LIT]], q.seed, till(f, .05, .36), [-m, 1]);
           }
-          for (const [P, c] of [[HAFT, '#5b3a30'], [SPIKE, D.C.GHOST], [AXE, '#53566b'], [CHEEK, '#868ca3'], [BIT, f > -.03 && f < .35 ? D.C.CORE : '#dfe3ea']]) eaten(C, b, P, c, q, gone, w, 230);
+          swallow(C, b, [[AXE, '#53566b', w], [HAFT, '#5b3a30', w], [SPIKE, D.C.GHOST, w], [CHEEK, '#868ca3', w], [BIT, f > -.03 && f < .35 ? D.C.CORE : '#dfe3ea', w]], q.seed, gone, [-m, 0]);
         }
         if (f > 0) thrown([q.x, q.y, 20], f, 12, q.seed, (g, i) => ({ a: way(q) + g(-1.1, 1.1), v: g(120, 420), up: g(260, 560), life: g(.5, .9), s: g(.7, 1.6), S: i % 3 ? STONE : SPLINT, c: ['#8c8078', D.C.GHOST, D.C.LIT][i % 3] }));
       }, { color: 't axe' });
@@ -262,17 +268,15 @@ Themes.add('arms', D => {
     play(S) {
       S.move('q', .3);
       const stab = (wait, far, size, side, main) => S.play(S.me, main ? 1 : .3, (q, t) => {
-        const f = t - (main ? .1 : 0), k = f < 0 ? -.1 * out(t / .1) : pop(f, .035), z = leave(f, main ? .3 : .06, main ? .72 : .26), L = q.far * far, x = L * k + (main ? 26 * out(f / .7) : 24 * out(f / .2)), W = { x, y: side, s: size };
+        const f = t - (main ? .1 : 0), k = f < 0 ? -.1 * out(t / .1) : pop(f, .035), z = till(f, main ? .32 : .05, main ? .76 : .3), L = q.far * far, x = L * k + (main ? 26 * out(f / .7) : 24 * out(f / .2)), W = { x, y: side, s: size };
         const tail = clamp(f / .05, 0, 1);
         if (main && f > 0 && f < .5) behind(spot(q.C, q.w, x + 60, 0), 130, .5 * (1 - f / .5));
         const E = o => ({ ...W, ...o });
-        if (f > 0) { eaten(q.C, q.w, TORN, D.C.GHOST, q, z * 1.5, E({ sx: tail * 1.1 }), 260); eaten(q.C, q.w, TORN, main ? '#e8d3bd' : D.C.LIT, q, z * 1.5, E({ sx: .85 * tail, sy: main ? .5 : .7 }), 260); }
-        if (z >= 1) return;
-        if (!main) { if (f > 0) { eaten(q.C, q.w, HEAD, D.C.LIT, q, z, W, 200); eaten(q.C, q.w, HEADLIT, D.C.CORE, q, z, W, 200); } return; }
-        const S0 = shape([[-330, 5], [0, 6], [0, -6], [-330, -5]]), S1 = shape([[-330, 5], [0, 6], [0, 1], [-330, 1]]);
-        eaten(q.C, q.w, S0, '#6b4a3a', q, z * 1.2, W, 260); eaten(q.C, q.w, S1, '#b88a5a', q, z * 1.2, W, 260);
-        for (const [i, T] of TASSEL.entries()) eaten(q.C, q.w, T, i === 1 ? D.C.LIT : D.C.DEEP, q, z * 1.1, E({ x: x - 14, a: Math.sin(t * 16 + i * 2) * .1, sx: clamp(f / .06, .15, 1) }), 180);
-        eaten(q.C, q.w, HEAD, '#7e8597', q, z, W, 200); eaten(q.C, q.w, HEADLIT, f > 0 && f < .22 ? D.C.CORE : '#eef0f2', q, z, W, 200); eaten(q.C, q.w, FULLER, '#525a70', q, z, W, 200);
+        const L0 = [];
+        if (f > 0) L0.push([TORN, D.C.GHOST, E({ sx: tail * 1.1 })], [TORN, main ? '#e8d3bd' : D.C.LIT, E({ sx: .85 * tail, sy: main ? .5 : .7 })]);
+        if (main) { L0.push([SHAFT, '#6b4a3a', W], [SHAFTLIT, '#b88a5a', W]); for (const [i, T] of TASSEL.entries()) L0.push([T, i === 1 ? D.C.LIT : D.C.DEEP, E({ x: x - 14, a: Math.sin(t * 16 + i * 2) * .1, sx: clamp(f / .06, .15, 1), s: [1, 1.15, .72][i] })]); L0.push([HEAD, '#7e8597', W], [HEADLIT, f > 0 && f < .22 ? D.C.CORE : '#eef0f2', W], [FULLER, '#525a70', W]); }
+        else if (f > 0) L0.push([HEAD, D.C.LIT, W], [HEADLIT, D.C.CORE, W]);
+        if (L0.length) swallow(q.C, q.w, L0, q.seed, z);
       }, { color: 't spear', wait });
       stab(0, .72, .62, 34, false);
       stab(.12, .8, .66, -30, false);
@@ -315,11 +319,10 @@ Themes.add('arms', D => {
     lasts: 1.1,
     pic: .37,
     play(S) {
-      const punch = (wait, side, size, big) => S.play({ ...S.me, z: 88 }, big ? .85 : .26, (q, t) => {
-        const f = t - (big ? .1 : 0), z = leave(f, big ? .2 : .07, big ? .44 : .24), x = f < 0 ? 40 - 50 * out(t / .1) : mix(-10, q.far - 92, pop(f, .026)) + (big ? 22 * out(f / .4) : 0), squash = f > 0 ? .3 * Math.exp(-f * 26) : 0, W = { x, y: side * (1 - out(f / .1) * .6), s: size * 1.15 * (f < 0 ? .5 + .3 * t / .1 : 1), sx: 1 - squash, sy: 1 + squash * .7 };
+      const punch = (wait, side, size, big) => S.play({ ...S.me, z: 88 }, big ? .85 : .28, (q, t) => {
+        const f = t - (big ? .1 : 0), z = till(f, big ? .16 : .05, big ? .46 : .26), x = f < 0 ? 40 - 50 * out(t / .1) : mix(-10, q.far - 92, pop(f, .026)) + (big ? 22 * out(f / .4) : 0), squash = f > 0 ? .3 * Math.exp(-f * 26) : 0, W = { x, y: side * (1 - out(f / .1) * .6), s: size * 1.15 * (f < 0 ? .5 + .3 * t / .1 : 1), sx: 1 - squash, sy: 1 + squash * .7 };
         if (z >= 1) return;
-        if (f > 0) { const T = { ...W, sx: clamp(f / .04, 0, 1) }; eaten(q.C, q.b, WAKE, D.C.DEEP, q, leave(f, .04, big ? .34 : .2), T, 200);  }
-        for (const [P, c] of [[FIST, D.C.LIT], [UNDER, D.C.DEEP], ...FOLDS.map(F => [F, D.C.GHOST]), [THUMB, D.C.DEEP], [THUMBLIT, D.C.LIT], [BACK, D.C.CORE]]) eaten(q.C, q.b, P, c, q, z, W, 250);
+        swallow(q.C, q.b, [...(f > 0 ? [[WAKE, D.C.DEEP, { ...W, sx: clamp(f / .04, 0, 1) }]] : []), [FIST, D.C.LIT, W], [UNDER, D.C.DEEP, W], ...FOLDS.map(F => [F, D.C.GHOST, W]), [THUMB, D.C.DEEP, W], [THUMBLIT, D.C.LIT, W], [BACK, D.C.CORE, W]], q.seed, z);
       }, { color: 't fists', wait });
       S.move('q', .06);
       punch(0, 34, .52, false);
@@ -327,9 +330,9 @@ Themes.add('arms', D => {
       punch(.2, 0, 1, true);
       S.at(.33, () => S.shove(90, .3));
       S.play({ ...S.foe, z: 88 }, .6, (q, t) => {
-        const S0 = shape(through(SMASH, [0, .06, .3, .6], t)), z = leave(t, .1, .42), W = { x: 30 };
+        const S0 = shape(through(SMASH, [0, .06, .3, .6], t)), z = till(t, .1, .46), W = { x: 30 };
         behind(q.C, 170, .5 * (1 - clamp(t / .3, 0, 1)));
-        eaten(q.C, q.w, S0, D.C.LIT, q, z, W, 260); eaten(q.C, q.w, S0, D.C.CORE, q, z * 1.35, { ...W, x: 32, sx: .8, sy: .6, a: -.03 }, 260);
+        swallow(q.C, q.w, [[S0, D.C.LIT, W], [S0, D.C.CORE, { ...W, x: 32, sx: .8, sy: .6, a: -.03 }]], q.seed, z);
         const g = dice(q.seed);
         for (let i = 0; i < 9; i++) { const a = g(-.8, .8), k = t / g(.25, .55), go = g(260, 620) * (1 - Math.exp(-5 * t)) / 2.4; if (k < 1) put(q.C, q.w, SPLINT, [D.C.CORE, D.C.LIT, D.C.DEEP][i % 3], { x: 70 + Math.cos(a) * go * 2, y: Math.sin(a) * go * 2, a, s: g(.7, 1.4) * (1 - k * k) }); }
       }, { color: 't fists', wait: .33 });
@@ -418,11 +421,11 @@ Themes.add('arms', D => {
           const x = muzzle + 60 + f * 3600, end = q.far;
           if (x < end + 40) put(q.C, q.b, TRACER, D.C.LIT, { x: Math.min(x, end), y: side, s: size * 1.15, sy: 1.1 }), put(q.C, q.b, TRACER, D.C.CORE, { x: Math.min(x, end) + 4, y: side, s: size, sx: .8, sy: .6 });
           /* the flash: there at once, one breath of stillness, then it thins out along the barrel */
-          const z = leave(f, .035, i === 2 ? .17 : .11), F = FLASHES[i], W = { x: muzzle, y: side, s: size * (.8 + .3 * out(f / .05)), sx: 1 + z * .2 };
-          if (z < 1) { behind(spot(q.C, q.b, muzzle + 50, side), 130 * size, .7 * (1 - z)); eaten(q.C, q.b, F, D.C.DEEP, q, z, W, 170); eaten(q.C, q.b, F, D.C.LIT, q, z, { ...W, x: muzzle + 2, sx: W.sx * .8, sy: .74 }, 170); eaten(q.C, q.b, F, D.C.CORE, q, z * 1.3, { ...W, x: muzzle + 3, sx: W.sx * .56, sy: .44 }, 170); }
+          const z = till(f, .035, i === 2 ? .2 : .12), F = FLASHES[i], W = { x: muzzle, y: side, s: size * (.8 + .3 * out(f / .05)), sx: 1 + z * .2 };
+          if (z < 1) { behind(spot(q.C, q.b, muzzle + 50, side), 130 * size, .7 * (1 - z)); swallow(q.C, q.b, [[F, D.C.DEEP, W], [F, D.C.LIT, { ...W, x: muzzle + 2, sx: W.sx * .8, sy: .74 }], [F, D.C.CORE, { ...W, x: muzzle + 3, sx: W.sx * .56, sy: .44 }]], q.seed, z); }
           /* what it does on the other side */
-          const h = f - (end - muzzle - 60) / 3600, y = leave(h, .05, .26);
-          if (h > 0 && y < 1) { const V = { x: end - 6, y: side, s: size * 1.05, sx: .75 + .4 * out(h / .1) }; eaten(q.C, q.w, PIERCE[i], D.C.DEEP, q, y, V, 130); eaten(q.C, q.w, PIERCE[i], D.C.CORE, q, y * 1.2, { ...V, x: V.x + 4, sx: V.sx * .6, sy: .55 }, 130); }
+          const h = f - (end - muzzle - 60) / 3600, y = till(h, .05, .28);
+          if (h > 0 && y < 1) { const V = { x: end - 6, y: side, s: size * 1.05, sx: .75 + .4 * out(h / .1) }; swallow(q.C, q.w, [[PIERCE[i], D.C.DEEP, V], [PIERCE[i], D.C.CORE, { ...V, x: V.x + 4, sx: V.sx * .6, sy: .55 }]], q.seed + i, y); }
           /* the case: out to the side, one hop, and it lies still */
           const u = f - .02, P = spot(q.M, q.f, 40, 10), out1 = [P[0] - q.dx * 60 * Math.min(u, .7) + g(60, 120) * (i - .8) * Math.min(u, .7), P[1] - 90 * Math.min(u, .7) - q.dy * 40 * Math.min(u, .7)], hop = u < .42 ? 78 + 330 * u - 1230 * u * u : u < .7 ? 140 * (u - .42) - 500 * (u - .42) ** 2 : 0;
           if (u > 0) { const C = [...out1, Math.max(6, hop)], W2 = { a: g(0, 6) + 17 * Math.min(u, .7), s: 1.15 }, al = clamp((1.25 - t) / .25, 0, 1); put(C, CARD, CASE, '#a8671f', W2, al); put(C, CARD, CASE, '#f3c25e', { ...W2, sy: .45 }, al); }
@@ -458,9 +461,8 @@ Themes.add('arms', D => {
         D.light(q.x, q.y, 90, 420, 2.4 * clamp(1 - t / .4, 0, 1));
         /* dark smoke in the same drawing, eaten later than the fire in front of it */
         /* the fire is swallowed first, by the holes that open where it is hottest, and the dark smoke behind it after that */
-        eaten(C, STAND, S0, D.C.GHOST, { seed: q.seed + 7 }, Math.max(.001, leave(t, .42, 1.15)), { ...W, x: -10 * m, y: 6 + 46 * t * t }, 300);
-        const z = Math.max(.001, leave(t, .16, .62));
-        eaten(C, STAND, S0, D.C.DEEP, q, z, W, 300); eaten(C, STAND, CAP, D.C.LIT, q, z * 1.2, { ...W, x: -9 * m, y: 7 }, 300); eaten(C, STAND, FOLD, D.C.LIT, q, z * .9, { ...W, s: W.s * out(t / .07) }, 300); eaten(C, STAND, FOLDHOT, D.C.CORE, q, z * 1.25, { ...W, s: W.s * out(t / .05) }, 300);
+        swallow(C, STAND, [[S0, D.C.GHOST, { ...W, y: 40 * t * t, s: 1.03 * W.s }]], q.seed + 7, till(t, .45, 1.25), [.3 * m, -1]);
+        swallow(C, STAND, [[S0, D.C.DEEP, W], [CAP, D.C.LIT, W], [FOLD, D.C.LIT, { ...W, s: W.s * out(t / .07) }], [FOLDHOT, D.C.CORE, { ...W, s: W.s * out(t / .05) }]], q.seed, till(t, .16, .7), [-.6 * m, 1]);
         thrown([q.x, q.y, 50], t, 14, q.seed, (g, i) => ({ a: g(0, TAU), v: g(160, 520), up: g(160, 620), life: g(.4, .85), s: g(.7, 1.6), S: i % 3 ? STONE : SPLINT, c: [D.C.LIT, D.C.GHOST, D.C.DEEP][i % 3] }));
       }, { color: 't rockets', under: true, wait: land });
     }
@@ -468,21 +470,21 @@ Themes.add('arms', D => {
     key: 'hextech',
     name: 'Hextech',
     say: 'Brass claws rise out of the street and hold a cut gem, it turns like a lock and lets go down through the middle.',
-    style: 5,
+    style: 2,
     lasts: 2.1,
     pic: .72,
     play(S) {
       S.move('q', .1);
       S.play({ ...S.foe, area: 150 }, 2.1, (q, t) => {
-        const H = D.K.hot, shut = leave(t, 1.45, 1.95), up = pop(t - .08, .06) * (1 - shut), G = [q.x, q.y, 5];
+        const H = D.K.top, shut = leave(t, 1.45, 1.95), up = pop(t - .08, .06) * (1 - shut), G = [q.x, q.y, 5];
         /* it turns a sixth at a time, with a small rebound */
         const step = Math.floor(clamp((t - .2) / .16, 0, 4)), turn = (step + (step < 4 && t > .2 ? pop((t - .2) - step * .16, .03) : 0)) * TAU / 12, fire = t - .95, grow = out(t / .14) * (1 - shut);
         if (grow > .02) {
           floor(G, GROUND, HEXRING, BRASS[0], { s: grow * 1.05, a: turn });
           floor(G, GROUND, HEXRING, BRASS[1], { s: grow, a: turn });
           for (let i = 0; i < 6; i++) floor(G, GROUND, NOTCH, i % 2 ? BRASS[1] : BRASS[2], { s: grow, a: turn + i * TAU / 6 });
-          H.fill(3, G, GROUND, HEXIN, D.C.LIT, 1, { s: grow, a: -turn * 2 });
-          if (fire > 0 && fire < .4) H.fill(2, G, GROUND, shape(six(130)), fire < .07 ? D.C.CORE : D.C.DEEP, 1 - fire / .4, { a: turn });
+          D.K.low.fill(4, G, GROUND, HEXIN, D.C.LIT, 1, { s: grow, a: -turn * 2 });
+          if (fire > 0 && fire < .4) D.K.low.fill(3, G, GROUND, shape(six(130)), fire < .07 ? D.C.CORE : D.C.DEEP, 1 - fire / .4, { a: turn });
         }
         const gem = [q.x, q.y, 222 + 8 * Math.sin(t * 5) - (fire > 0 ? 26 * Math.exp(-fire * 9) : 0)], power = clamp((t - .3) / .6, 0, 1) * (1 - clamp(fire / .35, 0, 1) * .7);
         for (const [x, y, m, s] of [[8, 104, 1, .98], [-118, -20, 1, 1.05], [118, -26, -1, 1.05]]) {
@@ -493,41 +495,37 @@ Themes.add('arms', D => {
           if (power > .1 && Math.floor(t * 18 + x) % 3) { const tip = spot(C, STAND, 36 * m * s, 212 * up * s), g = dice(Math.floor(t * 18) + x), dx = gem[0] - tip[0], dy = (gem[1] - tip[1]) * D.UP[1] + (gem[2] - tip[2]) * D.UP[2]; H.strip(4, tip, CARD, [0, .3, .62, 1].map((k, i) => [dx * k + (i % 3 ? g(-15, 15) : 0), dy * k + (i % 3 ? g(-15, 15) : 0), i === 1 ? 6 : 1.5]), D.C.LIT, 1); }
         }
         if (up > .3) { const W = { s: 1.02 * up * (1 + .12 * power), sx: .55 + .45 * Math.abs(Math.cos(turn * 3)) }; H.round(1, gem, CARD, 120, D.C.DEEP, .5 * power * up, D.GLOW); H.fill(5, gem, CARD, GEM, D.C.LIT, 1, W); H.fill(5, gem, CARD, GEMSIDE, D.C.DEEP, 1, W); H.fill(5, gem, CARD, GEMTOP, D.C.CORE, 1, W); }
-        if (fire > 0 && fire < .3) { const z = leave(fire, .08, .3), W = { sx: 1 - z, sy: .86 }; D.light(q.x, q.y, 80, 380, 2.2 * (1 - z)); H.fill(3, G, STAND, DROP, D.C.DEEP, 1, { ...W, sx: 1.35 * W.sx }); H.fill(3, G, STAND, DROP, D.C.LIT, 1, W); H.fill(4, G, STAND, DROP, D.C.CORE, 1, { ...W, sx: .5 * W.sx }); }
+        if (fire > 0 && fire < .3) { const z = till(fire, .06, .3), W = { sx: 1, sy: .86 }; D.light(q.x, q.y, 80, 380, 2.2 * (1 - z)); swallow(G, STAND, [[DROP, D.C.DEEP, { ...W, sx: 1.35 }], [DROP, D.C.LIT, W], [DROP, D.C.CORE, { ...W, sx: .5 }]], q.seed, z, [0, 1]); }
       }, { color: 't hextech' });
     }
   }, {
     key: 'lasers',
     name: 'Lasers and beams',
     say: 'A shutter closes, then a beam shoots out with the head of a bird in front and a loose ribbon wound round it.',
-    style: 5,
+    style: 2,
     far: 340,
     lasts: 1.6,
     pic: .46,
     play(S) {
       S.move('q', .34);
       S.play({ ...S.me, z: 92 }, 1.6, (q, t) => {
-        const H = D.K.hot, f = t - .34, from = 64, end = q.far + 150;
+        const H = D.K.top, f = t - .34, from = 64, end = q.far + 150;
         /* the shutter: three blades that turn shut in front of the hand */
         if (f < .06) { const k = out(t / .3), P = spot(q.C, q.b, from, 0); for (let i = 0; i < 3; i++) { const W = { a: i * TAU / 3 + k * 2.4, s: mix(2.1, .7, k) * clamp(t / .06, 0, 1) }; H.fill(3, P, CARD, SHUTTER, D.C.DEEP, 1, W); H.fill(4, P, CARD, SHUTTER, D.C.LIT, 1, { ...W, s: W.s * .74 }); } H.round(0, P, CARD, 110 * k, D.C.DEEP, .6 * k, D.GLOW); H.round(5, P, CARD, 13 * k ** 3, D.C.CORE); }
         if (f < 0) return;
-        const x = from + (end - from) * out(f / .13, 2), z = leave(f, .32, .66), body = (1 - z) * (f < .1 ? 1.35 - 3.5 * f : 1 + .1 * Math.sin(t * 70));
+        const x = from + (end - from) * out(f / .13, 2), z = till(f, .3, .74), body = f < .1 ? 1.35 - 3.5 * f : 1 + .1 * Math.sin(t * 70);
         /* the street under it glows for a while */
         const S0 = spot([q.x, q.y, 5], q.f, 0, 0), hot = clamp(1 - (f - .3) / .9, 0, 1), scar = band(s => [mix(from + 20, x, s), 5 * Math.sin(s * 19)], s => 9 * Math.sin(Math.PI * s) ** .3 * (1 - .4 * steps(s, 11, 2)), s => 7 * Math.sin(Math.PI * s) ** .3 * (1 - .5 * steps(s, 7, 4)), 0, 1, 44);
         floor(S0, q.f, scar, '#3a2228', null, clamp((1.6 - t) / .3, 0, 1)); if (hot > 0) floor(S0, q.f, scar, D.C.LIT, { sy: .5 * hot });
         if (z >= 1) return;
         const mid = s => [mix(from, x - 110, s), 0], torn = (w, n, seed) => s => w * body * (.8 + .5 * steps(s, n, seed));
-        H.beam(0, q.C, q.b, from, x, 70 * body, D.C.DEEP, .6); H.beam(0, q.C, q.b, x, from - 30, 88 * body, D.C.DEEP, .3);
-        /* the ribbon, behind the core and in front of it by turns */
-        const wind = s => [mix(from, x - 150, s), 46 * Math.sin(s * 12 - t * 16) * Math.sin(Math.PI * Math.min(1, s * 1.25)) ** .6 * (1 + z)], thick = s => 11 * (1 - z) * Math.abs(Math.cos(s * 12 - t * 16)) + 2;
-        H.fill(1, q.C, q.b, band(wind, thick, thick, 0, 1, 70), D.C.DEEP, .8);
-        H.fill(3, q.C, q.b, band(mid, torn(19, 9, 3), torn(16, 7, 6), 0, 1, 60), D.C.DEEP);
-        H.fill(4, q.C, q.b, band(mid, torn(11, 13, 8), torn(11, 6, 2), 0, 1, 60), D.C.LIT);
-        H.fill(5, q.C, q.b, band(mid, () => 5.5 * body, () => 5.5 * body, 0, 1, 2), D.C.CORE);
-        const jaw = 1 + .07 * Math.sin(t * 44), W = { x: x - 40, s: .92 * (1 - z * .4), sy: jaw * (1 - z) * (f < .12 ? .8 : 1), sx: f < .12 ? 1.25 : 1 };
-        H.fill(5, q.C, q.b, BEAK, D.C.DEEP, 1, W); H.fill(5, q.C, q.b, BEAKLIT, D.C.LIT, 1, W); H.fill(6, q.C, q.b, BEAKHOT, D.C.CORE, 1, W); H.fill(7, q.C, q.b, BROW, D.C.DEEP, 1, W);
+        H.beam(0, q.C, q.b, from, x, 60, D.C.DEEP, .45 * (1 - z)); H.beam(0, q.C, q.b, x, from - 30, 60, D.C.DEEP, .25 * (1 - z));
+        /* a ribbon wound round the core, thick at its bends, and the head. All of it is swallowed from the hand on */
+        const wind = s => [mix(from, x - 150, s), 46 * Math.sin(s * 12 - t * 16) * Math.sin(Math.PI * Math.min(1, s * 1.25)) ** .6], thick = s => (5 + 13 * s) * Math.abs(Math.cos(s * 12 - t * 16)) + 2, one = () => 5.5 * body;
+        const W = { x: x - 40, s: .86, sy: (1 + .07 * Math.sin(t * 44)) * (f < .12 ? .8 : 1), sx: f < .12 ? 1.25 : 1 };
+        swallow(q.C, q.b, [[band(mid, torn(19, 9, 3), torn(16, 7, 6), 0, 1, 60), D.C.DEEP], [band(wind, thick, thick, 0, 1, 70), D.C.DEEP], [band(mid, torn(11, 13, 8), torn(11, 6, 2), 0, 1, 60), D.C.LIT], [band(mid, one, one, 0, 1, 2), D.C.CORE], [BEAK, D.C.DEEP, W], [BEAKLIT, D.C.LIT, W], [BEAKHOT, D.C.CORE, W], [BROW, D.C.DEEP, W]], q.seed, z);
         D.light(q.ex, q.ey, 80, 380, 2 * (1 - z));
-        const g = dice(q.seed); for (let i = 0; i < 12; i++) { const u = f - .12 - i * .03, k = u / .22, a = g(-1, 1); if (k > 0 && k < 1 && z < .8) H.fill(4, q.C, q.w, SPLINT, i % 2 ? D.C.LIT : D.C.CORE, 1, { x: q.far + Math.cos(a) * 420 * u, y: Math.sin(a) * 420 * u, a, s: g(.5, 1.1) * (1 - k) }); }
+        const g = dice(q.seed); for (let i = 0; i < 12; i++) { const u = f - .12 - i * .03, k = u / .22, a = g(-1, 1); if (k > 0 && k < 1 && z < .8) H.fill(4, q.C, q.w, SPLINT, i % 2 ? D.C.LIT : D.C.CORE, 1, { x: q.far + Math.cos(a) * 420 * u, y: Math.sin(a) * 420 * u, a, s: (i % 4 ? g(.4, .7) : 1.5) * (1 - k) }); }
       }, { color: 't lasers' });
       S.at(.42, () => S.shove(60, .35));
     }
@@ -548,10 +546,9 @@ Themes.add('arms', D => {
         /* the gas: out of the spout toward the target. Every breath is another drawing, and it tears off at the spout first */
         for (const [i, [at, size, tilt]] of [[.18, 1.05, .02], [.42, .8, -.13], [.66, .6, .1]].entries()) {
           const u = f - at; if (u < 0 || u > .95) continue;
-          const P = [C[0] + q.dx * 40, C[1] + q.dy * 40, 128], z = leave(u, .22, .9), V = { a: tilt, s: size }, cloud = shape(through(GAS, [0, .09, .9], u));
+          const P = [C[0] + q.dx * 40, C[1] + q.dy * 40, 128], z = till(u, .24, .92), V = { a: tilt, s: size }, cloud = shape(through(GAS, [0, .09, .9], u));
           /* pushed up on one side: the light lies on top, the deep color shows below */
-          eaten(P, q.b, cloud, D.C.DEEP, { seed: q.seed + i }, z, V, 270); eaten(P, q.b, cloud, D.C.LIT, { seed: q.seed + i }, z * 1.1, { ...V, x: 14, y: 17 * size, sx: .9, sy: .76 }, 270);
-          if (u < .5) eaten(P, q.b, cloud, D.C.CORE, { seed: q.seed + i }, z * 2, { ...V, x: 6, y: 14 * size, sx: .56, sy: .36 }, 270);
+          swallow(P, q.b, [[cloud, D.C.DEEP, V], [cloud, D.C.LIT, { ...V, x: 14, y: 17 * size, sx: .9, sy: .76 }], ...(u < .3 ? [[cloud, D.C.CORE, { ...V, x: 6, y: 14 * size, sx: .56, sy: .36 }]] : [])], q.seed + i, z);
         }
         if (end < 1) {
           const full = 1 - .82 * clamp((f - .18) / .9, 0, 1), top = 30 + 108 * full, slosh = 7 * Math.sin(t * 22) * (f > .1 ? 1 : 1.6), side = m > 0 ? 1 : -1;
@@ -582,7 +579,7 @@ Themes.add('arms', D => {
           for (let j = 0; j < G.n; j++) { const b = a + j / G.n * TAU, l = Math.sin(b + .5); if (l > .35) put(C, CARD, shape([[G.r - 9, -G.r * .2], [G.r - 9, G.r * .2], [G.r - 1, G.r * .19], [G.r - 1, -G.r * .19]]), D.C.CORE, { a: b }); }
           const h = Math.min(1, G.r / 62); put(C, CARD, HUB, D.C.GHOST, { ...W, s: h }); put(C, CARD, HUBLIT, D.C.CORE, { ...W, s: h });
         };
-        const puff = (x, y, at, size, tilt) => { const u = t - at; if (u < 0 || u > .95) return; const C = [q.x + x, q.y + y, 12], z = leave(u, .25, .95), W = { a: tilt, s: size }, S0 = shape(through(STEAM, [0, .1, .95], u)), Q = { seed: q.seed + at }; eaten(C, STAND, S0, '#a79e9c', Q, z, W, 230); eaten(C, STAND, S0, '#e6e2dc', Q, z * 1.1, { ...W, x: -8 * size, y: 9 * size, sx: .76, sy: .93 }, 230); };
+        const puff = (x, y, at, size, tilt) => { const u = t - at; if (u < 0 || u > .95) return; const C = [q.x + x, q.y + y, 12], W = { a: tilt, s: size }, S0 = shape(through(STEAM, [0, .1, .95], u)); swallow(C, STAND, [[S0, '#a79e9c', W], [S0, '#e6e2dc', { ...W, x: -8 * size, y: 9 * size, sx: .76, sy: .93 }]], q.seed + at, till(u, .28, .95), [0, -1]); };
         if (down < 1) { wheel(0, -46, 46, 60, turn, 14); }
         puff(72, 20, .4, .9, -.16); puff(-150, 10, .84, .72, .2); puff(132, -20, 1.06, .58, -.34);
         /* the small one turns the other way, with its teeth in the gaps of the big one */
@@ -639,7 +636,7 @@ Themes.add('arms', D => {
         for (const [o, w, a, b, c] of [[.42, .16, .05, .5, D.C.DEEP], [.62, .07, .12, .66, D.C.LIT], [-.3, .05, .3, .7, D.C.DEEP], [-.62, .06, .42, .72, D.C.LIT], [.1, .035, .44, .73, D.C.LIT]]) if (s1 > a + .04) floor(C, q.f, band(s => { const p = stroke(s), p1 = stroke(s + .01), n = Math.atan2(p1[1] - p[1], p1[0] - p[0]); return [p[0] - Math.sin(n) * wide(s) * o, p[1] + Math.cos(n) * wide(s) * o]; }, (s, k) => wide(s) * w * Math.sin(Math.PI * k) ** .6, (s, k) => wide(s) * w * Math.sin(Math.PI * k) ** .6, a, Math.min(s1, b), 26), c, null, fade);
         const g = dice(q.seed); for (let i = 0; i < 7; i++) { const s = g(.1, .95), p = stroke(s), k = pop(f - .3 * s, .03); if (k > 0) floor(C, q.f, BLOT, D.C.GHOST, { x: p[0] + g(-20, 30), y: p[1] + (i % 2 ? 1 : -1) * g(62, 96), a: g(0, TAU), s: g(.25, .62) * k }, fade); }
       }, { color: 't ink' });
-      S.play(S.foe, .75, (q, t) => { const m = q.dx < -.02 ? -1 : 1, z = leave(t, .16, .7), S0 = shape(through(INKED.slice(0, 3), [0, .07, .6], t)), W = { sx: m }, C = [q.x, q.y, 4]; eaten(C, STAND, S0, D.C.GHOST, q, z, W, 240); eaten(C, STAND, S0, D.C.DEEP, q, z, { x: 7 * m, sx: .7 * m, sy: .84 }, 240); eaten(C, STAND, S0, D.C.LIT, q, z * 1.2, { x: 15 * m, sx: .3 * m, sy: .66 }, 240); thrown([q.x, q.y, 60], t, 9, q.seed, (g, i) => ({ a: g(0, TAU), v: g(90, 300), up: g(180, 460), life: g(.4, .7), s: g(.2, .5), S: BLOT, c: i % 3 ? D.C.GHOST : D.C.DEEP })); }, { color: 't ink', under: true, wait: .22 });
+      S.play(S.foe, .75, (q, t) => { const m = q.dx < -.02 ? -1 : 1, z = till(t, .16, .7), S0 = shape(through(INKED.slice(0, 3), [0, .07, .6], t)), W = { sx: m }, C = [q.x, q.y, 4]; swallow(C, STAND, [[S0, D.C.GHOST, W], [S0, D.C.DEEP, { x: 7 * m, sx: .7 * m, sy: .84 }], [S0, D.C.LIT, { x: 15 * m, sx: .3 * m, sy: .66 }]], q.seed, z, true); thrown([q.x, q.y, 60], t, 9, q.seed, (g, i) => ({ a: g(0, TAU), v: g(90, 300), up: g(180, 460), life: g(.4, .7), s: g(.2, .5), S: BLOT, c: i % 3 ? D.C.GHOST : D.C.DEEP })); }, { color: 't ink', under: true, wait: .22 });
       /* the stamp comes down hard beside the end of the stroke */
       S.play({ ...S.me, area: 0 }, 1.65, (q, t) => { const P = spot([q.x, q.y, 5], q.f, q.far + 96, -84), k = clamp(t / .1, 0, 1), fade = clamp((1.65 - t) / .5, 0, 1); if (k < 1) put([P[0], P[1], 200 * (1 - k)], GROUND, STAMP, '#c22a24', { s: 1.9 - .7 * k }); else { floor(P, GROUND, STAMP, '#c22a24', { s: 1.2, a: .05 }, fade); if (t < .22) floor(P, GROUND, STAMP, '#ff8a6b', { s: 1.2, a: .05 }); } }, { color: 't ink', wait: .65 });
     }
