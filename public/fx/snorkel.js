@@ -203,7 +203,7 @@
   });
   fx('Snorkel R sprays: the blast', [['rs.streaks', 'Streaks in the wide first shot', 16, 1, 60, 1, ''], ['rs.second', 'Streaks in the second shot, times the first', .6, .1, 2, .05, ' x'], ['rs.time', 'How long they fly', .26, .05, 1.5, .01, ' s'], ['rs.reach', 'Shortest reach, times the range', .5, 0, 1, .01, ' x'],
   ['rs.fan', 'Wet fan on the ground stays', 2.2, 0, 10, .1, ' s'], ['rs.fanDark', 'How dark the fan is', .3, 0, 1, .01, ' x'], ['rs.fanRag', 'Ragged fan edge', .5, 0, 1, .01, ' x']]);
-  jetFx('r', 'Snorkel R sniper shot', {
+  jetFx('r', 'Snorkel: R sniper shot, wake', {
     ...BLUE,
     puddle: 0,
     puddleLife: 2,
@@ -212,19 +212,19 @@
     glowW: 2.3,
     glowS: .55,
     bright: 1.15,
-    trail: 2000,
-    hold: .6,
+    trail: 1100,
+    hold: .3,
     curve: 1.2,
     wob: .14,
     z: 105,
     fade: .32,
-    bulb: 34,
+    bulb: 0,
     bLong: 4.8,
     bwob: .31,
-    headLen: 2180,
+    headLen: 900,
     headW: 93,
     headS: .95,
-    flakes: 19.3,
+    flakes: 7,
     flakeSize: .4,
     flakeOut: 1,
     flakeLife: 1.17,

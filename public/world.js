@@ -1547,13 +1547,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       }
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
-      if (s.big) env.torpedo(s, dx, dy); // on somebody she netted
+      if (s.big) env.lance(s, dx, dy); // on somebody she netted
       jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
     } else if (s.k === 'auto' && gooOf(s.key)) {
       gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
       jet(s, 'q', 'pistol', dx, dy, items);
     } else if (s.k === 'snipe') {
+      env.torpedo(s, dx, dy);
       jet(s, 'r', 'sniper', dx, dy, items);
     } else if (s.k === 'blob') {
       net(s, dx, dy, items);

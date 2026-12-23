@@ -2,28 +2,36 @@
 /* What Snorkel leaves on a champion, and her big attack:
      the mark of her first Q (snQ): thick streams of water that race round their body. The second Q makes them snap shut and burst.
      the sight (snE) over the health bar that says her long, big attack is ready for them.
-     the big attack: a spinning torpedo of water that leaves rings in the air and goes right through whoever it hits.
+     the big attack: a long, straight lance of water that throws water off its sides and splashes up where it lands.
+     the last shot of her R: a spinning torpedo of water that leaves rings in the air and goes right through whoever it hits.
    Both teams see all of it. The water is drawn with the tools of nets.js (env.water).
    Drawing only. When a sign starts and ends is in champs.js and engine.js */
 (window.Effects ||= {}).soaked = env => {
   const { jetFx, fx, set, glow, FACE, R, water: W, clamp } = env;
 
-  /* the big attack: this jet is only the wake behind the torpedo, and the fine drops */
+  /* the big attack: this jet is only the light behind the lance, and the fine drops */
   jetFx('ab', 'Snorkel: big netted attack, wake', {
     cCore: '#ffffff', cEdge: '#0080ff', cGlow: '#0080ff', cBulb: '#cae4ff', cBulbDeep: '#0055aa', cShine: '#ffffff', cWet: '#06122a', cWetShine: '#7fc8ff',
     wide: 8, core: .4, glowW: 2.6, glowS: .5, bright: 1, trail: 560, hold: .25, curve: 1.4, wob: .08, z: 100, fade: .2,
-    bulb: 0, bLong: 2.8, bwob: .25, headLen: 420, headW: 70, headS: .7,
+    bulb: 0, bLong: 2.8, bwob: .25, headLen: 520, headW: 58, headS: .8,
     flakes: 5, flakeSize: .7, flakeOut: 1, flakeLife: .4, drops: .9, dropSize: 1.7, dropFly: 1.8,
     mDrops: 44, mGlow: 120, hDrops: 40, hUp: .5, hGlow: 90, tight: .8,
     wet: 0, wetW: 26, wetDark: .45, wetShine: .4, wetRag: .4, puddle: 0, puddleLife: 2
   });
   fx('Snorkel: big netted attack', [
-    ['sb.size', 'Torpedo thickness', 34, 10, 80, 1, ' units'],
-    ['sb.long', 'Torpedo length', 210, 60, 500, 5, ' units'],
-    ['sb.spin', 'How fast it spins', 15, 0, 40, 1, ''],
-    ['sb.gap', 'A ring in the air every', 150, 0, 500, 10, ' units'],
-    ['sb.ring', 'Size of the rings', 74, 0, 200, 2, ' units'],
-    ['sb.hit', 'Size of the hit', 1, 0, 2.5, .05, ' x']
+    ['sl.size', 'Lance thickness', 23, 5, 60, 1, ' units'],
+    ['sl.long', 'Lance length', 460, 100, 900, 10, ' units'],
+    ['sl.gap', 'Water thrown off its sides every', 75, 0, 400, 5, ' units'],
+    ['sl.hit', 'Size of the hit', 1, 0, 2.5, .05, ' x']
+  ]);
+  fx('Snorkel: R sniper shot', [
+    ['sr.size', 'Torpedo thickness', 48, 10, 120, 1, ' units'],
+    ['sr.long', 'Torpedo length', 400, 60, 900, 10, ' units'],
+    ['sr.spin', 'How fast it spins', 26, 0, 60, 1, ''],
+    ['sr.gap', 'A ring in the air every', 210, 0, 600, 10, ' units'],
+    ['sr.ring', 'Size of the rings', 118, 0, 300, 2, ' units'],
+    ['sr.stay', 'Rings last', .5, .1, 1.5, .05, ' s'],
+    ['sr.hit', 'Size of the hit', 1.45, 0, 3, .05, ' x']
   ]);
   fx('Snorkel: Q mark', [
     ['sm.size', 'How far round the body', 1, .5, 2, .05, ' x'],
@@ -210,16 +218,16 @@
     }
   }
 
-  /* ---------- the big attack ---------- */
+  /* ---------- the last shot of her R ---------- */
   /* world.js, once a picture for each one in the air */
   function torpedo(s, dx, dy) {
-    const B = set('sb');
-    const z = set('ab').z;
+    const B = set('sr');
+    const z = set('r').z;
     let m = shots.get(s);
     if (!m) {
-      shots.set(s, m = { x0: s.x, y0: s.y, run: 0, spin: rand(0, 6), homing: !!s.f });
-      if (B.gap > 0) ring({ x: s.x + dx * 30, y: s.y + dy * 30, z, dx, dy, r: B.ring * 1.2, w: 12, life: .26 });
-      W.glow([s.x, s.y, z], 130, 1, .8, 1, 0);
+      shots.set(s, m = { x0: s.x, y0: s.y, run: 0, spin: rand(0, 6), torpedo: 1 });
+      if (B.gap > 0) ring({ x: s.x + dx * 30, y: s.y + dy * 30, z, dx, dy, r: B.ring * 1.2, w: 18, life: B.stay });
+      W.glow([s.x, s.y, z], 190, 1, .8, 1, 0);
     }
     const went = m.x == null ? 0 : Math.hypot(s.x - m.x, s.y - m.y);
     m.run += went;
@@ -227,7 +235,7 @@
     m.spin += (env.FDT || 0) * B.spin;
     if (B.gap > 0 && m.run >= B.gap) {
       m.run %= B.gap;
-      ring({ x: s.x - dx * 60, y: s.y - dy * 60, z, dx, dy, r: B.ring, w: 10 });
+      ring({ x: s.x - dx * 60, y: s.y - dy * 60, z, dx, dy, r: B.ring, w: 15, life: B.stay });
     }
     const far = Math.hypot(s.x - m.x0, s.y - m.y0) + 40;
     const len = Math.min(B.long, far);
@@ -239,12 +247,12 @@
       const c = Math.cos(a) * r;
       return [s.x + dx * (24 - v * len) - dy * c, s.y + dy * (24 - v * len) + dx * c, z + Math.sin(a) * r];
     };
-    W.sheet((u, v) => at(u * TAU + m.spin, v), 22, 14, W.SPOUT, { own: 1.6, gone: .0001, hot: (u, v) => .8 * Math.max(0, 1 - v * 7) });
+    W.sheet((u, v) => at(u * TAU + m.spin, v), 24, 18, W.SPOUT, { own: 2.2, gone: .0001, hot: (u, v) => .8 * Math.max(0, 1 - v * 7) });
     for (let n = 0; n < 3; n++) {
       const P = [];
-      for (let i = 0; i <= 18; i++) {
-        const f = i / 18;
-        P.push(at((n / 3) * TAU + m.spin + f * 5.2, .1 + f * 1.02 > 1 ? 1 : .1 + f * .9, 1.12 + f * .9));
+      for (let i = 0; i <= 26; i++) {
+        const f = i / 26;
+        P.push(at((n / 3) * TAU + m.spin + f * 7, .1 + f * 1.02 > 1 ? 1 : .1 + f * .9, 1.12 + f * .9));
       }
       W.rope(P, f => R0 * .27 * Math.sin(Math.PI * (.12 + .88 * f)) + .3, { hot: f => clamp(.9 - f * 4.5, 0, 1), wind: .02, shadow: n === 0 });
     }
@@ -253,9 +261,9 @@
   }
   /* it goes through them: most of the water leaves on the far side */
   function struck(m) {
-    const k = set('sb').hit;
+    const k = set('sr').hit;
     if (!(k > 0)) return;
-    const z = set('ab').z;
+    const z = set('r').z;
     const { dx, dy } = m;
     const x = m.x + dx * 45;
     const y = m.y + dy * 45;
@@ -279,6 +287,62 @@
     }
   }
 
+  /* ---------- the big attack ---------- */
+  /* world.js, once a picture for each one in the air: a spear of water from the gun to its point */
+  function lance(s, dx, dy) {
+    const B = set('sl');
+    const z = set('ab').z;
+    let m = shots.get(s);
+    if (!m) {
+      shots.set(s, m = { x0: s.x, y0: s.y, run: 0, homing: !!s.f });
+      W.glow([s.x, s.y, z], 130, 1, .8, 1, 0);
+    }
+    m.run += m.x == null ? 0 : Math.hypot(s.x - m.x, s.y - m.y);
+    Object.assign(m, { x: s.x, y: s.y, dx, dy, seen: true });
+    if (B.gap > 0 && m.run >= B.gap) {
+      m.run = rand(-.5, .4) * B.gap;
+      m.side = -(m.side || 1);
+      const ways = [];
+      for (let i = 0; i < 2; i++) {
+        const out = rand(.2, .55) * m.side;
+        ways.push([dx * .6 - dy * out, dy * .6 + dx * out, rand(0, .3), rand(70, 170), rand(5, 9)]); // it goes the way of the shot and falls behind it
+      }
+      spikes({ x: s.x - dx * 90, y: s.y - dy * 90, z, ways, size: 0, life: rand(.2, .32) });
+    }
+    const len = Math.min(B.long, Math.hypot(s.x - m.x0, s.y - m.y0) + 60);
+    const T = env.NOW;
+    const at = (a, v) => {
+      const r = B.size * (v < .16 ? (v / .16) ** .7 : (1 - (v - .16) / .84) ** .7) * (1 + .1 * Math.sin(v * 22 + T * 40)) + .2;
+      const c = Math.cos(a) * r;
+      return [s.x + dx * (40 - v * len) - dy * c, s.y + dy * (40 - v * len) + dx * c, z + Math.sin(a) * r];
+    };
+    W.sheet((u, v) => at(u * TAU, v), 18, 22, W.SPOUT, { own: .5, gone: (u, v) => Math.max(.0001, (v - .75) * 2.2), hot: (u, v) => .95 * Math.max(0, 1 - v * 9) });
+    W.glow([s.x - dx * len * .2, s.y - dy * len * .2, z], B.size * 6, 1, .2, .8);
+    env.light({ x: s.x, y: s.y, z: 90, r: 280, color: '#4cc4ff', power: 1 });
+  }
+  /* it breaks on them: the water goes up and to the sides */
+  function broke(m) {
+    const k = set('sl').hit;
+    if (!(k > 0)) return;
+    const x = m.x + m.dx * 30;
+    const y = m.y + m.dy * 30;
+    const way = Math.atan2(m.dy, m.dx);
+    const ways = [];
+    for (let i = 0; i < 8; i++) {
+      const a = way + (i / 8) * TAU + rand(-.2, .2);
+      const up = i % 2 ? rand(.75, .9) : rand(.3, .5);
+      const c = Math.sqrt(1 - up * up);
+      ways.push([Math.cos(a) * c, Math.sin(a) * c, up, rand(100, 150) * k, rand(11, 15) * k]);
+    }
+    spikes({ x, y, z: set('ab').z - 15, ways, size: 200 * k, life: .34 });
+    W.crown({ x, y, scale: 1 }, 95 * k, 85 * k, .36);
+    for (let i = 0; i < 16 * k; i++) {
+      const a = rand(0, TAU);
+      const v = rand(150, 420);
+      W.drip({ x, y, z: rand(70, 120), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(150, 450), r: rand(4, 9) * k, life: rand(.3, .5) });
+    }
+  }
+
   function soaking(dt, items, units, pos, sees) {
     turn = (turn + dt * set('sm').spin) % (TAU * 100);
     for (const u of units) {
@@ -298,7 +362,7 @@
     for (const [s, m] of shots) {
       if (!m.seen) {
         shots.delete(s);
-        if (m.homing) struck(m);
+        if (m.homing) broke(m); // the torpedo waits for the news that it hit: it can also miss
       }
       m.seen = false;
     }
@@ -309,8 +373,11 @@
   /* her show events. The fine drops come from snorkel.js */
   function soaked(e) {
     if (e.s === 'pqpop') popped(e.x, e.y);
+    if (e.s === 'pr3hit') struck(e);
     return false;
   }
 
-  return { soaking, soaked, torpedo };
+  Object.assign(W, { spikes, ring });
+
+  return { soaking, soaked, torpedo, lance };
 };
