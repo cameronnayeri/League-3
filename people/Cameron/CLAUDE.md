@@ -145,6 +145,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Only a test: the online check of Snorkel's big attack no longer fails now and then. It pressed stop in the very step the attack fired. Known and not fixed: online, a stop or move that quick (within about one step, 1/60 s) can call off an attack your page already showed, for any champion
 - 2026-12-23: Snorkel's big netted shot has Cameron's own mix: water cannon, steel drum, air pop and a deep drop
 - 2026-12-23: Snorkel's net fades over the last bit of its flight and is gone when it reaches the end of its range, so a miss never hangs still. It catches exactly as far as before
 - 2026-12-23: Snorkel's Q shot has its old sound back, and the pump before Q and R is Cameron's own mix: goggles snapping down, a plastic pump and a bubble pop
