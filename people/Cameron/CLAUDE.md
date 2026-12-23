@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
 - 2026-12-23: Library of themes: wind, earth and stone, sand and lava. Fire has a round foot, no flat bottom
 - 2026-12-23: PARTICLES.md corrected: round shapes are fine, as long as they are dynamic, sharp and interesting
 - 2026-12-23: The lessons of Cameron's first review are in PARTICLES.md, for all effects. Ignite's flames have a round foot in styles 2 and 5
