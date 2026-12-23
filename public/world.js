@@ -89,8 +89,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
           ],
           1300
         ),
-        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300),
-        R.smog(c.smog)
+        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300)
       ],
       towers: c.towers.map(t => ({
         x: t.x,
@@ -121,6 +120,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     if (k === cityKey) return;
     cityKey = k;
     PF.span('Building the city', () => build(M));
+    env.smogMap(M);
     city.w = M.box.x1 - M.box.x0;
   }
 
@@ -319,7 +319,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   asset('jerrycan');
   asset('cigarette');
   /* steam vent puffs; F reads a setting of the Effects tab (window.FX, from fx/kit.js) */
-  const STEAM = env.lumpOf('#f1f2f5', '#cfd3dc');
   const F = id => window.FX.get(id);
   /* the houses' look (city.js): a colour for each district, roofs, the outline round each block. Changing one builds
      the city again (see cityFx in frame) */
@@ -331,20 +330,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   ['city.line', 'Line where the street meets the buildings (0 = off)', CL0.line, 0, 1, 1, ''], ['city.cLine', 'That line\'s color', CL0.cLine, 0, 0, 0, 'color'], ['city.lineW', 'That line\'s width', CL0.lineW, 1, 40, .5, ' units']]);
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
-  /* the smog (brush): solid low poly puffs drawn by smog() in gfx.js, read every picture */
-  fx('Smog', [['smog.col', 'Smog color', '#ddd6ce', 0, 0, 0, 'color'], ['smog.solid', 'How solid', 0.94, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x'], ['smog.ventPuff', 'Solid puffs in steam vents (how see-through, 0 = off)', .45, 0, 1, .01, ' x'], ['smog.puff', 'Solid puffs in the smog (how see-through, 0 = off)', .45, 0, 1, .01, ' x']]);
-
-  const smogLook = () => {
-    const L = R.smogLook;
-    if (!L) return;
-    const c = parseInt(String(F('smog.col')).replace('#', ''), 16) || 0xe1e2e8;
-    L.col.value.set(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
-    L.solid.value = F('smog.solid');
-    L.size.value = F('smog.size');
-    L.puffV.value = F('smog.ventPuff');
-    L.puffB.value = F('smog.puff');
-    for (const [a, b, u] of L.puffMats) a.visible = b.visible = u.value > .005;
-  };
   function zone(z, T, items) {
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
@@ -1748,39 +1733,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let guests = [];
   let view = null;
   /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
-  /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that spits and glows for
-     a second before it blows, then a cloud of smog with puffs going up */
-  const ventM = new Map();
+  /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that glows for a second
+     before it blows. The smoke is in fx/vents.js */
   const ventS = new WeakMap();
-  const ventCloud = r => {
-    let m = ventM.get(r);
-    if (!m) {
-      ventM.set(
-        r,
-        (m = R.smog(
-          [
-            Array.from({ length: 28 }, (_, i) => [
-              Math.cos((i / 28) * 6.2832) * (r + 25),
-              Math.sin((i / 28) * 6.2832) * (r + 25)
-            ])
-          ],
-          165,
-          'vent'
-        ))
-      );
-    }
-    return m;
-  };
-
-  function venting(o, items) {
+  function venting(o) {
     for (const v of o.vents || []) {
       let s = ventS.get(v);
-      if (!s) ventS.set(v, (s = { k: v.on ? 1 : 0, p: 0, on: v.on }));
+      if (!s) ventS.set(v, (s = { on: v.on }));
       const left = v.on ? 0 : o.ventEvery - ((o.clock + v.at * o.ventEvery) % o.ventEvery);
       const soon = !v.on && left < 1.2;
       const g = Math.min(80, v.r * .4);
 
-      s.k = clamp(s.k + (v.on ? o.dt * 3.5 : -o.dt * 1.6), 0, 1);
       if (v.on && !s.on && o.sees && window.Snd) Snd.play('dust', v, .7);
       s.on = v.on;
 
@@ -1801,30 +1764,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         pen.alpha = 1;
       }
       pen.halo = was;
-
-      if (o.dt && (v.on || soon) && (s.p -= o.dt) <= 0) {
-        s.p = v.on ? .13 : .22;
-        const a = Math.random() * 6.2832;
-        const d = Math.random() * (v.on ? v.r * .5 : g * .6);
-        puff(STEAM, v.x + Math.cos(a) * d, v.y + Math.sin(a) * d, 20, {
-          vx: Math.cos(a) * 30,
-          vy: Math.sin(a) * 30,
-          vz: v.on ? 230 : 110,
-          a: v.on ? 1.3 : .5,
-          b: v.on ? 3 : 1,
-          life: v.on ? .9 : .5
-        });
-      }
-
-      if (s.k > .02) {
-        const e = 1 - (1 - s.k) ** 2;
-        items.push({ model: ventCloud(v.r), x: v.x, y: v.y, size: [e, e, e], pick: false });
-      }
     }
   }
   function frame(o) {
     PF.in('Everything that moves');
-    smogLook();
     if (cityFx !== env.fxVer) {
       cityFx = env.fxVer;
       if (lastM && city && !want) {
@@ -1847,7 +1790,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const items = city.parts.map(m => ({ model: m }));
     const T = o.t;
     const dt = o.dt;
-    venting(o, items);
+    venting(o);
     pen.end();
     items.push({ model: pen.model }, { model: FX.model });
     FX.begin();
@@ -1882,6 +1825,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         } else {
           monster(u, x, y, dt, T, items);
         }
+        const dim = env.within(u, x, y, dt); // in smoke: a little darker
+        if (dim > 0) for (let i = n0; i < items.length; i++) items[i].dim = dim;
       }
 
       const hl = highlight(u, o);
@@ -1936,6 +1881,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
     env.flaming(); // after everything that burns
+    env.smogging(o, dt, items);
     PF.in('Oil, tar and blood on the street');
     if (window.Ground) {
       oiling(o.units);
@@ -2245,7 +2191,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

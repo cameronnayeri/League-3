@@ -426,7 +426,7 @@ vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < lMany; 
 vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < lMany; i++) { vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 
 const MOOD_HEAD =
-  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform float rClear;\nuniform vec3 rDyeOld;\n#ifdef DYE_MASK\nuniform sampler2D rDyeMap;\n#endif\n';
+  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform float rClear, rDim;\nuniform vec3 rDyeOld;\n#ifdef DYE_MASK\nuniform sampler2D rDyeMap;\n#endif\n';
 
 const MOOD_FS = `#include <opaque_fragment>
   if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4)));
@@ -442,6 +442,7 @@ const MOOD_FS = `#include <opaque_fragment>
     if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c + lit, mFog, fog * (rMood > .9 ? 1. : .6)); }
     else { c *= rAdd > 1.5 ? mPool : rAdd > .5 ? 1. : mLamp; /* street light pools (add: 'pool') follow the time of day, effects lit by adding light never do */ c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
+  gl_FragColor.rgb *= 1. - rDim;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
 const MOOD_VS = `#include <project_vertex>
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
@@ -449,7 +450,7 @@ const MOOD_VS = `#include <project_vertex>
 const HIT = new WeakMap();
 const HITC = new WeakMap();
 const WHITE = new THREE.Color(1, 1, 1);
-/* an item can also glow softly (shine: { color, much }, with clear: 1 his own colors light up instead of getting a layer of that color) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo.
+/* dim: 0 to 1 makes an item darker, for whoever stands in smoke. An item can also glow softly (shine: { color, much }, with clear: 1 his own colors light up instead of getting a layer of that color) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo.
    A model can say itself what may be swapped, when other parts have the same color: a picture as its emissive picture (red: may be swapped, green: how bright that part is in the real picture), and dye: 1 in the material's extras */
 const COAT = new WeakMap();
 const C3 = new THREE.Color();
@@ -462,7 +463,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
   const hitC = { value: new THREE.Color(1, 1, 1) };
   HIT.set(m, hit);
   HITC.set(m, hitC);
-  const coat = { rShine: { value: new THREE.Vector4(0, 0, 0, 0) }, rClear: { value: 0 }, rDye: { value: new THREE.Vector4(0, 0, 0, 0) }, rDyeOld: { value: new THREE.Vector3() } };
+  const coat = { rShine: { value: new THREE.Vector4(0, 0, 0, 0) }, rClear: { value: 0 }, rDim: { value: 0 }, rDye: { value: new THREE.Vector4(0, 0, 0, 0) }, rDyeOld: { value: new THREE.Vector3() } };
   COAT.set(m, coat);
   const prev = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
@@ -1070,265 +1071,8 @@ function create(cv) {
     live.add(m);
     return m;
   }
-  /* smog: one soft, see-through surface over each area, made of puffs that melt into each other (their heights are blended with a soft maximum,
-     so it is one lumpy cloud and never a pile of balls), low at the edge and fading out there, breathing slowly.
-     Thinned round whoever must stay in sight (mCut), so a champion inside still shows. list = outlines, high = how tall in the middle.
-     SMOG.col is the color (the mood tints it), SMOG.solid how solid (1 = no see-through), SMOG.size scales the height */
-  const SMOG = {
-    time: { value: 0 },
-    dens: { value: 1 },
-    tint: { value: new THREE.Vector3(1, 1, 1) },
-    col: { value: new THREE.Vector3(.88, .89, .91) },
-    solid: { value: .75 },
-    size: { value: 1 },
-    mCut: MU.mCut,
-    rScreen: RU.rScreen,
-    puffB: { value: .45 },
-    puffV: { value: .45 },
-    puffMats: []
-  };
-  /* solid puffs over the soft cloud: low poly balls with two step shading, see-through as one shape (a depth pass first, so where puffs overlap it does not get darker).
-     kind 'vent' reads SMOG.puffV, anything else SMOG.puffB; 0 hides them */
-  function puffs(list, high, kind) {
-    const P = [];
-    const N = [];
-    const C = [];
-    const near = (p, x, y) => {
-      let d = 1e9,
-        c = false;
-      for (let i = 0, k = p.length - 1; i < p.length; k = i++) {
-        const a = p[i];
-        const b = p[k];
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-        d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
-        if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-      }
-      return c ? d : -d;
-    };
-
-    const ball = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
-    ball.computeVertexNormals();
-    const bp = ball.attributes.position.array;
-    const bn = ball.attributes.normal.array;
-
-    const hash = (x, y) => {
-      const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
-
-    const blob = (x, y, z, rx, rz, ph) => {
-      for (let i = 0; i < bp.length; i += 3) {
-        P.push(x + bp[i] * rx, y + bp[i + 1] * rx, z + bp[i + 2] * rz);
-        N.push(bn[i] / rx, bn[i + 1] / rx, bn[i + 2] / rz);
-        C.push(x, y, z, ph);
-      }
-    };
-
-    for (const p of list) {
-      const xs = p.map(v => v[0]);
-      const ys = p.map(v => v[1]);
-      const S = 95;
-      for (let y = Math.min(...ys) + S / 2; y < Math.max(...ys); y += S * .87) {
-        for (let x = Math.min(...xs) + S / 2 + (Math.round(y / S) & 1 ? S / 2 : 0); x < Math.max(...xs); x += S) {
-          const jx = x + (hash(x, y) - .5) * S * .5;
-          const jy = y + (hash(y, x) - .5) * S * .5;
-          const d = near(p, jx, jy);
-          if (d < 8) continue;
-          const k = Math.min(1, d / 200);
-          const r = (60 + 62 * k) * (.85 + hash(jx, jy) * .3);
-          const h = (r * (.9 + .45 * k) * high) / 130;
-          const ph = hash(jy, jx) * 6.283;
-          blob(jx, jy, h * .55, r, h, ph);
-          if (d > 150 && hash(jx + 1, jy) < .55) {
-            blob(jx + (hash(jx, 3) - .5) * 40, jy + (hash(3, jy) - .5) * 40, h * 1.25, r * .62, h * .6, ph + 1.7);
-          }
-        }
-      }
-    }
-    if (!P.length) return [];
-
-    const geo = () => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      g.setAttribute('cen', new THREE.Float32BufferAttribute(C, 4));
-      return g;
-    };
-
-    const U = { ...SMOG, pa: kind === 'vent' ? SMOG.puffV : SMOG.puffB };
-    const vs = `uniform float time, size; attribute vec4 cen; varying vec3 vN; varying float vH;
-        void main() { float b = size * (1. + .045 * sin(time * .8 + cen.w)); vec3 p = cen.xyz + (position - cen.xyz) * b + vec3(sin(time * .27 + cen.w) * 7., cos(time * .23 + cen.w * 1.3) * 7., 0.);
-          vN = normalize(mat3(modelMatrix) * normal); vH = clamp(p.z / 220., 0., 1.); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.); }`;
-
-    const hole = `if (mCut.w > 0.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; if (length(d * vec2(1., .8)) / mCut.w < .75) discard; }`;
-
-    const depth = new THREE.ShaderMaterial({ name: 'Smog: depth',
-      uniforms: U,
-      colorWrite: false,
-      vertexShader: vs,
-      fragmentShader: `uniform vec4 mCut; uniform vec2 rScreen; void main() { ${hole} gl_FragColor = vec4(0.); }`
-    });
-
-    const look = new THREE.ShaderMaterial({ name: 'Smog: puffs',
-      uniforms: U,
-      transparent: true,
-      depthWrite: false,
-      depthFunc: THREE.LessEqualDepth,
-      vertexShader: vs,
-      fragmentShader: `uniform float dens, pa; uniform vec3 tint, col; uniform vec4 mCut; uniform vec2 rScreen; varying vec3 vN; varying float vH;
-        void main() { ${hole}
-          float l = dot(normalize(vN), normalize(vec3(-.35, -.55, .8))), tone = l > .5 ? 1. : l > .1 ? .88 : .76;
-          gl_FragColor = vec4(col * tint * tone * mix(.96, 1.05, vH), min(pa * dens, .95));
-          #include <colorspace_fragment>
-        }`
-    });
-    SMOG.puffMats.push([depth, look, U.pa]);
-    depth.visible = look.visible = U.pa.value > .005;
-
-    return [
-      [geo(), depth, 5.1],
-      [geo(), look, 5.2]
-    ].map(([g, mt, ord]) => {
-      const o = new THREE.Mesh(g, mt);
-      o.frustumCulled = false;
-      o.renderOrder = ord;
-      MATS.set(g, mt);
-      return o;
-    });
-  }
-  function smog(list, high = 130, kind = 'brush') {
-    const P = [];
-    const N = [];
-    const A = [];
-    const ID = [];
-    const near = (p, x, y) => {
-      let d = 1e9,
-        c = false;
-      for (let i = 0, k = p.length - 1; i < p.length; k = i++) {
-        const a = p[i];
-        const b = p[k];
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-        d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
-        if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-      }
-      return c ? d : -d;
-    };
-
-    const hash = (x, y) => {
-      const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
-
-    list.forEach((p, pi) => {
-      const xs = p.map(v => v[0]);
-      const ys = p.map(v => v[1]);
-      const x0 = Math.min(...xs) - 30;
-      const y0 = Math.min(...ys) - 30;
-      const x1 = Math.max(...xs) + 30;
-      const y1 = Math.max(...ys) + 30;
-      const S = 100;
-      const blobs = [];
-      for (let y = y0 + S / 2; y < y1; y += S * .87) {
-        for (let x = x0 + S / 2 + (Math.round((y - y0) / S) & 1 ? S / 2 : 0); x < x1; x += S) {
-          const jx = x + (hash(x, y) - .5) * S * .6;
-          const jy = y + (hash(y, x) - .5) * S * .6;
-          const d = near(p, jx, jy);
-          if (d < 10) continue;
-          const k = Math.min(1, d / 220);
-          const r = (75 + 70 * k) * (.8 + hash(jx, jy) * .4);
-          blobs.push([jx, jy, r, ((r * (.62 + .4 * k) * high) / 130) * (.8 + hash(jy, jx) * .4)]);
-        }
-      }
-      if (!blobs.length) return;
-      const G = 30;
-      const nx = Math.ceil((x1 - x0) / G) + 1;
-      const ny = Math.ceil((y1 - y0) / G) + 1;
-      const H = new Float32Array(nx * ny);
-      for (let j = 0; j < ny; j++) {
-        for (let i = 0; i < nx; i++) {
-          const x = x0 + i * G;
-          const y = y0 + j * G;
-          const d = near(p, x, y);
-          if (d < -20) continue;
-          let sum = 0;
-
-          /* soft maximum: puffs that meet melt together */
-          for (const [bx, by, r, h] of blobs) {
-            const q = 1 - ((x - bx) ** 2 + (y - by) ** 2) / (r * r);
-            if (q > 0) sum += Math.exp((Math.sqrt(q) * h) / 28);
-          }
-          H[j * nx + i] = sum > 0 ? Math.max(0, Math.log(sum) * 28) * Math.min(1, Math.max(0, (d + 20) / 90)) : 0;
-        }
-      }
-      const at = (i, j) => H[Math.max(0, Math.min(ny - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
-
-      const vert = (i, j) => {
-        const h = at(i, j);
-        const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * G);
-        const gy = (at(i, j + 1) - at(i, j - 1)) / (2 * G);
-        P.push(x0 + i * G, y0 + j * G, 6 + h);
-        N.push(-gx, -gy, 1);
-        A.push(h);
-        ID.push(pi * 1.7);
-      };
-
-      for (let j = 0; j < ny - 1; j++) {
-        for (let i = 0; i < nx - 1; i++) {
-          if (at(i, j) + at(i + 1, j) + at(i, j + 1) + at(i + 1, j + 1) <= 1) continue;
-          vert(i, j);
-          vert(i + 1, j);
-          vert(i + 1, j + 1);
-          vert(i, j);
-          vert(i + 1, j + 1);
-          vert(i, j + 1);
-        }
-      }
-    });
-
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('ht', new THREE.Float32BufferAttribute(A, 1));
-    g.setAttribute('pid', new THREE.Float32BufferAttribute(ID, 1));
-
-    const mt = new THREE.ShaderMaterial({ name: 'Smog', uniforms: SMOG, transparent: true, depthWrite: false,
-      vertexShader: `uniform float time, size; attribute float ht, pid; varying vec3 vN, vP; varying float vH;
-        void main() { vec3 p = position; float w = 1. + .06 * sin(time * .7 + p.x / 260. + p.y / 310. + pid); p.z = 6. + (p.z - 6.) * size * w; p.x += sin(time * .23 + p.y / 400. + pid) * 6. * ht / 150.;
-          vN = normalize(mat3(modelMatrix) * normal); vH = ht * size; vec4 q = modelMatrix * vec4(p, 1.); vP = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`,
-      fragmentShader: `uniform float time, dens, solid; uniform vec3 tint, col; uniform vec4 mCut; uniform vec2 rScreen; varying vec3 vN, vP; varying float vH;
-        float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-        void main() { vec3 nn = normalize(vN); float l = dot(nn, normalize(vec3(-.45, .35, .82))), wrap = .72 + .3 * smoothstep(-.3, .9, l) + .06 * smoothstep(.6, 1., nn.z);
-          float soft = n(vP.xy / 170. + time * vec2(.03, .02)) * .5 + n(vP.xy / 70. - time * vec2(.02, .04)) * .5, a = solid * dens * smoothstep(0., 55., vH) * (.82 + .3 * soft);
-          if (mCut.w > 0.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; a *= mix(.12, 1., smoothstep(.5, 1., length(d * vec2(1., .8)) / mCut.w)); }
-          if (a < .01) discard;
-          gl_FragColor = vec4(col * tint * wrap * (.97 + .06 * soft), min(a, .96));
-          #include <colorspace_fragment>
-        }` });
-
-    const o = new THREE.Mesh(g, mt);
-    o.frustumCulled = false;
-    o.renderOrder = 5;
-    MATS.set(g, mt);
-    const root = new THREE.Group();
-    root.add(o);
-    const pf = puffs(list, high, kind);
-    for (const q of pf) root.add(q);
-    const m = {
-      kind: 'mesh',
-      template: root,
-      tris: P.length / 9 + pf.reduce((t, q) => t + q.geometry.attributes.position.count / 3, 0),
-      top: 0,
-      pool: [],
-      soft: true
-    };
-    live.add(m);
-    return m;
-  }
+  /* the light the smoke of the vents and the brush stands in (fx/vents.js), set by the mood every picture */
+  const SMOG = { dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } };
 
   const single = (g, mt, order, z = 0) => {
     const o = new THREE.Mesh(g, mt);
@@ -2083,7 +1827,6 @@ function create(cv) {
       SMOG.tint.value.set(.6, .62, .7);
       SMOG.dens.value = 1;
     }
-    SMOG.time.value = clock;
 
     if (o.cutAt) {
       const v = new THREE.Vector3(...o.cutAt);
@@ -2228,6 +1971,10 @@ function create(cv) {
             if (it.dye) put(c.rDyeOld.value, it.dye.old);
           }
         }
+      }
+      if ((it.dim || 0) !== (inst.dim || 0)) {
+        inst.dim = it.dim || 0;
+        for (const me of inst.meshes) for (const q of [].concat(me.material)) if (COAT.has(q)) COAT.get(q).rDim.value = inst.dim;
       }
       const see = it.see ?? 1;
       if (see !== (inst.see ?? 1)) {
@@ -2487,7 +2234,6 @@ function create(cv) {
     single,
     mooded,
     light,
-    smog,
     smogLook: SMOG,
     pen,
     shards,
