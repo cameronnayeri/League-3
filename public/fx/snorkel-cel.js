@@ -289,12 +289,12 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
         for (const s of [1, -1]) for (const [a, l, w] of [[.42, 46, 9], [.04, 74, 12], [-.36, 38, 8]]) { const T = t - .02, o = 44 + 34 * out(T / .2), d = (s > 0 ? 0 : Math.PI) + a * s, n = 1 - leave(T, .1, .36); if (T > 0 && n > 0) ink('top', spot(M, CARD, Math.cos(d) * o, Math.sin(d) * o), turned(CARD, d), S.form([[0, w * .45], [l * n, w]], [[0, -w * .45], [l * n, -w]], { sharp: true, n: 1 }), { k: [.5, 0] }); } }, { color: 'snorkel whistle' }); };
 
   /* ---------- her three hits, drawn one drawing at a time (people/Cameron/drawn/snorkel.js). They start at whoever is hit and go on the way the shot flew ---------- */
-  const HITS = ['snsplit', 'sncrash', 'snburst'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
+  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
 
   return {
     show: {
       ppump(e, u) { S.gather(u, u.st > 0 || (u.key && u.cast && u.act === 'soak') ? 'sniper' : 'pistol', .2, 1); return false; },
-      pqhit(e) { hit('snsplit', e); },
+      pqhit(e) { hit((turn ^= 1) ? 'snsplit' : 'snsplit2', e); } /* two drawings that take turns */,
       /* the water round them is driven out of their back by the second shot */
       pqpop(e) { spear(e, .56 + .12 * size(S.near(e.x, e.y))); },
       pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y); S.posts(e, size(t0), () => t0 ? at(t0) : [e.x, e.y]); },
@@ -313,7 +313,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
         const beam = (h, color, a = 1) => B.strip(color === D.C.CORE ? 5 : color === D.C.LIT ? 4 : 3, A, b, line(f => [L * f, 0], f => h * Math.min(1, .45 + f * 5) * Math.min(1, (1 - f) * 60), 24), color, a); beam(w * 3.4, D.C.DEEP, .2 + .12 * tight); beam(w, hot ? D.C.LIT : D.C.DEEP); beam(w * .42, hot ? D.C.CORE : D.C.LIT);
         const E = spot(A, b, L, 0); behind(E, 46 + 30 * tight, .8); for (const [r, c] of [[1, D.C.DEEP], [.62, D.C.LIT], [.3, D.C.CORE]]) B.round(c === D.C.CORE ? 6 : 5, E, CARD, (9 + 6 * tight) * r, c); D.use('snorkel'); },
       pr3(e, u) { S.puff({ dx: u.fx, dy: u.fy, x: u.x, y: u.y }, u, 2.7, .34); },
-      pr3hit(e) { hit('snburst', e, { big: 1 }); S.donut(D.cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }), 34, 150, 20, .42); }
+      pr3hit(e) { hit('snburst', e, { big: 1 }); S.donut(D.cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }), 34, 108, 15, .42); }
     },
     basic: { loose() {}, hit() {} },
     shot: {
