@@ -254,7 +254,8 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
     let n = 0;
     for (let i = 0; i < many; i++) {
       const r0 = S.hash(i, 3, 5);
-      const go = f32(f32(f32(f32(time) * f32(1.5 + f32(.7 * r0))) + f32(K * 1.3)) + f32(r0 * 7));
+      // rounded step by step like a graphics card does it: late in a match the last digits show
+      const go = f32(f32(f32(f32(time) * f32(1.5 + f32(.7) * r0)) + f32(K) * f32(1.3)) + r0 * 7);
       const f = go - Math.floor(go);
       const an = 6.28318 * S.hash(i, Math.floor(go), 9) + 1.5 * f;
       const w = (2.4 + 3.4 * K) * Math.sin(3.14159 * Math.min(1, f * 1.02));
