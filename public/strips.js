@@ -15,6 +15,25 @@ const dice = seed => {
   return r;
 };
 
+/* hash() of glsl.js, the same numbers to the last digit. For work() of an art: whatever is the same in every pixel is worked out here once a picture, not in the shader, where every one of these costs loading time */
+const F1 = new Float32Array(1);
+const U1 = new Uint32Array(F1.buffer);
+const mixBits = n => {
+  n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+  n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+  return n ^ (n >>> 16);
+};
+const hash = (x, y, seed) => {
+  F1[0] = seed;
+  return (mixBits(Math.imul(x, 0x9e3779b9) ^ mixBits(y + U1[0])) >>> 8) / 16777216;
+};
+const smooth = (a, b, v) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/* room for so many vec4 in a shader, filled by work() */
+const list = n => Array.from({ length: n }, () => new THREE.Vector4());
+
 /* a middle line: from x, y at an angle (degrees), bending by so many on its way. side: 1 or -1, which side of the drawing */
 const path = (x, y, deg, len, bend, side) => t => {
   const a = ((deg + bend * t * .5) * Math.PI) / 180;
@@ -132,14 +151,15 @@ const hidden = paint =>
   '\n#undef main\nvoid main() { drawn(); vec2 q = solid(); if (q.x > 0.0) { vec4 g = gl_FragColor; float top = max(g.r, max(g.g, g.b)); gl_FragColor = mix(g, vec4(g.rgb * min(1.0, 0.14 / max(1e-4, top)) * q.y, 0.0), q.x); } }';
 
 /* paint: a fragment shader's uniforms and main(), without the head. inks: its colours, nums: its numbers, pics: black
-   and white pictures of strokes, by address */
+   and white pictures of strokes, by address. lists: how many vec4 in each list of numbers, every mesh has its own.
+   work(U, Strips): fills lists and other numbers from nums, called by VX.drawing once a picture */
 const pic = src => {
   const t = new THREE.TextureLoader().load((window.at || String)(src));
   t.anisotropy = 4;
   return t;
 };
 
-const material = ({ name = 'drawing', paint, inks, nums, pics = {} }, base) =>
+const material = ({ name = 'drawing', paint, inks, nums, lists = {}, pics = {} }, base) =>
   new THREE.ShaderMaterial({
     name,
     vertexShader: VERT,
@@ -150,9 +170,10 @@ const material = ({ name = 'drawing', paint, inks, nums, pics = {} }, base) =>
       ...owned(),
       uFlat: { value: 1 },
       ...Object.fromEntries(Object.entries(nums).map(([k, v]) => [k, { value: v }])),
+      ...Object.fromEntries(Object.entries(lists).map(([k, n]) => [k, { value: list(n) }])),
       ...Object.fromEntries(Object.entries(pics).map(([k, src]) => [k, { value: pic(src) }])),
       ...Object.fromEntries(Object.entries(inks).map(([k, c]) => [k, { value: new THREE.Color(c) }]))
     }
   });
 
-export default { dice, path, sheet, material, SOLID, EYE, FREE, owned };
+export default { hash, smooth, dice, path, sheet, material, SOLID, EYE, FREE, owned };

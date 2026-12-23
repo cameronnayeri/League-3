@@ -33,66 +33,129 @@ window.ServoShot = (() => {
   /* linear light, brighter than 1 is what glows */
   const INKS = { cInk: '#04102e', cNavy: '#08246b', cDeep: '#0a50c8', cBlue: '#0a90f2', cCyan: '#1fdcff', cPale: '#a9f7ff', cWhite: '#ffffff' };
   const PAINT = `uniform float uAge, uSeed, uLen, uOff, uAll, uFrom, uHalf, uLight, uTilt, uPower, uStrands, uBig, uShut, uShowHalo, uShowBody, uShowCore, uShowInk, uShowMouth; uniform sampler2D uInk; uniform vec3 cInk, cNavy, cDeep, cBlue, cCyan, cPale, cWhite;
-float A, H, px; // its age in milliseconds, half the width that hurts, how many units one pixel is
+uniform vec4 uPiece[10], uStroke[12], uWind[6], uFine[3], uWedge[4], uRing[1]; uniform float uPieces, uFines, uLate, uLoose, uKeep, uJet, uJetOn; // from work() below: nothing that is the same in every pixel is worked out in here
+float H, px; // half the width that hurts, how many units one pixel is
 float edge(float d) { return clamp(d / px + 0.5, 0.0, 1.0); } // a clean border, also where two pieces with different numbers meet
-float rnd(int i, int k) { return hash(ivec2(i, k), uSeed); }
-vec4 rnd4(int i, ivec4 k) { return vec4(mixBits4(uint(i) * 0x9e3779b9U ^ mixBits4(uvec4(k) + floatBitsToUint(uSeed))) >> 8) / 16777216.0; } // rnd() four times in one go
-float ease(float a, float b, float v) { return smoothstep(a, b, v); }
 /* a streak: pointed behind, fullest near its front. s: 0 to 1 along it */
 float leaf(float s) { return s <= 0.0 || s >= 1.0 ? 0.0 : min(1.0, 1.55 * pow(s, 0.8) * pow(1.0 - s, 0.42)); }
-/* a stroke of torn ink from x0, so long, hh to each side of yc. up: 1 or -1, which way it is turned. gx, gy: how p changes to the next pixel. The picture is asked for with them, or the loop around it would be written out */
-float ink(vec2 p, vec2 gx, vec2 gy, float x0, float len, float yc, float hh, float up) { vec2 q = vec2((p.x - x0) / len, 0.53 + up * 0.36 * (p.y - yc) / max(0.01, hh)), g = vec2(1.0 / len, up * 0.36 / max(0.01, hh)); return q.x < 0.0 || q.x > 1.0 || q.y < 0.02 || q.y > 0.98 || hh < 0.3 ? 0.0 : smoothstep(0.3, 0.7, textureGrad(uInk, q, gx * g, gy * g).r); }
-/* one piece of the beam as it comes apart. Until it starts it fills its stretch from edge to edge, so all of them together are the whole beam. Then it becomes a streak that runs forward, thins and is gone at its own time. No fading */
-float piece(vec2 p, float a, float b, float yc, float w, float from, float till, float run, int id) {
-  float q = clamp((A - from) / (till - from), 0.0, 1.0); if (q >= 1.0) return -99.0; float go = run * q * (1.6 - 0.6 * q), a1 = a + go + (b - a) * 0.42 * q, b1 = min(uAll, b + go * 1.25), s = (p.x - a1) / max(1.0, b1 - a1);
-  float open = smoothstep(0.0, 0.3, q), half1 = w * mix(1.0, leaf(s) * (0.6 + 0.9 * rnd(id, 9)), open) * (1.0 - q * q * q) - open * H * 0.13 * noise(vec2((p.x - go) / 30.0, float(id) * 3.7), uSeed + 2.0); half1 -= 6.0 * step(half1, 0.7); // thinner than a hair: nothing, not even its outline
-  return min(half1 - abs(p.y - yc), mix(min(p.x - a1, b1 - p.x) + 3.0, 99.0, step(0.02, open))); }
 
 void main() {
   if (uOff > 0.0 && vP.x < 0.0) discard; // the second piece starts where the first one ends
-  A = uAge * 1000.0; H = uHalf; vec2 gx = dFdx(vP), gy = dFdy(vP); px = max(1e-3, length(vec2(gx.y, gy.y))); int kind = int(vI.y + 0.5); vec2 p = vec2(vP.x + uOff, vP.y); float x = p.x - uFrom, y = p.y; vec3 c = vec3(0.0); float cover = 0.0; // x: from the muzzle as it is now, p.x: along the shot, which stays where it is
+  H = uHalf; vec2 gx = dFdx(vP), gy = dFdy(vP); px = max(1e-3, length(vec2(gx.y, gy.y))); int kind = int(vI.y + 0.5); vec2 p = vec2(vP.x + uOff, vP.y); float x = p.x - uFrom, y = p.y; vec3 c = vec3(0.0); float cover = 0.0; // x: from the muzzle as it is now, p.x: along the shot, which stays where it is
   if (kind == 0) { /* soft light around it, only added */
     float d = max(0.0, abs(y) - H), e = smoothstep(-30.0, 20.0, x) * (1.0 - smoothstep(uAll - 60.0, uAll + 30.0, p.x)), m = exp(-dot(vec2(x - 26.0, y), vec2(x - 26.0, y)) / 3000.0);
     gl_FragColor = vec4((vec3(0.0, 0.15, 0.34) * 0.75 * exp(-d / 15.0) * (1.0 - smoothstep(60.0, 130.0, d)) * e + vec3(0.02, 0.24, 0.46) * m) * uLight, 0.0) * uShowHalo; return; }
 
   if (kind == 1) { /* ---------- the beam */
-    float shape = (uPower > 0.5 ? mix(0.4, 1.0, ease(-20.0, 95.0, x)) : 1.0 + 0.55 * pow(max(0.0, 1.0 - max(0.0, x) / 74.0), 2.0)) * sqrt(clamp((uAll - p.x) / 46.0, 0.0, 1.0)), hw = H * shape, a = abs(y) / H;
-    float body = hw - abs(y), core = hw * (0.42 + 0.1 * (noise(vec2(p.x / 46.0, sign(y) * 4.0), uSeed) - 0.5)) - abs(y), T = max(0.0, A - 18.0) / 500.0; // T: how far the strokes inside have run
+    float shape = (uPower > 0.5 ? mix(0.4, 1.0, smoothstep(-20.0, 95.0, x)) : 1.0 + 0.55 * pow(max(0.0, 1.0 - max(0.0, x) / 74.0), 2.0)) * sqrt(clamp((uAll - p.x) / 46.0, 0.0, 1.0)), hw = H * shape, a = abs(y) / H;
+    float body = hw - abs(y), core = hw * (0.42 + 0.1 * (noise(vec2(p.x / 46.0, sign(y) * 4.0), uSeed) - 0.5)) - abs(y);
 
-    /* the white is cut off at once, then the cyan lets go from the muzzle on, in five pieces */
+    /* the white is cut off at once, then the cyan lets go from the muzzle on, in five pieces. Until a piece starts it fills its stretch from edge to edge, so all of them together are the whole beam. Then it becomes a streak that runs forward, thins and is gone at its own time. No fading */
       core = uShut < 0.02 ? -99.0 : (core + abs(y)) * uShut - abs(y);
-      if (A > 56.0) { float d = -99.0; for (int i = 0; float(i) < 5.0 * uOne; i++) { bool top = i < 3; int k = top ? i : i - 3, many = top ? 3 : 2; vec4 r = rnd4(i, ivec4(61, 62, 63, 64)); float n = uAll / float(many), t0 = 57.0 + 6.0 * float(k) + 7.0 * r.x, t1 = 104.0 + 9.0 * float(k) + 26.0 * r.y;
-            float a0 = k == 0 ? -130.0 : n * (float(k) + 0.45 * (r.z - 0.5)), b0 = k == many - 1 ? uAll : n * (float(k + 1) + 0.45 * (rnd(i + 1, 63) - 0.5));
-            d = max(d, piece(p, a0, b0, (top ? 1.0 : -1.0) * hw * (0.48 - 0.1 * ease(60.0, 100.0, A)), hw * 0.56, t0, t1, 90.0 + 270.0 * r.w, i)); } body = min(body, d); }
+      if (uPieces > -0.5) { float d = -99.0; for (int i = 0; float(i) < uPieces; i++) { vec4 at = uPiece[i * 2], how = uPiece[i * 2 + 1]; float s = (p.x - at.x) / max(1.0, at.y - at.x);
+            float half1 = hw * 0.56 * mix(1.0, leaf(s) * how.y, how.x) * how.z - how.x * H * 0.13 * noise(vec2((p.x - at.z) / 30.0, at.w), uSeed + 2.0); half1 -= 6.0 * step(half1, 0.7); // thinner than a hair: nothing, not even its outline
+            d = max(d, min(half1 - abs(y - how.w * hw), mix(min(p.x - at.x, at.y - p.x) + 3.0, 99.0, step(0.02, how.x)))); } body = min(body, d); }
 
-    float late = ease(66.0, 98.0, A); // what is left at the end is light, not dark paint
-    /* flat paint: blue at the rim, cyan, a paler band beside the white */
-    float grain = noise(vec2((p.x - 900.0 * T) / 70.0, y / 5.0), uSeed + 3.0) - 0.5; c = mix(cBlue, cCyan, max(late, edge((0.86 + 0.3 * grain - a) * H))); c = mix(c, mix(cCyan, cPale, 0.35), edge((0.56 + 0.4 * grain - a) * H));
-    /* dark cuts along the cyan, then white strokes that tear the border of the core. Each runs at its own speed and gets longer */
-    float cut = 0.0, deep = 0.0, hot = 0.0;
-    for (int n = 0; float(n) < 12.0 * uOne; n++) { bool dark = n < 6; int i = n % 6; float up = i % 2 == 0 ? 1.0 : -1.0, wide = dark ? rnd(i, 15) : 0.0; vec4 r = rnd4(i, dark ? ivec4(11, 12, 13, 14) : ivec4(21, 22, 23, 24)); // first six dark ones, then six white ones
-      float v = dark ? 500.0 + 2600.0 * r.x : 900.0 + 2800.0 * r.x, x0 = uAll * (float(i) + (dark ? 0.7 * r.y - 0.3 : 0.6 * r.y - 0.4)) / 6.0 + (dark ? 26.0 : 0.0), len = (210.0 + 190.0 * r.z) * (1.0 + (dark ? 5.0 : 6.0) * T), s = ink(p, gx, gy, x0 + v * T, len, up * H * (dark ? 0.62 + 0.12 * r.w : 0.26), dark ? H * (0.36 + 0.14 * wide) * (1.0 - late) : H * 0.4 * uShut, up);
-      if (!dark) hot = max(hot, s); else if (i % 4 < 2) cut = max(cut, s); else deep = max(deep, s); }
-    deep *= uShowInk; cut *= uShowInk; c = mix(c, cDeep, deep); c = mix(c, cNavy, cut);
+    /* flat paint: blue at the rim, cyan, a paler band beside the white. uLate: what is left at the end is light, not dark paint */
+    float grain = noise(vec2((p.x - uLoose) / 70.0, y / 5.0), uSeed + 3.0) - 0.5; c = mix(cBlue, cCyan, max(uLate, edge((0.86 + 0.3 * grain - a) * H))); c = mix(c, mix(cCyan, cPale, 0.35), edge((0.56 + 0.4 * grain - a) * H));
+    /* strokes of torn ink. Dark cuts along the cyan (x navy, y a softer blue), then white ones (z) that tear the border of the core. Each runs at its own speed and gets longer.
+       One is: where it starts, how long, its middle (its side is also which way it is turned) and how far to each side. The picture is asked for with its own step to the next pixel: without, the loop would be written out while it loads */
+    vec3 ink = vec3(0.0);
+    for (int n = 0; float(n) < 12.0 * uOne; n++) { vec4 k = uStroke[n]; vec2 g = vec2(1.0 / k.y, 0.36 * sign(k.z) / max(0.01, k.w)), q = vec2((p.x - k.x) / k.y, 0.53 + (y - k.z) * g.y);
+      if (q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.02 && q.y <= 0.98 && k.w >= 0.3) ink = max(ink, smoothstep(0.3, 0.7, textureGrad(uInk, q, gx * g, gy * g).r) * vec3(n < 4, n > 3 && n < 6, n > 5)); }
+    float hot = ink.z; c = mix(c, cDeep, ink.y * uShowInk); c = mix(c, cNavy, ink.x * uShowInk);
     float thin2 = 1.0; if (uPower > 0.5) { /* Q's: a strand for every lens it used. They leave the mouth apart, wind round each other and run together into one core, thicker and thicker. Between them it is see-through, so whoever is in it can still be seen */
-      float rim = max(late, edge((a - 0.76 - 0.3 * grain) * H)), join = ease(uAll * 0.08, uAll * 0.62, p.x), solid = rim; c = mix(mix(cDeep, cBlue, edge(grain * 9.0 - 0.6)), c, rim);
-      float close = mix(0.7, 0.13, join); for (int n = 0; float(n) < 12.0 * uOne; n++) { int pass = n / 6, i = n % 6; if (float(i) >= uStrands) continue; float an = p.x / 118.0 + float(i) * 6.28318 / max(1.0, uStrands) - A * 0.045, front = cos(an); if ((front > 0.0) != (pass == 1)) continue;
-        float w = H * (0.052 + 0.035 * front) * (0.55 + 0.9 * noise(vec2(p.x / 90.0 - A * 0.02, float(i) * 5.0), uSeed)) * (1.0 - ease(48.0 + 7.0 * float(i), 74.0 + 9.0 * float(i), A)), f = w - abs(y - sin(an) * hw * close); if (w < 0.4) continue; c = mix(c, cNavy, edge(f + 2.4) * 0.7); c = mix(c, pass == 1 ? cWhite : cCyan, edge(f)); solid = max(solid, edge(f + 2.4)); }
+      float rim = max(uLate, edge((a - 0.76 - 0.3 * grain) * H)), join = smoothstep(uAll * 0.08, uAll * 0.62, p.x), solid = rim; c = mix(mix(cDeep, cBlue, edge(grain * 9.0 - 0.6)), c, rim);
+      float close = mix(0.7, 0.13, join); for (int n = 0; float(n) < 2.0 * uStrands; n++) { bool near = float(n) >= uStrands; vec4 k = uWind[near ? n - int(uStrands) : n]; float an = p.x / 118.0 + k.x, front = cos(an); // first all that are behind, then all in front
+        if ((front > 0.0) == near) { float w = H * (0.052 + 0.035 * front) * (0.55 + 0.9 * noise(vec2(p.x / 90.0 - k.y, k.z), uSeed)) * k.w, f = w - abs(y - sin(an) * hw * close); if (w >= 0.4) { float o = edge(f + 2.4); c = mix(mix(c, cNavy, o * 0.7), near ? cWhite : cCyan, edge(f)); solid = max(solid, o); } } }
       core = min(core, hw * mix(0.1, 0.3, join) * uShut - abs(y)); hot *= edge(hw * 0.42 - abs(y)); thin2 = mix(0.62, 1.0, solid); }
     float white = max(edge(core), hot * uShowInk * edge(hw * 0.58 - abs(y))) * uShowCore; c = mix(c, cPale, edge(core + 1.2) * 0.7 * uShowCore); c = mix(c, cWhite, white);
-    cover = max(edge(body) * uShowBody * thin2, white); float line = edge(max(body, core) + 2.2) * (1.0 - cover) * (1.0 - 0.55 * late) * uShowBody; // a thin dark outline, so it reads on a light street
+    cover = max(edge(body) * uShowBody * thin2, white); float line = edge(max(body, core) + 2.2) * (1.0 - cover) * (1.0 - 0.55 * uLate) * uShowBody; // a thin dark outline, so it reads on a light street
     /* fine strokes that got out, thinner than anything that hurts */
-    for (int i = 0; float(i) < 3.0 * uOne; i++) { vec4 r = rnd4(i, ivec4(31, 32, 33, 34)); float up = i % 2 == 0 ? 1.0 : -1.0, x0 = uAll * (0.12 + 0.27 * float(i) + 0.12 * r.x), len = 60.0 + 80.0 * r.y, go = T * (900.0 + 1500.0 * r.z), w = 1.9 * (1.0 - ease(60.0, 86.0 + 20.0 * r.w, A)), s = (p.x - x0 - go) / (len * (1.0 + 4.0 * T)), f = edge(w * leaf(s) - abs(y - up * H * (1.2 + 0.25 * rnd(i, 35)))) * step(0.15, w); c = mix(c, cCyan, f * (1.0 - cover)); cover = max(cover, f); }
+    for (int i = 0; float(i) < uFines; i++) { vec4 k = uFine[i]; float f = edge(k.w * leaf((p.x - k.x) / k.y) - abs(y - k.z)); c = mix(c, cCyan, f * (1.0 - cover)); cover = max(cover, f); }
     c = mix(cInk, c, cover / max(1e-3, max(cover, line))); cover = max(cover, line * 0.7); float root = clamp((x + 1.0) / px, 0.0, 1.0); cover *= root;
   } else { /* ---------- at the muzzle: the basic attack's wedge and two accents, bigger, and a ring of pressure in pieces. Gone by 60 ms */
-    x /= uBig; y /= uBig; px /= uBig; float k = clamp(A / 56.0, 0.0, 1.0), keep = 1.0 - k * k, d = -99.0, hotter = -99.0; vec2 q = vec2(x + 4.0, y);
-    float L0 = 118.0 * (1.0 - 0.45 * k); if (q.x > 0.0) { d = 27.0 * keep * pow(max(0.0, 1.0 - q.x / L0), 1.5) - abs(y); hotter = d - 5.0 * keep; }
-    for (int i = 0; float(i) < 4.0 * uOne; i++) { float up = i % 2 == 0 ? 1.0 : -1.0, big = i < 2 ? 1.0 : 0.55, an = radians((i < 2 ? 40.0 : 17.0) + 9.0 * rnd(i, 51)) * up, l = (i < 2 ? 62.0 : 92.0) * (0.85 + 0.3 * rnd(i, 52)) * (0.8 + 0.4 * k); vec2 r = q - vec2(4.0, up * (i < 2 ? 15.0 : 13.0)); r = vec2(r.x * cos(an) + r.y * sin(an), -r.x * sin(an) + r.y * cos(an)); float s = r.x / l, f = s < 0.0 || s > 1.0 ? -99.0 : 11.0 * big * keep * min(1.0, s * 6.0) * pow(1.0 - s, 0.8) - abs(r.y); if (f > d) { d = f; hotter = f - 3.2 * keep; } }
-    c = mix(mix(cBlue, cCyan, edge(d - 1.4)), cWhite * 1.25, edge(hotter)); cover = edge(d) * step(k, 0.99);
-    float e = 1.0 - pow(1.0 - clamp(A / 60.0, 0.0, 1.0), 2.0), ry = 27.0 + 42.0 * e; vec2 o = vec2((x - 6.0 - 62.0 * e) / uTilt, y); float r = length(o), arc = noise(vec2(atan(o.y, o.x) * 1.9 + 7.0, 1.0), uSeed + 6.0), th = 5.0 * (1.0 - e * 0.85) * smoothstep(0.4, 0.62, arc), ring = edge(th - abs(r - ry)) * step(0.25, th) * step(A, 60.0) * step(2.0, A);
+    x /= uBig; y /= uBig; px /= uBig; float d = -99.0, hotter = -99.0;
+    if (x > -4.0) { d = 27.0 * uKeep * pow(max(0.0, 1.0 - (x + 4.0) / uJet), 1.5) - abs(y); hotter = d - 5.0 * uKeep; }
+    for (int i = 0; float(i) < 4.0 * uOne; i++) { vec4 k = uWedge[i]; vec2 r = vec2(x, y - k.x); r = vec2(r.x * k.y + r.y * k.z, -r.x * k.z + r.y * k.y); float s = r.x / k.w, f = s < 0.0 || s > 1.0 ? -99.0 : (i < 2 ? 11.0 : 6.05) * uKeep * min(1.0, s * 6.0) * pow(1.0 - s, 0.8) - abs(r.y); if (f > d) { d = f; hotter = f - 3.2 * uKeep; } }
+    c = mix(mix(cBlue, cCyan, edge(d - 1.4)), cWhite * 1.25, edge(hotter)); cover = edge(d) * uJetOn;
+    vec2 o = vec2((x - uRing[0].x) / uTilt, y); float arc = noise(vec2(atan(o.y, o.x) * 1.9 + 7.0, 1.0), uSeed + 6.0), th = uRing[0].z * smoothstep(0.4, 0.62, arc), ring = edge(th - abs(length(o) - uRing[0].y)) * step(0.25, th) * uRing[0].w;
     c = mix(c, mix(cCyan, cPale, 0.5), ring * (1.0 - cover)); cover = max(cover, ring) * uShowMouth; }
   gl_FragColor = vec4(c * cover, cover);
 }`;
+  /* the numbers of a shot that are the same in every pixel */
+  function work(U, S) {
+    const v = k => U[k].value;
+    const A = v('uAge') * 1000; // its age in milliseconds
+    const seed = v('uSeed');
+    const all = v('uAll');
+    const H = v('uHalf');
+    const shut = v('uShut');
+    const strands = v('uStrands');
+    const rnd = (i, k) => S.hash(i, k, seed);
+    const side = i => (i % 2 ? -1 : 1);
+    const T = Math.max(0, A - 18) / 500; // how far the strokes inside have run
+    const late = S.smooth(66, 98, A);
+    U.uLate.value = late;
+    U.uLoose.value = 900 * T;
+
+    /* the five pieces it comes apart into, three above and two below. -1: it has not come apart yet */
+    let n = 0;
+    if (A > 56) {
+      const y = .48 - .1 * S.smooth(60, 100, A);
+      for (let i = 0; i < 5; i++) {
+        const top = i < 3;
+        const k = top ? i : i - 3;
+        const many = top ? 3 : 2;
+        const long = all / many;
+        const from = 57 + 6 * k + 7 * rnd(i, 61);
+        const till = 104 + 9 * k + 26 * rnd(i, 62);
+        const q = Math.min(1, Math.max(0, (A - from) / (till - from)));
+        if (q >= 1) continue;
+        const a = k ? long * (k + .45 * (rnd(i, 63) - .5)) : -130;
+        const b = k === many - 1 ? all : long * (k + 1 + .45 * (rnd(i + 1, 63) - .5));
+        const go = (90 + 270 * rnd(i, 64)) * q * (1.6 - .6 * q);
+        v('uPiece')[n * 2].set(a + go + (b - a) * .42 * q, Math.min(all, b + go * 1.25), go, i * 3.7);
+        v('uPiece')[n * 2 + 1].set(S.smooth(0, .3, q), .6 + .9 * rnd(i, 9), 1 - q * q * q, top ? y : -y);
+        n++;
+      }
+    }
+    U.uPieces.value = A > 56 ? n : -1;
+
+    /* the ink: 0 to 3 navy, 4 and 5 blue, 6 to 11 white */
+    [0, 1, 4, 5, 2, 3].forEach((i, j) => {
+      const x = (all * (i + .7 * rnd(i, 12) - .3)) / 6 + 26 + (500 + 2600 * rnd(i, 11)) * T;
+      v('uStroke')[j].set(x, (210 + 190 * rnd(i, 13)) * (1 + 5 * T), side(i) * H * (.62 + .12 * rnd(i, 14)), H * (.36 + .14 * rnd(i, 15)) * (1 - late));
+    });
+    for (let i = 0; i < 6; i++) {
+      const x = (all * (i + .6 * rnd(i, 22) - .4)) / 6 + (900 + 2800 * rnd(i, 21)) * T;
+      v('uStroke')[6 + i].set(x, (210 + 190 * rnd(i, 23)) * (1 + 6 * T), side(i) * H * .26, H * .4 * shut);
+    }
+    for (let i = 0; i < 6; i++) {
+      v('uWind')[i].set((i * 6.28318) / Math.max(1, strands) - A * .045, A * .02, i * 5, 1 - S.smooth(48 + 7 * i, 74 + 9 * i, A));
+    }
+
+    n = 0;
+    for (let i = 0; i < 3; i++) {
+      const w = 1.9 * (1 - S.smooth(60, 86 + 20 * rnd(i, 34), A));
+      if (w < .15) continue;
+      const x = all * (.12 + .27 * i + .12 * rnd(i, 31)) + T * (900 + 1500 * rnd(i, 33));
+      v('uFine')[n++].set(x, (60 + 80 * rnd(i, 32)) * (1 + 4 * T), side(i) * H * (1.2 + .25 * rnd(i, 35)), w);
+    }
+    U.uFines.value = n;
+
+    /* at the muzzle. A wedge: how far to its side it starts, its direction, its length */
+    const k = Math.min(1, A / 56);
+    const e = 1 - (1 - Math.min(1, A / 60)) ** 2;
+    U.uKeep.value = 1 - k * k;
+    U.uJet.value = 118 * (1 - .45 * k);
+    U.uJetOn.value = k <= .99 ? 1 : 0;
+    for (let i = 0; i < 4; i++) {
+      const an = (((i < 2 ? 40 : 17) + 9 * rnd(i, 51)) * side(i) * Math.PI) / 180;
+      v('uWedge')[i].set(side(i) * (i < 2 ? 15 : 13), Math.cos(an), Math.sin(an), (i < 2 ? 62 : 92) * (.85 + .3 * rnd(i, 52)) * (.8 + .4 * k));
+    }
+    v('uRing')[0].set(6 + 62 * e, 27 + 42 * e, 5 * (1 - e * .85), A >= 2 && A <= 60 ? 1 : 0);
+  }
   /* ---------- what it does to somebody it goes through. x runs the way the shot went, 0 is the middle of the body. A small hard flash where it goes in, everything else leaves by their back: a forked tongue, a few long fragments, and a sliver that stays a moment.
    Nothing round and nothing over the body, so they can still be seen */
   const HB = 80,
@@ -136,9 +199,11 @@ void main() { float px = max(1e-3, length(vec2(dFdx(vP.y), dFdy(vP.y)))); vec2 p
     paint: PAINT,
     inks: INKS,
     pics: { uInk: 'vfx/ink.png' },
+    lists: { uPiece: 10, uStroke: 12, uWind: 6, uFine: 3, uWedge: 4, uRing: 1 },
+    work,
     nums: {
       ...zeros(
-        'uAge uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth'
+        'uAge uSeed uLen uOff uAll uFrom uHalf uLight uPower uStrands uShut uShowHalo uShowBody uShowCore uShowInk uShowMouth uPieces uFines uLate uLoose uKeep uJet uJetOn'
       ),
       uTilt: .4,
       uBig: 1
