@@ -429,7 +429,7 @@ const MOOD_HEAD =
 const MOOD_FS = `#include <opaque_fragment>
   if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4)));
 #ifdef DYE_MASK
-    same = texture2D(rDyeMap, vMapUv).r;
+    vec2 mask = texture2D(rDyeMap, vMapUv).rg; same = mask.r; om = max(.002, mask.g / max(mask.r, 1e-3));
 #endif
     gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
   if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (.3 + edge * edge); }
@@ -448,7 +448,7 @@ const HIT = new WeakMap();
 const HITC = new WeakMap();
 const WHITE = new THREE.Color(1, 1, 1);
 /* an item can also glow softly (shine: { color, much }) and have one of its colors swapped for another (dye: { old, to, much }, as #rrggbb), like Clobber's hair at a full combo.
-   A model can say itself what may be swapped, when other parts have the same color: a black and white picture as its emissive picture, and dye: 1 in the material's extras */
+   A model can say itself what may be swapped, when other parts have the same color: a picture as its emissive picture (red: may be swapped, green: how bright that part is in the real picture), and dye: 1 in the material's extras */
 const COAT = new WeakMap();
 const C3 = new THREE.Color();
 
@@ -460,7 +460,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
   const hitC = { value: new THREE.Color(1, 1, 1) };
   HIT.set(m, hit);
   HITC.set(m, hitC);
-  const coat = { rShine: { value: new THREE.Vector4() }, rDye: { value: new THREE.Vector4() }, rDyeOld: { value: new THREE.Vector3() } };
+  const coat = { rShine: { value: new THREE.Vector4(0, 0, 0, 0) }, rDye: { value: new THREE.Vector4(0, 0, 0, 0) }, rDyeOld: { value: new THREE.Vector3() } };
   COAT.set(m, coat);
   const prev = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
