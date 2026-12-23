@@ -87,6 +87,39 @@ t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force
 }
 t=mk('clobber');t.s({k:'q',x:0,y:Y});t.go(.1);t.go(4.2);ok('unused powered punch runs out and starts the cooldown',!t.u.qbuf&&t.u.cd.q>0&&t.u.st===0);
 t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'attack',id:t.d.id});t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.02);ok('Q during a punch lets it land first',!!t.u.wind&&!t.u.st);t.go(.7);t.s({k:'stop'});t.go(.1);ok('then powers the next one',t.ev.filter(e=>e==='swing').length===2&&t.u.st===1&&t.w.again(t.u,'q')>0);t.go(4.2);ok('no second Q in time: the cooldown starts',t.u.st===0&&t.u.cd.q>0);
+/* the hook waits until a normal punch fits in after the jab, longer or shorter with his attack speed */
+{
+  const wait = (fast, stop) => {
+    const t = mk('clobber');
+    t.u.x = t.u.px = -200;
+    t.go(.05);
+    const jabs = () => t.ev.filter(e => e === 'show:glove').length;
+    const hooks = () => t.ev.filter(e => e === 'show:qbuff').length;
+    const swings = () => t.ev.filter(e => e === 'swing').length;
+    t.s({ k: 'attack', id: t.d.id });
+    t.s({ k: 'q', x: 0, y: Y });
+    for (let i = 0; i < 180 && !jabs(); i++) {
+      if (fast) t.u.as = 2;
+      t.go(1 / 60);
+    }
+    if (stop) t.s({ k: 'move', x: -200, y: Y });
+    const gap = t.w.gap(t.u, 'q');
+    const before = swings();
+    let n = 0;
+    while (hooks() < 2 && n++ < 240) {
+      if (fast) t.u.as = 2;
+      t.s({ k: 'q', x: 0, y: Y });
+      t.go(1 / 60);
+    }
+    return { s: n / 60, punches: swings() - before, gap };
+  };
+  const slow = wait(0, 0);
+  const fast = wait(1, 0);
+  const away = wait(0, 1);
+  ok('pressing Q all the time, one normal punch still comes before the hook', slow.punches === 1 && fast.punches === 1, slow.s.toFixed(2), 's, faster attacks', fast.s.toFixed(2), 's');
+  ok('the wait gets shorter with attack speed', fast.s < slow.s * .75);
+  ok('with nobody to hit the hook is ready after the same time', away.punches === 0 && Math.abs(away.s - slow.s) < .2, away.s.toFixed(2));
+}
 {const w=M.World(MAPS.city),b=w.addBot(0,'clobber',{level:9,x:-300,y:Y}),d=w.hack.dummy(-100,Y,'smokey');w.nextWave=1e9;d.post={x:-100,y:Y};d.max=d.hp=9e6;b.max=b.hp=9e6;b.god=true;for(let i=0;i<20;i++)w.tick();const L=[];for(let i=0;i<60*20;i++){w.tick();for(const e of w.events)if(e.u===b){if(e.k==='swing')L.push('A');if(e.k==='show'&&e.s==='qbuff')L.push('Q');if(e.k==='show'&&e.s==='qtell')L.push('U')}}const s=L.join('');ok('a bot weaves normal punches into its Q',/AQAA+QAU/.test(s),s)}
 
 {
@@ -157,7 +190,7 @@ ok(
   ok('but nobody outside the rectangle', !lands(L + r + 6, 0) && !lands(L - 10, W + r + 6) && !lands(20, -W - r - 6) && !lands(-r - 6, 0));
 }
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
-t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or the Haymaker')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E knock back opens R',t.d.rT>0&&t.d.rBy===t.u);{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('still open just after they stop',t.d.rT>0);t.go(.2);t.s({k:'r',x:t.d.x,y:Y});t.go(.3);ok('but not long after',!(t.u.cd.r>0)&&!t.u.inv);
+t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or slammed into a wall by E')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E alone does not open R',!!t.d.knock&&!(t.d.rT>0)&&!t.w.state(t.u,'r').on);t.s({k:'r',x:0,y:Y});{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.2);ok('nor once they stop with no wall behind them',!(t.u.cd.r>0)&&!t.u.inv&&!(t.d.rT>0));
 /* R hurts more the further away they are when he presses it. Double from 1500, nothing extra from 185 */
 {
   const far = (x, lvl = 18) => {

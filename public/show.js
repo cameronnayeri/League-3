@@ -113,8 +113,8 @@ window.Show = c => {
       return [
         [.3, () => press('q')],
         [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })],
-        [1.7, () => press('q')],
-        [2.9, () => press('q')]
+        [2.1, () => press('q')],
+        [3.3, () => press('q')]
       ];
     }
     if (key === 'snorkel' && now === 'q') {

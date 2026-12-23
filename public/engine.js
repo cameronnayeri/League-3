@@ -3028,6 +3028,7 @@ function World(mapSettings, opt = {}) {
           if (k.stun) {
             u.stun = k.stun * ten(u);
             braced(u);
+            u.slam = k.by; // who threw them into it, for a kit that asks (Clobber's R)
             emit('wall', { t: u });
             if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 });
           }

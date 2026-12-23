@@ -50,9 +50,16 @@ const till = async (f, s = 3) => {
   B.L.send({ k: 'pt', a: 'port', x: 0, y: 0 });
   A.L.send({ k: 'pt', a: 'port', x: -330, y: 0 });
   await wait(500);
-  A.M.cmd({ k: 'e', x: 0, y: 0 });
-  ok('the Haymaker lands', await till(() => A.ev.some(e => e.s === 'slam')), A.M.me.rank);
-  /* far away the moment it hits, while they are still being pushed */
+  /* jab, normal punch, hook, uppercut. Pressing Q all the time is enough, each one waits for its turn */
+  const upper = () => A.ev.some(e => e.s === 'upper');
+  for (let i = 0; i < 80 && !upper(); i++) {
+    const foe = A.M.w.units.find(u => u.name === 'Foe');
+    if (foe && i % 5 === 0) A.M.cmd({ k: 'attack', id: foe.id });
+    if (foe) A.M.cmd({ k: 'q', x: foe.x, y: foe.y });
+    await wait(100);
+  }
+  ok('the uppercut lands', upper());
+  /* far away the moment it hits, while they are still in the air */
   A.L.send({ k: 'pt', a: 'port', x: -2600, y: 0 });
   A.M.cmd({ k: 'r', x: 0, y: 0 });
   ok('R goes off from far away', await till(() => A.ev.some(e => e.s === 'leap')));
