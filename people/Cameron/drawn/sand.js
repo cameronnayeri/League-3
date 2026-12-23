@@ -23,7 +23,7 @@ function spray(p, g, { R, th, late = 0, n, kick, count, slim = 1, plain = 0 }) {
     /* the dark side: a wedge that comes down from the tip along the front edge and ends as a point inside */
     const [a, va, c, vc] = b.D, dim = i0 === 2 ? [[0, -99], [1, -99], [0, -98]] : [[...at(1.02, b.lean - .1), 0], [...at(1, b.lean + .008), -.02], [...at(c + .06, vc), 0], [...at(c, vc + .05), .02], [...at(a, va), .02], [...at(Math.max(.3, a), -.3), .02], [...at(.6, -.62), 0]];
     return { f: ink(P), dim: ink(dim), tip, at }; };
-  const lumps = d => { const k = Math.min(1.03, reach(d)), kk = d < 1 ? k * .75 : k; return [round(.4 * R * kk, .13 * R * k, .165 * R * k, { s: 1.25, seed: seed + 1, nicks: 1, deep: .06 }), ink([[-.33 * R * kk, 0, 0], [.2 * R * kk, 0, 0], [.16 * R * k, .27 * R * k, -.04], [-.06 * R * k, .19 * R * k, d < grow - 1 ? -.05 : .06]]), poly([[-.2 * R * kk, 0], [.5 * R * kk, 0], [.42 * R * kk, .2 * R * k], [.33 * R * k, .36 * R * k], [.02 * R * k, .3 * R * k], [-.12 * R * k, .2 * R * k]])]; };
+  const lumps = d => { const k = Math.min(1.03, reach(d)), kk = d < 1 ? k * .75 : k; return [round(.4 * R * kk, .13 * R * k * p.belly / 100, .165 * R * k * p.belly / 100, { s: 1.25, seed: seed + 1, nicks: 1, deep: .06 }), ink([[-.33 * R * kk, 0, 0], [.2 * R * kk, 0, 0], [.16 * R * k, .27 * R * k, -.04], [-.06 * R * k, .19 * R * k, d < grow - 1 ? -.05 : .06]]), poly([[-.2 * R * kk, 0], [.5 * R * kk, 0], [.42 * R * kk, .2 * R * k], [.33 * R * k, .36 * R * k], [.02 * R * k, .3 * R * k], [-.12 * R * k, .2 * R * k]])]; };
   const whole = d => { const b = B.map((q, i) => blade(q, d, i)).filter(Boolean), l = lumps(d); return { b, l, f: any([...b.map(q => q.f), ...l]) }; };
   /* the bites. One in every gap between two points, seen from the middle, so that the points are what is left. From behind first, then on around */
   const full = whole(grow + 1), edge = a => { for (let r = R * 1.3; r > 0; r -= R * .02) if (full.f(C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r) < 0) return r; return R * .1; };
@@ -32,7 +32,7 @@ function spray(p, g, { R, th, late = 0, n, kick, count, slim = 1, plain = 0 }) {
   gaps.sort((a, b) => b.w - a.w); gaps.length = Math.min(gaps.length, p.bites);
   const from = Math.PI + th * .35, away = a => Math.abs(((a - from + Math.PI * 3) % TAU) - Math.PI) / Math.PI, order = gaps.map(q => ({ ...q, m: (q.a + q.b) / 2 })).sort((a, b) => away(a.m) - away(b.m)), bs = sizes(order.length, p.biteMix / 100, g).map(k => .55 + k * .55), last = n - 1;
   bs.sort((a, b) => b - a); const core = p.core / 100 * R;
-  const O = order.map((q, i) => { const m = q.m + g(-.12, .12) * q.w, rho = edge(m), big = [1, .72, .95, .62, .85, .55, .75, .5][i % 8], r = clamp(rho * q.w * .5, .1 * R, .27 * R) * mix(big, .85, p.biteMix / 100) * p.biteSize / 100, c = [Math.cos(m), Math.sin(m)], at = p.biteStart + i / Math.max(1, order.length - 1) * (n * .2) + g(-.3, .5), end = Math.min(last - .5, at + n * g(.5, .62));
+  const O = order.map((q, i) => { const m = q.m + g(-.12, .12) * q.w, rho = edge(m), big = [1, .72, .95, .62, .85, .55, .75, .5][i % 8], r = clamp(rho * q.w * .5, .1 * R, .27 * R) * mix(big, .85, p.biteMix / 100) * p.biteSize / 100, c = [Math.cos(m), Math.sin(m)], at = p.biteStart + mix((i * 3 % order.length) / order.length * .4, i / Math.max(1, order.length - 1), p.backFirst / 100) * (n * .2) + g(-.3, .5), end = Math.min(last - .5, at + n * g(.5, .62));
     const way = m + g(-.35, .35), A = rho + r * .8, rr = Math.max(r * 1.1, core * g(2.1, 3)), Z = rr + core * [-.1, 1, .5, 1.4, .8][i % 5];
     return { r, c, m, at, end, sd: g(1, 900), pos: k => { const l = mix(A, Math.min(A, Z), k), z = mix(way, m, k); return [C[0] + Math.cos(z) * l, C[1] + Math.sin(z) * l, mix(r * .55, rr, k)]; } }; });
   /* two more with a place of their own: one under the blade that was thrown back, and the one that hollows out the longest blade from behind until its tip is a hook */
@@ -42,24 +42,24 @@ function spray(p, g, { R, th, late = 0, n, kick, count, slim = 1, plain = 0 }) {
   /* the last one goes through the middle from behind and below, so the middle ends as a hook and not as a stone */
   { const a = Math.PI + th * g(.2, 1), r = core * g(1.15, 1.45), x = Math.cos(a), y = Math.sin(a), q = Math.max(edge(a) + r * .7, r + core * 1.5), z = r * g(.55, .7); own(C[0] + x * q, C[1] + y * q, r * .6, C[0] + x * z, C[1] + y * z, r, n * .42, n * .86, a); }
   const done = (o, d) => { const t = ramp(o.at - 1, o.end, d); return t <= 0 ? 0 : 1 - (1 - t) ** 1.2; };
-  const hole = (o, d, big = 1, dy = 0) => { const k = done(o, d); if (!k) return null; const [x, y, r] = o.pos(k), f = round(x, y + dy * r, r * big, { s: 1.1, rot: o.m + Math.PI / 2, seed: o.sd, nicks: 3, deep: .11, uneven: .06 }); if (dy) return f;
+  const hole = (o, d, big = 1, dy = 0) => { const k = done(o, d); if (!k) return null; const [x, y, r] = o.pos(k), f = round(x, y + dy * r, r * big, { s: 1.1, rot: o.m + Math.PI / 2, seed: o.sd, nicks: 3, deep: .11, uneven: .06 }); if (big > 1) return f;
     /* the way it came in stays open, so a bite is never a hole with paint all round it */
     const [X, Y, q] = o.pos(0), way = line([[x, y, r * .72], [X, Y, Math.max(q, r * .72)]]); return (u, v) => smin(f(u, v), way(u, v), r * .3); };
   /* what a bite passes over leaves slivers. They stay where they were and get thinner */
   const Z = [], m = Math.round(p.slivers); for (let i = 0, tries = 0; i < m && tries < m * 12; tries++) { const o = O[Math.floor(g() * O.length)], t = mix(o.at + .6, Math.min(last - 1, o.end), g()), [x, y, r] = o.pos(done(o, t)), z = o.m + Math.PI + g(-1.25, 1.25), X = x + Math.cos(z) * r * .9, Y = y + Math.sin(z) * r * .9; if (Y < 3 || full.f(X, Y) > -2 || O.some(q => { if (q === o) return false; const k = done(q, t); if (!k) return false; const [a, b, c] = q.pos(k); return len(X - a, Y - b) < c; })) continue;
-    const l = R * p.sliverSize / 100 * mix(1.1, .42, ramp(grow, last, t)) * (i % 9 === 0 ? g(.9, 1.2) : i % 4 === 0 ? g(.4, .6) : g(.12, .26)); Z.push({ x: X, y: Y, z: z + Math.PI / 2 + g(-.25, .25), l, w: l * g(.07, .15) + R * .0045, t: Math.ceil(t), life: g(2.2, 4.6), c: g(-.25, .25), p: g(-.3, .5) }); i++; }
+    const l = R * p.sliverSize / 100 * mix(1.1, .42, ramp(grow, last, t)) * (i % 9 === 0 ? g(.9, 1.2) : i % 4 === 0 ? g(.4, .6) : g(.12, .26)); Z.push({ x: X, y: Y, z: z + Math.PI / 2 + g(-.25, .25), l, w: l * g(.07, .15) + R * .0045, t: Math.ceil(t), life: g(2.2, 4.6) * p.sliverLife / 100, c: g(-.25, .25), p: g(-.3, .5) }); i++; }
   const lay = d => {
     if (d < 0 || d >= n) return null; const w = whole(d), hs = O.map(o => hole(o, d)).filter(Boolean), after = ramp(grow + 1, last, d), tw = .045 * R * (1 - after);
     /* everything also gets thinner from outside, the far ends more than the middle */
-    const thinner = R * (.02 * after + .12 * after ** 2.6), tear = p.torn / 100 * R * .035 * clamp((d - grow) / 2);
+    const thinner = p.crumble / 100 * R * (.02 * after + .12 * after ** 2.6), tear = p.torn / 100 * R * .035 * clamp((d - grow) / 2);
     const saw = (x, y) => { const a = x * top.e[0] + y * top.e[1], b = x * top.q[0] + y * top.q[1], s = .085 * R, k = a / s + .7 * Math.sin(b / (.05 * R) + seed), i = Math.floor(k), h = Math.sin(i * 12.9 + Math.round(b / (.11 * R)) * 78.2 + seed) * 43758.5; return h - Math.floor(h) > .72 ? tear * (k - i) ** 2 : 0; };
     const bodyF = (x, y) => { let v = w.f(x, y); if (v > 30) return v; if (hs.length) { let h = FAR; for (const q of hs) h = smin(h, q(x, y), tw); v = Math.max(v, -h); } v += thinner * (.5 + len(x - C[0], y - C[1]) / R * .7); if (v > -9 && v < 9 && tear > .3) v += saw(x, y) * clamp(1.5 - 2 * len(x - C[0], y - C[1]) / R); return Math.max(v, -y); };
     const sl = Z.map(z => { const e = d - z.t; if (e < 0 || e > z.life) return null; const k = 1 - e / (z.life + .6), a = z.l * .5 * (.6 + .4 * k), c = Math.cos(z.z), s = Math.sin(z.z); return ((X, Y) => ink([[...X(-a, 0), .03], [...X(a * z.p, -z.w * k * (1 + z.c)), 0], [...X(a, z.c * a), 0], [...X(-a * .2, z.w * k * .7), 0]]))((u, v) => [z.x + c * u - s * v, z.y + s * u + c * v]); }).filter(Boolean), slf = sl.length ? any(sl) : () => FAR;
     const solid = (x, y) => Math.min(bodyF(x, y), slf(x, y));
     /* the dark tone: a wedge on the front side of every blade, folds along the throw, a low band, and a crescent on the underside of every bite */
-    const cres = plain ? [] : O.filter(o => o.m > 2.2 || o.m < .6).map(o => hole(o, d, 1.04, .3)).filter(Boolean), dims = plain ? [] : [...w.b.map(q => q.dim), ...folds.map(q => q(d))].filter(Boolean), toe = shift(w.l[0], -.055 * R, .045 * R), heel = -.02 * R;
+    const cres = plain || !p.under ? [] : O.filter(o => o.m > 2.2 || o.m < .6).map(o => hole(o, d, 1.04, .3 * p.under / 100)).filter(Boolean), dims = plain ? [] : [...w.b.map(q => q.dim), ...folds.map(q => q(d))].filter(Boolean), toe = shift(w.l[0], -.055 * R, .045 * R), heel = -.02 * R;
     const band = (x, y) => y - R * (.045 + .018 * Math.sin(x / (.09 * R) + seed)) * clamp(d), low = d < 1 ? () => FAR : (x, y) => Math.min(band(x, y), plain ? FAR : Math.max(w.l[0](x, y), -toe(x, y)));
-    const dark = (x, y) => { let v = low(x, y); for (const q of dims) v = Math.min(v, q(x, y) + .13 * R * after ** .7); for (const q of cres) v = Math.min(v, q(x, y)); return v; };
+    const dark = (x, y) => { let v = low(x, y); for (const q of dims) v = Math.min(v, q(x, y) + .13 * R * after ** .7 + .09 * R * (1 - p.darkSide / 100)); for (const q of cres) v = Math.min(v, q(x, y)); return v; };
     const lit = (x, y) => { const b = bodyF(x, y); return Math.min(b > 3 ? b : Math.max(b, -dark(x, y)), slf(x, y) - .7); };
     return { solid, lit }; };
   const folds = Array.from({ length: p.folds }, (_, i) => { const x = mix(-.02, .3, (i + g(.2, .8)) / p.folds) * R, y = g(.12, .24) * R, l = R * (i ? g(.14, .2) : g(.26, .34)), a = th * g(.45, .75), c = Math.cos(a), s = Math.sin(a), w = l * g(.1, .15); return d => d < 2 ? null : ink([[x, y, .03], [x + c * l * .7 + s * w, y + s * l * .7 - c * w, 0], [x + c * l, y + s * l, .03], [x + c * l * .45 - s * w, y + s * l * .45 + c * w, 0], [x + c * l * .42 - s * w * .3, y + s * l * .42 + c * w * .3, 0]]); });
@@ -67,7 +67,7 @@ function spray(p, g, { R, th, late = 0, n, kick, count, slim = 1, plain = 0 }) {
 }
 /* the flat pointed sheet that runs out over the street before the big one (clip 57). It opens from the middle and only its points are left */
 function sheet(p, g, R) {
-  const m = 9, z = sizes(m, 0, g), slot = z.map((_, i) => i).sort(() => g() - .5), T = []; let a = Math.PI + g(-.3, .3); const lead = Math.floor(m / 2) + (g() < .5 ? 0 : 1);
+  const m = p.ringPoints, z = sizes(m, 0, g), slot = z.map((_, i) => i).sort(() => g() - .5), T = []; let a = Math.PI + g(-.3, .3); const lead = Math.floor(m / 2) + (g() < .5 ? 0 : 1);
   /* longest the way of the throw, nearly nothing behind, one long one off to the side */
   for (let i = 0; i < m; i++) { const w = TAU / m * g(.65, 1.35), b = a + w * g(.3, .7), f = .5 + .5 * Math.cos(b); T.push({ a: b, a0: a, l: .34 + .34 * f + (i === lead ? .4 : slot[i] === 0 ? .38 : z[i] * .22) }); a += w; }
   return d => { if (d < 0 || d > 5) return null; const o = [.5, .9, 1.02, 1.07, 1.1, 1.12][d] * R, k = [0, .46, .66, .8, .92, 1.02][d], P = [], Q = [], at = (r, b) => [Math.cos(b) * r, Math.sin(b) * r * .42], base = (q, b) => o * (.3 + .24 * (.5 + .5 * Math.cos(b)));
@@ -82,37 +82,50 @@ Studio.add({
   common: { angle: 0 },
   params: [
     { id: 'reach', group: 'Force', name: 'Length of the longest blade', min: 60, max: 400, step: 5, def: 205, unit: ' units', main: 1, rnd: [140, 260] },
-    { id: 'lumps', group: 'Shape', name: 'Blades', min: 1, max: 8, step: 1, def: 3, main: 1 },
-    { id: 'mix', group: 'Shape', name: 'All the same size', min: 0, max: 100, step: 5, def: 0, unit: '%', rnd: [0, 40] },
-    { id: 'width', group: 'Shape', name: 'Width of the blades', min: 15, max: 80, step: 1, def: 46, unit: '%' },
-    { id: 'spread', group: 'Shape', name: 'Fan', min: 20, max: 160, step: 5, def: 85, unit: '%' },
-    { id: 'nicks', group: 'Shape', name: 'Steps on the back', min: 0, max: 200, step: 5, def: 100, unit: '%' },
-    { id: 'torn', group: 'Shape', name: 'Torn edge', min: 0, max: 200, step: 5, def: 60, unit: '%' },
-    { id: 'kick', group: 'Shape', name: 'Blade thrown back', min: 0, max: 160, step: 5, def: 100, unit: '%' },
-    { id: 'bites', group: 'Bites', name: 'Bites', min: 2, max: 12, step: 1, def: 6 },
-    { id: 'biteSize', group: 'Bites', name: 'Size of the bites', min: 40, max: 160, step: 5, def: 100, unit: '%' },
-    { id: 'biteMix', group: 'Bites', name: 'Bites all alike', min: 0, max: 100, step: 5, def: 0, unit: '%' },
-    { id: 'biteStart', group: 'Bites', name: 'First bite in drawing', min: 1, max: 8, step: 1, def: 3 },
-    { id: 'core', group: 'Bites', name: 'Middle that lasts', min: 0, max: 25, step: 1, def: 11, unit: '%' },
-    { id: 'slivers', group: 'Hooks and scraps', name: 'Slivers', min: 0, max: 80, step: 1, def: 34 },
-    { id: 'sliverSize', group: 'Hooks and scraps', name: 'Length of the slivers', min: 4, max: 40, step: 1, def: 15, unit: '%' },
-    { id: 'folds', group: 'Tones and color', name: 'Folds', min: 0, max: 5, step: 1, def: 1 },
-    { id: 'grow', group: 'Timing', name: 'Drawings until full', min: 1, max: 6, step: 1, def: 3 },
-    { id: 'n', group: 'Timing', name: 'All drawings', min: 6, max: 26, step: 1, def: 14 },
+    { id: 'lift', group: 'Force', name: 'Thrown up', min: -30, max: 40, step: 2, def: 0, unit: '°', main: 1, rnd: [-14, 22], help: 'Below 0 stays low over the street, above 0 stands up' },
+    { id: 'lumps', group: 'Shape', name: 'Blades', min: 1, max: 8, step: 1, def: 3, main: 1, rnd: [2, 6] },
+    { id: 'mix', group: 'Shape', name: 'All the same size', min: 0, max: 100, step: 5, def: 0, unit: '%', rnd: [0, 40], help: '0 is one big one, some medium, the rest small' },
+    { id: 'width', group: 'Shape', name: 'Width of the blades', min: 15, max: 80, step: 1, def: 46, unit: '%', main: 1, rnd: [34, 60] },
+    { id: 'spread', group: 'Shape', name: 'Fan', min: 20, max: 160, step: 5, def: 85, unit: '%', main: 1, rnd: [55, 125] },
+    { id: 'nicks', group: 'Shape', name: 'Steps on the back', min: 0, max: 200, step: 5, def: 100, unit: '%', rnd: [40, 150] },
+    { id: 'torn', group: 'Shape', name: 'Torn edge', min: 0, max: 200, step: 5, def: 60, unit: '%', rnd: [20, 120] },
+    { id: 'belly', group: 'Shape', name: 'Bulge at the foot', min: 40, max: 160, step: 5, def: 100, unit: '%', rnd: [75, 130] },
+    { id: 'kick', group: 'Shape', name: 'Blade thrown back', min: 0, max: 160, step: 5, def: 100, unit: '%', rnd: [0, 130] },
+    { id: 'bites', group: 'Bites', name: 'Bites', min: 2, max: 12, step: 1, def: 6, main: 1, rnd: [4, 9] },
+    { id: 'biteSize', group: 'Bites', name: 'Size of the bites', min: 40, max: 160, step: 5, def: 100, unit: '%', rnd: [80, 130] },
+    { id: 'biteMix', group: 'Bites', name: 'Bites all alike', min: 0, max: 100, step: 5, def: 0, unit: '%', rnd: [0, 40] },
+    { id: 'biteStart', group: 'Bites', name: 'First bite in drawing', min: 1, max: 8, step: 1, def: 3, rnd: [2, 5] },
+    { id: 'backFirst', group: 'Bites', name: 'Eaten from behind first', min: 0, max: 100, step: 5, def: 100, unit: '%', rnd: [40, 100], help: '0 is eaten on all sides at once' },
+    { id: 'core', group: 'Bites', name: 'Middle that lasts', min: 0, max: 25, step: 1, def: 11, unit: '%', rnd: [7, 15] },
+    { id: 'crumble', group: 'Bites', name: 'Crumbles away by itself', min: 0, max: 200, step: 5, def: 100, unit: '%', rnd: [60, 140] },
+    { id: 'slivers', group: 'Hooks and scraps', name: 'Slivers', min: 0, max: 80, step: 1, def: 34, rnd: [16, 60] },
+    { id: 'sliverSize', group: 'Hooks and scraps', name: 'Length of the slivers', min: 4, max: 40, step: 1, def: 15, unit: '%', rnd: [9, 22] },
+    { id: 'sliverLife', group: 'Hooks and scraps', name: 'Slivers stay', min: 40, max: 250, step: 10, def: 100, unit: '%', rnd: [70, 160] },
     { id: 'parts', group: 'Parts', name: 'Smaller sprays after it', min: 0, max: 3, step: 1, def: 0, main: 1 },
-    { id: 'partSize', group: 'Parts', name: 'Size of the smaller ones', min: 25, max: 90, step: 5, def: 55, unit: '%' },
+    { id: 'partSize', group: 'Parts', name: 'Size of the smaller ones', min: 25, max: 90, step: 5, def: 55, unit: '%', rnd: [35, 70] },
+    { id: 'partGap', group: 'Parts', name: 'Drawings between them', min: 0, max: 6, step: 1, def: 2, rnd: [1, 3] },
     { id: 'ring', group: 'Parts', name: 'Flat sheet on the street first', on: 1, def: 0, main: 1 },
+    { id: 'ringSize', group: 'Parts', name: 'Size of the sheet', min: 40, max: 180, step: 5, def: 100, unit: '%', rnd: [70, 130] },
+    { id: 'ringPoints', group: 'Parts', name: 'Points of the sheet', min: 5, max: 16, step: 1, def: 9, rnd: [7, 12] },
+    { id: 'grow', group: 'Timing', name: 'Drawings until full', min: 1, max: 6, step: 1, def: 3, main: 1, rnd: [2, 4] },
+    { id: 'n', group: 'Timing', name: 'All drawings', min: 6, max: 26, step: 1, def: 14, main: 1, rnd: [11, 20] },
+    { id: 'tones', group: 'Tones and color', name: 'Tones', min: 1, max: 2, step: 1, def: 2, rnd: 0 },
+    { id: 'darkSide', group: 'Tones and color', name: 'Dark side of the blades', min: 0, max: 200, step: 5, def: 100, unit: '%', rnd: [60, 140] },
+    { id: 'folds', group: 'Tones and color', name: 'Folds', min: 0, max: 5, step: 1, def: 1, rnd: [0, 3] },
+    { id: 'under', group: 'Tones and color', name: 'Dark under the bites', min: 0, max: 200, step: 5, def: 100, unit: '%', rnd: [50, 150] },
     { id: 'light', group: 'Tones and color', name: 'Light tone', color: 1, def: '#f3e6c4' },
     { id: 'dark', group: 'Tones and color', name: 'Dark tone', color: 1, def: '#b3a47c' }
   ],
-  presets: [{ name: 'Small', set: {} }, { name: 'Big', set: { reach: 330, lumps: 5, width: 44, kick: 0, grow: 4, n: 20, bites: 7, slivers: 54, sliverSize: 11, parts: 2, ring: 1, biteStart: 5, core: 10, torn: 80, seed: 3 } }],
+  presets: [{ name: 'Small', set: {} }, { name: 'Big', set: { reach: 330, lumps: 5, width: 44, kick: 0, grow: 4, n: 20, bites: 7, slivers: 54, sliverSize: 11, parts: 2, ring: 1, biteStart: 5, core: 10, torn: 80, seed: 3 } }, { name: 'Low skid', set: { reach: 240, lift: -22, lumps: 4, spread: 55, width: 34, kick: 40, bites: 7, n: 13, seed: 6 } }, { name: 'Tall eruption', set: { reach: 300, angle: 90, lumps: 6, spread: 125, width: 32, kick: 120, grow: 3, n: 18, bites: 8, sliverSize: 11, slivers: 48, parts: 1, partSize: 45, seed: 5 } }],
   make(p, g) {
-    const c = Math.cos(p.a), s = Math.sin(p.a), side = c < -.01 ? -1 : 1, th = Math.atan2(.95 + .22 * s, Math.max(.3, Math.abs(c) * .9));
-    const R = p.reach, flat = p.ring ? sheet(p, g, R * .95) : null, wait = p.ring ? 1 : 0, main = spray(p, g, { R, th, late: wait, n: p.n - wait, kick: p.kick, count: p.lumps });
+    const c = Math.cos(p.a), s = Math.sin(p.a), side = c < -.01 ? -1 : 1, th = clamp(Math.atan2(.95 + .22 * s, Math.max(.3, Math.abs(c) * .9)) + p.lift * Math.PI / 180, .3, 1.75);
+    const R = p.reach, flat = p.ring ? sheet(p, g, R * .95 * p.ringSize / 100) : null, wait = p.ring ? 1 : 0, main = spray(p, g, { R, th, late: wait, n: p.n - wait, kick: p.kick, count: p.lumps });
     /* the small ones after it: back the other way first, then low in front. Each is a spray of its own, with fewer and shorter parts */
-    const more = Array.from({ length: p.parts }, (_, i) => { const back = i % 2 === 0, k = p.partSize / 100 * [1, .72, .5][i], late = wait + p.grow - 1 + i * 2, n = Math.max(6, Math.min(p.n - late, Math.round(p.n * .62))), q = { ...p, grow: Math.max(2, p.grow - 1), bites: Math.max(3, p.bites - 3), slivers: p.slivers * .35, folds: 0, biteStart: Math.max(2, p.biteStart - 1) }; return { m: back ? -1 : 1, x: (back ? -.2 : .42) * R, f: spray(q, g, { R: R * k, th: back ? g(.6, .85) : g(.35, .55), late, n, kick: i === 0 ? 0 : 0, count: 2 + (i === 0 ? 1 : 0), plain: back ? 0 : 1 }) }; });
+    const more = Array.from({ length: p.parts }, (_, i) => { const back = i % 2 === 0, k = p.partSize / 100 * [1, .72, .5][i], late = wait + p.grow - 1 + i * p.partGap, n = Math.max(6, Math.min(p.n - late, Math.round(p.n * .62))), q = { ...p, grow: Math.max(2, p.grow - 1), bites: Math.max(3, p.bites - 3), slivers: p.slivers * .35, folds: 0, biteStart: Math.max(2, p.biteStart - 1) }; return { m: back ? -1 : 1, x: (back ? -.2 : .42) * R, f: spray(q, g, { R: R * k, th: back ? g(.6, .85) : g(.35, .55), late, n, kick: i === 0 ? 0 : 0, count: 2 + (i === 0 ? 1 : 0), plain: back ? 0 : 1 }) }; });
     const way = (f, m, x) => side * m < 0 || x ? (X, Y) => f((X * side - x) * m, Y) : f;
-    return { n: p.n, draw: d => { const L = [], put = (o, m, x, rim) => { if (o) L.push({ col: p.dark, f: way(o.solid, m, x), slack: 12 }, { col: p.light, f: way(rim ? (x, y) => o.lit(x, y) + rim : o.lit, m, x), slack: 12 }); }, s = flat && flat(d); if (s) L.push({ col: p.dark, f: way(s, 1, 0) }); if (more[0]) put(more[0].f(d), more[0].m, more[0].x); put(main(d), 1, 0); for (const q of more.slice(1)) put(q.f(d), q.m, q.x, 4.5); return L; } };
+    return { n: p.n, draw: d => { const L = [], put = (o, m, x, rim) => { if (o && p.tones < 2) L.push({ col: p.light, f: way(o.solid, m, x), slack: 12 }); else if (o) L.push({ col: p.dark, f: way(o.solid, m, x), slack: 12 }, { col: p.light, f: way(rim ? (x, y) => o.lit(x, y) + rim : o.lit, m, x), slack: 12 }); }, s = flat && flat(d); if (s) L.push({ col: p.dark, f: way(s, 1, 0) }); if (more[0]) put(more[0].f(d), more[0].m, more[0].x); put(main(d), 1, 0); for (const q of more.slice(1)) put(q.f(d), q.m, q.x, 4.5); return L; } };
   }
 });
 }
+/* for bake.js: the first preset is the small one, the second the big one. f: the way of the throw on the screen */
+{ const made = {}; window.sand = (d, { f, big }) => { const angle = ((f * 180 / Math.PI) % 360 + 360) % 360, k = angle + (big ? 'b' : 's'); return (made[k] ||= Studio.make('spray', { ...GENS.spray.presets[big ? 1 : 0].set, angle })).draw(d); }; }

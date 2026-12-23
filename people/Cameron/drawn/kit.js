@@ -72,11 +72,11 @@ const Studio = {
   /* every value there is: the defaults, with what is in set on top, kept in range */
   fill(key, set = {}) { const p = {}; for (const q of GENS[key].all) { let v = set[q.id]; if (q.pick) v = q.pick.some(o => o[0] === v) ? v : q.def; else if (q.color) v = /^#[0-9a-f]{6}$/i.test(v) ? v : q.def; else if (q.on) v = v === undefined ? q.def : v ? 1 : 0; else v = Number.isFinite(+v) && v !== undefined && v !== null && v !== '' ? clamp(+v, q.min, q.max) : q.def; p[q.id] = v; } p.seed = Number.isFinite(+set.seed) ? Math.floor(+set.seed) : 1; return p; },
   /* a ready effect: n drawings, draw(d) gives its layers, ticks says how long each stays (1 = one drawing) */
-  make(key, set) { const p = Studio.fill(key, set), a = p.angle * Math.PI / 180, e = GENS[key].make({ ...p, a, f: [Math.cos(a), Math.sin(a)] }, dice(p.seed)), late = Math.max(Math.ceil(e.n * 2 / 3), e.loop ? e.loop[1] + 1 : 0), k = p.size / 100;
+  make(key, set) { const p = Studio.fill(key, set), a = p.angle * Math.PI / 180, e = GENS[key].make({ ...p, a, f: [Math.cos(a), Math.sin(a)] }, dice(p.seed)), late = Math.ceil(e.n * 2 / 3), k = p.size / 100;
     const ticks = Array.from({ length: e.n }, (_, d) => (e.ticks?.[d] ?? 1) * (d >= late ? p.hold : 1)), order = [];
     /* the drawings in the order they are shown. loop [a, b]: a to b go round until the time is up, then b + 1 follows, from wherever it was */
     let t = 0; for (let d = 0; d < e.n; d++) { if (e.loop && d === e.loop[0]) { const [a, b] = e.loop, end = t + (p.stay ?? 1) * p.fps; for (let i = a; t < end - 1e-6; i = i < b ? i + 1 : a) { order.push(i); t += ticks[i]; } d = b; continue; } order.push(d); t += ticks[d]; }
-    return { p, n: e.n, ticks, order, loop: e.loop, rest: e.rest, see: d => clamp(e.see ? e.see(d) : 1), draw: d => e.draw(d).filter(l => l && l.f).map(l => ({ ...l, slack: (l.slack || 0) * k, f: k === 1 ? l.f : (x, y) => l.f(x / k, y / k) * k })) }; }
+    return { p, n: e.n, ticks, order, loop: e.loop, draw: d => e.draw(d).filter(l => l && l.f).map(l => ({ ...l, slack: (l.slack || 0) * k, f: k === 1 ? l.f : (x, y) => l.f(x / k, y / k) * k })) }; }
 };
 /* one finished drawing as pixels: { paint, glow } in RGBA. glow is a third of the size, already blurred, and is added as light */
 const blur = (A, w, h, r) => { const B = new Float32Array(A.length), pass = (S, T, n, m, one, row) => { const k = Math.floor(r), rest = r - k, all = 2 * r + 1; for (let y = 0; y < m; y++) for (let c = 0; c < 4; c++) { const at = i => i < 0 || i >= n ? 0 : S[(y * row + i * one) * 4 + c]; let sum = 0; for (let i = -k; i <= k; i++) sum += at(i); for (let i = 0; i < n; i++) { T[(y * row + i * one) * 4 + c] = (sum + rest * (at(i - k - 1) + at(i + k + 1))) / all; sum += at(i + k + 1) - at(i - k); } } }; for (let i = 0; i < 3; i++) { pass(A, B, w, h, 1, w); pass(B, A, h, w, w, 1); } return A; };
@@ -85,10 +85,9 @@ Studio.frame = ({ key, set, d, w, h, s, ox, oy, flat, bare }) => {
   const id = key + JSON.stringify(set); if (!made || made.id !== id) made = { id, e: Studio.make(key, set) };
   const p = made.e.p; let L = made.e.draw(d); if (flat) L = [{ col: '#ffffff', f: any(L.map(l => l.f)), slack: Math.max(...L.map(l => l.slack || 0), 0) }];
   const paint = L.length ? raster(L, w, h, s, ox, oy) : null, out = { paint, glow: null, gw: Math.ceil(w / 3), gh: Math.ceil(h / 3), n: made.e.n, ticks: made.e.ticks };
-  const see = made.e.see(d); if (paint && see < 1) for (let i = 3; i < paint.length; i += 4) paint[i] *= see;
-  if (!paint || flat || bare || !see || !(p.glow > 0) || !L.some(l => l.glow)) return out;
+  if (!paint || flat || bare || !(p.glow > 0) || !L.some(l => l.glow)) return out;
   const { gw, gh } = out, G = raster(L.filter(l => l.glow), gw, gh, s / 3, ox / 3, oy / 3, 1); if (!G) return out;
-  const near = new Float32Array(G.length), k = p.glow / 100 / 255 * see; for (let i = 0; i < G.length; i += 4) { const a = G[i + 3] / 255; near[i] = G[i] * a; near[i + 1] = G[i + 1] * a; near[i + 2] = G[i + 2] * a; near[i + 3] = G[i + 3]; }
+  const near = new Float32Array(G.length), k = p.glow / 100 / 255; for (let i = 0; i < G.length; i += 4) { const a = G[i + 3] / 255; near[i] = G[i] * a; near[i + 1] = G[i + 1] * a; near[i + 2] = G[i + 2] * a; near[i + 3] = G[i + 3]; }
   /* three box blurs of half width r are like a soft blur of about r + a half */
   const far = near.slice(), R = u => Math.max(0, u * s / 3 * 1.02 - .4); blur(near, gw, gh, R(p.glowNear)); blur(far, gw, gh, R(p.glowFar));
   for (let i = 0; i < G.length; i += 4) { const a = (near[i + 3] * .75 + far[i + 3] * .8) / 255; if (a < .002) { G[i + 3] = 0; continue; } for (let c = 0; c < 3; c++) G[i + c] = (near[i + c] * .75 + far[i + c] * .8) / a; G[i + 3] = a * k * 255 * 255; }
