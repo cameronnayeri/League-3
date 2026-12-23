@@ -555,6 +555,7 @@ function Match(go, settings, send) {
     let ex = sx - h.x;
     let ey = sy - h.y;
     let d = Math.hypot(ex, ey);
+    if (d > 150 && hopped(at, n, sx, sy)) return;
     if (d > .6) {
       M.stats.fixes++;
       M.stats.fix += d;
@@ -648,6 +649,22 @@ function Match(go, settings, send) {
       u.qG = left(mine[p.qG]);
       u.forceT = mine[p.forceT];
     }
+  }
+
+  /* somebody who jumps from one spot to another in one step (Roamer's ticket) may do it a few steps earlier or later on
+     the server. Then the server's spot is one we were at just before or after, and putting it right would throw them
+     back for a moment. If it is a real difference, the next messages still say so */
+  function hopped(at, n, x, y) {
+    let near = false;
+    let hop = false;
+    let o = null;
+    for (let i = at - 6; i <= Math.min(n, at + 6); i++) {
+      const p = hist.get(i);
+      if (p && o && Math.hypot(p.x - o.x, p.y - o.y) > 150) hop = true;
+      if (p && Math.hypot(p.x - x, p.y - y) < 30) near = true;
+      if (p) o = p;
+    }
+    return hop && near;
   }
 
   M.bin = data => {

@@ -136,6 +136,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer no longer flickers back for a moment online when he travels to his ticket (E). The page now accepts that the server may do such a jump a few steps earlier or later (`hopped` in `online.js`)
 - 2026-12-23: Each chain of Roamer's R that breaks before the big shatter makes its own small snap, each a little higher than the last
 - 2026-12-23: Roamer's Q and W wind up for 0.4 s instead of 0.6
 - 2026-12-23: Roamer's suitcase opens on Q. He turns it to face his target, it opens a crack while he winds up, bursts wide open as the cats jump out of it, then claps shut. A stun shuts it early. The magic round it is a bit smaller, so the suitcase stays visible
