@@ -3614,7 +3614,7 @@ function draw(dt) {
   W3.wetFeet(paused ? 0 : dt);
 
   for (const z of view.zones) {
-    if (z.k && W3.ground(z, hue(z.team === 0 ? 'blu' : 'red'), t)) continue;
+    if (z.k ? W3.ground(z, hue(z.team === 0 ? 'blu' : 'red'), t) : W3.restyled('ground', z)) continue; // a zone without a name can have a look of its own in styles 2 and 5
     const k = clamp(z.t / z.d, 0, 1);
     const c = z.team === 0 ? 'blu' : z.up ? 'yel' : 'red';
     pen.circ(z.x, z.y, z.r, 44);
