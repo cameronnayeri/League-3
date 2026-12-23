@@ -56,7 +56,7 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
-GONE = {'nue': 'coil bite1 bite2 bite3 bite4 skid roar1 roar2 roar3 sting'.split(), 'snorkel': 'paa1 paa2 pahit pq pw pmope pehit pr1 pr2 pr3c pr3 pr3hit ppump1 ppump2 ppump3'.split(), 'clobber': 'glove1 glove2 glove3 glove4 glove5 glove6 glove7 hook1 hook2 upper1 upper2 whiff1 whiff2 swish1 swish2 swish3 dodge1 dodge2 slam1 slam2 leap1 leap2 warp1 windup'.split()}.get(CHAMP, [])  # not used any more, so they leave the pack
+GONE = {'nue': 'attack1 attack2 attack3 coil bite1 bite2 bite3 bite4 skid roar1 roar2 roar3 sting'.split(), 'snorkel': 'paa1 paa2 pahit pq pw pmope pehit pr1 pr2 pr3c pr3 pr3hit ppump1 ppump2 ppump3'.split(), 'clobber': 'glove1 glove2 glove3 glove4 glove5 glove6 glove7 hook1 hook2 upper1 upper2 whiff1 whiff2 swish1 swish2 swish3 dodge1 dodge2 slam1 slam2 leap1 leap2 warp1 windup'.split()}.get(CHAMP, [])  # not used any more, so they leave the pack
 at, out, p = {}, [], 0
 PACK = os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'); old = {}
 if os.path.exists(PACK):  # what the pack already holds, so sounds without a take here are kept
