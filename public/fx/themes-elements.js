@@ -1,6 +1,6 @@
 'use strict';
 /* The library of themes, group "Elements". How a theme is written: public/fx/themes.js. How it should look: people/Cameron/PARTICLES.md
-   Planned, by key: fire, ice, water, electricity, wind, earth, sand, lava, crystal, plants, poison, petals. More of your own are welcome */
+   By key: fire, ice, water, electricity, wind, earth, sand, lava, plants, poison, petals, tornado, wave, storm, snow, amber, meteor, crystal. Each is one thing, drawn point by point */
 Themes.add('elements', D => {
   const { mix, out, clamp, dice, pop, leave, STAND, CARD, GROUND, shape, behind, through, morph, turned, under, spot, GLOW, DISC, TAU } = D;
 
@@ -43,7 +43,7 @@ Themes.add('elements', D => {
   const ICE = { DEEP: '#4a86d8', LIT: '#a4dafa', CORE: '#f4fdff' };
   D.palette('t ice', ICE);
   /* [where its top is, half its width, how long, its point more to the side]: each tooth has its own length and hangs on the shelf */
-  const TEETH = [[-150, 22, 150, 4], [-104, 30, 236, -6], [-52, 20, 128, 6], [-6, 34, 296, 4], [46, 24, 176, -4], [92, 30, 252, 6], [140, 18, 118, -6]], GATE = 300;
+  const TEETH = [[-158, 14, 92, 4], [-114, 32, 206, -6], [-68, 13, 78, 4], [-14, 48, 296, 6], [40, 15, 132, -4], [84, 34, 226, 6], [128, 12, 66, -3], [152, 19, 128, -5]], GATE = 300;
   const TOOTH = TEETH.map(([, w, l, to], i) => ({ body: shape([[-w, 4], [-w * .82, -l * .22], [-w * .5, -l * .3, 1], [-w * .56, -l * .5], [-w * .24, -l * .72, 1], [to, -l], [w * .36, -l * .62, 1], [w * .5, -l * .44], [w * .74, -l * .34, 1], [w, 4]]), side: shape([[w * .1, 4], [w * .02, -l * .4], [to, -l], [w * .36, -l * .62, 1], [w * .5, -l * .44], [w * .74, -l * .34, 1], [w, 4]]), edge: shape([[-w * .7, 0], [-w * .6, -l * .2], [-w * .34, -l * (i % 2 ? .52 : .3)], [-w * .34, 0]]) }));
   const SHELF = shape([[-186, -6], [-172, 18], [-120, 30], [-92, 22], [-40, 44], [22, 36], [58, 46], [118, 24], [152, 28], [178, 4], [160, -14], [110, -8], [60, -20], [10, -10], [-60, -18], [-120, -8]]), SNOW = shape([[-172, 18], [-120, 30], [-92, 22], [-40, 44], [22, 36], [58, 46], [118, 24], [152, 28], [120, 14], [60, 26], [10, 18], [-50, 24], [-96, 10], [-130, 16]]);
   const SPLIT = shape([[-14, -10], [-6, 16], [12, 10], [8, -14]]), LONGCHIP = shape([[-6, -30], [-8, 8], [2, 26], [9, 2]]);
@@ -122,7 +122,7 @@ Themes.add('elements', D => {
       const at = h - all * (.24 + .13 * ((i * 2 + cut) % 4)); if (at > 6) T.fill(L, [C[0], C[1], C[2] + at], wall, SQUARE, c === EARTH.DARK ? EARTH.DEEP : c === EARTH.DEEP ? EARTH.DARK : EARTH.CORE, 1, { sx: long, sy: Math.min(9, all * .07) }); }
     T.fill(L, [x, y, 4 + h], GROUND, top, EARTH.LIT, 1, { s }); T.fill(L, [x, y, 4 + h], GROUND, pale, EARTH.CORE, 1, { s }); }
   /* round somebody: [x, y, how high, how wide, when]. The near ones stay low, so people are seen */
-  const RING = [[-6, 82, 262, 1.14, 0], [-78, 52, 150, 1, .03], [70, 58, 196, 1.02, .015], [-122, -6, 84, .84, .07], [120, 2, 108, .9, .06], [-62, -66, 40, .78, .1], [16, -92, 26, .9, .12], [84, -62, 54, .72, .09]];
+  const RING = [[-10, 88, 286, 1.5, 0], [-92, 46, 128, .92, .03], [74, 56, 188, 1.12, .015], [-134, -8, 62, .6, .07], [126, 14, 74, .66, .06], [-70, -62, 34, .86, .1], [-20, -92, 16, .46, .12], [86, -58, 60, .94, .09], [120, -86, 18, .4, .13]];
   const ROCK = [shape([[-14, -10], [-16, 6], [-2, 15], [13, 8], [15, -8], [2, -13]]), shape([[-12, -12], [-15, 4], [4, 13], [16, 2], [8, -12]])], ROCKLIT = [shape([[-16, 6], [-2, 15], [13, 8], [0, 2]]), shape([[-15, 4], [4, 13], [16, 2], [2, 1]])];
 
   /* ---------- sand: a dune with a sharp crest rolls over and the wind takes it off grain by grain ---------- */
@@ -176,11 +176,82 @@ Themes.add('elements', D => {
     [[96, -10, 5], [16, -28, 18], [-80, -20, 28], [-140, 14, 30], [-168, 74, 29], [-168, 140, 28], [-138, 196, 36], [-88, 214, 62], [-42, 184, 44], [-20, 150, 18]]];
   const JAW = shape([[-22, -8], [-26, 16, 1], [4, 32, 1], [38, 24, 1], [74, 2], [64, -4], [57, -34], [47, -4], [20, -2, 1]]), CHIN = shape([[-22, 6], [14, 0, 1], [52, -4], [38, -16, 1], [4, -20, 1], [-24, -10, 1]]), BROW = shape([[8, 18], [30, 15], [24, 7]]), MARK = shape([[0, 34], [-20, 10], [-9, -30], [0, -8], [10, -30], [22, 8]]);
 
+  /* its puddle runs out on one side */
+  const VENOM = shape([[128, 30, 1], [70, 78, 1], [-4, 74, 1], [-60, 104, 1], [-128, 74, 1], [-122, 14, 1], [-210, -26, 1], [-226, -58, 1], [-150, -62, 1], [-84, -58, 1], [-10, -110, 1], [84, -84, 1], [92, -34, 1]]);
+
   /* ---------- petals: loose petals stream over, close round somebody as a bud, and open into a blossom that the wind takes ---------- */
   const PETAL = { DEEP: '#c4486e', LIT: '#ee9fb4', CORE: '#fdeeea', GOLD: '#e9b44c' };
   D.palette('t petals', PETAL);
   /* a cherry petal with a notch in its end, its folded half, and the dark vein at its foot */
   const BLADE = shape([[0, 0], [-30, 34, 1], [-46, 86, 1], [-34, 122, 1], [-12, 138], [2, 112], [20, 134], [40, 112, 1], [44, 78, 1], [26, 30, 1]]), FOLDED = shape([[0, 0], [-30, 34, 1], [-46, 86, 1], [-34, 122, 1], [-12, 138], [-6, 92, 1], [-10, 44, 1]]), VEIN = shape([[0, 0], [-8, 30], [0, 66], [3, 34], [12, 50], [8, 18]]);
+
+  /* ---------- tornado: a leaning funnel of torn air, narrow at the foot ---------- */
+  const TWIST = { DARK: '#59617e', DEEP: '#8390ad', LIT: '#bcc7d8', CORE: '#f3f7fb' };
+  D.palette('t tornado', TWIST);
+
+  /* ---------- tidal wave: it swells, curls over with fingers of foam, and crashes ---------- */
+  const SURF = { DARK: '#12476e', DEEP: '#1f7ba3', LIT: '#56c0cf', CORE: '#effcf8' };
+  D.palette('t wave', SURF);
+  const BREAKER = [
+    [[-150, 0], [-110, 14, 1], [-70, 40, 1], [-30, 64, 1], [10, 78, 1], [40, 76, 1], [62, 62], [66, 54, 1], [72, 46], [78, 38, 1], [84, 30], [90, 24, 1], [96, 18, 1], [102, 13, 1], [110, 9, 1], [120, 5, 1], [130, 0], [50, -20, 1], [-70, -18, 1]],
+    [[-230, 0], [-160, 34, 1], [-96, 112, 1], [-26, 200, 1], [62, 246, 1], [142, 226, 1], [190, 156], [156, 180, 1], [158, 132], [124, 170, 1], [112, 122], [84, 158, 1], [46, 142, 1], [26, 92, 1], [46, 42, 1], [106, 14, 1], [176, 0], [60, -34, 1], [-90, -30, 1]],
+    [[-240, 0], [-180, 18, 1], [-116, 62, 1], [-30, 124, 1], [66, 164, 1], [160, 134, 1], [226, 36], [190, 78, 1], [204, 8], [166, 60, 1], [160, 2], [128, 52, 1], [92, 66, 1], [76, 36, 1], [104, 18, 1], [160, 10, 1], [236, 0], [80, -36, 1], [-90, -30, 1]],
+    [[-250, 0], [-200, 6, 1], [-130, 16, 1], [-40, 30, 1], [60, 40, 1], [170, 36, 1], [270, 10], [230, 22, 1], [262, -2], [200, 14, 1], [214, -8], [160, 8, 1], [120, 12, 1], [96, 6, 1], [120, 2, 1], [170, -2, 1], [240, -10], [90, -34, 1], [-100, -26, 1]]];
+  /* the foam: a ragged cap that hangs over the front, thin down the back */
+  const FOAM = [
+    [[-60, 46], [-26, 66, 1], [12, 80, 1], [42, 77, 1], [62, 62], [58, 60, 1], [50, 48], [42, 62, 1], [28, 52], [16, 66, 1], [0, 58], [-20, 56, 1]],
+    [[-120, 82], [-30, 200, 1], [62, 249, 1], [144, 228, 1], [190, 156], [156, 182, 1], [158, 132], [122, 174, 1], [112, 122], [80, 186, 1], [42, 168], [-10, 180, 1]],
+    [[-140, 46], [-34, 124, 1], [66, 168, 1], [162, 136, 1], [226, 36], [188, 80, 1], [204, 8], [164, 66, 1], [160, 2], [118, 92, 1], [70, 96], [0, 110, 1]],
+    [[-150, 14], [-44, 32, 1], [60, 44, 1], [174, 38, 1], [270, 10], [232, 22, 1], [262, -2], [204, 16, 1], [214, -8], [150, 16, 1], [90, 14], [0, 22, 1]]];
+
+  const HOLLOW = shape([[52, 146, 1], [4, 104, 1], [6, 50, 1], [58, 18, 1], [98, 40, 1], [104, 96, 1], [86, 132, 1]]);
+
+  /* ---------- storm cloud: one lopsided mass with a dark flat belly ---------- */
+  const STORM = { DARK: '#30364f', DEEP: '#4f5877', LIT: '#8793b3', CORE: '#e4eefb', FLASH: '#ffe98a' };
+  D.palette('t storm', STORM);
+  const CLOUD = [
+    [[-60, 0], [-86, 18, 1], [-70, 40, 1], [-44, 42], [-40, 62, 1], [-6, 74, 1], [22, 58], [48, 60, 1], [70, 38, 1], [84, 18, 1], [64, 0], [10, -8, 1]],
+    [[-170, 0], [-206, 26, 1], [-180, 66, 1], [-126, 66], [-122, 122, 1], [-48, 156, 1], [18, 112], [66, 134, 1], [126, 100, 1], [118, 62], [184, 34, 1], [150, -4]],
+    [[-180, 2], [-222, 30, 1], [-190, 74, 1], [-132, 72], [-130, 134, 1], [-50, 168, 1], [24, 120], [80, 142, 1], [140, 104, 1], [128, 66], [200, 36, 1], [158, -6]]];
+  const BELLY = shape([[-176, 4], [-196, 26, 1], [-150, 40, 1], [-96, 22, 1], [-40, 48, 1], [20, 24, 1], [84, 40, 1], [150, 20, 1], [156, -4], [60, -14], [22, 2], [-60, -16], [-104, 0]]), PUFF = shape([[-116, 78], [-112, 122, 1], [-48, 152, 1], [10, 114], [-30, 124, 1], [-78, 112, 1]]);
+  const ZAP = [[8, -6, 6], [-26, -70, 15], [18, -92, 5], [40, -104, 4], [-4, -176, 17], [16, -190, 6], [6, -262, 1]];
+
+  const WETS = [[shape([[-110, 10, 1], [-60, 50, 1], [30, 44, 1], [96, 64, 1], [130, 20, 1], [60, -14, 1], [40, -56, 1], [-50, -44, 1]]), 0, 0], [shape([[-50, 0, 1], [-10, 22, 1], [46, 12, 1], [30, -18, 1], [-20, -20, 1]]), 128, -62], [shape([[-24, 0, 1], [2, 11, 1], [26, 2, 1], [0, -10, 1]]), -134, -66]];
+
+  /* ---------- snow: one great flake comes down spinning, lies down flat, and grows its branches over the street ---------- */
+  const SNOW1 = { DEEP: '#8396dc', LIT: '#c6d5fa', CORE: '#ffffff' };
+  D.palette('t snow', SNOW1);
+  /* one of its six arms, short and grown */
+  const ARMS = [
+    [[-7, 0], [-9, 34], [-20, 46], [-9, 46], [-9, 58], [-18, 70], [-7, 68], [0, 92], [7, 68], [18, 70], [9, 58], [9, 46], [20, 46], [9, 34], [7, 0]],
+    [[-9, 0], [-10, 56], [-62, 98], [-12, 82], [-11, 112], [-44, 148], [-8, 130], [0, 204], [8, 130], [44, 148], [11, 112], [12, 82], [62, 98], [10, 56], [9, 0]]];
+  const ARMLIT = ARMS.map(P => P.slice(7).concat([[0, 0]])), HUB = shape([0, 1, 2, 3, 4, 5].flatMap(i => [[Math.cos(i * TAU / 6) * 40, Math.sin(i * TAU / 6) * 40], [Math.cos((i + .5) * TAU / 6) * 21, Math.sin((i + .5) * TAU / 6) * 21]])), FLAKE = shape([0, 1, 2, 3, 4, 5].flatMap(i => [[0, 16], [.35, 5], [.52, 9], [.7, 4]].map(([o, r]) => { const a = (i + o) * TAU / 6; return [Math.cos(a) * r, Math.sin(a) * r]; })));
+
+  /* ---------- amber: sap runs up round somebody and sets into one clear stone ---------- */
+  const AMBER = { DARK: '#8a3c0c', DEEP: '#c9680f', LIT: '#f5ab2c', CORE: '#fff0b8' };
+  D.palette('t amber', AMBER);
+  const SAP = [
+    [[-110, 0], [-96, 14, 1], [-60, 18, 1], [-20, 14, 1], [10, 22, 1], [40, 14, 1], [70, 18, 1], [104, 10, 1], [116, -4], [40, -30, 1], [-50, -32, 1]],
+    [[-96, 0], [-104, 60, 1], [-70, 110, 1], [-50, 150], [-24, 120, 1], [16, 176, 1], [40, 118, 1], [66, 134], [92, 60, 1], [100, -4], [40, -34, 1], [-50, -34, 1]].slice(0, 11),
+    [[-92, 4], [-116, 86], [-88, 178], [-30, 236], [34, 224], [84, 176], [112, 96], [98, 22], [62, -28], [-10, -44], [-64, -30]]];
+  /* the cut sides of the finished stone: [shape, color]. Between them it is clear */
+  const CUTSIDES = [[shape([[-92, 4], [-116, 86], [-88, 178], [-66, 92]]), AMBER.DEEP, .9], [shape([[84, 176], [112, 96], [98, 22], [76, 96]]), AMBER.DEEP, .8], [shape([[-88, 178], [-30, 236], [34, 224], [-6, 190]]), AMBER.CORE, .95], [shape([[-64, -30], [-10, -44], [62, -28], [30, 4], [-36, 6]]), AMBER.DARK, .85]], GLINT = shape([[-70, 104], [-58, 164], [-40, 176], [-50, 110]]);
+  const CHUNKS = [shape([[-34, -20], [-26, 24], [10, 34], [36, 6], [14, -28]]), shape([[-20, -26], [-30, 10], [2, 30], [26, -8]]), shape([[-14, -16], [-8, 20], [16, 12], [12, -14]])];
+
+  const RESIN = shape([[132, 0, 1], [96, 58, 1], [30, 62, 1], [-20, 92, 1], [-90, 66, 1], [-138, 20, 1], [-104, -36, 1], [-46, -44, 1], [-22, -92, 1], [28, -96, 1], [48, -50, 1], [104, -48, 1]]);
+
+  /* ---------- meteor: a burning stone falls out of the sky, sticks in the street and cools ---------- */
+  const COMET = { DARK: '#35222c', ROCK: '#5f434a', DEEP: '#d8371c', LIT: '#ff9d35', CORE: '#fff0bf' };
+  D.palette('t meteor', COMET);
+  /* the hole: long, ploughed open in the direction of the fall */
+  const HOLE = shape([[-206, 8], [-120, 30], [-84, 76], [-30, 66], [20, 104], [84, 82], [150, 96], [148, 40], [214, 14], [156, -22], [168, -74], [92, -70], [34, -110], [-20, -74], [-90, -72], [-116, -26]]);
+  /* what is driven out when it hits: low and long on the far side, one tall piece, short behind */
+  const SHEET = shape([[-84, 4, 1], [-120, 34], [-66, 40, 1], [-40, 92], [-6, 84, 1], [30, 150, 1], [120, 214, 1], [252, 318], [176, 196, 1], [124, 112, 1], [170, 96], [160, 62, 1], [250, 50, 1], [330, 18], [220, 4, 1], [110, -26, 1], [0, -34, 1]]);
+  /* it flies to the right. Round and heavy in front, torn behind */
+  const BOULDER = shape([[62, 8], [44, 48], [2, 62], [-42, 50], [-62, 10], [-50, -36], [-10, -60], [40, -46]]), LITSIDE = shape([[44, 48], [2, 62], [-42, 50], [-22, 22], [14, 26]]), LOWSIDE = shape([[62, 8], [40, -46], [-10, -60], [8, -20]]), VEINS = [[[-50, -10, 1], [-22, -4, 5], [-6, -26, 2], [22, -22, 5], [44, -38, 1]], [[-22, -4, 1], [-10, 18, 4], [16, 8, 3], [50, 18, .8]]];
+  const BLAZE = [
+    [[84, 0, 1], [62, 56, 1], [6, 82, 1], [-70, 88, 1], [-190, 128], [-140, 74, 1], [-330, 66], [-210, 28, 1], [-470, -8], [-230, -24, 1], [-300, -70], [-130, -58, 1], [-150, -104], [-20, -80, 1], [58, -54, 1]],
+    [[84, 0, 1], [62, 56, 1], [0, 80, 1], [-80, 78, 1], [-150, 116], [-120, 60, 1], [-390, 76], [-230, 16, 1], [-420, -30], [-210, -30, 1], [-350, -84], [-140, -64, 1], [-190, -96], [-26, -82, 1], [58, -54, 1]]], BLAZEIN = shape([[78, 0, 1], [56, 48, 1], [-10, 62, 1], [-110, 48, 1], [-240, 34], [-150, 6, 1], [-260, -28], [-110, -44, 1], [-20, -64, 1], [54, -46, 1]]);
 
   return [{
     key: 'fire',
@@ -201,7 +272,7 @@ Themes.add('elements', D => {
         }
       }, { color: 't fire', under: true });
       S.play({ ...S.foe, area: 130 }, 1.3, (q, t) => {
-        const f = flip(q), TM = [0, .1, .24, .62, .95], n = D.held(t, 14), hold = n / 14 + .04, die = leave(t, .56, 1.02), C = [q.x, q.y, 4], w = { sx: f, sy: 1 }, g = dice(q.seed);
+        const f = flip(q), TM = [0, .1, .24, .62, 1.3], n = D.held(t, 14), hold = n / 14 + .04, die = clamp((t - .56) / .42, 0, 1), C = [q.x, q.y, 4], w = { sx: f, sy: 1 }, g = dice(q.seed);
         glow(FIRE.DEEP, [q.x, q.y, 120], 300, .62 * (1 - clamp(t / 1, 0, 1)));
         /* a dark red one behind, leaning the other way, always a little late */
         eat(FIRE.BACK, C, STAND, shape(boil(through(TONGUE, TM, hold - .07), q.seed + n + 40, 5)), q.seed + 7, leave(t, .4, .86), { x: -34 * f, sx: -f * .74, sy: .74 });
@@ -281,16 +352,16 @@ Themes.add('elements', D => {
         for (const [x, y, w] of main) if (w > 14) glow(VOLT.DEEP, spot(C, q.b, x, y), 150, .75 * (1 - k));
         const cut = (P, less) => { const L = []; let p = []; for (const [x, y, w] of P) { const v = w - less * 24; if (v > .4) p.push([x, y, v]); else { if (p.length > 1) L.push(p); p = []; } } if (p.length > 1) L.push(p); return L; };
         for (const P of cut(thin, k * .3)) { run(K, 1, C, q.b, P, VOLT.DEEP, 1, 1.6); run(K, 2, C, q.b, P, VOLT.LIT); }
-        for (const P of cut(main, k)) { run(K, 3, C, q.b, P.map(([x, y, w]) => [x + 3, y - 4, w]), VOLT.DEEP, 1.12, 1.5); run(K, 4, C, q.b, P, VOLT.LIT, 1.04, .6); run(K, 5, C, q.b, P, VOLT.CORE, .78); }
+        for (const P of cut(main, k)) { run(K, 3, C, q.b, P, VOLT.DEEP, 1.2, 3); run(K, 4, C, q.b, P, VOLT.LIT, 1.04, .6); run(K, 5, C, q.b, P, VOLT.CORE, .78); }
         if (t < .14) D.light(q.x + q.dx * far * .5, q.y + q.dy * far * .5, 90, 420, 1);
       }, { color: 't electricity', wait: .08 });
       S.play({ ...S.foe, area: 150 }, .85, (q, t) => {
         const n = D.held(t, 16), g = dice(q.seed + n), P = shape(boil(through(EARTHED, [0, .06, .3], n / 16), q.seed + n, 5)), die = leave(t, .16, .4), C = [q.x, q.y, 4], f = flip(q);
         glow(VOLT.DEEP, [q.x, q.y, 50], 210, .7 * (1 - clamp(t / .45, 0, 1)));
-        eat(VOLT.DEEP, C, STAND, P, q.seed, die, { x: 10 * f, sx: f * 1.08, sy: 1.1 });
+        eat(VOLT.DEEP, C, STAND, P, q.seed, die, { sx: f * 1.08, sy: 1.12 });
         eat(VOLT.CORE, C, STAND, P, q.seed + 1, die, { sx: f * .86, sy: .82 });
         /* it earths itself: short crooked ends run off along the street, another drawing every time */
-        if (t < .62) for (let i = 0; i < 4; i++) { const a = g(0, TAU), L = [[0, 0, 1]]; let r = g(24, 50), b = a; for (let j = 0; j < 4; j++) { b += g(-.7, .7); r += g(16, 34); L.push([Math.cos(b) * r, Math.sin(b) * r, [5, 2, 6, .5][j] * (1 - t / .7)]); } L.shift(); run(D.K.low, 3, C, GROUND, L, VOLT.LIT); }
+        if (t < .62) for (let i = 0; i < 4; i++) { const big = [2.1, 1, .5, .4][i], a = g(0, TAU), L = [[Math.cos(a) * 26, Math.sin(a) * 26, 1]]; let r = 26, b = a; for (let j = 0; j < 4; j++) { b += g(-.7, .7) / big; r += g(16, 34) * big; L.push([Math.cos(b) * r, Math.sin(b) * r, [4, 1.6, 6.5, .5][j] * big ** .8 * (1 - t / .7)]); } run(D.K.low, 3, C, GROUND, L, VOLT.LIT); }
         /* and once more over the body, small */
         if (t > .1 && t < .7 && n % 3 !== 2) { const y = g(30, 150), s = g(-1, 1) > 0 ? 1 : -1; run(D.K.top, 5, [q.x, q.y - 4, 0], CARD, [[-34 * s, y, 1], [-10 * s, y + 22, 4], [-16 * s, y + 4, 1.4], [14 * s, y - 14, 5], [36 * s, y + 6, .8]], VOLT.CORE); }
       }, { color: 't electricity', wait: .13 });
@@ -343,7 +414,7 @@ Themes.add('elements', D => {
         for (const { x, y, s, down } of list) D.K.low.fill(1, [x, y, 4], GROUND, CUTS[1].top, EARTH.DARK, .8 * (1 - clamp((down - .2) / .3, 0, 1)), { s: s * 1.24 });
         for (const { x, y, h, all, s, i } of list) if (h > 1) column(2, x, y, i, s, h, all);
         /* what breaks off as they come up, and once more as they go */
-        for (let i = 0; i < 30; i++) { const S0 = list.find(e => e.i === i % 12), a = !S0 ? -1 : i < 22 ? S0.at : S0.down, v = g(-170, 170), up = g(180, 460), sz = g(.35, .95), y0 = g(-60, 30), spin = g(-6, 6), z = 14 + up * a - 900 * a * a; if (a <= 0 || z < 3) continue; const at = [S0.x + v * (.15 + a), S0.y + y0, z], w = { a: spin * a, s: sz }; D.K.top.fill(4, at, CARD, ROCK[i % 2], i % 3 ? EARTH.DEEP : EARTH.DARK, 1, w); D.K.top.fill(5, at, CARD, ROCKLIT[i % 2], EARTH.CORE, 1, w); }
+        for (let i = 0; i < 30; i++) { const S0 = list.find(e => e.i === i % 13), a = !S0 ? -1 : i < 22 ? S0.at : S0.down, v = g(-170, 170), up = g(180, 460), sz = g(.35, .95), y0 = g(-60, 30), spin = g(-6, 6), z = 14 + up * a - 900 * a * a; if (a <= 0 || z < 3) continue; const at = [S0.x + v * (.15 + a), S0.y + y0, z], w = { a: spin * a, s: sz }; D.K.top.fill(4, at, CARD, ROCK[i % 2], i % 3 ? EARTH.DEEP : EARTH.DARK, 1, w); D.K.top.fill(5, at, CARD, ROCKLIT[i % 2], EARTH.CORE, 1, w); }
       }, { color: 't earth', under: true, wait: .08 });
     }
   }, {
@@ -442,17 +513,17 @@ Themes.add('elements', D => {
     pic: .5,
     play(S) {
       S.play({ ...S.foe, area: 150 }, 1.8, (q, t) => {
-        const f = flip(q), g = dice(q.seed), n = D.held(t, 24), T1 = n / 24, C = [q.x, q.y + 8, 4], TM = [0, .3, .6, .68], die = leave(t, .92, 1.5), up = 70 * leave(t, .92, 1.6), sway = T1 < .55 ? 9 * Math.sin(T1 * 13) : 0;
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 24), T1 = n / 24, C = [q.x, q.y + 8, 4], TM = [0, .3, .6, .68], die = clamp((t - .95) / .5, 0, 1), up = 26 * leave(t, .95, 1.6), sway = T1 < .55 ? 9 * Math.sin(T1 * 13) : 0;
         /* the puddle: calm, dark on one side */
         const wet = out(t / .16) * (1 - leave(t, 1.25, 1.8));
-        D.K.low.fill(1, [q.x, q.y, 4], GROUND, POOL, POISON.DARK, .92, { s: wet, sy: .92 }); D.K.low.fill(2, [q.x, q.y, 4], GROUND, POOL, POISON.DEEP, .95, { x: 10 * f, y: 10, s: .82 * wet, sy: .9 }); D.K.low.fill(3, [q.x, q.y, 4], GROUND, POOL, POISON.LIT, 1, { x: 36 * f, y: 30, s: .34 * wet, a: 2, sy: .8 });
+        D.K.low.fill(1, [q.x, q.y, 4], GROUND, VENOM, POISON.DARK, .92, { s: wet, sx: f, sy: .92 }); D.K.low.fill(2, [q.x, q.y, 4], GROUND, VENOM, POISON.DEEP, .95, { x: 10 * f, y: 10, s: .82 * wet, sx: f, sy: .9 }); D.K.low.fill(3, [q.x, q.y, 4], GROUND, VENOM, POISON.LIT, 1, { x: 36 * f, y: 30, s: .34 * wet, a: 2, sy: .8 });
         glow(POISON.DEEP, [q.x, q.y, 120], 270, .4 * clamp(t / .3, 0, 1) * (1 - die));
         /* the snake, drawn from its middle line: the dark back, the body, the pale belly */
         const P = flow(through(COBRA, TM, T1).map(([x, y, w], i) => [x + sway * i / 9 + g(-2, 2), y + up * i / 9, w * (T1 < .06 ? T1 / .06 : 1)])), w = { sx: f };
         const e = P[P.length - 1], p = P[P.length - 5], open = T1 < .3 ? .15 : T1 < .6 ? .45 : T1 < .78 ? .95 : .3, dir = Math.atan2(e[1] - p[1], e[0] - p[0]), look = T1 < .3 ? .2 : T1 < .6 ? mix(.2, -.12, (T1 - .3) / .3) : mix(-.12, -.8, clamp((T1 - .6) / .08, 0, 1));
-        eat(POISON.DARK, C, STAND, tube(P), q.seed, die, { sx: f, x: -7 * f, y: -4 });
         eat(POISON.DEEP, C, STAND, tube(P), q.seed, die, w);
-        eat(POISON.LIT, C, STAND, tube(P, -.86, -.1), q.seed + 1, die, w);
+        eat(POISON.DARK, C, STAND, tube(P, .5, 1), q.seed, die, w);
+        eat(POISON.LIT, C, STAND, tube(P, -.86, -.1), q.seed, die, w);
         /* bars over the belly, wider on the hood */
         if (die < .25) for (let i = 8; i < 50; i += 5) { const [x, y, v] = P[i], [x2, y2] = P[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / l, ny = (x2 - x) / l; D.K.flame && run(D.K.top, 1, C, STAND, [[x - nx * v * .8, y - ny * v * .8, 1], [x - nx * v * .4, y - ny * v * .4 + 2, 3.4], [x - nx * v * .12, y - ny * v * .12, .6]].map(([a, b, c]) => [a * f, b, c]), POISON.DEEP); }
         /* the mark on its hood */
@@ -497,6 +568,157 @@ Themes.add('elements', D => {
         for (const { a, size, go, i } of list) { const k = go / g(.42, .56); if (go <= 0 || k >= 1) continue; const r = 90 * size, x = Math.cos(a) * r, y = Math.sin(a) * r * D.UP[1] + 10; loose(C0, STAND, i % 2, x + f * (120 * go + 520 * go * go), y + 190 * go + 26 * Math.sin(go * 9 + i), a - Math.PI / 2 + go * g(-4, 4), size * mix(.95, .3, k) * (1 - k ** 4), go * g(5, 9)); }
         for (let i = 0; i < 10; i++) { const at = t - (i < 5 ? .3 + g(0, .1) : g(1, 1.2)), k = at / g(.45, .65), v = g(-1, 1); if (at > 0 && k < 1) loose(C0, STAND, i % 3, v * 150 * out(at / .4) + f * 260 * at * at, g(40, 90) + 130 * out(at / .5) - 60 * at, g(0, 6) + at * 4, g(.14, .26) * (1 - k ** 3), at * g(5, 10)); }
       }, { color: 't petals', wait: .28 });
+    }
+  }, {
+    key: 'tornado',
+    name: 'Tornado',
+    say: 'A leaning funnel wanders over the street, picks up what lies there, and comes apart from its foot.',
+    style: 2,
+    lasts: 2.1,
+    pic: .75,
+    play(S) {
+      S.play({ ...S.me, area: 140 }, 2.1, (q, t) => {
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 24), d = mix(80, q.far + 60, clamp(t / 1.5, 0, 1) ** .8), side = 34 * Math.sin(t * 4.2), C = [q.x + q.dx * d - q.dy * side, q.y + q.dy * d + q.dx * side, 4], up = pop(t, .09), die = leave(t, 1.35, 2), H = 300 * Math.min(1.05, up), foot = 90 * die;
+        /* the middle and the width of the funnel at height k: it whips, the top always a little later than the foot */
+        const mid = k => 26 * Math.sin(t * 6 - k * 3.4) * (.3 + k) - f * 46 * k * k, wide = k => (16 + 100 * k ** 1.7 + 9 * Math.sin(k * 15 + n * .9)) * mix(.4, 1, up) * (1 + .4 * die), high = k => foot + k * H;
+        const edge = [], other = [], g2 = dice(q.seed + n);
+        for (let i = 0; i <= 9; i++) { const k = i / 9, w = wide(k), torn = i % 2 && i < 9 ? g2(10, 34) * k + 4 : 0; edge.push([mid(k) - w - torn, high(k) + torn * .4]); other.unshift([mid(k) + w + (i % 3 === 1 ? g2(8, 26) * k : 0), high(k)]); }
+        const body = shape([...edge, [mid(1) - 40, high(1) + 18, 1], [mid(1) + 30, high(1) - 6, 1], ...other]);
+        /* its shadow of swept street */
+        for (let i = 0; i < 4; i++) { const a = t * 9 + i * 1.6, r = 44 + 16 * i; D.K.low.strip(1, C, GROUND, Array.from({ length: 12 }, (_, j) => { const b = a + j / 11 * 1.5, v = 6 * Math.sin(Math.PI * j / 11) * (1 - die) * up; return [Math.cos(b) * r, Math.sin(b) * r, v, v]; }), i % 2 ? TWIST.LIT : TWIST.DARK); }
+        eat(TWIST.DEEP, C, STAND, body, q.seed, die, {});
+        /* bands of air run round it, thick in the middle of their way: pale ones on the lit side, dark ones between */
+        for (let i = 0; i < 9; i++) { const k = (i + .55 + (t * 1.1) % 1) / 9.6; if (k > .97) continue; const w = wide(k), turn = t * 11 + i * 2.1, from = -1 + .5 * (1 + Math.sin(turn)) * .7, to = Math.min(1, from + 1.35), v0 = (5 + 13 * k) * (1 - die) * Math.min(1, (1 - k) * 6), P = Array.from({ length: 13 }, (_, j) => { const u = mix(from, to, j / 12), v = v0 * Math.sin(Math.PI * (j + .2) / 12.4) ** .7; return [mid(k) + u * w * .98, high(k) - Math.sqrt(Math.max(0, 1 - u * u)) * w * .34 + u * w * .1, v, v * .7]; }); D.K.top.strip(2 + i % 2, C, STAND, P, i % 3 === 0 ? TWIST.CORE : i % 3 === 1 ? TWIST.DARK : TWIST.LIT); }
+        /* the open mouth at the top, dark inside */
+        if (die < .2) D.K.top.strip(4, C, STAND, Array.from({ length: 15 }, (_, j) => { const u = -.86 + 1.72 * j / 14, v = 13 * Math.sqrt(1 - (u / .87) ** 2) * up; return [mid(1) + u * wide(1) - 4, high(1) - 4 + u * 8, v, v * .8]; }), TWIST.DARK);
+        /* stones and scraps ride up on it, in front and behind */
+        for (let i = 0; i < 14; i++) { const k = (t * g(.5, .8) + g(0, 1)) % 1, a = t * g(6, 9) + g(0, TAU), r = wide(k) + g(14, 40), at = [mid(k) + Math.cos(a) * r, high(k) + Math.sin(a) * r * .34], s = g(.35, .9) * (1 - die) * Math.min(1, t * 5) * Math.min(1, (1 - k) * 5); if (s < .05) continue; const w = { x: at[0], y: at[1], a: a * 1.5, s }; if (i % 2) D.K.top.fill(Math.sin(a) > 0 ? 0 : 5, C, STAND, ROCK[i % 3 ? 0 : 1], i % 3 ? TWIST.DARK : '#8f7f73', 1, w); else D.K.top.fill(Math.sin(a) > 0 ? 0 : 5, C, STAND, SCRAP[i % 3], TWIST.CORE, 1, w); }
+      }, { color: 't tornado', under: true });
+      S.at(.75, () => S.shove(70, .5));
+    }
+  }, {
+    key: 'wave',
+    name: 'Tidal wave',
+    say: 'The street swells, a wave curls over with fingers of foam, and crashes down on somebody.',
+    style: 2,
+    lasts: 1.7,
+    pic: .46,
+    play(S) {
+      S.move('e', .1);
+      S.at(.62, () => S.shove(130, .35));
+      S.play({ ...S.me, area: 190 }, 1.7, (q, t) => {
+        const f = flip(q), n = D.held(t, 20), T1 = n / 20, TM = [0, .4, .68, 1.05], d = mix(60, q.far - 70, clamp(t / .62, 0, 1) ** .9) + 90 * out((t - .62) / .5), C = [q.x + q.dx * d, q.y + q.dy * d - 10, 4], g = dice(q.seed), die = leave(t, 1, 1.6), rise = Math.min(1, t / .08);
+        const w = { sx: f, sy: rise }, B = boil(through(BREAKER, TM, T1), q.seed + n, 3), F = boil(through(FOAM, TM, T1), q.seed + n, 4);
+        eat(SURF.DEEP, C, STAND, shape(B), q.seed, die, w);
+        /* the dark hollow under the curl */
+        const curl = clamp((T1 - .16) / .24, 0, 1) * (1 - clamp((T1 - .6) / .12, 0, 1)); if (curl > .05) D.K.air.fill(3, C, STAND, HOLLOW, SURF.DARK, 1, { x: f * (30 + 20 * clamp((T1 - .4) / .28, 0, 1)), y: -8, sx: f * curl, sy: curl });
+        /* the water is pulled up its back in long bands */
+        for (let i = 0; i < 4; i++) { const c = (1 - die) * rise, P = flow([0, 1, 2, 3, 4].map(j => { const p = B[j + 1], o = B[17 - (j > 2 ? 0 : 1)] || B[17], m = .2 + i * .17; return [f * mix(p[0], mix(o[0], p[0] + 60, .5), m), mix(p[1], Math.max(-10, o[1]), m) * rise, 0]; }), 5); P.forEach((p, j) => { const u = j / (P.length - 1); p[2] = (9 - i * 1.4) * Math.sin(Math.PI * Math.min(1, u * .94 + .03)) ** .8 * c; }); if (c > .1) run(D.K.top, 1, C, STAND, P, i % 2 ? SURF.DARK : SURF.LIT); }
+        eat(SURF.CORE, C, STAND, shape(F), q.seed + 1, leave(t, .92, 1.5), { ...w });
+        /* foam torn off the crest, and everything that jumps up when it crashes */
+        for (let i = 0; i < 26; i++) { const crash = i > 9, a = t - (crash ? .64 + g(0, .06) : g(.12, .6)), k = a / g(.35, .7), v = crash ? g(-60, 460) : g(-160, 20), up = crash ? g(160, 560) : g(40, 190); if (a <= 0 || k >= 1) continue; const from = crash ? [g(60, 210), 10] : [g(20, 130), 190 * clamp(t / .4, .2, 1)], [x, z] = thrown(a, v, up, 950, from[1]); if (z < 0) continue; D.K.top.fill(4, C, STAND, i % 3 ? DROP : SCRAP[i % 2], i % 4 ? SURF.CORE : SURF.LIT, 1, { x: f * (from[0] + x), y: z, a: f * (Math.atan2(up - 1900 * a, v) - Math.PI / 2), s: g(.6, 1.35) * (1 - k * k) }); }
+      }, { color: 't wave', under: true });
+    }
+  }, {
+    key: 'storm',
+    name: 'Storm cloud',
+    say: 'A thundercloud gathers over somebody, pours slanting rain on them, and strikes once.',
+    style: 2,
+    lasts: 2.3,
+    pic: 1.13,
+    play(S) {
+      S.play({ ...S.foe, area: 150 }, 2.3, (q, t) => {
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 10), up = 330, C = [q.x, q.y + 20, 4], come = pop(t, .1), die = leave(t, 1.65, 2.25), hit = t - 1.08, flash = hit > 0 && (hit < .07 || (hit > .12 && hit < .2)), w = { x: -30 * f * (1 - come), y: up + 5 * Math.sin(t * 3), sx: f * 1.05, sy: 1.05 };
+        /* wet street under it */
+        const wet = out((t - .35) / .4) * (1 - leave(t, 1.8, 2.3)); if (wet > 0) for (const [i, [S0, x, y]] of WETS.entries()) { D.K.low.fill(1, [q.x, q.y, 4], GROUND, S0, STORM.DARK, .6, { x, y, s: wet }); D.K.low.fill(2, [q.x, q.y, 4], GROUND, S0, STORM.LIT, flash ? .95 : .55, { x: x - 6, y: y + 8, s: wet * (i ? .6 : .52), sx: 1.3 }); }
+        /* rain: long drops that all lean the same way. Each splits into two flicks where it lands */
+        const pour = clamp((t - .3) / .15, 0, 1) * (1 - clamp((t - 1.6) / .2, 0, 1)), lean = f * .24;
+        for (let i = 0; i < 26; i++) { const T0 = .26, a = (t + g(0, T0)) / T0, k = a % 1, g2 = dice(q.seed + i * 3 + Math.floor(a)), x = g2(-150, 150), y = g2(-70, 70), len = g2(40, 84), top = up - 10, z = top * (1 - k); if (i / 26 > pour) continue; const G = [q.x + x, q.y + y, 4], P = [[0, 0, 3.4], [-lean * len * .3, len * .3, 2.6], [-lean * len, len, .3]].map(([a1, b1, c1]) => [a1 - lean * z, b1 + z, c1]).filter(p => p[1] < top); const draw = () => { if (P.length > 1) run(D.K.top, 1, G, STAND, P, i % 3 ? STORM.CORE : STORM.LIT); if (k > .82 || k < .2) { const v = k < .2 ? k + .18 : k - .82; for (const s of [-1, 1]) run(D.K.top, 1, G, STAND, [[s * 4, 2, 2.4 * (1 - v * 2)], [s * (6 + 50 * v), 14 + 30 * v, .4]], STORM.CORE); } }; if (y > 0) under(draw); else draw(); }
+        if (flash) glow(STORM.FLASH, spot(C, STAND, 0, up), 300, .7);
+        under(() => {
+          const P = through(CLOUD, [0, .3, 1.6], t);
+          eat(flash ? STORM.LIT : STORM.DEEP, C, STAND, shape(boil(P, q.seed + n, 3)), q.seed, die, w);
+          eat(flash ? STORM.CORE : STORM.LIT, C, STAND, PUFF, q.seed + 1, die, { ...w, sx: w.sx * come, sy: w.sy * come });
+          eat(STORM.DARK, C, STAND, BELLY, q.seed + 2, die, { ...w, sx: w.sx * come, sy: w.sy * come });
+          /* the one strike, straight down out of the belly */
+          if (hit > 0 && hit < .3) { const Z = ZAP.map(([x, y, v]) => [x * f, up + y * 1.24, v * (1 - leave(hit, .1, .3))]); glow(STORM.FLASH, [q.x, q.y, 60], 220, .8 * (1 - hit / .3)); run(D.K.top, 5, C, STAND, Z.map(([x, y, v]) => [x + 4 * f, y - 4, v]), STORM.FLASH, 1.2, 1.5); run(D.K.top, 6, C, STAND, Z, '#fffdf0', .85); }
+        });
+        if (hit > 0 && hit < .4) for (let i = 0; i < 8; i++) { const v = g(120, 340) * (i % 2 ? 1 : -1), [x, z] = thrown(hit, v, g(120, 380), 1100, 8); if (z > 0) D.K.top.fill(5, C, STAND, SPLIT, i % 3 ? STORM.FLASH : '#fffdf0', 1, { x, y: z, a: hit * 9 + i, s: g(.6, 1.1) * (1 - hit / .4) }); }
+        if (flash) D.light(q.x, q.y, 120, 420, 1);
+      }, { color: 't storm' });
+    }
+  }, {
+    key: 'snow',
+    name: 'Snow',
+    say: 'One great flake spins down, lies flat, grows its branches over the street, and breaks into small ones.',
+    style: 2,
+    lasts: 1.9,
+    pic: .75,
+    play(S) {
+      S.play({ ...S.foe, area: 200 }, 1.9, (q, t) => {
+        const g = dice(q.seed), fall = clamp(t / .3, 0, 1), land = t - .3, tip = (1 - fall) * 1.1, spin = q.seed + (1 - fall) * 5, z = 6 + 330 * (1 - fall ** 1.6), C = [q.x, q.y, z], grow = land > 0 ? pop(land, .06) : 0, snap = t - 1.15;
+        const c = Math.cos(tip), n = Math.sin(tip), flat = { u: [1, 0, 0], v: [0, c, n] }, B = fall < 1 ? D.K.top : D.K.low, away = 1;
+        if (land > 0) D.K.low.round(0, [q.x, q.y, 4], GROUND, 190 * grow, SNOW1.DEEP, .3 * (1 - leave(t, 1.2, 1.8)), GLOW, .2);
+        for (let i = 0; i < 6; i++) {
+          /* no two arms grow at the same speed. At the end they break off one by one, slide out and are gone */
+          const late = g(0, .1), len = g(.88, 1.08), k = clamp(pop(land - late, .06), 0, 1.12), a = spin + i / 6 * TAU, off = snap - g(0, .2), o = off > 0 ? out(off / .3) * 34 : 0, gone = off > 0 ? leave(off, .05, .34) : 0, w = { x: -Math.sin(a) * o, y: Math.cos(a) * o, a, sx: (1 - gone) * (1 + .1 * away), sy: len * (1 - gone * .5) }; if (gone >= 1) continue;
+          B.fill(2, C, flat, shape(morph(ARMS[0], ARMS[1], k)), SNOW1.LIT, 1, w); B.fill(3, C, flat, shape(morph(ARMLIT[0], ARMLIT[1], k)), SNOW1.CORE, 1, w); }
+        const h = 1 - leave(t, 1.25, 1.6); if (h > 0) { B.fill(4, C, flat, HUB, SNOW1.DEEP, 1, { a: spin, s: h }); B.fill(5, C, flat, HUB, SNOW1.CORE, 1, { a: spin + .52, s: h * .62 }); }
+        /* small flakes: sinking the whole time, and a gust of them when it breaks */
+        for (let i = 0; i < 26; i++) { const last = i > 13, a = t - (last ? 1.15 + g(0, .2) : g(0, .9)), k = a / g(.5, .7); if (a <= 0 || k >= 1) continue; const an = g(0, TAU), r = last ? g(40, 190) : g(20, 180), at = [q.x + Math.cos(an) * r + 22 * Math.sin(a * 6 + i), q.y + Math.sin(an) * r, last ? 6 + 190 * out(a / .5) * g(.4, 1) : 240 * (1 - k) + 6]; D.K.top.fill(4, at, CARD, FLAKE, i % 3 ? SNOW1.CORE : SNOW1.LIT, 1, { a: a * g(-3, 3), s: g(.55, 1.2) * Math.min(1, a * 9) * (1 - k ** 4), sx: Math.cos(a * 4 + i) * .4 + .6 }); }
+      }, { color: 't snow' });
+    }
+  }, {
+    key: 'amber',
+    name: 'Amber',
+    say: 'Sap runs up round somebody and sets into one clear stone, until it cracks open.',
+    style: 2,
+    lasts: 1.9,
+    pic: .7,
+    play(S) {
+      S.play({ ...S.foe, area: 120 }, 1.9, (q, t) => {
+        const g = dice(q.seed), n = D.held(t, 20), T1 = n / 20, TM = [0, .2, .4], C = [q.x, q.y - 6, 4], set = clamp((t - .38) / .06, 0, 1), snap = t - 1.2, P = through(SAP, TM, T1), S0 = shape(t < .4 ? boil(P, q.seed + n, 3) : P), shake = t > 1.02 && snap < 0 ? 3 * Math.sin(t * 130) : 0, w = { x: shake, s: 1 + .04 * Math.sin(Math.min(1, set) * Math.PI) }, wet = out(t / .15) * (1 - leave(t, 1.4, 1.85));
+        D.K.low.fill(1, [q.x, q.y, 4], GROUND, RESIN, AMBER.DEEP, .95, { s: .86 * wet }); D.K.low.fill(2, [q.x, q.y, 4], GROUND, RESIN, AMBER.LIT, .95, { x: -10, y: 10, s: .62 * wet });
+        if (snap < 0) {
+          glow(AMBER.LIT, [q.x, q.y, 110], 240, .4 * set);
+          under(() => D.K.top.fill(1, C, STAND, S0, AMBER.DEEP, 1, w));
+          /* somebody inside stays to be seen: the front is clear, only its cut sides are solid */
+          D.K.top.fill(1, C, STAND, S0, AMBER.LIT, set ? .34 : .6, w);
+          if (set > 0) { for (const [F, c, a] of CUTSIDES) D.K.top.fill(2, C, STAND, F, c, a, w); D.K.top.fill(3, C, STAND, GLINT, AMBER.CORE, 1, { ...w, x: shake + 4 * Math.sin(t * 5) });
+            /* cracks before it goes, one longer than the others */
+            const k = clamp((t - 1) / .16, 0, 1); if (k > 0) for (const L of [[[-112, 90, 1], [-50, 120, 6], [-16, 92, 2], [44, 128, 6], [88, 170, .6]], [[-16, 92, 1], [-26, 40, 5], [6, -8, .6]], [[44, 128, 1], [62, 78, 4], [108, 60, .5]]]) run(D.K.top, 4, C, STAND, L.map(([x, y, v]) => [x + shake, y, v * k]), AMBER.CORE); }
+        } else for (let i = 0; i < 20; i++) { const x0 = g(-90, 90), y0 = g(10, 220), v = x0 * g(2, 4.4), k = snap / g(.42, .66), [x, z] = thrown(snap, v, g(60, 330), 1000, y0), big = i < 8, w2 = { x: x0 + x, y: z, a: snap * g(-7, 7), s: (big ? g(.8, 1.35) : g(.3, .6)) * (1 - k ** 3) }; if (k >= 1 || z < -20) continue; D.K.top.fill(3, C, STAND, CHUNKS[i % 3], i % 3 === 1 ? AMBER.DEEP : AMBER.LIT, 1, w2); D.K.top.fill(4, C, STAND, SPLIT, AMBER.CORE, 1, { ...w2, x: w2.x - 5 * w2.s, y: w2.y + 6 * w2.s, s: w2.s * .9 }); }
+      }, { color: 't amber' });
+    }
+  }, {
+    key: 'meteor',
+    name: 'Meteor',
+    say: 'A burning stone falls out of the sky, sticks in the street, cools and crumbles.',
+    style: 2,
+    lasts: 2,
+    pic: .3,
+    play(S) {
+      const FALL = .42;
+      S.play({ ...S.foe, area: 170 }, 2, (q, t) => {
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 20), hit = t - FALL, k = clamp(t / FALL, 0, 1), from = [-430, 560], at = [mix(from[0], -14, k ** 1.25), mix(from[1], 34, k ** 1.25)], a = Math.atan2(34 - from[1], -14 - from[0]), C = [q.x, q.y + 6, 4];
+        if (hit < 0) { D.danger({ ...q, ix: q.x, iy: q.y }, k, .8);
+          const w = { x: at[0] * f, y: at[1], sx: f, a: a * f, s: 1.2 };
+          glow(COMET.DEEP, spot(C, STAND, w.x, w.y), 260, .7);
+          eat(COMET.DEEP, C, STAND, shape(boil(BLAZE[n % 2], q.seed + n, 6)), q.seed, 0, w); eat(COMET.LIT, C, STAND, BLAZEIN, q.seed, .02, w); eat(COMET.CORE, C, STAND, BLAZEIN, q.seed, 0, { ...w, x: w.x + 12 * f, y: w.y - 12, sx: f * .55, sy: .86 });
+          for (const [L, S0, c] of [[2, BOULDER, COMET.DARK], [3, LITSIDE, COMET.ROCK]]) D.K.top.fill(L, C, STAND, S0, c, 1, { ...w, a: w.a - t * 4 * f, s: 1.25 });
+        } else {
+          const cool = clamp(hit / .8, 0, 1), sink = -10 * pop(hit, .03), end = leave(t, 1.45, 1.95), w = { x: -14 * f, y: 64 + sink - 60 * end, sx: f * 1.55, sy: 1.55 * (1 - end * .7), a: -.5 * f };
+          /* the hole: dark, torn open the way it came from, hot at first */
+          D.K.low.fill(1, [q.x, q.y, 4], GROUND, HOLE, COMET.DARK, .95 * (1 - leave(t, 1.6, 2)), { x: 20 * f, s: out(hit / .08), sx: f }); if (cool < 1) D.K.low.fill(2, [q.x, q.y, 4], GROUND, HOLE, COMET.DEEP, 1, { x: 6 * f, s: .74 * (1 - cool * .7), sx: f }); if (cool < .5) D.K.low.fill(3, [q.x, q.y, 4], GROUND, HOLE, COMET.LIT, 1, { s: .5 * (1 - cool * 2), sx: f });
+          glow(COMET.DEEP, [q.x, q.y, 60], 300, .8 * (1 - cool));
+          /* fire is driven out the way it fell, one long torn sheet, and eaten at once */
+          const fly = hit / .5; if (fly < 1) { eat(COMET.DEEP, C, STAND, SHEET, q.seed, leave(hit, .05, .46), { sx: f * out(hit / .07), sy: out(hit / .07) }); eat(COMET.LIT, C, STAND, SHEET, q.seed + 1, .08 + leave(hit, .02, .34), { x: 8 * f, sx: f * .72 * out(hit / .07), sy: .7 * out(hit / .07) }); }
+          for (const [L, S0, c] of [[2, BOULDER, COMET.DARK], [3, LITSIDE, COMET.ROCK]]) D.K.top.fill(L, C, STAND, S0, c, 1, w);
+          if (cool < 1 || end <= 0) for (const V of VEINS) run(D.K.top, 4, C, STAND, V.map(([x, y, v]) => { const c = Math.cos(-.5), m = Math.sin(-.5); return [f * (-14 + (x * c - y * m) * 1.55), 64 + sink + (x * m + y * c) * 1.55, v * (1 - end) * mix(1.5, .6, cool)]; }), cool < .3 ? COMET.CORE : cool < .7 ? COMET.LIT : COMET.DEEP);
+          for (let i = 0; i < 22; i++) { const late = i > 14, b = late ? t - 1.45 : hit, v = late ? g(-120, 120) : g(-140, 420), [x, z] = thrown(b, v, late ? g(40, 160) : g(200, 620), 1000, 20); if (b <= 0 || z < 0) continue; D.K.top.fill(5, C, STAND, ROCK[i % 2], i % 3 ? COMET.DARK : cool < .4 ? COMET.LIT : COMET.ROCK, 1, { x: f * x, y: z, a: b * g(-8, 8), s: g(.5, 1.25) }); }
+          if (hit < .3) D.light(q.x, q.y, 60, 420, 1 - hit / .3);
+        }
+      }, { color: 't meteor', under: true });
     }
   }, {
     key: 'crystal',
