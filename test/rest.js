@@ -63,7 +63,6 @@ for (const [key, k, x, before, say = ''] of [
   ['snorkel', 'r', 0],
   ['nue', 'q', -250, null, ' bite'],
   ['nue', 'q', 900, null, ' miss'],
-  ['nue', 'w', 0],
   ['nue', 'r', 0],
   ['ike', 'q', 0, charged],
   ['ike', 'e', 300],
@@ -76,7 +75,7 @@ for (const [key, k, x, before, say = ''] of [
 }
 
 /* what is used on the move, or powers up the next attack, does not stop them */
-for (const [key, k] of [['clobber', 'q'], ['smokey', 'e'], ['ike', 'q']]) {
+for (const [key, k] of [['clobber', 'q'], ['smokey', 'e'], ['ike', 'q'], ['nue', 'w']]) {
   const t = mk(key, 300);
   t.s({ k: 'move', x: -500, y: Y + 700 });
   t.go(.2);

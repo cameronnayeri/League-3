@@ -2365,6 +2365,7 @@ function World(mapSettings, opt = {}) {
     carry(u);
 
     if (u.dead) {
+      if (hook(u).down) hook(u).down(u); // a kit drops what was still to come
       u.respawn -= TICK;
       if (!CL && u.respawn <= 0) {
         const p = u.post || M['pad' + u.team];

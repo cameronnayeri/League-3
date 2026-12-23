@@ -69,18 +69,18 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
   G('Basic attack', [['Goro claw hit', 'Heavy sparks and a puff of dust where his claws land.', p => { p.move('attack', .15); p.at(.15, () => p.send({ k: 'swing', u: p.u, t: p.foe })); }, { far: 170, lasts: 1.3, zoom: .6 }]]);
   G('Passive', [['Frenzy', 'Attack speed from basic attacks.', 'It has no effect of its own.']]);
   G('Q', [
-    ['Lunge crouch dust', 'The little puff at his feet as he coils up.', p => { p.move('lunge', .25); p.show('coil', { v: 'none' }); }, { far: 420, lasts: 1.2, zoom: .6 }],
+    ['Lunge crouch dust', 'The little puff at his feet as he coils up.', p => { p.move('lunge', p.kit.qWind); p.show('coil', { v: 'none' }); }, { far: 420, lasts: 1.2, zoom: .6 }],
     ['Lunge claw streaks', 'The three glowing claw streaks along his lunge.', p => p.cast('q'), { far: 390, lasts: 2, group: 'Goro: lunge claws' }],
     ['Lunge claw marks', 'The long gouges his claws leave in the street under the lunge.', p => p.cast('q'), { far: 700, lasts: 4.5, group: 'Goro: lunge claws' }],
     ['Goro bite', 'Blood spurting the way he bit, a red splat and a dark stain on the street.', p => { p.move('bite', .1); p.at(.1, () => p.show('bite', { v: 'none', ...on(p.foe) })); }, { far: 130, lasts: 3.4, zoom: .6, group: 'Goro: bite' }],
     ['Lunge skid dust', 'The dust he throws up when the lunge misses and he slides to a stop.', p => { p.move('skid', .05); p.show('skid', { v: 'none', ...ahead }); }, { far: 420, lasts: 1.4, zoom: .7 }]]);
-  G('W', [['Screech rings', 'Red swirling rings of sound racing out from him.', p => { p.move('screech', .2); p.at(.2, () => p.show('roar', { v: 'ring', r: p.kit.wSize, tint: '#ff6a4a' })); }, { far: 420, lasts: 1.6, group: 'Goro: screech' }]]);
+  G('W', [['Screech rings', 'Red swirling rings of sound racing out from him.', p => { p.move('screech', .1); p.at(.1, () => p.show('roar', { v: 'ring', r: p.kit.wSize, tint: '#ff6a4a' })); }, { far: 420, lasts: 1.6, group: 'Goro: screech' }]]);
   G('E', [
     ['Sting warning circle', 'The circle that fills up where the tail will land.', p => p.zone(null, p.foe.x, p.foe.y, p.kit.eSize, .6), { far: 330, lasts: 1.1 }],
-    ['Sting slam', 'The tail lands: a small round crater glowing blue and small bolts jumping out over the street.', p => { p.move('sting2', .2); p.at(.2, () => p.show('slap', { v: 'blast', ...on(p.foe), r: p.kit.eSize, tint: '#f3ecc8' })); }, { far: 300, lasts: 4.4, group: 'Goro: E ground cracks' }]]);
+    ['Sting slam', 'The tail lands: a small round crater glowing blue and small bolts jumping out over the street.', p => { p.move('sting2', p.kit.eWind); p.at(p.kit.eWind, () => p.show('slap', { v: 'blast', ...on(p.foe), r: p.kit.eSize, tint: '#f3ecc8' })); }, { far: 300, lasts: 4.4, group: 'Goro: E ground cracks' }]]);
   G('R', [
-    ['Thunderfall warning circle', 'The big circle that fills up where he will crash down.', p => p.zone(null, p.foe.x, p.foe.y, p.kit.rWide, 1.3), { far: 420, lasts: 1.8 }],
-    ['Thunderfall charge', 'Lightning jumping from the street onto him while he crouches.', p => { p.move('skyfall', 1.3); p.show('charge', { v: 'none' }); }, { far: 600, lasts: 1.1, zoom: .7, group: bolt }],
+    ['Thunderfall warning circle', 'The big circle that fills up where he will crash down.', p => p.zone(null, p.foe.x, p.foe.y, p.kit.rWide, p.kit.rWind + p.kit.rFall), { far: 420, lasts: 1.8 }],
+    ['Thunderfall charge', 'Lightning jumping from the street onto him while he crouches.', p => { p.move('skyfall', p.kit.rWind + p.kit.rFall); p.show('charge', { v: 'none' }); }, { far: 600, lasts: 1.1, zoom: .7, group: bolt }],
     ['Thunderfall take off', 'The small crackle and dust on the street where he leaps up.', p => p.show('rise', { v: 'none' }), { far: 600, lasts: 1.3, zoom: .7, group: bolt }],
     ['Thunderfall air trail', 'The stream of lightning that follows him through the air, and the bolt he rides down.', p => p.cast('r'), { far: 560, lasts: 5, group: bolt }],
     ['Thunderfall crash', 'The big winding bolt, a ring of electric smoke, light and cracks where he lands.', p => p.show('thunder', { v: 'blast', ...on(p.u), r: p.kit.rWide, tint: '#9fd8ff' }), { far: 520, lasts: 5, group: bolt }],
