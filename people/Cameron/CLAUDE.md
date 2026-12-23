@@ -214,6 +214,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel in styles 2 and 5, second round: every effect has a shape of its own now (beads, comet, crown, bubble, spire, jagged sound, sinking posts, harpoon, wings, hand, braid, screw, splinters). The shapes are shared by both styles, in `SnorkelWater` at the top of `snorkel-cel.js`
 - 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
 - 2026-12-23: Smokey has all of his effects in style 2 and style 5 (testing tools, Practice, Ability effects): ash flick, both burns, cigarette and its smoke, burst, can, oil, burning oil, trail, lighter and both spins of R. Style 2: drawn tongues of flame and glossy oil in flat tones. Style 5: straight blades of light and cut glass. His R is one great blade of fire whose edge is exactly the reach. The current look, damage, areas and timing are the same
 - 2026-12-23: Goro has all his effects in styles 2 and 5: basic attack, Frenzy, Q, W, E and R with its warning circle. Zones without a name (plain circles) can be drawn by a style too now, with `zone.plain`. Only the look, the current look is still the default
