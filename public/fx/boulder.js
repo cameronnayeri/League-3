@@ -56,7 +56,7 @@ function tooth(seed) {
   return solid(P, F, ROCK, seed);
 }
 /* the spikes of a red boulder: short thick ones of rock all round the ball, with a tip of steel. The longest reaches SPIKE */
-const DARK = ['#a87c52', '#946843', '#7d5638'], TIP = ['#f2f6fa', '#c3ced9', '#93a1b0'], SPIKE = 165;
+const DARK = ['#a87c52', '#946843', '#7d5638'], TIP = ['#f2f6fa', '#c3ced9', '#93a1b0'], SPIKE = 145;
 function spikes(seed) {
   const n = 15, base = [[], []], tips = [[], []];
   const cone = ([P, F], rings, end) => { // from one ring to the next, and to a point
@@ -127,15 +127,16 @@ function pull(u, dx, dy, d) {
   for (let i = 1; i < 4; i++) puff(x - dx * reach * i / 4, y - dy * reach * i / 4, 2, { speed: 60, size: 2, r: 14, life: .4 });
 }
 /* his R: the same all round him. Dirt and rocks come loose, circle in and rise to the rock that grows over his head */
-const HANDS = 250;
-function heave(u, d) {
+const HANDS = 190, rockSize = inner => Math.min(160, inner * .75); // how high the bottom of the rock is, and how big the rock
+function heave(u, d, inner) {
+  const size = rockSize(inner);
   slam(u.x, u.y, 190, 'heave');
   for (let i = 0; i < 18; i++) {
     const a = (i + Math.random()) / 18 * 6.2832, far = between(110, 210), dx = Math.cos(a), dy = Math.sin(a);
-    pulled.push({ x: u.x + dx * far, y: u.y + dy * far, x1: u.x, y1: u.y, z1: HANDS, dx, dy, bow: between(50, 90), t0: env.NOW, life: d * between(.6, 1), m: any(SMALL), s: between(15, 32), spin: between(6, 14) });
+    pulled.push({ x: u.x + dx * far, y: u.y + dy * far, x1: u.x, y1: u.y, z1: HANDS + size, dx, dy, bow: between(50, 90), t0: env.NOW, life: d * between(.6, 1), m: any(SMALL), s: between(15, 32), spin: between(6, 14) });
   }
   puff(u.x, u.y, 12, { speed: 50, size: 2.4, r: 130, life: .5 });
-  forming.set(u, { t0: env.NOW, d });
+  forming.set(u, { t0: env.NOW, d, size });
 }
 /* every picture: moves and draws what flies, and the ground that carries him in his dash */
 function tick(items, units, pos) {
@@ -172,7 +173,8 @@ function tick(items, units, pos) {
     const k = (env.NOW - f.t0) / f.d;
     if (k < 0 || k > 1.2 || u.dead || !u.cast) { forming.delete(u); continue; }
     const [x, y] = pos(u);
-    items.push({ model: BIG[0], x, y, z: HANDS, roll: k * 2, scale: .6 * clamp(k, 0, 1) ** 1.5 + .01, ink: INK });
+    const s = f.size * (.05 + .95 * clamp(k, 0, 1) ** 1.3);
+    items.push({ model: BIG[0], x, y, z: HANDS + s, face: faceOf(u.fx, u.fy), roll: Math.max(0, 1 - k) * 2, scale: s / 100, ink: INK });
   }
   /* rocks whipped round by his swing */
   whirl = whirl.filter(w => env.NOW - w.t0 < .24 && env.NOW >= w.t0);
@@ -219,9 +221,9 @@ function blast(f, k) { pen.poly(curveLine({ x: f.x, y: f.y, r: f.r, fx: f.a, fy:
 /* ---------- the giant rock, his R ---------- */
 /* from his hands high into the air and down, small pebbles circling it. z.half is the inner circle */
 function rock(z, items) {
-  const k = clamp(z.t / z.d, 0, 1), size = Math.min(160, z.half * .75);
-  const x = z.fx + (z.x - z.fx) * k, y = z.fy + (z.y - z.fy) * k, h = HANDS * (1 - k) + size * .7 * k + Math.sin(k * Math.PI) * 520;
-  items.push({ model: BIG[0], x, y, z: h, face: faceOf(z.x - z.fx, z.y - z.fy), roll: -k * 7, scale: size / 100 * (.45 + .55 * Math.min(1, k * 4)), ink: INK });
+  const k = clamp(z.t / z.d, 0, 1), size = rockSize(z.half);
+  const x = z.fx + (z.x - z.fx) * k, y = z.fy + (z.y - z.fy) * k, h = (HANDS + size) * (1 - k) + size * .7 * k + Math.sin(k * Math.PI) * 520;
+  items.push({ model: BIG[0], x, y, z: h, face: faceOf(z.x - z.fx, z.y - z.fy), roll: -k * 7, scale: size / 100, ink: INK });
   for (let i = 0; i < 5; i++) {
     const a = env.NOW * 7 + i * 1.257;
     items.push({ model: SMALL[i % 3], x: x + Math.cos(a) * size * 1.25, y: y + Math.sin(a) * size * 1.25, z: h + Math.sin(a * 1.7) * size * .4, face: a, roll: a * 2, scale: (11 + 7 * rnd(i, 3)) / 100, ink: INK });
@@ -253,11 +255,10 @@ function shot(s, items) {
     }
   }
   if (!s.red) return void items.push({ model: BIG[id % 3], x: s.x, y: s.y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ink: INK });
-  /* red: spikes burst out of it. All of it stays inside its ring, also the way the camera sees it, so it is smaller and rolls
-     half sunk into the street. One ink line round all of it, and the steel tips glint */
+  /* red: spikes burst out of it. The ball is as wide as its ring, like the one of Q, only the tips stick out a little. One ink line round all of it, and the steel tips glint */
   t.red ??= env.NOW;
-  const k = clamp((env.NOW - t.red) / .16, 0, 1), full = s.w / SPIKE * .8, glint = Math.max(0, Math.sin(env.NOW * 11)) ** 6 * .5;
-  const ball = { model: CORE, x: s.x, y: s.y, z: s.w * .12, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK };
+  const k = clamp((env.NOW - t.red) / .16, 0, 1), full = s.w * .88 / 100, glint = Math.max(0, Math.sin(env.NOW * 11)) ** 6 * .5;
+  const ball = { model: CORE, x: s.x, y: s.y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK };
   items.push(ball, { ...ball, model: SPIKES[0], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: SPIKES[1], scale: full * (.6 + .4 * k), flash: Math.max(ball.flash, glint), inkAs: ball });
 }
 /* a ring under each one, as wide as it hits: yellow, red when it will explode */
@@ -287,7 +288,7 @@ function react(e, view, me) {
   const shake = v => near(e, me) < 1400 ? v : 0;
   let q;
   switch (e.s) {
-    case 'heave': heave(u, e.d || .5); return shake(.12);
+    case 'heave': heave(u, e.d || .5, e.r || 180); return shake(.12);
     case 'pull': pull(u, e.dx, e.dy, e.d || .3); break;
     case 'boulderq': { // torn out of the street in front of him
       const x = u.x + u.fx * 70, y = u.y + u.fy * 70;
@@ -297,7 +298,7 @@ function react(e, view, me) {
     case 'bounces': chips(e.x, e.y, 8, { speed: 340 }); puff(e.x, e.y, 8, { speed: 210, r: 40 }); break;
     case 'bouncew': chips(e.x, e.y, 6, { speed: 280 }); puff(e.x, e.y, 5, { speed: 120, r: 45 }); break;
     case 'redden':
-      if (q = closest(q => !q.red)) q.red = 1;
+      if ((q = closest(() => true)) && !q.red) Object.assign(q, { red: 1, w: e.r || q.w }); // on his own page it is red already
       chips(e.x, e.y, 9, { speed: 420 }); puff(e.x, e.y, 6, { speed: 180, r: 50 });
       return shake(.25);
     case 'rockblast': chips(e.x, e.y, 24, { speed: 520, up: 650, size: 20 }); puff(e.x, e.y, 18, { speed: 420, size: 3.6 }); slam(e.x, e.y, e.r * .9, 'blast'); return shake(.4);
