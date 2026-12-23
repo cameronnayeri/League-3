@@ -25,6 +25,10 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/watershots.js` draws her basic attack (`a`), Q (`q`) and first two R shots (`rs`) with the same water: `waterShot()`, `waterHit()`, `waterBlast()`. `jet()`, `squirtHit()` and `blast()` in `fx/snorkel.js` hand over to it. Order of size: basic attack, Q, R sprays, then the big shots. Rings and spirals are only for the big shots.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
+## Looks for the whole game
+
+- `public/looks.js`: the finished picture goes through one more shader. A test, Cameron has not picked one yet. `LOOKS` holds them, `ids`, `glow` and `brush` say what each needs. Without a look picked it costs nothing. Whoever has an ink line (`who()`) is changed less than the street, so champions stay easy to read. The choice is `o.shade`, K goes to the next.
+
 ## Chat
 
 - `public/chat.js` is the page's side, `talk` in `server.js` the other. It has its own line, `/chat`, because in the menu there is no room to talk through. One chat for each site, so each branch has its own. The server keeps the last 50 lines and forgets them when it restarts.
@@ -75,7 +79,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Smokey's files
 
-- Fire: `public/fx/flames.js`, for any champion: `fireCircle`, `fireSpot` (spots that run together), `fireBurst`, `fireTail`, `fireOn` (somebody on fire) and `flame`. Ask again every picture. All flames are one draw call, the street another. `look` gives other colors. `burning()` in `fx/smokey.js` turns his zones into it, `sweep` is the fire of his R and uses the same numbers as the rules (`FIRELAG`).
+- Fire: `public/fx/flames.js`, for any champion: `fireCircle`, `fireSpot` (spots that run together), `fireBurst`, `fireTail`, `fireOn` (somebody on fire) and `flame`. Ask again every picture. The fire on the street is one surface with a real height (`LOOK`: it looks through a thin layer of flames from the top down). Flames on a body or behind something that flies are cards, one draw call. `look` gives other colors. `burning()` in `fx/smokey.js` turns his zones into it, `sweep` is the fire of his R and uses the same numbers as the rules (`FIRELAG`).
 - Oil: `ground()` in world.js says which oil there is (`oilPool`, `oilSplash` in `fx/smokey.js`), `oiling()` draws it all at once through `oil.js`. The sky it mirrors is capped there, because `tar.js` is tuned for dusk and the day would turn it milky.
 - `people/Cameron/smokey/`: `props.py` makes the cigarette and jerry can, `build.py` makes `public/assets/smokey.glb` from Cameron's Tripo export and three Mixamo clips and `trim.py` cuts and packs the clips. `tune.json` holds the numbers: proportions, which part of each clip is used, when the hit lands, and the hand made dash and spin.
 - `people/Cameron/smokey/sfx.py` trims, levels and packs his sounds into `public/assets/smokey.sfx` (`python3 sfx.py clobber` does Clobber's). The takes go in `people/Cameron/art/smokey/sfx/`, named `ash.wav`, `ignite1.wav`, `ignite2.wav` and so on. They stay off GitHub, because ElevenLabs lets them be used inside a game but not handed out as loose sound files.
@@ -160,8 +164,10 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
 - 2026-12-23: Snorkel's E hits where it shows. It used to catch people after the net had faded. Now it stops catching once the net is half faded: range 610 (was 750), and it looks the same as before. It catches as wide and as flat as the net is drawn, so nobody is caught before it touches them. Her big attack on a netted champion follows by itself: range about 1040 (was 1214)
+- 2026-12-23: Smokey's fire lives on the ground now: one low burning layer that rolls over the street, with short flames that join, lean and tear, in place of the tall flames standing round the edge. It lies under everyone, so it hides nobody. The edge is still exactly where it hurts. Flames on a burning champion are shorter. Settings in Effects under Fire (height, width, how much of it burns)
 - 2026-12-23: Omie's loading screen from main is on this branch: a bar that says what is loading, shaders that load behind the page, much faster loading, F8 shows where the time goes and `npm run bench` measures it. The rules are in the shared CLAUDE.md under Things that are easy to break
 - 2026-12-23: Clobber's smooth texture is his only one now. The red mark on top of his head, the skin colored patch in his hair and the line down the back of his coat are gone. The detailed texture and its switch in Effects are out (the old picture is in git at v94). New menu portrait to match
 - 2026-12-23: Goro's abilities come out faster. Q winds up in 0.15 s (was 0.25), E hits after 0.12 s (was 0.2) and holds him 0.15 s after (was 0.3), R crouches 0.3 s and flies 0.6 s (was 0.45 and 0.85). W no longer stops him at all: he keeps walking and screeches 0.1 s later (he stood still 0.4 s), and its rings race out faster. The numbers are in Numbers under Goro

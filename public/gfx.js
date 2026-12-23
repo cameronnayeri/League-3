@@ -11,6 +11,7 @@ import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
+import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -560,6 +561,7 @@ function create(cv) {
     depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
   });
   const idMats = new Map();
+  const looks = Looks.make(renderer, ids);
   const flat = (r, g, cut, b) => {
     const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     m.color.setRGB(r / 255, g / 255, b / 255, THREE.LinearSRGBColorSpace);
@@ -2249,6 +2251,7 @@ function create(cv) {
     const bw = renderer.domElement.width;
     const bh = renderer.domElement.height;
     RU.rScreen.value.set(bw, bh);
+    const whole = looks.begin(); // this look wants to know how deep everything on the screen is
     renderer.setRenderTarget(null);
     PF.in('Drawing the picture');
     render(scene, camera);
@@ -2256,7 +2259,7 @@ function create(cv) {
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
        a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it. Both read the same numbered picture */
-    if ((boxes.length || hiBoxes.length) && o.ink !== false) {
+    if (whole || ((boxes.length || hiBoxes.length) && o.ink !== false)) {
       if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh);
       const pr = renderer.getPixelRatio();
 
@@ -2299,6 +2302,7 @@ function create(cv) {
       }
 
       {
+        if (whole) [x0, y0, x1, y1] = [-1, -1, 1, 1];
         const a = Math.max(0, Math.floor(((x0 + 1) / 2) * bw) - 8);
         const b = Math.max(0, Math.floor(((y0 + 1) / 2) * bh) - 8);
         const c = Math.min(bw, Math.ceil(((x1 + 1) / 2) * bw) + 8);
@@ -2342,7 +2346,7 @@ function create(cv) {
       U.px.value.set(1 / bw, 1 / bh);
       renderer.autoClear = false;
 
-      if (boxes.length) {
+      if (boxes.length && o.ink !== false) {
         at(boxes);
         U.who.value.set(1, 0);
         U.ink.value.set(...hex(style.color || '#1c1424'));
@@ -2366,6 +2370,11 @@ function create(cv) {
       renderer.setRenderTarget(null);
       PF.in('Glowing effects');
       o.after(camera);
+      PF.out();
+    }
+    if (!dry && Looks.key) {
+      PF.in('Look');
+      looks.end(clock, MU.mCut.value);
       PF.out();
     }
     PF.out();
