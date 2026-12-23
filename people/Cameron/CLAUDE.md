@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Summoner spells in style 2 after Cameron's review: Heal is only a green glow, Teleport one beam, Exhaust dark wisps going down, Ignite fire that whips round them, Cleanse water winding up with no chains, Barrier has two looks to pick (Tools, Practice, Barrier), Blink keeps the current look. Rush is untouched
 - 2026-12-23: Magic and sky themes go away the way Cameron described it for Ike: a few big round holes grow until nothing is left. No dark copies behind shapes any more. The magical girl's bow is now streamers that lash out
 - 2026-12-23: PARTICLES.md: all new effects work is style 2, style 5 stays in the switch unchanged
 - 2026-12-23: Effects can end the way Cameron wants: `engulf()` in `public/fx/paints.js` swallows a drawing with growing circles, big, medium and small. `edged()` gives a shape an edge with sharp corners. Ignite, Rush and Cleanse use the first in style 2. The core of every effect stands at the top of PARTICLES.md
