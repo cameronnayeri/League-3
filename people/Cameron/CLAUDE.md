@@ -111,7 +111,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Roamer's files
 
-- `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`: a higher number plays his walk slower. Planted feet do not slide at 222, but that looked twice too fast to Cameron, so it is 444. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
+- `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`: a higher number plays his walk slower. It is 444, a slow walk on purpose (his feet slide: they would stand still at about 111). Below 0.6 of the clip's own pace the game does not go slower, so to slow it more, lower `speed` of the clip `walk` in `tune.json` and build again. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
 - `bare: 1` in his block in `public/champs.js` means no abilities yet: nothing to learn, no buttons for them, and pressing Q, W, E or R says so. Take it out when he gets his first one. Standing around is a slowed down piece of his finger snap clip, his sounds are borrowed and his numbers are first guesses.
 - Ghost magic, for any champion's basic attack: `look: { goo: {} }` in their block. It gathers round the bone `handtip` while winding up, flies and bursts. What it looks like is `public/hex.js` (white hot where thick, dark purple where thin, darkness around it), how it moves is `public/fx/hex.js` (the guide is at the top), the sliders are under Ghost magic in Effects. `goo: { body: '#3ddc6a' }` makes it green. Roamer's effects must look like glowing, see through magic energy, never like goo or stickers: no dark outlines, flat fills or shiny blobs. W, E and R still need that.
 - His ability effects, ready to be called from a kit, with a guide at the top of each file: `public/fx/cats.js` (Q, `catSwarm`), `quake.js` (W, `quake`, and `quakeEdge(angle)` for the shape it covers), `ticket.js` (E, `ticketThrow`, `ticketLies`, `ticketGo`, `ticketCome`, `ticketGone`) and `chains.js` (R, `chainsOn`, `chainsHold`, `chainsOff`). They are in the effects library under Roamer.
@@ -131,6 +131,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Roamer's walk plays at half the speed once more, a quarter of what it was at first
 - 2026-12-22: Roamer's basic attack is glowing ghostly magic now, white fading to dark purple. His cats fly in a tight pack, come apart into smoke at the back and fade out before they spread
 - 2026-12-22: Roamer's walk plays at half the speed. He moves as fast as before
 - 2026-12-22: Roamer wears his long coat, which swings, and carries his suitcase. The effects for his Q (black cats), W (quake), E (train ticket) and R (chains) are in the effects library. His keys do nothing yet

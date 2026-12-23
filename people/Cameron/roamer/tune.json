@@ -6,7 +6,7 @@
  "case": { "size": 80, "thick": 0.75, "out": [32, 21], "stand": [38, 28], "calm": 0.5, "fist": 0.85, "curl": [10, 55, 80], "thumb": [30, 35, 30], "grip": [-0.6, 4.2], "swing": 0.7, "late": 3, "sway": 2 },
  "clips": {
   "idle": { "from": "extends", "cut": [2.0, 2.95], "speed": 0.35, "loop": 0.6 },
-  "walk": { "from": "walk", "inplace": "line", "speed": 2, "loop": 0.08 },
+  "walk": { "from": "walk", "inplace": "line", "speed": 1, "loop": 0.08 },
   "attack": { "from": "extends", "cut": [0.05, 1.6] }
  },
  "shown": {},
