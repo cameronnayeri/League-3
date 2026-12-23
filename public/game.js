@@ -567,7 +567,9 @@ const snorkHeard = e => {
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, Clug's mixes from his sound board. The others still have none of their own
-const BOULD = { pull: 'bqup', boulderq: 'bq' };
+const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
+// his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
+const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -871,6 +873,7 @@ function react(e) {
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
+      if (e.u && e.u.key === 'boulder') bouldHeard(e);
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
       if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;

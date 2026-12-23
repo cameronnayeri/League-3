@@ -193,6 +193,9 @@ const Snd = (() => {
     bhit: [['boulder/bhit', 'boulder/bhit'], 1, .04, 1, .08], // and his fist lands
     bqup: [['boulder/bqup', 'boulder/bqup'], 1, .05, 1, .05], // Q pressed, rocks slide past him
     bq: [['boulder/bq', 'boulder/bq'], 1, .08, 1, .05], // the boulder leaves his hands
+    bqhit: [['boulder/bqhit', 'boulder/bqhit'], 1, .06, 1, .05], // it rolls over somebody
+    bbounce: [['boulder/bbounce', 'boulder/bbounce'], 1, .06, 1, .08], // it bounces off a wall
+    bagain: [['boulder/bagain', 'boulder/bagain'], 1, .05, 1, .05], // Q again sends it to the cursor
     broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
   });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */

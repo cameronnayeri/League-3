@@ -18,6 +18,7 @@ ok('outside nothing happens', !miss.hurt && !miss.stun && !miss.slow); ok('it go
 { const r = land(0, { rIn: 100, rOut: 500, rStun: .5 }); ok('its circles and times are sliders', r.zone.half === 100 && r.zone.r === 500 && Math.abs(r.stun - .5) < .05); }
 
 /* Q */
+{ const t = out(), q = t.rock(), d = foe(t, 100, Y), e = foe(t, 100, Y + 400), seen = []; on(t, q, 450, 0); t.go(.6, () => seen.push(...t.w.events.filter(e => e.s === 'rockhit'))); ok('rolling over an enemy is told once, for its sound', seen.length === 1 && seen[0].t === d && d.hp < 90000 && e.hp === 90000, seen.length); }
 { const t = out(), q = t.rock(), K = t.u.def.kit; const full = t.u.def.cd.q[4]; ok('the cooldown starts with the throw', t.u.cd.q > full - .5 && t.u.cd.q <= full, t.u.cd.q.toFixed(2));
   const at = (a, d) => { on(t, q, Math.cos(a) * d, Math.sin(a) * d); q.canSelfBounce = true; q.hold = 0; return t.w.again(t.u, 'q') > 0; }, R = K.qRing + q.w; ok('it bounces in a circle, whichever way he faces', [0, .8, 1.6, 2.4, 4].every(a => at(a, R - 3) && !at(a, R + 3)));
   on(t, q, 100, 0); t.s({ k: 'q', x: q.x, y: Y - 600 }); t.go(.05); ok('in the circle Q bounces it, also on cooldown', q.dy < -.99 && rocks(t) === 1 && t.u.cd.q > full - 1); q.canSelfBounce = true; on(t, q, 100, 0); t.s({ k: 'q', x: q.x, y: Y + 600 }); t.go(.05); ok('and again after a second at the soonest', q.dy === 0 && t.w.gap(t.u, 'q') > .8);

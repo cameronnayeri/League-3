@@ -10,7 +10,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up, Q throw and Q rolling. Now picking: Q hit, bounces and Q again. Then W. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's Q is finished in sound: rolling over somebody, bouncing off a wall and Q again. New event rockhit when his boulder rolls over an enemy, quieter on minions
 - 2026-12-23: The block under Boulder's E dash is 20 high (was 42) and tilts 20 degrees (was 16), picked by Clug
 - 2026-12-23: Boulder: new recordings and 6 options each for Q hit, bounces and Q again on the sound board, which can play them on top of the rolling. Nothing in the game changed
 - 2026-12-23: Boulder's boulders make a rolling sound for as long as they roll (broll, played with Snd.hum in game.js), and his Q wind up and throw have new sounds to go with it

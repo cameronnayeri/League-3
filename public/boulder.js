@@ -115,6 +115,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   const rockHit = (u, t, s) => {
     if (CL || s.done) return;
     if (s.red) return explode(u, s, t);
+    show(u, 'rockhit', { v: 'none', x: t.x, y: t.y, t }); // its sound
     damage(u, t, dm(u, 'q'), { spell: 1 });
     gainOn(u, t);
   };
