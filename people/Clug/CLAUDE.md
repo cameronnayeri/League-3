@@ -6,11 +6,11 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 - Claude pushes only to the `Clug` branch, never to `main` or to anyone else's.
 - Add how you like to work here, and Claude will follow it.
-- Sounds: one at a time, walked through step by step, with at least 5 new options for each.
+- Sounds: one at a time, walked through step by step, with at least 5 new options for each. Abilities get 4 or 5 layers per option.
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack. Next: Q wind up. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack. Now picking: Q wind up and Q throw. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: new recordings and 6 options each for his Q wind up and Q throw on the sound board, with 4 or 5 layers. people/Clug/sound/measure.js says what every take is like. Nothing in the game changed
 - 2026-12-23: Boulder: the pitch of his attack sounds changes more from hit to hit (up to 8% up or down, was 2%). New for everyone in sound.js: a fifth number in REC says how far a sound's pitch may wander, it needs more than one file in its list
 - 2026-12-23: Boulder and the block he stands on tilt the way he slides in his E dash, and come level again for the swing. How far is a slider in Effects, Boulder E: tilt in the dash (16 degrees)
 - 2026-12-23: Boulder has his first sounds: the swing and the hit of his basic attack, picked by Clug on the sound board (public/assets/boulder.sfx). people/Clug/sound/picks.json has the picks, pack.js packs them

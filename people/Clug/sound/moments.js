@@ -1,32 +1,38 @@
 /* Every moment of Boulder's that needs a sound, with ready mixes to start from.
    `now` puts a moment on the board: they are picked a few at a time, the others still have their first mixes.
+   `pair` is [name, when it plays in the pair, seconds until the pair plays again]: the board can play those together.
    A layer is [sound, take, volume %, starts at in seconds, half tones]. ev is the event in public/boulder.js that plays it */
 (root => {
 const M = (name, oomph, ...layers) => ({ name, oomph, layers });
 root.Moments = [
-  { id: 'batk', now: 1, name: 'Attack swing', when: 'His arm starts to move, 0.2 s before the hit. Heard all the time, so quiet and short', ev: 'wind', loud: 28, mixes: [
+  { id: 'batk', pair: ['a', 0, 1.61], name: 'Attack swing', when: 'His arm starts to move, 0.2 s before the hit. Heard all the time, so quiet and short', ev: 'wind', loud: 28, mixes: [
     M('Clean air', 10, ['a_air', 3, 85, 0, 0]),
     M('Robe snap', 10, ['a_robe', 1, 60, 0, -2], ['a_air', 2, 50, 0, 0]),
     M('Bamboo stick', 10, ['a_staff', 2, 80, 0, 2], ['a_air', 4, 35, 0, 3]),
     M('Heavy stone arm', 20, ['a_air', 1, 75, 0, -5], ['a_grit', 4, 30, 0, -2]),
     M('Pocket of pebbles', 10, ['a_pebble', 3, 40, 0, 0], ['a_air', 2, 60, 0, 0]),
     M('Soft puff', 10, ['a_puff', 2, 75, 0, 3], ['a_robe', 1, 22, .02, 0])] },
-  { id: 'bhit', now: 1, name: 'Attack hit', when: 'His fist lands. Louder than the swing, still short', ev: 'swing', loud: 50, mixes: [
+  { id: 'bhit', pair: ['a', .2, 1.61], name: 'Attack hit', when: 'His fist lands. Louder than the swing, still short', ev: 'swing', loud: 50, mixes: [
     M('Stone fist', 25, ['h_stone', 1, 80, 0, 0], ['h_thump', 1, 45, 0, 0]),
     M('Stone slap', 20, ['h_slap', 1, 65, 0, -3], ['h_stone', 2, 55, 0, 0]),
     M('Chisel', 20, ['h_chisel', 2, 45, 0, -2], ['h_stone', 4, 70, 0, 0], ['h_thump', 3, 30, 0, 0]),
     M('Wooden mallet', 20, ['h_mallet', 1, 75, 0, 0], ['h_stone', 1, 40, 0, 0]),
     M('Gravel crunch', 25, ['h_stone', 2, 75, 0, -2], ['h_crunch', 3, 45, .01, 2]),
     M('Deep thump', 30, ['h_thump', 2, 85, 0, -2], ['h_stone', 3, 45, 0, -3])] },
-  { id: 'bqup', name: 'Q wind up', when: 'Rocks slide past him into the boulder, 0.3 s', ev: 'pull', loud: 45, mixes: [
-    M('Pulled together', 20, ['gather', 1, 75, 0, 5], ['gravel', 3, 30, 0, 0]),
-    M('Scrape', 20, ['slide', 1, 65, 0, 2], ['gravel', 1, 40, .05, 0]),
-    M('Garden', 15, ['bamboo', 1, 60, 0, 0], ['gather', 2, 55, 0, 5])] },
-  { id: 'bq', name: 'Q throw', when: 'The boulder leaves his hands', ev: 'boulderq', loud: 72, mixes: [
-    M('Heavy throw', 35, ['thud', 1, 75, .02, 0], ['whoosh', 1, 60, 0, 0], ['gravel', 2, 25, .06, 0]),
-    M('Bowling', 30, ['whoosh', 3, 60, 0, -2], ['thud', 2, 70, .05, -2], ['roll', 1, 35, .08, 0]),
-    M('Crack off', 40, ['crack', 2, 50, 0, -2], ['thud', 3, 75, .01, 0], ['whoosh', 2, 45, .02, 0]),
-    M('Bamboo and stone', 30, ['bamboo', 2, 50, 0, -3], ['thud', 1, 75, .02, 0], ['whoosh', 1, 45, .02, 0])] },
+  { id: 'bqup', now: 1, pair: ['q', 0, 1.8], name: 'Q wind up', when: 'Rocks slide past him and lock together into a boulder. He throws after 0.3 s', ev: 'pull', loud: 45, mixes: [
+    M('Rocks slide in', 25, ['q_scrape', 1, 70, 0, 0], ['q_scrape', 4, 40, .08, 4], ['q_dust', 2, 22, 0, 0], ['q_clack', 1, 45, .2, 0], ['q_hum', 1, 40, 0, 0]),
+    M('Earth magic', 25, ['q_hum', 3, 75, 0, 2], ['q_suck', 2, 38, 0, -3], ['q_scrape', 3, 35, .04, -2], ['q_clack', 2, 35, .24, -3]),
+    M('Snap together', 20, ['q_loose', 1, 45, 0, 0], ['q_scrape', 2, 50, .02, 2], ['q_clack', 3, 45, .1, 0], ['q_clack', 1, 60, .24, -4]),
+    M('Pulled in', 25, ['q_suck', 3, 55, .04, -2], ['q_dust', 3, 30, 0, 2], ['q_scrape', 1, 45, 0, 3], ['t_push', 1, 35, .27, 3], ['q_hum', 4, 35, .05, 3]),
+    M('Heavy ground', 30, ['q_hum', 2, 65, 0, 0], ['q_scrape', 1, 60, 0, -5], ['q_loose', 4, 40, 0, -4], ['q_clack', 4, 28, .2, -5], ['boom', 1, 30, .02, 5]),
+    M('Stone garden', 20, ['bamboo', 4, 45, 0, 0], ['q_dust', 1, 30, .02, 0], ['q_scrape', 4, 50, .05, 0], ['bamboo', 3, 45, .24, 3], ['q_hum', 1, 30, 0, 4])] },
+  { id: 'bq', now: 1, pair: ['q', .3, 1.8], name: 'Q throw', when: 'The boulder leaves his hands and starts to roll', ev: 'boulderq', loud: 72, mixes: [
+    M('Heavy throw', 35, ['t_push', 2, 70, 0, 0], ['t_launch', 4, 60, 0, 0], ['t_drop', 1, 55, .04, 0], ['t_chips', 2, 20, .02, 0], ['t_roll', 1, 30, .1, 0]),
+    M('Bowling', 30, ['t_launch', 2, 55, 0, -2], ['t_drop', 4, 65, .05, -2], ['t_roll', 2, 50, .08, 0], ['t_roll', 3, 28, .1, 4]),
+    M('Cannon', 45, ['t_push', 1, 80, 0, -3], ['boom', 1, 40, 0, 3], ['t_launch', 4, 55, .01, 2], ['q_loose', 2, 40, 0, -2], ['t_chips', 4, 22, .04, 0]),
+    M('Crunchy', 35, ['q_loose', 4, 50, 0, -3], ['t_drop', 3, 65, 0, 2], ['t_chips', 3, 30, 0, -2], ['gravel', 2, 25, .05, 0], ['t_push', 3, 55, 0, 0]),
+    M('Clean and round', 25, ['t_push', 3, 75, 0, 0], ['t_launch', 3, 55, 0, 3], ['knock', 3, 40, .01, -5], ['t_roll', 2, 30, .1, 2]),
+    M('Garden stone', 30, ['bamboo', 2, 50, 0, 0], ['t_push', 2, 65, 0, 0], ['t_drop', 1, 45, .03, 3], ['t_launch', 4, 45, .01, 3], ['t_roll', 4, 25, .06, 3])] },
   { id: 'brollloop', name: 'Q rolling', when: 'While a boulder rolls. Goes round and round, quiet', loop: 1, loud: 24, mixes: [
     M('Cobbles', 15, ['roll', 1, 80, 0, 0]),
     M('Heavier', 20, ['roll', 2, 80, 0, -4], ['rumble', 1, 30, 0, 0]),

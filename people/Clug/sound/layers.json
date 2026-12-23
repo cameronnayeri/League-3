@@ -34,5 +34,17 @@
   "h_chisel": [0.5, "Single chisel tap on stone, bright, small, dry, short"],
   "h_mallet": [0.6, "Single wooden mallet hit on a wooden block, warm, hollow, dry, short"],
   "h_crunch": [0.6, "Single short crunch of gravel under a heavy weight, dry, close"],
-  "h_thump": [0.5, "Single soft low thump, short and round, dry, no reverb"]
+  "h_thump": [0.5, "Single soft low thump, short and round, dry, no reverb"],
+  "q_scrape": [0.6, "Several rocks sliding fast across a stone street, short rough scrape, dry, close"],
+  "q_suck": [0.6, "Short rising whoosh sucking inward, swelling quickly then stopping suddenly, no impact"],
+  "q_hum": [0.7, "Low earthy magic hum swelling up quickly, warm, deep, short"],
+  "q_clack": [0.6, "Several rocks clicking and locking together rapidly, quick clatter, dry"],
+  "q_dust": [0.6, "Short swirl of sand and dust, soft gritty hiss, dry"],
+  "q_loose": [0.6, "Stone breaking loose from the ground, short crackle and snap, dry"],
+  "t_launch": [0.7, "Heavy round stone thrown hard through the air, thick low whoosh, no impact"],
+  "t_drop": [0.6, "Heavy boulder dropping onto a stone street once, deep solid hit, dry"],
+  "t_push": [0.5, "Short powerful low push of air, punchy and round"],
+  "t_chips": [0.6, "Burst of small stone chips flying off, quick, dry, bright"],
+  "t_roll": [1, "Heavy boulder starting to roll away over cobblestones, a few turns, fading"],
+  "t_knock": [0.6, "Single deep hollow stone knock, resonant, short"]
 }
