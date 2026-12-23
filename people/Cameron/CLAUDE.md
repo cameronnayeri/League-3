@@ -216,6 +216,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Workshop themes, first eight of Magic and sky: a magic ray, a letter cut in the street, a church window, a sunrise, the moon's phases, a galaxy, a clock running backwards, a spirit stag
+- 2026-12-23: Roamer in styles 2 and 5: the cat's eye of his basic attack opens beside whoever is hit, so it can be seen from every side. The eyes of his Q cats sit on their heads, and no light lies across his coat in W and E of style 5
+- 2026-12-23: Library of themes: fire, ice, water and electricity (Workshop, Themes)
 - 2026-12-23: The Workshop has a page Themes for the library of effect themes: a button with a picture for each, by group. One file for each group (`public/fx/themes-*.js`), pictures by `node tools/themes.js`, the guide is in PARTICLES.md. Crystal is the first one. The small faces in the Workshop show again
 - 2026-12-23: Clobber's R punches in styles 2 and 5: three boxing gloves next to each other instead of one blue patch
 - 2026-12-23: Smokey's cigarette smoke in style 2 no longer draws a straight line across the screen when it was out of sight for a moment
