@@ -4117,6 +4117,8 @@ window.CAP = {
 function frame(t) {
   requestAnimationFrame(frame);
   if (stepT) return;
+  /* under the loading screen nobody sees the game, and in Firefox the shaders are ready sooner when the page leaves the browser alone */
+  if (W3 && W3.R.dry && W3.R.unready() && t - last < 250) return;
   PF.frame(t);
   if (window.Speed) Speed.before();
   step(t);

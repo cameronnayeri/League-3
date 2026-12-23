@@ -553,6 +553,14 @@ function create(cv) {
   const lay = () => Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
   const view = lay(); // the picture
   const idView = lay(); // the numbered picture, for the ink line
+  /* what an effect puts into `scene` itself instead of on the list of items (R.scene.add), like the flames and the cats. It is drawn whenever it is visible, in both pictures.
+     Copies of models are put in with `hold`, they are found through their model */
+  const loose = new Set();
+  const hold = o => THREE.Object3D.prototype.add.call(scene, o);
+  scene.add = (...l) => {
+    for (const o of l) loose.add((hold(o), o));
+    return scene;
+  };
   // every model made; materials kept by shape, since cloning copies userData as plain data
   const live = new Set();
   let now = []; // the ones in this picture, in the order they were made, and the picture before
@@ -1405,7 +1413,7 @@ function create(cv) {
       .filter(c => c.length > 2)
       .map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
 
-    scene.add(obj);
+    hold(obj);
     m.pool.push(inst);
     return inst;
   }
@@ -1565,6 +1573,7 @@ function create(cv) {
   /* three.js sorts by the same things (its painterSort): solid ones by material and near to far, see through ones far to near */
   const bySolid = (a, b) => a.renderOrder - b.renderOrder || a.material.id - b.material.id || a.deep - b.deep || a.id - b.id;
   const byGlass = (a, b) => a.renderOrder - b.renderOrder || b.deep - a.deep || a.id - b.id;
+  const free = []; // the visible ones in `loose`
   const solids = [];
   const glass = [];
   const piles = new Map(); // solid ones, by look
@@ -2265,6 +2274,18 @@ function create(cv) {
         }
       }
     }
+    free.length = 0;
+    for (const o of loose) {
+      if (o.parent !== scene) loose.delete(o);
+      else o.traverseVisible(me => me.isMesh && free.push(me));
+    }
+    for (const me of free) {
+      deepOf(me);
+      me.like = '';
+      me.rect = null;
+      me.low = me.both = true;
+      (me.material.transparent ? glass : solids).push(me);
+    }
     /* copies the picture before had, and this one does not */
     for (const m of before) {
       const n = m.pic === solid.pic ? m.used : 0;
@@ -2318,6 +2339,7 @@ function create(cv) {
         }
       }
 
+      for (const me of free) drawn.push(me);
       for (let i = 0; i < heap.used; i++) {
         const q = heap.all[i];
         if (!q.dark) continue;
@@ -2356,8 +2378,10 @@ function create(cv) {
       }
 
       renderer.setRenderTarget(ids);
-      renderer.info.render.frame--;
-      /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */
+      renderer.info.render.frame--; // still the same picture: or three.js works out every skeleton and sends it to the graphics card again
+      /* Firefox only tells that a shader is ready once something is drawn after it. Nothing is under the loading screen, so an empty picture is, or loading takes
+         a second longer. A few times a second is enough (frame() in game.js): every picture would make the page stand still until the shaders are done */
+      if (dry) renderer.clear();
       inOrder(idView, camera);
       renderer.setRenderTarget(null);
       for (let i = 0; i < saved.length; i += 2) saved[i].material = saved[i + 1];
@@ -2422,7 +2446,7 @@ function create(cv) {
     veiled = null;
     for (const m of now) if (m.fow) veiled = m.fow;
     const list = view.children;
-    const top = list.filter(q => !q.low && !(veiled && q.material.uniforms === veiled));
+    const top = list.filter(q => (!q.low || q.both) && !(veiled && q.material.uniforms === veiled));
     view.children = list.filter(q => q.low);
     inOrder(view, camera);
     looks.solid();
@@ -2551,7 +2575,6 @@ function create(cv) {
     ratio(v) {
       if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v);
     },
-    ball,
     triangles: p =>
       THREE.ShapeUtils.triangulateShape(
         p.map(v => new THREE.Vector2(v[0], v[1])),
