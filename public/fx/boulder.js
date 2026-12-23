@@ -159,7 +159,7 @@ function block() {
   const wall = [], WF = [], top = [], TF = [];
   const side = (a, b) => { const at = wall.length; wall.push(...a, ...b); for (let i = 0; i < n; i++) { const j = (i + 1) % n; WF.push([at + i, at + j, at + n + i], [at + j, at + n + j, at + n + i]); } };
   const flat = (r, z) => { const at = top.length; top.push(...r, [0, 0, z]); for (let i = 0; i < n; i++) TF.push([at + i, at + (i + 1) % n, at + n]); };
-  const s0 = ring(90, 0, 51), s1 = s0.map(([x, y], i) => [x * .95, y * .95, 9 + 9 * rnd(i, 55)]); side(s0, s1); flat(s1, 14);
+  const s0 = ring(90, 0, 51), deep = s0.map(([x, y]) => [x, y, -45]) /* goes on under the street, or a tilted block would show a gap behind it */, s1 = s0.map(([x, y], i) => [x * .95, y * .95, 9 + 9 * rnd(i, 55)]); side(deep, s0); side(s0, s1); flat(s1, 14);
   const b0 = ring(70, 8, 61, .5), b1 = b0.map(([x, y]) => [x * .92, y * .92, BLOCK]); side(b0, b1); flat(b1, BLOCK);
   return [solid(wall, WF, ['#a87a4e', '#94683f', '#7f5836'], 5), solid(top, TF, ['#d9b084', '#d2a87b'], 6)];
 }
@@ -216,8 +216,8 @@ const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i
   WORN = [1, 2, 3].map(i => [BIG[i - 1], ...[2, 4, 7].map(c => lump(i, true, ROCK, c))]), WORN_RED = [[CORE, ...SPIKES], ...[[1, 4], [3, 8], [5, 11]].map(([c, l]) => [lump(2, true, DARK, c), ...spikes(4, l)])];
 /* ---------- what flies and what stays on the street ---------- */
 let chunks = [], blown = [], pulled = [], whirl = [], fallen = [], picture = 0, last = 0, warm = 3;
-const forming = new Map(), rides = new Map(), trails = new Map(), seenWalls = new Map();
-env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; fallen = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
+const forming = new Map(), rides = new Map(), tips = new Map(), trails = new Map(), seenWalls = new Map();
+env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; fallen = []; forming.clear(); rides.clear(); tips.clear(); trails.clear(); seenWalls.clear(); });
 const any = list => list[Math.floor(Math.random() * list.length)];
 /* All dust is the shared one that Ike and Clobber use too (fx/blades.js), in the color of earth or of the dirt of his E */
 const EARTHY = '#dcc3a0', DIRT = '#d2ab79';
@@ -293,9 +293,24 @@ function heave(u, d, inner) {
   puff(u.x, u.y, 12, { speed: 50, size: 2.4, r: 130, life: .5 });
   forming.set(u, { t0: env.NOW, d, size });
 }
+/* E: the block, and he on top of it, tilt the way he slides and come level again when he stops. Asked by whoever draws one of them (world.js for him), so
+   both tilt the same. { dx, dy, far }: far in radians, or null */
+fx('Boulder E: tilt in the dash', [['bo.tilt', 'How far he and his block tilt', 16, 0, 35, 1, '°']]);
+function tip(u) {
+  const dash = !u.dead && !(u.stun > 0) && u.dash;
+  let q = tips.get(u);
+  if (!q) { if (!dash) return null; tips.set(u, q = { k: 0, at: env.NOW }); }
+  const dt = clamp(env.NOW - q.at, 0, .05);
+  q.at = env.NOW;
+  if (dash) { q.dx = dash.dx; q.dy = dash.dy; }
+  q.k = dash ? Math.min(1, q.k + dt / .09) : Math.max(0, q.k - dt / .14);
+  if (!dash && !q.k) { tips.delete(u); return null; }
+  return { dx: q.dx, dy: q.dy, far: q.k * q.k * (3 - 2 * q.k) * window.FX.get('bo.tilt') * Math.PI / 180 };
+}
+const leanOf = u => { const t = tip(u); return t && [t.dx, t.dy, t.far]; };
 /* the block under his dash sinks back into the street and the dirt blows away. No loose rocks */
 function crumble(u, r, ride) {
-  blown.push({ x: u.x, y: u.y, r, t0: env.NOW, seed: ride.seed, face: ride.t0 * 7 % 6.28, dx: ride.dx, dy: ride.dy, flow: ride.flow });
+  blown.push({ x: u.x, y: u.y, r, t0: env.NOW, seed: ride.seed, face: ride.t0 * 7 % 6.28, dx: ride.dx, dy: ride.dy, flow: ride.flow, u });
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + between(-.15, .15), q = r * between(.4, .95); puff(u.x + Math.cos(a) * q, u.y + Math.sin(a) * q, 1, { speed: 150, size: 2, r: 6, life: .45, color: DIRT }); }
 }
 /* dust over exactly what an explosion hits: clouds that roll out from inside and stop with their heads at its edge, sharp wedges between them, and
@@ -331,7 +346,7 @@ function tick(items, units, pos) {
   for (const q of blown) if (sand()) sand().strip({ x: q.x - q.dx * q.r, y: q.y - q.dy * q.r, dx: q.dx, dy: q.dy, len: q.r * 2, wide: q.r * 2, age: 1, seed: q.seed, flow: q.flow, gone: Math.max(.001, (env.NOW - q.t0) / .55) });
   for (const q of blown) {
     const k = (env.NOW - q.t0) / .16; if (k >= 1) continue;
-    const it = { model: PLATFORM[0], x: q.x, y: q.y, z: -BLOCK * k, face: q.face, scale: 1, ink: INK };
+    const it = { model: PLATFORM[0], x: q.x, y: q.y, z: -BLOCK * k, face: q.face, lean: leanOf(q.u), scale: 1, ink: INK };
     items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
   }
   for (const [u, ride] of rides) {
@@ -341,7 +356,7 @@ function tick(items, units, pos) {
     if (u.dash) { ride.dx = dx; ride.dy = dy; }
     ride.flow += dt * (u.dash ? 450 : 105);
     if (sand()) sand().strip({ x: x - ride.dx * r, y: y - ride.dy * r, dx: ride.dx, dy: ride.dy, len: r * 2, wide: r * 2, age, seed: ride.seed, flow: ride.flow });
-    const it = { model: PLATFORM[0], x, y, z: -BLOCK * (1 - k), face: ride.t0 * 7 % 6.28, scale: 1, ink: INK };
+    const it = { model: PLATFORM[0], x, y, z: -BLOCK * (1 - k), face: ride.t0 * 7 % 6.28, lean: leanOf(u), scale: 1, ink: INK };
     items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
     if (!dt || !u.dash || env.NOW < ride.next) continue;
     ride.next = env.NOW + 1 / 60;
@@ -577,4 +592,4 @@ function react(e, view, me) {
 /* his punch lands */
 function punch(t) { chips(t.x, t.y, 5, { speed: 240, up: 300, size: 10, z: 80 }); puff(t.x, t.y, 3, { speed: 100, size: 1.7, z: 70, life: .3 }); }
 
-return { boulder: { wall, edge, rock, rockSpot, blast, shot, under, tick, body, react, punch, circles } }; };
+return { boulder: { wall, edge, rock, rockSpot, blast, shot, under, tick, tip, body, react, punch, circles } }; };

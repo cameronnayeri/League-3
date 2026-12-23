@@ -1221,6 +1221,13 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (u.dash && !u.dead) s.ride = Math.min(L.glide.lift, (s.ride || 0) + dt * 700);
       else if (s.ride && (!u.cast || u.dead)) s.ride = Math.max(0, s.ride - dt * 450);
       z += s.ride || 0;
+      const tip = boulder.tip(u); // the block tilts the way he slides, and he with it, round the foot of the block
+      if (tip) {
+        x += tip.dx * Math.sin(tip.far) * (s.ride || 0);
+        y += tip.dy * Math.sin(tip.far) * (s.ride || 0);
+        z -= (1 - Math.cos(tip.far)) * (s.ride || 0);
+        look.lean = [tip.dx, tip.dy, tip.far];
+      }
     }
     if (L.glide && u.dash && !(u.stun > 0)) {
       s.act = null;

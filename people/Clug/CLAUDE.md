@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder and the block he stands on tilt the way he slides in his E dash, and come level again for the swing. How far is a slider in Effects, Boulder E: tilt in the dash (16 degrees)
 - 2026-12-23: Boulder has his first sounds: the swing and the hit of his basic attack, picked by Clug on the sound board (public/assets/boulder.sfx). people/Clug/sound/picks.json has the picks, pack.js packs them
 - 2026-12-23: Boulder's coat no longer gets shorter for good after W: it took a pose made for Roamer's coat, because both moves are called `stomp`. `public/tails.js` skips a pose that does not fit the coat now. The small dark nicks at his hips while he walks are gone: they were the coat's own dark inside coming through. New in the tune file for coats: `lining` (tools/blender/moves.py). Roamer's coat is the same as before
 - 2026-12-23: Boulder: new recordings and 6 options each for the swing and the hit of his basic attack on his sound board, which now shows only the sounds being picked. Nothing in the game changed yet
