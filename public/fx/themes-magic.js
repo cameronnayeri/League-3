@@ -350,7 +350,7 @@ Themes.add('magic', D => {
         D.K.low.round(0, C, GROUND, 220 * k, TC.DEEP, .4 * (1 - age), D.GLOW, .2);
         /* the time that is taken back: a flat slice behind the long hand */
         if (back > .02 && back < 1) { const w = Math.min(1.5, back * 6), P = [[0, 0], ...Array.from({ length: 12 }, (_, i) => { const a = long - w * i / 11, r = 190 - 26 * i / 11; return [Math.cos(a) * r, Math.sin(a) * r]; })]; stack(C, GROUND, [[shape(P), TC.DEEP]], null, { alpha: .6, layer: 1 }); }
-        for (let i = 0; i < 12; i++) { const a = Math.PI / 2 - i / 12 * TAU, big = i % 3 === 0, on = pop(t - i * .012, .04), lit = Math.abs(((long - a) % TAU + TAU * 1.5) % TAU - Math.PI) < .34; if (on > 0) stack(C, { ...GROUND }, [[big ? HOUR : MARK, lit ? TC.CORE : big ? TC.LIT : TC.DEEP]], { x: Math.cos(a) * 216, y: Math.sin(a) * 216, a: a - Math.PI / 2, s: 1.7 * on, sy: 1 - clamp(age * 1.5 - i * .04, 0, 1) }, { layer: 2 }); }
+        for (let i = 0; i < 12; i++) { const a = Math.PI / 2 - i / 12 * TAU, big = i % 3 === 0, on = pop(t - i * .012, .04), lit = Math.abs(((long - a) % TAU + TAU * 1.5) % TAU - Math.PI) < .34; if (on > 0) stack(C, { ...GROUND }, [[big ? HOUR : MARK, lit ? TC.CORE : big ? TC.LIT : TC.DEEP]], { x: Math.cos(a) * 216, y: Math.sin(a) * 216, a: a - Math.PI / 2, s: (i ? big ? 1.6 : i % 2 ? 1.3 : 1.7 : 2.5) * on, sy: 1 - clamp(age * 1.5 - i * .04, 0, 1) }, { layer: 2 }); }
         stack(C, GROUND, [[HAND2, TC.LIT]], { a: short, s: 1.35 * k, sy: 1.05 }, { age, seed: q.seed, size: 170, layer: 3 });
         stack(C, GROUND, [[HAND, TC.CORE]], { a: long, s: 1.28 * k, sy: 1.3 }, { age, seed: q.seed, layer: 4 });
       }, { wait: .3, follow: S.u, under: true });
@@ -500,7 +500,7 @@ Themes.add('magic', D => {
         const m = q.dx < -.02 ? -1 : 1, go = between(t, .78, 1.34), fill = pop(t - .56, .06), age = leave(t, 1.2, 1.72);
         /* it hangs still while it is drawn, pulls back a little, then goes over in a bow, nose down */
         const x = -70 - 26 * ease(t, .6, .8) + 330 * go ** 1.25, z = 236 + 70 * Math.sin(Math.PI * Math.min(1, go * 1.25)) - 250 * go ** 2.2, a = .22 - 1.25 * ease(go, .1, 1), C = [q.x + m * x * Math.max(.4, Math.abs(q.dx)), q.y + 20 + q.dy * x * .8, Math.max(20, z)], w = { sx: m * .98, sy: .98, a: m * a, bend: p => { const f = p[0] / 200; return [p[0], p[1] - 34 * f * f * Math.sin(t * 6.5) - 20 * go * f * f]; } };
-        behind(C, 260, .5 * Math.min(1, fill) * (1 - age));
+        behind([C[0], C[1], Math.max(130, C[2])], 200, .5 * Math.min(1, fill) * (1 - age));
         if (fill > 0) stack(C, CARD, [[WHALE, NC.DEEP], [BELLY, NC.LIT], [BACK, NC.LIT]], w, { age, seed: q.seed, layer: 2 });
         const put = p => { const b = w.bend(p), c = Math.cos(w.a), n = Math.sin(w.a), X = b[0] * w.sx, Y = b[1] * w.sy; return [X * c - Y * n, X * n + Y * c]; };
         const thin = 1 - leave(t, 1.05, 1.4);
@@ -614,7 +614,7 @@ Themes.add('magic', D => {
       scene(S, S.me, 1.5, SB, (q, t) => {
         const g = dice(q.seed);
         for (let i = 0; i < 13; i++) {
-          const T0 = i * .055, side = g(-1, 1), f = clamp((t - T0) / .4, 0, 1), k = f ** 1.3, spin = g(5, 9), a = g(0, TAU), ring = i * 2.4, s = g(.72, 1.12), rest = t - T0 - .4; if (t < T0) continue;
+          const T0 = i * .055, side = g(-1, 1), f = clamp((t - T0) / .4, 0, 1), k = f ** 1.3, spin = g(5, 9), a = g(0, TAU), ring = i * 2.4, s = i % 5 === 0 ? g(1.45, 1.7) : i % 2 ? g(.8, 1.05) : g(.42, .58), rest = t - T0 - .4; if (t < T0) continue;
           const d = mix(70, q.far, k), o = side * 95 * Math.sin(Math.PI * k), stay = clamp(rest / .08, 0, 1), fall = Math.max(0, rest - .34 + i * .012), x = Math.cos(ring) * 52 * stay, z = mix(118, 95, k) + 50 * Math.sin(Math.PI * k) * (.4 + .6 * g(0, 1)) + Math.sin(ring) * 52 * stay - 520 * fall * fall, age = leave(fall, .14, .42);
           if (z < 6 || age >= 1) continue;
           const turn = D.held(t * spin + a, 2) % 3, P = D.morph(SHEET[Math.floor(turn)], SHEET[(Math.floor(turn) + 1) % 3], stay ? .15 : turn % 1), C = [q.x + q.dx * d - q.dy * o + x, q.y + q.dy * d + q.dx * o - 8 * stay, z];
