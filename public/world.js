@@ -97,6 +97,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
         m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }])
       }))
     };
+    city.parts[1].base = 1; // belongs to the street, also when a look draws the picture in parts
     city.parts[1].template.traverse(q => {
       if (q.isMesh) q.renderOrder = 3;
     });
@@ -2163,6 +2164,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       hex(hz).map(v => v ** 2.2)
     );
     R.frame({
+      home: 1,
       cam: {
         target: [
           slideTo - push + sway,

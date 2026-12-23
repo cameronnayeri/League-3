@@ -407,6 +407,7 @@ const MU = {
   mDist: { value: 2000 },
   mLamp: { value: 1 },
   mPool: { value: 1 },
+  mPoolC: { value: new THREE.Vector4(0, 0, 0, 0) }, // another color for the lamp light on the street, the last number is how much of it
   mCut: { value: new THREE.Vector4(0, 0, 0, 0) }
 };
 /* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
@@ -426,7 +427,7 @@ vec3 lightAt(vec3 at, vec3 n) { vec3 sum = vec3(0.); for (int i = 0; i < lMany; 
 vec3 lightShine(vec3 at, vec3 n, float sharp) { vec3 r = reflect(normalize(at - cameraPosition), n), sum = vec3(0.); for (int i = 0; i < lMany; i++) { vec4 q = texelFetch(lData, ivec2(0, i), 0); vec3 to = q.xyz - at; float d2 = dot(to, to), k = max(0., 1. - d2 / (q.w * q.w)); sum += texelFetch(lData, ivec2(1, i), 0).rgb * k * pow(max(0., dot(r, to) / sqrt(d2 + 1.)), sharp); } return sum; }\n`;
 
 const MOOD_HEAD =
-  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, rShine, rDye;\nuniform float rClear, rDim;\nuniform vec3 rDyeOld;\n#ifdef DYE_MASK\nuniform sampler2D rDyeMap;\n#endif\n';
+  'varying float vDeep;\nvarying vec3 vWorld;\nuniform vec2 rScreen;\nuniform vec3 rHitC;\nuniform float rMood, rCut, rAdd, rHit, mOn, mSat, mFogA, mDist, mLamp, mPool;\nuniform vec3 mMul, mFog;\nuniform vec4 mCut, mPoolC, rShine, rDye;\nuniform float rClear, rDim;\nuniform vec3 rDyeOld;\n#ifdef DYE_MASK\nuniform sampler2D rDyeMap;\n#endif\n';
 
 const MOOD_FS = `#include <opaque_fragment>
   if (rDye.a > 0.) { vec3 c = gl_FragColor.rgb, old = rDyeOld; float cm = max(c.r, max(c.g, c.b)), om = max(old.r, max(old.g, old.b)); float same = 1. - smoothstep(.35, .5, distance(c / max(cm, 1e-4), old / max(om, 1e-4)));
@@ -440,7 +441,7 @@ const MOOD_FS = `#include <opaque_fragment>
     lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
     if (rMood > 0.) { c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, mix(1., mSat, rMood)); c *= mix(vec3(1.), mMul, rMood); c = mix(c + lit, mFog, fog * (rMood > .9 ? 1. : .6)); }
-    else { c *= rAdd > 1.5 ? mPool : rAdd > .5 ? 1. : mLamp; /* street light pools (add: 'pool') follow the time of day, effects lit by adding light never do */ c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
+    else { if (rAdd > 1.5) c = mix(c, mPoolC.rgb * max(c.r, max(c.g, c.b)), mPoolC.a); c *= rAdd > 1.5 ? mPool : rAdd > .5 ? 1. : mLamp; /* street light pools (add: 'pool') follow the time of day, effects lit by adding light never do */ c = rAdd > .5 ? c * (1. - fog) : mix(c, mFog, fog * .45); }
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   gl_FragColor.rgb *= 1. - rDim;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
@@ -563,6 +564,8 @@ function create(cv) {
   });
   const idMats = new Map();
   const looks = Looks.make(renderer, ids);
+  let veiled = null; // the fog of war of this picture, when a look draws it
+  const clamp01 = v => Math.min(1, Math.max(0, v));
   const flat = (r, g, cut, b) => {
     const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     m.color.setRGB(r / 255, g / 255, b / 255, THREE.LinearSRGBColorSpace);
@@ -1320,6 +1323,7 @@ function create(cv) {
 
     return Object.assign(single(new THREE.PlaneGeometry(60000, 60000), mt, 90), {
       data,
+      fow: u,
       atlas: t, // so drop() lets go of it
       show(much, moved = true) {
         if (moved) t.needsUpdate = true;
@@ -1773,7 +1777,8 @@ function create(cv) {
     camera.updateProjectionMatrix();
     /* mood = { time: 0 dusk to 1 night, tint: 0 to 1 toward color, color, fog, sat, lamps, smog }. cutAt = [x, y, z] of
        whoever must stay in sight */
-    const md = o.mood;
+    const whole = !o.home && looks.begin() && !dry; // a look is on: it has its own light, and the picture is drawn in parts
+    const md = whole ? looks.mood(o.mood) : o.mood;
     MU.mOn.value = md ? 1 : 0;
     MU.mCut.value.w = 0;
     camera.updateMatrixWorld();
@@ -1795,6 +1800,7 @@ function create(cv) {
       MU.mFogA.value = md.fog;
       MU.mLamp.value = md.lamps;
       MU.mPool.value = md.pools ?? md.lamps;
+      MU.mPoolC.value.set(...lin(hex(md.poolColor || '#000000')), md.poolColor ? 1 : 0);
       VEIL.col.value.set(...lin(hex(md.veil || '#000000')));
       VEIL.mul.value = md.veilA ?? 1;
       /* pools: the light lamps throw on the street, off by day */
@@ -1998,10 +2004,10 @@ function create(cv) {
     const bw = renderer.domElement.width;
     const bh = renderer.domElement.height;
     RU.rScreen.value.set(bw, bh);
-    const whole = looks.begin(); // this look wants to know how deep everything on the screen is
     renderer.setRenderTarget(null);
     PF.in('Drawing the picture');
-    render(scene, camera);
+    if (whole) parts();
+    else render(scene, camera);
     PF.out();
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
@@ -2033,7 +2039,7 @@ function create(cv) {
         }
       }
 
-      style = o.inkStyle || style || { width: 2, color: '#1c1424' };
+      style = (whole && looks.ink()) || o.inkStyle || style || { width: 2, color: '#1c1424' };
       if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]];
       hiBoxes = hiBoxes.slice(0, INKN);
 
@@ -2119,14 +2125,52 @@ function create(cv) {
       o.after(camera);
       PF.out();
     }
-    if (!dry && Looks.key) {
+    if (whole || (!o.home && !dry && looks.over())) {
       PF.in('Look');
-      looks.end(clock, MU.mCut.value);
+      looks.end({ time: clock, hole: MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
       PF.out();
     }
     PF.out();
     last = { W, H };
     return last;
+  }
+
+  /* the picture in parts, for a look (looks.js): everything solid with the lamp light on the street, then all that lies or floats on top.
+     The fog of war (veil) stays out, the look draws it itself */
+  function parts() {
+    const top = [];
+    veiled = null;
+    for (const m of live) {
+      if (!m.soft || m.base) continue;
+      for (const inst of m.pool) {
+        if (!inst.obj.visible) continue;
+        inst.obj.visible = false;
+        if (m.fow) veiled = m.fow;
+        else top.push(inst.obj);
+      }
+    }
+    render(scene, camera);
+    looks.solid();
+    for (const q of top) q.visible = true;
+    if (!top.length) return;
+    const hid = [];
+    for (const m of live) {
+      if (m.soft && !m.base) continue;
+      for (const inst of m.pool) {
+        if (inst.obj.visible) {
+          inst.obj.visible = false;
+          hid.push(inst.obj);
+        }
+      }
+    }
+    const bg = scene.background;
+    scene.background = null;
+    renderer.autoClear = false;
+    renderer.info.render.frame--; // still the same picture, as for the ink
+    render(scene, camera);
+    renderer.autoClear = true;
+    scene.background = bg;
+    for (const q of hid) q.visible = true;
   }
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game
