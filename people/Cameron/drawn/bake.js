@@ -1,12 +1,15 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning splash orb angle beam]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire crater]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    gen: made by its generator, with the kit of the particle studio (kit.js) in place of fld.js. ways: only these, for what looks the same whichever way it is cast. loop: the drawings that go round while it stays, first and last
-   ways: 0 down, 1 down and right, 2 right, 3 up and right, 4 up. The left ones are the right ones, mirrored */
+   ways: 0 down, 1 down and right, 2 right, 3 up and right, 4 up. The left ones are the right ones, mirrored.
+   A layer can have see, 0 to 1: how much of it shows. Only for marks on the street, which keep their shape and get fainter (crater) */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
 const FX = {
+  crater: { small: 17, big: 26, far: 420 },
+  strike: { small: 9, big: 17, far: 0, gen: 1, ways: [2] },
   sand: { small: 14, big: 20, far: 420, gen: 1 },
   dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] },
   dash: { small: 9, big: 12, far: 0, in: 'dust' },
@@ -15,7 +18,8 @@ const FX = {
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
-  beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } }
+  beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
+  fire: { small: 13, big: 22, far: 0, gen: 1 }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here((FX[n].in || n) + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
@@ -25,7 +29,7 @@ function sheet(name, big, n, way, px, flat, far) {
   for (let d = 0; d < n; d++) { const c = document.createElement('canvas'), g = document.createElement('canvas'); c.width = c.height = g.width = g.height = N * cell; const L = fn(d, { f, big: big ? 1 : 0, far: far * Math.hypot(X, Y), way }), q = c.getContext('2d'), I = q.createImageData(N * cell, N * cell), D = I.data, G = new ImageData(N * cell, N * cell);
     for (const l of L) { const v = parseInt(l.col.slice(1), 16), r = v >> 16, gg = v >> 8 & 255, b = v & 255, u = typeof l.glow === 'string' ? parseInt(l.glow.slice(1), 16) : v; if (l.glow) glows = true;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const m = l.f(((i + .5) * cell) / px - H, H - ((j + .5) * cell) / px); if (m > cell * 1.5 / px + 7) continue;
-        for (let y = j * cell; y < j * cell + cell; y++) for (let x = i * cell; x < i * cell + cell; x++) { const e = Math.max(0, Math.min(1, .5 - l.f((x + .5) / px - H, H - (y + .5) / px) * px)); if (e <= 0) continue; const k = (y * N * cell + x) * 4, A = D[k + 3] / 255, B = e + A * (1 - e); for (const [o, w] of [[0, r], [1, gg], [2, b]]) D[k + o] = (w * e + D[k + o] * A * (1 - e)) / B; D[k + 3] = B * 255; if (l.glow) { G.data[k] = u >> 16; G.data[k + 1] = u >> 8 & 255; G.data[k + 2] = u & 255; G.data[k + 3] = Math.max(G.data[k + 3], e * 255); } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
+        for (let y = j * cell; y < j * cell + cell; y++) for (let x = i * cell; x < i * cell + cell; x++) { const e = Math.max(0, Math.min(1, .5 - l.f((x + .5) / px - H, H - (y + .5) / px) * px)) * (l.see ?? 1); if (e <= 0) continue; const k = (y * N * cell + x) * 4, A = D[k + 3] / 255, B = e + A * (1 - e); for (const [o, w] of [[0, r], [1, gg], [2, b]]) D[k + o] = (w * e + D[k + o] * A * (1 - e)) / B; D[k + 3] = B * 255; if (l.glow) { G.data[k] = u >> 16; G.data[k + 1] = u >> 8 & 255; G.data[k + 2] = u & 255; G.data[k + 3] = Math.max(G.data[k + 3], e * 255); } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
     q.putImageData(I, 0, 0); g.getContext('2d').putImageData(G, 0, 0); F.push([c, g]); }
   x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 += 4; y1 += 4; const w = x1 - x0, h = y1 - y0, cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * h / w)))), rows = Math.ceil(n / cols), C = document.createElement('canvas'); C.width = w * cols; C.height = h * rows; const q = C.getContext('2d');
   F.forEach(([c], i) => q.drawImage(c, x0, y0, w, h, i % cols * w, Math.floor(i / cols) * h, w, h)); const R = { at: [cols, rows, x0 / px - H, x1 / px - H, H - y1 / px, H - y0 / px].map(v => Math.round(v * 10) / 10), n, png: C.toDataURL('image/png') };
