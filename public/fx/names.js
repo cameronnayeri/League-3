@@ -11,6 +11,9 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
 { const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
   C('Basic attack', [
     ['Clobber punch burst', 'The small orange burst where a normal punch lands.', p => { p.move('swing1', .2); p.at(.2, () => p.send({ k: 'swing', u: p.u, t: p.foe })); }, { far: near, lasts: 1.2, zoom: .6, group: 'Clobber: hit bursts' }]]);
+  C('Passive', [
+    ['Combo aura building up', 'Blue energy rising off him, bigger with every combo stack.', p => { for (let i = 1; i < 10; i++) p.at(i * .4, () => { p.u.force = i; p.u.forceT = 4; }); p.after(() => { p.u.force = 0; }); }, { far: 330, lasts: 4.6, zoom: .7, group: 'Clobber: combo aura' }],
+    ['Combo aura full', 'The jump to a full combo: a burst, then a bigger golden flame with lightning and lifted pebbles.', p => { p.u.force = 9; p.u.forceT = 4; p.at(.6, () => { p.u.force = 10; p.u.forceT = 4; }); p.after(() => { p.u.force = 0; }); }, { far: 330, lasts: 4, zoom: .7, group: 'Clobber: combo aura' }]]);
   C('Q', [
     ['Clobber power up ring', 'The thin ring round him when Q powers up his fists.', p => p.show('qbuff', { v: 'none', n: 1 }), { far: 330, lasts: 1.2, zoom: .6 }],
     ['Clobber glove sparks', 'The small spark that rises off his gloves every moment while his next punch is powered up.', p => p.hold(2.2, () => { p.u.qbuf = 1; p.u.qbufT = 1; }), { far: 330, lasts: 2.6, zoom: .5 }],
