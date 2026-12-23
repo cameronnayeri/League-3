@@ -93,8 +93,16 @@ window.RoamerDrawn = D => {
   D.palette('roamer', { DEEP: '#5a20d8', LIT: '#a884ff', CORE: '#f4edff', INK: '#170a33', DARK: '#34118c', GHOST: '#251054' });
   D.palette('roamer ticket', { DEEP: '#8a1b86', LIT: '#ee86de', CORE: '#fff0fb', INK: '#2a0a30', DARK: '#560f58', GHOST: '#36103f' });
   const CAT = { fur: '#120629', body: '#4318a4', line: '#8f63ff', glow: '#5a20d8', halo: 0, trail: 0, shine: 0, melt: .3, size: 68, tumble: 0, gap: .42, high: .4 }, PLUM = { fur: '#5c1260', body: '#a02c98', line: '#f09ae2', glow: '#8a1b86', halo: 0, trail: 0, shine: 0 };
-  /* two versions to pick from in the testing tools: the look he always had, made flat by flat.js (then nothing in here draws), and the one drawn in here */
-  const old = () => !window.FX.get('style.roamer'), pick = f => (...a) => old() ? false : f(...a), picks = o => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, pick(f)]));
+  /* three versions to pick from in the testing tools: 0 the look he always had, made flat by flat.js (then nothing in here draws), 1 the one drawn in here, 2 the first one with new drawings for some of it, see FRESH */
+  const V = () => window.FX.get('style.roamer'), old = () => V() !== 1, picks = (o, name) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, (...a) => { const v = V(), n = FRESH[name] && FRESH[name][k]; return v === 1 ? f(...a) : v === 2 && n ? n(...a) : false; }]));
+  /* the third version. Every drawing in it is worked out by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js. Nothing slides: a shot in the air is a new drawing further on, and the ones before it stay where they were made and are eaten */
+  const pose = (name, [x, y, z], dx, dy, o) => D.env.drawn({ name, x, y, z, dx, dy, turn: 1, quick: 1, ...o });
+  const FRESH = {
+    basic: {
+      loose(u) { pose('rflare', D.env.roamSpot(u, 'hand'), u.fx, u.fy); },
+      hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1, dx = (x - ux) / d, dy = (y - uy) / d; pose('rhit', [x - dx * 24, y - dy * 24, t.kind === 'champ' ? 92 : 55], dx, dy, { near: 90, size: t.kind === 'champ' ? .74 : .6, light: { x, y, color: '#7a2bf5', k: [1, .9, .7, .45, .25, .1] } }); } },
+    shot: { auto(q, s) { if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); q.n = -1; } const n = Math.floor(q.t * 25 + 1e-6); if (n === q.n) return; q.n = n; if (n < 2) return; /* the thorn of the flare is its front until here */ const k = clamp(1 - q.went / q.long, 0, 1); pose('rbolt', [q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.dx, q.dy, { big: n % 2, light: { x: q.C[0], y: q.C[1], color: '#7a2bf5', k: [.5] } }); } }
+  };
   const FLOW = (t, n = 20) => held(t, n) * .15 % 1;
 
   /* how this style paints one of his shapes: its color, a paler one inside, and nearly white where it is hottest */
@@ -136,14 +144,14 @@ window.RoamerDrawn = D => {
     else { const h = size * .125, P = [[-size * .46, 0, h * .6, h * .6], [-size * .36, 0, h, h], [size * .36, 0, h, h], [size * .46, 0, h * .6, h * .6]]; B.strip(L + 2, C, b, P, base); B.strip(L + 3, C, b, [[-size * .34, h * .3, 0, 0], [-size * .1, h * .3, h * .42, h * .42], [size * .34, h * .3, 0, 0]], lit); } }
 
   return {
-    get off() { return old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear,
+    get off() { return V() === 2 ? ['hand'] : old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear, step() { if (V() === 2) for (const n of ['rflare', 'rbolt', 'rhit']) D.env.drawnSoon(n); },
     body(u, x, y, dt, m) { if (old()) return; const tip = u.wind && D.env.ST.get(u.id); if (!tip || !tip.tips || !tip.tips.hand) return; use('roamer'); const k = clamp(u.wind.t / u.wind.d, 0, 1), C = tip.tips.hand, s = held(D.env.NOW, 20); behind(C, 30 + 50 * k, .8 * k);
       /* the ghost cat grows out of his hand, already looking where it will go */
       const b = D.along(u.fx, u.fy); W.ghost(C, b, .62 * k ** .7 + .001, s / 20, inks(D.K.top), darkIn(D.K.top), k * .7); },
     basic: picks({
       loose(u) { const C = W.place(u), h = D.env.roamSpot(u, 'hand'); play({ x: C[0], y: C[1], dx: u.fx, dy: u.fy }, .22, (q, t) => { D.engulf(h, q.b, STAR.slice(0, 2), q.seed, clamp((t - .04) / .16, 0, 1), { from: [-1, 0], where: { s: .42 * pop(t, .03), x: 8 } }); }, { color: 'roamer' }); },
-      hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1; play({ x: x - (x - ux) / d * 30, y: y - (y - uy) / d * 30, dx: x - ux, dy: y - uy, far: 14 }, .42, (q, a) => wrap(q, a, t.kind === 'champ' ? 1 : .8), { color: 'roamer' }); } }),
-    shot: picks({ auto(q, s) { use('roamer'); if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); } const k = clamp(1 - q.went / q.long, 0, 1); drop([q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.b, q.went, q.t, q.seed); light(q.C[0], q.C[1], 70, 200, .5); } }),
+      hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1; play({ x: x - (x - ux) / d * 30, y: y - (y - uy) / d * 30, dx: x - ux, dy: y - uy, far: 14 }, .42, (q, a) => wrap(q, a, t.kind === 'champ' ? 1 : .8), { color: 'roamer' }); } }, 'basic'),
+    shot: picks({ auto(q, s) { use('roamer'); if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); } const k = clamp(1 - q.went / q.long, 0, 1); drop([q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.b, q.went, q.t, q.seed); light(q.C[0], q.C[1], 70, 200, .5); } }, 'shot'),
     show: picks({
       /* before Q his suitcase breathes in and eyes open in the dark. Before W the light runs down into the street, under his foot */
       roamcall(e) { const u = e.u; W.calling(e, (q, t, k) => { const s = held(t, 16), g = dice(q.seed + s), tight = leave(k, .72, 1);
