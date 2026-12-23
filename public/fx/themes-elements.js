@@ -68,6 +68,8 @@ Themes.add('elements', D => {
     [[-76, 0], [-112, 40, 1], [-116, 92], [-44, 56, 1], [12, 26, 1], [58, -14], [-8, -28, 1]],
     [[-98, 0], [-142, 26, 1], [-146, 66], [-48, 40, 1], [18, 14, 1], [54, -20], [-14, -26, 1]],
     [[-104, 0], [-146, 8, 1], [-150, 24], [-50, 14, 1], [20, 4, 1], [56, -10], [-14, -14, 1]]];
+  /* it opens from the inside: one big hole, a middle one and two small ones, k from 0 to 1 */
+  const pierce = k => [[-8, 168, 17, 46, 0], [22, 104, 9, 22, .15], [-36, 92, 5, 13, .3], [-20, 74, 4, 8, .45]].map(([x, y, w, h, late]) => { const v = clamp((k - late) / (1 - late), 0, 1); return v > .05 ? [[x - w * v, y - h * .2 * v, 1], [x - w * .3 * v, y + h * v], [x + w * .8 * v, y + h * .3 * v, 1], [x + w * .5 * v, y - h * v, 1]] : null; }).filter(Boolean);
   const DROP = shape([[2, 30], [-7, 4], [-9, -9, 1], [-2, -20], [8, -6, 1], [6, 8]]);
 
   /* ---------- electricity: one line that changes its mind on the way over. Fat at the knees, a thread between. [how far along, how high, half its width] ---------- */
@@ -151,6 +153,35 @@ Themes.add('elements', D => {
   const PLATES = Array.from({ length: 8 }, (_, i) => { const g = dice(i + 3), a0 = i / 8 * TAU + .07, a1 = a0 + TAU / 8 - g(.12, .26), m = (a0 + a1) / 2, r0 = g(48, 66), r1 = g(104, 138), P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r]; return { m, S: shape([P(a0, r0), P(a0 + .04, r1 * .9), P(m, r1), P(a1, r1 * g(.8, .95)), P(a1 - .06, r0 * 1.1)]) }; });
   const CRUST = [shape([[-40, -8], [-34, 26], [4, 34], [22, 10], [0, -16]]), shape([[-22, -14], [-28, 8], [2, 22], [30, 8], [22, -16]]), shape([[-26, -20], [-22, 14], [16, 18], [30, -8], [6, -24]])];
 
+  /* a smooth line through these spots [x, y, half its width], cut into small steps, for run() and tube() */
+  const flow = (P, m = 6) => { const L = [], at = (i, j) => P[clamp(i, 0, P.length - 1)][j]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < m + (i === P.length - 2); k++) { const u = k / m; L.push([0, 1, 2].map(j => { const a = at(i - 1, j), b = at(i, j), c = at(i + 1, j), d = at(i + 2, j); return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3); })); } return L; };
+  /* the same line as one shape, so it can be eaten. side: from -1 to 1, which part of its width */
+  const tube = (L, from = -1, to = 1) => { const A = [], B = []; L.forEach(([x, y, w], i) => { const p = L[Math.max(0, i - 1)], n = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(n[0] - p[0], n[1] - p[1]) || 1, nx = -(n[1] - p[1]) / l, ny = (n[0] - p[0]) / l; A.push([x + nx * w * to, y + ny * w * to]); B.unshift([x + nx * w * from, y + ny * w * from]); }); return shape([...A, ...B]); };
+
+  /* ---------- plants and vines: a vine creeps over the street, winds round somebody and opens its leaves ---------- */
+  const PLANT = { DARK: '#1f4d2c', DEEP: '#33803a', LIT: '#84bf3f', CORE: '#e3f0a0', DEAD: '#7b6a35' };
+  D.palette('t plants', PLANT);
+  const LEAF = shape([[0, 0], [18, 20, 1], [30, 54, 1], [22, 82, 1], [6, 118], [-8, 84, 1], [-24, 60, 1], [-14, 22, 1]]), LEAFLIT = shape([[0, 0], [18, 20, 1], [30, 54, 1], [22, 82, 1], [6, 118], [8, 60, 1]]), RIB = shape([[-1, 6], [4, 40], [6, 96], [10, 44], [3, 8]]), THORN = shape([[-7, 0], [2, 24], [8, 0]]);
+  /* on the coil: [how far up from 0 to 1, how big, to which side it leans] */
+  const LEAVES = [[.16, .7, 1], [.3, .95, -1], [.45, 1.25, 1], [.58, .8, -1], [.72, 1.15, -1], [.84, .85, 1], [.97, .75, -1]];
+
+  /* ---------- poison and toxic: the fumes over a puddle get up as a cobra, spread its hood and strike ---------- */
+  const POISON = { DARK: '#164a2b', DEEP: '#2f8a35', LIT: '#9bd52f', CORE: '#f0ffb0' };
+  D.palette('t poison', POISON);
+  /* its middle line in four poses: coiled, reared up with its hood wide, pulled back, striking */
+  const COBRA = [
+    [[74, -6, 5], [20, -24, 16], [-60, -18, 24], [-92, 8, 24], [-50, 22, 24], [10, 16, 24], [36, 30, 24], [8, 46, 24], [-26, 52, 20], [-6, 62, 14]],
+    [[96, -10, 5], [20, -28, 18], [-76, -20, 28], [-128, 16, 30], [-112, 66, 28], [-72, 108, 26], [-72, 160, 36], [-96, 218, 72], [-92, 280, 58], [-60, 312, 20]],
+    [[100, -10, 5], [20, -28, 18], [-76, -20, 28], [-134, 14, 30], [-144, 68, 28], [-118, 120, 26], [-126, 176, 40], [-154, 230, 82], [-142, 294, 64], [-104, 326, 20]],
+    [[96, -10, 5], [16, -28, 18], [-80, -20, 28], [-140, 14, 30], [-168, 74, 29], [-168, 140, 28], [-138, 196, 36], [-88, 214, 62], [-42, 184, 44], [-20, 150, 18]]];
+  const JAW = shape([[-22, -8], [-26, 16, 1], [4, 32, 1], [38, 24, 1], [74, 2], [64, -4], [57, -34], [47, -4], [20, -2, 1]]), CHIN = shape([[-22, 6], [14, 0, 1], [52, -4], [38, -16, 1], [4, -20, 1], [-24, -10, 1]]), BROW = shape([[8, 18], [30, 15], [24, 7]]), MARK = shape([[0, 34], [-20, 10], [-9, -30], [0, -8], [10, -30], [22, 8]]);
+
+  /* ---------- petals: loose petals stream over, close round somebody as a bud, and open into a blossom that the wind takes ---------- */
+  const PETAL = { DEEP: '#c4486e', LIT: '#ee9fb4', CORE: '#fdeeea', GOLD: '#e9b44c' };
+  D.palette('t petals', PETAL);
+  /* a cherry petal with a notch in its end, its folded half, and the dark vein at its foot */
+  const BLADE = shape([[0, 0], [-30, 34, 1], [-46, 86, 1], [-34, 122, 1], [-12, 138], [2, 112], [20, 134], [40, 112, 1], [44, 78, 1], [26, 30, 1]]), FOLDED = shape([[0, 0], [-30, 34, 1], [-46, 86, 1], [-34, 122, 1], [-12, 138], [-6, 92, 1], [-10, 44, 1]]), VEIN = shape([[0, 0], [-8, 30], [0, 66], [3, 34], [12, 50], [8, 18]]);
+
   return [{
     key: 'fire',
     name: 'Fire',
@@ -225,7 +256,7 @@ Themes.add('elements', D => {
         for (let i = 0; i < 3; i++) { const k = (t - .04 - i * .13) / .7, r = 60 + 130 * out(k, 2) - i * 12; if (k <= 0 || k >= 1) continue; const g2 = dice(q.seed + i); for (let j = 0; j < 3; j++) { const a0 = j / 3 * TAU + g2(-.3, .5), a1 = a0 + g2(1.1, 1.8) * (1 - .6 * k); D.K.low.strip(2, C, GROUND, Array.from({ length: 19 }, (_, m) => { const a = mix(a0, a1, m / 18), v = 9 * (1 - k) * Math.sin(Math.PI * m / 18) * (1.2 - Math.sin(a)) * .8; return [Math.cos(a) * r, Math.sin(a) * r, v, v]; }), i % 2 ? WATER.LIT : WATER.PALE); } }
         under(() => {
           eat(WATER.LIT, C, STAND, shape(boil(through(CUPB, TM, T1), q.seed + (n >> 1), 3)), q.seed + 2, leave(t, .5, .98), { ...w, s: 1.12 });
-          eat(WATER.CORE, C, STAND, shape(boil(through(SPEAR, TM, T1), q.seed + (n >> 1) + 9, 3)), q.seed + 4, .42 * leave(t, .22, .5) + .62 * leave(t, .5, .92), w);
+          eat(WATER.CORE, C, STAND, shape(boil(through(SPEAR, TM, T1), q.seed + (n >> 1) + 9, 3), pierce(clamp((T1 - .24) / .22, 0, 1))), q.seed + 4, leave(t, .5, .92), w);
         });
         /* the near petal, dark, in front of the feet */
         eat(WATER.DEEP, C, STAND, shape(boil(through(CUPF, TM, T1), q.seed + (n >> 1), 2)), q.seed + 6, leave(t, .46, .9), { ...w, s: 1.12 });
@@ -369,6 +400,103 @@ Themes.add('elements', D => {
           else { const k = clamp((a - T0) / .5, 0, 1); if (k < 1) { const at = [q.x + v * T0, q.y + y0 * T0, 4]; B.fill(4, at, GROUND, POOL, i % 2 ? LAVA.DEEP : LAVA.LIT, 1, { s: .24 * sz * (1 - k), a: i }); B.fill(5, at, GROUND, CRUST[i % 3], LAVA.DARK, 1, { x: 12, y: 6, s: .7 * sz * out(k * 3) * (1 - k ** 3), a: i }); } } }
         D.light(q.x, q.y, 80, 330, .7 * clamp(t / .3, 0, 1) * (1 - cool));
       }, { color: 't lava', under: true });
+    }
+  }, {
+    key: 'plants',
+    name: 'Plants and vines',
+    say: 'A thorny vine creeps over the street, winds round somebody, opens its leaves and withers.',
+    style: 2,
+    lasts: 2,
+    pic: .85,
+    play(S) {
+      /* over the street: a crooked runner that grows from its foot to its tip */
+      S.play({ ...S.me }, 1.9, (q, t) => {
+        const g = dice(q.seed), len = q.far - 80, grow = clamp(t / .24, 0, 1), dead = leave(t, 1.3, 1.85), B = D.K.low, color = dead > 0 ? PLANT.DEAD : PLANT.DEEP;
+        for (const [j, side] of [1, -1].entries()) { const P = Array.from({ length: 21 }, (_, i) => { const f = i / 20; return [50 + len * f, side * (12 + 30 * Math.sin(f * 7 + j * 2 + q.seed)) * (1 - f * .4), 0]; }).filter((_, i) => i / 20 <= grow + .01); if (P.length < 2) continue;
+          P.forEach((p, i) => { p[2] = (j ? 6 : 10) * (.45 + .55 * i / 20) * Math.min(1, (P.length - i) / 5) * (1 - dead); });
+          run(B, 2, [q.x, q.y, 4], q.f, P, color); run(B, 3, [q.x, q.y, 4], q.f, P.map(([x, y, w]) => [x, y + w * .35, w * .4]), dead > 0 ? PLANT.DEAD : PLANT.LIT);
+          for (let i = 0; i < 4; i++) { const at = 3 + i * 4 + j, s = pop(t - at / 20 * .24 - .03, .05) * (1 - dead) * g(.3, .52), p = P[at]; if (!p || s <= 0) continue; const w = { x: p[0], y: p[1], a: (i % 2 ? .5 : -2.6) + g(-.4, .4), s }; B.fill(4, [q.x, q.y, 4], q.f, LEAF, PLANT.DEEP, 1, w); B.fill(5, [q.x, q.y, 4], q.f, LEAFLIT, PLANT.LIT, 1, w); } }
+      }, { color: 't plants' });
+      /* round somebody: it winds up from the feet, then pulls tight */
+      S.play({ ...S.foe, area: 110 }, 1.75, (q, t) => {
+        const grow = out(t / .4, 1.8), tight = pop(t - .5, .05), dead = clamp((t - 1.05) / .25, 0, 1), end = leave(t, 1.12, 1.6), g = dice(q.seed), C = [q.x, q.y, 4], H = 280, UPY = D.UP[1], UPZ = D.UP[2];
+        const at = (f, k = 0) => { const a = q.seed + (f * 1.7 + k) * TAU, R = (mix(104, 58, f) + (f > .9 ? (f - .9) * 260 : 0)) * (1 - .2 * tight), z = f * H; return { a, x: Math.cos(a) * R, y: Math.sin(a) * R * UPY + z * UPZ, back: Math.sin(a) > .1 }; };
+        const top = grow * (1 - end);
+        const vine = (k, W, to) => { const n = 48, pts = Array.from({ length: n + 1 }, (_, i) => i / n * to).map(f => ({ ...at(f, k), w: W * mix(1, .4, f) * Math.min(1, (to - f) * 9 + .02) }));
+          for (let i = 0; i < n;) { let j = i; while (j < n && pts[j + 1].back === pts[i].back) j++; const P = pts.slice(Math.max(0, i - 1), j + 2).map(p => [p.x, p.y, p.w]), body = dead > .5 ? PLANT.DEAD : PLANT.DEEP, draw = () => { run(D.K.top, 2, C, STAND, P, pts[i].back && dead < .5 ? PLANT.DARK : body); if (!pts[i].back && dead < .5) run(D.K.top, 3, C, STAND, P.map(([x, y, w]) => [x - 1, y + w * .45, w * .5]), PLANT.LIT); }; if (pts[i].back) under(draw); else draw(); i = j + 1; } };
+        vine(0, 19, top);
+        for (let i = 0; i < 9; i++) { const f = .06 + i * .1; if (f > top - .05) continue; const p = at(f), draw = () => D.K.top.fill(1, C, STAND, THORN, PLANT.CORE, 1, { x: p.x, y: p.y + 8, a: (i % 2 ? .7 : -.7), s: .8 * (1 - f * .4) * (1 - end) }); if (p.back) under(draw); else draw(); }
+        for (const [i, [f, size, side]] of LEAVES.entries()) {
+          const p = at(f), open = pop(t - f * .4 - .1, .06), off = dead > 0 ? Math.max(0, t - 1.08 - i * .035) : 0, k = off / .5; if (f > grow || open <= 0 || k >= 1) continue;
+          /* the leaves point away from the body, and let go one by one as it withers */
+          const out1 = Math.cos(p.a), a = -out1 * 1.15 - side * .35 + .07 * Math.sin(t * 9 + i), w = { x: p.x + out1 * 6 + 46 * off * side + 20 * Math.sin(off * 9), y: p.y - 150 * off * off - 60 * off, a: a + off * 3 * side, sx: size * open * (out1 < 0 ? -1 : 1) * (off ? Math.cos(off * 8) : 1), sy: size * open * (1 - k * k) }, draw = () => { D.K.top.fill(4, C, STAND, LEAF, off ? PLANT.DEAD : PLANT.DEEP, 1, w); D.K.top.fill(5, C, STAND, LEAFLIT, off ? '#a8923f' : PLANT.LIT, 1, w); D.K.top.fill(6, C, STAND, RIB, off ? PLANT.DEAD : PLANT.CORE, 1, w); };
+          if (p.back) under(draw); else draw(); }
+      }, { color: 't plants', wait: .22 });
+    }
+  }, {
+    key: 'poison',
+    name: 'Poison and toxic',
+    say: 'The fumes over a toxic puddle get up as a cobra, spread its hood, and strike.',
+    style: 2,
+    lasts: 1.8,
+    pic: .5,
+    play(S) {
+      S.play({ ...S.foe, area: 150 }, 1.8, (q, t) => {
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 24), T1 = n / 24, C = [q.x, q.y + 8, 4], TM = [0, .3, .6, .68], die = leave(t, .92, 1.5), up = 70 * leave(t, .92, 1.6), sway = T1 < .55 ? 9 * Math.sin(T1 * 13) : 0;
+        /* the puddle: calm, dark on one side */
+        const wet = out(t / .16) * (1 - leave(t, 1.25, 1.8));
+        D.K.low.fill(1, [q.x, q.y, 4], GROUND, POOL, POISON.DARK, .92, { s: wet, sy: .92 }); D.K.low.fill(2, [q.x, q.y, 4], GROUND, POOL, POISON.DEEP, .95, { x: 10 * f, y: 10, s: .82 * wet, sy: .9 }); D.K.low.fill(3, [q.x, q.y, 4], GROUND, POOL, POISON.LIT, 1, { x: 36 * f, y: 30, s: .34 * wet, a: 2, sy: .8 });
+        glow(POISON.DEEP, [q.x, q.y, 120], 270, .4 * clamp(t / .3, 0, 1) * (1 - die));
+        /* the snake, drawn from its middle line: the dark back, the body, the pale belly */
+        const P = flow(through(COBRA, TM, T1).map(([x, y, w], i) => [x + sway * i / 9 + g(-2, 2), y + up * i / 9, w * (T1 < .06 ? T1 / .06 : 1)])), w = { sx: f };
+        const e = P[P.length - 1], p = P[P.length - 5], open = T1 < .3 ? .15 : T1 < .6 ? .45 : T1 < .78 ? .95 : .3, dir = Math.atan2(e[1] - p[1], e[0] - p[0]), look = T1 < .3 ? .2 : T1 < .6 ? mix(.2, -.12, (T1 - .3) / .3) : mix(-.12, -.8, clamp((T1 - .6) / .08, 0, 1));
+        eat(POISON.DARK, C, STAND, tube(P), q.seed, die, { sx: f, x: -7 * f, y: -4 });
+        eat(POISON.DEEP, C, STAND, tube(P), q.seed, die, w);
+        eat(POISON.LIT, C, STAND, tube(P, -.86, -.1), q.seed + 1, die, w);
+        /* bars over the belly, wider on the hood */
+        if (die < .25) for (let i = 8; i < 50; i += 5) { const [x, y, v] = P[i], [x2, y2] = P[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / l, ny = (x2 - x) / l; D.K.flame && run(D.K.top, 1, C, STAND, [[x - nx * v * .8, y - ny * v * .8, 1], [x - nx * v * .4, y - ny * v * .4 + 2, 3.4], [x - nx * v * .12, y - ny * v * .12, .6]].map(([a, b, c]) => [a * f, b, c]), POISON.DEEP); }
+        /* the mark on its hood */
+        const hood = P[Math.round(P.length * .78)]; if (T1 > .2 && die < .6) eat(POISON.CORE, C, STAND, MARK, q.seed + 2, die * 1.3, { x: (hood[0] + 14) * f, y: hood[1], a: (dir - 1.2) * .5 * f, sx: f * hood[2] / 66, sy: 1 });
+        const H = { x: e[0] * f, y: e[1], sx: f * 1.35, sy: 1.35 };
+        if (t > .1) { eat(POISON.DEEP, C, STAND, CHIN, q.seed + 3, die, { ...H, a: (look - open) * f }); eat(POISON.LIT, C, STAND, JAW, q.seed + 4, die, { ...H, a: (look + open * .3) * f }); if (die < .3) D.K.top.fill(2, C, STAND, BROW, POISON.DARK, 1, { ...H, a: (look + open * .3) * f }); }
+        /* the bite: venom goes on the way the head went, and torn fumes rise from all of it at the end */
+        const bite = t - .68; if (bite > 0) for (let i = 0; i < 10; i++) { const v = g(60, 330), k = bite / g(.25, .5), [d, z] = thrown(bite, v, g(-60, 200), 800, 120); if (k < 1 && z > 0) D.K.top.fill(3, [q.x + f * (30 + d), q.y, z], CARD, DROP, i % 3 ? POISON.LIT : POISON.CORE, 1, { a: -f * (1.2 + bite * 2), s: g(.6, 1.2) * (1 - k * k) }); }
+        for (let i = 0; i < 12; i++) { const from = i < 5 ? g(0, .7) : g(.95, 1.25), a = t - from, k = a / g(.4, .6), x = g(-110, 70), y = i < 5 ? 0 : g(60, 270); if (a > 0 && k < 1) D.K.top.fill(2, C, STAND, SCRAP[i % 3], i % 2 ? POISON.DEEP : POISON.LIT, 1, { x: f * (x + 24 * Math.sin(a * 6 + i)), y: y + 120 * a, a: 1.2 + a, s: g(.7, 1.3) * Math.sin(Math.PI * Math.min(1, k + .15)) }); }
+      }, { color: 't poison', under: true });
+    }
+  }, {
+    key: 'petals',
+    name: 'Petals',
+    say: 'Loose petals stream over, close round somebody as a bud, open into a blossom, and blow away.',
+    style: 2,
+    lasts: 2,
+    pic: .72,
+    play(S) {
+      S.move('w', .1);
+      const loose = (C, b, c, x, y, a, s, turn) => { const w = { x, y, a, sx: s * Math.cos(turn), sy: s }; D.K.top.fill(5, C, b, BLADE, Math.cos(turn) < 0 ? PETAL.DEEP : c ? PETAL.LIT : PETAL.CORE, 1, w); D.K.top.fill(6, C, b, FOLDED, c ? PETAL.DEEP : PETAL.LIT, 1, w); };
+      S.play({ ...S.me, z: 90 }, .7, (q, t) => {
+        const g = dice(q.seed);
+        for (let i = 0; i < 16; i++) { const a = t - g(0, .2), k = a / g(.3, .42), lane = g(-1, 1); if (a <= 0 || k >= 1) continue; const x = 40 + (q.far - 60) * k ** 1.3, y = lane * 62 * Math.sin(Math.PI * Math.min(1, k + .1)) + 26 * Math.sin(k * 6 + 1); loose(q.C, q.b, i % 3, x, y, -1.4 + g(-.5, .5) + a * g(-5, 5), g(.2, .34), a * g(5, 11) + i); }
+      }, { color: 't petals' });
+      S.play({ ...S.foe, area: 160 }, 1.7, (q, t) => {
+        const f = flip(q), g = dice(q.seed), C0 = [q.x, q.y, 5];
+        /* how far each petal stands up: closed as a bud, then it falls open and lies flat */
+        const bloom = t - .3, list = [];
+        for (let i = 0; i < 10; i++) { const inner = i > 4, a = q.seed + (i + (inner ? .5 : 0)) / 5 * TAU + g(-.09, .09), late = (inner ? .05 : 0) + g(0, .05), come = pop(t - (i % 5) * .025, .05), o = clamp(pop(bloom - late, .07), 0, 1.15), go = t - 1 - g(0, .22), size = (inner ? .82 : 1.22) * g(.92, 1.08);
+          if (come <= 0) continue; list.push({ a, inner, lift: mix(1.28, inner ? .62 : .12, o), size: size * come * mix(.95, 1, o), go, narrow: mix(.72, 1.02, o), i }); }
+        list.sort((A, B) => (A.inner - B.inner) || Math.sin(B.a) - Math.sin(A.a));
+        for (const { a, inner, lift, size, go, narrow, i } of list) {
+          if (go > 0) continue;
+          const c = Math.cos(a), s = Math.sin(a), b = { u: [-s, c, 0], v: [c * Math.cos(lift), s * Math.cos(lift), Math.sin(lift)] }, w = { sx: size * narrow, sy: size, y: 8 };
+          const draw = () => { const T = D.K.top, L = inner ? 3 : 0; T.fill(L, C0, b, BLADE, inner ? PETAL.CORE : PETAL.LIT, 1, w); T.fill(L + 1, C0, b, FOLDED, inner ? PETAL.LIT : '#df7f9b', 1, w); T.fill(L + 2, C0, b, VEIN, PETAL.DEEP, 1, w); };
+          /* the near petals of the bud stand in front of the legs only */
+          if (s > -.2 || lift < .9) under(draw); else draw(); }
+        /* the threads in the middle */
+        if (bloom > .05 && t < 1.15) under(() => { for (let i = 0; i < 9; i++) { const a = g(0, TAU), l = g(34, 62) * pop(bloom - .05, .06), x = Math.cos(a) * l, y = Math.sin(a) * l * .6 + 34 * pop(bloom - .05, .06); run(D.K.top, 6, C0, STAND, [[x * .2, y * .2, 1.6], [x, y, 1.6]], PETAL.DEEP); D.K.top.fill(7, C0, STAND, SPLIT, PETAL.GOLD, 1, { x, y, a: i, s: .5 }); } });
+        /* the wind takes them: every petal of the blossom lifts off where it lay, tumbling the way of the cast */
+        for (const { a, size, go, i } of list) { const k = go / g(.42, .56); if (go <= 0 || k >= 1) continue; const r = 90 * size, x = Math.cos(a) * r, y = Math.sin(a) * r * D.UP[1] + 10; loose(C0, STAND, i % 2, x + f * (120 * go + 520 * go * go), y + 190 * go + 26 * Math.sin(go * 9 + i), a - Math.PI / 2 + go * g(-4, 4), size * mix(.95, .3, k) * (1 - k ** 4), go * g(5, 9)); }
+        for (let i = 0; i < 10; i++) { const at = t - (i < 5 ? .3 + g(0, .1) : g(1, 1.2)), k = at / g(.45, .65), v = g(-1, 1); if (at > 0 && k < 1) loose(C0, STAND, i % 3, v * 150 * out(at / .4) + f * 260 * at * at, g(40, 90) + 130 * out(at / .5) - 60 * at, g(0, 6) + at * 4, g(.14, .26) * (1 - k ** 3), at * g(5, 10)); }
+      }, { color: 't petals', wait: .28 });
     }
   }, {
     key: 'crystal',

@@ -215,6 +215,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: PARTICLES.md: all new effects work is style 2, style 5 stays in the switch unchanged
+- 2026-12-23: Effects can end the way Cameron wants: `engulf()` in `public/fx/paints.js` swallows a drawing with growing circles, big, medium and small. `edged()` gives a shape an edge with sharp corners. Ignite, Rush and Cleanse use the first in style 2. The core of every effect stands at the top of PARTICLES.md
+- 2026-12-23: Workshop themes, the rest of Magic and sky: mirrors, fae mushrooms, a magical girl's ribbon, a falling star, a constellation whale, foresight, gravity, aurora, a spellbook. The moon is a broken one now
+- 2026-12-23: PARTICLES.md: never uniform, always big, medium and small. Violent slashes all use the sweeping slash. Effects look caused by the champion
+- 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
 - 2026-12-23: PARTICLES.md: how water looks, uneven holes, and the parts of one ability are one family
 - 2026-12-23: Library of themes: wind, earth and stone, sand and lava. Fire has a round foot, no flat bottom
 - 2026-12-23: PARTICLES.md corrected: round shapes are fine, as long as they are dynamic, sharp and interesting
