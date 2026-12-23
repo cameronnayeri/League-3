@@ -7,19 +7,23 @@ Themes.add('magic', D => {
   /* ---------- for all of them ---------- */
   /* half of something with two equal sides, from its front to its back: the other half is its mirror */
   const both = half => [...half, ...half.filter(p => p[1]).reverse().map(([x, y, soft]) => [x, -y, soft])];
-  /* a palette with only one color in it, so the round holes can eat a flat shape without changing its color */
+  /* a palette with only one color in it, so the circles can eat a flat shape without changing its color */
   const plain = c => D.PALETTE['t ' + c] ? 't ' + c : D.palette('t ' + c, { DEEP: c, LIT: c, CORE: c });
   /* S.play() that remembers which colors are in use */
   let now = 'blue';
   const scene = (S, cast, seconds, color, draw, more) => S.play(cast, seconds, (q, t, k) => { now = color; return draw(q, t, k); }, { color, ...more });
-  /* flat shapes on top of each other, [[shape, color], ...]. age: from 0 whole to 1 eaten up, by the same holes in all of them: few and big, and they grow until nothing is left. So do not make a shape smaller while it is eaten */
-  function stack(C, b, parts, where, { age = 0, seed = 1, size = 0, alpha = 1, layer = 4 } = {}) {
+  /* flat shapes on top of each other, [[shape, color], ...], in any color. age: from 0 whole to 1 gone, engulfed by growing circles like D.engulf().
+     from: the side that starts at. box: [x, y, how big], the same for all pieces of one drawing, so the same circles go through all of them */
+  function stack(C, b, parts, where, { age = 0, seed = 1, from = true, box = null, alpha = 1, layer = 4 } = {}) {
     if (age >= 1) return;
     if (age <= 0) { for (const [S, c] of parts) D.K.top.fill(layer, C, b, S, c, alpha, where); return; }
-    for (const [S, c] of parts) { D.use(plain(c)); D.K.flame.fill(C, b, S, seed, age, { heat: 0, size: (size || parts[0][0].size) * 1.8, where, alpha }); }
+    if (!box) { const X = parts[0][0].pts.map(p => p[0]), Y = parts[0][0].pts.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); box = [(x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) / 2]; }
+    for (const [S, c] of parts) { D.use(plain(c)); D.K.flame.fill(C, b, S, seed, age ** .9, { from, hot: [box[0], box[1]], size: box[2], where, alpha }); }
     D.use(now);
   }
   const CHIP = shape([[-12, -9], [-3, 15], [13, 8], [9, -12]]);
+  /* the glow behind a shape is gone before the shape is */
+  const dim = age => Math.max(0, 1 - 1.7 * age);
   /* from 0 to 1 between two moments, soft at both ends */
   const ease = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
   const between = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
@@ -188,15 +192,15 @@ Themes.add('magic', D => {
         /* pulled back and folded, then it goes, and glides on past the target */
         const go = t < .12 ? -16 * out(t / .12) : mix(-16, q.far + 215, out((t - .12) / .62, 2.2)), C = [q.x + q.dx * (go + 30), q.y + q.dy * (go + 30), 96], age = leave(t, .62, 1.1);
         const P = through(RAY, [0, .2, .4, .75], t), sway = p => [p[0], p[1] + (p[0] < 0 ? Math.sin(t * 17 + p[0] / 48) * p[0] * -.09 : 0)], S0 = shape(both(P)), wide = clamp(P[5][1] / 176, .3, 1.1), s = t < .12 ? .5 + .4 * out(t / .12) : 1.12;
-        behind(C, 170, .75 * (1 - age));
+        behind(C, 170, .75 * dim(age));
         const V = (H, k) => shape(both(H.map(([x, y, f]) => [x + (P[5][0] - 10) * (y / 150) * k, y * wide, f])));
-        stack(C, q.f, [[S0, AC.DEEP], [V(RAYLIT, .8), AC.LIT], [V(RAYCORE, .5), AC.CORE]], { s, bend: sway }, { age, seed: q.seed });
+        stack(C, q.f, [[S0, AC.DEEP], [V(RAYLIT, .8), AC.LIT], [V(RAYCORE, .5), AC.CORE]], { s, bend: sway }, { age, seed: q.seed, from: [-1, 0] });
         if (age <= 0) for (const m of [1, -1]) stack(C, q.f, [[GILL, AC.DEEP]], { s: s * .9, sy: m, x: 20 * s });
         /* scraps of its wings stay behind on both sides of the way */
         const g = dice(q.seed + 4);
         for (let i = 0; i < 9; i++) { const at = g(.06, 1) * q.far, side = (i % 2 ? 1 : -1) * g(40, 120), T0 = .16 + .3 * at / q.far, k = (t - T0) / g(.3, .5), len = g(26, 60), w = g(4, 9), a = side > 0 ? .25 : -.25; if (k > 0 && k < 1) D.K.top.strip(3, [q.x + q.dx * (at + 60 * k), q.y + q.dy * (at + 60 * k), 80], q.f, [[-len * (1 - k), side * .9, 0, 0], [0, side, w * (1 - k), w * .4 * (1 - k)], [len * .5, side + a * 30, 0, 0]], i % 3 ? AC.LIT : AC.DEEP); }
       });
-      scene(S, S.foe, .55, A, (q, t) => { const k = pop(t, .045), age = leave(t, .1, .5); behind(q.C, 150, .8 * (1 - age)); stack(q.C, q.w, [[WAKE, AC.LIT], [WAKEIN, AC.CORE]], { sx: 1.25 * k, sy: 1.25 * (.5 + .5 * k) }, { age, seed: q.seed }); }, { wait: .3, under: true });
+      scene(S, S.foe, .55, A, (q, t) => { const k = pop(t, .045), age = leave(t, .1, .5); behind(q.C, 150, .8 * dim(age)); stack(q.C, q.w, [[WAKE, AC.LIT], [WAKEIN, AC.CORE]], { sx: 1.25 * k, sy: 1.25 * (.5 + .5 * k) }, { age, seed: q.seed, from: [-1, 0] }); }, { wait: .3, under: true });
     }
   }, {
     key: 'runes',
@@ -220,9 +224,9 @@ Themes.add('magic', D => {
         if (!up) return;
         /* the letter stands up behind the target, like a page that is turned toward the camera. Its thickness is the same letter again, a little behind */
         const lean = Math.min(1.08, up) * Math.PI / 2, rise = 214 * Math.min(1, up) + 20 * between(t, .8, 1.8), b = { u: [1, 0, 0], v: [0, Math.cos(lean * .72), Math.sin(lean * .72)] }, M = [q.x, q.y + 60 * Math.min(1, up), 8 + rise * .86];
-        behind([M[0], M[1], M[2]], 280, .5 * Math.min(1, up) * (1 - age));
-        for (const h of [16, 8]) for (const s of STROKES) { const [S0, w] = cut(s, 1); stack([M[0] + h * .7, M[1] + h * .5, M[2] - h * .5], b, [[S0, RC.DEEP]], w, { age, seed: q.seed, size: 200 }); }
-        for (const s of STROKES) { const [S0, w] = cut(s, 1), late = t - .7 - s[5]; stack(M, b, [[S0, late > 0 && late < .1 ? RC.CORE : RC.LIT]], w, { age, seed: q.seed, size: 200, layer: 5 }); if (late > .1) stack(M, b, [[cut(s, .62, 7)[0], RC.CORE]], { ...w, x: w.x + 3, y: w.y + 5 }, { age, seed: q.seed, size: 200, layer: 6 }); }
+        behind([M[0], M[1], M[2]], 280, .5 * Math.min(1, up) * dim(age));
+        for (const h of [16, 8]) for (const s of STROKES) { const [S0, w] = cut(s, 1); stack([M[0] + h * .7, M[1] + h * .5, M[2] - h * .5], b, [[S0, RC.DEEP]], w, { age, seed: q.seed }); }
+        for (const s of STROKES) { const [S0, w] = cut(s, 1), late = t - .7 - s[5]; stack(M, b, [[S0, late > 0 && late < .1 ? RC.CORE : RC.LIT]], w, { age, seed: q.seed, layer: 5 }); if (late > .1) stack(M, b, [[cut(s, .62, 7)[0], RC.CORE]], { ...w, x: w.x + 3, y: w.y + 5 }, { age, seed: q.seed, layer: 6 }); }
       }, { under: true });
     }
   }, {
@@ -235,12 +239,12 @@ Themes.add('magic', D => {
     play(S) {
       scene(S, S.foe, 2, H, (q, t) => {
         const C = [q.x, q.y + 46, 4], up = out(t / .1), open = t < .13 ? 0 : pop(t - .13, .05), age = leave(t, 1.4, 1.95), at = { sx: .05 + .95 * open, sy: up }, seed = q.seed;
-        behind([q.x, q.y + 46, 190], 270, .55 * open * (1 - age));
+        behind([q.x, q.y + 46, 190], 270, .55 * open * dim(age));
         if (!open) return stack(C, STAND, [[SLIT, HC.CORE]], { sy: up });
         /* the light on the street, one pane after the other */
-        for (const [i, [, c, S1]] of GLASS.entries()) { const k = out((t - .24 - i * .045) / .16); if (k > 0) stack([q.x, q.y + 40, 5], GROUND, [[S1, c]], { sy: k, sx: .7 + .3 * k }, { age: Math.max(0, age - .15 + i * .02), seed, size: 330, alpha: .82, layer: 0 }); }
-        stack(C, STAND, [[WINDOW, HC.DEEP]], at, { age, seed, size: 330 });
-        for (const [i, [S0, c]] of GLASS.entries()) { const lit = t > .22 + i * .045; stack(C, STAND, [[S0, lit ? c : HC.DARK]], at, { age, seed, size: 330, layer: 5 }); }
+        for (const [i, [, c, S1]] of GLASS.entries()) { const k = out((t - .24 - i * .045) / .16); if (k > 0) stack([q.x, q.y + 40, 5], GROUND, [[S1, c]], { sy: k, sx: .7 + .3 * k }, { age: Math.max(0, age - .15 + i * .02), seed, box: [30, -170, 190], alpha: .82, layer: 0 }); }
+        stack(C, STAND, [[WINDOW, HC.DEEP]], at, { age, seed, box: [0, 160, 180] });
+        for (const [i, [S0, c]] of GLASS.entries()) { const lit = t > .22 + i * .045; stack(C, STAND, [[S0, lit ? c : HC.DARK]], at, { age, seed, box: [0, 160, 180], layer: 5 }); }
       }, { under: true });
       /* dust in the light, slowly down */
       scene(S, S.foe, 1.4, H, (q, t) => { const g = dice(q.seed); for (let i = 0; i < 12; i++) { const x = g(-80, 110), y = g(-150, 20), z = g(40, 210) - 40 * t, s = g(3, 7), k = Math.sin(Math.PI * clamp((t - g(0, .4)) / g(.6, 1), 0, 1)); if (z > 6 && k > .02) D.K.top.fill(6, [q.x + x + 10 * Math.sin(t * 3 + i), q.y + y, z], CARD, CHIP, HC.CORE, 1, { a: t * 2 + i, s: s * k / 12 }); } }, { wait: .4 });
@@ -294,8 +298,8 @@ Themes.add('magic', D => {
           return;
         }
         const T0 = t - 1.02, k = 1.45 + 1.15 * pop(T0, .06);
-        D.K.low.round(0, [q.x, q.y, 4], GROUND, 250, LC.DEEP, .55 * (1 - age), D.GLOW, .2);
-        moon([q.x, q.y, 6], GROUND, k, .6 + 1.5 * pop(T0, .05) + 1.2 * age, { age, seed: q.seed, size: 100 });
+        D.K.low.round(0, [q.x, q.y, 4], GROUND, 250, LC.DEEP, .55 * dim(age), D.GLOW, .2);
+        moon([q.x, q.y, 6], GROUND, k, .6 + 1.5 * pop(T0, .05) + 1.2 * age, { age, seed: q.seed, box: [0, 0, 78] });
         /* what splashes up at its rim: upright slabs, tall on one side */
         for (const [a, h, w] of [[.2, 62, 20], [.62, 30, 13], [2.5, 92, 26], [2.95, 46, 17], [3.7, 24, 14], [5.5, 38, 15]]) { const up = pop(T0, .05) * (1 - leave(T0, .16, .42)); if (up > 0) stack([q.x + Math.cos(a) * 152, q.y + Math.sin(a) * 152, 5], STAND, [[SPLASH, a > 3 ? LC.LIT : LC.DEEP]], { sx: w / 20 * (Math.cos(a) > 0 ? 1 : -1), sy: h / 90 * up }); }
       }, { under: true });
@@ -339,11 +343,11 @@ Themes.add('magic', D => {
         const C = [q.x, q.y, 5], k = pop(t, .06), age = leave(t, 1.15, 1.5);
         /* forward three ticks, each a jump, then all the way back, faster and faster */
         const back = between(t, .42, .98) ** 1.7, tick = Math.min(3, Math.floor(t / .11)) + Math.min(1, (t % .11) / .03) * (t < .33 ? 1 : 0), long = Math.PI / 2 - (Math.min(3, tick) * TAU / 12 + .4) * (1 - back) + TAU * 2 * back, short = 2.5 + (long - Math.PI / 2) / 6;
-        D.K.low.round(0, C, GROUND, 220 * k, TC.DEEP, .4 * (1 - age), D.GLOW, .2);
+        D.K.low.round(0, C, GROUND, 220 * k, TC.DEEP, .4 * dim(age), D.GLOW, .2);
         /* the time that is taken back: a flat slice behind the long hand */
         if (back > .02 && back < 1) { const w = Math.min(1.5, back * 6), P = [[0, 0], ...Array.from({ length: 12 }, (_, i) => { const a = long - w * i / 11, r = 190 - 26 * i / 11; return [Math.cos(a) * r, Math.sin(a) * r]; })]; stack(C, GROUND, [[shape(P), TC.DEEP]], null, { alpha: .6, layer: 1 }); }
         for (let i = 0; i < 12; i++) { const a = Math.PI / 2 - i / 12 * TAU, big = i % 3 === 0, on = pop(t - i * .012, .04), lit = Math.abs(((long - a) % TAU + TAU * 1.5) % TAU - Math.PI) < .34; if (on > 0) stack(C, { ...GROUND }, [[big ? HOUR : MARK, lit ? TC.CORE : big ? TC.LIT : TC.DEEP]], { x: Math.cos(a) * 216, y: Math.sin(a) * 216, a: a - Math.PI / 2, s: (i ? big ? 1.6 : i % 2 ? 1.3 : 1.7 : 2.5) * on, sy: 1 - clamp(age * 1.5 - i * .04, 0, 1) }, { layer: 2 }); }
-        stack(C, GROUND, [[HAND2, TC.LIT]], { a: short, s: 1.35 * k, sy: 1.05 }, { age, seed: q.seed, size: 170, layer: 3 });
+        stack(C, GROUND, [[HAND2, TC.LIT]], { a: short, s: 1.35 * k, sy: 1.05 }, { age, seed: q.seed, layer: 3 });
         stack(C, GROUND, [[HAND, TC.CORE]], { a: long, s: 1.28 * k, sy: 1.3 }, { age, seed: q.seed, layer: 4 });
       }, { wait: .3, follow: S.u, under: true });
     }
@@ -358,19 +362,19 @@ Themes.add('magic', D => {
       S.at(.5, () => S.move('q', .1));
       scene(S, S.me, 1.6, SP, (q, t) => {
         const side = q.dx < -.02 ? -1 : 1, up = pop(t, .08), grow = pop(t - .1, .09), low = ease(t, .42, .62), go = between(t, .62, .92) ** 1.4, age = leave(t, .9, 1.45), x = -22 * low + (q.far + 150) * go - 24, C = [q.x + q.dx * x, q.y + q.dy * x + 16, 16 + 34 * go], s = .98;
-        behind([C[0], C[1], C[2] + 130], 250, .55 * Math.min(1, up) * (1 - age));
+        behind([C[0], C[1], C[2] + 130], 250, .55 * Math.min(1, up) * dim(age));
         const tip = -.62 * low + .5 * between(t, .9, 1.1), breath = 1 + .015 * Math.sin(t * 9), trail = 1 + .9 * go * (1 - age);
         /* the neck streams out behind it while it runs */
         const bend = p => { const f = clamp(1 - p[1] / 120, 0, 1); return [p[0] - f * f * 130 * (trail - 1) - f * 16 * Math.sin(t * 8 + p[1] / 30) * .5, p[1]]; };
         const head = { sx: side * s, sy: s * up * breath, a: tip * side, bend };
         const horn = { ...head, bend: p => bend([p[0] * (.35 + .65 * grow), 156 + (p[1] - 156) * Math.max(.05, grow)]) };
-        const o = { age, seed: q.seed, size: 330 };
+        const o = { age, seed: q.seed, from: [-1, -.5], box: [0, 150, 190] };
         if (grow > 0) stack(C, STAND, [[FAR, PC.DEEP]], horn, o);
         stack(C, STAND, [[STAG, PC.DEEP]], head, o);
         if (grow > 0) stack(C, STAND, [[NEAR, PC.LIT]], horn, o);
         stack(C, STAND, [[STAGLIT, PC.LIT], [STAGEYE, PC.CORE]], head, o);
       }, { under: true });
-      scene(S, S.foe, .5, SP, (q, t) => { const k = pop(t, .04), age = leave(t, .1, .46), side = q.dx < -.02 ? -1 : 1; stack(q.C, q.w, [[GORE, PC.LIT]], { s: 1.2 * k }, { age, seed: q.seed }); stack(q.C, q.w, [[GOREIN, PC.CORE]], { s: 1.2 * k }, { age, seed: q.seed }); }, { wait: .82, under: true });
+      scene(S, S.foe, .5, SP, (q, t) => { const k = pop(t, .04), age = leave(t, .1, .46), side = q.dx < -.02 ? -1 : 1; stack(q.C, q.w, [[GORE, PC.LIT]], { s: 1.2 * k }, { age, seed: q.seed, from: [-1, 0], box: [58, 20, 110] }); stack(q.C, q.w, [[GOREIN, PC.CORE]], { s: 1.2 * k }, { age, seed: q.seed, from: [-1, 0], box: [58, 20, 110] }); }, { wait: .82, under: true });
     }
   }, {
     key: 'illusion',
@@ -400,7 +404,7 @@ Themes.add('magic', D => {
         }
       }, { under: true });
       /* the two likenesses: flat, like cut out of the glass. They go through the target to the other side */
-      scene(S, S.foe, .85, I, (q, t) => { for (const m of [-1, 1]) { const go = between(t, .04, .42) ** 1.3, x = m * mix(150, -118, go), age = leave(t, .4, .8); for (const [d, c, a] of [[44, IC.DEEP, .35], [20, IC.LIT, .6]]) if (go > .05 && go < 1) stack([q.x + x + m * d, q.y + m * 14, 6], STAND, [[LIKE, c]], { sx: -m * 1.02, sy: 1.02, a: m * .16 }, { alpha: a, layer: 2 }); stack([q.x + x, q.y + m * 14, 6], STAND, [[LIKE, m > 0 ? IC.CORE : IC.LIT], [LIKELIT, m > 0 ? IC.LIT : IC.CORE]], { sx: -m * 1.02, sy: 1.02, a: go < 1 ? m * .16 : 0 }, { age, seed: q.seed, size: 130 }); } }, { wait: .52 });
+      scene(S, S.foe, .85, I, (q, t) => { for (const m of [-1, 1]) { const go = between(t, .04, .42) ** 1.3, x = m * mix(150, -118, go), age = leave(t, .4, .8); for (const [d, c, a] of [[44, IC.DEEP, .35], [20, IC.LIT, .6]]) if (go > .05 && go < 1) stack([q.x + x + m * d, q.y + m * 14, 6], STAND, [[LIKE, c]], { sx: -m * 1.02, sy: 1.02, a: m * .16 }, { alpha: a, layer: 2 }); stack([q.x + x, q.y + m * 14, 6], STAND, [[LIKE, m > 0 ? IC.CORE : IC.LIT], [LIKELIT, m > 0 ? IC.LIT : IC.CORE]], { sx: -m * 1.02, sy: 1.02, a: go < 1 ? m * .16 : 0 }, { age, seed: q.seed, from: [-1, 0], box: [0, 67, 75] }); } }, { wait: .52 });
     }
   }, {
     key: 'fae',
@@ -412,13 +416,13 @@ Themes.add('magic', D => {
     play(S) {
       scene(S, S.foe, 2.2, F, (q, t) => {
         const fade = leave(t, 1.5, 2.1), g = dice(q.seed);
-        D.K.low.round(0, [q.x, q.y, 4], GROUND, 240, FC.LIT, .4 * between(t, .1, .4) * (1 - fade), D.GLOW, .1);
+        D.K.low.round(0, [q.x, q.y, 4], GROUND, 240, FC.LIT, .4 * between(t, .1, .4) * dim(fade), D.GLOW, .1);
         for (const [i, [x, y, s, w, lean, late, m]] of RING.entries()) {
           const T0 = t - late, up = pop(T0, .075); if (up <= 0) continue;
           /* the stem comes first and drags its hat along, then the hat springs open and sways */
-          const wide = .35 + .65 * pop(T0 - .09, .07), sway = .06 * Math.sin(t * 5 + i * 2) * between(T0, .15, .4), puff = pop(t - .62 - i * .05, .05) * (1 - ease(t, .7 + i * .05, 1)), age = leave(t, 1.42 + i * .05, 1.9 + i * .05), C = [q.x + x, q.y + y, 4], o = { age, seed: q.seed + i, size: 200, layer: y < 0 ? 5 : 4 };
+          const wide = .35 + .65 * pop(T0 - .09, .07), sway = .06 * Math.sin(t * 5 + i * 2) * between(T0, .15, .4), puff = pop(t - .62 - i * .05, .05) * (1 - ease(t, .7 + i * .05, 1)), age = leave(t, 1.42 + i * .05, 1.9 + i * .05), C = [q.x + x, q.y + y, 4], o = { age, seed: q.seed + i, from: [.2, -1], box: [0, 110, 130], layer: y < 0 ? 5 : 4 };
           const bend = p => { const f = clamp(p[1] / 160, 0, 1.4), k = lean * m + sway, b = p[0] * (p[1] > 90 ? wide * w * (1 + .12 * puff) : 1); return [b + 160 * k * f * f, p[1] - (p[1] > 90 ? 9 * puff + (1 - wide) * 20 : 0)]; }, at = { sx: m * s, sy: s * up, bend };
-          if (s > 1) behind([C[0], C[1], 180], 210, .45 * up * (1 - age));
+          if (s > 1) behind([C[0], C[1], 180], 210, .45 * up * dim(age));
           stack(C, STAND, [[STEM, FC.DEEP], [STEMLIT, FC.LIT], [GILLS, FC.CORE], [HAT, FC.DEEP], [HATLIT, FC.LIT]], at, o);
         }
         /* spores, out from under each hat, up in slow curls */
@@ -446,7 +450,7 @@ Themes.add('magic', D => {
       }, { follow: S.u });
       scene(S, S.me, 1.5, MG, (q, t) => {
         const age = leave(t, .62, 1.2), C = [q.x, q.y + 10, 84];
-        behind(C, 240, .6 * pop(t, .06) * (1 - age));
+        behind(C, 240, .6 * pop(t, .06) * dim(age));
         for (const [n, [a, long, wide, turns, swing, late]] of STREAMERS.entries()) {
           const T0 = t - late, k = pop(T0, .07); if (k <= 0) continue;
           /* it cracks like a whip: the bend runs along it to its end, and it drifts a little further out while it hangs */
@@ -455,7 +459,7 @@ Themes.add('magic', D => {
           const side = (f0, m, by = 1) => { const f = clamp(f0 + m * .035, 0, 1); const [x0, y0] = at(f - .01), [x1, y1] = at(f + .01), l = Math.hypot(x1 - x0, y1 - y0) || 1, [x, y] = at(f), o = m * w(f) * by; return [x - (y1 - y0) / l * o, y + (x1 - x0) / l * o]; };
           /* from one fold to the next it shows its pale outside or its dark inside */
           const folds = [0]; for (let m = 0; m <= turns + 1; m++) { const f = ((m + .5) * Math.PI - .5 + .8 * T0) / (turns * Math.PI); if (f > .03 && f < .97) folds.push(f); } folds.push(1);
-          const o = { age: clamp(age * 1.1 - .1 * n * (1 - age), 0, 1), seed: q.seed + n, size: 210 };
+          const o = { age: clamp(age * 1.1 - .1 * n * (1 - age), 0, 1), seed: q.seed + n, from: [-Math.cos(a), -Math.sin(a)], box: [Math.cos(a) * long / 2, Math.sin(a) * long / 2, long * .6] };
           for (let i = 0; i + 1 < folds.length; i++) {
             const f0 = folds[i], f1 = folds[i + 1], F = Array.from({ length: 13 }, (_, j) => mix(f0, f1, j / 12)), face = i % 2 === n % 2;
             stack(C, CARD, [[shape([...F.map(f => side(f, 1)), ...F.reverse().map(f => side(f, -1))]), face ? MC.LIT : MC.DEEP]], null, { ...o, layer: 3 });
@@ -486,7 +490,7 @@ Themes.add('magic', D => {
           stack(C, CARD, [[shape(P), MM.DEEP]], w); stack(C, CARD, [[shape(BANNERLIT), MM.LIT]], w);
         }
         stack(C, CARD, [[ROCK, MM.LIT], [ROCKLIT, MM.CORE]], { a: t < .82 ? a + .15 * Math.sin(t * 30) : a - .5 * end, s: s * 1.1 }, { age: end, seed: q.seed, layer: 5 });
-        for (const [i, [d2, , , T0]] of HOPS.entries()) { const f = t - T0; if (!i || f <= 0 || f > .5) continue; const k = pop(f, .035), age = leave(f, .1, .46), b = q.dx < -.02 ? -1 : 1, big = [0, .95, 1.8, .6][i]; stack([q.x + q.dx * d2, q.y + q.dy * d2, 5], STAND, [[SKIP, MM.LIT]], { sx: b * big * k, sy: big * k }, { age, seed: q.seed + i }); stack([q.x + q.dx * d2, q.y + q.dy * d2, 5], STAND, [[SKIP, MM.CORE]], { sx: b * big * .62 * k, sy: big * .6 * k }, { age, seed: q.seed + i }); }
+        for (const [i, [d2, , , T0]] of HOPS.entries()) { const f = t - T0; if (!i || f <= 0 || f > .5) continue; const k = pop(f, .035), age = leave(f, .1, .46), b = q.dx < -.02 ? -1 : 1, big = [0, .95, 1.8, .6][i]; stack([q.x + q.dx * d2, q.y + q.dy * d2, 5], STAND, [[SKIP, MM.LIT]], { sx: b * big * k, sy: big * k }, { age, seed: q.seed + i, from: [0, -1] }); stack([q.x + q.dx * d2, q.y + q.dy * d2, 5], STAND, [[SKIP, MM.CORE]], { sx: b * big * .62 * k, sy: big * .6 * k }, { age, seed: q.seed + i }); }
         const g = dice(q.seed); for (let i = 0; i < 10; i++) { const f = t - .57, v = g(80, 330), x = v * f, z = 20 + g(180, 420) * f - 900 * f * f, o = g(-90, 90) * f; if (f > 0 && z > 5) D.K.top.fill(6, [q.x + q.dx * x - q.dy * o, q.y + q.dy * x + q.dx * o, z], CARD, CHIP, i % 3 ? MM.LIT : MM.CORE, 1, { a: g(-9, 9) * f, s: g(.6, 1.3) }); }
       }, { under: true });
     }
@@ -502,8 +506,8 @@ Themes.add('magic', D => {
         const m = q.dx < -.02 ? -1 : 1, go = between(t, .78, 1.34), fill = pop(t - .56, .06), age = leave(t, 1.2, 1.72);
         /* it hangs still while it is drawn, pulls back a little, then goes over in a bow, nose down */
         const x = -70 - 26 * ease(t, .6, .8) + 330 * go ** 1.25, z = 236 + 70 * Math.sin(Math.PI * Math.min(1, go * 1.25)) - 250 * go ** 2.2, a = .22 - 1.25 * ease(go, .1, 1), C = [q.x + m * x * Math.max(.4, Math.abs(q.dx)), q.y + 20 + q.dy * x * .8, Math.max(20, z)], w = { sx: m * .98, sy: .98, a: m * a, bend: p => { const f = p[0] / 200; return [p[0], p[1] - 34 * f * f * Math.sin(t * 6.5) - 20 * go * f * f]; } };
-        behind([C[0], C[1], Math.max(130, C[2])], 200, .5 * Math.min(1, fill) * (1 - age));
-        if (fill > 0) stack(C, CARD, [[WHALE, NC.DEEP], [BELLY, NC.LIT], [BACK, NC.LIT]], w, { age, seed: q.seed, layer: 2 });
+        behind([C[0], C[1], Math.max(130, C[2])], 200, .5 * Math.min(1, fill) * dim(age));
+        if (fill > 0) stack(C, CARD, [[WHALE, NC.DEEP], [BELLY, NC.LIT], [BACK, NC.LIT]], w, { age, seed: q.seed, from: [-1, 0], layer: 2 });
         const put = p => { const b = w.bend(p), c = Math.cos(w.a), n = Math.sin(w.a), X = b[0] * w.sx, Y = b[1] * w.sy; return [X * c - Y * n, X * n + Y * c]; };
         const thin = 1 - leave(t, 1.05, 1.4);
         for (const [i, [j, k]] of JOIN.entries()) { const f = clamp((t - .1 - i * .032) / .07, 0, 1); if (f <= 0 || thin <= 0) continue; const A = put(DOTS[j]), B = put(DOTS[k]), E = [mix(A[0], B[0], f), mix(A[1], B[1], f)]; D.K.top.strip(4, C, CARD, [[...A, 3.4 * thin, 3.4 * thin], [...E, 2 * thin, 2 * thin]], NC.CORE); }
@@ -523,10 +527,10 @@ Themes.add('magic', D => {
         const open = D.morph(LIDS[0], D.morph(LIDS[1], LIDS[2], thin), clamp(wide, 0, 1.15) * (1 - shut)), white = shape(open);
         /* it looks left, right, and then down at whoever stands there */
         const look = t < .3 ? 0 : t < .48 ? -34 : t < .7 ? 38 : 0, was = t < .48 ? 0 : t < .7 ? -34 : 38, from = t < .48 ? .3 : t < .7 ? .48 : .7, X = t < .3 ? 0 : mix(was, look, out((t - from) / .05)), Y = t > .7 ? -9 * out((t - .7) / .05) : 6;
-        behind(C, 230, .5 * Math.min(1, wide) * (1 - gone));
+        behind(C, 230, .5 * Math.min(1, wide) * dim(gone));
         /* its gaze: a narrow blade of light down to the street, on the target alone */
         const gaze = pop(t - .78, .05) * (1 - ease(t, 1.32, 1.44)); if (gaze > 0) { const y = -C[2] * UP[2]; stack([q.x, q.y + 20, C[2]], CARD, [[shape([[-12, -34], [14, -36], [74 * gaze, y * .97], [18 * gaze, y * 1.06], [-62 * gaze, y * .98]]), FS.LIT]], null, { alpha: .5, layer: 0 }); }
-        const o = { age: gone, seed: q.seed, size: 150 };
+        const o = { age: gone, seed: q.seed, from: [-1, 0], box: [0, 10, 150] };
         stack(C, CARD, [[white, FS.CORE]], { s }, { ...o, layer: 2 });
         /* the iris is cut off by the lids */
         const edge = (x, up) => { const L = up ? [open[0], open[1], open[2], open[3], open[4]] : [open[0], open[7], open[6], open[5], open[4]]; let i = 0; while (i < 3 && x > L[i + 1][0]) i++; return mix(L[i][1], L[i + 1][1], clamp((x - L[i][0]) / (L[i + 1][0] - L[i][0]), 0, 1)); };
