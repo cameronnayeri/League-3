@@ -45,11 +45,11 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-**Clean up of the whole project**, done 2026-12-22, on this branch: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same. Not in main yet.
+**Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
 **Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
 
-**Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is done on this branch only and waits for Omie's playtest. Not started: attack range measured from his head, sounds.
+**Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. Not started: attack range measured from his head, sounds.
 
 **Renderer** (people/Omie/RENDERER.md): the plan is approved. Ground surfaces, street reflections and lights from effects are done (people/Omie/GROUND.md).
 
@@ -78,6 +78,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: The clean up and Servo's final pass go into main with a pull request
 - 2026-12-22: Clean up of the whole project. The game plays the same, only easier to read and lighter: dense code is written out, Beebo's and Servo's motion are split into named steps, a game step takes about a quarter less time, the page about 20 percent less memory, and `npm test` takes under a minute. New: `CODE.md` (where to look for what). Fixed: a broken message could stop the server, two connections at once when joining twice, effects left over from the last match, a swing that rocked Servo after he came back, the levels of bots at xp 0. Merging this and a file is in conflict? Take your change and put it into the written out version
 - 2026-12-22: Servo's final pass, part two: driving back always earns his longer reach now, also right after a chase (a hidden debt ate it before), and it fades with the angle instead of stopping at once. An attack order on the one he holds, a little out of reach, no longer drives him in while the shot still loads. Attack and move shoots somebody in reach before driving to somebody who is not (only Servo). The Workshop reads out what his reach is doing
 - 2026-12-22: Servo's final pass, part one: the ring on his target is amber and its shape says what an attack would do (four pieces with ticks: usual reach, nearly closed: only thanks to the longer reach, short and turning: out of reach). In R his arm folds up over somebody near, so his head covers less of them
