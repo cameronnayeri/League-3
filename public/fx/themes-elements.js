@@ -34,7 +34,7 @@ Themes.add('elements', D => {
     [[-40, 0], [-34, 26, 1], [-20, 66, 1], [-22, 160], [-8, 82, 1], [6, 84], [2, 48, 1], [24, 34, 1], [46, 56], [42, 0]],
     [[-16, 0], [-14, 10, 1], [-10, 24, 1], [-12, 60], [-6, 30, 1], [0, 32], [0, 18, 1], [8, 12, 1], [16, 20], [14, 0]]];
   /* the foot is round, never cut off straight */
-  for (const P of [...TONGUE, ...HEART]) { const w = P[P.length - 1][0]; P.push([w * .5, -w * .15, 1], [-w * .45, -w * .2, 1]); }
+  for (const P of [...TONGUE, ...HEART]) { const w = P[P.length - 1][0]; P[P.length - 1] = [w * .9, 6, 1]; P[0] = [-w * .92, 8, 1]; P.push([w * .56, -w * .27, 1], [w * .08, -w * .38, 1], [-w * .5, -w * .25, 1]); }
   /* what glows in the folds of the big one: two calm islands */
   const FOLD = shape([[-56, 146], [-44, 172, 1], [-42, 220, 1], [-22, 262, 1], [-14, 306], [14, 262, 1], [-16, 196, 1], [-28, 160, 1]]), LICKS = [[[-20, 0], [-28, 26, 1], [-8, 58, 1], [34, 92], [14, 52, 1], [30, 34, 1], [52, 40], [34, 0]], [[-26, 0], [-34, 18, 1], [-24, 48], [-10, 34, 1], [6, 70, 1], [52, 78], [26, 48, 1], [30, 0]], [[-16, 0], [-22, 34, 1], [2, 74], [2, 40, 1], [22, 48], [20, 26, 1], [40, 24], [26, 0]]].map(p => shape(p));
   const SCRAP = [[[-20, -4], [-6, 12, 1], [16, 14], [34, 30], [24, 2, 1], [2, -10, 1]], [[-10, -16], [-14, 4, 1], [-2, 26], [2, 6, 1], [14, -4]], [[-8, -6], [0, 10], [10, 4], [4, -8]]].map(p => shape(p));
@@ -68,7 +68,7 @@ Themes.add('elements', D => {
     [[-76, 0], [-112, 40, 1], [-116, 92], [-44, 56, 1], [12, 26, 1], [58, -14], [-8, -28, 1]],
     [[-98, 0], [-142, 26, 1], [-146, 66], [-48, 40, 1], [18, 14, 1], [54, -20], [-14, -26, 1]],
     [[-104, 0], [-146, 8, 1], [-150, 24], [-50, 14, 1], [20, 4, 1], [56, -10], [-14, -14, 1]]];
-  const DROP = shape([[0, 26], [-7, 6, 1], [-9, -7, 1], [0, -15, 1], [9, -7, 1], [7, 6, 1]]);
+  const DROP = shape([[2, 30], [-7, 4], [-9, -9, 1], [-2, -20], [8, -6, 1], [6, 8]]);
 
   /* ---------- electricity: one line that changes its mind on the way over. Fat at the knees, a thread between. [how far along, how high, half its width] ---------- */
   const VOLT = { DEEP: '#3c3cf0', LIT: '#6fd6ff', CORE: '#f6fdff' };
@@ -88,6 +88,68 @@ Themes.add('elements', D => {
   const STONE = shape([[-30, 0], [-44, 150], [-22, 214], [16, 232], [40, 168], [28, 0]]), SIDE = shape([[-4, 0], [-10, 158], [16, 232], [40, 168], [28, 0]]), TOP = shape([[-44, 150], [-22, 214], [16, 232], [-10, 158]]), CHIP = shape([[-12, -9], [-3, 15], [13, 8], [9, -12]]);
   /* [to the side, forward or back, lean, size, wider, when it comes] */
   const CLUSTER = [[-6, 22, .06, 1.2, 1.15, 0], [-74, 14, .46, .72, 1, .05], [66, 18, -.4, .86, .9, .03], [30, -14, -.16, .46, 1.2, .08], [-40, -22, .26, .36, 1.2, .11], [104, -8, -.82, .5, .8, .1]];
+
+  /* ---------- wind: one gust. A fat tongue, then a thin neck with a heavy head, the neck tears and a hook is left (references/moving/wind-puff). Drawn 330 long, x is the way it goes ---------- */
+  const WIND = { DEEP: '#7fa6a6', LIT: '#c3dedb', CORE: '#f4fffc' };
+  D.palette('t wind', WIND);
+  const GUST = [
+    [[0, -6], [0, 6], [14, 9, 1], [26, 13, 1], [40, 16, 1], [52, 18, 1], [62, 18, 1], [72, 14], [84, 12, 1], [98, 3, 1], [86, -8, 1], [68, -14, 1], [46, -14, 1], [30, -10, 1], [14, -8, 1]],
+    [[0, -10], [0, 12], [50, 15, 1], [100, 28, 1], [160, 46, 1], [210, 55, 1], [255, 58, 1], [285, 43], [335, 38, 1], [402, 8, 1], [350, -26, 1], [280, -44, 1], [190, -42, 1], [120, -24, 1], [60, -13, 1]],
+    [[14, -18], [6, 16], [60, 44, 1], [120, 38, 1], [185, 16, 1], [235, 24, 1], [262, 54, 1], [240, 98], [330, 104, 1], [412, 46, 1], [392, -28, 1], [320, -54, 1], [235, -18, 1], [140, -4, 1], [80, -6, 1]],
+    [[90, -28], [66, 0], [110, 36, 1], [160, 30, 1], [220, 6, 1], [300, 4, 1], [350, 44, 1], [312, 122], [410, 112, 1], [464, 34, 1], [432, -44, 1], [350, -64, 1], [255, -22, 1], [180, 10, 1], [130, 12, 1]]];
+  const HOOK = [
+    [[262, -18], [310, 2, 1], [352, 46, 1], [312, 122], [410, 112, 1], [464, 34, 1], [432, -44, 1], [350, -64, 1]],
+    [[300, -40], [356, -20, 1], [404, 36, 1], [366, 132], [440, 110, 1], [486, 30, 1], [456, -48, 1], [390, -72, 1]]];
+  const CURL = [
+    [[70, -24], [58, 2], [104, 38, 1], [150, 34, 1], [214, 0], [172, 10, 1], [128, 8, 1], [104, -8, 1]],
+    [[120, -14], [104, 18], [144, 52, 1], [186, 42, 1], [222, 4], [186, 22, 1], [152, 22, 1], [138, 6, 1]]];
+
+  /* ---------- earth and stone: the street is pushed up in cut columns with flat tops, like basalt, each another height. Real blocks standing straight up, so they are right from every side ---------- */
+  const EARTH = { CORE: '#ecdcb9', LIT: '#c29d6e', DEEP: '#8f6847', DARK: '#573b2d' };
+  D.palette('t earth', EARTH);
+  /* a column from above, no two are cut the same. Going round against the clock */
+  const CUTS = [[[-34, -12], [-10, -36], [28, -26], [38, 8], [12, 34], [-28, 24]], [[-36, 2], [-22, -30], [20, -34], [36, -6], [22, 30], [-14, 34]], [[-32, -22], [8, -36], [36, -14], [30, 24], [-6, 36], [-36, 14]]].map(P => ({ P, top: shape(P), pale: shape(P.map(([x, y]) => [x * .74 - 4, y * .7 + 5])) }));
+  const SQUARE = shape([[0, 0], [0, 1], [1, 1], [1, 0]]);
+  /* one column: x, y on the street, s how wide, h how high it stands now, all how high it is when it is all the way out */
+  function column(L, x, y, cut, s, h, all) {
+    const T = D.K.top, { P, top, pale } = CUTS[cut % 3];
+    for (let i = 0; i < P.length; i++) { const p = P[i], o = P[(i + 1) % P.length], u = [(o[0] - p[0]) * s, (o[1] - p[1]) * s, 0], C = [x + p[0] * s, y + p[1] * s, 4]; if (u[0] <= 0) continue;
+      const long = Math.hypot(u[0], u[1]), wall = { u: u.map(q => q / long), v: [0, 0, 1] }, turn = u[1] / u[0], c = turn < -.35 ? EARTH.LIT : turn < .5 ? EARTH.DEEP : EARTH.DARK;
+      T.fill(L, C, wall, SQUARE, c, 1, { sx: long, sy: h });
+      /* a step broken out of it, a little lower on every side. It rides up with the stone */
+      const at = h - all * (.24 + .13 * ((i * 2 + cut) % 4)); if (at > 6) T.fill(L, [C[0], C[1], C[2] + at], wall, SQUARE, c === EARTH.DARK ? EARTH.DEEP : c === EARTH.DEEP ? EARTH.DARK : EARTH.CORE, 1, { sx: long, sy: Math.min(9, all * .07) }); }
+    T.fill(L, [x, y, 4 + h], GROUND, top, EARTH.LIT, 1, { s }); T.fill(L, [x, y, 4 + h], GROUND, pale, EARTH.CORE, 1, { s }); }
+  /* round somebody: [x, y, how high, how wide, when]. The near ones stay low, so people are seen */
+  const RING = [[-6, 82, 262, 1.14, 0], [-78, 52, 150, 1, .03], [70, 58, 196, 1.02, .015], [-122, -6, 84, .84, .07], [120, 2, 108, .9, .06], [-62, -66, 40, .78, .1], [16, -92, 26, .9, .12], [84, -62, 54, .72, .09]];
+  const ROCK = [shape([[-14, -10], [-16, 6], [-2, 15], [13, 8], [15, -8], [2, -13]]), shape([[-12, -12], [-15, 4], [4, 13], [16, 2], [8, -12]])], ROCKLIT = [shape([[-16, 6], [-2, 15], [13, 8], [0, 2]]), shape([[-15, 4], [4, 13], [16, 2], [2, 1]])];
+
+  /* ---------- sand: a dune with a sharp crest rolls over and the wind takes it off grain by grain ---------- */
+  const SAND = { CORE: '#fbe7b4', LIT: '#e8bf78', DEEP: '#bf8544', DARK: '#8f5a2c' };
+  D.palette('t sand', SAND);
+  const DUNE = [
+    [[-150, 0], [-110, 12, 1], [-60, 30, 1], [-10, 48, 1], [26, 56], [54, 40, 1], [96, 16, 1], [140, 0], [70, -20, 1], [-30, -26, 1], [-110, -16, 1]],
+    [[-250, 0], [-180, 20, 1], [-104, 62, 1], [-30, 124, 1], [34, 158], [66, 112, 1], [130, 44, 1], [218, 0], [104, -36, 1], [-40, -44, 1], [-180, -26, 1]],
+    [[-262, 0], [-190, 14, 1], [-110, 44, 1], [-20, 92, 1], [70, 134], [96, 92, 1], [150, 36, 1], [226, 0], [104, -34, 1], [-40, -42, 1], [-186, -24, 1]],
+    [[-270, 0], [-200, 4, 1], [-120, 14, 1], [-20, 26, 1], [90, 36], [120, 24, 1], [170, 8, 1], [226, 0], [104, -24, 1], [-40, -30, 1], [-190, -16, 1]]];
+  /* its shadow side, with the crest running down in a slow S */
+  const LEE = [
+    [[26, 56], [54, 40, 1], [96, 16, 1], [140, 0], [70, -20, 1], [20, -25, 1], [34, 2, 1], [8, 22, 1], [30, 40, 1]],
+    [[34, 158], [66, 112, 1], [130, 44, 1], [218, 0], [104, -36, 1], [24, -43, 1], [62, 6, 1], [8, 62, 1], [44, 112, 1]],
+    [[70, 134], [96, 92, 1], [150, 36, 1], [226, 0], [104, -34, 1], [34, -41, 1], [80, 4, 1], [34, 50, 1], [78, 92, 1]],
+    [[90, 36], [120, 24, 1], [170, 8, 1], [226, 0], [104, -24, 1], [50, -28, 1], [96, 0, 1], [70, 14, 1], [100, 24, 1]]];
+
+  /* the flag of sand the wind pulls off the crest */
+  const FLAG = shape([[0, 0], [40, 26, 1], [92, 30, 1], [130, 20, 1], [172, 38, 1], [226, 40, 1], [290, 62], [246, 26, 1], [204, 14], [236, 6], [170, 4, 1], [120, -8, 1], [76, -2, 1], [36, -10, 1]]);
+
+  /* ---------- lava: a blister swells out of the crust, bursts into three torn arms, and sags back down ---------- */
+  const LAVA = { DARK: '#4a1c1a', DEEP: '#ea4a12', LIT: '#ff9c22', CORE: '#ffe88c' };
+  D.palette('t lava', LAVA);
+  const ROPES = [[-78, 0], [-74, 50, 1], [-98, 104, 1], [-156, 128, 1], [-248, 84], [-206, 142, 1], [-238, 196], [-158, 188, 1], [-92, 146, 1], [-48, 120, 1], [-40, 190, 1], [-98, 252], [-46, 256, 1], [-34, 356], [8, 274, 1], [62, 290], [30, 204, 1], [26, 112, 1], [68, 92, 1], [118, 128, 1], [152, 196], [158, 136, 1], [222, 104], [150, 84, 1], [90, 48, 1], [80, 0]], ROUNDS = ROPES.length - 1;
+  const round = (w, h, lop) => ROPES.map((p, i) => { const a = Math.PI * (1 - i / ROUNDS); return [Math.cos(a) * w, i % ROUNDS ? Math.sin(a) * h * (1 + lop * Math.cos(a)) : 0, 1]; });
+  const LAVAS = [round(64, 10, 0), round(100, 62, .1), round(122, 152, -.16), ROPES, ROPES.map(([x, y, c]) => [x * 1.16, y * (y > 200 ? 1.06 : .8), c]), ROPES.map(([x, y, c]) => [x * 1.24, y * .3, c])];
+  const GLOB = shape([[2, 38], [-10, 8], [-19, -9, 1], [-8, -25], [12, -21, 1], [16, -3]]), POOL = shape([[166, 14], [112, 60, 1], [96, 104], [30, 92, 1], [-40, 136], [-92, 84, 1], [-182, 44], [-134, -30, 1], [-128, -84], [-56, -84, 1], [-14, -132], [58, -96, 1], [128, -82], [118, -30, 1]]);
+  const PLATES = Array.from({ length: 8 }, (_, i) => { const g = dice(i + 3), a0 = i / 8 * TAU + .07, a1 = a0 + TAU / 8 - g(.12, .26), m = (a0 + a1) / 2, r0 = g(48, 66), r1 = g(104, 138), P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r]; return { m, S: shape([P(a0, r0), P(a0 + .04, r1 * .9), P(m, r1), P(a1, r1 * g(.8, .95)), P(a1 - .06, r0 * 1.1)]) }; });
+  const CRUST = [shape([[-40, -8], [-34, 26], [4, 34], [22, 10], [0, -16]]), shape([[-22, -14], [-28, 8], [2, 22], [30, 8], [22, -16]]), shape([[-26, -20], [-22, 14], [16, 18], [30, -8], [6, -24]])];
 
   return [{
     key: 'fire',
@@ -201,6 +263,112 @@ Themes.add('elements', D => {
         /* and once more over the body, small */
         if (t > .1 && t < .7 && n % 3 !== 2) { const y = g(30, 150), s = g(-1, 1) > 0 ? 1 : -1; run(D.K.top, 5, [q.x, q.y - 4, 0], CARD, [[-34 * s, y, 1], [-10 * s, y + 22, 4], [-16 * s, y + 4, 1.4], [14 * s, y - 14, 5], [36 * s, y + 6, .8]], VOLT.CORE); }
       }, { color: 't electricity', wait: .13 });
+    }
+  }, {
+    key: 'wind',
+    name: 'Wind',
+    say: 'One gust: a fat tongue of air grows a thin neck and a heavy head, tears, and leaves a hook behind.',
+    style: 2,
+    lasts: 1,
+    pic: .24,
+    play(S) {
+      S.move('q', .08);
+      S.at(.18, () => S.shove(110, .3));
+      S.play({ ...S.me, z: 80 }, .95, (q, t) => {
+        const n = D.held(t, 24), T1 = n / 24, TM = [0, .08, .2, .34], w = q.far / 330, C = spot(q.C, q.b, 34, 0), at = { sx: w }, thin = p => [p[0] - 6, p[1] * .8 + 9];
+        if (T1 < .34) {
+          const P = shape(boil(through(GUST, TM, T1), q.seed + n, 2));
+          eat(WIND.DEEP, C, q.b, P, q.seed, 0, at);
+          eat(WIND.LIT, C, q.b, P, q.seed, 0, { ...at, bend: thin });
+          if (T1 > .1) eat(WIND.CORE, C, q.b, P, q.seed, 0, { ...at, bend: p => [p[0] * .5 + 214, p[1] * .4 + 26], s: 1 });
+        } else {
+          /* torn in two: the hook flies on, the rest curls up where it is */
+          const f = T1 - .34, H = shape(boil(morph(HOOK[0], HOOK[1], out(f / .3)), q.seed + n, 2)), R = shape(boil(morph(CURL[0], CURL[1], out(f / .3)), q.seed + n, 2));
+          eat(WIND.DEEP, C, q.b, R, q.seed + 1, leave(f, 0, .3), at);
+          eat(WIND.LIT, C, q.b, R, q.seed + 1, .1 + leave(f, 0, .24), { ...at, y: 5 });
+          eat(WIND.DEEP, C, q.b, H, q.seed + 2, leave(f, .08, .5), at);
+          eat(WIND.CORE, C, q.b, H, q.seed + 2, .1 + leave(f, .06, .42), { ...at, bend: p => [p[0] * .86 + 56, p[1] * .8 + 6] });
+        }
+        /* scraps torn off its back, and the air that was pulled along beside it */
+        const g = dice(q.seed + 3);
+        for (let i = 0; i < 8; i++) { const from = g(.03, .34), a = t - from, k = a / g(.22, .4), x = g(20, 260) + 260 * out(a / .5), y = g(-1, 1) > 0 ? g(50, 90) : g(-70, -46); if (a > 0 && k < 1) D.K.top.fill(2, C, q.b, SCRAP[i % 3], i % 2 ? WIND.LIT : WIND.CORE, 1, { x: x * w, y: y + 14 * Math.sin(a * 9 + i), a: -.5 + g(-.3, .3), sx: (1 - k) * g(1, 1.9), sy: (1 - k) * .8 }); }
+      }, { color: 't wind', wait: .06, under: true });
+    }
+  }, {
+    key: 'earth',
+    name: 'Earth and stone',
+    say: 'Cut columns of stone run down the street as a wave, stand up high round somebody, and sink back.',
+    style: 2,
+    lasts: 1.6,
+    pic: .6,
+    play(S) {
+      S.move('e', .1);
+      S.play({ ...S.me, area: 150 }, 1.6, (q, t) => {
+        const g = dice(q.seed), list = [], add = (x, y, h, s, at, down, i) => { const k = pop(at, .035) * (1 - leave(down, 0, .2)); if (at > 0) list.push({ x, y, h: h * k, all: h, s, at, down, i }); };
+        /* the wave on the way there: each comes up as the one before goes down */
+        for (let i = 0; i < 4; i++) { const d = 74 + i * (q.far - 190) / 3, side = (i % 2 ? 1 : -1) * 20, at = t - i * .05; add(q.x + q.dx * d - q.dy * side, q.y + q.dy * d + q.dx * side, 44 + i * 26, .56 + i * .1, at, at - .24, i); }
+        RING.forEach(([x, y, h, s, late], i) => add(q.x + q.dx * q.far + x * (q.dx < -.05 ? -1 : 1), q.y + q.dy * q.far + y, h, s, t - .22 - late, t - .98 - i * .035, i + 4));
+        list.sort((A, B) => B.y - A.y);
+        for (const { x, y, s, down } of list) D.K.low.fill(1, [x, y, 4], GROUND, CUTS[1].top, EARTH.DARK, .8 * (1 - clamp((down - .2) / .3, 0, 1)), { s: s * 1.24 });
+        for (const { x, y, h, all, s, i } of list) if (h > 1) column(2, x, y, i, s, h, all);
+        /* what breaks off as they come up, and once more as they go */
+        for (let i = 0; i < 30; i++) { const S0 = list.find(e => e.i === i % 12), a = !S0 ? -1 : i < 22 ? S0.at : S0.down, v = g(-170, 170), up = g(180, 460), sz = g(.35, .95), y0 = g(-60, 30), spin = g(-6, 6), z = 14 + up * a - 900 * a * a; if (a <= 0 || z < 3) continue; const at = [S0.x + v * (.15 + a), S0.y + y0, z], w = { a: spin * a, s: sz }; D.K.top.fill(4, at, CARD, ROCK[i % 2], i % 3 ? EARTH.DEEP : EARTH.DARK, 1, w); D.K.top.fill(5, at, CARD, ROCKLIT[i % 2], EARTH.CORE, 1, w); }
+      }, { color: 't earth', under: true, wait: .08 });
+    }
+  }, {
+    key: 'sand',
+    name: 'Sand',
+    say: 'A dune with a sharp crest rolls over somebody, stands, and the wind carries it off.',
+    style: 2,
+    lasts: 1.9,
+    pic: .62,
+    play(S) {
+      S.play({ ...S.me, area: 200 }, 1.9, (q, t) => {
+        const f = flip(q), n = D.held(t, 24), T1 = n / 24, TM = [0, .42, .95, 1.55], k = out(T1 / .5, 2.4), d = mix(70, q.far, k), C = [q.x + q.dx * d, q.y + q.dy * d - 26, 4], die = leave(t, 1.2, 1.85), g = dice(q.seed), w = { sx: f, sy: 1 };
+        /* the wake it leaves on the street */
+        for (let i = 0; i < 5; i++) { const r = mix(60, d - 90, (i + .5) / 5), v = 1 - clamp((t - .5 - i * .06) / .5, 0, 1); if (r < d - 60 && v > 0) D.K.low.strip(1, [q.x + q.dx * r, q.y + q.dy * r, 4], q.f, [-2, -1, 0, 1, 2].map(j => [-j * j * 7, j * g(22, 30), (2.2 - Math.abs(j)) * 4.4 * v, (2.2 - Math.abs(j)) * 3 * v]), i % 2 ? SAND.LIT : SAND.DEEP); }
+        const dune = (at, seed, W, back) => { eat(back ? SAND.DEEP : SAND.LIT, at, STAND, shape(through(DUNE, TM, T1)), seed, die, W); eat(back ? SAND.DARK : SAND.DEEP, at, STAND, shape(through(LEE, TM, T1)), seed, die, W); };
+        under(() => dune([C[0] - f * 70, C[1] + 64, 4], q.seed + 1, { sx: f * .8, sy: .86 * pop(t - .06, .08) }, true));
+        dune(C, q.seed, { ...w, sy: pop(t, .07) }, false);
+        /* a few ripples on the lit side */
+        const rise = pop(t, .07) * mix(1, .3, clamp((t - .5) / 1, 0, 1)) * (1 - die);
+        if (rise > .1) for (const [i, [x, y, l]] of [[-160, 0, 70], [-96, 30, 60], [-100, -20, 96], [-30, 62, 44], [-26, 10, 62]].entries()) D.K.top.strip(3, C, STAND, Array.from({ length: 11 }, (_, j) => { const u = j / 10, v = 4 * Math.sin(Math.PI * u) ** .8 * rise; return [f * (x + (u - .5) * l), (y + (u - .5) * l * .34 + 5 * Math.sin(u * 6 + i)) * rise, v, v * .5]; }), i % 2 ? SAND.CORE : SAND.DEEP);
+        /* what the wind takes off the crest: broad flags of sand, longer the more of the dune is gone */
+        const crest = through([[[26, 56]], [[34, 158]], [[70, 134]], [[90, 36]]], TM, T1)[0], blow = clamp(t / .3, 0, 1) * (1 - clamp((t - 1.45) / .4, 0, 1));
+        for (const [i, c] of [SAND.LIT, SAND.CORE].entries()) { const L = blow * (i ? .62 : 1) * mix(.75, 1.35, clamp((t - .7) / .7, 0, 1)), wave = x => 13 * Math.sin(x * .024 - t * 12 + i) * clamp(x / 110, 0, 1); if (blow > .02) eat(c, C, CARD, FLAG, q.seed + 5 + i, .2 + .5 * (1 - blow), { x: f * (crest[0] - 22), y: crest[1] - 6 - i * 8, sx: f * L, sy: .5 + .5 * blow, bend: p => [p[0], p[1] + wave(p[0])] }); }
+        for (let i = 0; i < 16; i++) { const a = (t * g(1, 1.7) + g(0, 1)) % 1, s = 5.5 * (1 - a) * blow * g(.6, 1.2); if (s > .5) D.K.top.fill(3, C, CARD, SPLIT, i % 3 ? SAND.CORE : SAND.DEEP, 1, { x: f * (crest[0] + a * 260 * g(.7, 1.1)), y: crest[1] + g(-40, 24) + 50 * a - 60 * a * a, a: g(0, 6), s: s / 12 }); }
+      }, { color: 't sand' });
+    }
+  }, {
+    key: 'lava',
+    name: 'Lava',
+    say: 'A blister swells out of the glowing crust, bursts into three torn arms of lava, and sags back down.',
+    style: 2,
+    lasts: 1.8,
+    pic: .56,
+    play(S) {
+      S.play({ ...S.foe, area: 170 }, 1.8, (q, t) => {
+        const f = flip(q), g = dice(q.seed), n = D.held(t, 18), T1 = n / 18, TM = [0, .2, .4, .5, .78, 1.05], C = [q.x, q.y, 4], burst = t - .42, cool = leave(t, 1.1, 1.75), w = { sx: f }, B = D.K.low;
+        glow(LAVA.DEEP, [q.x, q.y, 70], 300, .55 * clamp(t / .3, 0, 1) * (1 - clamp((t - .9) / .7, 0, 1)));
+        /* the crust: plates of it drift apart on what glows below, and close again as it cools */
+        const open = out(t / .3) * (1 - cool);
+        B.fill(1, C, GROUND, POOL, LAVA.DEEP, 1 - clamp((t - 1.5) / .3, 0, 1), { s: 1.12 * out(t / .16) });
+        B.fill(2, C, GROUND, POOL, LAVA.LIT, open * .99, { s: .74 * out(t / .2), a: .5 });
+        for (const { m, S: P } of PLATES) B.fill(3, C, GROUND, P, LAVA.DARK, 1 - clamp((t - 1.5) / .3, 0, 1), { x: Math.cos(m) * (16 * open - 6), y: Math.sin(m) * (16 * open - 6), a: .1 * open * Math.sin(m * 5), s: out(t / .16) * (1.04 - .1 * open) });
+        const P = boil(through(LAVAS, TM, T1), q.seed + n, burst > 0 ? 4 : 2), sag = leave(t, .82, 1.25), S0 = shape(P);
+        if (t > .05) {
+          eat(LAVA.DEEP, C, STAND, S0, q.seed, sag, w);
+          eat(LAVA.LIT, C, STAND, S0, q.seed, .14 + sag, { sx: f, bend: p => [p[0] * .8 + 15, p[1] * .84 - 2] });
+          eat(LAVA.CORE, C, STAND, shape(boil(LAVAS[1], q.seed + n, 3)), q.seed + 1, leave(t, .6, 1.1), { x: 6 * f, sx: f * .6, sy: 1.3 * pop(t - .1, .08) });
+        }
+        /* plates that were lying on the blister ride up with it and are thrown off */
+        for (const [i, [x, h]] of [[-46, .72], [30, .86], [62, .4]].entries()) { const y = h * (burst < 0 ? through([[[0, 6]], [[0, 60]], [[0, 150]]], TM, t)[0][1] : 150), v = [-190, 60, 210][i]; const [d, z] = burst > 0 ? thrown(burst, v, 330 + 80 * i, 900, y) : [0, y]; if (z > 0 && t > .06) D.K.top.fill(3, [q.x + f * (x * clamp(t / .4, .5, 1) + d), q.y, 0], CARD, CRUST[i], LAVA.DARK, 1, { y: z, a: burst > 0 ? burst * [6, -4, -7][i] : [.5, -.1, -.6][i], s: 1.05 }); }
+        /* what lets go of the heads: heavy globs, each lands as a flat glowing patch */
+        if (burst > .06) for (let i = 0; i < 9; i++) { const a = burst - g(.04, .2), v = g(120, 320) * (i % 2 ? 1 : -1), up = g(120, 380), y0 = g(-50, 60), sz = g(.5, 1.15), T0 = (up + Math.sqrt(up * up + 4 * 900 * 170)) / 1800, [d, z] = thrown(a, v, up, 900, 170); if (a <= 0) continue;
+          if (a < T0) { const lean = Math.atan2(up - 1800 * a, v) - Math.PI / 2; D.K.top.fill(4, [q.x + d, q.y + y0 * a, Math.max(6, z)], CARD, GLOB, i % 3 ? LAVA.DEEP : LAVA.LIT, 1, { a: lean, s: sz }); }
+          else { const k = clamp((a - T0) / .5, 0, 1); if (k < 1) { const at = [q.x + v * T0, q.y + y0 * T0, 4]; B.fill(4, at, GROUND, POOL, i % 2 ? LAVA.DEEP : LAVA.LIT, 1, { s: .24 * sz * (1 - k), a: i }); B.fill(5, at, GROUND, CRUST[i % 3], LAVA.DARK, 1, { x: 12, y: 6, s: .7 * sz * out(k * 3) * (1 - k ** 3), a: i }); } } }
+        D.light(q.x, q.y, 80, 330, .7 * clamp(t / .3, 0, 1) * (1 - cool));
+      }, { color: 't lava', under: true });
     }
   }, {
     key: 'crystal',
