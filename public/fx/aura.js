@@ -10,8 +10,8 @@
   const THREE = R.three;
   fx('Clobber: combo aura', [
     ['ca.on', 'Aura (0 is off)', 1, 0, 1, 1, ''],
-    ['ca.low', 'Fire: how solid with 1 stack', .08, 0, 1, .01, ' x'],
-    ['ca.most', 'Fire: how solid when full', .36, 0, 1, .01, ' x'],
+    ['ca.low', 'Fire: how bright with 1 stack', .2, 0, 1, .01, ' x'],
+    ['ca.most', 'Fire: how bright when full', .85, 0, 1, .01, ' x'],
     ['ca.high', 'Fire: height', 150, 60, 500, 5, ' units'],
     ['ca.wide', 'Fire: width', 94, 30, 200, 1, ' units'],
     ['ca.speed', 'Fire: how fast it rises', 1, 0, 3, .05, ' x'],
@@ -105,20 +105,16 @@ void main() {
       vec2 a = vec2((float(i) / 6.0 - 0.5) * 1.4 * W + (r1 - 0.5) * 18.0, -34.0 + 20.0 * pow(abs(float(i) / 3.0 - 1.0), 2.0) + 30.0 * h); float L = H * (0.13 + 0.13 * r1) * f;
       d = min(d, lick(p, a, a + vec2(a.x * 0.08, L), W * 0.11 * f, (r1 - 0.5) * L * 0.5));
     }
-    float in1 = smoothstep(0.8, -0.8, d), edge = smoothstep(-uRim * 0.6, 0.0, d);
-    alpha = in1 * mix(0.3, 0.7, edge); light = mix(uMid, uHot, edge) * alpha;
+    float core = smoothstep(2.0, -7.0, d); /* soft, with no outline of their own */
+    light = mix(uDeep, uMid, core) * (core * 0.45 + exp(-max(d, 0.0) / 6.0) * 0.12); alpha = core * 0.15;
   } else {
     float d = flame(p, W, H, T, 0.9), deepIn = max(-d, 0.0), in1 = smoothstep(0.9, -0.9, d);
-    /* light that streams up inside, in hard strokes */
-    float run = noise(vec2(p.x / 13.0, p.y / 75.0 - T * 3.4), vMove.x) * 0.65 + noise(vec2(p.x / 6.0, p.y / 48.0 - T * 5.0), vMove.x + 4.0) * 0.35, stroke = smoothstep(0.52, 0.6, run);
-    float rim = uRim * (0.55 + 0.9 * run), edge = 1.0 - smoothstep(rim - 1.2, rim + 1.2, deepIn), band = 1.0 - smoothstep(rim * 1.6, rim * 5.0, deepIn);
-    vec3 c = mix(mix(uDeep, uMid, clamp(0.35 + band * 0.7 + stroke * 0.5, 0.0, 1.0)), uHot, edge);
-    float a = mix(0.4 + 0.4 * band + 0.2 * stroke, 1.0, edge) * in1;
-    /* a second, darker flame round the first */
-    float jag = 8.0 + 9.0 * noise(vec2(p.x / 20.0, p.y / 34.0 - T * 4.0), vMove.x + 9.0), shell = smoothstep(0.9, -0.9, d - jag) * smoothstep(-40.0, 20.0, p.y);
-    c = mix(uDeep, c, in1); a = max(a, shell * 0.75);
-    float halo = exp(-max(d - jag, 0.0) / 11.0) * 0.4 * (1.0 - a);
-    light = c * a + mix(uMid, uDeep, 0.35) * halo; alpha = a + halo * 0.25;
+    /* it is light, not paint: brightest on the white outline, falling off softly inward to his body and outward through the orange */
+    float run = noise(vec2(p.x / 13.0, p.y / 75.0 - T * 3.4), vMove.x) * 0.65 + noise(vec2(p.x / 6.0, p.y / 48.0 - T * 5.0), vMove.x + 4.0) * 0.35;
+    float rim = uRim * (0.55 + 0.9 * run), edge = (1.0 - smoothstep(rim - 1.2, rim + 1.2, deepIn)) * in1, away = max(max(deepIn - rim, d), 0.0);
+    float near = exp(-away / mix(9.0, 13.0 + 12.0 * run, in1)), far = exp(-away / mix(19.0, 40.0, in1));
+    light = uHot * edge + (mix(uMid, uHot, near * 0.45) * near * 0.85 + uDeep * far * 0.42) * (1.0 - edge); /* added to what is behind it, only a little of that is covered */
+    alpha = mix(near * 0.4 + far * 0.12, 0.75, edge);
   }
   power *= 0.35 + 0.65 * smoothstep(-45.0, 30.0, p.y); /* fainter on the street under him */
   light *= power; alpha *= power;

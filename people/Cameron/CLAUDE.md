@@ -149,6 +149,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Goro's Q lunge has a new sound, Cameron's pick from the sound board: a snarling pounce. Only his R still has the old sounds
+- 2026-12-23: The fire of Clobber's passive glows like light now: brightest right on its white outline, fading softly toward his body and outward, and brighter overall. Size, stacks, speed lines and hair are the same
 - 2026-12-23: The water of Snorkel's Q mark has the colors of her Q: blue at the head, white toward the tail. In its last second the whole stream blinks white
 - 2026-12-23: Goro's basic attack has new sounds, Cameron's picks from the sound board: his claws swipe when he starts, and flesh rips open with blood when it lands. His Q lunge and R are still the old ones
 - 2026-12-23: Clobber's passive is much subtler: a small see through fire always wraps his body and gets more solid with each combo stack, with a soft glow on him and a tiny bump per stack. Only a full combo has blurred speed lines racing up and white hair. The blue stage, the burst, the lightning and the pebbles are gone. Settings in Effects under Clobber: combo aura (white hair can be switched off there)
