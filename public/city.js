@@ -115,6 +115,10 @@ function half(poly, nx, ny, c) {
   const k = new C.Clipper(), out = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPath(up(poly), C.PolyType.ptSubject, true); k.AddPath(up(big), C.PolyType.ptClip, true); k.Execute(C.ClipType.ctIntersection, out, nz, nz);
   return out.map(p => ccw(p.map(v => [v.X / CK, v.Y / CK]))).filter(p => p.length > 2 && area(p) > 400); }
 
+const bareOf = (M, gy) => M.bare || (M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; })) : null);
+/* only what build() reads of a map and nothing that runs, so it can be sent to the worker in works.js. The city made from it is the same */
+const plain = (M, flat) => ({ ...Object.fromEntries(['ground', 'bases', 'walls', 'brush', 'river', 'clear', 'paths', 'box', 'bld', 'off'].map(k => [k, M[k]])), camps: M.camps.map(({ type, x, y, r }) => ({ type, x, y, r })), towers: M.towers.map(({ kind, team, x, y }) => ({ kind, team, x, y })), gen: { raw: { rail: M.gen && M.gen.raw && M.gen.raw.rail } }, bare: bareOf(M, flat ? 1 : -1) });
+
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { rng, tri }) {
   const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = (a, q = r()) => a[Math.floor(q * a.length) % a.length], rand = (a, b, q = r()) => a + (b - a) * q;
@@ -316,7 +320,7 @@ function build(M, opts, { rng, tri }) {
     const F = fit(q); if (F) { const fr = [L.u[1], -L.u[0]], alongU = Math.abs(F.u[0] * fr[0] + F.u[1] * fr[1]) > .7, dep = alongU ? F.A : F.B, wid = alongU ? F.B : F.A; auto.push({ key, k: roofy ? 'house' : S.i === 2 ? 'store' : 'cafe', x: Math.round(F.x * 10) / 10, y: Math.round(F.y * gy * 10) / 10, w: Math.round(wid), l: Math.round(dep), h: Math.round(h), a: Math.round(Math.atan2(fr[1], fr[0]) * gy * 180 / Math.PI) }); }
     return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
-  const bare = M.gen && M.gen.walls && M.gen.T ? blocksOf(M.gen.walls.map(q => q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; }))) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
+  const from = bareOf(M, gy), bare = from ? blocksOf(from) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
   let count = 0; for (const w of bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
     if (lw) for (const q of clip('not', grow(w.paths, lw, true), w.paths)) fill(G.solid, q, 4.8, ink); // the outline round the block, on the street
     for (const L of out) count += lot({ ...L, clump, blk: w });
@@ -417,5 +421,5 @@ function build(M, opts, { rng, tri }) {
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
   return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
 }
-root.City = { build, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
+root.City = { build, plain, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
 })(typeof window !== 'undefined' ? window : globalThis);

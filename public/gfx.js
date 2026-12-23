@@ -20,12 +20,8 @@ const hex = h => {
 
 const TEAM = [['#3f6fe0', '#284a9e'], ['#d9483c', '#932e26']]; // blue side, red side: "team" and "team2" in a recipe
 
-const rng = seed => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+const { Pieces } = window; // pieces.js: the arrays behind mesh() and smog()
+const { rng } = Pieces;
 
 const wob = (p, a) => {
   if (!a) return p;
@@ -980,73 +976,14 @@ function create(cv) {
   };
   /* plain triangles with their own texture: subs = [{ v: Geo().v, tex, glow, add, cut, mul, fade }], fade: see through, how much shows (0 to 1), for a picture with its own see through parts like smoke.
      glow: a light, the mood does not darken it. add: a pool of light on the ground. mul: a picture multiplied onto what is behind it, like a crack in the street. cut: gets see through in front of the player */
-  /* cut = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all */
-  const pieces = (v, size) => {
-    const T = STRIDE * 3;
-    const n = v.length / T;
-    const of = new Uint16Array(n); // which piece each triangle belongs to
-    const many = [];
-    if (size) {
-      const by = new Map();
-      for (let t = 0, i = 0; t < n; t++, i += T) {
-        const k =
-          Math.floor((v[i] + v[i + STRIDE] + v[i + 2 * STRIDE]) / 3 / size) * 1e6 +
-          Math.floor((v[i + 1] + v[i + 1 + STRIDE] + v[i + 1 + 2 * STRIDE]) / 3 / size);
-        let p = by.get(k);
-        if (p === undefined) {
-          by.set(k, (p = many.length));
-          many.push(0);
-        }
-        many[p]++;
-        of[t] = p;
-      }
-    } else many.push(n);
-
-    /* straight into the arrays the graphics card gets. Every triangle is flat, so its three corners share a normal.
-       Neighbours mostly have the same colour, so it is only worked out when it changes */
-    const out = many.map(m => ({ at: 0, P: new Float32Array(m * 9), U: new Float32Array(m * 6), C: new Float32Array(m * 9), N: new Float32Array(m * 9) }));
-    let r = -1;
-    let g = -1;
-    let b = -1;
-    let l = null;
-    for (let t = 0, i = 0; t < n; t++) {
-      const q = out[of[t]];
-      const { P, U, C, N } = q;
-      const o = q.at * 9;
-      let u = q.at++ * 6;
-      for (let e = o; e < o + 9; e += 3, i += STRIDE) {
-        P[e] = v[i];
-        P[e + 1] = v[i + 1];
-        P[e + 2] = v[i + 2];
-        U[u++] = v[i + 3];
-        U[u++] = v[i + 4];
-        if (v[i + 5] !== r || v[i + 6] !== g || v[i + 7] !== b) l = lin([(r = v[i + 5]), (g = v[i + 6]), (b = v[i + 7])]);
-        C[e] = l[0];
-        C[e + 1] = l[1];
-        C[e + 2] = l[2];
-      }
-      const x1 = P[o + 6] - P[o + 3];
-      const y1 = P[o + 7] - P[o + 4];
-      const z1 = P[o + 8] - P[o + 5];
-      const x2 = P[o] - P[o + 3];
-      const y2 = P[o + 1] - P[o + 4];
-      const z2 = P[o + 2] - P[o + 5];
-      N[o] = y1 * z2 - z1 * y2;
-      N[o + 1] = z1 * x2 - x1 * z2;
-      N[o + 2] = x1 * y2 - y1 * x2;
-      const s = 1 / (Math.sqrt(N[o] * N[o] + N[o + 1] * N[o + 1] + N[o + 2] * N[o + 2]) || 1);
-      N[o + 3] = N[o + 6] = N[o] *= s;
-      N[o + 4] = N[o + 7] = N[o + 1] *= s;
-      N[o + 5] = N[o + 8] = N[o + 2] *= s;
-    }
-    return out;
-  };
-
+  /* size = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all. A sub can also come
+     with its arrays ready, from Pieces.cut(): { cuts } instead of { v } */
   function mesh(subs, size = 0) {
     const root = new THREE.Group();
     let tris = 0;
     for (const s0 of subs) {
-      if (!s0.v.length) continue;
+      const cuts = s0.cuts || Pieces.cut(s0.v, size);
+      if (!cuts[0]?.P.length) continue;
       const mm = s0.mul
         ? mulMat(s0.tex)
         : matOf(
@@ -1057,7 +994,7 @@ function create(cv) {
             s0.fade ?? null
           );
       mm.userData.glow = !!s0.glow;
-      for (const { P, U, C, N } of pieces(s0.v, size)) {
+      for (const { P, U, C, N } of cuts) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(P, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
@@ -1104,71 +1041,21 @@ function create(cv) {
   };
   /* solid puffs over the soft cloud: low poly balls with two step shading, see-through as one shape (a depth pass first, so where puffs overlap it does not get darker).
      kind 'vent' reads SMOG.puffV, anything else SMOG.puffB; 0 hides them */
-  function puffs(list, high, kind) {
-    const P = [];
-    const N = [];
-    const C = [];
-    const near = (p, x, y) => {
-      let d = 1e9,
-        c = false;
-      for (let i = 0, k = p.length - 1; i < p.length; k = i++) {
-        const a = p[i];
-        const b = p[k];
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-        d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
-        if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-      }
-      return c ? d : -d;
-    };
-
-    const ball = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
-    ball.computeVertexNormals();
-    const bp = ball.attributes.position.array;
-    const bn = ball.attributes.normal.array;
-
-    const hash = (x, y) => {
-      const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
-
-    const blob = (x, y, z, rx, rz, ph) => {
-      for (let i = 0; i < bp.length; i += 3) {
-        P.push(x + bp[i] * rx, y + bp[i + 1] * rx, z + bp[i + 2] * rz);
-        N.push(bn[i] / rx, bn[i + 1] / rx, bn[i + 2] / rz);
-        C.push(x, y, z, ph);
-      }
-    };
-
-    for (const p of list) {
-      const xs = p.map(v => v[0]);
-      const ys = p.map(v => v[1]);
-      const S = 95;
-      for (let y = Math.min(...ys) + S / 2; y < Math.max(...ys); y += S * .87) {
-        for (let x = Math.min(...xs) + S / 2 + (Math.round(y / S) & 1 ? S / 2 : 0); x < Math.max(...xs); x += S) {
-          const jx = x + (hash(x, y) - .5) * S * .5;
-          const jy = y + (hash(y, x) - .5) * S * .5;
-          const d = near(p, jx, jy);
-          if (d < 8) continue;
-          const k = Math.min(1, d / 200);
-          const r = (60 + 62 * k) * (.85 + hash(jx, jy) * .3);
-          const h = (r * (.9 + .45 * k) * high) / 130;
-          const ph = hash(jy, jx) * 6.283;
-          blob(jx, jy, h * .55, r, h, ph);
-          if (d > 150 && hash(jx + 1, jy) < .55) {
-            blob(jx + (hash(jx, 3) - .5) * 40, jy + (hash(3, jy) - .5) * 40, h * 1.25, r * .62, h * .6, ph + 1.7);
-          }
-        }
-      }
-    }
+  let round = null; // the ball every puff is made of
+  const ball = () => {
+    if (round) return round;
+    const b = new THREE.IcosahedronGeometry(1, 1);
+    b.computeVertexNormals();
+    return (round = { P: b.attributes.position.array, N: b.attributes.normal.array });
+  };
+  function puffs({ P, N, C }, kind) {
     if (!P.length) return [];
 
     const geo = () => {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      g.setAttribute('cen', new THREE.Float32BufferAttribute(C, 4));
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      g.setAttribute('cen', new THREE.BufferAttribute(C, 4));
       return g;
     };
 
@@ -1213,102 +1100,14 @@ function create(cv) {
       return o;
     });
   }
-  function smog(list, high = 130, kind = 'brush') {
-    const P = [];
-    const N = [];
-    const A = [];
-    const ID = [];
-    const near = (p, x, y) => {
-      let d = 1e9,
-        c = false;
-      for (let i = 0, k = p.length - 1; i < p.length; k = i++) {
-        const a = p[i];
-        const b = p[k];
-        const dx = b[0] - a[0];
-        const dy = b[1] - a[1];
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-        d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
-        if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-      }
-      return c ? d : -d;
-    };
-
-    const hash = (x, y) => {
-      const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
-
-    list.forEach((p, pi) => {
-      const xs = p.map(v => v[0]);
-      const ys = p.map(v => v[1]);
-      const x0 = Math.min(...xs) - 30;
-      const y0 = Math.min(...ys) - 30;
-      const x1 = Math.max(...xs) + 30;
-      const y1 = Math.max(...ys) + 30;
-      const S = 100;
-      const blobs = [];
-      for (let y = y0 + S / 2; y < y1; y += S * .87) {
-        for (let x = x0 + S / 2 + (Math.round((y - y0) / S) & 1 ? S / 2 : 0); x < x1; x += S) {
-          const jx = x + (hash(x, y) - .5) * S * .6;
-          const jy = y + (hash(y, x) - .5) * S * .6;
-          const d = near(p, jx, jy);
-          if (d < 10) continue;
-          const k = Math.min(1, d / 220);
-          const r = (75 + 70 * k) * (.8 + hash(jx, jy) * .4);
-          blobs.push([jx, jy, r, ((r * (.62 + .4 * k) * high) / 130) * (.8 + hash(jy, jx) * .4)]);
-        }
-      }
-      if (!blobs.length) return;
-      const G = 30;
-      const nx = Math.ceil((x1 - x0) / G) + 1;
-      const ny = Math.ceil((y1 - y0) / G) + 1;
-      const H = new Float32Array(nx * ny);
-      for (let j = 0; j < ny; j++) {
-        for (let i = 0; i < nx; i++) {
-          const x = x0 + i * G;
-          const y = y0 + j * G;
-          const d = near(p, x, y);
-          if (d < -20) continue;
-          let sum = 0;
-
-          /* soft maximum: puffs that meet melt together */
-          for (const [bx, by, r, h] of blobs) {
-            const q = 1 - ((x - bx) ** 2 + (y - by) ** 2) / (r * r);
-            if (q > 0) sum += Math.exp((Math.sqrt(q) * h) / 28);
-          }
-          H[j * nx + i] = sum > 0 ? Math.max(0, Math.log(sum) * 28) * Math.min(1, Math.max(0, (d + 20) / 90)) : 0;
-        }
-      }
-      const at = (i, j) => H[Math.max(0, Math.min(ny - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
-
-      const vert = (i, j) => {
-        const h = at(i, j);
-        const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * G);
-        const gy = (at(i, j + 1) - at(i, j - 1)) / (2 * G);
-        P.push(x0 + i * G, y0 + j * G, 6 + h);
-        N.push(-gx, -gy, 1);
-        A.push(h);
-        ID.push(pi * 1.7);
-      };
-
-      for (let j = 0; j < ny - 1; j++) {
-        for (let i = 0; i < nx - 1; i++) {
-          if (at(i, j) + at(i + 1, j) + at(i, j + 1) + at(i + 1, j + 1) <= 1) continue;
-          vert(i, j);
-          vert(i + 1, j);
-          vert(i + 1, j + 1);
-          vert(i, j);
-          vert(i + 1, j + 1);
-          vert(i, j + 1);
-        }
-      }
-    });
-
+  /* made: { soft, puffs } when works.js made the arrays already */
+  function smog(list, high = 130, kind = 'brush', made = null) {
+    const { P, N, A, ID } = made ? made.soft : Pieces.smog(list, high);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('ht', new THREE.Float32BufferAttribute(A, 1));
-    g.setAttribute('pid', new THREE.Float32BufferAttribute(ID, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('ht', new THREE.BufferAttribute(A, 1));
+    g.setAttribute('pid', new THREE.BufferAttribute(ID, 1));
 
     const mt = new THREE.ShaderMaterial({ name: 'Smog', uniforms: SMOG, transparent: true, depthWrite: false,
       vertexShader: `uniform float time, size; attribute float ht, pid; varying vec3 vN, vP; varying float vH;
@@ -1331,7 +1130,7 @@ function create(cv) {
     MATS.set(g, mt);
     const root = new THREE.Group();
     root.add(o);
-    const pf = puffs(list, high, kind);
+    const pf = puffs(made ? made.puffs : Pieces.puffs(list, high, ball()), kind);
     for (const q of pf) root.add(q);
     const m = {
       kind: 'mesh',
@@ -2474,6 +2273,7 @@ function create(cv) {
     ratio(v) {
       if (Math.abs(v - renderer.getPixelRatio()) > .01) renderer.setPixelRatio(v);
     },
+    ball,
     triangles: p =>
       THREE.ShapeUtils.triangulateShape(
         p.map(v => new THREE.Vector2(v[0], v[1])),
