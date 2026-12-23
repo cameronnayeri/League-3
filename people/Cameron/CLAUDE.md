@@ -135,6 +135,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer's ticket throw (E) has a tiny wind up of 0.1 s, and the pause after it is 0.1 s instead of 0.2
 - 2026-12-23: Roamer stands still for 0.2 s after Q, W, R and throwing his ticket. A click in that moment is remembered and happens right after. No pause after the trip back. Stands still after, for each ability, in Numbers under Roamer
 - 2026-12-23: Roamer no longer flickers back for a moment online when he travels to his ticket (E). The page now accepts that the server may do such a jump a few steps earlier or later (`hopped` in `online.js`)
 - 2026-12-23: Each chain of Roamer's R that breaks before the big shatter makes its own small snap, each a little higher than the last
