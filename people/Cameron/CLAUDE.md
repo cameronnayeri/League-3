@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: PARTICLES.md: never uniform, always big, medium and small. Violent slashes all use the sweeping slash. Effects look caused by the champion
 - 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
 - 2026-12-23: PARTICLES.md: how water looks, uneven holes, and the parts of one ability are one family
 - 2026-12-23: Library of themes: wind, earth and stone, sand and lava. Fire has a round foot, no flat bottom
