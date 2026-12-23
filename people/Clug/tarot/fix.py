@@ -364,8 +364,17 @@ back = has & hands[f] & (nor[:, 0] * np.sign(cen[:, 0]) > .15)[f] & (tx > .54)
 def finger(d, col, soft, much=1.):
     k = (np.clip(.5 - d / soft, 0, 1) * back * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
 finger(np.abs(ty + .0700 + (fz - .87) * .06) - .0010, rgb(84, 42, 31), .003, .8 * ramp(fz, .915, .895) * (tx > .6))  # ring finger and little finger are one piece
+finger(np.full(tx.shape, -1.), rgb(132, 72, 48), 1, .75 * ramp(fz, .935, .915) * (tx < .59) * (ty < -.15))  # the thumb was dark there
 for y, z, wide, long, thumb in ((-.1680, .9010, .0070, .0085, 1), (-.1430, .8705, .0084, .0115, 0), (-.1072, .8745, .0092, .0115, 0), (-.0795, .8790, .0060, .0095, 0), (-.0600, .8880, .0066, .0090, 0)):
     finger(((np.abs((ty - y) / wide) ** 2.6 + np.abs((fz - z) / long) ** 2.6) ** (1 / 2.6) - 1) * wide, NAIL, .0022, (tx < .59) == thumb)
+
+# her left thumb has almost no dots in the picture, so its nail uses the ones of the right thumb
+uvs = me.uv_layers.active.data; tip = [i for i in range(F) if abs(nor[i][0]) > .9 and .54 < abs(cen[i][0]) < .59 and cen[i][1] < -.15 and .885 < cen[i][2] < .92]
+mine = [(me.vertices[me.loops[l].vertex_index].co, uvs[l].uv.copy()) for i in tip if cen[i][0] < 0 for l in me.polygons[i].loop_indices]
+for i in tip:
+    if cen[i][0] > 0:
+        for l in me.polygons[i].loop_indices:
+            c = me.vertices[me.loops[l].vertex_index].co; uvs[l].uv = min(mine, key=lambda m: math.dist((-c.x, c.y, c.z), m[0]))[1]
 
 # the light falls softly over the face, Rodin left hard breaks at the nose and mouth
 cn = np.array([c.vector[:] for c in me.attributes['keep'].data]); smooth = {}; fc = set(own[face]) - {-1}
