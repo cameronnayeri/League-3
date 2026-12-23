@@ -81,7 +81,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         for (const o of live) if (o !== t && dist(o, t) > 90) { const e = dist(o, t), s = 1500 * T; tug(o, (t.x - o.x) / e * s, (t.y - o.y) / e * s); }
         while (n < num && q.t >= gone + n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= gone + K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
-  snd: { wind: 'windup', swing: 'glove' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
+  snd: { wind: 'cwind', swing: 'chit' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
   look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */

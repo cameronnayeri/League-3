@@ -107,8 +107,8 @@ const Snd = (() => {
   };
   /* recorded sounds: name: [files, loudness, reverb, speed]. 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
-  const REC = {glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
- dodge:[['clobber/dodge1','clobber/dodge2'],0.6,0.12,1],grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],slam:[['clobber/slam1','clobber/slam2'],0.8,0.12,1],leap:[['clobber/warp1'],0.65,0.08,1],windup:[['clobber/windup'],0.35,0.04,1],
+  const REC = {flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],
+ grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],
  ash:[['smokey/ash'],0.3,0.05,1],ashhit:[['smokey/ashhit'],0.3,0.05,1],flick:[['smokey/flick'],0.5,0.06,1],cigpop:[['smokey/cigpop'],0.55,0.1,1],lob:[['smokey/lob'],0.45,0.06,1],splash:[['smokey/splash'],0.6,0.1,1],
  ignite:[['smokey/ignite1','smokey/ignite2','smokey/ignite3'],0.75,0.14,1],dust:[['smokey/dust1','smokey/dust2'],0.55,0.08,1],pour:[['smokey/pour1','smokey/pour2'],0.6,0.1,1],breath:[['smokey/breath'],0.85,0.16,1],catchfire:[['smokey/catchfire1','smokey/catchfire2'],0.28,0.06,1],burnloop:[['smokey/burnloop'],0.2,0,1],
  paa:[['snorkel/paa1','snorkel/paa2'],0.34,0.04,1],pq:[['snorkel/pq'],0.5,0.06,1],pq2:[['snorkel/pq'],0.5,0.06,1.12],pqhit:[['snorkel/pqhit1','snorkel/pqhit2'],0.5,0.06,1],pw:[['snorkel/pw'],0.45,0.1,1],pmope:[['snorkel/pmope'],0.42,0.08,1],pehit:[['snorkel/pehit'],0.5,0.06,1],pe:[['snorkel/pe1','snorkel/pe2'],0.55,0.08,1],pr1:[['snorkel/pr1'],0.72,0.08,1],pr2:[['snorkel/pr2'],0.76,0.08,1],pr3c:[['snorkel/pr3c'],0.5,0.05,1],pr3:[['snorkel/pr3'],0.9,0.14,1],pr3hit:[['snorkel/pr3hit'],0.78,0.1,1],
@@ -117,6 +117,26 @@ const Snd = (() => {
  pahit:[['snorkel/pahit'],0.3,0.1,1],pqpop:[['snorkel/pr3hit'],0.6,0.1,1.1],pabig:[['snorkel/pr2'],0.5,0.08,1.1],pabighit:[['snorkel/pehit'],0.5,0.08,.9],ppump:[['snorkel/ppump1','snorkel/ppump2','snorkel/ppump3'],0.22,0.04,1],
  no:[['game/no'],0.04,0,1],buy:[['game/buy1','game/buy2','game/buy3'],0.3,0.05,1],level:[['game/level'],0.34,0.2,1],recall:[['game/recall'],0.16,0.2,1],home:[['game/home1','game/home2'],0.42,0.2,1],win:[['game/win'],0.6,0.25,1],die:[['game/die'],0.6,0.25,1],fall:[['game/fall1','game/fall2','game/fall3'],0.85,0.22,1],buffember:[['game/buffember'],0.42,0.2,1],buffflow:[['game/buffflow'],0.42,0.2,1],blink:[['game/blink'],0.5,0.15,1],hurt:[['game/hurt'],0.42,0.05,1],crash:[['game/crash'],0.75,0.15,1],rush:[['game/rush'],0.38,0.17,1],wall:[['game/wall'],0.75,0.15,1],thump:[['game/thump'],0.45,0.07,1],fire:[['game/fire1','game/fire2','game/fire3'],0.5,0.1,1],tower:[['game/tower'],0.5,0.12,1],warn:[['game/warn'],0.34,0.05,1],tick:[['game/tick'],0.018,0.005,1],pew:[['game/pew1','game/pew2'],0.018,0.005,1],growl:[['game/growl1','game/growl2','game/growl3','game/growl4','game/growl5'],0.66,0.1,1],roar:[['game/roar'],0.6,0.2,1],miss:[['game/miss1','game/miss2'],0.2,0.03,1],
  lock:[['ui/lock'],0.035,0,1],toss:[['ui/toss'],0.17,0.04,0.85],coin:[['ui/coin'],0.42,0.06,0.88],loot:[['ui/loot1','ui/loot2'],0.5,0.08,0.9],dead:[['ui/dead'],0.9,0.2,1],back:[['ui/back'],0.6,0.16,1]};
+  // Clobber's, Cameron's own mixes from his sound board. Only his E dash (grab) and R punches (flurry) are single takes
+  Object.assign(REC, {
+    cwind: [['clobber/cwind1', 'clobber/cwind2', 'clobber/cwind3'], .16, .04, 1], // the swing, before the hit
+    chit: [['clobber/chit1', 'clobber/chit2', 'clobber/chit3'], .65, .06, 1],
+    cload: [['clobber/cload'], .56, .05, 1], // Q pressed, the jab is ready
+    cload2: [['clobber/cload2'], .59, .05, 1], // the hook is ready
+    cjab: [['clobber/cjab1', 'clobber/cjab2'], .52, .06, 1],
+    chook: [['clobber/chook'], .9, .07, 1],
+    ctell: [['clobber/ctell'], .53, .04, 1], // the wind up of the uppercut
+    cupper: [['clobber/cupper'], 1, .1, 1],
+    cmiss: [['clobber/cmiss'], .55, .05, 1],
+    cdash: [['clobber/cdash'], .67, .05, 1],
+    cdodge: [['clobber/cdodge'], .7, .1, 1],
+    cslam: [['clobber/cslam'], 1, .1, 1],
+    cwall: [['clobber/cwall'], 1, .12, 1],
+    cwarp: [['clobber/cwarp'], .77, .08, 1],
+    crslam: [['clobber/crslam'], 1, .12, 1],
+    cfull: [['clobber/cfull'], .41, .08, 1], // his combo reached 10. Only he hears this one and the next
+    cready: [['clobber/cready'], .8, .06, 1] // his R can be used
+  });
   // Roamer's Q, W, E (throw and travel) and R (chains land, chains break), Cameron's own mixes from the sound board
   Object.assign(REC, {
     rq: [['roamer/rq'], .75, .08, 1],
@@ -261,11 +281,7 @@ const Snd = (() => {
       ac = null;
     }
   }
-  /* names that share a recipe */
-  const AS = { qbuff: 'swish' };
-
   function play(n, at, rate = 1, k = 1) {
-    n = AS[n] || n;
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];

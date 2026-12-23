@@ -509,6 +509,9 @@ const seen = e => {
 const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && u.team ? 1 : 0);
 // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
+// Clobber's show events. His first two Q presses sound different, and so do the slams of his E (a cone) and his R
+const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', dodge: 'cdodge', leap: 'cwarp' };
+const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
@@ -796,11 +799,13 @@ function react(e) {
         (e.u &&
           ((e.u.key === 'nue' && NUE[e.s]) ||
             (e.u.key === 'ike' && IKE[e.s]) ||
+            (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
+      if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;
       if (e.say && mine) say(e.say);
       {
         const own =
@@ -880,7 +885,8 @@ function react(e) {
       });
       return;
     case 'swing':
-      S(said(e.u).swing, e.t, 1, mine ? 1 : .5);
+      /* Clobber's jab and hook bring their own sound, so his normal hit stays out of it */
+      if (!(Math.abs(w.t - e.u.powered) < .05)) S(said(e.u).swing, e.t, 1, mine ? 1 : .5);
       if (W3 && W3.landed(e.u, e.t, mine)) return;
       if (W3 && e.u.key !== 'servo') W3.hit(e.u, e.t, 1.2, mine);
       /* everyone hit flashes, freezes and flinches. Servo's shots travel: his hit shows when it lands (servoland), or
@@ -900,7 +906,7 @@ function react(e) {
       if (dist(e, me) < 900) shake = Math.max(shake, e.soft ? .3 : .8);
       return;
     case 'wall':
-      S('wall', e.t);
+      S('cwall', e.t); // only Clobber's E throws people into walls
       if (W3) W3.clob({ s: 'wallhit', x: e.t.x, y: e.t.y });
       if (e.t !== me) say('Stunned against the wall');
       shake = .6;
@@ -3428,6 +3434,16 @@ function draw(dt) {
       Snd.play('ignite', u, 1.1, u.kind === 'champ' ? .8 : .4);
     }
     u.hott = !!(u.burn && u.burn.hot) && !u.dead;
+  }
+
+  // Clobber hears when his combo is full and when his R can be used
+  if (me.key === 'clobber') {
+    const full = me.force >= 10 && !me.dead;
+    const ready = !me.dead && !(me.inv > 0) && !!w.state(me, 'r').on;
+    if (full && !me.wasFull && !(me.inv > 0)) Snd.play('cfull', me);
+    if (ready && !me.wasReady) Snd.play('cready', me);
+    me.wasFull = full;
+    me.wasReady = ready;
   }
 
   for (const c of w.coins) {

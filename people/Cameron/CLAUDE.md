@@ -93,6 +93,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `public/assets/clobber.sfx`: Clobber's sounds, made with ElevenLabs (Dec 20 2026), Risk of Rain style: punchy, a bit exaggerated, not retro and not realistic. Packed by `people/Cameron/smokey/sfx.py clobber` from the takes in `people/Cameron/art/clobber/sfx/` (kept off GitHub). Slots: `glove` (basic attack hit and Q jab, 7 takes), `flurry` (R jabs, cut to 0.16 s), `hook`, `upper`, `whiff` (Q misses), `swish` (W), `dodge` (W dodges), `grab` (E start), `slam` (E and R slam), `leap` (R jump in), `windup` (basic attack windup). The ElevenLabs flow is called League 3 - Clobber sounds.
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
+- Sounds: `clobSound()` in `game.js` picks the sound for each of his events. The names that start with `c` in `clobber.sfx` are finished mixes from his sound board, so `sfx.py` packs them as they are. `cfull` (combo full) and `cready` (R can be used) play from the drawing loop in `game.js`, not from an event.
 
 ## Nue's files
 
@@ -143,6 +144,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber has Cameron's own sounds, mixed on his sound board: attack, hit, jab, hook, uppercut, its wind up and miss, W and its dodge, E slam, into a wall, R warp and R slam. New moments with a sound: Q pressed (a different one for the jab and the hook), combo full, and R can be used (only Clobber hears those two). E dash and R punches keep their old sounds for now
 - 2026-12-23: Five ideas for the look of Snorkel's E net, to pick one from: rope net, lane rope, whirlpool, breaking wave and pool light. They are in the Workshop, Effects library, Snorkel, E (New net 1 to 5). To play a match with one: Effects, Snorkel E: which net. Her net in the game is the same as before until Cameron picks
 - 2026-12-23: The latch sound of Roamer's Q comes right as his suitcase bursts open, later than before. When exactly is a slider in Effects, Roamer suitcase
 - 2026-12-23: Snorkel's rework. Q: the first shot puts a water drop over an enemy champion for 4 s, and a second shot that hits them pops it, so both shots together do double damage. E: a netted champion has a yellow sight over them for 4 s. She can attack only them from 500 units further away, and that one attack is bigger and does 200% damage. Bots use both. Numbers are under Snorkel in Numbers, looks in Effects (Snorkel: signs over the target, Snorkel big netted attack). The sounds of the pop and the big attack are stand ins

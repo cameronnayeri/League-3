@@ -32,6 +32,7 @@ def shelf(x, f, d, low):  # turn everything under (low) or over f up or down by 
     S = np.fft.rfft(x); q = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1) / f; k = 1 / (1 + (q ** 2 if low else q ** -2.)); return np.fft.irfft(S * (1 + (db(d) - 1) * k), len(x))
 
 def shot(x, want, cut=None):
+    if want is None: return x  # a finished mix: nothing is cut or pushed
     x = x / abs(x).max(); e = np.convolve(abs(x), np.ones(48) / 48, 'same'); on = np.argmax(e > db(-30)); off = len(e) - np.argmax(e[::-1] > db(-58))
     x = x[max(0, on - 96):off].copy()
     if cut: x = x[:int(SR * cut)]
@@ -44,16 +45,18 @@ def loop(x, s=.35):  # the end melts into the start, so it never clicks
 CHAMP = sys.argv[1] if len(sys.argv) > 1 else 'smokey'
 LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'smokey': lambda n: -13 if n.startswith('ash') else -10,
-    'clobber': lambda n: -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
+    'clobber': lambda n: None if n[0] == 'c' else -15 if n.startswith(('whiff', 'swish', 'windup')) else -9 if n.startswith(('slam', 'upper')) else -9.5 if n.startswith('hook') else -10.5 if n.startswith('flurry') else -10,
     'snorkel': lambda n: -12 if n == 'pr3c' else -9 if n.startswith('pr') else -11 if n.startswith('pe') else -13 if n.startswith(('paa', 'pw', 'pmope')) else -10,
     'nue': lambda n: -7 if n.startswith('thunder') else -9 if n.startswith(('bite', 'sting', 'roar')) else -12 if n.startswith('skid') else -13 if n.startswith(('coil', 'charge')) else -14 if n.startswith('attack') else -11 if n.startswith('rise') else -10,
     'ike': lambda n: -7 if n.startswith('boom') else -9 if n.startswith(('pop', 'stab')) else -14 if n.startswith('atk') else -13 if n.startswith(('mark', 'qon')) else -12 if n.startswith(('charm', 'comb')) else -11 if n.startswith('bail') else -10,
+    # Clobber's that start with a c are finished mixes from his sound board
     'roamer': lambda n: -12 if n in ('rqup', 'rgone') else -10,  # finished mixes from the sound board: quieter only, never pushed
     'ui': lambda n: -18 if n == 'lock' else -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
     'game': lambda n: -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
 CUT = {'clobber': {'flurry': .16}}.get(CHAMP, {})  # longest a sound may be, in seconds: R jabs come every 65 ms
 TONE = {  # dying was all bass that small speakers cannot play, and the coins were all hiss
     'dead': (140, -14, True), 'coin': (7000, -7, False), 'toss': (7000, -8, False), 'loot1': (7000, -7, False), 'loot2': (7000, -7, False)}
+GONE = {'clobber': 'glove1 glove2 glove3 glove4 glove5 glove6 glove7 hook1 hook2 upper1 upper2 whiff1 whiff2 swish1 swish2 swish3 dodge1 dodge2 slam1 slam2 leap1 leap2 warp1 windup'.split()}.get(CHAMP, [])  # not used any more, so they leave the pack
 at, out, p = {}, [], 0
 PACK = os.path.join(HERE, f'../../../public/assets/{CHAMP}.sfx'); old = {}
 if os.path.exists(PACK):  # what the pack already holds, so sounds without a take here are kept
@@ -61,9 +64,10 @@ if os.path.exists(PACK):  # what the pack already holds, so sounds without a tak
     old = {k: x[i:i + l] for k, (i, l) in h['at'].items()}
 takes = {os.path.basename(f)[:-4] for f in glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))}
 for n, x in old.items():
+    if n in GONE: continue
     if n not in takes: at[n] = [p, len(x)]; p += len(x); out.append(x); print(f'{n:11} {len(x) / SR:5.2f} s   kept')
 for f in sorted(glob.glob(os.path.join(HERE, f'../art/{CHAMP}/sfx/*.wav'))):
-    n = os.path.basename(f)[:-4]; x = load(f); x = shelf(x, *TONE[n]) if CHAMP == 'ui' and n in TONE else x; x = loop(x) if 'loop' in n else shot(x, db(LEVEL(n)), next((v for k, v in CUT.items() if n.startswith(k)), None)); at[n] = [p, len(x)]; p += len(x); out.append(x)
+    n = os.path.basename(f)[:-4]; x = load(f); x = shelf(x, *TONE[n]) if CHAMP == 'ui' and n in TONE else x; x = loop(x) if 'loop' in n else shot(x, None if LEVEL(n) is None else db(LEVEL(n)), next((v for k, v in CUT.items() if n.startswith(k)), None)); at[n] = [p, len(x)]; p += len(x); out.append(x)
     print(f'{n:11} {len(x) / SR:5.2f} s   body {20 * np.log10(body(x)):5.1f} dB')
 head = json.dumps(dict(rate=SR, at=at)).encode(); head += b' ' * (-len(head) % 4)
 with open(PACK, 'wb') as f: f.write(struct.pack('<I', len(head)) + head + (np.concatenate(out) * 32000).astype('<i2').tobytes())
