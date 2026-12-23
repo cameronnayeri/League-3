@@ -3577,6 +3577,9 @@ function draw(dt) {
     // Roamer's ticket hums while it lies there
     const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
     if (lying.length) Snd.hum('rwait', lying);
+    // Boulder's boulders, as long as they roll
+    const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
+    if (rolling.length) Snd.hum('broll', rolling);
   }
 
   for (const u of L) {

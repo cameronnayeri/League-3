@@ -10,7 +10,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up and Q throw. Now picking: Q rolling, and Q wind up and throw once more to go with it. Then Q hit, bounces and Q again. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up, Q throw and Q rolling. Next: Q hit, bounces and Q again. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,11 +20,13 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's boulders make a rolling sound for as long as they roll (broll, played with Snd.hum in game.js), and his Q wind up and throw have new sounds to go with it
 - 2026-12-23: Boulder: 6 options for a rolling sound on the sound board, and 6 new Q throws without rolling in them. Sounds that go round and round are evened out and repeat without a click (steady() in board.js, round() in mix.js). Nothing in the game changed
 - 2026-12-23: Boulder's Q wind up and Q throw have sounds, picked by Clug. Which event plays which sound is in BOULD in game.js
 - 2026-12-23: Boulder: new recordings and 6 options each for his Q wind up and Q throw on the sound board, with 4 or 5 layers. people/Clug/sound/measure.js says what every take is like. Nothing in the game changed
 - 2026-12-23: Boulder: the pitch of his attack sounds changes more from hit to hit (up to 8% up or down, was 2%). New for everyone in sound.js: a fifth number in REC says how far a sound's pitch may wander, it needs more than one file in its list
-- 2026-12-23: Boulder and the block he stands on tilt the way he slides in his E dash, and come level again for the swing. How far is a slider in Effects, Boulder E: tilt in the dash (16 degrees)
+- 2026-12-23: How high the block under Boulder's E dash is has a slider, 15 to 120 (42 as before). It sits with the tilt in Effects, Boulder E: the block he rides
+- 2026-12-23: Boulder and the block he stands on tilt the way he slides in his E dash, and come level again for the swing. How far is a slider in Effects (16 degrees)
 - 2026-12-23: Boulder has his first sounds: the swing and the hit of his basic attack, picked by Clug on the sound board (public/assets/boulder.sfx). people/Clug/sound/picks.json has the picks, pack.js packs them
 - 2026-12-23: Boulder's coat no longer gets shorter for good after W: it took a pose made for Roamer's coat, because both moves are called `stomp`. `public/tails.js` skips a pose that does not fit the coat now. The small dark nicks at his hips while he walks are gone: they were the coat's own dark inside coming through. New in the tune file for coats: `lining` (tools/blender/moves.py). Roamer's coat is the same as before
 - 2026-12-23: Boulder: new recordings and 6 options each for the swing and the hit of his basic attack on his sound board, which now shows only the sounds being picked. Nothing in the game changed yet

@@ -289,7 +289,7 @@ put('boulder', {
   dmg, quiet: inRows(dmg), make: rules,
   snd: { wind: 'batk', swing: 'bhit' }, plan: ['boots', 'blade', 'vest', 'riot', 'stone', 'runners', 'cutter', 'bright', 'spiked', 'prism', 'opener', 'booth'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
-  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 42 } },
+  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4 } },
   kit: {
     ...hurts('q', 'Q', 70, 35, 65),
     ...hurts('w', 'W explosion', 80, 40, 60),

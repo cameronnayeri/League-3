@@ -1218,8 +1218,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* L.glide: in a dash he stands still in one picture of a move, and the ground carries him (Boulder's E). It lifts him, also in
        the wind up right after the dash, and sets him down again */
     if (L.glide) {
-      if (u.dash && !u.dead) s.ride = Math.min(L.glide.lift, (s.ride || 0) + dt * 700);
-      else if (s.ride && (!u.cast || u.dead)) s.ride = Math.max(0, s.ride - dt * 450);
+      const lift = boulder.high(); // as high as the block, a slider in Effects
+      if (u.dash && !u.dead) s.ride = Math.min(lift, (s.ride || 0) + dt * lift * 17);
+      else if (s.ride && (!u.cast || u.dead)) s.ride = Math.max(0, s.ride - dt * lift * 11);
       z += s.ride || 0;
       const tip = boulder.tip(u); // the block tilts the way he slides, and he with it, round the foot of the block
       if (tip) {

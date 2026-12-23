@@ -192,7 +192,8 @@ const Snd = (() => {
     batk: [['boulder/batk', 'boulder/batk'], 1, .03, 1, .08], // his arm starts to move
     bhit: [['boulder/bhit', 'boulder/bhit'], 1, .04, 1, .08], // and his fist lands
     bqup: [['boulder/bqup', 'boulder/bqup'], 1, .05, 1, .05], // Q pressed, rocks slide past him
-    bq: [['boulder/bq', 'boulder/bq'], 1, .08, 1, .05] // the boulder leaves his hands
+    bq: [['boulder/bq', 'boulder/bq'], 1, .08, 1, .05], // the boulder leaves his hands
+    broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
   });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
