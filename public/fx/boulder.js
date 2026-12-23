@@ -462,7 +462,7 @@ function rockSpot(z, col) {
 }
 
 /* ---------- the boulders ---------- */
-/* each rolls the way it goes, as far round as it has travelled, and leaves dust and pebbles behind */
+/* each rolls the way it goes, as far round as it has travelled, and leaves only dust behind: pieces of rock on its way mean its time is up (ending) */
 function shot(s, items) {
   if (!s.w) return;
   const id = s.id || s.sid || 0;
@@ -474,7 +474,6 @@ function shot(s, items) {
     if (t.gone > 75) {
       t.gone = 0;
       puff(s.x - dx / d * s.w * .7, s.y - dy / d * s.w * .7, 2, { speed: 50, size: 2.4, r: s.w * .4, life: .45 });
-      chips(s.x, s.y, 1, { speed: 170, up: 260, size: 11, z: 10, r: s.w * .6 });
     }
   }
   /* your own rolls on your page (len), of everyone else's the server says how many seconds are left. A fast one gets a shorter warning, it is gone sooner */
