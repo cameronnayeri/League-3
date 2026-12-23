@@ -7,6 +7,7 @@
      far:  only in reach because of what he earned. Nearly a whole ring, brighter
      out:  out of reach, he would drive in. Four short pieces, wider and fainter. Losing the lock, they turn: an eighth of a turn, and it is gone
    Another champion gets the reticle and the arc for whoever he can reach from further away right now, as long as he can (far in game.js, Snorkel's net).
+   Snorkel's is drawn as water in fx/soaked.js, from the numbers wet() gives: the pen leaves it alone.
    And the cyan arc on the street: how far he reaches right now, only while that is further than usual. With reach 2 a short piece in front of the one he is locked onto, with 3 the whole cone it holds for */
 (root => {
 const K = {
@@ -97,7 +98,7 @@ function update(dt, me, units, sv, pos, tar, far) {
 
   // back on the one it was letting go: carry on, no restart
   if (want && !L) {
-    L = { u: want, k: back != null ? back : 0, p: 0, sub: idle(want), s: null, seen: null };
+    L = { u: want, wet: !!her, k: back != null ? back : 0, p: 0, sub: idle(want), s: null, seen: null };
     if (R && R.u === want) R = null;
   }
   if (!L) return;
@@ -129,7 +130,7 @@ function update(dt, me, units, sv, pos, tar, far) {
 
 /* let go: a ghost that opens outward and fades where the target was last seen */
 function letGo(l, d) {
-  R = { u: l.u, t: 0, d, seen: l.seen, sub: l.sub, f: l.f, rot: l.rot, dim: l.dim };
+  R = { u: l.u, wet: l.wet, t: 0, d, seen: l.seen, sub: l.sub, f: l.f, rot: l.rot, dim: l.dim };
 }
 
 /* X: the arc as it is drawn now. r0: his usual reach, e: how much further, a: which way, w: half its width (radians),
@@ -178,7 +179,7 @@ function ahead(me, far, dt, pos) {
     const t = far.t;
     const r0 = me.range + me.r;
     const [tx, ty] = pos(t);
-    if (!X || X.id !== t) X = { id: t, k: 0, e: 0 };
+    if (!X || X.id !== t) X = { id: t, wet: true, k: 0, e: 0 };
     X.e += (far.ext - X.e) * (1 - Math.exp(-dt * 22));
     const to = Math.hypot(tx - x, ty - y) - t.r <= r0 + far.ext ? 1 : .55;
     Object.assign(X, { x, y, r0, a: Math.atan2(ty - y, tx - x), cone: false, w: Math.atan((t.r + 160) / (r0 + X.e)) });
@@ -190,6 +191,21 @@ function ahead(me, far, dt, pos) {
     X.e *= Math.exp(-dt * 9);
     if (X.k <= 0) X = null;
   }
+}
+
+/* the arc leaves room for the ring on the target, so the two never cross: from which way to which way (radians). 9 is nowhere */
+function gap(r) {
+  if (!L || !L.seen) return [9, 9];
+  const dx = L.seen.x - X.x;
+  const dy = L.seen.y - X.y;
+  const d = Math.hypot(dx, dy);
+  const R1 = L.seen.r + 24;
+  const c = (d * d + r * r - R1 * R1) / (2 * d * r);
+  if (d <= 1 || Math.abs(c) >= 1) return [9, 9];
+  const h = Math.acos(c);
+  const way = Math.atan2(dy, dx) - X.a;
+  const m = X.a + Math.atan2(Math.sin(way), Math.cos(way));
+  return [m - h, m + h];
 }
 
 function drawArc(pen) {
@@ -205,22 +221,7 @@ function drawArc(pen) {
     pen.circ(X.x, X.y, r, Math.max(3, Math.ceil((b1 - b0) * 26)), 0, b0, b1);
     pen.st(K.arc, wd);
   };
-  /* it leaves room for the ring on the target, so the two never cross */
-  let g0 = 9,
-    g1 = 9;
-  if (L && L.seen) {
-    const dx = L.seen.x - X.x;
-    const dy = L.seen.y - X.y;
-    const d = Math.hypot(dx, dy);
-    const R1 = L.seen.r + 24;
-    const c = (d * d + r * r - R1 * R1) / (2 * d * r);
-    if (d > 1 && Math.abs(c) < 1) {
-      const h = Math.acos(c);
-      const m = X.a + Math.atan2(Math.sin(Math.atan2(dy, dx) - X.a), Math.cos(Math.atan2(dy, dx) - X.a));
-      g0 = m - h;
-      g1 = m + h;
-    }
-  }
+  const [g0, g1] = gap(r);
 
   const cut = (b0, b1, k) => {
     if (g1 <= b0 || g0 >= b1) {
@@ -258,10 +259,10 @@ function hides(me, t) {
 function ground(pen) {
   const was = pen.halo;
   pen.halo = true;
-  if (X && X.k > .01) drawArc(pen);
+  if (X && X.k > .01 && !X.wet) drawArc(pen);
 
-  if (L && L.seen) reticle(pen, L, ease(L.k), L.p, 0);
-  if (R && R.seen) reticle(pen, R, 1, 0, R.t / R.d);
+  if (L && L.seen && !L.wet) reticle(pen, L, ease(L.k), L.p, 0);
+  if (R && R.seen && !R.wet) reticle(pen, R, 1, 0, R.t / R.d);
   pen.halo = was;
   pen.alpha = 1;
 }
@@ -295,6 +296,19 @@ function reticle(pen, l, e, p, out) {
   }
 }
 
+/* the same ring and arc for whoever draws them as water. rings: x, y, r how wide, h half of each of the four pieces (radians),
+   w how thick, k how much of it is there (0 to 1), out how far it has let go. arc: from way a0 to a1 round x, y at r, without g0 to g1 */
+function wet() {
+  const rings = [];
+  const ring = (l, e, out) => rings.push({ x: l.seen.x, y: l.seen.y, r: (l.seen.r + l.f.r) * (1 + 1.1 * (1 - e)), h: l.f.h, w: l.f.w, k: e, out });
+  if (L && L.wet && L.seen) ring(L, ease(L.k), 0);
+  if (R && R.wet && R.seen) ring(R, 1, cl(R.t / R.d, 0, 1));
+  if (!X || !X.wet || X.k <= .01) return { rings, arc: null };
+  const r = X.r0 + X.e;
+  const [g0, g1] = gap(r);
+  return { rings, arc: { x: X.x, y: X.y, r, a0: X.a - X.w, a1: X.a + X.w, g0, g1, k: cl(X.k, 0, 1), b: X.b } };
+}
+
 /* for tests and the champions page */
 const state = () => ({
   lock: L && { u: L.u, k: L.k, p: L.p, sub: L.sub, s: L.s },
@@ -309,6 +323,7 @@ root.ServoLock = {
   update,
   ground,
   hides,
+  wet,
   state,
   reset() {
     X = null;

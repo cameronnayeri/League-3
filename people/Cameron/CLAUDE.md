@@ -161,6 +161,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
 - 2026-12-23: Snorkel's E hits where it shows. It used to catch people after the net had faded. Now it stops catching once the net is half faded: range 610 (was 750), and it looks the same as before. It catches as wide and as flat as the net is drawn, so nobody is caught before it touches them. Her big attack on a netted champion follows by itself: range about 1040 (was 1214)
 - 2026-12-23: Omie's loading screen from main is on this branch: a bar that says what is loading, shaders that load behind the page, much faster loading, F8 shows where the time goes and `npm run bench` measures it. The rules are in the shared CLAUDE.md under Things that are easy to break
 - 2026-12-23: Goro's abilities come out faster. Q winds up in 0.15 s (was 0.25), E hits after 0.12 s (was 0.2) and holds him 0.15 s after (was 0.3), R crouches 0.3 s and flies 0.6 s (was 0.45 and 0.85). W no longer stops him at all: he keeps walking and screeches 0.1 s later (he stood still 0.4 s), and its rings race out faster. The numbers are in Numbers under Goro

@@ -48,6 +48,12 @@
     ['sn.cSight', 'Netted sight color', '#ffd93b', 0, 0, 0, 'color'],
     ['sn.cLine', 'Outline color', '#0a1c38', 0, 0, 0, 'color']
   ]);
+  fx('Snorkel: big netted attack, range', [
+    ['si.thick', 'Thickness of the water', 8.5, 0, 20, .5, ' units'],
+    ['si.flow', 'How fast it runs round them', .7, 0, 5, .1, ''],
+    ['si.sway', 'How much it sways', 2, 0, 12, .5, ' units'],
+    ['si.white', 'White toward the tail', 1, 0, 1.5, .05, ' x']
+  ]);
   const S = set('sn');
   const TAU = Math.PI * 2;
   let K = { v: -1 };
@@ -369,6 +375,40 @@
     }
     bursting(dt);
     ringing(dt);
+    reaching();
+  }
+
+  /* how far she reaches the one she netted (lock.js says where): four streams run slowly round them, and one lies on the street where
+     her reach ends. The colors of her Q, blue at the head and white toward the tail. Only the player on Snorkel sees it */
+  function reaching() {
+    const I = set('si');
+    const lock = window.ServoLock;
+    if (!lock || !(I.thick > 0)) return;
+    const { rings, arc } = lock.wet();
+    const run = env.NOW * I.flow;
+    /* a stream along part of a circle, its head at a0 + long. white: how white its tail is */
+    const stream = (c, r, a0, long, thick, gone) => {
+      const n = Math.max(6, Math.ceil((r * Math.abs(long)) / 14));
+      const P = [];
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + long * (1 - i / n);
+        const d = r + I.sway * Math.sin(a * 5 + run * 3);
+        P.push([c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 7]);
+      }
+      W.rope(P, f => thick * Math.min(1, .4 + f * 6) * (1 - f) ** .6 + .3, { hot: f => clamp(I.white * f * 1.1, 0, 1), gone, wind: .008, shadow: false });
+    };
+    for (const q of rings)
+      for (let i = 0; i < 4; i++) stream(q, q.r, run + (i * TAU) / 4 - q.h, q.h * 2, (I.thick * q.w) / 3.4, Math.max(1 - q.k, q.out));
+    if (arc) {
+      /* two streams from the middle out to the sides, or from the ring when it sits in the way. Thinner while the target is out of reach */
+      const mid = (arc.a0 + arc.a1) / 2;
+      const cut = arc.g0 < arc.a1 && arc.g1 > arc.a0;
+      const thick = I.thick * (.35 + .65 * arc.b);
+      const left = cut ? arc.g0 : mid;
+      const right = cut ? arc.g1 : mid;
+      if (left - arc.a0 > .01) stream(arc, arc.r, left, arc.a0 - left, thick, 1 - arc.k);
+      if (arc.a1 - right > .01) stream(arc, arc.r, right, arc.a1 - right, thick, 1 - arc.k);
+    }
   }
 
   /* her show events. The fine drops come from snorkel.js */
