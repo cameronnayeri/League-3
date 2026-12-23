@@ -20,10 +20,10 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Clobber glove sparks', 'The small spark that rises off his gloves every moment while his next punch is powered up.', p => p.hold(2.2, () => { p.u.qbuf = 1; p.u.qbufT = 1; }), { far: 330, lasts: 2.6, zoom: .5 }],
     ['Clobber jab', 'The punch after his first Q: a straight orange streak and a burst.', p => { p.move('swing1', .12); p.at(.12, () => p.show('glove', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
     ['Clobber hook', 'The punch after his second Q: a wide orange swipe and a burst.', p => { p.move('swing2', .12); p.at(.12, () => p.show('hook', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
-    ['Uppercut wind up', 'The rectangle on the street that fills up while he winds up the uppercut. It is exactly what gets hit.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, wide: p.kit.qWide, d: p.kit.qWait }), { lasts: 1.2, group: upper }],
-    ['Uppercut', 'The whole uppercut landing. Its look is the first slider: light walls, wave, fists, street slabs or spikes.', p => upperOf(p, 0, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
+    ['Uppercut wind up', 'The low start of the crescent, while he winds up the uppercut.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, wide: p.kit.qWide, d: p.kit.qWait }), { lasts: 1.2, group: upper }],
+    ['Uppercut', 'One big solid crescent that scoops low along the street, out as far as he hits, and up over his head.', p => upperOf(p, 0, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
     ['Uppercut after a broken shield', 'The same, bigger and blue: the stronger one he gets when damage breaks his W shield.', p => upperOf(p, 1, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
-    ['Uppercut miss', 'The same with no burst, for when nobody is there.', p => upperOf(p, 0, 'whiff'), { far: 700, lasts: 1.6, zoom: .8, group: upper }]]);
+    ['Uppercut miss', 'The same crescent with no burst, for when nobody is there.', p => upperOf(p, 0, 'whiff'), { far: 700, lasts: 1.6, zoom: .8, group: upper }]]);
   C('W', [
     ['Clobber dash dust', 'The dust kicked up behind him on his W step and his E dash.', p => p.cast('w'), { far: 500, lasts: 1.6, group: st }],
     ['Clobber shield', 'The soft blue glow on his body while the shield of his W holds.', p => { p.hold(1.6, () => { p.u.shield = 60; p.u.stT = .3; }); p.after(() => { p.u.shield = 0; p.u.stT = 0; }); }, { far: 330, lasts: 2, zoom: .7, group: 'Clobber: W shield' }],

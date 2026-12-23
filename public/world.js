@@ -2230,7 +2230,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     chest,
     shape,
     INK,
-    skinOf, // the colors of a chroma, for whatever is made out of a model
     get ST() {
       return ST;
     }

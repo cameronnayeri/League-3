@@ -27,9 +27,9 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Clobber's uppercut
 
-- It hits a rectangle from his middle: `qBig` long, `qWide` to each side (`line()` in the engine). `public/fx/uppercut.js` draws it: `upperTell()` for the wind up, `upperHit()` as it hits. The border on the street is exactly what gets hit, so keep every look on those numbers.
-- Five looks, `cu.look`. When Cameron has picked one, take the others out. `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
-- `fistPut()` in `fx/fists.js` puts one of his arms anywhere, in any color.
+- It hits a rectangle from his middle: `qBig` long, `qWide` to each side (`line()` in the engine). `public/fx/uppercut.js` draws it: `upperTell()` for the wind up, `upperHit()` as it hits. The effect gives a rough idea of the reach only. Cameron did not like five looks that drew the exact hit area (boxes, borders, tiles): do not bring them back.
+- It is one big crescent that scoops from his feet to the end of his reach and up over his head. It leans sideways when he punches up or down the screen (`LEAN`, `BACK`), or it would be seen edge on as a thin line. Champions stand in front of it or in it, it is not pulled in front of them.
+- `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
 
 ## Looks for the whole game
 
@@ -193,6 +193,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: In the looks, shadows stay whole now when a champion walks by. Only the house itself turns see-through. Shadows also come from houses outside the picture, so they no longer change when the camera moves
+- 2026-12-23: Clobber's uppercut has a new effect: one big solid crescent that scoops low along the street, out as far as he hits, and up over his head, with a little dust. The five old looks and the box on the street are gone. The hit area is the same. After his shield broke it is bigger and blue. Settings in Effects under Clobber: uppercut
 - 2026-12-23: Clobber and Roamer have chromas, 6 other color schemes each. Pick one with the color buttons under the champion in the menu, or in the testing tools under Play as. Everyone in the match sees it. Bots keep the original colors
 - 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
 - 2026-12-23: Goro's E takes longer to land the further away he aims it: 0.12 s right next to him as before, 0.3 s at full range, evenly in between (E takes longer at full range by, in Numbers). The tail, the circle and the hit all go by the same time. The circle that hurts is 122 units now (was 130), right on the edge of the crater, which kept its size. Measured from the crater's shape

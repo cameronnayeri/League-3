@@ -121,7 +121,7 @@ env.wipe.push(() => { decals = []; pows = []; swooshes = []; clRings = []; spark
 
 /* his R: gone in a twinkle and there in a twinkle, like an instant teleport. there is the end he arrives at */
 function blink(x, y, there, late = 0) { if (late > 0) { twinks.push({ x, y, z: 110, t: -late, life: .2, s: CL.blink * 1.15 }); return; } twinks.push({ x, y, z: 110, t: there ? -.04 : 0, life: .2, s: CL.blink * (there ? 1.15 : 1) }); sparksAt(x, y, 110, Math.round(CL.sparks * .6)); const K = clBuild(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.random() * .3, v = 700; env.flakes.push({ m: K.line, x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, z: 90 + Math.random() * 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v, face: faceOf(Math.cos(a), Math.sin(a)), s: CL.lineLen * .8, t: 0, life: .16, wide: 4, long: 24 }); } }
-/* the uppercut, in the look picked in fx/uppercut.js. broken: the one after his W shield broke. His own page does not know that from the rules, only that it saw the shield break (it lasts 5 s) */
+/* the uppercut, drawn in fx/uppercut.js. broken: the one after his W shield broke. His own page does not know that from the rules, only that it saw the shield break (it lasts 5 s) */
 const broken = (e, u) => !!e.strong || env.NOW - (state(u).broke ?? -99) < 5;
 function uppercut(e, u, dx, dy) { env.upperHit({ ...e, u, dx, dy, strong: broken(e, u) }); state(u).broke = null; }
 /* one of his events. e has s (the sound name), u (him), and for some x, y, dx, dy, r, deg */
