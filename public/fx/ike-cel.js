@@ -47,8 +47,6 @@ window.IkeShapes = {
   smokeMid: { fat: 30, out: [[[-104, 18], [-122, 58, 1], [-98, 116, 1], [-46, 146, 1], [4, 128, 1], [14, 84, 1], [-12, 36, 1], [-40, 16], [-52, 34, 1], [-76, 36, 1]]], holes: [[-52, 72, 40], [-84, 92, 18], [-20, 104, 22]], lit: [[[-96, 62], [-84, 108, 1], [-42, 130, 1], [-8, 116, 1], [-40, 108, 1], [-70, 86, 1]]] },
   smokeFront: { fat: 22, out: [[[-92, 108], [-64, 154, 1], [-4, 170, 1], [40, 138, 1], [30, 98, 1], [52, 84, 1], [94, 66, 1], [96, 18, 1], [62, -4, 1], [22, 0, 1], [-28, 4], [0, 26, 1], [12, 62, 1], [-2, 98, 1], [2, 132, 1], [-44, 136, 1]]], holes: [[46, 40, 34], [14, 124, 20], [-36, 152, 14]], lit: [[[-62, 134], [-4, 158, 1], [28, 132, 1], [20, 94, 1], [44, 72, 1], [80, 56, 1], [80, 26, 1], [60, 50, 1], [26, 66, 1], [10, 104, 1], [8, 142, 1]]] },
   flash: { fat: 22, out: [[[-118, -94], [-34, -8], [-26, 8], [24, 40], [112, 132], [50, 14], [54, -36]]], lit: [[[-84, -66], [-22, 0], [26, 28], [84, 96], [36, 6], [40, -24]]], core: [[[-60, -48], [-12, 2], [24, 18], [60, 64], [28, 2], [30, -16]]] },
-  /* dust off his feet: a spoon of air thrown back along the street, thin at the foot, round at its end. What is left of it is a hook */
-  puff: { fat: 16, out: [[[-4, 2], [18, 13, 1], [52, 15, 1], [84, 20, 1], [98, 42, 1], [122, 60], [126, 46, 1], [158, 44, 1], [178, 18, 1], [164, -3, 1], [120, -5, 1], [60, 0, 1]]], holes: [[120, 21, 27], [60, 9, 11], [88, 10, 12], [30, 7, 9]], lit: [[[40, 6], [84, 14, 1], [106, 38, 1], [140, 40, 1], [160, 20, 1], [146, 8, 1], [130, 26, 1], [100, 10, 1]]] },
   /* blood, option 2: a splatter thrown one way, a dark heart in a bright skin, with long gaps between its fingers. And the one that is left on the street */
   spray: { fat: 20, bow: .05, out: [[[-34, -6], [-12, 16], [6, 30], [-4, 44], [26, 48], [38, 70], [92, 112], [62, 70], [70, 62], [118, 88], [156, 126], [124, 78], [92, 52, 1], [116, 48], [176, 66], [214, 62], [164, 44], [112, 30, 1], [138, 20], [196, 18], [236, 0], [174, 2], [122, 0, 1], [114, -12], [150, -20], [194, -48], [138, -32], [94, -26, 1], [86, -38], [108, -68], [62, -44], [40, -36, 1], [28, -64], [14, -36], [-14, -30], [-4, -18]], [[222, 76], [240, 88], [262, 88], [244, 74]], [[246, 2], [264, 4, 1], [284, -8], [256, -8]], [[98, 122], [102, 134], [120, 150], [112, 126]], [[198, -60], [208, -64], [226, -84], [204, -72]]],
     lit: [[[-18, -4], [8, 18], [18, 34], [44, 42, 1], [66, 36, 1], [84, 20, 1], [88, 4, 1], [74, -16, 1], [46, -26, 1], [20, -26, 1], [2, -14]]], holes: [[104, 38, 7, .7, 2.6], [128, 10, 6, .5, 3], [100, -18, 6, .6, 2.4], [70, 58, 6, .5, 1.6], [58, 8, 20, 0, 1.3], [24, 6, 15], [60, -30, 9], [150, 56, 8, 0, 2], [160, 16, 7, 0, 2]] },
@@ -143,7 +141,6 @@ palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
 palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
 palette('ike blood', { EDGE: '#5e0818', DEEP: '#a30d24', LIT: '#e6283e', CORE: '#ffb3a6', GHOST: '#2e0712', DARK: '#6d0a1c', H1: '#e00f2c', H2: '#ff5a5a', H3: '#d80a26', H4: '#f0243a' });
-palette('ike dust', { EDGE: '#a3978a', DEEP: '#c9bfb0', LIT: '#efe8db', CORE: '#fffaf0', GHOST: '#94897f' });
 palette('ike smoke', { EDGE: '#231b33', DEEP: '#40374f', LIT: '#64587d', CORE: '#9588b3', GHOST: '#1e1829', DARK: '#2c2539', H1: '#5b46a0', H2: '#9c86d8', H3: '#4a3590', H4: '#7058b8' });
 const TAU = Math.PI * 2, Z = 100, near = (C, d) => [C[0], C[1] - UP[2] * d, C[2] + UP[1] * d]; // the same spot of the picture, but d closer to the camera
 
@@ -175,9 +172,6 @@ const AIR = { ...S.cut, out: S.cut.out.slice(0, 1), lit: S.cut.lit.slice(0, 1) }
 
 /* the stab of the switchblade in all its sizes */
 function stab(q, t, { s = 1, chip = 3, stay = .1, life = .44 } = {}) { behind(q.E, 105, .75 * Math.max(0, 1 - t / .16)); drawn(near(q.E, 42), q.b, S.knife, { ...M.knife(t, s * .72, stay, life) }); chips(q, q.E, q.w, t, chip, .6); }
-
-/* dust off his feet, see puff. q goes the way the dust goes */
-function dust(q, t, m) { const p = pop(t, .05), z = leave(t, .1, .5); drawn([q.x, q.y, 9], q.b, S.puff, { at: (x, y) => [m * (x * .8 * p + 20 * out(t / .4) + 40 * z * x / 170), m * y * .85 * (.4 + .6 * p) * (q.seed % 1 > .5 ? 1 : .8)], eat: z, heat: .4, B: D.K.air, L: 3 }); }
 
 /* his heart in his hand. crushed 0 to 1: the holes take it */
 const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { at: (x, y) => [x * s / 100, y * s / 100], eat: crushed, edge: 3.5, L: 5 });
@@ -258,9 +252,9 @@ return {
   },
 
   body(u, x, y, dt, m) {
-    /* the dust of every dash: a big kick where he pushes off, small ones behind his feet, one where he stops */
-    const d = u.dash, kick = (dx, dy, s) => play(cast({ x: x + dx * 12, y: y + dy * 12, dx, dy }), .5, (q, t) => dust(q, t, s), { color: 'ike dust' });
-    if (d) { if (!m.on) { m.on = true; m.at = [x, y]; kick(-d.dx, -d.dy, 1.6); } m.way = [d.dx, d.dy]; if (Math.hypot(x - m.at[0], y - m.at[1]) > 84) { m.at = [x, y]; kick(-d.dx, -d.dy, .85); } } else if (m.on) { m.on = false; kick(m.way[0], m.way[1], .75); }
+    /* the dust of every dash (dash in people/Cameron/drawn/dust.js): thrown back where he pushes off, a small one where he stops */
+    D.env.drawnSoon('dash'); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
+    if (d) { if (!m.on) { m.on = true; m.at = [x, y]; kick(-d.dx, -d.dy, true); } m.way = [d.dx, d.dy]; } else if (m.on) { m.on = false; kick(m.way[0], m.way[1]); }
     /* charging: slivers are drawn into the blade, and it flashes as the stab gets worth two hits, then three */
     if (!(u.ikQ > 0)) { m.step = 0; return; }
     const K = u.def.kit, f = clamp(u.ikQ / K.qMax, 0, 1), n = f >= 1 ? 2 : f >= .5 ? 1 : 0, C = hand(u, x, y), g = dice(3 + u.id), b = D.along(u.fx, u.fy); use('ike rose');
