@@ -54,6 +54,7 @@ let o = {
   circles: false,
   hold: true,
   fps: true,
+  shade: '',
   follow: false,
   tune: {}
 };
@@ -79,6 +80,7 @@ if (o.custom) {
 }
 if (!o.tune || typeof o.tune !== 'object') o.tune = {};
 
+Looks.set(o.shade);
 const save = () => {
   try {
     localStorage.mobaTwo = JSON.stringify(o);
@@ -1468,6 +1470,23 @@ addEventListener('keydown', e => {
     return;
   }
   /* N: day or night, only for you */
+  if (
+    k === 'k' &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    W3 &&
+    !e.target.matches('textarea,input:not([type=range])')
+  ) {
+    e.preventDefault();
+    o.shade = Looks.next();
+    save();
+    if (mode === 'play') say(`Look: ${o.shade ? Looks.LOOKS[o.shade].name : 'Normal'}`);
+    else build();
+    return;
+  }
+  /* K: the next look for the whole picture (looks.js), only for you */
   if (show) {
     if (k.length > 1 || !'qwerdfas'.includes(k) || e.target.matches('textarea,input:not([type=range])')) {
       return;
@@ -2835,6 +2854,20 @@ function build() {
       return b;
     })
   );
+
+  $('shades').replaceChildren(
+    ...[['', { name: 'Normal' }], ...Object.entries(Looks.LOOKS)].map(([k, L]) => {
+      const b = el('button', Looks.key === k ? 'on' : '', L.name);
+      b.onclick = () => {
+        o.shade = k;
+        Looks.set(k);
+        save();
+        build();
+      };
+      return b;
+    })
+  );
+  $('shadenote').textContent = `${Looks.key ? Looks.LOOKS[Looks.key].about + '. ' : ''}Changes the whole game, only for you. K goes to the next one, also in a match.`;
 
   const op = $('opts');
   op.replaceChildren(

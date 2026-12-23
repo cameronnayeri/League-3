@@ -25,6 +25,10 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/watershots.js` draws her basic attack (`a`), Q (`q`) and first two R shots (`rs`) with the same water: `waterShot()`, `waterHit()`, `waterBlast()`. `jet()`, `squirtHit()` and `blast()` in `fx/snorkel.js` hand over to it. Order of size: basic attack, Q, R sprays, then the big shots. Rings and spirals are only for the big shots.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
+## Looks for the whole game
+
+- `public/looks.js`: the finished picture goes through one more shader. A test, Cameron has not picked one yet. `LOOKS` holds them, `ids`, `glow` and `brush` say what each needs. Without a look picked it costs nothing. Whoever has an ink line (`who()`) is changed less than the street, so champions stay easy to read. The choice is `o.shade`, K goes to the next.
+
 ## Chat
 
 - `public/chat.js` is the page's side, `talk` in `server.js` the other. It has its own line, `/chat`, because in the menu there is no room to talk through. One chat for each site, so each branch has its own. The server keeps the last 50 lines and forgets them when it restarts.
@@ -161,6 +165,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
 - 2026-12-23: Snorkel's E hits where it shows. It used to catch people after the net had faded. Now it stops catching once the net is half faded: range 610 (was 750), and it looks the same as before. It catches as wide and as flat as the net is drawn, so nobody is caught before it touches them. Her big attack on a netted champion follows by itself: range about 1040 (was 1214)
 - 2026-12-23: Omie's loading screen from main is on this branch: a bar that says what is loading, shaders that load behind the page, much faster loading, F8 shows where the time goes and `npm run bench` measures it. The rules are in the shared CLAUDE.md under Things that are easy to break
