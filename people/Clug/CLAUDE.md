@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
 - 2026-12-23: The tarot champion has neat toe nails in the same dark color as her finger nails, and clean skin on her feet (people/Clug/tarot/fix.py). Not in the game yet
 - 2026-12-23: The tarot champion's vest, sash and skirt lining are all the same dark purple (PURPLE in people/Clug/tarot/fix.py). Not in the game yet
 - 2026-12-23: The tarot champion's vest is purple like her sash (it was dark gray), and her chest is a little flatter. Not in the game yet

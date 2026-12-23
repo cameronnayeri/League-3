@@ -246,11 +246,14 @@ for y, x in zip(*np.nonzero(top)):  # right under the belt it is still the sash
 lg = has & legs[f]; z = np.clip((pos[..., 2] - .17) / .7, 0, 1)
 px[..., :3][lg] = SKIN * (1.02 - .14 * z[lg])[:, None]
 hd = has & hands[f] & (pos[..., 2] < .925)
-blue = hd & (B > R * .8) & (np.abs(pos[..., 0]) > .55)
-for _ in range(2): blue = blue | (hd & (np.roll(blue, 1, 0) | np.roll(blue, -1, 0) | np.roll(blue, 1, 1) | np.roll(blue, -1, 1)))
-s = np.sign(cen[:, 0]); facing = nor[:, 0] * s > .15
-bare = hd & facing[f] & (np.abs(pos[..., 0]) > .635) & (pos[..., 2] < .872) & (pos[..., 1] > -.125) & (pos[..., 1] < -.09)  # the finger that had the bump
-px[..., :3][blue | bare] = NAIL
+old_nail = hd & (np.abs(pos[..., 0]) > .53) & (pos[..., 2] < .915) & ((B > R * .75) | (hi < .22))  # smeared, so skin first and new nails later
+for _ in range(5): old_nail = old_nail | (hd & (np.roll(old_nail, 1, 0) | np.roll(old_nail, -1, 0) | np.roll(old_nail, 1, 1) | np.roll(old_nail, -1, 1)))
+sy, sx = np.nonzero(hd & ~old_nail); sy, sx = sy[::3], sx[::3]; tree = mathutils.kdtree.KDTree(len(sy))
+spot = lambda y, x: pos[y, x] + nor[f[y, x]] * .03  # skin that is near and faces the same way
+for n in range(len(sy)): tree.insert(spot(sy[n], sx[n]), n)
+tree.balance()
+for y, x in zip(*np.nonzero(old_nail)):
+    near = [n for _, n, _ in tree.find_n(spot(y, x), 40)]; px[y, x, :3] = old[sy[near], sx[near]].mean(0)
 
 # ---- face ----
 def at(x, y): return (x - 450) * .000568, 1.6669 - (y - 500) * .000568  # from a straight picture of her face
@@ -276,6 +279,7 @@ gold = ramp(g / m, .73, .76) * ramp(b / m, .66, .61)
 skin = has * ramp((r - b) / m, .10, .2) * (g >= b * .97) * (r > g) * (1 - gold) * ~low[f] * ~(metal & (cen[:, 2] < 1.078))[f]
 skin *= np.where(fz > 1.5, ramp(hi, .26, .36) * (fz < 1.775), 1)  # brown hair is not skin
 skin *= np.where((fz > 1.653) & (fz < 1.68) & (np.abs(fx) > .02), ramp((r - b) / m, .2, .3), 1)  # nor is the white of the eyes
+skin = np.maximum(skin, has * hands[f] * ramp((r - b) / m, .10, .2) * (r > g))  # all of the hand, or pale spots stay behind
 px[..., :3] *= 1 - skin[..., None] * (1 - np.array([.88, .69, .55], np.float32))
 
 # one dark purple for the vest, the sash and the lining (PURPLE), with only a little of Rodin's light and shadow
@@ -283,8 +287,9 @@ torso = max(set(isle), key=lambda k: ((isle == k) & (cen[:, 2] > 1.1) & (cen[:, 
 vest = has * (isle[f] == torso) * (fz > 1.13) * (fz < 1.56) * (np.abs(fx) < .3) * ramp(hi, .56, .44) * (1 - ramp((R - B) / np.maximum(R, .02), .05, .16))
 px[..., :3] = px[..., :3] * (1 - vest[..., None]) + PURPLE * np.clip(.82 + .18 * hi / .30, .85, 1.08)[..., None] * vest[..., None]
 r, g, b = px[..., 0], px[..., 1], px[..., 2]
+SASH = 1.3  # how much of Rodin's folds show in the sash, 0 is flat
 sash = has * ~low[f] * (fz > .84) * (fz < 1.2) * (np.abs(fx) < .3) * ramp((b - g) / np.maximum(b, .02), .06, .16) * (1 - vest)
-px[..., :3] = px[..., :3] * (1 - sash[..., None]) + PURPLE * np.clip(.82 + .18 * hi / .40, .85, 1.08)[..., None] * sash[..., None]
+px[..., :3] = px[..., :3] * (1 - sash[..., None]) + PURPLE * np.clip(1 + SASH * (px[..., :3].max(-1) / .43 - 1), .6, 1.3)[..., None] * sash[..., None]
 
 def draw(d, col, soft=.0014, much=1.):  # d: how far outside the shape
     k = (np.clip(.5 - d / soft, 0, 1) * face * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
@@ -353,6 +358,14 @@ for x, y, lean, long in ((.1190, -.2775, -.05, .034), (.1485, -.2720, -.18, .026
 for x, y, lean, wide, long in ((.0965, -.2760, 0, .0118, .0135), (.1340, -.2670, -.10, .0078, .0085), (.1555, -.2540, -.25, .0068, .0075), (.1700, -.2370, -.40, .0060, .0068), (.1815, -.2160, -.50, .0052, .0060)):
     n = math.hypot(lean, 1); k = ((tx - x) * lean + (ty - y)) / n; side_ = ((tx - x) - (ty - y) * lean) / n
     toe(((np.abs(side_ / wide) ** 2.6 + np.abs(k / long) ** 2.6) ** (1 / 2.6) - 1) * wide, NAIL, .0026, ramp(up, .1, .2))
+
+# finger nails: round, laid out as seen from the side, on the back of the fingers only
+back = has & hands[f] & (nor[:, 0] * np.sign(cen[:, 0]) > .15)[f] & (tx > .54)
+def finger(d, col, soft, much=1.):
+    k = (np.clip(.5 - d / soft, 0, 1) * back * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
+finger(np.abs(ty + .0700 + (fz - .87) * .06) - .0010, rgb(84, 42, 31), .003, .8 * ramp(fz, .915, .895) * (tx > .6))  # ring finger and little finger are one piece
+for y, z, wide, long, thumb in ((-.1680, .9010, .0070, .0085, 1), (-.1430, .8705, .0084, .0115, 0), (-.1072, .8745, .0092, .0115, 0), (-.0795, .8790, .0060, .0095, 0), (-.0600, .8880, .0066, .0090, 0)):
+    finger(((np.abs((ty - y) / wide) ** 2.6 + np.abs((fz - z) / long) ** 2.6) ** (1 / 2.6) - 1) * wide, NAIL, .0022, (tx < .59) == thumb)
 
 # the light falls softly over the face, Rodin left hard breaks at the nose and mouth
 cn = np.array([c.vector[:] for c in me.attributes['keep'].data]); smooth = {}; fc = set(own[face]) - {-1}
