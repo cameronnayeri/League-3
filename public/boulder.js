@@ -319,7 +319,7 @@ put('boulder', {
     qBack: ['Q range left at least, after his wall or Q again', 2000, ' units'],
     eFast: ['E spiked boulder speed', 1200, ''],
     eWide: ['E spiked boulder radius', 100, ' units'],
-    eBlast: ['E spiked boulder explosion reach', 300, ' units'],
+    eBlast: ['E spiked boulder explosion reach', 200, ' units'],
     eSlow: ['E spiked boulder explosion slow', 40, '%'],
     eSlowT: ['E spiked boulder explosion slow lasts', 1.5, ' s'],
     qRing: ['Q bounce circle', 150, ' units'],
