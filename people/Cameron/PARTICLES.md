@@ -5,6 +5,8 @@ Every ability, basic attack and passive gets drawn in two more styles, next to t
 - **Style 2, `cel`**: like the show Arcane, made in code. Flat shapes in a few pale steps, eaten by round holes, moving in drawn poses.
 - **Style 5, `laser`**: like Servo without his W. Hard light: straight shards, a white hot middle, a real glow, gone at once.
 
+**All new work is style 2** (Cameron, December 23). Style 5 stays in the switch as it is: do not change it, do not remove it, do not add to it. What this guide says about style 5 is only there to explain what exists.
+
 Look at these first, every time. The shape language is what matters most.
 
 - Pictures Cameron chose for style 2: `/mnt/project-files/particle-style/references/` (slashes, flames-with-holes, explosions, beam, lightning, slam-1, slam-2)
@@ -71,7 +73,7 @@ That is the most important rule here. The slash was good because its shape belon
 
 ## What Cameron said about the first champions (December 23)
 
-Cameron prefers **style 2**, so it comes first and gets the most care. For every effect:
+For every effect:
 
 - **Never uniform. Always clearly big, medium and small.** Cameron says this more often than anything else. It goes for holes, bolts, shards, claw marks, rings, sparks and gaps: one big one that leads, one or two medium ones, a few small ones, at uneven distances. If you can swap two pieces and nobody notices, change one of them. A loop that draws the same piece six times with a little chance in it is still uniform: write the sizes down by hand.
 - **Every violent slash is the sweeping slash of the style test**, in different flavors: claws, blades, bloody cuts. This is the one exception to a shape of its own for each ability. Use it as it is, `like.cel.sweep.cut(q, t)` with your own colors and `q.slash` as its reach, and make the flavor with the colors, the size, how many there are and what flies off it.
@@ -179,7 +181,7 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
 
 One effect for each theme (fire, runes, chains, stealth and so on), that belongs to nobody. Players browse them in the Workshop, page Themes (`/?effects=themes`), by the picture on each button. All rules above count here too, and **unique shapes count the most**: around 70 effects lie next to each other, so one that looks like another stands out at once.
 
-- **Style**: style 2's flat shapes by default. Style 5's hard light only where the theme asks for it: lasers, neon, hextech and the like. Write which one it is in `style`.
+- **Style**: style 2's flat shapes, also for lasers, neon and hextech. Themes that were already made in style 5's hard light can stay. `style` says which one it is.
 - **Find the noun first.** Not "ice" but a row of icicles that fall like a gate. Not "time" but a clock hand that sweeps back and undoes the crack. Take what only this theme can do.
 - **Use the whole stage.** Something thrown, something that grows out of the street, something that closes round somebody, something on the champion alone. Not ten hits on the dummy in a row.
 - One effect for each theme, 1 to 3 seconds long, with a start, a hold and an end.
@@ -198,7 +200,7 @@ Give your colors names that start with `t ` and the theme (`D.palette('t fire', 
 
 - `node tools/look.js clobber` lists the names of all his effects. Work through that list: it is the list of what has to be done. Skip "Not used now".
 - `node tools/look.js "Clobber R slam"` makes one picture: Current, Style 2 and Style 5 under each other.
-- `node tools/look.js "Clobber R slam" cel all .3,.4,.6` shows style 2 in all eight directions. Do this for both styles, for every effect, and look at the picture.
+- `node tools/look.js "Clobber R slam" cel all .3,.4,.6` shows style 2 in all eight directions. Do this for every effect, and look at the picture.
 - `node tools/look.js "Clobber R slam" laser 0 .4 close big out=/tmp/x.png` makes one to send.
 - In the Workshop, `/?effects=library` plays any effect in any look and any direction, slowly if you like.
 - `npm test restyle` checks that every name you hook onto exists.
