@@ -1,54 +1,4 @@
 'use strict';
-/* The fire burst for bake.js: fire(d, { f, big }). It is the generator of the particle studio as it is, with the part of the studio's drawing kit it needs in front, all inside one function so the names do not meet those in fld.js.
-   To change it, change the generator below and bake again */
-const fire = (() => {
-let G; const Studio = { add(g) { G = g; } };
-/* The drawing kit of the particle studio. Plain script, no page needed: it runs in the page, in a worker and later in the game.
-   Shapes are distances: a function (x, y) that is below 0 inside. y goes up, 1 unit = 1 game unit. */
-const TAU = Math.PI * 2, FAR = 1e4;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ramp = (a, b, t) => a === b ? (t >= a ? 1 : 0) : clamp((t - a) / (b - a));
-/* seeded dice: g() is 0 to 1, g(a, b) is a to b. The same seed always gives the same numbers */
-const dice = seed => { let s = Math.floor(seed * 7919 + 13) >>> 0 || 1; return (a = 0, b = 1) => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }; };
-/* the smaller of two, melted together with a web of width k */
-const smin = (a, b, k) => { if (k <= 0) return Math.min(a, b); const h = clamp(.5 + .5 * (b - a) / k); return mix(b, a, h) - k * h * (1 - h); };
-
-/* ---------- shapes ---------- */
-/* a round thing drawn by hand: a bit uneven, with nicks that rise slowly and drop at once. s stretches it along rot */
-function round(x, y, r, { s = 1, rot = 0, seed = 1, nicks = 2, deep = .08, uneven = .045 } = {}) {
-  const g = dice(seed), a = g(0, TAU), b = g(0, TAU), N = []; for (let i = 0; i < nicks; i++) N.push([g(0, TAU), g(.3, .75), deep * g(.5, 1.3), g() < .5 ? -1 : 1]);
-  const c = Math.cos(rot), q = Math.sin(rot);
-  return (X, Y) => { const dx = X - x, dy = Y - y, u = (dx * c + dy * q) / s, v = -dx * q + dy * c, l = Math.hypot(u, v); if (l > r * 1.7) return l - r; const t = Math.atan2(v, u); let k = 1 + uneven * Math.sin(2 * t + a) + uneven * .6 * Math.sin(3 * t + b); for (const [p, w, h, d] of N) { const m = ((d * (t - p)) % TAU + TAU) % TAU; if (m < w) k += h * (m / w) ** 1.6; } return l - r * k; };
-}
-/* a stroke along points [x, y, r]. Where the radius falls below 0 it is broken */
-function stroke(P) { return (X, Y) => { let m = FAR; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy || 1, t = clamp(((X - a[0]) * vx + (Y - a[1]) * vy) / l), r = mix(a[2], b[2], t), d = Math.hypot(X - a[0] - vx * t, Y - a[1] - vy * t) - r; if (r > .3 && d < m) m = d; } return m; }; }
-const along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
-/* points of a curve through a bend, w(t) is the radius */
-const bend = (x0, y0, x1, y1, x2, y2, w, n = 14) => along(n, t => { const q = 1 - t; return [q * q * x0 + 2 * q * t * x1 + t * t * x2, q * q * y0 + 2 * q * t * y1 + t * t * y2, w(t)]; });
-/* points of a leaf: pointed at both ends, fattest at `at` */
-const leaf = (x0, y0, x1, y1, w, { at = .35, curl = 0, foot = 0 } = {}) => { const dx = x1 - x0, dy = y1 - y0; return bend(x0, y0, (x0 + x1) / 2 - dy * curl, (y0 + y1) / 2 + dx * curl, x1, y1, t => w * (t < at ? mix(foot, 1, (t / at) ** .7) : ((1 - t) / (1 - at)) ** .9), 12); };
-function poly(P) { return (X, Y) => { let d = FAR ** 2, s = 1; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[j][0] - P[i][0], ey = P[j][1] - P[i][1], wx = X - P[i][0], wy = Y - P[i][1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1)), bx = wx - ex * t, by = wy - ey * t; d = Math.min(d, bx * bx + by * by); const a = Y >= P[i][1], b = Y < P[j][1], c = ex * wy > ey * wx; if ((a && b && c) || (!a && !b && !c)) s = -s; } return s * Math.sqrt(d); }; }
-/* far away from a shape the distance to its box is enough, which is much quicker */
-const boxed = (f, P) => { const X = P.map(p => p[0]), Y = P.map(p => p[1]), r = Math.max(0, ...P.map(p => p[2] || 0)) + 1, a = Math.min(...X) - r, b = Math.max(...X) + r, c = Math.min(...Y) - r, e = Math.max(...Y) + r; return (x, y) => { const m = Math.max(a - x, x - b, c - y, y - e); return m > 14 ? m : f(x, y); }; };
-const line = P => boxed(stroke(P), P);
-/* an outline with sharp points [x, y, b]. b bends the edge to the next point inward, which makes the point look pulled out. Go round against the clock */
-const ink = P => { const L = []; P.forEach(([x, y, b = 0], i) => { const [X, Y] = P[(i + 1) % P.length]; if (!b) return L.push([x, y]); const cx = (x + X) / 2 - (Y - y) * b * 2, cy = (y + Y) / 2 + (X - x) * b * 2; for (let j = 0; j < 7; j++) { const t = j / 7, q = 1 - t; L.push([q * q * x + 2 * q * t * cx + t * t * X, q * q * y + 2 * q * t * cy + t * t * Y]); } }); return boxed(poly(L), L); };
-/* a soft line through a few points, radius too */
-const soft = (P, n = 6) => { const L = []; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < n + (i === P.length - 2 ? 1 : 0); j++) { const t = j / n, g = (m, k) => P[clamp(m, 0, P.length - 1)][k]; L.push([0, 1, 2].map(k => { const a = g(i - 1, k), b = g(i, k), c = g(i + 1, k), e = g(i + 2, k); return k === 2 ? mix(b, c, t) : .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3); })); } return L; };
-
-/* ---------- putting shapes together ---------- */
-const any = L => (x, y) => { let m = FAR; for (const f of L) { const v = f(x, y); if (v < m) m = v; } return m; };
-const melt = (L, k) => (x, y) => { let m = FAR; for (const f of L) m = smin(m, f(x, y), k); return m; };
-const cut = (f, b) => (x, y) => Math.max(f(x, y), -b(x, y));
-/* turned by a (radians, against the clock) and s times as large */
-const turn = (f, a, s = 1) => { const c = Math.cos(a) / s, q = Math.sin(a) / s; return (x, y) => f(x * c + y * q, y * c - x * q) * s; };
-const shift = (f, X, Y) => (x, y) => f(x - X, y - Y);
-/* a stroke thinner by a factor and by a fixed amount: thin places break first by themselves */
-const thin = (P, m, less = 0) => P.map(([x, y, r]) => [x, y, r * m - less]);
-
-/* n sizes, big, medium and small on purpose. even 0: one big and the rest small. even 1: all alike. The first is always the biggest */
-const sizes = (n, even, g) => Array.from({ length: n }, (_, i) => mix(i === 0 ? 1 : i <= Math.ceil(n * .35) ? g(.5, .7) : g(.2, .38), .72, even));
-
-
 /* A fire burst, after Sarkisov's GIF 6 (the fire), with the tones of GIF 1 and the smoke of GIF 3.
    One solid crown of claws, almost full in the second drawing. Every tongue has inside it what will last: its tip, and a thread with fat knots down to the foot.
    Big round bites take the rest, from the sides of each tongue. Then everything gets thinner: threads snap, tips and knots hang where they are, the foot burns longest.
@@ -185,6 +135,6 @@ Studio.add({
 });
 }
 
-const made = {}, start = { angle: 0, seed: 1 };
-return (d, { f, big }) => { const key = big + ' ' + f; if (!made[key]) { const p = { ...start }; for (const q of G.params) p[q.id] = q.def; Object.assign(p, G.presets[big ? 1 : 0].set, { a: f, f: [Math.cos(f), Math.sin(f)] }); made[key] = G.make(p, dice(p.seed)); } return made[key].draw(d); };
-})();
+/* the two that bake.js puts on sheets for the game: preset Small and preset Big */
+const FIRES = {};
+function fire(d, { f = 0, big } = {}) { const e = FIRES[[big, f]] ||= Studio.make('fire', { ...GENS.fire.presets[big ? 1 : 0].set, angle: (f * 180 / Math.PI + 360) % 360 }); return e.draw(d); }
