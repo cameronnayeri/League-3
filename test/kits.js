@@ -655,3 +655,19 @@ ok('an ability pressed .2 s early goes off when it is ready', early === 1 && sho
 t.s({k:'w',x:-500,y:9000});
 t.go(1);
 ok('and does not come back after the next one', shots() === 2);
+// Clobber's E: the slam follows the cursor for a while after the dash, then it is locked in
+t = mk('clobber');
+for (const [at, turns] of [[.13, true], [.3, false]]) {
+  t.go(1);
+  t.u.cd.e = 0;
+  t.u.x = -420;
+  t.d.x = 900;
+  t.go(.05);
+  t.s({ k: 'e', x: t.u.x + 600, y: t.u.y });
+  t.go(1 / 60);
+  while (t.u.dash) t.go(1 / 60);
+  t.go(at);
+  t.s({ k: 'aim', x: t.u.x, y: t.u.y + 600 });
+  t.go(.6);
+  ok(turns ? 'haymaker still turns a moment after the dash' : 'haymaker is locked in just before the slam', t.u.fy > .9 === turns, t.u.fy.toFixed(2));
+}
