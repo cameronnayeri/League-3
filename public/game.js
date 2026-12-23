@@ -511,6 +511,8 @@ const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && 
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
+// Roamer's, all borrowed until he has his own
+const ROAM = { roamcats: 'swish', roamcathit: 'pahit', roamquake: 'slam', roamticket: 'flick', roamgo: 'hop', roamcome: 'blink', roamlost: 'miss', roamchain: 'grab', roambind: 'wall' };
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -780,7 +782,11 @@ function react(e) {
         if (mine && e.emp && e.mode === 'laser') shake = Math.max(shake, .18);
       }
       S(
-        (e.u && ((e.u.key === 'nue' && NUE[e.s]) || (e.u.key === 'ike' && IKE[e.s]))) || e.s,
+        (e.u &&
+          ((e.u.key === 'nue' && NUE[e.s]) ||
+            (e.u.key === 'ike' && IKE[e.s]) ||
+            (e.u.key === 'roamer' && ROAM[e.s]))) ||
+          e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.say && mine) say(e.say);
@@ -790,7 +796,12 @@ function react(e) {
           e.u &&
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
-            (e.u.key === 'ike' && W3.ike(e)));
+            (e.u.key === 'ike' && W3.ike(e)) ||
+            (e.u.key === 'roamer' && W3.roam(e)));
+        if (W3 && e.u && e.u.key === 'roamer') {
+          if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);
+          if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
+        }
         if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);

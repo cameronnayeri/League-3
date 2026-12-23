@@ -2093,7 +2093,7 @@ function create(cv) {
       if (it.tips) {
         let fresh = !!inst.fro; // the bones are where this picture has them. Working that out once is enough
         for (const k in it.tips) {
-          const b = inst.by[k + 'tip'];
+          const b = inst.by[k + 'tip'] || (k === 'case' && inst.by.case); // case: Roamer's suitcase
           if (!b) continue;
           if (!fresh) {
             inst.obj.updateMatrixWorld(true);

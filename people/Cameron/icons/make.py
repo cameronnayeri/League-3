@@ -135,6 +135,11 @@ PLAIN = {
     'ike.w': ('#ffe0c8', '#4a1420', [('👤', 52, 66, 104, 0, 0), ('🔪', 96, 94, 62, -165, 0)]),
     'ike.e': ('#d8eeff', '#1c3a6a', [('🗡️', 66, 62, 112, 0, 0), ('💨', 28, 96, 46, 0, 1)]),
     'ike.r': ('#ffc2c2', '#5a0a14', [('🫀', 62, 64, 110, 0, 0), ('🩸', 100, 98, 42, 0, 0)]),
+    'roamer.passive': ('#c9a8ff', '#2a1440', [('💼', 64, 66, 104, 0, 0)]),
+    'roamer.q': ('#c9a8ff', '#2a1440', [('🐈‍⬛', 88, 36, 62, 0, 0), ('🐈‍⬛', 52, 80, 92, 0, 0)]),
+    'roamer.w': ('#e2ccff', '#3a1a5e', [('💥', 64, 82, 104, 0, 0), ('👞', 64, 50, 84, 0, 0)]),
+    'roamer.e': ('#ffe6b8', '#5a2a7a', [('🎫', 64, 58, 104, -12, 0), ('🌀', 96, 96, 50, 0, 0)]),
+    'roamer.r': ('#d8b8ff', '#1e0c30', [('⛓️', 64, 64, 116, 0, 0)]),
 }
 
 
@@ -250,7 +255,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['roamer.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png

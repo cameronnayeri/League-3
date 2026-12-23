@@ -554,6 +554,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         pen.alpha = 1;
         return true;
       }
+      case 'ticket':
+        env.roamTicket(z); // Roamer's E, see fx/roamer.js
+        return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
@@ -714,6 +717,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.quakeClear();
     env.ticketClear();
     env.chainsClear();
+    env.roamClear();
     FX.clear();
     env.puffs = [];
     env.prints = [];
@@ -1093,7 +1097,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         s.tips ||
         (s.tips =
           m.kind === 'asset' && L.goo
-            ? { hand: null }
+            ? { hand: null, case: null }
             : m.kind === 'asset' && L.rest
               ? { cig: null, lip: null, pistol: null, sniper: null }
               : null);
@@ -1893,6 +1897,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     decaling(dt, items);
     env.storms(dt);
     env.hexing(dt);
+    env.roaming();
     env.catsStep(dt, items);
     env.quakeStep(dt, items);
     env.ticketStep(dt, items);
@@ -2178,7 +2183,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'cracks', 'clobber', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {
@@ -2323,6 +2328,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     nue,
     nueHit,
     ike,
+    roam: env.roam,
     wetFeet,
     fog,
     quality,
