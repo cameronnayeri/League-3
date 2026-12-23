@@ -7,24 +7,27 @@
    Everything is worked out from the place on the map, not from the pool, so a pool keeps its outline while it grows, joins another one or burns. */
 const MOST = 512, FLOW = 40; // spots at once, how close two of them have to be to share a pool
 
-/* the outline: below 0 inside. p is the place on the map. It also leaves behind how big the spots here are, how far gone, and the distance to the true edge */
+/* the outline: below 0 inside. Like in tar.js for three spots at once, X and Y are places on the map. It also leaves behind how big the spots here are, how far gone, and the distance to the true edge */
 const SHAPE = `uniform sampler2D oilAt; float oilR, oilEdge;
-float shape(vec2 p) { float d = 1e4, sum = 0.0001, r = 0.0, g = 0.0; oilEdge = 1e4; int from = int(p_from + 0.5), many = int(p_many + 0.5);
-  for (int i = 0; i < many; i++) { vec4 c = texelFetch(oilAt, ivec2(from + i, 0), 0); float own = length(p - c.xy) - c.z; if (own > 70.0) continue;
-    oilEdge = min(oilEdge, own); d = melt(d, own + min(10.0, c.z * 0.12), clamp(c.z * 0.7, 3.0, 30.0)); float w = exp(-max(own, -90.0) / 14.0); sum += w; r += c.z * w; g += c.w * w; }
-  oilR = r / sum; gone = g / sum; float k = clamp(oilR / 70.0, 0.0, 1.0);
-  d += k * (t_big * 0.5 * smoothstep(0.15, 0.85, noise(p / 104.0, strip.seed + 2.0)) + t_mid * 0.7 * wob(p / 58.0, strip.seed + 6.0) * smoothstep(0.42, 0.7, noise(p / 150.0, strip.seed + 7.0))); // bays and waves
-  return d - k * t_tongue * 0.4 * smoothstep(0.5, 0.85, noise(p / 36.0, strip.seed + 20.0)) * smoothstep(-24.0, -4.0, d); } // and tongues, back out to the true edge
-float lipAt(vec2 p) { return max(2.0, min(oilR * 0.5, t_rim * mix(0.45, 1.5, noise(p / 95.0, strip.seed + 11.0)))); } // never so wide that two lips meet
+vec3 shape(vec3 X, vec3 Y) { vec3 d = vec3(1e4), sum = vec3(0.0001), r = vec3(0.0); float g = 0.0; oilEdge = 1e4; int from = int(p_from + 0.5), many = int(p_many + 0.5);
+  for (int i = 0; i < 3 * uOne; i++) { vec2 q = vec2(X[i], Y[i]); ask[3 + i] = vec3(q / 104.0, strip.seed + 2.0); ask[6 + i] = vec3(q / 58.0, strip.seed + 6.0); ask[9 + i] = vec3(q / 150.0, strip.seed + 7.0); ask[12 + i] = vec3(q / 36.0, strip.seed + 20.0); }
+  for (int i = 0; i < 15 * uOne; i++) N[i] = noise(ask[i].xy, ask[i].z);
+  for (int i = 0; i < many; i++) { vec4 c = texelFetch(oilAt, ivec2(from + i, 0), 0); vec3 x = X - c.x, y = Y - c.y, own = sqrt(x * x + y * y) - c.z; bvec3 out3 = greaterThan(own, vec3(70.0));
+    d = mix(melt(d, own + min(10.0, c.z * 0.12), clamp(c.z * 0.7, 3.0, 30.0)), d, out3); vec3 w = mix(exp(-max(own, -90.0) / 14.0), vec3(0.0), out3); sum += w; if (!out3.z) oilEdge = min(oilEdge, own.z); r += c.z * w; g += c.w * w.z; }
+  r /= sum; oilR = r.z; gone = g / sum.z; vec3 k = clamp(r / 70.0, 0.0, 1.0);
+  d += k * (t_big * 0.5 * smoothstep(0.15, 0.85, vec3(N[3], N[4], N[5])) + t_mid * 0.7 * (vec3(N[6], N[7], N[8]) * 2.0 - 1.0) * smoothstep(0.42, 0.7, vec3(N[9], N[10], N[11]))); // bays and waves
+  return d - k * t_tongue * 0.4 * smoothstep(0.5, 0.85, vec3(N[12], N[13], N[14])) * smoothstep(-24.0, -4.0, d); } // and tongues, back out to the true edge
+float lipAt(vec2 p, float n) { return max(2.0, min(oilR * 0.5, t_rim * mix(0.45, 1.5, n))); } // never so wide that two lips meet
 `;
 
 /* swaps one piece of tar.js, from one bit of text up to another. If that text is gone, say so instead of drawing something odd */
 function swap(s, from, to, by) { const a = s.indexOf(from), b = a < 0 ? -1 : s.indexOf(to, a); if (b < 0) throw new Error(`oil.js: tar.js has changed, "${a < 0 ? from : to}" is not in it any more`); return s.slice(0, a) + by + s.slice(b); }
 export function recipe(Tar) { let o = null; Tar.make({ surface: q => (o = q, {}) }); // what tar.js would hand to ground.js
-  const head = swap(o.head, '/* how far the pool reaches', 'float thick(', SHAPE);
-  let look = swap(o.surface, 'prepare();', ' float px', 'p = at;'); look = swap(look, 'float box = ', 's.alpha = max(', 'float wet = (1.0 - smoothstep(-13.0, 5.0, oilEdge + 7.0 * wob(at / 34.0, 45.0))) * t_stain * (1.0 - gone);\n  ');
+  const head = swap(o.head, '/* how far the pool reaches', '/* how thick it is', SHAPE);
+  let look = swap(o.surface, 'float px = ', 'max(length(dFdx(uv))', 'p = at; float px = '); look = swap(look, 'float box = ', 's.alpha = max(', 'float wet = (1.0 - smoothstep(-13.0, 5.0, oilEdge + 7.0 * worn)) * t_stain * (1.0 - gone);\n  ');
   look = swap(look, 'haze = dot(', '; vec3 sky', 'haze = min(dot(skyColor(), vec3(0.3, 0.5, 0.2)), 0.13)'); // tar.js was made for dusk. A bright day sky would turn the black milky
-  return { ...o, name: 'oil', head, surface: look, params: { ...o.params, from: 0, many: 0 } }; }
+  const { row, ...params } = o.params, { pieces, ...uniforms } = o.uniforms; // what only a strip needs: where its tongues are
+  return { ...o, name: 'oil', head, surface: look, uniforms, params: { ...params, from: 0, many: 0 } }; }
 
 export function make(G, Tar = window.Tar) {
   const THREE = G.R.three, data = new Float32Array(MOST * 4), tex = new THREE.DataTexture(data, MOST, 1, THREE.RGBAFormat, THREE.FloatType), o = recipe(Tar); tex.needsUpdate = true;
