@@ -132,6 +132,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer's ticket (E) is less than half as big, in the air and on the street, and so are its swirl and ring. It is plain paper with one red band now. The teleport is the same. The size is a slider: Ticket, in Effects
 - 2026-12-23: Brought in main (rebased onto pull request 11): Omie's clean up of the whole project, Servo's final pass and Beebo's motion. Nothing of this branch changed. Most files are written out now, one step on each line, so old line numbers are gone. `CODE.md` says where to look for what. A copy of the branch from before this has old commit numbers
 - 2026-12-23: The tails of Roamer's Q cats trail smoothly behind them now instead of wiggling, and so does the smoke
 - 2026-12-23: Roamer's Q throws Cameron's new cat: long and round, with stubby legs, big ears and glowing eyes. It has a new simple skeleton, so its body arches as it leaps. New sliders under Black cats: How far they bend, and Eye color
