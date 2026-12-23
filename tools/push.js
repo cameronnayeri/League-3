@@ -53,7 +53,7 @@ function patch(branch) {
   }
   const what = words(
     [said, trailers(base)].filter(Boolean).join(', ') ||
-      lines(git('log', '--format=%s', `${base}..HEAD`))
+      lines(git('log', '--no-merges', '--format=%s', `${base}..HEAD`))
         .filter(s => !/^v\d+: /.test(s))
         .map(s =>
           s
@@ -87,8 +87,11 @@ const unstage = () => {
 
 /* a key that was committed and taken out again before the push would still be on GitHub for everyone to find */
 function secretsOnTheWay() {
-  const added = git('log', '-p', '--no-color', '--format=', 'HEAD', '--not', '--remotes=origin');
-  return SECRET.some(r => added.split('\n').some(l => l[0] === '+' && r.test(l)));
+  // --cc: of a merge, what was typed while merging. --text: look inside pictures and packs too
+  const log = (...how) => lines(git('log', '--cc', '--no-color', '--format=', ...how, 'HEAD', '--not', '--remotes=origin'));
+  if (log('--name-only', '--diff-filter=d').some(f => NAMES.test(f))) return true;
+  const added = log('-p', '--text').filter(l => l[0] === '+');
+  return SECRET.some(r => added.some(l => r.test(l)));
 }
 
 function save(nudge) {
@@ -131,7 +134,7 @@ function save(nudge) {
   if (secretsOnTheWay()) {
     unstage();
     stop(
-      'Nothing was pushed: a commit that is not on GitHub yet contains a password or key, and this repo is public. Taking it out in a later commit is not enough. Make that key useless first, then take the commit out.'
+      'Nothing was pushed: a commit that is not on GitHub yet contains a password, a key or a private file, and this repo is public. Taking it out in a later commit is not enough. Make that key useless first, then take the commit out.'
     );
   }
 
@@ -286,7 +289,10 @@ try {
           return;
         }
         // retry: the last push did not get through, and what it saved is still only here
-        if ((s && Date.now() - since > 15000) || (retry && Date.now() > retry)) {
+        // since is Infinity when nobody has touched a file after that. While somebody is typing it waits
+        const quiet = Date.now() - since > 15000;
+        const again = retry && Date.now() > retry && (quiet || since === Infinity);
+        if ((s && quiet) || again) {
           since = Infinity;
           retry = Date.now() + 60000;
           const m = save(false);

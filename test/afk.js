@@ -3,7 +3,7 @@ const { ok, wait, up, until, ports } = require('./lib.js');
 globalThis.Net = require('../public/net.js');
 const Online = require('../public/online.js');
 
-const PORT = +process.env.PORT || ports();
+const PORT = ports();
 const srv = require('child_process').spawn('node', [__dirname + '/../server.js'], {
   env: { ...process.env, PORT, AFK_MS: '1500' },
   stdio: ['ignore', 'ignore', 'inherit']

@@ -34,10 +34,13 @@ const run = f =>
     const child = spawn('node', [path.join(__dirname, f)], { timeout: LONGEST });
     child.stdout.on('data', d => (out += d));
     child.stderr.on('data', d => (out += d));
-    child.on('close', code => {
+    const end = code => {
       const checks = (out.match(/^ok /gm) || []).length;
       done({ f, out, checks, failed: code !== 0 || !checks, seconds: (Date.now() - from) / 1000 });
-    });
+    };
+    child.on('close', end);
+    // a test that was stopped can leave its server behind, which keeps the line open: do not wait for that
+    child.on('exit', code => setTimeout(end, 2000, code));
   });
 
 let failed = 0;
