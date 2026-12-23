@@ -511,8 +511,18 @@ const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && 
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
-// Roamer's own are the ones that start with r: rq, rw, rthrow and rback. The rest is borrowed. His R plays from fx/roamer.js, where the chains hold and break
-const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'pahit', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'miss', roamchain: 'none', roambind: 'none' };
+// Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
+const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
+// his Q opening the suitcase, and his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
+const roamHeard = e => {
+  if (e.s === 'roamcall' && e.key === 'q') return Snd.play('rqup', e.u);
+  if (e.s !== 'roamcathit' && e.s !== 'roamshake') return;
+  const champ = e.t && e.t.kind === 'champ';
+  Snd.play(e.s === 'roamcathit' ? 'rqhit' : 'rwhit', e.t || e.u, 1, champ ? 1 : .35);
+  if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
+};
+let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
+const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -741,6 +751,7 @@ function react(e) {
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
       S(said(e.u).loose, e.u, 1 + (e.u.force || 0) * .012, mine ? 1 : .55);
+      if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
       if (fancy(e.u)) {
         W3.loose(e.u);
       } else if (!gooey(e.u)) {
@@ -749,6 +760,7 @@ function react(e) {
       return;
     case 'struck':
       S(said(e.u).hit, e.t, 1 + (e.u.force || 0) * .012, mine ? 1 : .5);
+      if (said(e.u).hitOver) S(said(e.u).hitOver, e.t, 2 ** ((mewed - 4) / 12), mine ? 1 : .5); // answers the attack, always four half tones lower
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
@@ -789,6 +801,7 @@ function react(e) {
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
+      if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.say && mine) say(e.say);
       {
         const own =
@@ -3403,6 +3416,9 @@ function draw(dt) {
       .filter(z => !z.done && (z.k === 'flame' || (z.k === 'spill' && z.t > z.half)))
       .map(z => ({ x: z.x, y: z.y, k: clamp((z.d - z.t) * 3, 0, 1) }));
     if (hot.length) Snd.hum('burnloop', hot);
+    // Roamer's ticket hums while it lies there
+    const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
+    if (lying.length) Snd.hum('rwait', lying);
   }
 
   for (const u of L) {

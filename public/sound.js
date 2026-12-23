@@ -125,7 +125,19 @@ const Snd = (() => {
     rback: [['roamer/rback'], .65, .1, 1],
     rland: [['roamer/rland'], .7, .06, 1],
     rsnap: [['roamer/rsnap1', 'roamer/rsnap2', 'roamer/rsnap3', 'roamer/rsnap4'], .4, .1, 1], // one for each chain
-    rbreak: [['roamer/rbreak'], .85, .1, 1]
+    rbreak: [['roamer/rbreak'], .85, .1, 1],
+    // his attack (the snap, and the mew on top that changes pitch), what lands on someone, the ticket and the chains holding
+    ratk: [['roamer/ratk'], .057, .05, 1],
+    rmew: [['roamer/rmew'], .018, .05, 1],
+    rhit: [['roamer/rhit'], .054, .05, 1],
+    rhmew: [['roamer/rhmew'], .022, .05, 1],
+    rqup: [['roamer/rqup'], .51, .06, 1],
+    rqhit: [['roamer/rqhit'], .43, .06, 1],
+    rwhit: [['roamer/rwhit'], .71, .06, 1],
+    rfear: [['roamer/rfear'], .8, .1, 1],
+    rwait: [['roamer/rwaitloop'], .15, 0, 1],
+    rgone: [['roamer/rgone'], .33, .1, 1],
+    rhold: [['roamer/rhold'], .69, .06, 1]
   });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});

@@ -869,7 +869,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
       r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } const a = aim(u, t); move(u, 'attack', K.rWait);
         cast(u, a, K.rWait, () => { rest(u, K.rRest); if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
-  snd: { loose: 'flick', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
+  snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
