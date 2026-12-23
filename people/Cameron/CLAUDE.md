@@ -48,6 +48,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/music.js` is all of it: the tracks (`SONGS`), the loop without a gap, and the player above the list of looks. Saved as `song`, `songOn`, `songVol`, `songStay`. The volume is also in Settings.
 - Only you hear it. It plays in the menu and in matches from the first click on, goes to the next track after about four minutes, and is quiet in a hidden tab and in the Workshop.
+- In the smoke of a vent it gets muffled with everything else: `muffle()` in `game.js` tells the sounds and the music, `veil()` in `sound.js` is the filter for both.
 - The files are `public/assets/music/`, how they are made is in `people/Cameron/music/README.md`. `test/music.js` checks them.
 
 ## Chat
@@ -198,6 +199,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The music gets muffled too while you stand in the smoke of a vent, together with all other sounds
 - 2026-12-23: The game has background music: 8 chill looping tracks, with a player above the list of looks left of the map (pause, next, pick a track, volume, repeat). It starts with your first click, only you hear it, and the volume is also in Settings
 - 2026-12-23: In the looks, shadows stay whole now when a champion walks by. Only the house itself turns see-through. Shadows also come from houses outside the picture, so they no longer change when the camera moves
 - 2026-12-23: Clobber's uppercut has a new effect: one big solid crescent that scoops low along the street, out as far as he hits, and up over his head, with a little dust. The five old looks and the box on the street are gone. The hit area is the same. After his shield broke it is bigger and blue. Settings in Effects under Clobber: uppercut
