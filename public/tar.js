@@ -97,7 +97,7 @@ const LOOK = ({ get, ask, look }) => `vec2 p = uv - vec2(strip.len * 0.5, 0.0); 
   ${ask(27, 'at / 26.0', '65.0')} ${ask(28, 'at / 26.0', '67.0')} ${ask(29, 'p / 95.0', 'strip.seed + 11.0')} // somebody falling in, how wide the lip is
   ${look(0, 30)}
   float lip = lipAt(p, ${get(29)}); vec3 hs = thick(d + e * vec3(0.0, gd), X, Y, lip); vec2 slope = (hs.yz - hs.x) / e; slope = toWorld * slope; slope *= min(1.0, 1.6 / max(length(slope), 0.001));
-  vec2 q = uv / vec2(104.0, 25.0) + 0.6 * (vec2(${get(25)}, ${get(26)}) * 2.0 - 1.0); ${ask(0, 'q', '51.0')} ${ask(1, 'q * 2.3 + 7.0', '53.0')} ${ask(2, `at / 30.0 + 0.4 * (vec2(${get(27)}, ${get(28)}) * 2.0 - 1.0)`, '61.0')} ${look(0, 3)} // these three look at a place that other noises have bent. thick() is done with the first slots
+  vec2 q = uv / vec2(104.0, 25.0) + 0.6 * (vec2(${get(25)}, ${get(26)}) * 2.0 - 1.0); ${ask(0, 'q', '51.0')} ${look(0, 1)} // this one looks at a place that other noises have bent. thick() is done with the first slots
   vec3 n = normalize(vec3(-slope, 1.0)), here = vec3(at, vWorld.z); float t = max(-d, 0.0), basin = smoothstep(lip * 0.45, lip * 1.15, t);
 
   /* what it mirrors: the sky as one dull mass, the houses as dark shapes with torn edges, windows barely */
@@ -122,16 +122,14 @@ const LOOK = ({ get, ask, look }) => `vec2 p = uv - vec2(strip.len * 0.5, 0.0); 
     c *= mix(0.55, 1.7, smoothstep(0.035, 0.22, max(c.r, max(c.g, c.b)))) * mix(1.0, 0.55, smoothstep(0.7, 0.1, p_left)); // blacker blacks and harder gloss
     float k = born / t_cool, seam = abs(p.y + 9.0 * (${get(23)} * 2.0 - 1.0)) / (strip.wide * 0.5), own = k * mix(0.75, 1.35, ${get(24)}) * (0.8 + 0.75 * seam) + (0.05 + 0.3 * seam * seam) * smoothstep(0.0, 0.16, k); /* the cut itself is the hottest, down the middle: a seam, not a pool */
     // it dries at the end; each place cools at its own pace, the edge a little sooner
-    if (k < 3.2) { float m = 1.0 - abs(${get(0)} * 2.0 - 1.0), m2 = 1.0 - abs(${get(1)} * 2.0 - 1.0); m = m * 0.84 + 0.16 * m2;
+    if (k < 3.2) { float m = 1.0 - abs(${get(0)} * 2.0 - 1.0);
       float kk = clamp(own, 0.0, 1.0), from = mix(-0.3, 0.95, pow(kk, 0.42)), open = smoothstep(from, from + mix(0.5, 0.07, sqrt(kk)), m), near1 = smoothstep(from - 0.24, from + 0.04, m), T = open * (0.86 - 0.52 * sqrt(kk)) * (0.78 + 0.34 * m);
       float live = 1.0 - smoothstep(0.86, 1.12, own); c = mix(c, c * 0.3, near1 * live * 0.8); c += burn(0.17) * near1 * (1.0 - kk) * live * 0.9 * t_heat; c = mix(c, burn(T) * t_heat, open * live);
       c += burn(0.2) * smoothstep(0.93, 0.985, m) * smoothstep(0.7, 1.0, own) * exp(-max(0.0, k - 0.9) * 1.5) * (0.8 + 0.2 * sin(time * 5.0 + at.x * 0.05)) * t_resid * 1.6; // the last red, deep in the cracks
-      if (t_bubble > 0.0 && k > 0.12 && k < 1.25) { vec2 g = at / 31.0; ivec2 cell = ivec2(floor(g)); vec2 o = vec2(hash(cell, 81.0), hash(cell, 83.0)); float when = 0.15 + 0.8 * hash(cell, 85.0), a = (k - when) * t_cool / 0.26, rr = (2.6 + 4.4 * hash(cell, 87.0)) * t_bubble; if (a > 0.0 && a < 1.0 && t > 9.0) { float R = rr * min(1.0, a * 1.7), far = length((g - floor(g) - 0.28 - 0.44 * o) * 31.0), pop = smoothstep(0.62, 0.7, a), ring = 1.0 - smoothstep(0.0, 1.4 + px * 0.5, abs(far - R * (1.0 + 0.7 * pop))); float inR = 1.0 - smoothstep(R - 1.0, R, far); c = mix(c, vec3(0.012, 0.007, 0.008), inR * (1.0 - pop) * 0.8); c += burn(0.62 - 0.4 * kk) * (ring * (1.0 - pop * a) + inR * pop * (1.0 - a) * 1.4) * 0.9; } }
       c += burn(1.0 - 0.3 * seam) * (1.0 - smoothstep(0.02, 0.085, born)) * (1.0 - 0.6 * seam) * t_heat; }
     if (gone > 0.0) { float line = gone * 1.3 - 0.15; c = mix(c, vec3(0.006, 0.005, 0.006), gone * 0.7) + burn(0.24) * (1.0 - smoothstep(0.0, 0.07, abs(eat - line))) * (1.0 - gone) * 0.45 * body; } // a thin red line eats it up
-    if (p_ca >= 0.0 && p_ca < 1.2) { /* somebody fell in: the skin breaks round them and the heat below shows, then it closes again */
-      float r = length(p - fell), wide = 34.0 + 210.0 * (1.0 - exp(-p_ca * 9.0)), g = exp(-p_ca * 3.2), m = 1.0 - abs(${get(2)} * 2.0 - 1.0), in2 = 1.0 - smoothstep(wide * 0.45, wide, r), crack = smoothstep(0.97 - 0.22 * g, 0.99, m) * in2;
-      c = mix(c, burn(0.25 + 0.6 * g) * t_heat, crack * min(1.0, g * 1.8)); c += burn(0.7) * exp(-r * r / 1500.0) * exp(-p_ca * 8.0) * 1.1; } }
+    if (p_ca >= 0.0 && p_ca < 1.2) { /* somebody fell in: the heat below shows round them, then it closes again */
+      float r = length(p - fell); c += burn(0.7) * exp(-r * r / 2600.0) * exp(-p_ca * 5.0) * 1.1; } }
   s.glow = s.glow * (1.0 - body) + c * body;`;
 
 /* one for each drawing: what an ability shows and what the test bench changes are the same tar */
