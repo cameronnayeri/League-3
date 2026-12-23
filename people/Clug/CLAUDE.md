@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion has a new skirt, built in people/Clug/tarot/fix.py: a straight slit, an even hem at the knee so her gold anklets show from the game's camera, round at the back, and her hips are even. 2649 triangles. Not in the game yet
 - 2026-12-23: The tarot champion's nose has light down the bridge and a crisp dark shape under it, so it shows from far away. Not in the game yet
 - 2026-12-23: The tarot champion's face is painted again like her drawing: nose, mouth, amber eyes, gold paint up to the lower lip, and warm brown skin all over (people/Clug/tarot/fix.py). Not in the game yet
 - 2026-12-23: The tarot champion has a model from Rodin (2110 triangles). people/Clug/tarot/fix.py repairs it (skirt, legs, nails, face paint) and saves it for Mixamo, in people/Clug/art/tarot/fixed/ (kept off GitHub). Not in the game yet

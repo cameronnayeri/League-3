@@ -2,7 +2,7 @@
 
   blender -b --factory-startup --python people/Clug/tarot/fix.py -- <base_basic_shaded.glb> <folder to save in>
 
-- Skirt: clean white, gold hem and purple lining, without the black scratches Rodin painted. The fold in the front lies flat.
+- Skirt: clean white, gold hem and purple lining, built new below the hips: a straight slit, an even hem above the anklets, round at the back. All its sizes are in one place. The hip under the belt no longer sticks out.
 - Legs: one skin color, they were black where the skirt covered them.
 - Hands: the bump at the end of one finger is gone, and every finger has a dark nail.
 - Skin: warm brown as in the drawing, it had turned gray.
@@ -10,7 +10,7 @@
 
 Saves tarot.glb (to look at), tarot.png (the picture) and tarot_mixamo.fbx (upload this one). All places are measured on this one model.
 """
-import bpy, mathutils, sys, os, math
+import bpy, bmesh, mathutils, sys, os, math
 import numpy as np
 
 src, out = [os.path.abspath(p) for p in sys.argv[sys.argv.index('--') + 1:]]
@@ -34,28 +34,133 @@ for s in (1, -1):  # the bump becomes the tip of its finger
     move((s * .674, -.107, .862), (s * .653, -.107, .850))
     move((s * .678, -.107, .874), (s * .659, -.107, .860))
 
-for a, b, to in (((-.046, -.288, .432), (-.065, -.275, .418), (-.056, -.279, .425)), ((.004, -.260, .528), (-.002, -.256, .523), (.001, -.258, .525))):
-    move(a, to); move(b, to)  # the two sides of the open fold meet
-
 # ---- which part each face is ----
-F = len(me.polygons); cen = np.array([p.center[:] for p in me.polygons]); nor = np.array([p.normal[:] for p in me.polygons])
-up = list(range(len(me.vertices)))
-def root(i):
-    while up[i] != i: up[i] = up[up[i]]; i = up[i]
-    return i
-for p in me.polygons:
-    for v in p.vertices[1:]: up[root(v)] = root(p.vertices[0])
-isle = np.array([root(p.vertices[0]) for p in me.polygons])
-legs = np.zeros(F, bool)
-for k in set(isle):
-    m = isle == k; c = cen[m]
-    if m.sum() > 60 and c[:, 2].max() < .9 and c[:, 2].min() > .17 and abs(c[:, 0]).max() < .23 and c[:, 1].max() < .03: legs |= m
-side = np.abs(cen[:, 0]) > .42
-big = max(set(isle), key=lambda k: ((isle == k) & (cen[:, 2] < 1.1)).sum())
-low = (cen[:, 2] > .172) & (cen[:, 2] < .885) & ~legs & ~side
-outward = nor[:, 0] * cen[:, 0] + nor[:, 1] * (cen[:, 1] + .03) > 0
-hands = side & (cen[:, 2] < 1.03)
-print('FACES legs', legs.sum(), 'skirt', low.sum(), 'outside', (low & outward).sum())
+def sort():
+    global F, cen, nor, isle, legs, side, big, low, hands, part
+    F = len(me.polygons); cen = np.array([p.center[:] for p in me.polygons]); nor = np.array([p.normal[:] for p in me.polygons])
+    up = list(range(len(me.vertices)))
+    def root(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    for p in me.polygons:
+        for v in p.vertices[1:]: up[root(v)] = root(p.vertices[0])
+    isle = np.array([root(p.vertices[0]) for p in me.polygons])
+    legs = np.zeros(F, bool)
+    for k in set(isle):
+        m = isle == k; c = cen[m]
+        if m.sum() > 60 and c[:, 2].max() < .9 and c[:, 2].min() > .17 and abs(c[:, 0]).max() < .23 and c[:, 1].max() < .03: legs |= m
+    side = np.abs(cen[:, 0]) > .42
+    big = max(set(isle[~legs]), key=lambda k: ((isle == k) & (cen[:, 2] < 1.1)).sum())
+    a = me.attributes.get('part'); part = np.array([x.value for x in a.data]) if a else np.zeros(F, int)
+    low = part > 0 if a else (cen[:, 2] > .172) & (cen[:, 2] < .885) & ~legs & ~side
+    hands = side & (cen[:, 2] < 1.03)
+sort()
+
+# ---- a new skirt: Rodin's had a crooked slit, a low front and a back that was pushed in ----
+TOP, HEM, GOLDEN = .885, .455, .07  # where the new cloth starts, where it ends, how high the gold is
+SLIT = ((.0935, .036), (.0945, .190))  # its left and right edge: x at the top and at the hem, straight in between
+WIDE, FRONT, BACK, MID = .325, .255, .21, -.03  # half its width at the hem, how far it reaches to the front and back, its middle
+ROWS, COLS = 6, 26
+
+# the hip under the high end of the belt stuck out: as wide as the other one now, the belt and its coins come along
+def width(z, s):
+    w = [0]
+    for i in np.nonzero(isle == big)[0]:
+        P = [me.vertices[v].co for v in me.polygons[i].vertices]
+        for a, b in zip(P, P[1:] + P[:1]):
+            if (a.z - z) * (b.z - z) < 0: w.append(s * (a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)))
+    return max(w)
+zs = np.linspace(.86, 1.2, 35); OTHER = ((.885, .93, 1.0, 1.05, 1.1, 1.16), (.240, .231, .203, .176, .148, .118))  # her other hip: height, half width
+def wanted(z): return np.interp(z, *OTHER)
+shrink = np.array([min(1, wanted(z) / max(width(z, 1), 1e-3)) if .9 < z < 1.18 else 1 for z in zs])
+shrink = np.convolve(np.pad(shrink, 2, mode='edge'), np.ones(5) / 5, 'valid')
+print('HIP', [(round(float(z), 2), round(float(k), 2)) for z, k in zip(zs, shrink)][::4])
+for v in me.vertices:
+    if 0 < v.co.x < .262 and .86 < v.co.z < 1.2: v.co.x *= 1 - (1 - np.interp(v.co.z, zs, shrink)) * min(1, v.co.x / .1)
+
+# the tops of her legs are never seen, a little slimmer they stay under the cloth
+for i in {v for p in me.polygons if legs[p.index] for v in p.vertices}:
+    c = me.vertices[i].co; k = 1 - .3 * min(1, max(0, (c.z - .6) / .25)); m = math.copysign(.105, c.x)
+    c.x = m + (c.x - m) * k; c.y = -.1 + (c.y + .1) * k
+
+me.attributes.new('part', 'INT', 'FACE'); me.attributes.new('sheet', 'INT', 'FACE'); keep = me.attributes.new('keep', 'FLOAT_VECTOR', 'CORNER')
+for l, c in enumerate(me.corner_normals): keep.data[l].vector = c.vector
+me.attributes.new('skin', 'INT', 'FACE').data.foreach_set('value', (legs | side | (cen[:, 2] < .172)).astype(np.int32))
+bm = bmesh.new(); bm.from_mesh(me); body_skin = bm.faces.layers.int['skin']; tag = bm.faces.layers.int['part']
+cloth = [q for q in bm.faces if not q[body_skin] and min(v.co.z for v in q.verts) < TOP]
+bmesh.ops.bisect_plane(bm, geom=list({x for q in cloth for x in (*q.verts, *q.edges, q)}), plane_co=(0, 0, TOP), plane_no=(0, 0, 1), dist=1e-5)
+bmesh.ops.delete(bm, geom=[q for q in bm.faces if not q[body_skin] and q.calc_center_median().z < TOP], context='FACES')
+ring = [v.co.copy() for v in bm.verts if abs(v.co.z - TOP) < 1e-4 and abs(v.co.x) < .3 and not any(q[body_skin] for q in v.link_faces)]
+# the outline of the hips at that height, seen from its middle
+def angle(x, y): return math.atan2(x, -(y - MID))  # 0 in front, grows toward her left
+def turnleft(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+def half(ps):
+    h = []
+    for q in ps:
+        while len(h) > 1 and turnleft(h[-2], h[-1], q) <= 0: h.pop()
+        h.append(q)
+    return h[:-1]
+flat = sorted({(round(c.x, 5), round(c.y - MID, 5)) for c in ring}); hull = half(flat) + half(flat[::-1])
+def hip(a):  # how far it is to the outline in this direction
+    dx, dy = math.sin(a), -math.cos(a); far = 0
+    for (x1, y1), (x2, y2) in zip(hull, hull[1:] + hull[:1]):
+        ex, ey = x2 - x1, y2 - y1; det = ex * dy - ey * dx
+        if abs(det) < 1e-9: continue
+        t = (ex * y1 - ey * x1) / det; u = (dx * y1 - dy * x1) / det
+        if t > 0 and -1e-6 <= u <= 1 + 1e-6: far = max(far, t)
+    return far
+print('HIPS', [round(hip(k * math.pi / 4), 3) for k in range(8)])
+# what is left of Rodin's slit above the new cloth
+old_slit = [(next(v.co.copy() for v in e.verts if v.co.z > TOP + 1e-4), next(v.co.copy() for v in e.verts if v.co.z <= TOP + 1e-4)) for e in bm.edges
+    if len(e.link_faces) == 1 and sorted(v.co.z > TOP + 1e-4 for v in e.verts) == [False, True] and all(.0 < v.co.x < .2 and v.co.y < -.17 for v in e.verts)]
+print('OLD SLIT', [[tuple(round(c, 3) for c in q) for q in pair] for pair in old_slit])
+def flare(a):  # the same at the hem: an oval, deeper in front than behind
+    x, y = math.sin(a), math.cos(a); return 1 / math.hypot(x / WIDE, y / (FRONT if y > 0 else BACK))
+def place(a, z, inside=0):
+    t = min(1, max(0, (TOP - z) / (TOP - HEM))); d = hip(a) * (1 - t ** 1.15) + flare(a) * t ** 1.15 + .002 - inside
+    return mathutils.Vector((math.sin(a) * d, MID - math.cos(a) * d, z))
+def edge(z, side):  # the angle where the slit is at this height
+    t = min(1, max(0, (TOP - z) / (TOP - HEM))); x = SLIT[side][0] + (SLIT[side][1] - SLIT[side][0]) * t; a = .3
+    for _ in range(40): a += (x - place(a, z).x) * 3
+    return a
+heights = [TOP + .004] + [TOP - (TOP - HEM - GOLDEN) * i / (ROWS - 1) for i in range(1, ROWS)] + [HEM]
+def grid(inside):
+    out = []
+    for z in heights:
+        a0, a1 = edge(z, 1), edge(z, 0) + 2 * math.pi
+        out.append([bm.verts.new(place(a0 + (a1 - a0) * i / COLS, z, inside)) for i in range(COLS + 1)])
+    return out
+new, inner = grid(0), grid(.007); spots = {}
+def face(vs, kind, at):
+    q = bm.faces.new(vs); q[tag] = kind; q.smooth = True; q.normal_update()
+    spots[q] = at; return q
+for j in range(ROWS):
+    for i in range(COLS):
+        sq = [(j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1)]; uv4 = [(c / COLS, 1 - r / ROWS) for r, c in sq]
+        face([new[r][c] for r, c in sq], 2 if j == ROWS - 1 else 1, (0, uv4))
+        face([inner[r][c] for r, c in sq][::-1], 3, (1, uv4[::-1]))
+for i in range(COLS):  # the rim of the hem and of the slit
+    face([new[-1][i], inner[-1][i], inner[-1][i + 1], new[-1][i + 1]], 2, (0, [(i / COLS, 0), (i / COLS, .004), ((i + 1) / COLS, .004), ((i + 1) / COLS, 0)]))
+for tip in {tuple(q[0]) for q in old_slit}:
+    ends = sorted((q[1] for q in old_slit if tuple(q[0]) == tip and abs(q[1].z - TOP) < 1e-3), key=lambda c: c.x)
+    if len(ends) > 1 and ends[-1].x - ends[0].x > .002: face([bm.verts.new(c + mathutils.Vector((0, -.0015, 0))) for c in (mathutils.Vector(tip), ends[0], ends[-1])], 1, (0, [(.5, .9), (.45, .8), (.55, .8)]))
+for c, w in ((0, 1), (COLS, -1)):
+    for j in range(ROWS):
+        u0, u1 = (0, .002) if c == 0 else (1, .998); sq = [new[j][c], inner[j][c], inner[j + 1][c], new[j + 1][c]]; at = [(u0, 1 - j / ROWS), (u1, 1 - j / ROWS), (u1, 1 - (j + 1) / ROWS), (u0, 1 - (j + 1) / ROWS)]
+        face(sq[::w], 2 if j == ROWS - 1 else 1, (0, at[::w]))
+kl = bm.loops.layers.float_vector['keep']; ul = bm.loops.layers.uv.active; which = bm.faces.layers.int['sheet']
+for q, (sheet, at) in spots.items():
+    q[which] = sheet + 1
+    for l, c in zip(q.loops, at): l[ul].uv = c
+for q in bm.faces:
+    if q[tag]:
+        for l in q.loops: l.vert.normal_update()
+for q in bm.faces:
+    if q[tag]:
+        for l in q.loops: l[kl] = l.vert.normal
+bm.to_mesh(me); bm.free(); me.update(); sort()
+sheet = np.array([x.value for x in me.attributes['sheet'].data])
+print('FACES legs', legs.sum(), 'skirt', low.sum(), 'low edge', round(float(min(v.co.z for p in me.polygons if part[p.index] for v in [me.vertices[p.vertices[0]]])), 3))
 
 # ---- where each dot of the picture is on her ----
 img = next(i for i in bpy.data.images if i.size[0] > 0); W, H = img.size
@@ -63,21 +168,43 @@ px = np.array(img.pixels[:], dtype=np.float32).reshape(H, W, 4); old = px[..., :
 own = np.full((H, W), -1, np.int32); pos = np.zeros((H, W, 3), np.float32)
 uv = me.uv_layers.active.data; tris = []
 me.calc_loop_triangles()
-for t in me.loop_triangles:
-    tris.append((t.polygon_index, np.array([uv[l].uv[:] for l in t.loops]) * (W, H) - .5, np.array([me.vertices[v].co[:] for v in t.vertices])))
-for slack in (0, 3):  # first the faces themselves, then a few dots past their edges
-    for fi, q, P in tris:
-        x0, y0 = np.floor(q.min(0) - slack).astype(int); x1, y1 = np.ceil(q.max(0) + slack).astype(int)
-        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
-        d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
-        if abs(d) < 1e-9 or x1 < x0 or y1 < y0: continue
-        X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-        a = ((q[1, 1] - q[2, 1]) * (X - q[2, 0]) + (q[2, 0] - q[1, 0]) * (Y - q[2, 1])) / d
-        b = ((q[2, 1] - q[0, 1]) * (X - q[2, 0]) + (q[0, 0] - q[2, 0]) * (Y - q[2, 1])) / d
-        c = 1 - a - b; e = [np.hypot(*(q[i] - q[j])) / abs(d) for i, j in ((1, 2), (0, 2), (0, 1))]
-        ok = (a >= -slack * e[0] - 1e-6) & (b >= -slack * e[1] - 1e-6) & (c >= -slack * e[2] - 1e-6) & (own[Y, X] < 0)
-        yy, xx = Y[ok], X[ok]; own[yy, xx] = fi
-        pos[yy, xx] = a[ok][:, None] * P[0] + b[ok][:, None] * P[1] + c[ok][:, None] * P[2]
+def lay():
+  for t in me.loop_triangles:
+    if (part[t.polygon_index] > 0) == bool(sheets): tris.append((t.polygon_index, np.array([uv[l].uv[:] for l in t.loops]) * (W, H) - .5, np.array([me.vertices[v].co[:] for v in t.vertices])))
+def spread():
+  for slack in (0, 3):  # first the faces themselves, then a few dots past their edges
+      for fi, q, P in tris:
+          x0, y0 = np.floor(q.min(0) - slack).astype(int); x1, y1 = np.ceil(q.max(0) + slack).astype(int)
+          x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+          d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
+          if abs(d) < 1e-9 or x1 < x0 or y1 < y0: continue
+          X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+          a = ((q[1, 1] - q[2, 1]) * (X - q[2, 0]) + (q[2, 0] - q[1, 0]) * (Y - q[2, 1])) / d
+          b = ((q[2, 1] - q[0, 1]) * (X - q[2, 0]) + (q[0, 0] - q[2, 0]) * (Y - q[2, 1])) / d
+          c = 1 - a - b; e = [np.hypot(*(q[i] - q[j])) / abs(d) for i, j in ((1, 2), (0, 2), (0, 1))]
+          ok = (a >= -slack * e[0] - 1e-6) & (b >= -slack * e[1] - 1e-6) & (c >= -slack * e[2] - 1e-6) & (own[Y, X] < 0)
+          yy, xx = Y[ok], X[ok]; own[yy, xx] = fi
+          pos[yy, xx] = a[ok][:, None] * P[0] + b[ok][:, None] * P[1] + c[ok][:, None] * P[2]
+sheets = []; lay(); spread(); tris = []
+# the new cloth gets the biggest free places in the picture
+def room():
+    n = 8; free = (own[:H // n * n, :W // n * n].reshape(H // n, n, W // n, n) == -1).all((1, 3)); tall = np.zeros(W // n, int); best = (0,)
+    for y in range(H // n):
+        tall = np.where(free[y], tall + 1, 0); stack = []
+        for x in range(W // n + 1):
+            h = tall[x] if x < W // n else 0; start = x
+            while stack and stack[-1][1] >= h:
+                start, top = stack.pop(); wide = x - start
+                if min(wide, top) > 8 and wide * top > best[0]: best = (wide * top, start * n, (y - top + 1) * n, wide * n, top * n)
+            stack.append((start, h))
+    _, x, y, w, h = best; own[y:y + h, x:x + w] = -2; return x + 6, y + 6, w - 12, h - 12
+sheets = [room(), room()]; print('ROOM', sheets)
+for p in me.polygons:
+    if part[p.index]:
+        x, y, w, h = sheets[sheet[p.index] - 1]; turn = h > w
+        for l in p.loop_indices:
+            a, b = uv[l].uv; a, b = (b, a) if turn else (a, b); uv[l].uv = ((x + a * w) / W, (y + b * h) / H)
+own[own == -2] = -1; lay(); spread()
 has = own >= 0; f = np.where(has, own, 0)
 def rgb(*c): return np.array(c, np.float32) / 255
 hi = old.max(-1); lo = old.min(-1); sat = (hi - lo) / np.maximum(hi, 1e-4)
@@ -89,7 +216,7 @@ golden = (sat > .3) & (R > G) & (G > B) & (hi > .3); violet = (sat > .2) & (B > 
 kind = np.zeros(F, int)
 for i in np.nonzero(low)[0]:
     m = own == i; n = max(m.sum(), 1)
-    kind[i] = 2 if not outward[i] else 1 if golden[m].sum() > .4 * n else 2 if violet[m].sum() > .4 * n else 0
+    kind[i] = part[i] - 1
 base = np.stack([WHITE, GOLD, PURPLE])[kind]
 turn = np.arctan2(pos[..., 0], -(pos[..., 1] + .03))  # soft folds that run down the cloth, stronger near the hem
 fold = 1 - (.03 + .05 * np.clip((1 - pos[..., 2]) / .7, 0, 1)) * (.5 + .5 * np.sin(turn * 9 + 1.5 * np.sin(turn * 2)))
@@ -199,7 +326,7 @@ cx, cz = at(450, 372); paint(poly(cx, cz, star(8, .025, .0105))); draw(np.hypot(
 paint(np.maximum(ex - .0029, np.maximum(fz - 1.5880, 1.5415 - fz)))  # from the top of the lower lip to the chin
 
 # the light falls softly over the face, Rodin left hard breaks at the nose and mouth
-cn = np.array([c.vector[:] for c in me.corner_normals]); smooth = {}; fc = set(own[face]) - {-1}
+cn = np.array([c.vector[:] for c in me.attributes['keep'].data]); smooth = {}; fc = set(own[face]) - {-1}
 fc = {i for i in fc if (isle == isle[i]).sum() > 1 and abs(cen[i][0]) < .09 and nor[i][1] < -.1}
 key = lambda v: tuple(round(c, 4) for c in me.vertices[v].co)
 for i in fc:
@@ -207,7 +334,8 @@ for i in fc:
 for i in fc:
     p = me.polygons[i]; p.use_smooth = True
     for l in p.loop_indices: n = smooth[key(me.loops[l].vertex_index)]; cn[l] = n / np.linalg.norm(n)
-me.normals_split_custom_set(cn.tolist())
+cn /= np.maximum(np.linalg.norm(cn, axis=1), 1e-6)[:, None]; me.normals_split_custom_set(cn.tolist())
+for n in ('keep', 'part', 'skin', 'sheet'): me.attributes.remove(me.attributes[n])
 
 # ---- save ----
 px[..., 3] = 1; png = os.path.join(out, 'tarot.png')
