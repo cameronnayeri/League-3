@@ -2202,11 +2202,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-<<<<<<< HEAD
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
-=======
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'fists', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
->>>>>>> f971fbe (Stunned: chicks and spinning rings over the head)
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'fists', 'goro', 'flames', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {
