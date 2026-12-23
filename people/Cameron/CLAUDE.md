@@ -214,6 +214,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Goro's bite in style 2: the blood has torn tips, no round drops
 - 2026-12-23: Goro's effects in styles 2 and 5 have a shape of their own now, none of them is a crescent or a spike any more: broken bolts for claws, his mane blown back for Q, a jaw with fangs for the bite, a shaking voice for W, a scorpion's tail for E, a tree and a crown of lightning for R
 - 2026-12-23: Every ability of Ike has a leading shape of its own in styles 2 and 5: a knife, coat tails, a fan, a wave, a cut in two, a reaching hand, blood that shoots up and more
 - 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
