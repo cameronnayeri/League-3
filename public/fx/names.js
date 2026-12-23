@@ -191,7 +191,14 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Water net', 'A fan of streaks with a net of water strung between them that opens as it flies.', p => p.cast('e'), { far: 640, lasts: 1.8, group: 'Snorkel E' }],
     ['Water net splash', 'The splash and the puddle where the net lands.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.4, zoom: .7, group: 'Snorkel E' }],
     ['Netted sight', 'The yellow sight over a netted champion. It is there as long as her long, big attack is ready for them.', p => p.hold(2.4, () => { p.foe.snE = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: signs over the target' }],
-    ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }]]);
+    ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }],
+    ...[
+      ['New net 1, rope net', 'Idea for her E: a spinning throw net of thick water ropes with weights on its rim. It drops over them and pulls tight.'],
+      ['New net 2, lane rope', 'Idea for her E: the red, white and blue floats that divide a swimming pool. They wind round them, then break loose and bounce away.'],
+      ['New net 3, whirlpool', 'Idea for her E: a spinning dish of water that stands up into a waterspout round them.'],
+      ['New net 4, breaking wave', 'Idea for her E: a wave with a curling lip that runs along the street, folds round them and falls.'],
+      ['New net 5, pool light', 'Idea for her E: the web of light on the floor of a pool. It swims like a ray, lies on them like a second skin and burns away.']
+    ].map(([name, say], i) => [name, say + ' To play a match with it: Effects, Snorkel E: which net, ' + (i + 1) + '.', p => { env.netTry.look = i + 1; p.after(() => { env.netTry.look = 0; }); p.cast('e'); }, { far: 600, lasts: 2.6, group: 'New nets' }])]);
   N('R', [
     ['Soaker wide spray', 'The first shot: a wide fan of water streaks and a wet fan on the street.', p => { p.move('soak', .2); p.at(.2, () => p.show('pr1', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r1Wide, n: 1 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],
     ['Soaker narrow spray', 'The second shot: the same fan, tighter and with fewer streaks.', p => { p.move('soak2', .2); p.at(.2, () => p.show('pr2', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r2Wide, n: 2 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],

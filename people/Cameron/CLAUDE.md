@@ -81,6 +81,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Snorkel's files
 
+- `public/fx/nets.js`: five new looks for her E net, waiting for Cameron's pick. The setting `e.look` (0 is the old net) picks one, `net()` and `squirtHit()` in `fx/snorkel.js` hand over to it. Each look is one function that places every spot of the net in the air and round a body. When one is picked: make its number the start value and take the other four out, with their rows in `names.js`.
 - `people/Cameron/snorkel/lowres.py` makes `public/assets/snorkel.glb` now. It takes Cameron's low poly model and rig (`people/Cameron/art/snorkel/lowres.fbx`, off GitHub), gives it the snorkel bones, and copies every move and both guns from `moves.glb` (her old high poly model, kept in the repo as the source of moves). `tune.json` → `lowres` says where the snorkel runs and which materials are the guns. Run `python3 lowres.py` in there. `--check` shows how far the two rigs differ.
 - `build.py` is the older way: it made the high poly model from Tripo exports and six Mixamo clips. `extra.py` makes every shooting move and `whistle` on the finished model, both scripts run it at the end. Needs bpy, numpy and scipy.
 - Her shooting moves come from text to motion clips (HY-Motion on fal.ai). `take.py` reads the fbx files (`people/Cameron/art/snorkel/`: `aa`, `q`, `r12`, `r3`, `blowback`, off GitHub) into `takes/`, and `extra.py` puts them on her: `attack` (basic attack), `squirt` (Q), `soak` and `soak2` (first two shots of R), `ult` (sniper shot), `blast` (E). Each is a small function there with its timing, how far the gun kicks up and where she holds it. The body is from the clip, the gun always points where she shoots and both hands are put on it (`holds.json`). `EVENTS` says when each one hits. To change one, edit it and run `python3 extra.py`; `--gap` shows how far her hands are off the sniper.
@@ -142,6 +143,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Five ideas for the look of Snorkel's E net, to pick one from: rope net, lane rope, whirlpool, breaking wave and pool light. They are in the Workshop, Effects library, Snorkel, E (New net 1 to 5). To play a match with one: Effects, Snorkel E: which net. Her net in the game is the same as before until Cameron picks
 - 2026-12-23: The latch sound of Roamer's Q comes right as his suitcase bursts open, later than before. When exactly is a slider in Effects, Roamer suitcase
 - 2026-12-23: Snorkel's rework. Q: the first shot puts a water drop over an enemy champion for 4 s, and a second shot that hits them pops it, so both shots together do double damage. E: a netted champion has a yellow sight over them for 4 s. She can attack only them from 500 units further away, and that one attack is bigger and does 200% damage. Bots use both. Numbers are under Snorkel in Numbers, looks in Effects (Snorkel: signs over the target, Snorkel big netted attack). The sounds of the pop and the big attack are stand ins
 - 2026-12-23: The latch sound of Roamer's Q comes when his suitcase starts to open, not at the key press
