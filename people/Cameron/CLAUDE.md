@@ -161,6 +161,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Omie's loading screen from main is on this branch: a bar that says what is loading, shaders that load behind the page, much faster loading, F8 shows where the time goes and `npm run bench` measures it. The rules are in the shared CLAUDE.md under Things that are easy to break
 - 2026-12-23: Goro's abilities come out faster. Q winds up in 0.15 s (was 0.25), E hits after 0.12 s (was 0.2) and holds him 0.15 s after (was 0.3), R crouches 0.3 s and flies 0.6 s (was 0.45 and 0.85). W no longer stops him at all: he keeps walking and screeches 0.1 s later (he stood still 0.4 s), and its rings race out faster. The numbers are in Numbers under Goro
 - 2026-12-23: Smokey's fire is wispier and more real: soft torn flames that stream up, pale at the root and red at the tips, with a little dark smoke and a spark now and then, in place of the drawn flames with a white outline. The street burns in thin wisps too, its edge is still exactly where it hurts. Settings in Effects under Fire (bright threads and how solid)
 - 2026-12-23: Snorkel's big attack on a netted champion always reaches: its range is now the furthest apart they can be after the net hits, plus 50 (about 1214, was 1025, which fell short after the longest nets). It follows E range, E width and E throws her back by itself. The 50 is a slider in Numbers under Snorkel

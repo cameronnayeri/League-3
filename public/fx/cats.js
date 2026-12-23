@@ -122,7 +122,7 @@ function draw(c) { const k = clamp(c.t / c.time, 0, 1), melt = S(c.look, 'melt')
   if (k > c.star && !c.starred && S(c.look, 'sparkle') > 0) { c.starred = true; if (c.seed % 2 === 0 || !c.swarm) stars.push({ x: SPOT[0] - vx * 2, y: SPOT[1] - vy * 2, z: SPOT[2] + s * .8, size: 22 * Math.min(1.8, S(c.look, 'sparkle')), t: 0, life: .3, turn: rnd(c.seed, 3) * .6 - .3, color: P.line }); } }
 
 /* world.js, once a picture */
-function catsStep(dt) { if (!kit) { if (!asked) { asked = true; R.load('assets/cat.glb').then(m => { kit = make(m); }, e => console.error('Could not open the cat', e)); } if (!kit) { cats = []; puts = []; return; } } if (!kit.ready) return; n = m = 0;
+function catsStep(dt) { if (!kit) { if (!asked) { asked = true; R.load((window.at || String)('assets/cat.glb')).then(m => { kit = make(m); }, e => console.error('Could not open the cat', e)); } if (!kit) { cats = []; puts = []; return; } } if (!kit.ready) return; n = m = 0;
   let lx = 0, ly = 0, on = 0, lk; for (const c of cats) { c.t += dt; if (c.t <= 0) continue; draw(c); lx += SPOT[0]; ly += SPOT[1]; on++; lk = c.look; } if (cats.length) cats = cats.filter(c => c.t < c.time + S(c.look, 'melt') * .2);
   /* a cat that walks on glowing marks: its see through back has to come after them */
   kit.meshes[2].renderOrder = puts.length ? 5.2 : .7; for (const c of puts) drawPut(c); puts = [];

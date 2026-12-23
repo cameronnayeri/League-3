@@ -59,7 +59,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       const b = el('button', c2 || '');
       if (cls === 'faces') {
         const i = el('i', 'face');
-        i.style.backgroundImage = `url(assets/face/${v}.jpg)`;
+        i.style.backgroundImage = `url(${at(`assets/face/${v}.jpg`)})`;
         b.append(i);
       }
       b.append(n);
@@ -316,7 +316,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       btn(
         'Champions: abilities, looks and feel',
         () => {
-          location.href = '/?effects';
+          dispatchEvent(new Event('workshop'));
         },
         'wide'
       )
@@ -590,7 +590,7 @@ function effects() { const X = window.FX; if (!X) return [el('p', 'mut', 'Effect
 /* ---------- the map ---------- */
 const doc = () => c.w.doc, edits = () => (doc().edits || []).length;
 /* ---------- buildings by hand: doc.bld, and city lots left empty: doc.off. The city's own buildings come from W3.lots ---------- */
-let KIT = null, pensNow = null; try { fetch('assets/bld/bld.json').then(r => r.ok ? r.json() : null).then(j => { KIT = j; }).catch(() => {}); } catch {}
+let KIT = null, pensNow = null; try { fetch(at('assets/bld/bld.json')).then(r => r.ok ? r.json() : null).then(j => { KIT = j; }).catch(() => {}); } catch {}
 const natural = k => { const q = KIT && KIT[k]; return q && q.w ? { w: clamp(Math.round(q.w), 80, 1600), l: clamp(Math.round(q.l), 80, 1600), h: clamp(Math.round(q.h), 60, 900) } : { w: 300, l: 300, h: 220 }; };
 
   const wrap = a => ((((a + 180) % 360) + 360) % 360) - 180;

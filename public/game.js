@@ -1,6 +1,7 @@
 /* The client: draws what the engine lets this team see, and turns mouse and keys into commands. */
 (() => {
 const { World, CHAMPS, ITEMS, TICK, xpFor, clamp, dist } = Moba;
+const PF = window.Perf; // where the time goes, perf.js
 
 const $ = id => document.getElementById(id);
 
@@ -18,7 +19,8 @@ const mini = $('map');
 const mg = mini.getContext('2d');
 
 const C = { fg: '#f4f4f4', mut: '#9a9a9a', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a', grn: '#35c463', street: '#7b8098', alley: '#565b72', square: '#7f849c', base: '#8c91aa', rail: '#6f6a70', wall: '#272a3a', smog: '#9aa2d0' };
-const W3 = World3D($('world'));
+Load.step('setup', 'Setting up the 3D picture');
+const W3 = PF.span('Setting up 3D', () => World3D($('world')));
 const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 
 /* ---------- small pictures ---------- */
@@ -27,14 +29,14 @@ document.documentElement.classList.add('game');
 
 const face = k => {
   const i = el('i', 'face');
-  i.style.backgroundImage = `url(assets/face/${k}.jpg)`;
+  i.style.backgroundImage = `url(${at(`assets/face/${k}.jpg`)})`;
   return i;
 };
 
 // assets/item/<item>.svg
 const itemPic = k => {
   const i = el('i', 'ii');
-  i.style.backgroundImage = `url(assets/item/${k}.svg)`;
+  i.style.backgroundImage = `url(${at(`assets/item/${k}.svg`)})`;
   return i;
 };
 
@@ -224,7 +226,7 @@ function begin() {
   paused = false;
   skip = 0;
   try {
-    w = World(settings());
+    w = PF.span('Making the match', () => World(settings()));
     w.setAll(o.tune);
     jam = !w.joined();
   } catch (e) {
@@ -240,7 +242,7 @@ function begin() {
 }
 
 function ground() {
-  art = mapArt(w.map);
+  art = PF.span('Drawing the small map', () => mapArt(w.map));
   if (W3) {
     W3.map(w.map);
     backed = false;
@@ -1607,7 +1609,7 @@ $('d-tools').onclick = e => {
   e.currentTarget.blur();
   panel.toggle();
 };
-$('go').onclick = begin;
+$('go').onclick = () => (room ? begin() : open('Practice', 'slate', 'Building the city', begin));
 $('resume').onclick = play;
 
 /* ---------- panels ---------- */
@@ -3325,6 +3327,12 @@ const pos = u => {
 
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) {
+  PF.in('Fog of war');
+  fogged(dt);
+  PF.out();
+}
+
+function fogged(dt) {
   const n = w.map.nav;
   const W = n.W;
   const H = n.H;
@@ -3382,6 +3390,7 @@ function draw(dt) {
   const L = view.units.filter(u => sees(u.x, u.y));
   /* first the marks that lie on the street */
   if (!pen) return;
+  PF.in('Marks on the street');
   pen.begin(DD / F);
   pen.halo = true;
 
@@ -3590,6 +3599,7 @@ function draw(dt) {
   pen.alpha = 1;
   /* then the 3D picture */
   // the air just before a bat lands
+  PF.out();
   fog(dt);
   W3.frame({
     cam,
@@ -3618,6 +3628,7 @@ function draw(dt) {
     fades: w.fades
   });
   W3.kills.length = 0;
+  PF.in('Bars and numbers');
   /* a last hit is heard as its coin */
   for (const u of W3.cues.splice(0)) Snd.play('bbrush', u, 1, u === me ? 1 : .5);
   /* last, over everything: fog, bars, numbers */
@@ -3670,6 +3681,7 @@ function draw(dt) {
   g.globalAlpha = 1;
   fx = fx.filter(f => f.t < (f.life || (f.k === 'num' ? .85 : .42)));
   halo = false;
+  PF.out();
   g.restore();
 }
 
@@ -4001,8 +4013,91 @@ window.CAP = {
 
 function frame(t) {
   requestAnimationFrame(frame);
-  if (!stepT) step(t);
+  if (stepT) return;
+  PF.frame(t);
+  if (window.Speed) Speed.before();
+  step(t);
+  arrive();
+  if (window.Speed) Speed.after();
+  PF.done();
 }
+
+/* opens a screen behind the loading screen. fn makes the match or the place. The page stands still while it does, so the loading screen is shown first */
+let made = true; // fn has run
+function open(name, color, what, fn) {
+  if (!Load.up || came) Load.show(name, color);
+  came = false;
+  made = false;
+  shown = 0;
+  had = null;
+  Load.step('place', what);
+  /* the models are asked for now, so they arrive while the page is busy building */
+  if (W3) for (const k of name === 'Main menu' ? Moba.ROSTER : [o.champ]) W3.expect(k);
+  const go = () => {
+    if (made) return;
+    made = true;
+    movedAt = performance.now();
+    if (W3) W3.R.dry = true;
+    fn();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(go));
+  setTimeout(go, 300); // a tab in the background has no pictures
+}
+
+/* what the 3D still has to load for who is here now, and the moment everything is there */
+let came = false;
+let shown = 0; // real pictures drawn behind the loading screen: the first ones still send everything to the graphics card
+let left = ''; // what was missing in the picture before, and since when that did not change
+let movedAt = 0;
+let had = null; // shaders that were there before this screen asked for its own
+const SLOW = 15000; // after this long without any progress the screen opens anyway
+let touched = 0;
+addEventListener('pointerdown', () => (touched = performance.now()), true);
+addEventListener('keydown', () => (touched = performance.now()), true);
+
+function arrive() {
+  if (!W3) return Load.hide();
+  if (!made) return;
+  if (joining()) return Load.step('place', 'Joining');
+  const here = w && me ? [...new Set(w.champs.map(u => u.key))] : [];
+  /* what may be needed later is loaded while a short stop bothers nobody: on the home screen when you do nothing, online when you are at home, dead or in the shop */
+  const idle = performance.now() - touched > 1500;
+  W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
+  if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
+  const keys = w && me ? here : Moba.ROSTER;
+  const m = W3.missing(keys);
+  if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
+  const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
+  if (now !== left) {
+    left = now;
+    movedAt = performance.now();
+  }
+  const late = performance.now() - movedAt > SLOW;
+  if (!late && (m.place || m.models.length)) return Load.step('models', `Loading ${m.models[0] || 'the city'}`, keys.length - m.models.length, keys.length);
+  if (!late && m.shaders) {
+    had ??= m.all - m.shaders;
+    return Load.step('shaders', 'Preparing the graphics', m.all - m.shaders - had, m.all - had);
+  }
+  W3.R.dry = false;
+  Load.step('last', 'Almost there');
+  if (shown++ < 2 || (!late && m.surfaces)) return;
+  if (late) console.warn('The loading screen gave up waiting', m);
+  PF.mark('First picture');
+  came = true;
+  touched = performance.now(); // first let them play, then load the rest
+  PF.mark('Everything is there');
+  Load.hide();
+  Snd.go();
+}
+
+/* nobody sees a stop in a tab that is not in front, so that is the best moment to load the rest */
+setInterval(() => {
+  if (document.hidden && came && W3) W3.soon([], true, Moba.ROSTER);
+}, 1000);
+
+/* the page opens straight into a room: until the server has answered there is nothing to draw, and the home screen would only be in the way */
+let dialT = 0;
+const joining = () => !!dialT && !(w && me) && !!wire && (!room || room.arena || room.on) && performance.now() - dialT < 4000;
 
 function step(t) {
   const dt = last ? Math.min(.05, (t - last) / 1000) : 0;
@@ -4017,11 +4112,11 @@ function step(t) {
   }
   last = t;
   if (!w || !me) {
-    if (W3) {
-      if (!backed && !(wire && !room && t < 4000)) {
+    if (W3 && made && !joining()) {
+      if (!backed) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
-        backM = backM || Moba.loadMap(Moba.cleanMap(MAPS.city));
+        backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
       W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0);
@@ -4030,6 +4125,7 @@ function step(t) {
   }
 
   if (mode === 'play' || net) {
+    PF.in('Rules');
     if (!net && skip > 0) {
       const a = performance.now();
       while (skip > 0 && !w.over && performance.now() - a < 12) {
@@ -4052,6 +4148,7 @@ function step(t) {
     }
     if (n > 15) acc = 0;
     if (net) net.frame(dt).forEach(react);
+    PF.out();
     if (!w || !me) return;
     al = clamp(acc / TICK, 0, 1);
     if (recallS && !(me.recall > 0)) {
@@ -4117,6 +4214,7 @@ function step(t) {
     cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
+    PF.in('Buttons, map and tips');
     hud(dt);
     /* the match picture runs at the game's speed, the screen around it does not */
     if ((hudT += dt) > .06) {
@@ -4125,6 +4223,7 @@ function step(t) {
       if ((syncN = (syncN + 1) % 4) === 0) panel.sync();
       tip();
     }
+    PF.out();
   }
 }
 
@@ -4141,7 +4240,7 @@ function effects() {
   $('hud').hidden = true;
   document.body.classList.add('showing');
 
-  show = Show({
+  show = PF.span('Opening the Workshop', () => Show({
     el,
     ask,
     W3,
@@ -4179,7 +4278,7 @@ function effects() {
           ? { x: x - off, y: y - ((low / 2) * DD) / F / PS }
           : { x: x - off * Math.cos(yaw), y: y + off * Math.sin(yaw) };
     }
-  });
+  }));
 }
 
 const start = d => {
@@ -4197,7 +4296,28 @@ const start = d => {
     $('build').textContent = `Branch ${BUILD.branch}, ${BUILD.commit}. ${BUILD.note}`;
   }
   $('open').onclick = () => dial('', 'match');
-  $('arena').onclick = () => dial('ARENA');
+  $('arena').onclick = () => {
+    dialT = performance.now();
+    open('Testing arena', 'tool', 'Joining', () => dial('ARENA'));
+  };
+  /* the Workshop opens in this page, so everything that is loaded already stays. Going back in the browser loads the page again */
+  const workshop = () => {
+    if (wire) {
+      wire.send({ k: 'bye' });
+      wire.close();
+    }
+    gone();
+    history.pushState(null, '', '/?effects');
+    addEventListener('popstate', () => location.reload());
+    open('Workshop', 'tool', 'Building the city', effects);
+  };
+  addEventListener('workshop', workshop);
+  document.querySelector('a[href="/?effects"]').onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || !W3) return;
+    e.preventDefault();
+    workshop();
+  };
+  let first = null; // where this page opens, if not on the home screen. Done at the end, so the home screen is never built for nothing
   $('nick').onchange = () => {
     if (room && room.arena) {
       o.name = $('nick').value.trim();
@@ -4220,33 +4340,39 @@ const start = d => {
     if (e.key === 'Enter') $('join').click();
   };
   if (/^\?effects/.test(location.search)) {
-    setTimeout(effects, 0);
+    first = effects;
   } else if (
     window.ONLINE &&
     (/^#arena$/i.test(location.hash) ||
       (!/^#([A-Za-z]{4}|bathhouse)$/.test(location.hash) && window.BUILD && BUILD.branch !== 'main'))
   ) {
-    setTimeout(() => dial('ARENA'), 0);
+    first = () => dial('ARENA');
   } /* every branch except main opens in the testing arena */ else if (
     window.ONLINE &&
     /^#[A-Za-z]{4}$/.test(location.hash)
   ) {
     $('code').value = location.hash.slice(1).toUpperCase();
     if (o.name) {
-      setTimeout(() => dial($('code').value), 0);
+      first = () => dial($('code').value);
     } else {
       joinNote = 'Type your name and press Join';
     }
   }
-  if (W3) {
-    backM = Moba.loadMap(Moba.cleanMap(MAPS.city));
-  } else {
+  if (!W3) {
     $('sub').textContent = 'This browser has no WebGL 2, so the game cannot draw.';
   }
   cursor('n');
   size();
   tab('play');
   build();
+  if (first === effects) {
+    open('Workshop', 'tool', 'Building the city', effects);
+  } else if (first) {
+    dialT = performance.now();
+    open('Testing arena', 'tool', 'Joining', first);
+  } else {
+    open('Main menu', 'ink', 'Building the bathhouse', () => {});
+  }
   requestAnimationFrame(frame);
   setTimeout(() => Snd.bake(), 300);
   document.fonts?.ready.then(() => build());

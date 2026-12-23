@@ -32,7 +32,7 @@ window.HumanBench = o => {
     } catch {}
   };
 
-  const ready = fetch('/moves/' + key + '.json')
+  const ready = fetch(at('moves/' + key + '.json'))
     .then(r => r.json())
     .then(j => {
       M = j;
