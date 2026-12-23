@@ -197,11 +197,11 @@ return {
 
     /* ---- E ---- */
     /* The cuts of the E are drawings, one after another: ikecut in people/Cameron/drawn/ike.js. Nothing in them moves, they are only taken away again.
-       The draw and the dash are one cut: out of the sheath at his hip, round a hard corner and along his lane, its front as fast as he is */
+       The draw and the dash are one cut: one soft bow from his hip along his lane, its front as fast as he is */
     ikekatana() {},
     ikee(e) { D.env.drawn({ name: 'ikecut', big: 1, x: e.x, y: e.y, z: 74, dx: e.dx, dy: e.dy }); },
     /* everybody he passes: a short one of the same kind through them, and blood */
-    ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 60, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
+    ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
     /* a hand of blood reaches ahead of him, its arm stretched back to where he started */

@@ -223,6 +223,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Ike's E dash in style 2 is a softer, smaller curved cut, like his E attacks
 - 2026-12-23: Roamer has one look in style 2 now, Drawn frames (Cameron's pick). The other two and their buttons are gone
 - 2026-12-23: Ike's blood in styles 2 and 5 is the splatter for everyone, the switch in the testing tools is gone
 - 2026-12-23: Roamer's new basic attack points right at the target from every side
