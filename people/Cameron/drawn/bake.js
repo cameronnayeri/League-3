@@ -22,6 +22,8 @@ const FX = {
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
+  /* Ike's: small is the cut on somebody he passes, big the one along his dash */
+  ikecut: { small: 9, big: 17, far: 300, in: ['angle', 'ike'] }, ikesmoke: { small: 17, far: 0, in: ['angle', 'dust', 'ike'], ways: [2] },
   ignite: { small: 17, far: 0, gen: 1, in: ['fire', 'beam', 'spells'] }, port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['fire', 'beam', 'spells'] }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here([].concat(FX[n].in || n)[0] + '.js')));
