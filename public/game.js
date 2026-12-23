@@ -791,8 +791,8 @@ function react(e) {
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
             (e.u.key === 'ike' && W3.ike(e)));
-        /* Boulder's chips of rock stand in for the plain sparks */
-        if (e.v && !own && !(e.u && e.u.key === 'boulder' && e.v === 'spark')) fx.push({ ...e, k: 'show', t: 0 });
+        /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
+        if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles('hit')))) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);
       if (W3 && e.v === 'toot') W3.tooted(e.x, e.y);
@@ -3281,7 +3281,7 @@ function fog(dt) {
 /* the reach and size of abilities, for a champion whose block has rings() */
 function rings(list) {
   for (const u of list) {
-    const H = u.kind === 'champ' && !u.dead && w.hook(u); if (!H || !H.rings) continue;
+    const H = u.kind === 'champ' && !u.dead && w.hook(u); if (!H || !H.rings || (u.key === 'boulder' && !W3.boulder.circles('aim'))) continue;
     const [x, y] = pos(u);
     for (const q of H.rings(u, u === me)) {
       pen.alpha = q.soft ? .75 : 1;
@@ -3353,7 +3353,7 @@ function draw(dt) {
   }
 
   // where the Haymaker and Boulder's swing will land
-  if (me.swing && !me.dead && (me.key === 'clobber' || me.key === 'boulder')) {
+  if (me.swing && !me.dead && (me.key === 'clobber' || (me.key === 'boulder' && W3.boulder.circles('aim')))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
     const h = (me.def.kit.eDeg * Math.PI) / 180;
     sweep(mx, my, me.def.kit.eLen, a, h);

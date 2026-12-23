@@ -12,6 +12,7 @@
   "idle",
   "run",
   "stomp",
+  "sweep",
   "throw",
   "ult"
  ],
@@ -20,7 +21,8 @@
   "throw": 0.85,
   "bounce": 0.6,
   "ult": 1.05,
-  "stomp": 0.6
+  "stomp": 0.6,
+  "sweep": 0.37
  },
  "note": "Boulder, from Rodin and Mixamo. tools/blender/tune/boulder.json trims the moves",
  "speed": 253

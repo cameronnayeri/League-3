@@ -3,8 +3,13 @@
    Drawing only. world.js makes this once and gives it env, what the files share. game.js reaches it as W3.boulder.
    Outlines on the street stay exactly where things hit, the rock and dust are decoration */
 (window.Effects ||= {}).boulder = env => {
-const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook } = env;
+const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook, fx } = env;
 const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* Clug is trying him without any circles. Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
+fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder', 0, 0, 1, 1, ''], ['bo.land', 'Where R lands', 0, 0, 1, 1, ''],
+  ['bo.wall', 'Line round the W wall', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as a hit reaches', 0, 0, 1, 1, '']]);
+const circles = kind => window.FX.get('bo.' + kind) > .5;
 
 /* ---------- the rock ---------- */
 /* Every rock is made once, 100 units across the middle to the outside, and scaled when drawn. Shapes have no light of their
@@ -211,6 +216,7 @@ function wall(z, items) {
 }
 /* its outline on the street */
 function edge(z, fade) {
+  if (!circles('wall')) return true;
   pen.poly(curveLine(z).out); pen.alpha = fade;
   pen.st(z.worn > .5 ? '#ff5a2f' : z.worn > 0 ? '#ff9d3c' : '#c8a86a', z.worn > 0 ? 5 : 2.5); pen.alpha = 1;
   return true;
@@ -233,6 +239,7 @@ function rock(z, items) {
 function rockSpot(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
   pen.circ(z.x, z.y, z.half * .75 * (.35 + .65 * k), 32); pen.fill('#1a100a', .15 + .3 * k); // its shadow
+  if (!circles('land')) return true;
   pen.circ(z.x, z.y, z.r, 64); pen.fill(col, .12); pen.circ(z.x, z.y, z.r, 64); pen.st(col, 3, [9, 6]);
   pen.circ(z.x, z.y, z.half * k, 48); pen.fill(col, .35); pen.circ(z.x, z.y, z.half, 48); pen.st(col, 6);
   return true;
@@ -265,6 +272,8 @@ function shot(s, items) {
 function under(shots) {
   for (const s of shots) {
     if (s.k !== 'boulder' || !s.w) continue;
+    pen.circ(s.x, s.y, s.w * .8, 24); pen.fill('#1a100a', .3); // its shadow
+    if (!circles('rock')) continue;
     pen.circ(s.x, s.y, s.w, 36); pen.st(s.red ? '#ff2a2a' : '#ffd23f', s.red ? 7 : 2.5);
     if (s.red) { pen.circ(s.x, s.y, s.w, 36); pen.fill('#ff2a2a', .25); }
   }
@@ -323,7 +332,7 @@ function react(e, view, me) {
     case 'charge': puff(u.x, u.y, 8, { speed: 150 }); chips(u.x, u.y, 4, { speed: 200, dx: -u.fx, dy: -u.fy }); break;
     case 'swing': { // rocks whipped round him, dust thrown off the edge
       const full = e.deg >= 180, half = e.deg * Math.PI / 180, from = Math.atan2(e.dy, e.dx) - half;
-      for (let i = 0; i < 10; i++) whirl.push({ x: u.x, y: u.y, z: 35 + 55 * rnd(i, 2), r: e.r * (.55 + .4 * rnd(i, 4)), from: from + (full ? i / 10 * 6.2832 : i / 10 * half * .6), turn: full ? 2.6 : half * 1.3, s: 14 + 14 * rnd(i, 6), m: SMALL[i % 3], t0: env.NOW });
+      for (let i = 0; i < 10; i++) whirl.push({ x: u.x, y: u.y, z: 12 + 34 * rnd(i, 2), r: e.r * (.55 + .4 * rnd(i, 4)), from: from + (full ? i / 10 * 6.2832 : i / 10 * half * .6), turn: full ? 2.6 : half * 1.3, s: 14 + 14 * rnd(i, 6), m: SMALL[i % 3], t0: env.NOW });
       for (let i = 0; i < 12; i++) {
         const a = from + (i + .5) / 12 * half * 2;
         puff(u.x + Math.cos(a) * e.r * .85, u.y + Math.sin(a) * e.r * .85, 1, { speed: 110, size: 2.6, r: 8, life: .4 });
@@ -343,4 +352,4 @@ function react(e, view, me) {
 /* his punch lands */
 function punch(t) { chips(t.x, t.y, 5, { speed: 240, up: 300, size: 10, z: 80 }); puff(t.x, t.y, 3, { speed: 100, size: 1.7, z: 70, life: .3 }); }
 
-return { boulder: { wall, edge, rock, rockSpot, blast, shot, under, tick, body, react, punch } }; };
+return { boulder: { wall, edge, rock, rockSpot, blast, shot, under, tick, body, react, punch, circles } }; };

@@ -231,7 +231,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
       u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], Math.min(K.eDash, a[2]))), v: K.eSpeed, step() {
         if (u.dash.left > .01) return;
         if (!free(u.x, u.y)) put(u, u.x, u.y);
-        move(u, 'attack', K.eWait);
+        move(u, 'sweep', K.eWait);
         cast(u, way(), K.eWait, swing);
         u.cast.step = () => { const b = way(); u.fx = b[0]; u.fy = b[1]; };
       } };
