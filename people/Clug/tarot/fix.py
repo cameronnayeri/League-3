@@ -169,10 +169,12 @@ px[..., :3] = px[..., :3] * (1 - over[..., None]) + clean * over[..., None]
 jaw = has & (nor[f][..., 2] < -.25) & (ex < .05) & (fz > 1.532) & (fz < 1.585) & (pos[..., 1] < -.07) & (hi < .4)  # under the chin it was black
 px[..., :3][jaw] = rgb(108, 62, 43)
 
-# nose: a soft shadow that gets darker toward the tip, no holes
+# nose: soft sides, light down the bridge and on the tip, and a crisp dark shape under it that still reads from far away
 nose = poly(0, 0, [(-.006, 1.656), (.006, 1.656), (.0165, 1.613), (.011, 1.607), (-.011, 1.607), (-.0165, 1.613)])
-draw(nose, rgb(118, 62, 44), .005, .8 * ramp(fz, 1.65, 1.61) ** 1.3)
-draw(np.maximum(nose, fz - 1.6105), rgb(92, 46, 34), .003, .7)
+draw(nose, rgb(118, 62, 44), .005, .85 * ramp(fz, 1.654, 1.622))
+draw(np.maximum(ex - .0034, np.maximum(fz - 1.658, 1.619 - fz)), rgb(190, 122, 84), .003, .9 * ramp(fz, 1.662, 1.640))
+draw((np.hypot(fx / .0068, (fz - 1.6195) / .0042) - 1) * .005, rgb(204, 136, 96), .0025)
+draw(poly(0, 0, [(-.0165, 1.6130), (-.0085, 1.6150), (0, 1.6128), (.0085, 1.6150), (.0165, 1.6130), (.0105, 1.6060), (-.0105, 1.6060)]), rgb(70, 32, 25), .0016)
 
 # mouth: one line from corner to corner, the lips follow it
 line = 1.5893 + .0036 * (fx / .036) ** 2
