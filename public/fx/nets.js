@@ -121,7 +121,8 @@ void main() {
     float run = haze(vec2(vQ.x * 46.0, vQ.y * 2.0 - uTime * 4.0)); n = normalize(n + vec3(run - 0.5, 0.5 - run, 0.0) * 0.8); c = water(n, e, 0.0) * (0.55 + 0.6 * run); c = mix(c, cFoam * 1.15, smoothstep(0.62, 0.95, vQ.y + (run - 0.5) * 0.35)); if (!front) c *= 0.6; cut = cut * 0.5 + run * 0.5; }
   else { /* the plastic of a lane rope: heat is which color, the third number how white hot */
     vec3 L = normalize(vec3(-0.45, -0.3, 0.84)), base = heat < 0.5 ? vec3(0.78, 0.02, 0.03) : heat < 1.5 ? vec3(0.86, 0.9, 0.94) : vec3(0.015, 0.13, 0.62); float d = dot(n, L) * 0.5 + 0.5, rib = 0.72 + 0.28 * smoothstep(-0.6, 0.4, sin(vQ.x * 6.2832 * 8.0));
-    c = base * (0.16 + 0.95 * d * d) * mix(1.0, rib, vQ.y); c += cLit * pow(1.0 - max(dot(n, e), 0.0), 3.0) * 0.45; c += vec3(1.0) * smoothstep(0.9, 0.97, dot(reflect(-e, n), L)) * 0.8; c = mix(c, cFoam * 1.5, vI.z); }
+    c = base * (0.16 + 0.95 * d * d) * mix(1.0, rib, vQ.y); c += cLit * pow(1.0 - max(dot(n, e), 0.0), 3.0) * 0.45; c += vec3(1.0) * smoothstep(0.9, 0.97, dot(reflect(-e, n), L)) * 0.8; c = mix(c, cFoam * 1.5, vI.z);
+    if (gone > 0.0) { if (hidden() > 0.5) discard; float a = 1.0 - smoothstep(0.0, 1.0, gone); gl_FragColor = vec4(mix(c, cFoam * 0.7, smoothstep(0.0, 0.6, gone) * 0.7) * a, a); return; } }
   if (gone > 0.0) { float g = gone * 1.12 - 0.06; if (cut < g) discard; c = mix(cFoam * 1.2, c, smoothstep(0.0, 0.09, cut - g)); }
   if (hidden() > 0.5) discard;
   gl_FragColor = vec4(c, 1.0);
@@ -197,7 +198,7 @@ void main() {
     name: 'nets glow', uniforms: U, depthWrite: false, depthTest: false, ...over,
     vertexShader: `attribute vec4 iAt, iB; varying vec2 vP; varying vec4 vB; void main() { vP = position.xy; vB = iB; gl_Position = projectionMatrix * viewMatrix * vec4(iAt.xyz + vec3(1.0, 0.0, 0.0) * vP.x * iAt.w + vec3(0.0, ${Y[1].toFixed(4)}, ${Y[2].toFixed(4)}) * vP.y * iAt.w * iB.w, 1.0); }`,
     fragmentShader: HIDE + `uniform vec3 cBody, cLit, cFoam, cDeep; varying vec2 vP; varying vec4 vB;
-void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (a * (vB.x + vB.y) < 0.004 || vB.z > 0.5 && hidden() > 0.5) discard; gl_FragColor = vec4((mix(cBody, cLit, 0.35) * a * 0.55) * vB.x + cFoam * pow(a, 3.0) * 2.4 * vB.y + cLit * a * vB.y, a * vB.x * 0.3); }`
+void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (vB.y < 0.0) { /* mist */ a *= -vB.y; if (a < 0.004 || hidden() > 0.5) discard; gl_FragColor = vec4(cFoam * 0.7 * a, a); return; } if (a * (vB.x + vB.y) < 0.004 || vB.z > 0.5 && hidden() > 0.5) discard; gl_FragColor = vec4((mix(cBody, cLit, 0.35) * a * 0.55) * vB.x + cFoam * pow(a, 3.0) * 2.4 * vB.y + cLit * a * vB.y, a * vB.x * 0.3); }`
   }));
   glowMesh.frustumCulled = false;
   glowMesh.renderOrder = -1;
@@ -358,7 +359,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
   const BALL = [[-1, .02], [-.72, .69], [0, 1], [.72, .69], [1, .02]];
   const ball = (p, r, T = [0, 0, 1], long = 1, hot = 0) => lathe(p, T, BALL.map(([x, y]) => [x * r * long, y * r]), 7, WATER, hot, 0, 0);
   const FLOAT = [[-.5, .3], [-.5, .84], [-.3, 1], [.3, 1], [.5, .84], [.5, .3]];
-  const floatAt = (p, T, r, color, hot = 0) => lathe(p, T, FLOAT.map(([x, y]) => [x * r * .92, y * r]), 9, PLASTIC, color, 0, hot);
+  const floatAt = (p, T, r, color, hot = 0, gone = 0) => lathe(p, T, FLOAT.map(([x, y]) => [x * r * .92, y * r]), 9, PLASTIC, color, gone, hot);
 
   /* ---------- the body it closes round ---------- */
   const BODY = [[0, 56], [.25, 48], [.5, 47], [.68, 50], [.8, 42], [.93, 33], [1.03, 5]];
@@ -376,12 +377,11 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
      q.k: 0 in the air, 1 closed. q.end: 0 whole, 1 gone. q.t: since it was thrown, q.since: since it caught somebody */
   let nets = [];
   let drops = [];
-  let loose = [];
   let crowns = [];
   let seeds = 0;
 
   /* from the net's own directions (ahead, to the side, up) to the street */
-  const local = (q, f, s, z) => [q.x + q.dx * f - q.dy * s, q.y + q.dy * f + q.dx * s, Math.max(3, z * (1 - .9 * q.end))];
+  const local = (q, f, s, z) => [q.x + q.dx * f - q.dy * s, q.y + q.dy * f + q.dx * s, Math.max(3, q.kind === 2 ? z : z * (1 - .9 * q.end))];
   /* closed: a spot at angle a, height f of the body, w times as wide. It pulls and gives while it holds */
   const round = (q, a, f, w = 1, more = 0) => {
     const r = (wide(f) * q.pull * w + more) * q.scale;
@@ -416,7 +416,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
         const w = 17 * Math.sin(Math.PI * Math.min(1, f * 1.15)) * (n > 1 ? 1 : .4);
         P.push(local(q, -20 - f * back, Math.cos(a) * w, z(f) + Math.sin(a) * w));
       }
-      rope(P, f => thick * S('thick') * (1 - f) ** .7 + .2, { kind, wind, gone, hot: f => .2 + .3 * f });
+      if (q.end < .6) rope(P, f => (thick * S('thick') * (1 - f) ** .7 + .2) * (1 - q.end / .6), { kind, wind, gone, hot: f => .2 + .3 * f });
     }
   }
 
@@ -478,7 +478,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     if (!q.k) tail(q, 2, 9);
   }
 
-  /* 2. lane rope: three rows of pool floats with four cords across, that wind round somebody and fly apart */
+  /* 2. lane rope: three rows of pool floats with four cords across, that wind round somebody and turn to mist */
   function laneNet(q) {
     const s = spread(q);
     const th = S('thick');
@@ -490,12 +490,14 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
       const k = clamp(q.k * 1.5 - .5 * Math.abs(u), 0, 1.05);
       return mix(flyAt, round(q, back + u * Math.PI * 1.04, .74 - v * .5 + u * .05, 1, 7 * th), k);
     };
-    if (q.end > 0) return; // they are loose floats now
+    /* at the end nothing flies off: the floats pale and thin out where they are, and a little mist hangs there for a moment */
+    const left = 1 - smooth(0, 1, q.end);
+    if (left <= .01) return;
     const r = 11 * th;
     const row = (f, n, first) => {
       const P = [];
       for (let i = 0; i <= n; i++) P.push(f(i / n));
-      rope(P, 2.6 * th, { wind: 0 });
+      if (left > .5) rope(P, 2.6 * th * (2 * left - 1), { wind: 0 });
       let run = 0;
       let next = r * .5;
       let k = 0;
@@ -505,8 +507,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
         while (next <= run + l) {
           const p = add(P[i - 1], d, (next - run) / l);
           const c = Math.floor(k / 3) % 2 ? 1 : first;
-          if (q.shed) q.shed.push([p, unit(d), r, c]);
-          else floatAt(p, unit(d), r * (.55 + .45 * q.open), c, .85 * q.flash);
+          floatAt(p, unit(d), r * (.55 + .45 * q.open) * (1 - .25 * q.end), c, .85 * q.flash, q.end);
           next += r * 1.02;
           k++;
         }
@@ -517,8 +518,13 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     for (let i = 0; i < 4; i++) {
       const P = [];
       for (let j = 0; j <= 8; j++) P.push(at((i + .5) / 2 - 1, j / 8));
-      rope(P, 6.5 * th, { hot: .7 * q.flash });
+      if (left > .5) rope(P, 6.5 * th * (2 * left - 1), { hot: .7 * q.flash });
     }
+    if (q.end > 0)
+      for (let i = 0; i < 7; i++) {
+        const p = at(((i * .37 + .1) % 1) * 1.7 - .85, (i % 3) / 2);
+        glow([p[0], p[1], p[2] + 30 * q.end], (30 + 26 * q.end) * q.scale, 0, -.2 * Math.sin(Math.PI * Math.min(1, .15 + q.end * .85)), .8);
+      }
     if (!q.k) tail(q, 1, 8);
   }
 
@@ -647,7 +653,6 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
   const netsClear = () => {
     nets = [];
     drops = [];
-    loose = [];
     crowns = [];
   };
   env.wipe.push(netsClear);
@@ -656,17 +661,8 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
   function burst(q) {
     q.over = q.t;
     const p = [q.x, q.y, q.tall * .45];
-    if (q.kind === 2) {
-      q.shed = [];
-      laneNet(q);
-      for (const [at, T, r, c] of q.shed) {
-        const a = Math.atan2(at[1] - q.y, at[0] - q.x);
-        const v = rand(80, 300);
-        loose.push({ x: at[0], y: at[1], z: at[2], vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(60, 330), T, r, c, spin: rand(-14, 14), axis: unit([rand(-1, 1), rand(-1, 1), rand(-1, 1)]), t: 0, life: rand(.65, 1.05) });
-      }
-      q.shed = null;
-      splashDrops(q, 8);
-    } else if (q.kind === 5) glow(p, 150, .5, .5);
+    if (q.kind === 2) return; // the lane rope turns to mist, see laneNet()
+    if (q.kind === 5) glow(p, 150, .5, .5);
     else {
       splashDrops(q, q.kind === 4 ? 26 : 18);
       crown(q, q.kind === 4 ? 125 : 90, q.kind === 4 ? 80 : 60);
@@ -691,7 +687,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
         }
       }
       q.seen = false;
-      if (q.over >= 0) q.end = clamp((q.t - q.over) / .25, 0, 1);
+      if (q.over >= 0) q.end = clamp((q.t - q.over) / (q.kind === 2 ? .3 : .25), 0, 1);
     } else {
       const was = q.since;
       q.since += dt;
@@ -757,21 +753,6 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
       }, 54, 5, CROWN, { gone: Math.max(.0001, k * k) });
     }
     crowns = crowns.filter(q => q.t < q.life);
-    loose = fly(loose, dt, { g: 1150, drag: .6 });
-    for (const q of loose) {
-      if (q.z < q.r) {
-        q.z = q.r;
-        q.vz = Math.abs(q.vz) * .42;
-        q.vx *= .7;
-        q.vy *= .7;
-        q.spin *= .6;
-      }
-      const g = q.spin * dt;
-      const x = cross(q.axis, q.T);
-      q.T = unit(add(q.T, x, g));
-      floatAt([q.x, q.y, q.z], q.T, q.r * (1 - smooth(.75, 1, q.t / q.life)), q.c);
-      pool(q.x + q.z * .16, q.y + q.z * .1, q.r * 1.4, .8, smooth(.7, 1, q.t / q.life));
-    }
     /* the first pictures draw one of each that nobody sees, or the first net of a fight would stop the game for a moment */
     if (cold && cold--) {
       ball([0, 0, -900], .1);

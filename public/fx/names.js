@@ -188,7 +188,7 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Whistle burst', 'The spiky burst with an exclamation mark over her head.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.4, zoom: .6, group: 'Snorkel W: burst over her head' }],
     ['Sweat drops', 'The blue anime sweat drops on everybody the whistle slows.', p => p.show('pmope', { v: 'toot', x: p.foe.x, y: p.foe.y }), { far: 330, lasts: 1.8, zoom: .55, group: 'Snorkel W: shards and lines' }]]);
   N('E', [
-    ['Lane rope net', 'Her net: the red, white and blue floats that divide a swimming pool. They wind round whoever they hit, then break loose and bounce away.', p => p.cast('e'), { far: 600, lasts: 2.6, group: 'Snorkel E' }],
+    ['Lane rope net', 'Her net: the red, white and blue floats that divide a swimming pool. They wind round whoever they hit, then fade away as a little mist.', p => p.cast('e'), { far: 600, lasts: 2.6, group: 'Snorkel E' }],
     ['Lane rope wrap', 'Only the end of it: the floats closing round somebody, and the puddle.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.6, zoom: .7, group: 'Snorkel E' }],
     ['Netted sight', 'The yellow sight over a netted champion. It is there as long as her long, big attack is ready for them.', p => p.hold(2.4, () => { p.foe.snE = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: signs over the target' }],
     ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }]]);
