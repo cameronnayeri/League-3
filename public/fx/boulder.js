@@ -215,7 +215,7 @@ const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i
   /* a boulder and a red one, whole and after each piece it loses in its last second */
   WORN = [1, 2, 3].map(i => [BIG[i - 1], ...[2, 4, 7].map(c => lump(i, true, ROCK, c))]), WORN_RED = [[CORE, ...SPIKES], ...[[1, 4], [3, 8], [5, 11]].map(([c, l]) => [lump(2, true, DARK, c), ...spikes(4, l)])];
 /* ---------- what flies and what stays on the street ---------- */
-let chunks = [], blown = [], pulled = [], whirl = [], fallen = [], last = 0, warm = 3;
+let chunks = [], blown = [], pulled = [], whirl = [], fallen = [], picture = 0, last = 0, warm = 3;
 const forming = new Map(), rides = new Map(), trails = new Map(), seenWalls = new Map();
 env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; fallen = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
 const any = list => list[Math.floor(Math.random() * list.length)];
@@ -346,19 +346,20 @@ function tick(items, units, pos) {
     if (env.NOW >= (ride.puff || 0)) { ride.puff = env.NOW + .035; const a = back + between(-1, 1), q = r - 40; env.billow(x + Math.cos(a) * q, y + Math.sin(a) * q, between(70, 100), .5, -dx, -dy, 0, DIRT); }
     { const a = back + between(-.9, .9); chips(x + Math.cos(a) * 85, y + Math.sin(a) * 85, 1, { speed: 160, up: 200, size: 9, z: 8, dx: -dx, dy: -dy }); }
   }
-  /* pieces that came loose. They drop, lie for a moment and are gone */
-  fallen = fallen.filter(f => env.NOW - f.t0 < .55 && env.NOW >= f.t0);
-  for (const f of fallen) {
-    const a = env.NOW - f.t0, z = Math.max(f.floor, f.q.z + 50 * a - 850 * a * a), k = Math.min(a, .32), gone = 1 - clamp((a - .38) / .17, 0, 1) ** 2;
-    items.push({ ...f.q, x: f.q.x + f.dx * 150 * k, y: f.q.y + f.dy * 150 * k, z: z - f.floor * .8 * (1 - gone), roll: f.q.roll + 3.2 * k, scale: (f.q.scale || 1) * Math.max(.02, gone) });
-  }
   /* a boulder whose time is up falls apart where it was */
-  for (const [id, t] of trails) if (env.NOW - t.seen > .04) {
+  for (const [id, t] of trails) if (t.picture < picture) { // not drawn since the last picture: at once, so there is never a picture without boulder and pieces
     if (t.end > .85 || env.NOW - t.seen > 8) trails.delete(id); // else it may only be out of sight
     if (t.end > .85 && env.NOW - t.seen < .3) {
       puff(t.x, t.y, 5, { r: t.w * .4, speed: 90, size: 2.6 });
       for (let i = 0; i < 4; i++) { const a = i * 1.57 + between(-.4, .4), dx = Math.cos(a), dy = Math.sin(a), b = t.w / 100 * between(.36, .5); drop({ model: SMALL[i % 3], x: t.x + dx * t.w * .35, y: t.y + dy * t.w * .35, z: t.w * .8, face: a, roll: 0, scale: b, ink: INK }, dx, dy, b * 80); }
     }
+  }
+  picture++;
+  /* pieces that came loose. They drop, lie for a moment and are gone */
+  fallen = fallen.filter(f => env.NOW - f.t0 < .55 && env.NOW >= f.t0);
+  for (const f of fallen) {
+    const a = env.NOW - f.t0, z = Math.max(f.floor, f.q.z + 50 * a - 850 * a * a), k = Math.min(a, .32), gone = 1 - clamp((a - .38) / .17, 0, 1) ** 2;
+    items.push({ ...f.q, x: f.q.x + f.dx * 150 * k, y: f.q.y + f.dy * 150 * k, z: z - f.floor * .8 * (1 - gone), roll: f.q.roll + 3.2 * k, scale: (f.q.scale || 1) * Math.max(.02, gone) });
   }
   for (const q of chunks) if (q.z <= q.s * .6 && q.vz < 0) { q.vz *= -.3; q.vx *= .6; q.vy *= .6; q.spin *= .5; } // a small bounce
   chunks = fly(chunks, dt, { g: 1700, floor: 4 });
@@ -477,7 +478,7 @@ function shot(s, items) {
     }
   }
   /* your own rolls on your page (len), of everyone else's the server says how many seconds are left. A fast one gets a shorter warning, it is gone sooner */
-  t.end = ending(s.left ?? (s.v > 0 ? s.len / s.v : 9), s.red ? .6 : 9); t.seen = env.NOW; t.w = s.w;
+  t.end = ending(s.left ?? (s.v > 0 ? s.len / s.v : 9), s.red ? .6 : 9); t.seen = env.NOW; t.picture = picture; t.w = s.w;
   const shake = 3 * window.FX.get('bo.endShake') * Math.min(1, t.end * 3), x = s.x + shake * Math.sin(env.NOW * 53), y = s.y + shake * Math.cos(env.NOW * 47), worn = t.end > .7 ? 3 : t.end > .38 ? 2 : t.end > .06 ? 1 : 0;
   if (worn > (t.worn || 0)) for (let i = 0; i < 2; i++) { // a piece from each side, a red one loses spikes too
     const a = t.face + 1.57 * (i ? 1 : -1) + between(-.5, .5), dx = Math.cos(a), dy = Math.sin(a), size = (i ? .3 : .42) * s.w / 100, steel = s.red && i;
