@@ -9,8 +9,6 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
 
 /* ---------- Clobber ---------- */
 { const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
-  const warp = p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); };
-  const TRY = [['pop', 'trypop', 'A quick suck of air and one dry pop.'], ['rubber snap', 'trysnap', 'A thick rubber band let go.'], ['deep boom', 'tryboom', 'A heavy low thump, as if the air caves in.'], ['fast slice', 'tryslice', 'A sharp anime swish.'], ['ring bell', 'trybell', 'A boxing bell that swells up and dings as he lands.'], ['arcade zap', 'tryzap', 'A buzzy electric sweep.']];
   C('Basic attack', [
     ['Clobber punch burst', 'The small orange burst where a normal punch lands.', p => { p.move('swing1', .2); p.at(.2, () => p.send({ k: 'swing', u: p.u, t: p.foe })); }, { far: near, lasts: 1.2, zoom: .6, group: 'Clobber: hit bursts' }]]);
   C('Q', [
@@ -31,8 +29,7 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Haymaker cracks', 'Only the cracks in the street, a long line in front of him that glows and then fades.', p => env.crackle({ x: p.u.x, y: p.u.y, ...ahead, reach: p.kit.eLen, spread: p.kit.eDeg * Math.PI / 180, size: env.coneLook.size, look: env.coneLook }), { far: 420, lasts: 4.6, group: 'Clobber: E slam cracks' }],
     ['Wall slam burst', 'The big burst when somebody is knocked into a wall.', p => p.send({ k: 'wall', t: p.foe }), { far: 260, lasts: 1.2, zoom: .7, group: 'Clobber: hit bursts' }]]);
   C('R', [
-    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', warp, { far: 520, lasts: 1.6 }],
-    ...TRY.map(([name, key, say], i) => [`Warp sound ${i + 1}, ${name}`, say + ' One of six to pick from, the match still has the old sound.', p => { const was = Snd.BK.leap; Snd.BK.leap = Snd.BK[key] || was; p.after(() => { Snd.BK.leap = was; }); warp(p); }, { far: 520, lasts: 1.6 }]),
+    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); }, { far: 520, lasts: 1.6 }],
     ['Clobber flurry of gloves', 'The gloves flying everywhere while he punches.', p => { p.hold(1.4, () => { p.u.inv = .1; }); }, { far: 185, lasts: 1.9, zoom: .7 }],
     ['Clobber flurry hits', 'The small bursts all over the enemy during the flurry.', p => { for (let i = 0; i < 16; i++) p.at(i * .065, () => p.show('flurry', { v: 'punch', x: p.foe.x + (Math.random() - .5) * 70, y: p.foe.y + (Math.random() - .5) * 70 })); }, { far: 185, lasts: 1.6, zoom: .6, group: 'Clobber: hit bursts' }],
     ['Clobber R slam', 'The whole ending of his R: a huge burst, an orange shockwave ring, chunks, rocks, cracks and a crater.', p => { p.move('slam', .3); p.at(.3, () => p.show('slam', { v: 'blast', ...on(p.foe), r: 230, tint: '#ff9d3c' })); }, { far: 185, lasts: 5, group: 'Clobber: R slam' }],

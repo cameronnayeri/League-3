@@ -326,7 +326,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
   /* the smog (brush): solid low poly puffs drawn by smog() in gfx.js, read every picture */
-  fx('Smog', [['smog.col', 'Smog color', '#ddd6ce', 0, 0, 0, 'color'], ['smog.solid', 'How solid', .75, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x'], ['smog.ventPuff', 'Solid puffs in steam vents (how see-through, 0 = off)', .45, 0, 1, .01, ' x'], ['smog.puff', 'Solid puffs in the smog (how see-through, 0 = off)', .45, 0, 1, .01, ' x']]);
+  fx('Smog', [['smog.col', 'Smog color', '#ddd6ce', 0, 0, 0, 'color'], ['smog.solid', 'How solid', 0.94, .1, 1, .01, ' x'], ['smog.size', 'How tall', 1, .4, 1.8, .01, ' x'], ['smog.ventPuff', 'Solid puffs in steam vents (how see-through, 0 = off)', .45, 0, 1, .01, ' x'], ['smog.puff', 'Solid puffs in the smog (how see-through, 0 = off)', .45, 0, 1, .01, ' x']]);
 
   const smogLook = () => {
     const L = R.smogLook;
