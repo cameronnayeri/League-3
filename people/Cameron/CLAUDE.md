@@ -28,7 +28,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
-This branch has eight champions, the main link seven: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel, and only here Roamer. Roamer has a ranged basic attack and no abilities yet. His Q, W, E and R effects, his long coat and his briefcase are being made next. Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+This branch has eight champions, the main link seven: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel, and only here Roamer. Roamer has his long coat, his suitcase and a ranged basic attack, and no abilities yet. The effects for his Q, W, E and R are finished and in the effects library, but no key does anything yet. Next: Cameron's edits, then a redo of the basic attack magic (white fading to dark purple, more contrast and movement). Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
@@ -114,7 +114,9 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `people/Cameron/roamer/build.py` makes `public/assets/roamer.glb` from Cameron's Tripo exports, `tune.json` has the numbers: size, which part of each clip is used, and `speed`, the walking speed at which his planted feet do not slide. The raw files `roamer.fbx`, `coat.fbx` and `case.fbx` belong in `people/Cameron/art/roamer/` (kept off GitHub). Coat and case hook in through `add(rig, body, T)`.
 - `bare: 1` in his block in `public/champs.js` means no abilities yet: nothing to learn, no buttons for them, and pressing Q, W, E or R says so. Take it out when he gets his first one. Standing around is a slowed down piece of his finger snap clip, his sounds are borrowed and his numbers are first guesses.
 - Goo magic, for any champion's basic attack: `look: { goo: {} }` in their block. It gathers round the bone `handtip` while winding up, flies and splats. What it looks like is `public/hex.js`, how it moves is `public/fx/hex.js` (the guide is at the top), the sliders are under Goo magic in Effects. `goo: { body: '#3ddc6a' }` makes it green.
-- `public/fx/cats.js`, `quake.js`, `ticket.js` and `chains.js` are empty so far. They are for his Q, W, E and R.
+- His ability effects, ready to be called from a kit, with a guide at the top of each file: `public/fx/cats.js` (Q, `catSwarm`), `quake.js` (W, `quake`, and `quakeEdge(angle)` for the shape it covers), `ticket.js` (E, `ticketThrow`, `ticketLies`, `ticketGo`, `ticketCome`, `ticketGone`) and `chains.js` (R, `chainsOn`, `chainsHold`, `chainsOff`). They are in the effects library under Roamer.
+- `coat.py` puts the coat on him, with bones `tail0_0` to `tail8_2` in the skirt. `public/tails.js` swings them and lets the legs push them, any model with such bones gets it. The feel is in `FEEL` at the top.
+- `case.py` puts the suitcase in his left fist and bends that arm in every clip. A new clip needs `case.hold(rig, act, T['case'])`. The bone `lid` opens the suitcase, for his Q.
 
 ## Buildings
 
@@ -129,6 +131,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-22: Roamer wears his long coat, which swings, and carries his suitcase. The effects for his Q (black cats), W (quake), E (train ticket) and R (chains) are in the effects library. His keys do nothing yet
 - 2026-12-22: Ike's plain basic attacks leave no blood on the street any more. Katana attacks leave only small stains (Stain size of a katana attack in Effects under Ike: blood). The blood in the air stays, and backstabs, passive pops and abilities leave the same stains as before
 - 2026-12-22: Roamer is in the game: he walks, and snaps his fingers to throw purple goo magic at range. No abilities yet, and his sounds and numbers are stand ins
 - 2026-12-22: Six new sounds to pick from for Clobber's R warp: pop, rubber snap, deep boom, fast slice, ring bell, arcade zap. Only in the effects library (Clobber, R, Warp sound 1 to 6), the match keeps the old one until Cameron picks. After that put the winner in `leap` in `sound.js` and take the `try` ones out of `sound.js`, `names.js` and `clobber.sfx`
