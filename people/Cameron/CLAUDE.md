@@ -60,7 +60,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
-This branch has eight champions, the main link seven: Clobber, Eon, Goro, Ike, Servo, Smokey and Snorkel, and only here Roamer. Roamer has his long coat, his suitcase, a ranged basic attack and working Q, W, E and R, with no passive yet. Next: Cameron tries his abilities and tunes the numbers (Numbers, Roamer). All his effects have the glowing, ghostly look Cameron asked for. His Q cats have the shape of Cameron's own cat model. Later maybe: moves of his own. Everything up to the merge of 2026-12-22 (v13) is in `main`. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
+This branch and the main link have the same eight champions: Clobber, Eon, Goro, Ike, Roamer, Servo, Smokey and Snorkel. Roamer has his long coat, his suitcase, a ranged basic attack and working Q, W, E and R, with no passive yet. Next: Cameron tries his abilities and tunes the numbers (Numbers, Roamer). All his effects have the glowing, ghostly look Cameron asked for. His Q cats have the shape of Cameron's own cat model. Later maybe: moves of his own. Everything up to v111 (merged 2026-12-23) is in `main`, except Servo's placeholder portrait, which stays on this branch only. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
@@ -179,6 +179,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
 - 2026-12-23: The sounds for going into and out of a vent or brush are Cameron's own mixes now: a low, very quiet foomp with air closing in or opening up
 - 2026-12-23: Looks again, done properly. Cartoon and Neon night stay, the other four are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone
 - 2026-12-23: Smokey's cigarette smoke is one wispy ribbon now: it bends, turns over, curls up at the top and trails behind him when he moves. The cigarette he throws leaves one too. Sliders: Effects, Cigarette smoke
