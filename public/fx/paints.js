@@ -206,6 +206,15 @@ const slivers = (q, C, b, t, n, wide, v, fat = 4.2) => { const g = dice(q.seed +
 /* what flies on after a hit looks short when it goes up or down the screen, so there it is drawn longer */
 const longer = (b, dy) => ({ u: b.u.map(v => v * (1 + (dy > 0 ? .7 : .25) * Math.abs(dy))), v: b.v });
 
+/* ---------- round somebody: x, y where they stand ---------- */
+/* a drawing goes all the way round somebody: what lies behind them is drawn under them, the rest over them. a: the middle of a piece, as an angle on the street */
+const around = (a, f) => Math.sin(a) > .12 ? under(f) : f();
+/* a shell of six sided plates round somebody, as it looks from the camera. each(C, b, r, x, y, i): the middle of a plate, how it lies, its size, and where it is on the shell from -1 to 1. hex(r) is its shape */
+const hexed = r => [[-r, .4], [-r / 2, r * .866], [r / 2, r * .866], [r, .4]].map(([x, w]) => [x, 0, w, w]);
+function shell(C, R, cell, each) { let i = 0; for (let row = -3; row <= 3; row++) for (let col = -3; col <= 3; col++) { const x = col * 1.5 * cell / R, y = (row + (col & 1) * .5) * 1.732 * cell / R, d = x * x + y * y; if (d > .9) continue; const z = Math.sqrt(1 - d), n = [0, 1, 2].map(j => CARD.u[j] * x + UP[j] * y - (j ? CAM[j] : 0) * -z), l = Math.hypot(z, x) || 1, u = [0, 1, 2].map(j => CARD.u[j] * z / l - CAM[j] * x / l), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], s = v[2] * UP[2] + v[1] * UP[1] < 0 ? -1 : 1; each([C[0] + n[0] * R, C[1] + n[1] * R, C[2] + n[2] * R], { u, v: v.map(q => q * s) }, cell, x, y, i++); } }
+/* a link of a chain, r long: seen from the front, or from its edge. open: snapped, with a gap in one side */
+const link = (r, edge, open) => edge ? [[-1, .16], [-.5, .24], [.5, .24], [1, .16]].map(([x, w]) => [x * r, 0, w * r, w * r]) : Array.from({ length: 19 }, (_, i) => { const f = i / 18, a = open ? 1.95 + f * (TAU - 1.1) : f * TAU, c = Math.cos(a), s = Math.sin(a), w = r * .2 * (open && (!i || i === 18) ? .5 : 1); return [Math.sign(c) * Math.abs(c) ** .7 * r * .86, Math.sign(s) * Math.abs(s) ** .7 * r * .5, w, w]; });
+
 /* ---------- casts: q holds everything a drawing needs to know about where it is. x, y who does it, dx, dy the way, far how far away the target stands
      b     faces the camera with u the way it flies           f  lies level with u the way it goes (slashes)
      w     like b, but longer up and down the screen, for what flies on after a hit
@@ -216,4 +225,4 @@ function cast({ x = 0, y = 0, dx = 1, dy = 0, far = 0, z = 95, reach = far, ...m
 
 return { paints: { get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link } }; };

@@ -53,7 +53,7 @@ function flying(s, { dx, dy, al = 1 }) { let q = shots.get(s); const lead = s.v 
   q.t += env.FDT || 0; q.went = Math.hypot(x - q.x, y - q.y); q.C = [x, y, q.z]; q.seen = stamp; return q; }
 function lying(z) { let q = zones.get(z); if (!q) zones.set(z, q = P.cast({ x: z.fx ?? z.x, y: z.fy ?? z.y, dx: z.x - (z.fx ?? z.x), dy: z.y - (z.fy ?? z.y), far: Math.hypot(z.x - (z.fx ?? z.x), z.y - (z.fy ?? z.y)) }));
   Object.assign(q, { ix: z.x, iy: z.y, ex: z.x, ey: z.y, r: z.r, area: z.r, t: z.t, k: clamp(z.t / z.d, 0, 1), left: Math.max(0, z.d - z.t), team: z.team, seen: stamp }); q.E = [z.x, z.y, q.z]; return q; }
-const mem = (id, u) => { const k = id + ' ' + u.id; let m = units.get(k); if (!m) units.set(k, m = {}); m.seen = stamp; return m; };
+const mem = (id, u) => { const k = mode() + ' ' + id + ' ' + u.id; let m = units.get(k); if (!m) units.set(k, m = {}); m.seen = stamp; return m; };
 
 /* ---------- what the game asks ---------- */
 const ZONES = {}; // which champion a named zone belongs to, learned from who made it

@@ -223,12 +223,12 @@ rows('Summoner spells', '', [
   ['Heal motes', 'Green motes circling up round you, and a green ring.', p => p.send({ k: 'summon', u: p.u, s: 'heal' }), { lasts: 2, zoom: .7 }],
   ['Barrier bubble', 'Golden sparks closing in round you like a bubble while the shield holds.', p => { p.hold(2.2, () => { p.u.shield = 100; }); p.at(2.2, () => { p.u.shield = 0; }); p.send({ k: 'summon', u: p.u, s: 'barrier' }); }, { lasts: 2.8, zoom: .7 }],
   ['Cleanse burst', 'Blue motes bursting off you, with two blue rings.', p => p.send({ k: 'summon', u: p.u, s: 'cleanse' }), { lasts: 1.6, zoom: .7 }],
-  ['Teleport column', 'The purple column round you while you are teleporting.', p => { p.send({ k: 'summon', u: p.u, s: 'teleport', t: p.foe }); p.u.port = { t: 9, to: p.u, x: p.u.x, y: p.u.y }; p.at(2.2, () => { p.u.port = null; }); }, { lasts: 2.8, zoom: .7 }],
-  ['Teleport landing circle', 'The purple circle that shows everybody where somebody will land.', p => p.zone('tp', p.foe.x, p.foe.y, 130, 2.4), { far: 330, lasts: 2.8 }],
+  ['Teleport column', 'The purple column round you while you are teleporting, and the landing.', p => { p.send({ k: 'summon', u: p.u, s: 'teleport', t: p.foe }); p.u.port = { t: 4, to: p.u, x: p.u.x, y: p.u.y }; p.after(() => { p.u.port = null; }); }, { lasts: 5, zoom: .7 }],
+  ['Teleport landing circle', 'The purple circle that shows everybody where somebody will land.', p => p.zone('tp', p.foe.x, p.foe.y, 130, 4), { far: 330, lasts: 4.4 }],
   ['Teleport arrival', 'The purple burst where you left and the bigger one where you land.', p => p.send({ k: 'portin', u: p.u, from: { x: p.u.x + 420, y: p.u.y } }), { far: 420, lasts: 1.6 }],
   ['Teleport stopped', 'Purple motes falling back down when a teleport is stopped.', p => p.send({ k: 'portstop', u: p.u }), { lasts: 1.2, zoom: .6 }],
-  ['Blink rings', 'A small ring where you left and a bigger one where you land.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = x + 300; p.send({ k: 'blink', u, from: { x, y } }); }); }, { far: 520, lasts: 1.3 }],
-  ['Rush', 'The burst of speed.', 'It only has a sound, no effect yet.']]);
+  ['Blink rings', 'A small ring where you left and a bigger one where you land.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = x + p.dx * 300; u.y = u.py = y + p.dy * 300; p.send({ k: 'blink', u, from: { x, y } }); }); }, { far: 520, lasts: 1.3 }],
+  ['Rush', 'The burst of speed. In the current look it only has a sound, in styles 2 and 5 wind follows whoever runs.', p => { const u = p.u, x = u.x, y = u.y, s = 520 / 60; p.send({ k: 'rush', u }); p.hold(1.6, () => { u.buffs.rush = 1; if (Math.abs(u.x - x) + Math.abs(u.y - y) < 900) { u.x = u.px = u.x + p.dx * s; u.y = u.py = u.y + p.dy * s; } }); p.after(() => { u.buffs.rush = 0; }); }, { far: 900, lasts: 2.2 }]]);
 rows('Items', '', [
   ['Item ring', 'The plain ring round you when you use an item, such as the Energy drink.', p => p.send({ k: 'use', u: p.u, s: 'sugar' }), { lasts: 1, zoom: .8 }],
   ['Megaphone ring', 'The same ring but huge, as far as the Megaphone reaches.', p => p.send({ k: 'use', u: p.u, s: 'rally' }), { lasts: 1.1, zoom: 1.4 }],

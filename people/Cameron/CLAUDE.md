@@ -209,6 +209,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: All eight summoner spells have drawings in styles 2 and 5: Blink a long blade and a star, Rush wind behind you, Ignite a brand of fire, Exhaust heavy bands of dust, Heal a sprout, Barrier a shell of plates that breaks, Cleanse a chain that snaps, Teleport a column that grows while its ring closes. They are in `public/fx/spells-cel.js` and `spells-laser.js`. The current look did not change. `around()`, `shell()` and `link()` in `paints.js` are new tools for drawings round somebody
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
