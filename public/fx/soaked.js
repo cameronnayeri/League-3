@@ -28,7 +28,8 @@
   fx('Snorkel: Q mark', [
     ['sm.size', 'How far round the body', 1, .5, 2, .05, ' x'],
     ['sm.thick', 'Thickness of the streams', 15, 2, 30, .5, ' units'],
-    ['sm.spin', 'How fast they race', 6.5, 0, 20, .5, ''],
+    ['sm.spin', 'How fast they race', 3, 0, 20, .5, ''],
+    ['sm.wave', 'How far they go up and down', 8, 0, 60, 1, ' units'],
     ['sm.glow', 'Glow behind them', .7, 0, 2, .05, ' x'],
     ['sm.pop', 'Size of the burst', 1, 0, 2.5, .05, ' x']
   ]);
@@ -118,7 +119,7 @@
         const f = i / 18;
         const a = a0 - f * 1.75;
         const r = (76 + 7 * Math.sin(a * 2 + turn)) * size * k;
-        const lean = 24 * Math.sin(a + turn * .22 + n * .5);
+        const lean = M.wave * Math.sin(a + turn * .22 + n * .5);
         P.push([x + Math.cos(a) * r, y + Math.sin(a) * r, Math.max(4, up + (88 + lean - f * 14) * scale)]);
       }
       const T = M.thick * scale;
