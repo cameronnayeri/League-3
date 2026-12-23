@@ -3577,9 +3577,11 @@ function draw(dt) {
     const d = Math.hypot(g.x - mx, g.y - my) || 1;
     const dx = (g.x - mx) / d;
     const dy = (g.y - my) / d;
-    pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
-    pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
-    pen.st('#ffd9a0', 3);
+    if (!W3.restyled('show', { u: me, s: 'aim', x: mx, y: my, dx, dy, len, f })) {
+      pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
+      pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
+      pen.st('#ffd9a0', 3);
+    }
   }
 
   // where the Haymaker will land
