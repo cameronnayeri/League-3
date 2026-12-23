@@ -1,0 +1,21 @@
+{
+ "name": "roamer",
+ "file": "roamer.glb",
+ "tris": 3815,
+ "trisBefore": 3815,
+ "tex": 1024,
+ "height": 200,
+ "bones": 95,
+ "clips": [
+  "attack",
+  "idle",
+  "stomp",
+  "walk"
+ ],
+ "events": {
+  "attack": 0.6,
+  "stomp": 0.4
+ },
+ "speed": 330,
+ "note": "Roamer, the traveller with the briefcase. Made by people/Cameron/roamer/build.py"
+}

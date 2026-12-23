@@ -1,7 +1,7 @@
 'use strict';
 /* The home screen: an old Japanese bathhouse, white tile everywhere but the painted wall, and full of fog. Everyone waits here between matches. Drawing only, world.js puts the people in.
-   x runs along the pool, y goes away from the camera, z is up. The people stand around y 0, the pool starts behind them at y 150, the painted wall is at y 700.
-   Banks of fog drift at y 12 and y -14. Whoever is not picked stands behind them and comes and goes, the picked one steps out in front.
+   x runs along the pool, y goes away from the camera, z is up. The people stand in two rows, at y -62 and y 38, the pool starts behind them at y 150, the painted wall is at y 700.
+   Banks of fog drift at y -96 and y -122, thinner toward the top so faces show. Whoever is not picked stands behind them, the picked one walks out in front, to y -200.
    The floor is wet: it is a little see through, and everything is drawn a second time upside down under it (flip in gfx.js).
    Light is painted into the corners of every shape by lit(), from the list LAMPS. Nothing here is lit by the computer while it runs. */
 (root => {
@@ -486,14 +486,14 @@ function build(R, { Geo, hex, rng, pool }) {
     room.tile,
     [-X, WALL, 900],
     [2 * X, 0, 0],
-    [0, -WALL - 500, 0],
-    [0, 0, (2 * X) / TS, 1200 / TS],
+    [0, -WALL - 3600, 0],
+    [0, 0, (2 * X) / TS, (WALL + 3600) / TS],
     [.8, .84, .88],
     12,
-    8
+    28
   );
   for (const s of [-1, 1]) {
-    face(room.tile, [s * X, -900, 0], [0, 0, 900], [0, WALL + 900, 0], [0, 0, 900 / TS, 1600 / TS], WH, 5, 10);
+    face(room.tile, [s * X, -3600, 0], [0, 0, 900], [0, WALL + 3600, 0], [0, 0, 900 / TS, (WALL + 3600) / TS], WH, 5, 27);
   }
   /* the pool */
   tiles(-X, RIM[0], 0, X, RIM[1], 36, p => (p[2] < 30 ? .8 + p[2] / 170 : 1.04));
@@ -575,21 +575,21 @@ function build(R, { Geo, hex, rng, pool }) {
     );
   };
 
-  for (const [x, z] of [[-322, 0], [-272, 0], [-222, 0], [-297, 33], [-247, 33], [-272, 66]]) {
-    bucket(room.plain, x + 4, 112, z, 1, { off: x });
+  for (const [x, z] of [[-582, 0], [-532, 0], [-482, 0], [-557, 33], [-507, 33], [-532, 66]]) {
+    bucket(room.plain, x + 4, 116, z, 1, { off: x });
   }
-  bucket(room.plain, -520, 40, 0, 1.1);
+  bucket(room.plain, -640, 70, 0, 1.1);
 
   const stool = (x, y) => {
     box(room.beam, x - 24, y - 14, 18, x + 24, y + 14, 24, PALE, 64);
     box(room.beam, x - 20, y - 12, 0, x - 14, y + 12, 18, WOOD, 64);
     box(room.beam, x + 14, y - 12, 0, x + 20, y + 12, 18, WOOD, 64);
   };
-  for (const [x, z] of [[452, 0], [502, 0], [552, 0], [477, 33], [527, 33], [502, 66]]) {
-    bucket(room.plain, x, 112, z, 1, { off: x });
+  for (const [x, z] of [[522, 0], [572, 0], [622, 0], [547, 33], [597, 33], [572, 66]]) {
+    bucket(room.plain, x, 116, z, 1, { off: x });
   }
-  stool(640, 90);
-  stool(-560, 108);
+  stool(700, 100);
+  stool(-690, 108);
 
   for (const [x, c] of [[-120, '#f4efe6'], [92, '#f4efe6'], [520, '#dfe6f5']]) {
     box(room.plain, x - 24, 160, 42, x + 24, 184, 49, C(c), 0);
@@ -597,8 +597,8 @@ function build(R, { Geo, hex, rng, pool }) {
     box(room.plain, x + 6, 159, 42.5, x + 11, 160, 55, C('#4a62c0'), 0);
   }
   /* the milk fridge, and the lucky cat on top of it */
-  const FX = 272,
-    FY = 98;
+  const FX = -178,
+    FY = 118;
   box(room.plain, FX - 38, FY - 26, 0, FX + 38, FY + 30, 8, C('#3a3f63'), 0);
   box(room.plain, FX - 40, FY - 28, 8, FX + 40, FY + 30, 138, C('#d7dcec'), 0);
   face(room.sign, [FX - 38, FY - 29, 112], [76, 0, 0], [0, 0, 24], [SG(3)[0], .28, SG(3)[1], .72], [1.2, 1.2, 1.2]);
@@ -687,7 +687,7 @@ function build(R, { Geo, hex, rng, pool }) {
 
     round(l.plain, 0, 0, [[-92, 15.5], [-83, 15.5]], C('#2a1d28'), { n: 10, at: [0, 205, 300] });
     round(l.plain, 0, 0, [[-1, 15.5], [7, 15.5]], C('#2a1d28'), { n: 10, lid: C('#3a2a34'), at: [0, 205, 380] });
-    box(l.plain, -1.2, -1.2, 6, 1.2, 1.2, 120, C('#2a1d28'), 0);
+    box(l.plain, -1.2, -1.2, 6, 1.2, 1.2, 540, C('#2a1d28'), 0);
     box(l.plain, -2, -2, -112, 2, 2, -92, C('#c8352e'), 0);
   });
   LAMPS.forEach((p, i) =>
@@ -855,7 +855,7 @@ function build(R, { Geo, hex, rng, pool }) {
       fragmentShader: `uniform float time, dim, top; uniform sampler2D noise; uniform vec4 k; uniform vec3 haze; varying vec3 vP;
       void main() { vec2 q = floor(vP.xz / 3.) * 3.; q.y = abs(q.y); float h = clamp(q.y / top, 0., 1.), big = texture2D(noise, vec2(q.x / 2500. + k.z + time * k.y, q.y / 4200. + k.z * 3. + time * .0035)).r, c = smoothstep(.40, .58, big);
         vec2 p = q / vec2(760., 560.) + k.z; float b = texture2D(noise, p * .6 + time * vec2(k.y * .9, -.010)).r, a = texture2D(noise, p * 1.5 + (b - .5) * .5 + time * vec2(k.y * 1.7, -.022)).r, v = b * .6 + a * .4;
-        float m = mix(k.w, 1., c) * smoothstep(.16, .62, v + c * .22) * (1. - smoothstep(.50, 1., h + (a - .5) * .5)) * smoothstep(0., .10, h + .03);
+        float m = mix(k.w, 1., c) * smoothstep(.16, .62, v + c * .22) * (1. - smoothstep(.50, 1., h + (a - .5) * .5)) * smoothstep(0., .10, h + .03) * mix(1., .5, smoothstep(50., 170., q.y));
         float e = floor(m * k.x * 40. + .5) / 40.; if (e <= .01) discard; gl_FragColor = vec4(mix(haze, vec3(1., .92, .80) * dim, .16 + .34 * v * smoothstep(60., 330., vP.z)), min(e, .95));
         #include <colorspace_fragment>
       }`
@@ -881,13 +881,13 @@ function build(R, { Geo, hex, rng, pool }) {
   const fv = [];
   face(
     fv,
-    [-X, -900, 0],
+    [-X, RIM[0] - 3750, 0],
     [2 * X, 0, 0],
-    [0, 900 + RIM[0], 0],
-    [0, 0, (2 * X) / 208, 1050 / 208],
+    [0, 3750, 0],
+    [0, 0, (2 * X) / 208, 3750 / 208],
     [1, 1, 1],
     60,
-    24,
+    85,
     p => 1 - .16 * Math.max(0, (p[1] - 95) / 55)
   );
   const fg = new T.BufferGeometry();
@@ -948,10 +948,10 @@ function build(R, { Geo, hex, rng, pool }) {
       }
     ])
   });
-  for (const [y, a, b, o] of [[640, WATER, 520, { a: .30, s: 1.6, rise: .026, drift: .010, seed: .1, order: 6 }], [480, WATER, 350, { a: .44, s: 1.2, rise: .034, drift: -.012, seed: .37, order: 7 }], [330, WATER, 280, { a: .62, s: .95, rise: .046, drift: .014, seed: .62, order: 8 }], [226, WATER, 260, { a: .70, s: .8, rise: .056, drift: -.010, seed: .83, order: 9 }], [-150, 0, 110, { a: .80, s: .95, rise: .014, drift: -.030, seed: .55, order: 14, low: .4 }], [-330, -10, 130, { a: .66, s: 1.3, rise: .010, drift: .026, seed: .9, order: 15, low: .5 }]]) {
+  for (const [y, a, b, o] of [[640, WATER, 520, { a: .30, s: 1.6, rise: .026, drift: .010, seed: .1, order: 6 }], [480, WATER, 350, { a: .44, s: 1.2, rise: .034, drift: -.012, seed: .37, order: 7 }], [330, WATER, 280, { a: .62, s: .95, rise: .046, drift: .014, seed: .62, order: 8 }], [226, WATER, 260, { a: .70, s: .8, rise: .056, drift: -.010, seed: .83, order: 9 }], [-262, 0, 110, { a: .80, s: .95, rise: .014, drift: -.030, seed: .55, order: 14, low: .4 }], [-420, -10, 130, { a: .66, s: 1.3, rise: .010, drift: .026, seed: .9, order: 15, low: .5 }]]) {
     out.parts.push({ model: steam(y, a, b, o), extra: o.order === 6 || o.order === 8 || o.order === 15 });
   }
-  for (const [y, z, o] of [[132, 330, { a: .55, speed: .0065, seed: .17, thin: .25, order: 10 }], [12, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: 11 }], [12, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: -5, under: 1 }], [-14, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: 12 }], [-14, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: -4, under: 1 }], [-150, 360, { a: .26, speed: -.0150, seed: .93, thin: 0, order: 13 }]]) {
+  for (const [y, z, o] of [[132, 330, { a: .55, speed: .0065, seed: .17, thin: .25, order: 10 }], [-96, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: 11 }], [-96, 400, { a: .84, speed: -.0115, seed: .44, thin: .04, order: -5, under: 1 }], [-122, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: 12 }], [-122, 380, { a: .82, speed: .0150, seed: .71, thin: .03, order: -4, under: 1 }], [-262, 360, { a: .26, speed: -.0150, seed: .93, thin: 0, order: 13 }]]) {
     out.parts.push({ model: bank(y, z, o) });
   }
 

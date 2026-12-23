@@ -165,7 +165,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - Clobber, from Cameron's Midjourney picks (Dec 20 2026), in `fx/clobber.js`: `clob(e)` takes his show events. Everything solid is one flat color: bursts (a card facing the camera) with a soft orange glow and tiny sparks, swooshes with a soft glow (`strip()`: a flat arc for hooks, a thrust straight forward for the Haymaker, one standing up and rising in the plane of the punch for the uppercut, with lines rising), shards, an orange shockwave ring on slams, and angled slivers of dust (`kick()`) when he dashes, steps or slams. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
 - He breaks the street (`smash()`): the Haymaker's cracks are drawn with `pen` in the style of the crater picture (a dark dent, light broken slabs round it, dark cracks like long sharp wedges fanning out in its cone, chunks), `scarring()`. The R slam and the uppercut use Cameron's Midjourney crater, `public/assets/fx/crater.png`, multiplied onto the street (`mul` meshes in `gfx.js`). `cone.png` is no longer used. Marks stay 4 s and fade. `server.js` serves pictures in `public/assets/fx/`.
 - His dust is lumpy low poly 3D clouds (`kick()`, two colors: lit tops and shadowed undersides) that puff up and shrink away behind his W step and E dash, plus little drops. The Haymaker punch itself kicks up none. His R blinks him to the target in a twinkle at both ends (`blink()`), like an instant teleport.
-- Q is a three hit combo like Xin Zhao's: the press powers up his next two basic attacks (`u.qbuf`, used in `power`: a jab, then a hook, each with bonus damage). After both land the uppercut is ready (`u.st` 2) for Q time to throw the uppercut, and a second press throws it as a cone skillshot (Q uppercut reach and to each side) that lifts. Unused powered punches or an unthrown uppercut start the cooldown. The powered punches also get 60% attack speed (Q attack speed for the powered punches). Nothing gives the uppercut for free: not W's dodge, not R. The cone shows on the street while he winds up (`qtell`) and flashes when it hits. His gloves spark while his punches are powered.
+- Q is used three times. The first two each reset his basic attack and power up the next one (`u.qbuf`, used in `power`: a jab, then a hook, each with bonus damage and more attack speed), so a player can fit a normal punch in between. The third is the uppercut, a cone skillshot that lifts (Q uppercut reach and to each side). `u.st` counts the uses. Each powered punch has to land before the next use, then there are 4 s for it (Q time to use it again). Running out of time starts the cooldown, so does the uppercut. Nothing gives the uppercut for free: not W's dodge, not R. The cone shows on the street while he winds up (`qtell`) and flashes when it hits. His gloves spark while a punch is powered. Bots time it with `wait` in his block.
 - `look.snap` skips that much of a basic attack's wind up in the move, so his punch comes at once.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 - Goro (key `nue`): his lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring1.png` and `zapring2.png` (the ring where his R lands, taking turns) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `fx/kit.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
@@ -183,6 +183,17 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Version number above the map:** only for a branch with a file `public/patch/<branch>.json`. `node tools/push.js "a few words, a few more"` raises it.
 - The details are in `people/Cameron/CLAUDE.md`.
 
+## New from Cameron, December 23
+
+- **Roamer** is the eighth champion: `public/fx/roamer.js` and the files it draws with (`cats`, `quake`, `ticket`, `chains`, `hex`). He has no passive yet.
+- **Whole game looks:** `public/looks.js`, everything is explained at its top. Off, it costs nothing. While one is on, `gfx.js` draws solid things first and effects after. K and Shift K step through them in a match.
+- **Chat:** `public/chat.js` in the page, `talk` in `server.js`, over its own line `/chat`. What people write goes on the page only as `textContent`.
+- **Brush and vent smoke:** `public/fx/vents.js` draws all of it. A cloud opens only for somebody this page draws, so it never gives away a hidden enemy. Keep it that way.
+- **Stunned:** `public/fx/dizzy.js` draws the chicks and rings over everyone with `u.stun`.
+- **Kits:** `far(u)` names somebody only `stretch` lets them reach, `loosed(u, t, s)` changes a ranged basic attack as it leaves. An event with `sly: 1` and a `t` is not sent to its own player when they cannot see `t`.
+- **Standing still after an ability:** each ability has its own number, Stands still after, in Numbers.
+- **After a merge** look for leftover conflict marks in `page.html` and `world.js` too. `npm test` does not find them.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
@@ -192,7 +203,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Seven champions: Clobber, Eon, Goro (key `nue`), Ike, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eight champions: Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

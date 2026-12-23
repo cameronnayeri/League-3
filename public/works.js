@@ -10,14 +10,13 @@
 (root => {
 const SIZE = 1300; // how big the pieces of the city are, see mesh() in gfx.js
 
-/* what world.js needs of a city: { solid, pool: arrays for R.mesh(), smog: for R.smog(), towers, lots } */
-function city(M, opts, { tri, ball }) {
+/* what world.js needs of a city: { solid, pool: arrays for R.mesh(), towers, lots } */
+function city(M, opts, { tri }) {
   const c = root.City.build(M, opts, { rng: Pieces.rng, tri });
   const cut = (layers, size) => Object.fromEntries(Object.entries(layers).map(([k, g]) => [k, Pieces.cut(g.v, size)]));
   return {
     layers: cut(c.layers, SIZE),
     towers: c.towers.map(t => ({ x: t.x, y: t.y, layers: cut(t.layers) })),
-    smog: { soft: Pieces.smog(c.smog, 130), puffs: Pieces.puffs(c.smog, 130, ball) },
     lots: c.auto || []
   };
 }
@@ -33,10 +32,7 @@ if (typeof document === 'undefined') {
   const start = async ({ files, three }) => {
     importScripts(...files);
     const T = await import(three);
-    const b = new T.IcosahedronGeometry(1, 1);
-    b.computeVertexNormals();
     return {
-      ball: { P: b.attributes.position.array, N: b.attributes.normal.array },
       tri: p => T.ShapeUtils.triangulateShape(p.map(v => new T.Vector2(v[0], v[1])), [])
     };
   };

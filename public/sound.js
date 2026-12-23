@@ -107,16 +107,85 @@ const Snd = (() => {
   };
   /* recorded sounds: name: [files, loudness, reverb, speed]. 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
-  const REC = {glove:[['clobber/glove1','clobber/glove2','clobber/glove3','clobber/glove4','clobber/glove5','clobber/glove6','clobber/glove7'],0.6,0.06,1],hook:[['clobber/hook1','clobber/hook2'],0.7,0.07,1],flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],upper:[['clobber/upper1','clobber/upper2'],0.8,0.1,1],whiff:[['clobber/whiff1','clobber/whiff2'],0.7,0.05,1],swish:[['clobber/swish1','clobber/swish2','clobber/swish3'],0.55,0.05,1],
- dodge:[['clobber/dodge1','clobber/dodge2'],0.6,0.12,1],grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],slam:[['clobber/slam1','clobber/slam2'],0.8,0.12,1],leap:[['clobber/warp1','clobber/warp2','clobber/warp3'],0.65,0.08,1],windup:[['clobber/windup'],0.35,0.04,1],
+  const REC = {flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],
+ grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],
  ash:[['smokey/ash'],0.3,0.05,1],ashhit:[['smokey/ashhit'],0.3,0.05,1],flick:[['smokey/flick'],0.5,0.06,1],cigpop:[['smokey/cigpop'],0.55,0.1,1],lob:[['smokey/lob'],0.45,0.06,1],splash:[['smokey/splash'],0.6,0.1,1],
  ignite:[['smokey/ignite1','smokey/ignite2','smokey/ignite3'],0.75,0.14,1],dust:[['smokey/dust1','smokey/dust2'],0.55,0.08,1],pour:[['smokey/pour1','smokey/pour2'],0.6,0.1,1],breath:[['smokey/breath'],0.85,0.16,1],catchfire:[['smokey/catchfire1','smokey/catchfire2'],0.28,0.06,1],burnloop:[['smokey/burnloop'],0.2,0,1],
- paa:[['snorkel/paa1','snorkel/paa2'],0.34,0.04,1],pq:[['snorkel/pq'],0.5,0.06,1],pq2:[['snorkel/pq'],0.5,0.06,1.12],pqhit:[['snorkel/pqhit1','snorkel/pqhit2'],0.5,0.06,1],pw:[['snorkel/pw'],0.45,0.1,1],pmope:[['snorkel/pmope'],0.42,0.08,1],pehit:[['snorkel/pehit'],0.5,0.06,1],pe:[['snorkel/pe1','snorkel/pe2'],0.55,0.08,1],pr1:[['snorkel/pr1'],0.72,0.08,1],pr2:[['snorkel/pr2'],0.76,0.08,1],pr3c:[['snorkel/pr3c'],0.5,0.05,1],pr3:[['snorkel/pr3'],0.9,0.14,1],pr3hit:[['snorkel/pr3hit'],0.78,0.1,1],
- nattack:[['nue/attack1','nue/attack2','nue/attack3'],0.2,0.05,1],ncoil:[['nue/coil'],0.4,0.06,1],nrush:[['nue/rush'],0.55,0.08,1],nbite:[['nue/bite1','nue/bite2','nue/bite3','nue/bite4'],0.7,0.07,1],ncharge:[['nue/charge'],0.5,0.1,1],nrise:[['nue/rise'],0.6,0.12,1],nthunder:[['nue/thunder'],0.95,0.2,1],nskid:[['nue/skid'],0.5,0.05,1],nroar:[['nue/roar1','nue/roar2','nue/roar3'],0.7,0.14,1],nsting:[['nue/sting'],0.8,0.1,1],
+ pqhit:[['snorkel/pqhit1','snorkel/pqhit2'],0.5,0.06,1],pe:[['snorkel/pe1','snorkel/pe2'],0.79,0.08,1],
+ nswing:[['nue/gaswing1','nue/gaswing2','nue/gaswing3'],0.25,0.03,1],nattack:[['nue/gahit1','nue/gahit2','nue/gahit3','nue/gahit4','nue/gahit5'],0.52,0.03,1],ncoil:[['nue/gqwind1','nue/gqwind2'],0.29,0.03,1],nrush:[['nue/gqlunge1','nue/gqlunge2','nue/gqlunge3'],0.37,0.03,1],nbite:[['nue/gqbite1','nue/gqbite2','nue/gqbite3','nue/gqbite4'],0.7,0.03,1],ncharge:[['nue/charge'],0.5,0.1,1],nrise:[['nue/rise'],0.6,0.12,1],nthunder:[['nue/thunder'],0.95,0.2,1],nskid:[['nue/gqmiss'],0.25,0.03,1],ninhale:[['nue/gwwind'],0.34,0.03,1],nroar:[['nue/gwroar1','nue/gwroar2','nue/gwroar3'],0.55,0.05,1],ntail:[['nue/gewind1','nue/gewind2','nue/gewind3'],0.24,0.03,1],nsting:[['nue/geslam'],0.66,0.05,1],
  istab:[['ike/astab1','ike/astab2'],0.5,0.06,1],islash:[['ike/slash1','ike/slash2','ike/slash3','ike/slash4'],0.55,0.06,1],iqon:[['ike/qon1'],0.4,0.04,1],iq:[['ike/stab1','ike/stab2','ike/stab3','ike/stab4'],0.65,0.07,1],ipop:[['ike/pop1'],0.7,0.1,1],imark:[['ike/mark1'],0.32,0.05,1],idraw:[['ike/draw1'],0.55,0.1,1],iwmark:[['ike/bsmark1'],0.5,0.05,1],iwstab:[['ike/bstab1'],0.8,0.07,1],iwheal:[['ike/bsheal1'],0.5,0.05,1],irdash:[['ike/rdash1'],0.6,0.08,1],irip:[['ike/rip1','ike/rip2','ike/rip3'],0.95,0.08,1],irhit:[['ike/rhit1'],0.75,0.07,1],
- pahit:[['snorkel/pahit'],0.3,0.1,1],ppump:[['snorkel/ppump1','snorkel/ppump2','snorkel/ppump3'],0.22,0.04,1],
  no:[['game/no'],0.04,0,1],buy:[['game/buy1','game/buy2','game/buy3'],0.3,0.05,1],level:[['game/level'],0.34,0.2,1],recall:[['game/recall'],0.16,0.2,1],home:[['game/home1','game/home2'],0.42,0.2,1],win:[['game/win'],0.6,0.25,1],die:[['game/die'],0.6,0.25,1],fall:[['game/fall1','game/fall2','game/fall3'],0.85,0.22,1],buffember:[['game/buffember'],0.42,0.2,1],buffflow:[['game/buffflow'],0.42,0.2,1],blink:[['game/blink'],0.5,0.15,1],hurt:[['game/hurt'],0.42,0.05,1],crash:[['game/crash'],0.75,0.15,1],rush:[['game/rush'],0.38,0.17,1],wall:[['game/wall'],0.75,0.15,1],thump:[['game/thump'],0.45,0.07,1],fire:[['game/fire1','game/fire2','game/fire3'],0.5,0.1,1],tower:[['game/tower'],0.5,0.12,1],warn:[['game/warn'],0.34,0.05,1],tick:[['game/tick'],0.018,0.005,1],pew:[['game/pew1','game/pew2'],0.018,0.005,1],growl:[['game/growl1','game/growl2','game/growl3','game/growl4','game/growl5'],0.66,0.1,1],roar:[['game/roar'],0.6,0.2,1],miss:[['game/miss1','game/miss2'],0.2,0.03,1],
  lock:[['ui/lock'],0.035,0,1],toss:[['ui/toss'],0.17,0.04,0.85],coin:[['ui/coin'],0.42,0.06,0.88],loot:[['ui/loot1','ui/loot2'],0.5,0.08,0.9],dead:[['ui/dead'],0.9,0.2,1],back:[['ui/back'],0.6,0.16,1]};
+  // Clobber's, Cameron's own mixes from his sound board. Only his E dash (grab) and R punches (flurry) are single takes
+  Object.assign(REC, {
+    cwind: [['clobber/cwind1', 'clobber/cwind2', 'clobber/cwind3'], .16, .04, 1], // the swing, before the hit
+    chit: [['clobber/chit1', 'clobber/chit2', 'clobber/chit3'], .65, .06, 1],
+    cload: [['clobber/cload'], .56, .05, 1], // Q pressed, the jab is ready
+    cload2: [['clobber/cload2'], .59, .05, 1], // the hook is ready
+    cjab: [['clobber/cjab1', 'clobber/cjab2'], .52, .06, 1],
+    chook: [['clobber/chook'], .9, .07, 1],
+    ctell: [['clobber/ctell'], .53, .04, 1], // the wind up of the uppercut
+    cupper: [['clobber/cupper'], 1, .1, 1],
+    cmiss: [['clobber/cmiss'], .55, .05, 1],
+    cdash: [['clobber/cdash'], .67, .05, 1],
+    cdodge: [['clobber/cdodge'], .7, .1, 1],
+    cslam: [['clobber/cslam'], 1, .1, 1],
+    cwall: [['clobber/cwall'], 1, .12, 1],
+    cwarp: [['clobber/cwarp'], .77, .08, 1],
+    crslam: [['clobber/crslam'], 1, .12, 1],
+    cfull: [['clobber/cfull'], .41, .08, 1], // his combo reached 10. Only he hears this one and the next
+    cready: [['clobber/cready'], .8, .06, 1] // his R can be used
+  });
+  // Snorkel's, Cameron's own mixes from her sound board. Only a plain Q hit (pqhit) and her E shot (pe) are single takes
+  Object.assign(REC, {
+    sa: [['snorkel/sa1', 'snorkel/sa2', 'snorkel/sa3'], .18, .04, 1], // basic attack
+    sh: [['snorkel/sh1', 'snorkel/sh2', 'snorkel/sh3'], .44, .06, 1], // and it lands
+    sbig: [['snorkel/sbig'], .88, .08, 1], // the big attack on a netted champion
+    sbighit: [['snorkel/sbighit'], .55, .08, 1],
+    spump: [['snorkel/spump1', 'snorkel/spump2'], .62, .04, 1], // Q and R pressed
+    sq: [['snorkel/sq'], .7, .06, 1],
+    sq2: [['snorkel/sq'], .7, .06, 1.12], // the second shot, a bit higher
+    smark: [['snorkel/smark'], .42, .08, 1], // the first Q marks a champion
+    spop: [['snorkel/spop'], .62, .12, 1], // the second pops the mark
+    slost: [['snorkel/slost'], .13, .08, 1], // a mark or a net ran out
+    sw: [['snorkel/sw'], .91, .1, 1],
+    slegs: [['snorkel/slegs1', 'snorkel/slegs2'], .52, .08, 1], // slowed by the whistle
+    snet: [['snorkel/snet'], .67, .08, 1], // E lands
+    sback: [['snorkel/sback'], .44, .06, 1], // E throws her back
+    sr1: [['snorkel/sr1'], .97, .08, 1],
+    sr2: [['snorkel/sr2'], 1, .08, 1],
+    srhit: [['snorkel/srhit1', 'snorkel/srhit2'], .67, .08, 1], // the first two R shots hit somebody
+    saim: [['snorkel/saim'], .56, .05, 1],
+    ssnipe: [['snorkel/ssnipe'], 1, .14, 1],
+    ssnipehit: [['snorkel/ssnipehit'], .92, .1, 1]
+  });
+  // Roamer's Q, W, E (throw and travel) and R (chains land, chains break), Cameron's own mixes from the sound board
+  Object.assign(REC, {
+    rq: [['roamer/rq'], .75, .08, 1],
+    rw: [['roamer/rw'], .9, .1, 1],
+    rthrow: [['roamer/rthrow'], .5, .1, 1],
+    rback: [['roamer/rback'], .65, .1, 1],
+    rland: [['roamer/rland'], .7, .06, 1],
+    rsnap: [['roamer/rsnap1', 'roamer/rsnap2', 'roamer/rsnap3', 'roamer/rsnap4'], .4, .1, 1], // one for each chain
+    rbreak: [['roamer/rbreak'], .85, .1, 1],
+    // his attack (the snap, and the mew on top that changes pitch), what lands on someone, the ticket and the chains holding
+    ratk: [['roamer/ratk'], .057, .05, 1],
+    rmew: [['roamer/rmew'], .018, .05, 1],
+    rhit: [['roamer/rhit'], .054, .05, 1],
+    rhmew: [['roamer/rhmew'], .022, .05, 1],
+    rqup: [['roamer/rqup'], .51, .06, 1],
+    rqhit: [['roamer/rqhit'], .43, .06, 1],
+    rwhit: [['roamer/rwhit'], .71, .06, 1],
+    rfear: [['roamer/rfear'], .8, .1, 1],
+    rwait: [['roamer/rwaitloop'], .15, 0, 1],
+    rgone: [['roamer/rgone'], .33, .1, 1],
+    rhold: [['roamer/rhold'], .69, .06, 1]
+  });
+  // into the smoke of the brush or a vent and out of it (smoky() in game.js), Cameron's own mixes. Very quiet on purpose
+  Object.assign(REC, {
+    ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
+    ventout: [['game/ventout1', 'game/ventout2', 'game/ventout3'], .04, .03, 1]
+  });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.
@@ -254,11 +323,7 @@ const Snd = (() => {
       ac = null;
     }
   }
-  /* names that share a recipe */
-  const AS = { qbuff: 'swish' };
-
   function play(n, at, rate = 1, k = 1) {
-    n = AS[n] || n;
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];
@@ -290,6 +355,11 @@ const Snd = (() => {
     e.gain.value = rv;
     p.connect(e).connect(wet);
     s.start();
+    /* for a long sound that has to stop early */
+    s.quiet = () => {
+      g.gain.setTargetAtTime(0, ac.currentTime, .04);
+      s.stop(ac.currentTime + .3);
+    };
     return s;
   }
   /* a sound that keeps going, like a fire. Call it every picture with the spots it comes from ({ x, y, k }, k is how
