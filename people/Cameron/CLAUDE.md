@@ -145,6 +145,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel's big netted shot has Cameron's own mix: water cannon, steel drum, air pop and a deep drop
 - 2026-12-23: Snorkel's Q shot has its old sound back, and the pump before Q and R is Cameron's own mix: goggles snapping down, a plastic pump and a bubble pop
 - 2026-12-23: Snorkel's mark pop, big netted shot and its hit are slimmer: fewer layers, no deep boom, short, and much quieter. Both R shotgun sounds stop sooner (0.6 and 0.7 s, were 1 and 1.6)
 - 2026-12-23: Snorkel's whistle no longer plays the slowed sound or shows sweat drops for an enemy she cannot see (behind a wall or in smog), or one that nothing can touch right then. They are still slowed
