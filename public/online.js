@@ -383,6 +383,9 @@ function Match(go, settings, send) {
     u.ike = a[c.ikS] > 0 ? { n: a[c.ikS] } : null;
     u.ikK = a[c.ikK] || 0;
     u.ikW = a[c.ikW] > 0 ? { f: a[c.ikW] } : null;
+    // Snorkel's: her Q mark and her net on this champion
+    u.snQ = a[c.snQ] ? { by: a[c.snQ], t: a[c.snQt] } : null;
+    u.snE = a[c.snE] ? { by: a[c.snE], t: a[c.snEt] } : null;
     u.rT = a[c.clb] > 0 ? 1 : 0;
     u.rTeam = a[c.clb] - 1;
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;

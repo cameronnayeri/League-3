@@ -1658,7 +1658,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2303,6 +2303,11 @@ function World(mapSettings, opt = {}) {
           t = closest(u, u, u.range) || t;
         }
       }
+      /* somebody only the kit lets them reach (Snorkel's net), when nobody is in normal reach */
+      {
+        const q = hook(u).far && hook(u).far(u);
+        if (q && foes(u, q) && w.sees(u.team, q) && reach(u, q, rangeTo(u, q)) && !(t && reach(u, t, u.range))) t = q;
+      }
       /* rather the one he can still hit from here than one he has to drive to */
       const q = nearFree(n, c.x, c.y);
       u.path = null;
@@ -2568,7 +2573,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (a.k === 'amove') {
-      if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, u.range + 420)) {
+      if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, Math.max(u.range + 420, rangeTo(u, a.t)))) {
         a.t = closest(u, u, u.range + 250);
       }
       if (!a.t) {
@@ -2690,7 +2695,7 @@ function World(mapSettings, opt = {}) {
     if (H.power) d = H.power(u, t, d);
 
     emit('loose', { u, t });
-    w.shots.push({
+    const shot = {
       k: 'auto',
       by: u,
       team: u.team,
@@ -2701,14 +2706,16 @@ function World(mapSettings, opt = {}) {
       v: u.def.shot,
       land(q) {
         damage(u, q, d, { basic: 1 });
-        if (H.landed) H.landed(u, q, d);
+        if (H.landed) H.landed(u, q, d, shot);
         emit('struck', { u, t: q });
         if (u.buffs.ember && q.kind !== 'building') {
           q.burn = { by: u, left: 3, dps: 8 + 2 * u.level };
           slowDown(q, .15, 1.5);
         }
       }
-    });
+    };
+    if (H.loosed) H.loosed(u, t, shot);
+    w.shots.push(shot);
   }
   const beam = (u, k, a, q) =>
     w.shots.push(
@@ -3093,6 +3100,13 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.weakT > 0) u.weakT -= TICK;
+    /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
+    for (const k of ['snQ', 'snE']) {
+      if (!u[k] || (u[k].t -= TICK) > 0) continue;
+      const by = w.champs.find(q => q.id === u[k].by);
+      u[k] = null;
+      if (by) emit('show', { u: by, s: k === 'snQ' ? 'pqgone' : 'penetgone', v: 'none', x: u.x, y: u.y });
+    }
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
     u.slow = Math.max(0, u.slow - TICK);
     if (u.dull > 0) u.dull -= TICK;
@@ -3838,7 +3852,10 @@ function World(mapSettings, opt = {}) {
     const holdOff = w.hook(u).wait;
     for (const k of 'qwer') {
       if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
-      if (holdOff ? !holdOff(u, k, t) : some(.35)) return c(k, at0);
+      if (holdOff ? !holdOff(u, k, t) : some(.35)) {
+        const [how, , v, wait] = spec.ai[k] || [];
+        return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
+      }
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
       if (!spec.ai[k]) continue; // nothing made yet

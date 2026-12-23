@@ -809,6 +809,7 @@ function react(e) {
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
             (e.u.key === 'ike' && W3.ike(e)) ||
+            (e.u.key === 'snorkel' && W3.soaked(e)) ||
             (e.u.key === 'roamer' && W3.roam(e)));
         if (W3 && e.u && e.u.key === 'roamer') {
           if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);

@@ -180,14 +180,18 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
   N('Passive', [['Dripping wet', 'Drops running off an enemy she has hit, and the wet footprints they leave.', p => { p.hold(3, () => { p.foe.wetT = 1; }); p.at(.3, () => p.foeWalk(-60, -330, 1.6)); }, { far: 330, lasts: 3.4, zoom: .7 }]]);
   N('Q', [
     ['Squirt jet', 'The glowing line of water with a bulb at the front and drops coming off it.', p => p.cast('q'), { far: 900, lasts: 1.8, group: 'Snorkel Q' }],
-    ['Squirt splash', 'The crown of drops where it lands.', p => p.show('pqhit', { v: 'squirt', ...on(p.foe) }), { far: 330, lasts: 1.4, zoom: .6, group: 'Snorkel Q' }]]);
+    ['Squirt splash', 'The crown of drops where it lands.', p => p.show('pqhit', { v: 'squirt', ...on(p.foe) }), { far: 330, lasts: 1.4, zoom: .6, group: 'Snorkel Q' }],
+    ['Squirt mark', 'The water drop over a champion her first shot hit. The second shot pops it.', p => p.hold(2.4, () => { p.foe.snQ = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: signs over the target' }],
+    ['Squirt mark pops', 'The big splash and flash when the second shot hits a marked champion.', p => { p.hold(.4, () => { p.foe.snQ = { by: p.u.id, t: 3 }; }); p.at(.42, () => { p.foe.snQ = null; p.show('pqpop', { v: 'squirt', p: 'r', ...on(p.foe) }); }); }, { far: 330, lasts: 1.8, zoom: .7, group: 'Snorkel: signs over the target' }]]);
   N('W', [
     ['Whistle rings', 'Ragged glowing rings racing out to the edge, with lines flying off.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.6, group: 'Snorkel W: rings' }],
     ['Whistle burst', 'The spiky burst with an exclamation mark over her head.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.4, zoom: .6, group: 'Snorkel W: burst over her head' }],
     ['Sweat drops', 'The blue anime sweat drops on everybody the whistle slows.', p => p.show('pmope', { v: 'toot', x: p.foe.x, y: p.foe.y }), { far: 330, lasts: 1.8, zoom: .55, group: 'Snorkel W: shards and lines' }]]);
   N('E', [
     ['Water net', 'A fan of streaks with a net of water strung between them that opens as it flies.', p => p.cast('e'), { far: 640, lasts: 1.8, group: 'Snorkel E' }],
-    ['Water net splash', 'The splash and the puddle where the net lands.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.4, zoom: .7, group: 'Snorkel E' }]]);
+    ['Water net splash', 'The splash and the puddle where the net lands.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.4, zoom: .7, group: 'Snorkel E' }],
+    ['Netted sight', 'The yellow sight over a netted champion. It is there as long as her long, big attack is ready for them.', p => p.hold(2.4, () => { p.foe.snE = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: signs over the target' }],
+    ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }]]);
   N('R', [
     ['Soaker wide spray', 'The first shot: a wide fan of water streaks and a wet fan on the street.', p => { p.move('soak', .2); p.at(.2, () => p.show('pr1', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r1Wide, n: 1 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],
     ['Soaker narrow spray', 'The second shot: the same fan, tighter and with fewer streaks.', p => { p.move('soak2', .2); p.at(.2, () => p.show('pr2', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r2Wide, n: 2 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],

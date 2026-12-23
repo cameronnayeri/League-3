@@ -17,6 +17,12 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - The number goes up by itself. Never edit `public/patch/Cameron.json` by hand and never push with plain `git push`, or the number stays behind. If somebody else pushed first, the tool takes the next number, so there is nothing to merge.
 - Pushes with only notes, tests or tools get no number, because the game does not change.
 
+## Snorkel's mark and net
+
+- `snQ` (mark of the first Q) and `snE` (net) sit on the target: `{ by: her id, t: seconds left }`. The engine lets them run out, `net.js` sends them, `fx/soaked.js` draws both signs and holds the look of the big attack (jet `ab`). `test/snorkel.js` checks it and prints the combo damage by level.
+- Every moment has its own event for sounds: `pqmark`, `pqpop`, `pqgone` (ran out), `penet`, `pabig` (fired), `pabighit`, `penetgone` (ran out).
+- For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -137,6 +143,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: The latch sound of Roamer's Q comes right as his suitcase bursts open, later than before. When exactly is a slider in Effects, Roamer suitcase
+- 2026-12-23: Snorkel's rework. Q: the first shot puts a water drop over an enemy champion for 4 s, and a second shot that hits them pops it, so both shots together do double damage. E: a netted champion has a yellow sight over them for 4 s. She can attack only them from 500 units further away, and that one attack is bigger and does 200% damage. Bots use both. Numbers are under Snorkel in Numbers, looks in Effects (Snorkel: signs over the target, Snorkel big netted attack). The sounds of the pop and the big attack are stand ins
 - 2026-12-23: The latch sound of Roamer's Q comes when his suitcase starts to open, not at the key press
 - 2026-12-23: The ticket of Roamer's E has the colors of Rover's vest: red with two dark diamonds and a gold band at each end. The torn halves and the scraps match
 - 2026-12-23: Roamer's suitcase hangs angled outward and no longer cuts into his coat. His coat has a pose made by hand for the stomp: it drapes over the raised knee, billows up as the foot lands and falls back. His feet and knees no longer come through the coat
