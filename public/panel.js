@@ -290,6 +290,15 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         }
       ),
       el('p', 'mut', 'Shows in style 2 and style 5.'),
+      head('Roamer in style 2'),
+      seg(
+        FX.list.find(q => q.id === 'style.roamer').unit.map((n, i) => [i, n]),
+        () => FX.get('style.roamer'),
+        v => {
+          FX.set('style.roamer', +v);
+        }
+      ),
+      el('p', 'mut', 'Two versions of all his abilities.'),
       head('Barrier'),
       seg(
         FX.list.find(q => q.id === 'style.barrier').unit.map((n, i) => [i, n]),
