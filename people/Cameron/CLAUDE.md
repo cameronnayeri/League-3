@@ -216,6 +216,16 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Eight more weapon and machine themes in the Workshop's library: bullets, rockets, hextech, lasers, chemtech, gears and steam, music, and ink. The first eight follow Cameron's review now: the sword is the sweeping slash in steel (small, medium, big), every theme has big, medium and small shapes, and drawings are swallowed by growing holes (`eaten()` in `themes-arms.js`)
+- 2026-12-23: Magic and sky themes go away the way Cameron described it for Ike: a few big round holes grow until nothing is left. No dark copies behind shapes any more. The magical girl's bow is now streamers that lash out
+- 2026-12-23: PARTICLES.md: all new effects work is style 2, style 5 stays in the switch unchanged
+- 2026-12-23: Effects can end the way Cameron wants: `engulf()` in `public/fx/paints.js` swallows a drawing with growing circles, big, medium and small. `edged()` gives a shape an edge with sharp corners. Ignite, Rush and Cleanse use the first in style 2. The core of every effect stands at the top of PARTICLES.md
+- 2026-12-23: Workshop themes, the rest of Magic and sky: mirrors, fae mushrooms, a magical girl's ribbon, a falling star, a constellation whale, foresight, gravity, aurora, a spellbook. The moon is a broken one now
+- 2026-12-23: PARTICLES.md: never uniform, always big, medium and small. Violent slashes all use the sweeping slash. Effects look caused by the champion
+- 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
+- 2026-12-23: PARTICLES.md: how water looks, uneven holes, and the parts of one ability are one family
+- 2026-12-23: Library of themes: wind, earth and stone, sand and lava. Fire has a round foot, no flat bottom
+- 2026-12-23: PARTICLES.md corrected: round shapes are fine, as long as they are dynamic, sharp and interesting
+- 2026-12-23: The lessons of Cameron's first review are in PARTICLES.md, for all effects. Ignite's flames have a round foot in styles 2 and 5
 - 2026-12-23: Eight weapon themes in the Workshop's library (Themes): sword slashes, heavy axes, thrown blades, spears, arrows, fists, ground slams, and chains and hooks. Each is drawn as the weapon itself, in `public/fx/themes-arms.js`
 - 2026-12-23: Eight dark effects in the library of themes (Workshop, Themes): a clawed hand, a shadow with a knife, a tear in the air, three ghosts, blood, a horned head, a straw doll with nails and a spider with its web (`public/fx/themes-dark.js`)
 - 2026-12-23: Workshop themes, first eight of Magic and sky: a magic ray, a letter cut in the street, a church window, a sunrise, the moon's phases, a galaxy, a clock running backwards, a spirit stag
