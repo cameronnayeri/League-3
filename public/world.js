@@ -1568,7 +1568,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       }
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
-      jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items); // big: on somebody she netted
+      if (s.big) env.torpedo(s, dx, dy); // on somebody she netted
+      jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
     } else if (s.k === 'auto' && gooOf(s.key)) {
       gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
