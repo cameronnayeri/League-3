@@ -5,6 +5,9 @@
      node tools/look.js "Clobber R slam" cel all        style 2 in all eight directions. cel, laser or now, then all or one of → ↗ ↑ ↖ ← ↙ ↓ ↘ (or 0 to 7)
      node tools/look.js "Clobber R slam" laser 2 .1,.2,.4,.8 out=/tmp/x.png close
 
+     node tools/look.js clobber shapes                  all his effects in style 2 as black shapes on white, to see which look alike. laser: style 5. all shapes: everybody, one sheet for each
+                                                        Only what is drawn with paints.js shows. It takes a while: about 10 seconds an effect
+
    The numbers are seconds after it starts. close: the camera comes in. big: one picture a row at full size, for sending to somebody.
    The names are the ones in public/fx/names.js. A mistake in a drawing is written out here too */
 'use strict';
@@ -15,6 +18,7 @@ const args = process.argv.slice(2), name = args.shift(), WAYS = '→↗↑↖←
 if (!name) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]); process.exit(0); }
 const take = f => { const i = args.findIndex(f); return i < 0 ? null : args.splice(i, 1)[0]; };
 const file = (take(a => a.startsWith('out=')) || 'out=' + path.join(os.tmpdir(), 'look.png')).slice(4), close = !!take(a => a === 'close'), big = !!take(a => a === 'big');
+const shapes = !!take(a => a === 'shapes');
 const look = take(a => LOOKS.includes(a)), way = take(a => a === 'all' || /^[0-7]$/.test(a) || (a.length === 1 && WAYS.includes(a))), times = take(a => /^[\d.,]+$/.test(a));
 const wayOf = w => w == null ? 0 : WAYS.includes(w) ? WAYS.indexOf(w) : +w;
 (async () => {
@@ -29,6 +33,20 @@ const wayOf = w => w == null ? 0 : WAYS.includes(w) ? WAYS.indexOf(w) : +w;
   await p.waitForFunction(() => window.W3 && window.LOOK && window.CAP && CAP.me && W3.ready(CAP.me.key) && W3.R.dry === false && document.getElementById('load').hidden, null, { timeout: 90000 });
   const names = await p.evaluate(() => W3.library.map(e => [e.name, e.who || '', e.part || e.kind || '', !!e.play]));
   const hit = names.find(q => q[0].toLowerCase() === name.toLowerCase());
+  if (shapes) {
+    const m = look || 'cel', every = [...new Set(names.map(q => q[1]))], who = name === 'all' ? every : every.filter(q => q.toLowerCase().startsWith(name.toLowerCase())), s = await b.newPage({ viewport: { width: 1240, height: 100 } });
+    await p.addStyleTag({ content: '#show { opacity: 0 }' }); await p.evaluate(() => { SIMSTEP(1); LOOK.far(.75); });
+    await p.evaluate(async i => { W3.styleSwitch.set(i); SIMSTEP(1); const t = performance.now(); while (W3.R.unready() && performance.now() - t < 60000) await new Promise(r => setTimeout(r, 100)); }, LOOKS.indexOf(m));
+    for (const w of who) { const cells = []; for (const [n, , part, plays] of names.filter(q => q[1] === w)) { if (!plays || part === 'Not used now') continue;
+        await p.evaluate(n => { W3.styleSwitch.solid(false); LOOK.play(n, 0); }, n); for (let i = 0; i < 100 && !(await p.evaluate(() => { SIMSTEP(1); return LOOK.going(); })); i++) await p.waitForTimeout(100);
+        await p.evaluate(() => { W3.styleSwitch.solid(true); SIMSTEP(15); }); let best = { n: 0 };
+        for (const wait of [5, 6, 7, 9, 12, 18, 24]) { await p.evaluate(n => SIMSTEP(n), wait); const src = 'data:image/png;base64,' + (await p.screenshot({ clip: { x: 330, y: 70, width: 740, height: 480 } })).toString('base64');
+          const got = await s.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), q = d.data; let n = 0; for (let k = 0; k < q.length; k += 4) { const on = q[k] > 150 && q[k + 2] > 150 && q[k + 1] < 110; if (on) n++; q[k] = q[k + 1] = q[k + 2] = on ? 0 : 255; } g.putImageData(d, 0, 0); return { n, src: c.toDataURL() }; }, src); if (got.n > best.n * 1.15) best = got; }
+        cells.push([n, best]); }
+      const out = file.replace(/(\.png)?$/, `-${(w || 'pieces').replace(/ /g, '-')}-${m}.png`);
+      await s.setContent(`<body style="margin:0;background:#ccc;font:13px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${cells.map(([n, q]) => `<div style="background:#fff;height:225px">${n}${q.n ? `<img src="${q.src}" style="width:100%;display:block">` : '<br>(nothing drawn in this style)'}</div>`).join('')}`);
+      await s.screenshot({ path: out, fullPage: true }); console.log(out); }
+    await b.close(); process.exit(0); }
   if (!hit || !hit[3]) { const l = names.filter(q => q[1] === name.toLowerCase() || (q[0] + ' ' + q[1]).toLowerCase().includes(name.toLowerCase())); console.log(l.length ? l.map(q => `${q[1].padEnd(9)} ${q[2].padEnd(13)} ${q[0]}${q[3] ? '' : '   (cannot be played by itself)'}`).join('\n') : 'No effect by that name.'); await b.close(); process.exit(hit ? 1 : 0); }
   await p.addStyleTag({ content: '#show { opacity: 0 }' });
   await p.evaluate(c => { SIMSTEP(1); LOOK.far(c ? .55 : .8); }, close);
