@@ -7,7 +7,8 @@
    that somebody hidden is in there.
 
      env.smogMap(M)              a new map: where the brush is
-     env.within(u, x, y, dt)     somebody who is drawn this picture. Gives how much darker they are now, 0 to 1
+     env.within(u, x, y, dt)     somebody who is drawn this picture. Gives how far in they are, 0 to 1, as it fades in and out
+     env.shadow(items, from, k)  makes what they are drawn with, from that place in the list on, darker and a bit see-through
      env.smogging(o, dt, items)  once a picture, after everybody. o is what frame() in world.js gets
 
    Everything is cards facing the camera (and some lying on the street) in one mesh, so all smoke on the screen is one draw call.
@@ -19,7 +20,7 @@ fx('Smog', [
   ['smog.solid', 'How solid', .95, .1, 1, .01, ' x'], ['smog.size', 'Size of the clouds', 1, .5, 1.8, .01, ' x'], ['smog.rise', 'How far they rise', 46, 0, 150, 1, ' units'],
   ['smog.life', 'How long a cloud lasts', 5.5, 1, 15, .1, ' s'], ['smog.ventLife', 'How long a cloud lasts in a steam vent', 2.6, .5, 15, .1, ' s'],
   ['smog.open', 'With somebody you see inside: how much of the clouds stays', .05, 0, 1, .01, ' x'], ['smog.floor', 'With somebody you see inside: how much of the smoke on the street stays', .42, 0, 1, .01, ' x'],
-  ['smog.light', 'With somebody you see inside: how much lighter', .6, 0, 1, .01, ' x'], ['smog.dim', 'Whoever is inside: how much darker', .28, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .22, .02, 1, .01, ' s']]);
+  ['smog.light', 'With somebody you see inside: how much lighter', .6, 0, 1, .01, ' x'], ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .22, .02, 1, .01, ' s']]);
 const S = set('smog');
 const STEP = 76, FLOOR = 88, CAP = 900, PER = 12;
 
@@ -135,9 +136,13 @@ function within(u, x, y, dt) {
   if (b) busy.add(b);
   const k = toward(dims.get(u) || 0, b ? 1 : 0, dt);
   dims.set(u, k);
-  return k * S.dim;
+  return k;
 }
 const C = new THREE.Color();
+/* only bodies and what they hold (they have an ink line): light and shadows would turn into solid shapes. Simple meshes share one material between all copies */
+function shadow(items, from, k) {
+  for (let i = from; i < items.length; i++) { const it = items[i]; if (!it.ink || !it.model || it.model.kind === 'mesh') continue; it.dim = k * S.dim; it.see = (it.see ?? 1) * (1 - k * S.clear); }
+}
 let n = 0;
 function put(x, y, z, size, seed, wear, alpha, open, flat, side, up) {
   if (n >= CAP || alpha < .01 || wear >= 1) return;
@@ -183,5 +188,5 @@ function smogging(o, dt, items) {
   all.needsUpdate = true;
   items.push({ model });
 }
-return { smogMap, within, smogging };
+return { smogMap, within, shadow, smogging };
 };

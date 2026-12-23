@@ -175,6 +175,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Whoever stands in a brush or a steam vent is much darker now and a little see-through (Smog in Effects: how much darker, how see-through).
 - 2026-12-23: New smoke for the steam vents and the brush: rolling clouds that well up, drift and wear away, in place of the see-through balls. When you, or anyone you can see, stand in one, that whole cloud turns light and see-through and whoever is inside a little darker, like League. The round hole that followed you is gone. The settings are under Smog in Effects.
 - 2026-12-23: A test: six looks for the whole game, off by default. Cartoon, Painted, Woodblock print, Golden hour, Neon night and Pixels. Pick one in Settings under Look, or press K in a match to go to the next. Only you see it. Bars, numbers and menus stay as they are.
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
