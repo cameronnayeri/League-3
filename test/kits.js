@@ -45,11 +45,49 @@ const mk = (key, lvl = 18) => {
 }
 const Y=2130;let t;
 // Clobber
-t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.05);ok('Q powers his punches and waits for them',t.u.qbuf===2&&t.ev.includes('no:Land your powered punches first')&&!(t.u.cd.q>0));t.s({k:'attack',id:t.d.id});t.go(3);{const H=t.w.hook(t.u),q0=t.u.qbuf;t.u.qbuf=0;const r0=H.rate(t.u);t.u.qbuf=2;const r1=H.rate(t.u);t.u.qbuf=q0;ok('powered punches come faster',r1>r0*1.3,(r1/r0).toFixed(2))}ok('two powered punches, then the uppercut is ready',t.ev.includes('show:glove')&&t.ev.includes('show:hook')&&t.u.st===2&&t.u.qT>0&&!t.u.qbuf,t.hit().toFixed(0));
+t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);{const u=t.u,n=k=>t.ev.filter(e=>e===k).length,Q=()=>t.s({k:'q',x:0,y:Y}),till=(f,s=3)=>{let i=0;for(;i<s*60&&!f();i++)t.go(1/60);return i/60};
+t.s({k:'attack',id:t.d.id});till(()=>n('swing')===1);const slow=u.atk;Q();const g1=till(()=>n('swing')===2);ok('Q right after a punch: the next one comes at once, powered',g1<.4&&slow>.5&&n('show:glove')===1&&u.st===1&&!u.qbuf,g1.toFixed(2),'s instead of',slow.toFixed(2));
+till(()=>n('swing')===3);ok('a normal punch fits in between, and Q is still open',n('show:glove')===1&&n('show:hook')===0&&t.w.again(u,'q')>0);Q();t.go(1/30);Q();t.go(1/30);ok('no third use before the punch lands',u.st===2&&n('show:qtell')===0);
+u.sbuf=null;till(()=>n('show:hook')===1);ok('the second Q does the same with a hook, then the uppercut is ready',n('swing')===4&&u.st===2&&u.qT>0&&!u.qbuf&&!(u.cd.q>0),t.hit().toFixed(0));
+const H=t.w.hook(u);u.qbuf=0;const r0=H.rate(u);u.qbuf=1;const r1=H.rate(u);u.qbuf=0;ok('powered punches come faster',r1>r0*1.2,(r1/r0).toFixed(2))}
 t.s({k:'q',x:0,y:Y});t.go(.4);ok('the uppercut lifts them and starts the cooldown',t.ev.includes('show:upper')&&t.d.up>0&&t.u.cd.q>0);ok('combo counts',t.u.force>=3,t.u.force);t=mk('clobber');t.u.x=t.u.px=-200;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:-200,y:Y+600});t.go(.4);ok('an uppercut into the air swooshes',t.ev.includes('show:whiff')&&!t.ev.includes('show:upper'));
 t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force;t.s({k:'e',x:t.d.x,y:Y});t.go(1.2);ok('haymaker dashes, then pushes, and the combo stays',t.u.x-ux>150&&t.d.x-x0>180&&t.u.force>=f0,(t.d.x-x0).toFixed(0));
-t=mk('clobber');t.u.x=t.u.px=-300;t.go(.05);t.s({k:'w',x:0,y:Y});t.go(.3);const hp=t.u.hp;t.w.units.find(q=>q===t.d).mode='';t.d.order={k:'attack',t:t.u};t.d.dummy=false;t.go(.5);ok('bob and weave dodges a punch',t.ev.includes('show:dodge')&&t.u.hp>=hp&&t.u.force===10);t.d.order=null;t.d.dummy=true;t.d.x=t.u.x+150;t.d.y=t.u.y;t.d.hp=t.d.max;t.go(.05);const want=(T0=>(100+.4*t.u.ad)*1.5*1.5*1.2*100/(100+t.d.armor))();ok('the dodge does not ready the uppercut',t.u.st!==2);t.u.st=2;t.u.qT=3;t.s({k:'q',x:t.d.x,y:t.d.y});t.go(.21);ok('that uppercut deals bonus damage',Math.abs(t.hit()-want)<8,t.hit().toFixed(0),'of',want.toFixed(0));
-t=mk('clobber');t.s({k:'q',x:0,y:Y});t.go(.1);t.go(4.2);ok('unused powered punches run out and start the cooldown',!t.u.qbuf&&t.u.cd.q>0&&t.u.st===0);
+// Clobber's W: a shield for the step and a moment after. Broken by damage it powers up the uppercut, and it never gives combo stacks
+{
+  const W = () => { t = mk('clobber'); t.u.x = t.u.px = -300; t.go(.05); t.s({ k: 'w', x: 0, y: Y }); t.go(.05); return t.u; };
+  const put = () => { t.w.units.find(q => q === t.d).mode = ''; t.d.x = t.u.x + 150; t.d.y = t.u.y; t.d.dummy = false; t.d.order = { k: 'attack', t: t.u }; };
+  let u = W();
+  const size = t.u.shield, full = [60, 90, 120, 150, 180][u.rank.w - 1];
+  ok('W gives a shield of its size', size === full, size, 'of', full);
+  ok('W gives no combo stacks', !u.force, u.force);
+  t.go(.6);
+  ok('it still holds after the step', u.shield > 0 && !u.dash, u.shield);
+  t.go(.2);
+  ok('then it runs out, with no bonus', u.shield === 0 && !(u.clean > 0) && !t.ev.includes('show:shieldbreak'));
+
+  u = W();
+  u.shield = 5; u.ward = 5; // nearly gone
+  put();
+  const hp = u.hp;
+  t.go(.6);
+  ok('damage breaks it', t.ev.includes('show:shieldbreak') && u.shield === 0 && u.hp < hp && u.clean > 0);
+  ok('and that gives no combo stacks', !u.force, u.force);
+  t.d.order = null; t.d.dummy = true; t.d.x = u.x + 150; t.d.y = u.y; t.d.hp = t.d.max;
+  t.go(.05);
+  const want = ((100 + .4 * u.ad) * 1.5 * 1.5 * 100) / (100 + t.d.armor);
+  u.st = 2; u.qT = 3;
+  t.s({ k: 'q', x: t.d.x, y: t.d.y });
+  t.go(.21);
+  ok('the next uppercut deals bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+
+  u = W();
+  u.shield += 200; u.shieldT = 2; // a Barrier under it
+  t.go(1);
+  ok('another shield outlives it', Math.abs(u.shield - 200) < 1, u.shield);
+}
+t=mk('clobber');t.s({k:'q',x:0,y:Y});t.go(.1);t.go(4.2);ok('unused powered punch runs out and starts the cooldown',!t.u.qbuf&&t.u.cd.q>0&&t.u.st===0);
+t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'attack',id:t.d.id});t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.02);ok('Q during a punch lets it land first',!!t.u.wind&&!t.u.st);t.go(.7);t.s({k:'stop'});t.go(.1);ok('then powers the next one',t.ev.filter(e=>e==='swing').length===2&&t.u.st===1&&t.w.again(t.u,'q')>0);t.go(4.2);ok('no second Q in time: the cooldown starts',t.u.st===0&&t.u.cd.q>0);
+{const w=M.World(MAPS.city),b=w.addBot(0,'clobber',{level:9,x:-300,y:Y}),d=w.hack.dummy(-100,Y,'smokey');w.nextWave=1e9;d.post={x:-100,y:Y};d.max=d.hp=9e6;b.max=b.hp=9e6;b.god=true;for(let i=0;i<20;i++)w.tick();const L=[];for(let i=0;i<60*20;i++){w.tick();for(const e of w.events)if(e.u===b){if(e.k==='swing')L.push('A');if(e.k==='show'&&e.s==='qbuff')L.push('Q');if(e.k==='show'&&e.s==='qtell')L.push('U')}}const s=L.join('');ok('a bot weaves normal punches into its Q',/AQAA+QAU/.test(s),s)}
 
 {
   const w = M.World(MAPS.city);
@@ -100,6 +138,75 @@ ok(
 );
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or the Haymaker')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E knock back opens R',t.d.rT>0&&t.d.rBy===t.u);{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('still open just after they stop',t.d.rT>0);t.go(.2);t.s({k:'r',x:t.d.x,y:Y});t.go(.3);ok('but not long after',!(t.u.cd.r>0)&&!t.u.inv);
+/* R hurts more the further away they are when he presses it. Double from 1500, nothing extra from 185 */
+{
+  const far = (x, lvl = 18) => {
+    const t = mk('clobber', lvl);
+    t.u.x = t.u.px = -x;
+    t.d.shownT = 9;
+    t.d.rT = 1;
+    t.d.rBy = t.u;
+    t.s({k:'r',x:0,y:Y});
+    t.go(2.2);
+    return t.hit();
+  };
+  const near = far(180);
+  const pct = x => Math.round((far(x) / near - 1) * 100);
+  ok('R deals double from 1500', Math.abs(pct(1500) - 100) <= 1, pct(1500));
+  ok('and half as much again from halfway', Math.abs(pct(842) - 50) <= 1, pct(842));
+  for (const l of [6, 11, 16]) console.log('Clobber R at level', l, 'up close', far(180, l).toFixed(0), 'from 1500', far(1500, l).toFixed(0));
+  /* any distance: from the far corner of the map, capped at what 1500 gives, and he lands beside them */
+  const t = mk('clobber');
+  const map = t.w.map;
+  const b = map.box;
+  const spot = t.w.free(b.x0 + 900, b.y0 + 900);
+  Object.assign(t.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y });
+  const away = M.dist(t.u, t.d);
+  t.go(.02);
+  t.d.shownT = 9;
+  t.d.rT = 1;
+  t.d.rBy = t.u;
+  t.s({k:'r',x:0,y:Y});
+  t.go(.05);
+  ok('R reaches across the map', away > 2500 && M.dist(t.u, t.d) < 200, away | 0, M.dist(t.u, t.d) | 0);
+  t.go(2.2);
+  ok('and the bonus stops growing at 1500', Math.abs(t.hit() / near - 2) < .02, (t.hit() / near).toFixed(2));
+  /* unseen: no R */
+  const h = mk('clobber');
+  Object.assign(h.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y });
+  h.go(.1);
+  h.d.shownT = 0;
+  h.d.rT = 1;
+  h.d.rBy = h.u;
+  h.s({k:'r',x:0,y:Y});
+  h.go(.1);
+  ok('not on somebody he cannot see', !(h.u.cd.r > 0) && M.dist(h.u, h.d) > 2500);
+  /* everywhere on the map, from every side: never behind a wall */
+  let bad = 0, n = 0;
+  const v = mk('clobber');
+  v.d.post = null;
+  v.w.cheat.map = true;
+  for (let x = b.x0 + 200; x < b.x1; x += 370)
+    for (let y = b.y0 + 200; y < b.y1; y += 370) {
+      const q = v.w.free(x, y);
+      if (M.dist(q, { x, y }) > 5) continue;
+      Object.assign(v.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y, cast: null, inv: 0, dash: null, rest: 0, order: null, dead: false, stun: 0 });
+      v.u.cd.r = 0;
+      Object.assign(v.d, { x: q.x, y: q.y, px: q.x, py: q.y, up: 0, stun: 0, rT: 1, rBy: v.u, dead: false, inv: 0, hp: v.d.max });
+      if (M.dist(q, spot) < 300) continue;
+      v.s({k:'r',x:q.x,y:q.y});
+      v.w.tick();
+      n++;
+      const gap = M.dist(v.u, v.d), f = v.w.free(v.u.x, v.u.y);
+      let clear = gap < 200 && M.dist(f, v.u) < 5;
+      for (let i = 0; i <= gap && clear; i += 15) {
+        const p = { x: v.d.x + (v.u.x - v.d.x) * i / (gap || 1), y: v.d.y + (v.u.y - v.d.y) * i / (gap || 1) };
+        if (M.dist(v.w.free(p.x, p.y), p) > 12) clear = false;
+      }
+      if (!clear) bad++;
+    }
+  ok('he always lands right beside them with no wall between', n > 60 && !bad, bad, 'of', n);
+}
 {t=mk('clobber');const N=t.w.map.nav;let q;for(let a=0;a<6.28&&!q;a+=.2)for(let r=100;r<900&&!q;r+=20){const p={x:-500+Math.cos(a)*r,y:Y+Math.sin(a)*r},f=t.w.free(p.x,p.y);if(M.dist(p,f)>5){const b={x:p.x-Math.cos(a)*150,y:p.y-Math.sin(a)*150};q={a,d:b,u:{x:p.x-Math.cos(a)*480,y:p.y-Math.sin(a)*480}}}}Object.assign(t.d,{x:q.d.x,y:q.d.y,px:q.d.x,py:q.d.y,post:{...q.d}});const z=t.w.free(q.u.x,q.u.y);Object.assign(t.u,{x:z.x,y:z.y,px:z.x,py:z.y,order:null,path:null});t.w.tick();t.s({k:'e',x:t.d.x,y:t.d.y});t.go(.3);t.s({k:'r',x:t.d.x,y:t.d.y});t.go(.6);ok('E into a wall opens R, pressed early too',t.ev.includes('wall')&&t.u.inv>0&&t.d.up>0,t.ev.slice(-4).join())}
 
 t = mk('clobber');
@@ -649,3 +756,19 @@ ok('an ability pressed .2 s early goes off when it is ready', early === 1 && sho
 t.s({k:'w',x:-500,y:9000});
 t.go(1);
 ok('and does not come back after the next one', shots() === 2);
+// Clobber's E: the slam follows the cursor for a while after the dash, then it is locked in
+t = mk('clobber');
+for (const [at, turns] of [[.13, true], [.3, false]]) {
+  t.go(1);
+  t.u.cd.e = 0;
+  t.u.x = -420;
+  t.d.x = 900;
+  t.go(.05);
+  t.s({ k: 'e', x: t.u.x + 600, y: t.u.y });
+  t.go(1 / 60);
+  while (t.u.dash) t.go(1 / 60);
+  t.go(at);
+  t.s({ k: 'aim', x: t.u.x, y: t.u.y + 600 });
+  t.go(.6);
+  ok(turns ? 'haymaker still turns a moment after the dash' : 'haymaker is locked in just before the slam', t.u.fy > .9 === turns, t.u.fy.toFixed(2));
+}

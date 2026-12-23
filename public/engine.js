@@ -936,6 +936,7 @@ function World(mapSettings, opt = {}) {
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
   w.sees = (team, u) =>
     u.team === team ||
     (!w.hid(u) &&
@@ -1091,7 +1092,7 @@ function World(mapSettings, opt = {}) {
       range: c.range,
       level: 1,
       xp: 0,
-      pts: 1,
+      pts: c.bare ? 0 : 1,
       rank: { q: 0, w: 0, e: 0, r: 0 },
       cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
@@ -1236,7 +1237,7 @@ function World(mapSettings, opt = {}) {
     while (u.level < 18 && u.xp >= xpFor(u.level)) {
       u.xp -= xpFor(u.level);
       u.level++;
-      u.pts++;
+      if (!u.def.bare) u.pts++;
       refresh(u);
       emit('level', { u });
     }
@@ -1253,6 +1254,7 @@ function World(mapSettings, opt = {}) {
     rules.xp = xp;
   }
   const canRank = (u, k) =>
+    !u.def.bare &&
     u.pts > 0 &&
     u.rank[k] < maxRank(k) &&
     (k === 'r' ? u.level >= [6, 11, 16][u.rank.r] : u.rank[k] < Math.ceil(u.level / 2));
@@ -1304,6 +1306,10 @@ function World(mapSettings, opt = {}) {
       if (s > 0) {
         t.shield -= s;
         d -= s;
+        if (t.ward > 0 && (t.ward -= s) <= 1e-6) {
+          t.ward = 0;
+          if (hook(t).broke) hook(t).broke(t, src);
+        }
       }
     }
 
@@ -1387,10 +1393,13 @@ function World(mapSettings, opt = {}) {
     u.zipBy = by;
   };
 
+  /* u.shield is all of it. ward is the part from his own ability (ward() in a kit): it has its own time, is hit first,
+     and tells the kit when it is broken. plainShield() is the rest */
+  const plainShield = u => u.shield - (u.ward || 0);
   const guard = (u, v, s) => {
-    u.shield = Math.max(u.shield, v);
+    u.shieldT = Math.max(s, u.shieldT > 0 && plainShield(u) > v ? u.shieldT : 0);
+    u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
     u.shieldN = u.shield;
-    u.shieldT = Math.max(s, u.shieldT > 0 && u.shield > v ? u.shieldT : 0);
   };
 
   const wait = (u, X) => {
@@ -1439,7 +1448,7 @@ function World(mapSettings, opt = {}) {
       emit('proc', { u: t, s: 'unbreak' });
     }
   }
-  /* somebody was stunned, rooted or charmed */
+  /* somebody was stunned, rooted, charmed or feared */
   const braced = t => {
     const X = !CL && t.eff && t.eff.getup;
     if (!X || t.dead || !idle(t, X)) return;
@@ -1657,7 +1666,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -1974,12 +1983,14 @@ function World(mapSettings, opt = {}) {
     u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc };
   }
 
-  const busy = u => u.dash || u.cast || u.leap || u.knock;
+  /* rest: an ability just went off and he cannot walk, attack or use the next one yet. A kit starts it with rest(u, seconds) */
+  const busy = u => u.dash || u.cast || u.leap || u.knock || u.rest > 0;
   function spell(u, c) {
     const k = c.k;
     const K = k.toUpperCase();
     if (!u.rank[k]) {
-      return emit('no', { u, s: k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first` });
+      const why = k === 'r' && u.level < 6 ? 'R opens at level 6' : `Learn ${K} first`;
+      return emit('no', { u, s: u.def.bare ? `${u.def.name} has no abilities yet` : why });
     }
     const again = w.again(u, k) > 0;
     const own = hook(u).own;
@@ -2164,7 +2175,7 @@ function World(mapSettings, opt = {}) {
     if (s === 'barrier') {
       used();
       const v = S.hp + S.hpLv * lv;
-      u.shield = Math.max(u.shield, v);
+      u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
       u.shieldN = u.shield;
       u.shieldT = S.dur;
       return emit('summon', { u, s });
@@ -2300,6 +2311,11 @@ function World(mapSettings, opt = {}) {
           t = closest(u, u, u.range) || t;
         }
       }
+      /* somebody only the kit lets them reach (Snorkel's net), when nobody is in normal reach */
+      {
+        const q = hook(u).far && hook(u).far(u);
+        if (q && foes(u, q) && w.sees(u.team, q) && reach(u, q, rangeTo(u, q)) && !(t && reach(u, t, u.range))) t = q;
+      }
       /* rather the one he can still hit from here than one he has to drive to */
       const q = nearFree(n, c.x, c.y);
       u.path = null;
@@ -2350,6 +2366,7 @@ function World(mapSettings, opt = {}) {
     carry(u);
 
     if (u.dead) {
+      if (hook(u).down) hook(u).down(u); // a kit drops what was still to come
       u.respawn -= TICK;
       if (!CL && u.respawn <= 0) {
         const p = u.post || M['pad' + u.team];
@@ -2386,7 +2403,11 @@ function World(mapSettings, opt = {}) {
       );
     }
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
-    if (u.shield > 0 && (u.shieldT -= TICK) <= 0) u.shield = 0;
+    if (plainShield(u) > 0 && (u.shieldT -= TICK) <= 0) u.shield = u.ward || 0;
+    if (u.ward > 0 && (u.wardT -= TICK) <= 0) {
+      u.shield = Math.max(0, plainShield(u));
+      u.ward = 0;
+    }
     if (u.force && (u.forceT -= TICK) <= 0) u.force = 0;
 
     if (u.qT > 0 && u.qT <= TICK) {
@@ -2400,6 +2421,11 @@ function World(mapSettings, opt = {}) {
     }
 
     if (u.inv > 0) u.inv -= TICK;
+    /* whatever was clicked meanwhile happens the moment it is over */
+    if (u.rest > 0 && (u.rest -= TICK) <= 1e-6) {
+      u.rest = 0;
+      if (!busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm) next(u);
+    }
     if (u.stT > 0 && (u.stT -= TICK) <= 0) {
       u.stT = 0;
       if (hook(u).done) hook(u).done(u);
@@ -2413,7 +2439,7 @@ function World(mapSettings, opt = {}) {
       }
     }
     /* an ability pressed a moment before it was ready goes off as soon as it is */
-    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) {
+    if (u.sbuf && !busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm && !(hook(u).tied && hook(u).tied(u, u.sbuf.k))) {
       const k = u.sbuf.k;
       const more = w.again(u, k) > 0;
       if (more ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) next(u);
@@ -2436,7 +2462,7 @@ function World(mapSettings, opt = {}) {
 
     if (u.port) {
       const P = u.port;
-      if (u.stun > 0 || u.up > 0 || u.knock) {
+      if (u.stun > 0 || u.up > 0 || u.knock || u.charm) {
         stopPort(u, 1);
       } else {
         if (!P.to.dead && !P.to.gone && P.to.x != null) {
@@ -2516,6 +2542,8 @@ function World(mapSettings, opt = {}) {
       return;
     }
 
+    if (u.rest > 0) return;
+
     if (u.wind) {
       swing(u);
       return;
@@ -2558,7 +2586,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (a.k === 'amove') {
-      if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, u.range + 420)) {
+      if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, Math.max(u.range + 420, rangeTo(u, a.t)))) {
         a.t = closest(u, u, u.range + 250);
       }
       if (!a.t) {
@@ -2680,7 +2708,7 @@ function World(mapSettings, opt = {}) {
     if (H.power) d = H.power(u, t, d);
 
     emit('loose', { u, t });
-    w.shots.push({
+    const shot = {
       k: 'auto',
       by: u,
       team: u.team,
@@ -2691,14 +2719,16 @@ function World(mapSettings, opt = {}) {
       v: u.def.shot,
       land(q) {
         damage(u, q, d, { basic: 1 });
-        if (H.landed) H.landed(u, q, d);
+        if (H.landed) H.landed(u, q, d, shot);
         emit('struck', { u, t: q });
         if (u.buffs.ember && q.kind !== 'building') {
           q.burn = { by: u, left: 3, dps: 8 + 2 * u.level };
           slowDown(q, .15, 1.5);
         }
       }
-    });
+    };
+    if (H.loosed) H.loosed(u, t, shot);
+    w.shots.push(shot);
   }
   const beam = (u, k, a, q) =>
     w.shots.push(
@@ -2771,6 +2801,10 @@ function World(mapSettings, opt = {}) {
       aim,
       cast,
       jump,
+      rest(u, s) {
+        u.rest = Math.max(u.rest || 0, s);
+        if (u.rest > 0) u.path = null;
+      },
       march: (u, dx, dy, len) => march(u, dx, dy, len),
       slide,
       damage,
@@ -2836,6 +2870,12 @@ function World(mapSettings, opt = {}) {
         return n;
       },
       stun: stun1,
+      /* feared: runs away from the spot x, y (where the scary thing happened) at this share of their speed and can do
+         nothing else. Kept in t.charm like a charm, so everything that stops for one stops for the other */
+      fear(t, by, s, pace, x = by.x, y = by.y) {
+        A.charm(t, by, s);
+        if (t.charm) t.charm = { by, left: t.charm.left, fear: pace, x, y };
+      },
       charm(t, by, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0 || (t.k && t.k.boss)) return;
         s *= ten(t);
@@ -2877,9 +2917,17 @@ function World(mapSettings, opt = {}) {
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
       shield(t, v, s) {
         if (CL && t.pid !== 'me') return;
-        t.shield = Math.max(t.shield, v);
+        t.shield = Math.max(plainShield(t), v) + (t.ward || 0);
         t.shieldN = t.shield;
         t.shieldT = s;
+      },
+      /* a shield that adds to any other and tells the kit when damage breaks it: broke(u, src). Not when it runs out */
+      ward(u, v, s) {
+        if (CL) return;
+        u.shield = plainShield(u) + v;
+        u.shieldN = u.shield;
+        u.ward = v;
+        u.wardT = s;
       },
       heal(t, v) {
         if (CL || t.dead) return;
@@ -2996,18 +3044,36 @@ function World(mapSettings, opt = {}) {
     }
 
     /* charmed: walks slowly toward whoever charmed them and can do nothing else. On a player's own page only the time
-       is known, the server moves them */
+       is known, the server moves them. Feared: runs away instead, and the page knows from where. Somebody who is also
+       stunned, in the air or rooted stays put, and those run out at the same time. A leap is finished first */
     if (u.charm) {
       const c = u.charm;
+      const stuck = u.stun > 0 || u.up > 0;
       c.left -= TICK;
       u.wind = null;
       u.cast = null;
       u.dash = null;
       u.path = null;
 
-      if (c.left <= 0 || (c.by && c.by.dead) || u.dead) {
+      if (c.left <= 0 || (!c.fear && c.by && c.by.dead) || u.dead) {
         u.charm = null;
-        if (u.kind === 'champ') next(u);
+        if (u.kind === 'champ' && !stuck && !u.leap) next(u);
+      } else if (stuck || u.root > 0 || u.leap) {
+        /* stays put */
+      } else if (c.fear) {
+        const d = Math.hypot(u.x - c.x, u.y - c.y);
+        const dx = d > 1 ? (u.x - c.x) / d : -u.fx;
+        const dy = d > 1 ? (u.y - c.y) / d : -u.fy;
+        const s = speed(u) * c.fear * TICK;
+        u.fx = dx;
+        u.fy = dy;
+        u.moving = true;
+        if (walkable(n, u.x + dx * s, u.y + dy * s)) {
+          u.x += dx * s;
+          u.y += dy * s;
+        } else {
+          slide(u, dx * s, dy * s);
+        }
       } else if (c.by) {
         const d = dist(u, c.by);
         if (d > u.r + c.by.r + 6) {
@@ -3024,7 +3090,7 @@ function World(mapSettings, opt = {}) {
           }
         }
       }
-      if (u.charm) return true;
+      if (u.charm && !stuck) return !u.leap;
     }
 
     if (u.up > 0) u.up -= TICK;
@@ -3055,6 +3121,13 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.weakT > 0) u.weakT -= TICK;
+    /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
+    for (const k of ['snQ', 'snE']) {
+      if (!u[k] || (u[k].t -= TICK) > 0) continue;
+      const by = w.champs.find(q => q.id === u[k].by);
+      u[k] = null;
+      if (by) emit('show', { u: by, s: k === 'snQ' ? 'pqgone' : 'penetgone', v: 'none', x: u.x, y: u.y });
+    }
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
     u.slow = Math.max(0, u.slow - TICK);
     if (u.dull > 0) u.dull -= TICK;
@@ -3819,12 +3892,18 @@ function World(mapSettings, opt = {}) {
     }
 
     const spec = CAST.LIST[u.key];
+    const holdOff = w.hook(u).wait;
     for (const k of 'qwer') {
-      if (w.again(u, k) > 0 && !(w.hook(u).gap && w.hook(u).gap(u, k) > 0) && some(.35)) return c(k, at0);
+      if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
+      if (holdOff ? !holdOff(u, k, t) : some(.35)) {
+        const [how, , v, wait] = spec.ai[k] || [];
+        return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
+      }
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
+      if (!spec.ai[k]) continue; // nothing made yet
       const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
-      if (!can(u, k) || w.need(u, k)) continue;
+      if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
       if (d > (typeof range === 'string' ? u.def.kit[range] : range)) continue;
       /* a name: that number of the kit */
       if (when === 'low' && low > .6) continue;
@@ -3864,7 +3943,7 @@ function World(mapSettings, opt = {}) {
       }
     }
 
-    if (busy(u) || u.stun > 0 || u.wind) return;
+    if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
     const hp = u.hp / u.max;
     const pad = M['pad' + u.team];
     if (u.atPad && hp < .95) return;
@@ -4035,7 +4114,7 @@ function World(mapSettings, opt = {}) {
       god: u.god,
       lock: u.lock,
       six: u.level === 6 && !u.pts && u.rank.q === 3 && u.rank.w === 1 && u.rank.e === 1 && u.rank.r === 1,
-      full: [...'qwer'].every(k => u.rank[k] === maxRank(k))
+      full: u.def.bare ? u.level >= 18 : [...'qwer'].every(k => u.rank[k] === maxRank(k))
     };
     w.leave(u);
     const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f] });
@@ -4055,11 +4134,11 @@ function World(mapSettings, opt = {}) {
       v.x = v.px = at0.x;
       v.y = v.py = at0.y;
     }
-    if (at0.six) {
+    if (at0.six && !v.def.bare) {
       v.pts = 0;
       v.rank = { q: 3, w: 1, e: 1, r: 1 };
     }
-    if (at0.full) {
+    if (at0.full && !v.def.bare) {
       v.pts = 0;
       for (const k of 'qwer') v.rank[k] = maxRank(k);
     }
@@ -4095,7 +4174,7 @@ function World(mapSettings, opt = {}) {
         }
         raise(u, to);
         u.lock = keep;
-        if (c.n >= 18) {
+        if (c.n >= 18 && !u.def.bare) {
           for (const k of 'qwer') u.rank[k] = maxRank(k);
           u.pts = 0;
           refresh(u);
@@ -4105,7 +4184,12 @@ function World(mapSettings, opt = {}) {
         return;
       }
       case 'six':
-        Object.assign(u, { level: 6, xp: 0, pts: 0, rank: { q: 3, w: 1, e: 1, r: 1 } });
+        Object.assign(u, {
+          level: 6,
+          xp: 0,
+          pts: 0,
+          rank: u.def.bare ? { q: 0, w: 0, e: 0, r: 0 } : { q: 3, w: 1, e: 1, r: 1 }
+        });
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         if (!u.dead) u.hp = u.max;
@@ -4144,7 +4228,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, ward: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
