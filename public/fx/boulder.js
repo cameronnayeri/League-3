@@ -153,7 +153,7 @@ const sand = () => sandFace || (sandFace = window.Ground ? window.Ground.of(R).s
   head: 'uniform vec3 cLit; uniform vec3 cSand; uniform vec3 cShade; uniform vec3 cRim;',
   height: `at = uv - vec2(strip.len * 0.5, 0.0) + vec2(p_flow, strip.seed * 170.0); // +x is the way he slides: the ripples lie across it and run back under him
     vec2 w = vec2(noise(at / 120.0, 3.0), noise(at / 38.0, 5.0)) - 0.5; float t = (at.x + 62.0 * w.x + 9.0 * w.y) / 58.0, k = fract(t);
-    return (k < 0.7 ? k / 0.7 : (1.0 - k) / 0.3) * 15.0 * (0.6 + 0.4 * noise(at / 70.0, 12.0));`,
+    return (1.0 - smoothstep(0.0, 0.085, abs(k - 0.5))) * 5.0 * (0.55 + 0.45 * noise(at / 70.0, 12.0));`, // thin ridges with flat dirt between them
   surface: `at = uv - vec2(strip.len * 0.5, 0.0) + strip.seed * 170.0; // measured from his feet, so it all slides along with him
     float r = strip.len * 0.5, d = length(uv - vec2(r, 0.0)), e = wornEdge(d - r, at, 7.0, 22.0, strip.seed);
     float left = noise(at / 34.0, 31.0) * 0.6 + noise(at / 9.0, 32.0) * 0.4 - p_gone * 1.15 - 0.25 * p_gone * d / r; if (p_gone > 0.0) e = max(e, -left * 40.0);
@@ -183,16 +183,12 @@ function spikes(seed) {
   }
   return [solid(...base, DARK, seed), solid(...tips, TIP, seed)];
 }
-/* one steel spike for the ring of his E swing, in the same rock and steel as the red boulder: 100 long, its tip along +y, a collar of rock at its foot */
+/* one spike for the ring of his E swing, all steel: 100 long, its tip along +y, a short blunt point at the back */
 function spike(seed) {
   const n = 5, ring = (y, r, k) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832 + .3, q = r * (.88 + .24 * rnd(i, seed + k)); return [Math.cos(a) * q, y, Math.sin(a) * q]; });
-  const cone = (rings, end) => {
-    const P = rings.flat(), F = [], l = (rings.length - 1) * n;
-    for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; F.push([a, b, a + n], [b, b + n, a + n]); }
-    P.push(end); for (let i = 0; i < n; i++) F.push([l + i, l + (i + 1) % n, P.length - 1]);
-    return [P, F];
-  };
-  return [solid(...cone([ring(-8, 24, 1), ring(16, 27, 2)], [0, 30, 0]), DARK, seed), solid(...cone([ring(10, 19, 3), ring(48, 12, 4)], [0, 100, 0]), TIP, seed)];
+  const P = [...ring(0, 22, 1), ...ring(44, 14, 2), [0, 100, 0], [0, -16, 0]], F = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, j, n + i], [j, n + j, n + i], [n + i, n + j, 2 * n], [j, i, 2 * n + 1]); }
+  return solid(P, F, TIP, seed);
 }
 const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i, false)), TEETH = [7, 8, 9].map(tooth), PLATFORM = block(),
   CORE = lump(2, true, DARK), SPIKES = spikes(4), RING = [11, 12, 13].map(spike);
@@ -349,8 +345,8 @@ function tick(items, units, pos) {
   whirl = whirl.filter(w => env.NOW - w.t0 < .4 && env.NOW >= w.t0);
   for (const w of whirl) {
     const k = (env.NOW - w.t0) / .4, a = w.from + w.turn * (1 - (1 - k) * (1 - k));
-    const out = Math.min(1, .3 + k * 6) * (1 - k ** 5), it = { model: w.m[0], x: w.x + Math.cos(a) * w.r, y: w.y + Math.sin(a) * w.r, z: 14, face: faceOf(Math.cos(a), Math.sin(a)), roll: .45, scale: w.s / 100 * out, ink: INK };
-    items.push(it, { ...it, model: w.m[1], inkAs: it });
+    const out = Math.min(1, .3 + k * 6) * (1 - k ** 5), it = { model: w.m, x: w.x + Math.cos(a) * w.r, y: w.y + Math.sin(a) * w.r, z: 14, face: faceOf(Math.cos(a), Math.sin(a)), roll: .45, scale: w.s / 100 * out, ink: INK };
+    items.push(it);
   }
 }
 
