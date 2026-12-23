@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's R punches in styles 2 and 5: three boxing gloves next to each other instead of one blue patch
 - 2026-12-23: Smokey's cigarette smoke in style 2 no longer draws a straight line across the screen when it was out of sight for a moment
 - 2026-12-23: Smokey's burning trail (E) in styles 2 and 5 is clear in all eight directions: the steeper he runs, the more the hoop or bolt turns to face the camera, over darker ground (`calm` in `smokeStreet()`)
 - 2026-12-23: Roamer has all his effects in style 2 and style 5, and each one has a shape of its own: a ghost cat with two tails that lands as a torn cat's eye (basic attack), black cats with their tails up and torn claw marks (Q), a standing earthquake line (W), a station clock, train tracks and a big suitcase (E), chains with a padlock (R). Damage, hit areas and timing are the same, and Current still looks as before
