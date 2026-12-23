@@ -78,7 +78,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each.
+Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Next, every ability of every champion gets drawn in both, one champion at a time (`people/Cameron/PARTICLES.md`).
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
@@ -205,10 +205,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - The look for style 2: flat crisp shapes with no outline, three tones of one color up to almost white, a glow behind that never blurs the shape, round holes eating the flames, a dark ghost behind. No hair thin lines at a hit. Thick dark outlines with pink and purple were turned down.
 - Pace, for every effect: pull back a little first, start at full speed and long and thin, shoot a bit too far (`pop()`), stand almost still for a moment, then let go (`leave()`). Not one even speed: Cameron calls that stiff.
 - Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
-- `PALETTE` has the colors: blue, ember (red and orange) and venom (green). `paint()` draws flames with holes. `LYING` puts a drawing behind everybody standing in it without the street cutting it off.
+- **Every ability in style 2 and 5:** the rules, the reference pictures and how to add one are in `people/Cameron/PARTICLES.md`. The switch (Current, Style 2, Style 5) is in the testing tools under Practice and in the Workshop. `public/fx/paints.js` has the drawing tools, `public/fx/restyle.js` the switch and all hooks, `public/fx/<champion>-cel.js` and `-laser.js` the drawings. `node tools/look.js` makes pictures of any effect in any look and direction.
 
 ## Log
 
+- 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
 - 2026-12-23: New page in the Workshop, Style test (`/?effects=styles`): an energy bolt, a magic shot and a hammer slam in five styles, to pick one look for every effect. Style 1 uses Cameron's own drawn frames, its hammer slam is borrowed from style 2 until those frames are drawn. Messy fight shows each style in a crowd

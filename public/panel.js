@@ -267,6 +267,23 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     rows.push(up);
     return d;
   }
+  /* every ability in the current look, style 2 or style 5 (fx/restyle.js). Only on this computer */
+  function looks() {
+    const s = window.W3 && W3.styleSwitch;
+    if (!s) return [];
+    return [
+      head('Ability effects'),
+      seg(
+        s.NAMES.map((n, i) => [i, n]),
+        () => s.i,
+        v => {
+          s.i = v;
+        }
+      ),
+      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 or 5 yet stay the way they are.')
+    ];
+  }
+
   function practice() {
     const m = () => c.me || {};
     const W = () => c.w.opt;
@@ -329,6 +346,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         k => k !== m().key && pt('champ', { key: k })
       ),
       chr(),
+      ...looks(),
       btn(
         'Champions: abilities, looks and feel',
         () => {

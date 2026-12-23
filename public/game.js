@@ -826,6 +826,7 @@ function react(e) {
     case 'loose':
       S(said(e.u).loose, e.u, 1 + (e.u.force || 0) * .012, mine ? 1 : .55);
       if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
+      if (W3 && W3.restyled('loose', e)) return;
       if (fancy(e.u)) {
         W3.loose(e.u);
       } else if (!gooey(e.u)) {
@@ -840,11 +841,13 @@ function react(e) {
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
+      if (W3 && W3.restyled('hit', e)) return;
       if (gooey(e.u)) W3.gooHit(e.u, e.t);
       else if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
       return;
     case 'show':
-      const made = W3 && W3.show(e.s, e.u, e);
+      const drawn = !!(W3 && W3.restyled('show', e)); // a style has drawn it (fx/restyle.js). Sounds, shakes and the flinch stay
+      const made = drawn || (W3 && W3.show(e.s, e.u, e));
       /* Clobber's R can take you across the map: the camera goes along, and you hear it where you land */
       if (mine && e.s === 'leap' && Math.hypot(e.x - e.x2, e.y - e.y2) > 1200) {
         toMe();
@@ -892,25 +895,28 @@ function react(e) {
       if (e.say && mine) say(e.say);
       {
         const own =
-          W3 &&
+          drawn ||
+          (W3 &&
           e.u &&
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
             (e.u.key === 'smokey' && W3.smoked(e)) ||
             (e.u.key === 'ike' && W3.ike(e)) ||
             (e.u.key === 'snorkel' && W3.soaked(e)) ||
-            (e.u.key === 'roamer' && W3.roam(e)));
+            (e.u.key === 'roamer' && W3.roam(e))));
         if (W3 && e.u && e.u.key === 'roamer') {
           if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);
           if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
         }
         if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
       }
-      if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);
-      if (W3 && e.v === 'toot') W3.tooted(e.x, e.y);
-      if (W3 && e.v === 'squirt') W3.squirtHit(e.x, e.y, e.dx, e.dy, e.p);
+      if (W3 && !drawn && e.v === 'splash') W3.splash(e.x, e.y, e.n);
+      if (W3 && !drawn && e.v === 'toot') W3.tooted(e.x, e.y);
+      if (W3 && !drawn && e.v === 'squirt') W3.squirtHit(e.x, e.y, e.dx, e.dy, e.p);
       if (W3 && e.v === 'spray') {
-        if (e.p) {
+        if (drawn) {
+          // only the shake
+        } else if (e.p) {
           W3.blast(e);
         } else {
           W3.spray(e.x, e.y, e.dx, e.dy, e.r, e.deg, e.n === 1 ? 110 : 80, 125);
@@ -926,13 +932,13 @@ function react(e) {
         W3.hit(e.u, q, 2, mine, e.s);
         if (mine) shake = Math.max(shake, (.22 * Juice.J.shake) / 100);
       }
-      if (e.v === 'punch' || (e.v === 'spark' && !fancy(e.u))) pops(e.x, e.y, 90, 7, 1, 340, e.u);
-      if (e.v === 'box') pops(e.x + e.dx * e.r * .85, e.y + e.dy * e.r * .85, 95, 6, .9, 260, e.u);
+      if (!drawn && (e.v === 'punch' || (e.v === 'spark' && !fancy(e.u)))) pops(e.x, e.y, 90, 7, 1, 340, e.u);
+      if (!drawn && e.v === 'box') pops(e.x + e.dx * e.r * .85, e.y + e.dy * e.r * .85, 95, 6, .9, 260, e.u);
       if (e.v === 'blink' && !made) {
         pops(e.x2, e.y2, 80, 9, 1, 320, e.u);
         pops(e.x, e.y, 70, 7, .9, 240, e.u);
       }
-      if (e.v === 'cone') pops(e.x + e.dx * e.r * .6, e.y + e.dy * e.r * .6, 90, 9, 1.3, 420, e.u);
+      if (!drawn && e.v === 'cone') pops(e.x + e.dx * e.r * .6, e.y + e.dy * e.r * .6, 90, 9, 1.3, 420, e.u);
       if (e.v === 'blast' && dist(e, me) < 900) shake = Math.max(shake, .4);
       if (e.s === 'stomp' || e.s === 'slam') shake = Math.max(shake, .3);
       if (e.s === 'thunder' && dist(e, me) < 1400) shake = Math.max(shake, .75);
@@ -975,6 +981,7 @@ function react(e) {
       if (W3 && e.u.key !== 'servo') W3.hit(e.u, e.t, 1.2, mine);
       /* everyone hit flashes, freezes and flinches. Servo's shots travel: his hit shows when it lands (servoland), or
          at once for R's lasers (servoshot) */
+      if (W3 && W3.restyled('hit', e)) return;
       if (W3 && e.u.key === 'clobber') {
         W3.clHit(e.t.x - e.u.fx * e.t.r * .6, e.t.y - e.u.fy * e.t.r * .6, e.u.fx, e.u.fy);
       } else if (W3 && e.u.key === 'nue') {
@@ -991,7 +998,7 @@ function react(e) {
       return;
     case 'wall':
       S('cwall', e.t); // only Clobber's E throws people into walls
-      if (W3) W3.clob({ s: 'wallhit', x: e.t.x, y: e.t.y });
+      if (W3 && !W3.restyled('wall', e)) W3.clob({ s: 'wallhit', x: e.t.x, y: e.t.y });
       if (e.t !== me) say('Stunned against the wall');
       shake = .6;
       return;
@@ -1008,6 +1015,11 @@ function react(e) {
       const u = e.u;
       const t = e.t;
       S(SUMMON[e.s] || 'buff', u);
+      if (W3 && W3.restyled('summon', e)) {
+        if (mine && t && t.name && e.s !== 'heal') say(`${e.s === 'ignite' ? 'Ignite' : 'Exhaust'} on ${t.name}`);
+        if (mine && e.s === 'teleport') say('Teleporting. Press it again or S to stop');
+        return;
+      }
       if (W3) W3.summonFx(e);
       if (e.s === 'ignite' || e.s === 'exhaust') {
         const c = e.s === 'ignite' ? '#ff6a2a' : '#c9a07a';
@@ -1028,7 +1040,7 @@ function react(e) {
       return;
     }
     case 'portin':
-      if (W3) W3.summonFx(e);
+      if (W3 && !W3.restyled('summon', e)) W3.summonFx(e);
       S('home', e.u);
       e.u.port = null;
       ring(e.from.x, e.from.y, 130, '#b48cff');
@@ -1036,7 +1048,7 @@ function react(e) {
       if (mine) toMe();
       return;
     case 'portstop':
-      if (W3) W3.summonFx(e);
+      if (W3 && !W3.restyled('summon', e)) W3.summonFx(e);
       e.u.port = null;
       if (mine) say('Teleport stopped', 'red');
       return;

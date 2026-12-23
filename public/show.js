@@ -2534,7 +2534,10 @@ window.Show = c => {
   };
   /* ---------- the effects library: every effect in the game by name (fx/library.js and fx/names.js). A press plays it, with its own champion, and says what it is ---------- */
   const list = c.W3 && c.W3.library || [], libBox = el('div', 'in fxlib');
-  const LIB = { find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
+  const WAYS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'], libWay = () => { const a = (LIB.way * Math.PI) / 4; return [Math.round(Math.cos(a) * 1e4) / 1e4, Math.round(Math.sin(a) * 1e4) / 1e4]; };
+  /* Current, style 2 or style 5 for every ability (fx/restyle.js) */
+  const SW = c.W3 && c.W3.styleSwitch, lookSeg = make => SW ? make(SW.NAMES.map((n, i) => [i, n]), () => SW.i, v => { SW.i = +v; }) : el('span');
+  const LIB = { way: 0, find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
   const PARTS = ['Any time', 'Passive', 'Basic attack', 'Q', 'W', 'E', 'R', 'Not used now'], PIECES = 'Pieces to build with', champOf = e => Moba.ROSTER.includes(e.who) ? e.who : '';
   const homeOf = e => champOf(e) ? Moba.CHAMPS[e.who].name : e.who || PIECES, partOf = e => e.part || e.kind || '';
   const spellOf = (who, k) => { const q = 'QWER'.includes(k) && who && Moba.CHAMPS[who][k.toLowerCase()]; return Array.isArray(q) ? `${k}, ${q[0]}` : k; };
@@ -2572,10 +2575,13 @@ window.Show = c => {
       if (c.W3) c.W3.reset();
       if (e.foe && e.foe !== dummy.key) { c.w.leave(dummy); dummy = c.w.hack.dummy(street.x + 300, street.y, e.foe); }
       const far = e.far || 330;
-      put(dummy, street.x + far, street.y);
+      const [wx, wy] = libWay();
+      if (c.W3) c.W3.libWay = [wx, wy];
+      put(dummy, street.x + wx * far, street.y + wy * far);
+      Object.assign(c.me, { fx: wx, fy: wy });
       dummy.post = { x: dummy.x, y: dummy.y };
       dummy.max = dummy.hp = 5000;
-      Object.assign(dummy, { fx: -1, fy: 0 });
+      Object.assign(dummy, { fx: -wx, fy: -wy });
       LIB.run = { e, far, t0: c.w.t, todo: [], held: [], off: [], props: [], eye: null, over: false, going: false };
       LIB.run.todo.push({ t: .25, f: () => e.play(stageFor(e, LIB.run)) });
     } else LIB.run = null;
@@ -2608,7 +2614,7 @@ window.Show = c => {
     again.disabled = !e || !e.play;
     sl.disabled = !e || !e.group || !(window.FX && FX.list.some(q => q.group.startsWith(e.group)));
     row.append(again, pickFrom([[false, 'Once'], [true, 'On repeat']], () => LIB.loop, v => { LIB.loop = v === true || v === 'true'; if (LIB.loop && LIB.e && LIB.e.play && (!LIB.run || LIB.run.over)) playOne(LIB.e); }), sl);
-    nowBox.append(row, pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }));
+    nowBox.append(row, lookSeg(pickFrom), pickFrom(WAYS.map((w, i) => [i, w]), () => LIB.way, v => { LIB.way = +v; if (LIB.e && LIB.e.play) playOne(LIB.e); }), pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }));
     if (LIB.dials && !sl.disabled) { const d = el('div', 'layers fxdials'); d.append(...kit.effects(e.group)); nowBox.append(d); }
   }
   function drawGroups() {
@@ -2720,6 +2726,8 @@ window.Show = c => {
     newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
+    el('h3', '', 'Ability effects'),
+    lookSeg(seg),
     el('h3', '', 'Move'),
     moves,
     el('h3', '', 'Speed'),
@@ -2762,7 +2770,7 @@ window.Show = c => {
   }
   const styleFar = () => (ST.FAR || {})[sty.kind] || 500;
   /* which way it is cast: one of eight, or the next one every time it plays */
-  const WAYS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'], wayOf = () => { const a = ((sty.way === 'all' ? sty.turn : +sty.way) * Math.PI) / 4; return [Math.cos(a), Math.sin(a)]; };
+  const wayOf = () => { const a = ((sty.way === 'all' ? sty.turn : +sty.way) * Math.PI) / 4; return [Math.cos(a), Math.sin(a)]; };
   function playStyle() {
     if (!ST) return;
     ST.clear();
@@ -2827,6 +2835,8 @@ window.Show = c => {
     styBox.hidden = v !== 'sty';
     if (v === 'sty') { hand(true); playStyle(); } else if (was && ST) { ST.clear(); crowdOff(); }
   };
+  /* for tools/look.js: any effect of the library, any way */
+  window.LOOK = { play(name, way = 0) { const e = list.find(q => q.name === name); if (!e) return false; LIB.way = way; LIB.loop = false; playOne(e); return true; }, going: () => !!(LIB.run && LIB.run.going), far(v) { S.far = v; } };
   styBox.hidden = true;
   const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library'], ['sty', 'Style test']], () => page, turnTo, 'seg fxtabs');
   drawNow();
@@ -2900,7 +2910,8 @@ window.Show = c => {
           const zoom = r.e.zoom || 1;
           if (r.eye) return c.look(r.eye[0], r.eye[1] + 60, S.far * zoom, left, low);
           const aside = r.e.zoom <= .5 && r.far >= 450 ? 30 : Math.min(r.far, 520) / 2;
-          return c.look(street.x + aside, street.y + 60, S.far * zoom, left, low);
+          const [wx, wy] = libWay();
+          return c.look(street.x + aside * wx, street.y + aside * wy + 60, S.far * zoom, left, low);
         }
         const [x, y] = c.spot();
         return c.look(x, y + 60, S.far, left, low);

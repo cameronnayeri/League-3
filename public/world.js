@@ -362,6 +362,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
   function zone(z, T, items) {
+    if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
     if (z.k === 'can') {
@@ -532,6 +533,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
   }
   function ground(z, col, T) {
+    if (env.restyled('ground', z)) return true;
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);
     const k = clamp(z.t / z.d, 0, 1);
@@ -1168,8 +1170,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
 
     const coded = env.coded();
-    if (coded && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
-    if (!coded && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
+    const burns = !env.off('smokey', 'burning') || u.ign;
+    if (coded && burns && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
+    if (!coded && burns && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
       for (let i = 0; i < 3; i++) {
         fire(
           items,
@@ -1183,7 +1186,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     /* in flames (Smokey's two fires): the whole body burns, flames all around from the feet up over the head */
-    if (!coded && u.burn && !u.dead && u.burn.hot) {
+    if (!coded && burns && u.burn && !u.dead && u.burn.hot) {
       const T = NOW;
       const h = 150 * (u.sz || 1);
       for (let i = 0; i < 11; i++) {
@@ -1194,10 +1197,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
 
-    if (u.wetT > 0 && !u.dead) drip(u, x, y, dt, z);
-    summoning(u, x, y, z, dt);
+    if (u.wetT > 0 && !u.dead && !env.off('snorkel', 'wet')) drip(u, x, y, dt, z);
+    if (!env.off('spells', 'lasting')) summoning(u, x, y, z, dt);
     /* goo gathers round his hand while he winds up */
-    if (L.goo && u.wind && !u.dead && tips.hand) {
+    if (L.goo && u.wind && !u.dead && tips.hand && !env.off(u.key, 'hand')) {
       env.hexHand(u.id, ...tips.hand, clamp(u.wind.t / u.wind.d, 0, 1), L.goo);
     }
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
@@ -1296,7 +1299,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       const f = s.fists || (s.fists = {});
       Object.assign(f, { x, y, dx: u.fx, dy: u.fy, skin: look.skin });
-      env.fistsFly(f, dt);
+      if (!env.off(u.key, 'fists')) env.fistsFly(f, dt);
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
@@ -1396,7 +1399,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37),
       ink: INK
     });
-    if (u.burn && !u.dead) {
+    if (u.burn && !u.dead && !env.off('smokey', 'burning')) {
       if (env.coded()) env.fireOn(u.id, x, y, 0, .62, 0);
       else fire(items, x, y, .42, u.id, T, 38);
     }
@@ -1552,6 +1555,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       dx = (s.f.x - s.x) / d;
       dy = (s.f.y - s.y) / d;
     }
+    if (env.restyled('shot', s, { dx, dy, al })) return;
     const q = { x: s.x, y: s.y, face: faceOf(dx, dy) };
     const t = s.team ? 1 : 0;
 
@@ -1860,6 +1864,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         } else {
           monster(u, x, y, dt, T, items);
         }
+        env.restyling(u, x, y, dt);
         const deep = env.within(u, x, y, dt); // in smoke: darker and a bit see-through
         if (deep > 0) env.shadow(items, n0, deep);
       }
@@ -1910,13 +1915,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.fistsStep(dt);
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
-    env.stylesStep(dt, items);
+    env.stylesStep(dt);
     env.netsStep(dt);
     env.bolting(items);
     env.lighting(dt);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns
     env.smogging(o, dt, items);
     env.wisping(); // and everything that smokes
@@ -2235,7 +2241,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'styles', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'paints', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2314,8 +2320,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return lots;
     },
     styles: env.styleTest, // the style test in the Workshop
+    restyled: env.restyled, // every ability in another style, see fx/restyle.js
+    off: env.off,
+    styleSwitch: env.styleSwitch,
     get library() {
       return env.library;
+    },
+    set libWay(v) {
+      env.libWay = v; // [x, y] which way the effects library casts
     },
     R,
     VX,

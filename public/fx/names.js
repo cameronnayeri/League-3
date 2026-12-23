@@ -5,7 +5,8 @@
    world.js makes this last, when every other file is there */
 (window.Effects ||= {}).names = env => {
 const rows = (who, part, list) => { for (const [name, say, play, o] of list) env.lib({ name, who, part, say, ...(typeof play === 'string' ? { why: play } : { play }), ...o }); };
-const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o }); // at somebody, going to the right
+/* the way the champion looks: to the right, or where Cast toward in the Workshop points */
+const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { return (env.libWay || [1, 0])[1]; } }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o }); // at somebody, going that way
 
 /* ---------- Clobber ---------- */
 { const upper = 'Clobber: uppercut', upperOf = (p, strong, s) => { const K = p.kit, o = { ...ahead, r: K.qBig, wide: K.qWide, n: 3, strong }; p.move('ult', K.qWait); p.show('qtell', { v: 'qtell', d: K.qWait, ...o }); p.at(K.qWait, () => p.show(s, { v: 'lane', ...o })); };
@@ -35,7 +36,7 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Haymaker cracks', 'Only the cracks in the street, a long line in front of him that glows and then fades.', p => env.crackle({ x: p.u.x, y: p.u.y, ...ahead, reach: p.kit.eLen, spread: p.kit.eDeg * Math.PI / 180, size: env.coneLook.size, look: env.coneLook }), { far: 420, lasts: 4.6, group: 'Clobber: E slam cracks' }],
     ['Wall slam burst', 'The big burst when somebody is knocked into a wall.', p => p.send({ k: 'wall', t: p.foe }), { far: 260, lasts: 1.2, zoom: .7, group: 'Clobber: hit bursts' }]]);
   C('R', [
-    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); }, { far: 520, lasts: 1.6 }],
+    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170 * ahead.dx; u.y = u.py = p.foe.y - 170 * ahead.dy; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); }, { far: 520, lasts: 1.6 }],
     ['Clobber spectral arms', 'Copies of his own arm flying out while he punches: solid gloves, and behind them the arm comes apart into blue ghost light.', p => { p.hold(1.4, () => { p.u.inv = .1; }); }, { far: 185, lasts: 1.9, zoom: .7, group: 'Clobber: R spectral arms' }],
     ['Clobber flurry hits', 'The small bursts all over the enemy during the flurry.', p => { for (let i = 0; i < 16; i++) p.at(i * .065, () => p.show('flurry', { v: 'punch', x: p.foe.x + (Math.random() - .5) * 70, y: p.foe.y + (Math.random() - .5) * 70 })); }, { far: 185, lasts: 1.6, zoom: .6, group: 'Clobber: hit bursts' }],
     ['Clobber R slam', 'The whole ending of his R: a huge burst, an orange shockwave ring, chunks, rocks, cracks and a crater.', p => { p.move('slam', .3); p.at(.3, () => p.show('slam', { v: 'blast', ...on(p.foe), r: 230, tint: '#ff9d3c' })); }, { far: 185, lasts: 5, group: 'Clobber: R slam' }],
