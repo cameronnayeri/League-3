@@ -733,7 +733,6 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     U.cLit.value.set(S('lit'));
     U.cFoam.value.set(S('foam'));
     layer.glow = S('bloom');
-    glows = 0;
     nets = nets.filter(q => step(q, dt));
 
     drops = fly(drops, dt, { g: 1300, drag: 1.2 }).filter(q => q.z > 2);
@@ -763,6 +762,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     glowBuf.needsUpdate = glows > 0;
     shade.done();
     layer.on = solid.done() + glows > 0;
+    glows = 0;
     if (layer.on) idle = 0;
     else if (pic && (idle += dt) > 20 && pic.width > 4) pic.setSize(4, 4);
   }
@@ -771,6 +771,10 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
   const netTry = { look: 0 };
 
   const netLook = set => (netTry.look ? Math.max(0, netTry.look) : set);
+  /* the same water for other effects, asked for again every picture before netsStep: they land in the same picture, so it costs no second one. soaked.js is the example.
+     rope, sheet, ball, pool and glow are above. drip(o) lets one drop fly, crown(q, size, high, life) is the crown of a splash at q: { x, y, scale } */
+  const drip = o => drops.length < 170 && drops.push({ t: 0, life: .45, ...o });
+  const water = { rope, sheet, ball, pool, glow, crown, drip, wide, WATER, SPOUT };
 
-  return { netTry, netLook, netFly, netLand, netsStep, netsClear };
+  return { water, netTry, netLook, netFly, netLand, netsStep, netsClear };
 };
