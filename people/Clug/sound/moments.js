@@ -19,24 +19,29 @@ root.Moments = [
     M('Wooden mallet', 20, ['h_mallet', 1, 75, 0, 0], ['h_stone', 1, 40, 0, 0]),
     M('Gravel crunch', 25, ['h_stone', 2, 75, 0, -2], ['h_crunch', 3, 45, .01, 2]),
     M('Deep thump', 30, ['h_thump', 2, 85, 0, -2], ['h_stone', 3, 45, 0, -3])] },
-  { id: 'bqup', now: 1, pair: ['q', 0, 1.8], name: 'Q wind up', when: 'Rocks slide past him and lock together into a boulder. He throws after 0.3 s', ev: 'pull', loud: 45, mixes: [
+  { id: 'bqup', now: 1, pair: ['q', 0, 4], name: 'Q wind up', when: 'Rocks slide past him and lock together into a boulder. He throws after 0.3 s', ev: 'pull', loud: 45, mixes: [
+    M('Your pick (in the game)', 25, ['q_dust', 2, 9, 0, -3], ['grind', 3, 13, 0, -3]),
     M('Rocks slide in', 25, ['q_scrape', 1, 70, 0, 0], ['q_scrape', 4, 40, .08, 4], ['q_dust', 2, 22, 0, 0], ['q_clack', 1, 45, .2, 0], ['q_hum', 1, 40, 0, 0]),
     M('Earth magic', 25, ['q_hum', 3, 75, 0, 2], ['q_suck', 2, 38, 0, -3], ['q_scrape', 3, 35, .04, -2], ['q_clack', 2, 35, .24, -3]),
     M('Snap together', 20, ['q_loose', 1, 45, 0, 0], ['q_scrape', 2, 50, .02, 2], ['q_clack', 3, 45, .1, 0], ['q_clack', 1, 60, .24, -4]),
     M('Pulled in', 25, ['q_suck', 3, 55, .04, -2], ['q_dust', 3, 30, 0, 2], ['q_scrape', 1, 45, 0, 3], ['t_push', 1, 35, .27, 3], ['q_hum', 4, 35, .05, 3]),
     M('Heavy ground', 30, ['q_hum', 2, 65, 0, 0], ['q_scrape', 1, 60, 0, -5], ['q_loose', 4, 40, 0, -4], ['q_clack', 4, 28, .2, -5], ['boom', 1, 30, .02, 5]),
     M('Stone garden', 20, ['bamboo', 4, 45, 0, 0], ['q_dust', 1, 30, .02, 0], ['q_scrape', 4, 50, .05, 0], ['bamboo', 3, 45, .24, 3], ['q_hum', 1, 30, 0, 4])] },
-  { id: 'bq', now: 1, pair: ['q', .3, 1.8], name: 'Q throw', when: 'The boulder leaves his hands and starts to roll', ev: 'boulderq', loud: 72, mixes: [
-    M('Heavy throw', 35, ['t_push', 2, 70, 0, 0], ['t_launch', 4, 60, 0, 0], ['t_drop', 1, 55, .04, 0], ['t_chips', 2, 20, .02, 0], ['t_roll', 1, 30, .1, 0]),
-    M('Bowling', 30, ['t_launch', 2, 55, 0, -2], ['t_drop', 4, 65, .05, -2], ['t_roll', 2, 50, .08, 0], ['t_roll', 3, 28, .1, 4]),
-    M('Cannon', 45, ['t_push', 1, 80, 0, -3], ['boom', 1, 40, 0, 3], ['t_launch', 4, 55, .01, 2], ['q_loose', 2, 40, 0, -2], ['t_chips', 4, 22, .04, 0]),
-    M('Crunchy', 35, ['q_loose', 4, 50, 0, -3], ['t_drop', 3, 65, 0, 2], ['t_chips', 3, 30, 0, -2], ['gravel', 2, 25, .05, 0], ['t_push', 3, 55, 0, 0]),
-    M('Clean and round', 25, ['t_push', 3, 75, 0, 0], ['t_launch', 3, 55, 0, 3], ['knock', 3, 40, .01, -5], ['t_roll', 2, 30, .1, 2]),
-    M('Garden stone', 30, ['bamboo', 2, 50, 0, 0], ['t_push', 2, 65, 0, 0], ['t_drop', 1, 45, .03, 3], ['t_launch', 4, 45, .01, 3], ['t_roll', 4, 25, .06, 3])] },
-  { id: 'brollloop', name: 'Q rolling', when: 'While a boulder rolls. Goes round and round, quiet', loop: 1, loud: 24, mixes: [
-    M('Cobbles', 15, ['roll', 1, 80, 0, 0]),
-    M('Heavier', 20, ['roll', 2, 80, 0, -4], ['rumble', 1, 30, 0, 0]),
-    M('Light', 10, ['roll', 3, 75, 0, 3])] },
+  { id: 'bq', now: 1, pair: ['q', .3, 4], name: 'Q throw', when: 'The boulder leaves his hands. The rolling is its own sound now, so only the throw is needed here', ev: 'boulderq', loud: 70, mixes: [
+    M('Your pick (in the game)', 10, ['rumble', 1, 65, .05, -2], ['t_roll', 2, 50, .08, 0], ['t_roll', 3, 28, .1, 4]),
+    M('Soft heave', 10, ['t_push', 2, 60, 0, 0], ['t_launch', 1, 50, 0, 0], ['rumble', 1, 35, 0, 7], ['q_dust', 2, 12, .02, -2]),
+    M('Deep drop', 15, ['t_drop', 1, 60, .03, -3], ['t_push', 3, 50, 0, -2], ['boom', 1, 35, 0, 2], ['grind', 3, 14, 0, -3]),
+    M('Low and round', 10, ['t_push', 1, 70, 0, -2], ['t_launch', 3, 50, 0, 0], ['q_hum', 2, 40, 0, 3], ['h_thump', 3, 40, .02, 0]),
+    M('Set it down', 15, ['t_drop', 4, 50, .04, 0], ['thud', 3, 45, .04, -2], ['t_launch', 1, 45, 0, 2], ['q_dust', 1, 14, .04, 0], ['h_thump', 2, 35, .04, -2]),
+    M('Stone push', 15, ['q_scrape', 4, 22, 0, -5], ['t_push', 2, 60, .03, 0], ['t_drop', 3, 40, .05, -2], ['rumble', 3, 30, 0, 7]),
+    M('Big heave', 30, ['t_push', 1, 75, 0, -4], ['boom', 2, 45, 0, 2], ['t_launch', 4, 45, 0, -2], ['t_drop', 1, 45, .04, -2], ['q_dust', 3, 12, .03, 0])] },
+  { id: 'brollloop', now: 1, pair: ['q', .3, 4], name: 'Q rolling', when: 'While a boulder rolls, up to three at once. Goes round and round, so it should be even and quiet', loop: 1, loud: 30, mixes: [
+    M('Street roll', 10, ['r_cobble', 1, 60, 0, 0], ['r_deep', 2, 45, 0, 0], ['r_smooth', 2, 35, .2, 0], ['r_grit', 1, 12, 0, 0]),
+    M('Deep giant', 15, ['r_deep', 3, 70, 0, -3], ['r_smooth', 4, 55, 0, -3], ['r_cobble', 2, 22, .3, -5], ['r_grit', 2, 10, 0, -4]),
+    M('Smooth ball', 10, ['r_smooth', 2, 70, 0, 0], ['r_smooth', 4, 45, .4, 3], ['r_deep', 2, 30, 0, 2], ['r_grit', 1, 14, .2, 2]),
+    M('Bumpy', 15, ['r_wobble', 1, 55, 0, -3], ['r_wobble', 3, 35, .5, -5], ['r_cobble', 1, 40, 0, -2], ['r_deep', 1, 45, 0, 0]),
+    M('Dusty', 10, ['r_grit', 1, 30, 0, -3], ['r_deep', 2, 55, 0, 0], ['r_pebble', 3, 10, 0, -4], ['r_smooth', 1, 45, .3, 0]),
+    M('Rocks along with it', 10, ['r_cobble', 2, 45, 0, -2], ['r_pebble', 1, 18, 0, -3], ['r_wobble', 2, 30, .3, 0], ['r_deep', 3, 45, 0, 0], ['r_grit', 3, 12, .2, 0])] },
   { id: 'bqhit', name: 'Q hit', when: 'The boulder rolls over an enemy', loud: 66, mixes: [
     M('Run over', 35, ['punch', 1, 80, 0, -3], ['thud', 2, 55, .01, 2]),
     M('Crunch', 35, ['thud', 1, 70, 0, 2], ['crack', 3, 40, .01, 0], ['gravel', 1, 20, .05, 0]),

@@ -10,7 +10,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up and Q throw. Next: Q rolling, Q hit, bounces and Q again. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up and Q throw. Now picking: Q rolling, and Q wind up and throw once more to go with it. Then Q hit, bounces and Q again. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: 6 options for a rolling sound on the sound board, and 6 new Q throws without rolling in them. Sounds that go round and round are evened out and repeat without a click (steady() in board.js, round() in mix.js). Nothing in the game changed
 - 2026-12-23: Boulder's Q wind up and Q throw have sounds, picked by Clug. Which event plays which sound is in BOULD in game.js
 - 2026-12-23: Boulder: new recordings and 6 options each for his Q wind up and Q throw on the sound board, with 4 or 5 layers. people/Clug/sound/measure.js says what every take is like. Nothing in the game changed
 - 2026-12-23: Boulder: the pitch of his attack sounds changes more from hit to hit (up to 8% up or down, was 2%). New for everyone in sound.js: a fifth number in REC says how far a sound's pitch may wander, it needs more than one file in its list

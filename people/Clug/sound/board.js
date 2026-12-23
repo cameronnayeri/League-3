@@ -22,7 +22,14 @@ const clean = b => {
   const f = Math.min(y.length >> 2, SR * .04 | 0);
   return y.map((v, i) => v * k * Math.min(1, i / 48, (y.length - 1 - i) / f));
 };
-const load = () => { const T = {}; for (const n in layers) for (let t = 1; t <= 4; t++) T[n + t] = clean(fs.readFileSync(path.join(ART, 'sfx', `${n}${t}.pcm`))); return T; };
+/* for sounds that go round and round (r_): only the steady middle, and that at one level, or it would pulse */
+const steady = x => {
+  const w = SR * .12 | 0, P = new Float64Array(x.length + 1); for (let i = 0; i < x.length; i++) P[i + 1] = P[i] + x[i] ** 2;
+  const E = x.map((_, i) => { const a = Math.max(0, i - w), b = Math.min(x.length, i + w); return Math.sqrt((P[b] - P[a]) / (b - a)); }), m = top(E);
+  let a = 0, z = x.length - 1; while (E[a] < m * .22) a++; while (E[z] < m * .22) z--;
+  let y = x.slice(a, z).map((v, i) => v * m / Math.max(E[a + i], m * .15)); const k = 10 ** (-13 / 20) / body(y); return y.map(v => Math.tanh(v * k));
+};
+const load = () => { const T = {}; for (const n in layers) for (let t = 1; t <= 4; t++) { const x = clean(fs.readFileSync(path.join(ART, 'sfx', `${n}${t}.pcm`))); T[n + t] = n.startsWith('r_') ? steady(x) : x; } return T; };
 module.exports = { load };
 
 if (require.main === module) {

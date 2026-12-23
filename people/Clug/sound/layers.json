@@ -46,5 +46,11 @@
   "t_push": [0.5, "Short powerful low push of air, punchy and round"],
   "t_chips": [0.6, "Burst of small stone chips flying off, quick, dry, bright"],
   "t_roll": [1, "Heavy boulder starting to roll away over cobblestones, a few turns, fading"],
-  "t_knock": [0.6, "Single deep hollow stone knock, resonant, short"]
+  "t_knock": [0.6, "Single deep hollow stone knock, resonant, short"],
+  "r_deep": [2.5, "Huge round boulder rolling steadily over a stone street, deep low rumble, continuous and even, no impacts"],
+  "r_cobble": [2.5, "Heavy stone ball rolling steadily over cobblestones, bumpy, continuous and even, close"],
+  "r_grit": [2, "Sand and grit crunching softly under a heavy rolling stone, continuous and steady"],
+  "r_smooth": [2, "Big smooth granite ball rolling on flat pavement, soft low tone, continuous and steady"],
+  "r_wobble": [2, "Uneven round rock rolling, soft regular dull stone knocks, continuous and steady rhythm"],
+  "r_pebble": [2, "Small pebbles tumbling along with a rolling rock, light, continuous and steady"]
 }

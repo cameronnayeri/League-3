@@ -32,7 +32,7 @@ textarea{width:100%;height:150px;font:14px/1.4 ui-monospace,monospace;margin-top
 <div class="row"><button id="stars">Copy stars</button><button id="one">Copy this mix</button></div></header>
 <nav id="tabs" aria-label="Moments"></nav>
 <div id="desk"><section class="panel"><h2 id="name"></h2><p id="when"></p><div id="mixes"></div></section>
-<section class="panel"><div class="row"><button id="play" class="go" disabled>Play (space)</button><button id="both" disabled>Play both together</button><button id="undo">Undo</button><button id="reset">Reset this mix</button></div>
+<section class="panel"><div class="row"><button id="play" class="go" disabled>Play (space)</button><button id="both" disabled>Play all of Q</button><button id="undo">Undo</button><button id="reset">Reset this mix</button></div>
 <canvas id="wave" aria-label="Waveform of this mix"></canvas><div id="layers"></div>
 <div class="row" style="margin-bottom:12px"><button id="add">Add a layer</button></div>
 <div class="all"><label>Oomph <b id="oomphv"></b><input id="oomph" type="range" min="0" max="100"></label><label>Loudness <b id="loudv"></b><input id="loud" type="range" min="2" max="100"></label></div></section></div>
@@ -45,9 +45,15 @@ const ALL = Moments.filter(m => m.now), $ = i => document.getElementById(i), cop
 const sig = m => m.id + ':' + m.mixes.map(x => x.name).join();
 let sounds = [...new Set(ALL.flatMap(m => m.mixes.flatMap(x => x.layers.map(l => l.s))))];
 let st = { sig: ALL.map(sig), m: 0, x: 0, mixes: ALL.map(m => copy(m.mixes)), stars: {} }, takes = null, ac = null, src = null, past = [];
-/* what was saved, also when tabs were added since: a tab keeps its mixes and star as long as its ready mixes are the same */
+/* what was saved, also when tabs or mixes were added since: a mix keeps its changes and its star as long as it has the same name */
 const fits = q => q && q.sig && q.mixes;
-const take = q => { ALL.forEach((m, i) => { const j = q.sig.indexOf(st.sig[i]); if (j < 0) return; st.mixes[i] = q.mixes[j]; if (q.stars[m.id] != null) st.stars[m.id] = q.stars[m.id]; if (j === q.m) { st.m = i; st.x = q.x; } }); };
+const take = q => ALL.forEach((m, i) => {
+  const j = q.sig.findIndex(s => s.split(':')[0] === m.id); if (j < 0) return;
+  const was = n => m.mixes.findIndex(x => x.name === q.mixes[j][n]?.name), star = was(q.stars[m.id]);
+  q.mixes[j].forEach((x, n) => { if (was(n) >= 0) st.mixes[i][was(n)] = x; });
+  if (star >= 0) st.stars[m.id] = star;
+  if (j === q.m) { st.m = i; st.x = Math.max(0, was(q.x)); }
+});
 try { const q = JSON.parse(localStorage.getItem(KEY)); if (fits(q)) take(q); } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const mom = () => ALL[st.m], mix = () => st.mixes[st.m][st.x];
@@ -65,10 +71,11 @@ const play = () => {
 const last = {};
 const both = () => {
   if (!takes || !mom().pair) return; stop(); ac ??= new AudioContext(); ac.resume();
-  const [key, , every] = mom().pair, S = Mix.SR, y = new Float32Array(Math.round(S * (every * 2 + 2.2)));
+  const [key, , every] = mom().pair, S = Mix.SR, y = new Float32Array(Math.round(S * (every * 2 + 3.5)));
   ALL.forEach((m, i) => {
     if (!m.pair || m.pair[0] !== key) return;
-    const q = Mix.render(st.mixes[i][i === st.m ? st.x : st.stars[m.id] ?? last[m.id] ?? 0], takes);
+    let q = Mix.render(st.mixes[i][i === st.m ? st.x : st.stars[m.id] ?? last[m.id] ?? 0], takes, m.loop);
+    if (m.loop) { const z = q, n = S * 2.6 | 0; q = Float32Array.from({ length: n }, (_, k) => z[k % z.length] * Math.min(1, k / S / .1, (n - k) / S / .4)); } // it rolls for a while, then it is gone
     for (let n = 0; n < 3; n++) { const o = Math.round((n * every + m.pair[1]) * S); q.forEach((v, k) => { if (o + k < y.length) y[o + k] += v; }); }
   });
   const b = ac.createBuffer(1, y.length, S); b.copyToChannel(y, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = stop;
