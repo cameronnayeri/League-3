@@ -1,6 +1,8 @@
 <title>League 3</title>
 <link rel="stylesheet" href="ui.css">
-<canvas id="world"></canvas><canvas id="view"></canvas>
+<div id="load" role="status"><div id="loadbox"><b id="loadname"></b><div id="loadline"><i id="loadbar"></i></div><p><span id="loadwhat"></span><span id="loadof"></span></p></div></div>
+<script src="load.js"></script>
+<canvas id="world" style="visibility:hidden"></canvas><canvas id="view"></canvas>
 <div id="hud" hidden>
  <div id="top"><span class="b"><small>Towers</small><b id="t0">0</b></span><span id="clock"></span><span class="r"><b id="t1">0</b><small>Towers</small></span></div>
  <div id="meta"><span id="where2"></span><span id="state" hidden></span><span id="kda"></span><span id="caught"></span><span id="ping"></span></div>
@@ -29,6 +31,7 @@
   <div id="starts"><button class="btn go" id="resume" hidden>Back to match</button><button class="btn go" id="go">Start match</button></div>
  </div>
 </div>
+<div id="later" role="status"></div>
 <div id="vc" hidden></div>
 <script src="perf.js"></script><script type="importmap">{ "imports": { "three": "/three/three.module.js", "three/addons/": "/three/addons/" } }</script>
 <script type="module" src="gfx.js"></script><script type="module" src="vfx.js"></script><script type="module" src="ground.js"></script><script type="module" src="tar.js"></script><script type="module" src="oil.js"></script><script type="module" src="blade.js"></script>

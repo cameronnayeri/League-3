@@ -477,6 +477,46 @@ void main() { vec2 at = gl_FragCoord.xy * px; float c = id(at), best = 99.; bool
     for (int j = 1; j <= 5; j++) { float r = wid * float(j) / 5.; float q = id(at + d * r * px); if (q > .002 && abs(q - c) > .002) { best = min(best, r); break; } } }
   float a = soft > 0. ? soft * pow(clamp(1. - best / wid, 0., 1.), 1.6) : clamp(wid + .75 - best, 0., 1.); if (a <= 0.) discard; gl_FragColor = vec4(ink, a); }`; // soft: a glow fading out over wid instead of a hard line
 
+/* Firefox translates shaders on its own time too, but has no way to ask if one is ready: every question makes the page wait for it, and three.js asks at the
+   first use. Chrome has one (KHR_parallel_shader_compile). Here Firefox gets the same: a fence goes into the graphics card's queue right behind each shader,
+   and looking at a fence never waits. So a shader that was asked for early (compile) and is only used once it is ready costs the page nothing.
+   The queue is one line, though: a picture drawn meanwhile waits behind the shaders. That is why nothing is drawn under the loading screen (dry) */
+const LINKED = 0x91b1;
+if (typeof WebGL2RenderingContext !== 'undefined') {
+  const G = WebGL2RenderingContext.prototype;
+  const { getExtension, linkProgram, getProgramParameter } = G;
+  const fences = new WeakMap(); // for each drawing without the extension: its shaders that are not ready yet
+  let end = 0; // when the last one was done
+  G.getExtension = function (n) {
+    const e = getExtension.call(this, n);
+    if (e || n !== 'KHR_parallel_shader_compile') return e;
+    if (!fences.has(this)) fences.set(this, new Map());
+    return { COMPLETION_STATUS_KHR: LINKED, made: true };
+  };
+  G.linkProgram = function (p) {
+    linkProgram.call(this, p);
+    fences.get(this)?.set(p, { f: this.fenceSync(this.SYNC_GPU_COMMANDS_COMPLETE, 0), at: performance.now(), sent: false });
+  };
+  G.getProgramParameter = function (p, what) {
+    const all = what === LINKED && fences.get(this);
+    if (!all) return getProgramParameter.call(this, p, what);
+    const q = all.get(p);
+    if (!q) return true;
+    if (!q.sent) {
+      this.flush();
+      for (const o of all.values()) o.sent = true;
+    }
+    if (this.getSyncParameter(q.f, this.SYNC_STATUS) === this.UNSIGNALED) return false;
+    this.deleteSync(q.f);
+    all.delete(p);
+    const t = performance.now();
+    const from = Math.max(q.at, end);
+    end = t;
+    PF.note('behind', PF.shader?.(p) || 'no name', from, t - from);
+    return true;
+  };
+}
+
 function create(cv) {
   let renderer;
   try {
@@ -1914,6 +1954,30 @@ function create(cv) {
     clock = 0;
   const BLACK = new THREE.Color(0, 0, 0);
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
+  /* dry: nothing is drawn, the shaders this picture would use are asked for instead. How many are still on their way: unready() */
+  let dry = false;
+  const seen = { traverse: f => scene.traverseVisible(f), traverseVisible() {} };
+  const render = (s, c) => (dry ? renderer.compile(s === scene ? seen : s, c, s) : renderer.render(s, c));
+  const unready = () => renderer.info.programs.reduce((n, p) => n + !p.isReady(), 0);
+  /* asks for the shaders of one model, and tells when they are there */
+  const ask = m => renderer.compileAsync({ traverse: f => m.template.traverse(f), traverseVisible() {} }, camera, scene);
+  /* what is hidden now but will be drawn some day: asks for one shader that is not there yet, and says if there was one */
+  let rest = null;
+  function askOne() {
+    if (!rest) {
+      rest = [];
+      scene.traverse(q => q.isMesh && rest.push(q));
+      for (const m of live) m.template?.traverse(q => q.isMesh && rest.push(q));
+    }
+    const had = renderer.info.programs.length;
+    while (rest.length) {
+      const q = rest.pop();
+      renderer.compile({ traverse: f => f(q), traverseVisible() {} }, camera, scene);
+      if (renderer.info.programs.length > had) return true;
+    }
+    return false;
+  }
+
   function frame(o) {
     PF.in('Placing everyone');
     clock = o.time || 0;
@@ -2144,7 +2208,7 @@ function create(cv) {
     RU.rScreen.value.set(bw, bh);
     renderer.setRenderTarget(null);
     PF.in('Drawing the picture');
-    renderer.render(scene, camera);
+    render(scene, camera);
     PF.out();
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
@@ -2211,7 +2275,7 @@ function create(cv) {
       renderer.clear();
       renderer.info.render.frame--;
       /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */
-      renderer.render(scene, camera);
+      render(scene, camera);
       renderer.setRenderTarget(null);
       scene.background = bg;
       for (const [me, mt] of saved) me.material = mt;
@@ -2229,7 +2293,7 @@ function create(cv) {
       const line = (wid, soft) => {
         U.wid.value = wid;
         U.soft.value = soft;
-        renderer.render(inkScene, inkCam);
+        render(inkScene, inkCam);
       };
 
       U.px.value.set(1 / bw, 1 / bh);
@@ -2255,7 +2319,7 @@ function create(cv) {
     }
     PF.out();
     // the effects layer from vfx.js, over the ink
-    if (o.after) {
+    if (o.after && !dry) {
       renderer.setRenderTarget(null);
       PF.in('Glowing effects');
       o.after(camera);
@@ -2296,10 +2360,11 @@ function create(cv) {
     renderer.setRenderTarget(ids);
     renderer.compile(all, cam);
     renderer.setRenderTarget(null);
+    renderer.getContext().flush(); // off they go, while the page builds the city
   }
-  /* one material got ready before it is needed: start() asks for it, which only helps a browser that can do that in the background (`ahead`),
-     finish() draws it once where nobody sees it. Firefox cannot, and stands still in finish(), so there it is done one at a time (soon() in world.js) */
-  const ahead = !!renderer.getContext().getExtension('KHR_parallel_shader_compile');
+  /* one material got ready before it is needed: start() asks for it, finish() draws it once where nobody sees it, when it is ready.
+     ahead: the browser does many at the same time and draws meanwhile (Chrome). Firefox does one after the other and the picture waits, see soon() in world.js */
+  const ahead = !renderer.getContext().getExtension('KHR_parallel_shader_compile')?.made;
   const tiny = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   function prep(name, mat, { geo = null, rig = false, layer = false } = {}) {
     const s = new THREE.Scene();
@@ -2347,6 +2412,20 @@ function create(cv) {
     prep,
     prepMetal,
     ahead,
+    ask,
+    askOne,
+    unready,
+    get shaders() {
+      return renderer.info.programs.length;
+    },
+    get dry() {
+      return dry;
+    },
+    set dry(v) {
+      dry = v;
+      cv.style.visibility = v ? 'hidden' : ''; // or Firefox holds the whole page back until this canvas has its picture, behind all shaders
+      rest = null; // another place has other hidden things
+    },
     three: THREE,
     renderer,
     scene,

@@ -131,7 +131,7 @@ P.sum = (list = P.pictures()) => {
 };
 
 /* the graphics card has to translate every shader before it can be used, and in Firefox the page stands still for it. Here the wait is measured where
-   three.js asks if one is ready, and it gets the name of its material */
+   three.js asks if one is ready, and it gets the name of its material. One that got ready while nobody waited is noted in gfx.js, as 'behind' */
 if (typeof WebGL2RenderingContext !== 'undefined') {
   const G = WebGL2RenderingContext.prototype;
   const text = new WeakMap();
@@ -147,6 +147,7 @@ if (typeof WebGL2RenderingContext !== 'undefined') {
     name.set(p, text.get(s));
     return attachShader.call(this, p, s);
   };
+  P.shader = p => name.get(p);
   G.getProgramInfoLog = function (p) {
     const t = now();
     const r = getProgramInfoLog.call(this, p);

@@ -70,6 +70,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/assets/` | Finished 3D models. Eon and Beebo are made with `npm run prep` (`people/Omie/PIPELINE.md`), Cameron's champions with the scripts in `people/Cameron/` |
 | `deploy/` | Runs on the server. Gives every branch its own link |
 | `public/perf.js`, `public/speed.js` | Where the time goes: the recorder that is always on, in the page and on the server, and the panel that shows it (F8) |
+| `public/load.js` | The loading screen: a bar that names what is loading. `open()` and `arrive()` in `game.js` run it |
 | `tools/bench.js` | `npm run bench`: loading, a teamfight and the rules, measured the same way every time and compared with the run before |
 | `tools/push.js` | The automatic push and the news |
 
@@ -84,7 +85,8 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Effects run on the game's clock** (`env.NOW`, or `NOW` in `world.js`), never `performance.now()`, so slow motion and pause reach them.
 - **Speed:** measure it in a real browser window, in Firefox as well as Chrome, with hardware acceleration on. Without it the game crawls. The counter at the top right shows frames per second (Settings turns it off). Hidden meshes cost nothing, so hide spare effects.
 - **Measure, do not guess:** F8 shows what one picture, one step of the rules and the loading are made of, Copy gives it as text. `npm run bench` (Firefox) or `npm run bench chrome` takes about a minute. New work gets a name with `Perf.in('Name')` and `Perf.out()`, with no early return in between, or `Perf.span()` for something that happens once.
-- **Shaders are most of the loading.** Firefox translates them again on every visit and stands still meanwhile. Shaders of one champion go in `OWN` in `world.js`, so they only load when he is there, one a picture. Inside a shader: no `crisp()`, `fwidth()` or `dFdx()` inside an `if` or a `for`, loops to `N * uOne` instead of `N`, and many `noise()` calls in one loop (`tar.js` does all three, it went from 20 seconds to under 4).
+- **Never use a shader before it is ready.** Ask for it early (`R.ask()`, `R.prep()`, `compileAsync`) and draw with it when `R.unready()` is 0: then it loads behind the page, in Firefox too (top of `create` in `gfx.js`). Used earlier, the page stands still until every shader in the queue is done. Under the loading screen `R.dry` is on: nothing is drawn, the shaders are only asked for.
+- **Shaders are most of the loading.** Firefox translates them again on every visit, one after the other. Shaders of one champion go in `OWN` in `world.js`, so they only load when he is there, one a picture. Inside a shader: no `crisp()`, `fwidth()` or `dFdx()` inside an `if` or a `for`, loops to `N * uOne` instead of `N`, and many `noise()` calls in one loop (`tar.js` does all three, it went from 20 seconds to under 4).
 - **File addresses in the page** go through `at('assets/x.png')`. It adds the version, so browsers can keep the file until it changes.
 - **An effects file that keeps lists or timers** empties them in `env.wipe.push(() => ...)`, or the last match shows up in the next one.
 - **Things that fly** in `public/fx/` move with `fly()` in `kit.js`.

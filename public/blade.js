@@ -159,15 +159,15 @@ export function make(R, VX, G) {
   const model = R.single(stuff.geo, stuff.mat, 6), puffs = R.single(kick.geo, kick.mat, 6);
   /* metal, stains and signs are made when somebody first needs them: each is a shader the page has to wait for, and dust alone (Clobber) needs none of them */
   let shining = 0, stains = null, signs = null, coldMetal = 0;
-  const shine = () => { if (!shining) { shining = 1; coldMetal = 4; VX.layer(layer); } };
+  const shine = () => { if (!shining) { shining = 1; return VX.layer(layer).then(() => { coldMetal = 4; }); } };
   const stainsOf = () => stains || (stains = G && G.surface({ name: 'blood', params: { gone: 0, fan: 2 }, uniforms: { cBlood: C.cBlood, cBloodDark: C.cBloodDark, uOne: nums.uOne }, head: 'uniform vec3 cBlood, cBloodDark; uniform int uOne;\n' + PARTS + SPLAT,
     surface: `vec2 p = vec2(uv.x / strip.len * 2.0 - 1.0, uv.y / strip.wide * 2.0); float d = splat(p, 0.55 + 0.45 * smoothstep(0.0, 0.12, strip.age), 0.0, p_fan, strip.seed), dry = smoothstep(0.0, 3.0, strip.age);
       s.alpha = crisp(-d) * (0.92 - 0.2 * dry) * (1.0 - p_gone) /* once it lies there only how much shows changes, never its shape */; s.base = mix(cBloodDark, cBlood, crisp(-d - 0.05 - 0.09 * noise(vec2(p.x * 2.0, p.y * 7.0), strip.seed + 6.0)) * (0.75 - 0.6 * dry) * (1.0 - smoothstep(-0.25, 0.3, p.x))); /* black at the rim like ink, red where it is thick, near where it came from */` }));
   const signsOf = () => signs || (signs = G && G.surface({ name: 'signs', order: 8, z: 13, /* they tell a player something, so they lie over everything else on the street: stains, oil, cracks and flat fire and lightning (up to 7). Champions still stand in front */ params: { part: 0, grow: 1, hot: 0, gone: 0, flash: 0, zoom: 1 }, uniforms: { cBloodDark: C.cBloodDark, cSteel: C.cSteel, cDeep: C.cDeep, cGlow: C.cGlow, cWhite: C.cWhite, cCool: C.cCool, cShade: C.cShade }, head: 'uniform vec3 cBloodDark, cSteel, cDeep, cGlow, cWhite, cCool, cShade;\nfloat rnd1(float i, float s) { return hash(ivec2(int(i), 17), s); }' + SIGNS, surface: SIGN }));
-  let wet = 0, cold = 0, coldKick = 4; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
+  let wet = 0, cold = 0, coldKick = 0, asked = 0; // the first pictures draw one piece nobody sees, or the first stab of a fight would stop the game for a moment
   return { STREAK, ARC, STAR, SLIVER, BURST, DROP, DUST, TUFT, BILLOW,
     /* get the shaders ready before they are needed. all: metal, blood and signs too, not only dust */
-    prepare(all) { if (all) { shine(); stainsOf(); signsOf(); if (!wet) wet = cold = 4; } },
+    prepare(all) { const l = []; if (!asked) { asked = 1; l.push(R.ask(puffs).then(() => { coldKick = 4; })); } if (all) { l.push(shine()); stainsOf(); signsOf(); if (!wet) { wet = 1; l.push(R.ask(model).then(() => { cold = 4; })); } } return Promise.all(l); },
     put(kind, x, y, z, q) { if (kind < BURST) shine(); (kind < BURST ? metal : kind < TUFT ? stuff : kick).add(kind, x, y, z, q); if (kind >= BURST && kind < TUFT && !wet) wet = cold = 4; },
     /* a stain on the street, asked for again every picture. x, y: where the blood came from, dx, dy: the way it was thrown */
     stain(q) { if (stainsOf()) stains.strip({ ...q, x: q.x - (q.dx ?? 1) * q.len * .29, y: q.y - (q.dy || 0) * q.len * .29 }); },

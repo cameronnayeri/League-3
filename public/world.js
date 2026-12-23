@@ -236,15 +236,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
      ribbons from juice.js */
   // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
   const VX = Vfx.create(R.renderer);
-  VX.warm();
   /* ---------- shaders only some champions need. The page has to wait for every shader, up to a second for a big one, and Firefox forgets them
      between visits. So a page only waits for those of the champions who are there. The rest follow while nobody is busy, one at a time.
-     A browser that can do it in the background (R.ahead, Chrome) is asked for all of them right away */
+     A browser that can go on drawing meanwhile (R.ahead, Chrome) is asked for all of them right away */
   const OWN = {
+    all: () => [VX.warm()],
     eon: () => VX.jobs('eon', R.prep),
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
-    clobber: () => [{ name: 'Dust', finish: () => env.bladesReady(false) }],
-    ike: () => [{ name: 'Blood and blades', finish: () => env.bladesReady(true) }]
+    clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
+    ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
   };
   const jobs = [];
   const asked = new Set();
@@ -253,29 +253,53 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (OWN[k] && !asked.has(k)) {
       asked.add(k);
       for (const q of OWN[k]()) {
-        const j = { ...q, k, need, on: !q.start || !R.ahead };
-        if (!j.on) {
-          q.start().then(() => {
-            j.on = true;
-          });
-        }
+        const j = Object.assign(q, { k, need, on: !q.start, asked: !q.start });
+        if (R.ahead) begin(j);
         jobs.push(j);
       }
     }
-    if (need) for (const j of jobs) if (j.k === k) j.need = true;
+    if (need) {
+      for (const j of jobs) {
+        if (j.k !== k) continue;
+        j.need = true;
+        begin(j);
+      }
+    }
   };
+  const begin = j => {
+    if (j.asked) return;
+    j.asked = true;
+    j.start().then(() => {
+      j.on = true;
+    });
+  };
+  let more = true; // is there anything hidden left to get ready (R.askOne)
+  let later = ''; // what is loading behind the game, and when that was last true
+  let laterT = 0;
+  const nameOf = k => Cast.LIST[k]?.name || 'effects';
   /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later */
   function soon(keys, free, next) {
+    own('all', true);
     for (const k of keys) own(k, true);
+    if (R.dry) more = true;
     if (R.ahead) for (const k in OWN) own(k, false);
-    let i = jobs.findIndex(j => j.need && j.on);
+    /* whatever uses a shader for the first time waits for every shader that is still on its way, not only for its own. So nothing is finished before all are ready */
+    let i = R.ahead || !R.unready() ? jobs.findIndex(j => j.need && j.on) : -1;
     if (i < 0 && free && performance.now() > restT) {
-      if (!jobs.length) {
-        const k = next.find(q => OWN[q] && !asked.has(q));
-        if (k) own(k, false);
-      }
-      i = jobs.findIndex(j => j.on);
       restT = performance.now() + 350;
+      const busy = R.unready();
+      if (busy || jobs.length) laterT = performance.now();
+      if (busy) return; // one at a time: in Firefox the picture waits while one is on its way
+      if (more) more = R.askOne();
+      else {
+        if (!jobs.length) {
+          const k = next.find(q => OWN[q] && !asked.has(q));
+          if (k) own(k, false);
+        }
+        i = jobs.findIndex(j => j.on);
+        if (i < 0 && jobs.length) begin(jobs[0]);
+      }
+      later = more ? 'effects' : jobs.length ? nameOf(jobs[0].k) : later;
     }
     if (i < 0) return;
     const [j] = jobs.splice(i, 1);
@@ -283,8 +307,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     j.finish();
     PF.out();
   }
-  /* is all of it there: the place, these champions, and their shaders */
-  const whole = keys => !!(city || bath) && !jobs.some(j => j.need) && !window.Ground?.main?.waiting && keys.every(k => stubOf(k) || !!asset(k));
+  /* what is still missing of the place, these champions and their shaders, for the loading screen */
+  const missing = keys => ({
+    place: !(city || bath),
+    models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
+    shaders: R.unready() + jobs.filter(j => j.need).length,
+    all: R.shaders,
+    surfaces: window.Ground?.main?.waiting || 0
+  });
   const FX = Juice.create(R, PITCH);
   const kills = [];
   asset('jerrycan');
@@ -2253,7 +2283,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     frame,
     menu,
     soon,
-    whole,
+    missing,
+    expect(k) {
+      if (!stubOf(k)) asset(k);
+    },
+    get later() {
+      const must = jobs.find(j => j.need);
+      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : '';
+    },
     act,
     pop,
     loot,

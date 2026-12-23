@@ -190,11 +190,11 @@ function loaded() {
   }));
   const groups = KINDS.map(([name, , color]) => ({ name, color, list: [] }));
   for (const f of files) groups[KINDS.findIndex(([, re]) => re.test(f.name))].list.push(f);
-  return { files, groups, work: PF.bits.filter(b => b.kind === 'work'), shaders: PF.bits.filter(b => b.kind === 'shader') };
+  return { files, groups, work: PF.bits.filter(b => b.kind === 'work'), shaders: PF.bits.filter(b => b.kind === 'shader'), behind: PF.bits.filter(b => b.kind === 'behind') };
 }
 
 function load() {
-  const { groups, work, shaders } = loaded();
+  const { groups, work, shaders, behind } = loaded();
   const end = PF.marks['Everything is there'];
   const till = Math.max(1000, end || performance.now()) * 1.15;
   const out = [];
@@ -237,6 +237,7 @@ function load() {
   }
   out.push(lane('Work', '#0a5fb4', work, ms(work.reduce((a, b) => a + b.ms, 0)) + ' ms'));
   out.push(lane('Shaders', '#c4122e', shaders, `${shaders.length}, ${ms(shaders.reduce((a, b) => a + b.ms, 0))} ms`));
+  if (behind.length) out.push(lane('Shaders, no wait', '#e0909c', behind, `${behind.length}, ${ms(behind.reduce((a, b) => a + b.ms, 0))} ms`));
 
   const top = [...work.map(b => [b, '#0a5fb4']), ...shaders.map(b => [b, '#c4122e'])].sort((a, b) => b[0].ms - a[0].ms).slice(0, 14);
   out.push(el('h3', '', 'What the page stood still for, ms'));

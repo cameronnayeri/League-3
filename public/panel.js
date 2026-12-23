@@ -316,7 +316,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       btn(
         'Champions: abilities, looks and feel',
         () => {
-          location.href = '/?effects';
+          dispatchEvent(new Event('workshop'));
         },
         'wide'
       )

@@ -77,5 +77,5 @@ for (const [name, kind, use, play] of [
   ['Dust kick, one push of the foot', 'Dust', 'dustKick(x, y, dx, dy, 3, { size: 100, life: .55, color }, true)', p => dustKick(p.x, p.y, p.dx, p.dy, 3, { size: 100, life: .55 }, true)],
   ['Round puffs, for vents and smog', 'Dust', 'dustBurst(x, y, dx, dy, 7, { size: 78, life: .55, color })', p => dustBurst(p.x, p.y, p.dx, p.dy, 7, { size: 78, life: .55 })]]) env.lib({ name, kind, use, play });
 /* load what these need before a fight. all: the metal and the blood too, not only the dust */
-env.bladesReady = all => { if (kit()) B.prepare(all); };
+env.bladesReady = all => kit() ? B.prepare(all) : Promise.resolve();
 return { shing, star, cut, slivers, speed, blood, stain, dust, dustBurst, tuft, billow, dustKick, dashDust, footSigns, blading, bladeLook, bladeClear }; };
