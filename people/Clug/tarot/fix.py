@@ -57,9 +57,9 @@ def sort():
 sort()
 
 # ---- a new skirt: Rodin's had a crooked slit, a low front and a back that was pushed in ----
-TOP, HEM, GOLDEN = .885, .455, .07  # where the new cloth starts, where it ends, how high the gold is
-SLIT = ((.0935, .036), (.0945, .190))  # its left and right edge: x at the top and at the hem, straight in between
-WIDE, FRONT, BACK, MID = .325, .255, .21, -.03  # half its width at the hem, how far it reaches to the front and back, its middle
+TOP, HEM, GOLDEN = .885, .31, .07  # where the new cloth starts, where it ends, how high the gold is
+SLIT = ((.0935, .020), (.0945, .215))  # its left and right edge: x at the top and at the hem, straight in between
+WIDE, FRONT, BACK, MID = .338, .255, .215, -.03  # half its width at the hem, how far it reaches to the front and back, its middle
 ROWS, COLS = 6, 26
 
 # the hip under the high end of the belt stuck out: as wide as the other one now, the belt and its coins come along
@@ -234,7 +234,7 @@ for n, c in enumerate(belt): tree.insert((c[0], c[1], 0), n)
 tree.balance()
 for y, x in zip(*np.nonzero(top)):  # right under the belt it is still the sash
     X, Y, Z = pos[y, x]; hit = tree.find((X, Y, 0))[1]
-    if Z > belt[hit][2] - .022: px[y, x, :3] = PURPLE * .85
+    if Z > belt[hit][2] - (.034 if Y < -.1 else .022): px[y, x, :3] = PURPLE * .85
 
 # ---- legs and hands ----
 lg = has & legs[f]; z = np.clip((pos[..., 2] - .17) / .7, 0, 1)

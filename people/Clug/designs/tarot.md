@@ -59,7 +59,7 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 - A grown woman, human, a fortune teller. She floats a little above the street, and is no taller than the others with that counted in.
 - Big dark curls with one silver streak, a thin gold headband.
 - Gold face paint: a sun on the forehead, a star under one eye, a moon under the other, a line down the lower lip.
-- White off the shoulder blouse with puffed sleeves, short dark vest with gold trim, purple sash with gold coins, white skirt to the knee with a gold hem, purple lining and a straight slit (short enough that the anklets show from the game's camera), gold anklets, bare feet.
+- White off the shoulder blouse with puffed sleeves, short dark vest with gold trim, purple sash with gold coins, white skirt to halfway down the shins with a gold hem, purple lining and a straight slit, gold anklets, bare feet.
 - Tarot cards float around her. They are not part of the model.
 
 ## Suggested, not decided
