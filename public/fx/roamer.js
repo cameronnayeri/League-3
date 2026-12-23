@@ -3,26 +3,27 @@
      roam(e)          takes his show events, true when it drew them
      roamTicket(z)    every picture, for a ticket on the street, in the mouth of its cat (the zone `ticket`)
      roaming()        every picture: lets go of chains when somebody gets free early
-     openCase(u, o)   opens the suitcase in his hand, for any ability. o: { wait: seconds until it bursts open, hold: seconds it stays open, snd: a sound that starts when the lid starts to move }
+     openCase(u, o)   opens the suitcase in his hand, for any ability. o: { wait: seconds until it bursts open, hold: seconds it stays open, snd: a sound for the moment it bursts open }
      burstCase(u, hold)  what it was opened for happens now, so it is wide open from here
      caseOf(u)        how far it is open right now, for the model (lid.js turns it)
      coatOf(clip, t)  how his coat stands in a move that has it made by hand (COAT), for tails.js
      roamClear()      a new match
    Drawing only. The rules are in his block in champs.js, and hand over their own numbers, so what you see is what hits */
 (window.Effects ||= {}).roamer = env => {
+const F = window.FX.get; env.fx('Roamer suitcase', [['case.latch', 'Q latch sound: after the case bursts open', 0, -.32, .3, .01, ' s']]);
 const place = u => env.POS ? env.POS(u) : [u.x, u.y], idOf = u => 'roamer' + (u && u.id != null ? u.id : u);
 /* where his suitcase (`case`) and his snapping hand (`hand`) are right now. Before he was ever drawn: about there */
 const spot = (u, what) => { const s = env.ST.get(u.id), p = s && s.tips && s.tips[what], [x, y] = place(u), side = what === 'case' ? 1 : -1; return p || [x + u.fx * 30 - u.fy * 40 * side, y + u.fy * 30 + u.fx * 40 * side, what === 'case' ? 70 : 105]; };
 const lying = new Map(), thrown = new Set(), over = new Set(), CALL = { size: 1.15 }; let bound = [], calling = [];
 /* the suitcase: held out and opened a crack while he winds up, thrown open just before the moment it is for, then clapped shut */
-const cases = new Map(), CRACK = .2, FROM = .3 /* the lid starts to move after this share of the wind up */, BURST = .08, SHUT = .13, BACK = .26, ease = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return k * k * (3 - 2 * k); };
+const cases = new Map(), CRACK = .2, BURST = .08, SHUT = .13, BACK = .26, ease = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return k * k * (3 - 2 * k); };
 const openCase = (u, { wait = .4, hold = .35, snd } = {}) => cases.set(u.id, { u, snd, at: env.NOW, wait, hold, out: 0, shut: 0, k: 0, lift: 0 });
 const burstCase = (u, hold = .35) => { let c = cases.get(u.id); if (!c || c.shut) { openCase(u, { wait: 0, hold }); c = cases.get(u.id); } c.hold = hold; c.out = env.NOW; };
 function caseOf(u) { const c = cases.get(u.id); if (!c) return null; const now = env.NOW, t = now - c.at; if (t < 0 || u.dead) { cases.delete(u.id); return null; }
   /* a stun stopped him, or it has been open long enough: remember how it was and shut it from there */
   if (!c.shut && (c.out ? now > c.out + c.hold : t > .15 && !u.cast && t < c.wait - .05 || t > c.wait + .4)) { c.shut = now; c.k0 = c.k; c.lift0 = c.lift; }
   if (c.shut) { const s = now - c.shut; if (s > SHUT + BACK) { cases.delete(u.id); return null; } c.k = c.k0 * (1 - Math.min(1, s / SHUT) ** 2); c.lift = c.lift0 * (1 - ease(SHUT * .6, SHUT + BACK, s)); return c; }
-  const go = c.out ? Math.min(c.out, c.at + Math.max(0, c.wait - BURST)) : c.at + Math.max(0, c.wait - BURST), b = (now - go) / BURST, crack = CRACK * ease(c.wait * FROM, c.wait * .65, t) * (1 + .22 * Math.sin(t * 46));
+  const go = c.out ? Math.min(c.out, c.at + Math.max(0, c.wait - BURST)) : c.at + Math.max(0, c.wait - BURST), b = (now - go) / BURST, crack = CRACK * ease(c.wait * .3, c.wait * .65, t) * (1 + .22 * Math.sin(t * 46));
   c.lift = Math.max(c.lift, ease(0, Math.max(.06, c.wait * .55), t)); c.k = b <= 0 ? crack : b < 1 ? crack + (1.08 - crack) * b * b : 1 + .08 * Math.exp(-(b - 1) * 1.1) * Math.cos((b - 1) * 2.2); return c; }
 /* his coat in the stomp, made by hand. Each key: when (seconds of the clip, the foot lands at .4), how much it counts, and for each of the nine
    strips of the skirt how many degrees its three pieces stand out from hanging straight down. The strips go round him from the left edge of the
@@ -64,7 +65,8 @@ const snapper = () => { let n = 0; return p => say('rsnap', p, .92 + .07 * n++ +
 const snap = (q, age) => { if (q.snd && age < q.left - .1) q.snd.quiet(); if (q.hold) q.hold.quiet(); say('rbreak', q.t); return false; };
 /* the chains hold as long as the stun does: Cleanse, tenacity or a spell that cannot be hurt ends them early */
 function roaming() {
-  for (const c of cases.values()) if (c.snd && env.NOW >= c.at + c.wait * FROM) { if (!c.shut && !c.u.dead && (c.u.cast || c.out)) say(c.snd, c.u); c.snd = null; } // the latches pop as the lid starts to move, a stun before that keeps them shut
+  /* the latches pop as the case bursts open, or a bit before or after it (the slider). A stun before that keeps them shut */
+  for (const c of cases.values()) if (c.snd && env.NOW >= c.at + Math.max(0, c.wait - BURST + F('case.latch'))) { if (c.u.dead || c.shut && !c.out) c.snd = null; else if (c.u.cast || c.out) { say(c.snd, c.u); c.snd = null; } }
   calling = calling.filter(q => { const age = env.NOW - q.at; if (age < 0 || age > q.d || q.u.dead || (age > .15 && !q.u.cast)) return false; env.hexHand('call' + idOf(q.u), ...spot(q.u, 'case'), age / q.d, CALL); return true; });
   if (over.size > 20) over.clear(); bound = bound.filter(q => { const age = env.NOW - q.at; if (age < 0) return false; if (age > q.left || q.t.dead) return snap(q, age); if (q.t.stun > 0) q.on = true; else if (q.on || age > .6) { env.chainsOff({ id: idOf(q.t) }); return snap(q, age); } return true; }); }
 const roamClear = () => { lying.clear(); thrown.clear(); over.clear(); bound = []; calling = []; cases.clear(); };
