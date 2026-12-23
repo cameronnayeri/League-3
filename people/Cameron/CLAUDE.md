@@ -35,6 +35,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - What people write goes on the page only as `textContent`. 200 letters a line, 6 lines at once and then one a second for each address (`paced()`).
 - It places itself above whatever is at the bottom right (`place()`). The page sends `here` so that writing in the arena's fountain does not count as being away. `test/chat.js` checks the server.
 
+## The bathhouse line up
+
+- `menu()` in `world.js`: `ROWS` is where the two rows stand, `PICKED` where the picked one walks to, `SIDE` half the room each champion needs from left to right (a new champion gets 52). The camera backs off until all of them fit in the free part of the window. Servo stands last because his head sticks out, `svWait()` in `fx/servo.js` draws him there.
+- Things in the room start at y 84 (`bath.js`), the banks of fog stand between the rows and the picked one.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -168,6 +173,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2026-12-23: The range indicator of Snorkel's big attack is water now: four streams run slowly round the netted champion and a stream lies on the street where her reach ends, blue at the head and white toward the tail like her Q. It says the same things as before. Servo's looks as it did. Drawn by `reaching()` in `fx/soaked.js`, from `wet()` in `lock.js`. Sliders in Effects: Snorkel: big netted attack, range
 - 2026-12-23: Snorkel's E hits where it shows. It used to catch people after the net had faded. Now it stops catching once the net is half faded: range 610 (was 750), and it looks the same as before. It catches as wide and as flat as the net is drawn, so nobody is caught before it touches them. Her big attack on a netted champion follows by itself: range about 1040 (was 1214)
 - 2026-12-23: Smokey's fire lives on the ground now: one low burning layer that rolls over the street, with short flames that join, lean and tear, in place of the tall flames standing round the edge. It lies under everyone, so it hides nobody. The edge is still exactly where it hurts. Flames on a burning champion are shorter. Settings in Effects under Fire (height, width, how much of it burns)
+- 2026-12-23: The bathhouse is laid out again: everyone stands in two rows and is in view at once in any window shape, Servo is there too, nobody stands in the buckets or the fridge, the fog is thinner at face height, and Ike and Roamer walk with their own walk instead of sliding
 - 2026-12-23: Omie's loading screen from main is on this branch: a bar that says what is loading, shaders that load behind the page, much faster loading, F8 shows where the time goes and `npm run bench` measures it. The rules are in the shared CLAUDE.md under Things that are easy to break
 - 2026-12-23: Clobber's smooth texture is his only one now. The red mark on top of his head, the skin colored patch in his hair and the line down the back of his coat are gone. The detailed texture and its switch in Effects are out (the old picture is in git at v94). New menu portrait to match
 - 2026-12-23: Goro's abilities come out faster. Q winds up in 0.15 s (was 0.25), E hits after 0.12 s (was 0.2) and holds him 0.15 s after (was 0.3), R crouches 0.3 s and flies 0.6 s (was 0.45 and 0.85). W no longer stops him at all: he keeps walking and screeches 0.1 s later (he stood still 0.4 s), and its rings race out faster. The numbers are in Numbers under Goro

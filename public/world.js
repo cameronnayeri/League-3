@@ -2013,11 +2013,19 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     slideTo = 0,
     slow = 0,
     slowN = 0;
-  const FRONT = -88;
-  const BACK = 102;
+  /* they stand like in a team photo: two rows, the back row looking through the gaps of the front row. The picked one walks out in front of the fog
+     (the banks in bath.js at y -96 and -122). Everything in the room that they could touch starts at y 92 */
+  const PICKED = -200;
+  const ROWS = [-62, 38];
+  /* half of the room each of them takes from left to right, so nobody touches the others, also when one from the back row walks out between two in front */
+  const SIDE = { clobber: 56, eon: 43, smokey: 48, snorkel: 60, nue: 80, ike: 50, roamer: 48, servo: 76 };
+  const sideOf = k => SIDE[k] || 52;
+  const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(keys, pick, left, dt, low = 0) {
+  function menu(all, pick, left, dt, low = 0) {
+    /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
+    const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
     if (want) load();
     if (!bath) bath = PF.span('Building the bathhouse', () => Bath.build(R, { Geo, hex, rng, pool: TX.pool }));
@@ -2034,22 +2042,32 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     const W = cv.clientWidth;
     const H = cv.clientHeight;
-    const mid = (keys.length - 1) / 2;
+    const spots = {};
+    let wide = 0;
+    for (const k of keys) {
+      spots[k] = wide + sideOf(k);
+      wide += 2 * sideOf(k);
+    }
+    if (keys.some(stubOf)) wide += 44; // Servo's head swings out further than his wheels
+    for (const k of keys) spots[k] -= wide / 2;
     const small = W < 700;
-    const GAP = 156;
-    const dist = (small ? 860 : 620) + low * .6;
     const fov = 34;
+    const t = Math.tan((fov / 2) * RAD);
+    /* as close as the free part of the window allows with everyone in it, also when the first or the last one is picked and stands closer */
+    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left)) - PICKED) + low * .6;
     const people = [];
     slideTo +=
-      ((Math.max(0, keys.indexOf(pick)) - mid) * GAP * (small ? 1 : keys.length > 3 ? .85 : .32) - slideTo) *
+      ((spots[pick] || 0) * .05 - slideTo) *
       Math.min(1, dt * 4);
     pen.begin(1.5);
     keys.forEach((k, i) => {
-      const m = stubOf(k) ? null : asset(k);
+      const made = stubOf(k); // Servo: no clips, his wheels and arm move by themselves
+      const m = made ? null : asset(k);
+      const row = ROWS[i % ROWS.length];
       const q =
         spot[k] ||
         (spot[k] = {
-          y: k === pick ? FRONT : BACK,
+          y: k === pick ? PICKED : row,
           v: 0,
           w: 0,
           rt: 0,
@@ -2063,10 +2081,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       q.t += dt;
       q.k = Math.min(1, q.k + dt / .35);
-      if (!m) return;
+      if (!m && !made) return;
 
       // now and then a small move of their own
-      const has = c => m.clips.find(x => x.name === c);
+      const has = c => m && m.clips.find(x => x.name === c);
       const L = Cast.LIST[k].look || {};
       const rest = [...(L.rest || []), 'idle2'].filter(has);
       const go = c => {
@@ -2085,8 +2103,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         go('idle');
       }
       /* picked: they walk out of the fog toward you. Not picked any more: they turn around and walk back in */
-      const x = (i - mid) * GAP;
-      const to = k === pick ? FRONT : BACK;
+      const x = spots[k];
+      const to = k === pick ? PICKED : row;
       const gap = to - q.y;
       const dir = Math.sign(gap);
       const go2 = Math.abs(gap) > 1.5;
@@ -2100,34 +2118,45 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         q.v += (most - q.v) * Math.min(1, dt * 9);
         q.y = go2 ? q.y + dir * Math.min(Math.abs(gap), q.v * dt) : to;
         q.w += ((go2 ? clamp(q.v / 130, 0, 1) : 0) - q.w) * Math.min(1, dt * 10);
-        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * .72));
+        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * (L.run ? 1 : .72)));
       }
 
       const y = q.y;
       const walk = q.w > .03;
       const tips = { cig: null, lip: null };
+      for (const [r, a] of [[62, .16], [46, .22], [30, .2]]) {
+        pen.circ(x, y, r, 22);
+        pen.fill('#22344a', a);
+      }
+      if (made) {
+        people.push(...env.svWait(q, x, y, q.face, dt, y < INKED));
+        return;
+      }
       const hid = L.hide ? L.hide({}) : null;
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
         x,
         y,
-        z: q.w * 10,
+        z: q.w * 2,
         face: q.face,
         anim: walk
-          ? { clip: 'run', t: q.rt, from: { clip: q.clip, t: q.t }, k: q.w * .66, hide: hid }
+          ? {
+              clip: L.run || 'run',
+              t: q.rt,
+              from: { clip: q.clip, t: q.t },
+              k: q.w * (L.run ? 1 : .66),
+              hide: hid,
+              calm: L.run && L.calm ? { ...L.calm, clip: L.run } : null
+            }
           : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k, hide: hid },
-        ink: y < -26 ? INK : null,
+        ink: y < INKED ? INK : null,
         tips
       });
-      /* two thirds of a run over standing still makes a walk */
+      /* L.run is a real walk (Ike, Roamer). For the others two thirds of a run over standing still makes one */
 
       /* no ink line on people in the fog */
       q.tips = tips;
-      for (const [r, a] of [[62, .16], [46, .22], [30, .2]]) {
-        pen.circ(x, y, r, 22);
-        pen.fill('#22344a', a);
-      }
     });
 
     pen.end();
@@ -2153,7 +2182,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
     puffing(dt, items);
 
-    const t = Math.tan((fov / 2) * RAD);
     const push = ((left / W) * t * dist * W) / H;
     const sway = calm ? 0 : Math.sin(T * .21) * 10;
     const night = clamp((look.mood.time - .42) / .38, -.6, 1);
@@ -2188,10 +2216,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         target: [
           slideTo - push + sway,
           0,
-          (small ? 160 : 137) - ((low * 2 * t * dist) / H) * .5 + (calm ? 0 : Math.sin(T * .17) * 4)
+          160 - ((low * 2 * t * dist) / H) * .5 + (calm ? 0 : Math.sin(T * .17) * 4)
         ],
         yaw: 0,
-        pitch: -.055,
+        pitch: -Math.asin(Math.min(.055, 80 / dist)), // looking up a little, but from far away the camera must stay above the floor
         dist,
         fov
       },
