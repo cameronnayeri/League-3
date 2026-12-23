@@ -93,7 +93,8 @@ export class Tails {
     L.forEach((c, j) => { B.copy(c.p[0].at); const o = L[j - 1] || c, e = L[j + 1] || c; // a leg between two strips lifts both
       for (let i = 1; i <= n; i++) { const q = c.p[i], l = D.copy(q.hang).sub(c.p[i - 1].hang).length(), a = c.turn[i] + Math.max(0, Math.max(o.turn[i], e.turn[i]) - c.turn[i]) * s.share; D.copy(c.flat).multiplyScalar(Math.sin(a)); D.z -= Math.cos(a); q.at.copy(B.addScaledVector(D, l)); } }); }
   update(dt, by) {
-    if (!this.ok) return; const w1 = by ? Math.min(1, Math.max(0, by.w)) : 0; let s = this.set; if (w1) { s = { ...s }; for (const k in HAND) s[k] += (HAND[k] - s[k]) * w1; }
+    if (!this.ok) return; if (by && !this.c.every((c, j) => by.a[j] && by.a[j].length >= this.n)) by = null; // made for another coat, with fewer strips or pieces
+    const w1 = by ? Math.min(1, Math.max(0, by.w)) : 0; let s = this.set; if (w1) { s = { ...s }; for (const k in HAND) s[k] += (HAND[k] - s[k]) * w1; }
     const { c: L, n, A, B, D, S, M, HQ, PQ, WQ, DQ } = this; dt = Math.min(.05, Math.max(0, dt)); if (!dt) return;
     this.hips.updateWorldMatrix(true, false); this.hips.matrixWorld.decompose(A, HQ, S); const size = S.x / this.scale0, long = this.long * size; if (!(size > .02)) { this.live = false; return; } // shrunk away
     for (const c of L) { c.dir.copy(c.out).applyQuaternion(HQ); for (const q of c.p) { q.was.copy(q.at); q.at.copy(q.rest).applyMatrix4(this.hips.matrixWorld); q.hang.copy(q.at); } }

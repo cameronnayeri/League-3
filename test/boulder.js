@@ -62,3 +62,12 @@ for (const [x, y] of [[-150, Y], [-800, Y]]) { const t = mk(); t.s({ k: 'w', x, 
 
 /* his coat hangs on bones of its own (coat in tools/blender/tune/boulder.json), or his legs come through it */
 { const B = require('./glb.js')(__dirname + '/../public/assets/boulder.glb').filter(b => /^tail[0-8]_[0-4]$/.test(b.name)); ok('the skirt of his coat has its 45 bones', B.length === 45, B.length); }
+/* W is called stomp, like Roamer's, whose coat has a pose made by hand for it with three pieces a strip. Boulder's has five: it once broke his coat for good */
+(async () => {
+  const THREE = await import('three'), { Tails } = await import('data:text/javascript,' + encodeURIComponent(require('fs').readFileSync(__dirname + '/../public/tails.js', 'utf8')));
+  const whole = n => { const root = new THREE.Group(), hips = new THREE.Bone(); hips.name = 'hips'; hips.position.z = 100; root.add(hips);
+    for (let c = 0; c < 9; c++) { const a = c / 8 * 4 - .4; let on = hips; for (let i = 0; i < n; i++) { const b = new THREE.Bone(); b.name = `tail${c}_${i}`; if (i) b.position.z = -10; else b.position.set(20 * Math.cos(a), 20 * Math.sin(a), 0); on.add(b); on = b; } }
+    const coat = new Tails(THREE, root, { fall: .8 }), pose = { w: 1, a: Array.from({ length: 9 }, () => [20, 15, 10]) }; for (let i = 0; i < 30; i++) coat.update(1 / 60, i > 5 && i < 20 ? pose : null);
+    return coat.ok && coat.c.every(c => c.p.every(q => Number.isFinite(q.p.x + q.p.y + q.p.z))); };
+  ok('a pose made for another coat leaves his whole', whole(5) && whole(3));
+})();

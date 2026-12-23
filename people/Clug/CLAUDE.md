@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's coat no longer gets shorter for good after W: it took a pose made for Roamer's coat, because both moves are called `stomp`. `public/tails.js` skips a pose that does not fit the coat now. The small dark nicks at his hips while he walks are gone: they were the coat's own dark inside coming through. New in the tune file for coats: `lining` (tools/blender/moves.py). Roamer's coat is the same as before
 - 2026-12-23: Boulder: new recordings and 6 options each for the swing and the hit of his basic attack on his sound board, which now shows only the sounds being picked. Nothing in the game changed yet
 - 2026-12-23: Boulder's coat falls flat down his back while he stands, it no longer sticks out behind him. New in `public/tails.js` for loose coats: `still` (other numbers while he stands with calm legs) and `tuck` (the waist of the coat sinks in against his back). Roamer's coat is the same as before
 - 2026-12-23: Boulder faces where he throws in R (he stood 90 degrees off). New for recorded moves: `face` in the tune file turns a whole move to his left by that many degrees (tools/blender/moves.py)

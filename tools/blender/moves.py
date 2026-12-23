@@ -156,7 +156,9 @@ def coat(rig, body, c):
   side: [how far from the middle, from, to]: the sides of the coat below the armpit follow the back up to the height from, and the arm again above to.
   Otherwise a raised arm pulls the coat off its own lining,
   clean: { dark, box, like }: a shadow painted into the picture under the arms. Faces of the coat in the box (how far out from, to, height from, to) that are darker
-  than dark (0 to 255) take the color of the face nearest to like"""
+  than dark (0 to 255) take the color of the face nearest to like,
+  lining: [far below, far above, from, to]: how far, below the height from and above the height to, the inside layer of the coat moves in, away from the outside one. The two bend a little differently, and where they touch the dark inside
+  shows through as small nicks"""
   import bmesh
   from mathutils.bvhtree import BVHTree
   M = body.matrix_world.copy(); me = body.data; n, m = c['chains'], c['pieces']; a0, a1 = c['slit']; top, loose = c['top'], c['loose']
@@ -190,6 +192,18 @@ def coat(rig, body, c):
     a = a0 + (a1 - a0) * i / (n - 1); z = min(at(v).z for v in verts)
     while not on(a, z): z += .5
     chains.append((a, z, [on(a, top + (z - top) * j / m) for j in range(m)]))
+  if c.get('lining'):
+    into, edge = {}, set(); turn = M.to_3x3().inverted().transposed(); bm.normal_update()
+    for f in skirt:
+      o = M @ f.calc_center_median() - mid; o.z = 0; w = (turn @ f.normal).normalized()
+      for v in f.verts:
+        if w.dot(o) < 0: into[spot(v)] = into.get(spot(v), Vector()) + w
+        else: edge.add(spot(v))                      # the hem and the front edges, where the layers meet, stay
+    low, high, z0, z1 = c['lining']; far = lambda z: low + (high - low) * max(0, min(1, (z - z0) / (z1 - z0)))
+    ways = {k: Vector((w.x, w.y, 0)).normalized() * far(k[2]) for k, w in into.items() if k not in edge}; back = M.inverted(); bm.verts.ensure_lookup_table()
+    for v, k in [(v, spot(v)) for v in bm.verts]:
+      if k in ways: v.co = back @ (at(v) + ways[k])
+    print('clean: lining', len(ways), 'of', len(into), 'corners moved in')
   bm.to_mesh(me); picked = {v.index for v in verts}; bm.free(); me.update()
   add_bones(rig, [(f'tail{i}_{j}', f'tail{i}_{j - 1}' if j else 'hips', p) for i, (a, z, ps) in enumerate(chains) for j, p in enumerate(ps)])
   if c.get('side'): side(rig, body, *c['side'])

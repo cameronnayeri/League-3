@@ -4,7 +4,7 @@
   "stay": { "run": "line", "attack": 6, "throw": 6, "bounce": 6, "ult": 6, "stomp": 6, "sweep": 20 },
   "plant": ["ult"],
   "face": { "ult": 90 },
-  "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 5, "slit": [-30, 210], "mid": 3, "folds": 1, "side": [30, 112, 124], "clean": { "dark": 160, "box": [25, 46, 108, 126], "like": [19, 12, 107] } },
+  "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 5, "slit": [-30, 210], "mid": 3, "folds": 1, "lining": [1, 5, 76, 94], "side": [30, 112, 124], "clean": { "dark": 160, "box": [25, 46, 108, 126], "like": [19, 12, 107] } },
   "fix": { "run": { "armL": [17, 0, 0], "armR": [17, 0, 0] } },
   "speed": 253
 }
