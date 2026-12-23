@@ -34,10 +34,20 @@ That is the most important rule here. The slash was good because its shape belon
 
 - *moving/water-splash* (`references/moving/`, sent by Cameron, step through its frames): **three drawn things, each in ONE flat color**: a tall pale spear with small steps in its sides, a dark cup of thick petals round its foot, thin broken rings on the water. No rim, no white core, almost no glow: they read because they lie against each other. **Its timing**, 25 pictures a second: a dot, then full height in 3 pictures, then it stands for 8 with only a slight swell, small upright holes open inside it for 6 while the cup sinks, the holes eat it down to one crooked strand in 4, and a few drops are left. It dies from the inside, it does not fade or shrink.
 
+- **`references/moving/` is the most important folder: Cameron keeps adding to it.** Look what is new before you start. Each GIF has its frames on one sheet beside it. Step through them. What they all share:
+  - **The outline itself changes from picture to picture.** Nothing is one shape that is scaled up and faded out. *wind-puff*: a fat tongue, then a thin neck with a heavy head, the neck tears, a hook is left, then scraps. *smoke-sparkle*: one skewed spark, then two or three lopsided lobes folding over each other, a hole opens in the middle, odd pieces drift off. *fire-smoke*: a flat jet, a wave of dark smoke on a thin foot with fire only in its folds, then the fire goes out piece by piece while the smoke hangs. *fire*: long licks with a curl at the end that swallow each other.
+  - **Big calm areas** in one flat color, with the detail in one or two places. The rest is quiet.
+  - **It ends by holes and tears** that leave a few odd pieces, each of another size.
+  - So draw four or five poses with the same number of points and run through them: `D.shape(D.through([A, B, C, D], [0, .08, .3, .5], t))`.
+
+- **`references/hits-shapes.jpg` and `hits-15-16.jpg`: hits, for every champion.** Seven hits in one style, and each has another uneven outline: a lopsided star with two long and two short points, a boomerang, a thin torn streak, a hand with four fingers, a sail with a bite out of it. The middle is one big calm white patch, the detail is small teeth on the edge, and one or two points are three times as long as the rest and show the way the hit came from. In the second picture each hit goes small seed, full shape, torn thin, gone, in four drawings. Give each ability its own hit from this family, never the same star. The thin dark outline in them is **not** for us, take only the shapes.
+- `references/blood-patterns.jpg` and the `blood-` files in `moving` are for blood.
+
 **Cameron meant this mostly for style 2, and style 5 a bit.**
 
 **Check it with the sheet of silhouettes**, before you work on colors and again at the end:
 - `node tools/look.js clobber shapes` draws every effect of one champion as a black shape on white. `node tools/look.js all shapes` does it for everyone.
+- It takes 1 to 5 minutes for a champion, so run it in the background.
 - Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
 
 ## The sweeping slash, and what made it work
@@ -74,6 +84,7 @@ Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, no
 **Clear in a fight**
 - What it hits must be readable: the drawing reaches exactly as far as the ability does. Take sizes from the event (`e.r`, `e.deg`, `e.wide`) or the kit (`u.def.kit`), never typed in, so the sliders still work.
 - A warning before a hit is information: use `danger(q, k)` or the same clear edge, in every style. Keep the team colors that tell friend from enemy (`q.team` on a zone: 0 is yours).
+- Warning circles without a name of their own (`zones` with no kind) are drawn by `zone.plain` in a champion's style file. It works for everybody since v134.
 - People stay visible. Big things on the ground are drawn `under: true`. Nothing covers a champion for more than about 0.15 s.
 - Never draw something for a champion this page does not show. `body` and `on` only get those it does.
 
@@ -119,6 +130,25 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
 - **Pieces that run by themselves** (auras, sparks off gloves, trails) are not started by an event, so they must be told to stop. Name them in `off`, and in the champion's own current file put `if (env.off('clobber', 'glove sparks')) ...` in front of them. Already there: `fists` (moves with `look.hold`), `hand` (goo in the hand), `burning` (Smokey), `wet` (Snorkel), `lasting` (summoner spells).
 - Sounds, screen shake, damage numbers and the flinch of whoever is hit stay as they are. So do the rules.
 - A mistake in a drawing never stops the game. It is written in the console and the current look is used.
+
+## The library of themes
+
+One effect for each theme (fire, runes, chains, stealth and so on), that belongs to nobody. Players browse them in the Workshop, page Themes (`/?effects=themes`), by the picture on each button. All rules above count here too, and **unique shapes count the most**: around 70 effects lie next to each other, so one that looks like another stands out at once.
+
+- **Style**: style 2's flat shapes by default. Style 5's hard light only where the theme asks for it: lasers, neon, hextech and the like. Write which one it is in `style`.
+- **Find the noun first.** Not "ice" but a row of icicles that fall like a gate. Not "time" but a clock hand that sweeps back and undoes the crack. Take what only this theme can do.
+- **Use the whole stage.** Something thrown, something that grows out of the street, something that closes round somebody, something on the champion alone. Not ten hits on the dummy in a row.
+- One effect for each theme, 1 to 3 seconds long, with a start, a hold and an end.
+
+**One file for each group**: `public/fx/themes-elements.js`, `themes-magic.js`, `themes-dark.js`, `themes-arms.js`, `themes-signals.js`. Only touch yours. The top of `public/fx/themes.js` lists what a theme needs and what it may use, and `crystal` in `themes-elements.js` is the example. The planned keys of each group are at the top of its file. Nothing of this is loaded in a match, so drawings may be long, but they still have to run smoothly.
+
+1. Add the theme to your file: `key`, `name`, `say` (one plain sentence, no em dash), `style`, `lasts`, `pic`, `play(S)`.
+2. `node tools/themes.js fire` makes a sheet of five moments. Look at it. `node tools/themes.js fire .1,.3,.6 all` shows all eight directions, needed for everything that flies or is swung.
+3. `node tools/themes.js fire pic` makes the picture on its button by itself, at the second in `pic`. Choose the second where it is at its best, and run it again after every change of the drawing.
+4. `node tools/themes.js shapes` draws the whole library as black shapes. Fetch the others' work first, then compare. Two that look alike: change yours.
+5. `npm test themes` checks that every theme is complete and has its picture.
+
+Give your colors names that start with `t ` and the theme (`D.palette('t fire', ...)`), so they never overwrite a champion's.
 
 ## Check it
 

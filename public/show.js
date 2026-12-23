@@ -164,7 +164,7 @@ window.Show = c => {
 
       if (cls === 'faces') {
         const i = el('i', 'face');
-        i.style.backgroundImage = `url(${at(`assets/face/${v}.jpg`)})`;
+        i.style.backgroundImage = `url(${window.at(`assets/face/${v}.jpg`)})`;
         b.append(i);
       }
 
@@ -2823,25 +2823,111 @@ window.Show = c => {
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; for (const f of paints) f(); })
   );
-  /* three pages: one champion and what it does, every effect by name (/?effects=library), and the style test (/?effects=styles) */
-  let page = /^\?effects=library/.test(location.search) ? 'lib' : /^\?effects=styles/.test(location.search) ? 'sty' : 'try';
+  /* ---------- the library of themes: one effect for each theme, that belong to nobody (fx/themes.js). Its files are only loaded when this page is opened ---------- */
+  const themeBox = el('div', 'in fxlib'), THEMES = { list: [], find: '', e: null, loading: null };
+  const themeNow = el('div', 'fxnow'), themeGroups = el('div'), themeFind = el('input', 'find');
+  const loadScript = src => new Promise((done, failed) => {
+    const s = document.createElement('script');
+    Object.assign(s, { src, onload: done, onerror: () => failed(new Error(src + ' did not load')) });
+    document.head.append(s);
+  });
+  const loadThemes = () => (THEMES.loading ||= (async () => {
+    await loadScript('fx/themes.js');
+    const got = await Promise.allSettled(Themes.GROUPS.map(([k]) => loadScript(`fx/themes-${k}.js`)));
+    for (const q of got) if (q.reason) console.error(q.reason.message);
+    THEMES.list = c.W3 ? Themes.list(c.W3.paintTools).map(asEffect) : [];
+    themeFind.placeholder = `Search ${THEMES.list.length} themes`;
+    drawThemes();
+  })());
+  /* the stage of the effects library plays it: this only turns a theme into one of its effects */
+  function asEffect(theme) {
+    return { name: theme.name, say: theme.say, far: theme.far, lasts: theme.lasts, zoom: theme.zoom, theme, play(st) {
+      const D = c.W3.paintTools, far = theme.far || 330, { u, foe, dx, dy } = st;
+      const carry = (who, by, s) => {
+        const x0 = who.x, y0 = who.y;
+        st.hold(s, t => { const k = 1 - (1 - Math.min(1, t / s)) ** 2; who.px = who.x; who.py = who.y; who.x = x0 + dx * by * k; who.y = y0 + dy * by * k; });
+      };
+      D.kit();
+      theme.play({
+        me: { x: u.x, y: u.y, dx, dy, far, reach: far },
+        foe: { x: foe.x, y: foe.y, dx, dy, far: 0, reach: 0 },
+        u, t: foe, dx, dy, far,
+        play: D.play,
+        at: st.at,
+        move: st.move,
+        run: (by, s) => carry(u, by, s),
+        shove: (by, s) => carry(foe, by, s)
+      });
+    } };
+  }
+  function playTheme(e) {
+    THEMES.e = e;
+    playOne(e);
+    drawThemeNow();
+    for (const b of themeGroups.querySelectorAll('.thm')) b.classList.toggle('on', b.fx === e);
+  }
+  function drawThemeNow() {
+    const e = THEMES.e, again = kit.btn('Play again', () => playTheme(THEMES.e)), row = el('div', 'fxrow');
+    again.disabled = !e;
+    row.append(again, pickFrom([[false, 'Once'], [true, 'On repeat']], () => LIB.loop, v => { LIB.loop = v === true || v === 'true'; if (LIB.loop && THEMES.e && (!LIB.run || LIB.run.over)) playTheme(THEMES.e); }));
+    themeNow.replaceChildren(
+      el('b', '', e ? e.name : 'Press a picture to play it'),
+      el('p', e ? '' : 'mut', e ? e.say : 'One effect for each theme, for ideas and to take pieces from.'),
+      row,
+      pickFrom(WAYS.map((w, i) => [i, w]), () => LIB.way, v => { LIB.way = +v; if (THEMES.e) playTheme(THEMES.e); }),
+      pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); })
+    );
+    if (e) themeNow.append(el('p', 'mut', `Style ${e.theme.style || 2}, called ${e.theme.key} in fx/themes-${e.theme.group}.js`));
+  }
+  function drawThemes() {
+    const q = THEMES.find.trim().toLowerCase();
+    themeGroups.replaceChildren();
+    for (const [group, name] of Themes.GROUPS) {
+      const mine = THEMES.list.filter(e => e.theme.group === group && (!q || [e.name, e.say, e.theme.key, name].join(' ').toLowerCase().includes(q)));
+      if (!mine.length) continue;
+      const grid = el('div', 'thms');
+      for (const e of mine) {
+        const b = el('button', 'thm' + (THEMES.e === e ? ' on' : '')), pic = el('i'), file = `assets/theme/${e.theme.key}.jpg`;
+        if (window.TAGS && TAGS[file]) pic.style.backgroundImage = `url(${window.at(file)})`;
+        b.append(pic, el('span', '', e.name));
+        b.fx = e;
+        b.title = e.say || '';
+        b.onclick = () => { b.blur(); playTheme(e); };
+        grid.append(b);
+      }
+      themeGroups.append(el('h3', '', `${name}, ${mine.length}`), grid);
+    }
+    if (!themeGroups.children.length) themeGroups.append(el('p', 'mut', q ? 'Nothing with that name.' : 'There are no themes yet.'));
+  }
+  themeFind.type = 'search';
+  themeFind.oninput = () => { THEMES.find = themeFind.value; drawThemes(); };
+  themeFind.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { themeFind.value = THEMES.find = ''; drawThemes(); themeFind.blur(); } };
+  const themeTop = el('div', 'fxtop');
+  themeTop.append(themeNow, themeFind);
+  themeBox.append(themeTop, themeGroups);
+  themeBox.hidden = true;
+  drawThemeNow();
+  /* four pages: one champion and what it does, every effect by name (/?effects=library), the themes (/?effects=themes), and the style test (/?effects=styles) */
+  let page = /^\?effects=library/.test(location.search) ? 'lib' : /^\?effects=styles/.test(location.search) ? 'sty' : /^\?effects=themes/.test(location.search) ? 'thm' : 'try';
   const turnTo = v => {
     page = v;
     if (v === 'lib' && N.on) showNew(0);
     body.hidden = v !== 'try';
     libBox.hidden = v !== 'lib';
-    if (v !== 'lib') stopLib();
+    themeBox.hidden = v !== 'thm';
+    stopLib();
+    if (v === 'thm') loadThemes();
     const was = !styBox.hidden;
     styBox.hidden = v !== 'sty';
     if (v === 'sty') { hand(true); playStyle(); } else if (was && ST) { ST.clear(); crowdOff(); }
   };
   /* for tools/look.js: any effect of the library, any way */
-  window.LOOK = { play(name, way = 0) { const e = list.find(q => q.name === name); if (!e) return false; LIB.way = way; LIB.loop = false; playOne(e); return true; }, going: () => !!(LIB.run && LIB.run.going), far(v) { S.far = v; } };
+  window.LOOK = { themes: () => loadThemes().then(() => THEMES.list.map(e => e.theme)), theme(key, way = 0) { const e = THEMES.list.find(q => q.theme.key === key); if (!e) return false; LIB.way = way; LIB.loop = false; playTheme(e); return true; }, play(name, way = 0) { const e = list.find(q => q.name === name); if (!e) return false; LIB.way = way; LIB.loop = false; playOne(e); return true; }, going: () => !!(LIB.run && LIB.run.going), far(v) { S.far = v; } };
   styBox.hidden = true;
-  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library'], ['sty', 'Style test']], () => page, turnTo, 'seg fxtabs');
+  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library'], ['thm', 'Themes'], ['sty', 'Style test']], () => page, turnTo, 'seg fxtabs');
   drawNow();
   drawGroups();
-  box.append(top, pages, body, libBox, styBox);
+  box.append(top, pages, body, libBox, themeBox, styBox);
   document.body.append(box);
   for (const f of paints) f();
   ready();

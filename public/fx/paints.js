@@ -45,6 +45,8 @@ const smooth = P => { const n = P.length, L = []; for (let i = 0; i < n; i++) { 
   const T0 = a[2] ? to(z, b) : [b[0] - a[0], b[1] - a[1]], T1 = b[2] ? to(a, c) : [b[0] - a[0], b[1] - a[1]], m = 7; for (let j = 1; j < m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2; L.push([0, 1].map(k => h0 * a[k] + h1 * T0[k] + h2 * b[k] + h3 * T1[k])); } } return L; };
 function shape(points, holes = []) { const R0 = [points, ...holes].map(smooth), V = R0.map(l => l.map(p => new THREE.Vector2(p[0], p[1]))), pts = R0.flat(); return { pts, rings: R0.map(l => l.length), tris: THREE.ShapeUtils.triangulateShape(V[0], V.slice(1)).flat(), size: Math.max(1, ...pts.map(p => Math.hypot(p[0], p[1]))) }; }
 const morph = (A, B, k) => A.map((p, i) => [mix(p[0], B[i][0], k), mix(p[1], B[i][1], k), p[2]]);
+/* through([A, B, C], [0, .08, .4], t): the points at time t on the way through several poses, for shape(). This is how an outline keeps changing: tongue, neck, hook, scraps */
+const through = (poses, times, t) => { let i = 0; while (i < poses.length - 2 && t > times[i + 1]) i++; const k = clamp((t - times[i]) / (times[i + 1] - times[i]), 0, 1); return morph(poses[i], poses[i + 1], 1 - (1 - k) ** 2); };
 const placed = (S, w) => { if (!w) return S.pts; const { x = 0, y = 0, a = 0, s = 1, sx = 1, sy = 1, bend } = w, c = Math.cos(a), n = Math.sin(a); return S.pts.map(p => { const q = bend ? bend(p) : p, X = q[0] * s * sx, Y = q[1] * s * sy; return [x + X * c - Y * n, y + X * n + Y * c]; }); };
 
 /* ---------- one mesh for everything flat. Layers are painted in order, so shapes that cross melt into one, with one outline round all of them ---------- */
@@ -253,4 +255,4 @@ function solid(on) { if (!kit()) return; uSolid.value = on ? 1 : 0; K.layer.glow
 
 return { paints: { solid, get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, placed, glowing } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, through, placed, glowing } }; };

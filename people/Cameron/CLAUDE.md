@@ -216,6 +216,13 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Roamer in styles 2 and 5: the cat's eye of his basic attack opens beside whoever is hit, so it can be seen from every side. The eyes of his Q cats sit on their heads, and no light lies across his coat in W and E of style 5
+- 2026-12-23: Library of themes: fire, ice, water and electricity (Workshop, Themes)
+- 2026-12-23: The Workshop has a page Themes for the library of effect themes: a button with a picture for each, by group. One file for each group (`public/fx/themes-*.js`), pictures by `node tools/themes.js`, the guide is in PARTICLES.md. Crystal is the first one. The small faces in the Workshop show again
+- 2026-12-23: Clobber's R punches in styles 2 and 5: three boxing gloves next to each other instead of one blue patch
+- 2026-12-23: Smokey's cigarette smoke in style 2 no longer draws a straight line across the screen when it was out of sight for a moment
+- 2026-12-23: The eight summoner spells are drawn again in style 2 and style 5, each with a shape of its own: a rip, a gust, a fire bird and towers, a wet shroud, two leaves, plates, a spring with a broken chain, a stack of slabs. The guide (PARTICLES.md) explains the moving references and the hits, and `node tools/look.js "Summoner spells" shapes` makes the black silhouettes
+- 2026-12-23: Smokey's cigarette smoke in style 2 no longer gets pulled into a long thin line when he runs: only the last bit stays with him
+- 2026-12-23: Smokey's burning trail (E) in styles 2 and 5 is clear in all eight directions: the steeper he runs, the more the hoop or bolt turns to face the camera, over darker ground (`calm` in `smokeStreet()`)
 - 2026-12-23: Roamer has all his effects in style 2 and style 5, and each one has a shape of its own: a ghost cat with two tails that lands as a torn cat's eye (basic attack), black cats with their tails up and torn claw marks (Q), a standing earthquake line (W), a station clock, train tracks and a big suitcase (E), chains with a padlock (R). Damage, hit areas and timing are the same, and Current still looks as before
 - 2026-12-23: Clobber's effects in styles 2 and 5 are drawn again, each with a shape of its own: a hit with three prongs, a gust of wind, a bent elbow, a row of fire, a folded ribbon, broken plates, a spinning ball, a blast, a splash on the wall, a slit, boxing gloves, torn slabs
 - 2026-12-23: Snorkel in styles 2 and 5, second round: every effect has a shape of its own now (beads, comet, crown, bubble, spire, jagged sound, sinking posts, harpoon, wings, hand, braid, screw, splinters). The shapes are shared by both styles, in `SnorkelWater` at the top of `snorkel-cel.js`
