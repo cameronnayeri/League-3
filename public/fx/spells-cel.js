@@ -3,12 +3,12 @@
    Small things, so each is one simple idea (Cameron, December 23):
      Blink     nothing here, it keeps the current look
      Rush      a gust is thrown back from the heels: a two pronged wave on a thin neck that tears off. Small swept wings keep beating while you run
-     Ignite    a tongue of fire flies over and whips up round them in two sweeps, eaten by circles. blaze() draws it
+     Ignite    a tongue of fire is thrown over, then a burst of fire shoots up where they stand and is bitten away
      Exhaust   the opposite of Clobber's full passive: dark wisps and streaks that sink down behind them
      Heal      a green glow, nothing else
      Barrier   two bands of light turning round you (Cameron's pick)
      Cleanse   clean water winds up round you from the feet to over the head, and the dirt flies off
-     Teleport  one beam going up, thicker the longer the channel runs */
+     Teleport  one beam going up. Force runs up along it for as long as the channel takes */
 (window.Restyle ||= {})['spells-cel'] = D => {
   const { play, use, out, clamp, dice, pop, held, TAU, CARD, STAND, GROUND, spot, flat, behind, kite, leaf, slivers, along, around, shape, through } = D;
   D.palette('rush', { DEEP: '#3f86b5', LIT: '#a4dcf2', CORE: '#f6feff' });
@@ -34,8 +34,6 @@
   const LICK = shape([[-13, -8], [-27, 24, 1], [-13, 62], [-24, 108], [-4, 78, 1], [3, 112], [0, 160], [19, 98], [28, 46, 1], [16, 4], [4, -16]]);
   /* sinks down: its root at the top, split tips at the bottom, fat to hair thin */
   const SINK = [[[-3, 40], [-16, 2, 1], [-24, -34, 1], [-15, -72], [-21, -128], [-5, -88, 1], [2, -104], [9, -176], [13, -92], [23, -50, 1], [14, 4, 1]], [[2, 34], [-9, 2, 1], [-13, -46, 1], [-6, -84], [-3, -150], [5, -84], [12, -40, 1], [8, 2, 1]]].map(P => shape(P)), SINKS = [[[-13, -8], [-20, -36, 1], [-14, -70], [-19, -112], [-12, -60, 1], [-11, -30, 1]], [[-7, -8], [-10, -46, 1], [-4, -100], [-5, -46, 1]]].map(P => shape(P));
-  /* the beam, squeezed to a third of its height, so the circles that eat it are long like the beam is */
-  const RAY = [1, .64, .3].map(w => shape([[-34 * w, 0, 1], [-46 * w, 5, 1], [-33 * w, 26, 1], [-28 * w, 120], [-22 * w, 210], [0, 260], [19 * w, 190], [28 * w, 110], [33 * w, 26, 1], [46 * w, 5, 1], [34 * w, 0, 1]]));
   /* ---------- drawn fire along a path, the way the moving references do it: a thick body that ends in a point, round valleys, and sharp tongues that all lean the way it burns, big, medium and small.
      at(f): [x, y], f from 0 (its root) to 1 (its tip). s0 to s1: the part that is there. w: how thick. fat and high: less for the paler layers inside */
   const SPECK = shape([[-12, -3], [-2, 7], [9, 4], [13, -2], [1, -7]]), TONGUES = [1, .12, .6, .2, .85, .08, .34];
@@ -46,11 +44,8 @@
   function blaze(C, b, at, s0, s1, w, seed, turn, k, from) { const go = [[1, 1, 'DEEP'], [.7, .62, 'LIT'], [.36, .3, 'CORE']]; D.engulf(C, b, go.map(([f, h, c]) => [blazing(at, s0 + (1 - f) * .05, s1 - (1 - f) * .16 * (s1 - s0), w, turn, f, h), c]), seed, k, { from }); }
   /* a path through spots, soft */
   const road = S => f => { const n = S.length - 1, i = Math.min(n - 1, Math.floor(f * n)), t = f * n - i, q = j => S[clamp(j, 0, n)]; return [0, 1].map(c => { const [a, b, d, e] = [q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c]]; return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); }); };
-  const WHIP = road([[-96, 34], [-50, -26], [34, -30], [92, 20], [82, 98], [22, 150], [-6, 208], [34, 292]]), WHIP2 = road([[74, 4], [10, -20], [-66, 6], [-86, 74], [-46, 128], [-58, 206]]);
-  /* the beam of Teleport. w: 1 is full, k: how much is eaten, from the foot up */
-  const ray = (x, y, w, seed, k = 0) => { const n = D.env.NOW, C = [x, y + 8, 4], beat = p => [p[0] * (1 + .16 * Math.sin(p[1] * .11 - n * 26)), p[1]]; D.K.air.round(0, [x, y + 8, 6], GROUND, 150 * (.4 + .6 * w), D.C.DEEP, .7 * (1 - k), D.GLOW, .2); D.under(() => { D.K.air.round(0, [x, y, 90], CARD, 190 * (.5 + .5 * w), D.C.DEEP, .55 * (1 - k), D.GLOW, .1); D.engulf(C, STAND, RAY.map((S, i) => [S, SHADE[i]]), seed, k, { from: [0, -1], where: { sx: w, sy: 3.1, bend: beat } }); });
-    /* streaks that run up along it */
-    if (k < .4) for (let i = 0; i < 5; i++) { const f = (n * (1.5 + i % 3 * .3) + i * .37) % 1, a = i * 2.4, X = Math.cos(a) * (30 + 34 * w), l = 90 + 70 * (i % 3), Y = 480 * f; around(a, () => D.K.top.strip(2, C, STAND, [[X, Y, 0, 0], [X, Y + l * .7, 3, 3], [X, Y + l, 0, 0]], i % 2 ? D.C.LIT : D.C.CORE, Math.sin(Math.PI * f))); } };
+  /* the beam of Teleport is drawn one drawing at a time (port in people/Cameron/drawn/spells.js). It goes on until nobody has called this for a moment, then it breaks from the foot up. m: somewhere to remember it */
+  const beam = (m, x, y) => { const n = D.env.NOW; if (!(n - m.beamAt < .15 && n >= m.beamAt)) { const o = m.beamed = {}; D.env.drawn({ name: 'port', stand: 1, x, y: y + 10, dx: 0, dy: 1, stays: () => m.beamed === o && D.env.NOW - m.beamAt < .15 }); } m.beamAt = n; D.K.low.round(0, [x, y, 6], GROUND, 130, D.C.DEEP, .75, D.GLOW, .2); D.under(() => behind([x, y, 90], 170, .45)); D.light(x, y, 90, 260, .9); };
   const SHADE = ['DEEP', 'LIT', 'CORE'];
   /* a band round somebody: from a, long round him, tilted or climbing. What lies behind him is drawn under him */
   const band = (x, y, z, r, a, long, tilt, w, seed, k, climb = 0, from = true) => { const N = 22, runs = []; for (let i = 0; i <= N; i++) { const f = i / N, t = a + long * f, back = Math.sin(t) > 0, p = [Math.cos(t) * r, Math.sin(t) * r * .83 + tilt * Math.cos(t) * .56 + climb * f, w * leaf(f, .72)], l = runs[runs.length - 1]; if (l && l.back === back) l.P.push(p); else { if (l) l.P.push(p); runs.push({ back, P: [p] }); } }
@@ -58,19 +53,19 @@
   const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
   /* the pair at the heels, one a bit smaller. open: how far they are spread */
   const wings = (C, b, s, open, x = 0) => { for (const [m, k] of [[1, 1], [-1, .84]]) { const o = { x, s: s * k, sy: m * open }; put(C, b, WING, D.C.DEEP, o, 2); put(C, b, VANE, D.C.LIT, o, 3); } };
+  D.env.drawnSoon('ignite'); D.env.drawnSoon('port');
   return {
     show: {
       rush(e, u) {
         play({ ...at(u), dx: -u.fx, dy: -u.fy, z: 40 }, .6, (q, t) => { const S = shape(through(GUST, GUSTS, t)), m = q.dx < 0 ? -1 : 1, age = clamp((t - .16) / .44, 0, 1), W = 1.08; D.K.flame.fill(q.C, q.b, S, q.seed, age, { from: [-1, 0], heat: .62, hot: [170, 20], size: 180, where: { sx: W, sy: m } }); }, { color: 'rush', under: true });
       },
       ignite(e, u) {
-        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3200, .08, .19), up = B0.x < A.x ? -1 : 1;
+        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), up = B0.x < A.x ? -1 : 1;
         const over = road([[30, 0], [d * .35, 30 * up], [d * .7, 26 * up], [Math.max(60, d - 10), -10 * up]]);
-        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, fly + .16, (q, t) => { const k = Math.min(1, t / fly), s1 = .15 + .85 * k, C = spot(q.C, q.b, ...over(s1)); if (k < 1) behind(C, 110, .8); blaze(q.C, q.b, over, Math.max(0, s1 - .55), s1, 17, q.seed, held(t, 24), clamp((t - fly) / .16, 0, 1), [-1, 0]); }, { color: 'ignite cel' });
-        /* it whips up round them in two sweeps, the big one first */
-        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .74, (q, t) => { const C = [q.x, q.y + 6, 4], s = held(t, 15), m = up, go = (road_, t, w, seed, turn, from) => t > 0 && blaze(C, STAND, f => { const p = road_(f); return [p[0] * m, p[1]]; }, 0, Math.min(1, .25 + out(t / .13, 2) * .75), w, seed, turn, clamp((t - .16) / .42, 0, 1), from);
-          D.light(q.x, q.y, 70, 260, 1.6 * (1 - t / .74)); D.under(() => { behind([q.x, q.y, 80], 240, .85 * (1 - t / .74)); go(WHIP, t, 40, q.seed, s, [-.5 * m, -1]); }); go(WHIP2, t - .06, 22, q.seed + 5, s + 3, [.5 * m, -1]);
-          slivers(q, [q.x, q.y, 80], CARD, t, 7, Math.PI, 800, 5); }, { color: 'ignite cel', wait: fly, follow: t0 });
+        /* the throw: a tongue of fire, fat at the hand, all the way in two drawings, then it breaks from the hand on. Five drawings, 25 a second */
+        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, .2, (q, t) => { const n = held(t, 25); blaze(q.C, q.b, over, [0, .1, .3, .5, .7][n] ?? .7, n ? 1 : .62, [30, 24, 20, 15, 10][n] ?? 10, q.seed + n * 3, n * 2, [0, .3, .5, .62, .75][n] ?? .75, [-1, 0]); }, { color: 'ignite cel' });
+        /* the fire: drawn one drawing at a time (ignite in people/Cameron/drawn/spells.js). A bit behind them, so they stay in sight */
+        play(B0, .7, (q, t) => { if (q.once('fire')) D.env.drawn({ name: 'ignite', stand: 1, x: q.x, y: q.y + 14, dx: B0.x - A.x, dy: B0.y - A.y }); D.light(q.x, q.y, 80, 280, 1.9 * (1 - t / .7) ** 1.5); }, { color: 'ignite cel', wait: .04, follow: t0 });
       },
       exhaust(e) { tired.set(e.t, spell('exhaust').dur); },
       heal(e, u) {
@@ -88,15 +83,15 @@
       },
       teleport() {},
       portin(e, u) {
-        const F = e.from;
-        play({ x: F.x, y: F.y }, .5, (q, t) => ray(q.x, q.y, 1.1 - .3 * out(t / .3), q.seed, clamp((t - .06) / .42, 0, 1)), { color: 'teleport' });
-        play({ x: u.x, y: u.y }, .8, (q, t) => { D.light(q.x, q.y, 90, 300, 1.8 * (1 - t / .8)); ray(q.x, q.y, 1.75 - .55 * out(t / .16), q.seed, clamp((t - .16) / .58, 0, 1)); }, { color: 'teleport' });
+        /* where they leave, the beam of the channel breaks by itself. Where they land it fires once more */
+        D.env.drawn({ name: 'port', stand: 1, x: u.x, y: u.y + 10, dx: 0, dy: 1, hold: -.36 });
+        play({ x: u.x, y: u.y }, .6, (q, t) => { const a = (1 - t / .6) ** 1.5; D.light(q.x, q.y, 90, 320, 2 * a); D.K.low.round(0, [q.x, q.y, 6], GROUND, 190, D.C.DEEP, a, D.GLOW, .2); }, { color: 'teleport' });
       },
-      portstop(e, u) { const w = u.beam || .6; play({ ...at(u) }, .34, (q, t) => ray(q.x, q.y, w, q.seed, Math.max(.01, t / .34)), { color: 'teleport', follow: u }); }
+      portstop() {}
     },
     zone: {
       /* where somebody will land. It closes like the ring round them, and the light comes down when it is time */
-      tp(q, z) { use('teleport'); const R = q.r, k = q.k; D.K.low.round(0, [q.ix, q.iy, 4], GROUND, R, D.C.DEEP, .16 + .12 * k); ring(q.ix, q.iy, R - 4, k, 8, Math.min(1, q.t / .15)); ray(q.ix, q.iy, Math.min(1, q.t / .1) * (.16 + .74 * k), q.seed); }
+      tp(q, z) { use('teleport'); const R = q.r, k = q.k; D.K.low.round(0, [q.ix, q.iy, 4], GROUND, R, D.C.DEEP, .16 + .12 * k); ring(q.ix, q.iy, R - 4, k, 8, Math.min(1, q.t / .15)); beam(q, q.ix, q.iy); }
     },
     body(u, x, y, dt, m) {
       const n = D.env.NOW;
@@ -105,8 +100,8 @@
       if (u.buffs && u.buffs.rush > 0 && H.length > 4) { let far = 0; for (let i = 1; i < H.length; i++) far += Math.hypot(H[i][0] - H[i - 1][0], H[i][1] - H[i - 1][1]);
         if (far > 40) { use('rush'); const fade = Math.min(1, u.buffs.rush / .4) * Math.min(1, far / 120), N = H.length, P = (off, from, w) => H.slice(from).map(([a, b], i, L) => { const p = L[Math.max(0, i - 1)], q = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, f = i / (L.length - 1); return [a - x - (p[1] - q[1]) / l * off * (1 - .3 * f), b - y + (p[0] - q[0]) / l * off * (1 - .3 * f), w * fade * leaf(f, .22), w * fade * leaf(f, .22)]; }).reverse();
           D.under(() => { for (const [o, z, w, s] of [[40, 24, 7, 3], [-34, 24, 6, 4]]) if (N - s > 3) flat(D.K.top, [x, y, z], GROUND, P(o, Math.min(s, N - 4), w), { lead: .8, heat: .3 }); const A = H[Math.min(3, N - 1)], l = Math.hypot(x - A[0], y - A[1]) || 1, fx = (x - A[0]) / l, fy = (y - A[1]) / l; if (l > 3) wings([x, y, 24], { u: [fx, fy, 0], v: [-fy, fx, 0] }, .56 * fade, .75 + .3 * Math.sin(held(n, 20) * 1.9), -6); }); } }
-      /* Teleport: the beam is thin at first and full when the channel is done */
-      if (u.port) { use('teleport'); m.chan = Math.max(m.chan || spell('teleport').chan, u.port.t); const k = clamp(1 - u.port.t / m.chan, 0, 1); m.in = Math.min(1, (m.in || 0) + dt / .1); u.beam = m.in * (.22 + .78 * k); ray(x, y, u.beam, u.id % 50); } else m.chan = m.in = 0;
+      /* Teleport: the beam stands as long as they channel */
+      if (u.port) { use('teleport'); beam(m, x, y); }
       /* Barrier */
       if (u.shellT != null) { const s = u.shellT += dt; use('barrier');
         if (s > spell('barrier').dur + .2 || (s > .3 && !(u.shield > 0))) { u.shellT = null; play({ ...at(u) }, .4, (q, t) => barrier(q.x, q.y, size(u), 9, Math.max(.01, t / .4), u.id % 50), { color: 'barrier', follow: u }); return; }
