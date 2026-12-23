@@ -229,7 +229,9 @@ function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, color = EA
   }
 }
 /* chips of rock thrown out. dx, dy: mostly that way */
-function chips(x, y, n, { speed = 320, up = 420, size = 13, z = 30, dx = 0, dy = 0, r = 0, last = 1 } = {}) { // last: 1 is the usual time until they are gone
+fx('Boulder: how long rock chunks stay', [['bo.eStay', 'E explosion', .75, 0, 5, .05, ' s'], ['bo.rStay', 'R landing', .75, 0, 5, .05, ' s'], ['bo.wStay', 'W wall breaking', 1, 0, 5, .05, ' s']]);
+const stay = key => window.FX.get('bo.' + key + 'Stay');
+function chips(x, y, n, { speed = 320, up = 420, size = 13, z = 30, dx = 0, dy = 0, r = 0, last = 1 } = {}) { // last: the seconds until the last of them is gone
   for (let i = 0; i < n; i++) {
     const a = dx || dy ? Math.atan2(dy, dx) + (Math.random() - .5) * 1.8 : (i + Math.random()) / n * 6.2832, v = speed * (.35 + Math.random());
     chunks.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: up * (.4 + Math.random()), t: 0, life: (.5 + Math.random() * .5) * last, s: size * (.55 + Math.random() * .9), m: any(SMALL), face: Math.random() * 6, spin: (Math.random() - .5) * 16 });
@@ -533,7 +535,7 @@ function react(e, view, me) {
       if ((q = closest(() => true)) && !q.red) Object.assign(q, { red: 1, w: e.r || q.w }); // on his own page it is red already
       puff(e.x, e.y, 4, { speed: 120, r: 50, size: 2 });
       return shake(.25);
-    case 'rockblast': chips(e.x, e.y, 10, { speed: 250, up: 460, size: 20, last: .75 }); chips(e.x, e.y, 5, { speed: 170, up: 420, size: 34, last: .75 }); cover(e.x, e.y, e.r); slam(e.x, e.y, e.r * .9, 'blast'); return shake(.4);
+    case 'rockblast': chips(e.x, e.y, 10, { speed: 250, up: 460, size: 20, last: stay('e') }); chips(e.x, e.y, 5, { speed: 170, up: 420, size: 34, last: stay('e') }); cover(e.x, e.y, e.r); slam(e.x, e.y, e.r * .9, 'blast'); return shake(.4);
     case 'wallcrack':
       if (q = view.zones.find(z => z.k === 'bouldercurve' && near(z, e) < 2)) {
         q.worn = e.n; q.last = e.last;
@@ -545,7 +547,7 @@ function react(e, view, me) {
       const cx = e.x - Math.cos(e.a) * e.r, cy = e.y - Math.sin(e.a) * e.r, n = Math.max(1, Math.ceil(2 * e.r * e.h / 70));
       for (let i = 0; i <= n; i++) {
         const a = e.a + (i / n * 2 - 1) * e.h, x = cx + Math.cos(a) * e.r, y = cy + Math.sin(a) * e.r;
-        chips(x, y, i % 2 ? 1 : 2, { speed: 210, up: 420, size: 21, z: 50 });
+        chips(x, y, i % 2 ? 1 : 2, { speed: 210, up: 420, size: 21, z: 50, last: stay('w') });
       }
       rift(e); cover(e.x, e.y, e.half, e);
       return shake(.5);
@@ -565,7 +567,7 @@ function react(e, view, me) {
     case 'lob': puff(u.x, u.y, 14, { speed: 220, size: 3 }); chips(u.x, u.y, 10, { speed: 260 }); return shake(.15);
     case 'rockland': { // the big one: a crater, a ring of dust, and the rock breaks into pieces
       slam(e.x, e.y, e.r * 1.4, 'rock');
-      chips(e.x, e.y, 14, { speed: 420, up: 800, size: 46, z: 80, last: .75 }); chips(e.x, e.y, 26, { speed: 650, up: 650, size: 18, last: .75 });
+      chips(e.x, e.y, 14, { speed: 420, up: 800, size: 46, z: 80, last: stay('r') }); chips(e.x, e.y, 26, { speed: 650, up: 650, size: 18, last: stay('r') });
       puff(e.x, e.y, 26, { speed: 620, size: 4.4, r: e.r * .5, life: .8 }); puff(e.x, e.y, 10, { speed: 90, size: 5, r: 40, life: 1, z: 50 });
       return shake(.7);
     }

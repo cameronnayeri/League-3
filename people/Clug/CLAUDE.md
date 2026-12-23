@@ -19,6 +19,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's basic attack reach is 100 (was 150)
+- 2026-12-23: Boulder: sliders for how long the rock chunks stay after the E explosion, the R landing and when the W wall breaks. In Effects, Boulder: how long rock chunks stay
 - 2026-12-23: Boulder: his boulders leave only dust behind while they roll, no bits of rock, so pieces falling off always mean time is running out
 - 2026-12-23: Boulder: E cooldown is 9 to 7 s (was 9 to 5), and 2 s shorter each time his spiked boulder's explosion hits an enemy champion
 - 2026-12-23: Boulder: the drying out is gone. In the last second his wall and his boulders tremble and break apart instead: a few big pieces drop straight down, and at the end the rest falls to pieces at once, with no blink in between. Everyone sees it. Two bounces on the wall are only cracks, crooked rocks and the orange glow now, it no longer shakes, so shaking always means time is running out. Sliders in Effects, Boulder: breaking apart at the end
