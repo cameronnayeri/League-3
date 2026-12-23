@@ -535,6 +535,11 @@ function create(cv) {
   // frame() does it, once a picture and only for what is drawn. three.js would do all of it for every pass, also the
   // hundreds of spare copies that are hidden
   scene.matrixWorldAutoUpdate = false;
+  /* what one pass draws, as a flat list: only the meshes, never the spare copies or the bones. three.js would walk through
+     all of them, thousands of objects, for every pass. The meshes stay where they are in `scene` */
+  const lay = () => Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
+  const view = lay(); // the picture
+  const idView = lay(); // the numbered picture, for the ink line
   // every model made; materials kept by shape, since cloning copies userData as plain data
   const live = new Set();
   const MATS = new WeakMap();
@@ -863,8 +868,8 @@ function create(cv) {
     const mesh = new THREE.SkinnedMesh(g, matOf(atlas));
     const root = new THREE.Group();
 
-    bones.forEach((b, i) => (b.parent < 0 ? mesh : B[b.parent]).add(B[i]));
     root.add(mesh);
+    bones.forEach((b, i) => (b.parent < 0 ? root : B[b.parent]).add(B[i])); // beside the mesh, not in it, or three.js looks through all bones in every pass
     root.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(B));
     mesh.frustumCulled = false;
@@ -1598,6 +1603,17 @@ function create(cv) {
         }
       }
     });
+    /* everything in it, parents first, and the meshes that go into a pass (one inside another comes along by itself) */
+    inst.nodes = [];
+    obj.traverse(o => o !== obj && inst.nodes.push(o));
+    inst.tops = inst.meshes.filter(o => {
+      for (let p = o.parent; p; p = p.parent) if (p.isMesh) return false;
+      return true;
+    });
+    if (m.kind === 'mesh') {
+      inst.balls = inst.tops.map(() => new THREE.Sphere());
+      for (const o of inst.nodes) o.updateMatrix();
+    }
     if (m.kind === 'recipe') {
       const sk = inst.meshes[0].skeleton;
       inst.bones = sk.bones;
@@ -1639,6 +1655,48 @@ function create(cv) {
     m.pool.push(inst);
     return inst;
   }
+  /* where everything in one copy is now. The parts of a plain mesh never move in it, so a copy that did not move is done at once */
+  function settle(inst) {
+    const obj = inst.obj;
+    obj.updateMatrix();
+    if (inst.balls) {
+      if (inst.set && obj.matrixWorld.equals(obj.matrix)) return;
+      inst.set = true;
+      obj.matrixWorld.copy(obj.matrix);
+      for (const o of inst.nodes) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+      for (let i = 0; i < inst.balls.length; i++) {
+        const me = inst.tops[i];
+        const g = me.geometry;
+        if (me.frustumCulled && !g.boundingSphere) g.computeBoundingSphere();
+        if (g.boundingSphere) inst.balls[i].copy(g.boundingSphere).applyMatrix4(me.matrixWorld);
+      }
+      return;
+    }
+    obj.matrixWorld.copy(obj.matrix);
+    for (const o of inst.nodes) {
+      o.updateMatrix();
+      o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+      if (o.isSkinnedMesh) o.bindMatrixInverse.copy(o.matrixWorld).invert();
+    }
+  }
+  /* does a mesh reach into one of these boxes on the screen? They are a bit larger here, for the width of the line */
+  const inBoxes = (ball, list, px, py) => {
+    BV.copy(ball.center).applyMatrix4(camera.matrixWorldInverse);
+    const r = ball.radius;
+    const d = -BV.z;
+    if (d + r < camera.near) return false;
+    const a = d - r;
+    if (a < camera.near) return true;
+    const t = Math.tan((camera.fov * RAD) / 2);
+    const z = d + r;
+    const w = t * camera.aspect;
+    const x0 = (BV.x - r) / ((BV.x < r ? a : z) * w) - px;
+    const x1 = (BV.x + r) / ((BV.x > -r ? a : z) * w) + px;
+    const y0 = (BV.y - r) / ((BV.y < r ? a : z) * t) - py;
+    const y1 = (BV.y + r) / ((BV.y > -r ? a : z) * t) + py;
+    for (const b of list) if (b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0) return true;
+    return false;
+  };
   /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs
      after the clip, so it works with every clip */
   const A3 = new THREE.Vector3();
@@ -1943,6 +2001,8 @@ function create(cv) {
         c.renderOrder = 5.4;
         c.onBeforeRender = () => {};
         me.parent.add(c);
+        inst.nodes.push(c);
+        inst.tops.push(c);
       }
       if (me.under) me.under.visible = on;
     }
@@ -1952,12 +2012,14 @@ function create(cv) {
   const LAX = new THREE.Vector3();
   let last = null,
     clock = 0;
-  const BLACK = new THREE.Color(0, 0, 0);
+  idView.background = new THREE.Color(0, 0, 0);
+  const FR = new THREE.Frustum();
+  const PV = new THREE.Matrix4();
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
   /* dry: nothing is drawn, the shaders this picture would use are asked for instead. How many are still on their way: unready() */
   let dry = false;
-  const seen = { traverse: f => scene.traverseVisible(f), traverseVisible() {} };
-  const render = (s, c) => (dry ? renderer.compile(s === scene ? seen : s, c, s) : renderer.render(s, c));
+  const seen = { traverse: f => view.traverseVisible(f), traverseVisible() {} };
+  const render = (s, c) => (dry ? renderer.compile(s === view ? seen : s, c, s) : renderer.render(s, c));
   const unready = () => renderer.info.programs.reduce((n, p) => n + !p.isReady(), 0);
   /* asks for the shaders of one model, and tells when they are there */
   const ask = m => renderer.compileAsync({ traverse: f => m.template.traverse(f), traverseVisible() {} }, camera, scene);
@@ -2070,11 +2132,10 @@ function create(cv) {
       MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35);
     }
 
-    scene.background = skyOf(o.sky || '#1b2433', md && md.zenith);
+    view.background = skyOf(o.sky || '#1b2433', md && md.zenith);
     boxes = [];
     let hiBoxes = [];
     const inkPad = 8 * renderer.getPixelRatio();
-    const used = new Map();
     let inked = 0;
     solid.on = false;
     solid.pic++;
@@ -2082,8 +2143,11 @@ function create(cv) {
     o.items.forEach(it => {
       const m = it.model;
       if (!m) return;
-      const n = used.get(m) || 0;
-      used.set(m, n + 1);
+      if (m.pic !== solid.pic) {
+        m.pic = solid.pic;
+        m.used = 0;
+      }
+      const n = m.used++;
       const inst = m.pool[n] || instance(m);
       const obj = inst.obj;
       const s = it.scale || 1;
@@ -2191,16 +2255,21 @@ function create(cv) {
       }
     });
 
+    const shown = view.children;
+    shown.length = 0;
+    FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const m of live) {
-      const n = used.get(m) || 0;
-      for (let i = 0; i < m.pool.length; i++) {
-        const obj = m.pool[i].obj;
-        if (i < n) {
-          obj.updateMatrixWorld();
-        } else {
-          obj.visible = false;
+      const n = m.pic === solid.pic ? m.used : 0;
+      for (let i = 0; i < n; i++) {
+        const inst = m.pool[i];
+        settle(inst);
+        for (let k = 0; k < inst.tops.length; k++) {
+          const me = inst.tops[k];
+          if (!inst.balls || !me.frustumCulled || FR.intersectsSphere(inst.balls[k])) shown.push(me);
         }
       }
+      for (let i = n; i < (m.was || 0); i++) m.pool[i].obj.visible = false;
+      m.was = n;
     }
 
     const bw = renderer.domElement.width;
@@ -2208,7 +2277,7 @@ function create(cv) {
     RU.rScreen.value.set(bw, bh);
     renderer.setRenderTarget(null);
     PF.in('Drawing the picture');
-    render(scene, camera);
+    render(view, camera);
     PF.out();
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
@@ -2217,38 +2286,41 @@ function create(cv) {
       if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh);
       const pr = renderer.getPixelRatio();
 
+      if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]];
+      hiBoxes = hiBoxes.slice(0, INKN);
+      const all = [...boxes, ...hiBoxes];
+      const px = (32 * pr) / bw; // 16 pixels
+      const py = (32 * pr) / bh;
       const saved = [];
-      const hid = [];
+      const drawn = idView.children;
+      drawn.length = 0;
       const his = [];
       let style = null;
       for (const m of live) {
-        for (const inst of m.pool) {
-          if (inst.obj.visible) {
-            if (m.soft) {
-              inst.obj.visible = false;
-              hid.push(inst.obj);
-              continue;
-            }
-            if (inst.ink && !style) style = inst.inkStyle;
-            if (inst.hi) his.push(inst);
-            const h = inst.hi ? his.length : 0;
-            for (const me of inst.meshes) {
-              saved.push([me, me.material]);
-              me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
-            }
+        if (m.soft || m.pic !== solid.pic) continue;
+        for (let i = 0; i < m.used; i++) {
+          const inst = m.pool[i];
+          if (inst.ink && !style) style = inst.inkStyle;
+          if (inst.hi) his.push(inst);
+          const h = inst.hi ? his.length : 0;
+          /* the line only looks into the boxes, so what does not reach into one is left out: most of the city */
+          for (let k = 0; k < inst.tops.length; k++) {
+            if (!inst.balls || !inst.tops[k].frustumCulled || inBoxes(inst.balls[k], all, px, py)) drawn.push(inst.tops[k]);
+          }
+          for (const me of inst.meshes) {
+            saved.push(me, me.material);
+            me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
           }
         }
       }
 
       style = o.inkStyle || style || { width: 2, color: '#1c1424' };
-      if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]];
-      hiBoxes = hiBoxes.slice(0, INKN);
 
       let x0 = 1,
         y0 = 1,
         x1 = -1,
         y1 = -1;
-      for (const b of [...boxes, ...hiBoxes]) {
+      for (const b of all) {
         x0 = Math.min(x0, b[0]);
         y0 = Math.min(y0, b[1]);
         x1 = Math.max(x1, b[2]);
@@ -2269,17 +2341,12 @@ function create(cv) {
         solid.box = [a, b, c, d];
       }
 
-      const bg = scene.background;
-      scene.background = BLACK;
       renderer.setRenderTarget(ids);
-      renderer.clear();
       renderer.info.render.frame--;
       /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */
-      render(scene, camera);
+      render(idView, camera);
       renderer.setRenderTarget(null);
-      scene.background = bg;
-      for (const [me, mt] of saved) me.material = mt;
-      for (const q of hid) q.visible = true;
+      for (let i = 0; i < saved.length; i += 2) saved[i].material = saved[i + 1];
 
       const U = inkMat.uniforms;
       const at = bs => {
