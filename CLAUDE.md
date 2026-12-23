@@ -183,6 +183,17 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Version number above the map:** only for a branch with a file `public/patch/<branch>.json`. `node tools/push.js "a few words, a few more"` raises it.
 - The details are in `people/Cameron/CLAUDE.md`.
 
+## New from Cameron, December 23
+
+- **Roamer** is the eighth champion: `public/fx/roamer.js` and the files it draws with (`cats`, `quake`, `ticket`, `chains`, `hex`). He has no passive yet.
+- **Whole game looks:** `public/looks.js`, everything is explained at its top. Off, it costs nothing. While one is on, `gfx.js` draws solid things first and effects after.
+- **Chat:** `public/chat.js` in the page, `talk` in `server.js`, over its own line `/chat`. What people write goes on the page only as `textContent`.
+- **Brush and vent smoke:** `public/fx/vents.js` draws all of it. A cloud opens only for somebody this page draws, so it never gives away a hidden enemy. Keep it that way.
+- **Stunned:** `public/fx/dizzy.js` draws the chicks and rings over everyone with `u.stun`.
+- **Kits:** `far(u)` names somebody only `stretch` lets them reach, `loosed(u, t, s)` changes a ranged basic attack as it leaves. An event with `sly: 1` and a `t` is not sent to its own player when they cannot see `t`.
+- **Standing still after an ability:** each ability has its own number, Stands still after, in Numbers.
+- **After a merge** look for leftover conflict marks in `page.html` and `world.js` too. `npm test` does not find them.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
@@ -192,7 +203,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Seven champions: Clobber, Eon, Goro (key `nue`), Ike, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eight champions: Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
