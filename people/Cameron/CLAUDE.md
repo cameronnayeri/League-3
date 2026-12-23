@@ -180,6 +180,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
+- 2026-12-23: Goro's E takes longer to land the further away he aims it: 0.12 s right next to him as before, 0.3 s at full range, evenly in between (E takes longer at full range by, in Numbers). The tail, the circle and the hit all go by the same time. The circle that hurts is 122 units now (was 130), right on the edge of the crater, which kept its size. Measured from the crater's shape
 - 2026-12-23: Summoner spells are at the very bottom of Practice in the testing tools now, under Time
 - 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
 - 2026-12-23: While you stand in a vent or brush, everything else sounds muffled (the high end is taken off, `Snd.muffle()` in `sound.js`). The vent sounds and shop and menu clicks stay clear. Slider: Smog in Effects
