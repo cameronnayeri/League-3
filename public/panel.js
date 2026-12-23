@@ -584,7 +584,7 @@ function effects() { const X = window.FX; if (!X) return [el('p', 'mut', 'Effect
       if (on) for (const t of l) body.append(t.unit === 'color' ? color(t) : Array.isArray(t.unit) ? choice(t) : dial(t.name, t.min, t.max, t.step, t.unit, () => X.get(t.id), v => X.set(t.id, v), () => t.def)); }
     if (!body.children.length) body.append(el('p', 'mut', 'No effect by that name.')); rows.forEach(f => f()); }
   find.oninput = () => { S.fxFind = find.value.trim(); list(); }; setTimeout(list, 0); const out = el('div', 'foot');
-  out.append(grid(btn('Copy', b => copy({ effects: X.changed() }, b, 'Copy')), btn('Reset all', b => sure(b, 'Reset all', () => { X.all({}); list(); }), 'stop')), pasteBox('Paste copied effects here', d => { X.all(d.effects || d); list(); }));
+  out.append(grid(btn('Copy effects', b => copy({ effects: X.changed() }, b, 'Copy effects')), btn('Reset all', b => sure(b, 'Reset all', () => { X.all({}); list(); }), 'stop')), pasteBox('Paste copied effects here', d => { X.all(d.effects || d); list(); }));
   return [el('p', 'mut', 'How things look, only on this computer. Changes show right away and are kept in this browser. Copy sends them to Claude to make them the starting values.'), find, body, out]; }
 
 /* ---------- the map ---------- */
@@ -731,7 +731,9 @@ function drawn(gen, set, starts) {
     const out = el('div', 'foot');
     out.append(
       grid(
-        btn('Copy', b => copy({ feel: { ...J }, picks: { ...Juice.P }, qlook: Vfx.changed() }, b, 'Copy')),
+        btn('Copy hit feel', b =>
+          copy({ feel: { ...J }, picks: { ...Juice.P }, qlook: Vfx.changed() }, b, 'Copy hit feel')
+        ),
         btn('Reset all', () => {
           Juice.reset();
           Vfx.reset();

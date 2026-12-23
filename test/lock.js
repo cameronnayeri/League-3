@@ -162,5 +162,23 @@ units.push(sv.target);
 run(.2);
 ok(!st().lock, 'never on his own team');
 
+{
+  /* somebody else with a longer reach for one target: the reticle on them, and the arc where that reach ends */
+  fresh();
+  const her = { key: 'snorkel', team: 0, x: 0, y: 0, r: 58, range: 525, dead: false, order: null };
+  const go = (s, far) => {
+    for (let i = 0; i < Math.round(s / dt); i++) SL.update(dt, her, [her, A, B], null, pos, false, far);
+  };
+  A.x = 1200;
+  go(.5, { t: A, ext: 690 });
+  const a = st().arc;
+  ok(a && st().lock.u === A && st().lock.s === 'far' && SL.hides(her, A) && !SL.hides(her, B) && Math.abs(a.r0 + a.e - (525 + 58 + 690)) < 2 && a.k === 1 && a.b > .95, 'Snorkel gets the ring on the one she netted, and the arc at the end of her long reach');
+  A.x = 1500;
+  go(.5, { t: A, ext: 690 });
+  ok(st().arc.b < .6 && st().lock.s === 'out', 'fainter, and the ring opens, when they are out of it');
+  go(.3, null);
+  ok(!st().arc && !st().lock && !st().ghost, 'gone when the big attack is used or runs out');
+}
 console.log(bad ? `${bad} failed` : 'all good');
+
 process.exit(bad ? 1 : 0);
