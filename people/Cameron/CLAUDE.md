@@ -212,6 +212,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
 - 2026-12-23: Styles 2 and 5 can have 256 color sets in place of 32, so every champion and the coming effect library fit. Looks the same
 - 2026-12-23: All eight summoner spells have drawings in styles 2 and 5: Blink a long blade and a star, Rush wind behind you, Ignite a brand of fire, Exhaust heavy bands of dust, Heal a sprout, Barrier a shell of plates that breaks, Cleanse a chain that snaps, Teleport a column that grows while its ring closes. They are in `public/fx/spells-cel.js` and `spells-laser.js`. The current look did not change. `around()`, `shell()` and `link()` in `paints.js` are new tools for drawings round somebody
 - 2026-12-23: Clobber has all his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. His shapes are blunt like a boxing glove. Damage, hit areas and timing are the same, and Current still looks as before

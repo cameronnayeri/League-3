@@ -11,13 +11,42 @@ Look at these first, every time. The shape language is what matters most.
 - What Cameron liked, as pictures: `/mnt/project-files/particle-style/base/`
 - The same, moving: `/?effects=styles`. The code is `sweep` in `cel` and in `laser`, in `public/fx/styles.js`.
 
-## The bar: the sweeping slash
+## First: every ability has its own shape
 
-Cameron: "the most successful test particle is definitely the sweeping slash. its got great energy and shape language especially." Read its code before you draw anything. Why it works:
+Cameron, December 23: "look to see if you are drawing unique arcane/reference i sent-like shapes or if you are just like re-using that curve shape. the reason why the slash earlier was so successful was because it was a unique shape."
 
-1. **One big shape says it all.** One crescent, fat near its head, thin at its tail. In black on white you would still know what it is and which way it goes.
-2. **It covers what it hits.** The outer edge is the reach of the hit. A thin line on the street follows the same curve.
-3. **Layers of flat color**: a dark ghost of the same shape a little behind, the deep color, a paler leaf inside it, a pale core where it is hottest, a smaller second blade inside, pieces torn off its edge.
+That is the most important rule here. The slash was good because its shape belonged to it alone. A crescent under every other ability is not that style, it is a stamp.
+
+1. **Say what it is in one noun, then draw that noun.** A burst cigarette, a jaw, a net, a torn ticket, a nail driven into the street. If your noun is "energy", "impact" or "swoosh", think again: who does it, with what?
+2. **Draw its leading shape yourself, point by point**, with `shape()`, in `public/fx/paints.js` under "free drawing". Two or three poses of it (pulled back, full, dying) and `morph()` between them.
+3. **The shared pieces are never the leading shape.** `flat`, `shard`, `kite`, `arc`, `slivers`, `domes`, `dart`, `shards`, `hot`, `cuffs`, a plain `flame.put()` and everything in `like` may only help: small pieces, trails, dust, marks on the street.
+4. **A crescent is only for a real blade that swings.** Not for wind, dust, shields, water, punches or rings.
+5. **The same in style 5.** The pointed diamond with a white middle is a splinter. It may fly off something, it is not the something.
+6. **Not a rim round everything.** One color all along the edge of every piece reads as an outline, also when it is not black. Let the deep color show on one side only, put the light where the light comes from, leave some pieces in a single color.
+
+**What the reference pictures teach, besides the slash** (look at them, do not remember them)
+- *explosions*: lopsided masses, one big calm bulge beside a small torn one, on a thin neck. The light sits only in the gaps between the lumps, as thin forked webs, never on the rim. Long crooked legs run out along the ground.
+- *lightning*: one line that changes its mind. It is fat only at the knees, a thread in between, doubles back, and a second, much thinner line wanders beside it. It lands in a small splash with a flat foot.
+- *beam*: the front is a creature: a beak, an eye hole, swept back fins at uneven angles. Behind it one straight core with a loose see-through ribbon wound round it.
+- *flames-with-holes*: two or three leaning towers that share one foot. The holes are so big that only bridges are left. No tower is as tall as its neighbor.
+- *slam*: torn planks with a step in one side, next to round calm dust. Sharp against round, big against small.
+- *slashes*: fat blunt head, bites out of the inside, pale only at the head.
+
+- *moving/water-splash* (`references/moving/`, sent by Cameron, step through its frames): **three drawn things, each in ONE flat color**: a tall pale spear with small steps in its sides, a dark cup of thick petals round its foot, thin broken rings on the water. No rim, no white core, almost no glow: they read because they lie against each other. **Its timing**, 25 pictures a second: a dot, then full height in 3 pictures, then it stands for 8 with only a slight swell, small upright holes open inside it for 6 while the cup sinks, the holes eat it down to one crooked strand in 4, and a few drops are left. It dies from the inside, it does not fade or shrink.
+
+**Cameron meant this mostly for style 2, and style 5 a bit.**
+
+**Check it with the sheet of silhouettes**, before you work on colors and again at the end:
+- `node tools/look.js clobber shapes` draws every effect of one champion as a black shape on white. `node tools/look.js all shapes` does it for everyone.
+- Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
+
+## The sweeping slash, and what made it work
+
+Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, not to take its shape.
+
+1. **One big shape says it all**, fat near its head, thin at its tail. In black on white you still know what it is and which way it goes.
+2. **It covers what it hits.** The outer edge is the reach of the hit.
+3. **Layers of flat color**: a dark ghost a little behind, the deep color, a paler leaf inside it, a pale core where it is hottest, pieces torn off its edge.
 4. **Fast, then almost still, then gone.** It crosses in 0.13 s, hangs, and is eaten from its tail.
 5. **Everything flies the way the blade went.** No piece just pops out in a circle.
 
@@ -82,7 +111,8 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
   }; };
 ```
 
-- `like` holds the effects of the style test. Good to start from, but a champion made only of those looks like everybody else. Shape them to the ability.
+- Free drawing, for the leading shape: `const jaw = D.shape([[0, 0], [40, 30, 1], [90, 10]])`, then `D.K.flame.fill(C, b, jaw, q.seed, age)` in style 2 or `D.glowing(C, b, jaw, [[teeth, 'CORE']])` in style 5. A 1 behind a point makes the line run softly through it.
+- `like` holds the effects of the style test. Helpers at most, never the leading shape.
 - `play(cast, seconds, draw, { color, under, wait, follow })` for things with an end. In `body`, `on`, `shot` and `zone` you draw right away, once a picture: call `use('your color')` first.
 - `D.K` is what you draw on: `flame.put(form, ...)` for flames with holes (0 burst, 1 out of the ground, 2 tail, 3 slash, 4 ring, 5 pool), `flame.bend()` for a slash along a path, `top`, `air` and `low` for flat shapes (`strip`, `round`, `beam`), `hot` for style 5. Easier: `flat()`, `shard()`, `strand()`, `slivers()`, `domes()` in style 2, `hot()`, `dart()`, `shards()`, `broken()`, `pierced()` in style 5.
 - Random numbers come from `dice(q.seed)`, so a drawing does not flicker. Time comes from `t` or `D.env.NOW`, never from the computer's clock.
@@ -99,7 +129,7 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
 - In the Workshop, `/?effects=library` plays any effect in any look and any direction, slowly if you like.
 - `npm test restyle` checks that every name you hook onto exists.
 
-An effect is done when: you know what it is and whose from one still picture, it reaches exactly as far as the ability, all eight directions are good, it has a pull back, a hold and an end, it has no black outlines, and it can stand next to the sweeping slash.
+An effect is done when: its silhouette is like no other on the sheet, you know what it is and whose from one still picture, it reaches exactly as far as the ability, all eight directions are good, it has a pull back, a hold and an end, it has no black outlines, and it is as much its own thing as the sweeping slash.
 
 ## Several people at once
 

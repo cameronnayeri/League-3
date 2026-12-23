@@ -87,4 +87,4 @@ function restyleStep(dt, items) {
   P.finish(items); stamp++; }
 const wipe = () => { runs = []; shots.clear(); zones.clear(); units.clear(); for (const id in made) if (made[id] && made[id].clear) made[id].clear(); }; env.wipe.push(wipe);
 
-return { restyled, off, restyling, restyleStep, styleSwitch: { MODES, NAMES, mode, broken, get i() { return window.FX.get('style.look'); }, set i(v) { window.FX.set('style.look', v); }, set(i) { window.FX.set('style.look', i); }, has: (key, m) => !!part(key, m), wipe } }; };
+return { restyled, off, restyling, restyleStep, styleSwitch: { solid: P.solid, MODES, NAMES, mode, broken, get i() { return window.FX.get('style.look'); }, set i(v) { window.FX.set('style.look', v); }, set(i) { window.FX.set('style.look', i); }, has: (key, m) => !!part(key, m), wipe } }; };

@@ -35,26 +35,45 @@ const spot = (C, b, x, y) => { const p = [C[0] + b.u[0] * x + b.v[0] * y, C[1] +
 /* like CARD, but what would be under the street comes toward the camera instead, so it is never cut off */
 const STAND = { ...CARD, dry: true };
 
+/* ---------- free drawing: any shape you like, point by point, for what is unique about an ability ----------
+   shape([[x, y], [x, y, 1], ...], [hole, ...])   goes round it once. A point is a sharp corner, with a 1 behind it the line runs softly through it. x to the right, y up, any size. Holes are drawn the same way and must lie inside
+   morph(A, B, k)      the points of a shape on its way from pose A to pose B. Both need the same number of points: draw a pull back, a full and a dying pose, and go from one to the next
+   Make a shape that never changes once, outside of the drawing. A morph is made again in every picture, that is fine
+   K.top.fill(layer, C, b, S, color, alpha, where)    flat       K.flame.fill(C, b, S, seed, age, { heat, hot, ghost, where })    in three tones, eaten by round holes       glowing(C, b, S, where)    style 5
+   where: { x, y, a, s, sx, sy, bend }   moved, turned, bigger, stretched, and bend: p => [x, y] for anything else */
+const smooth = P => { const n = P.length, L = []; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; L.push([a[0], a[1]]); if (!a[2] && !b[2]) continue; const z = P[(i + n - 1) % n], c = P[(i + 2) % n], d = Math.hypot(b[0] - a[0], b[1] - a[1]), to = (p, q, o) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, m = d / l; return [(q[0] - p[0]) * m, (q[1] - p[1]) * m]; };
+  const T0 = a[2] ? to(z, b) : [b[0] - a[0], b[1] - a[1]], T1 = b[2] ? to(a, c) : [b[0] - a[0], b[1] - a[1]], m = 7; for (let j = 1; j < m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2; L.push([0, 1].map(k => h0 * a[k] + h1 * T0[k] + h2 * b[k] + h3 * T1[k])); } } return L; };
+function shape(points, holes = []) { const R0 = [points, ...holes].map(smooth), V = R0.map(l => l.map(p => new THREE.Vector2(p[0], p[1]))), pts = R0.flat(); return { pts, rings: R0.map(l => l.length), tris: THREE.ShapeUtils.triangulateShape(V[0], V.slice(1)).flat(), size: Math.max(1, ...pts.map(p => Math.hypot(p[0], p[1]))) }; }
+const morph = (A, B, k) => A.map((p, i) => [mix(p[0], B[i][0], k), mix(p[1], B[i][1], k), p[2]]);
+const placed = (S, w) => { if (!w) return S.pts; const { x = 0, y = 0, a = 0, s = 1, sx = 1, sy = 1, bend } = w, c = Math.cos(a), n = Math.sin(a); return S.pts.map(p => { const q = bend ? bend(p) : p, X = q[0] * s * sx, Y = q[1] * s * sy; return [x + X * c - Y * n, y + X * n + Y * c]; }); };
+
 /* ---------- one mesh for everything flat. Layers are painted in order, so shapes that cross melt into one, with one outline round all of them ---------- */
 const SIZE = 12, STRIP = 0, GLOW = 1, DISC = 2, BEAM = 3;
 const SHADER = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   vertexShader: 'attribute vec3 edge; attribute vec4 tint; attribute vec2 info; varying vec3 vE; varying vec4 vC; varying vec2 vI; void main() { vE = edge; vC = tint; vI = info; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `varying vec3 vE; varying vec4 vC; varying vec2 vI;
-void main() { float px = max(1e-4, fwidth(vE.x)), r = length(vE.xy), pr = max(1e-4, fwidth(r)), a = vC.a;
+  fragmentShader: `uniform float uSolid; varying vec3 vE; varying vec4 vC; varying vec2 vI;
+void main() { if (uSolid > 0.5 && (vC.a < 0.15 || (vI.x > 0.5 && vI.x < 1.5) || vI.x > 2.5)) discard; float px = max(1e-4, fwidth(vE.x)), r = length(vE.xy), pr = max(1e-4, fwidth(r)), a = vC.a;
   if (vI.x < 0.5) { a *= clamp(min(vE.y - vE.x, vE.x + vE.z) / px + 0.5, 0.0, 1.0) * clamp((vE.y + vE.z) / px, 0.0, 1.0); gl_FragColor = vec4(vC.rgb * a, a); }
   else if (vI.x < 1.5) { a *= pow(max(0.0, 1.0 - r), 2.0); gl_FragColor = vec4(vC.rgb * a, a * vI.y); }   // info.y: how much it covers, 0 is only light
   else if (vI.x < 2.5) { a *= clamp((1.0 - r) / pr + 0.5, 0.0, 1.0); gl_FragColor = vec4(vC.rgb * a, a); }
-  else { float d = max(0.0, 1.0 - abs(vE.x)); a *= d * d; gl_FragColor = vec4(vC.rgb * a, a * vI.y); } }` };
+  else { float d = max(0.0, 1.0 - abs(vE.x)); a *= d * d; gl_FragColor = vec4(vC.rgb * a, a * vI.y); }
+  if (uSolid > 0.5) gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0) * step(0.5, a); }` };
+/* 1: everything is drawn in one color with nothing behind it, for the sheets of silhouettes (tools/look.js <champion> shapes) */
+const uSolid = { value: 0 };
 function batch(linear) {
   const lists = Array.from({ length: 8 }, () => []); let room = 0, buf = null; const geo = new THREE.BufferGeometry(), hues = new Map(); geo.setDrawRange(0, 0);
   const hue = c => { let v = hues.get(c); if (!v) hues.set(c, v = hex(c).map(q => linear ? q ** 2.2 : q)); return v; };
-  const mat = new THREE.ShaderMaterial({ name: 'Styles: shapes', ...SHADER, depthTest: !linear });
+  const mat = new THREE.ShaderMaterial({ name: 'Styles: shapes', ...SHADER, depthTest: !linear, uniforms: { uSolid } });
   const put = (L, p, a, b, c, h, al, kind, more) => lists[L].push(p[0], p[1], p[2], a, b, c, h[0], h[1], h[2], al, kind, more);
   const self = { geo, mat, more: 1,
     /* pts: [x, y, left, right] along its middle line, in the drawing b lying at C */
     strip(L, C, b, pts, color, alpha = 1, grow = 0, bright = 1) { const h = hue(color).map(q => q * bright), n = pts.length, row = []; if (n < 2 || alpha <= .004) return;
       for (let i = 0; i < n; i++) { const p = pts[i], q0 = pts[Math.max(0, i - 1)], q1 = pts[Math.min(n - 1, i + 1)]; let nx = -(q1[1] - q0[1]), ny = q1[0] - q0[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const g = w => grow ? w + grow * Math.min(1, .3 + w / 7) : w, le = g(p[2]), ri = g(p[3] ?? p[2]); row.push([spot(C, b, p[0] + nx * le, p[1] + ny * le), spot(C, b, p[0] - nx * ri, p[1] - ny * ri), le, ri]); }
       for (let i = 0; i + 1 < n; i++) { const A = row[i], B = row[i + 1], c = (q, s) => put(L, q[s ? 1 : 0], s ? -q[3] : q[2], q[2], q[3], h, alpha, STRIP, 0); c(A, 0); c(A, 1); c(B, 0); c(A, 1); c(B, 1); c(B, 0); } },
+    /* any shape made with shape(), in one flat color. where: { x, y, a, s, sx, sy, bend }, see placed() */
+    fill(L, C, b, S, color, alpha = 1, where = null, bright = 1) { if (alpha <= .004) return; const h = hue(color).map(q => q * bright), P = placed(S, where).map(p => spot(C, b, p[0], p[1])); for (const i of S.tris) put(L, P[i], -9, 9, 9, h, alpha, STRIP, 0);
+      /* a hair in the same color along its edge, only to make it smooth */
+      if (alpha > .9) { const Q = placed(S, where); let from = 0; for (const n of S.rings) { self.strip(L, C, b, [...Q.slice(from, from + n), Q[from], Q[from + 1]].map(p => [p[0], p[1], .7, .7]), color, alpha, 0, bright); from += n; } } },
     /* a soft line of light */
     beam(L, C, b, x0, x1, w, color, alpha, cover = 0) { const h = hue(color), P = [[x0, w, 1], [x0, -w, -1], [x1, w, 1], [x0, -w, -1], [x1, -w, -1], [x1, w, 1]]; for (const [x, y, e] of P) put(L, spot(C, b, x, y), e, 0, 0, h, x === x0 ? 0 : alpha, BEAM, cover); },
     round(L, C, b, r, color, alpha = 1, kind = DISC, cover = 0, flat = 1) { if (r <= .3 || alpha <= .004) return; const h = hue(color); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) put(L, spot(C, b, x * r, y * r * flat), x, y, 0, h, alpha, kind, cover); },
@@ -66,7 +85,7 @@ function batch(linear) {
    form: 0 a burst from the middle, 1 the same out of the ground, 2 a tail (its head at the right side), 3 a slash (its head at the right side, the rest behind it), 4 a ring ---------- */
 const PAINT = { ...SHADER, name: 'Styles: flames',
   vertexShader: 'attribute vec4 at; attribute vec4 how; varying vec4 vA; varying vec4 vH; void main() { vA = at; vH = how; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D uPal; varying vec4 vA; varying vec4 vH;
+  fragmentShader: `uniform float uSolid; uniform sampler2D uPal; varying vec4 vA; varying vec4 vH;
 float seed;   // the same number in every pixel, or the shapes fray
 float h1(float n) { return fract(sin(mod(floor(n * 10.0 + 0.5) * 0.1, 61.0) * 12.9898 + seed * 7.31) * 437.585); }
 float tongue(float x, float n, float sharp) { float i = floor(x), f = abs(fract(x) - 0.5) * 2.0; return (0.35 + 0.65 * h1(mod(i, n))) * pow(1.0 - f, sharp); }
@@ -78,24 +97,27 @@ void main() { seed = floor(vA.z * 32.0 + 0.5) / 32.0; vec2 p = vA.xy; float age 
     q = vec2(x + 0.5, rho * 3.6 - age * 1.6); big = mix(-0.1, 0.98, pow(age, 0.55)); hot = 1.25 - rho * 0.9 - age * 1.5; }
   else if (form < 2.5) { float x = (1.0 - p.x) * 0.5, y = p.y - 0.3 * x * sin(x * 7.0 - age * 6.28318 + seed), w = 0.62 * smoothstep(-0.03, 0.14, x) * pow(max(0.0, 1.0 - x), 0.55); edge = min(w - abs(y), (0.36 + 0.64 * tongue(y * 2.6 + 9.0, 40.0, 0.9) - x) * 0.5); q = vec2(x * 3.4 - age * 5.0, y * 2.1 + 4.0); n = 5.0; big = mix(-0.35, 0.9, smoothstep(0.0, 0.75, x)); hot = 1.2 - x * 2.4; }
   else if (form < 3.5) { float a = mod(atan(p.y, p.x) + 0.35, 6.28318), f = 1.0 - a / max(0.05, (form - 3.0) * 10.0), w = 0.44 * pow(max(0.0, f), 0.6) * (1.0 - 0.45 * age); a -= 0.12 * sin(rho * 21.0); edge = min(min(0.96 - rho, rho - 0.96 + w * (0.72 + 0.4 * tongue(a * 2.2 + rho * 2.0, 40.0, 1.0))), a * rho); q = vec2(a * 2.3, (0.96 - rho) * 4.5 + 3.0); big = mix(0.8, -0.35, smoothstep(0.0, 0.5, f)) + age * 1.15; hot = f * 1.35 - 0.35 - 1.4 * (0.96 - rho) - age * 0.7; }
+  else if (form > 5.5) { edge = 9.0; q = p * 2.7 + 20.0 + vec2(0.0, -age * 0.9); big = mix(-0.35, 1.0, clamp(age * 1.25 + (rho - 0.7) * 0.55 * smoothstep(0.0, 0.25, age), 0.0, 1.0)); hot = 1.2 - rho * 0.95 - age * 1.1; }   // any drawn shape, see fill()
   else if (form > 4.5) { edge = 0.985 - rho; vec2 m = p + 0.05 * vec2(sin(p.y * 9.0 + age * 1.7), cos(p.x * 8.0 - age * 1.3)); q = m * 2.1 + 20.0 + vec2(age * 0.22, -age * 0.16); n = 40.0; big = 0.5; hot = 0.0; }
   else { float a = atan(p.y, p.x) / 6.28318 + 0.5; n = 11.0; float side = 0.5 + 0.5 * cos(a * 6.28318 + seed), w = (0.13 + 0.3 * side) * (1.0 - 0.75 * age); edge = min(0.97 - rho, rho - 0.97 + w * (0.4 + 0.8 * tongue(a * 11.0 + (0.97 - rho) * 3.0, 11.0, 1.2))); q = vec2(a * 11.0, (0.97 - rho) * 4.0 + 3.0); big = mix(-0.3, 0.95, pow(age, 0.6)); hot = 0.35 + 0.5 * side - age * 1.2 - (0.97 - rho); }
-  float d = holes(q, n, big), pool = step(4.5, form), a = smoothstep(0.0, px * 1.5, edge) * max(pool, smoothstep(0.0, px * 6.0, d)) * vH.y; if (a < 0.004) discard;
+  float d = holes(q, n, big), pool = step(4.5, form) * step(form, 5.5), a = smoothstep(0.0, px * 1.5, edge) * max(pool, smoothstep(0.0, px * 6.0, d)) * vH.y; if (a < 0.004) discard;
   /* the paler tones: slim leaves along the way it moves, more of them the hotter it is */
   float leaf = form > 2.5 && form < 3.5 ? 0.34 * sin(q.y * 5.5 + 0.9 * sin(q.x * 1.3 + seed)) : sin(q.x * 6.28318 + 1.6 * sin(q.y * 2.6 + seed)) * 0.24 + 0.2 * sin(q.y * 2.1 + q.x + seed), heat = hot * vH.w + leaf + 0.22 * min(d, 0.5), k = px * 5.0;
   int which = int(floor(vH.z * 0.5 + 0.1)); vec3 cDeep = texelFetch(uPal, ivec2(0, which), 0).rgb, cLit = texelFetch(uPal, ivec2(1, which), 0).rgb, cCore = texelFetch(uPal, ivec2(2, which), 0).rgb, cGhost = texelFetch(uPal, ivec2(3, which), 0).rgb;
   /* a pool: calm and dark, so people stand out on it, with pale skins round slow holes and a bright rim */
-  if (pool > 0.5) { float skin = smoothstep(0.075, 0.045, abs(d - 0.03)) * step(0.1, edge), rim = smoothstep(0.075, 0.06, edge); vec3 c = mix(mix(cGhost, cDeep, 0.3 + 0.22 * step(d, 0.03)), cLit, max(rim, 0.42 * skin)); a *= mix(0.66, 1.0, rim); gl_FragColor = vec4(c * a, a); return; }
+  if (pool > 0.5) { float skin = smoothstep(0.075, 0.045, abs(d - 0.03)) * step(0.1, edge), rim = smoothstep(0.075, 0.06, edge); vec3 c = mix(mix(cGhost, cDeep, 0.3 + 0.22 * step(d, 0.03)), cLit, max(rim, 0.42 * skin)); a *= mix(0.66, 1.0, rim); gl_FragColor = uSolid > 0.5 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(c * a, a); return; }
   vec3 c = mix(mix(cDeep, cLit, smoothstep(0.42, 0.42 + k, heat)), cCore, smoothstep(0.78, 0.78 + k, heat)); if (mod(vH.z + 0.1, 2.0) > 0.6) c = cGhost;
-  gl_FragColor = vec4(c * a, a); }`, uniforms: { uPal } };
-function paint(look = PAINT) { const MAX = 480, W = 11, data = new Float32Array(MAX * 6 * W), buf = new THREE.InterleavedBuffer(data, W).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry(); let n = 0; geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('at', new THREE.InterleavedBufferAttribute(buf, 4, 3)); geo.setAttribute('how', new THREE.InterleavedBufferAttribute(buf, 4, 7)); geo.setDrawRange(0, 0);
-  return { geo, mat: new THREE.ShaderMaterial({ ...look, uniforms: { uPal } }),
+  gl_FragColor = vec4(c * a, a); if (uSolid > 0.5) gl_FragColor = mod(vH.z + 0.1, 2.0) > 0.6 ? vec4(0.0) : vec4(1.0, 0.0, 1.0, 1.0) * step(0.5, a); }`, uniforms: { uPal, uSolid } };
+function paint(look = PAINT) { const MAX = 1400, W = 11, data = new Float32Array(MAX * 6 * W), buf = new THREE.InterleavedBuffer(data, W).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry(); let n = 0; geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('at', new THREE.InterleavedBufferAttribute(buf, 4, 3)); geo.setAttribute('how', new THREE.InterleavedBufferAttribute(buf, 4, 7)); geo.setDrawRange(0, 0);
+  return { geo, mat: new THREE.ShaderMaterial({ ...look, uniforms: { uPal, uSolid } }),
     /* w, h: from the middle to the side and to the top. y0: where its lower side lies, -1 is a whole card, 0 only the upper half */
     put(form, C, b, w, h, seed, age, { alpha = 1, ghost = 0, heat = 1, y0 = -1 } = {}) { if (n >= MAX) return; for (const [i, [x, y]] of [[-1, y0], [1, y0], [1, 1], [-1, y0], [1, 1], [-1, 1]].entries()) data.set([...spot(C, b, x * w, y * h), x, y, seed, age, form, alpha, ghost + NTH * 2, heat], (n * 6 + i) * W); n++; },
     /* a slash (form 3) along any drawn path, see swing() below. s0 to s1: from its tail to its head, wide: how thick it is */
     bend(C, path, s0, s1, wide, seed, age, { alpha = 1, ghost = 0, heat = 1, b = STAND } = {}) { const len = path.long * Math.max(.02, s1 - s0), span = clamp(len / wide * .5, .5, 3.6), form = 3 + span / 10, m = 34, side = (f, rho) => { const [x, y, w, nx, ny] = path.at(mix(s0, s1, f)), o = (rho - .8) * wide * w * Math.min(1, .06 + ((1 - f) * 4.5) ** .75) - .1 * wide * w; return [x + nx * o, y + ny * o]; };
       const tip = .985, V = (i, rho) => { const f = i / m * tip, a = (1 - f) * span - .35, [x, y] = side(f, rho); return [...spot(C, b, x, y), Math.cos(a) * rho, Math.sin(a) * rho, seed, age, form, alpha, ghost + NTH * 2, heat]; };
       for (let i = 0; i < m && n < MAX; i++, n++) { const A = V(i, .4), B = V(i, 1.02), A2 = V(i + 1, .4), B2 = V(i + 1, 1.02); [A, A2, B2, A, B2, B].forEach((v, j) => data.set(v, (n * 6 + j) * W)); } },
+    /* any shape made with shape(), eaten by the same round holes as it gets older, palest round the spot hot: [x, y]. size: how far from there it is still warm */
+    fill(C, b, S, seed, age, { alpha = 1, ghost = 0, heat = 1, hot = [0, 0], size = S.size, where = null } = {}) { const P = placed(S, where), V = i => [...spot(C, b, P[i][0], P[i][1]), (S.pts[i][0] - hot[0]) / size, (S.pts[i][1] - hot[1]) / size, seed, age, 6, alpha, ghost + NTH * 2, heat]; for (let i = 0; i + 5 < S.tris.length + 3 && n < MAX; i += 6, n++) for (let j = 0; j < 6; j++) data.set(V(S.tris[Math.min(S.tris.length - 1, i + j)]), (n * 6 + j) * W); },
     raw(C, b, w, h, more) { if (n >= MAX) return; for (const [i, [x, y]] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].entries()) data.set([...spot(C, b, x * w, y * h), ...more(x, y)], (n * 6 + i) * W); n++; },
     done() { if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 6 * W); buf.needsUpdate = true; } geo.setDrawRange(0, n * 6); const any = n > 0; n = 0; return any; } }; }
 
@@ -153,6 +175,9 @@ const trace = (path, s0, s1, w, { p = .78, off = 0, n = 26 } = {}) => Array.from
 function inside(pts, share, cut, lead) { const n = pts.length - 1, a = cut * lead + cut * .15, b = 1 - cut * (1 - lead) - cut * .15; return pts.map(([x, y, l, r], i) => { const g = (i / n - a) / (b - a); if (g <= 0 || g >= 1) return null; const k = share * Math.min(1, g * 3.5) * Math.min(1, (1 - g) * 3.5); return [x, y, l * k, r * k]; }).filter(Boolean); }
 /* hot paint: a thin darker edge in its own color, a deep blue rim, a light one, and a big white middle that glows */
 function hot(C, b, pts, { white = .55, alpha = 1, lead = .4, ink = 2.4 } = {}) { const H = K.hot; H.strip(2, C, b, pts, DARK, alpha * .7, ink); H.strip(3, C, b, pts, H1, alpha); H.strip(4, C, b, inside(pts, .78, .06, lead), H2, alpha); if (white > .05) H.strip(5, C, b, inside(pts, white, .16, lead), CORE, alpha, 0, NTH ? 1 : 1.3); }
+
+/* a drawn shape in hard light: the whole of it in its deep color, and brighter shapes on top that you draw yourself, [[S, 'LIT'], [S2, 'CORE']]. No rim all round: leave the deep color showing on one side only */
+const glowing = (C, b, S, parts = [], where = null, alpha = 1) => { K.hot.fill(3, C, b, S, H1, alpha, where); parts.forEach(([Q, c], i) => K.hot.fill(4 + Math.min(3, i), C, b, Q, c === 'CORE' ? CORE : c === 'LIT' ? H2 : c, alpha, where, c === 'CORE' && !NTH ? 1.3 : 1)); };
 
 /* ---------- how things move. Everything starts at full speed, shoots a little too far, stands almost still for a moment, and then lets go ---------- */
 /* 0 to 1 in a blink, a bit past it, then still */
@@ -223,6 +248,9 @@ const link = (r, edge, open) => edge ? [[-1, .16], [-.5, .24], [.5, .24], [1, .1
 function cast({ x = 0, y = 0, dx = 1, dy = 0, far = 0, z = 95, reach = far, ...more }) { const l = Math.hypot(dx, dy) || 1; dx = dx / l || 0; dy = dy / l || 0; if (!dx && !dy) dx = 1; const b = along(dx, dy), done = new Set(), ex = x + dx * far, ey = y + dy * far;
   return { x, y, dx, dy, far, z, t: 0, seed: rand(0, 90), b, w: longer(b, dy), f: { u: [dx, dy, 0], v: [-dy, dx, 0] }, M: [x, y, 58], S: [x + dx * 78, y + dy * 78, 70], C: [x, y, z], E: [ex, ey, z], ex, ey, ix: x + dx * reach, iy: y + dy * reach, went: 0, fast: 0, once: k => !done.has(k) && !!done.add(k), ...more }; }
 
-return { paints: { get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
+/* see uSolid */
+function solid(on) { if (!kit()) return; uSolid.value = on ? 1 : 0; K.layer.glow = on ? 0 : .3; for (const m of K.models) for (const q of [].concat(m.mat || m.material || [])) q.depthTest = !on; for (const m of [K.low, K.air, K.top, K.street, K.flame, ...K.under.all]) m.mat.depthTest = !on; }
+
+return { paints: { solid, get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, placed, glowing } }; };
