@@ -4,12 +4,12 @@
 (window.Restyle ||= {})['ike-laser'] = D => {
 const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, CARD, STAND, GROUND, UP, GLOW, spot, turned, arc, kite, line, leaf, hot, dart, shards, broken, light } = D, { fill, inset, cutout } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), other = window.IkeBlood(D);
 /* ike-cel.js has the same colors under the same names, there is only room for a few */
-palette('ike steel', { DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
-palette('ike rose', { DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
-palette('ike red', { DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
-palette('ike blood', { DEEP: '#a30d24', LIT: '#e6283e', CORE: '#ffb3a6', GHOST: '#2e0712', DARK: '#6d0a1c', H1: '#e00f2c', H2: '#ff5a5a', H3: '#d80a26', H4: '#f0243a' });
-palette('ike dust', { DEEP: '#c9bfb0', LIT: '#efe8db', CORE: '#fffaf0', GHOST: '#94897f' });
-palette('ike smoke', { DEEP: '#40374f', LIT: '#64587d', CORE: '#9588b3', GHOST: '#1e1829', DARK: '#2c2539', H1: '#5b46a0', H2: '#9c86d8', H3: '#4a3590', H4: '#7058b8' });
+palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
+palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
+palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
+palette('ike blood', { EDGE: '#5e0818', DEEP: '#a30d24', LIT: '#e6283e', CORE: '#ffb3a6', GHOST: '#2e0712', DARK: '#6d0a1c', H1: '#e00f2c', H2: '#ff5a5a', H3: '#d80a26', H4: '#f0243a' });
+palette('ike dust', { EDGE: '#a3978a', DEEP: '#c9bfb0', LIT: '#efe8db', CORE: '#fffaf0', GHOST: '#94897f' });
+palette('ike smoke', { EDGE: '#231b33', DEEP: '#40374f', LIT: '#64587d', CORE: '#9588b3', GHOST: '#1e1829', DARK: '#2c2539', H1: '#5b46a0', H2: '#9c86d8', H3: '#4a3590', H4: '#7058b8' });
 const TAU = Math.PI * 2, Z = 100, near = (C, d) => [C[0], C[1] - UP[2] * d, C[2] + UP[1] * d]; // the same spot of the picture, but d closer to the camera
 
 /* who is hit stands at q.E, and q goes the way from him to them (or the way he looks, for what he does while he dashes past) */
