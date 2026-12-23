@@ -37,7 +37,7 @@ The rules move in steps of 1/60 s. Pictures come as fast as the screen likes (Om
 
 ## Adding things
 
-- **An effects file** in `public/fx/` that keeps lists or timers has to empty them in `env.wipe.push(() => ...)`. It is called when a new match starts. Otherwise the last match shows up in the next.
+- **An effects file** in `public/fx/` that keeps lists or timers has to empty them in `env.wipe.push(() => ...)`. It is called when a match starts, and online when you change champion or connect again. Otherwise the last match shows up in the next.
 - **A 3D shape or picture made while playing** has to be kept and used again, or given back with `dispose()`. The browser does not free video memory by itself.
 - **A drawing without `dt` or `env.NOW`** goes on while the game is paused.
 - **A message from outside** is never trusted: `check()` for commands, `text()` and `safely()` in `server.js` for the rest. `test/guard.js` tries to break it.
@@ -49,7 +49,8 @@ Change what makes them, or the next run undoes your work.
 | File | Made by |
 | --- | --- |
 | `public/icons.js` | `people/Cameron/icons/make.py` |
-| `public/assets/*.glb` and the `.json` next to each | `npm run prep` |
+| `eon.glb`, `beebo.glb` in `public/assets/`, with their `.json` | `npm run prep` |
+| Cameron's champions, `cigarette.glb`, `jerrycan.glb` | the scripts in `people/Cameron/<name>/`. Never run `npm run prep` on these, it would overwrite them |
 | `public/assets/eon.sfx`, `beebo.sfx` | `npm run sfx` |
 | other `public/assets/*.sfx` | `people/Cameron/smokey/sfx.py` |
 | `public/clipper.js` | a library, never edited |

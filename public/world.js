@@ -209,10 +209,10 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   /* a file that did not come through is asked for again, three more times. Until then AS and MOVESOF hold null for it */
   const RETRY = 4000;
   const tries = {};
-  const again = (store, k, e) => {
-    console.error('Could not open ' + k, e);
-    tries[k] = (tries[k] || 0) + 1;
-    if (tries[k] <= 3) setTimeout(() => delete store[k], RETRY);
+  const again = (store, k, e, name) => {
+    console.error('Could not open ' + name, e);
+    tries[name] = (tries[name] || 0) + 1;
+    if (tries[name] <= 3) setTimeout(() => delete store[k], RETRY);
   };
   const asset = k => {
     if (!(k in AS)) {
@@ -221,7 +221,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
         m => {
           AS[k] = m;
         },
-        e => again(AS, k, e)
+        e => again(AS, k, e, k + '.glb')
       );
     }
     return AS[k];
@@ -907,7 +907,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         .then(j => {
           MOVESOF[k] = j;
         })
-        .catch(e => again(MOVESOF, k, e));
+        .catch(e => again(MOVESOF, k, e, 'moves/' + k));
     }
     return MOVESOF[k];
   };

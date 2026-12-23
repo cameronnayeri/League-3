@@ -795,8 +795,11 @@ class Human {
     const a = this.act;
     const st = a && a.T != null && (this.M.attack.steps || []).filter(q => q.foot === k && a.T >= q.t).pop();
 
+    /* '=' in a step: the foot stays. Only when it has to move (the leg is stretched too far, or it is in the air) it
+       goes to its place in the guard, like '$' */
+    const stay = st && st.to === '=';
     if (st) {
-      const to = st.to === '$' ? this.stances[this.M.attack.guard || I.stance]['foot' + k] : st.to;
+      const to = stay || st.to === '$' ? this.stances[this.M.attack.guard || I.stance]['foot' + k] : st.to;
       const [x, z] = out(to[0], to[1]);
       g.x = x;
       g.y = z;
@@ -808,7 +811,7 @@ class Human {
     }
 
     if (f.on) {
-      const far = Math.hypot(f.x - g.x, f.y - g.y);
+      const far = stay ? 0 : Math.hypot(f.x - g.x, f.y - g.y);
       const tw = Math.abs(wrap(f.yaw - g.yaw));
       const n = st ? a.T - st.t < .09 : 0;
       if (n && f.step !== st && far > 1) {
@@ -849,11 +852,11 @@ class Human {
 
   step(dt, I) {
     if (!(dt > 0)) dt = 1e-5;
+    /* everything below is in his own size */
     const z = (this.size = I.scale || 1);
     if (z !== 1) {
       I = { ...I, x: I.x / z, y: I.y / z, z: (I.z || 0) / z, look: I.look && [I.look[0] / z, I.look[1] / z] };
     }
-    /* everything in here is in his own size */
     const n = Math.max(1, Math.ceil(dt * 120 - .01));
     const a = this.last || { ...I };
     const big = Math.hypot(I.x - a.x, I.y - a.y) > 90;
@@ -886,10 +889,10 @@ class Human {
     this.speed = Math.hypot(...I.v);
     const run = I.move && this.speed > 25;
     const ps = Math.hypot(...prev);
+    /* go: how long he has been running. A sharp turn is a new start: the feet sort themselves out again */
     this.go = run
       ? (this.go > 0 && ps > 25 && prev[0] * this.v[0] + prev[1] * this.v[1] < .3 * ps * this.speed ? 0 : this.go) + dt
       : 0;
-    /* a sharp turn is a new start: the feet sort themselves out again */
     this.idleT = run || this.act ? 0 : this.idleT + dt;
     if (this.throwT != null) this.throwT += dt;
 
@@ -902,10 +905,10 @@ class Human {
         wind: A.wind,
         every: A.every || 9,
         dist: A.dist,
+        // no time or no need to gather first
         skip: Math.max(again ? .2 : 0, cl((.17 - A.wind) / .17, 0, 1) * .75)
       };
     }
-    /* skip: no time or no need to gather first */
     const a = this.act;
 
     if (a) {

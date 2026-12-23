@@ -67,7 +67,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/metal.js` | Metal, paint, rubber and glass for models built in code. A recipe asks for it with `shade: { metal }`. Example: `public/fx/servo-metal.js` |
 | `public/fx/timeline.js` | What changes when in an effect, and its layers, so the Workshop can hold and step any moment |
 | `public/models.js`, `public/anims.js` | Simple shapes and moves for the minion |
-| `public/assets/` | Finished 3D models. Made with `npm run prep`, see `people/Omie/PIPELINE.md` |
+| `public/assets/` | Finished 3D models. Eon and Beebo are made with `npm run prep` (`people/Omie/PIPELINE.md`), Cameron's champions with the scripts in `people/Cameron/` |
 | `deploy/` | Runs on the server. Gives every branch its own link |
 | `tools/push.js` | The automatic push and the news |
 

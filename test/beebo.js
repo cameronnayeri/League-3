@@ -282,3 +282,18 @@ for (const sc of ['run', 'back', 'hits', 'chase']) {
   const ms = (performance.now() - t0) / 6000;
   ok('cheap enough for six of them', ms < 1.2, ms.toFixed(3) + ' ms a picture');
 }
+
+/* a foot step without a place once turned his whole body into nothing, for good, when he turned while attacking */
+{
+  const H = new Human(nodes, M);
+  let face = 0;
+  let whole = true;
+  for (let i = 0; i < 360; i++) {
+    const t = i / 60;
+    const id = Math.floor(t / .9);
+    face += 3 / 60;
+    H.step(1 / 60, { x: 0, y: 0, z: 0, face, move: false, stance: 'batter', carry: 'strut', fight: true, attack: { id, wind: .25, every: .9, t: t - id * .9 } });
+    whole = whole && H.P.hips.every(Number.isFinite);
+  }
+  ok('he can turn all the way round while attacking', whole);
+}

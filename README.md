@@ -24,7 +24,7 @@ Open rooms are listed on the front page, or join with a link or a four letter co
 ## The practice panel
 
 - **Practice**: gold, levels, teleport, no cooldowns, swap champion, dummies that stand or walk, bots that fight, waves, camps, bosses, towers, pause, speed, skip ahead and a damage meter.
-- **Numbers**: about 400 sliders, from tower range to item prices. Changed ones are marked. Copy and paste to keep a set.
+- **Numbers**: about 600 sliders, from tower range to item prices. Changed ones are marked. Copy and paste to keep a set.
 - **Map**: draw, erase, move or delete walls, brush and river while the game runs, mirrored across the map or not. Drag camps. Change lane width, towers per lane, jungle density and the rest of the map maker's settings live. Maps copy to and from the map maker.
 
 What you change stays in the room for the next match.

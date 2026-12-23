@@ -18,7 +18,6 @@ const D = {
   face: 83.3 // lenses: how far from the middle, how big, and how far in front of the wrist they sit (the muzzle rim ends at 88)
 };
 /* colours. Honey and ivory armour, a graphite spine, dark lenses that still read, cyan when lit */
-//
 const C = { h: '#e9a83c', h2: '#c98a2c', i: '#efe2c6', g: '#3d3f47', g2: '#2a2b31', m: '#1d1e23', off: '#24414c', bez: '#15161a', on: '#7ff4ff', core: '#e6ffff', eye0: '#2a0f12', eye: '#ff3a2e', eyeC: '#ffc9bd', hot: '#f2ffff', warm: '#c2fbff', dim: '#1d5e6a', mid: '#46a9b8', on2: '#93f7ff', on3: '#aef9ff', w1: '#a82a08', w2: '#ff8a1c', w3: '#fff0b8' };
 // hot, warm, dim, mid: one lens firing (see lenses) // eye: the red targeting optic in the middle of the lenses
 const RAD = Math.PI / 180;
@@ -538,7 +537,7 @@ function lenses(lit, eye, sel = -1, state = null, spec = null) {
 const LENS = Array.from({ length: 6 }, (_, i) => [Math.sin(i * 60 * RAD) * D.ring, Math.cos(i * 60 * RAD) * D.ring]);
 
 /* poses: turn of the turret (degrees, + to his left), shoulder angle from flat (+ is up), elbow and wrist bends, and the two arm lengths.
-   E is the arm held out (see held()), as far as E's reach. R is low and braced: the hull sinks 10 on its wheels */
+   E is the arm held out (see held()), as far as E's reach. R is low and braced: the hull sinks on its wheels */
 /* a pose as bone turns for gfx.js. Lengths move the next pivot along the link, nothing is stretched */
 const bones = p => ({
   root: [0, 0, 0, 0, 0, p.drop],
@@ -825,8 +824,7 @@ function chain(q, x, y, z) {
   const sh = child(tur, Rx(q.sh), [0, 0, D.shoulder - 66]);
   const el = child(sh, Rx(q.el), [0, q.up, 0]);
   const wr = child(el, Rx(q.wr), [0, q.fo, 0]);
-  if (q.grow) wr.R = wr.R.map(v => v * q.grow);
-  /* the head drawn bigger, from the wrist (E) */
+  if (q.grow) wr.R = wr.R.map(v => v * q.grow); // the head drawn bigger, from the wrist (E)
   return { root, tur, sh, el, wr };
 }
 
@@ -922,9 +920,6 @@ const LOW = hvOf(30, -57, 24);
 // the wrist folds down further than up: the head can look straight down at a target under the raised arm (stage 2B.2)
 const LIM = { sh: [-25 * RAD, 165 * RAD], el: [-172 * RAD, -6 * RAD], wr: [-112 * RAD, 95 * RAD] };
 
-/* IK. M: where the muzzle should be, in the world. pitch: the barrel's angle up from level. q: the hull (hd, pitch, roll, drop) and the last turret turn.
-   The turret turns to face M, then the wrist is put 88 behind M along the barrel and the two links reach it with the elbow folded up, as in idle.
-   Out of reach: the wrist is pulled back into reach (the muzzle stops short). Too close to the turret's axis: pushed out, so the turn never spins */
 /* close range: where the muzzle hovers over a target hT forward and vT up from the shoulder. The steepest barrel (from ph toward closeMax) and then the
    longest stand-off along it (closeStand down to closeStand0) that the two links reach with every joint inside its limits, closeSpare degrees kept for recoil */
 function hover(hT, vT, ph, L1, L2) {
@@ -957,12 +952,15 @@ function hover(hT, vT, ph, L1, L2) {
   return null;
 }
 
+/* IK. M: where the muzzle should be, in the world. pitch: the barrel's angle up from level. q: the hull (hd, pitch, roll, drop) and the last turret turn.
+   The turret turns to face M, then the wrist is put 88 behind M along the barrel and the two links reach it with the elbow folded up, as in idle.
+   Out of reach: the wrist is pulled back into reach (the muzzle stops short). Too close to the turret's axis: pushed out, so the turn never spins */
 function solve(q, M, pitch, x, y, z) {
   const root = hullOf(q, x, y, z);
   const p = tv(root.R, [M[0] - root.t[0], M[1] - root.t[1], M[2] - root.t[2]]); // the muzzle, seen from the hull
-  // reaching up high and looking down folds the wrist further than anything else
   let h = Math.hypot(p[0], p[1]);
   let yaw = q.yaw;
+  // reaching up high and looking down folds the wrist further than anything else
   const wrLo = q.tall ? -138 * RAD : LIM.wr[0];
   if (h > 1e-6) yaw = q.yaw + wrapA(Math.atan2(-p[0], p[1]) - q.yaw);
   h = Math.max(h, q.tall ? 40 : 70);
@@ -1055,7 +1053,7 @@ function start(a, I) {
     tiltV: 0,
     kicks: [],
     eRun: null, // a swing he was in the middle of, and which one: both belong to the life before
-    eLock: null,
+    eLock: I.act && I.act.id === a.eLock ? a.eLock : null, // a Blink in the middle of a swing: the arm is locked already
     lastFire: -9,
     Pw0: null,
     osc: [],
@@ -1158,8 +1156,6 @@ function idleMind(a, dt, quiet) {
   }
 }
 
-/* a basic attack left (the event servoshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
-   with the same target and kind are one shot seen twice */
 /* W: the arm draws back while it charges (d seconds), then the release kicks like a smaller Q */
 function charge(a, d, now) {
   if (a.reset || !a.rig) return;
@@ -1175,6 +1171,8 @@ function release(a, now) {
   a.kicks.push({ w: 1, n: ++a.shots, t: now });
 }
 
+/* a basic attack left (the event servoshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
+   with the same target and kind are one shot seen twice */
 function fire(a, e, now) {
   if (a.reset || !a.rig) return null;
   const key = (e.emp ? 'q' : 'b') + (e.t && e.t.id != null ? e.t.id : e.t);
@@ -1570,10 +1568,10 @@ function step(a, I, dt) {
   a.yaw = J.yaw;
   /* an ability that uses the arm takes over the pose. Whenever one starts, stops or gives way to another, the arm goes
      on from where it really is, at the speed it has */
-  // his own aim starts from here again afterward
   const act = I.act;
   if (act) {
     (act.k === 'w' ? drawPose : swingPose)(a, I, q, act);
+    // his own aim starts from here again afterward
     a.aimY = wrapA(q.yaw + q.hd);
     a.aimYV = 0;
     a.wantPrev = null;
@@ -1590,8 +1588,6 @@ function step(a, I, dt) {
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt);
 }
 
-/* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
-   Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
 const IOK = ['yaw', 'sh', 'el', 'wr', 'up', 'fo', 'grow']; // grow: the head's size, comes and goes with the forearm
 
 /* from one thing to the next without a jump: the difference between the last pose drawn and the new one, with the speed
@@ -1634,9 +1630,9 @@ function drawPose(a, I, q, w) {
   const M = [I.x + u[0] * h, I.y + u[1] * h, I.z + z];
   const pitch = cl(Math.atan2(w.c[2] - M[2], Math.max(3, D - h)), -88 * RAD, .3);
 
-  // afterward the head keeps looking there a moment
   Object.assign(q, solve({ ...q, tall: 1, yaw: wrapA(a.wY - q.hd) }, M, pitch, I.x, I.y, I.z));
   a.lean2 = [u[0] * f * A.wHull, u[1] * f * A.wHull];
+  // afterward the head keeps looking there a moment
   a.lastAim = a.wY;
   a.lostT = 0;
 }
@@ -1755,6 +1751,8 @@ function adv(o, ta, tb) {
   if (tb > ta) stage(o, Z3(), 0, o.hz2, o.z2, tb - ta);
 }
 
+/* recoil. Each shot is its own small spring, with its stiffness fixed when it fires, so a new shot never changes one already moving; together they add up.
+   Plain kicks (preset A, B) start with a push and settle in a share of the time between shots. Shaped ones (C, Q, R) are pulled back, held, then let go */
 function recoil(a, I, dt, u, rw) {
   const A = ANIM;
   const lit = I.lit || 0;
