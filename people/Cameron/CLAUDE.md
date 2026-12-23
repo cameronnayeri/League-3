@@ -31,7 +31,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - It is one big crescent that scoops from his feet to the end of his reach and up over his head. It leans sideways when he punches up or down the screen (`LEAN`, `BACK`), or it would be seen edge on as a thin line. Champions stand in front of it or in it, it is not pulled in front of them.
 - `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
 
-- Styles 2 and 5: `public/fx/clobber-cel.js` and `public/fx/clobber-laser.js`. The paths, the five views of the uppercut and the aim cone of his E are in `ClobberShapes` at the top of the first one, both styles use them. Orange is Q, the basic attack and the end of R, gold is E, blue is W and the start of R, nearly white is the passive.
+- Styles 2 and 5: every ability has its own drawing, point by point, in `ClobberShapes` at the top of `public/fx/clobber-cel.js`, with the paler colors inside it in `HEAT`. `ClobberMoves` says what happens when, for both styles. `clobber-laser.js` only paints the same drawings in hard light. A drawing goes away by shrinking from its edge while its holes open. No crescents, and pointed shards only in the end of R. Orange is Q, the basic attack and the end of R, gold is E, blue is W and the start of R, nearly white is the passive.
 
 ## Looks for the whole game
 
@@ -214,6 +214,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's effects in styles 2 and 5 are drawn again, each with a shape of its own: a hit with three prongs, a gust of wind, a bent elbow, a row of fire, a folded ribbon, broken plates, a spinning ball, a blast, a splash on the wall, a slit, boxing gloves, torn slabs
 - 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
 - 2026-12-23: Smokey has all of his effects in style 2 and style 5 (testing tools, Practice, Ability effects): ash flick, both burns, cigarette and its smoke, burst, can, oil, burning oil, trail, lighter and both spins of R. Style 2: drawn tongues of flame and glossy oil in flat tones. Style 5: straight blades of light and cut glass. His R is one great blade of fire whose edge is exactly the reach. The current look, damage, areas and timing are the same
 - 2026-12-23: Goro has all his effects in styles 2 and 5: basic attack, Frenzy, Q, W, E and R with its warning circle. Zones without a name (plain circles) can be drawn by a style too now, with `zone.plain`. Only the look, the current look is still the default
