@@ -1,17 +1,4 @@
 'use strict';
-/* Lightning strike: a bolt from the sky, gone, back on a new path, gone again. After clip 79 (One Piece 1071) and clip 78 (Kill la Kill 1), ends like Sarkisov's GIFs 10 and 12.
-   Every point follows from the settings and the seed. The part between the two lines is the generator of the particle studio as it is there (key strike), so a change goes in both */
-const strike = (() => {
-const boxed = (f, P) => { const X = P.map(p => p[0]), Y = P.map(p => p[1]), r = Math.max(0, ...P.map(p => p[2] || 0)) + 1, a = Math.min(...X) - r, b = Math.max(...X) + r, c = Math.min(...Y) - r, e = Math.max(...Y) + r; return (x, y) => { const m = Math.max(a - x, x - b, c - y, y - e); return m > 14 ? m : f(x, y); }; };
-const line = P => boxed(stroke(P), P);
-const ink = P => { const L = []; P.forEach(([x, y, b = 0], i) => { const [X, Y] = P[(i + 1) % P.length]; if (!b) return L.push([x, y]); const cx = (x + X) / 2 - (Y - y) * b * 2, cy = (y + Y) / 2 + (X - x) * b * 2; for (let j = 0; j < 7; j++) { const t = j / 7, q = 1 - t; L.push([q * q * x + 2 * q * t * cx + t * t * X, q * q * y + 2 * q * t * cy + t * t * Y]); } }); return boxed(poly(L), L); };
-const soft = (P, n = 6) => { const L = []; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < n + (i === P.length - 2 ? 1 : 0); j++) { const t = j / n, g = (m, k) => P[clamp(m, 0, P.length - 1)][k]; L.push([0, 1, 2].map(k => { const a = g(i - 1, k), b = g(i, k), c = g(i + 1, k), e = g(i + 2, k); return k === 2 ? mix(b, c, t) : .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3); })); } return L; };
-
-const any = L => (x, y) => { let m = FAR; for (const f of L) { const v = f(x, y); if (v < m) m = v; } return m; };
-const melt = (L, k) => (x, y) => { let m = FAR; for (const f of L) m = smin(m, f(x, y), k); return m; };
-const thin = (P, m, less = 0) => P.map(([x, y, r]) => [x, y, r * m - less]);
-const GENS = {}, Studio = { add(g) { GENS[g.key] = g; } }, made = {};
-/* ------------------------------------------------------------ the generator */
 /* Lightning strike. Owner: the lightning strike thread. Nothing in here is drawn by hand, every point follows from the numbers and the dice.
    The rules, in the order they happen:
      path     each strike has a path of its own: a long calm stretch, then a quick kink. The stretches are never alike
@@ -106,6 +93,7 @@ Studio.add({ key: 'strike', name: 'Lightning strike', view: [-250, -60, 250, 440
       if (S) { put(S, p.dark); if (p.tones > 2) put(S.in, p.mid); }
       if (q) { put(q, p.edge, p.glowCol); put((x, y) => q(x, y) + P.rim / 10, p.light); } return L; } }; } });
 }
-/* ------------------------------------------------------------ */
-const G = GENS.strike, ready = i => made[i] ||= (() => { const p = {}; for (const q of G.params) p[q.id] = q.def; Object.assign(p, G.presets[i].set); p.a = p.angle * Math.PI / 180; p.f = [Math.cos(p.a), Math.sin(p.a)]; return G.make(p, dice(p.seed)); })();
-return (d, { big = 1 } = {}) => ready(big ? 0 : 1).draw(d); })();
+
+/* the two that bake.js puts on sheets for the game: preset Big and preset Small */
+const STRIKE = [1, 0].map(i => Studio.make('strike', GENS.strike.presets[i].set));
+function strike(d, { big } = {}) { return STRIKE[big ? 1 : 0].draw(d); }

@@ -2804,7 +2804,8 @@ window.Show = c => {
   }
   const kindSeg = seg([...(ST ? ST.KINDS : []), ['fight', 'Messy fight']], () => sty.kind, v => { sty.kind = v; if (v !== 'fight' && !ST.has(sty.style, v)) { sty.style = ['cel', 'drawn'].find(k => ST.has(k, v)); for (const b of styleSeg.children) b.classList.toggle('on', b.value === sty.style); } playStyle(); });
   const styleSeg = seg(styleNames.map(([k, n, i]) => [k, `${i}. ${n}`]), () => sty.style, v => { sty.style = v; if (sty.kind !== 'fight' && !ST.has(v, sty.kind)) { sty.kind = ST.KINDS.find(([k]) => ST.has(v, k))[0]; for (const b of kindSeg.children) b.classList.toggle('on', b.value === sty.kind); } playStyle(); });
-  kindSeg.style.flexWrap = 'wrap';
+  /* many names: more than one row, so each can be read */
+  for (const q of [kindSeg, styleSeg]) { q.style.flexWrap = 'wrap'; for (const b of q.children) b.style.flex = '1 1 auto'; }
   const pickStyle = i => { const b = styleSeg.children[i]; if (b) b.click(); };
   addEventListener('keydown', e => {
     if (page !== 'sty' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !box.isConnected) return;
@@ -2818,7 +2819,7 @@ window.Show = c => {
   styBox.append(
     el('p', 'mut', `Plain effects, each with the same colors, sizes and timing in every style, so you only judge the style. Keys ${styleNames.map(q => q[2]).join(', ')} switch it, Space plays it again, K turns the Cartoon look on.`),
     el('h3', '', 'Effect'), kindSeg, el('h3', '', 'Style'), styleSeg,
-    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5. The dust slam, the energy shot, the lightning burst and the lightning strike are only in style 1.'),
+    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5. The dust slam, the energy shot, the lightning burst, the lightning strike, the water splash, the energy orb and the angular slash are only in style 1.'),
     el('h3', '', 'Cast toward'), seg([...WAYS.map((w, i) => [i, w]), ['all', 'All in turn']], () => sty.way, v => { sty.way = v; playStyle(); }),
     el('h3', '', 'Play'), seg([[true, 'On repeat'], [false, 'Once']], () => sty.loop, v => { sty.loop = v === true || v === 'true'; if (sty.loop) playStyle(); }), kit.btn('Play again', playStyle),
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),

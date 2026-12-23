@@ -80,7 +80,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Particles: champion and theme effects are paused. Cameron looks at the drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, energy shot, lightning burst, lightning strike. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `dash`, `shot`, `lightning`, `strike`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there.
+Particles: champion and theme effects are paused. Cameron looks at the drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, energy shot, lightning burst, lightning strike, water splash, angular slash, energy orb (it lasts: its middle is a loop, `hold` in `drawn()` says how long it goes on). They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `dash`, `shot`, `lightning`, `strike`, `orb`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there.
 
 Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike, Snorkel and Roamer are done, Cameron looks at them: testing tools, Practice, Ability effects. Roamer waits for Cameron's pick between his two versions of style 2.
 
@@ -219,6 +219,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Style test page: the lightning strike, small and big, in style 1. A bolt from the sky, gone, back on a new path, gone again
+- 2026-12-23: Water splash on the style test page, small and big, drawn one drawing at a time (style 1)
+- 2026-12-23: Style test page: angular slash, small and big, as style 1. A cut with hard corners, drawn by `people/Cameron/drawn/angle.js`
+- 2026-12-23: Style test page: an energy orb, small and big, as style 1. Crescents feed it, it stays alive as long as it has to, then it bursts
 - 2026-12-23: Clobber's and Ike's dashes in style 2 throw back the new drawn dust where they push off, and a small puff where they stop
 - 2026-12-23: Style test page: three effects drawn one drawing at a time (dust slam, energy shot, lightning burst), small and big, as style 1. The generators for them come next
 - 2026-12-23: Barrier is the turning bands, Cameron's pick. The blades of light and the switch for it are gone
