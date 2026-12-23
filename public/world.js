@@ -8,6 +8,7 @@
    When a move hits is in its .json, under events. speed there is how fast the run was recorded, in units a second.
    Minions, camps, the dummy and coins are simple shapes: recipes in models.js or here. */
 window.World3D = cv => {
+  const PF = window.Perf || { in() {}, out() {}, span: (n, f) => f(), mark() {}, note() {} }; // where the time goes, perf.js
   const R = Gfx.create(cv);
   if (!R) return null;
 const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v, a, b) => v < a ? a : v > b ? b : v, faceOf = (x, y) => Math.atan2(-x, y), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k);
@@ -57,78 +58,8 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
       box: { ...M.box, y0: -M.box.y1, y1: -M.box.y0 }
     };
   };
-  /* the four textured buildings (assets/bld, see people/Cameron/bld/make.py): the pictures and bld.json. Until they are
-     all here the buildings are plain boxes, then the city is built once more */
-  const BLD = { json: null, tex: {}, ready: false };
-  /* the gable picture is see through outside its triangle, but the city is drawn solid: the colors at its edge are
-     spread out into the clear part, so no dark line shows where the triangle is cut */
-  const bleed = (g, r) => {
-    const [x0, y0, x1, y1] = r.map(Math.round);
-    const W = x1 - x0;
-    const H = y1 - y0;
-    if (W < 2 || H < 2) return;
-    const d = g.getImageData(x0, y0, W, H);
-    const p = d.data;
-    for (let pass = 0; pass < 6; pass++) {
-      const q = new Uint8ClampedArray(p);
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          if (p[i + 3] > 127) continue;
-          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const X = x + a;
-            const Y = y + b;
-            if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-            const o = (Y * W + X) * 4;
-            if (p[o + 3] > 127) {
-              q[i] = p[o];
-              q[i + 1] = p[o + 1];
-              q[i + 2] = p[o + 2];
-              q[i + 3] = 255;
-              break;
-            }
-          }
-        }
-      }
-      p.set(q);
-    }
-    for (let i = 3; i < p.length; i += 4) p[i] = 255;
-
-    g.putImageData(d, x0, y0);
-  };
   let lastM = null;
   let lots = [];
-
-  fetch('assets/bld/bld.json')
-    .then(r => (r.ok ? r.json() : null))
-    .then(j => {
-      if (!j) return;
-      BLD.json = j;
-      const ks = City.KINDS.filter(k => j[k]);
-      let n = 0;
-      for (const k of ks) {
-        const im = new Image();
-        im.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = im.width;
-          c.height = im.height;
-          const g = c.getContext('2d');
-          g.drawImage(im, 0, 0);
-          if (j[k].gable) bleed(g, j[k].gable.rect);
-          BLD.tex[k] = R.texture(c);
-          if (++n < ks.length) return;
-          BLD.ready = true;
-          if (lastM) {
-            cityKey = '';
-            want = lastM;
-            wantAt = 0;
-          }
-        };
-        im.onerror = () => console.error('Could not open the building picture ' + k);
-        im.src = 'assets/bld/' + k + '.png';
-      }
-    })
-    .catch(() => {});
 
   function build(M) {
     const c = City.build(
@@ -138,8 +69,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
         ...kept.city,
         look: cityLook(),
         towers: false,
-        flat: true,
-        kit: BLD.ready ? { json: BLD.json, ready: true } : { json: BLD.json }
+        flat: true
       },
       { Geo, rng, tri: R.triangles }
     );
@@ -155,8 +85,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
             { v: L.stone.v },
             { v: L.solid.v, cut: true },
             { v: L.glow.v, cut: true, glow: true },
-            { v: L.sign.v, tex: TX.sign, cut: true, glow: true },
-            ...City.KINDS.filter(k => BLD.tex[k]).map(k => ({ v: L['bld_' + k].v, tex: BLD.tex[k], cut: true }))
+            { v: L.sign.v, tex: TX.sign, cut: true, glow: true }
           ],
           1300
         ),
@@ -191,14 +120,14 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     lastM = M;
     if (k === cityKey) return;
     cityKey = k;
-    build(M);
+    PF.span('Building the city', () => build(M));
     city.w = M.box.x1 - M.box.x0;
   }
 
   /* ---------- finished characters ---------- */
   const AS = {};
   const INFO = {};
-  fetch('assets/index.json')
+  fetch(at('assets/index.json'))
     .then(r => r.json())
     .then(l => {
       for (const a of l) INFO[a.name] = a;
@@ -217,7 +146,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   const asset = k => {
     if (!(k in AS)) {
       AS[k] = null;
-      R.load('assets/' + k + '.glb').then(
+      R.load(at('assets/' + k + '.glb')).then(
         m => {
           AS[k] = m;
         },
@@ -307,7 +236,85 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
      ribbons from juice.js */
   // sparks, trails and how hits land, from juice.js. kills: your last hits since game.js looked
   const VX = Vfx.create(R.renderer);
-  VX.warm();
+  /* ---------- shaders only some champions need. The page has to wait for every shader, up to a second for a big one, and Firefox forgets them
+     between visits. So a page only waits for those of the champions who are there. The rest follow while nobody is busy, one at a time.
+     A browser that can go on drawing meanwhile (R.ahead, Chrome) is asked for all of them right away */
+  const OWN = {
+    all: () => [VX.warm()],
+    eon: () => VX.jobs('eon', R.prep),
+    servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
+    clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
+    ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
+  };
+  const jobs = [];
+  const asked = new Set();
+  let restT = 0;
+  const own = (k, need) => {
+    if (OWN[k] && !asked.has(k)) {
+      asked.add(k);
+      for (const q of OWN[k]()) {
+        const j = Object.assign(q, { k, need, on: !q.start, asked: !q.start });
+        if (R.ahead) begin(j);
+        jobs.push(j);
+      }
+    }
+    if (need) {
+      for (const j of jobs) {
+        if (j.k !== k) continue;
+        j.need = true;
+        begin(j);
+      }
+    }
+  };
+  const begin = j => {
+    if (j.asked) return;
+    j.asked = true;
+    j.start().then(() => {
+      j.on = true;
+    });
+  };
+  let more = true; // is there anything hidden left to get ready (R.askOne)
+  let later = ''; // what is loading behind the game, and when that was last true
+  let laterT = 0;
+  const nameOf = k => Cast.LIST[k]?.name || 'effects';
+  /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later */
+  function soon(keys, free, next) {
+    own('all', true);
+    for (const k of keys) own(k, true);
+    if (R.dry) more = true;
+    if (R.ahead) for (const k in OWN) own(k, false);
+    /* whatever uses a shader for the first time waits for every shader that is still on its way, not only for its own. So nothing is finished before all are ready */
+    let i = R.ahead || !R.unready() ? jobs.findIndex(j => j.need && j.on) : -1;
+    if (i < 0 && free && performance.now() > restT) {
+      restT = performance.now() + 350;
+      const busy = R.unready();
+      if (busy || jobs.length) laterT = performance.now();
+      if (busy) return; // one at a time: in Firefox the picture waits while one is on its way
+      if (more) more = R.askOne();
+      else {
+        if (!jobs.length) {
+          const k = next.find(q => OWN[q] && !asked.has(q));
+          if (k) own(k, false);
+        }
+        i = jobs.findIndex(j => j.on);
+        if (i < 0 && jobs.length) begin(jobs[0]);
+      }
+      later = more ? 'effects' : jobs.length ? nameOf(jobs[0].k) : later;
+    }
+    if (i < 0) return;
+    const [j] = jobs.splice(i, 1);
+    PF.in('Getting shaders ready');
+    j.finish();
+    PF.out();
+  }
+  /* what is still missing of the place, these champions and their shaders, for the loading screen */
+  const missing = keys => ({
+    place: !(city || bath),
+    models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
+    shaders: R.unready() + jobs.filter(j => j.need).length,
+    all: R.shaders,
+    surfaces: window.Ground?.main?.waiting || 0
+  });
   const FX = Juice.create(R, PITCH);
   const kills = [];
   asset('jerrycan');
@@ -902,7 +909,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const movesOf = k => {
     if (!(k in MOVESOF)) {
       MOVESOF[k] = null;
-      fetch('moves/' + k + '.json')
+      fetch(at('moves/' + k + '.json'))
         .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
         .then(j => {
           MOVESOF[k] = j;
@@ -1750,6 +1757,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
   }
   function frame(o) {
+    PF.in('Everything that moves');
     smogLook();
     if (cityFx !== env.fxVer) {
       cityFx = env.fxVer;
@@ -1769,7 +1777,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     POS = o.pos;
     RATE = o.rate || null;
     if (want && performance.now() >= wantAt) load();
-    if (!city) return;
+    if (!city) return PF.out();
     const items = city.parts.map(m => ({ model: m }));
     const T = o.t;
     const dt = o.dt;
@@ -1786,6 +1794,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (z.k === 'spill') SPIN.set(z.own && z.own.id != null ? z.own.id : z.own, z);
     }
     HID = o.hid;
+    PF.in('Champions and minions');
     for (const u of o.units) {
       here.add(u.id);
       const n0 = items.length;
@@ -1813,6 +1822,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     for (const id of ST.keys()) if (!here.has(id)) ST.delete(id);
+    PF.out();
+    PF.in('Ability effects');
 
     env.FDT = dt;
     for (const s of o.shots) shot(s, items, o.al, dt);
@@ -1830,10 +1841,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    PF.in('Oil, tar and blood on the street');
     if (window.Ground) {
       oiling(o.units);
       Ground.of(R).frame(NOW, items);
     } // surfaces on the street (ground.js)
+    PF.out();
 
     // models the Workshop shows, in the game yet or not. at: hold this second of the move
     for (const g of guests) {
@@ -1878,6 +1891,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
 
     FX.step(dt);
+    PF.out();
     const H = cv.clientHeight;
     const VIEW = window.CAPCAM || view;
     /* look from somewhere else: { yaw, pitch, dist, z }. The Workshop sets view, captures CAPCAM */
@@ -1896,6 +1910,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       after: camera => VX.draw(camera, dt),
       cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null
     });
+    PF.out();
   }
   /* the home screen: everyone waits in the bathhouse (bath.js). The camera goes to the picked one, who takes a step forward */
   let bath = null,
@@ -1910,7 +1925,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   function menu(keys, pick, left, dt, low = 0) {
     NOW += dt;
     if (want) load();
-    if (!bath) bath = Bath.build(R, { Geo, hex, rng, pool: TX.pool });
+    if (!bath) bath = PF.span('Building the bathhouse', () => Bath.build(R, { Geo, hex, rng, pool: TX.pool }));
     const calm =
       still.matches; /* a computer set to less motion: only the camera stops swaying, people still walk and the fog still drifts */
     const T = (bathT += dt);
@@ -2267,6 +2282,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     map,
     frame,
     menu,
+    soon,
+    missing,
+    expect(k) {
+      if (!stubOf(k)) asset(k);
+    },
+    get later() {
+      const must = jobs.find(j => j.need);
+      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : '';
+    },
     act,
     pop,
     loot,

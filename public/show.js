@@ -155,7 +155,7 @@ window.Show = c => {
 
       if (cls === 'faces') {
         const i = el('i', 'face');
-        i.style.backgroundImage = `url(assets/face/${v}.jpg)`;
+        i.style.backgroundImage = `url(${at(`assets/face/${v}.jpg`)})`;
         b.append(i);
       }
 

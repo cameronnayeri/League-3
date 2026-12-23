@@ -437,7 +437,7 @@
       c.getContext('2d').drawImage(im, 0, 0);
       NP[k] = { tex: R.texture(c), asp: im.width / im.height };
     };
-    im.src = 'assets/fx/' + k + '.png';
+    im.src = (window.at || String)('assets/fx/' + k + '.png');
   }
 
   const NPC = { v: -1, m: new Map() };

@@ -42,6 +42,14 @@ The rules move in steps of 1/60 s. Pictures come as fast as the screen likes (Om
 - **A drawing without `dt` or `env.NOW`** goes on while the game is paused.
 - **A message from outside** is never trusted: `check()` for commands, `text()` and `safely()` in `server.js` for the rest. `test/guard.js` tries to break it.
 
+## Where the time goes
+
+`public/perf.js` is always recording. `frame()` in `game.js` opens and closes a picture, `step()` in `server.js` a step of the rules, and in between every part says its name with `Perf.in()` and `Perf.out()`. F8 (`public/speed.js`) draws it, `/status` on the server gives the last 10 seconds of steps, and `npm run bench` runs the same fight and the same screens every time.
+
+The page starts in this order: scripts, setting up 3D, the map, the first picture, then the models and shaders of who is there (`soon()` in `world.js`, one shader a picture), then the sounds, and last what may be needed later, while you do nothing. When the page opens straight into a room, the home screen is not built.
+
+Every file has its version in its address (`tags` in `server.js`), so a browser asks for it once and never again until it changes.
+
 ## Files that are made, not written
 
 Change what makes them, or the next run undoes your work.
