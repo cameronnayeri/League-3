@@ -153,6 +153,16 @@
       pts.forEach((p, i) => p && items.push({ model: jointBall(i), x: p[0], y: p[1], z: p[2], pose: {} }));
     }
   }
+  /* Servo waiting on the home screen: nobody to fight, no effects. s keeps his motion, back come the things to draw */
+  function svWait(s, x, y, face, dt, ink) {
+    const sa = s.sa || (s.sa = SA.make(5));
+    const o = SA.step(sa, { act: null, x, y, z: 0, face, tgt: null, ext: 0, lit: 6, every: null, sen: 0, t: env.NOW }, dt);
+    const r = o.rig;
+    return [
+      { model: svBody(), x, y, z: 0, face: o.hd, ink: ink ? SV.INK : null, pose: o.bones },
+      { model: svLensOf(6, false), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: r.grow || 1, pose: {} }
+    ];
+  }
   /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there.
      Lasers are moved to it at once */
   function svFire(u, e) {
@@ -1985,6 +1995,7 @@
     svTrisTo,
     svLog,
     stub,
+    svWait,
     svSlug,
     svQ,
     get svLights() {
