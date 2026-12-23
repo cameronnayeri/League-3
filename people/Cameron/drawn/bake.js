@@ -1,4 +1,4 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire crater ignite port rflare rbolt rhit]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire crater ignite port rflare rbolt rhit rring rspikes]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    gen: made by its generator, with the kit of the particle studio (kit.js) in place of fld.js. ways: only these, for what looks the same whichever way it is cast, or what the game turns by itself (turn in drawn.js). 0 drawings: there is no such size. loop: the drawings that go round while it stays, first and last
@@ -22,7 +22,7 @@ const FX = {
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
-  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
+  ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8], rring: [12, 0, .75], rspikes: [8] }).map(([k, [small, big = 0, px = 1.2]]) => [k, { small, big, px, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 15, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 9, big: 17, far: 300, in: ['angle', 'ike'] }, ikesmoke: { small: 17, far: 0, in: ['angle', 'dust', 'ike'], ways: [2] },

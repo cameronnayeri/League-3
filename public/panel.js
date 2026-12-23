@@ -298,7 +298,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           FX.set('style.roamer', +v);
         }
       ),
-      el('p', 'mut', 'Three versions of his abilities. The third has the new drawn effects on his basic attack, the rest is like the first.')
+      el('p', 'mut', 'Three versions of his abilities. The third has the new drawn effects on his basic attack and W, the rest is like the first.')
     ];
   }
 

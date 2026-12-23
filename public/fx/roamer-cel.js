@@ -101,8 +101,11 @@ window.RoamerDrawn = D => {
     basic: {
       loose(u) { pose('rflare', D.env.roamSpot(u, 'hand'), u.fx, u.fy); },
       hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1, dx = (x - ux) / d, dy = (y - uy) / d; pose('rhit', [x - dx * 24, y - dy * 24, t.kind === 'champ' ? 92 : 55], dx, dy, { near: 90, size: t.kind === 'champ' ? .74 : .6, light: { x, y, color: '#7a2bf5', k: [1, .9, .7, .45, .25, .1] } }); } },
-    shot: { auto(q, s) { if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); q.n = -1; } const n = Math.floor(q.t * 25 + 1e-6); if (n === q.n) return; q.n = n; if (n < 2) return; /* the thorn of the flare is its front until here */ const k = clamp(1 - q.went / q.long, 0, 1); pose('rbolt', [q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.dx, q.dy, { big: n % 2, light: { x: q.C[0], y: q.C[1], color: '#7a2bf5', k: [.5] } }); } }
-  };
+    shot: { auto(q, s) { if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); q.n = -1; } const n = Math.floor(q.t * 25 + 1e-6); if (n === q.n) return; q.n = n; if (n < 2) return; /* the thorn of the flare is its front until here */ const k = clamp(1 - q.went / q.long, 0, 1); pose('rbolt', [q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], q.dx, q.dy, { big: n % 2, light: { x: q.C[0], y: q.C[1], color: '#7a2bf5', k: [.5] } }); } },
+    show: {
+      /* W: rring is a circle of 320, moved a little ahead: that is quakeEdge. The cracks are the ones he always had, a mark on the street may stay and fade */
+      roamquake(e) { const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l; D.env.quake({ x: e.x, y: e.y, dx, dy, reach: e.r, look: CRACKS }); pose('rring', [e.x + dx * e.r * .06, e.y + dy * e.r * .06, 6], dx, dy, { lie: 1, size: e.r * .94 / 320, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.6, 1.6, 1.3, 1, .7, .4, .2] } }); pose('rspikes', [e.x, e.y, 8], 1, 0, { stand: 1 }); } }
+  }, CRACKS = { ripples: 0, spikes: 0, light: 0 };
   const FLOW = (t, n = 20) => held(t, n) * .15 % 1;
 
   /* how this style paints one of his shapes: its color, a paler one inside, and nearly white where it is hottest */
@@ -144,7 +147,7 @@ window.RoamerDrawn = D => {
     else { const h = size * .125, P = [[-size * .46, 0, h * .6, h * .6], [-size * .36, 0, h, h], [size * .36, 0, h, h], [size * .46, 0, h * .6, h * .6]]; B.strip(L + 2, C, b, P, base); B.strip(L + 3, C, b, [[-size * .34, h * .3, 0, 0], [-size * .1, h * .3, h * .42, h * .42], [size * .34, h * .3, 0, 0]], lit); } }
 
   return {
-    get off() { return V() === 2 ? ['hand'] : old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear, step() { if (V() === 2) for (const n of ['rflare', 'rbolt', 'rhit']) D.env.drawnSoon(n); },
+    get off() { return V() === 2 ? ['hand'] : old() ? [] : ['hand', 'cats', 'quake', 'ticket', 'chains', 'call']; }, clear: W.clear, step() { if (V() === 2) for (const n of ['rflare', 'rbolt', 'rhit', 'rring', 'rspikes']) D.env.drawnSoon(n); },
     body(u, x, y, dt, m) { if (old()) return; const tip = u.wind && D.env.ST.get(u.id); if (!tip || !tip.tips || !tip.tips.hand) return; use('roamer'); const k = clamp(u.wind.t / u.wind.d, 0, 1), C = tip.tips.hand, s = held(D.env.NOW, 20); behind(C, 30 + 50 * k, .8 * k);
       /* the ghost cat grows out of his hand, already looking where it will go */
       const b = D.along(u.fx, u.fy); W.ghost(C, b, .62 * k ** .7 + .001, s / 20, inks(D.K.top), darkIn(D.K.top), k * .7); },
@@ -201,7 +204,7 @@ if (e.key === 'w') { const [x, y] = W.place(u), C = [x, y, 5]; D.K.low.round(0, 
         (q, t) => { const p = pop(t, .035), z = leave(t, .16, .5), g = dice(q.seed + 5); behind(q.E, 230, .9 * Math.max(0, 1 - t / .25)); if (z >= 1) return; D.K.flame.put(0, q.E, CARD, 150 * (.4 + .6 * p), 150 * (.4 + .6 * p), q.seed, .1 + .2 * out(t / .2) + .7 * z, { heat: .9 }); 
           for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + g(-.2, .2), v = g(320, 700), P = spot(q.E, CARD, Math.cos(a) * (30 + v * out(t / .5) * .4), Math.sin(a) * (30 + v * out(t / .5) * .4) - 260 * t * t); half(P, g(0, TAU) + t * g(-14, 14), g(44, 64) * (1 - z)); } }); return false; },
       roambind(e) { return false; }
-    }),
+    }, 'show'),
     zone: picks({ ticket(q, z) { const w = W.walkOf(z, PLUM, 1); w.t = z.t; w.over = false; if (z.done || z.t < w.fly) return; use('roamer'); const t = z.t - w.fly, left = Math.max(0, Math.min(w.of, z.d - z.t)), g = left / w.of, R = W.R0 * pop(t + .01, .05), C = [z.x, z.y, 5], B = D.K.low, late = left < 2 && Math.sin(left * 15) > .25;
       /* a hole in the street with a station clock in it. The thick hand says how much time is left, the thin one races backwards */
       B.round(0, C, GROUND, R * 1.12, D.C.DEEP, .5, D.GLOW, .3); B.round(1, C, GROUND, R * .8, D.C.GHOST, .92); B.round(2, C, GROUND, R * .46, D.C.INK, .9); for (const [a0, len, r0, w] of [[0, 2.6, .8, 15], [2.5, 1.7, .62, 10], [4.4, 1.1, .74, 6]]) { const turn = a0 - held(t, 20) / 20 * 2.4, P = Array.from({ length: 16 }, (_, i) => { const f = i / 15, a = turn + len * f, r = R * r0 * (1 - .72 * f), k = w * Math.min(1, f * 7) * (1 - f) ** .7 * (.8 + .35 * Math.sin(f * 9 + a0)); return [Math.cos(a) * r, Math.sin(a) * r, k * 1.25, k * .75]; }); B.strip(3, C, GROUND, P, D.C.DEEP); B.strip(4, C, GROUND, slim(P, .5), D.C.LIT); }
