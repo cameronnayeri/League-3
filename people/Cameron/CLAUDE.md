@@ -216,6 +216,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Barrier is the turning bands, Cameron's pick. The blades of light and the switch for it are gone
 - 2026-12-23: Dark themes checked in all eight directions. The bats no longer hide the enemy, the dragon is eaten from its tail to its head, and the shark and the snake end cleaner
 - 2026-12-23: Roamer in style 2 has two versions to pick from (testing tools, Practice, Roamer in style 2): his old look turned into flat colors by a shader, and a redrawn one. No more triangle on Q, cat's eye, suitcase that claps shut on E or padlock on R, and E's cat pulls a ghostly trail. His W winds up in 0.15 s instead of 0.4 and its wave reaches the edge in 0.2 s instead of 0.27
 - 2026-12-23: Library of themes: sixteen game signals in flat style 2 (`public/fx/themes-signals.js`): shield, heal, speed, stun, slow, roots, stealth, marks, ground zone, transformation, execute, silence, knock up, sight, armor break and rally

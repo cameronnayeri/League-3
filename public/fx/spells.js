@@ -4,7 +4,6 @@
    Drawing only. world.js makes this once and gives it env, what the files share: env.name is something that changes, or that is made later. The return at the end is what the others may use */
 (window.Effects ||= {}).spells = env => {
   const { lumpOf, puff, state } = env;
-  env.fx('Styles', [['style.barrier', 'Barrier in style 2', 0, 0, 1, 1, ['Turning bands', 'Blades of light']]]); // drawn in spells-cel.js, the buttons are in panel.js
 
   /* ---------- summoner spells: placeholder particles, one glowing lump color each ---------- */
   const SPX = {

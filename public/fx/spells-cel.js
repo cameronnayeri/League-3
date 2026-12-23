@@ -6,7 +6,7 @@
      Ignite    a tongue of fire flies over and whips up round them in two sweeps, eaten by circles. blaze() draws it
      Exhaust   the opposite of Clobber's full passive: dark wisps and streaks that sink down behind them
      Heal      a green glow, nothing else
-     Barrier   two to choose from (Effects, Styles): bands of light turning round you, or blades of light standing round your feet
+     Barrier   two bands of light turning round you (Cameron's pick)
      Cleanse   clean water winds up round you from the feet to over the head, and the dirt flies off
      Teleport  one beam going up, thicker the longer the channel runs */
 (window.Restyle ||= {})['spells-cel'] = D => {
@@ -34,8 +34,6 @@
   const LICK = shape([[-13, -8], [-27, 24, 1], [-13, 62], [-24, 108], [-4, 78, 1], [3, 112], [0, 160], [19, 98], [28, 46, 1], [16, 4], [4, -16]]);
   /* sinks down: its root at the top, split tips at the bottom, fat to hair thin */
   const SINK = [[[-3, 40], [-16, 2, 1], [-24, -34, 1], [-15, -72], [-21, -128], [-5, -88, 1], [2, -104], [9, -176], [13, -92], [23, -50, 1], [14, 4, 1]], [[2, 34], [-9, 2, 1], [-13, -46, 1], [-6, -84], [-3, -150], [5, -84], [12, -40, 1], [8, 2, 1]]].map(P => shape(P)), SINKS = [[[-13, -8], [-20, -36, 1], [-14, -70], [-19, -112], [-12, -60, 1], [-11, -30, 1]], [[-7, -8], [-10, -46, 1], [-4, -100], [-5, -46, 1]]].map(P => shape(P));
-  /* a slim blade of light, fat to its middle */
-  const BLADES = [1, .62, .26].map(w => shape([[0, -6 - 8 * (1 - w)], [-9 * w, 26, 1], [-6 * w, 60, 1], [2, 150 * (.55 + .45 * w)], [7 * w, 52, 1], [9 * w, 22, 1]]));
   /* the beam, squeezed to a third of its height, so the circles that eat it are long like the beam is */
   const RAY = [1, .64, .3].map(w => shape([[-34 * w, 0, 1], [-46 * w, 5, 1], [-33 * w, 26, 1], [-28 * w, 120], [-22 * w, 210], [0, 260], [19 * w, 190], [28 * w, 110], [33 * w, 26, 1], [46 * w, 5, 1], [34 * w, 0, 1]]));
   /* ---------- drawn fire along a path, the way the moving references do it: a thick body that ends in a point, round valleys, and sharp tongues that all lean the way it burns, big, medium and small.
@@ -57,10 +55,7 @@
   /* a band round somebody: from a, long round him, tilted or climbing. What lies behind him is drawn under him */
   const band = (x, y, z, r, a, long, tilt, w, seed, k, climb = 0, from = true) => { const N = 22, runs = []; for (let i = 0; i <= N; i++) { const f = i / N, t = a + long * f, back = Math.sin(t) > 0, p = [Math.cos(t) * r, Math.sin(t) * r * .83 + tilt * Math.cos(t) * .56 + climb * f, w * leaf(f, .72)], l = runs[runs.length - 1]; if (l && l.back === back) l.P.push(p); else { if (l) l.P.push(p); runs.push({ back, P: [p] }); } }
     for (const { back, P } of runs) if (P.length > 2) (back ? D.under : f => f())(() => { const S = (m, o) => shape([...P.map(p => [p[0], p[1] + p[2] * (m + o)]), ...P.slice().reverse().map(p => [p[0], p[1] - p[2] * (m - o) - .3])]); D.engulf([x, y, z], CARD, [[S(1, 0), 'DEEP'], [S(.66, .2), 'LIT'], [S(.26, .5), 'CORE']], seed, k, { from }); }); };
-  /* a cage of slim blades that walks round them. The ones in front stay low, so nobody is hidden */
-  const TALL = [1, .5, .78, .4, .92, .6, .34, .84, .48];
-  const blades = (x, y, R, s, k, seed) => TALL.forEach((h, i) => { const p = pop(s - i % 3 * .03, .035), a = D.env.NOW * 1.5 + i / 9 * TAU, c = Math.cos(a), b = Math.sin(a); if (p > .05) around(a, () => D.engulf([x + c * R, y + b * R, 4], STAND, BLADES.map((S, j) => [S, SHADE[j]]), seed + i, k, { from: [0, -1], where: { a: -c * .22, sx: .75 + .5 * h, sy: h * p * (.78 + .3 * b) } })); });
-  const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); if (window.FX.get('style.barrier')) return blades(x, y, 82 * big, s, k, seed); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
+  const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
   /* the pair at the heels, one a bit smaller. open: how far they are spread */
   const wings = (C, b, s, open, x = 0) => { for (const [m, k] of [[1, 1], [-1, .84]]) { const o = { x, s: s * k, sy: m * open }; put(C, b, WING, D.C.DEEP, o, 2); put(C, b, VANE, D.C.LIT, o, 3); } };
   return {
