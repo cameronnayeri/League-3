@@ -162,6 +162,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - 2026-12-23: At a full combo Clobber's gloves turn white together with his hair, and back to blue when it ends. Switch and color are the same as for the hair (Effects, Clobber: combo aura)
 - 2026-12-23: Clobber's texture is the sharper 2048 version of the same picture. His hair is dark gray again instead of pure black before his first stack
+- 2026-12-23: The chicks over a stunned head have no black outline any more and are a bit smaller
 - 2026-12-23: Clobber's R works at any distance on the map, on a champion he can see. It still needs his uppercut or Haymaker first. The bonus damage grows evenly to double at 1500 units and stops there (sliders: R bonus damage from afar, R full bonus from). At 800 it is about 47%, so close fights are nearly as before. He lands beside them with no wall between, the camera goes along on a long trip, and R can be aimed on the small map. Bots still only use it nearby. `test/clobber-online.js` plays it online
 - 2026-12-23: Clobber's head is 6% smaller than it was, hair and ears with it, in every move (18% was too much). The rest of his body is the same size. To change it: `HEAD` in `people/Cameron/clobber/anim.py`
 - 2026-12-23: Servo has a placeholder portrait (`public/assets/face/servo.jpg`), a picture of his real model in the bathhouse. It is for the Cameron branch only: leave it out when this branch goes into main. To replace it, swap that one file, 176 pixels square

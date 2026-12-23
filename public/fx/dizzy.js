@@ -9,7 +9,7 @@
   const TAU = Math.PI * 2;
   fx('Stunned: chicks and rings', [
     ['dz.chicks', 'How many chicks', 3, 0, 6, 1, ''],
-    ['dz.size', 'Size of a chick', 1.05, .4, 2.5, .05, ' x'],
+    ['dz.size', 'Size of a chick', .95, .4, 2.5, .05, ' x'],
     ['dz.wide', 'Size of the ring', 47, 20, 110, 1, ' units'],
     ['dz.up', 'Higher or lower', 0, -200, 120, 1, ' units'],
     ['dz.spin', 'Rounds a second', .8, 0, 3, .05, ''],
@@ -49,7 +49,9 @@
     }
     const b = hex(S.body);
     const colors = { body: S.body, light: env.toHex(mixc(b, [1, 1, 1], .28)), dark: env.toHex(mixc(b, [.85, .35, 0], .4)), beak: '#ff6a1a', eye: '#1c1424' };
-    return R.model({ ink: { width: 2.2, color: '#1c1424' }, bones, colors, parts }, 0);
+    const m = R.model({ bones, colors, parts }, 0);
+    m.soft = true; // no ink line round them, Cameron's pick
+    return m;
   };
 
   /* n streaks round a ring, thick and white in front, thin at the back. way: 1 when it runs the same way as the chicks */
@@ -175,7 +177,7 @@
           pose['c' + i + 'R'] = [0, -flap, 0, 0, 0, 0];
           pose['c' + i + 'L'] = [0, flap, 0, 0, 0, 0];
         }
-        items.push({ ...at, model: m.birds, face: q.turn, lean: one, pose, ink: { width: 2.2, color: '#1c1424' } });
+        items.push({ ...at, model: m.birds, face: q.turn, lean: one, pose });
       }
     }
   }
