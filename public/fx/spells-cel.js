@@ -33,8 +33,7 @@
     [[0, 9], [14, 14], [28, 18], [42, 24], [58, 26], [72, 18], [80, 5], [72, 6], [66, 4], [70, -4], [78, -12], [58, -16], [38, -14], [18, -11], [0, -7]],
     [[0, 13], [40, 24], [88, 28], [122, 52], [170, 64], [214, 46], [270, 6], [226, 16], [210, 8], [202, -8], [214, -30], [170, -32], [110, -24], [50, -20], [0, -11]],
     [[10, 5], [60, 10], [110, 14], [150, 48], [206, 82], [262, 64], [338, 8], [282, 30], [254, 18], [240, -6], [256, -40], [200, -28], [130, -10], [60, -8], [10, -6]],
-    [[110, 3], [130, 7], [152, 14], [178, 50], [224, 88], [284, 72], [356, 4], [298, 42], [266, 34], [252, 8], [268, -34], [222, -14], [170, -2], [140, 0], [114, -1]],
-    [[216, 50], [222, 60], [230, 72], [240, 84], [256, 92], [296, 78], [336, 8], [292, 58], [268, 70], [256, 64], [246, 58], [238, 54], [230, 50], [224, 49], [218, 48]]].map(P => P.map((p, i) => i === 6 || i === 10 ? p : [...p, 1])), GUSTS = [0, .07, .17, .3, .5];
+    [[110, 3], [130, 7], [152, 14], [178, 50], [224, 88], [284, 72], [356, 4], [298, 42], [266, 34], [252, 8], [268, -34], [222, -14], [170, -2], [140, 0], [114, -1]]].map(P => P.map((p, i) => i === 6 || i === 10 ? p : [...p, 1])), GUSTS = [0, .07, .17, .5];
   const BIRD = shape([[58, -6], [22, 15], [8, 34, 1], [-34, 46], [-24, 27], [-84, 56], [-60, 23], [-142, 31], [-84, 4], [-126, -24], [-64, -16], [-74, -42], [-20, -25], [10, -22, 1], [30, -15]], [[[14, 4], [2, 14], [-14, 9], [-4, -1]]]);
   const PYRE = shape([[-80, 8, 1], [-94, 40, 1], [-72, 92, 1], [-92, 156], [-48, 114, 1], [-32, 70, 1], [-24, 122, 1], [-40, 192, 1], [10, 268], [0, 196, 1], [28, 150, 1], [30, 94, 1], [50, 130, 1], [104, 176], [74, 112, 1], [88, 56, 1], [76, 8, 1], [48, -22, 1], [2, -36, 1], [-50, -20, 1]]);
   const LICK = shape([[-15, -5, 1], [-24, 22, 1], [-15, 60, 1], [-19, 100], [-2, 72, 1], [6, 104, 1], [2, 150], [21, 96, 1], [25, 40, 1], [17, 0, 1], [2, -15, 1]]);
@@ -65,16 +64,15 @@
         if (d > 5 && d < 900) play({ x: F.x, y: F.y, dx, dy: u.y - F.y, far: d, z: 70 }, .4, (q, t) => { const g = dice(q.seed); for (let i = 0; i < 8; i++) { const at = d * Math.min(1, out(t / g(.12, .3), 2)), y = g(-46, 46), k = t / .4, l = g(16, 44) * (1 - k); if (at < d - 20) D.K.top.fill(3, spot(q.C, q.b, at, y), q.b, FLAP, i % 3 ? D.C.LIT : D.C.DEEP, 1, { x: -l * 1.4, y: -l * 2.6, s: l / 60, a: .1 }); } }, { color: 'blink' });
       },
       rush(e, u) {
-        play({ ...at(u), dx: -u.fx, dy: -u.fy, z: 40 }, .56, (q, t) => { const S = shape(through(GUST, GUSTS, t)), m = q.dx < 0 ? -1 : 1, age = leave(t, .26, .56), W = 1.08; D.K.flame.fill(spot(q.C, q.b, 0, -6), q.b, S, q.seed + 2, age * .9, { ghost: 1, alpha: .3 * (1 - age), where: { x: -8, sx: W * 1.05, sy: m * 1.25 } });
-          D.K.flame.fill(q.C, q.b, S, q.seed, age * .8, { heat: .56, hot: [150, 40], size: 300, where: { sx: W, sy: m } }); }, { color: 'rush', under: true });
+        play({ ...at(u), dx: -u.fx, dy: -u.fy, z: 40 }, .6, (q, t) => { const S = shape(through(GUST, GUSTS, t)), m = q.dx < 0 ? -1 : 1, age = clamp((t - .16) / .44, 0, 1), W = 1.08; D.K.flame.fill(q.C, q.b, S, q.seed, age, { from: [-1, 0], heat: .62, hot: [170, 20], size: 180, where: { sx: W, sy: m } }); }, { color: 'rush', under: true });
       },
       ignite(e, u) {
         const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3200, .08, .19);
         play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, fly, (q, t, k) => { const C = spot(q.C, q.b, 40 + (d - 40) * k, 34 * Math.sin(Math.PI * k)), l = 40 + 95 * Math.sin(Math.PI * (.15 + .75 * k)), s = held(t, 24); behind(C, 110, .8); const flap = s % 2 ? 1 : .72, o = { sx: l / 92 * (q.dx < 0 ? 1 : 1), sy: flap * (q.dx < 0 ? -1 : 1) }; D.K.flame.fill(spot(C, q.b, -16, 0), q.b, BIRD, q.seed + 3, 0, { ghost: 1, alpha: .5, where: { ...o, s: 1.15 } }); D.K.flame.fill(C, q.b, BIRD, q.seed + s, 0, { heat: 1.05, hot: [30, -4], size: 120, where: o }); }, { color: 'ignite' });
         /* it closes round them like a brand, and the fire shoots up behind them */
-        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .7, (q, t) => { const p = pop(t), z = leave(t, .18, .66), age = .03 + .25 * out(t / .25) + .7 * z, C = [q.x, q.y, 5], r = mix(165, 74, out(t / .16)); D.under(() => behind([q.x, q.y, 70], 230, .9 * (1 - t / .7))); D.K.street.put(4, C, GROUND, r * 1.12, r * 1.12, q.seed + 3, z * .8, { ghost: 1, alpha: .5 * (1 - z) }); D.K.street.put(4, C, GROUND, r, r, q.seed, z * .8, { heat: 1.5 });
+        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .7, (q, t) => { const p = pop(t), z = leave(t, .18, .66), C = [q.x, q.y, 5], r = mix(165, 74, out(t / .16)); D.under(() => behind([q.x, q.y, 70], 230, .9 * (1 - t / .7))); D.K.street.put(4, C, GROUND, r * 1.12, r * 1.12, q.seed + 3, z * .8, { ghost: 1, alpha: .5 * (1 - z) }); D.K.street.put(4, C, GROUND, r, r, q.seed, z * .8, { heat: 1.5 });
           const sway = p => [p[0] * (1 + .1 * Math.sin(held(t, 14) * 2.3)) + p[1] * .1 * Math.sin(held(t, 14) * 1.7 + p[1] * .02), p[1]], m = Math.sign(q.dx) || 1;
-          D.under(() => { D.K.flame.fill([q.x, q.y + 16, 4], STAND, PYRE, q.seed + 5, z * .7, { ghost: 1, alpha: .5 * (1 - z), where: { sx: 1.16 * m, sy: 1.08 * p, bend: sway } }); D.K.flame.fill([q.x, q.y + 12, 4], STAND, PYRE, q.seed, age, { heat: 1.15, hot: [0, 10], size: 210, where: { sx: m, sy: p, bend: sway } }); });
+          D.under(() => { D.K.flame.fill([q.x, q.y + 12, 4], STAND, PYRE, q.seed, clamp((t - .2) / .48, 0, 1), { from: [.25, -1], heat: 1.05, hot: [0, 50], size: 190, where: { sx: m, sy: p, bend: sway } }); });
           slivers(q, [q.x, q.y, 80], CARD, t, 9, Math.PI, 900, 5.5); }, { color: 'ignite', wait: fly, follow: t0 });
       },
       exhaust(e, u) {
@@ -94,9 +92,9 @@
       cleanse(e, u) {
         tired.delete(u);
         play({ ...at(u) }, .75, (q, t) => { const u1 = t - .07, z = leave(t, .2, .55), C = [q.x, q.y, 62], g = dice(q.seed);
-          if (u1 > 0) D.under(() => { behind(C, 200, .5 * (1 - t / .75)); const p = pop(u1, .05), die = leave(t, .3, .66), F = [q.x, q.y + 12, 4], sink = 1 - .75 * leave(t, .24, .5);
+          if (u1 > 0) D.under(() => { behind(C, 200, .5 * (1 - t / .75)); const p = pop(u1, .05), F = [q.x, q.y + 12, 4], sink = 1 - .75 * leave(t, .24, .5);
             /* like a splash: a pale spear, a cup of petals round its foot, and a darker petal in front. It stands, holes open in it, and one strand is left */
-            D.K.flame.fill(F, STAND, JET, q.seed, die * .95, { heat: 1.1, hot: [4, 150], size: 210, where: { sx: 1.25 + .3 * die, sy: 1.02 * p * (1 - .3 * die) } }); put(F, STAND, CUP, D.C.DEEP, { sx: 1.08 * Math.min(1.1, .5 + .6 * p), sy: 1.05 * p * sink }, 3); });
+            D.K.flame.fill(F, STAND, JET, q.seed, clamp((t - .26) / .44, 0, 1), { from: [0, -1], heat: 1.1, hot: [4, 130], size: 150, where: { sx: 1.25, sy: 1.02 * p } }); put(F, STAND, CUP, D.C.DEEP, { sx: 1.08 * Math.min(1.1, .5 + .6 * p), sy: 1.05 * p * sink }, 3); });
           if (u1 > 0 && t < .5) put([q.x, q.y - 26, 4], STAND, LIP, D.C.LIT, { sx: 1.35, sy: .8 * pop(u1, .05) * (1 - leave(t, .16, .5)) }, 2);
           if (u1 > 0 && t < .45) { const r = 60 + 90 * out(u1 / .3); D.K.street.put(4, [q.x, q.y, 6], GROUND, r, r, q.seed, t / .45); }
           /* the chain: tight round them for a moment, then every link flies its own way */
