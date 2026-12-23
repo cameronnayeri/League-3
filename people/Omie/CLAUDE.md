@@ -14,10 +14,10 @@ Loaded by itself on the `Omie` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Graphics files
 
-- `public/gfx.js`: draws with three.js (an npm package, served from node_modules at /three/). Loads .glb assets with skinning and clip blending, still builds recipes, flat or lit, ink outline as a last pass over the picture, picking.
+- `public/gfx.js`: draws with three.js (an npm package, served from node_modules at /three/). Loads .glb assets with skinning and clip blending, still builds recipes, ink outline as a last pass over the picture, picking.
 - `public/assets/`: finished .glb files, each with a .json of its numbers. Made by `npm run prep` (`tools/prep.js`, `tools/blender/prep.py`).
 - `public/city.js`: turns any map from the generator into a city: lots, buildings, streets, railway, train, lamps. Drawing only. `KIT` at the top is where finished props replace the stand-ins.
-- `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it and can be picked in the lobby, where it is still drawn the old flat way.
+- `public/mapgen.js`, `blocks()`: wall style `corners: 'city'`, which lays the jungle out as blocks and alleys, makes camps square and the river a straight railway. The map `city` in maps.js uses it.
 - `public/juice.js`: how hits feel. Sparks, trails, breaking bodies, and the flash, freeze and flinch of whoever is hit. `LIST` holds the sliders (on the effects page), `STYLE` the hit colours of each champion. Looks only. Triangles go through `R.shards()` in gfx.js.
 - `public/vfx.js`: effects drawn by shaders on their own layer over the game picture, with their own glow (bloom) and tone mapping, so the city and characters keep their flat look. Eon's Q is there: the bolt, a release flash and a landing flash, its numbers in `Q` at the top, pictures in `public/vfx/`. `people/Omie/fx/make_height.js` turns image AI strokes (`people/Omie/fx/source/`) into `public/vfx/strokes.png`. What was learned making it: `people/Omie/fx/VFX_LESSONS.md`.
 - Sounds: Eon's are layered from real recordings, made by `npm run sfx` from `tools/sfx/mix.json` into the pack `public/assets/eon.sfx`, see people/Omie/SOUNDS.md. They play through Cameron's sound system, and `EON` in `public/sound.js` says how loud each one is. Never use sounds ripped from other games, only listen to them for reference.
@@ -45,15 +45,30 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
-Beebo, a new champion: look C is approved. His motion pass is on the Omie branch: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop (people/Omie/designs/beebo.md). Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
+**Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
-The speed fixes are in main (pull request 7) and Servo goes on. All of Servo's abilities and his look are picked and the rest is cleaned out. Waiting for Omie's review: his longer reach while he drives away from the one he shoots (only that target, or a cone, or off, in the Workshop), notes in people/Omie/designs/servo.md. The merge into main waits for that. Backlog for the whole interface: damage numbers pile up and cannot be read when somebody is hit very often (Servo's R). Not started: attack range measured from his head, sounds. All champions share one way of drawing effects, no separate pipeline or extra passes for a style. Aim: 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
+**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
 
-The renderer plan, people/Omie/RENDERER.md, is approved. Phase 1, ground surfaces, is approved. Phase 2, street reflections, and phase 3, lights from effects (all in people/Omie/GROUND.md), are done. Cameron's work came in through main on 2026-12-21. The clean up is done and in main (pull request 6).
+**Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. Not started: attack range measured from his head, sounds.
 
-Eon is paused. The next champion is Servo, a laser robot arm, people/Omie/designs/servo.md. Stage 1 and 1.5 (the rules) are approved. Stage 2A (his model) and 2A.1 (version C) are approved. Stage 2B (motion and swerve drive) is approved. The animation stage is approved (recoil B is the default, A and C stay to try). Stage 3A, lock-on, is approved: C, the ground reticle, is the default, with the red optic. Stage 3B, his normal basic attack, is approved in direction. Stage 3B.1, its polish and a frame rate audit, is approved. Stage 3C, the passive (lenses that come online, charge and power down) and Q, Overload (a fan of rounds from every lens it used, one impact), is approved. Stage 2B.2, close range aiming, is done and waiting for review. Next, once approved: his passive and other effects, each a stage of its own. Next, once approved: 2C, animated abilities, then shader effects. Each stage waits for Omie's OK. Global rules from Omie: every ability has a cast time with a quick bar, spells cancel attacks, nobody attacks by themselves. Shapes may only be a few hundredths lopsided. Effects stay on the Omie branch for now. New effects are shaders in public/vfx.js, tuned on the champions page (Workshop, Champions); Omie's eye at game speed is the judge, and Omie never paints (image AI and scripts make the pictures). Every effect has a clear edge exactly where the hitbox is, glow and sparkles outside it are only decoration. The renderer may change now: the old rule to keep the game's look is lifted, but not during gameplay work. Next for effects: accurate capture (the simulation clock, real 120 frames a second for slow motion) before judging any new effect.
+**Renderer** (people/Omie/RENDERER.md): the plan is approved. Ground surfaces, street reflections and lights from effects are done (people/Omie/GROUND.md).
 
-Later: footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js, and Eon gets lighter colours and his own kit.
+**Speed:** aim for 120 frames a second in a full match, in Firefox too. Late fights are around 105 to 120 with League closed, and far lower with it open. Measure in a real Firefox window, never a headless one, which stops at 64. Firefox needs hardware acceleration on (about:support, Compositing must not say Software).
+
+**Rules from Omie for abilities and effects:**
+
+- Every ability has a cast time with a quick bar, spells cancel attacks, nobody attacks by themselves.
+- Every effect has a clear edge exactly where the hitbox is. Glow and sparkles outside it are only decoration.
+- All champions share one way of drawing effects, no separate pipeline or extra passes for a style. New effects are shaders in public/vfx.js, tuned in the Workshop.
+- Omie's eye at game speed is the judge. Omie never paints, image AI and scripts make the pictures.
+- Shapes may only be a few hundredths lopsided.
+- One stage at a time, each waits for Omie's OK.
+- The renderer may change, the old rule to keep the game's look is lifted, but not during gameplay work.
+- Before judging a new effect, capture it accurately: the simulation clock, and real 120 frames a second for slow motion.
+
+**Backlog:** damage numbers pile up and cannot be read when somebody is hit very often (Servo's R). Servo has no picture for the menus. Snorkel's tube (dangle.js) wobbles a little differently at 144 frames a second than at 60, and some effects make more particles at a higher frame rate.
+
+**Later:** Eon is paused, he gets lighter colours and his own kit. Footsteps and dust, smog that reacts, city background sound. Omie picks the city's mood and makes the first props, the train gets real rules in engine.js.
 
 ## Needs from others
 
@@ -63,6 +78,11 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: The clean up and Servo's final pass go into main with a pull request
+- 2026-12-22: Clean up of the whole project. The game plays the same, only easier to read and lighter: dense code is written out, Beebo's and Servo's motion are split into named steps, a game step takes about a quarter less time, the page about 20 percent less memory, and `npm test` takes under a minute. New: `CODE.md` (where to look for what). Fixed: a broken message could stop the server, two connections at once when joining twice, effects left over from the last match, a swing that rocked Servo after he came back, the levels of bots at xp 0. Merging this and a file is in conflict? Take your change and put it into the written out version
+- 2026-12-22: Servo's final pass, part two: driving back always earns his longer reach now, also right after a chase (a hidden debt ate it before), and it fades with the angle instead of stopping at once. An attack order on the one he holds, a little out of reach, no longer drives him in while the shot still loads. Attack and move shoots somebody in reach before driving to somebody who is not (only Servo). The Workshop reads out what his reach is doing
+- 2026-12-22: Servo's final pass, part one: the ring on his target is amber and its shape says what an attack would do (four pieces with ticks: usual reach, nearly closed: only thanks to the longer reach, short and turning: out of reach). In R his arm folds up over somebody near, so his head covers less of them
+- 2026-12-22: The shared CLAUDE.md says what Beebo, public/human.js and `dev: 1` are
 - 2026-12-22: Servo's older tests know W's and E's new timings and E's new reach. All tests pass again
 - 2026-12-22: Beebo has one real basic attack: his bat hits in the same step as the rules' damage, with a wood sound and a small cream and red burst. His arm no longer shakes, he carries the bat clear of his helmet and struts. Only in the Workshop, Beebo, Play him yourself. New for unfinished champions: `dev: 1` in champs.js keeps one out of the menu, bots and matches. Any champion can have a body moved by public/human.js with `look: { human: '<name>' }`. Sounds: `npm run sfx beebo`
 - 2026-12-22: Servo reaches further while he drives away from the enemy he is shooting: up to 125 more, only for that enemy, and he loses it by driving back in. His arm slides out with it and a thin cyan arc shows how far he reaches. Everything that asks whether somebody can be hit uses rangeTo() in engine.js now, the same as before for all others. In the Workshop: off, only the target, or a cone

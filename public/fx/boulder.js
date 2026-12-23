@@ -8,6 +8,7 @@ const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b
 /* ---------- the wall ---------- */
 /* one smooth band of rock, made when it rises. Shapes have no light of their own, so each side is shaded by the way it faces */
 const WALLS = new Map();
+env.wipe.push(() => { for (const q of WALLS.values()) R.drop(q.m); WALLS.clear(); });
 function wallOf(z) {
   const key = [z.x, z.y, z.r, z.fx, z.fy, z.half].map(v => v.toFixed(2)).join(), old = WALLS.get(key);
   if (old) { old.seen = env.NOW; return old.m; }

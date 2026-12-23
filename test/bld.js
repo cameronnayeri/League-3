@@ -1,6 +1,6 @@
 // Buildings placed by hand: copies through the symmetry, footprints block, no new map when only buildings change, cleanMap checks them
 globalThis.ClipperLib=require('../public/clipper.js');const mm=require('../public/mapgen.js');globalThis.makeMap=mm;globalThis.editMap=mm.editMap;globalThis.placeBuildings=mm.placeBuildings;const Moba=require('../public/engine.js'),MAPS=require('../public/maps.js');
-let bad=0;const ok=(c,s)=>{if(!c){bad++;console.log('BAD',s)}};
+let bad = 0; const said = require('./lib.js').ok, ok = (c, s) => { if (!said(s, c)) bad++; };
 const bld=[{k:'store',u:-.5,v:.05,w:420,l:300,h:230,s:1,a:-90},{k:'house',u:.3,v:.1,w:300,l:260,h:170,s:1.5,a:30,one:1}];
 const d=Moba.cleanMap({...MAPS.city,bld,off:['12,-40','12,-40','bad key']}),w=Moba.World(d),M=w.map,raw=M.gen.raw;
 ok(d.off.length===1,'off keeps one clean key');

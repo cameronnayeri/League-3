@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Brought in main (up to 10122ec): Omie's clean up of the shared files and Servo's final pass. Boulder plays the same, his lines in the shared files are laid out like the rest now, and his walls are cleared when a new match starts
 - 2026-12-22: Boulder's model came from Rodin, made from a front and side picture (1,137 triangles). people/Clug/boulder/mixamo.py saves it for Mixamo, in people/Clug/art/boulder/ (kept off GitHub). Not in the game yet
 - 2026-12-22: Rebased onto main (afe108f) as one commit, ready to go into main. Both sides of every clash are kept, and the orange circle of Boulder's E still shows. The Beebo test counts eight champions now, and the online test of Boulder picks the City map
 - 2026-12-22: Boulder 2 is the final character and is now just Boulder (key boulder). The old Boulder and Boulder 1 are gone, with what only they used (marks, rolling, the released boulder). His numbers and cards are unchanged, except that the passive text now says what really builds it. Tests are test/boulder.js and test/boulder-online.js
