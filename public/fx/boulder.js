@@ -6,9 +6,9 @@
 const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook, fx } = env;
 const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* Clug wants as few circles as possible: only where R lands. Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
-fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder', 0, 0, 1, 1, ''], ['bo.land', 'Where R lands', 1, 0, 1, 1, ''],
-  ['bo.wall', 'Line round the W wall', 0, 0, 1, 1, ''], ['bo.boom', 'Flash as far as the W wall explodes', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as other hits reach', 0, 0, 1, 1, '']]);
+/* Clug wants as few circles as possible: only where R lands, and under the wall and the boulders, where the color says how much time they have left. Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
+fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder, in the color of its time left', 1, 0, 1, 1, ''], ['bo.land', 'Where R lands', 1, 0, 1, 1, ''],
+  ['bo.wall', 'Line round the W wall, in the color of its time left', 1, 0, 1, 1, ''], ['bo.boom', 'Flash as far as the W wall explodes', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as other hits reach', 0, 0, 1, 1, '']]);
 const circles = kind => window.FX.get('bo.' + kind) > .5;
 
 /* ---------- the rock ---------- */
@@ -350,13 +350,13 @@ function tick(items, units, pos) {
   }
 }
 
-/* a line round a boulder or the wall that says how much time it has left: green at 1, over yellow, red at 0. One line for all items that hold it */
-fx('Boulder: time left', [['bo.time', 'Colored line round the wall and boulders', 1, 0, 1, 1, ''], ['bo.timeW', 'How thick', 3, 1, 8, .5, ' px'], ['bo.timeG', 'Glow outside it', 5, 0, 20, 1, ' px']]);
-const timeLine = left => {
-  if (window.FX.get('bo.time') < .5) return null;
+/* the color of the marks on the street under the wall and the boulders, for how much time they have left: green at 1, over yellow, red at 0 */
+const timeColor = left => {
   const f = clamp(left, 0, 1), two = v => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0');
-  return { one: 1, color: '#' + two(.2 + 1.7 * (1 - f)) + two(.12 + 1.6 * f) + two(.16), width: window.FX.get('bo.timeW'), glow: window.FX.get('bo.timeG'), glowA: .4 };
+  return '#' + two(.2 + 1.7 * (1 - f)) + two(.12 + 1.6 * f) + two(.16);
 };
+/* a clear line with a soft wide one under it. path draws the shape */
+const timeMark = (path, color, a = 1) => { path(); pen.alpha = .3 * a; pen.st(color, 13); path(); pen.alpha = a; pen.st(color, 4.5); pen.alpha = 1; };
 /* ---------- the wall ---------- */
 /* a row of jagged rocks along the curve. They burst out of the street one after another from the middle and sink at the end.
    What it has taken shows (z.worn and z.last, from the event wallcrack): whole at first, then cracked and a little crooked, and when
@@ -366,7 +366,7 @@ function wall(z, items) {
   let q = seenWalls.get(key);
   if (!q) {
     const cx = z.x - Math.cos(z.fx) * z.r, cy = z.y - Math.sin(z.fx) * z.r, n = Math.max(1, Math.ceil(2 * z.r * z.fy / (z.half * .95)));
-    q = { all: z.d, spots: Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1, a = z.fx + t * z.fy; return { x: cx + Math.cos(a) * z.r, y: cy + Math.sin(a) * z.r, wait: Math.abs(t) * .12, i }; }) };
+    q = { spots: Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1, a = z.fx + t * z.fy; return { x: cx + Math.cos(a) * z.r, y: cy + Math.sin(a) * z.r, wait: Math.abs(t) * .12, i }; }) };
     for (const [k, o] of seenWalls) if (Math.abs(env.NOW - o.seen) > 1) seenWalls.delete(k);
     seenWalls.set(key, q);
     if (z.t < .3) for (const p of q.spots) { puff(p.x, p.y, 3, { r: z.half * .8, speed: 90 }); chips(p.x, p.y, 2, { speed: 200, size: 12, r: z.half * .6 }); }
@@ -380,23 +380,23 @@ function wall(z, items) {
     const p = any(q.spots); puff(p.x, p.y, 1, { z: 70, r: z.half * .6, speed: 50, size: 1.6 }); chips(p.x, p.y, 1, { speed: 110, up: 160, size: 10, z: 80, r: z.half * .7 });
   }
   if (stage) skinned = skinFor(q, z, stage);
-  const hi = timeLine((z.d - z.t) / q.all); // a bounce gives it more time, so it goes back toward green
   for (const p of q.spots) {
     const k = clamp((z.t - p.wait) * 9, 0, 1), out = k + Math.sin(k * Math.PI) * .25, sink = clamp((z.d - z.t) * 4, 0, 1);
     if (k <= 0) continue;
     const s = z.half / 100, high = (p.i % 2 ? .72 : 1) * (.86 + .3 * rnd(p.i, 5));
     const shiver = stage > 1 ? .025 * Math.sin(env.NOW * 47 + p.i * 2.3) : 0; // it rattles at its foot, and its cracks with it
-    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, flash: hot, flashColor: HOT, ink: INK, inkAs: first, hi };
+    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, flash: hot, flashColor: HOT, ink: INK, inkAs: first };
     first ||= it;
     items.push(it);
-    if (skinned) items.push({ ...it, model: skinned[p.i % 3], flash: 0, ink: null, inkAs: null, hi: null });
+    if (skinned) items.push({ ...it, model: skinned[p.i % 3], flash: 0, ink: null, inkAs: null });
   }
 }
 /* its outline on the street */
 function edge(z, fade) {
   if (!circles('wall')) return true;
-  pen.poly(curveLine(z).out); pen.alpha = fade;
-  pen.st(z.worn > .5 ? '#ff5a2f' : z.worn > 0 ? '#ff9d3c' : '#c8a86a', z.worn > 0 ? 5 : 2.5); pen.alpha = 1;
+  z.most ??= z.d; // how long it stood for at first. A bounce gives it more time, so it goes back toward green
+  const line = curveLine(z, 1.2).out; // a little outside its rocks, or they hide it
+  timeMark(() => pen.poly(line), timeColor((z.d - z.t) / z.most), fade);
   return true;
 }
 /* the explosion spreading from it. k runs from 0 to 1 */
@@ -439,12 +439,11 @@ function shot(s, items) {
       chips(s.x, s.y, 1, { speed: 170, up: 260, size: 11, z: 10, r: s.w * .6 });
     }
   }
-  const hi = timeLine(s.all ? s.len / s.all : s.left ?? 1); // your own rolls on your page (all), of everyone else's the server says it (left)
-  if (!s.red) return void items.push({ model: BIG[id % 3], x: s.x, y: s.y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ink: INK, hi });
+  if (!s.red) return void items.push({ model: BIG[id % 3], x: s.x, y: s.y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ink: INK });
   /* red: spikes burst out of it. The ball is as wide as its ring, like the one of Q, only the tips stick out a little. One ink line round all of it, and the steel tips glint */
   t.red ??= env.NOW;
   const k = clamp((env.NOW - t.red) / .16, 0, 1), full = s.w * .88 / 100, glint = Math.max(0, Math.sin(env.NOW * 11)) ** 6 * .5;
-  const ball = { model: CORE, x: s.x, y: s.y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK, hi };
+  const ball = { model: CORE, x: s.x, y: s.y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK };
   items.push(ball, { ...ball, model: SPIKES[0], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: SPIKES[1], scale: full * (.6 + .4 * k), flash: Math.max(ball.flash, glint), inkAs: ball });
 }
 /* a ring under each one, as wide as it hits: yellow, red when it will explode */
@@ -453,8 +452,10 @@ function under(shots) {
     if (s.k !== 'boulder' || !s.w) continue;
     pen.circ(s.x, s.y, s.w * .8, 24); pen.fill('#1a100a', .3); // its shadow
     if (!circles('rock')) continue;
-    pen.circ(s.x, s.y, s.w, 36); pen.st(s.red ? '#ff2a2a' : '#ffd23f', s.red ? 7 : 2.5);
-    if (s.red) { pen.circ(s.x, s.y, s.w, 36); pen.fill('#ff2a2a', .25); }
+    /* your own rolls on your page (all), of everyone else's the server says how much is left */
+    const color = timeColor(s.all ? s.len / s.all : s.left ?? 1);
+    pen.circ(s.x, s.y, s.w, 36); pen.fill(color, .18);
+    timeMark(() => pen.circ(s.x, s.y, s.w, 36), color);
   }
 }
 

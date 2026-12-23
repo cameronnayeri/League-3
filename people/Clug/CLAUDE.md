@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: the green to red time left is a line on the street round his wall and under each boulder now. The colored outlines on the rocks are gone, they have their ink line again, and `one` in gfx.js is gone too
 - 2026-12-23: Boulder's E: the spikes in the swing are all steel, without the rock at their foot, and the ripples in the dirt are thin lines
 - 2026-12-23: Boulder's E: 8 spikes in the swing (was 14) that turn half as fast, and the ripples run a little faster
 - 2026-12-23: Boulder: his wall and his boulders have a colored line round them that goes from green to red as their time runs out, for everyone. His W stomp lands further in front of him, and the flash of how far the wall explodes is off. New for everyone in gfx.js: `hi` with `one: 1` draws one colored line round all items that share it
