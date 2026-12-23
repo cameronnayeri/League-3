@@ -1,16 +1,23 @@
 /* Every moment of Boulder's that needs a sound, with ready mixes to start from.
+   `now` puts a moment on the board: they are picked a few at a time, the others still have their first mixes.
    A layer is [sound, take, volume %, starts at in seconds, half tones]. ev is the event in public/boulder.js that plays it */
 (root => {
 const M = (name, oomph, ...layers) => ({ name, oomph, layers });
 root.Moments = [
-  { id: 'batk', name: 'Attack', when: 'He swings. Heard all the time, so quiet and short', ev: 'loose', loud: 28, mixes: [
-    M('Sleeve', 10, ['swish', 1, 80, 0, 0], ['whoosh', 1, 30, 0, 5]),
-    M('Heavy arm', 15, ['whoosh', 2, 70, 0, 3], ['gravel', 1, 18, .04, 3]),
-    M('Old bones', 10, ['swish', 3, 70, 0, -3], ['knock', 2, 25, .03, 4])] },
-  { id: 'bhit', name: 'Attack hit', when: 'His fist lands', ev: 'struck', loud: 50, mixes: [
-    M('Stone fist', 25, ['punch', 1, 80, 0, 0], ['knock', 1, 45, .01, 0]),
-    M('Dry clack', 20, ['knock', 3, 70, 0, -2], ['punch', 2, 55, 0, 2]),
-    M('Chipped', 25, ['punch', 3, 75, 0, -2], ['crack', 1, 30, .01, 4], ['gravel', 2, 20, .04, 2])] },
+  { id: 'batk', now: 1, name: 'Attack swing', when: 'His arm starts to move, 0.2 s before the hit. Heard all the time, so quiet and short', ev: 'wind', loud: 28, mixes: [
+    M('Clean air', 10, ['a_air', 3, 85, 0, 0]),
+    M('Robe snap', 10, ['a_robe', 1, 60, 0, -2], ['a_air', 2, 50, 0, 0]),
+    M('Bamboo stick', 10, ['a_staff', 2, 80, 0, 2], ['a_air', 4, 35, 0, 3]),
+    M('Heavy stone arm', 20, ['a_air', 1, 75, 0, -5], ['a_grit', 4, 30, 0, -2]),
+    M('Pocket of pebbles', 10, ['a_pebble', 3, 40, 0, 0], ['a_air', 2, 60, 0, 0]),
+    M('Soft puff', 10, ['a_puff', 2, 75, 0, 3], ['a_robe', 1, 22, .02, 0])] },
+  { id: 'bhit', now: 1, name: 'Attack hit', when: 'His fist lands. Louder than the swing, still short', ev: 'swing', loud: 50, mixes: [
+    M('Stone fist', 25, ['h_stone', 1, 80, 0, 0], ['h_thump', 1, 45, 0, 0]),
+    M('Stone slap', 20, ['h_slap', 1, 65, 0, -3], ['h_stone', 2, 55, 0, 0]),
+    M('Chisel', 20, ['h_chisel', 2, 45, 0, -2], ['h_stone', 4, 70, 0, 0], ['h_thump', 3, 30, 0, 0]),
+    M('Wooden mallet', 20, ['h_mallet', 1, 75, 0, 0], ['h_stone', 1, 40, 0, 0]),
+    M('Gravel crunch', 25, ['h_stone', 2, 75, 0, -2], ['h_crunch', 3, 45, .01, 2]),
+    M('Deep thump', 30, ['h_thump', 2, 85, 0, -2], ['h_stone', 3, 45, 0, -3])] },
   { id: 'bqup', name: 'Q wind up', when: 'Rocks slide past him into the boulder, 0.3 s', ev: 'pull', loud: 45, mixes: [
     M('Pulled together', 20, ['gather', 1, 75, 0, 5], ['gravel', 3, 30, 0, 0]),
     M('Scrape', 20, ['slide', 1, 65, 0, 2], ['gravel', 1, 40, .05, 0]),

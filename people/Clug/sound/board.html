@@ -32,7 +32,7 @@ textarea{width:100%;height:150px;font:14px/1.4 ui-monospace,monospace;margin-top
 <div class="row"><button id="stars">Copy stars</button><button id="one">Copy this mix</button></div></header>
 <nav id="tabs" aria-label="Moments"></nav>
 <div id="desk"><section class="panel"><h2 id="name"></h2><p id="when"></p><div id="mixes"></div></section>
-<section class="panel"><div class="row"><button id="play" class="go" disabled>Play (space)</button><button id="undo">Undo</button><button id="reset">Reset this mix</button></div>
+<section class="panel"><div class="row"><button id="play" class="go" disabled>Play (space)</button><button id="both" disabled>Play swing and hit</button><button id="undo">Undo</button><button id="reset">Reset this mix</button></div>
 <canvas id="wave" aria-label="Waveform of this mix"></canvas><div id="layers"></div>
 <div class="row" style="margin-bottom:12px"><button id="add">Add a layer</button></div>
 <div class="all"><label>Oomph <b id="oomphv"></b><input id="oomph" type="range" min="0" max="100"></label><label>Loudness <b id="loudv"></b><input id="loud" type="range" min="2" max="100"></label></div></section></div>
@@ -41,13 +41,16 @@ textarea{width:100%;height:150px;font:14px/1.4 ui-monospace,monospace;margin-top
 <script src="mix.js"></script><script src="moments.js"></script>
 <script>
 {
-const $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'boulderBoard1';
-const sounds = [...new Set('thud boom crack crumble grind rumble roll knock whoosh swish gravel dirt stomp spikes clang shatter rise blast slide punch gather bamboo fall hurl'.split(' '))].sort();
-let st = { m: 0, x: 0, mixes: Moments.map(m => copy(m.mixes)), stars: {} }, takes = null, ac = null, src = null, past = [];
-const fits = q => q && q.mixes && q.mixes.length === Moments.length;
-try { const q = JSON.parse(localStorage.getItem(KEY)); if (fits(q)) st = q; } catch {}
+const ALL = Moments.filter(m => m.now), $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'boulderBoard2';
+const sig = m => m.id + ':' + m.mixes.map(x => x.name).join();
+let sounds = [...new Set(ALL.flatMap(m => m.mixes.flatMap(x => x.layers.map(l => l.s))))];
+let st = { sig: ALL.map(sig), m: 0, x: 0, mixes: ALL.map(m => copy(m.mixes)), stars: {} }, takes = null, ac = null, src = null, past = [];
+/* what was saved, also when tabs were added since: a tab keeps its mixes and star as long as its ready mixes are the same */
+const fits = q => q && q.sig && q.mixes;
+const take = q => { ALL.forEach((m, i) => { const j = q.sig.indexOf(st.sig[i]); if (j < 0) return; st.mixes[i] = q.mixes[j]; if (q.stars[m.id] != null) st.stars[m.id] = q.stars[m.id]; if (j === q.m) { st.m = i; st.x = q.x; } }); };
+try { const q = JSON.parse(localStorage.getItem(KEY)); if (fits(q)) take(q); } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
-const mom = () => Moments[st.m], mix = () => st.mixes[st.m][st.x];
+const mom = () => ALL[st.m], mix = () => st.mixes[st.m][st.x];
 const mark = () => { past.push(copy(st)); if (past.length > 80) past.shift(); };
 
 const stop = () => { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } $('play').textContent = 'Play (space)'; };
@@ -57,6 +60,15 @@ const play = () => {
   const y = Mix.render(mix(), takes, mom().loop), b = ac.createBuffer(1, y.length, Mix.SR); b.copyToChannel(y, 0);
   src = ac.createBufferSource(); src.buffer = b; src.loop = !!mom().loop; src.connect(ac.destination); src.start(); src.onended = stop;
   if (mom().loop) $('play').textContent = 'Stop (space)';
+};
+/* a few attacks in a row with the timing of the game. The mix of the other tab is its star, or the one last played there */
+const last = {};
+const both = () => {
+  if (!takes) return; stop(); ac ??= new AudioContext(); ac.resume();
+  const buf = id => { const i = ALL.findIndex(m => m.id === id), x = i === st.m ? st.x : st.stars[id] ?? last[id] ?? 0; return Mix.render(st.mixes[i][x], takes); };
+  const a = buf('batk'), h = buf('bhit'), S = Mix.SR, y = new Float32Array(Math.round(S * 4.2));
+  for (let n = 0; n < 3; n++) for (const [q, t] of [[a, n / .62], [h, n / .62 + .2]]) { const o = Math.round(t * S); q.forEach((v, i) => { if (o + i < y.length) y[o + i] += v; }); }
+  const b = ac.createBuffer(1, y.length, S); b.copyToChannel(y, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = stop;
 };
 const toggle = () => src && mom().loop ? stop() : play();
 
@@ -70,7 +82,7 @@ const wave = () => {
 const slide = (i, k, name, v, lo, hi, step, unit) => `<label>${name} <b>${v}${unit}</b><input id="${k}${i}" data-i="${i}" data-k="${k}" data-u="${unit}" type="range" min="${lo}" max="${hi}" step="${step}" value="${v}"></label>`;
 const draw = () => {
   const m = mom(), x = mix();
-  $('tabs').innerHTML = Moments.map((q, i) => `<button data-m="${i}" aria-current="${i === st.m}">${q.name}${st.stars[q.id] != null ? ' <i>★</i>' : ''}</button>`).join('');
+  $('tabs').innerHTML = ALL.map((q, i) => `<button data-m="${i}" aria-current="${i === st.m}">${q.name}${st.stars[q.id] != null ? ' <i>★</i>' : ''}</button>`).join('');
   $('name').textContent = m.name; $('when').textContent = m.when;
   $('mixes').innerHTML = st.mixes[st.m].map((q, i) => `<div><button data-x="${i}" aria-pressed="${i === st.x}">${q.name}</button><button class="st" data-s="${i}" aria-pressed="${st.stars[m.id] === i}" aria-label="Star ${q.name}">★</button></div>`).join('');
   $('layers').innerHTML = x.layers.map((l, i) => `<div class="lay${l.off ? ' off' : ''}"><select id="s${i}" data-i="${i}" aria-label="Sound">${sounds.map(s => `<option${s === l.s ? ' selected' : ''}>${s}</option>`).join('')}</select>
@@ -78,7 +90,7 @@ const draw = () => {
 ${slide(i, 'v', 'Volume', l.v, 0, 100, 1, '%')}${slide(i, 'at', 'Starts at', l.at, 0, 1, .01, ' s')}${slide(i, 'p', 'Pitch', l.p, -12, 12, 1, '')}
 <div class="end"><button data-i="${i}" data-off="1">${l.off ? 'Unmute' : 'Mute'}</button><button data-i="${i}" data-del="1" aria-label="Remove layer">×</button></div></div>`).join('');
   for (const k of ['oomph', 'loud']) { $(k).value = x[k]; $(k + 'v').textContent = x[k] + '%'; }
-  $('undo').disabled = !past.length; wave(); keep();
+  last[m.id] = st.x; $('both').hidden = m.id !== 'batk' && m.id !== 'bhit'; $('undo').disabled = !past.length; wave(); keep();
 };
 const change = (f, sound = true) => { mark(); f(); draw(); if (sound) play(); };
 
@@ -103,18 +115,18 @@ document.addEventListener('change', e => { if (e.target.type === 'range') { held
 $('add').onclick = () => change(() => mix().layers.push({ s: 'thud', t: 1, v: 50, at: 0, p: 0 }));
 $('reset').onclick = () => change(() => { st.mixes[st.m][st.x] = copy(mom().mixes[st.x]); });
 $('undo').onclick = () => { if (past.length) { stop(); st = past.pop(); draw(); } };
-$('play').onclick = toggle;
+$('play').onclick = toggle; $('both').onclick = both;
 document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'SELECT') { e.preventDefault(); if (!e.repeat) toggle(); } });
 document.addEventListener('keyup', e => { if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); });
 
-const pick = (i, x) => ({ id: Moments[i].id, name: Moments[i].name, mix: st.mixes[i][x] });
+const pick = (i, x) => ({ id: ALL[i].id, name: ALL[i].name, mix: st.mixes[i][x] });
 const give = async (list, what) => {
   if (!list.length) { $('say').textContent = 'No stars yet. Star the best mix in a tab first'; return; }
   const t = 'Boulder sounds, put these in the game:\n' + list.map(q => JSON.stringify(q)).join('\n');
   try { await navigator.clipboard.writeText(t); $('say').textContent = `Copied ${what}. Paste it to Claude`; $('text').hidden = true; }
   catch { $('text').hidden = false; $('text').value = t; $('text').select(); $('say').textContent = 'Copy the text at the bottom and paste it to Claude'; }
 };
-$('stars').onclick = () => { const l = Moments.flatMap((m, i) => st.stars[m.id] != null ? [pick(i, st.stars[m.id])] : []); give(l, `${l.length} of ${Moments.length} moments`); };
+$('stars').onclick = () => { const l = ALL.flatMap((m, i) => st.stars[m.id] != null ? [pick(i, st.stars[m.id])] : []); give(l, `${l.length} of ${ALL.length} moments`); };
 $('one').onclick = () => give([pick(st.m, st.x)], 'this mix');
 
 const load = async () => {
@@ -123,9 +135,9 @@ const load = async () => {
   for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; $('say').textContent = `Loading the sounds, ${(n / 1e6).toFixed(1)} MB`; }
   const x = new Int16Array(await new Blob(bits).arrayBuffer(), 44), T = {};
   for (const k in at) T[k] = Float32Array.from(x.subarray(at[k][0], at[k][0] + at[k][1]), v => v / 32000);
-  takes = T; $('play').disabled = false; $('say').textContent = 'Star the best mix in each tab, then press Copy stars'; wave();
+  takes = T; sounds = [...new Set(Object.keys(T).map(k => k.slice(0, -1)))].sort(); $('play').disabled = $('both').disabled = false; $('say').textContent = 'Star the best mix in each tab, then press Copy stars'; draw();
 };
-const start = q => { if (fits(q)) st = q; draw(); load().catch(() => { $('say').textContent = 'The sounds did not load. Reload the page'; }); new ResizeObserver(wave).observe($('wave')); };
+const start = q => { if (fits(q)) take(q); draw(); load().catch(() => { $('say').textContent = 'The sounds did not load. Reload the page'; }); new ResizeObserver(wave).observe($('wave')); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => st); hot?.ready ? hot.ready(start) : start(hot?.data);
 }
 </script></body></html>
