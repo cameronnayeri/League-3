@@ -13,7 +13,7 @@
        zone:   { ember(q, z) { ... } },         a zone on the street, once a picture. q.k runs from 0 to 1, q.left are the seconds left, q.r its size. A zone without a name is called plain
        body(u, x, y, dt, m) { ... },            once a picture for every one of this champion on the screen: passives, charges, trails, whatever stays with them. m is an empty object to keep things in
        on(t, x, y, dt, m) { ... },              once a picture for everybody on the screen, minions too: marks and burns that this champion leaves on others
-       step(dt) { ... }, clear() { ... },       once a picture, and when a match starts over
+       step(dt, items) { ... }, clear() { ... },       once a picture, and when a match starts over
        off:    ['aura', 'fists'],               pieces of the current look that run by themselves and have to stop, see off() below
      });
      D is everything in paints.js, and from here play(), env and like (the effects of the style test: D.like.cel.slam.hit(q, t)). A handler that returns false lets the current look draw it after all.
@@ -79,7 +79,7 @@ let was = 'now';
 function restyleStep(dt, items) {
   const m = mode(); if (m !== was) { was = m; runs = []; shots.clear(); zones.clear(); units.clear(); }
   if (m !== 'now') {
-    P.kit(); for (const id in made) if (made[id] && made[id].step && id.endsWith('-' + m)) draw(id + ' step', made[id].step, dt);
+    P.kit(); for (const id in made) if (made[id] && made[id].step && id.endsWith('-' + m)) draw(id + ' step', made[id].step, dt, items);
     for (const [s, q] of shots) if (q.seen !== stamp) { shots.delete(s); const p = part(q.key), f = p && p.gone && p.gone[s.k]; if (f) draw(q.key + ' gone ' + s.k, f, q, s); }
     for (const [z, q] of zones) if (q.seen !== stamp) zones.delete(z);
     for (const [k, q] of units) if (q.seen !== stamp) units.delete(k); }

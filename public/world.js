@@ -1153,8 +1153,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           face: s.puff * 3 || 0,
           scale: .1 + .04 * Math.sin((s.puff || 0) * 5)
         });
-        env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
-        if (!env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
+        const own = env.off(u.key, 'smoke');
+        if (own) env.smokeTips.set(u.id, p);
+        else env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
+        if (!own && !env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
           s.puffT = .17;
           puff(SMOKE, p[0], p[1], p[2] + 3, {
             vx: (Math.random() - .5) * 10,
