@@ -217,7 +217,7 @@ hi = old.max(-1); lo = old.min(-1); sat = (hi - lo) / np.maximum(hi, 1e-4)
 R, G, B = old[..., 0], old[..., 1], old[..., 2]
 
 # ---- skirt ----
-WHITE, GOLD, PURPLE, SKIN, NAIL = rgb(236, 233, 230), rgb(196, 152, 76), rgb(84, 52, 100), rgb(150, 105, 86), rgb(38, 34, 48)
+WHITE, GOLD, PURPLE, SKIN, NAIL = rgb(236, 233, 230), rgb(196, 152, 76), rgb(68, 41, 87), rgb(150, 105, 86), rgb(38, 34, 48)
 golden = (sat > .3) & (R > G) & (G > B) & (hi > .3); violet = (sat > .2) & (B > G * 1.12) & (R > G * 1.05)
 kind = np.zeros(F, int)
 for i in np.nonzero(low)[0]:
@@ -240,7 +240,7 @@ for n, c in enumerate(belt): tree.insert((c[0], c[1], 0), n)
 tree.balance()
 for y, x in zip(*np.nonzero(top)):  # right under the belt it is still the sash
     X, Y, Z = pos[y, x]; hit = tree.find((X, Y, 0))[1]
-    if Z > belt[hit][2] - (.034 if Y < -.1 else .022): px[y, x, :3] = PURPLE * .85
+    if Z > belt[hit][2] - (.034 if Y < -.1 else .022): px[y, x, :3] = PURPLE
 
 # ---- legs and hands ----
 lg = has & legs[f]; z = np.clip((pos[..., 2] - .17) / .7, 0, 1)
@@ -278,10 +278,13 @@ skin *= np.where(fz > 1.5, ramp(hi, .26, .36) * (fz < 1.775), 1)  # brown hair i
 skin *= np.where((fz > 1.653) & (fz < 1.68) & (np.abs(fx) > .02), ramp((r - b) / m, .2, .3), 1)  # nor is the white of the eyes
 px[..., :3] *= 1 - skin[..., None] * (1 - np.array([.88, .69, .55], np.float32))
 
-# the vest is purple, darker than the sash. Its light and shadow stay
+# one dark purple for the vest, the sash and the lining (PURPLE), with only a little of Rodin's light and shadow
 torso = max(set(isle), key=lambda k: ((isle == k) & (cen[:, 2] > 1.1) & (cen[:, 2] < 1.5) & (np.abs(cen[:, 0]) < .2)).sum())
 vest = has * (isle[f] == torso) * (fz > 1.13) * (fz < 1.56) * (np.abs(fx) < .3) * ramp(hi, .56, .44) * (1 - ramp((R - B) / np.maximum(R, .02), .05, .16))
-px[..., :3] = px[..., :3] * (1 - vest[..., None]) + np.clip(rgb(76, 48, 94) * (.45 + .55 * hi / .30)[..., None], 0, 1) * vest[..., None]
+px[..., :3] = px[..., :3] * (1 - vest[..., None]) + PURPLE * np.clip(.82 + .18 * hi / .30, .85, 1.08)[..., None] * vest[..., None]
+r, g, b = px[..., 0], px[..., 1], px[..., 2]
+sash = has * ~low[f] * (fz > .84) * (fz < 1.2) * (np.abs(fx) < .3) * ramp((b - g) / np.maximum(b, .02), .06, .16) * (1 - vest)
+px[..., :3] = px[..., :3] * (1 - sash[..., None]) + PURPLE * np.clip(.82 + .18 * hi / .40, .85, 1.08)[..., None] * sash[..., None]
 
 def draw(d, col, soft=.0014, much=1.):  # d: how far outside the shape
     k = (np.clip(.5 - d / soft, 0, 1) * face * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k

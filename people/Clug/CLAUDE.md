@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion's vest, sash and skirt lining are all the same dark purple (PURPLE in people/Clug/tarot/fix.py). Not in the game yet
 - 2026-12-23: The tarot champion's vest is purple like her sash (it was dark gray), and her chest is a little flatter. Not in the game yet
 - 2026-12-23: The tarot champion's skirt ends halfway down her shins (it was at the knee), picked by Clug. HEM in people/Clug/tarot/fix.py is the height
 - 2026-12-23: The tarot champion has a new skirt, built in people/Clug/tarot/fix.py: a straight slit, an even hem at the knee so her gold anklets show from the game's camera, round at the back, and her hips are even. 2649 triangles. Not in the game yet
