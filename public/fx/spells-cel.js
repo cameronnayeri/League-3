@@ -31,9 +31,9 @@
   /* a gust thrown back from the heels: a fat tongue, a thin neck with a heavy head, a hook, scraps. x is the way it blows */
   const GUST = [
     [[0, 9], [14, 14], [28, 18], [42, 24], [58, 26], [72, 18], [80, 5], [72, 6], [66, 4], [70, -4], [78, -12], [58, -16], [38, -14], [18, -11], [0, -7]],
-    [[0, 13], [40, 24], [88, 28], [122, 52], [170, 64], [214, 46], [238, 8], [206, 22], [182, 18], [194, -4], [228, -28], [170, -32], [110, -24], [50, -20], [0, -11]],
-    [[10, 5], [60, 10], [110, 14], [150, 48], [206, 82], [262, 64], [298, 12], [252, 40], [214, 34], [222, 2], [278, -38], [200, -28], [130, -10], [60, -8], [10, -6]],
-    [[110, 3], [130, 7], [152, 14], [178, 50], [224, 88], [284, 72], [324, 10], [276, 48], [236, 46], [234, 16], [290, -30], [222, -14], [170, -2], [140, 0], [114, -1]],
+    [[0, 13], [40, 24], [88, 28], [122, 52], [170, 64], [214, 46], [270, 6], [226, 16], [210, 8], [202, -8], [214, -30], [170, -32], [110, -24], [50, -20], [0, -11]],
+    [[10, 5], [60, 10], [110, 14], [150, 48], [206, 82], [262, 64], [338, 8], [282, 30], [254, 18], [240, -6], [256, -40], [200, -28], [130, -10], [60, -8], [10, -6]],
+    [[110, 3], [130, 7], [152, 14], [178, 50], [224, 88], [284, 72], [356, 4], [298, 42], [266, 34], [252, 8], [268, -34], [222, -14], [170, -2], [140, 0], [114, -1]],
     [[216, 50], [222, 60], [230, 72], [240, 84], [256, 92], [296, 78], [336, 8], [292, 58], [268, 70], [256, 64], [246, 58], [238, 54], [230, 50], [224, 49], [218, 48]]].map(P => P.map((p, i) => i === 6 || i === 10 ? p : [...p, 1])), GUSTS = [0, .07, .17, .3, .5];
   const BIRD = shape([[58, -6], [22, 15], [8, 34, 1], [-34, 46], [-24, 27], [-84, 56], [-60, 23], [-142, 31], [-84, 4], [-126, -24], [-64, -16], [-74, -42], [-20, -25], [10, -22, 1], [30, -15]], [[[14, 4], [2, 14], [-14, 9], [-4, -1]]]);
   const PYRE = shape([[-78, 0], [-94, 40, 1], [-72, 92, 1], [-92, 156], [-48, 114, 1], [-32, 70, 1], [-24, 122, 1], [-40, 192, 1], [10, 268], [0, 196, 1], [28, 150, 1], [30, 94, 1], [50, 130, 1], [104, 176], [74, 112, 1], [88, 56, 1], [74, 0]]);
@@ -65,9 +65,7 @@
       },
       rush(e, u) {
         play({ ...at(u), dx: -u.fx, dy: -u.fy, z: 40 }, .56, (q, t) => { const S = shape(through(GUST, GUSTS, t)), m = q.dx < 0 ? -1 : 1, age = leave(t, .26, .56), W = 1.08; D.K.flame.fill(spot(q.C, q.b, 0, -6), q.b, S, q.seed + 2, age * .9, { ghost: 1, alpha: .3 * (1 - age), where: { x: -8, sx: W * 1.05, sy: m * 1.25 } });
-          D.K.flame.fill(q.C, q.b, S, q.seed, age * .8, { heat: .56, hot: [150, 40], size: 300, where: { sx: W, sy: m } });
-          /* two small curls thrown up where the foot pushed off */
-          if (t < .3) for (const [a, l] of [[1.1, 62], [-1.35, 48], [2.2, 40]]) D.K.top.fill(3, q.C, q.b, S, a > 0 ? D.C.DEEP : D.C.LIT, 1, { a: a * m, s: l / 260 * (1 - leave(t, .08, .3)), sy: 1.5 }); }, { color: 'rush', under: true });
+          D.K.flame.fill(q.C, q.b, S, q.seed, age * .8, { heat: .56, hot: [150, 40], size: 300, where: { sx: W, sy: m } }); }, { color: 'rush', under: true });
       },
       ignite(e, u) {
         const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3200, .08, .19);
@@ -129,7 +127,7 @@
     body(u, x, y, dt, m) {
       const n = D.env.NOW;
       /* Rush: ribbons of wind along the way he really ran */
-      const H = m.way ||= []; if (dt > 0) { const l = H[0]; if (l && Math.hypot(l[0] - x, l[1] - y) > 220) H.length = 0; H.unshift([x, y, n]); while (H.length && n - H[H.length - 1][2] > .34) H.pop(); }
+      const H = m.way ||= []; if (dt > 0) { const l = H[0]; if (l && Math.hypot(l[0] - x, l[1] - y) > 220) H.length = 0; if (!l || H.length === 0 || Math.hypot(l[0] - x, l[1] - y) > 1.5) H.unshift([x, y, n]); while (H.length && n - H[H.length - 1][2] > .34) H.pop(); }
       if (u.buffs && u.buffs.rush > 0 && H.length > 4) { let far = 0; for (let i = 1; i < H.length; i++) far += Math.hypot(H[i][0] - H[i - 1][0], H[i][1] - H[i - 1][1]);
         if (far > 40) { use('rush'); const fade = Math.min(1, u.buffs.rush / .4) * Math.min(1, far / 120), N = H.length, P = (off, from, w) => H.slice(from).map(([a, b], i, L) => { const p = L[Math.max(0, i - 1)], q = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, f = i / (L.length - 1); return [a - x - (p[1] - q[1]) / l * off * (1 - .3 * f), b - y + (p[0] - q[0]) / l * off * (1 - .3 * f), w * fade * leaf(f, .22), w * fade * leaf(f, .22)]; }).reverse();
           D.under(() => { for (const [o, z, w, s] of [[40, 24, 7, 3], [-34, 24, 6, 4]]) if (N - s > 3) flat(D.K.top, [x, y, z], GROUND, P(o, Math.min(s, N - 4), w), { lead: .8, heat: .3 }); const A = H[Math.min(3, N - 1)], l = Math.hypot(x - A[0], y - A[1]) || 1, fx = (x - A[0]) / l, fy = (y - A[1]) / l; if (l > 3) wings([x, y, 24], { u: [fx, fy, 0], v: [-fy, fx, 0] }, .56 * fade, .75 + .3 * Math.sin(held(n, 20) * 1.9), -6); }); } }

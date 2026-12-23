@@ -84,6 +84,7 @@ Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, no
 **Clear in a fight**
 - What it hits must be readable: the drawing reaches exactly as far as the ability does. Take sizes from the event (`e.r`, `e.deg`, `e.wide`) or the kit (`u.def.kit`), never typed in, so the sliders still work.
 - A warning before a hit is information: use `danger(q, k)` or the same clear edge, in every style. Keep the team colors that tell friend from enemy (`q.team` on a zone: 0 is yours).
+- Warning circles without a name of their own (`zones` with no kind) are drawn by `zone.plain` in a champion's style file. It works for everybody since v134.
 - People stay visible. Big things on the ground are drawn `under: true`. Nothing covers a champion for more than about 0.15 s.
 - Never draw something for a champion this page does not show. `body` and `on` only get those it does.
 

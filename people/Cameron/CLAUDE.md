@@ -214,6 +214,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The eight summoner spells are drawn again in style 2 and style 5, each with a shape of its own: a rip, a gust, a fire bird and towers, a wet shroud, two leaves, plates, a spring with a broken chain, a stack of slabs. The guide (PARTICLES.md) explains the moving references and the hits, and `node tools/look.js "Summoner spells" shapes` makes the black silhouettes
 - 2026-12-23: Every ability of Ike has a leading shape of its own in styles 2 and 5: a knife, coat tails, a fan, a wave, a cut in two, a reaching hand, blood that shoots up and more
 - 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
 - 2026-12-23: Smokey has all of his effects in style 2 and style 5 (testing tools, Practice, Ability effects): ash flick, both burns, cigarette and its smoke, burst, can, oil, burning oil, trail, lighter and both spins of R. Style 2: drawn tongues of flame and glossy oil in flat tones. Style 5: straight blades of light and cut glass. His R is one great blade of fire whose edge is exactly the reach. The current look, damage, areas and timing are the same
