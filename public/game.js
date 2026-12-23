@@ -3229,7 +3229,7 @@ function feet(u, x, y, t) {
       pen.st(C.blu, 1.5, [4, 4]);
     }
     if (u.shield > 0 && !(u.key === 'clobber' && u.stT > 0)) {
-      /* Clobber's W has its own ball round him, in fx/clobber.js */
+      /* Clobber's W makes his body glow instead, in fx/clobber.js */
       pen.circ(x, y, r + 24, 36);
       pen.st(C.yel, 5);
     }

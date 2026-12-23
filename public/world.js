@@ -1085,6 +1085,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     };
     if (s.aura) Object.assign(look, s.aura.look); // Clobber's combo: a soft glow, and white hair when it is full
     else if (u.burn && u.burn.hot && env.coded()) look.shine = { color: window.FX.get('fire.deep'), much: .16 + .05 * Math.sin(NOW * 23 + u.id) }; // in flames
+    if (s.guard) look.shine = s.guard; // the shield of his W, blue
 
     if (u.prop) {
       items.push({
