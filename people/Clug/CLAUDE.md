@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The shared CLAUDE.md is up to date about Boulder, ready for a pull request into main
 - 2026-12-23: Boulder's Q is finished in sound: rolling over somebody, bouncing off a wall and Q again. New event rockhit when his boulder rolls over an enemy, quieter on minions
 - 2026-12-23: The block under Boulder's E dash is 20 high (was 42) and tilts 20 degrees (was 16), picked by Clug
 - 2026-12-23: Boulder: new recordings and 6 options each for Q hit, bounces and Q again on the sound board, which can play them on top of the rolling. Nothing in the game changed
