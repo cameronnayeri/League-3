@@ -70,5 +70,5 @@ globalThis.angle = (d, o = {}) => { const S = o.big ? SPEC.big : SPEC.small, see
     const was = r.body(d, .95 * c.slow), lit = r.light(d); if (was.length && now) put(COL.dark, no(any(was)));
     put(COL.mid, any([...(now ? [now] : []), ...k]), COL.glow); if (now && lit.length) { const f = any(lit); put(COL.light, (x, y) => Math.max(f(x, y), now(x, y) + 1.3), COL.glow); } }
   return L; };
-angle.SPEC = SPEC;
+angle.SPEC = SPEC; angle.ribbon = ribbon; // ike.js cuts with the same rule
 }
