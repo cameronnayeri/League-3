@@ -244,6 +244,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     eon: () => VX.jobs('eon', R.prep),
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
+    boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
   };
   const jobs = [];

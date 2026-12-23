@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: All of Boulder's dust is the shared anime dust now (billow, tuft and dust in fx/blades.js, the same as Ike and Clobber). It rolls out to exactly where his wall and red boulder explosions hit. The rocks at the end of his E are back as they first were
 - 2026-12-23: Boulder: fixed the new test for where the spiked boulder explodes (it went off while the dummies were still being placed). Nothing in the game changed
 - 2026-12-23: Boulder: the spiked boulder's explosion reaches 300 (was 200) and starts where the boulder touches the enemy. His W wall lasts 1 s longer each time a boulder bounces off it (slider W wall lasts longer per bounce). The server now tells every page when a zone gets a longer time (`zd`)
 - 2026-12-23: Boulder: a ring of rocks goes round him in his E again and sinks into the street at the end, ripples in the dirt run against the way he slides, and the explosions of his wall and of a red boulder fill exactly what they hit with dust (`cover()` in fx/boulder.js)
