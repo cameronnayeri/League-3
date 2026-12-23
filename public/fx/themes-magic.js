@@ -1,6 +1,6 @@
 'use strict';
 /* The library of themes, group "Magic and sky". How a theme is written: public/fx/themes.js. How it should look: people/Cameron/PARTICLES.md
-   Each theme is one thing, drawn point by point: a ray, a carved letter, a church window, a small sun, the phases of the moon, a galaxy, a clock, a stag, mirrors, mushrooms, a ribbon */
+   Each theme is one thing, drawn point by point: a ray, a carved letter, a church window, a small sun, the phases of the moon, a galaxy, a clock, a stag, mirrors, mushrooms, a ribbon, a falling star, a whale of stars, plates of street, a curtain of light */
 Themes.add('magic', D => {
   const { mix, out, clamp, dice, pop, leave, STAND, CARD, GROUND, UP, TAU, shape, through, behind, around, spot } = D;
 
@@ -12,11 +12,11 @@ Themes.add('magic', D => {
   /* S.play() that remembers which colors are in use */
   let now = 'blue';
   const scene = (S, cast, seconds, color, draw, more) => S.play(cast, seconds, (q, t, k) => { now = color; return draw(q, t, k); }, { color, ...more });
-  /* flat shapes on top of each other, [[shape, color], ...]. age: from 0 whole to 1 eaten up, by the same holes in all of them */
+  /* flat shapes on top of each other, [[shape, color], ...]. age: from 0 whole to 1 eaten up, by the same holes in all of them: few and big, and they grow until nothing is left. So do not make a shape smaller while it is eaten */
   function stack(C, b, parts, where, { age = 0, seed = 1, size = 0, alpha = 1, layer = 4 } = {}) {
     if (age >= 1) return;
     if (age <= 0) { for (const [S, c] of parts) D.K.top.fill(layer, C, b, S, c, alpha, where); return; }
-    for (const [S, c] of parts) { D.use(plain(c)); D.K.flame.fill(C, b, S, seed, age, { heat: 0, size: size || parts[0][0].size, where, alpha }); }
+    for (const [S, c] of parts) { D.use(plain(c)); D.K.flame.fill(C, b, S, seed, age, { heat: 0, size: (size || parts[0][0].size) * 1.8, where, alpha }); }
     D.use(now);
   }
   const CHIP = shape([[-12, -9], [-3, 15], [13, 8], [9, -12]]);
@@ -89,7 +89,6 @@ Themes.add('magic', D => {
   /* an arm: from the middle out along a spiral, fat near the middle. Steps in its outer edge */
   const arm = (a0, turns, r1, w, k = 1) => { const n = 16, O = [], I = []; for (let i = 0; i <= n; i++) { const f = i / n, a = a0 + f * turns, r = 14 + (r1 - 14) * f ** .8, h = w * k * Math.sin(Math.PI * Math.min(1, f * .86 + .16)) ** .9 * (1 - f * .35), tear = k === 1 && (i === 6 || i === 11) ? 1.5 : 1; O.push([Math.cos(a) * (r + h * tear), Math.sin(a) * (r + h * tear), tear > 1 ? 0 : 1]); if (i < n) I.unshift([Math.cos(a) * (r - h * .55), Math.sin(a) * (r - h * .55), 1]); } return shape([...O, ...I]); };
   const ARMS = [[arm(.2, 3.1, 226, 50), 'DEEP'], [arm(3.5, 2.5, 172, 46), 'DEEP'], [arm(.36, 2.5, 176, 27, .99), 'LIT'], [arm(3.62, 1.8, 126, 26, .99), 'LIT'], [shape([[-58, -14, 1], [-32, 26, 1], [20, 36, 1], [60, 12, 1], [34, -28, 1], [-18, -36, 1]]), 'LIT'], [shape([[-40, -10, 1], [-16, 20, 1], [26, 20, 1], [42, 4, 1], [12, -20, 1]]), 'CORE']];
-  const DUSK = ARMS.slice(0, 2).map(([S0]) => [S0, 'GHOST']);
   const GLINT = shape([[-9, 0], [-1, 3], [2, 13], [3, 2], [8, -1], [2, -3], [-1, -10], [-2, -2]]);
   const NOVA = shape([[-60, 4], [-14, 14], [-6, 60], [2, 150], [12, 40], [16, 14], [96, 0], [18, -12], [6, -50], [-4, -30], [-14, -12]]), NOVAIN = shape([[-30, 3], [-8, 8], [0, 84], [8, 10], [52, 0], [8, -8], [0, -28], [-8, -6]]);
 
@@ -129,14 +128,10 @@ Themes.add('magic', D => {
   const RING = [[34, 96, 1.42, 1, .1, 0, 1], [-116, 52, .8, 1.1, .16, .08, -1], [-152, -22, .5, 1.2, .3, .14, 1], [136, 26, .72, .9, -.2, .1, -1], [118, -66, .44, 1.3, -.34, .2, 1], [-78, -92, .58, 1, .18, .17, -1], [26, -118, .34, 1.3, -.12, .25, 1]];
   const SPORE = shape([[-8, 0, 1], [-2, 7, 1], [8, 4, 1], [6, -5, 1], [-2, -7, 1]]);
 
-  /* ---------- magical girl: a long ribbon winds itself round the champion from the feet up and ties itself into a big bow ---------- */
-  const MG = D.palette('t magicalgirl', { DEEP: '#c93a5e', LIT: '#ff9aa2', CORE: '#fff4de' }), MC = D.PALETTE[MG];
-  /* one loop of the bow, pinched in the middle, with the inside of it showing. The other one is smaller and hangs lower */
-  const BOW = shape([[4, 8, 1], [-34, 50, 1], [-92, 86, 1], [-142, 74], [-128, 30, 1], [-146, -14], [-84, -26, 1], [-30, -12, 1], [4, -8, 1]]), BOWIN = shape([[-44, 28, 1], [-92, 62, 1], [-128, 60, 1], [-114, 28, 1], [-126, 0, 1], [-84, -8, 1]]), BOWLIT = shape([[-4, 10, 1], [-38, 50, 1], [-92, 84, 1], [-132, 74, 1], [-90, 70, 1], [-46, 34, 1]]);
-  const KNOT = shape([[-18, 14, 1], [2, 20, 1], [20, 12, 1], [16, -14, 1], [-4, -18, 1], [-18, -12, 1]]), KNOTLIT = shape([[-12, 10, 1], [2, 14, 1], [6, 2, 1], [-8, 0, 1]]);
-  /* two ends that hang and blow out, one long, both cut like a swallow's tail */
-  const END1 = [[-10, 0], [-40, -44, 1], [-34, -92, 1], [-84, -150, 1], [-122, -160], [-98, -174], [-104, -200], [-52, -164, 1], [-4, -96, 1], [-10, -48, 1], [10, 0]], END2 = [[-8, 0], [6, -40, 1], [34, -70, 1], [52, -118, 1], [78, -136], [84, -114], [106, -112], [82, -66, 1], [40, -28, 1], [28, -20, 1], [10, 0]];
-  const TAIL1 = shape(END1), TAIL2 = shape(END2);
+  /* ---------- magical girl: a long ribbon winds itself round the champion from the feet up, then lashes out in streamers, a very long one, a middle one and short ones ---------- */
+  const MG = D.palette('t magicalgirl', { DEEP: '#b52a4e', LIT: '#ff8e92', CORE: '#fff1d6' }), MC = D.PALETTE[MG];
+  /* the way it goes, how long, how wide, how often it turns over, how far it swings out, when */
+  const STREAMERS = [[.5, 390, 47, 3, 74, 0], [2.72, 250, 31, 2, -58, .04], [-2.3, 150, 21, 2, 34, .07], [-.72, 118, 15, 1, -26, .05], [1.62, 96, 12, 1, 20, .1]];
   /* a sparkle: four thin arms, none of them as long as the next */
   const SPARK = shape([[-16, 1], [-3, 4], [0, 34], [4, 5], [22, 0], [4, -4], [1, -21], [-3, -4]]);
 
@@ -194,7 +189,6 @@ Themes.add('magic', D => {
         const go = t < .12 ? -16 * out(t / .12) : mix(-16, q.far + 215, out((t - .12) / .62, 2.2)), C = [q.x + q.dx * (go + 30), q.y + q.dy * (go + 30), 96], age = leave(t, .62, 1.1);
         const P = through(RAY, [0, .2, .4, .75], t), sway = p => [p[0], p[1] + (p[0] < 0 ? Math.sin(t * 17 + p[0] / 48) * p[0] * -.09 : 0)], S0 = shape(both(P)), wide = clamp(P[5][1] / 176, .3, 1.1), s = t < .12 ? .5 + .4 * out(t / .12) : 1.12;
         behind(C, 170, .75 * (1 - age));
-        if (t > .14) stack([C[0] - q.dx * 52, C[1] - q.dy * 52, 70], q.f, [[S0, AC.GHOST]], { s: .96, bend: sway }, { age: Math.min(.99, age + .12), seed: q.seed + 1, alpha: .5 });
         const V = (H, k) => shape(both(H.map(([x, y, f]) => [x + (P[5][0] - 10) * (y / 150) * k, y * wide, f])));
         stack(C, q.f, [[S0, AC.DEEP], [V(RAYLIT, .8), AC.LIT], [V(RAYCORE, .5), AC.CORE]], { s, bend: sway }, { age, seed: q.seed });
         if (age <= 0) for (const m of [1, -1]) stack(C, q.f, [[GILL, AC.DEEP]], { s: s * .9, sy: m, x: 20 * s });
@@ -320,8 +314,6 @@ Themes.add('magic', D => {
         const bend = p => { const l = Math.hypot(p[0], p[1]), a = turn + wind * (1 - l / 230), c = Math.cos(a), n = Math.sin(a); return [p[0] * c - p[1] * n, p[0] * n + p[1] * c]; };
         if (t < 1.85) {
           D.K.low.round(0, C, GROUND, 270 * r, CC.DEEP, .6, D.GLOW, .4);
-          const late = p => { const l = Math.hypot(p[0], p[1]), a = turn + .3 + wind * (1 - l / 230), c = Math.cos(a) * 1.05, n = Math.sin(a) * 1.05; return [p[0] * c - p[1] * n, p[0] * n + p[1] * c]; };
-          stack(C, GROUND, DUSK.map(([S0, c]) => [S0, CC[c]]), { s: r, bend: late }, { alpha: .45, layer: 1 });
           stack(C, GROUND, ARMS.map(([S0, c]) => [S0, CC[c]]), { s: r, bend });
           /* stars, each at its own place, turning along */
           for (let i = 0; i < 22; i++) { const l = g(50, 225), a = g(0, TAU) + turn + wind * (1 - l / 230), s = g(.35, 1) * (i % 7 ? 1 : 1.9) * (.75 + .25 * Math.sin(t * 9 + i * 2)); D.K.top.fill(6, [q.x + Math.cos(a) * l * r, q.y + Math.sin(a) * l * r, 10 + 30 * shut], CARD, GLINT, i % 3 ? CC.CORE : CC.LIT, 1, { s: s * Math.min(1, r * 1.4), a: i }); }
@@ -436,10 +428,10 @@ Themes.add('magic', D => {
   }, {
     key: 'magicalgirl',
     name: 'Magical girl sparkles',
-    say: 'A long ribbon winds around the champion from the feet up and ties itself into a big bow.',
+    say: 'A long ribbon winds around the champion from the feet up, then lashes out in streamers.',
     style: 2,
-    lasts: 2.1,
-    pic: 1,
+    lasts: 1.95,
+    pic: .86,
     play(S) {
       S.at(.55, () => S.move('w', .1));
       scene(S, S.me, .86, MG, (q, t) => {
@@ -453,13 +445,23 @@ Themes.add('magic', D => {
         }
       }, { follow: S.u });
       scene(S, S.me, 1.5, MG, (q, t) => {
-        /* pulled tight: first far too wide, then it settles. It comes undone the same way */
-        const tie = pop(t, .06), undo = leave(t, .98, 1.4), sway = .05 * Math.sin(t * 7), C = [q.x, q.y + 26, 104], s = .98 * (1 - .2 * undo), o = { age: Math.max(0, undo * 1.05 - .05), seed: q.seed, size: 210 };
-        behind(C, 230, .55 * Math.min(1, tie) * (1 - undo));
-        const wave = k => p => { const f = p[1] / -170; return [p[0] * (.5 + .5 * tie) + k * 20 * f * Math.sin(t * 6 + f * 4), p[1] * (.4 + .6 * tie) * (1 + .3 * undo)]; };
-        stack(C, STAND, [[TAIL2, MC.DEEP]], { s, bend: wave(1) }, o); stack(C, STAND, [[TAIL1, MC.LIT]], { s, bend: wave(-1) }, o);
-        for (const [m, k, a] of [[-1, .82, -.16], [1, 1.06, -.06]]) { const w = { sx: m * s * k * Math.max(.05, tie) * (1 - .85 * undo), sy: s * k * (1 + .25 * (1 - Math.min(1, tie))) * (1 - .5 * undo), a: m * (a + sway) - m * .4 * undo }; stack(C, STAND, [[BOW, MC.LIT], [BOWIN, MC.DEEP], [BOWLIT, MC.CORE]], w, o); }
-        stack(C, STAND, [[KNOT, MC.DEEP], [KNOTLIT, MC.LIT]], { s: s * (.6 + .4 * tie) }, o);
+        const age = leave(t, .62, 1.2), C = [q.x, q.y + 10, 84];
+        behind(C, 240, .6 * pop(t, .06) * (1 - age));
+        for (const [n, [a, long, wide, turns, swing, late]] of STREAMERS.entries()) {
+          const T0 = t - late, k = pop(T0, .07); if (k <= 0) continue;
+          /* it cracks like a whip: the bend runs along it to its end, and it drifts a little further out while it hangs */
+          const at = f => { const x = 18 + long * k * f * (1 + .06 * t), y = swing * Math.sin(f * 4.2 - 5 * out(T0 / .5) + 1.2) * f ** .7 * (1 + .4 * f); return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
+          const w = f => wide * (1 - .55 * f) * (.36 + .64 * Math.abs(Math.cos(f * turns * Math.PI + .5 - .8 * T0)) ** .8) * Math.min(1, .25 + f * 5) * (f > .93 ? (1 - f) / .07 : 1) + 1.2;
+          const side = (f0, m, by = 1) => { const f = clamp(f0 + m * .035, 0, 1); const [x0, y0] = at(f - .01), [x1, y1] = at(f + .01), l = Math.hypot(x1 - x0, y1 - y0) || 1, [x, y] = at(f), o = m * w(f) * by; return [x - (y1 - y0) / l * o, y + (x1 - x0) / l * o]; };
+          /* from one fold to the next it shows its pale outside or its dark inside */
+          const folds = [0]; for (let m = 0; m <= turns + 1; m++) { const f = ((m + .5) * Math.PI - .5 + .8 * T0) / (turns * Math.PI); if (f > .03 && f < .97) folds.push(f); } folds.push(1);
+          const o = { age: clamp(age * 1.1 - .1 * n * (1 - age), 0, 1), seed: q.seed + n, size: 210 };
+          for (let i = 0; i + 1 < folds.length; i++) {
+            const f0 = folds[i], f1 = folds[i + 1], F = Array.from({ length: 13 }, (_, j) => mix(f0, f1, j / 12)), face = i % 2 === n % 2;
+            stack(C, CARD, [[shape([...F.map(f => side(f, 1)), ...F.reverse().map(f => side(f, -1))]), face ? MC.LIT : MC.DEEP]], null, { ...o, layer: 3 });
+            if (face && n < 3) { const G = F.slice(0, 9); stack(C, CARD, [[shape([...G.map(f => side(f, .8)), ...G.reverse().map(f => side(f, .5))]), MC.CORE]], null, { ...o, layer: 4 }); }
+          }
+        }
       }, { wait: .6, follow: S.u, under: true });
       scene(S, S.me, 1.3, MG, (q, t) => { const g = dice(q.seed); for (let i = 0; i < 11; i++) { const T0 = t - g(0, .6), k = pop(T0, .04) * (1 - leave(T0, .14, .42)), a = i * 2.4, r = g(80, 170), big = i % 4 ? g(.4, .8) : g(1.1, 1.5); if (k > 0) D.K.top.fill(6, [q.x + Math.cos(a) * r, q.y - 10, 110 + Math.sin(a) * r * .72 + 20 * T0], CARD, SPARK, i % 3 ? MC.CORE : MC.LIT, 1, { sx: big * k, sy: big * k ** .6 }); } }, { wait: .6, follow: S.u });
     }
@@ -614,7 +616,7 @@ Themes.add('magic', D => {
       scene(S, S.me, 1.5, SB, (q, t) => {
         const g = dice(q.seed);
         for (let i = 0; i < 13; i++) {
-          const T0 = i * .055, side = g(-1, 1), f = clamp((t - T0) / .4, 0, 1), k = f ** 1.3, spin = g(5, 9), a = g(0, TAU), ring = i * 2.4, s = i % 5 === 0 ? g(1.45, 1.7) : i % 2 ? g(.8, 1.05) : g(.42, .58), rest = t - T0 - .4; if (t < T0) continue;
+          const T0 = i * .055, side = g(-1, 1), f = clamp((t - T0) / .4, 0, 1), k = f ** 1.3, spin = g(5, 9), a = g(0, TAU), ring = i * 2.4, s = i % 5 === 0 ? g(1.2, 1.35) : i % 2 ? g(.8, 1.05) : g(.42, .58), rest = t - T0 - .4; if (t < T0) continue;
           const d = mix(70, q.far, k), o = side * 95 * Math.sin(Math.PI * k), stay = clamp(rest / .08, 0, 1), fall = Math.max(0, rest - .34 + i * .012), x = Math.cos(ring) * 52 * stay, z = mix(118, 95, k) + 50 * Math.sin(Math.PI * k) * (.4 + .6 * g(0, 1)) + Math.sin(ring) * 52 * stay - 520 * fall * fall, age = leave(fall, .14, .42);
           if (z < 6 || age >= 1) continue;
           const turn = D.held(t * spin + a, 2) % 3, P = D.morph(SHEET[Math.floor(turn)], SHEET[(Math.floor(turn) + 1) % 3], stay ? .15 : turn % 1), C = [q.x + q.dx * d - q.dy * o + x, q.y + q.dy * d + q.dx * o - 8 * stay, z];
