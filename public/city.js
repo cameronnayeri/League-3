@@ -62,10 +62,24 @@ function teardrop({ hue = 40, reach = .15, round = .055, back = .015, value = 1,
 /* turn a colour's hue by deg degrees and its saturation by sat times */
 const hue = (c, deg, sat = 1) => { const [r, g, b] = c, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (d < 1e-6) return c; const s0 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h / 6 + deg / 360 + 1) % 1; const s = clamp(s0 * sat, 0, 1), q2 = l < .5 ? l * (1 + s) : l + s - l * s, p2 = 2 * l - q2, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q2 - p2) * 6 * t : t < .5 ? q2 : t < 2 / 3 ? p2 + (q2 - p2) * (2 / 3 - t) * 6 : p2; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; };
 /* ---------- shapes on paper. A shape is a list of [x, y] ---------- */
-const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (c, k) => c.map(v => Math.min(1, v * k));
+const HX = new Map(), hx = h => { let c = HX.get(h); if (!c) HX.set(h, c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)); return c; }; // read once and shared, so never write into a colour
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], mul = (c, k) => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
 const flip = p => p.map(v => [v.x, -v.y]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }, ccw = p => area(p) < 0 ? p.slice().reverse() : p;
 const inside = (p, x, y) => { let r = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
+/* inside(p, x, y) for an outline that is asked many times: its edges are sorted into bands by height, so only the few at that height are looked at. The answer is always the same as inside() */
+const quick = p => { const n = p.length; if (n < 9) return (x, y) => inside(p, x, y); let y0 = 1e9, y1 = -1e9; for (const v of p) { if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; }
+  const N = Math.min(64, n), k = N / (y1 - y0 || 1), at = y => Math.min(N - 1, Math.floor((y - y0) * k)), rows = Array.from({ length: N }, () => []);
+  for (let i = 0, j = n - 1; i < n; j = i++) { const a = p[i], b = p[j], hi = at(Math.max(a[1], b[1])); if (a[1] !== b[1]) for (let q = at(Math.min(a[1], b[1])); q <= hi; q++) rows[q].push(a[0], a[1], b[0], b[1]); }
+  return (x, y) => { if (!(y >= y0 && y <= y1)) return false; const e = rows[at(y)]; let r = false; for (let i = 0; i < e.length; i += 4) { const ay = e[i + 1], by = e[i + 3]; if (ay > y !== by > y && x < (e[i + 2] - e[i]) * (y - ay) / (by - ay) + e[i]) r = !r; } return r; }; };
+/* is a place inside any of these outlines */
+const anyOf = ps => { const l = ps.map(p => [bbox(p), quick(p)]); return (x, y) => { for (const [b, f] of l) if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && f(x, y)) return true; return false; }; };
+/* the triangles of one layer, 9 numbers a corner like Geo() in gfx.js, but in one long array of numbers that grows by itself */
+function sheet(mask) { let a = new Float64Array(27 * 64), n = 0, last = null, m = null; return { get v() { return a.subarray(0, n); },
+  tri(A, B, C, ta, tb, tc, col, id) { if (n + 27 > a.length) { const b = new Float64Array(a.length * 2); b.set(a); a = b; } if (col !== last) { last = col; m = mask(col); } const r = m[0], g = m[1], b = m[2];
+    a[n] = A[0]; a[n + 1] = A[1]; a[n + 2] = A[2]; a[n + 3] = ta[0]; a[n + 4] = ta[1]; a[n + 5] = r; a[n + 6] = g; a[n + 7] = b; a[n + 8] = id;
+    a[n + 9] = B[0]; a[n + 10] = B[1]; a[n + 11] = B[2]; a[n + 12] = tb[0]; a[n + 13] = tb[1]; a[n + 14] = r; a[n + 15] = g; a[n + 16] = b; a[n + 17] = id;
+    a[n + 18] = C[0]; a[n + 19] = C[1]; a[n + 20] = C[2]; a[n + 21] = tc[0]; a[n + 22] = tc[1]; a[n + 23] = r; a[n + 24] = g; a[n + 25] = b; a[n + 26] = id; n += 27; } }; }
 /* fewer points, never moving the outline more than tol (Douglas Peucker, split at the two points furthest apart) */
 const clean = (p, tol = 1) => { const n = p.length; if (n < 4) return p; let i1 = 0; for (let i = 1; i < n; i++) if (len(p[i], p[0]) > len(p[i1], p[0])) i1 = i; const keep = new Uint8Array(n); keep[0] = keep[i1] = 1;
   const dp = (a, b) => { const st = [[a, b]]; while (st.length) { const [s, e] = st.pop(), A = p[s % n], B = p[e % n], d = len(A, B) || 1; let best = -1, bd = tol; for (let k = s + 1; k < e; k++) { const v = p[k % n], q = Math.abs((B[0] - A[0]) * (v[1] - A[1]) - (B[1] - A[1]) * (v[0] - A[0])) / d; if (q > bd) { bd = q; best = k; } } if (best >= 0) { keep[best % n] = 1; st.push([s, best], [best, e]); } } };
@@ -77,7 +91,8 @@ const bbox = q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v o
 const hull = p => { const s = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; for (const v of s) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], v) <= 0) lo.pop(); lo.push(v); } for (const v of s.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], v) <= 0) up.pop(); up.push(v); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
 /* Clipper: and, or, not, and growing or shrinking a shape. Holes are cut open, so every result is a plain list of outlines */
 const CK = 10, up = q => q.map(v => ({ X: Math.round(v[0] * CK), Y: Math.round(v[1] * CK) }));
-function clip(op, A, B = []) { const C = root.ClipperLib, k = new C.Clipper(), out = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPaths(A.map(up), C.PolyType.ptSubject, true); if (B.length) k.AddPaths(B.map(up), C.PolyType.ptClip, true); k.Execute(op === 'and' ? C.ClipType.ctIntersection : op === 'or' ? C.ClipType.ctUnion : C.ClipType.ctDifference, out, nz, nz); return solids(out); }
+const clip = (op, A, B = []) => clipUp(op, A.map(up), B.map(up)); // clipUp: the same for shapes that went through up() already
+function clipUp(op, A, B) { const C = root.ClipperLib, k = new C.Clipper(), out = new C.Paths(), nz = C.PolyFillType.pftNonZero; k.AddPaths(A, C.PolyType.ptSubject, true); if (B.length) k.AddPaths(B, C.PolyType.ptClip, true); k.Execute(op === 'and' ? C.ClipType.ctIntersection : op === 'or' ? C.ClipType.ctUnion : C.ClipType.ctDifference, out, nz, nz); return solids(out); }
 function grow(A, d, round) { const C = root.ClipperLib, o = new C.ClipperOffset(2, 2.5 * CK), out = new C.Paths(); o.AddPaths(A.map(up), round ? C.JoinType.jtRound : C.JoinType.jtMiter, C.EndType.etClosedPolygon); o.Execute(out, d * CK); return solids(out); }
 function solids(out, n = 0) { const C = root.ClipperLib, outer = out.filter(q => C.Clipper.Orientation(q)), holes = out.filter(q => !C.Clipper.Orientation(q)), dn = q => ccw(q.map(v => [v.X / CK, v.Y / CK]));
   if (!holes.length || n > 3) return outer.map(dn).filter(q => q.length > 2 && area(q) > 300);
@@ -90,9 +105,9 @@ function blocksOf(polys) { const P = polys.filter(p => p.length > 2).map(p => ({
   const holder = P.map((q, i) => P.filter((h, j) => j !== i && h.a > q.a && inB2(h.bb, q.p[0]) && inside(h.p, ...q.p[0])));
   const out = P.map((q, i) => holder[i].length % 2 ? null : { outer: q.p, holes: [], bb: q.bb }); // even depth: an outline
   P.forEach((q, i) => { if (holder[i].length % 2 === 0) return; const parent = holder[i].reduce((b, h) => !b || h.a < b.a ? h : b, null), k = P.indexOf(parent); if (out[k]) out[k].holes.push(q.p.slice().reverse()); });
-  return out.filter(Boolean).map(b => ({ ...b, paths: [b.outer, ...b.holes] })); }
+  return out.filter(Boolean).map(b => ({ ...b, paths: [b.outer, ...b.holes], on: quick(b.outer), off: b.holes.map(quick) })); }
 const solids0 = b => b.holes.length ? clip('and', b.paths, [[[-1e6, -1e6], [1e6, -1e6], [1e6, 1e6], [-1e6, 1e6]]]) : [b.outer];
-const inBlock = (b, x, y) => x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && inside(b.outer, x, y) && !b.holes.some(h => inside(h, x, y));
+const inBlock = (b, x, y) => x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && b.on(x, y) && !b.off.some(f => f(x, y));
 /* the part of a shape on one side of a line: where nx * x + ny * y < c */
 function half(poly, nx, ny, c) {
   const C = root.ClipperLib, B = 60000, ax = nx * c, ay = ny * c, tx = -ny, ty = nx;
@@ -101,10 +116,10 @@ function half(poly, nx, ny, c) {
   return out.map(p => ccw(p.map(v => [v.X / CK, v.Y / CK]))).filter(p => p.length > 2 && area(p) > 400); }
 
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
-function build(M, opts, { Geo, rng, tri }) {
+function build(M, opts, { rng, tri }) {
   const o = { ...DEFAULT, ...opts }, r = rng(o.seed * 7919 + 13), pick = (a, q = r()) => a[Math.floor(q * a.length) % a.length], rand = (a, b, q = r()) => a + (b - a) * q;
   const LK = { ...LOOK, ...Object.fromEntries(Object.entries(o.look || {}).filter(([, v]) => v != null)) }, MASK = teardrop({ on: +LK.mask, shape: +LK.shape || 0, hue: +LK.hue, reach: +LK.reach, round: +LK.round, value: +LK.value });
-  const MG = () => { const g = Geo(), t0 = g.tri; g.tri = (a, b, c, ta, tb, tc, col, id) => t0.call(g, a, b, c, ta, tb, tc, MASK(col), id); return g; }; // every triangle the city makes goes through the mask
+  const MG = () => sheet(MASK); // every triangle the city makes goes through the mask
   const G = { ground: MG(), stone: MG(), solid: MG(), glow: MG(), sign: MG(), pool: MG() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = MG(); // the bld_ layers stay empty now: buildings have no pictures
   const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
   const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
@@ -116,34 +131,34 @@ function build(M, opts, { Geo, rng, tri }) {
   const district = (x, y) => { const t = clamp(.5 + slope(x, y) * 2000 / Math.max(1, o.blend), 0, 1); return t * t * (3 - 2 * t); };
   const style = (x, y, jit = .2) => { const d = clamp(district(x, y) + (hash(x * .0071, y * .0053) - .5) * jit, 0, 1), k = d < .5 ? d * 2 : (d - .5) * 2, A = STYLE[d < .5 ? 0 : 1], B = STYLE[d < .5 ? 1 : 2], L = (a, b) => a + (b - a) * k;
     return { d, i: d < .34 ? 0 : d < .67 ? 1 : 2, h: [L(A.h[0], B.h[0]), L(A.h[1], B.h[1])], lw: [L(A.lw[0], B.lw[0]), L(A.lw[1], B.lw[1])], dep: [L(A.dep[0], B.dep[0]), L(A.dep[1], B.dep[1])], pitch: L(A.pitch, B.pitch), rise: L(A.rise, B.rise), pal: STYLE[d < .34 ? 0 : d < .67 ? 1 : 2] }; };
-  const tone = (kind, x, y, k = 0) => mixc(...INK[kind].map(hx), .5); // the ground is one flat color for each kind: no drift from district to district, no speckle
+  const TONE = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, mixc(hx(v[0]), hx(v[1]), .5)])), tone = kind => TONE[kind]; // the ground is one flat color for each kind: no drift from district to district, no speckle
 
   /* plain pieces */
-  const T = (g, a, b, c, col) => g.tri(a, b, c, NO, NO, NO, col, -2), Qd = (g, a, b, c, d, col) => { T(g, a, b, c, col); T(g, a, c, d, col); };
+  const up3 = (p, z) => [p[0], p[1], z], T = (g, a, b, c, col) => g.tri(a, b, c, NO, NO, NO, col, -2), Qd = (g, a, b, c, d, col) => { T(g, a, b, c, col); T(g, a, c, d, col); };
   /* light: a warm late afternoon sun from the left of the screen, a little toward the camera. Sides turned to it are warm and bright, sides turned away cool and darker. Tops get the full warm light */
-  const SUN = [-.86, -.5], WARM = [1.03, 1, .95], COOL = [.88, .95, 1.08], warm = c => c.map((v, i) => Math.min(1, v * WARM[i]));
-  const lit = (col, nx, ny) => { const k = clamp(nx * SUN[0] + ny * SUN[1], -1, 1) * (1 - clamp(+LK.flat || 0, 0, 1)); /* flat: how little the lit and shadow sides differ */ return k >= 0 ? col.map((v, i) => Math.min(1, v * (.95 + .1 * k) * (1 + (WARM[i] - 1) * k))) : col.map((v, i) => v * (.93 + .3 * k) * (1 + (COOL[i] - 1) * -k)); };
+  const SUN = [-.86, -.5], WARM = [1.03, 1, .95], COOL = [.88, .95, 1.08], warm = c => [Math.min(1, c[0] * WARM[0]), Math.min(1, c[1] * WARM[1]), Math.min(1, c[2] * WARM[2])];
+  const lit = (col, nx, ny) => { const k = clamp(nx * SUN[0] + ny * SUN[1], -1, 1) * (1 - clamp(+LK.flat || 0, 0, 1)); /* flat: how little the lit and shadow sides differ */ if (k >= 0) { const f = .95 + .1 * k; return [Math.min(1, col[0] * f * (1 + (WARM[0] - 1) * k)), Math.min(1, col[1] * f * (1 + (WARM[1] - 1) * k)), Math.min(1, col[2] * f * (1 + (WARM[2] - 1) * k))]; } const f = .93 + .3 * k; return [col[0] * f * (1 + (COOL[0] - 1) * -k), col[1] * f * (1 + (COOL[1] - 1) * -k), col[2] * f * (1 + (COOL[2] - 1) * -k)]; };
   function prism(g, p, z0, z1, col, top = col, taper = 1) {
     const c = mid(p), q = taper === 1 ? p : p.map(v => [c[0] + (v[0] - c[0]) * taper, c[1] + (v[1] - c[1]) * taper]);
-    for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, a = p[i], b = p[j], l = len(a, b) || 1; Qd(g, [...a, z0], [...b, z0], [...q[j], z1], [...q[i], z1], lit(col, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); }
-    if (top) { const tw = warm(top); for (const t of tri(q)) T(g, ...t.map(i => [...q[i], z1]), tw); } }
+    for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length, a = p[i], b = p[j], l = len(a, b) || 1; Qd(g, up3(a, z0), up3(b, z0), up3(q[j], z1), up3(q[i], z1), lit(col, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); }
+    if (top) { const tw = warm(top); for (const t of tri(q)) T(g, up3(q[t[0]], z1), up3(q[t[1]], z1), up3(q[t[2]], z1), tw); } }
   const box = (g, x, y, z, w, d, h, f, col, top) => prism(g, rect(x, y, w, d, f), z, z + h, col, top || mul(col, 1.12));
   const pool = (x, y, rad, col) => { const p = rect(x, y, rad * 2, rad * 2), z = 7, c = hx(col); G.pool.tri([...p[0], z], [...p[1], z], [...p[2], z], [0, 0], [1, 0], [1, 1], c, -2); G.pool.tri([...p[0], z], [...p[2], z], [...p[3], z], [0, 0], [1, 1], [0, 1], c, -2); };
   const line = (g, a, b, w, z, col) => { const l = len(a, b) || 1, nx = -(b[1] - a[1]) / l * w / 2, ny = (b[0] - a[0]) / l * w / 2; Qd(g, [a[0] + nx, a[1] + ny, z], [a[0] - nx, a[1] - ny, z], [b[0] - nx, b[1] - ny, z], [b[0] + nx, b[1] + ny, z], col); };
-  const flatTri = (g, a, b, c, z, col) => { const uv = v => [v[0] / 320, v[1] / 320]; g.tri([...a, z], [...b, z], [...c, z], uv(a), uv(b), uv(c), col, -2); };
+  const spot = v => [v[0] / 320, v[1] / 320], flatTri = (g, a, b, c, z, col) => g.tri(up3(a, z), up3(b, z), up3(c, z), spot(a), spot(b), spot(c), col, -2);
   const fill = (g, p, z, col) => { for (const t of tri(p)) flatTri(g, p[t[0]], p[t[1]], p[t[2]], z, col); };
 
   /* the ground is cut small, so the colour can drift from the harbor to the city across it */
   function cover(p, z, kind, size = 340, g) {
+    const col = tone(kind);
     const put = (a, b, c, n) => {
-      const L = [len(a, b), len(b, c), len(c, a)], m = Math.max(...L);
-      if (m > size && n < 14) { const i = L.indexOf(m), [u, v, w] = i === 0 ? [a, b, c] : i === 1 ? [b, c, a] : [c, a, b], h = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; put(u, h, w, n + 1); put(h, v, w, n + 1); return; }
-      const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3; flatTri(g || G.ground, a, b, c, z, tone(kind, x, y)); };
+      const ab = len(a, b), bc = len(b, c), ca = len(c, a), m = Math.max(ab, bc, ca);
+      if (m > size && n < 14) { const [u, v, w] = ab === m ? [a, b, c] : bc === m ? [b, c, a] : [c, a, b], h = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; put(u, h, w, n + 1); put(h, v, w, n + 1); return; }
+      flatTri(g || G.ground, a, b, c, z, col); };
     for (const t of tri(p)) put(p[t[0]], p[t[1]], p[t[2]], 0); }
   /* all ground uses the soft asphalt grain: the tiled picture (G.stone) is left empty now, it was too busy behind the champions */
-  const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = (x, y) => river.some(p => inside(p, x, y));
-  const GBs = ground.map(bbox), inB = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
-  const inWall = (x, y) => walls.some(b => inBlock(b, x, y)), onGround = (x, y) => ground.some((p, i) => inB(GBs[i], x, y) && inside(p, x, y)), solid = (x, y) => !onGround(x, y) || inWall(x, y);
+  const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = anyOf(river);
+    const inWall = (x, y) => walls.some(b => inBlock(b, x, y)), onGround = anyOf(ground), solid = (x, y) => !onGround(x, y) || inWall(x, y);
   const laneD = (x, y) => { let best = 1e9; for (const l of paths) { let m = 1e9; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } best = Math.min(best, m - l.w / 2); } return best; };
   for (const p of ground) cover(p, 0, 'alley');
   for (const p of M.clear.map(flip).map(ccw)) cover(p, 2, 'square');
@@ -214,33 +229,33 @@ function build(M, opts, { Geo, rng, tri }) {
   function building(q, h, S, u, roofy = r() < S.pitch, out = null) {
     const n = q.length, lw = 0; if (n < 3) return; // lw 0: no ink on houses. The only outline left is the band round each block, where the street begins
     const wall = S.clump ? mul(S.clump.wall, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = 0, edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
-    const ext = out ? q.map((v, i) => out(i)) : q.map(() => false), corner = i => { if (!ext[i] || !ext[(i - 1 + n) % n]) return false; const A = q[(i - 1 + n) % n], V = q[i], B = q[(i + 1) % n], u0 = [V[0] - A[0], V[1] - A[1]], u1 = [B[0] - V[0], B[1] - V[1]]; return Math.atan2(u0[0] * u1[1] - u0[1] * u1[0], u0[0] * u1[0] + u0[1] * u1[1]) > .6; }; // only where the outline really turns a corner
-    const walls = (top) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = q[i], b = q[j], l = len(a, b) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; Qd(G.solid, [...a, -2], [...b, -2], [...b, top], [...a, top], lit(wall, nx, ny)); }
-      for (let i = 0; i < n; i++) { const a = q[i], pv = q[(i - 1 + n) % n], b = q[(i + 1) % n], l = len(a, b) || 1, u1 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], no = [u1[1], -u1[0]], l0 = len(pv, a) || 1, u0 = [(a[0] - pv[0]) / l0, (a[1] - pv[1]) / l0], no0 = [u0[1], -u0[0]];
+    const ext = out && lw ? q.map((v, i) => out(i)) : q.map(() => false), // which sides face the street only matters for the ink
+       corner = i => { if (!ext[i] || !ext[(i - 1 + n) % n]) return false; const A = q[(i - 1 + n) % n], V = q[i], B = q[(i + 1) % n], u0 = [V[0] - A[0], V[1] - A[1]], u1 = [B[0] - V[0], B[1] - V[1]]; return Math.atan2(u0[0] * u1[1] - u0[1] * u1[0], u0[0] * u1[0] + u0[1] * u1[1]) > .6; }; // only where the outline really turns a corner
+    const walls = (top) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = q[i], b = q[j], l = len(a, b) || 1, nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; Qd(G.solid, up3(a, -2), up3(b, -2), up3(b, top), up3(a, top), lit(wall, nx, ny)); }
+      if (lw || ed > 0) for (let i = 0; i < n; i++) { const a = q[i], pv = q[(i - 1 + n) % n], b = q[(i + 1) % n], l = len(a, b) || 1, u1 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], no = [u1[1], -u1[0]], l0 = len(pv, a) || 1, u0 = [(a[0] - pv[0]) / l0, (a[1] - pv[1]) / l0], no0 = [u0[1], -u0[0]];
         const wd = corner(i) && lw ? lw * .55 : ed > 0 ? 3 : 0, col = corner(i) && lw ? ink : edge; if (!wd) continue; // a line down each corner, in ink where the block's outline turns
         for (const [nn, dd] of col === ink ? [[no, u1], [no0, [-u0[0], -u0[1]]]] : [no[1] < no0[1] ? [no, u1] : [no0, [-u0[0], -u0[1]]]]) { /* a plain edge line only on the side turned to the camera */ const o1 = [a[0] + nn[0] * .7, a[1] + nn[1] * .7], o2 = [o1[0] + dd[0] * Math.min(wd, l * .3), o1[1] + dd[1] * Math.min(wd, l * .3)]; Qd(G.solid, [...o1, 0], [...o2, 0], [...o2, top], [...o1, top], col); } } };
     const rim = (A, B, z, inw, col) => { const l = len(A, B) || 1, ni = [-(B[1] - A[1]) / l * inw, (B[0] - A[0]) / l * inw]; Qd(G.solid, [...A, z], [...B, z], [B[0] + ni[0], B[1] + ni[1], z], [A[0] + ni[0], A[1] + ni[1], z], col); };
-    const convex = n <= 9 && area(q) > area(hull(q)) * .92;
-    if (roofy && convex && h < 260) { // a hip roof over deep eaves, the ridge along the street
+    if (roofy && h < 260 && n <= 9 && area(q) > area(hull(q)) * .92) { // a hip roof over deep eaves, the ridge along the street
       walls(h); const roof = S.clump ? mul(S.clump.roof, 1 + (r() - .5) * (+LK.vary || 0)) : hx(pick(S.pal.roofs)), c = mid(q), e = 13;
       const E = q.map((v, i) => { const a = q[(i - 1 + n) % n], b = q[(i + 1) % n], l1 = len(a, v) || 1, l2 = len(v, b) || 1, n1 = [(v[1] - a[1]) / l1, -(v[0] - a[0]) / l1], n2 = [(b[1] - v[1]) / l2, -(b[0] - v[0]) / l2], s = [n1[0] + n2[0], n1[1] + n2[1]], sl = Math.hypot(...s) || 1, k = e / Math.max(.5, (s[0] * n1[0] + s[1] * n1[1]) / sl); return [v[0] + s[0] / sl * k, v[1] + s[1] / sl * k]; });
       const w = [-u[1], u[0]], T0 = E.map(v => (v[0] - c[0]) * u[0] + (v[1] - c[1]) * u[1]), W0 = E.map(v => (v[0] - c[0]) * w[0] + (v[1] - c[1]) * w[1]), t0 = Math.min(...T0), t1 = Math.max(...T0), w0 = Math.min(...W0), w1 = Math.max(...W0), hd = (w1 - w0) / 2, wm = (w0 + w1) / 2;
       const ins = Math.min(hd * .8, (t1 - t0) / 2), ta = t0 + ins, tb = t1 - ins, rise = Math.min(120, hd * .8) * S.rise, z0 = h - 4, z1 = h - 4 + rise, R = E.map((v, i) => { const t = clamp(T0[i], ta, tb); return [c[0] + u[0] * t + w[0] * wm, c[1] + u[1] * t + w[1] * wm]; });
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = [...E[i], z0], B = [...E[j], z0], Cc = [...R[j], z1], D = [...R[i], z1], ux = B[0] - A[0], uy = B[1] - A[1], vx = (Cc[0] + D[0]) / 2 - A[0], vy = (Cc[1] + D[1]) / 2 - A[1], vz = rise, nx = uy * vz, ny = -ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = up3(E[i], z0), B = up3(E[j], z0), Cc = up3(R[j], z1), D = up3(R[i], z1), ux = B[0] - A[0], uy = B[1] - A[1], vx = (Cc[0] + D[0]) / 2 - A[0], vy = (Cc[1] + D[1]) / 2 - A[1], vz = rise, nx = uy * vz, ny = -ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
         const hl = Math.hypot(nx, ny) || 1, col = mul(lit(warm(roof), nx / hl * (1 - Math.abs(nz / nl)) * 1.6, ny / hl * (1 - Math.abs(nz / nl)) * 1.6), .9 + .12 * Math.abs(nz / nl)); if (len(R[i], R[j]) < .5) T(G.solid, A, B, Cc, col); else Qd(G.solid, A, B, Cc, D, col);
-        const out1 = ext[i] && lw, fz = out1 ? Math.max(7, lw * .7) : 7; Qd(G.solid, [...E[i], z0 - fz], [...E[j], z0 - fz], B, A, out1 ? ink : mul(roof, .5)); // the eave board: ink on the block's outline
+        const out1 = ext[i] && lw, fz = out1 ? Math.max(7, lw * .7) : 7; Qd(G.solid, up3(E[i], z0 - fz), up3(E[j], z0 - fz), B, A, out1 ? ink : mul(roof, .5)); // the eave board: ink on the block's outline
         if (out1) { const k = Math.min(.45, lw * .8 / (len(E[i], R[i]) || 1)), k2 = Math.min(.45, lw * .8 / (len(E[j], R[j]) || 1)), L = (v, r2, t) => [v[0] + (r2[0] - v[0]) * t, v[1] + (r2[1] - v[1]) * t, z0 + rise * t + .6]; Qd(G.solid, [...E[i], z0 + .6], [...E[j], z0 + .6], L(E[j], R[j], k2), L(E[i], R[i], k), ink); } }
       return; }
     walls(h); // a flat roof: a slab sticking out a little, sometimes a box on top
     const slabC = S.clump ? S.clump.roof : hx(S.pal.slab), lip = grow([q], 4)[0] || q; prism(G.solid, lip, h, h + 10, mul(slabC, .9), slabC);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = len(q[i], q[j]) || 1, no = [(q[j][1] - q[i][1]) / l * 4.6, -(q[j][0] - q[i][0]) / l * 4.6], A = [q[i][0] + no[0], q[i][1] + no[1]], B = [q[j][0] + no[0], q[j][1] + no[1]];
+    if (lw || ed > 0) for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = len(q[i], q[j]) || 1, no = [(q[j][1] - q[i][1]) / l * 4.6, -(q[j][0] - q[i][0]) / l * 4.6], A = [q[i][0] + no[0], q[i][1] + no[1]], B = [q[j][0] + no[0], q[j][1] + no[1]];
       if (ext[i] && lw) { Qd(G.solid, [...A, h - lw * .35], [...B, h - lw * .35], [...B, h + 10.4], [...A, h + 10.4], ink); rim(A, B, h + 10.5, lw * .75, ink); } else if (ed > 0) rim(A, B, h + 10.4, 3, mul(slabC, 1 - ed * .5)); }
     if (h > 200 && r() < .45 && area(q) > 9000) { const c = mid(q), f = Math.atan2(u[1], u[0]), s2 = Math.sqrt(area(q)) * .32; box(G.solid, c[0], c[1], h + 10, s2, s2 * .8, 34 + r() * 30, f, mul(wall, .95), mul(slabC, 1.05)); } }
 
   /* a block becomes lots: its outline is split into runs between real corners, each run into lots of a width from the district, each lot reaches a depth back from its street.
      A lot is the block cut by a strip that follows its edge, so lots follow curves. What is left in the middle is a courtyard, or more lots facing it */
   function lots(blk, rr, inner = 0, most = 1e9) {
-    const out = [], taken = [], scale = o.lot / 330;
+    const out = [], taken = [], scale = o.lot / 330, blkUp = blk.paths.map(up);
     for (const ring of blk.paths) { const p = clean(ring, 3), n = p.length; if (n < 3) continue; // the outline, then each hole in the block: the solid side is always on the left
     const E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, ni: [-u[1], u[0]] }; });
     const bend = i => { const A = E[(i - 1 + n) % n].u, B = E[i].u; return Math.abs(Math.atan2(A[0] * B[1] - A[1] * B[0], A[0] * B[0] + A[1] * B[1])); };
@@ -258,11 +273,11 @@ function build(M, opts, { Geo, rng, tri }) {
         const backA = [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep], backB = [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep]; if ((backB[0] - backA[0]) * ch[0] + (backB[1] - backA[1]) * ch[1] < cl * .2) { nA = nB = nc; }
         const reg = [...front.map(v => [v[0] - nc[0] * 60, v[1] - nc[1] * 60]), [B.v[0] + nB[0] * dep, B.v[1] + nB[1] * dep], [A.v[0] + nA[0] * dep, A.v[1] + nA[1] * dep]];
         if (area(reg) <= 0) { s0 = s1; continue; }
-        let got = clip('and', blk.paths, [reg]); const rb = bbox(reg), near = taken.filter(t => t.bb[0] < rb[2] && t.bb[2] > rb[0] && t.bb[1] < rb[3] && t.bb[3] > rb[1]).map(t => t.q);
-        if (near.length && got.length) got = clip('not', got, near);
-        for (const q of got) { if (area(q) < 2500) continue; taken.push({ q, bb: bbox(q) }); out.push({ q, u: [ch[0] / cl, ch[1] / cl], S, inner }); }
+        let got = clipUp('and', blkUp, [up(reg)]); const rb = bbox(reg), near = taken.filter(t => t.bb[0] < rb[2] && t.bb[2] > rb[0] && t.bb[1] < rb[3] && t.bb[3] > rb[1]).map(t => t.u);
+        if (near.length && got.length) got = clipUp('not', got.map(up), near);
+        for (const q of got) { if (area(q) < 2500) continue; taken.push({ q, u: up(q), bb: bbox(q) }); out.push({ q, u: [ch[0] / cl, ch[1] / cl], S, inner }); }
         s0 = s1; } } }
-    const core = taken.length ? clip('not', blk.paths, taken.map(t => t.q)).filter(q => area(q) > 2500) : solids0(blk);
+    const core = taken.length ? clipUp('not', blkUp, taken.map(t => t.u)).filter(q => area(q) > 2500) : solids0(blk);
     return { out, core }; }
 
   /* ---------- hand buildings (doc.bld): a plain box, a hip roof for a house. x, y the middle, w along the front, l deep, h the wall, f where the front faces, z0 what it stands on ---------- */
@@ -274,8 +289,8 @@ function build(M, opts, { Geo, rng, tri }) {
   /* the biggest rectangle that fits in a lot, lined up with one of its sides, gap away from its edges. u, v its directions, A and B how long it is along them. The testing tools pick and move a city building by it */
   function fit(p, gap = 6) { const c = mid(p); let best = null;
     for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], L = len(a, b); if (L < 40) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], v = [-u[1], u[0]]; let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9;
-      for (const q of p) { const s = (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1], t = (q[0] - c[0]) * v[0] + (q[1] - c[1]) * v[1]; s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
-      const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, at2 = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], ok = e => { const xa = sm - e[0] - gap, xb = sm + e[1] + gap, ya = tm - e[2] - gap, yb = tm + e[3] + gap; return [[xa, ya], [xb, ya], [xb, yb], [xa, yb], [(xa + xb) / 2, ya], [(xa + xb) / 2, yb], [xa, (ya + yb) / 2], [xb, (ya + yb) / 2]].every(q => inside(p, ...at2(...q))); };
+      for (const q of p) { const s = (q[0] - c[0]) * u[0] + (q[1] - c[1]) * u[1], t = (q[0] - c[0]) * v[0] + (q[1] - c[1]) * v[1]; if (s < s0) s0 = s; if (s > s1) s1 = s; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+      const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, at2 = (s, t) => [c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t], on = (s, t) => inside(p, c[0] + u[0] * s + v[0] * t, c[1] + u[1] * s + v[1] * t), ok = e => { const xa = sm - e[0] - gap, xb = sm + e[1] + gap, ya = tm - e[2] - gap, yb = tm + e[3] + gap; return on(xa, ya) && on(xb, ya) && on(xb, yb) && on(xa, yb) && on((xa + xb) / 2, ya) && on((xa + xb) / 2, yb) && on(xa, (ya + yb) / 2) && on(xb, (ya + yb) / 2); };
       const most = [(s1 - s0) / 2 - gap, (t1 - t0) / 2 - gap]; if (most[0] < 20 || most[1] < 20) continue; let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (ok([most[0] * m, most[0] * m, most[1] * m, most[1] * m])) lo = m; else hi = m; } if (lo <= 0) continue;
       const e = [most[0] * lo, most[0] * lo, most[1] * lo, most[1] * lo]; for (let j = 0; j < 4; j++) { let g0 = e[j], g1 = most[j >> 1] * 2; for (let k = 0; k < 7; k++) { const m = (g0 + g1) / 2, t = e.slice(); t[j] = m; if (ok(t)) g0 = m; else g1 = m; } e[j] = g0; }
       const A = (e[0] + e[1]) / 2, B = (e[2] + e[3]) / 2, mc = at2(sm + (e[1] - e[0]) / 2, tm + (e[3] - e[2]) / 2);
@@ -332,13 +347,13 @@ function build(M, opts, { Geo, rng, tri }) {
         else if (what < .8 && S.d > .25) { const top = 300, pv = [v[0] + e.no[0] * 12, v[1] + e.no[1] * 12]; box(G.solid, ...pv, 0, 13, 13, top + 30, f, hx('#7a7470')); box(G.solid, ...pv, top, 8, 80, 7, f + Math.PI / 2, hx('#5d565c')); const here = [-32, 0, 32].map(k => [pv[0] + e.no[0] * k, pv[1] + e.no[1] * k]); if (poles && len(poles[1], here[1]) < 700) wire(poles, here, top + 8); poles = here; } } } }
 
   /* ---------- outside the map: the harbor by the sea in the bottom left, the outer city and its highway in the top right ---------- */
-  const far = 24000, BIG = [[-far, -far], [far, -far], [far, far], [-far, far]], shore = grow(ground, 250, true), near = grow(ground, 520, true), nearB = near.map(bbox), nearIt = (x, y) => near.some((p, i) => inB(nearB[i], x, y) && inside(p, x, y));
+  const far = 24000, BIG = [[-far, -far], [far, -far], [far, far], [-far, far]], shore = grow(ground, 250, true), near = grow(ground, 520, true), nearIt = anyOf(near);
   const railCut = rail ? [rect(0, 0, (rail.half + 170) * 2, far * 2)] : [];
   /* the sea: everything on the far side of a line across the bottom left corner, past a quay round the map */
   const ax = dca, ay = gy * dsa, coastOf = v => v[0] * ax + v[1] * ay, cs = ground.flat().map(coastOf), cMin = Math.min(...cs), cMax = Math.max(...cs); // the coast runs square to the district line, in plain units
   let water = [], landFar = [BIG];
   if (o.sea !== 0) { water = clip('not', half(BIG, ax, ay, cMin + (cMax - cMin) * .2 * (o.sea || 1)), [...shore, ...railCut]); landFar = water.length ? clip('not', [BIG], water) : [BIG]; }
-  const wetB = water.map(bbox), wet = (x, y) => water.some((p, i) => inB(wetB[i], x, y) && inside(p, x, y)), SEA = -46;
+  const wet = anyOf(water), SEA = -46;
   for (const p of landFar) fill(G.solid, p, -14, hx('#6f6a65'));
   for (const p of shore) cover(p, -1, 'quay', 900, G.ground); // the quay round the map
   const seawall = hx('#958d84'), sea = hx('#5d7272'), foam = hx('#6b7e7d'), sand = hx('#a08d79');

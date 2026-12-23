@@ -982,20 +982,64 @@ function create(cv) {
      glow: a light, the mood does not darken it. add: a pool of light on the ground. mul: a picture multiplied onto what is behind it, like a crack in the street. cut: gets see through in front of the player */
   /* cut = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all */
   const pieces = (v, size) => {
-    if (!size) return [v];
-    const by = new Map();
     const T = STRIDE * 3;
-    for (let i = 0; i < v.length; i += T) {
-      const k =
-        Math.floor((v[i] + v[i + STRIDE] + v[i + 2 * STRIDE]) / 3 / size) +
-        ',' +
-        Math.floor((v[i + 1] + v[i + 1 + STRIDE] + v[i + 1 + 2 * STRIDE]) / 3 / size);
-      let a = by.get(k);
-      if (!a) by.set(k, (a = []));
+    const n = v.length / T;
+    const of = new Uint16Array(n); // which piece each triangle belongs to
+    const many = [];
+    if (size) {
+      const by = new Map();
+      for (let t = 0, i = 0; t < n; t++, i += T) {
+        const k =
+          Math.floor((v[i] + v[i + STRIDE] + v[i + 2 * STRIDE]) / 3 / size) * 1e6 +
+          Math.floor((v[i + 1] + v[i + 1 + STRIDE] + v[i + 1 + 2 * STRIDE]) / 3 / size);
+        let p = by.get(k);
+        if (p === undefined) {
+          by.set(k, (p = many.length));
+          many.push(0);
+        }
+        many[p]++;
+        of[t] = p;
+      }
+    } else many.push(n);
 
-      for (let j = 0; j < T; j++) a.push(v[i + j]);
+    /* straight into the arrays the graphics card gets. Every triangle is flat, so its three corners share a normal.
+       Neighbours mostly have the same colour, so it is only worked out when it changes */
+    const out = many.map(m => ({ at: 0, P: new Float32Array(m * 9), U: new Float32Array(m * 6), C: new Float32Array(m * 9), N: new Float32Array(m * 9) }));
+    let r = -1;
+    let g = -1;
+    let b = -1;
+    let l = null;
+    for (let t = 0, i = 0; t < n; t++) {
+      const q = out[of[t]];
+      const { P, U, C, N } = q;
+      const o = q.at * 9;
+      let u = q.at++ * 6;
+      for (let e = o; e < o + 9; e += 3, i += STRIDE) {
+        P[e] = v[i];
+        P[e + 1] = v[i + 1];
+        P[e + 2] = v[i + 2];
+        U[u++] = v[i + 3];
+        U[u++] = v[i + 4];
+        if (v[i + 5] !== r || v[i + 6] !== g || v[i + 7] !== b) l = lin([(r = v[i + 5]), (g = v[i + 6]), (b = v[i + 7])]);
+        C[e] = l[0];
+        C[e + 1] = l[1];
+        C[e + 2] = l[2];
+      }
+      const x1 = P[o + 6] - P[o + 3];
+      const y1 = P[o + 7] - P[o + 4];
+      const z1 = P[o + 8] - P[o + 5];
+      const x2 = P[o] - P[o + 3];
+      const y2 = P[o + 1] - P[o + 4];
+      const z2 = P[o + 2] - P[o + 5];
+      N[o] = y1 * z2 - z1 * y2;
+      N[o + 1] = z1 * x2 - x1 * z2;
+      N[o + 2] = x1 * y2 - y1 * x2;
+      const s = 1 / (Math.sqrt(N[o] * N[o] + N[o + 1] * N[o + 1] + N[o + 2] * N[o + 2]) || 1);
+      N[o + 3] = N[o + 6] = N[o] *= s;
+      N[o + 4] = N[o + 7] = N[o + 1] *= s;
+      N[o + 5] = N[o + 8] = N[o + 2] *= s;
     }
-    return [...by.values()];
+    return out;
   };
 
   function mesh(subs, size = 0) {
@@ -1013,27 +1057,14 @@ function create(cv) {
             s0.fade ?? null
           );
       mm.userData.glow = !!s0.glow;
-      for (const v of pieces(s0.v, size)) {
-        const s = { v };
-        const n = s.v.length / STRIDE;
-        const P = new Float32Array(n * 3);
-        const U = new Float32Array(n * 2);
-        const C = new Float32Array(n * 3);
-
-        for (let i = 0; i < n; i++) {
-          const o = i * STRIDE;
-          P.set([s.v[o], s.v[o + 1], s.v[o + 2]], i * 3);
-          U.set([s.v[o + 3], s.v[o + 4]], i * 2);
-          C.set(lin([s.v[o + 5], s.v[o + 6], s.v[o + 7]]), i * 3);
-        }
-
+      for (const { P, U, C, N } of pieces(s0.v, size)) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(P, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
         g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-        g.computeVertexNormals();
+        g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
 
-        tris += n / 3;
+        tris += P.length / 9;
         const o = new THREE.Mesh(g, mm);
         MATS.set(g, mm);
         if (s0.add || s0.fade != null) o.renderOrder = 6;
