@@ -26,7 +26,7 @@ const wayOf = w => w == null ? 0 : WAYS.includes(w) ? WAYS.indexOf(w) : +w;
   p.on('pageerror', e => console.log('Error in the page:', e.message, (e.stack || '').split('\n')[1] || ''));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) console.log(m.text().slice(0, 1200)); });
   await p.goto(`http://127.0.0.1:${port}/?effects=library`);
-  await p.waitForFunction(() => window.W3 && window.LOOK && window.CAP && CAP.me && W3.ready(CAP.me.key) && W3.R.dry === false, null, { timeout: 90000 });
+  await p.waitForFunction(() => window.W3 && window.LOOK && window.CAP && CAP.me && W3.ready(CAP.me.key) && W3.R.dry === false && document.getElementById('load').hidden, null, { timeout: 90000 });
   const names = await p.evaluate(() => W3.library.map(e => [e.name, e.who || '', e.part || e.kind || '', !!e.play]));
   const hit = names.find(q => q[0].toLowerCase() === name.toLowerCase());
   if (!hit || !hit[3]) { const l = names.filter(q => q[1] === name.toLowerCase() || (q[0] + ' ' + q[1]).toLowerCase().includes(name.toLowerCase())); console.log(l.length ? l.map(q => `${q[1].padEnd(9)} ${q[2].padEnd(13)} ${q[0]}${q[3] ? '' : '   (cannot be played by itself)'}`).join('\n') : 'No effect by that name.'); await b.close(); process.exit(hit ? 1 : 0); }

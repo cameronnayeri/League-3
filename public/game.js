@@ -1004,12 +1004,15 @@ function react(e) {
       return;
     case 'blink':
       S('blink', e.u);
-      ring(e.from.x, e.from.y, 90);
-      ring(e.u.x, e.u.y, 130);
+      if (!W3 || !W3.restyled('summon', e)) {
+        ring(e.from.x, e.from.y, 90);
+        ring(e.u.x, e.u.y, 130);
+      }
       if (mine && e.port) toMe();
       return;
     case 'rush':
       S('rush', e.u);
+      if (W3) W3.restyled('summon', e); // the current look has nothing for it
       return;
     case 'summon': {
       const u = e.u;
@@ -1040,11 +1043,13 @@ function react(e) {
       return;
     }
     case 'portin':
-      if (W3 && !W3.restyled('summon', e)) W3.summonFx(e);
       S('home', e.u);
       e.u.port = null;
-      ring(e.from.x, e.from.y, 130, '#b48cff');
-      ring(e.u.x, e.u.y, 170, '#b48cff');
+      if (!W3 || !W3.restyled('summon', e)) {
+        if (W3) W3.summonFx(e);
+        ring(e.from.x, e.from.y, 130, '#b48cff');
+        ring(e.u.x, e.u.y, 170, '#b48cff');
+      }
       if (mine) toMe();
       return;
     case 'portstop':
@@ -3367,7 +3372,7 @@ function feet(u, x, y, t) {
     pen.circ(x, y, r + 14, 30);
     pen.st(C.yel, 5);
   }
-  if (u.port) {
+  if (u.port && !(W3 && W3.styleSwitch.i)) {
     const T = t;
     pen.circ(x, y, r + 22, 32);
     pen.st('#b48cff', 4, [6, 5]);
@@ -3585,7 +3590,7 @@ function draw(dt) {
   }
 
   // where the Haymaker will land
-  if (me.swing && !me.dead && me.key === 'clobber') {
+  if (me.swing && !me.dead && me.key === 'clobber' && !(W3 && W3.restyled('show', { s: 'aim', u: me }))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
     const h = (me.def.kit.eDeg * Math.PI) / 180;
     pen.wedge(mx, my, me.def.kit.eLen, a - h, a + h);
