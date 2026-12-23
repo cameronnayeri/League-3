@@ -12,8 +12,8 @@ const PALETTE = {
   venom: { INK: '#0a2212', DEEP: '#1c9c3e', LIT: '#8fe83c', CORE: '#f4ffc4', MID: '#35b93c', DARK: '#12602f', GHOST: '#0f3a20', H1: '#12b03c', H2: '#8af23c', H3: '#0cae30', H4: '#38d648' } };
 /* more colors: palette('smokey fire', { DEEP, LIT, CORE }) with any of the others too. What is left out is mixed from those three */
 const blend = (a, b, k) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(255 * (v + (q[i] - v) * k)).toString(16).padStart(2, '0')).join(''); };
-const COLORS = Object.keys(PALETTE), MOST = 32, SHADES = ['DEEP', 'LIT', 'CORE', 'GHOST'], uPal = { value: Array.from({ length: MOST * 4 }, () => new THREE.Vector3()) };
-const load = k => SHADES.forEach((c, i) => uPal.value[COLORS.indexOf(k) * 4 + i].set(...hex(PALETTE[k][c]))); COLORS.forEach(load);
+const COLORS = Object.keys(PALETTE), MOST = 256, SHADES = ['DEEP', 'LIT', 'CORE', 'GHOST'], palData = new Uint8Array(MOST * 16).fill(255), palTex = new THREE.DataTexture(palData, 4, MOST), uPal = { value: palTex }; // a small picture: a row for each palette, a column for each shade
+const load = k => { SHADES.forEach((c, i) => palData.set(hex(PALETTE[k][c]).map(v => Math.round(v * 255)), (COLORS.indexOf(k) * 4 + i) * 4)); palTex.needsUpdate = true; }; COLORS.forEach(load);
 function palette(name, { DEEP, LIT, CORE, ...more }) {
   if (!COLORS.includes(name)) { if (COLORS.length >= MOST) { console.error('Too many palettes, ' + name + ' is left out'); return 'blue'; } COLORS.push(name); }
   PALETTE[name] = { DEEP, LIT, CORE, INK: blend(DEEP, '#08060c', .84), MID: blend(DEEP, LIT, .3), DARK: blend(DEEP, '#08060c', .36), GHOST: blend(DEEP, '#08060c', .68), H1: DEEP, H2: LIT, H3: DEEP, H4: blend(DEEP, LIT, .25), ...more }; load(name); return name; }
@@ -66,7 +66,7 @@ function batch(linear) {
    form: 0 a burst from the middle, 1 the same out of the ground, 2 a tail (its head at the right side), 3 a slash (its head at the right side, the rest behind it), 4 a ring ---------- */
 const PAINT = { ...SHADER, name: 'Styles: flames',
   vertexShader: 'attribute vec4 at; attribute vec4 how; varying vec4 vA; varying vec4 vH; void main() { vA = at; vH = how; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform vec3 uPal[${MOST * 4}]; varying vec4 vA; varying vec4 vH;
+  fragmentShader: `uniform sampler2D uPal; varying vec4 vA; varying vec4 vH;
 float seed;   // the same number in every pixel, or the shapes fray
 float h1(float n) { return fract(sin(mod(floor(n * 10.0 + 0.5) * 0.1, 61.0) * 12.9898 + seed * 7.31) * 437.585); }
 float tongue(float x, float n, float sharp) { float i = floor(x), f = abs(fract(x) - 0.5) * 2.0; return (0.35 + 0.65 * h1(mod(i, n))) * pow(1.0 - f, sharp); }
@@ -83,7 +83,7 @@ void main() { seed = floor(vA.z * 32.0 + 0.5) / 32.0; vec2 p = vA.xy; float age 
   float d = holes(q, n, big), pool = step(4.5, form), a = smoothstep(0.0, px * 1.5, edge) * max(pool, smoothstep(0.0, px * 6.0, d)) * vH.y; if (a < 0.004) discard;
   /* the paler tones: slim leaves along the way it moves, more of them the hotter it is */
   float leaf = form > 2.5 && form < 3.5 ? 0.34 * sin(q.y * 5.5 + 0.9 * sin(q.x * 1.3 + seed)) : sin(q.x * 6.28318 + 1.6 * sin(q.y * 2.6 + seed)) * 0.24 + 0.2 * sin(q.y * 2.1 + q.x + seed), heat = hot * vH.w + leaf + 0.22 * min(d, 0.5), k = px * 5.0;
-  int which = int(floor(vH.z * 0.5 + 0.1)) * 4; vec3 cDeep = uPal[which], cLit = uPal[which + 1], cCore = uPal[which + 2], cGhost = uPal[which + 3];
+  int which = int(floor(vH.z * 0.5 + 0.1)); vec3 cDeep = texelFetch(uPal, ivec2(0, which), 0).rgb, cLit = texelFetch(uPal, ivec2(1, which), 0).rgb, cCore = texelFetch(uPal, ivec2(2, which), 0).rgb, cGhost = texelFetch(uPal, ivec2(3, which), 0).rgb;
   /* a pool: calm and dark, so people stand out on it, with pale skins round slow holes and a bright rim */
   if (pool > 0.5) { float skin = smoothstep(0.075, 0.045, abs(d - 0.03)) * step(0.1, edge), rim = smoothstep(0.075, 0.06, edge); vec3 c = mix(mix(cGhost, cDeep, 0.3 + 0.22 * step(d, 0.03)), cLit, max(rim, 0.42 * skin)); a *= mix(0.66, 1.0, rim); gl_FragColor = vec4(c * a, a); return; }
   vec3 c = mix(mix(cDeep, cLit, smoothstep(0.42, 0.42 + k, heat)), cCore, smoothstep(0.78, 0.78 + k, heat)); if (mod(vH.z + 0.1, 2.0) > 0.6) c = cGhost;
