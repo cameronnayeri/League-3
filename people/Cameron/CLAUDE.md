@@ -131,6 +131,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The browser tab has an icon, L3 with a red outline, on the game, the Workshop and both map pages. The letters are dark on a light computer theme and white on a dark one (`public/favicon.svg`, with `favicon.png` for browsers that cannot show it)
 - 2026-12-23: Roamer's abilities work. Q throws the black cats in a tight cone, W stomps a tremor that slows, E throws a ticket and the second press takes him back to it, R chains an enemy champion in place. Every number is a slider under Roamer. He has ability pictures too, stand ins for now
 - 2026-12-22: Roamer's ticket (E) is glowing magic too: a swirling hole and a ring of light under the ticket, a ghostly suitcase when he leaves, flames of magic where he arrives. No goo left
 - 2026-12-22: Roamer's stomp (W) and chains (R) are glowing magic too: ripples and links of light, white fading to dark purple, that blow away in shreds
