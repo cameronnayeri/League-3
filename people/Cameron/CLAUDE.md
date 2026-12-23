@@ -31,6 +31,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - It is one big crescent that scoops from his feet to the end of his reach and up over his head. It leans sideways when he punches up or down the screen (`LEAN`, `BACK`), or it would be seen edge on as a thin line. Champions stand in front of it or in it, it is not pulled in front of them.
 - `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
 
+- Styles 2 and 5: `public/fx/clobber-cel.js` and `public/fx/clobber-laser.js`. The paths, the five views of the uppercut and the aim cone of his E are in `ClobberShapes` at the top of the first one, both styles use them. Orange is Q, the basic attack and the end of R, gold is E, blue is W and the start of R, nearly white is the passive.
+
 ## Looks for the whole game
 
 - `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. It draws everything solid once more from the sun (`shade()`), with no see-through hole, for real shadows, and finds dark corners in the depth of the picture.
@@ -209,6 +211,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber has all his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. His shapes are blunt like a boxing glove. Damage, hit areas and timing are the same, and Current still looks as before
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
