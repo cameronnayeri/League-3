@@ -78,7 +78,9 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   const explode = (u, s, e) => {
     const K = k(u), r = Math.max(K.eBlast, s.w), d = dist(s, e), q = d ? Math.min(1, s.w / d) : 0, x = s.x + (e.x - s.x) * q, y = s.y + (e.y - s.y) * q; s.done = 1;
     show(u, 'rockblast', { v: 'blast', x, y, r, tint: '#ff3b30' });
-    hits(u, x, y, r, t => { damage(u, t, dm(u, 'q') + dm(u, 'e', 'eB'), { spell: 1 }); if (t.dead) return; slow(t, K.eSlow / 100, K.eSlowT); gainOn(u, t); });
+    let champ = 0; // a champion in it takes time off E, once for each explosion
+    hits(u, x, y, r, t => { if (t.kind === 'champ') champ = 1; damage(u, t, dm(u, 'q') + dm(u, 'e', 'eB'), { spell: 1 }); if (t.dead) return; slow(t, K.eSlow / 100, K.eSlowT); gainOn(u, t); });
+    if (champ) u.cd.e = Math.max(0, u.cd.e - K.eBack);
   };
   /* a throw. The page also makes one with this when the server says there is a boulder it missed (see adopt) */
   const far = (s, K) => { s.len = Math.max(s.len, K.qBack); };
@@ -281,9 +283,9 @@ put('boulder', {
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
-  e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, slowing everyone close by and dealing the damage of Q plus a bonus.'],
+  e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, slowing everyone close by and dealing the damage of Q plus a bonus. If the explosion hits an enemy champion, E is ready 2 seconds sooner.'],
   r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage and is stunned. Everyone in the bigger circle around it takes less damage and is slowed.'],
-  cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [9, 8, 7, 6, 5], r: [100, 85, 70] },
+  cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [9, 8.5, 8, 7.5, 7], r: [100, 85, 70] },
   dmg, quiet: inRows(dmg), make: rules,
   snd: {}, plan: ['boots', 'blade', 'vest', 'riot', 'stone', 'runners', 'cutter', 'bright', 'spiked', 'prism', 'opener', 'booth'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
@@ -320,6 +322,7 @@ put('boulder', {
     eFast: ['E spiked boulder speed', 1200, ''],
     eWide: ['E spiked boulder radius', 100, ' units'],
     eBlast: ['E spiked boulder explosion reach', 200, ' units'],
+    eBack: ['E ready sooner when the explosion hits a champion', 2, ' s'],
     eSlow: ['E spiked boulder explosion slow', 40, '%'],
     eSlowT: ['E spiked boulder explosion slow lasts', 1.5, ' s'],
     qRing: ['Q bounce circle', 150, ' units'],

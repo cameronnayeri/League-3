@@ -6,7 +6,7 @@
 const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook, fx } = env;
 const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* Clug wants as few circles as possible: only where R lands. The wall and the boulders dry out when their time is nearly up (dry). Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
+/* Clug wants as few circles as possible: only where R lands. The wall and the boulders break apart when their time is nearly up. Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
 fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder', 0, 0, 1, 1, ''], ['bo.land', 'Where R lands', 1, 0, 1, 1, ''],
   ['bo.wall', 'Line round the W wall', 0, 0, 1, 1, ''], ['bo.boom', 'Flash as far as the W wall explodes', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as other hits reach', 0, 0, 1, 1, '']]);
 const circles = kind => window.FX.get('bo.' + kind) > .5;
@@ -28,7 +28,7 @@ function solid(P, F, tints, seed) {
   return R.mesh([{ v: g.v, tex: TX.white }]);
 }
 /* a ball of 20 faces, or 80, knocked out of shape */
-function lump(seed, fine, tints = ROCK) {
+function lump(seed, fine, tints = ROCK, cuts = 0) { // cuts: how many pieces have broken off it, each leaves a flat side
   const t = (1 + Math.sqrt(5)) / 2;
   const P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
   let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
@@ -41,6 +41,10 @@ function lump(seed, fine, tints = ROCK) {
     F = F.flatMap(([a, b, c]) => { const d = half(a, b), e = half(b, c), h = half(c, a); return [[a, d, h], [b, e, d], [c, h, e], [d, e, h]]; });
   }
   const at = P.map((p, i) => { const l = Math.hypot(...p), r = 100 * (.8 + .32 * rnd(i, seed)); return p.map(x => x / l * r); });
+  for (let c = 0; c < cuts; c++) {
+    const h = .8 - 1.6 * rnd(c, seed + 61), a = c * 2.4 + rnd(c, seed + 62), q = Math.sqrt(1 - h * h), d = [Math.cos(a) * q, Math.sin(a) * q, h], deep = 62 + 12 * rnd(c, seed + 63);
+    for (const p of at) { const over = p[0] * d[0] + p[1] * d[1] + p[2] * d[2] - deep; if (over > 0) for (let i = 0; i < 3; i++) p[i] -= d[i] * over; }
+  }
   return solid(at, F, tints, seed);
 }
 /* one jagged standing rock of the wall: never wider than 100, so it never reaches past where the wall blocks. 130 high */
@@ -59,6 +63,20 @@ const toothShape = seed => {
   }
   for (let i = 0; i < n; i++) F.push([2 * n + i, 2 * n + (i + 1) % n, 3 * n]);
   return [P, F];
+};
+/* the same rock when its top has broken off, and the top by itself, around its own middle (TOP high) */
+const TOP = 78;
+const stumpShape = seed => {
+  const [P] = toothShape(seed), n = 6, Q = P.slice(0, 2 * n), F = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; Q[n + i] = [Q[n + i][0], Q[n + i][1], 44 + 26 * rnd(i, seed + 21)]; F.push([i, j, n + i], [j, n + j, n + i]); }
+  Q.push([22 * (rnd(3, seed) - .5), 22 * (rnd(4, seed) - .5), 46]);
+  for (let i = 0; i < n; i++) F.push([n + i, n + (i + 1) % n, 2 * n]);
+  return [Q, F];
+};
+const topOf = seed => {
+  const [P] = toothShape(seed), n = 6, Q = [...P.slice(n, 3 * n + 1), [0, 0, 44]].map(([x, y, z]) => [x * .95, y * .95, z - TOP]), F = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push([i, j, n + i], [j, n + j, n + i], [n + i, n + j, 2 * n], [j, i, 2 * n + 1]); }
+  return solid(Q, F, ROCK, seed + 30);
 };
 const tooth = seed => solid(...toothShape(seed), ROCK, seed);
 /* The wall's cracks. Each wall gets its own when its first bounce comes: a few lines that run from its top or its foot, turn, fork and
@@ -85,11 +103,11 @@ const crackHot = { value: 0 }, slant = { value: null };
 function skin() {
   const T = R.three, c = h => ({ value: new T.Color(h) }), U = { worse: { value: 0 }, hot: crackHot, slant, many: { value: 0 }, lines: { value: Array.from({ length: MOST_CRACKS }, () => new T.Vector4(0, 0, 1, 0)) }, wides: { value: Array.from({ length: MOST_CRACKS }, () => new T.Vector2()) }, cDark: c('#28140c'), cHot: c('#ff7a1e'), cCore: c('#ffd27a') };
   const mat = R.mooded(new T.ShaderMaterial({ name: 'wall cracks', vertexShader: CRACK_VS, fragmentShader: window.Ground.GLSL.NOISE + CRACK_FS, uniforms: U, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 1);
-  return { U, of: null, models: [7, 8, 9].map(seed => {
-    const [P, F] = toothShape(seed), g = new T.BufferGeometry();
+  return { U, of: null, models: [toothShape, stumpShape].flatMap(shape => [7, 8, 9].map(seed => {
+    const [P, F] = shape(seed), g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(F.flatMap(f => f.flatMap(i => P[i])), 3));
     return R.single(g, mat, 3);
-  }) };
+  })) };
 }
 let skins = null;
 const skinsOf = () => {
@@ -166,7 +184,7 @@ const sand = () => sandFace || (sandFace = window.Ground ? window.Ground.of(R).s
     s.base = c; s.alpha = crisp(-e);` }) : null);
 /* the spikes of a red boulder: short thick ones of rock all round the ball, with a tip of steel. The longest reaches SPIKE */
 const DARK = ['#a87c52', '#946843', '#7d5638'], TIP = ['#f2f6fa', '#c3ced9', '#93a1b0'], SPIKE = 145;
-function spikes(seed) {
+function spikes(seed, lost = 0) { // lost: how many of the 15 have fallen off
   const n = 15, base = [[], []], tips = [[], []];
   const cone = ([P, F], rings, end) => { // from one ring to the next, and to a point
     const at = P.length;
@@ -175,6 +193,7 @@ function spikes(seed) {
     if (end) { P.push(end); const l = at + (rings.length - 1) * 5; for (let i = 0; i < 5; i++) F.push([l + i, l + (i + 1) % 5, P.length - 1]); }
   };
   for (let k = 0; k < n; k++) {
+    if (k * 7 % n < lost) continue;
     const h = 1 - 2 * (k + .5) / n, q = Math.sqrt(1 - h * h), a = k * 2.39996 + rnd(k, seed) * .5, d = [Math.cos(a) * q, Math.sin(a) * q, h];
     const s = Math.abs(d[2]) < .9 ? [-d[1], d[0], 0] : [1, 0, 0], l = Math.hypot(...s), u = s.map(x => x / l), v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
     const long = SPIKE - 16 * rnd(k, seed + 1), ring = (far, r) => Array.from({ length: 5 }, (_, i) => { const b = i / 5 * 6.2832; return d.map((x, j) => x * far + (u[j] * Math.cos(b) + v[j] * Math.sin(b)) * r); });
@@ -191,11 +210,14 @@ function spike(seed) {
   return solid(P, F, TIP, seed);
 }
 const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i, false)), TEETH = [7, 8, 9].map(tooth), PLATFORM = block(),
-  CORE = lump(2, true, DARK), SPIKES = spikes(4), RING = [11, 12, 13].map(spike);
+  CORE = lump(2, true, DARK), SPIKES = spikes(4), RING = [11, 12, 13].map(spike),
+  STUMPS = [7, 8, 9].map(s => solid(...stumpShape(s), ROCK, s)), TOPS = [7, 8, 9].map(topOf),
+  /* a boulder and a red one, whole and after each piece it loses in its last second */
+  WORN = [1, 2, 3].map(i => [BIG[i - 1], ...[2, 4, 7].map(c => lump(i, true, ROCK, c))]), WORN_RED = [[CORE, ...SPIKES], ...[[1, 4], [3, 8], [5, 11]].map(([c, l]) => [lump(2, true, DARK, c), ...spikes(4, l)])];
 /* ---------- what flies and what stays on the street ---------- */
-let chunks = [], blown = [], pulled = [], whirl = [], last = 0, warm = 3;
+let chunks = [], blown = [], pulled = [], whirl = [], fallen = [], last = 0, warm = 3;
 const forming = new Map(), rides = new Map(), trails = new Map(), seenWalls = new Map();
-env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
+env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; fallen = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
 const any = list => list[Math.floor(Math.random() * list.length)];
 /* All dust is the shared one that Ike and Clobber use too (fx/blades.js), in the color of earth or of the dirt of his E */
 const EARTHY = '#dcc3a0', DIRT = '#d2ab79';
@@ -324,10 +346,19 @@ function tick(items, units, pos) {
     if (env.NOW >= (ride.puff || 0)) { ride.puff = env.NOW + .035; const a = back + between(-1, 1), q = r - 40; env.billow(x + Math.cos(a) * q, y + Math.sin(a) * q, between(70, 100), .5, -dx, -dy, 0, DIRT); }
     { const a = back + between(-.9, .9); chips(x + Math.cos(a) * 85, y + Math.sin(a) * 85, 1, { speed: 160, up: 200, size: 9, z: 8, dx: -dx, dy: -dy }); }
   }
-  /* a boulder that dried out all the way falls to dust where it was */
+  /* pieces that came loose. They drop, lie for a moment and are gone */
+  fallen = fallen.filter(f => env.NOW - f.t0 < .55 && env.NOW >= f.t0);
+  for (const f of fallen) {
+    const a = env.NOW - f.t0, z = Math.max(f.floor, f.q.z + 50 * a - 850 * a * a), k = Math.min(a, .32), gone = 1 - clamp((a - .38) / .17, 0, 1) ** 2;
+    items.push({ ...f.q, x: f.q.x + f.dx * 150 * k, y: f.q.y + f.dy * 150 * k, z: z - f.floor * .8 * (1 - gone), roll: f.q.roll + 3.2 * k, scale: (f.q.scale || 1) * Math.max(.02, gone) });
+  }
+  /* a boulder whose time is up falls apart where it was */
   for (const [id, t] of trails) if (env.NOW - t.seen > .04) {
-    if (t.dry > .85 || env.NOW - t.seen > 8) trails.delete(id); // else it may only be out of sight
-    if (t.dry > .85 && env.NOW - t.seen < .3) { puff(t.x, t.y, 9, { r: t.w * .45, speed: 90, size: 3, life: .55, color: SANDY }); chips(t.x, t.y, 5, { speed: 90, up: 160, size: 16, z: 50, last: .7 }); }
+    if (t.end > .85 || env.NOW - t.seen > 8) trails.delete(id); // else it may only be out of sight
+    if (t.end > .85 && env.NOW - t.seen < .3) {
+      puff(t.x, t.y, 5, { r: t.w * .4, speed: 90, size: 2.6 });
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + between(-.4, .4), dx = Math.cos(a), dy = Math.sin(a), b = t.w / 100 * between(.36, .5); drop({ model: SMALL[i % 3], x: t.x + dx * t.w * .35, y: t.y + dy * t.w * .35, z: t.w * .8, face: a, roll: 0, scale: b, ink: INK }, dx, dy, b * 80); }
+    }
   }
   for (const q of chunks) if (q.z <= q.s * .6 && q.vz < 0) { q.vz *= -.3; q.vx *= .6; q.vy *= .6; q.spin *= .5; } // a small bounce
   chunks = fly(chunks, dt, { g: 1700, floor: 4 });
@@ -355,21 +386,17 @@ function tick(items, units, pos) {
   }
 }
 
-/* The last second of the wall and of a boulder, for everyone to see: the stone dries out. It turns pale from its ends in, trembles, sheds sand, and the
-   glow in its cracks goes out. dry goes from 0 to 1 over that time. More time (a bounce, Q again) and it is fresh rock at once */
-fx('Boulder: drying out', [['bo.dry', 'How long before the end it starts', 1, 0, 3, .05, ' s'], ['bo.dryPale', 'How pale it gets', .6, 0, 1, .02, '']]);
-const SANDY = '#e0d5c3', PALE = new R.three.Color(SANDY), mixed = new Map();
-const dryness = (left, most = 9) => { const d = Math.min(window.FX.get('bo.dry'), most); return d > 0 ? clamp(1 - left / d, 0, 1) : 0; };
-/* flash and its color for rock that is this dry and glows hot this much */
-const drying = (dry, hot = 0) => {
-  if (!dry) return { flash: hot, flashColor: HOT };
-  const n = Math.round(dry * 20); if (!mixed.has(n)) mixed.set(n, HOT.clone().lerp(PALE, hot ? Math.min(1, n / 8) : 1));
-  return { flash: hot * (1 - dry) + window.FX.get('bo.dryPale') * dry, flashColor: hot ? mixed.get(n) : PALE };
-};
+/* The last second of the wall and of a boulder, for everyone to see: it trembles and breaks apart, a few big pieces that drop straight down. Only this
+   trembles and drops pieces. What bounces do to the wall is cracks, crooked rocks and a glow, so nobody takes one for the other. Where it blocks and hits
+   stays the same to the end. ending goes from 0 to 1 over that time. More time (a bounce, Q again) and it is whole again at once */
+fx('Boulder: breaking apart at the end', [['bo.end', 'How long before the end it starts', 1, 0, 3, .05, ' s'], ['bo.endShake', 'How much it trembles', 1, 0, 4, .05, ' x']]);
+const ending = (left, most = 9) => { const d = Math.min(window.FX.get('bo.end'), most); return d > 0 ? clamp(1 - left / d, 0, 1) : 0; };
+/* a piece that comes loose and drops: q is the item it starts as, so it does not jump. dx, dy: how it tips over, floor: where it comes to lie */
+const drop = (q, dx, dy, floor) => { fallen.push({ q, dx, dy, floor, t0: env.NOW }); if (fallen.length > 40) fallen.shift(); };
 /* ---------- the wall ---------- */
 /* a row of jagged rocks along the curve. They burst out of the street one after another from the middle and sink at the end.
    What it has taken shows (z.worn and z.last, from the event wallcrack): whole at first, then cracked and a little crooked, and when
-   the next bounce breaks it wide glowing cracks, rocks leaning every way, trembling and shedding dust */
+   the next bounce breaks it wide glowing cracks, and rocks leaning every way. It stands still, trembling means its time is up (ending) */
 function wall(z, items) {
   const key = [z.x, z.y, z.r, z.fx, z.fy, z.half].map(v => v.toFixed(2)).join();
   let q = seenWalls.get(key);
@@ -383,25 +410,23 @@ function wall(z, items) {
   q.seen = env.NOW;
   crackHot.value = .5 + .5 * Math.sin(env.NOW * 9);
   let first = null, skinned = null; // the whole wall has one ink line round its outside, none between its rocks
-  const stage = z.last ? 2 : z.worn > 0 ? 1 : 0, hot = stage > 1 ? .22 + .12 * Math.sin(env.NOW * 9) : 0, dry = dryness(z.d - z.t), lean = [0, .16, .42][stage];
-  if (stage > 1 && !(env.NOW < q.next)) {
-    q.next = env.NOW + .3;
-    const p = any(q.spots); puff(p.x, p.y, 1, { z: 70, r: z.half * .6, speed: 50, size: 1.6 }); chips(p.x, p.y, 1, { speed: 110, up: 160, size: 10, z: 80, r: z.half * .7 });
-  }
-  if (stage && (skinned = skinFor(q, z, stage))) skinned.U.worse.value = stage > 1 ? 1 - dry : 0; // the glow goes out as it dries
-  if (dry && !(env.NOW < q.sand)) { // sand runs off it, more and more
-    q.sand = env.NOW + .09 - .05 * dry;
-    const p = any(q.spots); puff(p.x, p.y, 1, { r: z.half * .8, speed: 45, size: 1.5, life: .4, color: SANDY });
-  }
+  const stage = z.last ? 2 : z.worn > 0 ? 1 : 0, hot = stage > 1 ? .22 + .12 * Math.sin(env.NOW * 9) : 0, end = ending(z.d - z.t), lean = [0, .16, .42][stage];
+  if (stage) skinned = skinFor(q, z, stage);
   for (const p of q.spots) {
     const k = clamp((z.t - p.wait) * 9, 0, 1), out = k + Math.sin(k * Math.PI) * .25, sink = clamp((z.d - z.t) * 4, 0, 1);
     if (k <= 0) continue;
     const s = z.half / 100, high = (p.i % 2 ? .72 : 1) * (.86 + .3 * rnd(p.i, 5));
-    const mine = clamp(dry * 1.6 - .6 * (1 - p.wait / .12), 0, 1), shiver = Math.max(stage > 1 ? .025 : 0, .035 * mine) * Math.sin(env.NOW * 47 + p.i * 2.3); // it rattles at its foot, and its cracks with it
-    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, ...drying(mine, hot), ink: INK, inkAs: first };
+    const shiver = .022 * window.FX.get('bo.endShake') * Math.min(1, end * 3) * Math.sin(env.NOW * 47 + p.i * 2.3), broken = end > .06 + .68 * ((p.i * 5 + 2) % q.spots.length) / q.spots.length; // tops go one here, one there
+    const it = { model: (broken ? STUMPS : TEETH)[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, flash: hot, flashColor: HOT, ink: INK, inkAs: first };
     first ||= it;
     items.push(it);
-    if (skinned) items.push({ ...it, model: skinned.models[p.i % 3], flash: 0, ink: null, inkAs: null });
+    if (broken && !p.broken) {
+      const h = TOP * it.size[2], a = Math.sin(it.roll) * h, side = p.i % 2 ? 1 : -1; // out to one side of the wall or the other
+      drop({ ...it, model: TOPS[p.i % 3], x: p.x + Math.sin(it.face) * a, y: p.y - Math.cos(it.face) * a, z: it.z + Math.cos(it.roll) * h, flash: 0, inkAs: null }, Math.cos(z.fx) * side, Math.sin(z.fx) * side, 26 * s);
+      puff(p.x, p.y, 1, { r: z.half * .5, speed: 60, size: 2 });
+    }
+    p.broken = broken;
+    if (skinned) items.push({ ...it, model: skinned.models[p.i % 3 + (broken ? 3 : 0)], flash: 0, ink: null, inkAs: null });
   }
 }
 /* its outline on the street */
@@ -452,15 +477,19 @@ function shot(s, items) {
     }
   }
   /* your own rolls on your page (len), of everyone else's the server says how many seconds are left. A fast one gets a shorter warning, it is gone sooner */
-  t.dry = dryness(s.left ?? (s.v > 0 ? s.len / s.v : 9), s.red ? .6 : 9); t.seen = env.NOW; t.w = s.w;
-  const dry = t.dry, x = s.x + 2.5 * dry * Math.sin(env.NOW * 53), y = s.y + 2.5 * dry * Math.cos(env.NOW * 47);
-  if (dry && !(env.NOW < t.sand)) { t.sand = env.NOW + .06; puff(s.x, s.y, 1, { r: s.w * .7, speed: 40, size: 1.5, life: .4, color: SANDY }); }
-  if (!s.red) return void items.push({ model: BIG[id % 3], x, y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ...drying(dry), ink: INK });
+  t.end = ending(s.left ?? (s.v > 0 ? s.len / s.v : 9), s.red ? .6 : 9); t.seen = env.NOW; t.w = s.w;
+  const shake = 3 * window.FX.get('bo.endShake') * Math.min(1, t.end * 3), x = s.x + shake * Math.sin(env.NOW * 53), y = s.y + shake * Math.cos(env.NOW * 47), worn = t.end > .7 ? 3 : t.end > .38 ? 2 : t.end > .06 ? 1 : 0;
+  if (worn > (t.worn || 0)) for (let i = 0; i < 2; i++) { // a piece from each side, a red one loses spikes too
+    const a = t.face + 1.57 * (i ? 1 : -1) + between(-.5, .5), dx = Math.cos(a), dy = Math.sin(a), size = (i ? .3 : .42) * s.w / 100, steel = s.red && i;
+    drop({ model: steel ? RING[worn % 3] : any(SMALL), x: s.x + dx * s.w * .75, y: s.y + dy * s.w * .75, z: s.w * 1.1, face: a, roll: 1, scale: steel ? .55 : size, size: [1, 1, 1], ink: INK }, dx, dy, steel ? 8 : size * 80);
+  }
+  t.worn = worn;
+  if (!s.red) return void items.push({ model: WORN[id % 3][worn], x, y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ink: INK });
   /* red: spikes burst out of it. The ball is as wide as its ring, like the one of Q, only the tips stick out a little. One ink line round all of it, and the steel tips glint */
   t.red ??= env.NOW;
   const k = clamp((env.NOW - t.red) / .16, 0, 1), full = s.w * .88 / 100, glint = Math.max(0, Math.sin(env.NOW * 11)) ** 6 * .5;
-  const ball = { model: CORE, x, y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, ...(dry ? drying(dry) : { flash: .6 * (1 - k) }), ink: INK };
-  items.push(ball, { ...ball, model: SPIKES[0], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: SPIKES[1], scale: full * (.6 + .4 * k), flash: dry ? ball.flash : Math.max(ball.flash, glint), inkAs: ball });
+  const ball = { model: WORN_RED[worn][0], x, y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK };
+  items.push(ball, { ...ball, model: WORN_RED[worn][1], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: WORN_RED[worn][2], scale: full * (.6 + .4 * k), flash: Math.max(ball.flash, glint), inkAs: ball });
 }
 /* a ring under each one, as wide as it hits: yellow, red when it will explode */
 function under(shots) {
