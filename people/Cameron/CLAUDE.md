@@ -209,6 +209,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel has all her effects in styles 2 and 5: basic attack, Q with its mark and pop, W, E with the lane rope, all three R shots and the wet passive. Where things are and when they happen is shared by both styles, `SnorkelWater` at the top of `fx/snorkel-cel.js`. The mark, the yellow sight and the reach rings in `fx/soaked.js` step aside while a style is on (`mark`, `sight`, `reach`). Only the look, the current look is still the default
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom

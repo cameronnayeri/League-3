@@ -361,9 +361,9 @@
       const b = sign(s, 'snSight', !u.dead && u.snE ? u.snE.t : 0, dt);
       const [x, y] = pos(u);
       if (sees && !sees(x, y)) continue;
-      if (a > .02) marked(u, s, x, y, s.snDrop.k, left, dt);
+      if (a > .02 && !env.off('snorkel', 'mark')) marked(u, s, x, y, s.snDrop.k, left, dt);
       const z = S.high + (u.z || 0) + 5 * Math.sin(env.NOW * 4);
-      if (b * S.sight > .5) items.push({ model: build().sight, x, y, z, scale: S.sight * b });
+      if (b * S.sight > .5 && !env.off('snorkel', 'sight')) items.push({ model: build().sight, x, y, z, scale: S.sight * b });
     }
     /* the ones that are not in the air any more have landed */
     for (const [s, m] of shots) {
@@ -383,7 +383,7 @@
   function reaching() {
     const I = set('si');
     const lock = window.ServoLock;
-    if (!lock || !(I.thick > 0)) return;
+    if (!lock || !(I.thick > 0) || env.off('snorkel', 'reach')) return;
     const { rings, arc } = lock.wet();
     const run = env.NOW * I.flow;
     /* a stream along part of a circle, its head at a0 + long. white: how white its tail is */
