@@ -33,7 +33,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Looks for the whole game
 
-- `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. From the depth of the picture it also makes real shadows from the sun and dark corners.
+- `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. It draws everything solid once more from the sun (`shade()`), with no see-through hole, for real shadows, and finds dark corners in the depth of the picture.
 - Cameron kept Cartoon and Neon night from the first six (2026-12-23), the other four are gone. Neon night has `over: 1`: it only colors the finished picture. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
 - Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. K and Shift K step through them in a match (`stepLook()`). The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
 
@@ -192,6 +192,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: In the looks, shadows stay whole now when a champion walks by. Only the house itself turns see-through. Shadows also come from houses outside the picture, so they no longer change when the camera moves
 - 2026-12-23: Clobber and Roamer have chromas, 6 other color schemes each. Pick one with the color buttons under the champion in the menu, or in the testing tools under Play as. Everyone in the match sees it. Bots keep the original colors
 - 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
 - 2026-12-23: Goro's E takes longer to land the further away he aims it: 0.12 s right next to him as before, 0.3 s at full range, evenly in between (E takes longer at full range by, in Numbers). The tail, the circle and the hit all go by the same time. The circle that hurts is 122 units now (was 130), right on the edge of the crater, which kept its size. Measured from the crater's shape

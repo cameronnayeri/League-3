@@ -10,7 +10,7 @@
      sun: from where the light comes. glow: n, the look gets glow(uv): what is brighter than n, blurred
      main: sets `c`, the finished street and houses, before champions, effects and the fog of war. It can use:
        b     the solid picture there, small patterns smoothed away        raw   the same with everything on it
-       sun   1 in the light, 0 in shadow (softSun is the same, blurred)   ao    1 in the open, 0 deep in a corner
+       sun   1 in the light, 0 in shadow (shade(), softSun is the same, blurred)   ao    1 in the open, 0 deep in a corner
        up    1 street or roof, 0 wall     road  1 street                  P     the place in the world, q the place on its surface
        pool  1 under a street lamp at night
        ln    1 on an edge                 night 0 by day, 1 at night      lamp  1 on what shines by itself at night
@@ -20,7 +20,7 @@ import * as THREE from 'three';
 
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
-const HEAD = `uniform sampler2D pic, bare, surf, idT, depT, glowT, fogT; uniform vec2 res; uniform float pr, time, night, wide; uniform vec4 hole, fogBox; uniform float fogA; uniform vec3 eye, sunAt; uniform vec2 nf; uniform mat4 VP, iVP; varying vec2 vUv;
+const HEAD = `uniform sampler2D pic, bare, surf, idT, depT, glowT, fogT, sunT; uniform vec2 res; uniform float pr, time, night, wide; uniform vec4 hole, fogBox; uniform float fogA; uniform vec3 eye, sunAt; uniform vec2 nf; uniform mat4 VP, iVP, sunVP; uniform vec2 sunPx; varying vec2 vUv;
 const vec3 LW = vec3(.299, .587, .114);
 vec3 at(vec2 p) { return texture2D(pic, p).rgb; }
 float lum(vec3 c) { return dot(c, LW); }
@@ -36,9 +36,11 @@ float who(vec2 p) { return step(.002, texture2D(idT, p).r); }
 float dep(vec2 p) { return 1. - texture2D(depT, p).r; }
 float far(vec2 p) { float d = texture2D(depT, p).r; return nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); }
 vec3 world(vec2 p) { vec4 q = iVP * vec4(vec3(p, texture2D(depT, p).r) * 2. - 1., 1.); return q.xyz / q.w; }
-float inHole(vec2 p) { vec2 h = (p - hole.xy) * vec2(res.x / res.y, .8); return hole.w > 0. ? smoothstep(1., 1.12, length(h) / hole.w) : 1.; } // the hole in a building in front of you is a pattern of dots, not edges
+/* 1 on what is left of a house that turned see-through in front of you: a pattern of dots, no edges and no corners. Everything else there is as real as elsewhere */
+float cutOff(vec2 p) { if (hole.w <= 0. || length((p - hole.xy) * vec2(res.x / res.y, .8)) > hole.w * 1.02 || far(p) > hole.z - 28.) return 0.; return step(22., world(p).z); }
 float bend(vec2 p, vec2 w) { float c = dep(p), a = dep(p + vec2(w.x, 0.)) + dep(p - vec2(w.x, 0.)) - 2. * c, b = dep(p + vec2(0., w.y)) + dep(p - vec2(0., w.y)) - 2. * c;
-  return inHole(p) * max(abs(a), abs(b)) / max(c, 1e-5); }
+  if (hole.w > 0. && cutOff(p) + cutOff(p + vec2(w.x, 0.)) + cutOff(p - vec2(w.x, 0.)) + cutOff(p + vec2(0., w.y)) + cutOff(p - vec2(0., w.y)) > 0.) return 0.;
+  return max(abs(a), abs(b)) / max(c, 1e-5); }
 /* a line w pixels wide round everything, smooth because it looks four times */
 float edge(vec2 p, float w, float from) { vec2 q = w * pr * .5 / res, s = q * .5; float e = 0.;
   e += smoothstep(from, from * 2.2, bend(p + s * vec2(.5, 1.), q)); e += smoothstep(from, from * 2.2, bend(p + s * vec2(-1., .5), q));
@@ -59,14 +61,16 @@ const SURF = `void main() { if (texture2D(depT, vUv).r > .99999) { gl_FragColor 
   vec2 e = 1. / res; vec3 P = world(vUv), r = world(vUv + vec2(e.x, 0.)) - P, l = P - world(vUv - vec2(e.x, 0.)), t = world(vUv + vec2(0., e.y)) - P, d = P - world(vUv - vec2(0., e.y));
   vec3 n = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(t, t) < dot(d, d) ? t : d)); if (dot(n, eye - P) < 0.) n = -n;
   float here = far(vUv), sun = smoothstep(.02, .14, dot(n, sunAt));
-  /* walk toward the sun and see if something stands in the way. Two steps in a row, so wires and other thin things throw no scratches */
-  float was = 0.; if (sun > 0.) for (int i = 0; i < 40; i++) { float s = 5. + 6.5 * float(i) + .035 * float(i * i); vec3 Q = P + n * 2.5 + sunAt * s; vec4 c = VP * vec4(Q, 1.); vec2 p = c.xy / c.w * .5 + .5;
-    if (p.x < 0. || p.x > 1. || p.y < 0. || p.y > 1.) break; float gap = c.w - far(p); if (gap > 2.5 && gap < 80. + s * .4) { if (was > .5) { sun = 0.; break; } was = 1.; } else was = 0.; }
+  /* seen from the sun (shade() below): is something nearer to it than this spot? Seven looks round it, and most have to say so, or wires would throw scratches */
+  if (cutOff(vUv) < .5 && P.z < 6. && hole.w > 0. && length((vUv - hole.xy) * vec2(res.x / res.y, .8)) < hole.w * 1.12) sun = 1.; // street between the dots of a see-through house: its neighbours say nothing about which way it faces
+  if (sun > 0.) { vec4 c = sunVP * vec4(P + n * (1.5 + sunPx.y * 1.5) + sunAt * 2., 1.); vec3 q = c.xyz * .5 + .5; float hit = step(texture2D(sunT, q.xy).r, q.z);
+    for (int i = 0; i < 6; i++) { float a = float(i) * 1.0472; hit += step(texture2D(sunT, q.xy + vec2(cos(a), sin(a)) * sunPx.x * 1.8).r, q.z); }
+    sun *= 1. - smoothstep(.35, .65, hit / 7.); }
   float ao = 0., R = 55. * res.y / (here * .75) / res.y, seen = 0.;
-  for (int i = 0; i < 12; i++) { float k = (float(i) + .5) / 12., a = float(i) * 2.399 + .4; vec2 p = vUv + vec2(cos(a) * res.y / res.x, sin(a)) * k * R; vec3 v = world(p) - P; float L = length(v); ao += max(0., dot(n, v) / (L + 1.) - .12) * smoothstep(110., 40., L); }
+  for (int i = 0; i < 12; i++) { float k = (float(i) + .5) / 12., a = float(i) * 2.399 + .4; vec2 p = vUv + vec2(cos(a) * res.y / res.x, sin(a)) * k * R; vec3 v = world(p) - P; float L = length(v); if (cutOff(p) < .5) ao += max(0., dot(n, v) / (L + 1.) - .12) * smoothstep(110., 40., L); }
   /* seams in the street are no edges: something has to stand up */
   vec2 k = wide * pr * .7 / res; float z = P.z, tall = max(max(abs(world(vUv + vec2(k.x, 0.)).z - z), abs(world(vUv - vec2(k.x, 0.)).z - z)), max(abs(world(vUv + vec2(0., k.y)).z - z), abs(world(vUv - vec2(0., k.y)).z - z)));
-  gl_FragColor = vec4(mix(1., sun, inHole(vUv)), clamp(1. - ao / 12. * 2.4 * inHole(vUv), 0., 1.), n.z > .6 ? 1. : 0., edge(vUv, wide, .0085) * mix(1., smoothstep(3., 9., tall), step(z, 9.))); }`;
+  gl_FragColor = vec4(mix(sun, 1., cutOff(vUv)), clamp(1. - ao / 12. * 2.4 * (1. - cutOff(vUv)), 0., 1.), n.z > .6 ? 1. : 0., edge(vUv, wide, .0085) * mix(1., smoothstep(3., 9., tall), step(z, 9.))); }`;
 
 const USUAL = {
   /* champions keep their own colors, with a little of the light of the place */
@@ -340,7 +344,7 @@ function make(renderer, ids) {
   const nothing = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   nothing.needsUpdate = true;
   const v = x => ({ value: x });
-  const U = { bare: v(null), surf: v(null), idT: v(ids.texture), depT: v(ids.depthTexture), glowT: v(null), fogT: v(nothing), pr: v(1), time: v(0), night: v(0), wide: v(2.2), hole: v(new THREE.Vector4()), fogBox: v(new THREE.Vector4(0, 0, 1, 1)), fogA: v(0), eye: v(new THREE.Vector3()), sunAt: v(new THREE.Vector3()), nf: v(new THREE.Vector2(1, 2)), VP: v(new THREE.Matrix4()), iVP: v(new THREE.Matrix4()) };
+  const U = { bare: v(null), surf: v(null), idT: v(ids.texture), depT: v(ids.depthTexture), glowT: v(null), fogT: v(nothing), pr: v(1), time: v(0), night: v(0), wide: v(2.2), hole: v(new THREE.Vector4()), fogBox: v(new THREE.Vector4(0, 0, 1, 1)), fogA: v(0), eye: v(new THREE.Vector3()), sunAt: v(new THREE.Vector3()), nf: v(new THREE.Vector2(1, 2)), sunT: v(null), sunVP: v(new THREE.Matrix4()), sunPx: v(new THREE.Vector2()), VP: v(new THREE.Matrix4()), iVP: v(new THREE.Matrix4()) };
   const pass = (body, more = {}) => {
     // pic and res are its own, the rest is the same for every pass of a picture
     const m = new THREE.ShaderMaterial({ uniforms: { ...U, res: v(new THREE.Vector2(1, 1)), pic: v(null), ...more }, vertexShader: VS, fragmentShader: HEAD + body, depthTest: false, depthWrite: false });
@@ -354,6 +358,12 @@ function make(renderer, ids) {
   const target = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
   const surf = pass(SURF);
   const surfRT = target();
+  /* everything solid once more, seen from the sun: how far the light gets. So a shadow does not care what the camera sees, or which house is see-through */
+  const SUNW = 2048, DEEP = 12000;
+  const sunCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -DEEP, DEEP);
+  sunCam.up.set(0, 0, 1);
+  let sunRT = null;
+  const A = new THREE.Vector3(), B = new THREE.Vector3();
   let bare = null, copy = null, small = null, bright = null, blur = null;
 
   /* the shaders are asked for when a look is picked. Until they are ready the game is drawn as always */
@@ -412,6 +422,32 @@ function make(renderer, ids) {
       return own ? { ...md, tint: 0, veilA: 0, poolColor: WARM, ...own } : md;
     },
     ink: () => (on && on.L.ink) || null,
+    /* the camera of the sun, over the part of the world that c sees, and the picture it draws into */
+    shade(c) {
+      if (!sunRT) sunRT = new THREE.WebGLRenderTarget(SUNW, SUNW, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(SUNW, SUNW, THREE.UnsignedIntType) });
+      const s = sunCam;
+      s.position.fromArray(on.L.sun || SUN).normalize();
+      U.sunAt.value.copy(s.position);
+      s.lookAt(0, 0, 0);
+      s.updateMatrixWorld();
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        A.set(x, y, 1).unproject(c).sub(c.position).normalize();
+        for (const z of [0, 400]) {
+          const far = A.z < 0 ? Math.min((z - c.position.z) / A.z, c.position.z * 3) : c.position.z * 3;
+          B.copy(A).multiplyScalar(Math.max(0, far)).add(c.position).applyMatrix4(s.matrixWorldInverse);
+          x0 = Math.min(x0, B.x), x1 = Math.max(x1, B.x), y0 = Math.min(y0, B.y), y1 = Math.max(y1, B.y);
+        }
+      }
+      // as big in steps, and moved by whole pixels: or the edges of shadows crawl when the camera moves
+      const w = Math.ceil((Math.max(x1 - x0, y1 - y0) + 40) / 200) * 200, px = w / SUNW, mx = Math.round((x0 + x1) / 2 / px) * px, my = Math.round((y0 + y1) / 2 / px) * px;
+      s.left = mx - w / 2, s.right = mx + w / 2, s.bottom = my - w / 2, s.top = my + w / 2;
+      s.updateProjectionMatrix();
+      U.sunVP.value.multiplyMatrices(s.projectionMatrix, s.matrixWorldInverse);
+      U.sunPx.value.set(1 / SUNW, px);
+      U.sunT.value = sunRT.depthTexture;
+      return { camera: s, target: sunRT };
+    },
     /* everything solid is on the canvas */
     solid() {
       bare = grab(bare, renderer.domElement.width, renderer.domElement.height);
@@ -429,7 +465,6 @@ function make(renderer, ids) {
       U.night.value = q.night;
       U.wide.value = L.wide || 2.2;
       U.eye.value.copy(c.position);
-      U.sunAt.value.fromArray(L.sun || SUN).normalize();
       U.nf.value.set(c.near, c.far);
       U.VP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
       U.iVP.value.copy(U.VP.value).invert();

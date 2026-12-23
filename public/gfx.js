@@ -2200,6 +2200,16 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       renderer.info.render.frame--;
       /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */
       render(scene, camera);
+      if (whole) {
+        /* once more from the sun, for the shadows of a look. No house is see-through for the sun */
+        const s = looks.shade(camera), w = MU.mCut.value.w;
+        MU.mCut.value.w = 0;
+        renderer.setRenderTarget(s.target);
+        renderer.clear();
+        renderer.info.render.frame--;
+        render(scene, s.camera);
+        MU.mCut.value.w = w;
+      }
       renderer.setRenderTarget(null);
       scene.background = bg;
       for (const [me, mt] of saved) me.material = mt;
