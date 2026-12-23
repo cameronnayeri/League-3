@@ -512,6 +512,13 @@ const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ik
 // Clobber's show events. His first two Q presses sound different, and so do the slams of his E (a cone) and his R
 const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', dodge: 'cdodge', leap: 'cwarp' };
 const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
+// Snorkel's. The mark, its pop and the big attack replace the plain hit sound, they do not play on top of it
+const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pehit: 'snet', pr1: 'sr1', pr2: 'sr2', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
+const snorkSound = e => (e.s === 'pqhit' && e.hush ? 'none' : SNORK[e.s]);
+const snorkHeard = e => {
+  if (e.s === 'pe') Snd.play('sback', e.u); // the shot throws her back
+  if (e.s === 'prhit') Snd.play('srhit', e.t || e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); // quieter when it only hit minions
+};
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
@@ -761,7 +768,9 @@ function react(e) {
       }
       return;
     case 'struck':
-      S(said(e.u).hit, e.t, 1 + (e.u.force || 0) * .012, mine ? 1 : .5);
+      /* Snorkel's big attack brings its own hit sound, so the normal one stays out of it */
+      if (w.t - e.u.bigShot < 1.5) e.u.bigShot = null;
+      else S(said(e.u).hit, e.t, 1 + (e.u.force || 0) * .012, mine ? 1 : .5);
       if (said(e.u).hitOver) S(said(e.u).hitOver, e.t, 2 ** ((mewed - 4) / 12), mine ? 1 : .5); // answers the attack, always four half tones lower
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
@@ -800,11 +809,14 @@ function react(e) {
           ((e.u.key === 'nue' && NUE[e.s]) ||
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
+            (e.u.key === 'snorkel' && snorkSound(e)) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
+      if (e.u && e.u.key === 'snorkel') snorkHeard(e);
+      if (e.s === 'pabig') e.u.bigShot = w.t;
       if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;
       if (e.say && mine) say(e.say);
       {

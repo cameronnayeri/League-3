@@ -111,10 +111,9 @@ const Snd = (() => {
  grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],
  ash:[['smokey/ash'],0.3,0.05,1],ashhit:[['smokey/ashhit'],0.3,0.05,1],flick:[['smokey/flick'],0.5,0.06,1],cigpop:[['smokey/cigpop'],0.55,0.1,1],lob:[['smokey/lob'],0.45,0.06,1],splash:[['smokey/splash'],0.6,0.1,1],
  ignite:[['smokey/ignite1','smokey/ignite2','smokey/ignite3'],0.75,0.14,1],dust:[['smokey/dust1','smokey/dust2'],0.55,0.08,1],pour:[['smokey/pour1','smokey/pour2'],0.6,0.1,1],breath:[['smokey/breath'],0.85,0.16,1],catchfire:[['smokey/catchfire1','smokey/catchfire2'],0.28,0.06,1],burnloop:[['smokey/burnloop'],0.2,0,1],
- paa:[['snorkel/paa1','snorkel/paa2'],0.34,0.04,1],pq:[['snorkel/pq'],0.5,0.06,1],pq2:[['snorkel/pq'],0.5,0.06,1.12],pqhit:[['snorkel/pqhit1','snorkel/pqhit2'],0.5,0.06,1],pw:[['snorkel/pw'],0.45,0.1,1],pmope:[['snorkel/pmope'],0.42,0.08,1],pehit:[['snorkel/pehit'],0.5,0.06,1],pe:[['snorkel/pe1','snorkel/pe2'],0.55,0.08,1],pr1:[['snorkel/pr1'],0.72,0.08,1],pr2:[['snorkel/pr2'],0.76,0.08,1],pr3c:[['snorkel/pr3c'],0.5,0.05,1],pr3:[['snorkel/pr3'],0.9,0.14,1],pr3hit:[['snorkel/pr3hit'],0.78,0.1,1],
+ pqhit:[['snorkel/pqhit1','snorkel/pqhit2'],0.5,0.06,1],pe:[['snorkel/pe1','snorkel/pe2'],0.79,0.08,1],
  nattack:[['nue/attack1','nue/attack2','nue/attack3'],0.2,0.05,1],ncoil:[['nue/coil'],0.4,0.06,1],nrush:[['nue/rush'],0.55,0.08,1],nbite:[['nue/bite1','nue/bite2','nue/bite3','nue/bite4'],0.7,0.07,1],ncharge:[['nue/charge'],0.5,0.1,1],nrise:[['nue/rise'],0.6,0.12,1],nthunder:[['nue/thunder'],0.95,0.2,1],nskid:[['nue/skid'],0.5,0.05,1],nroar:[['nue/roar1','nue/roar2','nue/roar3'],0.7,0.14,1],nsting:[['nue/sting'],0.8,0.1,1],
  istab:[['ike/astab1','ike/astab2'],0.5,0.06,1],islash:[['ike/slash1','ike/slash2','ike/slash3','ike/slash4'],0.55,0.06,1],iqon:[['ike/qon1'],0.4,0.04,1],iq:[['ike/stab1','ike/stab2','ike/stab3','ike/stab4'],0.65,0.07,1],ipop:[['ike/pop1'],0.7,0.1,1],imark:[['ike/mark1'],0.32,0.05,1],idraw:[['ike/draw1'],0.55,0.1,1],iwmark:[['ike/bsmark1'],0.5,0.05,1],iwstab:[['ike/bstab1'],0.8,0.07,1],iwheal:[['ike/bsheal1'],0.5,0.05,1],irdash:[['ike/rdash1'],0.6,0.08,1],irip:[['ike/rip1','ike/rip2','ike/rip3'],0.95,0.08,1],irhit:[['ike/rhit1'],0.75,0.07,1],
- pahit:[['snorkel/pahit'],0.3,0.1,1],pqpop:[['snorkel/pr3hit'],0.6,0.1,1.1],pabig:[['snorkel/pr2'],0.5,0.08,1.1],pabighit:[['snorkel/pehit'],0.5,0.08,.9],ppump:[['snorkel/ppump1','snorkel/ppump2','snorkel/ppump3'],0.22,0.04,1],
  no:[['game/no'],0.04,0,1],buy:[['game/buy1','game/buy2','game/buy3'],0.3,0.05,1],level:[['game/level'],0.34,0.2,1],recall:[['game/recall'],0.16,0.2,1],home:[['game/home1','game/home2'],0.42,0.2,1],win:[['game/win'],0.6,0.25,1],die:[['game/die'],0.6,0.25,1],fall:[['game/fall1','game/fall2','game/fall3'],0.85,0.22,1],buffember:[['game/buffember'],0.42,0.2,1],buffflow:[['game/buffflow'],0.42,0.2,1],blink:[['game/blink'],0.5,0.15,1],hurt:[['game/hurt'],0.42,0.05,1],crash:[['game/crash'],0.75,0.15,1],rush:[['game/rush'],0.38,0.17,1],wall:[['game/wall'],0.75,0.15,1],thump:[['game/thump'],0.45,0.07,1],fire:[['game/fire1','game/fire2','game/fire3'],0.5,0.1,1],tower:[['game/tower'],0.5,0.12,1],warn:[['game/warn'],0.34,0.05,1],tick:[['game/tick'],0.018,0.005,1],pew:[['game/pew1','game/pew2'],0.018,0.005,1],growl:[['game/growl1','game/growl2','game/growl3','game/growl4','game/growl5'],0.66,0.1,1],roar:[['game/roar'],0.6,0.2,1],miss:[['game/miss1','game/miss2'],0.2,0.03,1],
  lock:[['ui/lock'],0.035,0,1],toss:[['ui/toss'],0.17,0.04,0.85],coin:[['ui/coin'],0.42,0.06,0.88],loot:[['ui/loot1','ui/loot2'],0.5,0.08,0.9],dead:[['ui/dead'],0.9,0.2,1],back:[['ui/back'],0.6,0.16,1]};
   // Clobber's, Cameron's own mixes from his sound board. Only his E dash (grab) and R punches (flurry) are single takes
@@ -136,6 +135,29 @@ const Snd = (() => {
     crslam: [['clobber/crslam'], 1, .12, 1],
     cfull: [['clobber/cfull'], .41, .08, 1], // his combo reached 10. Only he hears this one and the next
     cready: [['clobber/cready'], .8, .06, 1] // his R can be used
+  });
+  // Snorkel's, Cameron's own mixes from her sound board. Only a plain Q hit (pqhit) and her E shot (pe) are single takes
+  Object.assign(REC, {
+    sa: [['snorkel/sa1', 'snorkel/sa2', 'snorkel/sa3'], .18, .04, 1], // basic attack
+    sh: [['snorkel/sh1', 'snorkel/sh2', 'snorkel/sh3'], .44, .06, 1], // and it lands
+    sbig: [['snorkel/sbig'], .92, .08, 1], // the big attack on a netted champion
+    sbighit: [['snorkel/sbighit'], .92, .08, 1],
+    spump: [['snorkel/spump1', 'snorkel/spump2'], .66, .04, 1], // Q and R pressed
+    sq: [['snorkel/sq'], .74, .06, 1],
+    sq2: [['snorkel/sq'], .74, .06, 1.12], // the second shot, a bit higher
+    smark: [['snorkel/smark'], .42, .08, 1], // the first Q marks a champion
+    spop: [['snorkel/spop'], 1, .12, 1], // the second pops the mark
+    slost: [['snorkel/slost'], .13, .08, 1], // a mark or a net ran out
+    sw: [['snorkel/sw'], .91, .1, 1],
+    slegs: [['snorkel/slegs1', 'snorkel/slegs2'], .52, .08, 1], // slowed by the whistle
+    snet: [['snorkel/snet'], .67, .08, 1], // E lands
+    sback: [['snorkel/sback'], .44, .06, 1], // E throws her back
+    sr1: [['snorkel/sr1'], .97, .08, 1],
+    sr2: [['snorkel/sr2'], 1, .08, 1],
+    srhit: [['snorkel/srhit1', 'snorkel/srhit2'], .67, .08, 1], // the first two R shots hit somebody
+    saim: [['snorkel/saim'], .56, .05, 1],
+    ssnipe: [['snorkel/ssnipe'], 1, .14, 1],
+    ssnipehit: [['snorkel/ssnipehit'], .92, .1, 1]
   });
   // Roamer's Q, W, E (throw and travel) and R (chains land, chains break), Cameron's own mixes from the sound board
   Object.assign(REC, {

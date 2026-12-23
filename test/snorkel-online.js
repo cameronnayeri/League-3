@@ -154,6 +154,7 @@ const { srv, player, server, started } = online();
     'them',
     cnt(B, 'S', 'show:pr2')
   );
+  ok('each blast lands once', cnt(A, 'S', 'show:prhit') === 2 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 2, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
   await wait(300);
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
   await wait(1100);

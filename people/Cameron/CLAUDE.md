@@ -21,6 +21,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `snQ` (mark of the first Q) and `snE` (net) sit on the target: `{ by: her id, t: seconds left }`. The engine lets them run out, `net.js` sends them, `fx/soaked.js` draws both signs and holds the look of the big attack (jet `ab`). `test/snorkel.js` checks it and prints the combo damage by level.
 - Every moment has its own event for sounds: `pqmark`, `pqpop`, `pqgone` (ran out), `penet`, `pabig` (fired), `pabighit`, `penetgone` (ran out).
+- Sounds: `SNORK` in `game.js` picks the sound for each of her events. The names that start with `s` in `snorkel.sfx` are finished mixes from her sound board, so `sfx.py` packs them as they are. The mark, the pop and the big attack replace the plain hit sound (`hush` on `pqhit`, `bigShot`). `prhit` is sent once for each of the first two R shots, for a champion if it hit one.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
 ## Merging into main
@@ -144,6 +145,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel has Cameron's own sounds, mixed on her sound board: attack and hit, the big netted attack and its hit, Q pump, both Q shots, the mark going on, popping and running out, W and slowed champions, E hit, all of R. New moments with a sound: E throws her back, and the first two R shots hitting somebody (quieter when it is only minions). Her E shot is the same sound, louder. A Q that hits without marking or popping keeps its old sound
 - 2026-12-23: Clobber has Cameron's own sounds, mixed on his sound board: attack, hit, jab, hook, uppercut, its wind up and miss, W and its dodge, E slam, into a wall, R warp and R slam. New moments with a sound: Q pressed (a different one for the jab and the hook), combo full, and R can be used (only Clobber hears those two). E dash and R punches keep their old sounds for now
 - 2026-12-23: Five ideas for the look of Snorkel's E net, to pick one from: rope net, lane rope, whirlpool, breaking wave and pool light. They are in the Workshop, Effects library, Snorkel, E (New net 1 to 5). To play a match with one: Effects, Snorkel E: which net. Her net in the game is the same as before until Cameron picks
 - 2026-12-23: The latch sound of Roamer's Q comes right as his suitcase bursts open, later than before. When exactly is a slider in Effects, Roamer suitcase
