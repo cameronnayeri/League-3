@@ -183,8 +183,19 @@ function spikes(seed) {
   }
   return [solid(...base, DARK, seed), solid(...tips, TIP, seed)];
 }
+/* one steel spike for the ring of his E swing, in the same rock and steel as the red boulder: 100 long, its tip along +y, a collar of rock at its foot */
+function spike(seed) {
+  const n = 5, ring = (y, r, k) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832 + .3, q = r * (.88 + .24 * rnd(i, seed + k)); return [Math.cos(a) * q, y, Math.sin(a) * q]; });
+  const cone = (rings, end) => {
+    const P = rings.flat(), F = [], l = (rings.length - 1) * n;
+    for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; F.push([a, b, a + n], [b, b + n, a + n]); }
+    P.push(end); for (let i = 0; i < n; i++) F.push([l + i, l + (i + 1) % n, P.length - 1]);
+    return [P, F];
+  };
+  return [solid(...cone([ring(-8, 24, 1), ring(16, 27, 2)], [0, 30, 0]), DARK, seed), solid(...cone([ring(10, 19, 3), ring(48, 12, 4)], [0, 100, 0]), TIP, seed)];
+}
 const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i, false)), TEETH = [7, 8, 9].map(tooth), PLATFORM = block(),
-  CORE = lump(2, true, DARK), SPIKES = spikes(4);
+  CORE = lump(2, true, DARK), SPIKES = spikes(4), RING = [11, 12, 13].map(spike);
 /* ---------- what flies and what stays on the street ---------- */
 let chunks = [], blown = [], pulled = [], whirl = [], last = 0, warm = 3;
 const forming = new Map(), rides = new Map(), trails = new Map(), seenWalls = new Map();
@@ -200,10 +211,10 @@ function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, color = EA
   }
 }
 /* chips of rock thrown out. dx, dy: mostly that way */
-function chips(x, y, n, { speed = 320, up = 420, size = 13, z = 30, dx = 0, dy = 0, r = 0 } = {}) {
+function chips(x, y, n, { speed = 320, up = 420, size = 13, z = 30, dx = 0, dy = 0, r = 0, last = 1 } = {}) { // last: 1 is the usual time until they are gone
   for (let i = 0; i < n; i++) {
     const a = dx || dy ? Math.atan2(dy, dx) + (Math.random() - .5) * 1.8 : (i + Math.random()) / n * 6.2832, v = speed * (.35 + Math.random());
-    chunks.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: up * (.4 + Math.random()), t: 0, life: .5 + Math.random() * .5, s: size * (.55 + Math.random() * .9), m: any(SMALL), face: Math.random() * 6, spin: (Math.random() - .5) * 16 });
+    chunks.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: up * (.4 + Math.random()), t: 0, life: (.5 + Math.random() * .5) * last, s: size * (.55 + Math.random() * .9), m: any(SMALL), face: Math.random() * 6, spin: (Math.random() - .5) * 16 });
   }
   if (chunks.length > 150) chunks.splice(0, chunks.length - 150);
 }
@@ -308,7 +319,7 @@ function tick(items, units, pos) {
     if (u.dead || age < 0 || (!u.dash && !u.cast && age > .15)) { rides.delete(u); if (age >= 0) crumble(u, ride.r, ride); continue; }
     const [x, y] = pos(u), k = Math.min(1, age / .09), r = ride.r * (.3 + .7 * k), dx = u.dash ? u.dash.dx : 0, dy = u.dash ? u.dash.dy : 0, back = Math.atan2(-dy, -dx);
     if (u.dash) { ride.dx = dx; ride.dy = dy; }
-    ride.flow += dt * (u.dash ? 1500 : 250);
+    ride.flow += dt * (u.dash ? 380 : 90);
     if (sand()) sand().strip({ x: x - ride.dx * r, y: y - ride.dy * r, dx: ride.dx, dy: ride.dy, len: r * 2, wide: r * 2, age, seed: ride.seed, flow: ride.flow });
     const it = { model: PLATFORM[0], x, y, z: -BLOCK * (1 - k), face: ride.t0 * 7 % 6.28, scale: 1, ink: INK };
     items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
@@ -334,11 +345,12 @@ function tick(items, units, pos) {
     const s = f.size * (.05 + .95 * clamp(k, 0, 1) ** 1.3);
     items.push({ model: BIG[0], x, y, z: HANDS + s, face: faceOf(u.fx, u.fy), roll: Math.max(0, 1 - k) * 2, scale: s / 100, ink: INK });
   }
-  /* rocks whipped round by his swing */
+  /* steel spikes whipped round by his swing, points out. They shoot up at once and draw back in at the end, never past where it hits */
   whirl = whirl.filter(w => env.NOW - w.t0 < .4 && env.NOW >= w.t0);
   for (const w of whirl) {
     const k = (env.NOW - w.t0) / .4, a = w.from + w.turn * (1 - (1 - k) * (1 - k));
-    items.push({ model: w.m, x: w.x + Math.cos(a) * w.r, y: w.y + Math.sin(a) * w.r, z: w.z, face: a, roll: k * 9, scale: w.s / 100 * (1 - k ** 5), ink: INK });
+    const out = Math.min(1, .3 + k * 6) * (1 - k ** 5), it = { model: w.m[0], x: w.x + Math.cos(a) * w.r, y: w.y + Math.sin(a) * w.r, z: 14, face: faceOf(Math.cos(a), Math.sin(a)), roll: .45, scale: w.s / 100 * out, ink: INK };
+    items.push(it, { ...it, model: w.m[1], inkAs: it });
   }
 }
 
@@ -472,7 +484,7 @@ function react(e, view, me) {
       if ((q = closest(() => true)) && !q.red) Object.assign(q, { red: 1, w: e.r || q.w }); // on his own page it is red already
       puff(e.x, e.y, 4, { speed: 120, r: 50, size: 2 });
       return shake(.25);
-    case 'rockblast': chips(e.x, e.y, 10, { speed: 250, up: 460, size: 20 }); chips(e.x, e.y, 5, { speed: 170, up: 420, size: 34 }); cover(e.x, e.y, e.r); slam(e.x, e.y, e.r * .9, 'blast'); return shake(.4);
+    case 'rockblast': chips(e.x, e.y, 10, { speed: 250, up: 460, size: 20, last: .75 }); chips(e.x, e.y, 5, { speed: 170, up: 420, size: 34, last: .75 }); cover(e.x, e.y, e.r); slam(e.x, e.y, e.r * .9, 'blast'); return shake(.4);
     case 'wallcrack':
       if (q = view.zones.find(z => z.k === 'bouldercurve' && near(z, e) < 2)) {
         q.worn = e.n; q.last = e.last;
@@ -495,16 +507,16 @@ function react(e, view, me) {
       return shake(.2);
     }
     case 'charge': rides.set(u, { t0: env.NOW, seed: Math.random() * 9, flow: 0, dx: u.fx, dy: u.fy, r: ((u.def || {}).kit || {}).eLen || 260 }); puff(u.x, u.y, 8, { speed: 150 }); chips(u.x, u.y, 4, { speed: 200, dx: -u.fx, dy: -u.fy }); break;
-    case 'swing': { // the block under him breaks, rocks whipped round him, the dirt blows away
+    case 'swing': { // the block under him breaks, steel spikes whipped round him, the dirt blows away
       const full = e.deg >= 180, half = e.deg * Math.PI / 180, from = Math.atan2(e.dy, e.dx) - half, ride = rides.get(u);
       if (ride) { rides.delete(u); crumble(u, e.r, ride); }
-      for (let i = 0; i < 14; i++) whirl.push({ x: u.x, y: u.y, z: 24 + 14 * rnd(i, 2), r: e.r * (.8 + .06 * rnd(i, 4)), from: from + (full ? i / 14 * 6.2832 : i / 14 * half * .6), turn: full ? 3.6 : half * 1.3, s: 24 + 12 * rnd(i, 6), m: SMALL[i % 3], t0: env.NOW });
+      for (let i = 0; i < 14; i++) whirl.push({ x: u.x, y: u.y, r: e.r * .68, from: from + (full ? i / 14 * 6.2832 : i / 14 * half * .6), turn: full ? 3.6 : half * 1.3, s: i % 2 ? 62 : 80, m: RING[i % 3], t0: env.NOW });
       break;
     }
     case 'lob': puff(u.x, u.y, 14, { speed: 220, size: 3 }); chips(u.x, u.y, 10, { speed: 260 }); return shake(.15);
     case 'rockland': { // the big one: a crater, a ring of dust, and the rock breaks into pieces
       slam(e.x, e.y, e.r * 1.4, 'rock');
-      chips(e.x, e.y, 14, { speed: 420, up: 800, size: 46, z: 80 }); chips(e.x, e.y, 26, { speed: 650, up: 650, size: 18 });
+      chips(e.x, e.y, 14, { speed: 420, up: 800, size: 46, z: 80, last: .75 }); chips(e.x, e.y, 26, { speed: 650, up: 650, size: 18, last: .75 });
       puff(e.x, e.y, 26, { speed: 620, size: 4.4, r: e.r * .5, life: .8 }); puff(e.x, e.y, 10, { speed: 90, size: 5, r: 40, life: 1, z: 50 });
       return shake(.7);
     }
