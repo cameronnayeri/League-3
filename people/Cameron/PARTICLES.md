@@ -50,6 +50,20 @@ That is the most important rule here. The slash was good because its shape belon
 - It takes 1 to 5 minutes for a champion, so run it in the background.
 - Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
 
+## What Cameron said about the first champions (December 23)
+
+Cameron prefers **style 2**, so it comes first and gets the most care. For every effect:
+
+- **Almost never a pure circle or a round shape.** Give it corners, a lean, a bite, uneven sides. Round is only for what really is round.
+- **No cartoon bubbles, no drips, no droopy goo.** Water, oil and blood are torn flat shapes with a direction.
+- **No hole at the head of something that flies.** The front is whole and solid. Holes belong in its tail, or everywhere once it falls apart.
+- **No flat bottom on a flame.** Its foot is round and fades out a little, also on a hand and on the street.
+- **One ability reads as one thing.** If it looks like three separate pieces, join them into one shape.
+- **A hit is not bigger or longer than the blow deserves.** A basic attack or a small Q is small. When in doubt, smaller.
+- **The point of a hit follows the line of what hit them**: along the shot or the punch, never just up or sideways.
+- **Layers.** A mark on the ground in one or two tones looks empty next to the current look. Give it at least as many layers as that has.
+- No frames, boxes or marks around somebody that do not tell the player anything.
+
 ## The sweeping slash, and what made it work
 
 Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, not to take its shape.
