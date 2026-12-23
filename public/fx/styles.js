@@ -6,7 +6,7 @@
                slam   a heavy overhead swing: a danger area, the swing, a shockwave, cracks and dust
                sweep  a wide melee slash, in red and orange. Only styles 2 and 5 have it
                zone   a glob thrown at a spot, that leaves dangerous ground, in poison green. Only styles 2 and 5
-     styles    1 drawn    one separate drawing after the other, 25 a second, with its own effects (dust slam, energy shot, lightning burst). In drawn.js, the drawings are made in people/Cameron/drawn
+     styles    1 drawn    one separate drawing after the other, 25 a second, with its own effects (dust slam, energy shot, lightning burst, sand spray). In drawn.js, the drawings are made in people/Cameron/drawn
                2 cel      Arcane, made in code: flat shapes with no outline, eaten by round holes, a dark ghost and a glow behind
                3 water    thick shiny ropes and rings, like Snorkel's R (the real thing from nets.js in other colors)
                4 steel    shings, cuts, splinters and dust, like Ike (the real thing from blades.js)
@@ -26,9 +26,9 @@ function kit() { if (!P.kit()) return null; K = P.K; if (K.wet) return K;
   const own = Object.create(env, { waterInk: { value: { 'net.deep': '#04103c', 'net.body': '#0f4fd0', 'net.lit': LIT, 'net.foam': CORE } }, fx: { value() {} }, lib: { value() {} } }), wet = Effects.nets(own);
   K.wet = wet; K.W = { ...wet.water, glow: (p, r, soft, h = 0, tall, behind) => wet.water.glow(p, r * .85, soft * .45, h * .6, tall, behind) }; return K; }
 const STYLES = [['drawn', 'Drawn, one drawing at a time'], ['cel', 'Arcane, made in code'], ['water', "Like Snorkel's R"], ['steel', 'Like Ike'], ['laser', 'Like Servo']];
-const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone'], ['dust', 'Dust slam'], ['dustbig', 'Big dust slam'], ['energy', 'Energy shot'], ['energybig', 'Big energy shot'], ['lightning', 'Lightning burst'], ['lightningbig', 'Big lightning burst']];
+const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone'], ['dust', 'Dust slam'], ['dustbig', 'Big dust slam'], ['energy', 'Energy shot'], ['energybig', 'Big energy shot'], ['lightning', 'Lightning burst'], ['lightningbig', 'Big lightning burst'], ['sand', 'Sand spray'], ['sandbig', 'Big sand spray']];
 /* style 1: what is drawn where. reach: how far from whoever casts it */
-const DRAWN = { dust: { name: 'dust', reach: 150, stand: 1 }, energy: { name: 'shot', reach: 0, z: 85 }, lightning: { name: 'lightning', reach: 420, z: 85, light: ['#6db4ff', [3, 2.4, 1.6, 1, .8, .6, .5, .4]] } }; for (const k of Object.keys(DRAWN)) DRAWN[k + 'big'] = { ...DRAWN[k], big: 1 };
+const DRAWN = { dust: { name: 'dust', reach: 150, stand: 1 }, sand: { name: 'sand', reach: 150, stand: 1 }, energy: { name: 'shot', reach: 0, z: 85 }, lightning: { name: 'lightning', reach: 420, z: 85, light: ['#6db4ff', [3, 2.4, 1.6, 1, .8, .6, .5, .4]] } }; for (const k of Object.keys(DRAWN)) DRAWN[k + 'big'] = { ...DRAWN[k], big: 1 };
 /* the same for every style, in seconds and units */
 const T = { charge: .5, boltV: 1000, burst: .75, draw: .12, shotV: 2000, hit: .5, wind: .5, swing: .2, cut: .16, lob: .34, zone: 2.5, reach: 230, area: 200, slash: 240, stay: 2.4, z: 95 };
 
@@ -219,9 +219,9 @@ const BEAT = .7;
 /* the paints are finished in restyle.js, after everybody has drawn */
 function stylesStep(dt) { if (!K) return; if (casts.length) idle = 0; else if ((idle += dt) > 1.5) { if (!asleep) { asleep = true; K.wet.netsStep(dt); } return; } asleep = false; casts = casts.filter(q => step(q, dt)); K.wet.netsStep(dt); }
 /* seconds from the start until the last of it is gone, for the Workshop */
-const styleLasts = { bolt: 2.1, shot: 1.4, slam: 2.6, sweep: 1.15, zone: 3.6, dust: .8, dustbig: 1.3, energy: .8, energybig: 1.4, lightning: .8, lightningbig: 1.2 };
+const styleLasts = { bolt: 2.1, shot: 1.4, slam: 2.6, sweep: 1.15, zone: 3.6, dust: .8, dustbig: 1.3, energy: .8, energybig: 1.4, lightning: .8, lightningbig: 1.2, sand: .9, sandbig: 1.2 };
 const stylesClear = () => { casts = []; if (env.drawnClear) env.drawnClear(); if (K) K.wet.netsClear(); };
 env.wipe.push(stylesClear);
 /* how far away the target stands, and which styles have an effect */
-const FAR = { bolt: 500, shot: 500, slam: 420, sweep: 190, zone: 330, dust: 420, dustbig: 420, energy: 500, energybig: 500, lightning: 420, lightningbig: 420 };
+const FAR = { bolt: 500, shot: 500, slam: 420, sweep: 190, zone: 330, dust: 420, dustbig: 420, energy: 500, energybig: 500, lightning: 420, lightningbig: 420, sand: 420, sandbig: 420 };
 return { styleTest: { STYLES, KINDS, FAR, like, has: (style, kind) => style === 'drawn' ? !!DRAWN[kind] : !!(DRAW[style] || {})[kind], cast: styleCast, clear: stylesClear, lasts: styleLasts, get busy() { return casts.length; } }, stylesStep }; };
