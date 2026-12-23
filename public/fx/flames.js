@@ -1,8 +1,8 @@
 'use strict';
-/* Fire made in code, for any champion. It is gas, not paint: soft wisps that stream up, get thin and tear off, pale at the root and red at the tips. The street under it is burnt black, brightest along the edge of what burns.
+/* Fire made in code, for any champion. On the street it is one low fire, like burning oil: the shader looks through a thin layer of flames from the top down to the ground, so they have a real height, lean, join and tear, and it lies under everyone, so it hides nobody. What burns on a body or flies is made of cards.
    Ask again every picture for as long as it should burn. x, y the spot, z how high.
-     fireCircle({ x, y, r, t, left, seed, look })   a burning circle: the street, flames standing round the edge, low ones inside. t: seconds since it began, left: seconds until it is over
-     fireSpot({ x, y, r, t, left, seed, look })     the same without the big ring, for many spots that run together, like a trail
+     fireCircle({ x, y, r, t, left, seed, look })   a burning circle. t: seconds since it began, left: seconds until it is over
+     fireSpot({ x, y, r, t, left, seed, look })     the same, for many spots that run together, like a trail
      fireCircle({ ..., sweep: { from, time, lag } })   a fire that goes round: it starts at the angle from, takes time seconds, and is lag seconds later at the edge
      fireBurst(x, y, z, size, k, look)              flames thrown out from a point. k: 0 to 1
      fireTail(x, y, z, dx, dy, long, wide, look)    fire streaming out behind something that flies along dx, dy
@@ -10,7 +10,7 @@
      flame(x, y, z, high, wide, { seed, power, lean, turn, look })   one flame by itself
      flaming()                                      world.js, once a picture, after all of those
    look: other colors, { hot, mid, deep, burnt } as #rrggbb. Hand over the same one every time.
-   Every flame together is one draw call and so is the street, however much burns. The edge on the street is exactly the size that is asked for.
+   All the cards together are one draw call and so is the street, however much burns. The edge on the street is exactly the size that is asked for.
    Drawing only, on the game's clock */
 (window.Effects ||= {}).flames = env => {
   const { R, PITCH, clamp, fx, set, hex } = env;
@@ -19,14 +19,12 @@
   fx('Fire', [
     ['fire.high', 'Flames: height', 1, .2, 3, .05, ' x'],
     ['fire.wide', 'Flames: width', 1, .3, 3, .05, ' x'],
-    ['fire.many', 'Flames: how many', 1, 0, 2, .05, ' x'],
-    ['fire.low', 'Flames in front, so they hide nobody', .5, .1, 1, .05, ' x the height'],
+    ['fire.many', 'Street: how much of it burns', 1, 0, 2, .05, ' x'],
     ['fire.speed', 'How fast it burns', 1, 0, 3, .05, ' x'],
-    ['fire.wisp', 'Flames: bright threads', 3, 0, 10, .25, ' x'],
+    ['fire.wisp', 'On somebody: bright threads', 3, 0, 10, .25, ' x'],
     ['fire.body', 'Flames: how solid', .8, 0, 1, .02, ''],
     ['fire.bright', 'Flames: brightness', 1, 0, 2, .05, ' x'],
     ['fire.edge', 'Street: white edge', 7, 0, 25, .5, ' units'],
-    ['fire.veins', 'Street: fire inside the edge', 1, 0, 3, .05, ' x'],
     ['fire.dark', 'Street: burnt black', .8, 0, 1, .02, ''],
     ['fire.light', 'Light on everything near it', .9, 0, 3, .05, ' x'],
     ['fire.hot', 'Edge color', '#fff4cf', 0, 0, 0, 'color'],
@@ -35,10 +33,6 @@
     ['fire.burnt', 'Burnt color', '#120604', 0, 0, 0, 'color']
   ]);
   const S = set('fire');
-  const smooth = (a, b, v) => {
-    v = clamp((v - a) / (b - a), 0, 1);
-    return v * v * (3 - 2 * v);
-  };
   const rnd = (i, s) => {
     const h = Math.sin(i * 91.7 + s * 47.3) * 43758.5;
     return h - Math.floor(h);
@@ -151,66 +145,58 @@ void main() {
   const data = new Float32Array(SPOTS * 8);
   const tex = new THREE.DataTexture(data, SPOTS, 2, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
-  const own = { fireAt: { value: tex }, fEdge: { value: 7 }, fVeins: { value: 1 }, fDark: { value: .8 }, fSpeed: { value: 1 } };
-  const HEAD = `uniform sampler2D fireAt; uniform float fEdge, fVeins, fDark, fSpeed;
+  const own = { fireAt: { value: tex }, fEdge: { value: 7 }, fHigh: { value: 1 }, fMany: { value: 1 }, fBody: { value: 1 }, fSize: { value: 1 }, fBright: { value: 1 }, fDark: { value: .8 }, fSpeed: { value: 1 } };
+  const HEAD = `uniform sampler2D fireAt; uniform float fEdge, fHigh, fMany, fBody, fSize, fBright, fDark, fSpeed;
 vec3 rgb(float c) { return vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; }
-vec3 lin(vec3 s) { return mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s)); }`;
-  const LOOK = `float d = 1e4, lit = -9.0, fade = 0.0, sum = 0.0001; int from = int(p_from + 0.5), many = int(p_many + 0.5);
-for (int i = 0; i < many; i++) { vec4 c = texelFetch(fireAt, ivec2(from + i, 0), 0); vec2 q = at - c.xy; float l = length(q), o = l - c.z; if (o > 60.0) continue;
-  vec4 e = texelFetch(fireAt, ivec2(from + i, 1), 0); float share = min(1.0, l / c.z), age = e.y > 0.0 ? c.w - fract((atan(q.y, q.x) - e.x) / 6.28318) * e.y - share * e.w : c.w - share * e.w;
-  if (age < 0.0) continue; d = min(d, o); float w = exp(-max(o, -40.0) / 12.0); sum += w; fade += e.z * w; lit = max(lit, age); }
-if (d > 59.0) { s.alpha = 0.0; return; } fade /= sum;
-float t = time * fSpeed, in1 = coverage(d, 1.5), deepIn = max(-d, 0.0);
-vec3 hot = rgb(p_hot), mid = rgb(p_mid), deep = rgb(p_deep), burnt = rgb(p_burnt), c = vec3(0.0);
-/* low fire running over the street: thin torn wisps, thickest near the edge, so the middle stays dark behind whoever stands there */
-if (d < 1.0) { vec2 bend = vec2(noise(at / 64.0 + vec2(0.0, -t * 0.9), 3.0), noise(at / 27.0 + vec2(0.0, -t * 1.6), 7.0)) - 0.5; vec2 q = vec2(at.x + bend.x * 58.0 + bend.y * 20.0, at.y);
-  float v = noise(vec2(q.x / 25.0, q.y / 80.0 - t * 1.3), 12.0) * 0.55 + noise(vec2(q.x / 10.0, q.y / 40.0 - t * 2.3), 21.0) * 0.3 + noise(vec2(q.x / 4.5, q.y / 19.0 - t * 3.6), 27.0) * 0.15, clump = noise(at / 105.0 + vec2(0.0, -t * 0.35), 33.0), edgeward = exp(-deepIn / 40.0);
-  float h = v + (clump - 0.5) * 0.36 + edgeward * 0.3, heat = smoothstep(0.5, 1.0, h), thread = pow(1.0 - abs(2.0 * v - 1.0), 7.0) * smoothstep(0.45, 0.75, clump + edgeward * 0.4);
-  c += (deep * (heat * 0.75 + thread * 0.22 + 0.04) + mid * (heat * heat * 0.75 + thread * heat * 0.5) + hot * heat * heat * heat * 0.3) * fVeins * in1; }
+vec3 lin(vec3 s) { return mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s)); }
+/* how far a spot is outside the fire (under 0: inside), how much is left of it there, and for how long it has burnt */
+vec3 fireHere(vec2 at) { float d = 1e4, lit = -9.0, fade = 0.0, sum = 0.0001; int from = int(p_from + 0.5), many = int(p_many + 0.5);
+  for (int i = 0; i < many; i++) { vec4 c = texelFetch(fireAt, ivec2(from + i, 0), 0); vec2 q = at - c.xy; float l = length(q), o = l - c.z; if (o > 90.0) continue;
+    vec4 e = texelFetch(fireAt, ivec2(from + i, 1), 0); float share = min(1.0, l / c.z), age = e.y > 0.0 ? c.w - fract((atan(q.y, q.x) - e.x) / 6.28318) * e.y - share * e.w : c.w - share * e.w;
+    o = max(o, -age * 600.0); if (o > 90.0) continue; d = min(d, o); if (age < 0.0) continue; float w = exp(-max(o, -40.0) / 12.0); sum += w; fade += e.z * w; lit = max(lit, age); }
+  return vec3(d, fade / sum, lit); }`;
+  const LOOK = `vec3 eye = cameraPosition - vWorld; vec2 ray = eye.xy / max(eye.z, 1.0); float tall = 78.0 * fHigh;
+vec3 f0 = fireHere(at), f1 = fireHere(at + ray * tall); if (min(f0.x, f1.x) > 40.0) { s.alpha = 0.0; return; }
+float t = time * fSpeed, d = f0.x, in1 = coverage(d, 1.5), deepIn = max(-d, 0.0), fade = f0.x < 0.0 ? f0.y : max(f0.y, f1.y);
+vec3 hot = rgb(p_hot), mid = rgb(p_mid), deep = rgb(p_deep), burnt = rgb(p_burnt), c = vec3(0.0); float body = 0.0;
+/* the fire has a real height: look through it from the top down to the street. Sheets of flame stand on winding lines, joined to each other, and get thin and torn as they rise */
+vec2 half1 = (at + ray * tall * 0.35) / fSize; float blow = noise(half1 / 63.0 + vec2(t * 0.3, -t * 0.6), 3.0) - 0.5, patchy = noise(half1 / 96.0 + vec2(t * 0.12, -t * 0.2), 23.0) - 0.5, d0 = clamp(d, -45.0, 45.0), d1 = clamp(f1.x, -45.0, 45.0);
+for (int i = 0; i < 13; i++) { float k = 1.0 - (float(i) + 0.5) / 13.0, o = mix(d0, d1, k), inside = smoothstep(7.0, -8.0, o); if (inside <= 0.0 || body > 0.97) continue; vec2 p = (at + ray * k * tall) / fSize;
+  float curl = noise(vec2(p.x / 21.0 + p.y / 60.0, p.y / 34.0 + k * 1.5 - t * 2.6), 5.0) - 0.5;
+  vec2 q = p + vec2(blow * 52.0 + curl * 30.0, 0.0) * (0.25 + k); q = mat2(0.94, 0.34, -0.34, 0.94) * q;
+  float edge1 = exp(-max(-o, 0.0) / 30.0), need = mix(0.36, 0.8, pow(k, 0.62)), n = noise(q / vec2(34.0, 42.0) + vec2(0.0, -t * 0.35), 11.0) * 0.46 + noise(q / vec2(14.0, 33.0) + vec2(0.0, k * 1.1 - t * 2.0), 17.0) * 0.36 + patchy * 0.42 + edge1 * 0.12 + (fMany - 1.0) * 0.25;
+  if (n + 0.18 < need) continue; float e = noise(q / vec2(6.5, 21.0) + vec2(n * 1.6, k * 1.6 - t * 3.8), 19.0); n += e * 0.18;
+  float m = n - need, heat = smoothstep(0.0, 0.26, m) * inside;
+  float warm = heat * (0.55 + 0.55 * e) * (1.1 - 0.6 * k) + 0.1 * edge1; vec3 light = mix(deep * vec3(0.7, 0.5, 0.5), deep, smoothstep(0.0, 0.25, warm)); light = mix(light, mid, smoothstep(0.26, 0.7, warm)); light = mix(light, hot, smoothstep(0.78, 1.25, warm) * 0.9);
+  float thick = heat * fBody * 0.42; c += light * thick * (1.0 - body) * (0.72 + 0.42 * warm); body += thick * (1.0 - body); }
+c *= 1.15 * fBright;
+/* what glows on the street under it */
+float ember = noise(at / 31.0 + vec2(0.0, -t * 0.4), 33.0); c += deep * (0.05 + 0.22 * ember * ember) * in1 * (1.0 - body);
 /* the edge: hot right where it stops hurting, falling off softly into the circle and a little outward */
-float turn = noise(at / 15.0 + vec2(0.0, -t * 2.6), 41.0), lick = noise(vec2(at.x / 9.0, at.y / 26.0 - t * 3.2), 47.0), wide = fEdge * (0.25 + 0.8 * turn + 0.9 * lick * lick), white = (1.0 - smoothstep(wide * 0.2, wide * 1.5 + 1.0, deepIn)) * in1 * (0.6 + 0.4 * turn), away = max(max(deepIn - wide, d), 0.0);
-c += (hot * white + (mix(mid, hot, 0.3) * exp(-away / mix(5.0, 9.0 + 9.0 * turn, in1)) * 0.75 + deep * exp(-away / mix(12.0, 34.0, in1)) * 0.5) * (1.0 - white));
+float turn = noise(at / 15.0 + vec2(0.0, -t * 2.6), 41.0), wide = fEdge * (0.35 + 0.9 * turn), white = (1.0 - smoothstep(wide * 0.2, wide * 1.5 + 1.0, deepIn)) * in1 * (0.55 + 0.45 * turn), away = max(max(deepIn - wide, d), 0.0);
+c += (hot * white + (mid * exp(-away / mix(4.0, 9.0, in1)) * mix(0.25, 0.5, in1) + deep * exp(-away / mix(14.0, 26.0, in1)) * mix(0.3, 0.4, in1)) * (1.0 - white)) * (1.0 - body * 0.7);
 /* where it has only just caught */
-float fresh = exp(-max(lit, 0.0) / 0.07); c += (hot * fresh * 0.6 + mid * exp(-max(lit, 0.0) / 0.2) * 0.4) * in1;
-s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDark * fade;`;
+float fresh = exp(-max(f0.z, 0.0) / 0.07); c += (hot * fresh * 0.6 + mid * exp(-max(f0.z, 0.0) / 0.2) * 0.4) * in1;
+s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = max(in1 * fDark, body) * fade;`;
   let floor = null;
   const street = () =>
     floor ||
     (floor = window.Ground
-      ? Ground.of(R).surface({ name: 'fire', order: 4.5, z: 10.2, pad: 60, params: { from: 0, many: 0, hot: 0, mid: 0, deep: 0, burnt: 0 }, uniforms: own, head: HEAD, surface: LOOK })
+      ? Ground.of(R).surface({ name: 'fire', order: 5.1, z: 11.4, pad: 90, params: { from: 0, many: 0, hot: 0, mid: 0, deep: 0, burnt: 0 }, uniforms: own, head: HEAD, surface: LOOK })
       : null);
 
   let spots = [];
   const fadeOf = q => clamp((q.left ?? 9) * 3, 0, 1); // it only fades, its shape stays
-  /* seconds since the fire reached the spot at angle a, share of the way out */
-  const litAt = (q, a, share) => (q.sweep ? q.t - ((((a - q.sweep.from) / TAU) % 1) + 1) % 1 * q.sweep.time : q.t) - share * (q.sweep ? q.sweep.lag : .1);
   const lay = q => {
     if (spots.length < SPOTS && q.r > 1) spots.push(q);
   };
 
-  const stand = (q, a, share, high, wide, i) => {
-    const age = litAt(q, a, share);
-    if (age <= 0) return;
-    /* it jumps up as it catches, then settles */
-    const up = age < .12 ? age / .12 * 1.35 : 1 + .35 * Math.exp(-(age - .12) / .12);
-    const s = Math.sin(a) * share;
-    const front = s < 0 ? 1 + (S.low - 1) * smooth(0, .55, -s) : 1;
-    const seed = (rnd(i, q.seed || 1) * 90) | 0;
-    flame(q.x + Math.cos(a) * q.r * share, q.y + Math.sin(a) * q.r * share, 5, high * front * up * (.75 + .5 * rnd(i, 5)), wide * (.85 + .3 * rnd(i, 6)), { seed: seed + 1, power: fadeOf(q), lean: (rnd(i, 7) - .5) * .3, look: q.look });
-  };
   function fireCircle(q) {
     lay(q);
-    const size = clamp(q.r / 190, .7, 1.25);
-    const n = Math.round((TAU * q.r / 66) * S.many);
-    for (let i = 0; i < n; i++) stand(q, ((i + .5 * rnd(i, 1)) / n) * TAU, .95, 128 * size, 38 * size, i);
-    /* inside only low ones, never as high as a champion's knees */
-    const m = Math.round((q.r / 62) ** 2 * .3 * S.many);
-    for (let i = 0; i < m; i++) stand(q, i * 2.39996 + 1, .25 + .55 * Math.sqrt((i + .5) / m), 76 * size, 27 * size, i + 50);
     lamp(q);
   }
   function fireSpot(q) {
     lay(q);
-    for (let i = 0; i < Math.round(2 * S.many); i++) stand(q, i * Math.PI + rnd(i, q.seed) * 2.4, .72, i % 2 ? 66 : 104, i % 2 ? 24 : 31, i);
     if (((q.seed || 0) | 0) % 4 === 0) lamp(q, .6);
   }
   function lamp(q, much = 1) {
@@ -238,13 +224,13 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
   function fireOn(key, x, y, z, size, how, look) {
     const s = ((key * 13) % 40) + 1;
     if (how < .5) {
-      flame(x - 20 * size, y + 16, z + 20, 104 * size, 25 * size, { seed: s, look });
-      flame(x + 22 * size, y + 14, z + 20, 84 * size, 22 * size, { seed: s + 3, look });
+      flame(x - 20 * size, y + 16, z + 20, 84 * size, 25 * size, { seed: s, look });
+      flame(x + 22 * size, y + 14, z + 20, 68 * size, 22 * size, { seed: s + 3, look });
       flame(x + 4 * size, y - 24, z + 4, 40 * size, 16 * size, { seed: s + 5, look, power: .8, fill: .3 });
       return;
     }
     /* big ones behind, so whoever burns is never hidden, and low ones at the feet */
-    for (const [dx, h, w, l] of [[0, 196, 50, 0], [-32, 134, 33, -.14], [34, 144, 34, .16]]) flame(x + dx * size, y + 22 - Math.abs(dx) * .2, z + 4, h * size, w * size, { seed: s + 7 + ((dx + 40) | 0), lean: l, look, power: 1.1 });
+    for (const [dx, h, w, l] of [[0, 150, 50, 0], [-32, 108, 35, -.14], [34, 116, 36, .16]]) flame(x + dx * size, y + 22 - Math.abs(dx) * .2, z + 4, h * size, w * size, { seed: s + 7 + ((dx + 40) | 0), lean: l, look, power: 1.1 });
     for (const [dx, h] of [[-30, 58], [0, 38], [28, 62]]) flame(x + dx * size, y - 26, z + 4, h * size, 19 * size, { seed: s + 9 + ((dx + 40) | 0), look, power: .9, fill: .3 });
     if (S.light > 0) env.light({ x, y, z: z + 60, r: 230, color: (look && look.deep) || S.deep, power: .8 * S.light });
   }
@@ -287,7 +273,11 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
       }
       tex.needsUpdate = true;
       own.fEdge.value = S.edge;
-      own.fVeins.value = S.veins;
+      own.fHigh.value = S.high;
+      own.fMany.value = S.many;
+      own.fBody.value = S.body;
+      own.fSize.value = S.wide;
+      own.fBright.value = S.bright;
       own.fDark.value = S.dark;
       own.fSpeed.value = S.speed;
     }
