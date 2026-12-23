@@ -46,8 +46,10 @@ const high = (up, look) => up <= 0 ? 0 : Math.max(1, Math.round(up * 8)) + Math.
 const lay = (x, y, look, q, scale = 1) => { const p = pal(look), l = HALF * S(look, 'size') * scale; mark && mark.strip({ x: x - l, y, len: l * 2, wide: l * 2, body: p[0], dark: p[1], ...q }); };
 
 /* ---------- the paper. Every corner is worked out here, so it can bend, curl and tear. All of it is one draw call ---------- */
-/* the print: plain paper with one red band. It is small on the screen, anything more turns to noise */
-function print() { const c = document.createElement('canvas'), W = c.width = 70, H = c.height = 116, g = c.getContext('2d'); g.fillStyle = '#f6e9c8'; g.fillRect(0, 0, W, H); g.fillStyle = '#c8322b'; g.fillRect(0, 0, W, 36);
+/* the print: the colors of Rover's vest in Animal Crossing (New Horizons), red with dark diamonds and a gold band at each end. It is small on the screen, so two big diamonds, anything more turns to noise */
+const RED = '#cc2a26', DARK = '#2b2b2a', GOLD = '#fbb834';
+function print() { const c = document.createElement('canvas'), W = c.width = 70, H = c.height = 116, g = c.getContext('2d'); const E = 15, D = (H - 2 * E) / 2; g.fillStyle = GOLD; g.fillRect(0, 0, W, H); g.fillStyle = RED; g.fillRect(0, E, W, H - 2 * E); g.fillStyle = DARK;
+  for (const y of [E, E + D]) { g.beginPath(); g.moveTo(W / 2, y); g.lineTo(W - 6, y + D / 2); g.lineTo(W / 2, y + D); g.lineTo(6, y + D / 2); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 const NX = 6, NY = 16, PER = 9, ROOM = 3200, data = new Float32Array(ROOM * PER), index = new Uint16Array(ROOM * 6), buf = new THREE.InterleavedBuffer(data, PER).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry(), idx = new THREE.BufferAttribute(index, 1).setUsage(THREE.DynamicDrawUsage);
 geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('aSpot', new THREE.InterleavedBufferAttribute(buf, 2, 3)); geo.setAttribute('aInfo', new THREE.InterleavedBufferAttribute(buf, 4, 5)); geo.setIndex(idx); geo.setDrawRange(0, 0);
@@ -57,10 +59,10 @@ const uni = { print: { value: print() }, rim: { value: 0 } }, mat = new THREE.Sh
   fragmentShader: `uniform sampler2D print; uniform float rim; varying vec2 vQ; varying vec3 vAt; flat varying vec4 vI;\n${OPEN}
 void main() { vec2 q = vQ, h = vec2(${HW}.0, ${HH}.0); float px = max(fwidth(q.x), fwidth(q.y)) + 1e-4, line = 5.0, torn = 99.0, d; vec3 c;
   vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt))), eye = normalize(cameraPosition - vAt); bool front = vI.w > 0.5 == gl_FrontFacing; if (dot(n, eye) < 0.0) n = -n;
-  if (vI.x > 2.5) { h = vec2(vI.y, vI.z); d = max(abs(q.x) - h.x, abs(q.y + q.x * 0.3) - h.y); line = 2.0; c = vI.x > 3.5 ? open(13120043.0) : open(16181704.0); }
+  if (vI.x > 2.5) { h = vec2(vI.y, vI.z); d = max(abs(q.x) - h.x, abs(q.y + q.x * 0.3) - h.y); line = 2.0; c = vI.x > 3.5 ? open(${int(RED)}.0) : open(${int(GOLD)}.0); }
   else { vec2 b = abs(q) - h + 4.0; d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 4.0; d = max(d, 8.0 - length(vec2(abs(q.x) - h.x, q.y - 22.0))); if (vI.y > 0.0) d = max(d, vI.y - length(q - vec2(0.0, -4.0)));
     if (vI.x > 0.5) { float l = q.y + 4.0 - q.x * 0.35 - (abs(fract(q.x / 13.0) - 0.5) * 13.0 - 3.2); torn = vI.x > 1.5 ? l : -l; d = max(d, -torn); }
-    c = front ? texture2D(print, q / h * 0.5 + 0.5).rgb : open(14861471.0); if (torn < 4.5) c = vec3(1.0, 0.97, 0.9); }
+    c = front ? texture2D(print, q / h * 0.5 + 0.5).rgb : open(${int(GOLD)}.0); if (torn < 4.5) c = vec3(1.0, 0.97, 0.9); }
   float a = clamp((line - d) / px + 0.5, 0.0, 1.0); if (a < 0.02) discard;
   c *= 0.62 + 0.38 * smoothstep(0.25, 0.8, dot(n, normalize(vec3(-0.35, -0.3, 0.9)))); c = mix(open(vI.x > 2.5 ? rim : vI.z), c, clamp(-d / px + 0.5, 0.0, 1.0));
   vec3 outgoingLight = c; vec4 diffuseColor = vec4(1.0);

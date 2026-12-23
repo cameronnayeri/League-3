@@ -136,6 +136,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The ticket of Roamer's E has the colors of Rover's vest: red with two dark diamonds and a gold band at each end. The torn halves and the scraps match
 - 2026-12-23: Roamer's suitcase hangs angled outward and no longer cuts into his coat. His coat has a pose made by hand for the stomp: it drapes over the raised knee, billows up as the foot lands and falls back. His feet and knees no longer come through the coat
 - 2026-12-23: Roamer has Cameron's own sounds for his attack and its hit (the mew changes pitch every time), Q wind up, Q hit, W hit, W fear, ticket waiting and running out, and chains holding
 - 2026-12-23: Clobber, Smokey, Snorkel, Goro and Ike now also stand still for a tiny moment after their abilities: 0.1 s, and 0.05 s after quick dashes and Smokey's lighter. Not after Clobber's punches (Q), Smokey pouring oil, or Ike charging his Q. Each has its own number, Stands still after, in Numbers
