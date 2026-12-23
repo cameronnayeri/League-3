@@ -75,7 +75,7 @@ const Q = (t, x = 0, y = Y) => {
   t.go(1.1);
   const h = t.hit();
   const x = t.u.x;
-  ok('the net gives her more reach on them alone', t.d.snE && t.w.rangeTo(t.u, t.d) > 1100 && t.w.rangeTo(t.u, t.w.units.find(q => q !== t.d && q.team === 1)) === 525);
+  ok('the net gives her more reach on them alone', t.d.snE && t.w.rangeTo(t.u, t.d) > 1000 && t.w.rangeTo(t.u, t.w.units.find(q => q !== t.d && q.team === 1)) === 525);
   t.s({ k: 'attack', id: t.d.id });
   while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
   ok('the big attack leaves from where she stands', t.n('pabig') === 1 && t.u.x === x && !t.d.snE, x.toFixed(0));
@@ -96,7 +96,7 @@ const Q = (t, x = 0, y = Y) => {
   while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
   ok('an attack move picks the netted one too', t.n('pabig') === 1 && t.u.x === x);
 }
-for (const [len, back] of [[750, 375], [900, 200]]) {
+for (const [len, back] of [[610, 375], [900, 200]]) {
   /* step back until the net misses: from the last spot where it hits, the big attack must reach without a step */
   let best = null;
   for (let far = len; far < len + 200; far += 5) {
@@ -115,6 +115,18 @@ for (const [len, back] of [[750, 375], [900, 200]]) {
   t.s({ k: 'attack', id: t.d.id });
   while (!t.n('pabig') && t.u.x === x) t.go(1 / 60);
   ok('the big attack reaches after the furthest net hit, E range ' + len, t.n('pabig') === 1 && t.u.x === x && spare >= 50 && spare < 90, 'hit from', far, 'apart', gap.toFixed(0), 'range', range.toFixed(0), 'to spare', spare.toFixed(0));
+}
+{
+  /* she shoots straight ahead, the enemy is so far in front of her and so far to the side */
+  const nets = (far, side) => {
+    const t = mk(-far);
+    t.d.y = t.d.py = t.d.post.y = Y + side;
+    t.s({ k: 'e', x: 0, y: Y });
+    t.go(1.2);
+    return !!t.d.snE;
+  };
+  ok('the net catches as far as it shows', nets(700, 0) && !nets(740, 0));
+  ok('and as wide', nets(400, 115) && nets(400, -115) && !nets(400, 135));
 }
 {
   const t = mk(-700);

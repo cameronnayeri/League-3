@@ -3550,7 +3550,8 @@ function draw(dt) {
         const k = s.by && s.by.def && s.by.def.kit;
         const r = s.w || (k && { star: k.qWide, orb: k.wWide, wave: k.rWide }[s.k]);
         if (r) {
-          pen.circ(s.x, s.y, r, 32);
+          if (s.flat) pen.poly([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [s.x + s.dx * r * a - s.dy * s.flat * b, s.y + s.dy * r * a + s.dx * s.flat * b]));
+          else pen.circ(s.x, s.y, r, 32);
           pen.fill(C.yel, .5);
           pen.st('#ffffff', 3);
         }

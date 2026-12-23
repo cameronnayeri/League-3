@@ -592,7 +592,9 @@
       const kit = (her && her.def && her.def.kit) || {};
       /* how far it still goes. Somebody else's shot does not say, so it is counted from where it started, 40 in front of her */
       const own = s.len != null;
-      const left = own ? s.len : kit.eLen > 0 && s.ox != null ? kit.eLen + 40 - Math.hypot(s.x - s.ox, s.y - s.oy) : Infinity;
+      /* past its range it catches nobody any more, half faded: the picture flies on for this many units and is gone */
+      const past = 140;
+      const left = own ? s.len + past : kit.eLen > 0 && s.ox != null ? kit.eLen + 40 + past - Math.hypot(s.x - s.ox, s.y - s.oy) : Infinity;
       env.netFly({ id: s, kind: look, x: s.x, y: s.y, dx, dy, from: [m.nx, m.ny, m.nz], left, v: kit.eFast, own });
       return;
     }
