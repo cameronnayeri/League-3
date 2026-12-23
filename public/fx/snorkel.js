@@ -709,7 +709,12 @@
     const look = env.netLook(S.look);
     if (look > 0) {
       m.look = look;
-      env.netFly({ id: s, kind: look, x: s.x, y: s.y, dx, dy, from: [m.nx, m.ny, m.nz] });
+      const her = env.UNITS && env.UNITS.get(s.by && typeof s.by === 'object' ? s.by.id : s.by);
+      const kit = (her && her.def && her.def.kit) || {};
+      /* how far it still goes. Somebody else's shot does not say, so it is counted from where it started, 40 in front of her */
+      const own = s.len != null;
+      const left = own ? s.len : kit.eLen > 0 && s.ox != null ? kit.eLen + 40 - Math.hypot(s.x - s.ox, s.y - s.oy) : Infinity;
+      env.netFly({ id: s, kind: look, x: s.x, y: s.y, dx, dy, from: [m.nx, m.ny, m.nz], left, v: kit.eFast, own });
       return;
     }
     netDraw(m, 0, T, items);

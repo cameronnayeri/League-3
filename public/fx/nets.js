@@ -1,6 +1,7 @@
 'use strict';
 /* Five looks for a thrown net. Snorkel's E is number 2, the lane rope, Cameron's pick. The others are kept in the effects library. Any champion can throw one.
-     netFly({ id, kind, x, y, dx, dy, from: [x, y, z], wide })   every picture while it flies. id: any key, from: where it left the hand
+     netFly({ id, kind, x, y, dx, dy, from: [x, y, z], wide, left, v, own })   every picture while it flies. id: any key, from: where it left the hand
+       left: how far it still goes, v: how fast. With those it fades over the last FADE units and is gone when it gets there, so a miss never hangs still. own: this page moves it itself, so it stops being asked for exactly where it stopped
      netLand({ kind, x, y, dx, dy, time, target })               once, when it catches somebody. It takes over the one in the air and wraps them for so long. target can be left out: then it is whoever stands there
      netsStep(dt), netsClear()                                   world.js
    Stop asking for a net that caught nobody and it drops on the street.
@@ -626,10 +627,12 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     nets.push(q);
     return q;
   }
+  /* the last stretch of a throw, in units: it fades there, still flying */
+  const FADE = 260;
   function netFly(o) {
     let q = nets.find(q => q.id === o.id && q.since < 0);
     if (!q) q = make(o);
-    Object.assign(q, { x: o.x, y: o.y, dx: o.dx, dy: o.dy, seen: true });
+    Object.assign(q, { x: o.x, y: o.y, dx: o.dx, dy: o.dy, left: o.left ?? Infinity, seen: true });
   }
   function netLand(o) {
     let q = null;
@@ -647,7 +650,7 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
         }
       }
     const scale = clamp(((t && t.r) || 58) / 58, .5, 1.8);
-    Object.assign(q, { target: t, since: 0, hold: o.time > 0 ? +o.time : 1, scale, tall: 190 * scale, open: Math.max(q.open, .75) });
+    Object.assign(q, { target: t, since: 0, end: 0, hold: o.time > 0 ? +o.time : 1, scale, tall: 190 * scale, open: Math.max(q.open, .75) });
     if (!t) Object.assign(q, { x: o.x, y: o.y });
   }
   const netsClear = () => {
@@ -677,7 +680,9 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
       if (!q.seen && q.over < 0) {
         /* no longer asked for: the news that it caught somebody may still be on its way */
         q.lost = (q.lost || 0) + dt;
-        if (q.lost > .1) {
+        /* at the end of its way, or somebody else's (theirs are taken away a moment before the picture gets there): it flies on */
+        q.glide = q.v > 0 && (!q.own || q.left < FADE);
+        if (q.lost > (q.glide ? .25 : .1)) {
           q.tall = 60;
           if (q.kind === 2) burst(q);
           else {
@@ -686,8 +691,15 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
           }
         }
       }
+      if (!q.seen && q.glide) {
+        q.x += q.dx * q.v * dt;
+        q.y += q.dy * q.v * dt;
+        q.left -= q.v * dt;
+      }
       q.seen = false;
       if (q.over >= 0) q.end = clamp((q.t - q.over) / (q.kind === 2 ? .3 : .25), 0, 1);
+      if (q.left < FADE) q.end = Math.max(q.end, clamp(1 - (q.left - 20) / (FADE - 20), 0, 1));
+      if (q.end >= 1 && q.left <= 0) return false;
     } else {
       const was = q.since;
       q.since += dt;
