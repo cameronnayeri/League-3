@@ -3,6 +3,7 @@
   blender -b --factory-startup --python people/Clug/tarot/fix.py -- <base_basic_shaded.glb> <folder to save in>
 
 - Skirt: clean white, gold hem and purple lining, built new below the hips: a straight slit, an even hem above the anklets, round at the back. All its sizes are in one place. The hip under the belt no longer sticks out.
+- Chest: a little flatter. The vest is purple.
 - Legs: one skin color, they were black where the skirt covered them.
 - Hands: the bump at the end of one finger is gone, and every finger has a dark nail.
 - Skin: warm brown as in the drawing, it had turned gray.
@@ -61,6 +62,11 @@ TOP, HEM, GOLDEN = .885, .31, .07  # where the new cloth starts, where it ends, 
 SLIT = ((.0935, .020), (.0945, .215))  # its left and right edge: x at the top and at the hem, straight in between
 WIDE, FRONT, BACK, MID = .338, .255, .215, -.03  # half its width at the hem, how far it reaches to the front and back, its middle
 ROWS, COLS = 6, 26
+
+CHEST = .78  # how much of Rodin's bust is left, 1 is all of it
+for v in me.vertices:
+    c = v.co; y0 = np.interp(c.z, (1.31, 1.42), (-.21, -.175))
+    if abs(c.x) < .115 and 1.33 < c.z < 1.415 and c.y < y0: c.y = y0 + (c.y - y0) * CHEST
 
 # the hip under the high end of the belt stuck out: as wide as the other one now, the belt and its coins come along
 def width(z, s):
@@ -271,6 +277,11 @@ skin = has * ramp((r - b) / m, .10, .2) * (g >= b * .97) * (r > g) * (1 - gold) 
 skin *= np.where(fz > 1.5, ramp(hi, .26, .36) * (fz < 1.775), 1)  # brown hair is not skin
 skin *= np.where((fz > 1.653) & (fz < 1.68) & (np.abs(fx) > .02), ramp((r - b) / m, .2, .3), 1)  # nor is the white of the eyes
 px[..., :3] *= 1 - skin[..., None] * (1 - np.array([.88, .69, .55], np.float32))
+
+# the vest is purple, darker than the sash. Its light and shadow stay
+torso = max(set(isle), key=lambda k: ((isle == k) & (cen[:, 2] > 1.1) & (cen[:, 2] < 1.5) & (np.abs(cen[:, 0]) < .2)).sum())
+vest = has * (isle[f] == torso) * (fz > 1.13) * (fz < 1.56) * (np.abs(fx) < .3) * ramp(hi, .56, .44) * (1 - ramp((R - B) / np.maximum(R, .02), .05, .16))
+px[..., :3] = px[..., :3] * (1 - vest[..., None]) + np.clip(rgb(76, 48, 94) * (.45 + .55 * hi / .30)[..., None], 0, 1) * vest[..., None]
 
 def draw(d, col, soft=.0014, much=1.):  # d: how far outside the shape
     k = (np.clip(.5 - d / soft, 0, 1) * face * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
