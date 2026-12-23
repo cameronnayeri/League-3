@@ -219,6 +219,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Ignite and Teleport in style 2 are drawn one drawing at a time: a fire burst round the target, and a beam straight up that lasts as long as the channel. How they are set is in `people/Cameron/drawn/spells.js`. New in `drawn()`: `stays`, a question that keeps the middle going until it says no. Cleanse as a water splash was tried and dropped, it looked like a flower
 - 2026-12-23: The sand spray on the style test page has its own drawings for down and both downward diagonals: the blades come toward the camera instead of standing up. The other directions did not change
 - 2026-12-23: The note about the drawn tests no longer lists them, so it stops coming back in ten copies
 - 2026-12-23: The code that draws fire into smoke is twice as quick, same pictures, and the note about the drawn tests is one paragraph again
