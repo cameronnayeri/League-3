@@ -3,7 +3,13 @@ Fixes and hand made moves for one character, read from tools/blender/tune/<name>
 
 shape   legs, boots, head, hands: 1 is unchanged. toes: degrees to turn the feet inward.
 fix     for recorded clips: degrees to turn a bone in every frame. [lean forward, tip to his left, turn to his left]
+trim    for recorded clips: [from, to] in seconds, the part that is kept. events count from the new start
+stay    for recorded clips: how far the hips may travel from where the model stands, so he does not walk off his spot.
+        "line" takes away only the steady travel, for a run that goes round
+face    for recorded clips: degrees to turn the whole of him to his left, legs too, when a move points the wrong way. Done last, after plant
+speed   how fast the run was recorded, in game units a second
 scarf   cloth strips on his back. They only hang here, gfx.js makes them swing while playing
+coat    gives the skirt of a coat bones of its own, so the legs push it instead of poking through. See coat() below, tails.js makes it swing
 bow     a bow of light in the left hand. Hidden unless a move shows it
 moves   hand made clips, as key poses. Between two keys every value slides over, using the later key's "ease"
 
@@ -33,6 +39,48 @@ def curves(act):
     for s in l.strips:
       for b in s.channelbags:
         for c in b.fcurves: yield c
+
+# ---------- a recorded clip that only moves the top half: hips and legs stay as the model stands in another clip ----------
+def plant(act, still):
+  low = lambda c: any(f'"{b}' in c.data_path for b in ('hips', 'leg', 'shin', 'foot', 'toe'))
+  pose = {(c.data_path, c.array_index): c.evaluate(still.frame_range[0]) for c in curves(still) if low(c)}
+  for c in curves(act):
+    v = pose.get((c.data_path, c.array_index))
+    if v is None: continue
+    for k in c.keyframe_points: k.co.y = k.handle_left.y = k.handle_right.y = v
+    c.update()
+
+# ---------- a recorded clip that points the wrong way: turns all of him to his left, round the upright line through his hips ----------
+def face(rig, act, deg):
+  B = rig.data.bones['hips'].matrix_local.to_3x3().normalized(); up = B.transposed() @ rig.matrix_world.to_3x3().normalized().transposed() @ Vector((0, 0, 1)); T = Quaternion(up, math.radians(deg))
+  cs = sorted((c for c in curves(act) if c.data_path == 'pose.bones["hips"].rotation_quaternion'), key=lambda c: c.array_index)
+  keys = [T @ Quaternion([c.keyframe_points[i].co.y for c in cs]) for i in range(len(cs[0].keyframe_points))]
+  for c in cs:
+    for k, q in zip(c.keyframe_points, keys): k.co.y = k.handle_left.y = k.handle_right.y = q[c.array_index]
+    c.update()
+
+# ---------- a recorded clip: cut to the part that is wanted, and kept on its spot ----------
+def cut(rig, act, fps, trim=None, stay=None):
+  s, e = [round(x) for x in act.frame_range]
+  a, b = (s + round(trim[0] * fps), min(e, s + round(trim[1] * fps))) if trim else (s, e)
+  vals = {c: [c.evaluate(f) for f in range(a, b + 1)] for c in curves(act)}
+  if stay is not None:
+    hips = [c for c in vals if c.data_path == 'pose.bones["hips"].location']
+    M = rig.matrix_world @ rig.data.bones['hips'].matrix_local; R = M.to_3x3(); Ri = R.inverted()
+    at = [Vector((0, 0, 0)) for _ in range(b - a + 1)]
+    for c in hips:
+      for i, v in enumerate(vals[c]): at[i][c.array_index] = v
+    home = M.translation; w = [home + R @ v for v in at]; n = max(1, len(w) - 1); keep = []
+    for i, p in enumerate(w):
+      d = p - home; flat = Vector((d.x, d.y, 0))
+      gone = (w[-1] - w[0]) * (i / n) if stay == 'line' else flat - flat.normalized() * min(flat.length, stay)
+      keep.append(Ri @ (p - home - Vector((gone.x, gone.y, 0))))
+    for c in hips: vals[c] = [v[c.array_index] for v in keep]
+  for c, v in vals.items():
+    c.keyframe_points.clear()
+    c.keyframe_points.add(len(v))
+    for i, k in enumerate(c.keyframe_points): k.co = (1 + i, v[i]); k.interpolation = 'LINEAR'
+    c.update()
 
 # ---------- shape: moves the points and the joints together ----------
 def shape(rig, body, t):
@@ -72,6 +120,106 @@ def add_bones(rig, list_):                           # (name, parent, place in t
   for n, p, at in list_:
     b = rig.data.edit_bones.new(n); b.head = Wi @ at; b.tail = b.head + up; b.parent = rig.data.edit_bones[p] if p else None; b.use_deform = True
   bpy.ops.object.mode_set(mode='OBJECT')
+def side(rig, body, wide, low, high):
+  """gives what arms, shoulders and legs hold of the sides of a coat to the back, by height"""
+  M = body.matrix_world; g = body.vertex_groups; arm = {g[n].index for n in ('shoulderL', 'armL', 'foreL', 'shoulderR', 'armR', 'foreR', 'legL', 'legR') if n in g}
+  back = [(n, (rig.matrix_world @ rig.data.bones[n].head_local).z) for n in ('hips', 'spine', 'spine1', 'chest')]
+  for v in body.data.vertices:
+    p = M @ v.co
+    if abs(p.x) > wide or not back[0][1] + 6 < p.z < high: continue
+    k = max(0, min(1, (p.z - low) / (high - low))); moved = 0
+    for x in v.groups:
+      if x.group in arm: moved += x.weight * (1 - k); x.weight *= k
+    if moved < .001: continue
+    i = max([q for q in range(4) if back[q][1] <= p.z]); j = min(3, i + 1); t = 0 if i == j else (p.z - back[i][1]) / (back[j][1] - back[i][1])
+    for n, w in ((back[i][0], 1 - t), (back[j][0], t)):
+      if w > 0: g[n].add([v.index], moved * w, 'ADD')
+def clean(body, c):
+  M = body.matrix_world; me = body.data; uv = me.uv_layers.active.data; x0, x1, z0, z1 = c['box']
+  img = next(n.image for m in me.materials if m and m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image); w, h = img.size; px = img.pixels[:]
+  def at(f): return sum((M @ me.vertices[i].co for i in f.vertices), Vector()) / len(f.vertices)
+  def mid(f): return sum((uv[l].uv for l in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
+  def color(f): u = mid(f); i = (min(h - 1, int(u.y % 1 * h)) * w + min(w - 1, int(u.x % 1 * w))) * 4; return [v * 255 for v in px[i:i + 3]]
+  spot = mid(min(me.polygons, key=lambda f: (at(f) - Vector(c['like'])).length)); n = 0
+  for f in me.polygons:
+    p, k = at(f), color(f)
+    if x0 <= abs(p.x) <= x1 and z0 <= p.z <= z1 and k[0] < c['dark'] and k[0] > k[2] * 2.2 and k[1] > k[0] * .6:   # dark yellow, not skin or trousers
+      for l in f.loop_indices: uv[l].uv = spot
+      n += 1
+  print('clean:', n, 'faces')
+def coat(rig, body, c):
+  """The skirt of a coat gets bones of its own, tail0_0 to tail8_2, hanging from the hips in order round the body. public/tails.js swings them and the legs
+  push them. For a coat that is part of the model but loose from the legs below top. In the tune file:
+    "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 3, "slit": [-30, 210], "mid": 3, "folds": 1, "side": [30, 112, 124] }
+  top: how high the strips start, loose: below this height the coat and the legs are separate pieces, slit: degrees round the body where the two front edges
+  are (0 his left, 90 his back), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend,
+  side: [how far from the middle, from, to]: the sides of the coat below the armpit follow the back up to the height from, and the arm again above to.
+  Otherwise a raised arm pulls the coat off its own lining,
+  clean: { dark, box, like }: a shadow painted into the picture under the arms. Faces of the coat in the box (how far out from, to, height from, to) that are darker
+  than dark (0 to 255) take the color of the face nearest to like,
+  lining: [far below, far above, from, to]: how far, below the height from and above the height to, the inside layer of the coat moves in, away from the outside one. The two bend a little differently, and where they touch the dark inside
+  shows through as small nicks"""
+  import bmesh
+  from mathutils.bvhtree import BVHTree
+  M = body.matrix_world.copy(); me = body.data; n, m = c['chains'], c['pieces']; a0, a1 = c['slit']; top, loose = c['top'], c['loose']
+  bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); at = lambda v: M @ v.co
+  # the pieces under loose, joined where they touch (the picture's seams split them). The coat is the one that stays highest from the ground, next to the legs
+  spot = lambda v: tuple(round(x, 2) for x in at(v)); up = {}
+  def find(k):
+    while up.setdefault(k, k) != k: k = up[k]
+    return k
+  low = [f for f in bm.faces if (M @ f.calc_center_median()).z < loose]
+  for f in low:
+    ks = [spot(v) for v in f.verts]
+    for k in ks[1:]: up[find(k)] = find(ks[0])
+  groups = {}
+  for f in low: groups.setdefault(find(spot(f.verts[0])), []).append(f)
+  skirt = max((g for g in groups.values() if len(g) > 10), key=lambda g: min(at(v).z for f in g for v in f.verts))
+  for _ in range(c.get('folds', 0)):
+    out = bmesh.ops.subdivide_edges(bm, edges=list({e for f in skirt for e in f.edges}), cuts=1, use_grid_fill=True)
+    skirt = list({f for f in skirt if f.is_valid} | {f for f in out['geom'] if isinstance(f, bmesh.types.BMFace) and (M @ f.calc_center_median()).z < loose})
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    seen, skirt = {spot(v) for f in skirt if f.is_valid for v in f.verts}, []
+    skirt = [f for f in bm.faces if (M @ f.calc_center_median()).z < loose and all(spot(v) in seen for v in f.verts)]
+  verts = {v for f in skirt for v in f.verts}; tree = BVHTree.FromPolygons([at(v) for v in bm.verts], [[v.index for v in f.verts] for f in skirt]) if not bm.verts.index_update() else None
+  mid = Vector((0, c['mid'], 0))
+  def on(a, z):                                      # where the skirt is at this angle and height. The front edges lean, so look a little further back if there is nothing
+    for k in range(20):
+      r = math.radians(a + (k * 1.5 if a < 90 else -k * 1.5)); hit = tree.ray_cast(mid + Vector((0, 0, z)), Vector((math.cos(r), math.sin(r), 0)))[0]
+      if hit: return hit
+  chains = []
+  for i in range(n):
+    a = a0 + (a1 - a0) * i / (n - 1); z = min(at(v).z for v in verts)
+    while not on(a, z): z += .5
+    chains.append((a, z, [on(a, top + (z - top) * j / m) for j in range(m)]))
+  if c.get('lining'):
+    into, edge = {}, set(); turn = M.to_3x3().inverted().transposed(); bm.normal_update()
+    for f in skirt:
+      o = M @ f.calc_center_median() - mid; o.z = 0; w = (turn @ f.normal).normalized()
+      for v in f.verts:
+        if w.dot(o) < 0: into[spot(v)] = into.get(spot(v), Vector()) + w
+        else: edge.add(spot(v))                      # the hem and the front edges, where the layers meet, stay
+    low, high, z0, z1 = c['lining']; far = lambda z: low + (high - low) * max(0, min(1, (z - z0) / (z1 - z0)))
+    ways = {k: Vector((w.x, w.y, 0)).normalized() * far(k[2]) for k, w in into.items() if k not in edge}; back = M.inverted(); bm.verts.ensure_lookup_table()
+    for v, k in [(v, spot(v)) for v in bm.verts]:
+      if k in ways: v.co = back @ (at(v) + ways[k])
+    print('clean: lining', len(ways), 'of', len(into), 'corners moved in')
+  bm.to_mesh(me); picked = {v.index for v in verts}; bm.free(); me.update()
+  add_bones(rig, [(f'tail{i}_{j}', f'tail{i}_{j - 1}' if j else 'hips', p) for i, (a, z, ps) in enumerate(chains) for j, p in enumerate(ps)])
+  if c.get('side'): side(rig, body, *c['side'])
+  if c.get('clean'): clean(body, c['clean'])
+  g = body.vertex_groups; tails = [[g.new(name=f'tail{i}_{j}') for j in range(m)] for i in range(n)]; soft = lambda k: (lambda k: k * k * (3 - 2 * k))(max(0, min(1, k)))
+  for i in picked:
+    v = me.vertices[i]; p = M @ v.co; k = soft((top + 4 - p.z) / 10)   # the top stays with the body and goes over to the strips
+    if k <= 0: continue
+    a = math.degrees(math.atan2(p.y - mid.y, p.x)); a = a + 360 if a < -90 else a
+    u = max(0, min(n - 1.0001, (a - a0) / (a1 - a0) * (n - 1))); q = int(u); u -= q
+    for x in list(v.groups): g[x.group].add([i], x.weight * (1 - k), 'REPLACE')
+    for d, w in ((q, 1 - u), (q + 1, u)):
+      s = max(0, min(m - 1, (top - p.z) / (top - chains[d][1]) * m - .5)); j = min(m - 2, int(s)); s -= j
+      for t, y in ((j, 1 - s), (j + 1, s)):
+        if w * y * k > .001: tails[d][t].add([i], w * y * k, 'ADD')
+  print('coat:', len(skirt), 'faces,', len(picked), 'corners, hem', [round(z) for a, z, ps in chains])
 def paint(name, col):
   m = bpy.data.materials.new(name); m.use_nodes = True; h = col.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
   m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = [*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1]; return m

@@ -42,6 +42,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | --- | --- |
 | `public/engine.js` | Every rule: champions, minions, towers, gold, camps, bots, practice tools. No drawing and no sound |
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
+| `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
 | `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -139,6 +140,16 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` (`people/Cameron/smokey/sfx.py`) keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
+## Boulder's kit
+
+- Q throws a boulder that bounces off walls. Q again bounces the ones inside the circle around him to the cursor, also on cooldown. W is a curved wall (zone `bouldercurve`, shape in `Boulder.wallAt` and `Boulder.curveLine`) that explodes after three bounces. E is a dash and a full circle swing that turns a boulder red, so it explodes at the first enemy for the damage of Q plus a bonus, and hitting a champion makes E ready 2 s sooner. R is a giant rock with two circles (zone `giantrock`).
+- A shot with `sure` runs on its owner's page too and stays until the server says it is over. The server sends it to the owner in full (`ROCK` in `net.js`) and `online.js` puts the page's one right when they differ.
+- For any champion, in `champs.js`: `rings(u, mine)` draws circles on the street, `tuneCd: true` makes cooldown sliders, and `{ kit: 'q' }` in `dmg` takes the damage from sliders. The orange marker for an aimed swing in `draw()` in `game.js` is only for Clobber and Boulder.
+- He is a fighter who deals his damage with abilities: fighter health and armor, basic attack reach 100. All his numbers are at the end of `public/boulder.js`.
+- His sounds are in `public/assets/boulder.sfx`, made with the tools in `people/Clug/sound`. `BOULD` in `game.js` says which event plays which. A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
+- His coat swings with `public/tails.js`. Settings for one model go in `OWN` there. The tune files in `tools/blender/tune/` can also have `coat`, `plant` and `face`, explained at the top of `tools/blender/moves.py`.
+- A long zone can have `spots`: the other team sees it when any of them is in sight.
+
 ## Summoner spells
 
 - D and F hold summoner spells: Blink, Rush, Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport (`SPELL` and `SPELLS` in `engine.js`, `summon()` runs them). Each champion has `u.spells = { d, f }`, Blink and Rush to start. Their numbers are sliders under Summoner spells in Numbers (Blink and Rush moved there from All champions).
@@ -205,7 +216,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Eight champions: Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Nine champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only, and no menu picture yet. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

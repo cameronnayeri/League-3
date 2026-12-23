@@ -21,6 +21,7 @@
                        A dash calls it when it stops, not when it starts. No pause on what is used on the move or powers up the next attack
              own       letters of the abilities that start their own cooldown with A.cd(u, 'q')
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
+             rings(u, mine) circles to draw on the street around a champion, mine: it is your own
              wait(u, k, t)   for bots: true means do not press this key at t yet. A second press then comes as soon as it is false
              charged(u, k, t) for bots: null is no charge, false holds it, true lets go at t
              stretch(u, t) more attack range against t only | far(u) the one that is for, so an attack move can pick them
@@ -28,6 +29,8 @@
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
+   tuneCd  true gives sliders for the cooldowns too
+   dmg     with { kit: 'q' } reads its numbers from the sliders qDmg, qUp and qAd. See hurts() in boulder.js
    quiet   numbers that have a slider but are not on the ability card
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            fx: basic attacks and hits use the sparks and ribbons from juice.js
@@ -902,10 +905,16 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
   snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
+/* ---------- 9. Boulder. Clug's, in a file of his own ---------- */
+(root.Boulder || require('./boulder.js')).add(add);
+
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, snd, plan, dmg, look, quiet, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit, range]] of Object.entries(kit)) { if (range) { sliders.push({ key, k, name, min: range[0], max: range[1], step: range[2], unit }); continue; } const of = /^ of (\d+)$/.exec(unit); /* ' of 3': pick one of three */ sliders.push(of ? { key, k, name, min: 1, max: +of[1], step: 1, unit } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); } }
+
+/* tuneCd: a slider for the cooldown at every rank */
+for (const [key, o] of Object.entries(LIST)) if (o.tuneCd) for (const k of 'qwer') o.cd[k].forEach((v, i) => sliders.push({ key, path: `cd.${k}.${i}`, name: `${k.toUpperCase()} cooldown at rank ${i + 1}`, min: .5, max: round(v * 3), step: .5, unit: ' s' }));
 
 /* how far through his swing Servo's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
 const swing = p => { p = Math.min(1, Math.max(0, p)); return .35 * p + .65 * p * p; };

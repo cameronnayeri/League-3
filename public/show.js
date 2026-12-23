@@ -144,6 +144,8 @@ window.Show = c => {
         [1.5, () => press('q')]
       ];
     } // oil, then lit
+    // catches his boulder and smashes it on
+    if (key === 'boulder' && now === 'e') return [[.3, () => press('q')], [.75, () => press('e')]];
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
