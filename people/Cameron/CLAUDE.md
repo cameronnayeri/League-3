@@ -168,7 +168,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
-- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. The leading shapes are drawn point by point in `IkeShapes` at the top of `ike-cel.js`, `IkeMoves` moves them and `IkeDraw` draws them, for both styles. They share their colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
+- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. The leading shapes are drawn point by point in `IkeShapes` at the top of `ike-cel.js`, `IkeMoves` moves them and `IkeDraw` draws them, for both styles. `IkeBlood` there is the blood picked in the testing tools (`style.blood`). They share their colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
 - Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
 - His kit is the `ike` block in `public/champs.js`. Network fields: `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikW` (his backstab marker on a champion: 0 none, under 1 building up, 1 ready; `t.ikW` on the server). `chm` (charmed) stays for the engine's charm tool, which nobody uses now. His R execute line on enemy health bars comes from `exec(u)` in his kit, drawn in `bars()` in game.js; the backstab marker is a stand in drawn in `feet()` in game.js. The bike shape in `SHAPES` and the `ikebike` shot in world.js are left from his old R, unused. Effects are in `public/fx/ike.js`. Pictures are `ike.*` in make.py.
 
@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Goro's bite in style 2: the blood has torn tips, no round drops
+- 2026-12-23: Ike's blood in styles 2 and 5 has three options in the testing tools, under Practice: as drawn, splatter and liquid strings
 - 2026-12-23: Goro's effects in styles 2 and 5 have a shape of their own now, none of them is a crescent or a spike any more: broken bolts for claws, his mane blown back for Q, a jaw with fangs for the bite, a shaking voice for W, a scorpion's tail for E, a tree and a crown of lightning for R
 - 2026-12-23: Every ability of Ike has a leading shape of its own in styles 2 and 5: a knife, coat tails, a fan, a wave, a cut in two, a reaching hand, blood that shoots up and more
 - 2026-12-23: Styles 2 and 5: every ability needs its own shape now. The guide (`people/Cameron/PARTICLES.md`) says so first, `shape()`, `morph()` and `fill()` in `paints.js` draw any shape point by point, and `node tools/look.js clobber shapes` makes a sheet of black silhouettes to find two that look alike
