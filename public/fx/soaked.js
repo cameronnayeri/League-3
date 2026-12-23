@@ -38,6 +38,7 @@
     ['sm.thick', 'Thickness of the streams', 15, 2, 30, .5, ' units'],
     ['sm.spin', 'How fast they race', 3, 0, 20, .5, ''],
     ['sm.wave', 'How far they go up and down', 8, 0, 60, 1, ' units'],
+    ['sm.tail', 'White toward the tail', 1, 0, 1.5, .05, ' x'],
     ['sm.glow', 'Glow behind them', .7, 0, 2, .05, ' x'],
     ['sm.pop', 'Size of the burst', 1, 0, 2.5, .05, ' x']
   ]);
@@ -131,8 +132,8 @@
         P.push([x + Math.cos(a) * r, y + Math.sin(a) * r, Math.max(4, up + (88 + lean - f * 14) * scale)]);
       }
       const T = M.thick * scale;
-      // blunt in front, long and thin behind
-      W.rope(P, f => T * Math.min(1, .35 + f * 7) * (1 - f) ** .75 + .3, { hot: f => clamp(hot + .75 * (1 - f * 4), 0, 1), gone, wind: .016 });
+      // blunt in front, long and thin behind. Blue at the head and white toward the tail, like the stream of her Q (watershots.js)
+      W.rope(P, f => T * Math.min(1, .35 + f * 7) * (1 - f) ** .75 + .3, { hot: f => clamp(Math.max(hot, M.tail * f * 1.25), 0, 1), gone, wind: .012 });
     }
   }
 
@@ -145,7 +146,7 @@
     /* it closes in from outside when it comes */
     const t = s.snDrop.t;
     const wide = 1 + 1.1 * Math.max(0, 1 - t / .2) ** 2 + (1 - Math.min(1, k)) * .7 + (u.snE ? .3 : 0); // further out while a net is round them
-    belt(x, y, up, scale, wide, .5 * last + .8 * Math.max(0, 1 - t / .25), clamp(1 - k, 0, 1));
+    belt(x, y, up, scale, wide, .9 * last + .8 * Math.max(0, 1 - t / .25), clamp(1 - k, 0, 1));
     W.glow([x, y - 10, up + 85 * scale], 150 * scale, M.glow * Math.min(1, k), 0, 1);
     if (dt > 0 && Math.random() < dt * 11) {
       const a = turn + Math.floor(rand(0, 3)) * TAU / 3;
