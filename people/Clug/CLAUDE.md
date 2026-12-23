@@ -5,6 +5,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 ## How Clug works
 
 - Claude pushes only to the `Clug` branch, never to `main` or to anyone else's.
+- Claude may merge `Clug` into `main` when Clug asks for it in the chat. Always through a pull request, never a direct push. Steps: push `Clug`, bring in `origin/main` and ask Clug about any conflict, run `npm test`, open the pull request (or use the one that is open) with `gh pr create`, merge it with `gh pr merge --merge` and keep the branch, then give the link.
 - Add how you like to work here, and Claude will follow it.
 - Sounds: one at a time, walked through step by step, with at least 5 new options for each. Abilities get 4 or 5 layers per option. So far Clug picks soft, deep sounds and turns sharp ones off.
 
@@ -20,6 +21,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Claude can merge Clug into main through a pull request when Clug asks, like Cameron's and Omie's do. Pull request 12 is closed and a new one takes its place
 - 2026-12-23: The shared CLAUDE.md is up to date about Boulder, ready for a pull request into main
 - 2026-12-23: Boulder's Q is finished in sound: rolling over somebody, bouncing off a wall and Q again. New event rockhit when his boulder rolls over an enemy, quieter on minions
 - 2026-12-23: The block under Boulder's E dash is 20 high (was 42) and tilts 20 degrees (was 16), picked by Clug
