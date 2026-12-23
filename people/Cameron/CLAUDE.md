@@ -226,6 +226,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: The sand spray on the style test page has its own drawings for down and both downward diagonals: the blades come toward the camera instead of standing up. The other directions did not change
 - 2026-12-23: Style test page: a new drawn effect, the fire burst, small and big. One solid claw shape that is torn open, its tips stay hanging and the foot burns longest. The big one leaves dark smoke
 - 2026-12-23: Style test page: the lightning strike, small and big, in style 1. A bolt from the sky, gone, back on a new path, gone again
 - 2026-12-23: Style test page: fire into smoke, small and big, as style 1. Smoke opens inside the fire and leaves it in the cracks, then air empties the smoke from below
