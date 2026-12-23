@@ -1,14 +1,12 @@
 'use strict';
 /* Turns a glowing shader into flat colors, for style 2. The effect itself stays the same: same shape, same way of moving. Only its last line changes, so what
    was a soft run from dark to white becomes four flat tones with crisp edges, and what frayed away is eaten by round holes, some big, some small.
-     Flat.on       a uniform: 1 while style 2 is on and Roamer has his old look in it, version 1 or 3 (the buttons in the testing tools), else 0. In 3 some of it is drawn anew
-     Flat.drawn    1 in version 3: roamer-cel.js draws some of his effects one drawing at a time
+     Flat.on       a uniform: 1 while style 2 is on, else 0. The fire of his E and all of his basic attack and W are drawn anew by roamer-cel.js then
      Flat.GLSL     poster(c, dark, body, glow, bright)   c: what the shader was going to draw, premultiplied. The four tones in the same color space
                    eaten(p, gone, seed)                  1 where something is still there, 0 inside a hole. p: a spot, 1 is about one big hole apart. gone: 0 whole to 1 nothing left
    Used by hex.js, cats.js, quake.js, ticket.js and chains.js. Off, it costs one comparison a pixel */
 window.Flat = {
-  on: { get value() { const g = window.FX && window.FX.get; return g && g('style.look') === 1 && g('style.roamer') !== 1 ? 1 : 0; } },
-  get drawn() { const g = window.FX.get; return g('style.look') === 1 && g('style.roamer') === 2 ? 1 : 0; },
+  on: { get value() { const g = window.FX && window.FX.get; return g && g('style.look') === 1 ? 1 : 0; } },
   GLSL: `uniform float uFlat;
 float bandAt(float v, float edge, float soft) { return smoothstep(edge - soft, edge + soft, v); }
 vec4 poster(vec4 c, vec3 dark, vec3 body, vec3 glow, vec3 bright) {

@@ -289,16 +289,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           FX.set('style.blood', +v);
         }
       ),
-      el('p', 'mut', 'Shows in style 2 and style 5.'),
-      head('Roamer in style 2'),
-      seg(
-        FX.list.find(q => q.id === 'style.roamer').unit.map((n, i) => [i, n]),
-        () => FX.get('style.roamer'),
-        v => {
-          FX.set('style.roamer', +v);
-        }
-      ),
-      el('p', 'mut', 'Three versions of his abilities. The third has the new drawn effects on his basic attack, W and E, the rest is like the first.')
+      el('p', 'mut', 'Shows in style 2 and style 5.')
     ];
   }
 
