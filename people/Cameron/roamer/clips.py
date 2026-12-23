@@ -1,8 +1,9 @@
 """Clips from files of their own (Mixamo, without a body) for build.py: load(rig, T) puts each clip that has a `file` in tune.json on Roamer's rig.
 Mixamo stands with the arms out and Roamer with the arms down, and the bones are rolled differently, so every turn is measured in the world and carried over.
 In tune.json: file (in art/roamer/), flip: 1 swaps left and right, for a clip that holds the case in the other hand. case: numbers of case.py for this clip only.
+out: degrees the right upper arm and forearm are turned away from his coat. The left arm carries the case, so case.py does the same there (out, under case).
 Each frame of the file becomes one frame here, and `speed` makes up for a file with another frame rate, so speed 1 is the pace of the file."""
-import bpy, os
+import bpy, math, os
 from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', 'art', 'roamer'); FLIP = Matrix.Diagonal((-1, 1, 1))
 def other(n): return 'Right' + n[4:] if n.startswith('Left') else 'Left' + n[5:] if n.startswith('Right') else n[:-1] + {'L': 'R', 'R': 'L'}[n[-1]] if n[-1] in 'LR' else n
@@ -28,6 +29,9 @@ def load(rig, T, ours):
     s, e = [round(x) for x in raw.frame_range]; poses = []
     for f in range(s, e + 1):
       sc.frame_set(f); D = {n: flip @ (S3 @ P[pick(n)].matrix.to_3x3().normalized()) @ (S3 @ B[pick(n)].matrix_local.to_3x3().normalized()).transposed() @ flip @ fit[n] for n in names if pick(n) in P}
+      for n, a in zip(('armR', 'foreR', 'handR'), (lambda o: (o[0], o[1], o[1]))(c.get('out', [0, 0]))): D[n] = Matrix.Rotation(math.radians(a), 3, 'Y') @ D[n]
+      for b in rig.data.bones['handR'].children_recursive:
+        if b.name in D: D[b.name] = Matrix.Rotation(math.radians(c.get('out', [0, 0])[1]), 3, 'Y') @ D[b.name]
       poses.append((D, flip @ (S @ P['hips'].head - h['hips']) * k))
     act = bpy.data.actions.new(f'|{name} from file|'); ad = rig.animation_data_create(); ad.action = act; last = {}
     for f, (D, at) in enumerate(poses):
@@ -42,4 +46,5 @@ def load(rig, T, ours):
     for b in rig.pose.bones: b.matrix_basis = Matrix.Identity(4)
     for o in new: bpy.data.objects.remove(o, do_unlink=True)
     bpy.data.actions.remove(raw); c['from'] = f'{name} from file'; c['speed'] = c.get('speed', 1) * rate / fps
+    if 'cut' in c: c['cut'] = [x * rate / fps for x in c['cut']]   # written in seconds of the file
     step = poses[-1][1] - poses[0][1]; print('CLIP', name, len(poses), 'frames, travels', round(Vector((step.x, step.y)).length), 'units in', round((len(poses) - 1) / rate, 2), 's')

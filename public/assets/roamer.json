@@ -14,7 +14,7 @@
  ],
  "events": {
   "attack": 0.6,
-  "stomp": 0.65
+  "stomp": 0.4
  },
  "speed": 330,
  "note": "Roamer, the traveller with the briefcase. Made by people/Cameron/roamer/build.py"
