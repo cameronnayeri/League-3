@@ -279,7 +279,7 @@ const dmg = {
   r2: ['Outer circle', [150, 235, 320], { ad: .6, kit: 'rO' }] };
 put('boulder', {
   name: 'Boulder', role: 'Fighter. Keeps boulders bouncing, and drops a giant rock',
-  hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, as: .62, asG: 2.2, ms: 335, range: 150, body: 58, regen: 5, wind: .2,
+  hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, as: .62, asG: 2.2, ms: 335, range: 100, body: 58, regen: 5, wind: .2,
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
