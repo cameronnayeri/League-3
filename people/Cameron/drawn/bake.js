@@ -12,7 +12,7 @@ const FX = {
   dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] },
   dash: { small: 9, big: 12, far: 0, in: 'dust' },
   shot: { small: 9, big: 25, far: 500 },
-  lightning: { small: 9, big: 18, far: 420 },
+  lightning: { small: 9, big: 18, far: 420 }, smoke: { small: 17, big: 30, far: 420 },
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
