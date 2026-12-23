@@ -3,7 +3,7 @@
   blender -b --factory-startup --python people/Clug/tarot/idle.py -- <tarot_rigged.fbx> <Hanging Idle.fbx> <Idle2.fbx> <file.blend to save> [only these, with + between]
 
 Makes one clip for each line in ARMS and stands them next to each other. An arm can also come from a recorded clip:
-'idle' is the one in tarot_rigged.fbx, 'idle2' is a ready stance.
+'idle' is the one in tarot_rigged.fbx, 'idle2' is a ready stance. 'mirror' in front gives her left arm what the right one does there.
 Directions are [to her left, back, up]. up: shoulder to elbow, fore: elbow to wrist, hand: where the fingers point, palm: where the palm looks.
 """
 import bpy, math, os, sys
@@ -23,6 +23,8 @@ ARMS = {
         'Left': dict(up=(.62, -.06, -.78), fore=(.72, -.52, .40), hand=(.80, -.58, .10), palm=(-.1, -.1, 1))},
 }
 ARMS['ready'] = {'Left': 'idle2', 'Right': 'idle2'}
+ARMS['low arms'] = {'Left': 'mirror idle2', 'Right': 'idle2'}   # Clug's pick: both arms low and out to the sides
+LATE = 2                            # how many keys a mirrored arm runs behind the other one
 ARMS['one card, ready'] = {'Right': ARMS['one card']['Right'], 'Left': 'idle2'}
 if len(args) > 4: ARMS = {n: ARMS[n] for n in args[4].split('+')}
 TWIST = .65                         # how much of the hand's turn the forearm and its sleeve take over, so the wrist is not wrung out
@@ -60,6 +62,13 @@ for name, arms in ARMS.items():
             b.rotation_mode = 'QUATERNION'; b.matrix_basis = low[i][b.name] if legs or n.startswith('Spine') else Matrix()
         bpy.context.view_layer.update(); hips = B('Hips'); m = hips.matrix.copy(); m.translation += rig.matrix_world.to_3x3().inverted() @ V((0, 0, BOB * math.sin(t))); hips.matrix = m; bpy.context.view_layer.update()
         for side, a in arms.items():
+            if isinstance(a, str) and a.startswith('mirror'):
+                j = (i - LATE) % (len(keys) - 1); now = lambda n: W @ B(n).matrix.to_quaternion() @ rest['mixamorig:' + n].inverted()
+                parts_ = [b.name.split(':')[-1][5:] for b in rig.pose.bones if 'Right' in b.name and any(x in b.name for x in ('Shoulder', 'Arm', 'Hand'))]
+                for n in parts_: B('Right' + n).matrix_basis = taken[a.split()[1]][j]['mixamorig:Right' + n]
+                bpy.context.view_layer.update(); chest = now('Spine2'); turns = [(n, chest.inverted() @ now('Right' + n)) for n in parts_]
+                for n, q in turns: aim('Left' + n, chest @ Quaternion((q.w, q.x, -q.y, -q.z)) @ rest['mixamorig:Left' + n])
+                continue
             if isinstance(a, str):
                 for b in rig.pose.bones:
                     if side in b.name and any(x in b.name for x in ('Shoulder', 'Arm', 'Hand')): b.matrix_basis = taken[a][i][b.name]
@@ -80,7 +89,12 @@ for name, arms in ARMS.items():
             last[b.name] = b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion', frame=f)
             if b.name.endswith('Hips'): b.keyframe_insert('location', frame=f)
     made[name] = act
-for o in (rig, body): o.hide_render = False
+if len(made) == 1:                  # a file for npm run prep, model and move in one
+    ad = rig.animation_data; ad.action = made[name]; ad.action_slot = made[name].slots[0]; sc.frame_start, sc.frame_end = 1, end
+    for a in list(bpy.data.actions):
+        if a != made[name]: bpy.data.actions.remove(a)
+    bpy.ops.object.select_all(action='DESELECT'); rig.select_set(True); body.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(os.path.dirname(out), 'idle.fbx'), use_selection=True, path_mode='COPY', embed_textures=True, add_leaf_bones=False, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=True, bake_anim_simplify_factor=0)
 x0 = rig.location.x; first = True; n = 0
 for name, act in made.items():
     if n: 

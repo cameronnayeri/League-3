@@ -152,7 +152,7 @@ def coat(rig, body, c):
   push them. For a coat that is part of the model but loose from the legs below top. In the tune file:
     "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 3, "slit": [-30, 210], "mid": 3, "folds": 1, "side": [30, 112, 124] }
   top: how high the strips start, loose: below this height the coat and the legs are separate pieces, slit: degrees round the body where the two front edges
-  are (0 his left, 90 his back), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend,
+  are (0 his left, 90 his back. A skirt with one slit goes nearly all the way round, like [-67, 293]), mid: how far behind the middle the skirt's own middle is, folds: how often its faces are split so it can bend,
   side: [how far from the middle, from, to]: the sides of the coat below the armpit follow the back up to the height from, and the arm again above to.
   Otherwise a raised arm pulls the coat off its own lining,
   clean: { dark, box, like }: a shadow painted into the picture under the arms. Faces of the coat in the box (how far out from, to, height from, to) that are darker
@@ -174,7 +174,8 @@ def coat(rig, body, c):
     for k in ks[1:]: up[find(k)] = find(ks[0])
   groups = {}
   for f in low: groups.setdefault(find(spot(f.verts[0])), []).append(f)
-  skirt = max((g for g in groups.values() if len(g) > 10), key=lambda g: min(at(v).z for f in g for v in f.verts))
+  mean = lambda g: abs(sum((M @ f.calc_center_median()).x for f in g)) / len(g)       # hands can hang lower than top, and are not a skirt
+  skirt = max((g for g in groups.values() if len(g) > 10 and mean(g) < 25), key=lambda g: min(at(v).z for f in g for v in f.verts))
   for _ in range(c.get('folds', 0)):
     out = bmesh.ops.subdivide_edges(bm, edges=list({e for f in skirt for e in f.edges}), cuts=1, use_grid_fill=True)
     skirt = list({f for f in skirt if f.is_valid} | {f for f in out['geom'] if isinstance(f, bmesh.types.BMFace) and (M @ f.calc_center_median()).z < loose})
@@ -212,7 +213,7 @@ def coat(rig, body, c):
   for i in picked:
     v = me.vertices[i]; p = M @ v.co; k = soft((top + 4 - p.z) / 10)   # the top stays with the body and goes over to the strips
     if k <= 0: continue
-    a = math.degrees(math.atan2(p.y - mid.y, p.x)); a = a + 360 if a < -90 else a
+    a = math.degrees(math.atan2(p.y - mid.y, p.x)); a = a + 360 if a < (a0 + a1 - 360) / 2 else a   # the seam is in the middle of the slit
     u = max(0, min(n - 1.0001, (a - a0) / (a1 - a0) * (n - 1))); q = int(u); u -= q
     for x in list(v.groups): g[x.group].add([i], x.weight * (1 - k), 'REPLACE')
     for d, w in ((q, 1 - u), (q + 1, u)):

@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion has a library of card pictures for her visuals later: all 22 Major Arcana, on Clug's computer. The list is in people/Clug/designs/tarot.md. Not in the game yet
 - 2026-12-23: Clug is rebased onto main: Servo has sounds, faster loading and faster drawing. Nothing clashed
 - 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
 - 2026-12-23: The tarot champion has round cuffs that go with her arms (they stuck out like boards when she raised a hand), and Clug likes the idle with one card. Two more to pick from, with the arms of a ready stance. Not in the game yet

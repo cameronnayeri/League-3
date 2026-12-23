@@ -62,6 +62,20 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 - White off the shoulder blouse with puffed sleeves, short purple vest with gold trim, purple sash with gold coins, white skirt to halfway down the shins with a gold hem, purple lining and a straight slit, gold anklets, bare feet.
 - Tarot cards float around her. They are not part of the model.
 
+## The card pictures
+
+All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. They are for her visuals later, and nothing in the game uses them yet.
+
+The ones her kit uses:
+
+| Card | Where | File |
+| --- | --- | --- |
+| The High Priestess | Passive | `02-high-priestess.png` |
+| The Star, The Moon, The Sun | Q | `17-star.png`, `18-moon.png`, `19-sun.png` |
+| The Fool | W | `00-fool.png` |
+| The Lovers | E | `06-lovers.png` |
+| The Chariot | R | `07-chariot.png` |
+
 ## Suggested, not decided
 
 - Passive: the burn from Sun does not make an enemy Foretold again.
