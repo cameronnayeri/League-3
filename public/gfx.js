@@ -1342,6 +1342,124 @@ function create(cv) {
     live.delete(m);
   }
 
+  /* ---------- chromas: the pictures of a finished model with other colors (chromas.js) ----------
+     chroma(m, { masks: addresses, one for each picture, parts: [{ was, to, dyed }] in the order of the masks }) paints the new pictures once, on the graphics card, and
+     returns { ready, maps, dyes, bin() }. Draw with it by putting it on an item as skin. Until it is ready the item keeps its own colors.
+     Each part goes from its old color to the new one in OKLab, so light and dark stay as painted. A part without `to` stays as it is */
+  const PAINTS = 12;
+  const picLoader = new THREE.TextureLoader();
+  let easel = null;
+  const CHROMA_FS = `uniform sampler2D pic, mask; uniform vec3 was[${PAINTS}], to[${PAINTS}]; uniform float on[${PAINTS}], glow[${PAINTS}]; uniform bool dye; varying vec2 vUv;
+vec3 lab(vec3 c) { vec3 q = pow(max(vec3(0.), mat3(.4122214708, .2119034982, .0883024619, .5363325363, .6806995451, .2817188376, .0514459929, .1073969566, .6299787005) * c), vec3(1. / 3.)); return mat3(.2104542553, 1.9779984951, .0259040371, .7936177850, -2.4285922050, .7827717662, -.0040720468, .4505937099, -.8086757660) * q; }
+vec3 rgb(vec3 c) { vec3 q = mat3(1., 1., 1., .3963377774, -.1055613458, -.0638541728, .2158037573, -.0894841775, -1.2914855480) * c; q = q * q * q; return mat3(4.0767416621, -1.2684380046, -.0041960863, -3.3077115913, 2.6097574011, -.7034186147, .2309699292, -.3413193965, 1.7076147010) * q; }
+void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r * 10.2 + .5) - 1; gl_FragColor = vec4(c.rgb, 1.); if (k < 0 || k >= ${PAINTS}) return;
+  if (dye) { gl_FragColor.g = min(1., c.g * glow[k]); return; }
+  if (on[k] < .5) return; vec3 a = lab(was[k]), b = lab(to[k]), p = lab(c.rgb); float l = b.x + (p.x - a.x) * clamp(b.x / a.x, .6, 1.4); if (l > .88) l = .88 + .1 * (1. - exp((.88 - l) * 10.)); l = max(l, .06);
+  gl_FragColor.rgb = clamp(rgb(vec3(l, b.yz * min(1.15, l / b.x) + (p.yz - a.yz) * .1)), 0., 1.); }`;
+  function paintOver(pic, mask, parts, dye, small) {
+    if (!easel) {
+      const list = f => Array.from({ length: PAINTS }, f);
+      const mat = new THREE.ShaderMaterial({
+        name: 'chroma', depthTest: false, depthWrite: false, toneMapped: false,
+        uniforms: { pic: { value: null }, mask: { value: null }, dye: { value: false }, was: { value: list(() => new THREE.Color()) }, to: { value: list(() => new THREE.Color()) }, on: { value: list(() => 0) }, glow: { value: list(() => 1) } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: CHROMA_FS
+      });
+      const s = new THREE.Scene();
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+      q.frustumCulled = false;
+      s.add(q);
+      easel = { s, mat, cam: new THREE.Camera() };
+    }
+    if (!pic) return null; // only asking for the shader
+    const U = easel.mat.uniforms;
+    const w = Math.max(1, pic.image.width >> small);
+    const h = Math.max(1, pic.image.height >> small);
+    const out = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: pic.magFilter, anisotropy: pic.anisotropy });
+    out.texture.wrapS = pic.wrapS;
+    out.texture.wrapT = pic.wrapT;
+    out.texture.flipY = false;
+    out.texture.channel = pic.channel;
+    U.pic.value = pic;
+    U.mask.value = mask;
+    U.dye.value = dye;
+    for (let i = 0; i < PAINTS; i++) {
+      const p = parts[i];
+      U.on.value[i] = p && p.to ? 1 : 0;
+      U.glow.value[i] = 1;
+      if (!p || !p.to) continue;
+      U.was.value[i].set(p.was);
+      U.to.value[i].set(p.to);
+      const top = c => Math.max(c.r, c.g, c.b);
+      if (p.dyed) U.glow.value[i] = top(U.to.value[i]) / top(U.was.value[i]); // how bright it is in the new picture, for the white that comes over it
+    }
+    const back = renderer.getRenderTarget();
+    renderer.setRenderTarget(out);
+    renderer.render(easel.s, easel.cam);
+    renderer.setRenderTarget(back);
+    return out;
+  }
+  function chroma(m, { masks, parts }) {
+    const pics = []; // [picture, its dye mask], in the order of the file
+    m.template.traverse(o => {
+      if (!o.isMesh) return;
+      for (const q of [].concat(SRC.get(o.geometry) || o.material)) {
+        if (q.map && !pics.some(p => p[0] === q.map)) pics.push([q.map, q.userData.dye ? q.emissiveMap : null]);
+      }
+    });
+    const made = [];
+    const skin = {
+      ready: false,
+      maps: new Map(),
+      list: [], // the same new pictures in the order of the file, for an effect that opened the model itself
+      dyes: new Map(),
+      bin() {
+        skin.ready = false;
+        for (const t of made) t.dispose();
+      }
+    };
+    paintOver(null);
+    skin.done = Promise.all([renderer.compileAsync(easel.s, easel.cam), ...masks.map(a => picLoader.loadAsync(a))]).then(([, ...ms]) =>
+      PF.span('Painting a chroma', () => {
+        ms.forEach((mask, i) => {
+          if (!pics[i]) return;
+          const [pic, dye] = pics[i];
+          mask.flipY = false;
+          mask.colorSpace = THREE.NoColorSpace;
+          mask.minFilter = mask.magFilter = THREE.NearestFilter;
+          mask.generateMipmaps = false;
+          const a = paintOver(pic, mask, parts, false, 0);
+          made.push(a);
+          skin.maps.set(pic, a.texture);
+          skin.list[i] = a.texture;
+          if (dye && parts.some(p => p.dyed && p.to)) {
+            const b = paintOver(dye, mask, parts, true, 1);
+            made.push(b);
+            skin.dyes.set(dye, b.texture);
+          }
+          mask.dispose();
+        });
+        skin.ready = true;
+      })
+    );
+    return skin;
+  }
+  /* puts one on, or takes it off again */
+  function wear(inst, skin) {
+    for (const me of inst.meshes) {
+      for (const q of [].concat(me.material)) {
+        const u = q.userData;
+        if (!q.map) continue;
+        u.map0 ||= q.map;
+        q.map = (skin && skin.maps.get(u.map0)) || u.map0;
+        if (u.dyeMap) {
+          u.dye0 ||= u.dyeMap.value;
+          u.dyeMap.value = (skin && skin.dyes.get(u.dye0)) || u.dye0;
+        }
+      }
+    }
+  }
+
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
@@ -1539,7 +1657,8 @@ function create(cv) {
     });
     if (s.userData.dye && s.map && s.emissiveMap) {
       f.defines = { DYE_MASK: '' };
-      f.onBeforeCompile = sh => { sh.uniforms.rDyeMap = { value: s.emissiveMap }; };
+      const d = (f.userData.dyeMap = { value: s.emissiveMap }); // a chroma puts its own here
+      f.onBeforeCompile = sh => { sh.uniforms.rDyeMap = d; };
     }
     mooded(f, .45);
     return s.userData.suit ? suited(f, s.userData.suit) : f;
@@ -1961,6 +2080,11 @@ function create(cv) {
       }
 
       inst.hit = it.flash || 0;
+      const skin = it.skin && it.skin.ready ? it.skin : null;
+      if (skin !== (inst.skin || null)) {
+        inst.skin = skin;
+        wear(inst, skin);
+      }
       if (it.shine || it.dye || inst.coated) {
         inst.coated = !!(it.shine || it.dye);
         const put = (v, color, much) => {
@@ -2292,6 +2416,7 @@ function create(cv) {
       ),
     texture,
     drop,
+    chroma,
     frame
   };
 }

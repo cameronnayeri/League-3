@@ -49,6 +49,13 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `menu()` in `world.js`: `ROWS` is where the two rows stand, `PICKED` where the picked one walks to, `SIDE` half the room each champion needs from left to right (a new champion gets 52). The camera backs off until all of them fit in the free part of the window. Servo stands last because his head sticks out, `svWait()` in `fx/servo.js` draws him there.
 - Things in the room start at y 84 (`bath.js`), the banks of fog stand between the rows and the picked one.
 
+## Chromas
+
+- Other colors for a champion, like League: same model, moves and effects. `public/chromas.js` has the lists (Clobber and Roamer, 6 each), everything is explained at its top. A new chroma is one line at the end of a list, choices are saved by number.
+- Each picture of a model has a mask, `public/assets/chroma/<key>.<n>.png`, that says which part each spot belongs to. `python3 people/Cameron/chroma/mask.py` makes them. Run it again after a new model or picture, with `look` to check by eye, and copy the colors it prints into `parts`.
+- `R.chroma()` in `gfx.js` paints the new pictures once on the graphics card, `skinOf(key, n)` in `world.js` asks for one. An item in `gfx.js` wears it with `skin`. Clobber's R arms take the same one, and his hair and gloves still turn white at a full combo.
+- Which one somebody wears is `u.chroma` (`chr` in `net.js`), checked by `Chromas.clean()` on the server. Picked in the menu under the champion and in the testing tools under Play as, kept in `o.chromas`. Portraits keep the original colors. `test/chroma.js` checks it.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -179,6 +186,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber and Roamer have chromas, 6 other color schemes each. Pick one with the color buttons under the champion in the menu, or in the testing tools under Play as. Everyone in the match sees it. Bots keep the original colors
 - 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
 - 2026-12-23: Goro's E takes longer to land the further away he aims it: 0.12 s right next to him as before, 0.3 s at full range, evenly in between (E takes longer at full range by, in Numbers). The tail, the circle and the hit all go by the same time. The circle that hurts is 122 units now (was 130), right on the edge of the crater, which kept its size. Measured from the crater's shape
 - 2026-12-23: Summoner spells are at the very bottom of Practice in the testing tools now, under Time

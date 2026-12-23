@@ -252,6 +252,21 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     }
     return d;
   }
+  /* other colors for whoever you play, when he has any */
+  function chr() {
+    const d = el('div', 'chr');
+    let was = '';
+    const up = () => {
+      const { key, chroma = 0 } = c.me || {};
+      d.hidden = !Chromas.has(key);
+      if (d.hidden || was === key + chroma) return;
+      was = key + chroma;
+      d.replaceChildren(...Chromas.buttons(key, chroma, n => pt('chroma', { n })));
+    };
+    up();
+    rows.push(up);
+    return d;
+  }
   function practice() {
     const m = () => c.me || {};
     const W = () => c.w.opt;
@@ -313,6 +328,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         () => m().key,
         k => k !== m().key && pt('champ', { key: k })
       ),
+      chr(),
       btn(
         'Champions: abilities, looks and feel',
         () => {

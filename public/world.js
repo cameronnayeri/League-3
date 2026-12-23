@@ -157,6 +157,36 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     return AS[k];
   };
 
+  /* a champion's chroma as gfx.js draws it (chromas.js), or null for the colors he was made with. The ones nobody wore for a while go when there are many */
+  const SKINS = new Map();
+  const skinOf = (key, n) => {
+    if (!Chromas.clean(key, n) || !asset(key)) return null;
+    const id = key + n;
+    let q = SKINS.get(id);
+    if (!q) {
+      if (SKINS.size > 7) {
+        const [old, o] = [...SKINS].sort((a, b) => a[1].at - b[1].at)[0];
+        if (performance.now() - o.at > 3000) {
+          SKINS.delete(old);
+          o.skin.bin();
+        }
+      }
+      const c = Chromas.LIST[key];
+      const parts = Object.keys(c.parts).map(k => ({ was: c.parts[k], to: c.list[n - 1][k], dyed: (c.dyed || []).includes(k) }));
+      const skin = R.chroma(asset(key), {
+        masks: Array.from({ length: c.pics }, (_, i) => at(`assets/chroma/${key}.${i}.png`)),
+        parts
+      });
+      skin.done.catch(e => {
+        console.error('Could not paint a chroma of ' + key, e);
+        setTimeout(() => SKINS.delete(id), RETRY);
+      });
+      SKINS.set(id, (q = { skin }));
+    }
+    q.at = performance.now();
+    return q.skin;
+  };
+
   const INK = { width: 3, color: '#1c1424' };
 
   /* ---------- simple shapes ---------- */
@@ -1031,6 +1061,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
       items.push({
         model: m0,
+        skin: skinOf(u.key, u.chroma),
         x: up ? W.x0 : W.x1,
         y: up ? W.y0 : W.y1,
         z: k * k * CL.warpHigh,
@@ -1071,6 +1102,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     x -= u.fx * 11 * kb;
     y -= u.fy * 11 * kb;
     const look = {
+      skin: skinOf(u.key, u.chroma),
       flash: b.flash,
       flashColor: b.flashColor,
       lean: b.lean ? [b.lean[0], b.lean[1], b.lean[2] * .6] : kb ? [-u.fx, -u.fy, .13 * kb] : null,
@@ -1263,7 +1295,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         s.t += dt;
       }
       const f = s.fists || (s.fists = {});
-      Object.assign(f, { x, y, dx: u.fx, dy: u.fy });
+      Object.assign(f, { x, y, dx: u.fx, dy: u.fy, skin: look.skin });
       env.fistsFly(f, dt);
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
@@ -1902,6 +1934,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         items.push({
           rig: g.rig,
           model: m,
+          skin: skinOf(g.key, g.chroma),
+          dye: g.dye,
           x: g.x,
           y: g.y,
           z: g.z || 0,
@@ -1973,7 +2007,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(all, pick, left, dt, low = 0) {
+  function menu(all, pick, left, dt, low = 0, worn = {}) {
     /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
     const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
@@ -2086,6 +2120,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
+        skin: skinOf(k, worn[k]),
         x,
         y,
         z: q.w * 2,

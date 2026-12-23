@@ -18,6 +18,7 @@ const Perf = (globalThis.Perf = require(here('perf.js'))); // how long every ste
 const Moba = require(here('engine.js'));
 const MAPS = require(here('maps.js'));
 const Net = require(here('net.js'));
+const Chromas = require(here('chromas.js'));
 const { CHAMPS, ROSTER, ITEMS, TICK } = Moba;
 /* everything a player sends goes through these. A list or an object where a word belongs counts as nothing */
 const text = v => (typeof v === 'string' ? v : '');
@@ -34,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -67,7 +68,7 @@ if (fs.existsSync(assets)) {
     if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
   }
 }
-for (const d of ['face', 'item', 'fx', 'bld']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+for (const d of ['face', 'item', 'fx', 'bld', 'chroma']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 
@@ -277,7 +278,7 @@ function begin(r) {
 }
 
 function enter(r, p) {
-  p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells });
+  p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells, chroma: p.chroma });
   if (r.arena) {
     p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
     r.w.tool(p.u, { a: 'six' });
@@ -762,7 +763,7 @@ const clock = r => {
 };
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;
@@ -777,9 +778,10 @@ function practice(r, p, m) {
       if (m.a === 'side' && [...r.all.values()].filter(q => q.team === team).length >= cap(r)) {
         return no('The other side is full');
       }
+      if (m.a === 'champ') p.chroma = Chromas.clean(key, m.c);
       p.champ = key;
       p.team = team;
-      p.u = w.swap(p.u, key, team);
+      p.u = w.swap(p.u, key, team, p.chroma);
       hello(r, p);
       lobby(r);
       return still(r);
@@ -799,6 +801,7 @@ function practice(r, p, m) {
       c.side = m.side ? 1 : 0;
       c.level = Math.round(num(m.level, 1, 18, 1));
     }
+    if (m.a === 'chroma') c.n = p.chroma = Chromas.clean(p.champ, m.n);
     if (m.a === 'boss') c.boss = m.boss === 'baron' ? 'baron' : 'dragon';
     if (m.a === 'spells') {
       p.spells = Moba.pickSpells([m.d, m.f]);
@@ -1044,6 +1047,7 @@ wss.on('connection', ws => {
             team,
             champ: own(CHAMPS, m.champ) ? m.champ : ROSTER[0],
             spells: Moba.pickSpells(m.spells),
+            chroma: 0,
             ready: false,
             ws,
             ping: 0,
@@ -1052,6 +1056,7 @@ wss.on('connection', ws => {
             act: 0,
             pad: 0
           };
+          p.chroma = Chromas.clean(p.champ, m.chroma);
           r.all.set(p.id, p);
           if (!r.host) r.host = p.id;
         }
@@ -1182,6 +1187,9 @@ wss.on('connection', ws => {
 
       if (m.k === 'champ' && own(CHAMPS, m.v)) {
         p.champ = m.v;
+        p.chroma = Chromas.clean(m.v, m.c);
+      } else if (m.k === 'chroma') {
+        p.chroma = Chromas.clean(p.champ, m.v);
       } else if (m.k === 'spells') {
         p.spells = Moba.pickSpells(m.v);
       } else if (m.k === 'name') {
@@ -1283,7 +1291,7 @@ setInterval(() => {
    Nothing counts while you are dead, or while the game is paused, because a paused page sends no commands */
 // AUTO: what the page sends by itself
 const AUTO = new Set(['sync', 'aim']);
-const TOUCH = new Set(['here', 'pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']);
+const TOUCH = new Set(['here', 'pt', 'clock', 'tune', 'map', 'champ', 'chroma', 'spells', 'name']);
 
 setInterval(
   () => {

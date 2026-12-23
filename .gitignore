@@ -10,3 +10,4 @@ people/*/art/
 .claude/worktrees/
 __pycache__/
 bench/
+people/Cameron/chroma/look.*

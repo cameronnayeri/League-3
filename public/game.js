@@ -46,6 +46,7 @@ const kindOf = Items.mainOf; // an item's color comes from the first thing it gi
 let o = {
   champ: Moba.ROSTER[0],
   spells: ['blink', 'rush'],
+  chromas: {}, // the picked chroma of each champion, by number
   map: 'city',
   custom: null,
   vol: 50,
@@ -59,12 +60,15 @@ let o = {
   tune: {}
 };
 
+const worn = k => Chromas.clean(k, o.chromas[k]);
+
 const load = d => {
   if (d && typeof d === 'object') {
     o = { ...o, ...d };
     delete o.gold;
     if (!Moba.ROSTER.includes(o.champ)) o.champ = Moba.ROSTER[0];
     o.spells = Moba.pickSpells(o.spells);
+    if (!o.chromas || typeof o.chromas !== 'object') o.chromas = {};
     if (!MAPS[o.map] && !(o.map === 'mine' && o.custom) && !String(o.map).startsWith('saved:')) {
       o.map = 'city';
     }
@@ -277,7 +281,7 @@ function begin() {
     return;
   }
 
-  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells });
+  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells, chroma: worn(o.champ) });
   ready();
   tell('Minions in 5 seconds. Spend your gold, then head to a lane');
   say('Press P for the shop. Shift and Q, W or E learns an ability');
@@ -331,12 +335,19 @@ function ready() {
 
 /* asking for a change: alone it happens here, online the server decides and tells everyone */
 function ask(m) {
+  if (m.k === 'pt' && m.a === 'champ') m = { ...m, c: worn(m.key) };
+  if (m.k === 'pt' && m.a === 'chroma' && me) {
+    o.chromas = { ...o.chromas, [me.key]: m.n };
+    save();
+    if (net) wire.hello.chroma = m.n;
+  }
   if (net) {
     wire.send(m);
     if (m.k === 'pt' && m.a === 'champ') {
       o.champ = m.key;
       save();
       wire.hello.champ = m.key;
+      wire.hello.chroma = m.c;
     }
     if (m.k === 'pt' && m.a === 'spells') {
       o.spells = [m.d, m.f];
@@ -353,7 +364,7 @@ function ask(m) {
 
   if (m.k === 'pt') {
     if (m.a === 'champ') {
-      me = w.swap(me, m.key, 0);
+      me = w.swap(me, m.key, 0, m.c);
       if (!CHAMPS[m.key].dev) o.champ = m.key;
       save();
       $('row').dataset.k = '';
@@ -2188,7 +2199,7 @@ function dial(code, kind) {
   const old = () => call !== calls;
   wire = Online.connect(
     `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
-    { name, champ: o.champ, spells: o.spells, code, mode: kind },
+    { name, champ: o.champ, chroma: worn(o.champ), spells: o.spells, code, mode: kind },
     {
       line(open, end) {
         if (old()) return;
@@ -2758,6 +2769,34 @@ function spells(fixed) {
   read(o.spells[0]);
 }
 
+/* chromas in the menu: other colors for the picked champion, when he has any */
+function colors(fixed) {
+  const s = $('chromas');
+  const k = o.champ;
+  const on = worn(k);
+  const key = k + on + (fixed ? 1 : 0);
+  if (s.dataset.k === key) return;
+  s.dataset.k = key;
+  if (!Chromas.has(k)) return s.replaceChildren();
+  const h = el('h3', '', 'Colors');
+  h.append(el('span', '', Chromas.nameOf(k, on)));
+  const row = el('div', 'chr');
+  row.append(...Chromas.buttons(k, on, pickChroma, fixed));
+  s.replaceChildren(h, row);
+}
+
+function pickChroma(n) {
+  if (room && room.on && !room.arena) return;
+  if (w && me && !w.over && me.key === o.champ) {
+    ask({ k: 'pt', a: 'chroma', n }); // you are in a match behind this menu: it changes there too
+  } else {
+    o.chromas = { ...o.chromas, [o.champ]: n };
+    save();
+    if (room) wire.send({ k: 'chroma', v: n });
+  }
+  build();
+}
+
 function pickSpell(i, v) {
   const a = o.spells.slice();
   if (a[1 - i] === v) a[1 - i] = a[i];
@@ -2793,7 +2832,7 @@ function build() {
         if (room && room.on) return;
         o.champ = k;
         save();
-        if (room) wire.send({ k: 'champ', v: k });
+        if (room) wire.send({ k: 'champ', v: k, c: worn(k) });
         build();
       };
       $('cols').append(b);
@@ -2805,6 +2844,7 @@ function build() {
     b.setAttribute('aria-pressed', b.dataset.k === o.champ);
     b.disabled = fixed;
   }
+  colors(fixed);
   skills();
   spells(fixed);
 
@@ -4202,7 +4242,7 @@ function step(t) {
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
-      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0);
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, o.chromas);
     }
     return;
   }

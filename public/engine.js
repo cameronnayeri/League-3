@@ -1096,6 +1096,7 @@ function World(mapSettings, opt = {}) {
       rank: { q: 0, w: 0, e: 0, r: 0 },
       cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
+      chroma: o.chroma || 0, // other colors, chromas.js. Only a look
       gold: rules.startGold,
       items: [],
       eff: {},
@@ -4100,7 +4101,7 @@ function World(mapSettings, opt = {}) {
   };
 
   /* the same player with another champion or on the other side, keeping level, gold, items and place */
-  w.swap = (u, key, team) => {
+  w.swap = (u, key, team, chroma = 0) => {
     const at0 = {
       x: u.x,
       y: u.y,
@@ -4117,7 +4118,7 @@ function World(mapSettings, opt = {}) {
       full: u.def.bare ? u.level >= 18 : [...'qwer'].every(k => u.rank[k] === maxRank(k))
     };
     w.leave(u);
-    const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f] });
+    const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f], chroma });
     const x = rules.xp;
     rules.xp = 100;
     while (v.level < at0.lv) {
@@ -4326,6 +4327,9 @@ function World(mapSettings, opt = {}) {
         k.ask = c.boss;
         return O.jungle ? '' : 'Jungle camps are turned off';
       }
+      case 'chroma':
+        u.chroma = c.n || 0;
+        return;
       case 'spells': {
         const [d, f] = pickSpells([c.d, c.f]);
         if (u.port) stopPort(u);

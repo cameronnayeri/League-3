@@ -388,6 +388,7 @@ function Match(go, settings, send) {
     u.snE = a[c.snE] ? { by: a[c.snE], t: a[c.snEt] } : null;
     u.rT = a[c.clb] > 0 ? 1 : 0;
     u.rTeam = a[c.clb] - 1;
+    u.chroma = a[c.chr] || 0;
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;
 
     if (!all) return;
