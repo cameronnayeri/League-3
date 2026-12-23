@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: his wall and his boulders have a colored line round them that goes from green to red as their time runs out, for everyone. His W stomp lands further in front of him, and the flash of how far the wall explodes is off. New for everyone in gfx.js: `hi` with `one: 1` draws one colored line round all items that share it
 - 2026-12-23: Boulder: the ring in his E swing is steel spikes now, points out, not rocks. The ripples under him run much slower. The rock chunks of the spiked boulder's explosion and of R are gone a quarter sooner
 - 2026-12-23: Boulder: the tools for his sounds are in people/Clug/sound. layers.json is what to ask ElevenLabs for, make.js makes the takes, moments.js has the ready mixes, board.js builds the sound board, mix.js mixes for the board and later for the game. Nothing in the game changed yet
 - 2026-12-23: Boulder: the dirt of his E is lighter, no chunks fly at its end, and the ring of rocks in his swing is bigger, even and lasts longer. The spiked boulder's explosion throws some more rock chunks that stay near it

@@ -485,8 +485,8 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
-const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform vec2 who;
-float id(vec2 p) { return dot(texture2D(ids, p).rg, who); } // who: the inked things (red) or the highlighted ones (green)
+const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform vec2 who; uniform vec2 span;
+float id(vec2 p) { float n = dot(texture2D(ids, p).rg, who); return n < span.x || n > span.y ? 0. : n; } // who: the inked things (red) or the highlighted ones (green)
 void main() { vec2 at = gl_FragCoord.xy * px; float c = id(at), best = 99.; bool near = false;
   for (int i = 0; i < 14; i++) { float a = float(i) * .4488, q = id(at + vec2(cos(a), sin(a)) * (i % 2 == 0 ? wid : wid * .55) * px); if (abs(q - c) > .002) { near = true; break; } }
   if (!near) discard; // most of the picture ends here, after a few looks instead of 144
@@ -592,7 +592,8 @@ function create(cv) {
       wid: { value: 2 },
       ink: { value: new THREE.Vector3() },
       soft: { value: 0 },
-      who: { value: new THREE.Vector2(1, 0) }
+      who: { value: new THREE.Vector2(1, 0) },
+      span: { value: new THREE.Vector2(0, 1) } // only things with a number between these two get this line
     },
     vertexShader: INK_VS,
     fragmentShader: INK_FS,
@@ -1888,7 +1889,7 @@ function create(cv) {
           W * renderer.getPixelRatio(),
           H * renderer.getPixelRatio()
         );
-        hiBoxes.push(...boxes.splice(n0));
+        for (const b of boxes.splice(n0)) { b.hi = inst.hi; hiBoxes.push(b); }
       }
       if (inst.ink) {
         inst.inkStyle = it.ink;
@@ -2013,6 +2014,7 @@ function create(cv) {
     PF.out();
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
+       hi with one: 1: all items that hold this same hi share one line round all of them, in its own color (the time left on Boulder's wall).
        a highlight: an item with hi { color, width, glow, glowA } gets its own colored line round its outline, with a soft glow outside it. Only its outline that shows: things in front of it hide it. Both read the same numbered picture */
     if (whole || ((boxes.length || hiBoxes.length) && o.ink !== false)) {
       if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh);
@@ -2021,6 +2023,7 @@ function create(cv) {
       const saved = [];
       const hid = [];
       const his = [];
+      const ones = new Map(); // hi with one: 1, and its number, counted down from 255
       let style = null;
       for (const m of live) {
         for (const inst of m.pool) {
@@ -2031,8 +2034,10 @@ function create(cv) {
               continue;
             }
             if (inst.ink && !style) style = inst.inkStyle;
-            if (inst.hi) his.push(inst);
-            const h = inst.hi ? his.length : 0;
+            const one = inst.hi && inst.hi.one;
+            if (one && !ones.has(inst.hi)) ones.set(inst.hi, 255 - ones.size);
+            if (inst.hi && !one) his.push(inst);
+            const h = one ? ones.get(inst.hi) : inst.hi ? his.length : 0;
             for (const me of inst.meshes) {
               saved.push([me, me.material]);
               me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
@@ -2104,18 +2109,22 @@ function create(cv) {
       if (boxes.length && o.ink !== false) {
         at(boxes);
         U.who.value.set(1, 0);
+        U.span.value.set(0, 1);
         U.ink.value.set(...hex(style.color || '#1c1424'));
         line((style.width || 2) * pr, 0);
       }
 
-      if (his.length && hiBoxes.length) {
-        const h = his[0].hi;
-        at(hiBoxes);
+      const lined = (h, bs, from, to) => {
+        if (!bs.length) return;
+        at(bs);
         U.who.value.set(0, 1);
+        U.span.value.set((from - .5) / 255, (to + .5) / 255);
         U.ink.value.set(...hex(h.color || '#ffffff'));
         if (h.glow > 0) line(Math.max(1, ((h.width || 3) + h.glow) * pr), h.glowA ?? .6);
         line(Math.max(1, (h.width || 3) * pr), 0);
-      }
+      };
+      for (const [h, n] of ones) lined(h, hiBoxes.filter(b => b.hi === h), n, n);
+      if (his.length) lined(his[0].hi, hiBoxes.filter(b => !b.hi.one), 1, 255 - ones.size);
 
       renderer.autoClear = true;
     }

@@ -82,7 +82,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
   };
   /* a throw. The page also makes one with this when the server says there is a boulder it missed (see adopt) */
   const far = (s, K) => { s.len = Math.max(s.len, K.qBack); };
-  const rock = (u, a, K, more) => beam(u, 'boulder', a, { v: K.qSpeed, w: K.qWide, len: K.qLen, fly: 1, seen: new Set(), canSelfBounce: true, sure: true, step: s => rollOn(u, s, K), hit: (t, s) => rockHit(u, t, s), ...more });
+  const rock = (u, a, K, more) => beam(u, 'boulder', a, { v: K.qSpeed, w: K.qWide, len: K.qLen, all: Math.max(1, K.qLen, K.qBack), fly: 1, seen: new Set(), canSelfBounce: true, sure: true, step: s => rollOn(u, s, K), hit: (t, s) => rockHit(u, t, s), ...more });
   /* one step of a boulder: bounce off his walls, then off the city */
   const rollOn = (u, s, K) => {
     const bounced = () => { s.canSelfBounce = true; s.seen = new Set(); show(u, 'bouncew', { v: 'spark', x: s.x, y: s.y }); };

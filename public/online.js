@@ -759,8 +759,9 @@ function Match(go, settings, send) {
       const id = r.u32();
       const x = r.i16() / S;
       const y = r.i16() / S;
+      const left = r.u8() / 255;
       const s = shots.get(id);
-      if (s) put(s.buf, T, x, y);
+      if (s) { put(s.buf, T, x, y); s.left = left; }
     }
     // your own boulders, in full
     for (let i = r.u8(); i > 0; i--) {
