@@ -1831,6 +1831,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     jetsEnd(dt, items);
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
+    boulder.tick(items, o.units, o.pos);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
     blading(dt, items);

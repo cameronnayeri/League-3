@@ -750,6 +750,7 @@ function react(e) {
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
+      if (W3 && e.u.key === 'boulder') W3.boulder.punch(e.t);
       if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
       return;
     case 'show':
@@ -790,7 +791,8 @@ function react(e) {
           ((e.u.key === 'clobber' && W3.clob(e)) ||
             (e.u.key === 'nue' && W3.nue(e)) ||
             (e.u.key === 'ike' && W3.ike(e)));
-        if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
+        /* Boulder's chips of rock stand in for the plain sparks */
+        if (e.v && !own && !(e.u && e.u.key === 'boulder' && e.v === 'spark')) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);
       if (W3 && e.v === 'toot') W3.tooted(e.x, e.y);
