@@ -33,6 +33,8 @@ function start({ o, save, quiet, box }) {
   if (!SONGS.some(s => s.key === o.song)) o.song = SONGS[0].key;
   let ac = null;
   let out = null;
+  let room = null; // takes the high end out while you stand in the smoke of a vent, like every other sound
+  let dull = 0;
   let now = null; // what is playing: { key, src, gain, len, until }
   let want = 0; // goes up with every change, so a slow download never starts a track nobody waits for any more
   let failed = 0;
@@ -154,7 +156,9 @@ function start({ o, save, quiet, box }) {
       }
       out = ac.createGain();
       out.gain.value = 0;
-      out.connect(ac.destination);
+      room = Snd.veil(ac, ac.destination);
+      room.set(dull);
+      out.connect(room.to);
     }
     tick();
   };
@@ -239,8 +243,15 @@ function start({ o, save, quiet, box }) {
   shown.add(draw);
   draw();
 
+  const muffle = k => {
+    if (k === dull) return;
+    dull = k;
+    if (room) room.set(k);
+  };
+
   return {
     volume,
+    muffle,
     step,
     pick,
     wake,

@@ -421,6 +421,10 @@ function ask(m) {
    moment, because online the new spot can come just after the news */
 let show = null; // the effects page, show.js
 let tunes = null; // the music, music.js
+const muffle = k => {
+  Snd.muffle(k);
+  if (tunes) tunes.muffle(k);
+};
 
 let seekT = 0;
 
@@ -3456,7 +3460,7 @@ function smoky() {
   }
   // inside, you hear everything else without its high end
   const s = inSmoke.get(me);
-  Snd.muffle(s && s.n === smokeN && s.on && window.FX ? FX.get('smog.muffle') : 0);
+  muffle(s && s.n === smokeN && s.on && window.FX ? FX.get('smog.muffle') : 0);
 }
 /* what the team sees changes ten times a second, the edge of the fog eases there every picture */
 function fog(dt) {
@@ -4249,7 +4253,7 @@ function step(t) {
   }
   last = t;
   if (!w || !me) {
-    Snd.muffle(0);
+    muffle(0);
     if (W3 && made && !joining()) {
       if (!backed) {
         backed = true;
