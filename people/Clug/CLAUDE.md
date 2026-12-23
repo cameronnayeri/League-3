@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: a spiked boulder flies at 1400 (was 1200), and his wall's explosion reaches 150 units from the wall (was 200)
 - 2026-12-23: Boulder: no dark spot under his arm while he stands (the side of his coat follows his back now, not his arm, `side` under `coat` in his tune file), and his hands rest on top of the coat when he runs (`fix` for run)
 - 2026-12-23: Boulder's Q rolls at 700 (was 600), which is also the speed his bots aim with
 - 2026-12-23: Boulder's coat has bones of its own (27, in 9 strips) and swings with Cameron's `public/tails.js`, so his legs push it out of the way and no longer poke through. New for any model with a coat: `coat` in its tune file (tools/blender/moves.py) makes the bones, and `OWN` in tails.js has the leg sizes of one model. Roamer's coat is the same as before
