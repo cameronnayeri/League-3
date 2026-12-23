@@ -117,6 +117,15 @@ const Snd = (() => {
  pahit:[['snorkel/pahit'],0.3,0.1,1],ppump:[['snorkel/ppump1','snorkel/ppump2','snorkel/ppump3'],0.22,0.04,1],
  no:[['game/no'],0.04,0,1],buy:[['game/buy1','game/buy2','game/buy3'],0.3,0.05,1],level:[['game/level'],0.34,0.2,1],recall:[['game/recall'],0.16,0.2,1],home:[['game/home1','game/home2'],0.42,0.2,1],win:[['game/win'],0.6,0.25,1],die:[['game/die'],0.6,0.25,1],fall:[['game/fall1','game/fall2','game/fall3'],0.85,0.22,1],buffember:[['game/buffember'],0.42,0.2,1],buffflow:[['game/buffflow'],0.42,0.2,1],blink:[['game/blink'],0.5,0.15,1],hurt:[['game/hurt'],0.42,0.05,1],crash:[['game/crash'],0.75,0.15,1],rush:[['game/rush'],0.38,0.17,1],wall:[['game/wall'],0.75,0.15,1],thump:[['game/thump'],0.45,0.07,1],fire:[['game/fire1','game/fire2','game/fire3'],0.5,0.1,1],tower:[['game/tower'],0.5,0.12,1],warn:[['game/warn'],0.34,0.05,1],tick:[['game/tick'],0.018,0.005,1],pew:[['game/pew1','game/pew2'],0.018,0.005,1],growl:[['game/growl1','game/growl2','game/growl3','game/growl4','game/growl5'],0.66,0.1,1],roar:[['game/roar'],0.6,0.2,1],miss:[['game/miss1','game/miss2'],0.2,0.03,1],
  lock:[['ui/lock'],0.035,0,1],toss:[['ui/toss'],0.17,0.04,0.85],coin:[['ui/coin'],0.42,0.06,0.88],loot:[['ui/loot1','ui/loot2'],0.5,0.08,0.9],dead:[['ui/dead'],0.9,0.2,1],back:[['ui/back'],0.6,0.16,1]};
+  // Roamer's Q, W, E (throw and travel) and R (chains land, chains break), Cameron's own mixes from the sound board
+  Object.assign(REC, {
+    rq: [['roamer/rq'], .75, .08, 1],
+    rw: [['roamer/rw'], .9, .1, 1],
+    rthrow: [['roamer/rthrow'], .5, .1, 1],
+    rback: [['roamer/rback'], .65, .1, 1],
+    rland: [['roamer/rland'], .7, .06, 1],
+    rbreak: [['roamer/rbreak'], .85, .1, 1]
+  });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx
@@ -275,6 +284,11 @@ const Snd = (() => {
     e.gain.value = rv;
     p.connect(e).connect(wet);
     s.start();
+    /* for a long sound that has to stop early */
+    s.quiet = () => {
+      g.gain.setTargetAtTime(0, ac.currentTime, .04);
+      s.stop(ac.currentTime + .3);
+    };
     return s;
   }
   /* a sound that keeps going, like a fire. Call it every picture with the spots it comes from ({ x, y, k }, k is how

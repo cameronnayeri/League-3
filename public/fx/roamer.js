@@ -22,12 +22,15 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roamgo': { const [x, y] = place(u); env.ticketGo({ x, y, to: [e.x2, e.y2] }); return true; }
     case 'roamcome': end(u); env.ticketCome({ x: e.x, y: e.y }); return true;
     case 'roamlost': end(u); env.ticketGone({ x: e.x, y: e.y }); return true;
-    case 'roamchain': { const t = e.t; if (!t || t.x == null) return true; const [x, y] = place(t); env.chainsOn({ id: idOf(t), u, target: t, x, y, z: 0, from: spot(u, 'hand'), time: e.d }); bound = bound.filter(q => q.t !== t); bound.push({ t, at: env.NOW, left: e.d, on: false }); return true; }
+    case 'roamchain': { const t = e.t; if (!t || t.x == null) return true; const [x, y] = place(t); env.chainsOn({ id: idOf(t), u, target: t, x, y, z: 0, from: spot(u, 'hand'), time: e.d }); bound = bound.filter(q => q.t !== t); bound.push({ t, at: env.NOW, left: e.d, on: false, snd: say('rland', t) }); return true; }
     case 'roamcathit': case 'roamshake': case 'roambind': return true; }
   return false; }
 function roamTicket(z) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0 }); }
+const say = (n, at) => typeof Snd === 'undefined' ? null : Snd.play(n, at); // the tests have no sound
+/* the chains break: heard at the same moment as it is seen. Early, the sound of them holding goes quiet first */
+const snap = (q, age) => { if (q.snd && age < q.left - .1) q.snd.quiet(); say('rbreak', q.t); return false; };
 /* the chains hold as long as the stun does: Cleanse, tenacity or a spell that cannot be hurt ends them early */
 function roaming() { calling = calling.filter(q => { const age = env.NOW - q.at; if (age < 0 || age > q.d || q.u.dead || (age > .15 && !q.u.cast)) return false; env.hexHand('call' + idOf(q.u), ...spot(q.u, 'case'), age / q.d, CALL); return true; });
-  if (over.size > 20) over.clear(); bound = bound.filter(q => { const age = env.NOW - q.at; if (age < 0 || age > q.left || q.t.dead) return false; if (q.t.stun > 0) q.on = true; else if (q.on || age > .6) { env.chainsOff({ id: idOf(q.t) }); return false; } return true; }); }
+  if (over.size > 20) over.clear(); bound = bound.filter(q => { const age = env.NOW - q.at; if (age < 0) return false; if (age > q.left || q.t.dead) return snap(q, age); if (q.t.stun > 0) q.on = true; else if (q.on || age > .6) { env.chainsOff({ id: idOf(q.t) }); return snap(q, age); } return true; }); }
 const roamClear = () => { lying.clear(); thrown.clear(); over.clear(); bound = []; calling = []; };
 return { roam, roamTicket, roaming, roamClear }; };

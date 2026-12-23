@@ -511,8 +511,8 @@ const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && 
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
-// Roamer's, all borrowed until he has his own
-const ROAM = { roamcall: 'none', roamcats: 'swish', roamcathit: 'pahit', roamquake: 'slam', roamticket: 'flick', roamgo: 'hop', roamcome: 'blink', roamlost: 'miss', roamchain: 'grab', roambind: 'wall' };
+// Roamer's own are the ones that start with r: rq, rw, rthrow and rback. The rest is borrowed. His R plays from fx/roamer.js, where the chains hold and break
+const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'pahit', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'miss', roamchain: 'none', roambind: 'none' };
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
