@@ -2322,6 +2322,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return lots;
     },
     styles: env.styleTest, // the style test in the Workshop
+    paintTools: env.paintTools, // what the library of themes draws with, see fx/themes.js
     restyled: env.restyled, // every ability in another style, see fx/restyle.js
     off: env.off,
     styleSwitch: env.styleSwitch,

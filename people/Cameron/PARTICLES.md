@@ -131,6 +131,25 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
 - Sounds, screen shake, damage numbers and the flinch of whoever is hit stay as they are. So do the rules.
 - A mistake in a drawing never stops the game. It is written in the console and the current look is used.
 
+## The library of themes
+
+One effect for each theme (fire, runes, chains, stealth and so on), that belongs to nobody. Players browse them in the Workshop, page Themes (`/?effects=themes`), by the picture on each button. All rules above count here too, and **unique shapes count the most**: around 70 effects lie next to each other, so one that looks like another stands out at once.
+
+- **Style**: style 2's flat shapes by default. Style 5's hard light only where the theme asks for it: lasers, neon, hextech and the like. Write which one it is in `style`.
+- **Find the noun first.** Not "ice" but a row of icicles that fall like a gate. Not "time" but a clock hand that sweeps back and undoes the crack. Take what only this theme can do.
+- **Use the whole stage.** Something thrown, something that grows out of the street, something that closes round somebody, something on the champion alone. Not ten hits on the dummy in a row.
+- One effect for each theme, 1 to 3 seconds long, with a start, a hold and an end.
+
+**One file for each group**: `public/fx/themes-elements.js`, `themes-magic.js`, `themes-dark.js`, `themes-arms.js`, `themes-signals.js`. Only touch yours. The top of `public/fx/themes.js` lists what a theme needs and what it may use, and `crystal` in `themes-elements.js` is the example. The planned keys of each group are at the top of its file. Nothing of this is loaded in a match, so drawings may be long, but they still have to run smoothly.
+
+1. Add the theme to your file: `key`, `name`, `say` (one plain sentence, no em dash), `style`, `lasts`, `pic`, `play(S)`.
+2. `node tools/themes.js fire` makes a sheet of five moments. Look at it. `node tools/themes.js fire .1,.3,.6 all` shows all eight directions, needed for everything that flies or is swung.
+3. `node tools/themes.js fire pic` makes the picture on its button by itself, at the second in `pic`. Choose the second where it is at its best, and run it again after every change of the drawing.
+4. `node tools/themes.js shapes` draws the whole library as black shapes. Fetch the others' work first, then compare. Two that look alike: change yours.
+5. `npm test themes` checks that every theme is complete and has its picture.
+
+Give your colors names that start with `t ` and the theme (`D.palette('t fire', ...)`), so they never overwrite a champion's.
+
 ## Check it
 
 - `node tools/look.js clobber` lists the names of all his effects. Work through that list: it is the list of what has to be done. Skip "Not used now".
