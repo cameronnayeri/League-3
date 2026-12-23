@@ -1918,6 +1918,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
     env.stylesStep(dt);
+    env.drawnStep(dt, items);
     env.netsStep(dt);
     env.bolting(items);
     env.lighting(dt);
@@ -2243,7 +2244,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'paints', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'paints', 'drawn', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {

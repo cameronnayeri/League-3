@@ -6,7 +6,7 @@
                slam   a heavy overhead swing: a danger area, the swing, a shockwave, cracks and dust
                sweep  a wide melee slash, in red and orange. Only styles 2 and 5 have it
                zone   a glob thrown at a spot, that leaves dangerous ground, in poison green. Only styles 2 and 5
-     styles    1 drawn    out: frames drawn by an image AI. Cameron turned them down. The others keep their numbers
+     styles    1 drawn    one separate drawing after the other, 25 a second, with its own effects (dust slam, energy shot, lightning burst). In drawn.js, the drawings are made in people/Cameron/drawn
                2 cel      Arcane, made in code: flat shapes with no outline, eaten by round holes, a dark ghost and a glow behind
                3 water    thick shiny ropes and rings, like Snorkel's R (the real thing from nets.js in other colors)
                4 steel    shings, cuts, splinters and dust, like Ike (the real thing from blades.js)
@@ -25,8 +25,10 @@ const colors = k => { ({ INK, DEEP, LIT, CORE, MID, DARK, GHOST, H1, H2, H3, H4 
 function kit() { if (!P.kit()) return null; K = P.K; if (K.wet) return K;
   const own = Object.create(env, { waterInk: { value: { 'net.deep': '#04103c', 'net.body': '#0f4fd0', 'net.lit': LIT, 'net.foam': CORE } }, fx: { value() {} }, lib: { value() {} } }), wet = Effects.nets(own);
   K.wet = wet; K.W = { ...wet.water, glow: (p, r, soft, h = 0, tall, behind) => wet.water.glow(p, r * .85, soft * .45, h * .6, tall, behind) }; return K; }
-const STYLES = [['drawn', 'Arcane, drawn frames', 'out'], ['cel', 'Arcane, made in code'], ['water', "Like Snorkel's R"], ['steel', 'Like Ike'], ['laser', 'Like Servo']];
-const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone']];
+const STYLES = [['drawn', 'Drawn, one drawing at a time'], ['cel', 'Arcane, made in code'], ['water', "Like Snorkel's R"], ['steel', 'Like Ike'], ['laser', 'Like Servo']];
+const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone'], ['dust', 'Dust slam'], ['dustbig', 'Big dust slam'], ['energy', 'Energy shot'], ['energybig', 'Big energy shot'], ['lightning', 'Lightning burst'], ['lightningbig', 'Big lightning burst']];
+/* style 1: what is drawn where. reach: how far from whoever casts it */
+const DRAWN = { dust: { name: 'dust', reach: 150, stand: 1 }, energy: { name: 'shot', reach: 0, z: 85 }, lightning: { name: 'lightning', reach: 420, z: 85, light: ['#6db4ff', [3, 2.4, 1.6, 1, .8, .6, .5, .4]] } }; for (const k of Object.keys(DRAWN)) DRAWN[k + 'big'] = { ...DRAWN[k], big: 1 };
 /* the same for every style, in seconds and units */
 const T = { charge: .5, boltV: 1000, burst: .75, draw: .12, shotV: 2000, hit: .5, wind: .5, swing: .2, cut: .16, lob: .34, zone: 2.5, reach: 230, area: 200, slash: 240, stay: 2.4, z: 95 };
 
@@ -196,7 +198,7 @@ const like = {}; for (const [style, all] of [['cel', cel], ['laser', laser]]) { 
 let casts = [], idle = 9, asleep = true;
 /* the bolt leaves the hand at more than twice its speed and settles within a tenth of a second */
 const KICK = 130, SLOW = .075, flown = f => T.boltV * f + KICK * (1 - Math.exp(-f / SLOW));
-function styleCast(o) { if (!kit() || !(DRAW[o.style] || {})[o.kind]) return; const l = Math.hypot(o.dx, o.dy) || 1, dx = o.dx / l, dy = o.dy / l, x = o.x, y = o.y, far = o.far || 470, done = new Set(), reach = o.kind === 'zone' ? Math.min(far, 400) : T.reach, dist = Math.max(40, far - 80); let land = dist / T.shotV; if (o.kind === 'bolt') { land = dist / T.boltV; for (let i = 0; i < 6; i++) land -= (flown(land) - dist) / (T.boltV + KICK / SLOW * Math.exp(-land / SLOW)); }
+function styleCast(o) { const w = o.style === 'drawn' && DRAWN[o.kind]; if (w) { const l = Math.hypot(o.dx, o.dy) || 1, x = o.x + o.dx / l * w.reach, y = o.y + o.dy / l * w.reach; P.kit(); env.drawn({ ...w, x, y, dx: o.dx / l, dy: o.dy / l, light: w.light && { x, y, color: w.light[0], k: w.light[1] } }); return; } if (!kit() || !(DRAW[o.style] || {})[o.kind]) return; const l = Math.hypot(o.dx, o.dy) || 1, dx = o.dx / l, dy = o.dy / l, x = o.x, y = o.y, far = o.far || 470, done = new Set(), reach = o.kind === 'zone' ? Math.min(far, 400) : T.reach, dist = Math.max(40, far - 80); let land = dist / T.shotV; if (o.kind === 'bolt') { land = dist / T.boltV; for (let i = 0; i < 6; i++) land -= (flown(land) - dist) / (T.boltV + KICK / SLOW * Math.exp(-land / SLOW)); }
   casts.push({ kind: o.kind, style: o.style, x, y, dx, dy, t: 0, far, land, went: 0, fast: 0, seed: rand(0, 90), dist, b: along(dx, dy), w: longer(along(dx, dy), dy), f: { u: [dx, dy, 0], v: [-dy, dx, 0] }, M: [x, y, 58], once: k => !done.has(k) && !!done.add(k), ex: x + dx * (far - 20), ey: y + dy * (far - 20), E: [x + dx * (far - 20), y + dy * (far - 20), T.z], ix: x + dx * reach, iy: y + dy * reach, S: [x + dx * 78, y + dy * 78, 70], C: null }); if (casts.length > 40) casts.shift(); }
 function step(q, dt) {
   colors(OF[q.kind] || 'blue'); q.t += dt; const own = DRAW[q.style][q.kind], flat = q.style === 'cel', t = q.t, at = d => [q.x + q.dx * d, q.y + q.dy * d, T.z];
@@ -217,9 +219,9 @@ const BEAT = .7;
 /* the paints are finished in restyle.js, after everybody has drawn */
 function stylesStep(dt) { if (!K) return; if (casts.length) idle = 0; else if ((idle += dt) > 1.5) { if (!asleep) { asleep = true; K.wet.netsStep(dt); } return; } asleep = false; casts = casts.filter(q => step(q, dt)); K.wet.netsStep(dt); }
 /* seconds from the start until the last of it is gone, for the Workshop */
-const styleLasts = { bolt: 2.1, shot: 1.4, slam: 2.6, sweep: 1.15, zone: 3.6 };
-const stylesClear = () => { casts = []; if (K) K.wet.netsClear(); };
+const styleLasts = { bolt: 2.1, shot: 1.4, slam: 2.6, sweep: 1.15, zone: 3.6, dust: .8, dustbig: 1.3, energy: .8, energybig: 1.4, lightning: .8, lightningbig: 1.2 };
+const stylesClear = () => { casts = []; if (env.drawnClear) env.drawnClear(); if (K) K.wet.netsClear(); };
 env.wipe.push(stylesClear);
 /* how far away the target stands, and which styles have an effect */
-const FAR = { bolt: 500, shot: 500, slam: 420, sweep: 190, zone: 330 };
-return { styleTest: { STYLES, KINDS, FAR, like, has: (style, kind) => !!(DRAW[style] || {})[kind], cast: styleCast, clear: stylesClear, lasts: styleLasts, get busy() { return casts.length; } }, stylesStep }; };
+const FAR = { bolt: 500, shot: 500, slam: 420, sweep: 190, zone: 330, dust: 420, dustbig: 420, energy: 500, energybig: 500, lightning: 420, lightningbig: 420 };
+return { styleTest: { STYLES, KINDS, FAR, like, has: (style, kind) => style === 'drawn' ? !!DRAWN[kind] : !!(DRAW[style] || {})[kind], cast: styleCast, clear: stylesClear, lasts: styleLasts, get busy() { return casts.length; } }, stylesStep }; };

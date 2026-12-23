@@ -80,6 +80,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Particles: champion and theme effects are paused. Cameron looks at three drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, energy shot, lightning burst. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `shot`, `lightning`).
+
 Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike, Snorkel and Roamer are done, Cameron looks at them: testing tools, Practice, Ability effects. Roamer waits for Cameron's pick between his two versions of style 2.
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
@@ -216,6 +218,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Style test page: three effects drawn one drawing at a time (dust slam, energy shot, lightning burst), small and big, as style 1. The generators for them come next
 - 2026-12-23: Barrier is the turning bands, Cameron's pick. The blades of light and the switch for it are gone
 - 2026-12-23: Dark themes checked in all eight directions. The bats no longer hide the enemy, the dragon is eaten from its tail to its head, and the shark and the snake end cleaner
 - 2026-12-23: Roamer in style 2 has two versions to pick from (testing tools, Practice, Roamer in style 2): his old look turned into flat colors by a shader, and a redrawn one. No more triangle on Q, cat's eye, suitcase that claps shut on E or padlock on R, and E's cat pulls a ghostly trail. His W winds up in 0.15 s instead of 0.4 and its wave reaches the edge in 0.2 s instead of 0.27
