@@ -1,5 +1,5 @@
 'use strict';
-/* Fire made in code, for any champion. It is light, not paint: brightest on the white outline of every flame and along the edge of what burns, darker inside, with black burnt street under it.
+/* Fire made in code, for any champion. It is gas, not paint: soft wisps that stream up, get thin and tear off, pale at the root and red at the tips. The street under it is burnt black, brightest along the edge of what burns.
    Ask again every picture for as long as it should burn. x, y the spot, z how high.
      fireCircle({ x, y, r, t, left, seed, look })   a burning circle: the street, flames standing round the edge, low ones inside. t: seconds since it began, left: seconds until it is over
      fireSpot({ x, y, r, t, left, seed, look })     the same without the big ring, for many spots that run together, like a trail
@@ -22,8 +22,8 @@
     ['fire.many', 'Flames: how many', 1, 0, 2, .05, ' x'],
     ['fire.low', 'Flames in front, so they hide nobody', .5, .1, 1, .05, ' x the height'],
     ['fire.speed', 'How fast it burns', 1, 0, 3, .05, ' x'],
-    ['fire.rim', 'Flames: white outline', 3, 0, 10, .25, ' units'],
-    ['fire.body', 'Flames: how solid inside', .7, 0, 1, .02, ''],
+    ['fire.wisp', 'Flames: bright threads', 3, 0, 10, .25, ' x'],
+    ['fire.body', 'Flames: how solid', .8, 0, 1, .02, ''],
     ['fire.bright', 'Flames: brightness', 1, 0, 2, .05, ' x'],
     ['fire.edge', 'Street: white edge', 7, 0, 25, .5, ' units'],
     ['fire.veins', 'Street: fire inside the edge', 1, 0, 3, .05, ' x'],
@@ -70,46 +70,44 @@ void main() {
 }`;
   /* iAt: spot, angle. iSize: height, half the width, seed, how strong. iMore: 0 stands, 1 faces the camera, 2 a round flash; which way it leans; how far gone; how much of the burnt color inside */
   const FRAG = `precision highp float; precision highp int;
-uniform float uIds, uTime, uRim, uBody, uBright;
+uniform float uIds, uTime, uWisp, uBody, uBright;
 varying vec2 vP; flat varying vec4 vSize; flat varying vec4 vMore; flat varying vec3 vHot, vMid, vDeep, vBurnt;
 GLSL_NOISE
 float rnd(float a, float b) { return hash(ivec2(int(a), int(b)), vSize.z); }
-float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
-/* a pointed tongue from a to b, r thick at its root, bent sideways by bow */
-float lick(vec2 p, vec2 a, vec2 b, float r, float bow) {
-  vec2 v = b - a; float l = max(length(v), 1e-3); v /= l; vec2 q = vec2(dot(p - a, v), dot(p - a, vec2(-v.y, v.x)));
-  float h = clamp(q.x / l, 0.0, 1.0); q.y -= bow * h * h;
-  return length(vec2(q.x - h * l, q.y)) - r * pow(1.0 - h, 0.85);
-}
 void main() {
   if (uIds > 0.5) discard;
   float H = vSize.x, W = vSize.y, sd = vSize.z, power = vSize.w * uBright, T = uTime + sd * 7.0; vec2 p = vP;
   if (vMore.x > 1.5) { /* the flash: a hot middle with uneven points */
     float a = atan(p.y, p.x), l = length(p), k = vMore.z, turn = a / 6.28318 + 0.5, m = turn * 11.0, i = floor(m), f = abs(fract(m) * 2.0 - 1.0);
-    float R0 = H * (0.42 + 0.58 * f * f * (0.35 + 0.65 * rnd(mod(i, 11.0), 7.0))) * (1.0 - 0.25 * k), d = l - R0, in1 = clamp(-d / R0, 0.0, 1.0), fade = 1.0 - k * k;
-    vec3 c = mix(vDeep, mix(vMid, vHot, smoothstep(0.12, 0.45, in1)), smoothstep(0.0, 0.2, in1)) * smoothstep(0.0, 0.1, in1) + vDeep * exp(-max(d, 0.0) / (H * 0.09)) * 0.35 * (1.0 - smoothstep(H * 0.8, H, l));
+    float R0 = H * (0.4 + 0.45 * f * f * (0.35 + 0.65 * rnd(mod(i, 11.0), 7.0)) + 0.3 * (noise(p / (H * 0.16) - T * 2.0, sd) - 0.5)) * (1.0 - 0.25 * k), d = l - R0, in1 = clamp(-d / R0, 0.0, 1.0), fade = 1.0 - k * k;
+    vec3 c = mix(vDeep, mix(vMid, vHot, smoothstep(0.12, 0.45, in1)), smoothstep(0.0, 0.2, in1)) * smoothstep(0.0, 0.3, in1) + vDeep * exp(-max(d, 0.0) / (H * 0.09)) * 0.35 * (1.0 - smoothstep(H * 0.8, H, l));
     gl_FragColor = vec4(c * fade * power, smoothstep(0.0, 0.3, in1) * fade * min(power, 1.0)); return;
   }
-  float g = p.y / H; p.x -= vMore.y * max(p.y, 0.0) * (0.4 + 0.6 * g);
-  p.x += sin(g * 4.2 - T * 6.0) * W * 0.2 * smoothstep(0.1, 0.8, g);
-  float big = H * (0.82 + 0.12 * sin(T * 3.1 + sd)), d = lick(p, vec2(0.0, W * 0.32), vec2(sin(T * 1.7) * W * 0.3, big), W * 0.66, sin(T * 2.3 + sd) * W * 0.4);
-  for (int i = 0; i < 5; i++) { /* tongues that are born low, climb, let go and shrink */
-    float n = float(i), clock = T * (1.2 + 0.7 * rnd(n, 1.0)) + rnd(n, 2.0), life = floor(clock), k = clock - life, side = i % 2 == 0 ? 1.0 : -1.0, r1 = rnd(n, life + 3.0), r2 = rnd(n + 40.0, life + 3.0), full = pow(sin(3.1416 * k), 0.6);
-    vec2 a = vec2(side * W * (0.3 + 0.5 * r1) * (1.0 - 0.45 * k), W * 0.22 + H * (0.02 + 0.5 * k * k)); float L = H * (0.26 + 0.34 * r2) * full;
-    d = melt(d, lick(p, a, a + vec2(side * L * (0.3 - 0.55 * k), L), W * (0.3 + 0.17 * r1) * full, side * L * -0.18), W * 0.16);
-  }
-  float size = clamp(W / 26.0, 0.45, 1.5), run = noise(vec2(p.x / 9.0, p.y / 40.0 - T * 3.6), sd) , in1 = smoothstep(0.8, -0.8, d), deepIn = max(-d, 0.0);
-  float rim = uRim * size * (0.35 + 1.1 * run) * (1.0 - 0.45 * smoothstep(0.3, 1.0, g)), edge = (1.0 - smoothstep(rim - 1.0, rim + 1.0, deepIn)) * in1, away = max(max(deepIn - rim, d), 0.0);
-  float near = exp(-away / (mix(5.0, 5.0 + 5.0 * run, in1) * size)), far = exp(-away / (mix(9.0, 18.0, in1) * size)), low = 1.0 - smoothstep(0.0, 0.7, g);
-  vec3 hot = mix(vHot, mix(vMid, vHot, 0.45), smoothstep(0.45, 1.0, g)), mid = mix(vMid, vDeep, 0.15 + smoothstep(0.1, 0.9, g) * 0.7);
-  vec3 light = hot * edge + (mix(mid, hot, near * 0.3) * near * 0.8 + vDeep * far * 0.4 + mix(vDeep, vMid, 0.5) * low * in1 * 0.42) * (1.0 - edge);
-  float fill = in1 * uBody * vMore.w, alpha = mix(max(fill, near * 0.4 + far * 0.14), 0.85, edge); light += vBurnt * fill * (1.0 - near);
+  /* gas, not a shape: noise that streams upward, pulled thin and torn apart the higher it gets */
+  float g = p.y / H, up = max(g, 0.0), tall = H / W; p.x -= vMore.y * max(p.y, 0.0) * (0.4 + 0.6 * g);
+  float x = p.x / W; x += (noise(vec2(x * 0.7, g * tall * 0.55 - T * 1.5), sd) - 0.5) * 1.9 * up + (noise(vec2(x * 1.9, g * tall * 1.3 - T * 2.7), sd + 3.0) - 0.5) * 0.8 * smoothstep(0.0, 0.5, g);
+  float reach = 0.72 + 0.5 * noise(vec2(x * 1.1 + 7.0, T * 1.6), sd + 5.0), q = g / reach, wide = 1.05 * pow(clamp(1.0 - q, 0.0, 1.0), 0.55) * smoothstep(-0.12, 0.1, g) + 0.1;
+  float a1 = noise(vec2(x * 2.1, g * tall * 0.8 - T * 2.9), sd + 11.0), a2 = noise(vec2(x * 4.8 + a1, g * tall * 1.5 - T * 4.4), sd + 17.0), n = a1 * 0.56 + a2 * 0.44;
+  float core = 1.0 - abs(x) / wide, m = core * 0.95 + (n - 0.5) * (1.25 + 1.8 * up) - 0.38 * q - 1.6 * smoothstep(0.75, 1.0, q), heat = smoothstep(0.02, 0.95, m);
+  /* thin bright threads inside it, and loose shreds above it */
+  float thread = pow(1.0 - abs(2.0 * n - 1.0), 5.0) * smoothstep(-0.12, 0.35, m) * uWisp * 0.18;
+  heat = clamp(heat + thread * (1.0 - 0.4 * up), 0.0, 1.25);
+  float cool = heat * (0.95 - 0.5 * smoothstep(0.1, 1.0, g)) * (0.72 + 0.5 * n);
+  vec3 light = mix(vDeep * vec3(0.75, 0.55, 0.5), vDeep, smoothstep(0.02, 0.3, cool)); light = mix(light, vMid, smoothstep(0.22, 0.7, cool)); light = mix(light, vHot, smoothstep(0.66, 1.05, cool));
+  float body = smoothstep(0.0, 0.42, heat), glow = exp(-max(-m, 0.0) * 5.5) * (1.0 - body) * smoothstep(1.25, 0.5, g) * smoothstep(1.7, 0.7, abs(x));
+  light = light * body * (0.7 + 0.4 * cool) + vDeep * glow * 0.2;
+  float alpha = body * uBody * mix(0.5, 1.0, vMore.w) + glow * 0.05;
+  /* a breath of dark smoke where it ends */
+  float smoke = smoothstep(0.5, 0.8, noise(vec2(x * 1.3, g * tall * 0.6 - T * 1.7), sd + 23.0)) * smoothstep(0.55, 0.9, g) * smoothstep(1.3, 1.0, g) * smoothstep(1.2, 0.3, abs(x)) * (1.0 - body) * 0.22 * vMore.w; light += vBurnt * smoke; alpha += smoke;
+  /* some of them let a spark go */
+  if (rnd(3.0, 1.0) < 0.4) { float clock = T * 0.9, life = floor(clock), k = clock - life, r1 = rnd(life, 8.0); vec2 at1 = vec2((r1 - 0.5) * W + sin(k * 7.0 + r1 * 9.0) * W * 0.35, H * (0.3 + 0.95 * k)); float dot1 = smoothstep(1.9, 0.5, length((vP - at1) * vec2(1.0, 0.7))) * smoothstep(0.0, 0.15, k) * (1.0 - k); light += mix(vMid, vHot, 0.5) * dot1; alpha = max(alpha, dot1 * 0.7); }
+  vec2 rim = smoothstep(vec2(0.0), vec2(14.0, 14.0), vec2(W * 1.5 + 16.0 + W * 0.25 + abs(vMore.y) * H * 0.6 - abs(vP.x), H * 1.3 + 16.0 + W * 0.25 - vP.y)); light *= rim.x * rim.y; alpha *= rim.x * rim.y;
   power *= smoothstep(-W * 0.35 - 6.0, W * 0.5, p.y) * (1.0 - smoothstep(0.75, 1.0, vMore.z)); /* no hard end on the street */
   gl_FragColor = vec4(light * power, alpha * min(power, 1.0));
 }`;
   const MOST = 700;
   const PER = 16;
-  const uniforms = { uIds: { value: 0 }, uTime: { value: 0 }, uRim: { value: 3 }, uBody: { value: .5 }, uBright: { value: 1 } };
+  const uniforms = { uIds: { value: 0 }, uTime: { value: 0 }, uWisp: { value: 3 }, uBody: { value: .5 }, uBright: { value: 1 } };
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.5, .5, 0, .5, .5, 0, -.5, 1, 0, .5, 1, 0], 3));
   geo.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]);
@@ -164,12 +162,13 @@ for (int i = 0; i < many; i++) { vec4 c = texelFetch(fireAt, ivec2(from + i, 0),
 if (d > 59.0) { s.alpha = 0.0; return; } fade /= sum;
 float t = time * fSpeed, in1 = coverage(d, 1.5), deepIn = max(-d, 0.0);
 vec3 hot = rgb(p_hot), mid = rgb(p_mid), deep = rgb(p_deep), burnt = rgb(p_burnt), c = vec3(0.0);
-/* low fire running over the street: long tongues in two flat steps, thickest near the edge, so the middle stays dark behind whoever stands there */
-if (d < 1.0) { float sway = (noise(at / 70.0 + vec2(0.0, -t * 0.9), 3.0) - 0.5) * 34.0; vec2 q = vec2(at.x + sway, at.y);
-  float v = noise(vec2(q.x / 24.0, q.y / 88.0 - t * 1.25), 12.0) * 0.6 + noise(vec2(q.x / 11.0, q.y / 46.0 - t * 2.1), 21.0) * 0.4, clump = noise(at / 105.0 + vec2(0.0, -t * 0.35), 33.0), edgeward = exp(-deepIn / 46.0);
-  float h = v + clump * 0.2 + edgeward * 0.3; c += (deep * (smoothstep(0.62, 0.8, h) * 0.5 + 0.05) + mix(deep, mid, 0.6) * smoothstep(0.84, 0.88, h) * 0.55 + mid * smoothstep(1.0, 1.04, h) * 0.45) * fVeins * in1; }
-/* the edge: white hot right where it stops hurting, falling off softly into the circle and a little outward */
-float turn = noise(at / 15.0 + vec2(0.0, -t * 2.6), 41.0), wide = fEdge * (0.4 + 1.1 * turn), white = (1.0 - smoothstep(wide - 1.5, wide + 1.5, deepIn)) * in1, away = max(max(deepIn - wide, d), 0.0);
+/* low fire running over the street: thin torn wisps, thickest near the edge, so the middle stays dark behind whoever stands there */
+if (d < 1.0) { vec2 bend = vec2(noise(at / 64.0 + vec2(0.0, -t * 0.9), 3.0), noise(at / 27.0 + vec2(0.0, -t * 1.6), 7.0)) - 0.5; vec2 q = vec2(at.x + bend.x * 58.0 + bend.y * 20.0, at.y);
+  float v = noise(vec2(q.x / 25.0, q.y / 80.0 - t * 1.3), 12.0) * 0.55 + noise(vec2(q.x / 10.0, q.y / 40.0 - t * 2.3), 21.0) * 0.3 + noise(vec2(q.x / 4.5, q.y / 19.0 - t * 3.6), 27.0) * 0.15, clump = noise(at / 105.0 + vec2(0.0, -t * 0.35), 33.0), edgeward = exp(-deepIn / 40.0);
+  float h = v + (clump - 0.5) * 0.36 + edgeward * 0.3, heat = smoothstep(0.5, 1.0, h), thread = pow(1.0 - abs(2.0 * v - 1.0), 7.0) * smoothstep(0.45, 0.75, clump + edgeward * 0.4);
+  c += (deep * (heat * 0.75 + thread * 0.22 + 0.04) + mid * (heat * heat * 0.75 + thread * heat * 0.5) + hot * heat * heat * heat * 0.3) * fVeins * in1; }
+/* the edge: hot right where it stops hurting, falling off softly into the circle and a little outward */
+float turn = noise(at / 15.0 + vec2(0.0, -t * 2.6), 41.0), lick = noise(vec2(at.x / 9.0, at.y / 26.0 - t * 3.2), 47.0), wide = fEdge * (0.25 + 0.8 * turn + 0.9 * lick * lick), white = (1.0 - smoothstep(wide * 0.2, wide * 1.5 + 1.0, deepIn)) * in1 * (0.6 + 0.4 * turn), away = max(max(deepIn - wide, d), 0.0);
 c += (hot * white + (mix(mid, hot, 0.3) * exp(-away / mix(5.0, 9.0 + 9.0 * turn, in1)) * 0.75 + deep * exp(-away / mix(12.0, 34.0, in1)) * 0.5) * (1.0 - white));
 /* where it has only just caught */
 float fresh = exp(-max(lit, 0.0) / 0.07); c += (hot * fresh * 0.6 + mid * exp(-max(lit, 0.0) / 0.2) * 0.4) * in1;
@@ -202,16 +201,16 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
   function fireCircle(q) {
     lay(q);
     const size = clamp(q.r / 190, .7, 1.25);
-    const n = Math.round((TAU * q.r / 86) * S.many);
-    for (let i = 0; i < n; i++) stand(q, ((i + .5 * rnd(i, 1)) / n) * TAU, .95, 96 * size, 30 * size, i);
+    const n = Math.round((TAU * q.r / 66) * S.many);
+    for (let i = 0; i < n; i++) stand(q, ((i + .5 * rnd(i, 1)) / n) * TAU, .95, 128 * size, 38 * size, i);
     /* inside only low ones, never as high as a champion's knees */
     const m = Math.round((q.r / 62) ** 2 * .3 * S.many);
-    for (let i = 0; i < m; i++) stand(q, i * 2.39996 + 1, .25 + .55 * Math.sqrt((i + .5) / m), 54 * size, 21 * size, i + 50);
+    for (let i = 0; i < m; i++) stand(q, i * 2.39996 + 1, .25 + .55 * Math.sqrt((i + .5) / m), 76 * size, 27 * size, i + 50);
     lamp(q);
   }
   function fireSpot(q) {
     lay(q);
-    for (let i = 0; i < Math.round(2 * S.many); i++) stand(q, i * Math.PI + rnd(i, q.seed) * 2.4, .72, i % 2 ? 50 : 78, i % 2 ? 18 : 24, i);
+    for (let i = 0; i < Math.round(2 * S.many); i++) stand(q, i * Math.PI + rnd(i, q.seed) * 2.4, .72, i % 2 ? 66 : 104, i % 2 ? 24 : 31, i);
     if (((q.seed || 0) | 0) % 4 === 0) lamp(q, .6);
   }
   function lamp(q, much = 1) {
@@ -225,7 +224,7 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
       const a = ((i + rnd(i, 3) * .7) / 11) * TAU;
       const from = size * .34 * out;
       const long = size * (.42 + .3 * rnd(i, 4)) * (1 + .35 * Math.sin(a)) * Math.min(1, k * 9) * (1 - .55 * k);
-      flame(x + Math.cos(a) * from, y, z + 1 + Math.sin(a) * from, long, size * .1 * (1 - .6 * k), { seed: i * 7 + 1, turn: a, gone: k, look, power: 1.1 });
+      flame(x + Math.cos(a) * from, y, z + 1 + Math.sin(a) * from, long, size * .14 * (1 - .5 * k), { seed: i * 7 + 1, turn: a, gone: k, look, power: 1.1 });
     }
     if (k < .5) card(x, y, z + 2, 0, size * (.35 + .4 * out), 1, 3, 1, 2, 0, k * 2, 1, look);
     if (S.light > 0) env.light({ x, y, z, r: size * 2, color: (look && look.mid) || S.mid, power: 2.2 * S.light * (1 - k) });
@@ -239,14 +238,14 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
   function fireOn(key, x, y, z, size, how, look) {
     const s = ((key * 13) % 40) + 1;
     if (how < .5) {
-      flame(x - 20 * size, y + 16, z + 20, 84 * size, 19 * size, { seed: s, look });
-      flame(x + 22 * size, y + 14, z + 20, 66 * size, 17 * size, { seed: s + 3, look });
-      flame(x + 4 * size, y - 24, z + 4, 26 * size, 11 * size, { seed: s + 5, look, power: .8, fill: .3 });
+      flame(x - 20 * size, y + 16, z + 20, 104 * size, 25 * size, { seed: s, look });
+      flame(x + 22 * size, y + 14, z + 20, 84 * size, 22 * size, { seed: s + 3, look });
+      flame(x + 4 * size, y - 24, z + 4, 40 * size, 16 * size, { seed: s + 5, look, power: .8, fill: .3 });
       return;
     }
     /* big ones behind, so whoever burns is never hidden, and low ones at the feet */
-    for (const [dx, h, w, l] of [[0, 158, 40, 0], [-34, 104, 24, -.18], [36, 112, 25, .2]]) flame(x + dx * size, y + 22 - Math.abs(dx) * .2, z + 4, h * size, w * size, { seed: s + 7 + ((dx + 40) | 0), lean: l, look, power: 1.1 });
-    for (const [dx, h] of [[-30, 40], [0, 26], [28, 44]]) flame(x + dx * size, y - 26, z + 4, h * size, 13 * size, { seed: s + 9 + ((dx + 40) | 0), look, power: .9, fill: .3 });
+    for (const [dx, h, w, l] of [[0, 196, 50, 0], [-32, 134, 33, -.14], [34, 144, 34, .16]]) flame(x + dx * size, y + 22 - Math.abs(dx) * .2, z + 4, h * size, w * size, { seed: s + 7 + ((dx + 40) | 0), lean: l, look, power: 1.1 });
+    for (const [dx, h] of [[-30, 58], [0, 38], [28, 62]]) flame(x + dx * size, y - 26, z + 4, h * size, 19 * size, { seed: s + 9 + ((dx + 40) | 0), look, power: .9, fill: .3 });
     if (S.light > 0) env.light({ x, y, z: z + 60, r: 230, color: (look && look.deep) || S.deep, power: .8 * S.light });
   }
 
@@ -307,7 +306,7 @@ s.base = lin(burnt); s.glow = lin(min(c, vec3(1.3))) * fade; s.alpha = in1 * fDa
       buf.addUpdateRange(0, cards.length * PER);
       buf.needsUpdate = true;
       uniforms.uTime.value = (env.NOW % 600) * S.speed;
-      uniforms.uRim.value = S.rim;
+      uniforms.uWisp.value = S.wisp;
       uniforms.uBody.value = S.body;
       uniforms.uBright.value = S.bright;
     }

@@ -67,8 +67,8 @@ function burning(z) {
   if (z.k === 'ember') env.fireBurst(z.x, z.y, 34, SM.burst * .8, z.t / SM.burstTime);
   return true;
 }
-const cigTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, SM.trail, 17 * SM.trailW);
-const ashTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, 62, 8);
+const cigTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, SM.trail * 1.15, 22 * SM.trailW);
+const ashTail = (s, dx, dy) => env.fireTail(s.x, s.y, 88, dx, dy, 80, 12);
 /* his show events: the flat rings are not needed any more. The lighter is a small burst at his hand */
 let sparks = [];
 env.wipe.push(() => { sparks = []; });

@@ -161,6 +161,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Smokey's fire is wispier and more real: soft torn flames that stream up, pale at the root and red at the tips, with a little dark smoke and a spark now and then, in place of the drawn flames with a white outline. The street burns in thin wisps too, its edge is still exactly where it hurts. Settings in Effects under Fire (bright threads and how solid)
 - 2026-12-23: Clobber's passive is pure white now, to match his hair: the fire, its outline and the speed lines. His body glows too, more with each stack: his own colors light up and his edges shine white. Colors and strength in Effects under Clobber: combo aura
 - 2026-12-23: Clobber has a second, smoother texture to compare: Effects, Clobber: texture, Smooth texture (0 is the detailed one, the start value). It changes him at once, in the menu, in a match and on the arms of his R. One hair tuft that stayed black at a full combo turns white now
 - 2026-12-23: At a full combo Clobber's gloves turn white together with his hair, and back to blue when it ends. Switch and color are the same as for the hair (Effects, Clobber: combo aura)
