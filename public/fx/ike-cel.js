@@ -27,9 +27,6 @@ window.IkeShapes = {
   /* E dash: the wave off a bow, lying on the street, as wide as the lane he cuts. x from 0 to 100 is the way he goes */
   wake: { fat: 13, out: [[[114, 0], [96, 24, 1], [82, 32], [76, 58], [64, 40, 1], [44, 44], [36, 66], [26, 48, 1], [-8, 60], [24, 32, 1], [58, 24], [82, 10, 1], [84, -2], [78, -14, 1], [50, -24], [14, -32, 1], [-20, -62], [22, -50, 1], [34, -46], [46, -64], [54, -44, 1], [70, -40], [84, -56], [92, -26, 1]]],
     holes: [[70, 30, 6, .5], [32, 42, 5, .4], [60, -33, 6, .5], [26, -42, 6], [90, 14, 7], [48, 36, 6]], lit: [[[110, 0], [92, 18, 1], [74, 30], [36, 38], [18, 46], [44, 32, 1], [72, 20], [90, 2], [74, -20, 1], [40, -32], [6, -46], [44, -40, 1], [74, -34], [94, -16, 1]]], core: [[[108, 0], [90, 14, 1], [68, 26], [92, 2], [76, -22], [96, -12, 1]]] },
-  /* E in style 2, the dash and everybody he passes: one cut at full speed. A whole slanted point in front, a back torn into barbs, a big, a medium and a small one, and splinters that keep up with it */
-  cut: { fat: 22, bow: .05, out: [[[122, -8], [98, 20], [70, 36, 1], [34, 44, 1], [6, 38], [24, 56], [-34, 58], [-10, 36], [-64, 26], [-30, 18], [-118, 0], [-46, 0], [-16, -8], [-42, -20], [4, -18], [22, -26], [2, -42], [44, -34], [72, -34, 1], [100, -24]], [[14, -56], [54, -48], [112, -40], [76, -58], [46, -64]], [[-84, -22], [-52, -26], [-30, -38], [-62, -36]]],
-    lit: [[[114, -6], [92, 14], [62, 28, 1], [22, 34, 1], [-22, 26], [-74, 8], [-12, 14], [30, 4], [74, 0]], [[36, -54], [58, -51], [92, -44], [66, -56]]], core: [[[108, -4], [88, 9], [56, 20, 1], [22, 25], [0, 20], [44, 10], [78, 4]]] },
   /* E dash in style 5, on everybody he passes: one stroke with two corners */
   sever: { fat: 17, bow: .03, out: [[[-168, 16], [-104, 34], [-112, 44], [-34, 50], [26, 44], [4, 8], [-52, 10], [-108, 14]], [[-18, -8], [0, -44], [48, -46], [118, -34], [108, -26], [174, 6], [92, -6], [40, -4]]],
     holes: [[-70, 30, 13], [-18, 29, 14], [28, -26, 14], [82, -24, 12]], lit: [[[-132, 22], [-40, 42], [12, 39], [0, 22], [-60, 24]], [[-6, -14], [6, -38], [60, -38], [138, -10], [60, -16]]], core: [[[-92, 28], [-30, 36], [4, 34], [-4, 26]], [[4, -20], [12, -32], [56, -31], [94, -20]]] },
@@ -168,7 +165,6 @@ const ring = (q, t, r, life = .4) => { if (t < life) { const R = r * (.35 + .67 
 const hand = (u, x, y, z = 88) => [x + u.fx * 34, y + u.fy * 34, z];
 let side = 1;
 /* only the big piece of the cut */
-const AIR = { ...S.cut, out: S.cut.out.slice(0, 1), lit: S.cut.lit.slice(0, 1) };
 
 /* the stab of the switchblade in all its sizes */
 function stab(q, t, { s = 1, chip = 3, stay = .1, life = .44 } = {}) { behind(q.E, 105, .75 * Math.max(0, 1 - t / .16)); drawn(near(q.E, 42), q.b, S.knife, { ...M.knife(t, s * .72, stay, life) }); chips(q, q.E, q.w, t, chip, .6); }
@@ -212,10 +208,8 @@ return {
     /* the line that shows how far he would go: a blade laid on the street. Its tip is where he lands. One, two or three notches: how many hits it adds */
     aim(e) { const { x, y, dx, dy, len, f } = e, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 7 + 5 * f; for (const [c, m] of [['#e39a4c', 1], ['#ffe3b4', .5]]) L.strip(m < 1 ? 7 : 6, C, b, [[42, 0, 0, 0], [70, 0, w * .5 * m, w * .5 * m], [len - 44, 0, w * m, w * m], [len - 26, 0, w * 1.9 * m, w * 1.9 * m], [len, 0, 0, 0]], c, .95);
       const n = 1 + Math.floor(2 * f + .01); for (let i = 0; i < n; i++) for (const s of [1, -1]) L.strip(7, C, b, kite(len - 46 - i * 17, s * (w + 5), Math.PI - s * .5, 20, 4.5, .3), i === 2 ? '#fff6e2' : '#ffe3b4'); },
-    /* he turns invisible: a flash, and three pieces of smoke that hook into each other come out of it. They are eaten from inside, stay there, and say nothing about where he goes */
-    hid(e) { play({ x: e.x, y: e.y }, 1.1, (q, t) => { const C = [e.x, e.y, 10], p = pop(t - .03, .06), g = dice(q.seed); if (t < .16) behind([e.x, e.y, 92], 150, .7 * (1 - t / .16));
-        for (const [k, way, L, d, heat] of [['smokeBack', [16, 10], 1, .2, 0], ['smokeMid', [-14, 4], 2, .1, .4], ['smokeFront', [6, 12], 3, 0, .4]]) if (t > .03) { const z = leave(t, .3 - d, 1.05 - d), o = out(t / .7); drawn(C, CARD, S[k], { at: (x, y) => [x * (.3 + .7 * p) * (1 + .1 * o) + way[0] * o, 80 + (y - 80) * (.3 + .7 * p) * (1 + .1 * o) + way[1] * o + 30 * z], eat: z, edge: 0, heat: .4, B: D.K.air, L: L * 2 - 1, colors: k === 'smokeBack' ? ['GHOST', 'DARK'] : k === 'smokeMid' ? ['DEEP', 'LIT'] : ['LIT', 'CORE'] }); }
-        use('ike rose'); for (const [at, x, y, a, s, life] of [[0, 0, 92, 0, 1, .13], [.12, -46, 118, .9, .42, .14], [.22, 34, 60, -.5, .34, .14]]) if (t >= at && t < at + life) { const k = pop(t - at + .01, .02), z = leave(t - at, life * .4, life); drawn(spot(C, CARD, x, y), turned(CARD, a), S.flash, { at: (u, v) => [u * s * k, v * s * k], eat: z, edge: 0 }); } }, { color: 'ike smoke' }); },
+    /* he turns invisible: smoke that closes over the spot where he stood and is bitten away from below (ikesmoke in people/Cameron/drawn/ike.js). Always the same way round, so it says nothing about where he goes */
+    hid(e) { D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: e.x, y: e.y, dx: 1, dy: 0 }); },
 
     /* ---- W ---- */
     /* ready: his knife hangs over their back for a moment, point down */
@@ -226,14 +220,12 @@ return {
     ikewheal(e, u) { play({ x: u.x, y: u.y }, .8, (q, t) => { const n = 5; behind([q.x, q.y, 85], 90, .5 * Math.sin(Math.PI * clamp(t / .8, 0, 1))); for (let i = 0; i < n; i++) { const k = (t - i * .045) / .58; if (k <= 0 || k >= 1) continue; const way = i % 2 ? 1 : -1, a0 = i / n * TAU, P = f => { const s = clamp(out(k, 1.7) * 1.25 - (1 - f) * .5, 0, 1), a = a0 + way * s * 3.4, r = 96 * (1 - s) ** .7; return [Math.cos(a) * r, (24 + 84 * s) * UP[2] + Math.sin(a) * r * UP[1]]; }; const S = line(P, f => (i % 3 ? 5.5 : 8) * Math.sin(Math.PI * k) ** .6 * leaf(f, .72), 16); flat(D.K.top, near([q.x, q.y, 0], 50), STAND, S, { lead: .7, heat: i % 2 ? .4 : 1 }); } }, { color: 'ike red', follow: u }); },
 
     /* ---- E ---- */
-    /* he draws: the first cut of the sword, small, from his hip up and forward. The same blade as his attacks */
-    ikekatana(e, u) { const w = u.fx < -.02 ? -1 : 1; play({ x: u.x, y: u.y }, .5, (q, t) => { const F = D.K.flame, R = 118, C = near([q.x + 4 * w, q.y, 84], 30), b = { u: [w, 0, 0], v: UP.map(v => -v) }, e = clamp(t / .08, 0, 1), a = mix(2.5, -.95, 1 - (1 - e) ** 2) - .22 * out((t - .07) / .3, 2), z = leave(t, .15, .46), form = 3 + mix(.05, .27, e), h = spot(C, b, Math.cos(a) * R * .85, Math.sin(a) * R * .85); behind(h, 95, .65 * (1 - z)); if (z >= 1) return;
-        F.put(form, C, turned(b, a + .3 + .1 * z), R * 1.09, R * 1.09, 5, Math.max(0, z - .05), { ghost: 1, alpha: .75 * (1 - z) }); F.put(form, C, turned(b, a), R, R, 3, z, { heat: 1.25 }); flat(D.K.top, C, b, arc(0, 0, R * .96, mix(a, a + 2.3 * e, .92 - .5 * z), a - .02, 7 * (1 - z), .8, 26), { lead: .75, heat: 1 }); }, { color: 'ike steel', follow: u }); },
-    /* the dash: one long cut on the street, as wide as his lane, its point at his feet. The same cut hangs behind the blade in the air, thinner. Holes swallow both, from where he started */
-    ikee(e, u) { const L = e.r || 300, run = L / 1500, q = cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: L, z: 78 }); play(q, run + .62, (q, t) => { const k = clamp(t / run, 0, 1), z = leave(t, run + .1, run + .58), W = u.r + 42, head = k * L + 44 + 14 * out((t - run) / .3), at = (from, wide) => { const long = Math.max(150, head - from); return (x, y) => [head - (122 - x) / 240 * long, y * wide * (.55 + .45 * k)]; }; behind(spot(q.C, q.b, k * L, 0), 140, .6 * (1 - z));
-        drawn([q.x, q.y, 6], q.f, S.cut, { at: at(-40, W / 62), eat: z, B: D.K.low, L: 4 }); drawn(q.C, q.b, AIR, { at: at(L * .3, -.3), eat: leave(t, run + .03, run + .46), edge: 3.5 }); }, { color: 'ike steel' }); },
-    /* everybody he passes: the same cut goes through them */
-    ikeecut(e, u) { const q = hit(e, u, 1); play(q, 3.2, (q, t) => { behind(q.E, 120, .7 * Math.max(0, 1 - t / .2)); blood(q, t, { n: 9, size: 1, big: 0 }); use('ike steel'); const p = pop(t + .012, .026), z = leave(t, .15, .56); drawn(near(q.E, 42), turned(q.w, .42), S.cut, { at: (x, y) => [(x * (.35 + .65 * p) - 60 * (1 - p) + 12 * out(t / .5)) * .84, y * .66 * (.5 + .5 * Math.min(1.1, p))], eat: z }); chips(q, q.E, q.w, t, 3, .8, 1700); }, { color: 'ike steel' }); },
+    /* The cuts of the E are drawings, one after another: ikecut in people/Cameron/drawn/ike.js. Nothing in them moves, they are only taken away again.
+       The draw and the dash are one cut: out of the sheath at his hip, round a hard corner and along his lane, its front as fast as he is */
+    ikekatana() {},
+    ikee(e) { D.env.drawn({ name: 'ikecut', big: 1, x: e.x, y: e.y, z: 74, dx: e.dx, dy: e.dy }); },
+    /* everybody he passes: a short one of the same kind through them, and blood */
+    ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 60, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { n: 9, size: 1, big: 0 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
     /* a hand of blood reaches ahead of him, its arm stretched back to where he started */
@@ -253,7 +245,7 @@ return {
 
   body(u, x, y, dt, m) {
     /* the dust of every dash (dash in people/Cameron/drawn/dust.js): thrown back where he pushes off, a small one where he stops */
-    D.env.drawnSoon('dash'); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
+    for (const n of ['dash', 'ikecut', 'ikesmoke']) D.env.drawnSoon(n); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
     if (d) { if (!m.on) { m.on = true; m.at = [x, y]; kick(-d.dx, -d.dy, true); } m.way = [d.dx, d.dy]; } else if (m.on) { m.on = false; kick(m.way[0], m.way[1]); }
     /* charging: slivers are drawn into the blade, and it flashes as the stab gets worth two hits, then three */
     if (!(u.ikQ > 0)) { m.step = 0; return; }
