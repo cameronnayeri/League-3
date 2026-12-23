@@ -240,6 +240,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
     r(u, c) { // a giant rock at the cursor. Big damage and a stun in the inner circle, less and a slow in the outer one
       const K = k(u), p = at(u, c, K.rLen), inner = Math.max(1, K.rIn), outer = Math.max(inner, K.rOut);
       move(u, 'ult', K.rWait);
+      show(u, 'heave', { v: 'none', d: K.rWait }); // the street around him comes loose
       cast(u, aim(u, c), K.rWait, () => {
         show(u, 'lob', { v: 'none' });
         zone(u, 'giantrock', p.x, p.y, outer, K.rAir, { lob: 1, half: inner, end() {
@@ -270,7 +271,7 @@ const dmg = {
   q: ['Each hit', [70, 110, 150, 190, 230], { ad: .6, kit: 'q' }],
   w: ['Explosion', [80, 120, 160, 200, 240], { ad: .5, kit: 'w' }],
   e: ['Swing', [60, 95, 130, 165, 200], { ad: .5, kit: 'e' }],
-  e2: ['Red boulder, explosion', [100, 145, 190, 235, 280], { ad: .7, kit: 'eB' }],
+  e2: ['Spiked boulder, explosion', [100, 145, 190, 235, 280], { ad: .7, kit: 'eB' }],
   r: ['Inner circle', [250, 370, 490], { ad: .8, kit: 'r' }],
   r2: ['Outer circle', [190, 280, 370], { ad: .6, kit: 'rO' }] };
 put('boulder', {
@@ -279,7 +280,7 @@ put('boulder', {
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
-  e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits turns red and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, hurting and slowing everyone close by.'],
+  e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows metal spikes and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, hurting and slowing everyone close by.'],
   r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage and is stunned. Everyone in the bigger circle around it takes a little less damage and is slowed.'],
   cd: { q: [10, 10, 10, 10, 10], w: [15, 14, 13, 12, 11], e: [12, 11, 10, 9, 8], r: [120, 100, 80] },
   dmg, quiet: inRows(dmg), make: rules,
@@ -311,13 +312,13 @@ put('boulder', {
     eWait: ['E wind up of the swing', .2, ' s'],
     eLen: ['E swing reach', 260, ' units'],
     eDeg: ['E swing to each side (180 is a full circle)', 180, ' degrees'],
-    ...hurts('eB', 'E red boulder explosion', 100, 45, 70),
+    ...hurts('eB', 'E spiked boulder explosion', 100, 45, 70),
     qAgain: ['Q wait before it can be bounced again', 1, ' s'],
     qBack: ['Q range left at least, after his wall or Q again', 2000, ' units'],
-    eFast: ['E red boulder speed', 1200, ''],
-    eBlast: ['E red boulder explosion reach', 200, ' units'],
-    eSlow: ['E red boulder explosion slow', 40, '%'],
-    eSlowT: ['E red boulder explosion slow lasts', 1.5, ' s'],
+    eFast: ['E spiked boulder speed', 1200, ''],
+    eBlast: ['E spiked boulder explosion reach', 200, ' units'],
+    eSlow: ['E spiked boulder explosion slow', 40, '%'],
+    eSlowT: ['E spiked boulder explosion slow lasts', 1.5, ' s'],
     qRing: ['Q bounce circle', 150, ' units'],
     qMost: count('Q boulders out at once, at most', 3, ' boulders'),
     ...hurts('r', 'R inner circle', 250, 120, 80),

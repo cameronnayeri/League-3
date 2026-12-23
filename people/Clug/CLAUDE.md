@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's R pulls dirt and rocks up from all around him into the giant rock, which grows over his head while he winds up. The boulder he swings with E is plain rock with steel tipped spikes now, all inside its red ring, and the cards and sliders call it the spiked boulder
 - 2026-12-23: Boulder: a boulder he swings red turns dark and grows spikes with hot tips. His cracks in the street (Cameron's cracks.js) are different on every hit and have no round edge: small under his foot for W, away behind him for Q while rocks slide past him into the boulder, big ones for the red explosion and R. The W wall has one ink line round the whole of it. New for everyone in gfx.js: `inkAs` on an item shares the ink line of an item before it
 - 2026-12-23: Boulder: his W stomp and giant rock break the street with Cameron's slam cracks in earth colors, his dash holds one picture of his walk while a slab of street carries him, only his top half moves in R, and the wall rocks and small chips have no ink line. New for every champion: `glide` in `look` (world.js). New for recorded moves: `plant` in the tune file (tools/blender/moves.py, prep.py)
 - 2026-12-22: Boulder has a first pass of effects, all made in code: chunky warm brown rocks that roll, a wall of jagged rocks that burst out of the street, rocks whipped round his swing, a giant rock with pebbles circling it, lumpy dust, flying chips and cracked street. The outlines still show where things hit
