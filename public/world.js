@@ -1902,9 +1902,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.storms(dt);
     env.hexing(dt);
     env.roaming();
+    env.ticketStep(dt, items); // before the cats: it says where its own cat is
     env.catsStep(dt, items);
     env.quakeStep(dt, items);
-    env.ticketStep(dt, items);
     env.chainsStep(dt, items);
     env.bolting(items);
 
