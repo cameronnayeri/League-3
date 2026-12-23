@@ -223,6 +223,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer's new basic attack points right at the target from every side
 - 2026-12-23: Roamer's E in Drawn frames: purple ghost fire takes him away and brings him back, made by the fire generator
 - 2026-12-23: Roamer's W has new drawn effects in Drawn frames too: torn rings that stay where they were and get eaten, and spikes at his foot
 - 2026-12-23: Clobber in style 2 has three effects drawn one drawing at a time. The end of his R breaks the street and stands it up as far as it hits, every punch of his R is a hit that sends blades out behind them, and Q3 is one fire thrown up out of the street (blue and bigger after his shield broke). They lie behind people, so nobody is hidden. The drawings are in `people/Cameron/drawn/clobber.js`
