@@ -214,6 +214,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Smokey's burning trail (E) in styles 2 and 5 is clear in all eight directions: the steeper he runs, the more the hoop or bolt turns to face the camera, over darker ground (`calm` in `smokeStreet()`)
 - 2026-12-23: Clobber's effects in styles 2 and 5 are drawn again, each with a shape of its own: a hit with three prongs, a gust of wind, a bent elbow, a row of fire, a folded ribbon, broken plates, a spinning ball, a blast, a splash on the wall, a slit, boxing gloves, torn slabs
 - 2026-12-23: Snorkel in styles 2 and 5, second round: every effect has a shape of its own now (beads, comet, crown, bubble, spire, jagged sound, sinking posts, harpoon, wings, hand, braid, screw, splinters). The shapes are shared by both styles, in `SnorkelWater` at the top of `snorkel-cel.js`
 - 2026-12-23: Goro's bite in style 2: the blood has torn tips, no round drops
