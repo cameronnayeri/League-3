@@ -106,6 +106,23 @@ ok(
 );
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or the Haymaker')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E knock back opens R',t.d.rT>0&&t.d.rBy===t.u);{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('still open just after they stop',t.d.rT>0);t.go(.2);t.s({k:'r',x:t.d.x,y:Y});t.go(.3);ok('but not long after',!(t.u.cd.r>0)&&!t.u.inv);
+/* R hurts more the further away they are when he presses it. Range 800, nothing extra from 185 */
+{
+  const far = (x, lvl = 18) => {
+    const t = mk('clobber', lvl);
+    t.u.x = t.u.px = -x;
+    t.d.rT = 1;
+    t.d.rBy = t.u;
+    t.s({k:'r',x:0,y:Y});
+    t.go(2.2);
+    return t.hit();
+  };
+  const near = far(180);
+  const pct = x => Math.round((far(x) / near - 1) * 100);
+  ok('R deals half as much again from full range', Math.abs(pct(799) - 50) <= 1, pct(799));
+  ok('and a quarter more from halfway', Math.abs(pct(492) - 25) <= 1, pct(492));
+  for (const l of [6, 11, 16]) console.log('Clobber R at level', l, 'up close', far(180, l).toFixed(0), 'at full range', far(799, l).toFixed(0));
+}
 {t=mk('clobber');const N=t.w.map.nav;let q;for(let a=0;a<6.28&&!q;a+=.2)for(let r=100;r<900&&!q;r+=20){const p={x:-500+Math.cos(a)*r,y:Y+Math.sin(a)*r},f=t.w.free(p.x,p.y);if(M.dist(p,f)>5){const b={x:p.x-Math.cos(a)*150,y:p.y-Math.sin(a)*150};q={a,d:b,u:{x:p.x-Math.cos(a)*480,y:p.y-Math.sin(a)*480}}}}Object.assign(t.d,{x:q.d.x,y:q.d.y,px:q.d.x,py:q.d.y,post:{...q.d}});const z=t.w.free(q.u.x,q.u.y);Object.assign(t.u,{x:z.x,y:z.y,px:z.x,py:z.y,order:null,path:null});t.w.tick();t.s({k:'e',x:t.d.x,y:t.d.y});t.go(.3);t.s({k:'r',x:t.d.x,y:t.d.y});t.go(.6);ok('E into a wall opens R, pressed early too',t.ev.includes('wall')&&t.u.inv>0&&t.d.up>0,t.ev.slice(-4).join())}
 
 t = mk('clobber');

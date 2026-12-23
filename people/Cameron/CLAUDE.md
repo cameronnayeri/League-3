@@ -146,6 +146,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's R hurts more the further away the target is when he uses it: the same as before up close (185 units), rising evenly to 50% more at full range (800). Counts for all the punches and the slam. Slider: R bonus damage at full range. Bots wait for the Haymaker's push to nearly run out before they use it
 - 2026-12-23: Snorkel's big netted shot sounds like her Q shot now, lower and thicker, with a short water blast and a small deep drop
 - 2026-12-23: Snorkel's third R shot and her big shot after a net swapped looks: R3 is the spinning torpedo, bigger, with rings and a burst out behind the target. The big shot is a long, straight lance of water that splashes up where it lands
 - 2026-12-23: The water of Snorkel's Q mark races slower (3, was 6.5) and goes up and down a third as much, with its own slider
