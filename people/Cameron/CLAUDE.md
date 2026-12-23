@@ -153,6 +153,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Nue's files
 
+- Style 2 after Cameron's review (December 23), all in `public/fx/goro-cel.js`: `SKY` and `ARM` are the hand drawn bolts (sky and street, one big, one middle, small ones), `TRAIL` the red of Q, `DUST` the skid, `SPLASH` the E, `scream()` the uneven W waves. `eaten()` ends any bolt, claw or spurt with the shared circles. Red basic attacks are the sweeping slash. The older shapes in `GoroLines` stay for style 5.
 - Sounds: `public/assets/nue.sfx`, packed by `python3 sfx.py nue` from `people/Cameron/art/nue/sfx/` (kept off GitHub). In `sound.js` they are `nattack`, `ncoil`, `nrush`, `nbite`, `ncharge`, `nrise`, `nthunder`. `NUE` in `game.js` turns his show sounds into these names. Also `nskid`, `nroar` and `nsting` (his E slam, the show sound `slap`). `nswing` is the start of his basic attack (`wind` in `snd`), `nattack` is the hit. `ntail` (E wind up) and `ninhale` (W wind up) are sounds only. Takes that start with a g are finished mixes from his sound board, so `sfx.py` leaves them alone. The ElevenLabs flow is called League 3 - Nue sounds.
 
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
@@ -215,7 +216,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Goro after Cameron's review, style 2 only: longer red trail from his paws, new dust, no drawn jaw, W basic attacks are the sweeping slash, thin electric circle for Frenzy, uneven W waves, new E above the ground, new lightning for R. Shapes keep their size and are swallowed by holes
+- 2026-12-23: Ike in style 2: a sharp red outline instead of the shadow, growing holes that swallow every shape, a new cut for the E dash and draw, and a more real heart
+- 2026-12-23: Clobber in style 2 after Cameron's review: Q1 is shorter and Q2 much smaller, Q3 is one flame that creeps along the street and stands up, the fire on the fists is white and round below, no square marks when pressing Q, a bigger W trail, a new E charge and more layers in the E ground mark. The R is all new: a jagged streak, brush strokes in big, middle and small, one blue punch from above and a yellow burst. Shapes go by being swallowed by growing holes. Style 5 is unchanged
 - 2026-12-23: Magic and sky themes go away the way Cameron described it for Ike: a few big round holes grow until nothing is left. No dark copies behind shapes any more. The magical girl's bow is now streamers that lash out
+- 2026-12-23: Magic and sky themes go away the way Cameron described it for Ike: growing circles swallow them until nothing is left (`D.engulf()`). No dark copies behind shapes any more. The magical girl's bow is now streamers that lash out
 - 2026-12-23: PARTICLES.md: all new effects work is style 2, style 5 stays in the switch unchanged
 - 2026-12-23: Effects can end the way Cameron wants: `engulf()` in `public/fx/paints.js` swallows a drawing with growing circles, big, medium and small. `edged()` gives a shape an edge with sharp corners. Ignite, Rush and Cleanse use the first in style 2. The core of every effect stands at the top of PARTICLES.md
 - 2026-12-23: Workshop themes, the rest of Magic and sky: mirrors, fae mushrooms, a magical girl's ribbon, a falling star, a constellation whale, foresight, gravity, aurora, a spellbook. The moon is a broken one now
