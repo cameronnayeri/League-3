@@ -1,11 +1,11 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust shot lightning]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust shot lightning splash]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    ways: 0 down, 1 down and right, 2 right, 3 up and right, 4 up. The left ones are the right ones, mirrored */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
-const FX = { dust: { small: 12, big: 24, far: 420 }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 } }, PX = 1.2, FLAT = .829;
+const FX = { dust: { small: 12, big: 24, far: 420 }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 }, splash: { small: 13, big: 26, far: 420 } }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here(n + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
 function sheet(name, big, n, way, px, flat, far) {
