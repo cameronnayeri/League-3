@@ -177,5 +177,7 @@ root.Works = {
     return !!last;
   }
 };
-if (root.Moba && root.MAPS) Works.map(Moba.cleanMap(MAPS.city)); // the home screen, the Workshop and practice all start on it
+/* the home screen, the Workshop and practice all start on the city map. A page that opens in the arena has no use for it yet, see `first` in game.js */
+const arena = /^#arena$/i.test(location.hash) || (!/^\?effects/.test(location.search) && !location.hash && root.BUILD && BUILD.branch !== 'main');
+if (!arena) Works.map(Moba.cleanMap(MAPS.city));
 })(typeof window !== 'undefined' ? window : globalThis);

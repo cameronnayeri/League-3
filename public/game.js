@@ -4014,6 +4014,7 @@ function step(t) {
   last = t;
   if (!w || !me) {
     if (W3 && made && !joining()) {
+      if (!backed && !backM) Works.map(Moba.cleanMap(MAPS.city));
       if (!backed && !Works.making) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
