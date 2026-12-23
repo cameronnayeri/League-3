@@ -16,15 +16,15 @@
     ['ca.wide', 'Fire: width', 94, 30, 200, 1, ' units'],
     ['ca.speed', 'Fire: how fast it rises', 1, 0, 3, .05, ' x'],
     ['ca.rim', 'Fire: bright edge', 5, 0, 25, .5, ' units'],
-    ['ca.body', 'Glow on his body when full', .16, 0, 1, .01, ' x'],
+    ['ca.body', 'Glow on his body when full', .4, 0, 1, .01, ' x'],
     ['ca.bump', 'Glow bump with each stack', .1, 0, 1, .01, ' x'],
     ['ca.lines', 'Full: how strong the speed lines are', .7, 0, 1, .02, ' x'],
     ['ca.race', 'Full: how fast the lines go up', 520, 0, 2000, 10, ' units a second'],
     ['ca.white', 'Full: white hair (0 is off)', 1, 0, 1, 1, ''],
-    ['ca.hot', 'Edge color', '#fffbd6', 0, 0, 0, 'color'],
-    ['ca.mid', 'Flame color', '#ffc21f', 0, 0, 0, 'color'],
-    ['ca.deep', 'Outer flame color', '#ff5a10', 0, 0, 0, 'color'],
-    ['ca.line', 'Speed line color', '#fff6d0', 0, 0, 0, 'color'],
+    ['ca.hot', 'Edge color', '#ffffff', 0, 0, 0, 'color'],
+    ['ca.mid', 'Flame color', '#f6f8fc', 0, 0, 0, 'color'],
+    ['ca.deep', 'Outer flame color', '#d3d9e4', 0, 0, 0, 'color'],
+    ['ca.line', 'Speed line color', '#ffffff', 0, 0, 0, 'color'],
     ['ca.hair', 'Hair color when full', '#ffffff', 0, 0, 0, 'color']
   ]);
   const S = set('ca');
@@ -113,7 +113,7 @@ void main() {
     float run = noise(vec2(p.x / 13.0, p.y / 75.0 - T * 3.4), vMove.x) * 0.65 + noise(vec2(p.x / 6.0, p.y / 48.0 - T * 5.0), vMove.x + 4.0) * 0.35;
     float rim = uRim * (0.55 + 0.9 * run), edge = (1.0 - smoothstep(rim - 1.2, rim + 1.2, deepIn)) * in1, away = max(max(deepIn - rim, d), 0.0);
     float near = exp(-away / mix(9.0, 13.0 + 12.0 * run, in1)), far = exp(-away / mix(19.0, 40.0, in1));
-    light = uHot * edge + (mix(uMid, uHot, near * 0.45) * near * 0.85 + uDeep * far * 0.42) * (1.0 - edge); /* added to what is behind it, only a little of that is covered */
+    light = uHot * edge + (mix(uMid, uHot, near * 0.45) * near * 0.5 + uDeep * far * 0.2) * (1.0 - edge); /* added to what is behind it, only a little of that is covered */
     alpha = mix(near * 0.4 + far * 0.12, 0.75, edge);
   }
   power *= 0.35 + 0.65 * smoothstep(-45.0, 30.0, p.y); /* fainter on the street under him */
@@ -193,7 +193,7 @@ void main() {
     const lines = a.full * S.lines * seen;
     const size = clamp((u.r || 66) / 66, .6, 1.8);
     for (const kind of [0, 1]) card(x, y, u.z || 0, size, kind, a.full, fire * (kind ? .7 : 1), lines * (kind ? .7 : 1), a.seed + kind, a.run, a.clock, a.lean);
-    a.look = { shine: { color: S.mid, much: (S.body * a.k + S.bump * a.bump) * seen } };
+    a.look = { shine: { color: S.mid, much: (S.body * a.k + S.bump * a.bump) * seen, clear: 1 } };
     if (S.white && a.full > 0) a.look.dye = { old: '#2b2d2a', to: S.hair, much: a.full }; // his black hair. What turns white, hair and gloves, is in the model (white.py)
   }
 

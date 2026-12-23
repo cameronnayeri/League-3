@@ -160,6 +160,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's passive is pure white now, to match his hair: the fire, its outline and the speed lines. His body glows too, more with each stack: his own colors light up and his edges shine white. Colors and strength in Effects under Clobber: combo aura
 - 2026-12-23: At a full combo Clobber's gloves turn white together with his hair, and back to blue when it ends. Switch and color are the same as for the hair (Effects, Clobber: combo aura)
 - 2026-12-23: Clobber's texture is the sharper 2048 version of the same picture. His hair is dark gray again instead of pure black before his first stack
 - 2026-12-23: The chicks over a stunned head have no black outline any more and are a bit smaller
