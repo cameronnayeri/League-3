@@ -1,12 +1,12 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust shot lightning]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    ways: 0 down, 1 down and right, 2 right, 3 up and right, 4 up. The left ones are the right ones, mirrored */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
-const FX = { dust: { small: 12, big: 24, far: 420 }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 } }, PX = 1.2, FLAT = .829;
-const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here(n + '.js')));
+const FX = { dust: { small: 12, big: 24, far: 420 }, dash: { small: 9, big: 12, far: 0, in: 'dust' }, shot: { small: 9, big: 25, far: 500 }, lightning: { small: 9, big: 18, far: 420 } }, PX = 1.2, FLAT = .829;
+const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => fs.existsSync(here((FX[n].in || n) + '.js')));
 /* in the page: finds the edges on a rough grid and only works those out finely */
 function sheet(name, big, n, way, px, flat, far) {
   const a = (way - 2) * Math.PI / 4, X = Math.cos(a), Y = Math.sin(a) * flat, f = Math.atan2(Y, X), H = 620, S = 1240, cell = 8, N = Math.ceil(S * px / cell), fn = (0, eval)(name), F = [];
@@ -22,7 +22,7 @@ function sheet(name, big, n, way, px, flat, far) {
   return R; }
 (async () => {
   const made = [], jobs = names.flatMap(k => ['small', 'big'].flatMap(s => [0, 1, 2, 3, 4].map(w => [k, s, w]))), old = fs.existsSync(sheets) ? JSON.parse(fs.readFileSync(sheets, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : {}, b = await chromium.launch();
-  const work = async () => { const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); for (const f of ['fld', ...names]) await p.addScriptTag({ path: here(f + '.js') }); for (let j; (j = jobs.shift());) { const [k, s, w] = j, r = await p.evaluate(`(${sheet})(${JSON.stringify(k)}, ${s === 'big'}, ${FX[k][s]}, ${w}, ${PX}, ${FLAT}, ${FX[k].far})`), name = `drawn-${k}-${s}-${w}`, save = (n, u) => fs.writeFileSync(path.join(out, 'assets', 'fx', n + '.png'), Buffer.from(u.split(',')[1], 'base64')) || made.push(path.join(out, 'assets', 'fx', n + '.png')); save(name, r.png); if (r.glow) save(name + '-glow', r.glow); old[`${k}-${s}-${w}`] = { at: r.at, n: r.n, ...(r.glow ? { glow: r.wide } : {}) }; console.log(name, r.at.join(' '), Math.round(r.png.length * .75 / 1024) + ' KB'); } };
+  const work = async () => { const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); for (const f of new Set(['fld', ...names.map(n => FX[n].in || n)])) await p.addScriptTag({ path: here(f + '.js') }); for (let j; (j = jobs.shift());) { const [k, s, w] = j, r = await p.evaluate(`(${sheet})(${JSON.stringify(k)}, ${s === 'big'}, ${FX[k][s]}, ${w}, ${PX}, ${FLAT}, ${FX[k].far})`), name = `drawn-${k}-${s}-${w}`, save = (n, u) => fs.writeFileSync(path.join(out, 'assets', 'fx', n + '.png'), Buffer.from(u.split(',')[1], 'base64')) || made.push(path.join(out, 'assets', 'fx', n + '.png')); save(name, r.png); if (r.glow) save(name + '-glow', r.glow); old[`${k}-${s}-${w}`] = { at: r.at, n: r.n, ...(r.glow ? { glow: r.wide } : {}) }; console.log(name, r.at.join(' '), Math.round(r.png.length * .75 / 1024) + ' KB'); } };
   await Promise.all(Array.from({ length: 4 }, work)); await b.close();
   require('child_process').execFileSync('python3', [here('small.py'), ...made]);
   fs.writeFileSync(sheets, `/* made by people/Cameron/drawn/bake.js, do not edit. at: columns, rows, left, right, bottom, top in units */\nwindow.DRAWN = ${JSON.stringify(Object.fromEntries(Object.entries(old).sort(([a], [b]) => a < b ? -1 : 1)))};\n`);
