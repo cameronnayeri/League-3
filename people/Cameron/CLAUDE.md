@@ -155,6 +155,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `people/Cameron/nue/`: `paint.py` paints the face off his tail tip, `rig.py` fixes the Tripo rig (head bone behind the face, the face moves with the head, a shorter tail with 10 bones, arms and legs joined for IK) and `build.py` makes `public/assets/nue.glb`. Every move is made from numbers in `anim.py`, with the helpers in `engine.py`: idle, run (a fast gallop on all fours, in place), attack, attack2, pounce, screech and whip. Run `python3 paint.py && python3 rig.py && python3 build.py` in there. Needs bpy, numpy, opencv-python and pillow.
 - `rig.py` also raises his face (`FACE_UP`), cuts off the old lumpy tail and puts a smooth tube of even thickness in its place (`TAIL_R`), and adds the anime spikes down his head and back (`SPIKES`: where, which way, how long, which bone). `paint.py` paints patches into empty corners of the texture for them: cream fur for the tail and `heat` for the spikes, which is plain fur color now (the old glowing tips are noted in `paint.py` if they come back).
 - The raw Tripo export is on nobody's GitHub. To build him again, put it in `people/Cameron/art/nue/` as `monkey.fbx`, with its `.fbm` texture folder next to it.
+- Styles 2 and 5: `public/fx/goro-cel.js` and `public/fx/goro-laser.js`. Lines, places and times both share are `GoroLines` at the top of the cel file. Red is the beast (Q, W, and the claws while W lasts), blue is the storm (E, R, Frenzy and the claws otherwise). The switches `leap` and `lunge dust` in `fx/goro.js` step aside while a style is on.
 
 ## Shings, blood and dash dust for any champion
 
@@ -210,6 +211,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Goro has all his effects in styles 2 and 5: basic attack, Frenzy, Q, W, E and R with its warning circle. Zones without a name (plain circles) can be drawn by a style too now, with `zone.plain`. Only the look, the current look is still the default
 - 2026-12-23: Snorkel's sniper aim line has a style 2 and a style 5 look too: a lane as wide as the shot and as long as it reaches (event `scope`, sent by `game.js` once a picture while she aims, `lane` in `snorkel-cel.js`)
 - 2026-12-23: Snorkel has all her effects in styles 2 and 5: basic attack, Q with its mark and pop, W, E with the lane rope, all three R shots and the wet passive. Where things are and when they happen is shared by both styles, `SnorkelWater` at the top of `fx/snorkel-cel.js`. The mark, the yellow sight and the reach rings in `fx/soaked.js` step aside while a style is on (`mark`, `sight`, `reach`). Only the look, the current look is still the default
 - 2026-12-23: Ike has his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. The current look stays the default. His R aim line follows the style too
