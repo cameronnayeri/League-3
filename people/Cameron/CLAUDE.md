@@ -154,11 +154,16 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 Omie: the real game now uses `gfx.js`, in `main`, which was the next step in your notes. Look there before starting on it. I changed small things in `gfx.js` (`pen`, `veil`, a much cheaper ink line and scarves, `mesh` can cut big things into pieces), `city.js` (`towers: false`) and `lab.html` (tabs).
 
+## Stunned
+
+- `public/fx/dizzy.js`: chicks and two rings over everybody with `u.stun`, champions, minions and camps. It reads only `u.stun`, so a new stun gets it by itself. It sits over the health bar and the name (`aboveBar` in `game.js` works out how high that is at every zoom). Knock ups keep the yellow dots, fear its purple mark. Effects library: What is wrong with somebody.
+
 ## Log
 
 - 2026-12-23: Clobber's R works at any distance on the map, on a champion he can see. It still needs his uppercut or Haymaker first. The bonus damage grows evenly to double at 1500 units and stops there (sliders: R bonus damage from afar, R full bonus from). At 800 it is about 47%, so close fights are nearly as before. He lands beside them with no wall between, the camera goes along on a long trip, and R can be aimed on the small map. Bots still only use it nearby. `test/clobber-online.js` plays it online
 - 2026-12-23: Clobber's head is 18% smaller, hair and ears with it, in every move. The rest of his body is the same size, so he is a bit shorter (183 units, was 190). To change it: `HEAD` in `people/Cameron/clobber/anim.py`
 - 2026-12-23: Servo has a placeholder portrait (`public/assets/face/servo.jpg`), a picture of his real model in the bathhouse. It is for the Cameron branch only: leave it out when this branch goes into main. To replace it, swap that one file, 176 pixels square
+- 2026-12-23: Stunned looks new: three little chicks run round over the head with two spinning rings of light, on champions, minions and camps, for as long as the stun lasts. Knock ups keep the old yellow dots. Settings in Effects under Stunned: chicks and rings
 - 2026-12-23: Chat. Enter opens it at the bottom right, above the map and the version notes, Enter sends, Esc closes. Everyone who has this branch's site open sees the same messages: in the menu, the Workshop and matches. New lines fade after 9 seconds. Without a name it asks for one first
 - 2026-12-23: Clobber's W is a shield now instead of a dodge: 60 / 90 / 120 / 150 / 180, for the step and .5 s after. If damage breaks it, his next uppercut within 5 s deals 50% more, what a dodge gave before. If it just runs out he gets nothing. W gives no combo stacks any more (dodging one attack used to fill all 10). A golden ball shows it and pops when it breaks, with the old dodge sound. Sliders: Numbers, Clobber (W), and Effects, Clobber: W shield
 - 2026-12-23: Clobber has Cameron's new texture: black hair, dark red coat, white shorts with a black belt, blue gloves and boots. Same body, same moves. At a full combo only his hair turns white, his brows and belt stay black. New menu portrait to match

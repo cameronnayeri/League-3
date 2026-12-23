@@ -241,7 +241,9 @@ rows('Hits and numbers', '', [
   ['Screen shake', 'The whole picture shakes on heavy hits.', p => p.send({ k: 'crash', x: p.u.x + 800, y: p.u.y, r: 1, soft: 0 }), { lasts: 1, group: 'Whole game' }],
   ['Champion shatter', 'A champion who dies flashes and breaks into pieces.', p => { const t = p.foe; p.send({ k: 'num', t, n: 200, by: p.u }); p.at(.05, () => { t.hp = 0; t.dead = true; t.hit = 0; t.respawn = 9; p.send({ k: 'slain', t, by: p.u }); }); }, { far: 260, lasts: 2, zoom: .7 }]]);
 rows('What is wrong with somebody', '', [
-  ['Stun dots', 'Dots circling over the head of somebody who is stunned or in the air.', p => p.hold(2, () => { p.foe.stun = .2; }), { lasts: 2.4, zoom: .6 }],
+  ['Stunned chicks', 'Three chicks running round over the head of somebody who is stunned, with two spinning rings of light. Everybody gets it, whoever stunned them.', p => p.hold(2, () => { p.foe.stun = .2; }), { lasts: 2.4, zoom: .6, group: 'Stunned' }],
+  ['Stunned minions and camps', 'The same, smaller on minions and bigger on a big monster.', p => { const all = [p.minion('melee', 90, 190, 1), p.minion('caster', 260, 190, 1), p.minion('cannon', 160, -160, 1), p.monster('ember', 420, -60)]; p.hold(2, () => { for (const u of all) u.stun = .2; }); }, { far: 900, lasts: 2.6, zoom: .8, group: 'Stunned' }],
+  ['Knock up dots', 'Yellow dots circling over the health bar of somebody who is in the air.', p => { p.foe.up = 1; }, { lasts: 1.6, zoom: .6 }],
   ['Slow ring', 'The dashed yellow ring under somebody who is slowed.', p => p.hold(2, () => { p.foe.slow = .2; p.foe.slowBy = .3; }), { lasts: 2.4, zoom: .6 }],
   ['Held in place ring', 'The solid yellow ring under somebody who cannot walk.', p => p.hold(2, () => { p.foe.root = .2; }), { lasts: 2.4, zoom: .6 }],
   ['Burn ring', 'The dotted red ring under somebody who is burning.', p => p.hold(2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { lasts: 2.4, zoom: .6 }],

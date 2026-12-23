@@ -3046,6 +3046,14 @@ const highOf = u =>
           ? 480
           : 400;
 
+/* how high something has to be to show over a health bar, this many units and pixels over it. The same at every zoom: P() the other way round */
+const aboveBar = (u, x, y, units, px) => {
+  const [, Y, q] = P(x, y, highOf(u) + (u.z || 0));
+  const up = (VH / 2 - Y + px + units * q) / F;
+  const dy = y - cam.y;
+  return (up * (dy * PC + DD) - dy * PS) / (PC + up * PS);
+};
+
 const word = (t, x, y, c = C.fg) => {
   g.font = '700 14px Overpass,Arial,sans-serif';
   g.textAlign = 'center';
@@ -3063,8 +3071,10 @@ const casting = new WeakMap();
 function bars(u, x, y) {
   const z = highOf(u) + (u.z || 0);
   const mine = u === me;
-  if (u.stun > 0 || u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
-  else if (u.charm && u.charm.fear) scared(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  /* stunned is drawn by fx/dizzy.js */
+  const free = !(u.stun > 0);
+  if (free && u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  else if (free && u.charm && u.charm.fear) scared(x, y, z + (u.kind === 'champ' ? 60 : 30));
   if (u.kind === 'minion') {
     return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
   }
@@ -3591,6 +3601,7 @@ function draw(dt) {
     shake: sh,
     rate: w.rate,
     units: view.units,
+    above: aboveBar,
     shots: view.shots,
     zones: view.zones,
     coins: w.coins.filter(c => c.own === me),
