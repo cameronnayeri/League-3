@@ -63,9 +63,12 @@ window.SnorkelWater = D => {
   const spray = (e, u, one, ground) => { const n = e.n === 1 ? 1 : 2, gun = tip(u, 'sniper', e.dx, e.dy), a0 = Math.atan2(e.dy, e.dx), FLY = .17;
     D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }, 2, (q, t) => ground(q, t, clamp(t / FLY, 0, 1) ** .8), { color: 'snorkel', under: true });
     FANS[n].forEach(([w, far, fat, late], i) => { const a = a0 + w * e.deg * D.RAD * .93, E = [e.x + Math.cos(a) * e.r * far, e.y + Math.sin(a) * e.r * far, 8], b = toward(gun, E); D.play({ x: e.x, y: e.y, dx: Math.cos(a), dy: Math.sin(a) }, .75, (q, t) => { q.E = E; q.gun = gun; one(q, b, { t, i, fat, head: Math.min(1, D.out(t / FLY, 1.7)), tail: leave(t, .08, .32), land: t - FLY }); }, { color: 'snorkel', wait: late }); }); };
+  /* where the last shot will go, only on her own page, once a picture while she aims. The lane is as wide as the shot and as long as it reaches. to: how far it has run out, tight: 0 to 1, how close to
+     the shot, waves: water running down it, each [where, how big]. It runs faster and faster */
+  const lane = (e, half = 50) => { const to = 60 + (e.len - 60) * D.out(e.t / .13, 2.4), run = e.t * 1.1 + e.t * e.t * 2.6, waves = Array.from({ length: 7 }, (_, i) => { const f = (i / 7 + run) % 1; return [mix(90, e.len - 70, f), Math.min(1, f * 7, (1 - f) * 7)]; }).filter(([x, k]) => x < to - 40 && k > .02); D.use('snorkel'); return { C: [e.x, e.y, 5], b: { u: [e.dx, e.dy, 0], v: [-e.dy, e.dx, 0] }, half, to, tight: leave(e.k, .55, 1), waves }; };
   /* a big glow lies under everybody, or the street would cut it off */
   const behind = (C, r, a) => r > 110 ? D.under(() => D.behind(C, r, a)) : D.behind(C, r, a);
-  return { behind, kit, at, tip, toward, across, near, size, from, run, net, flown, wrap, ropes, sign, wet, reach, wedge, spray };
+  return { behind, kit, at, tip, toward, across, near, size, from, run, net, flown, wrap, ropes, sign, wet, reach, wedge, spray, lane };
 };
 
 (window.Restyle ||= {})['snorkel-cel'] = D => {
@@ -170,6 +173,12 @@ window.SnorkelWater = D => {
       pr2: fan,
       /* the rifle draws in as much as it can hold */
       pr3c(e, u) { charge(u, 'sniper', .54, 1.75); },
+      /* where it will go: a dark wet lane with a bank of water on each side, and waves running down the middle to its end */
+      scope(e) { const { C, b, half, to, tight, waves } = S.lane(e), B = K().low, s = held(e.t, 20), P = (w, x0 = 60) => line(f => [mix(x0, to, f), 0], f => w * Math.min(1, f * 9) * Math.sqrt(Math.max(0, 1 - Math.max(0, (f - .97) / .03) ** 2)), 40);
+        B.strip(0, C, b, P(half), D.C.GHOST, .34 + .16 * tight); for (const y of [1, -1]) { const bank = (w, m) => line(f => [mix(70, to - 14, f), y * (half - 5 - w * .5 + 2.5 * Math.sin(f * 31 - s * 1.3 + y))], f => w * m * leaf(f, .8), 40); B.strip(1, C, b, bank(7 + 4 * tight, 1), D.C.DEEP); B.strip(2, C, b, bank(7 + 4 * tight, .45), D.C.LIT); }
+        const w = 5 + 11 * tight; B.strip(3, C, b, line(f => [mix(70, to - 30, f), 3 * Math.sin(f * 24 - s)], f => w * leaf(f, .82), 40), D.C.DEEP); B.strip(4, C, b, line(f => [mix(80, to - 50, f), 3 * Math.sin(f * 24 - s)], f => w * .5 * leaf(f, .8), 40), D.C.LIT);
+        waves.forEach(([x, k], i) => { const m = k * (i % 2 ? .78 : 1); for (const y of [1, -1]) flat(B, C, b, kite(x + 34 * m, y * 3, Math.PI - y * .3, 118 * m, 11 * m, .22), { heat: .4 + .5 * tight, lead: .3 }); });
+        flat(B, C, b, arc(to - half, 0, half - 5, -1.35, 1.2, 10 + 5 * tight, .55, 18), { heat: 1 }); },
       pr3(e, u) { const gun = tip(u, 'sniper'); play({ x: u.x, y: u.y, dx: u.fx, dy: u.fy }, .5, (q, t) => { const p = pop(t), k = leave(t, .12, .46), B = K().top; behind(gun, 260, .95 * Math.max(0, 1 - t / .26)); for (const [a, l, w, bend] of [[.46, 215, 32, .3], [-.8, 128, 22, -.4], [2.15, 84, 15, .4], [-2.5, 140, 18, -.3]]) tongue(B, 3, gun, q.w, a, l * p, w, { bend, k, heat: .8, from: 6 }); if (t < .08) B.round(7, gun, q.b, 42 * (1 - t / .08) ** .5, PALE); }, { color: 'snorkel', under: true }); },
       pr3hit(e) { play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }, 1.7, (q, t) => { const p = pop(t, .038), z = leave(t, .3, .7), C = spot(q.E, q.w, 40 * out(t / .3), 0), B = K().top, g = dice(q.seed); puddle(e.x + q.dx * 90, e.y + q.dy * 90, 130 * out(t / .15), clamp((1.6 - t) / .7, 0, 1), q.seed); behind(C, 380, Math.max(0, 1 - t / .35));
         if (t < .68) { const r = 178 * (.35 + .65 * p); K().flame.put(0, spot(C, q.w, -36, 0), CARD, r * 1.13, r * 1.13, q.seed + 4, .03 + .9 * z, { ghost: 1, alpha: .45 * (1 - z) }); K().flame.put(0, spot(C, q.w, -24, 0), CARD, r, r, q.seed, .02 + .24 * out(t / .2) + .74 * z, { heat: t < .07 ? 2 : 1 }); }

@@ -3599,9 +3599,11 @@ function draw(dt) {
     if (me.cast && me.cast.big && !me.dead && H && H.scope) {
       const n = H.scope(me);
       const q = clamp(me.cast.t / me.cast.d, 0, 1);
-      pen.alpha = .35 + q * .5;
-      pen.line(mx + me.fx * 70, my + me.fy * 70, mx + me.fx * n, my + me.fy * n, '#9fdcf8', 2 + q * 3);
-      pen.alpha = 1;
+      if (!W3.restyled('show', { u: me, s: 'scope', x: mx, y: my, dx: me.fx, dy: me.fy, len: n, t: me.cast.t, k: q })) {
+        pen.alpha = .35 + q * .5;
+        pen.line(mx + me.fx * 70, my + me.fy * 70, mx + me.fx * n, my + me.fy * n, '#9fdcf8', 2 + q * 3);
+        pen.alpha = 1;
+      }
     }
   }
   W3.wetFeet(paused ? 0 : dt);
