@@ -124,6 +124,7 @@ const Snd = (() => {
     rthrow: [['roamer/rthrow'], .5, .1, 1],
     rback: [['roamer/rback'], .65, .1, 1],
     rland: [['roamer/rland'], .7, .06, 1],
+    rsnap: [['roamer/rsnap1', 'roamer/rsnap2', 'roamer/rsnap3', 'roamer/rsnap4'], .4, .1, 1], // one for each chain
     rbreak: [['roamer/rbreak'], .85, .1, 1]
   });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */

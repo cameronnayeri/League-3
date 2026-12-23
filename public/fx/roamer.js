@@ -22,11 +22,13 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roamgo': { const [x, y] = place(u); env.ticketGo({ x, y, to: [e.x2, e.y2] }); return true; }
     case 'roamcome': end(u); env.ticketCome({ x: e.x, y: e.y }); return true;
     case 'roamlost': end(u); env.ticketGone({ x: e.x, y: e.y }); return true;
-    case 'roamchain': { const t = e.t; if (!t || t.x == null) return true; const [x, y] = place(t); env.chainsOn({ id: idOf(t), u, target: t, x, y, z: 0, from: spot(u, 'hand'), time: e.d }); bound = bound.filter(q => q.t !== t); bound.push({ t, at: env.NOW, left: e.d, on: false, snd: say('rland', t) }); return true; }
+    case 'roamchain': { const t = e.t; if (!t || t.x == null) return true; const [x, y] = place(t); env.chainsOn({ id: idOf(t), u, target: t, x, y, z: 0, from: spot(u, 'hand'), time: e.d, snap: snapper() }); bound = bound.filter(q => q.t !== t); bound.push({ t, at: env.NOW, left: e.d, on: false, snd: say('rland', t) }); return true; }
     case 'roamcathit': case 'roamshake': case 'roambind': return true; }
   return false; }
 function roamTicket(z) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0 }); }
-const say = (n, at) => typeof Snd === 'undefined' ? null : Snd.play(n, at); // the tests have no sound
+const say = (n, at, rate) => typeof Snd === 'undefined' ? null : Snd.play(n, at, rate); // the tests have no sound
+/* each chain that goes before the big break: a small snap, every one a little higher than the last */
+const snapper = () => { let n = 0; return p => say('rsnap', p, .92 + .07 * n++ + Math.random() * .05); };
 /* the chains break: heard at the same moment as it is seen. Early, the sound of them holding goes quiet first */
 const snap = (q, age) => { if (q.snd && age < q.left - .1) q.snd.quiet(); say('rbreak', q.t); return false; };
 /* the chains hold as long as the stun does: Cleanse, tenacity or a spell that cannot be hurt ends them early */
