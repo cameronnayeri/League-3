@@ -133,6 +133,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - 2026-12-22: Roamer's walk plays at half the speed once more, a quarter of what it was at first
 - 2026-12-22: Roamer's basic attack is glowing ghostly magic now, white fading to dark purple. His cats fly in a tight pack, come apart into smoke at the back and fade out before they spread
+- 2026-12-23: Clobber's Q is used three times. The first two each reset his basic attack and power up the next one (jab, then hook), so a normal punch fits in between. The third is the uppercut. 4 s between uses (was 3). Bots do it too
 - 2026-12-22: Roamer's walk plays at half the speed. He moves as fast as before
 - 2026-12-22: Roamer wears his long coat, which swings, and carries his suitcase. The effects for his Q (black cats), W (quake), E (train ticket) and R (chains) are in the effects library. His keys do nothing yet
 - 2026-12-23: Clobber's R warp has a new sound, the fast slice, picked by Cameron out of six (`warp1` in `clobber.sfx`). The three blinks it had and the other five are gone from the game, the three blinks are in git at v16

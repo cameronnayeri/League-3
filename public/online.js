@@ -467,7 +467,6 @@ function Match(go, settings, send) {
       free: !!mine[p.free],
       god: !!mine[p.god],
       lock: !!mine[p.lock],
-      qbuf: mine[p.qbuf],
       eS: mine[p.eS]
     });
     {
@@ -492,6 +491,7 @@ function Match(go, settings, send) {
     u.rhT = 9;
     u.echoT = mine[p.echoT] || 0;
     if (quiet) {
+      u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
       if (mine[p.sugar] > 0) {
         u.buffs.sugar = mine[p.sugar];

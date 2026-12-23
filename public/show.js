@@ -108,12 +108,13 @@ window.Show = c => {
       ];
     }
 
-    // both powered punches, then the uppercut
+    // the jab, the hook, then the uppercut
     if (key === 'clobber' && now === 'q') {
       return [
         [.3, () => press('q')],
         [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })],
-        [2.3, () => press('q')]
+        [1.7, () => press('q')],
+        [2.9, () => press('q')]
       ];
     }
     if (key === 'snorkel' && now === 'q') {
@@ -138,7 +139,7 @@ window.Show = c => {
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
-    c.me.key === 'clobber' && now === 'q' ? 3.6 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
+    c.me.key === 'clobber' && now === 'q' ? 4.2 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
 
   /* ---------- the panel ---------- */
   const box = el('div', 'pn');

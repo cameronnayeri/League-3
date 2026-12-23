@@ -3799,13 +3799,15 @@ function World(mapSettings, opt = {}) {
     }
 
     const spec = CAST.LIST[u.key];
+    const holdOff = w.hook(u).wait;
     for (const k of 'qwer') {
-      if (w.again(u, k) > 0 && !(w.hook(u).gap && w.hook(u).gap(u, k) > 0) && some(.35)) return c(k, at0);
+      if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
+      if (holdOff ? !holdOff(u, k, t) : some(.35)) return c(k, at0);
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
       if (!spec.ai[k]) continue; // nothing made yet
       const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
-      if (!can(u, k) || w.need(u, k)) continue;
+      if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
       if (d > (typeof range === 'string' ? u.def.kit[range] : range)) continue;
       /* a name: that number of the kit */
       if (when === 'low' && low > .6) continue;

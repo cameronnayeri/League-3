@@ -1723,7 +1723,7 @@ const perks = i =>
 /* an ability button that changes picture: Clobber's Q follows the combo (jab, hook, uppercut), Smokey's E turns into
    the lighter while it can be lit */
 const ALTPIC = {
-  clobber: { q: u => (u.st === 2 ? '3' : u.qbuf === 1 ? '2' : '') },
+  clobber: { q: u => ['', '2', '3'][(u.st || 0) - (u.qbuf > 0 ? 1 : 0)] || '' },
   smokey: { e: u => (u.eS ? '2' : '') }
 };
 // the bar is built again only when one of these changes
