@@ -299,7 +299,7 @@ put('boulder', {
     pTime: ['Passive lasts', 4, ' s'],
     qLen: ['Q range', 2000, ' units'],
     qWide: ['Q boulder radius', 75, ' units'],
-    qSpeed: ['Q speed', 600, ''],
+    qSpeed: ['Q speed', 700, ''],
     qWait: ['Q wind up', .3, ' s'],
     wLen: ['W cast range', 700, ' units'],
     wArc: ['W curve radius', 210, ' units'],
