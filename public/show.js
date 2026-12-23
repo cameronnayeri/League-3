@@ -2750,8 +2750,8 @@ window.Show = c => {
     ...kit.out
   );
   /* ---------- the style test: the same plain effects in several styles, to pick one look for the whole game (fx/styles.js) ---------- */
-  const styBox = el('div', 'in'), ST = c.W3 && c.W3.styles, sty = { kind: 'bolt', style: 'drawn', loop: true, left: 0, gap: 0, n: 0, crowd: [] };
-  const styleNames = ST ? ST.STYLES.filter(q => !q[2]) : [];
+  const styBox = el('div', 'in'), ST = c.W3 && c.W3.styles, sty = { kind: 'bolt', style: 'cel', way: 0, turn: 0, loop: true, left: 0, gap: 0, n: 0, crowd: [] };
+  const styleNames = ST ? ST.STYLES.map(([k, n, out], i) => [k, n, i + 1, out]).filter(q => !q[3]) : [];
   const crowdOff = () => { for (const u of sty.crowd) if (u.champ) c.w.leave(u); c.w.units = c.w.units.filter(u => !sty.crowd.includes(u)); sty.crowd = []; };
   /* a fight to look through: two champions and four minions a side, all standing where the effects go off */
   function crowdOn() {
@@ -2760,22 +2760,26 @@ window.Show = c => {
     [['ike', 210, -170], ['snorkel', 420, 190], ['smokey', 610, -120], ['clobber', 90, 200]].forEach(([key, x, y]) => { const d = c.w.hack.dummy(street.x + x, street.y + y, key); d.champ = 1; Object.assign(d, { fx: x > 300 ? -1 : 1, fy: 0, max: 5000, hp: 5000 }); sty.crowd.push(d); });
     for (let i = 0; i < 8; i++) { const type = i % 4 > 1 ? 'caster' : 'melee', k = K[type] || Object.values(K)[0], x = street.x + (i < 4 ? 170 : 380) + (i % 2) * 55, y = street.y + (i % 4 - 1.5) * 95; sty.crowd.push(c.w.unit({ kind: 'minion', type: K[type] ? type : Object.keys(K)[0], k, team: i < 4 ? 0 : 1, x, y, r: k.r, max: 5000, ad: 0, range: k.range, fx: i < 4 ? 1 : -1, fy: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0, lane: 0 })); }
   }
-  const styleFar = 500;
+  const styleFar = () => (ST.FAR || {})[sty.kind] || 500;
+  /* which way it is cast: one of eight, or the next one every time it plays */
+  const WAYS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'], wayOf = () => { const a = ((sty.way === 'all' ? sty.turn : +sty.way) * Math.PI) / 4; return [Math.cos(a), Math.sin(a)]; };
   function playStyle() {
     if (!ST) return;
     ST.clear();
     clearRun();
     LIB.run = null;
     put(c.me, street.x, street.y);
-    put(dummy, street.x + styleFar, street.y);
+    if (sty.kind !== 'fight') sty.turn++;
+    const [wx, wy] = sty.kind === 'fight' ? [1, 0] : wayOf(), far = styleFar();
+    put(dummy, street.x + wx * far, street.y + wy * far);
     dummy.post = { x: dummy.x, y: dummy.y };
-    Object.assign(dummy, { fx: -1, fy: 0 });
-    Object.assign(c.me, { order: null, path: null, fx: 1, fy: 0 });
+    Object.assign(dummy, { fx: -wx, fy: -wy });
+    Object.assign(c.me, { order: null, path: null, fx: wx, fy: wy });
     if ((sty.kind === 'fight') !== sty.crowd.length > 0) sty.kind === 'fight' ? crowdOn() : crowdOff();
     sty.n = 0;
     sty.gap = 0;
     sty.left = sty.kind === 'fight' ? 6 : ST.lasts[sty.kind];
-    if (sty.kind !== 'fight') ST.cast({ kind: sty.kind, style: sty.style, x: street.x, y: street.y, dx: 1, dy: 0, far: styleFar });
+    if (sty.kind !== 'fight') ST.cast({ kind: sty.kind, style: sty.style, x: street.x, y: street.y, dx: wx, dy: wy, far });
   }
   let styT = 0;
   function stepStyle() {
@@ -2785,27 +2789,28 @@ window.Show = c => {
     /* the same fight for every style: who throws what, and when, never changes */
     if (sty.kind === 'fight' && sty.left > .8 && (sty.gap -= dt) <= 0) {
       const all = [c.me, dummy, ...sty.crowd.filter(u => u.champ)], i = sty.n++, u = all[(i * 5) % all.length], foes = all.filter(q => q !== u), t = foes[(i * 3 + 1) % foes.length];
-      ST.cast({ kind: ['shot', 'bolt', 'slam', 'shot'][i % 4], style: sty.style, x: u.x, y: u.y, dx: t.x - u.x, dy: t.y - u.y, far: Math.max(260, Math.hypot(t.x - u.x, t.y - u.y)) });
+      ST.cast({ kind: (ST.has(sty.style, 'zone') ? ['shot', 'bolt', 'slam', 'sweep', 'shot', 'zone'] : ['shot', 'bolt', 'slam', 'shot'])[i % (ST.has(sty.style, 'zone') ? 6 : 4)], style: sty.style, x: u.x, y: u.y, dx: t.x - u.x, dy: t.y - u.y, far: Math.max(260, Math.hypot(t.x - u.x, t.y - u.y)) });
       sty.gap = .33;
     }
     if (sty.left < -.35 && sty.loop) playStyle();
   }
-  const kindSeg = seg([...(ST ? ST.KINDS : []), ['fight', 'Messy fight']], () => sty.kind, v => { sty.kind = v; playStyle(); });
-  const styleSeg = seg(styleNames.map(([k, n], i) => [k, `${i + 1}. ${n}`]), () => sty.style, v => { sty.style = v; playStyle(); });
+  const kindSeg = seg([...(ST ? ST.KINDS : []), ['fight', 'Messy fight']], () => sty.kind, v => { sty.kind = v; if (v !== 'fight' && !ST.has(sty.style, v)) { sty.style = 'cel'; for (const b of styleSeg.children) b.classList.toggle('on', b.value === 'cel'); } playStyle(); });
+  const styleSeg = seg(styleNames.map(([k, n, i]) => [k, `${i}. ${n}`]), () => sty.style, v => { sty.style = v; if (sty.kind !== 'fight' && !ST.has(v, sty.kind)) { sty.kind = 'bolt'; for (const b of kindSeg.children) b.classList.toggle('on', b.value === 'bolt'); } playStyle(); });
   const pickStyle = i => { const b = styleSeg.children[i]; if (b) b.click(); };
   addEventListener('keydown', e => {
     if (page !== 'sty' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !box.isConnected) return;
     const n = +e.key;
-    if (n >= 1 && n <= styleNames.length) pickStyle(n - 1);
+    if (styleNames.some(q => q[2] === n)) pickStyle(styleNames.findIndex(q => q[2] === n));
     else if (e.key === ' ') playStyle();
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);
   styBox.append(
-    el('p', 'mut', `Three plain effects in every style, with the same colors, sizes and timing, so you only judge the style. Keys 1 to ${styleNames.length} switch it, Space plays it again, K turns the Cartoon look on.`),
+    el('p', 'mut', `Plain effects, each with the same colors, sizes and timing in every style, so you only judge the style. Keys ${styleNames.map(q => q[2]).join(', ')} switch it, Space plays it again, K turns the Cartoon look on.`),
     el('h3', '', 'Effect'), kindSeg, el('h3', '', 'Style'), styleSeg,
-    el('p', 'mut', 'The hammer slam of style 1 is borrowed from style 2 until its frames are drawn.'),
+    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5.'),
+    el('h3', '', 'Cast toward'), seg([...WAYS.map((w, i) => [i, w]), ['all', 'All in turn']], () => sty.way, v => { sty.way = v; playStyle(); }),
     el('h3', '', 'Play'), seg([[true, 'On repeat'], [false, 'Once']], () => sty.loop, v => { sty.loop = v === true || v === 'true'; if (sty.loop) playStyle(); }), kit.btn('Play again', playStyle),
     el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),
     el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; for (const f of paints) f(); })
@@ -2887,7 +2892,7 @@ window.Show = c => {
           : c.look(f[0], f[1] + 60, S.far, left, low);
       }
       if (S.play) {
-        if (page === 'sty') { stepStyle(); return c.look(street.x + (sty.kind === 'slam' ? 200 : 260), street.y + 60, S.far, left, low); }
+        if (page === 'sty') { stepStyle(); const [wx, wy] = sty.kind === 'fight' ? [1, 0] : wayOf(), r = sty.kind === 'fight' ? 260 : styleFar() / 2; return c.look(street.x + wx * r, street.y + wy * r + 60, S.far, left, low); }
         stepLib();
         const r = LIB.run;
         if (dummy.hp < 1500 && !(r && !r.over)) dummy.hp = dummy.max;

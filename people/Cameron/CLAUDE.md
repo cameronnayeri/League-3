@@ -78,7 +78,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`) and picks one look for every effect in the game. The hammer slam of style 1 waits for its drawn frames.
+Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each.
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
@@ -201,12 +201,15 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## The style test
 
-- `/?effects=styles` in the Workshop: an energy bolt, a magic shot and a hammer slam that belong to no champion, each in five styles, to pick one look for every effect in the game. No winner yet. All of it is in `public/fx/styles.js`, explained at its top.
-- The look Cameron goes by for Arcane: flat crisp shapes with no outline, three tones of one color up to almost white, a glow behind that never blurs the shape, thick to hair thin, round holes eating the flames, a dark ghost behind. Thick dark outlines with pink and purple were turned down.
-- `cards()` plays frames drawn by GPT Image 2.6 (`assets/fx/style-frames.png`, made from Cameron's sheets). `paint()` draws flames with holes in code. `LYING` puts a drawing behind everybody standing in it without the street cutting it off.
+- `/?effects=styles` in the Workshop: plain effects that belong to no champion, to pick one look for every effect in the game. Cameron likes style 2 (Arcane, made in code) and style 5 (like Servo), so new effects are only made in those two. Style 1, frames drawn by GPT, is out: not good enough. All of it is in `public/fx/styles.js`, explained at its top.
+- The look for style 2: flat crisp shapes with no outline, three tones of one color up to almost white, a glow behind that never blurs the shape, round holes eating the flames, a dark ghost behind. No hair thin lines at a hit. Thick dark outlines with pink and purple were turned down.
+- Pace, for every effect: pull back a little first, start at full speed and long and thin, shoot a bit too far (`pop()`), stand almost still for a moment, then let go (`leave()`). Not one even speed: Cameron calls that stiff.
+- Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
+- `PALETTE` has the colors: blue, ember (red and orange) and venom (green). `paint()` draws flames with holes. `LYING` puts a drawing behind everybody standing in it without the street cutting it off.
 
 ## Log
 
+- 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
 - 2026-12-23: New page in the Workshop, Style test (`/?effects=styles`): an energy bolt, a magic shot and a hammer slam in five styles, to pick one look for every effect. Style 1 uses Cameron's own drawn frames, its hammer slam is borrowed from style 2 until those frames are drawn. Messy fight shows each style in a crowd
 - 2026-12-23: Clobber's uppercut waits after the hook the same way: a normal attack fits in first, or the time it takes. About 2.9 s are left to use it. The slider is now called Q next use is ready after a powered punch and sets both waits
