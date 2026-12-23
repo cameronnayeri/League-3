@@ -319,7 +319,7 @@ function tick(items, units, pos) {
     if (u.dead || age < 0 || (!u.dash && !u.cast && age > .15)) { rides.delete(u); if (age >= 0) crumble(u, ride.r, ride); continue; }
     const [x, y] = pos(u), k = Math.min(1, age / .09), r = ride.r * (.3 + .7 * k), dx = u.dash ? u.dash.dx : 0, dy = u.dash ? u.dash.dy : 0, back = Math.atan2(-dy, -dx);
     if (u.dash) { ride.dx = dx; ride.dy = dy; }
-    ride.flow += dt * (u.dash ? 380 : 90);
+    ride.flow += dt * (u.dash ? 450 : 105);
     if (sand()) sand().strip({ x: x - ride.dx * r, y: y - ride.dy * r, dx: ride.dx, dy: ride.dy, len: r * 2, wide: r * 2, age, seed: ride.seed, flow: ride.flow });
     const it = { model: PLATFORM[0], x, y, z: -BLOCK * (1 - k), face: ride.t0 * 7 % 6.28, scale: 1, ink: INK };
     items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
@@ -519,7 +519,7 @@ function react(e, view, me) {
     case 'swing': { // the block under him breaks, steel spikes whipped round him, the dirt blows away
       const full = e.deg >= 180, half = e.deg * Math.PI / 180, from = Math.atan2(e.dy, e.dx) - half, ride = rides.get(u);
       if (ride) { rides.delete(u); crumble(u, e.r, ride); }
-      for (let i = 0; i < 14; i++) whirl.push({ x: u.x, y: u.y, r: e.r * .68, from: from + (full ? i / 14 * 6.2832 : i / 14 * half * .6), turn: full ? 3.6 : half * 1.3, s: i % 2 ? 62 : 80, m: RING[i % 3], t0: env.NOW });
+      for (let i = 0; i < 8; i++) whirl.push({ x: u.x, y: u.y, r: e.r * .68, from: from + (full ? i / 8 * 6.2832 : i / 8 * half * .6), turn: full ? 1.8 : half * .65, s: i % 2 ? 62 : 80, m: RING[i % 3], t0: env.NOW });
       break;
     }
     case 'lob': puff(u.x, u.y, 14, { speed: 220, size: 3 }); chips(u.x, u.y, 10, { speed: 260 }); return shake(.15);
