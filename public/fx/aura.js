@@ -192,7 +192,7 @@ void main() {
     const fire = S.most > 0 ? clamp(a.k * FULL, 0, 1) * (S.low + (S.most - S.low) * Math.max(0, (a.k * FULL - 1) / (FULL - 1))) * seen : 0;
     const lines = a.full * S.lines * seen;
     const size = clamp((u.r || 66) / 66, .6, 1.8);
-    for (const kind of [0, 1]) card(x, y, u.z || 0, size, kind, a.full, fire * (kind ? .7 : 1), lines * (kind ? .7 : 1), a.seed + kind, a.run, a.clock, a.lean);
+    if (!env.off('clobber', 'aura')) for (const kind of [0, 1]) card(x, y, u.z || 0, size, kind, a.full, fire * (kind ? .7 : 1), lines * (kind ? .7 : 1), a.seed + kind, a.run, a.clock, a.lean);
     a.look = { shine: { color: S.mid, much: (S.body * a.k + S.bump * a.bump) * seen, clear: 1 } };
     if (S.white && a.full > 0) a.look.dye = { old: '#2b2d2a', to: S.hair, much: a.full }; // his black hair. What turns white, hair and gloves, is in the model (white.py)
   }

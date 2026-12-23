@@ -31,6 +31,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - It is one big crescent that scoops from his feet to the end of his reach and up over his head. It leans sideways when he punches up or down the screen (`LEAN`, `BACK`), or it would be seen edge on as a thin line. Champions stand in front of it or in it, it is not pulled in front of them.
 - `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
 
+- Styles 2 and 5: `public/fx/clobber-cel.js` and `public/fx/clobber-laser.js`. The paths, the five views of the uppercut and the aim cone of his E are in `ClobberShapes` at the top of the first one, both styles use them. Orange is Q, the basic attack and the end of R, gold is E, blue is W and the start of R, nearly white is the passive.
+
 ## Looks for the whole game
 
 - `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. It draws everything solid once more from the sun (`shade()`), with no see-through hole, for real shadows, and finds dark corners in the depth of the picture.
@@ -78,7 +80,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Next, every ability of every champion gets drawn in both, one champion at a time (`people/Cameron/PARTICLES.md`).
+Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike and Snorkel are done, Cameron looks at them: testing tools, Practice, Ability effects.
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
@@ -165,6 +167,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
+- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. They share five colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
 - Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
 - His kit is the `ike` block in `public/champs.js`. Network fields: `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikW` (his backstab marker on a champion: 0 none, under 1 building up, 1 ready; `t.ikW` on the server). `chm` (charmed) stays for the engine's charm tool, which nobody uses now. His R execute line on enemy health bars comes from `exec(u)` in his kit, drawn in `bars()` in game.js; the backstab marker is a stand in drawn in `feet()` in game.js. The bike shape in `SHAPES` and the `ikebike` shot in world.js are left from his old R, unused. Effects are in `public/fx/ike.js`. Pictures are `ike.*` in make.py.
 
@@ -211,6 +214,12 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Smokey has all of his effects in style 2 and style 5 (testing tools, Practice, Ability effects): ash flick, both burns, cigarette and its smoke, burst, can, oil, burning oil, trail, lighter and both spins of R. Style 2: drawn tongues of flame and glossy oil in flat tones. Style 5: straight blades of light and cut glass. His R is one great blade of fire whose edge is exactly the reach. The current look, damage, areas and timing are the same
+- 2026-12-23: Styles 2 and 5 can have 256 color sets in place of 32, so every champion and the coming effect library fit. Looks the same
+- 2026-12-23: All eight summoner spells have drawings in styles 2 and 5: Blink a long blade and a star, Rush wind behind you, Ignite a brand of fire, Exhaust heavy bands of dust, Heal a sprout, Barrier a shell of plates that breaks, Cleanse a chain that snaps, Teleport a column that grows while its ring closes. They are in `public/fx/spells-cel.js` and `spells-laser.js`. The current look did not change. `around()`, `shell()` and `link()` in `paints.js` are new tools for drawings round somebody
+- 2026-12-23: Clobber has all his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. His shapes are blunt like a boxing glove. Damage, hit areas and timing are the same, and Current still looks as before
+- 2026-12-23: Snorkel's sniper aim line has a style 2 and a style 5 look too: a lane as wide as the shot and as long as it reaches (event `scope`, sent by `game.js` once a picture while she aims, `lane` in `snorkel-cel.js`)
+- 2026-12-23: Snorkel has all her effects in styles 2 and 5: basic attack, Q with its mark and pop, W, E with the lane rope, all three R shots and the wet passive. Where things are and when they happen is shared by both styles, `SnorkelWater` at the top of `fx/snorkel-cel.js`. The mark, the yellow sight and the reach rings in `fx/soaked.js` step aside while a style is on (`mark`, `sight`, `reach`). Only the look, the current look is still the default
+- 2026-12-23: Ike has his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. The current look stays the default. His R aim line follows the style too
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
