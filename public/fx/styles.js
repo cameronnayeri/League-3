@@ -6,7 +6,7 @@
                slam   a heavy overhead swing: a danger area, the swing, a shockwave, cracks and dust
                sweep  a wide melee slash, in red and orange. Only styles 2 and 5 have it
                zone   a glob thrown at a spot, that leaves dangerous ground, in poison green. Only styles 2 and 5
-     styles    1 drawn    one separate drawing after the other, 25 a second, with its own effects (dust slam, energy shot, lightning burst). In drawn.js, the drawings are made in people/Cameron/drawn
+     styles    1 drawn    one separate drawing after the other, 25 a second, with its own effects (dust slam, energy shot, lightning burst, fire burst). In drawn.js, the drawings are made in people/Cameron/drawn
                2 cel      Arcane, made in code: flat shapes with no outline, eaten by round holes, a dark ghost and a glow behind
                3 water    thick shiny ropes and rings, like Snorkel's R (the real thing from nets.js in other colors)
                4 steel    shings, cuts, splinters and dust, like Ike (the real thing from blades.js)
@@ -26,9 +26,9 @@ function kit() { if (!P.kit()) return null; K = P.K; if (K.wet) return K;
   const own = Object.create(env, { waterInk: { value: { 'net.deep': '#04103c', 'net.body': '#0f4fd0', 'net.lit': LIT, 'net.foam': CORE } }, fx: { value() {} }, lib: { value() {} } }), wet = Effects.nets(own);
   K.wet = wet; K.W = { ...wet.water, glow: (p, r, soft, h = 0, tall, behind) => wet.water.glow(p, r * .85, soft * .45, h * .6, tall, behind) }; return K; }
 const STYLES = [['drawn', 'Drawn, one drawing at a time'], ['cel', 'Arcane, made in code'], ['water', "Like Snorkel's R"], ['steel', 'Like Ike'], ['laser', 'Like Servo']];
-const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone'], ['dust', 'Dust slam'], ['dustbig', 'Big dust slam'], ['energy', 'Energy shot'], ['energybig', 'Big energy shot'], ['lightning', 'Lightning burst'], ['lightningbig', 'Big lightning burst']];
+const KINDS = [['bolt', 'Energy bolt'], ['shot', 'Magic shot'], ['slam', 'Hammer slam'], ['sweep', 'Sweeping slash'], ['zone', 'Poison zone'], ['dust', 'Dust slam'], ['dustbig', 'Big dust slam'], ['energy', 'Energy shot'], ['energybig', 'Big energy shot'], ['lightning', 'Lightning burst'], ['lightningbig', 'Big lightning burst'], ['fire', 'Fire burst'], ['firebig', 'Big fire burst']];
 /* style 1: what is drawn where. reach: how far from whoever casts it */
-const DRAWN = { dust: { name: 'dust', reach: 150, stand: 1 }, energy: { name: 'shot', reach: 0, z: 85 }, lightning: { name: 'lightning', reach: 420, z: 85, light: ['#6db4ff', [3, 2.4, 1.6, 1, .8, .6, .5, .4]] } }; for (const k of Object.keys(DRAWN)) DRAWN[k + 'big'] = { ...DRAWN[k], big: 1 };
+const DRAWN = { dust: { name: 'dust', reach: 150, stand: 1 }, energy: { name: 'shot', reach: 0, z: 85 }, lightning: { name: 'lightning', reach: 420, z: 85, light: ['#6db4ff', [3, 2.4, 1.6, 1, .8, .6, .5, .4]] }, fire: { name: 'fire', reach: 230, stand: 1, light: ['#ff8a3a', [.6, 1.2, 1.1, 1, .85, .7, .6, .5, .4, .3, .2, .15, .1]] } }; for (const k of Object.keys(DRAWN)) DRAWN[k + 'big'] = { ...DRAWN[k], big: 1 };
 /* the same for every style, in seconds and units */
 const T = { charge: .5, boltV: 1000, burst: .75, draw: .12, shotV: 2000, hit: .5, wind: .5, swing: .2, cut: .16, lob: .34, zone: 2.5, reach: 230, area: 200, slash: 240, stay: 2.4, z: 95 };
 

@@ -80,7 +80,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Particles: champion and theme effects are paused. Cameron looks at three drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, energy shot, lightning burst. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `dash`, `shot`, `lightning`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there.
+Particles: champion and theme effects are paused. Cameron looks at four drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, energy shot, lightning burst, fire burst. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `dash`, `shot`, `lightning`, `fire`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there.
 
 Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): styles 2 and 5 are left, with five effects each. Every ability of every champion of his gets drawn in both (`people/Cameron/PARTICLES.md`). Clobber, Ike, Snorkel and Roamer are done, Cameron looks at them: testing tools, Practice, Ability effects. Roamer waits for Cameron's pick between his two versions of style 2.
 
@@ -218,6 +218,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Style test page: a fourth drawn effect, the fire burst, small and big. One solid claw shape that is torn open, its tips stay hanging and the foot burns longest. The big one leaves dark smoke
 - 2026-12-23: Clobber's and Ike's dashes in style 2 throw back the new drawn dust where they push off, and a small puff where they stop
 - 2026-12-23: Style test page: three effects drawn one drawing at a time (dust slam, energy shot, lightning burst), small and big, as style 1. The generators for them come next
 - 2026-12-23: Barrier is the turning bands, Cameron's pick. The blades of light and the switch for it are gone
