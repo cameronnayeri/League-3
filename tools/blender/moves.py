@@ -6,6 +6,7 @@ fix     for recorded clips: degrees to turn a bone in every frame. [lean forward
 trim    for recorded clips: [from, to] in seconds, the part that is kept. events count from the new start
 stay    for recorded clips: how far the hips may travel from where the model stands, so he does not walk off his spot.
         "line" takes away only the steady travel, for a run that goes round
+face    for recorded clips: degrees to turn the whole of him to his left, legs too, when a move points the wrong way. Done last, after plant
 speed   how fast the run was recorded, in game units a second
 scarf   cloth strips on his back. They only hang here, gfx.js makes them swing while playing
 coat    gives the skirt of a coat bones of its own, so the legs push it instead of poking through. See coat() below, tails.js makes it swing
@@ -47,6 +48,15 @@ def plant(act, still):
     v = pose.get((c.data_path, c.array_index))
     if v is None: continue
     for k in c.keyframe_points: k.co.y = k.handle_left.y = k.handle_right.y = v
+    c.update()
+
+# ---------- a recorded clip that points the wrong way: turns all of him to his left, round the upright line through his hips ----------
+def face(rig, act, deg):
+  B = rig.data.bones['hips'].matrix_local.to_3x3().normalized(); up = B.transposed() @ rig.matrix_world.to_3x3().normalized().transposed() @ Vector((0, 0, 1)); T = Quaternion(up, math.radians(deg))
+  cs = sorted((c for c in curves(act) if c.data_path == 'pose.bones["hips"].rotation_quaternion'), key=lambda c: c.array_index)
+  keys = [T @ Quaternion([c.keyframe_points[i].co.y for c in cs]) for i in range(len(cs[0].keyframe_points))]
+  for c in cs:
+    for k, q in zip(c.keyframe_points, keys): k.co.y = k.handle_left.y = k.handle_right.y = q[c.array_index]
     c.update()
 
 # ---------- a recorded clip: cut to the part that is wanted, and kept on its spot ----------

@@ -19,6 +19,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's coat falls flat down his back while he stands, it no longer sticks out behind him. New in `public/tails.js` for loose coats: `still` (other numbers while he stands with calm legs) and `tuck` (the waist of the coat sinks in against his back). Roamer's coat is the same as before
+- 2026-12-23: Boulder faces where he throws in R (he stood 90 degrees off). New for recorded moves: `face` in the tune file turns a whole move to his left by that many degrees (tools/blender/moves.py)
 - 2026-12-23: Boulder's coat is loose, light cloth now: it hangs straight down, drapes over his legs, settles without bouncing and has slow waves in it when he runs. New in `public/tails.js` for any coat, off unless a model asks for it in `OWN`: fall, flare, wave, beat, over, share, rise, sink and rounds. Roamer's coat feels the same as before. The dark shadow painted under his arms is gone (`clean` under `coat` in his tune file)
 - 2026-12-23: Boulder: a spiked boulder flies at 1400 (was 1200), and his wall's explosion reaches 150 units from the wall (was 200)
 - 2026-12-23: Boulder: no dark spot under his arm while he stands (the side of his coat follows his back now, not his arm, `side` under `coat` in his tune file), and his hands rest on top of the coat when he runs (`fix` for run)
