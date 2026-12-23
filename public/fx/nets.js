@@ -1,5 +1,5 @@
 'use strict';
-/* Five more looks for a thrown net, for Cameron to pick from. For Snorkel's E, but any champion can throw one.
+/* Five looks for a thrown net. Snorkel's E is number 2, the lane rope, Cameron's pick. The others are kept in the effects library. Any champion can throw one.
      netFly({ id, kind, x, y, dx, dy, from: [x, y, z], wide })   every picture while it flies. id: any key, from: where it left the hand
      netLand({ kind, x, y, dx, dy, time, target })               once, when it catches somebody. It takes over the one in the air and wraps them for so long. target can be left out: then it is whoever stands there
      netsStep(dt), netsClear()                                   world.js
@@ -14,13 +14,13 @@
   const TAU = Math.PI * 2;
   const F = window.FX.get;
 
-  fx('New nets', [
-    ['net.size', 'Size in the air', 1, .4, 2, .05, ' x'],
+  fx('Snorkel E: new nets', [
+    ['net.size', 'Size in the air', .75, .4, 2, .05, ' x'],
     ['net.thick', 'Thickness of ropes and floats', 1, .4, 2, .05, ' x'],
     ['net.open', 'Fully open after', 230, 20, 700, 10, ' units'],
     ['net.spin', 'How fast it turns', 1, 0, 3, .05, ' x'],
     ['net.catch', 'Time to close round somebody', .17, .05, .6, .01, ' s'],
-    ['net.squeeze', 'Tugs while it holds', 1, 0, 3, .05, ' x'],
+    ['net.squeeze', 'Tugs while it holds', 0, 0, 3, .05, ' x'],
     ['net.splash', 'Splash', 1, 0, 2.5, .05, ' x'],
     ['net.bloom', 'Glow of the bright parts', .16, 0, 2, .02, ' x'],
     ['net.halo', 'Glow round it', .22, 0, 2, .05, ' x'],
@@ -786,8 +786,10 @@ void main() { float r = length(vP), a = pow(clamp(1.0 - r, 0.0, 1.0), 2.0); if (
     else if (pic && (idle += dt) > 20 && pic.width > 4) pic.setSize(4, 4);
   }
 
-  /* the Workshop shows one look without changing the setting: netTry.look, 0 is the setting */
+  /* the Workshop shows one look without changing the setting: netTry.look, 0 is the setting and -1 her first net, the one in snorkel.js. netLook(setting) says which one it is now */
   const netTry = { look: 0 };
 
-  return { netTry, netFly, netLand, netsStep, netsClear };
+  const netLook = set => (netTry.look ? Math.max(0, netTry.look) : set);
+
+  return { netTry, netLook, netFly, netLand, netsStep, netsClear };
 };

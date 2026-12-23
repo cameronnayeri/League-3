@@ -188,24 +188,23 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Whistle burst', 'The spiky burst with an exclamation mark over her head.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.4, zoom: .6, group: 'Snorkel W: burst over her head' }],
     ['Sweat drops', 'The blue anime sweat drops on everybody the whistle slows.', p => p.show('pmope', { v: 'toot', x: p.foe.x, y: p.foe.y }), { far: 330, lasts: 1.8, zoom: .55, group: 'Snorkel W: shards and lines' }]]);
   N('E', [
-    ['Water net', 'A fan of streaks with a net of water strung between them that opens as it flies.', p => p.cast('e'), { far: 640, lasts: 1.8, group: 'Snorkel E' }],
-    ['Water net splash', 'The splash and the puddle where the net lands.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.4, zoom: .7, group: 'Snorkel E' }],
+    ['Lane rope net', 'Her net: the red, white and blue floats that divide a swimming pool. They wind round whoever they hit, then break loose and bounce away.', p => p.cast('e'), { far: 600, lasts: 2.6, group: 'Snorkel E' }],
+    ['Lane rope wrap', 'Only the end of it: the floats closing round somebody, and the puddle.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.6, zoom: .7, group: 'Snorkel E' }],
     ['Netted sight', 'The yellow sight over a netted champion. It is there as long as her long, big attack is ready for them.', p => p.hold(2.4, () => { p.foe.snE = { by: p.u.id, t: 3 }; }), { far: 420, lasts: 2.8, zoom: .7, group: 'Snorkel: signs over the target' }],
-    ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }],
-    ...[
-      ['New net 1, rope net', 'Idea for her E: a spinning throw net of thick water ropes with weights on its rim. It drops over them and pulls tight.'],
-      ['New net 2, lane rope', 'Idea for her E: the red, white and blue floats that divide a swimming pool. They wind round them, then break loose and bounce away.'],
-      ['New net 3, whirlpool', 'Idea for her E: a spinning dish of water that stands up into a waterspout round them.'],
-      ['New net 4, breaking wave', 'Idea for her E: a wave with a curling lip that runs along the street, folds round them and falls.'],
-      ['New net 5, pool light', 'Idea for her E: the web of light on the floor of a pool. It swims like a ray, lies on them like a second skin and burns away.']
-    ].map(([name, say], i) => [name, say + ' To play a match with it: Effects, Snorkel E: which net, ' + (i + 1) + '.', p => { env.netTry.look = i + 1; p.after(() => { env.netTry.look = 0; }); p.cast('e'); }, { far: 600, lasts: 2.6, group: 'New nets' }])]);
+    ['Big netted attack', 'Her big basic attack on somebody she netted: a thick jet from her pistol.', p => { p.foe.snE = { by: p.u.id, t: 3 }; p.hit(); p.at(.5, p.stop); }, { far: 800, lasts: 1.8, group: 'Snorkel big netted attack' }]]);
   N('R', [
     ['Soaker wide spray', 'The first shot: a wide fan of water streaks and a wet fan on the street.', p => { p.move('soak', .2); p.at(.2, () => p.show('pr1', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r1Wide, n: 1 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],
     ['Soaker narrow spray', 'The second shot: the same fan, tighter and with fewer streaks.', p => { p.move('soak2', .2); p.at(.2, () => p.show('pr2', { v: 'spray', p: 'rs', ...ahead, r: p.kit.rLen, deg: p.kit.r2Wide, n: 2 })); }, { far: 700, lasts: 2.8, group: 'Snorkel R sprays' }],
     ['Sniper aim line', 'The pale line on the street while she aims the last shot.', p => { p.u.st = 1; p.u.stT = 5; p.cast('r'); p.at(.5, () => { p.u.cast = null; }); }, { far: 800, lasts: 1.2 }],
     ['Sniper water shot', 'The thick bright jet of the last shot, with water thrown off its sides and a wet line on the street.', p => { p.u.st = 1; p.u.stT = 5; p.cast('r'); }, { far: 1000, lasts: 3.4, group: 'Snorkel R sniper shot' }],
     ['Sniper splash', 'The big splash where the last shot lands.', p => p.show('pr3hit', { v: 'squirt', p: 'r', ...on(p.foe) }), { far: 330, lasts: 1.6, zoom: .7, group: 'Snorkel R sniper shot' }]]);
+  const old = (look, name, say, far) => [name, say + ' To play a match with it: Effects, Snorkel E: which net, ' + Math.max(0, look) + '.', p => { env.netTry.look = look; p.after(() => { env.netTry.look = 0; }); p.cast('e'); }, { far, lasts: 2.6, group: 'Snorkel E' }];
   N('Not used now', [
+    old(-1, 'Water net', 'Her first net: a fan of streaks with a net of water strung between them that opens as it flies.', 640),
+    old(1, 'New net 1, rope net', 'A spinning throw net of thick water ropes with weights on its rim. It drops over them and pulls tight.', 600),
+    old(3, 'New net 3, whirlpool', 'A spinning dish of water that stands up into a waterspout round them.', 600),
+    old(4, 'New net 4, breaking wave', 'A wave with a curling lip that runs along the street, folds round them and falls.', 600),
+    old(5, 'New net 5, pool light', 'The web of light on the floor of a pool. It swims like a ray, lies on them like a second skin and burns away.', 600),
     ['Old water splash', 'A plain splash of drops. No ability sends it any more.', p => p.send({ k: 'show', s: '', u: p.u, v: 'splash', x: p.foe.x, y: p.foe.y, n: 16 }), { far: 330, lasts: 1.2, zoom: .7 }],
     ['Old water spray', 'A flat blue cone with drops, from before her R had its own streaks.', p => p.send({ k: 'show', s: '', u: p.u, v: 'spray', x: p.u.x, y: p.u.y, ...ahead, r: 600, deg: 12, n: 1 }), { far: 500, lasts: 1.4 }]]); }
 

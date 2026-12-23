@@ -158,7 +158,7 @@
     puddle: 75,
     puddleLife: 3
   });
-  fx('Snorkel E: which net', [['e.look', '0 is the net of today, 1 rope net, 2 lane rope, 3 whirlpool, 4 breaking wave, 5 pool light', 0, 0, 5, 1, '']]);
+  fx('Snorkel E: which net', [['e.look', '0 her first net, 1 rope net, 2 lane rope, 3 whirlpool, 4 breaking wave, 5 pool light', 2, 0, 5, 1, '']]);
   fx('Snorkel E: the net', [['e.heads', 'Streaks across the front', 6, 2, 12, 1, ''], ['e.netW', 'Net width to each side', 103, 0, 300, 1, ' units'], ['e.open', 'Fully open after', 391, 1, 750, 5, ' units'], ['e.rows', 'Rows of net', 2, 1, 6, 1, ''], ['e.depth', 'Gap between rows', 77, 5, 200, 1, ' units'],
   ['e.taper', 'Rows narrow toward the back', 0, 0, .5, .01, ' x'], ['e.strand', 'Strand thickness', 5, .5, 15, .1, ' units'], ['e.strandB', 'Strand brightness', .32, 0, 1, .01, ' x'], ['e.sway', 'Net sway', 1, 0, 1, .01, ' x']]);
   jetFx('rs', 'Snorkel R sprays', {
@@ -441,7 +441,7 @@
     const z = S.z - 10;
     const n = S.hDrops;
     const up = S.hUp;
-    const look = p === 'e' ? env.netTry.look || S.look : 0;
+    const look = p === 'e' ? env.netLook(S.look) : 0;
     if (look > 0) {
       if (S.puddle > 0 && S.puddleLife > 0) wets.push({ k: 'puddle', x, y, r: S.puddle, t: 0, life: S.puddleLife, seed: Math.random() * 100, p });
       const her = [...env.UNITS.values()].find(u => u.key === 'snorkel');
@@ -705,8 +705,8 @@
     }
 
     Object.assign(m, { x: s.x, y: s.y, dx, dy, n: jetN });
-    /* one of the five new looks (nets.js) */
-    const look = env.netTry.look || S.look;
+    /* one of the looks in nets.js, the lane rope unless the setting says another */
+    const look = env.netLook(S.look);
     if (look > 0) {
       m.look = look;
       env.netFly({ id: s, kind: look, x: s.x, y: s.y, dx, dy, from: [m.nx, m.ny, m.nz] });
