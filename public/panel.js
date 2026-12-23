@@ -289,7 +289,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           FX.set('style.blood', +v);
         }
       ),
-      el('p', 'mut', 'Shows in style 2 and style 5.')
+      el('p', 'mut', 'Shows in style 2 and style 5.'),
+      head('Barrier'),
+      seg(
+        FX.list.find(q => q.id === 'style.barrier').unit.map((n, i) => [i, n]),
+        () => FX.get('style.barrier'),
+        v => {
+          FX.set('style.barrier', +v);
+        }
+      ),
+      el('p', 'mut', 'The summoner spell, in style 2.')
     ];
   }
 

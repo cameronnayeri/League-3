@@ -81,6 +81,9 @@ For every effect:
 - **Lightning is not a fan of even zigzag lines.** One fat bolt that changes its mind, a medium one that splits off it, a few short thin ones. A ring of it is thin and crackly, with a few thick spots and gaps.
 - **Dust is not a flat sticker.** Uneven lumps of a few sizes with a light and a dark side, that roll away from what kicked them up.
 - **Keep it simple where the effect is small.** A basic attack's hit is a simple, sharp burst of energy, not a picture of a thing. Save the big idea for the big abilities.
+- **Summoner spells are small too.** Cameron: "It's just supposed to be like a green glow." One idea each: a glow, a beam, one sweep. Champions' own abilities carry the big shapes.
+- **Fire, not a symbol of fire.** One flame outline with a point on top is an emoji. Fire is a body that sweeps along a path, with a few big and small torn tongues that lean the way it burns, and it is eaten from its root. `blaze()` in `public/fx/spells-cel.js` draws it.
+- **Not too many round sides.** Mix long straight edges and sharp corners in, or it looks soft and cartoony.
 - **No icons.** Objects drawn as a clean picture, an eye, a suitcase, boxing gloves, a pool float, a heart, look cartoony every time. Take the edges, the direction and the weight of the thing, not its portrait: claws are three torn cuts, not a paw.
 - **No drop shadows.** A darker copy of a shape, moved a little to one side, looks like a retro graphic. If a shape needs an edge, give it one all the way round whose corners stay sharp: `D.edged(S, 8)` is the shape grown by 8 with sharp corners, draw it underneath in the deep color. A stroke rounds them off.
 - **Round is fine, dull is not.** A round shape has to be dynamic, sharp and interesting: a lean, a crisp edge, a bite, one thick side and one thin side, an outline that changes as it moves. Snorkel's old bubble was a plain, even circle that did nothing, and that is what to avoid.
