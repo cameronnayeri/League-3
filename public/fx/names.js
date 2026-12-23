@@ -24,7 +24,8 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Uppercut miss', 'The same swipe with no burst, for when nobody is there.', p => { p.move('ult', .15); p.at(.15, () => p.show('whiff', { v: 'cone', ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, n: 3 })); }, { far: 600, lasts: 1.6, zoom: .7, group: st }]]);
   C('W', [
     ['Clobber dash dust', 'The dust kicked up behind him on his W step and his E dash.', p => p.cast('w'), { far: 500, lasts: 1.6, group: st }],
-    ['Dodge burst', 'The orange burst over his head when he slips a hit.', p => p.show('dodge', { v: 'ring', r: 140, tint: '#ffd60a' }), { far: 330, lasts: 1.2, zoom: .7, group: 'Clobber: hit bursts' }]]);
+    ['Clobber shield', 'The see through golden ball round him while the shield of his W holds.', p => { p.hold(1.6, () => { p.u.shield = 60; p.u.stT = .3; }); p.after(() => { p.u.shield = 0; p.u.stT = 0; }); }, { far: 330, lasts: 2, zoom: .7, group: 'Clobber: W shield' }],
+    ['Clobber shield break', 'The golden ball pops and pieces fly off all round. For when damage breaks his shield.', p => p.show('shieldbreak', { v: 'ring', r: 140, tint: '#ffd60a' }), { far: 330, lasts: 1.2, zoom: .7, group: 'Clobber: W shield' }]]);
   C('E', [
     ['Haymaker aim cone', 'The orange wedge on the street that shows where the Haymaker will land.', p => { p.u.swing = { x: p.foe.x, y: p.foe.y }; p.hold(.9, () => { p.u.swing = { x: p.foe.x, y: p.foe.y }; p.u.cast ||= { t: 0, d: 9, dx: 1, dy: 0, fn() {} }; }); p.at(.9, () => { p.u.swing = null; p.u.cast = null; }); }, { lasts: 1.4 }],
     ['Haymaker wind up arcs', 'The arcs of energy whirling round him while he winds up the Haymaker.', p => p.show('grab'), { far: 400, lasts: 1.2, zoom: .6, group: 'Clobber: E slam glow and arcs' }],

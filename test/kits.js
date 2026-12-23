@@ -52,7 +52,39 @@ u.sbuf=null;till(()=>n('show:hook')===1);ok('the second Q does the same with a h
 const H=t.w.hook(u);u.qbuf=0;const r0=H.rate(u);u.qbuf=1;const r1=H.rate(u);u.qbuf=0;ok('powered punches come faster',r1>r0*1.2,(r1/r0).toFixed(2))}
 t.s({k:'q',x:0,y:Y});t.go(.4);ok('the uppercut lifts them and starts the cooldown',t.ev.includes('show:upper')&&t.d.up>0&&t.u.cd.q>0);ok('combo counts',t.u.force>=3,t.u.force);t=mk('clobber');t.u.x=t.u.px=-200;t.u.st=2;t.u.qT=3;t.w.tick();t.s({k:'q',x:-200,y:Y+600});t.go(.4);ok('an uppercut into the air swooshes',t.ev.includes('show:whiff')&&!t.ev.includes('show:upper'));
 t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force;t.s({k:'e',x:t.d.x,y:Y});t.go(1.2);ok('haymaker dashes, then pushes, and the combo stays',t.u.x-ux>150&&t.d.x-x0>180&&t.u.force>=f0,(t.d.x-x0).toFixed(0));
-t=mk('clobber');t.u.x=t.u.px=-300;t.go(.05);t.s({k:'w',x:0,y:Y});t.go(.3);const hp=t.u.hp;t.w.units.find(q=>q===t.d).mode='';t.d.order={k:'attack',t:t.u};t.d.dummy=false;t.go(.5);ok('bob and weave dodges a punch',t.ev.includes('show:dodge')&&t.u.hp>=hp&&t.u.force===10);t.d.order=null;t.d.dummy=true;t.d.x=t.u.x+150;t.d.y=t.u.y;t.d.hp=t.d.max;t.go(.05);const want=(T0=>(100+.4*t.u.ad)*1.5*1.5*1.2*100/(100+t.d.armor))();ok('the dodge does not ready the uppercut',t.u.st!==2);t.u.st=2;t.u.qT=3;t.s({k:'q',x:t.d.x,y:t.d.y});t.go(.21);ok('that uppercut deals bonus damage',Math.abs(t.hit()-want)<8,t.hit().toFixed(0),'of',want.toFixed(0));
+// Clobber's W: a shield for the step and a moment after. Broken by damage it powers up the uppercut, and it never gives combo stacks
+{
+  const W = () => { t = mk('clobber'); t.u.x = t.u.px = -300; t.go(.05); t.s({ k: 'w', x: 0, y: Y }); t.go(.05); return t.u; };
+  const put = () => { t.w.units.find(q => q === t.d).mode = ''; t.d.x = t.u.x + 150; t.d.y = t.u.y; t.d.dummy = false; t.d.order = { k: 'attack', t: t.u }; };
+  let u = W();
+  const size = t.u.shield, full = [60, 90, 120, 150, 180][u.rank.w - 1];
+  ok('W gives a shield of its size', size === full, size, 'of', full);
+  ok('W gives no combo stacks', !u.force, u.force);
+  t.go(.6);
+  ok('it still holds after the step', u.shield > 0 && !u.dash, u.shield);
+  t.go(.2);
+  ok('then it runs out, with no bonus', u.shield === 0 && !(u.clean > 0) && !t.ev.includes('show:shieldbreak'));
+
+  u = W();
+  u.shield = 5; u.ward = 5; // nearly gone
+  put();
+  const hp = u.hp;
+  t.go(.6);
+  ok('damage breaks it', t.ev.includes('show:shieldbreak') && u.shield === 0 && u.hp < hp && u.clean > 0);
+  ok('and that gives no combo stacks', !u.force, u.force);
+  t.d.order = null; t.d.dummy = true; t.d.x = u.x + 150; t.d.y = u.y; t.d.hp = t.d.max;
+  t.go(.05);
+  const want = ((100 + .4 * u.ad) * 1.5 * 1.5 * 100) / (100 + t.d.armor);
+  u.st = 2; u.qT = 3;
+  t.s({ k: 'q', x: t.d.x, y: t.d.y });
+  t.go(.21);
+  ok('the next uppercut deals bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+
+  u = W();
+  u.shield += 200; u.shieldT = 2; // a Barrier under it
+  t.go(1);
+  ok('another shield outlives it', Math.abs(u.shield - 200) < 1, u.shield);
+}
 t=mk('clobber');t.s({k:'q',x:0,y:Y});t.go(.1);t.go(4.2);ok('unused powered punch runs out and starts the cooldown',!t.u.qbuf&&t.u.cd.q>0&&t.u.st===0);
 t=mk('clobber');t.u.x=t.u.px=-200;t.go(.05);t.s({k:'attack',id:t.d.id});t.go(.05);t.s({k:'q',x:0,y:Y});t.go(.02);ok('Q during a punch lets it land first',!!t.u.wind&&!t.u.st);t.go(.7);t.s({k:'stop'});t.go(.1);ok('then powers the next one',t.ev.filter(e=>e==='swing').length===2&&t.u.st===1&&t.w.again(t.u,'q')>0);t.go(4.2);ok('no second Q in time: the cooldown starts',t.u.st===0&&t.u.cd.q>0);
 {const w=M.World(MAPS.city),b=w.addBot(0,'clobber',{level:9,x:-300,y:Y}),d=w.hack.dummy(-100,Y,'smokey');w.nextWave=1e9;d.post={x:-100,y:Y};d.max=d.hp=9e6;b.max=b.hp=9e6;b.god=true;for(let i=0;i<20;i++)w.tick();const L=[];for(let i=0;i<60*20;i++){w.tick();for(const e of w.events)if(e.u===b){if(e.k==='swing')L.push('A');if(e.k==='show'&&e.s==='qbuff')L.push('Q');if(e.k==='show'&&e.s==='qtell')L.push('U')}}const s=L.join('');ok('a bot weaves normal punches into its Q',/AQAA+QAU/.test(s),s)}

@@ -1305,6 +1305,10 @@ function World(mapSettings, opt = {}) {
       if (s > 0) {
         t.shield -= s;
         d -= s;
+        if (t.ward > 0 && (t.ward -= s) <= 1e-6) {
+          t.ward = 0;
+          if (hook(t).broke) hook(t).broke(t, src);
+        }
       }
     }
 
@@ -1388,10 +1392,13 @@ function World(mapSettings, opt = {}) {
     u.zipBy = by;
   };
 
+  /* u.shield is all of it. ward is the part from his own ability (ward() in a kit): it has its own time, is hit first,
+     and tells the kit when it is broken. plainShield() is the rest */
+  const plainShield = u => u.shield - (u.ward || 0);
   const guard = (u, v, s) => {
-    u.shield = Math.max(u.shield, v);
+    u.shieldT = Math.max(s, u.shieldT > 0 && plainShield(u) > v ? u.shieldT : 0);
+    u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
     u.shieldN = u.shield;
-    u.shieldT = Math.max(s, u.shieldT > 0 && u.shield > v ? u.shieldT : 0);
   };
 
   const wait = (u, X) => {
@@ -1658,7 +1665,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2167,7 +2174,7 @@ function World(mapSettings, opt = {}) {
     if (s === 'barrier') {
       used();
       const v = S.hp + S.hpLv * lv;
-      u.shield = Math.max(u.shield, v);
+      u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
       u.shieldN = u.shield;
       u.shieldT = S.dur;
       return emit('summon', { u, s });
@@ -2394,7 +2401,11 @@ function World(mapSettings, opt = {}) {
       );
     }
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
-    if (u.shield > 0 && (u.shieldT -= TICK) <= 0) u.shield = 0;
+    if (plainShield(u) > 0 && (u.shieldT -= TICK) <= 0) u.shield = u.ward || 0;
+    if (u.ward > 0 && (u.wardT -= TICK) <= 0) {
+      u.shield = Math.max(0, plainShield(u));
+      u.ward = 0;
+    }
     if (u.force && (u.forceT -= TICK) <= 0) u.force = 0;
 
     if (u.qT > 0 && u.qT <= TICK) {
@@ -2904,9 +2915,17 @@ function World(mapSettings, opt = {}) {
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
       shield(t, v, s) {
         if (CL && t.pid !== 'me') return;
-        t.shield = Math.max(t.shield, v);
+        t.shield = Math.max(plainShield(t), v) + (t.ward || 0);
         t.shieldN = t.shield;
         t.shieldT = s;
+      },
+      /* a shield that adds to any other and tells the kit when damage breaks it: broke(u, src). Not when it runs out */
+      ward(u, v, s) {
+        if (CL) return;
+        u.shield = plainShield(u) + v;
+        u.shieldN = u.shield;
+        u.ward = v;
+        u.wardT = s;
       },
       heal(t, v) {
         if (CL || t.dead) return;
@@ -4185,7 +4204,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, ward: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);

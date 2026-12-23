@@ -510,7 +510,7 @@ const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && 
 // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
 // Clobber's show events. His first two Q presses sound different, and so do the slams of his E (a cone) and his R
-const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', dodge: 'cdodge', leap: 'cwarp' };
+const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', shieldbreak: 'cdodge', leap: 'cwarp' };
 const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
 // Snorkel's. The mark, its pop and the big attack replace the plain hit sound, they do not play on top of it
 const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pehit: 'snet', pr1: 'sr1', pr2: 'sr2', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
@@ -866,8 +866,8 @@ function react(e) {
       if (e.s === 'thunder' && dist(e, me) < 1400) shake = Math.max(shake, .75);
       if (e.s === 'slap' && e.u && e.u.key === 'nue' && dist(e, me) < 1200) shake = Math.max(shake, .45);
       if (e.s === 'flurry' && dist(e, me) < 1200) shake = Math.max(shake, .22);
-      if ((e.s === 'counter' || e.s === 'dodge') && mine) {
-        say('Dodged. Q is the uppercut and hits harder');
+      if (e.s === 'shieldbreak' && mine) {
+        say('Shield broken. Your next uppercut hits harder');
       }
       return;
     /* items: an active was used, or a passive that waits for its moment went off */
@@ -3201,7 +3201,8 @@ function feet(u, x, y, t) {
       pen.circ(x, y, 150, 60);
       pen.st(C.blu, 1.5, [4, 4]);
     }
-    if (u.shield > 0) {
+    if (u.shield > 0 && !(u.key === 'clobber' && u.stT > 0)) {
+      /* Clobber's W has its own ball round him, in fx/clobber.js */
       pen.circ(x, y, r + 24, 36);
       pen.st(C.yel, 5);
     }

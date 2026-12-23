@@ -104,6 +104,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 - `people/Cameron/clobber/`: Clobber's model (`source.glb`), his picture (`texture.png`, 1024 pixels, cleaned up from the original and with room around every piece, with `uv.npy` saying which part of it goes on each triangle) and `anim.py` for the hook, haymaker, weave, barrage and slam, made from his recorded moves. Run `python3 anim.py` in there to make `public/assets/clobber.glb` again. Needs numpy and scipy.
 - Sounds: `clobSound()` in `game.js` picks the sound for each of his events. The names that start with `c` in `clobber.sfx` are finished mixes from his sound board, so `sfx.py` packs them as they are. `cfull` (combo full) and `cready` (R can be used) play from the drawing loop in `game.js`, not from an event.
+- The shield of his W: `ward(u, amount, seconds)` for any kit. It adds to other shields, is hit first, keeps its own time, and calls `broke(u, src)` in the kit when damage breaks it (not when it runs out). `u.stT` is how long Clobber's holds, sent to everyone, so `fx/clobber.js` can draw it.
 
 ## Nue's files
 
@@ -155,6 +156,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Chat. Enter opens it at the bottom right, above the map and the version notes, Enter sends, Esc closes. Everyone who has this branch's site open sees the same messages: in the menu, the Workshop and matches. New lines fade after 9 seconds. Without a name it asks for one first
+- 2026-12-23: Clobber's W is a shield now instead of a dodge: 60 / 90 / 120 / 150 / 180, for the step and .5 s after. If damage breaks it, his next uppercut within 5 s deals 50% more, what a dodge gave before. If it just runs out he gets nothing. W gives no combo stacks any more (dodging one attack used to fill all 10). A golden ball shows it and pops when it breaks, with the old dodge sound. Sliders: Numbers, Clobber (W), and Effects, Clobber: W shield
 - 2026-12-23: Goro's Q lunge has a new sound, Cameron's pick from the sound board: a snarling pounce. Only his R still has the old sounds
 - 2026-12-23: The fire of Clobber's passive glows like light now: brightest right on its white outline, fading softly toward his body and outward, and brighter overall. Size, stacks, speed lines and hair are the same
 - 2026-12-23: The water of Snorkel's Q mark has the colors of her Q: blue at the head, white toward the tail. In its last second the whole stream blinks white
