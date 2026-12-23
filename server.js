@@ -565,7 +565,7 @@ function feed(r, p, evs) {
     W.u32(s.sid);
     W.i16(s.x * Net.S);
     W.i16(s.y * Net.S);
-    W.u8(s.all ? Math.round(Math.max(0, Math.min(1, s.len / s.all)) * 255) : 0); // how much of its way is left, for a boulder
+    W.u8(s.sure ? Math.round(Math.max(0, Math.min(5.1, s.len / s.v)) * 50) : 0); // how many seconds a boulder has left, up to 5.1
   }
   // yours that the page also rolls itself: everything needed to put it right
   const own = v.shots.filter(s => s.sure && s.by === u).slice(0, 20);

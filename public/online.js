@@ -759,7 +759,7 @@ function Match(go, settings, send) {
       const id = r.u32();
       const x = r.i16() / S;
       const y = r.i16() / S;
-      const left = r.u8() / 255;
+      const left = r.u8() / 50;
       const s = shots.get(id);
       if (s) { put(s.buf, T, x, y); s.left = left; }
     }

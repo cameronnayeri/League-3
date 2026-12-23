@@ -19,6 +19,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder deals his damage with abilities, not basic attacks: Q, W, E and R hurt more again and his attack speed is back down. Shorter cooldowns: Q 9 to 7 s, W 14 to 10, R 100 to 70. His bots buy cooldown items too. `npm test` starts boulder-online early, so it ends sooner
+- 2026-12-23: Boulder: no colored marks for time left any more. In the last second his wall and his boulders dry out: they turn pale, tremble and shed sand, the glow in the wall's cracks goes out, and a boulder falls to dust. Everyone sees it. Sliders in Effects, Boulder: drying out
 - 2026-12-23: Boulder is a fighter now: health, armor, damage, attack speed and healing like Clobber's and Goro's, and his bots buy fighter items. Q, E and R hurt less, because his boulders hit more than once. W and all cooldowns are the same
 - 2026-12-23: Boulder: the green to red time left is a line on the street round his wall and under each boulder now. The colored outlines on the rocks are gone, they have their ink line again, and `one` in gfx.js is gone too
 - 2026-12-23: Boulder's E: the spikes in the swing are all steel, without the rock at their foot, and the ripples in the dirt are thin lines

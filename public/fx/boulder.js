@@ -6,9 +6,9 @@
 const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook, fx } = env;
 const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* Clug wants as few circles as possible: only where R lands, and under the wall and the boulders, where the color says how much time they have left. Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
-fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder, in the color of its time left', 1, 0, 1, 1, ''], ['bo.land', 'Where R lands', 1, 0, 1, 1, ''],
-  ['bo.wall', 'Line round the W wall, in the color of its time left', 1, 0, 1, 1, ''], ['bo.boom', 'Flash as far as the W wall explodes', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as other hits reach', 0, 0, 1, 1, '']]);
+/* Clug wants as few circles as possible: only where R lands. The wall and the boulders dry out when their time is nearly up (dry). Each kind can come back by itself. No circle: the rock's shadow still shows where it is */
+fx('Boulder: circles', [['bo.aim', 'Ranges round him, and where E swings', 0, 0, 1, 1, ''], ['bo.rock', 'Ring under each boulder', 0, 0, 1, 1, ''], ['bo.land', 'Where R lands', 1, 0, 1, 1, ''],
+  ['bo.wall', 'Line round the W wall', 0, 0, 1, 1, ''], ['bo.boom', 'Flash as far as the W wall explodes', 0, 0, 1, 1, ''], ['bo.hit', 'Flash as far as other hits reach', 0, 0, 1, 1, '']]);
 const circles = kind => window.FX.get('bo.' + kind) > .5;
 
 /* ---------- the rock ---------- */
@@ -132,7 +132,7 @@ function skinFor(q, z, stage) {
     list.forEach((l, i) => { s.U.lines.value[i].set(l[0], l[1], l[2], l[3]); s.U.wides.value[i].set(l[4] * (l[6] ? 1.15 : grow), l[5] * (l[6] ? 1.15 : grow)); });
     s.U.many.value = list.length; s.U.worse.value = stage > 1 ? 1 : 0;
   }
-  return s.models;
+  return s;
 }
 /* E: a block of stone pushed up out of the street, which he stands on: a broken step, and a block with a pale flat top on it. About 85 wide to every side */
 const BLOCK = 42;
@@ -324,6 +324,11 @@ function tick(items, units, pos) {
     if (env.NOW >= (ride.puff || 0)) { ride.puff = env.NOW + .035; const a = back + between(-1, 1), q = r - 40; env.billow(x + Math.cos(a) * q, y + Math.sin(a) * q, between(70, 100), .5, -dx, -dy, 0, DIRT); }
     { const a = back + between(-.9, .9); chips(x + Math.cos(a) * 85, y + Math.sin(a) * 85, 1, { speed: 160, up: 200, size: 9, z: 8, dx: -dx, dy: -dy }); }
   }
+  /* a boulder that dried out all the way falls to dust where it was */
+  for (const [id, t] of trails) if (env.NOW - t.seen > .04) {
+    if (t.dry > .85 || env.NOW - t.seen > 8) trails.delete(id); // else it may only be out of sight
+    if (t.dry > .85 && env.NOW - t.seen < .3) { puff(t.x, t.y, 9, { r: t.w * .45, speed: 90, size: 3, life: .55, color: SANDY }); chips(t.x, t.y, 5, { speed: 90, up: 160, size: 16, z: 50, last: .7 }); }
+  }
   for (const q of chunks) if (q.z <= q.s * .6 && q.vz < 0) { q.vz *= -.3; q.vx *= .6; q.vy *= .6; q.spin *= .5; } // a small bounce
   chunks = fly(chunks, dt, { g: 1700, floor: 4 });
   for (const q of chunks) items.push({ model: q.m, x: q.x, y: q.y, z: q.z, face: q.face, roll: q.t * q.spin, scale: q.s / 100 * Math.min(1, (q.life - q.t) * 6), ink: q.s > 24 ? INK : null }); // small ones without a line, or a handful of them turns black
@@ -350,13 +355,17 @@ function tick(items, units, pos) {
   }
 }
 
-/* the color of the marks on the street under the wall and the boulders, for how much time they have left: green at 1, over yellow, red at 0 */
-const timeColor = left => {
-  const f = clamp(left, 0, 1), two = v => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0');
-  return '#' + two(.2 + 1.7 * (1 - f)) + two(.12 + 1.6 * f) + two(.16);
+/* The last second of the wall and of a boulder, for everyone to see: the stone dries out. It turns pale from its ends in, trembles, sheds sand, and the
+   glow in its cracks goes out. dry goes from 0 to 1 over that time. More time (a bounce, Q again) and it is fresh rock at once */
+fx('Boulder: drying out', [['bo.dry', 'How long before the end it starts', 1, 0, 3, .05, ' s'], ['bo.dryPale', 'How pale it gets', .6, 0, 1, .02, '']]);
+const SANDY = '#e0d5c3', PALE = new R.three.Color(SANDY), mixed = new Map();
+const dryness = (left, most = 9) => { const d = Math.min(window.FX.get('bo.dry'), most); return d > 0 ? clamp(1 - left / d, 0, 1) : 0; };
+/* flash and its color for rock that is this dry and glows hot this much */
+const drying = (dry, hot = 0) => {
+  if (!dry) return { flash: hot, flashColor: HOT };
+  const n = Math.round(dry * 20); if (!mixed.has(n)) mixed.set(n, HOT.clone().lerp(PALE, hot ? Math.min(1, n / 8) : 1));
+  return { flash: hot * (1 - dry) + window.FX.get('bo.dryPale') * dry, flashColor: hot ? mixed.get(n) : PALE };
 };
-/* a clear line with a soft wide one under it. path draws the shape */
-const timeMark = (path, color, a = 1) => { path(); pen.alpha = .3 * a; pen.st(color, 13); path(); pen.alpha = a; pen.st(color, 4.5); pen.alpha = 1; };
 /* ---------- the wall ---------- */
 /* a row of jagged rocks along the curve. They burst out of the street one after another from the middle and sink at the end.
    What it has taken shows (z.worn and z.last, from the event wallcrack): whole at first, then cracked and a little crooked, and when
@@ -374,29 +383,32 @@ function wall(z, items) {
   q.seen = env.NOW;
   crackHot.value = .5 + .5 * Math.sin(env.NOW * 9);
   let first = null, skinned = null; // the whole wall has one ink line round its outside, none between its rocks
-  const stage = z.last ? 2 : z.worn > 0 ? 1 : 0, hot = stage > 1 ? .22 + .12 * Math.sin(env.NOW * 9) : 0, lean = [0, .16, .42][stage];
+  const stage = z.last ? 2 : z.worn > 0 ? 1 : 0, hot = stage > 1 ? .22 + .12 * Math.sin(env.NOW * 9) : 0, dry = dryness(z.d - z.t), lean = [0, .16, .42][stage];
   if (stage > 1 && !(env.NOW < q.next)) {
     q.next = env.NOW + .3;
     const p = any(q.spots); puff(p.x, p.y, 1, { z: 70, r: z.half * .6, speed: 50, size: 1.6 }); chips(p.x, p.y, 1, { speed: 110, up: 160, size: 10, z: 80, r: z.half * .7 });
   }
-  if (stage) skinned = skinFor(q, z, stage);
+  if (stage && (skinned = skinFor(q, z, stage))) skinned.U.worse.value = stage > 1 ? 1 - dry : 0; // the glow goes out as it dries
+  if (dry && !(env.NOW < q.sand)) { // sand runs off it, more and more
+    q.sand = env.NOW + .09 - .05 * dry;
+    const p = any(q.spots); puff(p.x, p.y, 1, { r: z.half * .8, speed: 45, size: 1.5, life: .4, color: SANDY });
+  }
   for (const p of q.spots) {
     const k = clamp((z.t - p.wait) * 9, 0, 1), out = k + Math.sin(k * Math.PI) * .25, sink = clamp((z.d - z.t) * 4, 0, 1);
     if (k <= 0) continue;
     const s = z.half / 100, high = (p.i % 2 ? .72 : 1) * (.86 + .3 * rnd(p.i, 5));
-    const shiver = stage > 1 ? .025 * Math.sin(env.NOW * 47 + p.i * 2.3) : 0; // it rattles at its foot, and its cracks with it
-    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, flash: hot, flashColor: HOT, ink: INK, inkAs: first };
+    const mine = clamp(dry * 1.6 - .6 * (1 - p.wait / .12), 0, 1), shiver = Math.max(stage > 1 ? .025 : 0, .035 * mine) * Math.sin(env.NOW * 47 + p.i * 2.3); // it rattles at its foot, and its cracks with it
+    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, ...drying(mine, hot), ink: INK, inkAs: first };
     first ||= it;
     items.push(it);
-    if (skinned) items.push({ ...it, model: skinned[p.i % 3], flash: 0, ink: null, inkAs: null });
+    if (skinned) items.push({ ...it, model: skinned.models[p.i % 3], flash: 0, ink: null, inkAs: null });
   }
 }
 /* its outline on the street */
 function edge(z, fade) {
   if (!circles('wall')) return true;
-  z.most ??= z.d; // how long it stood for at first. A bounce gives it more time, so it goes back toward green
-  const line = curveLine(z, 1.2).out; // a little outside its rocks, or they hide it
-  timeMark(() => pen.poly(line), timeColor((z.d - z.t) / z.most), fade);
+  pen.poly(curveLine(z).out); pen.alpha = fade;
+  pen.st(z.worn > .5 ? '#ff5a2f' : z.worn > 0 ? '#ff9d3c' : '#c8a86a', z.worn > 0 ? 5 : 2.5); pen.alpha = 1;
   return true;
 }
 /* the explosion spreading from it. k runs from 0 to 1 */
@@ -428,8 +440,8 @@ function rockSpot(z, col) {
 function shot(s, items) {
   if (!s.w) return;
   const id = s.id || s.sid || 0;
-  let t = trails.get(id);
-  if (!t || Math.hypot(s.x - t.x, s.y - t.y) > 500) trails.set(id, t = { x: s.x, y: s.y, roll: 0, gone: 0, face: 0 });
+  let t = trails.get(s); // by the shot itself: alone in the Workshop they have no numbers
+  if (!t || Math.hypot(s.x - t.x, s.y - t.y) > 500) trails.set(s, t = { x: s.x, y: s.y, roll: 0, gone: 0, face: 0 });
   const dx = s.x - t.x, dy = s.y - t.y, d = Math.hypot(dx, dy);
   if (d > .5) {
     t.face = faceOf(dx, dy); t.roll -= d / (s.w * .9); t.gone += d; t.x = s.x; t.y = s.y;
@@ -439,12 +451,16 @@ function shot(s, items) {
       chips(s.x, s.y, 1, { speed: 170, up: 260, size: 11, z: 10, r: s.w * .6 });
     }
   }
-  if (!s.red) return void items.push({ model: BIG[id % 3], x: s.x, y: s.y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ink: INK });
+  /* your own rolls on your page (len), of everyone else's the server says how many seconds are left. A fast one gets a shorter warning, it is gone sooner */
+  t.dry = dryness(s.left ?? (s.v > 0 ? s.len / s.v : 9), s.red ? .6 : 9); t.seen = env.NOW; t.w = s.w;
+  const dry = t.dry, x = s.x + 2.5 * dry * Math.sin(env.NOW * 53), y = s.y + 2.5 * dry * Math.cos(env.NOW * 47);
+  if (dry && !(env.NOW < t.sand)) { t.sand = env.NOW + .06; puff(s.x, s.y, 1, { r: s.w * .7, speed: 40, size: 1.5, life: .4, color: SANDY }); }
+  if (!s.red) return void items.push({ model: BIG[id % 3], x, y, z: s.w * .86, face: t.face, roll: t.roll, scale: s.w / 100, ...drying(dry), ink: INK });
   /* red: spikes burst out of it. The ball is as wide as its ring, like the one of Q, only the tips stick out a little. One ink line round all of it, and the steel tips glint */
   t.red ??= env.NOW;
   const k = clamp((env.NOW - t.red) / .16, 0, 1), full = s.w * .88 / 100, glint = Math.max(0, Math.sin(env.NOW * 11)) ** 6 * .5;
-  const ball = { model: CORE, x: s.x, y: s.y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, flash: .6 * (1 - k), ink: INK };
-  items.push(ball, { ...ball, model: SPIKES[0], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: SPIKES[1], scale: full * (.6 + .4 * k), flash: Math.max(ball.flash, glint), inkAs: ball });
+  const ball = { model: CORE, x, y, z: s.w * .8, face: t.face, roll: t.roll, scale: full, ...(dry ? drying(dry) : { flash: .6 * (1 - k) }), ink: INK };
+  items.push(ball, { ...ball, model: SPIKES[0], scale: full * (.6 + .4 * k), inkAs: ball }, { ...ball, model: SPIKES[1], scale: full * (.6 + .4 * k), flash: dry ? ball.flash : Math.max(ball.flash, glint), inkAs: ball });
 }
 /* a ring under each one, as wide as it hits: yellow, red when it will explode */
 function under(shots) {
@@ -452,10 +468,8 @@ function under(shots) {
     if (s.k !== 'boulder' || !s.w) continue;
     pen.circ(s.x, s.y, s.w * .8, 24); pen.fill('#1a100a', .3); // its shadow
     if (!circles('rock')) continue;
-    /* your own rolls on your page (all), of everyone else's the server says how much is left */
-    const color = timeColor(s.all ? s.len / s.all : s.left ?? 1);
-    pen.circ(s.x, s.y, s.w, 36); pen.fill(color, .18);
-    timeMark(() => pen.circ(s.x, s.y, s.w, 36), color);
+    pen.circ(s.x, s.y, s.w, 36); pen.st(s.red ? '#ff2a2a' : '#ffd23f', s.red ? 7 : 2.5);
+    if (s.red) { pen.circ(s.x, s.y, s.w, 36); pen.fill('#ff2a2a', .25); }
   }
 }
 
