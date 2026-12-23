@@ -3,7 +3,7 @@
    Small things, so each is one simple idea (Cameron, December 23):
      Blink     nothing here, it keeps the current look
      Rush      a gust is thrown back from the heels: a two pronged wave on a thin neck that tears off. Small swept wings keep beating while you run
-     Ignite    a tongue of fire is thrown over, then a burst of fire shoots up where they stand and is bitten away
+     Ignite    a tongue of fire flies over and whips up round them in two sweeps, eaten by circles. blaze() draws it
      Exhaust   the opposite of Clobber's full passive: dark wisps and streaks that sink down behind them
      Heal      a green glow, nothing else
      Barrier   two bands of light turning round you (Cameron's pick)
@@ -44,6 +44,7 @@
   function blaze(C, b, at, s0, s1, w, seed, turn, k, from) { const go = [[1, 1, 'DEEP'], [.7, .62, 'LIT'], [.36, .3, 'CORE']]; D.engulf(C, b, go.map(([f, h, c]) => [blazing(at, s0 + (1 - f) * .05, s1 - (1 - f) * .16 * (s1 - s0), w, turn, f, h), c]), seed, k, { from }); }
   /* a path through spots, soft */
   const road = S => f => { const n = S.length - 1, i = Math.min(n - 1, Math.floor(f * n)), t = f * n - i, q = j => S[clamp(j, 0, n)]; return [0, 1].map(c => { const [a, b, d, e] = [q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c]]; return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); }); };
+  const WHIP = road([[-96, 34], [-50, -26], [34, -30], [92, 20], [82, 98], [22, 150], [-6, 208], [34, 292]]), WHIP2 = road([[74, 4], [10, -20], [-66, 6], [-86, 74], [-46, 128], [-58, 206]]);
   /* the beam of Teleport is drawn one drawing at a time (port in people/Cameron/drawn/spells.js). It goes on until nobody has called this for a moment, then it breaks from the foot up. m: somewhere to remember it */
   const beam = (m, x, y) => { const n = D.env.NOW; if (!(n - m.beamAt < .15 && n >= m.beamAt)) { const o = m.beamed = {}; D.env.drawn({ name: 'port', stand: 1, x, y: y + 10, dx: 0, dy: 1, stays: () => m.beamed === o && D.env.NOW - m.beamAt < .15 }); } m.beamAt = n; D.K.low.round(0, [x, y, 6], GROUND, 130, D.C.DEEP, .75, D.GLOW, .2); D.under(() => behind([x, y, 90], 170, .45)); D.light(x, y, 90, 260, .9); };
   const SHADE = ['DEEP', 'LIT', 'CORE'];
@@ -53,19 +54,20 @@
   const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
   /* the pair at the heels, one a bit smaller. open: how far they are spread */
   const wings = (C, b, s, open, x = 0) => { for (const [m, k] of [[1, 1], [-1, .84]]) { const o = { x, s: s * k, sy: m * open }; put(C, b, WING, D.C.DEEP, o, 2); put(C, b, VANE, D.C.LIT, o, 3); } };
-  D.env.drawnSoon('ignite'); D.env.drawnSoon('port');
+  D.env.drawnSoon('port');
   return {
     show: {
       rush(e, u) {
         play({ ...at(u), dx: -u.fx, dy: -u.fy, z: 40 }, .6, (q, t) => { const S = shape(through(GUST, GUSTS, t)), m = q.dx < 0 ? -1 : 1, age = clamp((t - .16) / .44, 0, 1), W = 1.08; D.K.flame.fill(q.C, q.b, S, q.seed, age, { from: [-1, 0], heat: .62, hot: [170, 20], size: 180, where: { sx: W, sy: m } }); }, { color: 'rush', under: true });
       },
       ignite(e, u) {
-        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), up = B0.x < A.x ? -1 : 1;
+        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3200, .08, .19), up = B0.x < A.x ? -1 : 1;
         const over = road([[30, 0], [d * .35, 30 * up], [d * .7, 26 * up], [Math.max(60, d - 10), -10 * up]]);
-        /* the throw: a tongue of fire, fat at the hand, all the way in two drawings, then it breaks from the hand on. Five drawings, 25 a second */
-        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, .2, (q, t) => { const n = held(t, 25); blaze(q.C, q.b, over, [0, .1, .3, .5, .7][n] ?? .7, n ? 1 : .62, [30, 24, 20, 15, 10][n] ?? 10, q.seed + n * 3, n * 2, [0, .3, .5, .62, .75][n] ?? .75, [-1, 0]); }, { color: 'ignite cel' });
-        /* the fire: drawn one drawing at a time (ignite in people/Cameron/drawn/spells.js). A bit behind them, so they stay in sight */
-        play(B0, .7, (q, t) => { if (q.once('fire')) D.env.drawn({ name: 'ignite', stand: 1, x: q.x, y: q.y + 14, dx: B0.x - A.x, dy: B0.y - A.y }); D.light(q.x, q.y, 80, 280, 1.9 * (1 - t / .7) ** 1.5); }, { color: 'ignite cel', wait: .04, follow: t0 });
+        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, fly + .16, (q, t) => { const k = Math.min(1, t / fly), s1 = .15 + .85 * k, C = spot(q.C, q.b, ...over(s1)); if (k < 1) behind(C, 110, .8); blaze(q.C, q.b, over, Math.max(0, s1 - .55), s1, 17, q.seed, held(t, 24), clamp((t - fly) / .16, 0, 1), [-1, 0]); }, { color: 'ignite cel' });
+        /* it whips up round them in two sweeps, the big one first */
+        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .74, (q, t) => { const C = [q.x, q.y + 6, 4], s = held(t, 15), m = up, go = (road_, t, w, seed, turn, from) => t > 0 && blaze(C, STAND, f => { const p = road_(f); return [p[0] * m, p[1]]; }, 0, Math.min(1, .25 + out(t / .13, 2) * .75), w, seed, turn, clamp((t - .16) / .42, 0, 1), from);
+          D.light(q.x, q.y, 70, 260, 1.6 * (1 - t / .74)); D.under(() => { behind([q.x, q.y, 80], 240, .85 * (1 - t / .74)); go(WHIP, t, 40, q.seed, s, [-.5 * m, -1]); }); go(WHIP2, t - .06, 22, q.seed + 5, s + 3, [.5 * m, -1]);
+          slivers(q, [q.x, q.y, 80], CARD, t, 7, Math.PI, 800, 5); }, { color: 'ignite cel', wait: fly, follow: t0 });
       },
       exhaust(e) { tired.set(e.t, spell('exhaust').dur); },
       heal(e, u) {

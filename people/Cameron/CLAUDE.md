@@ -224,6 +224,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Goro in style 2: R lands with one thick main bolt, E is thrown the right way in all eight directions, the dust of a missed Q is ahead of his paws and bigger (he used to cover it)
+- 2026-12-23: Ike's E dash in style 2 is a softer, smaller curved cut, like his E attacks
+- 2026-12-23: Snorkel in style 2: the hits of her big attack and of the last shot of R are 38 percent smaller, and her Q has two hits that take turns (`snsplit`, `snsplit2`). `size` in `people/Cameron/drawn/snorkel.js` is how big each one is
+- 2026-12-23: Ignite in style 2 is back to the fire that whips round them (Cameron liked it better than the drawn fire burst). Teleport keeps the drawn beam
 - 2026-12-23: Roamer has one look in style 2 now, Drawn frames (Cameron's pick). The other two and their buttons are gone
 - 2026-12-23: Ike's blood in styles 2 and 5 is the splatter for everyone, the switch in the testing tools is gone
 - 2026-12-23: Roamer's new basic attack points right at the target from every side
