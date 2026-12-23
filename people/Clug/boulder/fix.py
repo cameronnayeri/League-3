@@ -1,5 +1,6 @@
 """Boulder's model from Rodin, made ready for Mixamo: fills in the ears, which come out as loops you can see through,
-and puts two boards under each sandal in place of four pegs.
+puts two boards under each sandal in place of four pegs, gives the
+nose one point, mirrors his left half over the right one and joins the loose finger tips to the hands.
 
   blender -b --factory-startup --python people/Clug/boulder/fix.py -- <base_basic_shaded.glb> <folder to save in>
 
@@ -17,6 +18,46 @@ o = [x for x in bpy.data.objects if x.type == 'MESH'][0]
 bpy.context.view_layer.objects.active = o; o.select_set(True)
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 me = o.data
+
+# ---------- the nose, the right cheek and the loose finger tips ----------
+bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+layer = bm.loops.layers.uv.active
+V = mathutils.Vector
+def near(p):
+    v = min(bm.verts, key=lambda v: (v.co - V(p)).length)
+    assert (v.co - V(p)).length < .006, ('the model is not as measured', p)
+    return v
+# his right half is the worse one (the cheek): his left half (+x), shape and paint, is mirrored over it
+bmesh.ops.symmetrize(bm, input=list(bm.verts) + list(bm.edges) + list(bm.faces), direction='X', dist=1e-4)
+bm.verts.ensure_lookup_table()
+# the nose ends in two points side by side, like a fork: one point in the middle
+tip = [near((.025, -.342, 1.48)), near((-.025, -.342, 1.48))]
+bmesh.ops.pointmerge(bm, verts=tip, merge_co=V((0, -.345, 1.481)))
+# a finger tip on each hand floats by itself: a bridge of skin from its near end to the closest spot of the hand
+seen, loose = set(), []
+for v in bm.verts:
+    if v in seen: continue
+    stack, part = [v], []; seen.add(v)
+    while stack:
+        a = stack.pop(); part.append(a)
+        for e in a.link_edges:
+            b = e.other_vert(a)
+            if b not in seen: seen.add(b); stack.append(b)
+    if len(part) < 20: loose.append(part)
+assert len(loose) == 2, ('loose pieces', len(loose))
+tips = {q for part in loose for q in part}
+for part in loose:
+    hand = [v for v in bm.verts if v not in tips and v.co.x * part[0].co.x > .5]
+    end = sorted(part, key=lambda v: min((v.co - h.co).length for h in hand))[:3]
+    mid = sum((v.co for v in end), V()) / 3
+    root = sorted(hand, key=lambda h: (h.co - mid).length)[:3]
+    spot = next(l[layer].uv.copy() for v in root for l in v.link_loops)
+    hull = bmesh.ops.convex_hull(bm, input=[bm.verts.new(v.co.copy()) for v in end + root])
+    faces = [f for f in hull['geom'] if isinstance(f, bmesh.types.BMFace)]
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    for f in faces:
+        for l in f.loops: l[layer].uv = spot
+bm.to_mesh(me); bm.free(); me.update()
 
 # ---------- two free spots in the picture for the new colours ----------
 img = next(n for n in me.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE').image
