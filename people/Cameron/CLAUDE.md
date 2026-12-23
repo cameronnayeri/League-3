@@ -29,7 +29,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/looks.js`, everything is explained at its top. Off (Normal) it costs nothing. While one is on, `parts()` in `gfx.js` draws solid things first and smoke, marks and effects after, without the fog of war, so a look can treat street, walls, roofs, champions, effects and fog of war each in its own way. From the depth of the picture it also makes real shadows from the sun and dark corners.
 - Cameron kept Cartoon and Neon night from the first six (2026-12-23), the other four are gone. Neon night has `over: 1`: it only colors the finished picture. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
-- Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
+- Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. K and Shift K step through them in a match (`stepLook()`). The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
 
 ## Smoke of the vents and the brush
 
@@ -179,6 +179,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: K goes to the next look in a match, Shift and K to the one before. The name shows for a moment, and the key is on the Look list
 - 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
 - 2026-12-23: The sounds for going into and out of a vent or brush are Cameron's own mixes now: a low, very quiet foomp with air closing in or opening up
 - 2026-12-23: Looks again, done properly. Cartoon and Neon night stay, the other four are gone, and 12 new ones are in: four variations on Cartoon (summer, bold, soft, sunset), Comic book, Fine line, Manga, Anime film, Watercolor, Toy box, Rain and Snow. Each has its own day and night, sun with real shadows, street, walls, roofs, fog of war and lamp light. Pick one in the list left of the small map. The K key is gone

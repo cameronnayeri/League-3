@@ -88,6 +88,13 @@ const pickLook = k => {
   save();
   lookList();
 };
+const lookName = () => (Looks.key ? Looks.LOOKS[Looks.key].name : 'Normal');
+/* the next look in the list, or the one before, round and round */
+const stepLook = by => {
+  const all = ['', ...Object.keys(Looks.LOOKS)];
+  pickLook(all[(all.indexOf(Looks.key) + by + all.length) % all.length]);
+  say(`Look: ${lookName()}`);
+};
 function lookList() {
   const all = [['', { name: 'Normal', about: 'The game as it is made' }], ...Object.entries(Looks.LOOKS)];
   const make = done =>
@@ -107,9 +114,9 @@ function lookList() {
   };
   $('shades').replaceChildren(...all.map(([k, L]) => new Option(L.name, k, false, Looks.key === k)));
   $('shades').onchange = e => pickLook(e.target.value);
-  $('shadenote').textContent = `${Looks.key ? Looks.LOOKS[Looks.key].about : 'The game as it is made'}. Changes the picture of a match, only for you. In a match the same list is left of the map.`;
+  $('shadenote').textContent = `${Looks.key ? Looks.LOOKS[Looks.key].about : 'The game as it is made'}. Changes the picture of a match, only for you. In a match the same list is left of the map, and K goes to the next one.`;
   $('lookl').replaceChildren(...make(() => shut(true)));
-  $('lookn').textContent = Looks.key ? Looks.LOOKS[Looks.key].name : 'Normal';
+  $('lookn').textContent = lookName();
   $('lookb').onclick = () => {
     $('lookb').blur();
     shut(!$('lookl').hidden);
@@ -1526,6 +1533,12 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches('textarea,input:not([type=range])')) return;
+  if (k === 'k' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    stepLook(e.shiftKey ? -1 : 1);
+    return;
+  }
+  /* K: the next look, Shift and K the one before, only for you */
   if ((e.ctrlKey || e.metaKey) && panel.wide && (k === 'z' || k === 'y')) {
     e.preventDefault();
     ask({ k: 'map', [k === 'y' || e.shiftKey ? 'redo' : 'undo']: 1 });
