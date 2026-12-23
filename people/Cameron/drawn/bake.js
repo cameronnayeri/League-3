@@ -8,6 +8,7 @@
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
+const GORO = ['studio/angle', 'strike', 'fire', 'sand', 'goro'];
 const FX = {
   crater: { small: 17, big: 26, far: 420 },
   strike: { small: 9, big: 17, far: 0, gen: 1, ways: [2] },
@@ -22,6 +23,7 @@ const FX = {
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: 'roamer' }])),
+  goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 15, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 9, big: 17, far: 300, in: ['angle', 'ike'] }, ikesmoke: { small: 17, far: 0, in: ['angle', 'dust', 'ike'], ways: [2] },
   ignite: { small: 17, far: 0, gen: 1, in: ['fire', 'beam', 'spells'] }, port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['fire', 'beam', 'spells'] }
