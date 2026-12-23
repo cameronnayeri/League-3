@@ -164,6 +164,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
+- Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. They share five colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
 - Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
 - His kit is the `ike` block in `public/champs.js`. Network fields: `ikS` (his mark on a champion), `ikQ` (Q charge), `ikK` (katana attacks left), `ikW` (his backstab marker on a champion: 0 none, under 1 building up, 1 ready; `t.ikW` on the server). `chm` (charmed) stays for the engine's charm tool, which nobody uses now. His R execute line on enemy health bars comes from `exec(u)` in his kit, drawn in `bars()` in game.js; the backstab marker is a stand in drawn in `feet()` in game.js. The bike shape in `SHAPES` and the `ikebike` shot in world.js are left from his old R, unused. Effects are in `public/fx/ike.js`. Pictures are `ike.*` in make.py.
 
@@ -209,6 +210,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Ike has his effects in style 2 and style 5: basic attack, passive, Q, W, E and R. The current look stays the default. His R aim line follows the style too
 - 2026-12-23: A switch for how every ability looks: Current, Style 2 or Style 5, in the testing tools under Practice and in the Workshop. No champion has drawings in styles 2 and 5 yet, so for now they look the same with it on. The effects library in the Workshop can cast in eight directions. The hammer swing of the style test has a drawing for each view
 - 2026-12-23: Style test: the energy bolt and the hammer slam have a pace now (pull back, shoot out, stand still, let go), the magic shot of style 2 hits with three fat blades, two new effects in styles 2 and 5 (a sweeping slash in red and orange, a poison zone in green), and Cast toward shows every effect in eight directions. Style 1 with the GPT frames is gone
 - 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
