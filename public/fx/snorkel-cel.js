@@ -1,7 +1,8 @@
 'use strict';
 /* snorkel in style 2. What is not in here is drawn the current way. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
    Everything of hers is water: a fat head, a long tail that gets paler the further back it is (Cameron likes that about her Q), and pieces that tear off and stay behind.
-   Two things are not blue: the whistle is yellow and the aim of her last shot is a red laser. In style 2 all water is round in front and torn into points behind, and ends in D.engulf() */
+   Two things are not blue: the whistle is yellow and the aim of her last shot is a red laser. In style 2 all water is round in front and torn into points behind, and ends in D.engulf().
+   Her three hits (Q, the big attack, the last shot of R) are drawn one drawing at a time instead: people/Cameron/drawn/snorkel.js */
 /* what both of her styles share: where things are, not how they look */
 window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
   const { env, clamp, mix, spot, pop, leave, dice, TAU } = D, UP = D.UP, CAM = [0, -UP[2], UP[1]];
@@ -210,12 +211,8 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
   const K = () => D.K;
   /* thrown drops, falling back down */
   const drops = (q, C, b, t, n, a0, wide, v, w = 7) => { const g = dice(q.seed + 41); for (let i = 0; i < n; i++) { const a = a0 + g(-wide, wide), k = t / g(.28, .5), go = g(.45, 1) * v * (1 - Math.exp(-6 * t)) / 6, m = g(.7, 1.3) * w * (1 - k * k); if (k < 1) S.paint(K().top, 3, spot(C, b, Math.cos(a) * (30 + go), Math.sin(a) * (30 + go) - 260 * t * t), turned(b, a), S.move(FLECK, { sx: m * (1.1 + 1.6 * Math.exp(-t * 14)), sy: m * .9 }), i % 3 ? D.C.LIT : D.C.DEEP); } };
-  /* ---------- her Q on somebody ---------- */
-  /* it hits: the stream is split by whoever stands in it and goes past them on both sides, two torn planks of water, one much longer. No drops hang on it */
+  /* a torn plank of water, for what drags behind somebody soaked */
   const PLANK = S.form([[0, 5], [.1, 17], [.3, 25], [.325, 19], [.58, 21], [.6, 13], [.84, 8], [1, 0]], [[0, -4], [.2, -9], [.46, -12], [.48, -7], [.74, -8], [1, 0]], { sharp: true });
-  const wake = e => play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }, .5, (q, t) => { const p = pop(t, .034), z = clamp((t - .12) / .36, 0, 1), slide = 26 * out(t / .2); S.aura(q.E, 170, .8 * Math.max(0, 1 - t / .2), 1);
-    for (const [side, a, l, w, o] of [[1, .3, 235, 1.35, 30], [-1, -.44, 150, 1.1, 26], [1, .02, 104, .7, 2]]) { const b = turned(q.w, a * (.55 + .45 * p)), L = l * p, C = spot(q.E, q.w, -18 + slide, side * o), F = S.move(PLANK, { sx: L, sy: w }); ink('top', C, { u: b.u, v: b.v.map(v => v * side) }, F, { k: [.52, 0], kx: [.86, 1], fx: 0, pale: o < 9, gone: [z, l] }); }
-    drops(q, q.E, q.w, t, 5, 0, .7, 1500, 7); }, { color: 'snorkel', under: true });
 
   /* its mark: three streams of water chase each other round them, like in the current look: a heavy blue head, paler and then white toward a tail that tears in steps. What is behind the body is hidden by it */
   const RUN = [[0, 0, 0], [.1, 2, 3], [.26, 5, 6], [.27, 3, 9], [.46, 8, 10], [.47, 11, 7], [.72, 15, 12], [.88, 17, 14], [.95, 13, 10], [1, 2, 1]];
@@ -261,11 +258,6 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
     const F = line(f => [f, 0], () => 0, 44).map(([f]) => { const x = f < .7 ? mix(-back, 0, f / .7) : nose * Math.sin((f - .7) / .3 * Math.PI / 2), h = half(x); return [x, h * swell(x, 0), -h * swell(x, Math.PI)]; }); ink('top', q.C, q.b, F, { ...o, gone: [end, 4] });
     /* pale bands go round it: a big one, a small one, a middle one, none of them all the way */
     if (end < .3) for (let i = 0; i < 4; i++) { const [gap, h, f0, f1] = [[0, 15, .04, .8], [44, 4.5, .3, .78], [118, 9, .22, .98], [156, 4, .1, .5]][i], x = nose * .5 - (gap + turn * 75) % 235, w = half(x) * .84; if (x < -back * .9 || w < 14) continue; ink('line', q.C, q.b, null, { raw: line(f => { const v = mix(f0, f1, f); return [x + 34 * v - 17 + 14 * Math.sin(v * Math.PI), w * Math.cos(v * Math.PI)]; }, f => h * n * Math.sin(Math.PI * f) ** .7, 12) }); } };
-  /* it goes right through somebody: long tongues of water on the far side, no two of one length, and one ring */
-  const tongues = e => { const cast = D.cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }); S.donut(cast, 34, 150, 20, .42); play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }, 1.2, (q, t) => { const p = pop(t, .036), z = clamp((t - .18) / .5, 0, 1), C = spot(q.E, q.w, 10 + 24 * out(t / .3), 0); D.under(() => K().low.strip(0, [e.x, e.y, 4], q.f, [[-40, 0, 40, 50], [90, 0, 92, 78], [260, 0, 60, 84], [420, 0, 0, 0]].map(v => [v[0] * out(t / .12), 0, v[2], v[3]]), D.C.GHOST, .36 * clamp((1.2 - t) / .6, 0, 1))); if (z >= 1) return; S.aura(C, 330, .95 * Math.max(0, 1 - t / .3), z);
-      for (const [a, l, w, tone] of [[-.74, 190, .8, 0], [.92, 120, .55, 0], [-.5, 120, .5, 0], [-.3, 340, 1.3, 1], [.45, 260, 1.05, 0], [.24, 170, .5, 0], [.03, 490, 2, 1]]) { const L = l * p, b = turned(q.w, a), W = w, F = S.form([[0, 0], [.3, 9], [.34, 7], [.62, 18], [.82, 24], [.92, 21], [.975, 13], [1, 2]].map(([x, y]) => [x * L, y * W]), [[0, 0], [.2, -7], [.24, -5], [.55, -16], [.8, -21], [.92, -17], [.98, -9], [1, -2]].map(([x, y]) => [x * L, y * W])); ink('top', C, b, F, { pale: tone, k: [tone ? .4 : .55, 0], kx: [tone ? .5 : .85, .45], fx: 0, gone: [z, l] }); }
-      drops(q, C, q.w, t, 8, 0, .7, 2500); }, { color: 'snorkel', under: true }); };
-
   /* ---------- the net: one thick round lip of water in front, a mesh of water behind it, and its back edge torn into long points ----------
      W(u, v) says where: u from -1 to 1 across, v from 0 (front) to 1 (back) and further. gone: how much of it has come apart. split: the middle of the body it lies round, what is behind that goes under */
   const fold = u => { u = ((u + 1) % 4 + 4) % 4; return u < 2 ? u - 1 : 3 - u; };
@@ -296,10 +288,13 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
         B.strip(2, spot(H, tilt, -7, -5), S1, mark(1.08, 1.12), D.C.GHOST, .5 * thin); B.strip(3, H, S1, mark(1, 1), D.C.DEEP); B.strip(4, H, S1, mark(.92, .72), D.C.LIT); B.strip(5, H, S1, mark(.84, .36), D.C.CORE); for (const [r, c, L] of [[10, D.C.DEEP, 3], [7, D.C.LIT, 4], [3.5, D.C.CORE, 5]]) B.strip(L, spot(H, tilt, 0, -33 * m), tilt, [[-r * thin, 0, 0, 0], [0, 0, r * .95 * thin, r * .95 * thin], [r * thin, 0, 0, 0]], c);
         for (const s of [1, -1]) for (const [a, l, w] of [[.42, 46, 9], [.04, 74, 12], [-.36, 38, 8]]) { const T = t - .02, o = 44 + 34 * out(T / .2), d = (s > 0 ? 0 : Math.PI) + a * s, n = 1 - leave(T, .1, .36); if (T > 0 && n > 0) ink('top', spot(M, CARD, Math.cos(d) * o, Math.sin(d) * o), turned(CARD, d), S.form([[0, w * .45], [l * n, w]], [[0, -w * .45], [l * n, -w]], { sharp: true, n: 1 }), { k: [.5, 0] }); } }, { color: 'snorkel whistle' }); };
 
+  /* ---------- her three hits, drawn one drawing at a time (people/Cameron/drawn/snorkel.js). They start at whoever is hit and go on the way the shot flew ---------- */
+  const HITS = ['snsplit', 'sncrash', 'snburst'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
+
   return {
     show: {
       ppump(e, u) { S.gather(u, u.st > 0 || (u.key && u.cast && u.act === 'soak') ? 'sniper' : 'pistol', .2, 1); return false; },
-      pqhit(e) { wake(e); },
+      pqhit(e) { hit('snsplit', e); },
       /* the water round them is driven out of their back by the second shot */
       pqpop(e) { spear(e, .56 + .12 * size(S.near(e.x, e.y))); },
       pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y); S.posts(e, size(t0), () => t0 ? at(t0) : [e.x, e.y]); },
@@ -318,7 +313,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
         const beam = (h, color, a = 1) => B.strip(color === D.C.CORE ? 5 : color === D.C.LIT ? 4 : 3, A, b, line(f => [L * f, 0], f => h * Math.min(1, .45 + f * 5) * Math.min(1, (1 - f) * 60), 24), color, a); beam(w * 3.4, D.C.DEEP, .2 + .12 * tight); beam(w, hot ? D.C.LIT : D.C.DEEP); beam(w * .42, hot ? D.C.CORE : D.C.LIT);
         const E = spot(A, b, L, 0); behind(E, 46 + 30 * tight, .8); for (const [r, c] of [[1, D.C.DEEP], [.62, D.C.LIT], [.3, D.C.CORE]]) B.round(c === D.C.CORE ? 6 : 5, E, CARD, (9 + 6 * tight) * r, c); D.use('snorkel'); },
       pr3(e, u) { S.puff({ dx: u.fx, dy: u.fy, x: u.x, y: u.y }, u, 2.7, .34); },
-      pr3hit(e) { tongues(e); }
+      pr3hit(e) { hit('snburst', e, { big: 1 }); S.donut(D.cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }), 34, 150, 20, .42); }
     },
     basic: { loose() {}, hit() {} },
     shot: {
@@ -329,7 +324,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
     },
     gone: {
       squirt(q) { if (q.gun) S.last(q, .16, k => S.comet(q, 390, k)); },
-      auto(q, s) { if (!q.gun) return; const e = { x: q.C[0] + q.dx * 25, y: q.C[1] + q.dy * 25, dx: q.dx, dy: q.dy }; if (!s.big) return S.pat(e); S.last(q, .13, k => cannon(q, 470, k)); S.wings(e); },
+      auto(q, s) { if (!q.gun) return; const e = { x: q.C[0] + q.dx * 25, y: q.C[1] + q.dy * 25, dx: q.dx, dy: q.dy }; if (!s.big) return S.pat(e); S.last(q, .13, k => cannon(q, 470, k)); hit('sncrash', e, { big: 1 }); },
       blob(q) { S.net.gone(q, netting); },
       snipe(q) { if (!q.gun) return; S.last(q, .18, k => torpedo(q, 470, k));
         /* its whole way stays in the air for a moment as one line, then tears into pieces that get shorter */
@@ -345,7 +340,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       if (t.snQ || m.mark) { const left = !t.dead && t.snQ ? t.snQ.t : 0, [k, a, beat] = S.sign(m, 'mark', left, dt); if (k > 0) { D.use('snorkel'); racing(x, y, up, big, k, a, beat, t.snE ? 1.24 : 1); } }
       if (t.snE || m.sight) { const [k, a, beat] = S.sign(m, 'sight', !t.dead && t.snE ? t.snE.t : 0, dt); if (k > 0) { D.use('snorkel whistle'); const s = 46 * k * (1 - .14 * beat) * (a < .3 ? .55 + .45 * pop(a, .06) + .9 * Math.max(0, 1 - a / .12) : 1), C = [x, y, up + 345 + 5 * Math.sin(env.NOW * 4)], turn = .9 * Math.max(0, 1 - a / .2) ** 2, b = turned(CARD, turn), B = K().top; behind(C, s * 1.7, .22 * k); for (let i = 0; i < 4; i++) { const d = i * Math.PI / 2; flat(B, C, b, kite(Math.cos(d) * s * 1.55, Math.sin(d) * s * 1.55, d + Math.PI, s * 1.12, s * .2, .22), { heat: .8, lead: .1 }); const e = d + Math.PI / 4; ink('top', spot(C, b, Math.cos(e) * s * .98, Math.sin(e) * s * .98), turned(b, e), S.form([[-s * .1, s * .3], [s * .12, s * .16]], [[-s * .1, -s * .3], [s * .12, -s * .16]], { sharp: true, n: 1 }), { k: [.5, 0] }); } } }
     },
-    step() { S.reach((c, r, a0, a1, w, k) => { if (k > .02) water(K().low, [c.x, c.y, 7], GROUND, arc(0, 0, r, a0, a1, w * k, .8, Math.max(10, Math.min(60, Math.ceil(r * Math.abs(a1 - a0) / 16)))), { L: 3 }); }, S.barb); },
+    step() { HITS.forEach(env.drawnSoon); S.reach((c, r, a0, a1, w, k) => { if (k > .02) water(K().low, [c.x, c.y, 7], GROUND, arc(0, 0, r, a0, a1, w * k, .8, Math.max(10, Math.min(60, Math.ceil(r * Math.abs(a1 - a0) / 16)))), { L: 3 }); }, S.barb); },
     off: ['wet', 'mark', 'sight', 'reach']
   };
 };

@@ -17,6 +17,7 @@ const FX = {
   lightning: { small: 9, big: 18, far: 420 }, smoke: { small: 17, big: 30, far: 420 },
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
+  snsplit: { small: 13, far: 1, in: 'snorkel' }, sncrash: { big: 17, far: 1, in: 'snorkel' }, snburst: { big: 20, far: 1, in: 'snorkel' }, // Snorkel's hits, one size each
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 }
@@ -36,7 +37,7 @@ function sheet(name, big, n, way, px, flat, far) {
   if (glows) { const m = 90 * px, z = .2, W = Math.ceil((w + 2 * m) * z), T = Math.ceil((h + 2 * m) * z), E = document.createElement('canvas'); E.width = W * cols; E.height = T * rows; const e = E.getContext('2d'); F.forEach(([, g], i) => { const t = document.createElement('canvas'); t.width = W; t.height = T; const o = t.getContext('2d'); for (const [b, k] of [[5, 1], [14, .8]]) { o.filter = `blur(${b * px * z * 2.4}px)`; o.globalAlpha = k; o.globalCompositeOperation = 'lighter'; o.drawImage(g, x0, y0, w, h, m * z, m * z, w * z, h * z); } e.drawImage(t, i % cols * W, Math.floor(i / cols) * T); }); R.glow = E.toDataURL('image/png'); R.wide = 90; }
   return R; }
 (async () => {
-  const made = [], jobs = names.flatMap(k => ['small', 'big'].flatMap(s => (FX[k].ways || [0, 1, 2, 3, 4]).map(w => [k, s, w]))), old = fs.existsSync(sheets) ? JSON.parse(fs.readFileSync(sheets, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : {}, b = await chromium.launch();
+  const made = [], jobs = names.flatMap(k => ['small', 'big'].filter(s => FX[k][s]).flatMap(s => (FX[k].ways || [0, 1, 2, 3, 4]).map(w => [k, s, w]))), old = fs.existsSync(sheets) ? JSON.parse(fs.readFileSync(sheets, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : {}, b = await chromium.launch();
   const work = async () => { const pages = {}, open = async (gen, files) => { const p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); for (const f of files || new Set([gen ? 'kit' : 'fld', ...names.filter(n => !!FX[n].gen === gen).map(n => FX[n].in || n)])) await p.addScriptTag({ path: here(f + '.js') }); return p; }; for (let j; (j = jobs.shift());) { const [k, s, w] = j, near = w < 2 && FX[k].near /* other files for the ways toward the camera */, p = near ? pages[k] ||= await open(true, near) : pages[!!FX[k].gen] ||= await open(!!FX[k].gen), r = await p.evaluate(`(${sheet})(${JSON.stringify(k)}, ${s === 'big'}, ${FX[k][s]}, ${w}, ${FX[k].px || PX}, ${FLAT}, ${FX[k].far})`), name = `drawn-${k}-${s}-${w}`, save = (n, u) => fs.writeFileSync(path.join(out, 'assets', 'fx', n + '.png'), Buffer.from(u.split(',')[1], 'base64')) || made.push(path.join(out, 'assets', 'fx', n + '.png')); save(name, r.png); if (r.glow) save(name + '-glow', r.glow); old[`${k}-${s}-${w}`] = { at: r.at, n: r.n, ...(r.glow ? { glow: r.wide } : {}), ...(FX[k].loop ? { loop: FX[k].loop[s] } : {}) }; console.log(name, r.at.join(' '), Math.round(r.png.length * .75 / 1024) + ' KB'); } };
   await Promise.all(Array.from({ length: 4 }, work)); await b.close();
   require('child_process').execFileSync('python3', [here('small.py'), ...made]);
