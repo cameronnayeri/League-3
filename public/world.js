@@ -314,6 +314,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* steam vent puffs; F reads a setting of the Effects tab (window.FX, from fx/kit.js) */
   const STEAM = env.lumpOf('#f1f2f5', '#cfd3dc');
   const F = id => window.FX.get(id);
+  /* another picture for a champion, picked in Effects */
+  const outfitOf = key => (key === 'clobber' && F('cl.smooth') ? 'assets/fx/clobber-smooth.jpg' : null);
   /* the houses' look (city.js): a colour for each district, roofs, the outline round each block. Changing one builds
      the city again (see cityFx in frame) */
   const CL0 = City.LOOK;
@@ -1083,6 +1085,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       lean: b.lean ? [b.lean[0], b.lean[1], b.lean[2] * .6] : kb ? [-u.fx, -u.fy, .13 * kb] : null,
       squash: (b.squash || 0) * .6
     };
+    look.outfit = outfitOf(u.key);
     if (s.aura) Object.assign(look, s.aura.look); // Clobber's combo: a soft glow, and white hair when it is full
     else if (u.burn && u.burn.hot && env.coded()) look.shine = { color: window.FX.get('fire.deep'), much: .16 + .05 * Math.sin(NOW * 23 + u.id) }; // in flames
     if (s.guard) look.shine = s.guard; // the shield of his W, blue
@@ -2095,6 +2098,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
+        outfit: outfitOf(k),
         x,
         y,
         z: q.w * 10,

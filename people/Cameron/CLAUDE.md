@@ -98,6 +98,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Clobber's files
 
+- His second texture: `public/assets/fx/clobber-smooth.jpg`, same layout as `texture.png`. `outfit` on an item in `gfx.js` puts another picture on any finished model, `outfitOf()` in `world.js` says who gets one.
 - The arms of his R: `public/fx/fists.js` (`fistsFly` every picture while he punches, called from `world.js`). It cuts his right arm out of `clobber.glb` when the page loads, so a new model or picture changes the arms too. Same idea as Roamer's cats.
 - The aura of his passive: `public/fx/aura.js`. It follows `u.force` (combo stacks) by itself, `auraing()` is called from `world.js`. The fire is a card that stands behind him with a few licks on a second card in front. His glow and white hair are `shine` and `dye` on an item in `gfx.js`, which any champion can use: `dye` swaps one color of the picture for another, or only what a mask in the model says (Clobber's hair and gloves).
 - The cracks of his E: `public/fx/cracks.js`, for anyone who breaks the street. `crackle({ x, y, dx, dy, reach, spread, size, look })` once per blow, `whirl({ u, dx, dy, size, look })` is the arcs round a champion. `look` is a settings group (`ce` in `fx/clobber.js`). The shape is made once, the shader moves it. Built in the steps of Cameron's reference drawing: guide lines, jagged shapes, then color. `rays` above 0 with `front` 0 is a full circle that stops at `size` (his R, settings `cr` on top of `ce`), with a round edge (`rim`) and a crater (`crater`, `cSlab`). Each settings group is drawn with its own colors. His uppercut still uses `crater.png`.
@@ -161,6 +162,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-23: Clobber's passive is pure white now, to match his hair: the fire, its outline and the speed lines. His body glows too, more with each stack: his own colors light up and his edges shine white. Colors and strength in Effects under Clobber: combo aura
+- 2026-12-23: Clobber has a second, smoother texture to compare: Effects, Clobber: texture, Smooth texture (0 is the detailed one, the start value). It changes him at once, in the menu, in a match and on the arms of his R. One hair tuft that stayed black at a full combo turns white now
 - 2026-12-23: At a full combo Clobber's gloves turn white together with his hair, and back to blue when it ends. Switch and color are the same as for the hair (Effects, Clobber: combo aura)
 - 2026-12-23: Clobber's texture is the sharper 2048 version of the same picture. His hair is dark gray again instead of pure black before his first stack
 - 2026-12-23: The chicks over a stunned head have no black outline any more and are a bit smaller

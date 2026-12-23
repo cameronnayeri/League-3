@@ -1548,6 +1548,26 @@ function create(cv) {
     live.delete(m);
   }
 
+  /* a second picture for a finished model, laid out like its own one (own). null until it is loaded */
+  const OUTFITS = new Map();
+  function outfit(url, own) {
+    let p = OUTFITS.get(url);
+    if (!p) {
+      OUTFITS.set(url, (p = { t: null }));
+      new THREE.TextureLoader().load(
+        url,
+        t => {
+          for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'channel']) t[k] = own[k];
+          t.needsUpdate = true;
+          p.t = t;
+        },
+        undefined,
+        () => console.error('Could not load ' + url)
+      );
+    }
+    return p.t;
+  }
+
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
@@ -2128,6 +2148,21 @@ function create(cv) {
         }
       }
 
+      /* outfit: another picture on the same model, by its address (Clobber's second texture). Nothing changes until it has arrived */
+      if ((it.outfit || null) !== (inst.outfit || null)) {
+        let there = true;
+        for (const me of inst.meshes) {
+          for (const q of [].concat(me.material)) {
+            if (!q.map) continue;
+            const own = (q.userData.own ||= { map: q.map }).map;
+            const t = it.outfit ? outfit(it.outfit, own) : own;
+            if (t) q.map = t;
+            else there = false;
+          }
+        }
+        if (there) inst.outfit = it.outfit || null;
+      }
+
       for (const me of inst.meshes) {
         const hit = it.flash || 0;
         if (inst.hit !== hit || hit) {
@@ -2360,6 +2395,7 @@ function create(cv) {
         []
       ),
     texture,
+    outfit,
     drop,
     frame
   };

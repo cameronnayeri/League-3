@@ -5,10 +5,17 @@ from glb import *; from PIL import Image, ImageFilter; from scipy.ndimage import
 g=G('source.glb'); p=g.j['meshes'][0]['primitives'][0]; at=p['attributes']; I=g.get(p['indices']).ravel(); names=[g.j['nodes'][i]['name'] for i in g.j['skins'][0]['joints']]
 P=g.get(at['POSITION'])[I]; J=g.get(at['JOINTS_0'])[I]; W=g.get(at['WEIGHTS_0'])[I]; uv=np.load('uv.npy'); T=np.array(Image.open('texture.png').convert('RGB')).astype(int); S=len(T)
 is_=lambda f:np.array([f(n) for n in names])[J]*W
-tuft=is_(lambda n:n.startswith('antenna')).sum(1)>.5; head=is_(lambda n:n=='head' or n.startswith('antenna')).sum(1)>.5
+# the two tufts are loose pieces of the model: every triangle of a piece that hangs on a tuft bone is hair
+_,at1=np.unique(P.round(3),axis=0,return_inverse=True); at1=at1.ravel(); tri=at1.reshape(-1,3); top=np.arange(at1.max()+1)
+while True:
+    was=top.copy(); low=top[tri].min(1)
+    for c in range(3): np.minimum.at(top,tri[:,c],low)
+    if (top==was).all(): break
+piece=top[at1]; most=is_(lambda n:n.startswith('antenna')).sum(1)>.5; tuft=np.isin(piece,[p for p in np.unique(piece[most]) if (piece==p).sum()<300])
+head=is_(lambda n:n=='head' or n.startswith('antenna')).sum(1)>.5
 front=P[head&~tuft][:,2].max(); hand=is_(lambda n:n[:4] in ('hand','fore')).sum(1)>.5; red=T[...,0]>T[...,2]*1.05; dark=(T.max(2)<95)&(T.max(2)-T.min(2)<26); M=np.zeros((S,S),bool); GL=np.zeros((S,S),bool); TU=np.zeros((S,S),bool)
 for t in range(0,len(I),3):
-    if not head[t:t+3].all() and not hand[t:t+3].all(): continue
+    if not head[t:t+3].all() and not tuft[t:t+3].all() and not hand[t:t+3].all(): continue
     q=uv[t:t+3]*S; lo=np.maximum(np.floor(q.min(0)).astype(int)-1,0); hi=np.minimum(np.ceil(q.max(0)).astype(int)+2,S); gx,gy=np.meshgrid(np.arange(lo[0],hi[0])+.5,np.arange(lo[1],hi[1])+.5)
     d=(q[1,0]-q[0,0])*(q[2,1]-q[0,1])-(q[2,0]-q[0,0])*(q[1,1]-q[0,1])
     if abs(d)<1e-9: continue
