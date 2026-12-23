@@ -3590,7 +3590,7 @@ function draw(dt) {
   }
 
   // where the Haymaker will land
-  if (me.swing && !me.dead && me.key === 'clobber') {
+  if (me.swing && !me.dead && me.key === 'clobber' && !(W3 && W3.restyled('show', { s: 'aim', u: me }))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
     const h = (me.def.kit.eDeg * Math.PI) / 180;
     pen.wedge(mx, my, me.def.kit.eLen, a - h, a + h);
