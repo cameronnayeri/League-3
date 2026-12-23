@@ -179,6 +179,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Summoner spells are at the very bottom of Practice in the testing tools now, under Time
 - 2026-12-23: Everything up to v111 goes into main through a pull request. Servo's placeholder portrait stays on this branch only
 - 2026-12-23: While you stand in a vent or brush, everything else sounds muffled (the high end is taken off, `Snd.muffle()` in `sound.js`). The vent sounds and shop and menu clicks stay clear. Slider: Smog in Effects
 - 2026-12-23: The sounds for going into and out of a vent or brush are Cameron's own mixes now: a low, very quiet foomp with air closing in or opening up
