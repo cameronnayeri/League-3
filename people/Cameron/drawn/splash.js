@@ -41,9 +41,9 @@ function crown(p, g, { n, R0, R1, H, from, k, push, round: fat, wings }) {
     const s = s0 - from; if (s < 0 || s > 10.6) return null;
     const cupOf = q => at(CUP, s + q.late * ramp(3, 6, s)), open = at(OPEN, s), full = at(FULL, s);
     const spot = (q, th, v, h) => { const R = R0 * mix(.7, 1, Math.min(1, s / 3)) + (R1 - R0) * open * v; return [Math.cos(th) * R + push.x * h * .35, Math.sin(th) * R * p.flat / 100 + h]; };
-    const shape = (q, low, inset) => { const f = clamp(full + q.front * .3 - (q.front < -.2 ? .35 : 0), 0, 1) * fat, P = [], N = 40, e = mix(1.05, 3.2, f), z = mix(1.15, .62, f), sink = cupOf(q);
+    const shape = (q, low, inset) => { const f = clamp(full + q.front * .3 - (q.front < -.2 ? .35 : 0), 0, 1) * fat, P = [], N = 28, e = mix(1.05, 3.2, f), z = mix(1.15, .62, f), sink = cupOf(q);
       for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, k0 = q.sk * (1 - .6 * f), t = u < k0 ? (u - k0) / (1 + k0) : (u - k0) / (1 - k0); let v = Math.max(0, 1 - Math.abs(t) ** e) ** z; const [a, b, x, y] = q.nk; for (const [c, w] of [[a, x], [b, y]]) if (u > c && u < c + .3) v += w * p.nicks / 50 * ((u - c) / .3) ** 1.6 * Math.min(1, s / 2); v *= low; P.push(spot(q, q.th + u * q.wd * inset * (1 + .22 * f * v), v, H * q.h * sink * v)); }
-      for (let i = N; i >= 0; i -= 2) P.push(spot(q, q.th + (i / N * 2 - 1) * q.wd * inset * .92, 0, 0));
+      for (let i = N; i >= 0; i -= 4) P.push(spot(q, q.th + (i / N * 2 - 1) * q.wd * inset * .92, 0, 0));
       return boxed(poly(P), P); };
     const cuts = B.map(b => { const o = ramp(b.at - .6, b.at + 3.6, s); if (!o) return 0; const q = L[b.i], c = spot(q, q.th + b.u * q.wd, b.v, H * q.h * cupOf(q) * b.v); return slot(c[0], c[1], b.r * mix(.18, 1, 1 - (1 - o) ** 1.6), { s: mix(1.1, 2, ramp(4, 8, s)), rot: g0(b.seed), seed: b.seed, nicks: 2, deep: .12, uneven: .1 }); }).filter(Boolean);
     const bitten = f => (x, y) => { let v = f(x, y); if (v < 8) { let c = FAR; for (const b of cuts) c = smin(c, b(x, y), 7); v = Math.max(v, -c); } return v; }, thinned = low => q => { const e = at(EDGE, s + .5 + q.late) * k, f = low ? shape(q, .6, .86) : shape(q, 1, 1); return e ? (x, y) => f(x, y) + e : f; };
@@ -53,6 +53,7 @@ function crown(p, g, { n, R0, R1, H, from, k, push, round: fat, wings }) {
   };
 }
 
+const spike = P => { const f = stroke(P); let a = FAR, b = -FAR, e = -FAR; for (const [x, y, r] of P) { a = Math.min(a, x - r); b = Math.max(b, x + r); e = Math.max(e, y + r); } return Object.assign((x, y) => { const m = Math.max(a - x, x - b, y - e, -y - 60); return m > 14 ? m : f(x, y); }, { a, b }); };
 /* a tall hole with a crisp edge all round, however far it is stretched */
 const slot = (x, y, r, o) => { const f = round(x, y, r, o), c = Math.cos(o.rot), q = Math.sin(o.rot), s = o.s; return (X, Y) => { const v = f(X, Y); if (v > r * .7) return v; const u = ((X - x) * c + (Y - y) * q) / s, w = -(X - x) * q + (Y - y) * c, l = Math.hypot(u, w) || 1; return v / Math.max(.3, Math.hypot(u / s, w) / l); }; };
 /* the column: spikes side by side, holes, and the strand that stays */
@@ -63,11 +64,11 @@ function column(p, g, { H, W, from, push }) {
   return s0 => {
     const s = s0 - from; if (s < .4 || s > 12) return null;
     const tall = at(TALL, s), wide = at(WIDE, s), less = at(EDGE, s), hair = mix(.9, 1.3, ramp(3.5, 8, s)), lean = push.x * .55;
-    const F = L.map(q => { const h = q.h * (q === L[0] ? tall : Math.min(1.02, at(TALL, s - .15 - q.drop * .6)) * mix(1, .92, ramp(5, 9, s))), P = along(16, t => { const y = h * t, foot = Math.min(1, y / (W * 1.5)) ** .8; return [q.x * wide * mix(.5, 1, foot) * (1 + .25 * ramp(4, 9, s) * t) + lean * y * (t * .4 + .6) + q.c * h * t * t, y, Math.max(.35, q.w * wide * mix(.74, 1, foot) * (1 - t ** mix(2.3, 1.5, ramp(3.5, 8.5, s))) ** hair)]; }); return limb(P); });
+    const F = L.map(q => { const h = q.h * (q === L[0] ? tall : Math.min(1.02, at(TALL, s - .15 - q.drop * .6)) * mix(1, .92, ramp(5, 9, s))), P = along(11, t => { const y = h * t, foot = Math.min(1, y / (W * 1.5)) ** .8; return [q.x * wide * mix(.5, 1, foot) * (1 + .25 * ramp(4, 9, s) * t) + lean * y * (t * .4 + .6) + q.c * h * t * t, y, Math.max(.35, q.w * wide * mix(.74, 1, foot) * (1 - t ** mix(2.3, 1.5, ramp(3.5, 8.5, s))) ** hair)]; }); return spike(P); });
     const O = holes.map(b => { const o = ramp(b.at - .5, b.at + 5.2, s); if (!o) return 0; const y = b.y * mix(1, .84, ramp(6, 10, s)); return slot(b.x * wide + lean * y * .8, y, b.r * (.16 + 1.25 * o ** 1.5), { s: b.tall, rot: b.rot, seed: b.seed, nicks: 2, deep: .12, uneven: .07 }); }).filter(Boolean);
     /* the strand: an S, fat at its bent head. It thins until only the head is left */
     const th = ramp(8.6, 11.6, s), q = 1 - th, hh = H * top * mix(1, .8, ramp(8.5, 11.5, s)), m = v => v * q - th * W * .1, K = soft([[W * .12 * z, -4, m(W * .24)], [W * .2 * z + lean * hh * .3, hh * .26, m(W * .1)], [W * .04 * z + lean * hh * .6, hh * .55, m(W * .13)], [-W * .12 * z + lean * hh * .8, hh * .76, m(W * .27) + th * W * .1], [-W * .02 * z + lean * hh * .9, hh * .96, m(W * .13)], [W * .1 * z + lean * hh, hh * 1.2, m(0)]], 6), J = bend(-W * .12 * z + lean * hh * .8, hh * .74, -W * .42 * z + lean * hh * .8, hh * .72, -W * .56 * z + lean * hh * .85, hh * .88, t => m(W * .16 * (1 - t))), keep = melt([limb(K), limb(J)], W * .12);
-    return (x, y) => { let v = FAR; for (const f of F) v = smin(v, f(x, y), W * .16); if (v < 10) { let c = FAR; for (const b of O) c = smin(c, b(x, y), W * .1); v = Math.max(v, -c); } v += less; if (s > 7) v = smin(v, keep(x, y), 5); return v; };
+    const X0 = Math.min(...F.map(f => f.a)), X1 = Math.max(...F.map(f => f.b)); return (x, y) => { const m = Math.max(X0 - x, x - X1); if (m > 12) return m; let v = FAR; for (const f of F) v = smin(v, f(x, y), W * .16); if (v < 10) { let c = FAR; for (const b of O) c = smin(c, b(x, y), W * .1); v = Math.max(v, -c); } v += less; if (s > 7) v = smin(v, keep(x, y), 5); return v; };
   };
 }
 const limb = P => { const f = stroke(P); let a = FAR, b = -FAR, c = FAR, e = -FAR; for (const [x, y, r] of P) { const q = Math.max(0, r); a = Math.min(a, x - q); b = Math.max(b, x + q); c = Math.min(c, y - q); e = Math.max(e, y + q); } return (x, y) => { const m = Math.max(a - x, x - b, c - y, y - e); return m > 30 ? m : f(x, y); }; };
@@ -129,14 +130,14 @@ Studio.add({
     return { n: p.n, draw: d => {
       const s = stage(d), F = p.flat / 100, L = [];
       if (d === 0) { const k = p.petalHigh * .34, f = ink([[0, -k * .35, .1], [k * .8 + push.x * k, k * .7, .16], [k * .1, k * .25, .14], [-k * .5 + push.x * k, k * .5, .12]]); return [{ col: p.tones > 1 ? p.mid : p.light, f }]; }
-      const R = rings.map(q => { const e = s - q.at, w = at(RIP, e); if (e < .5 || w <= 0) return 0; const size = q.R * at([[0, .5], [1, .74], [2, .92], [3, 1], [7, 1.12]], e); return any(q.J.map(j => limb(along(22, t => { const u = Math.abs(t - j.p) / (t < j.p ? j.p : 1 - j.p), z = j.a + (t - .5) * j.w * at([[1, 1.08], [3, 1], [5, .74], [8, .3]], e), c = Math.cos(z), b = Math.sin(z); return [c * size, b * size * F - 2, .5 * q.w * w * (1 - u ** 1.8) * mix(F * .8, 1, Math.abs(c) * .7 + (b < 0 ? .25 : 0))]; })))); }).filter(Boolean);
+      const R = rings.map(q => { const e = s - q.at, w = at(RIP, e); if (e < .5 || w <= 0) return 0; const size = q.R * at([[0, .5], [1, .74], [2, .92], [3, 1], [7, 1.12]], e); const f = any(q.J.map(j => line(along(22, t => { const u = Math.abs(t - j.p) / (t < j.p ? j.p : 1 - j.p), z = j.a + (t - .5) * j.w * at([[1, 1.08], [3, 1], [5, .74], [8, .3]], e), c = Math.cos(z), b = Math.sin(z); return [c * size, b * size * F - 2, .5 * q.w * w * (1 - u ** 1.8) * mix(F * .8, 1, Math.abs(c) * .7 + (b < 0 ? .25 : 0))]; })))), wide = q.w * w * .7 + 6; return (x, y) => { const o = Math.abs(Math.hypot(x, (y + 2) / F) - size) * F - wide; return o > 6 ? o : f(x, y); }; }).filter(Boolean);
       if (R.length) L.push({ col: p.tones > 1 ? p.ringCol : p.light, f: any(R) });
-      const a = A(s), b = B(s), c = C(s), put = (q, only) => { if (!q) return; L.push({ col: p.tones > 1 ? p.mid : p.light, f: q.body, slack: 6 }); if (p.tones > 2 && q.dark) L.push({ col: p.dark, f: (x, y) => Math.max(q.dark(x, y), q.body(x, y)), slack: 6 }); };
+      const a = A(s), b = B(s), c = C(s), put = (q, only) => { if (!q) return; L.push({ col: p.tones > 1 ? p.mid : p.light, f: q.body, slack: 6 }); if (p.tones > 2 && q.dark) L.push({ col: p.dark, f: (x, y) => { const v = q.dark(x, y); return v > 1 ? v : Math.max(v, q.body(x, y)); }, slack: 6 }); };
       put(b && b.back); put(a && a.back); 
       if (c) { const e = p.thick * 1.5, deep = Math.min(p.foot * .72, e) * F; L.push({ col: p.light, f: (x, y) => Math.max(c(x, y), (Math.abs(x) < e ? -deep * Math.sqrt(1 - (x / e) ** 2) : (Math.abs(x) - e) * 1.5) - y) }); }
       put(a && a.front); put(b && b.front);
       const M = []; for (const t of T) { const o = s - t.at; if (o < 0) continue; const w = 1 - ramp(t.end - 3.5, t.end, s), k = at([[0, .4], [1, .82], [2, 1], [9, 1.06]], o); if (w <= 0) continue; const h = t.far * k, z = t.a - .0022 * h * Math.cos(t.a) * (1 + o * .05), X = t.x + Math.cos(z) * h, Y = t.y + Math.sin(z) * h - .0009 * h * h, dir = Math.atan2(Math.sin(t.a) - .0018 * h * 1.6, Math.cos(t.a)), c = Math.cos(dir), q = Math.sin(dir), sp = (a, b, r) => [X + c * a * t.r - q * b * t.r, Y + q * a * t.r + c * b * t.r, r * t.r * w - (1 - w) * 1.4], long = o < 1 ? 1.5 : 1;
-        M.push(limb(soft([sp(-t.tail * long, t.c * 5, 0), sp(-1, t.c * 2.4 + .45, .3), sp(0, .1, .62), sp(.12, -.35, .5), sp(-.7, -.8, .22), sp(-1.7 * long, -.95 + t.c, 0)], 5))); }
+        M.push(line(soft([sp(-t.tail * long, t.c * 5, 0), sp(-1, t.c * 2.4 + .45, .3), sp(0, .1, .62), sp(.12, -.35, .5), sp(-.7, -.8, .22), sp(-1.7 * long, -.95 + t.c, 0)], 5))); }
       for (const z of Z) { const w = ramp(z.at - 1, z.at + .5, s) * (1 - ramp(z.end - 2.2, z.end, s)); if (w > .05) { const cx = Math.cos(z.a) * z.l, cy = Math.sin(z.a) * z.l, y = z.y * (1 - .35 * ramp(9, 12, s)); M.push(line(leaf(z.x - cx, y - cy, z.x + cx, y + cy, z.l * .36 * w, { at: .3, foot: .4, curl: z.c }))); } }
       if (M.length) L.push({ col: p.light, f: any(M) });
       return L;

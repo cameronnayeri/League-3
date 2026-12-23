@@ -255,7 +255,8 @@ window.ClobberMoves = (D, S) => {
       /* a powered punch: his gloves burn until it lands */
       if (u.qbuf > 0 && !u.dead) { use(Q); const s = held(now, 12); if (own) own.fists(u, x, y, dim); else for (const o of [1, -1]) { const C = near([x + u.fx * 44 - u.fy * 26 * o, y + u.fy * 44 + u.fx * 26 * o, 104]); glow(C, 46, .5 * dim); draw(['fire1', 'fire2'][(s + (o > 0)) % 2], spot(C, CARD, 0, -8), CARD, { w: 27 * (s % 4 < 2 ? 1 : -1), h: 34, z: .12, alpha: dim }); } }
       /* dust from every step of a dash: one big kick, small ones on the way, and one where he stops */
-      if (u.dash && !u.dead) { const [dx, dy] = [u.dash.dx, u.dash.dy], c = u.stT > 0 ? W : E; if (!m.at) { m.at = [x, y]; puff(x - dx * 6, y - dy * 6, -dx, -dy, 104, true, .55, c); m.way = 1; } m.dx = dx; m.dy = dy; const d = Math.hypot(x - m.at[0], y - m.at[1]); if (d > 700) m.at = [x, y]; else if (d > 66) { m.at = [x, y]; m.way = -m.way; puff(x - dy * 16 * m.way - dx * 20, y + dx * 16 * m.way - dy * 20, -dx, -dy, 64, m.way > 0, .42, c); } }
+      if (own && own.kick) own.kick(u, x, y, m);
+      else if (u.dash && !u.dead) { const [dx, dy] = [u.dash.dx, u.dash.dy], c = u.stT > 0 ? W : E; if (!m.at) { m.at = [x, y]; puff(x - dx * 6, y - dy * 6, -dx, -dy, 104, true, .55, c); m.way = 1; } m.dx = dx; m.dy = dy; const d = Math.hypot(x - m.at[0], y - m.at[1]); if (d > 700) m.at = [x, y]; else if (d > 66) { m.at = [x, y]; m.way = -m.way; puff(x - dy * 16 * m.way - dx * 20, y + dx * 16 * m.way - dy * 20, -dx, -dy, 64, m.way > 0, .42, c); } }
       else if (m.at) { m.at = null; puff(x + m.dx * 16, y + m.dy * 16, m.dx, m.dy, 58, true, .4, E); }
       /* R: blue boxing gloves, big ones and small ones in turn. At the end he lifts a last one over his head and brings it down */
       if (u.inv > .36) m.r = 1;
@@ -298,6 +299,8 @@ window.ClobberMoves = (D, S) => {
     /* a crack in the street: a jagged line with teeth, [along, across, wide] */
     const wide = (P, k) => P.map(([x, y, w]) => [x, y, w * k, w * k * .8]);
     return {
+      /* a dash throws the dust of the street back from his feet, and a little forward where he stops (dash in people/Cameron/drawn/dust.js) */
+      kick(u, x, y, m) { env.drawnSoon('dash'); const go = (dx, dy, big) => env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy }); if (u.dash && !u.dead) { if (!m.at) go(-u.dash.dx, -u.dash.dy, !(u.stT > 0)); m.at = [u.dash.dx, u.dash.dy]; } else if (m.at) { if (!u.dead) go(m.at[0], m.at[1]); m.at = null; } },
       /* the fire on his fists while the next punch is powered: white, round below */
       fists(u, x, y, dim) { const s = held(env.NOW, 10); use(P); for (const o of [1, -1]) { const C = near([x + u.fx * 44 - u.fy * 26 * o, y + u.fy * 44 + u.fx * 26 * o, 100], 64), n = (s + (o > 0)) % 4, w = 34 * (n < 2 ? 1 : -1), h = 42 + 3 * (n % 2), name = n % 2 ? 'fist1' : 'fist2'; D.K.air.round(0, C, STAND, 52, '#ffffff', .28 * dim, D.GLOW, 0); fading(2, C, name, w, h, 0, D.C.LIT, .75 * dim, -.34, .2); fading(3, C, name, w, h, .1, D.C.CORE, .95 * dim, -.2, .3); } },
       /* what the Haymaker leaves, in layers: a dark bruise, broken plates of the street that stand up along it, the crack with its branches, and heat that goes out from the edge to the middle */
