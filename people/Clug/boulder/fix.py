@@ -1,8 +1,9 @@
-"""Boulder's model from Rodin, made ready for Mixamo: fills in the ears, which come out as loops you can see through.
+"""Boulder's model from Rodin, made ready for Mixamo: fills in the ears, which come out as loops you can see through,
+and puts two boards under each sandal in place of four pegs.
 
   blender -b --factory-startup --python people/Clug/boulder/fix.py -- <base_basic_shaded.glb> <folder to save in>
 
-Saves boulder_mixamo.fbx (upload this one) and boulder_fixed.glb. The ear outlines are measured on the model of 2026-12-22,
+Saves boulder_mixamo.fbx (upload this one) and boulder_fixed.glb. The ear outlines and sandals are measured on the model of 2026-12-22,
 so a model generated again in Rodin needs them measured again.
 """
 import bpy, bmesh, sys, os, mathutils
@@ -85,6 +86,28 @@ def patch(points, spot, back, side):
 for side in (1, -1):  # as traced, and mirrored for the other ear
     patch(EAR, spots[0], .012, side)
     patch(HOLLOW, spots[1], .007, side)
+bm.to_mesh(me); bm.free(); me.update()
+
+# ---------- the sandals ----------
+# Rodin gives each sole four pegs. A geta stands on two boards, so each pair of pegs side by side becomes one
+bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+layer = bm.loops.layers.uv.active
+for side in (1, -1):
+    for y0, y1 in ((-.2, -.08), (-.06, .065)):  # the front board, the back board
+        low = [v for v in bm.verts if v.co.x * side > .1 and y0 < v.co.y < y1 and v.co.z < .045]
+        top = {e.other_vert(v) for v in low for e in v.link_edges} - set(low)
+        top = [v for v in top if v.co.z < .09]
+        assert len(low) == 8 and len(top) >= 6, ('the sandals are not as measured', len(low), len(top))
+        spot = next(l[layer].uv.copy() for v in low for l in v.link_loops if all(q in low or q in top for q in l.face.verts))
+        pts = [mathutils.Vector((v.co.x, v.co.y, 0)) for v in low] + [v.co + mathutils.Vector((0, 0, .004)) for v in top]  # down to the ground, up into the sole
+        bmesh.ops.delete(bm, geom=low, context='VERTS')
+        hull = bmesh.ops.convex_hull(bm, input=[bm.verts.new(p) for p in pts])
+        faces = [f for f in hull['geom'] if isinstance(f, bmesh.types.BMFace)]
+        bmesh.ops.recalc_face_normals(bm, faces=faces)
+        for f in faces:
+            for l in f.loops: l[layer].uv = spot
+        loose = [v for v in hull['geom_interior'] if isinstance(v, bmesh.types.BMVert) and v.is_valid and not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context='VERTS')
 bm.to_mesh(me); bm.free(); me.update()
 
 os.makedirs(out, exist_ok=True)
