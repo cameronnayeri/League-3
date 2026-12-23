@@ -207,6 +207,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Style test: the hammer slam made in code follows Cameron's two slam pictures now: a few huge torn shards, a white hot core, dark rocks and calm round dust with a flat bottom
 - 2026-12-23: New page in the Workshop, Style test (`/?effects=styles`): an energy bolt, a magic shot and a hammer slam in five styles, to pick one look for every effect. Style 1 uses Cameron's own drawn frames, its hammer slam is borrowed from style 2 until those frames are drawn. Messy fight shows each style in a crowd
 - 2026-12-23: Clobber's uppercut waits after the hook the same way: a normal attack fits in first, or the time it takes. About 2.9 s are left to use it. The slider is now called Q next use is ready after a powered punch and sets both waits
 - 2026-12-23: The music gets muffled too while you stand in the smoke of a vent, together with all other sounds
