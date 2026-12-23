@@ -44,3 +44,24 @@ float fresnel(vec3 at, vec3 n, float straight) { return straight + (1.0 - straig
 `;
 
 export const GLSL = { NOISE, SHAPES, TIME, LIGHT, all: NOISE + SHAPES + TIME + LIGHT };
+
+/* Many noises in one shader. A noise() of its own for each makes the shader slow to load, so they are looked up in a loop. Two ways to do it, used the same:
+   MANY.load is the quickest to load: about a fifth quicker than the other. MANY.draw is the quickest to draw, nearly twice as fast: for something that covers a lot of the screen.
+   Each noise has a slot. In a shader's text, with const m = MANY.load:  ${m.head(12)}  outside of the functions, for 12 slots,  ${m.ask(0, 'at / 40.0', '3.0')}  place and seed for slot 0,
+   ${m.look(0, 12)}  works out slots 0 to 11 (it may do up to three more),  ${m.get(0)}  is what came out, the same as noise(at / 40.0, 3.0), and  ${m.three(0)}  is slots 0, 1 and 2 as a vec3.
+   The first slot of a look can be divided by 4. Needs a uniform int uOne that is always 1, or the loop is written out in full */
+const slot = (name, i) => `${name}${i >> 2}.${'xyzw'[i % 4]}`, threeOf = get => i => `vec3(${get(i)}, ${get(i + 1)}, ${get(i + 2)})`, named = i => slot('got', i), listed = i => `got[${i}]`;
+export const MANY = {
+  load: { head: n => `vec3 ask[${n}]; float got[${n}];`, ask: (i, place, seed) => `ask[${i}] = vec3(${place}, ${seed});`, get: listed, three: threeOf(listed),
+    look: (from, to) => `for (int i = ${from}; i < ${to} * uOne; i++) got[i] = noise(ask[i].xy, ask[i].z);` },
+  /* four at a time, and the loop picks its numbers by name: graphics cards are slow at lists */
+  draw: { head: n => `vec4 ${Array.from({ length: Math.ceil(n / 4) }, (_, i) => `askX${i}, askY${i}, askS${i}, got${i}`).join(', ')};
+vec4 noise4(vec4 x, vec4 y, vec4 seed) { vec4 cx = floor(x), cy = floor(y), fx = x - cx, fy = y - cy; fx = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0); fy = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0);
+  uvec4 ix = uvec4(ivec4(cx)), iy = uvec4(ivec4(cy)) + floatBitsToUint(seed), y0 = mixBits4(iy), y1 = mixBits4(iy + 1U), x0 = ix * 0x9e3779b9U, x1 = (ix + 1U) * 0x9e3779b9U;
+  return mix(mix(vec4(mixBits4(x0 ^ y0) >> 8) / 16777216.0, vec4(mixBits4(x1 ^ y0) >> 8) / 16777216.0, fx), mix(vec4(mixBits4(x0 ^ y1) >> 8) / 16777216.0, vec4(mixBits4(x1 ^ y1) >> 8) / 16777216.0, fx), fy); }`,
+    ask: (i, place, seed) => `${slot('askX', i)} = (${place}).x; ${slot('askY', i)} = (${place}).y; ${slot('askS', i)} = ${seed};`, get: named, three: threeOf(named),
+    look(from, to) {
+      const all = Array.from({ length: Math.ceil((to - from) / 4) }, (_, i) => i + from / 4), pick = k => all.map((g, i) => (i < all.length - 1 ? `i == ${i} ? ${k}${g} : ` : k + g)).join('');
+      if (all.length === 1) return `got${all[0]} = noise4(${['askX', 'askY', 'askS'].map(pick)});`;
+      return `for (int i = 0; i < ${all.length} * uOne; i++) { vec4 v = noise4(${['askX', 'askY', 'askS'].map(pick).join(', ')}); ${all.map((g, i) => `if (i == ${i}) got${g} = v;`).join(' ')} }`; } }
+};
