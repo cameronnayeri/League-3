@@ -5,7 +5,8 @@
 - Skirt: clean white, gold hem and purple lining, without the black scratches Rodin painted. The fold in the front lies flat.
 - Legs: one skin color, they were black where the skirt covered them.
 - Hands: the bump at the end of one finger is gone, and every finger has a dark nail.
-- Face: sun, star, moon and the line under the lip are painted again, crisp.
+- Skin: warm brown as in the drawing, it had turned gray.
+- Face: clean skin, nose, mouth, and the gold sun, star, moon and lip line are painted again, the eyes and brows are Rodin's.
 
 Saves tarot.glb (to look at), tarot.png (the picture) and tarot_mixamo.fbx (upload this one). All places are measured on this one model.
 """
@@ -135,8 +136,17 @@ tree.balance()
 for y, x in zip(*np.nonzero(mark)):
     near = [pick[n] for _, n, _ in tree.find_n(pos[y, x], 40)]
     px[y, x, :3] = old[gy[near], gx[near]].mean(0)
-def draw(d, col, soft=.0009):  # d: how far outside the shape
-    k = (np.clip(.5 - d / soft, 0, 1) * face)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
+# warm brown skin everywhere, as in the drawing: Rodin made it gray. Gold, cloth, hair and the white of the eyes stay
+def ramp(v, a, b): return np.clip((v - a) / (b - a), 0, 1)
+r, g, b = px[..., 0], px[..., 1], px[..., 2]; m = np.maximum(r, 1e-3)
+gold = ramp(g / m, .73, .76) * ramp(b / m, .66, .61)
+skin = has * ramp((r - b) / m, .10, .2) * (g >= b * .97) * (r > g) * (1 - gold) * ~low[f] * ~(metal & (cen[:, 2] < 1.078))[f]
+skin *= np.where(fz > 1.5, ramp(hi, .26, .36) * (fz < 1.775), 1)  # brown hair is not skin
+skin *= np.where((fz > 1.653) & (fz < 1.68) & (np.abs(fx) > .02), ramp((r - b) / m, .2, .3), 1)  # nor is the white of the eyes
+px[..., :3] *= 1 - skin[..., None] * (1 - np.array([.88, .69, .55], np.float32))
+
+def draw(d, col, soft=.0014, much=1.):  # d: how far outside the shape
+    k = (np.clip(.5 - d / soft, 0, 1) * face * much)[..., None]; px[..., :3] = px[..., :3] * (1 - k) + col * k
 def poly(cx, cz, pts):
     X, Z = fx - cx, fz - cz; dist = np.full(X.shape, 9., np.float32); inside = np.zeros(X.shape, bool)
     for (x1, z1), (x2, z2) in zip(pts, pts[1:] + pts[:1]):
@@ -145,11 +155,57 @@ def poly(cx, cz, pts):
         if z1 != z2: inside ^= ((z1 > Z) != (z2 > Z)) & (X < (x2 - x1) * (Z - z1) / (z2 - z1) + x1)
     return np.where(inside, -dist, dist)
 def star(n, r1, r2): return [((r1 if i % 2 == 0 else r2) * math.sin(math.pi * i / n), (r1 if i % 2 == 0 else r2) * math.cos(math.pi * i / n)) for i in range(2 * n)]
-SHINE = rgb(238, 190, 62)
-cx, cz = at(332, 568); draw(poly(cx, cz, star(5, .0185, .0082)), SHINE)
-cx, cz = at(568, 568); draw(np.maximum(np.hypot(fx - cx, fz - cz) - .0165, .0135 - np.hypot(fx - cx + .0085, fz - cz - .003)), SHINE)
-cx, cz = at(450, 372); draw(poly(cx, cz, star(8, .025, .0125)), SHINE); draw(np.abs(np.hypot(fx - cx, fz - cz) - .0098) - .0007, rgb(176, 118, 40))
-_, z1 = at(0, 664); _, z2 = at(0, 724); draw(np.maximum(np.abs(fx) - .0032, np.maximum(fz - z1, z2 - fz)), SHINE)
+
+# clean skin over the whole face. The eyes and brows stay, and so does the hair painted at its edge
+ex = np.abs(fx)
+eyes = ramp(ex, .014, .021) * ramp(fz, 1.650, 1.656) * ramp(fz, 1.732, 1.724)
+front = face & (pos[..., 1] < np.where(fz < 1.6, -.125, -.06))
+over = front * np.maximum(skin * (hi > .3), ((ex < .045) & (fz < 1.655)) | mark) * (1 - eyes)
+clean = rgb(152, 91, 62) * (1 - .16 * ramp(ex, .055, .1) - .10 * ramp(fz, 1.565, 1.54))[..., None]
+blush = .3 * np.exp(-((ex - .055) / .02) ** 2 - ((fz - 1.618) / .014) ** 2)[..., None]
+clean = clean * (1 - blush) + rgb(158, 82, 58) * blush
+px[..., :3] = px[..., :3] * (1 - over[..., None]) + clean * over[..., None]
+
+jaw = has & (nor[f][..., 2] < -.25) & (ex < .05) & (fz > 1.532) & (fz < 1.585) & (pos[..., 1] < -.07) & (hi < .4)  # under the chin it was black
+px[..., :3][jaw] = rgb(108, 62, 43)
+
+# nose: a soft shadow that gets darker toward the tip, no holes
+nose = poly(0, 0, [(-.006, 1.656), (.006, 1.656), (.0165, 1.613), (.011, 1.607), (-.011, 1.607), (-.0165, 1.613)])
+draw(nose, rgb(118, 62, 44), .005, .8 * ramp(fz, 1.65, 1.61) ** 1.3)
+draw(np.maximum(nose, fz - 1.6105), rgb(92, 46, 34), .003, .7)
+
+# mouth: one line from corner to corner, the lips follow it
+line = 1.5893 + .0036 * (fx / .036) ** 2
+draw(np.maximum(line - .0125 * np.sqrt(np.clip(1 - (fx / .029) ** 2, 0, 1)) - fz, np.maximum(fz - line, ex - .028)), rgb(130, 68, 52), .0016)
+draw(np.maximum(fz - line - .0078 * np.clip(1 - (fx / .034) ** 2, 0, 1) + .0016 * np.exp(-(fx / .005) ** 2), np.maximum(line - fz, ex - .033)), rgb(104, 52, 41), .0016)
+draw(np.maximum(np.abs(fz - line) - .0011 * np.clip(1.15 - (fx / .038) ** 2, 0, 1), ex - .0355), rgb(52, 26, 24), .0012)
+
+# eyes: the lower white of her left one had scribbles in it, and both are amber
+draw(np.maximum(np.abs(fx - .0545) - .0075, np.abs(fz - 1.6605) - .0022), rgb(216, 194, 186), .002)
+draw(np.hypot(fx + .083, fz - 1.6595) - .0045, rgb(136, 80, 55), .004)  # a white scratch at the corner of the other
+for x in (-.0515, .0515):
+    e = np.hypot(fx - x, fz - 1.6665)
+    draw(e - .0090, rgb(44, 22, 16)); draw(e - .0078, rgb(172, 98, 44)); draw(np.maximum(e - .0078, 1.6675 - fz), rgb(112, 58, 28), .003)
+    draw(e - .0042, rgb(20, 12, 12)); draw(np.hypot(fx - x + .0032, fz - 1.6702) - .0015, rgb(250, 240, 228), .0012)
+
+# gold face paint with a dark edge
+SHINE, EDGE = rgb(246, 200, 58), rgb(98, 52, 24)
+def paint(d): draw(d - .0014, EDGE); draw(d, SHINE)
+cx, cz = at(332, 568); paint(poly(cx, cz, star(5, .0180, .0082)))
+cx, cz = at(568, 568); paint(np.maximum(np.hypot(fx - cx, fz - cz) - .0160, .0135 - np.hypot(fx - cx - .0085, fz - cz - .003)))
+cx, cz = at(450, 372); paint(poly(cx, cz, star(8, .025, .0105))); draw(np.hypot(fx - cx, fz - cz) - .0112, EDGE); draw(np.hypot(fx - cx, fz - cz) - .0098, SHINE)
+paint(np.maximum(ex - .0029, np.maximum(fz - 1.5880, 1.5415 - fz)))  # from the top of the lower lip to the chin
+
+# the light falls softly over the face, Rodin left hard breaks at the nose and mouth
+cn = np.array([c.vector[:] for c in me.corner_normals]); smooth = {}; fc = set(own[face]) - {-1}
+fc = {i for i in fc if (isle == isle[i]).sum() > 1 and abs(cen[i][0]) < .09 and nor[i][1] < -.1}
+key = lambda v: tuple(round(c, 4) for c in me.vertices[v].co)
+for i in fc:
+    for v in me.polygons[i].vertices: smooth[key(v)] = smooth.get(key(v), 0) + nor[i] * me.polygons[i].area
+for i in fc:
+    p = me.polygons[i]; p.use_smooth = True
+    for l in p.loop_indices: n = smooth[key(me.loops[l].vertex_index)]; cn[l] = n / np.linalg.norm(n)
+me.normals_split_custom_set(cn.tolist())
 
 # ---- save ----
 px[..., 3] = 1; png = os.path.join(out, 'tarot.png')
