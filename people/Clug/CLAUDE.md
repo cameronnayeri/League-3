@@ -6,11 +6,11 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 - Claude pushes only to the `Clug` branch, never to `main` or to anyone else's.
 - Add how you like to work here, and Claude will follow it.
-- Sounds: one at a time, walked through step by step, with at least 5 new options for each. Abilities get 4 or 5 layers per option.
+- Sounds: one at a time, walked through step by step, with at least 5 new options for each. Abilities get 4 or 5 layers per option. So far Clug picks soft, deep sounds and turns sharp ones off.
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up, Q throw and Q rolling. Next: Q hit, bounces and Q again. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack, Q wind up, Q throw and Q rolling. Now picking: Q hit, bounces and Q again. Then W. Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -20,6 +20,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: new recordings and 6 options each for Q hit, bounces and Q again on the sound board, which can play them on top of the rolling. Nothing in the game changed
 - 2026-12-23: Boulder's boulders make a rolling sound for as long as they roll (broll, played with Snd.hum in game.js), and his Q wind up and throw have new sounds to go with it
 - 2026-12-23: Boulder: 6 options for a rolling sound on the sound board, and 6 new Q throws without rolling in them. Sounds that go round and round are evened out and repeat without a click (steady() in board.js, round() in mix.js). Nothing in the game changed
 - 2026-12-23: Boulder's Q wind up and Q throw have sounds, picked by Clug. Which event plays which sound is in BOULD in game.js

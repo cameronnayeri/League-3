@@ -52,5 +52,17 @@
   "r_grit": [2, "Sand and grit crunching softly under a heavy rolling stone, continuous and steady"],
   "r_smooth": [2, "Big smooth granite ball rolling on flat pavement, soft low tone, continuous and steady"],
   "r_wobble": [2, "Uneven round rock rolling, soft regular dull stone knocks, continuous and steady rhythm"],
-  "r_pebble": [2, "Small pebbles tumbling along with a rolling rock, light, continuous and steady"]
+  "r_pebble": [2, "Small pebbles tumbling along with a rolling rock, light, continuous and steady"],
+  "k_body": [0.6, "Heavy boulder running over a body once, deep dull soft thud, dry"],
+  "k_low": [0.6, "Single deep padded low impact, heavy and round, no ring, dry"],
+  "k_crush": [0.6, "Short muffled crunch of heavy weight pressing down, dull, dry"],
+  "k_dust": [0.6, "Soft puff of dust after an impact, short, quiet"],
+  "b_stone": [0.6, "Big boulder bumping into a stone wall once, dull deep knock, dry"],
+  "b_wall": [0.7, "Thick stone wall shuddering once from a heavy hit, low, muffled"],
+  "b_grit": [0.6, "Little trickle of grit falling from a wall, short, soft"],
+  "b_tock": [0.5, "Round dull stone tock, hollow, soft, short, dry"],
+  "g_flick": [0.5, "Soft quick low whoosh of a heavy rock changing direction, no impact"],
+  "g_palm": [0.5, "Open palm smacking a big round stone once, dull, short, dry"],
+  "g_lift": [0.6, "Short warm low earthy tone rising slightly, soft, positive"],
+  "g_turn": [0.6, "Heavy stone grinding once as it turns quickly, short, low, muffled"]
 }

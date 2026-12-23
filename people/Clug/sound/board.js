@@ -39,7 +39,7 @@ if (require.main === module) {
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'takes.wav'), Buffer.concat([h, ...bits]));
   fs.writeFileSync(path.join(OUT, 'takes.json'), JSON.stringify(at));
-  for (const f of ['mix.js', 'moments.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
+  for (const f of ['mix.js', 'moments.js', 'picks.json']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
   fs.copyFileSync(path.join(__dirname, 'board.html'), path.join(OUT, 'index.html'));
   console.log(`${Object.keys(T).length} takes, ${(p / SR).toFixed(0)} s, ${(p * 2 / 1e6).toFixed(1)} MB`);
   for (const n in layers) console.log(n.padEnd(9), [1, 2, 3, 4].map(t => `${(T[n + t].length / SR).toFixed(2)}s ${db(body(T[n + t])).toFixed(0)}dB`).join('  '));

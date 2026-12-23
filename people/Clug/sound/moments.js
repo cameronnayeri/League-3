@@ -1,6 +1,7 @@
 /* Every moment of Boulder's that needs a sound, with ready mixes to start from.
    `now` puts a moment on the board: they are picked a few at a time, the others still have their first mixes.
    `pair` is [name, when it plays in the pair, seconds until the pair plays again]: the board can play those together.
+   `over` names a repeating sound that is already picked (picks.json): the board can play the moment on top of it.
    A layer is [sound, take, volume %, starts at in seconds, half tones]. ev is the event in public/boulder.js that plays it */
 (root => {
 const M = (name, oomph, ...layers) => ({ name, oomph, layers });
@@ -19,7 +20,7 @@ root.Moments = [
     M('Wooden mallet', 20, ['h_mallet', 1, 75, 0, 0], ['h_stone', 1, 40, 0, 0]),
     M('Gravel crunch', 25, ['h_stone', 2, 75, 0, -2], ['h_crunch', 3, 45, .01, 2]),
     M('Deep thump', 30, ['h_thump', 2, 85, 0, -2], ['h_stone', 3, 45, 0, -3])] },
-  { id: 'bqup', now: 1, pair: ['q', 0, 4], name: 'Q wind up', when: 'Rocks slide past him and lock together into a boulder. He throws after 0.3 s', ev: 'pull', loud: 45, mixes: [
+  { id: 'bqup', pair: ['q', 0, 4], name: 'Q wind up', when: 'Rocks slide past him and lock together into a boulder. He throws after 0.3 s', ev: 'pull', loud: 45, mixes: [
     M('Your pick (in the game)', 25, ['q_dust', 2, 9, 0, -3], ['grind', 3, 13, 0, -3]),
     M('Rocks slide in', 25, ['q_scrape', 1, 70, 0, 0], ['q_scrape', 4, 40, .08, 4], ['q_dust', 2, 22, 0, 0], ['q_clack', 1, 45, .2, 0], ['q_hum', 1, 40, 0, 0]),
     M('Earth magic', 25, ['q_hum', 3, 75, 0, 2], ['q_suck', 2, 38, 0, -3], ['q_scrape', 3, 35, .04, -2], ['q_clack', 2, 35, .24, -3]),
@@ -27,7 +28,7 @@ root.Moments = [
     M('Pulled in', 25, ['q_suck', 3, 55, .04, -2], ['q_dust', 3, 30, 0, 2], ['q_scrape', 1, 45, 0, 3], ['t_push', 1, 35, .27, 3], ['q_hum', 4, 35, .05, 3]),
     M('Heavy ground', 30, ['q_hum', 2, 65, 0, 0], ['q_scrape', 1, 60, 0, -5], ['q_loose', 4, 40, 0, -4], ['q_clack', 4, 28, .2, -5], ['boom', 1, 30, .02, 5]),
     M('Stone garden', 20, ['bamboo', 4, 45, 0, 0], ['q_dust', 1, 30, .02, 0], ['q_scrape', 4, 50, .05, 0], ['bamboo', 3, 45, .24, 3], ['q_hum', 1, 30, 0, 4])] },
-  { id: 'bq', now: 1, pair: ['q', .3, 4], name: 'Q throw', when: 'The boulder leaves his hands. The rolling is its own sound now, so only the throw is needed here', ev: 'boulderq', loud: 70, mixes: [
+  { id: 'bq', pair: ['q', .3, 4], name: 'Q throw', when: 'The boulder leaves his hands. The rolling is its own sound now, so only the throw is needed here', ev: 'boulderq', loud: 70, mixes: [
     M('Your pick (in the game)', 10, ['rumble', 1, 65, .05, -2], ['t_roll', 2, 50, .08, 0], ['t_roll', 3, 28, .1, 4]),
     M('Soft heave', 10, ['t_push', 2, 60, 0, 0], ['t_launch', 1, 50, 0, 0], ['rumble', 1, 35, 0, 7], ['q_dust', 2, 12, .02, -2]),
     M('Deep drop', 15, ['t_drop', 1, 60, .03, -3], ['t_push', 3, 50, 0, -2], ['boom', 1, 35, 0, 2], ['grind', 3, 14, 0, -3]),
@@ -35,25 +36,34 @@ root.Moments = [
     M('Set it down', 15, ['t_drop', 4, 50, .04, 0], ['thud', 3, 45, .04, -2], ['t_launch', 1, 45, 0, 2], ['q_dust', 1, 14, .04, 0], ['h_thump', 2, 35, .04, -2]),
     M('Stone push', 15, ['q_scrape', 4, 22, 0, -5], ['t_push', 2, 60, .03, 0], ['t_drop', 3, 40, .05, -2], ['rumble', 3, 30, 0, 7]),
     M('Big heave', 30, ['t_push', 1, 75, 0, -4], ['boom', 2, 45, 0, 2], ['t_launch', 4, 45, 0, -2], ['t_drop', 1, 45, .04, -2], ['q_dust', 3, 12, .03, 0])] },
-  { id: 'brollloop', now: 1, pair: ['q', .3, 4], name: 'Q rolling', when: 'While a boulder rolls, up to three at once. Goes round and round, so it should be even and quiet', loop: 1, loud: 30, mixes: [
+  { id: 'brollloop', pair: ['q', .3, 4], name: 'Q rolling', when: 'While a boulder rolls, up to three at once. Goes round and round, so it should be even and quiet', loop: 1, loud: 30, mixes: [
     M('Street roll', 10, ['r_cobble', 1, 60, 0, 0], ['r_deep', 2, 45, 0, 0], ['r_smooth', 2, 35, .2, 0], ['r_grit', 1, 12, 0, 0]),
     M('Deep giant', 15, ['r_deep', 3, 70, 0, -3], ['r_smooth', 4, 55, 0, -3], ['r_cobble', 2, 22, .3, -5], ['r_grit', 2, 10, 0, -4]),
     M('Smooth ball', 10, ['r_smooth', 2, 70, 0, 0], ['r_smooth', 4, 45, .4, 3], ['r_deep', 2, 30, 0, 2], ['r_grit', 1, 14, .2, 2]),
     M('Bumpy', 15, ['r_wobble', 1, 55, 0, -3], ['r_wobble', 3, 35, .5, -5], ['r_cobble', 1, 40, 0, -2], ['r_deep', 1, 45, 0, 0]),
     M('Dusty', 10, ['r_grit', 1, 30, 0, -3], ['r_deep', 2, 55, 0, 0], ['r_pebble', 3, 10, 0, -4], ['r_smooth', 1, 45, .3, 0]),
     M('Rocks along with it', 10, ['r_cobble', 2, 45, 0, -2], ['r_pebble', 1, 18, 0, -3], ['r_wobble', 2, 30, .3, 0], ['r_deep', 3, 45, 0, 0], ['r_grit', 3, 12, .2, 0])] },
-  { id: 'bqhit', name: 'Q hit', when: 'The boulder rolls over an enemy', loud: 66, mixes: [
-    M('Run over', 35, ['punch', 1, 80, 0, -3], ['thud', 2, 55, .01, 2]),
-    M('Crunch', 35, ['thud', 1, 70, 0, 2], ['crack', 3, 40, .01, 0], ['gravel', 1, 20, .05, 0]),
-    M('Clean knock', 30, ['knock', 1, 65, 0, -4], ['punch', 2, 75, 0, -2])] },
-  { id: 'bbounce', name: 'Bounce off a wall', when: 'A boulder bounces off the city or his wall', ev: 'bouncew', loud: 48, mixes: [
-    M('Stone on stone', 25, ['knock', 2, 70, 0, -3], ['thud', 1, 40, 0, 4]),
-    M('Bamboo', 20, ['bamboo', 1, 65, 0, 0], ['knock', 1, 45, 0, -2]),
-    M('Dull', 25, ['thud', 3, 70, 0, 4], ['gravel', 2, 20, .03, 3])] },
-  { id: 'bagain', name: 'Q again', when: 'He sends a boulder to the cursor. Good news, so it should feel nice', ev: 'bounces', loud: 62, mixes: [
-    M('Garden knock', 30, ['bamboo', 1, 70, 0, 2], ['thud', 1, 55, .01, 3], ['whoosh', 1, 40, .02, 4]),
-    M('Slap', 35, ['punch', 2, 65, 0, 2], ['knock', 3, 50, .01, 0], ['whoosh', 2, 50, .02, 3]),
-    M('Double knock', 30, ['bamboo', 2, 55, 0, 0], ['bamboo', 2, 60, .08, 4], ['thud', 2, 55, .08, 2])] },
+  { id: 'bqhit', now: 1, over: 'brollloop', name: 'Q hit', when: 'The boulder rolls over an enemy and keeps going', loud: 62, mixes: [
+    M('Dull run over', 15, ['k_body', 1, 65, 0, 0], ['k_low', 1, 35, 0, 2], ['g_palm', 2, 28, 0, -3], ['k_dust', 1, 14, .03, -2]),
+    M('Heavy press', 15, ['k_body', 3, 60, 0, -2], ['k_crush', 3, 22, 0, -4], ['k_low', 2, 40, .01, 0], ['grind', 3, 12, .04, -3]),
+    M('Thick punch', 20, ['punch', 3, 50, 0, -1], ['k_body', 4, 55, 0, 0], ['h_stone', 3, 35, 0, -3], ['k_dust', 3, 12, .03, -3], ['k_low', 4, 25, 0, 2]),
+    M('Double bump', 15, ['k_body', 1, 55, 0, 0], ['g_palm', 3, 25, 0, -3], ['k_body', 4, 38, .09, -2], ['k_dust', 2, 12, .1, -2], ['k_low', 1, 28, .09, 0]),
+    M('Stone and body', 15, ['b_stone', 1, 50, 0, 0], ['k_body', 2, 50, 0, 2], ['b_tock', 3, 14, 0, -6], ['k_dust', 4, 12, .04, 0]),
+    M('Big one', 35, ['k_body', 3, 65, 0, -3], ['k_low', 1, 50, 0, 0], ['punch', 3, 40, 0, -3], ['k_crush', 4, 18, .02, -5], ['b_grit', 2, 12, .08, -2])] },
+  { id: 'bbounce', now: 1, over: 'brollloop', name: 'Bounce off a wall', when: 'A boulder bounces off the city or his wall. Can happen many times in a row', ev: 'bouncew', loud: 48, mixes: [
+    M('Dull knock', 10, ['b_stone', 4, 60, 0, 0], ['b_tock', 1, 16, 0, -5], ['b_wall', 1, 35, 0, 0], ['b_grit', 1, 6, .04, -3]),
+    M('Thick wall', 15, ['b_wall', 2, 60, 0, -2], ['b_stone', 3, 45, 0, -2], ['g_palm', 3, 20, 0, -5], ['b_grit', 4, 7, .05, -4]),
+    M('Round tock', 10, ['b_tock', 3, 32, 0, -5], ['b_stone', 1, 45, 0, 2], ['h_thump', 3, 35, 0, 0], ['k_dust', 1, 8, .03, 0]),
+    M('Bump and grit', 10, ['b_stone', 1, 55, 0, -2], ['b_grit', 3, 10, .02, -4], ['grind', 3, 10, .02, -2], ['b_wall', 4, 35, 0, 0]),
+    M('Soft bump', 5, ['h_thump', 2, 50, 0, 0], ['b_wall', 3, 40, 0, 0], ['b_tock', 2, 9, 0, -7], ['k_dust', 2, 7, .02, -2]),
+    M('Heavy bump', 25, ['b_stone', 3, 60, 0, -3], ['k_low', 1, 40, 0, 2], ['thud', 3, 32, 0, 0], ['b_wall', 1, 30, .01, -2], ['b_grit', 2, 9, .06, -2])] },
+  { id: 'bagain', now: 1, over: 'brollloop', name: 'Q again', when: 'He sends the boulder to the cursor with a flick of his hand. Should feel good to press', ev: 'bounces', loud: 58, mixes: [
+    M('Palm push', 15, ['g_palm', 3, 45, 0, -2], ['g_flick', 1, 55, 0, 0], ['t_push', 4, 40, 0, 0], ['g_turn', 1, 18, 0, 3]),
+    M('Turn and go', 10, ['g_turn', 1, 45, 0, 5], ['g_flick', 2, 55, .08, 0], ['h_thump', 2, 40, .12, 0], ['k_dust', 3, 12, .12, 0]),
+    M('Warm lift', 10, ['g_lift', 3, 32, 0, 0], ['g_palm', 1, 50, 0, 0], ['g_flick', 4, 50, .01, 0], ['k_dust', 1, 9, .02, -2]),
+    M('Garden knock', 10, ['bamboo', 2, 35, 0, 0], ['b_tock', 3, 14, 0, -4], ['g_flick', 1, 50, .01, 2], ['t_push', 2, 40, 0, 0]),
+    M('Soft whoosh', 5, ['whoosh', 2, 50, 0, 0], ['g_flick', 3, 45, 0, 0], ['h_thump', 4, 40, 0, 2], ['q_dust', 2, 9, 0, 0]),
+    M('Heavy slap', 30, ['g_palm', 4, 50, 0, -4], ['k_body', 4, 50, 0, 2], ['g_flick', 2, 55, .02, -2], ['punch', 3, 30, 0, 3], ['k_low', 1, 25, 0, 3])] },
   { id: 'bwall', name: 'W wall rises', when: 'His foot lands and the wall comes up', ev: 'stamp', loud: 78, mixes: [
     M('Stomp and rise', 35, ['stomp', 1, 75, 0, 0], ['rise', 1, 65, .04, 0], ['crumble', 1, 20, .3, 0]),
     M('Deep', 40, ['stomp', 2, 70, 0, -3], ['rise', 2, 60, .03, -3], ['boom', 1, 40, .02, 0]),
