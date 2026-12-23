@@ -3,7 +3,7 @@
    Drawing only. world.js makes this once and gives it env, what the files share. game.js reaches it as W3.boulder.
    Outlines on the street stay exactly where things hit, the rock and dust are decoration */
 (window.Effects ||= {}).boulder = env => {
-const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly } = env;
+const { R, Geo, hex, TX, clamp, pen, faceOf, shape, INK, lumpOf, fly, crackle, slamLook } = env;
 const { curveLine } = Boulder, HOT = new R.three.Color(1, .35, .1), near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /* ---------- the rock ---------- */
@@ -117,14 +117,27 @@ function streetMarks() {
   }
   pen.halo = halo;
 }
-/* every picture: moves and draws what flies, and the dust of his dash */
+/* his ground slams (the W stomp and the giant rock landing) break the street with Cameron's cracks, the ones under Clobber's
+   R, in the colors of earth. Everything not named here is as in Effects under Clobber: E slam and R slam */
+const SLAM = Object.assign(Object.create(slamLook), { cHot: '#ffe2a8', cMid: '#e08a3c', cFar: '#7a4a2a', cCold: '#22150d', cLip: '#d8bc94', cSlab: '#b8875a',
+  cPool: '#c98a5a', cArc: '#ffd9a0', cArcGlow: '#d9843a', glow: .9, cool: .35, light: .25, darts: 0 });
+const FOOT = Object.assign(Object.create(SLAM), { crater: .14 }); // under his own foot: a small hollow, so he does not stand in a hole
+const slam = (x, y, r, look = SLAM) => crackle({ x, y, dx: 1, dy: 0, reach: r, spread: 0, size: r, look });
+/* every picture: moves and draws what flies, and the ground that carries him in his dash */
 function tick(items, units, pos) {
   const dt = clamp(env.NOW - last, 0, .05);
   last = env.NOW;
-  for (const u of units) if (u.key === 'boulder' && u.dash && !u.dead && dt) {
-    const [x, y] = pos(u);
-    puff(x - u.dash.dx * 30, y - u.dash.dy * 30, 1, { speed: 60, size: 2.2, r: 16, life: .4 });
-    chips(x, y, 1, { speed: 120, up: 200, size: 9, z: 12, dx: -u.dash.dx, dy: -u.dash.dy });
+  for (const u of units) if (u.key === 'boulder' && u.dash && !u.dead) {
+    const [x, y] = pos(u), { dx, dy } = u.dash;
+    /* a slab of street under his feet, loose rock jumping round its front and left behind it */
+    items.push({ model: BIG[1], x, y, z: -6, size: [.58, .58, .2], face: faceOf(dx, dy), ink: INK });
+    for (let i = 0; i < 4; i++) { // two a side, so none of them stand in front of him
+      const a = Math.atan2(dy, dx) + [-2, -1.25, 1.25, 2][i], q = 68 + 8 * rnd(i, 3), hop = Math.abs(Math.sin(env.NOW * 22 + i * 1.7));
+      items.push({ model: SMALL[i % 3], x: x + Math.cos(a) * q, y: y + Math.sin(a) * q, z: 2 + 7 * hop, face: i * 2, roll: env.NOW * 9 + i, scale: (10 + 6 * rnd(i, 8)) / 100 });
+    }
+    if (!dt) continue;
+    puff(x - dx * 55, y - dy * 55, 1, { speed: 60, size: 2.2, r: 22, life: .4 });
+    chips(x - dx * 40, y - dy * 40, 1, { speed: 140, up: 220, size: 11, z: 8, dx: -dx, dy: -dy });
   }
   dust = fly(dust, dt, { drag: 3.5, lift: 2 });
   for (const q of dust) {
@@ -133,7 +146,7 @@ function tick(items, units, pos) {
   }
   for (const q of chunks) if (q.z <= q.s * .6 && q.vz < 0) { q.vz *= -.3; q.vx *= .6; q.vy *= .6; q.spin *= .5; } // a small bounce
   chunks = fly(chunks, dt, { g: 1700, floor: 4 });
-  for (const q of chunks) items.push({ model: q.m, x: q.x, y: q.y, z: q.z, face: q.face, roll: q.t * q.spin, scale: q.s / 100 * Math.min(1, (q.life - q.t) * 6), ink: q.s > 12 ? INK : null });
+  for (const q of chunks) items.push({ model: q.m, x: q.x, y: q.y, z: q.z, face: q.face, roll: q.t * q.spin, scale: q.s / 100 * Math.min(1, (q.life - q.t) * 6), ink: q.s > 24 ? INK : null }); // small ones without a line, or a handful of them turns black
   /* rocks whipped round by his swing */
   whirl = whirl.filter(w => env.NOW - w.t0 < .24 && env.NOW >= w.t0);
   for (const w of whirl) {
@@ -161,7 +174,7 @@ function wall(z, items) {
     const k = clamp((z.t - p.wait) * 9, 0, 1), out = k + Math.sin(k * Math.PI) * .25, sink = clamp((z.d - z.t) * 4, 0, 1);
     if (k <= 0) continue;
     const s = z.half / 100, high = (p.i % 2 ? .72 : 1) * (.86 + .3 * rnd(p.i, 5));
-    items.push({ model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, flash: hot, flashColor: HOT, ink: INK });
+    items.push({ model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, flash: hot, flashColor: HOT }); // no ink line: the rocks stand so close that one round each was too heavy
   }
 }
 /* its outline on the street */
@@ -264,6 +277,7 @@ function react(e, view, me) {
       }
       return shake(.5);
     }
+    case 'stamp': slam(u.x, u.y, 150, FOOT); puff(u.x, u.y, 8, { speed: 220, r: 30 }); chips(u.x, u.y, 8, { speed: 240 }); return shake(.2);
     case 'charge': puff(u.x, u.y, 8, { speed: 150 }); chips(u.x, u.y, 4, { speed: 200, dx: -u.fx, dy: -u.fy }); break;
     case 'swing': { // rocks whipped round him, dust thrown off the edge
       const full = e.deg >= 180, half = e.deg * Math.PI / 180, from = Math.atan2(e.dy, e.dx) - half;
@@ -276,7 +290,7 @@ function react(e, view, me) {
     }
     case 'lob': puff(u.x, u.y, 14, { speed: 220, size: 3 }); chips(u.x, u.y, 10, { speed: 260 }); crack(u.x, u.y, 110, 3); return shake(.15);
     case 'rockland': { // the big one: a crater, a ring of dust, and the rock breaks into pieces
-      crack(e.x, e.y, e.r * 1.25, 5);
+      slam(e.x, e.y, e.r * 1.4);
       chips(e.x, e.y, 14, { speed: 420, up: 800, size: 46, z: 80 }); chips(e.x, e.y, 26, { speed: 650, up: 650, size: 18 });
       puff(e.x, e.y, 26, { speed: 620, size: 4.4, r: e.r * .5, life: .8 }); puff(e.x, e.y, 10, { speed: 90, size: 5, r: 40, life: 1, z: 50 });
       return shake(.7);

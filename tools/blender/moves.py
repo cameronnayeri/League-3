@@ -38,6 +38,16 @@ def curves(act):
       for b in s.channelbags:
         for c in b.fcurves: yield c
 
+# ---------- a recorded clip that only moves the top half: hips and legs stay as the model stands in another clip ----------
+def plant(act, still):
+  low = lambda c: any(f'"{b}' in c.data_path for b in ('hips', 'leg', 'shin', 'foot', 'toe'))
+  pose = {(c.data_path, c.array_index): c.evaluate(still.frame_range[0]) for c in curves(still) if low(c)}
+  for c in curves(act):
+    v = pose.get((c.data_path, c.array_index))
+    if v is None: continue
+    for k in c.keyframe_points: k.co.y = k.handle_left.y = k.handle_right.y = v
+    c.update()
+
 # ---------- a recorded clip: cut to the part that is wanted, and kept on its spot ----------
 def cut(rig, act, fps, trim=None, stay=None):
   s, e = [round(x) for x in act.frame_range]

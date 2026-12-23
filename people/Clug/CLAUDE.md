@@ -9,7 +9,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Next: judge the moves and effects in the Workshop, a menu picture (public/assets/face/boulder.jpg), then sounds. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new mage. His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Next: decide how his red E boulder should look, a sweep animation for E's swing (Clug is adding it), a menu picture (public/assets/face/boulder.jpg), then sounds. Raw downloads go in people/Clug/art/boulder/.
 
 ## Needs from others
 
@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: his W stomp and giant rock break the street with Cameron's slam cracks in earth colors, his dash holds one picture of his walk while a slab of street carries him, only his top half moves in R, and the wall rocks and small chips have no ink line. New for every champion: `glide` in `look` (world.js). New for recorded moves: `plant` in the tune file (tools/blender/moves.py, prep.py)
 - 2026-12-22: Boulder has a first pass of effects, all made in code: chunky warm brown rocks that roll, a wall of jagged rocks that burst out of the street, rocks whipped round his swing, a giant rock with pebbles circling it, lumpy dust, flying chips and cracked street. The outlines still show where things hit
 - 2026-12-22: Boulder numbers: W wind up 0.35 s (was 0.25), R wind up 0.5 s (was 0.3), R in the air 0.7 s (was 0.9)
 - 2026-12-22: Boulder has his model and his own moves: idle, run, a punch (basic attack and E's swing), a cast for Q, a flick for Q again, a stomp for W and an overhead throw for R. Built with npm run prep, tools/blender/tune/boulder.json. New for any recorded move: trim, stay (keeps him on his spot) and speed in the tune file (tools/blender/moves.py)

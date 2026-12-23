@@ -193,6 +193,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
       const K = k(u), a = aim(u, c), p = at(u, c, K.wLen);
       move(u, 'stomp', K.wWait);
       cast(u, a, K.wWait, () => { // one curve, its peak at the cursor and its ends going away from him
+        show(u, 'stamp', { v: 'none' }); // his foot lands
         const z = { k: 'bouldercurve', x: p.x, y: p.y, r: Math.max(1, K.wArc), fx: Math.atan2(a[1], a[0]) + Math.PI, fy: Math.min(360, K.wDeg) * Math.PI / 360, half: Math.max(1, K.wWide / 2) };
         const [cx, cy] = mid(z), way = i => { const b = z.fx + i * z.fy; return { x: cx + Math.cos(b) * z.r, y: cy + Math.sin(b) * z.r }; };
         const N = Math.min(400, Math.ceil(2 * z.r * z.fy / Math.max(8, z.half / 4))) || 1;
@@ -283,7 +284,7 @@ put('boulder', {
   dmg, quiet: inRows(dmg), make: rules,
   snd: {}, plan: ['blade', 'boots', 'stone', 'heart', 'vest', 'blade'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
-  tuneCd: true, look: { shape: 'dummy' },
+  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 18 } },
   kit: {
     ...hurts('q', 'Q', 70, 40, 60),
     ...hurts('w', 'W explosion', 80, 40, 50),

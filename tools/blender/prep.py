@@ -225,6 +225,8 @@ if rig and T:
     if n not in T.get('moves', {}):
       moves.fix(rig, act, T.get('fix', {}).get(n, {}), T.get('shape', {}).get('legs', 1))
       if n in T.get('trim', {}) or n in T.get('stay', {}): moves.cut(rig, act, bpy.context.scene.render.fps, T.get('trim', {}).get(n), T.get('stay', {}).get(n))
+  for n in T.get('plant', []):
+    if n in clips and 'idle' in clips: moves.plant(clips[n], clips['idle'])
   for new, old in T.get('rename', {}).items():  # keep a recorded clip under another name
     if old in clips: clips[new] = clips.pop(old); clips[new].name = new
   for n, mv in T.get('moves', {}).items():

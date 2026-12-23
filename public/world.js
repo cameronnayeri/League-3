@@ -1181,6 +1181,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
 
+    /* L.glide: in a dash he stands still in one picture of a move, and the ground carries him (Boulder's E) */
+    if (L.glide && u.dash && !(u.stun > 0)) {
+      s.act = null;
+      if (s.clip !== L.glide.clip) blendTo(s, L.glide.clip, L.glide.t, .06);
+      s.t = L.glide.t;
+      s.k = Math.min(1, s.k + dt / .06);
+      if (s.k >= 1) s.from = null;
+      items.push({ ...look, model: m, x, y, z: z + L.glide.lift, face: s.face, scale, anim: { clip: s.clip, t: s.t, from: s.from, k: s.k }, ink: INK, tips });
+      return;
+    }
+
     if (u.wind && !s.wound) {
       s.wound = true;
       act(u, own[s.n++ % own.length], Math.max(.05, u.wind.d - u.wind.t));
