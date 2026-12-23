@@ -280,16 +280,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           s.i = v;
         }
       ),
-      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 or 5 yet stay the way they are.'),
-      head("Ike's blood"),
-      seg(
-        FX.list.find(q => q.id === 'style.blood').unit.map((n, i) => [i, n]),
-        () => FX.get('style.blood'),
-        v => {
-          FX.set('style.blood', +v);
-        }
-      ),
-      el('p', 'mut', 'Shows in style 2 and style 5.')
+      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 or 5 yet stay the way they are.')
     ];
   }
 
