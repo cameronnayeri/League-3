@@ -13,6 +13,8 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
+Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, her model is repaired, next is Mixamo (skeleton and moves), and a name. Raw pictures go in people/Clug/art/tarot/.
+
 ## Needs from others
 
 Nothing.
@@ -21,6 +23,20 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Clug is rebased onto main: Servo has sounds, faster loading and faster drawing. Nothing clashed
+- 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
+- 2026-12-23: The tarot champion gets her skeleton from a plain body without the big hair and the skirt (people/Clug/tarot/rigbody.py), because Mixamo put the bones of the real one too high. Claude puts the real model on that skeleton after. Not in the game yet
+- 2026-12-23: The tarot champion has neat finger nails like her toe nails, clean skin on her hands, and soft folds in her sash again (SASH in people/Clug/tarot/fix.py is how strong). Not in the game yet
+- 2026-12-23: The tarot champion has neat toe nails in the same dark color as her finger nails, and clean skin on her feet (people/Clug/tarot/fix.py). Not in the game yet
+- 2026-12-23: The tarot champion's vest, sash and skirt lining are all the same dark purple (PURPLE in people/Clug/tarot/fix.py). Not in the game yet
+- 2026-12-23: The tarot champion's vest is purple like her sash (it was dark gray), and her chest is a little flatter. Not in the game yet
+- 2026-12-23: The tarot champion's skirt ends halfway down her shins (it was at the knee), picked by Clug. HEM in people/Clug/tarot/fix.py is the height
+- 2026-12-23: The tarot champion has a new skirt, built in people/Clug/tarot/fix.py: a straight slit, an even hem at the knee so her gold anklets show from the game's camera, round at the back, and her hips are even. 2649 triangles. Not in the game yet
+- 2026-12-23: The tarot champion's nose has light down the bridge and a crisp dark shape under it, so it shows from far away. Not in the game yet
+- 2026-12-23: The tarot champion's face is painted again like her drawing: nose, mouth, amber eyes, gold paint up to the lower lip, and warm brown skin all over (people/Clug/tarot/fix.py). Not in the game yet
+- 2026-12-23: The tarot champion has a model from Rodin (2110 triangles). people/Clug/tarot/fix.py repairs it (skirt, legs, nails, face paint) and saves it for Mixamo, in people/Clug/art/tarot/fixed/ (kept off GitHub). Not in the game yet
+- 2026-12-23: The tarot champion has a look: a floating fortune teller in white, gold and purple, described in people/Clug/designs/tarot.md. Nothing in the game changed
+- 2026-12-23: New idea for a champion with tarot cards, between a support and a mage: the kit is in people/Clug/designs/tarot.md. Nothing in the game changed
 - 2026-12-23: Claude can merge Clug into main through a pull request when Clug asks, like Cameron's and Omie's do. Pull request 12 is closed and a new one takes its place
 - 2026-12-23: The shared CLAUDE.md is up to date about Boulder, ready for a pull request into main
 - 2026-12-23: Boulder's Q is finished in sound: rolling over somebody, bouncing off a wall and Q again. New event rockhit when his boulder rolls over an enemy, quieter on minions
