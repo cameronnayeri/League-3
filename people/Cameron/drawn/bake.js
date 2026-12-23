@@ -1,4 +1,4 @@
-/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning splash orb angle beam fire]
+/* Bakes the drawn effects into sheets the game can show: node people/Cameron/drawn/bake.js [dust dash shot lightning strike splash orb angle beam fire]
    Each effect is a file here, name(d, { f, big, far }), written with the tools in fld.js. f is the way of the push on the screen (an angle), d the drawing, 25 a second.
    Out come public/assets/fx/drawn-<name>-<small|big>-<way>.png, one with -glow if a layer glows, and public/fx/drawn-sheets.js, that says what is where.
    gen: made by its generator, with the kit of the particle studio (kit.js) in place of fld.js. ways: only these, for what looks the same whichever way it is cast. loop: the drawings that go round while it stays, first and last
@@ -7,6 +7,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
 const FX = {
+  strike: { small: 9, big: 17, far: 0, gen: 1, ways: [2] },
   sand: { small: 14, big: 20, far: 420, gen: 1 },
   dust: { small: 12, big: 24, far: 420, near: ['kit', 'studio/dust', 'studio/near'] },
   dash: { small: 9, big: 12, far: 0, in: 'dust' },
