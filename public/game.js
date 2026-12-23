@@ -4161,7 +4161,7 @@ const start = d => {
     const b = document.createElement('b');
     b.textContent = 'v' + v;
     p.append(b, what.join(', '));
-    $('patch').append(p);
+    for (const box of document.querySelectorAll('.patch')) box.append(p.cloneNode(true)); // above the map, and at the bottom right of the menu
   }
   if (window.BUILD) {
     $('build').hidden = false;
