@@ -780,6 +780,12 @@ function react(e) {
       return;
     case 'show':
       const made = W3 && W3.show(e.s, e.u, e);
+      /* Clobber's R can take you across the map: the camera goes along, and you hear it where you land */
+      if (mine && e.s === 'leap' && Math.hypot(e.x - e.x2, e.y - e.y2) > 1200) {
+        toMe();
+        cam = { x: e.x, y: e.y };
+        Snd.ear = { ...cam };
+      }
       if (
         W3 &&
         e.u &&
@@ -1254,7 +1260,8 @@ function act(k, shift) {
     }
   }
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
-  const at = G(mouse.x, mouse.y);
+  /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
+  const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
   send({ k, ...at });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
@@ -1331,9 +1338,18 @@ cv.addEventListener('pointerdown', e => {
 
 let dragMini = false;
 
-const onMini = (b, x, y) => {
+// the spot in the world under the cursor on the small map
+const miniAt = (x, y) => {
   const r = mini.getBoundingClientRect();
-  const p = art.U(((x - r.left) / r.width) * mini.width, ((y - r.top) / r.height) * mini.height);
+  return art.U(((x - r.left) / r.width) * mini.width, ((y - r.top) / r.height) * mini.height);
+};
+const onMap = (x, y) => {
+  const r = mini.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+};
+
+const onMini = (b, x, y) => {
+  const p = miniAt(x, y);
   if (panel.S.place && b === 0 && !dragMini) return panel.use(p);
   if (b === 2) {
     send({ k: 'move', ...p });

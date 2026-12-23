@@ -2,7 +2,7 @@
 /* The numbers on the hover cards. Each row: label, one value per rank, then what your stats add.
    ad = share of your damage, plus = share of the damage you gained since level 1, hp = share of your max health */
 (root => { const D = (v, o) => ({ n: 'Damage', v, dmg: 1, ...o }), F = (n, v, u) => ({ n, v: Array.isArray(v) ? v : [v], u });
-const ROWS = {}, GLOBAL = { 'eon.r': 1 };
+const ROWS = {}, GLOBAL = { 'eon.r': 1, 'clobber.r': 1 };
 /* cards for everyone in champs.js are made from the same numbers the engine uses */
 for (const [key, o] of Object.entries(root.Cast.LIST)) { const of = (id, k) => k === 'passive' ? id[0] === 'p' || id[0] === 'l' : id[0] === k, up = s => s[0].toUpperCase() + s.slice(1);
   ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([, [n, v, q = {}]]) => D(v, { n, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k) && !(o.quiet || []).includes(id)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id }))]])); }

@@ -138,11 +138,12 @@ ok(
 );
 t=mk('clobber');t.s({k:'w',x:-900,y:Y});t.go(.45);ok('W is one step, then the cooldown',t.u.cd.w>5&&!t.w.again(t.u,'w'));
 t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R does nothing on its own',t.ev.includes('no:R needs a champion hit by the uppercut or the Haymaker')&&!(t.u.cd.r>0)&&t.hit()===0);t.d.stun=2;t.go(.02);t.s({k:'r',x:0,y:Y});t.go(.1);ok('another stun does not open R',!(t.u.cd.r>0)&&!t.u.inv);t.d.stun=0;t.s({k:'e',x:0,y:Y});{let n=0;while(!t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('E knock back opens R',t.d.rT>0&&t.d.rBy===t.u);{let n=0;while(t.d.knock&&n++<90)t.go(1/60);}t.go(.05);ok('still open just after they stop',t.d.rT>0);t.go(.2);t.s({k:'r',x:t.d.x,y:Y});t.go(.3);ok('but not long after',!(t.u.cd.r>0)&&!t.u.inv);
-/* R hurts more the further away they are when he presses it. Range 800, nothing extra from 185 */
+/* R hurts more the further away they are when he presses it. Double from 1500, nothing extra from 185 */
 {
   const far = (x, lvl = 18) => {
     const t = mk('clobber', lvl);
     t.u.x = t.u.px = -x;
+    t.d.shownT = 9;
     t.d.rT = 1;
     t.d.rBy = t.u;
     t.s({k:'r',x:0,y:Y});
@@ -151,9 +152,60 @@ t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R 
   };
   const near = far(180);
   const pct = x => Math.round((far(x) / near - 1) * 100);
-  ok('R deals half as much again from full range', Math.abs(pct(799) - 50) <= 1, pct(799));
-  ok('and a quarter more from halfway', Math.abs(pct(492) - 25) <= 1, pct(492));
-  for (const l of [6, 11, 16]) console.log('Clobber R at level', l, 'up close', far(180, l).toFixed(0), 'at full range', far(799, l).toFixed(0));
+  ok('R deals double from 1500', Math.abs(pct(1500) - 100) <= 1, pct(1500));
+  ok('and half as much again from halfway', Math.abs(pct(842) - 50) <= 1, pct(842));
+  for (const l of [6, 11, 16]) console.log('Clobber R at level', l, 'up close', far(180, l).toFixed(0), 'from 1500', far(1500, l).toFixed(0));
+  /* any distance: from the far corner of the map, capped at what 1500 gives, and he lands beside them */
+  const t = mk('clobber');
+  const map = t.w.map;
+  const b = map.box;
+  const spot = t.w.free(b.x0 + 900, b.y0 + 900);
+  Object.assign(t.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y });
+  const away = M.dist(t.u, t.d);
+  t.go(.02);
+  t.d.shownT = 9;
+  t.d.rT = 1;
+  t.d.rBy = t.u;
+  t.s({k:'r',x:0,y:Y});
+  t.go(.05);
+  ok('R reaches across the map', away > 2500 && M.dist(t.u, t.d) < 200, away | 0, M.dist(t.u, t.d) | 0);
+  t.go(2.2);
+  ok('and the bonus stops growing at 1500', Math.abs(t.hit() / near - 2) < .02, (t.hit() / near).toFixed(2));
+  /* unseen: no R */
+  const h = mk('clobber');
+  Object.assign(h.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y });
+  h.go(.1);
+  h.d.shownT = 0;
+  h.d.rT = 1;
+  h.d.rBy = h.u;
+  h.s({k:'r',x:0,y:Y});
+  h.go(.1);
+  ok('not on somebody he cannot see', !(h.u.cd.r > 0) && M.dist(h.u, h.d) > 2500);
+  /* everywhere on the map, from every side: never behind a wall */
+  let bad = 0, n = 0;
+  const v = mk('clobber');
+  v.d.post = null;
+  v.w.cheat.map = true;
+  for (let x = b.x0 + 200; x < b.x1; x += 370)
+    for (let y = b.y0 + 200; y < b.y1; y += 370) {
+      const q = v.w.free(x, y);
+      if (M.dist(q, { x, y }) > 5) continue;
+      Object.assign(v.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y, cast: null, inv: 0, dash: null, rest: 0, order: null, dead: false, stun: 0 });
+      v.u.cd.r = 0;
+      Object.assign(v.d, { x: q.x, y: q.y, px: q.x, py: q.y, up: 0, stun: 0, rT: 1, rBy: v.u, dead: false, inv: 0, hp: v.d.max });
+      if (M.dist(q, spot) < 300) continue;
+      v.s({k:'r',x:q.x,y:q.y});
+      v.w.tick();
+      n++;
+      const gap = M.dist(v.u, v.d), f = v.w.free(v.u.x, v.u.y);
+      let clear = gap < 200 && M.dist(f, v.u) < 5;
+      for (let i = 0; i <= gap && clear; i += 15) {
+        const p = { x: v.d.x + (v.u.x - v.d.x) * i / (gap || 1), y: v.d.y + (v.u.y - v.d.y) * i / (gap || 1) };
+        if (M.dist(v.w.free(p.x, p.y), p) > 12) clear = false;
+      }
+      if (!clear) bad++;
+    }
+  ok('he always lands right beside them with no wall between', n > 60 && !bad, bad, 'of', n);
 }
 {t=mk('clobber');const N=t.w.map.nav;let q;for(let a=0;a<6.28&&!q;a+=.2)for(let r=100;r<900&&!q;r+=20){const p={x:-500+Math.cos(a)*r,y:Y+Math.sin(a)*r},f=t.w.free(p.x,p.y);if(M.dist(p,f)>5){const b={x:p.x-Math.cos(a)*150,y:p.y-Math.sin(a)*150};q={a,d:b,u:{x:p.x-Math.cos(a)*480,y:p.y-Math.sin(a)*480}}}}Object.assign(t.d,{x:q.d.x,y:q.d.y,px:q.d.x,py:q.d.y,post:{...q.d}});const z=t.w.free(q.u.x,q.u.y);Object.assign(t.u,{x:z.x,y:z.y,px:z.x,py:z.y,order:null,path:null});t.w.tick();t.s({k:'e',x:t.d.x,y:t.d.y});t.go(.3);t.s({k:'r',x:t.d.x,y:t.d.y});t.go(.6);ok('E into a wall opens R, pressed early too',t.ev.includes('wall')&&t.u.inv>0&&t.d.up>0,t.ev.slice(-4).join())}
 
