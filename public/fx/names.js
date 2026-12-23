@@ -73,7 +73,7 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
   G('W', [['Screech rings', 'Red swirling rings of sound racing out from him.', p => { p.move('screech', .2); p.at(.2, () => p.show('roar', { v: 'ring', r: p.kit.wSize, tint: '#ff6a4a' })); }, { far: 420, lasts: 1.6, group: 'Goro: screech' }]]);
   G('E', [
     ['Sting warning circle', 'The circle that fills up where the tail will land.', p => p.zone(null, p.foe.x, p.foe.y, p.kit.eSize, .6), { far: 330, lasts: 1.1 }],
-    ['Sting slam', 'The tail lands: cracked street, sparks and dust clouds bursting out.', p => { p.move('sting2', .2); p.at(.2, () => p.show('slap', { v: 'blast', ...on(p.foe), r: p.kit.eSize, tint: '#f3ecc8' })); }, { far: 300, lasts: 4.4 }]]);
+    ['Sting slam', 'The tail lands: a small round crater glowing blue and small bolts jumping out over the street.', p => { p.move('sting2', .2); p.at(.2, () => p.show('slap', { v: 'blast', ...on(p.foe), r: p.kit.eSize, tint: '#f3ecc8' })); }, { far: 300, lasts: 4.4, group: 'Goro: E ground cracks' }]]);
   G('R', [
     ['Thunderfall warning circle', 'The big circle that fills up where he will crash down.', p => p.zone(null, p.foe.x, p.foe.y, p.kit.rWide, 1.3), { far: 420, lasts: 1.8 }],
     ['Thunderfall charge', 'Lightning jumping from the street onto him while he crouches.', p => { p.move('skyfall', 1.3); p.show('charge', { v: 'none' }); }, { far: 600, lasts: 1.1, zoom: .7, group: bolt }],
