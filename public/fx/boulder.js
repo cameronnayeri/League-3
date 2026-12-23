@@ -61,55 +61,107 @@ const toothShape = seed => {
   return [P, F];
 };
 const tooth = seed => solid(...toothShape(seed), ROCK, seed);
-/* cracks over such a rock, from its top down, each [how many, how wide, color] on top of the one before. A mesh of its own, drawn at the same spot */
-function scars(seed, layers) {
-  const [P, F] = toothShape(seed), g = Geo(), no = [0, 0];
-  /* where a line from the middle at height h, going out at angle a, leaves the rock */
-  const skin = (a, h, off) => {
-    const c = Math.cos(a), s = Math.sin(a); let far = 0;
-    for (const f of F) {
-      const [A, B, C] = f.map(i => P[i]).map(p => [p[0] * -s + p[1] * c, p[2] - h, p[0] * c + p[1] * s]); // across, up, out
-      const area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6) continue;
-      const v = (-A[0] * (C[1] - A[1]) + A[1] * (C[0] - A[0])) / area, w = (-(B[0] - A[0]) * A[1] + (B[1] - A[1]) * A[0]) / area;
-      if (v >= -.001 && w >= -.001 && v + w <= 1.001) far = Math.max(far, A[2] + (B[2] - A[2]) * v + (C[2] - A[2]) * w);
+/* The wall's cracks. Each wall gets its own when its first bounce comes: a few lines that run from its top or its foot, turn, fork and
+   run out, drawn over the whole wall the way the camera sees it, so they go on from one rock into the next. A shader lays them on
+   the rocks as a skin. The last bounce before it breaks makes them longer and wider, with a glow inside, and adds many more */
+const MOST_CRACKS = 110, WALLS = 4, SLANT = 1 / Math.tan(env.PITCH);
+const CRACK_VS = `varying vec2 vFlat; uniform vec2 slant;
+void main() { vec3 transformed = position, one = modelMatrix[0].xyz;
+  vec3 p = position * vec3(length(one), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vec2 f = normalize(one.xy); // where the rock was before it leaned, so its cracks lean with it
+  vFlat = vec2(f.x * p.x - f.y * p.y, f.y * p.x + f.x * p.y) + modelMatrix[3].xy + slant * p.z; // the spot of the street behind it, seen from the camera
+  #include <project_vertex>
+}`;
+const CRACK_FS = `varying vec2 vFlat; uniform float worse; uniform float hot; uniform vec3 cDark; uniform vec3 cHot; uniform vec3 cCore; uniform int many; uniform vec4 lines[${MOST_CRACKS}]; uniform vec2 wides[${MOST_CRACKS}];
+void main() {
+  vec2 p = vFlat + 5.0 * (vec2(noise(vFlat / 9.0, 1.0), noise(vFlat / 9.0, 2.0)) - 0.5); float d = 99.0, core = 99.0; // chipped edges
+  for (int i = 0; i < many; i++) { vec2 a = lines[i].xy, b = lines[i].zw - a, q = p - a; float t = clamp(dot(q, b) / dot(b, b), 0.0, 1.0), l = length(q - b * t), w = mix(wides[i].x, wides[i].y, t); d = min(d, l - w); core = min(core, l - w * 0.72 + 0.6); }
+  float px = max(1e-3, length(fwidth(vFlat)) * 0.7), a = clamp(0.5 - d / px, 0.0, 1.0); if (a < 0.01) discard;
+  vec3 outgoingLight = cDark; vec4 diffuseColor = vec4(cDark, 1.0);
+  #include <opaque_fragment>
+  gl_FragColor = vec4(linearToOutputTexel(vec4(mix(gl_FragColor.rgb, mix(cHot, cCore, hot), worse * clamp(0.5 - core / px, 0.0, 1.0)), 1.0)).rgb, a);
+}`;
+const crackHot = { value: 0 }, slant = { value: null };
+/* a skin for one wall at a time: its own lines, its own three rocks */
+function skin() {
+  const T = R.three, c = h => ({ value: new T.Color(h) }), U = { worse: { value: 0 }, hot: crackHot, slant, many: { value: 0 }, lines: { value: Array.from({ length: MOST_CRACKS }, () => new T.Vector4(0, 0, 1, 0)) }, wides: { value: Array.from({ length: MOST_CRACKS }, () => new T.Vector2()) }, cDark: c('#28140c'), cHot: c('#ff7a1e'), cCore: c('#ffd27a') };
+  const mat = R.mooded(new T.ShaderMaterial({ name: 'wall cracks', vertexShader: CRACK_VS, fragmentShader: window.Ground.GLSL.NOISE + CRACK_FS, uniforms: U, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 1);
+  return { U, of: null, models: [7, 8, 9].map(seed => {
+    const [P, F] = toothShape(seed), g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(F.flatMap(f => f.flatMap(i => P[i])), 3));
+    return R.single(g, mat, 3);
+  }) };
+}
+let skins = null;
+const skinsOf = () => {
+  if (skins || !window.Ground) return skins || [];
+  slant.value = new R.three.Vector2(0, SLANT);
+  return skins = Array.from({ length: WALLS }, skin);
+};
+/* draws the lines of one wall. at(t, h): the spot at t, 0 to 1 along the wall, and h, 0 at its foot to 1 at its top. Gives [x0, y0, x1, y1, how wide it starts, how wide it ends, 1 when it only comes at the end] */
+function crackLines(at, long, high) {
+  const out = [], [l0, l1] = [long, high];
+  /* one line: steps of uneven length that turn a little each time, thinner and thinner. fork: how many lines leave it */
+  const run = (s, h, turn, far, w, late, fork) => {
+    const n = Math.max(2, Math.round(far / 20)), forks = new Set(Array.from({ length: fork }, () => 1 + Math.floor(Math.random() * (n - 1))));
+    let gone = 0, side = Math.random() < .5 ? 1 : -1;
+    for (let i = 0; i < n && h > -.1 && h < 1.1; i++) {
+      const a = turn + side * between(.1, .75), step = far / n * between(.6, 1.4), s1 = s + Math.sin(a) * step / l0, h1 = h + Math.cos(a) * step / l1, k0 = gone / far, k1 = Math.min(1, (gone + step) / far);
+      out.push([...at(s, h), ...at(s1, h1), i ? w * (1 - k0 * .75) : w * .35, i === n - 1 ? 0 : w * (1 - k1 * .75), late]);
+      if (forks.has(i)) run(s1, h1, a - side * between(.6, 1.1), far * between(.3, .5), w * .6, late, 0);
+      s = s1; h = h1; gone += step; side = Math.random() < .75 ? -side : side;
     }
-    return [c * (far + off), s * (far + off), h];
+    return [s, h, turn];
   };
-  layers.forEach(([many, wide, color], n) => {
-    const col = hex(color), off = 2 + n * 2;
-    const run = (a, h, to, w, k) => { // one zigzag down the rock, thinner toward its end
-      const N = 5; let p = [a, h];
-      for (let j = 1; j <= N; j++) {
-        const q = [p[0] + (rnd(k + j, seed) - .5) * .75, h + (to - h) * j / N];
-        for (let i = 0; i < 3; i++) {
-          const at = t => { const b = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, half = w * (1 - (j - 1 + t) / N * .8) / 2, m = skin(b, z, off); return [[m[0] + Math.sin(b) * half, m[1] - Math.cos(b) * half, z], [m[0] - Math.sin(b) * half, m[1] + Math.cos(b) * half, z]]; };
-          const [A, B] = at(i / 3), [C, D] = at((i + 1) / 3);
-          g.tri(A, B, D, no, no, no, col, -2); g.tri(A, D, C, no, no, no, col, -2);
-        }
-        if (j === 2 && w > 6) run(q[0], q[1], q[1] - 45, w * .6, k + 40);
-        p = q;
-      }
-    };
-    for (let c = 0; c < many; c++) run((c + rnd(c, seed + 2) * .5) / many * 6.2832, 112, 6 + 30 * rnd(c, seed + 3), wide, c * 11);
-  });
-  return R.mesh([{ v: g.v, tex: TX.white }]);
+  const first = Math.max(2, Math.round(long / 190)), more = Math.round(long / 62);
+  const spot = (i, n) => { const down = Math.random() < .7; return [(i + between(.25, .75)) / n, down ? 1.02 : -.02, (down ? Math.PI : 0) + between(-.5, .5)]; };
+  for (let i = 0; i < first; i++) { const [s, h, turn] = spot(i, first), [s1, h1] = run(s, h, turn, high * between(.75, 1), 4.6, 0, 2); run(s1, h1, turn + between(-.4, .4), high * between(.4, .6), 3, 1, 1); }
+  for (let i = 0; i < more; i++) { const [s, h, turn] = spot(i, more); run(s, h, turn, high * between(.5, 1.1), between(2.6, 4.8), 1, Math.random() < .6 ? 2 : 1); }
+  return out.slice(0, MOST_CRACKS);
 }
-/* the round piece of street his dash rides on, 100 wide to every side: dark ground with broken slabs on it */
-function plate() {
-  const rim = (r, z) => Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.2832, q = r * (.97 + .03 * rnd(i, 71)); return [Math.cos(a) * q, Math.sin(a) * q, z]; });
-  const base = [...rim(100, 0), ...rim(98, 8), [0, 0, 8]], BF = [], P = [], F = [];
-  for (let i = 0; i < 40; i++) { const j = (i + 1) % 40; BF.push([i, j, 40 + i], [j, 40 + j, 40 + i], [40 + i, 40 + j, 80]); }
-  [[2, 30, 5], [34, 63, 9], [67, 97, 14]].forEach(([r0, r1, n], ring) => {
-    for (let i = 0; i < n; i++) {
-      const k = ring * 20 + i, a0 = (i + .1 * rnd(k, 72)) / n * 6.2832, a1 = (i + .9 + .08 * rnd(k, 73)) / n * 6.2832, at = P.length, h = 11 + 6 * rnd(k, 74), far = r1 - 4 * rnd(k, 75);
-      const line = [[a0, r0], [a0, far], [(a0 + a1) / 2, r1], [a1, far], [a1, r0]];
-      for (const z of [3, h]) line.forEach(([a, r], m) => P.push([Math.cos(a) * r, Math.sin(a) * r, z === h ? h + 3 * (rnd(k * 5 + m, 76) - .5) : z]));
-      for (let m = 0; m < 5; m++) { const o = (m + 1) % 5; F.push([at + m, at + o, at + 5 + m], [at + o, at + 5 + o, at + 5 + m]); }
-      for (let m = 1; m < 4; m++) F.push([at + 5, at + 5 + m, at + 6 + m]);
-    }
-  });
-  return [solid(base, BF, ['#4a3222'], 3), solid(P, F, ROCK, 4)];
+/* the skin of a wall, with its lines for this stage. null while there is none to give */
+function skinFor(q, z, stage) {
+  if (!q.lines) {
+    const cx = z.x - Math.cos(z.fx) * z.r, cy = z.y - Math.sin(z.fx) * z.r, front = -z.half * .75, high = z.half * .75 * 2 + 125 * SLANT * z.half / 100;
+    q.lines = crackLines((t, h) => { const a = z.fx + (t * 2 - 1) * z.fy; return [cx + Math.cos(a) * z.r, cy + Math.sin(a) * z.r + front + high * h]; }, 2 * z.r * z.fy, high);
+  }
+  const all = skinsOf(), s = all.find(k => k.of === q) || all.find(k => !k.of || Math.abs(env.NOW - k.of.seen) > .5);
+  if (!s) return null;
+  if (s.of !== q || s.stage !== stage) {
+    s.of = q; s.stage = stage;
+    const list = q.lines.filter(l => stage > 1 || !l[6]), grow = stage > 1 ? 1.6 : 1;
+    list.forEach((l, i) => { s.U.lines.value[i].set(l[0], l[1], l[2], l[3]); s.U.wides.value[i].set(l[4] * (l[6] ? 1.15 : grow), l[5] * (l[6] ? 1.15 : grow)); });
+    s.U.many.value = list.length; s.U.worse.value = stage > 1 ? 1 : 0;
+  }
+  return s.models;
 }
+/* E: a block of stone pushed up out of the street, which he stands on: a broken step, and a block with a pale flat top on it. About 85 wide to every side */
+const BLOCK = 42;
+function block() {
+  const n = 8, ring = (r, z, k, turn = 0) => Array.from({ length: n }, (_, i) => { const a = (i + turn + .55 * (rnd(i, k) - .5)) / n * 6.2832, q = r * (.8 + .2 * rnd(i, k + 1)); return [Math.cos(a) * q, Math.sin(a) * q, typeof z === 'number' ? z : z[0] + (z[1] - z[0]) * rnd(i, k + 2)]; });
+  const wall = [], WF = [], top = [], TF = [];
+  const side = (a, b) => { const at = wall.length; wall.push(...a, ...b); for (let i = 0; i < n; i++) { const j = (i + 1) % n; WF.push([at + i, at + j, at + n + i], [at + j, at + n + j, at + n + i]); } };
+  const flat = (r, z) => { const at = top.length; top.push(...r, [0, 0, z]); for (let i = 0; i < n; i++) TF.push([at + i, at + (i + 1) % n, at + n]); };
+  const s0 = ring(90, 0, 51), s1 = s0.map(([x, y], i) => [x * .95, y * .95, 9 + 9 * rnd(i, 55)]); side(s0, s1); flat(s1, 14);
+  const b0 = ring(70, 8, 61, .5), b1 = b0.map(([x, y]) => [x * .92, y * .92, BLOCK]); side(b0, b1); flat(b1, BLOCK);
+  return [solid(wall, WF, ['#a87a4e', '#94683f', '#7f5836'], 5), solid(top, TF, ['#d9b084', '#d2a87b'], 6)];
+}
+/* the sand round it, flat on the street (ground.js), exactly as wide as the swing hits. The ripples belong to the street, so they
+   stream back under him while he slides. gone: 0 to 1, how much of it has blown away */
+let sandFace = null;
+const sand = () => sandFace || (sandFace = window.Ground ? window.Ground.of(R).surface({ name: 'sand', params: { gone: 0 },
+  uniforms: { cLit: { value: new R.three.Color('#f0d5a4') }, cSand: { value: new R.three.Color('#dcb983') }, cShade: { value: new R.three.Color('#b98f5e') }, cRim: { value: new R.three.Color('#7d5535') } },
+  head: 'uniform vec3 cLit; uniform vec3 cSand; uniform vec3 cShade; uniform vec3 cRim;',
+  height: `vec2 w = vec2(noise(at / 95.0, 3.0), noise(at / 95.0, 8.0)) - 0.5; float t = (at.x * 0.45 + at.y * 0.9 + 60.0 * w.x + 9.0 * noise(at / 21.0, 5.0)) / 25.0, k = fract(t);
+    return (k < 0.68 ? k / 0.68 : (1.0 - k) / 0.32) * 5.0 * (0.25 + 0.75 * noise(at / 60.0, 12.0));`,
+  surface: `float r = strip.len * 0.5, d = length(uv - vec2(r, 0.0)), e = wornEdge(d - r, at, 7.0, 22.0, strip.seed);
+    float left = noise(at / 34.0, 31.0) * 0.6 + noise(at / 9.0, 32.0) * 0.4 - p_gone * 1.15 - 0.25 * p_gone * d / r; if (p_gone > 0.0) e = max(e, -left * 40.0);
+    if (e > 1.5) discard;
+    vec3 n = surfaceNormal(at, uv, 1.5); float lit = dot(n, normalize(vec3(-0.5, 0.65, 0.6))) + 0.10 * (noise(at / 5.0, 9.0) - 0.5);
+    vec3 c = mix(cShade, cSand, smoothstep(0.40, 0.50, lit)); c = mix(c, cLit, smoothstep(0.66, 0.74, lit));
+    float g = hash(ivec2(floor(at / 2.6)), 4.0); c = mix(c, g > 0.5 ? cLit : cShade, step(0.93, abs(g * 2.0 - 1.0)) * 0.7);   // grains
+    c = mix(c, cRim, 0.55 * (1.0 - smoothstep(70.0, 112.0, d)) * (1.0 - p_gone));                                               // the shadow at the foot of the block
+    c = mix(c, cRim, 0.85 * crisp(e + 6.0) * (1.0 - p_gone));                                                                    // a clear line where the swing stops hitting
+    s.base = c; s.alpha = crisp(-e);` }) : null);
 /* the spikes of a red boulder: short thick ones of rock all round the ball, with a tip of steel. The longest reaches SPIKE */
 const DARK = ['#a87c52', '#946843', '#7d5638'], TIP = ['#f2f6fa', '#c3ced9', '#93a1b0'], SPIKE = 145;
 function spikes(seed) {
@@ -129,23 +181,21 @@ function spikes(seed) {
   }
   return [solid(...base, DARK, seed), solid(...tips, TIP, seed)];
 }
-const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i, false)), TEETH = [7, 8, 9].map(tooth), PLATE = plate(),
-  /* the wall's cracks: after a bounce, and when the next one breaks it (wide, with a glow inside) */
-  SCARS = [[7, 8, 9].map(s => scars(s, [[6, 21, '#24150c']])), [7, 8, 9].map(s => scars(s, [[7, 24, '#2a130a'], [7, 11, '#ffa53c']]))],
+const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i, false)), TEETH = [7, 8, 9].map(tooth), PLATFORM = block(), SAND = [lumpOf('#ecd2a2', '#c39d6c'), lumpOf('#dfc08c', '#b28a5a')],
   CORE = lump(2, true, DARK), SPIKES = spikes(4);
 const DUST = [lumpOf('#d3b693', '#a98a68'), lumpOf('#bf9a72', '#8f7152')];
-DUST[0].soft = DUST[1].soft = true; // no ink line around dust
+for (const m of [...DUST, ...SAND]) m.soft = true; // no ink line around dust
 
 /* ---------- what flies and what stays on the street ---------- */
-let chunks = [], dust = [], pulled = [], whirl = [], last = 0;
+let chunks = [], dust = [], blown = [], pulled = [], whirl = [], last = 0, warm = 3;
 const forming = new Map(), rides = new Map(), trails = new Map(), seenWalls = new Map();
-env.wipe.push(() => { chunks = []; dust = []; pulled = []; whirl = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
+env.wipe.push(() => { chunks = []; dust = []; blown = []; pulled = []; whirl = []; forming.clear(); rides.clear(); trails.clear(); seenWalls.clear(); });
 const any = list => list[Math.floor(Math.random() * list.length)];
 /* dust: n clouds from a spot. speed: how fast they spread, r: how far from the spot they start */
-function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, z = 14 } = {}) {
+function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, z = 14, kind = DUST } = {}) {
   for (let i = 0; i < n; i++) {
     const a = (i + Math.random()) / n * 6.2832, v = speed * (.5 + Math.random());
-    dust.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 20 + Math.random() * 50, t: 0, life: life * (.7 + Math.random() * .6), s: size * (.6 + Math.random() * .8), m: any(DUST), face: Math.random() * 6 });
+    dust.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 20 + Math.random() * 50, t: 0, life: life * (.7 + Math.random() * .6), s: size * (.6 + Math.random() * .8), m: any(kind), face: Math.random() * 6 });
   }
   if (dust.length > 180) dust.splice(0, dust.length - 180);
 }
@@ -212,30 +262,32 @@ function heave(u, d, inner) {
   puff(u.x, u.y, 12, { speed: 50, size: 2.4, r: 130, life: .5 });
   forming.set(u, { t0: env.NOW, d, size });
 }
-/* the piece of street under his dash falls apart */
+/* the block under his dash falls apart and the sand flies off and blows away */
 function crumble(u, r) {
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + between(-.2, .2), q = r * between(.35, .95); chips(u.x + Math.cos(a) * q, u.y + Math.sin(a) * q, 1, { speed: 130, up: 300, size: 24, z: 10, dx: Math.cos(a), dy: Math.sin(a) }); }
+  blown.push({ x: u.x, y: u.y, r, t0: env.NOW });
+  chips(u.x, u.y, 12, { speed: 260, up: 340, size: 22, z: 20, r: 40 });
+  for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832 + between(-.15, .15), q = r * between(.4, .95); puff(u.x + Math.cos(a) * q, u.y + Math.sin(a) * q, 1, { speed: 150, size: 2, r: 6, life: .45, kind: SAND }); }
 }
 /* every picture: moves and draws what flies, and the ground that carries him in his dash */
 function tick(items, units, pos) {
   const dt = clamp(env.NOW - last, 0, .05);
   last = env.NOW;
-  /* E: the round piece of street that carries him, as wide as the swing hits. It stays until the swing breaks it */
+  /* the first pictures with a Boulder in them draw his shaders once out of sight, so nothing waits for them in a fight */
+  if (warm && units.some(u => u.key === 'boulder')) { warm--; sand(); for (const m of skinsOf()) items.push({ model: m.models[0], x: 0, y: 0, z: -700, scale: .3 }); }
+  /* E: the block he stands on and the sand round it, as wide as the swing hits. It stays until the swing breaks it */
+  blown = blown.filter(q => env.NOW - q.t0 < .55 && env.NOW >= q.t0);
+  for (const q of blown) if (sand()) sand().strip({ x: q.x - q.r, y: q.y, dx: 1, dy: 0, len: q.r * 2, wide: q.r * 2, age: 1, seed: 1, gone: Math.max(.001, (env.NOW - q.t0) / .55) });
   for (const [u, ride] of rides) {
     const age = env.NOW - ride.t0;
     if (u.dead || age < 0 || (!u.dash && !u.cast && age > .15)) { rides.delete(u); if (age >= 0) crumble(u, ride.r); continue; }
-    const [x, y] = pos(u), wide = ride.r / 100 * (.3 + .7 * Math.min(1, age / .09)), tall = u.dash ? 1 : .8, dx = u.dash ? u.dash.dx : 0, dy = u.dash ? u.dash.dy : 0, back = Math.atan2(-dy, -dx);
-    const base = { model: PLATE[0], x, y, z: 0, size: [wide, wide, tall], ink: INK };
-    items.push(base, { ...base, model: PLATE[1], inkAs: base });
-    if (!u.dash) continue;
-    for (let i = 0; i < 14; i++) { // loose rock jumping all round its edge
-      const a = i / 14 * 6.2832, q = wide * (95 + 5 * rnd(i, 3)), hop = Math.abs(Math.sin(env.NOW * 22 + i * 1.7));
-      items.push({ model: SMALL[i % 3], x: x + Math.cos(a) * q, y: y + Math.sin(a) * q, z: 3 + 12 * hop, face: i * 2, roll: env.NOW * 9 + i, scale: (13 + 9 * rnd(i, 8)) / 100 });
-    }
-    if (!dt || env.NOW < ride.next) continue;
+    const [x, y] = pos(u), k = Math.min(1, age / .09), r = ride.r * (.3 + .7 * k), dx = u.dash ? u.dash.dx : 0, dy = u.dash ? u.dash.dy : 0, back = Math.atan2(-dy, -dx);
+    if (sand()) sand().strip({ x: x - r, y, dx: 1, dy: 0, len: r * 2, wide: r * 2, age, seed: 1 });
+    const it = { model: PLATFORM[0], x, y, z: -BLOCK * (1 - k), face: ride.t0 * 7 % 6.28, scale: 1, ink: INK };
+    items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
+    if (!dt || !u.dash || env.NOW < ride.next) continue;
     ride.next = env.NOW + 1 / 60;
-    for (let i = 0; i < 2; i++) { const a = back + between(-1.2, 1.2), q = wide * 100; puff(x + Math.cos(a) * q, y + Math.sin(a) * q, 1, { speed: 60, size: 2.4, r: 14, life: .4 }); }
-    { const a = back + between(-1.1, 1.1), q = wide * 95; chips(x + Math.cos(a) * q, y + Math.sin(a) * q, 1, { speed: 140, up: 240, size: 13, z: 8, dx: -dx, dy: -dy }); }
+    for (let i = 0; i < 3; i++) { const a = back + between(-1.4, 1.4), q = r * between(.8, 1); puff(x + Math.cos(a) * q, y + Math.sin(a) * q, 1, { speed: 60, size: 1.9, r: 8, life: .4, kind: SAND }); }
+    { const a = back + between(-.9, .9); chips(x + Math.cos(a) * 85, y + Math.sin(a) * 85, 1, { speed: 160, up: 200, size: 9, z: 8, dx: -dx, dy: -dy }); }
   }
   dust = fly(dust, dt, { drag: 3.5, lift: 2 });
   for (const q of dust) {
@@ -282,21 +334,23 @@ function wall(z, items) {
     if (z.t < .3) for (const p of q.spots) { puff(p.x, p.y, 3, { r: z.half * .8, speed: 90 }); chips(p.x, p.y, 2, { speed: 200, size: 12, r: z.half * .6 }); }
   }
   q.seen = env.NOW;
-  let first = null; // the whole wall has one ink line round its outside, none between its rocks
+  crackHot.value = .5 + .5 * Math.sin(env.NOW * 9);
+  let first = null, skinned = null; // the whole wall has one ink line round its outside, none between its rocks
   const stage = z.last ? 2 : z.worn > 0 ? 1 : 0, hot = stage > 1 ? .22 + .12 * Math.sin(env.NOW * 9) : 0, lean = [0, .16, .42][stage];
   if (stage > 1 && !(env.NOW < q.next)) {
     q.next = env.NOW + .09;
     const p = any(q.spots); puff(p.x, p.y, 1, { z: 70, r: z.half * .6, speed: 50, size: 1.6 }); chips(p.x, p.y, 1, { speed: 110, up: 160, size: 10, z: 80, r: z.half * .7 });
   }
+  if (stage) skinned = skinFor(q, z, stage);
   for (const p of q.spots) {
     const k = clamp((z.t - p.wait) * 9, 0, 1), out = k + Math.sin(k * Math.PI) * .25, sink = clamp((z.d - z.t) * 4, 0, 1);
     if (k <= 0) continue;
     const s = z.half / 100, high = (p.i % 2 ? .72 : 1) * (.86 + .3 * rnd(p.i, 5));
-    const shiver = stage > 1 ? 2.5 * Math.sin(env.NOW * 47 + p.i * 2.3) : 0;
-    const it = { model: TEETH[p.i % 3], x: p.x + shiver, y: p.y - shiver * .6, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2, flash: hot, flashColor: HOT, ink: INK, inkAs: first };
+    const shiver = stage > 1 ? .025 * Math.sin(env.NOW * 47 + p.i * 2.3) : 0; // it rattles at its foot, and its cracks with it
+    const it = { model: TEETH[p.i % 3], x: p.x, y: p.y, z: -90 * s * (1 - sink), size: [s, s, high * (.05 + .95 * out * sink)], face: rnd(p.i, 9) * 6.28, roll: lean * (rnd(p.i, 12) - .5) * 2 + shiver, flash: hot, flashColor: HOT, ink: INK, inkAs: first };
     first ||= it;
     items.push(it);
-    if (stage) items.push({ ...it, model: SCARS[stage - 1][p.i % 3], flash: 0, inkAs: first });
+    if (skinned) items.push({ ...it, model: skinned[p.i % 3], flash: 0, ink: null, inkAs: null });
   }
 }
 /* its outline on the street */

@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder's E: he stands on a stone platform pushed up out of the street, and the rest of the circle is flat rippled sand, exactly as wide as the swing hits, that blows away when he swings. The cracks in his W wall are drawn for each wall by itself, so no two are the same: a few dark ones after the first bounce, longer, many more and glowing before it breaks. `look.glide` also holds a champion up in the wind up after the dash. main is merged in
 - 2026-12-23: Boulder: the circles where R lands and the flash of the W explosion are back on. His dash rides a round piece of street exactly as wide as E's swing hits, and the swing breaks it. The wall shows what it took: whole, cracked, then glowing and trembling when the next bounce breaks it. When it blows up one crack runs all along where it stood. New for everyone in cracks.js: `lines` in crackle(), cracks along any line
 - 2026-12-23: Boulder's E swing is a leg sweep (his own move). All his circles on the street are off as a try, for him and for his enemies: ranges, rings under boulders, where R lands, the wall's line, hit flashes. Each has a switch in Effects, Boulder: circles. Boulders have a shadow now
 - 2026-12-23: Boulder's spiked boulder (E) is bigger: radius 100 (was 75, the same as Q, new slider E spiked boulder radius), drawn as wide as that with the spike tips a little past the ring. The giant rock of R grows to its full size over his head before he throws it

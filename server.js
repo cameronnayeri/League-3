@@ -14,6 +14,7 @@ const mm = require(here('mapgen.js'));
 globalThis.makeMap = mm;
 globalThis.editMap = mm.editMap;
 
+const Perf = (globalThis.Perf = require(here('perf.js'))); // how long every step takes, shown by /status and F8
 const Moba = require(here('engine.js'));
 const MAPS = require(here('maps.js'));
 const Net = require(here('net.js'));
@@ -33,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'metal.js', 'fro.js', 'dangle.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'ui.css', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -76,13 +77,32 @@ const VER = crypto.createHash('sha1');
 for (const k in files) VER.update(files[k]);
 const ver = VER.digest('hex').slice(0, 12);
 
-files['/'] = Buffer.from(String(files['/']).replace('window.ONLINE=1;', `window.ONLINE=1;window.VER='${ver}';`));
-
 const tags = {};
 const zipped = {};
-for (const k in files) {
-  tags[k] = '"' + crypto.createHash('sha1').update(files[k]).digest('hex').slice(0, 16) + '"';
+const seal = k => {
+  tags[k] = crypto.createHash('sha1').update(files[k]).digest('hex').slice(0, 12);
   if (!k.endsWith('woff2')) zipped[k] = zlib.gzipSync(files[k]);
+};
+for (const k in files) if (k !== '/') seal(k);
+
+/* a browser keeps every file for good, under an address with its version in it (?v=), and asks for nothing twice. Before this, every visit asked the
+   server about 140 files one after the other whether they had changed. The page itself is always asked for, and it knows all the versions:
+   scripts and styles get theirs here, everything the scripts load goes through at('assets/...') */
+const stamped = k => k + '?v=' + tags[k];
+const MODULES = Object.keys(files).filter(k => /^\/three\//.test(k) || (/^\/[\w-]+\.js$/.test(k) && /^(import|export) /m.test(String(files[k]))));
+{
+  const imports = { three: stamped('/three/three.module.js') };
+  for (const k of MODULES) {
+    imports[k] = stamped(k);
+    if (k.startsWith('/three/addons/')) imports[k.slice(1)] = stamped(k);
+  }
+  const seen = Object.fromEntries(Object.keys(files).filter(k => /^\/(assets|moves|vfx)\//.test(k)).map(k => [k.slice(1), tags[k]]));
+  const page = String(files['/'])
+    .replace('window.ONLINE=1;', () => `window.ONLINE=1;window.VER='${ver}';window.TAGS=${JSON.stringify(seen)};window.at=p=>TAGS[p]?p+'?v='+TAGS[p]:p;`)
+    .replace(/<script type="importmap">.*?<\/script>/, () => `<script type="importmap">${JSON.stringify({ imports })}</script>` + MODULES.filter(k => !/grounddemo/.test(k)).map(k => `<link rel="modulepreload" href="${stamped(k)}">`).join(''))
+    .replace(/(<script[^>]* src=|<link rel="stylesheet" href=)"([\w/.-]+)"/g, (all, tag, f) => (tags['/' + f] ? `${tag}"${stamped('/' + f)}"` : all));
+  files['/'] = Buffer.from(page);
+  seal('/');
 }
 // the old model lab: the Workshop does its job now
 const web = http.createServer((q, s) => {
@@ -101,7 +121,9 @@ const web = http.createServer((q, s) => {
     s.end(
       JSON.stringify({
         playing: [...rooms.values()].filter(q => q.w && [...q.all.values()].some(v => v.ws)).length,
-        people: wss.clients.size
+        people: wss.clients.size,
+        /* the last 600 steps of the rules, 10 seconds of one match: ms for a step, and for each part of it */
+        steps: Perf.sum()
       })
     );
     return;
@@ -132,13 +154,14 @@ const web = http.createServer((q, s) => {
     return;
   }
 
+  const etag = `"${tags[p]}"`;
   const h = {
     'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' ? 'html' : p.split('.').pop()],
-    etag: tags[p],
-    'cache-control': 'no-cache',
+    etag,
+    'cache-control': q.url.endsWith('?v=' + tags[p]) ? 'public, max-age=31536000, immutable' : 'no-cache',
     'x-content-type-options': 'nosniff'
   };
-  if (q.headers['if-none-match'] === tags[p]) {
+  if (q.headers['if-none-match'] === etag) {
     s.writeHead(304, h);
     s.end();
     return;
@@ -617,7 +640,9 @@ function step(r, times = 1) {
 
 function show(r, evs) {
   r.feeds++;
+  Perf.in('Telling the players');
   for (const p of r.all.values()) if (p.u) feed(r, p, evs);
+  Perf.out();
 }
 
 /* a look at the game while it stands still */
@@ -676,7 +701,9 @@ function loop() {
       let n = 0;
       while (r.w && !r.paused && performance.now() >= r.next && n++ < 8) {
         try {
+          Perf.frame(performance.now());
           step(r, r.rate > 1 ? r.rate : 1);
+          Perf.done();
         } catch (e) {
           log('room', r.code, 'stopped:', e.stack);
           for (const p of r.all.values()) say(p, { k: 'bad', s: 'The match hit an error and had to stop' });

@@ -286,7 +286,7 @@ put('boulder', {
   dmg, quiet: inRows(dmg), make: rules,
   snd: {}, plan: ['blade', 'boots', 'stone', 'heart', 'vest', 'blade'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
-  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 15 } },
+  tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4, lift: 42 } },
   kit: {
     ...hurts('q', 'Q', 70, 40, 60),
     ...hurts('w', 'W explosion', 80, 40, 50),
