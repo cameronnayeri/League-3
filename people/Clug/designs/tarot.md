@@ -1,6 +1,6 @@
 # The tarot champion
 
-An idea for a new champion, not built yet. The name, the look and all numbers are open. "Tarot" is only a working name.
+An idea for a new champion, not built yet. The kit and the look are picked, the name and all numbers are open. "Tarot" is only a working name.
 
 Somewhere between a support and a mage. Tarot cards do good things for allies, and the reverse of the card happens to enemies. Works in a 1v1, is at its best in bigger fights.
 
@@ -52,6 +52,16 @@ Three cards in a line going away from the champion. They flip one after another,
 - Lined up with Q, it pushes them through all three cards.
 - It leaves a wake on the street. Allies and the champion move and attack faster on it.
 
+## The look
+
+Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/art/tarot/` (kept off GitHub).
+
+- A grown woman, human, a fortune teller. She floats a little above the street, and is no taller than the others with that counted in.
+- Big dark curls with one silver streak, a thin gold headband.
+- Gold face paint: a sun on the forehead, a star under one eye, a moon under the other, a line down the lower lip.
+- White off the shoulder blouse with puffed sleeves, short dark vest with gold trim, purple sash with gold coins, long white skirt with a gold hem, purple lining and a slit, gold anklets, bare feet.
+- Tarot cards float around her. They are not part of the model.
+
 ## Suggested, not decided
 
 - Passive: the burn from Sun does not make an enemy Foretold again.
@@ -61,5 +71,5 @@ Three cards in a line going away from the champion. They flip one after another,
 
 ## Still open
 
-- Name, who they are, how they look and sound.
+- Name, personality and sounds.
 - All numbers.

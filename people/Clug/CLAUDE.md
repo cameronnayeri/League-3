@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
-Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit is decided, next is the name, who they are and how they look.
+Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, next is her 3D model from Rodin, and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion has a look: a floating fortune teller in white, gold and purple, described in people/Clug/designs/tarot.md. Nothing in the game changed
 - 2026-12-23: New idea for a champion with tarot cards, between a support and a mage: the kit is in people/Clug/designs/tarot.md. Nothing in the game changed
 - 2026-12-23: Claude can merge Clug into main through a pull request when Clug asks, like Cameron's and Omie's do. Pull request 12 is closed and a new one takes its place
 - 2026-12-23: The shared CLAUDE.md is up to date about Boulder, ready for a pull request into main
