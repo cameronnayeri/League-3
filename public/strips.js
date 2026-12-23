@@ -84,19 +84,24 @@ float drawnEdge(vec3 e) { float px = max(1e-4, fwidth(e.x)); return clamp(min(e.
    The front of the emitter (uFace: its plane, seen from the camera) hides nothing either as long as it is turned to the camera: light that sits on the lenses lies on them, whatever way its flat picture leans.
    solid(): x how much is hidden, y how much soft light still falls there: most beside the emitter, less the further back along the metal, never a spot where the hidden mouth is.
    uOwn: his number / 255, how wide the ink is in pixels, how far the front is turned to the camera (0 or 1, soft between). uBox: the pixels he can be in, nothing is looked up outside. uVeil: how much soft light, over what distance it fades, and how far behind the front a piece may be and still count as sitting on it. uEye: near, far, half the width and height of what the camera sees at distance 1 */
-const SOLID = `uniform sampler2D uIds; uniform highp sampler2D uDeep; uniform highp vec4 uEye, uFace, uBox; uniform highp vec2 uIdsPx, uIdsAll; uniform vec3 uOwn; uniform vec3 uVeil;
+const SOLID = `uniform float uOne; uniform sampler2D uIds; uniform highp sampler2D uDeep; uniform highp vec4 uEye, uFace, uBox; uniform highp vec2 uIdsPx, uIdsAll; uniform vec3 uOwn; uniform vec3 uVeil;
 highp vec3 solidAt(highp vec2 p, highp float z) { return vec3((p / uIdsAll * 2.0 - 1.0) * uEye.zw * z, -z); }
 /* his metal at this pixel: how much it hides (-1: not his), and how far in front of the emitter's plane it is */
 vec2 solidHit(highp vec2 p, highp float z, float on) { ivec2 q = ivec2(floor(p)); if (abs(texelFetch(uIds, q, 0).b - uOwn.x) > 0.002) return vec2(-1.0, 0.0);
   highp float m = uEye.x * uEye.y / (uEye.y - texelFetch(uDeep, q, 0).r * (uEye.y - uEye.x)), s = dot(uFace.xyz, solidAt(p, m)) + uFace.w; return vec2(smoothstep(0.0, 3.0, z - m) * (1.0 - on * smoothstep(-9.0, -6.5, s)), s); }
 vec2 solid() { highp vec2 p = gl_FragCoord.xy * uIdsPx; if (p.x < uBox.x || p.y < uBox.y || p.x >= uBox.z || p.y >= uBox.w) return vec2(0.0, 1.0);
-  highp float z = 1.0 / gl_FragCoord.w; float on = uOwn.z * step(-uVeil.z, dot(uFace.xyz, solidAt(p, z)) + uFace.w); vec2 c = solidHit(p, z, on), h = c;
-  if (c.x >= 0.0) { h.x *= 0.5; for (int i = 0; i < 4; i++) { vec2 q = solidHit(p + vec2(i < 2 ? 1.0 : -1.0, i % 2 == 0 ? 1.0 : -1.0), z, on); h.x += 0.125 * (q.x < 0.0 ? c.x : q.x); } } // on him: only the steps between two of his own edges are worn off
-  else { h = vec2(0.0); for (int i = 0; i < 24; i++) { float a = float(i) * 0.7854 + float(i / 8) * 0.3927, w = i < 8 ? 0.5 : i < 16 ? 1.0 : 1.0 + 0.75 / uOwn.y; vec2 q = solidHit(p + vec2(cos(a), sin(a)) * uOwn.y * w, z, on); q.x *= i < 16 ? 1.0 : 0.5; if (q.x > h.x) h = q; } } // beside him: his ink line, its last bit worn soft like the line itself
+  highp float z = 1.0 / gl_FragCoord.w; float on = uOwn.z * step(-uVeil.z, dot(uFace.xyz, solidAt(p, z)) + uFace.w); vec2 c = vec2(0.0), h = c, off = c; float many = 25.0 * uOne; bool his = false;
+  /* one loop and one solidHit() for all of it, the pixel itself first: written out three times it was a third of the loading of every drawing */
+  for (int n = 0; float(n) < many; n++) { int i = n - 1; vec2 q = solidHit(p + off, z, on);
+    if (n == 0) { c = q; his = c.x >= 0.0; if (his) { h = vec2(c.x * 0.5, c.y); many = 5.0; } }
+    else if (his) h.x += 0.125 * (q.x < 0.0 ? c.x : q.x); // on him: only the steps between two of his own edges are worn off
+    else { q.x *= i < 16 ? 1.0 : 0.5; if (q.x > h.x) h = q; } // beside him: his ink line, its last bit worn soft like the line itself
+    float a = float(n) * 0.7854 + float(n / 8) * 0.3927, w = n < 8 ? 0.5 : n < 16 ? 1.0 : 1.0 + 0.75 / uOwn.y; off = his ? vec2(n < 2 ? 1.0 : -1.0, n % 2 == 0 ? 1.0 : -1.0) : vec2(cos(a), sin(a)) * uOwn.y * w; } // where to look next
   return vec2(h.x, uVeil.x * exp(min(0.0, h.y) / uVeil.y)); }
 `;
-/* the same for every effect, filled in by vfx.js once a picture */
+/* the same for every effect, filled in by vfx.js once a picture. uOne is always 1: a loop to 6.0 * uOne is not written out six times while the shader is built, so it loads much faster */
 const EYE = {
+  uOne: { value: 1 },
   uIds: { value: null },
   uDeep: { value: null },
   uEye: { value: new THREE.Vector4(1, 2, 1, 1) },
