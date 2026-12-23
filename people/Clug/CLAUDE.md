@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Boulder's model came from Rodin (1,986 triangles). people/Clug/boulder/fix.py fills his see through ears and saves the file for Mixamo, in people/Clug/art/boulder/ (kept off GitHub). Not in the game yet
 - 2026-12-22: Rebased onto main (afe108f) as one commit, ready to go into main. Both sides of every clash are kept, and the orange circle of Boulder's E still shows. The Beebo test counts eight champions now, and the online test of Boulder picks the City map
 - 2026-12-22: Boulder 2 is the final character and is now just Boulder (key boulder). The old Boulder and Boulder 1 are gone, with what only they used (marks, rolling, the released boulder). His numbers and cards are unchanged, except that the passive text now says what really builds it. Tests are test/boulder.js and test/boulder-online.js
 - 2026-12-22: Boulder 2: Q bounces every boulder in the circle at once, and he can have three out at most (qMost). Bounce circle 150 (was 70), R wind up 0.3 s and 0.9 s in the air again
