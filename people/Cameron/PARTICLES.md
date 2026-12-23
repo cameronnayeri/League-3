@@ -20,7 +20,7 @@ That is the most important rule here. The slash was good because its shape belon
 1. **Say what it is in one noun, then draw that noun.** A burst cigarette, a jaw, a net, a torn ticket, a nail driven into the street. If your noun is "energy", "impact" or "swoosh", think again: who does it, with what?
 2. **Draw its leading shape yourself, point by point**, with `shape()`, in `public/fx/paints.js` under "free drawing". Two or three poses of it (pulled back, full, dying) and `morph()` between them.
 3. **The shared pieces are never the leading shape.** `flat`, `shard`, `kite`, `arc`, `slivers`, `domes`, `dart`, `shards`, `hot`, `cuffs`, a plain `flame.put()` and everything in `like` may only help: small pieces, trails, dust, marks on the street.
-4. **A crescent is only for a real blade that swings.** Not for wind, dust, shields, water, punches or rings.
+4. **A crescent is only for a blade or claws that really slash**, and then it is the sweeping slash of the style test. Not for wind, dust, shields, water, punches or rings.
 5. **The same in style 5.** The pointed diamond with a white middle is a splinter. It may fly off something, it is not the something.
 6. **Not a rim round everything.** One color all along the edge of every piece reads as an outline, also when it is not black. Let the deep color show on one side only, put the light where the light comes from, leave some pieces in a single color.
 
@@ -50,9 +50,31 @@ That is the most important rule here. The slash was good because its shape belon
 - It takes 1 to 5 minutes for a champion, so run it in the background.
 - Two that look alike: redraw one. You can't say what it is: redraw it. A round star of spikes, a crescent or a ring as the whole answer: redraw it.
 
+## What Cameron said about the first champions (December 23)
+
+Cameron prefers **style 2**, so it comes first and gets the most care. For every effect:
+
+- **Never uniform. Always clearly big, medium and small.** Cameron says this more often than anything else. It goes for holes, bolts, shards, claw marks, rings, sparks and gaps: one big one that leads, one or two medium ones, a few small ones, at uneven distances. If you can swap two pieces and nobody notices, change one of them. A loop that draws the same piece six times with a little chance in it is still uniform: write the sizes down by hand.
+- **Every violent slash is the sweeping slash of the style test**, in different flavors: claws, blades, bloody cuts. This is the one exception to a shape of its own for each ability. Use it as it is, `like.cel.sweep.cut(q, t)` with your own colors and `q.slash` as its reach, and make the flavor with the colors, the size, how many there are and what flies off it.
+- **It looks like the champion causes it.** Trace it back to the feet, the claws, the muzzle or the fist: a trail starts there with thin traces and then swells, dust comes from the foot that pushed off, a hit starts at the hand. Nothing just appears near somebody.
+- **Lightning is not a fan of even zigzag lines.** One fat bolt that changes its mind, a medium one that splits off it, a few short thin ones. A ring of it is thin and crackly, with a few thick spots and gaps.
+- **Dust is not a flat sticker.** Uneven lumps of a few sizes with a light and a dark side, that roll away from what kicked them up.
+- **Round is fine, dull is not.** A round shape has to be dynamic, sharp and interesting: a lean, a crisp edge, a bite, one thick side and one thin side, an outline that changes as it moves. Snorkel's old bubble was a plain, even circle that did nothing, and that is what to avoid.
+- **No cartoon bubbles, no drips, no droopy goo.** Water, oil and blood are torn flat shapes with a direction.
+- **No hole at the head of something that flies.** The front is whole and solid. Holes belong in its tail, or everywhere once it falls apart.
+- **Water is round at the front and spiky at the back.** A full, heavy head, and behind it the torn points. Never thin and jagged all over: that is ice or glass.
+- **Holes that eat a shape come in big, medium and small**, never all about the same size. The ones `flame.fill()` makes by itself are quite even, so draw one or two big ones yourself, as holes in `shape()`, and let the small ones come by themselves.
+- **The parts of one ability are one family.** The first, second and third use of the same key share their shape, colors and way of moving, and only grow.
+- **No flat bottom on a flame.** Its foot is round and fades out a little, also on a hand and on the street.
+- **One ability reads as one thing.** If it looks like three separate pieces, join them into one shape.
+- **A hit is not bigger or longer than the blow deserves.** A basic attack or a small Q is small. When in doubt, smaller.
+- **The point of a hit follows the line of what hit them**: along the shot or the punch, never just up or sideways.
+- **Layers.** A mark on the ground in one or two tones looks empty next to the current look. Give it at least as many layers as that has.
+- No frames, boxes or marks around somebody that do not tell the player anything.
+
 ## The sweeping slash, and what made it work
 
-Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, not to take its shape.
+Read its code (`sweep` in `public/fx/styles.js`) for its layers and its pace, not to take its shape, unless your effect is a violent slash too.
 
 1. **One big shape says it all**, fat near its head, thin at its tail. In black on white you still know what it is and which way it goes.
 2. **It covers what it hits.** The outer edge is the reach of the hit.
@@ -123,7 +145,7 @@ What a file does not draw yet is drawn the current way. All the hooks are explai
 ```
 
 - Free drawing, for the leading shape: `const jaw = D.shape([[0, 0], [40, 30, 1], [90, 10]])`, then `D.K.flame.fill(C, b, jaw, q.seed, age)` in style 2 or `D.glowing(C, b, jaw, [[teeth, 'CORE']])` in style 5. A 1 behind a point makes the line run softly through it.
-- `like` holds the effects of the style test. Helpers at most, never the leading shape.
+- `like` holds the effects of the style test. Helpers at most, never the leading shape, except the sweep for violent slashes.
 - `play(cast, seconds, draw, { color, under, wait, follow })` for things with an end. In `body`, `on`, `shot` and `zone` you draw right away, once a picture: call `use('your color')` first.
 - `D.K` is what you draw on: `flame.put(form, ...)` for flames with holes (0 burst, 1 out of the ground, 2 tail, 3 slash, 4 ring, 5 pool), `flame.bend()` for a slash along a path, `top`, `air` and `low` for flat shapes (`strip`, `round`, `beam`), `hot` for style 5. Easier: `flat()`, `shard()`, `strand()`, `slivers()`, `domes()` in style 2, `hot()`, `dart()`, `shards()`, `broken()`, `pierced()` in style 5.
 - Random numbers come from `dice(q.seed)`, so a drawing does not flicker. Time comes from `t` or `D.env.NOW`, never from the computer's clock.
