@@ -1,7 +1,7 @@
 'use strict';
 /* Roamer's abilities: which effect plays when. The effects themselves are in cats.js (Q), quake.js (W), ticket.js (E) and chains.js (R), and can be changed there without touching this file.
      roam(e)          takes his show events, true when it drew them
-     roamTicket(z)    every picture, for a ticket that lies on the street (the zone `ticket`)
+     roamTicket(z)    every picture, for a ticket on the street, in the mouth of its cat (the zone `ticket`)
      roaming()        every picture: lets go of chains when somebody gets free early
      openCase(u, o)   opens the suitcase in his hand, for any ability. o: { wait: seconds until it bursts open, hold: seconds it stays open }
      burstCase(u, hold)  what it was opened for happens now, so it is wide open from here
@@ -31,7 +31,7 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roamcall': calling = calling.filter(q => q.u !== u); calling.push({ u, at: env.NOW, d: e.d }); if (e.key === 'q') openCase(u, { wait: e.d }); return true;
     case 'roamcats': { const [x, y, z] = spot(u, 'case'), [ux, uy] = place(u), dx = ux + e.dx * e.r - x, dy = uy + e.dy * e.r - y; /* from the suitcase, to where the cone of the rules ends */ env.catSwarm({ x, y, z, dx, dy, reach: Math.hypot(dx, dy), deg: e.deg, time: e.d }); burstCase(u, Math.min(.5, e.d * .7)); return true; }
     case 'roamquake': env.quake({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, reach: e.r }); return true;
-    case 'roamticket': end(u); thrown.add(idOf(u)); env.ticketThrow({ id: idOf(u), from: spot(u, 'hand'), x: e.x, y: e.y, time: e.d, life: e.n, foe: u.team !== 0 }); return true;
+    case 'roamticket': end(u); thrown.add(idOf(u)); env.ticketThrow({ id: idOf(u), from: spot(u, 'case') /* the cat leaps out of his suitcase */, x: e.x, y: e.y, time: e.d, life: e.n, foe: u.team !== 0 }); burstCase(u, .22); return true;
     case 'roamgo': { const [x, y] = place(u); env.ticketGo({ x, y, to: [e.x2, e.y2] }); return true; }
     case 'roamcome': end(u); env.ticketCome({ x: e.x, y: e.y }); return true;
     case 'roamlost': end(u); env.ticketGone({ x: e.x, y: e.y }); return true;
