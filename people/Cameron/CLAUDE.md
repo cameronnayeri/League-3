@@ -216,6 +216,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Clobber's Q3 in style 2 punched straight down the screen has its own flame, that opens round whoever it hits, so they no longer hide it
 - 2026-12-23: Goro after Cameron's review, style 2 only: longer red trail from his paws, new dust, no drawn jaw, W basic attacks are the sweeping slash, thin electric circle for Frenzy, uneven W waves, new E above the ground, new lightning for R. Shapes keep their size and are swallowed by holes
 - 2026-12-23: Ike in style 2: a sharp red outline instead of the shadow, growing holes that swallow every shape, a new cut for the E dash and draw, and a more real heart
 - 2026-12-23: Clobber in style 2 after Cameron's review: Q1 is shorter and Q2 much smaller, Q3 is one flame that creeps along the street and stands up, the fire on the fists is white and round below, no square marks when pressing Q, a bigger W trail, a new E charge and more layers in the E ground mark. The R is all new: a jagged streak, brush strokes in big, middle and small, one blue punch from above and a yellow burst. Shapes go by being swallowed by growing holes. Style 5 is unchanged
