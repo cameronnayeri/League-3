@@ -140,7 +140,7 @@ const Snd = (() => {
   Object.assign(REC, {
     sa: [['snorkel/sa1', 'snorkel/sa2', 'snorkel/sa3'], .18, .04, 1], // basic attack
     sh: [['snorkel/sh1', 'snorkel/sh2', 'snorkel/sh3'], .44, .06, 1], // and it lands
-    sbig: [['snorkel/sbig'], .89, .08, 1], // the big attack on a netted champion
+    sbig: [['snorkel/sbig'], .88, .08, 1], // the big attack on a netted champion
     sbighit: [['snorkel/sbighit'], .55, .08, 1],
     spump: [['snorkel/spump1', 'snorkel/spump2'], .62, .04, 1], // Q and R pressed
     sq: [['snorkel/sq'], .7, .06, 1],

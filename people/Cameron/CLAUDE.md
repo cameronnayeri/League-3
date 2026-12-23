@@ -146,6 +146,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Snorkel's big netted shot sounds like her Q shot now, lower and thicker, with a short water blast and a small deep drop
 - 2026-12-23: The water of Snorkel's Q mark races slower (3, was 6.5) and goes up and down a third as much, with its own slider
 - 2026-12-23: Only a test: the online check of Snorkel's big attack no longer fails now and then. It pressed stop in the very step the attack fired. Known and not fixed: online, a stop or move that quick (within about one step, 1/60 s) can call off an attack your page already showed, for any champion
 - 2026-12-23: Snorkel's big netted shot has Cameron's own mix: water cannon, steel drum, air pop and a deep drop
