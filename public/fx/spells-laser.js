@@ -1,8 +1,10 @@
 'use strict';
 /* Summoner spells in style 5: hard light. The same ideas and colors as in style 2 (spells-cel.js), out of straight pieces with a white hot middle. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
-   The glowing layer lies over everybody. So what stands behind somebody is drawn with solid(), which goes under them, and only what is in front of them or far enough out glows */
+   The glowing layer lies over everybody. So what stands behind somebody is drawn with solid(), which goes under them, and only what is in front of them or far enough out glows.
+   The leading shapes: Blink a zigzag split, Rush wings of three straight feathers, Ignite an arrow head and then towers with a window burnt through them, Exhaust a yoke on the shoulders with hanging weights,
+   Heal two leaves, Barrier plates, Cleanse a fountain that bends over with the chain flying off, Teleport a stack of open frames */
 (window.Restyle ||= {})['spells-laser'] = D => {
-  const { play, use, out, mix, clamp, dice, pop, leave, TAU, CARD, STAND, GROUND, spot, hot, dart, shards, kite, arc, line, leaf, inside, shell, hexed, link, GLOW, DISC } = D;
+  const { play, use, out, mix, clamp, dice, pop, leave, TAU, CARD, STAND, GROUND, spot, hot, dart, shards, kite, arc, line, leaf, inside, shell, hexed, link, shape, glowing, held, GLOW } = D;
   D.palette('blink', { DEEP: '#c98534', LIT: '#ffd989', CORE: '#fffdf0' });
   D.palette('rush', { DEEP: '#3f86b5', LIT: '#a4dcf2', CORE: '#f6feff' });
   D.palette('ignite', { DEEP: '#dc2a14', LIT: '#ff8426', CORE: '#ffedb0' });
@@ -20,41 +22,55 @@
   const ring = (x, y, r, k, w, a = 1) => { const B = D.K.low, C = [x, y, 5], go = (n, W, c, al, L) => { const m = Math.max(3, Math.ceil(64 * n)); B.strip(L, C, GROUND, Array.from({ length: m + 1 }, (_, i) => { const t = Math.PI / 2 - TAU * n * i / m; return [Math.cos(t) * r, Math.sin(t) * r, W, W]; }), c, al); }; go(1, w * .8, D.C.DEEP, .55 * a, 1); if (k > .01) { go(k, w, D.C.LIT, a, 2); go(k, w * .45, D.C.CORE, a, 3); } };
   /* a level ring round somebody in n separate pieces of uneven length */
   const cuffs = (C, r, w, n, open, seed, turn = 0) => { if (w < .4) return; const g = dice(seed); for (let i = 0; i < n; i++) { const a = i / n * TAU + turn, l = TAU / n * open * g(.55, 1), m = Math.sin(a + l / 2); piece(m > .1, C, GROUND, arc(0, 0, r, a, a + l, w * g(.7, 1.15), .7, 10), { white: .5, lead: .8 }); } };
-  /* a clamp: two long halves that nearly meet, one behind and one in front */
-  const clampOn = (C, r, w, gap = .2, slip = 0) => { if (w > .4) for (const a of [0, Math.PI]) piece(!a, C, GROUND, arc(0, 0, r, a + gap + slip, a + Math.PI - gap + slip, w * (a ? 1 : .8), a ? .62 : .4, 20), { white: .4, lead: .5 }); };
+  /* ---------- the leading shapes. x to the right, y up from the street, about as big as a champion (150 high) ---------- */
+  const ZIG = [[8, 276, 0], [-16, 204, 15], [30, 176, 21], [-20, 112, 25], [28, 88, 20], [-10, 34, 13], [8, -14, 0]];
+  const FEATHER = shape([[6, 4], [-34, 30], [-196, 42], [-150, 20], [-164, 12], [-40, 4]]), QUILL = shape([[-10, 10], [-38, 24], [-140, 33], [-52, 14]]);
+  const ARROW = shape([[78, 0], [-6, 26], [-104, 62], [-58, 18], [-28, 0], [-58, -18], [-104, -62], [-6, -26]]), TIP = shape([[62, 0], [0, 15], [-52, 32], [-6, 0], [-52, -32], [0, -15]]);
+  const TOWER = shape([[-36, 0], [-46, 78], [-20, 112], [-30, 178], [10, 262], [16, 184], [44, 132], [32, 74], [40, 0]], [[[-12, 52], [-4, 118], [18, 74]]]), HEAT = shape([[-24, 6], [-34, 72], [-20, 92], [-18, 44]]), PEAK = shape([[-20, 176], [6, 236], [8, 180], [30, 132], [4, 140]]);
+  const YOKE = shape([[-104, -14], [-92, 22], [-34, 18], [-20, 34], [20, 34], [34, 18], [92, 22], [104, -14], [72, -4], [30, -8], [0, 6], [-30, -8], [-72, -4]]), GRAIN = shape([[-84, 6], [-80, 14], [-30, 10], [-14, 25], [14, 25], [30, 10], [80, 14], [84, 6], [28, 1], [0, 14], [-28, 1]]), PLUMB = shape([[0, 0], [-15, -20], [0, -66], [15, -20]]), GLINT = shape([[0, -9], [-8, -21], [0, -50], [4, -21]]);
+  const ARM = [[-4, 92], [28, 198], [64, 236], [114, 198], [138, 60], [96, 160], [64, 186], [42, 158], [16, 92]], VEIN = [[10, 120], [36, 190], [64, 220], [104, 188], [122, 124], [92, 172], [63, 200], [44, 172]], JET = shape([[-16, 0], [-23, 128], [-9, 140], [1, 304], [10, 196], [22, 182], [17, 0]]);
+  const thin = (P, w) => shape(P.map((p, i) => { const q = P[P.length - 1 - i]; return [mix((p[0] + q[0]) / 2, p[0], w), mix((p[1] + q[1]) / 2, p[1], w)]; })); // the same bent piece, thinner
+  const FRAMES = [[[[-60, 0], [-70, 38], [66, 42], [58, 4]], [[-47, 9], [-54, 29], [51, 32], [45, 12]]], [[[-54, 4], [-60, 40], [60, 36], [66, 0]], [[-42, 12], [-46, 30], [46, 28], [51, 9]]], [[[-64, 2], [-56, 40], [52, 42], [64, 2]], [[-49, 10], [-44, 31], [41, 32], [49, 10]]]].map(([a, b]) => [shape(a, [b]), shape([[b[0][0], b[0][1] + 4], [b[1][0] + 3, b[1][1] - 4], [b[1][0] + 40, b[1][1] - 4], [b[0][0] + 30, b[0][1] + 4]])]);
+  const put = (C, b, S, color, where, L = 3) => D.K.top.fill(L, C, b, S, color, 1, where);
+  /* the split, open from 0 to 1 */
+  const split = (C, open, s, flip) => { if (open > .03) solid(C, STAND, ZIG.map(([x, y, w]) => [x * s * flip * Math.min(1, .3 + open), y * s, w * s * open, w * s * open]), { white: .55, lead: 0 }); };
+  /* a wing of three feathers. m: which side, open: how far they are spread, gone: 0 to 1, they slide off one after the other */
+  const wing = (C, b, s, m, open, gone, lit) => { for (let i = 0; i < 3; i++) { const z = clamp(gone * 1.7 - (2 - i) * .3, 0, 1); if (z >= 1) continue; const o = { x: -150 * z * s, y: m * (6 + 5 * i) * s, a: m * (.02 - open * (.5 - i * .27)), s: s * (1 - i * .2), sx: 1 + .25 * z, sy: m * (1 - z) }; if (lit) glowing(C, b, FEATHER, [[QUILL, 'CORE']], o); else D.under(() => { put(C, b, FEATHER, D.C.LIT, o); put(C, b, QUILL, D.C.CORE, o, 4); }); } };
+  /* a tower of fire: its window opens as it burns */
+  const tower = (x, y, w, h, m, a = 0) => { if (h < .03 || w < .03) return; const o = { sx: w * m, sy: h, a }, C = [x, y, 4]; D.under(() => { put(C, STAND, TOWER, D.C.LIT, o, 2); put(C, STAND, HEAT, D.C.DEEP, o, 3); put(C, STAND, PEAK, D.C.CORE, o, 3); }); };
+  /* the yoke lies on their shoulders, h above the street. The weights hang off it and swing: sw is how far */
+  const yoke = (x, y, h, s, sw, al = 1) => { const n = D.env.NOW, C = [x, y + 10, 4], o = { y: h, s, a: .05 * Math.sin(n * 2.3) * (1 + sw) }; D.under(() => { put(C, STAND, YOKE, D.C.DEEP, { ...o, sx: 1.06, sy: 1.25, y: h - 3 * s }, 1); put(C, STAND, YOKE, D.C.LIT, o, 2); put(C, STAND, GRAIN, D.C.CORE, o, 3);
+    for (const [i, X, l] of [[0, -92, 26], [1, -58, 44], [2, 60, 36], [3, 93, 18]]) { const a = (.1 + .5 * sw) * Math.sin(n * (3.1 + i * .4) + i * 2), t = { x: X * s + Math.sin(a) * l * s, y: h - 6 * s - Math.cos(a) * l * s, a, s: s * al }; D.K.top.strip(2, C, STAND, [[X * s, h, 2.2 * al, 2.2 * al], [t.x, t.y, 2.2 * al, 2.2 * al]], D.C.LIT); put(C, STAND, PLUMB, D.C.DEEP, { ...t, sx: 1.15, sy: 1.08 }, 3); put(C, STAND, PLUMB, D.C.LIT, { ...t, s: t.s * .86, y: t.y - 4 * s }, 4); put(C, STAND, GLINT, D.C.CORE, t, 5); } }); };
+  /* one frame of the stack, with a bright bar in its corner */
+  const frame = (x, y, i, h, a = 0, s = 1, X = 0) => { const o = { x: X, y: h, a, s: s * (1.42 - .13 * i), sx: i % 2 ? -1 : 1 }, C = [x, y + 12, 4], [F, bar] = FRAMES[i % 3]; if (s > .03) D.under(() => { put(C, STAND, F, D.C.DEEP, { ...o, y: h - 5 }, 2); put(C, STAND, F, D.C.LIT, o, 3); put(C, STAND, bar, D.C.CORE, o, 4); }); }, STEP = 56;
   /* a straight blade standing on the street at x, y, its foot at h */
   const blade = (back, x, y, h, len, w, a = Math.PI / 2, p = .25) => len > 2 && w > .3 && piece(back, [x, y, 4], STAND, kite(0, h, a, len, w, p), { lead: .1 });
 
   return {
     show: {
       blink(e, u) {
-        const F = e.from, d = Math.hypot(u.x - F.x, u.y - F.y);
-        if (d > 5 && d < 900) play({ x: F.x, y: F.y, dx: u.x - F.x, dy: u.y - F.y, far: d, z: 62 }, .4, (q, t) => { const z = leave(t, .07, .36), x0 = mix(-20, d, z), g = dice(q.seed); const end = Math.max(x0 + 8, d - 34); D.K.hot.beam(0, q.C, q.b, x0, end, 60 * (1 - z), D.C.H3, .5); /* it stops at his back, so he is never washed out */
-          hot(q.C, q.b, kite(end, 0, Math.PI, end - x0, 21 * (1 - z) ** .6, .16), { white: .6, lead: 0 });
-          for (let i = 0; i < 8; i++) { const f = i / 8, k = t / g(.18, .36), y = g(20, 44) * (i % 2 ? 1 : -1); if (k < 1) hot(q.C, q.b, kite(d * f + 90 * out(k), y, 0, g(50, 120) * (1 - k * .6), g(4, 7) * (1 - k * k), .7), { white: .4 }); }
-          for (const a of [1.57, -1.57]) dart(q.C, q.b, a, 74, 10, t, .22); }, { color: 'blink' });
-        play({ x: u.x, y: u.y, dx: u.x - F.x, dy: u.y - F.y }, .5, (q, t) => { const C = [q.x, q.y, 66], h = Math.max(0, 1 - t / .3); glow(C, 170, .3 * h); if (t < .26) ring(q.x, q.y, 70 + 60 * out(t / .26), 0, 9 * (1 - t / .26));
-          for (const [a, l, w] of [[1.42, 170, 17], [-.12, 140, 15], [3.2, 190, 16], [-1.7, 95, 13], [.72, 70, 10], [2.35, 80, 10]]) dart(C, CARD, a, l, w, t, .36, .5, 48);
-          shards(q, C, q.w, t, 9, 1300, .8, 0, .8); }, { color: 'blink', follow: u });
+        const F = e.from, d = Math.hypot(u.x - F.x, u.y - F.y), dx = u.x - F.x, flip = dx < 0 ? -1 : 1;
+        play({ x: F.x, y: F.y }, .36, (q, t) => split([q.x, q.y, 2], Math.min(1.1, pop(t, .025)) * (1 - leave(t, .08, .34)), .85, -flip), { color: 'blink' });
+        /* the way there: a zigzag in pieces, that goes out from the first to the last */
+        if (d > 5 && d < 900) play({ x: F.x, y: F.y, dx, dy: u.y - F.y, far: d, z: 62 }, .34, (q, t) => { const n = Math.max(3, Math.round(d / 85)), l = (d - 50) / n; for (let i = 0; i < n; i++) { const z = leave(t, .05 + i / n * .12, .17 + i / n * .16), s = i % 2 ? 1 : -1, w = 11 * (1 - z), x = i * l + 6; if (z < 1) hot(q.C, q.b, [[x, s * 17, 0, 0], [x + l * .2, s * 11, w, w], [x + l * .85, -s * 13, w * .8, w * .8], [x + l * 1.05, -s * 19, 0, 0]], { white: .5, lead: 0 }); } }, { color: 'blink' });
+        play({ x: u.x, y: u.y, dx, dy: u.y - F.y }, .55, (q, t) => { const z = leave(t, .18, .5); glow([q.x, q.y, 80], 180, .3 * Math.max(0, 1 - t / .3)); split([q.x, q.y + 10, 2], 1.45 * Math.min(1.12, pop(t, .03)) * (1 - z), 1.06, flip); shards(q, [q.x, q.y, 66], q.w, t, 6, 1100, .8, 0, .8); }, { color: 'blink' });
       },
       rush(e, u) {
-        play({ ...at(u), dx: u.fx, dy: u.fy }, .45, (q, t) => { const C = [q.x, q.y, 34]; glow([q.x, q.y, 50], 150, .6 * Math.max(0, 1 - t / .3)); for (const [a, l, w, d] of [[2.86, 215, 18, 0], [-2.78, 175, 15, .015], [2.45, 130, 12, .03], [-2.3, 110, 11, .02], [3.14, 120, 9, .01]]) dart(C, q.f, a, l, w, t - d, .3, .5, 44); if (t < .3) ring(q.x, q.y, 60 + 70 * out(t / .3), 0, 9 * (1 - t / .3)); shards(q, C, q.f, t, 7, 1000, .7, Math.PI, .8); }, { color: 'rush' });
+        play({ ...at(u), dx: u.fx, dy: u.fy }, .5, (q, t) => { const p = pop(t, .04), z = leave(t, .14, .48), C = [q.x, q.y, 34]; glow([q.x, q.y, 50], 150, .5 * Math.max(0, 1 - t / .3)); for (const m of [1, -1]) wing(spot(C, q.f, -14, 0), q.f, 1.12 * (.4 + .6 * p), m, .2 + 1.15 * p, z, true); }, { color: 'rush' });
       },
       ignite(e, u) {
-        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3600, .07, .17);
-        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, fly, (q, t, k) => { const C = spot(q.C, q.b, 40 + (d - 40) * k, 0), l = 60 + 170 * Math.sin(Math.PI * (.1 + .75 * k)), g = dice(q.seed + Math.floor(t * 30)); glow(C, 110, .8); hot(C, q.b, kite(26, 0, Math.PI, l, 17, .14), { white: .6, lead: 0 }); for (const y of [-15, 15]) hot(C, q.b, kite(-6, y, Math.PI, l * g(.35, .6), 7, .2), { white: .4, lead: 0 }); }, { color: 'ignite' });
-        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .6, (q, t) => { const p = pop(t, .03), z = leave(t, .16, .54), g = dice(q.seed), r = mix(160, 72, out(t / .13)); glow([q.x, q.y, 60], 200, .55 * Math.max(0, 1 - t / .25)); cuffs([q.x, q.y, 6], r, 15 * (1 - z), 5, .85, q.seed, -9 * t);
-          /* a crown of blades shuts round them, the tall ones behind */
-          for (const [a, l, w] of [[1.57, 235, 25], [.85, 165, 20], [2.35, 185, 20], [.1, 105, 14], [3.0, 120, 15], [-.75, 62, 10], [-2.3, 54, 10]]) { const X = q.x + Math.cos(a) * r, Y = q.y + Math.sin(a) * r; blade(Math.sin(a) > -.2, X, Y, 60 * z, l * p * (1 - .5 * z) * g(.92, 1.08), w * (1 - z) ** .8, Math.PI / 2 + Math.cos(a) * .22); }
-          shards(q, [q.x, q.y, 90], CARD, t, 8, 900, Math.PI, 0, .7); }, { color: 'ignite', wait: fly, follow: t0 });
+        const t0 = e.t, A = at(u), B0 = at(t0), d = Math.hypot(B0.x - A.x, B0.y - A.y), fly = clamp(d / 3400, .08, .18);
+        play({ ...A, dx: B0.x - A.x, dy: B0.y - A.y, far: d, z: 88 }, fly, (q, t, k) => { const C = spot(q.C, q.b, 40 + (d - 40) * k, 0), s = .55 + .6 * Math.sin(Math.PI * (.15 + .7 * k)); glow(C, 110, .7); glowing(C, q.b, ARROW, [[TIP, 'CORE']], { sx: s * 1.15, sy: s * (held(t, 24) % 2 ? .8 : 1) }); for (const y of [-26, 26]) hot(C, q.b, kite(-60 * s, y * s, Math.PI, 90 * s, 5, .2), { white: .4, lead: 0 }); }, { color: 'ignite' });
+        play({ ...B0, dx: B0.x - A.x, dy: B0.y - A.y }, .62, (q, t) => { const p = pop(t, .035), g = dice(q.seed + held(t, 14)), r = mix(160, 72, out(t / .13)), m = Math.sign(q.dx) || 1; glow([q.x, q.y, 60], 200, .5 * Math.max(0, 1 - t / .25)); cuffs([q.x, q.y, 6], r, 14 * (1 - leave(t, .2, .5)), 5, .85, q.seed, -9 * t);
+          /* three towers of different heights shoot up behind them, and go out one after the other */
+          for (const [i, X, w, h, a] of [[0, 14, 1.25, 1.02, 0], [1, -62, .9, .72, .16], [2, 78, .72, .52, -.2]]) { const z = leave(t, .2 + (2 - i) * .05, .46 + (2 - i) * .05); tower(q.x + X * m, q.y + 14 + i, w * (1 - z), h * p * g(.93, 1.05) * (1 - .35 * z), i % 2 ? -m : m, a * m); }
+          shards(q, [q.x, q.y, 90], CARD, t, 7, 900, Math.PI, 0, .7); }, { color: 'ignite', wait: fly, follow: t0 });
       },
       exhaust(e, u) {
         const q0 = e.t, s = spell('exhaust').dur; tired.set(q0, s);
-        play({ ...at(q0) }, .55, (q, t) => { const H = 120 * size(q0), z = leave(t, .24, .52); glow([q.x, q.y, 60], 170, .5 * Math.max(0, 1 - t / .4));
-          /* three clamps drop over them one after the other, each wider than the one before */
-          for (const [i, r, w] of [[0, 92, 13], [1, 74, 10], [2, 58, 8]]) { const T = t - i * .045; if (T <= 0) continue; clampOn([q.x, q.y, mix(H + 130, 10 + i * 36, out(T / .13, 2))], mix(r * .5, r, out(T / .15)) + 20 * z, w * (1 - z), .12 + .3 * z, (i - 1) * .25); }
-          for (let i = 0; i < 5; i++) { const x = (i - 2) * 34; blade(true, q.x + x, q.y + 20, H + 120 - 210 * out(t / .2), [90, 150, 120, 165, 80][i] * (1 - z), 8 * (1 - z), Math.PI / 2, .12); }
-          if (t > .13 && t < .42) { const f = (t - .13) / .29; ring(q.x, q.y, 70 + 55 * out(f), 0, 10 * (1 - f)); } }, { color: 'exhaust', follow: q0 });
+        /* it falls on them, they sink a bit under it, and the weights swing */
+        play({ ...at(q0) }, .4, (q, t) => { const Z = size(q0), k = clamp(t / .11, 0, 1), after = Math.max(0, t - .11), dip = 26 * Math.exp(-after * 10) * Math.sin(after * 24); glow([q.x, q.y, 60], 150, .4 * Math.max(0, 1 - t / .4)); yoke(q.x, q.y, 118 * Z + 240 * (1 - k * k) - dip, 1.12 * Z, 1.6 * Math.exp(-after * 5));
+          if (t > .11) { const f = (t - .11) / .29; if (f < 1) cuffs([q.x, q.y, 6], 70 + 55 * out(f), 11 * (1 - f), 5, .6, q.seed); } }, { color: 'exhaust', follow: q0 });
       },
       heal(e, u) {
         for (const w of e.t ? [u, e.t] : [u]) play({ ...at(w) }, .95, (q, t) => { const p = pop(t, .05), z = leave(t, .34, .8), C = [q.x, q.y + 14, 6]; D.under(() => D.K.air.round(0, [q.x, q.y, 80], CARD, 210, D.C.DEEP, .8 * (1 - t / .95), GLOW, .2));
@@ -66,46 +82,53 @@
       barrier(e, u) { u.shellT = 0; },
       cleanse(e, u) {
         tired.delete(u);
-        play({ ...at(u) }, .65, (q, t) => { const T = Math.max(0, t - .06), C = [q.x, q.y, 62], g = dice(q.seed); if (T > 0) { glow(C, 180, .45 * Math.max(0, 1 - T / .2)); for (const [a, l, w, d] of [[1.35, 175, 17, 0], [2.4, 120, 14, .01], [.45, 135, 15, .006], [3.4, 100, 12, .02], [-.4, 110, 12, .014], [4.2, 80, 11, .01], [5.1, 88, 11, .02]]) dart(C, CARD, a, l, w, T - d, .36, .5, 52); if (T < .3) ring(q.x, q.y, 60 + 85 * out(T / .3), 0, 10 * (1 - T / .3)); shards(q, C, CARD, T, 10, 1300, Math.PI, 0, .8); }
+        play({ ...at(u) }, .65, (q, t) => { const T = Math.max(0, t - .06), C = [q.x, q.y, 62], g = dice(q.seed); if (T > 0) { glow(C, 180, .45 * Math.max(0, 1 - T / .2)); const p = pop(T, .045), z = leave(t, .2, .52), F = [q.x, q.y + 12, 4], w = 1 - z, h = p * (1 - .25 * z);
+            /* a fountain: one straight jet, and four arms that bend over */
+            D.under(() => { for (const [m, X, Y] of [[-1, .98, .84], [1, 1.1, 1], [1, .66, .52], [-1, .72, .46]]) { const o = { sx: m * X * (.4 + .6 * p) * (1 + .15 * z), sy: Y * h, bend: q => [q[0], q[1] - 40 * z * q[0] / 136] }; if (w > .04) { put(F, STAND, thin(ARM, w), Y > .6 ? D.C.LIT : D.C.DEEP, o, 2); if (Y > .6) put(F, STAND, thin(VEIN, w), D.C.CORE, o, 3); } }
+              put(F, STAND, JET, D.C.LIT, { sx: 1.1 * w, sy: h }, 4); put(F, STAND, JET, D.C.CORE, { sx: .56 * w, sy: h * .86, y: 14 }, 5); });
+            if (T < .3) ring(q.x, q.y, 60 + 85 * out(T / .3), 0, 10 * (1 - T / .3)); shards(q, C, CARD, T, 6, 1200, Math.PI, 0, .8); }
           for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .1, v = g(240, 460), up = g(120, 420), sp = g(-14, 14), k = T / g(.36, .58); if (k >= 1) continue; const r = 60 - 10 * Math.min(1, t / .06) + v * (1 - Math.exp(-5 * T)) / 3.2, P = [q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, Math.max(8, 58 + up * T - 700 * T * T)], b = D.turned(T > 0 ? CARD : D.along(-Math.sin(a), Math.cos(a)), sp * T), s = 29 * (1 - k * k); piece(T <= 0 && Math.sin(a) > .12, P, b, link(s, i % 2, T > 0), { white: .45 }); } }, { color: 'cleanse', follow: u });
       },
       teleport(e, u) { play({ ...at(u) }, .35, (q, t) => { cuffs([q.x, q.y, 6], 78 + 90 * (1 - out(t / .2)), 13 * (1 - leave(t, .16, .35)), 6, .7, q.seed, 7 * t); }, { color: 'teleport', follow: u }); },
       portin(e, u) {
         const F = e.from;
-        play({ x: F.x, y: F.y }, .42, (q, t) => { const k = leave(t, .03, .36); glow([q.x, q.y, 80 + 300 * k], 160, .8 * (1 - k)); for (const [x, l, w] of [[0, 330, 21], [-34, 200, 13], [31, 240, 14], [-58, 110, 9], [56, 130, 9]]) blade(false, q.x + x * (1 - .5 * k), q.y, 760 * k, l * (1 - .4 * k), w * (1 - k)); if (t < .3) ring(q.x, q.y, 95 * (1 - .4 * out(t / .3)), 0, 9 * (1 - t / .3)); }, { color: 'teleport' });
-        play({ x: u.x, y: u.y }, .8, (q, t) => { const T = t - .04, z = leave(t, .14, .4), g = dice(q.seed), C = [q.x, q.y, 6]; glow([q.x, q.y, 80], 300, .6 * Math.max(0, 1 - t / .25));
-          /* the pillar stands in front of them for a blink only, then it is a thin line that lifts off */
-          if (z < 1) { const w = t < .1 ? 40 : 40 * (1 - z) ** 2 * .45, lift = t < .1 ? 0 : 60 + 420 * z; if (w > .5) piece(t >= .1, C, STAND, [[0, lift, w * .8, w * .8], [0, lift + 140, w, w], [0, 480, w * .7, w * .7], [0, 960, 0, 0]], { white: .6, lead: .1 }); }
-          if (T > 0) { for (const [a, l, w, d] of [[.62, 215, 21, 0], [-.55, 255, 23, 0], [-.98, 185, 17, .01], [1.1, 195, 17, .012], [-1.35, 160, 13, .02], [1.42, 170, 13, .02]]) dart(C, STAND, Math.PI / 2 - a, l, w, T - d, .5, .52, 40); if (t < .5) cuffs([q.x, q.y, 6], 60 + 125 * out(T / .28), 17 * (1 - T / .46), 7, .75, q.seed); shards(q, [q.x, q.y, 40], CARD, T, 14, 1500, Math.PI); } }, { color: 'teleport' });
+        /* gone: the frames shoot up into the sky, the top one first */
+        play({ x: F.x, y: F.y }, .45, (q, t) => { glow([q.x, q.y, 100], 150, .5 * Math.max(0, 1 - t / .3)); for (let i = 0; i < 5; i++) { const k = leave(t, .01 + (4 - i) * .03, .24 + (4 - i) * .03); if (k < 1) frame(q.x, q.y, i, i * STEP + 760 * k, 0, 1 - .5 * k); } if (t < .3) ring(q.x, q.y, 95 * (1 - .4 * out(t / .3)), 0, 9 * (1 - t / .3)); }, { color: 'teleport' });
+        /* here: they come down one on the other, stand, and are flung out flat, the lowest one first */
+        play({ x: u.x, y: u.y }, .85, (q, t) => { const T = t - .05, g = dice(q.seed), C = [q.x, q.y, 6]; glow([q.x, q.y, 80], 280, .5 * Math.max(0, 1 - t / .25));
+          for (let i = 0; i < 5; i++) { const at = .05 + i * .022, fall = 1 - Math.min(1, t / at), z = leave(t, .34 + i * .03, .6 + i * .03), jolt = Math.max(0, t - at); if (z < 1) frame(q.x, q.y, i, i * STEP * (1 - .25 * z) + 800 * fall + 6 * Math.exp(-jolt * 16) * Math.sin(jolt * 50), (i % 2 ? .5 : -.5) * z, 1 - z ** 2, (i % 2 ? 1 : -1) * 170 * z); }
+          if (T > 0) { if (t < .5) cuffs(C, 60 + 125 * out(T / .28), 17 * (1 - T / .46), 7, .75, q.seed); shards(q, [q.x, q.y, 40], CARD, T, 9, 1400, Math.PI); } }, { color: 'teleport' });
       },
       portstop(e, u) {
-        play({ ...at(u) }, .42, (q, t) => { const g = dice(q.seed), k = t / .42; cuffs([q.x, q.y, 6], 78 + 34 * out(k), 10 * (1 - k), 6, .5, q.seed, k); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = g(40, 78); blade(Math.sin(a) > .1, q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, g(60, 210) * (1 - leave(t, .03, .28)), g(40, 90) * (1 - k), 7 * (1 - k * k), Math.PI / 2, .15); } }, { color: 'teleport', follow: u });
+        play({ ...at(u) }, .45, (q, t) => { const k = t / .45; cuffs([q.x, q.y, 6], 78 + 34 * out(k), 10 * (1 - k), 6, .5, q.seed, k); for (let i = 0; i < 4; i++) { const m = i % 2 ? 1 : -1; frame(q.x, q.y, i, Math.max(0, i * STEP + 80 * t - 1200 * t * t), -m * t * 4, 1 - k * k, m * 240 * t * (1 + i * .3)); } }, { color: 'teleport', follow: u });
       }
     },
     zone: {
       tp(q, z) { use('teleport'); const R = q.r, k = q.k, n = D.env.NOW, near = leave(k, .86, 1); D.K.low.round(0, [q.ix, q.iy, 4], GROUND, R, D.C.DEEP, .2 + .12 * k); ring(q.ix, q.iy, R - 4, k, 8, Math.min(1, q.t / .15));
-        for (let i = 0; i < 9; i++) { const u = (n * (.6 + .5 * k) + i / 9) % 1, d = dice(q.seed + i), a = i * 2.4, r = R * .8 * Math.sqrt(d(.04, 1)) * (1 - .7 * near), s = Math.sin(Math.PI * u); blade(Math.sin(a) > -.3, q.ix + Math.cos(a) * r, q.iy + Math.sin(a) * r, 360 * (1 - u) ** 1.5, (70 + 100 * k) * s, (4 + 5 * k) * s ** .5, Math.PI / 2, .12); } }
+        /* the frames hang in the air and come lower and lower */
+        D.under(() => D.K.air.round(0, [q.ix, q.iy, 80], CARD, 140 + 60 * k, D.C.DEEP, .4 + .3 * k, GLOW, .2)); for (let i = 0; i < 5; i++) { const on = clamp(k * 5 - i + .6, 0, 1); if (on > .05) frame(q.ix, q.iy, i, 150 * (1 - k) + 40 + i * (STEP + 8) + 5 * Math.sin(n * 2.4 + i), .04 * Math.sin(n * 1.7 + i * 2), Math.min(1, on * 1.4)); } }
     },
     body(u, x, y, dt, m) {
       const n = D.env.NOW;
       /* Rush: straight pieces of light hang where he ran, so you see how fast he is */
       const H = m.way ||= []; if (dt > 0) { m.gone = (m.gone || 0); const l = m.last; if (l) { const s = Math.hypot(l[0] - x, l[1] - y); if (s > 220) H.length = 0; else if ((m.gone += s) > 34 && u.buffs && u.buffs.rush > 0) { m.gone = 0; m.i = (m.i || 0) + 1; H.push({ x, y, a: Math.atan2(y - l[1], x - l[0]), t: n, i: m.i }); } } m.last = [x, y]; while (H.length && n - H[0].t > .3) H.shift(); }
-      if (H.length) { use('rush'); for (const h of H) { const k = (n - h.t) / .3; if (k < .1) continue; const g = dice(h.i), o = [30, -34, 10, -20][h.i % 4], c = Math.cos(h.a), s = Math.sin(h.a), z = [26, 36, 84, 104][h.i % 4]; solid([h.x - s * o, h.y + c * o, z], GROUND, kite(-c * 10, -s * 10, h.a + Math.PI, g(100, 170) * (1 + .5 * Math.abs(s)) * (1 - .6 * k), 11 * (1 - k * k), .18), { white: .5, lead: 0 }); } }
+      if (H.length) { use('rush'); for (const h of H) { const k = (n - h.t) / .3; if (k < .1) continue; const g = dice(h.i), o = [30, -34, 10, -20][h.i % 4], c = Math.cos(h.a), s = Math.sin(h.a), z = [26, 36, 84, 104][h.i % 4]; wing([h.x - s * o * .3, h.y + c * o * .3, 26], { u: [c, s, 0], v: [-s, c, 0] }, .62 * g(.9, 1.1), o > 0 ? 1 : -1, .7, .25 + .75 * k); } }
       if (u.port) { use('teleport'); m.chan = Math.max(m.chan || spell('teleport').chan, u.port.t); const k = clamp(1 - u.port.t / m.chan, 0, 1); ring(x, y, 78, k, 7); D.under(() => D.K.air.round(0, [x, y, 80], CARD, 130 + 80 * k, D.C.DEEP, .4 + .4 * k, GLOW, .2));
-        blade(true, x + 4, y + 12, 0, 110 + 340 * k + 10 * Math.sin(n * 31), 8 + 16 * k, Math.PI / 2, .1);
-        for (let i = 0; i < 12; i++) { const f = (n * (.8 + .9 * k) + i / 12 * 3.3) % 1, a = i * 2.4 + .3, s = Math.sin(Math.PI * f) ** .6, back = Math.sin(a) > -.1, r = back ? 40 + 38 * (i % 4) / 3 : 78; blade(back, x + Math.cos(a) * r, y + Math.sin(a) * r, (back ? 250 : 80) * f ** 1.4, (back ? 70 + 210 * k : 40 + 30 * k) * (i % 3 ? .6 : 1) * s, (5 + 6 * k) * s); } } else m.chan = 0;
+        /* a frame drops onto the stack each time another fifth is done */
+        for (let i = 0; i < 5; i++) { const on = k * 5.4 - i; if (on > 0) { const a = Math.min(1, on * 4.5); frame(x, y, i, i * STEP + 260 * (1 - a) ** 2 + (a < 1 ? 0 : 2 * Math.sin(n * 3 + i)), .4 * (1 - a) * (i % 2 ? 1 : -1), Math.min(1, a * 2)); } } } else m.chan = 0;
       if (u.shellT != null) { const s = u.shellT += dt, C = [x, y, 64], R = 98 * size(u); use('barrier');
-        if (s > spell('barrier').dur + .2 || (s > .3 && !(u.shield > 0))) { u.shellT = null; play({ x, y }, .42, (q, t) => { const k = t / .42, g = dice(q.seed), G = [q.x, q.y, 64]; glow(G, 190, .35 * Math.max(0, 1 - t / .15)); shell(G, R, R * .34, (P, b, r, X, Y) => { const go = 1 + .85 * out(k), w = g(.35, .8); if (Math.hypot(X, Y) < .3) return; hot([q.x + (P[0] - q.x) * go, q.y + (P[1] - q.y) * go, Math.max(6, 64 + (P[2] - 64) * go - 120 * k * k)], CARD, kite(0, 0, Math.atan2(Y, X), 46 * w * (1 - k * .5) + 8, 13 * w * (1 - k * k), .5), { white: .5 }); }); }, { color: 'barrier' }); return; }
+        if (s > spell('barrier').dur + .2 || (s > .3 && !(u.shield > 0))) { u.shellT = null; play({ x, y }, .42, (q, t) => { const k = t / .42, g = dice(q.seed), G = [q.x, q.y, 64]; glow(G, 190, .35 * Math.max(0, 1 - t / .15)); shell(G, R, R * .34, (P, b, r, X, Y) => { const go = 1 + .85 * out(k), w = g(.45, 1); if (Math.hypot(X, Y) < .3) return; solid([q.x + (P[0] - q.x) * go, q.y + (P[1] - q.y) * go, Math.max(6, 64 + (P[2] - 64) * go - 160 * k * k)], D.turned(b, g(-3, 3) * k), hexed(r * 1.05 * w * (1 - k * k)), { white: w > .6 ? .5 : 0, lead: 0 }); }); }, { color: 'barrier' }); return; }
         const p = pop(s, .035), r = R * (1.3 - .3 * p); D.under(() => D.K.air.round(0, C, CARD, R * 1.6, D.C.DEEP, .55, GLOW, .2));
-        const wave = s < .4 ? -1.4 + s / .4 * 3 : -1.4 + ((s * .8) % 1) * 4; shell(C, r, r * .34, (P, b, c, X, Y) => { const on = Math.max(0, 1 - Math.abs(X * .8 - Y * .6 - wave) / .4), rim = clamp((Math.hypot(X, Y) - .3) / .5, 0, 1), a = .05 + .4 * rim + (s < .4 ? .8 : .4) * on; /* only the edges of a plate are light */
-          for (let j = 0; j < 6; j++) { const v = j / 6 * TAU, w = (j + 1) / 6 * TAU, k = c * .92; D.K.hot.strip(3, P, b, [[Math.cos(v) * k, Math.sin(v) * k, 2, 2], [Math.cos(w) * k, Math.sin(w) * k, 2, 2]], D.C.H2, Math.min(1, a)); } if (on > .1) D.K.hot.strip(2, P, b, hexed(c * .85), D.C.H1, .3 * on); });
-        for (const [a0, a1, w] of [[2.75, 1.5, 9], [1.35, -.35, 12]]) hot(C, CARD, arc(0, 0, r, a0, a1, w, .5), { white: .5, lead: .5 }); }
+        const wave = s < .4 ? -1.4 + s / .4 * 3 : -1.4 + ((s * .8) % 1) * 4; shell(C, r, r * .34, (P, b, c, X, Y) => { const on = Math.max(0, 1 - Math.abs(X * .8 - Y * .6 - wave) / .4), rim = clamp((Math.hypot(X, Y) - .3) / .5, 0, 1), a = .05 + .45 * rim + (s < .4 ? .8 : .4) * on; /* the plates at the rim are solid behind him, from the others only the edges are light */
+          if (rim > .5) D.under(() => { D.K.top.strip(2, P, b, hexed(c * .92), D.C.DEEP, .8); if (X * .7 + Y > .15) D.K.top.strip(3, P, b, hexed(c * .6), D.C.LIT, 1); });
+          for (let j = 0; j < 6; j++) { const v = j / 6 * TAU, w = (j + 1) / 6 * TAU, k = c * .92; D.K.hot.strip(3, P, b, [[Math.cos(v) * k, Math.sin(v) * k, 2, 2], [Math.cos(w) * k, Math.sin(w) * k, 2, 2]], D.C.H2, Math.min(1, a)); } if (on > .1) D.K.hot.strip(2, P, b, hexed(c * .85), D.C.H1, .3 * on); }); }
     },
     on(t, x, y, dt, m) {
       const n = D.env.NOW, H = 120 * size(t), sd = t.id % 50 || 1;
       if (t.ign) { use('ignite'); m.b = Math.min(1, (m.b || 0) + dt * 5); const beat = 1 - (n * 2 % 1); cuffs([x, y, 6], 70 + 5 * beat, (6 + 5 * beat) * m.b, 4, .75, sd, -2.6 * n); D.under(() => D.K.air.round(0, [x, y, 60], CARD, 130, D.C.DEEP, .45, GLOW, .2));
-        for (let i = 0; i < 8; i++) { const per = 1.9 + i % 3 * .3, c = Math.floor(n * per + i * .37), f = (n * per + i * .37) % 1, g = dice(sd + i * 3 + c * 7), a = i / 8 * TAU + g(-.3, .3), back = Math.sin(a) > -.1, l = (back ? g(80, 165) : g(30, 52)) * Math.sin(Math.PI * Math.min(1, f * 1.6 + .1)) ** .7 * m.b; if (f > .62) continue; blade(back, x + Math.cos(a) * 60, y + Math.sin(a) * 52, 50 * f * f, l, (back ? 15 : 8) * (1 - f) * m.b, Math.PI / 2 + Math.cos(a) * .2); } } else m.b = 0;
-      let left = tired.get(t); if (left != null) { if ((left -= dt) <= 0) tired.delete(t); else { tired.set(t, left); use('exhaust'); const w = Math.min(1, left / .3), gone = spell('exhaust').dur - left; if (gone > .3) { for (let j = 0; j < 3; j++) { const f = (n * .6 + j / 3) % 1; clampOn([x, y, mix(H + 20, 10, f)], 48 + 24 * f, 6.5 * Math.sin(Math.PI * f) ** .6 * w, .3, (j - 1) * .3); } ring(x, y, 62, 0, 7 * w); } } }
+        /* small towers that jump from one height to the next */
+        for (const [i, X, w, h] of [[0, -44, .62, .62], [1, 46, .56, .5], [2, 4, .7, .74]]) { const c = Math.floor(n * 9 + i * .33), f = (n * 1.8 + i / 3) % 1, g = dice(sd + i * 3 + c * 7); tower(x + X, y + 14, w * (1 - f ** 4) * m.b, h * (.55 + .5 * out(f * 1.6)) * g(.9, 1.1) * m.b, i % 2 ? -1 : 1, -X * .003); } } else m.b = 0;
+      let left = tired.get(t); if (left != null) { if ((left -= dt) <= 0) tired.delete(t); else { tired.set(t, left); use('exhaust'); const w = Math.min(1, left / .3), gone = spell('exhaust').dur - left; if (gone > .3) { yoke(x, y, H - 2 + 3 * Math.sin(n * 2.1), 1.12 * size(t), .25, w); ring(x, y, 62, 0, 7 * w); } } }
     },
     clear() { tired.clear(); },
     off: ['lasting'] };

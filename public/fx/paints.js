@@ -45,6 +45,8 @@ const smooth = P => { const n = P.length, L = []; for (let i = 0; i < n; i++) { 
   const T0 = a[2] ? to(z, b) : [b[0] - a[0], b[1] - a[1]], T1 = b[2] ? to(a, c) : [b[0] - a[0], b[1] - a[1]], m = 7; for (let j = 1; j < m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2; L.push([0, 1].map(k => h0 * a[k] + h1 * T0[k] + h2 * b[k] + h3 * T1[k])); } } return L; };
 function shape(points, holes = []) { const R0 = [points, ...holes].map(smooth), V = R0.map(l => l.map(p => new THREE.Vector2(p[0], p[1]))), pts = R0.flat(); return { pts, rings: R0.map(l => l.length), tris: THREE.ShapeUtils.triangulateShape(V[0], V.slice(1)).flat(), size: Math.max(1, ...pts.map(p => Math.hypot(p[0], p[1]))) }; }
 const morph = (A, B, k) => A.map((p, i) => [mix(p[0], B[i][0], k), mix(p[1], B[i][1], k), p[2]]);
+/* through([A, B, C], [0, .08, .4], t): the points at time t on the way through several poses, for shape(). This is how an outline keeps changing: tongue, neck, hook, scraps */
+const through = (poses, times, t) => { let i = 0; while (i < poses.length - 2 && t > times[i + 1]) i++; const k = clamp((t - times[i]) / (times[i + 1] - times[i]), 0, 1); return morph(poses[i], poses[i + 1], 1 - (1 - k) ** 2); };
 const placed = (S, w) => { if (!w) return S.pts; const { x = 0, y = 0, a = 0, s = 1, sx = 1, sy = 1, bend } = w, c = Math.cos(a), n = Math.sin(a); return S.pts.map(p => { const q = bend ? bend(p) : p, X = q[0] * s * sx, Y = q[1] * s * sy; return [x + X * c - Y * n, y + X * n + Y * c]; }); };
 
 /* ---------- one mesh for everything flat. Layers are painted in order, so shapes that cross melt into one, with one outline round all of them ---------- */
@@ -71,7 +73,7 @@ function batch(linear) {
       for (let i = 0; i < n; i++) { const p = pts[i], q0 = pts[Math.max(0, i - 1)], q1 = pts[Math.min(n - 1, i + 1)]; let nx = -(q1[1] - q0[1]), ny = q1[0] - q0[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const g = w => grow ? w + grow * Math.min(1, .3 + w / 7) : w, le = g(p[2]), ri = g(p[3] ?? p[2]); row.push([spot(C, b, p[0] + nx * le, p[1] + ny * le), spot(C, b, p[0] - nx * ri, p[1] - ny * ri), le, ri]); }
       for (let i = 0; i + 1 < n; i++) { const A = row[i], B = row[i + 1], c = (q, s) => put(L, q[s ? 1 : 0], s ? -q[3] : q[2], q[2], q[3], h, alpha, STRIP, 0); c(A, 0); c(A, 1); c(B, 0); c(A, 1); c(B, 1); c(B, 0); } },
     /* any shape made with shape(), in one flat color. where: { x, y, a, s, sx, sy, bend }, see placed() */
-    fill(L, C, b, S, color, alpha = 1, where = null, bright = 1) { if (alpha <= .004) return; const h = hue(color).map(q => q * bright), P = placed(S, where).map(p => spot(C, b, p[0], p[1])); for (const i of S.tris) put(L, P[i], -9, 9, 9, h, alpha, STRIP, 0);
+    fill(L, C, b, S, color, alpha = 1, where = null, bright = 1) { if (alpha <= .004) return; const h = hue(color).map(q => q * bright), P = placed(S, where).map(p => spot(C, b, p[0], p[1])); for (const i of S.tris) put(L, P[i], 0, 9, 9, h, alpha, STRIP, 0);
       /* a hair in the same color along its edge, only to make it smooth */
       if (alpha > .9) { const Q = placed(S, where); let from = 0; for (const n of S.rings) { self.strip(L, C, b, [...Q.slice(from, from + n), Q[from], Q[from + 1]].map(p => [p[0], p[1], .7, .7]), color, alpha, 0, bright); from += n; } } },
     /* a soft line of light */
@@ -253,4 +255,4 @@ function solid(on) { if (!kit()) return; uSolid.value = on ? 1 : 0; K.layer.glow
 
 return { paints: { solid, get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, placed, glowing } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, through, placed, glowing } }; };
