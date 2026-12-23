@@ -30,6 +30,15 @@ for side in (1, -1):
         bmesh.ops.pointmerge(bm, verts=[root] + [near((side * x, y, z)) for x, y, z in low], merge_co=root.co.copy())
 bm.to_mesh(body.data); bm.free(); body.data.update()
 os.makedirs(out, exist_ok=True)
+
+# the picture has to be a file of its own for the FBX to carry it, and the material as plain as it gets
+mat = body.data.materials[0]; nt = mat.node_tree
+img = next(n for n in nt.nodes if n.type == 'TEX_IMAGE').image
+img.filepath_raw = os.path.join(out, 'boulder.png'); img.file_format = 'PNG'; img.save(); img.source = 'FILE'; img.reload()
+nt.nodes.clear()
+tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = img
+shade = nt.nodes.new('ShaderNodeBsdfPrincipled'); end = nt.nodes.new('ShaderNodeOutputMaterial')
+nt.links.new(tex.outputs['Color'], shade.inputs['Base Color']); nt.links.new(shade.outputs['BSDF'], end.inputs['Surface'])
 bpy.ops.export_scene.gltf(filepath=os.path.join(out, 'boulder.glb'), export_format='GLB')
 bpy.ops.export_scene.fbx(filepath=os.path.join(out, 'boulder_mixamo.fbx'), object_types={'MESH'}, path_mode='COPY', embed_textures=True, bake_anim=False)
 p = [v.co for v in body.data.vertices]
