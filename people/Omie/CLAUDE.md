@@ -51,7 +51,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 **Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
 
-**Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. Not started: attack range measured from his head, sounds.
+**Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. His sounds are on this branch, a first set that waits for Omie's ears. Not started: attack range measured from his head.
 
 **Renderer** (people/Omie/RENDERER.md): the plan is approved. Ground surfaces, street reflections and lights from effects are done (people/Omie/GROUND.md).
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Servo has sounds: 14 of them, for his shots, Q, W, E and R, made with ElevenLabs and layered in tools/sfx/servo.json (npm run sfx servo). First set, Omie still has to pick (people/Omie/designs/servo.md)
 - 2026-12-23: A loading screen with a bar that says what is loading, and shaders now load behind the page in Firefox too, so the page no longer freezes for them. The Workshop opens from the menu without loading the page again, and the rest loads while you do nothing
 - 2026-12-22: Everything loads much faster (Workshop in Firefox: 9 to 2.5 seconds, with Servo 32 to 4), F8 shows what takes time in a picture, a step of the rules and while loading, and `npm run bench` measures it
 - 2026-12-22: The clean up and Servo's final pass go into main with a pull request

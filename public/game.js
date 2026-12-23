@@ -513,6 +513,15 @@ const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && 
 const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', roar: 'nroar', slap: 'nsting' };
+// Servo's shots: Q's strong one and R's laser sound different. Everything else of his is named like what happens
+const servoSays = e =>
+  e.s === 'servoshot' && (e.emp || e.mode === 'laser')
+    ? e.emp
+      ? 'servobig'
+      : 'servolaser'
+    : e.s === 'servoland' && e.emp
+      ? 'servobighit'
+      : e.s;
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -780,8 +789,10 @@ function react(e) {
         if (mine && e.emp && e.mode === 'laser') shake = Math.max(shake, .18);
       }
       S(
-        (e.u && ((e.u.key === 'nue' && NUE[e.s]) || (e.u.key === 'ike' && IKE[e.s]))) || e.s,
-        e.v && e.v !== 'zap' ? e : e.u
+        (e.u && ((e.u.key === 'nue' && NUE[e.s]) || (e.u.key === 'ike' && IKE[e.s]) || (e.u.key === 'servo' && servoSays(e)))) || e.s,
+        e.v && e.v !== 'zap' ? e : e.u,
+        1,
+        e.u && e.u.key === 'servo' && !mine ? .55 : 1
       );
       if (e.say && mine) say(e.say);
       {
