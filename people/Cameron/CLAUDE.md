@@ -215,6 +215,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Goro after Cameron's review, style 2 only: longer red trail from his paws, new dust, no drawn jaw, W basic attacks are the sweeping slash, thin electric circle for Frenzy, uneven W waves, new E above the ground, new lightning for R. Shapes keep their size and are swallowed by holes
 - 2026-12-23: Workshop themes, the rest of Magic and sky: mirrors, fae mushrooms, a magical girl's ribbon, a falling star, a constellation whale, foresight, gravity, aurora, a spellbook. The moon is a broken one now
 - 2026-12-23: PARTICLES.md: never uniform, always big, medium and small. Violent slashes all use the sweeping slash. Effects look caused by the champion
 - 2026-12-23: Library of themes: plants and vines, poison and toxic, petals. The water spear opens with big, middle and small holes
