@@ -20,7 +20,7 @@ const FX = {
   lightning: { small: 9, big: 18, far: 420 }, smoke: { small: 17, big: 30, far: 420 },
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
-  snsplit: { small: 13, far: 1, in: 'snorkel' }, sncrash: { big: 17, far: 1, in: 'snorkel' }, snburst: { big: 20, far: 1, in: 'snorkel' }, // Snorkel's hits, one size each
+  snsplit: { small: 13, far: 1, in: 'snorkel' }, snsplit2: { small: 13, far: 1, in: 'snorkel' }, sncrash: { big: 17, far: 1, in: 'snorkel' }, snburst: { big: 20, far: 1, in: 'snorkel' }, // Snorkel's hits, one size each
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
