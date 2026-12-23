@@ -234,35 +234,26 @@ const svPal = o =>
   });
 
 const SV_FS = `
-uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG, uX; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
+uniform float uMode, uK, uL, uW, uB, uTrav, uC, uH, uT, uG, uX; uniform vec4 uTri[4]; uniform vec2 uHow; uniform vec3 uCore, uBody, uEdge, uGlow; varying vec2 vUv;
 ${Strips.SOLID}
-float tri(vec2 q, float len, float hw) { return q.x < 0.0 || q.x > len ? 0.0 : 1.0 - smoothstep(-0.8, 0.8, abs(q.y) - hw * (1.0 - q.x / len)); }
-float wedge(vec2 p, vec2 d, float len, float hw) { vec2 n = vec2(-d.y, d.x); return tri(vec2(dot(p, d), dot(p, n)), len, hw); }
+/* four wedges at once, from svWedges() below. uTri: their directions (x, then y), how long, half how wide at their start */
+vec4 wedges(vec2 p) { vec4 x = p.x * uTri[0] + p.y * uTri[1], y = p.y * uTri[0] - p.x * uTri[1]; return step(0.0, x) * step(x, uTri[2]) * (1.0 - smoothstep(-0.8, 0.8, abs(y) - uTri[3] * (1.0 - x / uTri[2]))); }
 void main() {
   float X = (vUv.x - 0.5) * uL, Y = (vUv.y - 0.5) * uW; vec3 c = vec3(0.0); vec2 hid = solid(); float seen = 1.0 - hid.x, soft = 1.0 - hid.x * (1.0 - hid.y); // hidden by his own metal, see strips.js. Only the wide glow of the halo may lie on it
   if (uMode < 0.5) { /* slug: the front is near the quad's front end, everything behind it is limited to how far it has come. A smooth white core, a full cyan body, a tight glow */
     float back = (uL * 0.5 - 6.0) - X, vis = 1.0 - smoothstep(uTrav - 8.0, uTrav, back);
     float hw = back < uC ? uH : uH * pow(max(0.0, 1.0 - (back - uC) / uT), ${SV.taper.toFixed(3)}); hw *= sqrt(clamp((back + 1.2) / (uH * 1.1), 0.0, 1.0));
     float d = abs(Y) / max(hw, 0.05), on = step(0.0, back + 1.2) * (1.0 - smoothstep(uC + uT - 6.0, uC + uT, back)) * step(0.35, hw); // nothing past the tail's end: a width of nothing used to leave a one pixel dotted line there
-    float body = on * (1.0 - smoothstep(0.6, 1.05, d)), edge = on * (1.0 - smoothstep(0.95, 1.6, d)) * (1.0 - body);
-    float hot = on * (1.0 - smoothstep(0.25, 0.62, d)) * (1.0 - smoothstep(uC * 0.45, uC * 1.1, back));
+    vec4 r = 1.0 - smoothstep(vec4(0.6, 0.95, 0.25, uC * 0.45), vec4(1.05, 1.6, 0.62, uC * 1.1), vec4(d, d, d, back)); float body = on * r.x, edge = on * r.y * (1.0 - body), hot = on * r.z * r.w;
     float gx = back < 0.0 ? -back / (uH * 1.4) : max(0.0, back - uC) / (uT * 0.7), halo = exp(-(pow(Y / (uH * uG), 2.0) + gx * gx) * 1.6);
     c = (uGlow * halo * ${SV.glowBright.toFixed(3)} * uX + uEdge * edge * 0.85 + uBody * body * ${SV.bodyBright.toFixed(3)} + uCore * hot * ${SV.coreBright.toFixed(3)}) * vis * (1.0 - uK);
   } else if (uMode < 1.5) { /* muzzle: a forward wedge from the aperture and two small side accents. Brightest at once */
-    float x0 = X + uL * 0.5 - 4.0, on = (1.0 - uK) * (1.0 - uK), L = uL - 8.0;
-    float w = tri(vec2(x0, Y), L * (1.0 - 0.3 * uK), uW * 0.5), inner = tri(vec2(x0, Y), L * 0.7, uW * 0.22);
-    float acc = 0.0; for (int i = 0; i < 2; i++) { float a = i == 0 ? 0.95 : -0.95; vec2 r = vec2(x0 * cos(a) + Y * sin(a), -x0 * sin(a) + Y * cos(a)); acc += tri(r, L * 0.32, uW * 0.09); }
+    float x0 = X + uL * 0.5 - 4.0, on = (1.0 - uK) * (1.0 - uK), L = uL - 8.0; vec4 t = wedges(vec2(x0, Y)); float w = t.x, inner = t.y, acc = t.z + t.w;
     float dotv = exp(-(x0 * x0 + Y * Y) / 14.0) * uG * 0.6;
     c = (uBody * (w * 1.1 + acc * 0.9) + uCore * (inner * 1.6 + dotv * 2.2) + uGlow * exp(-(x0 * x0 / (L * L) + Y * Y / (uW * uW)) * 3.0) * 0.4) * on * uB;
   } else if (uMode < 2.5) { /* impact. X is the way the shot was going, uTrav the seconds since contact, uG which side the bigger wedge takes, uC how much bigger (Q) */
-    X /= uC; Y /= uC; float a = uTrav, r2 = X * X + Y * Y;
-    float f = a < ${SV.flashTime.toFixed(3)} ? 1.0 - 0.75 * a / ${SV.flashTime.toFixed(3)} : 0.25 * max(0.0, 1.0 - (a - ${SV.flashTime.toFixed(3)}) / 0.03);
-    float flash = exp(-r2 / ${(SV.flashR ** 2).toFixed(1)}) * f, glow = exp(-r2 / ${(SV.flashGlow ** 2).toFixed(1)}) * f;
-    float s0 = ${SV.splash[0].toFixed(3)}, s1 = ${SV.splash[1].toFixed(3)}, e = smoothstep(s0 - 0.01, s0 + 0.006, a) * (1.0 - smoothstep(s1 - 0.022, s1, a)), grow = 0.6 + 0.4 * smoothstep(s0 - 0.01, s0 + 0.03, a);
-    float lean = ${((SV.splashLean * Math.PI) / 180).toFixed(4)}; vec2 dA = vec2(-sin(lean), uG * cos(lean)), dB = vec2(-sin(lean * 1.5), -uG * cos(lean * 1.5)); vec2 p = vec2(X + 2.0, Y);
-    float LA = ${SV.splashA.toFixed(1)} * grow, LB = ${SV.splashB.toFixed(1)} * grow, wA = wedge(p, dA, LA, ${SV.splashW.toFixed(2)}), wB = wedge(p, dB, LB, ${(SV.splashW * .78).toFixed(2)});
-    float cA = wedge(p, dA, LA * 0.62, ${(SV.splashW * .42).toFixed(2)}), cB = wedge(p, dB, LB * 0.55, ${(SV.splashW * .36).toFixed(2)});
-    float wb = clamp(wA + wB, 0.0, 1.0), wc = clamp(cA + cB, 0.0, 1.0); c = (uCore * (flash * 1.8 + wc * e * 0.75) + uEdge * wb * e * (1.0 - wc) * 0.75 + uBody * glow * 0.35) * uB; // flat bright shapes: white only in the middle, saturated cyan around it, kept under the glow threshold
+    X /= uC; Y /= uC; float r2 = X * X + Y * Y, flash = exp(-r2 / ${(SV.flashR ** 2).toFixed(1)}) * uHow.x, glow = exp(-r2 / ${(SV.flashGlow ** 2).toFixed(1)}) * uHow.x, e = uHow.y; vec4 t = wedges(vec2(X + 2.0, Y));
+    float wb = min(t.x + t.y, 1.0), wc = min(t.z + t.w, 1.0); c = (uCore * (flash * 1.8 + wc * e * 0.75) + uEdge * wb * e * (1.0 - wc) * 0.75 + uBody * glow * 0.35) * uB; // flat bright shapes: white only in the middle, saturated cyan around it, kept under the glow threshold
   } else if (uMode < 3.5) { /* a fragment: a chunky tapered kite, blunt ahead and drawn out behind, white inside */
     float x = X / (uL * 0.5), hw = x > 0.3 ? (1.0 - x) / 0.7 : (x + 1.0) / 1.3, d = abs(Y) / max(0.001, uW * 0.5 * clamp(hw, 0.0, 1.0)), in1 = step(-1.0, x) * step(x, 1.0);
     float body = in1 * (1.0 - smoothstep(0.7, 1.0, d)), core = in1 * (1.0 - smoothstep(0.2, 0.45, d)) * smoothstep(-0.6, 0.2, x);
@@ -275,6 +266,41 @@ void main() {
   }
   gl_FragColor = vec4(c * seen, 0.0);
 }`;
+/* the wedges of a muzzle flash or an impact: what is the same in every pixel, worked out once a picture. uHow: how strong an impact's flash and its wedges are */
+const svSmooth = Strips.smooth;
+function svWedges(U, mode) {
+  const T = U.uTri.value;
+  const put = (i, an, len, half) => {
+    T[0].setComponent(i, Math.cos(an));
+    T[1].setComponent(i, Math.sin(an));
+    T[2].setComponent(i, len);
+    T[3].setComponent(i, half);
+  };
+  const k = U.uK.value;
+  if (mode === 1) {
+    const L = U.uL.value - 8;
+    const W = U.uW.value;
+    put(0, 0, L * (1 - .3 * k), W * .5);
+    put(1, 0, L * .7, W * .22);
+    put(2, .95, L * .32, W * .09);
+    put(3, -.95, L * .32, W * .09);
+  } else if (mode === 2) {
+    const a = U.uTrav.value;
+    const [s0, s1] = SV.splash;
+    const grow = .6 + .4 * svSmooth(s0 - .01, s0 + .03, a);
+    const lean = (SV.splashLean * Math.PI) / 180;
+    const side = U.uG.value;
+    const A = SV.splashA * grow;
+    const B = SV.splashB * grow;
+    const an = side * (Math.PI / 2 + lean);
+    const bn = -side * (Math.PI / 2 + lean * 1.5);
+    put(0, an, A, SV.splashW);
+    put(1, bn, B, SV.splashW * .78);
+    put(2, an, A * .62, SV.splashW * .42);
+    put(3, bn, B * .55, SV.splashW * .36);
+    U.uHow.value.set(a < SV.flashTime ? 1 - (.75 * a) / SV.flashTime : .25 * Math.max(0, 1 - (a - SV.flashTime) / .03), svSmooth(s0 - .01, s0 + .006, a) * (1 - svSmooth(s1 - .022, s1, a)));
+  }
+}
 /* the layer onto the game picture: its glow is already in it, then tone mapping to the screen. Premultiplied */
 const PUT_FS = `
 uniform sampler2D pic; varying vec2 vUv;
@@ -303,7 +329,7 @@ function create(renderer) {
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
   const svScene = new THREE.Scene(); /* Servo's pieces get a pass of their own with their own glow, so they look the same whether or not an Eon effect is on screen */
   const svMat = new THREE.ShaderMaterial({ name: 'Servo: shots', vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
-  function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) }; Object.assign(U, Strips.owned());
+  function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) }; Object.assign(U, Strips.owned(), { uTri: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHow: { value: new THREE.Vector2() } });
     const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; svScene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
   const bit = () => { const s = Strips.sheet(); s.strip(0, [[0, 0, 1, 1], [1, 0, 1, 1]]); return s.done(); }; // the smallest drawing. A program made ready with another kind of shape would not be used again
@@ -346,7 +372,7 @@ function create(renderer) {
       const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
       const L = o.len || (M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
       const P = svPal(o.pal === 'e' ? SV.E : o.pal === 'w' ? SV.W.hot : o.pal === 'r' ? SV.R : SV); U.uCore.value.copy(P[0]); U.uBody.value.copy(P[1]); U.uEdge.value.copy(P[2]); U.uGlow.value.copy(P[3]);
-      const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : cl, uH: hf, uT: tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; // uX: a slug's soft glow alone, its core untouched
+      const set = { uMode: M, uK: o.k || 0, uL: L, uW: W, uB: o.bright ?? 1, uTrav: M === 2 ? (o.k || 0) * SV.hitTime : o.trav ?? 1e4, uC: M === 2 ? sc : M === 5 ? o.ring || 19 : cl, uH: hf, uT: tl, uG: M === 1 ? o.dot ?? 1 : M === 2 ? (o.seed % 2 ? 1 : -1) : SV.glowWide, uX: o.glow ?? 1 }; for (const k in set) U[k].value = set[k]; svWedges(U, M); // uX: a slug's soft glow alone, its core untouched
       const off = M === 0 ? -(L * .5 - 6) : M === 1 ? L * .5 - 4 : 0; m.mesh.position.set(o.x + dx * off, o.y + dy * off, o.z + dz * off); m.mesh.scale.set(L, W, 1); m.by = maker; m.veil = veil; m.at = { dx, dy, dz, free: M >= 2 }; },
     /* a drawing made of strips (strips.js), asked for again every picture, in the same pass and glow as the pieces above. art: { paint, inks, nums }, from A to B in the world. It is built again only when key changes, make(Strips, length) builds it.
        It faces the camera, but squeezed so that a width in it looks exactly as wide as the same width lying on the street. glow: how much of the pass's glow, 1 is the usual */
