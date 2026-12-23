@@ -47,6 +47,10 @@ function shape(points, holes = []) { const R0 = [points, ...holes].map(smooth), 
 const morph = (A, B, k) => A.map((p, i) => [mix(p[0], B[i][0], k), mix(p[1], B[i][1], k), p[2]]);
 /* through([A, B, C], [0, .08, .4], t): the points at time t on the way through several poses, for shape(). This is how an outline keeps changing: tongue, neck, hook, scraps */
 const through = (poses, times, t) => { let i = 0; while (i < poses.length - 2 && t > times[i + 1]) i++; const k = clamp((t - times[i]) / (times[i + 1] - times[i]), 0, 1); return morph(poses[i], poses[i + 1], 1 - (1 - k) ** 2); };
+/* the same shape, w bigger all the way round, with corners as sharp as before: draw it under the shape for an edge in another color. A stroke would make them round. Less than 0: smaller */
+function edged(S, w) { let at = 0; const R0 = S.rings.map(n => S.pts.slice(at, at += n)), area = P => P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const grow = (P, w) => { const L = P.filter((p, i) => { const q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > .01; }), n = L.length, s = area(L) > 0 ? 1 : -1; return L.map((p, i) => { const a = L[(i + n - 1) % n], b = L[(i + 1) % n], N = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l * s, -(q[0] - p[0]) / l * s]; }, u = N(a, p), v = N(p, b), m = [u[0] + v[0], u[1] + v[1]], k = w * Math.min(2 / Math.max(.02, m[0] * m[0] + m[1] * m[1]), 4 / Math.max(.02, Math.hypot(...m))); return [p[0] + m[0] * k, p[1] + m[1] * k]; }); };
+  return shape(grow(R0[0], w), R0.slice(1).map(h => grow(h, -w))); }
 const placed = (S, w) => { if (!w) return S.pts; const { x = 0, y = 0, a = 0, s = 1, sx = 1, sy = 1, bend } = w, c = Math.cos(a), n = Math.sin(a); return S.pts.map(p => { const q = bend ? bend(p) : p, X = q[0] * s * sx, Y = q[1] * s * sy; return [x + X * c - Y * n, y + X * n + Y * c]; }); };
 
 /* ---------- one mesh for everything flat. Layers are painted in order, so shapes that cross melt into one, with one outline round all of them ---------- */
@@ -93,22 +97,29 @@ float h1(float n) { return fract(sin(mod(floor(n * 10.0 + 0.5) * 0.1, 61.0) * 12
 float tongue(float x, float n, float sharp) { float i = floor(x), f = abs(fract(x) - 0.5) * 2.0; return (0.35 + 0.65 * h1(mod(i, n))) * pow(1.0 - f, sharp); }
 /* how far from the nearest round hole. Cells repeat after n across, so a circle closes */
 float holes(vec2 q, float n, float big) { vec2 c = floor(q), f = q - c; float d = 9.0; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(float(i), float(j)); float k = mod(c.x + g.x, n) + (c.y + g.y) * 17.0; vec2 o = g + 0.5 + 0.55 * (vec2(h1(k), h1(k + 7.7)) - 0.5) - f; d = min(d, length(o) - big * (0.45 + 0.55 * h1(k + 3.3))); } return d; }
-void main() { seed = floor(vA.z * 32.0 + 0.5) / 32.0; vec2 p = vA.xy; float age = floor(vA.w * 128.0 + 0.5) / 128.0, form = vH.x, px = max(length(dFdx(p)), length(dFdy(p))), rho = length(p), edge, big, hot, n = 40.0; vec2 q;
+/* the circles that engulf a shape: big, medium and small ones, each born at its own moment, that grow and melt together. from: where it starts, eaten: 0 whole, 1 nothing left */
+float melt(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+float circles(vec2 p, float cells, float id, float share, float most, float soon, vec2 way, float eaten) { vec2 q = p * cells + 20.0, c = floor(q), f = q - c; float d = 9.0;
+  for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(float(i), float(j)), w = c + g; float k = w.x + w.y * 17.0 + id; if (h1(k + 21.4) > share) continue; vec2 o = 0.5 + 0.6 * (vec2(h1(k), h1(k + 7.7)) - 0.5), at = (w + o - 20.0) / cells;
+    float late = dot(way, way) > 0.1 ? 0.5 - 0.5 * dot(at, way) : 1.0 - length(at), t = eaten * (0.62 + 0.38 * eaten * eaten * eaten) - (0.5 * clamp(late, 0.0, 1.0) + 0.1 * h1(k + 3.3) - soon); if (t <= 0.0) continue;
+    d = min(d, length(g + o - f) - most * clamp(t / 0.4, 0.0, 1.0) * mix(0.85, 1.0, h1(k + 11.1))); } return d / cells; }
+void main() { seed = floor(vA.z * 32.0 + 0.5) / 32.0; vec2 p = vA.xy; float age = floor(vA.w * 128.0 + 0.5) / 128.0, form = vH.x, px = max(length(dFdx(p)), length(dFdy(p))), rho = length(p), edge, big = 0.0, hot, n = 40.0, eatenBy = -99.0; vec2 q;
   if (form < 1.5) { float half_ = step(0.5, form), a = atan(p.y, p.x) / 6.28318; a = half_ > 0.5 ? a * 2.0 : a + 0.5; n = half_ > 0.5 ? 40.0 : 9.0; float x = a * (half_ > 0.5 ? 6.0 : 9.0) + (rho - 0.3) * 0.9 * (h1(5.0) - 0.5 + (half_ > 0.5 ? 1.6 * (a - 0.5) : 0.0)), grow = 1.0 - exp(-7.0 * age - 0.55);
     float R = grow * (0.4 + 0.62 * tongue(x, n, 1.7)) * (half_ > 0.5 ? 0.55 + 0.5 * pow(max(0.0, sin(a * 3.14159)), 1.5) : 1.0); R *= 1.0 - 0.25 * age; edge = R - rho; if (half_ > 0.5) edge = min(edge, p.y); else edge = min(edge, rho - 0.75 * smoothstep(0.15, 1.0, age));
     q = vec2(x + 0.5, rho * 3.6 - age * 1.6); big = mix(-0.1, 0.98, pow(age, 0.55)); hot = 1.25 - rho * 0.9 - age * 1.5; }
   else if (form < 2.5) { float x = (1.0 - p.x) * 0.5, y = p.y - 0.3 * x * sin(x * 7.0 - age * 6.28318 + seed), w = 0.62 * smoothstep(-0.03, 0.14, x) * pow(max(0.0, 1.0 - x), 0.55); edge = min(w - abs(y), (0.36 + 0.64 * tongue(y * 2.6 + 9.0, 40.0, 0.9) - x) * 0.5); q = vec2(x * 3.4 - age * 5.0, y * 2.1 + 4.0); n = 5.0; big = mix(-0.35, 0.9, smoothstep(0.0, 0.75, x)); hot = 1.2 - x * 2.4; }
   else if (form < 3.5) { float a = mod(atan(p.y, p.x) + 0.35, 6.28318), f = 1.0 - a / max(0.05, (form - 3.0) * 10.0), w = 0.44 * pow(max(0.0, f), 0.6) * (1.0 - 0.45 * age); a -= 0.12 * sin(rho * 21.0); edge = min(min(0.96 - rho, rho - 0.96 + w * (0.72 + 0.4 * tongue(a * 2.2 + rho * 2.0, 40.0, 1.0))), a * rho); q = vec2(a * 2.3, (0.96 - rho) * 4.5 + 3.0); big = mix(0.8, -0.35, smoothstep(0.0, 0.5, f)) + age * 1.15; hot = f * 1.35 - 0.35 - 1.4 * (0.96 - rho) - age * 0.7; }
+  else if (form > 6.5) { edge = 9.0; q = p * 2.7 + 20.0; hot = 1.2 - rho * 0.95; vec2 way = vec2(0.0); if (form > 7.5) { float a = (form - 8.0) / 0.9 * 6.28318; way = vec2(cos(a), sin(a)); } eatenBy = age <= 0.0 ? 9.0 : melt(circles(p, 1.4, 0.0, 1.1, 1.4, 0.0, way, age), melt(circles(p, 2.9, 5.5, 0.6, 1.0, 0.05, way, age), circles(p, 6.0, 9.1, 0.3, 0.9, 0.08, way, age), 0.1), 0.2); }   // engulfed, see engulf()
   else if (form > 5.5) { edge = 9.0; q = p * 2.7 + 20.0 + vec2(0.0, -age * 0.9); big = mix(-0.35, 1.0, clamp(age * 1.25 + (rho - 0.7) * 0.55 * smoothstep(0.0, 0.25, age), 0.0, 1.0)); hot = 1.2 - rho * 0.95 - age * 1.1; }   // any drawn shape, see fill()
   else if (form > 4.5) { edge = 0.985 - rho; vec2 m = p + 0.05 * vec2(sin(p.y * 9.0 + age * 1.7), cos(p.x * 8.0 - age * 1.3)); q = m * 2.1 + 20.0 + vec2(age * 0.22, -age * 0.16); n = 40.0; big = 0.5; hot = 0.0; }
   else { float a = atan(p.y, p.x) / 6.28318 + 0.5; n = 11.0; float side = 0.5 + 0.5 * cos(a * 6.28318 + seed), w = (0.13 + 0.3 * side) * (1.0 - 0.75 * age); edge = min(0.97 - rho, rho - 0.97 + w * (0.4 + 0.8 * tongue(a * 11.0 + (0.97 - rho) * 3.0, 11.0, 1.2))); q = vec2(a * 11.0, (0.97 - rho) * 4.0 + 3.0); big = mix(-0.3, 0.95, pow(age, 0.6)); hot = 0.35 + 0.5 * side - age * 1.2 - (0.97 - rho); }
-  float d = holes(q, n, big), pool = step(4.5, form) * step(form, 5.5), a = smoothstep(0.0, px * 1.5, edge) * max(pool, smoothstep(0.0, px * 6.0, d)) * vH.y; if (a < 0.004) discard;
+  float d = eatenBy > -90.0 ? eatenBy * 2.7 : holes(q, n, big), pool = step(4.5, form) * step(form, 5.5), a = smoothstep(0.0, px * 1.5, edge) * max(pool, smoothstep(0.0, px * 6.0, d)) * vH.y; if (a < 0.004) discard;
   /* the paler tones: slim leaves along the way it moves, more of them the hotter it is */
   float leaf = form > 2.5 && form < 3.5 ? 0.34 * sin(q.y * 5.5 + 0.9 * sin(q.x * 1.3 + seed)) : sin(q.x * 6.28318 + 1.6 * sin(q.y * 2.6 + seed)) * 0.24 + 0.2 * sin(q.y * 2.1 + q.x + seed), heat = hot * vH.w + leaf + 0.22 * min(d, 0.5), k = px * 5.0;
   int which = int(floor(vH.z * 0.5 + 0.1)); vec3 cDeep = texelFetch(uPal, ivec2(0, which), 0).rgb, cLit = texelFetch(uPal, ivec2(1, which), 0).rgb, cCore = texelFetch(uPal, ivec2(2, which), 0).rgb, cGhost = texelFetch(uPal, ivec2(3, which), 0).rgb;
   /* a pool: calm and dark, so people stand out on it, with pale skins round slow holes and a bright rim */
   if (pool > 0.5) { float skin = smoothstep(0.075, 0.045, abs(d - 0.03)) * step(0.1, edge), rim = smoothstep(0.075, 0.06, edge); vec3 c = mix(mix(cGhost, cDeep, 0.3 + 0.22 * step(d, 0.03)), cLit, max(rim, 0.42 * skin)); a *= mix(0.66, 1.0, rim); gl_FragColor = uSolid > 0.5 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(c * a, a); return; }
-  vec3 c = mix(mix(cDeep, cLit, smoothstep(0.42, 0.42 + k, heat)), cCore, smoothstep(0.78, 0.78 + k, heat)); if (mod(vH.z + 0.1, 2.0) > 0.6) c = cGhost;
+  if (vH.w < -5.0) heat = vH.w < -25.0 ? 9.0 : vH.w < -15.0 ? 0.6 : 0.0; vec3 c = mix(mix(cDeep, cLit, smoothstep(0.42, 0.42 + k, heat)), cCore, smoothstep(0.78, 0.78 + k, heat)); if (mod(vH.z + 0.1, 2.0) > 0.6) c = cGhost;
   gl_FragColor = vec4(c * a, a); if (uSolid > 0.5) gl_FragColor = mod(vH.z + 0.1, 2.0) > 0.6 ? vec4(0.0) : vec4(1.0, 0.0, 1.0, 1.0) * step(0.5, a); }`, uniforms: { uPal, uSolid } };
 function paint(look = PAINT) { const MAX = 1400, W = 11, data = new Float32Array(MAX * 6 * W), buf = new THREE.InterleavedBuffer(data, W).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry(); let n = 0; geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('at', new THREE.InterleavedBufferAttribute(buf, 4, 3)); geo.setAttribute('how', new THREE.InterleavedBufferAttribute(buf, 4, 7)); geo.setDrawRange(0, 0);
   return { geo, mat: new THREE.ShaderMaterial({ ...look, uniforms: { uPal, uSolid } }),
@@ -119,7 +130,8 @@ function paint(look = PAINT) { const MAX = 1400, W = 11, data = new Float32Array
       const tip = .985, V = (i, rho) => { const f = i / m * tip, a = (1 - f) * span - .35, [x, y] = side(f, rho); return [...spot(C, b, x, y), Math.cos(a) * rho, Math.sin(a) * rho, seed, age, form, alpha, ghost + NTH * 2, heat]; };
       for (let i = 0; i < m && n < MAX; i++, n++) { const A = V(i, .4), B = V(i, 1.02), A2 = V(i + 1, .4), B2 = V(i + 1, 1.02); [A, A2, B2, A, B2, B].forEach((v, j) => data.set(v, (n * 6 + j) * W)); } },
     /* any shape made with shape(), eaten by the same round holes as it gets older, palest round the spot hot: [x, y]. size: how far from there it is still warm */
-    fill(C, b, S, seed, age, { alpha = 1, ghost = 0, heat = 1, hot = [0, 0], size = S.size, where = null } = {}) { const P = placed(S, where), V = i => [...spot(C, b, P[i][0], P[i][1]), (S.pts[i][0] - hot[0]) / size, (S.pts[i][1] - hot[1]) / size, seed, age, 6, alpha, ghost + NTH * 2, heat]; for (let i = 0; i + 5 < S.tris.length + 3 && n < MAX; i += 6, n++) for (let j = 0; j < 6; j++) data.set(V(S.tris[Math.min(S.tris.length - 1, i + j)]), (n * 6 + j) * W); },
+    /* from: null the old way (even round holes). true, or [x, y] the side it starts at: engulfed by growing circles instead, age 1 is gone. See engulf() */
+    fill(C, b, S, seed, age, { alpha = 1, ghost = 0, heat = 1, hot = [0, 0], size = S.size, where = null, from = null } = {}) { const form = !from ? 6 : from === true ? 7 : 8 + ((Math.atan2(from[1], from[0]) / TAU + 1) % 1) * .9; const P = placed(S, where), V = i => [...spot(C, b, P[i][0], P[i][1]), (S.pts[i][0] - hot[0]) / size, (S.pts[i][1] - hot[1]) / size, seed, age, form, alpha, ghost + NTH * 2, heat]; for (let i = 0; i + 5 < S.tris.length + 3 && n < MAX; i += 6, n++) for (let j = 0; j < 6; j++) data.set(V(S.tris[Math.min(S.tris.length - 1, i + j)]), (n * 6 + j) * W); },
     raw(C, b, w, h, more) { if (n >= MAX) return; for (const [i, [x, y]] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].entries()) data.set([...spot(C, b, x * w, y * h), ...more(x, y)], (n * 6 + i) * W); n++; },
     done() { if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 6 * W); buf.needsUpdate = true; } geo.setDrawRange(0, n * 6); const any = n > 0; n = 0; return any; } }; }
 
@@ -233,6 +245,13 @@ const slivers = (q, C, b, t, n, wide, v, fat = 4.2) => { const g = dice(q.seed +
 /* what flies on after a hit looks short when it goes up or down the screen, so there it is drawn longer */
 const longer = (b, dy) => ({ u: b.u.map(v => v * (1 + (dy > 0 ? .7 : .25) * Math.abs(dy))), v: b.v });
 
+/* how an effect ends: a drawing in flat layers is engulfed by circles, big, medium and small, that grow and melt together until nothing is left. The shape itself must not shrink or fade meanwhile
+     engulf(C, b, [[S, 'DEEP'], [S2, 'LIT'], [S3, 'CORE']], q.seed, k, { from: [-1, 0], where, alpha })
+     k: 0 whole, 1 gone, for example leave(t, .16, .5). from: the side it starts at, mostly the tail. Without it, it starts at the rim. All layers are eaten by the same circles
+     In three tones instead of layers: K.flame.fill(C, b, S, seed, k, { from, heat, hot }) */
+function engulf(C, b, layers, seed, k, { from = true, where = null, alpha = 1, ghost = 0 } = {}) { if (k >= 1) return; const P = layers[0][0].pts, X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), hot = [(x0 + x1) / 2, (y0 + y1) / 2], size = Math.hypot(x1 - x0, y1 - y0) / 2;
+  for (const [S, c] of layers) K.flame.fill(C, b, S, seed, k, { from, where, alpha, ghost, hot, size, heat: { DEEP: -10, LIT: -20, CORE: -30 }[c] ?? 1 }); }
+
 /* ---------- round somebody: x, y where they stand ---------- */
 /* a drawing goes all the way round somebody: what lies behind them is drawn under them, the rest over them. a: the middle of a piece, as an angle on the street */
 const around = (a, f) => Math.sin(a) > .12 ? under(f) : f();
@@ -255,4 +274,4 @@ function solid(on) { if (!kit()) return; uSolid.value = on ? 1 : 0; K.layer.glow
 
 return { paints: { solid, get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, morph, through, placed, glowing } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, edged, engulf, morph, through, placed, glowing } }; };
