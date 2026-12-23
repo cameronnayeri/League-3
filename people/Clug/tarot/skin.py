@@ -4,7 +4,7 @@ the vest and what is under it only her back, and the skirt only her hips until i
 
   blender -b --factory-startup --python people/Clug/tarot/skin.py -- <Idle.fbx from Mixamo, With Skin> <tarot.glb> <tarot_rigged.fbx to save>
 """
-import bpy, os, sys
+import bpy, math, os, sys
 import numpy as np
 from mathutils import Vector, kdtree
 
@@ -62,8 +62,26 @@ for k in kinds:
                 cloth = 1 if 'purple' in ks else 1 - ramp(abs(p.x), .10, .15)   # the vest, and her chest under it
                 if p.z > 1.47: cloth *= .5
                 if cloth: ws, name = blend(ws, back(p.z), cloth), 'vest'
+    side = 'Left' if p.x > 0 else 'Right'
+    if name == 'body' and piece == top and ks.count('white') > len(ks) / 2 and abs(p.x) > .3:   # the cuff goes with the arm, not with the hand or the thumb
+        held = [n for n in ws if 'Hand' in n]; ws[side + 'ForeArm'] = ws.get(side + 'ForeArm', 0) + sum(ws.pop(n) for n in held)
     s = sum(ws.values()); done[k] = {b: x / s for b, x in ws.items() if x / s > .004}; count[name] = count.get(name, 0) + 1
 print('SKIN', count)
+
+# the edge of each cuff is six corners, some of them far out and some held by the thumb, so it looked like a board on a raised arm.
+# Now they stand evenly round the wrist and go with the arm
+RIM, NECK, WIDE, FAR = ((.435, -.006, 1.006), (.506, -.193, 1.054), (.529, .018, 1.053), (.596, -.049, 1.085), (.416, -.111, .995), (.436, -.178, 1.007)), Vector((.509, -.086, 1.088)), .092, .045
+for s, arm in ((1, 'Left'), (-1, 'Right')):
+    a, e = [rig.matrix_world @ rig.data.bones[full[arm + n]].head_local for n in ('ForeArm', 'Hand')]; x = (e - a).normalized(); u = x.cross(Vector((0, 1, 0))).normalized(); w = x.cross(u); c = Vector((s * NECK.x, NECK.y, NECK.z))
+    ks = [min(done, key=lambda k: (Vector(k) - Vector((s * q[0], q[1], q[2]))).length) for q in RIM]; assert len(set(ks)) == 6 and all((Vector(k) - Vector((s * q[0], q[1], q[2]))).length < .012 for k, q in zip(ks, RIM)), (arm, ks)
+    turn = sorted((math.atan2((Vector(k) - c).dot(w), (Vector(k) - c).dot(u)), k) for k in ks); first = sum(t - i * math.tau / 6 for i, (t, k) in enumerate(turn)) / 6
+    moved = 0; new_at = {k: c + x * FAR + (u * math.cos(first + i * math.tau / 6) + w * math.sin(first + i * math.tau / 6)) * WIDE for i, (t, k) in enumerate(turn)}
+    for k in done:
+        if min((Vector(q) - Vector(k)).length for q in ks) < .004: done[k] = {arm + 'ForeArm': 1}
+    for v in me.vertices:
+        near = min(new_at, key=lambda k: (Vector(k) - at[v.index]).length)
+        if (Vector(near) - at[v.index]).length < .004: v.co = W.inverted() @ new_at[near]; moved += 1   # not by its rounded place, the copies at a seam differ a little
+    print('CUFF', arm, moved)
 
 world = W.copy(); body.parent = None; body.matrix_world = world
 bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body
