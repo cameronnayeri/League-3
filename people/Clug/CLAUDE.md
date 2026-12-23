@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Still to do: a menu picture (public/assets/face/boulder.jpg). Raw downloads go in people/Clug/art/boulder/.
 
-Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, her model is repaired and has a skeleton and an idle from Mixamo. Next: bones for her skirt, the rest of her moves, and a name. Raw pictures go in people/Clug/art/tarot/.
+Also thinking up a new champion with tarot cards (people/Clug/designs/tarot.md). The kit and the look are decided, her model is repaired, has a skeleton, a skirt that swings and an idle picked by Clug, and stands in the Workshop (model `tarot`). Next: the rest of her moves from Mixamo, and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion can be seen in the Workshop (/?effects, model tarot) with the floating idle Clug picked, both arms low. Her skirt has bones of its own (13 strips) and swings with tails.js. `coat` in tools/blender/moves.py also works for a skirt with one slit at the front and leaves the hands alone, Boulder's coat should come out the same (not built again). Not in matches yet
 - 2026-12-23: The tarot champion has a library of card pictures for her visuals later: all 22 Major Arcana, on Clug's computer. The list is in people/Clug/designs/tarot.md. Not in the game yet
 - 2026-12-23: Clug is rebased onto main: Servo has sounds, faster loading and faster drawing. Nothing clashed
 - 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
