@@ -1638,7 +1638,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               FOAM,
               JET,
               ...Object.values(SPX),
-              ...['q', 'r', 'a', 'e', 'rs'].flatMap(p => {
+              ...['r', 'e'].flatMap(p => {
                 const K = fxBuild(p);
                 return [K.bulb, K.glint, K.glow, K.comet, K.flake, ...K.beads];
               }),
@@ -2171,7 +2171,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'cracks', 'clobber', 'fists', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'fists', 'goro', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

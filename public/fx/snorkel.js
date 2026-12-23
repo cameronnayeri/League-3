@@ -38,86 +38,6 @@
   } = env;
 
   const BLUE = { cCore: '#ffffff', cEdge: '#0080ff', cGlow: '#0080ff', cBulb: '#cae4ff', cBulbDeep: '#0055aa', cShine: '#ffffff', cWet: '#06122a', cWetShine: '#7fc8ff' };
-  jetFx('q', 'Snorkel Q', {
-    ...BLUE,
-    wide: 6.5,
-    core: .45,
-    glowW: 2,
-    glowS: .42,
-    bright: 1,
-    trail: 660,
-    hold: .2,
-    curve: 1.5,
-    wob: .05,
-    z: 100,
-    fade: .16,
-    bulb: 21.5,
-    bLong: 2.6,
-    bwob: .25,
-    headLen: 800,
-    headW: 34,
-    headS: .85,
-    flakes: 0,
-    flakeSize: 1,
-    flakeOut: 1,
-    flakeLife: .3,
-    drops: .59,
-    dropSize: 1.5,
-    dropFly: 1.65,
-    mDrops: 32,
-    mGlow: 67,
-    hDrops: 41,
-    hUp: .5,
-    hGlow: 48,
-    tight: .9,
-    wet: 0,
-    wetW: 22,
-    wetDark: .45,
-    wetShine: .4,
-    wetRag: .4,
-    puddle: 0,
-    puddleLife: 2
-  });
-  jetFx('a', 'Snorkel basic attack', {
-    ...BLUE,
-    wide: 4,
-    core: .45,
-    glowW: 2,
-    glowS: .4,
-    bright: .9,
-    trail: 200,
-    hold: .1,
-    curve: 1.6,
-    wob: .05,
-    z: 100,
-    fade: .12,
-    bulb: 12,
-    bLong: 2.2,
-    bwob: .2,
-    headLen: 260,
-    headW: 18,
-    headS: .75,
-    flakes: 0,
-    flakeSize: 1,
-    flakeOut: 1,
-    flakeLife: .3,
-    drops: .3,
-    dropSize: 1.1,
-    dropFly: 1.3,
-    mDrops: 8,
-    mGlow: 30,
-    hDrops: 14,
-    hUp: .5,
-    hGlow: 30,
-    tight: .9,
-    wet: 0,
-    wetW: 16,
-    wetDark: .45,
-    wetShine: .4,
-    wetRag: .4,
-    puddle: 0,
-    puddleLife: 1.5
-  });
   jetFx('e', 'Snorkel E', {
     ...BLUE,
     wide: 3,
@@ -161,48 +81,6 @@
   fx('Snorkel E: which net', [['e.look', '0 her first net, 1 rope net, 2 lane rope, 3 whirlpool, 4 breaking wave, 5 pool light', 2, 0, 5, 1, '']]);
   fx('Snorkel E: the net', [['e.heads', 'Streaks across the front', 6, 2, 12, 1, ''], ['e.netW', 'Net width to each side', 103, 0, 300, 1, ' units'], ['e.open', 'Fully open after', 391, 1, 750, 5, ' units'], ['e.rows', 'Rows of net', 2, 1, 6, 1, ''], ['e.depth', 'Gap between rows', 77, 5, 200, 1, ' units'],
   ['e.taper', 'Rows narrow toward the back', 0, 0, .5, .01, ' x'], ['e.strand', 'Strand thickness', 5, .5, 15, .1, ' units'], ['e.strandB', 'Strand brightness', .32, 0, 1, .01, ' x'], ['e.sway', 'Net sway', 1, 0, 1, .01, ' x']]);
-  jetFx('rs', 'Snorkel R sprays', {
-    ...BLUE,
-    wide: 7,
-    core: .4,
-    glowW: 2.1,
-    glowS: .45,
-    bright: 1,
-    trail: 340,
-    hold: .15,
-    curve: 1.5,
-    wob: .05,
-    z: 95,
-    fade: .2,
-    bulb: 11,
-    bLong: 2,
-    bwob: .2,
-    headLen: 220,
-    headW: 20,
-    headS: .7,
-    flakes: 1.5,
-    flakeSize: .8,
-    flakeOut: .8,
-    flakeLife: .3,
-    drops: .3,
-    dropSize: 1.3,
-    dropFly: 1.5,
-    mDrops: 50,
-    mGlow: 140,
-    hDrops: 0,
-    hUp: .6,
-    hGlow: 0,
-    tight: .9,
-    wet: 0,
-    wetW: 20,
-    wetDark: .45,
-    wetShine: .4,
-    wetRag: .5,
-    puddle: 0,
-    puddleLife: 2
-  });
-  fx('Snorkel R sprays: the blast', [['rs.streaks', 'Streaks in the wide first shot', 16, 1, 60, 1, ''], ['rs.second', 'Streaks in the second shot, times the first', .6, .1, 2, .05, ' x'], ['rs.time', 'How long they fly', .26, .05, 1.5, .01, ' s'], ['rs.reach', 'Shortest reach, times the range', .5, 0, 1, .01, ' x'],
-  ['rs.fan', 'Wet fan on the ground stays', 2.2, 0, 10, .1, ' s'], ['rs.fanDark', 'How dark the fan is', .3, 0, 1, .01, ' x'], ['rs.fanRag', 'Ragged fan edge', .5, 0, 1, .01, ' x']]);
   jetFx('r', 'Snorkel: R sniper shot, wake', {
     ...BLUE,
     puddle: 0,
@@ -403,7 +281,6 @@
   let glows = [];
   let flakes = [];
   let wets = [];
-  let streaks = [];
 
   const tipOf = (u, key) => {
     const id = u && typeof u === 'object' ? u.id : u;
@@ -436,6 +313,7 @@
   }
   /* where it lands: a sharp crown of drops thrown up and back, and a flash */
   function squirtHit(x, y, dx = 0, dy = 0, p = 'q') {
+    if (p === 'q' || p === 'a') return env.waterHit(x, y, dx, dy, p);
     const K = fxBuild(p);
     const S = set(p);
     const z = S.z - 10;
@@ -549,8 +427,9 @@
       });
     }
   }
-  /* p is q or r, tipKey the bone it leaves from */
+  /* p says which one, tipKey the bone it leaves from. Her Q and basic attack are streams of water (watershots.js) */
   function jet(s, p, tipKey, dx, dy, items) {
+    if (p === 'q' || p === 'a') return env.waterShot(s, p, tipKey, dx, dy);
     const T = env.NOW;
     const S = set(p);
     let m = JETS.get(s);
@@ -733,6 +612,7 @@
   /* shots gone since the last picture become ghosts that fade. One that ran out of range spills a few drops */
   function jetsEnd(dt, items) {
     const T = env.NOW;
+    env.waterStep(dt);
     for (const [s, m] of JETS) {
       if (m.n !== jetN) {
         JETS.delete(s);
@@ -752,18 +632,6 @@
         }
       }
     }
-
-    for (const q of streaks) {
-      q.t += dt;
-      const k = Math.min(1, q.t / q.life);
-      const e = 1 - (1 - k) ** 2.2;
-      q.x = q.nx + q.dx * q.dist * e;
-      q.y = q.ny + q.dy * q.dist * e;
-      q.n = jetN;
-      jetDraw(q, 0, T, items);
-      if (k >= 1) ghosts.push({ ...q, e: 0 });
-    }
-    streaks = streaks.filter(q => q.t < q.life);
 
     for (const [s, m] of NETS)
       if (m.n !== jetN) {
@@ -809,47 +677,17 @@
     flakes = flakes.filter(f => f.t < f.life);
     if (flakes.length > 300) flakes.splice(0, flakes.length - 300);
   }
-  /* her R sprays: a fan of short streaks of water from the sniper, a flash and drops at the gun, and a wet fan on the
-     street. e is the event: x, y, dx, dy, r (range), deg (to each side), n (which shot) */
+  /* her R sprays: a fan of streams (watershots.js) and a wet fan on the street. e is the event: x, y, dx, dy, r (range),
+     deg (to each side), n (which shot) */
   function blast(e) {
     const p = 'rs';
     const S = set(p);
-    const dx = e.dx;
-    const dy = e.dy;
     const tip = tipOf(e.u, 'sniper');
-    let nx = e.x + dx * 70;
-    let ny = e.y + dy * 70;
-    let nz = 100;
-    if (tip && Math.hypot(tip[0] - nx, tip[1] - ny) < 200) [nx, ny, nz] = tip;
-
-    muzzle(p, nx, ny, nz, dx, dy);
-    const a0 = Math.atan2(dy, dx);
-    const h = e.deg * RAD;
-    const n = Math.max(1, Math.round(S.streaks * (e.n === 1 ? 1 : S.second)));
-
-    for (let i = 0; i < n; i++) {
-      const a = a0 + (((i + .5) / n) * 2 - 1) * h * .95 + ((Math.random() - .5) * h) / n;
-      const d = e.r * (S.reach + (1 - S.reach) * Math.random());
-      streaks.push({
-        p,
-        nx,
-        ny,
-        nz,
-        x: nx,
-        y: ny,
-        lx: nx,
-        ly: ny,
-        dx: Math.cos(a),
-        dy: Math.sin(a),
-        dist: d,
-        t: 0,
-        life: S.time * (.8 + Math.random() * .4),
-        N: 6
-      });
-    }
-
+    let from = [e.x + e.dx * 70, e.y + e.dy * 70, 100];
+    if (tip && Math.hypot(tip[0] - from[0], tip[1] - from[1]) < 200) from = tip;
+    env.waterBlast(e, from);
     if (S.fan > 0) {
-      wets.push({ k: 'fan', x: e.x, y: e.y, a0, h, r: e.r, t: 0, life: S.fan, seed: Math.random() * 100, p });
+      wets.push({ k: 'fan', x: e.x, y: e.y, a0: Math.atan2(e.dy, e.dx), h: e.deg * RAD, r: e.r, t: 0, life: S.fan, seed: Math.random() * 100, p });
     }
   }
   function wBuild() {
@@ -1330,7 +1168,6 @@
     glows = [];
     flakes = [];
     wets = [];
-    streaks = [];
     ghosts = [];
     netGhosts = [];
     shards = [];
