@@ -25,6 +25,7 @@ Newest first. One line for each finished change, written so the others understan
 
 - 2026-12-23: Clug is rebased onto main: Servo has sounds, faster loading and faster drawing. Nothing clashed
 - 2026-12-23: Boulder: E cooldown is 11 to 9 s (was 9 to 7). Hitting a champion with the spiked boulder's explosion still takes 2 s off
+- 2026-12-23: The tarot champion gets her skeleton from a plain body without the big hair and the skirt (people/Clug/tarot/rigbody.py), because Mixamo put the bones of the real one too high. Claude puts the real model on that skeleton after. Not in the game yet
 - 2026-12-23: The tarot champion has neat finger nails like her toe nails, clean skin on her hands, and soft folds in her sash again (SASH in people/Clug/tarot/fix.py is how strong). Not in the game yet
 - 2026-12-23: The tarot champion has neat toe nails in the same dark color as her finger nails, and clean skin on her feet (people/Clug/tarot/fix.py). Not in the game yet
 - 2026-12-23: The tarot champion's vest, sash and skirt lining are all the same dark purple (PURPLE in people/Clug/tarot/fix.py). Not in the game yet
