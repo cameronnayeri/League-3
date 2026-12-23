@@ -51,7 +51,7 @@ void main() {
   float heat = 1.0 - v + 0.30 * (a - 0.5);                                  // the outside of the scoop is the hottest
   vec3 col = mix(deep, body, smoothstep(0.24, 0.30, heat));
   col = mix(col, hot, smoothstep(0.50, 0.56, heat - 0.55 * vW.y) * step(5.0, in1));        // a rim of color stays round the white
-  float off = max(max(-in1, in1 - thick), 0.0) / ${GLOW}.0, near = max(1.0 - off, 0.0);
+  float off = max(max(-in1, (in1 - thick) / 0.6), 0.0) / ${GLOW}.0, near = max(1.0 - off, 0.0);
   float g = near * near * smoothstep(-0.08, 0.06, min(vW.x - u, u - vW.y * 1.2 + 0.1)) * uGlow * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.88, u) * (1.0 - vW.y);
   gl_FragColor = vec4(col * solid + body * g * (1.0 - solid), solid) * vW.z;
 }`;
@@ -94,7 +94,7 @@ void main() {
   let cold = 3; // the first pictures draw one triangle of nothing, so the shader is ready before the first punch
   import('../glsl.js')
     .then(({ GLSL }) => {
-      scoop = mesh('uppercut', 3000, FRAG.replace('GLSL_NOISE', () => GLSL.NOISE), 6.4);
+      scoop = mesh('uppercut', 6000, FRAG.replace('GLSL_NOISE', () => GLSL.NOISE), 6.4);
     })
     .catch(e => console.error('Could not make the uppercut', e));
 
@@ -129,12 +129,13 @@ void main() {
       const u = i / N;
       const t = FROM + (TO - FROM) * u;
       const w = S.thick * big * Math.sin(Math.PI * u ** .95) ** 1.25;
-      return [[at(t, GLOW), [u, -GLOW, w, q.seed]], [at(t, -w - GLOW), [u, w + GLOW, w, q.seed]]];
+      /* in three lanes: the glow outside, the crescent, the glow inside */
+      return [-GLOW, 0, w, w + GLOW * .6].map(d => [at(t, -d), [u, d, w, q.seed]]);
     };
     let was = row(0);
     for (let i = 1; i <= N; i++) {
       const now = row(i);
-      for (const [p, s] of [was[0], was[1], now[1], was[0], now[1], now[0]]) scoop.put(p, s, what);
+      for (let j = 0; j < 3; j++) for (const [p, s] of [was[j], was[j + 1], now[j + 1], was[j], now[j + 1], now[j]]) scoop.put(p, s, what);
       was = now;
     }
   }
