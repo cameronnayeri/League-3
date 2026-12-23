@@ -3582,9 +3582,11 @@ function draw(dt) {
     const d = Math.hypot(g.x - mx, g.y - my) || 1;
     const dx = (g.x - mx) / d;
     const dy = (g.y - my) / d;
-    pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
-    pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
-    pen.st('#ffd9a0', 3);
+    if (!W3.restyled('show', { u: me, s: 'aim', x: mx, y: my, dx, dy, len, f })) {
+      pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
+      pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
+      pen.st('#ffd9a0', 3);
+    }
   }
 
   // where the Haymaker will land
@@ -3602,9 +3604,11 @@ function draw(dt) {
     if (me.cast && me.cast.big && !me.dead && H && H.scope) {
       const n = H.scope(me);
       const q = clamp(me.cast.t / me.cast.d, 0, 1);
-      pen.alpha = .35 + q * .5;
-      pen.line(mx + me.fx * 70, my + me.fy * 70, mx + me.fx * n, my + me.fy * n, '#9fdcf8', 2 + q * 3);
-      pen.alpha = 1;
+      if (!W3.restyled('show', { u: me, s: 'scope', x: mx, y: my, dx: me.fx, dy: me.fy, len: n, t: me.cast.t, k: q })) {
+        pen.alpha = .35 + q * .5;
+        pen.line(mx + me.fx * 70, my + me.fy * 70, mx + me.fx * n, my + me.fy * n, '#9fdcf8', 2 + q * 3);
+        pen.alpha = 1;
+      }
     }
   }
   W3.wetFeet(paused ? 0 : dt);

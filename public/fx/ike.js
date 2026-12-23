@@ -82,12 +82,12 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
 /* every picture: his marks on the street round each champion who wears them, a glint on his blade while Q charges, then all the bits */
 function ikeing(items, units, pos, sees) { const dt = env.FDT || 0, T = env.NOW; if (IK.v !== env.fxVer && units.some(u => u.key === 'ike')) ikBuild();
   for (const u of units) { if (u.kind !== 'champ') continue; const [x, y] = pos(u); if (sees && !sees(x, y)) continue;
-    { const n = u.dead || !u.ike ? 0 : u.ike.n, f = u.dead || !u.ikW ? 0 : u.ikW.f; if (n && IK.v !== env.fxVer) ikBuild(); footSigns(env.state(u), u, x, y, { n, ready: n >= 3, f, size: IS.slashSize, back: IS.backSize, glint: IS.markGlint, fade: IS.markFade }); } if (u.dead) continue; // his hits and his backstab, on whoever wears them
-    if (u.key !== 'ike') continue; const face = faceOf(u.fx, u.fy), st = env.state(u); dashDust(st, u, x, y, { n: IS.dustN, gap: IS.dustGap, size: IS.dustSize, life: IS.dustLife });
-    if (u.ikQ > 0 && IS.qGlint > 0 && (st.glintT = (st.glintT || 0) - dt) <= 0) { st.glintT = 1 / IS.qGlint; star(x + u.fx * 40, y + u.fy * 40, 95, IS.twinkle * .7); } }
+    { const n = u.dead || !u.ike ? 0 : u.ike.n, f = u.dead || !u.ikW ? 0 : u.ikW.f; if (n && IK.v !== env.fxVer) ikBuild(); if (!env.off('ike', 'marks')) footSigns(env.state(u), u, x, y, { n, ready: n >= 3, f, size: IS.slashSize, back: IS.backSize, glint: IS.markGlint, fade: IS.markFade }); } if (u.dead) continue; // his hits and his backstab, on whoever wears them
+    if (u.key !== 'ike') continue; const face = faceOf(u.fx, u.fy), st = env.state(u); if (!env.off('ike', 'dash dust')) dashDust(st, u, x, y, { n: IS.dustN, gap: IS.dustGap, size: IS.dustSize, life: IS.dustLife });
+    if (u.ikQ > 0 && IS.qGlint > 0 && !env.off('ike', 'blade glint') && (st.glintT = (st.glintT || 0) - dt) <= 0) { st.glintT = 1 / IS.qGlint; star(x + u.fx * 40, y + u.fy * 40, 95, IS.twinkle * .7); } }
   for (const q of bits) { q.t += dt; const k = q.t / q.life; if (k >= 1) continue; for (const it of q.draw(q, k)) items.push(it); } bits = bits.filter(q => q.t < q.life);
   if (bits.length > 400) bits.splice(0, bits.length - 400); }
 /* he turned invisible, seen by anyone: the smoke stays there and says nothing about where he goes */
-function vanished(u, x, y) { if (u.key === 'ike') smokePuff(x, y, { n: IS.smokeN, size: IS.smokeSize, high: IS.smokeHigh, wide: IS.smokeWide, life: IS.smokeLife, color: IS.cSmoke }); }
+function vanished(u, x, y) { if (u.key === 'ike' && !env.restyled('show', { u, s: 'hid', x, y })) smokePuff(x, y, { n: IS.smokeN, size: IS.smokeSize, high: IS.smokeHigh, wide: IS.smokeWide, life: IS.smokeLife, color: IS.cSmoke }); }
 const ikeRoll = () => {};   /* the old bike R is gone; world.js still calls this for an ikebike shot */
 return { ikeing, ike, vanished, ikeRoll }; };
