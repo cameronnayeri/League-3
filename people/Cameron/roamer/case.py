@@ -9,6 +9,7 @@ Numbers are "case" in tune.json, in game units and degrees:
   curl          how far the three joints of each finger close, thumb: how far its joints turn in over them
   grip          middle of the handle from the knuckles: [down the hand, out of the palm]
   swing, late   degrees of swing for each unit the hand moves back and forth, and how many frames behind the hand
+  A clip in tune.json can have its own "case" with some of these numbers: his walk and idle were recorded with a case in the hand, so they need less help.
   sway          degrees it sways while he stands still, once each time the idle goes round
 Clips made later in code (moves.py) do not know about the case: call hold() on them too."""
 import bpy, bmesh, math, os
@@ -141,5 +142,5 @@ def add(rig, body, T):
   o.data.transform(F); moves.add_bones(rig, [('case', 'handL', grip), ('lid', 'case', F @ Vector((0, SEAM, .004)))])
   fps = bpy.context.scene.render.fps
   for act in list(bpy.data.actions):
-    c = T['clips']['idle']; idle = act.name.split('|')[1].startswith(c['from']); hold(rig, act, C, [x * fps + act.frame_range[0] for x in c['cut']] if idle else None)
+    name, c = next((n, c) for n, c in T['clips'].items() if act.name.split('|')[1].startswith(c['from'])); hold(rig, act, {**C, **c.get('case', {})}, [x * fps + act.frame_range[0] for x in c['cut']] if name == 'idle' and 'cut' in c else None)
   return [o]

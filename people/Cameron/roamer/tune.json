@@ -1,14 +1,15 @@
 {
- "height": 200, "tex": 1024, "lift": 0.84, "colour": 1.05, "speed": 444,
+ "height": 200, "tex": 1024, "lift": 0.84, "colour": 1.05, "speed": 330,
  "shape": { "head": 1.0 },
  "coat": { "size": 0.63, "at": [0.4, 1.5, 19], "sleeve": [16, 0.95, 0.95], "hem": 1.0, "waist": 86, "low": 19, "rows": 3, "pic": 512, "deep": 1.45, "shade": 0.92, "colour": 0.68, "skin": 0.15 },
  "props": {},
  "case": { "size": 80, "thick": 0.75, "out": [32, 21], "stand": [38, 28], "calm": 0.5, "fist": 0.85, "curl": [10, 55, 80], "thumb": [30, 35, 30], "grip": [-0.6, 4.2], "swing": 0.7, "late": 3, "sway": 2 },
  "clips": {
-  "idle": { "from": "extends", "cut": [2.0, 2.95], "speed": 0.35, "loop": 0.6 },
-  "walk": { "from": "walk", "inplace": "line", "speed": 1, "loop": 0.08 },
+  "idle": { "file": "Standing_W_Briefcase_Idle.fbx", "flip": 1, "loop": 0.4, "case": { "out": [8, 6], "calm": 0 } },
+  "walk": { "file": "Walk_With_Briefcase.fbx", "flip": 1, "inplace": "line", "loop": 0.08, "case": { "out": [8, 6], "calm": 0 } },
+  "stomp": { "file": "Stomping.fbx", "case": { "out": [26, 16], "calm": 0.3 } },
   "attack": { "from": "extends", "cut": [0.05, 1.6] }
  },
  "shown": {},
- "events": { "attack": 0.6 }
+ "events": { "attack": 0.6, "stomp": 0.65 }
 }

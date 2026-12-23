@@ -1,13 +1,12 @@
-"""Makes public/assets/roamer.glb: Cameron's Tripo model of Roamer with his walk and his finger snap, which is his basic attack.
+"""Makes public/assets/roamer.glb: Cameron's Tripo model of Roamer with his finger snap, which is his basic attack, and his walk, idle and stomp (clips.py).
 Run: python3 build.py     Needs: pip install bpy numpy
-The raw file stays in people/Cameron/art/roamer/, off GitHub: roamer.fbx, the Tripo export with its rig and moves.
-tune.json: game height, head size (shape), which part of which clip each move uses and how fast, and when the snap lands (events).
-He has no idle of his own: it is the quiet end of the snap clip, played slowly."""
+The raw file stays in people/Cameron/art/roamer/, off GitHub: roamer.fbx, the Tripo export with its rig and moves, and the Mixamo clips.
+tune.json: game height, head size (shape), which part of which clip each move uses and how fast, and when the snap and the foot of the stomp land (events)."""
 import bpy, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets')
 sys.path[:0] = [HERE, os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
-import moves, trim
+import moves, trim, clips
 T = json.load(open(os.path.join(HERE, 'tune.json')))
 NAMES = {'hips': 'hips', 'spine': 'spine', 'spine1': 'spine1', 'spine2': 'chest', 'neck': 'neck', 'head': 'head', 'shoulder': 'shoulder', 'arm': 'arm', 'forearm': 'fore', 'hand': 'hand', 'upleg': 'leg', 'leg': 'shin', 'foot': 'foot', 'toebase': 'toe'}
 def ours(n):
@@ -41,6 +40,11 @@ rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[1] -= (lo[1] + hi[1]) / 2; 
 
 # the spot his magic comes from: the tips of the fingers he snaps
 moves.add_bones(rig, [('handtip', 'handR', rig.matrix_world @ rig.data.bones['RightHandMiddle2'].head_local)])
+
+# his walk, idle and stomp come from files of their own. What nobody uses any more goes
+clips.load(rig, T, ours)
+for act in list(bpy.data.actions):
+  if not any(act.name.split('|')[1].startswith(c['from']) for c in T['clips'].values()): bpy.data.actions.remove(act)
 
 # what he wears and carries, each in its own file: add(rig, body, T) puts its bones on the rig and gives back the pieces to join onto him. He is at game size by now, standing in his rest pose
 parts = []
