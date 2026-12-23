@@ -19,6 +19,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-22: Boulder numbers: W wind up 0.35 s (was 0.25), R wind up 0.5 s (was 0.3), R in the air 0.7 s (was 0.9)
 - 2026-12-22: Boulder has his model and his own moves: idle, run, a punch (basic attack and E's swing), a cast for Q, a flick for Q again, a stomp for W and an overhead throw for R. Built with npm run prep, tools/blender/tune/boulder.json. New for any recorded move: trim, stay (keeps him on his spot) and speed in the tune file (tools/blender/moves.py)
 - 2026-12-22: Brought in main (up to 10122ec): Omie's clean up of the shared files and Servo's final pass. Boulder plays the same, his lines in the shared files are laid out like the rest now, and his walls are cleared when a new match starts
 - 2026-12-22: Boulder's model came from Rodin, made from a front and side picture (1,137 triangles). people/Clug/boulder/mixamo.py saves it for Mixamo, in people/Clug/art/boulder/ (kept off GitHub). Not in the game yet
