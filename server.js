@@ -343,7 +343,8 @@ function tells(w, p, e) {
   if (ALL.has(e.k)) return true;
   if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]);
   if (e.k === 'num') return e.by === p.u || e.t === p.u;
-  if (e.u === p.u) return true;
+  /* sly: your own ability reached somebody you cannot see, and it must not give them away */
+  if (e.u === p.u && !e.sly) return true;
   const q = e.t || e.u;
   return q ? w.sees(p.team, q) : w.lit(p.team, e.x, e.y);
 }
