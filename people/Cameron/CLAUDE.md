@@ -133,6 +133,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-23: Roamer's wind up event (`roamcall`) says which ability it is for (`key`, q or w), ready for a suitcase that opens on Q. Nothing looks different yet
 - 2026-12-23: The magic round Roamer's ticket (E) is large again: swirl, ring and streak. Only the paper is small. The ring is purple, for both teams
 - 2026-12-23: Roamer's Q and W wind up longer (0.6 s), with magic gathering round his suitcase. His cats push enemies back 200 units. His W scares enemies for 1 s instead of slowing them: they run away from him at 60% speed and can do nothing else, with a purple ring and a shaking exclamation mark. All of it is in Numbers, Roamer
 - 2026-12-23: Roamer's ticket (E) is less than half as big, in the air and on the street, and so are its swirl and ring. It is plain paper with one red band now. The teleport is the same. The size is a slider: Ticket, in Effects
