@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Boulder sound board</title>
+<meta name="claude:search" content="A sound board for Boulder, a stone throwing champion in the browser game League 3. Each tab is a moment in his kit with ready sound mixes to play, change layer by layer, star and copy. Plain slate and white panels with a waveform. Also called an SFX mixer or soundboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4dfd3,#1d1f1e);--panel:light-dark(#fff,#2a2d2b);--ink:light-dark(#20231f,#f1eee6);--dim:light-dark(#5b5f57,#b3b1a7);--line:light-dark(#c9c3b4,#454944);--pick:light-dark(#20231f,#f1eee6);--on:light-dark(#fff,#1d1f1e);--go:light-dark(#b8401f,#ff8a5c);--star:light-dark(#9a6700,#ffc94d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800}h2{font-size:24px;line-height:1.1;margin:0}p{margin:4px 0 0;color:var(--dim)}
+button,select{font:inherit;font-weight:600;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:1px}
+button[aria-pressed=true],button[aria-current=true]{background:var(--pick);color:var(--on);border-color:var(--pick)}
+.go{background:var(--go);border-color:var(--go);color:var(--on)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}#tabs button{padding:4px 10px;font-size:15px}#tabs i{font-style:normal;color:var(--star)}
+#desk{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);padding:16px}
+#mixes{display:grid;gap:8px;margin-top:14px}#mixes div{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px}#mixes button{text-align:left}#mixes .st{text-align:center;padding:0;font-size:22px;color:var(--star)}#mixes .st[aria-pressed=true]{background:var(--star);color:var(--on);border-color:var(--star)}
+canvas{display:block;width:100%;height:110px;margin:14px 0;color:var(--go)}
+.lay{display:grid;grid-template-columns:130px 176px repeat(3,minmax(0,1fr)) 92px;gap:10px;align-items:end;border-top:1px solid var(--line);padding:10px 0}
+.lay.off{opacity:.5}.lay select{width:100%;padding:6px}.tk{display:flex}.tk button{flex:1;padding:0}.end{display:flex;gap:4px}.end button{padding:0;flex:1;font-size:14px}
+label{display:block;font-size:14px;color:var(--dim)}label b{color:var(--ink);float:right}input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--go);display:block}
+.all{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--line);padding-top:10px}
+textarea{width:100%;height:150px;font:14px/1.4 ui-monospace,monospace;margin-top:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:900px){#desk{grid-template-columns:minmax(0,1fr)}.lay{grid-template-columns:repeat(6,minmax(0,1fr))}.lay>*{grid-column:span 2}.lay>:nth-child(-n+2){grid-column:span 3}.lay>.end{grid-column:span 6}}
+</style></head><body><main>
+<header><div><h1>Boulder sound board</h1><p id="say" role="status">Loading the sounds</p></div>
+<div class="row"><button id="stars">Copy stars</button><button id="one">Copy this mix</button></div></header>
+<nav id="tabs" aria-label="Moments"></nav>
+<div id="desk"><section class="panel"><h2 id="name"></h2><p id="when"></p><div id="mixes"></div></section>
+<section class="panel"><div class="row"><button id="play" class="go" disabled>Play (space)</button><button id="both" disabled>Play together</button><button id="undo">Undo</button><button id="reset">Reset this mix</button></div>
+<canvas id="wave" aria-label="Waveform of this mix"></canvas><div id="layers"></div>
+<div class="row" style="margin-bottom:12px"><button id="add">Add a layer</button></div>
+<div class="all"><label>Oomph <b id="oomphv"></b><input id="oomph" type="range" min="0" max="100"></label><label>Loudness <b id="loudv"></b><input id="loud" type="range" min="2" max="100"></label></div></section></div>
+<textarea id="text" hidden readonly aria-label="Copied text"></textarea>
+</main>
+<script src="mix.js"></script><script src="moments.js"></script>
+<script>
+{
+const ALL = Moments.filter(m => m.now), $ = i => document.getElementById(i), copy = o => JSON.parse(JSON.stringify(o)), KEY = 'boulderBoard2';
+const sig = m => m.id + ':' + m.mixes.map(x => x.name).join();
+let sounds = [...new Set(ALL.flatMap(m => m.mixes.flatMap(x => x.layers.map(l => l.s))))];
+let st = { sig: ALL.map(sig), m: 0, x: 0, mixes: ALL.map(m => copy(m.mixes)), stars: {} }, takes = null, picks = [], ac = null, src = null, past = [];
+/* what was saved, also when tabs or mixes were added since: a mix keeps its changes and its star as long as it has the same name */
+const fits = q => q && q.sig && q.mixes;
+const take = q => ALL.forEach((m, i) => {
+  const j = q.sig.findIndex(s => s.split(':')[0] === m.id); if (j < 0) return;
+  const was = n => m.mixes.findIndex(x => x.name === q.mixes[j][n]?.name), star = was(q.stars[m.id]);
+  q.mixes[j].forEach((x, n) => { if (was(n) >= 0) st.mixes[i][was(n)] = x; });
+  if (star >= 0) st.stars[m.id] = star;
+  if (j === q.m) { st.m = i; st.x = Math.max(0, was(q.x)); }
+});
+try { const q = JSON.parse(localStorage.getItem(KEY)); if (fits(q)) take(q); } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const mom = () => ALL[st.m], mix = () => st.mixes[st.m][st.x];
+const mark = () => { past.push(copy(st)); if (past.length > 80) past.shift(); };
+
+const stop = () => { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } $('play').textContent = 'Play (space)'; };
+const play = () => {
+  if (!takes) return;
+  stop(); ac ??= new AudioContext(); ac.resume();
+  const y = Mix.render(mix(), takes, mom().loop), b = ac.createBuffer(1, y.length, Mix.SR); b.copyToChannel(y, 0);
+  src = ac.createBufferSource(); src.buffer = b; src.loop = !!mom().loop; src.connect(ac.destination); src.start(); src.onended = stop;
+  if (mom().loop) $('play').textContent = 'Stop (space)';
+};
+/* the moments of a pair three times in a row, with the timing of the game. Another tab plays its star, or the mix last played there */
+const last = {};
+/* the moment four times on top of the rolling that was picked */
+const over = () => {
+  const S = Mix.SR, n = S * 5.5 | 0, z = Mix.render(picks.find(p => p.id === mom().over).mix, takes, true), q = Mix.render(mix(), takes);
+  const y = Float32Array.from({ length: n }, (_, k) => z[k % z.length] * Math.min(1, k / S / .1, (n - k) / S / .4));
+  for (const t of [.7, 1.9, 3.1, 4.1]) q.forEach((v, k) => { if (t * S + k < n) y[(t * S | 0) + k] += v; });
+  const b = ac.createBuffer(1, n, S); b.copyToChannel(y, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = stop;
+};
+const both = () => {
+  if (!takes || !(mom().pair || mom().over)) return; stop(); ac ??= new AudioContext(); ac.resume();
+  if (mom().over) return over();
+  const [key, , every] = mom().pair, S = Mix.SR, y = new Float32Array(Math.round(S * (every * 2 + 3.5)));
+  ALL.forEach((m, i) => {
+    if (!m.pair || m.pair[0] !== key) return;
+    let q = Mix.render(st.mixes[i][i === st.m ? st.x : st.stars[m.id] ?? last[m.id] ?? 0], takes, m.loop);
+    if (m.loop) { const z = q, n = S * 2.6 | 0; q = Float32Array.from({ length: n }, (_, k) => z[k % z.length] * Math.min(1, k / S / .1, (n - k) / S / .4)); } // it rolls for a while, then it is gone
+    for (let n = 0; n < 3; n++) { const o = Math.round((n * every + m.pair[1]) * S); q.forEach((v, k) => { if (o + k < y.length) y[o + k] += v; }); }
+  });
+  const b = ac.createBuffer(1, y.length, S); b.copyToChannel(y, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = stop;
+};
+const toggle = () => src && mom().loop ? stop() : play();
+
+const wave = () => {
+  const c = $('wave'), w = c.width = Math.max(1, c.clientWidth * devicePixelRatio), h = c.height = c.clientHeight * devicePixelRatio, g = c.getContext('2d');
+  if (!takes) return;
+  const y = Mix.render(mix(), takes, mom().loop), n = y.length / w; g.fillStyle = getComputedStyle(c).color;
+  for (let i = 0; i < w; i++) { let m = 0; for (let j = i * n | 0; j < (i + 1) * n; j++) m = Math.max(m, Math.abs(y[j] || 0)); g.fillRect(i, h / 2 - m * h / 2, 1, Math.max(1, m * h)); }
+  g.fillStyle = getComputedStyle(document.body).color; g.font = `${13 * devicePixelRatio}px Overpass, sans-serif`; g.textAlign = 'right'; g.fillText((y.length / Mix.SR).toFixed(2) + ' s', w - 4, 15 * devicePixelRatio);
+};
+const slide = (i, k, name, v, lo, hi, step, unit) => `<label>${name} <b>${v}${unit}</b><input id="${k}${i}" data-i="${i}" data-k="${k}" data-u="${unit}" type="range" min="${lo}" max="${hi}" step="${step}" value="${v}"></label>`;
+const draw = () => {
+  const m = mom(), x = mix();
+  $('tabs').innerHTML = ALL.map((q, i) => `<button data-m="${i}" aria-current="${i === st.m}">${q.name}${st.stars[q.id] != null ? ' <i>★</i>' : ''}</button>`).join('');
+  $('name').textContent = m.name; $('when').textContent = m.when;
+  $('mixes').innerHTML = st.mixes[st.m].map((q, i) => `<div><button data-x="${i}" aria-pressed="${i === st.x}">${q.name}</button><button class="st" data-s="${i}" aria-pressed="${st.stars[m.id] === i}" aria-label="Star ${q.name}">★</button></div>`).join('');
+  $('layers').innerHTML = x.layers.map((l, i) => `<div class="lay${l.off ? ' off' : ''}"><select id="s${i}" data-i="${i}" aria-label="Sound">${sounds.map(s => `<option${s === l.s ? ' selected' : ''}>${s}</option>`).join('')}</select>
+<div class="tk" role="group" aria-label="Take">${[1, 2, 3, 4].map(t => `<button data-i="${i}" data-t="${t}" aria-pressed="${t === l.t}">${t}</button>`).join('')}</div>
+${slide(i, 'v', 'Volume', l.v, 0, 100, 1, '%')}${slide(i, 'at', 'Starts at', l.at, 0, 1, .01, ' s')}${slide(i, 'p', 'Pitch', l.p, -12, 12, 1, '')}
+<div class="end"><button data-i="${i}" data-off="1">${l.off ? 'Unmute' : 'Mute'}</button><button data-i="${i}" data-del="1" aria-label="Remove layer">×</button></div></div>`).join('');
+  for (const k of ['oomph', 'loud']) { $(k).value = x[k]; $(k + 'v').textContent = x[k] + '%'; }
+  last[m.id] = st.x; $('both').hidden = !m.pair && !m.over; $('both').textContent = m.over ? 'Play with rolling' : 'Play together'; $('undo').disabled = !past.length; wave(); keep();
+};
+const change = (f, sound = true) => { mark(); f(); draw(); if (sound) play(); };
+
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); st.m = +b.dataset.m; st.x = st.stars[mom().id] ?? 0; draw(); };
+$('mixes').onclick = e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return;
+  if (d.x != null) { st.x = +d.x; draw(); play(); }
+  else change(() => { const id = mom().id, i = +d.s; if (st.stars[id] === i) delete st.stars[id]; else { st.stars[id] = i; st.x = i; } }, false);
+};
+$('layers').onclick = e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return; const l = mix().layers[d.i];
+  change(() => { if (d.t) l.t = +d.t; else if (d.off) l.off = !l.off; else mix().layers.splice(+d.i, 1); });
+};
+let held = false;
+const drag = e => {
+  const q = e.target; if (q.type !== 'range') return; if (!held) { mark(); held = true; }
+  if (q.dataset.k) { mix().layers[q.dataset.i][q.dataset.k] = +q.value; q.previousElementSibling.textContent = q.value + q.dataset.u; } else { mix()[q.id] = +q.value; $(q.id + 'v').textContent = q.value + '%'; }
+  wave();
+};
+document.addEventListener('input', drag);
+document.addEventListener('change', e => { if (e.target.type === 'range') { held = false; $('undo').disabled = false; keep(); play(); } else if (e.target.tagName === 'SELECT') change(() => { mix().layers[e.target.dataset.i].s = e.target.value; }); });
+$('add').onclick = () => change(() => mix().layers.push({ s: 'thud', t: 1, v: 50, at: 0, p: 0 }));
+$('reset').onclick = () => change(() => { st.mixes[st.m][st.x] = copy(mom().mixes[st.x]); });
+$('undo').onclick = () => { if (past.length) { stop(); st = past.pop(); draw(); } };
+$('play').onclick = toggle; $('both').onclick = both;
+document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'SELECT') { e.preventDefault(); if (!e.repeat) toggle(); } });
+document.addEventListener('keyup', e => { if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); });
+
+const pick = (i, x) => ({ id: ALL[i].id, name: ALL[i].name, mix: st.mixes[i][x] });
+const give = async (list, what) => {
+  if (!list.length) { $('say').textContent = 'No stars yet. Star the best mix in a tab first'; return; }
+  const t = 'Boulder sounds, put these in the game:\n' + list.map(q => JSON.stringify(q)).join('\n');
+  try { await navigator.clipboard.writeText(t); $('say').textContent = `Copied ${what}. Paste it to Claude`; $('text').hidden = true; }
+  catch { $('text').hidden = false; $('text').value = t; $('text').select(); $('say').textContent = 'Copy the text at the bottom and paste it to Claude'; }
+};
+$('stars').onclick = () => { const l = ALL.flatMap((m, i) => st.stars[m.id] != null ? [pick(i, st.stars[m.id])] : []); give(l, `${l.length} of ${ALL.length} moments`); };
+$('one').onclick = () => give([pick(st.m, st.x)], 'this mix');
+
+const load = async () => {
+  const [at, r, p] = await Promise.all([fetch('takes.json').then(r => r.json()), fetch('takes.wav'), fetch('picks.json').then(r => r.json())]); picks = p; if (!r.ok) throw 0;
+  const bits = [], rd = r.body.getReader(); let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; $('say').textContent = `Loading the sounds, ${(n / 1e6).toFixed(1)} MB`; }
+  const x = new Int16Array(await new Blob(bits).arrayBuffer(), 44), T = {};
+  for (const k in at) T[k] = Float32Array.from(x.subarray(at[k][0], at[k][0] + at[k][1]), v => v / 32000);
+  takes = T; sounds = [...new Set(Object.keys(T).map(k => k.slice(0, -1)))].sort(); $('play').disabled = $('both').disabled = false; $('say').textContent = 'Star the best mix in each tab, then press Copy stars'; draw();
+};
+const start = q => { if (fits(q)) take(q); draw(); load().catch(() => { $('say').textContent = 'The sounds did not load. Reload the page'; }); new ResizeObserver(wave).observe($('wave')); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => st); hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script></body></html>

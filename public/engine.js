@@ -112,7 +112,7 @@ for (const [k, c] of Object.entries(CHAMPS)) {
 }
 
 for (const q of CAST.sliders) {
-  tune(`CHAMPS.${q.key}.kit.${q.k}`, CHAMPS[q.key].name, q.name, q.min, q.max, q.step, q.unit);
+  tune(`CHAMPS.${q.key}.${q.path || 'kit.' + q.k}`, CHAMPS[q.key].name, q.name, q.min, q.max, q.step, q.unit);
 }
 
 tune('rules.buffTime', 'Jungle', 'Buffs last', 5, 600, 5, ' s');
@@ -953,7 +953,8 @@ function World(mapSettings, opt = {}) {
     shots: w.shots.filter(s => s.team === team || w.cheat.map || w.bare[team] || w.lit(team, s.x, s.y)),
     zones: w.zones.filter(
       z =>
-        z.team === team || w.cheat.map || w.bare[team] || w.lit(team, z.x, z.y) || z.all || (z.by && w.sees(team, z.by))
+        z.team === team || w.cheat.map || w.bare[team] || w.lit(team, z.x, z.y) || z.all || (z.by && w.sees(team, z.by)) ||
+        (z.spots && z.spots.some(q => w.lit(team, q.x, q.y))) // a long wall: any part of it
     )
   });
 

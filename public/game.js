@@ -566,6 +566,10 @@ const snorkHeard = e => {
 };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
+// Boulder's, Clug's mixes from his sound board. The others still have none of their own
+const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
+// his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
+const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -595,6 +599,7 @@ function react(e) {
   if (window.SVLOG && ((e.u && e.u.key === 'servo') || (e.by && e.by.key === 'servo'))) {
     SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +((W3 && W3.now) || 0).toFixed(4)]);
   }
+  if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
   switch (e.k) {
     case 'catch':
       if (!mine) return;
@@ -820,6 +825,7 @@ function react(e) {
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
+      if (W3 && e.u.key === 'boulder') W3.boulder.punch(e.t);
       if (gooey(e.u)) W3.gooHit(e.u, e.t);
       else if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
       return;
@@ -861,11 +867,13 @@ function react(e) {
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
+            (e.u.key === 'boulder' && BOULD[e.s]) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
+      if (e.u && e.u.key === 'boulder') bouldHeard(e);
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
       if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;
@@ -884,7 +892,8 @@ function react(e) {
           if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);
           if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
         }
-        if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
+        /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
+        if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles(e.v === 'curve' ? 'boom' : 'hit')))) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && e.v === 'splash') W3.splash(e.x, e.y, e.n);
       if (W3 && e.v === 'toot') W3.tooted(e.x, e.y);
@@ -3360,6 +3369,12 @@ function burst(f) {
     pen.poly([q(30, -f.wide), q(L, -f.wide), q(L, f.wide), q(30, f.wide)]);
     pen.fill(f.tint, .5);
     pen.st(f.tint, 4);
+  } else if (f.v === 'curve') {
+    W3.boulder.blast(f, k);
+  } else if (f.v === 'cone' && f.deg >= 180) {
+    pen.circ(f.x, f.y, f.r * k);
+    pen.fill(hue(f.tint), .4);
+    pen.st(hue(f.tint), 4);
   } else if (f.v === 'cone') {
     const h = (f.deg * Math.PI) / 180;
     pen.wedge(f.x, f.y, f.r * k, a0 - h, a0 + h);
@@ -3449,6 +3464,22 @@ function fogged(dt) {
   if (fogV) fogV.show(panel.wide ? .2 : .55, moved);
 }
 
+/* the reach and size of abilities, for a champion whose block has rings() */
+function rings(list) {
+  for (const u of list) {
+    const H = u.kind === 'champ' && !u.dead && w.hook(u); if (!H || !H.rings || (u.key === 'boulder' && !W3.boulder.circles('aim'))) continue;
+    const [x, y] = pos(u);
+    for (const q of H.rings(u, u === me)) {
+      pen.alpha = q.soft ? .75 : 1;
+      pen.circ(q.x ?? x, q.y ?? y, q.r, 80);
+      pen.st(q.c, q.soft ? 2 : 3, q.soft ? [8, 6] : null);
+    }
+  }
+  pen.alpha = 1;
+}
+/* a swing that is aimed: h to each side of a, or a full circle */
+const sweep = (x, y, r, a, h) => h >= Math.PI ? pen.circ(x, y, r) : pen.wedge(x, y, r, a - h, a + h);
+
 function draw(dt) {
   const t = w.t;
   const [mx, my] = pos(me);
@@ -3508,11 +3539,11 @@ function draw(dt) {
     pen.st('#ffd9a0', 3);
   }
 
-  // where the Haymaker will land
-  if (me.swing && !me.dead && me.key === 'clobber') {
+  // where the Haymaker and Boulder's swing will land
+  if (me.swing && !me.dead && (me.key === 'clobber' || (me.key === 'boulder' && W3.boulder.circles('aim')))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
     const h = (me.def.kit.eDeg * Math.PI) / 180;
-    pen.wedge(mx, my, me.def.kit.eLen, a - h, a + h);
+    sweep(mx, my, me.def.kit.eLen, a, h);
     pen.fill('#ff9d3c', .22);
     pen.st('#ff9d3c', 3);
   }
@@ -3549,6 +3580,9 @@ function draw(dt) {
     // Roamer's ticket hums while it lies there
     const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
     if (lying.length) Snd.hum('rwait', lying);
+    // Boulder's boulders, as long as they roll
+    const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
+    if (rolling.length) Snd.hum('broll', rolling);
   }
 
   for (const u of L) {
@@ -3596,6 +3630,9 @@ function draw(dt) {
       feet(u, x, y, t);
     }
   pen.halo = true;
+
+  rings(L);
+  W3.boulder.under(view.shots);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);

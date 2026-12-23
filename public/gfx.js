@@ -1869,7 +1869,9 @@ function create(cv) {
         obj.rotation.x *= -1;
         obj.scale.z *= -1;
       }
-      inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0;
+      // inkAs: an item before this one in the list that it shares one ink line with, so there is no line between the two
+      const mate = it.inkAs && it.inkAs.inkPic === solid.pic ? it.inkAs.inkN : 0;
+      inst.ink = it.ink && it.ink.width > 0 ? mate || ++inked : 0;
       if (inst.ink) {
         it.inkN = inst.ink;
         it.inkPic = solid.pic;
