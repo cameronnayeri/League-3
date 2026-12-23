@@ -9,16 +9,26 @@ Themes.add('dark', D => {
   const EYE = [0, -D.UP[2], D.UP[1]], near = (C, n = 110) => C.map((v, i) => v + EYE[i] * n);
   /* a drawing in several flat colors, one on the other: [[shape, color], ...] */
   const parts = (T, L, C, b, list, where, alpha = 1) => { for (const [S, c] of list) T.fill(L, C, b, S, c, alpha, where); };
-  /* a shape in one flat color that breaks into splinters as it gets older (0: whole, 1: gone). up: how far the splinters drift */
-  const splinters = (T, L, C, b, S, color, seed, age, where, up = 40) => {
-    if (age <= 0) return T.fill(L, C, b, S, color, 1, where);
-    if (age >= 1) return;
-    const g = dice(seed + 7), pts = [], tris = [];
-    for (let i = 0; i < S.tris.length; i += 3) {
-      const [a, b, c] = [0, 1, 2].map(j => S.pts[S.tris[i + j]]), x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3, k = clamp(age * 1.6 - g(0, .6), 0, 1), m = 1 - k, dx = g(-.5, .5) * up * k, dy = g(.2, 1) * up * k;
-      if (m > .02) for (const p of [a, b, c]) { tris.push(pts.length); pts.push([x + dx + (p[0] - x) * m, y + dy + (p[1] - y) * m]); }
-    }
-    T.fill(L, C, b, { pts, tris, rings: [], size: S.size }, color, 1, where);
+  /* how everything here ends, Cameron's core rule: it comes in with energy, stands, and then round holes grow until they have swallowed it. It does not shrink meanwhile.
+     swallow(D.K.top, age, seed) draws like D.K.top while age is 0, and with growing holes from there to 1. Everything drawn with one of them has the same holes, through all its colors. size: how big they are */
+  const flatName = c => { const n = 't flat ' + c; return D.PALETTE[n] ? n : D.palette(n, { DEEP: c, LIT: c, CORE: c }); };
+  const swallow = (T, age, seed, size = 190) => {
+    if (age <= 0) return T;
+    const F = D.K.flame, k = Math.min(1, .18 + .82 * age), on = (color, f) => { if (age >= 1) return; const was = Object.keys(D.PALETTE)[D.NTH]; D.use(flatName(color)); f(); D.use(was); };
+    return {
+      fill: (L, C, b, S, color, alpha = 1, where) => on(color, () => F.fill(C, b, S, seed, k, { alpha, heat: -3, size, where })),
+      strip: (L, C, b, line, color, alpha = 1) => {
+        const pts = [], tris = [], n = line.length;
+        for (const [i, [x, y, l, r]] of line.entries()) { const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], m = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / m, ny = (c[0] - a[0]) / m; pts.push([x + nx * l, y + ny * l], [x - nx * r, y - ny * r]); if (i + 1 < n) tris.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); }
+        on(color, () => F.fill(C, b, { pts, tris }, seed, k, { alpha, heat: -3, size }));
+      },
+      round: () => {}
+    };
+  };
+  /* a shape a bit bigger all round, with corners as sharp as before. For a rim that is an edge and not a shadow */
+  const edged = (S, w) => {
+    const P = S.pts.slice(0, S.rings[0]).filter((p, i, l) => { const q = l[(i + 1) % l.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > .5; }), n = P.length, turn = Math.sign(P.reduce((t, p, i) => t + p[0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * p[1], 0));
+    return shape(P.map((p, i) => { const a = P[(i + n - 1) % n], c = P[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [c[0] - p[0], c[1] - p[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), x = [u[1] / lu + v[1] / lv, -u[0] / lu - v[0] / lv], l = Math.hypot(...x) || 1, m = Math.min(3, 2 / l); return [p[0] + x[0] / l * m * w * turn, p[1] + x[1] / l * m * w * turn]; }));
   };
   /* a soft line through a few points [x, y, how thick], for fingers, tails and necks. cut: how much of it is there, from its root */
   const limb = (P, cut = 1, n = 6) => {
@@ -44,7 +54,7 @@ Themes.add('dark', D => {
     }
   };
   /* a torn hole or a blot on the street. s: its size */
-  const BLOT = shape([[-128, 6], [-84, 30], [-96, 62], [-34, 48], [6, 78, 1], [40, 46], [104, 58], [76, 22], [134, -8], [70, -20], [58, -62], [16, -40], [-30, -74, 1], [-48, -34], [-108, -40], [-80, -10]]);
+  const BLOT = shape([[-128, 6], [-84, 30], [-96, 62], [-34, 48], [6, 78, 1], [40, 46], [104, 58], [76, 22], [134, -8], [70, -20], [58, -62], [16, -40], [-30, -74, 1], [-48, -34], [-108, -40], [-80, -10]]), BLOTEDGE = edged(BLOT, 8);
 
   /* ---------- dark magic: a hand with claws reaches out of the street and closes round them ---------- */
   D.palette('t dark', { DEEP: '#4d2399', LIT: '#9b6bf2', CORE: '#eadcff', GHOST: '#1c0f3d' });
@@ -67,7 +77,7 @@ Themes.add('dark', D => {
   /* standing: hood, cloak and the arm with the knife, up and struck down */
   const HOOD = [
     [[-6, 286], [-34, 264, 1], [-42, 226, 1], [-76, 196, 1], [-92, 130, 1], [-104, 40], [-74, 62], [-62, 10], [-34, 48], [-10, -4], [14, 44], [44, 6], [52, 58], [84, 34], [70, 120, 1], [76, 176], [118, 226], [150, 292], [132, 226], [100, 176], [58, 206, 1], [36, 230, 1], [24, 266, 1]],
-    [[-26, 262], [-52, 238, 1], [-56, 200, 1], [-88, 176, 1], [-108, 120, 1], [-128, 46], [-92, 58], [-84, 4], [-50, 42], [-30, -4], [0, 40], [28, 2], [40, 50], [72, 26], [62, 96, 1], [58, 136], [92, 104], [104, 48], [78, 88], [42, 120], [40, 174, 1], [18, 204, 1], [6, 242, 1]]];
+    [[-26, 262], [-52, 238, 1], [-56, 200, 1], [-88, 176, 1], [-108, 120, 1], [-128, 46], [-92, 58], [-84, 4], [-50, 42], [-30, -4], [0, 40], [28, 2], [40, 50], [72, 26], [62, 74, 1], [50, 122], [100, 112], [138, 78], [132, 112], [112, 146], [40, 178, 1], [18, 204, 1], [6, 242, 1]]];
   const KNIFE = shape([[0, 6], [26, 11], [104, 2], [30, -7], [0, -6]]), FACE = shape([[-22, 0], [-4, 7], [-6, -5]]), FACE2 = shape([[6, 6], [24, 1], [9, -6]]);
   /* the smoke it falls into: a heavy lobe, a neck and a small one, then a hook, then scraps */
   const PUFF = [
@@ -105,6 +115,7 @@ Themes.add('dark', D => {
   /* ---------- demonic: a horned head gets up behind the champion and roars, and hooked thorns break out of the street all the way to them ---------- */
   D.palette('t demon', { DEEP: '#a51616', LIT: '#ff6a1f', CORE: '#ffe9a3', GHOST: '#2c0a12' });
   const DEVIL = shape([[0, 232], [22, 252], [42, 234], [76, 240, 1], [118, 262, 1], [146, 318], [150, 404], [190, 318, 1], [178, 246, 1], [126, 204, 1], [94, 198], [98, 172], [132, 156], [92, 144], [86, 104], [66, 72], [56, 18], [36, 46], [18, -8], [0, 32], [-20, -2], [-32, 42], [-58, 8], [-64, 72], [-88, 104], [-92, 146], [-126, 148], [-100, 172], [-92, 198], [-126, 210, 1], [-166, 246, 1], [-172, 290], [-150, 284], [-142, 312], [-128, 284], [-110, 280, 1], [-72, 246, 1], [-44, 234], [-22, 250]]);
+  const DEVILEDGE = edged(DEVIL, 8);
   const DEVILLIT = [shape([[112, 212, 1], [160, 244, 1], [176, 312, 1], [156, 372], [164, 306, 1], [144, 254, 1]]), shape([[-120, 218, 1], [-154, 250, 1], [-160, 278], [-148, 272], [-140, 246, 1], [-104, 224]]), shape([[8, 176], [30, 214], [86, 194], [90, 176], [46, 188]]), shape([[-8, 176], [-28, 216], [-88, 194], [-92, 174], [-44, 188]]), shape([[72, 138], [88, 142], [80, 108], [62, 78], [66, 112]]), shape([[-6, 148], [8, 172], [12, 132], [2, 122], [-12, 130]])];
   const GLARE = [shape([[16, 146], [38, 172], [80, 178], [66, 152]]), shape([[-16, 146], [-36, 170], [-80, 176], [-64, 150]])];
   const MAW = [[[-56, 100], [-40, 90], [-26, 98], [-12, 88], [0, 96], [14, 86], [26, 96], [40, 90], [56, 102], [44, 82], [34, 88], [22, 78], [8, 86], [-8, 76], [-22, 86], [-36, 78], [-46, 84]], [[-64, 122], [-42, 92], [-28, 112], [-14, 84], [0, 108], [16, 80], [28, 110], [44, 88], [62, 124], [56, 52], [38, 72], [26, 34], [8, 58], [-8, 24], [-24, 56], [-40, 34], [-54, 58]]];
@@ -179,6 +190,7 @@ Themes.add('dark', D => {
   /* ---------- snake: a cobra winds round them, rears up with its hood open, and strikes ---------- */
   D.palette('t snake', { DEEP: '#4c5714', LIT: '#c0b235', CORE: '#fdf4b4', GHOST: '#1b1f0c' });
   const COBRA = shape([[0, 78], [24, 70], [34, 44], [28, 26], [54, 8], [82, -32], [84, -76], [58, -124], [30, -164], [-30, -164], [-58, -124], [-84, -76], [-82, -32], [-54, 8], [-28, 26], [-34, 44], [-24, 70]]);
+  const COBRAEDGE = edged(COBRA, 4);
   const COBRALIT = [shape([[-28, 8], [-54, -10], [-74, -44], [-72, -76], [-48, -114], [-50, -70], [-34, -30]]), shape([[28, 8], [54, -10], [66, -36], [44, -30], [30, -14]]), shape([[-22, 66], [0, 74], [22, 66], [12, 52], [-12, 52]])], COBRABELLY = shape([[-20, 10], [20, 10], [28, -60], [20, -164], [-20, -164], [-28, -60]]), COBRAEYE = [shape([[-27, 48], [-10, 40], [-12, 50]]), shape([[27, 48], [10, 40], [12, 50]])], FANGS = [shape([[-20, 34], [-8, 33], [-10, 18], [-14, 2]]), shape([[20, 34], [8, 33], [10, 18], [14, 2]])], TONGUE = shape([[-3, 20], [3, 20], [4, -22], [16, -44], [2, -30], [-10, -46], [-4, -22]]);
 
   /* ---------- shark: a fin cuts through the street as if it was water, and the shark comes up under them ---------- */
@@ -198,17 +210,16 @@ Themes.add('dark', D => {
     pic: .3,
     play(S) {
       S.play({ ...S.foe }, 1.5, (q, t) => {
-        const C = [q.x, q.y, 4], up = pop(t - .05, .05), shut = clamp(out((t - .4) / .1, 2) + (t > .4 ? .06 * Math.sin((t - .4) * 40) * Math.exp(-(t - .4) * 9) : 0), 0, 1.1), gone = leave(t, .85, 1.3), low = -230 * (1 - up) - 40 * gone, s = .92, w = { y: low * s, s, sx: 1 - .1 * shut };
+        const C = [q.x, q.y, 4], up = pop(t - .05, .05), shut = clamp(out((t - .4) / .1, 2) + (t > .4 ? .06 * Math.sin((t - .4) * 40) * Math.exp(-(t - .4) * 9) : 0), 0, 1.1), gone = leave(t, .85, 1.3), s = .92, w = { s, sx: 1 - .1 * shut, sy: up };
         const { DEEP, LIT, CORE, GHOST } = D.C;
-        D.K.low.fill(0, C, GROUND, BLOT, DEEP, 1 - gone, { s: 1.12 * out(t / .1), a: .2 });
-        D.K.low.fill(1, C, GROUND, BLOT, GHOST, 1 - gone, { s: 1 * out(t / .1), a: .2, x: 5, y: -5 });
+        D.K.low.fill(0, C, GROUND, BLOTEDGE, DEEP, 1 - gone, { s: out(t / .1), a: .2 });
+        D.K.low.fill(1, C, GROUND, BLOT, GHOST, 1 - gone, { s: out(t / .1), a: .2 });
         if (up <= 0) return;
-        const F = FINGERS.map((f, i) => limb(finger(f, shut, i).map(([x, y, r]) => [x * s * w.sx, (y + low) * s, r * s * (1 - gone)]), 1 - gone * .8)), T = [[-58, 128, 15], [mix(-112, -96, shut), mix(150, 142, shut), 17], [mix(-160, -54, shut), mix(196, 160, shut), 11], [mix(-172, 6, shut), mix(262, 128, shut), 1]], thumb = limb(T.map(([x, y, r]) => [x * s, (y + low) * s, r * s * (1 - gone)]), 1 - gone * .8);
-        const hand = (L, P, B, i) => { if (shut >= .5 && i < 4) D.K.top.round(L, D.spot(P, STAND, B[0][0], B[0][1]), CARD, B[0][2], i % 2 ? '#3b1b7a' : DEEP); drawLimb(D.K.top, L, P, STAND, B, i % 2 ? '#3b1b7a' : DEEP, LIT); const n = B.length; D.K.top.strip(L, P, STAND, B.slice(Math.max(0, n - 5)).map(([x, y, r], j) => [x, y, r * (j ? .9 : .2), r * (j ? .9 : .2)]), CORE); };
+        const F = FINGERS.map((f, i) => limb(finger(f, shut, i).map(([x, y, r]) => [x * s * w.sx, y * up * s, r * s]))), T = [[-58, 128, 15], [mix(-112, -96, shut), mix(150, 142, shut), 17], [mix(-160, -54, shut), mix(196, 160, shut), 11], [mix(-172, 6, shut), mix(262, 128, shut), 1]], thumb = limb(T.map(([x, y, r]) => [x * s, y * up * s, r * s]));
+        const hand = (L, P, B, i) => { const T = swallow(D.K.top, gone, q.seed); if (shut >= .5 && i < 4) T.round(L, D.spot(P, STAND, B[0][0], B[0][1]), CARD, B[0][2], i % 2 ? '#3b1b7a' : DEEP); drawLimb(T, L, P, STAND, B, i % 2 ? '#3b1b7a' : DEEP, LIT); const n = B.length; T.strip(L, P, STAND, B.slice(Math.max(0, n - 5)).map(([x, y, r], j) => [x, y, r * (j ? .9 : .2), r * (j ? .9 : .2)]), CORE); };
         D.under(() => {
           behind([q.x, q.y, 110], 260, .55 * up * (1 - gone));
-          splinters(D.K.top, 2, C, STAND, PALM, DEEP, q.seed, gone, w);
-          D.K.top.fill(3, C, STAND, PALMLIT, LIT, gone > .02 ? 0 : 1, w);
+          parts(swallow(D.K.top, gone, q.seed), 3, C, STAND, [[PALM, DEEP], [PALMLIT, LIT]], w);
           if (shut < .5) [...F, thumb].forEach((B, i) => hand(4, C, B, i));
         });
         if (shut >= .5) [...F, thumb].forEach((B, i) => hand(4, near(C, 130), B, i));
@@ -237,20 +248,20 @@ Themes.add('dark', D => {
           if (gone < 1) {
             behind([P[0], P[1], 150], 230, .5 * up);
             const H = shape(D.morph(HOOD[0], HOOD[1], k)), T = D.K.top;
-            T.fill(2, P, STAND, H, LIT, 1, { ...w, x: -9 * flip, y: 4 });
+            T.fill(2, P, STAND, edged(H, 5), LIT, 1, w);
             T.fill(3, P, STAND, H, GHOST, 1, w);
             const ex = mix(-6, -24, k), ey = mix(246, 222, k);
             for (const E of [FACE, FACE2]) T.fill(4, P, STAND, E, CORE, 1, { ...w, x: ex * w.sx, y: ey * w.sy, sy: 1, sx: flip });
           }
         });
-        if (gone < 1) { const K0 = [mix(140, 102, k) * w.sx, mix(272, 60, k) * w.sy], a = flip > 0 ? mix(1.05, -2.3, k) : Math.PI - mix(1.05, -1.95, k), N = k > .1 ? near(P, 130) : P; for (const [c, m] of [[CORE, 1], [LIT, .5]]) D.K.top.fill(5, N, STAND, KNIFE, c, 1, { x: K0[0], y: K0[1], a, s: 1.15, sy: m }); }
+        if (gone < 1) { const K0 = [mix(140, 130, k) * w.sx, mix(272, 94, k) * w.sy], a = flip > 0 ? mix(1.05, -2.3, k) : Math.PI - mix(1.05, -2.3, k), N = k > .1 ? near(P, 130) : P; for (const [c, m] of [[CORE, 1], [LIT, .5]]) D.K.top.fill(5, N, STAND, KNIFE, c, 1, { x: K0[0], y: K0[1], a, s: 1.15, sy: m }); }
         /* it falls apart: big lobes that change their outline, a pale one in front of a dark one */
         const T2 = t - END; if (T2 < 0) return;
         for (const [i, [x, y, s, late, a, c]] of [[-30, 140, 1.15, 0, .1, 0], [34, 76, .8, .05, 2.6, 1], [-46, 58, .7, .1, -.8, 0], [30, 205, .5, .03, 1.2, 1]].entries()) {
           const f = T2 - late; if (f <= 0) continue;
-          const S1 = shape(through(PUFF, [0, .12, .5, .95], f)), wh = { x: x * (1 + f * .5), y: y + 34 * out(f / .8), a: a + f * .5 * (i % 2 ? 1 : -1), s: s * (.75 + .35 * out(f / .3)) }, age = clamp((f - .1) / .8, 0, 1);
+          const S1 = shape(through(PUFF, [0, .12, .5, .95], f)), wh = { x: x * (1 + f * .5), y: y + 34 * out(f / .8), a: a + f * .5 * (i % 2 ? 1 : -1), s: s * (.75 + .35 * out(f / .3)) };
           const small = { ...wh, bend: ([X, Y]) => [X * .66 - 8, Y * .6 + 24] };
-          splinters(D.K.top, 4, near(P, 60), STAND, S1, c ? LIT : DEEP, q.seed + i, clamp(age * 1.3 - .3, 0, 1), wh, 60); if (age < .5) D.K.top.fill(4, near(P, 60), STAND, S1, c ? CORE : '#45527e', 1, { ...small, s: wh.s * (1 - age) });
+          const T = swallow(D.K.top, clamp(f / .62 - .35, 0, 1), q.seed + i, 150); T.fill(4, near(P, 60), STAND, S1, c ? LIT : DEEP, 1, wh); T.fill(4, near(P, 60), STAND, S1, c ? CORE : '#45527e', 1, small);
         }
         scraps(q, [q.ex, q.ey, 120], t - HIT, 6, 260, { a0: Math.atan2(q.dy, q.dx), wide: 1 });
       }, { color: 't shadow' });
@@ -270,7 +281,7 @@ Themes.add('dark', D => {
         const small = (m, dx, dy) => shape(S0.map(([x, y]) => [x * m + dx, mid + (y - mid) * m + dy]));
         D.under(() => {
           const T = D.K.top; behind([q.x, q.y + 30, 170], 330, .75 * (1 - end));
-          T.fill(1, C, STAND, shape(S0.map(([x, y], i) => [x * 1.14 - 12, mid + (y - mid) * 1.05 + (i % 3) * 3])), DEEP, 1, wide);
+          T.fill(1, C, STAND, edged(A, 12), DEEP, 1, wide);
           const peel = k ? pop(t - .1, .05) * (1 - end) : 0;
           for (const [i, j, x, y] of PEELS) { const [a, b] = [S0[i], S0[j]], o = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (peel > 0) for (const [c, m] of [[LIT, 1], [DEEP, .62]]) T.fill(2, C, STAND, shape([a, [o[0] + x * peel * m, o[1] + y * peel * m], [mix(o[0], b[0], .3) + x * .24 * peel, mix(o[1], b[1], .3) + y * .1 * peel], b]), c, 1, wide); }
           T.fill(3, C, STAND, A, LIT, 1, wide); T.fill(4, C, STAND, small(.92, 7, -3), GHOST, 1, wide);
@@ -301,13 +312,12 @@ Themes.add('dark', D => {
         for (const [i, [late, side, z, s, slow]] of [[.0, 0, 120, 1.12, 1], [.12, 62, 170, .72, 1.12], [.2, -58, 66, .62, 1.2]].entries()) {
           const f = (t - late) / slow; if (f <= 0) continue;
           /* out at once, slower while it wails in front of them, then through */
-          const d = f < .3 ? mix(-10, q.far - 110, out(f / .3, 2)) : mix(q.far - 110, q.far + 260, clamp((f - .3) / .5, 0, 1) ** 1.7), age = leave(f, .55, 1), sway = Math.sin(f * 9 + i * 2);
+          const d = f < .3 ? mix(-10, q.far - 110, out(f / .3, 2)) : mix(q.far - 110, q.far + 260, clamp((f - .3) / .5, 0, 1) ** 1.7), age = clamp((f - .55) / .4, 0, 1), sway = Math.sin(f * 9 + i * 2);
           const C = [q.x + q.dx * d - q.dy * side * (1 - .6 * clamp(f / .5, 0, 1)), q.y + q.dy * d + q.dx * side * (1 - .6 * clamp(f / .5, 0, 1)), z + sway * 8], fast = f < .2 ? 1.35 - f * 1.7 : 1;
           const bend = ([x, y]) => { const m = clamp((20 - x) / 300, 0, 1); return [x, y + Math.sin(x * .022 + f * 15 + i) * 46 * m]; }, w = { s: s * (.4 + .6 * out(f / .12)), sx: fast, bend, a: .06 * sway }, T = D.K.top;
           if (age >= 1) continue;
           K0(C, i, s);
-          splinters(T, 4, C, q.b, SPIRIT, DEEP, q.seed + i, age, w, 70); const on = age < .02;
-          if (on) parts(T, 4, C, q.b, [[SPIRITLIT, LIT], [ARMLIT, LIT], [SPIRITPALE, CORE], [SOCKET, GHOST], [WAIL, GHOST]], w);
+          parts(swallow(T, age, q.seed + i), 4, C, q.b, [[SPIRIT, DEEP], [SPIRITLIT, LIT], [ARMLIT, LIT], [SPIRITPALE, CORE], [SOCKET, GHOST], [WAIL, GHOST]], w);
         }
         function K0(C, i, s) { if (!i) behind(C, 230 * s, .5); }
         if (t > .42) scraps(q, [q.ex, q.ey, 110], t - .42, 7, 380, { a0: Math.atan2(q.dy, q.dx), wide: .7, up: 160, fall: 250 });
@@ -333,8 +343,7 @@ Themes.add('dark', D => {
           if (!T0) return;
           if (age < .5) T.fill(1, C, q.w, G, GHOST, .55 * (1 - age * 2), { x: slow.x - 26, y: -4 });
           const inner = shape(through(GUSHES, [0, .07, .42], T0).map(([x, y, s]) => [x * (s ? .97 : .86) - 6, y * (s ? .8 : .84) + 6, s]));
-          splinters(T, 2, C, q.w, G, DEEP, q.seed, age, slow, -60); splinters(T, 3, C, q.w, inner, LIT, q.seed, age * 1.15, slow, -60);
-          if (age < .15) for (const g of GLINTS) T.fill(6, C, q.w, g, CORE, 1, { ...slow, s: out(T0 / .08) });
+          const E = swallow(T, age, q.seed, 210); E.fill(2, C, q.w, G, DEEP, 1, slow); E.fill(3, C, q.w, inner, LIT, 1, slow); for (const g of GLINTS) E.fill(6, C, q.w, g, CORE, 1, { ...slow, s: out(T0 / .08) });
         }
         const g = dice(q.seed);
         for (let i = 0; i < 12; i++) { const a = g(-.7, .7), v = g(300, 720), h = g(-40, 190), s = g(.6, 1.7), z = 105 + h * T0 - 620 * T0 * T0, d = v * (1 - Math.exp(-4 * T0)) / 4 + 60; if (z > 6) T.fill(5, D.spot([C[0], C[1], z], q.f, Math.cos(a) * d, Math.sin(a) * d), q.b, BEAD, i % 3 ? LIT : DEEP, 1, { s, sx: 1 + 1.4 * Math.exp(-T0 * 6) }); }
@@ -364,11 +373,11 @@ Themes.add('dark', D => {
       S.play({ ...S.me }, 1.7, (q, t) => {
         const { DEEP, LIT, CORE, GHOST } = D.C, up = pop(t, .06), gone = leave(t, 1.05, 1.5), k = out((t - ROAR) / .07), shake = k * Math.sin(t * 70) * 5 * (1 - clamp((t - ROAR) / .5, 0, 1)), C = [q.x - q.dx * 30, q.y - q.dy * 20 + 60, 4];
         D.under(() => {
-          const T = D.K.top;
+          const T = swallow(D.K.top, gone, q.seed, 240);
           behind([C[0], C[1], 200], 330, (.4 + .5 * k) * (1 - gone));
-          const w = { sy: up * (1 + .06 * k), sx: 1.02 * (1.25 - .25 * up), x: shake, y: 26 * out(t / .3) - 40 * gone, a: -.05 * (q.dx < 0 ? -1 : 1) * k };
-          if (gone < 1) { T.fill(1, C, STAND, DEVIL, DEEP, gone > .02 ? 0 : 1, { ...w, x: w.x - 7, y: w.y + 5 }); splinters(T, 2, C, STAND, DEVIL, GHOST, q.seed, gone, w, 90); }
-          if (gone < .1) {
+          const w = { sy: up * (1 + .06 * k), sx: 1.02 * (1.25 - .25 * up), x: shake, y: 26 * out(t / .3) - 10 * gone, a: -.05 * (q.dx < 0 ? -1 : 1) * k };
+          T.fill(1, C, STAND, DEVILEDGE, DEEP, 1, w); T.fill(2, C, STAND, DEVIL, GHOST, 1, w);
+          {
             for (const S1 of DEVILLIT) T.fill(3, C, STAND, S1, DEEP, 1, w);
             const M = shape(through(MAW, [0, 1], k)); for (const [S1, c] of [[M, LIT], ...GLARE.map(e => [e, LIT])]) T.fill(4, C, STAND, S1, c, 1, w);
             const inner = (P, m, cx, cy) => shape(P.map(([x, y]) => [cx + (x - cx) * m, cy + (y - cy) * m])); if (k > .2) T.fill(5, C, STAND, inner(through(MAW, [0, 1], k), .66, 0, 80), CORE, 1, w);
@@ -379,9 +388,9 @@ Themes.add('dark', D => {
         const lean = q.dx < -.2 ? -1 : 1;
         for (const [i, [f, side, s]] of [[.32, 14, .5], [.46, -26, .8], [.6, 22, .66], [.78, -18, 1.05], [.98, 34, 1.3], [1.04, -44, .95], [1.24, 6, .55]].entries()) {
           const T1 = t - ROAR - .03 - i * .032, u1 = pop(T1, .04), g1 = leave(T1, .45 + i * .03, .72 + i * .03); if (T1 <= 0 || g1 >= 1) continue;
-          const P = [q.x + q.dx * q.far * f - q.dy * side, q.y + q.dy * q.far * f + q.dx * side + (f > .9 && f < 1.1 && side > 0 ? 18 : 0), 4], w = { sx: s * lean * (1 - .5 * g1), sy: s * u1 * (1 - g1), a: -.12 * lean }, F = f > .9 && f < 1.1 && side < 0 ? h => h() : D.under;
+          const P = [q.x + q.dx * q.far * f - q.dy * side, q.y + q.dy * q.far * f + q.dx * side + (f > .9 && f < 1.1 && side > 0 ? 18 : 0), 4], w = { sx: s * lean, sy: s * u1, a: -.12 * lean }, F = f > .9 && f < 1.1 && side < 0 ? h => h() : D.under;
           D.K.low.fill(1, [P[0], P[1], 5], GROUND, BLOT, GHOST, 1 - g1, { s: s * .5, a: i });
-          F(() => { D.K.top.fill(5, P, STAND, THORN, GHOST, 1, w); D.K.top.fill(5, P, STAND, THORNLIT, DEEP, 1, w); if (T1 < .3) D.K.top.fill(5, P, STAND, THORNLIT, LIT, 1, { ...w, sx: w.sx * .8, sy: w.sy * (1 - T1 * 2.4) }); });
+          F(() => { const T = swallow(D.K.top, g1, q.seed + i, 130); T.fill(5, P, STAND, THORN, GHOST, 1, w); T.fill(5, P, STAND, THORNLIT, DEEP, 1, w); if (T1 < .3) D.K.top.fill(5, P, STAND, THORNLIT, LIT, 1, { ...w, sx: w.sx * .8, sy: w.sy * (1 - T1 * 2.4) }); });
         }
         if (t > ROAR + .16) scraps(q, [q.ex, q.ey, 60], t - ROAR - .16, 8, 300, { up: 380 });
       }, { color: 't demon' });
@@ -414,8 +423,8 @@ Themes.add('dark', D => {
           const fly = 260 * (1 - f * f), [px, py] = hang([x, y]), dir = from + (f >= 1 ? a : 0), out1 = f < 1 ? 1 : 1;
           if (end < 0) for (const [S1, c] of [[NAIL, '#3b3a52'], [NAILLIT, '#a9b3d6']]) T.fill(6, C, STAND, S1, c, out1, { x: px + Math.cos(dir) * (fly - (f >= 1 ? 14 : 0)), y: py + Math.sin(dir) * (fly - (f >= 1 ? 14 : 0)), a: dir, s: big, sx: 1 + .5 * (1 - f) });
           /* and out of them: the same nail, as a shadow, bigger */
-          const T1 = t - at, s = pop(T1, .035) * (1 - leave(T1, 1.25 - at, 1.6 - at)); if (T1 <= 0 || s <= 0) continue;
-          for (const [S1, c] of [[NAIL, GHOST], [NAILLIT, '#8b3fc4']]) T.fill(5, near([q.x, q.y, 4], 90), STAND, S1, c, 1, { x: x * 1.1 + Math.cos(from) * 6, y: 48 + y * .55 + Math.sin(from) * 6, a: from, sx: 1.25 * s * big, sy: 1.25 * big });
+          const T1 = t - at, s = pop(T1, .035); if (T1 <= 0 || s <= 0) continue;
+          for (const [S1, c] of [[NAIL, GHOST], [NAILLIT, '#8b3fc4']]) swallow(T, clamp((t - 1.25) / .35, 0, 1), q.seed + i, 90).fill(5, near([q.x, q.y, 4], 90), STAND, S1, c, 1, { x: x * 1.1 + Math.cos(from) * 6, y: 48 + y * .55 + Math.sin(from) * 6, a: from, sx: 1.25 * s * big, sy: 1.25 * big });
         }
         if (end > 0) { const g = dice(q.seed + 3); for (let i = 0; i < 26; i++) { const x = g(-60, 60), y = g(200, 385), k = end / g(.3, .55), z = y - 60 * end - 900 * end * end, r = g(0, 6) + g(-10, 10) * end, s = g(.8, 1.9); if (k < 1) T.fill(4, [q.x + x * (1 + 2 * end), q.y + 20, Math.max(6, z)], CARD, STRAW, [LIT, DEEP, LIT, CORE][i % 4], 1, { a: r, s: s * (1 - k * k), sy: 1.3 }); } }
       }, { color: 't curse' });
@@ -429,9 +438,9 @@ Themes.add('dark', D => {
     pic: .6,
     play(S) {
       S.play({ ...S.foe }, 1.7, (q, t) => {
-        const { DEEP, LIT, CORE, GHOST } = D.C, C = [q.x, q.y, 5], open = pop(t, .06), gone = leave(t, 1.25, 1.65), B = D.K.low, T = D.K.top;
-        /* the web: between two spokes the threads hang inward. It lets go from its edge */
-        const tip = ([a, r], f) => [Math.cos(a) * r * f * open, Math.sin(a) * r * f * open], reach = 1 - gone * .95;
+        const { DEEP, LIT, CORE, GHOST } = D.C, C = [q.x, q.y, 5], open = pop(t, .06), gone = leave(t, 1.25, 1.65), B = gone ? swallow({}, gone, q.seed) : D.K.low, T = D.K.top;
+        /* the web: between two spokes the threads hang inward */
+        const tip = ([a, r], f) => [Math.cos(a) * r * f * open, Math.sin(a) * r * f * open], reach = 1;
         if (gone < 1) {
           D.K.low.fill(0, C, GROUND, shape(SPOKES.flatMap((s, i) => [tip(s, .97), tip([(s[0] + (i < 8 ? SPOKES[i + 1][0] : TAU + .1)) / 2, 108], 1)])), GHOST, .3 * (1 - gone));
           for (const s of SPOKES) B.strip(3, C, GROUND, [0, .3, .7, 1].map((f, i) => [...tip(s, f * reach), [6, 4.5, 3.6, 7][i], [6, 4.5, 3.6, 7][i]]), CORE);
@@ -481,14 +490,15 @@ Themes.add('dark', D => {
           for (const [n, [R, , lag]] of CUTS.entries()) F.put(3 + (form - 3) * [1, .8, .55][n], M, turned(q.f, a + lag), R * 1.04, R * 1.04, q.seed + n * 7, Math.min(1, z + n * .08), { heat: [1.2, .95, .75][n] });
           for (let i = 0; i < 14; i++) { const f = i / 13, A = mix(1.2, -1.25, f) + g(-.06, .06), u = T1 - RAKE * f, k = u / g(.28, .5), go = g(150, 330) * (1 - Math.exp(-u * 8)) * .55, r = 258 * g(.84, 1.02), l = i % 5 === 0 ? 70 : g(16, 40), w = i % 5 === 0 ? 12 : g(4, 7); if (u < 0 || k >= 1) continue; const x = Math.cos(A), y = Math.sin(A); D.K.top.strip(3, M, q.f, D.kite(x * (r + go * .45) + y * go, y * (r + go * .45) - x * go, A - Math.PI / 2 + .42, l * (1 - k * .5), w * (1 - k * k), .6), [DEEP, LIT, CORE][i % 3]); }
         }
-        /* the paw itself, ahead of its slashes. It breaks up as soon as it has gone through */
+        /* the paw itself, ahead of its slashes. It is swallowed as soon as it has gone through */
         const gone = clamp((T1 - RAKE - .02) / .26, 0, 1);
         if (gone < 1) {
           const [x, y] = [Math.cos(a), Math.sin(a)], P = D.spot([B[0], B[1], 4], q.f, x * 200, y * 200), go = [q.dx * y + q.dy * x, 0], side = go[0] < 0 ? -1 : 1, s = .82 * (.6 + .4 * out(t / .09)), w = { s, sx: side, y: 44 + (T1 < 0 ? 46 * out(t / .1) : 46 * (1 - Math.min(1, run * 3))), a: -side * (T1 < 0 ? -.2 : .3), sy: 1 };
           const paw = () => {
-            const T = D.K.top;
-            if (!gone) { T.fill(1, P, STAND, PAW, GHOST, .5, { ...w, x: -side * (T1 > 0 ? 44 : 6), y: w.y + 5 }); for (const [n, [x0, y0, A]] of TALONS.entries()) for (const [c, m] of [[LIT, 1], [CORE, .62]]) T.fill(3, P, STAND, TALON, c, 1, { bend: ([X, Y]) => { const c0 = Math.cos(A), v = Math.sin(A), k = [.85, 1.05, 1.35, 1][n]; X = X * m * k - (m < 1 ? 3 : 0); Y *= k; return [x0 + X * c0 - Y * v, y0 + X * v + Y * c0]; }, ...w }); }
-            splinters(T, 2, P, STAND, PAW, DEEP, q.seed, gone, w, 60); if (!gone) for (const f of FUR) T.fill(4, P, STAND, f, LIT, 1, w);
+            const T = swallow(D.K.top, gone, q.seed, 170);
+            if (T1 > 0 && !gone) T.fill(1, P, STAND, PAW, GHOST, .5, { ...w, x: -side * 44, y: w.y + 5 });
+            for (const [n, [x0, y0, A]] of TALONS.entries()) for (const [c, m] of [[LIT, 1], [CORE, .62]]) T.fill(3, P, STAND, TALON, c, 1, { bend: ([X, Y]) => { const c0 = Math.cos(A), v = Math.sin(A), k = [.85, 1.05, 1.35, 1][n]; X = X * m * k - (m < 1 ? 3 : 0); Y *= k; return [x0 + X * c0 - Y * v, y0 + X * v + Y * c0]; }, ...w });
+            T.fill(2, P, STAND, PAW, DEEP, 1, w); for (const f of FUR) T.fill(4, P, STAND, f, LIT, 1, w);
           };
           D.under(paw);
         }
@@ -506,22 +516,21 @@ Themes.add('dark', D => {
       const STOP = .34, FIRE = .44;
       S.move('r', .2);
       S.play({ ...S.me }, 1.9, (q, t) => {
-        const { DEEP, LIT, CORE, GHOST } = D.C, T = D.K.top, b = q.b, C = [q.x, q.y, 150], gone = leave(t, 1.12, 1.7), H = mix(-60, q.far - 185, pop(t, .1)) - 16 * out((t - FIRE) / .1) * (1 - clamp((t - FIRE) / .5, 0, 1)), far = q.far - H;
+        const { DEEP, LIT, CORE, GHOST } = D.C, b = q.b, C = [q.x, q.y, 150], gone = leave(t, 1.15, 1.75), T = swallow(D.K.top, gone, q.seed, 230), H = mix(-60, q.far - 185, pop(t, .1)) - 16 * out((t - FIRE) / .1) * (1 - clamp((t - FIRE) / .5, 0, 1)), far = q.far - H;
         /* its body follows the way of its head: a wave that runs from the neck to the tail */
         const N = 30, LONG = 470, P = []; for (let i = 0; i <= N; i++) { const f = i / N, x = H - 30 - f * LONG * mix(.55, 1, out(t / .4)), amp = 78 * Math.min(1, f * 2.2) * (1 - .25 * f); P.push([x, Math.sin(f * 7.4 - t * 7.5) * amp + 14, (25 + 7 * Math.sin(f * 3.1)) * (1 - f) ** .55 + 3]); }
-        const keep = Math.round(P.length * (1 - gone)), B = P.slice(0, Math.max(3, keep)).map((p, i, l) => gone > 0 ? [p[0], p[1], p[2] * Math.min(1, (l.length - 1 - i) / 6 + .04)] : p);
+        const B = P;
         behind(D.spot(C, b, H, 20), 230, .4 * (1 - gone));
-        if (gone < .96) {
-          T.strip(1, C, b, B.map(([x, y, w]) => [x - 12, y - 13, w, w]), GHOST, .6);
-          for (let i = 1; i < B.length - 2; i += 2) { const [x, y, w] = B[i], [x1, y1] = B[i + 1], a = Math.atan2(y - y1, x - x1); T.fill(2, C, b, SPINE, i % 4 === 1 ? CORE : LIT, 1, { x: x - Math.sin(a) * w * .8, y: y + Math.cos(a) * w * .8, a, s: .5 + w / 34 }); }
-          if (!gone) { const [e, d] = [B[N], B[N - 2]]; T.fill(2, C, b, TUFT, CORE, 1, { x: e[0], y: e[1], a: Math.atan2(d[1] - e[1], d[0] - e[0]) }); }
+        {
+          for (let i = 1; i < B.length - 2 && gone < .2; i += 2) { const [x, y, w] = B[i], [x1, y1] = B[i + 1], a = Math.atan2(y - y1, x - x1); T.fill(2, C, b, SPINE, i % 4 === 1 ? CORE : LIT, 1, { x: x - Math.sin(a) * w * .8, y: y + Math.cos(a) * w * .8, a, s: .5 + w / 34 }); }
+          { const [e, d] = [B[N], B[N - 2]]; T.fill(2, C, b, TUFT, CORE, 1, { x: e[0], y: e[1], a: Math.atan2(d[1] - e[1], d[0] - e[0]) }); }
           T.strip(3, C, b, B.map(([x, y, w]) => [x, y, w, w]), DEEP); T.strip(4, C, b, B.map(([x, y, w]) => [x, y, w * .86, -w * .12]), LIT); T.strip(4, C, b, B.map(([x, y, w]) => [x, y, -w * .52, w * .92]), CORE);
           /* the joints of its belly */
           for (let i = 1; i < B.length - 5; i++) { const [x, y, w] = B[i], [x1, y1] = B[i + 1], l = Math.hypot(x - x1, y - y1) || 1, nx = -(y - y1) / l, ny = (x - x1) / l; T.strip(5, C, b, [[x - nx * w * .5, y - ny * w * .5, 1.8, 1.8], [x - nx * w * .95, y - ny * w * .95, 1.8, 1.8]], DEEP); }
           for (const [i, side] of [[6, 1], [17, -1]]) { if (i >= B.length - 4) continue; const [x, y, w] = B[i], sw = Math.sin(t * 9 + i) * 8, y0 = y - w * .6; for (const l of [[[x, y0, 9], [x - 26 + sw, y0 - 34, 7], [x + 8 + sw, y0 - 52, 5]], ...[-.9, -.2, .5].map(a => [[x + 8 + sw, y0 - 52, 5], [x + 8 + sw + Math.cos(a) * 14, y0 - 52 + Math.sin(a) * 14, 4], [x + 8 + sw + Math.cos(a - .5) * 30, y0 - 52 + Math.sin(a - .5) * 30, .6]])]) T.strip(side > 0 ? 4 : 2, C, b, limb(l).map(([X, Y, r]) => [X, Y, r, r]), side > 0 ? LIT : DEEP); }
         }
         /* the head turns up while it takes a breath, and comes down with the fire */
-        const open = clamp((t - .22) / .1, 0, 1) * (1 - clamp((t - 1) / .14, 0, 1)), nod = .32 * clamp((t - .2) / .14, 0, 1) * (1 - out((t - FIRE) / .07)) - .06 + .03 * Math.sin(t * 40) * (t > FIRE && t < 1 ? 1 : 0), hp = [H, 16 + Math.sin(-t * 7.5) * 8], s = 1.05 * (gone > .3 ? Math.max(0, 1 - (gone - .3) / .5) : 1), w = { x: hp[0], y: hp[1], a: nod, s };
+        const open = clamp((t - .22) / .1, 0, 1) * (1 - clamp((t - 1) / .14, 0, 1)), nod = .32 * clamp((t - .2) / .14, 0, 1) * (1 - out((t - FIRE) / .07)) - .06 + .03 * Math.sin(t * 40) * (t > FIRE && t < 1 ? 1 : 0), hp = [H, 16 + Math.sin(-t * 7.5) * 8], s = 1.05, w = { x: hp[0], y: hp[1], a: nod, s };
         if (s > .02) {
           T.fill(5, C, b, CHIN, DEEP, 1, { ...w, a: nod - .62 * open }); T.fill(5, C, b, CROWN, DEEP, 1, w); for (const S1 of CROWNLIT) T.fill(6, C, b, S1, LIT, 1, w); T.fill(6, C, b, BROW, CORE, 1, w);
           /* two long whiskers trail behind */
@@ -531,7 +540,7 @@ Themes.add('dark', D => {
         const age = leave(T1, .34, .78); if (age >= 1) return;
         D.use('t dragon fire'); const fire = D.PALETTE['t dragon fire'], fw = { x: hp[0] + 88 * s, y: hp[1] - 14, sx: 1.04 + .05 * Math.sin(t * 31), sy: 1 + .12 * Math.sin(t * 23), a: -.05 };
         /* three flat flames inside each other, each a little later than the one round it */
-        D.under(() => { behind(D.spot(C, b, q.far, 0), 260, .7 * (1 - age)); for (const [i, [c, sx, sy]] of [[fire.DEEP, 1, 1], [fire.LIT, .86, .74], [fire.CORE, .62, .4]].entries()) splinters(D.K.top, 5, C, b, shape(through(BREATH, [0, .09, .75], Math.max(0, T1 - i * .025))), c, q.seed + i, clamp(age * (1 + i * .25), 0, 1), { ...fw, sx: fw.sx * sx, sy: fw.sy * sy }, 70); });
+        D.under(() => { behind(D.spot(C, b, q.far, 0), 260, .7 * (1 - age)); const E = swallow(D.K.top, age, q.seed, 200); for (const [i, [c, sx, sy]] of [[fire.DEEP, 1, 1], [fire.LIT, .86, .74], [fire.CORE, .62, .4]].entries()) E.fill(5, C, b, shape(through(BREATH, [0, .09, .75], Math.max(0, T1 - i * .025))), c, 1, { ...fw, sx: fw.sx * sx, sy: fw.sy * sy }); });
         if (T1 < .5) scraps(q, [q.ex, q.ey, 120], T1 - .06, 10, 460, { a0: Math.atan2(q.dy, q.dx), wide: .7, up: 240, fall: 300, size: .8 });
       }, { color: 't dragon' });
     }
@@ -553,11 +562,11 @@ Themes.add('dark', D => {
             /* the arm of the wing: folded, up, and swept down */
             const A = [[side * 10, 118], [side * mix(26, 82, open), mix(150, 214, open) - 74 * beat], [side * mix(34, 186, open) * (1 - .12 * beat), mix(128, 208, open) - 92 * beat]], arm = f => f < .5 ? [mix(A[0][0], A[1][0], f * 2), mix(A[0][1], A[1][1], f * 2)] : [mix(A[1][0], A[2][0], f * 2 - 1), mix(A[1][1], A[2][1], f * 2 - 1)];
             for (const [i, [f, a0, len]] of WING.entries()) {
-              const late = clamp(open - (1 - f) * .1, 0, 1.2), a = mix(-1.5, a0, late) - beat * (.5 + .5 * f), [x, y] = arm(f), lost = clamp((gone - (1 - f) * .3) / .6, 0, 1), s = len * 1.08 * (1 - lost); if (s <= .02) continue;
+              const late = clamp(open - (1 - f) * .1, 0, 1.2), a = mix(-1.5, a0, late) - beat * (.5 + .5 * f), [x, y] = arm(f), lost = clamp((gone - (1 - f) * .3) / .6, 0, 1), s = len * 1.08; if (lost >= 1) continue;
               const w = { x, y: y - 50 * lost, a: side > 0 ? a : Math.PI - a, s, sy: (side > 0 ? 1 : -1) * 1.5 };
-              T.fill(2, C, STAND, QUILL, i % 2 ? GHOST : '#1a2247', 1, w); T.fill(2, C, STAND, VANE, i % 3 === 1 ? LIT : DEEP, 1, w);
+              const E = swallow(T, lost, q.seed + i, 80); E.fill(2, C, STAND, QUILL, i % 2 ? GHOST : '#1a2247', 1, w); E.fill(2, C, STAND, VANE, i % 3 === 1 ? LIT : DEEP, 1, w);
             }
-            if (gone < .4) { const L = limb([[...A[0], 15], [...A[1], 19], [...A[2], 9]]); drawLimb(T, 4, C, STAND, L, GHOST, DEEP, side, .7); for (const [i, f] of [.16, .36, .56, .78].entries()) { const [x, y] = arm(f); T.fill(4, C, STAND, QUILL, i % 2 ? DEEP : LIT, 1, { x, y: y + 8, a: side > 0 ? -1.15 + .3 * f - beat * .5 : Math.PI + 1.15 - .3 * f + beat * .5, s: .46, sy: side * 1.7 }); } }
+            { const T = swallow(D.K.top, clamp(gone * 1.6, 0, 1), q.seed); const L = limb([[...A[0], 15], [...A[1], 19], [...A[2], 9]]); drawLimb(T, 4, C, STAND, L, GHOST, DEEP, side, .7); for (const [i, f] of [.16, .36, .56, .78].entries()) { const [x, y] = arm(f); T.fill(4, C, STAND, QUILL, i % 2 ? DEEP : LIT, 1, { x, y: y + 8, a: side > 0 ? -1.15 + .3 * f - beat * .5 : Math.PI + 1.15 - .3 * f + beat * .5, s: .46, sy: side * 1.7 }); } }
           }
         });
         /* seven feathers, flat and fast, one after the other. They stay in the street at a slant, shake, and let go */
@@ -567,9 +576,9 @@ Themes.add('dark', D => {
           const to = [q.x + q.dx * X - q.dy * side, q.y + q.dy * X + q.dx * side];
           if (f < 1) { const m = f ** 1.2, P = [mix(q.x - q.dy * side * .7, to[0], m), mix(q.y + q.dx * side * .7, to[1], m), mix(170, 20, m * m)]; for (const [c, S1] of [[GHOST, QUILL], [LIT, QUILL], [CORE, VANE]]) D.K.top.fill(4, P, q.b, S1, c, c === GHOST ? .45 : 1, { x: c === GHOST ? -90 : -60, s: 1.15 * s, sx: c === GHOST ? 1.7 : 1.15, sy: c === LIT ? 1.1 : .9 }); continue; }
           /* standing in the street, its quill down */
-          const T1 = (f - 1) * .15, wob = .2 * Math.exp(-T1 * 9) * Math.cos(T1 * 55), P = [to[0], to[1], 4], w = { a: 1.57 + (q.dx < -.2 ? -lean : lean) + wob + end * 1.2, s: s * 1.05 * (1 - end), sy: 1.7 };
+          const T1 = (f - 1) * .15, wob = .2 * Math.exp(-T1 * 9) * Math.cos(T1 * 55), P = [to[0], to[1], 4], w = { a: 1.57 + (q.dx < -.2 ? -lean : lean) + wob, s: s * 1.05, sy: 1.7 };
           D.K.low.fill(2, [P[0], P[1], 5], GROUND, BLOT, GHOST, 1 - end, { s: .2, a: i });
-          (to[1] > q.ey - 12 ? D.under : h => h())(() => { D.K.top.fill(4, P, STAND, QUILL, i % 3 ? DEEP : GHOST, 1, w); D.K.top.fill(4, P, STAND, VANE, i % 3 ? LIT : DEEP, 1, w); });
+          (to[1] > q.ey - 12 ? D.under : h => h())(() => { const T = swallow(D.K.top, end, q.seed + i, 70); T.fill(4, P, STAND, QUILL, i % 3 ? DEEP : GHOST, 1, w); T.fill(4, P, STAND, VANE, i % 3 ? LIT : DEEP, 1, w); });
         }
         /* a few come down slowly, rocking */
         for (let i = 0; i < 5; i++) { const T1 = t - BEAT - i * .05, life = g(.8, 1.2), k = T1 / life; if (k <= 0 || k >= 1) { g(); g(); continue; } const x = g(-190, 190), y = g(-30, 60), sw = Math.sin(T1 * 6 + i * 2); D.K.top.fill(3, [q.x + x + sw * 26, q.y + y, 210 - 185 * k], CARD, QUILL, i % 2 ? DEEP : LIT, 1, { a: sw * .7 + i, s: .42 * (1 - k ** 4), sy: 1.7 }); }
@@ -591,7 +600,7 @@ Themes.add('dark', D => {
         D.under(() => {
           behind([q.x, q.y, 130], 240, .35 * (1 - clamp(fall / .3, 0, 1)));
           if (rise > 0 && fall < .45) {
-            const T = D.K.top, f = Math.max(0, fall), P = [q.x, q.y + 96, 4], y = mix(-60, 178, rise) - 1100 * f * f + 60 * f, w = { y: Math.max(-30, y), a: -.06 + .1 * Math.sin(t * 7) + f * 2, s: 1.02 * (1 - clamp((f - .25) / .2, 0, 1)) }, j = { ...w, y: w.y + 12 - 26 * chew };
+            const f = Math.max(0, fall), T = swallow(D.K.top, clamp((f - .1) / .32, 0, 1), q.seed, 110), P = [q.x, q.y + 96, 4], y = mix(-60, 178, rise) - 1100 * f * f + 60 * f, w = { y: Math.max(-30, y), a: -.06 + .1 * Math.sin(t * 7) + f * 2, s: 1.02 }, j = { ...w, y: w.y + 12 - 26 * chew };
             T.fill(2, P, STAND, JAWBONE, '#c9ba95', 1, j); parts(T, 3, P, STAND, [[CRANE, LIT], [CRANEDARK, DEEP], ...HOLLOW.map(h => [h, GHOST])], w);
           }
         });
@@ -600,8 +609,8 @@ Themes.add('dark', D => {
           for (const side of [-1, 1]) {
             /* it opens a little wider before it snaps shut. In the end it falls outward, one side after the other */
             const o = 1.15 + .22 * out((t - .25) / .15) * (1 - shut) - .3 * shut, down = clamp((fall - i * .04 - (side > 0 ? .06 : 0)) / .26, 0, 1) ** 2, a = side * down * 1.5, X = side * 62 * wide, y = tall * up * 205;
-            const L = limb([[X, -8, 12], [side * 128 * wide * o, y * .34, 15], [side * 116 * wide * o, y * .78, 14], [side * mix(74, 38, shut) * wide, y * 1.12, 9.5], [side * mix(40, 5, shut) * wide, y * 1.02, 2]]).map(([x, h, r], n) => { const c = Math.cos(-a), s = Math.sin(-a), dx = x - X; return [X + dx * c - h * s, Math.max(-8, dx * s + h * c), r * (1 - clamp((fall - .3) / .25, 0, 1)) * (1 + .18 * Math.sin(n * 1.9 + i))]; });
-            const draw = () => drawLimb(D.K.top, 4, [q.x, q.y + deep, 4], STAND, L, DEEP, i ? LIT : '#c9ba95', side, .72); if (deep > 0) D.under(draw); else draw();
+            const L = limb([[X, -8, 12], [side * 128 * wide * o, y * .34, 15], [side * 116 * wide * o, y * .78, 14], [side * mix(74, 38, shut) * wide, y * 1.12, 9.5], [side * mix(40, 5, shut) * wide, y * 1.02, 2]]).map(([x, h, r], n) => { const c = Math.cos(-a), s = Math.sin(-a), dx = x - X; return [X + dx * c - h * s, Math.max(-8, dx * s + h * c), r * (1 + .18 * Math.sin(n * 1.9 + i))]; });
+            const draw = () => drawLimb(swallow(D.K.top, clamp((fall - .1) / .4, 0, 1), q.seed + i, 130), 4, [q.x, q.y + deep, 4], STAND, L, DEEP, i ? LIT : '#c9ba95', side, .72); if (deep > 0) D.under(draw); else draw();
           }
         }
         if (t > SHUT + .04) scraps(q, [q.x, q.y, 150], t - SHUT - .04, 7, 260, { size: .8 }); if (t < .5) scraps(q, [q.x, q.y, 10], t, 8, 340, { up: 420, fall: 900 });
@@ -618,9 +627,10 @@ Themes.add('dark', D => {
       S.play({ ...S.foe }, 1.7, (q, t) => {
         const { DEEP, LIT, CORE, GHOST } = D.C, shut = out((t - 1.25) / .09, 2), open = clamp(pop(t - .1, .055), 0, 1.2) * (1 - shut), up = out(t / .1), gone = leave(t, 1.34, 1.62), C = [q.x, q.y + 40, 4], look = t < .42 ? -26 * out((t - .2) / .06) : mix(-26, 0, out((t - .42) / .05)), thin = out((t - .46) / .08);
         D.under(() => {
-          const T = D.K.top, eye = (x, y, s, k, dx, dy, a, L, d) => {
+          const eye = (x, y, s, k, dx, dy, a, L, d) => {
+            const T = swallow(D.K.top, d, q.seed), flesh = shape(D.morph(FLESH[0], FLESH[1], clamp(k, 0, 1.15)));
             const lids = shape(D.morph(LIDS[0], LIDS[1], clamp(k, 0, 1.15))), w = { x, y, s, a }, off = { ...w, x: x + dx * s, y: y + dy * s };
-            splinters(T, L, C, STAND, shape(D.morph(FLESH[0], FLESH[1], clamp(k, 0, 1.15))), DEEP, q.seed, d, { ...w, x: x - 8 * s, y: y + 7 * s }); splinters(T, L, C, STAND, shape(D.morph(FLESH[0], FLESH[1], clamp(k, 0, 1.15))), GHOST, q.seed + 1, d, w);
+            T.fill(L, C, STAND, edged(flesh, 9), DEEP, 1, w); T.fill(L, C, STAND, flesh, GHOST, 1, w);
             if (d > 0) return; T.fill(L, C, STAND, lids, CORE, 1, w);
             if (k > .4) { const m = clamp((k - .4) / .5, 0, 1); if (s > .5) for (const [vx, vy, va] of [[-112, 2, 0], [-88, 22, -.3], [112, -4, 3.2], [92, 16, 3.4]]) T.fill(L, C, STAND, VEIN, DEEP, 1, { x: x + vx * s, y: y + vy * s, a: va, s: s * 1.1 }); T.fill(L, C, STAND, IRIS, LIT, 1, { ...off, s: s * m }); T.fill(L, C, STAND, IRISLIT, '#fff0a0', 1, { ...off, s: s * m }); T.fill(L, C, STAND, SLIT, GHOST, 1, { ...off, s, sx: m * mix(2, .7, thin), sy: m }); }
           };
@@ -644,12 +654,12 @@ Themes.add('dark', D => {
         for (const [i, [x, deep, long, fat, lean, curl, late]] of ARMS.entries()) {
           const T1 = t - late, up = pop(T1, .07), hit = out((t - SLAP - late * .4) / .09, 2), back = leave(t, 1.05 + late, 1.5 + late); if (T1 <= 0 || back >= 1) continue;
           /* its line is worked out joint by joint: curled at the tip while it stands, flat over them when it slaps */
-          const n = 26, len = long * up * (1 - back) / n, L = []; let a = lean * .6, X = x, Y = -10; const side = Math.sign(-x);
-          for (let j = 0; j <= n; j++) { const f = j / n, stand = Math.abs(curl) * f ** 2.6 * 2.6 - .5 * (1 - f), slap = 2.5 * Math.exp(-(((f - .42) / .17) ** 2)) + .5 * f; const bend = mix(stand, slap, hit) / n * side; a -= bend * mix(1.25, 1.05, hit) - Math.sin(t * 9 - f * 6 + i) * .014; L.push([X, Math.max(-10, Y), fat * (1 - f) ** .7 * (1 - .4 * back) + 1.5]); X += -Math.sin(a) * len; Y += Math.cos(a) * len; }
+          const n = 26, len = long * up / n, L = []; let a = lean * .6, X = x, Y = -10; const side = Math.sign(-x);
+          for (let j = 0; j <= n; j++) { const f = j / n, stand = Math.abs(curl) * f ** 2.6 * 2.6 - .5 * (1 - f), slap = 2.5 * Math.exp(-(((f - .42) / .17) ** 2)) + .5 * f; const bend = mix(stand, slap, hit) / n * side; a -= bend * mix(1.25, 1.05, hit) - Math.sin(t * 9 - f * 6 + i) * .014; L.push([X, Math.max(-10, Y), fat * (1 - f) ** .7 + 1.5]); X += -Math.sin(a) * len; Y += Math.cos(a) * len; }
           const P = [q.x, q.y + deep, 4], draw = () => {
-            const T = D.K.top; drawLimb(T, 3, P, STAND, L.map(([x0, y0, r]) => [x0 - 7, y0 - 5, r]), GHOST); drawLimb(T, 3, P, STAND, L, DEEP, LIT, side, .86);
+            const T = swallow(D.K.top, back, q.seed + i); drawLimb(T, 3, P, STAND, L, DEEP, LIT, side, .86);
             /* the suckers sit on the inside of the curl */
-            for (let j = 2; j < n - 2; j += 2) { const [x0, y0, r] = L[j], [x1, y1] = L[j + 1], l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0) / l * side, ny = -(x1 - x0) / l * side, at = Math.atan2(y1 - y0, x1 - x0); T.fill(4, P, STAND, SUCKER, CORE, 1, { x: x0 + nx * r * .62, y: y0 + ny * r * .62, a: at, s: r / 30 }); }
+            for (let j = 2; j < n - 2 && back < .2; j += 2) { const [x0, y0, r] = L[j], [x1, y1] = L[j + 1], l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0) / l * side, ny = -(x1 - x0) / l * side, at = Math.atan2(y1 - y0, x1 - x0); T.fill(4, P, STAND, SUCKER, CORE, 1, { x: x0 + nx * r * .62, y: y0 + ny * r * .62, a: at, s: r / 30 }); }
           };
           D.K.low.fill(1, [q.x + x, q.y + deep, 5], GROUND, BLOT, GHOST, 1 - back, { s: .42 * fat / 26 * out(T1 / .08), a: i * 1.3 });
           if (deep > 0) D.under(draw); else draw();
@@ -678,7 +688,7 @@ Themes.add('dark', D => {
         /* the ones further away first */
         all.sort((a, b) => b[0][1] - a[0][1]);
         for (const [P, s, S1, i, a] of all) {
-          const w = { s: s * 1.05, a }, T = D.K.top; T.fill(3, P, CARD, S1, i % 3 ? DEEP : LIT, 1, { ...w, y: 5 * s, x: -4 * s }); T.fill(3, P, CARD, S1, GHOST, 1, w);
+          const w = { s: s * 1.05, a }, T = D.K.top; T.fill(3, P, CARD, edged(S1, 3.5), i % 3 ? DEEP : LIT, 1, w); T.fill(3, P, CARD, S1, GHOST, 1, w);
           if (s > .6) for (const e of [-1, 1]) T.fill(3, P, CARD, SCRAPS[2], CORE, 1, { ...w, s: .16 * s, bend: ([x, y]) => [x + e * 28, y + 14] });
         }
         if (t < .5) behind([q.x, q.y, 100], 200, .7 * (1 - t / .5));
@@ -699,20 +709,20 @@ Themes.add('dark', D => {
         /* two and a half times round, tighter when it bites. Every piece lies in front of them or behind */
         const n = 90, turns = 15.2, tight = 1 - .14 * out((t - BITE) / .08), L = [];
         for (let i = 0; i <= n; i++) { const f = i / n, a = 1.57 + (1 - f) * turns * flip, r = (74 + 62 * (1 - f) ** 1.4) * tight, z = 10 + 74 * f ** 1.5; L.push({ f, a, x: Math.cos(a) * r, y: Math.sin(a) * r * D.UP[1] + z * D.UP[2], far: Math.sin(a), w: 23 * Math.min(1, f * 5 + .06) }); }
-        const from = back, to = wind, seg = L.filter(p => p.f >= from && p.f <= to), run = (list, far) => {
-          const T = D.K.top, R0 = list.map(p => [p.x, p.y, p.w]); if (R0.length < 2) return;
-          T.strip(2, P, STAND, R0.map(([x, y, w]) => [x, y - 5, w, w]), GHOST); T.strip(3, P, STAND, R0.map(([x, y, w]) => [x, y, w, w]), DEEP); T.strip(3, P, STAND, R0.map(([x, y, w], i) => { const up = i + 1 < R0.length ? R0[i + 1][0] - x : x - R0[i - 1][0]; return up > 0 ? [x, y, w * .9, -w * .3] : [x, y, -w * .3, w * .9]; }), far ? '#8c8a26' : LIT);
+        const to = wind, seg = L.filter(p => p.f <= to), run = (list, far) => {
+          const T = swallow(D.K.top, back, q.seed), R0 = list.map(p => [p.x, p.y, p.w]); if (R0.length < 2) return;
+          T.strip(3, P, STAND, R0.map(([x, y, w]) => [x, y, w, w]), DEEP); T.strip(3, P, STAND, R0.map(([x, y, w], i) => { const up = i + 1 < R0.length ? R0[i + 1][0] - x : x - R0[i - 1][0]; return up > 0 ? [x, y, w * .9, -w * .3] : [x, y, -w * .3, w * .9]; }), far ? '#8c8a26' : LIT);
           for (const [i, p] of list.entries()) if (Math.round(p.f * n) % 4 === 0 && i && i < list.length - 1) T.fill(4, P, STAND, SCRAPS[1], GHOST, 1, { x: p.x, y: p.y + 2, s: p.w / 19, a: p.a });
         };
         let part = []; const flush = () => { if (part.length > 1) { const far = part[Math.floor(part.length / 2)].far > 0, l = part; far ? D.under(() => run(l, true)) : run(l, false); } part = part.slice(-1); };
         for (const p of seg) { if (part.length && (p.far > 0) !== (part[part.length - 1].far > 0)) { part.push(p); flush(); } part.push(p); } flush();
         /* the neck and the hood behind them */
-        const rear = pop(t - .3, .06) * (1 - back), bite = out((t - BITE) / .06, 2) * (1 - out((t - BITE - .14) / .16)); if (rear <= 0) return;
+        const rear = pop(t - .3, .06), bite = out((t - BITE) / .06, 2) * (1 - out((t - BITE - .14) / .16)); if (rear <= 0) return;
         const sway = Math.sin(t * 6) * 9 * (1 - bite), pull = -.1 * clamp((t - .55) / .15, 0, 1) * (1 - bite), hood = clamp(rear, 0, 1.1), hiss = clamp((t - .45) / .1, 0, 1) * (1 - clamp((t - 1.1) / .1, 0, 1)), w = { x: sway, y: 60 + rear * 214 + pull * 170 - 92 * bite, sx: (.5 + .62 * hood) * (1 + .1 * bite), sy: 1.05 * Math.min(1, rear) * (1 - .24 * bite), a: -.04 * sway / 9 };
         const head = () => {
-          const T = D.K.top, C = [q.x, q.y + 66, 4]; behind([q.x, q.y + 66, 230], 210, .4 * rear);
+          const T = swallow(D.K.top, back, q.seed), C = [q.x, q.y + 66, 4]; behind([q.x, q.y + 66, 230], 210, .4 * rear * (1 - back));
           drawLimb(T, 1, C, STAND, limb([[q.dx * 10, 50, 26], [sway * .3 - 14, 86, 30], [w.x, w.y - 120 * w.sy, 30]]), DEEP, LIT, -1, .6);
-          T.fill(2, C, STAND, COBRA, GHOST, 1, { ...w, x: w.x + 8, y: w.y - 5 }); parts(T, 3, C, STAND, [[COBRA, DEEP], ...COBRALIT.map(s => [s, LIT]), [COBRABELLY, '#8c8a26']], w);
+          T.fill(2, C, STAND, COBRAEDGE, GHOST, 1, w); parts(T, 3, C, STAND, [[COBRA, DEEP], ...COBRALIT.map(s => [s, LIT]), [COBRABELLY, '#8c8a26']], w);
           for (let i = 0; i < 5; i++) T.strip(4, C, STAND, [[-26, -14 - i * 28], [0, -22 - i * 28], [26, -14 - i * 28]].map(([x, y]) => [w.x + x * w.sx * (1 - i * .06), w.y + y * w.sy, 4 - i * .4, 4 - i * .4]), CORE);
           if (hiss > .1) { T.fill(4, C, STAND, shape([[-24, 40], [0, 34], [24, 40], [20, -4], [0, -20], [-20, -4]]), GHOST, 1, { ...w, sy: w.sy * hiss }); T.fill(5, C, STAND, TONGUE, '#d8412f', 1, { ...w, sy: w.sy * (.7 + .3 * Math.sin(t * 34)) }); for (const f of FANGS) T.fill(5, C, STAND, f, CORE, 1, { ...w, sy: w.sy * hiss }); }
           for (const e of COBRAEYE) T.fill(5, C, STAND, e, '#ffcf3d', 1, w);
@@ -739,15 +749,15 @@ Themes.add('dark', D => {
           D.under(() => { D.K.top.fill(1, P, STAND, FIN, GHOST, .5, { ...w, x: -18 * flip, sy: w.sy * .9 }); parts(D.K.top, 2, P, STAND, [[FIN, DEEP], [FINLIT, LIT]], w); });
         }
         const T1 = t - UP; if (T1 <= 0) return;
-        const up = pop(T1, .055), sink = leave(t, .95, 1.35), shut = out((t - SNAP) / .06, 2), open = mix(.52 * out(T1 / .08), -.14, shut), P = [q.ex, q.ey + 34, 4], tall = up * (1 - sink); if (tall <= .02) { if (sink >= 1) return; }
+        const up = pop(T1, .055), sink = leave(t, .95, 1.35), shut = out((t - SNAP) / .06, 2), open = mix(.52 * out(T1 / .08), -.14, shut), P = [q.ex, q.ey + 34, 4], tall = up * (1 - .25 * sink); if (sink >= 1) return;
         D.K.low.fill(3, [q.ex, q.ey, 5], GROUND, BLOT, GHOST, 1 - sink, { s: 1.45 * out(T1 / .08), a: 1 });
-        D.under(() => { behind([q.ex, q.ey, 140], 280, .45 * (1 - sink)); const T = D.K.top, s = 1.06, w = { s, sx: flip, sy: tall * (1 + .1 * (1 - shut)) }, jaw = a => ({ ...w, bend: ([x, y]) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; } }), A = jaw(open * .72), B = jaw(-open);
+        D.under(() => { behind([q.ex, q.ey, 140], 280, .45 * (1 - sink)); const T = swallow(D.K.top, sink, q.seed, 200), s = 1.06, w = { s, sx: flip, sy: tall * (1 + .1 * (1 - shut)) }, jaw = a => ({ ...w, bend: ([x, y]) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; } }), A = jaw(open * .72), B = jaw(-open);
           T.fill(1, P, STAND, shape([[-60, 0], [-70, 120], [-20, 170], [30, 160], [70, 110], [60, 0]]), GHOST, 1, w);
           parts(T, 2, P, STAND, [[UNDERJAW, LIT], [GUMS[1], '#b5394a']], B); parts(T, 3, P, STAND, [[SNOUT, DEEP], [SNOUTLIT, LIT], [GUMS[0], '#b5394a'], [SEYE, GHOST], ...GILLS.map(g => [g, GHOST])], A);
           for (const [side, at, wh] of [[-1, [226, 184, 142, 98], A], [1, [190, 148, 104], B]]) for (const y of at) T.fill(4, P, STAND, shape([[side * 52, y + 20], [side * (side < 0 ? 12 : 10), y - 2], [side * 50, y - 18]]), CORE, 1, wh);
         });
         /* torn water, in front of them at the bottom only */
-        const sp = pop(T1, .06) * (1 - leave(T1, .2, .6)); if (sp > .02) for (const [c, m, L0] of [[DEEP, 1, 1], [LIT, .8, 2], [CORE, .42, 3]]) D.K.top.fill(L0, near([q.ex, q.ey - 10, 4], 60), STAND, SPLASH, c, 1, { sx: m * .95 + .05, sy: sp * m * (T1 < .2 ? 1 : .8) });
+        const sp = pop(T1, .06), dry = leave(T1, .2, .6), W = swallow(D.K.top, dry, q.seed + 1, 120); if (dry < 1) for (const [c, m, L0] of [[DEEP, 1, 1], [LIT, .8, 2], [CORE, .42, 3]]) W.fill(L0, near([q.ex, q.ey - 10, 4], 60), STAND, SPLASH, c, 1, { sx: m * .95 + .05, sy: sp * m });
         scraps(q, [q.ex, q.ey, 20], T1, 14, 380, { up: 640, fall: 1200, size: 1.1, life: .7 });
       }, { color: 't shark' });
     }
