@@ -1,0 +1,12 @@
+/* Clobber's own drawings, for style 2: three generators with his settings. bake.js clobslam clobhit clobup puts them on sheets.
+   clobslam  the end of his R: the street breaks and stands up all round, as far as it hits (230). The same whichever way he looks, so it has one sheet
+   clobhit   one punch of the flurry: two drawings flat against them, then blades out at the far side. Small, and big for the heavy ones. (0, 0) is where the fist lands
+   clobup    the third Q: fire thrown up out of the street. Its foot covers the lane it hits, long when he punches sideways, narrow up and down the screen. (0, 0) is the middle of the foot. Big is the blue one after his shield broke */
+const CLOBBER = {};
+const SLAM = { ...CRATER_BIG, push: 0, radius: 150, crackLong: 118, slabs: 4, outer: 8, slabSize: 168, lean: 30, slabWide: 62, thick: 90, chunks: 8, chunkSize: 38, dust: 4, dustSize: 105, blades: 5, lightHigh: 330, n: 26,
+  stone: '#b9aca4', mid: '#8b7e79', dark: '#4b4147', hole: '#1c2145', dustLight: '#d8cfba', dustDark: '#a3957e', lightCol: '#ffc12e', core: '#fff7d6', glowCol: '#ff8a1a' };
+function clobslam(d) { const e = CLOBBER.slam ||= Crater({ ...SLAM, a: 0, f: [1, 0] }, dice(11)); return d < e.n ? e.draw(d) : []; }
+const PUNCH = { gatherOn: 0, flashOn: 0, dustOn: 0, dartOn: 0, grow: 1, keep: 0, eat: 1, last: 1, twos: 1, flight: 6, far: 300, flat: 2, light: '#eef6ff', mid: '#2f6bff', glowCol: '#1f4dff' }, LANDS = 7;
+function clobhit(d, { f, big, way }) { const k = `hit${big}${way}`, e = CLOBBER[k] ||= Studio.make('shot', { ...PUNCH, ...(big ? { hit: 84, blade: 168, blades: 5, fan: 60, hitLast: 5, drops: 6 } : { hit: 50, blade: 104, blades: 3, fan: 40, hitLast: 4, drops: 3 }), uneven: 80, seed: 5 + way * 7 + big * 3, angle: (f * 180 / Math.PI + 360) % 360 }), x = Math.cos(f) * 150, y = Math.sin(f) * 150; return d + LANDS < e.n ? e.draw(d + LANDS).map(l => ({ ...l, f: (X, Y) => l.f(X + x, Y + y) })) : []; }
+const FLAME = { false: { tall: 235, light: '#ffe08a', mid: '#ff8f1f', dark: '#e23c0c', glowCol: '#ff5a12' }, true: { tall: 285, light: '#d3e9ff', mid: '#3f86ff', dark: '#1a3bd6', glowCol: '#2a5cff' } };
+function clobup(d, { f, big, way }) { const side = [0, .7, 1, .7, 0][way], e = CLOBBER[`up${big}${way}`] ||= Studio.make('fire', { seed: 5, lumps: 4, thick: big ? 46 : 40, spread: 44, lean: 34, foot: mix(150, 250, side), footTall: 14, crest: 7, scraps: 9, heat: 62, wave: 0, smoke: 0, n: 15, ...FLAME[!!big], angle: (f * 180 / Math.PI + 360) % 360 }); return d < e.n ? e.draw(d) : []; }
