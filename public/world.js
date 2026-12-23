@@ -1331,6 +1331,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         k: s.k
       },
       open: env.caseOf(u), // how far his suitcase is open, see fx/roamer.js
+      /* his coat in a move that has it made by hand, also while that move fades out */
+      coat:
+        env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),
       ink: INK,
       tips
     });

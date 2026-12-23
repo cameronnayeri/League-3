@@ -2087,7 +2087,8 @@ function create(cv) {
       if (inst.fro && !it.flip) {
         inst.obj.updateMatrixWorld(true);
         inst.fro.update(
-          Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)))
+          Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016))),
+          it.coat // a pose for the coat made by hand, see tails.js
         );
         inst.froT = clock;
       }

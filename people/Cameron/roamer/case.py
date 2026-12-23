@@ -10,6 +10,7 @@ Numbers are "case" in tune.json, in game units and degrees:
   grip          middle of the handle from the knuckles: [down the hand, out of the palm]
   swing, late   degrees of swing for each unit the hand moves back and forth, and how many frames behind the hand
   A clip in tune.json can have its own "case" with some of these numbers: his walk and idle were recorded with a case in the hand, so they need less help.
+  tilt          degrees the bottom of the case hangs away from him, so it clears the skirt of the coat
   sway          degrees it sways while he stands still, once each time the idle goes round
 Clips made later in code (moves.py) do not know about the case: call hold() on them too."""
 import bpy, bmesh, math, os
@@ -128,7 +129,7 @@ def hold(rig, act, C, still=None):
   for i, D in enumerate(turns):
     f = s + i; y, x = lag(i); fwd = D['handL'] @ H.front; yaw = math.degrees(math.atan2(fwd.x, -fwd.y)); w = 0
     if still and still[0] <= f <= still[1]: w = math.sin(2 * math.pi * (f - still[0]) / (still[1] - still[0])) * C['sway']
-    D['case'] = rot('Z', yaw) @ rot('X', C['swing'] * y + w) @ rot('Y', -C['swing'] * .5 * x + w * .4)
+    D['case'] = rot('Y', -C['tilt']) @ rot('Z', yaw) @ rot('X', C['swing'] * y + w) @ rot('Y', -C['swing'] * .5 * x + w * .4)
     for n in mine:
       p = bones[n].parent.name; q = (rest[n].transposed() @ D[p].transposed() @ D[n] @ rest[n]).to_quaternion()
       if n in last and last[n].dot(q) < 0: q.negate()

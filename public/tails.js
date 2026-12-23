@@ -5,7 +5,10 @@
    Neighbours hold on to each other, so it opens like cloth and does not stretch. It runs after the animation, so it works with every clip.
 
      const coat = new Tails(THREE, model);   once, after the model is loaded
-     coat.update(dt);                        every picture, after the mixer. dt in seconds of the game's clock
+     coat.update(dt, by);                    every picture, after the mixer. dt in seconds of the game's clock
+     by: null, or a pose made by hand for this moment: { w, a }. w is how much it counts, 0 to 1. a has a line for each chain,
+         with how many degrees each of its pieces stands out from hanging straight down. The cloth follows it closely, but the legs
+         still push it and it still hangs together. Roamer's stomp has one, see COAT in fx/roamer.js
 
    Sizes come from the coat itself, so it looks the same at any scale. Change the feel here. */
 export const FEEL = {
@@ -15,7 +18,7 @@ export const FEEL = {
   hem: .7,       // how much slower the bottom swings than the top. 1 is the same
   leg: .25,      // how thick the thighs are for the cloth, next to the length of a thigh
   shin: .29,     // the same for the lower legs, with wide trouser ends
-  foot: .24,     // the same for the feet
+  foot: .36,     // the same for the feet
   stiff: .35,    // how much a piece follows the bend of the piece above it. 0 is a string, 1 is a board
   kick: .35,     // how much of a leg's push stays in the cloth as speed
   part: 34,      // degrees the two edges beside the slit are pushed to the side by a leg, so the coat opens
@@ -23,6 +26,8 @@ export const FEEL = {
   give: 1.12,    // how far two neighbours can move apart, next to how they were made
   reach: .65     // the farthest the bottom can swing, next to the length of the skirt
 };
+/* what changes while a pose made by hand counts fully */
+const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
 const LEGS = [['legL', 'shinL'], ['shinL', 'footL'], ['footL', 'toeL'], ['legR', 'shinR'], ['shinR', 'footR'], ['footR', 'toeR']];
 
 export class Tails {
@@ -33,9 +38,9 @@ export class Tails {
     root.updateMatrixWorld(true); this.hips = C[0][0].parent; const inv = this.hips.matrixWorld.clone().invert(), hq = Q(), S = V(); this.hips.matrixWorld.decompose(V(), hq, S); this.scale0 = S.x; hq.invert();
     const up = V().set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(Q())), mid = V();
     this.c = C.map(b => { const at = b.map(o => V().setFromMatrixPosition(o.matrixWorld)), n = b.length; at.push(at[n - 1].clone().multiplyScalar(2).sub(at[n - 2])); mid.addScaledVector(at[0], 1 / C.length);
-      return { b, world: b.map(o => hq.clone().multiply(o.getWorldQuaternion(Q()))), out: V(), dir: V(), p: at.map((q, i) => ({ k: i / n, raw: q, rest: q.clone().applyMatrix4(inv), len: i ? q.distanceTo(at[i - 1]) : 0, p: V(), v: V(), at: V(), was: V(), t: V(), old: V() })) }; });
+      return { b, world: b.map(o => hq.clone().multiply(o.getWorldQuaternion(Q()))), out: V(), dir: V(), p: at.map((q, i) => ({ k: i / n, raw: q, rest: q.clone().applyMatrix4(inv), len: i ? q.distanceTo(at[i - 1]) : 0, p: V(), v: V(), at: V(), was: V(), hang: V(), t: V(), old: V() })) }; });
     this.n = this.c[0].p.length - 1; const N = this.c.length;
-    this.c.forEach((c, i) => { c.out.copy(c.p[0].raw).sub(mid); c.out.addScaledVector(up, -c.out.dot(up)).normalize(); const s = i === 0 ? 1 : i === N - 1 ? -1 : 0; if (s) c.out.applyAxisAngle(up, s * this.set.part * Math.PI / 180); c.out.applyQuaternion(hq); });
+    this.c.forEach((c, i) => { c.out.copy(c.p[0].raw).sub(mid); c.out.addScaledVector(up, -c.out.dot(up)).normalize(); c.own = c.out.clone().applyQuaternion(hq); const s = i === 0 ? 1 : i === N - 1 ? -1 : 0; if (s) c.out.applyAxisAngle(up, s * this.set.part * Math.PI / 180); c.out.applyQuaternion(hq); });
     this.c.forEach((c, i) => { const d = this.c[i + 1]; c.gap = d ? c.p.map((q, j) => q.raw.distanceTo(d.p[j].raw)) : null; });
     this.long = this.c[0].p.reduce((a, q) => a + q.len, 0); this.legs = LEGS.filter(l => by[l[0]] && by[l[1]]).map((l, i) => ({ a: by[l[0]], b: by[l[1]], thick: l[0].startsWith('foot') ? 'foot' : l[0].startsWith('shin') ? 'shin' : 'leg', A: V(), B: V(), A0: V(), B0: V(), a1: V(), d: V() }));
     const th = this.legs[0]; this.thigh = th ? V().setFromMatrixPosition(th.a.matrixWorld).distanceTo(V().setFromMatrixPosition(th.b.matrixWorld)) : 0;
@@ -49,10 +54,16 @@ export class Tails {
       const de = dir.dot(e), da = dir.dot(A), ea = e.dot(A), den = ee - de * de; let u = den > 1e-6 * ee ? (ea - de * da) / den : ea / ee; u = u < 0 ? 0 : u > 1 ? 1 : u;
       const t = u * de - da /* along dir from p to there */, x = A.x + dir.x * t - e.x * u, y = A.y + dir.y * t - e.y * u, z = A.z + dir.z * t - e.z * u, q = r * r - x * x - y * y - z * z; if (q > 0) { const need = t + Math.sqrt(q); if (need > most) most = need; } }
     return most; }
-  update(dt) {
-    if (!this.ok) return; const { set: s, c: L, n, A, B, D, S, M, HQ, PQ, WQ, DQ } = this; dt = Math.min(.05, Math.max(0, dt)); if (!dt) return;
+  /* what the skirt wants to be, from a pose made by hand */
+  shape({ w, a }) { const { A, B, D } = this;
+    this.c.forEach((c, j) => { const r = a[j]; if (!r) return; A.copy(c.own).applyQuaternion(this.HQ); A.z = 0; A.normalize(); B.copy(c.p[0].at);
+      for (let i = 1; i < c.p.length; i++) { const q = c.p[i], t = r[i - 1] * Math.PI / 180, l = D.copy(q.hang).sub(c.p[i - 1].hang).length(); B.addScaledVector(A, Math.sin(t) * l); B.z -= Math.cos(t) * l; q.at.lerp(B, w); } }); }
+  update(dt, by) {
+    if (!this.ok) return; const w1 = by ? Math.min(1, Math.max(0, by.w)) : 0; let s = this.set; if (w1) { s = { ...s }; for (const k in HAND) s[k] += (HAND[k] - s[k]) * w1; }
+    const { c: L, n, A, B, D, S, M, HQ, PQ, WQ, DQ } = this; dt = Math.min(.05, Math.max(0, dt)); if (!dt) return;
     this.hips.updateWorldMatrix(true, false); this.hips.matrixWorld.decompose(A, HQ, S); const size = S.x / this.scale0, long = this.long * size; if (!(size > .02)) { this.live = false; return; } // shrunk away
-    for (const c of L) { c.dir.copy(c.out).applyQuaternion(HQ); for (const q of c.p) { q.was.copy(q.at); q.at.copy(q.rest).applyMatrix4(this.hips.matrixWorld); } }
+    for (const c of L) { c.dir.copy(c.out).applyQuaternion(HQ); for (const q of c.p) { q.was.copy(q.at); q.at.copy(q.rest).applyMatrix4(this.hips.matrixWorld); q.hang.copy(q.at); } }
+    if (w1) this.shape(by);
     for (const l of this.legs) { l.A0.copy(l.A); l.B0.copy(l.B); l.A.setFromMatrixPosition(l.a.matrixWorld); l.B.setFromMatrixPosition(l.b.matrixWorld); if (l.thick !== 'leg') l.B.addScaledVector(A.copy(l.B).sub(l.A), l.thick === 'foot' ? .5 : .32); /* the toes, and down to the heel */ }
     if (!this.live) { this.live = true; for (const c of L) for (const q of c.p) { q.p.copy(q.at); q.was.copy(q.at); q.v.set(0, 0, 0); } for (const l of this.legs) { l.A0.copy(l.A); l.B0.copy(l.B); } }
     A.copy(L[0].p[0].at).sub(L[0].p[0].was); if (A.length() > long * .9) { for (const c of L) for (const q of c.p) { q.p.add(A); q.was.add(A); q.v.multiplyScalar(.3); } for (const l of this.legs) { l.A0.add(A); l.B0.add(A); } } // a blink brings the coat along as it hangs, no whip
@@ -71,6 +82,6 @@ export class Tails {
               M.copy(p).add(q).add(a.p[i - 1].p).add(b.p[i - 1].p).multiplyScalar(.25); m = this.out(M, D, size); if (m) { p.addScaledVector(D, m); q.addScaledVector(D, m); } } } }
         for (const c of L) for (let i = 1; i <= n; i++) { const q = c.p[i], o = c.p[i - 1].p; A.copy(q.p).sub(o); let l = A.length(); if (l < 1e-6) { A.copy(q.t).sub(c.p[i - 1].t); l = A.length() || 1; } q.p.copy(o).addScaledVector(A, q.len * size / l); } } // every piece keeps its length
       for (const c of L) for (let i = 1; i <= n; i++) { const q = c.p[i]; if (q.p.z < 2 * size) q.p.z = 2 * size; A.copy(q.p).sub(q.t); const l = A.length(), m = far * q.k; if (l > m) q.p.copy(q.t).addScaledVector(A, m / l); A.copy(q.p).sub(q.old).divideScalar(h); q.v.lerp(A, s.kick); } }
-    for (const c of L) { PQ.copy(HQ); for (let i = 0; i < n; i++) { const o = c.b[i]; A.copy(c.p[i + 1].at).sub(c.p[i].at).normalize(); B.copy(c.p[i + 1].p).sub(c.p[i].p).normalize(); DQ.setFromUnitVectors(A, B); WQ.copy(DQ).multiply(HQ).multiply(c.world[i]); o.quaternion.copy(PQ.invert()).multiply(WQ); PQ.copy(WQ); } c.b[0].updateMatrixWorld(true); }
+    for (const c of L) { PQ.copy(HQ); for (let i = 0; i < n; i++) { const o = c.b[i]; A.copy(c.p[i + 1].hang).sub(c.p[i].hang).normalize(); B.copy(c.p[i + 1].p).sub(c.p[i].p).normalize(); DQ.setFromUnitVectors(A, B); WQ.copy(DQ).multiply(HQ).multiply(c.world[i]); o.quaternion.copy(PQ.invert()).multiply(WQ); PQ.copy(WQ); } c.b[0].updateMatrixWorld(true); }
   }
 }

@@ -25,6 +25,18 @@ def undress(body):
     if r - b > .1 and r < .8 and b < .42 or c.z > 104 and r < .55: gone.append(f.index)
   bm.from_mesh(body.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[i] for i in gone], context='FACES'); bm.to_mesh(body.data); bm.free(); return len(gone)
 
+def slim(body, J, k):
+  """thinner thighs, k of what they were (across, front to back), and back to normal halfway down the shin. The coat hides them, and a raised knee would come through it"""
+  W = body.matrix_world; I = W.inverted(); names = {g.index: g.name for g in body.vertex_groups}
+  for v in body.data.vertices:
+    p = W @ v.co
+    for sd in 'LR':
+      w = sum(g.weight for g in v.groups if names[g.group] in ('leg' + sd, 'shin' + sd)); hip, knee, foot = J['leg' + sd], J['shin' + sd], J['foot' + sd]
+      if w < .05 or p.z < foot.z: continue
+      ax = hip.lerp(knee, min(1, max(0, (hip.z - p.z) / (hip.z - knee.z)))) if p.z > knee.z else knee.lerp(foot, (knee.z - p.z) / (knee.z - foot.z)); back = soft((knee.z - p.z) / ((knee.z - foot.z) * .5))
+      f = (1 - back) * w; y = ax.y + 8; p = Vector((ax.x + (p.x - ax.x) * (1 + (k[0] - 1) * f), y + (p.y - y) * (1 + (k[1] - 1) * f), p.z))   # the front goes in, the back stays
+    v.co = I @ p
+
 def fill(img):
   """the picture is black between its pieces and has black scratches on them. The colors next to them grow over it, or dark dots show along every edge"""
   w, h = img.size; px = np.array(img.pixels[:]).reshape(h, w, 4); q = px[:, :, :3] * 1; ok = q.max(2) > .02
@@ -86,6 +98,7 @@ def add(rig, body, T):
   for f in filter(bright, ins):
     for l in f.loops: l[uvl].uv = dark
   print('COAT', len(bm.verts), 'points', len(bm.faces), 'faces; jacket faces gone:', undress(body))
+  slim(body, J, C['thigh'])
   # ---------- bones ----------
   def ring(a, z):                                                   # the outside of the skirt in one direction, at one height
     d = Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0)); best = -1
