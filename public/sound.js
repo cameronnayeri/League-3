@@ -195,7 +195,8 @@ const Snd = (() => {
     dhang: [['drunk/dhang1', 'drunk/dhang2'], .07, .06, 1], // and wears off
     deup: [['drunk/deup1', 'drunk/deup2'], .11, .04, 1], // E pressed
     de: [['drunk/de1', 'drunk/de2'], .32, .05, 1],
-    dehit: [['drunk/dehit1', 'drunk/dehit2'], .35, .06, 1],
+    dehit: [['drunk/dehit1', 'drunk/dehit2', 'drunk/dehit3'], .58, .06, 1],
+    dskid: [['drunk/dskid1', 'drunk/dskid2', 'drunk/dskid3'], .2, .04, 1], // whoever she kicked slides back on their feet
     drup: [['drunk/drup'], .4, .06, 1], // R pressed
     dr: [['drunk/dr1', 'drunk/dr2'], .58, .1, 1], // the poison. Two picks that take turns: Bad batch and Last laugh
     dsick: [['drunk/dsick1', 'drunk/dsick2'], .17, .06, 1], // somebody has the poison
