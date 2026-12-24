@@ -64,7 +64,7 @@ function burns(t, x, y, hot, m) {
   m.x = x; m.y = y; m.at = env.NOW; m.hot = hot;
   if (m.on === hot && !m.out) return;
   m.on = hot; m.out = false;
-  const size = (t.sz || 1) * (t.kind === 'champ' ? .88 : .6), name = hot ? 'smblaze' : 'smburn', here = () => env.NOW - m.at < .12, o = { name, x, y, dx: 1, dy: 0, stays: () => here() && !m.out && m.hot === hot, at: () => ({ x: m.x, y: m.y, z: 4, size }) };
+  const size = (t.sz || 1) * (t.kind === 'champ' ? .74 : .52), name = hot ? 'smblaze' : 'smburn', here = () => env.NOW - m.at < .12, o = { name, x, y, dx: 1, dy: 0, stays: () => here() && !m.out && m.hot === hot, at: () => ({ x: m.x, y: m.y, z: 4, size }) };
   env.drawn({ ...o, big: 1 }); env.drawn({ ...o, near: 200 });
 }
 
