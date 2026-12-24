@@ -1171,12 +1171,12 @@ const tallOf = u =>
           ? 100
           : 60;
 
-function under(ally, only) {
+function under(ally, only, self) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
-    /* ally: also your own team, for the blue outline, never yourself */
+    if ((u.team === 0 && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
+    /* ally: also your own team, for the blue outline, yourself only with self */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
     const dy = h[1] - a[1];
@@ -1340,9 +1340,9 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  /* an ability for the ally under the mouse: pals in a kit says which keys */
+  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys */
   const H = w.hook(me);
-  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ');
+  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ', true);
   send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
@@ -3053,7 +3053,7 @@ function hp(u, x, y, z, wd, h, c, seg) {
   const nr = near();
   wd *= nr;
   h = Math.max(2, h * nr);
-  const q = P(x, y, z);
+  const q = over(u, x, y, z);
   const X = Math.round(q[0] - wd / 2);
   const Y = Math.round(q[1]);
   g.fillStyle = '#000';
@@ -3095,8 +3095,7 @@ function hp(u, x, y, z, wd, h, c, seg) {
   return [X, Y];
 }
 
-const dots = (x, y, z) => {
-  const h = P(x, y, z);
+const dots = (h) => {
   for (let i = 0; i < 3; i++) {
     const q = w.t * 5 + i * 2.09;
     g.beginPath();
@@ -3106,8 +3105,7 @@ const dots = (x, y, z) => {
 };
 
 /* a purple bubble with a shaking exclamation mark: feared */
-const scared = (x, y, z) => {
-  const [X, Y] = P(x, y, z);
+const scared = ([X, Y]) => {
   const s = Math.sin(w.t * 45) * 1.5;
   g.beginPath();
   g.arc(X, Y, 14, 0, 7);
@@ -3125,9 +3123,20 @@ const scared = (x, y, z) => {
 const hue = c => C[c] || c;
 const HIGH = { melee: 78, caster: 74, cannon: 104, super: 130 };
 
+/* A champion's health bar: at least `least` over the street, and always `gap` over how high he comes up on the screen (W3.reach).
+   Most champions get `least`, only the ones that reach far up get more */
+const BAR = { least: 290, gap: 50 };
+/* a spot this far up the screen and this high looks as high as this, seen from the normal camera */
+const RISE = { s: Math.sin((56 * Math.PI) / 180), c: Math.cos((56 * Math.PI) / 180) };
+const rise = (y, z) => {
+  const v = (y * RISE.s + z * RISE.c) / (D0 + y * RISE.c - z * RISE.s);
+  return (v * D0) / (RISE.c + v * RISE.s);
+};
+const barOf = u => Math.max(BAR.least, u.prop ? 0 : W3.reach(u.key, rise) + BAR.gap);
+
 const highOf = u =>
   u.kind === 'champ'
-    ? 232 * (u.sz || 1)
+    ? barOf(u) * (u.sz || 1)
     : u.kind === 'minion'
       ? HIGH[u.type]
       : u.kind === 'monster'
@@ -3136,12 +3145,38 @@ const highOf = u =>
           ? 480
           : 400;
 
+/* The higher something is the closer it is to the camera, so at its own height a bar slides off to the side when the picture moves.
+   So it is drawn as high as z, but straight over the body on the screen: over the spot midOf() high. Towers are as high as their bars */
+const midOf = u => (u.z || 0) + (u.kind === 'champ' ? 110 * (u.sz || 1) : highOf(u) * (u.kind === 'building' ? 1 : .4));
+const over = (u, x, y, z) => {
+  const q = P(x, y, z);
+  q[0] = P(x, y, midOf(u))[0];
+  return q;
+};
+/* the same for something in the 3D picture: where to put it so that, z high, it shows straight over the spot h high */
+const beside = (x, y, z, h) => {
+  const d = (y - cam.y) * PC + DD;
+  return cam.x + ((x - cam.x) * Math.max(350, d - z * PS)) / Math.max(350, d - h * PS);
+};
+
 /* how high something has to be to show over a health bar, this many units and pixels over it. The same at every zoom: P() the other way round */
 const aboveBar = (u, x, y, units, px) => {
   const [, Y, q] = P(x, y, highOf(u) + (u.z || 0));
   const up = (VH / 2 - Y + px + units * q) / F;
   const dy = y - cam.y;
   return (up * (dy * PC + DD) - dy * PS) / (PC + up * PS);
+};
+
+/* where to put something in the 3D picture that belongs to a health bar: the stun chicks, the heart, the eyes, Tarot's cards. units and px
+   over the bar (below 0: under it), and in the middle of it everywhere on the screen, because it stands over the same spot of the body.
+   nearer: so much closer to the camera, on the very same spot of the picture. k: multiply its size with this, so it does not look bigger */
+const mount = (u, x, y, units, px, nearer = 0) => {
+  const z = aboveBar(u, x, y, units, px);
+  const at = { x: beside(x, y, z, midOf(u)), y, z, k: 1 };
+  if (!nearer) return at;
+  const to = [cam.x - at.x, cam.y - DD * PC - y, DD * PS - z]; // to the camera
+  const f = Math.min(.5, nearer / Math.hypot(...to));
+  return { x: at.x + to[0] * f, y: y + to[1] * f, z: z + to[2] * f, k: 1 - f };
 };
 
 const word = (t, x, y, c = C.fg) => {
@@ -3163,8 +3198,9 @@ function bars(u, x, y) {
   const mine = u === me;
   /* stunned is drawn by fx/dizzy.js */
   const free = !(u.stun > 0);
-  if (free && u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
-  else if (free && u.charm && u.charm.fear) scared(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  const mark = over(u, x, y, z + (u.kind === 'champ' ? 60 : 30));
+  if (free && u.up > 0) dots(mark);
+  else if (free && u.charm && u.charm.fear) scared(mark);
   if (u.kind === 'minion') {
     return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
   }
@@ -3188,7 +3224,7 @@ function bars(u, x, y) {
     return;
   }
 
-  const q = P(x, y, z);
+  const q = over(u, x, y, z);
   if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8);
   const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1);
   {
@@ -3347,16 +3383,8 @@ function feet(u, x, y, t) {
   if (u.charm && u.charm.fear) {
     pen.circ(x, y, r + 20, 28);
     pen.st('#a877ff', 4, [6, 5]);
-  } else if (u.charm) {
-    pen.circ(x, y, r + 20, 28);
-    pen.st('#ff7ab8', 4, [6, 5]);
-    for (let i = 0; i < 3; i++) {
-      const a = t * 2.5 + i * 2.094;
-      pen.circ(x + Math.cos(a) * (r + 20), y + Math.sin(a) * (r + 20), 9, 10);
-      pen.fill('#ff7ab8');
-    }
   }
-  /* charmed, or feared: a purple ring, with scared() over their head */
+  /* feared: a purple ring, with scared() over their head. Charmed is the heart of fx/charmed.js */
   if (u.marks) {
     pen.circ(x, y, r + 34, 30);
     pen.st('#9be8ff', 4);
@@ -3758,7 +3786,9 @@ function draw(dt) {
     shake: sh,
     rate: w.rate,
     units: view.units,
-    above: aboveBar,
+    mount,
+    beside,
+    midOf,
     shots: view.shots,
     zones: view.zones,
     coins: w.coins.filter(c => c.own === me),
@@ -3772,6 +3802,7 @@ function draw(dt) {
     hover,
     locked: picked,
     hid: w.hid,
+    eyed: u => !!show || !!u.eyed, // the eyes over somebody Revealed. The Workshop always shows them
     fades: w.fades
   });
   W3.kills.length = 0;

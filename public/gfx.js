@@ -1896,6 +1896,27 @@ function create(cv) {
       ); /* hide: bones shrunk to nothing, like Ike's sheath while his katana is out. Bones without keys keep their scale, so they are set back first */
   }
 
+  /* every corner of a model in one held pose: f(how far forward, how high), in game units from the spot he stands on.
+     how: { clip } the first picture of a move, or { pose } for a model built in code. Slow, so once for each model */
+  function corners(m, how, f) {
+    const inst = m.pool[0] || instance(m);
+    const obj = inst.obj;
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    obj.scale.set(1, 1, 1);
+    if (m.kind === 'recipe') pose(inst, m, how.pose || {});
+    else if (inst.mixer && inst.actions[how.clip]) play(inst, { clip: how.clip, t: 0 });
+    settle(inst);
+    inst.done = null; // the next picture puts him back where he belongs
+    for (const me of inst.meshes) {
+      const n = me.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += 2) {
+        me.getVertexPosition(i, A3).applyMatrix4(me.matrixWorld);
+        f(A3.y, A3.z);
+      }
+    }
+  }
+
   /* a light in this picture: ask again every picture for as long as it should shine. x, y, z where, r how far it reaches, color, power 1 is a normal lamp.
      Only the ground, houses and characters take it. When more than 8 shine, the ones that matter least are left out: weak, small or far from the middle of the picture */
   let lamps = [];
@@ -2567,6 +2588,7 @@ function create(cv) {
     renderer,
     scene,
     model,
+    corners,
     load,
     mesh,
     single,

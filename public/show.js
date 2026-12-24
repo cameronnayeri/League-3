@@ -58,7 +58,7 @@ window.Show = c => {
     put(dummy, street.x + apart(), street.y + (now === 'run' ? 420 : 0));
     dummy.post = { x: dummy.x, y: dummy.y };
     dummy.max = dummy.hp = 5000;
-    Object.assign(dummy, { knock: null, stun: 0, up: 0, slow: 0, burn: null, marks: null, wetT: 0, snQ: null, snE: null, dead: false });
+    Object.assign(dummy, { knock: null, stun: 0, up: 0, slow: 0, burn: null, marks: null, wetT: 0, revT: 0, snQ: null, snE: null, dead: false });
     Object.assign(me, { order: null, path: null, dash: null, cast: null, wind: null, sbuf: null, fx: 1, fy: 0, st: 0, stT: 0, qT: 0, qG: 0, rG: 0, inv: 0, atk: 0 });
     for (const k of 'qwer') me.cd[k] = 0;
     c.w.zones.length = c.w.shots.length = 0;
