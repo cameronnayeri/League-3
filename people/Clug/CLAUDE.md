@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Tarot's hair is smaller, about a fifth narrower, picked by Clug, so her shoulders show from the game's camera. Her face is the same, and she has a new menu picture. HAIR in people/Clug/tarot/skin.py is how much of it stays
 - 2026-12-24: The eyes of Revealed have Clug's picks as start values: more see-through (0.4), a bit taller (0.19), 90 wide, a blink every 2.5 s
 - 2026-12-24: Tarot's R makes all enemy champions Foretold and Revealed as soon as she starts the wind up too, and still again when it goes off. The two sliders for it turn off both
 - 2026-12-24: The eyes of Revealed have no iris and no pupil any more and are about half as tall. How tall an eye is, is a slider in Effects under Revealed: eyes
