@@ -18,21 +18,21 @@ const Clicks = (() => {
       ['ripple.time', 'How long it lasts', .46, .15, 1.5, .01, ' s'],
       ['ripple.size', 'Size of everything', 1, .3, 3, .05, ' x'],
       ['ripple.open', 'How long the rings take to open', .3, .05, .46, .01, ' s'],
-      ['ripple.outer', 'Outer ring: size', 82, 20, 200, 1, ' units'],
-      ['ripple.outerThick', 'Outer ring: thickness', 19, 0, 60, 1, ' units'],
-      ['ripple.inner', 'Inner ring: size', 50, 10, 200, 1, ' units'],
-      ['ripple.innerThick', 'Inner ring: thickness', 14, 0, 60, 1, ' units'],
+      ['ripple.outer', 'Outer ring: size', 63, 20, 200, 1, ' units'],
+      ['ripple.outerThick', 'Outer ring: thickness', 3, 0, 60, 1, ' units'],
+      ['ripple.inner', 'Inner ring: size', 24, 10, 200, 1, ' units'],
+      ['ripple.innerThick', 'Inner ring: thickness', 6, 0, 60, 1, ' units'],
       ['ripple.late', 'Inner ring: how much later it starts', .09, 0, .3, .01, ' s'],
       ['ripple.dot', 'Middle dot: size', 21, 0, 60, 1, ' units'],
       ['ripple.dotLife', 'Middle dot: how long it stays', .26, .08, .46, .01, ' s'],
       ['ripple.whole', 'How long the rings stay whole', .1, 0, .4, .01, ' s'],
       ['ripple.bite', 'How unevenly the rings break', 2, 0, 5, .1, ' x'],
       ['ripple.turn', 'Side that breaks first', 132, 0, 360, 1, ' degrees'],
-      ['ripple.shadow', 'Shadow', .4, 0, 1, .05, ' x'],
-      ['ripple.walk', 'Walking: ring color', '#22d86e', 0, 0, 0, 'color'],
-      ['ripple.walkLight', 'Walking: light color', '#dcffe8', 0, 0, 0, 'color'],
-      ['ripple.attack', 'Attack move: ring color', '#ff3b2f', 0, 0, 0, 'color'],
-      ['ripple.attackLight', 'Attack move: light color', '#ffe1dc', 0, 0, 0, 'color']
+      ['ripple.shadow', 'Shadow', 0, 0, 1, .05, ' x'],
+      ['ripple.walk', 'Walking: ring color', '#5c9e68', 0, 0, 0, 'color'],
+      ['ripple.walkLight', 'Walking: light color', '#e7f5e8', 0, 0, 0, 'color'],
+      ['ripple.attack', 'Attack move: ring color', '#f54549', 0, 0, 0, 'color'],
+      ['ripple.attackLight', 'Attack move: light color', '#fbe3e4', 0, 0, 0, 'color']
     ]
   };
   const START = Object.fromEntries(Object.values(SETTINGS).flat().map(q => [q[0], q[2]]));
