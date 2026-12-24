@@ -91,7 +91,7 @@ const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 2)
 /* true: this zone is drawn here */
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
-  if (z.k === 'tarotcard') { rect(z); pen.st(col, 6); } // where Q's card will land: only a line in the team's color
+  if (z.k === 'tarotcard') { rect(z); pen.fill(col, .12); rect(z, k); pen.fill(col, .23); rect(z); pen.st(col, 6); } // where Q's card will land, in the team's color: a light tint, and a stronger one that fills it up until the card lands
   else if (z.k === 'tarotlover' || z.k === 'tarottoss') { // on its way the circle fills up, then it shrinks as the time runs out
     const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air;
     pen.circ(z.x, z.y, z.r, 32); pen.fill(PINK, .2); pen.st(col, 3); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32);
