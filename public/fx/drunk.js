@@ -84,8 +84,9 @@
       wait(hold + .13, () => dust(false));
     },
     drunkr(e) {
-      if (e.kind === 2) { // the poison: a heavy flood, quick at first and slow at the end
-        env.drawn({ name: 'drunkflood', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .4, .35, .3, .25, .2, .15, .1, .05] } });
+      if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
+        env.drawn({ name: 'drunkflood', big: 1, lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .45, .4, .4, .35, .35, .3, .3, .25, .25, .2, .2, .15, .1, .05] } });
+        env.drawn({ name: 'drunkflood', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, near: 400 });
         return;
       }
       env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.7, .8, .6, .4, .3, .2, .1] } });
@@ -159,14 +160,10 @@
     on.set(k, 1);
     start(() => { const p = seen.get(u.id); const yes = p && p.u === u && frame - p.frame < 60 && !u.dead && is(); if (!yes) on.delete(k); return yes; });
   };
-  /* it hangs on them and drips into a puddle. While they walk the puddle is small and they leave splats behind */
-  function poisoned(u, x, y, q, dt) {
-    const v = Math.hypot(x - (q.px ?? x), y - (q.py ?? y)) / Math.max(dt, .001);
-    q.px = x;
-    q.py = y;
-    if (dt > 0) q.wide = (q.wide ?? 1) + ((v > 60 ? .7 : 1) - (q.wide ?? 1)) * Math.min(1, dt * 5);
+  /* it hangs on them and drips into a puddle. While they walk they leave splats behind */
+  function poisoned(u, x, y, q) {
     keep('sick', u, () => env.NOW < (sick.get(u.id)?.end || 0), stays => {
-      env.drawn({ name: 'drunkpuddle', lie: 1, turn: 1, x: 0, y: 0, dx: 1, dy: 0, at: along(u, 5, () => 1.15 * q.wide), stays });
+      env.drawn({ name: 'drunkpuddle', lie: 1, turn: 1, x: 0, y: 0, dx: 1, dy: 0, at: along(u, 5, () => 1.15), stays });
       round('drunkcling', u, 4, { stays, size: () => 1.15 });
     });
     if (env.NOW > q.end - .3 || env.NOW < q.t + .24 || Math.hypot(x - q.x, y - q.y) < 70) return;
@@ -185,7 +182,7 @@
       if (q && env.NOW >= q.from) {
         if (!q.told) say('dsick', u);
         q.told = 1;
-        poisoned(u, x, y, q, dt);
+        poisoned(u, x, y, q);
       }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
