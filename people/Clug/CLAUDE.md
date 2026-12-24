@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot's R, Judgement, marks all champions on the whole map at once in place of throwing a card on the street. It also shows all enemies to her team for 4 s through her passive (slider R makes enemies Foretold turns that off)
 - 2026-12-23: Tarot has a new R, Judgement, in place of the Chariot: a big card that marks all champions on it for 3 s. When the mark ends, enemies take 15% of the damage they took again as true damage, and allies heal for 30% of theirs. Her Q reaches 800 with no shortest throw and bounces 40 and 30%, W reaches 800. New on champions: `verd`, sent as `vd` and `vn`
 - 2026-12-23: For everyone: every shield is its own now, with its own size and time (`u.shields` in engine.js). They add up and never change each other, and damage goes into the one that ends soonest. This goes for Barrier, items, Clobber's W and each landing of Tarot's Q. `u.shield` is only the sum, for reading: give one with `shield(t, size, seconds)` or `ward()` in a kit. `test/shields.js` checks it
 - 2026-12-23: Tarot: Q's cards may overlap now, a short throw bounces a short way. The 1st and 2nd bounce have their own sliders, for the share of the throw and for a fixed length

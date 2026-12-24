@@ -100,7 +100,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     /* a mark of Judgement runs out: t took so much damage, after armor, while marked */
     verdict(u, t, m) {
       const K = k(u), up = Math.max(1, u.rank.r) - 1, n = m.sum * (m.good ? K.rHeal + K.rHealUp * up : K.rPop + K.rPopUp * up) / 100;
-      show(u, 'tarotpop', { v: 'none', t, x: t.x, y: t.y, good: m.good });
+      show(u, 'tarotpop', { v: 'none', sly: 1, t, x: t.x, y: t.y, good: m.good });
       if (!(n > 0)) return;
       if (m.good) heal(t, n); else damage(u, t, n, { pure: 1, item: 1 });
     },
@@ -147,22 +147,19 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       });
     },
 
-    /* a big card. Everybody on it when it lands is marked, see verdict() */
+    /* marks every champion on the map, wherever they are, see verdict() */
     r(u, c) {
-      const K = k(u), a = aim(u, c);
+      const K = k(u);
       move(u, 'attack', K.rWait);
-      cast(u, a, K.rWait, () => {
-        const p = at(u, c, K.rLen), far = Math.hypot(p.x - u.x, p.y - u.y);
-        zone(u, 'tarotjudge', p.x, p.y, K.rDeep / 2, Math.max(.05, far / Math.max(100, K.rSpeed)), { fx: a[0], fy: a[1], half: K.rWide / 2, v: far, lob: 1, end(z) {
-          show(u, 'tarotjudge', { v: 'none', x: p.x, y: p.y, dx: a[0], dy: a[1], r: z.r, wide: z.half });
-          if (CL) return;
-          for (const t of w.champs) {
-            const good = t.team === u.team ? 1 : 0;
-            if (t.dead || !inside(z, t) || (!good && t.inv > 0)) continue;
-            t.verd = { by: u, left: K.rTime, good, sum: 0 };
-            if (!good) foretell(u, t);
-          }
-        } });
+      cast(u, aim(u, c), K.rWait, () => {
+        show(u, 'tarotjudge', { v: 'none', x: u.x, y: u.y });
+        if (CL) return;
+        for (const t of w.champs) {
+          const good = t.team === u.team ? 1 : 0;
+          if (t.dead || (!good && t.inv > 0)) continue;
+          t.verd = { by: u, left: K.rTime, good, sum: 0 };
+          if (!good && K.rTell > .5) foretell(u, t);
+        }
       });
     },
   };
@@ -191,9 +188,9 @@ const add = put => put('tarot', {
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['Judgement', 'Throws a big card. All champions on it when it lands are marked. When the mark ends, enemies take part of the damage they took while marked again, as true damage, and allies heal for part of the damage they took. Shields count as damage taken.'],
+  r: ['Judgement', 'Marks all champions on the whole map, enemies, allies and her. When the mark ends, enemies take part of the damage they took while marked again, as true damage, and allies heal for part of the damage they took. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed', 'rPopUp', 'rHealUp'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['lead', 800, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
@@ -226,11 +223,8 @@ const add = put => put('tarot', {
     eStun: ['E stun on one champion', 1.25, ' s'],
     eCharm: ['E charm on more of them', 1.25, ' s'],
     ePace: ['E charmed champions walk at', 80, '% of their speed', [0, 300, 5]],
-    rLen: ['R range', 700, ' units'],
-    rWide: ['R card width', 700, ' units'],
-    rDeep: ['R card depth', 450, ' units'],
     rWait: ['R wind up', .4, ' s', [0, 2, .05]],
-    rSpeed: ['R card speed', 1400, '', [200, 6000, 50]],
+    rTell: ['R makes enemies Foretold (1 is on)', 1, '', [0, 1, 1]],
     rTime: ['R mark lasts', 3, ' s', [.5, 10, .25]],
     rPop: ['R enemies take again, of the damage they took', 15, '%', [0, 200, 1]],
     rPopUp: ['R enemies take again, added per rank', 0, '%', [0, 50, 1]],

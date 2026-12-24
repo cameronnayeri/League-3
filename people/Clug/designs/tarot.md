@@ -49,11 +49,10 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 
 Picked by Clug on 2026-12-23 in place of the Chariot.
 
-- She throws one big card, a rectangle on the street like the cards of Q.
-- All champions on it when it lands are marked for 3 s, enemies and allies, and she too.
+- It reaches the whole map: all champions are marked for 3 s, enemies and allies, and she too.
 - When the mark ends, enemies take 15% of the damage they took while marked again, as true damage. Allies heal for 30% of the damage they took.
 - What counts is the damage after armor. Damage a shield took counts too.
-- Landing hurts nobody by itself, but it makes enemies Foretold.
+- It hurts nobody by itself, but it makes enemies Foretold, so her team sees all of them for 4 s. A slider turns that off.
 
 ## The look
 
@@ -84,7 +83,7 @@ The ones her kit uses:
 - Passive: enemy champions only. Each landing of Q does it again.
 - W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
-- R: 700 wide, 450 deep, thrown up to 700 away. Minions and monsters are not marked. Whoever dies loses the mark.
+- R: a 0.4 s wind up, then everybody at once. An enemy who is untouchable at that moment is not marked. Minions and monsters are not marked. Whoever dies loses the mark.
 
 ## Still open
 
