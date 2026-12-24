@@ -89,9 +89,18 @@ const rect = (z, k = 1) => pen.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x
 const sign = (z, i, size, a) => { pen.poly(SIGN[i].map(([x, y]) => spot(z, x * size, y * size))); pen.fill(HUE[i], a); };
 const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 2), z.v - i * 1e6]; };
 
+/* style 2 (tarot-cel.js) draws everything on the street itself, apart from where something is about to land: a flat tint in the team's color with no border, that fills up from the middle */
+const off = name => !!env.off && env.off('tarot', name), placed = new Map(); // placed: where the priestess is over somebody, for the sign that is drawn there
+const CARDLIKE = Array.from({ length: 24 }, (_, i) => { const a = (i + .5) / 24 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = .3; return [Math.sign(c) * Math.abs(c) ** q, Math.sign(s) * Math.abs(s) ** q]; });
+const tint = (z, k) => pen.poly(CARDLIKE.map(([x, y]) => spot(z, x * z.half * k, y * z.r * k)));
 /* true: this zone is drawn here */
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
+  if (off('marks') && ['tarotcard', 'tarotlover', 'tarottoss', 'tarotline'].includes(z.k)) {
+    if (z.k === 'tarotcard') { tint(z, 1); pen.fill(col, .24); tint(z, .2 + .8 * k); pen.fill(col, .26); return true; }
+    if (z.k === 'tarotline') { const l = Math.hypot(z.x - z.fx, z.y - z.fy) || 1, X = (z.x - z.fx) / l, Y = (z.y - z.fy) / l, h = z.half; for (const m of [1, k]) { pen.poly([[0, 0], [.06, .8], [.16, 1], [.84, 1], [.94, .8], [1, 0], [.94, -.8], [.84, -1], [.16, -1], [.06, -.8]].map(([a, b]) => [z.fx + X * l * a - Y * h * b * m, z.fy + Y * l * a + X * h * b * m])); pen.fill(col, .13); } return true; }
+    const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air; pen.circ(z.x, z.y, z.r, 32); pen.fill(col, .2); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32); pen.fill(up ? col : PINK, .4); return true;
+  }
   if (z.k === 'tarotcard') { rect(z); pen.fill(col, .12); rect(z); pen.st(col, 6); } // where Q's card will land: a line and a light tint in the team's color
   else if (z.k === 'tarotlover' || z.k === 'tarottoss') { // on its way the circle fills up, then it shrinks as the time runs out
     const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air;
@@ -115,11 +124,18 @@ function aim(u, x, y, c, zones) {
 const F = id => window.FX.get(id);
 
 /* ---------- things that last a moment, by the clock of the match ---------- */
-let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new Map(), call = null; env.wipe.push(() => { bits = []; rise = []; toss = []; lying = []; fools.clear(); over.clear(); call = null; });
+let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new Map(), call = null; env.wipe.push(() => { bits = []; rise = []; toss = []; lying = []; fools.clear(); over.clear(); placed.clear(); call = null; });
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
   const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
-  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; lying.push({ t: env.NOW, n, z }); return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .45 * (1 - k)); pen.alpha = 1 - k; pen.st(HUE[n], 7); pen.alpha = 1; }); }
+  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; lying.push({ t: env.NOW, n, z }); if (off('marks')) return; return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .45 * (1 - k)); pen.alpha = 1 - k; pen.st(HUE[n], 7); pen.alpha = 1; }); }
+  if (off('marks')) { // style 2 draws the rest. The cards themselves stay
+    if (e.s === 'tarotfoolfly' && e.t) toss.push({ t: env.NOW, d: e.d, x: e.x, y: e.y, u: e.t });
+    if (e.s === 'tarotfool' && e.t) fools.set(e.t.id, { t: env.NOW, d: e.d });
+    if (e.s === 'tarotcall') call = { t: env.NOW, d: e.d };
+    if (e.s === 'tarotpop' && e.t) rise.push({ t: env.NOW, u: e.t, good: e.good });
+    return;
+  }
   if (e.s === 'tarotsnap') { const l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, z = { x: (e.x + e.x2) / 2, y: (e.y + e.y2) / 2, fx: (e.x2 - e.x) / l, fy: (e.y2 - e.y) / l, r: l / 2, half: e.wide / 2 }; return last(.4, k => { rect(z); pen.fill(PINK, .7 * (1 - k)); pen.line(e.x, e.y, e.x2, e.y2, '#ffffff', 14 * (1 - k) + 1); }); }
   if (e.s === 'tarotfoolfly' && e.t) return void toss.push({ t: env.NOW, d: e.d, x: e.x, y: e.y, u: e.t });
   if (e.s === 'tarotfool' && e.t) fools.set(e.t.id, { t: env.NOW, d: e.d });
@@ -218,9 +234,11 @@ function tick(items, units, pos, sees, o) {
     /* Foretold: the High Priestess over them, as long as the bonus damage is there. Always in the same place, the chicks of a stun are under the health bar */
     if (u.fore && !rise.some(b => b.u === u)) {
       const h = F('ta.fore');
-      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4), 26), ...facing(false), scale: high(h) });
+      const at = overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4), 26);
+      placed.set(u.id, at);
+      items.push({ model: card('priestess'), ...at, ...facing(false), scale: high(h) });
     }
   }
 }
-return { tarot: { ground, aim, react, under, flying, shot, tick, fooled, isFool } };
+return { tarot: { ground, aim, react, under, flying, shot, tick, fooled, isFool, placed } };
 };

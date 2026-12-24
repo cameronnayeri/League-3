@@ -25,6 +25,12 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/fx/watershots.js` draws her basic attack (`a`), Q (`q`) and first two R shots (`rs`) with the same water: `waterShot()`, `waterHit()`, `waterBlast()`. `jet()`, `squirtHit()` and `blast()` in `fx/snorkel.js` hand over to it. Order of size: basic attack, Q, R sprays, then the big shots. Rings and spirals are only for the big shots.
 - For any kit: `far(u)` names somebody only `stretch` lets them reach, so an attack move picks them, and `loosed(u, t, s)` changes a ranged basic attack as it leaves.
 
+## Tarot's look in style 2
+
+- All drawn, in `people/Cameron/drawn/tarot.js` (its top says what each sheet is and which picked clip it follows). `public/fx/tarot-cel.js` plays them. Clug's cards stay in `public/fx/tarot.js`, which leaves its own marks on the street out while style 2 is on.
+- Nothing may look like an eye: check the sun and the moon in every drawing. Her sounds are another job.
+- What lies on the street (`lie: 1`) is drawn under what stands. When such a sheet is loaded ahead, say so: `drawnSoon(name, 1)`.
+
 ## Clobber's uppercut
 
 - It hits a rectangle from his middle: `qBig` long, `qWide` to each side (`line()` in the engine). `public/fx/uppercut.js` draws it: `upperTell()` for the wind up, `upperHit()` as it hits. The effect gives a rough idea of the reach only. Cameron did not like five looks that drew the exact hit area (boxes, borders, tiles): do not bring them back.
@@ -257,6 +263,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Tarot has a look in style 2, after Cameron's magic clips: Q lands as a star, a moon and a sun, W winds ribbons round them, E has threads that snap and tie people up, her passive draws a sign, R opens a burning circle and lands as gold bars for friends and a pillar for enemies
 - 2026-12-24: The cursor is Blade now, Cameron's pick. The other cursors and their row in Settings are gone
 - 2026-12-24: Fire on a burning champion in style 2 is smaller, so it holds the body and does not hide who it is
 - 2026-12-24: All of Smokey's effects in style 2 are drawn new, after the clips Cameron picked: Q is a white flash, then black smoke with fire in its cracks and a second blast beside it. The oil is a thin film with light lines that move. Lit oil flashes, and the fire runs both ways round the edge until it closes. On E a hard front of fire races along the trail. R winds bands of fire round him, then the edge burns. Burning people have red fire behind them and bright low flames in front. No numbers changed
