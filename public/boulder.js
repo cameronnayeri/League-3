@@ -217,7 +217,9 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
       const swing = () => {
         const b = way(), to = u.swing || c; u.swing = null; u.fx = b[0]; u.fy = b[1];
         show(u, 'swing', { v: 'cone', dx: b[0], dy: b[1], r: K.eLen, deg, tint: '#ffd23f' });
-        cone(u, u.x, u.y, b[0], b[1], K.eLen, deg, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); gainOn(u, t); });
+        let hit = null; // whose hit is heard: a champion before a minion
+        cone(u, u.x, u.y, b[0], b[1], K.eLen, deg, t => { if (!hit || (t.kind === 'champ' && hit.kind !== 'champ')) hit = t; damage(u, t, dm(u, 'e'), { spell: 1 }); gainOn(u, t); });
+        if (hit && !CL) show(u, 'swinghit', { v: 'none', x: hit.x, y: hit.y, t: hit }); // its sound
         for (const s of w.shots) if (s.by === u && s.k === 'boulder' && reached(s, b)) send(s, to, b);
       };
       u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], Math.min(K.eDash, a[2]))), v: K.eSpeed, step() {
