@@ -41,6 +41,16 @@ for (const ten of [0, 60]) { const t = mk(), x = t.u.x; t.u.ten = ten; t.A.lift(
 { const t = mk(), x = t.u.x; t.u.ten = 60; t.w.send('me', { k: 'move', x: x + 900, y: Y }); t.go(.2); t.A.lift(t.u, .8); const at = t.u.x; t.go(.7); ok('nobody walks in the air, also with tenacity', t.u.x === at, t.u.x - at); }
 { const t = mk(), x = t.u.x; t.u.dash = { dx: 1, dy: 0, left: 600, v: 1000, step() {} }; t.go(.1); t.A.lift(t.u, .4); const at = t.u.x; t.go(1); ok('a knock up ends a dash', at > x && t.u.x === at && !t.u.dash, t.u.x - at); }
 
+/* a stun in the middle of a dash or a leap */
+const dash = t => { t.u.dash = { dx: 1, dy: 0, left: 500, v: 1000, step() {} }; };
+{ const t = mk(), x = t.u.x; dash(t); t.go(.1); t.A.stun(t.u, 1); t.w.send('me', { k: 'move', x: x - 500, y: Y }); t.go(.2); ok('a stun does not stop a dash', near(t.u.x - x, 300, 20), t.u.x - x);
+  t.go(.3); ok('it is finished, and the stun has run from the start', near(t.u.x - x, 500, 1) && !t.u.dash && near(t.u.stun, .5), t.u.x - x, t.u.stun);
+  t.go(.45); ok('stunned until its time is over', near(t.u.x - x, 500, 1), t.u.x - x); t.go(.4); ok('then what was clicked', t.u.x - x < 470, t.u.x - x); }
+{ const t = mk(), x = t.u.x; dash(t); t.go(.1); t.A.stun(t.u, .1); t.go(.6); ok('a stun shorter than the dash changes nothing about it', near(t.u.x - x, 500, 1) && !(t.u.stun > 0), t.u.x - x); }
+{ const t = mk(), x = t.u.x; let end = 0; t.A.jump(t.u, () => ({ x: x + 300, y: Y }), .5, 200, () => end++); t.go(.2); t.A.stun(t.u, 1); t.go(.35); ok('a leap is finished too', end === 1 && !t.u.leap && !t.u.z && near(t.u.x - x, 300, 5) && near(t.u.stun, .65), t.u.x - x, t.u.stun); }
+{ const E = stun => { const t = mk('clobber'); for (let i = 0; i < 5; i++) t.w.hack.level(t.u); t.w.send('me', { k: 'rank', a: 'e' }); t.w.tick(); const x = t.u.x; t.w.send('me', { k: 'e', x: x + 900, y: Y }); t.go(.05); if (stun) t.A.stun(t.u, 1); t.go(.84); return { far: t.u.x - x, cast: !!t.u.cast, stun: t.u.stun }; };
+  const a = E(0), b = E(1); ok("Clobber's E goes as far when he is stunned on the way, without the punch", a.far > 150 && near(b.far, a.far, 2) && !b.cast && b.stun > 0, a.far, b.far); }
+
 /* pushed */
 for (const more of ['', 'stun']) { const t = mk(), x = t.u.x; if (more) t.A.stun(t.u, .5); t.A.shove(t.u, 1, 0, 300); t.w.send('me', { k: 'move', x: x - 500, y: Y }); t.go(.15); const mid = t.u.x; t.go(.2); const end = t.u.x; t.go(.6);
   ok('a click while pushed counts afterwards' + (more && ', after the stun'), mid > x + 100 && t.u.x < x + 250 && (!more || near(end, x + 300, 1)), mid - x, end - x, t.u.x - x); }

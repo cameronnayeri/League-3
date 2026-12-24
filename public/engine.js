@@ -933,6 +933,16 @@ function World(mapSettings, opt = {}) {
     const b = n.bush[c];
     return !b || inBush[team].has(b);
   };
+  /* can this one unit see that spot itself, whatever its team sees: near enough, no wall between, and not into smoke it is not in */
+  w.spots = (u, x, y) => {
+    const c = cell(n, x, y);
+    const e = u.eye;
+    if (c < 0 || u.dead || !e || e.n !== n) return false;
+    const b = n.bush[c];
+    if (b && b !== n.bush[cell(n, u.x, u.y)]) return false;
+    for (let i = 0; i < e.count; i++) if (e.cells[i] === c) return true;
+    return false;
+  };
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
@@ -2620,7 +2630,7 @@ function World(mapSettings, opt = {}) {
         u.x = q.x;
         u.y = q.y;
         j.end();
-        next(u);
+        if (!pinned(u)) next(u);
       }
       return;
     }
@@ -2629,7 +2639,7 @@ function World(mapSettings, opt = {}) {
       const d = u.dash;
       d.go();
       if (d.left <= 0) u.dash = null;
-      if (!u.dash) next(u);
+      if (!u.dash && !pinned(u)) next(u);
       return;
     }
 
@@ -2641,7 +2651,7 @@ function World(mapSettings, opt = {}) {
       d.left -= s;
       d.step();
       if (u.dash && d.left <= .01) u.dash = null;
-      if (!u.dash) next(u);
+      if (!u.dash && !pinned(u)) next(u);
       return;
     }
 
@@ -3013,10 +3023,12 @@ function World(mapSettings, opt = {}) {
         t.path = null;
         braced(t);
       },
-      lift(t, s) {
+      /* then: stunned for this long after they land. Tenacity only makes that part shorter */
+      lift(t, s, then = 0) {
         if (t.kind === 'building' || t.dead || t.inv > 0) return;
         const boss = t.k && t.k.boss;
-        knockUp(t, boss ? Math.min(.3, s * ten(t)) : s * ten(t), boss ? 0 : s);
+        const stun = then > 0 ? Math.max(t.up || 0, s) + then * ten(t) : s * ten(t);
+        knockUp(t, boss ? Math.min(.3, stun) : stun, boss ? 0 : s);
         t.wind = null;
         braced(t);
       },
@@ -3130,6 +3142,7 @@ function World(mapSettings, opt = {}) {
       });
     }
   }
+  const pinned = u => u.stun > 0 || u.up > 0 || !!u.charm; // what they clicked has to wait
   function held(u) {
     // knocked, lifted or stunned. The time of a stun and in the air also runs while they are pushed
     const was = u.stun > 0 || u.up > 0;
@@ -3223,9 +3236,12 @@ function World(mapSettings, opt = {}) {
       if (u.charm && !stuck) return !u.leap;
     }
 
-    if (u.stun > 0 || u.up > 0) return true;
+    /* a stun does not stop a dash or a leap: it is finished while the time of the stun already runs. What comes after it, like the
+       punch at the end of Clobber's E, does not happen while they are stunned */
+    const going = !!(u.dash || u.leap);
+    if (u.stun > 0 || u.up > 0) return !going;
     if (was && u.kind === 'champ') next(u);
-    return was;
+    return was && !going;
   }
 
   function sick(u) {

@@ -3790,6 +3790,10 @@ function draw(dt) {
     hover,
     locked: picked,
     hid: w.hid,
+    /* the eyes over somebody Revealed only show where they tell something: in smoke, or on an enemy your own champion does not see.
+       It only goes by what is on this page anyway, so it gives nothing away. For your own team only smoke counts: anything else would tell
+       whether the enemy sees them. The Workshop always shows them */
+    eyed: u => !!show || !!w.bushAt(u.x, u.y) || (u.team !== 0 && !w.spots(me, u.x, u.y)),
     fades: w.fades
   });
   W3.kills.length = 0;

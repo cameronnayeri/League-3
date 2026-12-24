@@ -83,7 +83,7 @@ How they look in the game, picked by Clug on 2026-12-23. Sizes and speeds are sl
 - W: whoever is the Fool is a big Fool card for as long as it lasts.
 - E: two Lovers cards stand upright and turn round.
 - R: while she calls it, a big Judgement card is over every champion, upside down for her enemies. Enemies see it over themselves too, also when they cannot see her. A stun on her takes the cards away.
-- Passive: a small High Priestess over whoever is Foretold, gone once the bonus is used. A pair of see-through eyes over whoever is Revealed (`public/fx/revealed.js`).
+- Passive: a small High Priestess over whoever is Foretold, gone once the bonus is used. A pair of see-through eyes over whoever is Revealed (`public/fx/revealed.js`), only in smoke or when your own champion does not see them.
 
 | Card | Where | File |
 | --- | --- | --- |

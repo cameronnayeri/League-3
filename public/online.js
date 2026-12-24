@@ -582,7 +582,8 @@ function Match(go, settings, send) {
        One that starts on this page first only counts as wrong when we were already held a few steps before the server's word */
     if (a[c.halt] > 0) {
       const v = left(a[c.halt]);
-      if (v > 0 || u.halt > 0) u.halt = Math.max(v, .001);
+      /* already over here, a step or two before the server: not once more */
+      if (u.halt > 0 || (v > 0 && !(h.halt > 0))) u.halt = Math.max(v, .001);
     } else if (quiet && u.halt > 0 && h.halt > 0 && (hist.get(at - 6) || h).halt > 0) {
       u.halt = .001;
     }
