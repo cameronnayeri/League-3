@@ -28,6 +28,7 @@ One card, thrown to the cursor. It lands, bounces on the same way, turns over, l
 | Sun | Radiant: more damage for 4 s | Heavy damage and a burn |
 
 - The bounce is a share of the throw (half of it), and at least as long as a card is deep, so the cards never overlap. The slider Q fixed bounce length makes every bounce the same instead.
+- The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
 - It only hits where it lands and flies over people and walls.
 - Enemies see the next landing when the card leaves the ground, not all three at once.
 - Moon is the only heal in the whole kit.

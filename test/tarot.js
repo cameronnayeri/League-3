@@ -31,18 +31,19 @@ ok('a fixed bounce is the same for every throw', at(lands(300, { qFix: 240 })) =
 
 /* ---------- Q: what it does ---------- */
 { const t = mk({ qFix: 300 }), at = [400, 700, 1000].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 550, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
-  t.s({ k: 'q', x: X + 400, y: Y }); let slow = 0, burn = 0, first = 0; t.go(1.45, s => { at.forEach((d, i) => { if (!when[i] && d.hp < HP) { when[i] = s; if (i === 2) first = HP - d.hp; } }); slow = Math.max(slow, at[1].slowBy || 0); burn = burn || (at[2].burn ? 1 : 0); });
+  t.s({ k: 'q', x: X + 400, y: Y }); let slow = 0, burn = 0, first = 0; t.go(1.6, s => { at.forEach((d, i) => { if (!when[i] && d.hp < HP) { when[i] = s; if (i === 2) first = HP - d.hp; } }); slow = Math.max(slow, at[1].slowBy || 0); burn = burn || (at[2].burn ? 1 : 0); });
   const lost = at.map(d => HP - d.hp);
-  ok('each landing hits when it lands: 0.65, 1.0 and 1.35 s', [.65, 1, 1.35].every((v, i) => near(when[i], v, .06)) , when.map(v => v && v.toFixed(2)).join());
+  ok('each landing hits when it lands: 0.54, 1.04 and 1.54 s', [.536, 1.036, 1.536].every((v, i) => near(when[i], v, .06)) , when.map(v => v && v.toFixed(2)).join());
   ok('damage of the star and the moon', near(lost[0], hit(t, at[0], raw(t, 'qStar'))) && near(lost[1], hit(t, at[1], raw(t, 'qMoon'))), lost.map(Math.round).join());
   ok('the sun hurts most', near(first, hit(t, at[2], raw(t, 'qSun_'))), first | 0); ok('only the moon slows, only the sun burns', near(slow, .35, .001) && burn && !at[0].burn && !at[1].burn && !(at[0].slow > 0));
   ok('beside a card and between two cards nobody is hit', out.hp === HP && behind.hp === HP, out.hp, behind.hp);
   t.go(3.5); ok('the burn does its damage over 3 s', near(HP - first - at[2].hp, hit(t, at[2], raw(t, 'qBurn')), 8), (HP - first - at[2].hp).toFixed(0), hit(t, at[2], raw(t, 'qBurn')).toFixed(0)); }
 { const t = mk({ qFix: 300 }); t.put(t.pal, X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); ok('the star shields an ally', near(t.pal.shield, raw(t, 'qShield'), 3), t.pal.shield | 0);
-  t.put(t.pal, X + 700, Y); t.pal.hp = 300; t.go(.35); ok('the moon heals', near(t.pal.hp, 300 + raw(t, 'qHeal'), 6), t.pal.hp | 0); t.put(t.pal, X + 1000, Y); t.go(.36); ok('the sun gives an ally 15% more damage for 4 s', t.pal.buffs.sun > 3.8 && t.pal.sunBy === 15);
+  t.put(t.pal, X + 700, Y); t.pal.hp = 300; t.go(.45); ok('the moon heals', near(t.pal.hp, 300 + raw(t, 'qHeal'), 6), t.pal.hp | 0); t.put(t.pal, X + 1000, Y); t.go(.5); ok('the sun gives an ally 15% more damage for 4 s', t.pal.buffs.sun > 3.8 && t.pal.sunBy === 15);
   const d = t.foe(X + 1100, Y, 'ike'), blow = () => { d.hp = HP; d.fore = null; t.pal.force = 0; t.w.send('pal', { k: 'attack', id: d.id }); let h = 0; t.go(1.5, () => { h = h || HP - d.hp; }); return h; }, more = blow(); t.go(4.2); const less = blow(); ok('it is really 15% more', near(more / less, 1.15, .005), more.toFixed(1), less.toFixed(1), d.x - t.pal.x, d.dead); ok('and then it is over', !(t.pal.buffs.sun > 0)); }
 { const t = mk({ qFix: 250 }); t.s({ k: 'q', x: X + 200, y: Y }); t.go(.3); t.put(t.u, X + 200, Y); t.go(.45); ok('she gets her own shield when she stands there', t.u.shield > 0, t.u.shield | 0); }
-{ const t = mk(); t.s({ k: 'q', x: X + 500, y: Y }); let most = 0; t.go(1.5, () => { most = Math.max(most, t.z('tarotcard').length); }); ok('one card is marked on the street at a time', most === 1, most); }
+{ const first = far => { const t = mk(); let s = 0; t.s({ k: 'q', x: X + far, y: Y }); t.go(1, q => { if (!s && t.n('tarotstar')) s = q; }); return s; }, a = first(700), b = first(200); ok('the first landing comes sooner the closer it is', near(a, .75, .04) && near(b, .25 + 200 / 1400, .04), a.toFixed(2), b.toFixed(2)); }
+{ const t = mk(); t.s({ k: 'q', x: X + 500, y: Y }); let most = 0; t.go(1.7, () => { most = Math.max(most, t.z('tarotcard').length); }); ok('one card is marked on the street at a time', most === 1, most); }
 
 /* ---------- Foretold ---------- */
 { const t = mk({ qFix: 300 }), d = t.foe(X + 400, Y); d.hp = HP; t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); ok('an ability makes an enemy champion Foretold for 4 s', d.fore && d.fore.up === 1 && near(d.fore.left, 4, .2) && d.shownT > 3);

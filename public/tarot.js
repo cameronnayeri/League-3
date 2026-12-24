@@ -54,7 +54,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
   const fly = (u, K, all, a, i) => {
     const p = all[i];
     /* r is half its depth, half its half width, v says which card it is and how far it flies: 1000000 for each card, then units */
-    zone(u, 'tarotcard', p.x, p.y, K.qDeep / 2, i ? K.qHop : K.qAir, { fx: a[0], fy: a[1], half: K.qWide / 2, v: (i + 1) * 1e6 + Math.round(p.from), lob: 1, end(z) {
+    zone(u, 'tarotcard', p.x, p.y, K.qDeep / 2, i ? K.qHop : Math.max(.05, p.from / Math.max(100, K.qSpeed)), { fx: a[0], fy: a[1], half: K.qWide / 2, v: (i + 1) * 1e6 + Math.round(p.from), lob: 1, end(z) {
       show(u, 'tarot' + NAMES[i], { v: 'none', x: p.x, y: p.y, dx: a[0], dy: a[1], r: z.r, wide: z.half });
       if (i < 2) fly(u, K, all, a, i + 1);
       if (CL) return;
@@ -188,7 +188,7 @@ const add = put => put('tarot', {
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
   r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move faster on it.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare', 'qFix', 'qWait', 'qAir', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare', 'qFix', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['lead', 700, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 750, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
@@ -204,8 +204,8 @@ const add = put => put('tarot', {
     qShare: ['Q bounce length, share of the throw', 50, '%', [0, 150, 5]],
     qFix: ['Q fixed bounce length (0 is off)', 0, ' units', [0, 1200, 10]],
     qWait: ['Q wind up', .25, ' s', [0, 1, .05]],
-    qAir: ['Q time in the air, throw', .4, ' s', [.05, 2, .05]],
-    qHop: ['Q time in the air, each bounce', .35, ' s', [.05, 2, .05]],
+    qSpeed: ['Q throw speed', 1400, '', [200, 6000, 50]],
+    qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
     qShieldT: ['Q star shield lasts', 2.5, ' s'],
     qSlow: ['Q moon slow', 35, '%', [0, 95, 5]],
     qSlowT: ['Q moon slow lasts', 1.5, ' s'],
