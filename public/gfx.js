@@ -10,7 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
-import { Hair } from './hair.js'; // a ponytail and loose locks
+import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -1568,6 +1568,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
     if (by.hair0_0) inst.fro = new Hair(THREE, obj);
+    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord'); // the ends of a rope belt
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -2109,10 +2110,9 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (inst.lid && !it.flip) inst.lid.update(it.open);
       if (inst.fro && !it.flip) {
         inst.obj.updateMatrixWorld(true);
-        inst.fro.update(
-          Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016))),
-          it.coat // a pose for the coat made by hand, see tails.js
-        );
+        const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
+        inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
+        if (inst.cord) inst.cord.update(dt);
         inst.froT = clock;
       }
 

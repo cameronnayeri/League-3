@@ -49,6 +49,20 @@
     return { x: A[0], y: A[1], z: A[2], b: { u: d.map(q => q / 400), v: v.map(q => (q / l) * fat) } };
   };
   const link = (u, t, z, fat) => () => { const p = spotOf(t); return spotOf(u) && p && between(hand(u), [p.x, p.y, z], fat); };
+  /* thrown: it leaves her hand once, and from then on nothing she does moves it. Whoever it is for may walk on, so its far end goes along with them until it is there (s seconds), and the nearer to her the less */
+  const thrown = (u, t, z, fat, s) => {
+    const p = spotOf(t) || t;
+    const end = [p.x, p.y];
+    const o = between(hand(u), [...end, z], fat);
+    const t0 = env.NOW;
+    let g = [0, 0];
+    const bend = x => { const k = clamp(x / 400, 0, 1) ** 3; return [g[0] * k, g[1] * k, 0]; };
+    return () => {
+      const q = env.NOW - t0 < s && spotOf(t);
+      if (q) { const a = q.x - end[0]; const b = q.y - end[1]; const k = Math.min(1, 160 / (Math.hypot(a, b) || 1)); g = [a * k, b * k]; } // not after somebody who blinked away
+      return { ...o, bend };
+    };
+  };
   const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
 
   const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
@@ -62,13 +76,13 @@
     /* the orb of her Q off a wall: some of its wisps stay there */
     drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
-    /* the drink gets there in seven drawings, then it splashes */
+    /* the drink gets there in a quarter of a second, then it splashes */
     drunkw(e) {
       let t = null;
       let near = 160;
       for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
       if (!t) return;
-      env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
+      env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: thrown(e.u, t, CHEST + 10, 1.2, .42) });
       wait(.25, () => { splash(t, 80, 'drunkgulp', '#c9d63a'); if (spotOf(t)) say('ddrink', t); });
     },
     drunke(e) {
@@ -93,8 +107,9 @@
       wait(hold + .13, () => dust(false));
     },
     drunkr(e) {
-      if (e.kind === 2) { // the poison: a heavy flood, quick at first and slow at the end
-        env.drawn({ name: 'drunkflood', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .4, .35, .3, .25, .2, .15, .1, .05] } });
+      if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
+        env.drawn({ name: 'drunkflood', big: 1, lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .45, .4, .4, .35, .35, .3, .3, .25, .25, .2, .2, .15, .1, .05] } });
+        env.drawn({ name: 'drunkflood', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, near: 400 });
         return;
       }
       env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.7, .8, .6, .4, .3, .2, .1] } });
@@ -171,14 +186,10 @@
     on.set(k, 1);
     start(() => { const p = seen.get(u.id); const yes = p && p.u === u && frame - p.frame < 60 && !u.dead && is(); if (!yes) on.delete(k); return yes; });
   };
-  /* it hangs on them and drips into a puddle. While they walk the puddle is small and they leave splats behind */
-  function poisoned(u, x, y, q, dt) {
-    const v = Math.hypot(x - (q.px ?? x), y - (q.py ?? y)) / Math.max(dt, .001);
-    q.px = x;
-    q.py = y;
-    if (dt > 0) q.wide = (q.wide ?? 1) + ((v > 60 ? .7 : 1) - (q.wide ?? 1)) * Math.min(1, dt * 5);
+  /* it hangs on them and drips into a puddle. While they walk they leave splats behind */
+  function poisoned(u, x, y, q) {
     keep('sick', u, () => env.NOW < (sick.get(u.id)?.end || 0), stays => {
-      env.drawn({ name: 'drunkpuddle', lie: 1, turn: 1, x: 0, y: 0, dx: 1, dy: 0, at: along(u, 5, () => 1.15 * q.wide), stays });
+      env.drawn({ name: 'drunkpuddle', lie: 1, turn: 1, x: 0, y: 0, dx: 1, dy: 0, at: along(u, 5, () => 1.15), stays });
       round('drunkcling', u, 4, { stays, size: () => 1.15 });
     });
     if (env.NOW > q.end - .3 || env.NOW < q.t + .24 || Math.hypot(x - q.x, y - q.y) < 70) return;
@@ -197,7 +208,7 @@
       if (q && env.NOW >= q.from) {
         if (!q.told) say('dsick', u);
         q.told = 1;
-        poisoned(u, x, y, q, dt);
+        poisoned(u, x, y, q);
       }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
