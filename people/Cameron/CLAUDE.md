@@ -251,6 +251,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk's poison ult is a storm of liquor now: waves rise round her one after another, with foam, crash and leave drops and sparkles. The liquor on each enemy has foam and bubbles too
+- 2026-12-24: The blood crescent of Ike's ready backstab beats calmer in style 2: less than half the swell, one beat in 1.6 seconds, one small drop instead of four, a weaker glow. `CALM` and `ROUND` in `people/Cameron/drawn/ikeblade.js` are the two numbers
+- 2026-12-24: Snorkel, style 2: her water acts like gunshots, after 14 anime clips Cameron approved (all but 11 and 16 of https://claude.ai/artifact/EdppnWB3X4mnGddXWCA8eX). A burst at the barrel for every shot, the attack and Q are hard streaks that lose lumps, R3 is a bullet with a ring on the street where it lands, hits throw long drops. Her E is a ball of water that breaks on them, and its torn skin stays round them as a net as long as the slow. Same ranges, damage and timing. Drawn in `people/Cameron/drawn/snorkel.js`
 - 2026-12-24: Goro's E: the end of his tail glows white and blue while he winds up and strikes, with a sweep of light along the tail. The loose blue streak beside it is gone
 - 2026-12-24: Whoever Drunk kicks with E gets hit visibly: hard blades of air shoot through them, liquor splashes on them, they drag a thick tail of it while they fly, and the rest drips off them
 - 2026-12-24: Drunk's Q flies half as fast (425, was 850) and bounces off the first wall it meets, like Boulder's. After the bounce it can heal the same friends again

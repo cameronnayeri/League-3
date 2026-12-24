@@ -21,6 +21,8 @@ const FX = {
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
   snsplit: { small: 13, far: 1, in: 'snorkel' }, snsplit2: { small: 13, far: 1, in: 'snorkel' }, sncrash: { big: 17, far: 1, in: 'snorkel' }, snburst: { big: 20, far: 1, in: 'snorkel' }, // Snorkel's hits, one size each
+  /* her guns going off, the ball of her E, how it breaks, and what stays round somebody: small in front of them, big behind. The game turns them */
+  snmuz: { small: 7, far: 1, in: 'snorkel', ways: [2] }, snblast: { big: 9, far: 1, in: 'snorkel', ways: [2] }, snball: { small: 21, far: 0, in: 'snorkel', ways: [2], loop: { small: [4, 15] } }, snrip: { small: 11, far: 1, in: 'snorkel', ways: [2] }, snbind: { small: 25, big: 25, far: 0, in: 'snorkel', ways: [2], loop: { small: [5, 16], big: [5, 16] } }, snring: { small: 7, far: 0, in: 'snorkel', ways: [2] },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
@@ -34,7 +36,7 @@ const FX = {
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 10, big: 16, far: 300, in: 'ike' }, ikesmoke: { small: 17, far: 0, in: ['dust', 'ike'], ways: [2] },
   /* Ike's Q, R and backstab mark, made with the studio's generators. The game turns the two dashes and the crescent by itself */
-  ...Object.fromEntries(Object.entries({ ikelunge: [10, 0, [2]], ikepierce: [12, 0], ikerush: [10, 0, [2]], ikegore: [16, 18], ikeback: [35, 0, [2], [4, 27]] }).map(([k, [small, big, ways, loop]]) => [k, { small, big, far: 0, ...(ways ? { ways } : {}), ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'studio/angle', 'studio/pierce', 'studio/comet', 'studio/spurt', 'ikeblade'] }])),
+  ...Object.fromEntries(Object.entries({ ikelunge: [10, 0, [2]], ikepierce: [12, 0], ikerush: [10, 0, [2]], ikegore: [16, 18], ikeback: [51, 0, [2], [4, 43]] }).map(([k, [small, big, ways, loop]]) => [k, { small, big, far: 0, ...(ways ? { ways } : {}), ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'studio/angle', 'studio/pierce', 'studio/comet', 'studio/spurt', 'ikeblade'] }])),
   /* Drunk's. Round a body: small is what lies in front of it, big what lies behind */
   ...Object.fromEntries(Object.entries({ drunkorb: [54, 0, [5, 40], 1], drunkheal: [16], drunktoss: [17], drunksplash: [20], drunkgulp: [26], drunkbuff: [84, 84, [8, 65], 1], drunkring: [18], drunkpool: [49, 0, [7, 38], 1], drunkrope: [31, 0, [4, 23]], drunkbind: [50, 50, [6, 35], 1], drunktip: [52, 52, [6, 37], 1], drunkflick: [10, 0, [0, 7]], drunkdrop: [13] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'studio/wisps', ...['horb', 'sheet', 'hsplash', 'hpool', 'hring', 'regen'].map(f => 'studio/' + f), 'liquid', 'drunk'] }])),
   drunkstruck: { small: 9, big: 14, px: 1.4, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick', 'struck'] },
