@@ -10,6 +10,9 @@ const files = fs.readdirSync(path.join(pub, 'fx')).filter(f => /-(cel|laser)\.js
 ok('there are files for both styles', files.length > 0 && files.length % 2 === 0, files.length);
 /* files a style is made from: on the page they stand before it, so they are loaded first here too */
 for (const [f, by] of [['roamer-links.js', 'roamer-cel.js']]) { const at = page.indexOf(`src="fx/${f}"`); ok(f + ' is on the page before ' + by, at > 0 && at < page.indexOf(`src="fx/${by}"`)); require(path.join(pub, 'fx', f)); }
+/* drawings of abilities that were taken out, kept on purpose: the Workshop plays them under Not used now */
+const KEPT = ['ikewmark', 'ikewstab', 'ikewheal'], shelf = fs.readFileSync(path.join(pub, 'fx', 'names.js'), 'utf8');
+for (const n of KEPT) ok(n + ' is kept, and the Workshop still plays it', !said(n) && shelf.includes(`'${n}'`));
 for (const f of files) {
   ok(f + ' is on the page', page.includes(`src="fx/${f}"`));
   const had = new Set(Object.keys(window.Restyle || {}));
@@ -18,6 +21,6 @@ for (const f of files) {
   ok(f + ' loads', !!made && !why, why);
   if (!made) continue;
   const odd = Object.keys(made).filter(k => !['show', 'basic', 'shot', 'gone', 'zone', 'body', 'on', 'step', 'clear', 'off'].includes(k));
-  const lost = ['show', 'shot', 'gone', 'zone'].flatMap(k => Object.keys(made[k] || {}).filter(n => !['wall', 'plain', 'auto', 'portin', 'portstop'].includes(n) && !said(n)).map(n => k + ' ' + n));
+  const lost = ['show', 'shot', 'gone', 'zone'].flatMap(k => Object.keys(made[k] || {}).filter(n => !['wall', 'plain', 'auto', 'portin', 'portstop', ...KEPT].includes(n) && !said(n)).map(n => k + ' ' + n));
   ok(f + ' only names what exists', !odd.length && !lost.length, [...odd, ...lost].join(', '));
 }

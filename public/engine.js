@@ -1247,6 +1247,9 @@ function World(mapSettings, opt = {}) {
     u.score.earned += g;
   }
 
+  // what somebody's kit pays them on top of a last hit or a kill
+  const extra = (u, t) => (!CL && hook(u).extra ? hook(u).extra(u, t) : 0);
+
   function learn(u, x) {
     if (CL || u.level >= 18 || u.lock) return;
     u.xp += (x * rules.xp) / 100;
@@ -1650,7 +1653,7 @@ function World(mapSettings, opt = {}) {
     const last = t.kind === 'minion' && by ? by : null;
 
     if (last) {
-      const g = k.gold * (last.purse ? 1.25 : 1);
+      const g = k.gold * (last.purse ? 1.25 : 1) + extra(last, t);
       give(last, g);
       emit('loot', { u: last, t, g, x: t.x, y: t.y, m: 1 });
     }
@@ -1758,9 +1761,10 @@ function World(mapSettings, opt = {}) {
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
-        give(killer, rules.bounty);
+        const g = rules.bounty + extra(killer, t);
+        give(killer, g);
         learn(killer, 100 + 20 * t.level);
-        if (rules.bounty) emit('loot', { u: killer, t, g: rules.bounty, x: t.x, y: t.y });
+        if (g) emit('loot', { u: killer, t, g, x: t.x, y: t.y });
       }
       emit('slain', { t, by });
     }
@@ -4299,9 +4303,8 @@ function World(mapSettings, opt = {}) {
       }
       if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
-      // Ike's marks and his backstab marker: only he counts them down, so they would stay for good
+      // Ike's marks: only he counts them down, so they would stay for good
       if (q.ike && q.ike.by === u) q.ike = null;
-      if (q.ikW && q.ikW.by === u) q.ikW = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;
     }

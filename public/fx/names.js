@@ -134,7 +134,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
   I('Basic attack', [
     ['Switchblade stab', 'A thin streak of the blade, a glint, metal chips and a little blood.', p => { p.move('attack', .12); p.at(.12, () => p.show('ikestab', { v: 'none', ...on(p.foe) })); }, { far: 140, lasts: 2, zoom: .55, group: stab }],
     ['Ike blood', 'Drops of blood that fly off and leave a stain on the street.', p => p.show('ikerhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3.6, zoom: .6, group: 'Ike: blood' }]]);
-  I('Passive', [
+  I('W', [
     ['Ike hit marks', 'Three slashes on the street round the enemy\'s feet, one for each hit. The third shuts the triangle and all of them glow red.', p => { p.hold(.7, mark(p, 1)); p.at(.7, () => p.hold(.7, mark(p, 2))); p.at(1.4, () => p.hold(1.4, mark(p, 3))); p.at(2.8, () => { p.foe.ike = null; }); }, { far: 330, lasts: 3.4, zoom: .6, group: 'Ike: marks on the target' }],
     ['Ike mark X', 'The red X over an enemy when the third hit fills the mark.', p => p.show('ikemark', { v: 'none', ...on(p.foe) }), { far: 330, lasts: 1.5, zoom: .6, group: 'Ike: mark and pop' }],
     ['Ike mark pop', 'Two crossing red streaks, a red ring and blood when a full mark goes off.', p => p.show('ikepop', { v: 'blast', ...on(p.foe), r: 110, tint: '#ff4a6e' }), { far: 200, lasts: 3, zoom: .6, group: 'Ike: mark and pop' }]]);
@@ -144,7 +144,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Ike turning invisible', 'He fades and leaves puffs of dark smoke where he stood. You see your own Ike see through, enemies do not see him at all.', p => { p.at(.3, () => p.hold(1.6, () => { p.u.ikQ = Math.min(p.kit.qMax, Math.max(p.u.ikQ || 0, p.kit.qHide)); })); p.at(1.9, () => { p.u.ikQ = 0; }); }, { far: 500, lasts: 2.6, zoom: .5, group: 'Ike: turning invisible' }],
     ['Switchblade dash streak', 'The blade that runs along his lane as he dashes. In style 2 a studio drawing.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
     ['Switchblade dash hit', 'The streak, chips and blood on the enemy he stabs on the way.', p => p.show('ikeqhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: Q }]]);
-  I('W', [
+  I('Not used now', [
     ['Backstab mark', 'The curve on the street behind an enemy that grows while the backstab builds up. It flashes and glows red when it is ready.', p => { p.hold(2.6, t => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 0, away: 0, f: Math.min(1, t / 1.6) }; }); p.at(2.6, () => { p.foe.ikW = null; }); }, { far: 330, lasts: 3.1, zoom: .6, group: 'Ike: marks on the target' }],
     ['Backstab ready flash', 'The quick red glow on an enemy the moment the backstab is ready.', p => { p.hold(1, () => { p.foe.ikW = null; }); p.show('ikewmark', { v: 'none', ...on(p.foe) }); }, { far: 330, lasts: 1.2, zoom: .55, group: W }],
     ['Backstab hit', 'A bigger red stab, a flash, a ring and more blood.', p => { p.foe.fx = 1; p.show('ikewstab', { v: 'none', ...on(p.foe) }); }, { far: 170, lasts: 3, zoom: .55, group: W }],
