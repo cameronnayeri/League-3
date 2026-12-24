@@ -72,7 +72,7 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 
 All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. The game uses the eight in the table below.
 
-The back of every card is `back.png` in the same folder, picked by Clug: thin gold lines on near black, an eye in a circle, a sun above and a moon below. Clug made it. The corners are round and see through (`back-original.png` still has the white ones).
+The back of every card is `back.png` in the same folder, picked by Clug: thin gold lines on purple (`#4b2a7a`), an eye in a circle, a sun above and a moon below. Clug made it. The corners are round and see through (`back-original.png` still has the white ones). It was near black until 2026-12-24 (`back-black.png`), and is purple so it looks different from the new fronts, which will be gold on near black.
 
 Clug will most likely replace the fronts with new ones from Midjourney. They keep the same file names. After that, `node people/Clug/tarot/cards.js` makes the game's pictures again (`public/assets/fx/tarot-*.jpg`): it cuts off a white border and puts them on a dark card with a gold line, all the same size.
 

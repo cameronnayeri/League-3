@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The back of Tarot's cards is purple with the same gold lines (it was near black), picked by Clug, so it looks different from the fronts
 - 2026-12-23: Tarot has real cards with pictures: Q is the Star, Moon and Sun, W turns somebody into the Fool card, E is two Lovers cards that stand and turn, R shows a big Judgement card over every champion while she calls it (upside down for her enemies, who see it too), and Foretold is a High Priestess over them. Sliders in Effects, Tarot: cards. New on champions: `judged`, sent as `jud`
 - 2026-12-23: Tarot's W takes 0.25 s on herself too (it worked at once), like the card to an ally
 - 2026-12-23: Tarot's W lasts 0.5 s (was 0.3) and holds them still: they cannot move or do anything new, what they already started goes on. To an ally it is a thrown card that takes 0.25 s. It also finds the closest of her team within 100 units of the cursor. For everyone: `halt(u, seconds)` in a kit holds somebody still like that (`u.halt`, sent as `halt`)
