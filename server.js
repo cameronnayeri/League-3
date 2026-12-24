@@ -764,6 +764,7 @@ function check(c) {
   }
   /* Servo's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  if (c.k === 'amove' && c.only) o.only = 1; // champions only
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
     o.id = c.id;
