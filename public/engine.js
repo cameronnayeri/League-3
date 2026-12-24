@@ -1305,7 +1305,6 @@ function World(mapSettings, opt = {}) {
 
     if (t.kind === 'champ' && hook(t).hurt) d = hook(t).hurt(t, d, o.burn ? null : src, o);
     if (src && src.weakT > 0) d *= 1 - src.weakBy / 100;
-    if (src && src.buffs && src.buffs.sun > 0) d *= 1 + (src.sunBy || 0) / 100; // Radiant, from the tarot champion's Sun
 
     if (t.kind === 'champ') {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;

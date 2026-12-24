@@ -21,17 +21,14 @@ Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), 
 
 One card, thrown to the cursor. It lands, bounces on the same way, turns over, lands, bounces, turns over and lands a third time. Each landing is a rectangle on the street in the shape of a card, wide side across the throw.
 
-| Landing | Allies and self | Enemies |
-| --- | --- | --- |
-| Star | Small shield | Light damage |
-| Moon | Heal | Medium damage and a slow |
-| Sun | Radiant: more damage for 4 s | Heavy damage and a burn |
+Every landing does the same two things: it hurts enemies on it, and shields allies on it and her. The Star is the weakest, the Moon is stronger, the Sun is the strongest. Clug dropped the heal, slow, burn and damage bonus on 2026-12-23 for clearer gameplay.
+
+Somebody hit more than once by the same throw only gets the rest, up to the strongest landing that hit them: 200 from the Star and a Moon worth 300 is 200 and then 100 more. The same goes for shields.
 
 - The bounce is a share of the throw (half of it), and at least as long as a card is deep, so the cards never overlap. The slider Q fixed bounce length makes every bounce the same instead.
 - The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
 - It only hits where it lands and flies over people and walls.
 - Enemies see the next landing when the card leaves the ground, not all three at once.
-- Moon is the only heal in the whole kit.
 
 ### W: The Fool
 
@@ -80,7 +77,7 @@ The ones her kit uses:
 
 ## Details as built
 
-- Passive: enemy champions only. The burn from Sun does not make anybody Foretold.
+- Passive: enemy champions only. Each landing of Q does it again.
 - W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
 - R: 900 long, she stays where she is. The trail lasts 4 s.

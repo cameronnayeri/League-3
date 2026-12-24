@@ -7,7 +7,7 @@
      2  rules           what her keys do
      3  her numbers and cards
 
-   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.buffs.sun with u.sunBy (Radiant, more damage), u.inv with u.fool (W: until when it was the Fool) */
+   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool) */
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
@@ -43,24 +43,20 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
   const strike = (u, t, n, f) => { damage(u, t, n, { spell: 1 }); if (t.dead || t.inv > 0) return; if (f) f(); foretell(u, t); };
 
   /* ----- Q, one card that lands three times ----- */
-  const land = [
-    (u, z, K) => ({ ally: t => shield(t, dm(u, 'q', 'qShield'), K.qShieldT) }),
-    (u, z, K) => ({ ally: t => heal(t, dm(u, 'q', 'qHeal')), foe: t => slow(t, K.qSlow / 100, K.qSlowT) }),
-    (u, z, K) => ({
-      ally: t => { t.buffs.sun = K.qSunT; t.sunBy = K.qSun; },
-      foe: t => { t.burn = { by: u, left: K.qBurnT, dps: dm(u, 'q', 'qBurn') / Math.max(1, Math.round(K.qBurnT * 2)) }; } // it hurts twice a second
-    }),
-  ];
-  const fly = (u, K, all, a, i) => {
+  /* every landing does the same, each stronger than the last. Somebody hit before by this throw only gets what is missing up to
+     the stronger one: 200 and then 300 is 200 and then 100 more. got: what each of them had from this throw, damage or shield */
+  const PARTS = [['qStar', 'qStarS'], ['qMoon', 'qMoonS'], ['qSun', 'qSunS']];
+  const missing = (got, t, n) => { const had = got.get(t) || 0; got.set(t, Math.max(had, n)); return Math.max(0, n - had); };
+  const fly = (u, K, all, a, i, got = new Map()) => {
     const p = all[i];
     /* r is half its depth, half its half width, v says which card it is and how far it flies: 1000000 for each card, then units */
     zone(u, 'tarotcard', p.x, p.y, K.qDeep / 2, i ? K.qHop : Math.max(.05, p.from / Math.max(100, K.qSpeed)), { fx: a[0], fy: a[1], half: K.qWide / 2, v: (i + 1) * 1e6 + Math.round(p.from), lob: 1, end(z) {
       show(u, 'tarot' + NAMES[i], { v: 'none', x: p.x, y: p.y, dx: a[0], dy: a[1], r: z.r, wide: z.half });
-      if (i < 2) fly(u, K, all, a, i + 1);
+      if (i < 2) fly(u, K, all, a, i + 1, got);
       if (CL) return;
-      const { ally, foe } = land[i](u, z, K);
-      for (const t of team(u)) if (inside(z, t)) ally(t);
-      hits(u, p.x, p.y, Math.hypot(z.r, z.half), t => { if (inside(z, t)) strike(u, t, dm(u, 'q', ['qStar', 'qMoon', 'qSun_'][i]), () => foe && foe(t)); });
+      const [hurt, guard] = PARTS[i].map(n => dm(u, 'q', n));
+      for (const t of team(u)) if (inside(z, t)) { const more = missing(got, t, guard); if (more) shield(t, (got.get(t) > more ? t.shield - (t.ward || 0) : 0) + more, K.qShieldT); } // the rest goes on top of what is left of the first one
+      hits(u, p.x, p.y, Math.hypot(z.r, z.half), t => { if (inside(z, t) && !(t.inv > 0)) strike(u, t, missing(got, t, hurt)); });
     } });
   };
 
@@ -168,9 +164,9 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
 const three = (id, name, base, up, ad) => ({ [id + 'Dmg']: [`${name} at rank 1`, base, ''], [id + 'Up']: [`${name} added per rank`, up, ''], [id + 'Ad']: [`${name} from her damage`, ad, '%'] });
 const whole = v => [0, Math.max(100, v * 4), 5];
 const parts = {
-  q: ['Star damage', 'qStar', 50, 20, 35, 5], q2: ['Star shield', 'qShield', 40, 20, 20, 5],
-  q3: ['Moon damage', 'qMoon', 80, 30, 50, 5], q4: ['Moon heal', 'qHeal', 50, 25, 25, 5],
-  q5: ['Sun damage', 'qSun_', 120, 45, 70, 5], q6: ['Sun burn, all of it', 'qBurn', 30, 15, 20, 5],
+  q: ['Star damage', 'qStar', 50, 20, 35, 5], q2: ['Star shield', 'qStarS', 40, 20, 20, 5],
+  q3: ['Moon damage', 'qMoon', 80, 30, 50, 5], q4: ['Moon shield', 'qMoonS', 65, 30, 30, 5],
+  q5: ['Sun damage', 'qSun', 120, 45, 70, 5], q6: ['Sun shield', 'qSunS', 90, 40, 40, 5],
   e: ['Snap damage', 'e', 60, 30, 40, 5], r: ['Damage', 'r', 150, 100, 70, 3] };
 const dmg = {}, nums = {}, rows = [];
 for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
@@ -183,7 +179,7 @@ const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies',
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold: her whole team sees them for a while. The next basic attack from her, or any damage from an ally, deals bonus damage. Hitting them with another ability starts it all over.'],
-  q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it, and turns over each time. It lands as the Star, then the Moon, then the Sun, each stronger than the last. Enemies on it are hurt, slowed by the Moon and burned by the Sun. Allies on it, and she too, get a shield from the Star, a heal from the Moon and more damage from the Sun.'],
+  q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
   r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move faster on it.'],
@@ -206,12 +202,7 @@ const add = put => put('tarot', {
     qWait: ['Q wind up', .25, ' s', [0, 1, .05]],
     qSpeed: ['Q throw speed', 1400, '', [200, 6000, 50]],
     qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
-    qShieldT: ['Q star shield lasts', 2.5, ' s'],
-    qSlow: ['Q moon slow', 35, '%', [0, 95, 5]],
-    qSlowT: ['Q moon slow lasts', 1.5, ' s'],
-    qBurnT: ['Q sun burn lasts', 3, ' s', [.5, 10, .5]],
-    qSun: ['Q sun gives allies', 15, '% damage', [0, 100, 5]],
-    qSunT: ['Q sun lasts on allies', 4, ' s'],
+    qShieldT: ['Q shield lasts', 2.5, ' s'],
     wLen: ['W range', 700, ' units'],
     wTime: ['W lasts', .3, ' s', [.05, 2, .05]],
     eLen: ['E range', 800, ' units'],

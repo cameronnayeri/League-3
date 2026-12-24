@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot: every landing of Q hurts enemies and shields allies, each stronger than the last. Somebody hit twice by one throw only gets the rest, up to the stronger landing. Her heal, slow, burn and damage bonus are gone
 - 2026-12-23: Tarot: Q's throw has a speed (1400, slider Q throw speed) in place of a fixed time, so a near first landing comes sooner. Each bounce takes 0.5 s (was 0.35)
 - 2026-12-23: Boulder has a face in the menus (public/assets/face/boulder.jpg) and pictures for his passive, Q, W, E and R, made in Blender by people/Clug/icons/boulder.py. people/Clug/icons/pack.js puts any champion's pictures from people/Cameron/icons/pics into public/icons.js without Python. In the menu the ability pictures of all champions were invisible (their boxes had no width, public/ui.css), they show now
 - 2026-12-23: Tarot: the cards of E are thrown and fly there (1600, slider E card speed), so a near one lands sooner. W is for the ally under the mouse, or herself with none there. The trail of R no longer gives attack speed. For everyone: `pals: 'w'` in a kit sends the ally champion under the mouse with that key (`c.id`)

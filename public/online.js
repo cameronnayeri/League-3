@@ -390,7 +390,7 @@ function Match(go, settings, send) {
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
     u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
-    for (const k of ['ember', 'flow', 'baron', 'sun']) {
+    for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
       } else {

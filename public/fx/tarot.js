@@ -106,10 +106,6 @@ function react(e) { // her show events
 }
 /* marks under people, and the moments above. Called once a picture from draw() in game.js */
 function under(units, pos) {
-  for (const u of units) {
-    if (u.dead || u.kind !== 'champ' || !(u.buffs.sun > 0)) continue;
-    const [x, y] = pos(u), t = env.NOW; pen.poly(SIGN[2].map(([a, b]) => { const c = Math.cos(t), s = Math.sin(t); return [x + (a * c - b * s) * 82, y + (a * s + b * c) * 82]; })); pen.fill(HUE[2], .4); pen.st('#ffe27a', 2);
-  }
   bits = bits.filter(b => { const k = (env.NOW - b.t) / b.d; if (!(k >= 0 && k < 1)) return false; b.draw(k, pos); return true; });
 }
 
