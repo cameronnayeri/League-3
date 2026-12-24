@@ -36,8 +36,16 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   a.cmd({ k: 'q', x: px - 600, y: py });
   await until(() => a.me.force > 0 && cnt(A, 'S', 'drunkheal') > 0, 3000);
   ok('Q reaches the friend and she gets faster', a.me.force === 1 && cnt(A, 'S', 'drunkheal') === 1);
-  await wait(1300);
+  await wait(2600);
   ok('one wave on every screen, and it goes away', ![a, b, f].some(M => [...M.w.shots, ...M.w.rshots].some(s => s.k === 'booze')));
+
+  const n = a.w.map.nav, open = (x, y) => { const c = Math.floor((y - n.oy) / n.D) * n.W + Math.floor((x - n.ox) / n.D); return n.clr[c] >= 1 && !n.block[c]; };
+  let way = 1, len = 0; // toward the closer wall, up or down
+  for (let d = 40; d < 700 && !len; d += 5) for (const s of [-1, 1]) if (!len && !open(a.me.x, a.me.y + s * d)) { way = s; len = d; }
+  await until(() => !(a.me.cd.q > 0), 9000);
+  a.cmd({ k: 'q', x: a.me.x, y: a.me.y + way * 300 });
+  await wait(2900);
+  ok('Q off a wall: it bounces once on her page and once on everybody else\'s', len > 0 && cnt(A, 'L', 'drunkbounce') === 1 && !cnt(A, 'S', 'drunkbounce') && cnt(F, 'S', 'drunkbounce') === 1, len, cnt(A, 'L', 'drunkbounce'), cnt(A, 'S', 'drunkbounce'), cnt(F, 'S', 'drunkbounce'));
 
   let hp = b.me.hp, x = b.me.x;
   b.stats.big = 0;

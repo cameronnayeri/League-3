@@ -31,7 +31,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 {
   const t = mk(-250), a = t.pal(-300), b = t.pal(-50), v0 = t.w.speed(t.u), hp = t.d.hp;
   t.s({ k: 'q', x: 0, y: Y });
-  t.go(1.5);
+  t.go(1.8); // before it can come back off a wall
   ok('Q goes through allies and enemies and heals every ally once', a.hp > 450 && b.hp > 450 && t.ev.filter(s => s === 'drunkheal').length === 2, a.hp | 0, b.hp | 0);
   ok('it does nothing to enemies', t.d.hp === hp);
   ok('two heals, two stacks of Tipsy, faster', t.u.force === 2 && t.w.speed(t.u) > v0 * 1.05, v0 | 0, t.w.speed(t.u) | 0);
@@ -143,4 +143,40 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   t.w.set('CHAMPS.drunk.kit.rKind', 1);
   const back = T.get(t.u, 'r', () => 100);
   ok('and about the ropes once she has them', /rope/.test(back.text) && back.rows.some(r => r.kit === 'rSlow') && !back.rows.some(r => r.kit === 'rLast' || r.id === 'r2'));
+}
+
+/* Q off a wall: turned the way Boulder's Q is, once, and it heals again after that */
+{
+  const t = mk(2000), u = t.u, w = t.w, a = t.pal(-500);
+  const n = w.map.nav, open = (x, y) => { const i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D), c = j * n.W + i; return i >= 0 && j >= 0 && i < n.W && j < n.H && n.clr[c] >= 1 && !n.block[c]; };
+  /* a spot with a wall 300 to 450 above it, met head on, and open street under it */
+  const reach = (x, y, dy) => { let d = 0; while (d < 1000 && open(x, y + dy * d)) d += 5; return d; };
+  let P = null;
+  for (let x = -1500; x < 1500 && !P; x += 20) for (let y = Y - 600; y < Y + 600 && !P; y += 20) { const up = reach(x, y, -1); if (up > 300 && up < 450 && reach(x, y, 1) > 60 && w.nav.walkable(x, y) && [-40, 40].every(o => Math.abs(reach(x + o, y, -1) - up) < 11)) P = { x, y, up }; }
+  const go = kit => {
+    if (kit) for (const k in kit) w.set('CHAMPS.drunk.kit.' + k, kit[k]);
+    Object.assign(u, { x: P.x, y: P.y, px: P.x, py: P.y, force: 0 });
+    u.cd.q = 0;
+    Object.assign(a, { x: P.x, y: P.y - 170, px: P.x, py: P.y - 170, hp: 300 });
+    a.post = { x: a.x, y: a.y };
+    const o = { turns: 0, heals: 0, t: 0, inside: 0 };
+    w.send('me', { k: 'q', x: P.x, y: P.y - 300 });
+    for (let i = 0; i < 60 * 4; i++) {
+      w.tick();
+      for (const e of w.events) { if (e.s === 'drunkheal') o.heals++; if (e.s === 'drunkbounce') o.turns++; }
+      const s = w.shots.find(s => s.k === 'booze');
+      if (!s) continue;
+      o.t += 1 / 60;
+      o.end = s;
+      if (!open(s.x, s.y)) o.inside++;
+    }
+    return o;
+  };
+  ok('there is a wall to try it on', !!P, JSON.stringify(P));
+  const o = go();
+  ok('Q bounces off a wall once and comes back', o.turns === 1 && o.end.dy === 1 && o.end.dx === 0 && !o.inside, o.turns);
+  ok('and heals the same friend again', o.heals === 2, o.heals);
+  ok('the bounce does not make it reach further', Math.abs(o.t - t.K.qLen / t.K.qFast) < .06 || !open(o.end.x, o.end.y + 40), o.t);
+  const none = go({ qBank: 0 });
+  ok('without a bounce it ends at the wall', none.turns === 0 && none.heals === 1 && none.t < P.up / t.K.qFast, none.t);
 }
