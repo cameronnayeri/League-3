@@ -13,7 +13,7 @@
   fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
     ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
   env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
-  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunksick'];
+  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
   let ropes = [];
@@ -21,7 +21,7 @@
   let frame = 0;
   const seen = new Map(); // who is on the screen: id -> { u, x, y, frame }
   const flying = new Map(); // shots
-  const sick = new Map(); // who has the poison of her other R, and until when
+  const sick = new Map(); // who has the poison of her R: id -> { end, from, x, y, t }, the last three are the last spot they dripped on
   const on = new Map(); // id -> what goes round them just now
   env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); sick.clear(); });
 
@@ -78,6 +78,10 @@
       wait(hold + .13, () => dust(false));
     },
     drunkr(e) {
+      if (e.kind === 2) { // the poison: a heavy flood, quick at first and slow at the end
+        env.drawn({ name: 'drunkflood', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .4, .35, .3, .25, .2, .15, .1, .05] } });
+        return;
+      }
       env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.7, .8, .6, .4, .3, .2, .1] } });
       const u = e.u;
       const t0 = env.NOW;
@@ -92,8 +96,12 @@
       env.drawn({ name: 'drunkrope', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(q.u, q.t, 78, 1.35), stays: holds });
       wait(.14, () => { if (holds()) round('drunkbind', q.t, 58, { stays: holds }); });
     },
-    /* her other R: everybody near her drank something bad. Nobody says when it is over */
-    drunkpoison(e) { if (e.t && e.t.x != null) { sick.set(e.t.id, env.NOW + e.d); splash(e.t); } },
+    /* the poison: it wells up round them when the flood gets there. Nobody says when it is over */
+    drunkpoison(e) {
+      if (!e.t || e.t.x == null) return;
+      const far = Math.min(450, Math.hypot(e.t.x - e.u.x, e.t.y - e.u.y));
+      sick.set(e.t.id, { end: env.NOW + e.d, from: env.NOW + (far / 450) ** 1.8 * .3, x: e.t.x, y: e.t.y, t: env.NOW });
+    },
     drunksnap(e) { if (e.t) drop(e.t); },
     /* she hauls: the ropes hold until everybody has arrived, and they come in with a splash */
     drunkyank(e) {
@@ -143,6 +151,21 @@
     on.set(k, 1);
     start(() => { const p = seen.get(u.id); const yes = p && p.u === u && frame - p.frame < 60 && !u.dead && is(); if (!yes) on.delete(k); return yes; });
   };
+  /* it hangs on them and drips into a puddle. While they walk the puddle is small and they leave splats behind */
+  function poisoned(u, x, y, q, dt) {
+    const v = Math.hypot(x - (q.px ?? x), y - (q.py ?? y)) / Math.max(dt, .001);
+    q.px = x;
+    q.py = y;
+    if (dt > 0) q.wide = (q.wide ?? 1) + ((v > 60 ? .7 : 1) - (q.wide ?? 1)) * Math.min(1, dt * 5);
+    keep('sick', u, () => env.NOW < (sick.get(u.id)?.end || 0), stays => {
+      env.drawn({ name: 'drunkpuddle', lie: 1, turn: 1, x: 0, y: 0, dx: 1, dy: 0, at: along(u, 5, () => 1.15 * q.wide), stays });
+      round('drunkcling', u, 4, { stays, size: () => 1.15 });
+    });
+    if (env.NOW > q.end - .3 || env.NOW < q.t + .24 || Math.hypot(x - q.x, y - q.y) < 70) return;
+    const a = u.id * 7 + env.NOW * 31; // every splat lies another way
+    env.drawn({ name: 'drunkblot', quick: 1, lie: 1, turn: 1, x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14, z: 4, dx: Math.cos(a), dy: Math.sin(a), size: .8 + .35 * Math.abs(Math.sin(a * 3)) });
+    Object.assign(q, { x, y, t: env.NOW });
+  }
   function drinking(dt, units, pos) {
     frame++;
     for (const u of units) {
@@ -150,7 +173,8 @@
       const [x, y] = pos(u);
       seen.set(u.id, { u, x, y, frame });
       if (u.dead) { sick.delete(u.id); continue; }
-      keep('sick', u, () => env.NOW < (sick.get(u.id) || 0), stays => round('drunksick', u, 4, { stays }));
+      const q = sick.get(u.id);
+      if (q && env.NOW >= q.from) poisoned(u, x, y, q, dt);
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
       for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);

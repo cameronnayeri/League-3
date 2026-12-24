@@ -306,8 +306,9 @@ R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and
 B('Passive', [['Drunk Tipsy', 'Liquor swirls round her feet, wider with every stack.', p => { for (let i = 1; i < 6; i++) p.at((i - 1) * .7, () => { p.u.force = i; p.u.forceT = 4; }); p.after(() => { p.u.force = 0; }); }, { lasts: 5, zoom: .7 }]]);
 B('Basic attack', [['Drunk flick', 'A flick of liquor out of her cup that bursts on whoever it hits.', p => { p.hit(); p.at(.55, p.stop); }, { far: 400, lasts: 1.8, zoom: .8 }]]);
 B('Q', [['Drunk orb', 'A green healing orb flies down the street, as wide as it heals. Its wisps come loose round every friend it passes.', p => { friend(p); p.cast('q'); }, { far: 420, lasts: 2.4 }]]);
-B('W', [['Drunk drink for a friend', 'She tosses a yellow drink. It splashes on a friend, turns green and goes round them for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
+B('W', [['Drunk drink for a friend', 'She tosses a yellow drink. It splashes on a friend, turns green and goes round them in slim strands with sparkles for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
 B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
 B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }],
-  ['Drunk poison', 'Her other R: murky liquor winds round everybody who is poisoned, for as long as it lasts.', p => { p.move('ult', .25); p.show('drunkr', { v: 'ring', r: p.kit.rSize }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 3 }); }, { far: 380, lasts: 4 }]]); }
+  ['Drunk poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
+  ['Drunk poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }
 return {}; };

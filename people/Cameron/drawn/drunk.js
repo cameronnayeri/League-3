@@ -8,7 +8,7 @@
      drunkkick     E is in kick.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
-     drunksick     round whoever has the poison of her other R
+     the poison of her R is in venom.js
      drunktip      Tipsy, round her feet */
 /* honey, not fire: a brown shadow and only a faint glow. What is clear does not glow at all, or it is not clear any more */
 const BOOZE = { light: '#fff0b8', mid: '#f2a21c', dark: '#8f3f10', sparkCol: '#fff6d8', glowCol: '#6b380a', glowCol2: '#3a1a06', deep: '#7c3a10', wave: '#d98a1e' }, BAR = {}, pour = (id, f) => BAR[id] ||= f();
@@ -16,6 +16,13 @@ const BOOZE = { light: '#fff0b8', mid: '#f2a21c', dark: '#8f3f10', sparkCol: '#f
 const HONEY = { light: '#fff8d2', mid: '#ffc02a', dark: '#b45f0c', sparkCol: '#fff6d8', glowCol: '#7a4a08', glowCol2: '#3a2204', deep: '#9c5410', wave: '#e79a1c' };
 /* what helps an ally is green: Q, and W once it is on them. The colors of the studio's healing orb */
 const MINT = { light: '#f1ffd8', mid: '#2fe386', dark: '#0b7a72', sparkCol: '#fffbd0', glowCol: '#0a6a42', glowCol2: '#04261f', deep: '#07877c', wave: '#17cfae' };
+/* W alone shines: the same colors with more light around them. The yellow one stays dim, or the drink burns */
+const SIP = { ...HONEY, glowCol: '#96660e', glowCol2: '#4a2e06' }, DEW = { ...MINT, glowCol: '#1fc070', glowCol2: '#0c5c3c' };
+/* sparkles for W, the ones of the studio's healing sparkles: one big, a few middle, many tiny, each opens at once, gets slim and leaves a sliver. Z: from glints(). Half of them gold, half green, so W keeps both its colors. round: they come again after so many drawings */
+const glints = (id, seed, n, top, last, where) => pour(id, () => sprinkle({ glitter: n, mix: 15, flares: 100, twinkle: last }, dice(seed), top, where));
+const twinkling = (put, Z, d, { round, keep = () => 1, k = 1 } = {}) => { const li = [[], []], mi = []; Z.forEach((z, i) => { if (!keep(z, i)) return; const e = round ? ((d - z.born) % round + round) % round : d - z.born; shine({ ...z, r: z.r * k }, z.born + e, li[i % 2], mi, .13); }); put('#7dffb4', [fb(mi)], { glow: '#1fc070' }); put('#fff7c0', [fb(li[0])], { glow: '#c89018' }); put('#f4ffe6', [fb(li[1])], { glow: '#22d07c' }); };
+/* a soft light with no edge, behind the liquid */
+const haze = (put, x, y, w, h, see, col) => { if (see > .01) put(col, [disc(x, y, w, h / w)], { see, soft: w * .9, glow: col, air: 1 }); };
 const calm = L => L.map(l => (l.see ?? 1) < .8 ? { ...l, glow: undefined } : l);
 const mixed = (id, key, set) => pour(id, () => { const e = Studio.make(key, { ...BOOZE, ...set }); return { ...e, draw: d => calm(e.draw(d)) }; });
 /* the wisps in front are solid, all that lies behind the body is a bit see through */
@@ -40,7 +47,9 @@ function bursting(d, o, R, last, C, fall = 175) { const [L, put] = board(), T = 
   if (d < 5) { const [w, h, y] = [[.4, .42, .06], [.56, .36, -.08], [.62, .32, -.17], [.52, .26, -.26], [.36, .18, -.36]][d], A = [], B = []; ribbon([[-R * w * .55, R * (y - .02), R * h * .75], [-R * w * .1, R * (y + .05), R * h], [R * w * .55, R * (y - .03), R * h * .82]], A); T.body.push(A); if (d < 4) { ribbon([[-R * w * .6, R * (y + h * .45), 1], [-R * w * .1, R * (y + h * .7), 5.5], [R * w * .5, R * (y + h * .42), 1]], B); T.shine.push(B); } }
   for (const z of o.D) { const t = (d - z.at * 1.6) / (z.life * 1.7); if (t <= 0 || t >= 1) continue; const s = o.A[z.o], r = R * z.r * (.72 + .34 * (1 - (1 - Math.min(1, t * 2)) ** 2)), a = z.a + .8 * (1 - (1 - t) ** 2), [x, y] = on(s, a, r), [x2, y2] = on(s, a + .03, r), f = 95 * t ** 2.2, w = z.w * (1 - t ** 4) * 1.1; bead(x, y - f, Math.atan2(y2 - y - 9 * t, x2 - x), w * 4, w, T); }
   pourOut(put, T, C, { k: d < 4 ? 14 : 7 }); return L; }
-function drunkgulp(d) { return bursting(d, bands('gulp', 4, 21), 100, 21, blend(HONEY, MINT, (d - 2) / 7)); }
+/* slim bands, so the friend stays the main thing, and the sparkles come out of them as they open and hang in the air when the liquid has gone down */
+function drunkgulp(d) { const C = blend(SIP, DEW, (d - 2) / 7), [L, put] = board(); haze(put, 0, -8, 74, 80, .3 * Math.min(1, (d + 1) / 3) * clamp(1 - (d - 5) / 13), C.glowCol); L.push(...bursting(d, bands('gulp', 4, 10, 18), 80, 21, C));
+  twinkling(put, glints('gulpglint', 9, 16, 27, 11, (i, g) => { const a = g(0, TAU), q = i ? g(.45, 1.12) : .7; return i ? [Math.cos(a) * 84 * q, Math.sin(a) * 74 * q + 14, 2 + q * 5 + g(0, 9)] : [46, 44, 4]; }), d); return L; }
 
 /* W while it lasts: heavy gulps wind up round the ally one after another, a few big ones, and beads they lost on the way. They are heavy: each one is flung up, gets slower and slower and fatter, hangs there with its middle sagging, and then drops faster and faster down to the street. Its end always follows late */
 const BUFF = { birth: 8, round: 58, last: 18, wide: 65, tall: 150 };
@@ -54,21 +63,23 @@ function rising(d, big, O, B, C) { const [L, put] = board(), T = wet(), K = wet(
     /* drops let go while it hangs and fall straight down, slow first and then fast */
     for (const [u, side, z] of o.D) { const t = (j - .3 - u * .25) / .4; if (t <= 0 || t >= 1) continue; const [x, y, , front] = path(u * .7), w = o.w * .25 * z * Math.min(1, t * 6), Y = y - o.w * .7 - 110 * t * t; if (Y > -14) bead(x + side * o.w * .4, Y, -Math.PI / 2, w * (2.2 + 3.6 * t), w * (1 - t * .3), front < 0 ? K : T); } }
   pourOut(put, big ? K : T, C, { behind: big }); return L; }
-function drunkbuff(d, { big }) { return rising(d, big, gulps('buff', { ...BUFF, n: 10 }, 4), BUFF, MINT); }
+/* seven slim strands. Every third sparkle is behind the friend, and no new ones come once it ends */
+function drunkbuff(d, { big }) { const B = BUFF, N = B.round, [L, put] = board(), e = d - B.birth - N, on = Math.min(1, (d + 1) / B.birth) * clamp(1 - e / B.last); if (big) haze(put, 0, 66, 58, 84, .2 * on, DEW.glowCol); L.push(...rising(d, big, gulps('buff', { ...B, n: 7, thick: .62 }, 4), B, DEW));
+  const Z = glints('buffglint', 21, 34, 23, 14, (i, g) => { const y = 16 + 146 * g() ** .85, x = g(-1, 1); return [Math.sign(x) * mix(20, 72, Math.abs(x)), y, g(0, N)]; });
+  twinkling(put, Z, d - B.birth, { round: N, k: d < B.birth ? on : 1, keep: (z, i) => { if ((i % 3 === 1) !== !!big) return 0; const at = ((d - B.birth - z.born) % N + N) % N; return e < 0 || at > e; } }); return L; }
 function drunkring(d) { const e = mixed('ring', 'hring', { seed: 6, wide: 225, tilt: 100, beams: 0, glitter: 0, wisps: 10, last: 14, clear: 100, width: 65 }); return d < e.n ? e.draw(d).filter(l => d > 2 || !(l.col === BOOZE.light && l.see)) : []; }
 function drunkpool(d) { return mixed('pool', 'hpool', { seed: 4, wide: 130, tilt: 100, rises: 0, glitter: 0, round: 32, last: 10, clear: 90 }).draw(d).map(l => l.see === .6 ? { ...l, see: .28 } : l); }
 function drunkbind(d, { big }) { return half(mixed('bind', 'regen', { seed: 5, round: 30, wisps: 6, tall: 50, wide: 60, width: 120, glitter: 0, aura: 0, ring: 0 }).draw(d), big); }
-/* the poison gone bad: the same liquor, sour and murky */
-function drunksick(d, { big }) { return half(mixed('sick', 'regen', { light: '#e6ec86', mid: '#8d9c1c', dark: '#363d0e', wave: '#6f7a1c', deep: '#363d0e', glowCol: '#3c440c', glowCol2: '#20260a', seed: 6, round: 40, wisps: 11, width: 135, tall: 135, wide: 58, glitter: 0, aura: 130, ring: 60 }).draw(d), big); }
 function drunktip(d, { big }) { return half(mixed('tip', 'regen', { seed: 3, round: 32, wisps: 9, tall: 50, wide: 52, width: 120, glitter: 3, flares: 70, aura: 0, ring: 0 }).draw(d), big); }
 function drunkdrop(d) { const e = mixed('drop', 'hsplash', { seed: 5, angle: 0, push: 70, size2: 66, wisps: 5, strands: 3, drops: 7, glitter: 2, flares: 60, last: 8, ball: 90 }); return d < e.n ? e.draw(d) : []; }
 
 /* W on its way: one heavy gulp that is thrown in a high arch. It is quick when it leaves her cup, slows down toward the top, where it gathers, and falls onto the ally. It is there after seven drawings, then the tail follows and breaks into beads */
 function drunktoss(d) { const q = pour('toss', () => { const g = dice(12); return [gulp(g, 2), gulp(g, 1)]; }), [L, put] = board(), T = wet(), to = [.2, .37, .51, .64, .77, .9, 1][Math.min(6, d)], from = [0, 0, 0, .1, .24, .4, .56, .7, .82, .91, .97][d] ?? 1;
   const arch = (y, k) => u => [400 * u, 400 * u * (1 - u) + y * Math.sin(Math.PI * u) + 5 * Math.sin(u * 8 + k), 1], fat = [.85, .95, 1.05, 1.18, 1.18, 1.1, 1][Math.min(6, d)];
-  if (to - from > .03) { gush(arch(2, 0), 21 * fat, q[0], T, { from, to, wear: clamp((d - 6) / 5) ** 1.5 * .7, age: d, spread: .7 }); if (d > 1 && d < 9) gush(arch(-25, 2), 9, q[1], T, { from: Math.min(.9, from + .05), to: Math.max(from + .06, to - .1), wear: clamp((d - 4) / 6) * .8, age: d }); }
-  for (const [u, at, w] of [[.2, 3, 5], [.36, 4, 4], [.5, 6, 6], [.68, 7, 3.6], [.82, 8, 4.6]]) { const t = (d - at) / 9; if (t > 0 && t < 1) bead(400 * u + 34 * t, 400 * u * (1 - u) - 24 - 120 * t * t, Math.atan2(400 * (1 - 2 * u) * .3 - 240 * t, 90), w * (3 + 2 * t), w * (1 - t ** 3), T); }
-  pourOut(put, T, HONEY); return L; }
+  if (to - from > .03) { gush(arch(2, 0), 13.5 * fat, q[0], T, { from, to, wear: clamp((d - 6) / 5) ** 1.5 * .7, age: d, spread: .7 }); if (d > 1 && d < 9) gush(arch(-16, 2), 5.5, q[1], T, { from: Math.min(.9, from + .05), to: Math.max(from + .06, to - .1), wear: clamp((d - 4) / 6) * .8, age: d }); }
+  for (const [u, at, w] of [[.2, 3, 5], [.36, 4, 4], [.5, 6, 6], [.68, 7, 3.6], [.82, 8, 4.6]]) { const t = (d - at) / 9; if (t > 0 && t < 1) bead(400 * u + 34 * t, 400 * u * (1 - u) - 24 - 120 * t * t, Math.atan2(400 * (1 - 2 * u) * .3 - 240 * t, 90), w * .75 * (3 + 2 * t), w * .75 * (1 - t ** 3), T); }
+  pourOut(put, T, SIP); /* sparkles stay behind along its way */
+  twinkling(put, glints('tossglint', 6, 10, 20, 8, (i, g) => { const u = i ? g(.12, .92) : .5; return [400 * u, 400 * u * (1 - u) + (i ? g(-24, 24) : 16), 1 + u * 6 + g(0, 2)]; }), d); return L; }
 
 /* R: strands of liquor wound round each other. The winding and the thick places run toward her all the time, because she drinks them in. The end: it snaps off centre and both halves draw back */
 const ROPE = { birth: 4, round: 20, last: 7 };
