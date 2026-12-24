@@ -353,7 +353,7 @@ function cleanDrawn(d) {
     };
   }
   try {
-    o.lanes = clamp(root.drawLanes ? root.drawLanes(o).length : 2, 2, 3);
+    o.lanes = clamp(root.drawLanes ? root.drawLanes(o).length : 2, 1, 3);
   } catch {
     o.lanes = 2;
   }

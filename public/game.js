@@ -156,6 +156,7 @@ const mapList = () => [
   ['city', 'City'],
   ...(MAPS.drawn ? [['drawn', 'Drawn example']] : []),
   ...(MAPS.train ? [['train', 'Train map']] : []),
+  ['lane', 'One lane'],
   ...(o.custom ? [['mine', 'Edited map']] : []),
   ...savedMaps().map(q => ['saved:' + q.id, q.name || 'Saved map'])
 ];
@@ -2352,7 +2353,7 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
-          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn' }[m.mapName];
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn', 'One lane': 'lane' }[m.mapName];
           if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
@@ -2474,7 +2475,7 @@ function rooms() {
     j.onclick = () => dial(q.code);
     d.append(
       el('b', '', `${q.host}'s ${q.mode === 'practice' ? 'practice' : 'match'}`),
-      el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}`),
+      el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}${q.lanes === 1 ? ', one lane' : ''}`),
       j
     );
     return d;
@@ -2643,14 +2644,14 @@ function together() {
     if (prac) {
       o0.append(pick('Tools for', [[true, 'Everyone'], [false, 'Only me']], room.open, v => set({ open: v })));
     }
-    if (!room.on) o0.append(pick('Bots in empty seats', yes, room.bots, v => set({ bots: v })));
+    if (!room.on) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
     o0.append(pick('Show in the room list', yes, room.listed, v => set({ listed: v })));
   } else {
     o0.append(
       el(
         'p',
         '',
-        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} lanes.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ' Bots fill empty seats.' : ''}`
+        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}.` : ''}`
       )
     );
   }
@@ -2700,7 +2701,7 @@ function together() {
         d.replaceChildren(b);
         c.append(d);
       } else {
-        c.append(seat(null, room.bots ? 'Bot' : 'Empty'));
+        c.append(seat(null, i < room.bots ? 'Bot' : 'Empty'));
       }
     }
     teams.append(c);
@@ -2741,7 +2742,7 @@ function where() {
   const [t, s, c] =
     mode === 'play'
       ? [
-          room ? (room.arena ? 'Testing arena' : `${prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
+          room ? (room.arena ? 'Testing arena' : `${room.mapName === 'One lane' ? 'One lane, room' : prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
           '',
           room ? (room.arena ? 'tool' : 'ink') : 'slate'
         ]
@@ -2937,6 +2938,8 @@ function build() {
           ? 'A map you saved in the map editor, kept in this browser.'
           : o.map === 'drawn'
             ? 'The example map drawn in the map editor.'
+            : o.map === 'lane'
+              ? 'One straight lane with towers and no jungle.'
             : 'Streets, alleys and a railway down the middle.';
   }
   delete $('mapnote').dataset.hold;
@@ -4591,6 +4594,7 @@ const start = d => {
     $('build').textContent = `Branch ${BUILD.branch}, ${BUILD.commit}. ${BUILD.note}`;
   }
   $('open').onclick = () => dial('', 'match');
+  $('lane').onclick = () => dial('', 'lane');
   $('arena').onclick = () => {
     dialT = performance.now();
     open('Testing arena', 'tool', 'Joining', () => dial('ARENA'));
