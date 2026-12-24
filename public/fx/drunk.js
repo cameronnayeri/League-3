@@ -49,6 +49,20 @@
     return { x: A[0], y: A[1], z: A[2], b: { u: d.map(q => q / 400), v: v.map(q => (q / l) * fat) } };
   };
   const link = (u, t, z, fat) => () => { const p = spotOf(t); return spotOf(u) && p && between(hand(u), [p.x, p.y, z], fat); };
+  /* thrown: it leaves her hand once, and from then on nothing she does moves it. Whoever it is for may walk on, so its far end goes along with them until it is there (s seconds), and the nearer to her the less */
+  const thrown = (u, t, z, fat, s) => {
+    const p = spotOf(t) || t;
+    const end = [p.x, p.y];
+    const o = between(hand(u), [...end, z], fat);
+    const t0 = env.NOW;
+    let g = [0, 0];
+    const bend = x => { const k = clamp(x / 400, 0, 1) ** 3; return [g[0] * k, g[1] * k, 0]; };
+    return () => {
+      const q = env.NOW - t0 < s && spotOf(t);
+      if (q) { const a = q.x - end[0]; const b = q.y - end[1]; const k = Math.min(1, 160 / (Math.hypot(a, b) || 1)); g = [a * k, b * k]; } // not after somebody who blinked away
+      return { ...o, bend };
+    };
+  };
   const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
 
   const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
@@ -62,13 +76,13 @@
     /* the orb of her Q off a wall: some of its wisps stay there */
     drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
-    /* the drink gets there in seven drawings, then it splashes */
+    /* the drink gets there in a quarter of a second, then it splashes */
     drunkw(e) {
       let t = null;
       let near = 160;
       for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
       if (!t) return;
-      env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
+      env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: thrown(e.u, t, CHEST + 10, 1.2, .42) });
       wait(.25, () => { splash(t, 80, 'drunkgulp', '#c9d63a'); if (spotOf(t)) say('ddrink', t); });
     },
     drunke(e) {
