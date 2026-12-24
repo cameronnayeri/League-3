@@ -17,8 +17,9 @@ const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v
 /* time of day, picked by each player for themselves (Settings, or N in a match). Day is warm late afternoon light like Cameron's overpass picture: haze is the fog and sky, light multiplies everything */
 const MOODS = { Day: { time: 0, tint: 0, fog: .2, sat: 1.02, lamps: .8, pools: 0, smog: .9, haze: '#cdd9e4', light: '#f8faff', zenith: '#6fa3d6', veil: '#22304a', veilA: .8 }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1, zenith: '#141a33' } };
 const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...((kept.mood && Object.values(MOODS).find(q => q.time === kept.mood.time)) || MOODS.Day) }, cut: kept.cutaway !== false }; /* only which mood was picked is kept: its colors always come fresh from MOODS */ /* an old saved mood (Dusk, Evening) starts as Day */
-const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut }); } catch {} };
+const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut, front: window.Houses && Houses.key }); } catch {} };
 
+  Houses.set(kept.front);
   const setMood = n => {
     const m = look.mood;
     for (const k of ['haze', 'light', 'zenith', 'pools', 'veil', 'veilA']) delete m[k];
@@ -71,6 +72,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     const L = c.layers;
     if (city) for (const m of [...city.parts, ...city.towers.map(t => t.m)]) R.drop(m);
     lots = c.lots;
+    Houses.place(c.houses);
 
     city = {
       parts: [
@@ -201,7 +203,6 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   baron: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], mid: ['root', 0, 0, 120], head: ['mid', 0, 26, 120] }, colors: { a: '#6d4a86', b: '#b89ac8', c: '#3c2a52', g: '#ff8a7a' }, parts: [{ bone: 'root', s: 'loft', n: 9, loft: [[-10, 112, 104], [40, 88, 80], [125, 66, 60]], c: 'a' }, { bone: 'mid', s: 'loft', n: 9, loft: [[-6, 67, 60], [60, 58, 52, 8], [122, 48, 42, 22]], c: 'a' }, { bone: 'root', s: 'ball', at: [0, 56, 60], r: [52, 34, 62], n: 7, rings: 4, c: 'b' }, { bone: 'mid', s: 'ball', at: [0, 42, 46], r: [36, 22, 56], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [86, 40, 60], rot: [-20, 50, 0], r: 18, r2: 2, h: 130, n: 5, c: 'c', mirror: true },
     { bone: 'head', s: 'box', at: [0, 22, 24], size: [100, 92, 62], taper: [.7, .8], c: 'a' }, { bone: 'head', s: 'box', at: [0, 62, 4], size: [78, 46, 26], c: 'b' }, { bone: 'head', s: 'cyl', at: [42, -8, 72], rot: [20, 30, 0], r: 14, r2: 0, h: 72, n: 5, c: 'c', mirror: true }, { bone: 'head', s: 'box', at: [28, 66, 34], size: [16, 6, 10], c: 'g', mirror: true }] },
   dummy: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 0, 132] }, colors: { s: '#d8b877', w: '#7a5a42', c: '#c9483c' }, parts: [{ bone: 'root', s: 'box', at: [0, 0, 5], size: [78, 78, 10], c: 'w' }, { bone: 'root', s: 'cyl', at: [0, 0, 44], r: 8, h: 80, n: 6, c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 92], loft: [[-34, 24, 20], [0, 30, 25], [34, 25, 21]], c: 's' }, { bone: 'root', s: 'box', at: [0, 0, 112], size: [128, 13, 13], c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 90], loft: [[-5, 31, 26], [5, 31, 26]], c: 'c' }, { bone: 'head', s: 'ball', at: [0, 0, 18], r: 22, n: 7, rings: 5, c: 's' }, { bone: 'head', s: 'loft', n: 8, at: [0, 0, 16], loft: [[-4, 23, 23], [4, 23, 23]], c: 'c' }] },
-  coin: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { g: '#ffd60a', d: '#d39a12' }, parts: [{ s: 'cyl', rot: [90, 0, 0], r: 28, h: 8, n: 12, c: 'g' }, { s: 'cyl', rot: [90, 0, 0], r: 18, h: 11, n: 8, c: 'd' }] },
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
     { s: 'box', at: [0, 0, 40], size: [12, 96, 14], c: 'r' }, { s: 'box', at: [0, 14, 58], size: [28, 36, 18], c: 'r' }, { s: 'box', at: [0, -22, 60], size: [24, 34, 8], c: 'k' }, { s: 'box', at: [0, 4, 30], size: [24, 28, 22], c: 'e' }, { s: 'box', at: [0, 50, 52], rot: [-20, 0, 0], size: [8, 6, 48], c: 'c' }, { s: 'box', at: [0, 54, 76], size: [58, 6, 6], c: 'c' }, { s: 'box', at: [10, -50, 22], size: [6, 40, 6], c: 'c' }] },
@@ -246,7 +247,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
      between visits. So a page only waits for those of the champions who are there. The rest follow while nobody is busy, one at a time.
      A browser that can go on drawing meanwhile (R.ahead, Chrome) is asked for all of them right away */
   const OWN = {
-    all: () => [VX.warm()],
+    all: () => [VX.warm(), ...env.smogJobs()],
     eon: () => VX.jobs('eon', R.prep),
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
@@ -284,8 +285,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let later = ''; // what is loading behind the game, and when that was last true
   let laterT = 0;
   const nameOf = k => Cast.LIST[k]?.name || 'effects';
-  /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later */
-  function soon(keys, free, next) {
+  /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later, mine: your own champion */
+  function soon(keys, free, next, mine) {
+    env.styleHere(keys);
+    env.drawnHere(keys, mine);
     own('all', true);
     for (const k of keys) own(k, true);
     if (R.dry) more = true;
@@ -316,6 +319,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
   /* what is still missing of the place, these champions and their shaders, for the loading screen */
   const missing = (keys, match) => ({
+    sheets: match ? env.drawnLeft() : [0, 0], // your own champion's drawn effects: how many are missing, of how many
     place: match ? !city || Works.busy : !(city || bath),
     models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
     shaders: R.unready() + jobs.filter(j => j.need).length,
@@ -339,6 +343,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
   function zone(z, T, items) {
+    if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
     if (z.k === 'can') {
@@ -515,6 +520,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
   }
   function ground(z, col, T) {
+    if (env.restyled('ground', z)) return true;
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);
     const k = clamp(z.t / z.d, 0, 1);
@@ -739,7 +745,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     FX.clear();
     env.puffs = [];
     env.prints = [];
-    loots = [];
     bladeClear();
     for (const f of env.wipe) f();
     env.cracksClear();
@@ -841,58 +846,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
     return false;
   }
-  /* gold for a kill: three coins burst out of the body and fly home to the killer, wherever he walks. got() when the
-     first one is there */
-  let loots = [];
-
-  function loot(x, y, u, got, n = 3) {
-    const a = Math.random() * 6.283;
-    for (let i = 0; i < n; i++) {
-      loots.push({
-        x,
-        y,
-        u,
-        got: i ? null : got,
-        t: -i * .07,
-        vx: Math.cos(a + i * 2.094) * 95,
-        vy: Math.sin(a + i * 2.094) * 95,
-        n: i
-      });
-    }
-  }
-
-  function looting(o, items) {
-    for (const c of loots) {
-      c.t += o.dt;
-      const t = Math.max(0, c.t);
-      const [ux, uy] = o.pos(c.u);
-      const out = 1 - (1 - Math.min(1, t / .3)) ** 3;
-      const k = clamp((t - .22) / .4, 0, 1) ** 2;
-      const x = c.x + c.vx * out;
-      const y = c.y + c.vy * out;
-      const z = 70 + 130 * out;
-      if (k >= 1) {
-        c.done = 1;
-        if (c.got) {
-          c.got();
-        } else {
-          pop(ux, uy, 90, 3, .5, 160);
-        }
-        continue;
-      }
-      items.push({
-        model: shape('coin'),
-        x: x + (ux - x) * k,
-        y: y + (uy - y) * k,
-        z: z + (90 - z) * k,
-        face: o.t * 14 + c.n * 2,
-        scale: 1 - k * .35,
-        ink: { width: 2, color: '#1c1424' }
-      });
-    }
-    loots = loots.filter(c => !c.done);
-  }
-
   const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4;
   const has = (m, c) => m.clips.some(q => q.name === c);
   const longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
@@ -1024,6 +977,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.woodHit(t.x - fx * near, t.y - fy * near, Math.min(88, chest(t)), dx, dy, mine ? 1 : .7);
     return true;
   }
+  /* how quick a walk is that comes from somewhere else: look.pace names its slider in Effects */
+  const paceOf = L => (L.pace ? window.FX.get(L.pace) : 1);
+
   function champion(u, x, y, dt, items) {
     const s = state(u);
     const m = u.prop || stubOf(u.key) ? null : asset(u.key);
@@ -1122,7 +1078,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             ? { hand: null, case: null }
             : m.kind === 'asset' && L.rest
               ? { cig: null, lip: null, pistol: null, sniper: null }
-              : null);
+              : m.kind === 'asset' && L.shot === 'booze'
+                ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
+                : m.kind === 'asset' && L.tail
+                  ? { Tail10: null, Tail09: null, Tail08: null, Tail07: null, Tail06: null, Tail05: null, Tail04: null, L_Hand: null, R_Hand: null } // Goro's tail from its end, and his paws, for fx/goro-cel.js
+                  : null);
     const sp = L.spin && SPIN.get(u.id);
     /* a lit cigarette smokes and glows, in his hand or in his mouth */
     if (tips) {
@@ -1136,8 +1096,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           face: s.puff * 3 || 0,
           scale: .1 + .04 * Math.sin((s.puff || 0) * 5)
         });
-        env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
-        if (!env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
+        const own = env.off(u.key, 'smoke');
+        if (own) env.smokeTips.set(u.id, p);
+        else env.wisp('u' + u.id, p[0], p[1], p[2] + 2);
+        if (!own && !env.wispy() && (s.puffT = (s.puffT || 0) - dt) <= 0) {
           s.puffT = .17;
           puff(SMOKE, p[0], p[1], p[2] + 3, {
             vx: (Math.random() - .5) * 10,
@@ -1153,8 +1115,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
 
     const coded = env.coded();
-    if (coded && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
-    if (!coded && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
+    const burns = !env.off('smokey', 'burning') || u.ign;
+    if (coded && burns && (u.burn || u.ign) && !u.dead) env.fireOn(u.id, x, y, z, u.sz || 1, u.burn && u.burn.hot ? 1 : 0);
+    if (!coded && burns && ((u.burn && !u.burn.hot) || u.ign) && !u.dead) {
       for (let i = 0; i < 3; i++) {
         fire(
           items,
@@ -1168,7 +1131,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
     /* in flames (Smokey's two fires): the whole body burns, flames all around from the feet up over the head */
-    if (!coded && u.burn && !u.dead && u.burn.hot) {
+    if (!coded && burns && u.burn && !u.dead && u.burn.hot) {
       const T = NOW;
       const h = 150 * (u.sz || 1);
       for (let i = 0; i < 11; i++) {
@@ -1179,10 +1142,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
     }
 
-    if (u.wetT > 0 && !u.dead) drip(u, x, y, dt, z);
-    summoning(u, x, y, z, dt);
+    if (u.wetT > 0 && !u.dead && !env.off('snorkel', 'wet')) drip(u, x, y, dt, z);
+    summoning(u, x, y, z, dt, env.off('spells', 'lasting'));
     /* goo gathers round his hand while he winds up */
-    if (L.goo && u.wind && !u.dead && tips.hand) {
+    if (L.goo && u.wind && !u.dead && tips.hand && !env.off(u.key, 'hand')) {
       env.hexHand(u.id, ...tips.hand, clamp(u.wind.t / u.wind.d, 0, 1), L.goo);
     }
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
@@ -1262,7 +1225,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const a = s.act;
       if (s.fresh) {
         s.fresh = 0;
-        blendTo(s, a.clip, a.t0 || 0, .05);
+        blendTo(s, a.clip, a.t0 || 0, Math.min(.05, a.d * .4));
         s.once = true;
       } else if (a.swing === 2) {
         a.e += dt;
@@ -1306,7 +1269,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       const f = s.fists || (s.fists = {});
       Object.assign(f, { x, y, dx: u.fx, dy: u.fy });
-      env.fistsFly(f, dt);
+      if (!env.off(u.key, 'fists')) env.fistsFly(f, dt);
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
@@ -1331,7 +1294,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         blendTo(s, go, run ? .1 : 0, .14);
       } else {
         s.t +=
-          dt * (run && !ride ? (clamp(s.v / ((INFO[u.key] || {}).speed || 330), .6, 1.7) * Juice.J.steps) / 100 : 1);
+          dt * (run && !ride ? (clamp(s.v / ((INFO[u.key] || {}).speed || 330), .6, 1.7) * Juice.J.steps * paceOf(L)) / 100 : 1);
       }
       if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
@@ -1365,6 +1328,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       coat:
         env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),
       ink: INK,
+      ...(L.tail && env.litOf(u.id)), // how far his tail (tip) and his arms (paws) are lit, see goro.js
       tips
     });
   }
@@ -1406,7 +1370,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       pose: s.a > 0 ? sample('attack', s.a) : sample(s.v > 60 ? 'run' : 'idle', T + u.id * .37),
       ink: INK
     });
-    if (u.burn && !u.dead) {
+    if (u.burn && !u.dead && !env.off('smokey', 'burning')) {
       if (env.coded()) env.fireOn(u.id, x, y, 0, .62, 0);
       else fire(items, x, y, .42, u.id, T, 38);
     }
@@ -1562,6 +1526,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       dx = (s.f.x - s.x) / d;
       dy = (s.f.y - s.y) / d;
     }
+    if (env.restyled('shot', s, { dx, dy, al })) return;
     const q = { x: s.x, y: s.y, face: faceOf(dx, dy) };
     const t = s.team ? 1 : 0;
 
@@ -1608,6 +1573,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
       if (s.big) env.lance(s, dx, dy); // on somebody she netted
       jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
+    } else if (s.k === 'booze' || (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'booze')) {
+      env.boozeShot(s, { dx, dy, al });
     } else if (s.k === 'auto' && gooOf(s.key)) {
       gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
@@ -1722,42 +1689,58 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       items.push({ model: shape(k), x, y, z: -700, scale: .3, ink: INK, pose: {} });
     }
   };
-  /* how sharp the picture is. Auto starts sharp and steps down while the computer cannot keep up. If a step does not
-     help, the picture was not the reason and it goes back */
-  const Q = { mode: 'auto', ratio: 1, n: 0, sum: 0, was: 0, back: 0, stop: false };
-  const most = () => Math.min(2, devicePixelRatio || 1, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight)));
+  /* how sharp the picture is. Auto starts at full size and steps down while the computer cannot keep up. A few slow
+     pictures in between do not count. If a step does not help, the picture was not the reason and it goes back. Once
+     it runs well again it tries the way back up, waiting longer each time it had to come down again.
+     Sharp draws up to twice as large as the screen, which smooths edges, ink lines and textures. Fast is small */
+  const WAIT = 8000;
+  const Q = { mode: 'auto', ratio: 1, list: [], was: 0, back: 0, stop: false, good: 0, wait: WAIT, from: 0 };
+  const fits = many => Math.sqrt(many / Math.max(1, innerWidth * innerHeight)); // the ratio for this many pixels
+  const most = () => Math.min(2, devicePixelRatio || 1, fits(5e6));
+  const fine = () => { // a bit more than the screen has only blurs, so then exactly that
+    const own = Math.min(2, devicePixelRatio || 1);
+    const v = Math.min(2, fits(8.3e6));
+    return v > own * 1.2 ? v : Math.max(most(), Math.min(own, v));
+  };
+  const to = v => R.ratio((Q.ratio = v));
   function quality(mode) {
-    Object.assign(Q, {
-      mode,
-      n: 0,
-      sum: 0,
-      was: 0,
-      stop: false,
-      ratio: mode === 'fast' ? Math.min(1, most()) * .7 : most()
-    });
-    R.ratio(Q.ratio);
+    Object.assign(Q, { mode, was: 0, back: 0, stop: false, good: 0, wait: WAIT, from: 0 });
+    Q.list.length = 0;
+    to(mode === 'fast' ? Math.min(1, most()) * .7 : mode === 'sharp' ? fine() : most());
   }
 
   function pace(ms) {
-    if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidden) return;
-    Q.sum += ms;
-    if (++Q.n < 50) return;
-    const m = Q.sum / Q.n;
-    Q.n = Q.sum = 0;
-    if (Q.was) {
-      if (m > Q.was * .93) {
-        Q.ratio = Q.back;
-        Q.stop = true;
-        Q.was = 0;
-        return R.ratio(Q.ratio);
-      }
-      Q.was = 0;
+    if (Q.mode !== 'auto' || ms > 250 || document.hidden) return;
+    if (Q.list.push(ms) < 50) return;
+    const all = Q.list.reduce((a, b) => a + b);
+    const usual = Q.list.sort((a, b) => a - b).slice(0, 42);
+    const m = usual.reduce((a, b) => a + b) / usual.length; // without the 8 slowest: a stutter is not a slow computer
+    Q.list.length = 0;
+    const was = Q.was;
+    Q.was = 0;
+    if (was && m > was * .93) {
+      Q.stop = true;
+      return to(Q.back);
     }
-    if (m < 18.5 || Q.ratio <= .55) return;
+    if (m < 18.5) {
+      Q.from = 0;
+      Q.good += all;
+      if (Q.ratio > most() - .01 || Q.good < Q.wait) return;
+      Q.good = 0;
+      Q.from = Q.ratio;
+      return to(Math.min(most(), Q.ratio / .8));
+    }
+    Q.good = 0;
+    if (Q.from) {
+      const v = Q.from; // the step up was too much
+      Q.from = 0;
+      Q.wait = Math.min(Q.wait * 2, 120000);
+      return to(v);
+    }
+    if (Q.stop || Q.ratio <= .55) return;
     Q.was = m;
     Q.back = Q.ratio;
-    Q.ratio = Math.max(.55, Q.ratio * .8);
-    R.ratio(Q.ratio);
+    to(Math.max(.55, Q.ratio * .8));
   }
 
   function puffing(dt, items) {
@@ -1876,6 +1859,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         } else {
           monster(u, x, y, dt, T, items);
         }
+        env.restyling(u, x, y, dt);
+        if (Houses.key === 'shape' && u.kind === 'champ' && !u.dead && Houses.covers(x, y, 0)) {
+          const who = u === o.self ? 3 : o.self && u.team === o.self.team ? 1 : 2;
+          for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].behind = who;
+        }
         const deep = env.within(u, x, y, dt); // in smoke: darker and a bit see-through
         if (deep > 0) env.shadow(items, n0, deep);
       }
@@ -1921,20 +1909,26 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     soaking(dt, items, o.units, o.pos, o.sees);
     blading(dt, items);
     decaling(dt, items);
+    env.uppering(dt, items); // before his arms: one look is made of them
     env.storms(dt);
     env.hexing(dt);
     env.roaming();
+    env.drinking(dt, o.units, o.pos);
     env.ticketStep(dt, items); // before the cats: it says where its own cat is
     env.catsStep(dt, items);
     env.fistsStep(dt);
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
+    env.stylesStep(dt);
+    env.drawnHere(o.units.filter(u => u.kind === 'champ').map(u => u.key)); // for the Workshop, which does not ask soon()
+    env.drawnStep(dt, items);
     env.netsStep(dt);
     env.bolting(items);
     env.lighting(dt);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns
     env.smogging(o, dt, items);
     env.wisping(); // and everything that smokes
@@ -1954,6 +1948,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         items.push({
           rig: g.rig,
           model: m,
+          dye: g.dye,
           x: g.x,
           y: g.y,
           z: g.z || 0,
@@ -1970,19 +1965,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     smoking(dt, items);
     woodHits(dt, items);
 
-    for (const c of o.coins) {
-      const k = clamp(c.t / c.fly, 0, 1);
-      items.push({
-        model: shape('coin'),
-        x: c.x0 + (c.x - c.x0) * k,
-        y: c.y0 + (c.y - c.y0) * k,
-        z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60),
-        face: T * 11 + c.x,
-        scale: c.big ? .8 : .6,
-        ink: { width: 1.6, color: '#1c1424' }
-      });
-    }
-    looting(o, items);
+    env.coining(o, items);
     for (const s of (env.sparks = fly(env.sparks, dt, { drag: 5, lift: 5 }))) {
       items.push({ model: STAR[s.team], x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)) });
     }
@@ -1991,6 +1974,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     PF.out();
     const H = cv.clientHeight;
     const VIEW = window.CAPCAM || view;
+    const tilt = VIEW ? VIEW.pitch : o.pitch || PITCH;
+    const away = Math.cos(tilt) * o.dist;
+    const yaw = VIEW ? VIEW.yaw || 0 : 0;
+    const houses = Houses.step(look.cut && o.me && !(o.self && o.self.dead) && o.dist < 3200 ? o.me : null, [o.cam.x + Math.sin(yaw) * away, o.cam.y - Math.cos(yaw) * away, Math.sin(tilt) * o.dist], dt);
     /* look from somewhere else: { yaw, pitch, dist, z }. The Workshop sets view, captures CAPCAM */
     R.frame({
       cam: {
@@ -2005,7 +1992,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       time: NOW,
       mood: look.mood,
       after: camera => VX.draw(camera, dt),
-      cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null
+      cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null,
+      houses
     });
     PF.out();
   }
@@ -2120,7 +2108,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         q.v += (most - q.v) * Math.min(1, dt * 9);
         q.y = go2 ? q.y + dir * Math.min(Math.abs(gap), q.v * dt) : to;
         q.w += ((go2 ? clamp(q.v / 130, 0, 1) : 0) - q.w) * Math.min(1, dt * 10);
-        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * (L.run ? 1 : .72)));
+        q.rt += dt * Math.max(.35, q.v / (((INFO[k] || {}).speed || 450) * (L.run ? 1 : .72))) * paceOf(L);
       }
 
       const y = q.y;
@@ -2250,7 +2238,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2331,8 +2319,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     get lots() {
       return lots;
     },
+    styles: env.styleTest, // the style test in the Workshop
+    paintTools: env.paintTools, // what the library of themes draws with, see fx/themes.js
+    restyled: env.restyled, // every ability in another style, see fx/restyle.js
+    off: env.off,
+    styleSwitch: env.styleSwitch,
+    marks: env.marks, // hit areas on the ground, see fx/marks.js
     get library() {
       return env.library;
+    },
+    set libWay(v) {
+      env.libWay = v; // [x, y] which way the effects library casts
     },
     R,
     VX,
@@ -2403,6 +2400,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     clHit,
     nue,
     nueHit,
+    drunk: env.drunk,
+    drunkHit: env.drunkHit,
     ike,
     soaked,
     roam: env.roam,
@@ -2423,17 +2422,22 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     frame,
     menu,
     soon,
+    get sheetBytes() {
+      return env.drawnBytes;
+    },
     missing,
     expect(k) {
       if (!stubOf(k)) asset(k);
     },
     get later() {
       const must = jobs.find(j => j.need);
-      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : '';
+      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : env.drawnBusy() ? 'effects' : '';
     },
     act,
     pop,
-    loot,
+    loot: env.loot,
+    coinLanded: env.coinLanded,
+    coinRain: env.coinRain,
     reset,
     styled,
     goo: gooOf,

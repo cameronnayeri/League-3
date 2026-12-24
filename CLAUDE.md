@@ -28,7 +28,7 @@ The server follows GitHub by itself. A push is live on that branch's link in a m
 
 ## Getting into main
 
-Run `npm test`, then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
+Run `npm test`, put what is new on top in `public/patch/main.json` (this pull request's number as `v` and up to five changes of a few words, then the entry before it), then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
 
 ## Running it
 
@@ -235,6 +235,19 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Standing still after an ability:** each ability has its own number, Stands still after, in Numbers.
 - **After a merge** look for leftover conflict marks in `page.html` and `world.js` too. `npm test` does not find them.
 
+## New from Cameron, December 24
+
+- **Drunk** is the eleventh champion, a tipsy support (a placeholder name): `public/fx/drunk.js`, her block is at the end of `champs.js`. Her R comes in two kinds, ropes or poison: a switch in Practice while you play her. `pep()` in the engine changes anybody's attack speed for a while. Models with the bones `hair0_0` and so on get swinging hair (`public/hair.js`).
+- **Style 2:** abilities are drawn in style 2 from the start. The switch back to Current is in the testing tools under Practice, and in the Workshop. Clobber, Goro, Ike, Roamer, Smokey, Snorkel, Boulder, Eon and Servo have files for it, `public/fx/<champion>-cel.js`, and the summoner spells too, except Blink and Teleport. Whatever has no drawing in there keeps its current look: Tarot, Drunk (one look only) and Teleport. The hooks are in `public/fx/restyle.js`, the drawing tools in `paints.js`, how to make one in `people/Cameron/PARTICLES.md`.
+- **Baked drawings:** `public/assets/fx/drawn-*.png` and `public/fx/drawn-sheets.js` come from `people/Cameron/drawn/bake.js`. Never edit them by hand.
+- **Hit areas on the ground:** `public/fx/marks.js` shows where an ability hits when its own drawing does not.
+- **Move click and cursor:** `public/clicks.js`, picked in Settings. Thin ring and Dot are the start, Ripple and Blade the other choices. An attack move is red.
+- **Houses in front of you** fade (`public/houses.js`). J steps through the other ways.
+- **On yourself:** Alt and an ability, for a kit with `pals`.
+- **Coins** are in `public/fx/coins.js`. **Smoke** muffles everything else you hear while you stand in it: `Snd.muffle()`.
+- **Workshop:** `/?effects=themes` has the effect themes, `/?effects=library` every effect by name, `/?effects=styles` the style test. `node tools/look.js` makes pictures of any effect.
+- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2, Teleport in style 2 and the stand in sounds for Boulder. Cameron's own file describes them too, but they are not on `main`.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
@@ -244,7 +257,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

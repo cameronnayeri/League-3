@@ -405,6 +405,8 @@ function Match(go, settings, send) {
     u.eyed = a[c.rev] > 1;
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
+    u.pep = a[c.pep] || 0;
+    u.pepBy = a[c.pepBy] || 0;
     u.r = u.def.body * u.sz;
     u.marks = a[c.marks] ? { n: a[c.marks], left: 1 } : null;
 
@@ -591,7 +593,8 @@ function Match(go, settings, send) {
     u.slowBy = a[c.slowBy];
     if (u.charm && !((u.charm.left -= age * TICK) > 0)) u.charm = null;
     if (mine[p.knL] > 0 && !u.leap) {
-      if (!u.knock) {
+      const fresh = !u.knock;
+      if (fresh) {
         u.dash = null;
         u.cast = null;
         u.wind = null;
@@ -600,8 +603,38 @@ function Match(go, settings, send) {
         dx: mine[p.knX],
         dy: mine[p.knY],
         v: mine[p.knV],
-        left: Math.max(.1, mine[p.knL] - mine[p.knV] * TICK * age)
+        left: mine[p.knL],
+        len: mine[p.knN],
+        ease: mine[p.knN] > 0,
+        hold: mine[p.knH]
       };
+      /* up to the present, the same way the rules do it */
+      let gone = 0;
+      for (let i = 1; i <= age; i++) {
+        if (u.knock.hold > 1e-6) u.knock.hold -= TICK;
+        else {
+          const s = w.flung(u.knock);
+          gone += s;
+          u.knock.left = Math.max(.1, u.knock.left - s);
+        }
+        /* the page did not know of the push in these steps, so they are made up for here */
+        const o = fresh && gone && hist.get(at + i);
+        if (o) {
+          o.x += u.knock.dx * gone;
+          o.y += u.knock.dy * gone;
+        }
+      }
+      if (fresh && gone) {
+        const q = w.free(u.x + u.knock.dx * gone, u.y + u.knock.dy * gone);
+        const mx = q.x - u.x;
+        const my = q.y - u.y;
+        u.x += mx;
+        u.y += my;
+        u.px += mx;
+        u.py += my;
+        M.off.x -= mx;
+        M.off.y -= my;
+      }
     } else if (quiet) {
       u.knock = null;
     }

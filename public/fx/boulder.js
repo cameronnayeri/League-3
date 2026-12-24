@@ -214,15 +214,32 @@ const BIG = [1, 2, 3].map(i => lump(i, true)), SMALL = [4, 5, 6].map(i => lump(i
   STUMPS = [7, 8, 9].map(s => solid(...stumpShape(s), ROCK, s)), TOPS = [7, 8, 9].map(topOf),
   /* a boulder and a red one, whole and after each piece it loses in its last second */
   WORN = [1, 2, 3].map(i => [BIG[i - 1], ...[2, 4, 7].map(c => lump(i, true, ROCK, c))]), WORN_RED = [[CORE, ...SPIKES], ...[[1, 4], [3, 8], [5, 11]].map(([c, l]) => [lump(2, true, DARK, c), ...spikes(4, l)])];
+/* the same out of the stone of style 2 (stone.js), when that style draws the block and the giant rock with it */
+let plain = null;
+const plainOf = () => plain || (plain = { block: window.Stone.block(4), giant: window.Stone.rock(8) });
+/* E: the block he slides on. z: how far it has sunk, face: how it lies */
+function platform(items, x, y, z, face, lean) {
+  if (off('block')) {
+    const { spin } = window.Stone, [dx, dy, far] = lean || [1, 0, 0], h = high();
+    env.stone.put(plainOf().block, { x, y, z, turn: spin([-dy, dx, 0], far, spin([0, 0, 1], face)), size: [92, 92, h] });
+    return;
+  }
+  const it = { model: PLATFORM[0], x, y, z, size: [1, 1, high() / BLOCK], face, lean, scale: 1, ink: INK };
+  items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
+}
 /* ---------- what flies and what stays on the street ---------- */
 let chunks = [], blown = [], pulled = [], whirl = [], fallen = [], picture = 0, last = 0, warm = 3;
 const forming = new Map(), rides = new Map(), tips = new Map(), trails = new Map(), seenWalls = new Map();
 env.wipe.push(() => { chunks = []; blown = []; pulled = []; whirl = []; fallen = []; forming.clear(); rides.clear(); tips.clear(); trails.clear(); seenWalls.clear(); });
+/* a style of its own (fx/restyle.js) lists in `off` what it draws itself: the name of an event, or block and giant. Marks in the street, shakes and what the wall and rocks remember stay */
+let mute = false;
+const off = name => !!env.off && env.off('boulder', name);
 const any = list => list[Math.floor(Math.random() * list.length)];
 /* All dust is the shared one that Ike and Clobber use too (fx/blades.js), in the color of earth or of the dirt of his E */
 const EARTHY = '#dcc3a0', DIRT = '#d2ab79';
 /* n round puffs from a spot. speed: how fast they spread, r: how far from the spot they start, size: 1 is about 24 units */
 function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, color = EARTHY } = {}) {
+  if (mute) return;
   for (let i = 0; i < n; i++) {
     const a = (i + Math.random()) / n * 6.2832, v = speed * (.5 + Math.random());
     env.dust(x + Math.cos(a) * r, y + Math.sin(a) * r, size * 24 * (.7 + Math.random() * .6), life * 1.1, Math.cos(a) * v, Math.sin(a) * v, 0, color);
@@ -232,6 +249,7 @@ function puff(x, y, n, { speed = 120, size = 2.4, r = 20, life = .55, color = EA
 fx('Boulder: how long rock chunks stay', [['bo.eStay', 'E explosion', .75, 0, 5, .05, ' s'], ['bo.rStay', 'R landing', .75, 0, 5, .05, ' s'], ['bo.wStay', 'W wall breaking', 1, 0, 5, .05, ' s']]);
 const stay = key => window.FX.get('bo.' + key + 'Stay');
 function chips(x, y, n, { speed = 320, up = 420, size = 13, z = 30, dx = 0, dy = 0, r = 0, last = 1 } = {}) { // last: the seconds until the last of them is gone
+  if (mute) return;
   for (let i = 0; i < n; i++) {
     const a = dx || dy ? Math.atan2(dy, dx) + (Math.random() - .5) * 1.8 : (i + Math.random()) / n * 6.2832, v = speed * (.35 + Math.random());
     chunks.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: up * (.4 + Math.random()), t: 0, life: (.5 + Math.random() * .5) * last, s: size * (.55 + Math.random() * .9), m: any(SMALL), face: Math.random() * 6, spin: (Math.random() - .5) * 16 });
@@ -275,6 +293,7 @@ function rift(e) {
 function pull(u, dx, dy, d) {
   const x = u.x - dx * 30, y = u.y - dy * 30, reach = between(210, 270);
   crackle({ x, y, dx: -dx, dy: -dy, reach, spread: between(.26, .42), size: 90, look: rolled('pull') });
+  if (mute) return;
   for (let i = 0; i < 9; i++) {
     const far = reach * between(.25, .95), side = far * between(-.3, .3);
     pulled.push({ x: x - dx * far - dy * side, y: y - dy * far + dx * side, x1: u.x + dx * 70, y1: u.y + dy * 70, z1: 42, dx, dy, bow: (i % 2 ? 1 : -1) * between(35, 60), t0: env.NOW, life: d * between(.75, 1), m: any(SMALL), s: between(13, 26), spin: between(6, 14) });
@@ -286,10 +305,11 @@ const HANDS = 190, rockSize = inner => Math.min(160, inner * .75); // how high t
 function heave(u, d, inner) {
   const size = rockSize(inner);
   slam(u.x, u.y, 190, 'heave');
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 18 && !mute; i++) {
     const a = (i + Math.random()) / 18 * 6.2832, far = between(110, 210), dx = Math.cos(a), dy = Math.sin(a);
     pulled.push({ x: u.x + dx * far, y: u.y + dy * far, x1: u.x, y1: u.y, z1: HANDS + size, dx, dy, bow: between(50, 90), t0: env.NOW, life: d * between(.6, 1), m: any(SMALL), s: between(15, 32), spin: between(6, 14) });
   }
+  if (mute) return;
   puff(u.x, u.y, 12, { speed: 50, size: 2.4, r: 130, life: .5 });
   forming.set(u, { t0: env.NOW, d, size });
 }
@@ -312,11 +332,12 @@ const leanOf = u => { const t = tip(u); return t && [t.dx, t.dy, t.far]; };
 /* the block under his dash sinks back into the street and the dirt blows away. No loose rocks */
 function crumble(u, r, ride) {
   blown.push({ x: u.x, y: u.y, r, t0: env.NOW, seed: ride.seed, face: ride.t0 * 7 % 6.28, dx: ride.dx, dy: ride.dy, flow: ride.flow, u });
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + between(-.15, .15), q = r * between(.4, .95); puff(u.x + Math.cos(a) * q, u.y + Math.sin(a) * q, 1, { speed: 150, size: 2, r: 6, life: .45, color: DIRT }); }
+  if (!off('charge')) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + between(-.15, .15), q = r * between(.4, .95); puff(u.x + Math.cos(a) * q, u.y + Math.sin(a) * q, 1, { speed: 150, size: 2, r: 6, life: .45, color: DIRT }); }
 }
 /* dust over exactly what an explosion hits: clouds that roll out from inside and stop with their heads at its edge, sharp wedges between them, and
    round puffs over the middle. half: how far it reaches, from a spot or from a whole arc */
 function cover(x, y, half, arc) {
+  if (mute) return;
   const z = arc ? { x, y, r: arc.r, fx: arc.a, fy: arc.h, half: 0 } : null, SIZE = 105, deep = 104;
   const off = z ? (a, b) => window.Boulder.wallAt(z, a, b).d : (a, b) => Math.hypot(a - x, b - y);
   const line = far => z ? curveLine({ ...z, half: far }).out : Array.from({ length: 72 }, (_, i) => [x + Math.cos(i / 72 * 6.2832) * far, y + Math.sin(i / 72 * 6.2832) * far]);
@@ -344,11 +365,10 @@ function tick(items, units, pos) {
   if (warm && units.some(u => u.key === 'boulder')) { warm--; sand(); for (const m of skinsOf()) items.push({ model: m.models[0], x: 0, y: 0, z: -700, scale: .3 }); }
   /* E: the block he stands on and the sand round it, as wide as the swing hits. It stays until the swing breaks it */
   blown = blown.filter(q => env.NOW - q.t0 < .55 && env.NOW >= q.t0);
-  for (const q of blown) if (sand()) sand().strip({ x: q.x - q.dx * q.r, y: q.y - q.dy * q.r, dx: q.dx, dy: q.dy, len: q.r * 2, wide: q.r * 2, age: 1, seed: q.seed, flow: q.flow, gone: Math.max(.001, (env.NOW - q.t0) / .55) });
+  for (const q of blown) if (!off('block') && sand()) sand().strip({ x: q.x - q.dx * q.r, y: q.y - q.dy * q.r, dx: q.dx, dy: q.dy, len: q.r * 2, wide: q.r * 2, age: 1, seed: q.seed, flow: q.flow, gone: Math.max(.001, (env.NOW - q.t0) / .55) });
   for (const q of blown) {
     const k = (env.NOW - q.t0) / .16; if (k >= 1) continue;
-    const it = { model: PLATFORM[0], x: q.x, y: q.y, z: -high() * k, size: [1, 1, high() / BLOCK], face: q.face, lean: leanOf(q.u), scale: 1, ink: INK };
-    items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
+    platform(items, q.x, q.y, -high() * k, q.face, leanOf(q.u));
   }
   for (const [u, ride] of rides) {
     const age = env.NOW - ride.t0;
@@ -356,10 +376,9 @@ function tick(items, units, pos) {
     const [x, y] = pos(u), k = Math.min(1, age / .09), r = ride.r * (.3 + .7 * k), dx = u.dash ? u.dash.dx : 0, dy = u.dash ? u.dash.dy : 0, back = Math.atan2(-dy, -dx);
     if (u.dash) { ride.dx = dx; ride.dy = dy; }
     ride.flow += dt * (u.dash ? 450 : 105);
-    if (sand()) sand().strip({ x: x - ride.dx * r, y: y - ride.dy * r, dx: ride.dx, dy: ride.dy, len: r * 2, wide: r * 2, age, seed: ride.seed, flow: ride.flow });
-    const it = { model: PLATFORM[0], x, y, z: -high() * (1 - k), size: [1, 1, high() / BLOCK], face: ride.t0 * 7 % 6.28, lean: leanOf(u), scale: 1, ink: INK };
-    items.push(it, { ...it, model: PLATFORM[1], inkAs: it });
-    if (!dt || !u.dash || env.NOW < ride.next) continue;
+    if (!off('block') && sand()) sand().strip({ x: x - ride.dx * r, y: y - ride.dy * r, dx: ride.dx, dy: ride.dy, len: r * 2, wide: r * 2, age, seed: ride.seed, flow: ride.flow });
+    platform(items, x, y, -high() * (1 - k), ride.t0 * 7 % 6.28, leanOf(u));
+    if (off('charge') || !dt || !u.dash || env.NOW < ride.next) continue;
     ride.next = env.NOW + 1 / 60;
     if (env.NOW >= (ride.puff || 0)) { ride.puff = env.NOW + .035; const a = back + between(-1, 1), q = r - 40; env.billow(x + Math.cos(a) * q, y + Math.sin(a) * q, between(70, 100), .5, -dx, -dy, 0, DIRT); }
     { const a = back + between(-.9, .9); chips(x + Math.cos(a) * 85, y + Math.sin(a) * 85, 1, { speed: 160, up: 200, size: 9, z: 8, dx: -dx, dy: -dy }); }
@@ -463,6 +482,10 @@ function blast(f, k) { pen.poly(curveLine({ x: f.x, y: f.y, r: f.r, fx: f.a, fy:
 function rock(z, items) {
   const k = clamp(z.t / z.d, 0, 1), size = rockSize(z.half);
   const x = z.fx + (z.x - z.fx) * k, y = z.fy + (z.y - z.fy) * k, h = (HANDS + size) * (1 - k) + size * .7 * k + Math.sin(k * Math.PI) * 520;
+  if (off('giantrock')) {
+    const l = Math.hypot(z.x - z.fx, z.y - z.fy) || 1, held = Math.floor(z.t * 25) / 25 / z.d; // turned 25 times a second, like all of style 2
+    return void env.stone.put(plainOf().giant, { x, y, z: h, turn: window.Stone.spin([-(z.y - z.fy) / l, (z.x - z.fx) / l, 0], held * 5), size });
+  }
   items.push({ model: BIG[0], x, y, z: h, face: faceOf(z.x - z.fx, z.y - z.fy), roll: -k * 7, scale: size / 100, ink: INK });
   for (let i = 0; i < 5; i++) {
     const a = env.NOW * 7 + i * 1.257;
@@ -511,6 +534,11 @@ function shot(s, items) {
 }
 /* a ring under each one, as wide as it hits: yellow, red when it will explode */
 function under(shots) {
+  if (off('block')) { // style 2: the loose dirt round his block in E, one flat torn patch as wide as the swing hits
+    const patch = (x, y, r, seed, a) => { pen.poly(Array.from({ length: 54 }, (_, i) => { const b = i / 54 * 6.2832, k = r * (1 - .05 * rnd(i, seed) - .06 * rnd(Math.floor(i / 3), seed + 3)); return [x + Math.cos(b) * k, y + Math.sin(b) * k]; })); pen.fill('#c79f6b', a); };
+    for (const [u, q] of rides) { const age = env.NOW - q.t0; if (age >= 0 && !u.dead) patch(...env.POS(u), q.r * Math.min(1, .4 + age * 8), Math.floor(q.seed), .5); }
+    for (const q of blown) patch(q.x, q.y, q.r, Math.floor(q.seed), .5 * Math.max(0, 1 - (env.NOW - q.t0) / .4));
+  }
   for (const s of shots) {
     if (s.k !== 'boulder' || !s.w) continue;
     pen.circ(s.x, s.y, s.w * .8, 24); pen.fill('#1a100a', .3); // its shadow
@@ -532,8 +560,12 @@ function body(u, o, items, model) {
 /* ---------- what his events change ---------- */
 /* e is a show event, view what is on the screen. Gives back how hard the picture shakes for someone standing at `me` */
 function react(e, view, me) {
+  if (!e.u || e.u.key !== 'boulder') return 0;
+  mute = off(e.s);
+  try { return happened(e, view, me); } finally { mute = false; }
+}
+function happened(e, view, me) {
   const u = e.u;
-  if (!u || u.key !== 'boulder') return 0;
   const closest = ok => { const q = view.shots.filter(q => q.k === 'boulder' && ok(q)).sort((a, b) => near(a, e) - near(b, e))[0]; return q && near(q, e) < 300 ? q : null; };
   const shake = v => near(e, me) < 1400 ? v : 0;
   let q;
@@ -577,7 +609,7 @@ function react(e, view, me) {
     case 'swing': { // the block under him breaks, steel spikes whipped round him, the dirt blows away
       const full = e.deg >= 180, half = e.deg * Math.PI / 180, from = Math.atan2(e.dy, e.dx) - half, ride = rides.get(u);
       if (ride) { rides.delete(u); crumble(u, e.r, ride); }
-      for (let i = 0; i < 8; i++) whirl.push({ x: u.x, y: u.y, r: e.r * .68, from: from + (full ? i / 8 * 6.2832 : i / 8 * half * .6), turn: full ? 1.8 : half * .65, s: i % 2 ? 62 : 80, m: RING[i % 3], t0: env.NOW });
+      if (!mute) for (let i = 0; i < 8; i++) whirl.push({ x: u.x, y: u.y, r: e.r * .68, from: from + (full ? i / 8 * 6.2832 : i / 8 * half * .6), turn: full ? 1.8 : half * .65, s: i % 2 ? 62 : 80, m: RING[i % 3], t0: env.NOW });
       break;
     }
     case 'lob': puff(u.x, u.y, 14, { speed: 220, size: 3 }); chips(u.x, u.y, 10, { speed: 260 }); return shake(.15);

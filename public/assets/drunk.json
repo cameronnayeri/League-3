@@ -1,0 +1,34 @@
+{
+ "name": "drunk",
+ "file": "drunk.glb",
+ "tris": 5937,
+ "trisBefore": 5937,
+ "tex": 1024,
+ "height": 187.85,
+ "bones": 122,
+ "clips": [
+  "attack",
+  "attack2",
+  "blink",
+  "e",
+  "idle",
+  "idle2",
+  "pull",
+  "q",
+  "run",
+  "ult",
+  "w",
+  "walk"
+ ],
+ "events": {
+  "blink": 0.25,
+  "attack": 0.3,
+  "attack2": 0.3,
+  "q": 0.26,
+  "w": 0.2,
+  "e": 0.25,
+  "ult": 0.3,
+  "pull": 0.3
+ },
+ "note": "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, her walk and idle are Mixamo's"
+}

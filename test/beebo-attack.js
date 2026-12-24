@@ -268,4 +268,4 @@ for (const [as, wind] of [[.75, .15], [.75, .18], [.75, .21], [1.5, .18], [2.5, 
   }
 }
 ok('nobody can pick him yet', !M.ROSTER.includes('beebo') && !!M.CHAMPS.beebo.dev);
-ok('everybody else can still be picked', M.ROSTER.length === 10, M.ROSTER.join(' '));
+ok('everybody else can still be picked', M.ROSTER.length === 11, M.ROSTER.join(' '));

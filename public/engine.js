@@ -1193,9 +1193,9 @@ function World(mapSettings, opt = {}) {
   const rate = u =>
     Math.min(
       2.5,
-      (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1)
+      (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
     );
-  /* dull: attacks slowed by dullBy for that many seconds */
+  /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
   w.rate = rate;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
@@ -1331,6 +1331,11 @@ function World(mapSettings, opt = {}) {
       if (d > 0 && t.shields.length) d = absorb(t, d, src);
     }
 
+    /* spare: this never takes the last bit of health */
+    if (o.spare) {
+      if (t.hp <= 1) return 0;
+      d = Math.min(d, t.hp - 1);
+    }
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {
@@ -1628,7 +1633,7 @@ function World(mapSettings, opt = {}) {
       if (g > 0) {
         for (const c of team) {
           give(c, g);
-          emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1 });
+          emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1, camp: k.boss ? 2 : k.buff ? 1 : 0 });
         }
       }
       return;
@@ -1725,7 +1730,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2058,10 +2063,13 @@ function World(mapSettings, opt = {}) {
     t.up = Math.max(t.up || 0, up);
     if (t.kind === 'champ') t.dash = null;
   };
+  /* how far somebody who is knocked back goes in this step */
+  const flung = k => Math.min(k.left, (k.v || 1300) * (k.ease ? Math.max(.25, (2 * k.left) / k.len) : 1) * TICK);
+  w.flung = flung;
   const shove = (t, dx, dy, len, o = {}) => {
     if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return;
     t.knock = Object.assign({ dx, dy, left: len, len }, o);
-    /* ease: starts fast, slows to a stop */
+    /* ease: starts fast, slows to a stop. hold: hangs there for so many seconds first, so a hard hit is felt before they fly */
     t.wind = null;
     if (t.kind === 'champ') {
       t.dash = null;
@@ -2940,6 +2948,10 @@ function World(mapSettings, opt = {}) {
       shove,
       slow: slowDown,
       dull: dullDown,
+      /* attacks faster by this share for so many seconds, on anybody. over(t) runs when it wears off, not when they die */
+      pep(t, by, s, over) {
+        if (!CL) Object.assign(t, { pep: s, pepBy: by, pepOver: over });
+      },
       closest,
       k: u => u.def.kit,
       at: spot1,
@@ -3174,7 +3186,11 @@ function World(mapSettings, opt = {}) {
       const k = u.knock;
       if (k.on) k.on(u, k);
       /* on: may steer or stop it before each step. done: it is over, wherever that is. See Servo's tar */
-      let go = Math.min(k.left, (k.v || 1300) * (k.ease ? Math.max(.25, (2 * k.left) / k.len) : 1) * TICK);
+      if (k.hold > 1e-6) {
+        k.hold -= TICK;
+        return true;
+      }
+      let go = flung(k);
       while (go > 0 && u.knock) {
         /* steps of at most 30 units, so a fast push stops right at the wall */ const s = Math.min(go, 30);
         const x = u.x + k.dx * s;
@@ -3186,6 +3202,7 @@ function World(mapSettings, opt = {}) {
           if (k.stun) {
             u.stun = Math.max(u.stun, k.stun * ten(u));
             braced(u);
+            u.slam = k.by; // who threw them into it, for a kit that asks (Clobber's R)
             emit('wall', { t: u });
             if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 });
           }
@@ -3294,6 +3311,12 @@ function World(mapSettings, opt = {}) {
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
     wearOff(u, 'slow');
     wearOff(u, 'dull');
+    if (u.pep > 0 && (u.pep -= TICK) <= 1e-6) {
+      const over = u.pepOver;
+      u.pep = 0;
+      u.pepOver = null;
+      if (over) over(u);
+    }
     u.root = Math.max(0, u.root - TICK);
     if (u.burns) {
       for (const b of u.burns) {
@@ -4069,9 +4092,22 @@ function World(mapSettings, opt = {}) {
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
       if (!spec.ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
+      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = spec.ai[k];
       if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
-      if (d > (typeof range === 'string' ? u.def.kit[range] : range)) continue;
+      const far = typeof range === 'string' ? u.def.kit[range] : range;
+      if (how === 'ally') {
+        /* for the most hurt friend in range. 'hurt' here: only when they lost some health */
+        const pal = w.champs
+          .filter(q => q !== u && q.team === u.team && !q.dead && dist(u, q) - q.r < far)
+          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85)) {
+          if (d > foe || !some(p)) continue;
+          return c(k, v ? lead(u, t, v, wait) : at0);
+        }
+        if (!some(p)) continue;
+        return c(k, v ? lead(u, pal, v, wait) : { x: pal.x, y: pal.y });
+      }
+      if (d > far) continue;
       /* a name: that number of the kit */
       if (when === 'low' && low > .6) continue;
       if (when === 'hurt' && u.hurtT > 1) continue;
@@ -4260,6 +4296,9 @@ function World(mapSettings, opt = {}) {
       }
       if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
+      // Ike's marks and his backstab marker: only he counts them down, so they would stay for good
+      if (q.ike && q.ike.by === u) q.ike = null;
+      if (q.ikW && q.ikW.by === u) q.ikW = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;
     }

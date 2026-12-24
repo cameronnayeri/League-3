@@ -5,10 +5,12 @@
    world.js makes this last, when every other file is there */
 (window.Effects ||= {}).names = env => {
 const rows = (who, part, list) => { for (const [name, say, play, o] of list) env.lib({ name, who, part, say, ...(typeof play === 'string' ? { why: play } : { play }), ...o }); };
-const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o }); // at somebody, going to the right
+/* the way the champion looks: to the right, or where Cast toward in the Workshop points */
+const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { return (env.libWay || [1, 0])[1]; } }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o }); // at somebody, going that way
 
 /* ---------- Clobber ---------- */
-{ const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
+{ const upper = 'Clobber: uppercut', upperOf = (p, strong, s) => { const K = p.kit, o = { ...ahead, r: K.qBig, wide: K.qWide, n: 3, strong }; p.move('ult', K.qWait); p.show('qtell', { v: 'qtell', d: K.qWait, ...o }); p.at(K.qWait, () => p.show(s, { v: 'lane', ...o })); };
+  const C = (part, list) => rows('clobber', part, list), near = 165, st = 'Clobber: fist streaks and dash dust', hits = 'Clobber: Q hits';
   C('Basic attack', [
     ['Clobber punch burst', 'The small orange burst where a normal punch lands.', p => { p.move('swing1', .2); p.at(.2, () => p.send({ k: 'swing', u: p.u, t: p.foe })); }, { far: near, lasts: 1.2, zoom: .6, group: 'Clobber: hit bursts' }]]);
   C('Passive', [
@@ -19,9 +21,10 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Clobber glove sparks', 'The small spark that rises off his gloves every moment while his next punch is powered up.', p => p.hold(2.2, () => { p.u.qbuf = 1; p.u.qbufT = 1; }), { far: 330, lasts: 2.6, zoom: .5 }],
     ['Clobber jab', 'The punch after his first Q: a straight orange streak and a burst.', p => { p.move('swing1', .12); p.at(.12, () => p.show('glove', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
     ['Clobber hook', 'The punch after his second Q: a wide orange swipe and a burst.', p => { p.move('swing2', .12); p.at(.12, () => p.show('hook', { v: 'none', ...ahead, r: 200, hx: p.foe.x, hy: p.foe.y })); }, { far: near, lasts: 1.4, zoom: .6, group: st }],
-    ['Uppercut warning cone', 'The cone on the street that fills up while he winds up the uppercut.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, d: p.kit.qWait }), { lasts: 1.2 }],
-    ['Uppercut swipe', 'The big orange swipe going up, with rising lines, a burst and chunks.', p => { p.move('ult', .15); p.at(.15, () => p.show('upper', { v: 'cone', ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, n: 3 })); }, { far: near, lasts: 1.6, zoom: .7, group: hits }],
-    ['Uppercut miss', 'The same swipe with no burst, for when nobody is there.', p => { p.move('ult', .15); p.at(.15, () => p.show('whiff', { v: 'cone', ...ahead, r: p.kit.qBig, deg: p.kit.qDeg, n: 3 })); }, { far: 600, lasts: 1.6, zoom: .7, group: st }]]);
+    ['Uppercut wind up', 'The low start of the crescent, while he winds up the uppercut.', p => p.show('qtell', { v: 'qtell', n: 3, ...ahead, r: p.kit.qBig, wide: p.kit.qWide, d: p.kit.qWait }), { lasts: 1.2, group: upper }],
+    ['Uppercut', 'One big solid crescent that scoops low along the street, out as far as he hits, and up over his head.', p => upperOf(p, 0, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
+    ['Uppercut after a broken shield', 'The same, bigger and blue: the stronger one he gets when damage breaks his W shield.', p => upperOf(p, 1, 'upper'), { far: near, lasts: 1.6, zoom: .8, group: upper }],
+    ['Uppercut miss', 'The same crescent with no burst, for when nobody is there.', p => upperOf(p, 0, 'whiff'), { far: 700, lasts: 1.6, zoom: .8, group: upper }]]);
   C('W', [
     ['Clobber dash dust', 'The dust kicked up behind him on his W step and his E dash.', p => p.cast('w'), { far: 500, lasts: 1.6, group: st }],
     ['Clobber shield', 'The soft blue glow on his body while the shield of his W holds.', p => { p.hold(1.6, () => { p.u.shield = 60; p.u.stT = .3; }); p.after(() => { p.u.shield = 0; p.u.stT = 0; }); }, { far: 330, lasts: 2, zoom: .7, group: 'Clobber: W shield' }],
@@ -33,7 +36,7 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Haymaker cracks', 'Only the cracks in the street, a long line in front of him that glows and then fades.', p => env.crackle({ x: p.u.x, y: p.u.y, ...ahead, reach: p.kit.eLen, spread: p.kit.eDeg * Math.PI / 180, size: env.coneLook.size, look: env.coneLook }), { far: 420, lasts: 4.6, group: 'Clobber: E slam cracks' }],
     ['Wall slam burst', 'The big burst when somebody is knocked into a wall.', p => p.send({ k: 'wall', t: p.foe }), { far: 260, lasts: 1.2, zoom: .7, group: 'Clobber: hit bursts' }]]);
   C('R', [
-    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); }, { far: 520, lasts: 1.6 }],
+    ['Clobber warp', 'He stretches thin and vanishes in a twinkle, with lines shooting up, and drops down at the target the same way.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x - 170 * ahead.dx; u.y = u.py = p.foe.y - 170 * ahead.dy; p.show('leap', { v: 'blink', x2: x, y2: y, d: p.kit.rGone }); }); }, { far: 520, lasts: 1.6 }],
     ['Clobber spectral arms', 'Copies of his own arm flying out while he punches: solid gloves, and behind them the arm comes apart into blue ghost light.', p => { p.hold(1.4, () => { p.u.inv = .1; }); }, { far: 185, lasts: 1.9, zoom: .7, group: 'Clobber: R spectral arms' }],
     ['Clobber flurry hits', 'The small bursts all over the enemy during the flurry.', p => { for (let i = 0; i < 16; i++) p.at(i * .065, () => p.show('flurry', { v: 'punch', x: p.foe.x + (Math.random() - .5) * 70, y: p.foe.y + (Math.random() - .5) * 70 })); }, { far: 185, lasts: 1.6, zoom: .6, group: 'Clobber: hit bursts' }],
     ['Clobber R slam', 'The whole ending of his R: a huge burst, an orange shockwave ring, chunks, rocks, cracks and a crater.', p => { p.move('slam', .3); p.at(.3, () => p.show('slam', { v: 'blast', ...on(p.foe), r: 230, tint: '#ff9d3c' })); }, { far: 185, lasts: 5, group: 'Clobber: R slam' }],
@@ -43,6 +46,44 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Clobber picture crater', 'The crater made from a picture, before the cracks were made in code.', 'Only shows when New cracks is set to 0 in his R slam sliders.', { group: 'Clobber: R slam' }],
     ['Clobber thin swooshes', 'The thin glowing swooshes his punches had before the thick swipes.', 'Only show when the thick swipes are set to 0 in his fist streak sliders.', { group: 'Clobber: swooshes' }],
     ['Clobber round dust clouds', 'The lumpy round dust he had before the dash dust with sharp shapes.', 'Only shows when the new dash dust is set to 0 in his fist streak sliders.', { group: st }]]); }
+
+/* ---------- Boulder ---------- */
+{ const B = (part, list) => rows('boulder', part, list), wallOf = (p, time, more) => { const k = p.kit, a = Math.atan2(ahead.dy, ahead.dx) + Math.PI, z = { fx: a, fy: k.wDeg * Math.PI / 360, half: k.wWide / 2 }; p.zone('bouldercurve', p.foe.x, p.foe.y, k.wArc, time, { ...z, ...more }); return { x: p.foe.x, y: p.foe.y, r: k.wArc, a, h: z.fy, half: z.half + k.wBlast, wide: z.half }; };
+  const crack = (p, at, n, last) => p.at(at, () => p.show('wallcrack', { v: 'none', x: p.foe.x, y: p.foe.y, n, last })), rock = (p, o) => p.shot({ k: 'boulder', by: p.u, team: p.u.team, x: p.u.x + ahead.dx * 70, y: p.u.y + ahead.dy * 70, ...ahead, v: p.kit.qSpeed, w: p.kit.qWide, len: 900, seen: new Set(), hit() {}, ...o });
+  B('Basic attack', [['Boulder punch', 'Dust and stones where his punch lands.', p => p.hit(), { far: 160, lasts: 1.6, zoom: .6 }]]);
+  B('Q', [
+    ['Boulder Q', 'The whole ability: the street packs itself into a rock, and it rolls off.', p => p.cast('q'), { far: 420, lasts: 2.4 }],
+    ['Rolling rock', 'Only the rock on its way, with the heaps of dust it leaves behind.', p => rock(p), { far: 900, lasts: 2 }],
+    ['Rolling rock falling apart', 'Its last second: it trembles, loses pieces and falls apart.', p => rock(p, { len: 700 }), { far: 1400, lasts: 2.4 }]]);
+  B('W', [
+    ['Rock wall', 'The wall coming up out of the street, and falling down when its time is over.', p => wallOf(p, 2.4), { far: 330, lasts: 3.4 }],
+    ['Rock wall cracking', 'What two boulders do to it: dark cracks first, then wide glowing ones.', p => { wallOf(p, 4); crack(p, .6, 1 / 3, 0); crack(p, 1.3, 2 / 3, 1); }, { far: 330, lasts: 3 }],
+    ['Rock wall explosion', 'The third boulder: the wall flies apart to both sides.', p => { const e = wallOf(p, .5, { worn: 2 / 3, last: 1 }); p.at(.5, () => p.show('wallbreak', { v: 'curve', ...e })); }, { far: 330, lasts: 2.6 }]]);
+  B('E', [
+    ['Boulder E', 'The whole ability: he slides, then swings all round him.', p => p.cast('e'), { far: 330, lasts: 2 }],
+    ['Red boulder', 'A boulder his swing has hit, on its way.', p => rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 1500 }), { far: 1400, lasts: 1.6 }],
+    ['Red boulder explosion', 'It bursts at the first enemy.', p => { const s = rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 2000, x: p.foe.x - ahead.dx * 380, y: p.foe.y - ahead.dy * 380 }); p.at(.2, () => { s.len = 0; p.show('rockblast', { v: 'blast', x: p.foe.x - ahead.dx * 58, y: p.foe.y - ahead.dy * 58, r: p.kit.eBlast }); }); }, { far: 520, lasts: 2.2 }]]);
+  B('R', [['Boulder R', 'The whole ability: the rock grows over his head, flies and lands.', p => p.cast('r'), { far: 420, lasts: 3.4 }]]); }
+
+/* ---------- Tarot ---------- */
+{ const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
+  T('Basic attack', [['Tarot card hit', 'Her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
+  T('Passive', [
+    ['Foretold', 'The High Priestess stands over them.', p => { p.show('foretold', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); p.foe.fore = { by: p.u, left: 2 }; p.after(() => { p.foe.fore = null; }); }, { far: 260, lasts: 1.8, zoom: .7 }],
+    ['Foretold used up', 'The mark is used up.', p => { p.foe.fore = { by: p.u, left: 2 }; p.at(.3, () => { p.foe.fore = null; p.show('fated', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); }); }, { far: 260, lasts: 1.6, zoom: .7 }]]);
+  T('Q', [
+    ['Tarot Q', 'The whole ability: one card that lands three times.', p => p.cast('q'), { far: 280, lasts: 2.6 }],
+    ['The Star', 'The first landing, the weakest.', p => land(p, 'star'), { far: 520, lasts: 1.2 }],
+    ['The Moon', 'The second landing.', p => land(p, 'moon'), { far: 520, lasts: 1.4 }],
+    ['The Sun', 'The third landing, the strongest.', p => land(p, 'sun'), { far: 520, lasts: 1.4 }]]);
+  T('W', [['The Fool', 'The card stands there in their place until they are back.', p => p.show('tarotfool', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, d: p.kit.wTime }), { far: 330, lasts: 1.6, zoom: .8 }]]);
+  T('E', [
+    ['The Lovers', 'Two cards, the line between them, and the snap.', p => { const x = p.foe.x, y = p.foe.y, a = -ahead.dy, b = ahead.dx, d = p.kit.eSnap; p.zone('tarotline', x + a * 260, y + b * 260, 45, d, { fx: x - a * 260, fy: y - b * 260, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x: x - a * 260, y: y - b * 260, x2: x + a * 260, y2: y + b * 260, wide: p.kit.eWide })); }, { far: 330, lasts: 2 }],
+    ['The Lovers, thrown ahead', 'The same with the line going the way she looks.', p => { const u = p.u, x = u.x + ahead.dx * 120, y = u.y + ahead.dy * 120, X = u.x + ahead.dx * 640, Y = u.y + ahead.dy * 640, d = p.kit.eSnap; p.zone('tarotline', X, Y, 45, d, { fx: x, fy: y, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x, y, x2: X, y2: Y, wide: p.kit.eWide })); }, { far: 380, lasts: 2 }]]);
+  T('R', [
+    ['Judgement', 'The whole ability: a ring closes in on her, then it lands on everybody.', p => p.cast('r'), { far: 420, lasts: 4 }],
+    ['Judgement heals', 'What an ally sees when it lands: a card goes up.', p => p.show('tarotpop', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, good: 1 }), { far: 420, lasts: 1.4 }],
+    ['Judgement hurts', 'What an enemy gets: a card goes up in red.', p => p.show('tarotpop', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y, good: 0 }), { far: 330, lasts: 1.4 }]]); }
 
 /* ---------- Eon ---------- */
 { const E = (part, list) => rows('eon', part, list), foe = 'clobber', shot = p => { p.hit(); p.at(.55, p.stop); };
@@ -101,11 +142,11 @@ const ahead = { dx: 1, dy: 0 }, on = (q, o) => ({ x: q.x, y: q.y, ...ahead, ...o
     ['Stab charge glint', 'The glints on his blade while he charges, and the glint when he starts.', p => { p.cast('q'); p.at(.7, () => { p.u.ikQ = .02; }); p.at(1.4, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 1.8, zoom: .5, group: Q }],
     ['Stab aim line', 'The line on the street that grows while he charges. It points at your mouse.', p => { p.cast('q'); p.at(1.05, () => { p.hold(.6, () => { p.u.ikQ = Math.min(p.u.ikQ, p.kit.qMax); }); }); p.at(1.65, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 2 }],
     ['Ike turning invisible', 'He fades and leaves puffs of dark smoke where he stood. You see your own Ike see through, enemies do not see him at all.', p => { p.at(.3, () => p.hold(1.6, () => { p.u.ikQ = Math.min(p.kit.qMax, Math.max(p.u.ikQ || 0, p.kit.qHide)); })); p.at(1.9, () => { p.u.ikQ = 0; }); }, { far: 500, lasts: 2.6, zoom: .5, group: 'Ike: turning invisible' }],
-    ['Switchblade dash streak', 'The long thin glint and speed lines along his stab.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
+    ['Switchblade dash streak', 'The blade that runs along his lane as he dashes. In style 2 a studio drawing.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
     ['Switchblade dash hit', 'The streak, chips and blood on the enemy he stabs on the way.', p => p.show('ikeqhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: Q }]]);
   I('W', [
     ['Backstab mark', 'The curve on the street behind an enemy that grows while the backstab builds up. It flashes and glows red when it is ready.', p => { p.hold(2.6, t => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 0, away: 0, f: Math.min(1, t / 1.6) }; }); p.at(2.6, () => { p.foe.ikW = null; }); }, { far: 330, lasts: 3.1, zoom: .6, group: 'Ike: marks on the target' }],
-    ['Backstab ready flash', 'The small red flash and light over an enemy the moment the backstab is ready.', p => { p.hold(1, () => { p.foe.ikW = null; }); p.show('ikewmark', { v: 'none', ...on(p.foe) }); }, { far: 330, lasts: 1.2, zoom: .55, group: W }],
+    ['Backstab ready flash', 'The quick red glow on an enemy the moment the backstab is ready.', p => { p.hold(1, () => { p.foe.ikW = null; }); p.show('ikewmark', { v: 'none', ...on(p.foe) }); }, { far: 330, lasts: 1.2, zoom: .55, group: W }],
     ['Backstab hit', 'A bigger red stab, a flash, a ring and more blood.', p => { p.foe.fx = 1; p.show('ikewstab', { v: 'none', ...on(p.foe) }); }, { far: 170, lasts: 3, zoom: .55, group: W }],
     ['Backstab heal stars', 'Little red stars rising round him when a backstab heals him.', p => p.show('ikewheal', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: W }]]);
   I('E', [
@@ -164,7 +205,7 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
     ['Cigarette burst', 'Flames thrown out where it lands, then the burning circle.', p => { p.zone('ember', p.foe.x, p.foe.y, p.kit.qSpot, p.kit.qStay); p.show('cigpop', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.qSpot }); }, { far: 330, lasts: 3, group: 'Smokey: Q cigarette and burst' }]]);
   S('W', [
     ['Flying oil can', 'The jerry can tumbling through the air.', p => p.zone('can', p.foe.x, p.foe.y, p.kit.wSize, .5, { fx: p.u.x, fy: p.u.y }), { far: 480, lasts: 1.1 }],
-    ['Oil puddle', 'The dark puddle with drops round it and the can lying in it.', p => p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, 2.6), { far: 330, lasts: 3, group: 'Smokey: oil' }],
+    ['Oil puddle', 'The dark puddle with drops round it and the can lying in it.', p => { p.show('splash', { v: 'none', x: p.foe.x, y: p.foe.y }); p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, 2.6); }, { far: 330, lasts: 3, group: 'Smokey: oil' }],
     ['Oil catching fire', 'The puddle lights up, then burns: a white hot edge where it hurts, flames round it and black oil in the middle.', p => { p.zone('oil', p.foe.x, p.foe.y, p.kit.wSize, .6); p.at(.6, () => { p.show('ignite', { v: 'flare', x: p.foe.x, y: p.foe.y, r: p.kit.wSize }); p.zone('flame', p.foe.x, p.foe.y, p.kit.wSize, 2.2); }); }, { far: 330, lasts: 3.2, group: F }]]);
   S('E', [
     ['Oil trail', 'The trail of oil he pours behind him as he runs.', p => { p.cast('e'); p.walk(420, 60); }, { far: 560, lasts: 2.6, group: 'Smokey: oil' }],
@@ -220,12 +261,12 @@ rows('Summoner spells', '', [
   ['Heal motes', 'Green motes circling up round you, and a green ring.', p => p.send({ k: 'summon', u: p.u, s: 'heal' }), { lasts: 2, zoom: .7 }],
   ['Barrier bubble', 'Golden sparks closing in round you like a bubble while the shield holds.', p => { p.hold(2.2, () => { p.u.shield = 100; }); p.at(2.2, () => { p.u.shield = 0; }); p.send({ k: 'summon', u: p.u, s: 'barrier' }); }, { lasts: 2.8, zoom: .7 }],
   ['Cleanse burst', 'Blue motes bursting off you, with two blue rings.', p => p.send({ k: 'summon', u: p.u, s: 'cleanse' }), { lasts: 1.6, zoom: .7 }],
-  ['Teleport column', 'The purple column round you while you are teleporting.', p => { p.send({ k: 'summon', u: p.u, s: 'teleport', t: p.foe }); p.u.port = { t: 9, to: p.u, x: p.u.x, y: p.u.y }; p.at(2.2, () => { p.u.port = null; }); }, { lasts: 2.8, zoom: .7 }],
-  ['Teleport landing circle', 'The purple circle that shows everybody where somebody will land.', p => p.zone('tp', p.foe.x, p.foe.y, 130, 2.4), { far: 330, lasts: 2.8 }],
+  ['Teleport column', 'The purple column round you while you are teleporting, and the landing.', p => { p.send({ k: 'summon', u: p.u, s: 'teleport', t: p.foe }); p.u.port = { t: 4, to: p.u, x: p.u.x, y: p.u.y }; p.after(() => { p.u.port = null; }); }, { lasts: 5, zoom: .7 }],
+  ['Teleport landing circle', 'The purple circle that shows everybody where somebody will land.', p => p.zone('tp', p.foe.x, p.foe.y, 130, 4), { far: 330, lasts: 4.4 }],
   ['Teleport arrival', 'The purple burst where you left and the bigger one where you land.', p => p.send({ k: 'portin', u: p.u, from: { x: p.u.x + 420, y: p.u.y } }), { far: 420, lasts: 1.6 }],
   ['Teleport stopped', 'Purple motes falling back down when a teleport is stopped.', p => p.send({ k: 'portstop', u: p.u }), { lasts: 1.2, zoom: .6 }],
-  ['Blink rings', 'A small ring where you left and a bigger one where you land.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = x + 300; p.send({ k: 'blink', u, from: { x, y } }); }); }, { far: 520, lasts: 1.3 }],
-  ['Rush', 'The burst of speed.', 'It only has a sound, no effect yet.']]);
+  ['Blink rings', 'A small ring where you left and a bigger one where you land.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = x + p.dx * 300; u.y = u.py = y + p.dy * 300; p.send({ k: 'blink', u, from: { x, y } }); }); }, { far: 520, lasts: 1.3 }],
+  ['Rush', 'The burst of speed. In the current look it only has a sound, in style 2 wind follows whoever runs.', p => { const u = p.u, x = u.x, y = u.y, s = 520 / 60; p.send({ k: 'rush', u }); p.hold(1.6, () => { u.buffs.rush = 1; if (Math.abs(u.x - x) + Math.abs(u.y - y) < 900) { u.x = u.px = u.x + p.dx * s; u.y = u.py = u.y + p.dy * s; } }); p.after(() => { u.buffs.rush = 0; }); }, { far: 900, lasts: 2.2 }]]);
 rows('Items', '', [
   ['Item ring', 'The plain ring round you when you use an item, such as the Energy drink.', p => p.send({ k: 'use', u: p.u, s: 'sugar' }), { lasts: 1, zoom: .8 }],
   ['Megaphone ring', 'The same ring but huge, as far as the Megaphone reaches.', p => p.send({ k: 'use', u: p.u, s: 'rally' }), { lasts: 1.1, zoom: 1.4 }],
@@ -252,11 +293,14 @@ rows('What is wrong with somebody', '', [
   ['Fear mark', 'The purple ring and the shaking exclamation mark on somebody who runs away in fear.', p => { p.foe.charm = { left: 2, by: null, fear: .01, x: p.u.x, y: p.u.y }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [
-  ['Flying coin', 'The coin tossed from a minion that dies near you, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],
-  ['Coin catch', 'The yellow ring, sparks and gold number when you catch it.', p => p.send({ k: 'catch', c: { x: p.u.x, y: p.u.y }, g: 14, u: p.u, streak: 1 }), { lasts: 1.2, zoom: .7 }],
-  ['Coin miss', 'The red ring shrinking away when you do not get there.', p => p.send({ k: 'miss', c: { x: p.x, y: p.y }, u: p.u }), { lasts: 1.2, zoom: .8 }],
+  ['Flying coin', 'The coin tossed from a minion that dies near you, with a star at the top, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],
+  ['Coin catch', 'It hops on its edge and into you, with the yellow ring, sparks and gold number.', p => p.send({ k: 'catch', c: { x: p.u.x, y: p.u.y, x0: p.u.x - 200, y0: p.u.y, fly: 1 }, g: 14, u: p.u, streak: 1 }), { lasts: 1.2, zoom: .7 }],
+  ['Coin miss', 'It hops lower and lower and fades, and the red ring shrinks away, when you do not get there.', p => p.send({ k: 'miss', c: { x: p.x, y: p.y, x0: p.x - 200, y0: p.y, fly: 1 }, u: p.u }), { lasts: 1.2, zoom: .8 }],
   ['Last hit coin', 'The coin that flies to you by itself when you kill a minion.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 21, x: p.foe.x, y: p.foe.y, m: 1 }), { far: 380, lasts: 1.6 }],
-  ['Kill gold', 'Three coins flying to you when you kill a champion.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 300, x: p.foe.x, y: p.foe.y }), { far: 380, lasts: 1.8 }],
+  ['Kill gold', 'Coins burst out of the body, stop in the air for a moment and fly to you one after another. The number goes up with each.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 300, x: p.foe.x, y: p.foe.y }), { far: 380, lasts: 2 }],
+  ['Buff camp gold', 'The same with three coins, for a camp that gives a buff.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 90, x: p.foe.x, y: p.foe.y, camp: 1 }), { far: 380, lasts: 1.8 }],
+  ['Dragon and baron gold', 'A fountain of coins that falls in a circle, bounces and lies there, then flies to you.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 200, x: p.foe.x, y: p.foe.y, camp: 2 }), { far: 420, lasts: 5 }],
+  ['Coins for a win', 'Big see-through coins turning slowly in front of the picture when you win.', p => W3.coinRain(), { lasts: 3.8 }],
   ['Level up ring', 'The ring round you when you gain a level.', p => p.send({ k: 'level', u: p.u }), { lasts: 1, zoom: .8 }],
   ['Recall ring', 'The blue ring that closes round you while you go home.', p => { p.hold(2.6, q => { p.u.recall = 5.95 - q / 2.6 * 5.8; }); p.at(2.6, () => { p.u.recall = 0; }); }, { lasts: 3, zoom: .8 }],
   ['Going home ring', 'The ring left behind on the street where you went home from.', p => p.send({ k: 'home', u: { x: p.x, y: p.y }, from: { x: p.u.x, y: p.u.y } }), { lasts: 1, zoom: .8 }]]);
@@ -291,11 +335,22 @@ rows('Fog, smog and pointing', '', [
 for (const [name, say] of [['Shing', 'A thin glint of a blade with a star at its tip.'], ['Shing, blunt and warm for fists', 'The same glint, thick and warm, for a punch.'], ['Sweeping cut', 'A wide curved slash.'], ['Rising cut, for an uppercut', 'The same slash going up.'], ['Star flash', 'A small star that flashes once.'], ['Splinters of light', 'Tiny bits of metal light flying off.'],
   ['Blood', 'Drops of blood and a stain on the street that fades.'], ['Dash dust', 'Sharp anime dust kicked up along a dash.'], ['Dust kick, one push of the foot', 'One kick of the same dust.'], ['Round puffs, for vents and smog', 'Soft round clouds.'], ['Ground cracks, cone', 'A line of cracks in the street that glows, then fades.'], ['Ground cracks, circle with a crater', 'Cracks all round with a dark hollow in the middle.'],
   ['Arcs whirling round a champion', 'Bright arcs that spin round somebody.'], ['Heavy swipe', 'A thick solid curved swipe.'], ['Heavy punch', 'A thick solid straight streak.']]) { const e = env.library.find(q => q.name === name); if (e) { e.say ||= say; e.zoom ||= /circle/.test(name) ? .8 : .6; e.far ||= 420; e.lasts ||= /racks/.test(name) ? 4.6 : /Blood/.test(name) ? 3 : 1.6; } }
-/* Roamer. His abilities play straight from their effect files, these are the finished effects for them */
-{ const R = (part, list) => rows('roamer', part, list), piece = name => p => env.library.find(q => q.name === name).play(p);
-R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic flies, cooling to dark purple.', p => p.hit(), { far: 480, lasts: 1.8, group: 'Ghost magic' }]]);
-R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', piece('Swarm of black cats'), { far: 520, lasts: 2, group: 'Black cats' }]]);
-R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', piece('Quake, a stomp that buzzes'), { far: 300, lasts: 4 }]]);
-R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', piece('Travel ticket, the whole move'), { far: 760, lasts: 6 }]]);
-R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and burst.', piece('Chains, a whole hold'), { far: 350, lasts: 3 }]]); }
+/* ---------- Roamer. The real abilities, so they show in every style ---------- */
+{ const R = (part, list) => rows('roamer', part, list), toss = p => p.w.send('me', { k: 'e', x: p.u.x + ahead.dx * 430, y: p.u.y + ahead.dy * 430 }); // the ticket, on a spot where nobody stands
+R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic flies, cooling to dark purple.', p => { p.hit(); p.at(.55, p.stop); }, { far: 480, lasts: 1.8, group: 'Ghost magic' }]]);
+R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', p => p.cast('q'), { far: 520, lasts: 2, group: 'Black cats' }]]);
+R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', p => p.cast('w'), { far: 260, lasts: 4 }]]);
+R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', p => { toss(p); p.at(2.4, () => p.cast('e')); }, { far: 760, lasts: 4.4, group: 'Ticket' }],
+  ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }]]);
+R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and burst.', p => p.cast('r'), { far: 350, lasts: 3, group: 'Chains' }]]); }
+/* ---------- Drunk. The real abilities. For Q and W the dummy is a friend for as long as it plays ---------- */
+{ const B = (part, list) => rows('drunk', part, list), friend = p => { const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); };
+B('Passive', [['Drunk Tipsy', 'Liquor swirls round her feet, wider with every stack.', p => { for (let i = 1; i < 6; i++) p.at((i - 1) * .7, () => { p.u.force = i; p.u.forceT = 4; }); p.after(() => { p.u.force = 0; }); }, { lasts: 5, zoom: .7 }]]);
+B('Basic attack', [['Drunk flick', 'A flick of liquor out of her cup that bursts on whoever it hits.', p => { p.hit(); p.at(.55, p.stop); }, { far: 400, lasts: 1.8, zoom: .8 }]]);
+B('Q', [['Drunk orb', 'A green healing orb flies down the street, as wide as it heals, with lines streaming behind it. Its wisps come loose round every friend it passes.', p => { friend(p); p.cast('q'); }, { far: 420, lasts: 3 }]]);
+B('W', [['Drunk drink for a friend', 'She tosses a yellow drink. It splashes on a friend, turns green and goes round them in slim strands with sparkles for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
+B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits. Whoever it hits gets the splash of her basic attack, a bit bigger, flies back and skids on their feet.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
+B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }],
+  ['Drunk poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
+  ['Drunk poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }
 return {}; };

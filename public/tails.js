@@ -38,7 +38,8 @@ export const FEEL = {
   still: null    // other numbers for loose cloth while he stands still and his legs are calm, like { flare: 0 }
 };
 /* what is different for one model, by its name. Boulder: wide trousers next to his short legs, and a coat of loose, light cloth that flows and never bounces */
-export const OWN = { boulder: { leg: .47, shin: .47, foot: .3, speed: 1.15, settle: 1, trail: .16, hem: .6, stiff: .06, kick: .08, smooth: .2, give: 1.5, reach: 1.6, rounds: 4, fall: .8, flare: .3, over: 1.3, share: .8, rise: 60, wave: .42, beat: 1.1, still: { flare: 0, tuck: .35, over: 1.15, leg: .38, shin: .38, share: .7, rise: 8, speed: .8 } } };
+export const OWN = { boulder: { leg: .47, shin: .47, foot: .3, speed: 1.15, settle: 1, trail: .16, hem: .6, stiff: .06, kick: .08, smooth: .2, give: 1.5, reach: 1.6, rounds: 4, fall: .8, flare: .3, over: 1.3, share: .8, rise: 60, wave: .42, beat: 1.1, still: { flare: 0, tuck: .35, over: 1.15, leg: .38, shin: .38, share: .7, rise: 8, speed: .8 } },
+  drunk: { leg: .32, shin: .27, speed: 1.6, settle: .5, stiff: .25, rounds: 3 } }; // Drunk: a short robe over wide hips
 /* what changes while a pose made by hand counts fully */
 const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
 const LEGS = [['legL', 'shinL'], ['shinL', 'footL'], ['footL', 'toeL'], ['legR', 'shinR'], ['shinR', 'footR'], ['footR', 'toeR']];

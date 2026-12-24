@@ -13,7 +13,8 @@
   const { R, PITCH, clamp, fly, fx } = env;
   const THREE = R.three;
   const TAU = Math.PI * 2;
-  const F = window.FX.get;
+  /* waterInk: the same water in other colors, for a second copy of it (styles.js) */
+  const F = k => (env.waterInk && env.waterInk[k]) ?? window.FX.get(k);
 
   fx('Snorkel E: new nets', [
     ['net.size', 'Size in the air', .75, .4, 2, .05, ' x'],

@@ -252,6 +252,70 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     }
     return d;
   }
+  /* every ability in the current look or style 2 (fx/restyle.js). Only on this computer */
+  function looks() {
+    const s = window.W3 && W3.styleSwitch;
+    if (!s) return [];
+    return [
+      head('Ability effects'),
+      seg(
+        s.NAMES.map((n, i) => [i, n]),
+        () => s.i,
+        v => {
+          s.i = v;
+        }
+      ),
+      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 yet stay the way they are.'),
+      sws(
+        sw(
+          'Hit areas on the ground',
+          () => W3.marks.on,
+          v => {
+            W3.marks.on = v;
+          }
+        )
+      ),
+      el('p', 'mut', 'A mark where an ability hits: Clobber Q and E, Roamer Q and Drunk E. For Clobber and Roamer in style 2.')
+    ];
+  }
+
+  /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
+  const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
+  const LOOKS = { drunk: ['dr.liquor'] };
+  function kinds() {
+    const d = el('div');
+    let was = '';
+    const up = () => {
+      const key = (c.me || {}).key;
+      if (was === key) return;
+      was = key;
+      d.replaceChildren();
+      for (const [name, id, names] of KINDS[key] || []) {
+        const now = () => c.w.tuned[id] ?? c.w.was(id);
+        const pick = seg(
+          names.map((n, i) => [i + 1, n]),
+          now,
+          v => c.ask({ k: 'tune', set: { [id]: v } })
+        );
+        d.append(head(name), pick);
+      }
+      for (const id of LOOKS[key] || []) {
+        const t = window.FX && FX.list.find(q => q.id === id);
+        if (!t) {
+          was = '';
+          continue;
+        }
+        const pick = seg(t.unit.map((n, i) => [i, n]), () => FX.get(id), v => FX.set(id, v));
+        pick.style.flexWrap = 'wrap';
+        d.append(head(`${t.group}: ${t.name.toLowerCase()}`), pick);
+      }
+    };
+    up();
+    rows.push(up);
+    return d;
+  }
+
   function practice() {
     const m = () => c.me || {};
     const W = () => c.w.opt;
@@ -313,6 +377,8 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         () => m().key,
         k => k !== m().key && pt('champ', { key: k })
       ),
+      kinds(),
+      ...looks(),
       btn(
         'Champions: abilities, looks and feel',
         () => {
@@ -322,7 +388,6 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     ];
     if (c.net) list.push(btn('Switch sides', () => pt('side'), 'wide'));
-    list.push(head('Summoner spells'), spl());
 
     list.push(
       head('Dummies and bots'),
@@ -424,6 +489,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     );
 
+    const about = el('p', 'mut');
+    rows.push(() => {
+      const t = Houses.MODES[Houses.key].about;
+      if (about.textContent !== t) about.textContent = t;
+    });
+    list.push(
+      head('Houses in front of you (J)'),
+      seg(Object.entries(Houses.MODES).map(([k, m]) => [k, m.name]), () => Houses.key, c.houses, 'seg hs'),
+      about
+    );
     list.push(
       head('Time'),
       seg(
@@ -444,6 +519,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         btn('Restart', b => sure(b, 'Restart', () => c.ask({ k: 'clock', reset: 1 })), 'stop')
       )
     );
+    list.push(head('Summoner spells'), spl());
     return list;
   }
   /* a button that asks for a second press */
@@ -857,7 +933,7 @@ function drawn(gen, set, starts) {
     const q = gen().un(p);
     return gen().T({ x: q.x * g[0], y: q.y * g[1] });
   };
-  const at = () => c.G(c.mouse.x, c.mouse.y);
+  const under = () => c.G(c.mouse.x, c.mouse.y); // the spot under the mouse. Not called at(): that name is the shared at(file), which makes picture addresses
 
   const campAt = p =>
     c.w.camps.findIndex((k, i) => dist(k, p) < Math.max(140, c.w.map.camps[i] ? c.w.map.camps[i].r * .8 : 140));
@@ -1008,7 +1084,7 @@ function drawn(gen, set, starts) {
       return true;
     }
     if (e.button !== 0) return false;
-    const p = at();
+    const p = under();
     if (S.place) {
       use(p);
       return true;
@@ -1083,13 +1159,13 @@ function drawn(gen, set, starts) {
   function move() {
     if (S.pan) {
       const a = c.G(S.pan.x, S.pan.y);
-      const b = at();
+      const b = under();
       c.pan(a.x - b.x, a.y - b.y);
       S.pan = { x: c.mouse.x, y: c.mouse.y };
       return;
     }
     if (!editing()) return;
-    const p = at();
+    const p = under();
     if (S.stroke) {
       const l = S.stroke[S.stroke.length - 1];
       if (dist(l, p) > Math.max(45, S.w * .12) && S.stroke.length < 235) S.stroke.push(p);
@@ -1167,7 +1243,7 @@ function drawn(gen, set, starts) {
   function paint(d) {
     const { circ, st, fill, g } = d;
     if (!c.on) return;
-    const p = at();
+    const p = under();
     const ring = (a, close) => {
       g.beginPath();
       a.forEach((v, i) => {

@@ -113,8 +113,8 @@ window.Show = c => {
       return [
         [.3, () => press('q')],
         [.4, () => c.w.send('me', { k: 'attack', id: dummy.id })],
-        [1.7, () => press('q')],
-        [2.9, () => press('q')]
+        [2.1, () => press('q')],
+        [3.9, () => press('q')]
       ];
     }
     if (key === 'snorkel' && now === 'q') {
@@ -150,7 +150,7 @@ window.Show = c => {
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
-    c.me.key === 'clobber' && now === 'q' ? 4.2 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
+    c.me.key === 'clobber' && now === 'q' ? 5 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
 
   /* ---------- the panel ---------- */
   const box = el('div', 'pn');
@@ -167,7 +167,7 @@ window.Show = c => {
 
       if (cls === 'faces') {
         const i = el('i', 'face');
-        i.style.backgroundImage = `url(${at(`assets/face/${v}.jpg`)})`;
+        i.style.backgroundImage = `url(${window.at(`assets/face/${v}.jpg`)})`;
         b.append(i);
       }
 
@@ -2537,7 +2537,10 @@ window.Show = c => {
   };
   /* ---------- the effects library: every effect in the game by name (fx/library.js and fx/names.js). A press plays it, with its own champion, and says what it is ---------- */
   const list = c.W3 && c.W3.library || [], libBox = el('div', 'in fxlib');
-  const LIB = { find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
+  const WAYS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'], libWay = () => { const a = (LIB.way * Math.PI) / 4; return [Math.round(Math.cos(a) * 1e4) / 1e4, Math.round(Math.sin(a) * 1e4) / 1e4]; };
+  /* Current or style 2 for every ability (fx/restyle.js) */
+  const SW = c.W3 && c.W3.styleSwitch, lookSeg = make => SW ? make(SW.NAMES.map((n, i) => [i, n]), () => SW.i, v => { SW.i = +v; }) : el('span');
+  const LIB = { way: 0, find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
   const PARTS = ['Any time', 'Passive', 'Basic attack', 'Q', 'W', 'E', 'R', 'Not used now'], PIECES = 'Pieces to build with', champOf = e => Moba.ROSTER.includes(e.who) ? e.who : '';
   const homeOf = e => champOf(e) ? Moba.CHAMPS[e.who].name : e.who || PIECES, partOf = e => e.part || e.kind || '';
   const spellOf = (who, k) => { const q = 'QWER'.includes(k) && who && Moba.CHAMPS[who][k.toLowerCase()]; return Array.isArray(q) ? `${k}, ${q[0]}` : k; };
@@ -2575,10 +2578,13 @@ window.Show = c => {
       if (c.W3) c.W3.reset();
       if (e.foe && e.foe !== dummy.key) { c.w.leave(dummy); dummy = c.w.hack.dummy(street.x + 300, street.y, e.foe); }
       const far = e.far || 330;
-      put(dummy, street.x + far, street.y);
+      const [wx, wy] = libWay();
+      if (c.W3) c.W3.libWay = [wx, wy];
+      put(dummy, street.x + wx * far, street.y + wy * far);
+      Object.assign(c.me, { fx: wx, fy: wy });
       dummy.post = { x: dummy.x, y: dummy.y };
       dummy.max = dummy.hp = 5000;
-      Object.assign(dummy, { fx: -1, fy: 0 });
+      Object.assign(dummy, { fx: -wx, fy: -wy });
       LIB.run = { e, far, t0: c.w.t, todo: [], held: [], off: [], props: [], eye: null, over: false, going: false };
       LIB.run.todo.push({ t: .25, f: () => e.play(stageFor(e, LIB.run)) });
     } else LIB.run = null;
@@ -2611,7 +2617,7 @@ window.Show = c => {
     again.disabled = !e || !e.play;
     sl.disabled = !e || !e.group || !(window.FX && FX.list.some(q => q.group.startsWith(e.group)));
     row.append(again, pickFrom([[false, 'Once'], [true, 'On repeat']], () => LIB.loop, v => { LIB.loop = v === true || v === 'true'; if (LIB.loop && LIB.e && LIB.e.play && (!LIB.run || LIB.run.over)) playOne(LIB.e); }), sl);
-    nowBox.append(row, pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }));
+    nowBox.append(row, lookSeg(pickFrom), pickFrom(WAYS.map((w, i) => [i, w]), () => LIB.way, v => { LIB.way = +v; if (LIB.e && LIB.e.play) playOne(LIB.e); }), pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }));
     if (LIB.dials && !sl.disabled) { const d = el('div', 'layers fxdials'); d.append(...kit.effects(e.group)); nowBox.append(d); }
   }
   function drawGroups() {
@@ -2723,6 +2729,10 @@ window.Show = c => {
     newBox,
     seg([[true, 'You play'], [false, 'On repeat']], () => S.play, hand),
     how,
+    el('h3', '', 'Ability effects'),
+    lookSeg(seg),
+    el('h3', '', 'Hit areas on the ground'),
+    seg([[true, 'On'], [false, 'Off']], () => c.W3.marks.on, v => { c.W3.marks.on = v; }),
     el('h3', '', 'Move'),
     moves,
     el('h3', '', 'Speed'),
@@ -2752,23 +2762,183 @@ window.Show = c => {
     bench,
     ...kit.out
   );
-  /* two pages: one champion and what it does, or every effect by name. /?effects=library opens the second */
-  let page = /^\?effects=library/.test(location.search) ? 'lib' : 'try';
+  /* ---------- the style test: the same plain effects in several styles, to pick one look for the whole game (fx/styles.js) ---------- */
+  const styBox = el('div', 'in'), ST = c.W3 && c.W3.styles, sty = { kind: 'bolt', style: 'cel', way: 0, turn: 0, loop: true, left: 0, gap: 0, n: 0, crowd: [] };
+  const styleNames = ST ? ST.STYLES.map(([k, n, out], i) => [k, n, i + 1, out]).filter(q => !q[3]) : [];
+  const crowdOff = () => { for (const u of sty.crowd) if (u.champ) c.w.leave(u); c.w.units = c.w.units.filter(u => !sty.crowd.includes(u)); sty.crowd = []; };
+  /* a fight to look through: two champions and four minions a side, all standing where the effects go off */
+  function crowdOn() {
+    crowdOff();
+    const K = c.w.num.MINION;
+    [['ike', 210, -170], ['snorkel', 420, 190], ['smokey', 610, -120], ['clobber', 90, 200]].forEach(([key, x, y]) => { const d = c.w.hack.dummy(street.x + x, street.y + y, key); d.champ = 1; Object.assign(d, { fx: x > 300 ? -1 : 1, fy: 0, max: 5000, hp: 5000 }); sty.crowd.push(d); });
+    for (let i = 0; i < 8; i++) { const type = i % 4 > 1 ? 'caster' : 'melee', k = K[type] || Object.values(K)[0], x = street.x + (i < 4 ? 170 : 380) + (i % 2) * 55, y = street.y + (i % 4 - 1.5) * 95; sty.crowd.push(c.w.unit({ kind: 'minion', type: K[type] ? type : Object.keys(K)[0], k, team: i < 4 ? 0 : 1, x, y, r: k.r, max: 5000, ad: 0, range: k.range, fx: i < 4 ? 1 : -1, fy: 0, pts: [{ x, y }, { x, y }], i: 1, side: 0, lane: 0 })); }
+  }
+  const styleFar = () => (ST.FAR || {})[sty.kind] || 500;
+  /* which way it is cast: one of eight, or the next one every time it plays */
+  const wayOf = () => { const a = ((sty.way === 'all' ? sty.turn : +sty.way) * Math.PI) / 4; return [Math.cos(a), Math.sin(a)]; };
+  function playStyle() {
+    if (!ST) return;
+    ST.clear();
+    clearRun();
+    LIB.run = null;
+    put(c.me, street.x, street.y);
+    if (sty.kind !== 'fight') sty.turn++;
+    const [wx, wy] = sty.kind === 'fight' ? [1, 0] : wayOf(), far = styleFar();
+    put(dummy, street.x + wx * far, street.y + wy * far);
+    dummy.post = { x: dummy.x, y: dummy.y };
+    Object.assign(dummy, { fx: -wx, fy: -wy });
+    Object.assign(c.me, { order: null, path: null, fx: wx, fy: wy });
+    if ((sty.kind === 'fight') !== sty.crowd.length > 0) sty.kind === 'fight' ? crowdOn() : crowdOff();
+    sty.n = 0;
+    sty.gap = 0;
+    sty.left = sty.kind === 'fight' ? 6 : ST.lasts[sty.kind];
+    if (sty.kind !== 'fight') ST.cast({ kind: sty.kind, style: sty.style, x: street.x, y: street.y, dx: wx, dy: wy, far });
+  }
+  let styT = 0;
+  function stepStyle() {
+    const dt = Math.max(0, Math.min(.1, c.w.t - styT));
+    styT = c.w.t;
+    sty.left -= dt;
+    /* the same fight for every style: who throws what, and when, never changes */
+    if (sty.kind === 'fight' && sty.left > .8 && (sty.gap -= dt) <= 0) {
+      const all = [c.me, dummy, ...sty.crowd.filter(u => u.champ)], i = sty.n++, u = all[(i * 5) % all.length], foes = all.filter(q => q !== u), t = foes[(i * 3 + 1) % foes.length];
+      ST.cast({ kind: (ST.has(sty.style, 'zone') ? ['shot', 'bolt', 'slam', 'sweep', 'shot', 'zone'] : ['shot', 'bolt', 'slam', 'shot'])[i % (ST.has(sty.style, 'zone') ? 6 : 4)], style: sty.style, x: u.x, y: u.y, dx: t.x - u.x, dy: t.y - u.y, far: Math.max(260, Math.hypot(t.x - u.x, t.y - u.y)) });
+      sty.gap = .33;
+    }
+    if (sty.left < -.35 && sty.loop) playStyle();
+  }
+  const kindSeg = seg([...(ST ? ST.KINDS : []), ['fight', 'Messy fight']], () => sty.kind, v => { sty.kind = v; if (v !== 'fight' && !ST.has(sty.style, v)) { sty.style = ['cel', 'drawn'].find(k => ST.has(k, v)); for (const b of styleSeg.children) b.classList.toggle('on', b.value === sty.style); } playStyle(); });
+  const styleSeg = seg(styleNames.map(([k, n, i]) => [k, `${i}. ${n}`]), () => sty.style, v => { sty.style = v; if (sty.kind !== 'fight' && !ST.has(v, sty.kind)) { sty.kind = ST.KINDS.find(([k]) => ST.has(v, k))[0]; for (const b of kindSeg.children) b.classList.toggle('on', b.value === sty.kind); } playStyle(); });
+  /* many names: more than one row, so each can be read */
+  for (const q of [kindSeg, styleSeg]) { q.style.flexWrap = 'wrap'; for (const b of q.children) b.style.flex = '1 1 auto'; }
+  const pickStyle = i => { const b = styleSeg.children[i]; if (b) b.click(); };
+  addEventListener('keydown', e => {
+    if (page !== 'sty' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !box.isConnected) return;
+    const n = +e.key;
+    if (styleNames.some(q => q[2] === n)) pickStyle(styleNames.findIndex(q => q[2] === n));
+    else if (e.key === ' ') playStyle();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  styBox.append(
+    el('p', 'mut', `Plain effects, each with the same colors, sizes and timing in every style, so you only judge the style. Keys ${styleNames.map(q => q[2]).join(', ')} switch it, Space plays it again, K turns the Cartoon look on.`),
+    el('h3', '', 'Effect'), kindSeg, el('h3', '', 'Style'), styleSeg,
+    el('p', 'mut', 'The sweeping slash and the poison zone are only in styles 2 and 5. The dust slam, the energy shot, the crater hit, the lightning burst, the lightning strike, the fire into smoke, the water splash, the energy orb, the angular slash, the beam, the sand spray and the fire burst are only in style 1.'),
+    el('h3', '', 'Cast toward'), seg([...WAYS.map((w, i) => [i, w]), ['all', 'All in turn']], () => sty.way, v => { sty.way = v; playStyle(); }),
+    el('h3', '', 'Play'), seg([[true, 'On repeat'], [false, 'Once']], () => sty.loop, v => { sty.loop = v === true || v === 'true'; if (sty.loop) playStyle(); }), kit.btn('Play again', playStyle),
+    el('h3', '', 'Speed'), seg([[.1, '1/10'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); }),
+    el('h3', '', 'Camera'), seg([[1, 'As in a match'], [.7, 'Closer'], [.4, 'Close up']], () => S.far, v => { S.far = v; for (const f of paints) f(); })
+  );
+  /* ---------- the library of themes: one effect for each theme, that belong to nobody (fx/themes.js). Its files are only loaded when this page is opened ---------- */
+  const themeBox = el('div', 'in fxlib'), THEMES = { list: [], find: '', e: null, loading: null };
+  const themeNow = el('div', 'fxnow'), themeGroups = el('div'), themeFind = el('input', 'find');
+  const loadScript = src => new Promise((done, failed) => {
+    const s = document.createElement('script');
+    Object.assign(s, { src, onload: done, onerror: () => failed(new Error(src + ' did not load')) });
+    document.head.append(s);
+  });
+  const loadThemes = () => (THEMES.loading ||= (async () => {
+    await loadScript('fx/themes.js');
+    const got = await Promise.allSettled(Themes.GROUPS.map(([k]) => loadScript(`fx/themes-${k}.js`)));
+    for (const q of got) if (q.reason) console.error(q.reason.message);
+    THEMES.list = c.W3 ? Themes.list(c.W3.paintTools).map(asEffect) : [];
+    themeFind.placeholder = `Search ${THEMES.list.length} themes`;
+    drawThemes();
+  })());
+  /* the stage of the effects library plays it: this only turns a theme into one of its effects */
+  function asEffect(theme) {
+    return { name: theme.name, say: theme.say, far: theme.far, lasts: theme.lasts, zoom: theme.zoom, theme, play(st) {
+      const D = c.W3.paintTools, far = theme.far || 330, { u, foe, dx, dy } = st;
+      const carry = (who, by, s) => {
+        const x0 = who.x, y0 = who.y;
+        st.hold(s, t => { const k = 1 - (1 - Math.min(1, t / s)) ** 2; who.px = who.x; who.py = who.y; who.x = x0 + dx * by * k; who.y = y0 + dy * by * k; });
+      };
+      D.kit();
+      theme.play({
+        me: { x: u.x, y: u.y, dx, dy, far, reach: far },
+        foe: { x: foe.x, y: foe.y, dx, dy, far: 0, reach: 0 },
+        u, t: foe, dx, dy, far,
+        play: D.play,
+        at: st.at,
+        move: st.move,
+        run: (by, s) => carry(u, by, s),
+        shove: (by, s) => carry(foe, by, s)
+      });
+    } };
+  }
+  function playTheme(e) {
+    THEMES.e = e;
+    playOne(e);
+    drawThemeNow();
+    for (const b of themeGroups.querySelectorAll('.thm')) b.classList.toggle('on', b.fx === e);
+  }
+  function drawThemeNow() {
+    const e = THEMES.e, again = kit.btn('Play again', () => playTheme(THEMES.e)), row = el('div', 'fxrow');
+    again.disabled = !e;
+    row.append(again, pickFrom([[false, 'Once'], [true, 'On repeat']], () => LIB.loop, v => { LIB.loop = v === true || v === 'true'; if (LIB.loop && THEMES.e && (!LIB.run || LIB.run.over)) playTheme(THEMES.e); }));
+    themeNow.replaceChildren(
+      el('b', '', e ? e.name : 'Press a picture to play it'),
+      el('p', e ? '' : 'mut', e ? e.say : 'One effect for each theme, for ideas and to take pieces from.'),
+      row,
+      pickFrom(WAYS.map((w, i) => [i, w]), () => LIB.way, v => { LIB.way = +v; if (THEMES.e) playTheme(THEMES.e); }),
+      pickFrom([[.1, '1/10 speed'], [.25, '1/4'], [.5, '1/2'], [1, 'Normal']], () => S.rate, v => { S.rate = v; c.speed(v); for (const f of paints) f(); })
+    );
+    if (e) themeNow.append(el('p', 'mut', `Style ${e.theme.style || 2}, called ${e.theme.key} in fx/themes-${e.theme.group}.js`));
+  }
+  function drawThemes() {
+    const q = THEMES.find.trim().toLowerCase();
+    themeGroups.replaceChildren();
+    for (const [group, name] of Themes.GROUPS) {
+      const mine = THEMES.list.filter(e => e.theme.group === group && (!q || [e.name, e.say, e.theme.key, name].join(' ').toLowerCase().includes(q)));
+      if (!mine.length) continue;
+      const grid = el('div', 'thms');
+      for (const e of mine) {
+        const b = el('button', 'thm' + (THEMES.e === e ? ' on' : '')), pic = el('i'), file = `assets/theme/${e.theme.key}.jpg`;
+        if (window.TAGS && TAGS[file]) pic.style.backgroundImage = `url(${window.at(file)})`;
+        b.append(pic, el('span', '', e.name));
+        b.fx = e;
+        b.title = e.say || '';
+        b.onclick = () => { b.blur(); playTheme(e); };
+        grid.append(b);
+      }
+      themeGroups.append(el('h3', '', `${name}, ${mine.length}`), grid);
+    }
+    if (!themeGroups.children.length) themeGroups.append(el('p', 'mut', q ? 'Nothing with that name.' : 'There are no themes yet.'));
+  }
+  themeFind.type = 'search';
+  themeFind.oninput = () => { THEMES.find = themeFind.value; drawThemes(); };
+  themeFind.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { themeFind.value = THEMES.find = ''; drawThemes(); themeFind.blur(); } };
+  const themeTop = el('div', 'fxtop');
+  themeTop.append(themeNow, themeFind);
+  themeBox.append(themeTop, themeGroups);
+  themeBox.hidden = true;
+  drawThemeNow();
+  /* four pages: one champion and what it does, every effect by name (/?effects=library), the themes (/?effects=themes), and the style test (/?effects=styles) */
+  let page = /^\?effects=library/.test(location.search) ? 'lib' : /^\?effects=styles/.test(location.search) ? 'sty' : /^\?effects=themes/.test(location.search) ? 'thm' : 'try';
   const turnTo = v => {
     page = v;
     if (v === 'lib' && N.on) showNew(0);
     body.hidden = v !== 'try';
     libBox.hidden = v !== 'lib';
-    if (v !== 'lib') stopLib();
+    themeBox.hidden = v !== 'thm';
+    stopLib();
+    if (v === 'thm') loadThemes();
+    const was = !styBox.hidden;
+    styBox.hidden = v !== 'sty';
+    if (v === 'sty') { hand(true); playStyle(); } else if (was && ST) { ST.clear(); crowdOff(); }
   };
-  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library']], () => page, turnTo, 'seg fxtabs');
+  /* for tools/look.js: any effect of the library, any way */
+  window.LOOK = { themes: () => loadThemes().then(() => THEMES.list.map(e => e.theme)), theme(key, way = 0) { const e = THEMES.list.find(q => q.theme.key === key); if (!e) return false; LIB.way = way; LIB.loop = false; playTheme(e); return true; }, play(name, way = 0) { const e = list.find(q => q.name === name); if (!e) return false; LIB.way = way; LIB.loop = false; playOne(e); return true; }, going: () => !!(LIB.run && LIB.run.going), far(v) { S.far = v; } };
+  styBox.hidden = true;
+  const pages = seg([['try', 'Try a champion'], ['lib', 'Effects library'], ['thm', 'Themes'], ['sty', 'Style test']], () => page, turnTo, 'seg fxtabs');
   drawNow();
   drawGroups();
-  turnTo(page);
-  box.append(top, pages, body, libBox);
+  box.append(top, pages, body, libBox, themeBox, styBox);
   document.body.append(box);
   for (const f of paints) f();
   ready();
+  turnTo(page);
   drawLayers();
   drawServo();
   drawWho();
@@ -2825,6 +2995,7 @@ window.Show = c => {
           : c.look(f[0], f[1] + 60, S.far, left, low);
       }
       if (S.play) {
+        if (page === 'sty') { stepStyle(); const [wx, wy] = sty.kind === 'fight' ? [1, 0] : wayOf(), r = sty.kind === 'fight' ? 260 : styleFar() / 2; return c.look(street.x + wx * r, street.y + wy * r + 60, S.far, left, low); }
         stepLib();
         const r = LIB.run;
         if (dummy.hp < 1500 && !(r && !r.over)) dummy.hp = dummy.max;
@@ -2832,7 +3003,8 @@ window.Show = c => {
           const zoom = r.e.zoom || 1;
           if (r.eye) return c.look(r.eye[0], r.eye[1] + 60, S.far * zoom, left, low);
           const aside = r.e.zoom <= .5 && r.far >= 450 ? 30 : Math.min(r.far, 520) / 2;
-          return c.look(street.x + aside, street.y + 60, S.far * zoom, left, low);
+          const [wx, wy] = libWay();
+          return c.look(street.x + aside * wx, street.y + aside * wy + 60, S.far * zoom, left, low);
         }
         const [x, y] = c.spot();
         return c.look(x, y + 60, S.far, left, low);

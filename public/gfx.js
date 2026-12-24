@@ -10,6 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
+import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -404,7 +405,10 @@ const MU = {
   mLamp: { value: 1 },
   mPool: { value: 1 },
   mPoolC: { value: new THREE.Vector4(0, 0, 0, 0) }, // another color for the lamp light on the street, the last number is how much of it
-  mCut: { value: new THREE.Vector4(0, 0, 0, 0) }
+  mCut: { value: new THREE.Vector4(0, 0, 0, 0) },
+  hHow: { value: 0 }, // houses in front of you, see houses.js: which way they get out of it
+  hMe: { value: 0 }, // where you stand from back to front: only what is nearer to the camera gets the soft hole
+  hData: { value: null } // and for each house how tall it is now and how far it has faded
 };
 /* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
    No lights: the shaders skip all of it and nothing is sent. LIGHTS is how many shine at once */
@@ -432,7 +436,16 @@ const MOOD_FS = `#include <opaque_fragment>
 #endif
     gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
   if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (mix(vec3(.3), .07 + 1.6 * gl_FragColor.rgb, rClear) + edge * edge); }
-  if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
+#ifdef HOUSES
+  { /* a fixed pattern of dots that thins out, so a house fades without having to be drawn after everything else. The numbered picture (rMood under 0) only knows there or gone */
+    vec2 g = mod(floor(gl_FragCoord.xy), 4.); vec2 g2 = mod(g, 2.), g4 = floor(g / 2.); float dot4 = (4. * mod(2. * g2.x + 3. * g2.y, 4.) + mod(2. * g4.x + 3. * g4.y, 4.) + .5) / 16.; if (rMood < -.5) dot4 = .5;
+    float foot = 1. - smoothstep(4., 20., vWorld.z), there = 1.;
+    if (vFade > 0.) there = 1. - vFade;
+    if (hHow > .5 && hHow < 1.5 && mCut.w > 0. && vWorld.y < hMe) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y;
+      float wob = sin(vWorld.x * .043 + sin(vWorld.z * .051) * 1.7) * .06 + sin(vWorld.z * .067 + vWorld.x * .021 + 2.) * .05; there = max(foot, smoothstep(.62, 1.02, length(d * vec2(1., .8)) / mCut.w + wob)); }
+    if (there < dot4) discard; }
+  if (hHow < .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
+#endif
   vec3 lit = vec3(0.); if (lMany > 0 && rMood > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); vec3 b = lightAt(vWorld, dot(n, cameraPosition - vWorld) < 0. ? -n : n);
     lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
@@ -441,8 +454,38 @@ const MOOD_FS = `#include <opaque_fragment>
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   gl_FragColor.rgb *= 1. - rDim;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
+/* The street is not flat: its tar lies at 4, lines and curbs up to 8, rails at 12 (city.js). An effect that lies lower would flicker with them or
+   vanish under them. So whatever see-through thing is drawn just above the ground counts as this high when the graphics card asks what is in
+   front. It does not move on the screen, and people and houses still stand in front of it. single(), mulMat() and matOf() do it by themselves, so an
+   effect can lie at any height from 0 up */
+const STREET = 12.6;
+const LIFT = { value: 0 }; // 0: the home screen, which has no street
+const LIFT_HEAD = 'uniform float uLift;\n';
+const LIFT_VS = `
+  if (uLift > 0.0 && gl_Position.w > 1.0) {
+    vec3 seen = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w), rise = vec3(viewMatrix[2].xyz);
+    float eyeUp = -dot(rise, viewMatrix[3].xyz), up = eyeUp + dot(rise, seen);
+    if (up > -1.0 && up < uLift && eyeUp > uLift + 1.0) { // under the street stays under the street
+      float far = seen.z * (eyeUp - uLift) / (eyeUp - up);
+      gl_Position.z = min(gl_Position.z, (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w);
+    }
+  }
+`;
+function lifted(m) {
+  if (!m.isShaderMaterial || !m.transparent || m.depthWrite || !m.depthTest || m.uniforms.uLift) return m;
+  const end = m.vertexShader.lastIndexOf('}');
+  m.uniforms.uLift = LIFT;
+  m.vertexShader = LIFT_HEAD + m.vertexShader.slice(0, end) + LIFT_VS + m.vertexShader.slice(end);
+  return m;
+}
+
+/* a house gets lower by its number (houses.js), which stands where other things have their spot in a picture */
+const HOUSE_VS = `vFade = 0.; if (uv.x > 1.5) { int hi = int(uv.x + .5); vec4 hq = texelFetch(hData, ivec2(hi % 64, hi / 64), 0); if (hHow > .5) { vFade = hq.y; if (transformed.z > 0.) transformed.z *= hq.x; } }
+`;
 const MOOD_VS = `#include <project_vertex>
-  vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
+  vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;
+#ifdef LIES
+${LIFT_VS}#endif`;
 // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
 const HIT = new WeakMap();
 const HITC = new WeakMap();
@@ -456,6 +499,7 @@ const C3 = new THREE.Color();
 function mooded(m, mood = 1, cut = 0, add = 0) {
   if (DONE.has(m)) return m;
   DONE.add(m);
+  m.userData.house = !!cut;
   const hit = { value: 0 };
   const hitC = { value: new THREE.Color(1, 1, 1) };
   HIT.set(m, hit);
@@ -469,14 +513,78 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
     prev.call(m, sh, r);
     Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC }, coat);
 
+    if (m.defines && 'LIES' in m.defines) sh.uniforms.uLift = LIFT;
     sh.vertexShader =
-      'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', MOOD_VS);
+      '#ifdef LIES\n' + LIFT_HEAD + '#endif\nvarying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', (cut ? HOUSE_VS : '') + MOOD_VS);
+    if (cut) sh.vertexShader = 'varying float vFade;\nuniform float hHow;\nuniform sampler2D hData;\n' + sh.vertexShader;
 
-    sh.fragmentShader = MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
+    sh.fragmentShader = (cut ? '#define HOUSES\nvarying float vFade;\nuniform float hHow, hMe;\n' : '') + MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
   };
-  m.customProgramCacheKey = () => key + '|mood';
+  m.customProgramCacheKey = () => key + '|mood' + (cut ? '|house' : '');
   return m;
 }
+
+/* Parts of a body that light up from their end: any model with the bones Tail01, Tail02 and so on gets it by itself (Goro). An item says tip and paws, 0 to 1: how far the light has come down the tail, and up both arms from
+   the claws. Flat bands with a torn edge: white at the end, then light blue, then a thin deep blue. On the arms white only comes in once they are lit far up. Each corner of the model knows how far from the end it is, worked out
+   once from the bones in their rest pose */
+const TIPS = new WeakMap();
+const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
+const tipped = (mesh, m) => {
+  const g = mesh.geometry;
+  if (!g.attributes.aLit) {
+    const { bones, boneInverses } = mesh.skeleton;
+    const { position, skinIndex, skinWeight } = g.attributes;
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), d = new THREE.Vector3();
+    const lit = new Float32Array(position.count * 2);
+    /* along a chain of bones, for all corners that hang on bones called like own. Puts 0 (where it begins) to 1 (its end) into row */
+    const along = (chain, own, row) => {
+      const T = chain.map(n => bones.findIndex(b => b.name === n)).filter(i => i >= 0);
+      if (T.length < 2) return;
+      const mine = new Set(bones.map((b, i) => (own.test(b.name) ? i : -1)));
+      const at = T.map(i => new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()));
+      at.push(at.at(-1).clone().multiplyScalar(2).sub(at.at(-2))); // the last bone is about as long as the one before
+      const from = [0];
+      for (let k = 0; k < T.length; k++) from.push(from[k] + at[k].distanceTo(at[k + 1]));
+      const found = [];
+      let top = 0;
+      for (let i = 0; i < position.count; i++) {
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (mine.has(skinIndex.getComponent(i, k))) w += skinWeight.getComponent(i, k);
+        if (w < .5) continue;
+        v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix);
+        let best = 1e9, far = 0;
+        for (let k = 0; k < T.length; k++) {
+          d.subVectors(at[k + 1], at[k]);
+          const f = Math.min(k === T.length - 1 ? 1.5 : 1, Math.max(0, a.subVectors(v, at[k]).dot(d) / d.lengthSq()));
+          const q = a.copy(at[k]).addScaledVector(d, f).distanceToSquared(v);
+          if (q < best) {
+            best = q;
+            far = from[k] + f * (from[k + 1] - from[k]);
+          }
+        }
+        found.push([i, far]);
+        top = Math.max(top, far);
+      }
+      for (const [i, far] of found) lit[i * 2 + row] = Math.max(.001, far / top);
+    };
+    along(bones.map(b => b.name).filter(n => /^Tail\d+$/.test(n)).sort(), /^Tail\d+$/, 0);
+    for (const s of ['L_', 'R_']) along(ARM.map(n => s + n), new RegExp('^' + s + '(Upperarm|Elbow|Forearm|Hand|Thumb|Index|Mid|Ring|Pinky)'), 1);
+    g.setAttribute('aLit', new THREE.BufferAttribute(lit, 2));
+  }
+  const tip = { value: new THREE.Vector2() }, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.uniforms.rLit = tip;
+    sh.vertexShader = 'attribute vec2 aLit;\nvarying vec2 vLit;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vLit = aLit;');
+    sh.fragmentShader = 'varying vec2 vLit;\nuniform vec2 rLit;\n' + sh.fragmentShader.replace('if (rHit > 0.)', `if (rLit.x + rLit.y > 0.) { vec2 f = vec2(9.); float torn = .02 * sin(vWorld.x * .31 + vWorld.y * .23) * sin(vWorld.z * .27 + 1.);
+    if (rLit.x > 0. && vLit.x > 0.) f = vec2((1. - vLit.x + torn) / rLit.x, .56);
+    if (rLit.y > 0. && vLit.y > 0.) f = vec2((1. - vLit.y + torn * 1.5) / rLit.y, max(0., rLit.y - .5) * .62);
+    if (f.x < 1.) gl_FragColor.rgb = f.x < f.y ? vec3(.93, .98, 1.) : f.x < .84 ? vec3(.13, .52, 1.) : vec3(.02, .13, .66); }
+  if (rHit > 0.)`);
+  };
+  m.customProgramCacheKey = () => key + '|lit';
+  TIPS.set(m, tip);
+};
 
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -614,6 +722,84 @@ function create(cv) {
     depthWrite: false
   });
 
+  /* the shape of whoever stands behind a house: a flat color with a light rim. 1 your team, 2 the other, 3 you */
+  const NOHOLE = new THREE.Vector4();
+  const behind = new THREE.WebGLRenderTarget(4, 4, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
+  });
+  const behindMat = new THREE.ShaderMaterial({ name: 'Shape behind houses',
+    uniforms: { ids: { value: ids.texture }, dep: { value: ids.depthTexture }, me: { value: behind.texture }, meDep: { value: behind.depthTexture }, px: { value: new THREE.Vector2() } },
+    vertexShader: INK_VS,
+    fragmentShader: `uniform sampler2D ids, dep, me, meDep; uniform vec2 px;
+float far(float d) { return 600000. / (60000. - d * 59990.); } // the camera sees from 10 to 60000
+float who(vec2 p) { return floor(texture2D(me, p).r * 255. + .5); }
+void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = who(at); if (w < .5) discard;
+  if (texture2D(ids, at).r > .002 || far(texture2D(meDep, at).r) - far(texture2D(dep, at).r) < 6.) discard; // seen, or somebody else stands there
+  float rim = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; if (who(at + vec2(cos(a), sin(a)) * px * 2.) < .5) rim += 1.; }
+  vec3 c = w > 2.5 ? vec3(.16, .78, .62) : w > 1.5 ? vec3(.86, .2, .2) : vec3(.2, .5, .92); gl_FragColor = vec4(mix(c, vec3(1.), min(1., rim * .4) * .85), rim > 0. ? .95 : .62); }`,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false
+  });
+
+  /* what stays of houses that faded: all of them once more in a picture of their own, only how far each has faded, and how deep it is. Then one flat shape over the
+     finished picture, so no wall shows through another, with a line along its inner edge. Gaps of a few pixels between houses are closed first, or they would get a line too. It has the depth of the houses, so what stands in front of them stays in front */
+  const gone = new THREE.WebGLRenderTarget(4, 4, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
+  });
+  const goneMat = new THREE.ShaderMaterial({ name: 'Faded houses, where',
+    uniforms: { hData: MU.hData },
+    vertexShader: `uniform sampler2D hData; varying float vF; void main() { vF = 0.; if (uv.x > 1.5) { int i = int(uv.x + .5); vF = texelFetch(hData, ivec2(i % 64, i / 64), 0).y; }
+  gl_Position = vF > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }`,
+    fragmentShader: 'varying float vF; void main() { gl_FragColor = vec4(vF, 0., 0., 1.); }',
+    side: THREE.DoubleSide
+  });
+  const ghostMat = new THREE.ShaderMaterial({ name: 'Faded houses',
+    uniforms: { gone: { value: gone.texture }, dep: { value: gone.depthTexture }, color: { value: new THREE.Vector3() }, much: { value: new THREE.Vector3() }, gap: { value: 1 } }, // much: the shape, the line on top, how thick in pixels
+    vertexShader: INK_VS,
+    fragmentShader: `uniform sampler2D gone, dep; uniform vec3 color, much; uniform int gap; ivec2 top;
+const ivec2 WAY[4] = ivec2[4](ivec2(1, 0), ivec2(0, 1), ivec2(1, 1), ivec2(1, -1));
+float raw(ivec2 p) { return texelFetch(gone, clamp(p, ivec2(0), top), 0).r; }
+/* how far the houses at this pixel faded. In a gap: what is on both sides of it. from: where that was found */
+float at(ivec2 p, out ivec2 from) { from = p; float f = raw(p); if (f > 0.) return f;
+  for (int i = 0; i < 4; i++) for (int k = 1; k <= 3; k++) { ivec2 d = WAY[i] * gap * k; float a = raw(p + d); if (a <= 0.) continue; for (int j = 1; j <= 3; j++) { float b = raw(p - WAY[i] * gap * j); if (b > 0.) { from = clamp(p + d, ivec2(0), top); return min(a, b); } } }
+  return 0.; }
+void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), from, no; float f = at(p, from); if (f <= 0.) discard;
+  float e = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; e += max(0., f - at(p + ivec2(round(vec2(cos(a), sin(a)) * much.z)), no)); }
+  gl_FragDepth = texelFetch(dep, from, 0).r; gl_FragColor = vec4(color, f * much.x + min(f, e * .34) * much.y); }`,
+    transparent: true,
+    depthWrite: false
+  });
+  const ghostScene = new THREE.Scene();
+  {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ghostMat);
+    q.frustumCulled = false;
+    ghostScene.add(q);
+  }
+  function ghosts(g) {
+    const w = renderer.domElement.width, h = renderer.domElement.height;
+    if (gone.width !== w || gone.height !== h) gone.setSize(w, h);
+    const city = view.children.filter(q => q.material.userData.house), were = city.map(q => q.material), all = idView.children;
+    for (const q of city) q.material = goneMat;
+    idView.children = city;
+    renderer.setRenderTarget(gone);
+    renderer.info.render.frame--; // still the same picture, as for the ink
+    inOrder(idView, camera);
+    renderer.setRenderTarget(null);
+    idView.children = all;
+    city.forEach((q, i) => (q.material = were[i]));
+    ghostMat.uniforms.color.value.set(...hex(g.color));
+    ghostMat.uniforms.much.value.set(g.shape, g.line, g.thick * renderer.getPixelRatio());
+    ghostMat.uniforms.gap.value = Math.max(1, Math.round(renderer.getPixelRatio()));
+    renderer.autoClear = false;
+    render(ghostScene, inkCam);
+    renderer.autoClear = true;
+  }
+
   /* the sky: zenith at the top of the screen down to the haze */
   let skyKey = '',
     skyTex = null;
@@ -646,8 +832,9 @@ function create(cv) {
   const inkPos = new THREE.BufferAttribute(new Float32Array(INKN * 18), 3).setUsage(THREE.DynamicDrawUsage);
   inkGeo.setAttribute('position', inkPos);
   inkGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(INKN * 12), 2));
+  const inkMesh = new THREE.Mesh(inkGeo, inkMat);
   {
-    const q = new THREE.Mesh(inkGeo, inkMat);
+    const q = inkMesh;
     q.frustumCulled = false;
     inkScene.add(q);
   }
@@ -688,7 +875,7 @@ function create(cv) {
   const mulMat = map => {
     const m = new THREE.ShaderMaterial({ name: 'Crack pictures', uniforms: { map: { value: map } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
     vertexShader: 'varying vec2 vU; varying float vK; void main() { vU = uv; vK = pow(color.r, .4545); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying float vK; void main() { vec3 t = pow(texture2D(map, vU).rgb, vec3(.4545)); gl_FragColor = vec4(mix(vec3(1.), t, vK), 1.); }' });
-    return m;
+    return lifted(m);
   };
   // forceSinglePass: or three.js draws see through ones twice and looks up their shader again both times
   const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) => {
@@ -708,6 +895,7 @@ function create(cv) {
       cut,
       add
     );
+    if (add || fade != null) m.defines = { ...m.defines, LIES: '' }; // glowing and half see-through pictures, see LIFT_VS
     LIKE.set(m, [map && map.uuid, mood, cut, add, fade].join());
     return m;
   };
@@ -961,7 +1149,9 @@ function create(cv) {
           if (p && p.parts) looks.push((q.userData.suit = suitOf(p)));
           if (q.map) {
             maps = Math.max(maps, q.map.image ? q.map.image.width : 0);
-            if (p && p.smooth) {
+            // painted pictures are smoothed up close. Only small ones, made of clear pixels, keep them
+            if ((p && p.smooth) || (q.map.image && q.map.image.width >= 512)) {
+              q.map.magFilter = THREE.LinearFilter;
               q.map.anisotropy = 4;
             } else {
               q.map.magFilter = THREE.NearestFilter;
@@ -1067,7 +1257,15 @@ function create(cv) {
   /* the light the smoke of the vents and the brush stands in (fx/vents.js), set by the mood every picture */
   const SMOG = { dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } };
 
+  /* three.js makes another shader for a shape without any points than for one with them. Shapes that get their points later, when there is something to
+     draw, start with one, or the shader asked for ahead (ask) would be the wrong one and the page would wait for the right one at the first use */
+  const pointed = g => {
+    if (!g.attributes.position) g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+    return g;
+  };
   const single = (g, mt, order, z = 0) => {
+    pointed(g);
+    lifted(mt);
     const o = new THREE.Mesh(g, mt);
     o.frustumCulled = false;
     o.position.z = z;
@@ -1119,7 +1317,7 @@ function create(cv) {
       return h;
     };
 
-    const put = (x, y, h, a, d, on, off) => {
+    const put = (x, y, h, a, d, on, off, z = 0) => {
       const p = A.position.array;
       const t = A.tint.array;
       const s = A.dash.array;
@@ -1127,7 +1325,7 @@ function create(cv) {
       const j = n * 4;
       p[i] = x;
       p[i + 1] = y;
-      p[i + 2] = 0;
+      p[i + 2] = z;
       t[j] = h[0];
       t[j + 1] = h[1];
       t[j + 2] = h[2];
@@ -1237,7 +1435,7 @@ function create(cv) {
         const m = path.length;
         need(m * 3);
         for (let i = 1; i + 1 < m; i++) {
-          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0);
+          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0, q[2]); // a third number lifts a corner off the ground
         }
       },
       line(x, y, x2, y2, c, lw) {
@@ -1392,9 +1590,15 @@ function create(cv) {
     const by = {};
     for (const b of inst.bones) by[b.name] = b;
     inst.by = by;
+    if (by.Tail01) for (const q of inst.meshes) if (q.isSkinnedMesh) for (const o of [].concat(q.material)) tipped(q, o);
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
+    if (by.hair0_0) {
+      if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
+      inst.fro = new Hair(THREE, obj);
+    }
+    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -1774,7 +1978,8 @@ function create(cv) {
     });
     if (s.userData.dye && s.map && s.emissiveMap) {
       f.defines = { DYE_MASK: '' };
-      f.onBeforeCompile = sh => { sh.uniforms.rDyeMap = { value: s.emissiveMap }; };
+      const d = { value: s.emissiveMap };
+      f.onBeforeCompile = sh => { sh.uniforms.rDyeMap = d; };
     }
     mooded(f, .45);
     return s.userData.suit ? suited(f, s.userData.suit) : f;
@@ -2052,6 +2257,7 @@ function create(cv) {
     camera.updateProjectionMatrix();
     /* mood = { time: 0 dusk to 1 night, tint: 0 to 1 toward color, color, fog, sat, lamps, smog }. cutAt = [x, y, z] of
        whoever must stay in sight */
+    LIFT.value = o.home ? 0 : STREET;
     const whole = !o.home && looks.begin() && !dry; // a look is on: it has its own light, and the picture is drawn in parts
     const md = whole ? looks.mood(o.mood) : o.mood;
     MU.mOn.value = md ? 1 : 0;
@@ -2113,7 +2319,15 @@ function create(cv) {
       const v = new THREE.Vector3(...o.cutAt);
       const w = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
       v.project(camera);
-      MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35);
+      MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35 * (o.houses ? o.houses.hole : 1));
+    }
+    MU.hHow.value = o.houses ? o.houses.how : 0;
+    MU.hMe.value = o.cutAt ? o.cutAt[1] : 0;
+    if (o.houses) {
+      const { data, wide } = o.houses;
+      if (!MU.hData.value) MU.hData.value = new THREE.DataTexture(data, wide, wide, THREE.RGBAFormat, THREE.FloatType);
+      if (o.houses.news !== MU.hData.news) MU.hData.value.needsUpdate = true;
+      MU.hData.news = o.houses.news;
     }
 
     view.background = skyOf(o.sky || '#1b2433', md && md.zenith);
@@ -2159,6 +2373,7 @@ function create(cv) {
       }
       inst.own = inst.ink || (it.partOf && it.partOf.inkPic === solid.pic ? it.partOf.inkN : 0);
       inst.hi = it.hi || null;
+      inst.behind = (inst.ink && it.behind) || 0;
       if (inst.hi) {
         const n0 = boxes.length;
         boxOf(
@@ -2205,10 +2420,10 @@ function create(cv) {
       if ((inst.cloth.length || inst.fro) && !it.flip) settle(inst);
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
-        inst.fro.update(
-          Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016))),
-          it.coat // a pose for the coat made by hand, see tails.js
-        );
+        const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
+        if (inst.skirt) inst.skirt.update(dt);
+        inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
+        if (inst.cord) inst.cord.update(dt);
         inst.froT = clock;
       }
 
@@ -2219,7 +2434,7 @@ function create(cv) {
             it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
             continue;
           }
-          const b = inst.by[k + 'tip'];
+          const b = inst.by[k + 'tip'] || inst.by[k];
           if (!b) continue;
           if (inst.done !== solid.pic) settle(inst);
           it.tips[k] =
@@ -2238,6 +2453,7 @@ function create(cv) {
           }
         }
       }
+      if (inst.by.Tail01) for (const me of inst.meshes) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value.set(it.tip || 0, it.paws || 0);
 
       inst.hit = hit;
       if (it.shine || it.dye || inst.coated) {
@@ -2280,7 +2496,7 @@ function create(cv) {
         if (inst.done !== solid.pic) settle(inst);
         for (let k = 0; k < inst.tops.length; k++) {
           const me = inst.tops[k];
-          if (!dry && inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
+          if (!dry && !whole /* the sun of a look also needs what stands outside the picture */ && inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
           if (!me.visible) continue;
           me.seen = solid.pic;
           deepOf(me, inst.balls && me.frustumCulled ? inst.balls[k] : null);
@@ -2340,6 +2556,7 @@ function create(cv) {
       const px = (32 * pr) / bw; // 16 pixels
       const py = (32 * pr) / bh;
       const saved = [];
+      const back = []; // who stands behind a house, for houses.js
       const drawn = idView.children;
       drawn.length = 0;
       const his = [];
@@ -2358,6 +2575,7 @@ function create(cv) {
             if (!dry && !whole && inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
             drawn.push(me);
             if (me.material === shapeOnly) continue;
+            if (inst.behind) back.push(me, inst.behind);
             saved.push(me, me.material);
             me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
           }
@@ -2408,6 +2626,29 @@ function create(cv) {
          a second longer. A few times a second is enough (frame() in game.js): every picture would make the page stand still until the shaders are done */
       if (dry) renderer.clear();
       inOrder(idView, camera);
+      if (whole) {
+        /* once more from the sun, for the shadows of a look. No house is see-through for the sun */
+        const s = looks.shade(camera), w = MU.mCut.value.w, how = MU.hHow.value;
+        MU.mCut.value.w = 0;
+        if (how < 4.5) MU.hHow.value = 0; // low houses are low for the sun too
+        renderer.setRenderTarget(s.target);
+        renderer.info.render.frame--;
+        inOrder(idView, s.camera);
+        MU.mCut.value.w = w;
+        MU.hHow.value = how;
+      }
+      if (back.length) {
+        /* they once more, alone: where this is further away than the numbered picture, something hides them */
+        if (behind.width !== bw || behind.height !== bh) behind.setSize(bw, bh);
+        drawn.length = 0;
+        for (let i = 0; i < back.length; i += 2) {
+          back[i].material = idMat(back[i + 1], 0, 0, back[i]);
+          drawn.push(back[i]);
+        }
+        renderer.setRenderTarget(behind);
+        renderer.info.render.frame--;
+        inOrder(idView, camera);
+      }
       renderer.setRenderTarget(null);
       for (let i = 0; i < saved.length; i += 2) saved[i].material = saved[i + 1];
 
@@ -2436,6 +2677,14 @@ function create(cv) {
         line((style.width || 2) * pr, 0);
       }
 
+      if (back.length && boxes.length) {
+        at(boxes);
+        behindMat.uniforms.px.value.set(pr / bw, pr / bh);
+        inkMesh.material = behindMat;
+        render(inkScene, inkCam);
+        inkMesh.material = inkMat;
+      }
+
       if (his.length && hiBoxes.length) {
         const h = his[0].hi;
         at(hiBoxes);
@@ -2448,6 +2697,11 @@ function create(cv) {
       renderer.autoClear = true;
     }
     PF.out();
+    if (o.houses && o.houses.ghost && !dry) {
+      PF.in('Faded houses');
+      ghosts(o.houses.ghost);
+      PF.out();
+    }
     // the effects layer from vfx.js, over the ink
     if (o.after && !dry) {
       renderer.setRenderTarget(null);
@@ -2457,7 +2711,7 @@ function create(cv) {
     }
     if (whole || (!o.home && !dry && looks.over())) {
       PF.in('Look');
-      looks.end({ time: clock, hole: MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
+      looks.end({ time: clock, hole: o.houses && o.houses.how ? NOHOLE : MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
       PF.out();
     }
     PF.out();
@@ -2506,10 +2760,13 @@ function create(cv) {
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
     const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)];
     for (const m of mats) add(m);
+    add(matOf(null, 1, 1)); // houses
     add(matOf(map, .45), 1);
     add(shapeOnly, 1);
+    add(goneMat);
     renderer.compile(all, cam);
     renderer.compile(inkScene, inkCam);
+    renderer.compile(ghostScene, inkCam);
 
     all.clear();
     for (const rig of [0, 1]) {
@@ -2572,6 +2829,7 @@ function create(cv) {
     ahead,
     ask,
     askOne,
+    pointed,
     unready,
     get shaders() {
       return renderer.info.programs.length;
