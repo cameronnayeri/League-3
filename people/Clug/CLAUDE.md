@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The stun chicks, the charm heart, the eyes of Revealed and Tarot's cards over people stay in the middle of the health bar everywhere on the screen, they slid to the side near the edges. For everyone: `o.mount(u, x, y, units, px, nearer)` (`mount()` in game.js) puts something 3D on somebody's health bar, use it for anything over a head
 - 2026-12-24: The eyes of Revealed show only while the other team would not see that champion without it (`u.eyed`, worked out on the server, both teams see them). It no longer matters what your own champion sees, and `w.spots` is gone again
 - 2026-12-24: Boulder's R knocks up for 0.5 s and then stuns for 1 s (was 1 s and 0.5 s)
 - 2026-12-24: For everyone: a stun does not stop a dash or a leap any more. They finish it while the time of the stun already runs, and the hit after it (Clobber's punch, Boulder's swing) does not happen if they are still stunned. Knock ups, pushes, roots and charms still end a dash

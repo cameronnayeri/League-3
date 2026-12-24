@@ -183,10 +183,9 @@ function fooled(u, x, y, items, n0) {
 function tick(items, units, pos, sees, o) {
   if (!asked && units.some(u => u.key === 'tarot')) load();
   const now = env.NOW;
-  /* a spot over somebody's health bar, straight above them on the screen: the higher something is the closer it is to the camera, so without
-     this it drifts to the side for whoever is not in the middle of the picture */
-  const straight = (x, y, z) => { const d = o.dist + (y - o.cam.y) * Math.cos(o.pitch), s = Math.sin(o.pitch); return { x: o.cam.x + (x - o.cam.x) * (d - z * s) / (d - 90 * s), y, z }; };
-  const overhead = (u, x, y, up, px) => straight(x, y, o.above(u, x, y, up, px));
+  /* over somebody's health bar and in the middle of it, everywhere on the screen: mount() in game.js */
+  const overhead = (u, x, y, up, px) => { const { x: X, y: Y, z } = o.mount(u, x, y, up, px); return { x: X, y: Y, z }; };
+  const straight = (u, x, y, z) => ({ x: o.beside(x, y, z, o.midOf(u)), y, z });
   /* what a landing of Q leaves on the street */
   const stay = F('ta.qStay');
   lying = lying.filter(b => now >= b.t && now - b.t < stay);
@@ -195,7 +194,7 @@ function tick(items, units, pos, sees, o) {
   rise = rise.filter(b => now >= b.t && now - b.t < .7);
   for (const b of rise) {
     const [x, y] = pos(b.u), k = (now - b.t) / .7, h = F('ta.judge') * .75;
-    if (sees(x, y)) items.push({ model: card('judgement'), ...straight(x, y, 90 + 260 * (b.good ? 1 - (1 - k) ** 3 : 1 - k ** 2)), ...facing(!b.good), scale: high(h), see: Math.min(1, (1 - k) * 2.2) });
+    if (sees(x, y)) items.push({ model: card('judgement'), ...straight(b.u, x, y, 90 + 260 * (b.good ? 1 - (1 - k) ** 3 : 1 - k ** 2)), ...facing(!b.good), scale: high(h), see: Math.min(1, (1 - k) * 2.2) });
   }
   /* W's card on its way to an ally, wherever they go */
   toss = toss.filter(b => now >= b.t && now - b.t < b.d && !b.u.dead);

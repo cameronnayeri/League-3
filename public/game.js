@@ -3167,6 +3167,18 @@ const aboveBar = (u, x, y, units, px) => {
   return (up * (dy * PC + DD) - dy * PS) / (PC + up * PS);
 };
 
+/* where to put something in the 3D picture that belongs to a health bar: the stun chicks, the heart, the eyes, Tarot's cards. units and px
+   over the bar (below 0: under it), and in the middle of it everywhere on the screen, because it stands over the same spot of the body.
+   nearer: so much closer to the camera, on the very same spot of the picture. k: multiply its size with this, so it does not look bigger */
+const mount = (u, x, y, units, px, nearer = 0) => {
+  const z = aboveBar(u, x, y, units, px);
+  const at = { x: beside(x, y, z, midOf(u)), y, z, k: 1 };
+  if (!nearer) return at;
+  const to = [cam.x - at.x, cam.y - DD * PC - y, DD * PS - z]; // to the camera
+  const f = Math.min(.5, nearer / Math.hypot(...to));
+  return { x: at.x + to[0] * f, y: y + to[1] * f, z: z + to[2] * f, k: 1 - f };
+};
+
 const word = (t, x, y, c = C.fg) => {
   g.font = '700 14px Overpass,Arial,sans-serif';
   g.textAlign = 'center';
@@ -3774,7 +3786,7 @@ function draw(dt) {
     shake: sh,
     rate: w.rate,
     units: view.units,
-    above: aboveBar,
+    mount,
     beside,
     midOf,
     shots: view.shots,

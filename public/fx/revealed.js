@@ -74,7 +74,7 @@
   const LOOKS = [0, 0, 1, 1, 0, -1, -1];
   const on = new Map(); // id: how long it is there, and since when it is over
 
-  function revealing(dt, items, units, pos, sees, { above, beside, hid, eyed }) {
+  function revealing(dt, items, units, pos, sees, { mount, hid, eyed }) {
     const here = new Set();
     for (const u of units) {
       if (u.kind !== 'champ') continue;
@@ -101,14 +101,13 @@
       /* the chicks or the heart have the middle, then one eye goes to each side of them */
       const room = u.stun > 0 ? S.side : u.charm && !u.charm.fear ? S.side * .55 : 0;
       q.wide = q.wide == null ? room : q.wide + (room - q.wide) * Math.min(1, dt * 14);
-      const z = above(u, x, y, -tall * .6, -14) + S.up;
-      const mid = beside(x, y, z, (u.z || 0) + 190 * (u.sz || 1));
+      const at = mount(u, x, y, -tall * .6 + S.up, -14, NEAR);
       for (const side of [-1, 1]) items.push({
         model: eye(LOOKS[Math.floor(q.t / .55) % LOOKS.length]),
-        x: mid + side * (S.size * .265 + q.wide),
-        y: y - NEAR * Math.cos(env.PITCH),
-        z: z + NEAR * Math.sin(env.PITCH),
-        scale: S.size,
+        x: at.x + side * (S.size * .265 + q.wide) * at.k,
+        y: at.y,
+        z: at.z,
+        scale: S.size * at.k,
         size: [1, 1, open],
         lean: [0, 1, FLAT],
         see: S.see * (1 - q.off / OUT),

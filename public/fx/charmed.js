@@ -1,7 +1,7 @@
 'use strict';
 /* Charmed: a heart that beats over somebody's head, under a champion's health bar and over that of minions and camps, like the chicks of a stun (dizzy.js).
    On everybody with u.charm, whoever charmed them. Not for fear, which is kept in u.charm too and has its own mark (scared() in game.js).
-     charming(dt, items, units, pos, sees, o)   once a picture, called from world.js. o.above(), o.beside() and o.midOf() are in game.js
+     charming(dt, items, units, pos, sees, o)   once a picture, called from world.js. o.mount() is in game.js and puts it on the health bar
    Drawing only, on the game's clock. The sliders are Charmed: heart, in Effects */
 (window.Effects ||= {}).charmed = env => {
   const { R, Geo, hex, clamp, mixc, fx, set, state, RAD } = env;
@@ -74,7 +74,7 @@
   const FLAT = 52 * RAD; // tipped back, so it faces the camera
   const on = new Map(); // id: how long it is there, and since when it is over
 
-  function charming(dt, items, units, pos, sees, { above, beside, midOf }) {
+  function charming(dt, items, units, pos, sees, { mount }) {
     const here = new Set();
     for (const u of units) {
       let q = on.get(u.id);
@@ -94,12 +94,12 @@
       const beat = 1 + S.much * (Math.exp(-b * 9) + .55 * Math.exp(-(((b - .28) / .07) ** 2))); // two thumps, then a rest
       const tall = S.size * sizeOf(u);
       const champ = u.kind === 'champ';
-      const z = above(u, x, y, champ ? -tall * .55 : tall * .55, champ ? -14 : 4) + S.up;
+      const at = mount(u, x, y, (champ ? -tall * .55 : tall * .55) + S.up, champ ? -14 : 4);
       items.push({
         model: heart(),
-        x: beside(x, y, z, champ ? (u.z || 0) + 190 * (u.sz || 1) : midOf(u)),
-        y,
-        z,
+        x: at.x,
+        y: at.y,
+        z: at.z,
         scale: Math.max(.01, tall * pop * beat * (1 - q.off / OUT)),
         face: Math.sin(q.t * 2.6) * S.sway * RAD,
         lean: [0, 1, FLAT],
