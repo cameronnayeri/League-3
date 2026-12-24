@@ -10,7 +10,7 @@
   const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
   /* her walk is Cameron's Mixamo clip, played at this speed. 1 is as it was recorded, about a quarter of how fast she really moves */
-  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 2, .5, 5, .05, ' times']]);
+  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1, .25, 5, .05, ' times']]);
   /* ---------- the color of her liquor ----------
      Her sheets are drawn in yellow. Another pick is put on while they are shown, so nothing is baked again. Only what is yellow changes: the green of Q and W and the pale air of her kick stay, and where W turns from yellow to green it now turns from the new color.
      tones: what the deepest shadow, the shadow, the liquor itself and its light become. glow: the light around it. All after real drinks */

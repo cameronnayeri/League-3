@@ -264,13 +264,15 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: When an Ike leaves the match, is removed or becomes another champion, his marks and backstab markers on everyone go with him (`w.leave` in the engine). Another Ike's stay
+- 2026-12-24: Drunk's walk animation plays half as fast (1 times, was 2). She moves as fast as before
 - 2026-12-24: Drunk's E has a new hit sound, Wet cannon, and a quiet skid while the enemy slides back on their feet. Both picked by Cameron
 - 2026-12-24: Drunk walks and stands with the plain Mixamo drunk moves. The walking engine that made her stumble is gone, with all its sliders but one: Speed of the walk, in Effects
 - 2026-12-24: The champion portraits in the testing tools are back. The panel had its own `at()` that hid the shared one for file addresses, so it is called `under()` now. New buildings in the Map tab get their real sizes again too
 - 2026-12-24: Tarot has a look in style 2, after Cameron's magic clips: Q lands as a star, a moon and a sun, W winds ribbons round them, E has threads that snap and tie people up, her passive draws a sign, R opens a burning circle and lands as gold bars for friends and a pillar for enemies
 - 2026-12-24: Attack move is all red now, like in League: the mark, the cursor and the range ring
 - 2026-12-24: The smoke of the vents and the brush is Cameron's pick Giants: big lumps in two flat colors. With somebody you see inside, the cloud fades and its drawing gets lighter
-- 2026-12-24: Goro's red slash while W is on is about a fifth smaller (`SLASH` in `goro-cel.js`). Only the look, his reach is the same
+- 2026-12-24: Goro's red slash while W is on is about a tenth smaller (`SLASH` in `goro-cel.js`). Only the look, his reach is the same
 - 2026-12-24: Drunk's poison ult is much simpler: 8 big waves instead of 15, flat shapes, one slim line of foam on each, no small bubbles or sparkles. The liquor on enemies is simpler too
 - 2026-12-24: The mark of an attack move is red now, like in League
 - 2026-12-24: Drunk no longer gets tipsy from basic attacks, only from healing friends and hitting enemies with abilities. The lines behind her Q are thin and soft
