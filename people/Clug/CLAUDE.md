@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: The tarot champion's vest has no gold line along its edge any more, picked by Clug, and a few stray gold spots on her belly and neck are gone. Not in matches yet
 - 2026-12-23: The tarot champion reads better from the game's camera: her head is 30% bigger (HEAD in people/Clug/tarot/skin.py), and light and shade on her cloth, brighter and wider gold, bigger coins, lit curls, bigger face paint and darker eyes are painted in big shapes (the part called bold in people/Clug/tarot/fix.py). She lifts her face a little more in her idle. She is 200 high with her hair now, her body is as big as before. Not in matches yet
 - 2026-12-23: The tarot champion can be seen in the Workshop (/?effects, model tarot) with the floating idle Clug picked, both arms low. Her skirt has bones of its own (13 strips) and swings with tails.js. `coat` in tools/blender/moves.py also works for a skirt with one slit at the front and leaves the hands alone, Boulder's coat should come out the same (not built again). Not in matches yet
 - 2026-12-23: The tarot champion has a library of card pictures for her visuals later: all 22 Major Arcana, on Clug's computer. The list is in people/Clug/designs/tarot.md. Not in the game yet

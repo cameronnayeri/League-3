@@ -409,7 +409,11 @@ ax_, ay_, az_ = np.abs(pos[..., 0]), pos[..., 1], pos[..., 2]
 gilt = np.bincount(f[has & (g > .73 * r) & (r > g) & (g > b) & (sat > .3)], minlength=F) > .25 * np.bincount(f[has], minlength=F)  # faces that are gold, not skin with a warm spot
 gold = has & (r > g) & (g > b) & (g > .69 * r) & (sat > .3) & (hi > .3) & ~face & (gilt[f] | (g > .77 * r))
 gold |= has & anklet[f] & (r > g)
-gold &= (ax_ < .3) | low[f]; gold &= (az_ < 1.40) | ((az_ > 1.74) & (ay_ < .06)) | ((az_ < 1.535) & (ax_ < .11) & (ay_ < -.02))   # near her head only the band and the necklace
+gold &= (ax_ < .3) | low[f]; gold &= (az_ < 1.40) | ((az_ > 1.74) & (ay_ < .06)) | ((az_ < 1.535) & (ax_ < .11) & (ay_ < -.02) & (isle[f] == torso))   # near her head only the band and the necklace
+trim = has & (isle[f] == torso) & (az_ > 1.05) & (az_ < 1.32) & (r > g) & (g > b) & (g > .7 * r) & (sat > .3) & (hi > .3) & (nor[f][..., 2] < .9)
+gold &= ~((isle[f] == torso) & (az_ > 1.05) & (az_ < 1.32) & ~metal[f])                                                       # Clug wants no gold line along the vest, so it is vest too
+trim = trim & (grow(has & (b > g * 1.35) & (b > r) & (az_ > 1.13), 45)); put(trim, PURPLE)
+r, g, b = [px[..., i].copy() for i in range(3)]; hi = np.maximum(np.maximum(r, g), b); sat = (hi - np.minimum(np.minimum(r, g), b)) / np.maximum(hi, 1e-4)
 purple = has & (b > g * 1.35) & (b > r) & (hi > .12)
 hair = has & (az_ > 1.40) & (ax_ < .45) & (hi < .33) & ~purple & ~face
 white = has & ~gold & (az_ < 1.52) & (sat < .17) & (hi > np.where(ax_ > .24, .2, .42)) & ~hair
@@ -428,9 +432,8 @@ put(sleeve, mix(SHADE, LIGHT, np.clip(ramp(lit, .22, .78) - .5 * gather - .7 * c
 put(body_, mix(SHADE, LIGHT, np.clip(.35 + .75 * ramp(hi, .55, .95) - .4 * ramp(az_, 1.36, 1.31), 0, 1)))
 
 # gold: warmer, wider where it is only a line, and a dark edge on the cloth beside it
-trim = gold & ~low[f] & ~metal[f] & (az_ > 1.05) & (az_ < 1.3)
-wide = grow(trim, 9) & purple & (az_ > 1.05) & (az_ < 1.32); band = gold & (az_ > 1.7); wideband = grow(band, 9) & hair
-gold = gold | wide | wideband
+band = gold & (az_ > 1.7); wideband = grow(band, 9) & hair
+gold = gold | wideband
 flash = .5 + .5 * np.sin(turn * 11 + 2 * np.sin(turn * 4))                                                                   # light and dark plates along the hem
 shine = np.where(low[f], .55 + .45 * ramp(flash, .3, .7), .45 + .6 * lit)
 put(gold, mix(BRONZE, SUN, shine))
@@ -441,7 +444,7 @@ put(low[f] & has & (kind[f] == 0) & (az_ < HEM + GOLDEN + .02), rgb(92, 66, 104)
 curl = np.clip(.75 * ramp(lit, .35, .95) + .6 * ramp(hi, .12, .27) - .25, 0, 1); put(hair & ~gold, mix(DEEP, CURL, curl))
 lock = has & (az_ > 1.5) & (sat < .2) & (hi > .45) & ~face; put(lock, mix(rgb(150, 150, 172), rgb(236, 238, 246), ramp(hi, .5, .85)))
 # vest and sash: lit from above
-put(purple & ~low[f] & ~wide, px[..., :3] * (.78 + .5 * lit)[..., None])
+put(purple & ~low[f], px[..., :3] * (.78 + .5 * lit)[..., None])
 # skin: the hair shades her neck and shoulders
 skin_ = has & (r > g) & (g > b) & (g < .69 * r) & (sat > .3) & (hi > .25) & ~face
 put(skin_ & (az_ > 1.42) & (az_ < 1.56), px[..., :3] * np.array([.70, .62, .66]), .8 * ramp(az_, 1.43, 1.52))
