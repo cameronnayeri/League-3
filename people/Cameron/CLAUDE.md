@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: For Clug: the recordings from Cameron's Boulder sound board are in `people/Clug/sound/cameron/sounds.json`, a list of [name, mp3 in base64]
 - 2026-12-24: Cameron's picks from v112 to v294 go into main through a pull request. On main everybody starts in style 2, and the click mark and cursor are a choice in Settings. Left out there: chromas, music, the new health bars, style 5, Tarot and Teleport in style 2, and the stand in sounds for Boulder
 - 2026-12-24: Style 2: the fire on Clobber's fists is back, and with it his aura and shield, and Rush has its wings again. Two small helpers had gone missing
 - 2026-12-24: Roamer's R in style 2, second round: chains made of violet light with a pale core and a glow, slimmer links, thin cracks in the street instead of round holes, three small bands round the body, and it breaks into splinters of light. Closer to the clips, less cartoony
