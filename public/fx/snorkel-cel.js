@@ -1,7 +1,7 @@
 'use strict';
 /* snorkel in style 2. What is not in here is drawn the current way. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
    Everything of hers is water: a fat head, a long tail that gets paler the further back it is (Cameron likes that about her Q), and pieces that tear off and stay behind.
-   Two things are not blue: the call over her head when she whistles is yellow and the aim of her last shot is a red laser. In style 2 all water is round in front and torn into points behind, and ends in D.engulf().
+   Two things are not water: her whistle is sound, in yellow, and the aim of her last shot is a red laser. In style 2 all water is round in front and torn into points behind, and ends in D.engulf().
    Her hits, her guns going off, the big netted attack and the last shot of R in flight, the ring of her whistle, the ball of her E and the net it leaves are drawn one drawing at a time instead: people/Cameron/drawn/snorkel.js */
 /* what both of her styles share: where things are, not how they look */
 window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
@@ -305,7 +305,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
         for (const s of [1, -1]) for (const [a, l, w] of [[.42, 46, 9], [.04, 74, 12], [-.36, 38, 8]]) { const T = t - .02, o = 44 + 34 * out(T / .2), d = (s > 0 ? 0 : Math.PI) + a * s, n = 1 - leave(T, .1, .36); if (T > 0 && n > 0) ink('top', spot(M, CARD, Math.cos(d) * o, Math.sin(d) * o), turned(CARD, d), S.form([[0, w * .45], [l * n, w]], [[0, -w * .45], [l * n, -w]], { sharp: true, n: 1 }), { k: [.5, 0] }); } }, { color: 'snorkel whistle' }); };
 
   /* ---------- her three hits, drawn one drawing at a time (people/Cameron/drawn/snorkel.js). They start at whoever is hit and go on the way the shot flew ---------- */
-  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'sndrag'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
+  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'snhush'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
 
   return {
     show: {
@@ -313,8 +313,8 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       pqhit(e) { hit((turn ^= 1) ? 'snsplit' : 'snsplit2', e); } /* two drawings that take turns */,
       /* the water round them is driven out of their back by the second shot */
       pqpop(e) { spear(e, .56 + .12 * size(S.near(e.x, e.y))); },
-      /* the water of the whistle closes round their feet and drags at them */
-      pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y), big = size(t0); env.drawn({ name: 'sndrag', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, turn: 1, lie: 1, size: big, at: () => { if (!t0) return { x: e.x, y: e.y, z: 5 }; if (t0.dead || t0.gone) return null; const [x, y] = at(t0); return { x, y, z: 5 + (t0.z || 0) }; } }); },
+      /* the sound closes round their feet, three times, each time quieter */
+      pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y), big = size(t0); env.drawn({ name: 'snhush', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, turn: 1, lie: 1, size: big, at: () => { if (!t0) return { x: e.x, y: e.y, z: 5 }; if (t0.dead || t0.gone) return null; const [x, y] = at(t0); return { x, y, z: 5 + (t0.z || 0) }; } }); },
       pehit(e, u) { snare(e, u); },
       pr1(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .8, 1); },
       pr2(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .68, 1); },
@@ -341,11 +341,10 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       blob(q) { S.net.gone(q, q => { q.tick = env.NOW; }); },
       snipe(q) { if (!q.gun) return; q.over = env.NOW; trace(q, 12, .5); }
     },
-    /* the whistle: a ring of water, knocked out over the street as far as the whistle reaches, and the call over her head */
-    zone: { toot(q, z0) { if (q.once('shout')) { const u = typeof z0.own === 'object' ? z0.own : env.unitOf(z0.own); if (u && u.fx != null) shout(u); env.drawn({ name: 'snwave', big: 1, x: q.ix, y: q.iy, z: 6, dx: 1, dy: 0, turn: 1, lie: 1, size: q.r / 450 }); D.use('snorkel wet');
-        /* the street it swept stays wet for a moment */
-        const R = q.r, g = dice(q.seed), a1 = g(0, 6), a2 = g(0, 6), disc = D.shape(Array.from({ length: 72 }, (_, i) => { const v = i / 72 * TAU, r = R * (.84 + .05 * Math.sin(v * 3 + a1) + .035 * Math.sin(v * 7 + a2) + .02 * Math.sin(v * 13 + a1)); return [Math.cos(v) * r, Math.sin(v) * r]; }));
-        play({ x: q.ix, y: q.iy, dx: 1, dy: 0 }, 1.5, (p, t) => { D.use('snorkel wet'); const go = [.32, .62, .84, 1][Math.min(3, Math.floor(t * 25))]; K().low.fill(0, [q.ix, q.iy, 4], { u: [go, 0, 0], v: [0, go, 0] }, disc, D.C.GHOST, .34 * clamp((1.5 - t) / 1.1, 0, 1)); }, { color: 'snorkel', under: true }); } } },
+    /* the whistle is sound, not water (Cameron, December 24): three pulses over the street as far as it reaches, and the call over her head */
+    zone: { toot(q, z0) { if (q.once('shout')) { const u = typeof z0.own === 'object' ? z0.own : env.unitOf(z0.own); if (u && u.fx != null) shout(u); env.drawn({ name: 'snwave', big: 1, x: q.ix, y: q.iy, z: 6, dx: 1, dy: 0, turn: 1, lie: 1, size: q.r / 450 }); }
+      /* the ground it covers */
+      D.use('snorkel whistle'); const z = clamp(q.t / .08, 0, 1) * (1 - leave(q.k, .5, 1)); D.under(() => K().low.round(0, [q.ix, q.iy, 4], GROUND, q.r * out(q.t / .16, 2.2), D.C.GHOST, .2 * z)); } },
     on(t, x, y, dt, m) {
       const up = t.z || 0, big = size(t);
       soaked(t, x, y, dt, m);
