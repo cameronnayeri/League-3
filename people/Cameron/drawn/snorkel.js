@@ -196,6 +196,54 @@ const hush = d => { if (d > 23) return []; const s = Math.floor(d / 2), wob = (i
   return [{ col: DEEP, f: body }, { col: LIT, f: (x, y) => Math.max(body(x, y), body(x + 4, y - 4) + 2) }, { col: CORE, f: (() => { const P = O.map(q => ring(q)(1, 0)); return (x, y) => { let m = FAR; for (const f of P) m = Math.min(m, f(x, y)); return m; }; })() }]; };
 const out3 = t => 1 - (1 - clamp(t)) ** 3;
 return { wave, star, hush }; })();
+/* her passive: somebody gets wet. After two clips Cameron picked (December 24): Free! Dive to the Future, episode 2, water that lets go of a swimming cap, and episode 11, loose drops beside a face.
+   A pale coat over head and shoulders with a torn lower edge. It opens at the top first, so what is left are stripes that run down, and lumps in big, middle and small that hang beside them */
+const SnorkelWet = (() => {
+const DEEP = '#1f86ff', LIT = '#9fe0ff', CORE = '#ffffff', { sheet } = SnorkelWater.shapes;
+/* the coat, drawing by drawing: it lands over the head, opens there in stripes, tears into two sides, and what runs down breaks up on its way. HOLE: where the head is out of it again */
+const COAT = [
+  [[[-40, 30], [-46, 62, 1], [-34, 92, 1], [-12, 106, 1], [-2, 124], [8, 106, 1], [34, 96, 1], [60, 106], [48, 78, 1], [50, 52, 1], [44, 14], [34, 48, 1], [22, 30], [12, 52, 1], [-8, 4], [-16, 48, 1], [-28, 36]]],
+  [[[-58, -34], [-54, 20, 1], [-68, 44], [-56, 60, 1], [-50, 86, 1], [-24, 108, 1], [10, 108, 1], [40, 92, 1], [58, 100], [58, 62, 1], [66, 30, 1], [60, -14], [48, 20, 1], [38, -56], [28, 6, 1], [18, -10], [8, 16, 1], [-4, -38], [-14, 12, 1], [-26, -6], [-36, 22, 1], [-46, -4, 1]]],
+  [[[-62, -70], [-52, -20, 1], [-60, 16, 1], [-78, 32], [-58, 44, 1], [-46, 78], [-38, 40, 1], [-24, 28, 1], [-30, 2, 1], [-22, -44], [-36, -14, 1], [-46, -30, 1]], [[34, 72], [48, 58, 1], [64, 76], [62, 40, 1], [70, 10, 1], [62, -20, 1], [66, -62], [52, -24, 1], [42, -82], [34, -20, 1], [24, -36], [22, 6, 1], [30, 34, 1]], [[-10, 22], [0, 6, 1], [10, 26], [8, -14, 1], [2, -58], [-6, -16, 1]]],
+  [[[-58, -20], [-50, 12], [-44, -16, 1], [-30, -2], [-34, -34, 1], [-28, -68], [-44, -44, 1], [-60, -88], [-61, -50, 1]], [[44, 28], [54, 6, 1], [67, 22], [64, -14, 1], [60, -50, 1], [66, -88], [50, -60, 1], [42, -40, 1], [34, -86], [31, -44, 1], [40, -10, 1]], [[0, -38], [7, -56, 1], [2, -84], [-6, -58, 1]]],
+  [[[-52, -34], [-44, -60, 1], [-50, -90], [-59, -62, 1]], [[-30, -58], [-25, -76, 1], [-30, -92], [-36, -76, 1]], [[58, -18], [65, -46, 1], [58, -88], [51, -52, 1]], [[36, -58], [41, -76, 1], [36, -92], [30, -74, 1]]],
+  [[[-50, -68], [-46, -82, 1], [-50, -92], [-55, -80, 1]], [[57, -56], [62, -74, 1], [57, -92], [52, -74, 1]]]];
+const HOLE = [[-24, 97, 1], [6, 99, 1], [28, 82, 1], [32, 46], [23, 60, 1], [14, 26], [6, 56, 1], [-3, 44], [-10, 60, 1], [-20, 18], [-29, 62, 1]];
+/* lumps: [x, y, how far it drifts, size, first drawing, last, outline] */
+const BEAN = [[-15, -4, 1], [-13, 8, 1], [-2, 9, 1], [6, 5, 1], [14, 11, 1], [20, 2, 1], [13, -8, 1], [1, -5, 1], [-8, -11, 1]], DROP = [[-9, 1, 1], [-1, 8, 1], [10, 3, 1], [3, -8, 1]], TORN = [[-18, 0, 1], [-8, 9, 1], [6, 8, 1], [22, 17], [15, 2, 1], [8, -9, 1], [-6, -8, 1]];
+const LUMPS = [[56, 58, 32, 14, 1.05, 2, 14, BEAN], [-58, 38, -28, 8, .9, 2, 12, TORN], [64, 4, 24, 6, .72, 3, 14, DROP], [-50, 82, -22, 16, .62, 2, 10, DROP], [44, 96, 16, 18, .66, 2, 11, TORN], [-64, -8, -18, 4, .5, 3, 14, DROP], [84, 34, 26, 4, .42, 3, 14, DROP], [-80, 62, -20, 6, .36, 3, 12, DROP], [72, 84, 18, 8, .3, 3, 13, DROP]];
+const douse = d => { if (d > 13) return []; const B = (COAT[d] || []).map(P => sheet(P)), hole = d === 1 ? sheet(HOLE) : null;
+  for (const [x, y, dx, dy, k, at, end, P] of LUMPS) { const t = d - at; if (t < 0 || d >= end) continue; const go = 1 - .62 ** (t + .6), eat = k * 12 * ramp(end - 5, end, d) ** 1.4, X = x * .72 + dx * go * 1.7, Y = y + dy * go * 1.7 - t * t * .32, a = (x > 0 ? 1 : -1) * t * .13, c = Math.cos(a), s = Math.sin(a), f = sheet(P.map(([p, q, e]) => [p * k * 1.1, q * k * 1.1, e])); B.push((u, v) => { u -= X; v -= Y; const m = f(u * c + v * s, -u * s + v * c); return m > 30 ? m : m + eat; }); }
+  const body = (x, y) => { let m = FAR; for (const f of B) m = Math.min(m, f(x, y)); return hole && m < 9 ? Math.max(m, -hole(x, y)) : m; };
+  /* deep on the low right side, pale inside, a white rim on the high left side */
+  return [{ col: DEEP, f: body }, { col: LIT, f: (x, y) => { const v = body(x, y); return v > 6 ? v : Math.max(v, body(x + 2.8, y - 3.4) + 1.4); } }, { col: CORE, f: (x, y) => { const v = body(x, y); return v > 4 ? v : Math.max(v, -(body(x - 2.8, y + 3.4) + .8)); } }]; };
+return { douse }; })();
+const sndouse = SnorkelWet.douse;
+/* the water of her R on the street, before only a damp patch is left. Flat on the ground, going to the right.
+   wash: R1 and R2, half as large as in the game. After Free! OVA (one solid splash, then strings, then strokes), Mushishi Zoku Shou, episode 21 (the torn edge in flat tones) and Children of the Sea (foam lines that join and split, with the ground between them).
+   wake: one piece of what the last shot throws up on both sides, a new one every few steps. After Weathering With You (white spikes that lean back, high right behind and lower further back) and Ponyo (thick lumps in two tones that run off) */
+const SnorkelGround = (() => {
+const DEEP = '#1f86ff', LIT = '#9fe0ff', CORE = '#ffffff', { sheet } = SnorkelWater.shapes;
+const tones = body => [{ col: DEEP, f: body }, { col: LIT, f: (x, y) => { const v = body(x, y); return v > 6 ? v : Math.max(v, body(x + 2.4, y - 3) + 1.1); } }, { col: CORE, f: (x, y) => { const v = body(x, y); return v > 4 ? v : Math.max(v, -(body(x - 2.6, y + 3.2) + .7)); } }];
+const X0 = -330, LONG = 655, WIDE = 172;
+/* the fan: how far each finger reaches, from one side to the other, long and short ones in no order */
+const TIPS = [.8, .95, .84, .89, 1, .82, .93, .86, .98, .8, .9];
+const fan = go => { const P = [[X0 + LONG * .07, 0]], n = TIPS.length, at = (v, l, e) => [X0 + LONG * l, v * WIDE * l * (1 - .1 * v * v), e]; P.push(at(-.8, .17, 1)); for (const [l, v] of [[.3, -1.2], [.36, -.92], [.52, -1.14], [.57, -.93]]) P.push(at(v, l * Math.min(1, go * 1.15), l === .36 || l === .57 ? 1 : 0)); for (let i = 0; i < n; i++) { const v = -1 + 2 * (i + .5) / n; P.push(at(v, TIPS[i] * go)); if (i < n - 1) P.push(at(v + 1 / n, (Math.min(TIPS[i], TIPS[i + 1]) - .07 - .035 * (i % 3)) * go, 1)); } for (const [l, v] of [[.61, .94], [.54, 1.16], [.4, .92], [.33, 1.13]]) P.push(at(v, l * Math.min(1, go * 1.15), l === .61 || l === .4 ? 1 : 0)); P.push(at(.8, .17, 1)); return P; };
+/* cells, long in the way of the shot: how far a spot is from the nearest border between two of them */
+const rnd = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+const cells = (x, y, w, h) => { const u = x / w, v = y / h, a = Math.floor(u), b = Math.floor(v); let m1 = 99, m2 = 99, p1 = [0, 0], p2 = [1, 0]; for (let i = a - 1; i < a + 2; i++) for (let j = b - 1; j < b + 2; j++) { const p = [i + .1 + .8 * rnd(i, j, 1), j + .1 + .8 * rnd(i, j, 2)], d = Math.hypot(p[0] - u, p[1] - v); if (d < m1) { m2 = m1; p2 = p1; m1 = d; p1 = p; } else if (d < m2) { m2 = d; p2 = p; } } return [(m2 - m1) * h * .62, Math.abs(p1[0] - p2[0]) / (Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1)]; };
+const smooth = (x, y) => .5 + .25 * Math.sin(x * .031 + 2 * Math.sin(y * .043 + 1)) + .25 * Math.sin(y * .067 + x * .019 + 1.7 * Math.sin(x * .027));
+const wash = d => { if (d > 9) return []; const f = sheet(fan([.5, .82, 1, 1.01, 1.02, 1.03, 1.035, 1.04, 1.04, 1.04][d]));
+  return tones((x, y) => { let v = f(x, y); if (v > 8 || d < 2) return v; const u = (x - X0) / LONG, q = smooth(x, y), t = d - 1.6 - u * 2.4 + q; if (t <= 0) return v; /* it opens where it landed first, and what runs across tears before what runs along */
+    const [c, across] = cells(x + 16 * Math.sin(y * .04 + 1), y + 9 * Math.sin(x * .021), 118 - 40 * u, 40), string = 19 * Math.exp(-t * .62) * (.45 + 1.1 * q) + 2.6 - Math.max(0, t - 1.5) * 1.1 * across - Math.max(0, t - 3) * (1.5 * (1 - q)) - Math.max(0, t - 6) * .5; return Math.max(v + Math.max(0, t - 5) * 1.2, c - string); }); };
+const HIGH = [[-150, 8], [-134, 32], [-106, 24, 1], [-122, 64], [-72, 38, 1], [-54, 48, 1], [-66, 92], [-16, 50, 1], [4, 56, 1], [-6, 80], [40, 42, 1], [58, 54], [88, 24, 1], [136, 6], [92, 9, 1], [40, 13, 1], [-20, 18, 1], [-62, 9, 1], [-104, 13, 1]];
+const OTHER = [[-138, -6], [-150, -44], [-98, -30, 1], [-92, -56], [-50, -36, 1], [-22, -46, 1], [-40, -78], [22, -44, 1], [36, -66], [70, -30, 1], [128, -8], [80, -10, 1], [30, -16, 1], [-34, -11, 1], [-86, -16, 1]];
+const wakeOf = (A, B, seed) => d => { if (d > 8) return []; const out = [.55, 1, 1.18, 1.28, 1.35, 1.4, 1.43, 1.45, 1.46][d], back = [0, -4, -12, -18, -22, -25, -27, -28, -29][d], eat = [0, 0, 3, 6.5, 10, 13.5, 17, 20, 23][d], S = [A, B].map(P => sheet(P.map(([x, y, c]) => [x + back, y * out, c]))), mid = d < 2 ? SnorkelWater.shapes.limb([[-150, 2, 3], [-60, 0, 15 - 5 * d], [60, 0, 15 - 5 * d], [138, 0, 2]]) : null;
+  const D0 = Array.from({ length: 9 }, (_, i) => { const t = d - 1 - i % 2, k = clamp(t / 6), side = i % 2 ? 1 : -1, x = -120 + 30 * i + 16 * rnd(i, seed, 5) - 46 * k, y = side * (60 + 34 * rnd(i, seed, 6) + 46 * (1 - (1 - k) ** 2)), r = (t < 0 ? 0 : [7, 3.5, 5, 2.6][i % 4] * (1 - k ** 2)); return r > .5 ? round(x, y, r, { s: 1.5, rot: side * 2, seed: 3 + i }) : null; }).filter(Boolean);
+  return tones((x, y) => { let m = FAR; S.forEach((f, i) => { m = Math.min(m, f(x, y) + eat * (.45 + 1.1 * (.5 + .5 * Math.sin(x * .062 + i * 2.1 + seed)))); }); if (mid) m = Math.min(m, mid(x, y)); for (const f of D0) m = Math.min(m, f(x, y)); return m; }); };
+const flipped = P => P.map(([x, y, c]) => [x * .94 - 6, -y * 1.08, c]).reverse(), one = wakeOf(HIGH, OTHER, 1), two = wakeOf(flipped(OTHER), flipped(HIGH), 2);
+return { wash, wake: (d, { big }) => (big ? two : one)(d) }; })();
+const snwash = SnorkelGround.wash, snwake = SnorkelGround.wake;
 const snneedle = SnorkelShots.needle, snbore = SnorkelShots.bore, snwave = SnorkelWhistle.wave, snstar = SnorkelWhistle.star, snhush = SnorkelWhistle.hush;
 const snmuz = SnorkelWater.muz, snblast = SnorkelWater.blast, snrip = SnorkelWater.rip, snball = SnorkelNet.ball, snbind = SnorkelNet.bind, snring = SnorkelNet.ring;
 const snburst = SnorkelWater.burst, snsplit = SnorkelWater.split, snsplit2 = SnorkelWater.split2, sncrash = SnorkelWater.crash;
