@@ -2334,7 +2334,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2420,6 +2420,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     restyled: env.restyled, // every ability in another style, see fx/restyle.js
     off: env.off,
     styleSwitch: env.styleSwitch,
+    marks: env.marks, // hit areas on the ground, see fx/marks.js
     get library() {
       return env.library;
     },
