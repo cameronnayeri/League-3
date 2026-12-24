@@ -263,6 +263,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: When an Ike leaves the match, is removed or becomes another champion, his marks and backstab markers on everyone go with him (`w.leave` in the engine). Another Ike's stay
 - 2026-12-24: Drunk walks and stands with the plain Mixamo drunk moves. The walking engine that made her stumble is gone, with all its sliders but one: Speed of the walk, in Effects
 - 2026-12-24: The champion portraits in the testing tools are back. The panel had its own `at()` that hid the shared one for file addresses, so it is called `under()` now. New buildings in the Map tab get their real sizes again too
 - 2026-12-24: Tarot has a look in style 2, after Cameron's magic clips: Q lands as a star, a moon and a sun, W winds ribbons round them, E has threads that snap and tie people up, her passive draws a sign, R opens a burning circle and lands as gold bars for friends and a pillar for enemies

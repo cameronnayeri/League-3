@@ -58,3 +58,11 @@ t=near(-1);t.d.max=2000;t.d.hp=2000*.15+40;t.d.hurtT=0;t.s({k:'r',x:90,y:Y});t.g
 t=near(1);t.u.cd.e=1;one(t);ok('a shorter E cooldown is left alone',t.u.cd.e<1);
 
 t=mk();t.u.x=t.u.px=-900;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R out of range does nothing',t.ev.includes('no:Out of range')&&!(t.u.cd.r>0));
+
+/* an Ike who is gone takes his marks along, another Ike's stay */
+for(const [how,go] of [['leaves',t=>t.w.leave(t.u)],['becomes somebody else',t=>t.w.swap(t.u,'smokey',0)],['is removed with the other bots',(t)=>{t.u.bot=true;t.w.tool(t.d,{k:'pt',a:'nobots'})}]]){
+  const t=mk(),o=t.w.addBot(0,'ike',{x:-1500,y:Y,mode:'still'}),v=t.w.hack.dummy(300,Y,'eon');t.d.bot=v.bot=false;
+  t.d.ike={by:t.u,n:3,left:6};t.d.ikW={by:t.u,n:3,away:0,f:1};v.ike={by:o,n:2,left:6};v.ikW={by:o,n:1,away:0,f:.5};go(t);
+  ok('an Ike who '+how+' takes his marks along',!t.w.champs.includes(t.u)&&!t.d.ike&&!t.d.ikW);
+  if(t.w.champs.includes(o))ok('and the marks of another Ike stay',v.ike&&v.ikW);
+}
