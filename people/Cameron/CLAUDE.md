@@ -41,7 +41,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Nothing may stop the game at the first press
 
-- Drawn sheets are up to 60 MB each once unpacked. `public/fx/sheets.js` unpacks them in a worker and sends them to the graphics card in strips, one a picture. The loading screen waits for your own champion's, the rest comes behind the game, a minute after a champion left his go away again. Never load one with `TextureLoader`.
+- Drawn sheets are up to 60 MB each once unpacked. `public/fx/sheets.js` unpacks them in a worker and sends them to the graphics card in strips, one a picture. The loading screen waits for your own champion's, the rest comes behind the game, a minute after a champion left his go away again. Never load one with `TextureLoader`. It reads the file itself and sends plain bytes: in Firefox, pieces cut from an ImageBitmap all show its first rows (v287 broke every ability that way). Look at changes in here in Firefox too, not only in Chrome.
 - A new sheet: add its name to the list in `drawnFor(champion, names, { style: 'cel' })` in that champion's file (Drunk: `SHEETS` in `fx/drunk.js`). A sheet in no list still works, but shows a moment late the first time.
 - About 1.2 GB are loaded ahead at most (`ROOM` in `fx/drawn.js`). Smokey alone takes 900 MB in style 2, so keep new sheets small.
 - Shaders: a shape that gets its points later needs one from the start (`R.pointed(geo)`, `R.single` does it by itself), or three.js makes the shader a second time at the first use.
@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Ability drawings go to the graphics card in small pieces again, so nothing hitches while they load, now right in Firefox too
 - 2026-12-24: Ability drawings were cut and mixed up since v287. They go to the graphics card the old way again, still ahead of their first use
 - 2026-12-24: New flying coins (`public/fx/coins.js`), after Cameron's picks 4, 7, 11, 15, 20 and 21 from the coin references. A thick coin that goes white when it faces you, one star at its highest point. Kill: seven burst out, stop in the air and come home one after another, and the number goes up with each. Buff camp: three, last hit: one. Dragon and baron: a fountain that falls in a circle, lies there for a second and comes home (`camp` in the `loot` event says which). The catch coin hops on its edge when it lands. A win: big see-through coins. Sliders in Effects, groups that start with Coins. The big ones have no ink line, it cost four times the whole picture
 - 2026-12-24: Roamer's R in style 2 is new: thick dark chains in the colors of his Q and E. One shoots out of his suitcase after a thin line of light, four come out of holes in the street one after another, they hold the body tight, crack, and break link by link (after Fate's Chains of Heaven, Kushina's chains, Nanoha A's, Magia Record and Saint Seiya). Damage and timing are the same
