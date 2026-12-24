@@ -273,6 +273,7 @@ function cleanDrawn(d) {
     pins: [],
     shapes: []
   };
+  if (d.plain) o.plain = 1; // plain walls without houses
   const seen = new Set();
   let anchors = 0,
     flat = 0,
@@ -427,6 +428,7 @@ function loadMap(p, cache = {}) {
 
   const M = {
     draw: m.draw ? 1 : 0,
+    plain: p.plain ? 1 : 0,
     lanes: m.draw ? m.lanes.length : p.lanes,
     laneW: p.lane,
     midW: p.midLane || p.lane,
@@ -1823,7 +1825,7 @@ function World(mapSettings, opt = {}) {
       const u = c.own;
       c.inside = !u.dead && dist(u, c) <= w.circle(u);
       if (CL) {
-        if (c.t > c.fly + 2) c.done = true;
+        if (c.t > c.fly + (c.foe ? .5 : 2)) c.done = true; // an enemy's coin may end where you cannot see it
         continue;
       }
       if (c.t < c.fly) continue;

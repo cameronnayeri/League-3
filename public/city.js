@@ -117,7 +117,7 @@ function half(poly, nx, ny, c) {
 
 const bareOf = (M, gy) => M.bare || (M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; })) : null);
 /* only what build() reads of a map and nothing that runs, so it can be sent to the worker in works.js. The city made from it is the same */
-const plain = (M, flat) => ({ ...Object.fromEntries(['ground', 'bases', 'walls', 'brush', 'river', 'clear', 'paths', 'box', 'bld', 'off'].map(k => [k, M[k]])), camps: M.camps.map(({ type, x, y, r }) => ({ type, x, y, r })), towers: M.towers.map(({ kind, team, x, y }) => ({ kind, team, x, y })), gen: { raw: { rail: M.gen && M.gen.raw && M.gen.raw.rail } }, bare: bareOf(M, flat ? 1 : -1) });
+const plain = (M, flat) => ({ ...Object.fromEntries(['ground', 'bases', 'walls', 'brush', 'river', 'clear', 'paths', 'box', 'bld', 'off', 'plain'].map(k => [k, M[k]])), camps: M.camps.map(({ type, x, y, r }) => ({ type, x, y, r })), towers: M.towers.map(({ kind, team, x, y }) => ({ kind, team, x, y })), gen: { raw: { rail: M.gen && M.gen.raw && M.gen.raw.rail } }, bare: bareOf(M, flat ? 1 : -1) });
 
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { rng, tri }) {
@@ -326,7 +326,11 @@ function build(M, opts, { rng, tri }) {
     return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
   const from = bareOf(M, gy), bare = from ? blocksOf(from) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
-  let count = 0; for (const w of bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
+  /* M.plain: every block is one low flat wall, no houses, sidewalks or things on them */
+  if (M.plain) for (const w of bare) { const side = hx('#8f8a86'), top = hx('#5f5c60'), high = 70;
+    for (const p of w.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b) || 1; Qd(G.solid, up3(a, 0), up3(b, 0), up3(b, high), up3(a, high), lit(side, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); line(G.solid, a, b, 12, high + 1, ink); }
+    for (const p of solids0(w)) fill(G.solid, p, high, top); }
+  let count = 0; for (const w of M.plain ? [] : bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
     if (lw) for (const q of clip('not', grow(w.paths, lw, true), w.paths)) fill(G.solid, q, 4.8, ink); // the outline round the block, on the street
     for (const L of out) count += lot({ ...L, clump, blk: w });
     const fillCore = (q, level) => { const c = mid(q), S = style(...c), big = area(q), F = fit(q); // what is left in the middle: more lots facing in, a tall one in the city, or a yard
@@ -338,7 +342,7 @@ function build(M, opts, { rng, tri }) {
 
   /* ---------- sidewalks along every block, with a curb, drains in the alley, and vending machines, planters and power poles on them ---------- */
   const SW = 46;
-  for (const w of walls.flatMap(b => b.paths)) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
+  for (const w of M.plain ? [] : walls.flatMap(b => b.paths)) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
     const has = E.map(e => { const m = [(e.a[0] + e.b[0]) / 2 + e.no[0] * (SW + 8), (e.a[1] + e.b[1]) / 2 + e.no[1] * (SW + 8)]; return e.l > 4 && onGround(...m) && !inWall(...m) && laneD(...m) > -30 && !onRail(...m); });
     let since = r() * 200, poles = null;
     for (let i = 0; i < n; i++) { const e = E[i]; if (!has[i]) { poles = null; continue; } const o2 = [e.a[0] + e.no[0] * SW, e.a[1] + e.no[1] * SW], o3 = [e.b[0] + e.no[0] * SW, e.b[1] + e.no[1] * SW], col = tone('walk', ...e.a);

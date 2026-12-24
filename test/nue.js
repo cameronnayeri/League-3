@@ -137,3 +137,51 @@ const near = lands(170);
 const mid = lands(290);
 const far = lands(415);
 ok('E lands later the further away the spot is', near < mid - .05 && mid < far - .05 && far < .4, [near, mid, far].map(v => v.toFixed(2)).join(' '));
+
+/* minions on his way. Both stand still, so only Q can hurt them */
+const pack = (...spots) => {
+  const q = mk();
+  q.m = spots.map(([x, y]) => {
+    const m = q.w.hack.dummy(x, Y + y, 'clobber');
+    m.kind = 'minion';
+    m.stun = 99;
+    q.w.champs.splice(q.w.champs.indexOf(m), 1);
+    m.max = m.hp = 90000;
+    return m;
+  });
+  q.d.x = q.d.px = q.d.post.x = 1500;
+  q.lost = i => q.m[i].max - q.m[i].hp;
+  return q;
+};
+t = pack([-300, 0], [-250, 20], [-300, 400]);
+t.go(.05);
+t.s({ k: 'q', x: 0, y: Y });
+t.go(1);
+ok('Q hurts every minion on the way', t.lost(0) > 100 && t.lost(1) > 100, `${t.lost(0) | 0} ${t.lost(1) | 0}`);
+ok('once each', Math.abs(t.lost(0) - t.lost(1)) < 1);
+ok('and not the one beside it', t.lost(2) === 0);
+ok('hitting only minions is no miss', !(t.u.slow > 0) && !t.ev.includes('show:skid') && t.u.x + 500 > 300, (t.u.x + 500) | 0);
+
+t = pack([-400, 0]);
+t.d.x = t.d.px = t.d.post.x = -250;
+t.go(.05);
+t.s({ k: 'q', x: 0, y: Y });
+t.go(1);
+ok('a minion in front does not save the champion behind it', t.lost(0) > 0 && t.d.hp < t.d.max && t.ev.includes('show:bite'));
+
+const slash = worked => {
+  const q = pack([-350, 100], [-650, 0], [-150, 0]);
+  q.d.x = q.d.px = q.d.post.x = -360;
+  q.d.y = q.d.py = q.d.post.y = Y - 40;
+  q.go(.05);
+  if (worked) q.u.wT = 5;
+  q.s({ k: 'attack', id: q.d.id });
+  for (let i = 0; i < 90 && q.hit() === 0; i++) q.go(1 / 60);
+  return q;
+};
+t = slash(0);
+ok('a normal attack hits only one', t.hit() > 0 && t.lost(0) === 0, t.hit() | 0);
+t = slash(1);
+ok('while W lasts an attack hits everyone in front of him', t.hit() > 0 && t.lost(0) > 0, `${t.hit() | 0} ${t.lost(0) | 0}`);
+ok('not behind him and not out of reach', t.lost(1) === 0 && t.lost(2) === 0);
+ok('and counts once for Frenzy', t.u.force === 1, t.u.force);
