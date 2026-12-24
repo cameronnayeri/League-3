@@ -1184,7 +1184,7 @@ function create(cv) {
       return h;
     };
 
-    const put = (x, y, h, a, d, on, off) => {
+    const put = (x, y, h, a, d, on, off, z = 0) => {
       const p = A.position.array;
       const t = A.tint.array;
       const s = A.dash.array;
@@ -1192,7 +1192,7 @@ function create(cv) {
       const j = n * 4;
       p[i] = x;
       p[i + 1] = y;
-      p[i + 2] = 0;
+      p[i + 2] = z;
       t[j] = h[0];
       t[j + 1] = h[1];
       t[j + 2] = h[2];
@@ -1302,7 +1302,7 @@ function create(cv) {
         const m = path.length;
         need(m * 3);
         for (let i = 1; i + 1 < m; i++) {
-          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0);
+          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0, q[2]); // a third number lifts a corner off the ground
         }
       },
       line(x, y, x2, y2, c, lw) {

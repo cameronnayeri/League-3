@@ -241,6 +241,10 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - `public/fx/dizzy.js`: chicks and two rings over everybody with `u.stun`, champions, minions and camps. It reads only `u.stun`, so a new stun gets it by itself. It sits over the health bar and the name (`aboveBar` in `game.js` works out how high that is at every zoom). Knock ups keep the yellow dots, fear its purple mark. Effects library: What is wrong with somebody.
 
+## Click marks and cursors
+
+- `public/clicks.js` has both, explained at its top. A new one is one block in `MARKS` or `CURSORS` and shows up in Settings by itself. Saved as `click` and `cursor`. The marks are drawn with the street pen, green for walking and blue for an attack move. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
+
 ## The style test
 
 - `/?effects=styles` in the Workshop: plain effects that belong to no champion, to pick one look for every effect in the game. Cameron likes style 2 (Arcane, made in code) and style 5 (like Servo), so new effects are only made in those two. Style 1, frames drawn by GPT, is out: not good enough. All of it is in `public/fx/styles.js`, explained at its top.
@@ -254,6 +258,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2026-12-24: Boulder has a look in style 2, after Cameron's rock clips. All his stone is one new tool, `public/fx/stone.js`: rocks and slabs with hard corners and flat tones that break into their own pieces. Q packs itself out of the street, rolls, leaves heaps of dust and falls apart at the end. The W wall comes up in three drawings, gets dark cracks, then glowing ones, then flies apart. E's boulder is dark with a glowing inside, R is the same stone, bigger. The dust is drawn in `people/Cameron/drawn/boulder.js`. What Clug's look leaves to it is in `off` in `public/fx/boulder-cel.js`. Boulder is in the effects library now. Also fixed: an error on a slow page when the last bounce broke a wall
 - 2026-12-24: Snorkel's whistle in style 2 is drawn again, from the seven sound clips Cameron picked (sound, never water): one ring heavy on one side with a torn inner edge, two smaller rings beside it, a thin star and notched rings at her mouth instead of the exclamation mark, and yellow torn bands that crawl over whoever it slows for as long as the slow lasts. `SnorkelWhistle` in `people/Cameron/drawn/snorkel.js` says which part follows which clip
 - 2026-12-24: The newest Tarot from main (Clug's): real cards with pictures on Q, W, E, R and her passive. With it came what main has for everyone when effects meet: waiting slows, burns side by side, stuns that do not stop a dash, the charm heart and the eyes over Revealed champions
+- 2026-12-24: Three new marks for where you click to walk (Arrows, Drop, Ripple) and three new cursors (Blade, Gem, Sight). Pick them in Settings, the old ring and dot are still there
 - 2026-12-24: Everything new on main is here now: Boulder and Tarot (Clug's), shields that add up, and the faster loading and drawing
 - 2026-12-24: The shadow above Drunk's wrap stops where the two diagonals meet, so they make a Y
 - 2026-12-24: Snorkel after Cameron's review, style 2: the big netted attack is a thin needle and flies at 7000 (was her normal attack speed, `eShot` in Numbers), R3 has no fat front and leaves a wet line on the street again, R1 and R2 leave torn wet ground with darker pools. The wet marks are `wetFan` and `wetTrack` in `public/fx/snorkel-cel.js`

@@ -56,6 +56,8 @@ let o = {
   hold: true,
   fps: true,
   shade: '',
+  click: 'arrows', // the mark where you clicked to walk, and the cursor (clicks.js)
+  cursor: 'blade',
   song: 'citypop', // the music (music.js): which track, playing or not, how loud, and if it stays on that one
   songOn: true,
   songVol: 35,
@@ -1206,13 +1208,12 @@ let cur = '';
 function cursor(k) {
   if (k === cur) return;
   cur = k;
-  $('vc').className = k;
-  const a = k === 't' ? C.red : k === 'a' ? C.blu : C.fg;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'>${k === 'a' ? `<circle cx='14' cy='14' r='9' fill='none' stroke='#000' stroke-width='5'/><circle cx='14' cy='14' r='9' fill='none' stroke='${a}' stroke-width='2.5'/><circle cx='14' cy='14' r='2' fill='${a}'/>` : `<circle cx='14' cy='14' r='8' fill='${a}' stroke='#000' stroke-width='2'/>`}</svg>`;
-  document.documentElement.style.setProperty(
-    '--cur',
-    `url("data:image/svg+xml,${encodeURIComponent(svg)}") 14 14, crosshair`
-  );
+  const [x, y] = Clicks.cursorOf(o.cursor).spot;
+  const url = `url("${Clicks.picture(o.cursor, k)}")`;
+  document.documentElement.style.setProperty('--cur', `${url} ${x} ${y}, crosshair`);
+  /* full screen holds the mouse, so there the page draws the cursor itself */
+  $('vc').style.backgroundImage = url;
+  $('vc').style.margin = `${-y}px 0 0 ${-x}px`;
 }
 
 const tallOf = u =>
@@ -3010,6 +3011,30 @@ function build() {
 
   lookList();
 
+  const pick = (id, all, k, face) =>
+    $(id).replaceChildren(
+      ...Object.entries(all).map(([n, q]) => {
+        const b = el('button', all[o[k]] === q ? 'on' : '');
+        if (face) {
+          const i = new Image(24, 24);
+          i.src = Clicks.picture(n);
+          i.alt = '';
+          b.append(i);
+        }
+        b.append(q.name);
+        b.onclick = () => {
+          o[k] = n;
+          save();
+          cur = ''; // so the new cursor shows at once
+          cursor('n');
+          build();
+        };
+        return b;
+      })
+    );
+  pick('clicks', Clicks.MARKS, 'click');
+  pick('cursors', Clicks.CURSORS, 'cursor', true);
+
   const op = $('opts');
   op.replaceChildren(
     ...[['range', 'Attack range ring'], ['circles', 'Circles under champions'], ['hold', 'Full screen keeps the mouse inside'], ['fps', 'Show frames per second']].map(([k, n]) => {
@@ -3842,17 +3867,19 @@ function draw(dt) {
     }
   }
 
+  const click = Clicks.markOf(o.click);
   for (const m of marks) {
     m.t += dt;
-    const k = m.t / .35;
-    if (k < 1) {
+    const k = m.t / click.time;
+    if (k < 1 && click.draw) Clicks.draw(pen, o.click, m);
+    else if (k < 1) {
       pen.circ(m.x, m.y, 70 * (1 - k) + 8, 24);
       pen.alpha = 1 - k * .5;
       pen.st(hue(m.c), 3);
       pen.alpha = 1;
     }
   }
-  marks = marks.filter(m => m.t < .35);
+  marks = marks.filter(m => m.t < click.time);
 
   for (const f of fx) {
     if (f.k === 'num') continue;
@@ -4506,7 +4533,7 @@ function step(t) {
     Snd.ear = { x: cam.x, y: cam.y };
     view = w.view(0);
     hover = mouse.in && !me.dead ? under(true) : null;
-    cursor(aim ? 'a' : hover && hover.team !== 0 ? 't' : 'n');
+    cursor(aim ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
     PF.in('Buttons, map and tips');
