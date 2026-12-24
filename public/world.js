@@ -315,8 +315,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   let later = ''; // what is loading behind the game, and when that was last true
   let laterT = 0;
   const nameOf = k => Cast.LIST[k]?.name || 'effects';
-  /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later */
-  function soon(keys, free, next) {
+  /* every picture: keys are the champions who are there, free is true while a short stop would bother nobody, next: who may come later, mine: your own champion */
+  function soon(keys, free, next, mine) {
+    env.styleHere(keys);
+    env.drawnHere(keys, mine);
     own('all', true);
     for (const k of keys) own(k, true);
     if (R.dry) more = true;
@@ -347,6 +349,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
   /* what is still missing of the place, these champions and their shaders, for the loading screen */
   const missing = (keys, match) => ({
+    sheets: match ? env.drawnLeft() : [0, 0], // your own champion's drawn effects: how many are missing, of how many
     place: match ? !city || Works.busy : !(city || bath),
     models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
     shaders: R.unready() + jobs.filter(j => j.need).length,
@@ -1949,6 +1952,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.quakeStep(dt, items);
     env.chainsStep(dt, items);
     env.stylesStep(dt);
+    env.drawnHere(o.units.filter(u => u.kind === 'champ').map(u => u.key)); // for the Workshop, which does not ask soon()
     env.drawnStep(dt, items);
     env.netsStep(dt);
     env.bolting(items);
@@ -2268,7 +2272,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2354,6 +2358,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     restyled: env.restyled, // every ability in another style, see fx/restyle.js
     off: env.off,
     styleSwitch: env.styleSwitch,
+    marks: env.marks, // hit areas on the ground, see fx/marks.js
     get library() {
       return env.library;
     },
@@ -2451,13 +2456,16 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     frame,
     menu,
     soon,
+    get sheetBytes() {
+      return env.drawnBytes;
+    },
     missing,
     expect(k) {
       if (!stubOf(k)) asset(k);
     },
     get later() {
       const must = jobs.find(j => j.need);
-      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : '';
+      return must ? nameOf(must.k) : performance.now() - laterT < 700 ? later : env.drawnBusy() ? 'effects' : '';
     },
     act,
     pop,

@@ -74,6 +74,8 @@ const off = (key, name) => { const p = part(key); return !!(p && p.off && p.off.
 function restyling(u, x, y, dt) { const m = mode(); if (m === 'now' || u.dead || u.kind === 'building') return;
   if (u.kind === 'champ') { const p = part(u.key, m); if (p && p.body) draw(u.key + ' body', p.body, u, x, y, dt, mem(u.key + ' body', u)); const s = part('spells', m); if (s && s.body) draw('spells body', s.body, u, x, y, dt, mem('spells body', u)); }
   for (const id in window.Restyle || {}) { if (!id.endsWith('-' + m)) continue; const k = id.slice(0, -m.length - 1), p = part(k, m); if (p && p.on) draw(k + ' on', p.on, u, x, y, dt, mem(k + ' on', u)); } }
+/* these champions are in the match: the files of the style that is on say which drawings they need (drawnFor) */
+function styleHere(keys) { const m = mode(); if (m !== 'now' && P.kit()) { for (const k of keys) part(k, m); part('spells', m); } }
 let was = 'now';
 /* world.js, once a picture after shots, zones and the style test */
 function restyleStep(dt, items) {
@@ -87,4 +89,4 @@ function restyleStep(dt, items) {
   P.finish(items); stamp++; }
 const wipe = () => { runs = []; shots.clear(); zones.clear(); units.clear(); for (const id in made) if (made[id] && made[id].clear) made[id].clear(); }; env.wipe.push(wipe);
 
-return { paintTools: D, restyled, off, restyling, restyleStep, styleSwitch: { solid: P.solid, MODES, NAMES, mode, broken, get i() { return window.FX.get('style.look'); }, set i(v) { window.FX.set('style.look', v); }, set(i) { window.FX.set('style.look', i); }, has: (key, m) => !!part(key, m), wipe } }; };
+return { paintTools: D, styleHere, restyled, off, restyling, restyleStep, styleSwitch: { solid: P.solid, MODES, NAMES, mode, broken, get i() { return window.FX.get('style.look'); }, set i(v) { window.FX.set('style.look', v); }, set(i) { window.FX.set('style.look', i); }, has: (key, m) => !!part(key, m), wipe } }; };

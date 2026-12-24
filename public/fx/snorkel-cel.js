@@ -310,7 +310,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
     const shout = u => env.drawn({ name: 'snstar', x: u.x, y: u.y, z: 172, dx: 1, dy: 0, near: 160, size: .62, at: () => { if (u.dead || u.gone) return null; const [x, y] = at(u); return { x, y, z: 172 + (u.z || 0) }; } });
 
   /* ---------- her three hits, drawn one drawing at a time (people/Cameron/drawn/snorkel.js). They start at whoever is hit and go on the way the shot flew ---------- */
-  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'snstar', 'snhush', 'sndouse', 'snwash', 'snwake'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
+  const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'snstar', 'snhush', 'sndouse', 'snwash', 'snwake']; env.drawnFor('snorkel', HITS, { style: 'cel' }); let turn = 0; const hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
 
   return {
     show: {
@@ -360,7 +360,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       if (t.snQ || m.mark) { const left = !t.dead && t.snQ ? t.snQ.t : 0, [k, a, beat] = S.sign(m, 'mark', left, dt); if (k > 0) { D.use('snorkel'); racing(x, y, up, big, k, a, beat, t.snE ? 1.24 : 1); } }
       if (t.snE || m.sight) { const [k, a, beat] = S.sign(m, 'sight', !t.dead && t.snE ? t.snE.t : 0, dt); if (k > 0) { D.use('snorkel whistle'); const s = 46 * k * (1 - .14 * beat) * (a < .3 ? .55 + .45 * pop(a, .06) + .9 * Math.max(0, 1 - a / .12) : 1), C = [x, y, up + 345 + 5 * Math.sin(env.NOW * 4)], turn = .9 * Math.max(0, 1 - a / .2) ** 2, b = turned(CARD, turn), B = K().top; behind(C, s * 1.7, .22 * k); for (let i = 0; i < 4; i++) { const d = i * Math.PI / 2; flat(B, C, b, kite(Math.cos(d) * s * 1.55, Math.sin(d) * s * 1.55, d + Math.PI, s * 1.12, s * .2, .22), { heat: .8, lead: .1 }); const e = d + Math.PI / 4; ink('top', spot(C, b, Math.cos(e) * s * .98, Math.sin(e) * s * .98), turned(b, e), S.form([[-s * .1, s * .3], [s * .12, s * .16]], [[-s * .1, -s * .3], [s * .12, -s * .16]], { sharp: true, n: 1 }), { k: [.5, 0] }); } } }
     },
-    step() { HITS.forEach(env.drawnSoon); S.reach((c, r, a0, a1, w, k) => { if (k > .02) water(K().low, [c.x, c.y, 7], GROUND, arc(0, 0, r, a0, a1, w * k, .8, Math.max(10, Math.min(60, Math.ceil(r * Math.abs(a1 - a0) / 16)))), { L: 3 }); }, S.barb); },
+    step() { S.reach((c, r, a0, a1, w, k) => { if (k > .02) water(K().low, [c.x, c.y, 7], GROUND, arc(0, 0, r, a0, a1, w * k, .8, Math.max(10, Math.min(60, Math.ceil(r * Math.abs(a1 - a0) / 16)))), { L: 3 }); }, S.barb); },
     off: ['wet', 'mark', 'sight', 'reach']
   };
 };

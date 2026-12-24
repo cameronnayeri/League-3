@@ -119,6 +119,7 @@ return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => {
 (window.Restyle ||= {})['ike-cel'] = D => {
 const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), blood = window.IkeBlood(D);
 /* ike-laser.js has the same colors under the same names, there is only room for a few */
+D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore', 'ikeback'], { style: 'cel' });
 palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
 palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
@@ -219,7 +220,7 @@ return {
 
   body(u, x, y, dt, m) {
     /* the dust of every dash (dash in people/Cameron/drawn/dust.js): thrown back where he pushes off, a small one where he stops */
-    for (const n of ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore']) D.env.drawnSoon(n); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
+    const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
     if (d) { if (!m.on) { m.on = true; m.at = [x, y]; kick(-d.dx, -d.dy, true); } m.way = [d.dx, d.dy]; } else if (m.on) { m.on = false; kick(m.way[0], m.way[1]); }
   },
   /* on whoever wears his marks */
@@ -231,7 +232,7 @@ return {
       use(ready || (!n && m.red) ? 'ike red' : 'ike steel'); drawn(C, b, S.tick, { at: (x, y) => [mix(50, x * big, p), y * p * big], B: L, L: 4, alpha: c.see }); if (hot) L.round(1, spot(C, b, 92, 0), GROUND, 78, D.C.DEEP, (.4 + .25 * beat) * c.see, D.GLOW, .1); }
     if (n) m.red = ready;
     /* the curve behind their back, as wide as the side the backstab works from: a thin line that fills from its middle. Ready, it is blood that beats like a heart (ikeback in people/Cameron/drawn/ikeblade.js), a loop that runs apart when it is used */
-    m.saw = now; m.dir = a0 + Math.PI; if (f > 0) D.env.drawnSoon('ikeback'); m.line = to(m.line || 0, f > 0 && f < 1 ? 1 : 0, 6);
+    m.saw = now; m.dir = a0 + Math.PI; m.line = to(m.line || 0, f > 0 && f < 1 ? 1 : 0, 6);
     if (f >= 1 && !m.beats) { m.beats = { on: true }; const mine = m.beats; D.env.drawn({ name: 'ikeback', turn: 1, lie: 1, x, y, z: 5, dx: 1, dy: 0, stays: () => mine.on && D.env.NOW - m.saw < .3, at: () => D.env.NOW - m.saw < .3 && m.at ? { x: m.at[0], y: m.at[1], z: 5, b: lie(m.dir) } : null }); }
     if (f < 1 && m.beats) { m.beats.on = false; m.beats = null; m.after = now + .4; } m.at = [x, y]; if (m.beats || now < (m.after || 0)) m.busy = true;
     if (f > 0 && f < 1) m.f = f; if (m.line > 0) { m.busy = true; use('ike blood'); const by = t.ikW && t.ikW.by, half = ((by && by.def && by.def.kit.wCone) || 120) / 2 * D.RAD, b = lie(m.dir), h = half * (.12 + .88 * m.f), w = 4 + 2.5 * m.f; L.strip(1, C, b, arc(0, 0, 104, -half, half, 4, .5, 26), D.C.DARK, .7 * m.line); L.strip(3, C, b, arc(0, 0, 104, -h, h, w, .5, 26), D.C.DEEP, m.line); } }

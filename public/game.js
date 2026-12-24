@@ -4384,12 +4384,12 @@ function arrive() {
   const here = w && me ? [...new Set(w.champs.map(u => u.key))] : [];
   /* what may be needed later is loaded while a short stop bothers nobody: on the home screen when you do nothing, online when you are at home, dead or in the shop */
   const idle = performance.now() - touched > 1500;
-  W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
+  W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ], me ? me.key : '');
   if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
   const keys = w && me ? here : Moba.ROSTER;
   const m = W3.missing(keys, !!(w && me));
   if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
-  const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
+  const now = [m.models.length, m.shaders, m.all, m.surfaces, m.sheets[0]].join();
   if (now !== left) {
     left = now;
     movedAt = performance.now();
@@ -4400,6 +4400,7 @@ function arrive() {
     had ??= m.all - m.shaders;
     return Load.step('shaders', 'Preparing the graphics', m.all - m.shaders - had, m.all - had);
   }
+  if (!late && m.sheets[0]) return Load.step('sheets', 'Loading the effects', m.sheets[1] - m.sheets[0], m.sheets[1]);
   W3.R.dry = false;
   Load.step('last', 'Almost there');
   if (shown++ < 2 || (!late && m.surfaces)) return;

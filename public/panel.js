@@ -280,7 +280,17 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           s.i = v;
         }
       ),
-      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 or 5 yet stay the way they are.')
+      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 or 5 yet stay the way they are.'),
+      sws(
+        sw(
+          'Hit areas on the ground',
+          () => W3.marks.on,
+          v => {
+            W3.marks.on = v;
+          }
+        )
+      ),
+      el('p', 'mut', 'A mark where an ability hits: Clobber Q and E, Roamer Q and Drunk E. For Clobber and Roamer in style 2.')
     ];
   }
 
