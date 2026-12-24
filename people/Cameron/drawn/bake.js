@@ -32,6 +32,7 @@ const FX = {
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8], rring: [12, 0, .75], rspikes: [8], rgo: [13, 0, 1], rcome: [13, 0, 1] }).map(([k, [small, big = 0, px = 1.2]]) => [k, { small, big, px, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   /* his Q. Half ways too: it is long and narrow, so it has to point exactly where it is thrown */
   rcats: { small: 24, px: .8, far: 0, ways: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4], use: ['kit', 'cat-model', 'cat3d', 'studio/cats3', 'roamcats'] },
+  rcat: { small: 192, px: 1, far: 0, ways: [2], use: ['kit', 'cat-model', 'cat3d', 'studio/cats3', 'roamcats'] }, // the cat of his E
   clobslam: { big: 26, far: 0, ways: [2], use: ['kit', 'crater', 'clobber'] },
   clobhit: { small: 6, big: 7, far: 0, use: ['kit', 'studio/shot', 'crater', 'clobber'] },
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
