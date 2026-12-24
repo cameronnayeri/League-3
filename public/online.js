@@ -389,7 +389,7 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
-    u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
+    u.fore = a[c.fo] > 0 ? { left: 1 } : null;
     u.judged = a[c.jud] > 0 ? { left: 1, good: a[c.jud] === 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
@@ -401,6 +401,7 @@ function Match(go, settings, send) {
     u.inv = a[c.inv];
     u.sz = a[c.sz];
     u.wetT = a[c.wetT] ? 1 : 0;
+    u.revT = a[c.rev] ? 1 : 0;
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
     u.r = u.def.body * u.sz;

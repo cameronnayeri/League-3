@@ -14,7 +14,7 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
 
   await place(-400, 50); const hp = b.me.hp; let mine = 0, both = null, fore = 0;
   a.cmd({ k: 'q', x: 50, y: Y });
-  for (let i = 0; i < 80; i++) { await wait(25); mine = Math.max(mine, a.w.zones.filter(z => z.k === 'tarotcard' && !z.done).length); const z = b.w.zones.find(z => z.k === 'tarotcard'); if (z && !both) both = { x: z.x, half: z.half, r: z.r, v: z.v }; fore = Math.max(fore, ...a.w.champs.filter(c => c.team !== a.me.team).map(c => c.fore ? 1 + c.fore.up : 0)); }
+  for (let i = 0; i < 80; i++) { await wait(25); mine = Math.max(mine, a.w.zones.filter(z => z.k === 'tarotcard' && !z.done).length); const z = b.w.zones.find(z => z.k === 'tarotcard'); if (z && !both) both = { x: z.x, half: z.half, r: z.r, v: z.v }; fore = Math.max(fore, ...a.w.champs.filter(c => c.team !== a.me.team).map(c => c.fore && c.revT > 0 ? 2 : 0)); }
   ok('the enemy sees where the card lands, as wide as it is', both && Math.abs(both.x - 50) < 12 && both.half === 140 && both.r === 85 && both.v > 1e6, JSON.stringify(both));
   ok('each landing plays once on both pages', ['star', 'moon', 'sun'].every(s => n(A, 'tarot' + s) === 1 && n(B, 'tarot' + s) === 1), ['star', 'moon', 'sun'].map(s => n(A, 'tarot' + s) + ' ' + n(B, 'tarot' + s)).join(', '));
   ok('her page never shows a card twice', mine === 1, mine); ok('it hurts, and her page shows Foretold', b.me.hp < hp && fore === 2, hp - b.me.hp | 0, fore);

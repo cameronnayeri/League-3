@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Tarot's passive is two separate things now: Foretold, the mark with the bonus damage, which is gone once it is used, and Revealed, which lets her team see them unless they are invisible (Ike in his Q). Each has its own time, also for her R. For everyone: `reveal(t, seconds)` in a kit (`u.revT`, sent as `rev`) and a pair of see-through eyes over whoever has it (public/fx/revealed.js, sliders under Revealed: eyes in Effects)
 - 2026-12-24: For everyone, what happens when effects meet: attack slows work like slows now (strongest counts, a longer weaker one takes over). Different burns run side by side, so the Ember buff no longer puts out Smokey's fire: `ablaze(t, id, { by, left, dps, hot })` in a kit, never `t.burn =`. Different bursts of speed add up: `zip(t, by, seconds, id)`. The same id again starts over in both. A new knock up cuts a longer one short. `uncapped(u)` in a kit lifts the limit on very high speed (nobody uses it yet). test/stacks.js checks it
 - 2026-12-24: Effect settings picked by Clug: the charm heart beats once a second and a bit stronger, Tarot's Judgement cards shake half as hard, and the outlines of where her Q cards would land are off (slider in Effects, Tarot: marks)
 - 2026-12-24: While Tarot calls Judgement the cards over everybody shake, harder and harder until it goes off (slider R: how hard the cards shake at the end, in Effects). The big ring that ran out from her at the end is gone

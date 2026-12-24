@@ -942,6 +942,7 @@ function World(mapSettings, opt = {}) {
     (!w.hid(u) &&
       (u.kind === 'building' ||
         u.shownT > 0 ||
+        u.revT > 0 /* revealed, see reveal() in a kit. Never somebody invisible, that is asked first */ ||
         u.wetT > 0 /* dripping, see Snorkel */ ||
         w.cheat.map ||
         w.bare[team] ||
@@ -1390,7 +1391,7 @@ function World(mapSettings, opt = {}) {
     if (t.hp <= 0 && !t.dead) die(t, src);
     if (E !== NONE || D !== NONE) perks(src, t, plain, o, E, D, foe);
     /* Foretold: somebody of her team uses up the bonus */
-    if (foe && t.fore && t.fore.up && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
+    if (foe && t.fore && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
     return d;
   }
   /* ---------- items: what their passives do. Attacks and damage come through here, abilities through spent2, the clock
@@ -1723,7 +1724,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2925,6 +2926,11 @@ function World(mapSettings, opt = {}) {
         u.rest = Math.max(u.rest || 0, s);
         if (u.rest > 0) u.path = null;
       },
+      /* revealed: the other team sees this champion for s seconds wherever they are, unless they are invisible. Eyes show it (fx/revealed.js) */
+      reveal(t, s) {
+        if (CL || t.kind !== 'champ' || t.dead || t.inv > 0) return;
+        t.revT = Math.max(t.revT || 0, s);
+      },
       halt(u, s) {
         u.halt = Math.max(u.halt || 0, s);
       },
@@ -3237,6 +3243,7 @@ function World(mapSettings, opt = {}) {
     /* the last burn lands as it runs out */
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
+    if (u.revT > 0) u.revT -= TICK;
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;

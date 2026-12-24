@@ -10,9 +10,9 @@ Decided by Clug on 2026-12-23.
 
 ### Passive: The High Priestess
 
-- Any ability that hits an enemy makes them Foretold: the whole team sees them for 4 s, and they carry one damage bonus.
+- Any ability that hits an enemy does two separate things to them. Foretold (4 s): they carry one damage bonus. Revealed (4 s): the whole team sees them, unless they are invisible, like Ike while he charges his Q. Each has its own slider.
 - A basic attack from this champion, or any damage from an ally, uses the bonus up. The vision runs on.
-- Another ability hit sets the vision back to 4 s and puts the bonus back. Never more than one bonus on an enemy at a time.
+- Another ability hit sets both back to 4 s and puts the bonus back. Never more than one bonus on an enemy at a time.
 - No cooldown.
 
 Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), basic attack (bonus used, still seen for what is left of the 4 s).
@@ -56,7 +56,7 @@ Picked by Clug on 2026-12-23 in place of the Chariot.
 - She and her allies heal for 80 / 140 / 200 (+ 30% of her damage), and 30% of the damage they took.
 - A stun in the wind up stops it and costs the whole cooldown. Clug wants it that harsh.
 - What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
-- Every enemy becomes Foretold, so her team sees all of them for 4 s. A slider turns that off.
+- Every enemy becomes Foretold and Revealed. A slider for each turns that off.
 
 ## The look
 
@@ -83,7 +83,7 @@ How they look in the game, picked by Clug on 2026-12-23. Sizes and speeds are sl
 - W: whoever is the Fool is a big Fool card for as long as it lasts.
 - E: two Lovers cards stand upright and turn round.
 - R: while she calls it, a big Judgement card is over every champion, upside down for her enemies. Enemies see it over themselves too, also when they cannot see her. A stun on her takes the cards away.
-- Passive: a small High Priestess over whoever is Foretold, faint once the bonus is used.
+- Passive: a small High Priestess over whoever is Foretold, gone once the bonus is used. A pair of see-through eyes over whoever is Revealed (`public/fx/revealed.js`).
 
 | Card | Where | File |
 | --- | --- | --- |
