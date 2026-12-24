@@ -1040,6 +1040,19 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.woodHit(t.x - fx * near, t.y - fy * near, Math.min(88, chest(t)), dx, dy, mine ? 1 : .7);
     return true;
   }
+  /* a champion whose walk is made while the game runs (public/tipsy.js: look.tipsy, for now Drunk). Moves for abilities still come from the .glb, and
+     it steps aside for them. s keeps what belongs to this one, in a match or in the menu. Gives back what the item needs, or nothing while it loads */
+  function stagger(s, m, name, id, dt, I, busy) {
+    const M = movesOf(name);
+    if (!M || !M.clips || !m.nodes) return null;
+    if (!s.tipsy || s.tipsy.M !== M) s.tipsy = new Tipsy(m.nodes, M, id);
+    s.tipsyK = clamp((s.tipsyK ?? 1) + (busy ? -dt / .07 : dt / .2), 0, 1);
+    const W = s.tipsy, k = s.tipsyK * s.tipsyK * (3 - 2 * s.tipsyK);
+    W.set = env.tipsySet ? env.tipsySet() : {};
+    if (dt > 0 || !W.I) W.step(dt, { ...I, hold: I.hold || busy, k });
+    return { walk: W, face: I.face + Math.atan2(Math.sin(W.face - I.face), Math.cos(W.face - I.face)) * k };
+  }
+
   function champion(u, x, y, dt, items) {
     const s = state(u);
     const m = u.prop || stubOf(u.key) ? null : asset(u.key);
@@ -1328,7 +1341,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         s.t +=
           dt * (run && !ride ? (clamp(s.v / ((INFO[u.key] || {}).speed || 330), .6, 1.7) * Juice.J.steps) / 100 : 1);
       }
-      if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
+      if (run && Juice.J.lean && !look.lean && !L.tipsy) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
 
     s.k = Math.min(1, s.k + dt / (s.mix || .1));
@@ -1338,6 +1351,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (s.from.once) s.from.t = Math.min(s.from.t, longOf(m, s.from.clip) - .01);
     }
     if (s.k >= 1) s.from = null;
+    const walks = L.tipsy && stagger(s, m, L.tipsy, u.id, dt, { x, y, face: s.face, move: (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock, hold: !!(u.cast || u.wind) }, !!s.act);
 
     items.push({
       ...look,
@@ -1346,6 +1360,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       y,
       z,
       face: s.face,
+      ...walks,
       scale,
       anim: {
         hide: L.hide ? L.hide(u) : null,
@@ -2166,7 +2181,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             }
           : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k, hide: hid },
         ink: y < INKED ? INK : null,
-        tips
+        tips,
+        ...(L.tipsy && m && stagger(q, m, L.tipsy, 5, dt, { x, y, face: q.face, move: walk }, false))
       });
       /* L.run is a real walk (Ike, Roamer). For the others two thirds of a run over standing still makes one */
 

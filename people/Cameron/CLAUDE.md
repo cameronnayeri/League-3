@@ -208,6 +208,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Drunk's files
 
 - The tipsy support. Drunk is a placeholder name (key `drunk`).
+- Her walk, idle and turning are `public/tipsy.js`, made while the game runs and drawn over the clip (`stagger()` in `world.js`, `walk` on an item in `gfx.js`). Her body sways round the spot she is on and her feet step to catch it, so every direction and speed works. It fades out while a move for an ability plays. Back, arms and head come from Cameron's six drunk Mixamo moves: `people/Cameron/drunk/walk.py` makes `public/moves/drunk.json` from them (raw files in `people/Cameron/art/drunk/moves/`, off GitHub). The feel is in `FEEL` at its top, with sliders in Effects under Drunk's walk. Another champion gets it with `tipsy` in `look` and a moves file. `test/drunk-walk.js` checks it.
 - `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.2, so 20% bigger than Tripo made it. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - `public/hair.js` swings her hair. Any model with the bones hair0_0, hair0_1 and so on (one strand from the head, top to tip, at least three), hair1_0 and so on, gets it by itself. The feel is in `FEEL` at the top, `test/hair.js` checks it. `hair` in her `tune.json` says where the bones stand and which part of the mesh follows them. Leave the hair bones out of clips.
 - Her block is at the end of `champs.js`. All numbers are first guesses. Her R follows Billy's from Deadlock. It is on its own there (`tie`, `yank`, `tied`), because Cameron may still pick Pocket's kind (damage over time around her) instead.
@@ -240,6 +241,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk's ponytail and front locks swing, her sandals no longer bend out of shape, and she has her own menu picture
+- 2026-12-24: Drunk stumbles when she walks, turns, stops and stands. Her feet step to catch her, any direction, with sliders in Effects under Drunk's walk
 - 2026-12-24: Drunk has her own model from Cameron's Tripo export, with a head 20% bigger. She still moves like Eon
 - 2026-12-24: New support champion, called Drunk for now, on a copy of Eon's model and moves. She gets faster when she heals allies or hurts enemies. Q heals allies in a line, W gives an ally speed and a shield and then a hangover, E kicks enemies back, R ties up enemies and yanks them in. Hardly any effects yet
 - 2026-12-24: The picture is sharper. Auto goes back to full sharpness after a slow moment and one stutter no longer lowers it, Sharp draws up to twice as fine as the screen (smooth edges and ink lines), and champions' textures are smooth up close instead of blocky. Small pixel pictures (Eon, the cigarette) stay as they are

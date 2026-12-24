@@ -940,7 +940,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
         line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); if (!t.dead) shove(t, a[0], a[1], K.ePush, { v: 900, ease: 1 }); }); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a' }); tie(u); }); } }; },
   snd: { loose: 'sa', hit: 'sh' } /* Snorkel's, until she has her own */, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 850, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 300, 0, 0, .7] },
-  look: { attack: ['attack', 'attack2'], shot: 'booze' } });
+  look: { attack: ['attack', 'attack2'], shot: 'booze', tipsy: 'drunk' /* her walk is made by tipsy.js, from public/moves/drunk.json */ } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

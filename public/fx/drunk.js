@@ -5,7 +5,13 @@
      drinking(dt, items, ...)  every picture: the ropes of her R, and a drop now and then off somebody with her W
    The circle of R, the box of E and the line of W are the plain marks of game.js (v in the events). Drawing only */
 (window.Effects ||= {}).drunk = env => {
-  const { lumpOf, puff } = env;
+  const { lumpOf, puff, fx } = env;
+  const F = window.FX.get;
+  /* her walk (public/tipsy.js). The numbers start where FEEL has them */
+  const T = Tipsy.FEEL;
+  fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
+    ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
+  env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
   const BOOZE = lumpOf('#ffd98a', '#d98a1e', true);
   BOOZE.soft = true;
   let ropes = [];
