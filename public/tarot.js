@@ -156,9 +156,12 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     },
 
     /* hurts every enemy champion on the map and heals every ally, and looks back at the damage each of them took lately, after armor:
-       enemies take a part of it again, allies heal for a part. Nothing of this counts for the next one (again) */
+       enemies take a part of it again, allies heal for a part. Nothing of this counts for the next one (again).
+       Her passive reaches every enemy twice: when she starts to call it, and again when it goes off */
     r(u, c) {
       const K = k(u);
+      const mark = t => { if (K.rTell > .5) foretell(u, t); if (K.rSee > .5) reveal(t, K.pSee); };
+      if (!CL) for (const t of w.champs) if (t.team !== u.team) mark(t);
       move(u, 'attack', K.rWait);
       show(u, 'tarotcall', { v: 'none', d: K.rWait });
       cast(u, aim(u, c), K.rWait, () => {
@@ -176,8 +179,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
             damage(u, t, dm(u, 'r', 'rHit'), { spell: 1, again: 1 });
             if (n > 0) damage(u, t, n, { pure: 1, item: 1, again: 1 });
           }
-          if (!good && K.rTell > .5) foretell(u, t);
-          if (!good && K.rSee > .5) reveal(t, K.pSee);
+          if (!good) mark(t);
         }
       });
       if (!CL) u.judge = u.cast;
@@ -209,7 +211,7 @@ const add = put => put('tarot', {
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed: they walk to each other, slowed by half. Without a second card, part of the cooldown is given back.'],
-  r: ['Judgement', 'After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
+  r: ['Judgement', 'Makes all enemy champions Foretold and Revealed as soon as she starts, and again when it goes off. After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rWait', 'rTell', 'rSee', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],

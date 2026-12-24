@@ -57,7 +57,7 @@ Picked by Clug on 2026-12-23 in place of the Chariot.
 - She and her allies heal for 80 / 140 / 200 (+ 30% of her damage), and 30% of the damage they took.
 - A stun in the wind up stops it and costs the whole cooldown. Clug wants it that harsh.
 - What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
-- Every enemy becomes Foretold and Revealed. A slider for each turns that off.
+- Every enemy becomes Foretold and Revealed as soon as she starts to call it, and again when it goes off. It stays on them when she is stopped. A slider for each turns that off.
 
 ## The look
 
