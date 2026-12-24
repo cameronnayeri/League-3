@@ -943,7 +943,6 @@ function World(mapSettings, opt = {}) {
       (u.kind === 'building' ||
         u.shownT > 0 ||
         u.revT > 0 /* revealed, see reveal() in a kit. Never somebody invisible, that is asked first */ ||
-        u.wetT > 0 /* dripping, see Snorkel */ ||
         w.cheat.map ||
         w.bare[team] ||
         team > 1 ||
