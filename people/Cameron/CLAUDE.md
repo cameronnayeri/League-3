@@ -245,6 +245,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk's R winds up a bit longer: 0.4 seconds, was 0.25. She crouches into it, so enemies see it coming
 - 2026-12-24: Drunk's W is thick, wet liquid now instead of thin strands. It is yellow while she tosses it and turns green on the friend it helps
 - 2026-12-24: Drunk's R is the poison from the start now. The ropes stay in the game, with the switch in Practice
 - 2026-12-24: Drunk has real effects, all in liquor: a wave for Q that winds up round every friend it heals, a tossed drink for W that splashes and stays round them, a jet off her foot for E, a ring, a pool and twisted ropes for R, murky green for the poison R, a flick for her basic attack and a swirl round her feet for Tipsy. They are in the Workshop's effects library too
