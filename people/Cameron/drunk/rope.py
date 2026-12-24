@@ -16,9 +16,9 @@ def picture(colors):
   c = [np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for h in colors]
   for t, q in enumerate(c):
     a = np.repeat(np.repeat(q[None, None], H, 0), W, 1)
-    for _ in range(16):                                             # fibers: a little darker or lighter, slightly aslant
+    for _ in range(7):                                             # fibers: a little darker or lighter, slightly aslant
       y, x, l, s = rng.integers(0, H), rng.integers(0, W), rng.integers(20, 56), rng.choice([-1, 1]); to = c[min(len(c) - 1, max(0, t + s))]
-      for i in range(l): a[int(y + i * .12) % H, (x + i) % W] = q + (to - q) * .75
+      for i in range(l): a[int(y + i * .12) % H, (x + i) % W] = q + (to - q) * .5
     out[t * H:(t + 1) * H, :, :3] = a
   im = bpy.data.images.new('rope', W, H * len(c)); im.pixels[:] = out.ravel(); im.pack(); return im
 
@@ -42,7 +42,7 @@ class Parts:
         a, b, c, d = rings[i] + j, rings[i] + (j + 1) % sides, rings[i + 1] + (j + 1) % sides, rings[i + 1] + j; u0, u1 = at[i] / 14, at[i + 1] / 14; v0, v1 = j / sides, (j + 1) / sides
         ids, uv, m = self.face((a, b, c, d), mid, [(u0, v0), (u0, v1), (u1, v1), (u1, v0)]); away = m.dot((mid - core).normalized()) if axis else .6
         if away < -.7: continue                                    # it looks at the other strand, nobody sees it
-        self.add(ids, 3 * max(0, away) + .8 * m.z + .4 + self.rng.uniform(-.15, .15) - dark, uv)
+        self.add(ids, (2.6 if away > .2 else .6) + .4 * m.z - dark, uv)
     if cap:
       for e, r in ((0, rings[0]), (n - 1, rings[-1])): self.add(tuple(r + j for j in range(sides)), 1, [(.5 + .1 * math.cos(j), .5 + .1 * math.sin(j)) for j in range(sides)])
   def rope(self, path, thick, turns, weight, start=0, taper=None, step=8, sides=6, cap=True, normal=None):
@@ -63,15 +63,18 @@ def put(rig, body, o):
   g = {x.index: x.name.lower() for x in body.vertex_groups}; P = [body.matrix_world @ v.co for v in body.data.vertices]; no = [sum(x.weight for x in v.groups if any(k in g[x.group] for k in ('hand', 'fore', 'arm', 'hair'))) > .3 for v in body.data.vertices]
   tree = BVHTree.FromPolygons(P, [tuple(p.vertices) for p in body.data.polygons if not any(no[i] for i in p.vertices)]); mid = (rig.matrix_world @ rig.data.bones['hips'].head_local); mid = Vector((mid.x, mid.y + 1.5, 0)); T = o['thick']; N = 48
   height = lambda a: (o['back'] + o['front']) / 2 + (o['back'] - o['front']) / 2 * math.sin(a)
-  def wide(a):                                                       # her widest over the whole height of the rope
+  def wide(a):                                                       # her width where the middle of the rope lies
     d = Vector((math.cos(a), math.sin(a), 0)); most = 0
-    for h in (-.5, -.25, 0, .25, .5): q = tree.ray_cast(mid + d * 80 + UP * (height(a) + h * T), -d); most = max(most, 80 - q[3] if q[0] else 0)
+    for h in (-.1, 0, .1): q = tree.ray_cast(mid + d * 80 + UP * (height(a) + h * T), -d); most = max(most, 80 - q[3] if q[0] else 0)
     return most
-  R = np.array([wide(TAU * i / N) for i in range(N)]); R = np.maximum(R, np.convolve(np.r_[R[-4:], R, R[:4]], np.ones(9) / 9, 'valid')); R = np.convolve(np.r_[R[-2:], R, R[:2]], np.ones(5) / 5, 'valid')   # a rope goes straight over a dip
-  R = R + o['room'] + T * .45
+  R = np.array([wide(TAU * i / N) for i in range(N)]); A = np.arange(N) * TAU / N; X, Y = R * np.cos(A), R * np.sin(A)
+  R = np.array([min((X * math.cos(a + b) + Y * math.sin(a + b)).max() / math.cos(b) for b in np.linspace(-1.3, 1.3, 53)) for a in A])   # pulled tight: straight over every dip
+  R = R + o['room'] + T * .26                                # it presses into the cloth a little
   def ring(a): x = (a / TAU % 1) * N; i = int(x); r = R[i % N] * (1 - x + i) + R[(i + 1) % N] * (x - i); return mid + Vector((math.cos(a) * r, math.sin(a) * r, height(a)))
   S = Parts(len(o['colors'])); hips = lambda i: [('hips', 1)]; K = math.radians(o['knot']); K0 = ring(K); out = Vector((math.cos(K), math.sin(K), 0)); side = UP.cross(out)
-  S.rope(lambda k: ring(K + TAU * k), T, o['turns'], hips, cap=False, normal=UP)
+  M = 720; go = [ring(K + TAU * i / M) for i in range(M + 1)]; run = np.r_[0, np.cumsum([(b - a).length for a, b in zip(go, go[1:])])]                   # even steps along the rope, so every twist is as long as the next
+  even = lambda k: ring(K + TAU * float(np.interp(k * run[-1], run, np.arange(M + 1))) / M)
+  S.rope(even, T, o['turns'], hips, cap=False, normal=UP)
   # ----- the knot: each side of the belt goes over to the other and hangs down there, and one turn holds them together -----
   L = lambda s, n, z: K0 + side * s * T + out * n * T + UP * z * T
   tie = T * .86
