@@ -252,6 +252,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Snorkel's whistle in style 2 is drawn again, from the seven sound clips Cameron picked (sound, never water): one ring heavy on one side with a torn inner edge, two smaller rings beside it, a thin star and notched rings at her mouth instead of the exclamation mark, and yellow torn bands that crawl over whoever it slows for as long as the slow lasts. `SnorkelWhistle` in `people/Cameron/drawn/snorkel.js` says which part follows which clip
+- 2026-12-24: The newest Tarot from main (Clug's): real cards with pictures on Q, W, E, R and her passive. With it came what main has for everyone when effects meet: waiting slows, burns side by side, stuns that do not stop a dash, the charm heart and the eyes over Revealed champions
 - 2026-12-24: Everything new on main is here now: Boulder and Tarot (Clug's), shields that add up, and the faster loading and drawing
 - 2026-12-24: The shadow above Drunk's wrap stops where the two diagonals meet, so they make a Y
 - 2026-12-24: Snorkel after Cameron's review, style 2: the big netted attack is a thin needle and flies at 7000 (was her normal attack speed, `eShot` in Numbers), R3 has no fat front and leaves a wet line on the street again, R1 and R2 leave torn wet ground with darker pools. The wet marks are `wetFan` and `wetTrack` in `public/fx/snorkel-cel.js`

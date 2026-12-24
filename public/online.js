@@ -147,7 +147,8 @@ function Match(go, settings, send) {
       atk: me.atk,
       cd: { ...me.cd },
       lk: me.lk ? me.lk.id : 0,
-      ext: me.ext || 0
+      ext: me.ext || 0,
+      halt: me.halt || 0
     });
     hist.delete(n - 240);
     for (const [s, t] of anchor) {
@@ -388,7 +389,8 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
-    u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
+    u.fore = a[c.fo] > 0 ? { left: 1 } : null;
+    u.judged = a[c.jud] > 0 ? { left: 1, good: a[c.jud] === 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -399,6 +401,8 @@ function Match(go, settings, send) {
     u.inv = a[c.inv];
     u.sz = a[c.sz];
     u.wetT = a[c.wetT] ? 1 : 0;
+    u.revT = a[c.rev] ? 1 : 0;
+    u.eyed = a[c.rev] > 1;
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
     u.pep = a[c.pep] || 0;
@@ -456,6 +460,7 @@ function Match(go, settings, send) {
       lx: a[c.lx],
       ly: a[c.ly],
       stun: a[c.stun],
+      halt: a[c.halt],
       up: a[c.up],
       slow: a[c.slow],
       slowBy: a[c.slowBy],
@@ -558,7 +563,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
@@ -576,6 +581,15 @@ function Match(go, settings, send) {
     for (const k of ['stun', 'up', 'root', 'slow']) {
       const v = a[c[k]];
       u[k] = v > 0 ? left(v) : 0;
+    }
+    /* held still. It always ends in the engine's own step, so what was pressed meanwhile is not forgotten.
+       One that starts on this page first only counts as wrong when we were already held a few steps before the server's word */
+    if (a[c.halt] > 0) {
+      const v = left(a[c.halt]);
+      /* already over here, a step or two before the server: not once more */
+      if (u.halt > 0 || (v > 0 && !(h.halt > 0))) u.halt = Math.max(v, .001);
+    } else if (quiet && u.halt > 0 && h.halt > 0 && (hist.get(at - 6) || h).halt > 0) {
+      u.halt = .001;
     }
     u.slowBy = a[c.slowBy];
     if (u.charm && !((u.charm.left -= age * TICK) > 0)) u.charm = null;
