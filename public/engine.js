@@ -1222,6 +1222,8 @@ function World(mapSettings, opt = {}) {
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
     v *= 1 - drag(u);
+    /* very fast is slowed down a bit, unless an ability says otherwise: uncapped(u) in a kit */
+    if (u.kind === 'champ' && !(u.root > 0) && hook(u).uncapped && hook(u).uncapped(u)) return v;
     return u.root > 0 ? 0 : v > 490 ? v * .5 + 230 : v > 415 ? v * .8 + 83 : v;
   };
 
@@ -1401,12 +1403,30 @@ function World(mapSettings, opt = {}) {
     if (u.hp - was >= 3) emit('mend', { u, n: u.hp - was });
   };
 
-  // a weaker burst of speed never replaces a stronger one
-  const boost = (u, by, s) => {
-    if (u.buffs.zip > 0 && (u.zipBy || 0) > by) return;
-    if (u.buffs.zip > 0 && u.zipBy === by) s = Math.max(s, u.buffs.zip);
-    u.buffs.zip = s;
-    u.zipBy = by;
+  /* Bursts of speed with different ids add up, each with its own time. The same id again: the new one replaces the old. They are in
+     u.zips, on the server only. u.zipBy is all of them together in %, u.buffs.zip how long the last one goes on */
+  const sumZips = u => {
+    u.buffs.zip = Math.max(...u.zips.map(q => q.left));
+    u.zipBy = u.zips.reduce((a, q) => a + q.by, 0);
+  };
+  const boost = (u, by, s, id) => {
+    if (!(s > 0)) return;
+    if (CL) {
+      /* a guess until the server says the sum */
+      u.zipBy = u.buffs.zip > 0 ? Math.max(u.zipBy || 0, by) : by;
+      u.buffs.zip = Math.max(u.buffs.zip || 0, s);
+      return;
+    }
+    u.zips = [...(u.zips || []).filter(q => q.id !== id), { id, by, left: s }];
+    sumZips(u);
+  };
+  const zipsOff = u => {
+    for (const q of u.zips) q.left -= TICK;
+    u.zips = u.zips.filter(q => q.left > 1e-6);
+    if (u.zips.length) return sumZips(u);
+    u.zips = null;
+    u.zipBy = 0;
+    delete u.buffs.zip;
   };
 
   /* Every shield somebody gets is its own entry in u.shields: n is what is left of it, left its seconds. They add up and never
@@ -1452,7 +1472,7 @@ function World(mapSettings, opt = {}) {
       }
       if (idle(src, E.run)) {
         wait(src, E.run);
-        boost(src, E.run.ms, E.run.dur);
+        boost(src, E.run.ms, E.run.dur, 'run');
       }
     }
 
@@ -1496,7 +1516,7 @@ function World(mapSettings, opt = {}) {
   /* somebody used an ability. The second press of one does not count */
   function flowed(u, k) {
     const E = u.eff;
-    if (E.slip) boost(u, E.slip.ms, E.slip.dur);
+    if (E.slip) boost(u, E.slip.ms, E.slip.dur, 'slip');
     if (E.overtime) {
       for (const q of 'qwer') {
         if (q !== k && u.cd[q] > 0) u.cd[q] = Math.max(0, u.cd[q] - E.overtime.back);
@@ -1703,7 +1723,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -1720,7 +1740,7 @@ function World(mapSettings, opt = {}) {
           (c === killer || (t.hitBy && w.t - (t.hitBy.has(c) ? t.hitBy.get(c) : -1e9) <= rules.assist))
         ) {
           mend(c, (c.max * c.eff.frenzy.heal) / 100);
-          boost(c, c.eff.frenzy.ms, c.eff.frenzy.dur);
+          boost(c, c.eff.frenzy.ms, c.eff.frenzy.dur, 'frenzy');
           emit('proc', { u: c, s: 'frenzy' });
         }
       }
@@ -1972,37 +1992,70 @@ function World(mapSettings, opt = {}) {
   w.ten = ten;
 
   /* slows do not add up. The strongest is the one in t.slow (time left) and t.slowBy, the only one that counts. Weaker ones that last
-     longer wait in t.slows with their own time running, and take over when it ends (sick). Only the server keeps those */
-  const slowWaits = (t, by, left) => {
-    if (CL || !(left > t.slow)) return;
-    const l = t.slows || [];
+     longer wait in t.slows with their own time running, and take over when it ends (sick). Only the server keeps those.
+     Attack slows are the same, in t.dull, t.dullBy and t.dulls. k says which of the two */
+  const waits = (t, k, by, left) => {
+    if (CL || !(left > t[k])) return;
+    const l = t[k + 's'] || [];
     if (l.some(q => q.by >= by && q.left >= left)) return;
-    t.slows = [...l.filter(q => q.by > by || q.left > left), { by, left }];
+    t[k + 's'] = [...l.filter(q => q.by > by || q.left > left), { by, left }];
   };
-  const slowDown = (t, by, s) => {
+  const drags = k => (t, by, s) => {
     if (t.kind === 'building' || t.inv > 0) return;
     s *= ten(t);
-    if (!(t.slow > 0)) {
-      t.slowBy = by;
-      t.slow = s;
-    } else if (by === t.slowBy) {
-      t.slow = Math.max(t.slow, s);
-    } else if (by < t.slowBy) {
-      slowWaits(t, by, s);
+    if (!(t[k] > 0)) {
+      t[k + 'By'] = by;
+      t[k] = s;
+    } else if (by === t[k + 'By']) {
+      t[k] = Math.max(t[k], s);
+    } else if (by < t[k + 'By']) {
+      waits(t, k, by, s);
     } else {
-      const [was, left] = [t.slowBy, t.slow];
-      t.slowBy = by;
-      t.slow = s;
-      slowWaits(t, was, left);
+      const [was, left] = [t[k + 'By'], t[k]];
+      t[k + 'By'] = by;
+      t[k] = s;
+      waits(t, k, was, left);
     }
   };
-  const dullDown = (t, by, s) => {
-    if (t.kind === 'building' || t.inv > 0) return;
-    s *= ten(t);
-    if (!(t.dull > 0) || by >= t.dullBy) {
-      t.dullBy = by;
-      t.dull = s;
+  const slowDown = drags('slow');
+  const dullDown = drags('dull');
+  /* a step of time for the ones above */
+  const wearOff = (u, k) => {
+    u[k] = Math.max(0, (u[k] || 0) - TICK);
+    let l = u[k + 's'];
+    if (!l) return;
+    for (const q of l) q.left -= TICK;
+    l = l.filter(q => q.left > 1e-6);
+    if (!(u[k] > 0) && l.length) {
+      const q = l.reduce((a, b) => (b.by > a.by ? b : a));
+      u[k] = q.left;
+      u[k + 'By'] = q.by;
+      l = l.filter(o => o !== q);
     }
+    u[k + 's'] = l.length ? l : null;
+  };
+  /* Burns with different ids run side by side, each with its own damage and time. The same id again: the new one replaces the old.
+     They are in t.burns, on the server only. t.burn is the one to show: the hot one, or the longest */
+  const showBurn = t => {
+    t.burn = (t.burns || []).reduce((a, b) => (!a || (b.hot || 0) > (a.hot || 0) || ((b.hot || 0) === (a.hot || 0) && b.left > a.left) ? b : a), null);
+  };
+  const ablaze = (t, id, o) => {
+    if (CL) {
+      t.burn = { ...o };
+      return;
+    }
+    const l = t.burns || [];
+    const was = l.find(q => q.id === id);
+    t.burns = [...l.filter(q => q.id !== id), { tick: was ? was.tick : 0, ...o, id }];
+    showBurn(t);
+  };
+  /* Thrown into the air: the newest one counts, also when it is shorter. The stun that comes with it goes the same way, but a stun
+     from something else stays. t.lifted: when the stun of the last one ends */
+  const knockUp = (t, stun, up) => {
+    if (t.up > 0 && Math.abs(w.t + t.stun - (t.lifted || 0)) < .03) t.stun = 0;
+    t.stun = Math.max(t.stun, stun);
+    t.up = up;
+    t.lifted = w.t + stun;
   };
   const shove = (t, dx, dy, len, o = {}) => {
     if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return;
@@ -2219,7 +2272,7 @@ function World(mapSettings, opt = {}) {
       emit('summon', { u, s, t: pal });
 
       for (const q of pal ? [u, pal] : [u]) {
-        if (!CL || q === u) boost(q, S.up, S.upDur);
+        if (!CL || q === u) boost(q, S.up, S.upDur, 'heal');
         if (CL || q.dead) continue;
         const was = q.hp;
         q.hp = Math.min(q.max, q.hp + v * (q.cutT > 0 ? 1 - SPELLS.ignite.cut / 100 : 1));
@@ -2240,7 +2293,7 @@ function World(mapSettings, opt = {}) {
         u.stun = 0;
         next(u);
       }
-      Object.assign(u, { root: 0, slow: 0, slows: null, dull: 0, weakT: 0, ign: null, cutT: 0, tenT: S.dur, charm: null });
+      Object.assign(u, { root: 0, slow: 0, slows: null, dull: 0, dulls: null, weakT: 0, ign: null, cutT: 0, tenT: S.dur, charm: null });
       return emit('summon', { u, s });
     }
 
@@ -2415,7 +2468,9 @@ function World(mapSettings, opt = {}) {
     for (const k in u.cd) u.cd[k] = Math.max(0, u.cd[k] - TICK);
     u.moving = false;
     let fresh = false;
+    if (u.zips) zipsOff(u);
     for (const k in u.buffs) {
+      if (k === 'zip' && u.zips) continue;
       u.buffs[k] -= TICK;
       if (u.buffs[k] <= 0) {
         delete u.buffs[k];
@@ -2760,7 +2815,7 @@ function World(mapSettings, opt = {}) {
     damage(u, t, d, { basic: 1 });
     if (H.landed && !CL) H.landed(u, t, d);
     if (u.buffs.ember && t.kind !== 'building') {
-      t.burn = { by: u, left: 3, dps: 8 + 2 * u.level };
+      ablaze(t, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level });
       slowDown(t, .15, 1.5);
     }
   }
@@ -2787,7 +2842,7 @@ function World(mapSettings, opt = {}) {
         if (H.landed) H.landed(u, q, d, shot);
         emit('struck', { u, t: q });
         if (u.buffs.ember && q.kind !== 'building') {
-          q.burn = { by: u, left: 3, dps: 8 + 2 * u.level };
+          ablaze(q, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level });
           slowDown(q, .15, 1.5);
         }
       }
@@ -2956,8 +3011,10 @@ function World(mapSettings, opt = {}) {
       },
       lift(t, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0) return;
-        stun1(t, s);
-        t.up = t.k && t.k.boss ? 0 : s;
+        const boss = t.k && t.k.boss;
+        knockUp(t, boss ? Math.min(.3, s * ten(t)) : s * ten(t), boss ? 0 : s);
+        t.wind = null;
+        braced(t);
       },
       hold(t, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0) return;
@@ -3040,10 +3097,12 @@ function World(mapSettings, opt = {}) {
           t.weakT = s;
         }
       },
-      zip(t, by, s) {
+      /* by % faster for s seconds. id names the effect: another id adds to it, the same id starts over */
+      zip(t, by, s, id = 'kit') {
         if (CL && t.pid !== 'me') return;
-        boost(t, by, s);
+        boost(t, by, s, id);
       },
+      ablaze, // ablaze(t, id, { by, left, dps, hot }): a burn, dps is each half second
       free: (x, y) => walkable(n, x, y),
       solid: (x, y) => {
         const c = cell(n, x, y);
@@ -3189,29 +3248,23 @@ function World(mapSettings, opt = {}) {
       if (by) emit('show', { u: by, s: k === 'snQ' ? 'pqgone' : 'penetgone', v: 'none', x: u.x, y: u.y });
     }
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
-    u.slow = Math.max(0, u.slow - TICK);
-    if (u.slows) {
-      for (const q of u.slows) q.left -= TICK;
-      u.slows = u.slows.filter(q => q.left > 1e-6);
-      if (!(u.slow > 0) && u.slows.length) {
-        const q = u.slows.reduce((a, b) => (b.by > a.by ? b : a));
-        u.slow = q.left;
-        u.slowBy = q.by;
-        u.slows = u.slows.filter(o => o !== q);
-      }
-      if (!u.slows.length) u.slows = null;
-    }
-    if (u.dull > 0) u.dull -= TICK;
+    wearOff(u, 'slow');
+    wearOff(u, 'dull');
     u.root = Math.max(0, u.root - TICK);
-    if (u.burn) {
-      const b = u.burn;
-      b.left -= TICK;
-      b.tick = (b.tick || 0) + TICK;
-      if (b.tick >= .5) {
-        b.tick = 0;
-        damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 });
+    if (u.burns) {
+      for (const b of u.burns) {
+        b.left -= TICK;
+        b.tick += TICK;
+        if (b.tick >= .5 && !u.dead) {
+          b.tick = 0;
+          damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 });
+        }
       }
-      if (u.burn && b.left <= 0) u.burn = null;
+      u.burns = u.dead || !u.burns ? null : u.burns.filter(b => b.left > 0);
+      if (u.burns && !u.burns.length) u.burns = null;
+      showBurn(u);
+    } else if (u.burn && (u.burn.left -= TICK) <= 0) {
+      u.burn = null; // on the page
     }
   }
 
@@ -3795,8 +3848,7 @@ function World(mapSettings, opt = {}) {
             if (!c.dead && dist(c, z) < z.r + c.r * .5 && !c.leap && !(c.inv > 0)) {
               damage(z.by, c, z.n);
               if (z.up) {
-                c.up = z.up;
-                c.stun = Math.max(c.stun, z.up);
+                knockUp(c, z.up, z.up);
               }
             }
           }
@@ -4158,7 +4210,10 @@ function World(mapSettings, opt = {}) {
       if (q.tgt === u) q.tgt = null;
       if (q.mad === u) q.mad = null;
       if (q.last === u) q.last = null;
-      if (q.burn && q.burn.by === u) q.burn = null;
+      if (q.burns) {
+        q.burns = q.burns.filter(b => b.by !== u);
+        showBurn(q);
+      }
       if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       if (q.order && q.order.t === u) q.order = null;
@@ -4300,7 +4355,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
