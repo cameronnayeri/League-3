@@ -3371,16 +3371,8 @@ function feet(u, x, y, t) {
   if (u.charm && u.charm.fear) {
     pen.circ(x, y, r + 20, 28);
     pen.st('#a877ff', 4, [6, 5]);
-  } else if (u.charm) {
-    pen.circ(x, y, r + 20, 28);
-    pen.st('#ff7ab8', 4, [6, 5]);
-    for (let i = 0; i < 3; i++) {
-      const a = t * 2.5 + i * 2.094;
-      pen.circ(x + Math.cos(a) * (r + 20), y + Math.sin(a) * (r + 20), 9, 10);
-      pen.fill('#ff7ab8');
-    }
   }
-  /* charmed, or feared: a purple ring, with scared() over their head */
+  /* feared: a purple ring, with scared() over their head. Charmed is the heart of fx/charmed.js */
   if (u.marks) {
     pen.circ(x, y, r + 34, 30);
     pen.st('#9be8ff', 4);

@@ -1914,6 +1914,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     tarot.tick(items, o.units, o.pos, o.sees, o);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o);
+    env.charming(dt, items, o.units, o.pos, o.sees, o);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
     soaking(dt, items, o.units, o.pos, o.sees);
@@ -2248,7 +2249,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'clobber', 'aura', 'dizzy', 'charmed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'names']) {
     share(Effects[k](env));
   }
   const {

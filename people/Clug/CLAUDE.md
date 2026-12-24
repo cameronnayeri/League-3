@@ -23,6 +23,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Whoever is charmed has a pink heart beating over their head, under the health bar like the stun chicks (public/fx/charmed.js, sliders under Charmed: heart in Effects). The pink ring under them is gone. Fear looks as before
+- 2026-12-24: For everyone: a charm slows by 50% (slider Charm slows by, under All champions, was walking at 45%). Tarot's E uses it too, it had its own 80% and that slider is gone. Fears are the same as before
 - 2026-12-24: Tarot's Q can be thrown 750 far (was 800), and its bounces get shorter with it
 - 2026-12-24: Health bars, names and the marks for stun, knock up and fear stay straight over the body on the screen, so they no longer slide to the side near the left and right edges (`over()`, `beside()` and `midOf()` in game.js). Towers are as before
 - 2026-12-24: The High Priestess over somebody Foretold stays in the same place when they are stunned (she jumped up to make room for the chicks, which are under the health bar now)
