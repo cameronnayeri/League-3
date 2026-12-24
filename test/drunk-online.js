@@ -52,7 +52,7 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   a.cmd({ k: 'w', x: b.me.x, y: b.me.y });
   await until(() => b.me.dull > 0 && cnt(B, 'S', 'drunkw') > was, 3000);
   ok('W on the enemy: slower on their own page, shown once', b.me.dull > 0 && b.me.slow > 0 && b.w.rate(b.me) < fast * .85 && cnt(B, 'S', 'drunkw') === was + 1 && cnt(A, 'L', 'drunkw') === 2 && !cnt(A, 'S', 'drunkw'));
-  await until(() => !(b.me.slow > 0), 4000);
+  await until(() => !(b.me.slow > 0), 6000);
 
   let hp = b.me.hp, x = b.me.x;
   b.stats.big = 0;

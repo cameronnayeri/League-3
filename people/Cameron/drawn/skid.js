@@ -2,7 +2,7 @@
    With it chips out of the street (293584, 9 to 12.3 s) and clean lumps piled up where they brake (170553, 19.8 to 21.5 s). No trench: Cameron did not want one.
      drunkskid     lies on the street. (0, 0) is where they were hit and they fly to the right, 400 far as in FLY. The game makes it shorter when a wall stops them */
 const FLY = d => 400 * (1 - Math.exp(-13 * Math.max(0, d * .04 - .05))); // where they are in drawing d, the same push as in champs.js: 400 far, 2600 fast, .05 held
-const GRIT = { light: '#fbf4e4', mid: '#c9b699', dark: '#6f5f50' };
+const GRIT = { light: '#d6b98c', mid: '#94754f', dark: '#4f4034' }; // earthier than her liquor, which is nearly white
 /* one foot. P: the outline of its dust as it lies there in the end, a third number marks a point, the rest is round. It gets wide away from the foot, and every point lies back along the way.
    foot: where it ends, late: how much later it goes. B: where it is eaten through [where, how far to the side, radius] */
 const FEET = [
