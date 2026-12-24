@@ -595,12 +595,32 @@ const servoSays = e =>
       ? 'servobighit'
       : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
-// Boulder's, picked by Clug on the sound boards. What is not here has no sound of its own yet
-const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain', stamp: 'bwall', wallbreak: 'bwboom', charge: 'bdash', swing: 'bswing', swinghit: 'none', redden: 'bspikes', rockblast: 'bboom', lob: 'bthrow', rockland: 'bland', thump: 'none' };
+// Boulder's, picked by Clug on the sound boards (BOULD2 in sound.js)
+const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain', stamp: 'bwall', wallcrack: 'bcrack', wallbreak: 'bwboom', charge: 'bdash', swing: 'bswing', swinghit: 'none', redden: 'bspikes', rockblast: 'bboom', heave: 'brup', lob: 'bthrow', rockland: 'bland', thump: 'none' };
+const BOULDUP = { stomp: 'bwup', sweep: 'beup' }; // his wind ups, by the move that starts
 // his boulder rolls over somebody, or his swing hits. Quieter on minions, or a whole wave drowns out the rest
 const bouldHeard = e => {
   if (e.s === 'rockhit' || e.s === 'swinghit') Snd.play(e.s === 'rockhit' ? 'bqhit' : 'bswhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4);
 };
+/* what has no event: a boulder or a wall whose time is up, and the giant rock on its way down. Only what was in the last picture counts.
+   Something that goes with time left was broken or went into the fog, and says nothing here */
+const rocky = { seen: new Map(), lobs: new WeakSet(), t: 0 };
+function rockTimes() {
+  const now = new Map();
+  for (const s of view.shots) if (s.k === 'boulder' && !s.done) now.set(s, { n: 'bend', x: s.x, y: s.y, left: s.left ?? (s.v > 0 ? s.len / s.v : 9) });
+  for (const z of view.zones) {
+    if (z.done) continue;
+    if (z.k === 'bouldercurve') now.set(z, { n: 'bsink', x: z.x, y: z.y, left: z.d - z.t });
+    if (z.k === 'giantrock' && !rocky.lobs.has(z)) {
+      rocky.lobs.add(z);
+      if (z.t < .25) Snd.play('bfall', z);
+    }
+  }
+  const since = clamp(w.t - rocky.t, 0, .5); // after a slow picture it was longer ago. The server can also be a moment ahead
+  for (const [q, o] of rocky.seen) if (!now.has(q) && o.left < since + .3) Snd.play(o.n, o);
+  rocky.seen = now;
+  rocky.t = w.t;
+}
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -854,6 +874,7 @@ function react(e) {
     case 'move':
       if (W3) W3.act(e.u, e.s, e.d);
       if (e.u.key === 'drunk' && DRUNKUP[e.s]) S(DRUNKUP[e.s], e.u);
+      if (e.u.key === 'boulder' && BOULDUP[e.s]) S(BOULDUP[e.s], e.u);
       return;
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
@@ -3547,7 +3568,7 @@ const pos = u => {
 /* walking into the smoke of the brush or a vent, and out of it. Only for a champion this page drew in the picture before too, so
    no sound ever tells that somebody hidden is in there */
 const inSmoke = new WeakMap();
-const tips = new WeakMap(); // the same for Drunk: how tipsy she was in the last picture
+const tips = new WeakMap(); // the same for Drunk and Boulder: how tipsy she was in the last picture, and how much Momentum he had
 let smokeN = 0;
 function smoky() {
   smokeN++;
@@ -3560,6 +3581,14 @@ function smoky() {
       const now = u.force || 0;
       tips.set(u, { n: smokeN, now });
       if (old && old.n === smokeN - 1 && now > old.now) Snd.play(now >= w.num.CHAMPS.drunk.kit.pMax ? 'dfull' : 'dhic', u, 1, u === me ? 1 : .5);
+    }
+    if (u.key === 'boulder') {
+      // a little higher with every step, a sound of its own for the last one
+      const old = tips.get(u);
+      const now = u.force || 0;
+      const full = now >= w.num.CHAMPS.boulder.kit.pMax;
+      tips.set(u, { n: smokeN, now });
+      if (old && old.n === smokeN - 1 && now > old.now) Snd.play(full ? 'bfull' : 'bmom', u, full ? 1 : 1 + now * .05, u === me ? 1 : .5);
     }
     const on = !!w.bushAt(u.x, u.y);
     const s = inSmoke.get(u);
@@ -3754,6 +3783,7 @@ function draw(dt) {
     // Boulder's boulders, as long as they roll
     const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
     if (rolling.length) Snd.hum('broll', rolling);
+    rockTimes();
   }
 
   for (const u of L) {

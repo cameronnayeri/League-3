@@ -10,6 +10,15 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 
 const PICKS = {
   batk: ['Attack: Robe and arm, changed', 16, [['robe1', 32, 0, -2], ['swing1', 34, .01, -3]]],
+  bqup: ['Q wind up: Out of the street, changed', 30, [['fract2', 30, 0, 0], ['pull3', 26, .02, -2], ['Rlump1', 60, 0, 0], ['rake1', 29, 0, -8]]],
+  bend: ['Boulder is gone: Turns to sand', 15, [['trick1', 20, 0, -2], ['dust1', 16, 0, 0]]],
+  bwup: ['W wind up: Robe and breath', 15, [['robe2', 26, 0, -3], ['robe1', 16, .18, -2]]],
+  bcrack: ['W wall cracks: Bell and crumble, changed', 15, [['chime1', 14, .1, -12], ['crumb1', 32, .02, -2], ['bowl2', 22, 0, -12]]],
+  beup: ['E wind up: Robe', 10, [['robe1', 24, 0, 0]]],
+  brup: ['R wind up: Torn out', 40, [['torn1', 46, 0, 0], ['quake1', 28, 0, 0]]],
+  bfall: ['R falls: Low shadow', 30, [['shade', 34, 0, 0], ['comes', 34, 0, -4]]],
+  bmom: ['Momentum goes up: Bamboo tok', 10, [['bamb1', 30, 0, 0]]],
+  bfull: ['Momentum full: He he he, changed', 20, [['chuck2', 30, 0, 0]]],
   bq: ['Q throw: Clug\'s own with a grunt', 0, [['xbq', 66, 0, 0], ['grunt1', 36, 0, 0]]],
   brollloop: ['Q rolls: Quiet roll, changed', 0, [['Rdeep1', 18, 0, 0], ['Rcob2', 11, 0, 0]]],
   bqhit: ['Q hits: Short thud', 20, [['over1', 42, 0, 2], ['tight', 30, 0, 0]]],
@@ -24,17 +33,18 @@ const PICKS = {
   bthrow: ['R throw: Old man heaves, changed', 45, [['heave2', 36, .09, 3], ['hurl1', 50, .04, 0], ['crash2', 34, .05, -2], ['dust1', 20, 0, -12]]],
   bland: ['R lands: Meteor', 55, [['huge1', 60, 0, 0], ['meteor', 42, 0, -2], ['ground2', 34, .02, 0], ['rubble1', 22, .35, -3]]]
 };
-const ALT = { thud2: [2, 3], clack1: [1, 2, 3, 4], split1: [1, 2, 3, 4], grunt1: [1, 2, 3, 4], dust1: [1, 3], over1: [1, 2, 3, 4], rubble1: [1, 2, 3], sweep1: [1, 2], spike1: [1, 2, 3, 4], shrap1: [1, 3, 4], hurl1: [1, 2, 3], robe1: [1, 4], swing1: [1, 2, 3] };
+const ALT = { thud2: [2, 3], clack1: [1, 2, 3, 4], split1: [1, 2, 3, 4], grunt1: [1, 2, 3, 4], dust1: [1, 3], over1: [1, 2, 3, 4], rubble1: [1, 2, 3], sweep1: [1, 2], spike1: [1, 2, 3, 4], shrap1: [1, 3, 4], hurl1: [1, 2, 3], robe1: [1, 4], swing1: [1, 2, 3], trick1: [1, 2, 3], chime1: [1, 2, 3], crumb1: [1, 2, 3], torn1: [1, 3], bamb1: [1, 3, 4], chuck2: [2, 1, 3] };
 /* his sounds that are on the board too, with the volume they have there. They are in the game already, so they say how loud the board is next to the game */
 const SAME = { bhit: ['xbhit', 43], bbounce: ['xbbounce', 53], bqhit: ['xbqhit', 46], bagain: ['xbagain', 48], bq: ['xbq', 66] };
-const RATE = 48000, LOOP = 1.96, MOST = 3; // MOST: how many files one sound gets
+const RATE = 48000, LOOP = 1.96, HOLD = 2.6, // HOLD: how long the board plays a rolling sound (R...) inside a mix that does not go round
+  MOST = 3; // MOST: how many files one sound gets
 
 const old = () => { const b = fs.readFileSync(path.join(__dirname, '../../../public/assets/boulder.sfx')), n = b.readUInt32LE(0), h = JSON.parse(b.toString('utf8', 4, 4 + n)); return n => { const [i, l] = h.at[n]; return { rate: h.rate, x: Float32Array.from({ length: l }, (_, j) => b.readInt16LE(4 + b.readUInt32LE(0) + (i + j) * 2) / 32768) }; }; };
 const power = x => { let s = 0; for (const v of x) s += v * v; return s; };
 const top = x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
 /* runs in the browser: one mix as samples */
-const mixing = async ({ oomph, layers, raw, rate, loop }) => {
+const mixing = async ({ oomph, layers, raw, rate, loop, round, hold }) => {
   const long = loop ? loop * 2 : Math.max(...layers.map(l => l[2])) + 6;
   const c = new OfflineAudioContext(1, Math.round(rate * long), rate), curve = k => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * k) / Math.tanh(k));
   const inp = c.createGain(), dry = c.createGain(), wet = c.createGain(), low = c.createBiquadFilter(), dirt = c.createWaveShaper(), glue = c.createDynamicsCompressor(), up = c.createGain(), end = c.createWaveShaper();
@@ -46,8 +56,11 @@ const mixing = async ({ oomph, layers, raw, rate, loop }) => {
   for (const [k, v, at, p] of layers) {
     const s = c.createBufferSource(), g = c.createGain();
     s.buffer = await c.decodeAudioData(Uint8Array.from(atob(raw[k]), q => q.charCodeAt(0)).buffer);
-    s.playbackRate.value = 2 ** (p / 12); g.gain.value = (v / 100) ** 1.5 * 1.6; s.connect(g).connect(inp);
-    if (loop) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + loop; s.start(at, .1); } else s.start(at);
+    s.playbackRate.value = 2 ** (p / 12); g.gain.value = (v / 100) ** 1.5 * 1.6; s.connect(g);
+    if (/^R/.test(k)) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + round; }
+    if (loop) { g.connect(inp); s.start(at, .1); }
+    else if (s.loop) { const f = c.createGain(), q = f.gain; q.setValueAtTime(0, at); q.linearRampToValueAtTime(1, at + .05); q.setValueAtTime(1, at + hold - .25); q.linearRampToValueAtTime(0, at + hold); g.connect(f).connect(inp); s.start(at, .1); s.stop(at + hold); }
+    else { g.connect(inp); s.start(at); }
   }
   const x = (await c.startRendering()).getChannelData(0), b = new Uint8Array(x.buffer); let t = '';
   for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768));
@@ -59,7 +72,7 @@ const mixing = async ({ oomph, layers, raw, rate, loop }) => {
   const all = Object.fromEntries(JSON.parse(fs.readFileSync(from, 'utf8'))), browser = await chromium.launch(), page = await browser.newPage();
   const render = async (oomph, layers, loop) => {
     for (const [k] of layers) if (!all[k]) throw new Error(`sounds.json has no ${k}`);
-    const b = Buffer.from(await page.evaluate(mixing, { oomph, layers, raw: Object.fromEntries(layers.map(([k]) => [k, all[k]])), rate: RATE, loop }), 'base64');
+    const b = Buffer.from(await page.evaluate(mixing, { oomph, layers, raw: Object.fromEntries(layers.map(([k]) => [k, all[k]])), rate: RATE, loop, round: LOOP, hold: HOLD }), 'base64');
     return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   };
   try {
@@ -83,10 +96,9 @@ const mixing = async ({ oomph, layers, raw, rate, loop }) => {
         console.log((loop ? n : `${n}_${i + 1}`).padEnd(12), name.padEnd(36), (x.length / RATE).toFixed(2) + ' s', 'top', top(x).toFixed(2));
       }
     }
-    const high = Math.max(...Object.values(out).map(top)), k = high > .98 ? .98 / high : 1; // never over the top, all the same amount quieter
-    if (k < 1) console.log('all of them times', k.toFixed(2));
+    for (const n in out) { const m = top(out[n]); if (m > .98) { out[n] = out[n].map(v => v * .98 / m); console.log(n, 'was over the top, now times', (.98 / m).toFixed(2)); } }
     const at = {}, bits = []; let p = 0;
-    for (const n in out) { const x = out[n], b = Buffer.alloc(x.length * 2); x.forEach((v, i) => b.writeInt16LE(Math.round(v * k * 32767), i * 2)); at[n] = [p, x.length]; p += x.length; bits.push(b); }
+    for (const n in out) { const x = out[n], b = Buffer.alloc(x.length * 2); x.forEach((v, i) => b.writeInt16LE(Math.round(v * 32767), i * 2)); at[n] = [p, x.length]; p += x.length; bits.push(b); }
     let head = JSON.stringify({ rate: RATE, at }); head += ' '.repeat((4 - head.length % 4) % 4);
     const size = Buffer.alloc(4); size.writeUInt32LE(head.length);
     fs.writeFileSync(to, Buffer.concat([size, Buffer.from(head), ...bits]));
