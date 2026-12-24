@@ -8,6 +8,8 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   await until(() => A.lobby && A.lobby.all.length > 1);
   const F = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 2);
+  A.L.send({ k: 'room', mode: 'practice' }); // there numbers can change during the match
+  A.L.send({ k: 'tune', all: { 'CHAMPS.drunk.cdx.r': 0, 'CHAMPS.drunk.kit.rLast': 1.5 } }); // R twice, and a short poison
   A.L.send({ k: 'start' });
   await started(A, B);
   await started(A, F);
@@ -32,7 +34,7 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   ok('then the hangover', f.me.slow > 0 && !(f.me.pep > 0));
 
   a.cmd({ k: 'q', x: px - 600, y: py });
-  await until(() => a.me.force > 0, 3000);
+  await until(() => a.me.force > 0 && cnt(A, 'S', 'drunkheal') > 0, 3000);
   ok('Q reaches the friend and she gets faster', a.me.force === 1 && cnt(A, 'S', 'drunkheal') === 1);
   await wait(1300);
   ok('one wave on every screen, and it goes away', ![a, b, f].some(M => [...M.w.shots, ...M.w.rshots].some(s => s.k === 'booze')));
@@ -43,6 +45,12 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   await wait(900);
   ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 120 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
 
+  hp = b.me.hp;
+  a.cmd({ k: 'r', x: px, y: py });
+  await wait(2200);
+  ok('R poisons them on both screens, without ropes', b.me.hp < hp && [A, B].every(P => cnt(P, 'S', 'drunkpoison') === 1) && !cnt(B, 'S', 'drunktie'), hp - b.me.hp);
+  A.L.send({ k: 'tune', set: { 'CHAMPS.drunk.kit.rKind': 1 } });
+  await until(() => a.me.def.kit.rKind === 1, 3000);
   hp = b.me.hp;
   a.cmd({ k: 'r', x: px, y: py });
   await until(() => b.me.slow > 0, 3000);

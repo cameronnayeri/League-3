@@ -914,7 +914,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
     qLen: ['Q range', 900, ' units'], qWide: ['Q to each side', 90, ' units'], qFast: ['Q speed', 850, ''], qWait: ['Q wind up', .2, ' s', [0, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]],
     wRange: ['W range', 650, ' units'], wTime: ['W lasts', 4, ' s'], wMs: ['W move speed', 25, '%'], wAs: ['W attack speed', 35, '%'], wSlow: ['W hangover slow', 30, '%'], wSick: ['W hangover lasts', 1, ' s'], wWait: ['W wind up', .1, ' s', [0, 1, .05]], wRest: ['W stands still after', .05, ' s', [0, 1, .05]],
     eLen: ['E range', 325, ' units'], eWide: ['E to each side', 50, ' units'], ePush: ['E knocks back', 150, ' units'], eWait: ['E wind up', .2, ' s', [0, 1, .05]], eRest: ['E stands still after', .1, ' s', [0, 1, .05]],
-    rSize: ['R size', 450, ' units'], rTime: ['R ropes hold for', 2, ' s'], rSlow: ['R slow', 35, '%'], rSnap: ['R rope breaks at', 900, ' units'], rGap: ['R yanks them to', 160, ' units from her'], rKind: ['R: 1 ropes, 2 poison', 1, ' of 2'], rLast: ['R poison lasts', 10, ' s'], rBeat: ['R poison hurts every', .5, ' s', [.1, 2, .1]], rWait: ['R wind up', .25, ' s', [0, 1, .05]], rRest: ['R stands still after', .1, ' s', [0, 1, .05]] }, quiet: ['qWait', 'qRest', 'wWait', 'wRest', 'eWait', 'eRest', 'rGap', 'rKind', 'rBeat', 'rWait', 'rRest'],
+    rSize: ['R size', 450, ' units'], rTime: ['R ropes hold for', 2, ' s'], rSlow: ['R slow', 35, '%'], rSnap: ['R rope breaks at', 900, ' units'], rGap: ['R yanks them to', 160, ' units from her'], rKind: ['R: 1 ropes, 2 poison', 2, ' of 2'], rLast: ['R poison lasts', 10, ' s'], rBeat: ['R poison hurts every', .5, ' s', [.1, 2, .1]], rWait: ['R wind up', .25, ' s', [0, 1, .05]], rRest: ['R stands still after', .1, ' s', [0, 1, .05]] }, quiet: ['qWait', 'qRest', 'wWait', 'wRest', 'eWait', 'eRest', 'rGap', 'rKind', 'rBeat', 'rWait', 'rRest'],
   make: ({ w, CL, k, dm, aim, cast, rest, beam, line, damage, heal, shield, zip, pep, shove, slow, show, move, dist }) => {
     const up = u => { const K = k(u); if (CL) return; u.force = Math.min(K.pMax, (u.force || 0) + 1); u.forceT = K.pTime; };
     /* the ally champion nearest the cursor (within 300 of it) and in range, or why there is none */
@@ -923,7 +923,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
     /* R: tied holds who is on a rope. Only the server knows. stT is how long the ropes still hold */
     const tie = u => { const K = k(u); u.stT = K.rTime; if (CL) return; u.hauled = 0; u.tied = near(u); for (const t of u.tied) show(u, 'drunktie', { v: 'none', sly: 1, t, d: K.rTime }); };
     const HAUL = .3; // seconds
-    /* the other R (rKind 2), after Pocket's: everyone near is poisoned, wherever they go, also when she dies. It never kills.
+    /* the poison (rKind 2, the one she starts with), after Pocket's: everyone near is poisoned, wherever they go, also when she dies. It never kills.
        u.sick: { t, n: beats left, at: the next one, each: its damage }. st is 2 while it runs, so ropes and poison are told apart.
        Only the first beat counts as her attacking them, or towers would turn on her for all of it */
     const spike = u => { const K = k(u); u.st = 2; u.stT = K.rLast; if (CL) return; const n = Math.max(1, Math.round(K.rLast / K.rBeat)), all = near(u);
