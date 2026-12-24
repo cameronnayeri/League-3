@@ -15,7 +15,7 @@
      Her sheets are drawn in yellow. Another pick is put on while they are shown, so nothing is baked again. Only what is yellow changes: the green of Q and W and the pale air of her kick stay, and where W turns from yellow to green it now turns from the new color.
      tones: what the deepest shadow, the shadow, the liquor itself and its light become. glow: the light around it. All after real drinks */
   const DRINKS = [
-    { name: 'Yellow (now)' },
+    { name: 'Yellow' },
     { name: 'Whisky amber', tones: ['#4a1c08', '#7d3209', '#d9711a', '#ffe3b0'], glow: '#ff8a2a' },
     { name: 'Aperol orange', tones: ['#8c1f08', '#c93a0c', '#ff6a1f', '#ffe6c8'], glow: '#ff6a2a' },
     { name: 'Cloudy sake', tones: ['#7d6f66', '#a89888', '#f3ead6', '#fffefa'], glow: '#fff0d0' },
@@ -23,7 +23,7 @@
     { name: 'Rosé pink', tones: ['#8a1f4c', '#c23a6e', '#ff86ab', '#fff0f0'], glow: '#ff7aa8' },
     { name: 'Violet liqueur', tones: ['#2c1160', '#4d239c', '#9a5cf5', '#efe2ff'], glow: '#9a60ff' }
   ];
-  fx("Drunk's liquor", [['dr.liquor', 'Color', 0, 0, DRINKS.length - 1, 1, DRINKS.map(d => d.name)]]);
+  fx("Drunk's liquor", [['dr.liquor', 'Color', 3, 0, DRINKS.length - 1, 1, DRINKS.map(d => d.name)]]);
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const V3 = env.R.three.Vector3;
   const DYE = { uTone: { value: [0, 0, 0, 0].map(() => new V3()) }, uShine: { value: new V3() }, uDye: { value: 0 } };
@@ -142,13 +142,21 @@
     /* the orb of her Q off a wall: some of its wisps stay there */
     drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
+    drunksting(e) { if (e.t) splash(e.t, 80); }, // her Q hurts an enemy: liquor, never the green of a heal
     /* the drink gets there in a quarter of a second, then it splashes */
     drunkw(e) {
       let t = null;
       let near = 160;
-      for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
+      if (e.own) { splash(e.u, 80, 'drunkgulp', '#c9d63a'); say('ddrink', e.u); return; } // she drinks it herself
+      for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && (p.u.team !== e.u.team) === !!e.foe && !p.u.dead && d < near) { near = d; t = p.u; } }
       if (!t) return;
       env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: thrown(e.u, t, CHEST + 10, 1.2, .42) });
+      /* an enemy gets it in the face: no green, it runs down them for as long as it lasts */
+      if (e.foe) {
+        wait(.25, () => { splash(t); if (spotOf(t)) say('dh', t); });
+        for (let s = .4; s < e.u.def.kit.wFoeT; s += .9) wait(s, () => spotOf(t) && !t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(t, 4) }));
+        return;
+      }
       wait(.25, () => { splash(t, 80, 'drunkgulp', '#c9d63a'); if (spotOf(t)) say('ddrink', t); });
     },
     drunke(e) {
