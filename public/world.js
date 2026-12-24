@@ -1152,7 +1152,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             ? { hand: null, case: null }
             : m.kind === 'asset' && L.rest
               ? { cig: null, lip: null, pistol: null, sniper: null }
-              : null);
+              : m.kind === 'asset' && L.tipsy
+                ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
+                : null);
     const sp = L.spin && SPIN.get(u.id);
     /* a lit cigarette smokes and glows, in his hand or in his mouth */
     if (tips) {
@@ -1620,7 +1622,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (s.big) env.lance(s, dx, dy); // on somebody she netted
       jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
     } else if (s.k === 'booze' || (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'booze')) {
-      env.boozeShot(s, q, items);
+      env.boozeShot(s, { dx, dy, al });
     } else if (s.k === 'auto' && gooOf(s.key)) {
       gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
@@ -1945,7 +1947,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.storms(dt);
     env.hexing(dt);
     env.roaming();
-    env.drinking(dt, items, o.units, o.pos);
+    env.drinking(dt, o.units, o.pos);
     env.ticketStep(dt, items); // before the cats: it says where its own cat is
     env.catsStep(dt, items);
     env.fistsStep(dt);
@@ -2435,6 +2437,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     nue,
     nueHit,
     drunk: env.drunk,
+    drunkHit: env.drunkHit,
     ike,
     soaked,
     roam: env.roam,

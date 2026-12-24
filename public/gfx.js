@@ -2061,7 +2061,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
             continue;
           }
-          const b = inst.by[k + 'tip'];
+          const b = inst.by[k + 'tip'] || inst.by[k];
           if (!b) continue;
           if (!fresh) {
             inst.obj.updateMatrixWorld(true);

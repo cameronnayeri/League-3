@@ -1,68 +1,150 @@
 'use strict';
-/* Drunk's abilities, as little as it takes to see what hits: everything is one amber lump or line. Real effects come later.
-     drunk(e)                  takes her show events, true when it needs nothing else
-     boozeShot(s, q, items)    every picture: her Q (`booze`) and her basic attack while they fly
-     drinking(dt, items, ...)  every picture: the ropes of her R, and a drop now and then off somebody with her W
-   The circle of R, the box of E and the line of W are the plain marks of game.js (v in the events). Drawing only */
+/* Drunk's effects: liquor. The drawings are made by people/Cameron/drawn/drunk.js (one drawing at a time, 25 a second) and played by fx/drawn.js. Here is what plays when, and who it goes along with.
+     drunk(e)                             takes her show events, true when the plain marks of game.js must not come too
+     drunkHit(u, t)                       her basic attack lands
+     boozeShot(s, { dx, dy, al })         every picture: her Q (`booze`) and her basic attack while they fly
+     drinking(dt, units, pos)             every picture: the drink round an ally with her W, Tipsy round her own feet, and what is due
+   She has one look, the same in Current, style 2 and style 5. Drawing only */
 (window.Effects ||= {}).drunk = env => {
-  const { lumpOf, puff, fx } = env;
+  const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
   /* her walk (public/tipsy.js). The numbers start where FEEL has them */
   const T = Tipsy.FEEL;
   fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
     ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
   env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
-  const BOOZE = lumpOf('#ffd98a', '#d98a1e', true);
-  BOOZE.soft = true;
+  const SHEETS = ['drunkwave', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip'];
+  const LIGHT = '#ff9a2e';
+  const CHEST = 84;
   let ropes = [];
-  env.wipe.push(() => { ropes = []; });
+  let due = []; // [when, what]
+  let frame = 0;
+  const seen = new Map(); // who is on the screen: id -> { u, x, y, frame }
+  const flying = new Map(); // shots
+  const on = new Map(); // id -> what goes round them just now
+  env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); });
 
-  function drunk(e) {
-    if (e.s === 'drunktie') {
-      ropes = ropes.filter(q => q.t.id !== e.t?.id);
-      if (e.t && e.t.x != null) ropes.push({ u: e.u, t: e.t, end: env.NOW + e.d + .1 });
-      return true;
+  const wait = (s, f) => due.push([env.NOW + s, f]);
+  const spotOf = u => { const p = u && seen.get(u.id); return p && frame - p.frame < 2 ? p : null; };
+  const hand = u => {
+    const s = env.ST.get(u.id);
+    const p = spotOf(u) || u;
+    return (s && s.tips && s.tips.handR) || [p.x + u.fx * 40, p.y + u.fy * 40, 100];
+  };
+  /* goes along with somebody, z over the street. Not drawn while they are not on the screen */
+  const along = (u, z, size) => () => { const p = spotOf(u); return p && { x: p.x, y: p.y, z, size: size && size() }; };
+  /* round a body: the half in front of them and the half behind */
+  const round = (name, u, z, { stays, size } = {}) => {
+    const o = { name, x: 0, y: 0, dx: 1, dy: 0, at: along(u, z, size), stays };
+    env.drawn({ ...o, big: 1 });
+    env.drawn({ ...o, near: 75 });
+  };
+  /* from A to B, for a drawing that is 400 long: as long as it has to be, never thicker, and always facing the camera */
+  const CAM = [0, -Math.cos(PITCH), Math.sin(PITCH)];
+  const between = (A, B, fat = 1) => {
+    const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+    const v = [CAM[1] * d[2] - CAM[2] * d[1], CAM[2] * d[0], -CAM[1] * d[0]];
+    const l = (Math.hypot(...v) || 1) * (d[0] < 0 ? -1 : 1);
+    return { x: A[0], y: A[1], z: A[2], b: { u: d.map(q => q / 400), v: v.map(q => (q / l) * fat) } };
+  };
+  const link = (u, t, z, fat) => () => { const p = spotOf(t); return spotOf(u) && p && between(hand(u), [p.x, p.y, z], fat); };
+  const splash = (t, z = 80) => { const p = spotOf(t); if (p) env.drawn({ name: 'drunksplash', x: p.x, y: p.y, z, near: 60, dx: 1, dy: 0, at: along(t, z), light: { x: p.x, y: p.y, color: LIGHT, k: [.5, .6, .4, .25, .12] } }); };
+
+  const EVENTS = {
+    drunkheal(e) { if (e.t) round('drunkheal', e.t, 4); },
+    /* the drink gets there in four drawings, then it splashes */
+    drunkw(e) {
+      let t = null;
+      let near = 160;
+      for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
+      if (!t) return;
+      env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
+      wait(.12, () => splash(t));
+    },
+    drunke(e) {
+      const n = Math.hypot(e.dx, e.dy) || 1;
+      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 325, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: LIGHT, k: [.6, .7, .5, .3, .2, .1] } });
+    },
+    drunkr(e) {
+      env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.7, .8, .6, .4, .3, .2, .1] } });
+      const u = e.u;
+      const t0 = env.NOW;
+      wait(.16, () => env.drawn({ name: 'drunkpool', lie: 1, turn: 1, x: e.x, y: e.y, z: 6, dx: 1, dy: 0, at: along(u, 6), stays: () => !u.dead && (env.NOW - t0 < .3 || ropes.some(q => q.u.id === u.id)) }));
+    },
+    drunktie(e) {
+      if (!e.t || e.t.x == null) return;
+      drop(e.t);
+      const q = { u: e.u, t: e.t, end: env.NOW + e.d + .1 };
+      const holds = () => ropes.includes(q);
+      ropes.push(q);
+      env.drawn({ name: 'drunkrope', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(q.u, q.t, 78, 1.35), stays: holds });
+      wait(.14, () => { if (holds()) round('drunkbind', q.t, 58, { stays: holds }); });
+    },
+    drunksnap(e) { if (e.t) drop(e.t); },
+    /* she hauls: the ropes hold until everybody has arrived, and they come in with a splash */
+    drunkyank(e) {
+      for (const q of ropes) if (q.u.id === e.u.id) { q.end = env.NOW + .24; wait(.12, () => splash(q.t)); }
     }
-    if (e.s === 'drunksnap') {
-      ropes = ropes.filter(q => q.t.id !== e.t?.id);
-      return true;
-    }
-    if (e.s === 'drunkyank') {
-      for (const q of ropes) if (q.u.id === e.u.id) q.end = env.NOW + .2; // until they have arrived
-      return true;
-    }
-    return false; // the plain marks
+  };
+  function drop(t) { ropes = ropes.filter(q => q.t.id !== t.id); }
+  function drunk(e) { const f = EVENTS[e.s]; if (f) f(e); return !!f; }
+
+  function drunkHit(u, t) {
+    const d = Math.hypot(t.x - u.x, t.y - u.y) || 1;
+    const dx = (t.x - u.x) / d;
+    const dy = (t.y - u.y) / d;
+    const r = t.kind === 'building' ? t.r * .9 : t.r * .3;
+    env.drawn({ name: 'drunkdrop', turn: 1, quick: 1, near: 50, x: t.x - dx * r, y: t.y - dy * r, z: t.kind === 'champ' ? CHEST : 55, dx, dy });
   }
 
-  /* the Q is as wide as what it heals, low over the street and three lumps long. The basic attack is one small drop */
-  function boozeShot(s, q, items) {
-    if (s.k === 'auto') return void items.push({ ...q, model: BOOZE, z: 95, scale: .8 });
-    const w = s.w / 7;
-    const l = Math.hypot(s.dx, s.dy) || 1;
-    for (const [back, k] of [[0, 1], [50, .7], [90, .45]]) {
-      items.push({ ...q, x: q.x - (s.dx / l) * back, y: q.y - (s.dy / l) * back, model: BOOZE, z: 26, size: [w * k, w * k * .5, 2.2 * k] });
+  /* the drawing goes where the shot is. When the shot is gone, its end plays on that spot */
+  function boozeShot(s, { dx, dy, al = 1 }) {
+    const lead = s.v && !s.buf ? (s.v / 60) * (al - 1) : 0;
+    const x = s.x + dx * lead;
+    const y = s.y + dy * lead;
+    let q = flying.get(s);
+    if (!q) {
+      flying.set(s, q = {});
+      const stays = () => frame - q.frame < 2;
+      if (s.k === 'auto') {
+        const h = s.by && spotOf(s.by) ? hand(s.by) : [x, y, 95];
+        q.off = [h[0] - x, h[1] - y, h[2]];
+        q.far = Math.max(1, s.f ? Math.hypot(s.f.x - x, s.f.y - y) : 1);
+        env.drawn({ name: 'drunkflick', quick: 1, turn: 1, x, y, dx, dy, at: () => q.C, stays });
+      } else env.drawn({ name: 'drunkwave', quick: 1, turn: 1, lie: 1, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
+    }
+    q.frame = frame + 1; // the shots come before drinking() in a picture
+    if (!q.off) q.C = { x, y, z: 24 };
+    else { // it leaves her hand and comes over to the middle of whoever it hits
+      const k = s.f ? clamp(Math.hypot(s.f.x - x, s.f.y - y) / q.far, 0, 1) : 0;
+      const z1 = s.f && s.f.kind !== 'champ' ? 55 : CHEST;
+      q.C = { x: x + q.off[0] * k, y: y + q.off[1] * k, z: z1 + (q.off[2] - z1) * k, b: env.paints.along(dx, dy) };
     }
   }
 
-  let drop = 0;
-  function drinking(dt, items, units, pos) {
-    const here = new Set(units);
-    ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
-    for (const q of ropes) {
-      if (!here.has(q.u) || !here.has(q.t)) continue;
-      const [ax, ay] = pos(q.u);
-      const [bx, by] = pos(q.t);
-      const d = Math.hypot(bx - ax, by - ay) || 1;
-      items.push({ model: BOOZE, x: (ax + bx) / 2, y: (ay + by) / 2, z: 80, face: Math.atan2(ax - bx, by - ay), size: [.55, d / 19, .55] });
-    }
-    if ((drop -= dt) > 0) return;
-    drop = .25;
+  /* starts something round somebody and keeps it for as long as it is true. left: not on the screen any more */
+  const keep = (id, u, is, start) => {
+    const k = id + u.id;
+    if (!is() || on.has(k)) return;
+    on.set(k, 1);
+    start(() => { const p = seen.get(u.id); const yes = p && p.u === u && frame - p.frame < 60 && !u.dead && is(); if (!yes) on.delete(k); return yes; });
+  };
+  function drinking(dt, units, pos) {
+    frame++;
     for (const u of units) {
-      if (u.kind !== 'champ' || !(u.pep > 0) || u.dead) continue;
+      if (u.kind !== 'champ') continue;
       const [x, y] = pos(u);
-      const a = Math.random() * 6.283;
-      puff(BOOZE, x + Math.cos(a) * 40, y + Math.sin(a) * 40, 30, { vz: 110, a: .5, b: .1, life: .6 });
+      seen.set(u.id, { u, x, y, frame });
+      if (u.dead) continue;
+      keep('buff', u, () => u.pep > 0, stays => round('drunkbuff', u, 4, { stays }));
+      if (u.key !== 'drunk') continue;
+      for (const n of SHEETS) env.drawnSoon(n);
+      keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
+    ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
+    for (const [s, q] of flying) if (frame - q.frame > 60) flying.delete(s);
+    const now = due.filter(q => q[0] <= env.NOW);
+    if (now.length) { due = due.filter(q => q[0] > env.NOW); for (const q of now) q[1](); }
   }
-  return { drunk, boozeShot, drinking };
+  return { drunk, drunkHit, boozeShot, drinking };
 };

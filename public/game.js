@@ -845,6 +845,7 @@ function react(e) {
       if (W3) W3.hit(e.u, e.t, 1, mine);
       if (W3 && W3.restyled('hit', e)) return;
       if (gooey(e.u)) W3.gooHit(e.u, e.t);
+      else if (W3 && e.u.key === 'drunk') W3.drunkHit(e.u, e.t);
       else if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
       return;
     case 'show':
@@ -937,7 +938,7 @@ function react(e) {
         if (mine) shake = Math.max(shake, (.22 * Juice.J.shake) / 100);
       }
       if (!drawn && (e.v === 'punch' || (e.v === 'spark' && !fancy(e.u)))) pops(e.x, e.y, 90, 7, 1, 340, e.u);
-      if (!drawn && e.v === 'box') pops(e.x + e.dx * e.r * .85, e.y + e.dy * e.r * .85, 95, 6, .9, 260, e.u);
+      if (!drawn && e.v === 'box' && !(e.u && e.u.key === 'drunk')) pops(e.x + e.dx * e.r * .85, e.y + e.dy * e.r * .85, 95, 6, .9, 260, e.u);
       if (e.v === 'blink' && !made) {
         pops(e.x2, e.y2, 80, 9, 1, 320, e.u);
         pops(e.x, e.y, 70, 7, .9, 240, e.u);

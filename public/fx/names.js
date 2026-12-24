@@ -301,4 +301,12 @@ R('W', [['Roamer quake', 'He stomps and rings of light run out through the stree
 R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', p => { toss(p); p.at(2.4, () => p.cast('e')); }, { far: 760, lasts: 4.4, group: 'Ticket' }],
   ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }]]);
 R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and burst.', p => p.cast('r'), { far: 350, lasts: 3, group: 'Chains' }]]); }
+/* ---------- Drunk. The real abilities. For Q and W the dummy is a friend for as long as it plays ---------- */
+{ const B = (part, list) => rows('drunk', part, list), friend = p => { const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); };
+B('Passive', [['Drunk Tipsy', 'Liquor swirls round her feet, wider with every stack.', p => { for (let i = 1; i < 6; i++) p.at((i - 1) * .7, () => { p.u.force = i; p.u.forceT = 4; }); p.after(() => { p.u.force = 0; }); }, { lasts: 5, zoom: .7 }]]);
+B('Basic attack', [['Drunk flick', 'A flick of liquor out of her cup that bursts on whoever it hits.', p => { p.hit(); p.at(.55, p.stop); }, { far: 400, lasts: 1.8, zoom: .8 }]]);
+B('Q', [['Drunk wave', 'A wave of liquor rolls down the street. It winds up round every friend it passes.', p => { friend(p); p.cast('q'); }, { far: 420, lasts: 2.4 }]]);
+B('W', [['Drunk drink for a friend', 'She tosses a drink, it splashes on a friend and goes round them for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
+B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
+B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }]]); }
 return {}; };
