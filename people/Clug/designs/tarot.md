@@ -50,7 +50,9 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 Picked by Clug on 2026-12-23 in place of the Chariot.
 
 - It reaches the whole map and works at once, on the damage champions took in the last 5 s (slider R looks back).
-- Enemies take 15% of that damage again, as true damage. She and her allies heal for 30% of theirs.
+- Enemies take 100 / 175 / 250 (+ 40% of her damage), and 15% of that damage again, as true damage.
+- She and her allies heal for 80 / 140 / 200 (+ 30% of her damage), and 30% of the damage they took.
+- A stun in the wind up stops it and costs the whole cooldown. Clug wants it that harsh.
 - What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
 - Every enemy becomes Foretold, so her team sees all of them for 4 s. A slider turns that off.
 

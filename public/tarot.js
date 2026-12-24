@@ -140,7 +140,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       });
     },
 
-    /* looks back at the damage every champion on the map took lately, after armor. Enemies take a part of it again, allies heal for a part */
+    /* hurts every enemy champion on the map and heals every ally, and looks back at the damage each of them took lately, after armor:
+       enemies take a part of it again, allies heal for a part. Nothing of this counts for the next one (again) */
     r(u, c) {
       const K = k(u);
       move(u, 'attack', K.rWait);
@@ -154,9 +155,11 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
           if (t.dead || (!good && t.inv > 0)) continue;
           const sum = (t.took || []).reduce((n, q) => n + (w.t - q[0] <= K.rBack ? q[1] : 0), 0);
           const n = sum * (good ? K.rHeal + K.rHealUp * up : K.rPop + K.rPopUp * up) / 100;
-          if (n > 0) {
-            show(u, 'tarotpop', { v: 'none', sly: 1, t, x: t.x, y: t.y, good: good ? 1 : 0 });
-            if (good) heal(t, n); else damage(u, t, n, { pure: 1, item: 1, again: 1 });
+          show(u, 'tarotpop', { v: 'none', sly: 1, t, x: t.x, y: t.y, good: good ? 1 : 0 });
+          if (good) heal(t, dm(u, 'r', 'rMend') + n);
+          else {
+            damage(u, t, dm(u, 'r', 'rHit'), { spell: 1, again: 1 });
+            if (n > 0) damage(u, t, n, { pure: 1, item: 1, again: 1 });
           }
           if (!good && K.rTell > .5) foretell(u, t);
         }
@@ -173,7 +176,8 @@ const parts = {
   q: ['Star damage', 'qStar', 50, 20, 35, 5], q2: ['Star shield', 'qStarS', 40, 20, 20, 5],
   q3: ['Moon damage', 'qMoon', 80, 30, 50, 5], q4: ['Moon shield', 'qMoonS', 65, 30, 30, 5],
   q5: ['Sun damage', 'qSun', 120, 45, 70, 5], q6: ['Sun shield', 'qSunS', 90, 40, 40, 5],
-  e: ['Snap damage', 'e', 60, 30, 40, 5] };
+  e: ['Snap damage', 'e', 60, 30, 40, 5],
+  r: ['Damage', 'rHit', 100, 75, 40, 3], r2: ['Heal', 'rMend', 80, 60, 30, 3] };
 const dmg = {}, nums = {}, rows = [];
 for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
   dmg[id] = [name, Array.from({ length: n }, (_, i) => base + up * i), { ad: ad / 100, kit }];
@@ -188,7 +192,7 @@ const add = put => put('tarot', {
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['Judgement', 'Judges all champions on the whole map for the last few seconds. Enemies take part of the damage they took in that time again, as true damage. She and her allies heal for part of the damage they took. Shields count as damage taken.'],
+  r: ['Judgement', 'After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
