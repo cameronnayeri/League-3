@@ -230,7 +230,12 @@ function build(M, opts, { rng, tri }) {
     const tot = PAIRS.reduce((t, q) => t + q[2][i], 0); let at2 = k3 * tot, P = PAIRS[0]; for (const q of PAIRS) { at2 -= q[2][i]; if (at2 <= 0) { P = q; break; } }
     const wall = mul(hue(mixc(hx(P[0]), districtColor(d), .35), (k - .5) * bv * 40, 1 + (k2 - .5) * bv), 1 + (k2 - .5) * bv * .7), roof = mul(hue(hx(P[1]), (k2 - .5) * bv * 25), (+LK.roof || 1) * (1 + (k - .5) * bv * .5)); return { wall, roof }; };
   /* q the footprint, h the wall, S its style (S.clump its block's colour), u along its street (the ridge of a hip roof runs that way). out(i): side i faces out of the block, so it gets the block's outline */
+  /* every house has a number, 2 and up, written where its triangles would say their spot in a picture (houses have none). houses.js moves them out of the way by it.
+     low: how tall it may be without hiding the street behind it */
+  const houses = [], lowOf = q => { const b = bbox(q); let d = 1e9; for (let i = 0; i <= 4; i++) { const x = b[0] + (b[2] - b[0]) * i / 4; let k = 0; while (k < d && k < 700 && solid(x, b[3] + 30 + k)) k += 40; d = Math.min(d, k); } return Math.max(46, d * 1.4); };
   function building(q, h, S, u, roofy = r() < S.pitch, out = null) {
+    if (q.length < 3) return; const top = h + (roofy && h < 260 ? 45 : 10); houses.push({ q, top, low: Math.min(top, lowOf(q)) }); NO[0] = houses.length + 1; raise(q, h, S, u, roofy, out); NO[0] = 0; }
+  function raise(q, h, S, u, roofy, out) {
     const n = q.length, lw = 0; if (n < 3) return; // lw 0: no ink on houses. The only outline left is the band round each block, where the street begins
     const wall = S.clump ? mul(S.clump.wall, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = 0, edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
     const ext = out && lw ? q.map((v, i) => out(i)) : q.map(() => false), // which sides face the street only matters for the ink
@@ -419,7 +424,7 @@ function build(M, opts, { rng, tri }) {
   for (const e of [-1, 1]) { const y = e * (car.len / 2 + 1), f = (g, x0, x1, z0, z1, c, o = 0) => Qd(g, [x0, y + e * o, z0], [x1, y + e * o, z0], [x1, y + e * o, z1], [x0, y + e * o, z1], c); f(TR.solid, -62, 62, 78, 132, dark); f(TR.solid, -75, 75, 44, 60, band, .5); for (const x of [-48, 48]) f(TR.glow, x - 13, x + 13, 48, 66, hx(e > 0 ? '#fff6dc' : '#e0564a'), 1.5); }
   { const y0 = car.len / 2 - 40, y1 = y0 + 760, c = hx('#8a8270'); TR.pool.tri([-230, y0, 13], [230, y0, 13], [230, y1, 13], [0, .35], [1, .35], [1, 1], c, -2); TR.pool.tri([-230, y0, 13], [230, y1, 13], [-230, y1, 13], [0, .35], [1, 1], [0, 1], c, -2); }
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
-  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
+  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto, houses };
 }
 root.City = { build, plain, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
 })(typeof window !== 'undefined' ? window : globalThis);

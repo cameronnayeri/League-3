@@ -99,6 +99,12 @@ const pickLook = k => {
   lookList();
 };
 const lookName = () => (Looks.key ? Looks.LOOKS[Looks.key].name : 'Normal');
+/* how houses in front of you get out of the way (houses.js), only for you */
+const setHouses = k => {
+  Houses.set(k);
+  W3.keep();
+  say(`Houses in front of you: ${Houses.MODES[Houses.key].name}`);
+};
 /* the next look in the list, or the one before, round and round */
 const stepLook = by => {
   const all = ['', ...Object.keys(Looks.LOOKS)];
@@ -643,9 +649,9 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
-const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
 const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
-const DRUNKAT = { drunkheal: 'dheal', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
+const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
 const drunkHeard = e => {
   if (DRUNKAT[e.s] && e.t && e.t.x != null) Snd.play(DRUNKAT[e.s], e.t, 1, e.t.kind === 'champ' ? 1 : .35);
 };
@@ -1404,7 +1410,7 @@ function swingDraw(x, y) {
   pen.fill(c, on);
 }
 
-function act(k, shift) {
+function act(k, shift, own) {
   aim = false;
   swingIt = null;
   if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
@@ -1421,9 +1427,11 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys */
+  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys. own: with Alt, always yourself */
   const H = w.hook(me);
-  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ', true);
+  const pals = H && H.pals && H.pals.includes(k);
+  if (own && !pals) return;
+  const pal = own ? me : pals && under(true, u => u.team === 0 && u.kind === 'champ', true);
   send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
@@ -1649,15 +1657,28 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches('textarea,input:not([type=range])')) return;
+  /* K: the next look, Shift and K the one before, only for you */
   if (k === 'k' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     stepLook(e.shiftKey ? -1 : 1);
     return;
   }
-  /* K: the next look, Shift and K the one before, only for you */
+  /* J: the same for houses in front of you (houses.js) */
+  if (k === 'j' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && W3) {
+    e.preventDefault();
+    setHouses(Houses.next(e.shiftKey ? -1 : 1));
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && panel.wide && (k === 'z' || k === 'y')) {
     e.preventDefault();
     ask({ k: 'map', [k === 'y' || e.shiftKey ? 'redo' : 'undo']: 1 });
+    return;
+  }
+  /* Alt and an ability: on yourself, for those that can go on a friend. By the key's place, since Alt writes other letters on a Mac */
+  const own = e.altKey && !e.ctrlKey && !e.metaKey && /^Key([QWER])$/.exec(e.code);
+  if (own) {
+    e.preventDefault();
+    if (!e.repeat) act(own[1].toLowerCase(), false, true);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2191,6 +2212,7 @@ function tip() {
 }
 
 panel = Panel({
+  houses: setHouses,
   el,
   P,
   G,
@@ -3995,6 +4017,7 @@ function draw(dt) {
     sees,
     al,
     me: [mx, my],
+    self: me,
     hover,
     locked: picked,
     hid: w.hid,
