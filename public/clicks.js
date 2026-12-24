@@ -5,7 +5,7 @@
      Nothing fades: a mark is whole at once and is then taken away, like the other drawn effects.
    Cursors: a block in CURSORS, `draw(state)` answers what is inside the svg, `spot` is the pixel that points. States: n nothing, f a friend, t an enemy, a attack move */
 const Clicks = (() => {
-  const TONE = { fg: ['#22d86e', '#dcffe8'], blu: ['#3b6bff', '#dfe7ff'] }; // walking, attack move
+  const TONE = { fg: ['#22d86e', '#dcffe8'], red: ['#ff3b2f', '#ffe1dc'] }; // walking, attack move
   const SHADE = '#0a1022';
   const { min, max, cos, sin, PI } = Math;
   const part = (t, a, b) => max(0, min(1, (t - a) / (b - a)));
@@ -31,8 +31,8 @@ const Clicks = (() => {
       ['ripple.shadow', 'Shadow', .4, 0, 1, .05, ' x'],
       ['ripple.walk', 'Walking: ring color', '#22d86e', 0, 0, 0, 'color'],
       ['ripple.walkLight', 'Walking: light color', '#dcffe8', 0, 0, 0, 'color'],
-      ['ripple.attack', 'Attack move: ring color', '#3b6bff', 0, 0, 0, 'color'],
-      ['ripple.attackLight', 'Attack move: light color', '#dfe7ff', 0, 0, 0, 'color']
+      ['ripple.attack', 'Attack move: ring color', '#ff3b2f', 0, 0, 0, 'color'],
+      ['ripple.attackLight', 'Attack move: light color', '#ffe1dc', 0, 0, 0, 'color']
     ]
   };
   const START = Object.fromEntries(Object.values(SETTINGS).flat().map(q => [q[0], q[2]]));
@@ -101,7 +101,7 @@ const Clicks = (() => {
       get shade() {
         return S('ripple.shadow');
       },
-      tone: c => (c === 'blu' ? [S('ripple.attack'), S('ripple.attackLight')] : [S('ripple.walk'), S('ripple.walkLight')]),
+      tone: c => (c === 'red' ? [S('ripple.attack'), S('ripple.attackLight')] : [S('ripple.walk'), S('ripple.walkLight')]),
       draw(D, time) {
         const t = (time * LONG) / S('ripple.time');
         const size = S('ripple.size');
@@ -137,8 +137,7 @@ const Clicks = (() => {
   };
 
   const RED = ['#ff3b2f', '#ffb3a8', '#a81410'];
-  const BLUE = ['#3b5bff', '#b9c6ff', '#1c2fa8'];
-  const tones = (s, own) => (s === 't' ? RED : s === 'a' ? BLUE : own);
+  const tones = (s, own) => (s === 't' || s === 'a' ? RED : own);
   const shape = (d, fill, more = '') => `<path d='${d}' fill='${fill}' ${more}/>`;
   const INK = `stroke='#0b0f1c' stroke-width='2.4' stroke-linejoin='round'`;
   const CURSORS = {

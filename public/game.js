@@ -1291,7 +1291,7 @@ function amove() {
   const u = under();
   const p = G(mouse.x, mouse.y);
   send(u ? { k: 'attack', id: u.id } : { k: 'amove', ...p });
-  mark(p, 'blu');
+  mark(p, 'red');
 }
 
 /* an ability aimed by holding its key (look.swing in champs.js, Servo's E). Where you point when you press it is the middle of the swing and stays that way in the world, wherever you drive.
@@ -3715,7 +3715,7 @@ function draw(dt) {
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
     pen.circ(mx, my, me.range + me.r, 60);
-    pen.st(hue(aim ? 'blu' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
+    pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {
     pen.circ(mx, my, tipOn.reach, 60);
