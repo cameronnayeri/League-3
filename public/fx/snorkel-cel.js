@@ -298,14 +298,11 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
   D.palette('snorkel laser', { DEEP: '#e3122b', LIT: '#ff5a52', CORE: '#fff0ea', GHOST: '#5a0a16', DARK: '#8f0c1e' });
 
   /* ---------- the whistle ---------- */
-    /* over her head: a call to stop, and the sound leaving her mouth to both sides */
-    const shout = u => { play({ x: u.x, y: u.y, dx: u.fx, dy: u.fy }, .62, (q, t) => { const [x, y] = at(u), p = pop(t, .04), z = leave(t, .34, .6), H = [x, y, 316 + (u.z || 0)], M = [x, y, 172 + (u.z || 0)], B = K().top, m = p * (1 - .55 * z), thin = (1 - z) ** .8, tilt = turned(CARD, -.1 + .05 * Math.sin(held(t, 16) * 2.1) * (1 - z)); behind(H, 95, .7 * (1 - t / .62));
-        const mark = (s, w) => [[0, -16 * s, 4 * w, 5 * w], [0, 4 * s, 10 * w, 9 * w], [0, 34 * s, 16 * w, 13 * w], [0, 47 * s, 13 * w, 17 * w], [0, 50 * s, 0, 0]].map(([a, h, l, r]) => [h * m, a, l * thin, r * thin]), S1 = { u: tilt.v, v: tilt.u.map(c => -c) };
-        B.strip(2, spot(H, tilt, -7, -5), S1, mark(1.08, 1.12), D.C.GHOST, .5 * thin); B.strip(3, H, S1, mark(1, 1), D.C.DEEP); B.strip(4, H, S1, mark(.92, .72), D.C.LIT); B.strip(5, H, S1, mark(.84, .36), D.C.CORE); for (const [r, c, L] of [[10, D.C.DEEP, 3], [7, D.C.LIT, 4], [3.5, D.C.CORE, 5]]) B.strip(L, spot(H, tilt, 0, -33 * m), tilt, [[-r * thin, 0, 0, 0], [0, 0, r * .95 * thin, r * .95 * thin], [r * thin, 0, 0, 0]], c);
-        for (const s of [1, -1]) for (const [a, l, w] of [[.42, 46, 9], [.04, 74, 12], [-.36, 38, 8]]) { const T = t - .02, o = 44 + 34 * out(T / .2), d = (s > 0 ? 0 : Math.PI) + a * s, n = 1 - leave(T, .1, .36); if (T > 0 && n > 0) ink('top', spot(M, CARD, Math.cos(d) * o, Math.sin(d) * o), turned(CARD, d), S.form([[0, w * .45], [l * n, w]], [[0, -w * .45], [l * n, -w]], { sharp: true, n: 1 }), { k: [.5, 0] }); } }, { color: 'snorkel whistle' }); };
+    /* at her mouth: a thin star that turns, then a notched ring and two smaller ones beside it, toward whoever watches. It goes along with her */
+    const shout = u => env.drawn({ name: 'snstar', x: u.x, y: u.y, z: 172, dx: 1, dy: 0, near: 160, size: .62, at: () => { if (u.dead || u.gone) return null; const [x, y] = at(u); return { x, y, z: 172 + (u.z || 0) }; } });
 
   /* ---------- her three hits, drawn one drawing at a time (people/Cameron/drawn/snorkel.js). They start at whoever is hit and go on the way the shot flew ---------- */
-  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'snhush'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
+  let turn = 0; const HITS = ['snsplit', 'snsplit2', 'sncrash', 'snburst', 'snmuz', 'snblast', 'snball', 'snrip', 'snbind', 'snring', 'snneedle', 'snbore', 'snwave', 'snstar', 'snhush'], hit = (name, e, o = {}) => { const l = Math.hypot(e.dx, e.dy) || 1; env.drawn({ name, x: e.x, y: e.y, z: 88, dx: (e.dx || 0) / l, dy: (e.dy || 0) / l, near: 50, ...o }); };
 
   return {
     show: {
@@ -313,8 +310,11 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       pqhit(e) { hit((turn ^= 1) ? 'snsplit' : 'snsplit2', e); } /* two drawings that take turns */,
       /* the water round them is driven out of their back by the second shot */
       pqpop(e) { spear(e, .56 + .12 * size(S.near(e.x, e.y))); },
-      /* the sound closes round their feet, three times, each time quieter */
-      pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y), big = size(t0); env.drawn({ name: 'snhush', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, turn: 1, lie: 1, size: big, at: () => { if (!t0) return { x: e.x, y: e.y, z: 5 }; if (t0.dead || t0.gone) return null; const [x, y] = at(t0); return { x, y, z: 5 + (t0.z || 0) }; } }); },
+      /* the sound washes over whoever it slows and crawls on them for as long as it slows them */
+      pmope(e) { const t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y), big = size(t0), up = 88 * big, from = env.NOW; let end = from + 1.5, slowed = 0;
+        /* how long the slow is comes with it, a moment late in an online match. Cleansed, it is over at once */
+        const stays = () => { const s = t0 && t0.slow || 0; if (s > 0) { slowed = 1; if (env.NOW - from < .25) end = env.NOW + s - .4; } return env.NOW < end && !(slowed && s <= 0); };
+        env.drawn({ name: 'snhush', x: e.x, y: e.y, z: up, dx: 1, dy: 0, near: 130, size: big, stays, at: () => { if (!t0) return { x: e.x, y: e.y, z: up }; if (t0.dead || t0.gone) return null; const [x, y] = at(t0); return { x, y, z: up + (t0.z || 0) }; } }); },
       pehit(e, u) { snare(e, u); },
       pr1(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .8, 1); },
       pr2(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .68, 1); },
@@ -341,7 +341,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       blob(q) { S.net.gone(q, q => { q.tick = env.NOW; }); },
       snipe(q) { if (!q.gun) return; q.over = env.NOW; trace(q, 12, .5); }
     },
-    /* the whistle is sound, not water (Cameron, December 24): three pulses over the street as far as it reaches, and the call over her head */
+    /* the whistle is sound, not water (Cameron, December 24): drawn after the seven clips picked for it, which people/Cameron/drawn/snorkel.js names. Rings over the street as far as it reaches, and what leaves her mouth */
     zone: { toot(q, z0) { if (q.once('shout')) { const u = typeof z0.own === 'object' ? z0.own : env.unitOf(z0.own); if (u && u.fx != null) shout(u); env.drawn({ name: 'snwave', big: 1, x: q.ix, y: q.iy, z: 6, dx: 1, dy: 0, turn: 1, lie: 1, size: q.r / 450 }); }
       /* the ground it covers */
       D.use('snorkel whistle'); const z = clamp(q.t / .08, 0, 1) * (1 - leave(q.k, .5, 1)); D.under(() => K().low.round(0, [q.ix, q.iy, 4], GROUND, q.r * out(q.t / .16, 2.2), D.C.GHOST, .2 * z)); } },
