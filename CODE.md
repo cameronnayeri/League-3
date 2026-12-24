@@ -18,7 +18,7 @@ Practice alone skips 2 to 4: the page runs `w.tick()` itself.
 2. `public/online.js`: `M.bin` reads the numbers, `M.text` the rest. `fixMe()` moves your own champion to where the server has them, if the two disagree. `M.frame(dt)` slides everyone else smoothly between two messages.
 3. `public/game.js`: `react(e)` turns an event into sound and effects. `draw(dt)` runs once a picture: the camera, then the 3D world, then bars and numbers on a flat canvas on top.
 4. `public/world.js`, `frame(o)`: makes the list of everything to draw. Champions, then what each file in `public/fx/` adds.
-5. `public/gfx.js`, `R.frame()`: draws the list with three.js.
+5. `public/gfx.js`, `R.frame()`: draws the list with three.js. Small things that look alike are joined and drawn in one go (`gather`), so a mesh with plain lists of corners, a shared material and at most 600 corners is nearly free.
 
 The rules move in steps of 1/60 s. Pictures come as fast as the screen likes (Omie's: 144 a second). Anything that moves in the drawing has to look the same at both, so multiply by `dt`.
 
@@ -28,6 +28,10 @@ The rules move in steps of 1/60 s. Pictures come as fast as the screen likes (Om
 - `face` 0 looks along +y. Forward is `(-sin(face), cos(face))`.
 - three.js has y up. Only `gfx.js` turns one into the other.
 - The second team sees the map turned around. `flip` does that (asked for in `online.js`, done in `engine.js`), so everything after it can forget about it.
+
+## The city
+
+The page asks `Works.city()` (`public/works.js`) for it. A worker runs `mapgen.js`, `city.js` and `pieces.js`, sends finished arrays back, and `place()` in `world.js` puts them into meshes. Until then the old city or the loading screen stays. Without workers all of it runs in the page. `test/city.js` checks that both make the same city.
 
 ## Motion made in code
 

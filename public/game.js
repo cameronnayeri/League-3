@@ -470,6 +470,16 @@ function play() {
   last = 0;
   clearTimeout(lostT);
   hold();
+  /* another map than the one that stands there: the loading screen comes back until its city is made, see arrive() */
+  if (W3 && came && Works.busy) {
+    came = false;
+    shown = 0;
+    had = null;
+    movedAt = performance.now();
+    W3.R.dry = true;
+    Load.show(room ? (room.arena ? 'Testing arena' : 'Match') : 'Practice', room && room.arena ? 'tool' : 'slate');
+    Load.step('place', 'Building the city');
+  }
 }
 
 function menu() {
@@ -585,7 +595,20 @@ const snorkHeard = e => {
   if (e.s === 'prhit') Snd.play('srhit', e.t || e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); // quieter when it only hit minions
 };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
+// Servo's shots: Q's strong one and R's laser sound different. Everything else of his is named like what happens
+const servoSays = e =>
+  e.s === 'servoshot' && (e.emp || e.mode === 'laser')
+    ? e.emp
+      ? 'servobig'
+      : 'servolaser'
+    : e.s === 'servoland' && e.emp
+      ? 'servobighit'
+      : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
+// Boulder's, Clug's mixes from his sound board. The others still have none of their own
+const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
+// his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
+const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -624,6 +647,8 @@ function react(e) {
   if (window.SVLOG && ((e.u && e.u.key === 'servo') || (e.by && e.by.key === 'servo'))) {
     SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +((W3 && W3.now) || 0).toFixed(4)]);
   }
+  if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
+  if (e.k === 'show' && W3) W3.tarot.react(e);
   switch (e.k) {
     case 'catch':
       if (!mine) return;
@@ -852,6 +877,7 @@ function react(e) {
       /* Eon's own: the others have recorded hits */
       if (W3) W3.hit(e.u, e.t, 1, mine);
       if (W3 && W3.restyled('hit', e)) return;
+      if (W3 && e.u.key === 'boulder') W3.boulder.punch(e.t);
       if (gooey(e.u)) W3.gooHit(e.u, e.t);
       else if (W3 && e.u.key === 'drunk') W3.drunkHit(e.u, e.t);
       else if (!fancy(e.u)) pops(e.t.x, e.t.y, 70, 4, .7, 240, e.u);
@@ -896,11 +922,16 @@ function react(e) {
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
             (e.u.key === 'drunk' && drunkSound(e)) ||
-            (e.u.key === 'roamer' && ROAM[e.s]))) ||
+            (e.u.key === 'roamer' && ROAM[e.s]) ||
+            (e.u.key === 'boulder' && BOULD[e.s]) ||
+            (e.u.key === 'servo' && servoSays(e)))) ||
           e.s,
-        e.v && e.v !== 'zap' ? e : e.u
+        e.v && e.v !== 'zap' ? e : e.u,
+        1,
+        e.u && e.u.key === 'servo' && !mine ? .55 : 1
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
+      if (e.u && e.u.key === 'boulder') bouldHeard(e);
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.u && e.u.key === 'drunk') drunkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
@@ -928,7 +959,8 @@ function react(e) {
           if (W3) W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
           if (mine || e.t === me) shake = Math.max(shake, ((champ ? .5 : .25) * Juice.J.shake) / 100);
         }
-        if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
+        /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
+        if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles(e.v === 'curve' ? 'boom' : 'hit')))) fx.push({ ...e, k: 'show', t: 0 });
       }
       if (W3 && !drawn && e.v === 'splash') W3.splash(e.x, e.y, e.n);
       if (W3 && !drawn && e.v === 'toot') W3.tooted(e.x, e.y);
@@ -1196,11 +1228,11 @@ const tallOf = u =>
           ? 100
           : 60;
 
-function under(ally) {
+function under(ally, only) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone) continue;
+    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
     /* ally: also your own team, for the blue outline, never yourself */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
@@ -1365,7 +1397,10 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  send({ k, ...at });
+  /* an ability for the ally under the mouse: pals in a kit says which keys */
+  const H = w.hook(me);
+  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ');
+  send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
     if (t) lock(t);
@@ -2307,6 +2342,8 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn' }[m.mapName];
+          if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
             if (!(w && w.over && me)) {
@@ -3456,6 +3493,12 @@ function burst(f) {
     pen.poly([q(30, -f.wide), q(L, -f.wide), q(L, f.wide), q(30, f.wide)]);
     pen.fill(f.tint, .5);
     pen.st(f.tint, 4);
+  } else if (f.v === 'curve') {
+    W3.boulder.blast(f, k);
+  } else if (f.v === 'cone' && f.deg >= 180) {
+    pen.circ(f.x, f.y, f.r * k);
+    pen.fill(hue(f.tint), .4);
+    pen.st(hue(f.tint), 4);
   } else if (f.v === 'cone') {
     const h = (f.deg * Math.PI) / 180;
     pen.wedge(f.x, f.y, f.r * k, a0 - h, a0 + h);
@@ -3556,6 +3599,22 @@ function fogged(dt) {
   if (fogV) fogV.show(panel.wide ? .2 : .55, moved);
 }
 
+/* the reach and size of abilities, for a champion whose block has rings() */
+function rings(list) {
+  for (const u of list) {
+    const H = u.kind === 'champ' && !u.dead && w.hook(u); if (!H || !H.rings || (u.key === 'boulder' && !W3.boulder.circles('aim'))) continue;
+    const [x, y] = pos(u);
+    for (const q of H.rings(u, u === me)) {
+      pen.alpha = q.soft ? .75 : 1;
+      pen.circ(q.x ?? x, q.y ?? y, q.r, 80);
+      pen.st(q.c, q.soft ? 2 : 3, q.soft ? [8, 6] : null);
+    }
+  }
+  pen.alpha = 1;
+}
+/* a swing that is aimed: h to each side of a, or a full circle */
+const sweep = (x, y, r, a, h) => h >= Math.PI ? pen.circ(x, y, r) : pen.wedge(x, y, r, a - h, a + h);
+
 function draw(dt) {
   const t = w.t;
   const [mx, my] = pos(me);
@@ -3617,11 +3676,14 @@ function draw(dt) {
     }
   }
 
-  // where the Haymaker will land
-  if (me.swing && !me.dead && me.key === 'clobber' && !(W3 && W3.restyled('show', { s: 'aim', u: me }))) {
+  // where the tarot champion's cards will land
+  if (me.key === 'tarot' && !me.dead) W3.tarot.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
+
+  // where the Haymaker and Boulder's swing will land
+  if (me.swing && !me.dead && ((me.key === 'clobber' && !(W3 && W3.restyled('show', { s: 'aim', u: me }))) || (me.key === 'boulder' && W3.boulder.circles('aim')))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
     const h = (me.def.kit.eDeg * Math.PI) / 180;
-    pen.wedge(mx, my, me.def.kit.eLen, a - h, a + h);
+    sweep(mx, my, me.def.kit.eLen, a, h);
     pen.fill('#ff9d3c', .22);
     pen.st('#ff9d3c', 3);
   }
@@ -3660,6 +3722,9 @@ function draw(dt) {
     // Roamer's ticket hums while it lies there
     const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
     if (lying.length) Snd.hum('rwait', lying);
+    // Boulder's boulders, as long as they roll
+    const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
+    if (rolling.length) Snd.hum('broll', rolling);
   }
 
   for (const u of L) {
@@ -3707,6 +3772,10 @@ function draw(dt) {
       feet(u, x, y, t);
     }
   pen.halo = true;
+
+  rings(L);
+  W3.boulder.under(view.shots);
+  W3.tarot.under(L, pos);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);
@@ -4204,6 +4273,8 @@ window.CAP = {
 function frame(t) {
   requestAnimationFrame(frame);
   if (stepT) return;
+  /* under the loading screen nobody sees the game, and in Firefox the shaders are ready sooner when the page leaves the browser alone */
+  if (W3 && W3.R.dry && W3.R.unready() && t - last < 250) return;
   PF.frame(t);
   if (window.Speed) Speed.before();
   step(t);
@@ -4221,10 +4292,11 @@ function open(name, color, what, fn) {
   shown = 0;
   had = null;
   Load.step('place', what);
+  if (name === 'Practice') Works.map(settings());
   /* the models are asked for now, so they arrive while the page is busy building */
   if (W3) for (const k of name === 'Main menu' ? Moba.ROSTER : [o.champ]) W3.expect(k);
   const go = () => {
-    if (made) return;
+    if (made || Works.wait(go)) return; // the map is still being made behind the page
     made = true;
     movedAt = performance.now();
     if (W3) W3.R.dry = true;
@@ -4255,7 +4327,7 @@ function arrive() {
   W3.soon(here, came && idle && (!w || (!!net && (shopOpen || !me || me.dead || me.atPad))), w ? Moba.ROSTER : [o.champ]);
   if (came) return Load.later(W3.later ? `Loading behind the game: ${W3.later}` : '');
   const keys = w && me ? here : Moba.ROSTER;
-  const m = W3.missing(keys);
+  const m = W3.missing(keys, !!(w && me));
   if (!(w && me)) m.surfaces = 0; // the home screen has no street to try them on
   const now = [m.models.length, m.shaders, m.all, m.surfaces].join();
   if (now !== left) {
@@ -4304,7 +4376,8 @@ function step(t) {
   if (!w || !me) {
     muffle(0);
     if (W3 && made && !joining()) {
-      if (!backed) {
+      if (!backed && !backM) Works.map(Moba.cleanMap(MAPS.city));
+      if (!backed && !Works.making) {
         backed = true;
         top2.clearRect(0, 0, VW, VH);
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));

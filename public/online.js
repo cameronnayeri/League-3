@@ -123,7 +123,13 @@ function Match(go, settings, send) {
     w.clientTick(me);
     for (const q of w.shots) if (!had.s.has(q)) pend.s.push({ q, n, k: q.k });
     for (const q of w.zones) if (!had.z.has(q)) pend.z.push({ q, n, k: 'z' });
+    for (const { q, n: from } of pend.s) if (q.sure && !q.sid && n - from >= 90) q.gone0 = 1; // the server never had it
     for (const k in pend) pend[k] = pend[k].filter(q => n - q.n < 90);
+    for (const q of w.shots) {
+      if (!q.sure) continue;
+      (q.log ||= new Map()).set(n, rockOf(q));
+      q.log.delete(n - 240);
+    }
 
     w.shots = w.shots.filter(q => !q.gone0);
     const ev = w.events.filter(e => LOCAL.has(e.k));
@@ -233,7 +239,13 @@ function Match(go, settings, send) {
     for (const s of m.s || []) {
       const i = s.by === go.you ? pend.s.findIndex(q => q.k === s.k) : -1;
       if (i >= 0) {
-        pend.s.splice(i, 1);
+        const [{ q }] = pend.s.splice(i, 1);
+        if (q.sure) q.sid = s.id;
+        shots.set(s.id, null);
+        continue;
+      }
+      if (s.sure && s.by === go.you && M.me && w.hook(M.me).adopt) {
+        w.hook(M.me).adopt(M.me, s);
         shots.set(s.id, null);
         continue;
       }
@@ -259,8 +271,14 @@ function Match(go, settings, send) {
       w.zones.push({ ...z, team: side(z.team), sid: z.id, own: z.own === go.you ? M.me : z.own });
     }
 
+    for (const [id, d] of m.zd || []) { // only ever longer: your own page may be a bounce ahead
+      const z = w.zones.find(q => q.sid === id);
+      if (z) z.d = Math.max(z.d, d);
+    }
+
     if (m.x) {
       const g = new Set(m.x);
+      gone(g);
       for (const id of g) {
         const s = shots.get(id);
         if (s) w.rshots = w.rshots.filter(q => q !== s);
@@ -338,13 +356,30 @@ function Match(go, settings, send) {
     }
   };
 
+  /* things of your own that only the server ends */
+  function gone(ids) {
+    w.shots = w.shots.filter(q => !q.sid || !ids.has(q.sid)); // a shot with `sure`, like a boulder that explodes at someone
+    for (const z of w.zones) if (z.walls && !z.done && ids.has(z.sid)) { z.done = 1; z.end(); } // a wall that broke: the street opens on this page too
+  }
+  /* a shot with `sure` that both the page and the server roll. s is the server's, at is the step of this page it belongs to. Something that
+     happens a few steps apart is fine, so only what stays different is put right: the server's shot, moved up to the present */
+  const rockOf = q => Object.fromEntries(Net.ROCK.map(f => [f, +q[f] || 0]));
+  function rock(q, s, at) {
+    const h = at != null && q.log && q.log.get(at); if (!h) return;
+    const turned = Math.hypot(s.dx - h.dx, s.dy - h.dy) > .02 || s.red !== h.red || s.canSelfBounce !== h.canSelfBounce || Math.abs(s.w - h.w) > 1;
+    if (!turned && Math.hypot(s.x - h.x, s.y - h.y) < Math.max(8, s.v * TICK * 2.5) /* a step or two apart */ && Math.abs(s.len - h.len) < 40) { q.wrong = 0; return; }
+    if ((q.wrong = (q.wrong || 0) + 1) < 6) return;
+    const l = rockOf(q); if (Math.hypot(l.dx - h.dx, l.dy - h.dy) > .02 || l.red !== h.red) return; // it turned again since then: wait for the server's answer to that
+    q.wrong = 0; M.stats.rocks = (M.stats.rocks || 0) + 1; Object.assign(q, s, { red: s.red ? 1 : 0, canSelfBounce: !!s.canSelfBounce, seen: new Set() }); q.log.set(at, rockOf(q));
+    for (let i = at + 1; i <= n; i++) { const m = q.v * TICK, x = q.x + q.dx * m, y = q.y + q.dy * m, f = w.free(x, y); if (Math.hypot(f.x - x, f.y - y) < 1) { q.x = x; q.y = y; q.len -= m; q.hold = Math.max(0, q.hold - TICK); } q.log.set(i, rockOf(q)); }
+  }
+
   /* ---------- a champion as the server sees it ---------- */
   function dress(u, a, all) {
     u.hp = a[c.hp];
     u.max = a[c.max];
     u.level = a[c.level];
     u.shield = a[c.shield];
-    u.shieldT = 9;
     u.as = a[c.as];
     u.purse = a[c.purse];
     u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null;
@@ -353,6 +388,7 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
+    u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -487,6 +523,7 @@ function Match(go, settings, send) {
 
     const was = u.dead;
     let at = at0 == null ? null : at0 + (T - ackT);
+    M.at = at;
     if (at != null && at > n) {
       for (let i = 0; i < 30 && n < at; i++) for (const e of M.tick()) late.push({ e, at: 0 });
     }
@@ -756,8 +793,17 @@ function Match(go, settings, send) {
       const id = r.u32();
       const x = r.i16() / S;
       const y = r.i16() / S;
+      const left = r.u8() / 50;
       const s = shots.get(id);
-      if (s) put(s.buf, T, x, y);
+      if (s) { put(s.buf, T, x, y); s.left = left; }
+    }
+    // your own boulders, in full
+    for (let i = r.u8(); i > 0; i--) {
+      const id = r.u32();
+      const s = {};
+      for (const f of Net.ROCK) s[f] = r.f32();
+      const q = w.shots.find(q => q.sid === id);
+      if (q) rock(q, s, M.at);
     }
 
     if (r.u8()) {

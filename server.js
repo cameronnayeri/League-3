@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'tipsy.js', 'moves/beebo.json', 'moves/drunk.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'pieces.js', 'works.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'tipsy.js', 'moves/beebo.json', 'moves/drunk.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -69,6 +69,8 @@ if (fs.existsSync(assets)) {
   }
 }
 for (const d of ['face', 'item', 'fx', 'bld', 'chroma', 'music', 'theme']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png|mp3)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
+files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 
@@ -409,6 +411,8 @@ function shotOf(s) {
   }
   if (s.key) o.key = s.key;
   if (s.used) o.used = s.used;
+  if (s.red) o.red = 1;
+  if (s.sure) o.sure = 1;
   return o;
 }
 
@@ -455,7 +459,7 @@ function feed(r, p, evs) {
     const id = sid(z);
     ex.add(id);
     if (!p.extra.has(id)) {
-      p.extra.set(id, 'z');
+      p.extra.set(id, z.d);
       add('z', {
         id,
         x: r1(z.x),
@@ -468,6 +472,9 @@ function feed(r, p, evs) {
         own: z.own ? z.own.id : 0,
         ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {})
       });
+    } else if (p.extra.get(id) !== z.d) { // it lasts longer now, like Boulder's wall after a bounce
+      p.extra.set(id, z.d);
+      add('zd', [id, z.d]);
     }
   }
 
@@ -560,6 +567,14 @@ function feed(r, p, evs) {
     W.u32(s.sid);
     W.i16(s.x * Net.S);
     W.i16(s.y * Net.S);
+    W.u8(s.sure ? Math.round(Math.max(0, Math.min(5.1, s.len / s.v)) * 50) : 0); // how many seconds a boulder has left, up to 5.1
+  }
+  // yours that the page also rolls itself: everything needed to put it right
+  const own = v.shots.filter(s => s.sure && s.by === u).slice(0, 20);
+  W.u8(own.length);
+  for (const s of own) {
+    W.u32(s.sid);
+    for (const f of Net.ROCK) W.f32(+s[f] || 0);
   }
 
   const us = even ? v.units.filter(q => q.kind === 'minion' || q.kind === 'monster') : null;
@@ -735,6 +750,7 @@ function check(c) {
     if (c.s === 1 || c.s === -1) o.s = c.s;
   }
   /* Servo's swing: its middle and its side */
+  if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
     o.id = c.id;

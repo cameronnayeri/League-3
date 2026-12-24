@@ -1,0 +1,10 @@
+{
+  "events": { "attack": 0.68, "throw": 0.85, "bounce": 0.6, "ult": 1.05, "stomp": 0.6, "sweep": 0.37 },
+  "trim": { "attack": [0.45, 1.9], "throw": [0.85, 2.7], "bounce": [0.75, 2.5], "ult": [0.6, 2.6], "stomp": [0.2, 1.83], "sweep": [0.85, 1.75] },
+  "stay": { "run": "line", "attack": 6, "throw": 6, "bounce": 6, "ult": 6, "stomp": 6, "sweep": 20 },
+  "plant": ["ult"],
+  "face": { "ult": 90 },
+  "coat": { "top": 100, "loose": 105, "chains": 9, "pieces": 5, "slit": [-30, 210], "mid": 3, "folds": 1, "lining": [1, 5, 76, 94], "side": [30, 112, 124], "clean": { "dark": 160, "box": [25, 46, 108, 126], "like": [19, 12, 107] } },
+  "fix": { "run": { "armL": [17, 0, 0], "armR": [17, 0, 0] } },
+  "speed": 253
+}

@@ -107,7 +107,7 @@ const Snd = (() => {
       }
     ]
   };
-  /* recorded sounds: name: [files, loudness, reverb, speed]. 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
+  /* recorded sounds: name: [files, loudness, reverb, speed, how far the pitch may wander each time (.02 is 2% up or down, the start value)]. 'smokey/ash' is the sound ash in the pack assets/smokey.sfx
    (people/Cameron/smokey/sfx.py makes it). More than one file: one is picked at random each time. If it cannot load, nothing plays */
   const REC = {flurry:[['clobber/flurry3','clobber/flurry4','clobber/flurry5','clobber/flurry6'],0.6,0.03,1],
  grab:[['clobber/grab1','clobber/grab2'],0.55,0.08,1],
@@ -212,8 +212,27 @@ const Snd = (() => {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
     ventout: [['game/ventout1', 'game/ventout2', 'game/ventout3'], .04, .03, 1]
   });
+  /* Boulder's, Clug's own mixes from his sound board, packed by people/Clug/sound/pack.js. The loudness is in the mix already.
+     A sound listed twice plays at a slightly different pitch every time */
+  Object.assign(REC, {
+    batk: [['boulder/batk', 'boulder/batk'], 1, .03, 1, .08], // his arm starts to move
+    bhit: [['boulder/bhit', 'boulder/bhit'], 1, .04, 1, .08], // and his fist lands
+    bqup: [['boulder/bqup', 'boulder/bqup'], 1, .05, 1, .05], // Q pressed, rocks slide past him
+    bq: [['boulder/bq', 'boulder/bq'], 1, .08, 1, .05], // the boulder leaves his hands
+    bqhit: [['boulder/bqhit', 'boulder/bqhit'], 1, .06, 1, .05], // it rolls over somebody
+    bbounce: [['boulder/bbounce', 'boulder/bbounce'], 1, .06, 1, .08], // it bounces off a wall
+    bagain: [['boulder/bagain', 'boulder/bagain'], 1, .05, 1, .05], // Q again sends it to the cursor
+    broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
+  });
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
+  /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.
+     From tools/sfx/servo.json with npm run sfx servo */
+  const SERVO = {servoshot:[4,0.3,0.04],servoland:[4,0.24,0.04],servoq:[3,0.28,0.06],servobig:[3,0.6,0.1],servobighit:[3,0.6,0.08],servowc:[3,0.22,0.04],servow:[3,0.4,0.08],servowhit:[3,0.3,0.05],servoeup:[3,0.2,0.03],servoe:[3,0.4,0.05],servoehit:[3,0.7,0.09],servocatch:[2,0.45,0.06],servor:[3,0.55,0.1],servolaser:[5,0.25,0.04]};
+  for (const n in SERVO) {
+    const [many, lv, rv] = SERVO[n];
+    REC[n] = [Array.from({ length: many }, (_, i) => `servo/${n}_${i + 1}`), lv, rv, 1];
+  }
   /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx
      from tools/sfx/mix.json. */
   const EON = {eonaa:[5,0.3,0.08],eondraw:[3,0.07,0.08],eonhit:[6,0.3,0.03],meat:[4,0.4,0.04],eonq:[3,0.42,0.22],eonqhit:[3,0.46,0.2],eonw:[2,0.32,0.25],eonwhit:[2,0.24,0.25],eonpop:[2,0.5,0.3],eone:[1,0.24,0.25],eonblink:[2,0.42,0.3],eonrc:[1,0.38,0.35],eonr:[1,0.75,0.5]};
@@ -397,7 +416,7 @@ const Snd = (() => {
     }
     bs.last = pick;
     s.buffer = bs[pick];
-    s.playbackRate.value = rate * (bs.length > 1 ? rnd(.98, 1.02) : 1);
+    s.playbackRate.value = rate * (bs.length > 1 ? 1 + rnd(-1, 1) * ((R && R[4]) || .02) : 1);
     if (at) p.pan.value = Math.max(-.7, Math.min(.7, (at.x - ear.x) / 1500));
     g.gain.value = k * (vol / 100) ** 1.5 * 2;
     s.connect(g).connect(p).connect(CLEAR.has(n) ? bus : room.to);

@@ -66,7 +66,7 @@ t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force
   ok('then it runs out, with no bonus', u.shield === 0 && !(u.clean > 0) && !t.ev.includes('show:shieldbreak'));
 
   u = W();
-  u.shield = 5; u.ward = 5; // nearly gone
+  u.shields[0].n = u.shield = 5; // nearly gone
   put();
   const hp = u.hp;
   t.go(.6);
@@ -81,7 +81,7 @@ t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force
   ok('the next uppercut deals bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
 
   u = W();
-  u.shield += 200; u.shieldT = 2; // a Barrier under it
+  u.shields.push({ n: 200, left: 2 }); // a Barrier beside it
   t.go(1);
   ok('another shield outlives it', Math.abs(u.shield - 200) < 1, u.shield);
 }

@@ -42,6 +42,8 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | --- | --- |
 | `public/engine.js` | Every rule: champions, minions, towers, gold, camps, bots, practice tools. No drawing and no sound |
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
+| `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
+| `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
 | `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -57,6 +59,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/tips.js`, `public/icons.js`, `public/sound.js` | Ability cards, pictures and sounds |
 | `public/gfx.js` | The 3D drawing (three.js), used by the game. Every material goes through `mooded()` for mood, fog and hit flashes. `pen()` draws marks on the ground, `veil()` is the fog |
 | `public/city.js` | Turns a map into a 3D Japanese city. Drawing only. `towers: false` hands the towers back one by one, so one can fall |
+| `public/works.js`, `public/pieces.js` | Makes the map and the city behind the page, so nothing stands still for it. `pieces.js` cuts the city up for the graphics card. Changes to `city.js` or `mapgen.js` work in both places by themselves, as long as they stay free of the page and three.js |
 | `public/show.js` | The Workshop, `/?effects` (`/lab` leads there too): every champion against a dummy in slow motion, all effect and feel sliders, every finished model with its moves, the city light, ground surfaces |
 | `public/fx/` | How each champion's abilities look, a file each: `clobber`, `goro`, `smokey`, `snorkel`, `servo`, `ike`, and `spells` for the summoner spells. `library.js` lists the finished effects any champion can use (slashes, dash dust, street cracks, lightning), and the Workshop shows them all. `kit.js` has the tools and the slider settings they share. `world.js` makes them and gives them `env`. A new champion gets a new file, added in `page.html` and at the end of `world.js` |
 | `public/vfx.js`, `public/juice.js` | Glowing shader effects on their own layer, and how a hit feels: the flash, freeze and flinch of whoever is hit |
@@ -85,8 +88,9 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Effects run on the game's clock** (`env.NOW`, or `NOW` in `world.js`), never `performance.now()`, so slow motion and pause reach them.
 - **Speed:** measure it in a real browser window, in Firefox as well as Chrome, with hardware acceleration on. Without it the game crawls. The counter at the top right shows frames per second (Settings turns it off). Hidden meshes cost nothing, so hide spare effects.
 - **Measure, do not guess:** F8 shows what one picture, one step of the rules and the loading are made of, Copy gives it as text. `npm run bench` (Firefox) or `npm run bench chrome` takes about a minute. New work gets a name with `Perf.in('Name')` and `Perf.out()`, with no early return in between, or `Perf.span()` for something that happens once.
-- **Never use a shader before it is ready.** Ask for it early (`R.ask()`, `R.prep()`, `compileAsync`) and draw with it when `R.unready()` is 0: then it loads behind the page, in Firefox too (top of `create` in `gfx.js`). Used earlier, the page stands still until every shader in the queue is done. Under the loading screen `R.dry` is on: nothing is drawn, the shaders are only asked for.
-- **Shaders are most of the loading.** Firefox translates them again on every visit, one after the other. Shaders of one champion go in `OWN` in `world.js`, so they only load when he is there, one a picture. Inside a shader: no `crisp()`, `fwidth()` or `dFdx()` inside an `if` or a `for`, loops to `N * uOne` instead of `N`, and many `noise()` calls in one loop (`tar.js` does all three, it went from 20 seconds to under 4).
+- **Never use a shader before it is ready.** Ask for it early (`R.ask()`, `R.prep()`, `compileAsync`) and draw with it when `R.unready()` is 0: then it loads behind the page, in Firefox too (top of `create` in `gfx.js`). Used earlier, the page stands still until every shader in the queue is done. Under the loading screen `R.dry` is on: nothing is drawn, the shaders are only asked for, four times a second. Asking more often makes Firefox stand still.
+- **Shaders are most of the loading.** Firefox translates them again on every visit, one after the other. Shaders of one champion go in `OWN` in `world.js`, so they only load when he is there, one a picture. Inside a shader: no `crisp()`, `fwidth()` or `dFdx()` inside an `if` or a `for`, loops to `N * uOne` instead of `N`, and many `noise()` calls in one loop (`MANY` in `glsl.js`). What is the same in every pixel of a drawing is worked out in the page, in its `work()` or like `pieceOf()` in `tar.js`, not in the shader.
+- **What an effect draws** goes on the list of items, or straight into the scene with `R.scene.add()`. Both are drawn, but only things on the list can be joined with others that look like them, which is much cheaper.
 - **File addresses in the page** go through `at('assets/x.png')`. It adds the version, so browsers can keep the file until it changes.
 - **An effects file that keeps lists or timers** empties them in `env.wipe.push(() => ...)`, or the last match shows up in the next one.
 - **Things that fly** in `public/fx/` move with `fly()` in `kit.js`.
@@ -136,6 +140,30 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - Every color has one job, listed at the top of `public/ui.css`: green is only the main thing to do (the big button, ready, buy), gray every other button, black whatever is picked, red stop or enemy or losing, blue you or your team or winning, yellow gold, orange testing tools. Tabs and champion type tags are no longer colored.
 - Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` (`people/Cameron/smokey/sfx.py`) keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
+
+## Boulder's kit
+
+- Q throws a boulder that bounces off walls. Q again bounces the ones inside the circle around him to the cursor, also on cooldown. W is a curved wall (zone `bouldercurve`, shape in `Boulder.wallAt` and `Boulder.curveLine`) that explodes after three bounces. E is a dash and a full circle swing that turns a boulder red, so it explodes at the first enemy for the damage of Q plus a bonus, and hitting a champion makes E ready 2 s sooner. R is a giant rock with two circles (zone `giantrock`).
+- A shot with `sure` runs on its owner's page too and stays until the server says it is over. The server sends it to the owner in full (`ROCK` in `net.js`) and `online.js` puts the page's one right when they differ.
+- For any champion, in `champs.js`: `rings(u, mine)` draws circles on the street, `tuneCd: true` makes cooldown sliders, and `{ kit: 'q' }` in `dmg` takes the damage from sliders. The orange marker for an aimed swing in `draw()` in `game.js` is only for Clobber and Boulder.
+- He is a fighter who deals his damage with abilities: fighter health and armor, basic attack reach 100. All his numbers are at the end of `public/boulder.js`.
+- His sounds are in `public/assets/boulder.sfx`, made with the tools in `people/Clug/sound`. `BOULD` in `game.js` says which event plays which. A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
+- His coat swings with `public/tails.js`. Settings for one model go in `OWN` there. The tune files in `tools/blender/tune/` can also have `coat`, `plant` and `face`, explained at the top of `tools/blender/moves.py`.
+- A long zone can have `spots`: the other team sees it when any of them is in sight.
+
+## Tarot's kit
+
+- A fortune teller between support and mage. The design is in `people/Clug/designs/tarot.md`, all her numbers are sliders, `test/tarot.js` and `test/tarot-online.js` check her.
+- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): her team sees them for 4 s, and her next basic attack or any damage from an ally deals bonus damage (`told()` in her kit).
+- Q is one card that lands three times in rectangles (zone `tarotcard`), each landing stronger. It hurts enemies and shields allies whose body touches it. Somebody hit twice by one throw only gets the rest, up to the stronger landing.
+- W makes the ally under the mouse, or her, untouchable for 0.3 s. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more.
+- R winds up for 2 s, then hurts all enemies and heals all allies on the map, more for the damage they took in the last 5 s (`t.took`, kept by `damage()` on the server for 15 s).
+
+## Shields and allies, for any champion
+
+- Every shield is its own entry in `u.shields` with its own size and time. They add up, and damage goes into the one that ends soonest. Give one with `shield(t, size, seconds)` or `ward()` in a kit. `u.shield` is only the sum, for reading. `test/shields.js` checks it.
+- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `pace` on a charm sets how fast they walk.
+- `node people/Clug/icons/pack.js <key>` puts a champion's pictures from `people/Cameron/icons/pics` into `public/icons.js` without Python.
 
 ## Summoner spells
 
@@ -203,7 +231,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Eight champions: Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle), no sounds and simple shapes for effects, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

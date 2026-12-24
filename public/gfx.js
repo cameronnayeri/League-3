@@ -24,12 +24,8 @@ const hex = h => {
 
 const TEAM = [['#3f6fe0', '#284a9e'], ['#d9483c', '#932e26']]; // blue side, red side: "team" and "team2" in a recipe
 
-const rng = seed => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+const { Pieces } = window; // pieces.js: the arrays behind mesh() and smog()
+const { rng } = Pieces;
 
 const wob = (p, a) => {
   if (!a) return p;
@@ -615,8 +611,25 @@ function create(cv) {
   // frame() does it, once a picture and only for what is drawn. three.js would do all of it for every pass, also the
   // hundreds of spare copies that are hidden
   scene.matrixWorldAutoUpdate = false;
+  /* what one pass draws, as a flat list: only the meshes, never the spare copies or the bones. three.js would walk through
+     all of them, thousands of objects, for every pass. The meshes stay where they are in `scene` */
+  const lay = () => Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
+  const view = lay(); // the picture
+  const idView = lay(); // the numbered picture, for the ink line
+  /* what an effect puts into `scene` itself instead of on the list of items (R.scene.add), like the flames and the cats. It is drawn whenever it is visible, in both pictures.
+     Copies of models are put in with `hold`, they are found through their model */
+  const loose = new Set();
+  const hold = o => THREE.Object3D.prototype.add.call(scene, o);
+  scene.add = (...l) => {
+    for (const o of l) loose.add((hold(o), o));
+    return scene;
+  };
   // every model made; materials kept by shape, since cloning copies userData as plain data
   const live = new Set();
+  let now = []; // the ones in this picture, in the order they were made, and the picture before
+  let before = [];
+  let born = 0;
+  const byAge = (a, b) => a.age - b.age;
   const MATS = new WeakMap();
   const SRC = new WeakMap();
 
@@ -741,8 +754,8 @@ function create(cv) {
     return m;
   };
   // forceSinglePass: or three.js draws see through ones twice and looks up their shader again both times
-  const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) =>
-    mooded(
+  const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) => {
+    const m = mooded(
       new THREE.MeshBasicMaterial({
         vertexColors: true,
         map,
@@ -758,6 +771,11 @@ function create(cv) {
       cut,
       add
     );
+    LIKE.set(m, [map && map.uuid, mood, cut, add, fade].join());
+    return m;
+  };
+  /* materials that look the same whoever has them, so what wears them can be drawn in one go (gather) */
+  const LIKE = new WeakMap();
 
   /* a recipe becomes one skinned mesh: every corner follows exactly one bone */
   function model(rec, team = 0) {
@@ -946,8 +964,8 @@ function create(cv) {
     const mesh = new THREE.SkinnedMesh(g, matOf(atlas));
     const root = new THREE.Group();
 
-    bones.forEach((b, i) => (b.parent < 0 ? mesh : B[b.parent]).add(B[i]));
     root.add(mesh);
+    bones.forEach((b, i) => (b.parent < 0 ? root : B[b.parent]).add(B[i])); // beside the mesh, not in it, or three.js looks through all bones in every pass
     root.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(B));
     mesh.frustumCulled = false;
@@ -1065,29 +1083,14 @@ function create(cv) {
   };
   /* plain triangles with their own texture: subs = [{ v: Geo().v, tex, glow, add, cut, mul, fade }], fade: see through, how much shows (0 to 1), for a picture with its own see through parts like smoke.
      glow: a light, the mood does not darken it. add: a pool of light on the ground. mul: a picture multiplied onto what is behind it, like a crack in the street. cut: gets see through in front of the player */
-  /* cut = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all */
-  const pieces = (v, size) => {
-    if (!size) return [v];
-    const by = new Map();
-    const T = STRIDE * 3;
-    for (let i = 0; i < v.length; i += T) {
-      const k =
-        Math.floor((v[i] + v[i + STRIDE] + v[i + 2 * STRIDE]) / 3 / size) +
-        ',' +
-        Math.floor((v[i + 1] + v[i + 1 + STRIDE] + v[i + 1 + 2 * STRIDE]) / 3 / size);
-      let a = by.get(k);
-      if (!a) by.set(k, (a = []));
-
-      for (let j = 0; j < T; j++) a.push(v[i + j]);
-    }
-    return [...by.values()];
-  };
-
+  /* size = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all. A sub can also come
+     with its arrays ready, from Pieces.cut(): { cuts } instead of { v } */
   function mesh(subs, size = 0) {
     const root = new THREE.Group();
     let tris = 0;
     for (const s0 of subs) {
-      if (!s0.v.length) continue;
+      const cuts = s0.cuts || Pieces.cut(s0.v, size);
+      if (!cuts[0]?.P.length) continue;
       const mm = s0.mul
         ? mulMat(s0.tex)
         : matOf(
@@ -1098,27 +1101,14 @@ function create(cv) {
             s0.fade ?? null
           );
       mm.userData.glow = !!s0.glow;
-      for (const v of pieces(s0.v, size)) {
-        const s = { v };
-        const n = s.v.length / STRIDE;
-        const P = new Float32Array(n * 3);
-        const U = new Float32Array(n * 2);
-        const C = new Float32Array(n * 3);
-
-        for (let i = 0; i < n; i++) {
-          const o = i * STRIDE;
-          P.set([s.v[o], s.v[o + 1], s.v[o + 2]], i * 3);
-          U.set([s.v[o + 3], s.v[o + 4]], i * 2);
-          C.set(lin([s.v[o + 5], s.v[o + 6], s.v[o + 7]]), i * 3);
-        }
-
+      for (const { P, U, C, N } of cuts) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(P, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
         g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-        g.computeVertexNormals();
+        g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
 
-        tris += n / 3;
+        tris += P.length / 9;
         const o = new THREE.Mesh(g, mm);
         MATS.set(g, mm);
         if (s0.add || s0.fade != null) o.renderOrder = 6;
@@ -1528,7 +1518,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
-    const inst = { obj, meshes: [], bones: [], mixer: null, actions: {} };
+    const inst = { obj, meshes: [], bones: [], mixer: null, actions: {}, on: [], see: 1 };
     obj.traverse(o => {
       if (o.isBone) inst.bones.push(o);
       if (o.isMesh) {
@@ -1545,6 +1535,27 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         }
       }
     });
+    /* a model is several meshes on the same bones, and copying it gives each its own set. One set is worked out and sent once */
+    const sets = [];
+    for (const me of inst.meshes) {
+      if (!me.isSkinnedMesh) continue;
+      const k = me.skeleton;
+      const same = sets.find(q => q.bones.length === k.bones.length && q.bones.every((b, i) => b === k.bones[i] && q.boneInverses[i].equals(k.boneInverses[i])));
+      if (same) me.bind(same, me.bindMatrix);
+      else sets.push(k);
+    }
+    /* everything in it, parents first, and the meshes that go into a pass (one inside another comes along by itself) */
+    inst.nodes = [];
+    obj.traverse(o => o !== obj && inst.nodes.push(o));
+    inst.tops = inst.meshes.filter(o => {
+      for (let p = o.parent; p; p = p.parent) if (p.isMesh) return false;
+      return true;
+    });
+    if (m.kind === 'mesh') {
+      inst.balls = inst.tops.map(() => new THREE.Sphere());
+      for (const o of inst.tops) o.look = lookOf(m, o);
+      for (const o of inst.nodes) o.updateMatrix();
+    }
     if (m.kind === 'recipe') {
       const sk = inst.meshes[0].skeleton;
       inst.bones = sk.bones;
@@ -1556,6 +1567,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         const a = inst.mixer.clipAction(c);
         a.play();
         a.setEffectiveWeight(0);
+        a.enabled = false;
         inst.actions[c.name] = a;
       }
     }
@@ -1587,9 +1599,232 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       .filter(c => c.length > 2)
       .map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
 
-    scene.add(obj);
+    hold(obj);
     m.pool.push(inst);
     return inst;
+  }
+  /* where everything in one copy is now. The parts of a plain mesh never move in it, so a copy that did not move is done at once */
+  function settle(inst) {
+    const obj = inst.obj;
+    inst.done = solid.pic;
+    obj.updateMatrix();
+    if (inst.balls) {
+      if (inst.set && obj.matrixWorld.equals(obj.matrix)) return;
+      inst.set = true;
+      obj.matrixWorld.copy(obj.matrix);
+      for (const o of inst.nodes) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+      for (let i = 0; i < inst.balls.length; i++) {
+        const me = inst.tops[i];
+        const g = me.geometry;
+        if (me.frustumCulled && !g.boundingSphere) g.computeBoundingSphere();
+        if (g.boundingSphere) inst.balls[i].copy(g.boundingSphere).applyMatrix4(me.matrixWorld);
+      }
+      return;
+    }
+    obj.matrixWorld.copy(obj.matrix);
+    for (const o of inst.nodes) {
+      o.updateMatrix();
+      o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+      if (o.isSkinnedMesh) o.bindMatrixInverse.copy(o.matrixWorld).invert();
+    }
+  }
+  /* the part of the screen a mesh can be in, from -1 to 1. Null: behind the camera or right in front of it */
+  const rectOf = (ball, out) => {
+    BV.copy(ball.center).applyMatrix4(camera.matrixWorldInverse);
+    const r = ball.radius;
+    const d = -BV.z;
+    const a = d - r;
+    if (a < camera.near) return null;
+    const t = Math.tan((camera.fov * RAD) / 2);
+    const z = d + r;
+    const w = t * camera.aspect;
+    out[0] = (BV.x - r) / ((BV.x < r ? a : z) * w);
+    out[1] = (BV.y - r) / ((BV.y < r ? a : z) * t);
+    out[2] = (BV.x + r) / ((BV.x > -r ? a : z) * w);
+    out[3] = (BV.y + r) / ((BV.y > -r ? a : z) * t);
+    return out;
+  };
+  const R4 = [0, 0, 0, 0];
+  /* does a mesh reach into one of these boxes on the screen? They are a bit larger here, for the width of the line */
+  const inBoxes = (ball, list, px, py) => {
+    const r = rectOf(ball, R4);
+    if (!r) return true;
+    for (const b of list) if (b[0] < r[2] + px && b[2] > r[0] - px && b[1] < r[3] + py && b[3] > r[1] - py) return true;
+    return false;
+  };
+  /* ---------- many small things in one go. A fight has a hundred cards, sparks and chips, and three.js takes longer to get one ready than the graphics card to draw it.
+     So those that look alike are copied into one list of triangles, already in place, and drawn together. The picture stays the same:
+     solid ones can go in any order, light that is added too, and see through ones only together when they are neighbours, far to near */
+  const SMALL = 600; // corners. Anything bigger is better off by itself
+  const WIDE = 8; // numbers for a corner: place 3, picture spot 2, colour 3
+  const heap = { n: 0, room: 0, used: 0, buf: null, at: null, all: [] };
+  const roomy = n => {
+    if (n <= heap.room) return;
+    let room = heap.room || 8192;
+    while (room < n) room *= 2;
+    const old = heap.buf;
+    heap.room = room;
+    heap.buf = new THREE.InterleavedBuffer(new Float32Array(room * WIDE), WIDE).setUsage(THREE.DynamicDrawUsage);
+    if (old) heap.buf.array.set(old.array);
+    const part = (k, at) => new THREE.InterleavedBufferAttribute(heap.buf, k, at);
+    heap.at = { position: part(3, 0), uv: part(2, 3), color: part(3, 5) };
+    heap.at.normal = heap.at.position; // nobody reads it, but without one three.js would want another shader
+    for (const q of heap.all) {
+      const { start, count } = q.geometry.drawRange;
+      q.geometry.dispose();
+      dress(q);
+      q.geometry.setDrawRange(start, count);
+    }
+  };
+  const dress = q => {
+    q.geometry = new THREE.BufferGeometry();
+    for (const k in heap.at) q.geometry.setAttribute(k, heap.at[k]);
+  };
+  const plain = (a, k) => a && a.isBufferAttribute && !a.isInterleavedBufferAttribute && a.itemSize === k && a.array instanceof Float32Array;
+  const smallOf = g => {
+    const a = g.attributes;
+    g.small = !g.index && !g.groups.length && g.drawRange.count === Infinity && plain(a.position, 3) && plain(a.uv, 2) && plain(a.color, 3) && a.position.count <= SMALL ? a.position.count : 0;
+    return g.small;
+  };
+  /* flashing, glowing, dyed or dimmed right now: then it looks like nobody else */
+  const dressed = q => {
+    const c = COAT.get(q);
+    return HIT.get(q).value > 0 || c.rShine.value.w > 0 || c.rDye.value.w > 0 || c.rDim.value > 0;
+  };
+  /* what may go together with others: the name of its look, or nothing. Asked once for a copy */
+  const lookOf = (m, me) => {
+    const k = me.frustumCulled && smallOf(me.geometry) && LIKE.get(me.material);
+    return k ? k + (m.cut ? ' cut' : '') + (m.soft ? ' soft' : '') + (m.base ? ' base' : '') : '';
+  };
+  /* some meshes that look alike as one mesh */
+  function together(list) {
+    if (list.length === 1) return list[0];
+    let n = 0;
+    for (const me of list) n += me.geometry.small;
+    roomy(heap.n + n);
+    let q = heap.all[heap.used];
+    if (!q) {
+      q = new THREE.Mesh(undefined, list[0].material);
+      q.frustumCulled = false;
+      dress(q);
+      heap.all.push(q);
+    }
+    heap.used++;
+    q.dark = null;
+    q.low = list[0].low;
+    q.material = list[0].material;
+    q.renderOrder = list[0].renderOrder;
+    q.geometry.setDrawRange(heap.n, n);
+    const A = heap.buf.array;
+    let i = heap.n * WIDE;
+    for (const me of list) {
+      const { position, uv, color } = me.geometry.attributes;
+      const P = position.array;
+      const U = uv.array;
+      const C = color.array;
+      const e = me.matrixWorld.elements;
+      const [a, b, c, , d, f, g, , h, j, k, , x, y, z] = e;
+      for (let v = 0, p = 0, t = 0; v < me.geometry.small; v++, p += 3, t += 2, i += WIDE) {
+        const px = P[p];
+        const py = P[p + 1];
+        const pz = P[p + 2];
+        A[i] = a * px + d * py + h * pz + x;
+        A[i + 1] = b * px + f * py + j * pz + y;
+        A[i + 2] = c * px + g * py + k * pz + z;
+        A[i + 3] = U[t];
+        A[i + 4] = U[t + 1];
+        A[i + 5] = C[p];
+        A[i + 6] = C[p + 1];
+        A[i + 7] = C[p + 2];
+      }
+    }
+    heap.n += n;
+    return q;
+  }
+  const D4 = new THREE.Vector4();
+  /* how far away a mesh is, as three.js measures it: its middle, in depth */
+  function deepOf(me, ball) {
+    if (ball) {
+      D4.copy(ball.center);
+    } else if (me.isSkinnedMesh && !me.material.transparent) {
+      D4.setFromMatrixPosition(me.matrixWorld); // solid: the order changes nothing
+    } else {
+      const o = me.isSkinnedMesh ? me : me.geometry;
+      if (!o.boundingSphere) o.computeBoundingSphere();
+      D4.copy(o.boundingSphere.center).applyMatrix4(me.matrixWorld);
+    }
+    D4.w = 1;
+    me.deep = D4.applyMatrix4(PV).z;
+  }
+  /* three.js sorts by the same things (its painterSort): solid ones by material and near to far, see through ones far to near */
+  const bySolid = (a, b) => a.renderOrder - b.renderOrder || a.material.id - b.material.id || a.deep - b.deep || a.id - b.id;
+  const byGlass = (a, b) => a.renderOrder - b.renderOrder || b.deep - a.deep || a.id - b.id;
+  const free = []; // the visible ones in `loose`
+  const solids = [];
+  const glass = [];
+  const piles = new Map(); // solid ones, by look
+  /* see through things, far to near. One may join others that look like it further back in the order only if nothing in between
+     touches it on the screen, or if both are only light that is added: then the order makes no difference */
+  let bins = [];
+  const spill = out => {
+    for (const b of bins) out.push(together(b.list));
+    bins = [];
+  };
+  const touch = (list, r) => {
+    for (const me of list) {
+      const q = me.rect;
+      if (!q || !r || (q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return true;
+    }
+    return false;
+  };
+  /* everything that shows, in the order it is drawn in, the small things together */
+  function gather(out) {
+    heap.n = heap.used = 0;
+    piles.clear();
+    glass.sort(byGlass);
+    let order = 0;
+    for (const me of glass) {
+      const glow = me.material.blending === THREE.AdditiveBlending && !me.material.depthWrite;
+      if (me.renderOrder !== order) spill(out);
+      order = me.renderOrder;
+      let k = bins.length - 1;
+      if (me.like) {
+        while (k >= 0 && bins[k].like !== me.like && ((glow && bins[k].glow) || !touch(bins[k].list, me.rect))) k--;
+        if (k >= 0 && bins[k].like !== me.like) k = -1;
+      } else {
+        k = -1;
+      }
+      if (k >= 0) bins[k].list.push(me);
+      else bins.push({ like: me.like, glow, list: [me] });
+    }
+    spill(out);
+    glass.length = 0;
+    let n = 0;
+    for (const me of solids) {
+      const l = me.like && piles.get(me.like);
+      if (l) l.push(me);
+      else if (me.like) piles.set(me.like, [me]);
+      else solids[n++] = me;
+    }
+    solids.length = n;
+    for (const l of piles.values()) {
+      const q = together(l);
+      if (q !== l[0]) {
+        q.deep = l[0].deep;
+        if (!l[0].softId) q.dark = idMat(0, 0, l[0].cutId, q); // what it is in the numbered picture
+        for (const me of l) me.gone = solid.pic;
+      }
+      solids.push(q);
+    }
+    piles.clear();
+    solids.sort(bySolid);
+    for (const me of solids) out.push(me);
+    solids.length = 0;
+    if (heap.n) {
+      heap.buf.clearUpdateRanges();
+      heap.buf.addUpdateRange(0, heap.n * WIDE);
+      heap.buf.needsUpdate = true;
+    }
   }
   /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs
      after the clip, so it works with every clip */
@@ -1609,7 +1844,6 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     const now = clock;
     const dt = Math.min(.04, Math.max(0, now - (inst.clothT ?? now - .016)));
     inst.clothT = now;
-    inst.obj.updateMatrixWorld(true);
 
     const bx = Math.sin(it.face || 0);
     const by = -Math.cos(it.face || 0); // straight behind him
@@ -1712,6 +1946,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         b.quaternion.copy(PQ.invert().multiply(WQ));
       }
     }
+    for (const c of inst.cloth) c.bones[0].updateMatrixWorld(true);
   }
 
   const flatOf = s => {
@@ -1781,11 +2016,17 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     const use = (name, t, w) => {
       const x = inst.actions[name];
       if (!x || w <= 0) return;
+      x.enabled = true;
       x.setEffectiveWeight(w);
+      inst.on.push(x);
       x.time = ((t % x.getClip().duration) + x.getClip().duration) % x.getClip().duration;
     };
     const none = () => {
-      for (const k in inst.actions) inst.actions[k].setEffectiveWeight(0);
+      for (const x of inst.on) {
+        x.setEffectiveWeight(0);
+        x.enabled = false; // or the mixer asks each move of his in every picture
+      }
+      inst.on.length = 0;
     };
     /* calm: { from, k, re }: the bones whose names match re are pulled k of the way toward the first pose of the move
        from. Ike walks with his swagger, arms toned down */
@@ -1900,6 +2141,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         c.renderOrder = 5.4;
         c.onBeforeRender = () => {};
         me.parent.add(c);
+        inst.nodes.push(c);
+        inst.tops.push(c);
+        if (inst.balls) inst.balls.push(new THREE.Sphere()); // one for each in tops
+        inst.done = 0; // it has no place yet
+        inst.set = false;
       }
       if (me.under) me.under.visible = on;
     }
@@ -1909,12 +2155,20 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
   const LAX = new THREE.Vector3();
   let last = null,
     clock = 0;
-  const BLACK = new THREE.Color(0, 0, 0);
+  idView.background = new THREE.Color(0, 0, 0);
+  const FR = new THREE.Frustum();
+  const PV = new THREE.Matrix4();
   /* o.time: the game's clock in seconds, so pause and slow motion reach smog, scarves and hair too */
   /* dry: nothing is drawn, the shaders this picture would use are asked for instead. How many are still on their way: unready() */
   let dry = false;
-  const seen = { traverse: f => scene.traverseVisible(f), traverseVisible() {} };
-  const render = (s, c) => (dry ? renderer.compile(s === scene ? seen : s, c, s) : renderer.render(s, c));
+  const seen = { traverse: f => view.traverseVisible(f), traverseVisible() {} };
+  const render = (s, c) => (dry ? renderer.compile(s === view ? seen : s, c, s) : renderer.render(s, c));
+  /* a list that is already in order */
+  const inOrder = (s, c) => {
+    renderer.sortObjects = false;
+    render(s, c);
+    renderer.sortObjects = true;
+  };
   const unready = () => renderer.info.programs.reduce((n, p) => n + !p.isReady(), 0);
   /* asks for the shaders of one model, and tells when they are there */
   const ask = m => renderer.compileAsync({ traverse: f => m.template.traverse(f), traverseVisible() {} }, camera, scene);
@@ -2028,20 +2282,25 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35);
     }
 
-    scene.background = skyOf(o.sky || '#1b2433', md && md.zenith);
+    view.background = skyOf(o.sky || '#1b2433', md && md.zenith);
     boxes = [];
     let hiBoxes = [];
     const inkPad = 8 * renderer.getPixelRatio();
-    const used = new Map();
     let inked = 0;
     solid.on = false;
     solid.pic++;
+    [before, now] = [now, before];
+    now.length = 0;
 
     o.items.forEach(it => {
       const m = it.model;
       if (!m) return;
-      const n = used.get(m) || 0;
-      used.set(m, n + 1);
+      if (m.pic !== solid.pic) {
+        m.pic = solid.pic;
+        m.used = 0;
+        now.push(m);
+      }
+      const n = m.used++;
       const inst = m.pool[n] || instance(m);
       const obj = inst.obj;
       const s = it.scale || 1;
@@ -2056,7 +2315,9 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         obj.rotation.x *= -1;
         obj.scale.z *= -1;
       }
-      inst.ink = it.ink && it.ink.width > 0 ? ++inked : 0;
+      // inkAs: an item before this one in the list that it shares one ink line with, so there is no line between the two
+      const mate = it.inkAs && it.inkAs.inkPic === solid.pic ? it.inkAs.inkN : 0;
+      inst.ink = it.ink && it.ink.width > 0 ? mate || ++inked : 0;
       if (inst.ink) {
         it.inkN = inst.ink;
         it.inkPic = solid.pic;
@@ -2106,10 +2367,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         if (it.walk) it.walk.apply(inst.by); // a walk made while the game runs, over the clip (tipsy.js)
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
-      if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.lid && !it.flip) inst.lid.update(it.open);
+      /* what hangs loose needs to know where the rest of him is. It puts its own bones right again after it moved them, so once is enough */
+      if ((inst.cloth.length || inst.fro) && !it.flip) settle(inst);
+      if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
-        inst.obj.updateMatrixWorld(true);
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
@@ -2118,7 +2380,6 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
 
       // where the end of something he holds is, for smoke
       if (it.tips) {
-        let fresh = !!inst.fro; // the bones are where this picture has them. Working that out once is enough
         for (const k in it.tips) {
           if (k === 'case' && inst.lid) {
             it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
@@ -2126,18 +2387,15 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
           }
           const b = inst.by[k + 'tip'] || inst.by[k];
           if (!b) continue;
-          if (!fresh) {
-            inst.obj.updateMatrixWorld(true);
-            fresh = true;
-          }
+          if (inst.done !== solid.pic) settle(inst);
           it.tips[k] =
             S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null;
         }
       }
 
-      for (const me of inst.meshes) {
-        const hit = it.flash || 0;
-        if (inst.hit !== hit || hit) {
+      const hit = it.flash || 0;
+      if (inst.hit !== hit || hit) {
+        for (const me of inst.meshes) {
           for (const q of [].concat(me.material)) {
             const u = HIT.get(q);
             if (u) u.value = hit;
@@ -2145,10 +2403,10 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             if (c) c.value.copy(it.flashColor || WHITE);
           }
         }
-        if (inst.by.Tail01) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value.set(it.tip || 0, it.paws || 0);
       }
+      if (inst.by.Tail01) for (const me of inst.meshes) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value.set(it.tip || 0, it.paws || 0);
 
-      inst.hit = it.flash || 0;
+      inst.hit = hit;
       const skin = it.skin && it.skin.ready ? it.skin : null;
       if (skin !== (inst.skin || null)) {
         inst.skin = skin;
@@ -2176,23 +2434,62 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         for (const me of inst.meshes) for (const q of [].concat(me.material)) if (COAT.has(q)) COAT.get(q).rDim.value = inst.dim;
       }
       const see = it.see ?? 1;
-      if (see !== (inst.see ?? 1)) {
+      if (see !== inst.see) {
         inst.see = see;
         ghost(inst, see);
       }
     });
 
-    for (const m of live) {
-      const n = used.get(m) || 0;
-      for (let i = 0; i < m.pool.length; i++) {
-        const obj = m.pool[i].obj;
-        if (i < n) {
-          obj.updateMatrixWorld();
-        } else {
-          obj.visible = false;
+    const shown = view.children;
+    shown.length = 0;
+    FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (now.some(m => !m.age)) for (const m of live) m.age ??= ++born;
+    now.sort(byAge);
+    for (const m of now) {
+      const n = m.used;
+      for (let i = 0; i < n; i++) {
+        const inst = m.pool[i];
+        if (inst.done !== solid.pic) settle(inst);
+        for (let k = 0; k < inst.tops.length; k++) {
+          const me = inst.tops[k];
+          if (!dry && !whole /* the sun of a look also needs what stands outside the picture */ && inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
+          if (!me.visible) continue;
+          me.seen = solid.pic;
+          deepOf(me, inst.balls && me.frustumCulled ? inst.balls[k] : null);
+          me.like = me.look && !dry && inst.see >= 1 && !dressed(me.material) ? me.look : '';
+          me.low = !m.soft || !!m.base; // for a look: solid, or part of the street
+          if (me.material.transparent) {
+            me.rect = me.like ? rectOf(inst.balls[k], me.rect || [0, 0, 0, 0]) : null;
+            glass.push(me);
+          } else {
+            /* what the numbered picture tells apart stays by itself */
+            if (inst.ink || inst.hi || inst.own || me.renderOrder) me.like = '';
+            me.cutId = m.cut;
+            me.softId = m.soft;
+            solids.push(me);
+          }
         }
       }
     }
+    free.length = 0;
+    for (const o of loose) {
+      if (o.parent !== scene) loose.delete(o);
+      else o.traverseVisible(me => me.isMesh && free.push(me));
+    }
+    for (const me of free) {
+      deepOf(me);
+      me.like = '';
+      me.rect = null;
+      me.low = me.both = true;
+      (me.material.transparent ? glass : solids).push(me);
+    }
+    /* copies the picture before had, and this one does not */
+    for (const m of before) {
+      const n = m.pic === solid.pic ? m.used : 0;
+      for (let i = n; i < m.was; i++) m.pool[i].obj.visible = false;
+    }
+    for (const m of now) m.was = m.used;
+    gather(shown);
 
     const bw = renderer.domElement.width;
     const bh = renderer.domElement.height;
@@ -2200,7 +2497,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     renderer.setRenderTarget(null);
     PF.in('Drawing the picture');
     if (whole) parts();
-    else render(scene, camera);
+    else inOrder(view, camera);
     PF.out();
     PF.in('Outlines');
     /* ink: number each inked thing, everything else black, then draw where the numbers meet.
@@ -2209,38 +2506,53 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (ids.width !== bw || ids.height !== bh) ids.setSize(bw, bh);
       const pr = renderer.getPixelRatio();
 
+      if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]];
+      hiBoxes = hiBoxes.slice(0, INKN);
+      const all = [...boxes, ...hiBoxes];
+      const px = (32 * pr) / bw; // 16 pixels
+      const py = (32 * pr) / bh;
       const saved = [];
-      const hid = [];
+      const drawn = idView.children;
+      drawn.length = 0;
       const his = [];
       let style = null;
-      for (const m of live) {
-        for (const inst of m.pool) {
-          if (inst.obj.visible) {
-            if (m.soft) {
-              inst.obj.visible = false;
-              hid.push(inst.obj);
-              continue;
-            }
-            if (inst.ink && !style) style = inst.inkStyle;
-            if (inst.hi) his.push(inst);
-            const h = inst.hi ? his.length : 0;
-            for (const me of inst.meshes) {
-              saved.push([me, me.material]);
-              me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
-            }
+      for (const m of now) {
+        if (m.soft) continue;
+        for (let i = 0; i < m.used; i++) {
+          const inst = m.pool[i];
+          if (inst.ink && !style) style = inst.inkStyle;
+          if (inst.hi) his.push(inst);
+          const h = inst.hi ? his.length : 0;
+          /* the line only looks into the boxes, so what does not reach into one is left out: most of the city */
+          for (let k = 0; k < inst.tops.length; k++) {
+            const me = inst.tops[k];
+            if (me.seen !== solid.pic || me.gone === solid.pic) continue;
+            if (!dry && !whole && inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
+            drawn.push(me);
+            if (me.material === shapeOnly) continue;
+            saved.push(me, me.material);
+            me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
           }
         }
       }
 
+      for (const me of free) drawn.push(me);
+      for (let i = 0; i < heap.used; i++) {
+        const q = heap.all[i];
+        if (!q.dark) continue;
+        drawn.push(q);
+        saved.push(q, q.material);
+        q.material = q.dark;
+      }
+      drawn.sort(bySolid);
+
       style = (whole && looks.ink()) || o.inkStyle || style || { width: 2, color: '#1c1424' };
-      if (boxes.length > INKN) boxes = [[-1, -1, 1, 1]];
-      hiBoxes = hiBoxes.slice(0, INKN);
 
       let x0 = 1,
         y0 = 1,
         x1 = -1,
         y1 = -1;
-      for (const b of [...boxes, ...hiBoxes]) {
+      for (const b of all) {
         x0 = Math.min(x0, b[0]);
         y0 = Math.min(y0, b[1]);
         x1 = Math.max(x1, b[2]);
@@ -2262,27 +2574,23 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         solid.box = [a, b, c, d];
       }
 
-      const bg = scene.background;
-      scene.background = BLACK;
       renderer.setRenderTarget(ids);
-      renderer.clear();
-      renderer.info.render.frame--;
-      /* still the same picture: or three.js works out every skeleton and sends it to the graphics card again */
-      render(scene, camera);
+      renderer.info.render.frame--; // still the same picture: or three.js works out every skeleton and sends it to the graphics card again
+      /* Firefox only tells that a shader is ready once something is drawn after it. Nothing is under the loading screen, so an empty picture is, or loading takes
+         a second longer. A few times a second is enough (frame() in game.js): every picture would make the page stand still until the shaders are done */
+      if (dry) renderer.clear();
+      inOrder(idView, camera);
       if (whole) {
         /* once more from the sun, for the shadows of a look. No house is see-through for the sun */
         const s = looks.shade(camera), w = MU.mCut.value.w;
         MU.mCut.value.w = 0;
         renderer.setRenderTarget(s.target);
-        renderer.clear();
         renderer.info.render.frame--;
-        render(scene, s.camera);
+        inOrder(idView, s.camera);
         MU.mCut.value.w = w;
       }
       renderer.setRenderTarget(null);
-      scene.background = bg;
-      for (const [me, mt] of saved) me.material = mt;
-      for (const q of hid) q.visible = true;
+      for (let i = 0; i < saved.length; i += 2) saved[i].material = saved[i + 1];
 
       const U = inkMat.uniforms;
       const at = bs => {
@@ -2341,39 +2649,24 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
   /* the picture in parts, for a look (looks.js): everything solid with the lamp light on the street, then all that lies or floats on top.
      The fog of war (veil) stays out, the look draws it itself */
   function parts() {
-    const top = [];
     veiled = null;
-    for (const m of live) {
-      if (!m.soft || m.base) continue;
-      for (const inst of m.pool) {
-        if (!inst.obj.visible) continue;
-        inst.obj.visible = false;
-        if (m.fow) veiled = m.fow;
-        else top.push(inst.obj);
-      }
-    }
-    render(scene, camera);
+    for (const m of now) if (m.fow) veiled = m.fow;
+    const list = view.children;
+    const top = list.filter(q => (!q.low || q.both) && !(veiled && q.material.uniforms === veiled));
+    view.children = list.filter(q => q.low);
+    inOrder(view, camera);
     looks.solid();
-    for (const q of top) q.visible = true;
-    if (!top.length) return;
-    const hid = [];
-    for (const m of live) {
-      if (m.soft && !m.base) continue;
-      for (const inst of m.pool) {
-        if (inst.obj.visible) {
-          inst.obj.visible = false;
-          hid.push(inst.obj);
-        }
-      }
+    if (top.length) {
+      const bg = view.background;
+      view.background = null;
+      view.children = top;
+      renderer.autoClear = false;
+      renderer.info.render.frame--; // still the same picture, as for the ink
+      inOrder(view, camera);
+      renderer.autoClear = true;
+      view.background = bg;
     }
-    const bg = scene.background;
-    scene.background = null;
-    renderer.autoClear = false;
-    renderer.info.render.frame--; // still the same picture, as for the ink
-    render(scene, camera);
-    renderer.autoClear = true;
-    scene.background = bg;
-    for (const q of hid) q.visible = true;
+    view.children = list;
   }
 
   /* the shaders a match needs, got ready in the background while the page loads. Without this each one stops the game

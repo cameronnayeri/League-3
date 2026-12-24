@@ -61,41 +61,34 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   let lastM = null;
   let lots = [];
 
+  /* the heavy part happens behind the page (works.js). Until it is there the old city stays, or the loading screen */
   function build(M) {
-    const c = City.build(
-      flat(M),
-      {
-        ...City.DEFAULT,
-        ...kept.city,
-        look: cityLook(),
-        towers: false,
-        flat: true
-      },
-      { Geo, rng, tri: R.triangles }
-    );
+    const opts = { ...City.DEFAULT, ...kept.city, look: cityLook(), towers: false, flat: true };
+    Works.city(City.plain(flat(M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
+  }
+
+  function place(M, c) {
     const L = c.layers;
     if (city) for (const m of [...city.parts, ...city.towers.map(t => t.m)]) R.drop(m);
-    lots = c.auto || [];
+    lots = c.lots;
 
     city = {
       parts: [
-        R.mesh(
-          [
-            { v: L.ground.v },
-            { v: L.stone.v },
-            { v: L.solid.v, cut: true },
-            { v: L.glow.v, cut: true, glow: true },
-            { v: L.sign.v, tex: TX.sign, cut: true, glow: true }
-          ],
-          1300
-        ),
-        R.mesh([{ v: L.pool.v, tex: TX.pool, add: 'pool' }], 1300)
+        R.mesh([
+          { cuts: L.ground },
+          { cuts: L.stone },
+          { cuts: L.solid, cut: true },
+          { cuts: L.glow, cut: true, glow: true },
+          { cuts: L.sign, tex: TX.sign, cut: true, glow: true }
+        ]),
+        R.mesh([{ cuts: L.pool, tex: TX.pool, add: 'pool' }])
       ],
       towers: c.towers.map(t => ({
         x: t.x,
         y: t.y,
-        m: R.mesh([{ v: t.layers.solid.v }, { v: t.layers.glow.v, glow: true }])
-      }))
+        m: R.mesh([{ cuts: t.layers.solid }, { cuts: t.layers.glow, glow: true }])
+      })),
+      w: M.box.x1 - M.box.x0
     };
     city.parts[1].base = 1; // belongs to the street, also when a look draws the picture in parts
     city.parts[1].template.traverse(q => {
@@ -120,9 +113,8 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     lastM = M;
     if (k === cityKey) return;
     cityKey = k;
-    PF.span('Building the city', () => build(M));
+    PF.span('Asking for the city', () => build(M));
     env.smogMap(M);
-    city.w = M.box.x1 - M.box.x0;
   }
 
   /* ---------- finished characters ---------- */
@@ -274,6 +266,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     eon: () => VX.jobs('eon', R.prep),
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
+    boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
   };
   const jobs = [];
@@ -338,8 +331,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     PF.out();
   }
   /* what is still missing of the place, these champions and their shaders, for the loading screen */
-  const missing = keys => ({
-    place: !(city || bath),
+  const missing = (keys, match) => ({
+    place: match ? !city || Works.busy : !(city || bath),
     models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
     shaders: R.unready() + jobs.filter(j => j.need).length,
     all: R.shaders,
@@ -490,6 +483,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           scale: (1.5 + rnd(i, 3) * 2) * Math.min(1, k * 7) * Math.min(1, (1 - k) * 2.6) + .01
         });
       }
+    } else if (z.k === 'bouldercurve') {
+      boulder.wall(z, items);
+    } else if (z.k === 'giantrock') {
+      boulder.rock(z, items);
+    } else if (tarot.flying(z, items)) {
+      // her cards in the air
     } else if (z.k === 'spill') {
       if (smPic() && z.t > z.half) {
         const t = z.t - z.half;
@@ -551,6 +550,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       pen.fill('#3f6f86', .3 * a);
     };
 
+    if (z.k === 'bouldercurve') return boulder.edge(z, fade);
+    if (z.k === 'giantrock') return boulder.rockSpot(z, col);
+    if (tarot.ground(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -1090,7 +1092,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return;
     }
     s.up = u.up > 0 ? Math.max(s.up, u.up) : 0;
-    const z =
+    let z =
       (u.z || 0) +
       (!s.up
         ? 0
@@ -1128,6 +1130,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     else if (u.burn && u.burn.hot && env.coded()) look.shine = { color: window.FX.get('fire.deep'), much: .16 + .05 * Math.sin(NOW * 23 + u.id) }; // in flames
     if (s.guard) look.shine = s.guard; // the shield of his W, blue
 
+    if (!u.prop && u.key === 'boulder' && boulder.body(u, { ...look, x, y, z, face: s.face, scale }, items, m)) return;
     if (u.prop) {
       items.push({
         ...look,
@@ -1260,6 +1263,31 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
         return;
       }
+    }
+
+    /* L.glide: in a dash he stands still in one picture of a move, and the ground carries him (Boulder's E). It lifts him, also in
+       the wind up right after the dash, and sets him down again */
+    if (L.glide) {
+      const lift = boulder.high(); // as high as the block, a slider in Effects
+      if (u.dash && !u.dead) s.ride = Math.min(lift, (s.ride || 0) + dt * lift * 17);
+      else if (s.ride && (!u.cast || u.dead)) s.ride = Math.max(0, s.ride - dt * lift * 11);
+      z += s.ride || 0;
+      const tip = boulder.tip(u); // the block tilts the way he slides, and he with it, round the foot of the block
+      if (tip) {
+        x += tip.dx * Math.sin(tip.far) * (s.ride || 0);
+        y += tip.dy * Math.sin(tip.far) * (s.ride || 0);
+        z -= (1 - Math.cos(tip.far)) * (s.ride || 0);
+        look.lean = [tip.dx, tip.dy, tip.far];
+      }
+    }
+    if (L.glide && u.dash && !(u.stun > 0)) {
+      s.act = null;
+      if (s.clip !== L.glide.clip) blendTo(s, L.glide.clip, L.glide.t, .06);
+      s.t = L.glide.t;
+      s.k = Math.min(1, s.k + dt / .06);
+      if (s.k >= 1) s.from = null;
+      items.push({ ...look, model: m, x, y, z, face: s.face, scale, anim: { clip: s.clip, t: s.t, from: s.from, k: s.k }, ink: INK, tips });
+      return;
     }
 
     if (u.wind && !s.wound) {
@@ -1661,6 +1689,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     else if (s.k === 'servoemp') {
       svQ(s, q, al);
     } // stage 3C: Q's fan of rounds replaces the stand-in star
+    else if (s.k === 'boulder') {
+      boulder.shot(s, items);
+    } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card') {
+      tarot.shot(s, items, s.x, s.y, dx, dy);
+    }
     else {
       flying(s, items, al, dt);
     }
@@ -1940,6 +1973,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     jetsEnd(dt, items);
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
+    boulder.tick(items, o.units, o.pos);
+    tarot.tick(items, o.units, o.pos, o.sees);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
     nuing(dt, items, o.units, o.pos);
@@ -2353,6 +2388,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     svW,
     woodHits
   } = env;
+  share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
+  share(Effects.tarot(Object.assign(Object.create(env), { INK })));
+  const { boulder, tarot } = env;
 
   /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in
      game coordinates */
@@ -2404,6 +2442,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     rig: u => (ST.get(u.id) || {}).rig || null,
     /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
+    boulder,
+    tarot,
     svPools,
     svShade: (...a) => env.svShade(...a),
     servo: u => {

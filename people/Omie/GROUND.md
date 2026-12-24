@@ -94,7 +94,9 @@ Try both in the test bench: Lights, and the Reflective view.
 - Three looks, one shader: A heavy tar, B glossy melted asphalt, C stylized viscous liquid. Test bench: Tar A, Tar B, Tar C, each with its own sliders and a copy button. `seed` gives another shape.
 - One chain: the outline is a distance, the thickness follows from it (bead, lip, basin, folds), the way it faces follows from the thickness, and everything that shines looks only at that.
 - It fills about 80% of its 600 by 220 strip (74 to 83 by look and seed) and 2% lies outside (at most 4): tongues and droplets. The ability still needs a clear line on the true edge.
-- The shape is worked out for every pixel. If many large ones are ever needed, bake it into a picture once: it never changes.
+- The outline is worked out for every pixel, for three spots at once (here, a step along x, a step along y: the parts of a `vec3`). Its tongues and droplets are the same for a whole strip, so `pieceOf()` works them out once in the page and hands them over in a small picture, one row for each strip.
+- Its 50 noises go through `MANY` in `glsl.js`, which has two ways: tar takes the one that loads quickest, Smokey's oil the one that draws quickest. A text is made for one or the other: `HEAD(many)`, `LOOK(many)`.
+- Loops stand early in the shader, the long plain sums after them: for the way that draws quickest, that made it load quicker.
 
 ## Cost of reflections, lights and tar
 

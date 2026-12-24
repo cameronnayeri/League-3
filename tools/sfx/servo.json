@@ -1,0 +1,40 @@
+{
+  "servoshot": { "versions": 4, "long": 0.26, "layers": [
+    {"file": "@shot[1235]", "vol": 1, "high": 110, "fade": 130},
+    {"file": "@laser[25]", "vol": 0.4, "pitch": 0.8, "low": 7000, "fade": 70} ] },
+  "servoland": { "versions": 4, "long": 0.22, "layers": [
+    {"file": "@land*", "vol": 1, "high": 90, "fade": 110} ] },
+  "servoq": { "versions": 3, "long": 0.42, "layers": [
+    {"file": "@charge*", "vol": 1, "pitch": 0.6, "low": 6000, "fadeIn": 40, "fade": 320} ] },
+  "servobig": { "versions": 3, "long": 0.6, "layers": [
+    {"file": "@qshot*", "vol": 1, "fade": 420},
+    {"file": "@shot[35]", "vol": 0.5, "high": 200, "fade": 150},
+    {"file": "@laser[15]", "vol": 0.55, "pitch": 0.7, "low": 8000, "fade": 170} ] },
+  "servobighit": { "versions": 3, "long": 0.5, "layers": [
+    {"file": "@qhit*", "vol": 1, "fade": 320},
+    {"file": "@land*", "vol": 0.6, "pitch": 0.85, "fade": 150},
+    {"file": "@cut*", "vol": 0.18, "high": 2000, "low": 9000, "fade": 170} ] },
+  "servowc": { "versions": 3, "long": 0.3, "layers": [
+    {"file": "@wup*", "vol": 1, "low": 7000, "fadeIn": 25, "fade": 400} ] },
+  "servow": { "versions": 3, "long": 0.8, "layers": [
+    {"file": "@cut*", "vol": 1, "low": 8000, "fadeIn": 5},
+    {"file": "@laser2", "vol": 0.5, "pitch": 0.5, "fade": 300} ] },
+  "servowhit": { "versions": 3, "long": 0.3, "layers": [
+    {"file": "@burn*", "vol": 1, "low": 8000, "fade": 200} ] },
+  "servoeup": { "versions": 3, "long": 0.26, "layers": [
+    {"file": "@wind*", "vol": 1, "pitch": 0.85, "low": 6000, "fade": 260} ] },
+  "servoe": { "versions": 3, "long": 0.42, "layers": [
+    {"file": "@swing*", "vol": 1, "fade": 380},
+    {"file": "kenney/cloth*", "vol": 0.4, "pitch": 0.65, "high": 400, "low": 5000, "fadeIn": 40, "fade": 200} ] },
+  "servoehit": { "versions": 3, "long": 0.45, "layers": [
+    {"file": "@slam[134]", "vol": 1, "fade": 330},
+    {"file": "kenney/impactBell_heavy_*", "vol": 0.3, "pitch": 0.6, "high": 300, "fade": 160} ] },
+  "servocatch": { "versions": 2, "long": 0.4, "layers": [
+    {"file": "@splat[23]", "vol": 1, "fade": 300},
+    {"file": "@burn*", "vol": 0.25, "at": 40, "low": 7000, "fade": 220} ] },
+  "servor": { "versions": 3, "long": 1.25, "layers": [
+    {"file": "@deploy*", "vol": 1} ] },
+  "servolaser": { "versions": 5, "long": 0.2, "layers": [
+    {"file": "@laser*", "vol": 1, "pitch": 0.9, "low": 8000, "fade": 110},
+    {"file": "@shot[35]", "vol": 0.6, "high": 110, "fade": 80} ] }
+}

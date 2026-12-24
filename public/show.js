@@ -144,6 +144,9 @@ window.Show = c => {
         [1.5, () => press('q')]
       ];
     } // oil, then lit
+    if (key === 'tarot' && now === 'e') return [[.3, () => press('e')], [.9, () => press('e')]]; // two cards
+    // catches his boulder and smashes it on
+    if (key === 'boulder' && now === 'e') return [[.3, () => press('q')], [.75, () => press('e')]];
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
@@ -1875,7 +1878,7 @@ window.Show = c => {
         },
         () => 1
       ),
-      ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', ''], ['bubble', 'Heat: bubbles', ' x']].map(([k, n, unit]) =>
+      ...[['heat', 'Heat: brightness of the melt', ' x'], ['cool', 'Heat: until it is black', ' s'], ['resid', 'Heat: what stays in the cracks', ' x'], ['hue', 'Heat: red to gold', '']].map(([k, n, unit]) =>
         kit.dial(
           n,
           ...Tar.DIALS[k].slice(1),

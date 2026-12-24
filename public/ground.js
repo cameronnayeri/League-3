@@ -94,7 +94,8 @@ const Ground = {
     if (!g) made.set(R, (g = Ground.main = create(R)));
     return g;
   },
-  main: null
+  main: null,
+  GLSL // for shaders in files that are no modules (fx/)
 };
 
 window.Ground = Ground;
