@@ -56,7 +56,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       if (i < 2) fly(u, K, all, a, i + 1, got);
       if (CL) return;
       const [hurt, guard] = PARTS[i].map(n => dm(u, 'q', n));
-      for (const t of team(u)) if (inside(z, t)) { const more = missing(got, t, guard); if (more) shield(t, (got.get(t) > more ? t.shield - (t.ward || 0) : 0) + more, K.qShieldT); } // the rest goes on top of what is left of the first one
+      for (const t of team(u)) if (inside(z, t)) { const more = missing(got, t, guard); if (more) shield(t, more, K.qShieldT); } // each landing is a shield with its own time
       hits(u, p.x, p.y, Math.hypot(z.r, z.half), t => { if (inside(z, t) && !(t.inv > 0)) strike(u, t, missing(got, t, hurt)); });
     } });
   };

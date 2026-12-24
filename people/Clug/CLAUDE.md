@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: For everyone: every shield is its own now, with its own size and time (`u.shields` in engine.js). They add up and never change each other, and damage goes into the one that ends soonest. This goes for Barrier, items, Clobber's W and each landing of Tarot's Q. `u.shield` is only the sum, for reading: give one with `shield(t, size, seconds)` or `ward()` in a kit. `test/shields.js` checks it
 - 2026-12-23: Tarot: Q's cards may overlap now, a short throw bounces a short way. The 1st and 2nd bounce have their own sliders, for the share of the throw and for a fixed length
 - 2026-12-23: Boulder: new recordings and 6 options each for the four sounds of his W on the sound board: the stomp, the wall forming, the wall exploding and a boulder hitting it. Nothing in the game changed
 - 2026-12-23: Tarot: every landing of Q hurts enemies and shields allies, each stronger than the last. Somebody hit twice by one throw only gets the rest, up to the stronger landing. Her heal, slow, burn and damage bonus are gone

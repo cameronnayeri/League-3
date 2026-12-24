@@ -380,7 +380,6 @@ function Match(go, settings, send) {
     u.max = a[c.max];
     u.level = a[c.level];
     u.shield = a[c.shield];
-    u.shieldT = 9;
     u.as = a[c.as];
     u.purse = a[c.purse];
     u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null;
