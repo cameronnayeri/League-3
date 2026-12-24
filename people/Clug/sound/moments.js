@@ -93,34 +93,55 @@ root.Moments = [
     M('Temple ding', 5, ['c_bell', 2, 35, 0, 0], ['b_tock', 3, 14, 0, -4], ['b_wall', 1, 30, 0, 0], ['c_crumble', 3, 14, .02, -3]),
     M('Stone chime', 5, ['c_ding', 4, 24, 0, -3], ['c_bell', 1, 16, 0, -5], ['knock', 3, 20, 0, -4], ['b_wall', 3, 30, 0, 0]),
     M('Ding and crumble', 10, ['c_bell', 4, 28, 0, -2], ['c_crack', 1, 35, 0, -3], ['c_crumble', 1, 20, .04, -4], ['b_wall', 4, 30, 0, 0], ['b_grit', 4, 7, .08, -3])] },
-  { id: 'bdash', name: 'E dash', when: 'A slab of street carries him to the cursor', ev: 'charge', loud: 58, mixes: [
-    M('Slab', 25, ['slide', 1, 75, 0, 0], ['whoosh', 1, 40, 0, 3]),
-    M('Heavy slab', 30, ['slide', 2, 70, 0, -4], ['grind', 2, 40, 0, 2], ['stomp', 1, 35, 0, 0]),
-    M('Dirt ride', 25, ['dirt', 1, 60, 0, 0], ['slide', 3, 60, .02, 2], ['whoosh', 3, 35, 0, 2])] },
-  { id: 'bswing', name: 'E swing', when: 'The full circle leg sweep with a ring of rocks', ev: 'swing', loud: 74, mixes: [
-    M('Rock ring', 35, ['whoosh', 1, 75, 0, -2], ['gravel', 1, 40, .04, 0], ['dirt', 1, 40, .02, 0]),
-    M('Big sweep', 40, ['whoosh', 2, 75, 0, -4], ['thud', 1, 50, .03, 0], ['crumble', 2, 25, .08, 0]),
-    M('Sharp kick', 35, ['swish', 2, 55, 0, 0], ['whoosh', 3, 65, .01, 1], ['stomp', 2, 45, .04, 0])] },
-  { id: 'bspike', name: 'E spiked boulder', when: 'The swing hits a boulder: spikes come out and it flies off fast', ev: 'redden', loud: 80, mixes: [
-    M('Spikes out', 40, ['clang', 1, 65, 0, 0], ['spikes', 1, 50, .03, 0], ['whoosh', 1, 40, .05, 0]),
-    M('Heavy iron', 45, ['clang', 2, 70, 0, -4], ['thud', 1, 60, 0, 0], ['spikes', 2, 35, .04, -2]),
-    M('Sharp', 40, ['spikes', 3, 65, 0, 2], ['punch', 1, 65, 0, 0], ['knock', 1, 35, .02, -3])] },
-  { id: 'bblast', name: 'E spiked boulder explodes', when: 'At the first enemy it touches. Hurts and slows', ev: 'rockblast', loud: 92, mixes: [
-    M('Iron blast', 50, ['blast', 1, 75, 0, 0], ['clang', 1, 40, 0, -3], ['boom', 1, 45, 0, 0]),
-    M('Rock burst', 45, ['blast', 2, 70, 0, 2], ['crack', 2, 50, 0, 0], ['gravel', 1, 35, .1, 0]),
-    M('Shrapnel', 45, ['blast', 3, 70, 0, 0], ['spikes', 1, 30, .05, 4], ['crumble', 1, 35, .12, 2])] },
-  { id: 'brup', name: 'R wind up', when: 'Dirt and rocks fly up into the giant rock, 0.5 s', ev: 'heave', loud: 74, mixes: [
-    M('Ground opens', 35, ['rumble', 1, 65, 0, 2], ['gather', 1, 70, 0, 0], ['crumble', 1, 25, .1, 0]),
-    M('Torn loose', 40, ['grind', 1, 60, 0, -4], ['gather', 2, 65, 0, 0], ['crack', 1, 40, 0, -4]),
-    M('Gravel storm', 30, ['gather', 3, 75, 0, 2], ['gravel', 1, 40, 0, 0], ['gravel', 2, 40, .2, 2])] },
-  { id: 'brthrow', name: 'R throw', when: 'The giant rock goes up. It lands 0.7 s later', ev: 'lob', loud: 74, mixes: [
-    M('Hurl', 35, ['hurl', 1, 75, 0, 0], ['stomp', 1, 50, 0, -2]),
-    M('Up and down', 30, ['hurl', 2, 65, 0, 2], ['fall', 1, 60, .2, 3]),
-    M('Slow giant', 35, ['hurl', 3, 75, 0, -3], ['grind', 2, 30, 0, -3])] },
-  { id: 'brland', name: 'R lands', when: 'The biggest hit he has', ev: 'rockland', loud: 100, mixes: [
-    M('Meteor', 60, ['thud', 1, 80, 0, -5], ['boom', 1, 75, 0, 0], ['shatter', 1, 50, .02, -2], ['crumble', 1, 35, .3, 0]),
-    M('Quake', 60, ['boom', 2, 80, 0, -3], ['blast', 1, 55, .01, -4], ['rumble', 1, 50, .06, 0], ['crumble', 2, 30, .3, -2]),
-    M('Hard slam', 65, ['stomp', 1, 60, 0, -4], ['thud', 2, 80, .01, -3], ['crack', 1, 55, 0, -3], ['boom', 3, 65, .02, 0], ['gravel', 1, 25, .2, 0])] },
+  { id: 'bdash', now: 1, pair: ['e', 0, 3], name: 'E dash', when: 'A slab of street carries him to the cursor. Up to 0.3 s, then he winds up the swing', ev: 'charge', loud: 58, mixes: [
+    M('Stone sled', 15, ['g_turn', 1, 45, 0, 2], ['slide', 1, 12, 0, -6], ['t_launch', 1, 55, 0, 0], ['s_dirt', 2, 30, 0, -2]),
+    M('Low rush', 10, ['t_launch', 3, 60, 0, 0], ['g_flick', 2, 45, .03, -2], ['rumble', 1, 35, 0, 7], ['q_dust', 2, 8, .02, -3], ['s_ground', 2, 25, 0, 2]),
+    M('Slab breaks loose', 15, ['s_foot', 2, 45, 0, 0], ['q_scrape', 2, 22, .02, -6], ['f_shift', 4, 30, 0, 3], ['t_launch', 4, 40, .03, 0], ['s_dirt', 4, 18, 0, -3]),
+    M('Riding the earth', 15, ['t_roll', 2, 40, 0, -2], ['whoosh', 1, 55, 0, 0], ['grind', 1, 12, 0, -5], ['s_dirt', 1, 28, 0, -2]),
+    M('Soft slide', 5, ['t_push', 2, 50, 0, 0], ['g_turn', 2, 30, 0, 0], ['q_dust', 1, 10, 0, -3], ['a_air', 4, 45, .05, -3]),
+    M('Big slab', 30, ['s_foot', 4, 45, 0, -3], ['g_turn', 4, 45, 0, 3], ['slide', 3, 12, 0, -7], ['whoosh', 2, 45, .04, -3], ['boom', 1, 25, 0, 3])] },
+  { id: 'bswing', now: 1, pair: ['e', .49, 3], name: 'E swing', when: 'The full circle leg sweep with a ring of steel spikes', ev: 'swing', loud: 68, mixes: [
+    M('Wide sweep', 10, ['whoosh', 1, 65, 0, 0], ['t_launch', 2, 35, .03, -3], ['g_flick', 1, 45, .08, -2], ['s_dirt', 2, 25, .04, -2]),
+    M('Heavy leg', 20, ['whoosh', 2, 60, 0, -4], ['k_low', 1, 40, .06, 0], ['s_dirt', 1, 30, .05, -2], ['g_turn', 1, 22, 0, 2]),
+    M('Round and round', 10, ['g_flick', 4, 50, 0, 0], ['g_flick', 2, 45, .1, -3], ['whoosh', 4, 55, .04, -2], ['q_dust', 2, 9, .03, -3], ['t_push', 1, 25, 0, 0]),
+    M('Ring of steel', 10, ['whoosh', 3, 60, 0, -2], ['spikes', 3, 5, .03, -9], ['clang', 2, 7, .03, -9], ['t_launch', 3, 50, 0, 0]),
+    M('Dust circle', 10, ['whoosh', 1, 60, 0, 2], ['q_dust', 1, 7, .03, -5], ['k_dust', 1, 18, .05, -3], ['s_dirt', 4, 28, .04, -3], ['a_air', 1, 35, .06, -4]),
+    M('Giant sweep', 35, ['whoosh', 2, 65, 0, -7], ['hurl', 3, 35, 0, -4], ['boom', 1, 35, .05, 0], ['s_ground', 3, 35, .05, 0], ['grind', 3, 9, 0, -5])] },
+  { id: 'bspike', now: 1, pair: ['e', .49, 3], name: 'E spiked boulder', when: 'The swing hits a boulder: spikes come out and it flies off fast. Plays on top of the swing', ev: 'redden', loud: 74, mixes: [
+    M('Solid kick', 15, ['k_body', 4, 60, 0, 0], ['b_stone', 3, 40, 0, -2], ['clang', 1, 12, .02, -7], ['g_flick', 2, 45, .05, -2]),
+    M('Dull iron', 15, ['clang', 3, 22, 0, -10], ['k_low', 1, 50, 0, 2], ['h_stone', 3, 40, 0, -3], ['t_launch', 1, 45, .04, 0]),
+    M('Spikes push out', 10, ['b_stone', 1, 55, 0, 0], ['spikes', 3, 7, .03, -10], ['g_turn', 1, 25, 0, 4], ['clang', 2, 9, .05, -8], ['t_launch', 3, 45, .04, 0]),
+    M('Deep gong', 10, ['c_bell', 2, 16, 0, -12], ['clang', 4, 15, 0, -12], ['k_body', 1, 55, 0, 0], ['k_low', 4, 35, 0, 0]),
+    M('Only stone', 15, ['b_stone', 4, 55, 0, -3], ['punch', 3, 45, 0, 0], ['b_wall', 1, 30, 0, 0], ['g_flick', 1, 50, .04, 0], ['k_dust', 1, 10, .03, -3]),
+    M('Cannonball', 35, ['k_body', 3, 55, 0, -3], ['boom', 2, 35, 0, 2], ['clang', 1, 14, 0, -12], ['whoosh', 1, 50, .04, 0], ['punch', 4, 40, 0, 0])] },
+  { id: 'bblast', now: 1, pair: ['e', 1.2, 3], name: 'E spiked boulder explodes', when: 'At the first enemy it touches. Hurts and slows. Smaller than the wall of W', ev: 'rockblast', loud: 84, mixes: [
+    M('Thick burst', 20, ['x_burst', 4, 60, 0, 0], ['k_body', 4, 45, 0, 0], ['x_boom', 3, 35, 0, 2], ['c_crumble', 1, 12, .06, -4]),
+    M('Iron and rock', 20, ['x_burst', 3, 55, 0, 0], ['clang', 3, 13, 0, -10], ['x_boom', 1, 35, 0, 2], ['x_fall', 2, 9, .1, -5]),
+    M('Short and deep', 25, ['x_burst', 2, 60, 0, -2], ['k_low', 1, 55, 0, 0], ['s_dirt', 2, 35, .02, -2], ['punch', 3, 35, 0, -2]),
+    M('Muffled pop', 10, ['x_boom', 4, 55, 0, 3], ['k_body', 1, 50, 0, 0], ['s_dirt', 1, 30, .02, -3], ['k_dust', 3, 12, .04, -4]),
+    M('Shards', 15, ['x_burst', 4, 55, 0, 2], ['clang', 2, 9, .02, -8], ['spikes', 4, 5, .04, -10], ['c_crumble', 2, 14, .05, -4], ['x_boom', 2, 35, 0, 2]),
+    M('Big one', 45, ['blast', 2, 50, 0, -2], ['x_burst', 1, 50, 0, -2], ['boom', 2, 45, 0, 0], ['clang', 1, 12, 0, -12], ['x_fall', 4, 12, .12, -4])] },
+  { id: 'brup', now: 1, pair: ['r', 0, 4.5], name: 'R wind up', when: 'Dirt and rocks fly up into the giant rock. He throws after 0.5 s', ev: 'heave', loud: 66, mixes: [
+    M('Ground wakes', 15, ['rumble', 1, 55, 0, 4], ['f_shift', 3, 40, .03, -2], ['q_hum', 2, 40, 0, 0], ['s_dirt', 2, 22, 0, -3]),
+    M('Rocks gather', 15, ['f_shift', 1, 45, 0, 2], ['f_stack', 4, 35, .15, -3], ['f_stack', 1, 35, .32, -4], ['gather', 3, 6, 0, -7], ['rumble', 3, 35, 0, 5]),
+    M('Earth magic', 10, ['q_hum', 3, 60, 0, -2], ['q_hum', 1, 40, .15, 0], ['f_soil', 2, 9, .05, -4], ['rumble', 4, 35, 0, 5]),
+    M('Torn out', 20, ['s_foot', 2, 40, 0, -2], ['f_push', 3, 28, .03, -6], ['g_turn', 4, 45, 0, 0], ['rumble', 2, 40, 0, 5], ['s_dirt', 4, 18, .02, -3]),
+    M('Slow lift', 5, ['g_lift', 3, 30, .1, -5], ['f_shift', 4, 40, 0, -2], ['rumble', 1, 45, 0, 3], ['q_dust', 1, 8, .1, -4]),
+    M('Earthquake', 35, ['rumble', 3, 60, 0, 3], ['s_ground', 1, 50, 0, 0], ['f_shift', 2, 40, 0, -4], ['rise', 2, 22, .05, -5], ['boom', 4, 30, 0, 0])] },
+  { id: 'brthrow', now: 1, pair: ['r', .5, 4.5], name: 'R throw', when: 'The giant rock goes up. It lands 0.7 s later', ev: 'lob', loud: 68, mixes: [
+    M('Big heave', 15, ['t_push', 1, 55, 0, -4], ['hurl', 1, 40, 0, -3], ['whoosh', 1, 55, .02, -2], ['s_foot', 2, 30, 0, -2]),
+    M('Up it goes', 10, ['t_launch', 3, 55, 0, -2], ['hurl', 4, 40, 0, -2], ['t_push', 2, 45, 0, -2], ['s_dirt', 2, 22, 0, -3]),
+    M('Up and coming down', 10, ['t_push', 1, 50, 0, -2], ['whoosh', 2, 50, 0, -4], ['fall', 1, 28, .25, -3], ['rumble', 1, 25, 0, 5]),
+    M('Slow and huge', 15, ['hurl', 2, 35, 0, -6], ['g_turn', 1, 35, 0, -2], ['k_low', 1, 45, 0, 0], ['whoosh', 1, 50, .03, -5]),
+    M('Soft push', 5, ['t_push', 3, 60, 0, -3], ['g_flick', 2, 50, .02, -5], ['q_dust', 2, 8, .02, -4], ['s_ground', 2, 25, 0, 2]),
+    M('Catapult', 35, ['s_foot', 4, 50, 0, -4], ['boom', 1, 35, 0, 2], ['hurl', 3, 45, 0, -5], ['t_launch', 4, 40, 0, -4], ['grind', 1, 9, 0, -5])] },
+  { id: 'brland', now: 1, pair: ['r', 1.2, 4.5], name: 'R lands', when: 'The biggest hit he has. Throws up and stuns everyone in the middle', ev: 'rockland', loud: 100, mixes: [
+    M('Deep impact', 35, ['boom', 2, 65, 0, 0], ['t_drop', 1, 50, 0, -5], ['x_boom', 2, 50, 0, -2], ['s_ground', 3, 40, .02, 0], ['x_fall', 1, 14, .15, -4]),
+    M('Mountain', 40, ['thud', 4, 60, 0, -7], ['boom', 4, 60, 0, 0], ['x_burst', 1, 45, 0, -4], ['rumble', 1, 40, .05, 2], ['x_fall', 3, 9, .2, -5]),
+    M('Soft giant', 20, ['k_low', 2, 65, 0, 0], ['boom', 1, 60, 0, -2], ['s_dirt', 2, 45, .02, -4], ['s_ground', 1, 45, 0, -2], ['k_dust', 1, 14, .05, -5]),
+    M('Long quake', 35, ['x_boom', 1, 60, 0, -3], ['s_ground', 4, 50, 0, -3], ['rumble', 3, 55, .05, 2], ['t_drop', 4, 45, 0, -4], ['b_grit', 1, 6, .4, -4]),
+    M('Rock breaks', 30, ['x_burst', 3, 60, 0, -3], ['shatter', 3, 18, 0, -6], ['boom', 3, 55, 0, 0], ['x_split', 2, 25, 0, -5], ['x_fall', 4, 16, .12, -5]),
+    M('Falling star', 60, ['boom', 2, 70, 0, -3], ['thud', 1, 60, 0, -6], ['x_burst', 1, 55, 0, -5], ['blast', 4, 40, 0, -5], ['x_fall', 1, 20, .15, -5])] },
 ].map(m => ({ ...m, mixes: m.mixes.map(x => ({ ...x, loud: m.loud, layers: x.layers.map(([s, t, v, at, p]) => ({ s, t, v, at, p })) })) }));
 if (typeof module !== 'undefined') module.exports = root.Moments;
 })(typeof window !== 'undefined' ? window : globalThis);

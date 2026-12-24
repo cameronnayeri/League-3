@@ -225,6 +225,38 @@ const Snd = (() => {
     bagain: [['boulder/bagain', 'boulder/bagain'], 1, .05, 1, .05], // Q again sends it to the cursor
     broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
   });
+  /* and what he picked on Cameron's sound board, packed by people/Clug/sound/cameron.js. The loudness is in the mix already.
+     Name: how many versions, reverb, how far the pitch wanders */
+  const BOULD2 = {
+    bqup: [1, .05, .05], // Q pressed
+    bq: [3, .08, .05], // the boulder leaves his hands, with a grunt
+    bqhit: [3, .06, .05], // it rolls over somebody
+    bagain: [3, .05, .05], // Q again sends it to the cursor
+    bend: [3, .04, .05], // a boulder falls apart by itself
+    bwup: [2, .03, .05], // W pressed
+    bwall: [1, .06, .03], // his foot lands and the wall comes up
+    bcrack: [3, .05, .04], // a boulder hits the wall
+    bwboom: [3, .1, .03], // the wall explodes
+    bdash: [1, .05, .04], // E pressed
+    beup: [2, .03, .05], // the dash is over, he turns
+    bswing: [3, .05, .04],
+    bswhit: [1, .05, .05], // the swing hits somebody
+    bspikes: [3, .06, .04], // the swing hits a boulder
+    bboom: [3, .08, .04], // and that boulder explodes
+    brup: [2, .06, .02], // R pressed
+    bthrow: [3, .06, .03], // the giant rock goes up
+    bfall: [1, .05, .01], // is in the air
+    bland: [3, .1, .02], // and lands
+    bmom: [3, .04, .005], // Momentum goes up
+    bfull: [3, .06, .02] // and is full
+  };
+  for (const n in BOULD2) {
+    const [many, rv, by] = BOULD2[n];
+    REC[n] = [Array.from({ length: Math.max(2, many) }, (_, i) => `boulder2/${n}_${i % many + 1}`), 1, rv, 1, by];
+  }
+  REC.bsink = REC.bend; // his wall runs out of time: the same as a boulder, picked by Clug
+  REC.batk[0] = ['boulder/batk', 'boulder/batk', 'boulder/batk', 'boulder2/batk_1', 'boulder2/batk_2', 'boulder2/batk_3']; // two picks that take turns
+  REC.broll[0] = ['boulder2/brollloop'];
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.

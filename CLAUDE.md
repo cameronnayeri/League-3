@@ -149,7 +149,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - A shot with `sure` runs on its owner's page too and stays until the server says it is over. The server sends it to the owner in full (`ROCK` in `net.js`) and `online.js` puts the page's one right when they differ.
 - For any champion, in `champs.js`: `rings(u, mine)` draws circles on the street, `tuneCd: true` makes cooldown sliders, and `{ kit: 'q' }` in `dmg` takes the damage from sliders. The orange marker for an aimed swing in `draw()` in `game.js` is only for Clobber and Boulder.
 - He is a fighter who deals his damage with abilities: fighter health and armor, basic attack reach 100. All his numbers are at the end of `public/boulder.js`.
-- His sounds are in `public/assets/boulder.sfx`, made with the tools in `people/Clug/sound`. `BOULD` in `game.js` says which event plays which. A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
+- He has a sound for everything, picked by Clug. The attack hit, the bounce and one of the two attack swings are in `public/assets/boulder.sfx` (`people/Clug/sound/pack.js`). All others are in `public/assets/boulder2.sfx`, mixed from Cameron's sound board by `people/Clug/sound/cameron.js`: change `PICKS` there and run it. `BOULD2` in `sound.js` lists them, `BOULD` and `BOULDUP` in `game.js` say which event plays which. The event `swinghit` is his E hitting somebody, only for its sound. These take the place of the stand ins on Cameron's branch (`FILL`, `boulderfill.sfx`). A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
 - His coat swings with `public/tails.js`. Settings for one model go in `OWN` there. The tune files in `tools/blender/tune/` can also have `coat`, `plant` and `face`, explained at the top of `tools/blender/moves.py`.
 - A long zone can have `spots`: the other team sees it when any of them is in sight.
 
@@ -250,7 +250,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Your path on the small map:** `heading()` in `game.js`.
 - **Smoke** muffles everything else you hear while you stand in it: `Snd.muffle()`.
 - **Workshop:** `/?effects=themes` has the effect themes, `/?effects=library` every effect by name, `/?effects=styles` the style test. `node tools/look.js` makes pictures of any effect.
-- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2, Teleport in style 2 and the stand in sounds for Boulder. Cameron's own file describes them too, but they are not on `main`.
+- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
 
 ## Decided so far
 
@@ -261,7 +261,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
