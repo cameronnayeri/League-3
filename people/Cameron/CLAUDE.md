@@ -243,7 +243,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Click marks and cursors
 
-- `public/clicks.js` has both, explained at its top. A new one is one block in `MARKS` or `CURSORS` and shows up in Settings by itself. Saved as `click` and `cursor`. The marks are drawn with the street pen, green for walking and blue for an attack move. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
+- `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and blue for an attack move. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
 
 ## The style test
 
@@ -255,6 +255,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The cursor is Blade now, Cameron's pick. The other cursors and their row in Settings are gone
 - 2026-12-24: Boulder has a look in style 2, after Cameron's rock clips. All his stone is one new tool, `public/fx/stone.js`: rocks and slabs with hard corners and flat tones that break into their own pieces. Q packs itself out of the street, rolls, leaves heaps of dust and falls apart at the end. The W wall comes up in three drawings, gets dark cracks, then glowing ones, then flies apart. E's boulder is dark with a glowing inside, R is the same stone, bigger. The dust is drawn in `people/Cameron/drawn/boulder.js`. What Clug's look leaves to it is in `off` in `public/fx/boulder-cel.js`. Boulder is in the effects library now. Also fixed: an error on a slow page when the last bounce broke a wall
 - 2026-12-24: Snorkel's whistle in style 2 is drawn again, from the seven sound clips Cameron picked (sound, never water): one ring heavy on one side with a torn inner edge, two smaller rings beside it, a thin star and notched rings at her mouth instead of the exclamation mark, and yellow torn bands that crawl over whoever it slows for as long as the slow lasts. `SnorkelWhistle` in `people/Cameron/drawn/snorkel.js` says which part follows which clip
 - 2026-12-24: The newest Tarot from main (Clug's): real cards with pictures on Q, W, E, R and her passive. With it came what main has for everyone when effects meet: waiting slows, burns side by side, stuns that do not stop a dash, the charm heart and the eyes over Revealed champions

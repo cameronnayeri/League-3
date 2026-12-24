@@ -56,8 +56,7 @@ let o = {
   hold: true,
   fps: true,
   shade: '',
-  click: 'arrows', // the mark where you clicked to walk, and the cursor (clicks.js)
-  cursor: 'blade',
+  click: 'arrows', // the mark where you clicked to walk (clicks.js)
   song: 'citypop', // the music (music.js): which track, playing or not, how loud, and if it stays on that one
   songOn: true,
   songVol: 35,
@@ -1208,8 +1207,8 @@ let cur = '';
 function cursor(k) {
   if (k === cur) return;
   cur = k;
-  const [x, y] = Clicks.cursorOf(o.cursor).spot;
-  const url = `url("${Clicks.picture(o.cursor, k)}")`;
+  const [x, y] = Clicks.cursorOf().spot;
+  const url = `url("${Clicks.picture('blade', k)}")`;
   document.documentElement.style.setProperty('--cur', `${url} ${x} ${y}, crosshair`);
   /* full screen holds the mouse, so there the page draws the cursor itself */
   $('vc').style.backgroundImage = url;
@@ -3011,29 +3010,17 @@ function build() {
 
   lookList();
 
-  const pick = (id, all, k, face) =>
-    $(id).replaceChildren(
-      ...Object.entries(all).map(([n, q]) => {
-        const b = el('button', all[o[k]] === q ? 'on' : '');
-        if (face) {
-          const i = new Image(24, 24);
-          i.src = Clicks.picture(n);
-          i.alt = '';
-          b.append(i);
-        }
-        b.append(q.name);
-        b.onclick = () => {
-          o[k] = n;
-          save();
-          cur = ''; // so the new cursor shows at once
-          cursor('n');
-          build();
-        };
-        return b;
-      })
-    );
-  pick('clicks', Clicks.MARKS, 'click');
-  pick('cursors', Clicks.CURSORS, 'cursor', true);
+  $('clicks').replaceChildren(
+    ...Object.entries(Clicks.MARKS).map(([k, M]) => {
+      const b = el('button', Clicks.markOf(o.click) === M ? 'on' : '', M.name);
+      b.onclick = () => {
+        o.click = k;
+        save();
+        build();
+      };
+      return b;
+    })
+  );
 
   const op = $('opts');
   op.replaceChildren(

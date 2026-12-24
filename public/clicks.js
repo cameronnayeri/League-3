@@ -1,5 +1,5 @@
 'use strict';
-/* The mark on the street where you clicked to walk, and the cursor. Picked in Settings, only for you: `o.click` and `o.cursor` in game.js.
+/* The mark on the street where you clicked to walk, and the cursor. The mark is picked in Settings, only for you: `o.click` in game.js. Cameron picked the cursor Blade, so there is no choice for it.
    Marks: a block in MARKS, `draw(D, t)` runs once a picture, t goes from 0 to `time` seconds.
      D.flat([[x, y, z], ...], light)   one filled shape without dents, in units from the spot that was clicked. y goes up the screen, z off the ground. light: the pale tone
      Nothing fades: a mark is whole at once and is then taken away, like the other drawn effects.
@@ -110,34 +110,6 @@ const Clicks = (() => {
           return shape('M3 3 L13 7 L24 18 L18 24 L7 13 Z', c, INK) + shape('M3 3 L13 7 L24 18 L21 21 Z', light) + shape('M27 14 L30 17 L17 30 L14 27 Z', '#f4f4f4', INK) + shape('M25.5 22.5 L32 29 L29 32 L22.5 25.5 Z', dark, INK);
         }
         return shape('M3 3 L3 29 L12 22 L27 20 Z', c, INK) + shape('M3 3 L12 22 L3 29 Z', dark) + shape('M8 13 L17.5 18.6 L12.6 19.4 Z', s === 'f' ? '#3b5bff' : s === 'a' ? '#ffffff' : '#0b0f1c');
-      }
-    },
-    /* Dota: a heavy cut stone. The color says it all, with an arrow when a click attacks */
-    gem: {
-      name: 'Gem',
-      spot: [3, 3],
-      draw(s) {
-        const [c, light, dark] = tones(s, s === 'f' ? BLUE : ['#1fc98b', '#a9ffdc', '#0b7a58']);
-        return shape('M3 3 L22 9 L28 21 L21 28 L9 22 Z', c, INK) + shape('M3 3 L22 9 L18 18 Z', light) + shape('M3 3 L18 18 L21 28 L9 22 Z', dark) + shape('M3 3 L18 18 L12.5 19 Z', c) + (s === 't' || s === 'a' ? shape('M33 3 L33 14 L22 14 L25.6 10.4 L22 6.8 L25.8 3 L29.4 6.6 Z', '#ffffff', INK) : '');
-      }
-    },
-    /* a gun sight: open in the middle, closes round an enemy */
-    sight: {
-      name: 'Sight',
-      spot: [18, 18],
-      draw(s) {
-        const [c] = tones(s, s === 'f' ? ['#7f96ff'] : ['#ffffff']);
-        const one = s === 't' ? 'M18 14 L24 3.5 L12 3.5 Z' : s === 'a' ? 'M18 13 L22.6 2 L13.4 2 Z' : 'M15.4 2.5 L20.6 2.5 L19.8 12.5 L16.2 12.5 Z';
-        const four = more => [0, 90, 180, 270].map(a => `<g transform='rotate(${a} 18 18)'>${shape(one, c, more)}</g>`).join('');
-        return four(`stroke='#0b0f1c' stroke-width='1.6' stroke-linejoin='round'`) + `<circle cx='18' cy='18' r='2.2' fill='${c}' stroke='#0b0f1c' stroke-width='1.4'/>`;
-      }
-    },
-    dot: {
-      name: 'Dot',
-      spot: [18, 18],
-      draw(s) {
-        const [c] = tones(s, ['#f4f4f4']);
-        return s === 'a' ? `<circle cx='18' cy='18' r='9' fill='none' stroke='#000' stroke-width='5'/><circle cx='18' cy='18' r='9' fill='none' stroke='${c}' stroke-width='2.5'/><circle cx='18' cy='18' r='2' fill='${c}'/>` : `<circle cx='18' cy='18' r='8' fill='${c}' stroke='#000' stroke-width='2'/>`;
       }
     }
   };
