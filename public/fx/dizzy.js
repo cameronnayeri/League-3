@@ -1,5 +1,5 @@
 'use strict';
-/* Stunned: little chicks run round and round over somebody's head and health bar, each with a streak of light behind it, and a second ring spins the other way.
+/* Stunned: little chicks run round and round over somebody's head, under a champion's health bar and over that of minions and camps, each with a streak of light behind it, and a second ring spins the other way.
    On everybody with u.stun, champions, minions and camps, whoever stunned them. It pops in when the stun starts and is gone just after it ends. Smaller on small ones.
      dizzying(dt, items, units, pos, sees, above)   once a picture, called from world.js. above() is aboveBar in game.js
    One stunned body costs three models: all its chicks are one model with bones, and the two rings.
@@ -156,7 +156,9 @@
 
       q.turn = (q.turn + dt * S.spin * TAU) % TAU;
       const T = q.t;
-      const z = above(u, x, y, S.wide * .72 * size, u.kind === 'champ' ? 21 : 3) + S.up; // a champion's name is over the bar
+      /* a champion: right under the health bar, round the top of the head. Minions and camps: over the bar, theirs is too low for that */
+      const half = S.wide * .72 * size;
+      const z = (u.kind === 'champ' ? above(u, x, y, -half, -14) : above(u, x, y, half, 3)) + S.up;
       /* tipped away from the camera, so the ring is seen flatter and stays clear of the health bar. It rocks from side to side */
       const tip = (much, rock) => {
         const a = much * RAD;
