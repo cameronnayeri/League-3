@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The shared CLAUDE.md is up to date about Tarot and what happens when effects meet (slows, stuns, burns, charms, Revealed), for the pull request into main
 - 2026-12-24: Where Tarot's Q will land has only its line and the light tint in the team's color, nothing fills it up any more
 - 2026-12-24: The first card of Tarot's Q turns equally fast however far she throws it (a near throw spun it much faster), and a short throw flies lower. It still lands flat and face up. Slider Q: rounds a second of the thrown card, in Effects, Tarot: cards
 - 2026-12-24: Where Tarot's Q will land is lightly tinted in the team's color inside its line, and a stronger tint fills it up until the card lands, like where Boulder's R lands
