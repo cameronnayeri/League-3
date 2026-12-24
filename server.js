@@ -225,7 +225,7 @@ const room = c => {
     mode: 'match',
     open: true,
     listed: true,
-    bots: false,
+    bots: 0, // how many a side they fill up to
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
     tune: {},
@@ -236,6 +236,9 @@ const room = c => {
   log('room', c, 'opened');
   return r;
 };
+
+/* One Lane: one straight lane to fight each other on, with the testing tools. Alone you meet a bot, a friend takes its place */
+const lane = r => Object.assign(r, { mode: 'practice', bots: 1, doc: Moba.cleanMap(MAPS.lane), mapName: 'One lane' });
 
 /* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been
    empty for a minute */
@@ -267,11 +270,12 @@ function begin(r) {
     p.ready = false;
     enter(r, p);
   }
-  if (r.bots) {
-    for (const t of [0, 1]) {
-      for (let i = [...r.all.values()].filter(p => p.team === t).length; i < SIZE; i++) {
-        r.w.addBot(t, ROSTER[(i * 2 + t + 1) % ROSTER.length], { mode: 'fight' });
-      }
+  /* somebody else to fight every time, and nobody who is picked already */
+  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k));
+  const from = crypto.randomInt(free.length);
+  for (const t of [0, 1]) {
+    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
+      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight' }).seat = true;
     }
   }
   log('room', r.code, r.mode, 'started,', r.all.size, 'players');
@@ -280,6 +284,9 @@ function begin(r) {
 }
 
 function enter(r, p) {
+  /* whoever joins later takes the seat of a bot */
+  const bot = r.w.champs.find(u => u.seat && u.team === p.team);
+  if (bot) r.w.leave(bot);
   p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells, chroma: p.chroma });
   if (r.arena) {
     p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
@@ -1035,6 +1042,7 @@ wss.on('connection', ws => {
         } else if (rooms.size < 50) {
           r = room(code());
           if (m.mode === 'practice') r.mode = 'practice';
+          if (m.mode === 'lane') lane(r);
         }
         if (!r) {
           ws.send(
@@ -1185,7 +1193,8 @@ wss.on('connection', ws => {
         return;
       }
       if (m.k === 'room' && host) {
-        for (const k of ['open', 'listed', 'bots']) if (typeof m[k] === 'boolean') r[k] = m[k];
+        for (const k of ['open', 'listed']) if (typeof m[k] === 'boolean') r[k] = m[k];
+        if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
         if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
@@ -1247,6 +1256,8 @@ wss.on('connection', ws => {
               ? 'Drawn map'
               : m.key === 'train'
                 ? 'Train map'
+                : m.key === 'lane'
+                  ? 'One lane'
                 : !m.key && q.draw
                   ? 'Drawn map'
                   : m.key

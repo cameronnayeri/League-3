@@ -2018,8 +2018,6 @@ function drawMap(doc) {
   if (!lanes.length) {
     say('There are no lanes. A straight one runs between the nexuses until you draw some.');
     lanes = [{ pts: [P(nb.x, nb.y), P(nr.x, nr.y)], w: doc.lane || 750 }];
-  } else if (lanes.length < 2) {
-    say('There is only one lane. Draw at least two.');
   }
   const laneArea = union(lanes.map(l => line([l.pts], l.w)));
   /* camps, each copy knows its original (orbit) and the factors that made it (g) */
