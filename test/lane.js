@@ -23,18 +23,48 @@ const line = async hello => {
   const kinds = t => map.towers.filter(q => q.team === t).map(q => (q.guard ? 'guard' : q.kind)).sort().join();
   ok('one lane, and nothing wrong with the drawing', map.lanes === 1 && !map.notes.length && !map.camps.length, map.notes);
   ok('both sides have the same buildings', kinds(0) === 'guard,guard,inhib,nexus,tower' && kinds(0) === kinds(1), kinds(0));
-  /* the lane runs along the squares of the map, so a boulder bounces off its sides like off a flat wall */
-  const n = map.nav;
-  const edge = side => {
-    const l = new Set();
-    for (let x = -2900; x <= 2900; x += 20) {
-      let y = 0;
-      while (y < 900 && n.clr[Math.floor((side * y - n.oy) / n.D) * n.W + Math.floor((x - n.ox) / n.D)] >= 1) y += 5;
-      l.add(y);
-    }
-    return [...l];
+  /* a boulder and Drunk's wave leave the wall the way a ball would, on the slanted sides and in the round ends.
+     Spots are along the lane and across it, the mirror line of the wall is worked out here by hand */
+  const C = Math.SQRT1_2;
+  const spin = (a, b) => ({ x: (a - b) * C, y: (a + b) * C });
+  const off = (key, k, from, way, normal) => {
+    const w = M.World(M.cleanMap(MAPS.lane));
+    const u = w.join('me', 0, key);
+    w.nextWave = 1e9;
+    for (const q of w.units) if (q.kind === 'building') q.range = 0;
+    w.hack.level(u);
+    w.send('me', { k: 'rank', a: 'q' });
+    w.tick();
+    Object.assign(u, spin(-1900, 0));
+    w.send('me', { k: 'q', ...spin(-1500, 0) });
+    let s;
+    for (let i = 0; i < 60 && !(s = w.shots.find(q => q.k === k)); i++) w.tick();
+    const d = spin(...way);
+    Object.assign(s, spin(...from), { dx: d.x, dy: d.y, len: 3000 });
+    for (let i = 0; i < 300 && s.dx === d.x && s.dy === d.y; i++) w.tick();
+    const nn = normal(s.x * C + s.y * C, s.y * C - s.x * C);
+    const m = spin(...nn);
+    const into = d.x * m.x + d.y * m.y;
+    const dot = s.dx * (d.x - 2 * into * m.x) + s.dy * (d.y - 2 * into * m.y);
+    return (Math.acos(Math.min(1, dot)) * 180) / Math.PI;
   };
-  ok('both sides of the lane are one flat line', edge(1).length === 1 && edge(-1).length === 1, edge(1), edge(-1));
+  const flat = (a, b) => [0, -Math.sign(b)];
+  const round = (a, b) => {
+    const x = -3750 - a;
+    const l = Math.hypot(x, b);
+    return [x / l, -b / l];
+  };
+  for (const [key, k] of [['boulder', 'boulder'], ['drunk', 'booze']]) {
+    const side = [];
+    const end = [];
+    for (const deg of [20, 45, 70, 90, 115, 150]) {
+      const t = (deg * Math.PI) / 180;
+      for (const f of [1, -1]) side.push(off(key, k, [600, 0], [Math.cos(t), Math.sin(t) * f], flat));
+      for (const f of [1, -1]) end.push(off(key, k, [-4150, 150 * f], [-Math.sin(t), Math.cos(t) * f], round));
+    }
+    ok(key + ' bounces cleanly off the sides', Math.max(...side) < 0.5, side.map(v => v.toFixed(1)).join());
+    ok(key + ' bounces cleanly in the round ends', Math.max(...end) < 2, end.map(v => v.toFixed(1)).join());
+  }
 
   await up(PORT);
   const a = await line({ name: 'A', champ: 'clobber', mode: 'lane' });
