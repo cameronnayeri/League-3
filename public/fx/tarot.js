@@ -22,6 +22,8 @@ const { spots } = window.Tarot;
 fx('Tarot: marks', [['ta.aim', 'Where the Q cards would land, while Q is ready', 0, 0, 1, 1, '']]);
 fx('Tarot: cards', [
   ['ta.fore', 'Passive: height of the card over them', 84, 20, 250, 2, ' units'],
+  ['ta.qMark', 'Q: how clear the card on the street is when the throw starts', .35, 0, 1, .05, ''],
+  ['ta.qMarkEnd', 'Q: how clear it is right before the card lands', .7, 0, 1, .05, ''],
   ['ta.qStay', 'Q: how long a landed card stays on the street', .55, 0, 3, .05, ' s'],
   ['ta.fool', 'W: height of the Fool', 215, 80, 400, 5, ' units'],
   ['ta.foolTip', 'W: how far it leans back', 25, 0, 60, 1, ' degrees'],
@@ -86,17 +88,17 @@ const SUITS = ['star', 'moon', 'sun'];
 const spot = (z, x, y) => [z.x + z.fx * y - z.fy * x, z.y + z.fy * y + z.fx * x];
 const rect = (z, k = 1) => pen.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => spot(z, x * z.half * k, y * z.r * k)));
 const sign = (z, i, size, a) => { pen.poly(SIGN[i].map(([x, y]) => spot(z, x * size, y * size))); pen.fill(HUE[i], a); };
-const flat = (z, i, col, a, k) => { // one landing: the edge in the team's color, filling up until it lands
-  rect(z); pen.fill(HUE[i], .12 * a); pen.alpha = a; pen.st(col, 4); pen.alpha = 1;
-  if (k != null) { rect(z, k); pen.fill(HUE[i], .3 * a); }
-  sign(z, i, Math.min(z.half, z.r) * .62, .75 * a);
+const flat = (z, i, col, k) => { // where a card will land: the edge in the team's color. The card itself is drawn in flying(), a plain shape until its picture is there
+  rect(z);
+  if (!pic[SUITS[i]]) { pen.fill(HUE[i], .12 + .3 * k); sign(z, i, Math.min(z.half, z.r) * .62, .75); rect(z); }
+  pen.st(col, 6);
 };
 const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 2), z.v - i * 1e6]; };
 
 /* true: this zone is drawn here */
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
-  if (z.k === 'tarotcard') flat(z, which(z)[0], col, 1, k);
+  if (z.k === 'tarotcard') flat(z, which(z)[0], col, k);
   else if (z.k === 'tarotlover' || z.k === 'tarottoss') { // on its way the circle fills up, then it shrinks as the time runs out
     const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air;
     pen.circ(z.x, z.y, z.r, 32); pen.fill(PINK, .2); pen.st(col, 3); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32);
@@ -159,6 +161,9 @@ function flying(z, items) { // Q's card: from where it was to where it lands, tu
   if (z.k !== 'tarotcard') return false;
   /* the Star turns over once on its way. Then each bounce turns the card half over: the one that landed is on one side, the next on the other */
   const [i, far] = which(z), k = clamp(z.t / z.d, 0, 1), back = far * (1 - k);
+  /* the same card lies see-through on the street where it will land, clearer and clearer until it does */
+  const see = F('ta.qMark') + (F('ta.qMarkEnd') - F('ta.qMark')) * k;
+  if (see > .01) items.push({ model: card(SUITS[i]), x: z.x, y: z.y, z: 3.5, ...across(z), see });
   items.push({ model: i ? card(SUITS[i], SUITS[i - 1]) : card('star'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 6 + (i ? 0 : 70 * (1 - k)) + Math.sin(k * Math.PI) * (i ? 60 + far * .25 : 70), ...across(z), lean: [z.fx, z.fy, (k - 1) * Math.PI * 2 * (i ? .5 : 1)] });
   return true;
 }
