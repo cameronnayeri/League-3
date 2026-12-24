@@ -97,7 +97,7 @@ const tint = (z, k) => pen.poly(CARDLIKE.map(([x, y]) => spot(z, x * z.half * k,
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
   if (off('marks') && ['tarotcard', 'tarotlover', 'tarottoss', 'tarotline'].includes(z.k)) {
-    if (z.k === 'tarotcard') { tint(z, 1); pen.fill(col, .24); tint(z, .2 + .8 * k); pen.fill(col, .26); return true; }
+    if (z.k === 'tarotcard') { if (k > .85) return true; /* the card itself is on it by now */ tint(z, 1); pen.fill(col, .24); tint(z, .2 + .8 * k); pen.fill(col, .26); return true; }
     if (z.k === 'tarotline') { const l = Math.hypot(z.x - z.fx, z.y - z.fy) || 1, X = (z.x - z.fx) / l, Y = (z.y - z.fy) / l, h = z.half; for (const m of [1, k]) { pen.poly([[0, 0], [.06, .8], [.16, 1], [.84, 1], [.94, .8], [1, 0], [.94, -.8], [.84, -1], [.16, -1], [.06, -.8]].map(([a, b]) => [z.fx + X * l * a - Y * h * b * m, z.fy + Y * l * a + X * h * b * m])); pen.fill(col, .13); } return true; }
     const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air; pen.circ(z.x, z.y, z.r, 32); pen.fill(col, .2); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32); pen.fill(up ? col : PINK, .4); return true;
   }
