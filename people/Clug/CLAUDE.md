@@ -11,7 +11,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking the rest on the sound board, 6 options each: W (stomp, wall forms, wall explodes, a boulder hits the wall), E (dash, swing, spiked boulder, its explosion) and R (wind up, throw, landing). Raw downloads go in people/Clug/art/boulder/.
 
 Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Boulder: 6 new options each for the seven sounds of his E and R on the sound board, mixed from the recordings that were already there. Play together plays all of E or all of R in the timing of the game. Nothing in the game changed
 - 2026-12-24: The shared CLAUDE.md is up to date about Tarot and what happens when effects meet (slows, stuns, burns, charms, Revealed), for the pull request into main
 - 2026-12-24: Where Tarot's Q will land has only its line and the light tint in the team's color, nothing fills it up any more
 - 2026-12-24: The first card of Tarot's Q turns equally fast however far she throws it (a near throw spun it much faster), and a short throw flies lower. It still lands flat and face up. Slider Q: rounds a second of the thrown card, in Effects, Tarot: cards
