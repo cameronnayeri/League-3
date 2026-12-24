@@ -483,6 +483,51 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
   return m;
 }
 
+/* The end of a tail that lights up: any model with the bones Tail01, Tail02 and so on gets it by itself (Goro). An item says tip, 0 to 1: how far down from the end the light has come. Flat bands, white at the end, then light
+   blue, then a thin deep blue, with a torn edge. Each corner of the model knows how far along the tail it is, worked out once from the bones in their rest pose */
+const TIPS = new WeakMap();
+const tipped = (mesh, m) => {
+  const g = mesh.geometry;
+  if (!g.attributes.aTip) {
+    const { bones, boneInverses } = mesh.skeleton;
+    const T = bones.map((b, i) => [b.name, i]).filter(([n]) => /^Tail\d+$/.test(n)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, i]) => i);
+    const at = T.map(i => new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()));
+    at.push(at.at(-1).clone().multiplyScalar(2).sub(at.at(-2))); // the last bone is about as long as the one before
+    const { position, skinIndex, skinWeight } = g.attributes;
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), d = new THREE.Vector3();
+    const out = new Float32Array(position.count);
+    for (let i = 0; i < out.length; i++) {
+      let mine = 0;
+      for (let k = 0; k < 4; k++) if (T.includes(skinIndex.getComponent(i, k))) mine += skinWeight.getComponent(i, k);
+      if (mine < .5) continue;
+      v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix);
+      let best = 1e9;
+      for (let k = 0; k < T.length; k++) {
+        d.subVectors(at[k + 1], at[k]);
+        const f = Math.min(k === T.length - 1 ? 1.5 : 1, Math.max(0, a.subVectors(v, at[k]).dot(d) / d.lengthSq()));
+        const far = a.copy(at[k]).addScaledVector(d, f).distanceToSquared(v);
+        if (far < best) {
+          best = far;
+          out[i] = (k + f) / T.length;
+        }
+      }
+    }
+    const top = out.reduce((x, y) => Math.max(x, y), 0);
+    g.setAttribute('aTip', new THREE.BufferAttribute(out.map(x => x / top), 1));
+  }
+  const tip = { value: 0 }, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.uniforms.rTip = tip;
+    sh.vertexShader = 'attribute float aTip;\nvarying float vTip;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTip = aTip;');
+    sh.fragmentShader = 'varying float vTip;\nuniform float rTip;\n' + sh.fragmentShader.replace('if (rHit > 0.)', `if (rTip > 0. && vTip > 0.) { float f = (1. - vTip + .02 * sin(vWorld.x * .31 + vWorld.y * .23) * sin(vWorld.z * .27 + 1.)) / rTip;
+    if (f < 1.) gl_FragColor.rgb = f < .56 ? vec3(.93, .98, 1.) : f < .86 ? vec3(.13, .52, 1.) : vec3(.02, .13, .66); }
+  if (rHit > 0.)`);
+  };
+  m.customProgramCacheKey = () => key + '|tip';
+  TIPS.set(m, tip);
+};
+
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
@@ -1501,6 +1546,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     const by = {};
     for (const b of inst.bones) by[b.name] = b;
     inst.by = by;
+    if (by.Tail01) for (const q of inst.meshes) if (q.isSkinnedMesh) for (const o of [].concat(q.material)) tipped(q, o);
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
@@ -2082,6 +2128,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             if (c) c.value.copy(it.flashColor || WHITE);
           }
         }
+        if (inst.by.Tail01) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value = it.tip || 0;
       }
 
       inst.hit = it.flash || 0;

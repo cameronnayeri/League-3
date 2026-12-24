@@ -596,7 +596,7 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
-const DRUNK = { drunkq: 'dq', drunkheal: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
 const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
 const DRUNKAT = { drunkheal: 'dheal', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
 const drunkHeard = e => {

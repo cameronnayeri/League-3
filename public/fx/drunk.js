@@ -13,7 +13,7 @@
   fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
     ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
   env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
-  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
+  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
   let ropes = [];
@@ -23,7 +23,7 @@
   const flying = new Map(); // shots
   const sick = new Map(); // who has the poison of her R: id -> { end, from, x, y, t }, the last three are the last spot they dripped on
   const on = new Map(); // id -> what goes round them just now
-  env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); sick.clear(); for (const id of [...strain.keys()]) slack(id); });
+  env.wipe.push(() => { ropes = []; due = []; seen.clear(); for (const q of flying.values()) if (q.told) q.told.quiet(); flying.clear(); on.clear(); sick.clear(); for (const id of [...strain.keys()]) slack(id); });
 
   const wait = (s, f) => due.push([env.NOW + s, f]);
   const spotOf = u => { const p = u && seen.get(u.id); return p && frame - p.frame < 2 ? p : null; };
@@ -58,6 +58,9 @@
   const EVENTS = {
     drunkache() {}, // these two are only heard
     drunkhang() {},
+    drunkq() {}, // and this one with the orb, in boozeShot()
+    /* the orb of her Q off a wall: some of its wisps stay there */
+    drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
     /* the drink gets there in seven drawings, then it splashes */
     drunkw(e) {
@@ -80,6 +83,12 @@
       const dy = e.dy / n;
       const dust = big => { const p = spotOf(e.t); if (p) env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: p.x, y: p.y, dx: -dx, dy: -dy }); };
       const hold = e.u.def.kit.eHold;
+      /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
+      const champ = e.t.kind === 'champ';
+      const o = { name: 'drunkstruck', turn: 1, quick: 1, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) };
+      env.drawn({ ...o, big: 1 });
+      env.drawn({ ...o, near: 200 });
+      if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
       wait(hold, () => dust(true));
       wait(hold + .13, () => dust(false));
     },
@@ -142,7 +151,10 @@
         q.off = [h[0] - x, h[1] - y, h[2]];
         q.far = Math.max(1, s.f ? Math.hypot(s.f.x - x, s.f.y - y) : 1);
         env.drawn({ name: 'drunkflick', quick: 1, turn: 1, x, y, dx, dy, at: () => q.C, stays });
-      } else env.drawn({ name: 'drunkorb', near: 40, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
+      } else {
+        q.told = say('dq', s); // as long as the whole way
+        env.drawn({ name: 'drunkorb', near: 40, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
+      }
     }
     q.frame = frame + 1; // the shots come before drinking() in a picture
     if (!q.off) q.C = { x, y, z: 70 };
@@ -191,7 +203,10 @@
     }
     ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
     for (const id of [...strain.keys()]) if (!ropes.some(q => q.u.id === id)) slack(id);
-    for (const [s, q] of flying) if (frame - q.frame > 60) flying.delete(s);
+    for (const [s, q] of flying) {
+      if (frame - q.frame > 5 && q.told) { q.told.quiet(); q.told = null; } // it ended early
+      if (frame - q.frame > 60) flying.delete(s);
+    }
     const now = due.filter(q => q[0] <= env.NOW);
     if (now.length) { due = due.filter(q => q[0] > env.NOW); for (const q of now) q[1](); }
   }
