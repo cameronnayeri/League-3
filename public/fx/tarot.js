@@ -211,10 +211,10 @@ function tick(items, units, pos, sees, o) {
       if (h > 2) items.push({ model: card('judgement'), ...overhead(u, x, y, h / 2 + 4 * Math.sin(t * 3), 30), ...facing(!u.judged.good), scale: high(h) });
       continue;
     }
-    /* Foretold: the High Priestess over them, bright while the bonus damage is still there, small and faint after. Over the chicks of a stun */
+    /* Foretold: the High Priestess over them, bright while the bonus damage is still there, small and faint after. Always in the same place, the chicks of a stun are under the health bar */
     if (u.fore && !rise.some(b => b.u === u)) {
       const h = F('ta.fore') * (u.fore.up ? 1 : .72);
-      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4) + (u.stun > 0 ? 75 : 0), 26), ...facing(false), scale: high(h), see: u.fore.up ? 1 : .5 });
+      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4), 26), ...facing(false), scale: high(h), see: u.fore.up ? 1 : .5 });
     }
   }
 }
