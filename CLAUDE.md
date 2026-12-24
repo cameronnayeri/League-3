@@ -43,6 +43,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/engine.js` | Every rule: champions, minions, towers, gold, camps, bots, practice tools. No drawing and no sound |
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
 | `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
+| `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
 | `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -150,6 +151,20 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - His coat swings with `public/tails.js`. Settings for one model go in `OWN` there. The tune files in `tools/blender/tune/` can also have `coat`, `plant` and `face`, explained at the top of `tools/blender/moves.py`.
 - A long zone can have `spots`: the other team sees it when any of them is in sight.
 
+## Tarot's kit
+
+- A fortune teller between support and mage. The design is in `people/Clug/designs/tarot.md`, all her numbers are sliders, `test/tarot.js` and `test/tarot-online.js` check her.
+- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): her team sees them for 4 s, and her next basic attack or any damage from an ally deals bonus damage (`told()` in her kit).
+- Q is one card that lands three times in rectangles (zone `tarotcard`), each landing stronger. It hurts enemies and shields allies whose body touches it. Somebody hit twice by one throw only gets the rest, up to the stronger landing.
+- W makes the ally under the mouse, or her, untouchable for 0.3 s. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more.
+- R winds up for 2 s, then hurts all enemies and heals all allies on the map, more for the damage they took in the last 5 s (`t.took`, kept by `damage()` on the server for 15 s).
+
+## Shields and allies, for any champion
+
+- Every shield is its own entry in `u.shields` with its own size and time. They add up, and damage goes into the one that ends soonest. Give one with `shield(t, size, seconds)` or `ward()` in a kit. `u.shield` is only the sum, for reading. `test/shields.js` checks it.
+- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `pace` on a charm sets how fast they walk.
+- `node people/Clug/icons/pack.js <key>` puts a champion's pictures from `people/Cameron/icons/pics` into `public/icons.js` without Python.
+
 ## Summoner spells
 
 - D and F hold summoner spells: Blink, Rush, Ignite, Heal, Barrier, Exhaust, Cleanse and Teleport (`SPELL` and `SPELLS` in `engine.js`, `summon()` runs them). Each champion has `u.spells = { d, f }`, Blink and Rush to start. Their numbers are sliders under Summoner spells in Numbers (Blink and Rush moved there from All champions).
@@ -216,7 +231,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Nine champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey and Snorkel. Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only, and no menu picture yet. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle), no sounds and simple shapes for effects, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
