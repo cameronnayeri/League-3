@@ -12,13 +12,13 @@
   "blink",
   "e",
   "idle",
+  "idle2",
   "pull",
   "q",
   "run",
-  "run2",
-  "run3",
   "ult",
-  "w"
+  "w",
+  "walk"
  ],
  "events": {
   "blink": 0.25,
@@ -30,5 +30,5 @@
   "ult": 0.3,
   "pull": 0.3
  },
- "note": "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, the rest is still Eon's"
+ "note": "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, her walk and idle are Mixamo's"
 }

@@ -99,9 +99,9 @@ window.GoroLines = D => {
   /* what his claws tear loose: four fingers in front that reach to his paws, long torn ends behind. x: 0 where they meet, -1.3 the last end */
   const TRAIL = shape([[.36, .64], [.1, .8, 1], [-.2, .84, 1], [-.62, 1.04], [-.46, .64, 1], [-.56, .48, 1], [-.78, .52, 1], [-1.02, .66], [-.8, .3, 1], [-.88, .14, 1], [-1.3, .06], [-.96, -.09, 1], [-.9, -.22, 1], [-1.14, -.52], [-.74, -.34, 1], [-.62, -.46, 1], [-.82, -.94], [-.4, -.84, 1], [-.05, -.86, 1], [.3, -.7], [-.02, -.58, 1], [-.3, -.46, 1], [-.08, -.33, 1], [.2, -.24], [-.06, -.12, 1], [-.36, 0, 1], [-.12, .13, 1], [.12, .2], [-.06, .34, 1], [-.26, .46, 1], [.02, .56, 1]]);
   /* the claws: three broken bolts side by side, the middle one ahead, raked from one side to the other. red: while W lasts. force: Frenzy, a bolt more for each stack */
-  const SLASH = 190;
+  const SLASH = 215;
   function claws(q, t) {
-    /* while W lasts: the sweeping slash of the style test, in his red, from his left or his right hand. SLASH is how far out it goes: just past whoever he hits (it was 240) */
+    /* while W lasts: the sweeping slash of the style test, in his red, from his left or his right hand. SLASH is how far out it goes: a bit past whoever he hits. 240 was too large for Cameron, 190 too small */
     if (q.red) { D.like.cel.sweep.cut(q.cut ||= { ...q, x: q.ox, y: q.oy, M: [q.ox, q.oy, 62], f: { u: q.f.u, v: q.f.v.map(c => c * q.hand) }, slash: SLASH, far: 1e4 }, t * 1.15); return light(q.C[0], q.C[1], 80, 260, 1.3 * (1 - t / .3)); }
     /* else three cuts of lightning, big, middle and small: goroclaw in people/Cameron/drawn/goro.js */
     if (!q.cut) { q.cut = 1; env.drawn({ name: 'goroclaw', big: q.hand < 0, quick: 1, near: 130, x: q.C[0], y: q.C[1], z: q.C[2], dx: q.dx, dy: q.dy }); } behind(spot(q.C, q.b, 10, 0), 120, .6 * (1 - t / .24));
