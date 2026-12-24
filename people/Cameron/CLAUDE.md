@@ -296,6 +296,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Style 2: the fire on Clobber's fists is back, and with it his aura and shield, and Rush has its wings again. Two small helpers had gone missing
+- 2026-12-24: Roamer's R in style 2, second round: chains made of violet light with a pale core and a glow, slimmer links, thin cracks in the street instead of round holes, three small bands round the body, and it breaks into splinters of light. Closer to the clips, less cartoony
 - 2026-12-24: Ability drawings go to the graphics card in small pieces again, so nothing hitches while they load, now right in Firefox too
 - 2026-12-24: No more coin at every basic attack: the new catch coin had taken the name `landed` in `W3`, which basic attacks already use. It is `coinLanded` now
 - 2026-12-24: Ability drawings were cut and mixed up since v287. They go to the graphics card the old way again, still ahead of their first use
