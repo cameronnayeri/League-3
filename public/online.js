@@ -289,7 +289,9 @@ function Match(go, settings, send) {
     }
     /* gold lands on your clock: it is ready when the server checks the spot where you stand now */
     for (const q of m.c || []) {
-      w.coins.push({ ...q, own: M.me, t: q.t + Math.max(0, M.lag || 0) * TICK, sid: q.id });
+      // an enemy's: only to look at, on the server's clock
+      if (q.by) w.coins.push({ ...q, own: byId.get(q.by) || { id: q.by, team: 1, dead: true }, foe: 1, sid: q.id });
+      else w.coins.push({ ...q, own: M.me, t: q.t + Math.max(0, M.lag || 0) * TICK, sid: q.id });
     }
     for (const e of m.e || []) {
       const o = {};

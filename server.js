@@ -361,10 +361,14 @@ const SKIP = new Set(['land', 'die', 'spell', 'calm']);
 const r1 = v => Math.round(v * 10) / 10;
 let ids = 1;
 const sid = o => o.sid || (o.sid = ids++);
+/* a coin somebody on the other team has to catch: you see it too, where you can see */
+const theirs = (w, p, c) => c.own.team !== p.team && (w.cheat.map || w.bare[p.team] || w.lit(p.team, c.x0, c.y0) || w.lit(p.team, c.x, c.y));
 
 function tells(w, p, e) {
   if (SKIP.has(e.k)) return false;
   const o = e.u || (e.c && e.c.own);
+  // how an enemy coin ends, if you saw it and still see who it was for
+  if ((e.k === 'catch' || e.k === 'miss') && o !== p.u) return p.coins.has(e.c.sid) && w.sees(p.team, o);
   if (PRIV.has(e.k)) return o === p.u;
   if (ALL.has(e.k)) return true;
   if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]);
@@ -378,6 +382,7 @@ function tells(w, p, e) {
 function pack(w, p, e) {
   const o = {};
   for (const k in e) {
+    if (e.k === 'catch' && e.u !== p.u && (k === 'g' || k === 'streak')) continue; // what an enemy earned is their business
     const v = e[k];
     if (v && typeof v === 'object') {
       if (v.kind) {
@@ -485,7 +490,7 @@ function feed(r, p, evs) {
     }
   }
   for (const c of w.coins) {
-    if (c.own === u && !p.coins.has(sid(c))) {
+    if (!p.coins.has(sid(c)) && (c.own === u || theirs(w, p, c))) {
       p.coins.add(c.sid);
       add('c', {
         id: c.sid,
@@ -496,7 +501,8 @@ function feed(r, p, evs) {
         t: c.t,
         fly: c.fly,
         big: c.big ? 1 : 0,
-        ride: c.ride ? 1 : 0
+        ride: c.ride ? 1 : 0,
+        ...(c.own === u ? {} : { by: c.own.id })
       });
     }
   }
@@ -1114,6 +1120,7 @@ wss.on('connection', ws => {
 
       // only for the automatic tests
       if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) {
+        if (m.coin) return void r.w.coins.push({ own: p.u, x0: p.u.x + 200, y0: p.u.y, x: p.u.x + m.coin, y: p.u.y, t: 0, fly: 1, g: 9 });
         if (m.win) {
           for (const q of r.w.units) {
             if (q.kind === 'building' && q.team !== p.team) {

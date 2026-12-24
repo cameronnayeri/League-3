@@ -294,6 +294,7 @@ rows('What is wrong with somebody', '', [
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [
   ['Flying coin', 'The coin tossed from a minion that dies near you, with a star at the top, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],
+  ['Enemy coin', 'The coin of an enemy who did not get the last hit: a thin red circle shows where it will land.', p => p.w.coins.push({ own: p.foe, foe: 1, x0: p.u.x, y0: p.u.y, x: p.foe.x - 60, y: p.foe.y - 120, t: 0, fly: 1.2, g: 0, big: 0 }), { far: 420, lasts: 1.8 }],
   ['Coin catch', 'It hops on its edge and into you, with the yellow ring, sparks and gold number.', p => p.send({ k: 'catch', c: { x: p.u.x, y: p.u.y, x0: p.u.x - 200, y0: p.u.y, fly: 1 }, g: 14, u: p.u, streak: 1 }), { lasts: 1.2, zoom: .7 }],
   ['Coin miss', 'It hops lower and lower and fades, and the red ring shrinks away, when you do not get there.', p => p.send({ k: 'miss', c: { x: p.x, y: p.y, x0: p.x - 200, y0: p.y, fly: 1 }, u: p.u }), { lasts: 1.2, zoom: .8 }],
   ['Last hit coin', 'The coin that flies to you by itself when you kill a minion.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 21, x: p.foe.x, y: p.foe.y, m: 1 }), { far: 380, lasts: 1.6 }],

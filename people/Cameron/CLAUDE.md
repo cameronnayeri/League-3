@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: You see the coins enemies have to catch, with a thin red circle where they land, and whether they caught or missed them. Only where you can see, without sound or the amount. The server sends them with `by` (`theirs()` in `server.js`), the page marks them `foe`. `test/coins-online.js` checks it
 - 2026-12-24: The Ripple move click starts with Cameron's tuned settings: thin and small, softer colors, no shadow. On main too (PR 22)
 - 2026-12-24: For Clug: the recordings from Cameron's Boulder sound board are in `people/Clug/sound/cameron/sounds.json`, a list of [name, mp3 in base64]
 - 2026-12-24: Cameron's picks from v112 to v294 go into main through a pull request. On main everybody starts in style 2, and the click mark and cursor are a choice in Settings. Left out there: chromas, music, the new health bars, style 5, Tarot and Teleport in style 2, and the stand in sounds for Boulder

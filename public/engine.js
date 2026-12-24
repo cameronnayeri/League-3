@@ -1824,7 +1824,7 @@ function World(mapSettings, opt = {}) {
       const u = c.own;
       c.inside = !u.dead && dist(u, c) <= w.circle(u);
       if (CL) {
-        if (c.t > c.fly + 2) c.done = true;
+        if (c.t > c.fly + (c.foe ? .5 : 2)) c.done = true; // an enemy's coin may end where you cannot see it
         continue;
       }
       if (c.t < c.fly) continue;
