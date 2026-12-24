@@ -1,11 +1,11 @@
 {
  "name": "drunk",
  "file": "drunk.glb",
- "tris": 1435,
- "trisBefore": 1435,
+ "tris": 3865,
+ "trisBefore": 3865,
  "tex": 1024,
  "height": 187.85,
- "bones": 79,
+ "bones": 89,
  "clips": [
   "attack",
   "attack2",
