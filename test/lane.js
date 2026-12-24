@@ -23,6 +23,18 @@ const line = async hello => {
   const kinds = t => map.towers.filter(q => q.team === t).map(q => (q.guard ? 'guard' : q.kind)).sort().join();
   ok('one lane, and nothing wrong with the drawing', map.lanes === 1 && !map.notes.length && !map.camps.length, map.notes);
   ok('both sides have the same buildings', kinds(0) === 'guard,guard,inhib,nexus,tower' && kinds(0) === kinds(1), kinds(0));
+  /* the lane runs along the squares of the map, so a boulder bounces off its sides like off a flat wall */
+  const n = map.nav;
+  const edge = side => {
+    const l = new Set();
+    for (let x = -2900; x <= 2900; x += 20) {
+      let y = 0;
+      while (y < 900 && n.clr[Math.floor((side * y - n.oy) / n.D) * n.W + Math.floor((x - n.ox) / n.D)] >= 1) y += 5;
+      l.add(y);
+    }
+    return [...l];
+  };
+  ok('both sides of the lane are one flat line', edge(1).length === 1 && edge(-1).length === 1, edge(1), edge(-1));
 
   await up(PORT);
   const a = await line({ name: 'A', champ: 'clobber', mode: 'lane' });

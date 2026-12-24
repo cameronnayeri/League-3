@@ -273,6 +273,7 @@ function cleanDrawn(d) {
     pins: [],
     shapes: []
   };
+  if (d.plain) o.plain = 1; // plain walls without houses
   const seen = new Set();
   let anchors = 0,
     flat = 0,
@@ -427,6 +428,7 @@ function loadMap(p, cache = {}) {
 
   const M = {
     draw: m.draw ? 1 : 0,
+    plain: p.plain ? 1 : 0,
     lanes: m.draw ? m.lanes.length : p.lanes,
     laneW: p.lane,
     midW: p.midLane || p.lane,
