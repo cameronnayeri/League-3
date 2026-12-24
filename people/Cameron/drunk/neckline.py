@@ -1,6 +1,6 @@
 """The painted shadow and light on her skin just above her wrap, so it reads from the game's camera. build.py calls paint(). Only the picture changes, never her shape.
-neckline in tune.json, in the size of the game: edge is the height of the wrap's edge, rise how far up the shadow goes, wide how wide it is at the wrap,
-curve how far its two sides open towards the top, dark and light how strong, tone the color of the shadow (her own skin, deeper)"""
+neckline in tune.json, in the size of the game: edge is the height of the wrap's edge, rise how far up the shadow goes: it ends where the two diagonals
+of her own picture meet. wide how wide it is, apart and high where the light on each side is and how tall, dark and light how strong, tone the color of the shadow (her own skin, deeper)"""
 import numpy as np
 
 def places(body, size, box):
@@ -22,10 +22,9 @@ def paint(body, q, o):
   """q: the picture, size x size x 4"""
   y, x, p = places(body, q.shape[0], ((-16, -40, o['edge'] - 6), (16, 0, o['edge'] + 14))); c = q[y, x, :3]; front = p[:, 1] < 2
   soft = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); skin = soft((.68 - c[:, 2] / c[:, 0].clip(.01)) / .08) * soft((c[:, 0] - .3) / .1) * front * (p[:, 2] > o['edge'] - .6)   # the wrap is paler and lower, it stays as it is
-  up = (p[:, 2] - o['edge']) / o['rise']; k = np.clip(up, 0, 1); a = np.abs(p[:, 0])
-  line = soft(1 - a / (o['wide'] * (1 - k) + .05)) * soft((1 - up) / .5)                       # one clean line, thin at the top
-  side = soft(1 - np.abs(a - o['curve'] * k ** 1.6) / (o['wide'] * 1.5)) * soft((1 - up) / .8) * .45   # and its softer sides, opening upwards
-  light = soft(1 - np.hypot((a - o['curve'] * 1.25) / (o['curve'] * .8), (p[:, 2] - o['edge'] - o['rise'] * .25) / (o['rise'] * .55)))
-  d = (np.maximum(line, side) * o['dark'] * skin)[:, None]; l = (light * o['light'] * skin)[:, None]
+  up = (p[:, 2] - o['edge']) / o['rise']; a = np.abs(p[:, 0])
+  line = soft(1 - a / o['wide']) * soft((1 - up) / .3)               # one clean line up to the two diagonals in her picture, together they make a Y
+  light = soft(1 - np.hypot((a - o['apart']) / (o['apart'] * .64), (p[:, 2] - o['edge'] - o['high'] * .45) / o['high']))
+  d = (line * o['dark'] * skin)[:, None]; l = (light * o['light'] * skin)[:, None]
   c = c * (1 - l) + np.minimum(1, c * 1.12 + .05) * l; q[y, x, :3] = c * (1 - d) + c * np.array(o['tone']) * d
   print('neckline', int((d[:, 0] > .05).sum()), 'pixels darker')
