@@ -11,7 +11,7 @@
                    at: () => ({ x, y, z }) or null, asked in every picture, for something that goes along with somebody or flies. It can also answer size and b, the way the drawing lies (b.u longer than 1 stretches it, like a rope between two people) and bend, x => [x, y, z]: how far the street moved under the spot x units along the drawing, for something that was thrown and lands on somebody who walks on. Only for a sheet with cuts. dim: no glow just now, where it would lie over a champion and change his color. d: which drawing, for a sheet that is not played but picked from (the head of Roamer's cat). null: not seen just now. false: it is over
      A sheet can have its own fps (drawn-sheets.js), for what flies too fast for 25.
      drawnFor(champion, names, { low, style })  says once which sheets belong to a champion. They are loaded behind the game as soon as that champion is in the match, and leave the graphics card a minute after nobody plays them any more.
-                   low: 1 for sheets that lie on the street (lie), so what stands is drawn over them. style: 'cel', only while that style is on. champion '': always
+                   low: 1 for sheets that lie on the street (lie), so what stands is drawn over them. style: 'cel', only while that style is on. when: () => true or false, for sheets behind a switch. champion '': always
      drawnSoon(name, low)  loads a sheet ahead that belongs to nobody. quick: 1 in drawn() leaves an effect out rather than play it late
      drawnHere(keys, mine)  world.js: these champions are there, and this one is yours: that one's sheets come first, and the loading screen waits for them (drawnLeft)
      drawnStep(dt, items)                           world.js, once a picture. Costs nothing while nothing plays
@@ -31,9 +31,9 @@
   const ROOM = 1.2e9 /* bytes on the graphics card. Above that nothing more is loaded ahead: what is missing then comes when it is used, a moment late, but without a stop */, GONE = 60 /* seconds a champion's sheets stay after he left */;
   const lists = [], seen = new Map() /* champion -> when he was there last */; let mine = '', checked = 0;
   const clock = () => performance.now() / 1000, style = () => (env.styleSwitch ? env.styleSwitch.mode() : 'now');
-  const drawnFor = (key, names, { low, style = '' } = {}) => { lists.push({ key, style, low, sheets: Object.keys(window.DRAWN).filter(k => names.includes(k.split('-')[0])) }); PICS.wake(); };
+  const drawnFor = (key, names, { low, style = '', when = null } = {}) => { lists.push({ key, style, low, when, sheets: Object.keys(window.DRAWN).filter(k => names.includes(k.split('-')[0])) }); PICS.wake(); };
   const drawnHere = (keys, me) => { const t = clock(); for (const k of keys) seen.set(k, t); if (me !== undefined) mine = me || ''; if (t - checked > 1) { checked = t; sweep(t); PICS.wake(); } };
-  const listed = l => (!l.style || l.style === style()) && (!l.key || clock() - (seen.get(l.key) ?? -1e9) < GONE);
+  const listed = l => (!l.when || l.when()) && (!l.style || l.style === style()) && (!l.key || clock() - (seen.get(l.key) ?? -1e9) < GONE);
   const lack = s => s.cards.find(c => !c.pic.asked && !c.pic.bad);
   PICS.next = () => {
     let c; for (const s of sets.values()) if (s.urgent && (c = lack(s))) { if (PICS.bytes > ROOM * 1.2) spare(); return c.pic; }

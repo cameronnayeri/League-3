@@ -2731,6 +2731,8 @@ window.Show = c => {
     how,
     el('h3', '', 'Ability effects'),
     lookSeg(seg),
+    el('h3', '', 'Hit areas on the ground'),
+    seg([[true, 'On'], [false, 'Off']], () => c.W3.marks.on, v => { c.W3.marks.on = v; }),
     el('h3', '', 'Move'),
     moves,
     el('h3', '', 'Speed'),

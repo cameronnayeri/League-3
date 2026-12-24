@@ -161,6 +161,7 @@
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
+      env.mark('drunkwash', e, e.r / 480, e.wide / 50); // the wet street under it, as far and as wide as it hits
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: lit('#ffd890', .6), k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
     /* somebody was kicked: a splash goes along with them, and the street shows where they slid */
