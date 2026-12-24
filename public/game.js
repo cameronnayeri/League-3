@@ -1041,7 +1041,7 @@ function react(e) {
       if (e.s === 'slap' && e.u && e.u.key === 'nue' && dist(e, me) < 1200) shake = Math.max(shake, .45);
       if (e.s === 'flurry' && dist(e, me) < 1200) shake = Math.max(shake, .22);
       if (e.s === 'shieldbreak' && mine) {
-        say('Shield broken. Your next uppercut hits harder');
+        say('Shield broken. Your next Q is the uppercut');
       }
       return;
     /* items: an active was used, or a passive that waits for its moment went off */

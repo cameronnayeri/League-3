@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: When damage breaks the shield of Clobber's W, his next Q is the uppercut at once, without the two punches first. A cooldown that is running stays, and the uppercut waits for it. He has 5 s once Q is ready (`gift` and `broke` in his block)
 - 2026-12-24: Ike's kit, on this branch only: Backstab is gone. His W is the three hit mark now, always on once learned, popped by his Q, with damage by rank. New passive Side hustle: 1 to 12 extra gold for each minion he kills, 100 for a champion. Charging Q slows him 30% (was 50%) and he turns invisible after 1.2 s (was 0.8)
 - 2026-12-24: Main is in this branch again, with One Lane. The path on the small map, the enemy coins and the changes to Goro are on main too (PR 26)
 - 2026-12-24: Goro's Q goes through minions and monsters and hurts each of them (full damage, no heal). It still stops at the first champion, and hitting only minions is no miss. While W is on, his basic attacks hit everyone the red slash passes: W attacks reach and W attacks deal to the others in Numbers. The others get no crits and no item effects
