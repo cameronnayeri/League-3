@@ -44,7 +44,7 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 - Two presses, one card each. Both have the same range around the champion. There is no limit on how far apart the cards are.
 - Moving and using other abilities between the presses is fine.
 - After the second card the line between them snaps once and catches the enemies on it.
-- The stun and the charm last 1 s at rank 1 up to 1.5 s at rank 5.
+- The stun and the charm last 1.1 s at rank 1 up to 1.5 s at rank 5.
 - One enemy caught: stunned. Two or three: charmed, they walk to the middle of the group, slowed by 50% like every charm (slider Charm slows by, under All champions).
 - Does nothing for allies.
 
