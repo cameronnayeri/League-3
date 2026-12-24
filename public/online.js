@@ -380,7 +380,6 @@ function Match(go, settings, send) {
     u.max = a[c.max];
     u.level = a[c.level];
     u.shield = a[c.shield];
-    u.shieldT = 9;
     u.as = a[c.as];
     u.purse = a[c.purse];
     u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null;
@@ -389,6 +388,7 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
+    u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];

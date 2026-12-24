@@ -1,6 +1,6 @@
 # The tarot champion
 
-An idea for a new champion, not built yet. The kit and the look are picked, the name and all numbers are open. "Tarot" is only a working name.
+She can be played on the `Clug` branch with all her abilities. "Tarot" is only a working name. Her rules, numbers and cards are in `public/tarot.js`, her simple shapes in `public/fx/tarot.js`, the tests are `test/tarot.js` and `test/tarot-online.js`. All numbers are first guesses and are sliders under Tarot in Numbers.
 
 Somewhere between a support and a mage. Tarot cards do good things for allies, and the reverse of the card happens to enemies. Works in a 1v1, is at its best in bigger fights.
 
@@ -19,17 +19,17 @@ Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), 
 
 ### Q: Star, Moon, Sun
 
-Three cards in a line going away from the champion. They flip one after another, nearest first, and get stronger in that order.
+One card, thrown to the cursor. It lands, bounces on the same way, turns over, lands, bounces, turns over and lands a third time. Each landing is a rectangle on the street in the shape of a card, wide side across the throw.
 
-| Card | How often it hits | Allies and self | Enemies |
-| --- | --- | --- | --- |
-| Star | Easy | Small shield | Light damage |
-| Moon | Hard | Heal | Medium damage and a slow |
-| Sun | Rare | Radiant: more damage for 4 s | Heavy damage and a burn |
+Every landing does the same two things: it hurts enemies on it, and shields allies on it and her. The Star is the weakest, the Moon is stronger, the Sun is the strongest. Clug dropped the heal, slow, burn and damage bonus on 2026-12-23 for clearer gameplay.
 
-- Easy to see coming. An enemy who pays attention is hit by one card at most.
-- The cards are so far apart, and flip so fast, that nobody can walk into all three. Only the ultimate makes that happen.
-- Moon is the only heal in the whole kit.
+Somebody hit more than once by the same throw only gets the rest, up to the strongest landing that hit them: 200 from the Star and a Moon worth 300 is 200 and then 100 more. The same goes for shields.
+
+- Each bounce is a share of the throw (half of it) and has its own slider, so after a short throw the cards overlap. Each also has a slider for a fixed length instead.
+- The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
+- A card hits everybody whose body touches it, not only who has their middle on it.
+- It only hits where it lands and flies over people and walls.
+- Enemies see the next landing when the card leaves the ground, not all three at once.
 
 ### W: The Fool
 
@@ -46,11 +46,16 @@ Three cards in a line going away from the champion. They flip one after another,
 - One enemy caught: stunned. Two or three: charmed, they walk to the middle of the group.
 - Does nothing for allies.
 
-### R: The Chariot
+### R: Judgement
 
-- A chariot charges out of the card in a straight line and pushes enemies along in front of it.
-- Lined up with Q, it pushes them through all three cards.
-- It leaves a wake on the street. Allies and the champion move and attack faster on it.
+Picked by Clug on 2026-12-23 in place of the Chariot.
+
+- It reaches the whole map and works at once, on the damage champions took in the last 5 s (slider R looks back).
+- Enemies take 100 / 175 / 250 (+ 40% of her damage), and 15% of that damage again, as true damage.
+- She and her allies heal for 80 / 140 / 200 (+ 30% of her damage), and 30% of the damage they took.
+- A stun in the wind up stops it and costs the whole cooldown. Clug wants it that harsh.
+- What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
+- Every enemy becomes Foretold, so her team sees all of them for 4 s. A slider turns that off.
 
 ## The look
 
@@ -62,14 +67,29 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 - White off the shoulder blouse with puffed sleeves, short purple vest with gold trim, purple sash with gold coins, white skirt to halfway down the shins with a gold hem, purple lining and a straight slit, gold anklets, bare feet.
 - Tarot cards float around her. They are not part of the model.
 
-## Suggested, not decided
+## The card pictures
 
-- Passive: the burn from Sun does not make an enemy Foretold again.
-- W: comes at once with no wind up, takes the ally nearest the cursor. Burns keep ticking through it. A flash and a bell when it dodges something. About 12 s cooldown.
-- E: the first card waits 4 s, then fades and gives part of the cooldown back. The line snaps 0.5 s after the second card. Only champions count.
-- R: flips each Q card as it rolls over it. The push is as long as the row of cards. Enemies can sidestep it, or dash out. The wake lasts 4 s.
+All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. They are for her visuals later, and nothing in the game uses them yet.
+
+The ones her kit uses:
+
+| Card | Where | File |
+| --- | --- | --- |
+| The High Priestess | Passive | `02-high-priestess.png` |
+| The Star, The Moon, The Sun | Q | `17-star.png`, `18-moon.png`, `19-sun.png` |
+| The Fool | W | `00-fool.png` |
+| The Lovers | E | `06-lovers.png` |
+| The Chariot | R | `07-chariot.png` |
+
+## Details as built
+
+- Passive: enemy champions only. Each landing of Q does it again.
+- W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
+- E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
+- R: a 2 s wind up (Clug's pick), damage in that time counts too, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
 
 ## Still open
 
 - Name, personality and sounds.
-- All numbers.
+- Tuning all numbers, her moves (she only has an idle) and her real effects.
+- How strong R is: 15 and 30% are first guesses.

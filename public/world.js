@@ -456,6 +456,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       boulder.wall(z, items);
     } else if (z.k === 'giantrock') {
       boulder.rock(z, items);
+    } else if (tarot.flying(z, items)) {
+      // her cards in the air
     } else if (z.k === 'spill') {
       if (smPic() && z.t > z.half) {
         const t = z.t - z.half;
@@ -518,6 +520,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
+    if (tarot.ground(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -1627,6 +1630,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } // stage 3C: Q's fan of rounds replaces the stand-in star
     else if (s.k === 'boulder') {
       boulder.shot(s, items);
+    } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card') {
+      tarot.shot(s, items, s.x, s.y, dx, dy);
     }
     else {
       flying(s, items, al, dt);
@@ -1891,6 +1896,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
+    tarot.tick(items, o.units, o.pos, o.sees);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
     nuing(dt, items, o.units, o.pos);
@@ -2296,7 +2302,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     woodHits
   } = env;
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
-  const { boulder } = env;
+  share(Effects.tarot(Object.assign(Object.create(env), { INK })));
+  const { boulder, tarot } = env;
 
   /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in
      game coordinates */
@@ -2341,6 +2348,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
     boulder,
+    tarot,
     svPools,
     svShade: (...a) => env.svShade(...a),
     servo: u => {

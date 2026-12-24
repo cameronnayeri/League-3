@@ -64,5 +64,21 @@
   "g_flick": [0.5, "Soft quick low whoosh of a heavy rock changing direction, no impact"],
   "g_palm": [0.5, "Open palm smacking a big round stone once, dull, short, dry"],
   "g_lift": [0.6, "Short warm low earthy tone rising slightly, soft, positive"],
-  "g_turn": [0.6, "Heavy stone grinding once as it turns quickly, short, low, muffled"]
+  "g_turn": [0.6, "Heavy stone grinding once as it turns quickly, short, low, muffled"],
+  "s_foot": [0.6, "Single heavy foot stomp on a stone street, deep, dull, powerful, dry"],
+  "s_ground": [0.7, "Ground shaking once from a heavy stomp, low short thump with a tremble, dry"],
+  "s_slab": [0.6, "Heavy stone slab dropped flat on the ground once, solid, dry, close"],
+  "s_dirt": [0.6, "Dirt and dust jumping up from a heavy stomp, short soft burst"],
+  "f_shift": [0.9, "Big rocks shifting and grinding against each other underground, low, short"],
+  "f_push": [0.9, "Heavy rock wall pushing up out of the earth fast, deep stone scraping, stops suddenly"],
+  "f_stack": [0.8, "Big stone blocks locking into place one after another quickly, deep dull knocks"],
+  "f_soil": [0.8, "Soil and small stones sliding off a rising rock, soft, short"],
+  "x_burst": [1, "Rock wall exploding, short thick blast of stone, deep, dry, close"],
+  "x_boom": [1, "Deep short earthy explosion, muffled, heavy bass, no fire, dry"],
+  "x_split": [0.7, "Huge rock splitting apart with one loud deep crack, dry"],
+  "x_fall": [1.4, "Big chunks of rock tumbling and landing on a stone street after an explosion"],
+  "c_crumble": [0.7, "Piece of a rock wall crumbling, small chunks breaking off, dull, short, dry"],
+  "c_crack": [0.6, "Crack running through a thick stone wall, deep, short, dry"],
+  "c_ding": [0.7, "Single clear stone chime ding, struck singing stone, short ring, dry"],
+  "c_bell": [0.8, "Single small japanese temple bowl ding, soft, warm, short ring"]
 }

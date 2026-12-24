@@ -992,6 +992,7 @@ function World(mapSettings, opt = {}) {
         burn: null,
         armor: 0,
         shield: 0,
+        shields: [],
         dead: false
       },
       o
@@ -1265,7 +1266,14 @@ function World(mapSettings, opt = {}) {
   const NONE = {};
   function damage(src, t, raw, o = {}) {
     if (CL) return 0;
-    if (t.dead || t.gone || w.over || t.inv > 0) return 0;
+    if (t.dead || t.gone || w.over) return 0;
+    if (t.inv > 0 && !(o.burn && t.fool > w.t)) { // the tarot champion's Fool lets burns go on, and says once that something missed
+      if (t.fool > w.t && !t.dodged && !o.burn) {
+        t.dodged = 1;
+        emit('show', { u: t, s: 'dodged', v: 'none', x: t.x, y: t.y });
+      }
+      return 0;
+    }
     if (t.kind === 'building' && w.opt.safe) return 0;
     if (t.kind === 'building' && !w.open(t)) {
       if (src && src.kind === 'champ') emit('blocked', { u: src, t });
@@ -1303,15 +1311,13 @@ function World(mapSettings, opt = {}) {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
       t.recall = 0;
       t.hurtT = 0;
-      const s = Math.min(d, t.shield);
-      if (s > 0) {
-        t.shield -= s;
-        d -= s;
-        if (t.ward > 0 && (t.ward -= s) <= 1e-6) {
-          t.ward = 0;
-          if (hook(t).broke) hook(t).broke(t, src);
-        }
+      /* the damage they took in the last 15 s, after armor and before shields, for the tarot champion's Judgement. again: from Judgement itself, which never counts */
+      if (d > 0 && !o.again) {
+        const L = t.took || (t.took = []);
+        L.push([w.t, d]);
+        while (w.t - L[0][0] > 15) L.shift();
       }
+      if (d > 0 && t.shields.length) d = absorb(t, d, src);
     }
 
     t.hp -= d;
@@ -1374,6 +1380,8 @@ function World(mapSettings, opt = {}) {
 
     if (t.hp <= 0 && !t.dead) die(t, src);
     if (E !== NONE || D !== NONE) perks(src, t, plain, o, E, D, foe);
+    /* Foretold: somebody of her team uses up the bonus */
+    if (foe && t.fore && t.fore.up && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
     return d;
   }
   /* ---------- items: what their passives do. Attacks and damage come through here, abilities through spent2, the clock
@@ -1394,13 +1402,34 @@ function World(mapSettings, opt = {}) {
     u.zipBy = by;
   };
 
-  /* u.shield is all of it. ward is the part from his own ability (ward() in a kit): it has its own time, is hit first,
-     and tells the kit when it is broken. plainShield() is the rest */
-  const plainShield = u => u.shield - (u.ward || 0);
-  const guard = (u, v, s) => {
-    u.shieldT = Math.max(s, u.shieldT > 0 && plainShield(u) > v ? u.shieldT : 0);
-    u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
-    u.shieldN = u.shield;
+  /* Every shield somebody gets is its own entry in u.shields: n is what is left of it, left its seconds. They add up and never
+     change each other. u.shield is all of them together, only for reading: the page gets nothing else. own: a shield from ward()
+     in a kit, which tells the kit when damage breaks it */
+  const sumShield = u => {
+    u.shield = u.shields.reduce((a, q) => a + q.n, 0);
+  };
+  const guard = (u, v, s, own = 0) => {
+    if (CL || u.dead || !(v > 0) || !(s > 0)) return;
+    u.shields.push({ n: v, left: s, own });
+    sumShield(u);
+  };
+  /* damage goes into the shield that ends soonest, then the next. Gives back what is left for the health */
+  const absorb = (t, d, src) => {
+    let broke = 0;
+    for (const q of [...t.shields].sort((a, b) => a.left - b.left)) {
+      const s = Math.min(d, q.n);
+      q.n -= s;
+      d -= s;
+      if (q.n <= 1e-6) {
+        q.n = 0;
+        if (q.own) broke = 1;
+      }
+      if (d <= 0) break;
+    }
+    t.shields = t.shields.filter(q => q.n > 0);
+    sumShield(t);
+    if (broke && hook(t).broke) hook(t).broke(t, src);
+    return d;
   };
 
   const wait = (u, X) => {
@@ -1667,7 +1696,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2175,10 +2204,7 @@ function World(mapSettings, opt = {}) {
 
     if (s === 'barrier') {
       used();
-      const v = S.hp + S.hpLv * lv;
-      u.shield = Math.max(plainShield(u), v) + (u.ward || 0);
-      u.shieldN = u.shield;
-      u.shieldT = S.dur;
+      guard(u, S.hp + S.hpLv * lv, S.dur);
       return emit('summon', { u, s });
     }
 
@@ -2404,10 +2430,10 @@ function World(mapSettings, opt = {}) {
       );
     }
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
-    if (plainShield(u) > 0 && (u.shieldT -= TICK) <= 0) u.shield = u.ward || 0;
-    if (u.ward > 0 && (u.wardT -= TICK) <= 0) {
-      u.shield = Math.max(0, plainShield(u));
-      u.ward = 0;
+    if (u.shields.length) {
+      for (const q of u.shields) q.left -= TICK;
+      u.shields = u.shields.filter(q => q.left > 1e-6);
+      sumShield(u);
     }
     if (u.force && (u.forceT -= TICK) <= 0) u.force = 0;
 
@@ -2916,20 +2942,10 @@ function World(mapSettings, opt = {}) {
           .sort((a, b) => dist(a, u) - dist(b, u)),
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
-      shield(t, v, s) {
-        if (CL && t.pid !== 'me') return;
-        t.shield = Math.max(plainShield(t), v) + (t.ward || 0);
-        t.shieldN = t.shield;
-        t.shieldT = s;
-      },
-      /* a shield that adds to any other and tells the kit when damage breaks it: broke(u, src). Not when it runs out */
-      ward(u, v, s) {
-        if (CL) return;
-        u.shield = plainShield(u) + v;
-        u.shieldN = u.shield;
-        u.ward = v;
-        u.wardT = s;
-      },
+      /* v of shield for s seconds, beside any other */
+      shield: (t, v, s) => guard(t, v, s),
+      /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
+      ward: (u, v, s) => guard(u, v, s, 1),
       heal(t, v) {
         if (CL || t.dead) return;
         if (t.cutT > 0) v *= 1 - SPELLS.ignite.cut / 100;
@@ -3078,7 +3094,7 @@ function World(mapSettings, opt = {}) {
       } else if (c.by) {
         const d = dist(u, c.by);
         if (d > u.r + c.by.r + 6) {
-          const s = Math.min(d - u.r - c.by.r, ((speed(u) * rules.charmPace) / 100) * TICK);
+          const s = Math.min(d - u.r - c.by.r, ((speed(u) * (c.pace ?? rules.charmPace)) / 100) * TICK);
           const dx = (c.by.x - u.x) / d;
           const dy = (c.by.y - u.y) / d;
           u.fx = dx;
@@ -3121,6 +3137,7 @@ function World(mapSettings, opt = {}) {
     /* the last burn lands as it runs out */
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
+    if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.weakT > 0) u.weakT -= TICK;
     /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
@@ -4089,6 +4106,7 @@ function World(mapSettings, opt = {}) {
       if (q.mad === u) q.mad = null;
       if (q.last === u) q.last = null;
       if (q.burn && q.burn.by === u) q.burn = null;
+      if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;
@@ -4229,7 +4247,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, ward: 0, force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
@@ -4342,6 +4360,9 @@ function World(mapSettings, opt = {}) {
   }
 
   w.hack = {
+    /* for the tests: a shield, and damage with nobody behind it that armor does not change */
+    shield: (u, v, s) => guard(u, v, s),
+    hurt: (u, v) => damage(null, u, v, { pure: 1 }),
     gold(u, g) {
       give(u, g);
     },

@@ -907,6 +907,8 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
 
 /* ---------- 9. Boulder. Clug's, in a file of his own ---------- */
 (root.Boulder || require('./boulder.js')).add(add);
+/* ---------- 10. the tarot champion. Clug's, in a file of her own ---------- */
+(root.Tarot || require('./tarot.js')).add(add);
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

@@ -619,6 +619,7 @@ function react(e) {
     SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +((W3 && W3.now) || 0).toFixed(4)]);
   }
   if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
+  if (e.k === 'show' && W3) W3.tarot.react(e);
   switch (e.k) {
     case 'catch':
       if (!mine) return;
@@ -1170,11 +1171,11 @@ const tallOf = u =>
           ? 100
           : 60;
 
-function under(ally) {
+function under(ally, only) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone) continue;
+    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
     /* ally: also your own team, for the blue outline, never yourself */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
@@ -1339,7 +1340,10 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  send({ k, ...at });
+  /* an ability for the ally under the mouse: pals in a kit says which keys */
+  const H = w.hook(me);
+  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ');
+  send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
     if (t) lock(t);
@@ -3563,6 +3567,9 @@ function draw(dt) {
     pen.st('#ffd9a0', 3);
   }
 
+  // where the tarot champion's cards will land
+  if (me.key === 'tarot' && !me.dead) W3.tarot.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
+
   // where the Haymaker and Boulder's swing will land
   if (me.swing && !me.dead && (me.key === 'clobber' || (me.key === 'boulder' && W3.boulder.circles('aim')))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
@@ -3657,6 +3664,7 @@ function draw(dt) {
 
   rings(L);
   W3.boulder.under(view.shots);
+  W3.tarot.under(L, pos);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);

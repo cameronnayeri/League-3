@@ -2,6 +2,7 @@
    `now` puts a moment on the board: they are picked a few at a time, the others still have their first mixes.
    `pair` is [name, when it plays in the pair, seconds until the pair plays again]: the board can play those together.
    `over` names a repeating sound that is already picked (picks.json): the board can play the moment on top of it.
+   `and` is a picked sound that always plays at the same time.
    A layer is [sound, take, volume %, starts at in seconds, half tones]. ev is the event in public/boulder.js that plays it */
 (root => {
 const M = (name, oomph, ...layers) => ({ name, oomph, layers });
@@ -43,39 +44,55 @@ root.Moments = [
     M('Bumpy', 15, ['r_wobble', 1, 55, 0, -3], ['r_wobble', 3, 35, .5, -5], ['r_cobble', 1, 40, 0, -2], ['r_deep', 1, 45, 0, 0]),
     M('Dusty', 10, ['r_grit', 1, 30, 0, -3], ['r_deep', 2, 55, 0, 0], ['r_pebble', 3, 10, 0, -4], ['r_smooth', 1, 45, .3, 0]),
     M('Rocks along with it', 10, ['r_cobble', 2, 45, 0, -2], ['r_pebble', 1, 18, 0, -3], ['r_wobble', 2, 30, .3, 0], ['r_deep', 3, 45, 0, 0], ['r_grit', 3, 12, .2, 0])] },
-  { id: 'bqhit', now: 1, over: 'brollloop', name: 'Q hit', when: 'The boulder rolls over an enemy and keeps going', loud: 62, mixes: [
+  { id: 'bqhit', over: 'brollloop', name: 'Q hit', when: 'The boulder rolls over an enemy and keeps going', loud: 62, mixes: [
     M('Dull run over', 15, ['k_body', 1, 65, 0, 0], ['k_low', 1, 35, 0, 2], ['g_palm', 2, 28, 0, -3], ['k_dust', 1, 14, .03, -2]),
     M('Heavy press', 15, ['k_body', 3, 60, 0, -2], ['k_crush', 3, 22, 0, -4], ['k_low', 2, 40, .01, 0], ['grind', 3, 12, .04, -3]),
     M('Thick punch', 20, ['punch', 3, 50, 0, -1], ['k_body', 4, 55, 0, 0], ['h_stone', 3, 35, 0, -3], ['k_dust', 3, 12, .03, -3], ['k_low', 4, 25, 0, 2]),
     M('Double bump', 15, ['k_body', 1, 55, 0, 0], ['g_palm', 3, 25, 0, -3], ['k_body', 4, 38, .09, -2], ['k_dust', 2, 12, .1, -2], ['k_low', 1, 28, .09, 0]),
     M('Stone and body', 15, ['b_stone', 1, 50, 0, 0], ['k_body', 2, 50, 0, 2], ['b_tock', 3, 14, 0, -6], ['k_dust', 4, 12, .04, 0]),
     M('Big one', 35, ['k_body', 3, 65, 0, -3], ['k_low', 1, 50, 0, 0], ['punch', 3, 40, 0, -3], ['k_crush', 4, 18, .02, -5], ['b_grit', 2, 12, .08, -2])] },
-  { id: 'bbounce', now: 1, over: 'brollloop', name: 'Bounce off a wall', when: 'A boulder bounces off the city or his wall. Can happen many times in a row', ev: 'bouncew', loud: 48, mixes: [
+  { id: 'bbounce', over: 'brollloop', name: 'Bounce off a wall', when: 'A boulder bounces off the city or his wall. Can happen many times in a row', ev: 'bouncew', loud: 48, mixes: [
     M('Dull knock', 10, ['b_stone', 4, 60, 0, 0], ['b_tock', 1, 16, 0, -5], ['b_wall', 1, 35, 0, 0], ['b_grit', 1, 6, .04, -3]),
     M('Thick wall', 15, ['b_wall', 2, 60, 0, -2], ['b_stone', 3, 45, 0, -2], ['g_palm', 3, 20, 0, -5], ['b_grit', 4, 7, .05, -4]),
     M('Round tock', 10, ['b_tock', 3, 32, 0, -5], ['b_stone', 1, 45, 0, 2], ['h_thump', 3, 35, 0, 0], ['k_dust', 1, 8, .03, 0]),
     M('Bump and grit', 10, ['b_stone', 1, 55, 0, -2], ['b_grit', 3, 10, .02, -4], ['grind', 3, 10, .02, -2], ['b_wall', 4, 35, 0, 0]),
     M('Soft bump', 5, ['h_thump', 2, 50, 0, 0], ['b_wall', 3, 40, 0, 0], ['b_tock', 2, 9, 0, -7], ['k_dust', 2, 7, .02, -2]),
     M('Heavy bump', 25, ['b_stone', 3, 60, 0, -3], ['k_low', 1, 40, 0, 2], ['thud', 3, 32, 0, 0], ['b_wall', 1, 30, .01, -2], ['b_grit', 2, 9, .06, -2])] },
-  { id: 'bagain', now: 1, over: 'brollloop', name: 'Q again', when: 'He sends the boulder to the cursor with a flick of his hand. Should feel good to press', ev: 'bounces', loud: 58, mixes: [
+  { id: 'bagain', over: 'brollloop', name: 'Q again', when: 'He sends the boulder to the cursor with a flick of his hand. Should feel good to press', ev: 'bounces', loud: 58, mixes: [
     M('Palm push', 15, ['g_palm', 3, 45, 0, -2], ['g_flick', 1, 55, 0, 0], ['t_push', 4, 40, 0, 0], ['g_turn', 1, 18, 0, 3]),
     M('Turn and go', 10, ['g_turn', 1, 45, 0, 5], ['g_flick', 2, 55, .08, 0], ['h_thump', 2, 40, .12, 0], ['k_dust', 3, 12, .12, 0]),
     M('Warm lift', 10, ['g_lift', 3, 32, 0, 0], ['g_palm', 1, 50, 0, 0], ['g_flick', 4, 50, .01, 0], ['k_dust', 1, 9, .02, -2]),
     M('Garden knock', 10, ['bamboo', 2, 35, 0, 0], ['b_tock', 3, 14, 0, -4], ['g_flick', 1, 50, .01, 2], ['t_push', 2, 40, 0, 0]),
     M('Soft whoosh', 5, ['whoosh', 2, 50, 0, 0], ['g_flick', 3, 45, 0, 0], ['h_thump', 4, 40, 0, 2], ['q_dust', 2, 9, 0, 0]),
     M('Heavy slap', 30, ['g_palm', 4, 50, 0, -4], ['k_body', 4, 50, 0, 2], ['g_flick', 2, 55, .02, -2], ['punch', 3, 30, 0, 3], ['k_low', 1, 25, 0, 3])] },
-  { id: 'bwall', name: 'W wall rises', when: 'His foot lands and the wall comes up', ev: 'stamp', loud: 78, mixes: [
-    M('Stomp and rise', 35, ['stomp', 1, 75, 0, 0], ['rise', 1, 65, .04, 0], ['crumble', 1, 20, .3, 0]),
-    M('Deep', 40, ['stomp', 2, 70, 0, -3], ['rise', 2, 60, .03, -3], ['boom', 1, 40, .02, 0]),
-    M('Grinding', 30, ['stomp', 3, 75, 0, 0], ['grind', 1, 60, .04, -2], ['gravel', 1, 30, .15, 0])] },
-  { id: 'bcrack', name: 'W wall cracks', when: 'A boulder hit the wall. It plays higher before the last one', ev: 'wallcrack', loud: 55, mixes: [
-    M('Split', 30, ['crack', 1, 75, 0, 0], ['crumble', 1, 28, .05, 2]),
-    M('Low split', 30, ['crack', 2, 70, 0, -4], ['knock', 2, 40, 0, -4], ['gravel', 3, 25, .06, 0]),
-    M('Two cracks', 30, ['crack', 3, 65, 0, -2], ['crack', 4, 45, .07, 2], ['crumble', 2, 22, .1, 0])] },
-  { id: 'bburst', name: 'W wall explodes', when: 'Hurts and stuns everyone around it', ev: 'wallbreak', loud: 95, mixes: [
-    M('Shatter', 45, ['shatter', 1, 75, 0, 0], ['boom', 1, 60, 0, 0], ['crumble', 1, 30, .25, 0]),
-    M('Blast', 50, ['blast', 1, 75, 0, 0], ['shatter', 2, 50, .02, -2], ['crack', 1, 40, 0, 0]),
-    M('Deep collapse', 50, ['boom', 2, 70, 0, -2], ['shatter', 3, 65, .02, -4], ['crumble', 3, 35, .2, -2])] },
+  { id: 'bstomp', now: 1, pair: ['w', 0, 2.4], name: 'W stomp', when: 'His foot hits the ground. The wall starts to come up at the same moment', ev: 'stamp', loud: 70, mixes: [
+    M('Deep stomp', 15, ['s_foot', 2, 65, 0, 0], ['s_ground', 1, 40, 0, 0], ['s_dirt', 2, 25, .01, 0], ['s_slab', 3, 12, 0, -5]),
+    M('Ground shake', 15, ['s_ground', 3, 65, 0, 0], ['s_foot', 4, 50, 0, -2], ['rumble', 3, 25, 0, 5], ['s_dirt', 4, 22, .02, -2]),
+    M('Stone slab', 15, ['s_slab', 1, 32, 0, -5], ['s_foot', 1, 50, 0, -2], ['s_ground', 2, 40, 0, 0], ['q_dust', 1, 8, .02, -2]),
+    M('Soft and heavy', 5, ['s_foot', 2, 55, 0, -3], ['k_low', 1, 45, 0, 0], ['s_dirt', 2, 30, .02, -3], ['s_ground', 4, 25, .01, 0]),
+    M('Dusty stomp', 10, ['s_foot', 3, 50, 0, -3], ['s_dirt', 1, 45, .01, 0], ['k_dust', 1, 16, .02, -2], ['s_ground', 2, 35, 0, 2], ['q_dust', 2, 8, .03, -3]),
+    M('Giant foot', 35, ['s_foot', 4, 65, 0, -4], ['boom', 1, 40, 0, 0], ['s_ground', 1, 50, 0, 0], ['s_slab', 2, 18, 0, -7], ['thud', 3, 30, 0, -2])] },
+  { id: 'bwall', now: 1, pair: ['w', 0, 2.4], name: 'W wall forms', when: 'Rocks shift and push up out of the street', ev: 'stamp', loud: 60, mixes: [
+    M('Rocks shifting', 15, ['f_shift', 3, 55, .02, 0], ['f_shift', 1, 40, .05, -3], ['f_stack', 1, 30, .3, -2], ['f_soil', 4, 8, .1, -3]),
+    M('Push up and stop', 15, ['f_push', 3, 45, 0, -3], ['f_shift', 4, 40, 0, 0], ['f_stack', 1, 45, .3, -3], ['s_ground', 2, 25, .3, 0]),
+    M('Blocks lock in', 15, ['f_stack', 4, 45, .06, 0], ['f_stack', 1, 50, .18, -2], ['f_stack', 3, 50, .32, -4], ['f_shift', 2, 35, 0, -2], ['f_soil', 1, 7, .2, -3]),
+    M('Slow and deep', 10, ['f_shift', 1, 55, 0, -4], ['rumble', 1, 40, 0, 4], ['grind', 3, 16, .03, -4], ['f_push', 2, 22, .04, -6]),
+    M('Earth and soil', 10, ['f_soil', 2, 14, .05, -3], ['f_shift', 3, 45, 0, -2], ['q_hum', 1, 35, .02, -2], ['s_dirt', 2, 28, .28, 0], ['f_stack', 4, 25, .3, -4]),
+    M('Big wall', 30, ['f_push', 4, 45, 0, -4], ['f_shift', 2, 45, 0, -3], ['rise', 1, 25, .03, -4], ['f_stack', 1, 50, .34, -4], ['boom', 1, 25, .3, 0])] },
+  { id: 'bburst', now: 1, over: 'brollloop', and: 'bbounce', name: 'W wall explodes', when: 'The third boulder that hits it. Hurts and stuns everyone around it', ev: 'wallbreak', loud: 92, mixes: [
+    M('Deep blast', 25, ['x_burst', 4, 65, 0, 0], ['x_boom', 2, 50, 0, 0], ['x_split', 1, 25, 0, -2], ['x_fall', 2, 14, .12, -4]),
+    M('Muffled', 15, ['x_boom', 4, 65, 0, 0], ['x_burst', 3, 45, 0, -3], ['s_dirt', 2, 35, .03, -2], ['x_fall', 3, 9, .15, -6]),
+    M('Split apart', 25, ['x_split', 4, 45, 0, -2], ['x_burst', 2, 60, .02, 0], ['c_crack', 1, 25, 0, -4], ['x_boom', 3, 40, .01, 0], ['x_fall', 4, 14, .15, -3]),
+    M('Falling rocks', 20, ['x_burst', 3, 60, 0, 0], ['x_fall', 1, 30, .08, -3], ['x_fall', 2, 16, .2, -5], ['x_boom', 1, 40, 0, 0], ['b_grit', 3, 6, .4, -3]),
+    M('Short punch', 35, ['x_burst', 2, 70, 0, -1], ['k_low', 1, 50, 0, 0], ['x_split', 1, 25, 0, 0], ['s_dirt', 3, 30, .01, 0]),
+    M('Huge', 50, ['x_burst', 1, 65, 0, -3], ['x_boom', 2, 65, 0, -2], ['blast', 1, 35, 0, -3], ['x_split', 2, 30, 0, -3], ['x_fall', 1, 25, .15, -3])] },
+  { id: 'bcrack', now: 1, over: 'brollloop', and: 'bbounce', name: 'Boulder hits the wall', when: 'Extra, on top of the bounce sound, for the first two hits. The third one makes it explode', ev: 'wallcrack', loud: 45, mixes: [
+    M('Crumble', 10, ['c_crumble', 1, 30, 0, -3], ['c_crack', 1, 40, 0, -2], ['b_wall', 1, 35, 0, 0], ['b_grit', 1, 8, .06, -3]),
+    M('Deep crack', 15, ['c_crack', 4, 45, 0, -4], ['c_crumble', 3, 30, .03, -3], ['x_split', 1, 25, 0, 0], ['b_wall', 2, 35, 0, -2]),
+    M('Chunks fall', 10, ['c_crumble', 2, 25, 0, -4], ['c_crumble', 4, 16, .08, -5], ['f_stack', 3, 30, .02, 0], ['c_crack', 2, 30, 0, -3]),
+    M('Temple ding', 5, ['c_bell', 2, 35, 0, 0], ['b_tock', 3, 14, 0, -4], ['b_wall', 1, 30, 0, 0], ['c_crumble', 3, 14, .02, -3]),
+    M('Stone chime', 5, ['c_ding', 4, 24, 0, -3], ['c_bell', 1, 16, 0, -5], ['knock', 3, 20, 0, -4], ['b_wall', 3, 30, 0, 0]),
+    M('Ding and crumble', 10, ['c_bell', 4, 28, 0, -2], ['c_crack', 1, 35, 0, -3], ['c_crumble', 1, 20, .04, -4], ['b_wall', 4, 30, 0, 0], ['b_grit', 4, 7, .08, -3])] },
   { id: 'bdash', name: 'E dash', when: 'A slab of street carries him to the cursor', ev: 'charge', loud: 58, mixes: [
     M('Slab', 25, ['slide', 1, 75, 0, 0], ['whoosh', 1, 40, 0, 3]),
     M('Heavy slab', 30, ['slide', 2, 70, 0, -4], ['grind', 2, 40, 0, 2], ['stomp', 1, 35, 0, 0]),
