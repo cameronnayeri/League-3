@@ -40,7 +40,7 @@ const curveLine = (z, k = 1) => {
 /* He can have several boulders out: Q bounces all that are in the circle around him (ripe), else it throws a new one, up to qMost at once.
    s.canSelfBounce is true while Q may bounce a boulder. E turns it red (s.red): faster, and it explodes at the first enemy.
    R throws a giant rock at the cursor, the zone `giantrock`. r is its outer circle, half the inner one */
-const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, show, move, put, march, CL, dist, free, at }) => {
+const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, slow, show, move, put, march, CL, dist, free, at }) => {
   /* the passive is u.force and u.forceT, like Clobber's combo: both are sent to players and run out by themselves */
   const gain = u => { u.force = Math.min(Math.round(k(u).pMax), (u.force || 0) + 1); u.forceT = k(u).pTime; };
   const gainOn = (u, t) => { if (t.kind === 'champ') gain(u); };
@@ -241,7 +241,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
       } };
     },
 
-    r(u, c) { // a giant rock at the cursor. Big damage and a stun in the inner circle, less and a slow in the outer one
+    r(u, c) { // a giant rock at the cursor. Big damage, a knock up and then a stun in the inner circle, less and a slow in the outer one
       const K = k(u), p = at(u, c, K.rLen), inner = Math.max(1, K.rIn), outer = Math.max(inner, K.rOut);
       move(u, 'ult', K.rWait);
       show(u, 'heave', { v: 'none', d: K.rWait, r: inner }); // the street around him comes loose
@@ -253,7 +253,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
           if (!CL) hits(u, p.x, p.y, outer, t => {
             const mid = dist(t, p) <= inner + t.r;
             damage(u, t, dm(u, 'r', mid ? 'r' : 'rO'), { spell: 1 });
-            if (!t.dead) { if (mid) stun(t, K.rStun); else slow(t, K.rSlow / 100, K.rSlowT); gainOn(u, t); }
+            if (!t.dead) { if (mid) lift(t, K.rAloft, K.rStun); else slow(t, K.rSlow / 100, K.rSlowT); gainOn(u, t); }
           });
         } });
       });
@@ -285,7 +285,7 @@ put('boulder', {
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
   e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, slowing everyone close by and dealing the damage of Q plus a bonus. If the explosion hits an enemy champion, E is ready 2 seconds sooner.'],
-  r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage and is stunned. Everyone in the bigger circle around it takes less damage and is slowed.'],
+  r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage, is thrown into the air and is stunned after landing. Everyone in the bigger circle around it takes less damage and is slowed.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [11, 10.5, 10, 9.5, 9], r: [100, 85, 70] },
   dmg, quiet: inRows(dmg), make: rules,
   snd: { wind: 'batk', swing: 'bhit' }, plan: ['boots', 'blade', 'vest', 'riot', 'stone', 'runners', 'cutter', 'bright', 'spiked', 'prism', 'opener', 'booth'],
@@ -335,7 +335,8 @@ put('boulder', {
     rAir: ['R time in the air', .7, ' s'],
     rIn: ['R inner circle', 180, ' units'],
     rOut: ['R outer circle', 350, ' units'],
-    rStun: ['R stun in the inner circle', 1.5, ' s'],
+    rAloft: ['R knock up in the inner circle', .5, ' s'],
+    rStun: ['R stun after the knock up', 1, ' s'],
     rSlow: ['R slow in the outer circle', 40, '%'],
     rSlowT: ['R slow lasts', 2, ' s'] } });
 };

@@ -1,7 +1,7 @@
 'use strict';
-/* Stunned: little chicks run round and round over somebody's head and health bar, each with a streak of light behind it, and a second ring spins the other way.
+/* Stunned: little chicks run round and round over somebody's head, under a champion's health bar and over that of minions and camps, each with a streak of light behind it, and a second ring spins the other way.
    On everybody with u.stun, champions, minions and camps, whoever stunned them. It pops in when the stun starts and is gone just after it ends. Smaller on small ones.
-     dizzying(dt, items, units, pos, sees, above)   once a picture, called from world.js. above() is aboveBar in game.js
+     dizzying(dt, items, units, pos, sees, o)   once a picture, called from world.js. o.mount() is in game.js and puts it on the health bar
    One stunned body costs three models: all its chicks are one model with bones, and the two rings.
    Drawing only, on the game's clock. The sliders are Stunned: chicks and rings, in Effects */
 (window.Effects ||= {}).dizzy = env => {
@@ -122,7 +122,7 @@
   const OUT = .12;
   let on = new Map();
 
-  function dizzying(dt, items, units, pos, sees, above) {
+  function dizzying(dt, items, units, pos, sees, { mount }) {
     for (const q of on.values()) q.here = false;
     for (const u of units) {
       const was = on.get(u.id);
@@ -156,7 +156,9 @@
 
       q.turn = (q.turn + dt * S.spin * TAU) % TAU;
       const T = q.t;
-      const z = above(u, x, y, S.wide * .72 * size, u.kind === 'champ' ? 21 : 3) + S.up; // a champion's name is over the bar
+      /* a champion: right under the health bar, round the top of the head. Minions and camps: over the bar, theirs is too low for that */
+      const half = S.wide * .72 * size;
+      const p = u.kind === 'champ' ? mount(u, x, y, -half + S.up, -14) : mount(u, x, y, half + S.up, 3);
       /* tipped away from the camera, so the ring is seen flatter and stays clear of the health bar. It rocks from side to side */
       const tip = (much, rock) => {
         const a = much * RAD;
@@ -165,7 +167,7 @@
       };
       const rock = Math.sin(T * 4) * S.wobble;
       const one = tip(S.tilt, 6 + rock);
-      const at = { x, y, z, scale, pick: false };
+      const at = { x: p.x, y: p.y, z: p.z, scale, pick: false };
       if (m.one) items.push({ ...at, model: m.one, face: q.turn, lean: one });
       if (m.two) items.push({ ...at, model: m.two, face: -q.turn, lean: tip(S.tilt - 8, -14 - rock) });
       if (m.birds) {
