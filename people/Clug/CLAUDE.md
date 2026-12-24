@@ -11,7 +11,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Next: W (the wall rises, cracks and explodes). Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
 
 Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, simple stand-in shapes in public/fx/tarot.js. She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. R turning over Q's cards is on hold. Raw pictures go in people/Clug/art/tarot/.
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Boulder: new recordings and 6 options each for the four sounds of his W on the sound board: the stomp, the wall forming, the wall exploding and a boulder hitting it. Nothing in the game changed
 - 2026-12-23: Tarot: every landing of Q hurts enemies and shields allies, each stronger than the last. Somebody hit twice by one throw only gets the rest, up to the stronger landing. Her heal, slow, burn and damage bonus are gone
 - 2026-12-23: Tarot: Q's throw has a speed (1400, slider Q throw speed) in place of a fixed time, so a near first landing comes sooner. Each bounce takes 0.5 s (was 0.35)
 - 2026-12-23: Boulder has a face in the menus (public/assets/face/boulder.jpg) and pictures for his passive, Q, W, E and R, made in Blender by people/Clug/icons/boulder.py. people/Clug/icons/pack.js puts any champion's pictures from people/Cameron/icons/pics into public/icons.js without Python. In the menu the ability pictures of all champions were invisible (their boxes had no width, public/ui.css), they show now

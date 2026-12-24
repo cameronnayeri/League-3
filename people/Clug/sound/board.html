@@ -73,7 +73,8 @@ const last = {};
 const over = () => {
   const S = Mix.SR, n = S * 5.5 | 0, z = Mix.render(picks.find(p => p.id === mom().over).mix, takes, true), q = Mix.render(mix(), takes);
   const y = Float32Array.from({ length: n }, (_, k) => z[k % z.length] * Math.min(1, k / S / .1, (n - k) / S / .4));
-  for (const t of [.7, 1.9, 3.1, 4.1]) q.forEach((v, k) => { if (t * S + k < n) y[(t * S | 0) + k] += v; });
+  const all = [q]; if (mom().and) all.push(Mix.render(picks.find(p => p.id === mom().and).mix, takes));
+  for (const t of [.7, 1.9, 3.1, 4.1]) for (const x of all) x.forEach((v, k) => { if (t * S + k < n) y[(t * S | 0) + k] += v; });
   const b = ac.createBuffer(1, n, S); b.copyToChannel(y, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); src.onended = stop;
 };
 const both = () => {
@@ -108,7 +109,7 @@ const draw = () => {
 ${slide(i, 'v', 'Volume', l.v, 0, 100, 1, '%')}${slide(i, 'at', 'Starts at', l.at, 0, 1, .01, ' s')}${slide(i, 'p', 'Pitch', l.p, -12, 12, 1, '')}
 <div class="end"><button data-i="${i}" data-off="1">${l.off ? 'Unmute' : 'Mute'}</button><button data-i="${i}" data-del="1" aria-label="Remove layer">×</button></div></div>`).join('');
   for (const k of ['oomph', 'loud']) { $(k).value = x[k]; $(k + 'v').textContent = x[k] + '%'; }
-  last[m.id] = st.x; $('both').hidden = !m.pair && !m.over; $('both').textContent = m.over ? 'Play with rolling' : 'Play together'; $('undo').disabled = !past.length; wave(); keep();
+  last[m.id] = st.x; $('both').hidden = !m.pair && !m.over; $('both').textContent = m.and ? 'Play with bounce and rolling' : m.over ? 'Play with rolling' : 'Play together'; $('undo').disabled = !past.length; wave(); keep();
 };
 const change = (f, sound = true) => { mark(); f(); draw(); if (sound) play(); };
 
