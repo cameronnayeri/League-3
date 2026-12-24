@@ -4,15 +4,62 @@
      drunkHit(u, t)                       her basic attack lands
      boozeShot(s, { dx, dy, al })         every picture: her Q (`booze`) and her basic attack while they fly
      drinking(dt, units, pos)             every picture: the drink round an ally with her W, Tipsy round her own feet, and what is due
+   The color of her liquor is a pick (DRINKS), in the testing tools under Practice and Effects.
    She has one look, the same in Current, style 2 and style 5. Drawing only */
 (window.Effects ||= {}).drunk = env => {
   const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
-  /* her walk (public/tipsy.js). The numbers start where FEEL has them */
-  const T = Tipsy.FEEL;
-  fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
-    ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
-  env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
+  /* her walk is Cameron's Mixamo clip, played at this speed. 1 is as it was recorded, about a quarter of how fast she really moves */
+  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1, .25, 5, .05, ' times']]);
+  /* ---------- the color of her liquor ----------
+     Her sheets are drawn in yellow. Another pick is put on while they are shown, so nothing is baked again. Only what is yellow changes: the green of Q and W and the pale air of her kick stay, and where W turns from yellow to green it now turns from the new color.
+     tones: what the deepest shadow, the shadow, the liquor itself and its light become. glow: the light around it. All after real drinks */
+  const DRINKS = [
+    { name: 'Yellow (now)' },
+    { name: 'Whisky amber', tones: ['#4a1c08', '#7d3209', '#d9711a', '#ffe3b0'], glow: '#ff8a2a' },
+    { name: 'Aperol orange', tones: ['#8c1f08', '#c93a0c', '#ff6a1f', '#ffe6c8'], glow: '#ff6a2a' },
+    { name: 'Cloudy sake', tones: ['#7d6f66', '#a89888', '#f3ead6', '#fffefa'], glow: '#fff0d0' },
+    { name: 'Campari red', tones: ['#4d0614', '#86091f', '#e01f38', '#ffd9d2'], glow: '#ff3048' },
+    { name: 'Rosé pink', tones: ['#8a1f4c', '#c23a6e', '#ff86ab', '#fff0f0'], glow: '#ff7aa8' },
+    { name: 'Violet liqueur', tones: ['#2c1160', '#4d239c', '#9a5cf5', '#efe2ff'], glow: '#9a60ff' }
+  ];
+  fx("Drunk's liquor", [['dr.liquor', 'Color', 0, 0, DRINKS.length - 1, 1, DRINKS.map(d => d.name)]]);
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  const V3 = env.R.three.Vector3;
+  const DYE = { uTone: { value: [0, 0, 0, 0].map(() => new V3()) }, uShine: { value: new V3() }, uDye: { value: 0 } };
+  let drink = null;
+  const pour = () => {
+    const d = DRINKS[F('dr.liquor')] || DRINKS[0];
+    if (d === drink) return;
+    drink = d;
+    DYE.uDye.value = d.tones ? 1 : 0;
+    if (!d.tones) return;
+    d.tones.forEach((c, i) => DYE.uTone.value[i].set(...rgb(c)));
+    DYE.uShine.value.set(...rgb(d.glow));
+  };
+  /* the light on the street. mix: how much of it is her liquor */
+  const lit = (c, much = 1) => {
+    pour();
+    if (!drink.tones) return c;
+    const g = rgb(drink.glow);
+    return '#' + rgb(c).map((v, i) => Math.round((v + (g[i] - v) * much) * 255).toString(16).padStart(2, '0')).join('');
+  };
+  /* old: the yellow of the sheets from shadow to light, by how bright it is. w: how much of a spot is yellow. Half way to green it goes over at once, because red or violet mixed with green is mud. much: 0 for the pale air of her kick */
+  const GLSL = `
+    uniform vec3 uTone[4]; uniform vec3 uShine; uniform float uDye;
+    vec3 ramp(vec3 a, vec3 b, vec3 c, vec3 d, float l) { return l < 0.435 ? mix(a, b, clamp((l - 0.285) / 0.15, 0.0, 1.0)) : l < 0.74 ? mix(b, c, (l - 0.435) / 0.305) : mix(c, d, clamp((l - 0.78) / 0.19, 0.0, 1.0)); }
+    vec3 dye(vec3 c, float glow) {
+      if (uDye < 0.5) return c;
+      float top = max(c.r, max(c.g, c.b)), span = top - min(c.r, min(c.g, c.b)), way = (c.r - c.g) / max(span, 0.004), full = span / max(top, 0.004);
+      if (glow > 0.5) return mix(c, uShine * top, smoothstep(-0.8, 0.1, way));
+      float w = smoothstep(mix(-0.3, -1.0, smoothstep(0.2, 0.45, full)), 0.12, way), much = mix(smoothstep(0.3, 0.5, full), smoothstep(0.06, 0.15, full), smoothstep(0.92, 0.96, top));
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      vec3 old = ramp(vec3(0.486, 0.227, 0.063), vec3(0.706, 0.373, 0.047), vec3(1.0, 0.753, 0.165), vec3(1.0, 0.973, 0.824), l), now = ramp(uTone[0], uTone[1], uTone[2], uTone[3], l), mint = ramp(vec3(0.027, 0.33, 0.31), vec3(0.043, 0.478, 0.447), vec3(0.184, 0.89, 0.525), vec3(0.945, 1.0, 0.847), l);
+      return mix(c, clamp(mix(c + w * (mint - old), now, smoothstep(0.4, 0.6, w)), 0.0, 1.0), much);
+    }
+  `;
+  const GREEN = /^drunk(orb|heal)-/;
+  env.dyes = key => (key.startsWith('drunk') && !GREEN.test(key) ? { glsl: GLSL, uniforms: DYE } : null);
   const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
@@ -63,11 +110,30 @@
       return { ...o, bend };
     };
   };
-  const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
+  const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: lit(shine, shine === LIGHT ? 1 : .5), k: [.5, .6, .4, .25, .12] } }); };
 
-  const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
+  const say = (n, at, k = 1) => (typeof Snd === 'undefined' ? null : Snd.play(n, at, 1, k)); // the tests have no sound
   const strain = new Map(); // the sound of her ropes holding, one for all of them: her id -> it
   const slack = id => { const s = strain.get(id); if (s) s.quiet(); strain.delete(id); };
+
+  /* how far somebody can be pushed from here before a wall stops them, as the push itself works it out in the engine */
+  const freeWay = (p, dx, dy, far) => {
+    const n = env.NAV;
+    if (!n) return far;
+    for (let l = 20; l < far; l += 20) {
+      const i = Math.floor((p.x + dx * l - n.ox) / n.D);
+      const j = Math.floor((p.y + dy * l - n.oy) / n.D);
+      const c = j * n.W + i;
+      if (i < 0 || j < 0 || i >= n.W || j >= n.H || n.clr[c] < 60 || (n.block && n.block[c])) return l - 20;
+    }
+    return far;
+  };
+  /* the skid is drawn 400 long. Made to fit the way once, it does not move after that */
+  const slid = ({ x, y }, dx, dy, far, wide) => {
+    const m = dx < 0 ? -1 : 1; // its light side stays up on the screen
+    const o = { x, y, z: 5, b: { u: [dx * far / 400, dy * far / 400, 0], v: [-dy * m * wide, dx * m * wide, 0] } };
+    return () => far > 60 && o;
+  };
 
   const EVENTS = {
     drunkache() {}, // these two are only heard
@@ -87,15 +153,14 @@
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
-      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
+      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: lit('#ffd890', .6), k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
-    /* somebody was kicked: dust bursts out behind them as they take off, and again where they skid */
+    /* somebody was kicked: the hit goes along with them, and the street shows where they slid */
     drunkkicked(e) {
       if (!e.t || e.t.kind === 'building') return;
       const n = Math.hypot(e.dx, e.dy) || 1;
       const dx = e.dx / n;
       const dy = e.dy / n;
-      const dust = big => { const p = spotOf(e.t); if (p) env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: p.x, y: p.y, dx: -dx, dy: -dy }); };
       const hold = e.u.def.kit.eHold;
       /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
       const champ = e.t.kind === 'champ';
@@ -103,16 +168,26 @@
       env.drawn({ ...o, big: 1 });
       env.drawn({ ...o, near: 200 });
       if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
-      wait(hold, () => dust(true));
-      wait(hold + .13, () => dust(false));
+      /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does.
+         The skid stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
+      const from = spotOf(e.t) || { x: e.x, y: e.y };
+      const t1 = env.NOW + hold + .5;
+      const slide = () => {
+        const p = spotOf(e.t);
+        if (e.t.dead || env.NOW > t1) return;
+        if (!p || Math.hypot(p.x - e.x, p.y - e.y) <= 25) return void wait(.01, slide);
+        say('dskid', e.t, champ ? 1 : .35);
+        env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, ...from, dx, dy, at: slid(from, dx, dy, freeWay(from, dx, dy, e.u.def.kit.ePush), champ ? 1 : .7) });
+      };
+      wait(hold, slide);
     },
     drunkr(e) {
       if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
-        env.drawn({ name: 'drunkflood', big: 1, lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .45, .4, .4, .35, .35, .3, .3, .25, .25, .2, .2, .15, .1, .05] } });
+        env.drawn({ name: 'drunkflood', big: 1, lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, light: { x: e.x, y: e.y, color: lit(LIGHT), k: [.3, .4, .45, .45, .45, .4, .4, .35, .35, .3, .3, .25, .25, .2, .2, .15, .1, .05] } });
         env.drawn({ name: 'drunkflood', x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, near: 400 });
         return;
       }
-      env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.7, .8, .6, .4, .3, .2, .1] } });
+      env.drawn({ name: 'drunkring', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: lit(LIGHT), k: [.7, .8, .6, .4, .3, .2, .1] } });
       const u = e.u;
       const t0 = env.NOW;
       wait(.16, () => env.drawn({ name: 'drunkpool', lie: 1, turn: 1, x: e.x, y: e.y, z: 6, dx: 1, dy: 0, at: along(u, 6), stays: () => !u.dead && (env.NOW - t0 < .3 || ropes.some(q => q.u.id === u.id)) }));
@@ -279,6 +354,7 @@
   }
   function drinking(dt, units, pos) {
     frame++;
+    pour();
     for (const u of units) {
       if (u.kind !== 'champ') continue;
       const [x, y] = pos(u);
@@ -292,7 +368,8 @@
       }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
-      for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);
+      env.drawnSoon('drunkskid', 1);
+      for (const n of SHEETS) env.drawnSoon(n);
       env.paints.kit(); // for the lines behind her Q
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }

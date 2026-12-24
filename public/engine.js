@@ -4293,6 +4293,9 @@ function World(mapSettings, opt = {}) {
       }
       if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
+      // Ike's marks and his backstab marker: only he counts them down, so they would stay for good
+      if (q.ike && q.ike.by === u) q.ike = null;
+      if (q.ikW && q.ikW.by === u) q.ikW = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;
     }
