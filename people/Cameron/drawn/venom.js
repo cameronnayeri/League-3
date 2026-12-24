@@ -12,8 +12,6 @@ const KEPT = {}, kept = (id, f) => KEPT[id] ||= f();
 const VENOM = { light: '#fff6c4', mid: '#ffc41f', dark: '#a8560c', glowCol: '#5c3a06', glowCol2: '#2c1b03', deep: '#8a4a10', wave: '#d98e14', foam: '#fff4cd', shade: '#f7c35a' };
 /* heaps of foam, lit from the upper left, as on the waves of flood.js. F: circles [x, y, r] */
 const froth = (put, F) => { F = F.filter(c => c[2] > 1); if (!F.length) return; const f = crowd(F.map(([x, y, r]) => box(disc(x, y, r), [[x, y]], r))); put(VENOM.shade, [f], { glow: VENOM.glowCol2 }); put(VENOM.foam, [(x, y) => { const v = f(x, y); return v > 5 ? v : Math.max(v + .7, f(x + 1.7, y - 2) + .1); }]); };
-/* a few sparkles that come and go. The drawings between birth and last go round, so none of them is lit across the seam */
-const glitter = (put, id, n, d, spot, only) => { const li = [], mi = []; for (const z of kept(id, () => { const g = dice(41); return Array.from({ length: n }, (_, k) => { const [x, y, front] = spot(g, k); return { ...spark(g, x, y, [15, 7, 10, 5][k % 4] * g(.85, 1.15), CLING.birth + 2 + Math.round((k + g(.1, .6)) / n * 50), Math.round(g(7, 11))), front }; }); })) if (only === undefined || z.front === only) shine(z, d, li, mi); put(VENOM.mid, [fb(mi)], { glow: '#c89018' }); put('#fffbe6', [fb(li)], { glow: '#c89018' }); };
 /* paints it. No shadow and no light where the liquid has worn away */
 const spill = (put, L, T, C, o) => { pourOut(put, T, C, o); const body = L[0] && L[0].f; if (body) for (const l of L.slice(1)) { const f = l.f; l.f = (x, y) => Math.max(f(x, y), body(x, y) + 1.2); } return L; };
 /* a run of liquid through points [x, y, r], with the shadow on its right and one wet light on its left. lit: how much of its end is lit */
@@ -44,9 +42,9 @@ function drunkcling(d, { big }) { const o = kept('cling', () => { const g = dice
       run(P, T, .4); }
     else if (t < 1.25) { const q = (t - .78) / .47; for (const [s, h, w] of [[-1, 19, 3.6], [.9, 27, 4.4], [.25, 12, 2.6]]) bead(foot[0] + s * v * 21 * q, foot[1] + h * v * 4 * q * (1 - q) + 2, Math.atan2(h * 4 * (1 - 2 * q), s * 21), w * v * 2.6, w * v * Math.sqrt(1 - q * .75), T); } }
   spill(put, L, big ? K : F, VENOM, big ? { behind: 1, k: 8 } : { k: 8 });
-  /* foam rides on its upper edge: heaps of unlike size that swell, burst and come again, and it goes round with the liquor */
-  const B = [], fade = end ? Math.max(0, 1 - end * 1.6) : clamp((d - 3) / 4); for (const [i, z] of kept('froth', () => { const g = dice(23), P = []; for (const [at, n] of [[.95, 7], [.62, 5], [.36, 6], [.12, 3]]) for (let k = 0; k < n; k++) P.push({ u: at - k * .026 + g(-.012, .012), r: [5.6, 2.6, 4.2, 1.9, 3.4][k % 5] * g(.85, 1.2) * (at > .9 ? 1.15 : 1), o: g(-1, 5), q: g(0, TAU), n: k % 3 ? 2 : 1 }); return P; }).entries()) { const a = heavy(ph - 4.3 * (1 - z.u)), p = sash(a, lift); if ((p[3] > 0) === !!big) continue; const live = .72 + .5 * Math.sin(ph * z.n + z.q); B.push([p[0], p[1] + 2.5 * Math.sin(z.u * 9 + ph * 2) + 8 + z.o, z.r * fade * Math.min(1, live)]); }
-  froth(put, B); glitter(put, 'cling-lit', 9, d, (g, k) => { const a = k * 2.4 + g(-.3, .3), p = sash(a, HIGH + g(-22, 30), 1.15); return [p[0], p[1], p[3] < 0]; }, !big); return L; }
+  /* foam rides on its upper edge: two heaps that swell, burst and come again, and it goes round with the liquor */
+  const B = [], fade = end ? Math.max(0, 1 - end * 1.6) : clamp((d - 3) / 4); for (const [i, z] of kept('froth', () => { const g = dice(23), P = []; for (const [at, n] of [[.95, 3], [.42, 3]]) for (let k = 0; k < n; k++) P.push({ u: at - k * .036 + g(-.008, .008), r: [5.6, 4.8, 3.6][k] * g(.85, 1.2) * (at > .9 ? 1.15 : 1), o: g(0, 2), q: g(0, TAU), n: k % 3 ? 2 : 1 }); return P; }).entries()) { const a = heavy(ph - 4.3 * (1 - z.u)), p = sash(a, lift); if ((p[3] > 0) === !!big) continue; const live = .72 + .5 * Math.sin(ph * z.n + z.q); B.push([p[0], p[1] + 2.5 * Math.sin(z.u * 9 + ph * 2) + 8 + z.o, z.r * fade * Math.min(1, live)]); }
+  froth(put, B); return L; }
 
 /* the puddle, darker than what hangs on them, so the drops show in front of it. A few blunt tongues, all unlike. A drop that lands pushes one out, and it slowly draws back */
 const TONGUES = [[-.42, 40, 15], [-2.62, 47, 19], [-1.15, 34, 12], [-2.05, 25, 14], [.35, 24, 15], [2.9, 27, 13], [1.5, 31, 17]];
@@ -58,8 +56,8 @@ function drunkpuddle(d) { const [L, put] = board(), T = wet(), e = d - CLING.bir
     if (r > 7 && i < 3) { const o = bow * Math.sin(2.6), H = []; ribbon(along(4, t => { const v = b + mix(-1.1, .5, t); return [c * l - n * o + Math.cos(v) * r * .55, n * l + c * o + Math.sin(v) * r * .55, r * .13 * Math.sin(Math.PI * mix(.1, .9, t))]; }), H); T.shine.push(H); } }
   if (end < .4) { const H = [], S = [], w = 1 + .06 * Math.sin(ph), k = 1 - end * 2; ribbon(bend(-27 * w, 2, -17, 22, 9, 24 * w, t => 2 * k * Math.sin(Math.PI * t)), H); ribbon(bend(-24, -18, 6, -34 * w, 40, -8, t => 6 * k * Math.sin(Math.PI * t) ** .8), S); ribbon(bend(18, 14, 34, 6, 30, -14, t => 1.5 * k * Math.sin(Math.PI * t)), H); T.shine.push(H); T.fold.push(S); }
   spill(put, L, T, { ...VENOM, mid: VENOM.wave, dark: VENOM.deep, light: '#ffdf7a' }, { k: 14 });
-  /* foam gathers at its edge in a few heaps, and bubbles come up in it */
-  froth(put, kept('scum', () => { const g = dice(37), P = []; for (const [a, r, n] of [[-.75, 38, 6], [-2.3, 41, 7], [.95, 33, 4], [2.35, 34, 5]]) for (let k = 0; k < n; k++) P.push([a + (k - n / 2) * .13 + g(-.03, .03), r + g(-4, 4), [5.4, 2.4, 3.8, 1.8][k % 4] * g(.85, 1.2), g(0, TAU), 1 + k % 2, g(1, 6)]); for (let k = 0; k < 7; k++) P.push([k * 2.4, g(8, 24), g(1.8, 3), g(0, TAU), 3, g(3, 7)]); return P; }).map(([a, r, w, q, n, at]) => [Math.cos(a) * r, Math.sin(a) * r, d < at ? 0 : w * clamp(.6 + .7 * Math.sin(ph * n + q)) * (1 - clamp(end * 1.4))])); return L; }
+  /* foam gathers at its edge in two heaps */
+  froth(put, kept('scum', () => { const g = dice(37), P = []; for (const [a, r, n] of [[-.75, 38, 3], [-2.3, 41, 3]]) for (let k = 0; k < n; k++) P.push([a + (k - n / 2) * .19, r + g(-3, 3), [7, 5.4, 4][k] * g(.85, 1.2), g(0, TAU), 1 + k % 2, g(1, 6)]); return P; }).map(([a, r, w, q, n, at]) => [Math.cos(a) * r, Math.sin(a) * r, d < at ? 0 : w * clamp(.6 + .7 * Math.sin(ph * n + q)) * (1 - clamp(end * 1.4))])); return L; }
 
 /* a splat where a drop came off: flat at once, round, then it dries up from one side */
 function drunkblot(d) { const [L, put] = board(), T = wet(), k = [.6, .9, 1][d] ?? 1, e = clamp((d - 9) / 15), r = 17 * k; if (e >= 1) return L; const z = Math.sqrt(1 - e);

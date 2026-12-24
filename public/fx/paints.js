@@ -80,6 +80,10 @@ function batch(linear) {
     fill(L, C, b, S, color, alpha = 1, where = null, bright = 1) { if (alpha <= .004) return; const h = hue(color).map(q => q * bright), P = placed(S, where).map(p => spot(C, b, p[0], p[1])); for (const i of S.tris) put(L, P[i], 0, 9, 9, h, alpha, STRIP, 0);
       /* a hair in the same color along its edge, only to make it smooth */
       if (alpha > .9) { const Q = placed(S, where); let from = 0; for (const n of S.rings) { self.strip(L, C, b, [...Q.slice(from, from + n), Q[from], Q[from + 1]].map(p => [p[0], p[1], .7, .7]), color, alpha, 0, bright); from += n; } } },
+    /* like strip, but soft: fullest in its middle and nothing at its edges. pts: [x, y, half as wide, how strong (0 to 1)]. cover: 0 is only light, 1 is paint */
+    soft(L, C, b, pts, color, alpha = 1, cover = 1) { const h = hue(color), n = pts.length, row = []; if (n < 2 || alpha <= .004) return;
+      for (let i = 0; i < n; i++) { const p = pts[i], q0 = pts[Math.max(0, i - 1)], q1 = pts[Math.min(n - 1, i + 1)], l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, nx = -(q1[1] - q0[1]) / l * p[2], ny = (q1[0] - q0[0]) / l * p[2]; row.push([spot(C, b, p[0] + nx, p[1] + ny), spot(C, b, p[0] - nx, p[1] - ny), p[3] ?? 1]); }
+      for (let i = 0; i + 1 < n; i++) for (const [j, s] of [[0, 0], [0, 1], [1, 0], [0, 1], [1, 1], [1, 0]]) { const q = row[i + j]; put(L, q[s], s ? -1 : 1, 0, 0, h, alpha * q[2], BEAM, cover); } },
     /* a soft line of light */
     beam(L, C, b, x0, x1, w, color, alpha, cover = 0) { const h = hue(color), P = [[x0, w, 1], [x0, -w, -1], [x1, w, 1], [x0, -w, -1], [x1, -w, -1], [x1, w, 1]]; for (const [x, y, e] of P) put(L, spot(C, b, x, y), e, 0, 0, h, x === x0 ? 0 : alpha, BEAM, cover); },
     round(L, C, b, r, color, alpha = 1, kind = DISC, cover = 0, flat = 1) { if (r <= .3 || alpha <= .004) return; const h = hue(color); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) put(L, spot(C, b, x * r, y * r * flat), x, y, 0, h, alpha, kind, cover); },
