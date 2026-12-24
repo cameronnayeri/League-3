@@ -245,7 +245,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Click marks and cursors
 
-- `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. Its sliders go in `SETTINGS` there and show up under Effects (Ripple has them). The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and blue for an attack move. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
+- `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. Its sliders go in `SETTINGS` there and show up under Effects (Ripple has them). The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and red for an attack move, like League. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
 
 ## The style test
 
@@ -258,6 +258,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk's poison ult is much simpler: 8 big waves instead of 15, flat shapes, one slim line of foam on each, no small bubbles or sparkles. The liquor on enemies is simpler too
+- 2026-12-24: The mark of an attack move is red now, like in League
 - 2026-12-24: Drunk no longer gets tipsy from basic attacks, only from healing friends and hitting enemies with abilities. The lines behind her Q are thin and soft
 - 2026-12-24: Boulder has a sound for every moment. The 18 that had none got random picks from the sound board (`boulderfill.sfx`, `FILL` in `sound.js`) until Clug picks his. His own eight stay
 - 2026-12-24: The Ripple move click has sliders: testing tools (Tab), Effects, Move click: Ripple. Pick Ripple in Settings to see it
