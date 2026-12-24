@@ -76,7 +76,7 @@ function aim(u, x, y, c, zones) {
 const F = id => window.FX.get(id);
 
 /* ---------- things that last a moment, by the clock of the match ---------- */
-let bits = []; env.wipe.push(() => { bits = []; });
+let bits = [], rise = []; env.wipe.push(() => { bits = []; rise = []; });
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
   const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
@@ -85,20 +85,13 @@ function react(e) { // her show events
   if (e.s === 'tarotfool' && e.t) return last(own.def.kit.wTime, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
   if (e.s === 'tarotjudge') return last(.7, (k, pos) => { const [x, y] = pos(own); pen.circ(x, y, 80 + 900 * k, 90); pen.alpha = 1 - k; pen.st(HUE[3], 10); pen.alpha = 1; });
+  if (e.s === 'tarotpop' && e.t) rise.push({ t: env.NOW, u: e.t });
   if (e.s === 'tarotpop' && e.t) return last(.5, (k, pos) => { const [x, y] = pos(e.t), c = e.good ? GOOD : BAD; pen.circ(x, y, 70 + 80 * k, 40); pen.fill(c, .5 * (1 - k)); pen.alpha = 1 - k; pen.st(c, 8); pen.alpha = 1; });
   if (e.s === 'fated' && e.t) return last(.35, (k, pos) => { const [x, y] = pos(e.t); pen.alpha = 1 - k; pen.circ(x, y, 60 + 60 * k, 36); pen.st(LILAC, 9); pen.alpha = 1; });
 }
 /* marks under people, and the moments above. Called once a picture from draw() in game.js */
-const GOOD = '#8dffcf', BAD = '#ff4f66'; // the mark of Judgement: heals them, hurts them. The ring runs out with the time and gets thicker with the damage
-/* how long her marks last. Her own slider when she is in the picture, or the most this one had left */
-const whole = (u, units) => { const her = u.verd.by || units.find(q => q.key === 'tarot'); if (her) return her.def.kit.rTime; const m = most.get(u.id) || { n: 0, left: 0 }, n = u.verd.left > m.left + .5 ? u.verd.left : Math.max(m.n, u.verd.left); most.set(u.id, { n, left: u.verd.left }); return n; };
-const most = new Map(); env.wipe.push(() => most.clear());
+const GOOD = '#8dffcf', BAD = '#ff4f66'; // Judgement: heals them, hurts them
 function under(units, pos) {
-  for (const u of units) {
-    if (!u.verd || u.dead) continue;
-    const [x, y] = pos(u), c = u.verd.good ? GOOD : BAD;
-    pen.circ(x, y, 78, 40); pen.fill(c, .16); pen.circ(x, y, 78, 40, 0, 1.57, 1.57 + 6.283 * clamp(u.verd.left / whole(u, units), .01, 1)); pen.st(c, 5 + Math.min(9, u.verd.sum / 60));
-  }
   bits = bits.filter(b => { const k = (env.NOW - b.t) / b.d; if (!(k >= 0 && k < 1)) return false; b.draw(k, pos); return true; });
 }
 
@@ -123,11 +116,9 @@ function shot(s, items, x, y, dx, dy) {
 }
 /* a card over the head of everybody who is Foretold, bright while the bonus damage is still there */
 function tick(items, units, pos, sees) {
-  /* a card drops on everybody who was just marked by Judgement */
-  for (const u of units) {
-    if (!u.verd || u.dead) continue;
-    const [x, y] = pos(u), k = (whole(u, units) - u.verd.left) / .4; if (k < 1 && sees(x, y)) items.push({ model: model(3), x, y, z: 10 + 420 * (1 - k * k), face: 0, scale: .55 });
-  }
+  /* a card rises out of everybody Judgement hurt or healed */
+  rise = rise.filter(b => env.NOW >= b.t && env.NOW - b.t < .7);
+  for (const b of rise) { const [x, y] = pos(b.u), k = (env.NOW - b.t) / .7; if (sees(x, y)) items.push({ model: model(3), x, y, z: 60 + 260 * (1 - (1 - k) ** 3), face: 0, scale: .55 * Math.min(1, k * 6, (1 - k) * 4) + .01 }); }
   for (const u of units) {
     if (!u.fore || u.dead || u.kind !== 'champ') continue;
     const [x, y] = pos(u); if (!sees(x, y)) continue;

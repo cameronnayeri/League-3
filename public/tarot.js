@@ -8,7 +8,7 @@
      3  her numbers and cards
 
    What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool),
-   t.verd (R: the mark of Judgement, by whom, how long, good for an ally, sum of the damage. damage() in engine.js adds to it, sick() ends it) */
+   t.took (R: the damage they took lately, [when, how much], written by damage() in engine.js) */
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
@@ -97,13 +97,6 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     leads: 'e',
     pals: 'w',
     tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eHold), of: k(u).eHold }],
-    /* a mark of Judgement runs out: t took so much damage, after armor, while marked */
-    verdict(u, t, m) {
-      const K = k(u), up = Math.max(1, u.rank.r) - 1, n = m.sum * (m.good ? K.rHeal + K.rHealUp * up : K.rPop + K.rPopUp * up) / 100;
-      show(u, 'tarotpop', { v: 'none', sly: 1, t, x: t.x, y: t.y, good: m.good });
-      if (!(n > 0)) return;
-      if (m.good) heal(t, n); else damage(u, t, n, { pure: 1, item: 1 });
-    },
     /* the second card never came: part of the cooldown is given back */
     done(u) { cd(u, 'e'); u.cd.e *= 1 - k(u).eBack / 100; },
     rings: (u, own) => own && u.stT > 0 && first(u) ? [{ r: k(u).eLen, c: '#ff7ab8', soft: 1 }] : [],
@@ -147,17 +140,23 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       });
     },
 
-    /* marks every champion on the map, wherever they are, see verdict() */
+    /* looks back at the damage every champion on the map took lately, after armor. Enemies take a part of it again, allies heal for a part */
     r(u, c) {
       const K = k(u);
       move(u, 'attack', K.rWait);
       cast(u, aim(u, c), K.rWait, () => {
         show(u, 'tarotjudge', { v: 'none', x: u.x, y: u.y });
         if (CL) return;
+        const up = Math.max(1, u.rank.r) - 1;
         for (const t of w.champs) {
-          const good = t.team === u.team ? 1 : 0;
+          const good = t.team === u.team;
           if (t.dead || (!good && t.inv > 0)) continue;
-          t.verd = { by: u, left: K.rTime, good, sum: 0 };
+          const sum = (t.took || []).reduce((n, q) => n + (w.t - q[0] <= K.rBack ? q[1] : 0), 0);
+          const n = sum * (good ? K.rHeal + K.rHealUp * up : K.rPop + K.rPopUp * up) / 100;
+          if (n > 0) {
+            show(u, 'tarotpop', { v: 'none', sly: 1, t, x: t.x, y: t.y, good: good ? 1 : 0 });
+            if (good) heal(t, n); else damage(u, t, n, { pure: 1, item: 1, again: 1 });
+          }
           if (!good && K.rTell > .5) foretell(u, t);
         }
       });
@@ -188,7 +187,7 @@ const add = put => put('tarot', {
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['Judgement', 'Marks all champions on the whole map, enemies, allies and her. When the mark ends, enemies take part of the damage they took while marked again, as true damage, and allies heal for part of the damage they took. Shields count as damage taken.'],
+  r: ['Judgement', 'Judges all champions on the whole map for the last few seconds. Enemies take part of the damage they took in that time again, as true damage. She and her allies heal for part of the damage they took. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
@@ -225,7 +224,7 @@ const add = put => put('tarot', {
     ePace: ['E charmed champions walk at', 80, '% of their speed', [0, 300, 5]],
     rWait: ['R wind up', .4, ' s', [0, 2, .05]],
     rTell: ['R makes enemies Foretold (1 is on)', 1, '', [0, 1, 1]],
-    rTime: ['R mark lasts', 3, ' s', [.5, 10, .25]],
+    rBack: ['R looks back', 5, ' s', [.5, 15, .5]],
     rPop: ['R enemies take again, of the damage they took', 15, '%', [0, 200, 1]],
     rPopUp: ['R enemies take again, added per rank', 0, '%', [0, 50, 1]],
     rHeal: ['R allies heal, of the damage they took', 30, '%', [0, 200, 1]],

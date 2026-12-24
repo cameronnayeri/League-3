@@ -49,10 +49,10 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 
 Picked by Clug on 2026-12-23 in place of the Chariot.
 
-- It reaches the whole map: all champions are marked for 3 s, enemies and allies, and she too.
-- When the mark ends, enemies take 15% of the damage they took while marked again, as true damage. Allies heal for 30% of the damage they took.
-- What counts is the damage after armor. Damage a shield took counts too.
-- It hurts nobody by itself, but it makes enemies Foretold, so her team sees all of them for 4 s. A slider turns that off.
+- It reaches the whole map and works at once, on the damage champions took in the last 5 s (slider R looks back).
+- Enemies take 15% of that damage again, as true damage. She and her allies heal for 30% of theirs.
+- What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
+- Every enemy becomes Foretold, so her team sees all of them for 4 s. A slider turns that off.
 
 ## The look
 
@@ -83,7 +83,7 @@ The ones her kit uses:
 - Passive: enemy champions only. Each landing of Q does it again.
 - W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
-- R: a 0.4 s wind up, then everybody at once. An enemy who is untouchable at that moment is not marked. Minions and monsters are not marked. Whoever dies loses the mark.
+- R: a 0.4 s wind up, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
 
 ## Still open
 

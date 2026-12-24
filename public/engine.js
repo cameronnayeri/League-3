@@ -1311,7 +1311,12 @@ function World(mapSettings, opt = {}) {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
       t.recall = 0;
       t.hurtT = 0;
-      if (t.verd) t.verd.sum += d; // the tarot champion's Judgement: after armor, before shields
+      /* the damage they took in the last 15 s, after armor and before shields, for the tarot champion's Judgement. again: from Judgement itself, which never counts */
+      if (d > 0 && !o.again) {
+        const L = t.took || (t.took = []);
+        L.push([w.t, d]);
+        while (w.t - L[0][0] > 15) L.shift();
+      }
       if (d > 0 && t.shields.length) d = absorb(t, d, src);
     }
 
@@ -1691,7 +1696,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, verd: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -3133,11 +3138,6 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
-    if (!CL && u.verd && (u.verd.left -= TICK) <= 1e-6) {
-      const m = u.verd;
-      u.verd = null; // first, so what it does is not counted again
-      if (hook(m.by).verdict) hook(m.by).verdict(m.by, u, m);
-    }
     if (u.weakT > 0) u.weakT -= TICK;
     /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
@@ -4107,7 +4107,6 @@ function World(mapSettings, opt = {}) {
       if (q.last === u) q.last = null;
       if (q.burn && q.burn.by === u) q.burn = null;
       if (q.fore && q.fore.by === u) q.fore = null;
-      if (q.verd && q.verd.by === u) q.verd = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;
