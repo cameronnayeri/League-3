@@ -276,7 +276,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
      between visits. So a page only waits for those of the champions who are there. The rest follow while nobody is busy, one at a time.
      A browser that can go on drawing meanwhile (R.ahead, Chrome) is asked for all of them right away */
   const OWN = {
-    all: () => [VX.warm()],
+    all: () => [VX.warm(), ...env.smogJobs()],
     eon: () => VX.jobs('eon', R.prep),
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
