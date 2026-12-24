@@ -2049,13 +2049,12 @@ function World(mapSettings, opt = {}) {
     t.burns = [...l.filter(q => q.id !== id), { tick: was ? was.tick : 0, ...o, id }];
     showBurn(t);
   };
-  /* Thrown into the air: the newest one counts, also when it is shorter. The stun that comes with it goes the same way, but a stun
-     from something else stays. t.lifted: when the stun of the last one ends */
+  /* Thrown into the air: the longest one counts, and a stun from something else runs on beside it. It ends a dash. Tenacity makes the
+     stun shorter but not the time in the air, and nobody can do anything before they land */
   const knockUp = (t, stun, up) => {
-    if (t.up > 0 && Math.abs(w.t + t.stun - (t.lifted || 0)) < .03) t.stun = 0;
     t.stun = Math.max(t.stun, stun);
-    t.up = up;
-    t.lifted = w.t + stun;
+    t.up = Math.max(t.up || 0, up);
+    if (t.kind === 'champ') t.dash = null;
   };
   const shove = (t, dx, dy, len, o = {}) => {
     if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return;
@@ -3132,7 +3131,14 @@ function World(mapSettings, opt = {}) {
     }
   }
   function held(u) {
-    // knocked, lifted or stunned
+    // knocked, lifted or stunned. The time of a stun and in the air also runs while they are pushed
+    const was = u.stun > 0 || u.up > 0;
+    if (u.up > 0) u.up -= TICK;
+    if (u.stun > 0) {
+      u.stun -= TICK;
+      u.wind = null;
+      u.cast = null;
+    }
     if (u.knock) {
       const k = u.knock;
       if (k.on) k.on(u, k);
@@ -3147,7 +3153,7 @@ function World(mapSettings, opt = {}) {
           u.knock = null;
           if (k.done) k.done(u, k);
           if (k.stun) {
-            u.stun = k.stun * ten(u);
+            u.stun = Math.max(u.stun, k.stun * ten(u));
             braced(u);
             emit('wall', { t: u });
             if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 });
@@ -3162,6 +3168,8 @@ function World(mapSettings, opt = {}) {
           }
         }
       }
+      /* what was clicked meanwhile happens now, or when the rest is over too */
+      if (!u.knock && u.kind === 'champ' && !u.dead && !(u.stun > 0) && !(u.up > 0) && !u.charm) next(u);
       return true;
     }
 
@@ -3215,15 +3223,9 @@ function World(mapSettings, opt = {}) {
       if (u.charm && !stuck) return !u.leap;
     }
 
-    if (u.up > 0) u.up -= TICK;
-    if (u.stun > 0) {
-      u.stun -= TICK;
-      u.wind = null;
-      u.cast = null;
-      if (u.stun <= 0 && u.kind === 'champ') next(u);
-      return true;
-    }
-    return false;
+    if (u.stun > 0 || u.up > 0) return true;
+    if (was && u.kind === 'champ') next(u);
+    return was;
   }
 
   function sick(u) {

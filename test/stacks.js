@@ -34,8 +34,19 @@ const mk = (key = 'eon') => {
 { const t = mk(), H = t.w.hook(t.u); t.u.ms = 400; t.A.zip(t.u, 100, 2, 'a'); const held = t.w.speed(t.u); H.uncapped = () => true; const free = t.w.speed(t.u); delete H.uncapped; ok('very fast is held back, unless an ability says otherwise', held < 650 && near(free, 800, 1), held, free); }
 
 /* thrown into the air */
-{ const t = mk(); t.A.lift(t.u, 2); t.go(.2); t.A.lift(t.u, .4); ok('a new knock up cuts a longer one short', near(t.u.up, .4) && near(t.u.stun, .4), t.u.up, t.u.stun); t.go(.5); ok('and then they can move', !(t.u.up > 0) && !(t.u.stun > 0)); }
-{ const t = mk(); t.A.stun(t.u, 2); t.A.lift(t.u, .4); t.go(.1); t.A.lift(t.u, .3); t.go(.4); ok('a stun from something else stays', !(t.u.up > 0) && near(t.u.stun, 1.5), t.u.stun); }
+{ const t = mk(); t.A.lift(t.u, 1); t.go(.2); t.A.lift(t.u, .4); ok('knock ups: the longest wins', near(t.u.up, .8) && near(t.u.stun, .8), t.u.up, t.u.stun); t.A.lift(t.u, 1.5); ok('also when it is the new one', near(t.u.up, 1.5)); }
+{ const t = mk(); t.A.stun(t.u, 2); t.A.lift(t.u, .4); t.go(.5); ok('a stun from something else stays', !(t.u.up > 0) && near(t.u.stun, 1.5), t.u.stun); }
+for (const ten of [0, 60]) { const t = mk(), x = t.u.x; t.u.ten = ten; t.A.lift(t.u, .8); t.go(.5); t.w.send('me', { k: 'move', x: x + 500, y: Y }); t.go(.25); const early = t.u.x - x; t.go(.4);
+  ok('a click in the air counts after landing, tenacity ' + ten, early === 0 && t.u.x > x + 50, early, t.u.x - x); }
+{ const t = mk(), x = t.u.x; t.u.ten = 60; t.w.send('me', { k: 'move', x: x + 900, y: Y }); t.go(.2); t.A.lift(t.u, .8); const at = t.u.x; t.go(.7); ok('nobody walks in the air, also with tenacity', t.u.x === at, t.u.x - at); }
+{ const t = mk(), x = t.u.x; t.u.dash = { dx: 1, dy: 0, left: 600, v: 1000, step() {} }; t.go(.1); t.A.lift(t.u, .4); const at = t.u.x; t.go(1); ok('a knock up ends a dash', at > x && t.u.x === at && !t.u.dash, t.u.x - at); }
+
+/* pushed */
+for (const more of ['', 'stun']) { const t = mk(), x = t.u.x; if (more) t.A.stun(t.u, .5); t.A.shove(t.u, 1, 0, 300); t.w.send('me', { k: 'move', x: x - 500, y: Y }); t.go(.15); const mid = t.u.x; t.go(.2); const end = t.u.x; t.go(.6);
+  ok('a click while pushed counts afterwards' + (more && ', after the stun'), mid > x + 100 && t.u.x < x + 250 && (!more || near(end, x + 300, 1)), mid - x, end - x, t.u.x - x); }
+{ const t = mk(); t.A.stun(t.u, 1); t.A.lift(t.u, .5); t.A.shove(t.u, 1, 0, 300); t.go(.2); ok('a stun and a knock up run on while pushed', near(t.u.stun, .8) && near(t.u.up, .3), t.u.stun, t.u.up); }
+{ const t = mk(); t.A.stun(t.u, 3); t.A.shove(t.u, 0, 1, 3000, { stun: 1 }); t.go(1); ok('a wall never makes a stun shorter', !t.u.knock && near(t.u.stun, 2), t.u.stun); }
+{ const t = mk(); t.A.shove(t.u, 0, 1, 3000, { stun: 1 }); let most = 0; for (let i = 0; i < 60; i++) { t.w.tick(); most = Math.max(most, t.u.stun); } ok('and still stuns on its own', near(most, 1), most); }
 
 /* a charm and a stronger slow */
 { const t = mk(), x = t.u.x; t.A.charm(t.u, t.by, 1); t.A.slow(t.u, .9, 3); t.go(.05); t.w.send('me', { k: 'move', x: x - 2000, y: Y }); t.go(.5);
