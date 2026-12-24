@@ -1995,6 +1995,7 @@
     svTrisTo,
     svLog,
     stub,
+    svBody,
     svWait,
     svSlug,
     svQ,

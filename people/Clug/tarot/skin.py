@@ -90,6 +90,20 @@ neck = rig.matrix_world @ rig.data.bones[full['Head']].head_local
 tall = max((W @ v.co).z for v in me.vertices)
 for v in me.vertices:
     p = W @ v.co; v.co = W.inverted() @ (p + (p - neck) * (HEAD - 1) * done[spot[v.index]].get('Head', 0))
+
+# her hair is pulled in toward her skull, picked by Clug. HAIR is how much of what sticks out beyond the skull stays (1 is all of it).
+# Her face stays as it is, and close to it the hair moves less. Sizes are in the game's units, seen from the top of her neck
+HAIR = float(os.environ.get('HAIR', .7)); unit = 190 / tall; held = np.array([done[s].get('Head', 0) for s in spot])
+P = np.array([(W @ v.co - neck) * unit for v in me.vertices]); skull, wide = np.array([.2, 3.5, 15]), np.array([16.5, 19, 19])
+across, high = img.size; drawn = np.array(img.pixels[:], np.float32).reshape(high, across, 4); face = set()
+for f in me.polygons:
+    u = sum((uv[l].uv for l in f.loop_indices), Vector((0, 0))) / len(f.loop_indices); r, g, b = drawn[int(u.y % 1 * high) % high, int(u.x % 1 * across) % across, :3]; vs = list(f.vertices); c = P[vs].mean(0)
+    if r > .25 and r - b > .25 * r and r - g > .2 * r and held[vs].min() > .5 and abs(c[0]) < 20 and c[1] < 6.5 and c[2] < 31: face.update(vs)
+F = P[sorted(face)]; far = np.array([np.sqrt(((F - p) ** 2).sum(1)).min() for p in P]); free = np.clip((far - 1) / 9, 0, 1) * np.clip(held * 2 - 1, 0, 1)
+r = np.sqrt((((P - skull) / wide) ** 2).sum(1)); r = np.maximum(r, 1); P = skull + (P - skull) * (1 + ((1 + (r - 1) * HAIR) / r - 1) * free)[:, None]
+for v, p in zip(me.vertices, P):
+    if free[v.index] > 0: v.co = W.inverted() @ (neck + Vector(p) / unit)
+print('HAIR', HAIR, 'face corners', len(face), 'moved', int((free > 0).sum()))
 print('HEIGHT for npm run prep, --height keeps her body the same size:', round(190 * max((W @ v.co).z for v in me.vertices) / tall, 1))
 
 world = W.copy(); body.parent = None; body.matrix_world = world

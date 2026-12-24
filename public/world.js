@@ -206,6 +206,20 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
    His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
    u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
   const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
+  /* how high a champion comes up on the screen while he stands still, for his health bar. rise(forward, high) says how high a
+     spot looks. Measured once, in his standing pose, facing away from the camera, where a head that leans forward sticks up most.
+     So it never moves with his moves or his turning. 0: his model is not here yet */
+  const REACH = {};
+  const reach = (k, rise) => {
+    if (k in REACH) return REACH[k];
+    const made = stubOf(k);
+    const m = made ? env.svBody() : asset(k);
+    if (!m) return 0;
+    let top = 0;
+    const how = made ? { pose: ServoRig.bones(ServoRig.POSES.idle) } : { clip: 'idle' };
+    PF.span('Height of ' + k, () => R.corners(m, how, (y, z) => (top = Math.max(top, rise(y, z)))));
+    return (REACH[k] = top);
+  };
   let UNITS = new Map();
   let POS = null;
   let RATE = null;
@@ -1337,7 +1351,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (u.dead) s.act = null;
     }
     /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
-    const loop = u.inv > 0 && (Cast.LIST[u.key].look || {}).hold;
+    const loop = u.inv > 0 && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
       if (s.clip !== loop) {
@@ -1931,6 +1945,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         }
         if (u.kind === 'champ') {
           if (!u.dead) champion(u, x, y, dt, items);
+          if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
           const s = ST.get(u.id);
           if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
         } else if (u.kind === 'minion') {
@@ -1974,9 +1989,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
-    tarot.tick(items, o.units, o.pos, o.sees);
+    tarot.tick(items, o.units, o.pos, o.sees, o);
     env.auraing(dt, o.units, o.pos, o.sees);
-    env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
+    env.dizzying(dt, items, o.units, o.pos, o.sees, o);
+    env.charming(dt, items, o.units, o.pos, o.sees, o);
+    env.revealing(dt, items, o.units, o.pos, o.sees, o);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
     soaking(dt, items, o.units, o.pos, o.sees);
@@ -2320,7 +2337,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2416,6 +2433,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     VX,
     pen,
     ready: k => !!(stubOf(k) || asset(k)), // is this champion's model here yet
+    reach,
     light: R.light,
     /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models:
       () => Object.values(INFO),

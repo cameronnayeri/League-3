@@ -1184,7 +1184,7 @@ function create(cv) {
       return h;
     };
 
-    const put = (x, y, h, a, d, on, off) => {
+    const put = (x, y, h, a, d, on, off, z = 0) => {
       const p = A.position.array;
       const t = A.tint.array;
       const s = A.dash.array;
@@ -1192,7 +1192,7 @@ function create(cv) {
       const j = n * 4;
       p[i] = x;
       p[i + 1] = y;
-      p[i + 2] = 0;
+      p[i + 2] = z;
       t[j] = h[0];
       t[j + 1] = h[1];
       t[j + 2] = h[2];
@@ -1302,7 +1302,7 @@ function create(cv) {
         const m = path.length;
         need(m * 3);
         for (let i = 1; i + 1 < m; i++) {
-          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0);
+          for (const q of [path[0], path[i], path[i + 1]]) put(q[0], q[1], h, a * T.alpha, 0, 0, 0, q[2]); // a third number lifts a corner off the ground
         }
       },
       line(x, y, x2, y2, c, lw) {
@@ -2083,6 +2083,27 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       ); /* hide: bones shrunk to nothing, like Ike's sheath while his katana is out. Bones without keys keep their scale, so they are set back first */
   }
 
+  /* every corner of a model in one held pose: f(how far forward, how high), in game units from the spot he stands on.
+     how: { clip } the first picture of a move, or { pose } for a model built in code. Slow, so once for each model */
+  function corners(m, how, f) {
+    const inst = m.pool[0] || instance(m);
+    const obj = inst.obj;
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    obj.scale.set(1, 1, 1);
+    if (m.kind === 'recipe') pose(inst, m, how.pose || {});
+    else if (inst.mixer && inst.actions[how.clip]) play(inst, { clip: how.clip, t: 0 });
+    settle(inst);
+    inst.done = null; // the next picture puts him back where he belongs
+    for (const me of inst.meshes) {
+      const n = me.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += 2) {
+        me.getVertexPosition(i, A3).applyMatrix4(me.matrixWorld);
+        f(A3.y, A3.z);
+      }
+    }
+  }
+
   /* a light in this picture: ask again every picture for as long as it should shine. x, y, z where, r how far it reaches, color, power 1 is a normal lamp.
      Only the ground, houses and characters take it. When more than 8 shine, the ones that matter least are left out: weak, small or far from the middle of the picture */
   let lamps = [];
@@ -2769,6 +2790,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     renderer,
     scene,
     model,
+    corners,
     load,
     mesh,
     single,
