@@ -119,7 +119,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - `public/fro.js`: springy hair. Any model with the bones froTop, froBack, froFront, froL and froR under the head gets it by itself. The feel is in `FEEL` at the top.
 - `public/dangle.js`: a loose tube that wobbles. Any model with the bones snorkel0, snorkel1 and so on gets it by itself. The feel is in `FEEL` at the top.
 - Snorkel's clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `whistle` (W), `blast` (E, one hand), `soak` (first two shots of R, sniper in both hands), `ult` (sniper shot) and `flair` (breakdance). The bones `pistoltip` and `snipertip` say where the water comes out.
-- Water is in `fx/snorkel.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
+- Water is in `fx/snorkel.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping, only a look. Her passive shows them to her team with `reveal()`. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
 - `test/snorkel-online.js` plays her over a slow line. `netcheck.js` counts the enemy's shots as yours, so give it an enemy who fights up close.
 - Snorkel's sounds are ElevenLabs recordings in `public/assets/snorkel.sfx`: `paa` (basic attack) and `pe` (E) have two takes that take turns, `pq` (the second shot is the same one, a bit higher), `pqhit` (Q lands), `pw` (whistle), `pmope` (on each champion the whistle slows), `pehit` (E lands), `pr1`, `pr2`, `pr3c`, `pr3`, `pr3hit`. Packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). `pahit` and `ppump` (3 takes) are recorded too. The ElevenLabs flow is called League 3 - Snorkel sounds.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of Smokey's R is wet and when it burns, and both the rules and the drawing use it.
@@ -154,16 +154,29 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 ## Tarot's kit
 
 - A fortune teller between support and mage. The design is in `people/Clug/designs/tarot.md`, all her numbers are sliders, `test/tarot.js` and `test/tarot-online.js` check her.
-- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): her team sees them for 4 s, and her next basic attack or any damage from an ally deals bonus damage (`told()` in her kit).
+- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): for 4 s, her next basic attack or any damage from an ally deals bonus damage and uses it up (`told()` in her kit). Apart from that they are also Revealed for 4 s, see below.
 - Q is one card that lands three times in rectangles (zone `tarotcard`), each landing stronger. It hurts enemies and shields allies whose body touches it. Somebody hit twice by one throw only gets the rest, up to the stronger landing.
-- W makes the ally under the mouse, or her, untouchable for 0.3 s. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more.
+- W throws a card that takes 0.25 s, also to herself, and makes them untouchable and held still for 0.5 s. It goes to whoever of her team is closest within 100 units of the cursor. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more, 1.2 to 1.6 s by rank.
+- Her cards are Clug's pictures (`public/assets/fx/tarot-*.jpg`), made by `people/Clug/tarot/cards.js`.
 - R winds up for 2 s, then hurts all enemies and heals all allies on the map, more for the damage they took in the last 5 s (`t.took`, kept by `damage()` on the server for 15 s).
 
 ## Shields and allies, for any champion
 
 - Every shield is its own entry in `u.shields` with its own size and time. They add up, and damage goes into the one that ends soonest. Give one with `shield(t, size, seconds)` or `ward()` in a kit. `u.shield` is only the sum, for reading. `test/shields.js` checks it.
-- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `pace` on a charm sets how fast they walk.
+- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `per: { eStun: 'eStunUp' }` in a champion's block makes the ability card show a number for each rank.
 - `node people/Clug/icons/pack.js <key>` puts a champion's pictures from `people/Cameron/icons/pics` into `public/icons.js` without Python.
+
+## When effects meet, for any champion
+
+- **Slows** never add up: the strongest counts, and a weaker one that lasts longer takes over after it. Attack slows (`dull`), charms and fears work the same way. The waiting ones are in `u.slows` and `u.dulls`, on the server only: whatever sets `u.slow` or `u.dull` to 0 has to clear them too.
+- **Charms** slow by 50% (Charm slows by, under All champions). Somebody charmed walks around walls. `meet(list)` in a kit gives the spot where a group meets. A pink heart beats over them (`public/fx/charmed.js`).
+- **Burns** run side by side: `ablaze(t, id, { by, left, dps, hot })` in a kit, never `t.burn =`. **Bursts of speed** add up: `zip(t, by, seconds, id)`. The same id again starts over in both.
+- **Stuns** do not stop a dash or a leap, but the hit after it does not happen if they are still stunned. Knock ups, pushes, roots and charms do end a dash.
+- **Knock ups:** the longest counts, and nobody acts before they land. `lift(t, up, then)` can stun for a while after the landing.
+- **Held still:** `halt(u, seconds)` in a kit: no moving and nothing new, what they already started goes on.
+- **Revealed:** `reveal(t, seconds)` in a kit (`u.revT`, sent as `rev`) lets the other team see somebody, unless they are invisible. See-through eyes show over them only while they would not be seen without it (`u.eyed`, `public/fx/revealed.js`).
+- **Over somebody's head:** `o.mount(u, x, y, units, px, nearer)` (`mount()` in `game.js`) puts something 3D on their health bar, so it stays in place at the edges of the screen. Health bars find their own height from the model.
+- `test/slows.js` and `test/stacks.js` check this.
 
 ## Summoner spells
 
@@ -231,7 +244,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle), no sounds and simple shapes for effects, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.
