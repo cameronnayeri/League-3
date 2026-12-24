@@ -250,6 +250,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk's Q has movement lines: green wisps stream behind the orb and bend with it when it bounces off a wall
+- 2026-12-24: The waves of Drunk's poison ult are lower, lean outward more and break up sooner, with a little less foam, drops and sparkles
+- 2026-12-24: Drunk's rope belt sits closer to her hips, is twisted tighter, and has one thickness and one yellow all the way round (`rope` in `people/Cameron/drunk/tune.json`)
 - 2026-12-24: Drunk's W flies from where she stood when she threw it, walking on no longer turns it, and it moves much smoother
 - 2026-12-24: Drunk wears a thick twisted yellow rope low on her hips, with a knot behind her left hip and two ends that swing
 - 2026-12-24: Drunk's poison ult is a storm of liquor now: waves rise round her one after another, with foam, crash and leave drops and sparkles. The liquor on each enemy has foam and bubbles too
