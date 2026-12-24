@@ -13,6 +13,7 @@ const outline = P => P.flatMap(([x, y, tip], i) => { const n = P.length, at = k 
 const PASSED = x => { let d = 1; while (d < 30 && FLY(d) < x) d += .1; return d; }; // the drawing in which their feet are there
 const oval = (x, y, r, flat) => (X, Y) => (Math.hypot(X - x, (Y - y) / flat) - r) * flat;
 function drunkskid(d) {
+  d++; // it starts when they have just begun to move
   const [L, put] = board(), head = FLY(d);
   if (head < 40) return L;
   const chips = pour('skid', () => { const g = dice(23); return Array.from({ length: 13 }, (_, i) => { const s = i % 3 ? 1 : -1; return { x: 60 + i * 23 + g(-8, 8), y: s * g(24, 34), to: s * g(22, 74), fwd: g(20, 80), r: [6.5, 3.2, 4.6, 2.6, 5.4][i % 5], a: g(0, TAU), turn: g(-.8, .8), n: Math.floor(g(3, 5)), life: g(5, 9) }; }); });

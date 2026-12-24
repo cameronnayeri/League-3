@@ -10,7 +10,8 @@
  "rope": { "thick": 8.6, "room": 0, "back": 95, "front": 92, "turns": 10, "knot": 55, "ends": [33, 29], "colors": ["#c08c2e", "#cf9c38", "#e6b646", "#ecbf50", "#f0c658"] },
  "neckline": { "edge": 130.6, "rise": 2.0, "wide": 0.85, "apart": 4.25, "high": 3.1, "dark": 0.8, "light": 0.5, "tone": [0.62, 0.42, 0.33] },
  "moves": "eon",
- "clips": { "idle": { "out": 14 }, "run": { "out": 8 }, "run2": { "out": 14 }, "run3": { "out": 14 }, "blink": {} },
+ "clips": { "run": { "out": 8 }, "blink": {} },
+ "mixamo": { "idle": { "file": "Drunk Idle" }, "idle2": { "file": "Drunk Idle Variation" }, "walk": { "file": "Drunk Walk1", "stay": 1 } },
  "props": {}, "shown": {},
  "events": { "blink": 0.25, "attack": 0.3, "attack2": 0.3, "q": 0.26, "w": 0.2, "e": 0.25, "ult": 0.3, "pull": 0.3 }
 }

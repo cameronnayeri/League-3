@@ -8,11 +8,8 @@
 (window.Effects ||= {}).drunk = env => {
   const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
-  /* her walk (public/tipsy.js). The numbers start where FEEL has them */
-  const T = Tipsy.FEEL;
-  fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
-    ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
-  env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
+  /* her walk is Cameron's Mixamo clip, played at this speed. 1 is as it was recorded, about a quarter of how fast she really moves */
+  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1, .25, 5, .05, ' times']]);
   const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
@@ -65,7 +62,7 @@
   };
   const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
 
-  const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
+  const say = (n, at, k = 1) => (typeof Snd === 'undefined' ? null : Snd.play(n, at, 1, k)); // the tests have no sound
   const strain = new Map(); // the sound of her ropes holding, one for all of them: her id -> it
   const slack = id => { const s = strain.get(id); if (s) s.quiet(); strain.delete(id); };
 
@@ -114,7 +111,6 @@
       const n = Math.hypot(e.dx, e.dy) || 1;
       const dx = e.dx / n;
       const dy = e.dy / n;
-      const p = spotOf(e.t);
       const hold = e.u.def.kit.eHold;
       /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
       const champ = e.t.kind === 'champ';
@@ -122,9 +118,18 @@
       env.drawn({ ...o, big: 1 });
       env.drawn({ ...o, near: 200 });
       if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
-      /* they come down on their feet and slide. It stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
-      const s = champ ? 1 : .7;
-      if (p) env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, x: p.x, y: p.y, z: 5, dx, dy, at: slid(p, dx, dy, freeWay(p, dx, dy, e.u.def.kit.ePush), s) });
+      /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does.
+         The skid stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
+      const from = spotOf(e.t) || { x: e.x, y: e.y };
+      const t1 = env.NOW + hold + .5;
+      const slide = () => {
+        const p = spotOf(e.t);
+        if (e.t.dead || env.NOW > t1) return;
+        if (!p || Math.hypot(p.x - e.x, p.y - e.y) <= 25) return void wait(.01, slide);
+        say('dskid', e.t, champ ? 1 : .35);
+        env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, ...from, dx, dy, at: slid(from, dx, dy, freeWay(from, dx, dy, e.u.def.kit.ePush), champ ? 1 : .7) });
+      };
+      wait(hold, slide);
     },
     drunkr(e) {
       if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
