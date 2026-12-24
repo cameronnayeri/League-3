@@ -8,6 +8,8 @@ globalThis.window = {};
 const any = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 1 : k === Symbol.iterator ? function* () {} : any(), apply: () => any(), construct: () => any() });
 const files = fs.readdirSync(path.join(pub, 'fx')).filter(f => /-(cel|laser)\.js$/.test(f));
 ok('there are files for both styles', files.length > 0 && files.length % 2 === 0, files.length);
+/* files a style is made from: on the page they stand before it, so they are loaded first here too */
+for (const [f, by] of [['roamer-links.js', 'roamer-cel.js']]) { const at = page.indexOf(`src="fx/${f}"`); ok(f + ' is on the page before ' + by, at > 0 && at < page.indexOf(`src="fx/${by}"`)); require(path.join(pub, 'fx', f)); }
 for (const f of files) {
   ok(f + ' is on the page', page.includes(`src="fx/${f}"`));
   const had = new Set(Object.keys(window.Restyle || {}));
