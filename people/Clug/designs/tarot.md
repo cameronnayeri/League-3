@@ -27,6 +27,7 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 
 - Each bounce is a share of the throw (half of it) and has its own slider, so after a short throw the cards overlap. Each also has a slider for a fixed length instead.
 - The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
+- A card hits everybody whose body touches it, not only who has their middle on it.
 - It only hits where it lands and flies over people and walls.
 - Enemies see the next landing when the card leaves the ground, not all three at once.
 

@@ -20,12 +20,11 @@ const spots = (K, x, y, a) => {
   let to = 0;
   return hop.map(from => { to += from; return { x: x + a[0] * to, y: y + a[1] * to, from }; });
 };
-/* is this spot on a card (or on the trail of R): half across the way it goes, r along it */
-const inside = (z, p, more = 0) => {
-  const x = p.x - z.x, y = p.y - z.y;
-  return Math.abs(x * z.fx + y * z.fy) <= z.r + more && Math.abs(x * z.fy - y * z.fx) <= z.half + more;
+/* does a card touch somebody's body, a circle of t.r: half across the way it goes, r along it. The same as the areas of other champions */
+const touches = (z, t) => {
+  const x = t.x - z.x, y = t.y - z.y;
+  return Math.hypot(Math.max(0, Math.abs(x * z.fx + y * z.fy) - z.r), Math.max(0, Math.abs(x * z.fy - y * z.fx) - z.half)) <= t.r;
 };
-
 /* ---------- 2. the rules ---------- */
 const NAMES = ['star', 'moon', 'sun'];
 const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, shield, heal, zip, show, move, cd, dist }) => {
@@ -57,8 +56,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       if (i < 2) fly(u, K, all, a, i + 1, got);
       if (CL) return;
       const [hurt, guard] = PARTS[i].map(n => dm(u, 'q', n));
-      for (const t of team(u)) if (inside(z, t)) { const more = missing(got, t, guard); if (more) shield(t, more, K.qShieldT); } // each landing is a shield with its own time
-      hits(u, p.x, p.y, Math.hypot(z.r, z.half), t => { if (inside(z, t) && !(t.inv > 0)) strike(u, t, missing(got, t, hurt)); });
+      for (const t of team(u)) if (touches(z, t)) { const more = missing(got, t, guard); if (more) shield(t, more, K.qShieldT); } // each landing is a shield with its own time
+      hits(u, p.x, p.y, Math.hypot(z.r, z.half), t => { if (touches(z, t) && !(t.inv > 0)) strike(u, t, missing(got, t, hurt)); });
     } });
   };
 
@@ -236,6 +235,6 @@ const add = put => put('tarot', {
     rHealUp: ['R allies heal, added per rank', 0, '%', [0, 50, 1]],
     ...nums } });
 
-root.Tarot = { add, spots, inside, bounceOf };
+root.Tarot = { add, spots, touches, bounceOf };
 if (typeof module !== 'undefined') module.exports = root.Tarot;
 })(typeof window !== 'undefined' ? window : globalThis);

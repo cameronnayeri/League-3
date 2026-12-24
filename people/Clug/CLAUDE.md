@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot's Q hits everybody whose body touches the card (it only hit who had their middle on it), and shields allies the same way
 - 2026-12-23: Tarot's R also has base damage (100 to 250 + 40%) and a base heal (80 to 200 + 30%), beside what it looks back at
 - 2026-12-23: Tarot's R has a 2 s wind up (was 0.4), with a ring closing in on her that everyone sees
 - 2026-12-23: Tarot's R, Judgement, works at once and looks back: enemies take 15% of the damage they took in the last 5 s again, allies heal for 30% of theirs. The marks are gone. New on champions, on the server only: `took`, the damage they took in the last 15 s

@@ -33,12 +33,15 @@ ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFi
 { const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [500, 700, 850][i]) && near(e.dy, 1, .001))); }
 
 /* ---------- Q: what it does ---------- */
-{ const t = mk({ qFix1: 300, qFix2: 300 }), at = [400, 700, 1000].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 550, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
+{ const t = mk({ qFix1: 400, qFix2: 400 }), at = [400, 800, 1200].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 600, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
   t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.6, s => at.forEach((d, i) => { if (!when[i] && d.hp < HP) when[i] = s; }));
   const lost = at.map(d => HP - d.hp);
   ok('each landing hits when it lands: 0.54, 1.04 and 1.54 s', [.536, 1.036, 1.536].every((v, i) => near(when[i], v, .06)), when.map(v => v && v.toFixed(2)).join());
   ok('each does its own damage, the later the more', ['qStar', 'qMoon', 'qSun'].every((n, i) => near(lost[i], hit(t, at[i], raw(t, n)))) && lost[0] < lost[1] && lost[1] < lost[2], lost.map(Math.round).join());
   ok('no slow, no burn', at.every(d => !(d.slow > 0) && !d.burn)); ok('beside a card and between two cards nobody is hit', out.hp === HP && behind.hp === HP, out.hp, behind.hp); }
+/* a card is 280 across and 170 deep, so its edges are 140 and 85 from its middle. It hits a body that touches it */
+{ const at = (x, y, ally) => { const t = mk({ qFix1: 900, qFix2: 900 }), d = ally ? t.pal : t.foe(X, Y + 700), r = d.r; if (!ally) d.hp = HP; t.put(d, X + 400 + x(r), Y + y(r)); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); return ally ? d.shield > 0 : d.hp < HP; }, no = () => 0;
+  ok('a card hits whoever it touches: at its side, its end and behind it', at(no, r => 140 + r - 4) && at(r => 85 + r - 4, no) && at(r => -85 - r + 4, no)); ok('and nobody just past it', !at(no, r => 140 + r + 4) && !at(r => 85 + r + 4, no) && !at(r => 85 + r * .8, r => 140 + r * .8)); ok('the same for allies', at(no, r => 140 + r - 4, 1) && !at(no, r => 140 + r + 4, 1)); }
 /* hit by which landings, and what it adds up to */
 const twice = (on, who = 'foe') => { const t = mk({ qFix1: 300, qFix2: 300 }), d = who === 'foe' ? t.foe(X + 400, Y + 600) : t.pal; if (who === 'foe') d.hp = HP; const got = []; t.s({ k: 'q', x: X + 400, y: Y }); let was = who === 'foe' ? HP : 0, i = -1;
   t.go(1.65, s => { const k = s < .7 ? 0 : s < 1.2 ? 1 : 2; if (k !== i) { i = k; t.put(d, X + 400 + 300 * k, on.includes(k) ? Y : Y + 600); } const now = who === 'foe' ? d.hp : d.shield; if (Math.abs(now - was) > 1) { got.push(Math.abs(now - was)); was = now; } }); return { t, d, got, all: got.reduce((a, b) => a + b, 0) }; };
