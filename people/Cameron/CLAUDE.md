@@ -41,8 +41,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Smoke of the vents and the brush
 
-- `public/fx/vents.js` draws all of it, brush and steam vents, in one draw call (settings: Smog in Effects). `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
-- A cloud opens (see-through and lighter) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
+- `public/fx/vents.js` draws all of it, brush and steam vents (settings: Smog in Effects), after Cameron's pick Giants (Promare, sakugabooru post 111890): a few big masses with lumps that well up and roll down, real balls drawn on a picture of their own, then made flat in two tones. How it goes step by step is at the top of the file. An open cloud is drawn at street height, so it never covers whoever is in it. `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
+- A cloud opens (it fades, and its light side goes thinner than its shadow side; the smoke itself does not move for anybody, Cameron asked for that) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
@@ -257,6 +257,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The smoke of the vents and the brush is Cameron's pick Giants: big lumps in two flat colors. With somebody you see inside, the cloud fades and its drawing gets lighter
 - 2026-12-24: The cursor is Blade now, Cameron's pick. The other cursors and their row in Settings are gone
 - 2026-12-24: Fire on a burning champion in style 2 is smaller, so it holds the body and does not hide who it is
 - 2026-12-24: All of Smokey's effects in style 2 are drawn new, after the clips Cameron picked: Q is a white flash, then black smoke with fire in its cracks and a second blast beside it. The oil is a thin film with light lines that move. Lit oil flashes, and the fire runs both ways round the edge until it closes. On E a hard front of fire races along the trail. R winds bands of fire round him, then the edge burns. Burning people have red fire behind them and bright low flames in front. No numbers changed
