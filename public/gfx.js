@@ -943,7 +943,9 @@ function create(cv) {
           if (p && p.parts) looks.push((q.userData.suit = suitOf(p)));
           if (q.map) {
             maps = Math.max(maps, q.map.image ? q.map.image.width : 0);
-            if (p && p.smooth) {
+            // painted pictures are smoothed up close. Only small ones, made of clear pixels, keep them
+            if ((p && p.smooth) || (q.map.image && q.map.image.width >= 512)) {
+              q.map.magFilter = THREE.LinearFilter;
               q.map.anisotropy = 4;
             } else {
               q.map.magFilter = THREE.NearestFilter;

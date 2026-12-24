@@ -46,6 +46,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
+## How sharp the picture is
+
+- `quality()` and `pace()` in `public/world.js`. Auto draws at the size of the screen, 5 million pixels at most, steps down while it runs slow and climbs back. Sharp draws up to 8.3 million pixels, twice the screen at most. Fast is 70%.
+- Champion pictures from 512 pixels wide are smoothed up close (`opened()` in `public/gfx.js`), smaller ones keep clear pixels unless their look says `smooth`.
+
 ## Music
 
 - `public/music.js` is all of it: the tracks (`SONGS`), the loop without a gap, and the player above the list of looks. Saved as `song`, `songOn`, `songVol`, `songStay`. The volume is also in Settings.
@@ -223,6 +228,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The picture is sharper. Auto goes back to full sharpness after a slow moment and one stutter no longer lowers it, Sharp draws up to twice as fine as the screen (smooth edges and ink lines), and champions' textures are smooth up close instead of blocky. Small pixel pictures (Eon, the cigarette) stay as they are
 - 2026-12-23: Goro in style 2: R lands with one thick main bolt, E is thrown the right way in all eight directions, the dust of a missed Q is ahead of his paws and bigger (he used to cover it)
 - 2026-12-23: Ike's E dash in style 2 is a softer, smaller curved cut, like his E attacks
 - 2026-12-23: Snorkel in style 2: the hits of her big attack and of the last shot of R are 38 percent smaller, and her Q has two hits that take turns (`snsplit`, `snsplit2`). `size` in `people/Cameron/drawn/snorkel.js` is how big each one is

@@ -1713,42 +1713,58 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       items.push({ model: shape(k), x, y, z: -700, scale: .3, ink: INK, pose: {} });
     }
   };
-  /* how sharp the picture is. Auto starts sharp and steps down while the computer cannot keep up. If a step does not
-     help, the picture was not the reason and it goes back */
-  const Q = { mode: 'auto', ratio: 1, n: 0, sum: 0, was: 0, back: 0, stop: false };
-  const most = () => Math.min(2, devicePixelRatio || 1, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight)));
+  /* how sharp the picture is. Auto starts at full size and steps down while the computer cannot keep up. A few slow
+     pictures in between do not count. If a step does not help, the picture was not the reason and it goes back. Once
+     it runs well again it tries the way back up, waiting longer each time it had to come down again.
+     Sharp draws up to twice as large as the screen, which smooths edges, ink lines and textures. Fast is small */
+  const WAIT = 8000;
+  const Q = { mode: 'auto', ratio: 1, list: [], was: 0, back: 0, stop: false, good: 0, wait: WAIT, from: 0 };
+  const fits = many => Math.sqrt(many / Math.max(1, innerWidth * innerHeight)); // the ratio for this many pixels
+  const most = () => Math.min(2, devicePixelRatio || 1, fits(5e6));
+  const fine = () => { // a bit more than the screen has only blurs, so then exactly that
+    const own = Math.min(2, devicePixelRatio || 1);
+    const v = Math.min(2, fits(8.3e6));
+    return v > own * 1.2 ? v : Math.max(most(), Math.min(own, v));
+  };
+  const to = v => R.ratio((Q.ratio = v));
   function quality(mode) {
-    Object.assign(Q, {
-      mode,
-      n: 0,
-      sum: 0,
-      was: 0,
-      stop: false,
-      ratio: mode === 'fast' ? Math.min(1, most()) * .7 : most()
-    });
-    R.ratio(Q.ratio);
+    Object.assign(Q, { mode, was: 0, back: 0, stop: false, good: 0, wait: WAIT, from: 0 });
+    Q.list.length = 0;
+    to(mode === 'fast' ? Math.min(1, most()) * .7 : mode === 'sharp' ? fine() : most());
   }
 
   function pace(ms) {
-    if (Q.mode !== 'auto' || Q.stop || ms > 250 || document.hidden) return;
-    Q.sum += ms;
-    if (++Q.n < 50) return;
-    const m = Q.sum / Q.n;
-    Q.n = Q.sum = 0;
-    if (Q.was) {
-      if (m > Q.was * .93) {
-        Q.ratio = Q.back;
-        Q.stop = true;
-        Q.was = 0;
-        return R.ratio(Q.ratio);
-      }
-      Q.was = 0;
+    if (Q.mode !== 'auto' || ms > 250 || document.hidden) return;
+    if (Q.list.push(ms) < 50) return;
+    const all = Q.list.reduce((a, b) => a + b);
+    const usual = Q.list.sort((a, b) => a - b).slice(0, 42);
+    const m = usual.reduce((a, b) => a + b) / usual.length; // without the 8 slowest: a stutter is not a slow computer
+    Q.list.length = 0;
+    const was = Q.was;
+    Q.was = 0;
+    if (was && m > was * .93) {
+      Q.stop = true;
+      return to(Q.back);
     }
-    if (m < 18.5 || Q.ratio <= .55) return;
+    if (m < 18.5) {
+      Q.from = 0;
+      Q.good += all;
+      if (Q.ratio > most() - .01 || Q.good < Q.wait) return;
+      Q.good = 0;
+      Q.from = Q.ratio;
+      return to(Math.min(most(), Q.ratio / .8));
+    }
+    Q.good = 0;
+    if (Q.from) {
+      const v = Q.from; // the step up was too much
+      Q.from = 0;
+      Q.wait = Math.min(Q.wait * 2, 120000);
+      return to(v);
+    }
+    if (Q.stop || Q.ratio <= .55) return;
     Q.was = m;
     Q.back = Q.ratio;
-    Q.ratio = Math.max(.55, Q.ratio * .8);
-    R.ratio(Q.ratio);
+    to(Math.max(.55, Q.ratio * .8));
   }
 
   function puffing(dt, items) {
