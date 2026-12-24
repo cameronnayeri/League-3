@@ -2423,7 +2423,8 @@ function World(mapSettings, opt = {}) {
     } else if (k === 'amove') {
       u.recall = 0;
       if (u.wind) return;
-      let t = closest(u, c, u.range + 250);
+      /* only: champions and nobody else, while the player holds that key (o.only in game.js) */
+      let t = closest(u, c, u.range + 250, c.only);
       {
         const h = hook(u).held && hook(u).held(u);
         if (
@@ -2431,13 +2432,14 @@ function World(mapSettings, opt = {}) {
           t &&
           t !== h &&
           foes(u, h) &&
+          (!c.only || h.kind === 'champ') &&
           w.sees(u.team, h) &&
           reach(u, h, rangeTo(u, h)) &&
           !reach(u, t, rangeTo(u, t))
         ) {
           t = h;
         } else if (hook(u).held && t && t !== h && !reach(u, t, rangeTo(u, t))) {
-          t = closest(u, u, u.range) || t;
+          t = closest(u, u, u.range, c.only) || t;
         }
       }
       /* somebody only the kit lets them reach (Snorkel's net), when nobody is in normal reach */
@@ -2448,7 +2450,7 @@ function World(mapSettings, opt = {}) {
       /* rather the one he can still hit from here than one he has to drive to */
       const q = nearFree(n, c.x, c.y);
       u.path = null;
-      u.order = { k, x: q.x, y: q.y, t };
+      u.order = { k, x: q.x, y: q.y, t, only: c.only };
     } else if (k === 'recall') {
       if (u.atPad) return;
       stopAttack(u);
@@ -2459,11 +2461,12 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  const closest = (u, to, r) => {
+  const closest = (u, to, r, only) => {
     let b = null,
       d = 1e9;
     for (const t of w.units) {
       if (
+        (!only || t.kind === 'champ') &&
         foes(u, t) &&
         reach(u, t, r) &&
         w.sees(u.team, t) &&
@@ -2723,7 +2726,7 @@ function World(mapSettings, opt = {}) {
 
     if (a.k === 'amove') {
       if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, Math.max(u.range + 420, rangeTo(u, a.t)))) {
-        a.t = closest(u, u, u.range + 250);
+        a.t = closest(u, u, u.range + 250, a.only);
       }
       if (!a.t) {
         if (follow(u, a, speed(u))) {
