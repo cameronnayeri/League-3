@@ -10,6 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
+import { Hair } from './hair.js'; // a ponytail and loose locks
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -1503,6 +1504,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
+    if (by.hair0_0) inst.fro = new Hair(THREE, obj);
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {

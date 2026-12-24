@@ -56,11 +56,14 @@ for v in body.data.vertices:
     if x > .005: (body.vertex_groups.get(name) or body.vertex_groups.new(name=name)).add([v.index], x, 'REPLACE')
 print('hair points', count)
 
-# wooden soles do not bend: the toes follow the foot
+# wooden soles do not bend, and each sandal belongs to its own foot. Tripo tied them to the shins and to each other
 for v in body.data.vertices:
-  for sd in 'LR':
-    for g in list(v.groups):
-      if body.vertex_groups[g.group].name in ('toe' + sd, ('Left' if sd == 'L' else 'Right') + 'Toe_End') and g.weight: body.vertex_groups['foot' + sd].add([v.index], g.weight, 'ADD'); body.vertex_groups[g.group].remove([v.index])
+  p = W @ v.co; w = 1 - soft((p.z - .05) / .035)
+  if w <= 0: continue
+  for g in list(v.groups):
+    if g.weight * (1 - w) > .005: body.vertex_groups[g.group].add([v.index], g.weight * (1 - w), 'REPLACE')
+    else: body.vertex_groups[g.group].remove([v.index])
+  body.vertex_groups['foot' + ('L' if p.x > 0 else 'R')].add([v.index], w, 'ADD')
 
 # hair bones follow the head here, so they are sized with it
 moves.shape(rig, body, T['shape']); bpy.context.view_layer.update()
