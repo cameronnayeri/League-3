@@ -46,7 +46,7 @@ const FX = {
   ...Object.fromEntries(Object.entries({ drunkorb: [54, 0, [5, 40], 1], drunkheal: [16], drunksplash: [20], drunkgulp: [26], drunkbuff: [84, 84, [8, 65], 1], drunkring: [18], drunkpool: [49, 0, [7, 38], 1], drunkrope: [31, 0, [4, 23]], drunkbind: [50, 50, [6, 35], 1], drunktip: [52, 52, [6, 37], 1], drunkflick: [10, 0, [0, 7]], drunkdrop: [13] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'studio/wisps', ...['horb', 'sheet', 'hsplash', 'hpool', 'hring', 'regen'].map(f => 'studio/' + f), 'liquid', 'drunk'] }])),
   /* her toss flies for a quarter of a second, so it has 60 drawings a second. cuts: the game can bend it, see drawn.js */
   drunktoss: { small: 41, fps: 60, cuts: 12, px: 1.2, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk'] },
-  drunkstruck: { small: 9, big: 14, px: 1.4, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick', 'struck'] },
+  drunkskid: { small: 32, px: 1.2, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick', 'struck', 'skid'] }, drunkstruck: { small: 9, big: 14, px: 1.4, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick', 'struck'] },
   drunkdrip: { small: 24, px: 1.4, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick', 'struck'] },
   drunkkick: { small: 25, px: 1.2, far: 0, ways: [2], use: ['kit', 'studio/wisps', 'liquid', 'drunk', 'kick'] },
   /* the poison of her R (venom.js) */

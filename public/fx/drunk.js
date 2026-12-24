@@ -69,6 +69,25 @@
   const strain = new Map(); // the sound of her ropes holding, one for all of them: her id -> it
   const slack = id => { const s = strain.get(id); if (s) s.quiet(); strain.delete(id); };
 
+  /* how far somebody can be pushed from here before a wall stops them, as the push itself works it out in the engine */
+  const freeWay = (p, dx, dy, far) => {
+    const n = env.NAV;
+    if (!n) return far;
+    for (let l = 20; l < far; l += 20) {
+      const i = Math.floor((p.x + dx * l - n.ox) / n.D);
+      const j = Math.floor((p.y + dy * l - n.oy) / n.D);
+      const c = j * n.W + i;
+      if (i < 0 || j < 0 || i >= n.W || j >= n.H || n.clr[c] < 60 || (n.block && n.block[c])) return l - 20;
+    }
+    return far;
+  };
+  /* the skid is drawn 400 long. Made to fit the way once, it does not move after that */
+  const slid = ({ x, y }, dx, dy, far, wide) => {
+    const m = dx < 0 ? -1 : 1; // its light side stays up on the screen
+    const o = { x, y, z: 5, b: { u: [dx * far / 400, dy * far / 400, 0], v: [-dy * m * wide, dx * m * wide, 0] } };
+    return () => far > 60 && o;
+  };
+
   const EVENTS = {
     drunkache() {}, // these two are only heard
     drunkhang() {},
@@ -89,13 +108,13 @@
       const n = Math.hypot(e.dx, e.dy) || 1;
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
-    /* somebody was kicked: dust bursts out behind them as they take off, and again where they skid */
+    /* somebody was kicked: the hit goes along with them, and the street shows where they slid */
     drunkkicked(e) {
       if (!e.t || e.t.kind === 'building') return;
       const n = Math.hypot(e.dx, e.dy) || 1;
       const dx = e.dx / n;
       const dy = e.dy / n;
-      const dust = big => { const p = spotOf(e.t); if (p) env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: p.x, y: p.y, dx: -dx, dy: -dy }); };
+      const p = spotOf(e.t);
       const hold = e.u.def.kit.eHold;
       /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
       const champ = e.t.kind === 'champ';
@@ -103,8 +122,9 @@
       env.drawn({ ...o, big: 1 });
       env.drawn({ ...o, near: 200 });
       if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
-      wait(hold, () => dust(true));
-      wait(hold + .13, () => dust(false));
+      /* they come down on their feet and slide. It stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
+      const s = champ ? 1 : .7;
+      if (p) env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, x: p.x, y: p.y, z: 5, dx, dy, at: slid(p, dx, dy, freeWay(p, dx, dy, e.u.def.kit.ePush), s) });
     },
     drunkr(e) {
       if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
@@ -292,7 +312,8 @@
       }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
-      for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);
+      env.drawnSoon('drunkskid', 1);
+      for (const n of SHEETS) env.drawnSoon(n);
       env.paints.kit(); // for the lines behind her Q
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
