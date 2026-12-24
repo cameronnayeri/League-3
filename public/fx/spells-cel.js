@@ -53,6 +53,7 @@
     for (const { back, P } of runs) if (P.length > 2) (back ? D.under : f => f())(() => { const S = (m, o) => shape([...P.map(p => [p[0], p[1] + p[2] * (m + o)]), ...P.slice().reverse().map(p => [p[0], p[1] - p[2] * (m - o) - .3])]); D.engulf([x, y, z], CARD, [[S(1, 0), 'DEEP'], [S(.66, .2), 'LIT'], [S(.26, .5), 'CORE']], seed, k, { from }); }); };
   const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
   /* the pair at the heels, one a bit smaller. open: how far they are spread */
+  const put = (C, b, S, color, where, L = 3) => D.K.top.fill(L, C, b, S, color, 1, where);
   const wings = (C, b, s, open, x = 0) => { for (const [m, k] of [[1, 1], [-1, .84]]) { const o = { x, s: s * k, sy: m * open }; put(C, b, WING, D.C.DEEP, o, 2); put(C, b, VANE, D.C.LIT, o, 3); } };
   D.env.drawnFor('', ['port'], { style: 'cel' });
   return {

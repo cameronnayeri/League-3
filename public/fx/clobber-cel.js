@@ -271,6 +271,8 @@ window.ClobberMoves = (D, S) => {
       /* a burn on the street, as long and about as wide as it hits. It stays a little */
       if (!env.mark('markupper', cast, e.r / 380, e.wide / 100, strong)) play(cast, 1.3, (q, t) => { const p = pop(t, .05), z = leave(t, .5, 1.3), n = e.wide * .8; for (const [c, m, o] of [[D.C.GHOST, 1, .4], [D.C.DEEP, .5, .5 * Math.max(0, 1 - t / .5)]]) D.K.low.strip(m < 1 ? 2 : 1, [q.x, q.y, 5], q.f, [[.04, .04, .08], [.16, .3, .16], [.2, .16, .34], [.38, .5, .3], [.44, .3, .58], [.62, .72, .4], [.68, .5, .8], [.86, .7, .5], [.9, .4, .62], [1.0, .1, .2]].map(([f, l, r]) => [e.r * f * p, 0, l * n * m, r * n * m]), c, o * (1 - z)); }, { color, under: true });
       if (landed) play({ ...cast, x: e.hx ?? cast.x + e.dx * e.r * .5, y: e.hy ?? cast.y + e.dy * e.r * .5, z: 120 }, .4, (q, t) => strike('spark', q.C, CARD, lifted(q, 1.5), 84, t, 1, .34), { color }); };
+    /* a flat shape that lets go from one end to the other, for the fire on his fists */
+    const fading = (L, C, name, w, h, d, color, alpha, y0, y1) => { for (const s of strips(name, 0, d, 0)) for (let i = 0; i + 1 < s.length; i++) for (let j = 0; j < 2; j++) { const at = f => s[i].map((v, n) => mix(v, s[i + 1][n], f)), A = at(j / 2), B = at((j + 1) / 2), a = clamp(((A[0] + B[0]) / 2 - y0) / (y1 - y0), 0, 1); if (a > .02) paint(D.K.top, L, C, CARD, [[A, B]], w, h, 0, 0, color, alpha * a); } };
     /* a crack in the street: a jagged line with teeth, [along, across, wide] */
     const wide = (P, k) => P.map(([x, y, w]) => [x, y, w * k, w * k * .8]);
     return {
