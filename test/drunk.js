@@ -64,6 +64,12 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('it is narrow', s.d.hp === s.d.max);
 }
 {
+  const t = mk(-300), hp = t.d.hp;
+  t.s({ k: 'attack', id: t.d.id });
+  t.go(2);
+  ok('basic attacks hurt, but never make her tipsy', t.d.hp < hp && !t.u.force, hp - t.d.hp | 0);
+}
+{
   const t = mk(900, 1);
   t.s({ k: 'r', x: 0, y: Y });
   t.go(.5);
