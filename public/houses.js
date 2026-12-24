@@ -23,7 +23,7 @@ const WIDE = 64; // the houses' numbers go to the graphics card as a picture thi
 
 /* sliders, in Effects under Houses in front of you (fx/kit.js). near: houses start to go when you are this close to being hidden. wide: how far to both sides of you the street is cleared.
    group: houses that touch fade together, in groups about this big, 0 one by one */
-const START = { near: 90, wide: 260, group: 520 };
+const START = { near: 90, wide: 260, group: 520, shape: 10, line: 5, thick: 1.5, color: '#e6ecf5' }; // shape, line: what stays of a faded group, in %: one flat shape, and how much stronger the line round it is
 const set = k => root.FX?.get('houses.' + k) ?? START[k];
 
 let key = 'fade';
@@ -134,7 +134,8 @@ function step(me, cam, dt) {
     data[o + 1] = how === 2 ? k : 0; // how far it has faded
     if (data[o] !== was || data[o + 1] !== gone) news++;
   });
-  return { how, hole: how === 0 ? 1 : ease(open), data, wide: WIDE, news };
+  const ghost = fades && groups.some(g => g.k > 0) ? { shape: set('shape') / 100, line: set('line') / 100, thick: set('thick'), color: set('color') } : null;
+  return { how, hole: how === 0 ? 1 : ease(open), data, wide: WIDE, news, ghost };
 }
 
 root.Houses = {

@@ -47,7 +47,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Houses in front of you
 
-- `public/houses.js` has the list (`MODES`), which house hides somebody (`covers()`), and how fast houses move (`OPEN`, `SHUT`, `STAY`). Kept in the browser as `front` in `lab2.city`. J and Shift J step through them in a match. Houses fade is Cameron's pick and the start (2026-12-24), the others stay in the list for now. Houses that touch fade as one group (`group()`), how big, how soon and how wide are sliders in Effects under Houses in front of you.
+- `public/houses.js` has the list (`MODES`), which house hides somebody (`covers()`), and how fast houses move (`OPEN`, `SHUT`, `STAY`). Kept in the browser as `front` in `lab2.city`. J and Shift J step through them in a match. Houses fade is Cameron's pick and the start (2026-12-24), the others stay in the list for now. Houses that touch fade as one group (`group()`), how big, how soon and how wide are sliders in Effects under Houses in front of you. A faded group stays as one flat shape at 10% with a line round it at 15% (`ghosts()` in `gfx.js`).
 - `city.js` numbers every house (`houses`, the number sits in the unused picture spot of its triangles), so the shader can lower or fade one house alone (`HOUSE_VS` and `#ifdef HOUSES` in `gfx.js`). Shadows of a look stay whole, except for Low houses, which are really low. `behind` on an item draws its shape through houses.
 
 ## Smoke of the vents and the brush
@@ -285,6 +285,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Hit areas on the ground: Roamer Q, Drunk E, Clobber Q3 and Clobber E show on the street how far and how wide they hit. Switch in the testing tools, under Ability effects
+- 2026-12-24: The online chroma test waits for the other player to arrive before it looks, it failed now and then
+- 2026-12-24: Faded houses do not go away completely any more: the whole group stays as one flat shape at 10% with a thin line round it at 15%. Sliders next to the others
 - 2026-12-24: Roamer's E in style 2 matches his Q: a dark ghost cat with a ribbon body carries the ticket and circles a dark hole, one winds round him when he goes, one races along the street and four leap out where he comes back (after the wolves of light in Wolfwalkers). No magenta left in it, the old cat has Q's colors too. Same range and timing
 - 2026-12-24: Flat effects on the street no longer flicker or vanish: Smokey's oil, the wet street of Snorkel's R, Goro's, Tarot's and Drunk's marks, and everybody else's. The street, its lines and the rails are 4 to 12 high and the effects lay at 4 to 6. `lifted()` in `gfx.js` now lays every see-through effect over them, whatever height it has. The Workshop plays effects on the square by the fountain, which is lower than a street, so look at flat effects on a street too
 - 2026-12-24: The hangover after Drunk's W, on a friend or herself, lasts 1.75 seconds, was 1. W on an enemy is back to 2 seconds
