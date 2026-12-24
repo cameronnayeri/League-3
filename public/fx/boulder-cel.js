@@ -5,6 +5,7 @@
 (window.Restyle ||= {})['boulder-cel'] = D => {
 const { env } = D, stone = env.stone, { rock, slab, pieces, spin, dice, apply, ONE } = stone, between = (a, b) => a + Math.random() * (b - a), any = L => L[Math.floor(Math.random() * L.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), FLAT = { u: [1, 0, 0], v: [0, 1 / .829, 0] };
 const NAMES = ['bolheap', 'bolburst', 'bolball'], RED = '#ff7a22';
+env.drawnFor('boulder', NAMES, { style: 'cel' }); stone.ask();
 /* everything is made once, when it is needed first */
 const once = f => { let v; return () => v ??= f(); };
 const ROCKS = once(() => [3, 8, 14].map(rock)), BROKEN = once(() => ROCKS().map((B, i) => pieces(B, 15, i))), CRUST = once(() => pieces(ROCKS()[1], 17, 5)), BITS = once(() => [1, 2, 3].flatMap(i => pieces(slab(1.5, 1, 1.5, i), 6, i)).map(p => ({ ...p, sides: p.sides.map(s => ({ ...s, P: s.P.map(q => q.map(v => v / p.size)), chip: null })) })));
@@ -107,7 +108,7 @@ return {
   basic: { hit(u, t) { const dx = t.x - u.x, dy = t.y - u.y, l = Math.hypot(dx, dy) || 1; burst(t.x - dx / l * 30, t.y - dy / l * 30, dx / l, dy / l, .7, 60); stones(t.x, t.y, 4, { dx, dy, wide: .8, speed: 240, up: 300, size: 12, z: 70 }); } },
   /* the dust behind his slide */
   body(u, x, y, dt, m) { if (!u.dash) { m.x = null; return; } if (m.x == null) { m.x = x; m.y = y; m.n = 0; } if (Math.hypot(x - m.x, y - m.y) < 95) return; m.x = x; m.y = y; const { dx, dy } = u.dash, s = m.n++ % 2 ? 1 : -1; heap(x - dx * 95 - dy * 34 * s, y - dy * 95 + dx * 34 * s, s > 0 ? 1 : 0, 1.15); stones(x - dx * 80, y - dy * 80, 2, { dx: -dx, dy: -dy, speed: 160, up: 260, size: 12, z: 10 }); },
-  step(dt, items) { if (!ROCKS.soon) { ROCKS.soon = 1; NAMES.forEach(env.drawnSoon); }
+  step(dt, items) {
     for (const [s, m] of rocks) if (m.seen !== picture) { rocks.delete(s); if (m.end > .85) apart(m); }
     for (const [id, W] of walls) if (W.seen !== picture) { walls.delete(id); if (!W.broken && W.z.d - W.z.t < .15) crumble(W); }
     stone.draw(dt, items); picture++; },

@@ -54,7 +54,7 @@
   const barrier = (x, y, big, s, k, seed) => { const n = D.env.NOW, C = [x, y, 64]; D.under(() => behind(C, 150 * big, .6 * (1 - k))); const p = Math.min(1.08, pop(s, .05)), r = (150 - 70 * p + 60 * k) * big; band(x, y, 84, r, n * 5, 3.3, 26, 19 * p, seed, k); band(x, y, 44, r * 1.06, n * 5 + 3.3, 2.5, -30, 13 * p, seed + 4, k); };
   /* the pair at the heels, one a bit smaller. open: how far they are spread */
   const wings = (C, b, s, open, x = 0) => { for (const [m, k] of [[1, 1], [-1, .84]]) { const o = { x, s: s * k, sy: m * open }; put(C, b, WING, D.C.DEEP, o, 2); put(C, b, VANE, D.C.LIT, o, 3); } };
-  D.env.drawnSoon('port');
+  D.env.drawnFor('', ['port'], { style: 'cel' });
   return {
     show: {
       rush(e, u) {

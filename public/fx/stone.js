@@ -72,4 +72,4 @@ function draw(dt, items) {
     const sink = q.down ? Math.max(0, q.t - q.down - q.lies) / .16 : 0; if (sink > 1) return false; put(q.sides, { ...q, paint: q.cool && q.t > q.cool ? 'ash' : q.paint, z: q.z - Math.ceil(sink * 4) / 4 * low * 2.2 }); return true; });
   if (!n) return; pos.needsUpdate = col.needsUpdate = true; geo.setDrawRange(0, n); items.push({ model }); n = 0; }
 env.wipe.push(() => { flying = []; n = 0; });
-return { stone: { ...window.Stone, put, throwOut, draw } }; };
+return { stone: { ...window.Stone, put, throwOut, draw, ask: () => env.R.ask(model) } }; };

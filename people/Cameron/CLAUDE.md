@@ -29,7 +29,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - All drawn, in `people/Cameron/drawn/tarot.js` (its top says what each sheet is and which picked clip it follows). `public/fx/tarot-cel.js` plays them. Clug's cards stay in `public/fx/tarot.js`, which leaves its own marks on the street out while style 2 is on.
 - Nothing may look like an eye: check the sun and the moon in every drawing. Her sounds are another job.
-- What lies on the street (`lie: 1`) is drawn under what stands. When such a sheet is loaded ahead, say so: `drawnSoon(name, 1)`.
+- What lies on the street (`lie: 1`) is drawn under what stands. Say so when it is listed: `drawnFor('tarot', names, { low: 1, style: 'cel' })`.
 
 ## Clobber's uppercut
 
@@ -38,6 +38,13 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `strong` in the events is the one after his W shield broke. His own page gets that from the `shieldbreak` event (`broken()` in `fx/clobber.js`), because the rules there do not know it.
 
 - Styles 2 and 5: every ability has its own drawing, point by point, in `ClobberShapes` at the top of `public/fx/clobber-cel.js`, with the paler colors inside it in `HEAT`. `ClobberMoves` says what happens when, for both styles. `clobber-laser.js` only paints the same drawings in hard light. A drawing goes away by shrinking from its edge while its holes open. No crescents, and pointed shards only in the end of R. Orange is Q, the basic attack and the end of R, gold is E, blue is W and the start of R, nearly white is the passive.
+
+## Nothing may stop the game at the first press
+
+- Drawn sheets are up to 60 MB each once unpacked. `public/fx/sheets.js` unpacks them in a worker and sends them to the graphics card in strips, one a picture. The loading screen waits for your own champion's, the rest comes behind the game, a minute after a champion left his go away again. Never load one with `TextureLoader`.
+- A new sheet: add its name to the list in `drawnFor(champion, names, { style: 'cel' })` in that champion's file (Drunk: `SHEETS` in `fx/drunk.js`). A sheet in no list still works, but shows a moment late the first time.
+- About 1.2 GB are loaded ahead at most (`ROOM` in `fx/drawn.js`). Smokey alone takes 900 MB in style 2, so keep new sheets small.
+- Shaders: a shape that gets its points later needs one from the start (`R.pointed(geo)`, `R.single` does it by itself), or three.js makes the shader a second time at the first use.
 
 ## Looks for the whole game
 
@@ -278,6 +285,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The game does not stop any more when an ability is used for the first time. The drawings (Drunk's R was the largest) and the last few shaders load behind the game, like Servo's. They look exactly the same
 - 2026-12-24: Faded houses do not go away completely any more: the whole group stays as one flat shape at 10% with a thin line round it at 15%. Sliders next to the others
 - 2026-12-24: Roamer's E in style 2 matches his Q: a dark ghost cat with a ribbon body carries the ticket and circles a dark hole, one winds round him when he goes, one races along the street and four leap out where he comes back (after the wolves of light in Wolfwalkers). No magenta left in it, the old cat has Q's colors too. Same range and timing
 - 2026-12-24: Flat effects on the street no longer flicker or vanish: Smokey's oil, the wet street of Snorkel's R, Goro's, Tarot's and Drunk's marks, and everybody else's. The street, its lines and the rails are 4 to 12 high and the effects lay at 4 to 6. `lifted()` in `gfx.js` now lays every see-through effect over them, whatever height it has. The Workshop plays effects on the square by the fountain, which is lower than a street, so look at flat effects on a street too

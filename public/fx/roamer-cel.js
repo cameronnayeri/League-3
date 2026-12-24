@@ -149,9 +149,10 @@ window.RoamerGhost = D => {
   /* Q is one drawing of dark ghost cats with lines of light, their bodies run on as ribbons (people/Cameron/drawn/roamcats.js, Cameron's pick, December 24). It goes from the suitcase to where the cone of the rules ends.
      E is one of the same cats, drawn while the game runs (RoamerGhost above). R is the look he always had, made flat by flat.js. What is in here is drawn anew by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js (Cameron's pick, December 23).
      Nothing slides: a shot in the air is a new drawing further on, and the ones before it stay where they were made and are eaten */
+  D.env.drawnFor('roamer', NAMES, { style: 'cel' });
   const pose = (name, [x, y, z], dx, dy, o) => D.env.drawn({ name, x, y, z, dx, dy, turn: 1, quick: 1, ...o });
   return {
-    off: ['hand', 'cats'], clear: W.clear, step() { for (const n of NAMES) D.env.drawnSoon(n); },
+    off: ['hand', 'cats'], clear: W.clear,
     basic: {
       loose() { /* the flare comes with the shot, below: he may still be turning, the shot knows the way */ },
       hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1, dx = (x - ux) / d, dy = (y - uy) / d; pose('rhit', [x - dx * 24, y - dy * 24, t.kind === 'champ' ? 92 : 55], dx, dy, { near: 90, size: t.kind === 'champ' ? .74 : .6, light: { x, y, color: '#7a2bf5', k: [1, .9, .7, .45, .25, .1] } }); } },

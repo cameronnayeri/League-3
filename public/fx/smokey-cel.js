@@ -31,6 +31,7 @@ const model = (name, o) => { const m = window.W3 && window.W3.model(name); if (m
 
 /* ---------- the drawings ---------- */
 const SHEETS = ['smburst', 'smlit', 'smring', 'smpool', 'smwide', 'smlow', 'smsplash', 'smkick', 'smrun', 'smoil', 'smspin', 'smburn', 'smblaze', 'smspark', 'smash', 'smcig', 'smflick'];
+env.drawnFor('smokey', SHEETS, { style: 'cel' });
 const show = (name, o) => env.drawn({ name, dx: 1, dy: 0, z: 5, ...o });
 const fades = (x, y, power, n = 7) => ({ x, y, color: D.PALETTE[FIRE].LIT, k: Array.from({ length: n }, (_, i) => power * (1 - i / n)) });
 /* a ring of fire: the far half stands behind whoever is in it, the near half in front. DEEP: as in drawn/smokey.js */
@@ -141,6 +142,6 @@ return {
     if (u.eS === 1 && m.go) { use(OIL); const [dx, dy] = m.go, s = held(env.NOW, 16), g = dice(s % 97 + 3), b = D.along(-dx, -dy), C = [x - dx * 26, y - dy * 26, 62]; D.K.air.strip(3, C, CARD, line(f => [-dx * 46 * f, -dy * 46 * f * UP[1] - 58 * UP[2] * f * f], f => 4 + 7 * Math.sin(f * 7 - s) ** 2 * f + 5 * f, 8), D.C.DEEP); D.K.air.strip(4, C, CARD, line(f => [-dx * 46 * f - 2, -dy * 46 * f * UP[1] - 58 * UP[2] * f * f], f => 1.6 + 2.4 * f, 8), D.C.LIT);
       D.under(() => { for (const o of [-1, 1]) D.K.top.strip(3, [x - dx * 34 - dy * o * 30, y - dy * 34 + dx * o * 30, 30 + g(-10, 10)], b, kite(0, 0, 0, g(60, 120), g(5, 8), .15), o > 0 ? D.C.LIT : D.C.MID); }); } },
   on(t, x, y, dt, m) { if (!t.burn || t.dead) { m.out = true; return; } burns(t, x, y, !!t.burn.hot, m); },
-  step(dt, items) { for (const n of SHEETS) env.drawnSoon(n); racing(); S.flush(items); for (const o of things) items.push(o); things = []; },
+  step(dt, items) { racing(); S.flush(items); for (const o of things) items.push(o); things = []; },
   clear() { things = []; lows = []; lit = []; before = []; env.smokeTips.clear(); },
   off: ['burning', 'smoke'] }; };

@@ -55,6 +55,8 @@ function load() {
       c.getContext('2d').drawImage(im, 0, 0);
       pic[k] = R.texture(c);
       pic[k].magFilter = 1006; // three.js's LinearFilter: smooth up close, not in squares
+      R.renderer.initTexture(pic[k]); // now, not when she throws the first one
+      if (Object.keys(pic).length === PICS.length) for (const q of PICS) R.ask(card(q));
     };
     im.src = (window.at || String)('assets/fx/tarot-' + k + '.jpg');
   }

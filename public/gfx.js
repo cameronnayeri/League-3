@@ -1257,7 +1257,14 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   /* the light the smoke of the vents and the brush stands in (fx/vents.js), set by the mood every picture */
   const SMOG = { dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } };
 
+  /* three.js makes another shader for a shape without any points than for one with them. Shapes that get their points later, when there is something to
+     draw, start with one, or the shader asked for ahead (ask) would be the wrong one and the page would wait for the right one at the first use */
+  const pointed = g => {
+    if (!g.attributes.position) g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+    return g;
+  };
   const single = (g, mt, order, z = 0) => {
+    pointed(g);
     lifted(mt);
     const o = new THREE.Mesh(g, mt);
     o.frustumCulled = false;
@@ -2941,6 +2948,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     ahead,
     ask,
     askOne,
+    pointed,
     unready,
     get shaders() {
       return renderer.info.programs.length;

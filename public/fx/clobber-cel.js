@@ -249,6 +249,7 @@ window.ClobberMoves = (D, S) => {
 /* ---------- style 2: flat colors in layers with no outline. A dark ghost trails behind, the pale parts lie to one side, and it goes away in steps, eaten from its edge and by round holes ---------- */
 (window.Restyle ||= {})['clobber-cel'] = D => {
   const { play, pop, leave, out, clamp, dice, spot, turned, CARD, STAND, UP } = D, shapes = window.ClobberShapes(D), { SHAPES, strips, paint, CHIP } = shapes;
+  D.env.drawnFor('clobber', ['dash', 'clobslam', 'clobhit', 'clobup'], { style: 'cel' });
   const glow = (C, r, a) => a > .01 && D.K.air.round(0, C, STAND, r, D.C.DEEP, a * .72, D.GLOW, .2);
   const draw = (name, C, b, { w, h, x = 0, y = 0, z = 0, heat = 1, alpha = 1, ghost, over = 0, at = 2 }) => { z = Math.round(clamp(z, 0, 1) * 28) / 28; if (z >= .97) return; const s = SHAPES[name], T = D.K.top, L = over ? 5 : at, c = D.C, e = 0, O = [x, y];
     if (ghost && z < .7) s.parts.forEach((p, i) => paint(at > 3 ? T : D.K.air, at > 3 ? at - 1 : 1, C, b, strips(name, i, e, z), w, h, O[0] + ghost[0] * Math.abs(w), O[1] + ghost[1] * h, c.GHOST, (at > 3 ? .85 : .5) * (1 - z)));
@@ -274,7 +275,7 @@ window.ClobberMoves = (D, S) => {
     const wide = (P, k) => P.map(([x, y, w]) => [x, y, w * k, w * k * .8]);
     return {
       /* a dash throws the dust of the street back from his feet, and a little forward where he stops (dash in people/Cameron/drawn/dust.js) */
-      kick(u, x, y, m) { for (const k of ['dash', 'clobslam', 'clobhit', 'clobup']) env.drawnSoon(k); const go = (dx, dy, big) => env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy }); if (u.dash && !u.dead) { if (!m.at) go(-u.dash.dx, -u.dash.dy, !(u.stT > 0)); m.at = [u.dash.dx, u.dash.dy]; } else if (m.at) { if (!u.dead) go(m.at[0], m.at[1]); m.at = null; } },
+      kick(u, x, y, m) { const go = (dx, dy, big) => env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy }); if (u.dash && !u.dead) { if (!m.at) go(-u.dash.dx, -u.dash.dy, !(u.stT > 0)); m.at = [u.dash.dx, u.dash.dy]; } else if (m.at) { if (!u.dead) go(m.at[0], m.at[1]); m.at = null; } },
       /* the fire on his fists while the next punch is powered: white, round below */
       fists(u, x, y, dim) { const s = held(env.NOW, 10); use(P); for (const o of [1, -1]) { const C = near([x + u.fx * 44 - u.fy * 26 * o, y + u.fy * 44 + u.fx * 26 * o, 100], 64), n = (s + (o > 0)) % 4, w = 34 * (n < 2 ? 1 : -1), h = 42 + 3 * (n % 2), name = n % 2 ? 'fist1' : 'fist2'; D.K.air.round(0, C, STAND, 52, '#ffffff', .28 * dim, D.GLOW, 0); fading(2, C, name, w, h, 0, D.C.LIT, .75 * dim, -.34, .2); fading(3, C, name, w, h, .1, D.C.CORE, .95 * dim, -.2, .3); } },
       /* what the Haymaker leaves, in layers: a dark bruise, broken plates of the street that stand up along it, the crack with its branches, and heat that goes out from the edge to the middle */
