@@ -207,7 +207,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Drunk's files
 
-- The tipsy support. Drunk is a placeholder name (key `drunk`). `drunk.glb`, `drunk.json` and her menu picture are copies of Eon's, so his stay as they are. Replace them when she has her own model.
+- The tipsy support. Drunk is a placeholder name (key `drunk`).
+- `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.2, so 20% bigger than Tripo made it. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - Her block is at the end of `champs.js`. All numbers are first guesses. Her R follows Billy's from Deadlock. It is on its own there (`tie`, `yank`, `tied`), because Cameron may still pick Pocket's kind (damage over time around her) instead.
 - `pep(t, by, s, over)` in the engine: attack speed on anybody for a while, `over` runs when it wears off (her hangover). A bot ability aimed `'ally'` in `ai` goes to the most hurt friend.
 - `public/fx/drunk.js` draws amber lumps and ropes, as little as possible on purpose. Her sounds are borrowed from Snorkel (`DRUNK` in `game.js`). `test/drunk.js` and `test/drunk-online.js` check her.
@@ -237,6 +238,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk has her own model from Cameron's Tripo export, with a head 20% bigger. She still moves like Eon
 - 2026-12-24: New support champion, called Drunk for now, on a copy of Eon's model and moves. She gets faster when she heals allies or hurts enemies. Q heals allies in a line, W gives an ally speed and a shield and then a hangover, E kicks enemies back, R ties up enemies and yanks them in. Hardly any effects yet
 - 2026-12-24: The picture is sharper. Auto goes back to full sharpness after a slow moment and one stutter no longer lowers it, Sharp draws up to twice as fine as the screen (smooth edges and ink lines), and champions' textures are smooth up close instead of blocky. Small pixel pictures (Eon, the cigarette) stay as they are
 - 2026-12-23: Goro in style 2: R lands with one thick main bolt, E is thrown the right way in all eight directions, the dust of a missed Q is ahead of his paws and bigger (he used to cover it)

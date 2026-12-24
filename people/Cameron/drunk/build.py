@@ -1,0 +1,129 @@
+"""Makes public/assets/drunk.glb: Cameron's Tripo model of Drunk, with bones in her hair and Eon's moves until she has her own.
+Run: python3 build.py     Needs: pip install bpy numpy
+The raw files stay in people/Cameron/art/drunk/, off GitHub: drunk.fbx, the Tripo export with its rig, and drunk.png, its picture.
+tune.json: game height, shape.head (how big her head is, 1 is as Tripo made it), stray (a box round a loose gold ball that belongs to nothing),
+hair (each strand: the points its bones stand on, top to tip, and the box its part of the mesh is in, both in the size of the raw file: 1 is her height)
+moves (whose clips she borrows) and out (degrees her arms stand further from her hips in a clip). public/hair.js makes the hair swing."""
+import bpy, json, math, os, sys
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets'); ART = os.path.join(HERE, '..', 'art', 'drunk')
+sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
+import moves, trim
+T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30
+NAMES = {'hips': 'hips', 'spine': 'spine', 'spine1': 'spine1', 'spine2': 'chest', 'neck': 'neck', 'head': 'head', 'shoulder': 'shoulder', 'arm': 'arm', 'forearm': 'fore', 'hand': 'hand', 'upleg': 'leg', 'leg': 'shin', 'foot': 'foot', 'toebase': 'toe'}
+def ours(n):
+  k = n.split(':')[-1]; low = k.lower()
+  for side, s in (('left', 'L'), ('right', 'R')):
+    if low.startswith(side) and low[len(side):] in NAMES: return NAMES[low[len(side):]] + s
+  return NAMES.get(low, k)
+soft = lambda x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, x)))
+inside = lambda p, box: all(box[0][i] <= p[i] <= box[1][i] for i in range(3))
+
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+bpy.ops.import_scene.fbx(filepath=os.path.join(ART, 'drunk.fbx')); sc.render.fps = FPS
+rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); body = next(o for o in bpy.data.objects if o.type == 'MESH'); body.name = 'drunk'
+for b in list(rig.data.bones): b.name = ours(b.name)
+bpy.context.view_layer.update()
+
+# ---------- the loose ball goes ----------
+import bmesh
+bm = bmesh.new(); bm.from_mesh(body.data); W = body.matrix_world.copy(); seen, gone = set(), []
+for v in bm.verts:
+  if v in seen: continue
+  part, todo = [], [v]; seen.add(v)
+  while todo:
+    a = todo.pop(); part.append(a)
+    for e in a.link_edges:
+      q = e.other_vert(a)
+      if q not in seen: seen.add(q); todo.append(q)
+  if all(inside(W @ q.co, T['stray']) for q in part): gone += part
+print('stray points', len(gone)); bmesh.ops.delete(bm, geom=gone, context='VERTS'); bm.to_mesh(body.data); bm.free()
+
+# ---------- hair: bones, and which points follow them. Before the head is sized, so the hair grows with it ----------
+for c, h in enumerate(T['hair']): moves.add_bones(rig, [(f'hair{c}_{i}', f'hair{c}_{i-1}' if i else 'head', Vector(p)) for i, p in enumerate(h['points'])])
+G = {g.name: g for g in body.vertex_groups}; count = [0] * len(T['hair'])
+for v in body.data.vertices:
+  p = W @ v.co; c = next((i for i, h in enumerate(T['hair']) if inside(p, h['box'])), None)
+  if c is None: continue
+  mine = {body.vertex_groups[g.group].name for g in v.groups if g.weight > .5}
+  if mine != {'head'}: continue                                    # her back and shoulders are in the same box as the ponytail
+  zs = [q[2] for q in T['hair'][c]['points']]; n = len(zs) - 1; f = next((i + (zs[i] - p.z) / (zs[i] - zs[i + 1]) for i in range(n) if p.z >= zs[i + 1]), n); f = max(0, min(n - .5, f)); count[c] += 1
+  hold = soft(f / .6)                                              # the top stays on the head
+  i = int(f + .5); k = f + .5 - i; w = {i: k, i - 1: 1 - k} if i else {0: 1}; w = {j: x * hold for j, x in w.items() if 0 <= j < n}
+  for g in list(v.groups): body.vertex_groups[g.group].remove([v.index])
+  for name, x in [('head', 1 - hold)] + [(f'hair{c}_{j}', x) for j, x in w.items()]:
+    if x > .005: (body.vertex_groups.get(name) or body.vertex_groups.new(name=name)).add([v.index], x, 'REPLACE')
+print('hair points', count)
+
+# wooden soles do not bend: the toes follow the foot
+for v in body.data.vertices:
+  for sd in 'LR':
+    for g in list(v.groups):
+      if body.vertex_groups[g.group].name in ('toe' + sd, ('Left' if sd == 'L' else 'Right') + 'Toe_End') and g.weight: body.vertex_groups['foot' + sd].add([v.index], g.weight, 'ADD'); body.vertex_groups[g.group].remove([v.index])
+
+# hair bones follow the head here, so they are sized with it
+moves.shape(rig, body, T['shape']); bpy.context.view_layer.update()
+def bounds(): q = [body.matrix_world @ v.co for v in body.data.vertices]; return [min(p[i] for p in q) for i in range(3)], [max(p[i] for p in q) for i in range(3)]
+lo, hi = bounds(); k = T['height'] / (hi[2] - lo[2]); rig.scale = [s * k for s in rig.scale]; bpy.context.view_layer.update(); lo, hi = bounds()
+rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[2] -= lo[2]; ank = [(rig.matrix_world @ rig.data.bones['foot' + s].head_local).y for s in 'LR']; rig.location[1] -= sum(ank) / 2 - 2; bpy.context.view_layer.update()
+
+# ---------- somebody else's moves on her bones: every bone turns in the world as theirs does, from her own standing pose ----------
+had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, T['moves'] + '.glb')); new = [o for o in bpy.data.objects if o not in had]; src = next(o for o in new if o.type == 'ARMATURE')
+rot = lambda m: m.to_quaternion().normalized()
+at = lambda r, n: r.matrix_world @ r.data.bones[n].head_local
+both = [b.name for b in rig.data.bones if b.name in src.data.bones]; order = [b.name for b in rig.data.bones if b.name in both]
+R0 = {n: rot(rig.matrix_world @ rig.data.bones[n].matrix_local) for n in order}; S0 = {n: rot(src.matrix_world @ src.data.bones[n].matrix_local) for n in order}
+A = {}
+for s, side in (('L', 'Left'), ('R', 'Right')):                     # her arms and legs stand at other angles than his
+  for a, b in (('arm', 'fore'), ('fore', 'hand'), ('leg', 'shin'), ('shin', 'foot')): A[a + s] = (at(rig, b + s) - at(rig, a + s)).rotation_difference(at(src, b + s) - at(src, a + s))
+  q = (at(rig, side + 'HandMiddle1') - at(rig, 'hand' + s)).rotation_difference(at(src, side + 'HandMiddle1') - at(src, 'hand' + s)); A['hand' + s] = q
+  for n in order:
+    if n.startswith(side + 'Hand'): A[n] = q
+long = lambda r: sum((at(r, a + 'L') - at(r, b + 'L')).length for a, b in (('leg', 'shin'), ('shin', 'foot')))
+ratio = long(rig) / long(src); H0, G0 = at(rig, 'hips'), at(src, 'hips'); print('legs', round(ratio, 3))
+sd = src.animation_data; clips = {}
+for t in list(sd.nla_tracks):
+  for s in t.strips: clips[t.name] = s.action
+  t.mute = True
+ad = rig.animation_data_create()
+for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
+I = rig.matrix_world.inverted(); ri = rot(I); made = []
+for n in T['clips']:
+  act = clips[n]; moves.use(src, act); f0, f1 = act.frame_range; N = round(f1 - f0) + 1; out = T['clips'][n].get('out', 0); new_act = bpy.data.actions.new('use_' + n); ad.action = new_act; last = {}
+  for f in range(N):
+    sc.frame_set(int(f0) + f); world = {}
+    for name in order:
+      b = rig.pose.bones[name]; q = rot(src.matrix_world @ src.pose.bones[name].matrix) @ S0[name].inverted() @ A.get(name, Matrix.Identity(3).to_quaternion()) @ R0[name]
+      if out and name[-1] in 'LR' and name[:-1] in ('arm', 'fore', 'hand') or out and 'Hand' in name: q = Quaternion((0, 1, 0), math.radians((-out if name[-1] == 'L' or name.startswith('Left') else out) * (.4 if name.startswith('arm') else 1))) @ q   # arms further from her hips
+      world[name] = q
+      p = b.parent; up = world.get(p.name) if p else rot(rig.matrix_world)
+      rest = (p.bone.matrix_local.inverted() @ b.bone.matrix_local).to_quaternion() if p else b.bone.matrix_local.to_quaternion()
+      l = (up @ rest).inverted() @ q
+      if name in last and l.dot(last[name]) < 0: l.negate()
+      last[name] = l.copy(); b.rotation_quaternion = l; b.keyframe_insert('rotation_quaternion', frame=f)
+      if name == 'hips':
+        w = H0 + (src.matrix_world @ src.pose.bones['hips'].matrix.translation - G0) * ratio; b.location = b.bone.matrix_local.inverted() @ (I @ w); b.keyframe_insert('location', frame=f)
+  made.append((n, new_act)); ad.action = None
+for o in new: bpy.data.objects.remove(o, do_unlink=True)
+for a in list(bpy.data.actions):
+  if a not in [q[1] for q in made]: bpy.data.actions.remove(a)
+for b in rig.pose.bones: b.matrix_basis.identity()
+for n, act in made:
+  tr = ad.nla_tracks.new(); tr.name = n; s = tr.strips.new(n, 0, act)
+  if not s.action_slot: s.action_slot = act.slots[0]
+
+# ---------- her picture ----------
+mat = body.data.materials[0]; tex = next(n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.size[0]); img = bpy.data.images.load(os.path.join(ART, 'drunk.png')); tex.image = img; img.scale(T['tex'], T['tex'])
+q = np.array(img.pixels[:]).reshape(-1, 4); c = q[:, :3] ** T['lift']; g = c.mean(1, keepdims=True); q[:, :3] = np.clip(g + (c - g) * T['colour'], 0, 1); img.pixels[:] = q.ravel(); img.pack()
+bs = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+for l in list(mat.node_tree.links):
+  if l.to_node == bs: mat.node_tree.links.remove(l)
+mat.node_tree.links.new(tex.outputs['Color'], bs.inputs['Base Color']); mat.name = 'drunk'
+
+sc.frame_set(0); out = os.path.join(ASSETS, 'drunk.glb'); bpy.ops.object.select_all(action='SELECT')
+bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_apply=True, export_yup=True, export_image_format='AUTO')
+info = trim.run(out, {n: {**c, 'fps': 24} for n, c in T['clips'].items()}, {}, T); tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
+json.dump({'name': 'drunk', 'file': 'drunk.glb', 'tris': tris, 'trisBefore': tris, 'tex': T['tex'], 'height': T['height'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'],
+  'note': "Drunk, the support. Made by people/Cameron/drunk/build.py, with Eon's moves for now"}, open(os.path.join(ASSETS, 'drunk.json'), 'w'), indent=1)
+print('BUILT', os.path.getsize(out), info, {n: [round(x, 1) for x in rig.matrix_world @ rig.data.bones[n].head_local] for n in ('head', 'handL', 'hips', 'footL', 'hair0_0', 'hair0_5')})

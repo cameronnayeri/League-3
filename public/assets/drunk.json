@@ -1,11 +1,11 @@
 {
  "name": "drunk",
  "file": "drunk.glb",
- "tris": 924,
- "trisBefore": 780,
- "tex": 256,
+ "tris": 1435,
+ "trisBefore": 1435,
+ "tex": 1024,
  "height": 190,
- "bones": 67,
+ "bones": 79,
  "clips": [
   "attack",
   "attack2",
@@ -24,5 +24,5 @@
   "attack2": 0.3,
   "q": 0.25
  },
- "note": ""
+ "note": "Drunk, the support. Made by people/Cameron/drunk/build.py, with Eon's moves for now"
 }
