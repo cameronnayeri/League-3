@@ -10,19 +10,25 @@
   "attack",
   "attack2",
   "blink",
+  "e",
   "idle",
+  "pull",
   "q",
   "run",
   "run2",
   "run3",
-  "ult"
+  "ult",
+  "w"
  ],
  "events": {
-  "attack": 0.3,
   "blink": 0.25,
-  "ult": 1.12,
+  "attack": 0.3,
   "attack2": 0.3,
-  "q": 0.25
+  "q": 0.26,
+  "w": 0.2,
+  "e": 0.25,
+  "ult": 0.3,
+  "pull": 0.3
  },
- "note": "Drunk, the support. Made by people/Cameron/drunk/build.py, with Eon's moves for now"
+ "note": "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, the rest is still Eon's"
 }

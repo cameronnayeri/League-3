@@ -903,7 +903,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
   snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
-/* ---------- 9. Drunk, the tipsy support. Cameron's. The name is a placeholder, and she borrows a copy of Eon's model and moves ---------- */
+/* ---------- 9. Drunk, the tipsy support. Cameron's. The name is a placeholder, her moves are rough first versions (people/Cameron/drunk/moves.json) ---------- */
 /* R is on its own (tie and yank below), so it can be swapped for another ult without touching the rest */
 add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, as: .64, asG: 2.2, ms: 335, range: 425, body: 58, regen: 4.5, wind: .19, shot: 1500,
   passive: ['Tipsy', 'Healing an ally champion or damaging an enemy champion gives move speed. It stacks.'], q: ['On the house', 'Pour a slow, wide wave of liquor in a line. It passes through everyone and heals each ally champion it touches. It does nothing to enemies.'], w: ['Liquid courage', 'Toss a drink to an ally champion. They get a shield, move speed and attack speed. When it wears off they are hungover and slowed for a moment.'],
@@ -920,7 +920,8 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
     const pal = (u, c) => { let b = null, bd = 1e9, far = false; for (const t of w.champs) { if (t === u || t.team !== u.team || t.dead) continue; const d = Math.hypot(t.x - c.x, t.y - c.y) - t.r; if (d > 300) continue; if (dist(u, t) - t.r > k(u).wRange) { far = true; continue; } if (d < bd) { bd = d; b = t; } } return b || (far ? 'Out of range' : 'Point at an ally champion'); };
     const near = u => w.champs.filter(t => t.team !== u.team && !t.dead && !(t.inv > 0) && dist(u, t) - t.r < k(u).rSize);
     /* R: tied holds who is on a rope. Only the server knows. stT is how long the ropes still hold */
-    const tie = u => { const K = k(u); u.stT = K.rTime; if (CL) return; u.tied = near(u); for (const t of u.tied) show(u, 'drunktie', { v: 'none', sly: 1, t, d: K.rTime }); };
+    const tie = u => { const K = k(u); u.stT = K.rTime; if (CL) return; u.hauled = 0; u.tied = near(u); for (const t of u.tied) show(u, 'drunktie', { v: 'none', sly: 1, t, d: K.rTime }); };
+    const HAUL = .3; // seconds
     const free = (u, t) => show(u, 'drunksnap', { v: 'none', sly: 1, t });
     const yank = u => { const K = k(u), all = (u.tied || []).filter(t => !t.dead && w.champs.includes(t)); u.tied = null; if (!all.length) return; show(u, 'drunkyank', { v: 'none' });
       for (const t of all) { damage(u, t, dm(u, 'r'), { spell: 1 }); if (t.dead) continue; const d = dist(u, t) || 1; if (d > K.rGap) shove(t, (u.x - t.x) / d, (u.y - t.y) / d, d - K.rGap, { v: 1700, ease: 1 }); } };
@@ -928,15 +929,17 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
       dealt(u, t, d, o) { if (t.kind === 'champ' && t.team !== u.team && !(o && (o.item || o.burn))) up(u); },
       tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }, u.stT > 0 && { a: 'r', n: 0, t: u.stT, of: k(u).rTime }], note: u => u.force ? `Tipsy ${u.force} of ${k(u).pMax}` : '',
       need: (u, key) => key !== 'r' ? '' : u.stT > 0 ? 'The ropes are already out' : near(u).some(t => w.sees(u.team, t)) ? '' : 'No enemy champion close enough',
-      tick(u) { if (CL || !u.tied) return; const K = k(u); u.tied = u.tied.filter(t => { if (t.dead || !w.champs.includes(t)) return false; if (dist(u, t) > K.rSnap) { free(u, t); return false; } slow(t, K.rSlow / 100, .15); return true; }); },
+      tick(u) { if (CL || !u.tied) return; const K = k(u); u.tied = u.tied.filter(t => { if (t.dead || !w.champs.includes(t)) return false; if (dist(u, t) > K.rSnap) { free(u, t); return false; } slow(t, K.rSlow / 100, .15); return true; });
+        /* she takes hold just before the ropes come in, so the haul lands with the yank. Never over another ability */
+        if (u.tied.length && !u.hauled && u.stT <= HAUL && !u.cast) { u.hauled = 1; move(u, 'pull', u.stT); } },
       done: yank, down(u) { if (u.tied) for (const t of u.tied) free(u, t); u.tied = null; },
       /* it flies through everybody. heals: who was already healed by this one */
       q(u, c) { const K = k(u); move(u, 'q', K.qWait); cast(u, aim(u, c), K.qWait, () => { rest(u, K.qRest); show(u, 'drunkq', { v: 'none' }); const healed = new Set([u]);
         beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, seen: new Set(), hit() {}, step(s) { if (CL) return; for (const t of w.champs) { if (healed.has(t) || t.team !== u.team || t.dead || dist(s, t) > K.qWide + t.r) continue; healed.add(t); heal(t, dm(u, 'q')); up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },
-      w(u, c) { const K = k(u), t = pal(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } move(u, 'attack2', K.wWait);
+      w(u, c) { const K = k(u), t = pal(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } move(u, 'w', K.wWait);
         cast(u, aim(u, t), K.wWait, () => { rest(u, K.wRest); if (t.dead) return; show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a' }); shield(t, dm(u, 'w'), K.wTime); zip(t, K.wMs, K.wTime);
           pep(t, K.wAs / 100, K.wTime, () => slow(t, K.wSlow / 100, K.wSick)); }); },
-      e(u, c) { const K = k(u), a = aim(u, c); move(u, 'attack', K.eWait); cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' });
+      e(u, c) { const K = k(u), a = aim(u, c); move(u, 'e', K.eWait); cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' });
         line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); if (!t.dead) shove(t, a[0], a[1], K.ePush, { v: 900, ease: 1 }); }); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a' }); tie(u); }); } }; },
   snd: { loose: 'sa', hit: 'sh' } /* Snorkel's, until she has her own */, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 850, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 300, 0, 0, .7] },

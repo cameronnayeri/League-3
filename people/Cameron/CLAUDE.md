@@ -208,6 +208,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Drunk's files
 
 - The tipsy support. Drunk is a placeholder name (key `drunk`).
+- `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.14, so 14% bigger than Tripo made it. `height` goes with it, or her body changes size: 187.85 at 1.14, 190 at 1.2. Her attacks and abilities are written as key poses in `moves.json` beside it (`attack`, `attack2`, `q`, `w`, `e`, `ult`, and `pull`, the haul at the end of R), all rough first versions. `events` in `tune.json` says when each one hits. Each starts and ends in the same loose stance. The rest is still Eon's clips, turned onto her own bones. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - Her walk, idle and turning are `public/tipsy.js`, made while the game runs and drawn over the clip (`stagger()` in `world.js`, `walk` on an item in `gfx.js`). Her body sways round the spot she is on and her feet step to catch it, so every direction and speed works. It fades out while a move for an ability plays. Back, arms and head come from Cameron's six drunk Mixamo moves: `people/Cameron/drunk/walk.py` makes `public/moves/drunk.json` from them (raw files in `people/Cameron/art/drunk/moves/`, off GitHub). The feel is in `FEEL` at its top, with sliders in Effects under Drunk's walk. Another champion gets it with `tipsy` in `look` and a moves file. `test/drunk-walk.js` checks it.
 - `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.2, so 20% bigger than Tripo made it. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.14, so 14% bigger than Tripo made it. `height` goes with it, or her body changes size: 187.85 at 1.14, 190 at 1.2. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
@@ -241,6 +242,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk has her own rough moves: two liquor flicks for her basic attack, a low scoop for Q, a toss and then a swig for W, a front kick for E, and for R she throws the ropes out and then hauls everybody in
 - 2026-12-24: Drunk's head is 5% smaller than it first was, instead of 10%
 - 2026-12-24: Drunk's head is 10% smaller. Her body is the same size
 - 2026-12-24: Drunk's ponytail and front locks swing, her sandals no longer bend out of shape, and she has her own menu picture

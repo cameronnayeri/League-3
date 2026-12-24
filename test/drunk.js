@@ -97,3 +97,15 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   }
   ok('a bot uses all four', seen.size === 4, [...seen].join(''));
 }
+{
+  const t = mk(-150), at = {};
+  const go = s => { for (let i = 0; i < Math.round(s * 60); i++) { t.w.tick(); for (const e of t.w.events) if (e.k === 'move' || e.s === 'drunkyank') (at[e.s] ||= []).push(t.w.t); } };
+  t.s({ k: 'r', x: 0, y: Y });
+  go(2.6);
+  const lead = at.drunkyank?.[0] - at.pull?.[0];
+  ok('she hauls once, just before the ropes come in', at.pull?.length === 1 && lead > .2 && lead < .35, lead);
+  const glb = require('fs').readFileSync(require('path').join(__dirname, '../public/assets/drunk.glb'));
+  const clips = JSON.parse(glb.slice(20, 20 + glb.readUInt32LE(12))).animations.map(a => a.name);
+  const want = ['attack', 'attack2', 'q', 'w', 'e', 'ult', 'pull'], { events } = require('../public/assets/drunk.json');
+  ok('her model has every move, and each says when it hits', want.every(k => clips.includes(k) && events[k] > 0), want.filter(k => !clips.includes(k)).join(' '));
+}

@@ -3,7 +3,8 @@ Run: python3 build.py     Needs: pip install bpy numpy
 The raw files stay in people/Cameron/art/drunk/, off GitHub: drunk.fbx, the Tripo export with its rig, and drunk.png, its picture.
 tune.json: game height, shape.head (how big her head is, 1 is as Tripo made it), stray (a box round a loose gold ball that belongs to nothing),
 hair (each strand: the points its bones stand on, top to tip, and the box its part of the mesh is in, both in the size of the raw file: 1 is her height)
-moves (whose clips she borrows) and out (degrees her arms stand further from her hips in a clip). public/hair.js makes the hair swing."""
+moves and clips (whose clips she borrows, and which). Her own are in moves.json.
+events: the second in each move when it hits, and out (degrees her arms stand further from her hips in a clip). public/hair.js makes the hair swing."""
 import bpy, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -112,6 +113,16 @@ for o in new: bpy.data.objects.remove(o, do_unlink=True)
 for a in list(bpy.data.actions):
   if a not in [q[1] for q in made]: bpy.data.actions.remove(a)
 for b in rig.pose.bones: b.matrix_basis.identity()
+# ---------- her own moves, written as key poses in moves.json (how to write one: the top of tools/blender/moves.py). public/hair.js moves the hair, so it gets no keys ----------
+OWN = json.load(open(os.path.join(HERE, 'moves.json')))
+for n, move in OWN.items():
+  act = moves.make(rig, 'use_' + n, move, FPS)
+  for l in act.layers:
+    for st in l.strips:
+      for bag in st.channelbags:
+        for c in [c for c in bag.fcurves if 'hair' in c.data_path]: bag.fcurves.remove(c)
+  made.append((n, act))
+ALL = {**T['clips'], **{n: {} for n in OWN}}
 for n, act in made:
   tr = ad.nla_tracks.new(); tr.name = n; s = tr.strips.new(n, 0, act)
   if not s.action_slot: s.action_slot = act.slots[0]
@@ -126,7 +137,7 @@ mat.node_tree.links.new(tex.outputs['Color'], bs.inputs['Base Color']); mat.name
 
 sc.frame_set(0); out = os.path.join(ASSETS, 'drunk.glb'); bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_apply=True, export_yup=True, export_image_format='AUTO')
-info = trim.run(out, {n: {**c, 'fps': 24} for n, c in T['clips'].items()}, {}, T); tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
+info = trim.run(out, {n: {**c, 'fps': 24} for n, c in ALL.items()}, {}, T); tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
 json.dump({'name': 'drunk', 'file': 'drunk.glb', 'tris': tris, 'trisBefore': tris, 'tex': T['tex'], 'height': T['height'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'],
-  'note': "Drunk, the support. Made by people/Cameron/drunk/build.py, with Eon's moves for now"}, open(os.path.join(ASSETS, 'drunk.json'), 'w'), indent=1)
+  'note': "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, the rest is still Eon's"}, open(os.path.join(ASSETS, 'drunk.json'), 'w'), indent=1)
 print('BUILT', os.path.getsize(out), info, {n: [round(x, 1) for x in rig.matrix_world @ rig.data.bones[n].head_local] for n in ('head', 'handL', 'hips', 'footL', 'hair0_0', 'hair0_5')})
