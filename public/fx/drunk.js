@@ -23,7 +23,7 @@
   const flying = new Map(); // shots
   const sick = new Map(); // who has the poison of her R: id -> { end, from, x, y, t }, the last three are the last spot they dripped on
   const on = new Map(); // id -> what goes round them just now
-  env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); sick.clear(); });
+  env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); sick.clear(); for (const id of [...strain.keys()]) slack(id); });
 
   const wait = (s, f) => due.push([env.NOW + s, f]);
   const spotOf = u => { const p = u && seen.get(u.id); return p && frame - p.frame < 2 ? p : null; };
@@ -51,7 +51,13 @@
   const link = (u, t, z, fat) => () => { const p = spotOf(t); return spotOf(u) && p && between(hand(u), [p.x, p.y, z], fat); };
   const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
 
+  const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
+  const strain = new Map(); // the sound of her ropes holding, one for all of them: her id -> it
+  const slack = id => { const s = strain.get(id); if (s) s.quiet(); strain.delete(id); };
+
   const EVENTS = {
+    drunkache() {}, // these two are only heard
+    drunkhang() {},
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
     /* the drink gets there in seven drawings, then it splashes */
     drunkw(e) {
@@ -60,7 +66,7 @@
       for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
       if (!t) return;
       env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
-      wait(.25, () => splash(t, 80, 'drunkgulp', '#c9d63a'));
+      wait(.25, () => { splash(t, 80, 'drunkgulp', '#c9d63a'); if (spotOf(t)) say('ddrink', t); });
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
@@ -93,6 +99,7 @@
       const q = { u: e.u, t: e.t, end: env.NOW + e.d + .1 };
       const holds = () => ropes.includes(q);
       ropes.push(q);
+      if (!strain.has(e.u.id)) strain.set(e.u.id, say('dhold', e.u));
       env.drawn({ name: 'drunkrope', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(q.u, q.t, 78, 1.35), stays: holds });
       wait(.14, () => { if (holds()) round('drunkbind', q.t, 58, { stays: holds }); });
     },
@@ -105,6 +112,7 @@
     drunksnap(e) { if (e.t) drop(e.t); },
     /* she hauls: the ropes hold until everybody has arrived, and they come in with a splash */
     drunkyank(e) {
+      slack(e.u.id);
       for (const q of ropes) if (q.u.id === e.u.id) { q.end = env.NOW + .24; wait(.12, () => splash(q.t)); }
     }
   };
@@ -174,13 +182,18 @@
       seen.set(u.id, { u, x, y, frame });
       if (u.dead) { sick.delete(u.id); continue; }
       const q = sick.get(u.id);
-      if (q && env.NOW >= q.from) poisoned(u, x, y, q, dt);
+      if (q && env.NOW >= q.from) {
+        if (!q.told) say('dsick', u);
+        q.told = 1;
+        poisoned(u, x, y, q, dt);
+      }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
       for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
     ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
+    for (const id of [...strain.keys()]) if (!ropes.some(q => q.u.id === id)) slack(id);
     for (const [s, q] of flying) if (frame - q.frame > 60) flying.delete(s);
     const now = due.filter(q => q[0] <= env.NOW);
     if (now.length) { due = due.filter(q => q[0] > env.NOW); for (const q of now) q[1](); }
