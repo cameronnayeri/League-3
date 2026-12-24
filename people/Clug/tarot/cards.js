@@ -1,24 +1,69 @@
-/* Makes the pictures on the tarot champion's cards from people/Clug/art/tarot/cards: node people/Clug/tarot/cards.js
-   Cuts off a white border, puts the picture on a dark card with a gold line like the back, all the same size, and saves them as
-   public/assets/fx/tarot-<name>.jpg. New art: save it under the same file name and run this again. Cards that are not there are skipped.
-   Chrome does the drawing (CHROME says where it is). The round corners are cut by the model in public/fx/tarot.js */
+/* Makes the tarot champion's cards from the pictures in people/Clug/art/tarot/cards: node people/Clug/tarot/cards.js
+   Each front gets the gold border of the card back (the same lines in the same places) and a footer with its name. It saves
+     people/Clug/art/tarot/cards/finished/<name>.png   big, to look at (kept off GitHub)
+     public/assets/fx/tarot-<name>.jpg                 for the game
+   New art: a picture without border and name, near 3 to 5, under the same file name, then run this again. Cards that are not there are
+   skipped. Chrome does the drawing (CHROME says where it is). The round corners are cut by the model in public/fx/tarot.js */
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.join(__dirname, '../../..'), from = path.join(root, 'people/Clug/art/tarot/cards'), to = path.join(root, 'public/assets/fx');
-const CARDS = { back: 'back', fool: '00-fool', priestess: '02-high-priestess', lovers: '06-lovers', star: '17-star', moon: '18-moon', sun: '19-sun', judgement: '20-judgement' };
-const all = Object.entries(CARDS).map(([k, f]) => [k, path.join(from, f + '.png')]).filter(([, f]) => fs.existsSync(f)).map(([k, f]) => [k, 'data:image/png;base64,' + fs.readFileSync(f).toString('base64')]);
+const root = path.join(__dirname, '../../..'), from = path.join(root, 'people/Clug/art/tarot/cards'), big = path.join(from, 'finished'), to = path.join(root, 'public/assets/fx');
+const CARDS = { back: ['back'], fool: ['00-fool', 'The Fool'], priestess: ['02-high-priestess', 'The High Priestess'], lovers: ['06-lovers', 'The Lovers'], star: ['17-star', 'The Star'], moon: ['18-moon', 'The Moon'], sun: ['19-sun', 'The Sun'], judgement: ['20-judgement', 'Judgement'] };
+const all = Object.entries(CARDS).map(([k, [f, name]]) => [k, name, path.join(from, f + '.png')]).filter(q => fs.existsSync(q[2])).map(([k, name, f]) => [k, name, 'data:image/png;base64,' + fs.readFileSync(f).toString('base64')]);
+
+/* runs in the page. All places are in the units of the card back, 448 x 740 */
+function draw(all) {
+  const W = 448, H = 740, S = 3, GOLD = '#ffc67d', DARK = '#0b090b', FOOT = 640, out = {};
+  let left = all.length;
+  /* a frame d from the edge with round notches of radius r around the corners of the outer line */
+  const frame = (g, d, r, x0 = 24, y0 = 25) => {
+    const q = Math.sqrt(r * r - (d - x0) ** 2), a = Math.asin((d - x0) / r), X = W - x0, Y = H - y0, P = Math.PI, e = d + y0 - x0;
+    g.beginPath();
+    g.moveTo(x0 + q, e); g.lineTo(X - q, e); g.arc(X, y0, r, P - a, P / 2 + a, true);
+    g.lineTo(W - d, Y - q); g.arc(X, Y, r, 1.5 * P - a, P + a, true);
+    g.lineTo(x0 + q, H - e); g.arc(x0, Y, r, -a, -P / 2 + a, true);
+    g.lineTo(d, y0 + q); g.arc(x0, y0, r, P / 2 - a, a, true);
+    g.closePath();
+  };
+  const star = (g, x, y, r) => { g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); g.quadraticCurveTo(x, y, x + Math.cos(a + Math.PI / 2) * r, y + Math.sin(a + Math.PI / 2) * r); } g.fill(); };
+  for (const [k, name, src] of all) {
+    const i = new Image();
+    i.onload = () => {
+      const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+      const g = c.getContext('2d'); g.scale(S, S); g.imageSmoothingQuality = 'high';
+      if (!name) g.drawImage(i, 0, 0, W, H);
+      else {
+        g.fillStyle = DARK; g.fillRect(0, 0, W, H);
+        /* the picture fills everything over the footer, inside the inner line */
+        const w = W - 78, h = FOOT - 40, z = Math.max(w / i.width, h / i.height);
+        g.save(); frame(g, 39, 53); g.clip(); g.beginPath(); g.rect(39, 40, w, h); g.clip();
+        g.drawImage(i, 39 + (w - i.width * z) / 2, 40 + (h - i.height * z) / 2, i.width * z, i.height * z); g.restore();
+        g.strokeStyle = g.fillStyle = GOLD; g.lineWidth = 3.2; g.lineJoin = 'round';
+        frame(g, 24, 38); g.stroke(); frame(g, 39, 53); g.stroke();
+        g.beginPath(); g.moveTo(39, FOOT); g.lineTo(W - 39, FOOT); g.stroke();
+        for (const x of [36, W - 36]) for (const y of [37, H - 37]) star(g, x, y, 11);
+        /* the name, as big as fits between the notches */
+        const t = name.toUpperCase(); let size = 33;
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = '1.5px';
+        const font = () => { g.font = `${size}px "Felix Titling", "Palatino Linotype", serif`; };
+        for (font(); g.measureText(t).width > 276; font()) size -= .5;
+        const m = g.measureText(t), y = (FOOT + 700) / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        g.fillText(t, W / 2 + .75, y); g.lineWidth = .9; g.strokeText(t, W / 2 + .75, y);
+      }
+      let s = c; // half as big, twice, so thin lines stay clean
+      for (const [x, y] of [[680, 1120], [340, 560]]) { const n = document.createElement('canvas'); n.width = x; n.height = y; const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, x, y); s = n; }
+      out[k] = [s.toDataURL('image/jpeg', .9), name ? c.toDataURL('image/png') : ''];
+      if (!--left) document.body.innerHTML = '<pre>' + JSON.stringify(out) + '</pre>';
+    };
+    i.src = src;
+  }
+}
+
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cards-')), page = path.join(dir, 'page.html');
-fs.writeFileSync(page, `<body><script>const out = {}, all = ${JSON.stringify(all)}, W = 340, H = 560; let left = all.length;
-  for (const [k, src] of all) { const i = new Image(); i.onload = () => {
-    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
-    const d = g.getImageData(0, 0, i.width, i.height).data, dark = (x, y) => { const p = (y * i.width + x) * 4; return d[p + 3] > 200 && d[p] + d[p + 1] + d[p + 2] < 600; };
-    const row = y => { let n = 0; for (let x = 0; x < i.width; x++) n += dark(x, y); return n > i.width * .3; }, col = x => { let n = 0; for (let y = 0; y < i.height; y++) n += dark(x, y); return n > i.height * .3; };
-    let x0 = 0, y0 = 0, x1 = i.width - 1, y1 = i.height - 1; while (x0 < x1 && !col(x0)) x0++; while (x1 > x0 && !col(x1)) x1--; while (y0 < y1 && !row(y0)) y0++; while (y1 > y0 && !row(y1)) y1--;
-    const o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; q.fillStyle = '#1b1014'; q.fillRect(0, 0, W, H);
-    if (k === 'back') q.drawImage(i, 0, 0, W, H); else { const m = 15; q.fillStyle = '#ffc67d'; q.fillRect(m - 4, m - 4, W - m * 2 + 8, H - m * 2 + 8); q.drawImage(i, x0, y0, x1 - x0 + 1, y1 - y0 + 1, m, m, W - m * 2, H - m * 2); }
-    out[k] = [o.toDataURL('image/jpeg', .88), x0, y0, x1, y1]; if (!--left) document.body.innerHTML = '<pre>' + JSON.stringify(out) + '</pre>'; }; i.src = src; }</script>`);
-const dom = execFileSync(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--dump-dom', '--virtual-time-budget=8000', '--user-data-dir=' + path.join(dir, 'profile'), 'file:///' + page.replace(/\\/g, '/')], { maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-for (const [k, [url, ...cut]] of Object.entries(JSON.parse(dom.match(/<pre>(\{.*\})<\/pre>/)[1]))) {
-  const b = Buffer.from(url.split(',')[1], 'base64');
+fs.writeFileSync(page, `<meta charset="utf-8"><body><script>(${draw})(${JSON.stringify(all)})</script>`);
+const dom = execFileSync(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--dump-dom', '--virtual-time-budget=15000', '--user-data-dir=' + path.join(dir, 'profile'), 'file:///' + page.replace(/\\/g, '/')], { maxBuffer: 5e8, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+fs.mkdirSync(big, { recursive: true });
+for (const [k, [small, full]] of Object.entries(JSON.parse(dom.match(/<pre>(\{.*\})<\/pre>/)[1]))) {
+  const b = Buffer.from(small.split(',')[1], 'base64');
   fs.writeFileSync(path.join(to, `tarot-${k}.jpg`), b);
-  console.log(`tarot-${k}.jpg`, Math.round(b.length / 1024) + ' KB, picture from', cut.join(' '));
+  if (full) fs.writeFileSync(path.join(big, k + '.png'), Buffer.from(full.split(',')[1], 'base64'));
+  console.log(`tarot-${k}.jpg`, Math.round(b.length / 1024) + ' KB');
 }
