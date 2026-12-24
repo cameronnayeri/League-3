@@ -9,8 +9,8 @@
   fx('Charmed: heart', [
     ['ch.size', 'Size of the heart', 58, 20, 140, 1, ' units'],
     ['ch.up', 'Higher or lower', 0, -200, 120, 1, ' units'],
-    ['ch.beat', 'Beats a second', 1.5, 0, 4, .1, ''],
-    ['ch.much', 'How much it beats', .16, 0, .5, .01, ' x'],
+    ['ch.beat', 'Beats a second', 1, 0, 4, .1, ''],
+    ['ch.much', 'How much it beats', .2, 0, .5, .01, ' x'],
     ['ch.sway', 'Turns from side to side', 24, 0, 80, 1, ' degrees'],
     ['ch.body', 'Color', '#ff4f96', 0, 0, 0, 'color'],
     ['ch.light', 'Color in the light', '#ffd3e6', 0, 0, 0, 'color'],

@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Effect settings picked by Clug: the charm heart beats once a second and a bit stronger, Tarot's Judgement cards shake half as hard, and the outlines of where her Q cards would land are off (slider in Effects, Tarot: marks)
 - 2026-12-24: While Tarot calls Judgement the cards over everybody shake, harder and harder until it goes off (slider R: how hard the cards shake at the end, in Effects). The big ring that ran out from her at the end is gone
 - 2026-12-24: For everyone: slows still do not add up, only the strongest counts, but a weaker one that lasts longer takes over when the strong one ends, and a shorter slow never cuts an equal one short. Charms and Roamer's fear are slows like the others now (they multiplied with them). `slow(t, by, seconds)` in a kit is used as before. The waiting ones are in `u.slows`, on the server only: whatever sets `u.slow` to 0 has to clear it too. `test/slows.js` checks it
 - 2026-12-24: The charm heart has the same black outline as everybody. One picture has only one ink color, so its own dark pink had colored every champion's outline while somebody was charmed

@@ -19,7 +19,7 @@
 }
 const { R, Geo, hex, TX, clamp, pen, faceOf, fx, PITCH, INK } = env;
 const { spots } = window.Tarot;
-fx('Tarot: marks', [['ta.aim', 'Where the Q cards would land, while Q is ready', 1, 0, 1, 1, '']]);
+fx('Tarot: marks', [['ta.aim', 'Where the Q cards would land, while Q is ready', 0, 0, 1, 1, '']]);
 fx('Tarot: cards', [
   ['ta.fore', 'Passive: height of the card over them', 84, 20, 250, 2, ' units'],
   ['ta.qStay', 'Q: how long a landed card stays on the street', .55, 0, 3, .05, ' s'],
@@ -28,7 +28,7 @@ fx('Tarot: cards', [
   ['ta.love', 'E: height of the cards', 175, 60, 400, 5, ' units'],
   ['ta.spin', 'E: rounds a second', .35, 0, 3, .05, ''],
   ['ta.judge', 'R: height of the card over everybody', 230, 60, 500, 5, ' units'],
-  ['ta.shake', 'R: how hard the cards shake at the end', 1, 0, 3, .1, ' x']
+  ['ta.shake', 'R: how hard the cards shake at the end', .5, 0, 3, .1, ' x']
 ]);
 const HUE = ['#ffe27a', '#a9c8ff', '#ffa02e', '#d9c2ff'], GOLD = '#ffcf4a', PINK = '#ff7ab8', LILAC = '#b48cff';
 
