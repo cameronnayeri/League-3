@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
 
-Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with stand-in pictures (people/Clug/tarot/cards.js makes them from the art). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
+Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Tarot's cards have Clug's own art: Star, Moon, Sun, Fool, High Priestess, Lovers and Judgement, with the gold border of the card back and their names (people/Clug/tarot/cards.js)
 - 2026-12-24: The back of Tarot's cards is purple with the same gold lines (it was near black), picked by Clug, so it looks different from the fronts
 - 2026-12-23: Tarot has real cards with pictures: Q is the Star, Moon and Sun, W turns somebody into the Fool card, E is two Lovers cards that stand and turn, R shows a big Judgement card over every champion while she calls it (upside down for her enemies, who see it too), and Foretold is a High Priestess over them. Sliders in Effects, Tarot: cards. New on champions: `judged`, sent as `jud`
 - 2026-12-23: Tarot's W takes 0.25 s on herself too (it worked at once), like the card to an ally
