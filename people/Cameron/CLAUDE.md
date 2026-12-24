@@ -277,6 +277,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The dust of that skid is sandy now, so it stands apart from the cloudy sake
 - 2026-12-24: Whoever Drunk's E hits only gets the splash of her basic attack now, a bit bigger. The liquor dripping down them and the tail they dragged are gone
 - 2026-12-24: Players pick their health bars in Settings, HP bars: Framed (the start), Slash or Cutout. Plain and Blocks are gone
 - 2026-12-24: Drunk's liquor is cloudy sake (cream white) from the start, Cameron's pick. The yellow and the other five colors stay in the testing tools
