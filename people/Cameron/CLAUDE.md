@@ -246,6 +246,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk's W is slower and heavier. The drink hangs at the top of its arch, splashes, sinks to the feet, and the liquid round the friend slows down, sags and drops
+- 2026-12-24: Drunk's R winds up a bit longer: 0.4 seconds, was 0.25. She crouches into it, so enemies see it coming
 - 2026-12-24: Drunk's Q is a green healing orb now, as wide as it heals. Its wisps come loose round every friend it passes
 - 2026-12-24: Drunk's W is thick, wet liquid now instead of thin strands. It is yellow while she tosses it and turns green on the friend it helps
 - 2026-12-24: Drunk's R is the poison from the start now. The ropes stay in the game, with the switch in Practice
