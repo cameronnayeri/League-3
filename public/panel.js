@@ -286,6 +286,8 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
   const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
+  const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
     const d = el('div');
     let was = '';
@@ -302,6 +304,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           v => c.ask({ k: 'tune', set: { [id]: v } })
         );
         d.append(head(name), pick);
+      }
+      for (const id of LOOKS[key] || []) {
+        const t = window.FX && FX.list.find(q => q.id === id);
+        if (!t) {
+          was = '';
+          continue;
+        }
+        const pick = seg(t.unit.map((n, i) => [i, n]), () => FX.get(id), v => FX.set(id, v));
+        pick.style.flexWrap = 'wrap';
+        d.append(head(`${t.group}: ${t.name.toLowerCase()}`), pick);
       }
     };
     up();
@@ -917,7 +929,7 @@ function drawn(gen, set, starts) {
     const q = gen().un(p);
     return gen().T({ x: q.x * g[0], y: q.y * g[1] });
   };
-  const at = () => c.G(c.mouse.x, c.mouse.y);
+  const under = () => c.G(c.mouse.x, c.mouse.y); // the spot under the mouse. Not called at(): that name is the shared at(file), which makes picture addresses
 
   const campAt = p =>
     c.w.camps.findIndex((k, i) => dist(k, p) < Math.max(140, c.w.map.camps[i] ? c.w.map.camps[i].r * .8 : 140));
@@ -1068,7 +1080,7 @@ function drawn(gen, set, starts) {
       return true;
     }
     if (e.button !== 0) return false;
-    const p = at();
+    const p = under();
     if (S.place) {
       use(p);
       return true;
@@ -1143,13 +1155,13 @@ function drawn(gen, set, starts) {
   function move() {
     if (S.pan) {
       const a = c.G(S.pan.x, S.pan.y);
-      const b = at();
+      const b = under();
       c.pan(a.x - b.x, a.y - b.y);
       S.pan = { x: c.mouse.x, y: c.mouse.y };
       return;
     }
     if (!editing()) return;
-    const p = at();
+    const p = under();
     if (S.stroke) {
       const l = S.stroke[S.stroke.length - 1];
       if (dist(l, p) > Math.max(45, S.w * .12) && S.stroke.length < 235) S.stroke.push(p);
@@ -1227,7 +1239,7 @@ function drawn(gen, set, starts) {
   function paint(d) {
     const { circ, st, fill, g } = d;
     if (!c.on) return;
-    const p = at();
+    const p = under();
     const ring = (a, close) => {
       g.beginPath();
       a.forEach((v, i) => {

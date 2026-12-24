@@ -65,6 +65,26 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Red boulder explosion', 'It bursts at the first enemy.', p => { const s = rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 2000, x: p.foe.x - ahead.dx * 380, y: p.foe.y - ahead.dy * 380 }); p.at(.2, () => { s.len = 0; p.show('rockblast', { v: 'blast', x: p.foe.x - ahead.dx * 58, y: p.foe.y - ahead.dy * 58, r: p.kit.eBlast }); }); }, { far: 520, lasts: 2.2 }]]);
   B('R', [['Boulder R', 'The whole ability: the rock grows over his head, flies and lands.', p => p.cast('r'), { far: 420, lasts: 3.4 }]]); }
 
+/* ---------- Tarot ---------- */
+{ const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
+  T('Basic attack', [['Tarot card hit', 'Pale blades where her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
+  T('Passive', [
+    ['Foretold', 'A sign is drawn over them, stroke by stroke, and the High Priestess stays there.', p => { p.show('foretold', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); p.foe.fore = { by: p.u, left: 2 }; p.after(() => { p.foe.fore = null; }); }, { far: 260, lasts: 1.8, zoom: .7 }],
+    ['Foretold used up', 'The lines of the sign let go and fly off.', p => { p.foe.fore = { by: p.u, left: 2 }; p.at(.3, () => { p.foe.fore = null; p.show('fated', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); }); }, { far: 260, lasts: 1.6, zoom: .7 }]]);
+  T('Q', [
+    ['Tarot Q', 'The whole ability: one card that lands three times.', p => p.cast('q'), { far: 280, lasts: 2.6 }],
+    ['The Star', 'The first landing: lines fall and meet on the card, and hard rays come out.', p => land(p, 'star'), { far: 520, lasts: 1.2 }],
+    ['The Moon', 'The second landing: a cold ball between two waves, that wanes.', p => land(p, 'moon'), { far: 520, lasts: 1.4 }],
+    ['The Sun', 'The third landing, the strongest: fire rolled into a ball, cut open from inside.', p => land(p, 'sun'), { far: 520, lasts: 1.4 }]]);
+  T('W', [['The Fool', 'A ribbon winds up round them, the card stands there, and wisps lash out when they are back.', p => p.show('tarotfool', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, d: p.kit.wTime }), { far: 330, lasts: 1.6, zoom: .8 }]]);
+  T('E', [
+    ['The Lovers', 'Two cards, the threads between them, and the snap.', p => { const x = p.foe.x, y = p.foe.y, a = -ahead.dy, b = ahead.dx, d = p.kit.eSnap; p.zone('tarotline', x + a * 260, y + b * 260, 45, d, { fx: x - a * 260, fy: y - b * 260, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x: x - a * 260, y: y - b * 260, x2: x + a * 260, y2: y + b * 260, wide: p.kit.eWide })); }, { far: 330, lasts: 2 }],
+    ['The Lovers, thrown ahead', 'The same with the line going the way she looks.', p => { const u = p.u, x = u.x + ahead.dx * 120, y = u.y + ahead.dy * 120, X = u.x + ahead.dx * 640, Y = u.y + ahead.dy * 640, d = p.kit.eSnap; p.zone('tarotline', X, Y, 45, d, { fx: x, fy: y, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x, y, x2: X, y2: Y, wide: p.kit.eWide })); }, { far: 380, lasts: 2 }]]);
+  T('R', [
+    ['Judgement', 'The whole ability: the circle opens round her, a ring runs under everybody, then it lands.', p => p.cast('r'), { far: 420, lasts: 4 }],
+    ['Judgement heals', 'What an ally sees when it lands: gold bars.', p => p.show('tarotpop', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, good: 1 }), { far: 420, lasts: 1.4 }],
+    ['Judgement hurts', 'What an enemy gets: one pillar that goes down to a dot.', p => p.show('tarotpop', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y, good: 0 }), { far: 330, lasts: 1.4 }]]); }
+
 /* ---------- Eon ---------- */
 { const E = (part, list) => rows('eon', part, list), foe = 'clobber', shot = p => { p.hit(); p.at(.55, p.stop); };
   E('Basic attack', [
@@ -326,7 +346,7 @@ B('Passive', [['Drunk Tipsy', 'Liquor swirls round her feet, wider with every st
 B('Basic attack', [['Drunk flick', 'A flick of liquor out of her cup that bursts on whoever it hits.', p => { p.hit(); p.at(.55, p.stop); }, { far: 400, lasts: 1.8, zoom: .8 }]]);
 B('Q', [['Drunk orb', 'A green healing orb flies down the street, as wide as it heals, with lines streaming behind it. Its wisps come loose round every friend it passes.', p => { friend(p); p.cast('q'); }, { far: 420, lasts: 3 }]]);
 B('W', [['Drunk drink for a friend', 'She tosses a yellow drink. It splashes on a friend, turns green and goes round them in slim strands with sparkles for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
-B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits. Whoever it hits flies off with a tail of it and drips.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
+B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits. Whoever it hits flies off with a tail of it, lands on their feet and skids, and drips.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
 B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }],
   ['Drunk poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
   ['Drunk poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }

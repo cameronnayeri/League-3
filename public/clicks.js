@@ -5,12 +5,39 @@
      Nothing fades: a mark is whole at once and is then taken away, like the other drawn effects.
    Cursors: a block in CURSORS, `draw(state)` answers what is inside the svg, `spot` is the pixel that points. States: n nothing, f a friend, t an enemy, a attack move */
 const Clicks = (() => {
-  const TONE = { fg: ['#22d86e', '#dcffe8'], blu: ['#3b6bff', '#dfe7ff'] }; // walking, attack move
+  const TONE = { fg: ['#22d86e', '#dcffe8'], red: ['#ff3b2f', '#ffe1dc'] }; // walking, attack move
   const SHADE = '#0a1022';
   const { min, max, cos, sin, PI } = Math;
   const part = (t, a, b) => max(0, min(1, (t - a) / (b - a)));
   const out = k => 1 - (1 - k) ** 3; // fast, then slower
   const inn = k => k * k;
+
+  /* sliders under Effects in the testing tools: [id, name, start value, min, max, step, unit], the form fx() in fx/kit.js takes. Read with S('ripple.size') */
+  const SETTINGS = {
+    'Move click: Ripple': [
+      ['ripple.time', 'How long it lasts', .46, .15, 1.5, .01, ' s'],
+      ['ripple.size', 'Size of everything', 1, .3, 3, .05, ' x'],
+      ['ripple.open', 'How long the rings take to open', .3, .05, .46, .01, ' s'],
+      ['ripple.outer', 'Outer ring: size', 82, 20, 200, 1, ' units'],
+      ['ripple.outerThick', 'Outer ring: thickness', 19, 0, 60, 1, ' units'],
+      ['ripple.inner', 'Inner ring: size', 50, 10, 200, 1, ' units'],
+      ['ripple.innerThick', 'Inner ring: thickness', 14, 0, 60, 1, ' units'],
+      ['ripple.late', 'Inner ring: how much later it starts', .09, 0, .3, .01, ' s'],
+      ['ripple.dot', 'Middle dot: size', 21, 0, 60, 1, ' units'],
+      ['ripple.dotLife', 'Middle dot: how long it stays', .26, .08, .46, .01, ' s'],
+      ['ripple.whole', 'How long the rings stay whole', .1, 0, .4, .01, ' s'],
+      ['ripple.bite', 'How unevenly the rings break', 2, 0, 5, .1, ' x'],
+      ['ripple.turn', 'Side that breaks first', 132, 0, 360, 1, ' degrees'],
+      ['ripple.shadow', 'Shadow', .4, 0, 1, .05, ' x'],
+      ['ripple.walk', 'Walking: ring color', '#22d86e', 0, 0, 0, 'color'],
+      ['ripple.walkLight', 'Walking: light color', '#dcffe8', 0, 0, 0, 'color'],
+      ['ripple.attack', 'Attack move: ring color', '#ff3b2f', 0, 0, 0, 'color'],
+      ['ripple.attackLight', 'Attack move: light color', '#ffe1dc', 0, 0, 0, 'color']
+    ]
+  };
+  const START = Object.fromEntries(Object.values(SETTINGS).flat().map(q => [q[0], q[2]]));
+  const S = id => (typeof window !== 'undefined' && window.FX && window.FX.get(id)) ?? START[id];
+  const LONG = .46; // the times in Ripple are for a mark this long, How long it lasts stretches them all
 
   const MARKS = {
     /* League and Age of Empires: four arrows rush in, meet in a cross and shrink into the spot */
@@ -68,26 +95,41 @@ const Clicks = (() => {
     /* a drop on water: a spot, then two bold rings that run outward and are eaten from one side */
     ripple: {
       name: 'Ripple',
-      time: .46,
-      draw(D, t) {
-        const ring = (r, thick, bite, turn, light) => {
+      get time() {
+        return S('ripple.time');
+      },
+      get shade() {
+        return S('ripple.shadow');
+      },
+      tone: c => (c === 'red' ? [S('ripple.attack'), S('ripple.attackLight')] : [S('ripple.walk'), S('ripple.walkLight')]),
+      draw(D, time) {
+        const t = (time * LONG) / S('ripple.time');
+        const size = S('ripple.size');
+        const whole = S('ripple.whole');
+        const open = S('ripple.open');
+        const ring = (r, thick, from, turn, light) => {
           const N = 44;
+          const eaten = inn(part(t, from, max(from + .06, .42))) * S('ripple.bite');
+          const last = 1 - inn(part(t, .34, LONG)); // whatever is left goes before the end
+          const least = min(3.5, thick * .2); // never as thin as a hair
           const at = i => {
             const a = (i / N) * 2 * PI + turn;
-            const w = max(0, thick * (1 - bite * (1.15 + .85 * cos(a - turn))));
-            return [cos(a) * r, sin(a) * r, cos(a) * (r - w), sin(a) * (r - w), w];
+            const w = max(0, thick * (1 - eaten * (1.15 + .85 * cos(a - turn)))) * last;
+            const inside = max(0, r - w);
+            return [cos(a) * r * size, sin(a) * r * size, cos(a) * inside * size, sin(a) * inside * size, w];
           };
           for (let i = 0; i < N; i++) {
             const p = at(i);
             const q = at(i + 1);
-            if (min(p[4], q[4]) > 3.5) D.flat([[p[0], p[1]], [q[0], q[1]], [q[2], q[3]], [p[2], p[3]]], light);
+            if (min(p[4], q[4]) > least) D.flat([[p[0], p[1]], [q[0], q[1]], [q[2], q[3]], [p[2], p[3]]], light);
           }
         };
-        const one = out(part(t, 0, .3));
-        const two = out(part(t, .09, .42));
-        ring(24 + 58 * one, 19, inn(part(t, .1, .42)) * 2, 2.3);
-        if (two > 0) ring(8 + 42 * two, 14, inn(part(t, .2, .5)) * 2, 5.2, 1);
-        const dot = 21 * (1 - inn(part(t, .06, .26)));
+        const late = S('ripple.late');
+        const turn = (S('ripple.turn') * PI) / 180;
+        const [outer, inner] = [S('ripple.outer'), S('ripple.inner')];
+        ring(outer * (.3 + .7 * out(part(t, 0, open))), S('ripple.outerThick'), whole, turn);
+        if (t > late) ring(inner * (.16 + .84 * out(part(t, late, late + open))), S('ripple.innerThick'), whole + late, turn + 2.9, 1);
+        const dot = S('ripple.dot') * size * (1 - inn(part(t, .06, S('ripple.dotLife'))));
         if (dot > .5) D.flat(Array.from({ length: 18 }, (_, i) => [cos((i / 9) * PI) * dot, sin((i / 9) * PI) * dot]), 1);
       }
     },
@@ -95,8 +137,7 @@ const Clicks = (() => {
   };
 
   const RED = ['#ff3b2f', '#ffb3a8', '#a81410'];
-  const BLUE = ['#3b5bff', '#b9c6ff', '#1c2fa8'];
-  const tones = (s, own) => (s === 't' ? RED : s === 'a' ? BLUE : own);
+  const tones = (s, own) => (s === 't' || s === 'a' ? RED : own);
   const shape = (d, fill, more = '') => `<path d='${d}' fill='${fill}' ${more}/>`;
   const INK = `stroke='#0b0f1c' stroke-width='2.4' stroke-linejoin='round'`;
   const CURSORS = {
@@ -121,19 +162,20 @@ const Clicks = (() => {
   /* one mark { x, y, t, c } with the pen for the street. First its shadow, then itself */
   function draw(pen, k, m) {
     const M = markOf(k);
-    const [tone, light] = TONE[m.c] || TONE.fg;
+    const [tone, light] = M.tone ? M.tone(m.c) : TONE[m.c] || TONE.fg;
+    const shade = M.shade ?? .4;
     const all = [];
     M.draw({ flat: (p, pale) => all.push([p, pale]) }, m.t);
     for (const [p, pale] of all) {
       if (pale) continue;
       pen.poly(p.map(([x, y, z = 0]) => [m.x + x + 5, m.y + y + z * .25 - 7, 0]));
-      pen.fill(SHADE, .4);
+      pen.fill(SHADE, shade);
     }
     for (const [p, pale] of all) {
       pen.poly(p.map(([x, y, z = 0]) => [m.x + x, m.y + y, z]));
       pen.fill(pale ? light : tone);
     }
   }
-  return { MARKS, CURSORS, markOf, cursorOf, picture, draw };
+  return { SETTINGS, MARKS, CURSORS, markOf, cursorOf, picture, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Clicks;

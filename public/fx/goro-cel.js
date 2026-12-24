@@ -99,9 +99,10 @@ window.GoroLines = D => {
   /* what his claws tear loose: four fingers in front that reach to his paws, long torn ends behind. x: 0 where they meet, -1.3 the last end */
   const TRAIL = shape([[.36, .64], [.1, .8, 1], [-.2, .84, 1], [-.62, 1.04], [-.46, .64, 1], [-.56, .48, 1], [-.78, .52, 1], [-1.02, .66], [-.8, .3, 1], [-.88, .14, 1], [-1.3, .06], [-.96, -.09, 1], [-.9, -.22, 1], [-1.14, -.52], [-.74, -.34, 1], [-.62, -.46, 1], [-.82, -.94], [-.4, -.84, 1], [-.05, -.86, 1], [.3, -.7], [-.02, -.58, 1], [-.3, -.46, 1], [-.08, -.33, 1], [.2, -.24], [-.06, -.12, 1], [-.36, 0, 1], [-.12, .13, 1], [.12, .2], [-.06, .34, 1], [-.26, .46, 1], [.02, .56, 1]]);
   /* the claws: three broken bolts side by side, the middle one ahead, raked from one side to the other. red: while W lasts. force: Frenzy, a bolt more for each stack */
+  const SLASH = 215;
   function claws(q, t) {
-    /* while W lasts: the sweeping slash of the style test, in his red. As far as he reaches, from his left or his right hand */
-    if (q.red) { D.like.cel.sweep.cut(q.cut ||= { ...q, x: q.ox, y: q.oy, M: [q.ox, q.oy, 62], f: { u: q.f.u, v: q.f.v.map(c => c * q.hand) }, slash: q.reach, far: 1e4 }, t * 1.15); return light(q.C[0], q.C[1], 80, 260, 1.3 * (1 - t / .3)); }
+    /* while W lasts: the sweeping slash of the style test, in his red, from his left or his right hand. SLASH is how far out it goes: a bit past whoever he hits. 240 was too large for Cameron, 190 too small */
+    if (q.red) { D.like.cel.sweep.cut(q.cut ||= { ...q, x: q.ox, y: q.oy, M: [q.ox, q.oy, 62], f: { u: q.f.u, v: q.f.v.map(c => c * q.hand) }, slash: SLASH, far: 1e4 }, t * 1.15); return light(q.C[0], q.C[1], 80, 260, 1.3 * (1 - t / .3)); }
     /* else three cuts of lightning, big, middle and small: goroclaw in people/Cameron/drawn/goro.js */
     if (!q.cut) { q.cut = 1; env.drawn({ name: 'goroclaw', big: q.hand < 0, quick: 1, near: 130, x: q.C[0], y: q.C[1], z: q.C[2], dx: q.dx, dy: q.dy }); } behind(spot(q.C, q.b, 10, 0), 120, .6 * (1 - t / .24));
     light(q.C[0], q.C[1], 80, 230, 1.1 * (1 - t / .3)); }
@@ -192,7 +193,7 @@ window.GoroLines = D => {
   const WARN = [[.02, 'c', 1.1], [.1, 'b', .95], [.24, 'c', 1.35], [.32, 'a', .9], [.46, 'b', 1.15], [.54, 'c', 1.2], [.64, 'a', 1.05], [.78, 'b', 1.2]];
   const at = (e, u) => ({ x: e.x ?? u.x, y: e.y ?? u.y, dx: e.dx ?? u.fx, dy: e.dy ?? u.fy }), kit = u => u.def.kit;
   return {
-    basic: { hit(u, t) { const h = G.hands = -(G.hands || 1), [x, y] = env.POS(t), [ox, oy] = env.POS(u); play({ ox, oy, reach: Math.hypot(x - ox, y - oy) + 30, x: x - u.fx * 14, y: y - u.fy * 14, dx: u.fx, dy: u.fy, z: 78, hand: h, red: G.angry(u) > 0, force: G.angry(u) > 0 ? 0 : Math.round(u.force || 0) }, .55, claws, { color: G.angry(u) > 0 ? 'goro roar' : 'goro storm' }); } },
+    basic: { hit(u, t) { const h = G.hands = -(G.hands || 1), [x, y] = env.POS(t), [ox, oy] = env.POS(u); play({ ox, oy, x: x - u.fx * 14, y: y - u.fy * 14, dx: u.fx, dy: u.fy, z: 78, hand: h, red: G.angry(u) > 0, force: G.angry(u) > 0 ? 0 : Math.round(u.force || 0) }, .55, claws, { color: G.angry(u) > 0 ? 'goro roar' : 'goro storm' }); } },
     show: {
       coil(e, u) { play(at({}, u), Math.max(.1, kit(u).qWind), (q, t, k) => coil(q, t, k), { color: 'goro blood', follow: u }); },
       rush(e, u) { play({ ...at({ dx: e.dx, dy: e.dy }, u), u, L: 0 }, 2.5, rush, { color: 'goro blood', under: true }); },

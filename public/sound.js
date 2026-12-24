@@ -195,7 +195,8 @@ const Snd = (() => {
     dhang: [['drunk/dhang1', 'drunk/dhang2'], .07, .06, 1], // and wears off
     deup: [['drunk/deup1', 'drunk/deup2'], .11, .04, 1], // E pressed
     de: [['drunk/de1', 'drunk/de2'], .32, .05, 1],
-    dehit: [['drunk/dehit1', 'drunk/dehit2'], .35, .06, 1],
+    dehit: [['drunk/dehit1', 'drunk/dehit2', 'drunk/dehit3'], .58, .06, 1],
+    dskid: [['drunk/dskid1', 'drunk/dskid2', 'drunk/dskid3'], .2, .04, 1], // whoever she kicked slides back on their feet
     drup: [['drunk/drup'], .4, .06, 1], // R pressed
     dr: [['drunk/dr1', 'drunk/dr2'], .58, .1, 1], // the poison. Two picks that take turns: Bad batch and Last laugh
     dsick: [['drunk/dsick1', 'drunk/dsick2'], .17, .06, 1], // somebody has the poison
@@ -224,6 +225,31 @@ const Snd = (() => {
     bagain: [['boulder/bagain', 'boulder/bagain'], 1, .05, 1, .05], // Q again sends it to the cursor
     broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
   });
+  /* The rest of Boulder's are stand ins, picked at random from Cameron's board until Clug picks his. Name: loudness, reverb, how far the pitch wanders */
+  const FILL = {
+    bwall: [.42, .06, .03], // his foot lands and the wall comes up
+    bcrack: [.28, .05, .04], // a boulder hits the wall
+    bwboom: [.59, .1, .03], // and the wall explodes
+    bsink: [.18, .05, .03], // or its time is up
+    bwup: [.1, .03, .05], // W pressed
+    bdash: [.47, .05, .04], // E pressed
+    beup: [.12, .03, .05], // the dash is over, he turns
+    bswing: [.53, .05, .04],
+    bswhit: [.35, .05, .05], // the swing hits somebody
+    bspikes: [.32, .06, .04], // the swing hits a boulder
+    bboom: [.43, .08, .04], // and that boulder explodes
+    brup: [.41, .06, .02], // R pressed
+    bthrow: [.56, .06, .03],
+    bfall: [.2, .05, .01], // the giant rock is in the air
+    bland: [.84, .1, .02],
+    bmom: [.12, .04, .005], // Momentum goes up
+    bfull: [.22, .06, .02], // and is full
+    bend: [.1, .04, .05] // a boulder falls apart by itself
+  };
+  for (const n in FILL) {
+    const [lv, rv, by] = FILL[n];
+    REC[n] = [['boulderfill/' + n, 'boulderfill/' + n], lv, rv, 1, by];
+  }
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.

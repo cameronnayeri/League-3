@@ -2385,7 +2385,6 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         it.rig.apply(inst.by);
       } /* moved by human.js, no clip */ else if (m.kind === 'asset' && inst.mixer && it.anim) {
         play(inst, it.anim);
-        if (it.walk) it.walk.apply(inst.by); // a walk made while the game runs, over the clip (tipsy.js)
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
       if (inst.lid && !it.flip) inst.lid.update(it.open);
