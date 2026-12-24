@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets'); ART = os.path.join(HERE, '..', 'art', 'drunk')
 sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
-import moves, trim, rope
+import moves, trim, rope, neckline
 T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30
 NAMES = {'hips': 'hips', 'spine': 'spine', 'spine1': 'spine1', 'spine2': 'chest', 'neck': 'neck', 'head': 'head', 'shoulder': 'shoulder', 'arm': 'arm', 'forearm': 'fore', 'hand': 'hand', 'upleg': 'leg', 'leg': 'shin', 'foot': 'foot', 'toebase': 'toe'}
 def ours(n):
@@ -131,7 +131,7 @@ for n, act in made:
 
 # ---------- her picture ----------
 mat = body.data.materials[0]; tex = next(n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.size[0]); img = bpy.data.images.load(os.path.join(ART, 'drunk.png')); tex.image = img; img.scale(T['tex'], T['tex'])
-q = np.array(img.pixels[:]).reshape(-1, 4); c = q[:, :3] ** T['lift']; g = c.mean(1, keepdims=True); q[:, :3] = np.clip(g + (c - g) * T['colour'], 0, 1); img.pixels[:] = q.ravel(); img.pack()
+q = np.array(img.pixels[:]).reshape(-1, 4); c = q[:, :3] ** T['lift']; g = c.mean(1, keepdims=True); q[:, :3] = np.clip(g + (c - g) * T['colour'], 0, 1); neckline.paint(body, q.reshape(T['tex'], T['tex'], 4), T['neckline']); img.pixels[:] = q.ravel(); img.pack()
 bs = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
 for l in list(mat.node_tree.links):
   if l.to_node == bs: mat.node_tree.links.remove(l)

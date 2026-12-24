@@ -1156,7 +1156,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               : m.kind === 'asset' && L.tipsy
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
-                  ? { Tail10: null, Tail09: null, Tail08: null, Tail07: null, Tail06: null, Tail05: null, Tail04: null } // Goro's tail from its end, for fx/goro-cel.js
+                  ? { Tail10: null, Tail09: null, Tail08: null, Tail07: null, Tail06: null, Tail05: null, Tail04: null, L_Hand: null, R_Hand: null } // Goro's tail from its end, and his paws, for fx/goro-cel.js
                   : null);
     const sp = L.spin && SPIN.get(u.id);
     /* a lit cigarette smokes and glows, in his hand or in his mouth */
@@ -1380,7 +1380,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       coat:
         env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),
       ink: INK,
-      tip: L.tail ? env.tailLit.get(u.id) || 0 : 0, // how far down from its end his tail is lit
+      ...(L.tail && env.litOf(u.id)), // how far his tail (tip) and his arms (paws) are lit, see goro.js
       tips
     });
   }
