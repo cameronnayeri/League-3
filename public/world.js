@@ -2470,7 +2470,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     act,
     pop,
     loot: env.loot,
-    landed: env.landed,
+    coinLanded: env.coinLanded,
     coinRain: env.coinRain,
     reset,
     styled,

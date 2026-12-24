@@ -683,7 +683,7 @@ function react(e) {
     case 'catch':
       if (!mine) return;
       S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12));
-      if (W3) W3.landed(e.c, me);
+      if (W3) W3.coinLanded(e.c, me);
       ring(e.c.x, e.c.y, w.circle(me), 'yel');
       fx.push({ k: 'num', x: e.c.x, y: e.c.y, z: 110, s: '+' + Math.round(e.g), c: 'gold', t: 0 });
       pops(e.c.x, e.c.y, 40, 8, .9, 260);
@@ -722,7 +722,7 @@ function react(e) {
     case 'miss':
       if (mine) {
         S('miss', e.c);
-        if (W3) W3.landed(e.c, null);
+        if (W3) W3.coinLanded(e.c, null);
         ring(e.c.x, e.c.y, w.circle(me), 'red', 'shrink');
       }
       return;
