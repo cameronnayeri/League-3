@@ -25,8 +25,8 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
   ok('the line snaps once on both pages and stuns', line === 1 && n(A, 'tarotsnap') === 1 && n(B, 'tarotsnap') === 1 && stun > .9, line, n(A, 'tarotsnap'), n(B, 'tarotsnap'), stun.toFixed(2));
   ok('E is on cooldown after it', a.me.cd.e > 8, a.me.cd.e.toFixed(1));
   /* the Fool on herself while she walks: her page and the server hold her on the same spot */
-  await place(-400, 50); a.cmd({ k: 'move', x: 300, y: Y }); await wait(300); a.cmd({ k: 'w', x: a.me.x, y: Y, id: a.me.id }); await wait(60); const at = a.me.x, was2 = A.jump; let held = 0; const t0 = Date.now(); while (Date.now() - t0 < 900) { await wait(10); if (a.me.halt > 0) held = Date.now() - t0; }
-  ok('W on herself: held still about 0.5 s, then she walks on', held > 300 && held < 620 && a.me.x > at + 30, held, a.me.x - at | 0);
+  await place(-400, 50); a.cmd({ k: 'move', x: 300, y: Y }); await wait(300); a.cmd({ k: 'w', x: a.me.x, y: Y, id: a.me.id }); await wait(60); const at = a.me.x, was2 = A.jump; let held = 0, from = 0, times = 0, on = 0; const t0 = Date.now(); while (Date.now() - t0 < 1200) { await wait(10); const h = a.me.halt > 0; if (h && !on) { times++; from ||= Date.now(); } on = h; if (h) held = Date.now() - from; }
+  ok('W on herself: held still once, about 0.5 s, then she walks on', times === 1 && held > 400 && held < 620 && a.me.x > at + 30, times, held, a.me.x - at | 0);
   ok('the card and the Fool show on both pages', n(A, 'tarotfool') === 1 && n(B, 'tarotfool') === 1 && A.jump === was2, n(A, 'tarotfool'), n(B, 'tarotfool'));
   if (a.me.rank.r) {
     await place(-300, 0); const foe = b.w.units.find(q => q.kind === 'champ' && q.team !== b.me.team); a.cmd({ k: 'attack', id: b.me.id }); b.cmd({ k: 'attack', id: foe.id }); await wait(2200); a.cmd({ k: 'stop' }); b.cmd({ k: 'stop' }); await wait(500); A.ev.length = B.ev.length = 0;

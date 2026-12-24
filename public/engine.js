@@ -3155,6 +3155,7 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
+    if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
     /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {

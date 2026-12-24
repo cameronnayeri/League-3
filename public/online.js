@@ -147,7 +147,8 @@ function Match(go, settings, send) {
       atk: me.atk,
       cd: { ...me.cd },
       lk: me.lk ? me.lk.id : 0,
-      ext: me.ext || 0
+      ext: me.ext || 0,
+      halt: me.halt || 0
     });
     hist.delete(n - 240);
     for (const [s, t] of anchor) {
@@ -389,6 +390,7 @@ function Match(go, settings, send) {
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
     u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
+    u.judged = a[c.jud] > 0 ? { left: 1, good: a[c.jud] === 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -575,11 +577,12 @@ function Match(go, settings, send) {
       const v = a[c[k]];
       u[k] = v > 0 ? left(v) : 0;
     }
-    /* held still. It always ends in the engine's own step, so what was pressed meanwhile is not forgotten */
+    /* held still. It always ends in the engine's own step, so what was pressed meanwhile is not forgotten.
+       One that starts on this page first only counts as wrong when we were already held a few steps before the server's word */
     if (a[c.halt] > 0) {
       const v = left(a[c.halt]);
       if (v > 0 || u.halt > 0) u.halt = Math.max(v, .001);
-    } else if (quiet && u.halt > 0) {
+    } else if (quiet && u.halt > 0 && h.halt > 0 && (hist.get(at - 6) || h).halt > 0) {
       u.halt = .001;
     }
     u.slowBy = a[c.slowBy];

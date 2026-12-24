@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot's W takes 0.25 s on herself too (it worked at once), like the card to an ally
 - 2026-12-23: Tarot's W lasts 0.5 s (was 0.3) and holds them still: they cannot move or do anything new, what they already started goes on. To an ally it is a thrown card that takes 0.25 s. It also finds the closest of her team within 100 units of the cursor. For everyone: `halt(u, seconds)` in a kit holds somebody still like that (`u.halt`, sent as `halt`)
 - 2026-12-23: The back of the tarot champion's cards, made by Clug, has clean round corners without white. Not in the game yet
 - 2026-12-23: The tarot champion's cards have a back, picked by Clug: gold lines on near black with an eye in the middle. It is with the other card pictures on Clug's computer. Not in the game yet

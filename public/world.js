@@ -1854,6 +1854,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         }
         if (u.kind === 'champ') {
           if (!u.dead) champion(u, x, y, dt, items);
+          if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
           const s = ST.get(u.id);
           if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
         } else if (u.kind === 'minion') {
@@ -1896,7 +1897,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
-    tarot.tick(items, o.units, o.pos, o.sees);
+    tarot.tick(items, o.units, o.pos, o.sees, o.above);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
     nuing(dt, items, o.units, o.pos);

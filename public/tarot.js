@@ -8,6 +8,7 @@
      3  her numbers and cards
 
    What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool),
+   t.judged (R: she is calling it right now, good: it will heal them. Only for the drawing),
    t.took (R: the damage they took lately, [when, how much], written by damage() in engine.js) */
 (root => {
 
@@ -96,6 +97,13 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     leads: 'e',
     pals: 'w',
     tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eHold), of: k(u).eHold }],
+    /* while she calls Judgement everybody it will reach has a card over them. It is kept alive from here, so it is gone when she is stopped,
+       and players who cannot see her still see the card over themselves */
+    tick(u) {
+      if (CL || !u.judge) return;
+      if (u.cast !== u.judge) return void (u.judge = null);
+      for (const t of w.champs) if (!t.dead) t.judged = { left: .1, good: t.team === u.team };
+    },
     /* the second card never came: part of the cooldown is given back */
     done(u) { cd(u, 'e'); u.cd.e *= 1 - k(u).eBack / 100; },
     rings: (u, own) => own && u.stT > 0 && first(u) ? [{ r: k(u).eLen, c: '#ff7ab8', soft: 1 }] : [],
@@ -109,21 +117,21 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
 
     /* the champion under the mouse, c.id, sent by the page (pals above). With nobody under it: whoever of her team is closest to the
        cursor and within wNear of it, she counts too. With nobody there either: herself.
-       To an ally it is a card that always takes wFly to get there and follows them. On herself it works at once */
+       It is a card that always takes wFly to get there and follows them, also when it is for herself */
     w(u, c) {
       const K = k(u), off = t => Math.hypot(t.x - c.x, t.y - c.y) - t.r;
       const t = team(u).find(t => t.id === c.id) || team(u).filter(t => off(t) <= K.wNear).sort((a, b) => off(a) - off(b))[0] || u;
       if (t !== u && dist(t, u) > K.wLen + t.r) { show(u, 'no', { say: 'Out of range' }); return false; } // not wasted on herself
       const land = () => {
         if (t.dead) return;
-        show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y });
+        show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y, d: K.wTime });
         if (CL && t !== u) return;
         t.inv = Math.max(t.inv || 0, K.wTime);
         t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
         t.dodged = 0;
         halt(t, K.wTime);
       };
-      if (t === u || !(K.wFly > 0)) return void land();
+      if (!(K.wFly > 0)) return void land();
       show(u, 'tarotfoolfly', { v: 'none', t, x: u.x, y: u.y, d: K.wFly });
       after(K.wFly, land);
     },
@@ -173,6 +181,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
           if (!good && K.rTell > .5) foretell(u, t);
         }
       });
+      if (!CL) u.judge = u.cast;
     },
   };
 };
@@ -199,7 +208,7 @@ const add = put => put('tarot', {
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold: her whole team sees them for a while. The next basic attack from her, or any damage from an ally, deals bonus damage. Hitting them with another ability starts it all over.'],
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
-  w: ['The Fool', 'Throws a card to the ally under or near the mouse, or uses it on herself if there is none. For a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
+  w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
   r: ['Judgement', 'After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
@@ -226,7 +235,7 @@ const add = put => put('tarot', {
     qShieldT: ['Q shield lasts', 2.5, ' s'],
     wLen: ['W range', 800, ' units'],
     wTime: ['W lasts', .5, ' s', [.05, 2, .05]],
-    wFly: ['W card takes to reach an ally', .25, ' s', [0, 2, .05]],
+    wFly: ['W card takes to get there', .25, ' s', [0, 2, .05]],
     wNear: ['W finds an ally this close to the cursor', 100, ' units', [0, 500, 10]],
     eLen: ['E range', 800, ' units'],
     eWait: ['E wind up of each card', .15, ' s', [0, 1, .05]],
