@@ -5,7 +5,7 @@
                    cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), named (there is a name over the bar), full (false from far away: only the bar) }
      small(g, S)   minions, camps and towers: w, h, hp, max, shield, was, tone, seg (0: no ticks)
      up            how far over the bar the name stands
-   What each one follows: Framed is League's champion bar, Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5 */
+   What each one follows: Framed is League's champion bar, Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5, Plain is the game's own first bar */
 const HpBars = (() => {
   /* light, middle, dark, and the ground of the level box */
   const TONE = {
@@ -218,6 +218,45 @@ const HpBars = (() => {
       small(g, S) {
         poly(g, INK, [-4, -2], [S.w * .6, -3], [S.w + 4, -2], [S.w + 2, S.h + 2.5], [S.w * .4, S.h + 2], [-2.5, S.h + 3]);
         this.bar(g, S, 0, S.h);
+      }
+    },
+
+    /* the game's first bar: a black box with a thin light line and flat colors */
+    plain: {
+      name: 'Plain',
+      up: 8,
+      bar(g, S, edge) {
+        const e = ends(S);
+        box(g, '#000', -2, -2, S.w + 4, S.h + 4);
+        g.strokeStyle = edge;
+        g.lineWidth = 1;
+        g.strokeRect(-1.5, -1.5, S.w + 3, S.h + 3);
+        if (e.was > e.hp) box(g, '#ffffff', 0, 0, e.was, S.h);
+        box(g, { grn: '#35c463', blu: '#3b5bff', red: '#ff3b2f', yel: '#ffd60a' }[S.tone], 0, 0, e.hp, S.h);
+        if (S.shield > 0) box(g, '#ffd60a', e.hp, 0, e.sh - e.hp, S.h);
+        ticks(S, e.at, (x, big) => box(g, '#000', Math.round(x), 0, big ? 2 : 1, big ? S.h : S.h * .5));
+        return e;
+      },
+      champ(g, S) {
+        const e = this.bar(g, S, '#f4f4f4');
+        kill(g, S, e.at);
+        if (!S.full) return;
+        box(g, '#000', -24, -2, 21, 14);
+        text(g, S.level, -13.5, 9.5, 14, '#f4f4f4');
+        /* yours always stays under the place of the attack timer */
+        const low = S.tone === 'grn' ? 21 : 13;
+        if (S.cast > 0 || S.done) {
+          box(g, '#000', -2, low, S.w + 4, 9);
+          box(g, S.done ? '#ffffff' : '#58c8ff', 0, low + 2, S.w * (S.done ? 1 : S.cast), 5);
+        }
+        if (S.atk != null) {
+          box(g, '#000', -1, 13, S.w + 2, 5);
+          box(g, '#ffd60a', 0, 14, S.w * S.atk, 3);
+        }
+        pips(g, S, -10);
+      },
+      small(g, S) {
+        this.bar(g, S, S.seg ? '#f4f4f4' : '#9a9a9a');
       }
     }
   };

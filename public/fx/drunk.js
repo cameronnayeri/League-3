@@ -60,7 +60,7 @@
   `;
   const GREEN = /^drunk(orb|heal)-/;
   env.dyes = key => (key.startsWith('drunk') && !GREEN.test(key) ? { glsl: GLSL, uniforms: DYE } : null);
-  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
+  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkthump', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
   let ropes = [];
@@ -163,19 +163,16 @@
       const n = Math.hypot(e.dx, e.dy) || 1;
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: lit('#ffd890', .6), k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
-    /* somebody was kicked: the hit goes along with them, and the street shows where they slid */
+    /* somebody was kicked: a splash goes along with them, and the street shows where they slid */
     drunkkicked(e) {
       if (!e.t || e.t.kind === 'building') return;
       const n = Math.hypot(e.dx, e.dy) || 1;
       const dx = e.dx / n;
       const dy = e.dy / n;
       const hold = e.u.def.kit.eHold;
-      /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
       const champ = e.t.kind === 'champ';
-      const o = { name: 'drunkstruck', turn: 1, quick: 1, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) };
-      env.drawn({ ...o, big: 1 });
-      env.drawn({ ...o, near: 200 });
-      if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
+      /* the splash of her basic attack, a bit bigger. It goes along with them */
+      env.drawn({ name: 'drunkthump', turn: 1, quick: 1, near: 120, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) });
       /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does.
          The skid stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
       const from = spotOf(e.t) || { x: e.x, y: e.y };

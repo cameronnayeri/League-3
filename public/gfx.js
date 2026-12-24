@@ -454,11 +454,38 @@ const MOOD_FS = `#include <opaque_fragment>
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   gl_FragColor.rgb *= 1. - rDim;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
+/* The street is not flat: its tar lies at 4, lines and curbs up to 8, rails at 12 (city.js). An effect that lies lower would flicker with them or
+   vanish under them. So whatever see-through thing is drawn just above the ground counts as this high when the graphics card asks what is in
+   front. It does not move on the screen, and people and houses still stand in front of it. single(), mulMat() and matOf() do it by themselves, so an
+   effect can lie at any height from 0 up */
+const STREET = 12.6;
+const LIFT = { value: 0 }; // 0: the home screen, which has no street
+const LIFT_HEAD = 'uniform float uLift;\n';
+const LIFT_VS = `
+  if (uLift > 0.0 && gl_Position.w > 1.0) {
+    vec3 seen = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w), rise = vec3(viewMatrix[2].xyz);
+    float eyeUp = -dot(rise, viewMatrix[3].xyz), up = eyeUp + dot(rise, seen);
+    if (up > -1.0 && up < uLift && eyeUp > uLift + 1.0) { // under the street stays under the street
+      float far = seen.z * (eyeUp - uLift) / (eyeUp - up);
+      gl_Position.z = min(gl_Position.z, (projectionMatrix[2][2] * far + projectionMatrix[3][2]) / -far * gl_Position.w);
+    }
+  }
+`;
+function lifted(m) {
+  if (!m.isShaderMaterial || !m.transparent || m.depthWrite || !m.depthTest || m.uniforms.uLift) return m;
+  const end = m.vertexShader.lastIndexOf('}');
+  m.uniforms.uLift = LIFT;
+  m.vertexShader = LIFT_HEAD + m.vertexShader.slice(0, end) + LIFT_VS + m.vertexShader.slice(end);
+  return m;
+}
+
 /* a house gets lower by its number (houses.js), which stands where other things have their spot in a picture */
 const HOUSE_VS = `vFade = 0.; if (uv.x > 1.5) { int hi = int(uv.x + .5); vec4 hq = texelFetch(hData, ivec2(hi % 64, hi / 64), 0); if (hHow > .5) { vFade = hq.y; if (transformed.z > 0.) transformed.z *= hq.x; } }
 `;
 const MOOD_VS = `#include <project_vertex>
-  vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
+  vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;
+#ifdef LIES
+${LIFT_VS}#endif`;
 // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
 const HIT = new WeakMap();
 const HITC = new WeakMap();
@@ -485,8 +512,9 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
     prev.call(m, sh, r);
     Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC }, coat);
 
+    if (m.defines && 'LIES' in m.defines) sh.uniforms.uLift = LIFT;
     sh.vertexShader =
-      'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', (cut ? HOUSE_VS : '') + MOOD_VS);
+      '#ifdef LIES\n' + LIFT_HEAD + '#endif\nvarying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', (cut ? HOUSE_VS : '') + MOOD_VS);
     if (cut) sh.vertexShader = 'varying float vFade;\nuniform float hHow;\nuniform sampler2D hData;\n' + sh.vertexShader;
 
     sh.fragmentShader = (cut ? '#define HOUSES\nvarying float vFade;\nuniform float hHow, hMe;\n' : '') + MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
@@ -790,7 +818,7 @@ void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = w
   const mulMat = map => {
     const m = new THREE.ShaderMaterial({ name: 'Crack pictures', uniforms: { map: { value: map } }, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
     vertexShader: 'varying vec2 vU; varying float vK; void main() { vU = uv; vK = pow(color.r, .4545); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying float vK; void main() { vec3 t = pow(texture2D(map, vU).rgb, vec3(.4545)); gl_FragColor = vec4(mix(vec3(1.), t, vK), 1.); }' });
-    return m;
+    return lifted(m);
   };
   // forceSinglePass: or three.js draws see through ones twice and looks up their shader again both times
   const matOf = (map, mood = 1, cut = 0, add = 0, fade = null) => {
@@ -810,6 +838,7 @@ void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = w
       cut,
       add
     );
+    if (add || fade != null) m.defines = { ...m.defines, LIES: '' }; // glowing and half see-through pictures, see LIFT_VS
     LIKE.set(m, [map && map.uuid, mood, cut, add, fade].join());
     return m;
   };
@@ -1172,6 +1201,7 @@ void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = w
   const SMOG = { dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } };
 
   const single = (g, mt, order, z = 0) => {
+    lifted(mt);
     const o = new THREE.Mesh(g, mt);
     o.frustumCulled = false;
     o.position.z = z;
@@ -2278,6 +2308,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     camera.updateProjectionMatrix();
     /* mood = { time: 0 dusk to 1 night, tint: 0 to 1 toward color, color, fog, sat, lamps, smog }. cutAt = [x, y, z] of
        whoever must stay in sight */
+    LIFT.value = o.home ? 0 : STREET;
     const whole = !o.home && looks.begin() && !dry; // a look is on: it has its own light, and the picture is drawn in parts
     const md = whole ? looks.mood(o.mood) : o.mood;
     MU.mOn.value = md ? 1 : 0;

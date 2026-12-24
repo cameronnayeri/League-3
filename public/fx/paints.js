@@ -140,7 +140,7 @@ function paint(look = PAINT) { const MAX = 1400, W = 11, data = new Float32Array
     done() { if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 6 * W); buf.needsUpdate = true; } geo.setDrawRange(0, n * 6); const any = n > 0; n = 0; return any; } }; }
 
 /* a drawing that stands up, but counts as lying on the street when it is asked who is in front: it is never cut by the ground, and everybody standing there is in front of it */
-const LYING = 'vec3 eye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec4 low = projectionMatrix * modelViewMatrix * vec4(eye + (position - eye) * (eye.z - 5.0) / max(1.0, eye.z - position.z), 1.0); gl_Position.z = low.z / low.w * gl_Position.w; }';
+const LYING = 'vec3 eye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz; vec4 low = projectionMatrix * modelViewMatrix * vec4(eye + (position - eye) * (eye.z - 12.6) / max(1.0, eye.z - position.z), 1.0); gl_Position.z = low.z / low.w * gl_Position.w; }';
 
 /* made when one of the styles is first used. What to draw on: low and street lie on the street under everybody (street: flames, low: shapes), air is over it, flame and top over that, and hot is the glowing layer of style 5 */
 let K = null;
