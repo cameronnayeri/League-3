@@ -257,7 +257,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Health bars
 
-- `public/hpbars.js`: the looks of the bars over champions, minions, camps and towers, explained at its top. Picked in Settings under HP bars, saved as `bars`, only for you. Plain is the first one and is still drawn in `game.js` (`hp()` and `bars()`), a new look is one block in `LOOKS` and shows up in Settings by itself. Framed follows League, Blocks Deadlock's first bar, Slash Street Fighter 6, Cutout Persona 5. No pick yet. The bar at the bottom of the screen is separate.
+- `public/hpbars.js`: the looks of the bars over champions, minions, camps and towers, explained at its top. Picked in Settings under HP bars, saved as `bars`, only for you. Cameron picked three and players choose: Framed (League, the one everybody starts with), Slash (Street Fighter 6) and Cutout (Persona 5). A new look is one block in `LOOKS` and shows up in Settings by itself; `hp()` and `bars()` in `game.js` hand it the numbers. The bar at the bottom of the screen is separate.
 
 ## The style test
 
@@ -269,6 +269,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Players pick their health bars in Settings, HP bars: Framed (the start), Slash or Cutout. Plain and Blocks are gone
 - 2026-12-24: Four new looks for the health bars over heads, next to today's: Framed, Blocks, Slash and Cutout. Settings, HP bars. Plain is still the default
 - 2026-12-24: The water of Snorkel's R on the street in style 2: R1 and R2 land as one splash that tears into strings (`snwash`), R3 throws water up on both sides (`snwake`), and what stays is damp concrete that dries from the edge (`dampFan`, `creep` in `snorkel-cel.js`), after the photo Cameron picked
 - 2026-12-24: Snorkel's passive in style 2 redrawn after three clips Cameron picked: water lets go of the head once (`sndouse`, drawn), then a few loose drops hang beside them and stay behind when they walk, and every step leaves a damp print. `held(t, 25)` gives a count of drawings, not seconds: use `step25(t)` in `snorkel-cel.js`

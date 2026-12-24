@@ -57,7 +57,7 @@ let o = {
   fps: true,
   shade: '',
   click: 'arrows', // the mark where you clicked to walk (clicks.js)
-  bars: 'plain', // the look of the health bars (hpbars.js)
+  bars: 'framed', // the look of the health bars (hpbars.js)
   song: 'citypop', // the music (music.js): which track, playing or not, how loud, and if it stays on that one
   songOn: true,
   songVol: 35,
@@ -3194,17 +3194,13 @@ const line = (a, b, c, lw) => {
 const lately = new WeakMap();
 
 /* more: what only a champion's bar shows, for the looks in hpbars.js */
-function hp(u, x, y, z, wd, h, c, seg, more) {
+function hp(u, x, y, z, W, H, c, seg, more) {
   const nr = near();
   const look = HpBars.lookOf(o.bars);
-  const [W, H] = [wd, h];
-  wd *= nr;
-  h = Math.max(2, h * nr);
   const q = over(u, x, y, z);
-  const X = Math.round(q[0] - wd / 2);
+  const X = Math.round(q[0] - (W * nr) / 2);
   const Y = Math.round(q[1]);
   const sh = u.shield || 0;
-  const tot = Math.max(u.max, u.hp + sh);
   /* what was just lost stays white for a moment, then drains */
   let l = lately.get(u);
   if (!l) lately.set(u, (l = { v: u.hp, hp: u.hp, t: 0, at: w.t }));
@@ -3218,37 +3214,13 @@ function hp(u, x, y, z, wd, h, c, seg, more) {
     l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass);
   }
   const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100; // health for each tick
-  if (look.champ) {
-    const S = { w: W, h: H, hp: Math.max(0, u.hp), max: u.max, shield: sh, was: l.v, tone: c, seg: seg ? s : 0 };
-    g.save();
-    g.translate(X, Y);
-    g.scale(nr, nr);
-    if (more) look.champ(g, Object.assign(S, more));
-    else look.small(g, S);
-    g.restore();
-    return [X, Y];
-  }
-  g.fillStyle = '#000';
-  g.fillRect(X - 2, Y - 2, wd + 4, h + 4);
-  g.strokeStyle = seg ? C.fg : C.mut;
-  g.lineWidth = 1;
-  g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
-  if (l.v > u.hp) {
-    g.fillStyle = '#ffffff';
-    g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h);
-  }
-  g.fillStyle = C[c];
-  g.fillRect(X, Y, (wd * u.hp) / tot, h);
-  if (sh > 0) {
-    g.fillStyle = C.yel;
-    g.fillRect(X + (wd * u.hp) / tot, Y, (wd * sh) / tot, h);
-  }
-  if (seg) {
-    g.fillStyle = '#000';
-    for (let i = s; i < u.max; i += s) {
-      g.fillRect(Math.round(X + (wd * i) / tot), Y, i % 1000 ? 1 : 2, i % 1000 ? h * .5 : h);
-    }
-  }
+  const S = { w: W, h: H, hp: Math.max(0, u.hp), max: u.max, shield: sh, was: l.v, tone: c, seg: seg ? s : 0 };
+  g.save();
+  g.translate(X, Y);
+  g.scale(nr, nr);
+  if (more) look.champ(g, Object.assign(S, more));
+  else look.small(g, S);
+  g.restore();
   return [X, Y];
 }
 
@@ -3385,7 +3357,7 @@ function bars(u, x, y) {
   const tone = mine ? 'grn' : u.team === 0 ? 'blu' : 'red';
   const full = near() >= .9; // from far away only the bar itself
   const q = over(u, x, y, z);
-  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - (look.up || 8));
+  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - look.up);
 
   /* an execute line, like Pyke's: Ike's R kills enemies below it */
   const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
@@ -3411,64 +3383,7 @@ function bars(u, x, y) {
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
   const named = net || u.bot;
 
-  if (look.champ) {
-    hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, named, full });
-    return;
-  }
-
-  const b = hp(u, x, y, z, 110, 10, tone, 1);
-  if (exec > 0) {
-    const nr = near();
-    const wd = 110 * nr;
-    const h = Math.max(2, 10 * nr);
-    const X = Math.round(b[0] + (wd * exec * u.max) / Math.max(u.max, u.hp + (u.shield || 0)));
-    g.fillStyle = '#e8e8e8';
-    g.fillRect(X - 2, b[1] - 3, 4, h + 6);
-    g.fillStyle = '#111';
-    g.fillRect(X - 1, b[1] - 2, 2, h + 4);
-
-    if (glow) {
-      g.save();
-      g.shadowColor = '#ff1a2e';
-      g.shadowBlur = (8 + 10 * glow) * nr;
-      g.strokeStyle = `rgba(255,40,56,${.75 + .25 * glow})`;
-      g.lineWidth = Math.max(2, 3 * nr);
-      g.strokeRect(b[0] - 3, b[1] - 3, wd + 6, h + 6);
-      g.shadowBlur = 0;
-      g.globalAlpha = .25 + .2 * glow;
-      g.fillStyle = '#ff2a3a';
-      g.fillRect(b[0], b[1], wd, h);
-      g.restore();
-    }
-  }
-  if (!full) return;
-  g.fillStyle = '#000';
-  g.fillRect(b[0] - 24, b[1] - 2, 21, 14);
-  g.font = '700 14px Overpass,Arial,sans-serif';
-  g.textAlign = 'center';
-  g.fillStyle = C.fg;
-  g.fillText(u.level, b[0] - 13.5, b[1] + 9.5);
-
-  const low = mine ? 21 : 13;
-  if (cast || done) {
-    g.fillStyle = '#000';
-    g.fillRect(b[0] - 2, b[1] + low, 114, 9);
-    g.fillStyle = done ? '#ffffff' : '#58c8ff';
-    g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : cast), 5);
-  }
-
-  if (atk != null) {
-    g.fillStyle = '#000';
-    g.fillRect(b[0] - 1, b[1] + 13, 112, 5);
-    g.fillStyle = C.yel;
-    g.fillRect(b[0], b[1] + 14, 110 * atk, 3);
-  }
-  if (pips) {
-    for (let i = 0; i < 10; i++) {
-      g.fillStyle = i < pips ? (pips >= 10 ? C.red : C.yel) : '#000a';
-      g.fillRect(b[0] + i * 11, b[1] - (named ? 26 : 10), 9, 5);
-    }
-  }
+  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, named, full });
 }
 
 /* ---------- marks on the street, under everyone's feet ---------- */
