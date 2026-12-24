@@ -595,10 +595,17 @@ const roamHeard = e => {
   Snd.play(e.s === 'roamcathit' ? 'rqhit' : 'rwhit', e.t || e.u, 1, champ ? 1 : .35);
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
-// Drunk's. Stand ins from Snorkel and the match sounds, until she has her own
-const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop', drunkpoison: 'none', drunkkicked: 'thump' };
+// Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
+const DRUNK = { drunkq: 'dq', drunkheal: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
+const DRUNKAT = { drunkheal: 'dheal', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
+const drunkHeard = e => {
+  if (DRUNKAT[e.s] && e.t && e.t.x != null) Snd.play(DRUNKAT[e.s], e.t, 1, e.t.kind === 'champ' ? 1 : .35);
+};
+const DRUNKUP = { q: 'dqup', e: 'deup', ult: 'drup' }; // her wind ups, by the move that starts
 let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
 const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
+const climb = u => (u.key === 'drunk' ? 1 : 1 + (u.force || 0) * .012); // Drunk's force is Tipsy, and that has its own hiccup
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -823,10 +830,11 @@ function react(e) {
     }
     case 'move':
       if (W3) W3.act(e.u, e.s, e.d);
+      if (e.u.key === 'drunk' && DRUNKUP[e.s]) S(DRUNKUP[e.s], e.u);
       return;
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
-      S(said(e.u).loose, e.u, 1 + (e.u.force || 0) * .012, mine ? 1 : .55);
+      S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
       if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
       if (W3 && W3.restyled('loose', e)) return;
       if (fancy(e.u)) {
@@ -838,7 +846,7 @@ function react(e) {
     case 'struck':
       /* Snorkel's big attack brings its own hit sound, so the normal one stays out of it */
       if (w.t - e.u.bigShot < 1.5) e.u.bigShot = null;
-      else S(said(e.u).hit, e.t, 1 + (e.u.force || 0) * .012, mine ? 1 : .5);
+      else S(said(e.u).hit, e.t, climb(e.u), mine ? 1 : .5);
       if (said(e.u).hitOver) S(said(e.u).hitOver, e.t, 2 ** ((mewed - 4) / 12), mine ? 1 : .5); // answers the attack, always four half tones lower
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
       /* Eon's own: the others have recorded hits */
@@ -887,13 +895,14 @@ function react(e) {
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
-            (e.u.key === 'drunk' && DRUNK[e.s]) ||
+            (e.u.key === 'drunk' && drunkSound(e)) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
+      if (e.u && e.u.key === 'drunk') drunkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
       if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;
       if (e.say && mine) say(e.say);
@@ -3466,12 +3475,20 @@ const pos = u => {
 /* walking into the smoke of the brush or a vent, and out of it. Only for a champion this page drew in the picture before too, so
    no sound ever tells that somebody hidden is in there */
 const inSmoke = new WeakMap();
+const tips = new WeakMap(); // the same for Drunk: how tipsy she was in the last picture
 let smokeN = 0;
 function smoky() {
   smokeN++;
   const now = performance.now();
   for (const u of view.units) {
     if (u.kind !== 'champ' || u.dead || W3.away(u)) continue;
+    if (u.key === 'drunk') {
+      // a hiccup when she gets tipsier, a laugh instead when that is all she can take
+      const old = tips.get(u);
+      const now = u.force || 0;
+      tips.set(u, { n: smokeN, now });
+      if (old && old.n === smokeN - 1 && now > old.now) Snd.play(now >= w.num.CHAMPS.drunk.kit.pMax ? 'dfull' : 'dhic', u, 1, u === me ? 1 : .5);
+    }
     const on = !!w.bushAt(u.x, u.y);
     const s = inSmoke.get(u);
     if (!s || s.n !== smokeN - 1 || Math.hypot(u.x - s.x, u.y - s.y) > 900) inSmoke.set(u, { on, n: smokeN, x: u.x, y: u.y, t: 0 });

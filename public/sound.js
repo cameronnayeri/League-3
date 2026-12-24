@@ -183,6 +183,30 @@ const Snd = (() => {
     rgone: [['roamer/rgone'], .33, .1, 1],
     rhold: [['roamer/rhold'], .69, .06, 1]
   });
+  // Drunk's, Cameron's own mixes from her sound board
+  Object.assign(REC, {
+    da: [['drunk/da1', 'drunk/da2', 'drunk/da3'], .14, .04, 1], // basic attack
+    dh: [['drunk/dh1', 'drunk/dh2', 'drunk/dh3', 'drunk/dh4'], .1, .04, 1], // and it lands
+    dqup: [['drunk/dqup1', 'drunk/dqup2'], .12, .04, 1], // Q pressed
+    dq: [['drunk/dq'], .4, .08, 1],
+    dheal: [['drunk/dheal1', 'drunk/dheal2', 'drunk/dheal3'], .2, .08, 1],
+    dw: [['drunk/dw1', 'drunk/dw2'], .36, .05, 1],
+    ddrink: [['drunk/ddrink'], .25, .06, 1], // the drink gets to the friend
+    dhang: [['drunk/dhang1', 'drunk/dhang2'], .07, .06, 1], // and wears off
+    deup: [['drunk/deup1', 'drunk/deup2'], .11, .04, 1], // E pressed
+    de: [['drunk/de1', 'drunk/de2'], .32, .05, 1],
+    dehit: [['drunk/dehit1', 'drunk/dehit2'], .35, .06, 1],
+    drup: [['drunk/drup'], .4, .06, 1], // R pressed
+    dr: [['drunk/dr1', 'drunk/dr2'], .58, .1, 1], // the poison. Two picks that take turns: Bad batch and Last laugh
+    dsick: [['drunk/dsick1', 'drunk/dsick2'], .17, .06, 1], // somebody has the poison
+    dache: [['drunk/dache1', 'drunk/dache2', 'drunk/dache3', 'drunk/dache4'], .04, .03, 1], // and it hurts, twice a second
+    dropes: [['drunk/dropes'], .38, .08, 1],
+    dhold: [['drunk/dhold'], .1, .05, 1],
+    dyank: [['drunk/dyank'], .77, .1, 1],
+    dsnap: [['drunk/dsnap1', 'drunk/dsnap2'], .11, .05, 1],
+    dhic: [['drunk/dhic1', 'drunk/dhic2', 'drunk/dhic3'], .07, .05, 1], // Tipsy goes up
+    dfull: [['drunk/dfull'], .14, .06, 1] // and is full
+  });
   // into the smoke of the brush or a vent and out of it (smoky() in game.js), Cameron's own mixes. Very quiet on purpose
   Object.assign(REC, {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
