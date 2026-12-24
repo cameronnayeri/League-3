@@ -247,6 +247,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk's E reaches 480 units, was 325. The kick effect is redrawn longer, just as narrow, and ends where it hits
 - 2026-12-24: Drunk's E hits hard: the kick comes out in 0.08 seconds (was 0.2), throws enemies 400 units (was 150) and much faster, with a tiny freeze, a flash, a camera shake and dust. After it she stumbles for half a second, hit or miss
 - 2026-12-24: Drunk's W is slimmer and covers less of the friend. It glows more and has gold and green sparkles
 - 2026-12-24: Goro's W is a new torn red ring with red arcs round his feet while it lasts, and the lightning in his R's landing circle has new shapes: a few thick, uneven bolts

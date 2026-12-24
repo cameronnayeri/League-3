@@ -2,8 +2,8 @@
 /* E, half a kick and half liquor.
    The kick is fast and pale, after the wind shear by Dmitry Sarkisov (particle-style/research/sarkisov, 27) and the air rings in One Piece (sakugabooru 233815, 7 s): a torn ring stands across the way at her foot, and a hard front of air is shoved out as far as she hits. It is opened from her side, and a thin bent edge is left at the front. Never round it off or give it a neck: a pale round club is the wrong picture.
    The liquor is slow and heavy, the same as in W: fat bands wound round each other follow the kick, pile up against its front as a small wave with foam (the build of the studio's water sheet: fingers along the edge, foam on the crest), stand there for a moment and only then get thin and break. The reference for the weight is the thick blood in Kekkai Sensen, sakugabooru 205406, 23.9 to 24.7 s.
-   All of it stays in what she hits: 325 long, 50 to each side */
-const KICK = 325, KICKW = 50, SHOVE = { light: '#fffaf0', mid: '#ead9c4', dark: '#a98e78' }, FOAM = { light: '#fffbe8', dark: '#ffe08c' };
+   All of it stays in what she hits: 480 long, 50 to each side */
+const KICK = 480, KICKW = 50, SHOVE = { light: '#fffaf0', mid: '#ead9c4', dark: '#a98e78' }, FOAM = { light: '#fffbe8', dark: '#ffe08c' };
 function drunkkick(d) {
   const o = pour('kick', () => { const g = dice(21); return {
     /* [half the thickness, how far to the side, phase, windings, arms, how late, how far] */
@@ -15,7 +15,7 @@ function drunkkick(d) {
   const [L, put] = board(), X = KICK * ([.84, 1][d] ?? 1), k = clamp((d - 1) / 9);
   /* the shoved air: a hard, uneven front as wide as she hits, with straight blades of unlike length trailing back to her foot. The hollows between the blades eat their way to the front, so in the end only a thin bent edge is left there */
   if (k < 1) {
-    const e = 1 - (1 - k) ** 1.7, s = [.75, 1][d] ?? 1, back = (l, y, h) => [X - l * s * mix(1, .34, e), y, h], vale = (l, y, h) => [X - mix(l, 9 + l * .1, e), y, h];
+    const e = 1 - (1 - k) ** 1.7, s = [.75, 1][d] ?? 1, back = (l, y, h) => [X - l * (KICK / 325) * s * mix(1, .34, e), y, h], vale = (l, y, h) => [X - mix(l, 9 + l * .1, e), y, h];
     const P = (z, t) => ink([[X - 52, -48 + t, .06], [X - 11, -30, .05], [X, -4, .05], [X - 24, 35 - t, .04], [X - 84, 49 - t, .02], back(186, 49 - t, .03), vale(74, 35 - t, -.02), back(262 - z, 24, .03), vale(58, 12, -.02), back(128 - z, 3, .03), vale(52, -7, -.02), back(288 - z, -15, .03), vale(66, -27 + t, -.02), back(212 - z, -41 + t, .02)]);
     put(SHOVE.mid, [P(0, 0)]); const F = P(18, 3); put(SHOVE.light, [(x, y) => F(x + 4, y - 3)]);
     if (d && k < .7) put(SHOVE.dark, [line(leaf(X - 60, -11, X - 190 * mix(1, .5, e), -16, 4.5 * (1 - k), { at: .2 }))]); }

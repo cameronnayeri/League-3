@@ -64,7 +64,7 @@
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
-      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 325, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
+      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
     /* somebody was kicked: dust bursts out behind them as they take off, and again where they skid */
     drunkkicked(e) {
