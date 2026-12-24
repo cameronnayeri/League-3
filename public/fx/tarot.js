@@ -84,6 +84,10 @@ function react(e) { // her show events
   if (e.s === 'tarotsnap') { const l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, z = { x: (e.x + e.x2) / 2, y: (e.y + e.y2) / 2, fx: (e.x2 - e.x) / l, fy: (e.y2 - e.y) / l, r: l / 2, half: e.wide / 2 }; return last(.4, k => { rect(z); pen.fill(PINK, .7 * (1 - k)); pen.line(e.x, e.y, e.x2, e.y2, '#ffffff', 14 * (1 - k) + 1); }); }
   if (e.s === 'tarotfool' && e.t) return last(own.def.kit.wTime, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
+  if (e.s === 'tarotcall') return last(e.d, (k, pos) => { // her long wind up: a ring closes in on her. Gone when she is stopped
+    if (own.dead || (k > .15 && !own.cast)) return;
+    const [x, y] = pos(own); pen.circ(x, y, 80, 40); pen.fill(HUE[3], .15 + .35 * k); pen.circ(x, y, 80 + 220 * (1 - k), 60); pen.st(HUE[3], 7);
+  });
   if (e.s === 'tarotjudge') return last(.7, (k, pos) => { const [x, y] = pos(own); pen.circ(x, y, 80 + 900 * k, 90); pen.alpha = 1 - k; pen.st(HUE[3], 10); pen.alpha = 1; });
   if (e.s === 'tarotpop' && e.t) rise.push({ t: env.NOW, u: e.t });
   if (e.s === 'tarotpop' && e.t) return last(.5, (k, pos) => { const [x, y] = pos(e.t), c = e.good ? GOOD : BAD; pen.circ(x, y, 70 + 80 * k, 40); pen.fill(c, .5 * (1 - k)); pen.alpha = 1 - k; pen.st(c, 8); pen.alpha = 1; });

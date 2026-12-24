@@ -26,7 +26,7 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
   ok('E is on cooldown after it', a.me.cd.e > 8, a.me.cd.e.toFixed(1));
   if (a.me.rank.r) {
     await place(-300, 0); const foe = b.w.units.find(q => q.kind === 'champ' && q.team !== b.me.team); a.cmd({ k: 'attack', id: b.me.id }); b.cmd({ k: 'attack', id: foe.id }); await wait(2200); a.cmd({ k: 'stop' }); b.cmd({ k: 'stop' }); await wait(500); A.ev.length = B.ev.length = 0;
-    const ha = a.me.hp, hb = b.me.hp, hurt = a.me.max - ha; a.cmd({ k: 'r', x: 0, y: Y }); await wait(900);
+    const ha = a.me.hp, hb = b.me.hp, hurt = a.me.max - ha; a.cmd({ k: 'r', x: 0, y: Y }); await wait(2500);
     ok('R heals her and hurts the enemy at once', hurt > 20 && a.me.hp > ha + 5 && b.me.hp < hb - 1, hurt | 0, a.me.hp - ha | 0, hb - b.me.hp | 0); ok('and plays once for each of them on both pages', [A, B].every(P => n(P, 'tarotjudge') === 1 && n(P, 'tarotpop') === 2), [A, B].map(P => n(P, 'tarotjudge') + ' ' + n(P, 'tarotpop')).join(', '));
   }
   ok('no broken numbers and no jumps', !A.nan && !B.nan && A.jump === was, A.jump - was);

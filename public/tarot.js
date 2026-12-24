@@ -144,6 +144,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     r(u, c) {
       const K = k(u);
       move(u, 'attack', K.rWait);
+      show(u, 'tarotcall', { v: 'none', d: K.rWait });
       cast(u, aim(u, c), K.rWait, () => {
         show(u, 'tarotjudge', { v: 'none', x: u.x, y: u.y });
         if (CL) return;
@@ -222,7 +223,7 @@ const add = put => put('tarot', {
     eStun: ['E stun on one champion', 1.25, ' s'],
     eCharm: ['E charm on more of them', 1.25, ' s'],
     ePace: ['E charmed champions walk at', 80, '% of their speed', [0, 300, 5]],
-    rWait: ['R wind up', .4, ' s', [0, 2, .05]],
+    rWait: ['R wind up', 2, ' s', [0, 5, .1]],
     rTell: ['R makes enemies Foretold (1 is on)', 1, '', [0, 1, 1]],
     rBack: ['R looks back', 5, ' s', [.5, 15, .5]],
     rPop: ['R enemies take again, of the damage they took', 15, '%', [0, 200, 1]],

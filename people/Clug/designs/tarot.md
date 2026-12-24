@@ -83,7 +83,7 @@ The ones her kit uses:
 - Passive: enemy champions only. Each landing of Q does it again.
 - W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
-- R: a 0.4 s wind up, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
+- R: a 2 s wind up (Clug's pick), damage in that time counts too, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
 
 ## Still open
 
