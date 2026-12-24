@@ -277,6 +277,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The hangover after Drunk's W, on a friend or herself, lasts 1.75 seconds, was 1. W on an enemy is back to 2 seconds
 - 2026-12-24: Houses that hide you fade is now the start: sooner, over a wider area, and neighbors fade together as a group. Three sliders in Effects under Houses in front of you
 - 2026-12-24: The old health bar is back as a fourth choice in Settings, HP bars: Plain. Framed is still the start
 - 2026-12-24: Drunk's W on an enemy lasts 3.5 seconds, was 2
