@@ -3125,9 +3125,20 @@ const scared = (x, y, z) => {
 const hue = c => C[c] || c;
 const HIGH = { melee: 78, caster: 74, cannon: 104, super: 130 };
 
+/* A champion's health bar: at least `least` over the street, and always `gap` over how high he comes up on the screen (W3.reach).
+   Most champions get `least`, only the ones that reach far up get more */
+const BAR = { least: 290, gap: 50 };
+/* a spot this far up the screen and this high looks as high as this, seen from the normal camera */
+const RISE = { s: Math.sin((56 * Math.PI) / 180), c: Math.cos((56 * Math.PI) / 180) };
+const rise = (y, z) => {
+  const v = (y * RISE.s + z * RISE.c) / (D0 + y * RISE.c - z * RISE.s);
+  return (v * D0) / (RISE.c + v * RISE.s);
+};
+const barOf = u => Math.max(BAR.least, u.prop ? 0 : W3.reach(u.key, rise) + BAR.gap);
+
 const highOf = u =>
   u.kind === 'champ'
-    ? 232 * (u.sz || 1)
+    ? barOf(u) * (u.sz || 1)
     : u.kind === 'minion'
       ? HIGH[u.type]
       : u.kind === 'monster'

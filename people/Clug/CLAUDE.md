@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Health bars of champions are higher, at least 290 units over the street (was 232 for everyone). Whoever comes up higher on the screen while standing still gets 50 over that, measured from the model by itself (`W3.reach` in world.js, `BAR` in game.js), so new champions need no number. Servo gets 415, everyone else 290 to 295
 - 2026-12-24: The Fool on Tarot's W card is about 30% bigger. people/Clug/tarot/cards.js can zoom in on any card's picture
 - 2026-12-24: Tarot's cards have Clug's own art: Star, Moon, Sun, Fool, High Priestess, Lovers and Judgement, with the gold border of the card back and their names (people/Clug/tarot/cards.js)
 - 2026-12-24: The back of Tarot's cards is purple with the same gold lines (it was near black), picked by Clug, so it looks different from the fronts
