@@ -152,9 +152,9 @@
   }
 
   /* ---------- the lines behind her Q ----------
-     A line is let out at the rim of the orb and lies where the orb was, so it bends wherever the orb turned, also off a wall. It grows while the orb pulls it along, then the orb lets go of it: it stays there, its end runs after its head, and it breaks in its thin places. New ones come all the time, a big one and then two thin ones, so there is never an even row of them.
+     A line is let out at the rim of the orb and lies where the orb was, so it bends wherever the orb turned, also off a wall. It grows while the orb pulls it along, then the orb lets go of it: it stays there, its end runs after its head, and it thins out and fades. Thin and soft, with no hard edge, so the orb stays the main thing. New ones come all the time, a big one and then two thin ones, so there is never an even row of them.
      way: every place the orb has been, [x, y, how far it had flown, the way it flew as an angle that never jumps] */
-  const LINE = { every: .055, high: 70, round: 40, body: '#2cf08c', deep: '#0f9f86', core: '#f2ffdc' };
+  const LINE = { every: .055, high: 70, round: 40, body: '#35ec96', core: '#d9ffe0', strong: .78 };
   const spin = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
   function follow(q, x, y, dx, dy) {
     const W = q.way ||= [];
@@ -198,7 +198,7 @@
       /* above and below in turn, mostly near the rim: that is where one sees that it moves */
       const side = n % 2 ? 1 : -1;
       const off = side * (big ? g(34, 66) : g(10, 86));
-      q.lines.push({ off, back: Math.sqrt(Math.max(0, 74 * 74 - off * off)) * .8, w: big ? g(7, 9.5) : g(2.4, 4.4), big, t: 0, grow: big ? g(.5, .78) : g(.25, .6), gone: g(.3, .46), from: null, wave: g(8, 17), k: g(.013, .022), a: g(0, 6), hold: [g(.2, .4), g(.55, .8)] });
+      q.lines.push({ off, back: Math.sqrt(Math.max(0, 74 * 74 - off * off)) * .8, w: big ? g(6, 7.5) : g(3, 4.6), big, t: 0, grow: big ? g(.5, .78) : g(.25, .6), gone: g(.3, .46), from: null, wave: g(8, 17), k: g(.013, .022), a: g(0, 6) });
     }
     q.lines = q.lines.filter(o => {
       const head = far - o.back * q.size;
@@ -219,14 +219,13 @@
         const [x, y, a] = placeOn(W, d);
         /* they draw together behind the orb, like water behind a boat, and curl a little at the old end */
         const out = (o.off * (1 - .3 * clamp((far - d) / 420, 0, 1)) + o.wave * Math.sin(d * o.k + o.a) * (1.2 - f)) * q.size;
-        const h = Math.max(...o.hold.map((c, j) => (j ? .95 : .7) * Math.exp(-(((f - c) / .13) ** 2))));
-        const w = o.w * P.leaf(f, .74) * Math.max(0, 1 - e * (1.35 - h)) * Math.min(1, long / 60);
-        pts.push([x - Math.sin(a) * out, y + Math.cos(a) * out, w, w]);
+        const w = o.w * (.35 + .65 * P.leaf(f, .74)) * (1 - .5 * e) * Math.min(1, long / 60);
+        pts.push([x - Math.sin(a) * out, y + Math.cos(a) * out, w, Math.sin(Math.PI * Math.min(1, f / .8) / 2) ** 1.5 * clamp((1 - f) / .12, 0, 1)]);
       }
       const C = [0, 0, LINE.high];
-      if (o.big) K.top.strip(1, C, P.GROUND, pts.map(p => [p[0], p[1], p[2] * 1.25, p[3] * .2]), LINE.deep, 1);
-      K.top.strip(2, C, P.GROUND, pts, LINE.body, 1);
-      if (o.big) K.top.strip(3, C, P.GROUND, pts.slice(Math.floor(N * .35)).map(p => [p[0], p[1], p[2] * .1, p[3] * .55]), LINE.core, 1);
+      const strong = LINE.strong * (1 - e) ** 1.3;
+      K.top.soft(2, C, P.GROUND, pts, LINE.body, strong, .85);
+      if (o.big) K.top.soft(3, C, P.GROUND, pts.map(p => [p[0], p[1], p[2] * .4, p[3]]), LINE.core, strong, .6);
       return true;
     });
   }
