@@ -88,7 +88,7 @@ return {
     bounces() {}, bouncew() {}, wallcrack() {},
     redden() {},
     rockhit(e) { const m = nearest(e), dx = m ? m.dx : 1, dy = m ? m.dy : 0; burst(e.x - dx * 20, e.y - dy * 20, dx, dy, 1.1); stones(e.x, e.y, 6, { dx, dy, wide: .9, size: 18, z: 60 }); },
-    rockblast(e) { const m = nearest(e); shatter(m ? left(CRUST(), m.lost) : CRUST(), { x: m ? m.x : e.x, y: m ? m.y : e.y, z: 80, turn: m ? m.turn : null, size: m ? m.r : 100, out: 420, up: 480, paint: 'hot', lies: .7, less: .5 }); if (m) m.end = 0; stones(e.x, e.y, 9, { size: 16, speed: 480, up: 520, paint: 'hot' }); ball(e.x, e.y, e.r || 200, 1); env.light({ x: e.x, y: e.y, z: 80, r: 420, color: RED, power: 1.1 }); },
+    rockblast(e) { const m = nearest(e); shatter(m ? left(CRUST(), m.lost) : CRUST(), { x: m ? m.x : e.x, y: m ? m.y : e.y, z: 80, turn: m ? m.turn : ONE, size: m ? m.r : 100, out: 420, up: 480, paint: 'hot', lies: .7, less: .5 }); if (m) m.end = 0; stones(e.x, e.y, 9, { size: 16, speed: 480, up: 520, paint: 'hot' }); ball(e.x, e.y, e.r || 200, 1); env.light({ x: e.x, y: e.y, z: 80, r: 420, color: RED, power: 1.1 }); },
     stamp(e, u) { const x = u.x + u.fx * 100, y = u.y + u.fy * 100; burst(x, y, u.fx, u.fy, .8); stones(x, y, 4, { dx: u.fx, dy: u.fy, wide: 1.6, speed: 170, size: 13 }); },
     wallbreak: explode,
     /* E: the block he slides on is in boulder.js. The swing knocks a ring of rocks up out of the street, one after another the way it goes round */

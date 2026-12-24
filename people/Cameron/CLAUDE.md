@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Boulder's rocks and walls no longer vanish for the rest of a match after another player's red rock explodes, and they keep style 2 when he throws from out of sight. One broken piece of stone can not take the rest along any more (`test/stone.js`)
 - 2026-12-24: Cameron's picks from v112 to v294 go into main through a pull request. On main everybody starts in style 2, and the click mark and cursor are a choice in Settings. Left out there: chromas, music, the new health bars, style 5, Tarot and Teleport in style 2, and the stand in sounds for Boulder
 - 2026-12-24: Style 2: the fire on Clobber's fists is back, and with it his aura and shield, and Rush has its wings again. Two small helpers had gone missing
 - 2026-12-24: Roamer's R in style 2, second round: chains made of violet light with a pale core and a glow, slimmer links, thin cracks in the street instead of round holes, three small bands round the body, and it breaks into splinters of light. Closer to the clips, less cartoony
