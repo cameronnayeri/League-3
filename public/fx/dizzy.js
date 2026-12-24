@@ -1,7 +1,7 @@
 'use strict';
 /* Stunned: little chicks run round and round over somebody's head, under a champion's health bar and over that of minions and camps, each with a streak of light behind it, and a second ring spins the other way.
    On everybody with u.stun, champions, minions and camps, whoever stunned them. It pops in when the stun starts and is gone just after it ends. Smaller on small ones.
-     dizzying(dt, items, units, pos, sees, above)   once a picture, called from world.js. above() is aboveBar in game.js
+     dizzying(dt, items, units, pos, sees, o)   once a picture, called from world.js. o.above() is aboveBar in game.js, beside() and midOf() are next to it
    One stunned body costs three models: all its chicks are one model with bones, and the two rings.
    Drawing only, on the game's clock. The sliders are Stunned: chicks and rings, in Effects */
 (window.Effects ||= {}).dizzy = env => {
@@ -122,7 +122,7 @@
   const OUT = .12;
   let on = new Map();
 
-  function dizzying(dt, items, units, pos, sees, above) {
+  function dizzying(dt, items, units, pos, sees, { above, beside, midOf }) {
     for (const q of on.values()) q.here = false;
     for (const u of units) {
       const was = on.get(u.id);
@@ -167,7 +167,8 @@
       };
       const rock = Math.sin(T * 4) * S.wobble;
       const one = tip(S.tilt, 6 + rock);
-      const at = { x, y, z, scale, pick: false };
+      /* straight over the head on the screen (a champion's is about 190 high), like the bar is over the body */
+      const at = { x: beside(x, y, z, u.kind === 'champ' ? (u.z || 0) + 190 * (u.sz || 1) : midOf(u)), y, z, scale, pick: false };
       if (m.one) items.push({ ...at, model: m.one, face: q.turn, lean: one });
       if (m.two) items.push({ ...at, model: m.two, face: -q.turn, lean: tip(S.tilt - 8, -14 - rock) });
       if (m.birds) {

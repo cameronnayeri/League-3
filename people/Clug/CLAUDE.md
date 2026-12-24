@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Health bars, names and the marks for stun, knock up and fear stay straight over the body on the screen, so they no longer slide to the side near the left and right edges (`over()`, `beside()` and `midOf()` in game.js). Towers are as before
 - 2026-12-24: The High Priestess over somebody Foretold stays in the same place when they are stunned (she jumped up to make room for the chicks, which are under the health bar now)
 - 2026-12-24: The stun chicks and rings of champions are under the health bar now, round the top of the head (they were over the bar and the name). Minions and camps keep them over the bar. It is one line in public/fx/dizzy.js
 - 2026-12-24: Health bars of champions are higher, at least 290 units over the street (was 232 for everyone). Whoever comes up higher on the screen while standing still gets 50 over that, measured from the model by itself (`W3.reach` in world.js, `BAR` in game.js), so new champions need no number. Servo gets 415, everyone else 290 to 295

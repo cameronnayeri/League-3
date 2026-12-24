@@ -1913,7 +1913,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     boulder.tick(items, o.units, o.pos);
     tarot.tick(items, o.units, o.pos, o.sees, o);
     env.auraing(dt, o.units, o.pos, o.sees);
-    env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
+    env.dizzying(dt, items, o.units, o.pos, o.sees, o);
     nuing(dt, items, o.units, o.pos);
     ikeing(items, o.units, o.pos, o.sees);
     soaking(dt, items, o.units, o.pos, o.sees);

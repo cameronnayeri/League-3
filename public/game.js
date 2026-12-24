@@ -3053,7 +3053,7 @@ function hp(u, x, y, z, wd, h, c, seg) {
   const nr = near();
   wd *= nr;
   h = Math.max(2, h * nr);
-  const q = P(x, y, z);
+  const q = over(u, x, y, z);
   const X = Math.round(q[0] - wd / 2);
   const Y = Math.round(q[1]);
   g.fillStyle = '#000';
@@ -3095,8 +3095,7 @@ function hp(u, x, y, z, wd, h, c, seg) {
   return [X, Y];
 }
 
-const dots = (x, y, z) => {
-  const h = P(x, y, z);
+const dots = (h) => {
   for (let i = 0; i < 3; i++) {
     const q = w.t * 5 + i * 2.09;
     g.beginPath();
@@ -3106,8 +3105,7 @@ const dots = (x, y, z) => {
 };
 
 /* a purple bubble with a shaking exclamation mark: feared */
-const scared = (x, y, z) => {
-  const [X, Y] = P(x, y, z);
+const scared = ([X, Y]) => {
   const s = Math.sin(w.t * 45) * 1.5;
   g.beginPath();
   g.arc(X, Y, 14, 0, 7);
@@ -3147,6 +3145,20 @@ const highOf = u =>
           ? 480
           : 400;
 
+/* The higher something is the closer it is to the camera, so at its own height a bar slides off to the side when the picture moves.
+   So it is drawn as high as z, but straight over the body on the screen: over the spot midOf() high. Towers are as high as their bars */
+const midOf = u => (u.z || 0) + (u.kind === 'champ' ? 110 * (u.sz || 1) : highOf(u) * (u.kind === 'building' ? 1 : .4));
+const over = (u, x, y, z) => {
+  const q = P(x, y, z);
+  q[0] = P(x, y, midOf(u))[0];
+  return q;
+};
+/* the same for something in the 3D picture: where to put it so that, z high, it shows straight over the spot h high */
+const beside = (x, y, z, h) => {
+  const d = (y - cam.y) * PC + DD;
+  return cam.x + ((x - cam.x) * Math.max(350, d - z * PS)) / Math.max(350, d - h * PS);
+};
+
 /* how high something has to be to show over a health bar, this many units and pixels over it. The same at every zoom: P() the other way round */
 const aboveBar = (u, x, y, units, px) => {
   const [, Y, q] = P(x, y, highOf(u) + (u.z || 0));
@@ -3174,8 +3186,9 @@ function bars(u, x, y) {
   const mine = u === me;
   /* stunned is drawn by fx/dizzy.js */
   const free = !(u.stun > 0);
-  if (free && u.up > 0) dots(x, y, z + (u.kind === 'champ' ? 60 : 30));
-  else if (free && u.charm && u.charm.fear) scared(x, y, z + (u.kind === 'champ' ? 60 : 30));
+  const mark = over(u, x, y, z + (u.kind === 'champ' ? 60 : 30));
+  if (free && u.up > 0) dots(mark);
+  else if (free && u.charm && u.charm.fear) scared(mark);
   if (u.kind === 'minion') {
     return hp(u, x, y, z, u.type === 'super' ? 78 : 54, 4, u.team ? 'red' : 'blu');
   }
@@ -3199,7 +3212,7 @@ function bars(u, x, y) {
     return;
   }
 
-  const q = P(x, y, z);
+  const q = over(u, x, y, z);
   if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8);
   const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1);
   {
@@ -3770,6 +3783,8 @@ function draw(dt) {
     rate: w.rate,
     units: view.units,
     above: aboveBar,
+    beside,
+    midOf,
     shots: view.shots,
     zones: view.zones,
     coins: w.coins.filter(c => c.own === me),
