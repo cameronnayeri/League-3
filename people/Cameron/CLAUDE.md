@@ -265,7 +265,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Health bars
 
-- `public/hpbars.js`: the looks of the bars over champions, minions, camps and towers, explained at its top. Picked in Settings under HP bars, saved as `bars`, only for you. Cameron picked three and players choose: Framed (League, the one everybody starts with), Slash (Street Fighter 6) and Cutout (Persona 5). A new look is one block in `LOOKS` and shows up in Settings by itself; `hp()` and `bars()` in `game.js` hand it the numbers. The bar at the bottom of the screen is separate.
+- `public/hpbars.js`: the looks of the bars over champions, minions, camps and towers, explained at its top. Picked in Settings under HP bars, saved as `bars`, only for you. Players choose, Cameron's picks: Framed (League, the one everybody starts with), Slash (Street Fighter 6), Cutout (Persona 5) and Plain (the first bar of the game). A new look is one block in `LOOKS` and shows up in Settings by itself; `hp()` and `bars()` in `game.js` hand it the numbers. The bar at the bottom of the screen is separate.
 
 ## The style test
 
@@ -278,6 +278,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Houses that hide you fade is now the start: sooner, over a wider area, and neighbors fade together as a group. Three sliders in Effects under Houses in front of you
+- 2026-12-24: The old health bar is back as a fourth choice in Settings, HP bars: Plain. Framed is still the start
+- 2026-12-24: Drunk's W on an enemy lasts 3.5 seconds, was 2
+- 2026-12-24: The dust of that skid is sandy now, so it stands apart from the cloudy sake
 - 2026-12-24: Whoever Drunk's E hits only gets the splash of her basic attack now, a bit bigger. The liquor dripping down them and the tail they dragged are gone
 - 2026-12-24: Players pick their health bars in Settings, HP bars: Framed (the start), Slash or Cutout. Plain and Blocks are gone
 - 2026-12-24: Drunk's liquor is cloudy sake (cream white) from the start, Cameron's pick. The yellow and the other five colors stay in the testing tools
