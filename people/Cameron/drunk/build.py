@@ -1,9 +1,9 @@
-"""Makes public/assets/drunk.glb: Cameron's Tripo model of Drunk, with bones in her hair and Eon's moves until she has her own.
+"""Makes public/assets/drunk.glb: Cameron's Tripo model of Drunk, with bones in her hair, Cameron's drunk Mixamo walk and idle, and Eon's blink until she has her own.
 Run: python3 build.py     Needs: pip install bpy numpy
-The raw files stay in people/Cameron/art/drunk/, off GitHub: drunk.fbx, the Tripo export with its rig, and drunk.png, its picture.
+The raw files stay in people/Cameron/art/drunk/, off GitHub: drunk.fbx, the Tripo export with its rig, drunk.png, its picture, and moves/ with the Mixamo files.
 tune.json: game height, shape.head (how big her head is, 1 is as Tripo made it), stray (a box round a loose gold ball that belongs to nothing),
 hair (each strand: the points its bones stand on, top to tip, and the box its part of the mesh is in, both in the size of the raw file: 1 is her height)
-moves and clips (whose clips she borrows, and which). Her own are in moves.json.
+moves and clips (whose clips she borrows, and which). mixamo (her walk and idle: which file, and stay for one that walks away by itself). Her own are in moves.json.
 events: the second in each move when it hits, and out (degrees her arms stand further from her hips in a clip). rope: her belt, see rope.py. public/hair.js makes the hair and the ends of the rope swing."""
 import bpy, json, math, os, sys
 import numpy as np
@@ -75,43 +75,54 @@ rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[2] -= lo[2]; ank = [(rig.ma
 rope.put(rig, body, T['rope'])                                      # her belt, see rope.py
 
 # ---------- somebody else's moves on her bones: every bone turns in the world as theirs does, from her own standing pose ----------
-had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, T['moves'] + '.glb')); new = [o for o in bpy.data.objects if o not in had]; src = next(o for o in new if o.type == 'ARMATURE')
 rot = lambda m: m.to_quaternion().normalized()
 at = lambda r, n: r.matrix_world @ r.data.bones[n].head_local
-both = [b.name for b in rig.data.bones if b.name in src.data.bones]; order = [b.name for b in rig.data.bones if b.name in both]
-R0 = {n: rot(rig.matrix_world @ rig.data.bones[n].matrix_local) for n in order}; S0 = {n: rot(src.matrix_world @ src.data.bones[n].matrix_local) for n in order}
-A = {}
-for s, side in (('L', 'Left'), ('R', 'Right')):                     # her arms and legs stand at other angles than his
-  for a, b in (('arm', 'fore'), ('fore', 'hand'), ('leg', 'shin'), ('shin', 'foot')): A[a + s] = (at(rig, b + s) - at(rig, a + s)).rotation_difference(at(src, b + s) - at(src, a + s))
-  q = (at(rig, side + 'HandMiddle1') - at(rig, 'hand' + s)).rotation_difference(at(src, side + 'HandMiddle1') - at(src, 'hand' + s)); A['hand' + s] = q
-  for n in order:
-    if n.startswith(side + 'Hand'): A[n] = q
 long = lambda r: sum((at(r, a + 'L') - at(r, b + 'L')).length for a, b in (('leg', 'shin'), ('shin', 'foot')))
-ratio = long(rig) / long(src); H0, G0 = at(rig, 'hips'), at(src, 'hips'); print('legs', round(ratio, 3))
-sd = src.animation_data; clips = {}
-for t in list(sd.nla_tracks):
+ad = rig.animation_data_create(); I = rig.matrix_world.inverted(); made = []
+for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
+def borrow(src, clips):                                            # clips: [name, the move on src, its settings from tune.json]
+  both = [b.name for b in rig.data.bones if b.name in src.data.bones]; order = [b.name for b in rig.data.bones if b.name in both]
+  R0 = {n: rot(rig.matrix_world @ rig.data.bones[n].matrix_local) for n in order}; S0 = {n: rot(src.matrix_world @ src.data.bones[n].matrix_local) for n in order}
+  A = {}
+  for s, side in (('L', 'Left'), ('R', 'Right')):                   # her arms and legs stand at other angles than theirs
+    for a, b in (('arm', 'fore'), ('fore', 'hand'), ('leg', 'shin'), ('shin', 'foot')): A[a + s] = (at(rig, b + s) - at(rig, a + s)).rotation_difference(at(src, b + s) - at(src, a + s))
+    q = (at(rig, side + 'HandMiddle1') - at(rig, 'hand' + s)).rotation_difference(at(src, side + 'HandMiddle1') - at(src, 'hand' + s)); A['hand' + s] = q
+    for n in order:
+      if n.startswith(side + 'Hand'): A[n] = q
+  ratio = long(rig) / long(src); H0, G0 = at(rig, 'hips'), at(src, 'hips'); print('legs', round(ratio, 3))
+  for n, act, how in clips:
+    moves.use(src, act); f0, f1 = act.frame_range; N = round(f1 - f0) + 1; out = how.get('out', 0); new_act = bpy.data.actions.new('use_' + n); ad.action = new_act; last = {}; way = Vector()
+    if how.get('stay'):                                             # a move that walks away by itself: that comes out, evenly, and its sway stays
+      sc.frame_set(int(f0)); w0 = (src.matrix_world @ src.pose.bones['hips'].matrix).translation.copy(); sc.frame_set(int(f0) + N - 1); way = (src.matrix_world @ src.pose.bones['hips'].matrix).translation - w0; way.z = 0
+    for f in range(N):
+      sc.frame_set(int(f0) + f); world = {}
+      for name in order:
+        b = rig.pose.bones[name]; q = rot(src.matrix_world @ src.pose.bones[name].matrix) @ S0[name].inverted() @ A.get(name, Matrix.Identity(3).to_quaternion()) @ R0[name]
+        if out and name[-1] in 'LR' and name[:-1] in ('arm', 'fore', 'hand') or out and 'Hand' in name: q = Quaternion((0, 1, 0), math.radians((-out if name[-1] == 'L' or name.startswith('Left') else out) * (.4 if name.startswith('arm') else 1))) @ q   # arms further from her hips
+        world[name] = q
+        p = b.parent; up = world.get(p.name) if p else rot(rig.matrix_world)
+        rest = (p.bone.matrix_local.inverted() @ b.bone.matrix_local).to_quaternion() if p else b.bone.matrix_local.to_quaternion()
+        l = (up @ rest).inverted() @ q
+        if name in last and l.dot(last[name]) < 0: l.negate()
+        last[name] = l.copy(); b.rotation_quaternion = l; b.keyframe_insert('rotation_quaternion', frame=f)
+        if name == 'hips':
+          w = H0 + (src.matrix_world @ src.pose.bones['hips'].matrix.translation - way * f / (N - 1) - G0) * ratio; b.location = b.bone.matrix_local.inverted() @ (I @ w); b.keyframe_insert('location', frame=f)
+    made.append((n, new_act)); ad.action = None
+def visit(load):                                                    # brings in a file and gives back its skeleton and everything that came with it
+  had = set(bpy.data.objects); load(); new = [o for o in bpy.data.objects if o not in had]; return next(o for o in new if o.type == 'ARMATURE'), new
+def leave(new):
+  for o in new: bpy.data.objects.remove(o, do_unlink=True)
+
+src, new = visit(lambda: bpy.ops.import_scene.gltf(filepath=os.path.join(ASSETS, T['moves'] + '.glb'))); clips = {}
+for t in list(src.animation_data.nla_tracks):
   for s in t.strips: clips[t.name] = s.action
   t.mute = True
-ad = rig.animation_data_create()
-for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
-I = rig.matrix_world.inverted(); ri = rot(I); made = []
-for n in T['clips']:
-  act = clips[n]; moves.use(src, act); f0, f1 = act.frame_range; N = round(f1 - f0) + 1; out = T['clips'][n].get('out', 0); new_act = bpy.data.actions.new('use_' + n); ad.action = new_act; last = {}
-  for f in range(N):
-    sc.frame_set(int(f0) + f); world = {}
-    for name in order:
-      b = rig.pose.bones[name]; q = rot(src.matrix_world @ src.pose.bones[name].matrix) @ S0[name].inverted() @ A.get(name, Matrix.Identity(3).to_quaternion()) @ R0[name]
-      if out and name[-1] in 'LR' and name[:-1] in ('arm', 'fore', 'hand') or out and 'Hand' in name: q = Quaternion((0, 1, 0), math.radians((-out if name[-1] == 'L' or name.startswith('Left') else out) * (.4 if name.startswith('arm') else 1))) @ q   # arms further from her hips
-      world[name] = q
-      p = b.parent; up = world.get(p.name) if p else rot(rig.matrix_world)
-      rest = (p.bone.matrix_local.inverted() @ b.bone.matrix_local).to_quaternion() if p else b.bone.matrix_local.to_quaternion()
-      l = (up @ rest).inverted() @ q
-      if name in last and l.dot(last[name]) < 0: l.negate()
-      last[name] = l.copy(); b.rotation_quaternion = l; b.keyframe_insert('rotation_quaternion', frame=f)
-      if name == 'hips':
-        w = H0 + (src.matrix_world @ src.pose.bones['hips'].matrix.translation - G0) * ratio; b.location = b.bone.matrix_local.inverted() @ (I @ w); b.keyframe_insert('location', frame=f)
-  made.append((n, new_act)); ad.action = None
-for o in new: bpy.data.objects.remove(o, do_unlink=True)
+borrow(src, [(n, clips[n], how) for n, how in T['clips'].items()]); leave(new)
+for n, how in T['mixamo'].items():                                  # Cameron's Mixamo moves, one in each file
+  src, new = visit(lambda: bpy.ops.import_scene.fbx(filepath=os.path.join(ART, 'moves', how['file'] + '.fbx')))
+  for b in list(src.data.bones): b.name = ours(b.name)
+  bpy.context.view_layer.update(); borrow(src, [(n, src.animation_data.action, how)]); leave(new)
+sc.render.fps = FPS
 for a in list(bpy.data.actions):
   if a not in [q[1] for q in made]: bpy.data.actions.remove(a)
 for b in rig.pose.bones: b.matrix_basis.identity()
@@ -124,7 +135,7 @@ for n, move in OWN.items():
       for bag in st.channelbags:
         for c in [c for c in bag.fcurves if 'hair' in c.data_path or 'cord' in c.data_path]: bag.fcurves.remove(c)
   made.append((n, act))
-ALL = {**T['clips'], **{n: {} for n in OWN}}
+ALL = {**T['clips'], **T['mixamo'], **{n: {} for n in OWN}}
 for n, act in made:
   tr = ad.nla_tracks.new(); tr.name = n; s = tr.strips.new(n, 0, act)
   if not s.action_slot: s.action_slot = act.slots[0]
@@ -141,5 +152,5 @@ sc.frame_set(0); out = os.path.join(ASSETS, 'drunk.glb'); bpy.ops.object.select_
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_apply=True, export_yup=True, export_image_format='AUTO')
 info = trim.run(out, {n: {**c, 'fps': 24} for n, c in ALL.items()}, {}, T); tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
 json.dump({'name': 'drunk', 'file': 'drunk.glb', 'tris': tris, 'trisBefore': tris, 'tex': T['tex'], 'height': T['height'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'],
-  'note': "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, the rest is still Eon's"}, open(os.path.join(ASSETS, 'drunk.json'), 'w'), indent=1)
+  'note': "Drunk, the support. Made by people/Cameron/drunk/build.py. Her abilities are her own, her walk and idle are Mixamo's"}, open(os.path.join(ASSETS, 'drunk.json'), 'w'), indent=1)
 print('BUILT', os.path.getsize(out), info, {n: [round(x, 1) for x in rig.matrix_world @ rig.data.bones[n].head_local] for n in ('head', 'handL', 'hips', 'footL', 'hair0_0', 'hair0_5')})

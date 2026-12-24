@@ -962,7 +962,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
         line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { show(u, 'drunkkicked', { v: 'none', sly: 1, t, x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'e'), { spell: 1 }); if (!t.dead) shove(t, a[0], a[1], K.ePush, { v: K.eFast, ease: 1, hold: K.eHold }); }); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a', kind: K.rKind }); if (K.rKind === 2) spike(u); else tie(u); }); } }; },
   snd: { loose: 'da', hit: 'dh' }, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 440, 0, 0, .7] },
-  look: { attack: ['attack', 'attack2'], shot: 'booze', tipsy: 'drunk' /* her walk is made by tipsy.js, from public/moves/drunk.json */ } });
+  look: { attack: ['attack', 'attack2'], shot: 'booze', run: 'walk', rest: ['idle2'], pace: 'dr.pace' /* a slider in public/fx/drunk.js */ } });
 /* ---------- 10. Boulder. Clug's, in a file of his own ---------- */
 (root.Boulder || require('./boulder.js')).add(add);
 /* ---------- 11. the tarot champion. Clug's, in a file of her own ---------- */
