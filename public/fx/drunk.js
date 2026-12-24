@@ -65,7 +65,7 @@
   };
   const splash = (t, z = 80, name = 'drunksplash', shine = LIGHT) => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: shine && { x: p.x, y: p.y, color: shine, k: [.5, .6, .4, .25, .12] } }); };
 
-  const say = (n, at) => (typeof Snd === 'undefined' ? null : Snd.play(n, at)); // the tests have no sound
+  const say = (n, at, k = 1) => (typeof Snd === 'undefined' ? null : Snd.play(n, at, 1, k)); // the tests have no sound
   const strain = new Map(); // the sound of her ropes holding, one for all of them: her id -> it
   const slack = id => { const s = strain.get(id); if (s) s.quiet(); strain.delete(id); };
 
@@ -103,6 +103,15 @@
       env.drawn({ ...o, big: 1 });
       env.drawn({ ...o, near: 200 });
       if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
+      /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does */
+      const t1 = env.NOW + hold + .5;
+      const slide = () => {
+        const p = spotOf(e.t);
+        if (e.t.dead || env.NOW > t1) return;
+        if (p && Math.hypot(p.x - e.x, p.y - e.y) > 25) say('dskid', e.t, champ ? 1 : .35);
+        else wait(.01, slide);
+      };
+      wait(hold, slide);
       wait(hold, () => dust(true));
       wait(hold + .13, () => dust(false));
     },
