@@ -62,3 +62,14 @@ for (const more of ['', 'stun']) { const t = mk(), x = t.u.x; if (more) t.A.stun
 { const t = mk(), x = t.u.x; t.A.charm(t.u, t.by, 1); t.A.slow(t.u, .9, 3); t.go(.05); t.w.send('me', { k: 'move', x: x - 2000, y: Y }); t.go(.5);
   ok('a stronger slow only slows a charm: still charmed, still walking to them', !!t.u.charm && t.u.x > x + 5 && t.u.x < x + 40, t.u.x - x);
   t.go(.6); ok('the charm ends on time, the slow goes on', !t.u.charm && t.u.slow > 1.5 && t.u.slowBy === .9, t.u.slow); }
+
+/* charmed: walks to whoever charmed them like after a click, around walls. A and B have a wall between them on this map */
+const A = { x: -1650, y: -2100 }, B = { x: -1350, y: -2100 }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (u, p) => { u.x = u.px = p.x; u.y = u.py = p.y; };
+{ const t = mk(), N = t.w.nav; ok('there is a wall between the two spots, and a way around', N.route(A, B).length > 1); at(t.u, A); t.w.tick(); const e = { kind: 'champ', ...B, r: 30, dead: false }; t.w.rules.charmSlow = 0;
+  let off = 0; t.A.charm(t.u, e, 4); for (let i = 0; i < 180; i++) { t.w.tick(); if (!N.walkable(t.u.x, t.u.y)) off++; } ok('a charm leads around a wall', gap(t.u, e) < t.u.r + 38 && !off && t.u.charm, gap(t.u, e), off);
+  const m = mk(); at(m.u, A); m.w.rules.charmSlow = 0; m.w.tick(); m.w.send('me', { k: 'move', ...B }); let a = 0, b = 0; for (let i = 0; i < 240 && !a; i++) { m.w.tick(); if (gap(m.u, B) < m.u.r + 38) a = i; }
+  const c = mk(); at(c.u, A); c.w.rules.charmSlow = 0; c.w.tick(); c.A.charm(c.u, e, 6); for (let i = 0; i < 240 && !b; i++) { c.w.tick(); if (gap(c.u, B) < c.u.r + 38) b = i; } ok('as quickly as after a click', a > 0 && Math.abs(a - b) <= 4, a, b); }
+{ const t = mk(), e = { kind: 'champ', ...B, r: 30, dead: false }; at(t.u, A); t.w.rules.charmSlow = 0; t.w.tick(); t.A.charm(t.u, e, 8); t.go(.4); e.x = A.x; e.y = A.y - 40; t.go(1.5); ok('and follows when they move', gap(t.u, e) < t.u.r + 38, gap(t.u, e)); }
+{ const t = mk(); at(t.u, A); t.w.tick(); t.A.charm(t.u, { kind: 'champ', ...B, r: 30, dead: false }, .5); t.w.send('me', { k: 'move', x: A.x - 300, y: A.y }); t.go(.6); const x = t.u.x; t.go(.4); ok('what was clicked meanwhile comes after', !t.u.charm && t.u.x < x, t.u.x - x); }
+{ const t = mk(), f = t.w.join('foe', 1, 'eon'); at(t.u, A); at(f, B); const m = t.A.meet([t.u, f]); ok('two with a wall between them meet halfway around it', t.w.nav.walkable(m.x, m.y) && m.r === 0, m.x, m.y);
+  at(t.u, { x: -500, y: Y }); at(f, { x: -100, y: Y }); const o = t.A.meet([t.u, f]); ok('in the open it is the middle', near(o.x, -300) && near(o.y, Y), o.x, o.y); }

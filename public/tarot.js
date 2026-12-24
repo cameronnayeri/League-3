@@ -28,7 +28,7 @@ const touches = (z, t) => {
 };
 /* ---------- 2. the rules ---------- */
 const NAMES = ['star', 'moon', 'sun'];
-const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, shield, heal, zip, show, move, cd, dist, halt, after, reveal }) => {
+const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, meet, shield, heal, zip, show, move, cd, dist, halt, after, reveal }) => {
   const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
   const team = u => w.champs.filter(t => t.team === u.team && !t.dead);
 
@@ -68,9 +68,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     show(u, 'tarotsnap', { v: 'none', x: z.fx, y: z.fy, x2: z.x, y2: z.y, wide: K.eWide });
     line(u, z.fx, z.fy, d[0], d[1], l, K.eWide / 2, t => { if (!(t.inv > 0)) got.push(t); });
     if (CL) return;
-    /* only champions count. One is stunned, more of them walk to the middle of the group */
-    const who = got.filter(t => t.kind === 'champ'), mid = { x: 0, y: 0, r: 0 };
-    for (const t of who) { mid.x += t.x / who.length; mid.y += t.y / who.length; }
+    /* only champions count. One is stunned, more of them walk to the middle of the group, around walls */
+    const who = got.filter(t => t.kind === 'champ'), mid = who.length > 1 && meet(who);
     for (const t of got) strike(u, t, dm(u, 'e', 'e'), () => {
       if (t.kind !== 'champ') return;
       if (who.length < 2) return stun(t, K.eStun);

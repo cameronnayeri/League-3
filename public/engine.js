@@ -3005,6 +3005,32 @@ function World(mapSettings, opt = {}) {
         A.charm(t, by, s);
         if (t.charm) t.charm = { by, left: t.charm.left, fear: pace, x, y };
       },
+      /* a spot for all of them to walk to: the middle of the group. With a wall in between it is the middle of the way around it,
+         so they still meet */
+      meet(who) {
+        const mid = { x: 0, y: 0, r: 0 };
+        for (const t of who) {
+          mid.x += t.x / who.length;
+          mid.y += t.y / who.length;
+        }
+        if (who.every(t => see(n, t, mid))) return mid;
+        let at = { x: who[0].x, y: who[0].y };
+        for (let i = 1; i < who.length; i++) {
+          const way = [at, ...route(n, at, who[i])];
+          let left = 0;
+          for (let j = 1; j < way.length; j++) left += dist(way[j - 1], way[j]);
+          left /= i + 1;
+          for (let j = 1; j < way.length; j++) {
+            const d = dist(way[j - 1], way[j]);
+            const k = d > left ? left / d : 1;
+            at = { x: way[j - 1].x + (way[j].x - way[j - 1].x) * k, y: way[j - 1].y + (way[j].y - way[j - 1].y) * k };
+            if (d > left) break;
+            left -= d;
+          }
+        }
+        return { ...nearFree(n, at.x, at.y), r: 0 };
+      },
+      /* walks to by, around walls. by is somebody, or a spot like { x, y, r: 0 } */
       charm(t, by, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0 || (t.k && t.k.boss)) return;
         s *= ten(t);
@@ -3188,6 +3214,7 @@ function World(mapSettings, opt = {}) {
       u.wind = null;
       u.cast = null;
       u.dash = null;
+      const way = u.path; // kept only while they walk to whoever charmed them
       u.path = null;
 
       if (c.left <= 0 || (!c.fear && c.by && c.by.dead) || u.dead) {
@@ -3210,19 +3237,18 @@ function World(mapSettings, opt = {}) {
           slide(u, dx * s, dy * s);
         }
       } else if (c.by) {
-        const d = dist(u, c.by);
-        if (d > u.r + c.by.r + 6) {
-          const s = Math.min(d - u.r - c.by.r, speed(u) * Math.max(1, (c.pace || 0) / 100) * TICK);
-          const dx = (c.by.x - u.x) / d;
-          const dy = (c.by.y - u.y) / d;
-          u.fx = dx;
-          u.fy = dy;
-          if (walkable(n, u.x + dx * s, u.y + dy * s)) {
-            u.x += dx * s;
-            u.y += dy * s;
-          } else {
-            slide(u, dx * s, dy * s);
+        /* walks there like after a click on that spot, around walls. Only somebody close with no wall in between has arrived */
+        const far = dist(u, c.by) - u.r - c.by.r;
+        const open = see(n, u, c.by);
+        if (far > 6 || !open) {
+          const v = speed(u) * Math.max(1, (c.pace || 0) / 100);
+          u.path = way;
+          if (open) {
+            u.goal = { x: c.by.x, y: c.by.y };
+            u.path = [u.goal];
           }
+          if (follow1(u, c.by, open ? Math.min(v, far / TICK) : v)) u.path = null;
+          if (u.kind === 'champ') brush(u);
         }
       }
       if (u.charm && !stuck) return !u.leap;

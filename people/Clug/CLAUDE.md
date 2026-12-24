@@ -23,6 +23,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: For everyone: somebody charmed walks around walls to whoever charmed them, like after a click there (they walked straight into the wall). Tarot's E: with a wall between them they meet halfway around it. In a kit, `meet(list)` gives the spot where a group meets
+- 2026-12-24: The eyes of Revealed stay together and lie over the stun chicks and the charm heart, they no longer move apart for them
 - 2026-12-24: The stun chicks, the charm heart, the eyes of Revealed and Tarot's cards over people stay in the middle of the health bar everywhere on the screen, they slid to the side near the edges. For everyone: `o.mount(u, x, y, units, px, nearer)` (`mount()` in game.js) puts something 3D on somebody's health bar, use it for anything over a head
 - 2026-12-24: The eyes of Revealed show only while the other team would not see that champion without it (`u.eyed`, worked out on the server, both teams see them). It no longer matters what your own champion sees, and `w.spots` is gone again
 - 2026-12-24: Boulder's R knocks up for 0.5 s and then stuns for 1 s (was 1 s and 0.5 s)

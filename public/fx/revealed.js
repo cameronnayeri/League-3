@@ -11,7 +11,6 @@
     ['rv.size', 'Width of the pair', 92, 30, 220, 1, ' units'],
     ['rv.see', 'How solid they are', .6, .1, 1, .05, ' x'],
     ['rv.up', 'Higher or lower', 0, -200, 150, 1, ' units'],
-    ['rv.side', 'How far they move apart for the chicks of a stun', 56, 0, 150, 1, ' units'],
     ['rv.look', 'How far they look to the side', .055, 0, .1, .005, ' x'],
     ['rv.blink', 'Seconds between two blinks', 1.9, .4, 6, .1, ' s'],
     ['rv.white', 'Color of the eyes', '#f6f1ff', 0, 0, 0, 'color'],
@@ -68,7 +67,7 @@
 
   const IN = .18;
   const OUT = .16;
-  const NEAR = 90; // so much closer to the camera, on the same spot of the picture: no hat or horn covers them
+  const NEAR = 90; // so much closer to the camera, on the same spot of the picture: no hat or horn covers them, and they show over the chicks of a stun and the heart of a charm
   const STAY = .3; // a bit longer, so they do not flicker for somebody walking along the edge of what the other team sees
   const FLAT = 52 * RAD; // tipped back, so it faces the camera
   const LOOKS = [0, 0, 1, 1, 0, -1, -1];
@@ -98,13 +97,10 @@
       /* they open when it starts and close when it ends */
       const open = Math.max(.06, Math.min(1 - (1 - k) ** 2 + Math.sin(k * Math.PI) * .2, shut, 1 - q.off / OUT));
       const tall = S.size * .4;
-      /* the chicks or the heart have the middle, then one eye goes to each side of them */
-      const room = u.stun > 0 ? S.side : u.charm && !u.charm.fear ? S.side * .55 : 0;
-      q.wide = q.wide == null ? room : q.wide + (room - q.wide) * Math.min(1, dt * 14);
       const at = mount(u, x, y, -tall * .6 + S.up, -14, NEAR);
       for (const side of [-1, 1]) items.push({
         model: eye(LOOKS[Math.floor(q.t / .55) % LOOKS.length]),
-        x: at.x + side * (S.size * .265 + q.wide) * at.k,
+        x: at.x + side * S.size * .265 * at.k,
         y: at.y,
         z: at.z,
         scale: S.size * at.k,
