@@ -42,21 +42,16 @@
     try { worker = new Worker(SELF); worker.onmessage = e => got(e.data); worker.onerror = () => { worker.terminate(); worker = null; for (const [n, p] of asked) here(n, p.url); }; } catch { worker = null; }
 
     const drop = p => { coming = coming.filter(q => q !== p); if (p.made) for (const s of p.made.strips.slice(p.n)) s.close(); if (p.tex) p.tex.dispose(); p.tex = p.made = null; p.there = p.asked = false; };
-    const start = p => { p.asked = true; coming.push(p); asked.set(++id, p); p.id = id; if (worker) worker.postMessage({ id, url: p.url }); else here(id, p.url); };
-    /* one strip */
+    /* TEMPORARY, the way it was before: strips came out wrong in a real browser. The whole picture at once, still ahead of its first use */
+    const loader = new THREE.TextureLoader();
+    const start = p => {
+      p.asked = true; p.id = ++id; asked.set(id, p); coming.push(p); const n = id;
+      loader.load(p.url, t => { if (asked.get(n) !== p) return; asked.delete(n); p.made = { t, w: t.image.width, h: t.image.height, strips: [] }; p.n = 0; wake(); }, undefined, e => { asked.delete(n); drop(p); p.bad = true; console.error('Could not open an effect', p.url, e); wake(); });
+    };
     const send = p => {
-      const { w, h, tall, strips } = p.made;
-      if (!p.tex) { const t = (p.tex = new THREE.DataTexture(null, w, h)); t.source.dataReady = false; /* only makes room for it */ t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; /* it is already, this keeps a browser from undoing it */ t.generateMipmaps = p.mips; t.magFilter = THREE.LinearFilter; t.minFilter = p.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; gl.initTexture(t); }
-      const s = strips[p.n], last = p.n === strips.length - 1, from = new THREE.Texture(s);
-      p.tex.generateMipmaps = p.mips && last; // the small versions are made once, from the whole
-      gl.copyTextureToTexture(from, p.tex, null, new THREE.Vector2(0, p.n * tall));
-      s.close();
-      p.n++;
-      if (!last) return;
-      p.made = null;
-      p.there = true;
-      p.size = w * h * 4 * (p.mips ? 4 / 3 : 1);
-      coming = coming.filter(q => q !== p);
+      const { t, w, h } = p.made;
+      t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = p.mips; t.minFilter = p.mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+      gl.initTexture(t); p.tex = t; p.made = null; p.there = true; p.size = w * h * 4 * (p.mips ? 4 / 3 : 1); coming = coming.filter(q => q !== p);
     };
     const turn = () => {
       going = false;
