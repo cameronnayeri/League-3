@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Where Tarot's Q will land is only a line in the team's color now, blue or red. The see-through card that lay there is gone again, with its two sliders
 - 2026-12-24: Where Tarot's Q will land, the card itself lies see-through on the street (Star, Moon, Sun) and gets clearer until it lands, with a line in the team's color round it. It was a plain rectangle with a shape. How clear it is has two sliders in Effects, Tarot: cards
 - 2026-12-24: Tarot's hair is smaller, about a fifth narrower, picked by Clug, so her shoulders show from the game's camera. Her face is the same, and she has a new menu picture. HAIR in people/Clug/tarot/skin.py is how much of it stays
 - 2026-12-24: The eyes of Revealed have Clug's picks as start values: more see-through (0.4), a bit taller (0.19), 90 wide, a blink every 2.5 s
