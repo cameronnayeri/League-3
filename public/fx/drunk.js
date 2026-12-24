@@ -66,6 +66,17 @@
       const n = Math.hypot(e.dx, e.dy) || 1;
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 325, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
+    /* somebody was kicked: dust bursts out behind them as they take off, and again where they skid */
+    drunkkicked(e) {
+      if (!e.t || e.t.kind === 'building') return;
+      const n = Math.hypot(e.dx, e.dy) || 1;
+      const dx = e.dx / n;
+      const dy = e.dy / n;
+      const dust = big => { const p = spotOf(e.t); if (p) env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: p.x, y: p.y, dx: -dx, dy: -dy }); };
+      const hold = e.u.def.kit.eHold;
+      wait(hold, () => dust(true));
+      wait(hold + .13, () => dust(false));
+    },
     drunkr(e) {
       if (e.kind === 2) { // the poison: a heavy flood, quick at first and slow at the end
         env.drawn({ name: 'drunkflood', lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 225, light: { x: e.x, y: e.y, color: LIGHT, k: [.3, .4, .45, .45, .4, .35, .3, .25, .2, .15, .1, .05] } });
@@ -166,7 +177,7 @@
       if (q && env.NOW >= q.from) poisoned(u, x, y, q, dt);
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
-      for (const n of SHEETS) env.drawnSoon(n);
+      for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
     ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);

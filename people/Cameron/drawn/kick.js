@@ -12,15 +12,16 @@ function drunkkick(d) {
     F: [[1.3, 22, 8, .6], [.86, 24, 6.5, 0], [.3, 30, 8, .4], [-.34, 19, 6, .9], [-.95, 34, 8.5, .2], [-1.5, 26, 6, 1]].map(([a, l, w, at]) => ({ a, l, w, at, k: g(-.35, .35), off: g(.75, 1.1) })),
     S: Array.from({ length: 15 }, (_, i) => ({ a: mix(-1.35, 1.4, (i + g(.1, .9)) / 15), r: [13, 7, 10, 5, 8.5][i % 5] * g(.85, 1.15), o: g(-5, 6), at: g(0, 1.6), off: g(.6, 1) })),
     D: Array.from({ length: 13 }, (_, i) => ({ x: KICK * (i < 5 ? g(.8, .96) : g(.25, .85)), y: KICKW * g(-.85, .85), a: g(-.7, .7), far: g(14, 40), w: [7.5, 3.6, 5.4, 3][i % 4], at: i < 5 ? g(7, 10) : g(10, 16), life: g(9, 14) })) }; });
-  const [L, put] = board(), X = KICK * ([.5, .88, 1][d] ?? 1), k = clamp((d - 2) / 10);
+  const [L, put] = board(), X = KICK * ([.84, 1][d] ?? 1), k = clamp((d - 1) / 9);
   /* the shoved air: a hard, uneven front as wide as she hits, with straight blades of unlike length trailing back to her foot. The hollows between the blades eat their way to the front, so in the end only a thin bent edge is left there */
   if (k < 1) {
-    const e = 1 - (1 - k) ** 1.7, s = [.42, .9, 1][d] ?? 1, back = (l, y, h) => [X - l * s * mix(1, .34, e), y, h], vale = (l, y, h) => [X - mix(l, 9 + l * .1, e), y, h];
+    const e = 1 - (1 - k) ** 1.7, s = [.75, 1][d] ?? 1, back = (l, y, h) => [X - l * s * mix(1, .34, e), y, h], vale = (l, y, h) => [X - mix(l, 9 + l * .1, e), y, h];
     const P = (z, t) => ink([[X - 52, -48 + t, .06], [X - 11, -30, .05], [X, -4, .05], [X - 24, 35 - t, .04], [X - 84, 49 - t, .02], back(186, 49 - t, .03), vale(74, 35 - t, -.02), back(262 - z, 24, .03), vale(58, 12, -.02), back(128 - z, 3, .03), vale(52, -7, -.02), back(288 - z, -15, .03), vale(66, -27 + t, -.02), back(212 - z, -41 + t, .02)]);
     put(SHOVE.mid, [P(0, 0)]); const F = P(18, 3); put(SHOVE.light, [(x, y) => F(x + 4, y - 3)]);
     if (d && k < .7) put(SHOVE.dark, [line(leaf(X - 60, -11, X - 190 * mix(1, .5, e), -16, 4.5 * (1 - k), { at: .2 }))]); }
   /* where the foot hits: torn slivers of a ring across the way, unlike on both sides */
   if (d < 5) { const e = d / 5, W = []; for (const [a0, a1, h, w] of [[-.1, 2, 84, 7.5], [-2.1, -.55, 74, 6], [2.35, 3.5, 58, 4]]) ribbon(along(16, u => { const a = mix(a0, a1, mix(e * .3, 1 - e * .22, u)), H = h * [.7, 1, 1.07, 1.1, 1.12][d]; return [54 + d * 4 + Math.cos(a) * H * .3 + Math.sin(a) * H * .12, Math.sin(a) * H, w * Math.sin(Math.PI * u) ** .9 * (1 - e * .75)]; }), W); put(SHOVE.mid, [fb(W)]); put(SHOVE.light, [fb(W.map(q => [(x, y) => q[0](x - 1, y - 1) + 2, q[1], q[2], q[3], q[4]]))]); }
+  d++; // the liquor is one drawing ahead, to keep up with a kick this fast
   /* the bands. They come out fast and get slower, as heavy things do */
   const T = wet(), out = [0, 0, .24, .46, .66, .82, .93, .99][d] ?? 1, wear = clamp((d - 10) / 14);
   for (const b of o.B) { const t = d - 1 - b.at, to = out * b.to - (d < 7 ? b.at * .05 : 0), from = clamp((d - 6 - b.at) / 17) ** 1.15 * .8; if (t < 0 || to - from < .06) continue;

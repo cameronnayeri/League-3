@@ -596,7 +596,7 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's. Stand ins from Snorkel and the match sounds, until she has her own
-const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop', drunkpoison: 'none' };
+const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop', drunkpoison: 'none', drunkkicked: 'thump' };
 let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
 const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
@@ -912,6 +912,12 @@ function react(e) {
         if (W3 && e.u && e.u.key === 'roamer') {
           if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);
           if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
+        }
+        /* Drunk's kick lands: whoever is hit flashes, freezes and flinches hard, and the camera feels it */
+        if (e.s === 'drunkkicked' && e.t && e.t.x != null) {
+          const champ = e.t.kind === 'champ';
+          if (W3) W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
+          if (mine || e.t === me) shake = Math.max(shake, ((champ ? .5 : .25) * Juice.J.shake) / 100);
         }
         if (e.v && !own) fx.push({ ...e, k: 'show', t: 0 });
       }
