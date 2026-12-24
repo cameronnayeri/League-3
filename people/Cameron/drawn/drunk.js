@@ -5,7 +5,7 @@
      drunkorb      Q while it flies, and how it ends
      drunkheal     a heal of Q on somebody: wisps that come loose round them
      drunktoss     W on its way, an arch from 0 to 400. drunkgulp: where it lands. drunkbuff: round them while it lasts
-     drunkkick     E, as long and as wide as it hits
+     drunkkick     E is in kick.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
      drunksick     round whoever has the poison of her other R
@@ -67,18 +67,6 @@ function drunktoss(d) { const q = pour('toss', () => { const g = dice(12); retur
   if (to - from > .03) { gush(arch(2, 0), 21, q[0], T, { from, to, wear: clamp((d - 3) / 6) ** 1.5 * .7, age: d, spread: .7 }); if (d > 0 && d < 7) gush(arch(-23, 2), 9, q[1], T, { from: Math.min(.9, from + .05), to: to - .12, wear: clamp((d - 2) / 5) * .8, age: d }); }
   for (const [u, at, y, w] of [[.22, 2, -20, 5], [.4, 3, 26, 4], [.55, 4, -30, 6], [.72, 4, -18, 3.6], [.84, 5, -30, 4.6]]) { const t = (d - at) / 6; if (t > 0 && t < 1) bead(400 * u + 40 * t, 250 * u * (1 - u) + y * (.6 + t), Math.atan(250 * (1 - 2 * u) / 400) - .2, w * 3.8, w * Math.sqrt(1 - t), T); }
   pourOut(put, T, HONEY); return L; }
-
-/* E: her foot hits the liquor and it shoots out ahead: one big jet, two middle ones and small ones that open to the width of the kick, with a round front that shoves. The front goes last, all is torn off from her side */
-const KICK = 325, KICKW = 50;
-function drunkkick(d) { const o = pour('kick', () => { const g = dice(21); return { S: [[0, 1, 27, 4], [1, .8, 15, 37], [-1, .68, 13, 40], [1, .5, 8, 50], [-1, .92, 8, 24], [-1, .4, 7, 54]].map(([s, l, w, y], i) => ({ s, l, w, y, S: strandsOf(g, i ? 3 : 6), k: g(0, TAU), at: i > 2 ? .6 : 0, off: [1.06, .74, .86, .5, .95, .42][i] })), D: Array.from({ length: 11 }, (_, i) => { const v = i % 4 === 0 ? 1 : i % 4 === 2 ? .55 : .32; return { x: KICK * g(.55, .98), y: KICKW * g(-.8, .8), a: g(-.45, .45), v, far: g(30, 95), at: g(2, 5), life: mix(5, 9, v) }; }) }; });
-  const [L, put] = board(), T = [[], [], []], full = 3, k = Math.max(0, d + 1 - full) / 11, to = [.5, .84, 1][Math.min(2, d)], X = KICK * to;
-  if (k < .75) { /* the sheet it pushes ahead: a clear tongue, opened from behind by one big round bite, so a moon is left at the front */
-    const tongue = (w, x1) => (x, y) => { const cap = w * 1.5, h = x - (x1 - cap), u = clamp((x - 30) / Math.max(1, x1 - cap - 30)); return h > 0 ? (Math.hypot(h / 1.5, y) - w) * .7 : Math.max(Math.abs(y) - w * mix(.12, 1, u ** .8), 30 - x) * .9; }, bite = mix(20, X - 78, clamp(k * 1.8) ** .7), eaten = f => k ? less(less((x, y) => Math.max(f(x, y), bite - 30 - x), disc(bite, 9, mix(20, 84, clamp(k * 2.4)), 1)), disc(bite - 74, -30, mix(24, 74, clamp(k * 2.4)), 1)) : f, F = tongue(KICKW, X);
-    put(BOOZE.wave, [eaten(F)], { see: .45, soft: 1 }); const q = mix(17, 2.5, clamp(k * 1.7)); put(BOOZE.light, [less(F, (x, y) => F(x + q, y + 3))].map(f => (x, y) => Math.max(f(x, y), X - 92 - x)), { glow: BOOZE.glowCol }); }
-  if (d < 2) { put(BOOZE.mid, [disc(44, 0, [30, 38][d], 1)], { see: [1, .6][d] }); put(BOOZE.light, [disc(46, 0, [22, 17][d], 1)], { glow: BOOZE.glowCol }); }
-  for (const s of o.S) { const off = clamp((k - .04) / (s.off - .04)), far = to - s.at * .2 * (d < 2 ? 1 : 0); if (off >= 1) continue; tones3(u => { const x = 34 + (KICK * s.l - 40) * u; return [x, s.s * s.y * Math.sin(clamp(u * 1.1) * Math.PI / 2) ** .8 + 5 * Math.sin(u * 5 + s.k) * (s.s ? 1 : 1.5), 1]; }, s.S, s.w * (1 - off ** 2 * .7), T, s.s < 0 ? -1 : 1, { from: off ** .9 * .95, to: far, heavy: .5, spread: .9 + off }); }
-  const D = []; for (const z of o.D) { const t = (d - z.at) / z.life; if (t <= 0 || t >= 1) continue; const v = 1 - (1 - t) ** 2; D.push(drip(z.x + Math.cos(z.a) * z.far * v, z.y + Math.sin(z.a) * z.far * v, z.a, mix(12, 36, z.v) * (1 - t * .7), mix(2, 6, z.v) * (1 - t) ** .5, .2)); }
-  showTones(put, T, D); return L; }
 
 /* R: strands of liquor wound round each other. The winding and the thick places run toward her all the time, because she drinks them in. The end: it snaps off centre and both halves draw back */
 const ROPE = { birth: 4, round: 20, last: 7 };
