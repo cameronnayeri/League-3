@@ -230,7 +230,7 @@
     const y = c.y0 + (c.y - c.y0) * k;
     const size = sizeOf(c);
     const z = RAD0 * size + Math.sin(k * Math.PI) * (90 + c.fly * 60);
-    if (k >= .5 && k < .7 && !c.lit) {
+    if (k >= .5 && k < .7 && !c.lit && !c.foe) {
       c.lit = 1;
       twinkle(x, y, z + 14, size);
     }
