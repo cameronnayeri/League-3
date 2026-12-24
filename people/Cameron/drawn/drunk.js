@@ -5,7 +5,7 @@
      drunkorb      Q while it flies, and how it ends
      drunkheal     a heal of Q on somebody: wisps that come loose round them
      drunktoss     W on its way, an arch from 0 to 400. drunkgulp: where it lands. drunkbuff: round them while it lasts
-     drunkkick     E is in kick.js
+     drunkkick     E is in kick.js. On whoever it hits: struck.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
      the poison of her R is in venom.js
