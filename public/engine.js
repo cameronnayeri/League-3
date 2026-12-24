@@ -1696,7 +1696,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2013,8 +2013,10 @@ function World(mapSettings, opt = {}) {
     u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc };
   }
 
+  /* halt: held still by an ally's ability (the tarot champion's Fool). Nothing new can be started, what is already under way goes on:
+     a recall, a teleport, a wind up, a dash. A kit starts it with halt(u, seconds) */
   /* rest: an ability just went off and he cannot walk, attack or use the next one yet. A kit starts it with rest(u, seconds) */
-  const busy = u => u.dash || u.cast || u.leap || u.knock || u.rest > 0;
+  const busy = u => u.dash || u.cast || u.leap || u.knock || u.rest > 0 || u.halt > 0;
   function spell(u, c) {
     const k = c.k;
     const K = k.toUpperCase();
@@ -2269,7 +2271,7 @@ function World(mapSettings, opt = {}) {
     if (u.dead) return;
     if (u.cast && u.cast.shut && (k === 'd' || k === 'f')) return;
     /* in the phone booth */
-    if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse') return summon(u, k, c);
+    if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse' && !(u.halt > 0)) return summon(u, k, c);
     /* works while stunned */
     if (k === 'aim') {
       if (u.swing) {
@@ -2280,6 +2282,13 @@ function World(mapSettings, opt = {}) {
     }
     if (u.stun > 0 || u.up > 0 || u.charm) {
       if (k === 'move' || k === 'attack' || k === 'amove') u.buf = c;
+      return;
+    }
+
+    /* what was pressed meanwhile happens right after */
+    if (u.halt > 0) {
+      if ('qwer'.includes(k)) u.sbuf = c;
+      else if (k === 'move' || k === 'attack' || k === 'amove' || k === 'stop') u.buf = c;
       return;
     }
 
@@ -2453,6 +2462,10 @@ function World(mapSettings, opt = {}) {
       u.rest = 0;
       if (!busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm) next(u);
     }
+    if (u.halt > 0 && (u.halt -= TICK) <= 1e-6) {
+      u.halt = 0;
+      if (!busy(u) && !(u.stun > 0) && !(u.up > 0) && !u.charm) next(u);
+    }
     if (u.stT > 0 && (u.stT -= TICK) <= 0) {
       u.stT = 0;
       if (hook(u).done) hook(u).done(u);
@@ -2575,6 +2588,7 @@ function World(mapSettings, opt = {}) {
       swing(u);
       return;
     }
+    if (u.halt > 0) return;
 
     if (u.prop && u.hurtT > 3 && u.post) {
       const d = dist(u, u.post);
@@ -2832,6 +2846,9 @@ function World(mapSettings, opt = {}) {
         u.rest = Math.max(u.rest || 0, s);
         if (u.rest > 0) u.path = null;
       },
+      halt(u, s) {
+        u.halt = Math.max(u.halt || 0, s);
+      },
       march: (u, dx, dy, len) => march(u, dx, dy, len),
       slide,
       damage,
@@ -3065,7 +3082,7 @@ function World(mapSettings, opt = {}) {
        stunned, in the air or rooted stays put, and those run out at the same time. A leap is finished first */
     if (u.charm) {
       const c = u.charm;
-      const stuck = u.stun > 0 || u.up > 0;
+      const stuck = u.stun > 0 || u.up > 0 || u.halt > 0;
       c.left -= TICK;
       u.wind = null;
       u.cast = null;

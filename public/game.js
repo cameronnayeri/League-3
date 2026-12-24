@@ -1171,12 +1171,12 @@ const tallOf = u =>
           ? 100
           : 60;
 
-function under(ally, only) {
+function under(ally, only, self) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || u === me || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
-    /* ally: also your own team, for the blue outline, never yourself */
+    if ((u.team === 0 && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
+    /* ally: also your own team, for the blue outline, yourself only with self */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
     const dy = h[1] - a[1];
@@ -1340,9 +1340,9 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  /* an ability for the ally under the mouse: pals in a kit says which keys */
+  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys */
   const H = w.hook(me);
-  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ');
+  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ', true);
   send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();

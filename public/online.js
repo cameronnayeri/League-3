@@ -453,6 +453,7 @@ function Match(go, settings, send) {
       lx: a[c.lx],
       ly: a[c.ly],
       stun: a[c.stun],
+      halt: a[c.halt],
       up: a[c.up],
       slow: a[c.slow],
       slowBy: a[c.slowBy],
@@ -555,7 +556,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
@@ -573,6 +574,13 @@ function Match(go, settings, send) {
     for (const k of ['stun', 'up', 'root', 'slow']) {
       const v = a[c[k]];
       u[k] = v > 0 ? left(v) : 0;
+    }
+    /* held still. It always ends in the engine's own step, so what was pressed meanwhile is not forgotten */
+    if (a[c.halt] > 0) {
+      const v = left(a[c.halt]);
+      if (v > 0 || u.halt > 0) u.halt = Math.max(v, .001);
+    } else if (quiet && u.halt > 0) {
+      u.halt = .001;
     }
     u.slowBy = a[c.slowBy];
     if (u.charm && !((u.charm.left -= age * TICK) > 0)) u.charm = null;
