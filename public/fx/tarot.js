@@ -27,7 +27,8 @@ fx('Tarot: cards', [
   ['ta.foolTip', 'W: how far it leans back', 25, 0, 60, 1, ' degrees'],
   ['ta.love', 'E: height of the cards', 175, 60, 400, 5, ' units'],
   ['ta.spin', 'E: rounds a second', .35, 0, 3, .05, ''],
-  ['ta.judge', 'R: height of the card over everybody', 230, 60, 500, 5, ' units']
+  ['ta.judge', 'R: height of the card over everybody', 230, 60, 500, 5, ' units'],
+  ['ta.shake', 'R: how hard the cards shake at the end', 1, 0, 3, .1, ' x']
 ]);
 const HUE = ['#ffe27a', '#a9c8ff', '#ffa02e', '#d9c2ff'], GOLD = '#ffcf4a', PINK = '#ff7ab8', LILAC = '#b48cff';
 
@@ -118,7 +119,7 @@ function aim(u, x, y, c, zones) {
 const F = id => window.FX.get(id);
 
 /* ---------- things that last a moment, by the clock of the match ---------- */
-let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new Map(); env.wipe.push(() => { bits = []; rise = []; toss = []; lying = []; fools.clear(); over.clear(); });
+let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new Map(), call = null; env.wipe.push(() => { bits = []; rise = []; toss = []; lying = []; fools.clear(); over.clear(); call = null; });
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
   const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
@@ -128,11 +129,11 @@ function react(e) { // her show events
   if (e.s === 'tarotfool' && e.t) fools.set(e.t.id, { t: env.NOW, d: e.d });
   if (e.s === 'tarotfool' && e.t) return last(e.d, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
+  if (e.s === 'tarotcall') call = { t: env.NOW, d: e.d }; // the cards over everybody shake harder the closer it is
   if (e.s === 'tarotcall') return last(e.d, (k, pos) => { // her long wind up: a ring closes in on her. Gone when she is stopped
     if (own.dead || (k > .15 && !own.cast)) return;
     const [x, y] = pos(own); pen.circ(x, y, 80, 40); pen.fill(HUE[3], .15 + .35 * k); pen.circ(x, y, 80 + 220 * (1 - k), 60); pen.st(HUE[3], 7);
   });
-  if (e.s === 'tarotjudge') return last(.7, (k, pos) => { const [x, y] = pos(own); pen.circ(x, y, 80 + 900 * k, 90); pen.alpha = 1 - k; pen.st(HUE[3], 10); pen.alpha = 1; });
   if (e.s === 'tarotpop' && e.t) rise.push({ t: env.NOW, u: e.t, good: e.good });
   if (e.s === 'tarotpop' && e.t) return last(.5, (k, pos) => { const [x, y] = pos(e.t), c = e.good ? GOOD : BAD; pen.circ(x, y, 70 + 80 * k, 40); pen.fill(c, .5 * (1 - k)); pen.alpha = 1 - k; pen.st(c, 8); pen.alpha = 1; });
   if (e.s === 'fated' && e.t) return last(.35, (k, pos) => { const [x, y] = pos(e.t); pen.alpha = 1 - k; pen.circ(x, y, 60 + 60 * k, 36); pen.st(LILAC, 9); pen.alpha = 1; });
@@ -208,7 +209,13 @@ function tick(items, units, pos, sees, o) {
     if (u.judged) {
       if (!over.has(u.id)) over.set(u.id, now);
       const t = Math.max(0, now - over.get(u.id)), k = clamp(t / .3, 0, 1), pop = 1 - (1 - k) ** 3 + Math.sin(k * Math.PI) * .12, h = F('ta.judge') * pop;
-      if (h > 2) items.push({ model: card('judgement'), ...overhead(u, x, y, h / 2 + 4 * Math.sin(t * 3), 30), ...facing(!u.judged.good), scale: high(h) });
+      /* it starts to tremble after a moment and shakes hard at the end. Everybody's card in its own rhythm */
+      const far = clamp(call && now >= call.t && now - call.t < call.d + .3 ? (now - call.t) / call.d : t / 2, 0, 1), s = F('ta.shake') * clamp((far - .1) / .9, 0, 1) ** 1.6, own = u.id * 1.7;
+      const jolt = (a, b) => (Math.sin(now * a + own) + Math.sin(now * b + own * 2)) / 2;
+      if (h > 2) {
+        const at = overhead(u, x, y, h / 2 + 4 * Math.sin(t * 3) * (1 - far), 30), f = facing(!u.judged.good);
+        items.push({ model: card('judgement'), ...at, x: at.x + 13 * s * jolt(71, 97), y: at.y + 8 * s * jolt(83, 61), ...f, face: f.face + .2 * s * jolt(67, 89), scale: high(h) });
+      }
       continue;
     }
     /* Foretold: the High Priestess over them, bright while the bonus damage is still there, small and faint after. Always in the same place, the chicks of a stun are under the health bar */
