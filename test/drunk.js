@@ -55,7 +55,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const t = mk(-300), hp = t.d.hp, x = t.d.x;
   t.s({ k: 'e', x: 0, y: Y });
   t.go(.7);
-  ok('E hurts, pushes back a little and counts for Tipsy', t.d.hp < hp && Math.abs(t.d.x - x - t.K.ePush) < 12 && t.u.force === 1, t.d.x - x | 0);
+  ok('E hurts, sends them flying and counts for Tipsy', t.d.hp < hp && Math.abs(t.d.x - x - t.K.ePush) < 12 && t.u.force === 1, t.d.x - x | 0);
   const s = mk(-300);
   s.d.y = s.d.py = Y + 200;
   s.go(.02);

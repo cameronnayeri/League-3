@@ -43,8 +43,10 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   b.stats.big = 0;
   a.cmd({ k: 'e', x: px + 250, y: py });
   await wait(900);
-  ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 120 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
+  ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 300 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
 
+  put(B, 250); // back to her, for R
+  await wait(400);
   hp = b.me.hp;
   a.cmd({ k: 'r', x: px, y: py });
   await wait(2200);

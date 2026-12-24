@@ -1042,11 +1042,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
   /* a champion whose walk is made while the game runs (public/tipsy.js: look.tipsy, for now Drunk). Moves for abilities still come from the .glb, and
      it steps aside for them. s keeps what belongs to this one, in a match or in the menu. Gives back what the item needs, or nothing while it loads */
+  /* busy: the move she is in the middle of. A quick one pushes the stumbling aside quicker */
   function stagger(s, m, name, id, dt, I, busy) {
     const M = movesOf(name);
     if (!M || !M.clips || !m.nodes) return null;
     if (!s.tipsy || s.tipsy.M !== M) s.tipsy = new Tipsy(m.nodes, M, id);
-    s.tipsyK = clamp((s.tipsyK ?? 1) + (busy ? -dt / .07 : dt / .2), 0, 1);
+    s.tipsyK = clamp((s.tipsyK ?? 1) + (busy ? -dt / Math.min(.07, busy.d * .4) : dt / .2), 0, 1);
     const W = s.tipsy, k = s.tipsyK * s.tipsyK * (3 - 2 * s.tipsyK);
     W.set = env.tipsySet ? env.tipsySet() : {};
     if (dt > 0 || !W.I) W.step(dt, { ...I, hold: I.hold || busy, k });
@@ -1272,7 +1273,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const a = s.act;
       if (s.fresh) {
         s.fresh = 0;
-        blendTo(s, a.clip, a.t0 || 0, .05);
+        blendTo(s, a.clip, a.t0 || 0, Math.min(.05, a.d * .4));
         s.once = true;
       } else if (a.swing === 2) {
         a.e += dt;
@@ -1353,7 +1354,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (s.from.once) s.from.t = Math.min(s.from.t, longOf(m, s.from.clip) - .01);
     }
     if (s.k >= 1) s.from = null;
-    const walks = L.tipsy && stagger(s, m, L.tipsy, u.id, dt, { x, y, face: s.face, move: (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock, hold: !!(u.cast || u.wind) }, !!s.act);
+    const walks = L.tipsy && stagger(s, m, L.tipsy, u.id, dt, { x, y, face: s.face, move: (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock, hold: !!(u.cast || u.wind) }, s.act);
 
     items.push({
       ...look,

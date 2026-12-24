@@ -1956,10 +1956,13 @@ function World(mapSettings, opt = {}) {
       t.dull = s;
     }
   };
+  /* how far somebody who is knocked back goes in this step */
+  const flung = k => Math.min(k.left, (k.v || 1300) * (k.ease ? Math.max(.25, (2 * k.left) / k.len) : 1) * TICK);
+  w.flung = flung;
   const shove = (t, dx, dy, len, o = {}) => {
     if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss)) return;
     t.knock = Object.assign({ dx, dy, left: len, len }, o);
-    /* ease: starts fast, slows to a stop */
+    /* ease: starts fast, slows to a stop. hold: hangs there for so many seconds first, so a hard hit is felt before they fly */
     t.wind = null;
     if (t.kind === 'champ') {
       t.dash = null;
@@ -3025,7 +3028,11 @@ function World(mapSettings, opt = {}) {
       const k = u.knock;
       if (k.on) k.on(u, k);
       /* on: may steer or stop it before each step. done: it is over, wherever that is. See Servo's tar */
-      let go = Math.min(k.left, (k.v || 1300) * (k.ease ? Math.max(.25, (2 * k.left) / k.len) : 1) * TICK);
+      if (k.hold > 1e-6) {
+        k.hold -= TICK;
+        return true;
+      }
+      let go = flung(k);
       while (go > 0 && u.knock) {
         /* steps of at most 30 units, so a fast push stops right at the wall */ const s = Math.min(go, 30);
         const x = u.x + k.dx * s;
