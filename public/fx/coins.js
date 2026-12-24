@@ -8,7 +8,7 @@
      catch coin     hops on its edge when it lands, lower each time (Squad Busters)
      a win          big see-through coins turning slowly (the opening of The Guild Receptionist)
      loot(x, y, u, got, kind)   kind: 'kill', 'camp', 'last' or 'boss'. got(k, last) runs for each coin that gets there, k is the share of the gold so far
-     landed(c, u)               a catch coin came down. u is who caught it, or null when nobody did
+     coinLanded(c, u)           a catch coin came down. u is who caught it, or null when nobody did
      coinRain()                 the big slow ones
      coining(o, items)          once a picture, called from world.js
    The sliders are the groups that start with Coins, in Effects */
@@ -237,7 +237,7 @@
     draw(items, x, y, z, c.x + c.t * S.spin * TAU, size);
   }
 
-  function landed(c, u) {
+  function coinLanded(c, u) {
     const far = Math.hypot(c.x - c.x0, c.y - c.y0) || 1;
     drops.push({ x: c.x, y: c.y, dx: (c.x - c.x0) / far, dy: (c.y - c.y0) / far, size: sizeOf(c), turn: c.x + (c.fly || 0) * S.spin * TAU, u, t: 0 });
   }
@@ -316,5 +316,5 @@
     stars = [];
     rain = null;
   });
-  return { loot, landed, coinRain, coining };
+  return { loot, coinLanded, coinRain, coining };
 };
