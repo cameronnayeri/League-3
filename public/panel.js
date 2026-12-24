@@ -284,6 +284,31 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     ];
   }
 
+  /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
+  const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  function kinds() {
+    const d = el('div');
+    let was = '';
+    const up = () => {
+      const key = (c.me || {}).key;
+      if (was === key) return;
+      was = key;
+      d.replaceChildren();
+      for (const [name, id, names] of KINDS[key] || []) {
+        const now = () => c.w.tuned[id] ?? c.w.was(id);
+        const pick = seg(
+          names.map((n, i) => [i + 1, n]),
+          now,
+          v => c.ask({ k: 'tune', set: { [id]: v } })
+        );
+        d.append(head(name), pick);
+      }
+    };
+    up();
+    rows.push(up);
+    return d;
+  }
+
   function practice() {
     const m = () => c.me || {};
     const W = () => c.w.opt;
@@ -346,6 +371,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         k => k !== m().key && pt('champ', { key: k })
       ),
       chr(),
+      kinds(),
       ...looks(),
       btn(
         'Champions: abilities, looks and feel',

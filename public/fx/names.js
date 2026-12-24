@@ -308,5 +308,6 @@ B('Basic attack', [['Drunk flick', 'A flick of liquor out of her cup that bursts
 B('Q', [['Drunk wave', 'A wave of liquor rolls down the street. It winds up round every friend it passes.', p => { friend(p); p.cast('q'); }, { far: 420, lasts: 2.4 }]]);
 B('W', [['Drunk drink for a friend', 'She tosses a drink, it splashes on a friend and goes round them for as long as it helps.', p => { friend(p); p.cast('w'); }, { far: 400, lasts: 5.6 }]]);
 B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long and wide as it hits.', p => p.cast('e'), { far: 250, lasts: 1.6 }]]);
-B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }]]); }
+B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }],
+  ['Drunk poison', 'Her other R: murky liquor winds round everybody who is poisoned, for as long as it lasts.', p => { p.move('ult', .25); p.show('drunkr', { v: 'ring', r: p.kit.rSize }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 3 }); }, { far: 380, lasts: 4 }]]); }
 return {}; };

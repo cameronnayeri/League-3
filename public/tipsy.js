@@ -17,11 +17,13 @@ const FEEL = {
   swing: 1.75,    // how fast her body turns after a new direction (swings a second). Lower is drunker
   settle: .5,     // 1: stops dead at the new direction, 0: swings around it for ever
   carry: .5,      // how much of her old speed her body keeps in a turn or a stop
-  trips: 4,       // she trips about once in this many steps. 0: never
+  trips: 3,       // she trips about once in this many steps. 0: never
   trip: 1,        // how hard
   messy: 1,       // how uneven her steps are
   loose: 1,       // how much arms and head fly about
-  steps: 1        // how quick her steps are
+  pace: 1.8,      // steps a second at her normal speed. A little fewer when she is slow, a little more when she is fast
+  stride: 82,     // units a foot stays behind on the street in one step. What a slow step cannot cover she leaps, and the rest she glides on her sandals
+  hop: 9          // how high she bounces between two steps
 };
 const RAD = Math.PI / 180, TAU = Math.PI * 2, I4 = [0, 0, 0, 1];
 const M = (root.Human || (typeof require !== 'undefined' ? require('./human.js') : null)).math;
@@ -117,6 +119,7 @@ class Tipsy {
     const d = this.mine(...dv);
     for (const k of 'LR') { const m = this.arms[k], sg = k === 'L' ? -1 : 1; m.kick((cl(d[0], -60, 60) * .4 - sg * g[0] * h * 2) * S, cl(d[1], -60, 60) * .65 * S); m.to(sg * Math.min(26, Math.abs(this.hv) * 3.5 * S), 0, 1.6, .3, h); m.x = cl(m.x, sg < 0 ? -60 : -14, sg < 0 ? 14 : 60); m.y = cl(m.y, -50, 50); }
     this.dip = spr(this.dip[0], this.dip[1], 2.1, .5, h);
+    { const D = this.duty || .5, p = this.ph % .5, up = walks && D < .49 && p > D ? Math.sin((Math.PI * (p - D)) / (.5 - D)) : 0; this.air = mix(this.air || 0, up * cl(sp / 335, 0, 1.2), 1 - Math.exp(-h * 40)); } // both feet are off the street
 
     this.walk(h, walks); this.moves(h, walks);
   }
@@ -129,10 +132,10 @@ class Tipsy {
   walk(h, walks) {
     const I = this.I;
     if (!this.feet) { this.feet = {}; for (const k of 'LR') this.feet[k] = { ...this.goal(k), z: 0, heel: 0, on: 1, u: 0, mess: [0, 0, 0] }; }
-    const F = this.feet, sp = this.sp, r = cl(sp / 335, 0, 1.6), T = (mix(.98, .5, Math.min(1, r)) / Math.max(1, r) ** .55 / this.num('steps')) * this.beat, duty = mix(.62, .42, sm(.3, 1, r));
+    const F = this.feet, sp = this.sp, r = cl(sp / 335, 0, 1.6), T = (2 / Math.max(.3, this.num('pace')) / (r < 1 ? mix(.72, 1, r) : r ** .4)) * this.beat, duty = cl((this.num('stride') * 1.15) / Math.max(1, sp * T), .3, .62);
     if (walks && !this.walked) { // the first step is for the foot that is further behind
       const at = f => (f.on ? f.x * this.v[0] + f.y * this.v[1] : -1e12); this.ph = at(F.L) <= at(F.R) ? duty : (duty + .5) % 1; }
-    this.walked = walks; if (walks) this.ph = (this.ph + h / T) % 1;
+    this.duty = duty; this.walked = walks; if (walks) this.ph = (this.ph + h / T) % 1;
     if (this.rush > 0) this.rush -= h;
     for (const k of 'LR') walks ? this.stride(k, h, T, duty) : this.shuffle(k, h);
   }
@@ -140,23 +143,24 @@ class Tipsy {
   /* one foot while she walks. T: seconds for two steps, duty: the share of that a foot stands */
   stride(k, h, T, duty) {
     const I = this.I, f = this.feet[k], o = this.feet[k === 'L' ? 'R' : 'L'], sg = k === 'L' ? -1 : 1, q = (this.ph + (k === 'L' ? 0 : .5)) % 1, sp = this.sp, dx = this.v[0] / sp, dy = this.v[1] / sp;
-    const way = Math.atan2(-dx, dy), side = wrap(way - this.face), ahead = Math.abs(side) < 1.75, half = (sp * T * duty) / 2, far = this.long * .74;
+    const way = Math.atan2(-dx, dy), side = wrap(way - this.face), ahead = Math.abs(side) < 1.75, half = Math.min(sp * T * duty, this.num('stride')) / 2, far = Math.max(this.long * .74, half + 30), glide = 1 - (half * 2) / Math.max(1, sp * T * duty);
     const hip = this.world([this.at('leg' + k)[0], 0]), bx = I.x + this.off.x * .8 + hip[0], by = I.y + this.off.y * .8 + hip[1];
     if (f.on) {
+      f.x += this.v[0] * glide * h; f.y += this.v[1] * glide * h;
       const gone = Math.hypot(f.x - bx, f.y - by), late = gone > far && (f.x - bx) * dx + (f.y - by) * dy < 0;
       if ((q >= duty && q < duty + .3) || (late && (o.on || gone > far * 1.25)) || (gone > far * 1.3 && o.on) || gone > far * 1.6 || Math.abs(wrap(f.yaw - this.face)) > 1.2 && o.on) {
-        this.lift(f, Math.max(.1, (1 - duty) * T), 0); f.early = q < duty; if (f.early) f.d = .15; this.next(k, f);
+        this.lift(f, Math.max(.1, (1 - duty) * T), 0); f.early = q < duty; if (f.early) f.d = .24; this.next(k, f);
       } else {
         const u = q / duty; f.heel = mix(f.heel, (ahead ? 38 : 16) * this.go * sm(.5, 1, u) * cl(sp / 260, .4, 1), 1 - Math.exp(-h * 40)); f.yaw += wrap(this.face - f.yaw) * h * 1.2; return; }
     }
-    f.u = Math.min(1, f.u + h / f.d);
-    const left = (1 - f.u) * f.d, wv = this.world(this.way(this.t + left).map(x => x * this.num('sway') * .8)), wide = 9 + 3 * (1 - cl(sp / 335, 0, 1)), m = f.mess;
+    f.u += h / f.d;
+    const left = Math.max(0, 1 - f.u) * f.d, wv = this.world(this.way(this.t + left).map(x => x * this.num('sway') * .8)), wide = 9 + 3 * (1 - cl(sp / 335, 0, 1)), m = f.mess;
     const l = this.world([sg * wide + m[0], this.at('toe' + k)[1] * .5]), fwd = half * (1 + m[1]) + 4;
     let x = I.x + this.v[0] * left + wv[0] + l[0] + dx * fwd, y = I.y + this.v[1] * left + wv[1] + l[1] + dy * fwd;
     { const cx = I.x + this.v[0] * left + this.off.x * .7, cy = I.y + this.v[1] * left + this.off.y * .7, d = Math.hypot(x - cx, y - cy); if (d > far) { x = cx + ((x - cx) * far) / d; y = cy + ((y - cy) * far) / d; } }
     if (!f.land) f.land = { x, y, vx: 0, vy: 0 };
-    else { const a = f.land; [a.x, a.vx] = spr(a.x - x, a.vx, 8, .95, h); [a.y, a.vy] = spr(a.y - y, a.vy, 8, .95, h); a.x += x; a.y += y; }
-    const u = f.u, e = u * u * (3 - 2 * u), H = mix(9, 19, cl(sp / 335, 0, 1)) * (f.drag ? .45 : 1);
+    else { const a = f.land; f.u -= (h / f.d) * cl(Math.hypot(a.x - x, a.y - y) / 45, 0, .85); /* she turned with this foot in the air: it takes a little longer to get there */ [a.x, a.vx] = spr(a.x - x, a.vx, 5.5, .95, h); [a.y, a.vy] = spr(a.y - y, a.vy, 5.5, .95, h); a.x += x; a.y += y; const q = Math.min(1, 900 / Math.hypot(a.vx, a.vy)); a.vx *= q; a.vy *= q; }
+    const u = (f.u = Math.min(1, f.u)), e = u * u * (3 - 2 * u), H = mix(9, 23, cl(sp / 335, 0, 1)) * (f.drag ? .45 : 1);
     f.x = mix(f.from.x, f.land.x, e); f.y = mix(f.from.y, f.land.y, e); f.z = f.from.z * (1 - sm(0, .5, u)) + H * Math.sin(Math.PI * u ** .75);
     f.heel = mix(f.from.heel, (ahead ? 52 : 20) * cl(sp / 300, .3, 1), sm(0, .3, u)) * (1 - sm(.35, .85, u)) - (ahead ? 9 : 0) * sm(.7, 1, u);
     const yaw = this.face + cl(ahead ? side : wrap(side + Math.PI), -.8, .8) * .45 - sg * 7 * RAD + m[2] * RAD; f.yaw += cl(wrap(yaw - f.yaw) * Math.min(1, h / (left + h) * 1.4), -13 * h, 13 * h);
@@ -167,7 +171,7 @@ class Tipsy {
   next(k, f) {
     const sg = k === 'L' ? -1 : 1, m = this.num('messy') * (this.I.hold ? .3 : 1), save = this.saves > 0; f.drag = 0; f.trip = 0;
     f.mess = [this.odd() * 8 * m, this.odd() * .3 * m, this.odd() * 13 * m]; this.beat = 1 + this.odd() * .16 * m;
-    if (save) { this.saves--; f.mess[0] = sg * (12 + 6 * this.rnd()) * this.num('trip'); f.mess[1] = .3; this.beat = .74; }
+    if (save) { this.saves--; f.mess[0] = sg * (12 + 6 * this.rnd()) * this.num('trip'); f.mess[1] = .3; this.beat = .93; }
     else if (this.num('trips') > 0 && this.sp > 110 && !this.I.hold && --this.tripIn <= 0) {
       this.tripIn = this.num('trips') * (.6 + .8 * this.rnd()); const r = this.rnd(), t = this.num('trip'); f.trip = r < .45 ? 'cross' : r < .8 ? 'toe' : 'back';
       if (f.trip === 'cross') f.mess = [-sg * 22 * t, .1, sg * 14]; // in front of the other foot
@@ -177,7 +181,7 @@ class Tipsy {
   }
   /* a foot comes down */
   down(k, f) {
-    f.on = 1; f.z = 0; f.u = 0; const sg = k === 'L' ? -1 : 1, r = cl(this.sp / 335, 0, 1.3); this.dip[1] -= 55 * r * this.go;
+    f.on = 1; f.z = 0; f.u = 0; this.count = (this.count || 0) + 1; const sg = k === 'L' ? -1 : 1, r = cl(this.sp / 335, 0, 1.3); this.dip[1] -= 55 * r * this.go;
     if (!f.trip) return;
     const t = this.num('trip'), p = { cross: [-sg * 115, 40], toe: [sg * 25, 150], back: [sg * 30, -125] }[f.trip], w = this.world(p);
     this.fall.kick(w[0] * t * 1.5, w[1] * t * 1.5); this.off.kick(w[0] * t * .75, w[1] * t * .75); this.dip[1] -= 85 * t; this.saves = 2;
@@ -192,7 +196,7 @@ class Tipsy {
     if (f.on) {
       const d = Math.hypot(f.x - g.x, f.y - g.y), tw = Math.abs(wrap(f.yaw - g.yaw));
       f.heel *= Math.exp(-h * 18);
-      if ((d > 10 || tw > .5) && (o.on || (d > 40 && o.u > .5)) && !(o.on && Math.hypot(o.x - this.goal(o === this.feet.L ? 'L' : 'R').x, o.y - this.goal(o === this.feet.L ? 'L' : 'R').y) > d + 1)) { this.lift(f, cl(.2 + d * .0012, .2, .27), cl(3 + d * .16, 4, 10)); f.mess = [this.odd() * 4, this.odd() * 4, this.odd() * 8]; }
+      if ((d > 14 || tw > .6) && (o.on || (d > 40 && o.u > .5)) && !(o.on && Math.hypot(o.x - this.goal(o === this.feet.L ? 'L' : 'R').x, o.y - this.goal(o === this.feet.L ? 'L' : 'R').y) > d + 1)) { this.lift(f, cl(.28 + d * .0015, .28, .38), cl(3 + d * .16, 4, 10)); f.mess = [this.odd() * 4, this.odd() * 4, this.odd() * 8]; }
       return;
     }
     if (f.d > .3 || !f.high) { const z = f.z; this.lift(f, .17, Math.max(3, z * .5)); f.mess = [0, 0, 0]; f.trip = 0; }
@@ -251,7 +255,7 @@ class Tipsy {
     }
 
     /* how high her hips are: her knees are never quite straight, and both feet on the street have to be in reach */
-    const run = cl(this.sp / 335, 0, 1.2) * g, still = 1 - g * .55, P = (this.hips = [H('hips')[0] + o[0] + p.hips[0] * this.high * still, H('hips')[1] + o[1] + p.hips[1] * this.high * still, this.high * (.985 - .035 * g + p.hips[2] * .8) - this.long * .012 * run + cl(this.dip[0], -13, 7)]);
+    const run = cl(this.sp / 335, 0, 1.2) * g, still = 1 - g * .55, P = (this.hips = [H('hips')[0] + o[0] + p.hips[0] * this.high * still, H('hips')[1] + o[1] + p.hips[1] * this.high * still, this.high * (.985 - .035 * g + p.hips[2] * .8) - this.long * .012 * run + cl(this.dip[0], -13, 7) + this.air * this.num('hop')]);
     const ball = H('toeL')[2], sole = {}; let low = 0;
     for (const k of 'LR') {
       const q = F[k], yaw = wrap(q.yaw - this.face), y = qz(yaw), b = [foot[k][0], foot[k][1], q.z + ball], ank = sub(H('foot' + k), H('toe' + k)), heel = [ank[0], ank[1] - 8, 0], j = add(P, qv(D.hips, sub(H('leg' + k), H('hips')))), R = this.long * .985;

@@ -109,3 +109,37 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const want = ['attack', 'attack2', 'q', 'w', 'e', 'ult', 'pull'], { events } = require('../public/assets/drunk.json');
   ok('her model has every move, and each says when it hits', want.every(k => clips.includes(k) && events[k] > 0), want.filter(k => !clips.includes(k)).join(' '));
 }
+
+/* the other R: poison */
+{
+  const t = mk(-150), far0 = { x: 1200, y: Y };
+  t.w.set('CHAMPS.drunk.kit.rKind', 2);
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(1.2);
+  const early = t.d.max - t.d.hp;
+  ok('the poison starts, without ropes', early > 0 && t.ev.includes('drunkpoison') && !t.ev.includes('drunktie'), early);
+  ok('it counts once for Tipsy', t.u.force === 1, t.u.force);
+  Object.assign(t.d, { x: far0.x, px: far0.x });
+  t.d.post = far0;
+  t.go(4);
+  const mid = t.d.max - t.d.hp;
+  ok('running away does not end it', mid > early * 2, mid);
+  t.go(6);
+  const all = t.d.max - t.d.hp;
+  t.go(2);
+  ok('it ends after its time, and nobody is yanked', all > mid && t.d.max - t.d.hp <= all && !t.ev.includes('drunkyank') && t.d.x > 1100, all);
+}
+{
+  const t = mk(-150);
+  t.w.set('CHAMPS.drunk.kit.rKind', 2);
+  t.d.def = { ...t.d.def, regen: 0 };
+  t.d.hp = 40;
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(5);
+  ok('it does not kill', !t.d.dead && t.d.hp >= 1 && t.d.hp < 40, t.d.hp);
+  const T = globalThis.Tips || require('../public/tips.js'), card = T.get(t.u, 'r', () => 100);
+  ok('the card is about the poison', /poison/.test(card.text) && card.rows.some(r => r.kit === 'rLast') && !card.rows.some(r => r.kit === 'rSlow' || r.id === 'r'));
+  t.w.set('CHAMPS.drunk.kit.rKind', null);
+  const back = T.get(t.u, 'r', () => 100);
+  ok('and about the ropes again', /rope/.test(back.text) && back.rows.some(r => r.kit === 'rSlow') && !back.rows.some(r => r.kit === 'rLast' || r.id === 'r2'));
+}
