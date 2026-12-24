@@ -41,9 +41,10 @@ const D = Object.create(Object.defineProperties({}, Object.getOwnPropertyDescrip
 const made = {};
 function part(key, m = mode()) { if (m === 'now' || !key) return null; const id = key + '-' + m; if (id in made) return made[id]; const f = (window.Restyle || {})[id]; return (made[id] = f ? f(D) : null); }
 const keyOf = u => u && (u.key || (env.unitOf && env.unitOf(u) || {}).key);
-/* a drawing with a mistake in it must never stop the game: it is told once, and the current look takes over */
+/* a drawing with a mistake in it must never stop the game: it is told once, and the current look takes over.
+   Only a step is tried again in the next picture: everything a champion has out there hangs on it, and nothing takes over from it */
 const broken = new Set();
-function draw(id, f, ...a) { if (!f || broken.has(id)) return false; if (!P.kit()) return false; try { P.use('blue'); return f(...a) !== false; } catch (e) { broken.add(id); console.error('Style ' + mode() + ', ' + id + ': ' + (e.stack || e)); return false; } }
+function draw(id, f, ...a) { const step = id.endsWith(' step'); if (!f || broken.has(id) && !step) return false; if (!P.kit()) return false; try { P.use('blue'); return f(...a) !== false; } catch (e) { if (!broken.has(id)) console.error('Style ' + mode() + ', ' + id + ': ' + (e.stack || e)); broken.add(id); return false; } }
 
 /* ---------- shots and zones: a cast that is kept as long as they live ---------- */
 let shots = new Map(), zones = new Map(), units = new Map(), stamp = 0;
@@ -57,14 +58,16 @@ const mem = (id, u) => { const k = mode() + ' ' + id + ' ' + u.id; let m = units
 
 /* ---------- what the game asks ---------- */
 const ZONES = {}; // which champion a named zone belongs to, learned from who made it
-function ownerOf(z) { const k = keyOf(z.own != null && typeof z.own !== 'object' ? env.unitOf(z.own) : z.own); if (k && z.k) ZONES[z.k] = k; return k || ZONES[z.k]; }
+/* whoever threw it may stand where this page cannot see them. Then its name says whose it is: the champion in the match whose file draws one like it */
+const byName = (what, name) => { if (!name || name === 'auto') return null; const end = '-' + mode(), id = Object.keys(made).find(id => id.endsWith(end) && made[id] && made[id][what] && made[id][what][name]); return id ? id.slice(0, -end.length) : null; };
+function ownerOf(z) { const k = keyOf(z.own != null && typeof z.own !== 'object' ? env.unitOf(z.own) : z.own); if (k && z.k) ZONES[z.k] = k; return k || ZONES[z.k] || byName('zone', z.k); }
 function restyled(what, e, more = {}) {
   if (mode() === 'now') return false;
   if (what === 'show') { const k = keyOf(e.u), p = part(k); return !!p && draw(k + ' ' + e.s, p.show && p.show[e.s], e, e.u); }
   if (what === 'loose' || what === 'hit') { const k = keyOf(e.u), p = part(k), f = p && p.basic && p.basic[what]; return !!f && draw(k + ' basic ' + what, f, e.u, e.t || e, e); }
   if (what === 'wall') { const p = part('clobber'); return !!p && draw('clobber wall', p.show && p.show.wall, e, e.u); }
   if (what === 'summon') { const p = part('spells'); return !!p && draw('spells ' + e.k + (e.s || ''), p.show && p.show[e.k === 'summon' ? e.s : e.k], e, e.u); }
-  if (what === 'shot') { const k = e.key || keyOf(e.by), p = part(k), f = p && p.shot && p.shot[e.k]; if (!f) return false; const q = flying(e, more); q.key = k; return draw(k + ' shot ' + e.k, f, q, e); }
+  if (what === 'shot') { const k = e.key || keyOf(e.by) || byName('shot', e.k), p = part(k), f = p && p.shot && p.shot[e.k]; if (!f) return false; const q = flying(e, more); q.key = k; return draw(k + ' shot ' + e.k, f, q, e); }
   if (what === 'zone' || what === 'ground') { const k = e.k === 'tp' ? 'spells' : ownerOf(e), p = part(k), id = k + ' zone ' + (e.k || 'plain'), f = p && p.zone && p.zone[e.k || 'plain']; if (!f || broken.has(id)) return false;
     /* it is asked twice a picture: for the marks on the street, and for what stands on it. It is drawn the first time */
     const q = lying(e); if (q.drawn === stamp) return q.took; q.drawn = stamp; return (q.took = draw(id, f, q, e)); }
