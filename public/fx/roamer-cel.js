@@ -89,10 +89,65 @@ window.RoamerDrawn = D => {
   const clear = () => { thrown.clear(); walks.clear(); };
   return { facing, place, calling, pack, run, oval, needle, hold, line, R0, throwIt, walkOf, endOf, paper, level, clear, CAM, TALL, tail, ghost, look, before, rips, quakeLine, shake, clock, rails, padlock, openCase, near, eyes };
 };
+/* ---------- E in style 2: one ghost cat like those of his Q, after the wolves of light in Wolfwalkers. Drawn while the game runs, because it goes anywhere: its head is a sheet of 24 ways and 8 poses (rcat in
+   people/Cameron/drawn/roamcats.js), its body is a ribbon that lies where the head was, new 25 times a second. Everything is worked out from the time alone, so everybody sees it in the same place.
+     carry(q, t, go, c)   the cat of a ticket: out of the case in an arc, then round and round the hole. go: 0 whole to 1 gone. c: how large the paper is. Gives back where the paper is
+     hole(x, y, o)        what it circles: a dark hole with a few arms like tails, and the ring that runs down. o: { grow, left, fade, late }
+     leave(q)             he goes: one of them winds round him       trip(q)   it races along the street to the ticket       arrive(x, y)   four leap up out of the hole and over its edge ---------- */
+window.RoamerGhost = D => {
+  const { env, STAND, GROUND, UP, TAU, mix, clamp, out, dice, leave } = D, DARK = '#140626', LINE = '#b88aff', GLOW = '#8f5cff', SEE = .85;
+  const FLOOR = { u: [1, 0, 0], v: [0, 1 / UP[1], 0] }; // like a card, but level with the street: whoever stands in the middle is in front of the far side and behind nobody
+  const step = t => Math.floor(t * 25 + 1e-6) / 25, leafy = f => Math.max(0, Math.sin(Math.PI * f)) ** .7;
+  /* one cat. at(t): where it was t seconds after it started. life(t): how many seconds its ribbon stays there. go: how far it has come apart. floor: it runs round something on the street */
+  const cat = (o, t) => { const { at, size: S, seed = 1, life, go = 0, floor = 0, thick = .3 } = o, K = D.kit(); if (!K) return null; t = step(t); const C = at(t), b = floor ? FLOOR : STAND, flat = p => [p[0] - C[0], (p[1] - C[1]) * UP[1] + (p[2] - C[2]) * UP[2]], P = [];
+    /* from its chest back to the end */
+    for (let s = t, i = 0; s > 0 && i < 70; i++) { s -= i ? .02 : 0; if (s < 0) s = 0; if (t - s > life(s)) break; const p = flat(at(s)), l = P[P.length - 1]; if (l && Math.hypot(p[0] - l[0], p[1] - l[1]) < 3) continue; P.push([...p, s]); }
+    const p1 = flat(at(Math.max(0, t - .03))), way = o.way ?? (Math.hypot(...p1) > .2 ? Math.atan2(-p1[1], -p1[0]) : 0);
+    if (P.length > 2) { let far = 0; const L = P.map((p, i) => far += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), n = P.length, N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], c = P[Math.min(n - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]; });
+      const W = P.map((p, i) => { const f = L[i] / far; return S * thick * Math.max(0, 1 - f) ** .75 * (1 + .16 * Math.sin(p[2] * 9 + seed)) * (.74 + .26 * clamp(L[i] / S / .7, 0, 1)); });
+      /* whole, or in a few pieces that get shorter and thinner: each ends in a point */
+      const parts = go > 0 ? (o.quick ? [[-.02, .58], [.5, 1]] : [[0, .3], [.36, .62], [.7, .95]]).map(([a, c], i) => { const g = clamp(go * 1.15 - i * .07, 0, 1), m = mix(a, c, .6), s = g * .55; return [mix(a, m, s), mix(c, m, s), (o.quick ? .75 : 1) * (1 - g ** 1.3)]; }) : [[-1, 2, 1]];
+      const put = (layer, side, lw, color, see, skip = 0) => { for (const [a, c, thin] of parts) { const R0 = []; for (let i = 0; i < n; i++) { const f = L[i] / far; if (f < a || f > c || f < skip) continue; const e = go > 0 ? leafy((f - a) / (c - a || 1)) * thin : 1, w = W[i] * e, q = lw(f, w, P[i][2], e); R0.push([P[i][0] + N[i][0] * w * side, P[i][1] + N[i][1] * w * side, q, q]); } if (R0.length > 2) K.air.strip(layer, C, b, R0, color, see); } };
+      /* its glow, in long steps: short ones lie over each other in a bend and add up to pink on his coat */
+      const S0 = []; P.forEach((p, i) => { if (S0.length && L[i] - S0[S0.length - 1][4] < 20) return; S0.push([p[0], p[1], W[i] + 13, clamp(L[i] / 20, 0, 1) * clamp((1 - L[i] / far) * 2.5, 0, 1), L[i]]); }); K.air.soft(0, C, b, S0, GLOW, (o.quick ? .16 : .34) * (1 - go) ** 3, 0);
+      put(1, 0, (f, w) => w, DARK, SEE); const lw = S * .02;
+      for (const s of [-1, 1]) put(2, s, (f, w, u, e) => lw * (s > 0 ? .8 : 1.25) * clamp(1.15 - f, 0, 1) * clamp(f * 9, .15, 1) * e * (1 + .5 * Math.sin(u * 7 + seed + s)), LINE, 1);
+      /* a few long lines inside that follow it */
+      if (!go) [[.38, .1, .55], [-.3, .24, .8], [.04, .42, .9]].forEach(([s, a, c]) => put(2, s, f => lw * 1.05 * leafy(clamp((f - a) / (c - a), 0, 1)), LINE, 1, .06));
+      /* strokes beside it, left where it ran */
+      const every = o.every || .24; for (let k = Math.floor(t / every), i = 0; i < 4 && k >= 0; k--, i++) { const s = k * every, g = dice(seed + k * 1.7), e = ((o.now ?? t) - s) / g(.16, .26); if (e <= 0 || e >= 1 || s < .06) continue; const side = g() < .5 ? 1 : -1, off = S * thick * g(1.35, 2), Q = [-.05, -.025, 0, .025, .05].map(z => z * (1 - .5 * e) * (o.quick ? 1 : 2.6)).map(z => flat(at(Math.max(0, s + z)))), l = Math.hypot(Q[4][0] - Q[0][0], Q[4][1] - Q[0][1]) || 1, nx = -(Q[4][1] - Q[0][1]) / l * side * off, ny = (Q[4][0] - Q[0][0]) / l * side * off; K.air.strip(3, C, b, Q.map(([x, y], j) => { const w = S * .045 * [0, .8, 1, .7, 0][j] * (1 - e * .7); return [x + nx, y + ny, w, w]; }), LINE, 1); } }
+    /* its head: the drawing nearest to the way it goes, turned by what is left */
+    if (go <= .02 && o.keep) { const h = Math.round(way / TAU * 24), rest = way - h / 24 * TAU, c = Math.cos(rest), s = Math.sin(rest), k = S / 100; o.keep.head = { x: C[0], y: C[1], z: C[2], size: k, d: ((h % 24) + 24) % 24 * 8 + (o.pose ?? Math.floor(t / .09) % 6), b: { u: b.u.map((q, i) => q * c + b.v[i] * s), v: b.v.map((q, i) => q * c - b.u[i] * s), dry: b.dry }, dim: o.dim }; o.keep.fresh = 1; // for one picture: nobody asked for it again, and it is gone
+      if (!o.keep.on) { o.keep.on = true; const keep = o.keep; env.drawn({ name: 'rcat', x: C[0], y: C[1], z: C[2], dx: 1, dy: 0, pick: 1, at: () => { if (keep.fresh-- <= 0) { keep.on = false; return false; } return keep.head; } }); } }
+    return { C, way }; };
+
+  /* ---------- the ticket's cat ---------- */
+  const SIZE = 74, ROUND = 80, TURNS = 2.1 /* how fast it circles, in radians a second */, HIGH0 = 13;
+  const track = q => { const f = q.from || [q.x, q.y, 40], a0 = q.fly ? Math.atan2(q.y - f[1], q.x - f[0]) : 0, a1 = a0 - Math.PI / 2, E = [q.x + Math.cos(a1) * ROUND, q.y + Math.sin(a1) * ROUND]; /* it lands on its circle and is already going the right way */
+    return t => { if (t < q.fly) { const k = Math.max(0, t / q.fly), e = 1 - (1 - k) ** 1.25; return [mix(f[0], E[0], e), mix(f[1], E[1], e), mix(f[2], HIGH0, e * e) + 62 * 4 * e * (1 - e) * .8]; } const u = t - q.fly, a = a1 + TURNS * u + 1.15 * (1 - Math.exp(-u / .17)); return [q.x + Math.cos(a) * ROUND, q.y + Math.sin(a) * ROUND, HIGH0]; }; };
+  const carry = (q, t, go, c) => { const at = q.track ||= track(q), fly = t < q.fly, keep = q.keep ||= {}, born = clamp(t / .12, .5, 1), r = cat({ at, size: SIZE * born, seed: q.seed, life: s => s < q.fly ? .3 : 1.15, go, floor: !fly, keep, pose: fly ? (t < q.fly * .7 ? 6 : 7) : undefined, quick: fly }, t); if (!r) { const [x, y, z] = at(t); return { x, y, z, turn: 0 }; }
+    /* the paper is in its mouth */
+    const a = Math.atan2(Math.sin(r.way) / UP[1], Math.cos(r.way)), l = SIZE * born * .5 + 34 * c; return { x: r.C[0] + Math.cos(a) * l, y: r.C[1] + Math.sin(a) * l, z: Math.max(14, r.C[2] - 6), turn: a }; };
+
+  /* ---------- the hole. Its arms are tails that run round and into it ---------- */
+  const ARMS = [[0, .5, 1], [2.3, .1, .8], [3.9, .32, .7]]; // small and few, or the cat is lost in them
+  const hole = (x, y, { grow = 1, left = -1, fade = 1, ring, scale = 1 }) => { const K = D.kit(); if (!K) return; const m = scale * Math.max(.02, grow) * (.35 + .65 * fade), C = [x, y, 6], turn = step(env.NOW) * 1.25; if (fade <= .03) return;
+    K.low.round(0, C, GROUND, 47 * m * fade, DARK, .8); K.low.round(1, C, GROUND, 33 * m * fade, '#07020f', .9);
+    for (const [a0, far, w] of ARMS) { const L = [], T = []; for (let i = 0; i <= 16; i++) { const f = i / 16, a = a0 + turn + f * 1.9, r = mix(20, 50 + 30 * far, 1 - f) * m, h = 15 * w * m * Math.sin(Math.PI * f ** .7) ** .8 * fade; L.push([Math.cos(a) * r, Math.sin(a) * r, h, h]); const z = 2.1 * m * leafy(clamp((f - .1) / .75, 0, 1)) * (w > .8 ? 1.25 : .8) * fade; T.push([Math.cos(a) * (r + h * .55), Math.sin(a) * (r + h * .55), z, z]); } K.low.strip(0, C, GROUND, L, DARK, .8); K.low.strip(2, C, GROUND, T, LINE, 1); }
+    /* how long it is still there: runs down like a clock, from the top. white: the last seconds blink */
+    if (left >= 0) { const g = 1 - left, R = 109 * scale * grow, n = Math.max(3, Math.ceil(64 * left)), P = [], Q = []; for (let i = 0; i <= n; i++) { const t = mix(g, 1, i / n), a = Math.PI / 2 - t * TAU, e = left > .99 ? 1 : clamp(Math.min(i, n - i) / 3, 0, 1), w = 3.6 * e * (1 + .3 * Math.sin(t * 19 + 2)); P.push([Math.cos(a) * R, Math.sin(a) * R, w, w]); Q.push([P[i][0], P[i][1], 20, e]); } if (left > .004) { K.low.soft(0, C, GROUND, Q, GLOW, .5, 0); K.low.strip(1, C, GROUND, P.map(p => [p[0], p[1], p[2] + 3 * Math.min(1, p[2]), p[3] + 3 * Math.min(1, p[3])]), DARK, SEE); K.low.strip(3, C, GROUND, P, ring === 0xffffff ? '#ffffff' : LINE, 1); } } };
+
+  /* ---------- he goes, and comes back. A few cats that leap by themselves ---------- */
+  const leave1 = q => { const T = .3, k = q.t / T; q.keep ||= {}; const at = s => { const f = clamp(s / T, 0, 1), a = -2.4 + f * 8.2, r = mix(66, 34, f); return [q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * .8 - 20, 12 + 165 * f]; }; cat({ at, size: 62, dim: 1, seed: q.seed, life: () => .24, go: clamp((k - 1) / .8, 0, 1), keep: q.keep, thick: .27, quick: 1, now: q.t }, Math.min(q.t, T)); };
+  const trip = q => { const t = q.t, T = .2; if (t <= 0) return; q.keep ||= {}; const dx = q.to[0] - q.x, dy = q.to[1] - q.y, l = Math.hypot(dx, dy) || 1, at = s => { const f = 1 - (1 - clamp(s / T, 0, 1)) ** 1.6, w = Math.sin(f * 7 + q.seed) * 20 * Math.sin(Math.PI * f); return [q.x + dx * f - dy / l * w, q.y + dy * f + dx / l * w, 34]; }; cat({ at, size: 78, dim: t < .06 || t > .13, seed: q.seed, life: () => .2, go: clamp((t - T) / .2, 0, 1), keep: q.keep, quick: 1, every: .07, now: t, way: Math.atan2(dy * UP[1], dx) }, Math.min(t, T)); };
+  /* street angle, how far, how high, size, when */
+  const FAN = [[2.55, 150, 120, 74, 0], [.5, 165, 95, 66, .03], [-1.95, 120, 105, 82, .05], [-.75, 150, 70, 58, .09]];
+  const arrive = (x, y) => D.play({ x, y }, .75, (q, t) => { q.cats ||= FAN.map(() => ({})); FAN.forEach(([a, far, high, S, late], i) => { const T = .4, s = t - late; if (s <= .02) return; const at = u => { const f = 1 - (1 - clamp(u / T, 0, 1)) ** 1.5, r = 14 + (far - 14) * f; return [x + Math.cos(a + f * .5) * r, y + Math.sin(a + f * .5) * r, 12 + high * 4 * f * (1 - f) * .85 + 16 * f]; }; cat({ at, size: S * clamp(s / .1, .5, 1), dim: s < .18, seed: i * 3 + 2, life: () => .42, go: clamp((s - T) / .26, 0, 1), keep: q.cats[i], pose: s < T * .55 ? 6 : 7, quick: 1, every: .12, now: s }, Math.min(s, T)); }); });
+  return { carry, hole, leave: leave1, trip, arrive }; };
 (window.Restyle ||= {})['roamer-cel'] = D => {
-  const { clamp } = D, W = window.RoamerDrawn(D), NAMES = ['rcats', 'rflare', 'rbolt', 'rhit', 'rring', 'rspikes', 'rgo', 'rcome'], CRACKS = { ripples: 0, spikes: 0, light: 0 };
+  const { clamp } = D, W = window.RoamerDrawn(D), G = D.env.ghost = window.RoamerGhost(D), NAMES = ['rcats', 'rcat', 'rflare', 'rbolt', 'rhit', 'rring', 'rspikes'], CRACKS = { ripples: 0, spikes: 0, light: 0 };
   /* Q is one drawing of dark ghost cats with lines of light, their bodies run on as ribbons (people/Cameron/drawn/roamcats.js, Cameron's pick, December 24). It goes from the suitcase to where the cone of the rules ends.
-     The cat of E and R are the look he always had, made flat by flat.js. What is in here is drawn anew by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js (Cameron's pick, December 23).
+     E is one of the same cats, drawn while the game runs (RoamerGhost above). R is the look he always had, made flat by flat.js. What is in here is drawn anew by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js (Cameron's pick, December 23).
      Nothing slides: a shot in the air is a new drawing further on, and the ones before it stay where they were made and are eaten */
   const pose = (name, [x, y, z], dx, dy, o) => D.env.drawn({ name, x, y, z, dx, dy, turn: 1, quick: 1, ...o });
   return {
@@ -106,8 +161,7 @@ window.RoamerDrawn = D => {
       roamcats(e) { const [x, y, z] = D.env.roamSpot(e.u, 'case'), [ux, uy] = W.place(e.u); D.env.drawn({ name: 'rcats', x, y, z, to: [ux + e.dx * e.r, uy + e.dy * e.r, 34], long: 640, light: { x: x + e.dx * 120, y: y + e.dy * 120, color: '#7a2bf5', k: [.8, 1, .9, .7, .5, .35, .2, .1] } }); return false; },
       /* W: rring is a circle of 320, moved a little ahead: that is quakeEdge. The cracks are the ones he always had, a mark on the street may stay and fade */
       roamquake(e) { const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l; D.env.quake({ x: e.x, y: e.y, dx, dy, reach: e.r, look: CRACKS }); pose('rring', [e.x + dx * e.r * .06, e.y + dy * e.r * .06, 6], dx, dy, { lie: 1, size: e.r * .94 / 320, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.6, 1.6, 1.3, 1, .7, .4, .2] } }); pose('rspikes', [e.x, e.y, 8], 1, 0, { stand: 1 }); },
-      /* E: ghost fire takes him, over him, and brings him back, behind him so he is seen at once. Everything else is still drawn by ticket.js */
-      roamgo(e) { const [x, y] = W.place(e.u); pose('rgo', [x, y, 8], 1, 0, { stand: 1, near: 190, light: { x, y, color: '#7a2bf5', k: [.6, 1, 1.3, 1.2, 1, .7, .4, .2] } }); return false; },
-      roamcome(e) { pose('rcome', [e.x, e.y + 26, 8], 1, 0, { stand: 1, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.2, 1.5, 1.3, 1, .8, .5, .3, .2] } }); return false; } }
+      /* E: ticket.js keeps the time and the paper and asks G (RoamerGhost above) for the cat, the hole and the trip. Only the cats that bring him back start here */
+      roamcome(e) { G.arrive(e.x, e.y); return false; } }
   };
 };
