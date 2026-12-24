@@ -5,10 +5,10 @@
      drunkorb      Q while it flies, and how it ends
      drunkheal     a heal of Q on somebody: wisps that come loose round them
      drunktoss     W on its way, an arch from 0 to 400. drunkgulp: where it lands. drunkbuff: round them while it lasts
-     drunkkick     E, as long and as wide as it hits
+     drunkkick     E is in kick.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
-     drunksick     round whoever has the poison of her other R
+     the poison of her R is in venom.js
      drunktip      Tipsy, round her feet */
 /* honey, not fire: a brown shadow and only a faint glow. What is clear does not glow at all, or it is not clear any more */
 const BOOZE = { light: '#fff0b8', mid: '#f2a21c', dark: '#8f3f10', sparkCol: '#fff6d8', glowCol: '#6b380a', glowCol2: '#3a1a06', deep: '#7c3a10', wave: '#d98a1e' }, BAR = {}, pour = (id, f) => BAR[id] ||= f();
@@ -31,54 +31,42 @@ function drunkheal(d) { const e = mixed('heal', 'horb', { ...LEAF, seed: 5, radi
 function drunksplash(d) { const e = mixed('splash', 'hsplash', { seed: 4, angle: 90, size2: 105, ball: 110 }); return d < e.n ? e.draw(d) : []; }
 
 /* where the drink lands: one fat lump that opens into a few broad bands. Every band runs on its own tilted ring, all the same way round, and they wear down to ovals that still lie on those rings. Yellow when it hits, green once it belongs to the ally */
-const RINGS = [[1, 1, .5, .3, -2.9, 4.1, 0], [.74, .78, .74, -.7, .5, 3, 0], [.52, 1.12, .36, .95, 1.9, 2.5, .6], [.46, .6, .3, -.15, -.6, 2.8, .3], [.3, 1.2, .62, -.35, 3.4, 1.5, 1]]; // [how big, half width, half height, tilt, start, how far round, how late]
+const RINGS = [[1, 1, .5, .3, -2.9, 4.1, 0], [.74, .78, .74, -.7, .5, 3, 0], [.52, 1.1, .4, .5, 1.9, 2.5, .6], [.46, .6, .3, -.15, -.6, 2.8, .3], [.3, 1.2, .62, -.35, 3.4, 1.5, 1]]; // [how big, half width, half height, tilt, start, how far round, how late]
 const bands = (id, seed, w, m = 26) => pour(id, () => { const g = dice(seed); return { A: RINGS.map(([v, x, y, psi, a, turn, at], i) => ({ v, x, y, c: Math.cos(psi), s: Math.sin(psi), a: a + g(-.2, .2), turn, at, w: w * v, q: gulp(g, i < 2 ? 4 : 2), off: mix(.6, 1, v) })), D: Array.from({ length: m }, (_, i) => { const o = RINGS[i % 5]; return { o: i % 5, r: g(.72, 1.35), a: o[4] + o[5] * g(0, 1.25), w: w * [.3, .19, .13, .22][i % 4], at: g(1.2, 4), life: g(6, 13) }; }) }; });
-function bursting(d, o, R, last, C, fall = 26) { const [L, put] = board(), T = wet();
-  const on = (s, t, r) => [(Math.cos(t) * s.x * s.c - Math.sin(t) * s.y * s.s) * r, (Math.cos(t) * s.x * s.s + Math.sin(t) * s.y * s.c) * r], open = t => [.42, .74, .93, 1][Math.min(3, Math.max(0, Math.floor(t)))] + Math.max(0, t - 3) * .008;
-  for (const s of o.A) { const t = d - s.at, e = clamp((d - 2) / (last * s.off)); if (t < 0 || e >= 1) continue; const r = R * open(t);
-    gush(u => { const [x, y] = on(s, s.a + s.turn * u + d * .05, r * mix(.86, 1.04, u)); return [x, y - fall * e * e, 1]; }, s.w, s.q, T, { from: e ** 1.3 * .55, to: [.5, .78, .94, 1][Math.min(3, Math.floor(t))], wear: e ** 1.25 * .93, age: d, plain: s.v < .4, spread: .8 + e * .7 }); }
-  if (d < 2) { const r = R * [.44, .42][d], A = []; ribbon([[-r * .35, r * .15, r * .75], [r * .3, -r * .1, r * .95]], A); T.body.push(A); if (d) { const B = []; ribbon([[-r * .5, r * .3, 1], [-r * .1, r * .42, 5], [r * .5, r * .3, 1]], B); T.shine.push(B); } }
-  for (const z of o.D) { const t = (d - z.at) / z.life; if (t <= 0 || t >= 1) continue; const s = o.A[z.o], a = z.a + t * .5, r = R * z.r * (.8 + .25 * (1 - (1 - t) ** 2)), [x, y] = on(s, a, r), [x2, y2] = on(s, a + .05, r), w = z.w * Math.sqrt(1 - t) * 1.15; bead(x, y - fall * t * t, Math.atan2(y2 - y, x2 - x), w * 4.2, w, T); }
-  pourOut(put, T, C, { k: d < 2 ? 14 : 7 }); return L; }
-function drunkgulp(d) { return bursting(d, bands('gulp', 4, 21), 100, 16, blend(HONEY, MINT, (d - 1) / 5)); }
+/* it weighs something: first the lump squashes and sinks on whoever it hits, then the bands swing out, slower and slower, hang there, sag in the middle and come down faster and faster */
+function bursting(d, o, R, last, C, fall = 175) { const [L, put] = board(), T = wet(), on = (s, t, r) => [(Math.cos(t) * s.x * s.c - Math.sin(t) * s.y * s.s) * r, (Math.cos(t) * s.x * s.s + Math.sin(t) * s.y * s.c) * r], out = t => t <= 0 ? .3 : 1 - .7 * (1 - Math.min(1, t / 8)) ** 2.4;
+  for (const s of o.A) { const t = d - 1 - s.at * 2, e = clamp((d - 4.5) / (last * mix(.72, 1, s.off))); if (t < 0 || e >= 1) continue; const r = R * out(t), go = 1 - (1 - Math.min(1, (t + 1.5) / 8)) ** 2, drop = fall * e ** 1.75 * mix(1.15, 1, s.v), sag = 22 * s.v * s.v * Math.sin(Math.PI * e) ;
+    gush(u => { const [x, y] = on(s, s.a + s.turn * u + 1.1 * go + .7 * e, r * mix(.86, 1.04, u)); const h = y - drop - sag * Math.sin(Math.PI * u) ** 2, low = -84 + y * .3; /* it lands round the feet and stays a flat ring on the street */ return [x * (1 + .12 * e * e), h < low + 14 ? smin(-h, -low, 14) * -1 : h, 1]; }, s.w * mix(1.12, 1, go), s.q, T, { from: e ** 2 * .5, to: mix(.3, 1, go), wear: e ** 2.2 * .95, age: d * .6, plain: s.v < .4, spread: .7 + e * .6 }); }
+  if (d < 5) { const [w, h, y] = [[.4, .42, .06], [.56, .36, -.08], [.62, .32, -.17], [.52, .26, -.26], [.36, .18, -.36]][d], A = [], B = []; ribbon([[-R * w * .55, R * (y - .02), R * h * .75], [-R * w * .1, R * (y + .05), R * h], [R * w * .55, R * (y - .03), R * h * .82]], A); T.body.push(A); if (d < 4) { ribbon([[-R * w * .6, R * (y + h * .45), 1], [-R * w * .1, R * (y + h * .7), 5.5], [R * w * .5, R * (y + h * .42), 1]], B); T.shine.push(B); } }
+  for (const z of o.D) { const t = (d - z.at * 1.6) / (z.life * 1.7); if (t <= 0 || t >= 1) continue; const s = o.A[z.o], r = R * z.r * (.72 + .34 * (1 - (1 - Math.min(1, t * 2)) ** 2)), a = z.a + .8 * (1 - (1 - t) ** 2), [x, y] = on(s, a, r), [x2, y2] = on(s, a + .03, r), f = 95 * t ** 2.2, w = z.w * (1 - t ** 4) * 1.1; bead(x, y - f, Math.atan2(y2 - y - 9 * t, x2 - x), w * 4, w, T); }
+  pourOut(put, T, C, { k: d < 4 ? 14 : 7 }); return L; }
+function drunkgulp(d) { return bursting(d, bands('gulp', 4, 21), 100, 21, blend(HONEY, MINT, (d - 2) / 7)); }
 
-/* W while it lasts: heavy gulps wind up round the ally one after another, a few big ones, and beads they lost on the way. The same way round and the same speed as the studio's healing over time */
-const BUFF = { birth: 6, round: 36, last: 14, wide: 64, tall: 150 };
-const gulps = (id, set, seed) => pour(id, () => { const g = dice(seed), { n, wide: R, tall: H, round: N, thick = 1 } = set; return Array.from({ length: n }, (_, i) => { const v = i % 3 === 0 ? 1 : i % 3 === 1 ? .62 : .4; return { v, at: Math.round((i + g(-.2, .2)) / n * N), a: i * 2.39996 + g(0, .4), turn: mix(2, 4.3, v) * g(.9, 1.1), r: R * g(.82, 1.12), y: H * (v === 1 ? .02 : g(.04, .34)), h: H * mix(.4, .78, v) * g(.9, 1.05), w: 15 * thick * mix(.4, 1, v), life: Math.round(mix(17, 27, v)), q: gulp(g, v === 1 ? 4 : 2), D: Array.from({ length: v === 1 ? 4 : 2 }, () => [g(.1, .9), g(-1.5, 1.5), g(.5, 1)]) }; }); });
+/* W while it lasts: heavy gulps wind up round the ally one after another, a few big ones, and beads they lost on the way. They are heavy: each one is flung up, gets slower and slower and fatter, hangs there with its middle sagging, and then drops faster and faster down to the street. Its end always follows late */
+const BUFF = { birth: 8, round: 58, last: 18, wide: 65, tall: 150 };
+const gulps = (id, set, seed) => pour(id, () => { const g = dice(seed), { n, wide: R, tall: H, round: N, thick = 1 } = set; return Array.from({ length: n }, (_, i) => { const v = i % 3 === 0 ? 1 : i % 3 === 1 ? .62 : .4; return { v, at: Math.round((i + g(-.2, .2)) / n * N), a: i * 2.39996 + g(0, .4), turn: mix(2, 4.3, v) * g(.9, 1.1), r: R * g(.82, 1.12), y: H * (v === 1 ? .02 : g(.04, .34)), h: H * mix(.4, .78, v) * g(.9, 1.05), w: 15 * thick * mix(.4, 1, v), life: Math.round(mix(30, 46, v)), q: gulp(g, v === 1 ? 4 : 2), D: Array.from({ length: v === 1 ? 4 : 2 }, () => [g(.1, .9), g(-1.5, 1.5), g(.5, 1)]) }; }); });
 function rising(d, big, O, B, C) { const [L, put] = board(), T = wet(), K = wet(), N = B.round, e = d - B.birth - N, t0 = ((d - B.birth) % N + N) % N;
-  const go = (o, age, hurry = 1) => { const j = (age + 1) / o.life; if (j <= 0 || j >= 1) return; const path = u => { const t = o.a + o.turn * u, r = o.r * (1 + .1 * Math.sin(u * 4) - .3 * u * u); return [Math.cos(t) * r, Math.sin(t) * r * .38 + o.y + o.h * u ** 1.15, .95 + .2 * -Math.sin(t), -Math.sin(t)]; };
-    const to = 1 - (1 - Math.min(1, j * 1.2)) ** 1.8, from = Math.max(clamp((j - .4) / .6) ** 1.2 * .7, to - .92); if (to - from < .03) return; gush(path, o.w * Math.min(1, .5 + j * 4) * hurry, o.q, T, { from, to, wear: clamp((j - .45) / .55) ** 1.4 * .9, age, back: K, spread: .7 + j * .7, stands: 1 });
-    /* what it lost stays behind on its way and falls a little */
-    for (const [u, side, s] of o.D) { const t = (j - u * .55 - .16) / .34; if (t <= 0 || t >= 1) continue; const [x, y, , z] = path(u * .7), [x2, y2] = path(u * .7 + .03), w = o.w * .24 * s * Math.sqrt(1 - t); bead(x + side * o.w * .5, y + side * o.w * .6 - 16 * t * t, Math.atan2(y2 - y, x2 - x), w * 4.4, w, z < 0 ? K : T); } };
-  if (d < B.birth) go({ ...O[0], life: 25 }, d); else if (e < 0) for (const o of O) go(o, (t0 - o.at + N) % N); else for (const o of O.slice(0, 3)) go({ ...o, life: B.last }, e - (1 - o.v) * 3);
+  for (const o of O) { let age = ((d < B.birth ? 0 : e < 0 ? t0 : N - 1) - o.at + N * 2) % N; if (age + 1 >= o.life) continue; if (d < B.birth) age *= (d + 1) / (B.birth + 1); if (e >= 0) age += (o.life - age) * ((e + 1) / B.last) ** 1.25; const j = (age + 1) / o.life; if (j >= 1) continue;
+    /* how far the head is: quick, then nearly still. The end comes after it */
+    const head = 1 - (1 - Math.min(1, j / .62)) ** 2.6, tail = .74 * clamp((j - .12) / .7) ** 1.35, from = Math.max(tail, head - .92); if (head - from < .03) continue;
+    const drop = clamp((j - .5) / .5), hang = Math.sin(Math.PI * clamp((j - .25) / .75)), path = u => { const t = o.a + o.turn * u + .35 * j, r = o.r * (1 + .1 * Math.sin(u * 4) - .3 * u * u), s = Math.sin(t) * r * .38; return [Math.cos(t) * r, Math.max(s - 2, s + o.y + o.h * u ** 1.15 - 150 * drop ** 2.2 * (1.2 - .5 * u) - 16 * o.v * hang * Math.sin(Math.PI * clamp((u - from) / (head - from))) ** 2), .95 + .2 * -Math.sin(t), -Math.sin(t)]; };
+    gush(path, o.w * Math.min(1, .5 + j * 6) * (.92 + .2 * hang), o.q, T, { from, to: head, wear: clamp((j - .6) / .4) ** 1.6 * .92, age: age * .5, back: K, spread: .7 + j * .6, stands: 1 });
+    /* drops let go while it hangs and fall straight down, slow first and then fast */
+    for (const [u, side, z] of o.D) { const t = (j - .3 - u * .25) / .4; if (t <= 0 || t >= 1) continue; const [x, y, , front] = path(u * .7), w = o.w * .25 * z * Math.min(1, t * 6), Y = y - o.w * .7 - 110 * t * t; if (Y > -14) bead(x + side * o.w * .4, Y, -Math.PI / 2, w * (2.2 + 3.6 * t), w * (1 - t * .3), front < 0 ? K : T); } }
   pourOut(put, big ? K : T, C, { behind: big }); return L; }
 function drunkbuff(d, { big }) { return rising(d, big, gulps('buff', { ...BUFF, n: 10 }, 4), BUFF, MINT); }
 function drunkring(d) { const e = mixed('ring', 'hring', { seed: 6, wide: 225, tilt: 100, beams: 0, glitter: 0, wisps: 10, last: 14, clear: 100, width: 65 }); return d < e.n ? e.draw(d).filter(l => d > 2 || !(l.col === BOOZE.light && l.see)) : []; }
 function drunkpool(d) { return mixed('pool', 'hpool', { seed: 4, wide: 130, tilt: 100, rises: 0, glitter: 0, round: 32, last: 10, clear: 90 }).draw(d).map(l => l.see === .6 ? { ...l, see: .28 } : l); }
 function drunkbind(d, { big }) { return half(mixed('bind', 'regen', { seed: 5, round: 30, wisps: 6, tall: 50, wide: 60, width: 120, glitter: 0, aura: 0, ring: 0 }).draw(d), big); }
-/* the poison gone bad: the same liquor, sour and murky */
-function drunksick(d, { big }) { return half(mixed('sick', 'regen', { light: '#e6ec86', mid: '#8d9c1c', dark: '#363d0e', wave: '#6f7a1c', deep: '#363d0e', glowCol: '#3c440c', glowCol2: '#20260a', seed: 6, round: 40, wisps: 11, width: 135, tall: 135, wide: 58, glitter: 0, aura: 130, ring: 60 }).draw(d), big); }
 function drunktip(d, { big }) { return half(mixed('tip', 'regen', { seed: 3, round: 32, wisps: 9, tall: 50, wide: 52, width: 120, glitter: 3, flares: 70, aura: 0, ring: 0 }).draw(d), big); }
 function drunkdrop(d) { const e = mixed('drop', 'hsplash', { seed: 5, angle: 0, push: 70, size2: 66, wisps: 5, strands: 3, drops: 7, glitter: 2, flares: 60, last: 8, ball: 90 }); return d < e.n ? e.draw(d) : []; }
 
-/* W on its way: one big gulp that is thrown in an arch. Its head is there after four drawings, then the tail follows it and breaks into beads */
-function drunktoss(d) { const q = pour('toss', () => { const g = dice(12); return [gulp(g, 2), gulp(g, 1)]; }), [L, put] = board(), T = wet(), to = [.36, .7, .94, 1][Math.min(3, d)], from = [0, 0, .12, .28, .46, .62, .76, .87, .95][d] ?? 1;
-  const arch = (y, k) => u => [400 * u, 250 * u * (1 - u) + y * Math.sin(Math.PI * u) + 5 * Math.sin(u * 8 + k), 1];
-  if (to - from > .03) { gush(arch(2, 0), 21, q[0], T, { from, to, wear: clamp((d - 3) / 6) ** 1.5 * .7, age: d, spread: .7 }); if (d > 0 && d < 7) gush(arch(-23, 2), 9, q[1], T, { from: Math.min(.9, from + .05), to: to - .12, wear: clamp((d - 2) / 5) * .8, age: d }); }
-  for (const [u, at, y, w] of [[.22, 2, -20, 5], [.4, 3, 26, 4], [.55, 4, -30, 6], [.72, 4, -18, 3.6], [.84, 5, -30, 4.6]]) { const t = (d - at) / 6; if (t > 0 && t < 1) bead(400 * u + 40 * t, 250 * u * (1 - u) + y * (.6 + t), Math.atan(250 * (1 - 2 * u) / 400) - .2, w * 3.8, w * Math.sqrt(1 - t), T); }
+/* W on its way: one heavy gulp that is thrown in a high arch. It is quick when it leaves her cup, slows down toward the top, where it gathers, and falls onto the ally. It is there after seven drawings, then the tail follows and breaks into beads */
+function drunktoss(d) { const q = pour('toss', () => { const g = dice(12); return [gulp(g, 2), gulp(g, 1)]; }), [L, put] = board(), T = wet(), to = [.2, .37, .51, .64, .77, .9, 1][Math.min(6, d)], from = [0, 0, 0, .1, .24, .4, .56, .7, .82, .91, .97][d] ?? 1;
+  const arch = (y, k) => u => [400 * u, 400 * u * (1 - u) + y * Math.sin(Math.PI * u) + 5 * Math.sin(u * 8 + k), 1], fat = [.85, .95, 1.05, 1.18, 1.18, 1.1, 1][Math.min(6, d)];
+  if (to - from > .03) { gush(arch(2, 0), 21 * fat, q[0], T, { from, to, wear: clamp((d - 6) / 5) ** 1.5 * .7, age: d, spread: .7 }); if (d > 1 && d < 9) gush(arch(-25, 2), 9, q[1], T, { from: Math.min(.9, from + .05), to: Math.max(from + .06, to - .1), wear: clamp((d - 4) / 6) * .8, age: d }); }
+  for (const [u, at, w] of [[.2, 3, 5], [.36, 4, 4], [.5, 6, 6], [.68, 7, 3.6], [.82, 8, 4.6]]) { const t = (d - at) / 9; if (t > 0 && t < 1) bead(400 * u + 34 * t, 400 * u * (1 - u) - 24 - 120 * t * t, Math.atan2(400 * (1 - 2 * u) * .3 - 240 * t, 90), w * (3 + 2 * t), w * (1 - t ** 3), T); }
   pourOut(put, T, HONEY); return L; }
-
-/* E: her foot hits the liquor and it shoots out ahead: one big jet, two middle ones and small ones that open to the width of the kick, with a round front that shoves. The front goes last, all is torn off from her side */
-const KICK = 325, KICKW = 50;
-function drunkkick(d) { const o = pour('kick', () => { const g = dice(21); return { S: [[0, 1, 27, 4], [1, .8, 15, 37], [-1, .68, 13, 40], [1, .5, 8, 50], [-1, .92, 8, 24], [-1, .4, 7, 54]].map(([s, l, w, y], i) => ({ s, l, w, y, S: strandsOf(g, i ? 3 : 6), k: g(0, TAU), at: i > 2 ? .6 : 0, off: [1.06, .74, .86, .5, .95, .42][i] })), D: Array.from({ length: 11 }, (_, i) => { const v = i % 4 === 0 ? 1 : i % 4 === 2 ? .55 : .32; return { x: KICK * g(.55, .98), y: KICKW * g(-.8, .8), a: g(-.45, .45), v, far: g(30, 95), at: g(2, 5), life: mix(5, 9, v) }; }) }; });
-  const [L, put] = board(), T = [[], [], []], full = 3, k = Math.max(0, d + 1 - full) / 11, to = [.5, .84, 1][Math.min(2, d)], X = KICK * to;
-  if (k < .75) { /* the sheet it pushes ahead: a clear tongue, opened from behind by one big round bite, so a moon is left at the front */
-    const tongue = (w, x1) => (x, y) => { const cap = w * 1.5, h = x - (x1 - cap), u = clamp((x - 30) / Math.max(1, x1 - cap - 30)); return h > 0 ? (Math.hypot(h / 1.5, y) - w) * .7 : Math.max(Math.abs(y) - w * mix(.12, 1, u ** .8), 30 - x) * .9; }, bite = mix(20, X - 78, clamp(k * 1.8) ** .7), eaten = f => k ? less(less((x, y) => Math.max(f(x, y), bite - 30 - x), disc(bite, 9, mix(20, 84, clamp(k * 2.4)), 1)), disc(bite - 74, -30, mix(24, 74, clamp(k * 2.4)), 1)) : f, F = tongue(KICKW, X);
-    put(BOOZE.wave, [eaten(F)], { see: .45, soft: 1 }); const q = mix(17, 2.5, clamp(k * 1.7)); put(BOOZE.light, [less(F, (x, y) => F(x + q, y + 3))].map(f => (x, y) => Math.max(f(x, y), X - 92 - x)), { glow: BOOZE.glowCol }); }
-  if (d < 2) { put(BOOZE.mid, [disc(44, 0, [30, 38][d], 1)], { see: [1, .6][d] }); put(BOOZE.light, [disc(46, 0, [22, 17][d], 1)], { glow: BOOZE.glowCol }); }
-  for (const s of o.S) { const off = clamp((k - .04) / (s.off - .04)), far = to - s.at * .2 * (d < 2 ? 1 : 0); if (off >= 1) continue; tones3(u => { const x = 34 + (KICK * s.l - 40) * u; return [x, s.s * s.y * Math.sin(clamp(u * 1.1) * Math.PI / 2) ** .8 + 5 * Math.sin(u * 5 + s.k) * (s.s ? 1 : 1.5), 1]; }, s.S, s.w * (1 - off ** 2 * .7), T, s.s < 0 ? -1 : 1, { from: off ** .9 * .95, to: far, heavy: .5, spread: .9 + off }); }
-  const D = []; for (const z of o.D) { const t = (d - z.at) / z.life; if (t <= 0 || t >= 1) continue; const v = 1 - (1 - t) ** 2; D.push(drip(z.x + Math.cos(z.a) * z.far * v, z.y + Math.sin(z.a) * z.far * v, z.a, mix(12, 36, z.v) * (1 - t * .7), mix(2, 6, z.v) * (1 - t) ** .5, .2)); }
-  showTones(put, T, D); return L; }
 
 /* R: strands of liquor wound round each other. The winding and the thick places run toward her all the time, because she drinks them in. The end: it snaps off centre and both halves draw back */
 const ROPE = { birth: 4, round: 20, last: 7 };
