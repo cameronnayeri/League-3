@@ -245,7 +245,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Click marks and cursors
 
-- `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. Its sliders go in `SETTINGS` there and show up under Effects (Ripple has them). The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and blue for an attack move. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
+- `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. Its sliders go in `SETTINGS` there and show up under Effects (Ripple has them). The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and red for an attack move, like League. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
 
 ## The style test
 
@@ -257,6 +257,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The mark of an attack move is red now, like in League
 - 2026-12-24: The Ripple move click has sliders: testing tools (Tab), Effects, Move click: Ripple. Pick Ripple in Settings to see it
 - 2026-12-24: The cursor is Blade now, Cameron's pick. The other cursors and their row in Settings are gone
 - 2026-12-24: Fire on a burning champion in style 2 is smaller, so it holds the body and does not hide who it is
