@@ -119,3 +119,21 @@ t.go(.05);
 t.s({ k: 'e', x: -300, y: Y + 300 });
 t.go(.5);
 ok('E on a spot away from someone misses them', t.hit() === 0);
+
+/* how long until it lands on somebody that far away */
+const lands = d => {
+  const q = mk();
+  q.u.x = q.u.px = -d;
+  q.go(.05);
+  q.s({ k: 'e', x: 0, y: Y });
+  let n = 0;
+  while (q.hit() === 0 && n < 60) {
+    q.go(1 / 60);
+    n++;
+  }
+  return n / 60;
+};
+const near = lands(170);
+const mid = lands(290);
+const far = lands(415);
+ok('E lands later the further away the spot is', near < mid - .05 && mid < far - .05 && far < .4, [near, mid, far].map(v => v.toFixed(2)).join(' '));

@@ -23,8 +23,8 @@ const S = (look, k) => look && look[k] != null ? look[k] : F('quake.' + k), smoo
 const colors = look => { const own = look && look.body, b = own && hex(own), c = (k, to, much) => look && look[k] || (own ? toHex(mixc(b, to, much)) : F('quake.' + k)); return { body: S(look, 'body'), dark: c('dark', [.02, 0, .08], .82), bright: c('bright', [1, 1, 1], .9), glow: c('glow', [1, 1, 1], .3), smoke: c('smoke', [.05, 0, .2], .4) }; };
 
 /* ---------- the ripples, on the street. T: how long the first one runs. Each next one starts later, stops sooner and is weaker ---------- */
-const T = .27, LATE = .08, STOP = [1, .79, .58, .38], POWER = [1, .74, .54, .4], REST = .46, WAVES = T + LATE * 3 + REST;
-const HEAD = `
+const T = .2, LATE = .06, STOP = [1, .79, .58, .38], POWER = [1, .74, .54, .4], REST = .4, WAVES = T + LATE * 3 + REST;
+const HEAD = window.Flat.GLSL + `
 const float STOP[4] = float[4](${STOP.map(v => v.toFixed(2)).join(', ')}), POWER[4] = float[4](${POWER.map(v => v.toFixed(2)).join(', ')});
 float oval(float a) { return (${MID.toFixed(3)}${OVAL.map(([n, k, t]) => ` + ${k.toFixed(4)} * cos(${n.toFixed(1)} * (a - ${t < 0 ? '(' + t.toFixed(3) + ')' : t.toFixed(3)}))`).join('')}) / ${most.toFixed(5)}; }
 vec3 rgb(float c) { return vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; }
@@ -37,7 +37,7 @@ if (r > 1.25) { s.alpha = 0.0; return; }
 float turn = fract(a / 6.28318), t = strip.age, px = max(fwidth(p.x), fwidth(p.y)), slope = (oval(a + 0.02) - e) / 0.02 / e, straight = 1.0 / sqrt(1.0 + slope * slope); vec4 c = vec4(0.0);
 float waves = floor(p_waves), many = floor(fract(p_waves) * 10.0 + 0.5); // two numbers in one: a surface has room for eight
 vec3 body = rgb(p_body), dark = rgb(p_dark), bright = rgb(p_bright), deep = rgb(p_glow);
-{ float run = clamp(t / ${T.toFixed(3)}, 0.0, 1.0), front = 1.0 - pow(1.0 - run, 2.3), in1 = step(r, front); over(c, dark, in1 * (0.2 + 0.5 * pow(clamp(r / max(front, 0.01), 0.0, 1.0), 3.0)) * (1.0 - smoothstep(${(T * .8).toFixed(3)}, ${(T + .3).toFixed(3)}, t))); } // the street goes dark behind the first one
+{ float run = clamp(t / ${T.toFixed(3)}, 0.0, 1.0), front = 1.0 - pow(1.0 - run, 2.3), in1 = step(r, front); over(c, dark, (1.0 - uFlat) * in1 * (0.2 + 0.5 * pow(clamp(r / max(front, 0.01), 0.0, 1.0), 3.0)) * (1.0 - smoothstep(${(T * .8).toFixed(3)}, ${(T + .3).toFixed(3)}, t))); } // the street goes dark behind the first one
 for (int i = 3; i >= 0; i--) { if (float(i) >= many) continue; float fi = float(i), age = t - fi * ${LATE.toFixed(3)}; if (age <= 0.0) continue;
   float T1 = ${T.toFixed(3)} * (0.45 + 0.55 * STOP[i]), run = clamp(age / T1, 0.0, 1.0), after = max(0.0, age - T1), gone = after / ${REST.toFixed(3)}; if (gone >= 1.0) continue;
   float at1 = STOP[i] * (1.0 - pow(1.0 - run, 2.3)), d = (r - at1) * edge * straight; if (abs(d) > p_line * 2.2 + p_buzz * 2.0 + 130.0) continue;
@@ -45,22 +45,24 @@ for (int i = 3; i >= 0; i--) { if (float(i) >= many) continue; float fi = float(
   float n = floor(waves * (0.3 + 0.7 * STOP[i]) + 0.5), swing = (0.7 + 0.5 * smoothstep(0.75, 1.0, run)) * exp(-after / 0.17) * mix(1.0, POWER[i], 0.6) * smoothstep(0.1, 0.5, at1), beat = 6.28318 * age * 14.0 + fi * 1.9;
   float big = 0.55 + 0.9 * knots(turn, 9.0, 70 + i), stand = sin(a * n + fi * 2.1) * cos(beat) * big + 0.38 * sin(a * floor(n * 1.7) + 1.3 + fi) * cos(beat * 1.43 + 0.8); d -= stand * swing * p_buzz * (0.4 + 0.6 * e);
   /* drawn again a few times on the way, never quite the same: both edges are cut by themselves, it breaks, and some places are two strokes next to each other */
-  int page = i * 40 + int(floor(age * 8.0)) * 7; float thin = POWER[i] * (1.0 - gone) * (0.55 + 0.45 * run), w = p_line * thin * (0.5 + 0.5 * smoothstep(0.0, 0.35, at1));
-  float fat = knots(turn, 13.0, page) * 0.75 + knots(turn, 31.0, page + 1) * 0.45, hole = knots(turn, 17.0, page + 2), cut = mix(0.2, 0.8, gone * gone + 0.15 * fi * gone);
+  int page = i * 40 + int(floor(age * 8.0)) * 7; float thin = POWER[i] * (1.0 - gone * (1.0 - uFlat)) * (0.55 + 0.45 * run), w = p_line * thin * (0.5 + 0.5 * smoothstep(0.0, 0.35, at1));
+  float fat = knots(turn, 13.0, page) * 0.75 + knots(turn, 31.0, page + 1) * 0.45, hole = knots(turn, 17.0, page + 2), cut = mix(0.2, 0.8, (gone * gone + 0.15 * fi * gone) * (1.0 - uFlat));
   float outer = w * (0.28 + 0.5 * fat + 0.22 * knots(turn, 67.0, page + 3)), inner = w * (0.05 + 1.5 * fat * fat + 0.3 * knots(turn, 53.0, page + 4)), shut = smoothstep(cut - 0.1, cut + 0.12, hole);
   outer = outer * shut - (1.0 - shut) * 2.0; inner = inner * shut - (1.0 - shut) * 2.0; float q = max(d - outer, -d - inner);
   float gap = step(0.6, knots(turn, 11.0, page + 5)) * w; if (gap > 0.0) q = max(q, gap * 0.13 - abs(d + inner * 0.45 + (knots(turn, 23.0, page + 6) - 0.5) * w * 0.3));
   /* light, not ink: a hot middle with soft edges, a glow and darkness round it, torn open along the way as it dies. Behind it, streaks that point back to the foot */
-  float live = POWER[i] * (1.0 - gone), air = noise(vec2(turn * 90.0, r * 9.0 - t * 7.0), strip.seed + fi * 5.0) * 0.6 + noise(vec2(turn * 210.0, r * 16.0 - t * 11.0), strip.seed + 40.0) * 0.4, torn = smoothstep(gone * 0.95 - 0.3, gone * 0.95 + 0.12, air), away = max(q, 0.0), dusk = clamp(1.0 - away / 80.0, 0.0, 1.0);
+  float live = POWER[i] * (1.0 - gone * (1.0 - uFlat)), air = noise(vec2(turn * 90.0, r * 9.0 - t * 7.0), strip.seed + fi * 5.0) * 0.6 + noise(vec2(turn * 210.0, r * 16.0 - t * 11.0), strip.seed + 40.0) * 0.4, torn = smoothstep(gone * 0.95 - 0.3, gone * 0.95 + 0.12, air), away = max(q, 0.0), dusk = clamp(1.0 - away / 80.0, 0.0, 1.0);
+  if (uFlat > 0.5) { air = 0.5 + 0.22 * fat; torn = 1.0; away *= 1.6; dusk *= 0.7; } // flat: whole bands, and round holes at the end
   if (i == 0) c.rgb += mix(body, deep, 0.4) * exp(-abs(d) / 34.0) * 0.5 * live * smoothstep(0.7, 1.0, run); // the edge glows where the first one stops
   over(c, dark, dusk * dusk * 0.62 * live); c.rgb += deep * (exp(-away / 7.0) * 0.55 + exp(-away / 26.0) * 0.26) * live * torn;
-  float heat = smoothstep(2.5, -max(2.0, w * 0.55), q) * (0.55 + 0.65 * air) * (1.0 - 0.6 * gone) * (i == 0 ? 1.0 : 0.82 - 0.1 * fi); vec3 col = mix(mix(dark, body, smoothstep(0.0, 0.3, heat)), bright, smoothstep(0.3, 0.62, heat)); over(c, col, smoothstep(3.0, -2.5, q) * torn * (1.0 - gone * gone));
-  if (d < 0.0) { float back = clamp(1.0 + d / (55.0 + 70.0 * air), 0.0, 1.0), rays = smoothstep(0.52, 0.86, noise(vec2(turn * 150.0, r * 3.0), strip.seed + 60.0 + fi)); c.rgb += mix(body, deep, back) * back * back * rays * 0.75 * live * smoothstep(0.1, 0.4, at1); } }
+  float heat = smoothstep(2.5, -max(2.0, w * 0.55), q) * (0.55 + 0.65 * air) * (1.0 - 0.6 * gone * (1.0 - uFlat)) * (i == 0 ? 1.0 : 0.82 - 0.1 * fi); vec3 col = mix(mix(dark, body, smoothstep(0.0, 0.3, heat)), bright, smoothstep(0.3, 0.62, heat)); over(c, col, smoothstep(3.0, -2.5, q) * torn * (1.0 - gone * gone * (1.0 - uFlat)));
+  if (d < 0.0) { float back = clamp(1.0 + d / (55.0 + 70.0 * air), 0.0, 1.0), rays = smoothstep(0.52, 0.86, noise(vec2(turn * 150.0, r * 3.0), strip.seed + 60.0 + fi)); c.rgb += mix(body, deep, back) * back * back * rays * (0.75 - 0.35 * uFlat) * live * smoothstep(0.1, 0.4, at1); } }
 /* the flash under the foot: a flat star with uneven points */
 { float k = t / 0.17; if (k < 1.0) { float point = abs(fract(turn * 13.0 + 0.4 * knots(turn, 7.0, 90)) * 2.0 - 1.0), R0 = p_reach * (0.1 + 0.24 * point * point * (0.45 + 0.8 * knots(turn, 13.0, 91))) * (0.55 + 0.45 * smoothstep(0.0, 0.2, k)) , q = l - R0 * (1.0 - smoothstep(0.35, 1.0, k)); float in1 = clamp(-q / max(R0, 1.0), 0.0, 1.0), fade = 1.0 - smoothstep(0.4, 1.0, k); over(c, dark, exp(-max(q, 0.0) / 34.0) * 0.6 * fade); c.rgb += deep * exp(-max(q, 0.0) / 14.0) * 0.7 * fade; over(c, mix(body, bright, smoothstep(0.02, 0.32, in1)), smoothstep(0.0, 0.14, in1) * fade); c.rgb += vec3(1.0) * smoothstep(0.35, 0.8, in1) * fade; } }
 c *= 1.0 - smoothstep(1.06, 1.24, r); // the glow runs out softly, before the surface ends
-s.base = vec3(0.0); s.glow = lin(c.rgb); s.alpha = c.a;`;
-let ground = null; const street = () => ground || (ground = window.Ground ? Ground.of(R).surface({ name: 'quake', order: 5.5, z: 10.5, params: { reach: 340, line: 21, buzz: 1.5, waves: 34.4, body: 0, dark: 0, bright: 0, glow: 0 }, head: HEAD, surface: LOOK }) : null);
+vec4 f = poster(c, dark, body, deep, bright); if (uFlat > 0.5) c = f * eaten(p / 62.0, smoothstep(${(T + .06).toFixed(3)}, ${(T + .36).toFixed(3)}, t), strip.seed);
+s.base = vec3(0.0); s.glow = lin(c.rgb / max(c.a, 0.001)) * c.a; if (uFlat < 0.5) s.glow = lin(c.rgb); s.alpha = c.a;`;
+let ground = null; const street = () => ground || (ground = window.Ground ? Ground.of(R).surface({ name: 'quake', order: 5.5, z: 10.5, params: { reach: 340, line: 21, buzz: 1.5, waves: 34.4, body: 0, dark: 0, bright: 0, glow: 0 }, head: HEAD, uniforms: { uFlat: window.Flat.on }, surface: LOOK }) : null);
 
 /* ---------- what stands up: spikes and chunks. Ribbons turned to the camera, and flat colored triangles ---------- */
 const CAP = 30000, SIZE = 9, buf = new THREE.InterleavedBuffer(new Float32Array(CAP * SIZE), SIZE).setUsage(THREE.DynamicDrawUsage), A = buf.array, geo = new THREE.BufferGeometry(); let n = 0;
@@ -69,13 +71,14 @@ const uTime = { value: 0 }, model = R.single(geo, new THREE.ShaderMaterial({ nam
   vertexShader: `attribute vec3 edge, tint; varying vec3 vE, vAt; flat varying vec3 vBody, vDark, vBright; vec3 rgb(float c) { return vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; }
 void main() { vE = edge; vAt = position; vBody = rgb(tint.x); vDark = rgb(tint.y); vBright = rgb(tint.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   /* vE: how far across, half the width there, and 1 for a spike */
-  fragmentShader: `uniform float uTime; varying vec3 vE, vAt; flat varying vec3 vBody, vDark, vBright;
+  fragmentShader: window.Flat.GLSL + `uniform float uTime; varying vec3 vE, vAt; flat varying vec3 vBody, vDark, vBright;
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float haze(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main() { if (vE.y > 900.0) { gl_FragColor = vec4(vBody, 1.0); return; }
   float d = abs(vE.x) - vE.y, k = clamp(-d / max(vE.y, 1.0), 0.0, 1.0), out1 = 1.0 - clamp(d / RIM, 0.0, 1.0), air = haze(vAt * vec3(0.055, 0.055, 0.03) - vec3(0.0, 0.0, uTime * 5.0)) * 0.65 + haze(vAt * vec3(0.13, 0.13, 0.07) - vec3(0.0, 0.0, uTime * 8.0)) * 0.35; vec3 c, light; float a;
   /* a spike: white hot inside, violet at its edge */ float heat = k * (0.65 + 0.8 * air); a = smoothstep(0.0, 0.22, k); c = mix(mix(vDark, vBody, smoothstep(0.0, 0.2, heat)), vBright, smoothstep(0.2, 0.55, heat)); light = mix(vBody, vBright, 0.3) * 0.55;
-  float glow = d > 0.0 ? out1 * out1 : 1.0; gl_FragColor = vec4(c * a + light * glow * (1.0 - a), max(a, glow * 0.3 * (1.0 - a))); }`.replace(/RIM/g, '9.0'), uniforms: { uTime } }), 7);
+  float glow = d > 0.0 ? out1 * out1 : 1.0; gl_FragColor = vec4(c * a + light * glow * (1.0 - a), max(a, glow * 0.3 * (1.0 - a)));
+  if (uFlat > 0.5) { float in1 = step(0.0, -d + 2.5); if (in1 < 0.5) discard; gl_FragColor = vec4(k > 0.62 ? vBright : k > 0.3 ? mix(vBody, vBright, 0.45) : d < 0.0 ? vBody : mix(vDark, vBody, 0.25), 1.0); } }`.replace(/RIM/g, '9.0'), uniforms: { uTime, uFlat: window.Flat.on } }), 7);
 const RIM = 9, corner = (x, y, z, e, w, s, c) => { if (n >= CAP) return; const i = n++ * SIZE; A[i] = x; A[i + 1] = y; A[i + 2] = z; A[i + 3] = e; A[i + 4] = w; A[i + 5] = s; A[i + 6] = c[0]; A[i + 7] = c[1]; A[i + 8] = c[2]; };
 /* a ribbon through U, V (right and up on a card at x, y, z that faces the camera), W half its width. m spots */
 const U = new Float32Array(40), V = new Float32Array(40), W = new Float32Array(40);

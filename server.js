@@ -34,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'pieces.js', 'works.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -67,7 +67,7 @@ if (fs.existsSync(assets)) {
     if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
   }
 }
-for (const d of ['face', 'item', 'fx', 'bld']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+for (const d of ['face', 'item', 'fx', 'bld', 'theme']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows

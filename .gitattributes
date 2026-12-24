@@ -1,1 +1,2 @@
 *.bat text eol=crlf
+people/*/CLAUDE.md merge=union
