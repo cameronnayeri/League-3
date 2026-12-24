@@ -263,6 +263,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk's walk animation plays half as fast (1 times, was 2). She moves as fast as before
 - 2026-12-24: Drunk's E has a new hit sound, Wet cannon, and a quiet skid while the enemy slides back on their feet. Both picked by Cameron
 - 2026-12-24: Drunk walks and stands with the plain Mixamo drunk moves. The walking engine that made her stumble is gone, with all its sliders but one: Speed of the walk, in Effects
 - 2026-12-24: The champion portraits in the testing tools are back. The panel had its own `at()` that hid the shared one for file addresses, so it is called `under()` now. New buildings in the Map tab get their real sizes again too

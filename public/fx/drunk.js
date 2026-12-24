@@ -9,7 +9,7 @@
   const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
   /* her walk is Cameron's Mixamo clip, played at this speed. 1 is as it was recorded, about a quarter of how fast she really moves */
-  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 2, .5, 5, .05, ' times']]);
+  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1, .25, 5, .05, ' times']]);
   const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
