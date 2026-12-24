@@ -22,6 +22,7 @@ const { spots } = window.Tarot;
 fx('Tarot: marks', [['ta.aim', 'Where the Q cards would land, while Q is ready', 0, 0, 1, 1, '']]);
 fx('Tarot: cards', [
   ['ta.fore', 'Passive: height of the card over them', 84, 20, 250, 2, ' units'],
+  ['ta.qSpin', 'Q: rounds a second of the thrown card', 1.85, 0, 6, .05, ''],
   ['ta.qStay', 'Q: how long a landed card stays on the street', .55, 0, 3, .05, ' s'],
   ['ta.fool', 'W: height of the Fool', 215, 80, 400, 5, ' units'],
   ['ta.foolTip', 'W: how far it leans back', 25, 0, 60, 1, ' degrees'],
@@ -152,9 +153,11 @@ function flying(z, items) { // Q's card: from where it was to where it lands, tu
     return true;
   }
   if (z.k !== 'tarotcard') return false;
-  /* the Star turns over once on its way. Then each bounce turns the card half over: the one that landed is on one side, the next on the other */
+  /* the Star turns equally fast however far it is thrown, counted back from the landing so it always lands flat and face up: once around on
+     the longest throw, only the last part of that on a short one, which also flies lower. Then each bounce turns the card half over: the one that landed is on one side, the next on the other */
   const [i, far] = which(z), k = clamp(z.t / z.d, 0, 1), back = far * (1 - k);
-  items.push({ model: i ? card(SUITS[i], SUITS[i - 1]) : card('star'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 6 + (i ? 0 : 70 * (1 - k)) + Math.sin(k * Math.PI) * (i ? 60 + far * .25 : 70), ...across(z), lean: [z.fx, z.fy, (k - 1) * Math.PI * 2 * (i ? .5 : 1)] });
+  const left = Math.max(0, z.d - z.t), angle = i ? (k - 1) * Math.PI : -left * F('ta.qSpin') * Math.PI * 2, rise = i ? 60 + far * .25 : 70 * Math.min(1, z.d / .5);
+  items.push({ model: i ? card(SUITS[i], SUITS[i - 1]) : card('star'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 6 + (i ? 0 : 70 * (1 - k)) + Math.sin(k * Math.PI) * rise, ...across(z), lean: [z.fx, z.fy, angle] });
   return true;
 }
 function shot(s, items, x, y, dx, dy) {
