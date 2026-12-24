@@ -269,6 +269,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Flat effects on the street no longer flicker or vanish: Smokey's oil, the wet street of Snorkel's R, Goro's, Tarot's and Drunk's marks, and everybody else's. The street, its lines and the rails are 4 to 12 high and the effects lay at 4 to 6. `lifted()` in `gfx.js` now lays every see-through effect over them, whatever height it has. The Workshop plays effects on the square by the fountain, which is lower than a street, so look at flat effects on a street too
 - 2026-12-24: Four new looks for the health bars over heads, next to today's: Framed, Blocks, Slash and Cutout. Settings, HP bars. Plain is still the default
 - 2026-12-24: The water of Snorkel's R on the street in style 2: R1 and R2 land as one splash that tears into strings (`snwash`), R3 throws water up on both sides (`snwake`), and what stays is damp concrete that dries from the edge (`dampFan`, `creep` in `snorkel-cel.js`), after the photo Cameron picked
 - 2026-12-24: Snorkel's passive in style 2 redrawn after three clips Cameron picked: water lets go of the head once (`sndouse`, drawn), then a few loose drops hang beside them and stay behind when they walk, and every step leaves a damp print. `held(t, 25)` gives a count of drawings, not seconds: use `step25(t)` in `snorkel-cel.js`
