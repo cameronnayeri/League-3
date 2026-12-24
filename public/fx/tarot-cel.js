@@ -3,6 +3,7 @@
    Clug's cards stay: they are in tarot.js, which leaves its own marks on the street out while 'marks' is in off below. How a style file works: restyle.js */
 (window.Restyle ||= {})['tarot-cel'] = D => {
 const { env } = D, SHEETS = ['tarslabs', 'tarslabm', 'tarslabl', 'tarstar', 'tarmoon', 'tarsun', 'tarwrap', 'tarline', 'tarsnap', 'tartie', 'tarsign', 'tarcircle', 'tarflame', 'tarchase', 'tarup', 'tardown', 'tarhit'];
+for (const low of [0, 1]) env.drawnFor('tarot', SHEETS.filter(n => /^tar(slab|circle)/.test(n) === !!low), { low, style: 'cel' });
 const FLAT = { u: [1, 0, 0], v: [0, 1, 0] }, LONG = 400 /* how long the drawings of her line are */, RIM = 170 /* of the circle, as in drawn/tarot.js */, HALF = .72 * RIM;
 const show = (name, o) => env.drawn({ name, stand: 1, quick: 1, dx: 1, dy: 0, ...o }), pos = (t, e) => { const p = env.POS && env.POS(t); return p || [e ? e.x : t.x, e ? e.y : t.y]; };
 /* goes along with somebody. back: that much further away from the camera, so whoever it is about stands in front of it */
@@ -35,8 +36,6 @@ return {
     if (t.judged && !m.ring && !calls.some(c => c.on && c.id === t.id)) { m.ring = 1; with_('tarchase', t, null, { big: t.judged.good ? 0 : 1, z: 5, b: FLAT, stays: () => !!t.judged && !t.dead }); }
     if (!t.judged) m.ring = 0;
   },
-  /* the sheets are only loaded when she is in the match */
-  body() { if (!lands.soon) { lands.soon = 1; SHEETS.forEach(n => env.drawnSoon(n, /^tar(slab|circle)/.test(n) ? 1 : 0)); } },
   step(dt) {
     later = later.filter(q => (q.t -= dt) > 0 || (q.f(), false)); snaps = snaps.filter(s => env.NOW - s.t < .12); calls = calls.filter(c => env.NOW - c.t < 4 && env.NOW >= c.t); },
   clear() { later = []; snaps = []; calls = []; },

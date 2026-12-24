@@ -27,7 +27,9 @@ export const CORD = { speed: 1.6, settle: .5, trail: .45, hang: .85, whip: .3, s
   body: [['legL', 'shinL', .2], ['shinL', 'footL', .16], ['legR', 'shinR', .2], ['shinR', 'footR', .16], ['spine', 'hips', .3]] };
 
 export class Hair {
-  constructor(THREE, root, set = {}, bones = 'hair') {
+  /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first */
+  constructor(THREE, root, set = {}, bones = 'hair', over = null) {
+    this.over = over && over.ok ? over : null;
     this.set = { ...FEEL, ...set };
     const by = {}, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
     root.traverse(o => { if (o.isBone) by[o.name] = o; });
@@ -61,7 +63,7 @@ export class Hair {
         const len = i ? q.distanceTo(at[i - 1]) : 0;
         long += len;
         return { rest: q.clone().applyMatrix4(hi), low: q.clone().applyMatrix4(ri), len, k: i / (at.length - 1), p: V(), v: V(), at: V(), was: V(), lean: V(), t: V(), old: V(),
-          clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
+          off: this.over ? this.above(q) : 0, clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
       });
       // which side of her it hangs on, seen from above
       const from = place(this.head).applyMatrix4(ri), out = p[p.length - 1].low.clone().sub(from), up = V().set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(Q()).invert());
@@ -95,6 +97,27 @@ export class Hair {
     B.copy(l.B).sub(l.A);
     const u = Math.min(1, Math.max(0, C.copy(p).sub(l.A).dot(B) / (B.lengthSq() || 1)));
     return C.addScaledVector(B, -u).length();
+  }
+
+  /* how far a point is outside the cloth, next to the strip that is closest. Its way out is in U */
+  above(p) {
+    const { B, C, U } = this;
+    let near = 1e9, far = 0;
+    for (const c of this.over.c) {
+      for (let i = 0; i < c.b.length; i++) {
+        C.setFromMatrixPosition(c.b[i].matrixWorld);
+        if (i + 1 < c.b.length) B.setFromMatrixPosition(c.b[i + 1].matrixWorld).sub(C); // the last piece goes on the way the one before it goes
+        const u = Math.max(0, C.sub(p).dot(B) / -(B.lengthSq() || 1));
+        C.addScaledVector(B, i + 1 < c.b.length ? Math.min(1, u) : Math.min(1.6, u));
+        const d = C.lengthSq();
+        if (d < near) {
+          near = d;
+          U.copy(c.out).transformDirection(this.over.hips.matrixWorld);
+          far = -C.dot(U);
+        }
+      }
+    }
+    return far;
   }
 
   update(dt) {
@@ -164,6 +187,10 @@ export class Hair {
               const need = q.clear[j] * size, d = this.gap(q.p, l);
               if (d < need) q.p.addScaledVector(C, (need - d) / (d || 1));
             });
+            if (this.over) {
+              const need = q.off * size - this.above(q.p);
+              if (need > 0) q.p.addScaledVector(this.U, need);
+            }
             const past = A.copy(c.p[0].p).sub(q.p).dot(c.way) - c.long * size * s.side * q.k;
             if (past > 0) q.p.addScaledVector(c.way, past);
             const o = c.p[i - 1].p; // every piece keeps its length

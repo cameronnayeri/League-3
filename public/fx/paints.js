@@ -146,7 +146,7 @@ const LYING = 'vec3 eye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).
 let K = null;
 function kit() {
   if (K) return K; if (!env.VX) return null;
-  const low = batch(false), air = batch(false), top = batch(false), street = paint(), flame = paint(), hot = batch(true), scene = new THREE.Scene(), mesh = new THREE.Mesh(hot.geo, hot.mat); mesh.frustumCulled = false; scene.add(mesh); const layer = { scene, on: false, glow: .3, from: .7 }; const lit = env.VX.layer(layer);
+  const low = batch(false), air = batch(false), top = batch(false), street = paint(), flame = paint(), hot = batch(true), scene = new THREE.Scene(), mesh = new THREE.Mesh(R.pointed(hot.geo), hot.mat); mesh.frustumCulled = false; scene.add(mesh); const layer = { scene, on: false, glow: .3, from: .7 }; const lit = env.VX.layer(layer);
   K = { low, air, top, street, flame, hot, layer, models: [R.single(low.geo, low.mat, 4.4, 0), R.single(street.geo, street.mat, 4.5, 0), R.single(air.geo, air.mat, 7.2, 0), R.single(flame.geo, flame.mat, 7.3, 0), R.single(top.geo, top.mat, 7.4, 0)] };
   /* a second set under everybody and never cut off by the street: a charge, a burst or a slam is seen whole, and so is whoever stands in it */
   const under = { air: batch(false), flame: paint(), top: batch(false) }; K.under = Object.assign(Object.create(K), under); K.under.under = K.under; K.under.all = Object.values(under); K.under.all.forEach((m, i) => { m.mat.vertexShader = m.mat.vertexShader.replace(/}\s*$/, LYING); K.models.push(R.single(m.geo, m.mat, 4.6 + i / 20, 0)); });

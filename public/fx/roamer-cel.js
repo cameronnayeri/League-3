@@ -147,18 +147,19 @@ window.RoamerGhost = D => {
 (window.Restyle ||= {})['roamer-cel'] = D => {
   const { clamp } = D, W = window.RoamerDrawn(D), G = D.env.ghost = window.RoamerGhost(D), R = window.RoamerChains(D), NAMES = ['rcats', 'rcat', 'rflare', 'rbolt', 'rhit', 'rring', 'rspikes'], CRACKS = { ripples: 0, spikes: 0, light: 0 };
   /* Q is one drawing of dark ghost cats with lines of light, their bodies run on as ribbons (people/Cameron/drawn/roamcats.js, Cameron's pick, December 24). It goes from the suitcase to where the cone of the rules ends.
-     E is one of the same cats, drawn while the game runs (RoamerGhost above). R is the look he always had, made flat by flat.js. What is in here is drawn anew by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js (Cameron's pick, December 23).
+     E is one of the same cats, drawn while the game runs (RoamerGhost above). R is drawn while the game runs too (RoamerChains in roamer-links.js). What is in here is drawn anew by people/Cameron/drawn/roamer.js and played 25 a second by drawn.js (Cameron's pick, December 23).
      Nothing slides: a shot in the air is a new drawing further on, and the ones before it stay where they were made and are eaten */
+  D.env.drawnFor('roamer', NAMES, { style: 'cel' });
   const pose = (name, [x, y, z], dx, dy, o) => D.env.drawn({ name, x, y, z, dx, dy, turn: 1, quick: 1, ...o });
   return {
-    off: ['hand', 'cats', 'chains'], clear: W.clear, step() { for (const n of NAMES) D.env.drawnSoon(n); },
+    off: ['hand', 'cats', 'chains'], clear: W.clear,
     basic: {
       loose() { /* the flare comes with the shot, below: he may still be turning, the shot knows the way */ },
       hit(u, t) { const [x, y] = W.place(t), [ux, uy] = W.place(u), d = Math.hypot(x - ux, y - uy) || 1, dx = (x - ux) / d, dy = (y - uy) / d; pose('rhit', [x - dx * 24, y - dy * 24, t.kind === 'champ' ? 92 : 55], dx, dy, { near: 90, size: t.kind === 'champ' ? .74 : .6, light: { x, y, color: '#7a2bf5', k: [1, .9, .7, .45, .25, .1] } }); } },
     shot: { auto(q, s) { if (!q.off) { const h = s.by ? D.env.roamSpot(s.by, 'hand') : [q.x, q.y, 95]; q.off = [h[0] - q.x, h[1] - q.y, h[2] - 95]; q.long = Math.max(1, q.far); q.n = -1; const [tx, ty] = s.f ? W.place(s.f) : [q.x + q.dx * q.long, q.y + q.dy * q.long]; q.way = [tx - h[0], ty - h[1]]; if (q.long > 90) pose('rflare', h, ...q.way); } const n = Math.floor(q.t * 25 + 1e-6); if (n === q.n) return; q.n = n; if (n < 2) return; /* the thorn of the flare is its front until here */ const k = clamp(1 - q.went / q.long, 0, 1); pose('rbolt', [q.C[0] + q.off[0] * k, q.C[1] + q.off[1] * k, 95 + q.off[2] * k], ...(k > .3 ? q.way : [q.dx, q.dy]), { big: n % 2, light: { x: q.C[0], y: q.C[1], color: '#7a2bf5', k: [.5] } }); } },
     show: {
       /* the sound, the suitcase and the timing stay in roamer.js: mine('cats') is off, so the old swarm is not drawn */
-      roamcats(e) { const [x, y, z] = D.env.roamSpot(e.u, 'case'), [ux, uy] = W.place(e.u); D.env.drawn({ name: 'rcats', x, y, z, to: [ux + e.dx * e.r, uy + e.dy * e.r, 34], long: 640, light: { x: x + e.dx * 120, y: y + e.dy * 120, color: '#7a2bf5', k: [.8, 1, .9, .7, .5, .35, .2, .1] } }); return false; },
+      roamcats(e) { const [x, y, z] = D.env.roamSpot(e.u, 'case'), [ux, uy] = W.place(e.u); D.env.mark('markcats', { ...e, x: ux, y: uy }, e.r / 650, e.r * Math.tan(e.deg * Math.PI / 180) / (650 * Math.tan(11 * Math.PI / 180))); /* their shadow runs over the street, as far and as wide as they hit */ D.env.drawn({ name: 'rcats', x, y, z, to: [ux + e.dx * e.r, uy + e.dy * e.r, 34], long: 640, light: { x: x + e.dx * 120, y: y + e.dy * 120, color: '#7a2bf5', k: [.8, 1, .9, .7, .5, .35, .2, .1] } }); return false; },
       /* W: rring is a circle of 320, moved a little ahead: that is quakeEdge. The cracks are the ones he always had, a mark on the street may stay and fade */
       roamquake(e) { const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l; D.env.quake({ x: e.x, y: e.y, dx, dy, reach: e.r, look: CRACKS }); pose('rring', [e.x + dx * e.r * .06, e.y + dy * e.r * .06, 6], dx, dy, { lie: 1, size: e.r * .94 / 320, light: { x: e.x, y: e.y, color: '#7a2bf5', k: [1.6, 1.6, 1.3, 1, .7, .4, .2] } }); pose('rspikes', [e.x, e.y, 8], 1, 0, { stand: 1 }); },
       /* E: ticket.js keeps the time and the paper and asks G (RoamerGhost above) for the cat, the hole and the trip. Only the cats that bring him back start here */

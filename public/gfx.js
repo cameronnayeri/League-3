@@ -1257,7 +1257,14 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   /* the light the smoke of the vents and the brush stands in (fx/vents.js), set by the mood every picture */
   const SMOG = { dens: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } };
 
+  /* three.js makes another shader for a shape without any points than for one with them. Shapes that get their points later, when there is something to
+     draw, start with one, or the shader asked for ahead (ask) would be the wrong one and the page would wait for the right one at the first use */
+  const pointed = g => {
+    if (!g.attributes.position) g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+    return g;
+  };
   const single = (g, mt, order, z = 0) => {
+    pointed(g);
     lifted(mt);
     const o = new THREE.Mesh(g, mt);
     o.frustumCulled = false;
@@ -1705,8 +1712,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
-    if (by.hair0_0) inst.fro = new Hair(THREE, obj);
-    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord'); // the ends of a rope belt
+    if (by.hair0_0) {
+      if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
+      inst.fro = new Hair(THREE, obj);
+    }
+    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -2529,6 +2539,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
+        if (inst.skirt) inst.skirt.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
         inst.froT = clock;
@@ -2941,6 +2952,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     ahead,
     ask,
     askOne,
+    pointed,
     unready,
     get shaders() {
       return renderer.info.programs.length;

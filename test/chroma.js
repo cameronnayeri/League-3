@@ -33,7 +33,7 @@ const sees = (P, key) => { const u = P.M && P.M.w.units.find(q => q.kind === 'ch
   const A = player('Ann', 'clobber', 3), B = player('Bob', 'roamer', 77);
   ok('the other sees it', await until(() => sees(B, 'clobber') === 3, 6000), sees(B, 'clobber'));
   ok('so does the player', sees(A, 'clobber') === 3);
-  ok('one that does not exist is the original', sees(A, 'roamer') === 0);
+  ok('one that does not exist is the original', await until(() => sees(A, 'roamer') === 0, 6000), sees(A, 'roamer'));
   A.L.send({ k: 'pt', a: 'chroma', n: 5 });
   ok('a change shows', await until(() => sees(B, 'clobber') === 5, 4000));
   A.L.send({ k: 'pt', a: 'champ', key: 'roamer', c: 2 });

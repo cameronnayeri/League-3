@@ -161,6 +161,7 @@
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
+      env.mark('drunkwash', e, e.r / 480, e.wide / 50); // the wet street under it, as far and as wide as it hits
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: lit('#ffd890', .6), k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
     /* somebody was kicked: a splash goes along with them, and the street shows where they slid */
@@ -357,8 +358,14 @@
     env.drawn({ name: 'drunkblot', quick: 1, lie: 1, turn: 1, x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14, z: 4, dx: Math.cos(a), dy: Math.sin(a), size: .8 + .35 * Math.abs(Math.sin(a * 3)) });
     Object.assign(q, { x, y, t: env.NOW });
   }
+  let listed = false;
   function drinking(dt, units, pos) {
     frame++;
+    if (!listed) { // drawn.js is made after this file
+      listed = true;
+      env.drawnFor('drunk', ['drunkskid'], { low: 1 });
+      env.drawnFor('drunk', SHEETS);
+    }
     pour();
     for (const u of units) {
       if (u.kind !== 'champ') continue;
@@ -373,8 +380,6 @@
       }
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
-      env.drawnSoon('drunkskid', 1);
-      for (const n of SHEETS) env.drawnSoon(n);
       env.paints.kit(); // for the lines behind her Q
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
