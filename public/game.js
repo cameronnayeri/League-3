@@ -595,6 +595,8 @@ const roamHeard = e => {
   Snd.play(e.s === 'roamcathit' ? 'rqhit' : 'rwhit', e.t || e.u, 1, champ ? 1 : .35);
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
+// Drunk's. Stand ins from Snorkel and the match sounds, until she has her own
+const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop' };
 let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
 const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
@@ -884,6 +886,7 @@ function react(e) {
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
+            (e.u.key === 'drunk' && DRUNK[e.s]) ||
             (e.u.key === 'roamer' && ROAM[e.s]))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u
@@ -903,6 +906,7 @@ function react(e) {
             (e.u.key === 'smokey' && W3.smoked(e)) ||
             (e.u.key === 'ike' && W3.ike(e)) ||
             (e.u.key === 'snorkel' && W3.soaked(e)) ||
+            (e.u.key === 'drunk' && W3.drunk(e)) ||
             (e.u.key === 'roamer' && W3.roam(e))));
         if (W3 && e.u && e.u.key === 'roamer') {
           if (e.t && e.t.x != null && e.s !== 'roamchain') W3.hit(e.u, e.t, e.s === 'roambind' ? 1.6 : 1, mine);

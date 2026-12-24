@@ -1,0 +1,55 @@
+// Drunk over a slow line: she, her friend and her enemy all see the same thing
+const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, server, started } = online();
+(async () => {
+  await up(server);
+  const A = player('Cam', 'drunk');
+  await until(() => A.code);
+  const B = player('Foe', 'eon', A.code);
+  await until(() => A.lobby && A.lobby.all.length > 1);
+  const F = player('Friend', 'clobber', A.code);
+  await until(() => A.lobby && A.lobby.all.length > 2);
+  A.L.send({ k: 'start' });
+  await started(A, B);
+  await started(A, F);
+  await wait(300);
+  const a = A.M, b = B.M, f = F.M, px = -800, py = 2130;
+  const put = (P, x) => P.L.send({ k: 'hack', x: px + x, y: py });
+  const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === 'show:' + k).length;
+  put(A, 0); put(B, 250); put(F, -200);
+  await wait(700);
+  const on = (M, team, me) => M.w.champs.find(u => u.key === { a: 'drunk', b: 'eon', f: 'clobber' }[me]);
+  for (let i = 0; i < 30; i++) for (const k of ['r', 'q', 'w', 'e']) if (a.w.canRank(a.me, k)) { a.cmd({ k: 'rank', a: k }); await wait(8); }
+  for (const M of [a, b, f]) M.cmd({ k: 'stop' });
+  await wait(300);
+
+  const rate = f.w.rate(f.me);
+  a.cmd({ k: 'w', x: px - 200, y: py });
+  await until(() => f.me.pep > 0 && on(a, 0, 'f').pep > 0, 3000);
+  ok('W: the friend has it on their own page too', f.me.pep > 0 && f.w.rate(f.me) > rate * 1.3 && f.me.buffs.zip > 0 && f.me.shield > 0);
+  await wait(300);
+  ok('and it shows once to everybody', cnt(A, 'L', 'drunkw') === 1 && !cnt(A, 'S', 'drunkw') && cnt(F, 'S', 'drunkw') === 1);
+  await until(() => f.me.slow > 0, 6000);
+  ok('then the hangover', f.me.slow > 0 && !(f.me.pep > 0));
+
+  a.cmd({ k: 'q', x: px - 600, y: py });
+  await until(() => a.me.force > 0, 3000);
+  ok('Q reaches the friend and she gets faster', a.me.force === 1 && cnt(A, 'S', 'drunkheal') === 1);
+  await wait(1300);
+  ok('one wave on every screen, and it goes away', ![a, b, f].some(M => [...M.w.shots, ...M.w.rshots].some(s => s.k === 'booze')));
+
+  let hp = b.me.hp, x = b.me.x;
+  b.stats.big = 0;
+  a.cmd({ k: 'e', x: px + 250, y: py });
+  await wait(900);
+  ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 120 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
+
+  hp = b.me.hp;
+  a.cmd({ k: 'r', x: px, y: py });
+  await until(() => b.me.slow > 0, 3000);
+  ok('R ties them: slowed, and a rope for both', b.me.slow > 0 && cnt(B, 'S', 'drunktie') === 1);
+  await wait(2700);
+  const gap = Math.hypot(a.me.x - b.me.x, a.me.y - b.me.y);
+  ok('and yanks them in on both screens', b.me.hp < hp && gap < 220 && Math.hypot(on(a, 1, 'b').x - b.me.x, on(a, 1, 'b').y - b.me.y) < 20 && cnt(A, 'S', 'drunkyank') === 1, gap | 0);
+  srv.kill();
+  process.exit();
+})().catch(e => { console.log(e); srv.kill(); process.exit(1); });

@@ -1,0 +1,99 @@
+/* Drunk: Tipsy, the heal, the drink for an ally, the kick and the ropes */
+const { M, MAPS, ok } = require('./lib.js');
+const Y = 2130;
+const mk = (x = 0) => {
+  const w = M.World(MAPS.city);
+  w.rules.firstWave = w.nextWave = 1e9;
+  for (const c of w.camps) c.next = 1e9;
+  for (const q of w.units) if (q.kind === 'building') q.range = 0;
+  const u = w.join('me', 0, 'drunk');
+  const ev = [];
+  w.tool(u, { a: 'level', n: 18 });
+  u.x = u.px = -500;
+  u.y = u.py = Y;
+  const d = w.hack.dummy(x, Y, 'eon');
+  d.post = { x, y: Y };
+  d.max = d.hp = 9e4;
+  const pal = (x, y = Y) => {
+    const a = w.addBot(0, 'clobber', { mode: 'still', level: 10, x, y });
+    a.hp = 400;
+    a.def = { ...a.def, regen: 0 };
+    return a;
+  };
+  const t = { w, u, d, ev, pal, K: u.def.kit, s: c => w.send('me', c), go(s) { for (let i = 0; i < Math.round(s * 60); i++) { w.tick(); for (const e of w.events) if (e.s) ev.push(e.s); } } };
+  t.go(.05);
+  return t;
+};
+const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+{
+  const t = mk(-250), a = t.pal(-300), b = t.pal(-50), v0 = t.w.speed(t.u), hp = t.d.hp;
+  t.s({ k: 'q', x: 0, y: Y });
+  t.go(1.5);
+  ok('Q goes through allies and enemies and heals every ally once', a.hp > 450 && b.hp > 450 && t.ev.filter(s => s === 'drunkheal').length === 2, a.hp | 0, b.hp | 0);
+  ok('it does nothing to enemies', t.d.hp === hp);
+  ok('two heals, two stacks of Tipsy, faster', t.u.force === 2 && t.w.speed(t.u) > v0 * 1.05, v0 | 0, t.w.speed(t.u) | 0);
+  t.go(4.1);
+  ok('Tipsy wears off', !t.u.force && Math.abs(t.w.speed(t.u) - v0) < 1);
+}
+{
+  const t = mk(600), a = t.pal(-200), v = t.w.speed(a), r = t.w.rate(a);
+  t.s({ k: 'w', x: 600, y: Y });
+  t.go(.3);
+  ok('W needs an ally at the cursor', !t.u.cd.w);
+  t.s({ k: 'w', x: -200, y: Y });
+  t.go(.3);
+  ok('W: shield, move speed and attack speed', a.shield > 60 && t.w.speed(a) > v * 1.1 && Math.abs(t.w.rate(a) / r - 1 - t.K.wAs / 100) < .01, a.shield | 0);
+  t.go(t.K.wTime);
+  ok('then a hangover', a.slow > 0 && t.w.speed(a) < v * .8 && Math.abs(t.w.rate(a) - r) < .01, t.w.speed(a) | 0, v | 0);
+  t.go(t.K.wSick + .1);
+  ok('that ends too', !a.slow && Math.abs(t.w.speed(a) - v) < 1);
+}
+{
+  const t = mk(-300), hp = t.d.hp, x = t.d.x;
+  t.s({ k: 'e', x: 0, y: Y });
+  t.go(.7);
+  ok('E hurts, pushes back a little and counts for Tipsy', t.d.hp < hp && Math.abs(t.d.x - x - t.K.ePush) < 12 && t.u.force === 1, t.d.x - x | 0);
+  const s = mk(-300);
+  s.d.y = s.d.py = Y + 200;
+  s.go(.02);
+  s.s({ k: 'e', x: 0, y: Y });
+  s.go(.5);
+  ok('it is narrow', s.d.hp === s.d.max);
+}
+{
+  const t = mk(900);
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(.5);
+  ok('R needs an enemy champion near her', !t.u.cd.r);
+  const q = mk(-150), v = q.w.speed(q.d);
+  q.s({ k: 'r', x: 0, y: Y });
+  q.go(.5);
+  const hp = q.d.hp;
+  ok('R ties and slows', q.u.tied.length === 1 && q.w.speed(q.d) < v * .7 && hp > q.d.max - 1);
+  q.s({ k: 'move', x: -600, y: Y });
+  q.go(1);
+  ok('she can walk meanwhile', q.u.x < -560);
+  q.go(1.3);
+  ok('then yanks them in and hurts them', q.d.hp < hp && far(q.u, q.d) < q.K.rGap + 25 && !q.u.tied, far(q.u, q.d) | 0);
+  const s = mk(-150);
+  s.s({ k: 'r', x: 0, y: Y });
+  s.go(.5);
+  s.d.x = s.d.px = 600;
+  s.go(2.2);
+  ok('far enough away the rope breaks', s.d.hp === s.d.max && s.ev.includes('drunksnap') && !s.ev.includes('drunkyank'));
+}
+{
+  const t = mk(-150), seen = new Set();
+  t.w.leave(t.d);
+  const b = t.w.addBot(0, 'drunk', { mode: 'fight', level: 18, x: -400, y: Y }), a = t.pal(-600);
+  const foe = t.w.hack.dummy(-100, Y, 'eon');
+  foe.post = { x: -100, y: Y };
+  foe.max = foe.hp = 9e4;
+  for (let i = 0; i < 60 * 40; i++) {
+    a.hp = Math.min(a.hp, 500);
+    t.w.tick();
+    for (const e of t.w.events) if (e.k === 'spell' && e.u === b) seen.add(e.s);
+  }
+  ok('a bot uses all four', seen.size === 4, [...seen].join(''));
+}

@@ -1189,9 +1189,9 @@ function World(mapSettings, opt = {}) {
   const rate = u =>
     Math.min(
       2.5,
-      (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1)
+      (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
     );
-  /* dull: attacks slowed by dullBy for that many seconds */
+  /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
   w.rate = rate;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
@@ -1667,7 +1667,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2812,6 +2812,10 @@ function World(mapSettings, opt = {}) {
       shove,
       slow: slowDown,
       dull: dullDown,
+      /* attacks faster by this share for so many seconds, on anybody. over(t) runs when it wears off, not when they die */
+      pep(t, by, s, over) {
+        if (!CL) Object.assign(t, { pep: s, pepBy: by, pepOver: over });
+      },
       closest,
       k: u => u.def.kit,
       at: spot1,
@@ -3133,6 +3137,12 @@ function World(mapSettings, opt = {}) {
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
     u.slow = Math.max(0, u.slow - TICK);
     if (u.dull > 0) u.dull -= TICK;
+    if (u.pep > 0 && (u.pep -= TICK) <= 1e-6) {
+      const over = u.pepOver;
+      u.pep = 0;
+      u.pepOver = null;
+      if (over) over(u);
+    }
     u.root = Math.max(0, u.root - TICK);
     if (u.burn) {
       const b = u.burn;
@@ -3906,7 +3916,16 @@ function World(mapSettings, opt = {}) {
       if (!spec.ai[k]) continue; // nothing made yet
       const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
       if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
-      if (d > (typeof range === 'string' ? u.def.kit[range] : range)) continue;
+      const far = typeof range === 'string' ? u.def.kit[range] : range;
+      if (how === 'ally') {
+        /* for the most hurt friend in range. 'hurt' here: only when they lost some health */
+        const pal = w.champs
+          .filter(q => q !== u && q.team === u.team && !q.dead && dist(u, q) - q.r < far)
+          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85) || !some(p)) continue;
+        return c(k, v ? lead(u, pal, v, wait) : { x: pal.x, y: pal.y });
+      }
+      if (d > far) continue;
       /* a name: that number of the kit */
       if (when === 'low' && low > .6) continue;
       if (when === 'hurt' && u.hurtT > 1) continue;

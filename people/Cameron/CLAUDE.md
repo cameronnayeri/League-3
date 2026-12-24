@@ -95,6 +95,8 @@ Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): s
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
+Drunk, the new support, is on this branch only: Cameron tries her, picks her R and her name, then her own look, model, sounds and effects.
+
 This branch and the main link have the same eight champions: Clobber, Eon, Goro, Ike, Roamer, Servo, Smokey and Snorkel. Roamer has his long coat, his suitcase, a ranged basic attack and working Q, W, E and R, with no passive yet. Next: Cameron tries his abilities and tunes the numbers (Numbers, Roamer). All his effects have the glowing, ghostly look Cameron asked for. His Q cats have the shape of Cameron's own cat model. Later maybe: moves of his own. Everything up to v111 (merged 2026-12-23) is in `main`, except Servo's placeholder portrait, which stays on this branch only. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
@@ -203,6 +205,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `case.py` puts the suitcase in his left fist and bends that arm in every clip. A new clip needs `case.hold(rig, act, T['case'])`. The bone `lid` opens the suitcase, see the next line.
 - His suitcase opens: `public/lid.js` turns the bones `lid`, `case`, `handL`, `foreL` and `armL` after the animation, so it works with every clip (how far and how he holds it is in `FEEL` at the top). `openCase(u, { wait, hold })` and `burstCase(u, hold)` in `public/fx/roamer.js` say when, for any ability. Now only Q: a crack while he winds up, wide open just before the cats come out, then shut. A stun shuts it. The cats and the magic start from the middle of the opening.
 
+## Drunk's files
+
+- The tipsy support. Drunk is a placeholder name (key `drunk`). `drunk.glb`, `drunk.json` and her menu picture are copies of Eon's, so his stay as they are. Replace them when she has her own model.
+- Her block is at the end of `champs.js`. All numbers are first guesses. Her R follows Billy's from Deadlock. It is on its own there (`tie`, `yank`, `tied`), because Cameron may still pick Pocket's kind (damage over time around her) instead.
+- `pep(t, by, s, over)` in the engine: attack speed on anybody for a while, `over` runs when it wears off (her hangover). A bot ability aimed `'ally'` in `ai` goes to the most hurt friend.
+- `public/fx/drunk.js` draws amber lumps and ropes, as little as possible on purpose. Her sounds are borrowed from Snorkel (`DRUNK` in `game.js`). `test/drunk.js` and `test/drunk-online.js` check her.
+
 ## Buildings
 
 - Four textured buildings from Cameron's Midjourney pictures: store, cafe, mechanic (`mech`) and house. `people/Cameron/bld/make.py` cuts the raw pictures in `people/Cameron/art/bld/` (off GitHub) into `public/assets/bld/<kind>.png` and `bld.json`: natural size, each wall's picture rect, `cut` (where the repeating middle starts and ends, chosen so the repeat is seamless), the cafe's parapet lip, the house's roof tiles and gable, the mechanic's sign. In every side picture the left end is the front.
@@ -228,6 +237,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: New support champion, called Drunk for now, on a copy of Eon's model and moves. She gets faster when she heals allies or hurts enemies. Q heals allies in a line, W gives an ally speed and a shield and then a hangover, E kicks enemies back, R ties up enemies and yanks them in. Hardly any effects yet
 - 2026-12-24: The picture is sharper. Auto goes back to full sharpness after a slow moment and one stutter no longer lowers it, Sharp draws up to twice as fine as the screen (smooth edges and ink lines), and champions' textures are smooth up close instead of blocky. Small pixel pictures (Eon, the cigarette) stay as they are
 - 2026-12-23: Goro in style 2: R lands with one thick main bolt, E is thrown the right way in all eight directions, the dust of a missed Q is ahead of his paws and bigger (he used to cover it)
 - 2026-12-23: Ike's E dash in style 2 is a softer, smaller curved cut, like his E attacks

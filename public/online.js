@@ -365,6 +365,8 @@ function Match(go, settings, send) {
     u.wetT = a[c.wetT] ? 1 : 0;
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
+    u.pep = a[c.pep] || 0;
+    u.pepBy = a[c.pepBy] || 0;
     u.r = u.def.body * u.sz;
     u.marks = a[c.marks] ? { n: a[c.marks], left: 1 } : null;
 

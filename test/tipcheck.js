@@ -65,6 +65,8 @@ run('clobber', 'e', 0, .7);
 run('eon', 'q', 0, .6);
 run('eon', 'r', 0, 1.6);
 
+run('drunk', 'e', 0, .5);
+run('drunk', 'r', 0, 2.6);
 run('snorkel', 'q', 0, .5);
 run('snorkel', 'r', 0, .3, {
   pre: t => {

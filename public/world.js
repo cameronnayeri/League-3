@@ -1604,6 +1604,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'water') {
       if (s.big) env.lance(s, dx, dy); // on somebody she netted
       jet(s, s.big ? 'ab' : 'a', 'pistol', dx, dy, items);
+    } else if (s.k === 'booze' || (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'booze')) {
+      env.boozeShot(s, q, items);
     } else if (s.k === 'auto' && gooOf(s.key)) {
       gooShot(s, dx, dy, al);
     } else if (s.k === 'squirt') {
@@ -1928,6 +1930,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.storms(dt);
     env.hexing(dt);
     env.roaming();
+    env.drinking(dt, items, o.units, o.pos);
     env.ticketStep(dt, items); // before the cats: it says where its own cat is
     env.catsStep(dt, items);
     env.fistsStep(dt);
@@ -2260,7 +2263,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'paints', 'drawn', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2415,6 +2418,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     clHit,
     nue,
     nueHit,
+    drunk: env.drunk,
     ike,
     soaked,
     roam: env.roam,

@@ -13,7 +13,7 @@
              swingWay(u, a) which way a swing around direction a goes if the player did not pick a side, 1 or -1
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now
-     ai      how a bot uses it: [how to aim, range (or the name of a kit number), shot speed, wind up, chance]
+     ai      how a bot uses it: [how to aim ('ally': at the most hurt friend in range), range (or the name of a kit number), shot speed, wind up, chance]
 
    Own movement and drawings also run on the player's page, so they feel instant. Anything that touches
    someone else goes through A.hits, A.cone, A.line or a shot's hit, which only run on the server.
@@ -23,6 +23,7 @@
              again(u, k) seconds left to press a key a second time | gap(u, k) seconds until that is allowed
              wait(u, k, t)   for bots: true means do not press this key at t yet. A second press then comes as soon as it is false
              charged(u, k, t) for bots: null is no charge, false holds it, true lets go at t
+             pep(t, by, s, over) attacks faster by this share for s seconds, on an ally too. over(t) runs when it wears off
              stretch(u, t) more attack range against t only | far(u) the one that is for, so an attack move can pick them
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
@@ -901,6 +902,45 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
   snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
+
+/* ---------- 9. Drunk, the tipsy support. Cameron's. The name is a placeholder, and she borrows a copy of Eon's model and moves ---------- */
+/* R is on its own (tie and yank below), so it can be swapped for another ult without touching the rest */
+add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, as: .64, asG: 2.2, ms: 335, range: 425, body: 58, regen: 4.5, wind: .19, shot: 1500,
+  passive: ['Tipsy', 'Healing an ally champion or damaging an enemy champion gives move speed. It stacks.'], q: ['On the house', 'Pour a slow, wide wave of liquor in a line. It passes through everyone and heals each ally champion it touches. It does nothing to enemies.'], w: ['Liquid courage', 'Toss a drink to an ally champion. They get a shield, move speed and attack speed. When it wears off they are hungover and slowed for a moment.'],
+  e: ['Kicked out', 'Kick forward in a narrow line. Damages enemies and knocks them back a little.'], r: ['Pay your tab', 'Tie a rope of liquor to every enemy champion around her. They are slowed while it holds, and she can move and use her other abilities. Then she yanks them all in and damages them. Getting far enough away breaks the rope.'],
+  cd: { q: [8, 7.5, 7, 6.5, 6], w: [14, 13, 12, 11, 10], e: [12, 11, 10, 9, 8], r: [120, 105, 90] }, dmg: { q: ['Heals each ally', [50, 75, 100, 125, 150], { pct: .04 }], w: ['Shield', [60, 90, 120, 150, 180], { pct: .04 }], e: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], r: ['Damage', [150, 225, 300], { ad: .7 }] },
+  kit: { pUp: ['Passive each', 6, '% move speed'], pMax: ['Passive stacks up to', 5, ' times', [1, 10, 1]], pTime: ['Passive lasts', 4, ' s'],
+    qLen: ['Q range', 900, ' units'], qWide: ['Q to each side', 90, ' units'], qFast: ['Q speed', 850, ''], qWait: ['Q wind up', .2, ' s', [0, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]],
+    wRange: ['W range', 650, ' units'], wTime: ['W lasts', 4, ' s'], wMs: ['W move speed', 25, '%'], wAs: ['W attack speed', 35, '%'], wSlow: ['W hangover slow', 30, '%'], wSick: ['W hangover lasts', 1, ' s'], wWait: ['W wind up', .1, ' s', [0, 1, .05]], wRest: ['W stands still after', .05, ' s', [0, 1, .05]],
+    eLen: ['E range', 325, ' units'], eWide: ['E to each side', 50, ' units'], ePush: ['E knocks back', 150, ' units'], eWait: ['E wind up', .2, ' s', [0, 1, .05]], eRest: ['E stands still after', .1, ' s', [0, 1, .05]],
+    rSize: ['R size', 450, ' units'], rTime: ['R ropes hold for', 2, ' s'], rSlow: ['R slow', 35, '%'], rSnap: ['R rope breaks at', 900, ' units'], rGap: ['R yanks them to', 160, ' units from her'], rWait: ['R wind up', .25, ' s', [0, 1, .05]], rRest: ['R stands still after', .1, ' s', [0, 1, .05]] }, quiet: ['qWait', 'qRest', 'wWait', 'wRest', 'eWait', 'eRest', 'rGap', 'rWait', 'rRest'],
+  make: ({ w, CL, k, dm, aim, cast, rest, beam, line, damage, heal, shield, zip, pep, shove, slow, show, move, dist }) => {
+    const up = u => { const K = k(u); if (CL) return; u.force = Math.min(K.pMax, (u.force || 0) + 1); u.forceT = K.pTime; };
+    /* the ally champion nearest the cursor (within 300 of it) and in range, or why there is none */
+    const pal = (u, c) => { let b = null, bd = 1e9, far = false; for (const t of w.champs) { if (t === u || t.team !== u.team || t.dead) continue; const d = Math.hypot(t.x - c.x, t.y - c.y) - t.r; if (d > 300) continue; if (dist(u, t) - t.r > k(u).wRange) { far = true; continue; } if (d < bd) { bd = d; b = t; } } return b || (far ? 'Out of range' : 'Point at an ally champion'); };
+    const near = u => w.champs.filter(t => t.team !== u.team && !t.dead && !(t.inv > 0) && dist(u, t) - t.r < k(u).rSize);
+    /* R: tied holds who is on a rope. Only the server knows. stT is how long the ropes still hold */
+    const tie = u => { const K = k(u); u.stT = K.rTime; if (CL) return; u.tied = near(u); for (const t of u.tied) show(u, 'drunktie', { v: 'none', sly: 1, t, d: K.rTime }); };
+    const free = (u, t) => show(u, 'drunksnap', { v: 'none', sly: 1, t });
+    const yank = u => { const K = k(u), all = (u.tied || []).filter(t => !t.dead && w.champs.includes(t)); u.tied = null; if (!all.length) return; show(u, 'drunkyank', { v: 'none' });
+      for (const t of all) { damage(u, t, dm(u, 'r'), { spell: 1 }); if (t.dead) continue; const d = dist(u, t) || 1; if (d > K.rGap) shove(t, (u.x - t.x) / d, (u.y - t.y) / d, d - K.rGap, { v: 1700, ease: 1 }); } };
+    return { speed: (u, v) => v * (1 + k(u).pUp / 100 * (u.force || 0)),
+      dealt(u, t, d, o) { if (t.kind === 'champ' && t.team !== u.team && !(o && (o.item || o.burn))) up(u); },
+      tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }, u.stT > 0 && { a: 'r', n: 0, t: u.stT, of: k(u).rTime }], note: u => u.force ? `Tipsy ${u.force} of ${k(u).pMax}` : '',
+      need: (u, key) => key !== 'r' ? '' : u.stT > 0 ? 'The ropes are already out' : near(u).some(t => w.sees(u.team, t)) ? '' : 'No enemy champion close enough',
+      tick(u) { if (CL || !u.tied) return; const K = k(u); u.tied = u.tied.filter(t => { if (t.dead || !w.champs.includes(t)) return false; if (dist(u, t) > K.rSnap) { free(u, t); return false; } slow(t, K.rSlow / 100, .15); return true; }); },
+      done: yank, down(u) { if (u.tied) for (const t of u.tied) free(u, t); u.tied = null; },
+      /* it flies through everybody. heals: who was already healed by this one */
+      q(u, c) { const K = k(u); move(u, 'q', K.qWait); cast(u, aim(u, c), K.qWait, () => { rest(u, K.qRest); show(u, 'drunkq', { v: 'none' }); const healed = new Set([u]);
+        beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, seen: new Set(), hit() {}, step(s) { if (CL) return; for (const t of w.champs) { if (healed.has(t) || t.team !== u.team || t.dead || dist(s, t) > K.qWide + t.r) continue; healed.add(t); heal(t, dm(u, 'q')); up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },
+      w(u, c) { const K = k(u), t = pal(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } move(u, 'attack2', K.wWait);
+        cast(u, aim(u, t), K.wWait, () => { rest(u, K.wRest); if (t.dead) return; show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a' }); shield(t, dm(u, 'w'), K.wTime); zip(t, K.wMs, K.wTime);
+          pep(t, K.wAs / 100, K.wTime, () => slow(t, K.wSlow / 100, K.wSick)); }); },
+      e(u, c) { const K = k(u), a = aim(u, c); move(u, 'attack', K.eWait); cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' });
+        line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { damage(u, t, dm(u, 'e'), { spell: 1 }); if (!t.dead) shove(t, a[0], a[1], K.ePush, { v: 900, ease: 1 }); }); }); },
+      r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a' }); tie(u); }); } }; },
+  snd: { loose: 'sa', hit: 'sh' } /* Snorkel's, until she has her own */, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 850, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 300, 0, 0, .7] },
+  look: { attack: ['attack', 'attack2'], shot: 'booze' } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
