@@ -64,12 +64,15 @@ function put(sides, { x, y, z, turn = ONE, size = 1, paint = 'earth', mid = null
   const at = p => { const q = apply(turn, p.map((v, j) => (v * small + (mid ? mid[j] * gap : 0)) * S[j])); if (lean) { const h = Math.max(0, q[2]); q[0] += lean[0] * h; q[1] += lean[1] * h; } return [q[0] + x, q[1] + y, q[2] + z]; };
   for (const s of sides) { const m = apply(turn, s.n), l = m[0] * LIGHT[0] + m[1] * LIGHT[1] + m[2] * LIGHT[2], tone = l > .8 ? 0 : l > .4 ? 1 : l > -.1 ? 2 : 3, Q = s.P.map(at); fan(Q, !s.cut ? T[tone] : T.length < 5 ? T[Math.min(3, tone + 1)] : T[hot && l > .35 ? 5 : 4]); if (s.chip && !s.cut) fan(s.chip.map(at), T[Math.min(3, tone + 1)]); } }
 /* turns only 25 times a second, like the drawings round it. lies: seconds on the street before it sinks, cool: seconds until a hot piece is dark */
-function throwOut(o) { const a = Math.random() * 6.2832; flying.push({ t: 0, wait: 0, lies: .5, size: 1, paint: 'rubble', cool: 0, turn: ONE, axis: [Math.sin(a), Math.cos(a), .4], roll: 9, r: .6, ...o }); if (flying.length > 160) flying.shift(); }
+function throwOut(o) { const a = Math.random() * 6.2832; const q = { t: 0, wait: 0, lies: .5, size: 1, paint: 'rubble', cool: 0, turn: ONE, axis: [Math.sin(a), Math.cos(a), .4], roll: 9, r: .6, ...o }; q.turn ||= ONE; flying.push(q); if (flying.length > 160) flying.shift(); }
+let told = 0;
+/* one piece with a mistake in it goes away by itself and never takes the rest along */
 function draw(dt, items) {
-  flying = flying.filter(q => { if ((q.wait -= dt) > 0) return true; q.t += dt; const low = q.r * q.size * .62;
+  flying = flying.filter(q => { try { return fly(q, dt); } catch (e) { if (!told++) console.error('Stone: ' + (e.stack || e)); return false; } });
+  if (!n) return; pos.needsUpdate = col.needsUpdate = true; geo.setDrawRange(0, n); items.push({ model }); n = 0; }
+function fly(q, dt) { if ((q.wait -= dt) > 0) return true; q.t += dt; const low = q.r * q.size * .62;
     if (!q.down) { q.vz -= 1900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.z < low && q.vz < 0) { q.z = low; if (q.vz < -260) { q.vz *= -.28; q.vx *= .5; q.vy *= .5; q.roll *= .5; } else { q.down = q.t; q.roll = 0; } } }
     q.due = (q.due || 0) + dt; while (q.due > .04) { q.due -= .04; if (q.roll) q.turn = spin(q.axis, q.roll * .04, q.turn); }
-    const sink = q.down ? Math.max(0, q.t - q.down - q.lies) / .16 : 0; if (sink > 1) return false; put(q.sides, { ...q, paint: q.cool && q.t > q.cool ? 'ash' : q.paint, z: q.z - Math.ceil(sink * 4) / 4 * low * 2.2 }); return true; });
-  if (!n) return; pos.needsUpdate = col.needsUpdate = true; geo.setDrawRange(0, n); items.push({ model }); n = 0; }
+    const sink = q.down ? Math.max(0, q.t - q.down - q.lies) / .16 : 0; if (sink > 1) return false; put(q.sides, { ...q, paint: q.cool && q.t > q.cool ? 'ash' : q.paint, z: q.z - Math.ceil(sink * 4) / 4 * low * 2.2 }); return true; }
 env.wipe.push(() => { flying = []; n = 0; });
 return { stone: { ...window.Stone, put, throwOut, draw, ask: () => env.R.ask(model) } }; };
