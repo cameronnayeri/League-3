@@ -23,7 +23,7 @@
   const flying = new Map(); // shots
   const sick = new Map(); // who has the poison of her R: id -> { end, from, x, y, t }, the last three are the last spot they dripped on
   const on = new Map(); // id -> what goes round them just now
-  env.wipe.push(() => { ropes = []; due = []; seen.clear(); flying.clear(); on.clear(); sick.clear(); for (const id of [...strain.keys()]) slack(id); });
+  env.wipe.push(() => { ropes = []; due = []; seen.clear(); for (const q of flying.values()) if (q.told) q.told.quiet(); flying.clear(); on.clear(); sick.clear(); for (const id of [...strain.keys()]) slack(id); });
 
   const wait = (s, f) => due.push([env.NOW + s, f]);
   const spotOf = u => { const p = u && seen.get(u.id); return p && frame - p.frame < 2 ? p : null; };
@@ -58,6 +58,9 @@
   const EVENTS = {
     drunkache() {}, // these two are only heard
     drunkhang() {},
+    drunkq() {}, // and this one with the orb, in boozeShot()
+    /* the orb of her Q off a wall: some of its wisps stay there */
+    drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
     /* the drink gets there in seven drawings, then it splashes */
     drunkw(e) {
@@ -141,7 +144,10 @@
         q.off = [h[0] - x, h[1] - y, h[2]];
         q.far = Math.max(1, s.f ? Math.hypot(s.f.x - x, s.f.y - y) : 1);
         env.drawn({ name: 'drunkflick', quick: 1, turn: 1, x, y, dx, dy, at: () => q.C, stays });
-      } else env.drawn({ name: 'drunkorb', near: 40, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
+      } else {
+        q.told = say('dq', s); // as long as the whole way
+        env.drawn({ name: 'drunkorb', near: 40, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
+      }
     }
     q.frame = frame + 1; // the shots come before drinking() in a picture
     if (!q.off) q.C = { x, y, z: 70 };
@@ -194,7 +200,10 @@
     }
     ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
     for (const id of [...strain.keys()]) if (!ropes.some(q => q.u.id === id)) slack(id);
-    for (const [s, q] of flying) if (frame - q.frame > 60) flying.delete(s);
+    for (const [s, q] of flying) {
+      if (frame - q.frame > 5 && q.told) { q.told.quiet(); q.told = null; } // it ended early
+      if (frame - q.frame > 60) flying.delete(s);
+    }
     const now = due.filter(q => q[0] <= env.NOW);
     if (now.length) { due = due.filter(q => q[0] > env.NOW); for (const q of now) q[1](); }
   }
