@@ -986,6 +986,7 @@ function World(mapSettings, opt = {}) {
         hit: 9,
         slow: 0,
         slowBy: 0,
+        slows: null,
         stun: 0,
         root: 0,
         knock: null,
@@ -1203,6 +1204,12 @@ function World(mapSettings, opt = {}) {
   w.gap = (u, k) => (w.again(u, k) > 0 && hook(u).gap ? Math.max(0, hook(u).gap(u, k) || 0) : 0);
   w.note = u => (hook(u).note ? hook(u).note(u) : '');
 
+  /* how much slower they are, 0 to 1: only the strongest counts. A charm and a fear are slows like any other here */
+  const drag = u =>
+    Math.max(
+      u.slow > 0 ? u.slowBy : 0,
+      u.charm ? (u.charm.fear ? 1 - u.charm.fear : 1 - (u.charm.pace ?? 100 - rules.charmSlow) / 100) : 0
+    );
   const speed = u => {
     let v = u.ms;
     if (u.kind === 'champ') {
@@ -1214,7 +1221,7 @@ function World(mapSettings, opt = {}) {
       if (u.home) v *= 1.4;
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
-    if (u.slow > 0) v *= 1 - u.slowBy;
+    v *= 1 - drag(u);
     return u.root > 0 ? 0 : v > 490 ? v * .5 + 230 : v > 415 ? v * .8 + 83 : v;
   };
 
@@ -1696,7 +1703,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -1964,12 +1971,29 @@ function World(mapSettings, opt = {}) {
   const ten = t => (t.tenT > 0 ? 1 - SPELLS.cleanse.less / 100 : 1) * (1 - (t.ten || 0) / 100);
   w.ten = ten;
 
+  /* slows do not add up. The strongest is the one in t.slow (time left) and t.slowBy, the only one that counts. Weaker ones that last
+     longer wait in t.slows with their own time running, and take over when it ends (sick). Only the server keeps those */
+  const slowWaits = (t, by, left) => {
+    if (CL || !(left > t.slow)) return;
+    const l = t.slows || [];
+    if (l.some(q => q.by >= by && q.left >= left)) return;
+    t.slows = [...l.filter(q => q.by > by || q.left > left), { by, left }];
+  };
   const slowDown = (t, by, s) => {
     if (t.kind === 'building' || t.inv > 0) return;
     s *= ten(t);
-    if (t.slow <= 0 || by >= t.slowBy) {
+    if (!(t.slow > 0)) {
       t.slowBy = by;
       t.slow = s;
+    } else if (by === t.slowBy) {
+      t.slow = Math.max(t.slow, s);
+    } else if (by < t.slowBy) {
+      slowWaits(t, by, s);
+    } else {
+      const [was, left] = [t.slowBy, t.slow];
+      t.slowBy = by;
+      t.slow = s;
+      slowWaits(t, was, left);
     }
   };
   const dullDown = (t, by, s) => {
@@ -2216,7 +2240,7 @@ function World(mapSettings, opt = {}) {
         u.stun = 0;
         next(u);
       }
-      Object.assign(u, { root: 0, slow: 0, dull: 0, weakT: 0, ign: null, cutT: 0, tenT: S.dur, charm: null });
+      Object.assign(u, { root: 0, slow: 0, slows: null, dull: 0, weakT: 0, ign: null, cutT: 0, tenT: S.dur, charm: null });
       return emit('summon', { u, s });
     }
 
@@ -3098,7 +3122,7 @@ function World(mapSettings, opt = {}) {
         const d = Math.hypot(u.x - c.x, u.y - c.y);
         const dx = d > 1 ? (u.x - c.x) / d : -u.fx;
         const dy = d > 1 ? (u.y - c.y) / d : -u.fy;
-        const s = speed(u) * c.fear * TICK;
+        const s = speed(u) * Math.max(1, c.fear) * TICK; // below 1 it is a slow, see drag()
         u.fx = dx;
         u.fy = dy;
         u.moving = true;
@@ -3111,7 +3135,7 @@ function World(mapSettings, opt = {}) {
       } else if (c.by) {
         const d = dist(u, c.by);
         if (d > u.r + c.by.r + 6) {
-          const s = Math.min(d - u.r - c.by.r, ((speed(u) * (c.pace ?? 100 - rules.charmSlow)) / 100) * TICK);
+          const s = Math.min(d - u.r - c.by.r, speed(u) * Math.max(1, (c.pace || 0) / 100) * TICK);
           const dx = (c.by.x - u.x) / d;
           const dy = (c.by.y - u.y) / d;
           u.fx = dx;
@@ -3166,6 +3190,17 @@ function World(mapSettings, opt = {}) {
     }
     if (u.marks && (u.marks.left -= TICK) <= 0) u.marks = null;
     u.slow = Math.max(0, u.slow - TICK);
+    if (u.slows) {
+      for (const q of u.slows) q.left -= TICK;
+      u.slows = u.slows.filter(q => q.left > 1e-6);
+      if (!(u.slow > 0) && u.slows.length) {
+        const q = u.slows.reduce((a, b) => (b.by > a.by ? b : a));
+        u.slow = q.left;
+        u.slowBy = q.by;
+        u.slows = u.slows.filter(o => o !== q);
+      }
+      if (!u.slows.length) u.slows = null;
+    }
     if (u.dull > 0) u.dull -= TICK;
     u.root = Math.max(0, u.root - TICK);
     if (u.burn) {
