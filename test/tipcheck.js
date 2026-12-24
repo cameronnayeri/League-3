@@ -65,6 +65,7 @@ run('clobber', 'e', 0, .7);
 run('eon', 'q', 0, .6);
 run('eon', 'r', 0, 1.6);
 
+run('drunk', 'q', 1, 1.2);
 run('drunk', 'e', 0, .5);
 run('drunk', 'r', 0, 2.6, { pre: t => t.w.set('CHAMPS.drunk.kit.rKind', 1) });
 run('drunk', 'r', 1, 10.6);

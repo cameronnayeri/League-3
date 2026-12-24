@@ -57,6 +57,7 @@ let o = {
   fps: true,
   shade: '',
   click: 'arrows', // the mark where you clicked to walk (clicks.js)
+  bars: 'plain', // the look of the health bars (hpbars.js)
   song: 'citypop', // the music (music.js): which track, playing or not, how loud, and if it stays on that one
   songOn: true,
   songVol: 35,
@@ -648,9 +649,9 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
-const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
 const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
-const DRUNKAT = { drunkheal: 'dheal', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
+const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
 const drunkHeard = e => {
   if (DRUNKAT[e.s] && e.t && e.t.x != null) Snd.play(DRUNKAT[e.s], e.t, 1, e.t.kind === 'champ' ? 1 : .35);
 };
@@ -1409,7 +1410,7 @@ function swingDraw(x, y) {
   pen.fill(c, on);
 }
 
-function act(k, shift) {
+function act(k, shift, own) {
   aim = false;
   swingIt = null;
   if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
@@ -1426,9 +1427,11 @@ function act(k, shift) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
   const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
-  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys */
+  /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys. own: with Alt, always yourself */
   const H = w.hook(me);
-  const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ', true);
+  const pals = H && H.pals && H.pals.includes(k);
+  if (own && !pals) return;
+  const pal = own ? me : pals && under(true, u => u.team === 0 && u.kind === 'champ', true);
   send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
@@ -1669,6 +1672,13 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && panel.wide && (k === 'z' || k === 'y')) {
     e.preventDefault();
     ask({ k: 'map', [k === 'y' || e.shiftKey ? 'redo' : 'undo']: 1 });
+    return;
+  }
+  /* Alt and an ability: on yourself, for those that can go on a friend. By the key's place, since Alt writes other letters on a Mac */
+  const own = e.altKey && !e.ctrlKey && !e.metaKey && /^Key([QWER])$/.exec(e.code);
+  if (own) {
+    e.preventDefault();
+    if (!e.repeat) act(own[1].toLowerCase(), false, true);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3058,6 +3068,18 @@ function build() {
     })
   );
 
+  $('hpbars').replaceChildren(
+    ...Object.entries(HpBars.LOOKS).map(([k, l]) => {
+      const b = el('button', HpBars.lookOf(o.bars) === l ? 'on' : '', l.name);
+      b.onclick = () => {
+        o.bars = k;
+        save();
+        build();
+      };
+      return b;
+    })
+  );
+
   const op = $('opts');
   op.replaceChildren(
     ...[['range', 'Attack range ring'], ['circles', 'Circles under champions'], ['hold', 'Full screen keeps the mouse inside'], ['fps', 'Show frames per second']].map(([k, n]) => {
@@ -3193,18 +3215,16 @@ const line = (a, b, c, lw) => {
 
 const lately = new WeakMap();
 
-function hp(u, x, y, z, wd, h, c, seg) {
+/* more: what only a champion's bar shows, for the looks in hpbars.js */
+function hp(u, x, y, z, wd, h, c, seg, more) {
   const nr = near();
+  const look = HpBars.lookOf(o.bars);
+  const [W, H] = [wd, h];
   wd *= nr;
   h = Math.max(2, h * nr);
   const q = over(u, x, y, z);
   const X = Math.round(q[0] - wd / 2);
   const Y = Math.round(q[1]);
-  g.fillStyle = '#000';
-  g.fillRect(X - 2, Y - 2, wd + 4, h + 4);
-  g.strokeStyle = seg ? C.fg : C.mut;
-  g.lineWidth = 1;
-  g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
   const sh = u.shield || 0;
   const tot = Math.max(u.max, u.hp + sh);
   /* what was just lost stays white for a moment, then drains */
@@ -3219,6 +3239,22 @@ function hp(u, x, y, z, wd, h, c, seg) {
   } else if ((l.t -= pass) <= 0) {
     l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass);
   }
+  const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100; // health for each tick
+  if (look.champ) {
+    const S = { w: W, h: H, hp: Math.max(0, u.hp), max: u.max, shield: sh, was: l.v, tone: c, seg: seg ? s : 0 };
+    g.save();
+    g.translate(X, Y);
+    g.scale(nr, nr);
+    if (more) look.champ(g, Object.assign(S, more));
+    else look.small(g, S);
+    g.restore();
+    return [X, Y];
+  }
+  g.fillStyle = '#000';
+  g.fillRect(X - 2, Y - 2, wd + 4, h + 4);
+  g.strokeStyle = seg ? C.fg : C.mut;
+  g.lineWidth = 1;
+  g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
   if (l.v > u.hp) {
     g.fillStyle = '#ffffff';
     g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h);
@@ -3231,7 +3267,6 @@ function hp(u, x, y, z, wd, h, c, seg) {
   }
   if (seg) {
     g.fillStyle = '#000';
-    const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100;
     for (let i = s; i < u.max; i += s) {
       g.fillRect(Math.round(X + (wd * i) / tot), Y, i % 1000 ? 1 : 2, i % 1000 ? h * .5 : h);
     }
@@ -3368,79 +3403,92 @@ function bars(u, x, y) {
     return;
   }
 
+  const look = HpBars.lookOf(o.bars);
+  const tone = mine ? 'grn' : u.team === 0 ? 'blu' : 'red';
+  const full = near() >= .9; // from far away only the bar itself
   const q = over(u, x, y, z);
-  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8);
-  const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1);
-  {
-    const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
-    const ex = H && H.exec ? H.exec(me) : 0;
-    if (ex > 0) {
-      const nr = near();
-      const wd = 110 * nr;
-      const h = Math.max(2, 10 * nr);
-      const X = Math.round(b[0] + (wd * ex * u.max) / Math.max(u.max, u.hp + (u.shield || 0)));
-      g.fillStyle = '#e8e8e8';
-      g.fillRect(X - 2, b[1] - 3, 4, h + 6);
-      g.fillStyle = '#111';
-      g.fillRect(X - 1, b[1] - 2, 2, h + 4);
+  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - (look.up || 8));
 
-      if (u.hp < u.max * ex) {
-        const k = .6 + .4 * Math.sin(w.t * 9);
-        g.save();
-        g.shadowColor = '#ff1a2e';
-        g.shadowBlur = (8 + 10 * k) * nr;
-        g.strokeStyle = `rgba(255,40,56,${.75 + .25 * k})`;
-        g.lineWidth = Math.max(2, 3 * nr);
-        g.strokeRect(b[0] - 3, b[1] - 3, wd + 6, h + 6);
-        g.shadowBlur = 0;
-        g.globalAlpha = .25 + .2 * k;
-        g.fillStyle = '#ff2a3a';
-        g.fillRect(b[0], b[1], wd, h);
-        g.restore();
-      } /* in reach of the execute: the bar glows red, pulsing */
+  /* an execute line, like Pyke's: Ike's R kills enemies below it */
+  const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
+  const exec = (H && H.exec && H.exec(me)) || 0;
+  const glow = u.hp < u.max * exec ? HpBars.pulse(w.t) : 0; // in reach of the execute: the bar glows red, pulsing
+
+  /* every move with a cast time fills a bar until it goes off. It stays full and white for a blink, so even a quick one
+     can be seen. eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */
+  const c = u.cast || u.eUp || u.wUp;
+  const seen = casting.get(u);
+  const cast = full && c && c.d < 5 ? clamp((c.t + al * TICK) / c.d, 0, 1) : 0;
+  if (cast) casting.set(u, { at: w.t, k: cast });
+  const done = full && !cast && !!seen && w.t - seen.at < .07 && seen.k > .85;
+
+  // your own attack timer is above it and never hidden, so it is clear that a spell does not restart it
+  let atk = null;
+  if (full && mine && u.atk > 0) {
+    const was = timer.get(u) || { atk: 0, k: 0 };
+    /* getting faster halfway never moves it back */
+    atk = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1));
+    timer.set(u, { atk: u.atk, k: atk });
+  }
+  const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
+  const named = net || u.bot;
+
+  if (look.champ) {
+    hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, named, full });
+    return;
+  }
+
+  const b = hp(u, x, y, z, 110, 10, tone, 1);
+  if (exec > 0) {
+    const nr = near();
+    const wd = 110 * nr;
+    const h = Math.max(2, 10 * nr);
+    const X = Math.round(b[0] + (wd * exec * u.max) / Math.max(u.max, u.hp + (u.shield || 0)));
+    g.fillStyle = '#e8e8e8';
+    g.fillRect(X - 2, b[1] - 3, 4, h + 6);
+    g.fillStyle = '#111';
+    g.fillRect(X - 1, b[1] - 2, 2, h + 4);
+
+    if (glow) {
+      g.save();
+      g.shadowColor = '#ff1a2e';
+      g.shadowBlur = (8 + 10 * glow) * nr;
+      g.strokeStyle = `rgba(255,40,56,${.75 + .25 * glow})`;
+      g.lineWidth = Math.max(2, 3 * nr);
+      g.strokeRect(b[0] - 3, b[1] - 3, wd + 6, h + 6);
+      g.shadowBlur = 0;
+      g.globalAlpha = .25 + .2 * glow;
+      g.fillStyle = '#ff2a3a';
+      g.fillRect(b[0], b[1], wd, h);
+      g.restore();
     }
   }
-  /* an execute line, like Pyke's: Ike's R kills enemies below it */
-  if (near() < .9) return;
+  if (!full) return;
   g.fillStyle = '#000';
   g.fillRect(b[0] - 24, b[1] - 2, 21, 14);
   g.font = '700 14px Overpass,Arial,sans-serif';
   g.textAlign = 'center';
   g.fillStyle = C.fg;
   g.fillText(u.level, b[0] - 13.5, b[1] + 9.5);
-  /* every move with a cast time fills a bar until it goes off. It stays full and white for a blink, so even a quick one
-     can be seen */
-  const k = u.cast || u.eUp || u.wUp;
-  const seen = casting.get(u);
-  const /* eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */ full =
-      k && k.d < 5 ? clamp((k.t + al * TICK) / k.d, 0, 1) : 0;
-  if (full) casting.set(u, { at: w.t, k: full });
-  const done = !full && seen && w.t - seen.at < .07 && seen.k > .85;
 
-  // your own attack timer is above it and never hidden, so it is clear that a spell does not restart it
   const low = mine ? 21 : 13;
-
-  if (full || done) {
+  if (cast || done) {
     g.fillStyle = '#000';
     g.fillRect(b[0] - 2, b[1] + low, 114, 9);
     g.fillStyle = done ? '#ffffff' : '#58c8ff';
-    g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : full), 5);
+    g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : cast), 5);
   }
 
-  if (mine && u.atk > 0) {
-    const was = timer.get(u) || { atk: 0, k: 0 };
-    /* getting faster halfway never moves it back */
-    const k = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1));
-    timer.set(u, { atk: u.atk, k });
+  if (atk != null) {
     g.fillStyle = '#000';
     g.fillRect(b[0] - 1, b[1] + 13, 112, 5);
     g.fillStyle = C.yel;
-    g.fillRect(b[0], b[1] + 14, 110 * k, 3);
+    g.fillRect(b[0], b[1] + 14, 110 * atk, 3);
   }
-  if (u.force > 0 && u.key === 'clobber') {
+  if (pips) {
     for (let i = 0; i < 10; i++) {
-      g.fillStyle = i < u.force ? (u.force >= 10 ? C.red : C.yel) : '#000a';
-      g.fillRect(b[0] + i * 11, b[1] - (net || u.bot ? 26 : 10), 9, 5);
+      g.fillStyle = i < pips ? (pips >= 10 ? C.red : C.yel) : '#000a';
+      g.fillRect(b[0] + i * 11, b[1] - (named ? 26 : 10), 9, 5);
     }
   }
 }
