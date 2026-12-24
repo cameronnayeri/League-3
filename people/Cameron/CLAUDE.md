@@ -257,6 +257,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The champion portraits in the testing tools are back. The panel had its own `at()` that hid the shared one for file addresses, so it is called `under()` now. New buildings in the Map tab get their real sizes again too
 - 2026-12-24: The mark of an attack move is red now, like in League
 - 2026-12-24: Drunk no longer gets tipsy from basic attacks, only from healing friends and hitting enemies with abilities. The lines behind her Q are thin and soft
 - 2026-12-24: Boulder has a sound for every moment. The 18 that had none got random picks from the sound board (`boulderfill.sfx`, `FILL` in `sound.js`) until Clug picks his. His own eight stay
