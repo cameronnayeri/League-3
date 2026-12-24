@@ -15,7 +15,7 @@
      Her sheets are drawn in yellow. Another pick is put on while they are shown, so nothing is baked again. Only what is yellow changes: the green of Q and W and the pale air of her kick stay, and where W turns from yellow to green it now turns from the new color.
      tones: what the deepest shadow, the shadow, the liquor itself and its light become. glow: the light around it. All after real drinks */
   const DRINKS = [
-    { name: 'Yellow (now)' },
+    { name: 'Yellow' },
     { name: 'Whisky amber', tones: ['#4a1c08', '#7d3209', '#d9711a', '#ffe3b0'], glow: '#ff8a2a' },
     { name: 'Aperol orange', tones: ['#8c1f08', '#c93a0c', '#ff6a1f', '#ffe6c8'], glow: '#ff6a2a' },
     { name: 'Cloudy sake', tones: ['#7d6f66', '#a89888', '#f3ead6', '#fffefa'], glow: '#fff0d0' },
@@ -23,7 +23,7 @@
     { name: 'Rosé pink', tones: ['#8a1f4c', '#c23a6e', '#ff86ab', '#fff0f0'], glow: '#ff7aa8' },
     { name: 'Violet liqueur', tones: ['#2c1160', '#4d239c', '#9a5cf5', '#efe2ff'], glow: '#9a60ff' }
   ];
-  fx("Drunk's liquor", [['dr.liquor', 'Color', 0, 0, DRINKS.length - 1, 1, DRINKS.map(d => d.name)]]);
+  fx("Drunk's liquor", [['dr.liquor', 'Color', 3, 0, DRINKS.length - 1, 1, DRINKS.map(d => d.name)]]);
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const V3 = env.R.three.Vector3;
   const DYE = { uTone: { value: [0, 0, 0, 0].map(() => new V3()) }, uShine: { value: new V3() }, uDye: { value: 0 } };
