@@ -483,6 +483,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     );
 
+    const about = el('p', 'mut');
+    rows.push(() => {
+      const t = Houses.MODES[Houses.key].about;
+      if (about.textContent !== t) about.textContent = t;
+    });
+    list.push(
+      head('Houses in front of you (J)'),
+      seg(Object.entries(Houses.MODES).map(([k, m]) => [k, m.name]), () => Houses.key, c.houses, 'seg hs'),
+      about
+    );
     list.push(
       head('Time'),
       seg(

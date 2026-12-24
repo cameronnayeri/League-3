@@ -98,6 +98,12 @@ const pickLook = k => {
   lookList();
 };
 const lookName = () => (Looks.key ? Looks.LOOKS[Looks.key].name : 'Normal');
+/* how houses in front of you get out of the way (houses.js), only for you */
+const setHouses = k => {
+  Houses.set(k);
+  W3.keep();
+  say(`Houses in front of you: ${Houses.MODES[Houses.key].name}`);
+};
 /* the next look in the list, or the one before, round and round */
 const stepLook = by => {
   const all = ['', ...Object.keys(Looks.LOOKS)];
@@ -1648,12 +1654,18 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.target.matches('textarea,input:not([type=range])')) return;
+  /* K: the next look, Shift and K the one before, only for you */
   if (k === 'k' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     stepLook(e.shiftKey ? -1 : 1);
     return;
   }
-  /* K: the next look, Shift and K the one before, only for you */
+  /* J: the same for houses in front of you (houses.js) */
+  if (k === 'j' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && W3) {
+    e.preventDefault();
+    setHouses(Houses.next(e.shiftKey ? -1 : 1));
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && panel.wide && (k === 'z' || k === 'y')) {
     e.preventDefault();
     ask({ k: 'map', [k === 'y' || e.shiftKey ? 'redo' : 'undo']: 1 });
@@ -2190,6 +2202,7 @@ function tip() {
 }
 
 panel = Panel({
+  houses: setHouses,
   el,
   P,
   G,
@@ -3956,6 +3969,7 @@ function draw(dt) {
     sees,
     al,
     me: [mx, my],
+    self: me,
     hover,
     locked: picked,
     hid: w.hid,

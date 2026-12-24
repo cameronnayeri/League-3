@@ -17,8 +17,9 @@ const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v
 /* time of day, picked by each player for themselves (Settings, or N in a match). Day is warm late afternoon light like Cameron's overpass picture: haze is the fog and sky, light multiplies everything */
 const MOODS = { Day: { time: 0, tint: 0, fog: .2, sat: 1.02, lamps: .8, pools: 0, smog: .9, haze: '#cdd9e4', light: '#f8faff', zenith: '#6fa3d6', veil: '#22304a', veilA: .8 }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1, zenith: '#141a33' } };
 const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...((kept.mood && Object.values(MOODS).find(q => q.time === kept.mood.time)) || MOODS.Day) }, cut: kept.cutaway !== false }; /* only which mood was picked is kept: its colors always come fresh from MOODS */ /* an old saved mood (Dusk, Evening) starts as Day */
-const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut }); } catch {} };
+const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut, houses: window.Houses && Houses.key }); } catch {} };
 
+  Houses.set(kept.houses);
   const setMood = n => {
     const m = look.mood;
     for (const k of ['haze', 'light', 'zenith', 'pools', 'veil', 'veilA']) delete m[k];
@@ -71,6 +72,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     const L = c.layers;
     if (city) for (const m of [...city.parts, ...city.towers.map(t => t.m)]) R.drop(m);
     lots = c.lots;
+    Houses.place(c.houses);
 
     city = {
       parts: [
@@ -1954,6 +1956,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           monster(u, x, y, dt, T, items);
         }
         env.restyling(u, x, y, dt);
+        if (Houses.key === 'shape' && u.kind === 'champ' && !u.dead && Houses.covers(x, y, 0)) {
+          const who = u === o.self ? 3 : o.self && u.team === o.self.team ? 1 : 2;
+          for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].behind = who;
+        }
         const deep = env.within(u, x, y, dt); // in smoke: darker and a bit see-through
         if (deep > 0) env.shadow(items, n0, deep);
       }
@@ -2076,6 +2082,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     PF.out();
     const H = cv.clientHeight;
     const VIEW = window.CAPCAM || view;
+    const tilt = VIEW ? VIEW.pitch : o.pitch || PITCH;
+    const away = Math.cos(tilt) * o.dist;
+    const yaw = VIEW ? VIEW.yaw || 0 : 0;
+    const houses = Houses.step(look.cut && o.me && !(o.self && o.self.dead) && o.dist < 3200 ? o.me : null, [o.cam.x + Math.sin(yaw) * away, o.cam.y - Math.cos(yaw) * away, Math.sin(tilt) * o.dist], dt);
     /* look from somewhere else: { yaw, pitch, dist, z }. The Workshop sets view, captures CAPCAM */
     R.frame({
       cam: {
@@ -2090,7 +2100,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       time: NOW,
       mood: look.mood,
       after: camera => VX.draw(camera, dt),
-      cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null
+      cutAt: look.cut && o.me && o.dist < 3200 ? [o.me[0], o.me[1], 90] : null,
+      houses
     });
     PF.out();
   }

@@ -405,7 +405,10 @@ const MU = {
   mLamp: { value: 1 },
   mPool: { value: 1 },
   mPoolC: { value: new THREE.Vector4(0, 0, 0, 0) }, // another color for the lamp light on the street, the last number is how much of it
-  mCut: { value: new THREE.Vector4(0, 0, 0, 0) }
+  mCut: { value: new THREE.Vector4(0, 0, 0, 0) },
+  hHow: { value: 0 }, // houses in front of you, see houses.js: which way they get out of it
+  hMe: { value: 0 }, // where you stand from back to front: only what is nearer to the camera gets the soft hole
+  hData: { value: null } // and for each house how tall it is now and how far it has faded
 };
 /* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
    No lights: the shaders skip all of it and nothing is sent. LIGHTS is how many shine at once */
@@ -433,7 +436,16 @@ const MOOD_FS = `#include <opaque_fragment>
 #endif
     gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
   if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (mix(vec3(.3), .07 + 1.6 * gl_FragColor.rgb, rClear) + edge * edge); }
-  if (rCut > .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
+#ifdef HOUSES
+  { /* a fixed pattern of dots that thins out, so a house fades without having to be drawn after everything else. The numbered picture (rMood under 0) only knows there or gone */
+    vec2 g = mod(floor(gl_FragCoord.xy), 4.); vec2 g2 = mod(g, 2.), g4 = floor(g / 2.); float dot4 = (4. * mod(2. * g2.x + 3. * g2.y, 4.) + mod(2. * g4.x + 3. * g4.y, 4.) + .5) / 16.; if (rMood < -.5) dot4 = .5;
+    float foot = 1. - smoothstep(4., 20., vWorld.z), there = 1.;
+    if (vFade > 0.) there = max(foot, 1. - vFade);
+    if (hHow > .5 && hHow < 1.5 && mCut.w > 0. && vWorld.y < hMe) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y;
+      float wob = sin(vWorld.x * .043 + sin(vWorld.z * .051) * 1.7) * .06 + sin(vWorld.z * .067 + vWorld.x * .021 + 2.) * .05; there = max(foot, smoothstep(.62, 1.02, length(d * vec2(1., .8)) / mCut.w + wob)); }
+    if (there < dot4) discard; }
+  if (hHow < .5 && mCut.w > 0. && vWorld.z > 24. && vDeep < mCut.z - 30.) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y; float q = mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.), l = length(d * vec2(1., .8)) / mCut.w; if (l < .72 || (l < 1. && q < .5)) discard; }
+#endif
   vec3 lit = vec3(0.); if (lMany > 0 && rMood > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); vec3 b = lightAt(vWorld, dot(n, cameraPosition - vWorld) < 0. ? -n : n);
     lit = (gl_FragColor.rgb + LIT_DARK) * b; if (rMood < .9) { lit *= .85; lit /= 1. + max(lit.r, max(lit.g, lit.b)) * 1.3; } }
   if (mOn > .5 && rMood > -.5) { vec3 c = gl_FragColor.rgb; float fog = smoothstep(1.02, 2.3, vDeep / mDist) * mFogA;
@@ -442,6 +454,9 @@ const MOOD_FS = `#include <opaque_fragment>
     gl_FragColor.rgb = c; } else gl_FragColor.rgb += lit;
   gl_FragColor.rgb *= 1. - rDim;
   if (rHit > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, rHitC, rHit);`;
+/* a house gets lower by its number (houses.js), which stands where other things have their spot in a picture */
+const HOUSE_VS = `vFade = 0.; if (uv.x > 1.5) { int hi = int(uv.x + .5); vec4 hq = texelFetch(hData, ivec2(hi % 64, hi / 64), 0); if (hHow > .5) { vFade = hq.y; if (transformed.z > 0.) transformed.z *= hq.x; } }
+`;
 const MOOD_VS = `#include <project_vertex>
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`;
 // how white each material is right now, for the flash on a hit, and its colour (white unless an item says flashColor)
@@ -471,11 +486,12 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
     Object.assign(sh.uniforms, RU, MU, LU, { rMood: { value: mood }, rCut: { value: cut }, rAdd: { value: add }, rHit: hit, rHitC: hitC }, coat);
 
     sh.vertexShader =
-      'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', MOOD_VS);
+      'varying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', (cut ? HOUSE_VS : '') + MOOD_VS);
+    if (cut) sh.vertexShader = 'varying float vFade;\nuniform float hHow;\nuniform sampler2D hData;\n' + sh.vertexShader;
 
-    sh.fragmentShader = MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
+    sh.fragmentShader = (cut ? '#define HOUSES\nvarying float vFade;\nuniform float hHow, hMe;\n' : '') + MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
   };
-  m.customProgramCacheKey = () => key + '|mood';
+  m.customProgramCacheKey = () => key + '|mood' + (cut ? '|house' : '');
   return m;
 }
 
@@ -677,6 +693,28 @@ function create(cv) {
     depthWrite: false
   });
 
+  /* the shape of whoever stands behind a house: a flat color with a light rim. 1 your team, 2 the other, 3 you */
+  const NOHOLE = new THREE.Vector4();
+  const behind = new THREE.WebGLRenderTarget(4, 4, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
+  });
+  const behindMat = new THREE.ShaderMaterial({ name: 'Shape behind houses',
+    uniforms: { ids: { value: ids.texture }, dep: { value: ids.depthTexture }, me: { value: behind.texture }, meDep: { value: behind.depthTexture }, px: { value: new THREE.Vector2() } },
+    vertexShader: INK_VS,
+    fragmentShader: `uniform sampler2D ids, dep, me, meDep; uniform vec2 px;
+float far(float d) { return 600000. / (60000. - d * 59990.); } // the camera sees from 10 to 60000
+float who(vec2 p) { return floor(texture2D(me, p).r * 255. + .5); }
+void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = who(at); if (w < .5) discard;
+  if (texture2D(ids, at).r > .002 || far(texture2D(meDep, at).r) - far(texture2D(dep, at).r) < 6.) discard; // seen, or somebody else stands there
+  float rim = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; if (who(at + vec2(cos(a), sin(a)) * px * 2.) < .5) rim += 1.; }
+  vec3 c = w > 2.5 ? vec3(.16, .78, .62) : w > 1.5 ? vec3(.86, .2, .2) : vec3(.2, .5, .92); gl_FragColor = vec4(mix(c, vec3(1.), min(1., rim * .4) * .85), rim > 0. ? .95 : .62); }`,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false
+  });
+
   /* the sky: zenith at the top of the screen down to the haze */
   let skyKey = '',
     skyTex = null;
@@ -709,8 +747,9 @@ function create(cv) {
   const inkPos = new THREE.BufferAttribute(new Float32Array(INKN * 18), 3).setUsage(THREE.DynamicDrawUsage);
   inkGeo.setAttribute('position', inkPos);
   inkGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(INKN * 12), 2));
+  const inkMesh = new THREE.Mesh(inkGeo, inkMat);
   {
-    const q = new THREE.Mesh(inkGeo, inkMat);
+    const q = inkMesh;
     q.frustumCulled = false;
     inkScene.add(q);
   }
@@ -2300,7 +2339,15 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       const v = new THREE.Vector3(...o.cutAt);
       const w = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
       v.project(camera);
-      MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35);
+      MU.mCut.value.set((v.x + 1) / 2, (v.y + 1) / 2, w, (190 / c.dist) * 1.35 * (o.houses ? o.houses.hole : 1));
+    }
+    MU.hHow.value = o.houses ? o.houses.how : 0;
+    MU.hMe.value = o.cutAt ? o.cutAt[1] : 0;
+    if (o.houses) {
+      const { data, wide } = o.houses;
+      if (!MU.hData.value) MU.hData.value = new THREE.DataTexture(data, wide, wide, THREE.RGBAFormat, THREE.FloatType);
+      if (o.houses.news !== MU.hData.news) MU.hData.value.needsUpdate = true;
+      MU.hData.news = o.houses.news;
     }
 
     view.background = skyOf(o.sky || '#1b2433', md && md.zenith);
@@ -2346,6 +2393,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       }
       inst.own = inst.ink || (it.partOf && it.partOf.inkPic === solid.pic ? it.partOf.inkN : 0);
       inst.hi = it.hi || null;
+      inst.behind = (inst.ink && it.behind) || 0;
       if (inst.hi) {
         const n0 = boxes.length;
         boxOf(
@@ -2533,6 +2581,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       const px = (32 * pr) / bw; // 16 pixels
       const py = (32 * pr) / bh;
       const saved = [];
+      const back = []; // who stands behind a house, for houses.js
       const drawn = idView.children;
       drawn.length = 0;
       const his = [];
@@ -2551,6 +2600,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             if (!dry && !whole && inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
             drawn.push(me);
             if (me.material === shapeOnly) continue;
+            if (inst.behind) back.push(me, inst.behind);
             saved.push(me, me.material);
             me.material = idMat(inst.ink, h, !inst.ink && !h && m.cut, me, inst.own);
           }
@@ -2603,12 +2653,26 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       inOrder(idView, camera);
       if (whole) {
         /* once more from the sun, for the shadows of a look. No house is see-through for the sun */
-        const s = looks.shade(camera), w = MU.mCut.value.w;
+        const s = looks.shade(camera), w = MU.mCut.value.w, how = MU.hHow.value;
         MU.mCut.value.w = 0;
+        if (how < 4.5) MU.hHow.value = 0; // low houses are low for the sun too
         renderer.setRenderTarget(s.target);
         renderer.info.render.frame--;
         inOrder(idView, s.camera);
         MU.mCut.value.w = w;
+        MU.hHow.value = how;
+      }
+      if (back.length) {
+        /* they once more, alone: where this is further away than the numbered picture, something hides them */
+        if (behind.width !== bw || behind.height !== bh) behind.setSize(bw, bh);
+        drawn.length = 0;
+        for (let i = 0; i < back.length; i += 2) {
+          back[i].material = idMat(back[i + 1], 0, 0, back[i]);
+          drawn.push(back[i]);
+        }
+        renderer.setRenderTarget(behind);
+        renderer.info.render.frame--;
+        inOrder(idView, camera);
       }
       renderer.setRenderTarget(null);
       for (let i = 0; i < saved.length; i += 2) saved[i].material = saved[i + 1];
@@ -2638,6 +2702,14 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         line((style.width || 2) * pr, 0);
       }
 
+      if (back.length && boxes.length) {
+        at(boxes);
+        behindMat.uniforms.px.value.set(pr / bw, pr / bh);
+        inkMesh.material = behindMat;
+        render(inkScene, inkCam);
+        inkMesh.material = inkMat;
+      }
+
       if (his.length && hiBoxes.length) {
         const h = his[0].hi;
         at(hiBoxes);
@@ -2659,7 +2731,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     }
     if (whole || (!o.home && !dry && looks.over())) {
       PF.in('Look');
-      looks.end({ time: clock, hole: MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
+      looks.end({ time: clock, hole: o.houses && o.houses.how ? NOHOLE : MU.mCut.value, camera, night: md ? clamp01(md.time / .8) : 0, veil: veiled });
       PF.out();
     }
     PF.out();
@@ -2708,6 +2780,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
     const mats = [matOf(map), matOf(map, 1, 0, 1), matOf(map, 1, 0, 0, .5), mulMat(map)];
     for (const m of mats) add(m);
+    add(matOf(null, 1, 1)); // houses
     add(matOf(map, .45), 1);
     add(shapeOnly, 1);
     renderer.compile(all, cam);

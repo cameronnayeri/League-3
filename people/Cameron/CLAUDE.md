@@ -39,6 +39,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - Cameron kept Cartoon and Neon night from the first six (2026-12-23), the other four are gone. Neon night has `over: 1`: it only colors the finished picture. Cartoon summer, bold, soft and sunset are variations of it (`toon()`). A new one is one block in `LOOKS`, it shows up in the lists by itself.
 - Picked left of the small map (`lookList()` in `game.js`) or in Settings, kept in `o.shade`. K and Shift K step through them in a match (`stepLook()`). The bathhouse behind the menu keeps its own light. `Looks.on` is the one really drawn, for tests that take pictures.
 
+## Houses in front of you
+
+- `public/houses.js` has the list (`MODES`), which house hides somebody (`covers()`), and how fast houses move (`OPEN`, `SHUT`, `STAY`). Kept in the browser as `houses` in `lab2.city`. J and Shift J step through them in a match. A test until Cameron picks one, then the others go.
+- `city.js` numbers every house (`houses`, the number sits in the unused picture spot of its triangles), so the shader can lower or fade one house alone (`HOUSE_VS` and `#ifdef HOUSES` in `gfx.js`). Shadows of a look stay whole, except for Low houses, which are really low. `behind` on an item draws its shape through houses.
+
 ## Smoke of the vents and the brush
 
 - `public/fx/vents.js` draws all of it, brush and steam vents (settings: Smog in Effects), after Cameron's pick Giants (Promare, sakugabooru post 111890): a few big masses with lumps that well up and roll down, real balls drawn on a picture of their own, then made flat in two tones. How it goes step by step is at the top of the file. An open cloud is drawn at street height, so it never covers whoever is in it. `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
@@ -257,6 +262,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Five new ways for houses to get out of the way when you stand behind one: Soft hole, House fades, House goes down, Your shape shows, Low houses. Pick in the testing tools under Practice, or step through them with J. How it was is still the start
 - 2026-12-24: Attack move is all red now, like in League: the mark, the cursor and the range ring
 - 2026-12-24: The smoke of the vents and the brush is Cameron's pick Giants: big lumps in two flat colors. With somebody you see inside, the cloud fades and its drawing gets lighter
 - 2026-12-24: Goro's red slash while W is on is about a fifth smaller (`SLASH` in `goro-cel.js`). Only the look, his reach is the same
