@@ -47,6 +47,13 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   await wait(2900);
   ok('Q off a wall: it bounces once on her page and once on everybody else\'s', len > 0 && cnt(A, 'L', 'drunkbounce') === 1 && !cnt(A, 'S', 'drunkbounce') && cnt(F, 'S', 'drunkbounce') === 1, len, cnt(A, 'L', 'drunkbounce'), cnt(A, 'S', 'drunkbounce'), cnt(F, 'S', 'drunkbounce'));
 
+  const fast = b.w.rate(b.me), was = cnt(B, 'S', 'drunkw');
+  await until(() => !(a.me.cd.w > 0), 15000);
+  a.cmd({ k: 'w', x: b.me.x, y: b.me.y });
+  await until(() => b.me.dull > 0 && cnt(B, 'S', 'drunkw') > was, 3000);
+  ok('W on the enemy: slower on their own page, shown once', b.me.dull > 0 && b.me.slow > 0 && b.w.rate(b.me) < fast * .85 && cnt(B, 'S', 'drunkw') === was + 1 && cnt(A, 'L', 'drunkw') === 2 && !cnt(A, 'S', 'drunkw'));
+  await until(() => !(b.me.slow > 0), 4000);
+
   let hp = b.me.hp, x = b.me.x;
   b.stats.big = 0;
   a.cmd({ k: 'e', x: px + 250, y: py });
