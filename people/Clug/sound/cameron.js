@@ -2,7 +2,7 @@
 /* node people/Clug/sound/cameron.js   mixes what Clug picked on Cameron's sound board and packs it into public/assets/boulder2.sfx.
    The recordings are the board's own sounds.json, in people/Clug/sound/cameron/. Needs playwright.
    The mixing below is the board's (chain, notes and start there), so a pick sounds the same in the game.
-   A layer is [sound, volume %, starts at in seconds, half tones]. A sound with several takes (ALT) gives several files, the game picks one each time.
+   A pick is [name, oomph, layers, and after how many seconds it is cut off, if it is]. A layer is [sound, volume %, starts at in seconds, half tones]. A sound with several takes (ALT) gives several files, the game picks one each time.
    Which event plays which sound is BOULD in public/game.js, the loudness and the pitch are in public/sound.js */
 const fs = require('fs'), path = require('path');
 let chromium;
@@ -10,7 +10,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 
 const PICKS = {
   batk: ['Attack: Robe and arm, changed', 16, [['robe1', 32, 0, -2], ['swing1', 34, .01, -3]]],
-  bqup: ['Q wind up: Out of the street, changed', 30, [['fract2', 30, 0, 0], ['pull3', 26, .02, -2], ['Rlump1', 60, 0, 0], ['rake1', 29, 0, -8]]],
+  bqup: ['Q wind up: Out of the street, changed', 30, [['fract2', 30, 0, 0], ['pull3', 26, .02, -2], ['Rlump1', 60, 0, 0], ['rake1', 29, 0, -8]], .3],
   bend: ['Boulder is gone: Turns to sand', 15, [['trick1', 20, 0, -2], ['dust1', 16, 0, 0]]],
   bwup: ['W wind up: Robe and breath', 15, [['robe2', 26, 0, -3], ['robe1', 16, .18, -2]]],
   bcrack: ['W wall cracks: Bell and crumble, changed', 15, [['chime1', 14, .1, -12], ['crumb1', 32, .02, -2], ['bowl2', 22, 0, -12]]],
@@ -86,12 +86,12 @@ const mixing = async ({ oomph, layers, raw, rate, loop, round, hold }) => {
 
     const out = {};
     for (const n in PICKS) {
-      const [name, oomph, layers] = PICKS[n], loop = n.endsWith('loop') ? LOOP : 0, many = Math.min(MOST, Math.max(1, ...layers.map(([k]) => (ALT[k] || [0]).length)));
+      const [name, oomph, layers, cut] = PICKS[n], loop = n.endsWith('loop') ? LOOP : 0, many = Math.min(MOST, Math.max(1, ...layers.map(([k]) => (ALT[k] || [0]).length)));
       for (let i = 0; i < many; i++) {
         const use = layers.map(([k, ...r]) => [ALT[k] ? k.replace(/\d+$/, '') + ALT[k][i % ALT[k].length] : k, ...r]);
         let x = (await render(oomph, use, loop)).map(v => v * gain);
         if (loop) x = x.slice(Math.round(loop * RATE)); // the second round: whole, and it ends where it starts
-        else { let z = x.length; while (z > 1 && Math.abs(x[z - 1]) < .0006) z--; x = x.slice(0, z); for (let j = 0, c = Math.min(z, 480); j < c; j++) x[z - 1 - j] *= j / c; }
+        else { let z = cut ? Math.min(x.length, Math.round(cut * RATE)) : x.length; while (z > 1 && Math.abs(x[z - 1]) < .0006) z--; x = x.slice(0, z); for (let j = 0, c = Math.min(z, cut ? 2400 : 480); j < c; j++) x[z - 1 - j] *= j / c; }
         out[loop ? n : `${n}_${i + 1}`] = x;
         console.log((loop ? n : `${n}_${i + 1}`).padEnd(12), name.padEnd(36), (x.length / RATE).toFixed(2) + ' s', 'top', top(x).toFixed(2));
       }
