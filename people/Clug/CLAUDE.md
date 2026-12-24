@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The shared CLAUDE.md is up to date about Boulder's sounds, for the pull request into main
 - 2026-12-24: The sound of Boulder's Q wind up ends with the wind up, after 0.3 s (it went on for 2.6 s)
 - 2026-12-24: Boulder has a sound for everything he does, picked by Clug on Cameron's sound board: people/Clug/sound/cameron.js mixes them like the board does and packs them into public/assets/boulder2.sfx, BOULD2 in sound.js has them. His basic attack swing takes turns between two sounds, and his Q throw, rolling, hit, again and wind up are new. New event swinghit when his E swing hits. For Cameron: this takes the place of your stand ins (FILL and boulderfill.sfx), keep Clug's side in a merge
 - 2026-12-24: Boulder: 6 new options each for the seven sounds of his E and R on the sound board, mixed from the recordings that were already there. Play together plays all of E or all of R in the timing of the game. Nothing in the game changed
