@@ -8,7 +8,7 @@
      drunkkick     E is in kick.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
-     drunksick     round whoever has the poison of her other R
+     the poison of her R is in venom.js
      drunktip      Tipsy, round her feet */
 /* honey, not fire: a brown shadow and only a faint glow. What is clear does not glow at all, or it is not clear any more */
 const BOOZE = { light: '#fff0b8', mid: '#f2a21c', dark: '#8f3f10', sparkCol: '#fff6d8', glowCol: '#6b380a', glowCol2: '#3a1a06', deep: '#7c3a10', wave: '#d98a1e' }, BAR = {}, pour = (id, f) => BAR[id] ||= f();
@@ -70,8 +70,6 @@ function drunkbuff(d, { big }) { const B = BUFF, N = B.round, [L, put] = board()
 function drunkring(d) { const e = mixed('ring', 'hring', { seed: 6, wide: 225, tilt: 100, beams: 0, glitter: 0, wisps: 10, last: 14, clear: 100, width: 65 }); return d < e.n ? e.draw(d).filter(l => d > 2 || !(l.col === BOOZE.light && l.see)) : []; }
 function drunkpool(d) { return mixed('pool', 'hpool', { seed: 4, wide: 130, tilt: 100, rises: 0, glitter: 0, round: 32, last: 10, clear: 90 }).draw(d).map(l => l.see === .6 ? { ...l, see: .28 } : l); }
 function drunkbind(d, { big }) { return half(mixed('bind', 'regen', { seed: 5, round: 30, wisps: 6, tall: 50, wide: 60, width: 120, glitter: 0, aura: 0, ring: 0 }).draw(d), big); }
-/* the poison gone bad: the same liquor, sour and murky */
-function drunksick(d, { big }) { return half(mixed('sick', 'regen', { light: '#e6ec86', mid: '#8d9c1c', dark: '#363d0e', wave: '#6f7a1c', deep: '#363d0e', glowCol: '#3c440c', glowCol2: '#20260a', seed: 6, round: 40, wisps: 11, width: 135, tall: 135, wide: 58, glitter: 0, aura: 130, ring: 60 }).draw(d), big); }
 function drunktip(d, { big }) { return half(mixed('tip', 'regen', { seed: 3, round: 32, wisps: 9, tall: 50, wide: 52, width: 120, glitter: 3, flares: 70, aura: 0, ring: 0 }).draw(d), big); }
 function drunkdrop(d) { const e = mixed('drop', 'hsplash', { seed: 5, angle: 0, push: 70, size2: 66, wisps: 5, strands: 3, drops: 7, glitter: 2, flares: 60, last: 8, ball: 90 }); return d < e.n ? e.draw(d) : []; }
 
