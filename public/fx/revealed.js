@@ -8,11 +8,11 @@
 (window.Effects ||= {}).revealed = env => {
   const { R, Geo, hex, clamp, fx, set, state, RAD } = env;
   fx('Revealed: eyes', [
-    ['rv.size', 'Width of the pair', 92, 30, 220, 1, ' units'],
-    ['rv.see', 'How solid they are', .6, .1, 1, .05, ' x'],
+    ['rv.size', 'Width of the pair', 90, 30, 220, 1, ' units'],
+    ['rv.see', 'How solid they are', .4, .1, 1, .05, ' x'],
     ['rv.up', 'Higher or lower', 0, -200, 150, 1, ' units'],
-    ['rv.thin', 'How tall an eye is', .17, .05, .4, .01, ' x'],
-    ['rv.blink', 'Seconds between two blinks', 1.9, .4, 6, .1, ' s'],
+    ['rv.thin', 'How tall an eye is', .19, .05, .4, .01, ' x'],
+    ['rv.blink', 'Seconds between two blinks', 2.5, .4, 6, .1, ' s'],
     ['rv.white', 'Color of the eyes', '#f6f1ff', 0, 0, 0, 'color'],
     ['rv.line', 'Color of the edge', '#1c1424', 0, 0, 0, 'color']
   ]);

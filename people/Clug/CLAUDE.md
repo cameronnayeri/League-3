@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The eyes of Revealed have Clug's picks as start values: more see-through (0.4), a bit taller (0.19), 90 wide, a blink every 2.5 s
 - 2026-12-24: Tarot's R makes all enemy champions Foretold and Revealed as soon as she starts the wind up too, and still again when it goes off. The two sliders for it turn off both
 - 2026-12-24: The eyes of Revealed have no iris and no pupil any more and are about half as tall. How tall an eye is, is a slider in Effects under Revealed: eyes
 - 2026-12-24: Tarot's E stuns and charms for 1.2 s at rank 1 up to 1.6 s at rank 5 (was 1.1 to 1.5)
