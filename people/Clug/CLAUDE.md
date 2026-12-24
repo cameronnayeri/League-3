@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: The charm heart has the same black outline as everybody. One picture has only one ink color, so its own dark pink had colored every champion's outline while somebody was charmed
 - 2026-12-24: Whoever is charmed has a pink heart beating over their head, under the health bar like the stun chicks (public/fx/charmed.js, sliders under Charmed: heart in Effects). The pink ring under them is gone. Fear looks as before
 - 2026-12-24: For everyone: a charm slows by 50% (slider Charm slows by, under All champions, was walking at 45%). Tarot's E uses it too, it had its own 80% and that slider is gone. Fears are the same as before
 - 2026-12-24: Tarot's Q can be thrown 750 far (was 800), and its bounces get shorter with it

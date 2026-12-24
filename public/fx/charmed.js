@@ -17,7 +17,7 @@
     ['ch.dark', 'Color in the shade', '#b3195f', 0, 0, 0, 'color']
   ]);
   const S = set('ch');
-  const INK = { width: 2.4, color: '#4a0a2c' };
+  const INK = { width: 3, color: '#1c1424' }; // like everybody's: one picture has one ink color, another one here would color every champion's line
 
   /* a puffy heart, one unit high and standing up: x to the side, z up, the thick way is y. Light and shade are in its colors */
   const shape = () => {
