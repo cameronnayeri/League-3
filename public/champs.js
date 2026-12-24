@@ -928,7 +928,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
        Only the first beat counts as her attacking them, or towers would turn on her for all of it */
     const spike = u => { const K = k(u); u.st = 2; u.stT = K.rLast; if (CL) return; const n = Math.max(1, Math.round(K.rLast / K.rBeat)), all = near(u);
       u.sick = [...(u.sick || []).filter(q => !all.includes(q.t)), ...all.map(t => ({ t, n, at: w.t + K.rBeat, gap: K.rBeat, each: dm(u, 'r2') / n, first: 1 }))]; for (const t of all) { up(u); show(u, 'drunkpoison', { v: 'none', sly: 1, t, d: K.rLast }); } };
-    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first }); q.first = 0; } }
+    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; show(u, 'drunkache', { v: 'none', sly: 1, t: q.t }); damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first }); q.first = 0; } }
       if (!(u.sick = u.sick.filter(q => q.n > 0)).length) u.sick = null; };
     const free = (u, t) => show(u, 'drunksnap', { v: 'none', sly: 1, t });
     const yank = u => { const K = k(u), all = (u.tied || []).filter(t => !t.dead && w.champs.includes(t)); u.tied = null; if (!all.length) return; show(u, 'drunkyank', { v: 'none' });
@@ -946,11 +946,11 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
         beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, seen: new Set(), hit() {}, step(s) { if (CL) return; for (const t of w.champs) { if (healed.has(t) || t.team !== u.team || t.dead || dist(s, t) > K.qWide + t.r) continue; healed.add(t); heal(t, dm(u, 'q')); up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },
       w(u, c) { const K = k(u), t = pal(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } move(u, 'w', K.wWait);
         cast(u, aim(u, t), K.wWait, () => { rest(u, K.wRest); if (t.dead) return; show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a' }); shield(t, dm(u, 'w'), K.wTime); zip(t, K.wMs, K.wTime);
-          pep(t, K.wAs / 100, K.wTime, () => slow(t, K.wSlow / 100, K.wSick)); }); },
+          pep(t, K.wAs / 100, K.wTime, () => { slow(t, K.wSlow / 100, K.wSick); show(u, 'drunkhang', { v: 'none', t }); }); }); },
       e(u, c) { const K = k(u), a = aim(u, c); move(u, 'e', K.eWait); cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' });
         line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { show(u, 'drunkkicked', { v: 'none', sly: 1, t, x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'e'), { spell: 1 }); if (!t.dead) shove(t, a[0], a[1], K.ePush, { v: K.eFast, ease: 1, hold: K.eHold }); }); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a', kind: K.rKind }); if (K.rKind === 2) spike(u); else tie(u); }); } }; },
-  snd: { loose: 'sa', hit: 'sh' } /* Snorkel's, until she has her own */, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 850, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 300, 0, 0, .7] },
+  snd: { loose: 'da', hit: 'dh' }, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 850, .2, .8, 'hurt'], w: ['ally', 'wRange', 0, 0, .5], e: ['at', 300, 0, 0, .7] },
   look: { attack: ['attack', 'attack2'], shot: 'booze', tipsy: 'drunk' /* her walk is made by tipsy.js, from public/moves/drunk.json */ } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
