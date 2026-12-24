@@ -47,7 +47,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Houses in front of you
 
-- `public/houses.js` has the list (`MODES`), which house hides somebody (`covers()`), and how fast houses move (`OPEN`, `SHUT`, `STAY`). Kept in the browser as `houses` in `lab2.city`. J and Shift J step through them in a match. A test until Cameron picks one, then the others go.
+- `public/houses.js` has the list (`MODES`), which house hides somebody (`covers()`), and how fast houses move (`OPEN`, `SHUT`, `STAY`). Kept in the browser as `front` in `lab2.city`. J and Shift J step through them in a match. Houses fade is Cameron's pick and the start (2026-12-24), the others stay in the list for now. Houses that touch fade as one group (`group()`), how big, how soon and how wide are sliders in Effects under Houses in front of you.
 - `city.js` numbers every house (`houses`, the number sits in the unused picture spot of its triangles), so the shader can lower or fade one house alone (`HOUSE_VS` and `#ifdef HOUSES` in `gfx.js`). Shadows of a look stay whole, except for Low houses, which are really low. `behind` on an item draws its shape through houses.
 
 ## Smoke of the vents and the brush
@@ -277,6 +277,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Houses that hide you fade is now the start: sooner, over a wider area, and neighbors fade together as a group. Three sliders in Effects under Houses in front of you
 - 2026-12-24: Whoever Drunk's E hits only gets the splash of her basic attack now, a bit bigger. The liquor dripping down them and the tail they dragged are gone
 - 2026-12-24: Players pick their health bars in Settings, HP bars: Framed (the start), Slash or Cutout. Plain and Blocks are gone
 - 2026-12-24: Drunk's liquor is cloudy sake (cream white) from the start, Cameron's pick. The yellow and the other five colors stay in the testing tools

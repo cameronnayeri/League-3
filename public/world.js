@@ -17,9 +17,9 @@ const { Geo, hex, rng } = Gfx, RAD = Math.PI / 180, PITCH = 56 * RAD, clamp = (v
 /* time of day, picked by each player for themselves (Settings, or N in a match). Day is warm late afternoon light like Cameron's overpass picture: haze is the fog and sky, light multiplies everything */
 const MOODS = { Day: { time: 0, tint: 0, fog: .2, sat: 1.02, lamps: .8, pools: 0, smog: .9, haze: '#cdd9e4', light: '#f8faff', zenith: '#6fa3d6', veil: '#22304a', veilA: .8 }, Night: { time: .8, tint: .6, fog: .7, sat: .65, lamps: 1.05, smog: 1.1, zenith: '#141a33' } };
 const read = () => { try { return JSON.parse(localStorage['lab2.city'] || '{}'); } catch { return {}; } }, kept = read(), look = { mood: { color: '#8e95e0', ...((kept.mood && Object.values(MOODS).find(q => q.time === kept.mood.time)) || MOODS.Day) }, cut: kept.cutaway !== false }; /* only which mood was picked is kept: its colors always come fresh from MOODS */ /* an old saved mood (Dusk, Evening) starts as Day */
-const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut, houses: window.Houses && Houses.key }); } catch {} };
+const keep = () => { try { localStorage['lab2.city'] = JSON.stringify({ ...read(), mood: look.mood, cutaway: look.cut, front: window.Houses && Houses.key }); } catch {} };
 
-  Houses.set(kept.houses);
+  Houses.set(kept.front);
   const setMood = n => {
     const m = look.mood;
     for (const k of ['haze', 'light', 'zenith', 'pools', 'veil', 'veilA']) delete m[k];
