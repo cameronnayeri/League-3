@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot: Q's cards may overlap now, a short throw bounces a short way. The 1st and 2nd bounce have their own sliders, for the share of the throw and for a fixed length
 - 2026-12-23: Boulder: new recordings and 6 options each for the four sounds of his W on the sound board: the stomp, the wall forming, the wall exploding and a boulder hitting it. Nothing in the game changed
 - 2026-12-23: Tarot: every landing of Q hurts enemies and shields allies, each stronger than the last. Somebody hit twice by one throw only gets the rest, up to the stronger landing. Her heal, slow, burn and damage bonus are gone
 - 2026-12-23: Tarot: Q's throw has a speed (1400, slider Q throw speed) in place of a fixed time, so a near first landing comes sooner. Each bounce takes 0.5 s (was 0.35)

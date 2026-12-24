@@ -23,36 +23,39 @@ const hit = (t, d, v) => v * 100 / (100 + d.armor);
 const lands = (far, set, down = 0) => { const t = mk(set); t.s({ k: 'q', x: X + (down ? 0 : far), y: Y + (down ? far : 0) }); t.go(2.2); return t.shows.filter(e => /^tarot(star|moon|sun)$/.test(e.s)); };
 const at = l => l.map(e => Math.round(e.x - X)).join();
 { const l = lands(500); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounce is half the throw', at(l) === '500,750,1000', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
-ok('a short throw bounces a card further, so they never overlap', at(lands(250)) === '250,420,590', at(lands(250)));
-ok('it has a longest and a shortest throw', at(lands(3000)) === '700,1050,1400' && at(lands(20)) === '200,370,540', at(lands(3000)), at(lands(20)));
-ok('the share is a slider', at(lands(600, { qShare: 100 })) === '600,1200,1800', at(lands(600, { qShare: 100 })));
-ok('a fixed bounce is the same for every throw', at(lands(300, { qFix: 240 })) === '300,540,780' && at(lands(700, { qFix: 240 })) === '700,940,1180');
+ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) === '250,375,500', at(lands(250)));
+ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 25 })) === '600,1200,1350', at(lands(600, { qShare1: 100, qShare2: 25 })));
+ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,900,990', at(lands(600, { qFix2: 90 })));
+{ const t = mk(), d = t.foe(X + 345, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where the moon and the sun overlap: hit by both, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
+ok('it has a longest and a shortest throw', at(lands(3000)) === '700,1050,1400' && at(lands(20)) === '200,300,400', at(lands(3000)), at(lands(20)));
+ok('the share is a slider', at(lands(600, { qShare1: 100, qShare2: 100 })) === '600,1200,1800', at(lands(600, { qShare1: 100, qShare2: 100 })));
+ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFix2: 240 })) === '300,540,780' && at(lands(700, { qFix1: 240, qFix2: 240 })) === '700,940,1180');
 { const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, 500 + 250 * i) && near(e.dy, 1, .001))); }
 
 /* ---------- Q: what it does ---------- */
-{ const t = mk({ qFix: 300 }), at = [400, 700, 1000].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 550, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
+{ const t = mk({ qFix1: 300, qFix2: 300 }), at = [400, 700, 1000].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 550, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
   t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.6, s => at.forEach((d, i) => { if (!when[i] && d.hp < HP) when[i] = s; }));
   const lost = at.map(d => HP - d.hp);
   ok('each landing hits when it lands: 0.54, 1.04 and 1.54 s', [.536, 1.036, 1.536].every((v, i) => near(when[i], v, .06)), when.map(v => v && v.toFixed(2)).join());
   ok('each does its own damage, the later the more', ['qStar', 'qMoon', 'qSun'].every((n, i) => near(lost[i], hit(t, at[i], raw(t, n)))) && lost[0] < lost[1] && lost[1] < lost[2], lost.map(Math.round).join());
   ok('no slow, no burn', at.every(d => !(d.slow > 0) && !d.burn)); ok('beside a card and between two cards nobody is hit', out.hp === HP && behind.hp === HP, out.hp, behind.hp); }
 /* hit by which landings, and what it adds up to */
-const twice = (on, who = 'foe') => { const t = mk({ qFix: 300 }), d = who === 'foe' ? t.foe(X + 400, Y + 600) : t.pal; if (who === 'foe') d.hp = HP; const got = []; t.s({ k: 'q', x: X + 400, y: Y }); let was = who === 'foe' ? HP : 0, i = -1;
+const twice = (on, who = 'foe') => { const t = mk({ qFix1: 300, qFix2: 300 }), d = who === 'foe' ? t.foe(X + 400, Y + 600) : t.pal; if (who === 'foe') d.hp = HP; const got = []; t.s({ k: 'q', x: X + 400, y: Y }); let was = who === 'foe' ? HP : 0, i = -1;
   t.go(1.65, s => { const k = s < .7 ? 0 : s < 1.2 ? 1 : 2; if (k !== i) { i = k; t.put(d, X + 400 + 300 * k, on.includes(k) ? Y : Y + 600); } const now = who === 'foe' ? d.hp : d.shield; if (Math.abs(now - was) > 1) { got.push(Math.abs(now - was)); was = now; } }); return { t, d, got, all: got.reduce((a, b) => a + b, 0) }; };
 { const r = twice([0, 1]), h = n => hit(r.t, r.d, raw(r.t, n)); ok('hit by the star and then the moon: only the rest up to the moon', r.got.length === 2 && near(r.got[0], h('qStar')) && near(r.all, h('qMoon')), r.got.map(Math.round).join(' + '), h('qMoon') | 0); }
 { const r = twice([0, 1, 2]), s = twice([0, 2]), one = twice([2]), h = hit(r.t, r.d, raw(r.t, 'qSun')); ok('all three, two of them or only the sun: never more than the sun', near(r.all, h) && near(s.all, h) && near(one.all, h) && r.got.length === 3 && s.got.length === 2, r.got.map(Math.round).join(' + '), s.got.map(Math.round).join(' + '), one.all | 0); }
 { const r = twice([0], 'pal'), s = twice([0, 1, 2], 'pal'); ok('shields fill up the same way', near(r.all, raw(r.t, 'qStarS'), 3) && s.got.length === 3 && near(s.all, raw(s.t, 'qSunS'), 3), r.all | 0, s.got.map(Math.round).join(' + ')); }
-{ const t = mk({ qFix: 300 }); t.put(t.pal, X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); t.pal.shield = 30; t.put(t.pal, X + 700, Y); t.go(.45); ok('the rest goes on top of what is left of a broken into shield', near(t.pal.shield, 30 + raw(t, 'qMoonS') - raw(t, 'qStarS'), 3), t.pal.shield | 0); }
-{ const t = mk({ qFix: 300 }), d = t.foe(X + 400, Y); d.hp = HP; for (let i = 0; i < 2; i++) { t.u.cd.q = 0; t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.8); } ok('the next throw starts over', near(HP - d.hp, 2 * hit(t, d, raw(t, 'qStar'))), (HP - d.hp) | 0); }
-{ const t = mk({ qFix: 250 }); t.s({ k: 'q', x: X + 200, y: Y }); t.go(.3); t.put(t.u, X + 200, Y); t.go(.45); ok('she gets her own shield when she stands there', t.u.shield > 0, t.u.shield | 0); }
+{ const t = mk({ qFix1: 300, qFix2: 300 }); t.put(t.pal, X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); t.pal.shield = 30; t.put(t.pal, X + 700, Y); t.go(.45); ok('the rest goes on top of what is left of a broken into shield', near(t.pal.shield, 30 + raw(t, 'qMoonS') - raw(t, 'qStarS'), 3), t.pal.shield | 0); }
+{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); d.hp = HP; for (let i = 0; i < 2; i++) { t.u.cd.q = 0; t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.8); } ok('the next throw starts over', near(HP - d.hp, 2 * hit(t, d, raw(t, 'qStar'))), (HP - d.hp) | 0); }
+{ const t = mk({ qFix1: 250, qFix2: 250 }); t.s({ k: 'q', x: X + 200, y: Y }); t.go(.3); t.put(t.u, X + 200, Y); t.go(.45); ok('she gets her own shield when she stands there', t.u.shield > 0, t.u.shield | 0); }
 { const first = far => { const t = mk(); let s = 0; t.s({ k: 'q', x: X + far, y: Y }); t.go(1, q => { if (!s && t.n('tarotstar')) s = q; }); return s; }, a = first(700), b = first(200); ok('the first landing comes sooner the closer it is', near(a, .75, .04) && near(b, .25 + 200 / 1400, .04), a.toFixed(2), b.toFixed(2)); }
 { const t = mk(); t.s({ k: 'q', x: X + 500, y: Y }); let most = 0; t.go(1.7, () => { most = Math.max(most, t.z('tarotcard').length); }); ok('one card is marked on the street at a time', most === 1, most); }
 
 /* ---------- Foretold ---------- */
-{ const t = mk({ qFix: 300 }), d = t.foe(X + 400, Y); d.hp = HP; t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); ok('an ability makes an enemy champion Foretold for 4 s', d.fore && d.fore.up === 1 && near(d.fore.left, 4, .2) && d.shownT > 3);
+{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); d.hp = HP; t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); ok('an ability makes an enemy champion Foretold for 4 s', d.fore && d.fore.up === 1 && near(d.fore.left, 4, .2) && d.shownT > 3);
   const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; }); const want = t.u.ad + raw({ K: { xDmg: t.K.pDmg, xUp: t.K.pUp, xAd: t.K.pAd }, u: t.u }, 'x', t.u.level);
   ok('her next basic attack does bonus damage', t.n('fated') === 1 && near(first, hit(t, d, want), 3), first | 0, hit(t, d, want) | 0); ok('once', d.fore && !d.fore.up); t.go(4); ok('and then it runs out', !d.fore); }
-{ const t = mk({ qFix: 300 }), d = t.foe(X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && d.fore && !d.fore.up); }
+{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && d.fore && !d.fore.up); }
 
 /* ---------- W ---------- */
 { const t = mk(), K = t.K; t.put(t.pal, X + 400, Y); t.s({ k: 'w', x: X + 350, y: Y, id: t.pal.id }); t.go(.05); ok('the Fool goes to the ally under the mouse', t.pal.inv > .2 && !(t.u.inv > 0)); t.go(.3); ok('for 0.3 s', !(t.pal.inv > 0));

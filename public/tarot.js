@@ -11,12 +11,13 @@
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
-/* The first lands at the cursor, the next two bounce on the same way. The bounce is a share of the throw, and then at least as long as
-   a card is deep, so the cards never overlap. With Q fixed bounce length above 0 it is always exactly that */
-const bounceOf = (K, far) => K.qFix > 0 ? K.qFix : Math.max(K.qDeep, far * K.qShare / 100);
+/* The first lands at the cursor, the next two bounce on the same way. Each bounce has its own share of the throw, or its own fixed
+   length when that slider is above 0. After a short throw the cards overlap */
+const bounceOf = (K, far, n) => K['qFix' + n] > 0 ? K['qFix' + n] : far * K['qShare' + n] / 100;
 const spots = (K, x, y, a) => {
-  const far = Math.max(Math.min(K.qMin, K.qLen), Math.min(K.qLen, a[2])), hop = bounceOf(K, far);
-  return [0, 1, 2].map(i => ({ x: x + a[0] * (far + hop * i), y: y + a[1] * (far + hop * i), from: i ? hop : far }));
+  const far = Math.max(Math.min(K.qMin, K.qLen), Math.min(K.qLen, a[2])), hop = [far, bounceOf(K, far, 1), bounceOf(K, far, 2)];
+  let to = 0;
+  return hop.map(from => { to += from; return { x: x + a[0] * to, y: y + a[1] * to, from }; });
 };
 /* is this spot on a card (or on the trail of R): half across the way it goes, r along it */
 const inside = (z, p, more = 0) => {
@@ -184,7 +185,7 @@ const add = put => put('tarot', {
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
   r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move faster on it.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare', 'qFix', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['lead', 700, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 750, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
@@ -197,8 +198,10 @@ const add = put => put('tarot', {
     qMin: ['Q shortest throw', 200, ' units'],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],
-    qShare: ['Q bounce length, share of the throw', 50, '%', [0, 150, 5]],
-    qFix: ['Q fixed bounce length (0 is off)', 0, ' units', [0, 1200, 10]],
+    qShare1: ['Q 1st bounce length, share of the throw', 50, '%', [0, 150, 5]],
+    qShare2: ['Q 2nd bounce length, share of the throw', 50, '%', [0, 150, 5]],
+    qFix1: ['Q 1st bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
+    qFix2: ['Q 2nd bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
     qWait: ['Q wind up', .25, ' s', [0, 1, .05]],
     qSpeed: ['Q throw speed', 1400, '', [200, 6000, 50]],
     qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
