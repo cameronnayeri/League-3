@@ -233,7 +233,6 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   baron: { ink: { width: 2.8, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], mid: ['root', 0, 0, 120], head: ['mid', 0, 26, 120] }, colors: { a: '#6d4a86', b: '#b89ac8', c: '#3c2a52', g: '#ff8a7a' }, parts: [{ bone: 'root', s: 'loft', n: 9, loft: [[-10, 112, 104], [40, 88, 80], [125, 66, 60]], c: 'a' }, { bone: 'mid', s: 'loft', n: 9, loft: [[-6, 67, 60], [60, 58, 52, 8], [122, 48, 42, 22]], c: 'a' }, { bone: 'root', s: 'ball', at: [0, 56, 60], r: [52, 34, 62], n: 7, rings: 4, c: 'b' }, { bone: 'mid', s: 'ball', at: [0, 42, 46], r: [36, 22, 56], n: 7, rings: 4, c: 'b' }, { bone: 'root', s: 'cyl', at: [86, 40, 60], rot: [-20, 50, 0], r: 18, r2: 2, h: 130, n: 5, c: 'c', mirror: true },
     { bone: 'head', s: 'box', at: [0, 22, 24], size: [100, 92, 62], taper: [.7, .8], c: 'a' }, { bone: 'head', s: 'box', at: [0, 62, 4], size: [78, 46, 26], c: 'b' }, { bone: 'head', s: 'cyl', at: [42, -8, 72], rot: [20, 30, 0], r: 14, r2: 0, h: 72, n: 5, c: 'c', mirror: true }, { bone: 'head', s: 'box', at: [28, 66, 34], size: [16, 6, 10], c: 'g', mirror: true }] },
   dummy: { ink: { width: 2.4, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 0, 132] }, colors: { s: '#d8b877', w: '#7a5a42', c: '#c9483c' }, parts: [{ bone: 'root', s: 'box', at: [0, 0, 5], size: [78, 78, 10], c: 'w' }, { bone: 'root', s: 'cyl', at: [0, 0, 44], r: 8, h: 80, n: 6, c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 92], loft: [[-34, 24, 20], [0, 30, 25], [34, 25, 21]], c: 's' }, { bone: 'root', s: 'box', at: [0, 0, 112], size: [128, 13, 13], c: 'w' }, { bone: 'root', s: 'loft', n: 8, at: [0, 0, 90], loft: [[-5, 31, 26], [5, 31, 26]], c: 'c' }, { bone: 'head', s: 'ball', at: [0, 0, 18], r: 22, n: 7, rings: 5, c: 's' }, { bone: 'head', s: 'loft', n: 8, at: [0, 0, 16], loft: [[-4, 23, 23], [4, 23, 23]], c: 'c' }] },
-  coin: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { g: '#ffd60a', d: '#d39a12' }, parts: [{ s: 'cyl', rot: [90, 0, 0], r: 28, h: 8, n: 12, c: 'g' }, { s: 'cyl', rot: [90, 0, 0], r: 18, h: 11, n: 8, c: 'd' }] },
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
     { s: 'box', at: [0, 0, 40], size: [12, 96, 14], c: 'r' }, { s: 'box', at: [0, 14, 58], size: [28, 36, 18], c: 'r' }, { s: 'box', at: [0, -22, 60], size: [24, 34, 8], c: 'k' }, { s: 'box', at: [0, 4, 30], size: [24, 28, 22], c: 'e' }, { s: 'box', at: [0, 50, 52], rot: [-20, 0, 0], size: [8, 6, 48], c: 'c' }, { s: 'box', at: [0, 54, 76], size: [58, 6, 6], c: 'c' }, { s: 'box', at: [10, -50, 22], size: [6, 40, 6], c: 'c' }] },
@@ -773,7 +772,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     FX.clear();
     env.puffs = [];
     env.prints = [];
-    loots = [];
     bladeClear();
     for (const f of env.wipe) f();
     env.cracksClear();
@@ -875,58 +873,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
     return false;
   }
-  /* gold for a kill: three coins burst out of the body and fly home to the killer, wherever he walks. got() when the
-     first one is there */
-  let loots = [];
-
-  function loot(x, y, u, got, n = 3) {
-    const a = Math.random() * 6.283;
-    for (let i = 0; i < n; i++) {
-      loots.push({
-        x,
-        y,
-        u,
-        got: i ? null : got,
-        t: -i * .07,
-        vx: Math.cos(a + i * 2.094) * 95,
-        vy: Math.sin(a + i * 2.094) * 95,
-        n: i
-      });
-    }
-  }
-
-  function looting(o, items) {
-    for (const c of loots) {
-      c.t += o.dt;
-      const t = Math.max(0, c.t);
-      const [ux, uy] = o.pos(c.u);
-      const out = 1 - (1 - Math.min(1, t / .3)) ** 3;
-      const k = clamp((t - .22) / .4, 0, 1) ** 2;
-      const x = c.x + c.vx * out;
-      const y = c.y + c.vy * out;
-      const z = 70 + 130 * out;
-      if (k >= 1) {
-        c.done = 1;
-        if (c.got) {
-          c.got();
-        } else {
-          pop(ux, uy, 90, 3, .5, 160);
-        }
-        continue;
-      }
-      items.push({
-        model: shape('coin'),
-        x: x + (ux - x) * k,
-        y: y + (uy - y) * k,
-        z: z + (90 - z) * k,
-        face: o.t * 14 + c.n * 2,
-        scale: 1 - k * .35,
-        ink: { width: 2, color: '#1c1424' }
-      });
-    }
-    loots = loots.filter(c => !c.done);
-  }
-
   const hitOf = (k, c) => ((INFO[k] || {}).events || {})[c] ?? .4;
   const has = (m, c) => m.clips.some(q => q.name === c);
   const longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
@@ -2048,19 +1994,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     smoking(dt, items);
     woodHits(dt, items);
 
-    for (const c of o.coins) {
-      const k = clamp(c.t / c.fly, 0, 1);
-      items.push({
-        model: shape('coin'),
-        x: c.x0 + (c.x - c.x0) * k,
-        y: c.y0 + (c.y - c.y0) * k,
-        z: 22 + Math.sin(k * Math.PI) * (90 + c.fly * 60),
-        face: T * 11 + c.x,
-        scale: c.big ? .8 : .6,
-        ink: { width: 1.6, color: '#1c1424' }
-      });
-    }
-    looting(o, items);
+    env.coining(o, items);
     for (const s of (env.sparks = fly(env.sparks, dt, { drag: 5, lift: 5 }))) {
       items.push({ model: STAR[s.team], x: s.x, y: s.y, z: s.z, scale: Math.max(.01, s.s * (1 - s.t / s.life)) });
     }
@@ -2334,7 +2268,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2527,7 +2461,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     },
     act,
     pop,
-    loot,
+    loot: env.loot,
+    landed: env.landed,
+    coinRain: env.coinRain,
     reset,
     styled,
     goo: gooOf,

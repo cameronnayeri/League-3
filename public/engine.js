@@ -1634,7 +1634,7 @@ function World(mapSettings, opt = {}) {
       if (g > 0) {
         for (const c of team) {
           give(c, g);
-          emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1 });
+          emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1, camp: k.boss ? 2 : k.buff ? 1 : 0 });
         }
       }
       return;

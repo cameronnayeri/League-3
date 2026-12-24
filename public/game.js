@@ -683,6 +683,7 @@ function react(e) {
     case 'catch':
       if (!mine) return;
       S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12));
+      if (W3) W3.landed(e.c, me);
       ring(e.c.x, e.c.y, w.circle(me), 'yel');
       fx.push({ k: 'num', x: e.c.x, y: e.c.y, z: 110, s: '+' + Math.round(e.g), c: 'gold', t: 0 });
       pops(e.c.x, e.c.y, 40, 8, .9, 260);
@@ -693,17 +694,20 @@ function react(e) {
       if (mine) {
         S(e.m ? 'coin' : 'loot');
         const u = me;
-        const got = () => {
+        const num = { k: 'num', z: 170, c: 'gold', bump: 1 };
+        // once for each coin that gets to you: k is the share of the gold so far, and the number goes up with it
+        const got = (k, last) => {
           if (u !== me) return;
           const [x, y] = pos(me);
-          fx.push({ k: 'num', x, y, z: 170, s: '+' + Math.round(e.g), c: 'gold', t: 0 });
-          pops(x, y, e.m ? 50 : 90, e.m ? 5 : 9, .9, 240);
+          Object.assign(num, { x, y, s: '+' + Math.round(e.g * k), t: 0 });
+          if (!fx.includes(num)) fx.push(num);
+          pops(x, y, e.m ? 50 : 90, last ? 5 : 2, last ? .9 : .5, 240);
           flash.gold = e.m ? .2 : .4;
         };
         if (W3) {
-          W3.loot(e.x, e.y, me, got, e.m ? 1 : 3);
+          W3.loot(e.x, e.y, me, got, e.m ? 'last' : ['kill', 'camp', 'boss'][e.camp || 0]);
         } else {
-          got();
+          got(1, true);
         }
       }
       return;
@@ -718,6 +722,7 @@ function react(e) {
     case 'miss':
       if (mine) {
         S('miss', e.c);
+        if (W3) W3.landed(e.c, null);
         ring(e.c.x, e.c.y, w.circle(me), 'red', 'shrink');
       }
       return;
@@ -777,6 +782,7 @@ function react(e) {
     case 'over':
       tell(e.team === 0 ? 'Victory' : 'Defeat', e.team ? 'bad' : 'good');
       S(e.team ? 'die' : 'win');
+      if (W3 && !e.team) W3.coinRain();
       ring(e.t.x, e.t.y, 700);
       shake = 1;
       setTimeout(() => {
@@ -3974,7 +3980,7 @@ function draw(dt) {
     const hit = f.big != null;
     const q = hit ? P(f.x + f.vx * f.t, f.y, f.z + 230 * f.t - 190 * f.t * f.t) : P(f.x, f.y, f.z + f.t * 120);
     const size = Math.round(
-      (hit ? (15 + 13 * f.big) * (1 + .55 * Math.max(0, 1 - f.t / .09)) : 14) * (hit ? Juice.J.numbers / 100 : 1)
+      (hit ? (15 + 13 * f.big) * (1 + .55 * Math.max(0, 1 - f.t / .09)) : f.bump ? 15 + 5 * Math.max(0, 1 - f.t / .1) : 14) * (hit ? Juice.J.numbers / 100 : 1)
     );
     g.font = `700 ${size}px Overpass,Arial,sans-serif`;
     if (f.c === 'gold' || f.c === 'mend') {

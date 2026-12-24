@@ -293,11 +293,14 @@ rows('What is wrong with somebody', '', [
   ['Fear mark', 'The purple ring and the shaking exclamation mark on somebody who runs away in fear.', p => { p.foe.charm = { left: 2, by: null, fear: .01, x: p.u.x, y: p.u.y }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [
-  ['Flying coin', 'The coin tossed from a minion that dies near you, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],
-  ['Coin catch', 'The yellow ring, sparks and gold number when you catch it.', p => p.send({ k: 'catch', c: { x: p.u.x, y: p.u.y }, g: 14, u: p.u, streak: 1 }), { lasts: 1.2, zoom: .7 }],
-  ['Coin miss', 'The red ring shrinking away when you do not get there.', p => p.send({ k: 'miss', c: { x: p.x, y: p.y }, u: p.u }), { lasts: 1.2, zoom: .8 }],
+  ['Flying coin', 'The coin tossed from a minion that dies near you, with a star at the top, and the circle where it will land.', p => p.w.coins.push({ own: p.u, x0: p.foe.x, y0: p.foe.y, x: p.u.x - 40, y: p.u.y - 150, t: 0, fly: 1.2, g: 0, big: 0, ride: 1 }), { far: 420, lasts: 1.8 }],
+  ['Coin catch', 'It hops on its edge and into you, with the yellow ring, sparks and gold number.', p => p.send({ k: 'catch', c: { x: p.u.x, y: p.u.y, x0: p.u.x - 200, y0: p.u.y, fly: 1 }, g: 14, u: p.u, streak: 1 }), { lasts: 1.2, zoom: .7 }],
+  ['Coin miss', 'It hops lower and lower and fades, and the red ring shrinks away, when you do not get there.', p => p.send({ k: 'miss', c: { x: p.x, y: p.y, x0: p.x - 200, y0: p.y, fly: 1 }, u: p.u }), { lasts: 1.2, zoom: .8 }],
   ['Last hit coin', 'The coin that flies to you by itself when you kill a minion.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 21, x: p.foe.x, y: p.foe.y, m: 1 }), { far: 380, lasts: 1.6 }],
-  ['Kill gold', 'Three coins flying to you when you kill a champion.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 300, x: p.foe.x, y: p.foe.y }), { far: 380, lasts: 1.8 }],
+  ['Kill gold', 'Coins burst out of the body, stop in the air for a moment and fly to you one after another. The number goes up with each.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 300, x: p.foe.x, y: p.foe.y }), { far: 380, lasts: 2 }],
+  ['Buff camp gold', 'The same with three coins, for a camp that gives a buff.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 90, x: p.foe.x, y: p.foe.y, camp: 1 }), { far: 380, lasts: 1.8 }],
+  ['Dragon and baron gold', 'A fountain of coins that falls in a circle, bounces and lies there, then flies to you.', p => p.send({ k: 'loot', u: p.u, t: p.foe, g: 200, x: p.foe.x, y: p.foe.y, camp: 2 }), { far: 420, lasts: 5 }],
+  ['Coins for a win', 'Big see-through coins turning slowly in front of the picture when you win.', p => W3.coinRain(), { lasts: 3.8 }],
   ['Level up ring', 'The ring round you when you gain a level.', p => p.send({ k: 'level', u: p.u }), { lasts: 1, zoom: .8 }],
   ['Recall ring', 'The blue ring that closes round you while you go home.', p => { p.hold(2.6, q => { p.u.recall = 5.95 - q / 2.6 * 5.8; }); p.at(2.6, () => { p.u.recall = 0; }); }, { lasts: 3, zoom: .8 }],
   ['Going home ring', 'The ring left behind on the street where you went home from.', p => p.send({ k: 'home', u: { x: p.x, y: p.y }, from: { x: p.u.x, y: p.u.y } }), { lasts: 1, zoom: .8 }]]);
