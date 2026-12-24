@@ -483,48 +483,65 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
   return m;
 }
 
-/* The end of a tail that lights up: any model with the bones Tail01, Tail02 and so on gets it by itself (Goro). An item says tip, 0 to 1: how far down from the end the light has come. Flat bands, white at the end, then light
-   blue, then a thin deep blue, with a torn edge. Each corner of the model knows how far along the tail it is, worked out once from the bones in their rest pose */
+/* Parts of a body that light up from their end: any model with the bones Tail01, Tail02 and so on gets it by itself (Goro). An item says tip and paws, 0 to 1: how far the light has come down the tail, and up both arms from
+   the claws. Flat bands with a torn edge: white at the end, then light blue, then a thin deep blue. On the arms white only comes in once they are lit far up. Each corner of the model knows how far from the end it is, worked out
+   once from the bones in their rest pose */
 const TIPS = new WeakMap();
+const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
-  if (!g.attributes.aTip) {
+  if (!g.attributes.aLit) {
     const { bones, boneInverses } = mesh.skeleton;
-    const T = bones.map((b, i) => [b.name, i]).filter(([n]) => /^Tail\d+$/.test(n)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, i]) => i);
-    const at = T.map(i => new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()));
-    at.push(at.at(-1).clone().multiplyScalar(2).sub(at.at(-2))); // the last bone is about as long as the one before
     const { position, skinIndex, skinWeight } = g.attributes;
     const v = new THREE.Vector3(), a = new THREE.Vector3(), d = new THREE.Vector3();
-    const out = new Float32Array(position.count);
-    for (let i = 0; i < out.length; i++) {
-      let mine = 0;
-      for (let k = 0; k < 4; k++) if (T.includes(skinIndex.getComponent(i, k))) mine += skinWeight.getComponent(i, k);
-      if (mine < .5) continue;
-      v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix);
-      let best = 1e9;
-      for (let k = 0; k < T.length; k++) {
-        d.subVectors(at[k + 1], at[k]);
-        const f = Math.min(k === T.length - 1 ? 1.5 : 1, Math.max(0, a.subVectors(v, at[k]).dot(d) / d.lengthSq()));
-        const far = a.copy(at[k]).addScaledVector(d, f).distanceToSquared(v);
-        if (far < best) {
-          best = far;
-          out[i] = (k + f) / T.length;
+    const lit = new Float32Array(position.count * 2);
+    /* along a chain of bones, for all corners that hang on bones called like own. Puts 0 (where it begins) to 1 (its end) into row */
+    const along = (chain, own, row) => {
+      const T = chain.map(n => bones.findIndex(b => b.name === n)).filter(i => i >= 0);
+      if (T.length < 2) return;
+      const mine = new Set(bones.map((b, i) => (own.test(b.name) ? i : -1)));
+      const at = T.map(i => new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()));
+      at.push(at.at(-1).clone().multiplyScalar(2).sub(at.at(-2))); // the last bone is about as long as the one before
+      const from = [0];
+      for (let k = 0; k < T.length; k++) from.push(from[k] + at[k].distanceTo(at[k + 1]));
+      const found = [];
+      let top = 0;
+      for (let i = 0; i < position.count; i++) {
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (mine.has(skinIndex.getComponent(i, k))) w += skinWeight.getComponent(i, k);
+        if (w < .5) continue;
+        v.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix);
+        let best = 1e9, far = 0;
+        for (let k = 0; k < T.length; k++) {
+          d.subVectors(at[k + 1], at[k]);
+          const f = Math.min(k === T.length - 1 ? 1.5 : 1, Math.max(0, a.subVectors(v, at[k]).dot(d) / d.lengthSq()));
+          const q = a.copy(at[k]).addScaledVector(d, f).distanceToSquared(v);
+          if (q < best) {
+            best = q;
+            far = from[k] + f * (from[k + 1] - from[k]);
+          }
         }
+        found.push([i, far]);
+        top = Math.max(top, far);
       }
-    }
-    const top = out.reduce((x, y) => Math.max(x, y), 0);
-    g.setAttribute('aTip', new THREE.BufferAttribute(out.map(x => x / top), 1));
+      for (const [i, far] of found) lit[i * 2 + row] = Math.max(.001, far / top);
+    };
+    along(bones.map(b => b.name).filter(n => /^Tail\d+$/.test(n)).sort(), /^Tail\d+$/, 0);
+    for (const s of ['L_', 'R_']) along(ARM.map(n => s + n), new RegExp('^' + s + '(Upperarm|Elbow|Forearm|Hand|Thumb|Index|Mid|Ring|Pinky)'), 1);
+    g.setAttribute('aLit', new THREE.BufferAttribute(lit, 2));
   }
-  const tip = { value: 0 }, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  const tip = { value: new THREE.Vector2() }, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
-    sh.uniforms.rTip = tip;
-    sh.vertexShader = 'attribute float aTip;\nvarying float vTip;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTip = aTip;');
-    sh.fragmentShader = 'varying float vTip;\nuniform float rTip;\n' + sh.fragmentShader.replace('if (rHit > 0.)', `if (rTip > 0. && vTip > 0.) { float f = (1. - vTip + .02 * sin(vWorld.x * .31 + vWorld.y * .23) * sin(vWorld.z * .27 + 1.)) / rTip;
-    if (f < 1.) gl_FragColor.rgb = f < .56 ? vec3(.93, .98, 1.) : f < .86 ? vec3(.13, .52, 1.) : vec3(.02, .13, .66); }
+    sh.uniforms.rLit = tip;
+    sh.vertexShader = 'attribute vec2 aLit;\nvarying vec2 vLit;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vLit = aLit;');
+    sh.fragmentShader = 'varying vec2 vLit;\nuniform vec2 rLit;\n' + sh.fragmentShader.replace('if (rHit > 0.)', `if (rLit.x + rLit.y > 0.) { vec2 f = vec2(9.); float torn = .02 * sin(vWorld.x * .31 + vWorld.y * .23) * sin(vWorld.z * .27 + 1.);
+    if (rLit.x > 0. && vLit.x > 0.) f = vec2((1. - vLit.x + torn) / rLit.x, .56);
+    if (rLit.y > 0. && vLit.y > 0.) f = vec2((1. - vLit.y + torn * 1.5) / rLit.y, max(0., rLit.y - .5) * .62);
+    if (f.x < 1.) gl_FragColor.rgb = f.x < f.y ? vec3(.93, .98, 1.) : f.x < .84 ? vec3(.13, .52, 1.) : vec3(.02, .13, .66); }
   if (rHit > 0.)`);
   };
-  m.customProgramCacheKey = () => key + '|tip';
+  m.customProgramCacheKey = () => key + '|lit';
   TIPS.set(m, tip);
 };
 
@@ -2128,7 +2145,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             if (c) c.value.copy(it.flashColor || WHITE);
           }
         }
-        if (inst.by.Tail01) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value = it.tip || 0;
+        if (inst.by.Tail01) for (const q of [].concat(me.material)) if (TIPS.has(q)) TIPS.get(q).value.set(it.tip || 0, it.paws || 0);
       }
 
       inst.hit = it.flash || 0;
