@@ -248,6 +248,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The blood crescent of Ike's ready backstab beats calmer in style 2: less than half the swell, one beat in 1.6 seconds, one small drop instead of four, a weaker glow. `CALM` and `ROUND` in `people/Cameron/drawn/ikeblade.js` are the two numbers
 - 2026-12-24: Drunk's E reaches 480 units, was 325. The kick effect is redrawn longer, just as narrow, and ends where it hits
 - 2026-12-24: Drunk has her own sounds, all picked by Cameron: attacks, every ability, their wind ups, the hangover, the poison and its ticks, the ropes, a hiccup when Tipsy goes up and a lazy laugh when it is full
 - 2026-12-24: Drunk's E hits hard: the kick comes out in 0.08 seconds (was 0.2), throws enemies 400 units (was 150) and much faster, with a tiny freeze, a flash, a camera shake and dust. After it she stumbles for half a second, hit or miss
