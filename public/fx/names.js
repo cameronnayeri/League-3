@@ -47,6 +47,24 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Clobber thin swooshes', 'The thin glowing swooshes his punches had before the thick swipes.', 'Only show when the thick swipes are set to 0 in his fist streak sliders.', { group: 'Clobber: swooshes' }],
     ['Clobber round dust clouds', 'The lumpy round dust he had before the dash dust with sharp shapes.', 'Only shows when the new dash dust is set to 0 in his fist streak sliders.', { group: st }]]); }
 
+/* ---------- Boulder ---------- */
+{ const B = (part, list) => rows('boulder', part, list), wallOf = (p, time, more) => { const k = p.kit, a = Math.atan2(ahead.dy, ahead.dx) + Math.PI, z = { fx: a, fy: k.wDeg * Math.PI / 360, half: k.wWide / 2 }; p.zone('bouldercurve', p.foe.x, p.foe.y, k.wArc, time, { ...z, ...more }); return { x: p.foe.x, y: p.foe.y, r: k.wArc, a, h: z.fy, half: z.half + k.wBlast, wide: z.half }; };
+  const crack = (p, at, n, last) => p.at(at, () => p.show('wallcrack', { v: 'none', x: p.foe.x, y: p.foe.y, n, last })), rock = (p, o) => p.shot({ k: 'boulder', by: p.u, team: p.u.team, x: p.u.x + ahead.dx * 70, y: p.u.y + ahead.dy * 70, ...ahead, v: p.kit.qSpeed, w: p.kit.qWide, len: 900, seen: new Set(), hit() {}, ...o });
+  B('Basic attack', [['Boulder punch', 'Dust and stones where his punch lands.', p => p.hit(), { far: 160, lasts: 1.6, zoom: .6 }]]);
+  B('Q', [
+    ['Boulder Q', 'The whole ability: the street packs itself into a rock, and it rolls off.', p => p.cast('q'), { far: 420, lasts: 2.4 }],
+    ['Rolling rock', 'Only the rock on its way, with the heaps of dust it leaves behind.', p => rock(p), { far: 900, lasts: 2 }],
+    ['Rolling rock falling apart', 'Its last second: it trembles, loses pieces and falls apart.', p => rock(p, { len: 700 }), { far: 1400, lasts: 2.4 }]]);
+  B('W', [
+    ['Rock wall', 'The wall coming up out of the street, and falling down when its time is over.', p => wallOf(p, 2.4), { far: 330, lasts: 3.4 }],
+    ['Rock wall cracking', 'What two boulders do to it: dark cracks first, then wide glowing ones.', p => { wallOf(p, 4); crack(p, .6, 1 / 3, 0); crack(p, 1.3, 2 / 3, 1); }, { far: 330, lasts: 3 }],
+    ['Rock wall explosion', 'The third boulder: the wall flies apart to both sides.', p => { const e = wallOf(p, .5, { worn: 2 / 3, last: 1 }); p.at(.5, () => p.show('wallbreak', { v: 'curve', ...e })); }, { far: 330, lasts: 2.6 }]]);
+  B('E', [
+    ['Boulder E', 'The whole ability: he slides, then swings all round him.', p => p.cast('e'), { far: 330, lasts: 2 }],
+    ['Red boulder', 'A boulder his swing has hit, on its way.', p => rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 1500 }), { far: 1400, lasts: 1.6 }],
+    ['Red boulder explosion', 'It bursts at the first enemy.', p => { const s = rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 2000, x: p.foe.x - ahead.dx * 380, y: p.foe.y - ahead.dy * 380 }); p.at(.2, () => { s.len = 0; p.show('rockblast', { v: 'blast', x: p.foe.x - ahead.dx * 58, y: p.foe.y - ahead.dy * 58, r: p.kit.eBlast }); }); }, { far: 520, lasts: 2.2 }]]);
+  B('R', [['Boulder R', 'The whole ability: the rock grows over his head, flies and lands.', p => p.cast('r'), { far: 420, lasts: 3.4 }]]); }
+
 /* ---------- Eon ---------- */
 { const E = (part, list) => rows('eon', part, list), foe = 'clobber', shot = p => { p.hit(); p.at(.55, p.stop); };
   E('Basic attack', [

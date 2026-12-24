@@ -50,6 +50,8 @@ const FX = {
   /* the poison of her R (venom.js) */
   ...Object.fromEntries(Object.entries({ drunkcling: [94, 94, [14, 77]], drunkpuddle: [94, 0, [14, 77]], drunkblot: [24] }).map(([k, [small, big = 0, loop]]) => [k, { small, big, px: 1.2, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'studio/wisps', 'liquid', 'venom'] }])),
   drunkflood: { small: 25, big: 25, px: .8, far: 0, ways: [2], show: [12, 2], use: ['kit', 'studio/wisps', 'liquid', 'flood'] },
+  /* Boulder's dust: a heap his rock leaves behind (big: a wider one), dust thrown one way, dust all round (reach 100, the game makes it larger) */
+  bolheap: { small: 16, big: 16, far: 0, ways: [2], use: ['kit', 'boulder'] }, bolburst: { small: 15, far: 0, use: ['kit', 'boulder'] }, bolball: { small: 16, big: 22, far: 0, px: 1.8, ways: [2], use: ['kit', 'boulder'] },
   port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['beam', 'spells'] }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => FX[n].use || fs.existsSync(here([].concat(FX[n].in || n)[0] + '.js')));

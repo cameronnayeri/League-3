@@ -136,7 +136,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, slow, sh
     const K = k(u), most = Math.round(K.wBreak);
     z.hits = (z.hits || 0) + 1;
     if (z.hits < most) { z.d += K.wMore; return show(u, 'wallcrack', { v: 'none', x: z.x, y: z.y, n: z.hits / most, last: z.hits === most - 1 ? 1 : 0 }); } // last: the next one breaks it
-    z.done = 1; z.end();
+    z.done = 1; if (z.end) z.end(); // a wall that only the server made has none on this page
     show(u, 'wallbreak', { v: 'curve', x: z.x, y: z.y, r: z.r, a: z.fx, h: z.fy, half: z.half + K.wBlast, wide: z.half });
     const [cx, cy] = mid(z);
     hits(u, cx, cy, z.r + z.half + K.wBlast, t => {
