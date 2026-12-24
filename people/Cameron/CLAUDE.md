@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Roamer's R in style 2, second round: chains made of violet light with a pale core and a glow, slimmer links, thin cracks in the street instead of round holes, three small bands round the body, and it breaks into splinters of light. Closer to the clips, less cartoony
 - 2026-12-24: No more coin at every basic attack: the new catch coin had taken the name `landed` in `W3`, which basic attacks already use. It is `coinLanded` now
 - 2026-12-24: Ability drawings were cut and mixed up since v287. They go to the graphics card the old way again, still ahead of their first use
 - 2026-12-24: New flying coins (`public/fx/coins.js`), after Cameron's picks 4, 7, 11, 15, 20 and 21 from the coin references. A thick coin that goes white when it faces you, one star at its highest point. Kill: seven burst out, stop in the air and come home one after another, and the number goes up with each. Buff camp: three, last hit: one. Dragon and baron: a fountain that falls in a circle, lies there for a second and comes home (`camp` in the `loot` event says which). The catch coin hops on its edge when it lands. A win: big see-through coins. Sliders in Effects, groups that start with Coins. The big ones have no ink line, it cost four times the whole picture
