@@ -51,6 +51,7 @@ LEVEL = {  # how hard each sound hits, in dB under the highest spike
     'ike': lambda n: -7 if n.startswith('boom') else -9 if n.startswith(('pop', 'stab')) else -14 if n.startswith('atk') else -13 if n.startswith(('mark', 'qon')) else -12 if n.startswith(('charm', 'comb')) else -11 if n.startswith('bail') else -10,
     # Clobber's that start with a c, Snorkel's that start with an s and Goro's that start with a g are finished mixes from their sound boards
     'drunk': lambda n: None,  # all finished mixes from her sound board
+    'boulderfill': lambda n: None,  # Boulder's stand in sounds, picked at random from Cameron's board until Clug picks
     'roamer': lambda n: -12 if n in ('rqup', 'rgone') else -10,  # finished mixes from the sound board: quieter only, never pushed
     'ui': lambda n: -18 if n == 'lock' else -15 if n in ('toss', 'coin') else -7 if n == 'dead' else -10,
     'game': lambda n: None if n.startswith('vent') else -13 if n.startswith(('no', 'tick', 'miss', 'warn')) else -8 if n.startswith(('fall', 'roar', 'win', 'die')) else -10}[CHAMP]
