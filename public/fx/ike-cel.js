@@ -133,31 +133,31 @@ const bow = (x0, x1, h) => ({ long: (x1 - x0) * (1 + 2.6 * (h / (x1 - x0)) ** 2)
 
 /* two or three splinters off the steel */
 const chips = (q, C, b, t, n, wide = 1, v = 1500) => D.slivers(q, C, b, t, n, wide, v, 4.4);
-/* a glint on metal: one long and one short leaf across it, never a star */
-function glint(C, a, size, t, life = .24) { const k = t / life; if (k >= 1) return; const p = pop(t, .025) * (1 - leave(t, life * .35, life)), T = D.K.top; behind(C, size * 1.1, .6 * (1 - k)); for (const [d, l, w] of [[0, 1, .15], [1.75, .28, .1]]) { const P = line(f => { const x = (f - .4) * 2 * size * l * p; return [Math.cos(a + d) * x, Math.sin(a + d) * x]; }, f => size * w * p * leaf(f, .4)); flat(T, C, CARD, P, { lead: .3, heat: 1 }); } }
 /* the ring on the street under a big hit */
 const ring = (q, t, r, life = .4) => { if (t < life) { const R = r * (.35 + .67 * out(t / (life * .6))); D.K.street.put(4, [q.ex, q.ey, 6], GROUND, R, R, q.seed, t / life, { heat: 1.2 }); } };
 /* where his blade is while he walks: in front of his chest */
-const hand = (u, x, y, z = 88) => [x + u.fx * 34, y + u.fy * 34, z];
 let side = 1;
 /* only the big piece of the cut */
 
 /* the stab of the switchblade in all its sizes */
-function stab(q, t, { s = 1, chip = 3, stay = .1, life = .44 } = {}) { behind(q.E, 105, .75 * Math.max(0, 1 - t / .16)); drawn(near(q.E, 42), q.b, S.knife, { ...M.knife(t, s * .72, stay, life) }); chips(q, q.E, q.w, t, chip, .6); }
+function stab(q, t, { s = 1, chip = 3, stay = .1, life = .44 } = {}) { const m = M.knife(t, s * .62, stay, life); behind(q.E, 85, .7 * Math.max(0, 1 - t / .16)); drawn(near(q.E, 42), q.b, S.knife, { ...m, at: (x, y) => { const [a, b] = m.at(x, y); return [a, b * .8]; }, edge: 3.5 }); chips(q, q.E, q.w, t, chip, .6); }
 
 /* his heart in his hand. crushed 0 to 1: the holes take it */
 const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { at: (x, y) => [x * s / 100, y * s / 100], eat: crushed, edge: 3.5, L: 5 });
 
 /* the marks round somebody's feet. They turn with them */
 const POINTS = [2.094, -2.094, 0];
+/* his R lands. big: it kills */
+const gore = (q, big = 0) => D.env.drawn({ name: 'ikegore', big, near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy });
 function facing(m, t, dt) { const to = Math.atan2(t.fy, t.fx); return m.face = m.face == null ? to : m.face + Math.atan2(Math.sin(to - m.face), Math.cos(to - m.face)) * (1 - Math.exp(-22 * dt)); }
 
 return {
   off: ['marks', 'dash dust', 'blade glint'],
   show: {
-    ikestab(e, u) { const q = hit(e, u); q.way = 1; play(q, .7, (q, t) => { blood(q, t, { size: .7, stain: 0 }); use('ike steel'); stab(q, t); }, { color: 'ike steel' }); },
+    ikestab(e, u) { const q = hit(e, u); q.way = 1; play(q, .7, (q, t) => { blood(q, t, { size: .52, stain: 0 }); use('ike steel'); stab(q, t); }, { color: 'ike steel' }); },
     /* it goes in thin and tears out in three prongs */
-    ikeqhit(e, u) { const q = hit(e, u, 1); play(q, 3.2, (q, t) => { behind(q.E, 150, .8 * Math.max(0, 1 - t / .2)); blood(q, t, { size: .95 }); use('ike rose'); drawn(near(q.E, 42), q.w, S.tear, { ...M.tear(Math.min(t, .14), .8, .14, .56), eat: leave(t, .14, .56) }); }, { color: 'ike rose' }); },
+    /* the first one he passes: the blade goes in flat and comes out of their back (ikepierce in people/Cameron/drawn/ikeblade.js) */
+    ikeqhit(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikepierce', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => { behind(q.E, 130, .6 * Math.max(0, 1 - t / .2)); blood(q, t, { size: .95 }); }, { color: 'ike rose' }); },
 
     /* the katana: one big thin crescent through them, from the left, then from the right */
     ikeslash(e, u) { const q = hit(e, u), way = side = -side, R = 200; q.O = [q.ex - q.dx * R * .72, q.ey - q.dy * R * .72, 92]; { const vx = -q.dy * way, vy = q.dx * way, up = .46 * clamp(vy * 2.2, -1, 1), l = Math.hypot(1, up); /* tilted so that it always opens to the camera */ q.k = { u: [q.dx, q.dy, 0], v: [vx / l, vy / l, up / l] }; }
@@ -176,20 +176,21 @@ return {
         drawn(near(q.E, 30), CARD, S.cross, { ...M.cross(t, .8, .18, .64) }); for (const a of [.84, 2.6, 3.98, 5.7]) chips({ seed: q.seed + a }, q.E, turned(CARD, a), t, 3, .3, 1900); }, { color: 'ike red' }); },
 
     /* ---- Q ---- */
-    ikeqon(e, u) { play({ x: u.x, y: u.y, follow: u }, .3, (q, t) => glint(hand(u, q.x, q.y, 95), .5, 40, t), { color: 'ike rose', follow: u }); },
+    ikeqon() {}, // he sneaks: nothing shines. The line on the street says how far he would go
     ikeqgo() {}, // his feet and the streak say it
-    /* the tails of his coat blow out behind him the whole way he goes */
-    ikeq(e, u) { const L = e.r || 140, run = L / u.def.kit.qFast, q = cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: L, z: 92 }); play(q, run + .5, (q, t) => { const k = clamp(t / run, 0, 1), z = leave(t, run + .1, run + .46); behind(spot(q.C, q.b, k * L - 20, 0), 120, .7 * (1 - z)); D.K.low.strip(2, [q.x, q.y, 5], q.f, line(f => [f * L * k, 0], f => 9 * (1 - z) * leaf(f, .75)), D.C.DEEP, .55 * (1 - z));
-        drawn(q.C, q.b, S.coat, { ...M.coat(k, 0, L, .95), eat: z }); }, { color: 'ike rose' }); },
-    /* the line that shows how far he would go: a blade laid on the street. Its tip is where he lands. One, two or three notches: how many hits it adds */
-    aim(e) { const { x, y, dx, dy, len, f } = e, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 7 + 5 * f; for (const [c, m] of [['#e39a4c', 1], ['#ffe3b4', .5]]) L.strip(m < 1 ? 7 : 6, C, b, [[42, 0, 0, 0], [70, 0, w * .5 * m, w * .5 * m], [len - 44, 0, w * m, w * m], [len - 26, 0, w * 1.9 * m, w * 1.9 * m], [len, 0, 0, 0]], c, .95);
-      const n = 1 + Math.floor(2 * f + .01); for (let i = 0; i < n; i++) for (const s of [1, -1]) L.strip(7, C, b, kite(len - 46 - i * 17, s * (w + 5), Math.PI - s * .5, 20, 4.5, .3), i === 2 ? '#fff6e2' : '#ffe3b4'); },
+    /* one hard blade along his lane, as fast as he is and as long as he goes (ikelunge in people/Cameron/drawn/ikeblade.js) */
+    ikeq(e) { D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x, y: e.y, z: 88, dx: e.dx, dy: e.dy, size: clamp(((e.r || 140) + 50) / 330, .5, 1) }); },
+    /* the line that shows how far he would go: his whole lane, faint, and the part he has charged so far filled in, with one arrowhead where he lands. White, then rose from half charge (2 hits), then red when it is full (3 hits) */
+    aim(e, u) { const { x, y, dx, dy, len, f } = e, K = u.def.kit, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 24, tip = 30, all = K.qMin + (K.qLen - K.qMin), c = f >= 1 ? '#ff2a45' : f >= .5 ? '#ff97a4' : '#eef2ff';
+      const lane = (a, z, w, col, al) => L.strip(5, C, b, [[a, 0, w, w], [z, 0, w, w]], col, al), head = (at, col, al) => L.strip(7, C, b, [[at - tip, 0, w + 13, w + 13], [at, 0, 0, 0]], col, al);
+      if (f < 1) for (const s of [1, -1]) L.strip(5, C, b, [[len, s * w, 1.2, 1.2], [all - tip, s * w, 1.2, 1.2]], '#eef2ff', .35);
+      if (len - tip > 46) { lane(46, len - tip, w, c, .2); for (const s of [1, -1]) L.strip(6, C, b, [[46, s * w, 1.6, 1.6], [len - tip, s * w, 1.6, 1.6]], c, .85); } head(len, c, .9); },
     /* he turns invisible: smoke that closes over the spot where he stood and is bitten away from below (ikesmoke in people/Cameron/drawn/ike.js). Always the same way round, so it says nothing about where he goes */
     hid(e) { D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: e.x, y: e.y, dx: 1, dy: 0 }); },
 
     /* ---- W ---- */
-    /* ready: his knife hangs over their back for a moment, point down */
-    ikewmark(e) { play({ x: e.x, y: e.y }, .46, (q, t) => { const C = near([e.x, e.y, 176 - 40 * pop(t, .05)], 45); behind(C, 110, .8 * (1 - t / .46)); drawn(C, turned(CARD, -Math.PI / 2), S.knife, { ...M.knife(t, .62, .2, .44) }); }, { color: 'ike red' }); },
+    /* ready: a quick red glow on them, gone in a third of a second. The crescent behind them says the rest */
+    ikewmark(e) { play({ x: e.x, y: e.y }, .34, (q, t) => { const k = Math.min(1, t / .06) * Math.max(0, 1 - t / .34) ** 1.4; behind([e.x, e.y, 90], 125, .75 * k); light(e.x, e.y, 80, 220, .8 * k); }, { color: 'ike red' }); },
     /* from behind: blood shoots up out of their back. It stands up whichever way he stabs, so it looks the same from everywhere */
     ikewstab(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.8 * Math.max(0, 1 - t / .3)); ring(q, t, 118, .36); behind(q.E, 190, .85 * Math.max(0, 1 - t / .3)); blood(q, t, { size: 1.1, spread: 1.4, far: 1.15 }); use('ike red'); drawn(near([q.ex, q.ey, 96], 40), CARD, S.geyser, { ...M.geyser(Math.min(t, .17), q.dx < -.02 ? -1 : 1, .3 * Math.abs(q.dx), .72, .17, .7), eat: leave(t, .17, .7) }); }, { color: 'ike red' }); },
     /* what he took comes to him: red strands wind up round him and into his chest */
@@ -204,15 +205,12 @@ return {
     ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
-    /* a hand of blood reaches ahead of him, its arm stretched back to where he started */
-    ikerdash(e, u) { const q = cast({ x: u.x, y: u.y, dx: e.dx, dy: e.dy, z: 88 }); play(q, .5, (q, t) => { if (t < .02) q.real = !!u.dash; if (q.real && (u.dash || !q.P)) q.P = D.env.POS ? D.env.POS(u) : [u.x, u.y]; const f = out(t / .12), [x, y] = q.real ? q.P : [q.x + q.dx * 220 * f, q.y + q.dy * 220 * f], go = Math.max(12, Math.hypot(x - q.x, y - q.y)), z = leave(t, .16, .48), l = Math.hypot(x - q.x, y - q.y), b = l > 8 ? D.along((x - q.x) / l, (y - q.y) / l) : q.b; behind([x, y, 88], 110, .6 * (1 - z)); if (z >= 1) return false; drawn([x + q.dx * 8, y + q.dy * 8, 88], b, S.hand, { ...M.hand(t, l, 0, .95), eat: z }); }, { color: 'ike blood' }); },
-    /* the hole that hand tears in them */
-    ikerhit(e, u) { const q = hit(e, u); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 170, .8 * Math.max(0, 1 - t / .25)); blood(q, t, { size: 1.1, spread: 1.3 }); drawn(near(q.E, 42), q.w, S.hole, { ...M.hole(t, .66, .15, .62) }); }, { color: 'ike blood' }); },
+    /* blood torn along behind him, as far as he goes (ikerush in people/Cameron/drawn/ikeblade.js) */
+    ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.15) }); },
+    /* they burst open behind (ikegore there) */
+    ikerhit(e, u) { const q = hit(e, u); gore(q); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 150, .6 * Math.max(0, 1 - t / .25)); blood(q, t, { size: .9, spread: 1.3 }); }, { color: 'ike blood' }); },
     /* the kill: they burst toward him, and the heart comes along, torn out on a string of blood, into his hand. It beats once and he crushes it */
-    ikerip(e, u) { const q = hit(e, u); play(q, 3.6, (q, t) => { const p = pop(t, .04), z = leave(t, .22, .62), F = D.K.flame, g = dice(q.seed), T = D.K.top, age = .02 + .24 * out(t / .2) + .74 * z; behind(q.E, 330, Math.max(0, 1 - t / .35)); light(q.ex, q.ey, 90, 460, 2.6 * Math.max(0, 1 - t / .4)); ring(q, t, 200, .4);
-        blood(q, t, { a: Math.PI, spread: 2.6, size: 1.35, far: 1.25 }); const back = { u: q.w.u.map(v => -v), v: q.w.v };
-        if (z < 1) { /* the gush: a torn wave toward him */
-          for (const [a, l, h, w, d, s] of [[.1, Math.max(90, Math.min(230, q.far - 6)), 34, 150, 0, 1]]) if (t > d) { const path = bow(-20, l, h), b = turned(back, a), s1 = Math.min(1, pop(t - d, .035)); F.bend(spot(q.E, b, -10, -8), path, .6 * z, s1, w * 1.25, q.seed + s, z, { ghost: 1, alpha: .6 * (1 - z), b }); F.bend(q.E, path, .6 * z, s1, w, q.seed + s + 1, z, { heat: 1, b }); } }
+    ikerip(e, u) { const q = hit(e, u); gore(q, 1); play(q, 3.6, (q, t) => { const g = dice(q.seed), T = D.K.top; behind(q.E, 330, Math.max(0, 1 - t / .35)); light(q.ex, q.ey, 90, 460, 2.6 * Math.max(0, 1 - t / .4)); blood(q, t, { a: Math.PI, spread: 1.2, size: 1, far: 1.05 });
         /* the heart */
         const m = clamp((t - .05) / .24, 0, 1), k = out(m, 3), [ux, uy] = D.env.POS && !u.dead ? D.env.POS(u) : [q.x, q.y], beside = 62 * (1 - Math.min(1, Math.abs(q.dx) * 1.3)), /* seen from behind or from the front he holds it out to his side */ H = [mix(q.ex, ux + q.dx * 58 - beside, k), mix(q.ey, uy + q.dy * 58 * (1 - beside / 70) - 14, k), Z + 44 * k + 66 * Math.sin(m * Math.PI)], end = leave(t, .86, 1.16), beat = Math.max(0, Math.sin((t - .42) * 16)) * (t > .42 && t < .8 ? 1 : 0), s = 42 * Math.min(1, t / .05) * (1 + .16 * beat);
         if (t < 1.16) { behind(H, 90 + 40 * beat, .55 * (1 - end)); const E = q.E, dx = E[0] - H[0], dy = (E[1] - H[1]) * UP[1] + (E[2] - H[2]) * UP[2], w = leave(t, .26, .6); if (w < 1) for (const [o, f1, c] of [[0, 15, 'DEEP'], [7, 7, 'LIT'], [-13, 6, 'GHOST']]) T.strip(o ? 4 : 3, H, CARD, line(f => [dx * f * (1 - w), dy * f * (1 - w) - 34 * Math.sin(Math.PI * f) * k + o], f => f1 * (1 - w) * (1 - .75 * Math.sin(Math.PI * f))), D.C[c]); heart(H, s, -.1 + .1 * beat, end); }
@@ -221,15 +219,9 @@ return {
 
   body(u, x, y, dt, m) {
     /* the dust of every dash (dash in people/Cameron/drawn/dust.js): thrown back where he pushes off, a small one where he stops */
-    for (const n of ['dash', 'ikecut', 'ikesmoke']) D.env.drawnSoon(n); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
+    for (const n of ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore']) D.env.drawnSoon(n); const d = u.dash, kick = (dx, dy, big) => D.env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: x + dx * 8, y: y + dy * 8, dx, dy });
     if (d) { if (!m.on) { m.on = true; m.at = [x, y]; kick(-d.dx, -d.dy, true); } m.way = [d.dx, d.dy]; } else if (m.on) { m.on = false; kick(m.way[0], m.way[1]); }
-    /* charging: slivers are drawn into the blade, and it flashes as the stab gets worth two hits, then three */
-    if (!(u.ikQ > 0)) { m.step = 0; return; }
-    const K = u.def.kit, f = clamp(u.ikQ / K.qMax, 0, 1), n = f >= 1 ? 2 : f >= .5 ? 1 : 0, C = hand(u, x, y), g = dice(3 + u.id), b = D.along(u.fx, u.fy); use('ike rose');
-    if (n > m.step) play({ x, y }, .34, (q, t) => glint(hand(u, q.x, q.y), .5, n > 1 ? 74 : 50, t, .34), { color: 'ike rose', follow: u }); m.step = n;
-    behind(C, 46 + 40 * f, .3 + .4 * f); flat(D.K.top, C, b, kite(-8, 0, 0, 34 + 46 * f, 4 + 4.5 * f, .25), { lead: .1, heat: .4 + .7 * f });
-    for (let i = 0; i < 5; i++) { const k = (D.env.NOW * (1.5 + f) + i / 5) % 1, a = g(0, TAU) + Math.floor(D.env.NOW * (1.5 + f) + i / 5) * 2.4, r = mix(86, 14, k ** 1.6); D.K.top.strip(3, C, CARD, kite(Math.cos(a) * r, Math.sin(a) * r, a, (14 + 34 * k) * (1 - k * k), 4.6 * Math.sin(Math.PI * k), .3), i % 2 ? D.C.LIT : D.C.DEEP); } },
-
+  },
   /* on whoever wears his marks */
   on(t, x, y, dt, m) { if (t.kind !== 'champ') return; const n = t.ike ? t.ike.n : 0, f = t.ikW ? t.ikW.f : 0; if (!n && !(f > 0) && !m.busy) return;
     m.cuts ||= [{}, {}, {}]; const now = D.env.NOW, ready = n >= 3, a0 = facing(m, t, dt), C = [x, y, 5], L = D.K.low, to = (v, w, r) => v + clamp(w - v, -dt * r, dt * r); m.busy = false; const lie = a => ({ u: [Math.cos(a), Math.sin(a), 0], v: [-Math.sin(a), Math.cos(a), 0] }), beat = .5 + .5 * Math.sin(now * 7);
@@ -238,7 +230,9 @@ return {
     for (let i = 0; i < 3; i++) { const c = m.cuts[i]; if (i < n) { if (!c.on) { c.on = true; c.age = 0; } c.see = 1; c.age += dt; } else { c.on = false; c.see = to(c.see || 0, 0, 5); } if (!(c.see > 0)) continue; m.busy = true; const p = pop(c.age, .035), b = lie(a0 + POINTS[i]), hot = m.hot * (ready || !n ? 1 : 0), big = 1 + .06 * hot * beat;
       use(ready || (!n && m.red) ? 'ike red' : 'ike steel'); drawn(C, b, S.tick, { at: (x, y) => [mix(50, x * big, p), y * p * big], B: L, L: 4, alpha: c.see }); if (hot) L.round(1, spot(C, b, 92, 0), GROUND, 78, D.C.DEEP, (.4 + .25 * beat) * c.see, D.GLOW, .1); }
     if (n) m.red = ready;
-    /* the curve behind their back: as wide as the side the backstab works from. It fills from its middle, and is hot when it is ready */
-    if (f > 0) m.f = f >= 1 ? 1 : f; m.back = to(m.back || 0, f > 0 ? 1 : 0, 6); if (m.back > 0) { m.busy = true; const full = m.f >= 1, by = t.ikW && t.ikW.by, half = ((by && by.def && by.def.kit.wCone) || 120) / 2 * D.RAD, b = lie(a0 + Math.PI), s = m.back; if (full && !m.was) m.flash = 1; m.was = full && f > 0; m.flash = Math.max(0, (m.flash || 0) - dt * 4); use(full ? 'ike red' : 'ike steel'); const R = 104, w = full ? 15 + 2.5 * beat + 14 * m.flash : 6 + 7 * m.f, h = half * (full ? 1 : .25 + .75 * m.f);
-      L.strip(1, C, b, arc(0, 0, R, -half, half, 5, .5, 26), D.C.GHOST, .5 * s); L.strip(3, C, b, arc(0, 0, R, -h - .09, h + .09, w + 5, .5, 26), D.C.EDGE, s); L.strip(4, C, b, arc(0, 0, R, -h, h, w, .5, 26), D.C.DEEP, s); L.strip(5, C, b, arc(0, 0, R + 1, -h * .86, h * .86, w * .68, .5, 26), D.C.LIT, s); if (full || m.f > .6) L.strip(6, C, b, arc(0, 0, R + 2, -h * .62, h * .62, w * .4, .5, 26), D.C.CORE, s); if (full) L.round(0, spot(C, b, R * .8, 0), GROUND, 130, D.C.DEEP, (.45 + .2 * beat + .5 * m.flash) * s, D.GLOW, .1); } }
+    /* the curve behind their back, as wide as the side the backstab works from: a thin line that fills from its middle. Ready, it is blood that beats like a heart (ikeback in people/Cameron/drawn/ikeblade.js), a loop that runs apart when it is used */
+    m.saw = now; m.dir = a0 + Math.PI; if (f > 0) D.env.drawnSoon('ikeback'); m.line = to(m.line || 0, f > 0 && f < 1 ? 1 : 0, 6);
+    if (f >= 1 && !m.beats) { m.beats = { on: true }; const mine = m.beats; D.env.drawn({ name: 'ikeback', turn: 1, lie: 1, x, y, z: 5, dx: 1, dy: 0, stays: () => mine.on && D.env.NOW - m.saw < .3, at: () => D.env.NOW - m.saw < .3 && m.at ? { x: m.at[0], y: m.at[1], z: 5, b: lie(m.dir) } : null }); }
+    if (f < 1 && m.beats) { m.beats.on = false; m.beats = null; m.after = now + .4; } m.at = [x, y]; if (m.beats || now < (m.after || 0)) m.busy = true;
+    if (f > 0 && f < 1) m.f = f; if (m.line > 0) { m.busy = true; use('ike blood'); const by = t.ikW && t.ikW.by, half = ((by && by.def && by.def.kit.wCone) || 120) / 2 * D.RAD, b = lie(m.dir), h = half * (.12 + .88 * m.f), w = 4 + 2.5 * m.f; L.strip(1, C, b, arc(0, 0, 104, -half, half, 4, .5, 26), D.C.DARK, .7 * m.line); L.strip(3, C, b, arc(0, 0, 104, -h, h, w, .5, 26), D.C.DEEP, m.line); } }
 }; };
