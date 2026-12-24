@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Tarot's E stuns and charms for 1 s at rank 1 up to 1.5 s at rank 5 (was 1.25 s at every rank). For everyone: `per: { eStun: 'eStunUp' }` in a champion's block makes the ability card show such a number for each rank
 - 2026-12-24: For everyone: somebody charmed walks around walls to whoever charmed them, like after a click there (they walked straight into the wall). Tarot's E: with a wall between them they meet halfway around it. In a kit, `meet(list)` gives the spot where a group meets
 - 2026-12-24: The eyes of Revealed stay together and lie over the stun chicks and the charm heart, they no longer move apart for them
 - 2026-12-24: The stun chicks, the charm heart, the eyes of Revealed and Tarot's cards over people stay in the middle of the health bar everywhere on the screen, they slid to the side near the edges. For everyone: `o.mount(u, x, y, units, px, nearer)` (`mount()` in game.js) puts something 3D on somebody's health bar, use it for anything over a head
