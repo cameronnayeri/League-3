@@ -4093,7 +4093,7 @@ function World(mapSettings, opt = {}) {
     }
     for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
       if (!spec.ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when] = spec.ai[k];
+      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = spec.ai[k];
       if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
       const far = typeof range === 'string' ? u.def.kit[range] : range;
       if (how === 'ally') {
@@ -4101,7 +4101,11 @@ function World(mapSettings, opt = {}) {
         const pal = w.champs
           .filter(q => q !== u && q.team === u.team && !q.dead && dist(u, q) - q.r < far)
           .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85) || !some(p)) continue;
+        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85)) {
+          if (d > foe || !some(p)) continue;
+          return c(k, v ? lead(u, t, v, wait) : at0);
+        }
+        if (!some(p)) continue;
         return c(k, v ? lead(u, pal, v, wait) : { x: pal.x, y: pal.y });
       }
       if (d > far) continue;

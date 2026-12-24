@@ -73,13 +73,21 @@
     /* the orb of her Q off a wall: some of its wisps stay there */
     drunkbounce(e) { env.drawn({ name: 'drunkheal', quick: 1, near: 60, x: e.x, y: e.y, z: 70, dx: 1, dy: 0, size: .7 }); },
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
+    drunksting(e) { if (e.t) splash(e.t, 80); }, // her Q hurts an enemy: liquor, never the green of a heal
     /* the drink gets there in a quarter of a second, then it splashes */
     drunkw(e) {
       let t = null;
       let near = 160;
-      for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
+      if (e.own) { splash(e.u, 80, 'drunkgulp', '#c9d63a'); say('ddrink', e.u); return; } // she drinks it herself
+      for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && (p.u.team !== e.u.team) === !!e.foe && !p.u.dead && d < near) { near = d; t = p.u; } }
       if (!t) return;
       env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: thrown(e.u, t, CHEST + 10, 1.2, .42) });
+      /* an enemy gets it in the face: no green, it runs down them for as long as it lasts */
+      if (e.foe) {
+        wait(.25, () => { splash(t); if (spotOf(t)) say('dh', t); });
+        for (let s = .4; s < e.u.def.kit.wFoeT; s += .9) wait(s, () => spotOf(t) && !t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(t, 4) }));
+        return;
+      }
       wait(.25, () => { splash(t, 80, 'drunkgulp', '#c9d63a'); if (spotOf(t)) say('ddrink', t); });
     },
     drunke(e) {
