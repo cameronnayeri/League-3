@@ -2,7 +2,7 @@
 /* Drunk's abilities, as little as it takes to see what hits: everything is one amber lump or line. Real effects come later.
      drunk(e)                  takes her show events, true when it needs nothing else
      boozeShot(s, q, items)    every picture: her Q (`booze`) and her basic attack while they fly
-     drinking(dt, items, ...)  every picture: the ropes of her R, and a drop now and then off somebody with her W
+     drinking(dt, items, ...)  every picture: the ropes of her R, drops falling off somebody with the poison of her other R, and a drop now and then off somebody with her W
    The circle of R, the box of E and the line of W are the plain marks of game.js (v in the events). Drawing only */
 (window.Effects ||= {}).drunk = env => {
   const { lumpOf, puff, fx } = env;
@@ -15,12 +15,20 @@
   const BOOZE = lumpOf('#ffd98a', '#d98a1e', true);
   BOOZE.soft = true;
   let ropes = [];
-  env.wipe.push(() => { ropes = []; });
+  const sick = new Map(); // who has the poison of her other R, and until when
+  env.wipe.push(() => {
+    ropes = [];
+    sick.clear();
+  });
 
   function drunk(e) {
     if (e.s === 'drunktie') {
       ropes = ropes.filter(q => q.t.id !== e.t?.id);
       if (e.t && e.t.x != null) ropes.push({ u: e.u, t: e.t, end: env.NOW + e.d + .1 });
+      return true;
+    }
+    if (e.s === 'drunkpoison') {
+      if (e.t && e.t.x != null) sick.set(e.t.id, env.NOW + e.d);
       return true;
     }
     if (e.s === 'drunksnap') {
@@ -58,9 +66,14 @@
     if ((drop -= dt) > 0) return;
     drop = .25;
     for (const u of units) {
-      if (u.kind !== 'champ' || !(u.pep > 0) || u.dead) continue;
+      if (u.kind !== 'champ') continue;
+      if (u.dead || env.NOW > sick.get(u.id)) sick.delete(u.id);
+      if (u.dead) continue;
       const [x, y] = pos(u);
       const a = Math.random() * 6.283;
+      /* poisoned: drops fall off them. With her W: they rise */
+      if (sick.has(u.id)) puff(BOOZE, x + Math.cos(a) * 45, y + Math.sin(a) * 45, 120, { vz: -130, a: .7, b: .2, life: .7 });
+      if (!(u.pep > 0)) continue;
       puff(BOOZE, x + Math.cos(a) * 40, y + Math.sin(a) * 40, 30, { vz: 110, a: .5, b: .1, life: .6 });
     }
   }

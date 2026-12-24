@@ -596,7 +596,7 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's. Stand ins from Snorkel and the match sounds, until she has her own
-const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop' };
+const DRUNK = { drunkq: 'sq', drunkheal: 'none', drunkw: 'spump', drunke: 'sback', drunkr: 'sr1', drunktie: 'none', drunksnap: 'slost', drunkyank: 'spop', drunkpoison: 'none' };
 let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
 const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js

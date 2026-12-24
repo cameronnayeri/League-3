@@ -1314,6 +1314,11 @@ function World(mapSettings, opt = {}) {
       }
     }
 
+    /* spare: this never takes the last bit of health */
+    if (o.spare) {
+      if (t.hp <= 1) return 0;
+      d = Math.min(d, t.hp - 1);
+    }
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {

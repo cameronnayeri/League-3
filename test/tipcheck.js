@@ -67,6 +67,7 @@ run('eon', 'r', 0, 1.6);
 
 run('drunk', 'e', 0, .5);
 run('drunk', 'r', 0, 2.6);
+run('drunk', 'r', 1, 10.6, { pre: t => t.w.set('CHAMPS.drunk.kit.rKind', 2) });
 run('snorkel', 'q', 0, .5);
 run('snorkel', 'r', 0, .3, {
   pre: t => {
