@@ -67,7 +67,11 @@ const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 2)
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
   if (z.k === 'tarotcard') flat(z, which(z)[0], col, 1, k);
-  else if (z.k === 'tarotlover') { pen.circ(z.x, z.y, z.r, 32); pen.fill(PINK, .2); pen.st(col, 3); pen.circ(z.x, z.y, z.r * (1 - k), 32); pen.st(PINK, 4); }
+  else if (z.k === 'tarotlover' || z.k === 'tarottoss') { // on its way the circle fills up, then it shrinks as the time runs out
+    const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air;
+    pen.circ(z.x, z.y, z.r, 32); pen.fill(PINK, .2); pen.st(col, 3); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32);
+    if (up) pen.fill(PINK, .35); else pen.st(PINK, 4);
+  }
   else if (z.k === 'tarotline') { // fx, fy is the first card
     const l = Math.hypot(z.x - z.fx, z.y - z.fy) || 1, q = { x: (z.x + z.fx) / 2, y: (z.y + z.fy) / 2, fx: (z.x - z.fx) / l, fy: (z.y - z.fy) / l, half: z.half, r: l / 2 };
     rect(q); pen.fill(PINK, .12 + .25 * k); pen.st(col, 3, [10, 7]); pen.line(z.fx, z.fy, z.x, z.y, '#ffffff', 2 + 5 * k);
@@ -111,6 +115,11 @@ function under(units, pos) {
 
 /* ---------- in the air ---------- */
 function flying(z, items) { // Q's card: from where it was to where it lands, turning over on the way
+  if (z.k === 'tarottoss' || (z.k === 'tarotlover' && z.t < z.half)) { // E's card on its way, spinning flat
+    const k = clamp(z.t / (z.k === 'tarottoss' ? z.d : z.half), 0, 1), back = z.v * (1 - k);
+    items.push({ model: model('back'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 95 - 20 * k + 40 * Math.sin(k * Math.PI), face: env.NOW * 16, scale: .42 });
+    return true;
+  }
   if (z.k === 'tarotlover' || z.k === 'tarotline') {
     items.push({ model: model('back'), x: z.x, y: z.y, z: 74 + 7 * Math.sin(env.NOW * 3), face: env.NOW * 1.6, scale: .42, lean: [0, 1, 1.1] });
     return true;

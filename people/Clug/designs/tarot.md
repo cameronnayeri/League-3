@@ -51,7 +51,7 @@ One card, thrown to the cursor. It lands, bounces on the same way, turns over, l
 
 - A chariot charges out of the card in a straight line and pushes enemies along in front of it.
 - The chariot does nothing to the cards of Q for now. Clug put that idea on hold.
-- It leaves a wake on the street. Allies and the champion move and attack faster on it.
+- It leaves a wake on the street. Allies and the champion move faster on it. No attack speed.
 
 ## The look
 
@@ -80,8 +80,8 @@ The ones her kit uses:
 ## Details as built
 
 - Passive: enemy champions only. The burn from Sun does not make anybody Foretold.
-- W: comes at once, takes the ally nearest the cursor, or her. Burns they already have go on.
-- E: the first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after the second card. Minions are hurt, only champions count.
+- W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
+- E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
 - R: 900 long, she stays where she is. The trail lasts 4 s.
 
 ## Still open

@@ -7,8 +7,7 @@
      2  rules           what her keys do
      3  her numbers and cards
 
-   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.buffs.sun with u.sunBy (Radiant, more damage),
-   u.buffs.wake with u.wakeBy (attack speed on the trail of R), u.inv with u.fool (W: until when it was the Fool) */
+   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.buffs.sun with u.sunBy (Radiant, more damage), u.inv with u.fool (W: until when it was the Fool) */
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
@@ -98,7 +97,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     again: (u, q) => q === 'e' && u.stT > 0 && first(u) ? u.stT : 0,
     lit: (u, q) => q === 'e' && u.stT > 0 && !!first(u),
     leads: 'e',
-    tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: u.stT, of: k(u).eHold }],
+    pals: 'w',
+    tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eHold), of: k(u).eHold }],
     /* the second card never came: part of the cooldown is given back */
     done(u) { cd(u, 'e'); u.cd.e *= 1 - k(u).eBack / 100; },
     rings: (u, own) => own && u.stT > 0 && first(u) ? [{ r: k(u).eLen, c: '#ff7ab8', soft: 1 }] : [],
@@ -110,10 +110,10 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       cast(u, a, K.qWait, () => { show(u, 'tarotthrow', { v: 'none' }); fly(u, K, spots(K, u.x, u.y, a), a, 0); });
     },
 
-    /* the ally nearest the cursor, or herself with nobody close to it */
+    /* the ally under the mouse, c.id, sent by the page (pals below). With nobody under it: herself */
     w(u, c) {
-      const K = k(u), near = t => Math.hypot(t.x - c.x, t.y - c.y);
-      const t = team(u).filter(t => t !== u && dist(t, u) <= K.wLen + t.r && near(t) <= K.wNear + t.r).sort((p, q) => near(p) - near(q))[0] || u;
+      const K = k(u), t = team(u).find(t => t.id === c.id) || u;
+      if (t !== u && dist(t, u) > K.wLen + t.r) { show(u, 'no', { say: 'Out of range' }); return false; } // not wasted on herself
       show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y });
       if (CL && t !== u) return;
       t.inv = Math.max(t.inv || 0, K.wTime);
@@ -121,18 +121,22 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       t.dodged = 0;
     },
 
+    /* both cards are thrown and fly at the same speed, so a near one is there sooner. The first waits from when it lands */
     e(u, c) {
       const K = k(u), one = u.stT > 0 && first(u);
       if (one) { u.stT = Math.max(u.stT, K.eWait + .1); one.d = Math.max(one.d, one.t + K.eWait + .1); } // it waits while she winds up
       move(u, 'attack', K.eWait);
       cast(u, aim(u, c), K.eWait, () => {
-        const p = at(u, c, K.eLen);
+        const p = at(u, c, K.eLen), x = p.x - u.x, y = p.y - u.y, far = Math.hypot(x, y), air = Math.max(.05, far / Math.max(100, K.eSpeed)), way = { fx: far > 1 ? x / far : 1, fy: far > 1 ? y / far : 0, v: far };
         if (one && !one.done) {
-          one.used = 1; one.d = Math.max(one.d, one.t + K.eSnap); u.stT = 0; cd(u, 'e');
-          zone(u, 'tarotline', p.x, p.y, 45, K.eSnap, { fx: one.x, fy: one.y, half: K.eWide / 2, spots: [one, { x: (p.x + one.x) / 2, y: (p.y + one.y) / 2 }], end(z) { one.done = 1; snap(u, z, K); } });
+          const more = Math.max(0, one.half - one.t - air); // the first card is still in the air when the second lands
+          one.used = 1; one.d = Math.max(one.d, one.t + air + more + K.eSnap + .1); u.stT = 0; cd(u, 'e');
+          zone(u, 'tarottoss', p.x, p.y, 45, air, { ...way, end() {
+            zone(u, 'tarotline', p.x, p.y, 45, K.eSnap + more, { fx: one.x, fy: one.y, half: K.eWide / 2, spots: [one, { x: (p.x + one.x) / 2, y: (p.y + one.y) / 2 }], end(z) { one.done = 1; snap(u, z, K); } });
+          } });
         } else {
-          u.stT = K.eHold;
-          zone(u, 'tarotlover', p.x, p.y, 45, K.eHold, { every: .1, run(z) { if (u.dead && !z.used) z.done = 1; } });
+          u.stT = air + K.eHold;
+          zone(u, 'tarotlover', p.x, p.y, 45, air + K.eHold, { ...way, half: air, every: .1, run(z) { if (u.dead && !z.used) z.done = 1; } }); // half: how long it flies, v: how far
         }
         show(u, 'tarotplace', { v: 'none', x: p.x, y: p.y });
       });
@@ -152,7 +156,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
         } });
         /* the trail grows as the chariot goes: v is how fast */
         zone(u, 'tarotwake', x, y, K.rLen / 2, K.rTime + go, { fx: a[0], fy: a[1], half, v, spots: [on(.1), on(.9)], every: .1, run(z) {
-          for (const t of team(u)) if (inside(z, t, t.r * .5) && (t.x - z.x) * z.fx + (t.y - z.y) * z.fy + z.r <= v * z.t) { zip(t, K.rFast, .3); t.buffs.wake = .3; t.wakeBy = K.rAs; }
+          for (const t of team(u)) if (inside(z, t, t.r * .5) && (t.x - z.x) * z.fx + (t.y - z.y) * z.fy + z.r <= v * z.t) { zip(t, K.rFast, .3); }
         } });
       });
     },
@@ -180,11 +184,11 @@ const add = put => put('tarot', {
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold: her whole team sees them for a while. The next basic attack from her, or any damage from an ally, deals bonus damage. Hitting them with another ability starts it all over.'],
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it, and turns over each time. It lands as the Star, then the Moon, then the Sun, each stronger than the last. Enemies on it are hurt, slowed by the Moon and burned by the Sun. Allies on it, and she too, get a shield from the Star, a heal from the Moon and more damage from the Sun.'],
-  w: ['The Fool', 'For a moment nothing can touch the ally nearest the cursor, or her if nobody is close to it. They can still move, attack and use abilities. Burns they already have go on.'],
-  e: ['The Lovers', 'Places a card. Use it again to place a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move and attack faster on it.'],
+  w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
+  e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
+  r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move faster on it.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare', 'qFix', 'qWait', 'qAir', 'qHop', 'wNear', 'eWait', 'eBack', 'ePace', 'rWait', 'rSpeed'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare', 'qFix', 'qWait', 'qAir', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['lead', 700, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 750, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
@@ -209,10 +213,10 @@ const add = put => put('tarot', {
     qSun: ['Q sun gives allies', 15, '% damage', [0, 100, 5]],
     qSunT: ['Q sun lasts on allies', 4, ' s'],
     wLen: ['W range', 700, ' units'],
-    wNear: ['W finds an ally this close to the cursor', 300, ' units'],
     wTime: ['W lasts', .3, ' s', [.05, 2, .05]],
     eLen: ['E range', 800, ' units'],
     eWait: ['E wind up of each card', .15, ' s', [0, 1, .05]],
+    eSpeed: ['E card speed', 1600, '', [200, 6000, 50]],
     eHold: ['E first card waits', 4, ' s', [.5, 12, .5]],
     eBack: ['E cooldown given back without a second card', 50, '%'],
     eSnap: ['E line snaps after', .5, ' s', [.05, 3, .05]],
@@ -226,7 +230,6 @@ const add = put => put('tarot', {
     rSpeed: ['R chariot speed', 1200, ''],
     rTime: ['R trail lasts', 4, ' s'],
     rFast: ['R trail move speed', 30, '%'],
-    rAs: ['R trail attack speed', 25, '%'],
     ...nums } });
 
 root.Tarot = { add, spots, inside, bounceOf };

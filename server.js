@@ -749,6 +749,7 @@ function check(c) {
     if (c.s === 1 || c.s === -1) o.s = c.s;
   }
   /* Servo's swing: its middle and its side */
+  if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
     o.id = c.id;

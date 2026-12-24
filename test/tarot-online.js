@@ -19,15 +19,15 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
   ok('each landing plays once on both pages', ['star', 'moon', 'sun'].every(s => n(A, 'tarot' + s) === 1 && n(B, 'tarot' + s) === 1), ['star', 'moon', 'sun'].map(s => n(A, 'tarot' + s) + ' ' + n(B, 'tarot' + s)).join(', '));
   ok('her page never shows a card twice', mine === 1, mine); ok('it hurts, and her page shows Foretold', b.me.hp < hp && fore === 2, hp - b.me.hp | 0, fore);
 
-  await place(-400, 50); let stun = 0, line = 0; a.cmd({ k: 'e', x: -100, y: Y }); await wait(500); const waits = a.w.again(a.me, 'e'), one = b.w.zones.filter(z => z.k === 'tarotlover').length; a.cmd({ k: 'e', x: 250, y: Y });
+  await place(-400, 50); let stun = 0, line = 0; a.cmd({ k: 'e', x: -100, y: Y }); await wait(700); const waits = a.w.again(a.me, 'e'), one = b.w.zones.filter(z => z.k === 'tarotlover').length; a.cmd({ k: 'e', x: 250, y: Y });
   for (let i = 0; i < 60; i++) { await wait(25); stun = Math.max(stun, b.me.stun); line = Math.max(line, b.w.zones.filter(z => z.k === 'tarotline').length); }
   ok('E is ready for the second card on her page, and the enemy sees the first', waits > 2 && one === 1, waits.toFixed(2), one);
   ok('the line snaps once on both pages and stuns', line === 1 && n(A, 'tarotsnap') === 1 && n(B, 'tarotsnap') === 1 && stun > .9, line, n(A, 'tarotsnap'), n(B, 'tarotsnap'), stun.toFixed(2));
   ok('E is on cooldown after it', a.me.cd.e > 8, a.me.cd.e.toFixed(1));
   if (a.me.rank.r) {
-    await place(-700, -350); const x = b.me.x; a.cmd({ k: 'r', x: 200, y: Y }); let as = 0, wide = 0; await wait(1500); a.cmd({ k: 'move', x: -300, y: Y });
-    for (let i = 0; i < 40; i++) { await wait(25); as = Math.max(as, a.me.buffs.wake ? a.me.wakeBy : 0); wide = Math.max(wide, ...b.w.zones.filter(z => z.k === 'tarotwake').map(z => z.half)); }
-    ok('the chariot pushes the enemy along on both pages', b.me.x > x + 250, b.me.x - x | 0); ok('the trail is on both pages and makes her attack faster', as === 25 && wide === 110, as, wide);
+    await place(-700, -350); const x = b.me.x; a.cmd({ k: 'r', x: 200, y: Y }); let fast = 0, wide = 0; await wait(1500); a.cmd({ k: 'move', x: -300, y: Y });
+    for (let i = 0; i < 40; i++) { await wait(25); fast = Math.max(fast, a.me.buffs.zip || 0); wide = Math.max(wide, ...b.w.zones.filter(z => z.k === 'tarotwake').map(z => z.half)); }
+    ok('the chariot pushes the enemy along on both pages', b.me.x > x + 250, b.me.x - x | 0); ok('the trail is on both pages and makes her faster', fast > 0 && wide === 110, fast, wide);
   }
   ok('no broken numbers and no jumps', !A.nan && !B.nan && A.jump === was, A.jump - was);
   srv.kill(); process.exit();

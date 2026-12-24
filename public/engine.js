@@ -1185,7 +1185,7 @@ function World(mapSettings, opt = {}) {
   /* attacks per second right now, including what builds up in a fight */
   /* attack speed from items that comes and goes, in % */
   const asMore = u =>
-    (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0) + (u.buffs.wake ? u.wakeBy || 0 : 0);
+    (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0);
   const rate = u =>
     Math.min(
       2.5,

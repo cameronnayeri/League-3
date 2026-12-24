@@ -528,10 +528,6 @@ function Match(go, settings, send) {
     if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
 
     const quiet = at == null || at >= touch;
-    if (mine[p.wake] > 0) {
-      u.buffs.wake = mine[p.wake];
-      u.wakeBy = mine[p.wakeBy];
-    } else delete u.buffs.wake;
     u.rhN = mine[p.rhN] || 0;
     u.rhT = 9;
     u.echoT = mine[p.echoT] || 0;
