@@ -641,7 +641,11 @@ function react(e) {
   if (e.k === 'show' && W3) W3.tarot.react(e);
   switch (e.k) {
     case 'catch':
-      if (!mine) return;
+      // an enemy caught it: it goes to them, without a sound
+      if (!mine) {
+        if (W3) W3.coinLanded(e.c, e.u);
+        return;
+      }
       S('coin', null, 2 ** (SCALE[Math.min(8, e.streak - 1)] / 12));
       if (W3) W3.coinLanded(e.c, me);
       ring(e.c.x, e.c.y, w.circle(me), 'yel');
@@ -684,6 +688,8 @@ function react(e) {
         S('miss', e.c);
         if (W3) W3.coinLanded(e.c, null);
         ring(e.c.x, e.c.y, w.circle(me), 'red', 'shrink');
+      } else if (W3) {
+        W3.coinLanded(e.c, null);
       }
       return;
     case 'no':
@@ -3773,11 +3779,20 @@ function draw(dt) {
     me.wasReady = ready;
   }
 
-  for (const c of w.coins) {
-    if (c.own !== me) continue;
+  /* yours, and those the enemies have to catch */
+  const coins = w.coins.filter(c => c.own === me || c.foe);
+  for (const c of coins) {
     const k = clamp(c.t / c.fly, 0, 1);
-    const R = w.circle(me);
-    if (!c.ride) {
+    const R = w.circle(c.own);
+    if (c.foe) {
+      // an enemy has to catch this one: only a thin red circle where it lands
+      if (!c.ride) {
+        pen.circ(c.x, c.y, R);
+        pen.alpha = .55;
+        pen.st(hue('red'), 1.5);
+        pen.alpha = 1;
+      }
+    } else if (!c.ride) {
       pen.circ(c.x, c.y, R);
       if (c.inside) pen.fill(C.yel, .25);
       pen.alpha = .8;
@@ -3903,7 +3918,7 @@ function draw(dt) {
     midOf,
     shots: view.shots,
     zones: view.zones,
-    coins: w.coins.filter(c => c.own === me),
+    coins,
     vents: w.map.vents,
     clock: w.t,
     ventEvery: w.rules.ventEvery,
@@ -3979,6 +3994,27 @@ function draw(dt) {
 
 let miniN = 0;
 
+/* where you are walking, for the small map: the corners still ahead of you, or null when you are not on your way
+   anywhere. The engine makes its route one step after the click, and none while an ability is cast, so until then it is
+   asked for here, once for each click */
+const way = { to: null, pts: null };
+
+function heading() {
+  const next = me.buf && (me.buf.k === 'move' || me.buf.k === 'amove') ? me.buf : null; // clicked during an ability
+  const a = next || me.order;
+  if (me.dead || me.charm || me.recall > 0 || me.port || !a) return null;
+  if (!next && me.path && me.path.length) {
+    way.to = a;
+    way.pts = me.path;
+  } else if (a.k !== 'move' && (a.k !== 'amove' || a.t)) {
+    return null; // standing still, or hitting somebody in reach
+  } else if (way.to !== a) {
+    way.to = a;
+    way.pts = w.nav.route(me, a);
+  }
+  return way.pts.length ? way.pts : null;
+}
+
 function minimap() {
   if (miniN++ % 2 === 0) {
     const d = fogI.data;
@@ -4047,6 +4083,23 @@ function minimap() {
     } else if (u.kind === 'minion' && !u.dead) {
       dot(u, 4, u.team ? 'red' : 'blu');
     }
+  }
+
+  /* your own path, under the champions: a thin white line like League's, with a dark edge for bright streets */
+  const ahead = heading();
+  if (ahead) {
+    mg.beginPath();
+    mg.moveTo(...T(me.x, me.y));
+    for (const q of ahead) mg.lineTo(...T(q.x, q.y));
+    mg.lineJoin = mg.lineCap = 'round';
+    mg.strokeStyle = 'rgba(0, 0, 0, .55)';
+    mg.lineWidth = 6;
+    mg.stroke();
+    mg.strokeStyle = C.fg;
+    mg.lineWidth = 3;
+    mg.stroke();
+    mg.lineJoin = 'miter';
+    mg.lineCap = 'butt';
   }
 
   for (const u of view.units) {
