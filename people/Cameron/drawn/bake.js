@@ -50,6 +50,9 @@ const FX = {
   /* the poison of her R (venom.js) */
   ...Object.fromEntries(Object.entries({ drunkcling: [94, 94, [14, 77]], drunkpuddle: [94, 0, [14, 77]], drunkblot: [24] }).map(([k, [small, big = 0, loop]]) => [k, { small, big, px: 1.2, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'studio/wisps', 'liquid', 'venom'] }])),
   drunkflood: { small: 25, big: 25, px: .8, far: 0, ways: [2], show: [12, 2], use: ['kit', 'studio/wisps', 'liquid', 'flood'] },
+  /* Smokey's in style 2. The rings and what burns on a body: small is what lies in front of people, big what lies behind. smoil and smspin lie on the street and are turned to where he faces */
+  ...Object.fromEntries(Object.entries({ smburst: [21], smlit: [0, 19, , 1.1, [2]], smring: [29, 29, [5, 20], 1.1, [2], 16], smpool: [29, 29, [5, 20], 1.1, [2], 16], smwide: [29, 29, [5, 20], .8, [2], 16], smlow: [23, 23, [3, 16], 1.2, [2], 16], smsplash: [0, 11, , 1.2, [2]], smkick: [9], smrun: [12], smoil: [0, 18, , .7, [2]], smspin: [0, 34, , .7, [2]], smburn: [27, 27, [4, 19], 1.3, [2], 16], smblaze: [27, 27, [4, 19], 1.3, [2], 16], smspark: [12, 0, , 1.4], smash: [6, 0, [0, 5], 1.4, [2]], smcig: [6, 0, [0, 5], 1.4, [2]], smflick: [8, 0, , 1.4, [2]] })
+    .map(([k, [small, big = 0, loop, px = 1.2, ways, fps]]) => [k, { small, big, px, far: 0, ...(ways ? { ways } : {}), ...(fps ? { fps } : {}), ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'smokey'] }])),
   port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['beam', 'spells'] }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => FX[n].use || fs.existsSync(here([].concat(FX[n].in || n)[0] + '.js')));
