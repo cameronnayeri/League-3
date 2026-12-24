@@ -1,17 +1,21 @@
 'use strict';
-/* Drunk's effects: the water and healing drawings of the particle studio in the colors of liquor. bake.js puts them on sheets, public/fx/drunk.js plays them.
+/* Drunk's effects, liquor. W is thick liquid (liquid.js), the rest are the water and healing drawings of the particle studio in the colors of liquor. bake.js puts them on sheets, public/fx/drunk.js plays them.
    Everything is drawn one way, to the right. The game turns it, lays it on the street or stretches it between two people.
    What goes round a body comes in two sheets: small is the half in front of them, big the half behind.
      drunkwave     Q while it flies. (0, 0) is the middle of its front, because the game moves it
      drunkheal     a heal of Q on somebody: wisps that wind up round them
-     drunktoss     W on its way, an arch from 0 to 400. drunksplash: where it lands. drunkbuff: round them while it lasts
+     drunktoss     W on its way, an arch from 0 to 400. drunkgulp: where it lands. drunkbuff: round them while it lasts
      drunkkick     E, as long and as wide as it hits
-     drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied
+     drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
      drunksick     round whoever has the poison of her other R
      drunktip      Tipsy, round her feet */
 /* honey, not fire: a brown shadow and only a faint glow. What is clear does not glow at all, or it is not clear any more */
 const BOOZE = { light: '#fff0b8', mid: '#f2a21c', dark: '#8f3f10', sparkCol: '#fff6d8', glowCol: '#6b380a', glowCol2: '#3a1a06', deep: '#7c3a10', wave: '#d98a1e' }, BAR = {}, pour = (id, f) => BAR[id] ||= f();
+/* the thick liquor of W, E and the poison, more yellow than the rest */
+const HONEY = { light: '#fff8d2', mid: '#ffc02a', dark: '#b45f0c', sparkCol: '#fff6d8', glowCol: '#7a4a08', glowCol2: '#3a2204', deep: '#9c5410', wave: '#e79a1c' };
+/* what helps an ally is green: Q, and W once it is on them. The colors of the studio's healing orb */
+const MINT = { light: '#f1ffd8', mid: '#2fe386', dark: '#0b7a72', sparkCol: '#fffbd0', glowCol: '#0a6a42', glowCol2: '#04261f', deep: '#07877c', wave: '#17cfae' };
 const calm = L => L.map(l => (l.see ?? 1) < .8 ? { ...l, glow: undefined } : l);
 const mixed = (id, key, set) => pour(id, () => { const e = Studio.make(key, { ...BOOZE, ...set }); return { ...e, draw: d => calm(e.draw(d)) }; });
 /* the wisps in front are solid, all that lies behind the body is a bit see through */
@@ -21,21 +25,27 @@ const showTones = (put, T, more = []) => { put(BOOZE.dark, [fb(T[0])], { glow: B
 const PACE = 34 /* 850 a second, her qFast */, FLY = 28;
 function drunkwave(d) { const e = mixed('wave', 'hwave', { seed: 4, angle: 0, long: PACE * FLY, pace: PACE, wide: 185, life: 11, glitter: 14, drops: 16 }); if (d >= e.n) return []; const x0 = PACE * Math.min(d + 1, FLY) - PACE * FLY / 2; return e.draw(d).map(l => ({ ...l, f: (x, y) => l.f(x + x0, y) })); }
 function drunkheal(d, { big }) { const e = mixed('heal', 'mend', { seed: 4, tall: 185, wide: 66, column: 80 }); return d < e.n ? half(e.draw(d), big) : []; }
+/* where a rope pulls somebody in */
 function drunksplash(d) { const e = mixed('splash', 'hsplash', { seed: 4, angle: 90, size2: 105, ball: 110 }); return d < e.n ? e.draw(d) : []; }
-function drunkbuff(d, { big }) { return half(mixed('buff', 'regen', { seed: 4, round: 36, wisps: 12, width: 150, tall: 165, wide: 56, glitter: 6, aura: 70, ring: 90 }).draw(d), big); }
-function drunkring(d) { const e = mixed('ring', 'hring', { seed: 6, wide: 225, tilt: 100, beams: 0, glitter: 0, wisps: 10, last: 14, clear: 100, width: 65 }); return d < e.n ? e.draw(d).filter(l => d > 2 || !(l.col === BOOZE.light && l.see)) : []; }
-function drunkpool(d) { return mixed('pool', 'hpool', { seed: 4, wide: 130, tilt: 100, rises: 0, glitter: 0, round: 32, last: 10, clear: 90 }).draw(d).map(l => l.see === .6 ? { ...l, see: .28 } : l); }
-function drunkbind(d, { big }) { return half(mixed('bind', 'regen', { seed: 5, round: 30, wisps: 6, tall: 50, wide: 60, width: 120, glitter: 0, aura: 0, ring: 0 }).draw(d), big); }
-/* the poison gone bad: the same liquor, sour and murky */
-function drunksick(d, { big }) { return half(mixed('sick', 'regen', { light: '#e6ec86', mid: '#8d9c1c', dark: '#363d0e', wave: '#6f7a1c', deep: '#363d0e', glowCol: '#3c440c', glowCol2: '#20260a', seed: 6, round: 40, wisps: 11, width: 135, tall: 135, wide: 58, glitter: 0, aura: 130, ring: 60 }).draw(d), big); }
-function drunktip(d, { big }) { return half(mixed('tip', 'regen', { seed: 3, round: 32, wisps: 9, tall: 50, wide: 52, width: 120, glitter: 3, flares: 70, aura: 0, ring: 0 }).draw(d), big); }
-function drunkdrop(d) { const e = mixed('drop', 'hsplash', { seed: 5, angle: 0, push: 70, size2: 66, wisps: 5, strands: 3, drops: 7, glitter: 2, flares: 60, last: 8, ball: 90 }); return d < e.n ? e.draw(d) : []; }
 
-/* W on its way: a gulp that is thrown in an arch. Its head is there after four drawings, then the tail follows it */
-function drunktoss(d) { const o = pour('toss', () => { const g = dice(9); return [[1, 17, 0], [.55, 8, 9], [.4, 6, -10]].map(([v, w, y], i) => ({ w, y, S: strandsOf(g, i ? 3 : 5), lag: i * .07, k: g(0, TAU) })); }), [L, put] = board(), T = [[], [], []];
-  for (const s of o) { const to = [.34, .68, .92, 1][Math.min(3, d)] - s.lag, from = Math.max(0, [0, 0, .16, .34, .52, .68, .81, .91, .97][d] ?? 1); if (to - from > .03) tones3(u => [400 * u, 62 * 4 * u * (1 - u) + s.y * Math.sin(Math.PI * u) + 4 * Math.sin(u * 9 + s.k), 1], s.S, s.w, T, -1, { from, to, heavy: .7, spread: 1.1 }); }
-  const D = []; for (const [u, at, y] of [[.3, 2, -26], [.52, 3, -34], [.72, 3, -22], [.86, 5, -30]]) { const t = (d - at) / 6; if (t > 0 && t < 1) D.push(drip(400 * u, 248 * u * (1 - u) + y * t * 2, -1.2, 17 * (1 - t * .6), 4 * (1 - t) ** .5, .2)); }
-  showTones(put, T, D); return L; }
+/* where the drink lands: one fat lump that opens into a few broad bands. Every band runs on its own tilted ring, all the same way round, and they wear down to ovals that still lie on those rings. Yellow when it hits, green once it belongs to the ally */
+const RINGS = [[1, 1, .5, .3, -2.9, 4.1, 0], [.74, .78, .74, -.7, .5, 3, 0], [.52, 1.12, .36, .95, 1.9, 2.5, .6], [.46, .6, .3, -.15, -.6, 2.8, .3], [.3, 1.2, .62, -.35, 3.4, 1.5, 1]]; // [how big, half width, half height, tilt, start, how far round, how late]
+const bands = (id, seed, w, m = 26) => pour(id, () => { const g = dice(seed); return { A: RINGS.map(([v, x, y, psi, a, turn, at], i) => ({ v, x, y, c: Math.cos(psi), s: Math.sin(psi), a: a + g(-.2, .2), turn, at, w: w * v, q: gulp(g, i < 2 ? 4 : 2), off: mix(.6, 1, v) })), D: Array.from({ length: m }, (_, i) => { const o = RINGS[i % 5]; return { o: i % 5, r: g(.72, 1.35), a: o[4] + o[5] * g(0, 1.25), w: w * [.3, .19, .13, .22][i % 4], at: g(1.2, 4), life: g(6, 13) }; }) }; });
+function bursting(d, o, R, last, C, fall = 26) { const [L, put] = board(), T = wet();
+  const on = (s, t, r) => [(Math.cos(t) * s.x * s.c - Math.sin(t) * s.y * s.s) * r, (Math.cos(t) * s.x * s.s + Math.sin(t) * s.y * s.c) * r], open = t => [.42, .74, .93, 1][Math.min(3, Math.max(0, Math.floor(t)))] + Math.max(0, t - 3) * .008;
+  for (const s of o.A) { const t = d - s.at, e = clamp((d - 2) / (last * s.off)); if (t < 0 || e >= 1) continue; const r = R * open(t);
+    gush(u => { const [x, y] = on(s, s.a + s.turn * u + d * .05, r * mix(.86, 1.04, u)); return [x, y - fall * e * e, 1]; }, s.w, s.q, T, { from: e ** 1.3 * .55, to: [.5, .78, .94, 1][Math.min(3, Math.floor(t))], wear: e ** 1.25 * .93, age: d, plain: s.v < .4, spread: .8 + e * .7 }); }
+  if (d < 2) { const r = R * [.44, .42][d], A = []; ribbon([[-r * .35, r * .15, r * .75], [r * .3, -r * .1, r * .95]], A); T.body.push(A); if (d) { const B = []; ribbon([[-r * .5, r * .3, 1], [-r * .1, r * .42, 5], [r * .5, r * .3, 1]], B); T.shine.push(B); } }
+  for (const z of o.D) { const t = (d - z.at) / z.life; if (t <= 0 || t >= 1) continue; const s = o.A[z.o], a = z.a + t * .5, r = R * z.r * (.8 + .25 * (1 - (1 - t) ** 2)), [x, y] = on(s, a, r), [x2, y2] = on(s, a + .05, r), w = z.w * Math.sqrt(1 - t) * 1.15; bead(x, y - fall * t * t, Math.atan2(y2 - y, x2 - x), w * 4.2, w, T); }
+  pourOut(put, T, C, { k: d < 2 ? 14 : 7 }); return L; }
+function drunkgulp(d) { return bursting(d, bands('gulp', 4, 21), 100, 16, blend(HONEY, MINT, (d - 1) / 5)); }
+
+/* W on its way: one big gulp that is thrown in an arch. Its head is there after four drawings, then the tail follows it and breaks into beads */
+function drunktoss(d) { const q = pour('toss', () => { const g = dice(12); return [gulp(g, 2), gulp(g, 1)]; }), [L, put] = board(), T = wet(), to = [.36, .7, .94, 1][Math.min(3, d)], from = [0, 0, .12, .28, .46, .62, .76, .87, .95][d] ?? 1;
+  const arch = (y, k) => u => [400 * u, 250 * u * (1 - u) + y * Math.sin(Math.PI * u) + 5 * Math.sin(u * 8 + k), 1];
+  if (to - from > .03) { gush(arch(2, 0), 21, q[0], T, { from, to, wear: clamp((d - 3) / 6) ** 1.5 * .7, age: d, spread: .7 }); if (d > 0 && d < 7) gush(arch(-23, 2), 9, q[1], T, { from: Math.min(.9, from + .05), to: to - .12, wear: clamp((d - 2) / 5) * .8, age: d }); }
+  for (const [u, at, y, w] of [[.22, 2, -20, 5], [.4, 3, 26, 4], [.55, 4, -30, 6], [.72, 4, -18, 3.6], [.84, 5, -30, 4.6]]) { const t = (d - at) / 6; if (t > 0 && t < 1) bead(400 * u + 40 * t, 250 * u * (1 - u) + y * (.6 + t), Math.atan(250 * (1 - 2 * u) / 400) - .2, w * 3.8, w * Math.sqrt(1 - t), T); }
+  pourOut(put, T, HONEY); return L; }
 
 /* E: her foot hits the liquor and it shoots out ahead: one big jet, two middle ones and small ones that open to the width of the kick, with a round front that shoves. The front goes last, all is torn off from her side */
 const KICK = 325, KICKW = 50;

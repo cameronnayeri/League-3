@@ -13,7 +13,7 @@
   fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
     ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
   env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
-  const SHEETS = ['drunkwave', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunksick'];
+  const SHEETS = ['drunkwave', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunksick'];
   const LIGHT = '#ff9a2e';
   const CHEST = 84;
   let ropes = [];
@@ -49,7 +49,7 @@
     return { x: A[0], y: A[1], z: A[2], b: { u: d.map(q => q / 400), v: v.map(q => (q / l) * fat) } };
   };
   const link = (u, t, z, fat) => () => { const p = spotOf(t); return spotOf(u) && p && between(hand(u), [p.x, p.y, z], fat); };
-  const splash = (t, z = 80) => { const p = spotOf(t); if (p) env.drawn({ name: 'drunksplash', x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: { x: p.x, y: p.y, color: LIGHT, k: [.5, .6, .4, .25, .12] } }); };
+  const splash = (t, z = 80, name = 'drunksplash') => { const p = spotOf(t); if (p) env.drawn({ name, x: p.x, y: p.y, z, near: 130, dx: 1, dy: 0, at: along(t, z), light: { x: p.x, y: p.y, color: LIGHT, k: [.5, .6, .4, .25, .12] } }); };
 
   const EVENTS = {
     drunkheal(e) { if (e.t) round('drunkheal', e.t, 4); },
@@ -60,7 +60,7 @@
       for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
       if (!t) return;
       env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
-      wait(.12, () => splash(t));
+      wait(.12, () => splash(t, 80, 'drunkgulp'));
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
@@ -140,7 +140,7 @@
       seen.set(u.id, { u, x, y, frame });
       if (u.dead) { sick.delete(u.id); continue; }
       keep('sick', u, () => env.NOW < (sick.get(u.id) || 0), stays => round('drunksick', u, 4, { stays }));
-      keep('buff', u, () => u.pep > 0, stays => round('drunkbuff', u, 4, { stays }));
+      keep('buff', u, () => u.pep > 0, stays => wait(.36, () => round('drunkbuff', u, 4, { stays }))); // when the splash comes loose
       if (u.key !== 'drunk') continue;
       for (const n of SHEETS) env.drawnSoon(n);
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
