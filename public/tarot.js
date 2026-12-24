@@ -27,7 +27,7 @@ const touches = (z, t) => {
 };
 /* ---------- 2. the rules ---------- */
 const NAMES = ['star', 'moon', 'sun'];
-const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, shield, heal, zip, show, move, cd, dist }) => {
+const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, shield, heal, zip, show, move, cd, dist, halt, after }) => {
   const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
   const team = u => w.champs.filter(t => t.team === u.team && !t.dead);
 
@@ -107,15 +107,25 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       cast(u, a, K.qWait, () => { show(u, 'tarotthrow', { v: 'none' }); fly(u, K, spots(K, u.x, u.y, a), a, 0); });
     },
 
-    /* the ally under the mouse, c.id, sent by the page (pals below). With nobody under it: herself */
+    /* the champion under the mouse, c.id, sent by the page (pals above). With nobody under it: whoever of her team is closest to the
+       cursor and within wNear of it, she counts too. With nobody there either: herself.
+       To an ally it is a card that always takes wFly to get there and follows them. On herself it works at once */
     w(u, c) {
-      const K = k(u), t = team(u).find(t => t.id === c.id) || u;
+      const K = k(u), off = t => Math.hypot(t.x - c.x, t.y - c.y) - t.r;
+      const t = team(u).find(t => t.id === c.id) || team(u).filter(t => off(t) <= K.wNear).sort((a, b) => off(a) - off(b))[0] || u;
       if (t !== u && dist(t, u) > K.wLen + t.r) { show(u, 'no', { say: 'Out of range' }); return false; } // not wasted on herself
-      show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y });
-      if (CL && t !== u) return;
-      t.inv = Math.max(t.inv || 0, K.wTime);
-      t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
-      t.dodged = 0;
+      const land = () => {
+        if (t.dead) return;
+        show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y });
+        if (CL && t !== u) return;
+        t.inv = Math.max(t.inv || 0, K.wTime);
+        t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
+        t.dodged = 0;
+        halt(t, K.wTime);
+      };
+      if (t === u || !(K.wFly > 0)) return void land();
+      show(u, 'tarotfoolfly', { v: 'none', t, x: u.x, y: u.y, d: K.wFly });
+      after(K.wFly, land);
     },
 
     /* both cards are thrown and fly at the same speed, so a near one is there sooner. The first waits from when it lands */
@@ -189,13 +199,13 @@ const add = put => put('tarot', {
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold: her whole team sees them for a while. The next basic attack from her, or any damage from an ally, deals bonus damage. Hitting them with another ability starts it all over.'],
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
-  w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
+  w: ['The Fool', 'Throws a card to the ally under or near the mouse, or uses it on herself if there is none. For a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
   r: ['Judgement', 'After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
-  ai: { q: ['lead', 800, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
+  ai: { q: ['lead', 800, 1e6, .65, .7], w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {
     pTime: ['Passive lasts', 4, ' s'],
@@ -215,7 +225,9 @@ const add = put => put('tarot', {
     qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
     qShieldT: ['Q shield lasts', 2.5, ' s'],
     wLen: ['W range', 800, ' units'],
-    wTime: ['W lasts', .3, ' s', [.05, 2, .05]],
+    wTime: ['W lasts', .5, ' s', [.05, 2, .05]],
+    wFly: ['W card takes to reach an ally', .25, ' s', [0, 2, .05]],
+    wNear: ['W finds an ally this close to the cursor', 100, ' units', [0, 500, 10]],
     eLen: ['E range', 800, ' units'],
     eWait: ['E wind up of each card', .15, ' s', [0, 1, .05]],
     eSpeed: ['E card speed', 1600, '', [200, 6000, 50]],

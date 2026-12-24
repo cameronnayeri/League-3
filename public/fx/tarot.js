@@ -76,12 +76,13 @@ function aim(u, x, y, c, zones) {
 const F = id => window.FX.get(id);
 
 /* ---------- things that last a moment, by the clock of the match ---------- */
-let bits = [], rise = []; env.wipe.push(() => { bits = []; rise = []; });
+let bits = [], rise = [], toss = []; env.wipe.push(() => { bits = []; rise = []; toss = []; });
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
   const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
   if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .65 * (1 - k)); sign(z, n, z.r * (.7 + .4 * k), 1 - k); }); }
   if (e.s === 'tarotsnap') { const l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, z = { x: (e.x + e.x2) / 2, y: (e.y + e.y2) / 2, fx: (e.x2 - e.x) / l, fy: (e.y2 - e.y) / l, r: l / 2, half: e.wide / 2 }; return last(.4, k => { rect(z); pen.fill(PINK, .7 * (1 - k)); pen.line(e.x, e.y, e.x2, e.y2, '#ffffff', 14 * (1 - k) + 1); }); }
+  if (e.s === 'tarotfoolfly' && e.t) return void toss.push({ t: env.NOW, d: e.d, x: e.x, y: e.y, u: e.t });
   if (e.s === 'tarotfool' && e.t) return last(own.def.kit.wTime, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
   if (e.s === 'tarotcall') return last(e.d, (k, pos) => { // her long wind up: a ring closes in on her. Gone when she is stopped
@@ -123,6 +124,9 @@ function tick(items, units, pos, sees) {
   /* a card rises out of everybody Judgement hurt or healed */
   rise = rise.filter(b => env.NOW >= b.t && env.NOW - b.t < .7);
   for (const b of rise) { const [x, y] = pos(b.u), k = (env.NOW - b.t) / .7; if (sees(x, y)) items.push({ model: model(3), x, y, z: 60 + 260 * (1 - (1 - k) ** 3), face: 0, scale: .55 * Math.min(1, k * 6, (1 - k) * 4) + .01 }); }
+  /* W's card on its way to an ally, wherever they go */
+  toss = toss.filter(b => env.NOW >= b.t && env.NOW - b.t < b.d && !b.u.dead);
+  for (const b of toss) { const [tx, ty] = pos(b.u), k = (env.NOW - b.t) / b.d, x = b.x + (tx - b.x) * k, y = b.y + (ty - b.y) * k; if (sees(x, y)) items.push({ model: model('back'), x, y, z: 95 + 50 * Math.sin(k * Math.PI), face: env.NOW * 16, scale: .42 }); }
   for (const u of units) {
     if (!u.fore || u.dead || u.kind !== 'champ') continue;
     const [x, y] = pos(u); if (!sees(x, y)) continue;

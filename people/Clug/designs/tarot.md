@@ -33,8 +33,9 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 
 ### W: The Fool
 
-- An ally or the champion cannot be targeted for 0.25 to 0.3 s, so anything that would have hit them misses.
-- They can still move, attack and cast, and nothing they are doing is cancelled.
+- An ally or the champion cannot be hit for 0.5 s, so anything that would have hit them misses.
+- They are held still and can do nothing new meanwhile. Nothing they already started is cancelled.
+- To an ally it is a thrown card that takes 0.25 s, however far away they are.
 - Works on somebody who is stunned, slowed or charmed, but does not remove it.
 - Does nothing to enemies. Nothing happens afterwards.
 
@@ -88,7 +89,7 @@ The ones her kit uses:
 ## Details as built
 
 - Passive: enemy champions only. Each landing of Q does it again.
-- W: comes at once, for the ally under the mouse. With no ally under it she gets it. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
+- W: for the champion of her team under the mouse. With nobody under it, whoever of her team is closest to the cursor within 100 units of their body, her too. With nobody there she gets it. The card follows an ally and always lands. On herself it works at once. A recall, teleport, wind up, dash or basic attack that is under way goes on, and what is pressed meanwhile happens right after. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
 - R: a 2 s wind up (Clug's pick), damage in that time counts too, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
 
