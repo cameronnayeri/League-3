@@ -53,18 +53,18 @@
 
   const EVENTS = {
     drunkheal(e) { if (e.t) splash(e.t, 84, 'drunkheal', null); },
-    /* the drink gets there in four drawings, then it splashes */
+    /* the drink gets there in seven drawings, then it splashes */
     drunkw(e) {
       let t = null;
       let near = 160;
       for (const p of seen.values()) { const d = Math.hypot(p.x - e.x2, p.y - e.y2); if (p.u !== e.u && p.u.team === e.u.team && d < near) { near = d; t = p.u; } }
       if (!t) return;
       env.drawn({ name: 'drunktoss', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(e.u, t, CHEST + 10, 1.2) });
-      wait(.12, () => splash(t, 80, 'drunkgulp', '#c9d63a'));
+      wait(.25, () => splash(t, 80, 'drunkgulp', '#c9d63a'));
     },
     drunke(e) {
       const n = Math.hypot(e.dx, e.dy) || 1;
-      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 325, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: LIGHT, k: [.6, .7, .5, .3, .2, .1] } });
+      env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 325, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: '#ffd890', k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
     drunkr(e) {
       if (e.kind === 2) { // the poison: a heavy flood, quick at first and slow at the end
@@ -164,7 +164,7 @@
       if (u.dead) { sick.delete(u.id); continue; }
       const q = sick.get(u.id);
       if (q && env.NOW >= q.from) poisoned(u, x, y, q, dt);
-      keep('buff', u, () => u.pep > 0, stays => wait(.36, () => round('drunkbuff', u, 4, { stays }))); // when the splash comes loose
+      keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
       for (const n of SHEETS) env.drawnSoon(n);
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
