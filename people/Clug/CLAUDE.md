@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Boulder's R knocks up for 0.5 s and then stuns for 1 s (was 1 s and 0.5 s)
 - 2026-12-24: For everyone: a stun does not stop a dash or a leap any more. They finish it while the time of the stun already runs, and the hit after it (Clobber's punch, Boulder's swing) does not happen if they are still stunned. Knock ups, pushes, roots and charms still end a dash
 - 2026-12-24: Boulder's R throws everyone in the inner circle into the air for 1 s, then stuns them for 0.5 s after they land (was a 1.5 s stun). Two sliders under Boulder. For everyone: `lift(t, up, then)` in a kit can stun for a while after the landing, and tenacity only makes that part shorter
 - 2026-12-24: The eyes of Revealed only show where they are useful: over somebody in smoke, or over an enemy your own champion does not see (your team does). Over your own team only in smoke. Who is seen is the same as before. New in engine.js: `w.spots(u, x, y)`, whether one unit sees a spot itself
