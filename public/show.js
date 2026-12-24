@@ -2211,7 +2211,7 @@ window.Show = c => {
   const ME = 'beebo';
   const num = k => c.w.tuned['CHAMPS.' + ME + '.' + k] ?? c.w.was('CHAMPS.' + ME + '.' + k);
   const tuneMe = (k, v) => c.ask({ k: 'tune', set: { ['CHAMPS.' + ME + '.' + k]: v } });
-  const GOES = { near: 90, usual: 150, edge: 0 };
+  const GOES = { near: 90, usual: 150, edge: 0, far: 650 };
 
   function goAt(k) {
     const far = k === 'edge' ? c.me.range + c.me.r + dummy.r - 2 : GOES[k];
@@ -2231,9 +2231,10 @@ window.Show = c => {
         c.ask({ k: 'pt', a: 'champ', key: ME });
       }
       ready();
-      Object.assign(c.me, { level: 1, xp: 0 });
+      Object.assign(c.me, { level: 1, xp: 0, pts: 0 });
+      Object.assign(c.me.rank, { q: 1, w: 1 }); // the bomb and the bat
       c.w.refresh(c.me);
-      goAt('usual');
+      goAt('far');
       S.far = Math.max(S.far, .7);
       human.wear(true);
     } else {
@@ -2243,6 +2244,22 @@ window.Show = c => {
     drawNew();
   }
 
+  /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
+  const FEEL = [['qHigh', 'Toss, how high'], ['qFall', 'Toss, how fast it falls'], ['qFar', 'Toss, how far in front'], ['wWait', 'Swing, time to the hit'], ['wBand', 'Straight, how forgiving'], ['wFast', 'Straight, speed'], ['wHome', 'Home run, power'], ['wFall', 'Home run, how fast it falls'], ['wSteep', 'Straight up starts at'], ['wSlide', 'Slide, speed'], ['wRoll', 'Slide, how far'], ['wReach', 'Reach of the bat'], ['qBlast', 'Size of the blast']];
+  const HITS = { up: 'Too early, straight up', home: 'Home run', level: 'Straight', slide: 'Too late, it slides' };
+  function lastHit() {
+    const line = el('b', '', 'No hit yet');
+    let seen = null;
+    const look = () => {
+      if (!line.isConnected && seen !== null) return;
+      const L = c.me.bbLast;
+      if (L && L !== seen) line.textContent = `${HITS[L.how]}. It was ${Math.round(L.high)} high and goes ${Math.round(L.far)} far`;
+      seen = L || 0;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    return line;
+  }
   function playPart() {
     const s = human.state.set;
     const box = el('div', 'layers');
@@ -2250,8 +2267,13 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'Right click the ground to run, right click the dummy to attack. Moving before the hit cancels it, right after the hit he can run at once. Only his basic attack is real so far.'
+        'Q tosses the bomb, always the same way. W swings the bat. The bomb flies the way it is from his body, so walk around it to aim. When you swing decides the rest: too early and it goes up, a little early is a home run, at bat height it flies straight and fast, too late and it slides. The two rings on the street meet when it is at bat height. Right click runs and attacks.'
       ),
+      lastHit(),
+      el('p', 'mut', 'Slow motion'),
+      pickFrom([[1, 'Normal'], [.5, '1/2'], [.25, '1/4']], () => S.rate, v => { S.rate = v; c.speed(v); }),
+      kit.btn('Bomb and bat as they were', () => { for (const [k] of FEEL) tuneMe('kit.' + k, c.w.was('CHAMPS.' + ME + '.kit.' + k)); drawNew(); }),
+      ...FEEL.map(([k, name]) => { const s = Cast.sliders.find(s => s.key === ME && s.k === k); return kit.dial(name, s.min, s.max, s.step, s.unit, () => num('kit.' + k), v => tuneMe('kit.' + k, v)); }),
       el('p', 'mut', 'From the click to the hit'),
       pickFrom(
         [[.15, '200 ms'], [.18, '240 ms'], [.21, '280 ms']],
@@ -2282,7 +2304,8 @@ window.Show = c => {
       ),
       kit.btn('Close to him', () => goAt('near')),
       kit.btn('At the edge of his reach', () => goAt('edge')),
-      kit.btn('Usual distance', () => goAt('usual'))
+      kit.btn('Usual distance', () => goAt('usual')),
+      kit.btn('Far, for the bomb', () => goAt('far'))
     );
     return box;
   }

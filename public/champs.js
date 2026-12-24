@@ -760,39 +760,8 @@ add('servo', {
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
 });
 
-/* ---------- Beebo, not finished: only his basic attack is real. dev: nobody can pick him. The Workshop, Beebo, Play
-   him yourself, is the only way to him, on your own computer. Omie's ---------- */
-add('beebo', {
-  name: 'Beebo',
-  dev: 1,
-  role: 'Fighter. A small guy with a big bat',
-  hp: 640,
-  hpG: 108,
-  ad: 64,
-  adG: 3.4,
-  armor: 32,
-  arG: 4.5,
-  as: .75,
-  asG: 3,
-  ms: 335,
-  range: 74,
-  body: 58,
-  regen: 4.5,
-  wind: .18,
-  passive: ['Passive', 'Not made yet.'],
-  q: ['Q', 'Not made yet.'],
-  w: ['W', 'Not made yet.'],
-  e: ['E', 'Not made yet.'],
-  r: ['R', 'Not made yet.'],
-  cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] },
-  dmg: {},
-  kit: {},
-  make: () => ({ need: () => 'Not made yet' }),
-  snd: { swing: 'bbcrack' },
-  plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'],
-  ai: {},
-  look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ }
-});
+/* ---------- Beebo, not finished: his basic attack, the bomb (Q) and the bat (W). dev: nobody can pick him, the Workshop is the only way to him. Omie's, in a file of his own ---------- */
+(root.Beebo || require('./beebo.js')).add(add);
 
 /* ---------- 7. Ike Sumi, a greaser who moved to Japan. His moves are the ones his model already has: box and kick for basic attacks, slash for stabs and katana cuts, swagger for walking (arms toned down). He carries his katana in its sheath in his right hand ---------- */
 add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .1,

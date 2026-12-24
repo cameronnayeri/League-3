@@ -59,5 +59,43 @@
     hits = hits.filter(q => q.t < BB.time);
   }
 
-  return { woodHit, woodHits };
+  /* ---------- the bomb ---------- */
+  fx('Beebo: the bomb', [['bm.ring', 'Timing ring on the street', 1, 0, 1, 1, ''], ['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.cBody', 'Bomb', '#2b2f45', 0, 0, 0, 'color'], ['bm.cBand', 'Stripe', '#ff5a3c', 0, 0, 0, 'color'], ['bm.cSpark', 'Fuse', '#ffd35a', 0, 0, 0, 'color']]);
+  const BM = set('bm'), B = { v: -1 };
+  function ball() {
+    if (B.v === env.fxVer) return B;
+    for (const m of [B.body, B.spark, B.puff]) if (m) R.drop(m);
+    B.v = env.fxVer;
+    const { Geo, hex, TX } = env, g = Geo(), no = [0, 0], N = 10, M = 7, at = (i, j) => { const a = i / N * 6.2832, b = j / M * 3.1416; return [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; };
+    const paint = (A, C, D, c) => { const n = [0, 1, 2].map(i => (A[i] + C[i] + D[i]) / 3), k = .8 + .5 * Math.max(-.3, n[0] * -.45 + n[1] * -.55 + n[2] * .7); g.tri(A, C, D, no, no, no, hex(c).map(x => Math.min(1, x * k)), -2); };
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1), col = j === 3 ? BM.cBand : BM.cBody; if (j < M - 1) paint(a, d, c, col); if (j) paint(a, c, b, col); }
+    for (let i = 0; i < 6; i++) { const p = (q, z) => [Math.cos(q * 1.0472) * .28, Math.sin(q * 1.0472) * .28, z]; paint(p(i, .9), p(i + 1, .9), p(i + 1, 1.22), '#c9b48a'); paint(p(i, .9), p(i + 1, 1.22), p(i, 1.22), '#c9b48a'); paint(p(i, 1.22), p(i + 1, 1.22), [0, 0, 1.22], '#c9b48a'); }
+    B.body = R.mesh([{ v: g.v, tex: TX.white }]);
+    const star = c => glow([[0, 0, 1], [.7, 0, 0], [0, .7, 0], [-.7, 0, 0], [0, -.7, 0], [0, 0, -.6]], [[0, 1, 2, c], [0, 2, 3, c], [0, 3, 4, c], [0, 4, 1, c], [5, 2, 1, c], [5, 3, 2, c], [5, 4, 3, c], [5, 1, 4, c]]);
+    B.spark = star(BM.cSpark); B.puff = star(BM.cBand);
+    return B;
+  }
+  const past = new WeakMap();
+  function beeboBomb(z, items) {
+    const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = z.fuse < 1 ? .5 + .5 * Math.sin(T * 40) : 0, spin = z.how === 'rest' ? 0 : z.age * (z.how === 'toss' ? 5 : 16);
+    items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: env.faceOf(z.vx || 0, z.vy || 1), roll: spin, scale: r * (1 + hot * .12), ink: env.INK });
+    items.push({ model: m.spark, x: z.x, y: z.y, z: z.h + r * 1.35, face: T * 20, scale: r * (.34 + .16 * Math.sin(T * 55)) });
+    const L = past.get(z) || []; past.set(z, L); if (z.how === 'toss' || z.how === 'rest' || !BM.trail) { L.length = 0; return; }
+    const l = L[L.length - 1]; if (!l || Math.hypot(l[0] - z.x, l[1] - z.y, l[2] - z.h) > 16) L.push([z.x, z.y, z.h, T]); while (L.length && T - L[0][3] > .16) L.shift();
+    for (const [x, y, h, t] of L) items.push({ model: m.puff, x, y, z: h, face: t * 9, scale: r * .55 * (1 - (T - t) / .17) + .01 });
+  }
+  /* on the street: its shadow, and two rings. The outer one closes on the inner one as the bomb falls. When they meet it is at bat height. The color says what a swing would do now */
+  const TELL = { up: '#8fb4ff', home: '#ffc62e', level: '#5cff7a', slide: '#ff7a4a' };
+  function beeboRing(z, pen) {
+    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, k = Math.max(.35, 1 - z.h / 700);
+    pen.circ(z.x, z.y, 24 * k, 20); pen.fill('#0b0d18', .45 * k);
+    if (!BM.ring || (z.how !== 'toss' && z.how !== 'rest' && z.how !== 'up')) return true;
+    if (z.own && Math.hypot(z.own.x - z.x, z.own.y - z.y) > own.wReach + own.qSize) return true; // out of reach of the bat: nothing to time
+    const c = TELL[window.Beebo.strike(z, own).how]; pen.circ(z.x, z.y, 40, 32); pen.st('#ffffff', 2);
+    pen.circ(z.x, z.y, 40 * Math.max(.45, Math.min(2.3, 1 + (z.h - own.wHigh) / 95)), 40); pen.st(c, 4); return true;
+  }
+  /* it goes off: a flash, and lumps thrown out from the middle */
+  function beeboBoom(e) { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + .3; woodHit(e.x, e.y, 40, Math.cos(a), Math.sin(a), 1.5); } env.light && env.light({ x: e.x, y: e.y, z: 80, r: 420, color: '#ff9a3c', power: 1.4 }); }
+
+  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom };
 };

@@ -2,7 +2,7 @@
 
 A tiny, anonymous, deadly serious explosives expert. The name is a placeholder: it is written once, as `title` in `tools/blender/tune/beebo.json`. The key `beebo` stays.
 
-Stage 1 (model, shading, rig, eyes) is approved: look C. Stage 2 (bat, satchel, stances, idle, run, transitions) is built. The motion pass (steady carry, strut, one real basic attack with effect and sound) waits for Omie. He is only in the Workshop: `dev: 1` in `champs.js` keeps him out of the menu, bots and matches. No abilities and no bombs yet. Pictures and films are in `beebo/`.
+Stage 1 (model, shading, rig, eyes) is approved: look C. Stage 2 (bat, satchel, stances, idle, run, transitions) is built. The motion pass (steady carry, strut, one real basic attack with effect and sound) waits for Omie. He is only in the Workshop: `dev: 1` in `champs.js` keeps him out of the menu, bots and matches. Q (the bomb) and W (the bat) are a first try, below. E, R and the passive are not made. Pictures and films are in `beebo/`.
 
 ## Look at him
 
@@ -13,6 +13,19 @@ Stage 1 (model, shading, rig, eyes) is approved: look C. Stage 2 (bat, satchel, 
 - **Ready stance**: The Batter, The Delinquent (he starts in this one), The Little Heavyweight, or all three side by side. He always runs with the bat on his shoulder, the trailing run is gone.
 - Sliders: move speed, wind up, time between attacks, bat length and thickness, where the hands hold it, where the satchel hangs and how it swings, how heavy the helmet, bat and body feel, how long each change takes.
 - Look from: as in a match, match angle close, front, three quarter, side, rear, top. The wheel zooms.
+
+## The bomb and the bat
+
+The heart of his kit, first try 2026-12-24, only in the Workshop. Rules in `public/beebo.js`, looks in `public/fx/beebo.js`, test in `test/beebo-bomb.js` (`say` prints what every moment does).
+
+- **Q** tosses a lit bomb up in front of him, always the same way. It lands, lies there and blows up when the fuse ends.
+- **W** swings the bat. The bomb flies the way it is from his body, not to the cursor, so he aims by walking around it.
+- **How high the bomb is when the bat gets there** decides the rest. Too early: nearly straight up, and it can be hit again when it comes down. A little early: a home run over walls and heads, about 1500 far, with a bigger blast. At bat height: straight, very fast, into anything, walls too. Too late: it slides along the street and bounces off walls.
+- It is one curve, not four moves: `strike()`. The times with today's numbers: straight up until 1.1 s after the toss, home run for about 0.12 s, straight for about 0.12 s, then the slide.
+- With no bomb near, W hits whoever is in front of him and pushes them back.
+- Two rings on the street meet when the bomb is at bat height. Their color says what a swing would do now.
+
+Still open, to settle together: E, R, the passive, the bat in midair, a new name (a small Beebo with bombs and a bat is too close to Supervive's). The satchel is only looks. The bomb is not sent over the network yet, so other players would not see it fly right.
 
 ## How he moves
 

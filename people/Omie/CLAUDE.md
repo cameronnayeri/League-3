@@ -49,7 +49,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
-**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). Next, once approved: his passive, Q, W, E and R. None of them exist yet.
+**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His bomb (Q) and bat (W) can be tried in the Workshop, Play him yourself: when he swings decides how the bomb flies. Omie tries how it feels, then we settle E, R, the passive and a new name.
 
 **Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. His sounds are on this branch, a first set that waits for Omie's ears. Not started: attack range measured from his head.
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Beebo has a bomb (Q) and a bat (W) to try in the Workshop, Play him yourself. Where the bomb is from his body is where it flies, and how high it is when the bat meets it decides the rest: straight up, home run, straight and fast, or a slide. The numbers have sliders there. Main is merged in
 - 2026-12-23: Main is merged in, with Boulder. Fixed: plain shapes that turn see through (rocks, props) could stop the game from drawing
 - 2026-12-23: Servo's melted street and Smokey's oil look a little calmer and their shaders load about 30 percent faster: no bubbles or folds, and a glow instead of bright cracks when somebody falls in. Their sliders for bubbles, folds and long streaks are gone
 - 2026-12-23: Servo loads about 2 seconds faster in Firefox and nothing stands still for more than about a second while loading (it was 6 to 10). Fights take about 18 percent less work a picture. The same picture as before. Main is merged in

@@ -559,7 +559,7 @@ class Human {
 
   /* only to show that a hand can leave the bat and take it again: lets go, reaches into the bag, throws, takes hold */
   thrown(p, mode) {
-    const M = this.M.toss;
+    const M = this.M[this.throwAs] || this.M.toss;
     const S0 = this.stances[this.stance || this.M.first || Object.keys(this.stances)[0]];
     const f = track(M.tracks, { ...S0, aim: S0.from });
     if (this.throwT > M.end) {
@@ -898,6 +898,7 @@ class Human {
 
     const A = I.attack;
     if (A && (!this.act || this.act.id !== A.id) && this.doneId !== A.id) {
+      if (this.throwAs === 'pop') this.throwT = null; // the bat goes first
       const again = (this.act && this.act.t > this.act.wind) || this.mode === 'idle:' + this.M.attack.guard;
       this.act = {
         id: A.id,
@@ -1590,8 +1591,10 @@ class Human {
             : out(this['palm' + name.slice(-1)], qv(this.D[name], this.own[name.slice(-1)].f));
   }
 
-  toss() {
+  /* as: which throw from the moves file. toss lets go of the bat to show that it can, pop is the free hand alone */
+  toss(as = 'toss') {
     this.throwT = 0;
+    this.throwAs = as;
   }
 }
 

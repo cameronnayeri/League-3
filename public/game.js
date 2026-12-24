@@ -586,6 +586,7 @@ const servoSays = e =>
       : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, Clug's mixes from his sound board. The others still have none of their own
+const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump' };
 const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
 // his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
 const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };
@@ -888,6 +889,7 @@ function react(e) {
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
             (e.u.key === 'boulder' && BOULD[e.s]) ||
+            (e.u.key === 'beebo' && BEEB[e.s]) ||
             (e.u.key === 'roamer' && ROAM[e.s]) ||
             (e.u.key === 'servo' && servoSays(e)))) ||
           e.s,
@@ -897,6 +899,7 @@ function react(e) {
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
+      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
       if (e.u && (e.s === 'glove' || e.s === 'hook')) e.u.powered = w.t;

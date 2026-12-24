@@ -456,6 +456,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       boulder.wall(z, items);
     } else if (z.k === 'giantrock') {
       boulder.rock(z, items);
+    } else if (z.k === 'bbbomb') {
+      env.beeboBomb(z, items);
     } else if (tarot.flying(z, items)) {
       // her cards in the air
     } else if (z.k === 'spill') {
@@ -520,6 +522,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
+    if (z.k === 'bbbomb') return env.beeboRing(z, pen);
     if (tarot.ground(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
@@ -884,6 +887,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const longOf = (m, c) => (m.clips.find(q => q.name === c) || { duration: 1 }).duration;
   /* start a move so that its hit lands d seconds from now */
   function act(u, clip, d) {
+    if (personAct(u, clip, d)) return;
     const s = state(u);
     s.rest = null;
     s.still = 0;
@@ -929,6 +933,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     return MOVESOF[k];
   };
 
+  /* an ability asks for a move: the bat (swing) or the free hand (anything else that is written as a throw) */
+  function personAct(u, clip, d) {
+    if (!((Cast.LIST[u.key] || {}).look || {}).human) return false;
+    const q = PEOPLE.get(u.id);
+    if (!q) return true;
+    if (clip === 'swing') q.sw = { id: 'w' + (q.swings = (q.swings || 0) + 1), wind: d, every: 9 };
+    else if (q.M[clip]) q.H.toss(clip);
+    return true;
+  }
   function person(u, s, m, name, x, y, z, dt, look, scale, items) {
     const M = movesOf(name);
     const o = DRESS[u.key] || {};
@@ -964,7 +977,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         stance: o.stance,
         carry: o.carry,
         fight: u.atk > 0 && !u.moving && !(u.stun > 0),
-        wait: 1,
+        wait: q.sw ? 0 : 1,
         look: null,
         attack: W
           ? {
@@ -974,8 +987,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               t: Math.min(q.d, W.t + (env.AL || 0) * TICK),
               dist: t && t.x != null ? Math.hypot(t.x - u.x, t.y - u.y) / k : 0
             }
-          : null
+          : q.sw || null
       });
+      if (W || (q.sw && (H.doneId === q.sw.id || u.dead || u.stun > 0))) q.sw = null;
     }
 
     if ((H.rushes || 0) > q.rushes) {
@@ -2301,6 +2315,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     svW,
     woodHits
   } = env;
+  /* the bat meets his bomb: the bat sticks for a moment and splinters of light fly the way the bomb goes */
+  env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) q.H.landed(); env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));
   const { boulder, tarot } = env;
@@ -2348,6 +2364,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
     boulder,
+    beebo: { hit: e => env.beeboHit(e), boom: e => env.beeboBoom(e) },
     tarot,
     svPools,
     svShade: (...a) => env.svShade(...a),
