@@ -247,6 +247,10 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - `public/clicks.js` has both, explained at its top. A new mark is one block in `MARKS` and shows up in Settings by itself, saved as `click`. Its sliders go in `SETTINGS` there and show up under Effects (Ripple has them). The cursor is Blade, Cameron's pick, without a choice. The marks are drawn with the street pen, green for walking and red for an attack move, like League. Cursors have four states: nothing, friend, enemy, attack move. In full screen the page draws the same picture itself (`#vc`).
 
+## Health bars
+
+- `public/hpbars.js`: the looks of the bars over champions, minions, camps and towers, explained at its top. Picked in Settings under HP bars, saved as `bars`, only for you. Plain is the first one and is still drawn in `game.js` (`hp()` and `bars()`), a new look is one block in `LOOKS` and shows up in Settings by itself. Framed follows League, Blocks Deadlock's first bar, Slash Street Fighter 6, Cutout Persona 5. No pick yet. The bar at the bottom of the screen is separate.
+
 ## The style test
 
 - `/?effects=styles` in the Workshop: plain effects that belong to no champion, to pick one look for every effect in the game. Cameron likes style 2 (Arcane, made in code) and style 5 (like Servo), so new effects are only made in those two. Style 1, frames drawn by GPT, is out: not good enough. All of it is in `public/fx/styles.js`, explained at its top.
@@ -257,6 +261,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Four new looks for the health bars over heads, next to today's: Framed, Blocks, Slash and Cutout. Settings, HP bars. Plain is still the default
 - 2026-12-24: The smoke of the vents and the brush is Cameron's pick Giants: big lumps in two flat colors. With somebody you see inside, the cloud fades and its drawing gets lighter
 - 2026-12-24: Goro's red slash while W is on is about a fifth smaller (`SLASH` in `goro-cel.js`). Only the look, his reach is the same
 - 2026-12-24: Drunk's poison ult is much simpler: 8 big waves instead of 15, flat shapes, one slim line of foam on each, no small bubbles or sparkles. The liquor on enemies is simpler too
