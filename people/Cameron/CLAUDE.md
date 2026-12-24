@@ -208,7 +208,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Drunk's files
 
 - The tipsy support. Drunk is a placeholder name (key `drunk`).
-- `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.2, so 20% bigger than Tripo made it. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
+- `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.08, so 8% bigger than Tripo made it. `height` goes with it, or her body changes size: 185.7 at 1.08, 190 at 1.2. She moves with Eon's clips, turned onto her own bones. When she gets her own, load them there instead. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - `public/hair.js` swings her hair. Any model with the bones hair0_0, hair0_1 and so on (one strand from the head, top to tip, at least three), hair1_0 and so on, gets it by itself. The feel is in `FEEL` at the top, `test/hair.js` checks it. `hair` in her `tune.json` says where the bones stand and which part of the mesh follows them. Leave the hair bones out of clips.
 - Her block is at the end of `champs.js`. All numbers are first guesses. Her R follows Billy's from Deadlock. It is on its own there (`tie`, `yank`, `tied`), because Cameron may still pick Pocket's kind (damage over time around her) instead.
 - `pep(t, by, s, over)` in the engine: attack speed on anybody for a while, `over` runs when it wears off (her hangover). A bot ability aimed `'ally'` in `ai` goes to the most hurt friend.
@@ -239,6 +239,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Drunk's head is 10% smaller. Her body is the same size
 - 2026-12-24: Drunk's ponytail and front locks swing, her sandals no longer bend out of shape, and she has her own menu picture
 - 2026-12-24: Drunk has her own model from Cameron's Tripo export, with a head 20% bigger. She still moves like Eon
 - 2026-12-24: New support champion, called Drunk for now, on a copy of Eon's model and moves. She gets faster when she heals allies or hurts enemies. Q heals allies in a line, W gives an ally speed and a shield and then a hangover, E kicks enemies back, R ties up enemies and yanks them in. Hardly any effects yet
