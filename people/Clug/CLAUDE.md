@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
 
-Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, simple stand-in shapes in public/fx/tarot.js. She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. R turning over Q's cards is on hold. Raw pictures go in people/Clug/art/tarot/.
+Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, simple stand-in shapes in public/fx/tarot.js. She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot has a new R, Judgement, in place of the Chariot: a big card that marks all champions on it for 3 s. When the mark ends, enemies take 15% of the damage they took again as true damage, and allies heal for 30% of theirs. Her Q reaches 800 with no shortest throw and bounces 40 and 30%, W reaches 800. New on champions: `verd`, sent as `vd` and `vn`
 - 2026-12-23: For everyone: every shield is its own now, with its own size and time (`u.shields` in engine.js). They add up and never change each other, and damage goes into the one that ends soonest. This goes for Barrier, items, Clobber's W and each landing of Tarot's Q. `u.shield` is only the sum, for reading: give one with `shield(t, size, seconds)` or `ward()` in a kit. `test/shields.js` checks it
 - 2026-12-23: Tarot: Q's cards may overlap now, a short throw bounces a short way. The 1st and 2nd bounce have their own sliders, for the share of the throw and for a fixed length
 - 2026-12-23: Boulder: new recordings and 6 options each for the four sounds of his W on the sound board: the stomp, the wall forming, the wall exploding and a boulder hitting it. Nothing in the game changed

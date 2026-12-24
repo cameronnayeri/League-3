@@ -7,7 +7,8 @@
      2  rules           what her keys do
      3  her numbers and cards
 
-   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool) */
+   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool),
+   t.verd (R: the mark of Judgement, by whom, how long, good for an ally, sum of the damage. damage() in engine.js adds to it, sick() ends it) */
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
@@ -96,6 +97,13 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     leads: 'e',
     pals: 'w',
     tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eHold), of: k(u).eHold }],
+    /* a mark of Judgement runs out: t took so much damage, after armor, while marked */
+    verdict(u, t, m) {
+      const K = k(u), up = Math.max(1, u.rank.r) - 1, n = m.sum * (m.good ? K.rHeal + K.rHealUp * up : K.rPop + K.rPopUp * up) / 100;
+      show(u, 'tarotpop', { v: 'none', t, x: t.x, y: t.y, good: m.good });
+      if (!(n > 0)) return;
+      if (m.good) heal(t, n); else damage(u, t, n, { pure: 1, item: 1 });
+    },
     /* the second card never came: part of the cooldown is given back */
     done(u) { cd(u, 'e'); u.cd.e *= 1 - k(u).eBack / 100; },
     rings: (u, own) => own && u.stT > 0 && first(u) ? [{ r: k(u).eLen, c: '#ff7ab8', soft: 1 }] : [],
@@ -139,21 +147,21 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       });
     },
 
+    /* a big card. Everybody on it when it lands is marked, see verdict() */
     r(u, c) {
       const K = k(u), a = aim(u, c);
       move(u, 'attack', K.rWait);
-      show(u, 'tarotcall', { v: 'none', d: K.rWait });
       cast(u, a, K.rWait, () => {
-        const v = Math.max(100, K.rSpeed), half = K.rWide / 2, go = K.rLen / v, x = u.x + a[0] * K.rLen / 2, y = u.y + a[1] * K.rLen / 2, on = f => ({ x: u.x + a[0] * K.rLen * f, y: u.y + a[1] * K.rLen * f });
-        show(u, 'tarotride', { v: 'none', dx: a[0], dy: a[1] });
-        beam(u, 'chariot', a, { v, w: half, len: K.rLen, seen: new Set(), hit(t, s) {
-          strike(u, t, dm(u, 'r', 'r'));
-          show(u, 'tarotram', { v: 'none', t, x: t.x, y: t.y });
-          if (!t.dead) shove(t, a[0], a[1], Math.max(1, s.len), { v });
-        } });
-        /* the trail grows as the chariot goes: v is how fast */
-        zone(u, 'tarotwake', x, y, K.rLen / 2, K.rTime + go, { fx: a[0], fy: a[1], half, v, spots: [on(.1), on(.9)], every: .1, run(z) {
-          for (const t of team(u)) if (inside(z, t, t.r * .5) && (t.x - z.x) * z.fx + (t.y - z.y) * z.fy + z.r <= v * z.t) { zip(t, K.rFast, .3); }
+        const p = at(u, c, K.rLen), far = Math.hypot(p.x - u.x, p.y - u.y);
+        zone(u, 'tarotjudge', p.x, p.y, K.rDeep / 2, Math.max(.05, far / Math.max(100, K.rSpeed)), { fx: a[0], fy: a[1], half: K.rWide / 2, v: far, lob: 1, end(z) {
+          show(u, 'tarotjudge', { v: 'none', x: p.x, y: p.y, dx: a[0], dy: a[1], r: z.r, wide: z.half });
+          if (CL) return;
+          for (const t of w.champs) {
+            const good = t.team === u.team ? 1 : 0;
+            if (t.dead || !inside(z, t) || (!good && t.inv > 0)) continue;
+            t.verd = { by: u, left: K.rTime, good, sum: 0 };
+            if (!good) foretell(u, t);
+          }
         } });
       });
     },
@@ -168,7 +176,7 @@ const parts = {
   q: ['Star damage', 'qStar', 50, 20, 35, 5], q2: ['Star shield', 'qStarS', 40, 20, 20, 5],
   q3: ['Moon damage', 'qMoon', 80, 30, 50, 5], q4: ['Moon shield', 'qMoonS', 65, 30, 30, 5],
   q5: ['Sun damage', 'qSun', 120, 45, 70, 5], q6: ['Sun shield', 'qSunS', 90, 40, 40, 5],
-  e: ['Snap damage', 'e', 60, 30, 40, 5], r: ['Damage', 'r', 150, 100, 70, 3] };
+  e: ['Snap damage', 'e', 60, 30, 40, 5] };
 const dmg = {}, nums = {}, rows = [];
 for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
   dmg[id] = [name, Array.from({ length: n }, (_, i) => base + up * i), { ad: ad / 100, kit }];
@@ -183,30 +191,30 @@ const add = put => put('tarot', {
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['The Chariot', 'A chariot charges out in a straight line, hurting enemies and pushing them along in front of it. It leaves a trail on the street. She and her allies move faster on it.'],
+  r: ['Judgement', 'Throws a big card. All champions on it when it lands are marked. When the mark ends, enemies take part of the damage they took while marked again, as true damage, and allies heal for part of the damage they took. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed'],
+  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rSpeed', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
-  ai: { q: ['lead', 700, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 750, 0, 0, .5] },
+  ai: { q: ['lead', 800, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {
     pTime: ['Passive lasts', 4, ' s'],
     pDmg: ['Passive bonus damage at level 1', 20, '', [0, 200, 5]],
     pUp: ['Passive bonus added per level', 5, ' damage', [0, 40, 1]],
     pAd: ['Passive bonus from her damage', 15, '%'],
-    qLen: ['Q longest throw', 700, ' units'],
-    qMin: ['Q shortest throw', 200, ' units'],
+    qLen: ['Q longest throw', 800, ' units'],
+    qMin: ['Q shortest throw', 0, ' units', [0, 1000, 10]],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],
-    qShare1: ['Q 1st bounce length, share of the throw', 50, '%', [0, 150, 5]],
-    qShare2: ['Q 2nd bounce length, share of the throw', 50, '%', [0, 150, 5]],
+    qShare1: ['Q 1st bounce length, share of the throw', 40, '%', [0, 150, 5]],
+    qShare2: ['Q 2nd bounce length, share of the throw', 30, '%', [0, 150, 5]],
     qFix1: ['Q 1st bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
     qFix2: ['Q 2nd bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
     qWait: ['Q wind up', .25, ' s', [0, 1, .05]],
     qSpeed: ['Q throw speed', 1400, '', [200, 6000, 50]],
     qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
     qShieldT: ['Q shield lasts', 2.5, ' s'],
-    wLen: ['W range', 700, ' units'],
+    wLen: ['W range', 800, ' units'],
     wTime: ['W lasts', .3, ' s', [.05, 2, .05]],
     eLen: ['E range', 800, ' units'],
     eWait: ['E wind up of each card', .15, ' s', [0, 1, .05]],
@@ -218,12 +226,16 @@ const add = put => put('tarot', {
     eStun: ['E stun on one champion', 1.25, ' s'],
     eCharm: ['E charm on more of them', 1.25, ' s'],
     ePace: ['E charmed champions walk at', 80, '% of their speed', [0, 300, 5]],
-    rLen: ['R range', 900, ' units'],
-    rWide: ['R chariot width', 220, ' units'],
+    rLen: ['R range', 700, ' units'],
+    rWide: ['R card width', 700, ' units'],
+    rDeep: ['R card depth', 450, ' units'],
     rWait: ['R wind up', .4, ' s', [0, 2, .05]],
-    rSpeed: ['R chariot speed', 1200, ''],
-    rTime: ['R trail lasts', 4, ' s'],
-    rFast: ['R trail move speed', 30, '%'],
+    rSpeed: ['R card speed', 1400, '', [200, 6000, 50]],
+    rTime: ['R mark lasts', 3, ' s', [.5, 10, .25]],
+    rPop: ['R enemies take again, of the damage they took', 15, '%', [0, 200, 1]],
+    rPopUp: ['R enemies take again, added per rank', 0, '%', [0, 50, 1]],
+    rHeal: ['R allies heal, of the damage they took', 30, '%', [0, 200, 1]],
+    rHealUp: ['R allies heal, added per rank', 0, '%', [0, 50, 1]],
     ...nums } });
 
 root.Tarot = { add, spots, inside, bounceOf };

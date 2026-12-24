@@ -1630,7 +1630,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } // stage 3C: Q's fan of rounds replaces the stand-in star
     else if (s.k === 'boulder') {
       boulder.shot(s, items);
-    } else if (s.k === 'chariot' || (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card')) {
+    } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card') {
       tarot.shot(s, items, s.x, s.y, dx, dy);
     }
     else {

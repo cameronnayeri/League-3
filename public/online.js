@@ -388,6 +388,7 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
+    u.verd = a[c.vd] ? { left: Math.abs(a[c.vd]), good: a[c.vd] > 0 ? 1 : 0, sum: a[c.vn] || 0 } : null;
     u.fore = a[c.fo] > 0 ? { left: 1, up: a[c.fo] > 1 ? 1 : 0 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {

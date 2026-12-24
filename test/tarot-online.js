@@ -25,9 +25,10 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
   ok('the line snaps once on both pages and stuns', line === 1 && n(A, 'tarotsnap') === 1 && n(B, 'tarotsnap') === 1 && stun > .9, line, n(A, 'tarotsnap'), n(B, 'tarotsnap'), stun.toFixed(2));
   ok('E is on cooldown after it', a.me.cd.e > 8, a.me.cd.e.toFixed(1));
   if (a.me.rank.r) {
-    await place(-700, -350); const x = b.me.x; a.cmd({ k: 'r', x: 200, y: Y }); let fast = 0, wide = 0; await wait(1500); a.cmd({ k: 'move', x: -300, y: Y });
-    for (let i = 0; i < 40; i++) { await wait(25); fast = Math.max(fast, a.me.buffs.zip || 0); wide = Math.max(wide, ...b.w.zones.filter(z => z.k === 'tarotwake').map(z => z.half)); }
-    ok('the chariot pushes the enemy along on both pages', b.me.x > x + 250, b.me.x - x | 0); ok('the trail is on both pages and makes her faster', fast > 0 && wide === 110, fast, wide);
+    await place(-400, 0); a.cmd({ k: 'r', x: -200, y: Y }); let ring = 0, heal = 0, foe = 0; await wait(900); b.cmd({ k: 'attack', id: b.w.units.find(q => q.kind === 'champ' && q.team !== b.me.team).id });
+    const of = (m, mine) => m.w.champs.find(q => (q === m.me) === mine && q.kind === 'champ');
+    for (let i = 0; i < 120; i++) { await wait(30); ring = Math.max(ring, a.me.verd && a.me.verd.good ? a.me.verd.sum : 0); foe = foe || (of(a, false).verd && !of(a, false).verd.good && b.me.verd && !b.me.verd.good ? 1 : 0); }
+    ok('both pages see the mark, on her and on the enemy', foe === 1 && ring > 0, foe, ring); ok('it lands once and ends once for each of them, on both pages', ['A', 'B'].every((_, i) => n([A, B][i], 'tarotjudge') === 1 && n([A, B][i], 'tarotpop') === 2) && !a.me.verd && !b.me.verd, n(A, 'tarotjudge'), n(B, 'tarotjudge'), n(A, 'tarotpop'), n(B, 'tarotpop'));
   }
   ok('no broken numbers and no jumps', !A.nan && !B.nan && A.jump === was, A.jump - was);
   srv.kill(); process.exit();

@@ -22,15 +22,15 @@ const hit = (t, d, v) => v * 100 / (100 + d.armor);
 /* ---------- Q: where it lands ---------- */
 const lands = (far, set, down = 0) => { const t = mk(set); t.s({ k: 'q', x: X + (down ? 0 : far), y: Y + (down ? far : 0) }); t.go(2.2); return t.shows.filter(e => /^tarot(star|moon|sun)$/.test(e.s)); };
 const at = l => l.map(e => Math.round(e.x - X)).join();
-{ const l = lands(500); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounce is half the throw', at(l) === '500,750,1000', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
-ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) === '250,375,500', at(lands(250)));
+{ const l = lands(500); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounces are 40 and 30% of the throw', at(l) === '500,700,850', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
+ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) === '250,350,425', at(lands(250)));
 ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 25 })) === '600,1200,1350', at(lands(600, { qShare1: 100, qShare2: 25 })));
-ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,900,990', at(lands(600, { qFix2: 90 })));
-{ const t = mk(), d = t.foe(X + 345, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where the moon and the sun overlap: hit by both, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
-ok('it has a longest and a shortest throw', at(lands(3000)) === '700,1050,1400' && at(lands(20)) === '200,300,400', at(lands(3000)), at(lands(20)));
+ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,840,930', at(lands(600, { qFix2: 90 })));
+{ const t = mk(), d = t.foe(X + 265, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where all three overlap: hit by each, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
+ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '800,1120,1360' && at(lands(20)) === '20,28,34' && at(lands(20, { qMin: 200 })) === '200,280,340', at(lands(3000)), at(lands(20)));
 ok('the share is a slider', at(lands(600, { qShare1: 100, qShare2: 100 })) === '600,1200,1800', at(lands(600, { qShare1: 100, qShare2: 100 })));
 ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFix2: 240 })) === '300,540,780' && at(lands(700, { qFix1: 240, qFix2: 240 })) === '700,940,1180');
-{ const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, 500 + 250 * i) && near(e.dy, 1, .001))); }
+{ const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [500, 700, 850][i]) && near(e.dy, 1, .001))); }
 
 /* ---------- Q: what it does ---------- */
 { const t = mk({ qFix1: 300, qFix2: 300 }), at = [400, 700, 1000].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 550, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
@@ -76,8 +76,12 @@ const lovers = (n, wait = .5) => { const t = mk(), d = Array.from({ length: n },
   ok('it snaps half a second after both have landed', near(when(100, 800), .15 + 1 + .5, .06) && near(when(800, 100), 1.15 - .2 + .5, .06), when(100, 800).toFixed(2), when(800, 100).toFixed(2)); }
 
 /* ---------- R ---------- */
-{ const t = mk(), d = t.foe(X + 300, Y), side = t.foe(X + 300, Y + 400); d.hp = side.hp = HP; t.s({ k: 'r', x: X + 900, y: Y }); t.go(1.5);
-  ok('the chariot hurts and pushes an enemy along to its end', near(HP - d.hp, hit(t, d, raw(t, 'r', 3))) && d.x > X + 700, (HP - d.hp) | 0, (d.x - X) | 0); ok('nobody beside it', side.hp === HP); ok('she stays where she is', near(t.u.x, X) );
-  t.put(t.pal, X + 500, Y); t.go(.2); ok('its trail makes an ally move faster', t.pal.buffs.zip > 0); t.put(t.pal, X + 500, Y + 400); t.go(.5); ok('beside the trail it stops', !(t.pal.buffs.zip > 0));
-  t.go(4); ok('and it is gone after 4 s', !t.z('tarotwake').length); }
+{ const t = mk(), K = t.K, d = t.foe(X + 500, Y + 300), out = t.foe(X + 500, Y + 420), late = t.foe(X + 500, Y - 600); t.put(t.pal, X + 650, Y - 300); t.pal.max = t.pal.hp = 9000; t.pal.regen = t.u.regen = 0; d.armor = 100; t.s({ k: 'r', x: X + 500, y: Y }); t.go(.5);
+  const z = t.z('tarotjudge')[0]; ok('R throws a card 700 wide and 450 deep that flies there', z && z.half === 350 && z.r === 225 && near(z.d, 500 / 1400, .01) && !d.verd); t.go(.4);
+  ok('it marks enemies and allies on it for 3 s, and nobody else', d.verd && !d.verd.good && t.pal.verd && t.pal.verd.good === 1 && near(d.verd.left, 3, .2) && !out.verd && !t.u.verd); ok('landing hurts nobody and makes enemies Foretold', d.hp === HP && !!d.fore);
+  t.put(late, X + 500, Y); t.go(.1); ok('walking onto it later does nothing', !late.verd);
+  d.fore = null; const hurt = t.w.hack.hurt; t.s({ k: 'attack', id: d.id }); t.go(.45); t.s({ k: 'stop' }); t.go(.2); const plain = HP - d.hp; ok('what counts is after armor', plain > 40 && near(plain, t.u.ad * 100 / (100 + d.armor), 1) && near(d.verd.sum, plain, .1), plain.toFixed(1)); hurt(d, 700); const took = HP - d.hp; t.pal.shields.push({ n: 200, left: 9, own: 0 }); hurt(t.pal, 1000); const lost = 9000 - t.pal.hp, sum = t.pal.verd.sum; ok('and shields count too', near(sum, lost + 200, 2), sum | 0, lost | 0);
+  const h = d.hp, ph = t.pal.hp; t.go(1.4); ok('nothing before the end', d.hp === h && t.pal.hp <= ph + 15); t.go(1.2); ok('enemies take 15% of it again, as true damage', near(h - d.hp, took * .15, 1), (h - d.hp).toFixed(1)); ok('allies heal for 30% of it, beside their own regeneration', near(t.pal.hp - ph, sum * .3 + 7, 8), (t.pal.hp - ph).toFixed(1)); ok('once, then the marks are gone', !d.verd && !t.pal.verd && t.n('tarotpop') === 2); }
+{ const t = mk({ rTime: 1, rPop: 50, rPopUp: 10, rWide: 200, rDeep: 200 }), d = t.foe(X + 500, Y), out = t.foe(X + 500, Y + 150); t.s({ k: 'r', x: X + 500, y: Y }); t.go(.8); t.w.hack.hurt(d, 100); const h = d.hp; t.go(1.1); ok('all of it is sliders, also more per rank', near(h - d.hp, 70, 1) && !out.verd, (h - d.hp).toFixed(1)); }
+{ const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.6); ok('on herself it marks her too', t.u.verd && t.u.verd.good === 1); const d = t.foe(X + 100, Y); d.verd = { by: t.u, left: .5, good: 0, sum: 1e6 }; t.go(.6); ok('it can finish somebody off, and she gets the kill', d.dead && t.u.score.kills === 1); }
 ok('she can be picked', M.ROSTER.includes('tarot'));
