@@ -1,6 +1,6 @@
 # The tarot champion
 
-She can be played on the `Clug` branch with all her abilities. "Tarot" is only a working name. Her rules, numbers and cards are in `public/tarot.js`, her simple shapes in `public/fx/tarot.js`, the tests are `test/tarot.js` and `test/tarot-online.js`. All numbers are first guesses and are sliders under Tarot in Numbers.
+She can be played on the `Clug` branch with all her abilities. "Tarot" is only a working name. Her rules, numbers and cards are in `public/tarot.js`, how she looks in `public/fx/tarot.js`, the tests are `test/tarot.js` and `test/tarot-online.js`. All numbers are first guesses and are sliders under Tarot in Numbers.
 
 Somewhere between a support and a mage. Tarot cards do good things for allies, and the reverse of the card happens to enemies. Works in a 1v1, is at its best in bigger fights.
 
@@ -70,13 +70,20 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 
 ## The card pictures
 
-All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. They are for her visuals later, and nothing in the game uses them yet.
+All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. The game uses the eight in the table below.
 
 The back of every card is `back.png` in the same folder, picked by Clug: thin gold lines on near black, an eye in a circle, a sun above and a moon below. Clug made it. The corners are round and see through (`back-original.png` still has the white ones).
 
-Clug will most likely replace the fronts with new ones from Midjourney. They keep the same file names.
+Clug will most likely replace the fronts with new ones from Midjourney. They keep the same file names. After that, `node people/Clug/tarot/cards.js` makes the game's pictures again (`public/assets/fx/tarot-*.jpg`): it cuts off a white border and puts them on a dark card with a gold line, all the same size.
 
-The ones her kit uses:
+How they look in the game, picked by Clug on 2026-12-23. Sizes and speeds are sliders in Effects, Tarot: cards.
+
+- The back is on every card, and on her basic attack.
+- Q: the card is the Star, then the Moon, then the Sun. It turns over from one to the next, and each landing stays on the street for a moment.
+- W: whoever is the Fool is a big Fool card for as long as it lasts.
+- E: two Lovers cards stand upright and turn round.
+- R: while she calls it, a big Judgement card is over every champion, upside down for her enemies. Enemies see it over themselves too, also when they cannot see her. A stun on her takes the cards away.
+- Passive: a small High Priestess over whoever is Foretold, faint once the bonus is used.
 
 | Card | Where | File |
 | --- | --- | --- |
@@ -84,7 +91,7 @@ The ones her kit uses:
 | The Star, The Moon, The Sun | Q | `17-star.png`, `18-moon.png`, `19-sun.png` |
 | The Fool | W | `00-fool.png` |
 | The Lovers | E | `06-lovers.png` |
-| The Chariot | R | `07-chariot.png` |
+| Judgement | R | `20-judgement.png` |
 
 ## Details as built
 

@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
 
-Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, simple stand-in shapes in public/fx/tarot.js. She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
+Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with stand-in pictures (people/Clug/tarot/cards.js makes them from the art). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-23: Tarot has real cards with pictures: Q is the Star, Moon and Sun, W turns somebody into the Fool card, E is two Lovers cards that stand and turn, R shows a big Judgement card over every champion while she calls it (upside down for her enemies, who see it too), and Foretold is a High Priestess over them. Sliders in Effects, Tarot: cards. New on champions: `judged`, sent as `jud`
 - 2026-12-23: Tarot's W takes 0.25 s on herself too (it worked at once), like the card to an ally
 - 2026-12-23: Tarot's W lasts 0.5 s (was 0.3) and holds them still: they cannot move or do anything new, what they already started goes on. To an ally it is a thrown card that takes 0.25 s. It also finds the closest of her team within 100 units of the cursor. For everyone: `halt(u, seconds)` in a kit holds somebody still like that (`u.halt`, sent as `halt`)
 - 2026-12-23: The back of the tarot champion's cards, made by Clug, has clean round corners without white. Not in the game yet

@@ -1282,7 +1282,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (u.dead) s.act = null;
     }
     /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
-    const loop = u.inv > 0 && (Cast.LIST[u.key].look || {}).hold;
+    const loop = u.inv > 0 && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
       if (s.clip !== loop) {
@@ -1897,7 +1897,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     whistles(dt, items);
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
-    tarot.tick(items, o.units, o.pos, o.sees, o.above);
+    tarot.tick(items, o.units, o.pos, o.sees, o);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o.above);
     nuing(dt, items, o.units, o.pos);

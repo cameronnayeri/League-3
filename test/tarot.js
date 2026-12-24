@@ -105,6 +105,9 @@ const BARE = { rHitDmg: 0, rHitUp: 0, rHitAd: 0, rMendDmg: 0, rMendUp: 0, rMendA
 { const press = f => { const t = mk(), d = t.foe(X + 100, Y); t.w.hack.hurt(d, 1000); t.s({ k: 'r', x: X, y: Y }); t.go(1); f(t); t.go(1.5); return t; };
   const stunned = press(t => { t.u.stun = .5; }), walk = press(t => t.s({ k: 'move', x: X - 400, y: Y })), root = press(t => { t.u.root = .5; });
 ok('a stun stops the wind up, a move order and a root do not', !stunned.n('tarotjudge') && walk.n('tarotjudge') === 1 && root.n('tarotjudge') === 1); }
+{ const t = mk(), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(.5); const on = [t.u, t.pal, d].map(q => q.judged && q.judged.good); t.go(2); const after = [t.u, t.pal, d].some(q => q.judged);
+  ok('while she calls it a card is over everybody, the wrong way up for enemies, and gone after', on[0] === true && on[1] === true && on[2] === false && !after, on.join(' '));
+  t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.5); const again = !!d.judged; t.u.stun = .3; t.go(.2); ok('a stun takes the cards away', again && ![t.u, t.pal, d].some(q => q.judged)); }
 { const t = mk({ rWait: .1 }), d = t.foe(X + 6000, Y), full = t.w.join('pal2', 0, 'ike'); t.put(t.pal, X - 3000, Y); t.pal.max = 9000; t.pal.hp = 5000; t.go(.05); const h = d.hp, p = t.pal.hp; t.s({ k: 'r', x: X, y: Y }); t.go(.2);
   ok('it hurts everybody without any damage before it, less with armor', near(h - d.hp, hit(t, d, raw(t, 'rHit', 3)), 1), (h - d.hp).toFixed(1)); ok('and heals allies, never above their full health', near(t.pal.hp - p, raw(t, 'rMend', 3), 3) && full.hp <= full.max, (t.pal.hp - p).toFixed(1));
   t.go(1); const a = d.hp; t.w.hack.hurt(d, 1000); t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.2); ok('both together: the base and 15% of what they took, without the last one', near(a - 1000 - d.hp, hit(t, d, raw(t, 'rHit', 3)) + 150, 1), (a - 1000 - d.hp).toFixed(1)); }

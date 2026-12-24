@@ -64,7 +64,7 @@ function card(front, back = 'back') {
   load();
   if (!pic[front] || !pic[back]) return null;
   const F = Geo(), B = Geo(), G = Geo(), white = [1, 1, 1], gold = hex(GOLD), no = [0, 0], n = EDGE.length;
-  const uv = ([x, y], side) => [.5 + side * x / CW / 2, .5 - y / CH / 2];
+  const uv = ([x, y], side) => [.5 + side * x / CW / 2, .5 + y / CH / 2];
   for (let i = 0; i < n; i++) {
     const p = EDGE[i], q = EDGE[(i + 1) % n], at = (c, z) => [c[0], c[1], z], T = THICK;
     F.tri([0, 0, T], at(p, T), at(q, T), [.5, .5], uv(p, 1), uv(q, 1), white, -2);
@@ -122,7 +122,7 @@ let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new M
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
   const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
-  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; lying.push({ t: env.NOW, n, z }); return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .65 * (1 - k)); sign(z, n, z.r * (.7 + .4 * k), 1 - k); }); }
+  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; lying.push({ t: env.NOW, n, z }); return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .45 * (1 - k)); pen.alpha = 1 - k; pen.st(HUE[n], 7); pen.alpha = 1; }); }
   if (e.s === 'tarotsnap') { const l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, z = { x: (e.x + e.x2) / 2, y: (e.y + e.y2) / 2, fx: (e.x2 - e.x) / l, fy: (e.y2 - e.y) / l, r: l / 2, half: e.wide / 2 }; return last(.4, k => { rect(z); pen.fill(PINK, .7 * (1 - k)); pen.line(e.x, e.y, e.x2, e.y2, '#ffffff', 14 * (1 - k) + 1); }); }
   if (e.s === 'tarotfoolfly' && e.t) return void toss.push({ t: env.NOW, d: e.d, x: e.x, y: e.y, u: e.t });
   if (e.s === 'tarotfool' && e.t) fools.set(e.t.id, { t: env.NOW, d: e.d });
@@ -150,9 +150,9 @@ function flying(z, items) { // Q's card: from where it was to where it lands, tu
     items.push({ model: card('lovers'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 95 - 20 * k + 40 * Math.sin(k * Math.PI), face: env.NOW * 16, scale: high(130) });
     return true;
   }
-  if (z.k === 'tarotlover' || z.k === 'tarotline') { // it stands upright and turns round, both cards the same way
+  if (z.k === 'tarotlover' || z.k === 'tarotline') { // it stands upright and turns round, the second a quarter turn ahead, so one of them always shows its face or back
     const h = F('ta.love');
-    items.push({ model: card('lovers'), x: z.x, y: z.y, z: h / 2 + 14 + 5 * Math.sin(env.NOW * 3), roll: Math.PI / 2, face: env.NOW * F('ta.spin') * Math.PI * 2, scale: high(h) });
+    items.push({ model: card('lovers'), x: z.x, y: z.y, z: h / 2 + 14 + 5 * Math.sin(env.NOW * 3), roll: Math.PI / 2, face: env.NOW * F('ta.spin') * Math.PI * 2 + (z.k === 'tarotline' ? Math.PI / 2 : 0), scale: high(h) });
     return true;
   }
   if (z.k !== 'tarotcard') return false;
@@ -165,6 +165,7 @@ function shot(s, items, x, y, dx, dy) {
   items.push({ model: card('back'), x, y, z: 100, face: faceOf(dx, dy) + env.NOW * 14, scale: high(58) }); // a basic attack
 }
 /* W: whoever is the Fool is a card for that time. It whirls in and out. Called for each champion after they were drawn, items from n0 on are theirs */
+const isFool = u => { const f = fools.get(u.id); return !!f && env.NOW >= f.t && env.NOW - f.t < f.d; };
 function fooled(u, x, y, items, n0) {
   const f = fools.get(u.id);
   if (!f) return false;
@@ -178,9 +179,13 @@ function fooled(u, x, y, items, n0) {
   return true;
 }
 /* the cards over people, and the ones that are left over for a moment. Once a picture */
-function tick(items, units, pos, sees, above) {
+function tick(items, units, pos, sees, o) {
   if (!asked && units.some(u => u.key === 'tarot')) load();
   const now = env.NOW;
+  /* a spot over somebody's health bar, straight above them on the screen: the higher something is the closer it is to the camera, so without
+     this it drifts to the side for whoever is not in the middle of the picture */
+  const straight = (x, y, z) => { const d = o.dist + (y - o.cam.y) * Math.cos(o.pitch), s = Math.sin(o.pitch); return { x: o.cam.x + (x - o.cam.x) * (d - z * s) / (d - 90 * s), y, z }; };
+  const overhead = (u, x, y, up, px) => straight(x, y, o.above(u, x, y, up, px));
   /* what a landing of Q leaves on the street */
   const stay = F('ta.qStay');
   lying = lying.filter(b => now >= b.t && now - b.t < stay);
@@ -189,7 +194,7 @@ function tick(items, units, pos, sees, above) {
   rise = rise.filter(b => now >= b.t && now - b.t < .7);
   for (const b of rise) {
     const [x, y] = pos(b.u), k = (now - b.t) / .7, h = F('ta.judge') * .75;
-    if (sees(x, y)) items.push({ model: card('judgement'), x, y, z: b.good ? 90 + 260 * (1 - (1 - k) ** 3) : 90 + 260 * (1 - k ** 2), ...facing(!b.good), scale: high(h), see: Math.min(1, (1 - k) * 2.2) });
+    if (sees(x, y)) items.push({ model: card('judgement'), ...straight(x, y, 90 + 260 * (b.good ? 1 - (1 - k) ** 3 : 1 - k ** 2)), ...facing(!b.good), scale: high(h), see: Math.min(1, (1 - k) * 2.2) });
   }
   /* W's card on its way to an ally, wherever they go */
   toss = toss.filter(b => now >= b.t && now - b.t < b.d && !b.u.dead);
@@ -203,15 +208,15 @@ function tick(items, units, pos, sees, above) {
     if (u.judged) {
       if (!over.has(u.id)) over.set(u.id, now);
       const t = Math.max(0, now - over.get(u.id)), k = clamp(t / .3, 0, 1), pop = 1 - (1 - k) ** 3 + Math.sin(k * Math.PI) * .12, h = F('ta.judge') * pop;
-      if (h > 2) items.push({ model: card('judgement'), x, y, z: above(u, x, y, h / 2 + 4 * Math.sin(t * 3), 30), ...facing(!u.judged.good), scale: high(h) });
+      if (h > 2) items.push({ model: card('judgement'), ...overhead(u, x, y, h / 2 + 4 * Math.sin(t * 3), 30), ...facing(!u.judged.good), scale: high(h) });
       continue;
     }
     /* Foretold: the High Priestess over them, bright while the bonus damage is still there, small and faint after. Over the chicks of a stun */
-    if (u.fore) {
+    if (u.fore && !rise.some(b => b.u === u)) {
       const h = F('ta.fore') * (u.fore.up ? 1 : .72);
-      items.push({ model: card('priestess'), x, y, z: above(u, x, y, h / 2 + 3 * Math.sin(now * 4) + (u.stun > 0 ? 75 : 0), 26), ...facing(false), scale: high(h), see: u.fore.up ? 1 : .5 });
+      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4) + (u.stun > 0 ? 75 : 0), 26), ...facing(false), scale: high(h), see: u.fore.up ? 1 : .5 });
     }
   }
 }
-return { tarot: { ground, aim, react, under, flying, shot, tick, fooled } };
+return { tarot: { ground, aim, react, under, flying, shot, tick, fooled, isFool } };
 };
