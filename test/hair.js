@@ -20,4 +20,14 @@ const { ok } = require('./lib.js');
   const f = go(.6, still, 9), g = go(1, new THREE.Vector3(200, -200, 0), -6, 1 / 20); root.position.x += 900; const h = go(.5, still);
   ok('no piece stretches', Math.max(b.most, c.most, d.most, f.most, g.most, h.most) < .01);
   ok('no broken numbers, also when she blinks', !(b.bad + d.bad + f.bad + g.bad + h.bad));
+
+  /* the ends of a rope belt, with the same file: on her real model */
+  const b0 = fs.readFileSync(require('path').join(__dirname, '../public/assets/drunk.glb')), J = JSON.parse(b0.slice(20, 20 + b0.readUInt32LE(12))), names = J.nodes.map(n => n.name);
+  ok('her rope has two ends with bones', ['cord0_0', 'cord0_4', 'cord1_0', 'cord1_4'].every(n => names.includes(n)));
+  const { CORD } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64')), r2 = new THREE.Group(), at = {}, put = (n, p, x, y, z) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); (p ? at[p] : r2).add(b); at[n] = b; };
+  put('hips', null, 0, 0, 97); put('neck', 'hips', 0, 0, 45); for (const [s, x] of [['L', 10], ['R', -10]]) { put('leg' + s, 'hips', x, 0, -4); put('shin' + s, 'leg' + s, 0, 0, -41); put('foot' + s, 'shin' + s, 0, 0, -37); }
+  for (let i = 0; i < 5; i++) put('cord0_' + i, i ? 'cord0_' + (i - 1) : 'hips', i ? 0 : 12, i ? 0 : -24, i ? -9 : -8);
+  const cord = new Hair(THREE, r2, CORD, 'cord'), end = () => new THREE.Vector3().setFromMatrixPosition(at.cord0_4.matrixWorld).sub(r2.position), walk = (s, v) => { let far = -1e9; for (let i = 0; i < s * 60; i++) { r2.position.y += v / 60; r2.updateMatrixWorld(true); cord.update(1 / 60); far = Math.max(far, end().y); } return far; };
+  walk(1, 0); const rest = end(); walk(.12, 345); const lag = end().y - rest.y; walk(1, 345); const front = walk(1.5, 0);
+  ok('an end of the rope lags, stays outside her legs and comes to rest', cord.ok && lag < -4 && front < -8 && end().distanceTo(rest) < 3, lag.toFixed(1), front.toFixed(1), end().distanceTo(rest).toFixed(1));
 })();

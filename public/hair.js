@@ -5,6 +5,7 @@
 
      const hair = new Hair(THREE, model);   once, after the model is loaded
      hair.update(dt);                       every picture, after the mixer. dt in seconds of the game's clock
+     new Hair(THREE, model, CORD, 'cord')   the same for the ends of a rope belt, with the bones cord0_0 and so on. They hang from whatever the first one is on
 
    Sizes come from the hair itself, so it looks the same at any scale. Change the feel here. */
 export const FEEL = {
@@ -21,15 +22,19 @@ export const FEEL = {
 /* what is in the way: from bone, to bone, how thick next to the length of her upper body */
 const BODY = [['neck', 'hips', .4], ['armL', 'foreL', .13], ['armR', 'foreR', .13], ['shoulderL', 'armL', .16], ['shoulderR', 'armR', .16], ['head', 'head', .6]];
 
+/* the ends of Drunk's rope: heavier than hair, and her legs are in the way */
+export const CORD = { speed: 1.6, settle: .5, trail: .45, hang: .85, whip: .3, stiff: .3, reach: .7, side: .1, air: .012,
+  body: [['legL', 'shinL', .2], ['shinL', 'footL', .16], ['legR', 'shinR', .2], ['shinR', 'footR', .16], ['spine', 'hips', .3]] };
+
 export class Hair {
-  constructor(THREE, root, set = {}) {
+  constructor(THREE, root, set = {}, bones = 'hair') {
     this.set = { ...FEEL, ...set };
     const by = {}, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
     root.traverse(o => { if (o.isBone) by[o.name] = o; });
     const L = [];
-    for (let c = 0; by[`hair${c}_0`]; c++) {
+    for (let c = 0; by[`${bones}${c}_0`]; c++) {
       const b = [];
-      while (by[`hair${c}_${b.length}`]) b.push(by[`hair${c}_${b.length}`]);
+      while (by[`${bones}${c}_${b.length}`]) b.push(by[`${bones}${c}_${b.length}`]);
       L.push(b);
     }
     this.ok = L.length > 0 && L.every(b => b.length > 2);
@@ -44,7 +49,7 @@ export class Hair {
     hq.invert();
 
     const tall = by.neck && by.hips ? place(by.neck).distanceTo(place(by.hips)) : 0;
-    this.body = tall ? BODY.filter(q => by[q[0]] && by[q[1]]).map(([a, b, r]) => ({ a: by[a], b: by[b], thick: r * tall, up: a === b ? tall * .28 : 0, A: V(), B: V() })) : [];
+    this.body = tall ? (set.body || BODY).filter(q => by[q[0]] && by[q[1]]).map(([a, b, r]) => ({ a: by[a], b: by[b], thick: r * tall, up: a === b ? tall * .28 : 0, A: V(), B: V() })) : [];
     this.A = V(); this.B = V(); this.C = V(); this.S = V(); this.U = V();
     this.HQ = Q(); this.PQ = Q(); this.WQ = Q(); this.DQ = Q();
     this.bars();
