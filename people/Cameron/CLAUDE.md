@@ -257,7 +257,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-- 2026-12-24: The mark of an attack move is red now, like in League
+- 2026-12-24: Attack move is all red now, like in League: the mark, the cursor and the range ring
 - 2026-12-24: Drunk no longer gets tipsy from basic attacks, only from healing friends and hitting enemies with abilities. The lines behind her Q are thin and soft
 - 2026-12-24: Boulder has a sound for every moment. The 18 that had none got random picks from the sound board (`boulderfill.sfx`, `FILL` in `sound.js`) until Clug picks his. His own eight stay
 - 2026-12-24: The Ripple move click has sliders: testing tools (Tab), Effects, Move click: Ripple. Pick Ripple in Settings to see it
