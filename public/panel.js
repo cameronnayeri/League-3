@@ -286,6 +286,8 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
   const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
+  const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
     const d = el('div');
     let was = '';
@@ -302,6 +304,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           v => c.ask({ k: 'tune', set: { [id]: v } })
         );
         d.append(head(name), pick);
+      }
+      for (const id of LOOKS[key] || []) {
+        const t = window.FX && FX.list.find(q => q.id === id);
+        if (!t) {
+          was = '';
+          continue;
+        }
+        const pick = seg(t.unit.map((n, i) => [i, n]), () => FX.get(id), v => FX.set(id, v));
+        pick.style.flexWrap = 'wrap';
+        d.append(head(`${t.group}: ${t.name.toLowerCase()}`), pick);
       }
     };
     up();
