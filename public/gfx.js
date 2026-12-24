@@ -440,7 +440,7 @@ const MOOD_FS = `#include <opaque_fragment>
   { /* a fixed pattern of dots that thins out, so a house fades without having to be drawn after everything else. The numbered picture (rMood under 0) only knows there or gone */
     vec2 g = mod(floor(gl_FragCoord.xy), 4.); vec2 g2 = mod(g, 2.), g4 = floor(g / 2.); float dot4 = (4. * mod(2. * g2.x + 3. * g2.y, 4.) + mod(2. * g4.x + 3. * g4.y, 4.) + .5) / 16.; if (rMood < -.5) dot4 = .5;
     float foot = 1. - smoothstep(4., 20., vWorld.z), there = 1.;
-    if (vFade > 0.) there = max(foot, 1. - vFade);
+    if (vFade > 0.) there = 1. - vFade;
     if (hHow > .5 && hHow < 1.5 && mCut.w > 0. && vWorld.y < hMe) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y;
       float wob = sin(vWorld.x * .043 + sin(vWorld.z * .051) * 1.7) * .06 + sin(vWorld.z * .067 + vWorld.x * .021 + 2.) * .05; there = max(foot, smoothstep(.62, 1.02, length(d * vec2(1., .8)) / mCut.w + wob)); }
     if (there < dot4) discard; }
@@ -499,6 +499,7 @@ const C3 = new THREE.Color();
 function mooded(m, mood = 1, cut = 0, add = 0) {
   if (DONE.has(m)) return m;
   DONE.add(m);
+  m.userData.house = !!cut;
   const hit = { value: 0 };
   const hitC = { value: new THREE.Color(1, 1, 1) };
   HIT.set(m, hit);
@@ -742,6 +743,62 @@ void main() { vec2 at = gl_FragCoord.xy / vec2(textureSize(ids, 0)); float w = w
     depthTest: false,
     depthWrite: false
   });
+
+  /* what stays of houses that faded: all of them once more in a picture of their own, only how far each has faded, and how deep it is. Then one flat shape over the
+     finished picture, so no wall shows through another, with a line along its inner edge. Gaps of a few pixels between houses are closed first, or they would get a line too. It has the depth of the houses, so what stands in front of them stays in front */
+  const gone = new THREE.WebGLRenderTarget(4, 4, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)
+  });
+  const goneMat = new THREE.ShaderMaterial({ name: 'Faded houses, where',
+    uniforms: { hData: MU.hData },
+    vertexShader: `uniform sampler2D hData; varying float vF; void main() { vF = 0.; if (uv.x > 1.5) { int i = int(uv.x + .5); vF = texelFetch(hData, ivec2(i % 64, i / 64), 0).y; }
+  gl_Position = vF > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }`,
+    fragmentShader: 'varying float vF; void main() { gl_FragColor = vec4(vF, 0., 0., 1.); }',
+    side: THREE.DoubleSide
+  });
+  const ghostMat = new THREE.ShaderMaterial({ name: 'Faded houses',
+    uniforms: { gone: { value: gone.texture }, dep: { value: gone.depthTexture }, color: { value: new THREE.Vector3() }, much: { value: new THREE.Vector3() }, gap: { value: 1 } }, // much: the shape, the line on top, how thick in pixels
+    vertexShader: INK_VS,
+    fragmentShader: `uniform sampler2D gone, dep; uniform vec3 color, much; uniform int gap; ivec2 top;
+const ivec2 WAY[4] = ivec2[4](ivec2(1, 0), ivec2(0, 1), ivec2(1, 1), ivec2(1, -1));
+float raw(ivec2 p) { return texelFetch(gone, clamp(p, ivec2(0), top), 0).r; }
+/* how far the houses at this pixel faded. In a gap: what is on both sides of it. from: where that was found */
+float at(ivec2 p, out ivec2 from) { from = p; float f = raw(p); if (f > 0.) return f;
+  for (int i = 0; i < 4; i++) for (int k = 1; k <= 3; k++) { ivec2 d = WAY[i] * gap * k; float a = raw(p + d); if (a <= 0.) continue; for (int j = 1; j <= 3; j++) { float b = raw(p - WAY[i] * gap * j); if (b > 0.) { from = clamp(p + d, ivec2(0), top); return min(a, b); } } }
+  return 0.; }
+void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), from, no; float f = at(p, from); if (f <= 0.) discard;
+  float e = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; e += max(0., f - at(p + ivec2(round(vec2(cos(a), sin(a)) * much.z)), no)); }
+  gl_FragDepth = texelFetch(dep, from, 0).r; gl_FragColor = vec4(color, f * much.x + min(f, e * .34) * much.y); }`,
+    transparent: true,
+    depthWrite: false
+  });
+  const ghostScene = new THREE.Scene();
+  {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ghostMat);
+    q.frustumCulled = false;
+    ghostScene.add(q);
+  }
+  function ghosts(g) {
+    const w = renderer.domElement.width, h = renderer.domElement.height;
+    if (gone.width !== w || gone.height !== h) gone.setSize(w, h);
+    const city = view.children.filter(q => q.material.userData.house), were = city.map(q => q.material), all = idView.children;
+    for (const q of city) q.material = goneMat;
+    idView.children = city;
+    renderer.setRenderTarget(gone);
+    renderer.info.render.frame--; // still the same picture, as for the ink
+    inOrder(idView, camera);
+    renderer.setRenderTarget(null);
+    idView.children = all;
+    city.forEach((q, i) => (q.material = were[i]));
+    ghostMat.uniforms.color.value.set(...hex(g.color));
+    ghostMat.uniforms.much.value.set(g.shape, g.line, g.thick * renderer.getPixelRatio());
+    ghostMat.uniforms.gap.value = Math.max(1, Math.round(renderer.getPixelRatio()));
+    renderer.autoClear = false;
+    render(ghostScene, inkCam);
+    renderer.autoClear = true;
+  }
 
   /* the sky: zenith at the top of the screen down to the haze */
   let skyKey = '',
@@ -2752,6 +2809,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       renderer.autoClear = true;
     }
     PF.out();
+    if (o.houses && o.houses.ghost && !dry) {
+      PF.in('Faded houses');
+      ghosts(o.houses.ghost);
+      PF.out();
+    }
     // the effects layer from vfx.js, over the ink
     if (o.after && !dry) {
       renderer.setRenderTarget(null);
@@ -2813,8 +2875,10 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     add(matOf(null, 1, 1)); // houses
     add(matOf(map, .45), 1);
     add(shapeOnly, 1);
+    add(goneMat);
     renderer.compile(all, cam);
     renderer.compile(inkScene, inkCam);
+    renderer.compile(ghostScene, inkCam);
 
     all.clear();
     for (const rig of [0, 1]) {

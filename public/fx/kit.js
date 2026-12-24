@@ -310,7 +310,11 @@
   fx('Houses in front of you', [
     ['houses.near', 'Fade starts this close to a house', Houses.START.near, 22, 250, 2, ' units'],
     ['houses.wide', 'Street cleared to each side', Houses.START.wide, 60, 700, 10, ' units'],
-    ['houses.group', 'Size of a group (0 one by one)', Houses.START.group, 0, 1400, 20, ' units']
+    ['houses.group', 'Size of a group (0 one by one)', Houses.START.group, 0, 1400, 20, ' units'],
+    ['houses.shape', 'Faded shape: how much you see', Houses.START.shape, 0, 60, 1, ' %'],
+    ['houses.line', 'Line round it: how much stronger', Houses.START.line, 0, 60, 1, ' %'],
+    ['houses.thick', 'Line round it: how thick', Houses.START.thick, .5, 6, .25, ' px'],
+    ['houses.color', 'Color of shape and line', Houses.START.color, 0, 0, 0, 'color']
   ]);
   for (const g in Clicks.SETTINGS) fx(g, Clicks.SETTINGS[g]); // the marks where you click to walk (clicks.js)
   /* ---------- Snorkel's water jets (Q, and the sniper shot of her R): a glowing line that shoots out of the gun with a fade trailing behind the front, a bulb of water at the front with a glow streaking back from it ----------
