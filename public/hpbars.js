@@ -1,11 +1,11 @@
 'use strict';
-/* The looks of the health bars over heads, picked in Settings, only for you: `o.bars` in game.js. "Plain" is the first one and is drawn in game.js itself.
+/* The looks of the health bars over heads, picked in Settings, only for you: `o.bars` in game.js. Framed is the one everybody starts with.
    A look is one block in LOOKS. It draws in pixels at the normal camera height, from the top left corner of the bar (0, 0). game.js moves and shrinks the canvas.
      champ(g, S)   a champion. S: { w, h, hp, max, shield, was (health a moment ago), tone, level, seg (health for each tick), exec (0 to 1, the line of an execute), ex (0 to 1, the glow under that line),
                    cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), named (there is a name over the bar), full (false from far away: only the bar) }
      small(g, S)   minions, camps and towers: w, h, hp, max, shield, was, tone, seg (0: no ticks)
      up            how far over the bar the name stands
-   What each one follows: Framed is League's champion bar, Blocks the first bar of Deadlock (a square for every 100), Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5 */
+   What each one follows: Framed is League's champion bar, Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5 */
 const HpBars = (() => {
   /* light, middle, dark, and the ground of the level box */
   const TONE = {
@@ -92,8 +92,6 @@ const HpBars = (() => {
   };
 
   const LOOKS = {
-    plain: { name: 'Plain' }, // the first one, drawn in game.js
-
     /* League: a dark steel frame, the level in a box of its own, light from above, ticks hanging from the top */
     framed: {
       name: 'Framed',
@@ -131,55 +129,6 @@ const HpBars = (() => {
           box(g, INK, -.75, -.75, S.w + 1.5, S.h + 1.5);
         }
         this.bar(g, S);
-      }
-    },
-
-    /* Deadlock's first bar: loose squares and no frame. Lost ones flash white. From 1200 health a square is worth 250, from 3000 it is 500, so they never turn into crumbs */
-    blocks: {
-      name: 'Blocks',
-      up: 9,
-      row(g, S, each) {
-        const all = max(S.max, S.hp + S.shield);
-        const t = TONE[S.tone];
-        const one = (S.w * each) / all;
-        const gap = min(4, one * .25);
-        const x = v => (S.w * v) / all;
-        for (let v = 0; v < all - .01; v += each) {
-          const L = x(v);
-          const R = max(L + 1, x(min(all, v + each)) - (v + each < all ? gap : 0));
-          const part = (c, from, to, y = 0, h = S.h) => {
-            const a = max(L, x(from));
-            const b = min(R, x(to));
-            if (b > a) box(g, c, a, y, b - a, h);
-          };
-          box(g, INK, L - 1, -1.5, R - L + 2, S.h + 3); // the street shows between two squares
-          box(g, '#2c313d', L, 0, R - L, S.h);
-          part('#ffffff', 0, S.was);
-          part(t[1], 0, S.hp);
-          part(t[0], 0, S.hp, 0, S.h * .28);
-          part('#ffd60a', S.hp, S.hp + S.shield);
-          part('#fff3a6', S.hp, S.hp + S.shield, 0, S.h * .28);
-        }
-        return x;
-      },
-      champ(g, S) {
-        const t = TONE[S.tone];
-        const x = this.row(g, S, S.max > 3000 ? 500 : S.max > 1200 ? 250 : 100);
-        if (S.full) {
-          for (const [r, c] of [[12, INK], [10.5, t[1]], [8.5, '#12151d']]) {
-            g.beginPath();
-            g.arc(-14, S.h / 2, r, 0, 7);
-            g.fillStyle = c;
-            g.fill();
-          }
-          text(g, S.level, -14, S.h / 2 + 4.5, 12);
-          under(g, S, S.h + 3);
-          pips(g, S, -9);
-        }
-        kill(g, S, x);
-      },
-      small(g, S) {
-        this.row(g, S, S.max / (S.w > 100 ? 8 : S.w > 60 ? 5 : 4));
       }
     },
 
@@ -273,7 +222,7 @@ const HpBars = (() => {
     }
   };
 
-  const lookOf = k => (Object.hasOwn(LOOKS, k) ? LOOKS[k] : LOOKS.plain);
+  const lookOf = k => (Object.hasOwn(LOOKS, k) ? LOOKS[k] : LOOKS.framed);
   /* the glow under an execute line, at the time t in seconds */
   const pulse = t => .6 + .4 * sin(t * 9);
   return { LOOKS, lookOf, pulse };

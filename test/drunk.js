@@ -33,16 +33,19 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   t.s({ k: 'q', x: 0, y: Y });
   t.go(1.8); // before it can come back off a wall
   ok('Q goes through allies and enemies and heals every ally once', a.hp > 450 && b.hp > 450 && t.ev.filter(s => s === 'drunkheal').length === 2, a.hp | 0, b.hp | 0);
-  ok('it does nothing to enemies', t.d.hp === hp);
-  ok('two heals, two stacks of Tipsy, faster', t.u.force === 2 && t.w.speed(t.u) > v0 * 1.05, v0 | 0, t.w.speed(t.u) | 0);
+  ok('it hurts an enemy once and slows them a little', t.d.hp < hp && t.ev.filter(s => s === 'drunksting').length === 1, hp - t.d.hp | 0);
+  ok('two heals and a hit, three stacks of Tipsy, faster', t.u.force === 3 && t.w.speed(t.u) > v0 * 1.05, v0 | 0, t.w.speed(t.u) | 0);
   t.go(4.1);
   ok('Tipsy wears off', !t.u.force && Math.abs(t.w.speed(t.u) - v0) < 1);
 }
 {
   const t = mk(600), a = t.pal(-200), v = t.w.speed(a), r = t.w.rate(a);
+  t.s({ k: 'w', x: 200, y: Y + 500 });
+  t.go(.3);
+  ok('W needs a champion at the cursor', !t.u.cd.w);
   t.s({ k: 'w', x: 600, y: Y });
   t.go(.3);
-  ok('W needs an ally at the cursor', !t.u.cd.w);
+  ok('and in range', !t.u.cd.w);
   t.s({ k: 'w', x: -200, y: Y });
   t.go(.3);
   ok('W: shield, move speed and attack speed', a.shield > 60 && t.w.speed(a) > v * 1.1 && Math.abs(t.w.rate(a) / r - 1 - t.K.wAs / 100) < .01, a.shield | 0);
@@ -50,6 +53,31 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('then a hangover', a.slow > 0 && t.w.speed(a) < v * .8 && Math.abs(t.w.rate(a) - r) < .01, t.w.speed(a) | 0, v | 0);
   t.go(t.K.wSick + .1);
   ok('that ends too', !a.slow && Math.abs(t.w.speed(a) - v) < 1);
+}
+{
+  const t = mk(-100), a = t.pal(-300), v = t.w.speed(t.d), r = t.w.rate(t.d), hp = t.d.hp;
+  t.s({ k: 'w', x: -80, y: Y });
+  t.go(.3);
+  ok('W on an enemy: a little slower on foot and in attacks', Math.abs(t.w.speed(t.d) / v - 1 + t.K.wFoeMs / 100) < .02 && Math.abs(t.w.rate(t.d) / r - 1 + t.K.wFoeAs / 100) < .01, t.w.speed(t.d) / v, t.w.rate(t.d) / r);
+  ok('no damage, no Tipsy, and nothing for the friend beside them', t.d.hp === hp && !t.u.force && !(t.d.shield > 0) && !(a.shield > 0) && t.u.cd.w > 0);
+  t.go(t.K.wFoeT);
+  ok('and it ends', Math.abs(t.w.speed(t.d) - v) < 1 && Math.abs(t.w.rate(t.d) - r) < .01);
+}
+for (const how of ['cursor', 'Alt']) {
+  const t = mk(300), a = t.pal(-380), v = t.w.speed(t.u), r = t.w.rate(t.u);
+  t.s(how === 'Alt' ? { k: 'w', x: 300, y: Y, id: t.u.id } : { k: 'w', x: -500, y: Y });
+  t.go(.3);
+  ok('W on herself, ' + how, t.u.shield > 60 && t.w.speed(t.u) > v * 1.1 && t.w.rate(t.u) > r * 1.3 && !(a.shield > 0) && !(t.d.slow > 0));
+  t.go(t.K.wTime);
+  ok('and the hangover is hers', t.u.slow > 0 && !(t.u.pep > 0));
+}
+{
+  const t = mk(-300), v = t.w.speed(t.d);
+  t.s({ k: 'q', x: 0, y: Y });
+  t.go(.75);
+  ok('the slow of Q', Math.abs(t.w.speed(t.d) / v - 1 + t.K.qSlow / 100) < .02, t.w.speed(t.d) / v);
+  t.go(1.8);
+  ok('ends too', Math.abs(t.w.speed(t.d) - v) < 1);
 }
 {
   const t = mk(-300), hp = t.d.hp, x = t.d.x;

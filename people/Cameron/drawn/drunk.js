@@ -5,7 +5,7 @@
      drunkorb      Q while it flies, and how it ends
      drunkheal     a heal of Q on somebody: wisps that come loose round them
      drunktoss     W on its way, an arch from 0 to 400. drunkgulp: where it lands. drunkbuff: round them while it lasts
-     drunkkick     E is in kick.js. On whoever it hits: struck.js
+     drunkkick     E is in kick.js. On whoever it hits: drunkthump, the splash of her basic attack a bit bigger. The street under them: skid.js
      drunkring     R goes out, a circle of 225 (played twice as big). drunkpool: under her while the ropes hold. drunkrope: a rope from 0 to 400. drunkbind: round whoever is tied, drunksplash: when they are hauled in
      drunkflick    her basic attack while it flies, drunkdrop: where it hits
      the poison of her R is in venom.js
@@ -72,6 +72,8 @@ function drunkpool(d) { return mixed('pool', 'hpool', { seed: 4, wide: 130, tilt
 function drunkbind(d, { big }) { return half(mixed('bind', 'regen', { seed: 5, round: 30, wisps: 6, tall: 50, wide: 60, width: 120, glitter: 0, aura: 0, ring: 0 }).draw(d), big); }
 function drunktip(d, { big }) { return half(mixed('tip', 'regen', { seed: 3, round: 32, wisps: 9, tall: 50, wide: 52, width: 120, glitter: 3, flares: 70, aura: 0, ring: 0 }).draw(d), big); }
 function drunkdrop(d) { const e = mixed('drop', 'hsplash', { seed: 5, angle: 0, push: 70, size2: 66, wisps: 5, strands: 3, drops: 7, glitter: 2, flares: 60, last: 8, ball: 90 }); return d < e.n ? e.draw(d) : []; }
+/* the same splash for whoever her E lands on, a bit bigger. Drawn at its own size, so it is as sharp */
+function drunkthump(d) { const e = mixed('thump', 'hsplash', { seed: 5, angle: 0, push: 80, size2: 98, wisps: 6, strands: 4, drops: 9, glitter: 2, flares: 60, last: 8, ball: 100 }); return d < e.n ? e.draw(d) : []; }
 
 /* W on its way: one heavy gulp that is thrown in a high arch. It is quick when it leaves her cup, slows down toward the top, where it gathers, and falls onto the ally. It is there after a quarter of a second, then the tail follows and breaks into beads. 60 drawings a second: d counts them, t is the same in drawings of 25 a second */
 const way = (L, t) => { t = clamp(t / (L.length - 1)) * (L.length - 1); const i = Math.min(L.length - 2, Math.floor(t)); return mix(L[i], L[i + 1], t - i); };
