@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Goro's Q goes through minions and monsters and hurts each of them (full damage, no heal). It still stops at the first champion, and hitting only minions is no miss. While W is on, his basic attacks hit everyone the red slash passes: W attacks reach and W attacks deal to the others in Numbers. The others get no crits and no item effects
 - 2026-12-24: You see the coins enemies have to catch, with a thin red circle where they land, and whether they caught or missed them. Only where you can see, without sound or the amount. The server sends them with `by` (`theirs()` in `server.js`), the page marks them `foe`. `test/coins-online.js` checks it
 - 2026-12-24: The small map shows where you are walking: a thin white line from you around the walls to where you clicked, like League. Only you see yours (`heading()` in `game.js`)
 - 2026-12-24: The Ripple move click starts with Cameron's tuned settings: thin and small, softer colors, no shadow. On main too (PR 22)
