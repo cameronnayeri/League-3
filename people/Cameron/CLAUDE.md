@@ -250,6 +250,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Snorkel after Cameron's review, style 2: the big netted attack is a thin needle and flies at 7000 (was her normal attack speed, `eShot` in Numbers), R3 has no fat front and leaves a wet line on the street again, R1 and R2 leave torn wet ground with darker pools, her whistle is a ring of water that breaks up, and whoever it slows has water dragging at their feet. The wet marks are `wetFan` and `wetTrack` in `public/fx/snorkel-cel.js`
 - 2026-12-24: Snorkel, style 2: her water acts like gunshots, after 14 anime clips Cameron approved (all but 11 and 16 of https://claude.ai/artifact/EdppnWB3X4mnGddXWCA8eX). A burst at the barrel for every shot, the attack and Q are hard streaks that lose lumps, R3 is a bullet with a ring on the street where it lands, hits throw long drops. Her E is a ball of water that breaks on them, and its torn skin stays round them as a net as long as the slow. Same ranges, damage and timing. Drawn in `people/Cameron/drawn/snorkel.js`
 - 2026-12-24: Goro's E: the end of his tail glows white and blue while he winds up and strikes, with a sweep of light along the tail. The loose blue streak beside it is gone
 - 2026-12-24: Whoever Drunk kicks with E gets hit visibly: hard blades of air shoot through them, liquor splashes on them, they drag a thick tail of it while they fly, and the rest drips off them

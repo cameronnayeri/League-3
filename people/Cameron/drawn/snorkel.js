@@ -36,8 +36,9 @@ const hit = ({ P, X = [], B, S, J = [], out, last, pat, k: melt, thin, reach, w,
   if (d <= full + 4) { const by = w * (.34 + .07 * late), g = pale(w * 1.5, 2, by), head = reach * (o ? o[0] : 0) * (.86 - .1 * late) * white - (1 - white) * 90, row = Math.max(36, w * .95), len = [.2, .62, .05, .8, .36, .7, .12]; L.push({ col: CORE, f: (X, Y) => { const v = g(X, Y); if (v > 6) return v; const x = (X * c + Y * s) / far / size, y = (-X * s + Y * c) / size / row + 40, i = Math.floor(y), u = Math.abs(y - i - .5) * 2; return Math.max(v, (x - head * mix(1 - len[i % 7], .18, u ** 1.3)) * .4); } }); }
   return L;
 };
+const shapes = { sheet, limb };
 const crescent = (h, x, w, bow) => along(14, t => { const u = t * 2 - 1; return [x - bow * u * u, h * u + 6, w * Math.sqrt(Math.max(0, 1 - u * u)) + .4]; });
-return {
+return { shapes,
   /* the gun goes off: a fat lump jumps out of it, two thin jets go back past the gun, it tears open from the middle, and only drops are left. muz: pistol, blast: rifle, with jets to both sides like a muzzle brake */
   muz: hit({ last: 7, k: 6, thin: 2.6, reach: 150, w: 20, out: [[.5, .62], [1, 1]], pat: [],
     P: [[-6, 9], [-50, 46], [6, 30, 1], [32, 40, 1], [44, 86], [66, 46, 1], [104, 48, 1], [136, 30, 1], [148, 4, 1], [134, -18, 1], [102, -22, 1], [120, -42, 1], [110, -58, 1], [82, -50, 1], [60, -28, 1], [36, -30, 1], [0, -72], [8, -24, 1], [-34, -30], [-6, -8]],
@@ -127,5 +128,64 @@ const ring = d => { const r = [34, 92, 138, 168, 186, 196, 202][d], w = [30, 36,
   const f = k => (x, y) => { const l = Math.hypot(x, y), v = Math.atan2(y, x), out = r * (1 + .03 * Math.sin(3 * v + 1) + .02 * Math.sin(7 * v)), n = .5 + .5 * Math.sin(v * 2 + .6) * Math.sin(v * 5 + 2), h = w * k * (.55 + .75 * (.5 + .5 * Math.sin(v * 2 + 1.2))) - z * 7.5 * n; if (h <= 0) return 6; let deep = d === 1 ? h + 34 : h; if (d > 1) for (const [p, m, q] of T) deep = Math.max(deep, h + w * 1.9 * m * k * Math.max(0, 1 - off(v, p) / q) ** 1.6 * Math.max(0, 1 - z * .22)); return d ? Math.max(l - out + w * (1 - k) * .3, out - deep - l) : l - out * k; };
   return [{ col: DEEP, f: f(1) }, { col: LIT, f: f(.64) }, ...(d < 5 ? [{ col: CORE, f: f(.26) }] : [])]; };
 return { ball, bind, ring }; })();
+/* ---------- her shots in flight: water that was fired, not poured. 0, 0 is the middle of the slug, it flies to the right. First drawings: it leaves the gun and gets its length, then a loop, then it comes apart.
+   All have a hard slug in front, water peeled off it in torn fins that sweep back, and a wake that is already broken. Pale blue bodies, the deep blue lies as sharp wedges in the front, the white at the back ---------- */
+const SnorkelShots = (() => {
+const DEEP = '#0a63e8', LIT = '#3cc2ff', CORE = '#eefaff', { sheet, limb } = SnorkelWater.shapes;
+/* a wedge from its thick end to a point */
+const wedge = (x, y, l, w, up = 0, bow = 0) => limb(along(8, t => [x - l * t, y + up * t + bow * Math.sin(Math.PI * t), w * (1 - t) ** .8 * Math.min(1, .45 + t * 4) - .25]));
+const any = L => (x, y) => { let m = FAR; for (const f of L) { const v = f(x, y); if (v < m) m = v; } return m; };
+/* len: how long it is, speed: how far it goes in one drawing, start: how many drawings it takes, loop: how many go round, end: how many it comes apart in
+   P(b): its outline, b(i) wobbles from drawing to drawing around 1. wake: loose pieces behind it [x, y, long, thick, slant]. deep and white: wedges [x, y, long, thick, slant, bow]. nose: the front that is all deep, H: air in it [x, y, size, stretched, turned] */
+const shot = ({ len, speed, start, loop, end, P, wake = [], deep = [], white = [], H = [], nose = 1e3, size = 1 }) => d => { const e = Math.max(0, d - start - loop + 1), a = (d - start) * TAU / loop, b = (i, m = .16) => 1 + m * Math.sin(a * (1 + i % 2) + i * 2.4), grow = Math.min(1, speed * (d + .6) / len), kx = x => x < 0 ? x * grow : x, k = Math.min(1, .72 + .14 * d);
+  const body = sheet(P(b).map(([x, y, c]) => [kx(x), y * k, c])), slivers = (L, o) => any(L.map(([x, y, l, w, up = 0, bow = 0], i) => wedge(kx(x * (1 + .06 * Math.sin(a + i * 2 + o))), y * k, l * grow * b(i + o, .24), w, up, bow)));
+  /* every loose piece is thrown back a little more with each drawing and starts over */
+  const loose = wake.length && d > 0 ? any(wake.map(([x, y, l, w, up = 0], i) => { const f = (((d - start) / loop + i * .37) % 1 + 1) % 1, q = Math.sin(Math.PI * (.12 + .88 * f)) ** .5; return wedge(kx(x - 70 * f), y * (1 + .25 * f), l * grow * (.6 + .6 * (1 - f)), w * q, up); })) : () => FAR;
+  const air = H.map(([x, y, r, s = 1.6, rot = 0], i) => round(kx(x) - 5 * Math.sin(a + i), y, r * b(i, .14), { s, rot, seed: 3 + i + (d % 2), nicks: 2, deep: .16 }));
+  /* the end: bites from behind and from the sides, the slug is the last */
+  if (e) for (let i = 0; i < 9; i++) { const g = dice(17 + i), x = -len * (1 - i / 8.5) + 30, t = e - i * .22 * end / 5; if (t > 0) air.push(round(x, (i % 2 ? 1 : -1) * 16 * g(.3, 1.5), (16 + 30 * g()) * (.4 + .34 * t), { s: 1.7, rot: g(-.4, .4), seed: i + 5, nicks: 2 })); }
+  const cut = f => (x, y) => { let v = f(x, y); if (v > 6) return v; for (const h of air) v = Math.max(v, -h(x, y)); return v; }, inside = (f, by) => cut((x, y) => { const v = f(x, y); return v > 6 ? v : Math.max(v, body(x, y) + by); });
+  const L = [{ col: LIT, f: cut((x, y) => Math.min(body(x, y), loose(x, y))) }], D = slivers(deep, 0), W = slivers(white, 5);
+  if (white.length) L.push({ col: CORE, f: inside(W, 1.5) }); L.push({ col: DEEP, f: inside((x, y) => Math.min(D(x, y), nose - x + 6 * Math.sin(y * .22 + a)), 0) });
+  return size === 1 ? L : L.map(l => ({ ...l, f: (x, y) => l.f(x / size, y / size) * size })); };
+return {
+  /* the big netted attack: a needle. Hardly thicker than a line, and so fast that its picture is mostly length */
+  needle: shot({ len: 620, speed: 260, start: 1, loop: 4, end: 2, nose: 30,
+    P: b => [[46, 2, 1], [38, 11, 1], [10, 15, 1], [-60, 15, 1], [-168 * b(1, .2), 34], [-130, 13, 1], [-250, 11, 1], [-390 * b(2, .16), 22], [-350, 7, 1], [-600, 1], [-360, -5, 1], [-250, -8, 1], [-310 * b(3, .16), -24], [-170, -12, 1], [-40, -14, 1], [16, -13, 1], [40, -8, 1]],
+    deep: [[20, 5, 210, 7, 2], [10, -7, 130, 4.5, 0]], white: [[-60, 1, 460, 6], [-20, 8, 90, 2.6, 2]],
+    wake: [[-430, 14, 90, 5], [-330, -26, 80, 5, -4], [-220, 34, 60, 4.5, 5]] }),
+  /* the last shot of her R: one long bore of water, as thick in the middle as near its front. Fins peel off it in steps, dark wedges show how hard it is pushed */
+  bore: shot({ len: 640, speed: 168, start: 3, loop: 6, end: 6, nose: 84,
+    P: b => [[136, 3, 1], [131, 17, 1], [96, 31, 1], [20, 37, 1], [-60, 42, 1], [-210 * b(1, .2), 86], [-166, 45, 1], [-150, 33, 1], [-230, 31, 1], [-350 * b(2, .16), 64], [-300, 29, 1], [-380, 19, 1], [-480 * b(3, .1), 36], [-440, 12, 1], [-600, 2], [-440, -9, 1], [-370, -16, 1], [-456 * b(4, .12), -54], [-310, -31, 1], [-220, -33, 1], [-170, -38, 1], [-230 * b(5, .2), -66], [-90, -42, 1], [10, -37, 1], [92, -29, 1], [130, -14, 1]],
+    deep: [[96, 11, 250, 12, 22], [100, -7, 390, 15, 2], [-110, -26, 200, 7, -12], [-260, 13, 150, 6, 6]], white: [[-10, 6, 440, 11, -4], [-40, 27, 130, 5, 12], [-330, 2, 220, 6]],
+    H: [[-184, 38, 7, 2.8, -.3], [-320, 26, 6, 2.8, -.2], [-340, -27, 6, 2.8, .2]],
+    wake: [[-520, 26, 120, 8], [-480, -42, 100, 7, -6], [-270, 80, 90, 8, 10], [-590, -6, 90, 7]] })
+}; })();
+/* ---------- her whistle: it knocks a ring of water out of the air, flat over the street. And what it does to whoever it slows ---------- */
+const SnorkelWhistle = (() => {
+const DEEP = '#0a63e8', LIT = '#3cc2ff', CORE = '#eefaff', off = (v, p) => Math.abs(((v - p) % TAU + TAU * 1.5) % TAU - Math.PI);
+/* a ring, thick in a few heavy places and thin between them. [where, how wide, how heavy], and tips [where, how far, how wide, how much they lean]. None alike, and none across from another */
+const heavy = (M, v, low) => { let m = low; for (const [p, w, h] of M) m += (h - low) * Math.exp(-((off(v, p) / w * 1.5) ** 2)); return m; };
+const tips = (T, v, k) => { let m = 0; for (const [p, l, w, lean] of T) { const a = ((v - p) % TAU + TAU * 1.5) % TAU - Math.PI, u = a > 0 ? a / (w * (1 + lean)) : -a / (w * (1 - lean)); if (u < 1) m = Math.max(m, l * (1 - u) ** k); } return m; };
+/* the ring of the whistle: smooth on the inside, where the push came from, torn into a few long points on the outside. Full in 3 drawings, as far as the whistle reaches, then it opens from the inside and falls into heavy pieces */
+const MASS = [[.45, 1.05, 1], [2.05, .4, .42], [2.95, .75, .8], [4.55, .8, .62], [5.6, .3, .3]], RAYS = [[.2, 1, .34, .5], [.8, .5, .24, .4], [1.5, .34, .3, .5], [2.1, .62, .28, .5], [2.75, .95, .36, .45], [3.3, .42, .24, .3], [4.2, .85, .36, .5], [4.75, .4, .22, .2], [5.55, .62, .3, .5]];
+const BITES = [[1.45, 333, 46, 4, 2.2], [3.85, 330, 48, 4, 2.2], [5.95, 318, 40, 5, 2], [.95, 298, 40, 5, 1.8], [2.45, 338, 34, 5, 1.8], [5.2, 340, 40, 4, 2.2], [.1, 298, 38, 6, 1.6], [3.2, 298, 34, 6, 1.7], [4.65, 308, 36, 6, 1.8], [.55, 358, 26, 7, 1.7], [2.85, 353, 24, 8, 1.5], [4.35, 353, 24, 8, 1.5]];
+const wave = d => { const r = [120, 246, 330, 352][Math.min(d, 3)] + Math.max(0, d - 3) * 2.5, z = Math.max(0, d - 3), pull = [1, .7, .5, .4][Math.min(d, 3)];
+  const H = BITES.map(([v, l, s, at, long]) => d >= at ? round(Math.cos(v) * l, Math.sin(v) * l, s * (.4 + .3 * (d - at)), { s: long, rot: v + Math.PI / 2, seed: 2 + v * 3, nicks: 2, deep: .13 }) : null).filter(Boolean);
+  const f = (from, to, ray) => (x, y) => { const l = Math.hypot(x, y); if (l > 470) return l - 450; const a0 = Math.atan2(y, x), v = a0, lean = a0 - 1.5 * Math.max(0, l - r) / r, m = heavy(MASS, v, .2), edge = r * (1 + .02 * Math.sin(2 * v + 1 + d * .3)), thick = r * pull * m * Math.max(0, 1 - z * .1) - z * 3.2, inner = d ? edge - thick * to : -9, outer = edge - thick * from + tips(RAYS, lean, 1.7) * 104 * ray * Math.min(1, (d + 1) / 3); if (d && thick < 2) return 8; let q = Math.max(l - outer, inner - l) * .8; for (const h of H) q = Math.max(q, -h(x, y)); return q; };
+  const L = [{ col: DEEP, f: f(0, 1, 1) }, { col: LIT, f: f(.2, 1, .62) }]; if (d < 6) L.push({ col: CORE, f: f(.6 + .08 * z, 1, 0) });
+  /* drops thrown out of it, long at first */
+  if (d > 1) for (const [v, from, go, w, at] of [[.36, 330, 120, 15, 2], [1.02, 340, 100, 9, 3], [1.9, 330, 95, 11, 2], [2.9, 320, 128, 16, 2], [3.62, 345, 90, 8, 3], [4.45, 330, 115, 13, 3], [5.75, 340, 100, 10, 3]]) { const t = (d - at + 1) / 9; if (t <= 0 || t >= 1) continue; const o = from + go * (1 - (1 - t) ** 2.4), long = 120 * (1 - t) ** 1.4 + 12, c = Math.cos(v), q = Math.sin(v); L.unshift({ col: LIT, f: stroke(along(7, u => [c * (o - long * (1 - u)), q * (o - long * (1 - u)), w * (1 - t) ** .5 * (.08 + .92 * u)])) }); }
+  return L; };
+/* the water drags at their legs: one crooked pool round the feet, heavy on one side, that closes in 3 drawings and pulls torn points in toward them. 4 to 15 it holds and boils, then bites */
+const POOL = [[4.4, 1.25, 1], [.5, .55, .6], [2.3, .5, .42]], GRIP = [[4.0, 1, .34, .5], [5.0, .55, .24, .4], [.35, .8, .3, .5], [1.35, .4, .2, .3], [2.35, .75, .3, .5], [3.2, .5, .2, .4]];
+const drag = d => { const pull = [1.4, 1.2, 1.06, .97][d] || 1, a = (d - 4) * TAU / 12, z = Math.max(0, d - 15), r = 104 * pull;
+  const H = [[1.3, 96, 26, 0], [3.0, 94, 26, 0], [5.6, 92, 24, 1], [.4, 90, 26, 2], [2.2, 92, 24, 2], [4.0, 84, 24, 2], [4.9, 96, 22, 4], [4.4, 78, 24, 5]].map(([v, l, s, at], i) => z > at ? round(Math.cos(v) * l, Math.sin(v) * l, s * (.35 + .24 * (z - at)), { s: 1.6, rot: v + Math.PI / 2, seed: 4 + i, nicks: 2 }) : null).filter(Boolean);
+  const f = (from, to, tip) => (x, y) => { const l = Math.hypot(x, y); if (l > 240) return l - 200; const v = Math.atan2(y, x), m = heavy(POOL, v, .24) * (1 + .14 * Math.sin(3 * v + a) + .1 * Math.sin(5 * v - a * 2)), edge = r * (1 + .045 * Math.sin(2 * v + a) + .03 * Math.sin(5 * v - a)), thick = 48 * m, T = GRIP.map(([p, h, w, lean], i) => [p, h * (1 + .3 * Math.sin(a + i * 2)), w, lean]); let q = Math.max(l - edge + thick * from, edge - thick * to - tips(T, v, 1.5) * 44 * tip * Math.min(1, d / 3) - l) * .8; for (const h of H) q = Math.max(q, -h(x, y)); return q; };
+  const L = [{ col: DEEP, f: f(0, 1, 1) }, { col: LIT, f: f(.26, 1, .8) }]; if (z < 5) L.push({ col: CORE, f: f(.74, .98, .35) });
+  if (d < 6) for (const [v, l, w] of [[.7, 60, 8], [2.1, 40, 6], [3.4, 66, 9], [5.1, 46, 7]]) { const t = d / 6, o = 104 + l * (1 - (1 - t) ** 2), c = Math.cos(v), q = Math.sin(v), m = 44 * (1 - t); if (d > 1) L.push({ col: LIT, f: stroke(along(5, u => [c * (o - m * (1 - u)), q * (o - m * (1 - u)), w * (1 - t) ** .5 * (.15 + .85 * u)])) }); }
+  return L; };
+return { wave, drag }; })();
+const snneedle = SnorkelShots.needle, snbore = SnorkelShots.bore, snwave = SnorkelWhistle.wave, sndrag = SnorkelWhistle.drag;
 const snmuz = SnorkelWater.muz, snblast = SnorkelWater.blast, snrip = SnorkelWater.rip, snball = SnorkelNet.ball, snbind = SnorkelNet.bind, snring = SnorkelNet.ring;
 const snburst = SnorkelWater.burst, snsplit = SnorkelWater.split, snsplit2 = SnorkelWater.split2, sncrash = SnorkelWater.crash;
