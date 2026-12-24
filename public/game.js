@@ -594,10 +594,12 @@ const servoSays = e =>
       ? 'servobighit'
       : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
-// Boulder's, Clug's mixes from his sound board. The others still have none of their own
-const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
-// his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
-const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };
+// Boulder's, picked by Clug on the sound boards. What is not here has no sound of its own yet
+const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain', stamp: 'bwall', wallbreak: 'bwboom', charge: 'bdash', swing: 'bswing', swinghit: 'none', redden: 'bspikes', rockblast: 'bboom', lob: 'bthrow', rockland: 'bland', thump: 'none' };
+// his boulder rolls over somebody, or his swing hits. Quieter on minions, or a whole wave drowns out the rest
+const bouldHeard = e => {
+  if (e.s === 'rockhit' || e.s === 'swinghit') Snd.play(e.s === 'rockhit' ? 'bqhit' : 'bswhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4);
+};
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
