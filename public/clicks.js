@@ -137,8 +137,7 @@ const Clicks = (() => {
   };
 
   const RED = ['#ff3b2f', '#ffb3a8', '#a81410'];
-  const BLUE = ['#3b5bff', '#b9c6ff', '#1c2fa8'];
-  const tones = (s, own) => (s === 't' ? RED : s === 'a' ? BLUE : own);
+  const tones = (s, own) => (s === 't' || s === 'a' ? RED : own);
   const shape = (d, fill, more = '') => `<path d='${d}' fill='${fill}' ${more}/>`;
   const INK = `stroke='#0b0f1c' stroke-width='2.4' stroke-linejoin='round'`;
   const CURSORS = {
