@@ -6,7 +6,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const HELP = ['run.js', 'lib.js', 'lag.js', 'glb.js'];
-const SLOWEST = ['netcheck.js', 'boulder-online.js', 'servo-online.js', 'servo-clear.js', 'servo.js', 'snorkel-online.js']; // these start first
+const SLOWEST = ['netcheck.js', 'boulder-online.js', 'servo-online.js', 'servo-clear.js', 'servo.js', 'snorkel-online.js', 'tarot-online.js']; // these start first
 const LONGEST = 240000; // ms a test may take
 // the online tests play in real time, so the computer must not be busier than this
 const AT_ONCE = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));

@@ -1,6 +1,6 @@
 # The tarot champion
 
-An idea for a new champion, not built yet. The kit and the look are picked, the name and all numbers are open. "Tarot" is only a working name.
+She can be played on the `Clug` branch with all her abilities. "Tarot" is only a working name. Her rules, numbers and cards are in `public/tarot.js`, her simple shapes in `public/fx/tarot.js`, the tests are `test/tarot.js` and `test/tarot-online.js`. All numbers are first guesses and are sliders under Tarot in Numbers.
 
 Somewhere between a support and a mage. Tarot cards do good things for allies, and the reverse of the card happens to enemies. Works in a 1v1, is at its best in bigger fights.
 
@@ -19,16 +19,17 @@ Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), 
 
 ### Q: Star, Moon, Sun
 
-Three cards in a line going away from the champion. They flip one after another, nearest first, and get stronger in that order.
+One card, thrown to the cursor. It lands, bounces on the same way, turns over, lands, bounces, turns over and lands a third time. Each landing is a rectangle on the street in the shape of a card, wide side across the throw.
 
-| Card | How often it hits | Allies and self | Enemies |
-| --- | --- | --- | --- |
-| Star | Easy | Small shield | Light damage |
-| Moon | Hard | Heal | Medium damage and a slow |
-| Sun | Rare | Radiant: more damage for 4 s | Heavy damage and a burn |
+| Landing | Allies and self | Enemies |
+| --- | --- | --- |
+| Star | Small shield | Light damage |
+| Moon | Heal | Medium damage and a slow |
+| Sun | Radiant: more damage for 4 s | Heavy damage and a burn |
 
-- Easy to see coming. An enemy who pays attention is hit by one card at most.
-- The cards are so far apart, and flip so fast, that nobody can walk into all three. Only the ultimate makes that happen.
+- The bounce is a share of the throw (half of it), and at least as long as a card is deep, so the cards never overlap. The slider Q fixed bounce length makes every bounce the same instead.
+- It only hits where it lands and flies over people and walls.
+- Enemies see the next landing when the card leaves the ground, not all three at once.
 - Moon is the only heal in the whole kit.
 
 ### W: The Fool
@@ -49,7 +50,7 @@ Three cards in a line going away from the champion. They flip one after another,
 ### R: The Chariot
 
 - A chariot charges out of the card in a straight line and pushes enemies along in front of it.
-- Lined up with Q, it pushes them through all three cards.
+- The chariot does nothing to the cards of Q for now. Clug put that idea on hold.
 - It leaves a wake on the street. Allies and the champion move and attack faster on it.
 
 ## The look
@@ -76,14 +77,15 @@ The ones her kit uses:
 | The Lovers | E | `06-lovers.png` |
 | The Chariot | R | `07-chariot.png` |
 
-## Suggested, not decided
+## Details as built
 
-- Passive: the burn from Sun does not make an enemy Foretold again.
-- W: comes at once with no wind up, takes the ally nearest the cursor. Burns keep ticking through it. A flash and a bell when it dodges something. About 12 s cooldown.
-- E: the first card waits 4 s, then fades and gives part of the cooldown back. The line snaps 0.5 s after the second card. Only champions count.
-- R: flips each Q card as it rolls over it. The push is as long as the row of cards. Enemies can sidestep it, or dash out. The wake lasts 4 s.
+- Passive: enemy champions only. The burn from Sun does not make anybody Foretold.
+- W: comes at once, takes the ally nearest the cursor, or her. Burns they already have go on.
+- E: the first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after the second card. Minions are hurt, only champions count.
+- R: 900 long, she stays where she is. The trail lasts 4 s.
 
 ## Still open
 
 - Name, personality and sounds.
-- All numbers.
+- Tuning all numbers, her moves (she only has an idle) and her real effects.
+- R turning over the cards of Q: on hold.

@@ -1185,7 +1185,7 @@ function World(mapSettings, opt = {}) {
   /* attacks per second right now, including what builds up in a fight */
   /* attack speed from items that comes and goes, in % */
   const asMore = u =>
-    (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0);
+    (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0) + (u.buffs.wake ? u.wakeBy || 0 : 0);
   const rate = u =>
     Math.min(
       2.5,
@@ -1265,7 +1265,14 @@ function World(mapSettings, opt = {}) {
   const NONE = {};
   function damage(src, t, raw, o = {}) {
     if (CL) return 0;
-    if (t.dead || t.gone || w.over || t.inv > 0) return 0;
+    if (t.dead || t.gone || w.over) return 0;
+    if (t.inv > 0 && !(o.burn && t.fool > w.t)) { // the tarot champion's Fool lets burns go on, and says once that something missed
+      if (t.fool > w.t && !t.dodged && !o.burn) {
+        t.dodged = 1;
+        emit('show', { u: t, s: 'dodged', v: 'none', x: t.x, y: t.y });
+      }
+      return 0;
+    }
     if (t.kind === 'building' && w.opt.safe) return 0;
     if (t.kind === 'building' && !w.open(t)) {
       if (src && src.kind === 'champ') emit('blocked', { u: src, t });
@@ -1298,6 +1305,7 @@ function World(mapSettings, opt = {}) {
 
     if (t.kind === 'champ' && hook(t).hurt) d = hook(t).hurt(t, d, o.burn ? null : src, o);
     if (src && src.weakT > 0) d *= 1 - src.weakBy / 100;
+    if (src && src.buffs && src.buffs.sun > 0) d *= 1 + (src.sunBy || 0) / 100; // Radiant, from the tarot champion's Sun
 
     if (t.kind === 'champ') {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
@@ -1374,6 +1382,8 @@ function World(mapSettings, opt = {}) {
 
     if (t.hp <= 0 && !t.dead) die(t, src);
     if (E !== NONE || D !== NONE) perks(src, t, plain, o, E, D, foe);
+    /* Foretold: somebody of her team uses up the bonus */
+    if (foe && t.fore && t.fore.up && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
     return d;
   }
   /* ---------- items: what their passives do. Attacks and damage come through here, abilities through spent2, the clock
@@ -1667,7 +1677,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, shield: 0, ward: 0, stun: 0, slow: 0, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, snQ: null, snE: null, fore: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0 });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -3078,7 +3088,7 @@ function World(mapSettings, opt = {}) {
       } else if (c.by) {
         const d = dist(u, c.by);
         if (d > u.r + c.by.r + 6) {
-          const s = Math.min(d - u.r - c.by.r, ((speed(u) * rules.charmPace) / 100) * TICK);
+          const s = Math.min(d - u.r - c.by.r, ((speed(u) * (c.pace ?? rules.charmPace)) / 100) * TICK);
           const dx = (c.by.x - u.x) / d;
           const dy = (c.by.y - u.y) / d;
           u.fx = dx;
@@ -3121,6 +3131,7 @@ function World(mapSettings, opt = {}) {
     /* the last burn lands as it runs out */
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
+    if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.weakT > 0) u.weakT -= TICK;
     /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
@@ -4089,6 +4100,7 @@ function World(mapSettings, opt = {}) {
       if (q.mad === u) q.mad = null;
       if (q.last === u) q.last = null;
       if (q.burn && q.burn.by === u) q.burn = null;
+      if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       if (q.order && q.order.t === u) q.order = null;
       if (q.wind && q.wind.t0 === u) q.wind = null;

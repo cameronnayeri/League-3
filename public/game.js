@@ -619,6 +619,7 @@ function react(e) {
     SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +((W3 && W3.now) || 0).toFixed(4)]);
   }
   if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
+  if (e.k === 'show' && W3) W3.tarot.react(e);
   switch (e.k) {
     case 'catch':
       if (!mine) return;
@@ -3563,6 +3564,9 @@ function draw(dt) {
     pen.st('#ffd9a0', 3);
   }
 
+  // where the tarot champion's cards will land
+  if (me.key === 'tarot' && !me.dead) W3.tarot.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
+
   // where the Haymaker and Boulder's swing will land
   if (me.swing && !me.dead && (me.key === 'clobber' || (me.key === 'boulder' && W3.boulder.circles('aim')))) {
     const a = Math.atan2(me.swing.y - my, me.swing.x - mx);
@@ -3657,6 +3661,7 @@ function draw(dt) {
 
   rings(L);
   W3.boulder.under(view.shots);
+  W3.tarot.under(L, pos);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);
