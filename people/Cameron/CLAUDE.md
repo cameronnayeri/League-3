@@ -257,6 +257,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: The water of Snorkel's R on the street in style 2: R1 and R2 land as one splash that tears into strings (`snwash`), R3 throws water up on both sides (`snwake`), and what stays is damp concrete that dries from the edge (`dampFan`, `creep` in `snorkel-cel.js`), after the photo Cameron picked
+- 2026-12-24: Snorkel's passive in style 2 redrawn after three clips Cameron picked: water lets go of the head once (`sndouse`, drawn), then a few loose drops hang beside them and stay behind when they walk, and every step leaves a damp print. `held(t, 25)` gives a count of drawings, not seconds: use `step25(t)` in `snorkel-cel.js`
 - 2026-12-24: The cursor is Blade now, Cameron's pick. The other cursors and their row in Settings are gone
 - 2026-12-24: Fire on a burning champion in style 2 is smaller, so it holds the body and does not hide who it is
 - 2026-12-24: All of Smokey's effects in style 2 are drawn new, after the clips Cameron picked: Q is a white flash, then black smoke with fire in its cracks and a second blast beside it. The oil is a thin film with light lines that move. Lit oil flashes, and the fire runs both ways round the edge until it closes. On E a hard front of fire races along the trail. R winds bands of fire round him, then the edge burns. Burning people have red fire behind them and bright low flames in front. No numbers changed
