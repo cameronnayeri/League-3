@@ -27,7 +27,7 @@ ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) ===
 ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 25 })) === '600,1200,1350', at(lands(600, { qShare1: 100, qShare2: 25 })));
 ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,840,930', at(lands(600, { qFix2: 90 })));
 { const t = mk(), d = t.foe(X + 265, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where all three overlap: hit by each, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
-ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '800,1120,1360' && at(lands(20)) === '20,28,34' && at(lands(20, { qMin: 200 })) === '200,280,340', at(lands(3000)), at(lands(20)));
+ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '750,1050,1275' && at(lands(20)) === '20,28,34' && at(lands(20, { qMin: 200 })) === '200,280,340', at(lands(3000)), at(lands(20)));
 ok('the share is a slider', at(lands(600, { qShare1: 100, qShare2: 100 })) === '600,1200,1800', at(lands(600, { qShare1: 100, qShare2: 100 })));
 ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFix2: 240 })) === '300,540,780' && at(lands(700, { qFix1: 240, qFix2: 240 })) === '700,940,1180');
 { const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [500, 700, 850][i]) && near(e.dy, 1, .001))); }

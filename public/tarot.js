@@ -214,14 +214,14 @@ const add = put => put('tarot', {
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
-  ai: { q: ['lead', 800, 1e6, .65, .7], w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
+  ai: { q: ['lead', 750, 1e6, .65, .7], w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {
     pTime: ['Passive lasts', 4, ' s'],
     pDmg: ['Passive bonus damage at level 1', 20, '', [0, 200, 5]],
     pUp: ['Passive bonus added per level', 5, ' damage', [0, 40, 1]],
     pAd: ['Passive bonus from her damage', 15, '%'],
-    qLen: ['Q longest throw', 800, ' units'],
+    qLen: ['Q longest throw', 750, ' units'],
     qMin: ['Q shortest throw', 0, ' units', [0, 1000, 10]],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],

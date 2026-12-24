@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-24: Tarot's Q can be thrown 750 far (was 800), and its bounces get shorter with it
 - 2026-12-24: Health bars, names and the marks for stun, knock up and fear stay straight over the body on the screen, so they no longer slide to the side near the left and right edges (`over()`, `beside()` and `midOf()` in game.js). Towers are as before
 - 2026-12-24: The High Priestess over somebody Foretold stays in the same place when they are stunned (she jumped up to make room for the chicks, which are under the health bar now)
 - 2026-12-24: The stun chicks and rings of champions are under the health bar now, round the top of the head (they were over the bar and the name). Minions and camps keep them over the bar. It is one line in public/fx/dizzy.js
