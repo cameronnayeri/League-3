@@ -248,6 +248,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-24: Snorkel, style 2: her water acts like gunshots, after 14 anime clips Cameron approved (all but 11 and 16 of https://claude.ai/artifact/EdppnWB3X4mnGddXWCA8eX). A burst at the barrel for every shot, the attack and Q are hard streaks that lose lumps, R3 is a bullet with a ring on the street where it lands, hits throw long drops. Her E is a ball of water that breaks on them, and its torn skin stays round them as a net as long as the slow. Same ranges, damage and timing. Drawn in `people/Cameron/drawn/snorkel.js`
 - 2026-12-24: Drunk has her own sounds, all picked by Cameron: attacks, every ability, their wind ups, the hangover, the poison and its ticks, the ropes, a hiccup when Tipsy goes up and a lazy laugh when it is full
 - 2026-12-24: Drunk's E hits hard: the kick comes out in 0.08 seconds (was 0.2), throws enemies 400 units (was 150) and much faster, with a tiny freeze, a flash, a camera shake and dust. After it she stumbles for half a second, hit or miss
 - 2026-12-24: Drunk's W is slimmer and covers less of the friend. It glows more and has gold and green sparkles

@@ -21,6 +21,8 @@ const FX = {
   angle: { small: 10, big: 14, far: 0 },
   splash: { small: 13, big: 26, far: 420 },
   snsplit: { small: 13, far: 1, in: 'snorkel' }, snsplit2: { small: 13, far: 1, in: 'snorkel' }, sncrash: { big: 17, far: 1, in: 'snorkel' }, snburst: { big: 20, far: 1, in: 'snorkel' }, // Snorkel's hits, one size each
+  /* her guns going off, the ball of her E, how it breaks, and what stays round somebody: small in front of them, big behind. The game turns them */
+  snmuz: { small: 7, far: 1, in: 'snorkel', ways: [2] }, snblast: { big: 9, far: 1, in: 'snorkel', ways: [2] }, snball: { small: 21, far: 0, in: 'snorkel', ways: [2], loop: { small: [4, 15] } }, snrip: { small: 11, far: 1, in: 'snorkel', ways: [2] }, snbind: { small: 25, big: 25, far: 0, in: 'snorkel', ways: [2], loop: { small: [5, 16], big: [5, 16] } }, snring: { small: 7, far: 0, in: 'snorkel', ways: [2] },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
