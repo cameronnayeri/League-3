@@ -1,12 +1,14 @@
 /* Drunk: Tipsy, the heal, the drink for an ally, the kick and the ropes */
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130;
-const mk = (x = 0) => {
+/* kind: 1 gives her the ropes for R instead of the poison */
+const mk = (x = 0, kind) => {
   const w = M.World(MAPS.city);
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   for (const q of w.units) if (q.kind === 'building') q.range = 0;
   const u = w.join('me', 0, 'drunk');
+  if (kind) w.set('CHAMPS.drunk.kit.rKind', kind);
   const ev = [];
   w.tool(u, { a: 'level', n: 18 });
   u.x = u.px = -500;
@@ -62,11 +64,11 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('it is narrow', s.d.hp === s.d.max);
 }
 {
-  const t = mk(900);
+  const t = mk(900, 1);
   t.s({ k: 'r', x: 0, y: Y });
   t.go(.5);
   ok('R needs an enemy champion near her', !t.u.cd.r);
-  const q = mk(-150), v = q.w.speed(q.d);
+  const q = mk(-150, 1), v = q.w.speed(q.d);
   q.s({ k: 'r', x: 0, y: Y });
   q.go(.5);
   const hp = q.d.hp;
@@ -76,7 +78,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('she can walk meanwhile', q.u.x < -560);
   q.go(1.3);
   ok('then yanks them in and hurts them', q.d.hp < hp && far(q.u, q.d) < q.K.rGap + 25 && !q.u.tied, far(q.u, q.d) | 0);
-  const s = mk(-150);
+  const s = mk(-150, 1);
   s.s({ k: 'r', x: 0, y: Y });
   s.go(.5);
   s.d.x = s.d.px = 600;
@@ -98,7 +100,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('a bot uses all four', seen.size === 4, [...seen].join(''));
 }
 {
-  const t = mk(-150), at = {};
+  const t = mk(-150, 1), at = {};
   const go = s => { for (let i = 0; i < Math.round(s * 60); i++) { t.w.tick(); for (const e of t.w.events) if (e.k === 'move' || e.s === 'drunkyank') (at[e.s] ||= []).push(t.w.t); } };
   t.s({ k: 'r', x: 0, y: Y });
   go(2.6);
@@ -110,10 +112,9 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('her model has every move, and each says when it hits', want.every(k => clips.includes(k) && events[k] > 0), want.filter(k => !clips.includes(k)).join(' '));
 }
 
-/* the other R: poison */
+/* the R she starts with: poison */
 {
   const t = mk(-150), far0 = { x: 1200, y: Y };
-  t.w.set('CHAMPS.drunk.kit.rKind', 2);
   t.s({ k: 'r', x: 0, y: Y });
   t.go(1.2);
   const early = t.d.max - t.d.hp;
@@ -131,7 +132,6 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 }
 {
   const t = mk(-150);
-  t.w.set('CHAMPS.drunk.kit.rKind', 2);
   t.d.def = { ...t.d.def, regen: 0 };
   t.d.hp = 40;
   t.s({ k: 'r', x: 0, y: Y });
@@ -139,7 +139,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   ok('it does not kill', !t.d.dead && t.d.hp >= 1 && t.d.hp < 40, t.d.hp);
   const T = globalThis.Tips || require('../public/tips.js'), card = T.get(t.u, 'r', () => 100);
   ok('the card is about the poison', /poison/.test(card.text) && card.rows.some(r => r.kit === 'rLast') && !card.rows.some(r => r.kit === 'rSlow' || r.id === 'r'));
-  t.w.set('CHAMPS.drunk.kit.rKind', null);
+  t.w.set('CHAMPS.drunk.kit.rKind', 1);
   const back = T.get(t.u, 'r', () => 100);
-  ok('and about the ropes again', /rope/.test(back.text) && back.rows.some(r => r.kit === 'rSlow') && !back.rows.some(r => r.kit === 'rLast' || r.id === 'r2'));
+  ok('and about the ropes once she has them', /rope/.test(back.text) && back.rows.some(r => r.kit === 'rSlow') && !back.rows.some(r => r.kit === 'rLast' || r.id === 'r2'));
 }
