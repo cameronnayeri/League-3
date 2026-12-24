@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
-const GORO = ['studio/angle', 'strike', 'fire', 'sand', 'goro'];
+const GORO = ['studio/angle', 'strike', 'fire', 'sand', 'studio/cres', 'studio/sweep', 'goro'];
 const FX = {
   crater: { small: 17, big: 26, far: 420 },
   strike: { small: 9, big: 17, far: 0, gen: 1, ways: [2] },
@@ -30,6 +30,7 @@ const FX = {
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 13, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
+  goroscream: { small: 15, far: 0, gen: 1, px: 1.8, ways: [2], in: GORO }, gorofury: { small: 12, big: 15, far: 0, gen: 1, ways: [2], in: GORO }, gorowarna: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnb: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnc: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 10, big: 16, far: 300, in: 'ike' }, ikesmoke: { small: 17, far: 0, in: ['dust', 'ike'], ways: [2] },
   /* Drunk's. Round a body: small is what lies in front of it, big what lies behind */
