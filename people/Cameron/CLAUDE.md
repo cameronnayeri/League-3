@@ -246,6 +246,12 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her sounds are Cameron's own mixes from her sound board, in `public/assets/drunk.sfx` (names start with `d`, all finished mixes, packed by `sfx.py drunk`). `drunkSound`, `drunkHeard` and `DRUNKUP` in `game.js` say which event plays what: what she does, what happens to somebody (heard at them), and her wind ups. The skid after her E, the drink landing, the start of the poison and the ropes holding play from `fx/drunk.js`, so they come with the picture. The hiccup and the laugh of Tipsy come from `smoky()`, only for a Drunk this page already drew. The R has two picks that take turns. `drunkache` (each beat of the poison) and `drunkhang` (the drink wears off) are events for sound only.
 - `test/drunk.js` and `test/drunk-online.js` check her.
 
+## Hit areas on the ground
+
+- `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
+- The drawings and their references are in `people/Cameron/drawn/marks.js`. How to give another ability one is at the top of `public/fx/marks.js`.
+- Clobber's E while he aims: `aim` in `clobber-cel.js`. With the switch off it is the old wedge, and Q3 has its old small burn.
+
 ## Buildings
 
 - Four textured buildings from Cameron's Midjourney pictures: store, cafe, mechanic (`mech`) and house. `people/Cameron/bld/make.py` cuts the raw pictures in `people/Cameron/art/bld/` (off GitHub) into `public/assets/bld/<kind>.png` and `bld.json`: natural size, each wall's picture rect, `cut` (where the repeating middle starts and ends, chosen so the repeat is seamless), the cafe's parapet lip, the house's roof tiles and gable, the mechanic's sign. In every side picture the left end is the front.
@@ -280,6 +286,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2026-12-24: Drunk wears her open robe with the rope belt over it. The sleeves follow her arms, the skirt swings and makes way for her legs, and the ends of the rope lie on it. Her arms stand a little further out in her idle and walk
+- 2026-12-24: Hit areas on the ground: Roamer Q, Drunk E, Clobber Q3 and Clobber E show on the street how far and how wide they hit. Switch in the testing tools, under Ability effects
 - 2026-12-24: The online chroma test waits for the other player to arrive before it looks, it failed now and then
 - 2026-12-24: Faded houses do not go away completely any more: the whole group stays as one flat shape at 10% with a thin line round it at 15%. Sliders next to the others
 - 2026-12-24: Roamer's E in style 2 matches his Q: a dark ghost cat with a ribbon body carries the ticket and circles a dark hole, one winds round him when he goes, one races along the street and four leap out where he comes back (after the wolves of light in Wolfwalkers). No magenta left in it, the old cat has Q's colors too. Same range and timing
