@@ -13,7 +13,7 @@
   fx("Drunk's walk", [['dr.sway', 'Body wanders to each side', T.sway, 0, 30, 1, ' units'], ['dr.lean', 'She tips over with it', T.lean, 0, 30, 1, ' degrees'], ['dr.swing', 'Turns after a new direction', T.swing, .6, 5, .05, ''], ['dr.settle', 'Steady after a turn', T.settle, .1, .95, .05, ''],
     ['dr.carry', 'Keeps going the old way', T.carry, 0, 1.5, .05, ''], ['dr.trips', 'Trips once in (0 never)', T.trips, 0, 20, 1, ' steps'], ['dr.trip', 'How hard she trips', T.trip, 0, 2, .05, ''], ['dr.messy', 'Uneven steps', T.messy, 0, 2, .05, ''], ['dr.loose', 'Loose arms and head', T.loose, 0, 2, .05, ''], ['dr.steps', 'Quickness of her steps', T.steps, .5, 2, .05, '']]);
   env.tipsySet = () => { const o = {}; for (const k in T) o[k] = F('dr.' + k); return o; };
-  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
+  const SHEETS = ['drunkorb', 'drunkheal', 'drunktoss', 'drunksplash', 'drunkgulp', 'drunkbuff', 'drunkkick', 'drunkstruck', 'drunkdrip', 'drunkring', 'drunkpool', 'drunkrope', 'drunkbind', 'drunkflick', 'drunkdrop', 'drunktip', 'drunkflood', 'drunkcling', 'drunkpuddle', 'drunkblot'];
   const LIGHT = '#ffb43a';
   const CHEST = 84;
   let ropes = [];
@@ -80,6 +80,12 @@
       const dy = e.dy / n;
       const dust = big => { const p = spotOf(e.t); if (p) env.drawn({ name: 'dash', quick: 1, big, stand: 1, x: p.x, y: p.y, dx: -dx, dy: -dy }); };
       const hold = e.u.def.kit.eHold;
+      /* the hit goes along with them: air and liquor behind them, the splash in front. Then what is left runs down */
+      const champ = e.t.kind === 'champ';
+      const o = { name: 'drunkstruck', turn: 1, quick: 1, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) };
+      env.drawn({ ...o, big: 1 });
+      env.drawn({ ...o, near: 200 });
+      if (champ) wait(hold + .24, () => !e.t.dead && env.drawn({ name: 'drunkdrip', x: 0, y: 0, dx: 1, dy: 0, near: 200, at: along(e.t, 4) }));
       wait(hold, () => dust(true));
       wait(hold + .13, () => dust(false));
     },

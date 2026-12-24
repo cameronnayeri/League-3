@@ -94,6 +94,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   foe.max = foe.hp = 9e4;
   for (let i = 0; i < 60 * 40; i++) {
     a.hp = Math.min(a.hp, 500);
+    if (!foe.knock) foe.x = foe.px = -100; // her kick throws them out of reach of the rest
     t.w.tick();
     for (const e of t.w.events) if (e.k === 'spell' && e.u === b) seen.add(e.s);
   }
