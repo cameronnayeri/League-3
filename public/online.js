@@ -402,6 +402,7 @@ function Match(go, settings, send) {
     u.sz = a[c.sz];
     u.wetT = a[c.wetT] ? 1 : 0;
     u.revT = a[c.rev] ? 1 : 0;
+    u.eyed = a[c.rev] > 1;
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
     u.r = u.def.body * u.sz;

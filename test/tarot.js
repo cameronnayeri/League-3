@@ -115,10 +115,10 @@ ok('a stun stops the wind up, a move order and a root do not', !stunned.n('tarot
   ok('it hurts everybody without any damage before it, less with armor', near(h - d.hp, hit(t, d, raw(t, 'rHit', 3)), 1), (h - d.hp).toFixed(1)); ok('and heals allies, never above their full health', near(t.pal.hp - p, raw(t, 'rMend', 3), 3) && full.hp <= full.max, (t.pal.hp - p).toFixed(1));
   t.go(1); const a = d.hp; t.w.hack.hurt(d, 1000); t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.2); ok('both together: the base and 15% of what they took, without the last one', near(a - 1000 - d.hp, hit(t, d, raw(t, 'rHit', 3)) + 150, 1), (a - 1000 - d.hp).toFixed(1)); }
 ok('she can be picked', M.ROSTER.includes('tarot'));
-/* what her own champion sees, for the eyes of Revealed */
-{ const t = mk(), d = t.foe(X + 400, Y); t.go(.3); const see = u => t.w.spots(u, d.x, d.y); ok('she sees somebody near her herself', see(t.u));
-  t.put(d, X + 2500, Y); ok('not somebody far away', !see(t.u)); t.put(t.pal, X + 2300, Y); t.go(.3); t.put(d, X + 2500, Y); ok('also when an ally does', !see(t.u) && see(t.pal)); t.u.dead = true; t.put(d, X + 100, Y); ok('nobody while she is dead', !see(t.u)); }
-{ const w = M.World(MAPS.train), u = w.join('me', 0, 'tarot'), v = w.map.vents[0]; w.nextWave = 1e9; const way = 0, stand = far => { const put = () => { u.x = u.px = v.x + Math.cos(way) * far; u.y = u.py = v.y + Math.sin(way) * far; }; put(); for (let i = 0; i < 8; i++) { w.tick(); put(); } };
-  w.tick(); for (let i = 0; i < 900 && v.on; i++) w.tick(); stand(v.r + 40); const clear = !v.on && w.spots(u, v.x, v.y);
-  for (let i = 0; i < 900 && !v.on; i++) w.tick(); stand(v.r + 40);
-  ok('a vent hides its middle from outside only while it blows', clear && v.on && !w.spots(u, v.x, v.y), clear, v.on); stand(60); ok('but not from inside the same smoke', v.on && w.spots(u, v.x, v.y)); }
+/* the eyes of Revealed: only while the other team would not see them without it */
+{ const t = mk(), d = t.foe(X + 400, Y); t.w.bare[0] = t.w.bare[1] = false; const at = (x, y) => { for (let i = 0; i < 10; i++) { t.put(d, x, y); t.w.tick(); } return !!d.eyed; };
+  d.revT = 9; ok('no eyes on somebody in plain sight', !at(X + 400, Y)); ok('eyes on somebody far away in the dark', at(X + 2500, Y) && t.w.sees(0, d)); t.put(t.pal, X + 2300, Y); ok('none when an ally sees them', !at(X + 2500, Y));
+  t.put(t.pal, X, Y); d.shownT = 1; ok('none while something else shows them', !at(X + 2500, Y)); d.shownT = 0; ok('and again after', at(X + 2500, Y)); d.revT = 0; ok('none without Revealed', !at(X + 2500, Y) && !t.w.sees(0, d));
+  t.u.revT = 9; t.put(d, X + 2500, Y); t.go(.2); ok('the same for her own team', !!t.u.eyed); }
+{ const w = M.World(MAPS.train), u = w.join('me', 0, 'tarot'), v = w.map.vents[0], d = w.hack.dummy(v.x, v.y, 'clobber'); w.nextWave = 1e9; w.bare[0] = false; d.post = null; d.revT = 99; const run = on => { for (let i = 0; i < 900 && (i < 10 || v.on !== on); i++) step(); for (let i = 0; i < 10; i++) step(); return !!d.eyed; }, step = () => { u.x = u.px = v.x + v.r + 40; u.y = u.py = v.y; d.x = d.px = v.x; d.y = d.py = v.y; w.tick(); };
+  const smoke = run(true), clear = run(false); ok('eyes on somebody in vent smoke, gone when the vent stops', smoke && !clear, smoke, clear); }

@@ -933,30 +933,22 @@ function World(mapSettings, opt = {}) {
     const b = n.bush[c];
     return !b || inBush[team].has(b);
   };
-  /* can this one unit see that spot itself, whatever its team sees: near enough, no wall between, and not into smoke it is not in */
-  w.spots = (u, x, y) => {
-    const c = cell(n, x, y);
-    const e = u.eye;
-    if (c < 0 || u.dead || !e || e.n !== n) return false;
-    const b = n.bush[c];
-    if (b && b !== n.bush[cell(n, u.x, u.y)]) return false;
-    for (let i = 0; i < e.count; i++) if (e.cells[i] === c) return true;
-    return false;
-  };
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
   w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
-  w.sees = (team, u) =>
+  /* would that team see them without Revealed? */
+  const seenAnyway = (team, u) =>
     u.team === team ||
     (!w.hid(u) &&
       (u.kind === 'building' ||
         u.shownT > 0 ||
-        u.revT > 0 /* revealed, see reveal() in a kit. Never somebody invisible, that is asked first */ ||
         w.cheat.map ||
         w.bare[team] ||
         team > 1 ||
         w.lit(team, u.x, u.y)));
+  /* revealed, see reveal() in a kit: their team sees them anywhere, but never somebody invisible */
+  w.sees = (team, u) => seenAnyway(team, u) || (u.revT > 0 && !w.hid(u));
   /* the only thing a client should ever be sent */
   w.view = team => ({
     units: w.units.filter(u => w.sees(team, u)),
@@ -3261,6 +3253,8 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.revT > 0) u.revT -= TICK;
+    /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
+    if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
