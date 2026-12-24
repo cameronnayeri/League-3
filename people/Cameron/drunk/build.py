@@ -2,7 +2,7 @@
 Run: python3 build.py     Needs: pip install bpy numpy
 The raw files stay in people/Cameron/art/drunk/, off GitHub: drunk.fbx, the Tripo export with its rig, drunk.png, its picture, and moves/ with the Mixamo files.
 tune.json: game height, shape.head (how big her head is, 1 is as Tripo made it), stray (a box round a loose gold ball that belongs to nothing),
-hair (each strand: the points its bones stand on, top to tip, and the box its part of the mesh is in, both in the size of the raw file: 1 is her height)
+robe: her robe, see robe.py. hair (each strand: the points its bones stand on, top to tip, and the box its part of the mesh is in, both in the size of the raw file: 1 is her height)
 moves and clips (whose clips she borrows, and which). mixamo (her walk and idle: which file, and stay for one that walks away by itself). Her own are in moves.json.
 events: the second in each move when it hits, and out (degrees her arms stand further from her hips in a clip). rope: her belt, see rope.py. public/hair.js makes the hair and the ends of the rope swing."""
 import bpy, json, math, os, sys
@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets'); ART = os.path.join(HERE, '..', 'art', 'drunk')
 sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
-import moves, trim, rope, neckline
+import moves, trim, robe, rope, neckline
 T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30
 NAMES = {'hips': 'hips', 'spine': 'spine', 'spine1': 'spine1', 'spine2': 'chest', 'neck': 'neck', 'head': 'head', 'shoulder': 'shoulder', 'arm': 'arm', 'forearm': 'fore', 'hand': 'hand', 'upleg': 'leg', 'leg': 'shin', 'foot': 'foot', 'toebase': 'toe'}
 def ours(n):
@@ -72,6 +72,7 @@ def bounds(): q = [body.matrix_world @ v.co for v in body.data.vertices]; return
 lo, hi = bounds(); k = T['height'] / (hi[2] - lo[2]); rig.scale = [s * k for s in rig.scale]; bpy.context.view_layer.update(); lo, hi = bounds()
 rig.location[0] -= (lo[0] + hi[0]) / 2; rig.location[2] -= lo[2]; ank = [(rig.matrix_world @ rig.data.bones['foot' + s].head_local).y for s in 'LR']; rig.location[1] -= sum(ank) / 2 - 2; bpy.context.view_layer.update()
 
+robe.put(rig, body, T['robe'], T['rope'])                          # her robe, see robe.py
 rope.put(rig, body, T['rope'])                                      # her belt, see rope.py
 
 # ---------- somebody else's moves on her bones: every bone turns in the world as theirs does, from her own standing pose ----------
@@ -133,7 +134,7 @@ for n, move in OWN.items():
   for l in act.layers:
     for st in l.strips:
       for bag in st.channelbags:
-        for c in [c for c in bag.fcurves if 'hair' in c.data_path or 'cord' in c.data_path]: bag.fcurves.remove(c)
+        for c in [c for c in bag.fcurves if 'hair' in c.data_path or 'cord' in c.data_path or 'tail' in c.data_path]: bag.fcurves.remove(c)
   made.append((n, act))
 ALL = {**T['clips'], **T['mixamo'], **{n: {} for n in OWN}}
 for n, act in made:

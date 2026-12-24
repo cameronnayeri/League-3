@@ -1712,8 +1712,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
-    if (by.hair0_0) inst.fro = new Hair(THREE, obj);
-    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord'); // the ends of a rope belt
+    if (by.hair0_0) {
+      if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
+      inst.fro = new Hair(THREE, obj);
+    }
+    if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -2536,6 +2539,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
+        if (inst.skirt) inst.skirt.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
         inst.froT = clock;
