@@ -151,6 +151,86 @@
     env.drawn({ name: 'drunkdrop', turn: 1, quick: 1, near: 50, x: t.x - dx * r, y: t.y - dy * r, z: t.kind === 'champ' ? CHEST : 55, dx, dy });
   }
 
+  /* ---------- the lines behind her Q ----------
+     A line is let out at the rim of the orb and lies where the orb was, so it bends wherever the orb turned, also off a wall. It grows while the orb pulls it along, then the orb lets go of it: it stays there, its end runs after its head, and it breaks in its thin places. New ones come all the time, a big one and then two thin ones, so there is never an even row of them.
+     way: every place the orb has been, [x, y, how far it had flown, the way it flew as an angle that never jumps] */
+  const LINE = { every: .055, high: 70, round: 40, body: '#2cf08c', deep: '#0f9f86', core: '#f2ffdc' };
+  const spin = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  function follow(q, x, y, dx, dy) {
+    const W = q.way ||= [];
+    const l = W[W.length - 1];
+    const d = l ? Math.hypot(x - l[0], y - l[1]) : 0;
+    if (l && d < 2) return;
+    W.push([x, y, l ? l[2] + d : 0, l ? spin(l[3], Math.atan2(dy, dx)) : Math.atan2(dy, dx)]);
+    if (W.length > 400) W.shift();
+  }
+  /* a place on the way, with its corners rounded off */
+  function placeOn(W, s) {
+    const at = t => {
+      if (t <= W[0][2]) return W[0];
+      let i = W.length - 1;
+      if (t >= W[i][2]) return W[i];
+      let a = 0;
+      while (i - a > 1) { const m = (a + i) >> 1; if (W[m][2] <= t) a = m; else i = m; }
+      const k = (t - W[a][2]) / (W[i][2] - W[a][2]);
+      return W[a].map((v, j) => v + (W[i][j] - v) * k);
+    };
+    const R = LINE.round;
+    const o = [0, 0, 0];
+    for (const j of [-1, -.5, 0, .5, 1]) { const p = at(s + j * R); o[0] += p[0] / 5; o[1] += p[1] / 5; o[2] += p[3] / 5; }
+    return o;
+  }
+  function lines(q, dt) {
+    const P = env.paints;
+    const K = P.kit();
+    const W = q.way;
+    if (!K || !W || W.length < 2) return;
+    const far = W[W.length - 1][2];
+    const flies = frame - q.frame < 2;
+    q.lines ||= [];
+    q.age = (q.age || 0) + dt;
+    if (flies && far > 70 && q.age - (q.last || 0) > LINE.every) {
+      q.last = q.age;
+      const n = q.count = (q.count || 0) + 1;
+      const g = P.dice(q.seed ||= 1 + Math.random() * 50); // one orb has its own dice
+      for (let i = 0; i < n * 7; i++) g();
+      const big = n % 3 === 0;
+      /* above and below in turn, mostly near the rim: that is where one sees that it moves */
+      const side = n % 2 ? 1 : -1;
+      const off = side * (big ? g(34, 66) : g(10, 86));
+      q.lines.push({ off, back: Math.sqrt(Math.max(0, 74 * 74 - off * off)) * .8, w: big ? g(7, 9.5) : g(2.4, 4.4), big, t: 0, grow: big ? g(.5, .78) : g(.25, .6), gone: g(.3, .46), from: null, wave: g(8, 17), k: g(.013, .022), a: g(0, 6), hold: [g(.2, .4), g(.55, .8)] });
+    }
+    q.lines = q.lines.filter(o => {
+      const head = far - o.back * q.size;
+      if (o.from == null) o.from = Math.max(0, head);
+      o.t += dt;
+      if (o.end == null && (o.t > o.grow || !flies)) { o.end = Math.max(o.from + 1, head); o.let = o.t; }
+      const e = o.end == null ? 0 : (o.t - o.let) / o.gone;
+      if (e >= 1) return false;
+      const to = o.end ?? head;
+      const from = o.from + (to - o.from) * .55 * e * e;
+      const long = to - from;
+      if (long < 12) return true;
+      const N = Math.max(8, Math.min(26, Math.ceil(long / 12)));
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const f = i / N;
+        const d = from + long * f;
+        const [x, y, a] = placeOn(W, d);
+        /* they draw together behind the orb, like water behind a boat, and curl a little at the old end */
+        const out = (o.off * (1 - .3 * clamp((far - d) / 420, 0, 1)) + o.wave * Math.sin(d * o.k + o.a) * (1.2 - f)) * q.size;
+        const h = Math.max(...o.hold.map((c, j) => (j ? .95 : .7) * Math.exp(-(((f - c) / .13) ** 2))));
+        const w = o.w * P.leaf(f, .74) * Math.max(0, 1 - e * (1.35 - h)) * Math.min(1, long / 60);
+        pts.push([x - Math.sin(a) * out, y + Math.cos(a) * out, w, w]);
+      }
+      const C = [0, 0, LINE.high];
+      if (o.big) K.top.strip(1, C, P.GROUND, pts.map(p => [p[0], p[1], p[2] * 1.25, p[3] * .2]), LINE.deep, 1);
+      K.top.strip(2, C, P.GROUND, pts, LINE.body, 1);
+      if (o.big) K.top.strip(3, C, P.GROUND, pts.slice(Math.floor(N * .35)).map(p => [p[0], p[1], p[2] * .1, p[3] * .55]), LINE.core, 1);
+      return true;
+    });
+  }
+
   /* the drawing goes where the shot is. When the shot is gone, its end plays on that spot */
   function boozeShot(s, { dx, dy, al = 1 }) {
     const lead = s.v && !s.buf ? (s.v / 60) * (al - 1) : 0;
@@ -167,11 +247,12 @@
         env.drawn({ name: 'drunkflick', quick: 1, turn: 1, x, y, dx, dy, at: () => q.C, stays });
       } else {
         q.told = say('dq', s); // as long as the whole way
+        q.size = s.w / 90;
         env.drawn({ name: 'drunkorb', near: 40, x, y, dx, dy, size: s.w / 90, at: () => q.C, stays });
       }
     }
     q.frame = frame + 1; // the shots come before drinking() in a picture
-    if (!q.off) q.C = { x, y, z: 70 };
+    if (!q.off) { q.C = { x, y, z: 70 }; follow(q, x, y, dx, dy); }
     else { // it leaves her hand and comes over to the middle of whoever it hits
       const k = s.f ? clamp(Math.hypot(s.f.x - x, s.f.y - y) / q.far, 0, 1) : 0;
       const z1 = s.f && s.f.kind !== 'champ' ? 55 : CHEST;
@@ -213,13 +294,15 @@
       keep('buff', u, () => u.pep > 0, stays => wait(.8, () => round('drunkbuff', u, 4, { stays }))); // when the splash falls off
       if (u.key !== 'drunk') continue;
       for (const n of [...SHEETS, 'dash']) env.drawnSoon(n);
+      env.paints.kit(); // for the lines behind her Q
       keep('tip', u, () => u.force > 0, stays => round('drunktip', u, 4, { stays, size: () => .75 + .1 * Math.min(6, u.force || 0) }));
     }
     ropes = ropes.filter(q => env.NOW < q.end && !q.u.dead && !q.t.dead);
     for (const id of [...strain.keys()]) if (!ropes.some(q => q.u.id === id)) slack(id);
     for (const [s, q] of flying) {
       if (frame - q.frame > 5 && q.told) { q.told.quiet(); q.told = null; } // it ended early
-      if (frame - q.frame > 60) flying.delete(s);
+      if (q.way) lines(q, dt);
+      if (frame - q.frame > 60 && !(q.lines && q.lines.length)) flying.delete(s);
     }
     const now = due.filter(q => q[0] <= env.NOW);
     if (now.length) { due = due.filter(q => q[0] > env.NOW); for (const q of now) q[1](); }
