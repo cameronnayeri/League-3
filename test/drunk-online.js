@@ -59,6 +59,12 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   a.cmd({ k: 'e', x: px + 250, y: py });
   await wait(900);
   ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 300 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
+  x = b.me.x;
+  b.stats.big = 0;
+  ok('her page knows she can press it again', a.w.again(a.me, 'e') > 0, a.w.again(a.me, 'e'));
+  a.cmd({ k: 'e', x: px + 250, y: py });
+  await wait(700);
+  ok('and it pulls them back on both pages (a minion in the way comes too)', b.me.x < x - 300 && b.stats.big < 60 && Math.abs(on(a, 1, 'b').x - b.me.x) < 25 && cnt(B, 'S', 'drunkreel') > 0 && cnt(A, 'L', 'drunkhook') === 1 && !cnt(A, 'S', 'drunkhook') && !(a.w.again(a.me, 'e') > 0), (x - b.me.x) | 0, b.stats.big.toFixed(0), on(a, 1, 'b').x - b.me.x | 0, cnt(B, 'S', 'drunkreel'), a.w.again(a.me, 'e'), cnt(A, 'L', 'drunkhook'), cnt(A, 'S', 'drunkhook'));
 
   put(B, 250); // back to her, for R
   await wait(400);

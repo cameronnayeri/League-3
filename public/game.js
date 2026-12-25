@@ -651,10 +651,12 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
-const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank', drunkhook: 'none', drunkreel: 'none', drunkreeled: 'none' };
 const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
-const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
+const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: '' /* each beat of the poison. Quiet for now, Cameron's wish: write 'dache' here to hear it again */, drunksnap: 'dsnap' }; // heard at whoever it happens to
 const drunkHeard = e => {
+  if (e.s === 'drunkhook') Snd.play('dropes', e.u, 1.2, .5); // the pull of her E: the whips of her ropes, and a smaller haul
+  if (e.s === 'drunkreeled' && e.t && e.t.x != null) Snd.play('dyank', e.t, 1.15, e.t.kind === 'champ' ? .55 : .2);
   if (DRUNKAT[e.s] && e.t && e.t.x != null) Snd.play(DRUNKAT[e.s], e.t, 1, e.t.kind === 'champ' ? 1 : .35);
 };
 const DRUNKUP = { q: 'dqup', e: 'deup', ult: 'drup' }; // her wind ups, by the move that starts
@@ -999,10 +1001,10 @@ function react(e) {
           if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
         }
         /* Drunk's kick lands: whoever is hit flashes, freezes and flinches hard, and the camera feels it */
-        if (e.s === 'drunkkicked' && e.t && e.t.x != null) {
+        if ((e.s === 'drunkkicked' || e.s === 'drunkreeled') && e.t && e.t.x != null) {
           const champ = e.t.kind === 'champ';
-          if (W3) W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
-          if (mine || e.t === me) shake = Math.max(shake, ((champ ? .5 : .25) * Juice.J.shake) / 100);
+          if (W3 && e.s === 'drunkkicked') W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
+          if (mine || e.t === me) shake = Math.max(shake, ((champ && e.s === 'drunkkicked' ? .5 : .25) * Juice.J.shake) / 100);
         }
         /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
         if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles(e.v === 'curve' ? 'boom' : 'hit')))) fx.push({ ...e, k: 'show', t: 0 });
@@ -2031,7 +2033,8 @@ const perks = i =>
    the lighter while it can be lit */
 const ALTPIC = {
   clobber: { q: u => ['', '2', '3'][(u.st || 0) - (u.qbuf > 0 ? 1 : 0)] || '' },
-  smokey: { e: u => (u.eS ? '2' : '') }
+  smokey: { e: u => (u.eS ? '2' : '') },
+  drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
 const barKey = () => me.key + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
