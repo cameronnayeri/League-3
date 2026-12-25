@@ -295,6 +295,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-25: One slider for the move speed of all champions at once: Move speed of everyone, under All champions in Numbers (`rules.move`, 100% to start). It scales everything, items and bursts too, so the differences stay in proportion. Minions and monsters keep their speed
 - 2026-12-24: When damage breaks the shield of Clobber's W, his next Q is the uppercut at once, without the two punches first. A cooldown that is running stays, and the uppercut waits for it. He has 5 s once Q is ready (`gift` and `broke` in his block)
 - 2026-12-24: Ike's kit, on this branch only: Backstab is gone. His W is the three hit mark now, always on once learned, popped by his Q, with damage by rank. New passive Side hustle: 1 to 12 extra gold for each minion he kills, 100 for a champion. Charging Q slows him 30% (was 50%) and he turns invisible after 1.2 s (was 0.8)
 - 2026-12-24: Hold C and you only target champions, like League: right clicks and attack moves (A) go past minions, monsters, towers and the nexus. Right clicking a minion then just walks there. Another key can be picked under Controls in the menu (`o.only` in `game.js`, `only` on an attack move in the engine). `test/only.js` checks it
