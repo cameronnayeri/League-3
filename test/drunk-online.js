@@ -43,9 +43,11 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   let way = 1, len = 0; // toward the closer wall, up or down
   for (let d = 40; d < 700 && !len; d += 5) for (const s of [-1, 1]) if (!len && !open(a.me.x, a.me.y + s * d)) { way = s; len = d; }
   await until(() => !(a.me.cd.q > 0), 9000);
+  const turns = () => [cnt(A, 'L', 'drunkbounce'), cnt(A, 'S', 'drunkbounce'), cnt(F, 'S', 'drunkbounce')], had = turns(); // the Q before may have met a wall too
   a.cmd({ k: 'q', x: a.me.x, y: a.me.y + way * 300 });
   await wait(2900);
-  ok('Q off a wall: it bounces once on her page and once on everybody else\'s', len > 0 && cnt(A, 'L', 'drunkbounce') === 1 && !cnt(A, 'S', 'drunkbounce') && cnt(F, 'S', 'drunkbounce') === 1, len, cnt(A, 'L', 'drunkbounce'), cnt(A, 'S', 'drunkbounce'), cnt(F, 'S', 'drunkbounce'));
+  const now = turns().map((v, i) => v - had[i]);
+  ok('Q off a wall: it bounces once on her page and once on everybody else\'s', len > 0 && now.join() === '1,0,1', len, now.join());
 
   const fast = b.w.rate(b.me), was = cnt(B, 'S', 'drunkw');
   await until(() => !(a.me.cd.w > 0), 15000);

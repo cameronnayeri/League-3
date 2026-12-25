@@ -615,10 +615,10 @@ const servoSays = e =>
       ? 'servobighit'
       : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
-// Boulder's. The basic attack and Q are Clug's mixes, the rest are stand ins until Clug picks (FILL in sound.js)
+// Boulder's, picked by Clug on the sound boards (BOULD2 in sound.js)
 const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain', stamp: 'bwall', wallcrack: 'bcrack', wallbreak: 'bwboom', charge: 'bdash', swing: 'bswing', swinghit: 'none', redden: 'bspikes', rockblast: 'bboom', heave: 'brup', lob: 'bthrow', rockland: 'bland', thump: 'none' };
 const BOULDUP = { stomp: 'bwup', sweep: 'beup' }; // his wind ups, by the move that starts
-// his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
+// his boulder rolls over somebody, or his swing hits. Quieter on minions, or a whole wave drowns out the rest
 const bouldHeard = e => {
   if (e.s === 'rockhit' || e.s === 'swinghit') Snd.play(e.s === 'rockhit' ? 'bqhit' : 'bswhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4);
 };

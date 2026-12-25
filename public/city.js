@@ -326,11 +326,13 @@ function build(M, opts, { rng, tri }) {
     return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
   const from = bareOf(M, gy), bare = from ? blocksOf(from) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
-  /* M.plain: every block is one low flat wall, no houses, sidewalks or things on them */
-  if (M.plain) for (const w of bare) { const side = hx('#8f8a86'), top = hx('#5f5c60'), high = 70;
+  /* M.plain: the edge of every block is one low flat wall, exactly where the rules stop you. The houses stand back behind it and are only to look at */
+  const BAND = 70, back = new Map(M.plain ? bare.map(w => [w, blocksOf(grow(w.paths, -BAND))]) : []);
+  if (M.plain) for (const w of bare) { const side = hx('#8f8a86'), top = hx('#aaa49e'), high = 34;
     for (const p of w.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b) || 1; Qd(G.solid, up3(a, 0), up3(b, 0), up3(b, high), up3(a, high), lit(side, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); line(G.solid, a, b, 12, high + 1, ink); }
-    for (const p of solids0(w)) fill(G.solid, p, high, top); }
-  let count = 0; for (const w of M.plain ? [] : bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
+    for (const p of clip('not', w.paths, back.get(w).flatMap(b => b.paths))) fill(G.solid, p, high, top); }
+  const inner = M.plain ? bare.flatMap(w => back.get(w)) : bare;
+  let count = 0; for (const w of inner) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
     if (lw) for (const q of clip('not', grow(w.paths, lw, true), w.paths)) fill(G.solid, q, 4.8, ink); // the outline round the block, on the street
     for (const L of out) count += lot({ ...L, clump, blk: w });
     const fillCore = (q, level) => { const c = mid(q), S = style(...c), big = area(q), F = fit(q); // what is left in the middle: more lots facing in, a tall one in the city, or a yard

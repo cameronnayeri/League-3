@@ -929,14 +929,12 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
     const pal = (u, c) => { let b = null, bd = 1e9, far = false; for (const t of w.champs) { if (t.dead || (t.team !== u.team && (t.inv > 0 || !w.sees(u.team, t)))) continue; const mine = c.id === t.id && t.team === u.team, d = mine ? -1e9 : Math.hypot(t.x - c.x, t.y - c.y) - t.r;
       if (d > (t === u ? 0 : 300)) continue; if (t !== u && dist(u, t) - t.r > k(u).wRange) { far = true; continue; } if (d < bd) { bd = d; b = t; } } return b || (far ? 'Out of range' : 'Point at a champion'); };
     const near = u => w.champs.filter(t => t.team !== u.team && !t.dead && !(t.inv > 0) && dist(u, t) - t.r < k(u).rSize);
-    /* Q bounces the way Clug's Boulder does (public/boulder.js on main): off the city and towers, by the squares of the map, and what is left of its
+    /* Q bounces the way Clug's Boulder does (public/boulder.js): off the true line of walls and towers, and off his wall. What is left of its
        range goes on the new way. s.left: bounces to go. Without any it ends at the wall. True when it bounced just now */
-    const hard = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D), c = j * n.W + i; return i < 0 || j < 0 || i >= n.W || j >= n.H || n.clr[c] < 1 || !!n.block[c]; };
-    const bank = s => { const look = Math.max(30, s.v * T + 6), { dx, dy } = s, nx = s.x + dx * look, ny = s.y + dy * look; if (!hard(nx, ny)) return false;
-      if (s.left < 1) { s.len = 0; return false; }
-      s.left--; const flatX = hard(nx, s.y), flatY = hard(s.x, ny); if (flatX) s.dx = -dx; if (flatY) s.dy = -dy;
-      if ((!flatX && !flatY) || hard(s.x + s.dx * look, s.y + s.dy * look)) { s.dx = -dx; s.dy = -dy; } // a corner sends it back the way it came
-      return true; };
+    const curves = (x, y) => w.zones.filter(z => z.k === 'bouldercurve' && !z.done).map(z => (root.Boulder || require('./boulder.js')).wallAt(z, x, y));
+    const bank = s => { const { dx, dy } = s; if (!w.bounce(s, Math.max(30, s.v * T + 6), curves)) return false;
+      if (s.left < 1) { s.len = 0; s.dx = dx; s.dy = dy; return false; }
+      s.left--; return true; };
     /* R: tied holds who is on a rope. Only the server knows. stT is how long the ropes still hold */
     const tie = u => { const K = k(u); u.stT = K.rTime; if (CL) return; u.hauled = 0; u.tied = near(u); for (const t of u.tied) show(u, 'drunktie', { v: 'none', sly: 1, t, d: K.rTime }); };
     const HAUL = .3; // seconds
@@ -967,7 +965,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
       done(u) { u.st = 0; yank(u); }, down(u) { u.st = u.stT = 0; over(u); ache(u); if (u.tied) for (const t of u.tied) free(u, t); u.tied = null; },
       /* it flies through everybody. healed: who was already healed by this one, forgotten when it bounces. She is in there until it has left her, so throwing it never heals her. stung: enemies it already hurt, never forgotten */
       q(u, c) { const K = k(u); move(u, 'q', K.qWait); cast(u, aim(u, c), K.qWait, () => { rest(u, K.qRest); show(u, 'drunkq', { v: 'none' }); let healed = new Set([u]), gone = false; const stung = new Set();
-        beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, seen: new Set(), left: K.qBank, hit() {}, step(s) { if (bank(s)) { healed = new Set(); gone = true; show(u, 'drunkbounce', { v: 'none', x: s.x, y: s.y }); } if (CL) return; if (!gone && dist(s, u) > K.qWide + u.r) { gone = true; healed.delete(u); }
+        beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, fly: 1, seen: new Set(), left: K.qBank, hit() {}, step(s) { if (bank(s)) { healed = new Set(); gone = true; show(u, 'drunkbounce', { v: 'none', x: s.x, y: s.y }); } if (CL) return; if (!gone && dist(s, u) > K.qWide + u.r) { gone = true; healed.delete(u); }
           for (const t of w.units) { if (t.dead || (t.kind !== 'champ' && (t.kind !== 'minion' || t.team === u.team)) || dist(s, t) > K.qWide + t.r) continue;
           if (t.team !== u.team) { if (stung.has(t) || t.inv > 0) continue; stung.add(t); show(u, 'drunksting', { v: 'none', sly: 1, t }); const small = t.kind !== 'champ'; damage(u, t, dm(u, 'q2') * (small ? K.qLess / 100 : 1), { spell: 1 }); if (!t.dead && !small) slow(t, K.qSlow / 100, K.qSlowT); continue; }
           if (healed.has(t)) continue; healed.add(t); heal(t, dm(u, 'q')); if (t !== u) up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },

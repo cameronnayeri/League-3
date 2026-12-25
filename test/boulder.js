@@ -5,11 +5,8 @@ const mk = () => { const w = M.World(MAPS.city), u = w.join('me', 0, 'boulder');
   u.x = u.px = -500; u.y = u.py = 2130; w.tick(); return { w, u, s: c => w.send('me', c), go: (s, f) => { for (let i = 0; i < s * 60; i++) { w.tick(); if (f) f(); } }, rock: () => w.shots.find(q => q.k === 'boulder') }; };
 const Y = 2130, foe = (t, x, y) => { const d = t.w.hack.dummy(x, y, 'clobber'); d.post = null; t.go(.05); d.max = d.hp = 90000; d.x = d.px = x; d.y = d.py = y; return d; }, on = (t, q, x, y, dx = 1, dy = 0) => Object.assign(q, { x: t.u.x + x, y: t.u.y + y, dx, dy }), { wallAt } = globalThis.Boulder;
 const out = () => { const t = mk(); t.s({ k: 'q', x: 0, y: Y }); t.go(.33); return t; }, rocks = t => t.w.shots.filter(q => q.k === 'boulder').length;
-
-/* E says once that it hit somebody, however many it hits, and nothing when it hits nobody */
-{ const say = n => { const t = mk(), L = []; for (let i = 0; i < n; i++) foe(t, -450 + i * 60, Y + 100); t.s({ k: 'e', x: -440, y: Y }); t.go(1.2, () => L.push(...t.w.events.filter(e => e.s === 'swinghit'))); return L.length; }; const two = say(2), none = say(0); ok('the swing tells the page once that it hit', two === 1 && none === 0, two, none); }
-
 /* R: x is how far from where it lands someone stands */
+{ const say = n => { const t = mk(), L = []; for (let i = 0; i < n; i++) foe(t, -450 + i * 60, Y + 100); t.s({ k: 'e', x: -440, y: Y }); t.go(1.2, () => L.push(...t.w.events.filter(e => e.s === 'swinghit'))); return L.length; }; const two = say(2), none = say(0); ok('the swing tells the page once that it hit', two === 1 && none === 0, two, none); }
 const land = (x, set = {}) => { const t = mk(); for (const id in set) t.w.set('CHAMPS.boulder.kit.' + id, set[id]); const d = foe(t, 100 + x, Y), r = { t, d, hurt: 0, stun: 0, up: 0, slow: 0, by: 0, when: 0, shows: [] }; let n = 0; t.s({ k: 'r', x: 100, y: Y });
   t.go(1.5, () => { n++; r.zone = r.zone || t.w.zones.find(z => z.k === 'giantrock'); if (!r.when && d.hp < 90000) r.when = n / 60; r.hurt = Math.max(r.hurt, 90000 - d.hp); r.stun = Math.max(r.stun, d.stun); r.up = Math.max(r.up, d.up || 0); r.slow = Math.max(r.slow, d.slow); r.by = Math.max(r.by, d.slowBy || 0); r.shows.push(...t.w.events.filter(e => e.s === 'rockland')); }); return r; };
 const inner = land(0), K = inner.t.u.def.kit, outer = land(K.rIn + 130), miss = land(K.rOut + 150), want = (q, d) => (K[q + 'Dmg'] + 2 * K[q + 'Up'] + K[q + 'Ad'] / 100 * inner.t.u.ad) * 100 / (100 + d.armor);
@@ -35,6 +32,17 @@ ok('outside nothing happens', !miss.hurt && !miss.stun && !miss.slow); ok('it go
 
 { const t = mk(), far = () => { for (const s of t.w.shots) if (s.k === 'boulder') { on(t, s, 500, 0, 0, 1); s.len = 1900; } }, press = () => { far(); t.u.cd.q = 0; t.s({ k: 'q', x: 0, y: Y }); t.go(.35); return rocks(t); }, n = [press(), press(), press(), press()]; ok('three at once and no more, and a press too many costs nothing', n.join() === '1,2,3,3' && !t.u.cast && !(t.u.cd.q > 0), n.join());
   const s = t.w.shots.find(q => q.k === 'boulder'); s.canSelfBounce = true; for (const q of t.w.shots) q.hold = 0; on(t, s, 100, 0); t.s({ k: 'q', x: s.x, y: Y - 600 }); t.go(.05); ok('with three out he can still bounce', s.dy < -.99); far(); s.len = 0; t.go(.05); ok('and once one is gone he can throw again', press() === 3); t.w.set('CHAMPS.boulder.kit.qMost', 4); ok('how many is a slider', press() === 4); }
+
+/* the same boulder on the same target does less each time, a new one does not */
+{ const t = out(), K = t.u.def.kit, q = t.rock(), full = d => (K.qDmg + 4 * K.qUp + K.qAd / 100 * t.u.ad) * 100 / (100 + d.armor), near = (a, b) => Math.abs(a - b) < 2;
+  const roll = (s, d) => { on(t, s, d.x - t.u.x - 200, d.y - t.u.y); s.len = 2000; s.seen = new Set(); d.hp = 90000; let hurt = 0; t.go(.5, () => { hurt = Math.max(hurt, 90000 - d.hp); }); on(t, s, 900, 0, 0, 1); return hurt; };
+  const d = foe(t, 100, Y), e = foe(t, 100, Y - 200), m = foe(t, 100, Y - 400); m.kind = 'minion'; m.stun = 99;
+  const first = roll(q, d), second = roll(q, d), third = roll(q, d), fourth = roll(q, d), fifth = roll(q, d), other = roll(q, e), minion = [roll(q, m), roll(q, m)];
+  const f = 1 - K.qFall / 100, least = K.qLeast / 100; ok('the same boulder does less to the same target with every hit, down to the minimum', near(first, full(d)) && near(second, full(d) * f) && near(third, full(d) * f * f) && near(fourth, full(d) * least) && near(fifth, fourth), first | 0, second | 0, third | 0, fourth | 0, fifth | 0);
+  ok('somebody else still takes its full damage', near(other, full(e)), other | 0); ok('minions count the same way', near(minion[0], full(m)) && near(minion[1], minion[0] * f), minion.map(v => v | 0));
+  t.u.cd.q = 0; t.s({ k: 'q', x: 0, y: Y }); t.go(.33); const p = t.w.shots.find(s => s.k === 'boulder' && s !== q), fresh = roll(p, d); ok('a new boulder does full damage to them', near(fresh, full(d)), fresh | 0);
+  on(t, q, 100, 0, 0, 1); q.len = 2000; t.s({ k: 'e', x: t.u.x, y: Y }); t.go(.6); const red = q.red, boom = roll(q, d), bonus = (K.eBDmg + 4 * K.eBUp + K.eBAd / 100 * t.u.ad) * 100 / (100 + d.armor); ok('one that E turned red counts as new: full damage to somebody it hit before', red === 1 && near(boom, full(d) + bonus), red, boom | 0);
+  t.w.set('CHAMPS.boulder.kit.qFall', 10); ok('how much it drops is a slider', near(roll(p, d), first * .9)); t.w.set('CHAMPS.boulder.kit.qLeast', 95); ok('and so is the minimum', near(roll(p, d), first * .95)); }
 
 /* more Q */
 { const t = out(), q = t.rock(); on(t, q, 100, 0); t.s({ k: 'q', x: q.x, y: Y - 600 }); t.go(.05); ok('Q again bounces it toward the cursor, before any wall', q.dy < -.99 && rocks(t) === 1 && t.u.force === 1, q.dy.toFixed(2));

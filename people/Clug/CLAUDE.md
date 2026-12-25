@@ -11,7 +11,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 ## Now
 
-Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). Now: his sounds. Clug picks mixes on a sound board, then Claude puts the picks in the game. In so far: his basic attack and all of Q. Now picking: W (stomp, wall forms, wall explodes, a boulder hits the wall). Then E and R. Raw downloads go in people/Clug/art/boulder/.
+Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). All his sounds are in, picked by Clug: his first eight from Clug's board (people/Clug/sound/pack.js), the rest from Cameron's board (PICKS in people/Clug/sound/cameron.js, the recordings are in people/Clug/sound/cameron/sounds.json). Next: Clug listens to them in a match. Raw downloads go in people/Clug/art/boulder/.
 
 Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
@@ -23,6 +23,14 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: main is in this branch up to pull request 28 (One Lane is diagonal, Boulder's Q bounces off the real line of the walls), and the shared CLAUDE.md is up to date about Boulder's Q, for the pull request into main
+- 2026-12-25: Boulder's passive gives 5% move speed a stack (was 6%), so 30% at all six stacks (was 36%)
+- 2026-12-25: Boulder's Q drops with every hit of the same boulder on the same target: 100%, 50%, 25%, then never below 20%. Each target is counted by itself. Two sliders: how much it loses each time, and the minimum. A new boulder or one powered up by E still does full damage
+- 2026-12-24: Boulder's Q has less base damage and scales better: 50 to 170 plus 90% attack damage (was 70 to 210 plus 65%). The same boulder does half of Q's damage to a target it already hit. A new boulder, or one powered up by E, does full damage. New slider: Q damage when the same boulder hits the same target again
+- 2026-12-24: The shared CLAUDE.md is up to date about Boulder's sounds, for the pull request into main
+- 2026-12-24: The sound of Boulder's Q wind up ends with the wind up, after 0.3 s (it went on for 2.6 s)
+- 2026-12-24: Boulder has a sound for everything he does, picked by Clug on Cameron's sound board: people/Clug/sound/cameron.js mixes them like the board does and packs them into public/assets/boulder2.sfx, BOULD2 in sound.js has them. His basic attack swing takes turns between two sounds, and his Q throw, rolling, hit, again and wind up are new. New event swinghit when his E swing hits. For Cameron: this takes the place of your stand ins (FILL and boulderfill.sfx), keep Clug's side in a merge
+- 2026-12-24: Boulder: 6 new options each for the seven sounds of his E and R on the sound board, mixed from the recordings that were already there. Play together plays all of E or all of R in the timing of the game. Nothing in the game changed
 - 2026-12-24: The shared CLAUDE.md is up to date about Tarot and what happens when effects meet (slows, stuns, burns, charms, Revealed), for the pull request into main
 - 2026-12-24: Where Tarot's Q will land has only its line and the light tint in the team's color, nothing fills it up any more
 - 2026-12-24: The first card of Tarot's Q turns equally fast however far she throws it (a near throw spun it much faster), and a short throw flies lower. It still lands flat and face up. Slider Q: rounds a second of the thrown card, in Effects, Tarot: cards

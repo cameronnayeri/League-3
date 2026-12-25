@@ -603,6 +603,86 @@ function foot(v, a, b) {
   return { t, d: Math.hypot(v.x - a.x - dx * t, v.y - a.y - dy * t), x: a.x + dx * t, y: a.y + dy * t };
 }
 
+/* ---------- the walls by their real line, for what bounces off them. The walking grid only knows squares of 40 units ----------
+   Every edge of the map, sorted into boxes of 200 units. Made once for a map, a changed map has a new nav */
+const LINES = new WeakMap();
+const BOX = 200;
+function linesOf(M) {
+  let got = LINES.get(M.nav);
+  if (got) return got;
+  const boxes = new Map();
+  const polys = [];
+  for (const [list, street] of [[M.ground, 1], [M.walls, 0]]) {
+    for (const p of list) {
+      const xs = p.map(v => v.x);
+      const ys = p.map(v => v.y);
+      polys.push({ p, street, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+      const at = i => p[(i + p.length) % p.length];
+      /* a curve is made of short straight pieces. Half of its bend at each end of a piece makes it round again for a bounce */
+      const bend = i => {
+        const [a, b, c] = [at(i - 1), at(i), at(i + 1)];
+        const t = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x);
+        const turn = Math.atan2(Math.sin(t), Math.cos(t));
+        return Math.abs(turn) < 0.35 ? turn / 2 : 0;
+      };
+      p.forEach((a, i) => {
+        const b = at(i + 1);
+        const short = dist(a, b) < 170;
+        const line = { a, b, from: short ? -bend(i) : 0, to: short ? bend(i + 1) : 0 };
+        for (let bx = Math.floor(Math.min(a.x, b.x) / BOX); bx <= Math.floor(Math.max(a.x, b.x) / BOX); bx++) {
+          for (let by = Math.floor(Math.min(a.y, b.y) / BOX); by <= Math.floor(Math.max(a.y, b.y) / BOX); by++) {
+            const k = bx + ',' + by;
+            if (!boxes.has(k)) boxes.set(k, []);
+            boxes.get(k).push(line);
+          }
+        }
+      });
+    }
+  }
+  got = { boxes, polys };
+  LINES.set(M.nav, got);
+  return got;
+}
+
+/* the closest wall line within gap of a spot: how far it is and which way is away from it. With dx, dy only what lies that way */
+function lineNear(M, x, y, gap, dx = 0, dy = 0) {
+  const { boxes } = linesOf(M);
+  let best = null;
+  for (let bx = Math.floor((x - gap) / BOX); bx <= Math.floor((x + gap) / BOX); bx++) {
+    for (let by = Math.floor((y - gap) / BOX); by <= Math.floor((y + gap) / BOX); by++) {
+      for (const { a, b, from, to } of boxes.get(bx + ',' + by) || []) {
+        const q = foot({ x, y }, a, b);
+        if (q.d >= gap || q.d < 1e-6 || (best && q.d >= best.d)) continue;
+        const tilt = from + (to - from) * q.t;
+        const c = Math.cos(tilt);
+        const s = Math.sin(tilt);
+        const nx = ((x - q.x) * c - (y - q.y) * s) / q.d;
+        const ny = ((x - q.x) * s + (y - q.y) * c) / q.d;
+        if ((dx || dy) && dx * nx + dy * ny > -1e-9) continue;
+        best = { d: q.d, nx, ny };
+      }
+    }
+  }
+  return best;
+}
+
+/* is this spot in a wall or off the map */
+function insideWall(M, x, y) {
+  let street = false;
+  for (const q of linesOf(M).polys) {
+    if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) continue;
+    let odd = false;
+    for (let i = 0, k = q.p.length - 1; i < q.p.length; k = i++) {
+      const a = q.p[i];
+      const b = q.p[k];
+      if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) odd = !odd;
+    }
+    if (odd && !q.street) return true;
+    if (odd) street = true;
+  }
+  return !street;
+}
+
 const cell = (n, x, y) => {
   const i = Math.floor((x - n.ox) / n.D);
   const j = Math.floor((y - n.oy) / n.D);
@@ -4047,6 +4127,36 @@ function World(mapSettings, opt = {}) {
 
   w.free = (x, y) => nearFree(n, x, y);
   w.stamp = (u, on) => stamp(n, u, on);
+
+  /* ---------- bouncing, for any shot: off the real line of the walls, whichever way it runs, and off towers as circles ---------- */
+  const towerAt = t => t.r + 25; // as far as its squares block
+  w.inWall = (x, y) =>
+    insideWall(M, x, y) || w.units.some(t => t.kind === 'building' && !t.gone && Math.hypot(x - t.x, y - t.y) < towerAt(t));
+  /* turns s when a wall or a tower is closer than gap on its way. more(x, y): other round things, as [{ d, nx, ny }]. True when it turned */
+  w.bounce = (s, gap, more) => {
+    const { dx, dy } = s;
+    const facing = q => s.dx * q.nx + s.dy * q.ny < -1e-9;
+    const next = () => {
+      const all = more ? more(s.x, s.y) : [];
+      const line = lineNear(M, s.x, s.y, gap, s.dx, s.dy);
+      if (line) all.push(line);
+      for (const t of w.units) {
+        if (t.kind !== 'building' || t.gone) continue;
+        const d = Math.hypot(s.x - t.x, s.y - t.y) || 1;
+        all.push({ d: d - towerAt(t), nx: (s.x - t.x) / d, ny: (s.y - t.y) / d });
+      }
+      return all.filter(q => q.d < gap && facing(q)).sort((a, b) => a.d - b.d)[0];
+    };
+    let q = next();
+    if (!q) return false;
+    for (let i = 0; q && i < 3; i++, q = next()) {
+      const into = s.dx * q.nx + s.dy * q.ny;
+      s.dx -= 2 * into * q.nx;
+      s.dy -= 2 * into * q.ny;
+    }
+    if (q) [s.dx, s.dy] = [-dx, -dy]; // no way on: back the way it came
+    return true;
+  };
   w.unit = unit;
 
   w.drop = () => {
