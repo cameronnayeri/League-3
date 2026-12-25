@@ -49,7 +49,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
-**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His bomb (Q) and bat (W) can be tried in the Workshop, Play him yourself: when he swings decides how the bomb flies. He will probably be called Fungo. Six kits to choose from are in people/Omie/designs/fungo-kits.md, nothing built. First come the bomb, a bat that charges, and the hop.
+**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His bomb (Q) and bat (W) can be tried in the Workshop, Play him yourself: when he swings decides how the bomb flies. He will probably be called Fungo. His kit is in people/Omie/designs/fungo.md, only the first try of the bomb and bat is built.
 
 **Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. His sounds are on this branch, a first set that waits for Omie's ears. Not started: attack range measured from his head.
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: Fungo's kit (people/Omie/designs/fungo.md): his bomb works like a ball he bats around, he can blow it up, fly off his own blast, or pull everybody onto it with R. Nothing in the game changes yet
 - 2026-12-25: Six kits to choose from for Beebo, who will probably be called Fungo (people/Omie/designs/fungo-kits.md). Bat and bomb are two buttons again, and he stays clear of Boulder's bouncing. Nothing in the game changes yet
 - 2026-12-24: A plan for Beebo's whole kit (people/Omie/designs/beebo-kit.md), nothing in the game changes yet: toss and swing on one button, the moment of the swing sets the distance, a swing that sends dashes and shots back, a hop off his own bomb, and a big bomb that bounces so he can hit it again
 - 2026-12-24: Beebo has a bomb (Q) and a bat (W) to try in the Workshop, Play him yourself. Where the bomb is from his body is where it flies, and how high it is when the bat meets it decides the rest: straight up, home run, straight and fast, or a slide. The numbers have sliders there. Main is merged in

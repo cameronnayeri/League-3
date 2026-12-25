@@ -1,5 +1,7 @@
 # Fungo: kit options
 
+**Omie picked, the kit is in `fungo.md`.** This stays as a box of ideas.
+
 2026-12-25. Fungo is the new name for Beebo (the key `beebo` stays for now). This replaces the plan in `beebo-kit.md`. Nothing here is built. Numbers are first guesses.
 
 ## What went wrong before
