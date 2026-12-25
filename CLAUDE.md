@@ -150,6 +150,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 ## Boulder's kit
 
 - Q throws a boulder that bounces off walls. Q again bounces the ones inside the circle around him to the cursor, also on cooldown. W is a curved wall (zone `bouldercurve`, shape in `Boulder.wallAt` and `Boulder.curveLine`) that explodes after three bounces. E is a dash and a full circle swing that turns a boulder red, so it explodes at the first enemy for the damage of Q plus a bonus, and hitting a champion makes E ready 2 s sooner. R is a giant rock with two circles (zone `giantrock`).
+- The damage of Q drops each time the same boulder hits the same target (100%, 50%, 25%, then never below 20%, sliders `qFall` and `qLeast`). `s.struck` on the boulder counts the hits on each target. A new boulder, or one E turned red, does full damage.
 - A shot with `sure` runs on its owner's page too and stays until the server says it is over. The server sends it to the owner in full (`ROCK` in `net.js`) and `online.js` puts the page's one right when they differ.
 - For any champion, in `champs.js`: `rings(u, mine)` draws circles on the street, `tuneCd: true` makes cooldown sliders, and `{ kit: 'q' }` in `dmg` takes the damage from sliders. The orange marker for an aimed swing in `draw()` in `game.js` is only for Clobber and Boulder.
 - He is a fighter who deals his damage with abilities: fighter health and armor, basic attack reach 100. All his numbers are at the end of `public/boulder.js`.
