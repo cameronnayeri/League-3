@@ -177,7 +177,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 
 - **Slows** never add up: the strongest counts, and a weaker one that lasts longer takes over after it. Attack slows (`dull`), charms and fears work the same way. The waiting ones are in `u.slows` and `u.dulls`, on the server only: whatever sets `u.slow` or `u.dull` to 0 has to clear them too.
 - **Charms** slow by 50% (Charm slows by, under All champions). Somebody charmed walks around walls. `meet(list)` in a kit gives the spot where a group meets. A pink heart beats over them (`public/fx/charmed.js`).
-- **Burns** run side by side: `ablaze(t, id, { by, left, dps, hot })` in a kit, never `t.burn =`. **Bursts of speed** add up: `zip(t, by, seconds, id)`. The same id again starts over in both.
+- **Burns** run side by side: `ablaze(t, id, { by, left, dps, hot })` in a kit, never `t.burn =`. **Bursts of speed** add up: `zip(t, by, seconds, id)`, with `true` after the id for one that fades out. The same id again starts over in both.
 - **Stuns** do not stop a dash or a leap, but the hit after it does not happen if they are still stunned. Knock ups, pushes, roots and charms do end a dash.
 - **Knock ups:** the longest counts, and nobody acts before they land. `lift(t, up, then)` can stun for a while after the landing.
 - **Held still:** `halt(u, seconds)` in a kit: no moving and nothing new, what they already started goes on.
@@ -258,7 +258,8 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Drunk's E twice:** E again within 1.5 s pulls back whoever the kick hit, and both ends stun for a moment (`twice`, `caught` and `reel` in her block). Her Q hurts minions too, and heals her once it has left her or bounced.
 - **Champions only:** hold C and clicks and attack moves go past everybody but champions. The key is picked under Controls (`o.only` in `game.js`, `only` on an order in the engine, `test/only.js`).
 - **Move speed of everyone** is one slider under All champions (`rules.move`). Minions and monsters keep their speed.
-- **Only on Cameron's branch:** Ike's new kit, chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
+- **Ike's kit:** no Backstab any more. Passive Side hustle: a random 1 to 12 extra gold for each minion he last hits, 100 for a champion. W Sized up is always on once learned: three hits mark an enemy champion, his next basic attack or Q pops the mark for damage and a burst of move speed that fades out. Charging Q slows him less and hides him after 1.2 s. `extra(u, t)` in any kit pays gold on top of a last hit or a kill.
+- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
 
 ## Decided so far
 
