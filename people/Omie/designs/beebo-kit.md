@@ -1,5 +1,7 @@
 # Beebo's kit
 
+**Replaced on 2026-12-25 by `fungo-kits.md`.** Kept for its lane notes and sums.
+
 A plan, 2026-12-24. Waits for Omie's yes. Built so far: only the first try of Q and W in the Workshop, with other numbers. All numbers here are starting points from sums, not from play.
 
 **The idea:** he hits his own bombs with a bat. The toss is always the same. Where he stands and when he swings change everything. Every other part of him leads back to that one moment.

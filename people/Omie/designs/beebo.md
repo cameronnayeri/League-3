@@ -25,7 +25,7 @@ The heart of his kit, first try 2026-12-24, only in the Workshop. Rules in `publ
 - With no bomb near, W hits whoever is in front of him and pushes them back.
 - Two rings on the street meet when the bomb is at bat height. Their color says what a swing would do now.
 
-The plan for the whole kit is in `beebo-kit.md`. Still open: a new name (a small Beebo with bombs and a bat is too close to Supervive's). The satchel is only looks. The bomb is not sent over the network yet, so other players would not see it fly right.
+Options for the whole kit are in `fungo-kits.md`. Omie likes the new name Fungo (a small Beebo with bombs and a bat is too close to Supervive's). The satchel is only looks. The bomb is not sent over the network yet, so other players would not see it fly right.
 
 ## How he moves
 
