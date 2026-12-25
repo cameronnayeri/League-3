@@ -33,16 +33,16 @@ ok('outside nothing happens', !miss.hurt && !miss.stun && !miss.slow); ok('it go
 { const t = mk(), far = () => { for (const s of t.w.shots) if (s.k === 'boulder') { on(t, s, 500, 0, 0, 1); s.len = 1900; } }, press = () => { far(); t.u.cd.q = 0; t.s({ k: 'q', x: 0, y: Y }); t.go(.35); return rocks(t); }, n = [press(), press(), press(), press()]; ok('three at once and no more, and a press too many costs nothing', n.join() === '1,2,3,3' && !t.u.cast && !(t.u.cd.q > 0), n.join());
   const s = t.w.shots.find(q => q.k === 'boulder'); s.canSelfBounce = true; for (const q of t.w.shots) q.hold = 0; on(t, s, 100, 0); t.s({ k: 'q', x: s.x, y: Y - 600 }); t.go(.05); ok('with three out he can still bounce', s.dy < -.99); far(); s.len = 0; t.go(.05); ok('and once one is gone he can throw again', press() === 3); t.w.set('CHAMPS.boulder.kit.qMost', 4); ok('how many is a slider', press() === 4); }
 
-/* the same boulder on the same target does less, a new one does not */
+/* the same boulder on the same target does less each time, a new one does not */
 { const t = out(), K = t.u.def.kit, q = t.rock(), full = d => (K.qDmg + 4 * K.qUp + K.qAd / 100 * t.u.ad) * 100 / (100 + d.armor), near = (a, b) => Math.abs(a - b) < 2;
   const roll = (s, d) => { on(t, s, d.x - t.u.x - 200, d.y - t.u.y); s.len = 2000; s.seen = new Set(); d.hp = 90000; let hurt = 0; t.go(.5, () => { hurt = Math.max(hurt, 90000 - d.hp); }); on(t, s, 900, 0, 0, 1); return hurt; };
   const d = foe(t, 100, Y), e = foe(t, 100, Y - 200), m = foe(t, 100, Y - 400); m.kind = 'minion'; m.stun = 99;
-  const first = roll(q, d), second = roll(q, d), third = roll(q, d), other = roll(q, e), minion = [roll(q, m), roll(q, m)];
-  ok('the same boulder does half damage to the same target after its first hit', near(first, full(d)) && near(second, full(d) * K.qRepeat / 100) && near(third, second), first | 0, second | 0, third | 0);
-  ok('somebody else still takes its full damage', near(other, full(e)), other | 0); ok('minions count the same way', near(minion[0], full(m)) && near(minion[1], minion[0] * K.qRepeat / 100), minion.map(v => v | 0));
+  const first = roll(q, d), second = roll(q, d), third = roll(q, d), fourth = roll(q, d), fifth = roll(q, d), other = roll(q, e), minion = [roll(q, m), roll(q, m)];
+  const f = 1 - K.qFall / 100, least = K.qLeast / 100; ok('the same boulder does less to the same target with every hit, down to the minimum', near(first, full(d)) && near(second, full(d) * f) && near(third, full(d) * f * f) && near(fourth, full(d) * least) && near(fifth, fourth), first | 0, second | 0, third | 0, fourth | 0, fifth | 0);
+  ok('somebody else still takes its full damage', near(other, full(e)), other | 0); ok('minions count the same way', near(minion[0], full(m)) && near(minion[1], minion[0] * f), minion.map(v => v | 0));
   t.u.cd.q = 0; t.s({ k: 'q', x: 0, y: Y }); t.go(.33); const p = t.w.shots.find(s => s.k === 'boulder' && s !== q), fresh = roll(p, d); ok('a new boulder does full damage to them', near(fresh, full(d)), fresh | 0);
   on(t, q, 100, 0, 0, 1); q.len = 2000; t.s({ k: 'e', x: t.u.x, y: Y }); t.go(.6); const red = q.red, boom = roll(q, d), bonus = (K.eBDmg + 4 * K.eBUp + K.eBAd / 100 * t.u.ad) * 100 / (100 + d.armor); ok('one that E turned red counts as new: full damage to somebody it hit before', red === 1 && near(boom, full(d) + bonus), red, boom | 0);
-  t.w.set('CHAMPS.boulder.kit.qRepeat', 100); ok('how much is left is a slider', near(roll(p, d), first)); }
+  t.w.set('CHAMPS.boulder.kit.qFall', 10); ok('how much it drops is a slider', near(roll(p, d), first * .9)); t.w.set('CHAMPS.boulder.kit.qLeast', 95); ok('and so is the minimum', near(roll(p, d), first * .95)); }
 
 /* more Q */
 { const t = out(), q = t.rock(); on(t, q, 100, 0); t.s({ k: 'q', x: q.x, y: Y - 600 }); t.go(.05); ok('Q again bounces it toward the cursor, before any wall', q.dy < -.99 && rocks(t) === 1 && t.u.force === 1, q.dy.toFixed(2));

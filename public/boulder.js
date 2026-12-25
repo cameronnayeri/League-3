@@ -74,9 +74,10 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
   const inside = u => rocks(u).filter(s => inCircle(u, s));
   const ripe = u => inside(u).filter(s => s.canSelfBounce);
   const held = u => Math.max(0, ...rocks(u).map(s => s.hold || 0));
-  /* Q's damage from this boulder. One that hit the same target before does less, whatever it bounced off since. s.struck is who it hit, for as long as it rolls.
+  /* Q's damage from this boulder. Each time it hits the same target again it does less, down to qLeast, whatever it bounced off since.
+     s.struck counts its hits on each target by itself, for as long as it rolls.
      One that E made red counts as a new boulder: explode() always deals all of Q's damage */
-  const rockDmg = (u, t, s) => { const again = s.struck.has(t); s.struck.add(t); return dm(u, 'q') * (again ? k(u).qRepeat / 100 : 1); };
+  const rockDmg = (u, t, s) => { const K = k(u), n = s.struck.get(t) || 0; s.struck.set(t, n + 1); return dm(u, 'q') * (n ? Math.max(K.qLeast / 100, (1 - K.qFall / 100) ** n) : 1); };
   /* a red one does Q's damage and a bonus from E on top, so it is never weaker than a normal one. It explodes where its edge touches the enemy, not around its own middle */
   const explode = (u, s, e) => {
     const K = k(u), r = Math.max(K.eBlast, s.w), d = dist(s, e), q = d ? Math.min(1, s.w / d) : 0, x = s.x + (e.x - s.x) * q, y = s.y + (e.y - s.y) * q; s.done = 1;
@@ -87,7 +88,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
   };
   /* a throw. The page also makes one with this when the server says there is a boulder it missed (see adopt) */
   const far = (s, K) => { s.len = Math.max(s.len, K.qBack); };
-  const rock = (u, a, K, more) => beam(u, 'boulder', a, { v: K.qSpeed, w: K.qWide, len: K.qLen, fly: 1, seen: new Set(), struck: new Set(), canSelfBounce: true, sure: true, step: s => rollOn(u, s, K), hit: (t, s) => rockHit(u, t, s), ...more });
+  const rock = (u, a, K, more) => beam(u, 'boulder', a, { v: K.qSpeed, w: K.qWide, len: K.qLen, fly: 1, seen: new Set(), struck: new Map(), canSelfBounce: true, sure: true, step: s => rollOn(u, s, K), hit: (t, s) => rockHit(u, t, s), ...more });
   /* one step of a boulder: bounce off his walls, then off the city */
   const rollOn = (u, s, K) => {
     const bounced = () => { s.canSelfBounce = true; s.seen = new Set(); show(u, 'bouncew', { v: 'spark', x: s.x, y: s.y }); };
@@ -287,7 +288,7 @@ put('boulder', {
   name: 'Boulder', role: 'Fighter. Keeps boulders bouncing, and drops a giant rock',
   hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, as: .62, asG: 2.2, ms: 335, range: 100, body: 58, regen: 5, wind: .2,
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
-  q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again, but the same boulder hurts them less after its first hit. A new boulder, or one powered up by E, does full damage.'],
+  q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again, but the same boulder hurts the same enemy less each time. A new boulder, or one powered up by E, does full damage.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
   e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, slowing everyone close by and dealing the damage of Q plus a bonus. It counts as a new boulder, so it does full damage to enemies it already hit. If the explosion hits an enemy champion, E is ready 2 seconds sooner.'],
   r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage, is thrown into the air and is stunned after landing. Everyone in the bigger circle around it takes less damage and is slowed.'],
@@ -298,7 +299,8 @@ put('boulder', {
   tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4 } },
   kit: {
     ...hurts('q', 'Q', 50, 30, 90),
-    qRepeat: ['Q damage when the same boulder hits the same target again', 50, '%'],
+    qFall: ['Q damage lost each time the same boulder hits the same target again', 50, '%', [0, 100, 5]],
+    qLeast: ['Q damage never drops below', 20, '% of the first hit', [0, 100, 5]],
     ...hurts('w', 'W explosion', 80, 40, 60),
     ...hurts('e', 'E swing', 45, 25, 40),
     pUp: ['Passive each', 6, '% move speed'],
