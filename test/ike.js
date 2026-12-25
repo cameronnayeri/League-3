@@ -21,7 +21,7 @@ t=mk();t.u.rank.w=0;t.u.x=t.u.px=-180;t.go(.05);one(t);t.go(.5);one(t);ok('witho
 {const pop=r=>{const t=mk();t.u.rank.w=r;t.u.x=t.u.px=-180;t.go(.05);const q=n=>{t.d.ike=n?{by:t.u,n:3,left:6}:null;t.u.cd.q=0;t.u.x=t.u.px=-180;t.d.x=t.d.px=0;t.go(.05);const h=t.hit();t.s({k:'q',x:0,y:Y});t.go(.1);t.s({k:'q',x:0,y:Y});t.go(.5);return t.hit()-h};return q(1)-q(0)};const a=pop(1),b=pop(5);ok('popping the mark hurts more with each rank of W',a>20&&b>a+50,a|0,b|0)}
 
 /* E: katana attacks, both styles */
-t=mk();t.u.x=t.u.px=-320;t.go(.05);t.s({k:'e',x:0,y:Y});t.go(.05);ok('E gives three katana attacks',t.u.ikK===3);ok('the katana reaches further',t.w.reach(t.u)>t.u.def.range+100,t.w.reach(t.u));t.s({k:'attack',id:t.d.id});t.u.x=t.u.px=-320;t.go(.3);t.s({k:'attack',id:t.d.id});t.go(4);ok('the three katana attacks are used up',t.u.ikK===0&&t.ev.filter(e=>e==='show:ikeslash').length===3);ok('the first three katana attacks mark the champion',t.d.ike&&t.d.ike.n===3,t.d.ike&&t.d.ike.n);
+t=mk();t.u.x=t.u.px=-320;t.go(.05);t.s({k:'e',x:0,y:Y});t.go(.05);ok('E gives three katana attacks',t.u.ikK===3);ok('the katana reaches further',t.w.reach(t.u)>t.u.def.range+100,t.w.reach(t.u));t.s({k:'attack',id:t.d.id});t.u.x=t.u.px=-320;t.go(.3);t.s({k:'attack',id:t.d.id});t.go(4);ok('the three katana attacks are used up',t.u.ikK===0&&t.ev.filter(e=>e==='show:ikeslash').length===3);{const e=t.ev.filter(e=>/ikeslash|ikemark|ikestab|ikepop/.test(e)).slice(0,6).map(e=>e.slice(8)).join(' ');ok('three katana attacks fill the mark and the next attack pops it',e==='slash slash slash mark stab pop',e)}
 t=mk();t.go(.05);const ex=t.u.x;t.s({k:'e',x:0,y:Y});t.go(.4);ok('E dashes',t.u.x-ex>200,(t.u.x-ex)|0);
 t=mk();t.u.x=t.u.px=-320;t.go(.05);{const h0=t.hit();t.s({k:'e',x:600,y:Y});t.go(.4);ok('the E dash cuts the enemy it passes',t.ev.includes('show:ikeecut')&&t.hit()>h0,(t.hit()-h0)|0)}
 
@@ -30,8 +30,8 @@ t=mk();t.u.x=t.u.px=-320;t.go(.05);{const h0=t.hit();t.s({k:'e',x:600,y:Y});t.go
 t.u.shownT=1;ok('having just attacked does not give him away',!seen());t.u.shownT=0;W.bare[T]=true;ok('nor does the arena with its fog off',!seen());W.bare[T]=false;const b=W.units.find(q=>q.kind==='building'&&q.team===T&&q.range),bx=b.x,by=b.y;b.x=t.u.x+200;b.y=t.u.y;b.tgt=null;t.w.tick();ok('nor does a tower, and it does not shoot',!seen()&&b.tgt!==t.u);b.x=bx;b.y=by;
 t.s({k:'q',x:0,y:Y});t.go(.05);ok('letting go shows him',seen())}
 
-/* a full mark: only his Q pops it */
-{const full=(f,e)=>{const t=near(f);t.d.ike={by:t.u,n:3,left:6};if(e){t.u.ikK=3;t.u.ikKT=6}one(t);return t};let t=full(1,1);ok('a katana attack leaves a full mark',!t.ev.includes('show:ikepop')&&t.d.ike);t=full(1,0);ok('so does a basic attack',!t.ev.includes('show:ikepop')&&t.d.ike)}
+/* a full mark: any basic attack pops it too, and that makes him faster for a moment */
+{const full=(f,e)=>{const t=near(f);t.d.ike={by:t.u,n:3,left:6};if(e){t.u.ikK=3;t.u.ikKT=6}one(t);return t};const p=t=>t.ev.includes('show:ikepop')&&!t.d.ike;ok('a katana attack pops a full mark',p(full(1,1)));let t=near(1);const slow=t.w.speed(t.u);t=full(1,0);ok('so does a basic attack',p(t));const fast=t.w.speed(t.u);ok('popping it makes him faster',fast>slow+40,slow|0,fast|0);t.go(2.1);ok('for two seconds',Math.abs(t.w.speed(t.u)-slow)<1,t.w.speed(t.u)|0);t=mk();t.u.x=t.u.px=-180;t.go(.05);hits(t,3);ok('the attack that fills the mark does not pop it',t.d.ike&&t.d.ike.n===3&&!t.ev.includes('show:ikepop'))}
 
 /* Q adds to the mark by its charge, and the Q that fills it does not pop it */
 {const q=(s,n)=>{const t=mk();t.u.x=t.u.px=-180;t.d.fx=-1;t.d.fy=0;if(n)t.d.ike={by:t.u,n,left:6};t.go(.05);t.s({k:'q',x:0,y:Y});t.go(s);t.s({k:'q',x:0,y:Y});t.go(.4);return t},n=t=>t.d.ike?t.d.ike.n:0,p=t=>t.ev.includes('show:ikepop');
