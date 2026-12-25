@@ -23,6 +23,10 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: main is in this branch up to pull request 28 (One Lane is diagonal, Boulder's Q bounces off the real line of the walls), and the shared CLAUDE.md is up to date about Boulder's Q, for the pull request into main
+- 2026-12-25: Boulder's passive gives 5% move speed a stack (was 6%), so 30% at all six stacks (was 36%)
+- 2026-12-25: Boulder's Q drops with every hit of the same boulder on the same target: 100%, 50%, 25%, then never below 20%. Each target is counted by itself. Two sliders: how much it loses each time, and the minimum. A new boulder or one powered up by E still does full damage
+- 2026-12-24: Boulder's Q has less base damage and scales better: 50 to 170 plus 90% attack damage (was 70 to 210 plus 65%). The same boulder does half of Q's damage to a target it already hit. A new boulder, or one powered up by E, does full damage. New slider: Q damage when the same boulder hits the same target again
 - 2026-12-24: The shared CLAUDE.md is up to date about Boulder's sounds, for the pull request into main
 - 2026-12-24: The sound of Boulder's Q wind up ends with the wind up, after 0.3 s (it went on for 2.6 s)
 - 2026-12-24: Boulder has a sound for everything he does, picked by Clug on Cameron's sound board: people/Clug/sound/cameron.js mixes them like the board does and packs them into public/assets/boulder2.sfx, BOULD2 in sound.js has them. His basic attack swing takes turns between two sounds, and his Q throw, rolling, hit, again and wind up are new. New event swinghit when his E swing hits. For Cameron: this takes the place of your stand ins (FILL and boulderfill.sfx), keep Clug's side in a merge
