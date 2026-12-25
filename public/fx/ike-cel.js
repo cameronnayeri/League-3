@@ -119,7 +119,7 @@ return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => {
 (window.Restyle ||= {})['ike-cel'] = D => {
 const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), blood = window.IkeBlood(D);
 /* ike-laser.js has the same colors under the same names, there is only room for a few */
-D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore', 'ikeback'], { style: 'cel' });
+D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore'], { style: 'cel' });
 palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
 palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });

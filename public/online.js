@@ -422,11 +422,10 @@ function Match(go, settings, send) {
       u.ovN = a[c.ovN] || 0;
     }
 
-    // charmed, and Ike's: his backstab marker on this champion; your own charge is kept by your page
+    // charmed, and Ike's: the hits of his W on this champion; your own charge is kept by your page
     u.charm = a[c.chm] > 0 ? { left: a[c.chm], by: null, fear: a[c.frP], x: a[c.frX], y: a[c.frY] } : null;
     u.ike = a[c.ikS] > 0 ? { n: a[c.ikS] } : null;
     u.ikK = a[c.ikK] || 0;
-    u.ikW = a[c.ikW] > 0 ? { f: a[c.ikW] } : null;
     // Snorkel's: her Q mark and her net on this champion
     u.snQ = a[c.snQ] ? { by: a[c.snQ], t: a[c.snQt] } : null;
     u.snE = a[c.snE] ? { by: a[c.snE], t: a[c.snEt] } : null;
