@@ -1498,12 +1498,12 @@ function World(mapSettings, opt = {}) {
   };
 
   /* Bursts of speed with different ids add up, each with its own time. The same id again: the new one replaces the old. They are in
-     u.zips, on the server only. u.zipBy is all of them together in %, u.buffs.zip how long the last one goes on */
+     u.zips, on the server only. One with fade gets weaker evenly until it ends. u.zipBy is all of them together in %, u.buffs.zip how long the last one goes on */
   const sumZips = u => {
     u.buffs.zip = Math.max(...u.zips.map(q => q.left));
-    u.zipBy = u.zips.reduce((a, q) => a + q.by, 0);
+    u.zipBy = u.zips.reduce((a, q) => a + q.by * (q.fade ? q.left / q.fade : 1), 0);
   };
-  const boost = (u, by, s, id) => {
+  const boost = (u, by, s, id, fade) => {
     if (!(s > 0)) return;
     if (CL) {
       /* a guess until the server says the sum */
@@ -1511,7 +1511,7 @@ function World(mapSettings, opt = {}) {
       u.buffs.zip = Math.max(u.buffs.zip || 0, s);
       return;
     }
-    u.zips = [...(u.zips || []).filter(q => q.id !== id), { id, by, left: s }];
+    u.zips = [...(u.zips || []).filter(q => q.id !== id), { id, by, left: s, fade: fade ? s : 0 }];
     sumZips(u);
   };
   const zipsOff = u => {
@@ -3234,10 +3234,11 @@ function World(mapSettings, opt = {}) {
           t.weakT = s;
         }
       },
-      /* by % faster for s seconds. id names the effect: another id adds to it, the same id starts over */
-      zip(t, by, s, id = 'kit') {
+      /* by % faster for s seconds. id names the effect: another id adds to it, the same id starts over. fade: it falls evenly to nothing over
+         those seconds instead of ending all at once */
+      zip(t, by, s, id = 'kit', fade = false) {
         if (CL && t.pid !== 'me') return;
-        boost(t, by, s, id);
+        boost(t, by, s, id, fade);
       },
       ablaze, // ablaze(t, id, { by, left, dps, hot }): a burn, dps is each half second
       free: (x, y) => walkable(n, x, y),
