@@ -97,7 +97,7 @@ for (const how of ['cursor', 'Alt']) {
   const t = mk(-300), x = t.d.x, e = () => t.s({ k: 'e', x: 0, y: Y });
   let first = 0, last = 0;
   e();
-  for (let i = 0; i < 80; i++) { t.go(1 / 60); if (t.d.knock || t.d.stun > 0) { first ||= t.w.t; last = t.w.t; } }
+  for (let i = 0; i < 46; i++) { t.go(1 / 60); if (t.d.knock || t.d.stun > 0) { first ||= t.w.t; last = t.w.t; } }
   ok('a short stun after the push, all of it under a second like Milio\'s', last - first > t.K.eStun + .2 && last - first < 1, last - first);
   const was = t.d.x;
   ok('E can be pressed again for a while', t.w.again(t.u, 'e') > 0 && t.u.cd.e > 0, t.w.again(t.u, 'e'));

@@ -298,6 +298,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-25: Drunk's E can be pressed again for 0.75 s, half as long as before (Cameron found 1.5 s too long)
 - 2026-12-25: Main is in this branch again. Champions only (C), Clobber's uppercut from a broken shield, the move speed slider and Drunk's changes are on main (PR 30). Ike's new kit stays here. New from main: One Lane runs diagonally, shots bounce off the real line of the walls, and Clug's own Boulder sounds take the place of the stand ins
 - 2026-12-25: Drunk's E can be pressed again within 1.5 s to pull whoever it hit back to her. Push and pull both end in a 0.35 s stun
 - 2026-12-25: Drunk's Q also hurts minions (75% of what champions take), and heals her when it touches her after it left her hands
