@@ -9,7 +9,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 175, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 175, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -76,7 +76,7 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
   tune(B + '.gold', 'Minions', n + ' gold', 0, 300, 1);
   tune(B + '.xp', 'Minions', n + ' experience', 0, 500, 1);
 }
-tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.assist', 'All champions', 'Assist counts for', 0, 60, 1, ' s'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
+tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.assist', 'All champions', 'Assist counts for', 0, 60, 1, ' s'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
 tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
@@ -1264,7 +1264,7 @@ function World(mapSettings, opt = {}) {
     /* the passives and actives they own, by name */
     u.purse = s('purse') ? 1 : 0;
 
-    u.ms = c.ms + s('ms');
+    u.ms = ((c.ms + s('ms')) * rules.move) / 100;
     u.power = 1 + (rules.dragonPow / 100) * tm.dragons;
   }
   w.refresh = refresh;
@@ -1308,7 +1308,9 @@ function World(mapSettings, opt = {}) {
     v *= 1 - drag(u);
     /* very fast is slowed down a bit, unless an ability says otherwise: uncapped(u) in a kit */
     if (u.kind === 'champ' && !(u.root > 0) && hook(u).uncapped && hook(u).uncapped(u)) return v;
-    return u.root > 0 ? 0 : v > 490 ? v * .5 + 230 : v > 415 ? v * .8 + 83 : v;
+    // where that starts grows with the slider for everyone's move speed, or the fastest would gain less from it than the others
+    const k = u.kind === 'champ' ? rules.move / 100 : 1;
+    return u.root > 0 ? 0 : v > 490 * k ? v * .5 + 230 * k : v > 415 * k ? v * .8 + 83 * k : v;
   };
 
   w.speed = speed;
@@ -2498,7 +2500,8 @@ function World(mapSettings, opt = {}) {
     } else if (k === 'amove') {
       u.recall = 0;
       if (u.wind) return;
-      let t = closest(u, c, u.range + 250);
+      /* only: champions and nobody else, while the player holds that key (o.only in game.js) */
+      let t = closest(u, c, u.range + 250, c.only);
       {
         const h = hook(u).held && hook(u).held(u);
         if (
@@ -2506,13 +2509,14 @@ function World(mapSettings, opt = {}) {
           t &&
           t !== h &&
           foes(u, h) &&
+          (!c.only || h.kind === 'champ') &&
           w.sees(u.team, h) &&
           reach(u, h, rangeTo(u, h)) &&
           !reach(u, t, rangeTo(u, t))
         ) {
           t = h;
         } else if (hook(u).held && t && t !== h && !reach(u, t, rangeTo(u, t))) {
-          t = closest(u, u, u.range) || t;
+          t = closest(u, u, u.range, c.only) || t;
         }
       }
       /* somebody only the kit lets them reach (Snorkel's net), when nobody is in normal reach */
@@ -2523,7 +2527,7 @@ function World(mapSettings, opt = {}) {
       /* rather the one he can still hit from here than one he has to drive to */
       const q = nearFree(n, c.x, c.y);
       u.path = null;
-      u.order = { k, x: q.x, y: q.y, t };
+      u.order = { k, x: q.x, y: q.y, t, only: c.only };
     } else if (k === 'recall') {
       if (u.atPad) return;
       stopAttack(u);
@@ -2534,11 +2538,12 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  const closest = (u, to, r) => {
+  const closest = (u, to, r, only) => {
     let b = null,
       d = 1e9;
     for (const t of w.units) {
       if (
+        (!only || t.kind === 'champ') &&
         foes(u, t) &&
         reach(u, t, r) &&
         w.sees(u.team, t) &&
@@ -2798,7 +2803,7 @@ function World(mapSettings, opt = {}) {
 
     if (a.k === 'amove') {
       if (!a.t || a.t.dead || a.t.gone || !reach(u, a.t, Math.max(u.range + 420, rangeTo(u, a.t)))) {
-        a.t = closest(u, u, u.range + 250);
+        a.t = closest(u, u, u.range + 250, a.only);
       }
       if (!a.t) {
         if (follow(u, a, speed(u))) {
@@ -4738,7 +4743,7 @@ function World(mapSettings, opt = {}) {
           }
         }
       }
-    } else if (kind === 'CHAMPS' || kind === 'ITEMS' || k === 'dragonPow') {
+    } else if (kind === 'CHAMPS' || kind === 'ITEMS' || k === 'dragonPow' || id === 'rules.move') {
       for (const u of w.champs) {
         refresh(u);
         if (kind === 'CHAMPS') u.range = w.reach(u);
