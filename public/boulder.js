@@ -48,12 +48,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
   const dm = (u, id, n = id) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
 
   /* ----- what a boulder bounces off ----- */
-  /* the city and towers by the squares of the map, his walls by their true shape, so it leaves a curve cleanly.
-     The squares under his walls are 2, under a tower 1 */
-  const hard = (x, y) => {
-    const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D), c = j * n.W + i;
-    return i < 0 || j < 0 || i >= n.W || j >= n.H || n.clr[c] < 1 || n.block[c] === 1;
-  };
+  /* everything by its true shape, so it leaves a slanted or round wall cleanly: the city and towers with w.bounce in engine.js, his own walls here */
   const GAP = 18;
   const touch = (x, y, gap = GAP) => {
     let best = null;
@@ -63,7 +58,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
   const wayOut = s => {
     for (let r = 10; r <= 400; r += 10) for (let i = 0; i < 24; i++) {
       const a = i * Math.PI / 12, x = Math.cos(a), y = Math.sin(a);
-      if (!hard(s.x + x * r, s.y + y * r) && !touch(s.x + x * r, s.y + y * r)) return { r, x, y };
+      if (!w.inWall(s.x + x * r, s.y + y * r) && !touch(s.x + x * r, s.y + y * r)) return { r, x, y };
     }
     return null;
   };
@@ -103,18 +98,11 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
       if (into < 0) { s.dx -= 2 * into * q.nx; s.dy -= 2 * into * q.ny; bounced(); far(s, K); crack(u, q.z); }
     }
     /* squeezed between a wall and the city: to the closest open spot, and on from there */
-    const out = (hard(s.x, s.y) || (q && touch(s.x, s.y, look)?.d < look - 1)) && wayOut(s);
+    const out = (w.inWall(s.x, s.y) || (q && touch(s.x, s.y, look)?.d < look - 1)) && wayOut(s);
     if (out) { s.x += out.x * out.r; s.y += out.y * out.r; s.dx = out.x; s.dy = out.y; bounced(); }
 
     /* the city */
-    const dx = s.dx, dy = s.dy, nx = s.x + dx * look, ny = s.y + dy * look;
-    if (hard(nx, ny)) {
-      const hitX = hard(nx, s.y), hitY = hard(s.x, ny);
-      if (hitX) s.dx = -s.dx;
-      if (hitY) s.dy = -s.dy;
-      if ((!hitX && !hitY) || hard(s.x + s.dx * look, s.y + s.dy * look)) { s.dx = -dx; s.dy = -dy; } // a corner sends it back the way it came
-      bounced();
-    }
+    if (w.bounce(s, look)) bounced();
   };
   const rockHit = (u, t, s) => {
     if (CL || s.done) return;
