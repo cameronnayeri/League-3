@@ -121,7 +121,7 @@ This branch and the main link have the same eight champions: Clobber, Eon, Goro,
 
 Next for maps: the Train map is Cameron's own drawing now and the start map of 2 Lane Simulation rooms. He plays it and keeps reshaping it in the map editor (/editor). Its railway is taken out for now. The game's evening light makes the new flat city colors look purple; a warmer daytime light would match his reference pictures.
 
-Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, picks or replaces the first round of sounds (flow League 3 - Ike sounds), then real moves. His effects are shaders now, he looks at them and tunes them in the Effects tab. On this branch only, not for `main` until Cameron asks: no Backstab any more, his W is the three hit mark (Sized up) and his passive is Side hustle, extra gold. His R is Heart rip (short dash, execute below 15%), it needs a heart rip move.
+Ike Sumi, a greaser who moved to Japan, is playable: a first pass of his kit with his existing moves (box, kick, slash, swagger, flip) and plain effects. Next for him: Cameron plays him and tunes the numbers, picks or replaces the first round of sounds (flow League 3 - Ike sounds), then real moves. His effects are shaders now, he looks at them and tunes them in the Effects tab. No Backstab any more: his W is the three hit mark (Sized up, popped by any basic attack or Q, with a burst of move speed) and his passive is Side hustle, extra gold. His R is Heart rip (short dash, execute below 15%), it needs a heart rip move.
 
 Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and lighter) and the bigger Q. The E has no sounds or moves of its own yet (it borrows pour and flick). Also Nue's heavier Q, Thunderfall R and scorpion E. The lightning sounds are made by the page for now. Also: Cameron plays with the faster coins, the free camera and Smokey's new R. All of Smokey's damage and cooldowns are first guesses. Then Clobber. After that his own recorded hook, haymaker and dodge if the made ones do not feel right.
 
@@ -298,6 +298,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-25: Ike's W: any basic attack or katana attack pops a full mark now, not only Q. Popping it makes him 30% faster for 2 s. His whole new kit goes to `main`
 - 2026-12-25: Main is in this branch again. Champions only (C), Clobber's uppercut from a broken shield, the move speed slider and Drunk's changes are on main (PR 30). Ike's new kit stays here. New from main: One Lane runs diagonally, shots bounce off the real line of the walls, and Clug's own Boulder sounds take the place of the stand ins
 - 2026-12-25: Drunk's E can be pressed again within 1.5 s to pull whoever it hit back to her. Push and pull both end in a 0.35 s stun
 - 2026-12-25: Drunk's Q also hurts minions (75% of what champions take), and heals her when it touches her after it left her hands
