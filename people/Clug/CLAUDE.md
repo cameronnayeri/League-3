@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: The giant rock of Boulder's R no longer disappears in the air when he Blinks away from it. It was not drawn while the spot where it lands was far off the screen, which happened with the camera zoomed in. For everyone: anything thrown (a zone with `lob`, also Smokey's cans and Tarot's Q) is always drawn while it flies
 - 2026-12-25: Tarot's Q: each bounce goes at least 170 units (the depth of a card), however short the throw, so the cards no longer overlap. Two sliders: Q 1st and Q 2nd bounce shortest length
 - 2026-12-25: main is in this branch up to pull request 28 (One Lane is diagonal, Boulder's Q bounces off the real line of the walls), and the shared CLAUDE.md is up to date about Boulder's Q, for the pull request into main
 - 2026-12-25: Boulder's passive gives 5% move speed a stack (was 6%), so 30% at all six stacks (was 36%)
