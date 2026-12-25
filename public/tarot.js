@@ -13,9 +13,9 @@
 (root => {
 
 /* ---------- 1. where the cards land ---------- */
-/* The first lands at the cursor, the next two bounce on the same way. Each bounce has its own share of the throw, or its own fixed
-   length when that slider is above 0. After a short throw the cards overlap */
-const bounceOf = (K, far, n) => K['qFix' + n] > 0 ? K['qFix' + n] : far * K['qShare' + n] / 100;
+/* The first lands at the cursor, the next two bounce on the same way. Each bounce has its own share of the throw, but never
+   goes less than its own shortest length. A fixed length, when that slider is above 0, counts before both */
+const bounceOf = (K, far, n) => K['qFix' + n] > 0 ? K['qFix' + n] : Math.max(K['qLeast' + n], far * K['qShare' + n] / 100);
 const spots = (K, x, y, a) => {
   const far = Math.max(Math.min(K.qMin, K.qLen), Math.min(K.qLen, a[2])), hop = [far, bounceOf(K, far, 1), bounceOf(K, far, 2)];
   let to = 0;
@@ -208,12 +208,12 @@ const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies',
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
-  q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
+  q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it, but always at least a short way. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
   w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed: they walk to each other, slowed by half. Without a second card, part of the cooldown is given back.'],
   r: ['Judgement', 'Makes all enemy champions Foretold and Revealed as soon as she starts, and again when it goes off. After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rWait', 'rTell', 'rSee', 'rPopUp', 'rHealUp'],
+  dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qLeast1', 'qLeast2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rWait', 'rTell', 'rSee', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['lead', 750, 1e6, .65, .7], w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
@@ -229,6 +229,8 @@ const add = put => put('tarot', {
     qDeep: ['Q card depth', 170, ' units'],
     qShare1: ['Q 1st bounce length, share of the throw', 40, '%', [0, 150, 5]],
     qShare2: ['Q 2nd bounce length, share of the throw', 30, '%', [0, 150, 5]],
+    qLeast1: ['Q 1st bounce shortest length', 170, ' units', [0, 1000, 10]],
+    qLeast2: ['Q 2nd bounce shortest length', 170, ' units', [0, 1000, 10]],
     qFix1: ['Q 1st bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
     qFix2: ['Q 2nd bounce fixed length (0 is off)', 0, ' units', [0, 1200, 10]],
     qWait: ['Q wind up', .25, ' s', [0, 1, .05]],

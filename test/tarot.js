@@ -22,15 +22,17 @@ const hit = (t, d, v) => v * 100 / (100 + d.armor);
 /* ---------- Q: where it lands ---------- */
 const lands = (far, set, down = 0) => { const t = mk(set); t.s({ k: 'q', x: X + (down ? 0 : far), y: Y + (down ? far : 0) }); t.go(2.2); return t.shows.filter(e => /^tarot(star|moon|sun)$/.test(e.s)); };
 const at = l => l.map(e => Math.round(e.x - X)).join();
-{ const l = lands(500); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounces are 40 and 30% of the throw', at(l) === '500,700,850', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
-ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) === '250,350,425', at(lands(250)));
-ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 25 })) === '600,1200,1350', at(lands(600, { qShare1: 100, qShare2: 25 })));
+{ const l = lands(600); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounces are 40 and 30% of the throw', at(l) === '600,840,1020', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
+ok('after a short throw the cards lie edge to edge', at(lands(250)) === '250,420,590', at(lands(250)));
+ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 50 })) === '600,1200,1500', at(lands(600, { qShare1: 100, qShare2: 50 })));
+ok('a bounce never goes less than its shortest length, each has its own slider', at(lands(100)) === '100,270,440' && at(lands(100, { qLeast1: 300, qLeast2: 50 })) === '100,400,450' && at(lands(100, { qLeast1: 0, qLeast2: 0 })) === '100,140,170', at(lands(100)));
+ok('a fixed length counts before the shortest', at(lands(100, { qFix1: 60, qLeast1: 300 })) === '100,160,330', at(lands(100, { qFix1: 60, qLeast1: 300 })));
 ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,840,930', at(lands(600, { qFix2: 90 })));
-{ const t = mk(), d = t.foe(X + 265, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where all three overlap: hit by each, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
-ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '750,1050,1275' && at(lands(20)) === '20,28,34' && at(lands(20, { qMin: 200 })) === '200,280,340', at(lands(3000)), at(lands(20)));
+{ const t = mk({ qLeast1: 0, qLeast2: 0 }), d = t.foe(X + 265, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where all three overlap: hit by each, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
+ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '750,1050,1275' && at(lands(20)) === '20,190,360' && at(lands(20, { qMin: 200 })) === '200,370,540', at(lands(3000)), at(lands(20)));
 ok('the share is a slider', at(lands(600, { qShare1: 100, qShare2: 100 })) === '600,1200,1800', at(lands(600, { qShare1: 100, qShare2: 100 })));
 ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFix2: 240 })) === '300,540,780' && at(lands(700, { qFix1: 240, qFix2: 240 })) === '700,940,1180');
-{ const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [500, 700, 850][i]) && near(e.dy, 1, .001))); }
+{ const l = lands(600, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [600, 840, 1020][i]) && near(e.dy, 1, .001))); }
 
 /* ---------- Q: what it does ---------- */
 { const t = mk({ qFix1: 400, qFix2: 400 }), at = [400, 800, 1200].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 600, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;

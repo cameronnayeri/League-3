@@ -25,7 +25,7 @@ Every landing does the same two things: it hurts enemies on it, and shields alli
 
 Somebody hit more than once by the same throw only gets the rest, up to the strongest landing that hit them: 200 from the Star and a Moon worth 300 is 200 and then 100 more. The same goes for shields.
 
-- Each bounce is a share of the throw (half of it) and has its own slider, so after a short throw the cards overlap. Each also has a slider for a fixed length instead.
+- Each bounce is a share of the throw (half of it) and has its own slider, but never goes less than its shortest length (170, the depth of a card), so the cards do not overlap after a short throw. Each also has a slider for a fixed length instead.
 - The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
 - A card hits everybody whose body touches it, not only who has their middle on it.
 - It only hits where it lands and flies over people and walls.

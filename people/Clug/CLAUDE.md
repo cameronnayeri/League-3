@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: Tarot's Q: each bounce goes at least 170 units (the depth of a card), however short the throw, so the cards no longer overlap. Two sliders: Q 1st and Q 2nd bounce shortest length
 - 2026-12-25: main is in this branch up to pull request 28 (One Lane is diagonal, Boulder's Q bounces off the real line of the walls), and the shared CLAUDE.md is up to date about Boulder's Q, for the pull request into main
 - 2026-12-25: Boulder's passive gives 5% move speed a stack (was 6%), so 30% at all six stacks (was 36%)
 - 2026-12-25: Boulder's Q drops with every hit of the same boulder on the same target: 100%, 50%, 25%, then never below 20%. Each target is counted by itself. Two sliders: how much it loses each time, and the minimum. A new boulder or one powered up by E still does full damage
