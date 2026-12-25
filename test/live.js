@@ -31,6 +31,17 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
   w.set('CHAMPS.eon.ms', 500);
   w.set('CHAMPS.eon.range', 900);
   ok('champion changes live', u.ms === 500 && u.range === 900);
+  {
+    const was = Object.keys(M.CHAMPS).filter(k => !M.CHAMPS[k].dev), all = was.map((k, i) => w.join('p' + i, i % 2, k));
+    all[0].items.push('boots');
+    all[1].buffs.rush = 5;
+    for (const q of all) w.refresh(q);
+    const a = all.map(q => w.speed(q)), m = w.units.find(q => q.kind === 'minion'), mv = m.ms;
+    w.set('rules.move', 150);
+    ok('one slider speeds up every champion by the same share', all.every((q, i) => Math.abs(w.speed(q) / a[i] - 1.5) < .001) && m.ms === mv);
+    w.set('rules.move', 100);
+    ok('and back', all.every((q, i) => Math.abs(w.speed(q) - a[i]) < .001));
+  }
   w.set('MINION.melee.ad', 100);
   const w2 = M.World(MAPS.city);
   ok('other matches are untouched', w2.num.BUILDING.tower.range === 600 && w2.num.CHAMPS.eon.ms === 325);
