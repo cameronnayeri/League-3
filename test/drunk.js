@@ -99,11 +99,12 @@ for (const how of ['cursor', 'Alt']) {
   e();
   for (let i = 0; i < 46; i++) { t.go(1 / 60); if (t.d.knock || t.d.stun > 0) { first ||= t.w.t; last = t.w.t; } }
   ok('a short stun after the push, all of it under a second like Milio\'s', last - first > t.K.eStun + .2 && last - first < 1, last - first);
-  const was = t.d.x;
+  const was = t.d.x, tipsy = t.u.force;
   ok('E can be pressed again for a while', t.w.again(t.u, 'e') > 0 && t.u.cd.e > 0, t.w.again(t.u, 'e'));
   e();
   t.go(.6);
   ok('and pulls them back to her, stunned at the end', Math.abs(was - t.d.x - t.K.ePull) < 15 && t.d.stun > 0 && t.ev.includes('drunkreeled'), was - t.d.x | 0, t.d.stun);
+  ok('push and pull each count for Tipsy', tipsy === 1 && t.u.force === 2, tipsy, t.u.force);
   t.go(.5);
   ok('that ends, and there is no third press', !(t.d.stun > 0) && !(t.w.again(t.u, 'e') > 0) && t.u.cd.e > 0);
 
@@ -123,7 +124,8 @@ for (const how of ['cursor', 'Alt']) {
 
   const g = mk(-300);
   g.s({ k: 'e', x: 0, y: Y });
-  g.go(.8);
+  g.go(.5);
+  ok('there is still time to press it again', g.w.again(g.u, 'e') > 0);
   g.d.x = g.d.px = 1100;
   g.d.post = { x: 1100, y: Y };
   g.s({ k: 'e', x: 0, y: Y });
@@ -131,6 +133,13 @@ for (const how of ['cursor', 'Alt']) {
   ok('nor is somebody who got far away pulled', g.d.x > 1050 && !g.ev.includes('drunkhook'));
   g.go(1.5);
   ok('the time to press it again runs out', !(g.w.again(g.u, 'e') > 0));
+
+  const l = mk(400), lm = minion(l, -200);
+  l.s({ k: 'e', x: 0, y: Y });
+  l.go(.5);
+  l.s({ k: 'e', x: 0, y: Y });
+  l.go(.5);
+  ok('a minion pushed and pulled gives no Tipsy', l.ev.includes('drunkreeled') && !l.u.force && !!lm, l.u.force);
 
   const m = mk(-350), k = minion(m, -200), mate = minion(m, -100, 0);
   m.d.def = { ...m.d.def, armor: k.k.armor || 0 };
