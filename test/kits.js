@@ -75,10 +75,41 @@ t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force
   t.d.order = null; t.d.dummy = true; t.d.x = u.x + 150; t.d.y = u.y; t.d.hp = t.d.max;
   t.go(.05);
   const want = ((100 + .4 * u.ad) * 1.5 * 1.5 * 100) / (100 + t.d.armor);
-  u.st = 2; u.qT = 3;
   t.s({ k: 'q', x: t.d.x, y: t.d.y });
   t.go(.21);
-  ok('the next uppercut deals bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+  ok('the next Q is the uppercut at once, with bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+
+  ok('it starts the cooldown and is used up', u.cd.q > 0 && !u.st && !(u.clean > 0));
+
+  const snap = () => { u.shields[0].n = u.shield = 5; put(); for (let i = 0; i < 60 && !t.ev.includes('show:shieldbreak'); i++) t.go(1 / 60); t.d.order = null; t.d.dummy = true; };
+  const Q = () => t.s({ k: 'q', x: u.x + 200, y: u.y }), up = () => t.ev.includes('show:qtell');
+  u = W();
+  u.cd.q = 7;
+  snap();
+  const left = u.cd.q;
+  Q();
+  t.go(.5);
+  ok('a cooldown that is running stays', left > 5 && Math.abs(left - u.cd.q - .5) < .1 && !up(), left.toFixed(1));
+  t.go(u.cd.q + 1);
+  Q();
+  t.go(.1);
+  ok('and the first Q after it is the uppercut', up() && u.cd.q > 0);
+
+  u = W();
+  u.st = 1; u.qbuf = 1; u.qbufT = 4;
+  snap();
+  ok('in the middle of a combo it skips the punch', u.st === 2 && !u.qbuf);
+  Q();
+  t.go(.5);
+  ok('to the uppercut', up());
+
+  u = W();
+  snap();
+  t.go(5.2);
+  ok('unused it is gone after 5 s, and Q is still ready', !u.st && !(u.clean > 0) && !(u.cd.q > 0));
+  Q();
+  t.go(.1);
+  ok('then Q starts with the jab again', u.st === 1 && u.qbuf === 1);
 
   u = W();
   u.shields.push({ n: 200, left: 2 }); // a Barrier beside it

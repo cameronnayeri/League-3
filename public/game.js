@@ -58,6 +58,7 @@ let o = {
   click: 'ring', // the mark where you clicked to walk (clicks.js)
   cursor: 'dot', // the cursor (clicks.js)
   follow: false,
+  only: 'c', // hold it and clicks only hit champions, changed under Controls
   tune: {}
 };
 
@@ -631,10 +632,12 @@ const roamHeard = e => {
   if (champ && e.s === 'roamshake') Snd.play('rfear', e.t);
 };
 // Drunk's, Cameron's mixes from her sound board. Those that say none play from drunkHeard, or from fx/drunk.js when the picture gets there
-const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank' };
+const DRUNK = { drunkq: 'none', drunkbounce: 'dh', drunkheal: 'none', drunksting: 'none', drunkw: 'dw', drunkhang: 'none', drunke: 'de', drunkkicked: 'none', drunkpoison: 'none', drunkache: 'none', drunktie: 'none', drunksnap: 'none', drunkyank: 'dyank', drunkhook: 'none', drunkreel: 'none', drunkreeled: 'none' };
 const drunkSound = e => (e.s === 'drunkr' ? (e.kind === 2 ? 'dr' : 'dropes') : DRUNK[e.s]);
-const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: 'dache', drunksnap: 'dsnap' }; // heard at whoever it happens to
+const DRUNKAT = { drunkheal: 'dheal', drunksting: 'dh', drunkhang: 'dhang', drunkkicked: 'dehit', drunkache: '' /* each beat of the poison. Quiet for now, Cameron's wish: write 'dache' here to hear it again */, drunksnap: 'dsnap' }; // heard at whoever it happens to
 const drunkHeard = e => {
+  if (e.s === 'drunkhook') Snd.play('dropes', e.u, 1.2, .5); // the pull of her E: the whips of her ropes, and a smaller haul
+  if (e.s === 'drunkreeled' && e.t && e.t.x != null) Snd.play('dyank', e.t, 1.15, e.t.kind === 'champ' ? .55 : .2);
   if (DRUNKAT[e.s] && e.t && e.t.x != null) Snd.play(DRUNKAT[e.s], e.t, 1, e.t.kind === 'champ' ? 1 : .35);
 };
 const DRUNKUP = { q: 'dqup', e: 'deup', ult: 'drup' }; // her wind ups, by the move that starts
@@ -979,10 +982,10 @@ function react(e) {
           if (e.s === 'roamquake' && dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15);
         }
         /* Drunk's kick lands: whoever is hit flashes, freezes and flinches hard, and the camera feels it */
-        if (e.s === 'drunkkicked' && e.t && e.t.x != null) {
+        if ((e.s === 'drunkkicked' || e.s === 'drunkreeled') && e.t && e.t.x != null) {
           const champ = e.t.kind === 'champ';
-          if (W3) W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
-          if (mine || e.t === me) shake = Math.max(shake, ((champ ? .5 : .25) * Juice.J.shake) / 100);
+          if (W3 && e.s === 'drunkkicked') W3.hit(e.u, e.t, champ ? 2.4 : 1.6, mine || e.t === me);
+          if (mine || e.t === me) shake = Math.max(shake, ((champ && e.s === 'drunkkicked' ? .5 : .25) * Juice.J.shake) / 100);
         }
         /* Boulder's chips of rock stand in for the plain sparks, and his flat marks have a switch in Effects */
         if (e.v && !own && !(e.u && e.u.key === 'boulder' && (e.v === 'spark' || !W3 || !W3.boulder.circles(e.v === 'curve' ? 'boom' : 'hit')))) fx.push({ ...e, k: 'show', t: 0 });
@@ -1022,7 +1025,7 @@ function react(e) {
       if (e.s === 'slap' && e.u && e.u.key === 'nue' && dist(e, me) < 1200) shake = Math.max(shake, .45);
       if (e.s === 'flurry' && dist(e, me) < 1200) shake = Math.max(shake, .22);
       if (e.s === 'shieldbreak' && mine) {
-        say('Shield broken. Your next uppercut hits harder');
+        say('Shield broken. Your next Q is the uppercut');
       }
       return;
     /* items: an active was used, or a passive that waits for its moment went off */
@@ -1272,11 +1275,17 @@ function under(ally, only, self) {
   return b;
 }
 
+/* Target champions only: while its key (o.only) is held, clicks and attack moves go past minions, monsters and towers.
+   onlyBy is the key that is down, by its place, since Shift changes the letter of some keys */
+let onlyBy = '';
+const champOnly = () => (onlyBy ? u => u.kind === 'champ' : undefined);
+const foeUnder = () => under(false, champOnly());
+
 const send = c => (net ? net.ready && net.cmd(c) : w.send('me', c));
 const mark = (p, c) => marks.push({ x: p.x, y: p.y, t: 0, c });
 
 function right(first) {
-  const u = first && under();
+  const u = first && foeUnder();
   if (u) {
     send({ k: 'attack', id: u.id });
     lock(u);
@@ -1289,9 +1298,9 @@ function right(first) {
 
 function amove() {
   aim = false;
-  const u = under();
+  const u = foeUnder();
   const p = G(mouse.x, mouse.y);
-  send(u ? { k: 'attack', id: u.id } : { k: 'amove', ...p });
+  send(u ? { k: 'attack', id: u.id } : { k: 'amove', ...p, ...(onlyBy ? { only: 1 } : {}) });
   mark(p, 'red');
 }
 
@@ -1428,7 +1437,7 @@ function act(k, shift, own) {
   const pal = own ? me : pals && under(true, u => u.team === 0 && u.kind === 'champ', true);
   send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
-    const t = under();
+    const t = foeUnder();
     if (t) lock(t);
   }
 }
@@ -1676,6 +1685,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === o.only) {
+    e.preventDefault();
+    onlyBy = e.code || k;
+    return;
+  }
   if (k === 'escape' && panel.cancel()) {
     e.preventDefault();
     return;
@@ -1731,6 +1745,7 @@ addEventListener('keydown', e => {
 // the match goes on while you are in another window
 addEventListener('keyup', e => {
   if (e.key === ' ') centering = false;
+  if (onlyBy && (e.code || e.key.toLowerCase()) === onlyBy) onlyBy = '';
   if (swingIt && e.key.toLowerCase() === swingIt.k) swingGo();
   const k = e.key.toLowerCase();
   const H = mode === 'play' && me && w && w.hook && w.hook(me);
@@ -1751,6 +1766,7 @@ const quiet = () => {
   clearTimeout(lostT);
   scores(false);
   swingIt = null;
+  onlyBy = '';
   rmb = centering = aim = dragMini = mouse.in = false;
   if (slide) {
     slide.dispatchEvent(new Event('change'));
@@ -1770,6 +1786,39 @@ document.addEventListener('visibilitychange', () => {
     away = !document.hasFocus();
   }
 });
+
+/* another key for Target champions only: click it under Controls, then press the new one. Keys that do something already are refused */
+const TAKEN = 'qwerdfasbpotymlnkj123456 ';
+const onlyName = () => ($('onlykey').textContent = o.only.toUpperCase());
+let picking = false;
+const pickedKey = () => {
+  picking = false;
+  onlyName();
+};
+$('onlykey').onclick = e => {
+  e.currentTarget.blur();
+  picking = true;
+  $('onlykey').textContent = 'Press a key';
+};
+addEventListener('pointerdown', () => picking && pickedKey(), true);
+addEventListener(
+  'keydown',
+  e => {
+    if (!picking) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const k = e.key.toLowerCase();
+    if (k === 'escape') return pickedKey();
+    if (k.length > 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (TAKEN.includes(k)) return void ($('onlykey').textContent = `${k === ' ' ? 'Space' : k.toUpperCase()} is taken`);
+    o.only = k;
+    save();
+    pickedKey();
+  },
+  true
+);
+if (typeof o.only !== 'string' || o.only.length !== 1 || TAKEN.includes(o.only)) o.only = 'c';
+onlyName();
 
 $('full').onclick = e => {
   e.currentTarget.blur();
@@ -1965,7 +2014,8 @@ const perks = i =>
    the lighter while it can be lit */
 const ALTPIC = {
   clobber: { q: u => ['', '2', '3'][(u.st || 0) - (u.qbuf > 0 ? 1 : 0)] || '' },
-  smokey: { e: u => (u.eS ? '2' : '') }
+  smokey: { e: u => (u.eS ? '2' : '') },
+  drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
 const barKey = () => me.key + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
@@ -4593,7 +4643,7 @@ function step(t) {
 
     Snd.ear = { x: cam.x, y: cam.y };
     view = w.view(0);
-    hover = mouse.in && !me.dead ? under(true) : null;
+    hover = mouse.in && !me.dead ? under(true, champOnly()) : null;
     cursor(aim ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
