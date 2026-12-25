@@ -303,7 +303,7 @@ put('boulder', {
     qLeast: ['Q damage never drops below', 20, '% of the first hit', [0, 100, 5]],
     ...hurts('w', 'W explosion', 80, 40, 60),
     ...hurts('e', 'E swing', 45, 25, 40),
-    pUp: ['Passive each', 6, '% move speed'],
+    pUp: ['Passive each', 5, '% move speed'],
     pMax: count('Passive stacks up to', 6, ' times'),
     pTime: ['Passive lasts', 4, ' s'],
     qLen: ['Q range', 2000, ' units'],

@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-25: Boulder's passive gives 5% move speed a stack (was 6%), so 30% at all six stacks (was 36%)
 - 2026-12-25: Boulder's Q drops with every hit of the same boulder on the same target: 100%, 50%, 25%, then never below 20%. Each target is counted by itself. Two sliders: how much it loses each time, and the minimum. A new boulder or one powered up by E still does full damage
 - 2026-12-24: Boulder's Q has less base damage and scales better: 50 to 170 plus 90% attack damage (was 70 to 210 plus 65%). The same boulder does half of Q's damage to a target it already hit. A new boulder, or one powered up by E, does full damage. New slider: Q damage when the same boulder hits the same target again
 - 2026-12-24: The shared CLAUDE.md is up to date about Boulder's sounds, for the pull request into main
