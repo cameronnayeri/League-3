@@ -298,6 +298,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-25: The pull of Drunk's E gives a stack of Tipsy for each champion it pulls, like the push already did
 - 2026-12-25: Drunk's E can be pressed again for 0.75 s, half as long as before (Cameron found 1.5 s too long)
 - 2026-12-25: Ike's W: any basic attack or katana attack pops a full mark now, not only Q. Popping it makes him 30% faster for 2 s. His whole new kit goes to `main`
 - 2026-12-25: Main is in this branch again. Champions only (C), Clobber's uppercut from a broken shield, the move speed slider and Drunk's changes are on main (PR 30). Ike's new kit stays here. New from main: One Lane runs diagonally, shots bounce off the real line of the walls, and Clug's own Boulder sounds take the place of the stand ins
