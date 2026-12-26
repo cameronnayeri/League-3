@@ -586,7 +586,7 @@ const servoSays = e =>
       : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, Clug's mixes from his sound board. The others still have none of their own
-const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump' };
+const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbdud: 'none', bbpull: 'bbrush', bbvault: 'bbrush' };
 const BOULD = { pull: 'bqup', boulderq: 'bq', rockhit: 'none', bouncew: 'bbounce', bounces: 'bagain' };
 // his boulder rolls over somebody. Quieter on minions, or a whole wave drowns out the rest
 const bouldHeard = e => { if (e.s === 'rockhit') Snd.play('bqhit', e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); };

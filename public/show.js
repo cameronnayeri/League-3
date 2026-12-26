@@ -2232,7 +2232,7 @@ window.Show = c => {
       }
       ready();
       Object.assign(c.me, { level: 1, xp: 0, pts: 0 });
-      Object.assign(c.me.rank, { q: 1, w: 1 }); // the bomb and the bat
+      Object.assign(c.me.rank, { q: 1, w: 1, e: 1, r: 1 }); // the whole try of his kit
       c.w.refresh(c.me);
       goAt('far');
       S.far = Math.max(S.far, .7);
@@ -2245,15 +2245,15 @@ window.Show = c => {
   }
 
   /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
-  const FEEL = [['qHigh', 'Toss, how high'], ['qFall', 'Toss, how fast it falls'], ['qFar', 'Toss, how far in front'], ['wWait', 'Swing, time to the hit'], ['wBand', 'Straight, how forgiving'], ['wFast', 'Straight, speed'], ['wHome', 'Home run, power'], ['wFall', 'Home run, how fast it falls'], ['wSteep', 'Straight up starts at'], ['wSlide', 'Slide, speed'], ['wRoll', 'Slide, how far'], ['wReach', 'Reach of the bat'], ['qBlast', 'Size of the blast']];
-  const HITS = { up: 'Too early, straight up', home: 'Home run', level: 'Straight', slide: 'Too late, it slides' };
+  const FEEL = [['qOut', 'Toss: thrown ahead this far (0: stays at his hip)'], ['qBeat1', 'Toss, at his bat the first time after'], ['qBeat2', 'Toss, at his bat the second time after'], ['wWait', 'Swing, time to the hit'], ['wClean', 'Clean within'], ['wSloppy', 'Sloppy within'], ['wDrive', 'Drive, speed'], ['wDriveLen', 'Drive, how far'], ['wLobMin', 'Lob, at least'], ['wLobMax', 'Lob, at most'], ['wLobT1', 'Lob, time in the air when long'], ['pClean', 'Second hit, clean within'], ['pSloppy', 'Second hit, sloppy within'], ['rRing', 'R, size of the ring'], ['rTime', 'R, time in the air'], ['wReach', 'Reach of the bat'], ['qBlast', 'Size of the blast']];
+  const HITS = { drive: 'Drive', lob: 'Lob', crack: 'Second hit, under his own lob', ult: 'Bring it in', whiff: 'Missed' };
   function lastHit() {
     const line = el('b', '', 'No hit yet');
     let seen = null;
     const look = () => {
       if (!line.isConnected && seen !== null) return;
       const L = c.me.bbLast;
-      if (L && L !== seen) line.textContent = `${HITS[L.how]}. It was ${Math.round(L.high)} high and goes ${Math.round(L.far)} far`;
+      if (L && L !== seen) line.textContent = `${HITS[L.how]}${L.q === 'whiff' ? '' : L.q === 'clean' ? ', clean' : ', sloppy'}. ${Math.abs(L.off) < .005 ? 'Right on it' : Math.round(Math.abs(L.off) * 100) / 100 + ' s ' + (L.off < 0 ? 'early' : 'late')}`;
       seen = L || 0;
       requestAnimationFrame(look);
     };
@@ -2267,7 +2267,7 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'Q tosses the bomb, always the same way. W swings the bat. The bomb flies the way it is from his body, so walk around it to aim. When you swing decides the rest: too early and it goes up, a little early is a home run, at bat height it flies straight and fast, too late and it slides. The two rings on the street meet when it is at bat height. Right click runs and attacks.'
+        'A rough try of a new kit. Q flips a bomb up at his hip and it comes with him. It is at his bat twice, when the colored ring meets the white one. W at the cursor on the orange ring is a drive: flat and fast into the first enemy. W on the blue ring, after the hop, is a lob over everybody to the cursor. Stand in the landing circle of your lob and swing as it comes down to hit it again. R on the blue ring pulls everybody in its big ring together. E vaults. Right click runs and attacks.'
       ),
       lastHit(),
       el('p', 'mut', 'Slow motion'),
