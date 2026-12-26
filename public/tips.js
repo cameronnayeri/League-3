@@ -22,8 +22,9 @@ const spell = (s, key, level = 1) => { const N = root.Tips.num || root.Moba, { B
 root.Tips = { ROWS, spell, value: (u, r, rank) => { const i = Math.min(r.v.length, Math.max(1, rank)) - 1; return r.now ? r.now(u, i) : r.v[i] + (r.ad || 0) * u.ad + (r.plus || 0) * (u.ad - u.def.ad) + (r.hp || 0) * u.max; },
   num: null, get(u, k, cool) { const d = u.def, { BLINK, RUSH } = root.Tips.num || root.Moba;
     if (k === 'd' || k === 'f') return root.Tips.spell((u.spells || { d: 'blink', f: 'rush' })[k], k.toUpperCase(), u.level);
-    const id = u.key + '.' + k, rows = ROWS[u.key][k].map(r => r.kit ? { ...r, v: [d.kit[r.kit]] } : live(d, r)); if (k === 'passive') return { id, key: 'Passive', name: d.passive[0], text: d.passive[1], rank: 1, rows };
-    const far = d.kit[k + 'Len'] || 0; if (GLOBAL[id]) rows.push({ n: 'Range', say: 'The whole map' }); if (d.cd[k][0]) rows.push({ n: 'Cooldown', v: d.cd[k], u: ' s', now: u.rank[k] && Math.abs(cool(u, k) - d.cd[k][u.rank[k] - 1]) > .01 ? () => cool(u, k) : null });
-    return { id, key: k.toUpperCase(), name: d[k][0], text: d[k][1], rank: u.rank[k], max: k === 'r' ? 3 : 5, rows, reach: far }; } };
+    const L = root.Cast.LIST[u.key], alt = L.alt && L.alt(d), T = alt || d, cds = alt && alt.cd[k] || (d.cd || {})[k]; // a second kit has its own words and rows
+    const id = u.key + '.' + k, rows = alt && alt.rows[k] ? [...alt.rows[k]] : ROWS[u.key][k].map(r => r.kit ? { ...r, v: [d.kit[r.kit]] } : live(d, r)); if (k === 'passive') return { id, key: 'Passive', name: T.passive[0], text: T.passive[1], rank: 1, rows };
+    const far = alt && k !== 'w' ? { q: d.kit.nqLen, e: d.kit.neReach, r: d.kit.rLen }[k] || 0 : d.kit[k + 'Len'] || 0; if (GLOBAL[id]) rows.push({ n: 'Range', say: 'The whole map' }); if (cds[0]) rows.push({ n: 'Cooldown', v: cds, u: ' s', now: u.rank[k] && Math.abs(cool(u, k) - cds[u.rank[k] - 1]) > .01 ? () => cool(u, k) : null });
+    return { id, key: k.toUpperCase(), name: T[k][0], text: T[k][1], rank: u.rank[k], max: k === 'r' ? 3 : 5, rows, reach: far }; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined') module.exports = globalThis.Tips;

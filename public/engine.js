@@ -1222,7 +1222,7 @@ function World(mapSettings, opt = {}) {
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(u.def.cd[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((((hook(u).cds && hook(u).cds(u, k)) || at(u.def.cd[k], u.rank[k])) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
@@ -2013,6 +2013,9 @@ function World(mapSettings, opt = {}) {
     u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc };
   }
 
+  /* an attack that a move order does not call off: he drives while it winds up (Servo's new Q) */
+  const rolls = u => !!(hook(u).rolls && hook(u).rolls(u));
+
   /* rest: an ability just went off and he cannot walk, attack or use the next one yet. A kit starts it with rest(u, seconds) */
   const busy = u => u.dash || u.cast || u.leap || u.knock || u.rest > 0;
   function spell(u, c) {
@@ -2042,7 +2045,7 @@ function World(mapSettings, opt = {}) {
       return emit('no', { u, s: `${K} is not ready` });
     }
     if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
-      u.sbuf = c;
+      u.sbuf = hook(u).queue ? hook(u).queue(u, c) : c;
       return;
     }
     {
@@ -2301,7 +2304,7 @@ function World(mapSettings, opt = {}) {
       return;
     }
     if (k === 'move') {
-      stopAttack(u, 1);
+      if (!rolls(u)) stopAttack(u, 1);
       u.recall = 0;
       const q = nearFree(n, c.x, c.y);
       u.order = { k, x: q.x, y: q.y };
@@ -2572,7 +2575,15 @@ function World(mapSettings, opt = {}) {
     if (u.rest > 0) return;
 
     if (u.wind) {
+      const on = rolls(u);
       swing(u);
+      const a = u.order;
+      if (on && a && a.k === 'move') {
+        const [fx, fy] = [u.fx, u.fy];
+        if (follow(u, a, speed(u))) u.order = u.path = null;
+        else brush(u);
+        if (u.wind) [u.fx, u.fy] = [fx, fy]; // he drives one way and still aims the other
+      }
       return;
     }
 
@@ -2673,7 +2684,8 @@ function World(mapSettings, opt = {}) {
     u.path = null;
     if (u.atk <= 0) {
       face(u, t);
-      u.wind = { t: u.late || 0, d: u.def.wind / rate(u), t0: t };
+      const d = u.def.wind / rate(u);
+      u.wind = { t: u.late || 0, d: hook(u).windFor ? hook(u).windFor(u, d) : d, t0: t };
       emit('wind', { u });
     } else {
       face(u, t);

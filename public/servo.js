@@ -1824,8 +1824,11 @@ function swingPose(a, I, q, e) {
   const way = root.Cast ? root.Cast.swing : p => p;
   const w2 = 2 * e.half;
   let Y;
-  // comes back to the edge already moving
-  if (t < W) {
+  if (e.quick) {
+    // the new E (kitNew 2): no drawing in first. The arm shoots out while it turns to the edge, carry() takes it there from wherever it is
+    Y = e.g - e.s * e.half + (t < W ? 0 : e.s * w2 * root.Cast.whip((t - W) / T));
+  } else if (t < W) {
+    // comes back to the edge already moving
     const k = t / W;
     const D = Math.max(A.eBack * RAD, (.35 * w2 * W) / T);
     Y = e.g - e.s * e.half - e.s * (D * k * (1 - k) + A.eCock * RAD * 16 * k * k * (1 - k) * (1 - k));
@@ -1834,12 +1837,12 @@ function swingPose(a, I, q, e) {
   }
   const n0 = A.eSnap;
   const n1 = 1 - n0;
-  const E = soft5((t - n0 * W) / (n1 * W));
-  const S = soft5((t - (n0 + .02) * W) / ((n1 - .02) * W));
-  const R = soft5((t - (n0 + .06) * W) / ((n1 - .06) * W + .12 * T));
+  const E = e.quick ? 1 : soft5((t - n0 * W) / (n1 * W));
+  const S = e.quick ? 1 : soft5((t - (n0 + .02) * W) / ((n1 - .02) * W));
+  const R = e.quick ? 1 : soft5((t - (n0 + .06) * W) / ((n1 - .06) * W + .12 * T));
   const [s0, e0, r0] = A.eTuck;
   const H = held(e.reach || 340, 1 + A.eSwell);
-  const out = soft5((t / W - A.eLong[2]) / (A.eLong[3] - A.eLong[2]));
+  const out = e.quick ? 1 : soft5((t / W - A.eLong[2]) / (A.eLong[3] - A.eLong[2]));
   const heavy = cl(((e.reach || 340) - 340) / 200, -.4, 1.3);
   const [u0, u1] = A.eLong;
   Object.assign(q, {
@@ -1847,7 +1850,7 @@ function swingPose(a, I, q, e) {
     sh: mix(s0, H.sh, S) * RAD,
     el: mix(e0, H.el, E) * RAD,
     wr: (mix(r0, H.wr, R) - A.eWhip * (1 + .4 * heavy) * Math.sin(Math.PI * R)) * RAD,
-    up: mix(D.upper, H.up, soft5((t / W - u0) / (u1 - u0))),
+    up: mix(D.upper, H.up, e.quick ? 1 : soft5((t / W - u0) / (u1 - u0))),
     fo: mix(D.fore, H.fo, out),
     grow: 1 + A.eSwell * out
   });
@@ -1863,7 +1866,7 @@ function swingPose(a, I, q, e) {
     }
     a.eRun = [-u[1] * e.s, u[0] * e.s, (A.eStop / A.eHit) * (1 + heavy)];
   }
-  a.lastAim = Y + e.s * .3;
+  a.lastAim = Y + (e.quick ? 0 : e.s * .3);
   a.lostT = 0;
 }
 

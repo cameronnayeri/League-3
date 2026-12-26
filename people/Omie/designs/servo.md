@@ -476,3 +476,13 @@ A precise industrial robot: short, dry, a punch and a little electricity. The ba
 - The laser hits at once, so it has no hit sound of its own. Neither have the ones it goes through.
 - Left out because they came out almost silent: shot4, slam2, splat1.
 - Not there: driving, the arm sliding out, lenses lighting up, R ending, tar bubbling.
+
+## A second kit to try (2026-12-26, waiting for Omie)
+
+The switch is the slider `kitNew`: 1 is today's kit, 2 the new one. Its numbers start with `n` and the key (`nqLen`, `neReach`, `nrAim`), all sliders. `test/servo-kit2.js` checks every rule, `test/servo-kit2-online.js` plays it over a slow line.
+
+- **Emitters belong to Q:** none before it is learned. .95 attacks a second, and .12 to .20 more for each one lit.
+- **Q:** the next attack is a beam (`ray()`), 800 long and 50 wide. Who was clicked decides what the others take: all of it behind a champion or monster, 60% behind a minion. Champions nothing can touch do not count. Two or more champions on it take 50% more each. He drives on while it winds up, and a move order does not call it off (`rolls()`), so the line moves with him until it leaves.
+- **E:** one press. A quarter turn that ends at the mouse, from the side of the nearest champion (`sideOf()`). The page sends the end and the side along (`press()`), so the server swings the same way. `carry()` steers whoever is caught round onto the line, then out along it, up to where he can just still shoot them. If he Blinks or is thrown during the sweep, whoever he carries drops where they are.
+- **E and tar:** whoever E hit and who touches the tar within 1 s before or after is stuck (`sticky()`). It starts when they stop flying.
+- **R:** every sixth laser is wide. R again, or the end of the time, aims a last shot (`u.fin`) for .5 s. Which way it goes is fixed as the aim starts, he can drive meanwhile. R still turns it to the mouse up to .2 s after the time ran out. A stun as the time runs out loses it.

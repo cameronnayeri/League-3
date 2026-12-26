@@ -605,6 +605,7 @@ const swingRun = ({
   after = null,
   cut = 9,
   reach = 340,
+  quick = 0,
   v = [0, 0]
 }) => {
   const a = A.make('e');
@@ -625,6 +626,7 @@ const swingRun = ({
         k: 'e',
         id: 'e1',
         reach,
+        quick,
         g,
         s: side,
         half,
@@ -648,7 +650,7 @@ const swingRun = ({
     }
 
     if (tw >= W && tw < W + T) {
-      const want = g + side * half * (2 * Cast.swing((tw - W) / T) - 1);
+      const want = g + side * half * (2 * (quick ? Cast.whip : Cast.swing)((tw - W) / T) - 1);
       R.line = Math.max(R.line, Math.abs(A.wrapA(Y - want)) / RAD);
       const d = Math.hypot(m[0], m[1]);
       R.reach = Math.min(R.reach, d);
@@ -701,6 +703,21 @@ const swingRun = ({
   );
   ok(worst.jump < 9500, `nothing jumps, even turned right round: at most ${worst.jump.toFixed(0)} units a second`);
   ok(over[0] > 5 && over[1] < 45, `it carries on past the end for ${over.map(v => v.toFixed(0)).join(' to ')} degrees`);
+}
+/* the new kit's E: nothing drawn in first, fastest at the start */
+{
+  const w = { line: 0, reach: 1e9, low: 1e9, jump: 0, inside: true };
+  for (const face of [0, .7, 2.2, .7 + Math.PI, -1.6])
+    for (const side of [1, -1])
+      for (const dt of [1 / 30, 1 / 60, 1 / 144])
+        for (const arc of [90, 150]) {
+          const r = swingRun({ face, side, dt, arc, W: .15, T: .15, reach: 400, quick: 1 });
+          w.line = Math.max(w.line, r.line); w.reach = Math.min(w.reach, r.reach); w.low = Math.min(w.low, r.low); w.jump = Math.max(w.jump, r.jump);
+          w.inside = w.inside && r.inside;
+        }
+  ok(w.line < 6 && w.reach > 350, `New E: on the rules' line within ${w.line.toFixed(1)} degrees, at least ${w.reach.toFixed(0)} out`);
+  ok(w.inside && w.low > 45, `New E: joints inside their limits, lowest ${w.low.toFixed(0)}`);
+  console.log('     New E moves at most ' + w.jump.toFixed(0) + ' units a second');
 }
 for (const [W, T, arc] of [[.05, .05, 15], [.05, .25, 100], [.3, .05, 100], [.3, .25, 35]]) {
   const r = swingRun({ W, T, arc, face: 2.5 });

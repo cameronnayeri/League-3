@@ -407,11 +407,17 @@ function Match(go, settings, send) {
     // your own Q is shown at once and kept by your page
     u.em = a[c.em] || 0;
     u.emA = a[c.emA] || 0;
-    if (all) u.sen = a[c.sen] || 0;
+    if (all) {
+      u.sen = a[c.sen] || 0;
+      u.rN = a[c.rN] || 0;
+    }
+    u.rCh = a[c.rCh] || 0;
     /* your own R starts at once: what the server said before it heard of it does not count */
     if (u.pid !== 'me') {
       u.ovArm = a[c.ovArm] || 0;
       u.ovN = a[c.ovN] || 0;
+      u.beamA = a[c.qbA] ? a[c.qbA] - 10 : null;
+      u.fin = a[c.lsK] ? { a: a[c.lsA], t: a[c.lsT], d: u.def.kit.nrAim, auto: a[c.lsK] > 1 ? 1 : 0 } : null;
     }
 
     // charmed, and Ike's: his backstab marker on this champion; your own charge is kept by your page
@@ -555,7 +561,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0, fin: null, ...(u.def.kit && u.def.kit.kitNew === 2 ? { ovArm: 0, ovN: 0 } : {}) });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
@@ -678,6 +684,23 @@ function Match(go, settings, send) {
       } /* over there it is still a moment ago */ else if (quiet && (odd.lk = (odd.lk || 0) + 1) >= 5) {
         odd.lk = 0;
         hold(u, a);
+      }
+    }
+
+    /* the last shot of Servo's R. His own press aims at once, but as soon as the server has heard of it (heard) its word
+       counts: it may have been too late, and then the shot goes at the last champion he hit, which only the server knows */
+    if (a[c.lsK] || u.fin) {
+      const F = u.fin;
+      const d = u.def.kit.nrAim || 0;
+      const t = a[c.lsT] + age * TICK;
+      const heard = !F || F.auto || at == null || at >= n - Math.round(F.t / TICK) + 2;
+      if (!a[c.lsK]) {
+        /* it may start a few steps later over there */
+        if (F && (F.auto ? quiet : at == null || at >= n - Math.round(F.t / TICK) + 8)) u.fin = null;
+      } else if (heard && t < d) {
+        // auto: it leaves when the server says so
+        const mine = F && !F.auto && a[c.lsK] === 1;
+        u.fin = { a: a[c.lsA], t: F && Math.abs(F.t - t) < .1 ? F.t : t, d, auto: mine ? 0 : 1 };
       }
     }
 

@@ -583,7 +583,11 @@ const servoSays = e =>
       : 'servolaser'
     : e.s === 'servoland' && e.emp
       ? 'servobighit'
-      : e.s;
+      : e.s === 'servolast'
+        ? 'servobig'
+        : e.s === 'servolastup'
+          ? 'servowc'
+          : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, Clug's mixes from his sound board. The others still have none of their own
 const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbdud: 'none', bbpull: 'bbrush', bbvault: 'bbrush' };
@@ -882,6 +886,7 @@ function react(e) {
         if (mine && e.s === 'servoehit') shake = Math.max(shake, .22);
         if (mine && e.emp && e.mode === 'laser') shake = Math.max(shake, .18);
       }
+      if (mine && e.s === 'servolast') shake = Math.max(shake, .35);
       S(
         (e.u &&
           ((e.u.key === 'nue' && NUE[e.s]) ||
@@ -1220,7 +1225,12 @@ function amove() {
 /* an ability aimed by holding its key (look.swing in champs.js, Servo's E). Where you point when you press it is the middle of the swing and stays that way in the world, wherever you drive.
    Pulling the mouse sideways, as seen on the screen, picks the side, and pulling back changes it again. How far you pull means nothing. Let go to swing */
 let swingIt = null;
-const swings = k => (Cast.LIST[me.key].look || {}).swing === k;
+// a kit can say that its key goes off as it is pressed after all, and send along what it saw then (tap and press)
+const taps = k => {
+  const H = w.hook(me);
+  return !!(H.tap && H.tap(me, k));
+};
+const swings = k => (Cast.LIST[me.key].look || {}).swing === k && !taps(k);
 
 function swingStart(k) {
   const p = G(mouse.x, mouse.y);
@@ -1346,7 +1356,7 @@ function act(k, shift) {
   /* an ability for the ally under the mouse: pals in a kit says which keys */
   const H = w.hook(me);
   const pal = H && H.pals && H.pals.includes(k) && under(true, u => u.team === 0 && u.kind === 'champ');
-  send({ k, ...at, ...(pal ? { id: pal.id } : {}) });
+  send({ k, ...at, ...(pal ? { id: pal.id } : {}), ...(taps(k) ? H.press(me, at) : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = under();
     if (t) lock(t);
@@ -3233,9 +3243,9 @@ function bars(u, x, y) {
   g.fillText(u.level, b[0] - 13.5, b[1] + 9.5);
   /* every move with a cast time fills a bar until it goes off. It stays full and white for a blink, so even a quick one
      can be seen */
-  const k = u.cast || u.eUp || u.wUp;
+  const k = u.cast || u.eUp || u.wUp || u.fin;
   const seen = casting.get(u);
-  const /* eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */ full =
+  const /* eUp, wUp, fin: Servo's E, W and last shot wind up while he moves, with the same quick bar */ full =
       k && k.d < 5 ? clamp((k.t + al * TICK) / k.d, 0, 1) : 0;
   if (full) casting.set(u, { at: w.t, k: full });
   const done = !full && seen && w.t - seen.at < .07 && seen.k > .85;
@@ -3681,6 +3691,7 @@ function draw(dt) {
     farOne && { t: farOne, ext: w.rangeTo(me, farOne) - me.range }
   );
   ServoLock.ground(pen);
+  W3.svAims(pen, L, pos, me, w.hook(me), w.rangeTo, hover, G(mouse.x, mouse.y));
   if (W3.svPools) W3.svPools(pen);
   /* the true size of everything: a shot hits when its circle touches a body's circle */
   if (Juice.P.areas) {

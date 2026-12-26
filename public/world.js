@@ -2367,6 +2367,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     beebo: { hit: e => env.beeboHit(e), boom: e => env.beeboBoom(e) },
     tarot,
     svPools,
+    svAims: (...a) => env.svAims(...a),
     svShade: (...a) => env.svShade(...a),
     servo: u => {
       const s = ST.get(u.id);
@@ -2451,7 +2452,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         }
         return false;
       }
-      if (/^servo(w(c|hit|stop)?|ehit|catch|pierce)$/.test(name) && u) {
+      if (/^servo(w(c|hit|stop)?|ehit|catch|pierce|last)$/.test(name) && u) {
         svW(u, name, e);
         return false;
       }

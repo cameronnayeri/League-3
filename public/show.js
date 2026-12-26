@@ -78,6 +78,7 @@ window.Show = c => {
     for (const f of paints) f();
   }
   function pick(v) {
+    calmDown();
     if (S.play) return v === 'a' ? c.w.send('me', { k: 'attack', id: dummy.id }) : press(v); // once, at the dummy
     S.what = v;
     turn = 0;
@@ -284,8 +285,14 @@ window.Show = c => {
     layout();
     for (const d of extra) if (!/Left|Right/.test(d.name)) c.w.leave(d.u);
     extra = extra.filter(d => /Left|Right/.test(d.name));
-    Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0, stun: 0, up: 0 });
+    Object.assign(c.me, { em, emA: 0, emIdle: 0, emDrop: 0, sen: 0, stun: 0, up: 0, fin: null, due: null, ovArm: 0 });
     for (const k of 'qwer') c.me.cd[k] = 0;
+  }
+  // only the target
+  function alone(em) {
+    scene(em);
+    for (const d of extra) c.w.leave(d.u);
+    extra = [];
   }
   /* more enemies for the lock-on scenes, around the target. Minions stand still, hit nothing and go when the scene changes */
   const champ = (name, dx, dy, key) => {
@@ -306,13 +313,15 @@ window.Show = c => {
     return u;
   };
 
+  // the new kit picks its side by itself
+  const isNew = () => c.me.key === 'servo' && c.me.def.kit.kitNew === 2;
+  const reachE = () => c.me.def.kit[isNew() ? 'neReach' : 'eReach'];
   const aimE = (dx, dy, s) =>
     c.w.send('me', {
       k: 'e',
       x: street.x + dx,
       y: street.y + dy,
-      a: Math.atan2(street.y + dy - c.me.y, street.x + dx - c.me.x),
-      s
+      ...(isNew() ? {} : { a: Math.atan2(street.y + dy - c.me.y, street.x + dx - c.me.x), s })
     });
   const stand = (dx, dy) => {
     put(dummy, street.x + dx, street.y + dy);
@@ -324,7 +333,73 @@ window.Show = c => {
 
   const aimW = (dx, dy) => c.w.send('me', { k: 'w', x: street.x + dx, y: street.y + dy });
   const fired = () => ((c.me.fired || []).length ? c.me.fired[c.me.fired.length - 1] : -1);
+  const aimR = (dx, dy) => c.w.send('me', { k: 'r', x: street.x + dx, y: street.y + dy });
   const SCRIPTS = {
+    /* the new kit. These start over by themselves, the last line says when */
+    'New: Q through a minion into a champion': () => {
+      alone(4);
+      stand(640, 0);
+      const m = minion(-340, 0, 1, 9000);
+      return [
+        [.5, () => cast('q')],
+        [.5, () => hit(m)],
+        [1, () => c.w.send('me', { k: 'stop' })],
+        [2.4, () => {}]
+      ];
+    },
+    'New: Q through two champions': () => {
+      alone(4);
+      stand(400, 0);
+      champ('Behind', 240, 15, 'smokey');
+      return [
+        [.5, () => cast('q')],
+        [.5, () => hit(dummy)],
+        [1, () => c.w.send('me', { k: 'stop' })],
+        [2.4, () => {}]
+      ];
+    },
+    'New: E carries a diver onto a second enemy, then Q': () => {
+      alone(4);
+      stand(70, 230);
+      champ('Second', 330, -230, 'smokey');
+      return [
+        [.6, () => aimE(400, 0)],
+        [.75, () => cast('q')],
+        [1.05, () => hit(dummy)],
+        [1.7, () => c.w.send('me', { k: 'stop' })],
+        [3, () => {}]
+      ];
+    },
+    'New: E, then W: stuck': () => {
+      alone(3);
+      stand(120, 240);
+      return [
+        [.6, () => aimE(400, 0)],
+        [.7, () => aimW(500, 0)],
+        [3.4, () => {}]
+      ];
+    },
+    'New: W, then E: stuck': () => {
+      alone(3);
+      stand(120, 240);
+      return [
+        [.5, () => aimW(500, 0)],
+        [1.3, () => aimE(400, 0)],
+        [3.4, () => {}]
+      ];
+    },
+    'New: R, the sixth wide laser and the last shot': () => {
+      alone(6);
+      stand(400, 0);
+      champ('Behind', 330, 10, 'smokey');
+      return [
+        [.4, () => aimR(400, 0)],
+        [.5, () => hit(dummy)],
+        [4.2, () => aimR(600, 0)],
+        [4.3, () => c.w.send('me', { k: 'stop' })],
+        [6, () => {}]
+      ];
+    },
     'Drive, strafe, reverse, turn': () => {
       scene(0);
       const L = [
@@ -1521,8 +1596,9 @@ window.Show = c => {
     const of = f => T.filter(t => f(key(t)));
     for (const [n, list] of [
       ['W, Meltdown', of(k => k[0] === 'w')],
-      ['E, Paddle', of(k => k[0] === 'e' && k !== 'eReach' && !k.startsWith('eCatch'))],
-      ['Knocked into the tar', of(k => k.startsWith('eCatch'))]
+      // the new kit has its own E numbers, further up
+      ...(isNew() ? [] : [['E, Paddle', of(k => k[0] === 'e' && k !== 'eReach' && !k.startsWith('eCatch'))]]),
+      [isNew() ? 'Stuck in the tar' : 'Knocked into the tar', of(k => k.startsWith('eCatch'))]
     ]) {
       out.push(
         el('h3', '', n),
@@ -1566,18 +1642,68 @@ window.Show = c => {
   /* E's reach. One number for the rules, the arm, the marks on the street and the smear behind the head. The arm slides
      out as far as it takes */
   let eShow = 0;
+  /* the new kit: the switch, all of its numbers by key, and its scenes */
+  const NEW = 'CHAMPS.servo.kit.kitNew';
+  const newKit = v => {
+    calmDown();
+    c.ask({ k: 'tune', set: { [NEW]: +v } });
+    setTimeout(drawServo, 0);
+  };
+  function newPart() {
+    const on = () => c.w.tuned[NEW] ?? c.w.was(NEW);
+    const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.servo\.kit\.n[qer][A-Z]/.test(t.id));
+    const get = id => c.w.tuned[id] ?? c.w.was(id);
+    return [
+      el('h3', '', 'Kit'),
+      seg([[1, "Kit: today's"], [2, 'New']], on, newKit),
+      ...(on() === 2
+        ? [
+            el('p', 'mut', 'W is the same in both, its numbers are below. The scenes start over by themselves, any click takes over.'),
+            ...Object.keys(SCRIPTS)
+              .filter(n => n.startsWith('New: '))
+              .map(n => kit.btn(n.slice(5), () => run(n))),
+            ...[['q', 'New kit: emitters and Q'], ['e', 'New kit: E'], ['r', 'New kit: R']].flatMap(([k, n]) => {
+              const list = T.filter(t => t.id.split('.').pop()[1] === k);
+              return [
+                el('h3', '', n),
+                ...list.map(t =>
+                  kit.dial(
+                    t.name.replace(/^New [QER] /, '').replace(/^and tar/, 'hit and tar').replace(/^./, s => s.toUpperCase()),
+                    t.min,
+                    t.max,
+                    t.step,
+                    t.unit,
+                    () => get(t.id),
+                    v => c.ask({ k: 'tune', set: { [t.id]: v } }),
+                    () => c.w.was(t.id)
+                  )
+                ),
+                kit.btn('Back to the usual numbers', () => {
+                  c.ask({ k: 'tune', set: Object.fromEntries(list.map(t => [t.id, null])) });
+                  setTimeout(drawServo, 0);
+                })
+              ];
+            })
+          ]
+        : [])
+    ];
+  }
   const REACH = 'CHAMPS.servo.kit.eReach';
   function ePart() {
     const t = Moba.TUNE.get(REACH);
     const get = () => c.w.tuned[REACH] ?? c.w.was(REACH);
     const set = v => c.ask({ k: 'tune', set: { [REACH]: +v } });
     return [
-      el('h3', '', 'E, how far he reaches'),
-      kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)),
-      seg([[260, '260'], [340, '340'], [450, '450'], [550, '550'], [600, '600']], get, v => {
-        set(v);
-        setTimeout(drawServo, 0);
-      }),
+      el('h3', '', isNew() ? 'E, how it looks' : 'E, how far he reaches'),
+      ...(isNew()
+        ? []
+        : [
+            kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)),
+            seg([[260, '260'], [340, '340'], [450, '450'], [550, '550'], [600, '600']], get, v => {
+              set(v);
+              setTimeout(drawServo, 0);
+            })
+          ]),
       kit.dial(
         'Head bigger while it hits',
         0,
@@ -1598,7 +1724,7 @@ window.Show = c => {
         }
       ),
       ...Object.keys(SCRIPTS)
-        .filter(n => n.startsWith('E: '))
+        .filter(n => !isNew() && n.startsWith('E: '))
         .map(n => kit.btn(n, () => run(n)))
     ];
   }
@@ -1610,8 +1736,8 @@ window.Show = c => {
     if (!eShow || u.key !== 'servo' || !S) return;
     const K = u.def.kit;
     const [x, y] = c.spot();
-    const h = (K.eArc * Math.PI) / 360;
-    const R = K.eReach;
+    const h = ((isNew() ? K.neArc : K.eArc) * Math.PI) / 360;
+    const R = reachE();
     pen.wedge(x, y, R, S.a0 - h, S.a0 + h, 32);
     pen.fill('#ffb020', u.sweep ? .28 : .14);
     pen.st('#ffb020', 3);
@@ -1927,7 +2053,12 @@ window.Show = c => {
   function run(n) {
     drill = null;
     hand(true);
-    script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })) };
+    script = { t0: c.w.t, list: SCRIPTS[n]().map(([w, f]) => ({ w, f })), again: n.startsWith('New: ') ? n : null };
+  }
+
+  // a scene that starts over by itself ends as soon as somebody plays
+  function calmDown() {
+    if (script && script.again) script = null;
   }
 
   function tickScript() {
@@ -1940,7 +2071,11 @@ window.Show = c => {
         e.f();
       }
     }
-    if (script.list.every(e => e.done)) script = null;
+    if (script.list.every(e => e.done)) {
+      const n = script.again;
+      script = null;
+      if (n) run(n);
+    }
   }
 
   const named = id =>
@@ -1954,11 +2089,15 @@ window.Show = c => {
       Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 });
     };
     servo.append(
+      ...newPart(),
       el('h3', '', 'Practise W and E'),
       el(
         'p',
         'mut',
-        'Three enemies stand still and walk back when you knock them away, two walk across. Hold E, pull the mouse to a side, let go. Knock somebody into your tar.'
+        'Three enemies stand still and walk back when you knock them away, two walk across. ' +
+          (isNew()
+            ? 'Press E: the sweep ends where you point. Carry somebody into your tar, or put the tar where they land.'
+            : 'Hold E, pull the mouse to a side, let go. Knock somebody into your tar.')
       ),
       kit.btn('Set it up, or start again', () => {
         hand(true);
@@ -1984,8 +2123,12 @@ window.Show = c => {
       ...moving(),
       ...rPart(),
       el('h3', '', 'Testing'),
-      kit.btn('Test layout', layout),
+      kit.btn('Test layout', () => {
+        calmDown();
+        layout();
+      }),
       kit.btn('Attack the target', () => {
+        calmDown();
         hand(true);
         c.w.send('me', { k: 'attack', id: dummy.id });
       }),
@@ -2037,7 +2180,7 @@ window.Show = c => {
       ),
       el('h3', '', 'Scripted moves'),
       ...Object.keys(SCRIPTS)
-        .filter(n => !/^[RE]: /.test(n))
+        .filter(n => !/^([RE]|New): /.test(n))
         .map(n => kit.btn(n, () => run(n))),
       el('h3', '', 'Model pose'),
       seg(
@@ -2816,14 +2959,15 @@ window.Show = c => {
     },
     take() {
       stopLib();
+      calmDown();
       hand(true);
     },
     rings: () =>
       c.me.key !== 'servo'
         ? []
         : [
-            ...(rings ? [[c.me.range + c.me.r, 'blu'], [c.me.def.kit.eReach, 'yel']] : []),
-            ...(c.me.servoPose === 'e' ? [[c.me.def.kit.eReach, 'yel']] : [])
+            ...(rings ? [[c.me.range + c.me.r, 'blu'], [reachE(), 'yel']] : []),
+            ...(c.me.servoPose === 'e' ? [[reachE(), 'yel']] : [])
           ],
     step() {
       ServoShot.SEEN.id = c.me.id;
@@ -2831,7 +2975,7 @@ window.Show = c => {
       tickScript();
       drilling();
       readout();
-      if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(c.me.def.kit.eReach));
+      if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(reachE()));
       for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
 
       const r = box.getBoundingClientRect();

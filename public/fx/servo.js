@@ -86,6 +86,10 @@
       const t = svTarget(u, sa);
       const every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
       act = svDraws(u, s, x, y) || svSwings(u, s);
+      /* R's last shot (new kit): the head turns to where it is aimed and stays there a moment after it left, whoever he was fighting */
+      if (u.fin) s.finAt = { a: u.fin.a, t: env.NOW };
+      const late = s.finAt ? env.NOW - s.finAt.t : 1;
+      const last = late >= 0 && late < .25 ? s.finAt.a : null;
       const o = SA.step(
         sa,
         {
@@ -94,11 +98,11 @@
           y,
           z,
           face: s.face,
-          tgt: t ? aimAt(t) : null,
-          ext: t ? Cast.stretch(u, t) : 0,
+          tgt: last != null ? [x + Math.cos(last) * 500, y + Math.sin(last) * 500, 95] : t ? aimAt(t) : null,
+          ext: t && last == null ? Cast.stretch(u, t) : 0,
           lit,
           every,
-          sen: u.sen || 0,
+          sen: u.sen || (u.fin ? 1 : 0),
           t: env.NOW
         },
         dt
@@ -556,6 +560,7 @@
     svLog(name);
     if (name === 'servoehit') return svPaddleHit(u, e);
     if (name === 'servocatch') return svCatch(u, e);
+    if (name === 'servolast') return svLastShot(u, e);
     if (name === 'servopierce') return svRPierce(u, e);
     if (name === 'servowhit') return svWHurt(u, e);
 
@@ -635,7 +640,9 @@
     }
 
     // somebody else's comes in steps over the line: its own clock, pulled toward theirs
-    const at = (U ? U.t : K.eWind + S.t) + (env.AL || 0) * TICK;
+    const neo = K.kitNew === 2;
+    const W = neo ? K.neWind : K.eWind;
+    const at = (U ? U.t : W + S.t) + (env.AL || 0) * TICK;
     if (s.eT == null || at < s.eT - .1) {
       s.eT = at;
       s.eId = (s.eId || 0) + 1;
@@ -645,9 +652,8 @@
       s.eT = Math.abs(d) > .03 ? at : n + d * .5;
     }
 
-    const W = K.eWind;
-    const A = K.eTime;
-    const R = K.eRec || .15;
+    const A = neo ? K.neTime : K.eTime;
+    const R = neo ? .14 : K.eRec || .15;
     const hz = 1.15 / W;
     const o = 1 / R;
     return {
@@ -655,8 +661,9 @@
       id: 'e' + s.eId,
       g: faceOf(Math.cos(on.a0), Math.sin(on.a0)),
       s: on.dir,
-      half: (K.eArc * RAD) / 2,
-      reach: K.eReach,
+      half: ((neo ? K.neArc : K.eArc) * RAD) / 2,
+      quick: neo,
+      reach: neo ? K.neReach : K.eReach,
       W,
       A,
       t: Math.min(W + A, s.eT),
@@ -991,8 +998,8 @@
       T,
       E: end,
       P: [tx, ty, z],
-      emp: !!e.emp,
-      n: Math.min(6, e.used || 0),
+      emp: !!e.emp || !!e.six,
+      n: Math.min(6, e.six ? e.lit : e.used || 0),
       seed: 1 + ((s.rNth = (s.rNth || 0) + 1) % 60),
       half: e.wide /* half the width that hurts, as the rules sent it */,
       hits: []
@@ -1012,7 +1019,15 @@
     }
 
     if (q.emp && s.sa) SA.bump(s.sa, -e.dx, -e.dy, 2.4);
-    svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1);
+    if (e.t != null) svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1);
+  }
+  /* the last shot of the new R: the same drawing, as wide as it hurts. Whoever it hits comes as servopierce */
+  function svLastShot(u, e) {
+    const s = state(u);
+    const n = 6; // always his biggest, however many emitters are lit
+    if (s.sa && SA.ANIM.on && !u.servoPose) SA.fire(s.sa, { ...e, emp: 1, used: n, laser: true, gain: 1.6 }, env.NOW);
+    svRShot(u, s, { ...e, emp: 1, used: n, t: null }, null);
+    if (s.sa) SA.bump(s.sa, -e.dx, -e.dy, 3);
   }
   /* somebody else on the line (servopierce): the rules hit them, a smaller impact where they stand */
   function svRPierce(u, e) {
@@ -1981,6 +1996,63 @@
 
     return true;
   }
+  /* ---------- the new kit's marks on the street, drawn with the others (game.js), so people stand in front of them ----------
+     For everyone: the way Q's beam will go while it winds up, and where R's last shot is aimed. As wide and as long as what hurts, filling up until it goes off.
+     Only on Servo's own page: Q's line through the enemy under the mouse with a ring on everyone it would hit (fainter while they are out of reach), and where E would put the champions it catches */
+  const HUES = ['#58c8ff', '#ff5a4d'];
+  function svStreet(p, x, y, dx, dy, len, half, k, c) {
+    const q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
+    p.poly([q(0, half), q(len, half), q(len, -half), q(0, -half)]);
+    p.fill(c, .16);
+    p.st(c, 2);
+    const h = half * Math.min(1, Math.max(.02, k));
+    p.poly([q(0, h), q(len, h), q(len, -h), q(0, -h)]);
+    p.fill(c, .3);
+  }
+  /* hook: his kit's own answers (landings and beamAt in champs.js). can: how far he reaches somebody, mouse: the spot under it */
+  function svAims(p, list, pos, me, hook, can, hover, mouse) {
+    const more = (env.AL || 0) * TICK;
+    for (const u of list) {
+      if (u.key !== 'servo' || u.dead || !u.def || u.def.kit.kitNew !== 2) continue;
+      const K = u.def.kit;
+      const c = HUES[u.team ? 1 : 0];
+      const [x, y] = pos(u);
+      const W = u.wind;
+      if (W && u.ovArm) {
+        // your own page knows whom you shoot, for somebody else's the server sends the angle
+        const to = W.t0 && pos(W.t0);
+        const a = to ? Math.atan2(to[1] - y, to[0] - x) : u.beamA;
+        const R = u.sen > 0;
+        const half = (R ? K.rBeam + K.rBeamPer * (u.em || 0) : K.nqWide) / 2;
+        if (a != null) svStreet(p, x, y, Math.cos(a), Math.sin(a), R ? K.rLen : K.nqLen, half, (W.t + more) / W.d, c);
+      }
+      if (u.fin) svStreet(p, x, y, Math.cos(u.fin.a), Math.sin(u.fin.a), K.nrLen, K.nrWide / 2, (u.fin.t + more) / u.fin.d, c);
+    }
+
+    if (!me || me.key !== 'servo' || me.dead || me.def.kit.kitNew !== 2) return;
+    const [x, y] = pos(me);
+    if (me.ovArm && !me.wind && hover && hover.kind !== 'building') {
+      const B = hook.beamAt(me, hover);
+      p.alpha = Math.hypot(hover.x - me.x, hover.y - me.y) - me.r - hover.r > can(me, hover) ? .45 : 1;
+      p.line(x, y, x + B.dx * B.len, y + B.dy * B.len, '#c4faff', 3.5);
+      for (const t of B.got) {
+        const [a, b] = pos(t);
+        const big = t.kind === 'champ';
+        p.circ(a, b, t.r + 6, 28);
+        p.st(big ? '#ffffff' : '#c4faff', big ? 4 : 2.5);
+      }
+      p.alpha = 1;
+    }
+    if (me.rank.e && !(me.cd.e > 0) && !me.eUp && !me.sweep && !me.fin) {
+      for (const g of hook.landings(me, mouse).out) {
+        const [a, b] = pos(g.t);
+        p.line(a, b, g.x, g.y, '#ffd27a', 3);
+        p.circ(g.x, g.y, g.t.r, 28);
+        p.fill('#ffd27a', .25);
+        p.st('#ffd27a', 4, [9, 6]);
+      }
+    }
+  }
   function svPools(p) {
     for (const l of svLights) {
       for (const [f, a] of [[1, .3], [.62, .35], [.32, .4]]) {
@@ -2006,6 +2078,7 @@
     },
     svAfter,
     svPools,
+    svAims,
     svShade,
     svFire,
     svEndQ,
