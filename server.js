@@ -34,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'game.js', 'pieces.js', 'works.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -67,7 +67,7 @@ if (fs.existsSync(assets)) {
     if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
   }
 }
-for (const d of ['face', 'item', 'fx', 'bld']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+for (const d of ['face', 'item', 'fx', 'bld', 'theme']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/beebo.js'] = fs.readFileSync(here('beebo.js'));
@@ -225,7 +225,7 @@ const room = c => {
     mode: 'match',
     open: true,
     listed: true,
-    bots: false,
+    bots: 0, // how many a side they fill up to
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
     tune: {},
@@ -236,6 +236,9 @@ const room = c => {
   log('room', c, 'opened');
   return r;
 };
+
+/* One Lane: one straight lane to fight each other on, with the testing tools. Alone you meet a bot, a friend takes its place */
+const lane = r => Object.assign(r, { mode: 'practice', bots: 1, doc: Moba.cleanMap(MAPS.lane), mapName: 'One lane' });
 
 /* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been
    empty for a minute */
@@ -267,11 +270,12 @@ function begin(r) {
     p.ready = false;
     enter(r, p);
   }
-  if (r.bots) {
-    for (const t of [0, 1]) {
-      for (let i = [...r.all.values()].filter(p => p.team === t).length; i < SIZE; i++) {
-        r.w.addBot(t, ROSTER[(i * 2 + t + 1) % ROSTER.length], { mode: 'fight' });
-      }
+  /* somebody else to fight every time, and nobody who is picked already */
+  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k));
+  const from = crypto.randomInt(free.length);
+  for (const t of [0, 1]) {
+    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
+      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight' }).seat = true;
     }
   }
   log('room', r.code, r.mode, 'started,', r.all.size, 'players');
@@ -280,6 +284,9 @@ function begin(r) {
 }
 
 function enter(r, p) {
+  /* whoever joins later takes the seat of a bot */
+  const bot = r.w.champs.find(u => u.seat && u.team === p.team);
+  if (bot) r.w.leave(bot);
   p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells });
   if (r.arena) {
     p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
@@ -361,10 +368,14 @@ const SKIP = new Set(['land', 'die', 'spell', 'calm']);
 const r1 = v => Math.round(v * 10) / 10;
 let ids = 1;
 const sid = o => o.sid || (o.sid = ids++);
+/* a coin somebody on the other team has to catch: you see it too, where you can see */
+const theirs = (w, p, c) => c.own.team !== p.team && (w.cheat.map || w.bare[p.team] || w.lit(p.team, c.x0, c.y0) || w.lit(p.team, c.x, c.y));
 
 function tells(w, p, e) {
   if (SKIP.has(e.k)) return false;
   const o = e.u || (e.c && e.c.own);
+  // how an enemy coin ends, if you saw it and still see who it was for
+  if ((e.k === 'catch' || e.k === 'miss') && o !== p.u) return p.coins.has(e.c.sid) && w.sees(p.team, o);
   if (PRIV.has(e.k)) return o === p.u;
   if (ALL.has(e.k)) return true;
   if (e.k === 'camp') return ['dragon', 'baron'].includes(e.c.def.of[0]);
@@ -378,6 +389,7 @@ function tells(w, p, e) {
 function pack(w, p, e) {
   const o = {};
   for (const k in e) {
+    if (e.k === 'catch' && e.u !== p.u && (k === 'g' || k === 'streak')) continue; // what an enemy earned is their business
     const v = e[k];
     if (v && typeof v === 'object') {
       if (v.kind) {
@@ -485,7 +497,7 @@ function feed(r, p, evs) {
     }
   }
   for (const c of w.coins) {
-    if (c.own === u && !p.coins.has(sid(c))) {
+    if (!p.coins.has(sid(c)) && (c.own === u || theirs(w, p, c))) {
       p.coins.add(c.sid);
       add('c', {
         id: c.sid,
@@ -496,7 +508,8 @@ function feed(r, p, evs) {
         t: c.t,
         fly: c.fly,
         big: c.big ? 1 : 0,
-        ride: c.ride ? 1 : 0
+        ride: c.ride ? 1 : 0,
+        ...(c.own === u ? {} : { by: c.own.id })
       });
     }
   }
@@ -751,6 +764,7 @@ function check(c) {
   }
   /* Servo's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  if (c.k === 'amove' && c.only) o.only = 1; // champions only
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
     o.id = c.id;
@@ -1027,6 +1041,7 @@ wss.on('connection', ws => {
         } else if (rooms.size < 50) {
           r = room(code());
           if (m.mode === 'practice') r.mode = 'practice';
+          if (m.mode === 'lane') lane(r);
         }
         if (!r) {
           ws.send(
@@ -1110,6 +1125,7 @@ wss.on('connection', ws => {
 
       // only for the automatic tests
       if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) {
+        if (m.coin) return void r.w.coins.push({ own: p.u, x0: p.u.x + 200, y0: p.u.y, x: p.u.x + m.coin, y: p.u.y, t: 0, fly: 1, g: 9 });
         if (m.win) {
           for (const q of r.w.units) {
             if (q.kind === 'building' && q.team !== p.team) {
@@ -1174,7 +1190,8 @@ wss.on('connection', ws => {
         return;
       }
       if (m.k === 'room' && host) {
-        for (const k of ['open', 'listed', 'bots']) if (typeof m[k] === 'boolean') r[k] = m[k];
+        for (const k of ['open', 'listed']) if (typeof m[k] === 'boolean') r[k] = m[k];
+        if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
         if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
@@ -1233,6 +1250,8 @@ wss.on('connection', ws => {
               ? 'Drawn map'
               : m.key === 'train'
                 ? 'Train map'
+                : m.key === 'lane'
+                  ? 'One lane'
                 : !m.key && q.draw
                   ? 'Drawn map'
                   : m.key

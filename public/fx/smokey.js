@@ -82,4 +82,44 @@ function lighting(dt) {
   sparks = sparks.filter(q => q.t < q.life);
 }
 
-return { coded, burning, cigTail, ashTail, smoked, lighting, oilOn, oilPool, oilSplash, oiling, SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };
+/* ---------- his oil and his fire on the street in styles 2 and 5 (smokey-cel.js, smokey-laser.js). Everything is a circle: a puddle is one, a trail is many, a splash is a pool with fingers made of circles.
+   They melt into one shape because they are painted in layers (all rims, then all insides) and the pattern belongs to the street, not to the circle: where two overlap they have the same color. All of it is one draw call.
+     smokeStreet(name, pattern, fire, oil)   pattern: GLSL with vec4 fireAt(vec2 w, float edge, float big, float heat) and vec3 oilAt(vec2 w), rgb and how solid it is (below 0.5 it burns away first).
+                                             fire, oil: four colors each, dark to bright, in the shader uF and uO
+       oil(x, y, r, gone)                    gone: 0 there, 1 eaten up
+       fire(x, y, r, { gone, heat, big, sweep: [from, seconds since it was lit, seconds for a turn] })   heat: 1 just caught fire, calm: 1 only the dark burning ground with hardly a flame, so something in front of it stands out, big: one circle by itself, so its edge may burn brighter
+       puddle(z, r, gone)   splash(z, gone)  a W puddle with its drops, and the oil of his R flying out
+       flush(items)                          once a picture */
+const STREET_VERT = 'attribute vec4 aP, aS; attribute vec4 aT; varying vec2 vW; varying vec4 vP, vS, vT; void main() { vW = position.xy; vP = aP; vS = aS; vT = aT; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const streetFrag = pattern => `precision highp float; uniform float uTime; uniform vec3 uF[4], uO[4]; varying vec2 vW; varying vec4 vP, vS, vT;
+float h2(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float soft(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0)), f.x), f.y); }
+${pattern}
+void main() { float px = max(1e-3, max(length(dFdx(vW)), length(dFdy(vW)))), d = length(vP.xy), a = clamp((vP.z - d) / px + 0.5, 0.0, 1.0), lit = 9.0, heat = vS.y;
+  if (vT.x > 0.0) { float turn = fract((atan(vP.y, vP.x) - vS.z) / 6.2831853); lit = vS.w - turn * vT.x - d / vT.z * ${window.Cast ? Cast.FIRELAG.toFixed(3) : '0.150'}; a *= clamp(lit / (px * vT.x / (6.2831853 * max(d, 20.0)) + 0.002), 0.0, 1.0); heat = max(heat, 1.0 - lit / 0.26); }
+  if (a < 0.004) discard;
+  vec3 c; float solid = soft(vW / 34.0) * 0.7 + 0.15;
+  if (vP.w > 0.5) { vec4 f = fireAt(vW, vT.z - d, vS.z > 50.0 ? 0.0 : 1.0, clamp(heat, -1.0, 1.0)); solid = f.a; c = vT.y > 0.5 ? f.rgb : mix(uF[2], uF[3], step(0.35, heat)); }
+  else c = vT.y > 0.5 ? oilAt(vW) : uO[2];
+  a *= vS.x <= 0.0 ? 1.0 : clamp((solid - vS.x * 1.05) * 14.0 + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(c * a, a); }`;
+function smokeStreet(name, pattern, fire, oil) {
+  const THREE = R.three, W = 15, lists = [[], [], [], []], col = l => l.map(c => new THREE.Vector3(...env.hex(c)));
+  const geo = new THREE.BufferGeometry(), mat = new THREE.ShaderMaterial({ name, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: { value: 0 }, uF: { value: col(fire) }, uO: { value: col(oil) } }, vertexShader: STREET_VERT, fragmentShader: streetFrag(pattern) });
+  let room = 0, buf = null, model = null, ready = false;
+  const load = () => { if (!model) { model = R.single(geo, mat, 4.35, 4); Promise.resolve(R.ask(model)).then(() => { ready = true; }); } };
+  const put = (L, x, y, r, kind, s, t) => { if (r > .5) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) lists[L].push(x + i * r, y + j * r, 0, i * r, j * r, r, kind, ...s, ...t); };
+  const self = {
+    load,
+    oil(x, y, r, gone = 0, rim = 5) { if (gone >= 1) return; const s = [gone, 0, 0, 0]; put(0, x, y, r, 0, s, [0, 0, r, 0]); const i = Math.min(rim, r * .3); put(1, x + i * .4, y - i * .55, r - i, 0, s, [0, 1, r, 0]); },
+    fire(x, y, r, { gone = 0, heat = 0, calm = 0, big = true, sweep = null, rim = 7 } = {}) { if (gone >= 1) return; const s = [gone, calm ? -calm : Math.max(0, heat), sweep ? sweep[0] : big ? 0 : 99, sweep ? sweep[1] : 0], n = sweep ? sweep[2] : 0; put(2, x, y, r, 1, s, [n, 0, r, 0]); put(3, x, y, r - Math.min(rim, r * .3), 1, s, [n, 1, r, 0]); },
+    puddle(z, r, gone) { self.oil(z.x, z.y, r, gone); const s = Math.round(z.x) * .37 + Math.round(z.y) * .71; for (let i = 0; i < 7; i++) { const a = (i + rnd(i, s)) / 7 * 6.2832, q = r * (.95 + .1 * rnd(i, s + 1)); self.oil(z.x + Math.cos(a) * q, z.y + Math.sin(a) * q, r / z.r * (5 + 11 * rnd(i, s + 2) ** 2), gone, 3); } },
+    splash(z, gone) { const n = window.Cast.flood(z); self.oil(z.x, z.y, z.r * n * (1 - (1 - n) * .28), gone, 7); if (n >= 1) return;
+      for (let i = 0; i < 14; i++) { const an = (i + .5 - z.x * .01) / 14 * 6.2832, f = .25 + 1.1 * rnd(i, 15), tip = z.r * Math.min(1, n * (1 + (1 - n) * (f - .28))), w = z.r * (.07 + .05 * rnd(i, 14)) * Math.min(1, n * 3); for (let j = 0; j < 5; j++) { const q = tip - w * (1 + j * .8); if (q > 0) self.oil(z.x + Math.cos(an) * q, z.y + Math.sin(an) * q, w * (1 + .12 * j), gone); } }
+      for (let i = 0; i < DROPS; i++) { const q = dropOf(z, i); if (z.t >= q.life) self.oil(z.x + Math.cos(q.a) * q.d * z.r, z.y + Math.sin(q.a) * q.d * z.r, 8 + q.size * 6, gone, 3); } },
+    flush(items) { const n = lists.reduce((t, l) => t + l.length, 0); if (!n) { geo.setDrawRange(0, 0); return; } load(); mat.uniforms.uTime.value = env.NOW % 1000;
+      if (n > room) { geo.dispose(); room = Math.max(n, room * 2, 60 * 6 * W); buf = new THREE.InterleavedBuffer(new Float32Array(room), W).setUsage(THREE.DynamicDrawUsage); for (const [k, w, at] of [['position', 3, 0], ['aP', 4, 3], ['aS', 4, 7], ['aT', 4, 11]]) geo.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, w, at)); }
+      let at = 0; for (const l of lists) { if (l.length) buf.array.set(l, at); at += l.length; l.length = 0; } buf.clearUpdateRanges(); buf.addUpdateRange(0, n); buf.needsUpdate = true; geo.setDrawRange(0, n / W); if (ready) items.push({ model }); } };
+  return self; }
+
+return { smokeStreet, smokeTips: new Map(), coded, burning, cigTail, ashTail, smoked, lighting, oilOn, oilPool, oilSplash, oiling, SM, smPic, fire, fireRing, burstSeen, ember, spread, DROPS, dropOf, blot, floorFire, turnOf, get FDT() { return FDT; }, set FDT(v) { FDT = v; }, smoking }; };

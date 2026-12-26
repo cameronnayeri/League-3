@@ -7,7 +7,7 @@ const live = (d, r) => !r.dk ? r : { ...r, v: r.v.map((_, i) => d.kit[r.dk + 'Dm
 const ROWS = {}, GLOBAL = { 'eon.r': 1, 'clobber.r': 1 };
 /* cards for everyone in champs.js are made from the same numbers the engine uses */
 for (const [key, o] of Object.entries(root.Cast.LIST)) { const of = (id, k) => k === 'passive' ? id[0] === 'p' || id[0] === 'l' : id[0] === k, up = s => s[0].toUpperCase() + s.slice(1);
-  ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([, [n, v, q = {}]]) => D(v, { n, dk: q.kit, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k) && !(o.quiet || []).includes(id)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id }))]])); }
+  ROWS[key] = Object.fromEntries(['passive', 'q', 'w', 'e', 'r'].map(k => [k, [...Object.entries(o.dmg).filter(([id]) => of(id, k)).map(([id, [n, v, q = {}]]) => D(v, { n, id, dk: q.kit, ad: q.ad, plus: q.plus, hp: q.pct, more: q.more })), ...Object.entries(o.kit).filter(([id]) => of(id, k) && !(o.quiet || []).includes(id)).map(([id, [n, v, u]]) => ({ n: up(k === 'passive' ? n.replace(/^Passive /, '') : n.slice(2)), v: [v], u, kit: id, up: (o.per || {})[id] }))]])); }
 /* summoner spells: the card for one, at a level. key is D or F, or empty in the pickers */
 const spell = (s, key, level = 1) => { const N = root.Tips.num || root.Moba, { BLINK, RUSH } = N, S = N.SPELLS[s] || {}, L = level - 1, cd = F('Cooldown', s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : S.cd, ' s'), card = (name, text, rows) => ({ id: 'spell.' + s, key, name, text, rank: 1, rows: [...rows, cd] });
   switch (s) {
@@ -23,8 +23,8 @@ root.Tips = { ROWS, spell, value: (u, r, rank) => { const i = Math.min(r.v.lengt
   num: null, get(u, k, cool) { const d = u.def, { BLINK, RUSH } = root.Tips.num || root.Moba;
     if (k === 'd' || k === 'f') return root.Tips.spell((u.spells || { d: 'blink', f: 'rush' })[k], k.toUpperCase(), u.level);
     const L = root.Cast.LIST[u.key], alt = L.alt && L.alt(d), T = alt || d, cds = alt && alt.cd[k] || (d.cd || {})[k]; // a second kit has its own words and rows
-    const id = u.key + '.' + k, rows = alt && alt.rows[k] ? [...alt.rows[k]] : ROWS[u.key][k].map(r => r.kit ? { ...r, v: [d.kit[r.kit]] } : live(d, r)); if (k === 'passive') return { id, key: 'Passive', name: T.passive[0], text: T.passive[1], rank: 1, rows };
+    const id = u.key + '.' + k, kind = d.kit[k + 'Kind'], text = alt ? T[k] : (kind === 2 && d[k + '2']) || d[k], /* an ability made in two kinds: `only` says which rows go with which */ rows = alt && alt.rows[k] ? [...alt.rows[k]] : ROWS[u.key][k].filter(r => { const o = d.only && d.only[r.kit || r.id]; return !o || o === kind; }).map(r => r.kit ? { ...r, v: r.up ? Array.from({ length: k === 'r' ? 3 : 5 }, (_, i) => +(d.kit[r.kit] + i * d.kit[r.up]).toFixed(3)) : [d.kit[r.kit]] } : live(d, r)); if (k === 'passive') return { id, key: 'Passive', name: T.passive[0], text: T.passive[1], rank: 1, rows };
     const far = alt && k !== 'w' ? { q: d.kit.nqLen, e: d.kit.neReach, r: d.kit.rLen }[k] || 0 : d.kit[k + 'Len'] || 0; if (GLOBAL[id]) rows.push({ n: 'Range', say: 'The whole map' }); if (cds[0]) rows.push({ n: 'Cooldown', v: cds, u: ' s', now: u.rank[k] && Math.abs(cool(u, k) - cds[u.rank[k] - 1]) > .01 ? () => cool(u, k) : null });
-    return { id, key: k.toUpperCase(), name: T[k][0], text: T[k][1], rank: u.rank[k], max: k === 'r' ? 3 : 5, rows, reach: far }; } };
+    return { id, key: k.toUpperCase(), name: text[0], text: text[1], rank: u.rank[k], max: k === 'r' ? 3 : 5, rows, reach: far }; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined') module.exports = globalThis.Tips;

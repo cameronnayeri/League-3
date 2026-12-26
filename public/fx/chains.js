@@ -26,7 +26,7 @@ const pals = new Map(); let palV = -1;
 function pal(look) { if (palV !== env.fxVer) { pals.clear(); palV = env.fxVer; } let p = pals.get(look); if (p) return p; const own = look && look.body, b = own && hex(own), c = (k, to, much) => look && look[k] || (own ? toHex(mixc(b, to, much)) : F('chains.' + k)); p = [S(look, 'body'), c('dark', [.02, 0, .08], .82), c('bright', [1, 1, 1], .9), c('glow', [1, 1, 1], .3)].map(h => parseInt(h.slice(1), 16)); if (pals.size > 40) pals.clear(); pals.set(look, p); return p; }
 
 /* ---------- the shaders ---------- */
-const SEE = { uIds: { value: null }, uDeep: { value: null }, uSee: { value: new THREE.Vector4(1, 2, 1, 1) }, uBox: { value: new THREE.Vector4() }, uHot: { value: 1 }, uShade: { value: .85 }, uTime: { value: 0 } };
+const SEE = { uIds: { value: null }, uDeep: { value: null }, uSee: { value: new THREE.Vector4(1, 2, 1, 1) }, uBox: { value: new THREE.Vector4() }, uHot: { value: 1 }, uShade: { value: .85 }, uTime: { value: 0 }, uFlat: window.Flat.on };
 const OPEN = 'vec3 open(float c) { vec3 s = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s)); }\n';
 /* is somebody with an ink line in front of this spot? Their ink line, just outside of them, counts as part of them. uSee: near, far, how many of its pixels are one of ours, how wide the ink is */
 const HIDE = `precision highp float; precision highp int; uniform sampler2D uIds; uniform highp sampler2D uDeep; uniform highp vec4 uSee, uBox;
@@ -38,20 +38,21 @@ const LINK_VS = OPEN + `attribute vec4 iAt, iT, iN, iC; attribute float aRing; v
 void main() { vec3 t = iT.xyz, n = iN.xyz, b = cross(t, n); vec3 nn = t * normal.x + n * normal.y + b * normal.z; vN = nn; vRing = aRing; vHot = iT.w; vBody = open(iC.x); vDark = open(iC.y); vBright = open(iC.z);
   vec3 p = iAt.xyz + (t * position.x + n * position.y + b * position.z) * iAt.w; vAt = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-const LINK_FS = HIDE + `uniform float uHot, uTime; varying vec3 vN, vAt; varying float vRing, vHot; flat varying vec3 vBody, vDark, vBright;
+const LINK_FS = HIDE + window.Flat.GLSL + `uniform float uHot, uTime; varying vec3 vN, vAt; varying float vRing, vHot; flat varying vec3 vBody, vDark, vBright;
 void main() { if (hidden() > 0.5) discard;
   /* energy, not metal: dark where you look straight at it, violet to white where the ring turns away and on the side of the light. A slow pulse of brightness runs through */
   vec3 n = normalize(vN); float face = abs(dot(n, normalize(cameraPosition - vAt))), edge = pow(1.0 - face, 1.6), lit = dot(n, normalize(vec3(-0.45, -0.35, 0.85))) * 0.5 + 0.5, pulse = 0.5 + 0.5 * sin(dot(vAt, vec3(0.034, 0.041, 0.027)) - uTime * 11.0);
   float heat = clamp(0.02 + 0.5 * edge + 0.4 * lit * lit * lit + 0.22 * smoothstep(0.1, 0.9, vRing) + (pulse - 0.55) * 0.42 - 0.2 * smoothstep(0.0, -0.8, vRing), 0.0, 1.0); heat = vHot > 0.0 ? mix(heat, 1.0, 0.62 * min(1.0, vHot)) : heat * (1.0 + vHot * 2.0);
   vec3 c = mix(vDark, vBody, smoothstep(0.08, 0.42, heat)); c = mix(c, vBright, smoothstep(0.42, 0.86, heat)); c *= (0.8 + 0.4 * heat * heat + max(vHot, 0.0) * 0.12) * uHot;
+  if (uFlat > 0.5) c = heat > 0.66 ? vBright : heat > 0.4 ? mix(vBody, vBright, 0.45) : heat > 0.16 ? vBody : mix(vDark, vBody, 0.3); // four flat tones
   gl_FragColor = vec4(c, 1.0); }`;
 const CARD_VS = OPEN + `attribute vec4 iAt, iT, iN, iC; varying vec2 vP; flat varying vec2 vSize; flat varying vec3 vI; flat varying vec3 vBody, vDark, vBright, vGlow;
 void main() { vP = position.xy * 2.0; vSize = vec2(length(iT.xyz), length(iN.xyz)); vI = vec3(iAt.w, iT.w, iN.w); vBody = open(iC.x); vDark = open(iC.y); vBright = open(iC.z); vGlow = open(iC.w); gl_Position = projectionMatrix * viewMatrix * vec4(iAt.xyz + iT.xyz * vP.x + iN.xyz * vP.y, 1.0); }`;
-const CARD_FS = HIDE + `uniform float uTime, uShade; varying vec2 vP; flat varying vec2 vSize; flat varying vec3 vI; flat varying vec3 vBody, vDark, vBright, vGlow;
+const CARD_FS = HIDE + window.Flat.GLSL + `uniform float uTime, uShade; varying vec2 vP; flat varying vec2 vSize; flat varying vec3 vI; flat varying vec3 vBody, vDark, vBright, vGlow;
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float haze(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 float ray(vec2 p, float thin, float len) { return exp(-abs(p.y) * thin) * exp(-abs(p.x) * len); }
-void main() { float kind = vI.x, k = vI.y; vec2 p = vP * vSize; vec3 c = vec3(0.0); float dim = 0.0;
+void main() { float kind = vI.x, k = vI.y; if (uFlat > 0.5 && (kind > 2.5 || kind < 0.5)) discard; vec2 p = vP * vSize; vec3 c = vec3(0.0); float dim = 0.0;
   if (kind < 0.5) { /* the air round a chain: dark, with a light close to it and wisps that run along */ float d = length(vec2(max(0.0, abs(p.x) - (vSize.x - vSize.y)), p.y)) / vSize.y, in1 = clamp(1.0 - d, 0.0, 1.0), w = haze(vec2(p.x / 34.0 - uTime * 6.0, p.y / 9.0 + vI.z)) * 0.6 + haze(vec2(p.x / 15.0 - uTime * 9.0, p.y / 5.0)) * 0.4;
     c = vGlow * (in1 * in1 * in1 * 0.42 + pow(in1, 1.5) * smoothstep(0.5, 0.85, w) * 0.45); dim = pow(in1, 1.4) * 0.8; }
   else if (kind < 1.5) { /* a tear a chain comes out of: black inside, a swirl of light round it that frays outward */
@@ -61,6 +62,7 @@ void main() { float kind = vI.x, k = vI.y; vec2 p = vP * vSize; vec3 c = vec3(0.
     float l = length(vP), s = 0.7071; vec2 q = vec2(vP.x + vP.y, vP.y - vP.x) * s; float a = ray(vP, 30.0, 3.4) + ray(vP.yx, 30.0, 3.4) + 0.6 * (ray(q, 34.0, 6.0) + ray(q.yx, 34.0, 6.0)), hot = exp(-l * l * 26.0), g = atan(vP.y, vP.x), fan = pow(haze(vec2(g * 5.0, vI.z)), 3.0) * exp(-l * 4.0) * 1.6, end = 1.0 - smoothstep(0.7, 1.0, l);
     c = (vBright * (hot * 1.5 + a * 1.2 + fan) + vGlow * exp(-l * 4.5) * 0.9) * end; dim = clamp(exp(-l * 3.0) * 0.9, 0.0, 1.0) * end; }
   else { /* a hot spot */ float r = length(vP), end = 1.0 - smoothstep(0.7, 1.0, r); c = (vBright * exp(-r * r * 22.0) * 1.4 + vGlow * exp(-r * 5.0) * 0.9) * end; dim = exp(-r * 4.0) * end; }
+  vec4 f = poster(vec4(c * k, clamp(dim * min(1.0, k * 1.5), 0.0, 1.0)), vDark, vBody, vGlow, vBright); if (uFlat > 0.5) { if (hidden() > 0.5 || f.a < 0.02) discard; gl_FragColor = f; return; }
   float h = kind > 1.5 && kind < 2.5 ? 0.0 : hidden(); if (h > 0.5 || dim * k < 0.004) discard; gl_FragColor = vec4(c * k, clamp(dim * uShade * min(1.0, k * 1.5), 0.0, 1.0)); }`;
 
 /* ---------- the shapes ----------

@@ -252,6 +252,70 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     }
     return d;
   }
+  /* every ability in the current look or style 2 (fx/restyle.js). Only on this computer */
+  function looks() {
+    const s = window.W3 && W3.styleSwitch;
+    if (!s) return [];
+    return [
+      head('Ability effects'),
+      seg(
+        s.NAMES.map((n, i) => [i, n]),
+        () => s.i,
+        v => {
+          s.i = v;
+        }
+      ),
+      el('p', 'mut', 'Only what you see on this computer. Abilities that have no style 2 yet stay the way they are.'),
+      sws(
+        sw(
+          'Hit areas on the ground',
+          () => W3.marks.on,
+          v => {
+            W3.marks.on = v;
+          }
+        )
+      ),
+      el('p', 'mut', 'A mark where an ability hits: Clobber Q and E, Roamer Q and Drunk E. For Clobber and Roamer in style 2.')
+    ];
+  }
+
+  /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
+  const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
+  const LOOKS = { drunk: ['dr.liquor'] };
+  function kinds() {
+    const d = el('div');
+    let was = '';
+    const up = () => {
+      const key = (c.me || {}).key;
+      if (was === key) return;
+      was = key;
+      d.replaceChildren();
+      for (const [name, id, names] of KINDS[key] || []) {
+        const now = () => c.w.tuned[id] ?? c.w.was(id);
+        const pick = seg(
+          names.map((n, i) => [i + 1, n]),
+          now,
+          v => c.ask({ k: 'tune', set: { [id]: v } })
+        );
+        d.append(head(name), pick);
+      }
+      for (const id of LOOKS[key] || []) {
+        const t = window.FX && FX.list.find(q => q.id === id);
+        if (!t) {
+          was = '';
+          continue;
+        }
+        const pick = seg(t.unit.map((n, i) => [i, n]), () => FX.get(id), v => FX.set(id, v));
+        pick.style.flexWrap = 'wrap';
+        d.append(head(`${t.group}: ${t.name.toLowerCase()}`), pick);
+      }
+    };
+    up();
+    rows.push(up);
+    return d;
+  }
+
   function practice() {
     const m = () => c.me || {};
     const W = () => c.w.opt;
@@ -313,6 +377,8 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         () => m().key,
         k => k !== m().key && pt('champ', { key: k })
       ),
+      kinds(),
+      ...looks(),
       btn(
         'Champions: abilities, looks and feel',
         () => {
@@ -322,7 +388,6 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     ];
     if (c.net) list.push(btn('Switch sides', () => pt('side'), 'wide'));
-    list.push(head('Summoner spells'), spl());
 
     list.push(
       head('Dummies and bots'),
@@ -424,6 +489,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       )
     );
 
+    const about = el('p', 'mut');
+    rows.push(() => {
+      const t = Houses.MODES[Houses.key].about;
+      if (about.textContent !== t) about.textContent = t;
+    });
+    list.push(
+      head('Houses in front of you (J)'),
+      seg(Object.entries(Houses.MODES).map(([k, m]) => [k, m.name]), () => Houses.key, c.houses, 'seg hs'),
+      about
+    );
     list.push(
       head('Time'),
       seg(
@@ -444,6 +519,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         btn('Restart', b => sure(b, 'Restart', () => c.ask({ k: 'clock', reset: 1 })), 'stop')
       )
     );
+    list.push(head('Summoner spells'), spl());
     return list;
   }
   /* a button that asks for a second press */
@@ -703,7 +779,7 @@ function map() { const hint = el('p', 'mut'), pen = el('div'), tools = seg([['ad
   function pens() { rows = base(); pen.replaceChildren(); if (S.tool === 'bld') pen.append(seg(Moba.BLD.map(k => [k, Moba.BLD_NAME[k]]), () => (cur() || {}).k || S.kind, v => { S.kind = v; if (S.sel) change({ k: v }); })); if (S.tool === 'add') pen.append(seg([['wall', 'Wall'], ['brush', 'Brush'], ['river', 'River']], () => S.on, v => { S.on = v; pens(); })); if (S.tool === 'cut') pen.append(seg([['all', 'All'], ['wall', 'Wall'], ['brush', 'Brush'], ['river', 'River']], () => S.cut, v => { S.cut = v; })); if (S.tool === 'add' || S.tool === 'cut') pen.append(dial('Pen width', 100, 1200, 10, ' units', () => S.w, v => { S.w = v; })); if (S.tool) pen.append(sw('Mirror across the map', () => S.mirror, v => { S.mirror = v; })); if (S.tool === 'add' && S.on === 'wall') pen.append(sw('Walls may stand anywhere', () => S.free, v => { S.free = v; })); if (S.tool === 'bld' && S.sel) pen.append(...chosen()); hint.textContent = { bld: 'Click the ground to place a building. Click one to change it. Drag to move it.', add: 'Drag on the map to draw. Right click still moves you.', cut: 'Drag over terrain to remove it.', move: doc().draw ? 'Drag a wall, a camp, a tower or a steam vent. Random walls make room.' : 'Drag a wall or a camp. Walls around a camp make room for it.', del: 'Click a wall to remove it.', lock: 'Click a wall to lock or unlock it. New walls leaves the yellow ones alone.', '': 'The map is only being looked at.' }[S.tool]; rows.forEach(f => f()); }
   pensNow = pens; const jam = el('p', 'jam', 'A lane is blocked. Minions cannot get through.'); rows.push(() => { jam.hidden = !c.jam; }); keep = rows.length; setTimeout(pens, 0);
   const un = btn('Undo', () => c.ask({ k: 'map', undo: 1 })), re = btn('Redo', () => c.ask({ k: 'map', redo: 1 })), clr = btn('Clear', b => sure(b, 'Clear', () => c.ask({ k: 'map', clear: 1 })), 'stop'), view = btn('Whole map', () => c.whole()); rows.push(() => { clr.disabled = !edits(); }); keep = rows.length;
-  const gen = el('div'), set = (o, more) => c.ask({ k: 'map', set: o, more: more ? 1 : undefined }), starts = grid(btn('The city', () => c.ask({ k: 'map', doc: MAPS.city })), btn('The drawn map', () => c.ask({ k: 'map', doc: MAPS.drawn })), btn('The train map', () => c.ask({ k: 'map', doc: MAPS.train })));
+  const gen = el('div'), set = (o, more) => c.ask({ k: 'map', set: o, more: more ? 1 : undefined }), starts = grid(btn('The city', () => c.ask({ k: 'map', doc: MAPS.city })), btn('The drawn map', () => c.ask({ k: 'map', doc: MAPS.drawn })), btn('The train map', () => c.ask({ k: 'map', doc: MAPS.train })), btn('One lane', () => c.ask({ k: 'map', doc: MAPS.lane })));
   if (doc().draw) { drawn(gen, set, starts); keep = rows.length; const out = el('div', 'foot'); out.append(grid(btn('Copy map', b => copy(c.w.doc, b, 'Copy map')), btn('Keep here', () => c.keep())), pasteBox('Paste a map here, also from the map editor', d => c.ask({ k: 'map', doc: d.map || d }))); return [head('Draw on the map'), tools, pen, hint, jam, grid(un, re, clr, view), gen, out]; }
   gen.append(head('Start from'), starts, grid(btn('New jungle', () => set({ seed: 1 + Math.floor(Math.random() * 99999), pins: [], free: doc().free || 70 })), btn('New walls only', () => set({ seed: 1 + Math.floor(Math.random() * 99999), free: doc().free || 70 }))), el('p', 'mut', 'Drawings stay when you change these. New walls come in any shape, Wall angles under Jungle sets how far from square.'));
   { const [k, , n, min, max, st, u] = GEN.find(q => q[0] === 'gap'); gen.append(dial(n, min, max, st, u, () => doc()[k] || 0, (v, more) => set({ [k]: v }, more), () => 0)); const d = el('p', 'mut'); rows.push(() => { const T = c.w.map.towers, f = t => T.filter(q => q.team === t && q.lane === 0 && !q.guard && q.kind === 'tower').sort((a, b) => b.out - a.out)[0], a = f(0), b = f(1); d.textContent = a && b ? `Opposing first towers stand ${Math.round(dist(a, b))} units apart. The rest of the map stays as it is.` : ''; }); gen.append(d); }
@@ -857,7 +933,7 @@ function drawn(gen, set, starts) {
     const q = gen().un(p);
     return gen().T({ x: q.x * g[0], y: q.y * g[1] });
   };
-  const at = () => c.G(c.mouse.x, c.mouse.y);
+  const under = () => c.G(c.mouse.x, c.mouse.y); // the spot under the mouse. Not called at(): that name is the shared at(file), which makes picture addresses
 
   const campAt = p =>
     c.w.camps.findIndex((k, i) => dist(k, p) < Math.max(140, c.w.map.camps[i] ? c.w.map.camps[i].r * .8 : 140));
@@ -1008,7 +1084,7 @@ function drawn(gen, set, starts) {
       return true;
     }
     if (e.button !== 0) return false;
-    const p = at();
+    const p = under();
     if (S.place) {
       use(p);
       return true;
@@ -1083,13 +1159,13 @@ function drawn(gen, set, starts) {
   function move() {
     if (S.pan) {
       const a = c.G(S.pan.x, S.pan.y);
-      const b = at();
+      const b = under();
       c.pan(a.x - b.x, a.y - b.y);
       S.pan = { x: c.mouse.x, y: c.mouse.y };
       return;
     }
     if (!editing()) return;
-    const p = at();
+    const p = under();
     if (S.stroke) {
       const l = S.stroke[S.stroke.length - 1];
       if (dist(l, p) > Math.max(45, S.w * .12) && S.stroke.length < 235) S.stroke.push(p);
@@ -1167,7 +1243,7 @@ function drawn(gen, set, starts) {
   function paint(d) {
     const { circ, st, fill, g } = d;
     if (!c.on) return;
-    const p = at();
+    const p = under();
     const ring = (a, close) => {
       g.beginPath();
       a.forEach((v, i) => {

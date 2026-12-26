@@ -7,6 +7,7 @@ const T = f => {
 };
 
 for(const k in MAPS){if(k==="arena")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
+if(k==='lane')continue; // it has no jungle to draw in
 const w=M.World(d),c=M.World(d,{client:true,flip:true});const own=d.edits||[]; /* a map's own edits (the Train map has Cameron's) stay under the test's */for(let i=0;i<60*40;i++)w.tick();const u=w.join('me',0,'eon');const raw=w.map.gen.raw,un=w.map.gen.un,sh=p=>{const q=un(p);return[q.x/raw.reach.x,q.y/raw.reach.y]};
 // a free spot in the jungle
 let s=null;for(let i=0;i<4000&&!s;i++){const p={x:(Math.random()-.5)*5000,y:(Math.random()-.5)*2600};const g=un(p);if(w.nav.walkable(p.x,p.y)&&raw.jungle.some(q=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a.y>g.y!==b.y>g.y&&g.x<(b.x-a.x)*(g.y-a.y)/(b.y-a.y)+a.x)c=!c}return c})&&raw.clearings.every(q=>Math.hypot(q[0].x-g.x,q[0].y-g.y)>500)&&raw.camps.every(q=>Math.hypot(q.x-g.x,q.y-g.y)>700)&&raw.sym.slice(1).every(v=>Math.hypot(g.x*v[0]-g.x,g.y*v[1]-g.y)>1200))s=p}
@@ -30,6 +31,17 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
   w.set('CHAMPS.eon.ms', 500);
   w.set('CHAMPS.eon.range', 900);
   ok('champion changes live', u.ms === 500 && u.range === 900);
+  {
+    const was = Object.keys(M.CHAMPS).filter(k => !M.CHAMPS[k].dev), all = was.map((k, i) => w.join('p' + i, i % 2, k));
+    all[0].items.push('boots');
+    all[1].buffs.rush = 5;
+    for (const q of all) w.refresh(q);
+    const a = all.map(q => w.speed(q)), m = w.units.find(q => q.kind === 'minion'), mv = m.ms;
+    w.set('rules.move', 150);
+    ok('one slider speeds up every champion by the same share', all.every((q, i) => Math.abs(w.speed(q) / a[i] - 1.5) < .001) && m.ms === mv);
+    w.set('rules.move', 100);
+    ok('and back', all.every((q, i) => Math.abs(w.speed(q) - a[i]) < .001));
+  }
   w.set('MINION.melee.ad', 100);
   const w2 = M.World(MAPS.city);
   ok('other matches are untouched', w2.num.BUILDING.tower.range === 600 && w2.num.CHAMPS.eon.ms === 325);

@@ -28,7 +28,7 @@ The server follows GitHub by itself. A push is live on that branch's link in a m
 
 ## Getting into main
 
-Run `npm test`, then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
+Run `npm test`, put what is new on top in `public/patch/main.json` (this pull request's number as `v` and up to five changes of a few words, then the entry before it), then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
 
 ## Running it
 
@@ -45,7 +45,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 | `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
 | `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
 | `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
-| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, and `arena`, the testing room |
+| `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, `lane`, one straight lane, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
 | `server.js` | Rooms, the 60 steps a second clock, checking commands, and what each player may see |
 | `public/net.js` | The message format. The server and the page must agree on it |
@@ -119,13 +119,13 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - `public/fro.js`: springy hair. Any model with the bones froTop, froBack, froFront, froL and froR under the head gets it by itself. The feel is in `FEEL` at the top.
 - `public/dangle.js`: a loose tube that wobbles. Any model with the bones snorkel0, snorkel1 and so on gets it by itself. The feel is in `FEEL` at the top.
 - Snorkel's clips: `idle`, `run` (borrowed from Eon until she has her own), `attack` (pistol), `draw` (pulls the pistol from behind her back), `twirl` (shows off), `whistle` (W), `blast` (E, one hand), `soak` (first two shots of R, sniper in both hands), `ult` (sniper shot) and `flair` (breakdance). The bones `pistoltip` and `snipertip` say where the water comes out.
-- Water is in `fx/snorkel.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping: the other team sees them, set by her passive. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
+- Water is in `fx/snorkel.js`: `splash()`, `spray()`, the blob of her E and wet feet. The rings of her whistle are the zone `toot`, only a drawing. `wetT` on a champion means dripping, only a look. Her passive shows them to her team with `reveal()`. In a kit, `scope(u)` draws a line for a big shot while it is aimed.
 - `test/snorkel-online.js` plays her over a slow line. `netcheck.js` counts the enemy's shots as yours, so give it an enemy who fights up close.
 - Snorkel's sounds are ElevenLabs recordings in `public/assets/snorkel.sfx`: `paa` (basic attack) and `pe` (E) have two takes that take turns, `pq` (the second shot is the same one, a bit higher), `pqhit` (Q lands), `pw` (whistle), `pmope` (on each champion the whistle slows), `pehit` (E lands), `pr1`, `pr2`, `pr3c`, `pr3`, `pr3hit`. Packed by `python3 sfx.py snorkel` from `people/Cameron/art/snorkel/sfx/` (kept off GitHub). `pahit` and `ppump` (3 takes) are recorded too. The ElevenLabs flow is called League 3 - Snorkel sounds.
 - Zones with a name (`can`, `oil`, `flame`, `ember`, `dust`, `spill`) are drawn by `zone()` and `ground()` in `world.js`, not by the plain circle in `game.js`. `Cast.spill` in `champs.js` says when each spot of Smokey's R is wet and when it burns, and both the rules and the drawing use it.
 - A model with a bone whose name ends in `tip` can tell the game where that spot is (`tips` in `world.js`). Smokey's cigarette smokes from there.
 - Recorded sounds can come from a pack: `smokey/ash` in `REC` (`sound.js`) is the sound ash in `public/assets/smokey.sfx`. `Snd.hum(name, spots)` is for a sound that keeps going. Call it every picture and it fades out by itself when you stop.
-- Goro (key `nue`, called Nue until 2026-12-21), the fifth champion: a monkey on all fours with a snake for a tail. Q coils for a moment, then lunges like a wolf (320 units) and bites the first champion (a miss slows him for a second), W works him up (damage and healing), shakes off slows on him with a short burst of speed and hurts enemies around him, E (Sting) is a circle skill shot: the tail curls over his back like a scorpion and stretches over his head onto the spot (three moves, `sting1` to `sting3`, reach 200, 300 and 400 units, the closest one plays), R (Thunderfall) is a crouch, a leap high into the sky where nothing can touch him, a moment hanging at the top, then a crash down as lightning that stuns. His lightning is drawn by `nue()` and `nuing()` in `fx/goro.js`. `test/nue.js` checks his kit. His tail bones are loose (not connected), so a move can stretch the tail by sliding each bone out along the one before (`S` in `set_tail()` in `people/Cameron/nue/engine.py`).
+- Goro (key `nue`, called Nue until 2026-12-21), the fifth champion: a monkey on all fours with a snake for a tail. Q coils for a moment, then lunges like a wolf (320 units) and hurts minions and monsters on the way and bites the first champion (hitting nobody slows him for a second), W works him up (damage and healing, and his attacks hit everyone in front of him), shakes off slows on him with a short burst of speed and hurts enemies around him, E (Sting) is a circle skill shot: the tail curls over his back like a scorpion and stretches over his head onto the spot (three moves, `sting1` to `sting3`, reach 200, 300 and 400 units, the closest one plays), R (Thunderfall) is a crouch, a leap high into the sky where nothing can touch him, a moment hanging at the top, then a crash down as lightning that stuns. His lightning is drawn by `nue()` and `nuing()` in `fx/goro.js`. `test/nue.js` checks his kit. His tail bones are loose (not connected), so a move can stretch the tail by sliding each bone out along the one before (`S` in `set_tail()` in `people/Cameron/nue/engine.py`).
 - `dull` in the engine slows attacks: `dull(t, by, seconds)` in a kit, read by `rate()`. It is sent to players as `dull` and `dullBy` in `net.js`.
 - A kit number with the unit ' of 3' is a pick: its slider goes 1, 2, 3.
 - `jump(u, where, time, height, end, arc)` in the engine can take `arc(k)` giving [how far along, how high] for its own leap shape. Nue's R uses `SKY` in `champs.js`: up fast, hang, drop like a stone.
@@ -135,35 +135,55 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - Match sounds are Cameron's picked ElevenLabs takes in `public/assets/game.sfx`, packed by `python3 sfx.py game` from `people/Cameron/art/game/sfx/` (kept off GitHub): `no`, `buy` (3 takes), `level`, `recall`, `home` (2), `win`, `die`, `fall` (3), `buffember` and `buffflow` (the buff sound is split by buff), `blink`, `rush`, `wall`, `thump`, `fire` (3), `tower`, `warn`, `tick`, `growl` (5), `roar`, `miss` (2). The ElevenLabs flow is League 3 - Game sounds.
 - `hurt`, `crash` (someone else dies) and `pew` (minion shot) are in `game.sfx` too. Every match sound is recorded now. `hurt`, `crash`, `blink`, `pew` (2 takes) and `tick` are layered mixes Cameron picked: single ElevenLabs elements (crackle, sting, glass, chime, sparkle, whoosh, click) plus a sub drop made in code, stacked on the hit.
 - Auto attack is off by default (`rules.auto` in the engine, a slider under All champions). Players only hit what they click, bots still look for fights. The testing arena turns No cooldowns on for everyone who joins (`enter()` in `server.js`).
-- Play together has two buttons, `#modes` in `page.html`: 2 Lane Simulation (teal, opens a match room) and Practice Tool (orange, joins the testing arena), each with a small inline SVG icon. Practice room is gone from the menu, the server still knows it.
+- Play together has three buttons, `#modes` in `page.html`: 2 Lane Simulation (teal, opens a match room), One Lane (teal, see below) and Practice Tool (orange, joins the testing arena), each with a small inline SVG icon. Practice room is gone from the menu, the server still knows it.
+- **One Lane**, for fighting 1v1: a practice room (`lane()` in `server.js`) on the map `lane`. On each side a tower, the inhibitor tower, two nexus towers and the nexus, no jungle. You win by breaking the nexus, start at level 1 and B goes home. All testing tools work. Up to three a side. It runs corner to corner. Its walls are one simple shape, flat sides and a circle at each end, and that shape is all the rules know. `plain: 1` in a drawn map draws its edge as a low flat wall, and the houses stand back behind it, only to look at.
+- **Bots in a room:** `r.bots` is how many a side they fill up to, 0 to 3. Somebody who joins later takes the place of a bot. `test/lane.js` checks both.
 - New layout. Menu: everything is one column on the left, top to bottom: Play together (name and rooms), Champion (faces, abilities), then the big button right under it. Your name moved into Play together. Match: the Shop, Scores, Tools, Menu and Full buttons sit in a row on top of the minimap, the shop opens right above the ability bar, the testing tools sit at the top left corner. The camera on the home screen centers the champion in the space right of the column (`left` in `W3.menu`, no footer any more)
 - Every color has one job, listed at the top of `public/ui.css`: green is only the main thing to do (the big button, ready, buy), gray every other button, black whatever is picked, red stop or enemy or losing, blue you or your team or winning, yellow gold, orange testing tools. Tabs and champion type tags are no longer colored.
 - Each screen has its own line color, set by `where()` in `game.js`: the menu header edge, a slim name bar on top of the column and every section bar take it. Main menu black, lobby teal, a menu over a running match slate with the match dimmed behind, testing arena orange, match over blue for a win and red for a loss. In a match a chip at the top right says Practice alone, Testing arena or the room, and the browser tab says where you are. The testing tools have a title bar like the shop, with Practice, Numbers and Map as a row under it
 - `sfx.py` (`people/Cameron/smokey/sfx.py`) keeps what a pack already holds when that sound has no take in the folder, so a pack can grow without every old take on hand.
 
+## Bouncing off walls, for any champion
+
+- `w.bounce(s, gap, more)` in `engine.js` turns a shot off the real line of the walls, slanted or round, and off towers as circles. True when it turned. `more` adds other round things. `w.inWall(x, y)` says if a spot is in a wall. Boulder's Q and Drunk's Q use them. Never work a bounce out from `nav`: it only knows squares of 40 units. `test/lane.js` checks the angles.
+
 ## Boulder's kit
 
 - Q throws a boulder that bounces off walls. Q again bounces the ones inside the circle around him to the cursor, also on cooldown. W is a curved wall (zone `bouldercurve`, shape in `Boulder.wallAt` and `Boulder.curveLine`) that explodes after three bounces. E is a dash and a full circle swing that turns a boulder red, so it explodes at the first enemy for the damage of Q plus a bonus, and hitting a champion makes E ready 2 s sooner. R is a giant rock with two circles (zone `giantrock`).
+- The damage of Q drops each time the same boulder hits the same target (100%, 50%, 25%, then never below 20%, sliders `qFall` and `qLeast`). `s.struck` on the boulder counts the hits on each target. A new boulder, or one E turned red, does full damage.
 - A shot with `sure` runs on its owner's page too and stays until the server says it is over. The server sends it to the owner in full (`ROCK` in `net.js`) and `online.js` puts the page's one right when they differ.
 - For any champion, in `champs.js`: `rings(u, mine)` draws circles on the street, `tuneCd: true` makes cooldown sliders, and `{ kit: 'q' }` in `dmg` takes the damage from sliders. The orange marker for an aimed swing in `draw()` in `game.js` is only for Clobber and Boulder.
 - He is a fighter who deals his damage with abilities: fighter health and armor, basic attack reach 100. All his numbers are at the end of `public/boulder.js`.
-- His sounds are in `public/assets/boulder.sfx`, made with the tools in `people/Clug/sound`. `BOULD` in `game.js` says which event plays which. A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
+- He has a sound for everything, picked by Clug. The attack hit, the bounce and one of the two attack swings are in `public/assets/boulder.sfx` (`people/Clug/sound/pack.js`). All others are in `public/assets/boulder2.sfx`, mixed from Cameron's sound board by `people/Clug/sound/cameron.js`: change `PICKS` there and run it. `BOULD2` in `sound.js` lists them, `BOULD` and `BOULDUP` in `game.js` say which event plays which. The event `swinghit` is his E hitting somebody, only for its sound. These take the place of the stand ins on Cameron's branch (`FILL`, `boulderfill.sfx`). A fifth number in `REC` (`sound.js`) lets a sound's pitch wander.
 - His coat swings with `public/tails.js`. Settings for one model go in `OWN` there. The tune files in `tools/blender/tune/` can also have `coat`, `plant` and `face`, explained at the top of `tools/blender/moves.py`.
 - A long zone can have `spots`: the other team sees it when any of them is in sight.
 
 ## Tarot's kit
 
 - A fortune teller between support and mage. The design is in `people/Clug/designs/tarot.md`, all her numbers are sliders, `test/tarot.js` and `test/tarot-online.js` check her.
-- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): her team sees them for 4 s, and her next basic attack or any damage from an ally deals bonus damage (`told()` in her kit).
+- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): for 4 s, her next basic attack or any damage from an ally deals bonus damage and uses it up (`told()` in her kit). Apart from that they are also Revealed for 4 s, see below.
 - Q is one card that lands three times in rectangles (zone `tarotcard`), each landing stronger. It hurts enemies and shields allies whose body touches it. Somebody hit twice by one throw only gets the rest, up to the stronger landing.
-- W makes the ally under the mouse, or her, untouchable for 0.3 s. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more.
+- W throws a card that takes 0.25 s, also to herself, and makes them untouchable and held still for 0.5 s. It goes to whoever of her team is closest within 100 units of the cursor. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more, 1.2 to 1.6 s by rank.
+- Her cards are Clug's pictures (`public/assets/fx/tarot-*.jpg`), made by `people/Clug/tarot/cards.js`.
 - R winds up for 2 s, then hurts all enemies and heals all allies on the map, more for the damage they took in the last 5 s (`t.took`, kept by `damage()` on the server for 15 s).
 
 ## Shields and allies, for any champion
 
 - Every shield is its own entry in `u.shields` with its own size and time. They add up, and damage goes into the one that ends soonest. Give one with `shield(t, size, seconds)` or `ward()` in a kit. `u.shield` is only the sum, for reading. `test/shields.js` checks it.
-- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `pace` on a charm sets how fast they walk.
+- `pals: 'w'` in a kit sends the ally champion under the mouse with that key, as `c.id`. `per: { eStun: 'eStunUp' }` in a champion's block makes the ability card show a number for each rank.
 - `node people/Clug/icons/pack.js <key>` puts a champion's pictures from `people/Cameron/icons/pics` into `public/icons.js` without Python.
+
+## When effects meet, for any champion
+
+- **Slows** never add up: the strongest counts, and a weaker one that lasts longer takes over after it. Attack slows (`dull`), charms and fears work the same way. The waiting ones are in `u.slows` and `u.dulls`, on the server only: whatever sets `u.slow` or `u.dull` to 0 has to clear them too.
+- **Charms** slow by 50% (Charm slows by, under All champions). Somebody charmed walks around walls. `meet(list)` in a kit gives the spot where a group meets. A pink heart beats over them (`public/fx/charmed.js`).
+- **Burns** run side by side: `ablaze(t, id, { by, left, dps, hot })` in a kit, never `t.burn =`. **Bursts of speed** add up: `zip(t, by, seconds, id)`, with `true` after the id for one that fades out. The same id again starts over in both.
+- **Stuns** do not stop a dash or a leap, but the hit after it does not happen if they are still stunned. Knock ups, pushes, roots and charms do end a dash.
+- **Knock ups:** the longest counts, and nobody acts before they land. `lift(t, up, then)` can stun for a while after the landing.
+- **Held still:** `halt(u, seconds)` in a kit: no moving and nothing new, what they already started goes on.
+- **Revealed:** `reveal(t, seconds)` in a kit (`u.revT`, sent as `rev`) lets the other team see somebody, unless they are invisible. See-through eyes show over them only while they would not be seen without it (`u.eyed`, `public/fx/revealed.js`).
+- **Over somebody's head:** `o.mount(u, x, y, units, px, nearer)` (`mount()` in `game.js`) puts something 3D on their health bar, so it stays in place at the edges of the screen. Health bars find their own height from the model.
+- `test/slows.js` and `test/stacks.js` check this.
 
 ## Summoner spells
 
@@ -193,7 +213,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - Clobber, from Cameron's Midjourney picks (Dec 20 2026), in `fx/clobber.js`: `clob(e)` takes his show events. Everything solid is one flat color: bursts (a card facing the camera) with a soft orange glow and tiny sparks, swooshes with a soft glow (`strip()`: a flat arc for hooks, a thrust straight forward for the Haymaker, one standing up and rising in the plane of the punch for the uppercut, with lines rising), shards, an orange shockwave ring on slams, and angled slivers of dust (`kick()`) when he dashes, steps or slams. `clHit()` is his basic attack. A wall stun also gets a burst. `game.js` lets `clob` draw his events instead of the flat marks.
 - He breaks the street (`smash()`): the Haymaker's cracks are drawn with `pen` in the style of the crater picture (a dark dent, light broken slabs round it, dark cracks like long sharp wedges fanning out in its cone, chunks), `scarring()`. The R slam and the uppercut use Cameron's Midjourney crater, `public/assets/fx/crater.png`, multiplied onto the street (`mul` meshes in `gfx.js`). `cone.png` is no longer used. Marks stay 4 s and fade. `server.js` serves pictures in `public/assets/fx/`.
 - His dust is lumpy low poly 3D clouds (`kick()`, two colors: lit tops and shadowed undersides) that puff up and shrink away behind his W step and E dash, plus little drops. The Haymaker punch itself kicks up none. His R blinks him to the target in a twinkle at both ends (`blink()`), like an instant teleport.
-- Q is used three times. The first two each reset his basic attack and power up the next one (`u.qbuf`, used in `power`: a jab, then a hook, each with bonus damage and more attack speed), so a player can fit a normal punch in between. The third is the uppercut, a cone skillshot that lifts (Q uppercut reach and to each side). `u.st` counts the uses. Each powered punch has to land before the next use, then there are 4 s for it (Q time to use it again). Running out of time starts the cooldown, so does the uppercut. Nothing gives the uppercut for free: not W's dodge, not R. The cone shows on the street while he winds up (`qtell`) and flashes when it hits. His gloves spark while a punch is powered. Bots time it with `wait` in his block.
+- Q is used three times. The first two each reset his basic attack and power up the next one (`u.qbuf`, used in `power`: a jab, then a hook, each with bonus damage and more attack speed), so a player can fit a normal punch in between. The third is the uppercut, a cone skillshot that lifts (Q uppercut reach and to each side). `u.st` counts the uses. Each powered punch has to land before the next use, then there are 4 s for it (Q time to use it again). Running out of time starts the cooldown, so does the uppercut. When damage breaks the shield of his W, his next Q is the uppercut at once, with bonus damage (`gift` and `broke` in his block), after a running cooldown. Nothing else gives it for free: not W's dodge, not R. The cone shows on the street while he winds up (`qtell`) and flashes when it hits. His gloves spark while a punch is powered. Bots time it with `wait` in his block.
 - `look.snap` skips that much of a basic attack's wind up in the move, so his punch comes at once.
 - Settings: Clobber groups in Effects (hit bursts, swooshes, lines shards rings and dust, ground damage).
 - Goro (key `nue`): his lightning pictures are `public/assets/fx/bolt1.png` to `bolt6.png` (1 to 3 soft and pixelly, 4 to 6 sharp), `zapring1.png` and `zapring2.png` (the ring where his R lands, taking turns) and `wring.png` (his W), cut from Cameron's Midjourney sheets. `npic()` in `fx/kit.js` makes a card from one, lit by adding light. Each setting that switches a picture off (0) brings back the drawn version.
@@ -222,6 +242,25 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - **Standing still after an ability:** each ability has its own number, Stands still after, in Numbers.
 - **After a merge** look for leftover conflict marks in `page.html` and `world.js` too. `npm test` does not find them.
 
+## New from Cameron, December 24
+
+- **Drunk** is the eleventh champion, a tipsy support (a placeholder name): `public/fx/drunk.js`, her block is at the end of `champs.js`. Her R comes in two kinds, ropes or poison: a switch in Practice while you play her. `pep()` in the engine changes anybody's attack speed for a while. Models with the bones `hair0_0` and so on get swinging hair (`public/hair.js`).
+- **Style 2:** abilities are drawn in style 2 from the start. The switch back to Current is in the testing tools under Practice, and in the Workshop. Clobber, Goro, Ike, Roamer, Smokey, Snorkel, Boulder, Eon and Servo have files for it, `public/fx/<champion>-cel.js`, and the summoner spells too, except Blink and Teleport. Whatever has no drawing in there keeps its current look: Tarot, Drunk (one look only) and Teleport. The hooks are in `public/fx/restyle.js`, the drawing tools in `paints.js`, how to make one in `people/Cameron/PARTICLES.md`.
+- **Baked drawings:** `public/assets/fx/drawn-*.png` and `public/fx/drawn-sheets.js` come from `people/Cameron/drawn/bake.js`. Never edit them by hand.
+- **Hit areas on the ground:** `public/fx/marks.js` shows where an ability hits when its own drawing does not.
+- **Move click and cursor:** `public/clicks.js`, picked in Settings. Thin ring and Dot are the start, Ripple and Blade the other choices. An attack move is red.
+- **Houses in front of you** fade (`public/houses.js`). J steps through the other ways.
+- **On yourself:** Alt and an ability, for a kit with `pals`.
+- **Coins** are in `public/fx/coins.js`. You also see the coins enemies have to catch, with a thin red circle, where you can see (`theirs()` in `server.js`, `foe` on the page's coin). What they earn is never sent.
+- **Your path on the small map:** `heading()` in `game.js`.
+- **Smoke** muffles everything else you hear while you stand in it: `Snd.muffle()`.
+- **Workshop:** `/?effects=themes` has the effect themes, `/?effects=library` every effect by name, `/?effects=styles` the style test. `node tools/look.js` makes pictures of any effect.
+- **Drunk's E twice:** E again within 1.5 s pulls back whoever the kick hit, and both ends stun for a moment (`twice`, `caught` and `reel` in her block). Her Q hurts minions too, and heals her once it has left her or bounced.
+- **Champions only:** hold C and clicks and attack moves go past everybody but champions. The key is picked under Controls (`o.only` in `game.js`, `only` on an order in the engine, `test/only.js`).
+- **Move speed of everyone** is one slider under All champions (`rules.move`). Minions and monsters keep their speed.
+- **Ike's kit:** no Backstab any more. Passive Side hustle: a random 1 to 12 extra gold for each minion he last hits, 100 for a champion. W Sized up is always on once learned: three hits mark an enemy champion, his next basic attack or Q pops the mark for damage and a burst of move speed that fades out. Charging Q slows him less and hides him after 1.2 s. `extra(u, t)` in any kit pays gold on top of a last hit or a kill.
+- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
@@ -231,7 +270,7 @@ Run `npm test`, then open a pull request from your branch. After it is merged, e
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Ten champions: Boulder, Clobber, Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds and no menu pictures yet (people/Omie/designs/servo.md). Boulder has sounds for his basic attack and Q only. Tarot has one move (her idle), no sounds and simple shapes for effects, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

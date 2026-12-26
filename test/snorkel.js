@@ -187,3 +187,20 @@ for (const L of [1, 3, 6, 9, 13, 18]) {
   const cut = 100 / (100 + arm);
   console.log(`level ${L}: Q+Q ${K(q, 1)}, E and big attack ${K(e, 1)}, all ${K(q + e, 1)}; after armor ${K(q + e, cut)} of ${hp} health (${K((q + e) * cut / hp, 100)}%), Q+Q alone ${K(q * cut / hp, 100)}%`);
 }
+
+/* her passive: whoever she hits is Revealed */
+{
+  const t = mk();
+  t.s({ k: 'attack', id: t.d.id });
+  t.go(1);
+  t.s({ k: 'stop' });
+  ok('a hit makes a champion wet and Revealed', t.d.wetT > 1.5 && t.d.revT > 1.5 && t.d.revT <= 3, t.d.revT);
+  t.w.bare[0] = false;
+  t.d.post = null;
+  t.d.x = t.d.px = 1500;
+  t.d.y = t.d.py = -1500;
+  t.w.tick();
+  ok('her team sees them in the dark', !t.w.lit(0, t.d.x, t.d.y) && t.w.sees(0, t.d));
+  t.go(3.1);
+  ok('and no longer after 3 s', !(t.d.revT > 0) && !t.w.sees(0, t.d));
+}

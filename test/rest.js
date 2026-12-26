@@ -64,6 +64,9 @@ for (const [key, k, x, before, say = ''] of [
   ['nue', 'q', -250, null, ' bite'],
   ['nue', 'q', 900, null, ' miss'],
   ['nue', 'r', 0],
+  ['drunk', 'q', 0],
+  ['drunk', 'e', 0],
+  ['drunk', 'r', -250],
   ['ike', 'q', 0, charged],
   ['ike', 'e', 300],
   ['ike', 'r', -250]

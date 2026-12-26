@@ -8,7 +8,7 @@
    How long each part of the bar is comes from the last time on this computer. While the page is busy with a step it cannot move the bar itself, so it
    tells the browser beforehand how long the step should take and the browser moves it: a CSS transition of transform runs on while the page stands still */
 const Load = (() => {
-  const STEPS = { files: 500, setup: 500, place: 800, models: 500, shaders: 1100, last: 300 }; // in this order. ms, the first time here
+  const STEPS = { files: 500, setup: 500, place: 800, models: 500, shaders: 1100, sheets: 900, last: 300 }; // in this order. ms, the first time here
   const ORDER = Object.keys(STEPS);
   const $ = id => document.getElementById(id);
   let title = '',

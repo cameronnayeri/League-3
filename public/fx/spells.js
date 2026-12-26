@@ -169,7 +169,7 @@
   }
   /* what lingers on a champion: a teleport column while channeling, embers while ignited, dust while exhausted, a
      bubble of sparks while the barrier holds */
-  function summoning(u, x, y, z, dt) {
+  function summoning(u, x, y, z, dt, portOnly) {
     const s = state(u);
     const sp = s.sp;
     const every = (k, n) => {
@@ -197,6 +197,7 @@
         life: .9
       });
     }
+    if (portOnly) return; // style 2 draws the rest itself (spells-cel.js)
     if (u.ign && every('igT', 14)) {
       const a = rr2(0, 6.28);
       mote('ignite', x + Math.cos(a) * 30, y + Math.sin(a) * 30, z + rr2(30, H), {

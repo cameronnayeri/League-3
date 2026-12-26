@@ -88,7 +88,7 @@ for (const every of [1, 2, 3, 4]) {
   c.send({ k: 'join', name: 'C', code });
   await until(() => c.last('lobby'));
   ok('whoever joins an empty room is its host', c.last('lobby').host === c.last('lobby').you);
-  c.send({ k: 'room', bots: true });
+  c.send({ k: 'room', bots: 3 });
   c.send({ k: 'start' });
   await until(() => c.last('go'));
   await until(() => c.got.some(m => m.st), 3000);

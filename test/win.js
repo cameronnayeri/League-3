@@ -1,6 +1,6 @@
 const { M, MAPS, ok } = require('./lib.js');
 
-for (const k of ['city']) {
+for (const k of ['city', 'lane']) {
   const w = M.World(MAPS[k]);
   const me = w.join('me', 0, 'clobber');
   w.cheat.god = true;

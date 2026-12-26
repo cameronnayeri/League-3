@@ -8,6 +8,7 @@
      3  her numbers and cards
 
    What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool),
+   t.judged (R: she is calling it right now, good: it will heal them. Only for the drawing),
    t.took (R: the damage they took lately, [when, how much], written by damage() in engine.js) */
 (root => {
 
@@ -27,21 +28,20 @@ const touches = (z, t) => {
 };
 /* ---------- 2. the rules ---------- */
 const NAMES = ['star', 'moon', 'sun'];
-const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, shield, heal, zip, show, move, cd, dist }) => {
+const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, meet, shield, heal, zip, show, move, cd, dist, halt, after, reveal }) => {
   const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
   const team = u => w.champs.filter(t => t.team === u.team && !t.dead);
 
   /* ----- the passive ----- */
-  /* an ability hit: the whole team sees them, and the bonus is there (again) */
+  /* an ability hit does two things, each with its own time. Foretold: the mark with the bonus damage, gone once it is used. Revealed: her
+     team sees them (reveal() in engine.js) */
   const foretell = (u, t) => {
     if (CL || t.kind !== 'champ' || t.dead || t.inv > 0) return;
-    const s = k(u).pTime;
-    t.shownT = Math.max(t.shownT || 0, s);
     if (!t.fore) show(u, 'foretold', { v: 'none', t, x: t.x, y: t.y });
-    t.fore = { by: u, left: s, up: 1 };
+    t.fore = { by: u, left: k(u).pTime };
   };
   /* one of her abilities reaches somebody. f: what else it does to them */
-  const strike = (u, t, n, f) => { damage(u, t, n, { spell: 1 }); if (t.dead || t.inv > 0) return; if (f) f(); foretell(u, t); };
+  const strike = (u, t, n, f) => { damage(u, t, n, { spell: 1 }); if (t.dead || t.inv > 0) return; if (f) f(); foretell(u, t); reveal(t, k(u).pSee); };
 
   /* ----- Q, one card that lands three times ----- */
   /* every landing does the same, each stronger than the last. Somebody hit before by this throw only gets what is missing up to
@@ -68,14 +68,13 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     show(u, 'tarotsnap', { v: 'none', x: z.fx, y: z.fy, x2: z.x, y2: z.y, wide: K.eWide });
     line(u, z.fx, z.fy, d[0], d[1], l, K.eWide / 2, t => { if (!(t.inv > 0)) got.push(t); });
     if (CL) return;
-    /* only champions count. One is stunned, more of them walk to the middle of the group */
-    const who = got.filter(t => t.kind === 'champ'), mid = { x: 0, y: 0, r: 0 };
-    for (const t of who) { mid.x += t.x / who.length; mid.y += t.y / who.length; }
+    /* only champions count. One is stunned, more of them walk to the middle of the group, around walls */
+    const lasts = id => K[id] + K[id + 'Up'] * (Math.max(1, u.rank.e) - 1);
+    const who = got.filter(t => t.kind === 'champ'), mid = who.length > 1 && meet(who);
     for (const t of got) strike(u, t, dm(u, 'e', 'e'), () => {
       if (t.kind !== 'champ') return;
-      if (who.length < 2) return stun(t, K.eStun);
-      charm(t, mid, K.eCharm);
-      if (t.charm) t.charm.pace = K.ePace;
+      if (who.length < 2) return stun(t, lasts('eStun'));
+      charm(t, mid, lasts('eCharm'));
     });
   };
 
@@ -87,7 +86,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     told(u, t, src, o) {
       if (src === u && !o.basic) return;
       const K = k(u);
-      t.fore.up = 0;
+      t.fore = null;
       show(u, 'fated', { v: 'none', t, x: t.x, y: t.y });
       damage(u, t, K.pDmg + K.pUp * (u.level - 1) + K.pAd / 100 * u.ad, { spell: 1, nocrit: 1 });
     },
@@ -96,6 +95,13 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     leads: 'e',
     pals: 'w',
     tags: u => [u.stT > 0 && first(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eHold), of: k(u).eHold }],
+    /* while she calls Judgement everybody it will reach has a card over them. It is kept alive from here, so it is gone when she is stopped,
+       and players who cannot see her still see the card over themselves */
+    tick(u) {
+      if (CL || !u.judge) return;
+      if (u.cast !== u.judge) return void (u.judge = null);
+      for (const t of w.champs) if (!t.dead) t.judged = { left: .1, good: t.team === u.team };
+    },
     /* the second card never came: part of the cooldown is given back */
     done(u) { cd(u, 'e'); u.cd.e *= 1 - k(u).eBack / 100; },
     rings: (u, own) => own && u.stT > 0 && first(u) ? [{ r: k(u).eLen, c: '#ff7ab8', soft: 1 }] : [],
@@ -107,15 +113,25 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       cast(u, a, K.qWait, () => { show(u, 'tarotthrow', { v: 'none' }); fly(u, K, spots(K, u.x, u.y, a), a, 0); });
     },
 
-    /* the ally under the mouse, c.id, sent by the page (pals below). With nobody under it: herself */
+    /* the champion under the mouse, c.id, sent by the page (pals above). With nobody under it: whoever of her team is closest to the
+       cursor and within wNear of it, she counts too. With nobody there either: herself.
+       It is a card that always takes wFly to get there and follows them, also when it is for herself */
     w(u, c) {
-      const K = k(u), t = team(u).find(t => t.id === c.id) || u;
+      const K = k(u), off = t => Math.hypot(t.x - c.x, t.y - c.y) - t.r;
+      const t = team(u).find(t => t.id === c.id) || team(u).filter(t => off(t) <= K.wNear).sort((a, b) => off(a) - off(b))[0] || u;
       if (t !== u && dist(t, u) > K.wLen + t.r) { show(u, 'no', { say: 'Out of range' }); return false; } // not wasted on herself
-      show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y });
-      if (CL && t !== u) return;
-      t.inv = Math.max(t.inv || 0, K.wTime);
-      t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
-      t.dodged = 0;
+      const land = () => {
+        if (t.dead) return;
+        show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y, d: K.wTime });
+        if (CL && t !== u) return;
+        t.inv = Math.max(t.inv || 0, K.wTime);
+        t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
+        t.dodged = 0;
+        halt(t, K.wTime);
+      };
+      if (!(K.wFly > 0)) return void land();
+      show(u, 'tarotfoolfly', { v: 'none', t, x: u.x, y: u.y, d: K.wFly });
+      after(K.wFly, land);
     },
 
     /* both cards are thrown and fly at the same speed, so a near one is there sooner. The first waits from when it lands */
@@ -140,9 +156,12 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     },
 
     /* hurts every enemy champion on the map and heals every ally, and looks back at the damage each of them took lately, after armor:
-       enemies take a part of it again, allies heal for a part. Nothing of this counts for the next one (again) */
+       enemies take a part of it again, allies heal for a part. Nothing of this counts for the next one (again).
+       Her passive reaches every enemy twice: when she starts to call it, and again when it goes off */
     r(u, c) {
       const K = k(u);
+      const mark = t => { if (K.rTell > .5) foretell(u, t); if (K.rSee > .5) reveal(t, K.pSee); };
+      if (!CL) for (const t of w.champs) if (t.team !== u.team) mark(t);
       move(u, 'attack', K.rWait);
       show(u, 'tarotcall', { v: 'none', d: K.rWait });
       cast(u, aim(u, c), K.rWait, () => {
@@ -160,9 +179,10 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
             damage(u, t, dm(u, 'r', 'rHit'), { spell: 1, again: 1 });
             if (n > 0) damage(u, t, n, { pure: 1, item: 1, again: 1 });
           }
-          if (!good && K.rTell > .5) foretell(u, t);
+          if (!good) mark(t);
         }
       });
+      if (!CL) u.judge = u.cast;
     },
   };
 };
@@ -187,22 +207,23 @@ for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
 const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies',
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
-  passive: ['The High Priestess', 'Her abilities make enemy champions Foretold: her whole team sees them for a while. The next basic attack from her, or any damage from an ally, deals bonus damage. Hitting them with another ability starts it all over.'],
+  passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
   q: ['Star, moon, sun', 'Throws a card to the cursor. It bounces on twice, further the further she threw it. Each landing hurts enemies on it and shields allies on it, and her too. The Moon is stronger than the Star, and the Sun is the strongest. Somebody hit more than once only gets the rest, up to the strongest landing that hit them.'],
-  w: ['The Fool', 'For a moment nothing can touch the ally under the mouse, or her if there is none. They can still move, attack and use abilities. Burns they already have go on.'],
-  e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed and walk to each other. Without a second card, part of the cooldown is given back.'],
-  r: ['Judgement', 'After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
+  w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
+  e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed: they walk to each other, slowed by half. Without a second card, part of the cooldown is given back.'],
+  r: ['Judgement', 'Makes all enemy champions Foretold and Revealed as soon as she starts, and again when it goes off. After a long wind up, hurts all enemy champions on the whole map and heals her and all her allies. Enemies also take part of the damage they took in the last few seconds again, as true damage, and she and her allies also heal for part of theirs. Shields count as damage taken.'],
   cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'eWait', 'eSpeed', 'eBack', 'ePace', 'rWait', 'rTell', 'rPopUp', 'rHealUp'],
+  dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qMin', 'qShare1', 'qShare2', 'qFix1', 'qFix2', 'qWait', 'qSpeed', 'qHop', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rWait', 'rTell', 'rSee', 'rPopUp', 'rHealUp'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
-  ai: { q: ['lead', 800, 1e6, .65, .7], w: ['at', 900, 0, 0, .6, 'hurt'], e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
+  ai: { q: ['lead', 750, 1e6, .65, .7], w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {
-    pTime: ['Passive lasts', 4, ' s'],
+    pTime: ['Passive Foretold lasts', 4, ' s'],
+    pSee: ['Passive Revealed lasts', 4, ' s'],
     pDmg: ['Passive bonus damage at level 1', 20, '', [0, 200, 5]],
     pUp: ['Passive bonus added per level', 5, ' damage', [0, 40, 1]],
     pAd: ['Passive bonus from her damage', 15, '%'],
-    qLen: ['Q longest throw', 800, ' units'],
+    qLen: ['Q longest throw', 750, ' units'],
     qMin: ['Q shortest throw', 0, ' units', [0, 1000, 10]],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],
@@ -215,7 +236,9 @@ const add = put => put('tarot', {
     qHop: ['Q time in the air, each bounce', .5, ' s', [.05, 2, .05]],
     qShieldT: ['Q shield lasts', 2.5, ' s'],
     wLen: ['W range', 800, ' units'],
-    wTime: ['W lasts', .3, ' s', [.05, 2, .05]],
+    wTime: ['W lasts', .5, ' s', [.05, 2, .05]],
+    wFly: ['W card takes to get there', .25, ' s', [0, 2, .05]],
+    wNear: ['W finds an ally this close to the cursor', 100, ' units', [0, 500, 10]],
     eLen: ['E range', 800, ' units'],
     eWait: ['E wind up of each card', .15, ' s', [0, 1, .05]],
     eSpeed: ['E card speed', 1600, '', [200, 6000, 50]],
@@ -223,11 +246,13 @@ const add = put => put('tarot', {
     eBack: ['E cooldown given back without a second card', 50, '%'],
     eSnap: ['E line snaps after', .5, ' s', [.05, 3, .05]],
     eWide: ['E line width', 100, ' units'],
-    eStun: ['E stun on one champion', 1.25, ' s'],
-    eCharm: ['E charm on more of them', 1.25, ' s'],
-    ePace: ['E charmed champions walk at', 80, '% of their speed', [0, 300, 5]],
+    eStun: ['E stun on one champion', 1.2, ' s'],
+    eStunUp: ['E stun added per rank', .1, ' s', [0, 1, .025]],
+    eCharm: ['E charm on more of them', 1.2, ' s'],
+    eCharmUp: ['E charm added per rank', .1, ' s', [0, 1, .025]],
     rWait: ['R wind up', 2, ' s', [0, 5, .1]],
     rTell: ['R makes enemies Foretold (1 is on)', 1, '', [0, 1, 1]],
+    rSee: ['R makes enemies Revealed (1 is on)', 1, '', [0, 1, 1]],
     rBack: ['R looks back', 5, ' s', [.5, 15, .5]],
     rPop: ['R enemies take again, of the damage they took', 15, '%', [0, 200, 1]],
     rPopUp: ['R enemies take again, added per rank', 0, '%', [0, 50, 1]],

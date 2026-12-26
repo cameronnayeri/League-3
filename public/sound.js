@@ -6,6 +6,8 @@ const Snd = (() => {
   let ac = null,
     bus = null,
     wet = null,
+    room = null, // everything from the match goes through here, so it can get muffled
+    dull = 0,
     vol = 50,
     ear = {x:0,y:0};
   const BK = {};
@@ -181,6 +183,31 @@ const Snd = (() => {
     rgone: [['roamer/rgone'], .33, .1, 1],
     rhold: [['roamer/rhold'], .69, .06, 1]
   });
+  // Drunk's, Cameron's own mixes from her sound board
+  Object.assign(REC, {
+    da: [['drunk/da1', 'drunk/da2', 'drunk/da3'], .14, .04, 1], // basic attack
+    dh: [['drunk/dh1', 'drunk/dh2', 'drunk/dh3', 'drunk/dh4'], .1, .04, 1], // and it lands
+    dqup: [['drunk/dqup1', 'drunk/dqup2'], .12, .04, 1], // Q pressed
+    dq: [['drunk/dq'], .4, .08, 1],
+    dheal: [['drunk/dheal1', 'drunk/dheal2', 'drunk/dheal3'], .2, .08, 1],
+    dw: [['drunk/dw1', 'drunk/dw2'], .36, .05, 1],
+    ddrink: [['drunk/ddrink'], .25, .06, 1], // the drink gets to the friend
+    dhang: [['drunk/dhang1', 'drunk/dhang2'], .07, .06, 1], // and wears off
+    deup: [['drunk/deup1', 'drunk/deup2'], .11, .04, 1], // E pressed
+    de: [['drunk/de1', 'drunk/de2'], .32, .05, 1],
+    dehit: [['drunk/dehit1', 'drunk/dehit2', 'drunk/dehit3'], .58, .06, 1],
+    dskid: [['drunk/dskid1', 'drunk/dskid2', 'drunk/dskid3'], .2, .04, 1], // whoever she kicked slides back on their feet
+    drup: [['drunk/drup'], .4, .06, 1], // R pressed
+    dr: [['drunk/dr1', 'drunk/dr2'], .58, .1, 1], // the poison. Two picks that take turns: Bad batch and Last laugh
+    dsick: [['drunk/dsick1', 'drunk/dsick2'], .17, .06, 1], // somebody has the poison
+    dache: [['drunk/dache1', 'drunk/dache2', 'drunk/dache3', 'drunk/dache4'], .04, .03, 1], // and it hurts, twice a second
+    dropes: [['drunk/dropes'], .38, .08, 1],
+    dhold: [['drunk/dhold'], .1, .05, 1],
+    dyank: [['drunk/dyank'], .77, .1, 1],
+    dsnap: [['drunk/dsnap1', 'drunk/dsnap2'], .11, .05, 1],
+    dhic: [['drunk/dhic1', 'drunk/dhic2', 'drunk/dhic3'], .07, .05, 1], // Tipsy goes up
+    dfull: [['drunk/dfull'], .14, .06, 1] // and is full
+  });
   // into the smoke of the brush or a vent and out of it (smoky() in game.js), Cameron's own mixes. Very quiet on purpose
   Object.assign(REC, {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
@@ -198,6 +225,38 @@ const Snd = (() => {
     bagain: [['boulder/bagain', 'boulder/bagain'], 1, .05, 1, .05], // Q again sends it to the cursor
     broll: [['boulder/brollloop'], 1, 0, 1] // while it rolls, goes round and round (Snd.hum)
   });
+  /* and what he picked on Cameron's sound board, packed by people/Clug/sound/cameron.js. The loudness is in the mix already.
+     Name: how many versions, reverb, how far the pitch wanders */
+  const BOULD2 = {
+    bqup: [1, .05, .05], // Q pressed
+    bq: [3, .08, .05], // the boulder leaves his hands, with a grunt
+    bqhit: [3, .06, .05], // it rolls over somebody
+    bagain: [3, .05, .05], // Q again sends it to the cursor
+    bend: [3, .04, .05], // a boulder falls apart by itself
+    bwup: [2, .03, .05], // W pressed
+    bwall: [1, .06, .03], // his foot lands and the wall comes up
+    bcrack: [3, .05, .04], // a boulder hits the wall
+    bwboom: [3, .1, .03], // the wall explodes
+    bdash: [1, .05, .04], // E pressed
+    beup: [2, .03, .05], // the dash is over, he turns
+    bswing: [3, .05, .04],
+    bswhit: [1, .05, .05], // the swing hits somebody
+    bspikes: [3, .06, .04], // the swing hits a boulder
+    bboom: [3, .08, .04], // and that boulder explodes
+    brup: [2, .06, .02], // R pressed
+    bthrow: [3, .06, .03], // the giant rock goes up
+    bfall: [1, .05, .01], // is in the air
+    bland: [3, .1, .02], // and lands
+    bmom: [3, .04, .005], // Momentum goes up
+    bfull: [3, .06, .02] // and is full
+  };
+  for (const n in BOULD2) {
+    const [many, rv, by] = BOULD2[n];
+    REC[n] = [Array.from({ length: Math.max(2, many) }, (_, i) => `boulder2/${n}_${i % many + 1}`), 1, rv, 1, by];
+  }
+  REC.bsink = REC.bend; // his wall runs out of time: the same as a boulder, picked by Clug
+  REC.batk[0] = ['boulder/batk', 'boulder/batk', 'boulder/batk', 'boulder2/batk_1', 'boulder2/batk_2', 'boulder2/batk_3']; // two picks that take turns
+  REC.broll[0] = ['boulder2/brollloop'];
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
   /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.
@@ -300,6 +359,26 @@ const Snd = (() => {
       }
     })());
 
+  /* takes the high end out of whatever goes into `to`. k: 0 is not at all, 1 is the most */
+  function veil(c, out) {
+    // two in a row, so the high end really goes. Wide open they change nothing
+    const two = [0, 1].map(() => {
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = c.sampleRate / 2;
+      f.Q.value = -3;
+      return f;
+    });
+    two[0].connect(two[1]).connect(out);
+    return {
+      to: two[0],
+      set(k) {
+        // in cents, so it sounds as even on the way down as on the way up. At 1 only what is under 150 Hz is left
+        const cents = -1200 * Math.log2(c.sampleRate / 2 / 150) * k;
+        for (const f of two) f.detune.setTargetAtTime(cents, c.currentTime, .07);
+      }
+    };
+  }
   function wake() {
     bake();
     if (ac) {
@@ -315,6 +394,8 @@ const Snd = (() => {
       k.release.value = .12;
       bus = ac.createGain();
       bus.connect(k).connect(ac.destination);
+      room = veil(ac, bus);
+      muffle(dull, true);
       const v = ac.createConvolver();
       const n = Math.floor(ac.sampleRate * 1.2);
       const b = ac.createBuffer(2, n, ac.sampleRate);
@@ -330,10 +411,19 @@ const Snd = (() => {
       v.buffer = b;
       wet = ac.createGain();
       wet.gain.value = .8;
-      wet.connect(v).connect(bus);
+      wet.connect(v).connect(room.to);
     } catch {
       ac = null;
     }
+  }
+  /* takes the high end off the whole match, 0 is not at all and 1 is the most. It slides there, so nothing clicks. Call it as
+     often as you like. What is in CLEAR never gets muffled: the vent sounds and the clicks of the menus and the shop */
+  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock']);
+  function muffle(k, again) {
+    if (k === dull && !again) return;
+    dull = k;
+    if (!ac) return;
+    room.set(k);
   }
   function play(n, at, rate = 1, k = 1) {
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
@@ -362,7 +452,7 @@ const Snd = (() => {
     s.playbackRate.value = rate * (bs.length > 1 ? 1 + rnd(-1, 1) * ((R && R[4]) || .02) : 1);
     if (at) p.pan.value = Math.max(-.7, Math.min(.7, (at.x - ear.x) / 1500));
     g.gain.value = k * (vol / 100) ** 1.5 * 2;
-    s.connect(g).connect(p).connect(bus);
+    s.connect(g).connect(p).connect(CLEAR.has(n) ? bus : room.to);
     const e = ac.createGain();
     e.gain.value = rv;
     p.connect(e).connect(wet);
@@ -400,7 +490,7 @@ const Snd = (() => {
       s.buffer = BK[n][0];
       s.loop = true;
       g.gain.value = 0;
-      s.connect(g).connect(p).connect(bus);
+      s.connect(g).connect(p).connect(room.to);
       s.start(t, Math.random() * s.buffer.duration);
       h = HUM[n] = {s,g,p};
       s.onended = () => {
@@ -420,6 +510,7 @@ const Snd = (() => {
     wake,
     play,
     hum,
+    muffle,
     bake,
     go: () => go(),
     set vol(v) {

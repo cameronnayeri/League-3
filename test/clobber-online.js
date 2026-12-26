@@ -44,15 +44,44 @@ const till = async (f, s = 3) => {
   if (A.M.me.team === B.M.me.team) B.L.send({ k: 'pt', a: 'side' });
   await wait(700);
   const his = () => B.M.w.units.find(u => u.name === 'Clob');
+  /* the enemy breaks the shield of his W: his own page knows that the next Q is the uppercut */
+  A.L.send({ k: 'pt', a: 'level', n: 4 });
+  B.L.send({ k: 'pt', a: 'level', n: 18 });
+  await wait(300);
+  for (const a of ['w', 'q']) A.M.cmd({ k: 'rank', a });
+  B.L.send({ k: 'pt', a: 'port', x: 0, y: 0 });
+  A.L.send({ k: 'pt', a: 'port', x: -120, y: 0 });
+  await wait(500);
+  const said = k => A.ev.some(e => e.s === k);
+  const gifted = () => A.M.me.st === 2 && !(A.M.me.qT > 0);
+  for (let i = 0; i < 80 && !gifted(); i++) {
+    const me = B.M.w.units.find(u => u.name === 'Clob');
+    if (me && i % 5 === 0) B.M.cmd({ k: 'attack', id: me.id });
+    if (i % 8 === 0) A.M.cmd({ k: 'w', x: i % 16 ? -600 : 600, y: 0 });
+    await wait(100);
+  }
+  ok('a broken shield readies the uppercut on his own page', gifted() && said('shieldbreak'));
+  await wait(400);
+  A.M.cmd({ k: 'q', x: 0, y: 0 });
+  await wait(600);
+  ok('and one Q throws it', (said('upper') || said('whiff')) && !said('qbuff'), A.M.me.st);
+  A.ev.length = 0;
   A.L.send({ k: 'pt', a: 'level', n: 18 });
   await wait(300);
   for (const a of ['r', 'e', 'q']) A.M.cmd({ k: 'rank', a });
   B.L.send({ k: 'pt', a: 'port', x: 0, y: 0 });
   A.L.send({ k: 'pt', a: 'port', x: -330, y: 0 });
   await wait(500);
-  A.M.cmd({ k: 'e', x: 0, y: 0 });
-  ok('the Haymaker lands', await till(() => A.ev.some(e => e.s === 'slam')), A.M.me.rank);
-  /* far away the moment it hits, while they are still being pushed */
+  /* jab, normal punch, hook, uppercut. Pressing Q all the time is enough, each one waits for its turn */
+  const upper = () => A.ev.some(e => e.s === 'upper');
+  for (let i = 0; i < 80 && !upper(); i++) {
+    const foe = A.M.w.units.find(u => u.name === 'Foe');
+    if (foe && i % 5 === 0) A.M.cmd({ k: 'attack', id: foe.id });
+    if (foe) A.M.cmd({ k: 'q', x: foe.x, y: foe.y });
+    await wait(100);
+  }
+  ok('the uppercut lands', upper());
+  /* far away the moment it hits, while they are still in the air */
   A.L.send({ k: 'pt', a: 'port', x: -2600, y: 0 });
   A.M.cmd({ k: 'r', x: 0, y: 0 });
   ok('R goes off from far away', await till(() => A.ev.some(e => e.s === 'leap')));

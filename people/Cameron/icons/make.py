@@ -110,6 +110,11 @@ def light(canvas, x, y, r, colour, strength=.9):
 
 # ---- the ones that are only emoji on a glow
 PLAIN = {
+    'drunk.passive': ('#ffe3a0', '#b5650f', [('🥴', 60, 64, 104, 0, 0), ('💨', 98, 96, 50, 0, 0)]),
+    'drunk.q': ('#ffe9b0', '#c47a12', [('🍶', 64, 64, 98, -14, 0)]),
+    'drunk.w': ('#ffd9b0', '#a8431c', [('🍻', 64, 64, 112, 0, 0)]),
+    'drunk.e': ('#ffc48a', '#8c2b1f', [('🦵', 58, 62, 104, 0, 0), ('💥', 96, 92, 56, 0, 0)]),
+    'drunk.r': ('#ffd27a', '#5a1f4a', [('🪢', 64, 58, 104, 0, 0), ('🧾', 94, 92, 56, 12, 0)]),
     'clobber.passive': ('#ffb45e', '#b24a0c', [('🦞', 54, 62, 100, 0, 0), ('🔥', 95, 92, 58, 0, 0)]),
     'clobber.q': ('#ff9a6e', '#8c1b1f', [('🥊', 66, 65, 106, 0, 0)]),
     'clobber.w': ('#8fe6ff', '#1458a6', [('🦞', 54, 60, 100, 0, 0), ('💨', 95, 93, 58, 0, 0)]),
@@ -130,9 +135,9 @@ PLAIN = {
     'nue.w': ('#ffc2a8', '#a1221a', [('😡', 52, 66, 92, 0, 0), ('📢', 96, 52, 58, -15, 1), ('🩸', 26, 30, 36, 0, 0)]),
     'nue.e': ('#f6f1c8', '#4f6e2a', [('🐍', 64, 64, 112, 0, 0)]),
     'nue.r': ('#c9d2ff', '#2c2366', [('⛈️', 64, 52, 108, 0, 0), ('⚡', 92, 94, 52, -10, 0)]),
-    'ike.passive': ('#ffd9c2', '#6a1a2a', [('🎯', 58, 62, 100, 0, 0), ('🔪', 96, 92, 54, -30, 0)]),
+    'ike.passive': ('#ffe9a8', '#5a3a10', [('💰', 58, 62, 104, 0, 0), ('🪙', 98, 94, 50, 15, 0)]),
     'ike.q': ('#ffe2b0', '#7a3a12', [('🔪', 64, 64, 110, -40, 0), ('💨', 26, 92, 50, 0, 1)]),
-    'ike.w': ('#ffe0c8', '#4a1420', [('👤', 52, 66, 104, 0, 0), ('🔪', 96, 94, 62, -165, 0)]),
+    'ike.w': ('#ffd9c2', '#6a1a2a', [('🎯', 58, 62, 100, 0, 0), ('🔪', 96, 92, 54, -30, 0)]),
     'ike.e': ('#d8eeff', '#1c3a6a', [('🗡️', 66, 62, 112, 0, 0), ('💨', 28, 96, 46, 0, 1)]),
     'ike.r': ('#ffc2c2', '#5a0a14', [('🫀', 62, 64, 110, 0, 0), ('🩸', 100, 98, 42, 0, 0)]),
     'roamer.passive': ('#c9a8ff', '#2a1440', [('💼', 64, 66, 104, 0, 0)]),
@@ -255,7 +260,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['roamer.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['boulder.' + a for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder') for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png

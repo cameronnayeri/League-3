@@ -7,7 +7,7 @@ const { City, Pieces, MAPS, Moba } = globalThis;
 const tri = p => p.slice(2).map((_, i) => [0, i + 1, i + 2]); // good enough here, the page asks three.js
 const numbers = c => JSON.stringify([Object.values(c.layers).map(g => Array.from(g.v)), c.auto, c.smog, c.towers.map(t => [t.x, t.y, Array.from(t.layers.solid.v)])]);
 
-for (const k of ['city', 'train', 'arena']) {
+for (const k of ['city', 'train', 'lane', 'arena']) {
   const M = Moba.loadMap(Moba.cleanMap(MAPS[k]));
   const make = m => City.build(m, { ...City.DEFAULT, towers: false }, { rng: Pieces.rng, tri });
   const a = make(M);

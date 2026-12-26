@@ -295,7 +295,7 @@ function ownNotes() {
   const out = [], all = doc.shapes;
   if (!all.some(s => s.k === 'ground')) out.push('Draw the ground: the outline of the map.');
   for (const team of ['blue', 'red']) if (!all.some(s => s.k === 'nexus' && syms(s).some(g => teamOf(s, g, s.pts[0][0]) === team))) out.push(team === 'blue' ? 'Blue has no nexus.' : 'Red has no nexus.');
-  if (!all.some(s => s.k === 'lane')) out.push('Draw two or three lanes.');
+  if (!all.some(s => s.k === 'lane')) out.push('Draw one, two or three lanes.');
   return out;
 }
 let sayT = 0; const say = t => { const el = $('ed-say'); el.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => el.textContent = '', 5000); };

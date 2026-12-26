@@ -117,7 +117,7 @@ function half(poly, nx, ny, c) {
 
 const bareOf = (M, gy) => M.bare || (M.gen && M.gen.walls && M.gen.T ? M.gen.walls.map(q => q.map(v => { const t = M.gen.T(v); return [t.x, t.y * gy]; })) : null);
 /* only what build() reads of a map and nothing that runs, so it can be sent to the worker in works.js. The city made from it is the same */
-const plain = (M, flat) => ({ ...Object.fromEntries(['ground', 'bases', 'walls', 'brush', 'river', 'clear', 'paths', 'box', 'bld', 'off'].map(k => [k, M[k]])), camps: M.camps.map(({ type, x, y, r }) => ({ type, x, y, r })), towers: M.towers.map(({ kind, team, x, y }) => ({ kind, team, x, y })), gen: { raw: { rail: M.gen && M.gen.raw && M.gen.raw.rail } }, bare: bareOf(M, flat ? 1 : -1) });
+const plain = (M, flat) => ({ ...Object.fromEntries(['ground', 'bases', 'walls', 'brush', 'river', 'clear', 'paths', 'box', 'bld', 'off', 'plain'].map(k => [k, M[k]])), camps: M.camps.map(({ type, x, y, r }) => ({ type, x, y, r })), towers: M.towers.map(({ kind, team, x, y }) => ({ kind, team, x, y })), gen: { raw: { rail: M.gen && M.gen.raw && M.gen.raw.rail } }, bare: bareOf(M, flat ? 1 : -1) });
 
 /* ---------- the city. Returns triangles by layer, smog outlines and finished props to place ---------- */
 function build(M, opts, { rng, tri }) {
@@ -230,7 +230,12 @@ function build(M, opts, { rng, tri }) {
     const tot = PAIRS.reduce((t, q) => t + q[2][i], 0); let at2 = k3 * tot, P = PAIRS[0]; for (const q of PAIRS) { at2 -= q[2][i]; if (at2 <= 0) { P = q; break; } }
     const wall = mul(hue(mixc(hx(P[0]), districtColor(d), .35), (k - .5) * bv * 40, 1 + (k2 - .5) * bv), 1 + (k2 - .5) * bv * .7), roof = mul(hue(hx(P[1]), (k2 - .5) * bv * 25), (+LK.roof || 1) * (1 + (k - .5) * bv * .5)); return { wall, roof }; };
   /* q the footprint, h the wall, S its style (S.clump its block's colour), u along its street (the ridge of a hip roof runs that way). out(i): side i faces out of the block, so it gets the block's outline */
+  /* every house has a number, 2 and up, written where its triangles would say their spot in a picture (houses have none). houses.js moves them out of the way by it.
+     low: how tall it may be without hiding the street behind it */
+  const houses = [], lowOf = q => { const b = bbox(q); let d = 1e9; for (let i = 0; i <= 4; i++) { const x = b[0] + (b[2] - b[0]) * i / 4; let k = 0; while (k < d && k < 700 && solid(x, b[3] + 30 + k)) k += 40; d = Math.min(d, k); } return Math.max(46, d * 1.4); };
   function building(q, h, S, u, roofy = r() < S.pitch, out = null) {
+    if (q.length < 3) return; const top = h + (roofy && h < 260 ? 45 : 10); houses.push({ q, top, low: Math.min(top, lowOf(q)) }); NO[0] = houses.length + 1; raise(q, h, S, u, roofy, out); NO[0] = 0; }
+  function raise(q, h, S, u, roofy, out) {
     const n = q.length, lw = 0; if (n < 3) return; // lw 0: no ink on houses. The only outline left is the band round each block, where the street begins
     const wall = S.clump ? mul(S.clump.wall, 1 + (r() - .5) * 2 * (+LK.vary || 0)) : hx(pick(S.pal.walls)), ed = 0, edge = mul(wall, 1 - ed * .55), sk = .3; // sk: walls turned away are darker, so boxes stay apart
     const ext = out && lw ? q.map((v, i) => out(i)) : q.map(() => false), // which sides face the street only matters for the ink
@@ -321,7 +326,13 @@ function build(M, opts, { rng, tri }) {
     return 1; }
   /* each block is cut with its own dice, so changing one block never moves the lots of another */
   const from = bareOf(M, gy), bare = from ? blocksOf(from) : walls; // the walls before any hand building joined them, so lots stay where they are when one is added or moved
-  let count = 0; for (const w of bare) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
+  /* M.plain: the edge of every block is one low flat wall, exactly where the rules stop you. The houses stand back behind it and are only to look at */
+  const BAND = 70, back = new Map(M.plain ? bare.map(w => [w, blocksOf(grow(w.paths, -BAND))]) : []);
+  if (M.plain) for (const w of bare) { const side = hx('#8f8a86'), top = hx('#aaa49e'), high = 34;
+    for (const p of w.paths) for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], l = len(a, b) || 1; Qd(G.solid, up3(a, 0), up3(b, 0), up3(b, high), up3(a, high), lit(side, (b[1] - a[1]) / l, -(b[0] - a[0]) / l)); line(G.solid, a, b, 12, high + 1, ink); }
+    for (const p of clip('not', w.paths, back.get(w).flatMap(b => b.paths))) fill(G.solid, p, high, top); }
+  const inner = M.plain ? bare.flatMap(w => back.get(w)) : bare;
+  let count = 0; for (const w of inner) { const m = mid(w.outer), seed = Math.round(Math.abs(area(w.outer)) / 100) * 31 + Math.round(m[0]) * 7 + Math.round(m[1]) * 131, rr = rng(seed), { out, core } = lots(w, rr), clump = clumpColor(...m);
     if (lw) for (const q of clip('not', grow(w.paths, lw, true), w.paths)) fill(G.solid, q, 4.8, ink); // the outline round the block, on the street
     for (const L of out) count += lot({ ...L, clump, blk: w });
     const fillCore = (q, level) => { const c = mid(q), S = style(...c), big = area(q), F = fit(q); // what is left in the middle: more lots facing in, a tall one in the city, or a yard
@@ -333,7 +344,7 @@ function build(M, opts, { rng, tri }) {
 
   /* ---------- sidewalks along every block, with a curb, drains in the alley, and vending machines, planters and power poles on them ---------- */
   const SW = 46;
-  for (const w of walls.flatMap(b => b.paths)) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
+  for (const w of M.plain ? [] : walls.flatMap(b => b.paths)) { const p = clean(w, 1.5), n = p.length, E = p.map((a, i) => { const b = p[(i + 1) % n], l = len(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, u, no: [u[1], -u[0]] }; });
     const has = E.map(e => { const m = [(e.a[0] + e.b[0]) / 2 + e.no[0] * (SW + 8), (e.a[1] + e.b[1]) / 2 + e.no[1] * (SW + 8)]; return e.l > 4 && onGround(...m) && !inWall(...m) && laneD(...m) > -30 && !onRail(...m); });
     let since = r() * 200, poles = null;
     for (let i = 0; i < n; i++) { const e = E[i]; if (!has[i]) { poles = null; continue; } const o2 = [e.a[0] + e.no[0] * SW, e.a[1] + e.no[1] * SW], o3 = [e.b[0] + e.no[0] * SW, e.b[1] + e.no[1] * SW], col = tone('walk', ...e.a);
@@ -419,7 +430,7 @@ function build(M, opts, { rng, tri }) {
   for (const e of [-1, 1]) { const y = e * (car.len / 2 + 1), f = (g, x0, x1, z0, z1, c, o = 0) => Qd(g, [x0, y + e * o, z0], [x1, y + e * o, z0], [x1, y + e * o, z1], [x0, y + e * o, z1], c); f(TR.solid, -62, 62, 78, 132, dark); f(TR.solid, -75, 75, 44, 60, band, .5); for (const x of [-48, 48]) f(TR.glow, x - 13, x + 13, 48, 66, hx(e > 0 ? '#fff6dc' : '#e0564a'), 1.5); }
   { const y0 = car.len / 2 - 40, y1 = y0 + 760, c = hx('#8a8270'); TR.pool.tri([-230, y0, 13], [230, y0, 13], [230, y1, 13], [0, .35], [1, .35], [1, 1], c, -2); TR.pool.tri([-230, y0, 13], [230, y1, 13], [-230, y1, 13], [0, .35], [1, 1], [0, 1], c, -2); }
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
-  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto };
+  return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto, houses };
 }
 root.City = { build, plain, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
 })(typeof window !== 'undefined' ? window : globalThis);
