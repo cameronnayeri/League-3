@@ -2269,6 +2269,8 @@ window.Show = c => {
         'mut',
         'A rough try of a new kit. Q flips a bomb up at his hip and it comes with him. It is at his bat twice, when the colored ring meets the white one. W at the cursor on the orange ring is a drive: flat and fast into the first enemy. W on the blue ring, after the hop, is a lob over everybody to the cursor. Stand in the landing circle of your lob and swing as it comes down to hit it again. R on the blue ring pulls everybody in its big ring together. E vaults. Right click runs and attacks.'
       ),
+      el('p', 'mut', 'Which kit'),
+      pickFrom([[0, 'Get under it: toss at his hip'], [380, 'Run it down: thrown to the cursor']], () => (num('kit.qOut') > 0 ? 380 : 0), v => { tuneMe('kit.qOut', v); setTimeout(drawNew, 150); }),
       lastHit(),
       el('p', 'mut', 'Slow motion'),
       pickFrom([[1, 'Normal'], [.5, '1/2'], [.25, '1/4']], () => S.rate, v => { S.rate = v; c.speed(v); }),
