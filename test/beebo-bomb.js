@@ -77,3 +77,9 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
 { const t = mk({}, 1), d = t.foe(X + 130, Y); t.bat(out); t.go(.5); const s1 = d.slowBy; t.bat(out); t.go(.5); t.bat(out); t.go(.3); ok('no bomb: a tap hurts and slows, more each time', d.low < HP && s1 > 0 && d.slowBy > s1 * 2.5 && Math.abs(d.x - X - 130) < 5, s1, d.slowBy); }
 { const t = mk({}, 1), d = t.foe(X + 130, Y); t.bat(out, .65); t.go(.6); ok('no bomb: wound up it pushes', d.x > X + 300, d.x - X | 0); }
 { const t = mk({}, 1), u = t.u; t.s({ k: 'move', x: X + 900, y: Y }); t.go(.3); const a = u.x; t.go(.3); const v = u.x - a; t.s({ k: 'w', ...out }); const b = u.x; t.go(.3); ok('he walks while winding up, slower', u.x - b > v * .5 && u.x - b < v * .85, v | 0, u.x - b | 0); }
+/* the passive: his bomb rings a champion, his bat uses it up */
+{ const run = (set, how) => { const t = mk(set, 1), d = t.foe(X + 130, Y); t.s({ k: 'q', x: X + 130, y: Y }); t.go(.8); t.s({ k: 'q', x: X + 130, y: Y }); t.go(.1); const rung = d.bbM > 0, was = d.low; if (how === 'w') { t.bat({ x: X + 300, y: Y }); t.go(.3); } else { t.s({ k: 'attack', id: d.id }); t.go(1.2); } const first = was - d.low, z = t.u.zipBy; const mid = d.low; if (how === 'w') { t.go(.5); t.bat({ x: X + 300, y: Y }); t.go(.3); } return { rung, first, next: mid - d.low, left: d.bbM > 0, z, n: t.n('bbrung').length }; };
+  const a = run({}, 'w'), off = run({ pOn: 0 }, 'w'), b = run({}, 'a');
+  ok('his bomb rings a champion, and the next W on them hits harder, once', a.rung && !a.left && a.n === 1 && a.first > a.next + 40 && a.z > 0, a.first | 0, a.next | 0);
+  ok('with the passive off nobody is rung', !off.rung && off.n === 0 && Math.abs(off.first - off.next) < 1, off.first | 0, off.next | 0);
+  ok('a basic attack uses it up too', b.rung && !b.left && b.n === 1 && b.first > 0, b.first | 0); }
