@@ -91,7 +91,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
      A bomb in reach leaves toward the cursor */
   const meet = (u, c, f = 0) => {
     const K = k(u), a = aim(u, c), hard = mix(K.wTap / 100, 1, f), tap = f < K.wQuick / 100, z = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull' && dist(u, z) < K.wReach + z.s && z.h - z.s < K.wTall).sort((a, b) => dist(u, a) - dist(u, b))[0];
-    u.fx = a[0]; u.fy = a[1];
+    if (!u.dash) { u.fx = a[0]; u.fy = a[1]; } // in a slide he keeps looking where he slides, the bat goes where the cursor is all the same
     const n = cone(u, u.x, u.y, a[0], a[1], K.wReach, K.wDeg, t => {
       damage(u, t, dm(u, 'w') * hard, { spell: 1 }); if (t.dead || t.kind === 'building') return;
       if (tap) { t.bbS = t.bbT > 0 ? Math.min(3, (t.bbS || 0) + 1) : 1; t.bbT = K.wSlowT + .5; slow(t, K.wSlow / 100 * t.bbS, K.wSlowT); }
@@ -127,7 +127,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     /* thrown to the cursor in an arc, or with `qAim` off always the same toss a little in front of him. He can walk on while it is in the air. Q again blows it up */
     q(u, c) {
       const K = k(u), old = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop(); if (old && K.qPop) { if (old.age < K.qLock) return false; return boom(u, old); } /* a second press right on the first is one press too many, not a wish to blow it up in his hand */
-      const a = aim(u, c); if (!u.path) { u.fx = a[0]; u.fy = a[1]; } const up = Math.sqrt(2 * K.qFall * Math.max(1, K.qHigh - K.qHand)), air = (up + Math.sqrt(up * up + 2 * K.qFall * K.qHand)) / K.qFall, far = K.qAim ? cl(a[2], 60, K.qRange) : K.qFar;
+      const a = aim(u, c); if (!u.path && !u.dash) { u.fx = a[0]; u.fy = a[1]; } const up = Math.sqrt(2 * K.qFall * Math.max(1, K.qHigh - K.qHand)), air = (up + Math.sqrt(up * up + 2 * K.qFall * K.qHand)) / K.qFall, far = K.qAim ? cl(a[2], 60, K.qRange) : K.qFar;
       const z = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, rev: 0, net: NET }); grow(z, K);
       show(u, 'bbtoss', { v: 'none' }); move(u, 'pop', .1);
     },
@@ -170,7 +170,7 @@ const add = put => put('beebo', {
     eLen: ['E slide', 230, ' units'], eFast: ['E speed at the start', 1300, '', [400, 2500, 25]], eDashes: ['E charges', 2, '', [1, 3, 1]], eZip: ['E faster after it by', 45, '%', [0, 100, 5]], eZipT: ['E faster for', 1.5, ' s'],
     rRing: ['R pulls in from', 320, ' units', [120, 600, 10]], rFast: ['R speed down', 2600, '', [600, 6000, 50]], rPull: ['R time to pull them in', .25, ' s', [.05, 1, .05]], rHigh: ['R more damage from the top', 100, '%', [0, 300, 10]], rTop: ['R the top is', 600, ' units high', [100, 1500, 25]]
   },
-  make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {}, look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ }
+  make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {}, look: { human: 'beebo', stance: u => u.bbC ? 'coil' : null, carry: u => u.bbC ? 'coil' : null /* winding up: coiled, standing and walking. Both are in the moves file. He is moved by human.js, from public/moves/beebo.json */ }
 });
 const Beebo = { add, strike, drift };
 root.Beebo = Beebo;

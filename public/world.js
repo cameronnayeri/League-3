@@ -913,6 +913,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const M = movesOf(name);
     const o = DRESS[u.key] || {};
     const info = INFO[u.key] || {};
+    const LOOKS = (Cast.LIST[u.key] || {}).look || {}; // stance(u) and carry(u) there name a stance and a way to carry the bat for right now
     if (!M || !m.nodes) return;
     let q = PEOPLE.get(u.id);
     if (!q || q.M !== M || q.set !== o.set) {
@@ -941,8 +942,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         face: s.face,
         scale: k,
         move: !!u.moving && !(u.stun > 0),
-        stance: o.stance,
-        carry: o.carry,
+        stance: (LOOKS.stance && LOOKS.stance(u)) || o.stance,
+        carry: (LOOKS.carry && LOOKS.carry(u)) || o.carry,
         fight: u.atk > 0 && !u.moving && !(u.stun > 0),
         wait: q.sw ? 0 : 1,
         look: null,

@@ -9,6 +9,7 @@
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
+  const slid = new WeakMap(); // where each Beebo last threw dust up in his slide
   env.wipe.push(() => (hits = []));
   /* one splinter, from the contact forward (y), a thin kite with a ridge, so it shows from every side */
   function build() {
@@ -38,6 +39,9 @@
     if (!BB.aura || !env.batOf) return;
     for (const u of units) {
       if (u.key !== 'beebo' || u.dead) continue;
+      /* his slide throws lumps of dust up behind him, one every 40 units he really slid (the low poly clouds Clobber and Goro kick up) */
+      { const D = u.dash, s = slid.get(u) || [u.x, u.y]; slid.set(u, s); if (!D) { s[0] = u.x; s[1] = u.y; } else if (env.kicks && Math.hypot(u.x - s[0], u.y - s[1]) > 40) { s[0] = u.x; s[1] = u.y;
+        for (const side of [-1, 1]) { const v = 90 + Math.random() * 120, w = side * (40 + Math.random() * 60); env.kicks.push({ x: u.x - D.dx * 30 - D.dy * side * 14, y: u.y - D.dy * 30 + D.dx * side * 14, z: 8, vx: -D.dx * v - D.dy * w, vy: -D.dy * v + D.dx * w, vz: 50 + Math.random() * 70, face: Math.random() * 6.28, s: 24 + Math.random() * 16, t: 0, life: .45 + Math.random() * .3 }); } } }
       const b = env.batOf(u); if (!b) continue;
       const m = ball(), K = u.def.kit, f = u.bbC ? Math.min(1, u.bbC.t / K.wCharge) : 0, T = env.NOW, [x, y, z] = b.p;
       items.push({ model: f >= 1 ? m.haloHot : m.halo, x, y, z, scale: BB.aura * (16 + 46 * f) * (1 + .12 * Math.sin(T * (8 + 14 * f))) });
