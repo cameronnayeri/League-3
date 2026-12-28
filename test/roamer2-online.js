@@ -97,11 +97,8 @@ const ID = 'CHAMPS.roamer.kit.vKind';
   await put(-900, Y, 500, Y);
   await until(() => !(a.me.cd.w > 0), 14000);
   a.cmd({ k: 'w', x: -500, y: Y });
-  await wait(500);
-  ok('the spot of the second slam is marked once on both', of(a, 'roampit') === 1 && of(b, 'roampit') === 1, of(a, 'roampit'), of(b, 'roampit'));
   await wait(1300);
   ok('two slams for him and two for his friend, none twice', cnt(A, 'L', 'roamquake') + cnt(A, 'S', 'roamquake') === 2 && cnt(B, 'S', 'roamquake') === 2, cnt(A, 'L', 'roamquake'), cnt(A, 'S', 'roamquake'), cnt(B, 'S', 'roamquake'));
-  ok('the mark is gone', !of(a, 'roampit') && !of(b, 'roampit'));
   ok('no broken numbers', !A.nan && !B.nan);
 
   srv.kill();

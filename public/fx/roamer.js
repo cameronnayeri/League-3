@@ -2,7 +2,6 @@
 /* Roamer's abilities: which effect plays when. The effects themselves are in cats.js (Q), quake.js (W), ticket.js (E) and chains.js (R), and can be changed there without touching this file.
      roam(e)          takes his show events, true when it drew them
      roamTicket(z)    every picture, for a ticket on the street, in the mouth of its cat (the zone `ticket`)
-     roamPit(z)       every picture, for the spot where the second slam of his W will land (the zone `roampit`)
      roaming()        every picture: lets go of chains when somebody gets free early
      openCase(u, o)   opens the suitcase in his hand, for any ability. o: { wait: seconds until it bursts open, hold: seconds it stays open, snd: a sound for the moment it bursts open }
      burstCase(u, hold)  what it was opened for happens now, so it is wide open from here
@@ -64,7 +63,6 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roambind': { const q = bound.find(q => q.t === e.t); if (q && !q.hold) q.hold = say('rhold', e.t); return true; } // they strain until they break
     case 'roamcathit': case 'roamshake': return true; }
   return false; }
-function roamPit(z) { const g = window.Flat.on.value && env.ghost; if (!g || z.done) return false; const k = Math.min(1, z.t / z.d); /* the ring is the edge of the slam and runs down, the hole in it opens */ g.hole(z.x, z.y, { fade: .4 + .6 * k, left: 1 - k, scale: z.r * .94 / 109 /* as wide as the slam is drawn */ }); return true; }
 function roamTicket(z, lamp) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0, look: lamp ? LAMP : undefined }); }
 const say = (n, at, rate) => typeof Snd === 'undefined' ? null : Snd.play(n, at, rate); // the tests have no sound
 /* each chain that goes before the big break: a small snap, every one a little higher than the last */
@@ -78,4 +76,4 @@ function roaming() {
   calling = calling.filter(q => { const age = env.NOW - q.at; if (age < 0 || age > q.d || q.u.dead || (age > .15 && !q.u.cast)) return false; if (mine('call')) env.hexHand('call' + idOf(q.u), ...spot(q.u, 'case'), age / q.d, CALL); return true; });
   if (over.size > 20) over.clear(); bound = bound.filter(q => { const age = env.NOW - q.at; if (age < 0) return false; if (age > q.left || q.t.dead) return snap(q, age); if (q.t.stun > 0) q.on = true; else if (q.on || age > .6) { env.chainsOff({ id: idOf(q.t) }); return snap(q, age); } return true; }); }
 const roamClear = () => { lying.clear(); thrown.clear(); over.clear(); bound = []; calling = []; cases.clear(); };
-return { roamSpot: spot, roamSnap, roam, roamTicket, roamPit, roaming, openCase, burstCase, caseOf, coatOf, roamClear }; };
+return { roamSpot: spot, roamSnap, roam, roamTicket, roaming, openCase, burstCase, caseOf, coatOf, roamClear }; };

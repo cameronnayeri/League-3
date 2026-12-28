@@ -616,10 +616,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           pen.alpha = 1;
         }
         return true;
-      case 'roampit':
-        /* where the second slam of his W lands, and when */
-        if (!env.roamPit(z)) edge();
-        return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
