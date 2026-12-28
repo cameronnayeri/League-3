@@ -65,7 +65,9 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
     case 'ikeqon': return true; /* nothing shines while he sneaks */
     case 'ikeqgo': return true; /* the dust of every dash comes from his feet, in ikeing() */
     case 'ikeqhit': case 'ikeecut': stab(X + dx * 50, Y + dy * 50, dx, dy, e.s === 'ikeecut' ? 1.1 : 1); blood(X, Y, dx, dy, e.s === 'ikeecut' ? IS.bloodSlash : IS.blood + 4, 1.2, 1.1); chips(X, Y, dx, dy); return true;
-    case 'ikeq': { env.slit(e, u); const L = e.r || 140, long = L + 90, time = L / ((u.def && u.def.kit && u.def.kit.qFast) || 1800); shing(X + dx * (L + 50), Y + dy * (L + 50), Z, dx, dy, { len: long, wide: IS.qLen, life: Math.max(IS.qLife, time / .38), star: IS.twinkle * 1.4 }); speed(X, Y, Z, dx, dy, Math.round(IS.qLines), L, time); return true; } /* the glint runs as fast as he does */
+    case 'ikeq': { env.slit(e, u); const L = e.r || 140; speed(X, Y, Z, dx, dy, Math.round(IS.qLines), L, L / ((u.def && u.def.kit && u.def.kit.qFast) || 1800)); return true; }
+    /* the one stab where he lands */
+    case 'ikeqstab': { const far = u.r + u.def.kit.qFront; shing(X + dx * (far * .75), Y + dy * (far * .75), Z, dx, dy, { len: far, wide: IS.qLen * .7, life: IS.qLife, star: IS.twinkle * 1.4 }); return true; }
     case 'ikekatana': star(u.x + dx * 25, u.y + dy * 25, 120, IS.twinkle * 1.6, .3); flash(() => ikBuild().flash, u.x, u.y, 110, IS.drawFlash / 60, .2); return true;
     case 'ikee': speed(u.x, u.y, Z - 10, dx, dy, Math.round(IS.eLines), e.r || 300, (e.r || 300) / 1500); return true;
     case 'ikewmark': flash(() => ikBuild().redFlash, X, Y, IS.bsZ, 1, .25); return true;

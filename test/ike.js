@@ -35,13 +35,14 @@ t.s({k:'q',x:0,y:Y});t.go(.05);ok('letting go shows him',seen())}
 
 /* Q pops a full mark, but adds nothing to one, however long the charge */
 {const q=(s,n,x=-180,y=0)=>{const t=mk();t.u.x=t.u.px=x;t.u.y=t.u.py=Y+y;t.d.fx=-1;t.d.fy=0;if(n)t.d.ike={by:t.u,n,left:6};t.go(.05);t.s({k:'q',x:x+600,y:Y+y});t.go(s);t.s({k:'q',x:x+600,y:Y+y});t.go(.4);return t},n=t=>t.d.ike?t.d.ike.n:0,p=t=>t.ev.includes('show:ikepop');
-let t=q(.1);ok('a quick Q hits and adds nothing',t.hit()>0&&n(t)===0,n(t));t=q(1.05);ok('a full charge adds nothing either',t.hit()>0&&n(t)===0,n(t));t=q(1.05,2);ok('two hits stay two',n(t)===2&&!p(t),n(t));t=q(.1,3);ok('a full mark is popped and starts over',!t.d.ike&&p(t));
-/* the box in front of him: the dash goes 110 (tap), his body is 60, the blade 120 more */
-const R=t.d.r,edge=110+60+120+R;t=q(.02,0,-(edge-25));ok('Q hits somebody in front of where the dash ends',t.hit()>0&&t.u.x<-R-60-20,t.u.x|0);t=q(.02,0,-(edge+40));ok('but not further than the blade reaches',t.hit()===0,t.hit()|0);t=q(.02,0,-200,60+R+30);ok('nor next to it',t.hit()===0,t.hit()|0)}
+let t=q(.1);ok('a quick Q hits and adds nothing',t.hit()>0&&n(t)===0,n(t));t=q(1.05,0,-400);ok('a full charge adds nothing either',t.hit()>0&&n(t)===0,n(t));t=q(1.05,2,-400);ok('two hits stay two',t.hit()>0&&n(t)===2&&!p(t),n(t));t=q(.1,3);ok('a full mark is popped and starts over',!t.d.ike&&p(t));
+/* no hits on the way: one stab in front of where he lands. A tap dashes 110, then body and blade reach 210 more */
+const R=t.d.r,K=t.u.def.kit,reach=110+60+K.qFront+R;t=q(.02,0,-(reach-25));ok('Q hits somebody in front of where he lands',t.hit()>0&&t.u.x<-R-60-20,t.u.x|0);t=q(.02,0,-(reach+40));ok('but not further than the blade reaches',t.hit()===0,t.hit()|0);t=q(.02,0,-220,K.qSide+R+15);ok('nor next to it',t.hit()===0,t.hit()|0);
+t=q(1.05,3,-150);ok('a dash right through somebody hurts nobody and pops nothing',t.hit()===0&&t.d.ike&&t.u.x>R,t.hit()|0,t.u.x|0);t=q(1.05,3,-400);ok('it is one stab',t.ev.filter(e=>e==='show:ikeqstab').length===1&&t.ev.filter(e=>e==='show:ikeqhit').length===1&&p(t))}
 
-/* a bot always charges Q to the full */
+/* a bot charges Q as far as it can without landing behind them */
 {const w=M.World(MAPS.city);w.rules.firstWave=1e9;w.nextWave=1e9;w.opt.towers=false;for(const c of w.camps)c.next=1e9;const f=[],n=[];for(let r=0;r<12;r++){for(const c of w.champs.slice())w.leave(c);const b=w.addBot(0,'ike',{x:-120,y:Y,level:9}),e=w.join('p'+r,1,'eon');e.max=e.hp=90000;b.max=b.hp=90000;for(let i=0;i<60*14;i++){e.x=e.px=r%2?Math.sin(i/70)*420:0;e.y=e.py=Y;if(i%40===0)e.ike=null;const was=e.ike?e.ike.n:0,full=was>=3;w.tick();for(const v of w.events)if(v.s==='ikeqgo')f.push(v.f);if(w.events.some(v=>v.s==='ikeqhit')&&!full)n.push(1)}}
-ok('a bot lets go of Q only at full charge',f.length>8&&f.every(v=>v===1),f.length,Math.min(...f));ok('and hits with most of them',n.length>f.length/3,n.length,f.length)}
+ok('a bot uses Q, and does not always wait for the full charge',f.length>8&&f.some(v=>v<1),f.length,f.map(v=>v.toFixed(1)).join(' '));ok('and hits with most of them',n.length>f.length/2,n.length,f.length)}
 
 /* the Level 18 button */
 {const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}

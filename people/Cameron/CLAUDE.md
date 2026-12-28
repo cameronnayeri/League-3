@@ -299,6 +299,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-28: Ike's Q is a dash and then one stab: nobody is hurt on the way, the closest enemy in front of where he lands is (150 past his body, 45 to each side). New show `ikeqstab` as he stabs. The aim line, the red mark and the blade show that one stab. Bots let go earlier when somebody is close, so they do not land behind them
 - 2026-12-28: Ike's Q leaves a red mark on the street while he dashes, as long and as wide as it hits, for everyone and in every style (`markstab`, `slit()` in `marks.js`)
 - 2026-12-28: The ring that marks the second slam of Roamer's new W is as wide as the slam
 - 2026-12-28: Roamer has a second kit to try next to the current one (`vKind` 2 in his numbers, the switch Roamer's kit in Practice while you play him, for the whole room). Q pushes less (90) and also fears for 1 s. W is two small slams, one at his feet and one a second later where he aimed, both slow by 60%. E is a lantern: the first ally who right clicks it gets a shield and is pulled to him. R is the same. Default stays the current kit
