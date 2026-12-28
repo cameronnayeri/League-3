@@ -616,10 +616,6 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           pen.alpha = 1;
         }
         return true;
-      case 'roampit':
-        /* where the second slam of his W lands, and when */
-        if (!env.roamPit(z)) edge();
-        return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
@@ -1127,6 +1123,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             ? { hand: null, case: null }
             : m.kind === 'asset' && L.rest
               ? { cig: null, lip: null, pistol: null, sniper: null }
+              : m.kind === 'asset' && u.key === 'clobber'
+                ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail

@@ -38,6 +38,7 @@ const FX = {
   clobslam: { big: 26, far: 0, ways: [2], use: ['kit', 'crater', 'clobber'] },
   clobhit: { small: 6, big: 7, far: 0, use: ['kit', 'studio/shot', 'crater', 'clobber'] },
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
+  clobstep: { small: 12, far: 0, ways: [2], use: ['kit', 'clobstep'] }, // his W, the game turns it
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 13, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   goroscream: { small: 15, far: 0, gen: 1, px: 1.8, ways: [2], in: GORO }, gorofury: { small: 12, big: 15, far: 0, gen: 1, ways: [2], in: GORO }, gorowarna: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnb: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnc: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO },
