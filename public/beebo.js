@@ -185,7 +185,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     if (!z && K.ball && (K.wHand || u.bbGot > 0) && !CL && !mine(u).length) { const fresh = u.bbGot > 0 ? 1 : 0; u.bbGot = 0; z = zone(u, 'bbbomb', u.x + a[0] * 30, u.y + a[1] * 30, K.qBlast, 900, { h: K.bHand, vx: 0, vy: 0, vz: 0, how: 'air', fresh, on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, n: 0, rev: 0, net: NET }); grow(z, K); } // a ball he caught a blink ago counts as hit on its way in
     if (!u.dash) { u.fx = a[0]; u.fy = a[1]; } // in a slide he keeps looking where he slides, the bat goes where the cursor is all the same
     const n = cone(u, u.x, u.y, a[0], a[1], K.wReach, K.wDeg, t => {
-      damage(u, t, dm(u, 'w') * hard + rung(u, t), { spell: 1 }); if (t.dead || t.kind === 'building') return;
+      damage(u, t, dm(u, 'w') * hard + rung(u, t), { spell: 1 }); show(u, 'bbbonk', { v: 'none', t, x: t.x, y: t.y, dx: a[0], dy: a[1], n: f }); /* the bat on somebody: its crack on them, harder the longer he wound up */ if (t.dead || t.kind === 'building') return;
       if (tap) { t.bbS = t.bbT > 0 ? Math.min(3, (t.bbS || 0) + 1) : 1; t.bbT = K.wSlowT + .5; slow(t, K.wSlow / 100 * t.bbS, K.wSlowT); }
       else shove(t, a[0], a[1], K.wPush * hard, { v: 900, ease: 1, ...(f >= 1 ? { stun: K.wStun, by: u, n: 1 } : {}) });
     });

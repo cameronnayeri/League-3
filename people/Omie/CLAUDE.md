@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Beebo's bat on somebody shows its crack on them and shakes the screen a little (event `bbbonk`). Filmed: the bat without a ball, the ult's throw, the home run.
 - 2026-12-28: Beebo, filmed tick by tick: the ult's ball no longer hits somebody the moment R is pressed (it was treated as a ball in flight), the ball on its way back hops over who it hits and tugs them a step (`bTug`), a home run has a gold streak and a shake.
 - 2026-12-28: Beebo's ball has weight on a hit: it stands still on a champion for a blink (`bHang`), knocks them along faster and further (`bKnock`), and throws the bat's own crack the way it flies (`beeboHop` with `dx`, `dy` from the event `bbthru`). Filmed tick by tick in the Workshop.
 - 2026-12-28: What was just lost on a health bar lights up, then shrinks away (`public/hurtbar.js`), for everybody and on your own bar at the bottom too. A white flash, then red, or pale orange on the red enemy bars. Quick hits add up to one long piece, big ones glow. All of it has sliders: Effects, Health bar damage, and two examples to replay in the Workshop's effects library under Hits and numbers. It takes the place of `lately` in `hp()` in game.js. Cameron's new bars (`hpbars.js`) keep their own `was`: when they come in, give them `Hurt.at(u, w.t).v` and `Hurt.color()`.
