@@ -136,7 +136,10 @@
     const z = B.inReach({ x, y }, zones, K) || { x: x + dx * 40, y: y + dy * 40, s: K.qSize, r: K.qBlast, h: K.qSize, on: 1, vx: 0, vy: 0, vz: 0, age: 9, ghost: 1 };
     const L = B.landing(z, K, dx, dy, f), col = f >= 1 ? '#ffd35a' : '#b9a2ff', l = Math.hypot(L.x - z.x, L.y - z.y) || 1, ax = (L.x - z.x) / l, ay = (L.y - z.y) / l, w = 3 + 3 * f, a = z.ghost ? .45 : .9;
     pen.alpha = a; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8);
-    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); pen.alpha = 1;
+    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); for (const [hx, hy] of L.hops || []) { pen.circ(hx, hy, 13, 14); pen.st(col, 3); } pen.alpha = 1; // a small ring where it bounces, the blast where it ends
   }
-  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim };
+  /* a bounce: a few lumps of dust jump away from the spot and a little light with them */
+  function beeboHop(e) { if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; woodHit(e.x, e.y, 14, Math.cos(a), Math.sin(a), .6); } }
+  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim, beeboHop };
 };

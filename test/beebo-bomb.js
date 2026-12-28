@@ -2,9 +2,10 @@
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000, say = process.argv.includes('say');
 /* the first half checks the ball itself with the two old switches on: how high it is says how it leaves, and a hit bomb blows up on the first enemy. The second half is how he plays now */
-const OLD = { qAim: 0, qPop: 0, wTime: 1, wTouch: 1, wStill: 1, wWall: 0, wKeep: 1.2, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
+const LIES = { qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
+const OLD = { ...LIES, qAim: 0, qPop: 0, wTime: 1, wTouch: 1, wStill: 1, wWall: 0, wKeep: 1.2, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
 const mk = (set = {}, neo) => {
-  set = neo ? set : { ...OLD, ...set };
+  set = neo === 2 ? set : neo ? { ...LIES, ...set } : { ...OLD, ...set };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
   u.rank.q = u.rank.w = u.rank.e = u.rank.r = 1; u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
@@ -95,3 +96,13 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   ok('with nothing kept of its own speed, every hit is the same', Math.abs(none - still) < 60, none | 0); }
 { const B = require('../public/beebo.js'), t = mk({}, 1); t.s({ k: 'q', x: X + 100, y: Y }); t.go(1.5); const z = t.bomb(), L = B.landing(z, t.K, 1, 0, 1), was = z.x; t.bat({ x: X + 2000, y: Y }, .7); let land = null; t.go(1.5, () => { const q = t.bomb(); if (q && q.on && land == null && q.x > was + 50) land = q.x; });
   ok('the line on the street ends where the bomb really comes down', land != null && Math.abs(land - L.x) < 80 && B.inReach(t.u, [z], t.K) !== 0, land | 0, L.x | 0); }
+/* how the bomb goes now: two clear bounces, then it blows up by itself */
+{ const t = mk({}, 2); t.s({ k: 'q', x: X + 300, y: Y }); const tops = []; let was = 0, up = 0, hops = 0, z; t.go(3, () => { z = t.bomb(); if (!z) return; if (was < 0 && z.vz > 0) { hops++; up = 0; } if (z.vz > 0) up = Math.max(up, z.h - z.s); if (was > 0 && z.vz <= 0 && hops) tops.push(up); was = z.vz; }); const b = t.n('bbboom')[0];
+  ok('thrown, it bounces twice and blows up where it lands the third time', hops === 2 && t.n('bbboom').length === 1 && t.n('bbhop').length === 2 && b.x > X + 330, hops, b && b.x - X | 0);
+  ok('each bounce is a clear hop', tops.length === 2 && tops.every(h => h > 80), tops.map(h => h | 0).join()); }
+{ const t = mk({}, 2); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.3); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.1); ok('Q again does not blow it up any more', !t.n('bbboom').length && !!t.bomb()); }
+{ const t = mk({}, 2), d = t.foe(X + 320, Y); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.7); const b = t.n('bbboom')[0]; ok('a thrown bomb blows up on the first enemy it reaches', b && Math.abs(b.x - X - 320) < 150 && d.low < HP && !t.n('bbhop').length, b && b.x - X | 0); }
+{ const t = mk({}, 2); t.s({ k: 'q', x: X + 150, y: Y }); let hops = 0, was = 0, hit = 0; t.go(.6, () => { const z = t.bomb(); if (z && was < 0 && z.vz > 0) hops++; if (z) was = z.vz; }); t.bat({ x: X + 2000, y: Y }, .1); const before = hops; let after = 0; was = 0; t.go(4, () => { const z = t.bomb(); if (z && was < 0 && z.vz > 0) after++; if (z) was = z.vz; });
+  ok('hit with the bat it starts over: two more bounces, then it blows up', before >= 1 && after === 2 && t.n('bbhit').length === 1 && t.n('bbboom').length === 1 && t.n('bbboom')[0].x > X + 600, before, after, t.n('bbboom')[0] && t.n('bbboom')[0].x - X | 0); }
+{ const B = require('../public/beebo.js'), t = mk({}, 2); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.3); const z = t.bomb(), u = t.u, a = [1, 0]; t.s({ k: 'w', x: X + 2000, y: Y }); t.s({ k: 'w', x: X + 2000, y: Y }); t.go(.1 - 1 / 60); const L = B.landing(t.bomb(), t.K, 1, 0, 0); t.go(4); const b = t.n('bbboom')[0];
+  ok('the line on the street shows both bounces and ends where it really blows up', L.hops.length === 2 && b && Math.abs(b.x - L.x) < 90, L.hops.length, b && b.x - X | 0, L.x - X | 0); }

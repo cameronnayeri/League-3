@@ -2410,7 +2410,7 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'Q throws the bomb to the cursor, Q again blows it up, wherever it is. It grows for a few seconds. W: a tap is a quick swing that slows, hold to wind up for a hard hit that pushes. A bomb in reach always flies toward the cursor. Nothing waits for anything else: wind up, throw, slide and let go all at once. E is a short slide with 2 charges. R slams the bomb down and pulls everybody near onto it.'
+        'Q throws the bomb to the cursor. It bounces twice and blows up where it lands after that, or on the first enemy. W: a tap is a quick swing that slows, hold to wind up for a hard hit that pushes. A bomb in reach always flies toward the cursor. Nothing waits for anything else: wind up, throw, slide and let go all at once. E is a short slide with 2 charges. R slams the bomb down and pulls everybody near onto it.'
       ),
       lastHit(),
       el('p', 'mut', 'Slow motion'),

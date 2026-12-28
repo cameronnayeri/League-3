@@ -626,7 +626,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush', bbwind: 'none', bbcut: 'none', bbtag: 'none', bbrung: 'bbcrack' };
+const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush', bbwind: 'none', bbcut: 'none', bbhop: 'bbrush', bbtag: 'none', bbrung: 'bbcrack' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -967,7 +967,7 @@ function react(e) {
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
-      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
+      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbhop') W3.beebo.hop(e); if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.u && e.u.key === 'drunk') drunkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;

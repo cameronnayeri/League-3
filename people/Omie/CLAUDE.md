@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Beebo's bomb always bounces twice, each a clear hop, and blows up where it comes down after that (`qHops` 2, `qHop`), or on the first enemy (`qTouch`). A bat hit starts the two bounces over. Q again no longer blows it up. `qHops` 0 and `qPop` 1 bring back the bomb that lies there. The aim line marks both bounces (`hops` from `Beebo.landing`), a bounce kicks up dust (event `bbhop`).
 - 2026-12-28: Beebo's hit comes out of how the bomb was moving: the bat adds its speed to part of the bomb's own (`wCarry`, `wLift`, in `launch()` in `beebo.js`), so a bomb thrown far and hit the way it flies goes much further than one lying still, and one hit back against its way goes less far. While he winds up a line shows where the bat would send the bomb and where it comes down (`beeboAim` in `fx/beebo.js`, drawn from `draw()` in `game.js` with the cursor, His aim line in Effects turns it off). The big ring around him is gone
 - 2026-12-28: Beebo walks with the bat low in both hands (carry `ready`). His walk under Beebo in Effects at 0 puts it back on his shoulder (`strut`). A first try for Omie to compare
 - 2026-12-28: Beebo's wind up builds: first the bat tips back (stance and carry `cock`), then the full coil. His bat reaches a bomb he has just thrown from further away (`wCatch`), so a wound up swing catches a far throw. A bomb he hit blows up on an enemy under it however high it flies, unless `wTime` is on
