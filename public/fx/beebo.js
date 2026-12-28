@@ -5,7 +5,7 @@
    Drawing only. world.js makes this once and gives it env, what the files share. The return at the end is what the others may use */
 (window.Effects ||= {}).beebo = env => {
   const { fx, set, glow, R } = env;
-  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands', 1, 0, 1, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light', 1, 0, 1, 1, '']]);
+  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.aim', 'While he winds up, a line to where the bomb would come down (0: off)', 1, 0, 1, 1, ''], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands', 1, 0, 1, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light', 1, 0, 1, 1, '']]);
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
@@ -128,5 +128,15 @@
   /* it goes off: a flash, and lumps thrown out from the middle */
   function beeboBoom(e) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + .3; woodHit(e.x, e.y, 40, Math.cos(a), Math.sin(a), 1.5); } env.light && env.light({ x: e.x, y: e.y, z: 80, r: 420, color: '#bfa0ff', power: 1.6 }); }
 
-  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom };
+  /* while he winds up: where the bat would send a bomb right now. A line from the bomb in reach of the bat (or from his feet, as if one lay there) toward the cursor, to where it first comes down,
+     and the circle of its blast there. Gold once he is wound up all the way. It is worked out with the same steps as the real flight (Beebo.landing in beebo.js) */
+  function beeboAim(u, x, y, c, zones, pen) {
+    const C = u.bbC, B = window.Beebo; if (!C || !B || !BB.aim || u.def.kit.wTime) return;
+    const K = u.def.kit, f = Math.min(1, C.t / K.wCharge), d = Math.hypot(c.x - x, c.y - y) || 1, dx = (c.x - x) / d, dy = (c.y - y) / d;
+    const z = B.inReach({ x, y }, zones, K) || { x: x + dx * 40, y: y + dy * 40, s: K.qSize, r: K.qBlast, h: K.qSize, on: 1, vx: 0, vy: 0, vz: 0, age: 9, ghost: 1 };
+    const L = B.landing(z, K, dx, dy, f), col = f >= 1 ? '#ffd35a' : '#b9a2ff', l = Math.hypot(L.x - z.x, L.y - z.y) || 1, ax = (L.x - z.x) / l, ay = (L.y - z.y) / l, w = 3 + 3 * f, a = z.ghost ? .45 : .9;
+    pen.alpha = a; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8);
+    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); pen.alpha = 1;
+  }
+  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim };
 };

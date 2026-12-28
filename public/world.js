@@ -2384,7 +2384,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
     boulder,
-    beebo: { hit: e => env.beeboHit(e), boom: e => env.beeboBoom(e) },
+    beebo: { hit: e => env.beeboHit(e), boom: e => env.beeboBoom(e), aim: (u, x, y, c, zones) => env.beeboAim(u, x, y, c, zones, env.pen) },
     tarot,
     svPools,
     svAims: (...a) => env.svAims(...a),

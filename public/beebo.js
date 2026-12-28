@@ -23,6 +23,18 @@ const strike = (z, K, f = 1) => {
   return { up, v: K.wPower, how: up > 62 ? 'pop' : up > 18 ? 'fly' : up >= 0 ? 'drive' : 'grounder', e };
 };
 
+/* the bat meets the bomb: what the bomb does next. The bat gives it a speed toward (dx, dy), by how far he wound up (f from 0 to 1), and on top of that the bomb keeps part of the speed it
+   already had (wCarry, and wLift for up and down). So a bomb that is flying away from him goes further than one lying still, a rising one goes higher, a falling one stays low, and one coming
+   at him is slowed by its own way. Nothing else is special: the far hit is a hard swing on a bomb already on its way */
+const launch = (z, K, dx, dy, f) => {
+  const S = strike(z, K, f), hard = mix(K.wTap / 100, 1, f), v = S.v * hard, cos = Math.cos(S.up * RAD), old = !!K.wTime, c = old ? 0 : K.wCarry / 100, l = old ? 0 : K.wLift / 100;
+  const vx = dx * v * cos + (z.vx || 0) * c, vy = dy * v * cos + (z.vy || 0) * c, vz = v * Math.sin(S.up * RAD) + (z.on ? 0 : (z.vz || 0) * l), air = S.up > 0 || vz > 0;
+  return { vx, vy, vz: air ? vz : 0, on: air ? 0 : 1, how: air ? 'air' : 'roll', h: air ? Math.max(z.h, z.s + 1) : z.h, S, hard };
+};
+/* which of these bombs his bat would reach right now */
+const inReach = (u, zs, K) => zs.filter(z => z.k === 'bbbomb' && !z.done && z.how !== 'slam' && z.how !== 'pull' && z.h != null && Math.hypot(u.x - z.x, u.y - z.y) < (z.how === 'toss' ? Math.max(K.wReach, K.wCatch) : K.wReach) + z.s && z.h - z.s < K.wTall).sort((a, b) => Math.hypot(u.x - a.x, u.y - a.y) - Math.hypot(u.x - b.x, u.y - b.y))[0];
+/* where a bomb hit like that first comes down, for the line on the street while he winds up: the same steps as its real flight, without walls and people */
+const landing = (z, K, dx, dy, f) => { const q = { ...z, ...launch(z, K, dx, dy, f), armed: 1 }; delete q.S; let n = 0; while (!q.on && n++ < 40) drift(q, K, .1); return { x: q.x, y: q.y, r: q.r, t: n * .1 }; };
 /* what the server tells the other players about a ball, when it is tossed and each time it changes its way (`rev`) */
 const NET = ['h', 'vx', 'vy', 'vz', 'on', 'armed', 'how', 'age'];
 /* it grows: how far along it is from 0 to 1, and from that its size and its blast */
@@ -94,7 +106,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
   /* the bat gets there. Whoever stands in front of him is hit: a tap slows, more each time, a wound up swing pushes, and all the way wound up a push into a wall stuns.
      A bomb in reach leaves toward the cursor */
   const meet = (u, c, f = 0) => {
-    const K = k(u), a = aim(u, c), hard = mix(K.wTap / 100, 1, f), tap = f < K.wQuick / 100, z = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull' && dist(u, z) < (z.how === 'toss' ? Math.max(K.wReach, K.wCatch) : K.wReach) + z.s && z.h - z.s < K.wTall).sort((a, b) => dist(u, a) - dist(u, b))[0];
+    const K = k(u), a = aim(u, c), hard = mix(K.wTap / 100, 1, f), tap = f < K.wQuick / 100, z = inReach(u, mine(u), K);
     if (!u.dash) { u.fx = a[0]; u.fy = a[1]; } // in a slide he keeps looking where he slides, the bat goes where the cursor is all the same
     const n = cone(u, u.x, u.y, a[0], a[1], K.wReach, K.wDeg, t => {
       damage(u, t, dm(u, 'w') * hard + rung(u, t), { spell: 1 }); if (t.dead || t.kind === 'building') return;
@@ -102,19 +114,17 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       else shove(t, a[0], a[1], K.wPush * hard, { v: 900, ease: 1, ...(f >= 1 ? { stun: K.wStun, by: u, n: 1 } : {}) });
     });
     if (!z) { show(u, 'bbswing', { v: 'none', n }); return; }
-    const S = strike(z, K, f); S.v *= hard; const cos = Math.cos(S.up * RAD), vz = S.v * Math.sin(S.up * RAD), was = z.h, e = Math.max(0, S.e);
-    Object.assign(z, { how: S.up ? 'air' : 'roll', h: S.up ? Math.max(z.h, z.s + 1) : z.h, vx: a[0] * S.v * cos, vy: a[1] * S.v * cos, vz, on: S.up ? 0 : 1, armed: 1, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
-    const far = S.up ? S.v * cos * (vz + Math.sqrt(vz * vz + 2 * K.wFall * e)) / K.wFall : S.v * S.v / (2 * K.qGrip);
-    u.bbLast = { how: S.how, high: e, up: S.up, far, hard, t: w.t }; // for the line in the Workshop
+    const was = z.h, L = launch(z, K, a[0], a[1], f), S = L.S, e = Math.max(0, S.e), sp = Math.hypot(L.vx, L.vy), far = L.on ? sp * sp / (2 * K.qGrip) : sp * (L.vz + Math.sqrt(L.vz * L.vz + 2 * K.wFall * e)) / K.wFall; delete L.S; delete L.hard;
+    Object.assign(z, L, { armed: 1, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
+    u.bbLast = { how: S.how, high: e, up: S.up, far, hard, v: sp, t: w.t }; // for the line in the Workshop
     show(u, 'bbhit', { v: 'none', x: z.x, y: z.y, dx: a[0], dy: a[1], n: .4 + .6 * f, how: S.how, h: was });
   };
   const swing = (u, c) => { const K = k(u), f = cl(u.bbC.t / K.wCharge, 0, 1); u.bbC = null; cd(u, 'w'); u.bbW = { t: 0, d: K.wWait, c: { x: c.x, y: c.y }, f }; move(u, 'swing', K.wWait); const a = aim(u, c); show(u, 'bbcut', { v: 'none', dx: a[0], dy: a[1], n: f, r: K.wReach }); };
   return {
     own: 'we', hold: 'w', power: (u, t, d) => d + rung(u, t), quick: (u, q) => q !== 'e', /* nothing of his waits for anything else of his: he throws, swings and blows it up in the middle of a slide, and a wind up goes on through all of it */ speed: (u, v) => u.bbC ? v * (1 - k(u).wDrag / 100) : v, tied: (u, q) => q === 'w' && !!u.bbW,
     again: (u, q) => q === 'w' && u.bbC ? (k(u).wKeep > 0 ? Math.max(.05, k(u).wCharge + k(u).wKeep - u.bbC.t) : 99) : q === 'q' && k(u).qPop && mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 9 : 0, /* the time left before the wind up lets go by itself */
-    rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; if (!C) return []; const S = strike({ s: K.qSize, h: K.qSize, on: 1 }, K, f), v = S.v * mix(K.wTap / 100, 1, f), a = S.up * RAD, far = v * v * Math.sin(2 * a) / K.wFall;
-      /* the reach of the bat, and how far a bomb lying at his feet would fly before it first comes down, wound up as he is now */
-      return [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }, ...(K.wTime ? [] : [{ r: K.wReach + far, c: f >= 1 ? '#ffd35a' : '#b48cff', soft: 1 }])]; }, need: (u, q) => q === 'r' && !mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 'Throw a bomb first' : '',
+    rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; /* the reach of the bat, growing as he winds up. Where a bomb would go is drawn by beeboAim in fx/beebo.js, with the cursor */
+      return C ? [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }] : []; }, need: (u, q) => q === 'r' && !mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 'Throw a bomb first' : '',
     tags: u => [u.rank.e && { a: 'e', n: u.eN ?? Math.round(k(u).eDashes), t: u.eN < Math.round(k(u).eDashes) ? u.eR : 0, of: w.cool(u, 'e') }],
     lit: (u, q) => (q === 'w' && !!u.bbC) || (q === 'q' && k(u).qPop && mine(u).length > 0) || q === 'r' && u.rank.r > 0 && !(u.cd.r > 0) && mine(u).length > 0,
     tick(u) {
@@ -168,7 +178,7 @@ const add = put => put('beebo', {
     qStick: ['Q a thrown bomb loses this much speed where it lands', 85, '%', [0, 100, 5]], qBounce: ['Q bounce', 40, '%', [0, 90, 5]], qScrub: ['Q speed lost along the street at a bounce', 40, '%', [0, 90, 5]], qGrip: ['Q rubs to a stop, how hard', 1800, '', [200, 6000, 50]],
     qFuse: ['Q fuse', 5, ' s'], qSize: ['Q size of the bomb', 70, ' units', [10, 200, 2]], qBlast: ['Q blast', 170, ' units'], qPush: ['Q push', 90, ' units'], qOver: ['Q flies over heads above', 150, ' units'], qLeft: ['Q damage at the start', 55, '%'],
     wTime: ['W how high the bomb is says how steep it leaves (0: always the same)', 0, '', [0, 1, 1]], wTouch: ['W a hit bomb blows up on the first enemy (0: no)', 1, '', [0, 1, 1]], wWall: ['W a hit bomb blows up on a wall (0: bounces off)', 1, '', [0, 1, 1]], wStreet: ['W a hit bomb blows up where it first lands (0: bounces)', 0, '', [0, 1, 1]], wStill: ['W a hit bomb blows up when it lies still (0: stays to be hit again)', 0, '', [0, 1, 1]], wArcTap: ['W a tap sends the bomb off this steep', 6, ' degrees', [0, 60, 1]], wArc: ['W wound up all the way it leaves this steep', 14, ' degrees', [0, 60, 1]], wQuick: ['W a swing wound up less than this is a tap', 25, '%', [0, 100, 5]], wSlow: ['W a tap slows by, each time', 12, '%', [0, 30, 1]], wSlowT: ['W a tap slows for', 1.5, ' s'], wStun: ['W all the way wound up, into a wall stuns for', .8, ' s'], wDrag: ['W walks slower while winding up, by', 30, '%', [0, 80, 5]],
-    wCatch: ['W reaches a bomb he has just thrown from this far', 340, ' units', [100, 700, 10]], wWait: ['W time to the hit', .1, ' s', [.02, .4, .01]], wReach: ['W reach', 175, ' units', [80, 350, 5]], wTall: ['W reaches up to', 340, ' units', [100, 800, 10]], wHigh: ['W height of the bat', 75, ' units', [30, 160, 5]],
+    wCarry: ['W the bomb keeps this much of the speed it had', 60, '%', [0, 100, 5]], wLift: ['W and this much of its speed up or down', 50, '%', [0, 100, 5]], wCatch: ['W reaches a bomb he has just thrown from this far', 340, ' units', [100, 700, 10]], wWait: ['W time to the hit', .1, ' s', [.02, .4, .01]], wReach: ['W reach', 175, ' units', [80, 350, 5]], wTall: ['W reaches up to', 340, ' units', [100, 800, 10]], wHigh: ['W height of the bat', 75, ' units', [30, 160, 5]],
     wCharge: ['W time to wind up all the way', .6, ' s', [.1, 2, .05]], wKeep: ['W lets go by itself after holding a full wind up for (0: never)', 0, ' s', [0, 6, .1]], wTap: ['W a tap hits this hard', 50, '%', [10, 100, 5]], wPower: ['W speed off the bat, wound up all the way', 2000, '', [500, 4000, 25]], wFall: ['W how hard a hit bomb falls (gravity)', 2400, '', [300, 6000, 25]], wCurve: ['W how long it stays flat near the bat (1: even)', 1.5, '', [.5, 3, .1]], wGround: ['W speed of a bomb hit off the street, wound up all the way', 1400, '', [300, 4000, 25]], wLow: ['W at the bat it leaves this steep', 6, ' degrees', [0, 30, 1]], wUp: ['W at the top of the toss it leaves this steep', 84, ' degrees', [45, 90, 1]],
     wDown: ['W at the street it goes down this steep', 25, ' degrees', [0, 60, 1]], wFuse: ['W fuse after a hit, at least', 3, ' s'], wDeg: ['W bat to each side', 55, ' degrees'], wPush: ['W push with the bat, wound up all the way', 220, ' units'],
     pOn: ['Passive on (0: no passive)', 1, '', [0, 1, 1]], pTime: ['Passive, rung for', 4, ' s'], pHit: ['Passive, bonus damage', 30, '', [0, 200, 5]], pAd: ['Passive, plus this much of his attack damage', 50, '%', [0, 150, 5]], pZip: ['Passive, he runs faster by', 30, '%'], pZipT: ['Passive, faster for', 1.5, ' s'],
@@ -177,7 +187,7 @@ const add = put => put('beebo', {
   },
   make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {}, look: { human: 'beebo', stance: u => u.bbC ? (u.bbC.t < u.def.kit.wCharge * .45 ? 'cock' : 'coil') : null, carry: u => u.bbC ? (u.bbC.t < u.def.kit.wCharge * .45 ? 'cock' : 'coil') : root.FX && root.FX.get && root.FX.get('bb.carry') === 0 ? 'strut' : 'ready' /* walking: the bat low in both hands, or on his shoulder with His walk in Effects at 0. winding up: first the bat tips back, then he coils all the way round, standing and walking. The change from one to the next is eased, so it builds. Both are in the moves file. He is moved by human.js, from public/moves/beebo.json */ }
 });
-const Beebo = { add, strike, drift };
+const Beebo = { add, strike, drift, launch, inReach, landing };
 root.Beebo = Beebo;
 if (typeof module !== 'undefined') module.exports = Beebo;
 })(typeof window !== 'undefined' ? window : globalThis);

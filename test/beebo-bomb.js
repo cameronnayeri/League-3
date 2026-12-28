@@ -85,3 +85,13 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   ok('a basic attack uses it up too', b.rung && !b.left && b.n === 1 && b.first > 0, b.first | 0); }
 { const t = mk({}, 1), d = t.foe(X + 450, Y); t.s({ k: 'w', x: X + 450, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 450, y: Y }); t.go(.05); t.s({ k: 'w', x: X + 450, y: Y }); t.go(.6); const b = t.n('bbboom')[0];
   ok('thrown far and hit at once out of the air, it still blows up on the enemy in its way', t.n('bbhit').length === 1 && b && Math.abs(b.x - X - 450) < 150 && d.low < HP && d.bbM > 0, t.n('bbhit').length, b && b.x - X | 0); }
+/* the hit comes out of how the bomb was moving */
+{ const hit = (set, cx, wait) => { const t = mk(set, 1); t.s({ k: 'w', x: X + 2000, y: Y }); t.go(.7); t.s({ k: 'q', x: X + cx, y: Y }); t.go(wait); t.s({ k: 'w', x: X + 2000, y: Y }); t.go(.15); const L = t.u.bbLast; return L && L.v; };
+  const far = hit({}, 520, .03), near = hit({}, 150, .03), none = hit({ wCarry: 0, wLift: 0 }, 520, .03);
+  const still = (() => { const t = mk({}, 1); t.s({ k: 'q', x: X + 100, y: Y }); t.go(1.5); t.bat({ x: X + 2000, y: Y }, .7); t.go(.15); return t.u.bbLast.v; })();
+  const back = (() => { const t = mk({}, 1); t.s({ k: 'w', x: X - 2000, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.03); t.s({ k: 'w', x: X - 2000, y: Y }); t.go(.15); return t.u.bbLast.v; })();
+  ok('a bomb thrown far and hit the way it flies leaves faster than one thrown near, and that faster than one lying still', far > near + 150 && near > still + 50, far | 0, near | 0, still | 0);
+  ok('hit back against its way it leaves slower than one lying still', back < still - 50, back | 0);
+  ok('with nothing kept of its own speed, every hit is the same', Math.abs(none - still) < 60, none | 0); }
+{ const B = require('../public/beebo.js'), t = mk({}, 1); t.s({ k: 'q', x: X + 100, y: Y }); t.go(1.5); const z = t.bomb(), L = B.landing(z, t.K, 1, 0, 1), was = z.x; t.bat({ x: X + 2000, y: Y }, .7); let land = null; t.go(1.5, () => { const q = t.bomb(); if (q && q.on && land == null && q.x > was + 50) land = q.x; });
+  ok('the line on the street ends where the bomb really comes down', land != null && Math.abs(land - L.x) < 80 && B.inReach(t.u, [z], t.K) !== 0, land | 0, L.x | 0); }

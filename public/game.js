@@ -3804,6 +3804,9 @@ function draw(dt) {
     }
   }
 
+  // where Beebo's bat would send his bomb, while he winds up
+  if (me.key === 'beebo' && me.bbC && !me.dead && W3) W3.beebo.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
+
   // where the tarot champion's cards will land
   if (me.key === 'tarot' && !me.dead) W3.tarot.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
 
