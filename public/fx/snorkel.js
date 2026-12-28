@@ -1211,7 +1211,57 @@
     prints = prints.filter(q => q.t < 1.8);
   }
 
+  /* the W of her second kit, stand ins until Cameron has picked references: a ball of water on its way, and the puddle it leaves */
+  function waterBomb(z) {
+    const k = clamp(z.t / z.d, 0, 1);
+    const at = q => [z.fx + (z.x - z.fx) * q, z.fy + (z.y - z.fy) * q, 100 * (1 - q) + Math.sin(q * Math.PI) * 230 + 20];
+    if (!(env.FDT > 0)) return;
+    for (let i = 0; i < 3; i++) {
+      const [x, y, h] = at(Math.max(0, k - i * .035));
+      puff(i ? WATER : WET[1], x, y, h, { a: 3.4 - i * .9, b: 2.4 - i * .9, life: .05 });
+    }
+    const [x, y, h] = at(k);
+    puff(WATER, x + rnd(z.t * 997, 3) * 40 - 20, y + rnd(z.t * 991, 4) * 40 - 20, h, { vz: -40, g: 500, a: .8, b: .2, life: .3 });
+  }
+  /* true: drawn. The dashed ring is where it lands and how far it reaches */
+  function wetFloor(z, col) {
+    if (z.k !== 'slip' && z.k !== 'wbomb') return false;
+    if (z.k === 'wbomb') {
+      const k = clamp(z.t / z.d, 0, 1);
+      pen.circ(z.x, z.y, z.r * k, 40);
+      pen.fill('#3cc2ff', .22);
+    } else {
+      const fade = clamp((z.d - z.t) * 3, 0, 1);
+      const big = z.r * (1 - (1 - clamp(z.t / .18, 0, 1)) ** 3);
+      const blob = (r, o) => Array.from({ length: 40 }, (_, i) => {
+        const a = (i / 40) * 6.2832;
+        const q = r * (.95 + .05 * Math.sin(a * 5 + z.x + o) * Math.sin(a * 3 + z.y));
+        return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q];
+      });
+      pen.alpha = fade;
+      pen.poly(blob(big, 0));
+      pen.fill('#1f86ff', .42);
+      pen.poly(blob(big * .82, 2));
+      pen.fill('#3cc2ff', .34);
+      for (let i = 0; i < 5; i++) {
+        /* bright glints that drift, so it reads as slippery */
+        const a = i * 1.257 + z.x;
+        const r = big * (.3 + .5 * rnd(i, 31));
+        const x = z.x + Math.cos(a) * r + Math.sin(env.NOW * 1.3 + i) * 10;
+        const y = z.y + Math.sin(a) * r;
+        pen.poly([[x - 34, y - 6], [x + 6, y - 11], [x + 34, y + 4], [x - 4, y + 9]]);
+        pen.fill('#eefaff', .75);
+      }
+      pen.alpha = 1;
+    }
+    pen.circ(z.x, z.y, z.r, 52);
+    pen.st(col, 3, [9, 6]);
+    return true;
+  }
+
   return {
+    waterBomb,
+    wetFloor,
     get flakes() {
       return flakes;
     },

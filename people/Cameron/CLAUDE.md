@@ -298,6 +298,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-28: Snorkel has a second kit to try next to the current one (`vKind` 2 in her numbers, the switch Snorkel's kit in Practice while you play her, for the whole room, only where numbers can change). Passive Soaked: any ability marks a champion for 4 s (the same `snQ`), the next ability on them adds bonus damage and uses the mark up. It takes the place of Revealed. Q has no mark rule of its own. W Wet floor: a lobbed bomb (zone `wbomb`), then a puddle for 3 s (zone `slip`): an enemy champion who moves in it slips and is stunned, once for each puddle. The bomb and its puddle count as one hit for the mark. Texts of a second kit are `passive2`, `q2`, `w2`, rows are picked with `only`, bots read `ai2`. The effects and sounds of the W are stand ins (`waterBomb`, `wetFloor` in `fx/snorkel.js`), no references yet. Default stays the current kit
 - 2026-12-25: The pull of Drunk's E gives a stack of Tipsy for each champion it pulls, like the push already did
 - 2026-12-25: Drunk's E can be pressed again for 0.75 s, half as long as before (Cameron found 1.5 s too long)
 - 2026-12-25: The speed Ike gets for popping his mark fades out evenly over 3 s, from 30%. `zip(u, by, seconds, id, true)` does that in any kit

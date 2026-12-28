@@ -376,6 +376,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
+    if (z.k === 'wbomb') return waterBomb(z);
+    if (z.k === 'slip') return;
     if (z.k === 'can') {
       const m = asset('jerrycan');
       const k = clamp(z.t / z.d, 0, 1);
@@ -570,7 +572,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
-    if (tarot.ground(z, col)) return true;
+    if (tarot.ground(z, col) || wetFloor(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -2277,6 +2279,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   }
   const {
     whistle,
+    waterBomb,
+    wetFloor,
     oilOn,
     oilPool,
     oilSplash,

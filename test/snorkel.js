@@ -204,3 +204,128 @@ for (const L of [1, 3, 6, 9, 13, 18]) {
   t.go(3.1);
   ok('and no longer after 3 s', !(t.d.revT > 0) && !t.w.sees(0, t.d));
 }
+
+/* her second kit (vKind 2): any ability marks, the next one brings bonus damage, and W is a puddle to slip on */
+const mk2 = (x = -400) => {
+  const t = mk(x);
+  t.w.set('CHAMPS.snorkel.kit.vKind', 2); // this works out everybody's health again
+  t.d.max = t.d.hp = 1e6;
+  t.d.armor = 0;
+  return t;
+};
+const bonus = t => t.u.def.kit.pDmg + t.u.def.kit.pUp * (t.u.level - 1) + t.u.def.kit.pAd / 100 * t.u.ad;
+const W = (t, x = 0, y = Y) => {
+  t.s({ k: 'w', x, y });
+  t.go(1);
+};
+const stroll = (t, x, y = Y) => (t.d.post = { x, y });
+{
+  const t = mk2();
+  Q(t);
+  const one = t.hit();
+  ok('second kit: the first Q marks and hits like always', !!t.d.snQ && t.n('pqmark') === 1);
+  Q(t);
+  ok('the second Q uses the mark up for the bonus', near(t.hit(), one * 2 + bonus(t)) && !t.d.snQ && t.n('pqpop') === 1, t.hit().toFixed(0), 'bonus', bonus(t).toFixed(0));
+  ok('nobody is Revealed or wet by it', !(t.d.revT > 0) && !(t.d.wetT > 0));
+}
+{
+  const t = mk2();
+  t.s({ k: 'e', x: 0, y: Y });
+  t.go(1);
+  const e = t.hit();
+  ok('E marks too', !!t.d.snQ && !!t.d.snE);
+  t.s({ k: 'attack', id: t.d.id });
+  t.go(.3);
+  t.s({ k: 'stop' });
+  t.go(.5);
+  ok('a basic attack leaves the mark alone', !!t.d.snQ && t.hit() > e);
+  Q(t);
+  ok('E, then Q uses it up', !t.d.snQ && t.n('pqpop') === 1);
+}
+{
+  const t = mk2();
+  for (let i = 0; i < 3; i++) {
+    t.s({ k: 'r', x: 0, y: Y });
+    t.go(1);
+  }
+  ok('R: mark, bonus, mark', t.n('pqmark') === 2 && t.n('pqpop') === 1 && !!t.d.snQ);
+}
+{
+  const t = mk2();
+  W(t);
+  const h = t.hit();
+  ok('W hits where it lands, once, and marks', near(h, 50 + .5 * t.u.ad) && !!t.d.snQ && t.n('pwland') === 1, h.toFixed(0));
+  t.go(1.2);
+  ok('standing still in the puddle is safe', !(t.d.stun > 0) && !t.n('pwslip'));
+  const z = t.w.zones.find(q => q.k === 'slip');
+  ok('it is still there', !!z);
+  t.go(2);
+  ok('and gone after 3 s', !t.w.zones.some(q => q.k === 'slip'));
+}
+/* somebody who walks: a real champion on the other side */
+const foe = (t, x, y) => {
+  t.d.x = t.d.px = 3000;
+  t.d.post = { x: 3000, y: Y };
+  const f = t.w.join('foe', 1, 'clobber');
+  f.x = f.px = x;
+  f.y = f.py = y;
+  f.max = f.hp = 1e6;
+  return f;
+};
+{
+  const t = mk2();
+  const f = foe(t, 0, Y);
+  W(t);
+  t.w.send('foe', { k: 'move', x: 600, y: Y });
+  t.go(.05);
+  ok('whoever moves in it slips and is stunned', f.stun > .8 && f.stun <= 1 && t.n('pwslip') === 1, f.stun);
+  ok('the slip does not set off the mark of the same W', !!f.snQ && !t.n('pqpop'));
+  t.go(1.1);
+  t.w.send('foe', { k: 'move', x: 600, y: Y });
+  t.go(.8);
+  ok('only once for each puddle', t.n('pwslip') === 1 && f.x > 200, f.x);
+}
+{
+  const t = mk2();
+  const f = foe(t, 420, Y);
+  W(t);
+  const h = f.hp;
+  ok('outside of it nothing happens', f.hp === f.max && !f.snQ);
+  t.w.send('foe', { k: 'move', x: -100, y: Y });
+  t.go(.9);
+  ok('walking into it is a slip as well, and marks', t.n('pwslip') === 1 && f.stun > 0 && !!f.snQ && f.hp === h, f.x);
+}
+{
+  const t = mk2();
+  const f = foe(t, 0, Y);
+  t.w.send('foe', { k: 'move', x: 60, y: Y });
+  W(t, 60);
+  t.go(1);
+  ok('whoever stops in time is safe', !t.n('pwslip') && !(f.stun > 0));
+}
+{
+  const t = mk2();
+  t.w.leave(t.u);
+  const f = foe(t, 0, Y);
+  const b = t.w.addBot(0, 'snorkel', { level: 9, x: -450, y: Y });
+  b.max = b.hp = 9e6;
+  const seen = {};
+  for (let i = 0; i < 60 * 60; i++) {
+    t.w.tick();
+    if (i % 200 === 0) t.w.send('foe', { k: 'move', x: Math.random() * 500, y: Y });
+    if (i % 300 === 0) Object.assign(b, { x: -450, px: -450, y: Y, py: Y });
+    for (const e of t.w.events) if (e.u === b && e.s) seen[e.s] = (seen[e.s] || 0) + 1;
+  }
+  ok('a bot plays the second kit', seen.pwlob > 2 && seen.pqpop > 3 && !seen.pw, JSON.stringify(seen));
+}
+{
+  const T = require('../public/tips.js');
+  const t = mk2();
+  const cool = (u, k) => t.u.def.cd[k][0];
+  const p = T.get(t.u, 'passive', cool);
+  const w = T.get(t.u, 'w', cool);
+  ok('the cards tell the second kit', p.name === 'Soaked' && w.name === 'Wet floor' && w.reach === 850 && !w.rows.some(r => /slow/i.test(r.n)) && w.rows.some(r => r.n === 'Stun' && r.v.length === 5), w.rows.map(r => r.n).join(', '));
+  t.w.set('CHAMPS.snorkel.kit.vKind', 1);
+  const w1 = T.get(t.u, 'w', cool);
+  ok('and the first one is as it was', T.get(t.u, 'passive', cool).name === 'Goggles' && w1.name === 'No running!' && w1.rows.map(r => r.n).join() === 'Reaches,Slow at rank 1,Slow each rank after,Slow lasts,Cooldown' && w1.reach === 450, w1.rows.map(r => r.n).join());
+}

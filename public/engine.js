@@ -3394,7 +3394,7 @@ function World(mapSettings, opt = {}) {
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
-    /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
+    /* Snorkel's mark (Q, or any ability in her second kit) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
       if (!u[k] || (u[k].t -= TICK) > 0) continue;
       const by = w.champs.find(q => q.id === u[k].by);
@@ -4205,17 +4205,18 @@ function World(mapSettings, opt = {}) {
     }
 
     const spec = CAST.LIST[u.key];
+    const ai = u.def.kit && u.def.kit.vKind === 2 && spec.ai2 ? { ...spec.ai, ...spec.ai2 } : spec.ai;
     const holdOff = w.hook(u).wait;
     for (const k of 'qwer') {
       if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
       if (holdOff ? !holdOff(u, k, t) : some(.35)) {
-        const [how, , v, wait] = spec.ai[k] || [];
+        const [how, , v, wait] = ai[k] || [];
         return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
       }
     }
-    for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
-      if (!spec.ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = spec.ai[k];
+    for (const k of ['r', ...Object.keys(ai).filter(q => q !== 'r')]) {
+      if (!ai[k]) continue; // nothing made yet
+      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = ai[k];
       if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
       const far = typeof range === 'string' ? u.def.kit[range] : range;
       if (how === 'ally') {

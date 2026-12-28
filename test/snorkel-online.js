@@ -7,6 +7,7 @@ const { srv, player, server, started } = online();
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
+  A.L.send({ k: 'room', mode: 'practice' }); // there numbers can change during the match, for her second kit
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);
@@ -171,6 +172,32 @@ const { srv, player, server, started } = online();
   );
   ok('then the cooldown', a.me.cd.r > 40 && !a.me.st, a.me.cd.r.toFixed(0));
   ok('no shots left hanging', a.w.shots.filter(s => s.k === 'squirt' || s.k === 'snipe').length === 0);
+
+  /* her second kit, switched on in the middle of the match */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.snorkel.kit.vKind': 2 } });
+  for (const M of [a, b]) M.tune({ set: { 'CHAMPS.snorkel.kit.vKind': 2 } }); // game.js does this when the server says so
+  A.L.send({ k: 'hack', x: px, y: py });
+  B.L.send({ k: 'hack', x: px + 430, y: py });
+  await until(() => !(a.me.cd.w > 0) && !b.me.snQ, 20000);
+  a.cmd({ k: 'stop' });
+  b.cmd({ k: 'stop' });
+  await wait(500);
+  A.ev.length = B.ev.length = 0;
+  b.stats.big = 0;
+  hp = b.me.hp;
+  const of = (M, k) => M.w.zones.filter(z => z.k === k).length;
+  a.cmd({ k: 'w', x: b.me.x, y: b.me.y });
+  await wait(300);
+  ok('second kit: the bomb flies on both screens', of(a, 'wbomb') === 1 && of(b, 'wbomb') === 1);
+  await wait(800);
+  ok('it lands, one puddle on each, and marks for both', of(a, 'slip') === 1 && of(b, 'slip') === 1 && b.me.hp < hp && !!b.me.snQ && !!foe().snQ && !(b.me.stun > 0), of(a, 'slip'), of(b, 'slip'));
+  b.cmd({ k: 'move', x: b.me.x + 500, y: b.me.y });
+  await until(() => b.me.stun > 0, 1500);
+  await wait(250); // the other screen shows it a moment later
+  ok('they move, slip and are stunned on both screens', b.me.stun > 0 && cnt(A, 'S', 'show:pwslip') === 1 && cnt(B, 'S', 'show:pwslip') === 1 && b.stats.big < 60, b.me.stun, b.stats.big.toFixed(0));
+  ok('thrown and landed once for each', cnt(A, 'L', 'show:pwlob') === 1 && !cnt(A, 'S', 'show:pwlob') && cnt(B, 'S', 'show:pwlob') === 1 && cnt(A, 'L', 'show:pwland') + cnt(A, 'S', 'show:pwland') === 1 && cnt(B, 'S', 'show:pwland') === 1, ...['pwlob', 'pwland'].flatMap(s => [cnt(A, 'L', 'show:' + s), cnt(A, 'S', 'show:' + s), cnt(B, 'S', 'show:' + s)]));
+  await wait(3200);
+  ok('the puddle is gone on both', !of(a, 'slip') && !of(b, 'slip'));
   ok('no broken numbers', !A.nan && !B.nan);
 
   srv.kill();
