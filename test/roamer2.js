@@ -95,7 +95,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const far = t.w.hack.dummy(0, Y, 'eon');
   far.max = far.hp = 9e4;
   t.s({ k: 'w', x: 0, y: Y });
-  t.go(.5);
+  t.go(t.K.wWait + .15);
   const h1 = t.hit();
   ok('W: the first slam hits at his feet only', h1 > 0 && far.hp === far.max);
   ok('and slows heavily', Math.abs(t.d.slowBy - t.K.wHeavy / 100) < .01 && t.d.slow > .9, t.d.slowBy, t.d.slow);
@@ -110,9 +110,10 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 {
   const t = mk(3000);
   t.s({ k: 'w', x: 5000, y: Y });
-  t.go(.3);
-  const z = t.w.zones.find(z => z.k === 'roampit');
+  t.go(1);
+  const z = t.ev.filter(e => e.s === 'roamquake')[1];
   ok('W past its range lands at the end of it', !!z && Math.abs(z.x - (t.u.x + t.K.wFar)) < 2, z && z.x | 0);
+  ok('nothing marks the spot of the second slam', !t.w.zones.length);
 }
 for (const second of [0, 1]) {
   for (const [off, a, want] of [[-15, 0, 1], [15, 0, 0], [-15, Math.PI, 1], [15, Math.PI, 0], [-15, -1.5, 1], [15, -1.5, 0]]) {
