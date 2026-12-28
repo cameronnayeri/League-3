@@ -41,20 +41,21 @@ const launch = (z, K, dx, dy, f, c) => {
   return { vx, vy, vz: air ? vz : 0, on: air ? 0 : 1, how: air ? 'air' : 'roll', h: air ? Math.max(z.h, z.s + 1) : z.h, S, hard };
 };
 /* which of these bombs his bat would reach right now */
-const inReach = (u, zs, K) => zs.filter(z => z.k === 'bbbomb' && !z.done && z.how !== 'slam' && z.how !== 'pull' && z.h != null && Math.hypot(u.x - z.x, u.y - z.y) < (z.how === 'toss' ? Math.max(K.wReach, K.wCatch) : K.wReach) + z.s && z.h - z.s < K.wTall).sort((a, b) => Math.hypot(u.x - a.x, u.y - a.y) - Math.hypot(u.x - b.x, u.y - b.y))[0];
+const inReach = (u, zs, K) => zs.filter(z => z.k === 'bbbomb' && !z.done && z.how !== 'slam' && z.how !== 'pull' && z.h != null && Math.hypot(u.x - z.x, u.y - z.y) < (z.how === 'toss' || z.how === 'back' ? Math.max(K.wReach, K.wCatch) : K.wReach) + z.s && z.h - z.s < K.wTall).sort((a, b) => Math.hypot(u.x - a.x, u.y - a.y) - Math.hypot(u.x - b.x, u.y - b.y))[0];
 /* where a bomb hit like that first comes down, for the line on the street while he winds up: the same steps as its real flight, without walls and people */
 const landing = (z, K, dx, dy, f, c) => { const L = launch(z, K, dx, dy, f, c), q = { ...z, ...L, armed: 1, n: 0 }, hops = []; delete q.S; let i = 0; while (!q.on && i++ < 400) { const was = q.n; drift(q, K, T); if (q.n > was && !q.on) hops.push([q.x, q.y]); } return { x: q.x, y: q.y, r: q.r, t: i * T, hops, top: L.top, ax: L.ax, ay: L.ay }; }; // hops: where it touches the street on its way
 /* what the server tells the other players about a ball, when it is tossed and each time it changes its way (`rev`) */
-const NET = ['h', 'vx', 'vy', 'vz', 'on', 'armed', 'how', 'age', 'n', 'sv'];
+const NET = ['h', 'vx', 'vy', 'vz', 'on', 'armed', 'how', 'age', 'n', 'sv', 'bw'];
 /* it grows: how far along it is from 0 to 1, and from that its size and its blast */
 const grown = (z, K) => cl(z.age / Math.max(.05, K.qGrow), 0, 1);
-const grow = (z, K) => { const g = mix(K.qSmall / 100, 1, grown(z, K)); z.s = K.qSize * g; z.r = K.qBlast * g; if (z.on) z.h = z.s; };
+const grow = (z, K) => { if (K.ball) { z.s = K.bSize; z.r = K.qBlast; if (z.on) z.h = z.s; return; } /* the ball that stays is small and does not grow: its ring on the street says how far it reaches */ const g = mix(K.qSmall / 100, 1, grown(z, K)); z.s = K.qSize * g; z.r = K.qBlast * g; if (z.on) z.h = z.s; };
 /* a ball on somebody else's page, carried on between two words from the server: the same falling, bouncing and rubbing as fly() below, without walls or people.
    Those are the server's to find, and it says so when it does */
 const drift = (z, K, dt) => {
   for (let left = Math.min(dt, .25); left > 1e-6; left -= T) {
     z.age += T; grow(z, K);
     if (z.how === 'pull') { z.pt = Math.max(0, (z.pt ?? K.rPull) - T); continue; }
+    if (z.how === 'back') { const o = z.own; if (z.bw > 0) z.bw -= T; else if (o && o.x != null) { const d = Math.hypot(o.x - z.x, o.y - z.y) || 1, s = Math.min(d, K.bBack * T); z.x += (o.x - z.x) / d * s; z.y += (o.y - z.y) / d * s; z.h += (K.bHand - z.h) * .15; } continue; }
     if (z.how === 'slam') { z.h = Math.max(z.s, z.h - (z.sv || K.rFast) * T); continue; }
     z.x += z.vx * T; z.y += z.vy * T;
     if (z.on) { const v = Math.hypot(z.vx, z.vy), n = Math.max(0, v - K.qGrip * T); if (v > 0) { z.vx *= n / v; z.vy *= n / v; } }
@@ -65,8 +66,27 @@ const drift = (z, K, dt) => {
 const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show, move, march, cd, CL, dist }) => {
   const mine = u => w.zones.filter(z => z.k === 'bbbomb' && z.own === u && !z.done);
   const blocked = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H ? 2 : w.inWall(x, y) || n.clr[j * n.W + i] < 1 ? 1 : 0; }; // the real line of the walls, and off the map
+  /* the ball that stays: it goes off where it ends and lies there, his until he calls it back. Whoever it flies through on the way is hurt once for each flight */
+  const settle = (u, z, quiet) => {
+    const K = k(u); Object.assign(z, { vx: 0, vy: 0, vz: 0, on: 1, h: z.s, how: 'rest', armed: 0, ult: 0, over: 0, rev: z.rev + 1 }); if (quiet) return;
+    show(u, 'bbboom', { v: 'blast', x: z.x, y: z.y, r: K.bLand, tint: '#b48cff', how: 'land', h: z.h });
+    hits(u, z.x, z.y, K.bLand, t => { if (z.struck && z.struck.has(t)) return; damage(u, t, dm(u, 'q') + mark(u, t, 1), { spell: 1 }); });
+  };
+  /* a solid ball: it bonks whoever it meets. Sent out by the bat, the first champion stops it: they are knocked along its way, it pops up off them and comes down a little behind them,
+     and lies there. Minions are knocked aside and only slow it. Called back, it hops over each one on its way to his glove: the first champion gets all of it, the others part */
+  const through = (u, z, K, back) => {
+    for (const t of w.units) if (t.team !== u.team && !t.dead && !t.gone && !(t.inv > 0) && t.kind !== 'building' && !z.struck.has(t) && dist(t, z) < t.r + K.bWide) {
+      const champ = t.kind === 'champ', first = champ && !z.hitC, v = Math.hypot(z.vx, z.vy) || 1, dx = back ? (u.x - z.x) / (dist(u, z) || 1) : z.vx / v, dy = back ? (u.y - z.y) / (dist(u, z) || 1) : z.vy / v, pw = z.pw ?? .5;
+      z.struck.add(t); if (champ) z.hitC = 1;
+      damage(u, t, dm(u, 'q') * (first ? 1 : K.bPass / 100) * (back ? 1 : .7 + .6 * pw) + mark(u, t, 1), { spell: 1 }); show(u, 'bbthru', { v: 'none', t, x: t.x, y: t.y, n: first ? 1 : .5 });
+      if (back) { z.h += 50; continue; }
+      if (!champ) { if (!t.dead) shove(t, -dy, dx, 40, { v: 500, ease: 1 }); z.vx *= 1 - K.bMinion / 100; z.vy *= 1 - K.bMinion / 100; continue; }
+      if (!t.dead) shove(t, dx, dy, K.bKnock * (.4 + .6 * pw), { v: 800, ease: 1 });
+      Object.assign(z, { x: t.x + dx * K.bOver * .3, y: t.y + dy * K.bOver * .3, vx: dx * K.bOver * .7 / .45, vy: dy * K.bOver * .7 / .45, vz: K.wFall * .225, h: Math.max(z.h, 90), on: 0, armed: 0, drop: 1, n: 1, how: 'air', rev: z.rev + 1 }); return;
+    }
+  };
   const boom = (u, z) => {
-    if (z.done) return; const K = k(u), much = mix(K.qLeft / 100, 1, grown(z, K)); z.done = 1;
+    if (z.done) return; if (k(u).ball) return settle(u, z); const K = k(u), much = mix(K.qLeft / 100, 1, grown(z, K)); z.done = 1;
     show(u, 'bbboom', { v: 'blast', x: z.x, y: z.y, r: z.r, tint: '#b48cff', how: z.how, h: z.h });
     hits(u, z.x, z.y, z.r, t => {
       damage(u, t, dm(u, 'q') * much + (z.got && z.got.includes(t) ? z.more : 0) + mark(u, t, 1), { spell: 1 });
@@ -100,14 +120,23 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       const d = dist(z, t), far = d > K.rMid, ax = far ? (z.x - t.x) / d : (z.x - u.x) / b, ay = far ? (z.y - t.y) / d : (z.y - u.y) / b, tx = z.x + ax * K.rOut, ty = z.y + ay * K.rOut, l = Math.hypot(tx - t.x, ty - t.y) || 1;
       shove(t, (tx - t.x) / l, (ty - t.y) / l, l, { v: l / K.rYank }); t.stun = Math.max(t.stun || 0, K.rYank + K.rStun);
     });
-    Object.assign(z, { how: 'rest', flip: 0, calm: 1, armed: 1, on: 1, vx: 0, vy: 0, vz: 0, fuse: K.rAfter, rev: z.rev + 1 });
+    Object.assign(z, { how: 'rest', flip: 0, calm: 1, armed: K.ball ? 0 : 1, on: 1, vx: 0, vy: 0, vz: 0, fuse: K.rAfter, rev: z.rev + 1 });
   };
   /* one step of a bomb */
   const fly = (u, z) => {
     const K = k(u); z.age += T; grow(z, K);
+    if (K.ball && !CL) {
+      if (u.dead) { z.done = 1; return; }
+      if (z.how === 'back') { /* called back: straight to him through whoever is in the way, and into his glove */
+        if (z.bw > 0) { z.bw -= T; return; } // it shakes on the spot for a beat first: he is reaching for it
+        const d = dist(u, z) || 1, s = Math.min(d, K.bBack * T); z.x += (u.x - z.x) / d * s; z.y += (u.y - z.y) / d * s; z.h += (K.bHand - z.h) * .15; if (!z.soft) through(u, z, K, 1);
+        if (d - s < 40) { z.done = 1; u.cd.q = Math.min(u.cd.q || 0, K.bCd); show(u, 'bbcatch', { v: 'none' }); } return; }
+      if (z.how === 'rest' && dist(u, z) > K.bLeash) { Object.assign(z, { how: 'back', soft: 1, on: 0, rev: z.rev + 1 }); return; } // too far from it: it comes home by itself and hurts nobody
+      if (z.armed && !z.on && z.struck) through(u, z, K);
+    }
     if (z.how === 'pull') { if ((z.pt -= T) <= 0) (z.flip ? flip : boom)(u, z); return; }
     if (z.how === 'slam') { z.h = Math.max(z.s, z.h - z.sv * T); if ((z.sd -= T) <= 1e-9) pull(u, z); return; } // down in the same time from any height: from higher up it comes faster
-    if ((z.fuse -= T) <= 0) return boom(u, z);
+    if (!K.ball && (z.fuse -= T) <= 0) return boom(u, z);
     const low = z.h - z.s < K.qOver;
     if (z.vx || z.vy) {
       const x = z.x + z.vx * T, y = z.y + z.vy * T, wall = blocked(x, y);
@@ -127,12 +156,13 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
         if (z.armed && K.wStreet) return boom(u, z);
         /* it bounces so many times, each a clear hop, and blows up where it comes down after the last */
         if (z.ult) return pull(u, z);
+        if (K.ball && !z.armed) { if (z.drop) { z.drop = 0; settle(u, z, 1); } else if (!z.n++) { z.struck = new Set(); settle(u, z); } return; } // thrown, it goes off where it lands and stays there
         z.n++; z.rev++; if (K.qHops > 0) { if (z.n > K.qHops) return boom(u, z); z.vz = Math.max(back, z.armed ? K.wHop : K.qHop); show(u, 'bbhop', { v: 'none', x: z.x, y: z.y }); }
         else if (back > 90) z.vz = back; else { z.vz = 0; z.on = 1; }
       }
     }
     /* how high it flies only saves them with the old switch on: hit out of the top of a throw it would sail over everybody */
-    if (!z.ult && !z.calm && (z.armed ? K.wTouch : K.qTouch) && (low || !K.wTime) && !CL) for (const t of w.units) if (t.team !== u.team && !t.dead && !t.gone && !(t.inv > 0) && t.kind !== 'building' && dist(t, z) < t.r + z.s) return boom(u, z);
+    if (!K.ball && !z.ult && !z.calm && (z.armed ? K.wTouch : K.qTouch) && (low || !K.wTime) && !CL) for (const t of w.units) if (t.team !== u.team && !t.dead && !t.gone && !(t.inv > 0) && t.kind !== 'building' && dist(t, z) < t.r + z.s) return boom(u, z);
     if (!CL && K.qZip > 0) for (const t of w.champs) if (t.team === u.team && !t.dead && dist(t, z) < K.qNear) zip(t, K.qZip, .25, 'bbnear');
   };
   /* the bat gets there. Whoever stands in front of him is hit: a tap slows, more each time, a wound up swing pushes, and all the way wound up a push into a wall stuns.
@@ -150,18 +180,18 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
   };
   const crack = (u, z, a, f, c) => {
     const K = k(u), hard = mix(K.wTap / 100, 1, f), was = z.h, L = launch(z, K, a[0], a[1], f, c), S = L.S, e = Math.max(0, S.e), sp = Math.hypot(L.vx, L.vy), far = L.on ? sp * sp / (2 * K.qGrip) : sp * (L.vz + Math.sqrt(L.vz * L.vz + 2 * K.wFall * e)) / K.wFall; delete L.S; delete L.hard; delete L.top; if (L.ax != null) a = [L.ax, L.ay]; delete L.ax; delete L.ay;
-    Object.assign(z, L, { armed: 1, calm: 0, n: 0, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
+    Object.assign(z, L, { armed: 1, calm: 0, soft: 0, drop: 0, hitC: 0, pw: f, struck: new Set(), n: 0, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
     u.bbLast = { how: S.how, high: e, up: S.up, far, hard, v: sp, t: w.t }; // for the line in the Workshop
     show(u, 'bbhit', { v: 'none', x: z.x, y: z.y, dx: a[0], dy: a[1], n: .4 + .6 * f, how: S.how, h: was });
   };
   const swing = (u, c) => { const K = k(u), f = cl(u.bbC.t / K.wCharge, 0, 1); u.bbC = null; cd(u, 'w'); u.bbW = { t: 0, d: K.wWait, c: { x: c.x, y: c.y }, f }; move(u, 'swing', K.wWait); const a = aim(u, c); show(u, 'bbcut', { v: 'none', dx: a[0], dy: a[1], n: f, r: K.wReach }); };
   return {
     own: 'we', hold: 'w', power: (u, t, d) => d + rung(u, t), quick: (u, q) => q !== 'e', /* nothing of his waits for anything else of his: he throws, swings and blows it up in the middle of a slide, and a wind up goes on through all of it */ speed: (u, v) => u.bbC ? v * (1 - k(u).wDrag / 100) : v, tied: (u, q) => q === 'w' && !!u.bbW,
-    again: (u, q) => q === 'w' && u.bbC ? (k(u).wKeep > 0 ? Math.max(.05, k(u).wCharge + k(u).wKeep - u.bbC.t) : 99) : q === 'q' && k(u).qPop && mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 9 : 0, /* the time left before the wind up lets go by itself */
+    again: (u, q) => q === 'w' && u.bbC ? (k(u).wKeep > 0 ? Math.max(.05, k(u).wCharge + k(u).wKeep - u.bbC.t) : 99) : q === 'q' && (k(u).qPop || k(u).ball) && mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 9 : 0, /* the time left before the wind up lets go by itself */
     rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; /* the reach of the bat, growing as he winds up. Where a bomb would go is drawn by beeboAim in fx/beebo.js, with the cursor */
       return C ? [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }] : []; }, need: (u, q) => q === 'r' && !k(u).rFlip && !mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 'Throw a bomb first' : '',
     tags: u => [u.rank.e && { a: 'e', n: u.eN ?? Math.round(k(u).eDashes), t: u.eN < Math.round(k(u).eDashes) ? u.eR : 0, of: w.cool(u, 'e') }],
-    lit: (u, q) => (q === 'w' && !!u.bbC) || (q === 'q' && k(u).qPop && mine(u).length > 0) || q === 'r' && u.rank.r > 0 && !(u.cd.r > 0) && (k(u).rFlip || mine(u).length > 0),
+    lit: (u, q) => (q === 'w' && !!u.bbC) || (q === 'q' && (k(u).qPop || k(u).ball) && mine(u).length > 0) || q === 'r' && u.rank.r > 0 && !(u.cd.r > 0) && (k(u).rFlip || mine(u).length > 0),
     tick(u) {
       for (const z of mine(u)) fly(u, z);
       if (!CL) for (const t of w.units) { if (t.bbT > 0 && (t.bbT -= T) <= 0) t.bbS = 0; if (t.bbM > 0 && t.bbBy === u) t.bbM -= T; if (t.bbLk > 0) t.bbLk -= T; }
@@ -176,16 +206,27 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     },
     /* thrown to the cursor in an arc, or with `qAim` off always the same toss a little in front of him. He can walk on while it is in the air. Q again blows it up */
     q(u, c) {
-      const K = k(u), old = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop(); if (old && K.qPop) { if (old.age < K.qLock) return false; return boom(u, old); } /* a second press right on the first is one press too many, not a wish to blow it up in his hand */
+      const K = k(u), old = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop();
+      if (K.ball && mine(u).length) { /* his ball is out: Q calls it back */ if (!old || old.how === 'back' || old.age < K.qLock) return false; Object.assign(old, { how: 'back', soft: 0, hitC: 0, drop: 0, armed: 0, on: 0, vx: 0, vy: 0, vz: 0, struck: new Set(), rev: old.rev + 1 }); const D = Math.max(K.bCatch, dist(u, old) / K.bBack + K.bWait); old.bw = D - dist(u, old) / K.bBack; show(u, 'bbcall', { v: 'none', x: old.x, y: old.y }); move(u, 'catch', D); /* the whole gesture: reach, pull, and the ball in his mitt at the end */ return; }
+      if (old && K.qPop) { if (old.age < K.qLock) return false; return boom(u, old); } /* a second press right on the first is one press too many, not a wish to blow it up in his hand */
       const a = aim(u, c); if (!u.path && !u.dash) { u.fx = a[0]; u.fy = a[1]; } const up = Math.sqrt(2 * K.qFall * Math.max(1, K.qHigh - K.qHand)), air = (up + Math.sqrt(up * up + 2 * K.qFall * K.qHand)) / K.qFall, far = u.bbC && K.qSet > 0 ? K.qSet : K.qAim ? cl(a[2], 60, K.qRange) : K.qFar; // while he winds up it only pops up in front of him: the cursor stays on where it should go
-      const z = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, n: 0, rev: 0, net: NET }); grow(z, K);
+      const z = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, K.ball ? 900 : 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, n: 0, rev: 0, net: NET }); grow(z, K);
       show(u, 'bbtoss', { v: 'none' }); move(u, 'pop', .1);
     },
     /* the first press starts the wind up, letting go (the page sends the key again) swings. He can walk through both */
     w(u, c) { if (u.bbC) return swing(u, c); u.bbC = { t: 0, c: { x: c.x, y: c.y } }; show(u, 'bbwind', { v: 'none' }); },
     /* a short slide along the street, fast off the mark, and then he runs faster for a moment */
     e(u, c) {
-      const K = k(u), a = aim(u, c), go = Math.max(1, march(u, a[0], a[1], K.eLen)); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
+      const K = k(u), a = aim(u, c), out = K.ball ? mine(u).pop() : null, len = K.ball ? K.bDash : K.eLen, go = out ? 0 : Math.max(1, march(u, a[0], a[1], len));
+      /* with the ball that stays, E blows it up. Out on the street it goes off where it is. In his hand the blast throws him toward the cursor: that is his dash.
+         Either way a new one is in his hand at once */
+      const pop = (x, y) => { show(u, 'bbboom', { v: 'blast', x, y, r: K.qBlast, tint: '#ffd35a', how: 'pop', h: 0 }); hits(u, x, y, K.qBlast, t => { damage(u, t, dm(u, 'q') * K.bPop / 100 + mark(u, t, 1), { spell: 1 }); if (!t.dead && t.kind !== 'building') { const d = Math.hypot(t.x - x, t.y - y) || 1; shove(t, (t.x - x) / d, (t.y - y) / d, K.qPush, { v: 700, ease: 1 }); } }); };
+      if (K.ball) { u.eN = Math.max(0, (u.eN ?? Math.round(K.eDashes)) - 1); if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); u.cd.e = u.eN > 0 ? 0 : u.eR; u.cd.q = 0;
+        if (out) { if (out.how === 'slam' || out.how === 'pull') { u.eN++; return false; } out.done = 1; return pop(out.x, out.y); }
+        pop(u.x, u.y); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
+        u.dash = { dx: a[0], dy: a[1], left: go, v: K.bFast, step() { if (u.dash) u.dash.v = Math.max(K.bFast * .5, u.dash.v - K.bFast * 1.2 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);
+        show(u, 'bbslide', { v: 'none', dx: a[0], dy: a[1] }); move(u, 'slide', go / K.bFast * 1.3); return; }
+      u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
       u.eN = Math.max(0, (u.eN ?? Math.round(K.eDashes)) - 1); if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); u.cd.e = u.eN > 0 ? 0 : u.eR;
       u.dash = { dx: a[0], dy: a[1], left: go, v: K.eFast, step() { if (u.dash) u.dash.v = Math.max(K.eFast * .5, u.dash.v - K.eFast * 1.5 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);
       show(u, 'bbslide', { v: 'none', dx: a[0], dy: a[1] }); move(u, 'slide', go / K.eFast * 1.3);
@@ -196,7 +237,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       if (K.rDrop > 0) move(u, 'slam', K.rDrop); // the move stretches itself so his bat meets the street as the bomb does
       if (!z) { /* no bomb out: one is thrown to the cursor now, quick and low, and does it where it lands */
         const a = aim(u, c), far = cl(a[2], 60, K.rRange), air = Math.max(.1, K.rDrop || .3), up = (K.qFall * air * air / 2 - K.qHand - K.qSize * (1 - K.qSmall / 100)) / air; // up just so fast that it is down in that time if (!u.path && !u.dash) { u.fx = a[0]; u.fy = a[1]; }
-        const n = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', ult: 1, on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, n: 0, rev: 0, net: NET }); grow(n, K);
+        const n = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, K.ball ? 900 : 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', ult: 1, on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, n: 0, rev: 0, net: NET }); grow(n, K);
         show(u, 'bbslam', { v: 'none', x: n.x, y: n.y, h: n.h }); return;
       }
       const e = Math.max(0, z.h - z.s), sd = K.rDrop > 0 ? K.rDrop : e / K.rFast; Object.assign(z, { sd, sv: e / Math.max(T, sd), how: 'slam', armed: 1, rev: z.rev + 1, vx: 0, vy: 0, vz: 0, on: 0, from: e, more: dm(u, 'r') * (1 + K.rHigh / 100 * cl(e / Math.max(1, K.rTop), 0, 1)) });
@@ -207,15 +248,15 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
 
 const add = put => put('beebo', {
   name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
-  passive: ['Two hits', 'His bomb and his bat each leave a mark on an enemy champion for 4 s. The other one sets it off: bonus damage, he runs faster for a moment and his bomb is back sooner. Bomb first or bat first, both work.'],
-  q: ['Bomb', 'Throws a big bomb to the cursor. It bounces twice and blows up where it lands after that, or on the first enemy it meets. It grows as it goes: a bigger blast and more damage. His team walks faster near it.'],
-  w: ['Batter up', 'A tap is a quick swing at the cursor that slows, more with each hit, up to 3 times. Hold to wind up, walking slower: a harder hit that pushes back. Wound up all the way, a push into a wall stuns. A bomb in reach is always hit: it skips twice over the street and blows up right where the cursor is, or on the first enemy or wall on the way. The longer he wound up, the further it can go.'],
-  e: ['Slide', 'A short slide along the street to the cursor, then he runs faster for a moment. 2 charges.'],
-  r: ['Switch sides', 'His bomb slams down where it is, or he throws one to the cursor: it is down in the same time from any height, and hurts more the higher it came from. A ring shows around it, and a moment later every enemy inside is thrown through the bomb to its other side and stunned for a moment. The bomb stays and blows up soon after, unless he hits it away first.'],
+  passive: ['Two hits', 'His ball and his bat each leave a mark on an enemy champion for 4 s. The other one sets it off: bonus damage, he runs faster for a moment and Q is ready sooner. Ball first or bat first, both work.'],
+  q: ['Ball', 'Throws his ball to the cursor. It hits whoever it lands on and stays there. Use this again to call it back: it flies straight to his glove and hits every enemy in its way, the first champion hardest. His team walks faster near it.'],
+  w: ['Batter up', 'A tap is a quick swing at the cursor that slows, more with each hit, up to 3 times. Hold to wind up, walking slower: a harder hit that pushes back. Wound up all the way, a push into a wall stuns. His ball in reach is always hit, also on its way back to him: it skips twice over the street to where the cursor is and stays there. The first champion in its way stops it: they are knocked back and the ball drops just behind them. Minions only slow it. The longer he wound up, the further it can go and the harder it hits.'],
+  e: ['Blow it', 'Blows his ball up where it is. With the ball in his hand the blast throws him toward the cursor instead, and he runs faster for a moment. A new ball is in his hand at once. 2 charges.'],
+  r: ['Switch sides', 'His ball slams down where it is, or he throws it to the cursor: it is down in the same time from any height, and hurts more the higher it came from. A ring shows around it, and a moment later every enemy inside is thrown through the ball to its other side and stunned for a moment. The ball stays there.'],
   cd: { q: [6, 5.5, 5, 4.5, 4], w: [.45, .45, .4, .4, .35], e: [8, 7.5, 7, 6.5, 6], r: [100, 85, 70] },
   dmg: { q: ['Bomb', [70, 110, 150, 190, 230], { ad: .6 }], w: ['Bat', [30, 50, 70, 90, 110], { ad: .5 }], r: ['Pulled in, from the street', [100, 175, 250], { plus: .5 }] },
   kit: {
-    qAim: ['Q goes to the cursor (0: always the same toss in front of him)', 1, '', [0, 1, 1]], qRange: ['Q throw, how far at most', 520, ' units', [150, 1000, 10]], qHops: ['Q bounces this many times, then blows up where it lands (0: it bounces lower and lower and lies there)', 2, '', [0, 5, 1]], qHop: ['Q each bounce leaves the street at least this fast', 1000, '', [200, 2500, 25]], qTouch: ['Q a thrown bomb blows up on the first enemy too (0: no)', 1, '', [0, 1, 1]], qPop: ['Q again blows it up (0: no)', 0, '', [0, 1, 1]], qLock: ['Q again does nothing for', .2, ' s', [0, 1, .05]], qGrow: ['Q grows for', 1.2, ' s', [.1, 8, .1]], qSmall: ['Q size, blast and damage at the start', 55, '%', [20, 100, 5]], qNear: ['Q his team is faster within', 300, ' units', [100, 600, 10]], qZip: ['Q his team is faster by', 20, '%', [0, 60, 5]],
+    qAim: ['Q goes to the cursor (0: always the same toss in front of him)', 1, '', [0, 1, 1]], qRange: ['Q throw, how far at most', 520, ' units', [150, 1000, 10]], ball: ['One ball that stays out, and Q calls it back (0: a bomb that blows up)', 1, '', [0, 1, 1]], bSize: ['Ball size', 24, ' units', [10, 80, 2]], bWide: ['Ball hits whoever it flies through within', 55, ' units', [20, 150, 5]], bLand: ['Ball hits around where it lands within', 90, ' units', [30, 250, 5]], bKnock: ['Ball off the bat knocks a champion back', 140, ' units', [0, 400, 10]], bOver: ['Ball comes down this far behind who it hit', 80, ' units', [0, 250, 5]], bMinion: ['Ball loses this much speed for each minion it knocks aside', 15, '%', [0, 100, 5]], bPass: ['Ball called back, everyone after the first champion gets this much', 50, '%', [0, 200, 5]], bBack: ['Ball comes back this fast', 2000, '', [600, 4000, 50]], bWait: ['Ball called back waits at least', .15, ' s', [0, 1, .05]], bCatch: ['Ball called back takes at least', .45, ' s', [.1, 1.5, .05]], bHand: ['Ball comes back this high', 60, ' units', [10, 200, 5]], bCd: ['Q is ready this long after the catch at most', 1, ' s', [0, 6, .1]], bPop: ['E blast, this much of the damage of Q', 130, '%', [0, 300, 5]], bDash: ['E in his hand throws him', 380, ' units', [100, 800, 10]], bFast: ['E in his hand, speed', 1700, '', [600, 3000, 50]], bLeash: ['Ball comes home by itself when he is further away than', 1500, ' units', [600, 4000, 50]], qHops: ['Q bounces this many times, then blows up where it lands (0: it bounces lower and lower and lies there)', 2, '', [0, 5, 1]], qHop: ['Q each bounce leaves the street at least this fast', 1000, '', [200, 2500, 25]], qTouch: ['Q a thrown bomb blows up on the first enemy too (0: no)', 1, '', [0, 1, 1]], qPop: ['Q again blows it up (0: no)', 0, '', [0, 1, 1]], qLock: ['Q again does nothing for', .2, ' s', [0, 1, .05]], qGrow: ['Q grows for', 1.2, ' s', [.1, 8, .1]], qSmall: ['Q size, blast and damage at the start', 55, '%', [20, 100, 5]], qNear: ['Q his team is faster within', 300, ' units', [100, 600, 10]], qZip: ['Q his team is faster by', 20, '%', [0, 60, 5]],
     qHigh: ['Q toss, how high', 160, ' units', [120, 700, 10]], qFall: ['Q toss, how hard it falls (gravity)', 5000, '', [300, 9000, 25]], qSet: ['Q while he winds up pops up this far in front of him (0: to the cursor)', 120, ' units', [0, 400, 10]], qFar: ['Q toss, how far in front', 105, ' units', [40, 300, 5]], qHand: ['Q leaves his hand at', 50, ' units high', [20, 120, 5]],
     qStick: ['Q a thrown bomb loses this much speed where it lands', 45, '%', [0, 100, 5]], qBounce: ['Q bounce', 65, '%', [0, 90, 5]], qScrub: ['Q speed lost along the street at a bounce', 25, '%', [0, 90, 5]], qGrip: ['Q rubs to a stop, how hard', 1800, '', [200, 6000, 50]],
     qFuse: ['Q fuse', 5, ' s'], qSize: ['Q size of the bomb', 70, ' units', [10, 200, 2]], qBlast: ['Q blast', 170, ' units'], qPush: ['Q push', 90, ' units'], qOver: ['Q flies over heads above', 150, ' units'], qLeft: ['Q damage at the start', 55, '%'],

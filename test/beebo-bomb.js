@@ -2,10 +2,10 @@
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000, say = process.argv.includes('say');
 /* the first half checks the ball itself with the two old switches on: how high it is says how it leaves, and a hit bomb blows up on the first enemy. The second half is how he plays now */
-const LIES = { wArc: 14, wArcTap: 6, wPower: 2000, wTap: 50, wBounce: 65, wHop: 1000, wAimed: 0, wLate: 0, qSet: 0, pBoth: 0, pLock: 0, pCd: 0, rFlip: 0, rDrop: 0, qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
+const LIES = { ball: 0, wArc: 14, wArcTap: 6, wPower: 2000, wTap: 50, wBounce: 65, wHop: 1000, wAimed: 0, wLate: 0, qSet: 0, pBoth: 0, pLock: 0, pCd: 0, rFlip: 0, rDrop: 0, qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
 const OLD = { ...LIES, qAim: 0, qPop: 0, wTime: 1, wTouch: 1, wStill: 1, wWall: 0, wKeep: 1.2, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
 const mk = (set = {}, neo) => {
-  set = neo === 2 ? set : neo ? { ...LIES, ...set } : { ...OLD, ...set };
+  set = neo === 3 ? set : neo === 2 ? { ball: 0, ...set } : neo ? { ...LIES, ...set } : { ...OLD, ...set };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
   u.rank.q = u.rank.w = u.rank.e = u.rank.r = 1; u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
@@ -127,3 +127,22 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   ok('he can hit it after them before it goes off', t.n('bbhit').length === 1 && b && a.low < was && t.n('bbrung').length === 0, t.n('bbhit').length, b && [b.x - X | 0, b.y - Y | 0].join()); }
 { const B = require('../public/beebo.js'), t = mk({}, 2); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.3); const z = t.bomb(), u = t.u, a = [1, 0]; t.s({ k: 'w', x: X + 2000, y: Y }); t.s({ k: 'w', x: X + 2000, y: Y }); t.go(.1 - 1 / 60); const L = B.landing(t.bomb(), t.K, 1, 0, 0); t.go(4); const b = t.n('bbboom')[0];
   ok('the line on the street shows both bounces and ends where it really blows up', L.hops.length === 2 && b && Math.abs(b.x - L.x) < 90, L.hops.length, b && b.x - X | 0, L.x - X | 0); }
+/* one ball that stays out: thrown, it goes off where it lands and lies there. Q calls it back through whoever is in the way. E blows it up, and in his hand that is his dash */
+{ const t = mk({}, 3), d = t.foe(X + 420, Y, 1); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); const z = t.bomb(), a = d.hp;
+  ok('the ball goes off where it lands, hurts them and stays there', z && z.how === 'rest' && Math.abs(z.x - X - 400) < 40 && a < HP && t.n('bbboom').length === 1 && z.s < 30, z && z.how, z && z.x - X | 0);
+  t.go(8); ok('it does not go off again by itself', t.bomb() === z && d.low === a && t.n('bbboom').length === 1); }
+{ const t = mk({}, 3), d = t.foe(X + 300, Y, 1); t.s({ k: 'q', x: X + 520, y: Y }); t.go(1); const a = d.hp; t.s({ k: 'q', x: X, y: Y }); t.go(.05); const back = t.bomb() && t.bomb().how; t.go(.6);
+  ok('Q again calls it back through them, into his hand', a === HP && back === 'back' && d.hp < a && !t.bomb() && t.n('bbcatch').length === 1 && t.n('bbthru').length === 1 && t.n('bbtag').length === 1, back, a | 0, d.hp | 0);
+  t.go(1.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.2); ok('and he can throw it again soon after the catch', !!t.bomb()); }
+{ const t = mk({}, 3), d = t.foe(X + 500, Y, 1), far = t.foe(X + 900, Y, 1); t.s({ k: 'w', x: X + 900, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 900, y: Y }); t.go(.1); t.s({ k: 'w', x: X + 900, y: Y }); t.go(2); const z = t.bomb();
+  ok('hit with the bat it stops on the first champion, knocks them back and drops just behind them', z && z.how === 'rest' && z.x > X + 500 && z.x < X + 800 && d.low < HP && far.low === HP && t.n('bbthru').length === 1, z && z.how, z && z.x - X | 0, d.hp | 0, far.hp | 0); }
+{ const t = mk({}, 3), d = t.foe(X + 420, Y, 1); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); const a = d.hp; t.s({ k: 'e', x: X, y: Y }); t.go(.1); const x = t.u.x;
+  ok('E blows up the ball that is out, and he stays where he is', d.hp < a && !t.bomb() && Math.abs(x - X) < 5 && t.n('bbboom').length === 2);
+  t.s({ k: 'q', x: X + 300, y: Y }); t.go(.2); ok('a new ball is in his hand at once', !!t.bomb()); }
+{ const t = mk({}, 3), d = t.foe(X - 80, Y, 1); t.s({ k: 'e', x: X + 600, y: Y }); t.go(.6);
+  ok('E with the ball in his hand throws him toward the cursor and hurts those around where he was', t.u.x > X + 300 && d.hp < HP && !t.bomb(), t.u.x - X | 0, d.hp | 0); }
+{ const t = mk({}, 3), a = t.foe(X + 400, Y + 150, 1); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); const h = a.hp; t.s({ k: 'r', x: X, y: Y }); t.go(2.5); const z = t.bomb();
+  ok('R on the ball throws them to its other side, and the ball stays', t.n('bbflip').length === 1 && a.y < Y - 200 && a.hp < h && z && z.how === 'rest', a.y - Y | 0, z && z.how); }
+{ const t = mk({ bLeash: 700 }, 3); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); t.put(t.u, X - 500, Y); t.go(1.5); ok('too far from it, it comes home by itself', !t.bomb() && t.n('bbcatch').length === 1); }
+{ const t = mk({}, 3); t.s({ k: 'w', x: X + 900, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 900, y: Y }); t.go(.1); t.s({ k: 'w', x: X + 900, y: Y }); t.go(2); const z = t.bomb(); ok('with nobody in the way it ends on the cursor', z && z.how === 'rest' && Math.abs(z.x - X - 900) < 40, z && z.x - X | 0); }
+{ const t = mk({}, 3), a = t.foe(X + 250, Y, 1), b = t.foe(X + 420, Y, 1); t.s({ k: 'q', x: X + 600, y: Y }); t.go(1); t.s({ k: 'q', x: X, y: Y }); t.go(.8); ok('called back, the first champion gets more than the next', HP - b.low > (HP - a.low) * 1.5 && a.low < HP && !t.bomb(), HP - b.low | 0, HP - a.low | 0); }

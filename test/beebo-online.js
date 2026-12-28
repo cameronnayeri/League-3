@@ -24,13 +24,17 @@ const { srv, player, server, started } = online();
   a.cmd({ k: 'q', x: a.me.x + 120, y: a.me.y }); await wait(250);
   { const o = b.w.zones.filter(z => z.k === 'bbbomb'); ok('the enemy has the ball too, with its height and speed', o.length === 1 && o[0].far === 1 && o[0].h > 0 && Number.isFinite(o[0].vz) && Number.isFinite(o[0].age), o.length, JSON.stringify(o.map(z => [z.h, z.how, z.vz]))); }
   await wait(1600);
-  ok('left alone it bounces twice and blows up, once on each page', bombs() === 0 && b.w.zones.filter(z => z.k === 'bbbomb').length === 0 && cnt(A, 'L', 'show:bbboom') + cnt(A, 'S', 'show:bbboom') === 1 && cnt(B, 'S', 'show:bbboom') === 1 && cnt(A, 'L', 'show:bbhop') + cnt(A, 'S', 'show:bbhop') === 2, bombs(), A.ev.filter(e => /bb/.test(e[1])).map(e => e[0] + e[1]).join(' '));
-  await wait(5000); A.ev.length = B.ev.length = 0; hp = b.me.hp;
+  const theirs = () => b.w.zones.filter(z => z.k === 'bbbomb').length, booms = P => cnt(P, 'L', 'show:bbboom') + cnt(P, 'S', 'show:bbboom');
+  ok('the ball goes off where it lands and lies there, once on each page', bombs() === 1 && theirs() === 1 && booms(A) === 1 && cnt(B, 'S', 'show:bbboom') === 1, bombs(), theirs(), A.ev.filter(e => /bb/.test(e[1])).map(e => e[0] + e[1]).join(' '));
+  a.cmd({ k: 'q', x: a.me.x, y: a.me.y }); await wait(900);
+  ok('Q again calls it back into his hand, on both pages', bombs() === 0 && theirs() === 0 && cnt(A, 'L', 'show:bbcatch') + cnt(A, 'S', 'show:bbcatch') === 1, bombs(), theirs());
+  await wait(1500); A.ev.length = B.ev.length = 0; hp = b.me.hp;
   /* wound up, a throw at the enemy, and let go: the bat catches it as it leaves */
   a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(650); a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(50); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(150);
   ok('the hit is on his own page at once', a.me.bbLast && a.me.bbLast.hard === 1 && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.hard, A.ev.filter(e => /bb/.test(e[1])).join(' '));
-  await wait(900);
-  ok('it blows up on the enemy, once for both', b.me.hp < hp && cnt(A, 'L', 'show:bbboom') + cnt(A, 'S', 'show:bbboom') === 1 && cnt(B, 'S', 'show:bbboom') === 1, hp | 0, b.me.hp | 0, cnt(A, 'L', 'show:bbboom'), cnt(A, 'S', 'show:bbboom'));
+  await wait(1200);
+  ok('it hurts the enemy and lies there for both', b.me.hp < hp && bombs() === 1 && theirs() === 1, hp | 0, b.me.hp | 0, bombs(), theirs());
+  a.cmd({ k: 'e', x: a.me.x, y: a.me.y }); await wait(500);
   ok('no bomb left hanging', bombs() === 0, bombs());
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();

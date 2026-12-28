@@ -119,7 +119,7 @@
     if (z.h == null) return true;
     const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, size = z.s || own.qSize, e = Math.max(0, z.h - size), k = Math.max(.35, 1 - e / 900);
     pen.circ(z.x, z.y, size * k, 28); pen.fill('#0b0d18', .4 * k);
-    if (z.how !== 'slam' && z.how !== 'pull') { pen.circ(z.x, z.y, z.r, 56); pen.st(z.armed ? BM.cHot : BM.cGlow, 1.5); } // how far the blast reaches right now: it grows
+    if (z.how !== 'slam' && z.how !== 'pull') { pen.circ(z.x, z.y, z.r, 56); if (own.ball && z.how !== 'back') { pen.fill(BM.cGlow, z.on ? .13 : .07); pen.circ(z.x, z.y, z.r, 56); pen.st(BM.cGlow, 3); } else pen.st(z.armed ? BM.cHot : BM.cGlow, 1.5); } // the small ball wears its blast as an aura on the street // how far the blast reaches right now: it grows
     pen.circ(z.x, z.y, size * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
     if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
     if (z.how === 'pull') { const k = z.flip ? Math.max(0, z.pt / own.rWait) : Math.max(.1, z.pt / own.rPull); if (z.flip) { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 6); pen.fill('#c77dff', .12 + .2 * (1 - k)); for (let i = 0; i < 8; i++) { const a = i * .7854, c = Math.cos(a), s = Math.sin(a), r0 = own.rRing * (.25 + .7 * k), r1 = own.rRing * .12; pen.poly([[z.x + c * r0 - s * 7, z.y + s * r0 + c * 7], [z.x + c * r1, z.y + s * r1], [z.x + c * r0 + s * 7, z.y + s * r0 - c * 7]]); pen.fill('#e9d5ff', .7); } } /* arrows that close in on the bomb: they are about to go through it */ pen.circ(z.x, z.y, own.rRing * Math.max(.1, k), 56); pen.st(z.flip ? '#ffd35a' : '#c77dff', 6); }
