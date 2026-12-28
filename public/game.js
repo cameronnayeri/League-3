@@ -642,7 +642,7 @@ function rockTimes() {
   rocky.t = w.t;
 }
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
-const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
+const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlamp: 'rthrow', roamtake: 'rback', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
 const roamHeard = e => {
   if (e.s !== 'roamcathit' && e.s !== 'roamshake') return;
@@ -1311,6 +1311,14 @@ function right(first) {
     return true;
   }
   const p = G(mouse.x, mouse.y);
+  /* an ally's lantern: takes it, or walks there first */
+  const z = first && w.lampAt(me, p, 130);
+  if (z) {
+    send({ k: 'grab', x: z.x, y: z.y });
+    mark(z, 'fg');
+    Snd.play('lock');
+    return true;
+  }
   send({ k: 'move', ...p });
   if (first) mark(p, 'fg');
 }
@@ -3835,7 +3843,7 @@ function draw(dt) {
       .map(z => ({ x: z.x, y: z.y, k: clamp((z.d - z.t) * 3, 0, 1) }));
     if (hot.length) Snd.hum('burnloop', hot);
     // Roamer's ticket hums while it lies there
-    const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
+    const lying = view.zones.filter(z => !z.done && (z.k === 'ticket' || z.k === 'lantern') && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
     if (lying.length) Snd.hum('rwait', lying);
     // Boulder's boulders, as long as they roll
     const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
