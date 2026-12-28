@@ -3785,6 +3785,9 @@ function draw(dt) {
       pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
       pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
       pen.st('#ffd9a0', 3);
+      // and how far the blade reaches in front of him from there
+      const far = len + me.r + K.qFront;
+      pen.line(mx + dx * len, my + dy * len, mx + dx * far, my + dy * far, '#ffd9a0', 2);
     }
   }
 
