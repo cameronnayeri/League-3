@@ -1211,7 +1211,7 @@
     prints = prints.filter(q => q.t < 1.8);
   }
 
-  /* the W of her second kit, stand ins until Cameron has picked references: a ball of water on its way, and the puddle it leaves */
+  /* the W of her second kit in the current look, simple shapes (style 2 has it drawn, balloon.js): a ball of water on its way, and the puddle it leaves */
   function waterBomb(z) {
     const k = clamp(z.t / z.d, 0, 1);
     const at = q => [z.fx + (z.x - z.fx) * q, z.fy + (z.y - z.fy) * q, 100 * (1 - q) + Math.sin(q * Math.PI) * 230 + 20];
