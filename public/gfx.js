@@ -1608,7 +1608,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         rest: { L: restOf(by.eyeL), R: restOf(by.eyeR) }
       };
     }
-    inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD']
+    inst.cloth = ['scarfA', 'scarfB', 'scarfC', 'scarfD', 'capeL', 'capeR']
       .map(t => {
         const c = [];
         while (by[t + c.length]) c.push(by[t + c.length]);
@@ -1616,6 +1616,12 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       })
       .filter(c => c.length > 2)
       .map(bones => ({ bones, rest: bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })), p: null }));
+    // the right edge of a cape stays as far from the left one as it was made, or the cloth between them folds up
+    const edge = n => inst.cloth.find(c => c.bones[0].name === n);
+    if (edge('capeL0') && edge('capeR0')) {
+      edge('capeR0').mate = edge('capeL0');
+      edge('capeL0').cape = edge('capeR0').cape = [edge('capeL0'), edge('capeR0')];
+    }
 
     hold(obj);
     m.pool.push(inst);
@@ -1844,7 +1850,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       heap.buf.needsUpdate = true;
     }
   }
-  /* cloth strips (bones called scarfA0, scarfA1 and so on): a line of points that falls, drags behind and swings. Runs
+  /* cloth strips (bones called scarfA0, scarfA1 and so on, and capeL and capeR for the two edges of a cape): a line of points that falls, drags behind and swings. Runs
      after the clip, so it works with every clip */
   const A3 = new THREE.Vector3();
   const B3 = new THREE.Vector3();
@@ -1880,6 +1886,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         c.o = hang.map(v => v.clone());
         c.len = hang.map((v, i) => (i ? v.distanceTo(hang[i - 1]) : 0));
         c.size = S3.setFromMatrixScale(c.bones[0].matrixWorld).x;
+        if (c.mate) c.wide = c.mate.hang.map((v, i) => v.distanceTo(hang[i]));
       }
 
       // a blink pulls it along
@@ -1942,11 +1949,25 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
               p.x += bx * (min - back);
               p.y += by * (min - back);
             }
+            if (c.mate) {
+              const e = A3.copy(p).sub(c.mate.p[i]);
+              p.addScaledVector(e, (c.wide[i] * size) / (e.length() || 1) - 1);
+            }
+            if (c.cape && p.z > c.p[0].z + 1) p.z = c.p[0].z + 1; // never up into his helmet
             if (p.z < 4) p.z = 4;
           }
         }
       }
 
+    }
+    // where every point is, is known: now the bones follow
+    for (const c of inst.cloth) {
+      const n = c.bones.length;
+      if (c.cape && !c.across) {
+        c.across = c.cape[1].hang[0].clone().sub(c.cape[0].hang[0]).normalize();
+        c.bones[0].matrixWorld.decompose(A3, WQ, S3);
+        c.across.applyQuaternion(WQ.invert());
+      }
       for (let i = 0; i + 1 < n; i++) {
         const b = c.bones[i];
         const k = c.bones[i + 1];
@@ -1961,7 +1982,16 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         b.parent.matrixWorld.decompose(A3, PQ, S3);
         b.matrixWorld.decompose(A3, WQ, S3);
         WQ.premultiply(DQ);
+        if (c.across) {
+          // a cape lies flat between its two edges
+          A3.copy(c.across).applyQuaternion(WQ);
+          A3.addScaledVector(TO, -A3.dot(TO));
+          B3.copy(c.cape[1].p[i]).sub(c.cape[0].p[i]);
+          B3.addScaledVector(TO, -B3.dot(TO));
+          if (A3.length() > .1 && B3.length() > .1) WQ.premultiply(DQ.setFromUnitVectors(A3.normalize(), B3.normalize()));
+        }
         b.quaternion.copy(PQ.invert().multiply(WQ));
+        down(b); // the next one hangs on this one as it is now
       }
     }
     for (const c of inst.cloth) c.bones[0].updateMatrixWorld(true);

@@ -1224,7 +1224,7 @@ class Human {
       held: { L: p.holdL[0], R: p.holdR[0] },
       spot: { L: low, R: low + gap + p.slide[0] },
       root0: mix(low, low + gap, sm(0, 1, p.holdR[0])),
-      solid: this.M.rig.solid.map(b => ({ c: add(P[b.bone], qv(D[b.bone], sub(V(b.at), H(b.bone)))), r: b.r })),
+      solid: (this.solid || this.M.rig.solid).map(b => ({ c: add(P[b.bone], qv(D[b.bone], sub(V(b.at), H(b.bone)))), r: b.r })),
       arms: this.shoulders(p)
     };
     this.nudged = 0;
