@@ -180,7 +180,7 @@ return {
     ikeqon() {}, // he sneaks: nothing shines. The line on the street says how far he would go
     ikeqgo() {}, // his feet and the streak say it
     /* one hard blade along his lane, as fast as he is and as long as he goes (ikelunge in people/Cameron/drawn/ikeblade.js) */
-    ikeq(e, u) { D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x, y: e.y, z: 88, dx: e.dx, dy: e.dy, size: clamp(((e.r || 140) + u.r + u.def.kit.qFront) / 330, .5, 1.4) }); }, // as far as the stab reaches, not only as far as he goes
+    ikeq(e, u) { D.env.slit(e, u); D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x, y: e.y, z: 88, dx: e.dx, dy: e.dy, size: clamp(((e.r || 140) + u.r + u.def.kit.qFront) / 330, .5, 1.4) }); }, // as far as the stab reaches, not only as far as he goes
     /* the line that shows how far he would go: his whole lane, faint, and the part he has charged so far filled in, with one arrowhead where he lands. White, then rose from half charge, then red when it is full. Past the arrowhead a faint tip: how far the blade reaches in front of him */
     aim(e, u) { const { x, y, dx, dy, len, f } = e, K = u.def.kit, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 24, tip = 30, all = K.qMin + (K.qLen - K.qMin), c = f >= 1 ? '#ff2a45' : f >= .5 ? '#ff97a4' : '#eef2ff';
       const lane = (a, z, w, col, al) => L.strip(5, C, b, [[a, 0, w, w], [z, 0, w, w]], col, al), head = (at, col, al) => L.strip(7, C, b, [[at - tip, 0, w + 13, w + 13], [at, 0, 0, 0]], col, al);

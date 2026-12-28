@@ -261,7 +261,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Hit areas on the ground
 
-- `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
+- `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street), Ike Q (`markstab`, red splinters). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
 - The drawings and their references are in `people/Cameron/drawn/marks.js`. How to give another ability one is at the top of `public/fx/marks.js`.
 - Clobber's E while he aims: `aim` in `clobber-cel.js`. With the switch off it is the old wedge, and Q3 has its old small burn.
 
@@ -298,6 +298,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-28: Ike's Q leaves a red mark on the street while he dashes, as long and as wide as it hits, for everyone and in every style (`markstab`, `slit()` in `marks.js`)
 - 2026-12-28: Ike: Q adds no hits to his W mark any more but still pops a full one, and stabs 120 units in front of him while he dashes (`qFront`, `qSide`). The E dash adds one hit. R reaches 450 (was 300), heals him (60, 100, 140 plus 30% attack damage) and pops a full mark first, so the pop can bring them below the kill line. Only on this branch, `main` has the kit before it
 - 2026-12-28: The W of Snorkel's second kit is a water balloon in style 2: a red rubber one that wobbles, bursts and leaves a slippery puddle, and a small wave at the feet of whoever slips. Drawn in `people/Cameron/drawn/balloon.js` (`snballoon`, `snpop`, `snslick`, `snslip`, references at its top), played from `wbomb`, `slip`, `pwland` and `pwslip` in `snorkel-cel.js`. The puddle dries in its last .36 s, so what is drawn is what one slips on. The current look keeps simple shapes, the sounds are stand ins
 - 2026-12-28: Snorkel has a second kit to try next to the current one (`vKind` 2 in her numbers, the switch Snorkel's kit in Practice while you play her, for the whole room, only where numbers can change). Passive Soaked: any ability marks a champion for 4 s (the same `snQ`), the next ability on them adds bonus damage and uses the mark up. It takes the place of Revealed. Q has no mark rule of its own. W Wet floor: a lobbed bomb (zone `wbomb`), then a puddle for 3 s (zone `slip`): an enemy champion who moves in it slips and is stunned, once for each puddle. The bomb and its puddle count as one hit for the mark. Texts of a second kit are `passive2`, `q2`, `w2`, rows are picked with `only`, bots read `ai2`. The effects and sounds of the W are stand ins (`waterBomb`, `wetFloor` in `fx/snorkel.js`), no references yet. Default stays the current kit
