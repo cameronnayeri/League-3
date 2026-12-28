@@ -122,7 +122,7 @@
     if (z.how !== 'slam' && z.how !== 'pull') { pen.circ(z.x, z.y, z.r, 56); pen.st(z.armed ? BM.cHot : BM.cGlow, 1.5); } // how far the blast reaches right now: it grows
     pen.circ(z.x, z.y, size * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
     if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
-    if (z.how === 'pull') { pen.circ(z.x, z.y, own.rRing * Math.max(.1, z.pt / own.rPull), 56); pen.st('#c77dff', 6); }
+    if (z.how === 'pull') { const k = z.flip ? Math.max(0, z.pt / own.rWait) : Math.max(.1, z.pt / own.rPull); if (z.flip) { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 6); pen.fill('#c77dff', .12 + .2 * (1 - k)); for (let i = 0; i < 8; i++) { const a = i * .7854, c = Math.cos(a), s = Math.sin(a), r0 = own.rRing * (.25 + .7 * k), r1 = own.rRing * .12; pen.poly([[z.x + c * r0 - s * 7, z.y + s * r0 + c * 7], [z.x + c * r1, z.y + s * r1], [z.x + c * r0 + s * 7, z.y + s * r0 - c * 7]]); pen.fill('#e9d5ff', .7); } } /* arrows that close in on the bomb: they are about to go through it */ pen.circ(z.x, z.y, own.rRing * Math.max(.1, k), 56); pen.st(z.flip ? '#ffd35a' : '#c77dff', 6); }
     return true;
   }
   /* it goes off: a flash, and lumps thrown out from the middle */
@@ -134,9 +134,9 @@
     const C = u.bbC, B = window.Beebo; if (!C || !B || !BB.aim || u.def.kit.wTime) return;
     const K = u.def.kit, f = Math.min(1, C.t / K.wCharge), d = Math.hypot(c.x - x, c.y - y) || 1, dx = (c.x - x) / d, dy = (c.y - y) / d;
     const z = B.inReach({ x, y }, zones, K) || { x: x + dx * 40, y: y + dy * 40, s: K.qSize, r: K.qBlast, h: K.qSize, on: 1, vx: 0, vy: 0, vz: 0, age: 9, ghost: 1 };
-    const L = B.landing(z, K, dx, dy, f), col = f >= 1 ? '#ffd35a' : '#b9a2ff', l = Math.hypot(L.x - z.x, L.y - z.y) || 1, ax = (L.x - z.x) / l, ay = (L.y - z.y) / l, w = 3 + 3 * f, a = z.ghost ? .45 : .9;
+    const L = B.landing(z, K, dx, dy, f, c), col = f >= 1 ? '#ffd35a' : '#b9a2ff', l = Math.hypot(L.x - z.x, L.y - z.y) || 1, ax = (L.x - z.x) / l, ay = (L.y - z.y) / l, w = 3 + 3 * f, a = z.ghost ? .45 : .9;
     pen.alpha = a; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8);
-    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); for (const [hx, hy] of L.hops || []) { pen.circ(hx, hy, 13, 14); pen.st(col, 3); } pen.alpha = 1; // a small ring where it bounces, the blast where it ends
+    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); for (const [hx, hy] of L.hops || []) { pen.circ(hx, hy, 13, 14); pen.st(col, 3); } if (L.top) { const tx = z.x + L.ax * L.top, ty = z.y + L.ay * L.top; pen.poly([[tx - L.ay * 34, ty + L.ax * 34], [tx - L.ay * 34 + L.ax * 7, ty + L.ax * 34 + L.ay * 7], [tx + L.ay * 34 + L.ax * 7, ty - L.ax * 34 + L.ay * 7], [tx + L.ay * 34, ty - L.ax * 34]]); pen.fill(col, .9); } /* a bar across the line: as far as this wind up can send it */ pen.alpha = 1; // a small ring where it bounces, the blast where it ends
   }
   /* a bounce: a few lumps of dust jump away from the spot and a little light with them */
   function beeboHop(e) { if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }

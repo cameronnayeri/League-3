@@ -2,7 +2,7 @@
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000, say = process.argv.includes('say');
 /* the first half checks the ball itself with the two old switches on: how high it is says how it leaves, and a hit bomb blows up on the first enemy. The second half is how he plays now */
-const LIES = { qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
+const LIES = { wArc: 14, wArcTap: 6, wPower: 2000, wTap: 50, wBounce: 65, wHop: 1000, wAimed: 0, wLate: 0, qSet: 0, pBoth: 0, pLock: 0, pCd: 0, rFlip: 0, rDrop: 0, qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
 const OLD = { ...LIES, qAim: 0, qPop: 0, wTime: 1, wTouch: 1, wStill: 1, wWall: 0, wKeep: 1.2, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
 const mk = (set = {}, neo) => {
   set = neo === 2 ? set : neo ? { ...LIES, ...set } : { ...OLD, ...set };
@@ -102,7 +102,28 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   ok('each bounce is a clear hop', tops.length === 2 && tops.every(h => h > 80), tops.map(h => h | 0).join()); }
 { const t = mk({}, 2); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.3); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.1); ok('Q again does not blow it up any more', !t.n('bbboom').length && !!t.bomb()); }
 { const t = mk({}, 2), d = t.foe(X + 320, Y); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.7); const b = t.n('bbboom')[0]; ok('a thrown bomb blows up on the first enemy it reaches', b && Math.abs(b.x - X - 320) < 150 && d.low < HP && !t.n('bbhop').length, b && b.x - X | 0); }
-{ const t = mk({}, 2); t.s({ k: 'q', x: X + 150, y: Y }); let hops = 0, was = 0, hit = 0; t.go(.6, () => { const z = t.bomb(); if (z && was < 0 && z.vz > 0) hops++; if (z) was = z.vz; }); t.bat({ x: X + 2000, y: Y }, .1); const before = hops; let after = 0; was = 0; t.go(4, () => { const z = t.bomb(); if (z && was < 0 && z.vz > 0) after++; if (z) was = z.vz; });
-  ok('hit with the bat it starts over: two more bounces, then it blows up', before >= 1 && after === 2 && t.n('bbhit').length === 1 && t.n('bbboom').length === 1 && t.n('bbboom')[0].x > X + 600, before, after, t.n('bbboom')[0] && t.n('bbboom')[0].x - X | 0); }
+{ const t = mk({}, 2); t.s({ k: 'q', x: X + 150, y: Y }); t.go(.6); const before = t.n('bbhop').length; t.bat({ x: X + 2000, y: Y }, .1); t.go(4); const after = t.n('bbhop').length - before, b = t.n('bbboom')[0];
+  ok('hit with the bat it starts over: two more bounces, then it blows up', before >= 1 && after === 2 && t.n('bbhit').length === 1 && t.n('bbboom').length === 1 && b.x > X + 400, before, after, b && b.x - X | 0); }
+/* the bat sends it where he points */
+{ const at = (cx, cy, hold) => { const t = mk({}, 2); t.s({ k: 'w', x: cx, y: cy }); t.go(hold); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.1); t.s({ k: 'w', x: cx, y: cy }); t.go(4); const b = t.n('bbboom')[0]; return b ? Math.hypot(b.x - cx, b.y - cy) : 999; };
+  ok('a hit bomb blows up right where the cursor is, near or far, any way', at(X + 500, Y, .7) < 40 && at(X + 900, Y + 300, .7) < 40 && at(X + 300, Y - 200, .1) < 40, at(X + 500, Y, .7) | 0, at(X + 900, Y + 300, .7) | 0, at(X + 300, Y - 200, .1) | 0);
+  const far = hold => { const t = mk({}, 2); t.s({ k: 'w', x: X + 3000, y: Y }); t.go(hold); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.1); t.s({ k: 'w', x: X + 3000, y: Y }); t.go(4); return t.n('bbboom')[0].x - X; };
+  ok('the wind up says how far it can go at most', far(.05) > 500 && far(.7) > far(.05) + 400 && far(.7) < 1500, far(.05) | 0, far(.7) | 0); }
+{ const t = mk({}, 2); t.s({ k: 'w', x: X + 900, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 900, y: Y }); t.go(.05); const z = t.bomb(), out = Math.hypot(z.vx, z.vy); t.s({ k: 'w', x: X + 900, y: Y }); t.go(3); const b = t.n('bbboom')[0];
+  ok('wound up first, Q only pops it up in front of him, and the hit still ends on the cursor', out < 400 && t.n('bbhit').length === 1 && b && Math.abs(b.x - X - 900) < 40, out | 0, b && b.x - X | 0); }
+{ const t = mk({}, 2); t.s({ k: 'w', x: X + 900, y: Y }); t.s({ k: 'w', x: X + 900, y: Y }); t.go(.14); t.s({ k: 'q', x: X + 900, y: Y }); t.go(.2); ok('a bomb that comes out just after the swing is still hit', t.n('bbhit').length === 1, t.n('bbhit').length); }
+/* two hits, either one first */
+{ const t = mk({}, 2), d = t.foe(X + 90, Y, 1); t.bat({ x: X + 90, y: Y }, .05); t.go(.1); const a = d.hp; t.s({ k: 'q', x: X + 90, y: Y }); t.go(.6); const one = t.n('bbrung').length;
+  ok('bat first, then the bomb sets it off', t.n('bbtag').length >= 1 && one === 1 && d.hp < a, t.n('bbtag').length, one);
+  t.go(.5); t.bat({ x: X + 90, y: Y }, .05); t.go(.3); t.s({ k: 'q', x: X + 90, y: Y }); t.go(.6); ok('the same champion cannot be marked again right away', t.n('bbrung').length === 1, t.n('bbrung').length); }
+{ const t = mk({}, 2), d = t.foe(X + 90, Y, 1); t.s({ k: 'q', x: X + 90, y: Y }); t.go(.6); t.bat({ x: X + 90, y: Y }, .05); t.go(.3); ok('bomb first, then the bat sets it off', t.n('bbrung').length === 1, t.n('bbrung').length); }
+/* the ult */
+{ const t = mk({}, 2), a = t.foe(X + 500, Y + 150, 1), b = t.foe(X + 300, Y, 1), c = t.foe(X + 900, Y, 1); t.s({ k: 'r', x: X + 500, y: Y }); t.go(2.2); const f = t.n('bbflip')[0] || {}, bx = f.x - X;
+  ok('R with no bomb out throws one, and those in the ring come down on its other side', t.n('bbflip').length === 1 && Math.abs(bx - 500) < 40 && Math.abs(a.x - X - bx) < 60 && Math.abs(a.y - (Y - 300)) < 40 && Math.abs(b.x - X - bx - 300) < 40 && c.x === X + 900 && a.hp < HP, a.x - X | 0, a.y - Y | 0, b.x - X | 0);
+  ok('the bomb stays and blows up a moment later, where nobody is any more', t.n('bbboom').length === 1 && Math.abs(t.n('bbboom')[0].x - X - bx) < 5 && a.low === a.hp && a.stun <= 0); }
+{ const down = up => { const t = mk({}, 2); t.s({ k: 'q', x: X + 400, y: Y }); t.go(up); const h = t.bomb().h; t.s({ k: 'r', x: X, y: Y }); let n = 0; t.go(1, () => { const z = t.bomb(); if (z && z.how === 'slam') n++; }); return [n / 60, h]; }, lo = down(.02), hi = down(.2);
+  ok('it is down in the same time from any height', Math.abs(lo[0] - hi[0]) < .04 && Math.abs(hi[0] - .35) < .05 && hi[1] > lo[1] + 30, lo[0].toFixed(2), hi[0].toFixed(2), lo[1] | 0, hi[1] | 0); }
+{ const t = mk({}, 2), a = t.foe(X + 150, Y + 250, 1); t.s({ k: 'r', x: X + 130, y: Y }); t.go(1.2); const was = a.hp; t.bat({ x: a.x, y: a.y }, .45); t.go(1.5); const b = t.n('bbboom')[0];
+  ok('he can hit it after them before it goes off', t.n('bbhit').length === 1 && b && a.low < was && t.n('bbrung').length === 0, t.n('bbhit').length, b && [b.x - X | 0, b.y - Y | 0].join()); }
 { const B = require('../public/beebo.js'), t = mk({}, 2); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.3); const z = t.bomb(), u = t.u, a = [1, 0]; t.s({ k: 'w', x: X + 2000, y: Y }); t.s({ k: 'w', x: X + 2000, y: Y }); t.go(.1 - 1 / 60); const L = B.landing(t.bomb(), t.K, 1, 0, 0); t.go(4); const b = t.n('bbboom')[0];
   ok('the line on the street shows both bounces and ends where it really blows up', L.hops.length === 2 && b && Math.abs(b.x - L.x) < 90, L.hops.length, b && b.x - X | 0, L.x - X | 0); }
