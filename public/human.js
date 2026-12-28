@@ -705,8 +705,10 @@ class Human {
        go on running, and a wind up only gives it the hand */
     const as = this.throwAs;
     const busy = this.act || this.winding;
-    const mine = n => (as === 'slide' ? !busy || !UPPER.has(n) : (as !== 'pop' && as !== 'catch' && as !== 'pull') || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
-    for (const n in q) if (mine(n)) p[n] = q[n];
+    const mine = n => (as === 'slide' || as === 'blast' ? !busy || !UPPER.has(n) : (as !== 'pop' && as !== 'catch' && as !== 'pull') || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
+    /* a swing takes the legs back little by little while he gets up from the blast */
+    const own = as === 'blast' && this.act ? cl((M.end - t) / (M.end - C), 0, 1) : 1;
+    for (const n in q) if (mine(n)) p[n] = own < 1 && p[n] ? q[n].map((v, i) => mix(p[n][i], v, own)) : q[n];
     if (this.reaches[as] && this.mitt) this.reachFor(p, t, M);
     return 'toss:' + as + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
@@ -718,7 +720,7 @@ class Human {
       'hit+run': .1,
       run: this.num('intoRun') * (/^hit/.test(this.mode) ? 1.7 : 1),
       idle: this.num('intoIdle'),
-      toss: (this.throwAs === 'slam' || this.throwAs === 'pull') ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' ? .07 : .16,
+      toss: (this.throwAs === 'slam' || this.throwAs === 'pull') ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' || this.throwAs === 'blast' ? .07 : .16,
       wind: .14
     };
     const kind = mode.split(/[:\d]/)[0];

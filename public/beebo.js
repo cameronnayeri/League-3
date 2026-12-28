@@ -225,7 +225,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
         if (out) { if (out.how === 'slam' || out.how === 'pull') { u.eN++; return false; } out.done = 1; return pop(out.x, out.y); }
         pop(u.x, u.y); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
         u.dash = { dx: a[0], dy: a[1], left: go, v: K.bFast, step() { if (u.dash) u.dash.v = Math.max(K.bFast * .5, u.dash.v - K.bFast * 1.2 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);
-        show(u, 'bbslide', { v: 'none', dx: a[0], dy: a[1] }); move(u, 'slide', go / K.bFast * 1.3); return; }
+        show(u, 'bbslide', { v: 'none', dx: a[0], dy: a[1] }); move(u, 'blast', go / K.bFast * 1.2); return; }
       u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
       u.eN = Math.max(0, (u.eN ?? Math.round(K.eDashes)) - 1); if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); u.cd.e = u.eN > 0 ? 0 : u.eR;
       u.dash = { dx: a[0], dy: a[1], left: go, v: K.eFast, step() { if (u.dash) u.dash.v = Math.max(K.eFast * .5, u.dash.v - K.eFast * 1.5 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);

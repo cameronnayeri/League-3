@@ -22,7 +22,8 @@ const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], bac
   slides: [[.4, {}], [.2, { go: 0, fast: 1100, toss: 'slide' }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1100, toss: 'slide' }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1100, charge: 1, toss: 'slide' }], [.6, { hit: 0, wind: .1, every: 9 }]],
   mitt: [[13, { ball: 1 }], [.7, { go: 0, ball: 1 }], [P, { hit: 0, ball: 1 }], [1.2, { charge: 1, ball: 1 }], [1.5, { hit: 0, wind: .1, every: 9, ball: 1 }], [.2, { hit: 0, wind: .1, every: 9 }], [.6, { charge: 1 }]],
   catches: [[.5, {}], [.4, { toss: 'catch', d: .4, from: [0, 300] }], [1.2, { ball: 1 }], [.5, { go: 0 }], [.34, { go: 0, toss: 'catch', d: .34, from: [-300, 0] }], [.8, { go: 0, ball: 1 }], [.3, { go: 90 }], [.3, { go: 90, toss: 'catch', d: .3, from: [200, -200] }], [.4, { go: 90, ball: 1, charge: 1 }], [.6, { ball: 1, hit: 90, wind: .1, every: 9 }]],
-  pulls: [[.4, {}], [1.3, { toss: 'pull', d: .35, from: [-100, 300] }], [.4, { go: 0 }], [.9, { go: 0, toss: 'pull', d: .35, from: [200, -50] }], [.3, { toss: 'pull', d: .35, from: [0, 200] }], [.5, { charge: 1 }]] };
+  pulls: [[.4, {}], [1.3, { toss: 'pull', d: .35, from: [-100, 300] }], [.4, { go: 0 }], [.9, { go: 0, toss: 'pull', d: .35, from: [200, -50] }], [.3, { toss: 'pull', d: .35, from: [0, 200] }], [.5, { charge: 1 }]],
+  blasts: [[.4, { ball: 1 }], [.23, { go: 0, fast: 1700, toss: 'blast', d: .23, ball: 1 }], [.8, { ball: 1 }], [.4, { go: 90, ball: 1 }], [.23, { go: 90, fast: 1700, toss: 'blast', d: .23, ball: 1 }], [.66, { go: 90, ball: 1 }], [.4, { charge: 1, ball: 1 }], [.23, { go: 0, fast: 1700, charge: 1, toss: 'blast', d: .23, ball: 1 }], [.6, { hit: 0, wind: .1, every: 9, ball: 1 }]] };
 const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
@@ -183,7 +184,7 @@ for (const sc in SCENES) {
             if (o) {
               const v = sub(a, o);
               const l = old['v' + n];
-              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' || sc === 'mitt' || sc === 'pulls' || sc === 'catches' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
+              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' || sc === 'mitt' || sc === 'blasts' || sc === 'pulls' || sc === 'catches' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
               old['v' + n] = v;
             }
             old['p' + n] = a;
