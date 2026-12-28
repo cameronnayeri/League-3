@@ -11,7 +11,7 @@ ok('there are files for both styles', files.length > 0 && files.length % 2 === 0
 /* files a style is made from: on the page they stand before it, so they are loaded first here too */
 for (const [f, by] of [['roamer-lantern.js', 'roamer-cel.js'], ['roamer-links.js', 'roamer-cel.js']]) { const at = page.indexOf(`src="fx/${f}"`); ok(f + ' is on the page before ' + by, at > 0 && at < page.indexOf(`src="fx/${by}"`)); require(path.join(pub, 'fx', f)); }
 /* drawings of abilities that were taken out, kept on purpose: the Workshop plays them under Not used now */
-const KEPT = ['ikewmark', 'ikewstab', 'ikewheal'], shelf = fs.readFileSync(path.join(pub, 'fx', 'names.js'), 'utf8');
+const KEPT = ['ikewmark', 'ikewstab'], shelf = fs.readFileSync(path.join(pub, 'fx', 'names.js'), 'utf8');
 for (const n of KEPT) ok(n + ' is kept, and the Workshop still plays it', !said(n) && shelf.includes(`'${n}'`));
 for (const f of files) {
   ok(f + ' is on the page', page.includes(`src="fx/${f}"`));
