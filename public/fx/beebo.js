@@ -77,24 +77,21 @@
   }
   const past = new WeakMap();
   function beeboBomb(z, items) {
+    if (z.h == null) return; // somebody else's, as the server sent it: only its blast is shown for now
     const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = 0, spin = z.age * (z.how === 'toss' ? 5 : 16);
     items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: env.faceOf(z.vx || 0, z.vy || 1), roll: spin, scale: r * (1 + hot * .12), ink: env.INK });
     items.push({ model: m.spark, x: z.x, y: z.y, z: z.h + r * 1.35, face: T * 20, scale: r * (.34 + .16 * Math.sin(T * 55)) });
-    const L = past.get(z) || []; past.set(z, L); if (z.how === 'toss' || z.how === 'rest' || !BM.trail) { L.length = 0; return; }
+    const L = past.get(z) || []; past.set(z, L); if (!z.armed || !BM.trail) { L.length = 0; return; }
     const l = L[L.length - 1]; if (!l || Math.hypot(l[0] - z.x, l[1] - z.y, l[2] - z.h) > 16) L.push([z.x, z.y, z.h, T]); while (L.length && T - L[0][3] > .16) L.shift();
     for (const [x, y, h, t] of L) items.push({ model: m.puff, x, y, z: h, face: t * 9, scale: r * .55 * (1 - (T - t) / .17) + .01 });
   }
-  /* on the street: its shadow, and the beat. A white ring where the bomb is, and one that closes on it: when they meet, it is at his bat. Orange for the first time (a drive),
-     blue for the hop (a lob), and bright while a swing started now would be clean. A lob shows where it lands, and closes the same way for the second hit */
-  const TELL = { 1: '#ff9a3c', 2: '#6fb6ff', 3: '#5cff7a', ult: '#c77dff' };
+  /* on the street: its shadow, as big as the bomb, and smaller the higher it is. While the ult pulls, the ring that closes on it */
   function beeboRing(z, pen) {
-    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, k = Math.max(.35, 1 - z.h / 700);
-    pen.circ(z.x, z.y, 24 * k, 20); pen.fill('#0b0d18', .45 * k);
-    if (!BM.ring) return true;
-    const close = (x, y, r, left, c, clean) => { pen.circ(x, y, r, 40); pen.st('#ffffff', 2); if (left > -clean) { pen.circ(x, y, r * (1 + Math.max(0, left) * 2.4), 40); pen.st(c, Math.abs(left) <= clean ? 7 : 4); } };
-    if (z.how === 'toss') { const one = z.age <= own.qBeat1 + own.wSloppy, beat = one ? own.qBeat1 : own.qBeat2; close(z.x, z.y, 40, beat - own.wWait - z.age, TELL[one ? 1 : 2], own.wClean); }
-    if (z.how === 'lob') { if (z.ult) { pen.circ(z.tx, z.ty, z.r, 56); pen.fill(TELL.ult, .12); pen.circ(z.tx, z.ty, z.r, 56); pen.st(TELL.ult, 5); } else if (z.twice) { pen.circ(z.tx, z.ty, z.r, 40); pen.st('#ffffff', 2); } else close(z.tx, z.ty, z.r, z.T - z.lt - own.wWait - own.pClean / 2, TELL[3], own.pClean / 2); }
-    if (z.how === 'pull') { pen.circ(z.x, z.y, z.r * Math.max(.1, z.pt / own.rPull), 56); pen.st(TELL.ult, 6); }
+    if (z.h == null) return true;
+    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, e = Math.max(0, z.h - own.qSize), k = Math.max(.35, 1 - e / 900);
+    pen.circ(z.x, z.y, own.qSize * k, 28); pen.fill('#0b0d18', .45 * k);
+    if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
+    if (z.how === 'pull') { pen.circ(z.x, z.y, own.rRing * Math.max(.1, z.pt / own.rPull), 56); pen.st('#c77dff', 6); }
     return true;
   }
   /* it goes off: a flash, and lumps thrown out from the middle */

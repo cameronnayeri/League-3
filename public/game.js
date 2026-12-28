@@ -626,7 +626,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbdud: 'none', bbpull: 'bbrush', bbvault: 'bbrush' };
+const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -2978,7 +2978,7 @@ function build() {
   const fixed = !!room && room.on && !room.arena;
 
   if (!$('cols').children.length) {
-    for (const k of Moba.ROSTER) {
+    for (const k of Object.keys(CHAMPS)) { // the unfinished ones too: they only show in the testing arena
       const b = el('button', 'pick');
       b.dataset.k = k;
       b.append(face(k), CHAMPS[k].name);
@@ -3001,6 +3001,7 @@ function build() {
     b.classList.toggle('on', b.dataset.k === o.champ);
     b.setAttribute('aria-pressed', b.dataset.k === o.champ);
     b.disabled = fixed;
+    b.hidden = !!CHAMPS[b.dataset.k].dev && !(room && room.arena && room.on);
   }
   skills();
   spells(fixed);

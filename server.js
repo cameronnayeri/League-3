@@ -21,9 +21,9 @@ const Net = require(here('net.js'));
 const { CHAMPS, ROSTER, ITEMS, TICK } = Moba;
 /* everything a player sends goes through these. A list or an object where a word belongs counts as nothing */
 const text = v => (typeof v === 'string' ? v : '');
-const own = (o, k) => {
+const own = (o, k, arena) => {
   if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(o, k)) return false;
-  return !(o[k] || {}).dev || !!process.env.MOBA_TEST; // dev: a champion who is not finished, only tests may pick them
+  return !(o[k] || {}).dev || !!arena || !!process.env.MOBA_TEST; // dev: a champion who is not finished. Only the testing arena and the tests may pick them
 };
 const PORT = +process.env.PORT || 8787, SIZE = 3, AFK = +process.env.AFK_MS || 45000, log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -804,7 +804,7 @@ function practice(r, p, m) {
     if (m.a === 'champ' || m.a === 'side') {
       const key = m.a === 'champ' ? m.key : p.champ;
       const team = m.a === 'side' ? 1 - p.team : p.team;
-      if (!own(CHAMPS, key)) return;
+      if (!own(CHAMPS, key, r.arena)) return;
       if (m.a === 'side' && [...r.all.values()].filter(q => q.team === team).length >= cap(r)) {
         return no('The other side is full');
       }
@@ -1074,7 +1074,7 @@ wss.on('connection', ws => {
             token: crypto.randomBytes(16).toString('hex'),
             name: r.arena && clean(m.name) === 'Player' ? 'Guest ' + (r.all.size + 1) : clean(m.name),
             team,
-            champ: own(CHAMPS, m.champ) ? m.champ : ROSTER[0],
+            champ: own(CHAMPS, m.champ, r.arena) ? m.champ : ROSTER[0],
             spells: Moba.pickSpells(m.spells),
             ready: false,
             ws,

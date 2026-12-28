@@ -2388,15 +2388,15 @@ window.Show = c => {
   }
 
   /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
-  const FEEL = [['qOut', 'Toss: thrown ahead this far (0: stays at his hip)'], ['qBeat1', 'Toss, at his bat the first time after'], ['qBeat2', 'Toss, at his bat the second time after'], ['wWait', 'Swing, time to the hit'], ['wClean', 'Clean within'], ['wSloppy', 'Sloppy within'], ['wDrive', 'Drive, speed'], ['wDriveLen', 'Drive, how far'], ['wLobMin', 'Lob, at least'], ['wLobMax', 'Lob, at most'], ['wLobT1', 'Lob, time in the air when long'], ['pClean', 'Second hit, clean within'], ['pSloppy', 'Second hit, sloppy within'], ['rRing', 'R, size of the ring'], ['rTime', 'R, time in the air'], ['wReach', 'Reach of the bat'], ['qBlast', 'Size of the blast']];
-  const HITS = { drive: 'Drive', lob: 'Lob', crack: 'Second hit, under his own lob', ult: 'Bring it in', whiff: 'Missed' };
+  const FEEL = [['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qHigh', 'Toss, how high'], ['qFall', 'Toss, how hard it falls'], ['qFar', 'Toss, how far in front'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wFall', 'How hard a hit bomb falls'], ['wCurve', 'How long it stays flat near the bat'], ['wLow', 'Steepness at the bat'], ['wUp', 'Steepness at the top of the toss'], ['wGround', 'Speed off the street'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['rRing', 'R pulls in from'], ['rHigh', 'R more damage from the top']];
+  const HITS = { pop: 'Pop up', fly: 'Fly ball', drive: 'Line drive', grounder: 'Grounder' };
   function lastHit() {
     const line = el('b', '', 'No hit yet');
     let seen = null;
     const look = () => {
       if (!line.isConnected && seen !== null) return;
       const L = c.me.bbLast;
-      if (L && L !== seen) line.textContent = `${HITS[L.how]}${L.q === 'whiff' ? '' : L.q === 'clean' ? ', clean' : ', sloppy'}. ${Math.abs(L.off) < .005 ? 'Right on it' : Math.round(Math.abs(L.off) * 100) / 100 + ' s ' + (L.off < 0 ? 'early' : 'late')}`;
+      if (L && L !== seen) line.textContent = `${HITS[L.how]}. It was ${Math.round(L.high)} high, left at ${Math.round(L.up)} degrees and comes down ${Math.round(L.far)} away`;
       seen = L || 0;
       requestAnimationFrame(look);
     };
@@ -2410,10 +2410,8 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'A rough try of a new kit. Q flips a bomb up at his hip and it comes with him. It is at his bat twice, when the colored ring meets the white one. W at the cursor on the orange ring is a drive: flat and fast into the first enemy. W on the blue ring, after the hop, is a lob over everybody to the cursor. Stand in the landing circle of your lob and swing as it comes down to hit it again. R on the blue ring pulls everybody in its big ring together. E vaults. Right click runs and attacks.'
+        'Q tosses the bomb, always the same way. W swings at the cursor and always hits a bomb in reach. How high the bomb is then says how it leaves: high up it goes steep, a little above the bat is a fly ball, at the bat a line drive, lower or lying on the street a grounder. E slides. R brings the bomb straight down from wherever it is and pulls everybody near onto it. Right click runs and attacks.'
       ),
-      el('p', 'mut', 'Which kit'),
-      pickFrom([[0, 'Get under it: toss at his hip'], [380, 'Run it down: thrown to the cursor']], () => (num('kit.qOut') > 0 ? 380 : 0), v => { tuneMe('kit.qOut', v); setTimeout(drawNew, 150); }),
       lastHit(),
       el('p', 'mut', 'Slow motion'),
       pickFrom([[1, 'Normal'], [.5, '1/2'], [.25, '1/4']], () => S.rate, v => { S.rate = v; c.speed(v); }),
@@ -2465,6 +2463,7 @@ window.Show = c => {
       bodyOf(info);
       aside();
       human.wear(null);
+      setTimeout(() => { if (N.on && !N.play) playNew(true); }, 0); // straight into playing him. Watch him is one click away
     } else {
       N.play = 0;
       if (human) human.wear(null);

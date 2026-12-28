@@ -1,72 +1,31 @@
-// Beebo over a slow line: his swing is seen once by each side, hits once, and calling it off costs nobody anything.
-// Only a test server lets him in
+// Fungo (key beebo) over a slow line: his own page shows the hit at once, the server agrees, and the enemy is hurt once
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('Cam', 'beebo');
+  const A = player('Omie', 'beebo');
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);
-  const a = A.M;
-  const b = B.M;
-
-  ok('a test server lets him in', a.me.key === 'beebo');
-  const px = -400;
-  const py = 2130;
-  const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === k).length;
-  const put = async d => {
-    b.cmd({ k: 'stop' });
-    a.cmd({ k: 'stop' });
-    A.L.send({k:'hack',x:px,y:py});
-    B.L.send({ k: 'hack', x: px + d, y: py });
-    await wait(700);
-    A.ev.length = B.ev.length = 0;
-    a.stats.big = 0;
-  };
-  const foe = () => a.w.units.find(u => u.kind === 'champ' && u !== a.me);
-
-  await put(150);
+  const a = A.M, b = B.M, px = -400, py = 2130;
+  A.L.send({ k: 'hack', x: px, y: py });
+  B.L.send({ k: 'hack', x: px + 450, y: py });
+  await wait(700);
+  for (let i = 0; i < 8; i++) for (const k of ['q', 'w', 'e']) if (a.w.canRank(a.me, k)) { a.cmd({ k: 'rank', a: k }); await wait(8); }
+  await wait(300);
+  ok('he is in the match and has learned Q and W', a.me.key === 'beebo' && a.me.rank.q > 0 && a.me.rank.w > 0, a.me.key);
+  a.cmd({ k: 'stop' }); b.cmd({ k: 'stop' }); await wait(300);
+  const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === k).length, bombs = () => a.w.zones.filter(z => z.k === 'bbbomb').length;
+  A.ev.length = B.ev.length = 0;
   let hp = b.me.hp;
-  a.cmd({ k: 'attack', id: foe().id });
-  await wait(450);
-  a.cmd({ k: 'move', x: px - 300, y: py });
-  await wait(800);
-  const n = (P, k) => cnt(P, 'L', k) + cnt(P, 'S', k);
-  ok(
-    'one swing, seen once on each side',
-    n(A, 'swing') === 1 && n(B, 'swing') === 1,
-    'mine',
-    cnt(A, 'L', 'swing'),
-    cnt(A, 'S', 'swing'),
-    'them',
-    cnt(B, 'L', 'swing'),
-    cnt(B, 'S', 'swing')
-  );
-  ok('it hurt', b.me.hp < hp - 20, hp.toFixed(0), '->', b.me.hp.toFixed(0));
-  ok(
-    'and he walked away without being pulled back',
-    a.me.x < px - 100 && a.stats.big < 60,
-    'biggest fix',
-    a.stats.big.toFixed(0)
-  );
-
-  await put(150);
-  hp = b.me.hp;
-  a.cmd({ k: 'attack', id: foe().id });
-  await wait(90);
-  a.cmd({ k: 'move', x: px - 300, y: py });
-  await wait(800);
-  ok(
-    'called off: no hit on either side',
-    n(A, 'swing') === 0 && n(B, 'swing') === 0 && b.me.hp >= hp - 1,
-    n(A, 'swing'),
-    n(B, 'swing')
-  );
-
+  a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(2300); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(1200);
+  ok('a grounder on his own page at once', a.me.bbLast && a.me.bbLast.how === 'grounder' && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.how, A.ev.filter(e => /bb/.test(e[1])).join(' '));
+  ok('it hurts the enemy, and blows up once for both', b.me.hp < hp && cnt(A, 'L', 'show:bbboom') + cnt(A, 'S', 'show:bbboom') === 1 && cnt(B, 'S', 'show:bbboom') === 1, hp | 0, b.me.hp | 0, cnt(A, 'L', 'show:bbboom'), cnt(A, 'S', 'show:bbboom'));
+  ok('no bomb left hanging', bombs() === 0, bombs());
+  ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
   process.exit(0);
 })();

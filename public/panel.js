@@ -564,7 +564,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       const by = new Map();
       for (const t of TUNE.values()) {
         const k = t.id.split('.');
-        if (k[0] === 'CHAMPS' && CHAMPS[k[1]].dev) continue;
+        if (k[0] === 'CHAMPS' && CHAMPS[k[1]].dev && (c.me || {}).key !== k[1]) continue; // unless you are playing him, in the testing arena
         /* not finished: his numbers are in the Workshop */
         if (!by.has(t.group)) by.set(t.group, []);
         by.get(t.group).push(t);
