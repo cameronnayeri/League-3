@@ -108,10 +108,17 @@
   }
   /* he pulls at the ball without touching it: light in the mitt, and sparks that run from the ball to it */
   function pulling(u, items) {
+    if (env.off && env.off('beebo', 'pulling')) return;
     const q = env.pullOf && env.pullOf(u), z = q && window.Beebo.out(u); if (!z || z.h == null) return;
     const m = ball(), T = env.NOW, [x, y, h] = q.p, dx = z.x - x, dy = z.y - y, dz = z.h - h, l = Math.hypot(dx, dy) || 1, n = 9;
     items.push({ model: m.halo, x, y, z: h, scale: 34 * q.k + .01 });
     for (let i = 0; i < n; i++) { const k = (((i / n - T * 1.8) % 1) + 1) % 1, w = Math.sin(k * 6.28 + T * 9) * 12 * Math.sin(k * 3.14); items.push({ model: m.mote, x: x + dx * k - (dy / l) * w, y: y + dy * k + (dx / l) * w, z: h + dz * k + Math.sin(k * 3.14) * 22, face: T * 6 + i, scale: (4 + 5 * k) * q.k + .01 }); }
+  }
+  /* his weight meets the street: lumps of dust, one big, two medium, the rest small, thrown away from where his feet pushed. k: how hard. way: [x, y] where most of it goes, or none for all round (a landing) */
+  function beeboPuff(x, y, k, way) {
+    if (!env.kicks) return; const n = Math.round(4 + 4 * k), a0 = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) { const big = i ? (i < 3 ? .62 : .34) : 1, a = way ? Math.atan2(way[1], way[0]) + (Math.random() - .5) * 1.5 : a0 + i / n * 6.28 + (Math.random() - .5) * .7, v = (way ? 95 + 150 * Math.random() : 170 + 170 * Math.random()) * (.6 + .6 * k) * (1.25 - .4 * big);
+      env.kicks.push({ x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18, z: 7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + 70 * Math.random() * k, face: Math.random() * 6.28, s: (16 + 24 * k) * big, t: 0, life: (.32 + .3 * Math.random()) * (.8 + .3 * k) }); }
   }
   const past = new WeakMap();
   function beeboBomb(z, items) {
@@ -156,5 +163,5 @@
   /* a bounce: a few lumps of dust jump away from the spot and a little light with them */
   function beeboHop(e) { if (e.dx != null) { woodHit(e.x, e.y, 70, e.dx, e.dy, 1 + .7 * (e.n || 0)); woodHit(e.x, e.y, 40, e.dx, e.dy, .8); } /* the ball meets somebody: the crack of the bat's own hit, thrown the way the ball goes */ if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; woodHit(e.x, e.y, 14, Math.cos(a), Math.sin(a), .6); } }
-  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim, beeboHop };
+  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim, beeboHop, beeboPuff };
 };

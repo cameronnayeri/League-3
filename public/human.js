@@ -23,6 +23,10 @@
      elbowL, elbowR       which way the elbow points                           footL, footR   [left, forward, turned out, heel up], where the ball of the foot stands
      palmL                [turn to his left, up, how much]: where the free left hand turns its palm, for the mitt (H.mitt). ball: how far the ball he holds is above the mitt right now
      riseL, riseR         how far up that foot is held, for a lifted knee or a jump. The hips go up with their own number
+     whole                all of him at once, feet and bat too, about the spot he stands on: [to his left, forward, up, lean forward, tip to his left, turn to his left]. This is what carries weight:
+                          from the match camera the helmet hides his arms, but a lean of 25 degrees moves all of him. A clip may end a whole turn further (360)
+     (puffs in a clip, not in a pose: dust, see puff())
+     squash               0.1 is a tenth lower and wider, -0.1 taller and thinner. Drawn by world.js (H.squash)
      lids                 [narrow, wide, closed], gaze [left, up] in units on the face */
 (root => {
 const RAD = Math.PI / 180;
@@ -135,7 +139,7 @@ const V = p => [-p[0], p[1], p[2]];
 /* ---------- poses ---------- */
 const BASE = { hips: [0, 0, 0], turn: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], shrugL: [0, 0], shrugR: [0, 0], grip: [-14, 26, 78], aim: [-120, 45], holdL: [1], holdR: [1], slide: [0], handL: [40, 4, 52], handR: [-40, 4, 52], elbowL: [.8, -.8, -.6], elbowR: [-.8, -.8, -.6],
   fistL: [.35], fistR: [.35], footL: [17, 0, 6, 0], footR: [-17, 0, 6, 0], ride: [0], lids: [0, 0, 0], gaze: [0, 0],
-  palmL: [0, 0, 0], ball: [0], riseL: [0], riseR: [0] }; // how far up a foot is held off the street, for as long as the pose says so
+  palmL: [0, 0, 0], ball: [0], riseL: [0], riseR: [0], whole: [0, 0, 0, 0, 0, 0], squash: [0] }; // how far up a foot is held off the street, for as long as the pose says so
 const NAMES = Object.keys(BASE);
 const UPPER = new Set(['chest', 'head', 'shrugL', 'shrugR', 'grip', 'aim', 'holdL', 'holdR', 'slide', 'handL', 'handR', 'elbowL', 'elbowR', 'fistL', 'fistR', 'ride', 'lids', 'gaze', 'palmL', 'ball']);
 
@@ -321,10 +325,12 @@ class Human {
     /* the same swing, all the way wound up: it leaves from the wind up and what comes after the hit is its own */
     const big = M.wind && M.wind.swing;
     this.big = {};
+    this.homers = {}; // and the one that meets the ball on its way back to him
     for (const k in M.stances) {
       const from = { ...this.stances[k], aim: this.stances[k].from };
       this.hits[k] = track(M.attack.tracks, from, 0, this.stances[M.attack.guard]);
       if (big) this.big[k] = track({ ...M.attack.tracks, ...big.tracks }, from, 0, this.stances[M.attack.guard]);
+      if (big && M.wind.homer) this.homers[k] = track({ ...M.attack.tracks, ...big.tracks, ...M.wind.homer.tracks }, from, 0, this.stances[M.attack.guard]);
     }
     this.reaches = {};
     for (const k in M) if (M[k] && Array.isArray(M[k].reach)) this.reaches[k] = track({ reach: M[k].reach.map(([t, v]) => [t, [v]]) }, {});
@@ -360,6 +366,9 @@ class Human {
     this.wound = 0;
     this.woundT = 0;
     this.have = 0;
+    this.puffs = [];
+    this.puffT = -1;
+    this.puffOf = null;
     this.side = null;
     this.doneId = null;
     this.was2 = null;
@@ -551,13 +560,29 @@ class Human {
   }
 
   /* the rules say it landed. Only then does the bat meet anything */
-  landed(hold = this.num('bite')) {
+  landed(hold = this.num('bite'), home = 0) {
     const a = this.act;
+    if (a && home && this.M.wind && this.M.wind.homer) a.home = a.big = 1;
     if (a && !a.ok) {
       a.hold = hold;
       a.ok = 1;
       if (a.t < a.wind) a.snap = 1;
     }
+  }
+
+  /* takes `whole` and `squash` from q. While he runs his legs have work to do, so he only gets a part, k. A full spin stays a full spin */
+  whole(p, q, k, spin) {
+    if (q.whole) p.whole = q.whole.map((v, i) => v * (i === 5 && spin ? 1 : k));
+    if (q.squash) p.squash = q.squash.map(v => v * k);
+  }
+
+  /* dust, where a clip says his weight meets the street: puffs: [[time, how hard, which way (degrees to his left) or null for all round], ...]. They wait in H.puffs for whoever draws them */
+  puff(list, id, t) {
+    if (this.puffOf !== id) { this.puffOf = id; this.puffT = -1; }
+    const I = this.last;
+    const z = this.size || 1;
+    if (list && I) for (const [at, k, way] of list) if (at > this.puffT && at <= t) this.puffs.push([I.x * z, I.y * z, k, way == null ? null : [-Math.sin(I.face + way * RAD), Math.cos(I.face + way * RAD)]]);
+    this.puffT = t;
   }
 
   /* winding up. w: how far, 1 is all the way, and it goes on counting while he holds it */
@@ -577,6 +602,7 @@ class Human {
     } else {
       this.winds[st](u, p);
     }
+    if (run) this.whole(p, this.winds[st](u, {}), .5);
     /* all the way: he is a spring. The bat draws small circles behind him and he sinks into it, over and over */
     const h = sm(0, .25, over) * (run ? .5 : 1);
     const a = TAU * over * 1.15;
@@ -586,6 +612,7 @@ class Human {
     p.hips[2] -= (1 - Math.cos(a)) * 1.6 * h;
     p.chest[2] -= (1 - Math.cos(a)) * 3 * h;
     if (!run) p.riseL[0] += Math.sin(a - .6) * 4 * h;
+    p.whole[3] += Math.sin(this.t * 62) * 1.1 * h; // he strains to hold it
   }
 
   pose(I) {
@@ -606,10 +633,11 @@ class Human {
 
     if (a) {
       const T = this.attackTime(a);
-      const hits = a.big ? this.big : this.hits;
+      const hits = a.home ? this.homers : a.big ? this.big : this.hits;
       const from = a.big ? this.M.wind.stance : st;
       const q = hits[from](T, full(this.stances[from]));
       a.T = T;
+      this.puff((a.home ? this.M.wind.homer : a.big ? this.M.wind.swing : this.M.attack).puffs, a.id, T);
       {
         const k = a.big ? 0 : .6 * cl((.2 - a.wind) / .13, 0, 1);
         /* swinging very fast: the body turns less, the bat goes as far as ever */
@@ -627,12 +655,13 @@ class Human {
       if (run) {
         for (const n of UPPER) if (n !== 'chest') p[n] = q[n];
         p.chest = [mix(p.chest[0], q.chest[0], .5), q.chest[1] * .5, q.chest[2] * .75];
+        this.whole(p, q, .5, a.home);
         mode = 'hit+run' + this.lap + '.';
       } else {
         for (const n of NAMES) p[n] = q[n];
         mode = 'hit';
       }
-      mode += a.id;
+      mode += a.id + (a.home ? 'h' : '');
     } else if (I.charge != null && this.M.wind) {
       this.charged(p, I.charge, st, run);
       mode = 'wind:' + (run ? this.lap : '');
@@ -705,11 +734,13 @@ class Human {
        go on running, and a wind up only gives it the hand */
     const as = this.throwAs;
     const busy = this.act || this.winding;
+    if (!busy) this.puff(M.puffs, this.throwN + as, t);
     const mine = n => (as === 'slide' || as === 'blast' ? !busy || !UPPER.has(n) : (as !== 'pop' && as !== 'catch' && as !== 'pull') || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
     /* a swing takes the legs back little by little while he gets up from the blast */
     const own = as === 'blast' && this.act ? cl((M.end - t) / (M.end - C), 0, 1) : 1;
-    for (const n in q) if (mine(n)) p[n] = own < 1 && p[n] ? q[n].map((v, i) => mix(p[n][i], v, own)) : q[n];
+    for (const n in q) if (n !== 'whole' && n !== 'squash' && mine(n)) p[n] = own < 1 && p[n] ? q[n].map((v, i) => mix(p[n][i], v, own)) : q[n];
     if (this.reaches[as] && this.mitt) this.reachFor(p, t, M);
+    if (!busy || as === 'slide' || as === 'blast') this.whole(p, q, (as === 'slide' && busy) || (this.go > 0 && as !== 'slide' && as !== 'blast') ? .6 : 1, M.spin);
     return 'toss:' + as + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
 
@@ -746,6 +777,7 @@ class Human {
         o.x[n] = a[n].map((v, i) => v - p[n][i]);
         o.v[n] = a[n].map((v, i) => (v - b[n][i]) / h);
       }
+      o.x.whole[5] = wrap(o.x.whole[5] * RAD) / RAD; // a spin that was done is not undone
 
       {
         const c = chestOf(a);
@@ -1087,7 +1119,7 @@ class Human {
       this.wound = 0;
     }
     const a = this.act;
-    const big = a && a.big ? this.M.wind.swing : this.M.attack;
+    const big = a && a.home ? this.M.wind.homer : a && a.big ? this.M.wind.swing : this.M.attack;
 
     if (a) {
       const t0 = a.t;
@@ -1249,6 +1281,20 @@ class Human {
 
     this.hipsZ = this.P.hips[2];
     this.bends = this.bends2;
+    this.squash = p.squash[0];
+    this.moveWhole(p.whole);
+  }
+
+  /* the solved body, leaned, turned and moved as one piece. Leaning, he comes up a little, so his toes stay out of the street */
+  moveWhole(w) {
+    if (!w.some(v => Math.abs(v) > 1e-4)) return;
+    const q = turned([w[3], w[4], w[5]]);
+    const at = add(V(w), [0, 0, Math.sin(Math.min(90, Math.hypot(w[3], w[4])) * RAD) * 14]);
+    const go = v => add(qv(q, v), at);
+    for (const n in this.P) this.P[n] = go(this.P[n]);
+    for (const n in this.D) this.D[n] = qm(q, this.D[n]);
+    for (const n of ['palmL', 'palmR']) if (this[n]) this[n] = go(this[n]);
+    this.bat = { ...this.bat, p: go(this.bat.p), d: qv(q, this.bat.d) };
   }
 
   /* how low the hips have to be for both feet to reach the street. A heel comes up before the body goes down. Gives back
@@ -1795,6 +1841,7 @@ class Human {
     this.throwT = 0;
     this.throwD = d; // seconds to its contact, if it has one
     this.throwAs = as;
+    this.throwN = (this.throwN || 0) + 1;
   }
 }
 

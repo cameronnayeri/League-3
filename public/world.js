@@ -964,12 +964,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (W || (q.sw && (H.doneId === q.sw.id || u.dead || u.stun > 0))) q.sw = null;
     }
 
+    /* where his weight met the street in this picture (puffs in the moves file) */
+    if (H.puffs.length) { for (const [px, py, pk, way] of H.puffs) if (env.beeboPuff) env.beeboPuff(px, py, pk, way); H.puffs.length = 0; }
     if ((H.rushes || 0) > q.rushes) {
       q.rushes = H.rushes;
       cues.push(u);
     }
     s.rig2 = H;
-    items.push({ ...look, model: m, x, y, z, face: s.face, scale: scale * k, rig: H, eyes: H.eyes, ink: INK });
+    items.push({ ...look, model: m, x, y, z, face: s.face, scale: scale * k, rig: H, eyes: H.eyes, ink: INK, squash: (look.squash || 0) + (H.squash || 0) });
   }
   /* the rules say his swing hit t. Returns false for everybody who is not moved this way */
   /* the bat comes from his right: the blow goes away from him and to his left */
@@ -2344,7 +2346,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   env.ballOf = u => { const q = PEOPLE.get(u.id); return q && q.H.mitt && q.H.have >= 1 && q.H.p ? q.H.at('ball') : null; };
   /* his mitt, and how hard he pulls at the ball from afar right now: 0 to 1 */
   env.pullOf = u => { const H = (PEOPLE.get(u.id) || {}).H; if (!H || !H.mitt || H.throwT == null || !H.reaches[H.throwAs]) return null; const C = H.M[H.throwAs].contact, t = (H.throwT * C) / (H.throwD || C); return t < C ? { p: H.at('ball').p, k: Math.min(1, t / .08) } : null; };
-  env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) q.H.landed(); env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
+  env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) { const home = e.how === 'home'; q.H.landed(home ? .12 : (e.n || 0) > .9 ? .07 : undefined, home); } /* the bat bites longer the harder he hit it */ env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));
   const { boulder, tarot } = env;
