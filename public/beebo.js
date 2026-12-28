@@ -15,9 +15,9 @@
 const T = 1 / 60, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
 
 /* what a hit does to a bomb this high: up, how steep it leaves in degrees (under 0 is into the street), v how fast, and a name for it */
-const strike = (z, K) => {
+const strike = (z, K, f = 1) => {
   const e = z.h - z.s, d = e - K.wHigh;
-  if (!K.wTime) return { up: K.wArc, v: K.wPower, how: 'drive', e };
+  if (!K.wTime) return { up: mix(K.wArcTap, K.wArc, f), v: K.wPower, how: 'drive', e };
   if (z.on || e < 3) return { up: 0, v: K.wGround, how: 'grounder', e };
   const up = d >= 0 ? mix(K.wLow, K.wUp, cl(d / Math.max(1, K.qHigh - K.wHigh), 0, 1) ** K.wCurve) : K.wLow + d / Math.max(1, K.wHigh) * (K.wLow + K.wDown);
   return { up, v: K.wPower, how: up > 62 ? 'pop' : up > 18 ? 'fly' : up >= 0 ? 'drive' : 'grounder', e };
@@ -43,7 +43,7 @@ const drift = (z, K, dt) => {
 
 const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show, move, march, cd, CL, dist }) => {
   const mine = u => w.zones.filter(z => z.k === 'bbbomb' && z.own === u && !z.done);
-  const blocked = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H ? 2 : n.clr[j * n.W + i] < 1 ? 1 : 0; };
+  const blocked = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H ? 2 : w.inWall(x, y) || n.clr[j * n.W + i] < 1 ? 1 : 0; }; // the real line of the walls, and off the map
   const boom = (u, z) => {
     if (z.done) return; const K = k(u), much = mix(K.qLeft / 100, 1, grown(z, K)); z.done = 1;
     show(u, 'bbboom', { v: 'blast', x: z.x, y: z.y, r: z.r, tint: '#b48cff', how: z.how, h: z.h });
@@ -68,17 +68,19 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     if (z.vx || z.vy) {
       const x = z.x + z.vx * T, y = z.y + z.vy * T, wall = blocked(x, y);
       if (wall === 2) return boom(u, z);
+      if (wall && low && z.armed && K.wWall) return boom(u, z);
       if (wall && low) { if (blocked(x, z.y)) z.vx *= -K.qBounce / 100; if (blocked(z.x, y)) z.vy *= -K.qBounce / 100; z.rev++; } else { z.x = x; z.y = y; }
     }
     if (z.on) {
       /* on the street: it rubs to a stop */
       const v = Math.hypot(z.vx, z.vy), n = Math.max(0, v - K.qGrip * T);
-      if (n <= 0) { z.vx = z.vy = 0; if (z.armed && K.wTouch) return boom(u, z); z.how = 'rest'; } else { z.vx *= n / v; z.vy *= n / v; z.how = 'roll'; }
+      if (n <= 0) { z.vx = z.vy = 0; if (z.armed && K.wStill) return boom(u, z); z.how = 'rest'; } else { z.vx *= n / v; z.vy *= n / v; z.how = 'roll'; }
     } else {
       z.vz -= (z.armed ? K.wFall : K.qFall) * T; z.h += z.vz * T;
       if (z.h <= z.s) {
         /* it meets the street: up again with part of its speed, a little slower along it. Too slow to bounce, it stays down */
         z.h = z.s; const back = -z.vz * K.qBounce / 100, keep = 1 - (z.how === 'toss' ? K.qStick : K.qScrub) / 100; z.vx *= keep; z.vy *= keep; if (z.how === 'toss') z.how = 'air';
+        if (z.armed && K.wStreet) return boom(u, z);
         if (back > 90) z.vz = back; else { z.vz = 0; z.on = 1; }
       }
     }
@@ -96,17 +98,19 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       else shove(t, a[0], a[1], K.wPush * hard, { v: 900, ease: 1, ...(f >= 1 ? { stun: K.wStun, by: u, n: 1 } : {}) });
     });
     if (!z) { show(u, 'bbswing', { v: 'none', n }); return; }
-    const S = strike(z, K); S.v *= hard; const cos = Math.cos(S.up * RAD), vz = S.v * Math.sin(S.up * RAD), was = z.h, e = Math.max(0, S.e);
+    const S = strike(z, K, f); S.v *= hard; const cos = Math.cos(S.up * RAD), vz = S.v * Math.sin(S.up * RAD), was = z.h, e = Math.max(0, S.e);
     Object.assign(z, { how: S.up ? 'air' : 'roll', h: S.up ? Math.max(z.h, z.s + 1) : z.h, vx: a[0] * S.v * cos, vy: a[1] * S.v * cos, vz, on: S.up ? 0 : 1, armed: 1, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
     const far = S.up ? S.v * cos * (vz + Math.sqrt(vz * vz + 2 * K.wFall * e)) / K.wFall : S.v * S.v / (2 * K.qGrip);
     u.bbLast = { how: S.how, high: e, up: S.up, far, hard, t: w.t }; // for the line in the Workshop
     show(u, 'bbhit', { v: 'none', x: z.x, y: z.y, dx: a[0], dy: a[1], n: .4 + .6 * f, how: S.how, h: was });
   };
-  const swing = (u, c) => { const K = k(u), f = cl(u.bbC.t / K.wCharge, 0, 1); u.bbC = null; cd(u, 'w'); u.bbW = { t: 0, d: K.wWait, c: { x: c.x, y: c.y }, f }; move(u, 'swing', K.wWait); };
+  const swing = (u, c) => { const K = k(u), f = cl(u.bbC.t / K.wCharge, 0, 1); u.bbC = null; cd(u, 'w'); u.bbW = { t: 0, d: K.wWait, c: { x: c.x, y: c.y }, f }; move(u, 'swing', K.wWait); const a = aim(u, c); show(u, 'bbcut', { v: 'none', dx: a[0], dy: a[1], n: f, r: K.wReach }); };
   return {
     own: 'we', hold: 'w', quick: (u, q) => q !== 'e', /* nothing of his waits for anything else of his: he throws, swings and blows it up in the middle of a slide, and a wind up goes on through all of it */ speed: (u, v) => u.bbC ? v * (1 - k(u).wDrag / 100) : v, tied: (u, q) => q === 'w' && !!u.bbW,
-    again: (u, q) => q === 'w' && u.bbC ? Math.max(.05, k(u).wCharge + k(u).wKeep - u.bbC.t) : q === 'q' && k(u).qPop && mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 9 : 0, /* the time left before the wind up lets go by itself */
-    rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; return C ? [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }] : []; }, need: (u, q) => q === 'r' && !mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 'Throw a bomb first' : '',
+    again: (u, q) => q === 'w' && u.bbC ? (k(u).wKeep > 0 ? Math.max(.05, k(u).wCharge + k(u).wKeep - u.bbC.t) : 99) : q === 'q' && k(u).qPop && mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 9 : 0, /* the time left before the wind up lets go by itself */
+    rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; if (!C) return []; const S = strike({ s: K.qSize, h: K.qSize, on: 1 }, K, f), v = S.v * mix(K.wTap / 100, 1, f), a = S.up * RAD, far = v * v * Math.sin(2 * a) / K.wFall;
+      /* the reach of the bat, and how far a bomb lying at his feet would fly before it first comes down, wound up as he is now */
+      return [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }, ...(K.wTime ? [] : [{ r: K.wReach + far, c: f >= 1 ? '#ffd35a' : '#b48cff', soft: 1 }])]; }, need: (u, q) => q === 'r' && !mine(u).some(z => z.how !== 'slam' && z.how !== 'pull') ? 'Throw a bomb first' : '',
     tags: u => [u.rank.e && { a: 'e', n: u.eN ?? Math.round(k(u).eDashes), t: u.eN < Math.round(k(u).eDashes) ? u.eR : 0, of: w.cool(u, 'e') }],
     lit: (u, q) => (q === 'w' && !!u.bbC) || (q === 'q' && k(u).qPop && mine(u).length > 0) || q === 'r' && u.rank.r > 0 && !(u.cd.r > 0) && mine(u).length > 0,
     tick(u) {
@@ -116,13 +120,13 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       if (u.rank.e) { const N = Math.max(1, Math.round(k(u).eDashes)); if (u.eN == null || u.eN > N) u.eN = N; if (u.eN === 0 && !(u.cd.e > 0) && u.eR > 2 * T) { u.eN = N; u.eR = 0; }
         if (u.eN < N) { if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); if ((u.eR -= T) <= 0) { u.eN++; u.eR = u.eN < N ? w.cool(u, 'e') : 0; } } u.cd.e = u.eN > 0 ? 0 : u.eR; }
       const out = u.dead || u.stun > 0 || u.up > 0 || u.charm, C = u.bbC, W = u.bbW;
-      if (C) { if (out) u.bbC = null; else if ((C.t += T) >= k(u).wCharge + k(u).wKeep) swing(u, C.c); }
+      if (C) { if (out) u.bbC = null; else if ((C.t += T) >= k(u).wCharge + k(u).wKeep && k(u).wKeep > 0) swing(u, C.c); }
       if (!W) return; if (out) { u.bbW = null; return; }
       if ((W.t += T) >= W.d - 1e-9) { u.bbW = null; meet(u, W.c, W.f); }
     },
     /* thrown to the cursor in an arc, or with `qAim` off always the same toss a little in front of him. He can walk on while it is in the air. Q again blows it up */
     q(u, c) {
-      const K = k(u), old = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop(); if (old && K.qPop) return boom(u, old);
+      const K = k(u), old = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop(); if (old && K.qPop) { if (old.age < K.qLock) return false; return boom(u, old); } /* a second press right on the first is one press too many, not a wish to blow it up in his hand */
       const a = aim(u, c); if (!u.path) { u.fx = a[0]; u.fy = a[1]; } const up = Math.sqrt(2 * K.qFall * Math.max(1, K.qHigh - K.qHand)), air = (up + Math.sqrt(up * up + 2 * K.qFall * K.qHand)) / K.qFall, far = K.qAim ? cl(a[2], 60, K.qRange) : K.qFar;
       const z = zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (far - 34) / air, vy: a[1] * (far - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, rev: 0, net: NET }); grow(z, K);
       show(u, 'bbtoss', { v: 'none' }); move(u, 'pop', .1);
@@ -149,19 +153,19 @@ const add = put => put('beebo', {
   name: 'Beebo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
   passive: ['Passive', 'Not made yet.'],
   q: ['Bomb', 'Throws a big bomb to the cursor. It bounces and rolls, and grows for a few seconds: a bigger blast and more damage. Use this again to blow it up, wherever it is. Left alone it goes off by itself. His team walks faster near it.'],
-  w: ['Batter up', 'A tap is a quick swing at the cursor that slows, more with each hit, up to 3 times. Hold to wind up, walking slower: a harder hit that pushes back. Wound up all the way, a push into a wall stuns. A bomb in reach is always hit and flies toward the cursor, further the longer he wound up.'],
+  w: ['Batter up', 'A tap is a quick swing at the cursor that slows, more with each hit, up to 3 times. Hold to wind up, walking slower: a harder hit that pushes back. Wound up all the way, a push into a wall stuns. A bomb in reach is always hit and flies toward the cursor, further the longer he wound up. A bomb he hit blows up on the first enemy or wall it meets.'],
   e: ['Slide', 'A short slide along the street to the cursor, then he runs faster for a moment. 2 charges.'],
   r: ['Bring it down', 'His bomb goes straight down from wherever it is. Where it lands, everybody near is pulled onto it and it blows up. The higher it came from, the more it hurts those it pulled in.'],
-  cd: { q: [9, 8.5, 8, 7.5, 7], w: [.45, .45, .4, .4, .35], e: [8, 7.5, 7, 6.5, 6], r: [100, 85, 70] },
+  cd: { q: [6, 5.5, 5, 4.5, 4], w: [.45, .45, .4, .4, .35], e: [8, 7.5, 7, 6.5, 6], r: [100, 85, 70] },
   dmg: { q: ['Bomb', [70, 110, 150, 190, 230], { ad: .6 }], w: ['Bat', [30, 50, 70, 90, 110], { ad: .5 }], r: ['Pulled in, from the street', [100, 175, 250], { plus: .5 }] },
   kit: {
-    qAim: ['Q goes to the cursor (0: always the same toss in front of him)', 1, '', [0, 1, 1]], qRange: ['Q throw, how far at most', 520, ' units', [150, 1000, 10]], qPop: ['Q again blows it up (0: no)', 1, '', [0, 1, 1]], qGrow: ['Q grows for', 2.5, ' s', [.1, 8, .1]], qSmall: ['Q size, blast and damage at the start', 55, '%', [20, 100, 5]], qNear: ['Q his team is faster within', 300, ' units', [100, 600, 10]], qZip: ['Q his team is faster by', 20, '%', [0, 60, 5]],
+    qAim: ['Q goes to the cursor (0: always the same toss in front of him)', 1, '', [0, 1, 1]], qRange: ['Q throw, how far at most', 520, ' units', [150, 1000, 10]], qPop: ['Q again blows it up (0: no)', 1, '', [0, 1, 1]], qLock: ['Q again does nothing for', .2, ' s', [0, 1, .05]], qGrow: ['Q grows for', 2.5, ' s', [.1, 8, .1]], qSmall: ['Q size, blast and damage at the start', 55, '%', [20, 100, 5]], qNear: ['Q his team is faster within', 300, ' units', [100, 600, 10]], qZip: ['Q his team is faster by', 20, '%', [0, 60, 5]],
     qHigh: ['Q toss, how high', 160, ' units', [120, 700, 10]], qFall: ['Q toss, how hard it falls (gravity)', 5000, '', [300, 9000, 25]], qFar: ['Q toss, how far in front', 105, ' units', [40, 300, 5]], qHand: ['Q leaves his hand at', 50, ' units high', [20, 120, 5]],
     qStick: ['Q a thrown bomb loses this much speed where it lands', 85, '%', [0, 100, 5]], qBounce: ['Q bounce', 40, '%', [0, 90, 5]], qScrub: ['Q speed lost along the street at a bounce', 40, '%', [0, 90, 5]], qGrip: ['Q rubs to a stop, how hard', 1800, '', [200, 6000, 50]],
     qFuse: ['Q fuse', 5, ' s'], qSize: ['Q size of the bomb', 70, ' units', [10, 200, 2]], qBlast: ['Q blast', 170, ' units'], qPush: ['Q push', 90, ' units'], qOver: ['Q flies over heads above', 150, ' units'], qLeft: ['Q damage at the start', 55, '%'],
-    wTime: ['W how high the bomb is says how steep it leaves (0: always the same)', 0, '', [0, 1, 1]], wTouch: ['W a hit bomb blows up on the first enemy (0: only Q or the fuse)', 0, '', [0, 1, 1]], wArc: ['W the bomb leaves this steep', 12, ' degrees', [0, 60, 1]], wQuick: ['W a swing wound up less than this is a tap', 25, '%', [0, 100, 5]], wSlow: ['W a tap slows by, each time', 12, '%', [0, 30, 1]], wSlowT: ['W a tap slows for', 1.5, ' s'], wStun: ['W all the way wound up, into a wall stuns for', .8, ' s'], wDrag: ['W walks slower while winding up, by', 30, '%', [0, 80, 5]],
+    wTime: ['W how high the bomb is says how steep it leaves (0: always the same)', 0, '', [0, 1, 1]], wTouch: ['W a hit bomb blows up on the first enemy (0: no)', 1, '', [0, 1, 1]], wWall: ['W a hit bomb blows up on a wall (0: bounces off)', 1, '', [0, 1, 1]], wStreet: ['W a hit bomb blows up where it first lands (0: bounces)', 0, '', [0, 1, 1]], wStill: ['W a hit bomb blows up when it lies still (0: stays to be hit again)', 0, '', [0, 1, 1]], wArcTap: ['W a tap sends the bomb off this steep', 6, ' degrees', [0, 60, 1]], wArc: ['W wound up all the way it leaves this steep', 14, ' degrees', [0, 60, 1]], wQuick: ['W a swing wound up less than this is a tap', 25, '%', [0, 100, 5]], wSlow: ['W a tap slows by, each time', 12, '%', [0, 30, 1]], wSlowT: ['W a tap slows for', 1.5, ' s'], wStun: ['W all the way wound up, into a wall stuns for', .8, ' s'], wDrag: ['W walks slower while winding up, by', 30, '%', [0, 80, 5]],
     wWait: ['W time to the hit', .1, ' s', [.02, .4, .01]], wReach: ['W reach', 175, ' units', [80, 350, 5]], wTall: ['W reaches up to', 340, ' units', [100, 800, 10]], wHigh: ['W height of the bat', 75, ' units', [30, 160, 5]],
-    wCharge: ['W time to wind up all the way', .6, ' s', [.1, 2, .05]], wKeep: ['W holds a full wind up for', 1.2, ' s', [0, 4, .1]], wTap: ['W a tap hits this hard', 50, '%', [10, 100, 5]], wPower: ['W speed off the bat, wound up all the way', 2000, '', [500, 4000, 25]], wFall: ['W how hard a hit bomb falls (gravity)', 2400, '', [300, 6000, 25]], wCurve: ['W how long it stays flat near the bat (1: even)', 1.5, '', [.5, 3, .1]], wGround: ['W speed of a bomb hit off the street, wound up all the way', 1400, '', [300, 4000, 25]], wLow: ['W at the bat it leaves this steep', 6, ' degrees', [0, 30, 1]], wUp: ['W at the top of the toss it leaves this steep', 84, ' degrees', [45, 90, 1]],
+    wCharge: ['W time to wind up all the way', .6, ' s', [.1, 2, .05]], wKeep: ['W lets go by itself after holding a full wind up for (0: never)', 0, ' s', [0, 6, .1]], wTap: ['W a tap hits this hard', 50, '%', [10, 100, 5]], wPower: ['W speed off the bat, wound up all the way', 2000, '', [500, 4000, 25]], wFall: ['W how hard a hit bomb falls (gravity)', 2400, '', [300, 6000, 25]], wCurve: ['W how long it stays flat near the bat (1: even)', 1.5, '', [.5, 3, .1]], wGround: ['W speed of a bomb hit off the street, wound up all the way', 1400, '', [300, 4000, 25]], wLow: ['W at the bat it leaves this steep', 6, ' degrees', [0, 30, 1]], wUp: ['W at the top of the toss it leaves this steep', 84, ' degrees', [45, 90, 1]],
     wDown: ['W at the street it goes down this steep', 25, ' degrees', [0, 60, 1]], wFuse: ['W fuse after a hit, at least', 3, ' s'], wDeg: ['W bat to each side', 55, ' degrees'], wPush: ['W push with the bat, wound up all the way', 220, ' units'],
     eLen: ['E slide', 230, ' units'], eFast: ['E speed at the start', 1300, '', [400, 2500, 25]], eDashes: ['E charges', 2, '', [1, 3, 1]], eZip: ['E faster after it by', 45, '%', [0, 100, 5]], eZipT: ['E faster for', 1.5, ' s'],
     rRing: ['R pulls in from', 320, ' units', [120, 600, 10]], rFast: ['R speed down', 2600, '', [600, 6000, 50]], rPull: ['R time to pull them in', .25, ' s', [.05, 1, .05]], rHigh: ['R more damage from the top', 100, '%', [0, 300, 10]], rTop: ['R the top is', 600, ' units high', [100, 1500, 25]]
