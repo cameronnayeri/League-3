@@ -83,3 +83,5 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   ok('his bomb rings a champion, and the next W on them hits harder, once', a.rung && !a.left && a.n === 1 && a.first > a.next + 40 && a.z > 0, a.first | 0, a.next | 0);
   ok('with the passive off nobody is rung', !off.rung && off.n === 0 && Math.abs(off.first - off.next) < 1, off.first | 0, off.next | 0);
   ok('a basic attack uses it up too', b.rung && !b.left && b.n === 1 && b.first > 0, b.first | 0); }
+{ const t = mk({}, 1), d = t.foe(X + 450, Y); t.s({ k: 'w', x: X + 450, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 450, y: Y }); t.go(.05); t.s({ k: 'w', x: X + 450, y: Y }); t.go(.6); const b = t.n('bbboom')[0];
+  ok('thrown far and hit at once out of the air, it still blows up on the enemy in its way', t.n('bbhit').length === 1 && b && Math.abs(b.x - X - 450) < 150 && d.low < HP && d.bbM > 0, t.n('bbhit').length, b && b.x - X | 0); }
