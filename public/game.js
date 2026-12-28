@@ -967,7 +967,7 @@ function react(e) {
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
-      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbhop') W3.beebo.hop(e); if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
+      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbhop') W3.beebo.hop(e); if (e.s === 'bbthru') { W3.beebo.hop(e); if (dist(e, me) < 1100) shake = Math.max(shake, 3 + 5 * (e.n || 0)); } if (e.s === 'bbboom' && e.how === 'land') W3.beebo.hop(e); /* the ball that stays lands with a thud, not a blast */ else if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.u && e.u.key === 'drunk') drunkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
