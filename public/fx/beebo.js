@@ -5,7 +5,7 @@
    Drawing only. world.js makes this once and gives it env, what the files share. The return at the end is what the others may use */
 (window.Effects ||= {}).beebo = env => {
   const { fx, set, glow, R } = env;
-  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x']]);
+  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light', 1, 0, 1, 1, '']]);
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
@@ -97,10 +97,11 @@
   }
   const past = new WeakMap();
   function beeboBomb(z, items) {
-    if (z.h == null) return; // somebody else's, as the server sent it: only its blast is shown for now
+    if (z.h == null) return;
+    if (z.far) { const K = Moba.CHAMPS.beebo.kit; if (z.farT != null) window.Beebo.drift(z, K, env.NOW - z.farT); z.farT = env.NOW; } // somebody else's: carried on from what the server said last
     const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = z.armed ? 'Hot' : '', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (z.armed ? 2.2 : 1);
-    items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: r * 2.1 * beat });
-    items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r, ink: env.INK });
+    items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: Math.min(r * 2.1 * beat, (z.h + r * .35) / .64) }); // never so big that the street cuts it off
+    items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r }); // no ink line: that is only for characters, and it would draw the rings in black where they cross the orb
     items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
     items.push({ model: m['ring' + hot], x: z.x, y: z.y, z: z.h, face: T * 1.3 * fast, scale: r });
     items.push({ model: m['ring2' + hot], x: z.x, y: z.y, z: z.h, face: -T * .9 * fast + 1, scale: r });

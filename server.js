@@ -482,17 +482,24 @@ function feed(r, p, evs) {
         team: z.team,
         up: z.up ? 1 : 0,
         own: z.own ? z.own.id : 0,
-        ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {})
+        ...(z.k ? { k: z.k, fx: z.fx, fy: z.fy, half: z.half, lob: z.lob, v: z.v } : {}),
+        ...(z.net ? { net: z.net, st: z.net.map(k => z[k]) } : {}) // a zone that moves (Beebo's ball): what it is doing now
       });
+      if (z.net) (p.revs ||= new Map()).set(id, z.rev);
     } else if (p.extra.get(id) !== z.d) { // it lasts longer now, like Boulder's wall after a bounce
       p.extra.set(id, z.d);
       add('zd', [id, z.d]);
+    }
+    if (z.net && p.revs.get(id) !== z.rev) { // it was hit or changed its way: where it is and what it does from here
+      p.revs.set(id, z.rev);
+      add('zs', [id, r1(z.x), r1(z.y), ...z.net.map(k => z[k])]);
     }
   }
 
   for (const id of p.extra.keys()) {
     if (!ex.has(id)) {
       p.extra.delete(id);
+      if (p.revs) p.revs.delete(id);
       add('x', id);
     }
   }

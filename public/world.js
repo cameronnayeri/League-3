@@ -994,9 +994,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* how quick a walk is that comes from somewhere else: look.pace names its slider in Effects */
   const paceOf = L => (L.pace ? window.FX.get(L.pace) : 1);
 
+  /* another set of colors for the same model, picked in the Effects tab. Beebo: assets/beebo-magic.glb, made by tools/recolor.py */
+  const skin = k => (k === 'beebo' && F('bb.look') ? 'beebo-magic' : k);
+
   function champion(u, x, y, dt, items) {
     const s = state(u);
-    const m = u.prop || stubOf(u.key) ? null : asset(u.key);
+    const m = u.prop || stubOf(u.key) ? null : asset(skin(u.key));
     s.v +=
       ((s.x == null || dt <= 0 ? 0 : Math.min(900, Math.hypot(x - s.x, y - s.y) / dt)) - s.v) * Math.min(1, dt * 12);
     s.x = x;
@@ -1007,7 +1010,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (s.gone > 0 && !u.dead) {
       s.gone -= dt;
       const W = s.warp;
-      const m0 = asset(u.key);
+      const m0 = asset(skin(u.key));
       if (!W || !m0 || W.d <= 0) return;
       const p = clamp(1 - s.gone / W.d, 0, 1);
       const up = p < .5;

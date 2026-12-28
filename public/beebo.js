@@ -21,6 +21,20 @@ const strike = (z, K) => {
   return { up, v: K.wPower, how: up > 62 ? 'pop' : up > 18 ? 'fly' : up >= 0 ? 'drive' : 'grounder', e };
 };
 
+/* what the server tells the other players about a ball, when it is tossed and each time it changes its way (`rev`) */
+const NET = ['h', 'vx', 'vy', 'vz', 'on', 'armed', 'how'];
+/* a ball on somebody else's page, carried on between two words from the server: the same falling, bouncing and rubbing as fly() below, without walls or people.
+   Those are the server's to find, and it says so when it does */
+const drift = (z, K, dt) => {
+  for (let left = Math.min(dt, .25); left > 1e-6; left -= T) {
+    if (z.how === 'pull') { z.pt = Math.max(0, (z.pt ?? K.rPull) - T); continue; }
+    if (z.how === 'slam') { z.h = Math.max(K.qSize, z.h - K.rFast * T); continue; }
+    z.x += z.vx * T; z.y += z.vy * T;
+    if (z.on) { const v = Math.hypot(z.vx, z.vy), n = Math.max(0, v - K.qGrip * T); if (v > 0) { z.vx *= n / v; z.vy *= n / v; } }
+    else { z.vz -= (z.armed ? K.wFall : K.qFall) * T; z.h += z.vz * T; if (z.h <= K.qSize) { z.h = K.qSize; const back = -z.vz * K.qBounce / 100, keep = 1 - K.qScrub / 100; z.vx *= keep; z.vy *= keep; if (back > 90) z.vz = back; else { z.vz = 0; z.on = 1; } } }
+  }
+};
+
 const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, march, cd, CL, dist }) => {
   const mine = u => w.zones.filter(z => z.k === 'bbbomb' && z.own === u && !z.done);
   const blocked = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H ? 2 : n.clr[j * n.W + i] < 1 ? 1 : 0; };
@@ -34,7 +48,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, mar
   };
   /* the ult reaches the street: everybody near goes to the bomb, then it blows up */
   const pull = (u, z) => {
-    const K = k(u); Object.assign(z, { how: 'pull', h: K.qSize, vx: 0, vy: 0, vz: 0, on: 1, pt: K.rPull, got: [], fuse: 9 });
+    const K = k(u); Object.assign(z, { how: 'pull', h: K.qSize, vx: 0, vy: 0, vz: 0, on: 1, pt: K.rPull, got: [], fuse: 9, rev: z.rev + 1 });
     show(u, 'bbpull', { v: 'ring', x: z.x, y: z.y, r: K.rRing, tint: '#c77dff' });
     hits(u, z.x, z.y, K.rRing, t => { z.got.push(t); const d = dist(z, t); if (d > 20) shove(t, (z.x - t.x) / d, (z.y - t.y) / d, d - 10, { v: d / K.rPull }); });
   };
@@ -48,7 +62,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, mar
     if (z.vx || z.vy) {
       const x = z.x + z.vx * T, y = z.y + z.vy * T, wall = blocked(x, y);
       if (wall === 2) return boom(u, z);
-      if (wall && low) { if (blocked(x, z.y)) z.vx *= -K.qBounce / 100; if (blocked(z.x, y)) z.vy *= -K.qBounce / 100; } else { z.x = x; z.y = y; }
+      if (wall && low) { if (blocked(x, z.y)) z.vx *= -K.qBounce / 100; if (blocked(z.x, y)) z.vy *= -K.qBounce / 100; z.rev++; } else { z.x = x; z.y = y; }
     }
     if (z.on) {
       /* on the street: it rubs to a stop */
@@ -73,7 +87,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, mar
       cone(u, u.x, u.y, a[0], a[1], K.wReach, K.wDeg, t => { damage(u, t, dm(u, 'w'), { spell: 1 }); if (!t.dead && t.kind !== 'building') shove(t, a[0], a[1], K.wPush * hard, { v: 900, ease: 1 }); }); return;
     }
     const S = strike(z, K); S.v *= hard; const cos = Math.cos(S.up * RAD), vz = S.v * Math.sin(S.up * RAD), was = z.h, e = Math.max(0, S.e);
-    Object.assign(z, { how: S.up ? 'air' : 'roll', vx: a[0] * S.v * cos, vy: a[1] * S.v * cos, vz, on: S.up ? 0 : 1, armed: 1, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse) });
+    Object.assign(z, { how: S.up ? 'air' : 'roll', vx: a[0] * S.v * cos, vy: a[1] * S.v * cos, vz, on: S.up ? 0 : 1, armed: 1, hits: z.hits + 1, fuse: Math.max(z.fuse, K.wFuse), rev: z.rev + 1 });
     const far = S.up ? S.v * cos * (vz + Math.sqrt(vz * vz + 2 * K.wFall * e)) / K.wFall : S.v * S.v / (2 * K.qGrip);
     u.bbLast = { how: S.how, high: e, up: S.up, far, hard, t: w.t }; // for the line in the Workshop
     show(u, 'bbhit', { v: 'none', x: z.x, y: z.y, dx: a[0], dy: a[1], n: .4 + .6 * f, how: S.how, h: was });
@@ -94,7 +108,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, mar
     /* always the same toss, a little in front of him. He can walk on while it is in the air */
     q(u, c) {
       const K = k(u), a = aim(u, c); if (!u.path) { u.fx = a[0]; u.fy = a[1]; } const up = Math.sqrt(2 * K.qFall * Math.max(1, K.qHigh - K.qHand)), air = (up + Math.sqrt(up * up + 2 * K.qFall * K.qHand)) / K.qFall;
-      zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (K.qFar - 34) / air, vy: a[1] * (K.qFar - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0 });
+      zone(u, 'bbbomb', u.x + a[0] * 34, u.y + a[1] * 34, K.qBlast, 60, { h: K.qSize + K.qHand, vz: up, vx: a[0] * (K.qFar - 34) / air, vy: a[1] * (K.qFar - 34) / air, how: 'toss', on: 0, armed: 0, fuse: K.qFuse, age: 0, hits: 0, rev: 0, net: NET });
       show(u, 'bbtoss', { v: 'none' }); move(u, 'pop', .1);
     },
     /* the first press starts the wind up, letting go (the page sends the key again) swings. He can walk through both */
@@ -108,7 +122,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, zone, show, move, mar
     /* the newest bomb goes straight down from where it is. The higher it was, the harder it hits those it pulls in */
     r(u) {
       const K = k(u), z = mine(u).filter(z => z.how !== 'slam' && z.how !== 'pull').pop(); if (!z) return false;
-      const e = Math.max(0, z.h - K.qSize); Object.assign(z, { how: 'slam', armed: 1, vx: 0, vy: 0, vz: 0, on: 0, from: e, more: dm(u, 'r') * (1 + K.rHigh / 100 * cl(e / Math.max(1, K.rTop), 0, 1)) });
+      const e = Math.max(0, z.h - K.qSize); Object.assign(z, { how: 'slam', armed: 1, rev: z.rev + 1, vx: 0, vy: 0, vz: 0, on: 0, from: e, more: dm(u, 'r') * (1 + K.rHigh / 100 * cl(e / Math.max(1, K.rTop), 0, 1)) });
       show(u, 'bbslam', { v: 'none', x: z.x, y: z.y, h: z.h });
     }
   };
@@ -135,7 +149,7 @@ const add = put => put('beebo', {
   },
   make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {}, look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ }
 });
-const Beebo = { add, strike };
+const Beebo = { add, strike, drift };
 root.Beebo = Beebo;
 if (typeof module !== 'undefined') module.exports = Beebo;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,7 +23,10 @@ const { srv, player, server, started } = online();
   let hp = b.me.hp;
   a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(1500);
   { const zs = a.w.zones.filter(z => z.k === 'bbbomb'), other = b.w.zones.filter(z => z.k === 'bbbomb'); ok('lying there, his page has the one ball, with its height', zs.length === 1 && zs[0].h != null && (zs[0].how === 'rest' || zs[0].how === 'toss'), zs.length, zs.map(z => z.how + ' ' + z.h).join()); }
-  await wait(200); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(600); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(1200);
+  { const o = b.w.zones.filter(z => z.k === 'bbbomb'); ok('the enemy has the ball too, with its height and speed', o.length === 1 && o[0].far === 1 && o[0].h > 0 && o[0].how === 'toss' && Number.isFinite(o[0].vz), o.length, JSON.stringify(o.map(z => [z.h, z.how, z.vz]))); }
+  await wait(200); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(600); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(160);
+  { const o = b.w.zones.filter(z => z.k === 'bbbomb'); ok('and is told when it is hit', o.length === 1 && o[0].armed === 1 && Math.hypot(o[0].vx, o[0].vy) > 500, JSON.stringify(o.map(z => [z.armed, z.vx, z.how]))); }
+  await wait(1040);
   ok('a grounder on his own page at once', a.me.bbLast && a.me.bbLast.how === 'grounder' && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.how, A.ev.filter(e => /bb/.test(e[1])).join(' '));
   ok('it hurts the enemy, and blows up once for both', b.me.hp < hp && cnt(A, 'L', 'show:bbboom') + cnt(A, 'S', 'show:bbboom') === 1 && cnt(B, 'S', 'show:bbboom') === 1, hp | 0, b.me.hp | 0, cnt(A, 'L', 'show:bbboom'), cnt(A, 'S', 'show:bbboom'));
   ok('no bomb left hanging', bombs() === 0, bombs());

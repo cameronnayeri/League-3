@@ -269,7 +269,14 @@ function Match(go, settings, send) {
         pend.z.splice(zi, 1)[0].q.sid = z.id;
         continue;
       }
-      w.zones.push({ ...z, team: side(z.team), sid: z.id, own: z.own === go.you ? M.me : z.own });
+      const q = { ...z, team: side(z.team), sid: z.id, own: z.own === go.you ? M.me : z.own };
+      if (z.net) { z.net.forEach((k, i) => (q[k] = z.st[i])); q.far = 1; } // somebody else's moving zone: the drawing carries it on from here
+      w.zones.push(q);
+    }
+
+    for (const [id, x, y, ...st] of m.zs || []) { // a moving zone changed its way. Your own is worked out on this page
+      const z = w.zones.find(q => q.sid === id);
+      if (z && z.far) { z.x = x; z.y = y; z.net.forEach((k, i) => (z[k] = st[i])); z.farT = null; }
     }
 
     for (const [id, d] of m.zd || []) { // only ever longer: your own page may be a bounce ahead
