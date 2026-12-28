@@ -902,11 +902,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
   /* an ability asks for a move: the bat (swing) or the free hand (anything else that is written as a throw) */
   function personAct(u, clip, d) {
-    if (!((Cast.LIST[u.key] || {}).look || {}).human) return false;
+    const LOOK = (Cast.LIST[u.key] || {}).look || {};
+    if (!LOOK.human) return false;
     const q = PEOPLE.get(u.id);
     if (!q) return true;
     if (clip === 'swing') q.sw = { id: 'w' + (q.swings = (q.swings || 0) + 1), wind: d, every: 9 };
-    else if (q.M[clip]) q.H.toss(clip, d);
+    else if (q.M[(clip = LOOK.play && q.H.mitt ? LOOK.play(clip) : clip)]) q.H.toss(clip, d, LOOK.back ? LOOK.back(u) : null);
     return true;
   }
   function person(u, s, m, name, x, y, z, dt, look, scale, items) {
@@ -934,6 +935,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     H.face = o.face ? o.face() : { ...Object.values(info.faces || { a: {} })[0] };
     const k = (o.scale ? o.scale() : 1) * sizeOf(u.key);
+    if (H.throwT != null && LOOKS.back) H.from = LOOKS.back(u) || H.from; // the ball that comes back, for the mitt
     if (dt > 0 || !H.D) {
       H.step(dt || 1e-5, {
         x,
@@ -944,6 +946,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         move: !!u.moving && !(u.stun > 0),
         stance: (LOOKS.stance && LOOKS.stance(u)) || o.stance,
         charge: LOOKS.charge ? LOOKS.charge(u) : null, // winding up: how far, 1 is all the way
+        ball: !!(LOOKS.ball && LOOKS.ball(u)), // he has his ball
         carry: (LOOKS.carry && LOOKS.carry(u)) || o.carry,
         fight: u.atk > 0 && !u.moving && !(u.stun > 0),
         wait: q.sw ? 0 : 1,
@@ -1003,7 +1006,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const sizeOf = k => (skin(k) === 'beebo-soldier' ? .8 : 1);
   const human = (k, nodes, M, set) => {
     const H = new Human(nodes, M, set || {});
-    if (skin(k) === 'beebo-soldier') H.solid = SOLID;
+    if (skin(k) === 'beebo-soldier') Object.assign(H, { solid: SOLID, mitt: 1 });
     return H;
   };
 
@@ -2336,6 +2339,11 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   } = env;
   /* the bat meets his bomb: the bat sticks for a moment and splinters of light fly the way the bomb goes */
   env.batOf = u => { const q = PEOPLE.get(u.id); return q ? q.H.at('barrel') : null; };
+  /* his ball while it is out. Online the owner of somebody else's zone is only an id */
+  if (window.Beebo) window.Beebo.out = u => (env.ZONES || []).filter(z => z.k === 'bbbomb' && !z.done && (z.own === u || z.own === u.id || (z.own && z.own.id === u.id))).pop() || null;
+  env.ballOf = u => { const q = PEOPLE.get(u.id); return q && q.H.mitt && q.H.have >= 1 && q.H.p ? q.H.at('ball') : null; };
+  /* his mitt, and how hard he pulls at the ball from afar right now: 0 to 1 */
+  env.pullOf = u => { const H = (PEOPLE.get(u.id) || {}).H; if (!H || !H.mitt || H.throwT == null || !H.reaches[H.throwAs]) return null; const C = H.M[H.throwAs].contact, t = (H.throwT * C) / (H.throwD || C); return t < C ? { p: H.at('ball').p, k: Math.min(1, t / .08) } : null; };
   env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) q.H.landed(); env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));

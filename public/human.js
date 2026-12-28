@@ -7,6 +7,7 @@
      H.step(dt, I);                           I: { x, y, z, face, move, attack: { id, wind, every } or null, stance, carry, charge, look: [x, y] or null }. Speed is read from x and y
      charge in I: how far he is wound up, 1 is all the way, null when he is not. See "wind" in the moves file. A swing right after a full one is the big one (wind.swing)
      H.toss(name, d);                         plays another move of the moves file. d: seconds from now to its contact, if it has one (slam)
+     ball: 1 in I     he has the ball, it lies in the mitt on his left hand (H.at('ball')). Then only the right hand swings the bat, and the mitt does what "mitt" in the moves file says
      H.landed();                              the rules say the hit landed: the strike is now, and the bat bites. With wait: 1 in I the strike never comes before that, it stops half a step of the rules short. attack.t is the rules' own clock, dist how far away the target stands
      H.apply(bones);                          turns the bones. H.eyes: for the item (gfx.js), H.at('barrel'): where something is in the world, see at()
 
@@ -20,6 +21,7 @@
      ride                 1: the bat lies on his shoulder. aim is then seen from the chest too, so bat, hand and coat move as one thing and nothing has to push them apart
      slide                the top hand along the handle, in units              fistL, fistR   0 open, 1 closed
      elbowL, elbowR       which way the elbow points                           footL, footR   [left, forward, turned out, heel up], where the ball of the foot stands
+     palmL                [turn to his left, up, how much]: where the free left hand turns its palm, for the mitt (H.mitt). ball: how far the ball he holds is above the mitt right now
      riseL, riseR         how far up that foot is held, for a lifted knee or a jump. The hips go up with their own number
      lids                 [narrow, wide, closed], gaze [left, up] in units on the face */
 (root => {
@@ -133,9 +135,9 @@ const V = p => [-p[0], p[1], p[2]];
 /* ---------- poses ---------- */
 const BASE = { hips: [0, 0, 0], turn: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], shrugL: [0, 0], shrugR: [0, 0], grip: [-14, 26, 78], aim: [-120, 45], holdL: [1], holdR: [1], slide: [0], handL: [40, 4, 52], handR: [-40, 4, 52], elbowL: [.8, -.8, -.6], elbowR: [-.8, -.8, -.6],
   fistL: [.35], fistR: [.35], footL: [17, 0, 6, 0], footR: [-17, 0, 6, 0], ride: [0], lids: [0, 0, 0], gaze: [0, 0],
-  riseL: [0], riseR: [0] }; // how far up a foot is held off the street, for as long as the pose says so
+  palmL: [0, 0, 0], ball: [0], riseL: [0], riseR: [0] }; // how far up a foot is held off the street, for as long as the pose says so
 const NAMES = Object.keys(BASE);
-const UPPER = new Set(['chest', 'head', 'shrugL', 'shrugR', 'grip', 'aim', 'holdL', 'holdR', 'slide', 'handL', 'handR', 'elbowL', 'elbowR', 'fistL', 'fistR', 'ride', 'lids', 'gaze']);
+const UPPER = new Set(['chest', 'head', 'shrugL', 'shrugR', 'grip', 'aim', 'holdL', 'holdR', 'slide', 'handL', 'handR', 'elbowL', 'elbowR', 'fistL', 'fistR', 'ride', 'lids', 'gaze', 'palmL', 'ball']);
 
 const arr = v => (Array.isArray(v) ? v : [v]);
 
@@ -324,6 +326,9 @@ class Human {
       this.hits[k] = track(M.attack.tracks, from, 0, this.stances[M.attack.guard]);
       if (big) this.big[k] = track({ ...M.attack.tracks, ...big.tracks }, from, 0, this.stances[M.attack.guard]);
     }
+    this.reaches = {};
+    for (const k in M) if (M[k] && Array.isArray(M[k].reach)) this.reaches[k] = track({ reach: M[k].reach.map(([t, v]) => [t, [v]]) }, {});
+    if (M.mitt) this.mitts = track(M.mitt.tracks, full({}));
     /* standing still he winds up through these, from whatever stance he was in. While he walks see charged() */
     this.winds = {};
     if (M.wind) for (const k in M.stances) this.winds[k] = track(M.wind.tracks, { ...this.stances[k], aim: this.stances[k].from });
@@ -354,6 +359,8 @@ class Human {
     this.throwT = null;
     this.wound = 0;
     this.woundT = 0;
+    this.have = 0;
+    this.side = null;
     this.doneId = null;
     this.was2 = null;
     this.bag = null;
@@ -368,6 +375,7 @@ class Human {
   idle(p, name, t) {
     const S = this.M.stances[name];
     const h = S.habits || {};
+    this.flair = 0;
     const amt = this.num('idle');
     const every = (k, gap, long) => {
       const n = Math.floor((t + k * 3.7) / gap);
@@ -507,11 +515,12 @@ class Human {
       const n = Math.floor(t / gap);
       const F = this.M.flair[h.flair[n % h.flair.length]];
       const at = t - n * gap - 3.4;
-      if (at > 0 && at < F.end) {
+      if (at > 0 && at < F.end && (!F.ball || (this.mitt && this.have >= 1))) {
         const q = track(F.tracks, full(S.pose))(at, {});
         const k = sm(0, .16, at) * (1 - sm(F.end - .3, F.end, at));
-        q.aim[1] -= 360 * Math.round((q.aim[1] - p.aim[1]) / 360) * (at > F.end - .5 ? 1 : 0);
+        if (q.aim) q.aim[1] -= 360 * Math.round((q.aim[1] - p.aim[1]) / 360) * (at > F.end - .5 ? 1 : 0);
         for (const c in q) p[c] = p[c].map((v, i) => mix(v, q[c][i], k));
+        if (F.ball) this.flair = k;
       }
     }
 
@@ -631,7 +640,51 @@ class Human {
       this.idle(p, st, this.idleT);
     }
     if (this.throwT != null) mode = this.thrown(p, mode);
+    if (this.mitt) this.gloved(p, a, I);
     return [p, mode];
+  }
+
+  /* the ball lies in the mitt: the left hand stays off the bat. While he winds up it points at whoever is about to get
+     it, in a swing it flies out to the other side */
+  gloved(p, a, I) {
+    const M = this.M.mitt;
+    if (!p.palmL[2]) p.palmL = [...M.show, 1];
+    const k = sm(0, 1, this.have);
+    if (!k) return;
+    /* standing and walking he holds it out to the side, where it can be seen from above */
+    const out = this.throwT != null ? 0 : (this.go > 0 ? .8 : 1 - (this.flair || 0)) * k * (1 - p.holdL[0]);
+    p.handL = p.handL.map((v, i) => mix(v, M.carry[i], out));
+    p.ball[0] += (M.float + 3 * Math.sin(this.t * 3.4)) * out; // it hangs over the mitt by itself
+    if (p.holdL[0] <= 0) return;
+    const w = p.holdL[0] * k;
+    const q = a ? this.mitts(a.T, {}) : this.mitts(0, {});
+    for (const n of ['handL', 'elbowL', 'palmL', 'shrugL', 'fistL']) p[n] = p[n].map((v, i) => mix(v, q[n][i], w));
+    p.holdL[0] -= w;
+  }
+
+  /* he pulls at the ball from afar: the mitt goes out to where it is. from: that place in the world. C: the move, its
+     reach says when */
+  reachFor(p, t, C) {
+    const I = this.last;
+    const k = cl(this.reaches[this.throwAs](t, {}).reach[0], 0, 1);
+    if (!this.from || !I || !k) return;
+    const z = this.size || 1;
+    const dx = this.from[0] / z - I.x;
+    const dy = this.from[1] / z - I.y;
+    if (Math.hypot(dx, dy) > 25 || this.side == null) {
+      const to = wrap(Math.atan2(-dx, dy) - I.face) / RAD;
+      this.side = this.side == null ? to : this.side + (wrap((to - this.side) * RAD) / RAD) * .1;
+    }
+    /* his left arm reaches from a little across his chest to far behind him on the left. The rest is his back turning */
+    const side = wrap(this.side * RAD) / RAD;
+    const at = cl(side < -125 ? side + 360 : side, -40, 150);
+    const a = at * RAD;
+    const up = (C.up || 0) * RAD;
+    const to = [14 + Math.sin(a) * 36 * Math.cos(up) + 42 * Math.sin(up) /* past his helmet, not in front of his eyes */, 8 + Math.cos(a) * 42 * Math.cos(up), 92 + 34 * Math.sin(up)];
+    p.handL = p.handL.map((v, i) => mix(v, to[i], k));
+    p.palmL = [mix(p.palmL[0], at, k), mix(p.palmL[1], (C.up || 0) + 8, k), 1];
+    p.chest[2] += (at - 40) * .2 * k;
+    p.head[2] += cl(at, -30, 60) * .6 * k;
   }
 
   /* only to show that a hand can leave the bat and take it again: lets go, reaches into the bag, throws, takes hold */
@@ -652,8 +705,9 @@ class Human {
        go on running, and a wind up only gives it the hand */
     const as = this.throwAs;
     const busy = this.act || this.winding;
-    const mine = n => (as === 'slide' ? !busy || !UPPER.has(n) : as !== 'pop' || (UPPER.has(n) ? !busy || n !== 'chest' : !busy && !(this.go > 0)));
+    const mine = n => (as === 'slide' ? !busy || !UPPER.has(n) : (as !== 'pop' && as !== 'catch' && as !== 'pull') || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
     for (const n in q) if (mine(n)) p[n] = q[n];
+    if (this.reaches[as] && this.mitt) this.reachFor(p, t, M);
     return 'toss:' + as + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
 
@@ -664,7 +718,7 @@ class Human {
       'hit+run': .1,
       run: this.num('intoRun') * (/^hit/.test(this.mode) ? 1.7 : 1),
       idle: this.num('intoIdle'),
-      toss: this.throwAs === 'slam' ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' ? .07 : .16,
+      toss: (this.throwAs === 'slam' || this.throwAs === 'pull') ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' ? .07 : .16,
       wind: .14
     };
     const kind = mode.split(/[:\d]/)[0];
@@ -1008,7 +1062,7 @@ class Human {
 
     const A = I.attack;
     if (A && (!this.act || this.act.id !== A.id) && this.doneId !== A.id) {
-      if (this.throwAs === 'pop' || this.throwAs === 'slam') this.throwT = null; // the bat goes first
+      if (this.throwAs === 'pop' || (this.throwAs === 'slam' || this.throwAs === 'pull')) this.throwT = null; // the bat goes first
       const again = (this.act && this.act.t > this.act.wind) || this.mode === 'idle:' + this.M.attack.guard;
       this.act = {
         id: A.id,
@@ -1025,7 +1079,7 @@ class Human {
     /* the swing that comes right after a wind up knows how far that went */
     if (I.charge != null) {
       this.wound = I.charge;
-      if (this.throwAs === 'slam' && this.throwT > (this.throwD || 0)) this.throwT = null; // the ult is down, the next wind up may start
+      if ((this.throwAs === 'slam' || this.throwAs === 'pull') && this.throwT > (this.throwD || 0)) this.throwT = null; // the ult is down, the next wind up may start
       this.woundT = 0;
     } else if ((this.woundT += dt) > .12) {
       this.wound = 0;
@@ -1058,6 +1112,7 @@ class Human {
     } else {
       this.contact = false;
     }
+    this.have = cl(this.have + (I.ball ? dt : -dt) / .12, 0, 1);
     let [p, mode] = this.pose(I);
     p = this.ease(p, mode, dt);
     /* 3. springs. The body carries on a little when he stops or turns, and the helmet is heavy: it arrives late and nods */
@@ -1548,6 +1603,7 @@ class Human {
       D['fore' + k] = b;
       P['fore' + k] = m;
       P['hand' + k] = e;
+      if (this.mitt && k === 'L' && h < 1 && p.palmL[2]) b = slerp(b, this.palmTo(p.palmL, unit(sub(e, m))), cl(p.palmL[2], 0, 1));
       D['hand' + k] = q ? slerp(b, q, h) : b;
       curl[k] =
         h > .02
@@ -1562,6 +1618,17 @@ class Human {
       this['palm' + k] = palm;
     }
     return curl;
+  }
+
+  /* a free left hand with its palm turned a given way, the fingers as much along the forearm as that allows */
+  palmTo([turn, up], fore) {
+    const own = this.own.L;
+    let n = qv(batOf([turn, up]), [0, 1, 0]);
+    const d = dot(n, fore);
+    if (Math.abs(d) > .8) n = unit(sub(n, mul(fore, d - .8 * Math.sign(d))));
+    const f = across(fore, n);
+    const g = cross(f, n);
+    return qm(basis(f, g, cross(f, g)), qc(own.Q));
   }
 
   solveFingers(curl) {
@@ -1690,7 +1757,7 @@ class Human {
   }
 
   /* where something is in the world, for effects: tip, barrel (the red stripe), grip, handL, handR (the middle of the
-     palm), satchel. { p: [x, y, z], d: which way it points } */
+     palm), satchel, ball (where a ball in his mitt is). { p: [x, y, z], d: which way it points } */
   at(name) {
     const I = this.I;
     const b = this.bat;
@@ -1707,13 +1774,22 @@ class Human {
         ? on(b.long * .82)
         : name === 'grip'
           ? on(this.num('gripLow'))
+          : name === 'ball'
+            ? out(
+                add(add(this.P.handL, qv(this.D.handL, add(mul(this.own.L.f, 12), mul(this.own.L.n, 9)))), [0, 0, this.p.ball[0]]),
+                qv(this.D.handL, this.own.L.n)
+              )
           : name === 'satchel'
             ? out(this.P.satchel, qv(this.D.satchel, [1, 0, 0]))
             : out(this['palm' + name.slice(-1)], qv(this.D[name], this.own[name.slice(-1)].f));
   }
 
   /* as: which throw from the moves file. toss lets go of the bat to show that it can, pop is the free hand alone */
-  toss(as = 'toss', d = 0) {
+  toss(as = 'toss', d = 0, from = null) {
+    if (this.reaches[as]) {
+      this.side = null;
+      this.from = from;
+    }
     this.throwT = 0;
     this.throwD = d; // seconds to its contact, if it has one
     this.throwAs = as;

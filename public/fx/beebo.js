@@ -5,7 +5,7 @@
    Drawing only. world.js makes this once and gives it env, what the files share. The return at the end is what the others may use */
 (window.Effects ||= {}).beebo = env => {
   const { fx, set, glow, R } = env;
-  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.aim', 'While he winds up, a line to where the bomb would come down (0: off)', 1, 0, 1, 1, ''], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands, 2 dragging it behind him', 2, 0, 2, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light, 2 baseball soldier with a jersey cape', 2, 0, 2, 1, '']]);
+  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.aim', 'While he winds up, a line to where the bomb would come down (0: off)', 1, 0, 1, 1, ''], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands, 2 dragging it behind him', 2, 0, 2, 1, ''], ['bb.ult', 'His ult: 0 he jumps and slams the bat down, 1 he rips the ball down with his mitt', 1, 0, 1, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light, 2 baseball soldier with a jersey cape', 2, 0, 2, 1, '']]);
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
@@ -42,6 +42,7 @@
       /* his slide throws lumps of dust up behind him, one every 40 units he really slid (the low poly clouds Clobber and Goro kick up) */
       { const D = u.dash, s = slid.get(u) || [u.x, u.y]; slid.set(u, s); if (!D) { s[0] = u.x; s[1] = u.y; } else if (env.kicks && Math.hypot(u.x - s[0], u.y - s[1]) > 40) { s[0] = u.x; s[1] = u.y;
         for (const side of [-1, 1]) { const v = 90 + Math.random() * 120, w = side * (40 + Math.random() * 60); env.kicks.push({ x: u.x - D.dx * 30 - D.dy * side * 14, y: u.y - D.dy * 30 + D.dx * side * 14, z: 8, vx: -D.dx * v - D.dy * w, vy: -D.dy * v + D.dx * w, vz: 50 + Math.random() * 70, face: Math.random() * 6.28, s: 24 + Math.random() * 16, t: 0, life: .45 + Math.random() * .3 }); } } }
+      heldBall(u, items); pulling(u, items);
       const b = env.batOf(u); if (!b) continue;
       const m = ball(), K = u.def.kit, f = u.bbC ? Math.min(1, u.bbC.t / K.wCharge) : 0, T = env.NOW, [x, y, z] = b.p;
       items.push({ model: f >= 1 ? m.haloHot : m.halo, x, y, z, scale: BB.aura * (16 + 46 * f) * (1 + .12 * Math.sin(T * (8 + 14 * f))) });
@@ -79,7 +80,7 @@
   }
 
   /* ---------- the ball ---------- */
-  fx('Beebo: the ball', [['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.turn', 'How fast its rings turn', 1, 0, 4, .05, ' x'], ['bm.glow', 'How bright it is', 1, 0, 3, .05, ' x'], ['bm.cBody', 'Orb', '#1d1640', 0, 0, 0, 'color'], ['bm.cGlow', 'Light', '#7fd4ff', 0, 0, 0, 'color'], ['bm.cRune', 'Rings', '#c7a6ff', 0, 0, 0, 'color'], ['bm.cHot', 'Once it is hit', '#ffd77a', 0, 0, 0, 'color']]);
+  fx('Beebo: the ball', [['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.hand', 'Size in his mitt', 14, 5, 30, .5, ' units'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.turn', 'How fast its rings turn', 1, 0, 4, .05, ' x'], ['bm.glow', 'How bright it is', 1, 0, 3, .05, ' x'], ['bm.cBody', 'Orb', '#1d1640', 0, 0, 0, 'color'], ['bm.cGlow', 'Light', '#7fd4ff', 0, 0, 0, 'color'], ['bm.cRune', 'Rings', '#c7a6ff', 0, 0, 0, 'color'], ['bm.cHot', 'Once it is hit', '#ffd77a', 0, 0, 0, 'color']]);
   const BM = set('bm'), B = { v: -1 };
   function ball() {
     if (B.v === env.fxVer) return B;
@@ -98,6 +99,19 @@
       B['ring' + hot] = ring(c2, .5, 1.32); B['ring2' + hot] = ring(c, -1.05, 1.5); B['mote' + hot] = star(c);
     }
     return B;
+  }
+  /* the ball he has not thrown yet, in his mitt. The same orb, small */
+  function heldBall(u, items) {
+    const q = env.ballOf && env.ballOf(u); if (!q) return;
+    const m = ball(), [x, y, z] = q.p, r = BM.hand, T = env.NOW;
+    items.push({ model: m.halo, x, y, z, scale: r * 2.6 * (1 + .06 * Math.sin(T * 5)) }, { model: m.body, x, y, z, face: 0, scale: r }, { model: m.core, x, y, z, scale: r * .62 }, { model: m.ring, x, y, z, face: T * 1.3 * BM.turn, scale: r });
+  }
+  /* he pulls at the ball without touching it: light in the mitt, and sparks that run from the ball to it */
+  function pulling(u, items) {
+    const q = env.pullOf && env.pullOf(u), z = q && window.Beebo.out(u); if (!z || z.h == null) return;
+    const m = ball(), T = env.NOW, [x, y, h] = q.p, dx = z.x - x, dy = z.y - y, dz = z.h - h, l = Math.hypot(dx, dy) || 1, n = 9;
+    items.push({ model: m.halo, x, y, z: h, scale: 34 * q.k + .01 });
+    for (let i = 0; i < n; i++) { const k = (((i / n - T * 1.8) % 1) + 1) % 1, w = Math.sin(k * 6.28 + T * 9) * 12 * Math.sin(k * 3.14); items.push({ model: m.mote, x: x + dx * k - (dy / l) * w, y: y + dy * k + (dx / l) * w, z: h + dz * k + Math.sin(k * 3.14) * 22, face: T * 6 + i, scale: (4 + 5 * k) * q.k + .01 }); }
   }
   const past = new WeakMap();
   function beeboBomb(z, items) {

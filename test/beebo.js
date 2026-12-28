@@ -19,12 +19,15 @@ const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], bac
   prowl: [[.4, { go: 90 }], [1.2, { go: 90, charge: 1 }], [.6, { go: 90, hit: 90, wind: .1, every: 9 }], [.5, { go: 90 }], [.4, { go: 90, charge: 1 }], [.5, { charge: 1 }], [.4, { go: 0, charge: 1 }], [.5, {}]],
   slam: [[.4, {}], [1.6, { toss: 'slam', d: .35 }], [.4, { go: 90 }], [1, { go: 90, toss: 'slam', d: .5 }], [.4, {}], [.2, { toss: 'slam', d: .35 }], [1, { go: 0 }]],
   throws: [[.4, {}], [.9, { toss: 'pop' }], [.4, { go: 0 }], [.8, { go: 0, toss: 'pop' }], [.5, { charge: 1 }], [.8, { charge: 1, toss: 'pop' }], [.5, {}]],
-  slides: [[.4, {}], [.2, { go: 0, fast: 1100, toss: 'slide' }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1100, toss: 'slide' }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1100, charge: 1, toss: 'slide' }], [.6, { hit: 0, wind: .1, every: 9 }]] };
+  slides: [[.4, {}], [.2, { go: 0, fast: 1100, toss: 'slide' }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1100, toss: 'slide' }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1100, charge: 1, toss: 'slide' }], [.6, { hit: 0, wind: .1, every: 9 }]],
+  mitt: [[13, { ball: 1 }], [.7, { go: 0, ball: 1 }], [P, { hit: 0, ball: 1 }], [1.2, { charge: 1, ball: 1 }], [1.5, { hit: 0, wind: .1, every: 9, ball: 1 }], [.2, { hit: 0, wind: .1, every: 9 }], [.6, { charge: 1 }]],
+  catches: [[.5, {}], [.4, { toss: 'catch', d: .4, from: [0, 300] }], [1.2, { ball: 1 }], [.5, { go: 0 }], [.34, { go: 0, toss: 'catch', d: .34, from: [-300, 0] }], [.8, { go: 0, ball: 1 }], [.3, { go: 90 }], [.3, { go: 90, toss: 'catch', d: .3, from: [200, -200] }], [.4, { go: 90, ball: 1, charge: 1 }], [.6, { ball: 1, hit: 90, wind: .1, every: 9 }]],
+  pulls: [[.4, {}], [1.3, { toss: 'pull', d: .35, from: [-100, 300] }], [.4, { go: 0 }], [.9, { go: 0, toss: 'pull', d: .35, from: [200, -50] }], [.3, { toss: 'pull', d: .35, from: [0, 200] }], [.5, { charge: 1 }]] };
 const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
   const H = new Human(nodes, M, set || {});
-  if (process.env.BEEBO) H.solid = [{ bone: 'head', at: [0, -1, 143], r: 44 }]; // as in world.js
+  if (process.env.BEEBO) H.solid = [{ bone: 'head', at: [0, -1, 143], r: 44 }], H.mitt = 1; // as in world.js
   const dt = 1 / fps;
   let x = 0,
     y = 0,
@@ -34,7 +37,7 @@ function play(name, stance, carry, fps, look, set) {
     id = 0;
   for (const [long, q] of SCENES[name]) {
     if (q.hit != null) id++;
-    if (q.toss) H.toss(q.toss === 1 ? 'toss' : q.toss, q.d);
+    if (q.toss) H.toss(q.toss === 1 ? 'toss' : q.toss, q.d, q.from && [x + q.from[0], y + q.from[1]]);
     const n = Math.round(long * fps);
     for (let i = 0; i < n; i++) {
       const a = q.go ?? q.hit;
@@ -54,6 +57,7 @@ function play(name, stance, carry, fps, look, set) {
         stance,
         carry,
         charge: (held = q.charge ? held + dt / FULL : 0) || null,
+        ball: !!q.ball,
         fight: q.hit != null,
         attack: q.hit != null ? { id, wind: q.wind || W * (q.every || long), every: q.every || long, t: (i + 1) * dt } : null
       });
@@ -179,7 +183,7 @@ for (const sc in SCENES) {
             if (o) {
               const v = sub(a, o);
               const l = old['v' + n];
-              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
+              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' || sc === 'mitt' || sc === 'pulls' || sc === 'catches' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
               old['v' + n] = v;
             }
             old['p' + n] = a;
