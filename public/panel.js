@@ -328,9 +328,9 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       );
     };
 
-    const who = (get, set) =>
+    const who = (get, set, all) => // all: the unfinished ones too. With the testing tools you can play them
       seg(
-        Moba.ROSTER.map(k => [k, CHAMPS[k].name]),
+        (all ? Object.keys(CHAMPS) : Moba.ROSTER).map(k => [k, CHAMPS[k].name]),
         get,
         set,
         'faces'
@@ -375,7 +375,8 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       head('Play as'),
       who(
         () => m().key,
-        k => k !== m().key && pt('champ', { key: k })
+        k => k !== m().key && pt('champ', { key: k }),
+        1
       ),
       kinds(),
       ...looks(),

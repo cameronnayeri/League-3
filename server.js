@@ -804,7 +804,7 @@ function practice(r, p, m) {
     if (m.a === 'champ' || m.a === 'side') {
       const key = m.a === 'champ' ? m.key : p.champ;
       const team = m.a === 'side' ? 1 - p.team : p.team;
-      if (!own(CHAMPS, key, r.arena)) return;
+      if (!own(CHAMPS, key, true)) return; // with the testing tools an unfinished champion can be played
       if (m.a === 'side' && [...r.all.values()].filter(q => q.team === team).length >= cap(r)) {
         return no('The other side is full');
       }
