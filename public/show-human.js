@@ -93,6 +93,7 @@ window.HumanBench = o => {
   /* one of him, playing the scene */
   function sim(stance, carry, dx) {
     let H = null,
+      from,
       x,
       y,
       face,
@@ -120,14 +121,16 @@ window.HumanBench = o => {
         if (H) H.reset();
       },
       step(dt, m) {
+        if (H && m && m.nodes && m.nodes !== from) H = null; // another look was picked
         if (!H) {
           if (!m || !m.nodes || !M) return;
-          H = new Human(m.nodes, M, S.set);
+          from = m.nodes;
+          H = o.W3.newHuman(key, from, M, S.set);
         }
         H.face = o.face();
         const L = list();
         const sp = S.speed;
-        const k = o.scale();
+        const k = o.scale() * o.W3.sizeOf(key);
         if (!L[i]) i = 0;
         if (e >= L[i].d) {
           e -= L[i].d;

@@ -5,7 +5,7 @@ const { ok } = require('./lib.js');
 const say = process.argv[2] === 'say';
 require('../public/servo.js');
 const Human = require('../public/human.js');
-const nodes = require('./glb.js')(__dirname + '/../public/assets/beebo.glb');
+const nodes = require('./glb.js')(__dirname + '/../public/assets/' + (process.env.BEEBO || 'beebo') + '.glb');
 const M = JSON.parse(require('fs').readFileSync(__dirname + '/../public/moves/beebo.json'));
 
 /* his own numbers: time between attacks, and the share of it before the hit */
@@ -18,6 +18,7 @@ const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], bac
 
 function play(name, stance, carry, fps, look, set) {
   const H = new Human(nodes, M, set || {});
+  if (process.env.BEEBO) H.solid = [{ bone: 'head', at: [0, -1, 143], r: 44 }]; // as in world.js
   const dt = 1 / fps;
   let x = 0,
     y = 0,

@@ -185,11 +185,11 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   const reach = (k, rise) => {
     if (k in REACH) return REACH[k];
     const made = stubOf(k);
-    const m = made ? env.svBody() : asset(k);
+    const m = made ? env.svBody() : asset(skin(k));
     if (!m) return 0;
     let top = 0;
     const how = made ? { pose: ServoRig.bones(ServoRig.POSES.idle) } : { clip: 'idle' };
-    PF.span('Height of ' + k, () => R.corners(m, how, (y, z) => (top = Math.max(top, rise(y, z)))));
+    PF.span('Height of ' + k, () => R.corners(m, how, (y, z) => (top = Math.max(top, rise(y * sizeOf(k), z * sizeOf(k))))));
     return (REACH[k] = top);
   };
   let UNITS = new Map();
@@ -321,7 +321,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const missing = (keys, match) => ({
     sheets: match ? env.drawnLeft() : [0, 0], // your own champion's drawn effects: how many are missing, of how many
     place: match ? !city || Works.busy : !(city || bath),
-    models: keys.filter(k => !stubOf(k) && !asset(k)).map(nameOf),
+    models: keys.filter(k => !stubOf(k) && !asset(skin(k))).map(nameOf),
     shaders: R.unready() + jobs.filter(j => j.need).length,
     all: R.shaders,
     surfaces: window.Ground?.main?.waiting || 0
@@ -916,8 +916,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const LOOKS = (Cast.LIST[u.key] || {}).look || {}; // stance(u) and carry(u) there name a stance and a way to carry the bat for right now
     if (!M || !m.nodes) return;
     let q = PEOPLE.get(u.id);
-    if (!q || q.M !== M || q.set !== o.set) {
-      PEOPLE.set(u.id, (q = { M, set: o.set, H: new Human(m.nodes, M, o.set || {}), n: 0, was: null, rushes: 0 }));
+    if (!q || q.M !== M || q.set !== o.set || q.nodes !== m.nodes) {
+      PEOPLE.set(u.id, (q = { M, set: o.set, nodes: m.nodes, H: human(u.key, m.nodes, M, o.set), n: 0, was: null, rushes: 0 }));
     }
 
     const W = u.wind;
@@ -933,7 +933,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const t = W && W.t0;
 
     H.face = o.face ? o.face() : { ...Object.values(info.faces || { a: {} })[0] };
-    const k = o.scale ? o.scale() : 1;
+    const k = (o.scale ? o.scale() : 1) * sizeOf(u.key);
     if (dt > 0 || !H.D) {
       H.step(dt || 1e-5, {
         x,
@@ -996,7 +996,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const paceOf = L => (L.pace ? window.FX.get(L.pace) : 1);
 
   /* another set of colors for the same model, picked in the Effects tab. Beebo: assets/beebo-magic.glb, made by tools/recolor.py */
-  const skin = k => (k === 'beebo' && F('bb.look') ? 'beebo-magic' : k);
+  const skin = k => (k !== 'beebo' ? k : ['beebo', 'beebo-magic', 'beebo-soldier'][F('bb.look')] || k);
+  /* the soldier is built with a big head, hands and feet, so all of him is drawn smaller and he stands as tall as before */
+  const SOLID = [{ bone: 'head', at: [0, -1, 143], r: 44 }]; // the ball his bat stays out of, instead of the one in the moves file: this helmet is bigger
+  const sizeOf = k => (skin(k) === 'beebo-soldier' ? .8 : 1);
+  const human = (k, nodes, M, set) => {
+    const H = new Human(nodes, M, set || {});
+    if (skin(k) === 'beebo-soldier') H.solid = SOLID;
+    return H;
+  };
 
   function champion(u, x, y, dt, items) {
     const s = state(u);
@@ -1959,7 +1967,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     // models the Workshop shows, in the game yet or not. at: hold this second of the move
     for (const g of guests) {
-      const m = asset(g.key);
+      const m = asset(skin(g.key));
       g.t += dt;
       if (g.step) g.step(dt, m);
       if (m) {
@@ -1971,7 +1979,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           y: g.y,
           z: g.z || 0,
           face: g.face ?? Math.PI,
-          scale: g.scale || 1,
+          scale: (g.scale || 1) * sizeOf(g.key),
           eyes: g.rig ? g.rig.eyes : g.eyes,
           anim: { clip: g.clip && has(m, g.clip) ? g.clip : (m.clips[0] || {}).name, t: g.at ?? g.t, k: 1 },
           ink: INK
@@ -2070,7 +2078,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     pen.begin(1.5);
     keys.forEach((k, i) => {
       const made = stubOf(k); // Servo: no clips, his wheels and arm move by themselves
-      const m = made ? null : asset(k);
+      const m = made ? null : asset(skin(k));
       const row = ROWS[i % ROWS.length];
       const q =
         spot[k] ||
@@ -2144,6 +2152,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
+        scale: sizeOf(k),
         x,
         y,
         z: q.w * 2,
@@ -2355,7 +2364,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     R,
     VX,
     pen,
-    ready: k => !!(stubOf(k) || asset(k)), // is this champion's model here yet
+    ready: k => !!(stubOf(k) || asset(skin(k))), // is this champion's model here yet
+    sizeOf,
+    newHuman: human,
     reach,
     light: R.light,
     /* R.light in gfx.js: { x, y, z, r, color, power }, asked for again every picture */ /* for the Workshop: the finished models, where to look from, and models standing in the street, or none */ models:
@@ -2450,7 +2461,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     },
     missing,
     expect(k) {
-      if (!stubOf(k)) asset(k);
+      if (!stubOf(k)) asset(skin(k));
     },
     get later() {
       const must = jobs.find(j => j.need);
