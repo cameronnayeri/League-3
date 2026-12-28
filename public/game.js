@@ -626,7 +626,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush' };
+const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush', bbwind: 'none' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest

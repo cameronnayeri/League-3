@@ -1,10 +1,11 @@
 'use strict';
 
-/* Beebo: where his bat lands. A few cream splinters of light thrown the way the bat went, one of them red like its stripe, gone in a tenth of a second. Nothing hangs in the air behind the bat.
+/* Beebo: his bat and his ball are magic. Where the bat lands: a few splinters of pale light thrown the way the bat went, one of them violet, and a soft flash, gone in a tenth of a second.
+   The bat carries a small light of its own, which grows while he winds up. The ball is a dark orb with light inside, two rings of light turning around it and a few motes. It does not roll.
    Drawing only. world.js makes this once and gives it env, what the files share. The return at the end is what the others may use */
 (window.Effects ||= {}).beebo = env => {
   const { fx, set, glow, R } = env;
-  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Cream', '#fff1cf', 0, 0, 0, 'color'], ['bb.cRed', 'Red', '#e23b2b', 0, 0, 0, 'color']]);
+  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x']]);
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
@@ -32,9 +33,23 @@
   /* [turned, how long, how wide, up, red] */
   const SPLINTERS = [[0, 1, 1], [-1, .68, .8], [1.05, .74, .85], [.42, .56, .7, 1]];
 
-  function woodHits(dt, items) {
+  /* the light on his bat: small all the time, big and gold when he is wound up all the way */
+  function aura(items, units) {
+    if (!BB.aura || !env.batOf) return;
+    for (const u of units) {
+      if (u.key !== 'beebo' || u.dead) continue;
+      const b = env.batOf(u); if (!b) continue;
+      const m = ball(), K = u.def.kit, f = u.bbC ? Math.min(1, u.bbC.t / K.wCharge) : 0, T = env.NOW, [x, y, z] = b.p;
+      items.push({ model: f >= 1 ? m.haloHot : m.halo, x, y, z, scale: BB.aura * (16 + 46 * f) * (1 + .12 * Math.sin(T * (8 + 14 * f))) });
+      if (f > 0) for (let i = 0; i < 3; i++) { const a = T * (5 + 6 * f) + i * 2.094, r = 26 - 12 * f; items.push({ model: f >= 1 ? m.moteHot : m.mote, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: z + Math.sin(a * 1.7) * 10, face: a, scale: 4 + 4 * f }); }
+    }
+  }
+
+  function woodHits(dt, items, units) {
+    if (units) aura(items, units);
     if (!hits.length) return;
-    const m = build();
+    const m = build(), M = ball();
+    for (const q of hits) { const p = q.t / BB.time; if (p < 1) items.push({ model: M.halo, x: q.x, y: q.y, z: q.z + 14, scale: BB.size * q.k * (.5 + .9 * p) * (1 - p) * 1.6 + .01 }); }
     for (const q of hits) {
       const p = q.t / BB.time;
       q.t += dt;
@@ -59,43 +74,53 @@
     hits = hits.filter(q => q.t < BB.time);
   }
 
-  /* ---------- the bomb ---------- */
-  fx('Beebo: the bomb', [['bm.ring', 'Timing ring on the street', 1, 0, 1, 1, ''], ['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.cBody', 'Bomb', '#2b2f45', 0, 0, 0, 'color'], ['bm.cBand', 'Stripe', '#ff5a3c', 0, 0, 0, 'color'], ['bm.cSpark', 'Fuse', '#ffd35a', 0, 0, 0, 'color']]);
+  /* ---------- the ball ---------- */
+  fx('Beebo: the ball', [['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.turn', 'How fast its rings turn', 1, 0, 4, .05, ' x'], ['bm.glow', 'How bright it is', 1, 0, 3, .05, ' x'], ['bm.cBody', 'Orb', '#1d1640', 0, 0, 0, 'color'], ['bm.cGlow', 'Light', '#7fd4ff', 0, 0, 0, 'color'], ['bm.cRune', 'Rings', '#c7a6ff', 0, 0, 0, 'color'], ['bm.cHot', 'Once it is hit', '#ffd77a', 0, 0, 0, 'color']]);
   const BM = set('bm'), B = { v: -1 };
   function ball() {
     if (B.v === env.fxVer) return B;
-    for (const m of [B.body, B.spark, B.puff]) if (m) R.drop(m);
+    for (const m of [B.body, B.core, B.coreHot, B.halo, B.haloHot, B.ring, B.ringHot, B.ring2, B.ring2Hot, B.mote, B.moteHot]) if (m) R.drop(m);
     B.v = env.fxVer;
-    const { Geo, hex, TX } = env, g = Geo(), no = [0, 0], N = 10, M = 7, at = (i, j) => { const a = i / N * 6.2832, b = j / M * 3.1416; return [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; };
-    const paint = (A, C, D, c) => { const n = [0, 1, 2].map(i => (A[i] + C[i] + D[i]) / 3), k = .8 + .5 * Math.max(-.3, n[0] * -.45 + n[1] * -.55 + n[2] * .7); g.tri(A, C, D, no, no, no, hex(c).map(x => Math.min(1, x * k)), -2); };
-    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1), col = j === 3 ? BM.cBand : BM.cBody; if (j < M - 1) paint(a, d, c, col); if (j) paint(a, c, b, col); }
-    for (let i = 0; i < 6; i++) { const p = (q, z) => [Math.cos(q * 1.0472) * .28, Math.sin(q * 1.0472) * .28, z]; paint(p(i, .9), p(i + 1, .9), p(i + 1, 1.22), '#c9b48a'); paint(p(i, .9), p(i + 1, 1.22), p(i, 1.22), '#c9b48a'); paint(p(i, 1.22), p(i + 1, 1.22), [0, 0, 1.22], '#c9b48a'); }
+    const { Geo, hex, TX, softGlow } = env, g = Geo(), no = [0, 0], N = 14, M = 9, at = (i, j) => { const a = i / N * 6.2832, b = j / M * 3.1416; return [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; };
+    /* the orb: dark, lighter toward the top, so it reads as round without any mark on it that could be seen turning */
+    const paint = (A, C, D, c) => { const n = [0, 1, 2].map(i => (A[i] + C[i] + D[i]) / 3), k = .75 + .9 * Math.max(0, n[2]) ** 2 + .25 * Math.max(0, -n[0] * .5 - n[1] * .5); g.tri(A, C, D, no, no, no, hex(c).map(x => Math.min(1, x * k)), -2); };
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); if (j < M - 1) paint(a, d, c, BM.cBody); if (j) paint(a, c, b, BM.cBody); }
     B.body = R.mesh([{ v: g.v, tex: TX.white }]);
-    const star = c => glow([[0, 0, 1], [.7, 0, 0], [0, .7, 0], [-.7, 0, 0], [0, -.7, 0], [0, 0, -.6]], [[0, 1, 2, c], [0, 2, 3, c], [0, 3, 4, c], [0, 4, 1, c], [5, 2, 1, c], [5, 3, 2, c], [5, 4, 3, c], [5, 1, 4, c]]);
-    B.spark = star(BM.cSpark); B.puff = star(BM.cBand);
+    /* a ring of light around it, lying tilted. Turned about the upright by `face`, so it wobbles like a gyroscope and never flips */
+    const ring = (c, tilt, r) => { const P = [], F = [], n = 28, ct = Math.cos(tilt), st = Math.sin(tilt); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, w = .035 + .03 * (i % 7 === 0); for (const [rr, zz] of [[r - w, 0], [r + w, 0], [r, w * 1.6]]) { const x = Math.cos(a) * rr, y = Math.sin(a) * rr; P.push([x, y * ct - zz * st, y * st + zz * ct]); } } for (let i = 0; i < n; i++) { const a = i * 3, b = ((i + 1) % n) * 3; F.push([a, a + 1, b + 1, c], [a, b + 1, b, c], [a + 1, a + 2, b + 2, c], [a + 1, b + 2, b + 1, c], [a + 2, a, b, c], [a + 2, b, b + 2, c]); } return glow(P, F); };
+    const star = c => glow([[0, 0, 1], [.7, 0, 0], [0, .7, 0], [-.7, 0, 0], [0, -.7, 0], [0, 0, -1]], [[0, 1, 2, c], [0, 2, 3, c], [0, 3, 4, c], [0, 4, 1, c], [5, 2, 1, c], [5, 3, 2, c], [5, 4, 3, c], [5, 1, 4, c]]);
+    for (const [hot, c, c2] of [['', BM.cGlow, BM.cRune], ['Hot', BM.cHot, BM.cHot]]) {
+      B['halo' + hot] = softGlow(hex(c), .75 * BM.glow); B['core' + hot] = softGlow(hex(c), 1.5 * BM.glow);
+      B['ring' + hot] = ring(c2, .5, 1.32); B['ring2' + hot] = ring(c, -1.05, 1.5); B['mote' + hot] = star(c);
+    }
     return B;
   }
   const past = new WeakMap();
   function beeboBomb(z, items) {
     if (z.h == null) return; // somebody else's, as the server sent it: only its blast is shown for now
-    const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = 0, spin = z.age * (z.how === 'toss' ? 5 : 16);
-    items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: env.faceOf(z.vx || 0, z.vy || 1), roll: spin, scale: r * (1 + hot * .12), ink: env.INK });
-    items.push({ model: m.spark, x: z.x, y: z.y, z: z.h + r * 1.35, face: T * 20, scale: r * (.34 + .16 * Math.sin(T * 55)) });
+    const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = z.armed ? 'Hot' : '', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (z.armed ? 2.2 : 1);
+    items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: r * 2.1 * beat });
+    items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r, ink: env.INK });
+    items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
+    items.push({ model: m['ring' + hot], x: z.x, y: z.y, z: z.h, face: T * 1.3 * fast, scale: r });
+    items.push({ model: m['ring2' + hot], x: z.x, y: z.y, z: z.h, face: -T * .9 * fast + 1, scale: r });
+    for (let i = 0; i < 3; i++) { const a = T * 2.1 * fast + i * 2.094, up = Math.sin(T * 1.7 + i * 2.4); items.push({ model: m['mote' + hot], x: z.x + Math.cos(a) * r * 1.7, y: z.y + Math.sin(a) * r * 1.7, z: z.h + up * r * .7, face: a, scale: r * .09 }); }
     const L = past.get(z) || []; past.set(z, L); if (!z.armed || !BM.trail) { L.length = 0; return; }
-    const l = L[L.length - 1]; if (!l || Math.hypot(l[0] - z.x, l[1] - z.y, l[2] - z.h) > 16) L.push([z.x, z.y, z.h, T]); while (L.length && T - L[0][3] > .16) L.shift();
-    for (const [x, y, h, t] of L) items.push({ model: m.puff, x, y, z: h, face: t * 9, scale: r * .55 * (1 - (T - t) / .17) + .01 });
+    const l = L[L.length - 1]; if (!l || Math.hypot(l[0] - z.x, l[1] - z.y, l[2] - z.h) > r * .5) L.push([z.x, z.y, z.h, T]); while (L.length && T - L[0][3] > .22) L.shift();
+    for (const [x, y, h, t] of L) items.push({ model: m.haloHot, x, y, z: h, scale: r * 1.5 * (1 - (T - t) / .23) + .01 });
   }
   /* on the street: its shadow, as big as the bomb, and smaller the higher it is. While the ult pulls, the ring that closes on it */
   function beeboRing(z, pen) {
     if (z.h == null) return true;
     const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, e = Math.max(0, z.h - own.qSize), k = Math.max(.35, 1 - e / 900);
-    pen.circ(z.x, z.y, own.qSize * k, 28); pen.fill('#0b0d18', .45 * k);
+    pen.circ(z.x, z.y, own.qSize * k, 28); pen.fill('#0b0d18', .4 * k);
+    pen.circ(z.x, z.y, own.qSize * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
     if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
     if (z.how === 'pull') { pen.circ(z.x, z.y, own.rRing * Math.max(.1, z.pt / own.rPull), 56); pen.st('#c77dff', 6); }
     return true;
   }
   /* it goes off: a flash, and lumps thrown out from the middle */
-  function beeboBoom(e) { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + .3; woodHit(e.x, e.y, 40, Math.cos(a), Math.sin(a), 1.5); } env.light && env.light({ x: e.x, y: e.y, z: 80, r: 420, color: '#ff9a3c', power: 1.4 }); }
+  function beeboBoom(e) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + .3; woodHit(e.x, e.y, 40, Math.cos(a), Math.sin(a), 1.5); } env.light && env.light({ x: e.x, y: e.y, z: 80, r: 420, color: '#bfa0ff', power: 1.6 }); }
 
   return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom };
 };

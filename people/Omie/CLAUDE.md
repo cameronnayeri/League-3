@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Beebo: W is held to wind up and swings when let go, harder the longer (a tap is half as hard, `wCharge`, `wTap`). The ball falls faster and is tossed lower (`qFall`, `qHigh`, `wFall`). It looks like magic now: a dark orb with light inside and two rings of light, it does not roll, and it turns gold once hit. His bat carries a light that grows with the wind up. Other players do not see his ball fly yet, only where it was tossed and where it blows up
 - 2026-12-28: Beebo is under Play as in the testing tools too (Tab, Practice). Before he was only in the M menu of the arena. Anyone who may use the testing tools can play an unfinished champion
 - 2026-12-28: Beebo's bomb is a real ball again (`public/beebo.js`): W always hits a bomb in reach, how high it is then sets how steep it leaves, and it falls, bounces and rubs to a stop. It is much bigger (Q size of the bomb). E is a slide, R brings the bomb straight down and pulls everybody near onto it, harder from higher up. The two kits from December 26 are gone again. An unfinished champion (`dev`) can now be picked in the testing arena, and his numbers show in Numbers while you play him. The Workshop starts Beebo in Play him yourself
 - 2026-12-26: Main is merged in, up to pull request 32. Servo's second kit and Fungo's two kits to try are kept as they were

@@ -1977,7 +1977,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     puffing(dt, items);
     smoking(dt, items);
-    woodHits(dt, items);
+    woodHits(dt, items, o.units);
 
     env.coining(o, items);
     for (const s of (env.sparks = fly(env.sparks, dt, { drag: 5, lift: 5 }))) {
@@ -2321,6 +2321,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     woodHits
   } = env;
   /* the bat meets his bomb: the bat sticks for a moment and splinters of light fly the way the bomb goes */
+  env.batOf = u => { const q = PEOPLE.get(u.id); return q ? q.H.at('barrel') : null; };
   env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) q.H.landed(); env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));

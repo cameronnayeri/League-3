@@ -21,7 +21,9 @@ const { srv, player, server, started } = online();
   const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === k).length, bombs = () => a.w.zones.filter(z => z.k === 'bbbomb').length;
   A.ev.length = B.ev.length = 0;
   let hp = b.me.hp;
-  a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(2300); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(1200);
+  a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(1500);
+  { const zs = a.w.zones.filter(z => z.k === 'bbbomb'), other = b.w.zones.filter(z => z.k === 'bbbomb'); ok('lying there, his page has the one ball, with its height', zs.length === 1 && zs[0].h != null && (zs[0].how === 'rest' || zs[0].how === 'toss'), zs.length, zs.map(z => z.how + ' ' + z.h).join()); }
+  await wait(200); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(600); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(1200);
   ok('a grounder on his own page at once', a.me.bbLast && a.me.bbLast.how === 'grounder' && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.how, A.ev.filter(e => /bb/.test(e[1])).join(' '));
   ok('it hurts the enemy, and blows up once for both', b.me.hp < hp && cnt(A, 'L', 'show:bbboom') + cnt(A, 'S', 'show:bbboom') === 1 && cnt(B, 'S', 'show:bbboom') === 1, hp | 0, b.me.hp | 0, cnt(A, 'L', 'show:bbboom'), cnt(A, 'S', 'show:bbboom'));
   ok('no bomb left hanging', bombs() === 0, bombs());

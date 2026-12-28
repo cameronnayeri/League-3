@@ -2388,7 +2388,7 @@ window.Show = c => {
   }
 
   /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
-  const FEEL = [['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qHigh', 'Toss, how high'], ['qFall', 'Toss, how hard it falls'], ['qFar', 'Toss, how far in front'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wFall', 'How hard a hit bomb falls'], ['wCurve', 'How long it stays flat near the bat'], ['wLow', 'Steepness at the bat'], ['wUp', 'Steepness at the top of the toss'], ['wGround', 'Speed off the street'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['rRing', 'R pulls in from'], ['rHigh', 'R more damage from the top']];
+  const FEEL = [['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qHigh', 'Toss, how high'], ['qFall', 'Toss, how hard it falls'], ['qFar', 'Toss, how far in front'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wCharge', 'Swing, time to wind up all the way'], ['wTap', 'Swing, how hard a tap hits'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wFall', 'How hard a hit bomb falls'], ['wCurve', 'How long it stays flat near the bat'], ['wLow', 'Steepness at the bat'], ['wUp', 'Steepness at the top of the toss'], ['wGround', 'Speed off the street'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['rRing', 'R pulls in from'], ['rHigh', 'R more damage from the top']];
   const HITS = { pop: 'Pop up', fly: 'Fly ball', drive: 'Line drive', grounder: 'Grounder' };
   function lastHit() {
     const line = el('b', '', 'No hit yet');
@@ -2410,7 +2410,7 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'Q tosses the bomb, always the same way. W swings at the cursor and always hits a bomb in reach. How high the bomb is then says how it leaves: high up it goes steep, a little above the bat is a fly ball, at the bat a line drive, lower or lying on the street a grounder. E slides. R brings the bomb straight down from wherever it is and pulls everybody near onto it. Right click runs and attacks.'
+        'Q tosses the bomb, always the same way. Hold W to wind up and let go to swing at the cursor: longer is harder, a tap is soft. It always hits a bomb in reach. How high the bomb is then says how it leaves: high up it goes steep, a little above the bat is a fly ball, at the bat a line drive, lower or lying on the street a grounder. E slides. R brings the bomb straight down from wherever it is and pulls everybody near onto it. Right click runs and attacks.'
       ),
       lastHit(),
       el('p', 'mut', 'Slow motion'),
