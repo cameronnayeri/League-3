@@ -299,6 +299,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-28: The ring that marks the second slam of Roamer's new W is as wide as the slam
 - 2026-12-28: Roamer has a second kit to try next to the current one (`vKind` 2 in his numbers, the switch Roamer's kit in Practice while you play him, for the whole room). Q pushes less (90) and also fears for 1 s. W is two small slams, one at his feet and one a second later where he aimed, both slow by 60%. E is a lantern: the first ally who right clicks it gets a shield and is pulled to him. R is the same. Default stays the current kit
 - 2026-12-28: Ike: Q adds no hits to his W mark any more but still pops a full one, and stabs 120 units in front of him while he dashes (`qFront`, `qSide`). The E dash adds one hit. R reaches 450 (was 300), heals him (60, 100, 140 plus 30% attack damage) and pops a full mark first, so the pop can bring them below the kill line. Only on this branch, `main` has the kit before it
 - 2026-12-28: The W of Snorkel's second kit is a water balloon in style 2: a red rubber one that wobbles, bursts and leaves a slippery puddle, and a small wave at the feet of whoever slips. Drawn in `people/Cameron/drawn/balloon.js` (`snballoon`, `snpop`, `snslick`, `snslip`, references at its top), played from `wbomb`, `slip`, `pwland` and `pwslip` in `snorkel-cel.js`. The puddle dries in its last .36 s, so what is drawn is what one slips on. The current look keeps simple shapes, the sounds are stand ins

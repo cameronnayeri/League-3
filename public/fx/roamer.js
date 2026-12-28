@@ -64,7 +64,7 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roambind': { const q = bound.find(q => q.t === e.t); if (q && !q.hold) q.hold = say('rhold', e.t); return true; } // they strain until they break
     case 'roamcathit': case 'roamshake': return true; }
   return false; }
-function roamPit(z) { const g = window.Flat.on.value && env.ghost; if (!g || z.done) return false; const k = Math.min(1, z.t / z.d); /* the ring is the edge of the slam and runs down, the hole in it opens */ g.hole(z.x, z.y, { fade: .4 + .6 * k, left: 1 - k, scale: z.r / 109 }); return true; }
+function roamPit(z) { const g = window.Flat.on.value && env.ghost; if (!g || z.done) return false; const k = Math.min(1, z.t / z.d); /* the ring is the edge of the slam and runs down, the hole in it opens */ g.hole(z.x, z.y, { fade: .4 + .6 * k, left: 1 - k, scale: z.r * .94 / 109 /* as wide as the slam is drawn */ }); return true; }
 function roamTicket(z, lamp) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0, look: lamp ? LAMP : undefined }); }
 const say = (n, at, rate) => typeof Snd === 'undefined' ? null : Snd.play(n, at, rate); // the tests have no sound
 /* each chain that goes before the big break: a small snap, every one a little higher than the last */
