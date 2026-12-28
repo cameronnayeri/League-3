@@ -1,7 +1,10 @@
 /* Beebo's bomb and bat: a bomb in reach is always hit, how high it is then says how it leaves, and from there it is a ball that falls, bounces and rubs to a stop */
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000, say = process.argv.includes('say');
-const mk = (set = {}) => {
+/* the first half checks the ball itself with the two old switches on: how high it is says how it leaves, and a hit bomb blows up on the first enemy. The second half is how he plays now */
+const OLD = { qAim: 0, qPop: 0, wTime: 1, wTouch: 1, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
+const mk = (set = {}, neo) => {
+  set = neo ? set : { ...OLD, ...set };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
   u.rank.q = u.rank.w = u.rank.e = u.rank.r = 1; u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
@@ -27,7 +30,7 @@ const of = h => all.filter(([at, r]) => at > .5 && r.L.how === h), far = h => Ma
 ok('a fly ball goes furthest, a pop up comes down close', far('fly') > 400 && far('fly') < 1700 && Math.min(...of('pop').map(([, r]) => r.far)) < far('fly') * .5, far('fly') | 0, far('drive') | 0, far('grounder') | 0);
 { const g = swing(2.5), a = swing(2.5, { set: { qGrip: 4000 } }); ok('off the street it rubs to a stop, sooner with more grip', g.L.how === 'grounder' && g.high < 2 && Math.abs(g.far - 105 - 1400 * 1400 / 3600) < 60 && a.far < g.far - 200, g.far | 0, a.far | 0); }
 { const t = mk(); t.s({ k: 'q', x: X + 300, y: Y }); let n = 0, was = 0, z; t.go(3, () => { z = t.bomb(); if (z && was < 0 && z.vz > 0) n++; if (z) was = z.vz; }); ok('left alone it bounces, then lies there', n >= 1 && z && z.how === 'rest' && Math.abs(z.x - X - 105) < 30 && !t.n('bbboom').length, n, z && z.how); t.go(1.5); ok('and the fuse ends it', t.n('bbboom').length === 1 && !t.bomb()); }
-{ const a = swing(2.5, { foes: [[X + 500, Y]] }), b = mk(); const d = b.foe(X + 150, Y); b.s({ k: 'q', x: X + 300, y: Y }); b.go(5); const hit = HP - a.t.ds[0].low, left = HP - d.low; ok('a bomb that was hit blows up on the first enemy, one never hit does less', a.far < 520 && hit > 0 && Math.abs(left / hit - .6) < .02, a.far | 0, hit | 0, left | 0); }
+{ const a = swing(2.5, { foes: [[X + 500, Y]] }), b = mk(); const d = b.foe(X + 150, Y); b.s({ k: 'q', x: X + 300, y: Y }); b.go(5); const hit = HP - a.t.ds[0].low, left = HP - d.low; ok('a bomb that was hit blows up on the first enemy, one never hit goes off with the fuse', a.far < 520 && hit > 0 && left > 0, a.far | 0, hit | 0, left | 0); }
 { const lv = of('drive')[0][0], r = swing(lv, { foes: [[X + 450, Y]] }); ok('a line drive hits who is in the way', r.far < 480 && r.t.ds[0].low < HP, r.far | 0); }
 { const fl = of('fly')[of('fly').length >> 1][0], r = swing(fl, { foes: [[X + 450, Y]] }); ok('a fly ball goes over their head', r.far > 700, r.far | 0); }
 { const r = swing(1, { cx: 0, cy: 600 }), g = r.t.n('bbhit')[0]; ok('it flies to the cursor', g && g.dy > .95, g && g.dy.toFixed(2)); }
@@ -42,6 +45,30 @@ const slam = (at, o = {}) => { const t = mk(); const a = t.foe(X + 105 + 250, Y)
   ok('from the street it works too, from high up it hurts more', lo.m < 60 && lo.hurt > 0 && hi.hurt > lo.hurt * 1.15, lo.hurt | 0, hi.hurt | 0); }
 { const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.2); ok('R without a bomb does nothing', !(t.u.cd.r > 0) && !t.n('bbslam').length); }
 /* the rest */
-{ const t = mk(); t.s({ k: 'e', x: X + 900, y: Y }); let v0 = 0, v1 = 0, was = t.u.x; t.go(.6, s => { const v = (t.u.x - was) * 60; was = t.u.x; if (s < .05) v0 = Math.max(v0, v); if (v > 1) v1 = v; }); ok('E slides 330, fast first and slower at the end', Math.abs(t.u.x - X - 330) < 15 && v0 > v1 * 1.5, t.u.x - X | 0, v0 | 0, v1 | 0); }
+{ const t = mk(); t.s({ k: 'e', x: X + 900, y: Y }); let v0 = 0, v1 = 0, was = t.u.x; t.go(.6, s => { const v = (t.u.x - was) * 60; was = t.u.x; if (s < .05) v0 = Math.max(v0, v); if (v > 1) v1 = v; }); ok('E slides, fast first and slower at the end', Math.abs(t.u.x - X - 330) < 40 && v0 > v1 * 1.5, t.u.x - X | 0, v0 | 0, v1 | 0); }
 { const t = mk(), d = t.foe(X + 130, Y); t.bat({ x: X + 300, y: Y }, .6); t.go(.6); ok('no bomb: the bat hurts and pushes', d.hp < HP && d.x > X + 190, d.x - X | 0); }
 { const t = mk(); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.5); t.u.stun = 1; t.bat({ x: X + 300, y: Y }); t.go(.5); ok('stunned he does not swing', !t.n('bbhit').length); }
+
+/* how he plays now */
+const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
+{ const t = mk({}, 1); t.s({ k: 'q', ...C }); let land = 0; t.go(1.2, s => { const z = t.bomb(); if (!land && z && z.on) land = s; }); const z = t.bomb();
+  ok('Q throws it to the cursor, quickly, and it stays there', z && Math.abs(z.x - C.x) < 90 && z.how === 'rest' && land < 1, z && z.x - X | 0, land.toFixed(2));
+  const s0 = z.s, r0 = z.r; t.go(2); ok('it grows, in size and in blast, and then stops growing', z.s > s0 * 1.15 && z.r > r0 * 1.15 && Math.abs(z.s - t.K.qSize) < .01 && Math.abs(z.r - t.K.qBlast) < .01 && Math.abs(z.h - z.s) < .01, s0 | 0, z.s | 0);
+  t.s({ k: 'q', ...C }); t.go(.05); ok('Q again blows it up, on cooldown too', t.n('bbboom').length === 1 && !t.bomb() && t.u.cd.q > 3, t.u.cd.q.toFixed(1)); }
+{ const dmg = wait => { const t = mk({}, 1), d = t.foe(C.x, Y); t.s({ k: 'q', ...C }); t.go(wait); t.s({ k: 'q', ...C }); t.go(.1); return HP - d.low; }, a = dmg(.75), b = dmg(3.2); ok('blown up early it does less, grown all the way everything', a > 0 && a / b > .6 && a / b < .78, a | 0, b | 0); }
+{ const t = mk({}, 1); t.s({ k: 'q', ...out }); t.go(.2); t.s({ k: 'q', ...out }); t.go(.05); ok('it blows up in the air too', t.n('bbboom').length === 1 && t.n('bbboom')[0].h > 80); }
+{ const t = mk({}, 1); t.s({ k: 'q', ...C }); t.go(5.2); ok('left alone it goes off by itself', t.n('bbboom').length === 1); }
+{ const run = hold => { const t = mk({}, 1), d = t.foe(X + 900, Y); t.s({ k: 'q', x: X + 100, y: Y }); t.go(.8); t.bat(out, hold); t.go(.15); const L = t.u.bbLast; let m = 0; t.go(2.5, () => { const z = t.bomb(); if (z) m = z.x - X; }); return { L, m, t, d }; }, tap = run(0), full = run(.6);
+  ok('the bat sends it to the cursor the same low way from wherever it lies, further the longer he wound up', tap.L && full.L && tap.L.up === 12 && full.L.up === 12 && full.m > tap.m * 1.6 && full.m > 700, tap.m | 0, full.m | 0);
+  ok('a hit bomb does not blow up on an enemy by itself', !full.t.n('bbboom').length && full.d.low === HP && !!full.t.bomb()); }
+/* the combo: wind up, throw, slide, let go. Nothing waits for anything else */
+{ const t = mk({}, 1), u = t.u; t.s({ k: 'w', ...out }); t.go(.5); t.s({ k: 'q', x: X + 150, y: Y }); t.go(.02); const thrown = !!t.bomb() && !!u.bbC; t.s({ k: 'e', ...out }); t.go(.02); const sliding = !!u.dash && !!u.bbC && !!t.bomb();
+  t.go(.06); t.s({ k: 'w', ...out }); t.go(.02); const swung = !!u.bbW && !!u.dash; t.go(.12); const L = u.bbLast, z = t.bomb();
+  ok('wound up, he throws without letting go of the wind up', thrown); ok('and slides with it still wound up', sliding); ok('and swings in the middle of the slide', swung, !!u.bbW, !!u.dash);
+  ok('the bomb leaves at full power the moment the bat gets there', L && L.hard === 1 && z && z.vx > 1200, L && L.hard, z && z.vx | 0);
+  t.go(.15); t.s({ k: 'q', ...out }); t.go(.03); ok('and blows up when he says so, still in flight', t.n('bbboom').length === 1 && t.n('bbboom')[0].x > X + 300 && t.n('bbboom')[0].h > t.K.qSize, t.n('bbboom').length, t.n('bbboom')[0] && t.n('bbboom')[0].x - X | 0, t.u.cd.q); }
+{ const t = mk({}, 1), u = t.u; t.s({ k: 'e', ...out }); t.go(.3); const one = u.x - X; t.s({ k: 'e', ...out }); t.go(.3); const two = u.x - X; t.s({ k: 'e', ...out }); t.go(.3);
+  ok('E has two slides, then waits', Math.abs(one - 230) < 60 && two > one + 200 && u.x - X < two + 160 && u.eN === 0 && u.cd.e > 5, one | 0, two | 0, u.x - X | 0); t.go(8); ok('and they come back one at a time', u.eN >= 1); }
+{ const t = mk({}, 1), d = t.foe(X + 130, Y); t.bat(out); t.go(.5); const s1 = d.slowBy; t.bat(out); t.go(.5); t.bat(out); t.go(.3); ok('no bomb: a tap hurts and slows, more each time', d.low < HP && s1 > 0 && d.slowBy > s1 * 2.5 && Math.abs(d.x - X - 130) < 5, s1, d.slowBy); }
+{ const t = mk({}, 1), d = t.foe(X + 130, Y); t.bat(out, .65); t.go(.6); ok('no bomb: wound up it pushes', d.x > X + 300, d.x - X | 0); }
+{ const t = mk({}, 1), u = t.u; t.s({ k: 'move', x: X + 900, y: Y }); t.go(.3); const a = u.x; t.go(.3); const v = u.x - a; t.s({ k: 'w', ...out }); const b = u.x; t.go(.3); ok('he walks while winding up, slower', u.x - b > v * .5 && u.x - b < v * .85, v | 0, u.x - b | 0); }

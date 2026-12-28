@@ -2388,7 +2388,7 @@ window.Show = c => {
   }
 
   /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
-  const FEEL = [['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qHigh', 'Toss, how high'], ['qFall', 'Toss, how hard it falls'], ['qFar', 'Toss, how far in front'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wCharge', 'Swing, time to wind up all the way'], ['wTap', 'Swing, how hard a tap hits'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wFall', 'How hard a hit bomb falls'], ['wCurve', 'How long it stays flat near the bat'], ['wLow', 'Steepness at the bat'], ['wUp', 'Steepness at the top of the toss'], ['wGround', 'Speed off the street'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['rRing', 'R pulls in from'], ['rHigh', 'R more damage from the top']];
+  const FEEL = [['qRange', 'Throw, how far at most'], ['qHigh', 'Throw, how high'], ['qFall', 'Throw, how hard it falls'], ['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qGrow', 'Grows for'], ['qSmall', 'Size and damage at the start'], ['qFuse', 'Fuse'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wCharge', 'Swing, time to wind up all the way'], ['wTap', 'Swing, how hard a tap hits'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wArc', 'How steep it leaves the bat'], ['wFall', 'How hard a hit bomb falls'], ['wDrag', 'Slower while winding up'], ['wPush', 'Push with the bat'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['eZip', 'Faster after a slide'], ['rRing', 'R pulls in from'], ['wTime', 'Old: height of the bomb sets the angle'], ['wTouch', 'Old: a hit bomb blows up on the first enemy'], ['qAim', 'Throw goes to the cursor']];
   const HITS = { pop: 'Pop up', fly: 'Fly ball', drive: 'Line drive', grounder: 'Grounder' };
   function lastHit() {
     const line = el('b', '', 'No hit yet');
@@ -2396,7 +2396,7 @@ window.Show = c => {
     const look = () => {
       if (!line.isConnected && seen !== null) return;
       const L = c.me.bbLast;
-      if (L && L !== seen) line.textContent = `${HITS[L.how]}. It was ${Math.round(L.high)} high, left at ${Math.round(L.up)} degrees and comes down ${Math.round(L.far)} away`;
+      if (L && L !== seen) line.textContent = `Hit at ${Math.round(L.hard * 100)}% power. It was ${Math.round(L.high)} high, left at ${Math.round(L.up)} degrees and comes down ${Math.round(L.far)} away`;
       seen = L || 0;
       requestAnimationFrame(look);
     };
@@ -2410,7 +2410,7 @@ window.Show = c => {
       el(
         'p',
         'mut',
-        'Q tosses the bomb, always the same way. Hold W to wind up and let go to swing at the cursor: longer is harder, a tap is soft. It always hits a bomb in reach. How high the bomb is then says how it leaves: high up it goes steep, a little above the bat is a fly ball, at the bat a line drive, lower or lying on the street a grounder. E slides. R brings the bomb straight down from wherever it is and pulls everybody near onto it. Right click runs and attacks.'
+        'Q throws the bomb to the cursor, Q again blows it up, wherever it is. It grows for a few seconds. W: a tap is a quick swing that slows, hold to wind up for a hard hit that pushes. A bomb in reach always flies toward the cursor. Nothing waits for anything else: wind up, throw, slide and let go all at once. E is a short slide with 2 charges. R slams the bomb down and pulls everybody near onto it.'
       ),
       lastHit(),
       el('p', 'mut', 'Slow motion'),

@@ -99,7 +99,7 @@
   function beeboBomb(z, items) {
     if (z.h == null) return;
     if (z.far) { const K = Moba.CHAMPS.beebo.kit; if (z.farT != null) window.Beebo.drift(z, K, env.NOW - z.farT); z.farT = env.NOW; } // somebody else's: carried on from what the server said last
-    const m = ball(), s = z.own && z.own.def ? z.own.def.kit.qSize : 24, r = s * BM.size, T = env.NOW, hot = z.armed ? 'Hot' : '', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (z.armed ? 2.2 : 1);
+    const m = ball(), s = z.s || (z.own && z.own.def ? z.own.def.kit.qSize : 24), r = s * BM.size, T = env.NOW, hot = z.armed ? 'Hot' : '', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (z.armed ? 2.2 : 1);
     items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: Math.min(r * 2.1 * beat, (z.h + r * .35) / .64) }); // never so big that the street cuts it off
     items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r }); // no ink line: that is only for characters, and it would draw the rings in black where they cross the orb
     items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
@@ -113,9 +113,10 @@
   /* on the street: its shadow, as big as the bomb, and smaller the higher it is. While the ult pulls, the ring that closes on it */
   function beeboRing(z, pen) {
     if (z.h == null) return true;
-    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, e = Math.max(0, z.h - own.qSize), k = Math.max(.35, 1 - e / 900);
-    pen.circ(z.x, z.y, own.qSize * k, 28); pen.fill('#0b0d18', .4 * k);
-    pen.circ(z.x, z.y, own.qSize * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
+    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, size = z.s || own.qSize, e = Math.max(0, z.h - size), k = Math.max(.35, 1 - e / 900);
+    pen.circ(z.x, z.y, size * k, 28); pen.fill('#0b0d18', .4 * k);
+    if (z.how !== 'slam' && z.how !== 'pull') { pen.circ(z.x, z.y, z.r, 56); pen.st(z.armed ? BM.cHot : BM.cGlow, 1.5); } // how far the blast reaches right now: it grows
+    pen.circ(z.x, z.y, size * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
     if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
     if (z.how === 'pull') { pen.circ(z.x, z.y, own.rRing * Math.max(.1, z.pt / own.rPull), 56); pen.st('#c77dff', 6); }
     return true;

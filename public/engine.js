@@ -2220,7 +2220,8 @@ function World(mapSettings, opt = {}) {
       }
       return emit('no', { u, s: `${K} is not ready` });
     }
-    if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
+    /* quick(u, k) in a kit: this ability does not wait for his own dash to end (Beebo throws and swings while he slides) */
+    if ((busy(u) && !(u.dash && !u.cast && !u.leap && !u.knock && !(u.halt > 0) && hook(u).quick && hook(u).quick(u, k))) || (hook(u).tied && hook(u).tied(u, k))) {
       u.sbuf = hook(u).queue ? hook(u).queue(u, c) : c;
       return;
     }
