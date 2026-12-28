@@ -2456,14 +2456,14 @@ function World(mapSettings, opt = {}) {
       return;
     }
     if (u.stun > 0 || u.up > 0 || u.charm) {
-      if (k === 'move' || k === 'attack' || k === 'amove') u.buf = c;
+      if (k === 'move' || k === 'attack' || k === 'amove' || k === 'grab') u.buf = c;
       return;
     }
 
     /* what was pressed meanwhile happens right after */
     if (u.halt > 0) {
       if ('qwer'.includes(k)) u.sbuf = c;
-      else if (k === 'move' || k === 'attack' || k === 'amove' || k === 'stop') u.buf = c;
+      else if (k === 'move' || k === 'attack' || k === 'amove' || k === 'stop' || k === 'grab') u.buf = c;
       return;
     }
 
@@ -2533,6 +2533,17 @@ function World(mapSettings, opt = {}) {
       const q = nearFree(n, c.x, c.y);
       u.path = null;
       u.order = { k, x: q.x, y: q.y, t, only: c.only };
+    } else if (k === 'grab') {
+      /* a thing on the street an ally put there for them (Roamer's lantern, lamp in a kit): taken from here, or once they have walked close enough */
+      const z = w.lampAt(u, c, 160);
+      if (!z) return;
+      stopAttack(u, 1);
+      u.recall = 0;
+      const q = nearFree(n, z.x, z.y);
+      /* close enough already, and it is still in the air: waits right here */
+      u.order = dist(z, u) <= ownerOf(z).def.kit.eTake + u.r ? { k: 'stop', lamp: z } : { k: 'move', x: q.x, y: q.y, lamp: z };
+      u.path = null;
+      reachFor(u);
     } else if (k === 'recall') {
       if (u.atPad) return;
       stopAttack(u);
@@ -2541,6 +2552,28 @@ function World(mapSettings, opt = {}) {
       u.recall = rules.recall;
       emit('recall', { u });
     }
+  }
+
+  /* whose it is: on a player's page a zone of somebody else only knows their id */
+  const ownerOf = z => (z.own && typeof z.own === 'object' ? z.own : w.units.find(q => q.id === z.own));
+  /* the nearest thing an ally can take within r of the spot p */
+  w.lampAt = (u, p, r) => {
+    let b = null;
+    for (const z of w.zones) {
+      if (z.done || !z.k || z.team !== u.team || dist(z, p) > r) continue;
+      const o = ownerOf(z);
+      if (!o || o === u || o.dead || hook(o).lamp !== z.k) continue;
+      b = z;
+      r = dist(z, p);
+    }
+    return b;
+  };
+  /* somebody on their way to one: takes it as soon as they can */
+  function reachFor(u) {
+    const z = u.order && u.order.lamp;
+    if (!z || z.done || busy(u) || u.port) return;
+    const o = ownerOf(z);
+    if (o && !o.dead && hook(o).take(o, z, u)) hook(o).grab(o, z, u);
   }
 
   const closest = (u, to, r, only) => {
@@ -2705,6 +2738,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (held(u)) return;
+    if (u.order && u.order.lamp) reachFor(u);
 
     if (u.leap) {
       const j = u.leap;
@@ -4070,7 +4104,7 @@ function World(mapSettings, opt = {}) {
           PF.in('Rules: bots');
           brain(u);
           PF.out();
-        }
+        } else if (u.dummy && !u.dead) lampFor(u);
         PF.in('Rules: champions');
         champ(u);
         PF.out();
@@ -4242,9 +4276,22 @@ function World(mapSettings, opt = {}) {
   }
   /* the next thing on a bot's shopping list. planN is how far down they are, since an upgrade does not fill another slot */
   const wants = u => CAST.LIST[u.key].plan[(u.planN = u.planN || 0)];
+  /* bots: takes an ally's lantern to get away, or to join them. One that stands still always takes it, so it can be tried alone */
+  function lampFor(u) {
+    if (busy(u) || u.stun > 0 || u.up > 0 || u.charm) return false;
+    if (u.order && u.order.lamp && !u.order.lamp.done) return true;
+    const z = w.lampAt(u, u, u.mode ? 700 : 350);
+    if (!z || (!u.mode && z.t < 1.5)) return false; // it lies there long enough to be seen
+    const o = ownerOf(z);
+    if (u.mode && u.hp > u.max * .5 && dist(u, o) < 700) return false;
+    if (u.mode && w.champs.some(t => foes(u, t) && w.sees(u.team, t) && dist(t, o) < dist(t, u) && u.hp < u.max * .5)) return false;
+    obey(u, { k: 'grab', x: z.x, y: z.y });
+    return true;
+  }
   function brain(u) {
     if ((u.wait -= TICK) > 0 || u.dead) return;
     u.wait = rr(.12, .26);
+    if (lampFor(u)) return;
     if (u.mode === 'walk') {
       if (!u.order) {
         const a = Math.random() * 6.28;

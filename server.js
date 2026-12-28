@@ -748,12 +748,12 @@ function loop() {
 }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
-const KINDS = new Set(['move', 'amove', 'attack', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
+const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
 
 function check(c) {
   if (!c || !KINDS.has(c.k)) return null;
   const o = { k: c.k };
-  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'aim') {
+  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim') {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
