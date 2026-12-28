@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Beebo wears a green jersey (Omie's pick) in place of the cape and the face cover: a plain shadow face under the helmet. Only `beebo-soldier.glb` changed.
 - 2026-12-28: Beebo's bat on somebody shows its crack on them and shakes the screen a little (event `bbbonk`). Filmed: the bat without a ball, the ult's throw, the home run.
 - 2026-12-28: Beebo, filmed tick by tick: the ult's ball no longer hits somebody the moment R is pressed (it was treated as a ball in flight), the ball on its way back hops over who it hits and tugs them a step (`bTug`), a home run has a gold streak and a shake.
 - 2026-12-28: Beebo's ball has weight on a hit: it stands still on a champion for a blink (`bHang`), knocks them along faster and further (`bKnock`), and throws the bat's own crack the way it flies (`beeboHop` with `dx`, `dy` from the event `bbthru`). Filmed tick by tick in the Workshop.
