@@ -205,7 +205,7 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
       zone(u, 'slip', x, y, K0.size, K0.stay, { every: T, run(z) { for (const t of w.champs) { if (t.team === u.team || t.dead || slipped.has(t)) continue;
         if (Math.hypot(t.x - x, t.y - y) >= z.r) { under.delete(t); continue; } if (under.has(t) && z.t < K.wGrace || !(t.moving || t.dash) || t.leap || t.knock || t.up > 0 || t.stun > 0 || t.inv > 0) continue;
         slipped.add(t); const p = t.dash || (t.path && t.path[0] ? { dx: t.path[0].x - t.x, dy: t.path[0].y - t.y } : { dx: t.fx, dy: t.fy }), l = Math.hypot(p.dx, p.dy) || 1, dx = p.dx / l, dy = p.dy / l;
-        shove(t, dx, dy, K.wSlide, { v: 520, ease: 1 }); stun(t, K.wStun + K.wStunUp * Math.max(0, u.rank.w - 1)); show(u, 'pwslip', { v: 'none', t, sly: 1, x: t.x, y: t.y });
+        shove(t, dx, dy, K.wSlide, { v: 520, ease: 1 }); stun(t, K.wStun + K.wStunUp * Math.max(0, u.rank.w - 1)); show(u, 'pwslip', { v: 'none', t, sly: 1, x: t.x, y: t.y, dx, dy });
         /* one W counts as one hit for the mark, so the bomb and the slip never set each other off */
         if (!wet.has(t)) { const more = soak(u, t, dx, dy); if (more) damage(u, t, more, { spell: 1 }); } } } }); };
     return { own: 'qr', again: (u, q) => q === 'q' ? Math.max(0, u.qT) : q === 'r' && u.st > 0 ? u.stT : 0, gap: (u, q) => q === 'q' ? u.qG : q === 'r' ? u.rG || 0 : 0, tags: u => { const q = w.champs.find(t => !t.dead && soaked(u, t)), e = far(u), K = k(u); return [q && (neu(u) ? { a: 'passive', t: q.snQ.t, of: K.pMark } : { a: 'q', t: q.snQ.t, of: K.qMark }), e && { a: 'e', t: e.snE.t, of: K.eNet }, u.st > 0 && { a: 'r', n: u.st }]; },

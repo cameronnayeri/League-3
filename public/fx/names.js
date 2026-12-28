@@ -231,7 +231,9 @@ rows('Beebo', 'Basic attack', [['Bat hit splinters', 'A few cream splinters of l
   N('W', [
     ['Whistle rings', 'Ragged glowing rings racing out to the edge, with lines flying off.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.6, group: 'Snorkel W: rings' }],
     ['Whistle burst', 'The spiky burst with an exclamation mark over her head.', p => { p.move('whistle', .1); p.zone('toot', p.u.x, p.u.y, p.kit.wLen, .6); }, { far: 520, lasts: 1.4, zoom: .6, group: 'Snorkel W: burst over her head' }],
-    ['Sweat drops', 'The blue anime sweat drops on everybody the whistle slows.', p => p.show('pmope', { v: 'toot', x: p.foe.x, y: p.foe.y }), { far: 330, lasts: 1.8, zoom: .55, group: 'Snorkel W: shards and lines' }]]);
+    ['Sweat drops', 'The blue anime sweat drops on everybody the whistle slows.', p => p.show('pmope', { v: 'toot', x: p.foe.x, y: p.foe.y }), { far: 330, lasts: 1.8, zoom: .55, group: 'Snorkel W: shards and lines' }],
+    ['Water balloon', 'The W of her second kit: a red water balloon that wobbles through the air, bursts where it lands and leaves a slippery puddle.', p => { const fly = .6; p.show('pwlob', { v: 'none' }); p.zone('wbomb', p.foe.x, p.foe.y, p.kit.wSize, fly, { fx: p.u.x, fy: p.u.y, lob: 1 }); p.at(fly, () => { p.show('pwland', { v: 'splash', x: p.foe.x, y: p.foe.y, n: 26 }); p.zone('slip', p.foe.x, p.foe.y, p.kit.wSize, 2); }); }, { far: 600, lasts: 3.4, group: 'Snorkel: second W' }],
+    ['Slip', 'Somebody slips in the puddle: their feet push a small wave in front of them.', p => p.show('pwslip', { v: 'none', t: p.foe, ...on(p.foe) }), { far: 330, lasts: 1.2, zoom: .6, group: 'Snorkel: second W' }]]);
   N('E', [
     ['Lane rope net', 'Her net: the red, white and blue floats that divide a swimming pool. They wind round whoever they hit, then fade away as a little mist.', p => p.cast('e'), { far: 600, lasts: 2.6, group: 'Snorkel E' }],
     ['Lane rope wrap', 'Only the end of it: the floats closing round somebody, and the puddle.', p => p.show('pehit', { v: 'squirt', p: 'e', ...on(p.foe) }), { far: 330, lasts: 2.6, zoom: .7, group: 'Snorkel E' }],
