@@ -2,6 +2,7 @@
 /* Roamer's abilities: which effect plays when. The effects themselves are in cats.js (Q), quake.js (W), ticket.js (E) and chains.js (R), and can be changed there without touching this file.
      roam(e)          takes his show events, true when it drew them
      roamTicket(z)    every picture, for a ticket on the street, in the mouth of its cat (the zone `ticket`)
+     roamPit(z)       every picture, for the spot where the second slam of his W will land (the zone `roampit`)
      roaming()        every picture: lets go of chains when somebody gets free early
      openCase(u, o)   opens the suitcase in his hand, for any ability. o: { wait: seconds until it bursts open, hold: seconds it stays open, snd: a sound for the moment it bursts open }
      burstCase(u, hold)  what it was opened for happens now, so it is wide open from here
@@ -13,10 +14,11 @@
    Drawing only. The rules are in his block in champs.js, and hand over their own numbers, so what you see is what hits */
 (window.Effects ||= {}).roamer = env => {
 const F = window.FX.get, mine = name => !(env.off && env.off('roamer', name)); /* false: one of the styles draws this */ env.fx('Roamer suitcase', [['case.latch', 'Q latch sound: after the case bursts open', 0, -.32, .3, .01, ' s']]);
+const neu = u => !!(u.def && u.def.kit && u.def.kit.vKind === 2); /* his second kit */
 const place = u => env.POS ? env.POS(u) : [u.x, u.y], idOf = u => 'roamer' + (u && u.id != null ? u.id : u);
 /* where his suitcase (`case`) and his snapping hand (`hand`) are right now. Before he was ever drawn: about there */
 const spot = (u, what) => { const s = env.ST.get(u.id), p = s && s.tips && s.tips[what], [x, y] = place(u), side = what === 'case' ? 1 : -1; return p || [x + u.fx * 30 - u.fy * 40 * side, y + u.fy * 30 + u.fx * 40 * side, what === 'case' ? 70 : 105]; };
-const lying = new Map(), thrown = new Set(), over = new Set(), CALL = { size: 1.15 }; let bound = [], calling = [];
+const LAMP = { lantern: 1 }, lying = new Map(), thrown = new Set(), over = new Set(), CALL = { size: 1.15 }; let bound = [], calling = [];
 /* the suitcase: held out and opened a crack while he winds up, thrown open just before the moment it is for, then clapped shut */
 const cases = new Map(), CRACK = .2, BURST = .08, SHUT = .13, BACK = .26, ease = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return k * k * (3 - 2 * k); };
 const openCase = (u, { wait = .4, hold = .35, snd } = {}) => cases.set(u.id, { u, snd, at: env.NOW, wait, hold, out: 0, shut: 0, k: 0, lift: 0 });
@@ -52,14 +54,18 @@ function roam(e) { const u = e.u; if (!u) return false;
     case 'roamcats': { const [x, y, z] = spot(u, 'case'), [ux, uy] = place(u), dx = ux + e.dx * e.r - x, dy = uy + e.dy * e.r - y; /* from the suitcase, to where the cone of the rules ends */ if (mine('cats')) env.catSwarm({ x, y, z, dx, dy, reach: Math.hypot(dx, dy), deg: e.deg, time: e.d }); burstCase(u, Math.min(.5, e.d * .7)); return true; }
     case 'roamquake': if (mine('quake')) env.quake({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, reach: e.r }); return true;
     case 'roamticket': end(u); thrown.add(idOf(u)); if (mine('ticket')) env.ticketThrow({ id: idOf(u), from: spot(u, 'case') /* the cat leaps out of his suitcase */, x: e.x, y: e.y, time: e.d, life: e.n, foe: u.team !== 0 }); burstCase(u, .22); return true;
+    /* the lantern of his second kit: the same cat sets it down in the middle of its circle. Whoever takes it goes like he went to his ticket */
+    case 'roamlamp': end(u); thrown.add(idOf(u)); env.ticketThrow({ id: idOf(u), from: spot(u, 'case'), x: e.x, y: e.y, time: e.d, life: e.n, foe: u.team !== 0, look: LAMP }); burstCase(u, .22); return true;
+    case 'roamtake': { end(u); env.ticketGone({ x: e.x, y: e.y, look: LAMP }); if (e.t && e.t.x != null) { const [x, y] = place(e.t); env.ticketGo({ x, y, to: [e.x2, e.y2], look: LAMP }); } return true; }
     case 'roamgo': { if (!mine('ticket')) return true; const [x, y] = place(u); env.ticketGo({ x, y, to: [e.x2, e.y2] }); return true; }
     case 'roamcome': end(u); if (mine('ticket')) env.ticketCome({ x: e.x, y: e.y }); return true;
-    case 'roamlost': end(u); if (mine('ticket')) env.ticketGone({ x: e.x, y: e.y }); return true;
+    case 'roamlost': end(u); if (mine('ticket') || neu(u)) env.ticketGone({ x: e.x, y: e.y }); return true;
     case 'roamchain': { const t = e.t; if (!t || t.x == null) return true; const [x, y] = place(t); if (mine('chains')) env.chainsOn({ id: idOf(t), u, target: t, x, y, z: 0, from: spot(u, 'hand'), time: e.d, snap: snapper() }); bound = bound.filter(q => q.t !== t); bound.push({ t, at: env.NOW, left: e.d, on: false, snd: say('rland', t) }); return true; }
     case 'roambind': { const q = bound.find(q => q.t === e.t); if (q && !q.hold) q.hold = say('rhold', e.t); return true; } // they strain until they break
     case 'roamcathit': case 'roamshake': return true; }
   return false; }
-function roamTicket(z) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0 }); }
+function roamPit(z) { const g = window.Flat.on.value && env.ghost; if (!g || z.done) return false; const k = Math.min(1, z.t / z.d); /* the ring is the edge of the slam and runs down, the hole in it opens */ g.hole(z.x, z.y, { fade: .4 + .6 * k, left: 1 - k, scale: z.r * .94 / 109 /* as wide as the slam is drawn */ }); return true; }
+function roamTicket(z, lamp) { const id = idOf(z.own); if (over.has(z)) return; if (z.t < .35 && !thrown.has(id)) return; /* the throw is about to be told */ lying.set(id, z); z.of ||= z.d; env.ticketLies({ id, x: z.x, y: z.y, left: Math.min(z.of, z.d - z.t), of: z.of, foe: z.team !== 0, look: lamp ? LAMP : undefined }); }
 const say = (n, at, rate) => typeof Snd === 'undefined' ? null : Snd.play(n, at, rate); // the tests have no sound
 /* each chain that goes before the big break: a small snap, every one a little higher than the last */
 const roamSnap = (p, n) => say('rsnap', p, .92 + .07 * n + Math.random() * .05), snapper = () => { let n = 0; return p => roamSnap(p, n++); };
@@ -72,4 +78,4 @@ function roaming() {
   calling = calling.filter(q => { const age = env.NOW - q.at; if (age < 0 || age > q.d || q.u.dead || (age > .15 && !q.u.cast)) return false; if (mine('call')) env.hexHand('call' + idOf(q.u), ...spot(q.u, 'case'), age / q.d, CALL); return true; });
   if (over.size > 20) over.clear(); bound = bound.filter(q => { const age = env.NOW - q.at; if (age < 0) return false; if (age > q.left || q.t.dead) return snap(q, age); if (q.t.stun > 0) q.on = true; else if (q.on || age > .6) { env.chainsOff({ id: idOf(q.t) }); return snap(q, age); } return true; }); }
 const roamClear = () => { lying.clear(); thrown.clear(); over.clear(); bound = []; calling = []; cases.clear(); };
-return { roamSpot: spot, roamSnap, roam, roamTicket, roaming, openCase, burstCase, caseOf, coatOf, roamClear }; };
+return { roamSpot: spot, roamSnap, roam, roamTicket, roamPit, roaming, openCase, burstCase, caseOf, coatOf, roamClear }; };

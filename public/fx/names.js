@@ -142,13 +142,12 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Stab charge glint', 'The glints on his blade while he charges, and the glint when he starts.', p => { p.cast('q'); p.at(.7, () => { p.u.ikQ = .02; }); p.at(1.4, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 1.8, zoom: .5, group: Q }],
     ['Stab aim line', 'The line on the street that grows while he charges. It points at your mouse.', p => { p.cast('q'); p.at(1.05, () => { p.hold(.6, () => { p.u.ikQ = Math.min(p.u.ikQ, p.kit.qMax); }); }); p.at(1.65, () => { p.u.ikQ = 0; p.u.swing = null; }); }, { far: 500, lasts: 2 }],
     ['Ike turning invisible', 'He fades and leaves puffs of dark smoke where he stood. You see your own Ike see through, enemies do not see him at all.', p => { p.at(.3, () => p.hold(1.6, () => { p.u.ikQ = Math.min(p.kit.qMax, Math.max(p.u.ikQ || 0, p.kit.qHide)); })); p.at(1.9, () => { p.u.ikQ = 0; }); }, { far: 500, lasts: 2.6, zoom: .5, group: 'Ike: turning invisible' }],
-    ['Switchblade dash streak', 'The blade that runs along his lane as he dashes. In style 2 a studio drawing.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
+    ['Switchblade dash streak', 'The blade that runs along his lane as he dashes, and the red mark on the street that shows where it hits. In style 2 the blade is a studio drawing.', p => { p.cast('q'); p.at(.7, () => p.cast('q')); }, { far: 520, lasts: 2, group: Q }],
     ['Switchblade dash hit', 'The streak, chips and blood on the enemy he stabs on the way.', p => p.show('ikeqhit', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: Q }]]);
   I('Not used now', [
     ['Backstab mark', 'The curve on the street behind an enemy that grows while the backstab builds up. It flashes and glows red when it is ready.', p => { p.hold(2.6, t => { p.foe.fx = 1; p.foe.fy = 0; p.foe.ikW = { by: p.u, n: 0, away: 0, f: Math.min(1, t / 1.6) }; }); p.at(2.6, () => { p.foe.ikW = null; }); }, { far: 330, lasts: 3.1, zoom: .6, group: 'Ike: marks on the target' }],
     ['Backstab ready flash', 'The quick red glow on an enemy the moment the backstab is ready.', p => { p.hold(1, () => { p.foe.ikW = null; }); p.show('ikewmark', { v: 'none', ...on(p.foe) }); }, { far: 330, lasts: 1.2, zoom: .55, group: W }],
-    ['Backstab hit', 'A bigger red stab, a flash, a ring and more blood.', p => { p.foe.fx = 1; p.show('ikewstab', { v: 'none', ...on(p.foe) }); }, { far: 170, lasts: 3, zoom: .55, group: W }],
-    ['Backstab heal stars', 'Little red stars rising round him when a backstab heals him.', p => p.show('ikewheal', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: W }]]);
+    ['Backstab hit', 'A bigger red stab, a flash, a ring and more blood.', p => { p.foe.fx = 1; p.show('ikewstab', { v: 'none', ...on(p.foe) }); }, { far: 170, lasts: 3, zoom: .55, group: W }]]);
   I('E', [
     ['Katana draw flash', 'The big glint and flash when he pulls the katana.', p => p.show('ikekatana', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: 'Ike: katana E' }],
     ['Katana dash lines', 'The speed lines along his E dash.', p => p.show('ikee', { v: 'box', x: p.u.x, y: p.u.y, ...ahead, r: p.kit.eDash, wide: 30, tint: '#9be8ff' }), { far: 500, lasts: 1.2, group: 'Ike: katana E' }],
@@ -158,6 +157,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Heart rip dash lines', 'The short speed lines as he dashes in.', p => p.show('ikerdash', { v: 'none', ...ahead }), { far: 330, lasts: 1, zoom: .7, group: 'Ike: heart rip R' }],
     ['Heart rip hit', 'The stab and red flash when the enemy survives it.', p => p.show('ikerhit', { v: 'none', ...on(p.foe) }), { far: 140, lasts: 3, zoom: .55, group: 'Ike: heart rip R' }],
     ['Heart rip', 'The kill: a huge red flash and ring, a burst of blood, and the heart flying back to his hand and beating.', p => p.show('ikerip', { v: 'none', ...on(p.foe) }), { far: 170, lasts: 3.6, zoom: .6, group: 'Ike: heart rip R' }],
+    ['Heart rip heal', 'Red strands that wind up round him and into his chest as it heals him.', p => p.show('ikewheal', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: 'Ike: heart rip R' }],
     ['Execute glow', 'The line on an enemy\'s health bar, and the red glow when his R would kill.', p => p.hold(2, () => { p.foe.hp = p.foe.max * .1; }), { far: 330, lasts: 2.4, zoom: .6 }]]);
   I('Any time', [['Ike dash dust', 'The sharp anime dust he kicks up on every dash. Q, E and R all use it.', p => p.cast('e'), { far: 600, lasts: 1.8, group: 'Ike: dash dust' }]]);
   I('Not used now', [['Ike motorbike', 'The bike that rolled on alone after his old R.', 'The ability is gone and the bike is no longer sent. The code that draws it is left over.']]); }
@@ -341,10 +341,14 @@ for (const [name, say] of [['Shing', 'A thin glint of a blade with a star at its
 /* ---------- Roamer. The real abilities, so they show in every style ---------- */
 { const R = (part, list) => rows('roamer', part, list), toss = p => p.w.send('me', { k: 'e', x: p.u.x + ahead.dx * 430, y: p.u.y + ahead.dy * 430 }); // the ticket, on a spot where nobody stands
 R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic flies, cooling to dark purple.', p => { p.hit(); p.at(.55, p.stop); }, { far: 480, lasts: 1.8, group: 'Ghost magic' }]]);
+/* his second kit: the kit is switched for as long as it plays */
+const neu = p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 2; p.after(() => { K.vKind = was; }); };
 R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', p => p.cast('q'), { far: 520, lasts: 2, group: 'Black cats' }]]);
-R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', p => p.cast('w'), { far: 260, lasts: 4 }]]);
+R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', p => p.cast('w'), { far: 260, lasts: 4 }],
+  ['Roamer two slams', 'His second kit: a small slam at his feet, and another one a second later where he aimed.', p => { neu(p); p.cast('w'); }, { far: 430, lasts: 4 }]]);
 R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', p => { toss(p); p.at(2.4, () => p.cast('e')); }, { far: 760, lasts: 4.4, group: 'Ticket' }],
-  ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }]]);
+  ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }],
+  ['Roamer lantern', 'His second kit: the cat sets down a lantern, and a friend takes it and is pulled to him.', p => { neu(p); const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); p.w.send('me', { k: 'e', x: t.x - ahead.dx * 60 + ahead.dy * 170, y: t.y - ahead.dy * 60 - ahead.dx * 170 }); }, { far: 700, lasts: 4, group: 'Ticket' }]]);
 R('R', [['Roamer chains', 'Chains shoot out, snap tight round an enemy, hold and burst.', p => p.cast('r'), { far: 350, lasts: 3, group: 'Chains' }]]); }
 /* ---------- Drunk. The real abilities. For Q and W the dummy is a friend for as long as it plays ---------- */
 { const B = (part, list) => rows('drunk', part, list), friend = p => { const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); };

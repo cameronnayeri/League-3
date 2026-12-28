@@ -53,7 +53,7 @@ return {
     ikeqon(e, u) { play({ x: u.x, y: u.y }, .24, (q, t) => glint(hand(u, q.x, q.y, 95), .5, 46, t, .24), { color: 'ike rose', follow: u }); },
     ikeqgo() {}, // his feet and the streak say it
     /* the tails of his coat in hard light, the whole way he goes */
-    ikeq(e, u) { const L = e.r || 140, run = L / u.def.kit.qFast, q = cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: L, z: 92 }); play(q, run + .36, (q, t) => { const k = clamp(t / run, 0, 1), z = leave(t, run + .06, run + .34); glow(spot(q.C, q.b, k * L - 20, 0), 105, .5 * (1 - z)); D.K.low.strip(2, [q.x, q.y, 5], q.f, line(f => [f * L * k, 0], f => 7 * (1 - z) * leaf(f, .75)), D.C.H1, .6 * (1 - z));
+    ikeq(e, u) { D.env.slit(e, u); const L = e.r || 140, run = L / u.def.kit.qFast, q = cast({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: L, z: 92 }); play(q, run + .36, (q, t) => { const k = clamp(t / run, 0, 1), z = leave(t, run + .06, run + .34); glow(spot(q.C, q.b, k * L - 20, 0), 105, .5 * (1 - z)); D.K.low.strip(2, [q.x, q.y, 5], q.f, line(f => [f * L * k, 0], f => 7 * (1 - z) * leaf(f, .75)), D.C.H1, .6 * (1 - z));
         cutout(q.C, q.b, S.coat, { ...M.coat(k, z, L, .92), white: .7 }); }, { color: 'ike rose' }); },
     /* the line that shows how far he would go: a blade laid on the street. Its tip is where he lands. One, two or three notches: how many hits it adds */
     aim(e) { const { x, y, dx, dy, len, f } = e, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 7 + 5 * f; for (const [c, m] of [['#e39a4c', 1], ['#ffe3b4', .5]]) L.strip(m < 1 ? 7 : 6, C, b, [[42, 0, 0, 0], [70, 0, w * .5 * m, w * .5 * m], [len - 44, 0, w * m, w * m], [len - 26, 0, w * 1.9 * m, w * 1.9 * m], [len, 0, 0, 0]], c, .95);

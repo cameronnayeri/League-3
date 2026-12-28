@@ -605,6 +605,21 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       case 'ticket':
         env.roamTicket(z); // Roamer's E, see fx/roamer.js
         return true;
+      case 'lantern':
+        /* the E of his second kit. A thin ring for your own team: from here an ally can take it */
+        env.roamTicket(z, 1);
+        if (z.team === 0) {
+          const reach = Moba.CHAMPS.roamer.kit.eTake;
+          pen.alpha = Math.min(1, z.t * 3, left * 3) * .55;
+          pen.circ(z.x, z.y, reach, 72);
+          pen.st('#b88aff', 3, [18, 16]);
+          pen.alpha = 1;
+        }
+        return true;
+      case 'roampit':
+        /* where the second slam of his W lands, and when */
+        if (!env.roamPit(z)) edge();
+        return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':

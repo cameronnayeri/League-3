@@ -180,12 +180,13 @@ return {
     ikeqon() {}, // he sneaks: nothing shines. The line on the street says how far he would go
     ikeqgo() {}, // his feet and the streak say it
     /* one hard blade along his lane, as fast as he is and as long as he goes (ikelunge in people/Cameron/drawn/ikeblade.js) */
-    ikeq(e) { D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x, y: e.y, z: 88, dx: e.dx, dy: e.dy, size: clamp(((e.r || 140) + 50) / 330, .5, 1) }); },
-    /* the line that shows how far he would go: his whole lane, faint, and the part he has charged so far filled in, with one arrowhead where he lands. White, then rose from half charge (2 hits), then red when it is full (3 hits) */
+    ikeq(e, u) { D.env.slit(e, u); D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x, y: e.y, z: 88, dx: e.dx, dy: e.dy, size: clamp(((e.r || 140) + u.r + u.def.kit.qFront) / 330, .5, 1.4) }); }, // as far as the stab reaches, not only as far as he goes
+    /* the line that shows how far he would go: his whole lane, faint, and the part he has charged so far filled in, with one arrowhead where he lands. White, then rose from half charge, then red when it is full. Past the arrowhead a faint tip: how far the blade reaches in front of him */
     aim(e, u) { const { x, y, dx, dy, len, f } = e, K = u.def.kit, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 24, tip = 30, all = K.qMin + (K.qLen - K.qMin), c = f >= 1 ? '#ff2a45' : f >= .5 ? '#ff97a4' : '#eef2ff';
       const lane = (a, z, w, col, al) => L.strip(5, C, b, [[a, 0, w, w], [z, 0, w, w]], col, al), head = (at, col, al) => L.strip(7, C, b, [[at - tip, 0, w + 13, w + 13], [at, 0, 0, 0]], col, al);
       if (f < 1) for (const s of [1, -1]) L.strip(5, C, b, [[len, s * w, 1.2, 1.2], [all - tip, s * w, 1.2, 1.2]], '#eef2ff', .35);
-      if (len - tip > 46) { lane(46, len - tip, w, c, .2); for (const s of [1, -1]) L.strip(6, C, b, [[46, s * w, 1.6, 1.6], [len - tip, s * w, 1.6, 1.6]], c, .85); } head(len, c, .9); },
+      if (len - tip > 46) { lane(46, len - tip, w, c, .2); for (const s of [1, -1]) L.strip(6, C, b, [[46, s * w, 1.6, 1.6], [len - tip, s * w, 1.6, 1.6]], c, .85); } head(len, c, .9);
+      L.strip(5, C, b, [[len, 0, w, w], [len + u.r + K.qFront - 30, 0, w * .8, w * .8], [len + u.r + K.qFront, 0, 0, 0]], c, .28); },
     /* he turns invisible: smoke that closes over the spot where he stood and is bitten away from below (ikesmoke in people/Cameron/drawn/ike.js). Always the same way round, so it says nothing about where he goes */
     hid(e) { D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: e.x, y: e.y, dx: 1, dy: 0 }); },
 
@@ -207,7 +208,7 @@ return {
 
     /* ---- R ---- */
     /* blood torn along behind him, as far as he goes (ikerush in people/Cameron/drawn/ikeblade.js) */
-    ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.15) }); },
+    ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.55) }); },
     /* they burst open behind (ikegore there) */
     ikerhit(e, u) { const q = hit(e, u); gore(q); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 150, .6 * Math.max(0, 1 - t / .25)); blood(q, t, { size: .9, spread: 1.3 }); }, { color: 'ike blood' }); },
     /* the kill: they burst toward him, and the heart comes along, torn out on a string of blood, into his hand. It beats once and he crushes it */

@@ -4,7 +4,8 @@
      markcats    Roamer Q, a cone 650 long, 11 degrees to each side: the shadow of the pack runs over the street, with the scratches of their claws. After the lights of Wolfwalkers, Cameron's clip for his Q, and the dark cracks of his own W
      markkick    Drunk E, 480 long, 50 to each side: straight streaks of liquor shot along the street, after Kekkai Sensen (sakugabooru 205406, 23.9 to 24.6 s). Yellow, the game puts her color on it (its name in the game is drunkwash)
      markupper   Clobber Q3, 380 long, 100 to each side: fire torn flat along the street, after Ace's fire fist (sakugabooru 283893) and Sarkisov's flame burst (26). big: blue, after his shield broke
-     markhay     Clobber E, a cone 300 long, 7 degrees to each side: the same fire as one narrow blade */
+     markhay     Clobber E, a cone 300 long, 7 degrees to each side: the same fire as one narrow blade
+     markstab    Ike Q, 460 long, 60 to each side: the street slit open in red, hard straight splinters. After the red angular slash in Sarkisov's GIF 17, the same one his dash follows */
 const RAD = Math.PI / 180;
 /* bites that open and join: [x, y, how large, in which drawing] */
 const bites = (B, d, over) => { const L = B.map(([x, y, r, at, s = 2.4], i) => { const k = clamp((d - at) / over); return k > 0 && round(x, y, r * k ** .7, { s, seed: 3 + i }); }).filter(Boolean); return L.length ? any(L) : null; };
@@ -63,5 +64,24 @@ function markupper(d, { big } = {}) { return torched(d, big ? COLD : HOT, SCOOP,
 const THRUST = [[20, 0, 303, 2, 17, .62, .01], [40, 5, 288, 28, 10, .66, -.02], [40, -4, 296, -27, 10, .68, .02], [90, 12, 200, 24, 6, .5, -.04], [80, -11, 176, -21, 5.5, .5, .04]];
 const THRUSTED = [[80, 3, 18, 4], [130, -8, 20, 5], [180, 10, 22, 6, 2], [215, -10, 22, 7.5, 2], [255, 14, 20, 8.5], [262, -14, 22, 9.5], [160, 0, 26, 8.5, 2], [235, 2, 26, 10, 2], [290, 0, 24, 11.5]];
 function markhay(d) { return torched(d, GOLD, THRUST, THRUSTED, { web: 5, rim: 3, dark: .6 }); }
+
+/* ---------- Ike Q ---------- */
+/* splinters: from x0, y0 to the point x1, y1, how far they stick out to either side and where. Straight edges only. The long ones on the outside run along both sides of what he hits, the middle one ends where the blade ends */
+const SLITS = [[8, 2, 460, 0, 30, .6, 22, .44], [30, 22, 418, 58, 17, .7, 20, .5], [44, -20, 404, -59, 19, .52, 18, .72], [86, 46, 300, 60, 5, .5, 15, .36], [66, -44, 262, -60, 14, .4, 5, .6], [250, 34, 446, 30, 12, .6, 10, .4], [226, -34, 438, -33, 9, .4, 12, .66]];
+const SCRAPS = [[128, 34, 15, .1], [205, -40, 18, -.12], [292, 45, 14, .06], [352, -46, 16, -.08], [398, 22, 13, .05], [168, 6, 14, 0], [310, -14, 15, -.04]];
+const slit = ([x0, y0, x1, y1, a, at, b, bt], k = 1) => { const p = (t, w) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1; return [x0 + (x1 - x0) * t - (y1 - y0) / l * w, y0 + (y1 - y0) * t + (x1 - x0) / l * w]; }; return poly([p(0, 0), p(at, a * k), p(1, 0), p(bt, -b * k)]); };
+function markstab(d) {
+  /* it runs out with him: the front of every drawing is a point */
+  const head = [170, 330, 460][d] ?? 500, fade = clamp((d - 9) / 12), L = [], reach = s => [s[0], s[1], Math.min(s[2], head), s[2] > head ? mix(s[1], s[3], (head - s[0]) / (s[2] - s[0])) : s[3], ...s.slice(4)], S = SLITS.filter(s => s[0] + 60 < head).map(reach);
+  const all = any(S.map(s => slit(s)));
+  L.push({ col: '#3a0812', f: all, see: .62 * (1 - fade) });
+  /* the red: gets thinner from the edges in and lets go behind first, until only the points are left */
+  const red = (late, k0) => S.map((s, i) => { const k = clamp((d - late - i % 3) / 9), from = k ** 1.4 * .85; return k < 1 && slit([mix(s[0], s[2], from), mix(s[1], s[3], from), s[2], s[3], s[4], s[5], s[6], s[7]], (1 - k * .75) * k0); }).filter(Boolean);
+  const R = red(3, .84), H = red(1, .42); if (R.length) L.push({ col: '#d3142c', f: any(R), glow: '#c01028' });
+  if (H.length) L.push({ col: '#ff5a62', f: any(H) });
+  if (d < 4) L.push({ col: '#ffe1dc', f: any(S.slice(0, 3).map(s => slit([mix(s[0], s[2], .3 + d * .12), mix(s[1], s[3], .3 + d * .12), s[2], s[3], s[4], s[5], s[6], s[7]], .2))) });
+  /* flakes where the paint was */
+  if (d > 3) { const F = SCRAPS.map(([x, y, l, t], i) => { const k = 1 - clamp((d - 5 - i % 4 * 1.5) / 6); return k > 0 && slit([x, y, x + l * (.5 + k), y + l * t, 3.6 * k, .4, 2.4 * k, .6]); }).filter(Boolean); if (F.length) L.push({ col: '#ff5a62', f: any(F) }); }
+  return L; }
 /* the names in the game: hers starts with drunk, so it gets the color of her liquor */
 const drunkwash = markkick;
