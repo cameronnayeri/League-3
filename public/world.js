@@ -906,7 +906,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const q = PEOPLE.get(u.id);
     if (!q) return true;
     if (clip === 'swing') q.sw = { id: 'w' + (q.swings = (q.swings || 0) + 1), wind: d, every: 9 };
-    else if (q.M[clip]) q.H.toss(clip);
+    else if (q.M[clip]) q.H.toss(clip, d);
     return true;
   }
   function person(u, s, m, name, x, y, z, dt, look, scale, items) {
@@ -943,6 +943,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         scale: k,
         move: !!u.moving && !(u.stun > 0),
         stance: (LOOKS.stance && LOOKS.stance(u)) || o.stance,
+        charge: LOOKS.charge ? LOOKS.charge(u) : null, // winding up: how far, 1 is all the way
         carry: (LOOKS.carry && LOOKS.carry(u)) || o.carry,
         fight: u.atk > 0 && !u.moving && !(u.stun > 0),
         wait: q.sw ? 0 : 1,

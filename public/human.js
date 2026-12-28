@@ -4,7 +4,9 @@
    So hands stay on what they hold and feet stay where they stand, also halfway from one move into another.
 
      const H = new Human(m.nodes, moves);     nodes: the resting skeleton (gfx.js keeps it on every model), moves: public/moves/<name>.json, where every pose and timing lives
-     H.step(dt, I);                           I: { x, y, z, face, move, attack: { id, wind, every } or null, stance, carry, look: [x, y] or null }. Speed is read from x and y
+     H.step(dt, I);                           I: { x, y, z, face, move, attack: { id, wind, every } or null, stance, carry, charge, look: [x, y] or null }. Speed is read from x and y
+     charge in I: how far he is wound up, 1 is all the way, null when he is not. See "wind" in the moves file. A swing right after a full one is the big one (wind.swing)
+     H.toss(name, d);                         plays another move of the moves file. d: seconds from now to its contact, if it has one (slam)
      H.landed();                              the rules say the hit landed: the strike is now, and the bat bites. With wait: 1 in I the strike never comes before that, it stops half a step of the rules short. attack.t is the rules' own clock, dist how far away the target stands
      H.apply(bones);                          turns the bones. H.eyes: for the item (gfx.js), H.at('barrel'): where something is in the world, see at()
 
@@ -18,6 +20,7 @@
      ride                 1: the bat lies on his shoulder. aim is then seen from the chest too, so bat, hand and coat move as one thing and nothing has to push them apart
      slide                the top hand along the handle, in units              fistL, fistR   0 open, 1 closed
      elbowL, elbowR       which way the elbow points                           footL, footR   [left, forward, turned out, heel up], where the ball of the foot stands
+     riseL, riseR         how far up that foot is held, for a lifted knee or a jump. The hips go up with their own number
      lids                 [narrow, wide, closed], gaze [left, up] in units on the face */
 (root => {
 const RAD = Math.PI / 180;
@@ -129,7 +132,8 @@ const V = p => [-p[0], p[1], p[2]];
 
 /* ---------- poses ---------- */
 const BASE = { hips: [0, 0, 0], turn: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], shrugL: [0, 0], shrugR: [0, 0], grip: [-14, 26, 78], aim: [-120, 45], holdL: [1], holdR: [1], slide: [0], handL: [40, 4, 52], handR: [-40, 4, 52], elbowL: [.8, -.8, -.6], elbowR: [-.8, -.8, -.6],
-  fistL: [.35], fistR: [.35], footL: [17, 0, 6, 0], footR: [-17, 0, 6, 0], ride: [0], lids: [0, 0, 0], gaze: [0, 0] };
+  fistL: [.35], fistR: [.35], footL: [17, 0, 6, 0], footR: [-17, 0, 6, 0], ride: [0], lids: [0, 0, 0], gaze: [0, 0],
+  riseL: [0], riseR: [0] }; // how far up a foot is held off the street, for as long as the pose says so
 const NAMES = Object.keys(BASE);
 const UPPER = new Set(['chest', 'head', 'shrugL', 'shrugR', 'grip', 'aim', 'holdL', 'holdR', 'slide', 'handL', 'handR', 'elbowL', 'elbowR', 'fistL', 'fistR', 'ride', 'lids', 'gaze']);
 
@@ -312,14 +316,17 @@ class Human {
     this.runs = {};
     for (const k in R.carry) this.runs[k] = track({ ...twice(R.body), ...R.carry[k].tracks }, any, 1);
     this.hits = {};
+    /* the same swing, all the way wound up: it leaves from the wind up and what comes after the hit is its own */
+    const big = M.wind && M.wind.swing;
+    this.big = {};
     for (const k in M.stances) {
-      this.hits[k] = track(
-        M.attack.tracks,
-        { ...this.stances[k], aim: this.stances[k].from },
-        0,
-        this.stances[M.attack.guard]
-      );
+      const from = { ...this.stances[k], aim: this.stances[k].from };
+      this.hits[k] = track(M.attack.tracks, from, 0, this.stances[M.attack.guard]);
+      if (big) this.big[k] = track({ ...M.attack.tracks, ...big.tracks }, from, 0, this.stances[M.attack.guard]);
     }
+    /* standing still he winds up through these, from whatever stance he was in. While he walks see charged() */
+    this.winds = {};
+    if (M.wind) for (const k in M.stances) this.winds[k] = track(M.wind.tracks, { ...this.stances[k], aim: this.stances[k].from });
   }
 
   num(k) {
@@ -345,6 +352,8 @@ class Human {
     this.low = null;
     this.hz0 = null;
     this.throwT = null;
+    this.wound = 0;
+    this.woundT = 0;
     this.doneId = null;
     this.was2 = null;
     this.bag = null;
@@ -366,6 +375,25 @@ class Human {
       return at > 0 && at < long ? [at / long, n] : [-1, n];
     };
     const bump = u => (u < 0 ? 0 : Math.sin(Math.PI * u) ** 2);
+
+    /* a song only he hears: knees on every beat, the head nods on it, the hips change sides on every second one. The bat
+       hangs from his hand, so it comes a little later */
+    if (h.groove) {
+      const g = h.groove * amt;
+      const b = t / .64;
+      const hit = u => Math.max(0, Math.sin(TAU * u)) ** 1.4; // down and back up, then a rest
+      const side = Math.sin(Math.PI * b);
+      p.hips[2] -= hit(b % 1) * 5 * g;
+      p.hips[0] += side * 2.6 * g;
+      p.turn[1] -= side * 2.5 * g;
+      p.chest[1] += side * 4 * g;
+      p.chest[0] += hit((b + .94) % 1) * 3 * g;
+      p.head[0] += (hit((b + .88) % 1) * 9 - 2) * g;
+      p.head[1] += side * 3 * g;
+      p.shrugL[1] += hit((b + .9) % 1) * 5 * g;
+      p.aim[1] += hit((b + .8) % 1) * 5 * g;
+      p.aim[0] += Math.sin(Math.PI * (b - .3)) * 4 * g;
+    }
 
     // in quickly, out slowly, then nothing for a while
     const b = (t / 3.9) % 1;
@@ -473,6 +501,20 @@ class Human {
       p.chest[2] += hd * dir * 7 * amt;
     }
 
+    // now and then he shows off, one after the other
+    if (h.flair && amt) {
+      const gap = 8.5;
+      const n = Math.floor(t / gap);
+      const F = this.M.flair[h.flair[n % h.flair.length]];
+      const at = t - n * gap - 3.4;
+      if (at > 0 && at < F.end) {
+        const q = track(F.tracks, full(S.pose))(at, {});
+        const k = sm(0, .16, at) * (1 - sm(F.end - .3, F.end, at));
+        q.aim[1] -= 360 * Math.round((q.aim[1] - p.aim[1]) / 360) * (at > F.end - .5 ? 1 : 0);
+        for (const c in q) p[c] = p[c].map((v, i) => mix(v, q[c][i], k));
+      }
+    }
+
     {
       const gap = 3.1;
       const n = Math.floor(t / gap);
@@ -495,6 +537,7 @@ class Human {
     const h = a.hold || 0;
     if (h) t -= .85 * (t < h ? t : h * (1 - sm(h, h + .16, t)));
     /* the bat bites for a moment, then makes up for it */
+    if (a.big) return C + t;
     return C + t * Math.max(1, (M.ready - C) / Math.max(.1, a.every - w));
   }
 
@@ -508,9 +551,38 @@ class Human {
     }
   }
 
+  /* winding up. w: how far, 1 is all the way, and it goes on counting while he holds it */
+  charged(p, w, st, run) {
+    const M = this.M.wind;
+    const u = Math.min(1, w);
+    const over = Math.max(0, w - 1);
+    if (run) {
+      const k = sm(0, .7, u);
+      const c = this.winds[st](u, full(this.stances[st]));
+      const k0 = sm(0, .3, u);
+      for (const n of UPPER) p[n] = p[n].map((v, i) => mix(v, c[n][i], k0));
+      const [lean, , round] = M.walk.turn;
+      p.turn[0] = mix(p.turn[0], lean, k);
+      p.turn[2] = mix(p.turn[2], round + p.turn[2] * .4, k);
+      p.hips[2] += M.walk.low * k;
+    } else {
+      this.winds[st](u, p);
+    }
+    /* all the way: he is a spring. The bat draws small circles behind him and he sinks into it, over and over */
+    const h = sm(0, .25, over) * (run ? .5 : 1);
+    const a = TAU * over * 1.15;
+    p.aim[0] += Math.sin(a) * 11 * h;
+    p.aim[1] += (1 - Math.cos(a)) * 6 * h;
+    p.grip[2] += Math.sin(a + 1) * 1.6 * h;
+    p.hips[2] -= (1 - Math.cos(a)) * 1.6 * h;
+    p.chest[2] -= (1 - Math.cos(a)) * 3 * h;
+    if (!run) p.riseL[0] += Math.sin(a - .6) * 4 * h;
+  }
+
   pose(I) {
     const st = (I.fight && !this.act && !(this.go > 0) && this.throwT == null && this.M.attack.guard) || I.stance;
     const p = full(this.stances[st]);
+    this.winding = I.charge != null;
     const a = this.act;
     const run = this.go > 0;
     let mode = 'idle:' + st;
@@ -525,13 +597,15 @@ class Human {
 
     if (a) {
       const T = this.attackTime(a);
-      const q = this.hits[st](T, full(this.stances[st]));
+      const hits = a.big ? this.big : this.hits;
+      const from = a.big ? this.M.wind.stance : st;
+      const q = hits[from](T, full(this.stances[from]));
       a.T = T;
       {
-        const k = .6 * cl((.2 - a.wind) / .13, 0, 1);
+        const k = a.big ? 0 : .6 * cl((.2 - a.wind) / .13, 0, 1);
         /* swinging very fast: the body turns less, the bat goes as far as ever */
         if (k) {
-          const c = this.hits[st](this.M.attack.contact, {});
+          const c = hits[from](this.M.attack.contact, {});
           for (const n of ['turn', 'chest', 'hips']) q[n] = q[n].map((v, i) => mix(v, c[n][i], k));
         }
       }
@@ -550,6 +624,9 @@ class Human {
         mode = 'hit';
       }
       mode += a.id;
+    } else if (I.charge != null && this.M.wind) {
+      this.charged(p, I.charge, st, run);
+      mode = 'wind:' + (run ? this.lap : '');
     } else if (!run) {
       this.idle(p, st, this.idleT);
     }
@@ -562,13 +639,22 @@ class Human {
     const M = this.M[this.throwAs] || this.M.toss;
     const S0 = this.stances[this.stance || this.M.first || Object.keys(this.stances)[0]];
     const f = track(M.tracks, { ...S0, aim: S0.from });
-    if (this.throwT > M.end) {
+    /* a move with a contact is stretched so that the contact comes when the rules say. On the run it ends sooner */
+    const C = M.contact;
+    const d = this.throwD || C;
+    const t = !C ? this.throwT : this.throwT < d ? (this.throwT * C) / d : C + this.throwT - d;
+    if (t > (this.go > 0 && M.leave ? M.leave : M.end)) {
       this.throwT = null;
       return mode;
     }
-    const q = f(this.throwT, {});
-    for (const n in q) p[n] = q[n];
-    return 'toss';
+    const q = f(t, {});
+    /* a slide belongs to the legs: the bat goes on winding up or swinging through it. A throw belongs to the arm: the legs
+       go on running, and a wind up only gives it the hand */
+    const as = this.throwAs;
+    const busy = this.act || this.winding;
+    const mine = n => (as === 'slide' ? !busy || !UPPER.has(n) : as !== 'pop' || (UPPER.has(n) ? !busy || n !== 'chest' : !busy && !(this.go > 0)));
+    for (const n in q) if (mine(n)) p[n] = q[n];
+    return 'toss:' + as + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
 
   /* ---------- 2. from one thing into the next: what is left of the old pose, and its speed, fades out ---------- */
@@ -578,7 +664,8 @@ class Human {
       'hit+run': .1,
       run: this.num('intoRun') * (/^hit/.test(this.mode) ? 1.7 : 1),
       idle: this.num('intoIdle'),
-      toss: .16
+      toss: this.throwAs === 'slam' ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' ? .07 : .16,
+      wind: .14
     };
     const kind = mode.split(/[:\d]/)[0];
     const point = batOf(p.aim);
@@ -588,8 +675,9 @@ class Human {
       this.held = c;
       return rides ? qm(rides < 1 ? slerp(I4, c, rides) : c, point) : point;
     };
-    if (this.act && this.act.wind < .2 && /^hit/.test(mode)) {
+    if (this.act && this.act.wind < .2 && /^hit|\+$/.test(mode)) {
       L.hit = Math.min(L.hit, this.act.wind * .6);
+      L.toss = Math.min(L.toss, this.act.wind * .6);
     }
 
     if (this.was && this.mode !== mode) {
@@ -690,7 +778,9 @@ class Human {
        of that a foot stands */
     const W = { I, dt, sp, vx, vy, dx: vx / sp, dy: vy / sp, T, duty, out };
     for (const k of 'LR') {
-      if (run) {
+      if (p['rise' + k][0] > .5) {
+        this.heldFoot(k, goal(k), p['rise' + k][0], dt);
+      } else if (run) {
         this.runFoot(k, W);
       } else {
         this.standFoot(k, goal(k), W);
@@ -785,6 +875,26 @@ class Human {
     }
   }
 
+  /* a foot the pose holds up: a knee lifted in the wind up, or both in a jump. It goes where he goes */
+  heldFoot(k, g, high, dt) {
+    const f = this.feet[k];
+    if (f.kind !== 'held' || f.on) {
+      lift(f, 'held', 1, 0);
+      f.go = 0;
+    }
+    f.go = Math.min(1, f.go + dt / .12);
+    f.u = .3; // it carries nothing
+    const w = 1 - Math.exp(-dt * mix(8, 45, f.go));
+    const on = Math.min(1, f.go * 4);
+    f.x += this.v[0] * dt * on;
+    f.y += this.v[1] * dt * on;
+    f.x += (g.x - f.x) * w;
+    f.y += (g.y - f.y) * w;
+    f.z += (high - f.z) * (1 - Math.exp(-dt * 60));
+    f.yaw += turnBy(wrap(g.yaw - f.yaw), 14, dt);
+    f.heel += (g.heel - f.heel) * (1 - Math.exp(-dt * 30));
+  }
+
   /* one foot while he stands or attacks. It stays where it is until it is too far from where the pose wants it (g), then
      it takes one step there */
   standFoot(k, g, W) {
@@ -805,9 +915,9 @@ class Human {
       g.y = z;
     }
 
-    if (!f.on && f.kind === 'run') {
+    if (!f.on && f.kind !== 'step') {
       const z0 = f.z;
-      lift(f, 'step', .13, Math.max(2, z0 * .6));
+      lift(f, 'step', f.kind === 'held' ? .06 : .13, f.kind === 'held' ? 0 : Math.max(2, z0 * .6));
     }
 
     if (f.on) {
@@ -893,12 +1003,12 @@ class Human {
     this.go = run
       ? (this.go > 0 && ps > 25 && prev[0] * this.v[0] + prev[1] * this.v[1] < .3 * ps * this.speed ? 0 : this.go) + dt
       : 0;
-    this.idleT = run || this.act ? 0 : this.idleT + dt;
+    this.idleT = run || this.act || I.charge != null ? 0 : this.idleT + dt;
     if (this.throwT != null) this.throwT += dt;
 
     const A = I.attack;
     if (A && (!this.act || this.act.id !== A.id) && this.doneId !== A.id) {
-      if (this.throwAs === 'pop') this.throwT = null; // the bat goes first
+      if (this.throwAs === 'pop' || this.throwAs === 'slam') this.throwT = null; // the bat goes first
       const again = (this.act && this.act.t > this.act.wind) || this.mode === 'idle:' + this.M.attack.guard;
       this.act = {
         id: A.id,
@@ -906,11 +1016,22 @@ class Human {
         wind: A.wind,
         every: A.every || 9,
         dist: A.dist,
+        big: this.wound >= 1 && !!this.M.wind,
         // no time or no need to gather first
-        skip: Math.max(again ? .2 : 0, cl((.17 - A.wind) / .17, 0, 1) * .75)
+        skip: Math.max(again ? .2 : 0, cl((.17 - A.wind) / .17, 0, 1) * .75, this.wound >= 1 ? .6 : this.wound > .3 ? .45 : 0)
       };
+      this.wound = 0;
+    }
+    /* the swing that comes right after a wind up knows how far that went */
+    if (I.charge != null) {
+      this.wound = I.charge;
+      if (this.throwAs === 'slam' && this.throwT > (this.throwD || 0)) this.throwT = null; // the ult is down, the next wind up may start
+      this.woundT = 0;
+    } else if ((this.woundT += dt) > .12) {
+      this.wound = 0;
     }
     const a = this.act;
+    const big = a && a.big ? this.M.wind.swing : this.M.attack;
 
     if (a) {
       const t0 = a.t;
@@ -930,7 +1051,7 @@ class Human {
       }
       if (!hit && !A && !a.ok) {
         this.act = null;
-      } else if (this.attackTime(a) >= (run ? this.M.attack.leave : this.M.attack.ready) && hit) {
+      } else if (this.attackTime(a) >= (run ? big.leave : big.ready) && hit) {
         this.doneId = a.id;
         this.act = null;
       }
@@ -981,7 +1102,7 @@ class Human {
       const df = wrap(I.face - this.last.face);
       if (!a) {
         B[0] -= df * w * .75;
-        B[3] += cl(this.hz0 == null ? 0 : (this.hz0 - this.hipsZ) / dt, -200, 200) * dt * .5 * w;
+        if (this.throwT == null || this.throwAs !== 'slam') B[3] += cl(this.hz0 == null ? 0 : (this.hz0 - this.hipsZ) / dt, -200, 200) * dt * .5 * w;
       }
       this.hz0 = this.hipsZ;
       [B[0], B[1]] = spr(cl(B[0], -1.3, 1.3), B[1], 2.7, .5, dt);
@@ -1592,8 +1713,9 @@ class Human {
   }
 
   /* as: which throw from the moves file. toss lets go of the bat to show that it can, pop is the free hand alone */
-  toss(as = 'toss') {
+  toss(as = 'toss', d = 0) {
     this.throwT = 0;
+    this.throwD = d; // seconds to its contact, if it has one
     this.throwAs = as;
   }
 }

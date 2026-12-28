@@ -14,7 +14,13 @@ const RAD = Math.PI / 180;
 const P = 1.333;
 const W = .18;
 /* scenes: [seconds, { go: degrees, hit: degrees, toss }] */
-const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], back: [[1, { go: 90 }], [1, { go: -90 }], [.5, { go: 0 }], [.5, { go: 180 }], [.4, { go: 45 }], [1, {}]], taps: [[.3, {}], [.1, { go: 90 }], [.4, {}], [.05, { go: 0 }], [.5, {}]], hits: [[.4, {}], [P, { hit: 0 }], [P, { hit: 0 }], [.6, {}]], fast: [[.4, {}], [.667, { hit: 0 }], [.667, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 60 }], [.4, { hit: 60 }], [1, {}]], cancel: [[.4, {}], [.15, { hit: 0, every: P }], [.5, { go: 180 }], [.2, { hit: 0, every: P }], [.6, {}]], chase: [[.6, { go: 90 }], [.27, { hit: 90, every: P }], [.5, { go: 90 }], [.27, { hit: -60, every: P }], [.6, { go: -90 }], [.6, {}]], toss: [[.3, {}], [1.5, { toss: 1 }], [.3, {}]] };
+const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], back: [[1, { go: 90 }], [1, { go: -90 }], [.5, { go: 0 }], [.5, { go: 180 }], [.4, { go: 45 }], [1, {}]], taps: [[.3, {}], [.1, { go: 90 }], [.4, {}], [.05, { go: 0 }], [.5, {}]], hits: [[.4, {}], [P, { hit: 0 }], [P, { hit: 0 }], [.6, {}]], fast: [[.4, {}], [.667, { hit: 0 }], [.667, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 60 }], [.4, { hit: 60 }], [1, {}]], cancel: [[.4, {}], [.15, { hit: 0, every: P }], [.5, { go: 180 }], [.2, { hit: 0, every: P }], [.6, {}]], chase: [[.6, { go: 90 }], [.27, { hit: 90, every: P }], [.5, { go: 90 }], [.27, { hit: -60, every: P }], [.6, { go: -90 }], [.6, {}]], toss: [[.3, {}], [1.5, { toss: 1 }], [.3, {}]],
+  wind: [[.4, {}], [1.6, { charge: 1 }], [1.7, { hit: 0, wind: .1, every: 9 }], [.4, {}], [.25, { charge: 1 }], [.8, { hit: 0, wind: .1, every: 9 }], [.4, { charge: 1 }], [.6, {}]],
+  prowl: [[.4, { go: 90 }], [1.2, { go: 90, charge: 1 }], [.6, { go: 90, hit: 90, wind: .1, every: 9 }], [.5, { go: 90 }], [.4, { go: 90, charge: 1 }], [.5, { charge: 1 }], [.4, { go: 0, charge: 1 }], [.5, {}]],
+  slam: [[.4, {}], [1.6, { toss: 'slam', d: .35 }], [.4, { go: 90 }], [1, { go: 90, toss: 'slam', d: .5 }], [.4, {}], [.2, { toss: 'slam', d: .35 }], [1, { go: 0 }]],
+  throws: [[.4, {}], [.9, { toss: 'pop' }], [.4, { go: 0 }], [.8, { go: 0, toss: 'pop' }], [.5, { charge: 1 }], [.8, { charge: 1, toss: 'pop' }], [.5, {}]],
+  slides: [[.4, {}], [.2, { go: 0, fast: 1100, toss: 'slide' }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1100, toss: 'slide' }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1100, charge: 1, toss: 'slide' }], [.6, { hit: 0, wind: .1, every: 9 }]] };
+const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
   const H = new Human(nodes, M, set || {});
@@ -24,10 +30,11 @@ function play(name, stance, carry, fps, look, set) {
     y = 0,
     face = 0,
     goal = 0,
+    held = 0, // how far he is wound up, it goes on from one part of a scene into the next
     id = 0;
   for (const [long, q] of SCENES[name]) {
     if (q.hit != null) id++;
-    if (q.toss) H.toss();
+    if (q.toss) H.toss(q.toss === 1 ? 'toss' : q.toss, q.d);
     const n = Math.round(long * fps);
     for (let i = 0; i < n; i++) {
       const a = q.go ?? q.hit;
@@ -35,8 +42,8 @@ function play(name, stance, carry, fps, look, set) {
       face +=
         Math.atan2(Math.sin(goal - face), Math.cos(goal - face)) * (1 - Math.exp(-dt * (q.hit != null ? 30 : 16)));
       if (q.go != null) {
-        x -= Math.sin(goal) * 330 * dt;
-        y += Math.cos(goal) * 330 * dt;
+        x -= Math.sin(goal) * (q.fast || 330) * dt;
+        y += Math.cos(goal) * (q.fast || 330) * dt;
       }
       H.step(dt, {
         x,
@@ -46,8 +53,9 @@ function play(name, stance, carry, fps, look, set) {
         move: q.go != null,
         stance,
         carry,
+        charge: (held = q.charge ? held + dt / FULL : 0) || null,
         fight: q.hit != null,
-        attack: q.hit != null ? { id, wind: W * (q.every || long), every: q.every || long, t: (i + 1) * dt } : null
+        attack: q.hit != null ? { id, wind: q.wind || W * (q.every || long), every: q.every || long, t: (i + 1) * dt } : null
       });
       look(H, q, i * dt);
     }
@@ -67,8 +75,9 @@ const note = (k, v, at, low) => {
 
 for (const sc in SCENES) {
   for (const st in M.stances) {
+    if (st === M.wind.stance) continue; // only the end of a wind up, never a way to stand: see the scenes wind and prowl
     for (const ca in M.run.carry) {
-      if ((sc === 'idle' || sc === 'hits' || sc === 'cancel' || sc === 'toss') && ca !== Object.keys(M.run.carry)[0]) {
+      if ((sc === 'idle' || sc === 'hits' || sc === 'cancel' || sc === 'toss' || sc === 'wind') && ca !== Object.keys(M.run.carry)[0]) {
         continue;
       }
       const old = {};
@@ -121,7 +130,7 @@ for (const sc in SCENES) {
         }
         if (H.p.ride[0] >= 1 && !H.off) note('nudge', H.nudged, w);
 
-        if (q.hit == null && !H.off && !H.act && H.throwT == null) {
+        if (q.hit == null && !H.off && !H.act && H.throwT == null && H.p.holdR[0] >= 1 && !(q.charge && H.I.charge < 1)) {
           for (const n of ['shoulderR', 'armR', 'foreR', 'handR']) {
             const c = H.D.chest;
             const r = qm(qc(c), H.D[n]);
@@ -170,7 +179,7 @@ for (const sc in SCENES) {
             if (o) {
               const v = sub(a, o);
               const l = old['v' + n];
-              if (l) note(sc === 'fast' || sc === 'cancel' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
+              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
               old['v' + n] = v;
             }
             old['p' + n] = a;
