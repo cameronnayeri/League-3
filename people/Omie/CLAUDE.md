@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Beebo walks with the bat low in both hands (carry `ready`). His walk under Beebo in Effects at 0 puts it back on his shoulder (`strut`). A first try for Omie to compare
 - 2026-12-28: Beebo's wind up builds: first the bat tips back (stance and carry `cock`), then the full coil. His bat reaches a bomb he has just thrown from further away (`wCatch`), so a wound up swing catches a far throw. A bomb he hit blows up on an enemy under it however high it flies, unless `wTime` is on
 - 2026-12-28: Beebo has a passive to try, Rung: a champion his bomb catches is rung for 4 s, and the next hit of his bat on them (basic attack or W) deals bonus damage and gives him a burst of speed. `pOn` 0 in his numbers turns it off. The gold ring at their feet is in `public/fx/beebo-cel.js`, started by the events `bbtag` and `bbrung`, so it needs no new field in `net.js`
 - 2026-12-28: Beebo keeps looking where he slides while he winds up, throws and swings in it. A lower slide with one leg out and dust behind him, a coiled wind up standing (stance `coil`) and walking (carry `coil`), a walk that leans in more. For any champion moved by `human.js`: `look.stance(u)` and `look.carry(u)` in `champs.js` name a stance and a carry for right now. The trail of his bat is drawn through where the end of the bat really was (`env.batOf`)
