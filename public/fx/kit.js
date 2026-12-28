@@ -316,6 +316,7 @@
     ['houses.thick', 'Line round it: how thick', Houses.START.thick, .5, 6, .25, ' px'],
     ['houses.color', 'Color of shape and line', Houses.START.color, 0, 0, 0, 'color']
   ]);
+  for (const g in Hurt.SETTINGS) fx(g, Hurt.SETTINGS[g]); // what was just lost on a health bar (hurtbar.js)
   for (const g in Clicks.SETTINGS) fx(g, Clicks.SETTINGS[g]); // the marks where you click to walk (clicks.js)
   /* ---------- Snorkel's water jets (Q, and the sniper shot of her R): a glowing line that shoots out of the gun with a fade trailing behind the front, a bulb of water at the front with a glow streaking back from it ----------
    Colors and shapes from Cameron's Midjourney sheets. All of it is lit by adding light, so dark means see through. The line is made of fixed length pieces from the front back, cut at the gun, so it never stretches.

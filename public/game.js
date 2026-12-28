@@ -2069,7 +2069,7 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<b id="lv"></b><div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<b id="lv"></b><div><i id="hp"></i><em id="sh"></em><u id="hl"></u><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
@@ -3235,8 +3235,6 @@ const line = (a, b, c, lw) => {
   st(c, lw);
 };
 
-const lately = new WeakMap();
-
 function hp(u, x, y, z, wd, h, c, seg) {
   const nr = near();
   wd *= nr;
@@ -3251,28 +3249,14 @@ function hp(u, x, y, z, wd, h, c, seg) {
   g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
   const sh = u.shield || 0;
   const tot = Math.max(u.max, u.hp + sh);
-  /* what was just lost stays white for a moment, then drains */
-  let l = lately.get(u);
-  if (!l) lately.set(u, (l = { v: u.hp, hp: u.hp, t: 0, at: w.t }));
-  const pass = clamp(w.t - l.at, 0, .1);
-  l.at = w.t;
-  if (u.hp < l.hp - .5) l.t = .14;
-  l.hp = u.hp;
-  if (u.hp > l.v || u.hp <= 0) {
-    l.v = u.hp;
-  } else if ((l.t -= pass) <= 0) {
-    l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass);
-  }
-  if (l.v > u.hp) {
-    g.fillStyle = '#ffffff';
-    g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h);
-  }
   g.fillStyle = C[c];
   g.fillRect(X, Y, (wd * u.hp) / tot, h);
   if (sh > 0) {
     g.fillStyle = C.yel;
     g.fillRect(X + (wd * u.hp) / tot, Y, (wd * sh) / tot, h);
   }
+  /* what was just lost lights up, then shrinks away */
+  Hurt.draw(g, u, w.t, { x: X, y: Y, w: wd, h, tot, big: seg }, c);
   if (seg) {
     g.fillStyle = '#000';
     const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100;
@@ -4379,6 +4363,14 @@ function hud(dt) {
   css($('hp'), 'width', ((me.hp / tot) * 100).toFixed(1) + '%');
   css($('sh'), 'left', ((me.hp / tot) * 100).toFixed(1) + '%');
   css($('sh'), 'width', ((me.shield / tot) * 100).toFixed(1) + '%');
+  const lost = Hurt.at(me, w.t); // the same piece as over your head
+  const gone = Math.min(tot, lost.v + me.shield) - Math.min(tot, me.hp + me.shield);
+  css($('hl'), 'display', gone > 0 ? 'block' : 'none');
+  if (gone > 0) {
+    css($('hl'), 'left', (((me.hp + me.shield) / tot) * 100).toFixed(1) + '%');
+    css($('hl'), 'width', ((gone / tot) * 100).toFixed(1) + '%');
+    css($('hl'), 'background', Hurt.color('grn', lost.lit));
+  }
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');

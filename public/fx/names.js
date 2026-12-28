@@ -275,6 +275,8 @@ rows('Items', '', [
 rows('Hits and numbers', '', [
   ['Hit flash', 'Whoever is hit turns white, freezes for a blink and flinches. Most hits in the game use it.', p => { if (p.W3) p.W3.hit(p.u, p.foe, 1.6, true); }, { far: 260, lasts: 1, zoom: .5 }],
   ['Hit sparks', 'The plain sparks used where a champion has none of their own.', p => env.pop(p.foe.x, p.foe.y, 90, 7, 1, 340, 0), { far: 260, lasts: 1, zoom: .5 }],
+  ['Health bar: one big hit', 'The piece of health that was just lost lights up, then shrinks away.', p => { p.foe.hp = p.foe.max; p.at(.2, () => { p.foe.hp = p.foe.max * .65; }); }, { far: 260, lasts: 1.4, zoom: .6, group: 'Health bar damage' }],
+  ['Health bar: quick hits', 'Hits that come quickly after each other add up to one long lit piece.', p => { p.foe.hp = p.foe.max; for (let i = 0; i < 5; i++) p.at(.2 + i * .12, () => { p.foe.hp -= p.foe.max * .1; }); }, { far: 260, lasts: 1.8, zoom: .6, group: 'Health bar damage' }],
   ['Damage number', 'The white number that jumps off an enemy.', p => p.send({ k: 'num', t: p.foe, n: 84, by: p.u }), { far: 260, lasts: 1.2, zoom: .6 }],
   ['Ability damage number', 'The same in blue, for damage from an ability.', p => p.send({ k: 'num', t: p.foe, n: 210, by: p.u, spell: true }), { far: 260, lasts: 1.2, zoom: .6 }],
   ['Critical hit number', 'The bigger orange number with an exclamation mark.', p => p.send({ k: 'num', t: p.foe, n: 168, by: p.u, crit: 1 }), { far: 260, lasts: 1.2, zoom: .6 }],
