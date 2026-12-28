@@ -2,10 +2,10 @@
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000, say = process.argv.includes('say');
 /* the first half checks the ball itself with the two old switches on: how high it is says how it leaves, and a hit bomb blows up on the first enemy. The second half is how he plays now */
-const LIES = { ball: 0, wArc: 14, wArcTap: 6, wPower: 2000, wTap: 50, wBounce: 65, wHop: 1000, wAimed: 0, wLate: 0, qSet: 0, pBoth: 0, pLock: 0, pCd: 0, rFlip: 0, rDrop: 0, qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
+const LIES = { ball: 0, wWait: .1, wArc: 14, wArcTap: 6, wPower: 2000, wTap: 50, wBounce: 65, wHop: 1000, wAimed: 0, wLate: 0, qSet: 0, pBoth: 0, pLock: 0, pCd: 0, rFlip: 0, rDrop: 0, qHops: 0, qTouch: 0, qPop: 1, qGrow: 2.5, qStick: 85, qBounce: 40, qScrub: 40 }; // the bomb that lies there and is blown up with Q again: still in his numbers, behind these switches
 const OLD = { ...LIES, qAim: 0, qPop: 0, wTime: 1, wTouch: 1, wStill: 1, wWall: 0, wKeep: 1.2, qSmall: 100, qLeft: 100, qStick: 40, wPower: 1500, qHigh: 240, qFall: 1800, qFuse: 4, eLen: 330, eFast: 1100, wQuick: 0, wPush: 110 };
 const mk = (set = {}, neo) => {
-  set = neo === 3 ? set : neo === 2 ? { ball: 0, ...set } : neo ? { ...LIES, ...set } : { ...OLD, ...set };
+  set = neo === 3 ? set : neo === 2 ? { ball: 0, wWait: .1, ...set } : neo ? { ...LIES, ...set } : { ...OLD, ...set };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
   u.rank.q = u.rank.w = u.rank.e = u.rank.r = 1; u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
@@ -136,9 +136,11 @@ const C = { x: X + 400, y: Y }, out = { x: X + 2000, y: Y };
   t.go(1.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.2); ok('and he can throw it again soon after the catch', !!t.bomb()); }
 { const t = mk({}, 3), d = t.foe(X + 500, Y, 1), far = t.foe(X + 900, Y, 1); t.s({ k: 'w', x: X + 900, y: Y }); t.go(.7); t.s({ k: 'q', x: X + 900, y: Y }); t.go(.1); t.s({ k: 'w', x: X + 900, y: Y }); t.go(2); const z = t.bomb();
   ok('hit with the bat it stops on the first champion, knocks them back and drops just behind them', z && z.how === 'rest' && z.x > X + 500 && z.x < X + 800 && d.low < HP && far.low === HP && t.n('bbthru').length === 1, z && z.how, z && z.x - X | 0, d.hp | 0, far.hp | 0); }
-{ const t = mk({}, 3), d = t.foe(X + 420, Y, 1); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); const a = d.hp; t.s({ k: 'e', x: X, y: Y }); t.go(.1); const x = t.u.x;
-  ok('E blows up the ball that is out, and he stays where he is', d.hp < a && !t.bomb() && Math.abs(x - X) < 5 && t.n('bbboom').length === 2);
-  t.s({ k: 'q', x: X + 300, y: Y }); t.go(.2); ok('a new ball is in his hand at once', !!t.bomb()); }
+{ const t = mk({}, 3); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); t.s({ k: 'e', x: X - 600, y: Y }); t.go(.6); ok('E is his dash with the ball out too, and the ball stays', t.u.x < X - 300 && !!t.bomb() && t.bomb().how === 'rest', t.u.x - X | 0); }
+{ const t = mk({}, 3), d = t.foe(X + 400, Y, 1); t.bat({ x: X + 900, y: Y }, .05); t.go(.2); const z = t.bomb(), v = z && Math.hypot(z.vx, z.vy), on = t.n('bbhit').length; t.go(1);
+  ok('W hits the ball straight out of his hand, fast, and the first champion stops it', on === 1 && d.low < HP && t.bomb() && t.bomb().how === 'rest' && t.bomb().x > X + 380 && t.bomb().x < X + 700, on, d.low | 0, t.bomb() && t.bomb().x - X | 0); }
+{ const far = hold => { const t = mk({}, 3); t.bat({ x: X + 1500, y: Y }, hold); let n = 0; t.go(2, () => { const z = t.bomb(); if (z && z.how === 'shot') n++; }); return [t.bomb().x - X, n / 60]; }, a = far(.02), b = far(.7);
+  ok('a tap goes short, wound up it goes far, and either is there in under half a second', a[0] > 450 && a[0] < 700 && b[0] > 1050 && b[0] < 1300 && b[1] < .5, a[0] | 0, b[0] | 0, b[1].toFixed(2)); }
 { const t = mk({}, 3), d = t.foe(X - 80, Y, 1); t.s({ k: 'e', x: X + 600, y: Y }); t.go(.6);
   ok('E with the ball in his hand throws him toward the cursor and hurts those around where he was', t.u.x > X + 300 && d.hp < HP && !t.bomb(), t.u.x - X | 0, d.hp | 0); }
 { const t = mk({}, 3), a = t.foe(X + 400, Y + 150, 1); t.s({ k: 'q', x: X + 400, y: Y }); t.go(1); const h = a.hp; t.s({ k: 'r', x: X, y: Y }); t.go(2.5); const z = t.bomb();

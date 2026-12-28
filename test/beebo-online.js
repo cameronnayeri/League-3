@@ -34,7 +34,7 @@ const { srv, player, server, started } = online();
   ok('the hit is on his own page at once', a.me.bbLast && a.me.bbLast.hard === 1 && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.hard, A.ev.filter(e => /bb/.test(e[1])).join(' '));
   await wait(1200);
   ok('it hurts the enemy and lies there for both', b.me.hp < hp && bombs() === 1 && theirs() === 1, hp | 0, b.me.hp | 0, bombs(), theirs());
-  a.cmd({ k: 'e', x: a.me.x, y: a.me.y }); await wait(500);
+  a.cmd({ k: 'q', x: a.me.x, y: a.me.y }); await wait(1200);
   ok('no bomb left hanging', bombs() === 0, bombs());
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
