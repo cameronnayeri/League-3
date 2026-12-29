@@ -17,12 +17,13 @@ OUT = os.path.join(os.path.dirname(__file__), '../../../public/assets/face')
 
 # key: (picture, left, top, how wide the square is)
 CROPS = {
-    'clobber': ('clobber.png', 615, 25, 300),
+    'clobber': ('clobber.png', 662, 25, 300),
     'snorkel': ('snorkel.png', 800, 25, 330),
     'drunk': ('drunk.png', 825, 55, 310),
     'ike': ('ike-close.png', 690, 10, 240),
     'smokey': ('smokey-draft.png', 965, 15, 390),
     'roamer': ('roamer-ok-for-now.png', 655, 25, 270),
+    'nue': ('goro.png', 460, 115, 420),
 }
 
 if len(sys.argv) < 2:
