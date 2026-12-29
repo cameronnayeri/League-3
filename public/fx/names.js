@@ -296,6 +296,7 @@ rows('What is wrong with somebody', '', [
   ['Burn ring', 'The dotted red ring under somebody who is burning.', p => p.hold(2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { lasts: 2.4, zoom: .6 }],
   ['Charm heart', 'A pink heart that beats over the head of somebody who is charmed. Everybody gets it, whoever charmed them.', p => { p.foe.charm = { left: 2, by: null }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6, group: 'Charmed' }],
   ['Revealed eyes', 'A pair of see-through eyes over the head of a champion the other team sees wherever they are. Everybody gets it, whoever revealed them.', p => p.hold(2, () => { p.foe.revT = .2; }), { lasts: 2.4, zoom: .6 }],
+  ['Ghosted', 'Pale copies that trail behind a champion who walks through units, and one that sways beside them while they stand. Everybody gets it, whichever ability does it.', p => { p.hold(3, () => { p.u.ghT = .2; }); p.at(1, () => p.walk(420, 60)); }, { far: 330, lasts: 3.4, zoom: .7 }],
   ['Fear mark', 'The purple ring and the shaking exclamation mark on somebody who runs away in fear.', p => { p.foe.charm = { left: 2, by: null, fear: .01, x: p.u.x, y: p.u.y }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [

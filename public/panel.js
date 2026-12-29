@@ -377,6 +377,11 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           v => pt('god', { v })
         ),
         sw(
+          'Ghosted',
+          () => m().ghT > 0,
+          v => pt('ghosted', { v })
+        ),
+        sw(
           'Stay at this level',
           () => m().lock,
           v => pt('lock', { v })
