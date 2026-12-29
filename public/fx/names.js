@@ -159,6 +159,10 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Heart rip', 'The kill: a huge red flash and ring, a burst of blood, and the heart flying back to his hand and beating.', p => p.show('ikerip', { v: 'none', ...on(p.foe) }), { far: 170, lasts: 3.6, zoom: .6, group: 'Ike: heart rip R' }],
     ['Heart rip heal', 'Red strands that wind up round him and into his chest as it heals him.', p => p.show('ikewheal', { v: 'none' }), { far: 330, lasts: 1.2, zoom: .5, group: 'Ike: heart rip R' }],
     ['Execute glow', 'The line on an enemy\'s health bar, and the red glow when his R would kill.', p => p.hold(2, () => { p.foe.hp = p.foe.max * .1; }), { far: 330, lasts: 2.4, zoom: .6 }]]);
+  /* his second kit (vKind 2): switched for as long as it plays */
+  const neu = p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 2; p.after(() => { K.vKind = was; }); };
+  I('Q', [['Ike katana drawn on the spot', 'His second kit: he pulls the katana without a dash. A stand in.', p => { neu(p); p.cast('q'); }, { far: 330, lasts: 1.6, zoom: .6, group: 'Ike: katana E' }]]);
+  I('E', [['Ike kick off', 'His second kit: he dashes to an enemy, kicks them and springs back over their head. Stand ins.', p => { neu(p); p.cast('e'); }, { far: 420, lasts: 2, group: 'Ike: kick E' }]]);
   I('Any time', [['Ike dash dust', 'The sharp anime dust he kicks up on every dash. Q, E and R all use it.', p => p.cast('e'), { far: 600, lasts: 1.8, group: 'Ike: dash dust' }]]);
   I('Not used now', [['Ike motorbike', 'The bike that rolled on alone after his old R.', 'The ability is gone and the bike is no longer sent. The code that draws it is left over.']]); }
 

@@ -139,6 +139,7 @@ PLAIN = {
     'ike.q': ('#ffe2b0', '#7a3a12', [('🔪', 64, 64, 110, -40, 0), ('💨', 26, 92, 50, 0, 1)]),
     'ike.w': ('#ffd9c2', '#6a1a2a', [('🎯', 58, 62, 100, 0, 0), ('🔪', 96, 92, 54, -30, 0)]),
     'ike.e': ('#d8eeff', '#1c3a6a', [('🗡️', 66, 62, 112, 0, 0), ('💨', 28, 96, 46, 0, 1)]),
+    'ike.e2': ('#e4f3c8', '#3d5a1c', [('🥾', 66, 60, 104, -18, 0), ('💥', 28, 100, 48, 0, 0)]),
     'ike.r': ('#ffc2c2', '#5a0a14', [('🫀', 62, 64, 110, 0, 0), ('🩸', 100, 98, 42, 0, 0)]),
     'roamer.passive': ('#c9a8ff', '#2a1440', [('💼', 64, 66, 104, 0, 0)]),
     'roamer.q': ('#c9a8ff', '#2a1440', [('🐈‍⬛', 88, 36, 62, 0, 0), ('🐈‍⬛', 52, 80, 92, 0, 0)]),
@@ -260,7 +261,7 @@ def blowback():
 
 
 SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder') for a in ('passive', 'q', 'w', 'e', 'r')]
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder') for a in ('passive', 'q', 'w', 'e', 'r')]
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png

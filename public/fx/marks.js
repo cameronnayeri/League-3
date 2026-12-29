@@ -18,6 +18,6 @@
     return true;
   }
   /* Ike's Q, in every style: the one stab in front of where he lands, as far and as wide as it hits. It is there while he is on his way */
-  const slit = (e, u) => { const K = u.def.kit, go = e.r || 140; mark('markstab', { ...e, x: e.x + e.dx * go, y: e.y + e.dy * go }, (u.r + K.qFront) / 210, K.qSide / 45); };
+  const slit = (e, u) => { const K = Cast.stabOf(u), go = e.r || 140; mark('markstab', { ...e, x: e.x + e.dx * go, y: e.y + e.dy * go }, (u.r + K.qFront) / 210, K.qSide / 45); };
   return { mark, slit, marks: { get on() { return on(); }, set on(v) { window.FX.set('marks.on', v ? 1 : 0); } } };
 };

@@ -107,7 +107,7 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('regen', 'Healing over time', 0, 200, .5);
   T('spx', 'Ability damage', 0, 500, 5, '%');
   for (const a of ['q', 'w', 'e', 'r']) {
-    if (c.cd[a][0]) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
+    if (c.cd[a][0] || (c.cd2 && c.cd2[a][0])) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
   }
 }
 
@@ -1315,10 +1315,11 @@ function World(mapSettings, opt = {}) {
   };
 
   w.speed = speed;
+  const cdOf = d => (d.cd2 && d.kit.vKind === 2 ? d.cd2 : d.cd); // a second kit can have its own cooldowns (Ike)
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(u.def.cd[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);

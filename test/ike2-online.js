@@ -1,0 +1,47 @@
+// Ike's second kit over a slow line: his own page and the other one agree about the katana, the sneak on W and the kick
+const { ok, wait, up, until, online } = require('./lib.js');
+const { srv, player, server, started } = online();
+const ID = 'CHAMPS.ike.kit.vKind';
+(async () => {
+  await up(server);
+  const A = player('Cam', 'ike');
+  await until(() => A.code);
+  const B = player('Foe', 'clobber', A.code);
+  await until(() => A.lobby && A.lobby.all.length > 1);
+  A.L.send({ k: 'room', mode: 'practice' });
+  A.L.send({ k: 'team', v: 0 });
+  B.L.send({ k: 'team', v: 1 });
+  await until(() => new Set(A.lobby.all.map(p => p.team)).size === 2, 5000);
+  A.L.send({ k: 'start' });
+  await started(A, B);
+  await wait(300);
+  const a = A.M, b = B.M;
+  A.L.send({ k: 'tune', set: { [ID]: 2 } });
+  for (const M of [a, b]) M.tune({ set: { [ID]: 2 } }); // game.js does this when the server says so
+  A.L.send({ k: 'pt', a: 'level', n: 18 });
+  const Y = 2130, cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length, ike = () => b.w.champs.find(u => u !== b.me && u.key === 'ike');
+  const put = async (x, x2) => { A.L.send({ k: 'hack', x, y: Y }); B.L.send({ k: 'hack', x: x2, y: Y }); await wait(700); };
+  await put(-400, 0);
+  ok('he has all of it at level 18', a.me.rank.q === 5 && a.me.rank.w === 5 && a.me.rank.e === 5, JSON.stringify(a.me.rank));
+  const foe = () => a.w.champs.find(u => u !== a.me && u.key === 'clobber'), side = () => { const f = foe(); return { x: f.x, y: f.y }; };
+  const x0 = a.me.x, t0 = side();
+  a.cmd({ k: 'e', ...t0 });
+  await wait(60);
+  ok('his own page starts the dash at once', !!a.me.dash || !!a.me.leap || Math.abs(a.me.x - x0) > 20);
+  await wait(1100);
+  const d = Math.hypot(a.me.x - t0.x, a.me.y - t0.y), o = ike();
+  ok('he sprang back off them', d > 380 && d < 520, d | 0);
+  ok('one kick on each page', cnt(A, 'ikekick') === 1 && cnt(B, 'ikekick') === 1, cnt(A, 'ikekick'), cnt(B, 'ikekick'));
+  ok('the other page has him in the same place', !!o && Math.abs(Math.hypot(o.x - b.me.x, o.y - b.me.y) - d) < 40, o && Math.hypot(o.x - b.me.x, o.y - b.me.y) | 0, d | 0);
+  a.cmd({ k: 'q', ...side() });
+  await wait(500);
+  ok('the katana is out on both pages', a.me.ikK === 3 && ike() && ike().ikK === 3, a.me.ikK, ike() && ike().ikK);
+  a.cmd({ k: 'w', ...side() });
+  await wait(1500);
+  ok('he is hidden from the other page while he charges W', !ike());
+  a.cmd({ k: 'w', ...side() });
+  await wait(700);
+  ok('and seen again after the stab, one on each page', !!ike() && cnt(A, 'ikeqstab') === 1 && cnt(B, 'ikeqstab') === 1, cnt(A, 'ikeqstab'), cnt(B, 'ikeqstab'));
+  srv.kill();
+  process.exit();
+})().catch(e => { console.log(e); srv.kill(); process.exit(1); });
