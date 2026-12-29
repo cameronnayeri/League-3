@@ -107,7 +107,7 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('regen', 'Healing over time', 0, 200, .5);
   T('spx', 'Ability damage', 0, 500, 5, '%');
   for (const a of ['q', 'w', 'e', 'r']) {
-    if (c.cd[a][0]) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
+    if (c.cd[a][0] || (c.cd2 && c.cd2[a][0])) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
   }
 }
 
@@ -1018,6 +1018,7 @@ function World(mapSettings, opt = {}) {
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.body = u => u.kind === 'champ' && u.dead && !u.prop; // lies on the ground until they are back. Not the training dummy
   w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
   /* would that team see them without Revealed? */
   const seenAnyway = (team, u) =>
@@ -1314,10 +1315,11 @@ function World(mapSettings, opt = {}) {
   };
 
   w.speed = speed;
+  const cdOf = d => (d.cd2 && d.kit.vKind === 2 ? d.cd2 : d.cd); // a second kit can have its own cooldowns (Ike)
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(u.def.cd[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
@@ -1817,8 +1819,18 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
+      /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
+      if (!CL) {
+        t.leap = null;
+        t.z = 0;
+        if (!walkable(n, t.x, t.y)) {
+          const q = nearFree(n, t.x, t.y);
+          t.x = t.px = q.x;
+          t.y = t.py = q.y;
+        }
+      }
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
       if (t.streak) {
@@ -2030,9 +2042,9 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  // champions walk through units while rules.ghost is on
+  // champions walk through units while rules.ghost is on, or while they are ghosted (ghost() in a kit)
   const brush = u => {
-    if (!rules.ghost) bump(u, 34, speed(u));
+    if (!rules.ghost && !(u.ghT > 0)) bump(u, 34, speed(u));
   };
 
   let cells = new Map();
@@ -2455,14 +2467,14 @@ function World(mapSettings, opt = {}) {
       return;
     }
     if (u.stun > 0 || u.up > 0 || u.charm) {
-      if (k === 'move' || k === 'attack' || k === 'amove') u.buf = c;
+      if (k === 'move' || k === 'attack' || k === 'amove' || k === 'grab') u.buf = c;
       return;
     }
 
     /* what was pressed meanwhile happens right after */
     if (u.halt > 0) {
       if ('qwer'.includes(k)) u.sbuf = c;
-      else if (k === 'move' || k === 'attack' || k === 'amove' || k === 'stop') u.buf = c;
+      else if (k === 'move' || k === 'attack' || k === 'amove' || k === 'stop' || k === 'grab') u.buf = c;
       return;
     }
 
@@ -2532,6 +2544,17 @@ function World(mapSettings, opt = {}) {
       const q = nearFree(n, c.x, c.y);
       u.path = null;
       u.order = { k, x: q.x, y: q.y, t, only: c.only };
+    } else if (k === 'grab') {
+      /* a thing on the street an ally put there for them (Roamer's lantern, lamp in a kit): taken from here, or once they have walked close enough */
+      const z = w.lampAt(u, c, 160);
+      if (!z) return;
+      stopAttack(u, 1);
+      u.recall = 0;
+      const q = nearFree(n, z.x, z.y);
+      /* close enough already, and it is still in the air: waits right here */
+      u.order = dist(z, u) <= ownerOf(z).def.kit.eTake + u.r ? { k: 'stop', lamp: z } : { k: 'move', x: q.x, y: q.y, lamp: z };
+      u.path = null;
+      reachFor(u);
     } else if (k === 'recall') {
       if (u.atPad) return;
       stopAttack(u);
@@ -2540,6 +2563,28 @@ function World(mapSettings, opt = {}) {
       u.recall = rules.recall;
       emit('recall', { u });
     }
+  }
+
+  /* whose it is: on a player's page a zone of somebody else only knows their id */
+  const ownerOf = z => (z.own && typeof z.own === 'object' ? z.own : w.units.find(q => q.id === z.own));
+  /* the nearest thing an ally can take within r of the spot p */
+  w.lampAt = (u, p, r) => {
+    let b = null;
+    for (const z of w.zones) {
+      if (z.done || !z.k || z.team !== u.team || dist(z, p) > r) continue;
+      const o = ownerOf(z);
+      if (!o || o === u || o.dead || hook(o).lamp !== z.k) continue;
+      b = z;
+      r = dist(z, p);
+    }
+    return b;
+  };
+  /* somebody on their way to one: takes it as soon as they can */
+  function reachFor(u) {
+    const z = u.order && u.order.lamp;
+    if (!z || z.done || busy(u) || u.port) return;
+    const o = ownerOf(z);
+    if (o && !o.dead && hook(o).take(o, z, u)) hook(o).grab(o, z, u);
   }
 
   const closest = (u, to, r, only) => {
@@ -2704,6 +2749,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (held(u)) return;
+    if (u.order && u.order.lamp) reachFor(u);
 
     if (u.leap) {
       const j = u.leap;
@@ -3029,6 +3075,12 @@ function World(mapSettings, opt = {}) {
       reveal(t, s) {
         if (CL || t.kind !== 'champ' || t.dead || t.inv > 0) return;
         t.revT = Math.max(t.revT || 0, s);
+      },
+      /* ghosted: this champion walks through units for s seconds. Pale copies trail behind them (fx/ghosted.js). On your own page only
+         for yourself, the server says it about everybody else */
+      ghost(t, s) {
+        if (t.kind !== 'champ' || t.dead || (CL && t.pid !== 'me')) return;
+        t.ghT = Math.max(t.ghT || 0, s);
       },
       halt(u, s) {
         u.halt = Math.max(u.halt || 0, s);
@@ -3388,12 +3440,13 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.revT > 0) u.revT -= TICK;
+    if (u.ghT > 0) u.ghT -= TICK;
     /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
     if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
-    /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
+    /* Snorkel's mark (Q, or any ability in her second kit) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
       if (!u[k] || (u[k].t -= TICK) > 0) continue;
       const by = w.champs.find(q => q.id === u[k].by);
@@ -4069,7 +4122,7 @@ function World(mapSettings, opt = {}) {
           PF.in('Rules: bots');
           brain(u);
           PF.out();
-        }
+        } else if (u.dummy && !u.dead) lampFor(u);
         PF.in('Rules: champions');
         champ(u);
         PF.out();
@@ -4204,17 +4257,18 @@ function World(mapSettings, opt = {}) {
     }
 
     const spec = CAST.LIST[u.key];
+    const ai = u.def.kit && u.def.kit.vKind === 2 && spec.ai2 ? { ...spec.ai, ...spec.ai2 } : spec.ai;
     const holdOff = w.hook(u).wait;
     for (const k of 'qwer') {
       if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
       if (holdOff ? !holdOff(u, k, t) : some(.35)) {
-        const [how, , v, wait] = spec.ai[k] || [];
+        const [how, , v, wait] = ai[k] || [];
         return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
       }
     }
-    for (const k of ['r', ...Object.keys(spec.ai).filter(q => q !== 'r')]) {
-      if (!spec.ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = spec.ai[k];
+    for (const k of ['r', ...Object.keys(ai).filter(q => q !== 'r')]) {
+      if (!ai[k]) continue; // nothing made yet
+      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = ai[k];
       if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
       const far = typeof range === 'string' ? u.def.kit[range] : range;
       if (how === 'ally') {
@@ -4240,9 +4294,22 @@ function World(mapSettings, opt = {}) {
   }
   /* the next thing on a bot's shopping list. planN is how far down they are, since an upgrade does not fill another slot */
   const wants = u => CAST.LIST[u.key].plan[(u.planN = u.planN || 0)];
+  /* bots: takes an ally's lantern to get away, or to join them. One that stands still always takes it, so it can be tried alone */
+  function lampFor(u) {
+    if (busy(u) || u.stun > 0 || u.up > 0 || u.charm) return false;
+    if (u.order && u.order.lamp && !u.order.lamp.done) return true;
+    const z = w.lampAt(u, u, u.mode ? 700 : 350);
+    if (!z || (!u.mode && z.t < 1.5)) return false; // it lies there long enough to be seen
+    const o = ownerOf(z);
+    if (u.mode && u.hp > u.max * .5 && dist(u, o) < 700) return false;
+    if (u.mode && w.champs.some(t => foes(u, t) && w.sees(u.team, t) && dist(t, o) < dist(t, u) && u.hp < u.max * .5)) return false;
+    obey(u, { k: 'grab', x: z.x, y: z.y });
+    return true;
+  }
   function brain(u) {
     if ((u.wait -= TICK) > 0 || u.dead) return;
     u.wait = rr(.12, .26);
+    if (lampFor(u)) return;
     if (u.mode === 'walk') {
       if (!u.order) {
         const a = Math.random() * 6.28;
@@ -4385,7 +4452,7 @@ function World(mapSettings, opt = {}) {
       u.prop = 1;
       u.name = o.prop;
     }
-    u.mode = mode === 'still' ? '' : mode;
+    u.mode = mode === 'still' || mode === 'dead' ? '' : mode;
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
     raise(u, o.level || 1);
@@ -4399,6 +4466,8 @@ function World(mapSettings, opt = {}) {
       }
     }
     u.hp = u.max;
+    /* a body on the ground, to test with. It stays until it is removed */
+    if (mode === 'dead') Object.assign(u, { dead: true, hp: 0, respawn: Infinity });
     return u;
   };
   /* someone leaves the match for good */
@@ -4545,6 +4614,10 @@ function World(mapSettings, opt = {}) {
       case 'god':
         u.god = c.v == null ? !u.god : !!c.v;
         if (u.god) u.hp = u.max;
+        return;
+      case 'ghosted':
+        if (u.dead) return 'You are dead. Press Revive first';
+        u.ghT = (c.v == null ? !(u.ghT > 0) : c.v) ? 1e6 : 0;
         return;
       case 'lock':
         u.lock = c.v == null ? !u.lock : !!c.v;

@@ -5,8 +5,9 @@ How: every bone turns the way it turned from the take's own rest pose, carried o
 are swung to match first. The rules move him, so the hips only go up and down, never along the street. The fingers make a fist, taken from his own slash.
 Each move in MOVES: take, plan ([second of the finished move, picture of the take], straight lines between), hit (when it lands, for ike.json), and
 mirror (left and right swapped: the take stabs with the right hand, his switchblade is in the left), aim ([picture, hand]: the whole move is turned so that hand reaches straight ahead there),
+air (the rules lift him too, 90 units up and down until it hits: that much, in lengths of his legs, is taken off the hips, or he would fly twice as high),
 wrist (his left wrist stays straight with the forearm, so the switchblade, which points along his forearm, stabs straight ahead)."""
-import bpy, os
+import bpy, math, os
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, '..', 'art', 'ike', 'moves')
 SMPL = {'Pelvis': 'hips', 'Spine1': 'spine', 'Spine2': 'spine1', 'Spine3': 'chest', 'Neck': 'neck', 'Head': 'head', **{f'{s}_{a}': b + s for s in 'LR' for a, b in (('Hip', 'leg'), ('Knee', 'shin'), ('Ankle', 'foot'), ('Foot', 'toe'), ('Collar', 'shoulder'), ('Shoulder', 'arm'), ('Elbow', 'fore'), ('Wrist', 'hand'))}}
@@ -23,6 +24,8 @@ MOVES = {
   'katana2': dict(take='slash_out', plan=[(0, 12), (.15, 20), (.27, 26), (.4, 31), (.7, 52), (.85, 60)], hit=.27, mirror=1, aim=(26, 'L')),   # E katana attack 2 (Mixamo Sword Outward Slash, mirrored), starts where katana1 ends
   'dash': dict(take='dash', plan=[(0, 1), (.05, 5), (.22, 17), (.27, 23), (.4, 30), (.65, 52), (.8, 58)], hit=.27),                # E: dives ahead, lands in a crouch with a hand down, stands
   'sneak': dict(take='sneak', plan=[(0, 1), (32 / 30, 33)]),                                                     # Q charging: Mixamo Sneak Walk, on repeat
+  'vault': dict(take='run-to-flip', plan=[(0, 3), (.2, 14), (.3, 16)], hit=.2),                                      # E in, second kit (Mixamo Run To Flip): the run up, then a foot planted high on the enemy
+  'backflip': dict(take='run-to-flip', plan=[(0, 14), (.04, 18), (.26, 34), (.32, 39.5), (.46, 44), (.62, 47)], hit=.32, air=.83),   # E out, the rest of the same take: pushes off, flips backward, lands in a crouch
   'ride': dict(take='motorcycle', plan=[(0, 1), (1.6, 20)]),                                                             # sitting on the bike, holding the bars
 }
 EVENTS = {n: m['hit'] for n, m in MOVES.items() if 'hit' in m}
@@ -67,6 +70,6 @@ def clips(rig, sc, fps, own):
       if m.get('wrist'): Q['handL'] = (Q['foreL'].to_matrix() @ R['foreL'].transposed() @ R['handL']).to_quaternion()   # wrist kept straight, so the switchblade points along the arm
       for b in fingers:
         if b.name in fist and b.parent.name in Q: Q[b.name] = (Q[b.parent.name].to_matrix() @ fist[b.parent.name].to_matrix().transposed() @ fist[b.name].to_matrix()).to_quaternion()
-      drop = (F0[1]['hips'].z * (1 - u) + F1[1]['hips'].z * u - stand - floor) * k; poses.append((Q, rig.data.bones['hips'].head_local + Ai @ Vector((0, 0, drop))))   # only up and down
+      drop = (F0[1]['hips'].z * (1 - u) + F1[1]['hips'].z * u - stand - floor) * k; drop -= math.sin(math.pi * min(t / m['hit'], 1)) * m['air'] * (J['hips'].z - toe) if 'air' in m else 0; poses.append((Q, rig.data.bones['hips'].head_local + Ai @ Vector((0, 0, drop))))   # only up and down
     done[n] = {'fps': fps, 'poses': poses}; print('take', n, m['take'], len(frames), 'pictures ->', len(poses), 'frames')
   return done

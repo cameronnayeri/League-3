@@ -8,8 +8,8 @@
 (window.Effects ||= {}).marks = env => {
   env.fx('Styles', [['marks.on', 'Hit areas on the ground', 1, 0, 1, 1, ['Off', 'On']]]);
   const on = () => !!window.FX.get('marks.on');
-  const SHEETS = { roamer: ['markcats'], drunk: ['drunkwash'], clobber: ['markupper', 'markhay'] };
-  for (const key in SHEETS) env.drawnFor(key, SHEETS[key], { low: 1, style: key === 'drunk' ? '' : 'cel', when: on }); // loaded behind the game, see drawn.js
+  const SHEETS = { roamer: ['markcats'], drunk: ['drunkwash'], clobber: ['markupper', 'markhay'], ike: ['markstab'] };
+  for (const key in SHEETS) env.drawnFor(key, SHEETS[key], { low: 1, style: key === 'drunk' || key === 'ike' ? '' : 'cel', when: on }); // loaded behind the game, see drawn.js
   function mark(name, e, long = 1, wide = long, big = false) {
     if (!on()) return false;
     const n = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / n, dy = e.dy / n, side = dx < 0 ? -1 : 1; // the drawing never lies upside down
@@ -17,5 +17,7 @@
     env.drawn({ name, big, turn: 1, lie: 1, quick: 1, ...at, dx, dy, at: () => at });
     return true;
   }
-  return { mark, marks: { get on() { return on(); }, set on(v) { window.FX.set('marks.on', v ? 1 : 0); } } };
+  /* Ike's Q, in every style: the one stab in front of where he lands, as far and as wide as it hits. It is there while he is on his way */
+  const slit = (e, u) => { const K = Cast.stabOf(u), go = e.r || 140; mark('markstab', { ...e, x: e.x + e.dx * go, y: e.y + e.dy * go }, (u.r + K.qFront) / 210, K.qSide / 45); };
+  return { mark, slit, marks: { get on() { return on(); }, set on(v) { window.FX.set('marks.on', v ? 1 : 0); } } };
 };

@@ -346,6 +346,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
+    if (z.k === 'wbomb') return waterBomb(z);
+    if (z.k === 'slip') return;
     if (z.k === 'can') {
       const m = asset('jerrycan');
       const k = clamp(z.t / z.d, 0, 1);
@@ -540,7 +542,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
-    if (tarot.ground(z, col)) return true;
+    if (tarot.ground(z, col) || wetFloor(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -572,6 +574,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       case 'ticket':
         env.roamTicket(z); // Roamer's E, see fx/roamer.js
+        return true;
+      case 'lantern':
+        /* the E of his second kit. A thin ring for your own team: from here an ally can take it */
+        env.roamTicket(z, 1);
+        if (z.team === 0) {
+          const reach = Moba.CHAMPS.roamer.kit.eTake;
+          pen.alpha = Math.min(1, z.t * 3, left * 3) * .55;
+          pen.circ(z.x, z.y, reach, 72);
+          pen.st('#b88aff', 3, [18, 16]);
+          pen.alpha = 1;
+        }
         return true;
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
@@ -808,15 +821,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   function slain(t, by) {
     const d = by ? Math.hypot(t.x - by.x, t.y - by.y) || 1 : 1;
     const c = Juice.styleOf(by && by.key, by ? by.team : 1 - t.team);
-    FX.shatter(
-      [t.x, t.y, 84],
-      by ? (t.x - by.x) / d : 0,
-      by ? (t.y - by.y) / d : 0,
-      1.5,
-      Juice.TEAMS[t.team ? 1 : 0],
-      true,
-      c
-    );
+    /* no pieces for a champion: the body falls over and stays, see fallen(). The training dummy still breaks */
+    if (t.prop) FX.shatter([t.x, t.y, 84], by ? (t.x - by.x) / d : 0, by ? (t.y - by.y) / d : 0, 1.5, Juice.TEAMS[t.team ? 1 : 0], true, c);
     FX.ring([t.x, t.y, 14], 30, 190, 16, .32, c, true);
   }
   /* a body: white for a blink, then it breaks. Returns false once there is nothing left to draw */
@@ -980,8 +986,69 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* how quick a walk is that comes from somewhere else: look.pace names its slider in Effects */
   const paceOf = L => (L.pace ? window.FX.get(L.pace) : 1);
 
+  /* a dead champion: tips over onto their back where they died and lies there until they are back. There are no death
+     moves yet, so it is their idle, held still, with arms and legs gone slack (limp in gfx.js). Goro stands on four legs and
+     Servo on his wheels, so they fall on their side. Seen for the first time when already dead: lying from the start */
+  const FALL = .42;
+  const SIDEWAYS = { nue: 1, servo: 1 };
+  function fallen(u, x, y, dt, items) {
+    if (u.prop) return;
+    const s = state(u);
+    if (!s.body) {
+      if (!SIDEWAYS[u.key] && !(s.x != null)) s.face = faceOf(u.fx, u.fy);
+      s.body = { t: s.x != null ? 0 : 9, clip: s.clip, at: s.t, face: s.face ?? faceOf(u.fx, u.fy) };
+      s.act = s.aura = s.guard = s.rest = null;
+      s.up = s.kick = s.gone = s.ride = s.hid = 0;
+    }
+    const B = s.body;
+    const n0 = items.length;
+    B.t += dt;
+    s.x = x;
+    s.y = y;
+    s.face = B.face;
+    const f = Math.min(1, B.t / FALL);
+    const over = B.t < FALL ? f * f : 1 - .05 * Math.max(0, Math.sin(((B.t - FALL) / .16) * Math.PI)) * (B.t < FALL + .16 ? 1 : 0); // one small bounce
+    const fx = -Math.sin(B.face);
+    const fy = Math.cos(B.face);
+    const side = SIDEWAYS[u.key];
+    const [lx, ly] = side ? [-fy, fx] : [-fx, -fy]; // the way they fall
+    const L = Cast.LIST[u.key].look || {};
+    const scale = u.sz || 1;
+    const half = (side ? 45 : 70) * scale * over; // the middle of the body ends up where they died
+    const at0 = {
+      x: x - lx * half,
+      y: y - ly * half,
+      z: (side ? 26 : 15) * scale * over,
+      face: B.face,
+      scale,
+      flash: B.t < .07 ? 1 : 0,
+      lean: [lx, ly, over * 88 * RAD],
+      ink: INK
+    };
+    const m = stubOf(u.key) ? null : asset(u.key);
+    if (stubOf(u.key)) {
+      const v = B.as || (B.as = Object.create(u, { servoPose: { value: 'idle' }, servoLit: { value: 0 } }));
+      stub(v, at0.x, at0.y, at0.z, s, { flash: at0.flash, lean: at0.lean }, scale, items);
+    } else if (m) {
+      const k = Math.min(1, B.t / .18);
+      items.push({
+        ...at0,
+        model: m,
+        limp: f,
+        anim: { hide: L.hide ? L.hide(u) : null, clip: 'idle', t: 0, from: k < 1 && has(m, B.clip) ? { clip: B.clip, t: Math.min(B.at || 0, longOf(m, B.clip) - .01) } : null, k }
+      });
+    }
+    B.items = items.slice(n0);
+    B.x = x;
+    B.y = y;
+  }
+
   function champion(u, x, y, dt, items) {
     const s = state(u);
+    if (s.body) {
+      leaving.push({ u, x: s.body.x, y: s.body.y, items: s.body.items, t: 0 }); // back in the game: the body fades
+      s.body = null;
+    }
     const m = u.prop || stubOf(u.key) ? null : asset(u.key);
     s.v +=
       ((s.x == null || dt <= 0 ? 0 : Math.min(900, Math.hypot(x - s.x, y - s.y) / dt)) - s.v) * Math.min(1, dt * 12);
@@ -1078,6 +1145,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
             ? { hand: null, case: null }
             : m.kind === 'asset' && L.rest
               ? { cig: null, lip: null, pistol: null, sniper: null }
+              : m.kind === 'asset' && u.key === 'clobber'
+                ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
+              : m.kind === 'asset' && u.key === 'ike'
+                ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
@@ -1324,6 +1395,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         k: s.k
       },
       open: env.caseOf(u), // how far his suitcase is open, see fx/roamer.js
+      grip: s.grip && s.grip.till > NOW ? s.grip : null, // an arm that reaches for something, see grip.js
       /* his coat in a move that has it made by hand, also while that move fades out */
       coat:
         env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),
@@ -1850,7 +1922,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           continue;
         }
         if (u.kind === 'champ') {
-          if (!u.dead) champion(u, x, y, dt, items);
+          if (u.dead) fallen(u, x, y, dt, items);
+          else champion(u, x, y, dt, items);
+          env.ghosting(u, x, y, dt, items, n0);
           if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
           const s = ST.get(u.id);
           if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
@@ -1860,7 +1934,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           monster(u, x, y, dt, T, items);
         }
         env.restyling(u, x, y, dt);
-        if (Houses.key === 'shape' && u.kind === 'champ' && !u.dead && Houses.covers(x, y, 0)) {
+        if (Houses.key === 'shape' && u.kind === 'champ' && Houses.covers(x, y, 0)) {
           const who = u === o.self ? 3 : o.self && u.team === o.self.team ? 1 : 2;
           for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].behind = who;
         }
@@ -2013,7 +2087,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(all, pick, left, dt, low = 0) {
+  function menu(all, pick, left, dt, low = 0, right = 0) {
     /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
     const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
@@ -2044,7 +2118,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const fov = 34;
     const t = Math.tan((fov / 2) * RAD);
     /* as close as the free part of the window allows with everyone in it, also when the first or the last one is picked and stands closer */
-    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left)) - PICKED) + low * .6;
+    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left - right)) - PICKED) + low * .6;
     const people = [];
     slideTo +=
       ((spots[pick] || 0) * .05 - slideTo) *
@@ -2174,7 +2248,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     puffing(dt, items);
     env.wisping();
 
-    const push = ((left / W) * t * dist * W) / H;
+    const push = (((left - right) / W) * t * dist * W) / H;
     const sway = calm ? 0 : Math.sin(T * .21) * 10;
     const night = clamp((look.mood.time - .42) / .38, -.6, 1);
     const mixh = (a, b, k) =>
@@ -2238,11 +2312,13 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
     whistle,
+    waterBomb,
+    wetFloor,
     oilOn,
     oilPool,
     oilSplash,

@@ -59,7 +59,7 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   let hp = b.me.hp, x = b.me.x;
   b.stats.big = 0;
   a.cmd({ k: 'e', x: px + 250, y: py });
-  await wait(900);
+  await wait(550);
   ok('E pushes the enemy back, and their page agrees', b.me.hp < hp && b.me.x > x + 300 && b.stats.big < 60, (b.me.x - x) | 0, b.stats.big.toFixed(0));
   x = b.me.x;
   b.stats.big = 0;
