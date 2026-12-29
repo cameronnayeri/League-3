@@ -155,7 +155,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Katana dash cut', 'The cut and blood on everybody he dashes past.', p => p.show('ikeecut', { v: 'none', ...on(p.foe) }), { far: 200, lasts: 3, zoom: .6, group: 'Ike: katana E' }],
     ['Katana slash', 'The wide curved slash of a katana attack.', p => { p.u.ikK = 3; p.u.ikKT = 2; p.at(.1, () => p.show('ikeslash', { v: 'none', ...on(p.foe) })); }, { far: 230, lasts: 2.4, zoom: .6, group: stab }]]);
   I('R', [
-    ['Heart rip dash lines', 'The short speed lines as he dashes in.', p => p.show('ikerdash', { v: 'none', ...ahead }), { far: 330, lasts: 1, zoom: .7, group: 'Ike: heart rip R' }],
+    ['Heart rip blink', 'He breaks into dark strokes and smoke, a black line jumps behind them, and the strokes come together again.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = p.foe.x + 130 * ahead.dx; u.y = u.py = p.foe.y + 130 * ahead.dy; u.fx = -ahead.dx; u.fy = -ahead.dy; p.show('ikeblink', { v: 'none', x: u.x, y: u.y, x2: x, y2: y, d: .06 }); }); }, { far: 330, lasts: 1, zoom: .7, group: 'Ike: heart rip R' }],
     ['Heart rip hit', 'The stab and red flash when the enemy survives it.', p => p.show('ikerhit', { v: 'none', ...on(p.foe) }), { far: 140, lasts: 3, zoom: .55, group: 'Ike: heart rip R' }],
     ['Heart rip', 'The kill: a huge red flash and ring, a burst of blood, and the heart flying back to his hand and beating.', p => p.show('ikerip', { v: 'none', ...on(p.foe) }), { far: 170, lasts: 3.6, zoom: .6, group: 'Ike: heart rip R' }],
     ['Execute glow', 'The line on an enemy\'s health bar, and the red glow when his R would kill.', p => p.hold(2, () => { p.foe.hp = p.foe.max * .1; }), { far: 330, lasts: 2.4, zoom: .6 }]]);

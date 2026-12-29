@@ -119,7 +119,7 @@ return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => {
 (window.Restyle ||= {})['ike-cel'] = D => {
 const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), blood = window.IkeBlood(D);
 /* ike-laser.js has the same colors under the same names, there is only room for a few */
-D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore'], { style: 'cel' });
+D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikegore'], { style: 'cel' });
 palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
 palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
@@ -150,6 +150,21 @@ const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { a
 const POINTS = [2.094, -2.094, 0];
 /* his R lands. big: it kills */
 const gore = (q, big = 0) => D.env.drawn({ name: 'ikegore', big, near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy });
+/* his R: the blink. A thin whiff of his smoke from where he was to where he turns up, and his body goes to pieces like in Dragon Ball Z 180 (sakugabooru 190131): short steep strokes in his own
+   colors, there, thinner, gone, once more, gone. At the other end the same strokes come together. The clips are 2, 3, 4, 10 and 13 of the blink page */
+const COAT = ['#110b17', '#110b17', '#2b1c36', '#51405f', '#8a1433', '#a79db8'];
+/* the whiff, after the thin torn wisps of clip 10 (sakugabooru 128680): a few long threads that never lie in line, each fat in one place only. It is all there at once, drifts up, thins out from where he left and is gone.
+   from, to: which part of the way, y: beside it, h: how far it bends, w: how thick, fat: where, turn: how it bends */
+const WHIFF = [[-.02, .62, 6, 20, 11, .3, .2, '#443a56', .62], [.3, 1.0, -8, -17, 9, .62, .9, '#544a6b', .6], [.08, .5, -22, 12, 4.5, .5, 2.1, '#6b5f86', .7], [.48, .94, 17, -12, 4, .4, .5, '#8478a3', .62], [.2, .74, 25, 9, 2.6, .55, 3.4, '#8478a3', .55]];
+const whiff = (q, t, life) => { const far = q.far, m = clamp(far / 300, .5, 1.25), C = [q.C[0], q.C[1], q.C[2] + 46 * out(t / life, 2)], run = out(t / .07, 2);
+  WHIFF.forEach(([from, to, y, h, w, fat, turn, c, al], i) => { const gone = clamp((t - .07 - from * .12) / (life - .19), 0, 1), P = []; if (gone >= 1) return;
+    for (let j = 0; j <= 26; j++) { const f = j / 26, at = mix(from, to, f), k = f < fat ? f / fat : (1 - f) / (1 - fat), thin = Math.max(0, k * k * (3 - 2 * k) * (1 + .5 * gone) - gone * (1.35 - .7 * f)), W = 1.55 * w * m * thin; if (at > run) break;
+      P.push([at * far + 14 * t / life * Math.sin(f * 5 + turn), (y + h * (1 + gone * .9) * Math.sin(f * 4.4 + turn + gone * 1.1)) * m, W, W * .55]); }
+    if (P.length > 2) D.K.top.strip(1 + i, C, q.b, P, c, (al + .12) * (1 - gone * .4)); }); };
+/* how many of his strokes are there in each drawing, 25 a second. left out: 0 */
+const LEAVES = [1, .8, .45, 0, .3, .12, 0, .1], COMES = [.3, .7, 1, .55, .2, .08];
+const strokes = (q, t, amounts, wide) => { const n = held(t, 25), much = amounts[n]; if (!much) return; const g = dice(q.seed + n * 3.7), C = near([q.x, q.y, 0], 45), lean = 1.18 + g(-.05, .05);
+  for (let i = 0; i < 34; i++) { const h = g(0, 1), x = g(-1, 1) * (30 + 14 * Math.sin(h * 3)) * wide, l = g(34, 78), w = g(2.6, 6), c = COAT[Math.floor(g(0, 5.99))]; if (g() > much) continue; D.K.top.strip(3 + i % 3, C, STAND, kite(x - Math.cos(lean) * l / 2, 14 + h * 135 - Math.sin(lean) * l / 2, lean, l, w, .45), c); } };
 function facing(m, t, dt) { const to = Math.atan2(t.fy, t.fx); return m.face = m.face == null ? to : m.face + Math.atan2(Math.sin(to - m.face), Math.cos(to - m.face)) * (1 - Math.exp(-22 * dt)); }
 
 return {
@@ -206,8 +221,10 @@ return {
     ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
-    /* blood torn along behind him, as far as he goes (ikerush in people/Cameron/drawn/ikeblade.js) */
-    ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.15) }); },
+    ikeblink(e, u) { const x = e.x ?? u.x, y = e.y ?? u.y, x0 = e.x2 ?? x, y0 = e.y2 ?? y, d = e.d || 0, st = D.env.state(u), far = Math.hypot(x - x0, y - y0); if (d) { st.gone = d; st.warp = { x0, y0, x1: x, y1: y, d }; }
+      if (far > 20) play({ x: x0, y: y0, dx: x - x0, dy: y - y0, far, z: 92 }, .6, (q, t) => whiff(q, t, .6), { color: 'ike smoke' });
+      play({ x: x0, y: y0 }, .34, (q, t) => strokes(q, t, LEAVES, 1 + t * 2), { color: 'ike smoke' }); play({ x, y }, .26, (q, t) => strokes(q, t, COMES, 1.5 - Math.min(.5, t * 4)), { color: 'ike smoke' });
+      D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: x0, y: y0, dx: 1, dy: 0 }); D.env.drawn({ name: 'ikesmoke', stand: 1, near: -40, size: .62, x, y, dx: 1, dy: 0 }); },
     /* they burst open behind (ikegore there) */
     ikerhit(e, u) { const q = hit(e, u); gore(q); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 150, .6 * Math.max(0, 1 - t / .25)); blood(q, t, { size: .9, spread: 1.3 }); }, { color: 'ike blood' }); },
     /* the kill: they burst toward him, and the heart comes along, torn out on a string of blood, into his hand. It beats once and he crushes it */
