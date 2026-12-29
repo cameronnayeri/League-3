@@ -1734,6 +1734,11 @@ addEventListener('keyup', e => {
   if (swingIt && e.key.toLowerCase() === swingIt.k) swingGo();
   const k = e.key.toLowerCase();
   const H = mode === 'play' && me && w && w.hook && w.hook(me);
+  /* a kit with let() always hears it, also after a tap so short that nothing has started yet */
+  if (H && H.let && H.hold.includes(k)) {
+    if (!e.target.matches('textarea,input:not([type=range])')) send({ k: 'let', a: k, ...G(mouse.x, mouse.y), n: H.held(me) });
+    return;
+  }
   if (
     H &&
     H.hold &&
@@ -1965,7 +1970,9 @@ const perks = i =>
    the lighter while it can be lit */
 const ALTPIC = {
   clobber: { q: u => ['', '2', '3'][(u.st || 0) - (u.qbuf > 0 ? 1 : 0)] || '' },
-  smokey: { e: u => (u.eS ? '2' : '') }
+  smokey: { e: u => (u.eS ? '2' : '') },
+  /* Tarot's Q is the card that is up */
+  tarot: { q: u => (u.taQ > 0 ? w.hook(u).held(u) + 1 : u.taR > 0 ? u.taN + 1 : '') }
 };
 // the bar is built again only when one of these changes
 const barKey = () => me.key + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');

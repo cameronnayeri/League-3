@@ -17,19 +17,24 @@ Decided by Clug on 2026-12-23.
 
 Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), basic attack (bonus used, still seen for what is left of the 4 s).
 
-### Q: Star, Moon, Sun
+### Q: The spread
 
-One card, thrown to the cursor. It lands, bounces on the same way, turns over, lands, bounces, turns over and lands a third time. Each landing is a rectangle on the street in the shape of a card, wide side across the throw.
+Decided by Clug on 2026-12-28, in place of the card that bounced (Star, Moon, Sun).
 
-Every landing does the same two things: it hurts enemies on it, and shields allies on it and her. The Star is the weakest, the Moon is stronger, the Sun is the strongest. Clug dropped the heal, slow, burn and damage bonus on 2026-12-23 for clearer gameplay.
+Five cards, always in the same order. A tap places the first. Holding Q goes through them, a new one every 0.4 s, and letting go places the one that is up at the cursor. Held for longer it stays on the fifth. She can walk while holding, but not attack or use anything else. A stun puts the card away and costs no cooldown.
 
-Somebody hit more than once by the same throw only gets the rest, up to the strongest landing that hit them: 200 from the Star and a Moon worth 300 is 200 and then 100 more. The same goes for shields.
+| | Card | For | When it lands | While standing on it |
+| --- | --- | --- | --- | --- |
+| 1 | The Chariot | allies | shield | more shield |
+| 2 | The Tower | enemies | damage | damage |
+| 3 | The Star | allies | heal | heal |
+| 4 | The Hanged Man | enemies | 50% slow for 1 s | 25% slow |
+| 5 | The Sun | allies | nothing extra | 20% more damage, and for 1 s after |
 
-- Each bounce is a share of the throw (half of it) and has its own slider, but never goes less than its shortest length (170, the depth of a card), so the cards do not overlap after a short throw. Each also has a slider for a fixed length instead.
-- The throw flies at 1400, so a near first landing comes sooner. Each bounce takes 0.5 s, whatever its length.
-- A card hits everybody whose body touches it, not only who has their middle on it.
-- It only hits where it lands and flies over people and walls.
-- Enemies see the next landing when the card leaves the ground, not all three at once.
+- A card stays for 4 s. It lies where it lands and does not bounce.
+- What it does when it lands is only for who is on it then. Who steps on later gets only what comes over time.
+- Her own cards help her too. Allies are champions, enemies are minions and monsters as well.
+- Only the landing of the Tower and the Hanged Man makes enemies Foretold and Revealed. Standing on a card does not, or the bonus damage would come back again and again.
 
 ### W: The Fool
 
@@ -48,16 +53,13 @@ Somebody hit more than once by the same throw only gets the rest, up to the stro
 - One enemy caught: stunned. Two or three: charmed, they walk to the middle of the group, slowed by 50% like every charm (slider Charm slows by, under All champions).
 - Does nothing for allies.
 
-### R: Judgement
+### R: Wheel of Fortune
 
-Picked by Clug on 2026-12-23 in place of the Chariot.
+Decided by Clug on 2026-12-28, in place of Judgement. Nothing of Judgement is left, and the game no longer remembers how much damage champions took.
 
-- It reaches the whole map and works at once, on the damage champions took in the last 5 s (slider R looks back).
-- Enemies take 100 / 175 / 250 (+ 40% of her damage), and 15% of that damage again, as true damage.
-- She and her allies heal for 80 / 140 / 200 (+ 30% of her damage), and 30% of the damage they took.
-- A stun in the wind up stops it and costs the whole cooldown. Clug wants it that harsh.
-- What counts is the damage after armor. Damage a shield took counts too. Damage of Judgement itself never counts.
-- Every enemy becomes Foretold and Revealed as soon as she starts to call it, and again when it goes off. It stays on them when she is stopped. A slider for each turns that off.
+- Q is ready at once, and for 8 s it needs no holding and no wind up. Each press places the next card, in the same order, starting with the Chariot.
+- 0.3 s between two cards. It ends after the fifth card or when the time is up, and then Q starts its cooldown. If she placed none, Q stays ready.
+- A higher rank only makes its cooldown shorter.
 
 ## The look
 
@@ -71,7 +73,7 @@ Picked by Clug on 2026-12-23. The front and side pictures are in `people/Clug/ar
 
 ## The card pictures
 
-All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. The game used seven of them until 2026-12-24.
+All 22 cards of the Major Arcana, from the classic Rider-Waite-Smith deck, are in `people/Clug/art/tarot/cards/` on Clug's computer (kept off GitHub). They are 320 x 533 pixels, with the frame, number and title still on. They are named by number and card, `00-fool.png` to `21-world.png`. Strength is 08 and Justice is 11. The game used seven of them until 2026-12-24, and uses four again since 2026-12-28: Chariot, Tower, Hanged Man and Wheel of Fortune, zoomed in past their own frame, until there is new art for them.
 
 The back of every card is `back.png` in the same folder, picked by Clug: thin gold lines on purple (`#4b2a7a`), an eye in a circle, a sun above and a moon below. Clug made it. The corners are round and see through (`back-original.png` still has the white ones). It was near black until 2026-12-24 (`back-black.png`), and is purple so it looks different from the new fronts, which will be gold on near black.
 
@@ -80,29 +82,30 @@ The seven fronts her kit uses are Clug's own from Midjourney since 2026-12-24: g
 How they look in the game, picked by Clug on 2026-12-23. Sizes and speeds are sliders in Effects, Tarot: cards.
 
 - The back is on every card, and on her basic attack.
-- Q: the card is the Star, then the Moon, then the Sun. It turns over from one to the next, and each landing stays on the street for a moment.
+- Q: the card that is up stands over her while she holds it, and everybody sees it. On the street each card glows in the color of what it does: blue shield, red damage, green heal, purple slow, gold more damage. The line beside it shrinks as its time runs out, and everybody it works on has a ring in its color.
 - W: whoever is the Fool is a big Fool card for as long as it lasts.
 - E: two Lovers cards stand upright and turn round.
-- R: while she calls it, a big Judgement card is over every champion, upside down for her enemies. Enemies see it over themselves too, also when they cannot see her. A stun on her takes the cards away.
+- R: the cards she still has circle her, and the next one stands over her.
 - Passive: a small High Priestess over whoever is Foretold, gone once the bonus is used. A pair of see-through eyes over whoever is Revealed (`public/fx/revealed.js`), only while the other team would not see them without it.
 
 | Card | Where | File |
 | --- | --- | --- |
 | The High Priestess | Passive | `02-high-priestess.png` |
-| The Star, The Moon, The Sun | Q | `17-star.png`, `18-moon.png`, `19-sun.png` |
+| The Chariot, The Tower, The Star, The Hanged Man, The Sun | Q | `07-chariot.png`, `16-tower.png`, `17-star.png`, `12-hanged-man.png`, `19-sun.png` |
 | The Fool | W | `00-fool.png` |
 | The Lovers | E | `06-lovers.png` |
-| Judgement | R | `20-judgement.png` |
+| Wheel of Fortune | R | `10-wheel-of-fortune.png` |
+| The Moon, Judgement | not used now | `18-moon.png`, `20-judgement.png` |
 
 ## Details as built
 
-- Passive: enemy champions only. Each landing of Q does it again.
+- Passive: enemy champions only. The landing of the Tower and the Hanged Man does it.
 - W: for the champion of her team under the mouse. With nobody under it, whoever of her team is closest to the cursor within 100 units of their body, her too. With nobody there she gets it. The card follows an ally and always lands. On herself it takes the same 0.25 s. A recall, teleport, wind up, dash or basic attack that is under way goes on, and what is pressed meanwhile happens right after. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
-- R: a 2 s wind up (Clug's pick), damage in that time counts too, then everybody at once. An enemy who is untouchable at that moment is skipped. Champions only. Whoever dies starts over.
 
 ## Still open
 
 - Name, personality and sounds.
 - Tuning all numbers, her moves (she only has an idle) and her real effects.
-- How strong R is: 15 and 30% are first guesses.
+- How strong the five cards are: all numbers of Q are first guesses.
+- New art for the Chariot, Tower, Hanged Man and Wheel of Fortune.

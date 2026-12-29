@@ -13,7 +13,7 @@ Loaded by itself on the `Clug` branch, on top of the shared `CLAUDE.md`. Only th
 
 Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His model and first moves are in the game on this branch: an eccentric old stone gardener, from Rodin and Mixamo. He has a first pass of effects (public/fx/boulder.js). All his sounds are in, picked by Clug: his first eight from Clug's board (people/Clug/sound/pack.js), the rest from Cameron's board (PICKS in people/Clug/sound/cameron.js, the recordings are in people/Clug/sound/cameron/sounds.json). Next: Clug listens to them in a match. Raw downloads go in people/Clug/art/boulder/.
 
-Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). She only has an idle. Next: Clug tries her and tunes the sliders, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
+Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). Her Q and R are new since 2026-12-28. She only has an idle. Next: Clug tries the new Q and R and tunes the sliders, new art for four of the cards, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
 ## Needs from others
 
@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-28: Tarot has a new Q and a new R. Q is one of five cards, always in the same order: shield, damage, heal, slow, more damage. A tap places the first, holding goes through them. A card stays 4 s, does a part when it lands and the rest over time, and no longer bounces. R (Wheel of Fortune) makes Q ready and each press places the next card at once. Judgement is gone, with `took`, `judged` and the bounce sliders. For everyone: `bold(t, share, seconds)` in a kit makes somebody deal more damage, and a kit with `hold` and `let(u, c)` hears when a held key comes up, also after a very short tap (the command `let`)
 - 2026-12-25: The giant rock of Boulder's R no longer disappears in the air when he Blinks away from it. It was not drawn while the spot where it lands was far off the screen, which happened with the camera zoomed in. For everyone: anything thrown (a zone with `lob`, also Smokey's cans and Tarot's Q) is always drawn while it flies
 - 2026-12-25: Tarot's Q: each bounce goes at least 170 units (the depth of a card), however short the throw, so the cards no longer overlap. Two sliders: Q 1st and Q 2nd bounce shortest length
 - 2026-12-25: main is in this branch up to pull request 28 (One Lane is diagonal, Boulder's Q bounces off the real line of the walls), and the shared CLAUDE.md is up to date about Boulder's Q, for the pull request into main

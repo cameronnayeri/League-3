@@ -747,12 +747,12 @@ function loop() {
 }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
-const KINDS = new Set(['move', 'amove', 'attack', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
+const KINDS = new Set(['move', 'amove', 'attack', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'let', 'rank', 'buy', 'sell', 'use', 'sync']);
 
 function check(c) {
   if (!c || !KINDS.has(c.k)) return null;
   const o = { k: c.k };
-  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'aim') {
+  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'aim' || c.k === 'let') {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
@@ -763,6 +763,12 @@ function check(c) {
   }
   /* Servo's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  /* a held key comes up: which one, and the card the player saw */
+  if (c.k === 'let') {
+    if (!['q', 'w', 'e', 'r'].includes(c.a)) return null;
+    o.a = c.a;
+    if (Number.isInteger(c.n)) o.n = num(c.n, 0, 9, 0);
+  }
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
     o.id = c.id;

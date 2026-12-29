@@ -1399,17 +1399,12 @@ function World(mapSettings, opt = {}) {
 
     if (t.kind === 'champ' && hook(t).hurt) d = hook(t).hurt(t, d, o.burn ? null : src, o);
     if (src && src.weakT > 0) d *= 1 - src.weakBy / 100;
+    if (src && src.boldT > 0) d *= 1 + src.boldBy;
 
     if (t.kind === 'champ') {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
       t.recall = 0;
       t.hurtT = 0;
-      /* the damage they took in the last 15 s, after armor and before shields, for the tarot champion's Judgement. again: from Judgement itself, which never counts */
-      if (d > 0 && !o.again) {
-        const L = t.took || (t.took = []);
-        L.push([w.t, d]);
-        while (w.t - L[0][0] > 15) L.shift();
-      }
       if (d > 0 && t.shields.length) d = absorb(t, d, src);
     }
 
@@ -1812,7 +1807,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
@@ -2441,6 +2436,11 @@ function World(mapSettings, opt = {}) {
     /* in the phone booth */
     if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse' && !(u.halt > 0)) return summon(u, k, c);
     /* works while stunned */
+    /* a key that was held comes up: let() in a kit. It has to arrive whatever happens to them */
+    if (k === 'let') {
+      if (hook(u).let && hook(u).hold.includes(c.a)) hook(u).let(u, c);
+      return;
+    }
     if (k === 'aim') {
       if (u.swing) {
         u.swing.x = c.x;
@@ -3225,6 +3225,12 @@ function World(mapSettings, opt = {}) {
           t.weakT = s;
         }
       },
+      /* deals more damage of every kind for s seconds, by this share. Two never add up: the stronger one counts */
+      bold(t, by, s) {
+        if (CL || t.dead || (t.boldT > 0 && t.boldBy > by)) return;
+        t.boldBy = by;
+        t.boldT = s;
+      },
       /* by % faster for s seconds. id names the effect: another id adds to it, the same id starts over */
       zip(t, by, s, id = 'kit') {
         if (CL && t.pid !== 'me') return;
@@ -3381,8 +3387,8 @@ function World(mapSettings, opt = {}) {
     /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
     if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
-    if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
+    if (u.boldT > 0) u.boldT -= TICK;
     /* Snorkel's mark (Q) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
       if (!u[k] || (u[k].t -= TICK) > 0) continue;

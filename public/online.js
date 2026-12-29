@@ -392,7 +392,6 @@ function Match(go, settings, send) {
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
     u.fore = a[c.fo] > 0 ? { left: 1 } : null;
-    u.judged = a[c.jud] > 0 ? { left: 1, good: a[c.jud] === 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -435,6 +434,12 @@ function Match(go, settings, send) {
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;
 
     if (!all) return;
+    /* the tarot champion's cards. Your own page keeps its own, see fixMe */
+    if (u.pid !== 'me') {
+      u.taQ = a[c.taQ] || 0;
+      u.taR = a[c.taR] || 0;
+      u.taN = a[c.taN] || 0;
+    }
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -555,6 +560,15 @@ function Match(go, settings, send) {
     const age = at == null ? 0 : Math.max(0, n - at);
     const h = at != null && hist.get(at);
     dress(u, a, quiet);
+    /* the card in her hand and her R run on this page. The server's word counts once it has been another one for a while: right after a key
+       it may not have heard of it yet */
+    if (u.key === 'tarot') {
+      const q = a[c.taQ] || 0;
+      const r = a[c.taR] || 0;
+      const off = u.taQ > 0 !== q > 0 || u.taR > 0 !== r > 0 || (u.taN || 0) !== (a[c.taN] || 0);
+      u.taOff = off && quiet ? (u.taOff || 0) + 1 : 0;
+      if (u.taOff > 12) Object.assign(u, { taQ: q > 0 ? q + age * TICK : 0, taR: r > 0 ? Math.max(TICK, r - age * TICK) : 0, taN: a[c.taN] || 0, taOff: 0 });
+    }
     u.range = w.reach(u);
 
     // too soon after a respawn to compare
@@ -564,7 +578,7 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, taQ: 0, taR: 0, taN: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
