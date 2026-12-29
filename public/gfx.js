@@ -10,6 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
+import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
@@ -2579,7 +2580,9 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       } /* moved by human.js, no clip */ else if (m.kind === 'asset' && inst.mixer && it.anim) {
         if (inst.limp) for (const [b, q] of inst.limp) b.quaternion.copy(q);
         inst.limp = null;
+        letGo(inst);
         play(inst, it.anim);
+        if (it.grip && !it.flip) grip(THREE, inst, it.grip);
         if (it.limp > 0) slacken(inst, it);
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);

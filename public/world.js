@@ -1180,6 +1180,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               ? { cig: null, lip: null, pistol: null, sniper: null }
               : m.kind === 'asset' && u.key === 'clobber'
                 ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
+              : m.kind === 'asset' && u.key === 'ike'
+                ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
@@ -1426,6 +1428,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         k: s.k
       },
       open: env.caseOf(u), // how far his suitcase is open, see fx/roamer.js
+      grip: s.grip && s.grip.till > NOW ? s.grip : null, // an arm that reaches for something, see grip.js
       /* his coat in a move that has it made by hand, also while that move fades out */
       coat:
         env.coatOf(s.clip, s.t, s.k) || (s.from && s.k < 1 ? env.coatOf(s.from.clip, s.from.t, 1 - s.k) : null),

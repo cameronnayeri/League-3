@@ -36,9 +36,6 @@ window.IkeShapes = {
   /* R hit, not a kill: the hole that hand tears in them, open in the middle */
   hole: { fat: 20, out: [[[-76, 20], [-60, 62, 1], [-16, 78, 1], [22, 76, 1], [46, 104, 1], [96, 128], [92, 96, 1], [84, 70], [100, 72, 1], [160, 96], [128, 56, 1], [108, 24, 1], [118, -4], [106, -30, 1], [130, -62, 1], [196, -92], [128, -88, 1], [78, -76, 1], [30, -92, 1], [-20, -84, 1], [-66, -58, 1], [-84, -16, 1]]],
     holes: [[-6, -4, 54, 1.05], [82, 40, 12, .5], [84, -44, 11, .5], [-50, 44, 9], [84, 0, 10, .3]], lit: [[[-62, 22], [-44, 54, 1], [10, 62, 1], [44, 84, 1], [72, 104], [62, 62], [88, 60, 1], [128, 74], [98, 30, 1], [94, -26, 1], [116, -66, 1], [150, -80], [80, -66, 1], [30, -80, 1], [-40, -66, 1], [-68, -20, 1]]], core: [[[28, 62], [56, 82], [58, 44], [92, 56], [80, 14, 1], [80, -30, 1], [100, -68], [70, -54], [44, -52], [58, 0]]] },
-  /* R, the kill: his heart, the real thing and not the sign for it. It leans, its left chamber hangs lower, and every vessel is torn off at another height */
-  heart: { fat: 20, bow: .04, out: [[[-58, 34, 1], [-80, -2, 1], [-68, -46, 1], [-32, -88], [32, -122], [62, -76, 1], [80, -16, 1], [66, 30], [50, 42], [64, 62], [98, 60], [84, 86], [48, 86], [26, 64], [24, 94], [48, 122], [12, 132], [-8, 104], [-12, 62], [-26, 56], [-34, 88], [-58, 98], [-72, 84], [-52, 72], [-46, 46]]],
-    lit: [[[12, 26], [46, 28], [66, 2, 1], [62, -38, 1], [38, -92], [44, -48, 1], [32, -10, 1]], [[-50, 24], [-66, -4, 1], [-56, -40, 1], [-50, -12, 1], [-30, 14]], [[-2, 62], [2, 98], [18, 118], [14, 90], [14, 58]]], core: [[[40, 20], [57, 0, 1], [53, -34], [44, -4, 1]]], dark: [[[-24, 40], [-2, 22, 1], [2, -28, 1], [22, -84], [-10, -34, 1], [-14, 10, 1]], [[-4, -14], [-30, -30], [-42, -58], [-22, -40]]] },
   /* going invisible: three pieces of smoke that hook into each other, and the flash they come out of */
   smokeBack: { fat: 20, out: [[[8, 66], [36, 84, 1], [44, 120, 1], [72, 150, 1], [98, 192], [104, 146, 1], [92, 116, 1], [112, 92, 1], [98, 52, 1], [54, 40, 1]]], holes: [[70, 90, 24], [90, 132, 16]], lit: [[[30, 70], [58, 90, 1], [62, 118, 1], [84, 146, 1], [76, 104, 1], [92, 76, 1], [58, 56, 1]]] },
   smokeMid: { fat: 30, out: [[[-104, 18], [-122, 58, 1], [-98, 116, 1], [-46, 146, 1], [4, 128, 1], [14, 84, 1], [-12, 36, 1], [-40, 16], [-52, 34, 1], [-76, 36, 1]]], holes: [[-52, 72, 40], [-84, 92, 18], [-20, 104, 22]], lit: [[[-96, 62], [-84, 108, 1], [-42, 130, 1], [-8, 116, 1], [-40, 108, 1], [-70, 86, 1]]] },
@@ -119,7 +116,7 @@ return (q, t, { a = 0, spread = 1.1, size = 1, far = 1, stain = 1 }, hot) => {
 (window.Restyle ||= {})['ike-cel'] = D => {
 const { play, cast, use, palette, pop, leave, out, mix, clamp, dice, held, CARD, STAND, GROUND, UP, spot, turned, flat, behind, shard, trace, arc, kite, line, leaf, torn, light } = D, { drawn } = window.IkeDraw(D), S = window.IkeShapes, M = window.IkeMoves(D), blood = window.IkeBlood(D);
 /* ike-laser.js has the same colors under the same names, there is only room for a few */
-D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore'], { style: 'cel' });
+D.env.drawnFor('ike', ['dash', 'ikecut', 'ikesmoke', 'ikelunge', 'ikepierce', 'ikerush', 'ikegore', 'ikeheart'], { style: 'cel' });
 palette('ike steel', { EDGE: '#a8163a', DEEP: '#7b89ad', LIT: '#cad4e8', CORE: '#ffffff', GHOST: '#8a1433', DARK: '#8a1433', H1: '#ff2a4a', H2: '#dce4f6', H3: '#ff1c38', H4: '#ff4a60' });
 palette('ike rose', { EDGE: '#7c1040', DEEP: '#d0264c', LIT: '#ffb0b6', CORE: '#ffffff', GHOST: '#54103a', DARK: '#7a1440', H1: '#ff2f5c', H2: '#ffb8c0', H3: '#ff2450', H4: '#ff5a78' });
 palette('ike red', { EDGE: '#76091f', DEEP: '#c4122f', LIT: '#ff4d58', CORE: '#ffe9de', GHOST: '#4a0a1c', DARK: '#8a0d26', H1: '#ff1a38', H2: '#ff7a78', H3: '#ff1230', H4: '#ff3a4a' });
@@ -143,11 +140,11 @@ let side = 1;
 /* the stab of the switchblade in all its sizes */
 function stab(q, t, { s = 1, chip = 3, stay = .1, life = .44 } = {}) { const m = M.knife(t, s * .62, stay, life); behind(q.E, 85, .7 * Math.max(0, 1 - t / .16)); drawn(near(q.E, 42), q.b, S.knife, { ...m, at: (x, y) => { const [a, b] = m.at(x, y); return [a, b * .8]; }, edge: 3.5 }); chips(q, q.E, q.w, t, chip, .6); }
 
-/* his heart in his hand. crushed 0 to 1: the holes take it */
-const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { at: (x, y) => [x * s / 100, y * s / 100], eat: crushed, edge: 3.5, L: 5 });
 
 /* the marks round somebody's feet. They turn with them */
 const POINTS = [2.094, -2.094, 0];
+/* how large the heart is: 1 is taller than half of him */
+const HEART = .54;
 /* his R lands. big: it kills */
 const gore = (q, big = 0) => D.env.drawn({ name: 'ikegore', big, near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy });
 /* his R: the blink. A thin whiff of his smoke from where he was to where he turns up, and his body goes to pieces like in Dragon Ball Z 180 (sakugabooru 190131): short steep strokes in his own
@@ -231,12 +228,18 @@ return {
     ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.55) }); },
     /* they burst open behind (ikegore there) */
     ikerhit(e, u) { const q = hit(e, u); gore(q); play(q, 3.2, (q, t) => { light(q.ex, q.ey, 90, 340, 1.6 * Math.max(0, 1 - t / .3)); behind(q.E, 150, .6 * Math.max(0, 1 - t / .25)); blood(q, t, { size: .9, spread: 1.3 }); }, { color: 'ike blood' }); },
-    /* the kill: they burst toward him, and the heart comes along, torn out on a string of blood, into his hand. It beats once and he crushes it */
-    ikerip(e, u) { const q = hit(e, u); gore(q, 1); play(q, 3.6, (q, t) => { const g = dice(q.seed), T = D.K.top; behind(q.E, 330, Math.max(0, 1 - t / .35)); light(q.ex, q.ey, 90, 460, 2.6 * Math.max(0, 1 - t / .4)); blood(q, t, { a: Math.PI, spread: 1.2, size: 1, far: 1.05 });
-        /* the heart */
-        const m = clamp((t - .05) / .24, 0, 1), k = out(m, 3), [ux, uy] = D.env.POS && !u.dead ? D.env.POS(u) : [q.x, q.y], beside = 62 * (1 - Math.min(1, Math.abs(q.dx) * 1.3)), /* seen from behind or from the front he holds it out to his side */ H = [mix(q.ex, ux + q.dx * 58 - beside, k), mix(q.ey, uy + q.dy * 58 * (1 - beside / 70) - 14, k), Z + 44 * k + 66 * Math.sin(m * Math.PI)], end = leave(t, .86, 1.16), beat = Math.max(0, Math.sin((t - .42) * 16)) * (t > .42 && t < .8 ? 1 : 0), s = 42 * Math.min(1, t / .05) * (1 + .16 * beat);
-        if (t < 1.16) { behind(H, 90 + 40 * beat, .55 * (1 - end)); const E = q.E, dx = E[0] - H[0], dy = (E[1] - H[1]) * UP[1] + (E[2] - H[2]) * UP[2], w = leave(t, .26, .6); if (w < 1) for (const [o, f1, c] of [[0, 15, 'DEEP'], [7, 7, 'LIT'], [-13, 6, 'GHOST']]) T.strip(o ? 4 : 3, H, CARD, line(f => [dx * f * (1 - w), dy * f * (1 - w) - 34 * Math.sin(Math.PI * f) * k + o], f => f1 * (1 - w) * (1 - .75 * Math.sin(Math.PI * f))), D.C[c]); heart(H, s, -.1 + .1 * beat, end); }
-        if (t > .94) { const c = t - .94; for (let i = 0; i < 9; i++) { const a = g(0, TAU), k2 = c / g(.22, .42), go = 20 + 120 * out(k2); if (k2 < 1) T.strip(6, H, CARD, kite(Math.cos(a) * go, Math.sin(a) * go * .8 - 60 * c, a, g(20, 38) * (1 - .5 * k2), g(5, 9) * (1 - k2 * k2), .7), D.C[['DEEP', 'LIT', 'GHOST'][i % 3]]); } } }, { color: 'ike blood' }); }
+    /* the kill: they burst toward him, and their heart comes along on torn strings of blood, into his free hand. It beats twice, he squeezes, and it bursts out of his fist (ikeheart in people/Cameron/drawn/ikeheart.js,
+       after the heart rip in Jujutsu Kaisen 5, sakugabooru 170703) */
+    ikerip(e, u) { const q = hit(e, u); gore(q, 1); const S = D.env.state(u), H = [q.ex, q.ey, Z], T0 = .05, FLY = .2;
+      /* he holds it up next to his head, so it shows whichever way he looks (grip.js), and it sits on his hand */
+      const hand = t => { const [x, y] = D.env.POS && !u.dead ? D.env.POS(u) : [q.x, q.y], k = u.dead ? 0 : clamp(t / .12, 0, 1) * (1 - leave(t, 1.12, 1.4)); if (k > 0) S.grip = { arm: 'R', to: [x + u.fx * 42 + u.fy * 54, y + u.fy * 42 - u.fx * 54, 152], k, till: D.env.NOW + .1 };
+        const h = !u.dead && S.tips && S.tips.handR; return h ? [h[0], h[1], h[2] + 20] : [x + u.fx * 42 + u.fy * 54, y + u.fy * 42 - u.fx * 54, 165]; };
+      play(q, 3.6, (q, t) => { const T = D.K.top; behind(q.E, 330, Math.max(0, 1 - t / .35)); light(q.ex, q.ey, 90, 460, 2.6 * Math.max(0, 1 - t / .4)); blood(q, t, { a: Math.PI, spread: 1.2, size: 1, far: 1.05 });
+        const m = clamp((t - T0) / FLY, 0, 1), k = out(m, 2), A = hand(t); if (t < .96) { for (let i = 0; i < 3; i++) H[i] = mix(q.E[i], A[i], k); H[2] += 46 * Math.sin(m * Math.PI); } /* the burst stays where the heart was */
+        /* the strings get thin in the middle and snap */
+        const snap = leave(t, .2, .42); if (t > T0 && snap < 1) { const E = q.E, dx = E[0] - H[0], dy = (E[1] - H[1]) * UP[1] + (E[2] - H[2]) * UP[2]; for (const [o, f1, sag, c, L] of [[0, 12, 26, 'DEEP', 3], [3, 5, 24, 'LIT', 4], [-9, 6, 44, 'GHOST', 2], [8, 4, 6, 'DEEP', 3]]) for (const [a, b] of snap > 0 ? [[0, .5 - .5 * snap], [.5 + .5 * snap, 1]] : [[0, 1]]) if (b - a > .03) T.strip(L, H, CARD, line(f => { const v = mix(a, b, f); return [dx * v, dy * v - sag * Math.sin(Math.PI * v) * k + o * (1 - v)]; }, f => { const v = mix(a, b, f); return f1 * (1 - .8 * Math.sin(Math.PI * v)) * (1 - snap) * (snap > 0 ? (a ? f : 1 - f) : 1); }), D.C[c]); }
+        if (t > T0 && t < 1.1) behind(H, 70, .4 * (1 - clamp((t - .9) / .2, 0, 1))); }, { color: 'ike blood' });
+      D.env.drawn({ name: 'ikeheart', near: 60, size: HEART, x: q.ex, y: q.ey, z: Z, dx: 1, dy: 0, at: () => ({ x: H[0], y: H[1], z: H[2] + 6 }) }); }
   },
 
   body(u, x, y, dt, m) {
