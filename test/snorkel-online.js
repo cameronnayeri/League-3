@@ -47,7 +47,7 @@ const { srv, player, server, started } = online();
   a.cmd({k:'q',x:b.me.x,y:b.me.y});
   await wait(40);
   ok('second shot opens at once', a.me.qT > 3, a.me.qT.toFixed(2));
-  await wait(600);
+  await wait(1050);
   ok('both see her mark on them', !!foe().snQ && foe().snQ.by === a.me.id && !!b.me.snQ && b.me.snQ.by === him().id);
   a.cmd({k:'q',x:b.me.x,y:b.me.y});
   await wait(700);
@@ -134,32 +134,12 @@ const { srv, player, server, started } = online();
   A.ev.length = B.ev.length = 0;
   hp = b.me.hp;
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(120);
-  a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(250);
-  ok('R shows the wait', a.me.rG > 0 && a.me.st === 2, a.me.rG.toFixed(2));
-  await wait(600);
-  a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(800);
-  ok(
-    'second blast',
-    cnt(A, 'L', 'show:pr1') === 1 &&
-      cnt(A, 'L', 'show:pr2') === 1 &&
-      !cnt(A, 'S', 'show:pr1') &&
-      !cnt(A, 'S', 'show:pr2') &&
-      cnt(B, 'S', 'show:pr1') === 1 &&
-      cnt(B, 'S', 'show:pr2') === 1 &&
-      a.me.st === 1,
-    a.me.st,
-    'mine',
-    cnt(A, 'L', 'show:pr2'),
-    'again',
-    cnt(A, 'S', 'show:pr2'),
-    'them',
-    cnt(B, 'S', 'show:pr2')
-  );
-  ok('each blast lands once', cnt(A, 'S', 'show:prhit') === 2 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 2, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
-  await wait(300);
+  await wait(370);
+  ok('R shows the wait', a.me.rG > .5 && a.me.st === 1, a.me.rG.toFixed(2));
+  ok('the first shot plays once for each', cnt(A, 'L', 'show:pr1') === 1 && !cnt(A, 'S', 'show:pr1') && cnt(B, 'S', 'show:pr1') === 1);
+  await wait(400);
+  ok('and lands once', cnt(A, 'S', 'show:prhit') === 1 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 1, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
+  await wait(700);
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
   await wait(1100);
   ok(

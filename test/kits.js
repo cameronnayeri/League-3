@@ -663,6 +663,7 @@ t.s({k:'q',x:0,y:2130});
 t.go(.5);
 ok('Squirt hits, no cooldown yet', t.hit() > 0 && t.u.cd.q === 0 && t.u.qT > 2.5, t.u.qT.toFixed(2));
 const q1 = t.hit();
+t.go(.6);
 t.s({k:'q',x:0,y:2130});
 t.go(.5);
 ok(
@@ -676,8 +677,9 @@ t.s({ k: 'stop' });
 t.s({k:'q',x:0,y:2130});
 t.go(.3);
 t.s({k:'q',x:0,y:2130});
-t.go(.15);
-ok('Q waits between shots', t.u.qT > 0);
+t.go(.55);
+ok('Q waits 1 s between shots', t.u.qT > 0 && t.ev.filter(e => e === 'show:pq2').length === 0);
+t.s({k:'q',x:0,y:2130});
 t.go(.8);
 ok('an early second press still fires', t.ev.filter(e => e === 'show:pqhit').length === 2);
 t = mk('snorkel');
@@ -723,7 +725,7 @@ ok(
   (ex - t.u.x).toFixed(0)
 );
 
-for (const n of [1, 2, 3]) {
+for (const n of [1, 2]) {
   const at = D => {
     const t = mk('snorkel');
     for (const b of t.w.units) if (b.kind === 'building') b.range = 0;
@@ -736,7 +738,7 @@ for (const n of [1, 2, 3]) {
     t.s({ k: 'stop' });
     for (let i = 1; i < n; i++) {
       t.s({k:'r',x:-3000,y:5000});
-      t.go(.8);
+      t.go(1.3);
     }
     const h = t.hit();
     t.s({ k: 'r', ...q });
@@ -744,7 +746,7 @@ for (const n of [1, 2, 3]) {
     return t.hit() - h;
   };
 
-  const far = n === 3 ? 1800 : 1310;
+  const far = n === 2 ? 1800 : 1310;
   ok('R shot ' + n + ' reaches ' + far + ' and no further', at(far - 10) > 0 && at(far + 150) <= 0);
 }
 
@@ -757,16 +759,15 @@ const r1 = t.hit();
 const s1 = t.d.slowBy;
 t.s({k:'r',x:0,y:2130});
 t.go(.2);
-ok('R waits .75 s between shots', Math.abs(t.hit() - r1) < 8, r1.toFixed(0), t.hit().toFixed(0));
+ok('the first R shot slows', r1 > 0 && s1 === .4, r1.toFixed(0));
 t.go(.5);
-const r2 = t.hit() - r1;
-ok('second shot hurts more', r2 > r1 && s1 === .4, r1.toFixed(0), r2.toFixed(0));
-t.go(.6);
+ok('R waits 1.25 s between shots', t.u.st === 1 && !t.ev.includes('show:pr3c'));
+t.go(.2);
 t.d.hp = t.d.max * .2;
 const h3 = t.d.hp;
 t.s({k:'r',x:0,y:2130});
 t.go(.9);
-ok('sniper shot executes', h3 - t.d.hp > r2 * 2, (h3 - t.d.hp).toFixed(0));
+ok('the second R shot is the sniper shot, and executes', t.ev.includes('show:pr3') && h3 - t.d.hp > r1 * 2, (h3 - t.d.hp).toFixed(0));
 ok('then R is on cooldown', t.u.cd.r > 70 && t.u.st === 0);
 
 t = mk('snorkel');
