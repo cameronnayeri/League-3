@@ -2168,6 +2168,10 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
        from. Ike walks with his swagger, arms toned down */
     /* calm.pin: a bone (the hips) kept where the first pose of from has it, front to back and side to side, so a move
        that walks forward by itself walks in place. It still bobs up and down */
+    /* the mixer leaves a bone alone when its move has the same pose as in the picture before (paused, or a copy of him held still).
+       What calm changed has to be taken out first then, or it is added again in every picture and the hips fly away */
+    if (inst.calmed) for (const [b, p, q] of inst.calmed) b.position.copy(p), b.quaternion.copy(q);
+    inst.calmed = null;
     const C =
       a.calm &&
       inst.actions[a.calm.from] &&
@@ -2187,6 +2191,9 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     use(a.clip, a.t, k);
     inst.mixer.update(0);
     if (C) {
+      const raw = (inst.calmRaw ||= [...new Set([...C, ...(inst.calmPin || [])].map(q => q[0]))].map(b => [b, b.position.clone(), b.quaternion.clone()]));
+      for (const [b, p, q] of raw) p.copy(b.position), q.copy(b.quaternion);
+      inst.calmed = raw;
       const r = a.calm.clip
         ? (a.clip === a.calm.clip ? k : 0) + (a.from && a.from.clip === a.calm.clip ? 1 - k : 0)
         : k;
