@@ -2121,7 +2121,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(all, pick, left, dt, low = 0, worn = {}) {
+  function menu(all, pick, left, dt, low = 0, worn = {}, right = 0) {
     /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
     const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
@@ -2152,7 +2152,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const fov = 34;
     const t = Math.tan((fov / 2) * RAD);
     /* as close as the free part of the window allows with everyone in it, also when the first or the last one is picked and stands closer */
-    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left)) - PICKED) + low * .6;
+    const dist = Math.max(620, ((wide / 2 + 34) * H) / (t * Math.max(1, W - left - right)) - PICKED) + low * .6;
     const people = [];
     slideTo +=
       ((spots[pick] || 0) * .05 - slideTo) *
@@ -2283,7 +2283,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     puffing(dt, items);
     env.wisping();
 
-    const push = ((left / W) * t * dist * W) / H;
+    const push = (((left - right) / W) * t * dist * W) / H;
     const sway = calm ? 0 : Math.sin(T * .21) * 10;
     const night = clamp((look.mood.time - .42) / .38, -.6, 1);
     const mixh = (a, b, k) =>

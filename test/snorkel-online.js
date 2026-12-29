@@ -14,6 +14,10 @@ const { srv, player, server, started } = online();
   const a = A.M;
   const b = B.M;
 
+  /* her first kit, the second one comes at the end */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.snorkel.kit.vKind': 1 } });
+  for (const M of [a, b]) M.tune({ set: { 'CHAMPS.snorkel.kit.vKind': 1 } }); // game.js does this when the server says so
+
   const px = -400,
     py = 2130;
   A.L.send({k:'hack',x:px,y:py});

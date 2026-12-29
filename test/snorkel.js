@@ -4,6 +4,7 @@ const Y = 2130;
 
 const mk = (x = -400, level = 9) => {
   const w = M.World(MAPS.city);
+  w.set('CHAMPS.snorkel.kit.vKind', 1); // her first kit. mk2 below takes the second, the one she starts with
   const u = w.join('me', 0, 'snorkel');
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
@@ -337,6 +338,7 @@ const foe = (t, x, y) => {
   const p = T.get(t.u, 'passive', cool);
   const w = T.get(t.u, 'w', cool);
   ok('the cards tell the second kit', p.name === 'Soaked' && w.name === 'Wet floor' && w.reach === 850 && !w.rows.some(r => /slow/i.test(r.n)) && w.rows.some(r => r.n === 'Stun' && r.v.length === 5), w.rows.map(r => r.n).join(', '));
+  ok('she starts with it', M.World(MAPS.city).num.CHAMPS.snorkel.kit.vKind === 2);
   t.w.set('CHAMPS.snorkel.kit.vKind', 1);
   const w1 = T.get(t.u, 'w', cool);
   ok('and the first one is as it was', T.get(t.u, 'passive', cool).name === 'Goggles' && w1.name === 'No running!' && w1.rows.map(r => r.n).join() === 'Reaches,Slow at rank 1,Slow each rank after,Slow lasts,Cooldown' && w1.reach === 450, w1.rows.map(r => r.n).join());

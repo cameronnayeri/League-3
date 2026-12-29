@@ -82,6 +82,7 @@ run('snorkel', 'e', 0, .5);
   t.u.x = t.u.px = -330;
   for (const i of [0, 1]) {
     t.d.hp = t.d.max;
+    t.d.snQ = null; // without the bonus of her passive
     const want = T.value(t.u, row('snorkel', 'r', i), 3);
     t.w.send('me', {k:'r',x:-200,y:2130});
     for (let n = 0; n < 80; n++) {
