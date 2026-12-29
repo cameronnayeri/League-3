@@ -793,7 +793,7 @@ const clock = r => {
 };
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;
