@@ -40,7 +40,7 @@ const mk = (x = -400, level = 9) => {
 const near = (a, b) => Math.abs(a - b) < 1.5;
 const Q = (t, x = 0, y = Y) => {
   t.s({ k: 'q', x, y });
-  t.go(.7);
+  t.go(1.1);
 };
 
 {
@@ -219,6 +219,16 @@ const W = (t, x = 0, y = Y) => {
   t.go(1);
 };
 const stroll = (t, x, y = Y) => (t.d.post = { x, y });
+/* somebody who walks: a real champion on the other side */
+const foe = (t, x, y) => {
+  t.d.x = t.d.px = 3000;
+  t.d.post = { x: 3000, y: Y };
+  const f = t.w.join('foe', 1, 'clobber');
+  f.x = f.px = x;
+  f.y = f.py = y;
+  f.max = f.hp = 1e6;
+  return f;
+};
 {
   const t = mk2();
   Q(t);
@@ -244,11 +254,23 @@ const stroll = (t, x, y = Y) => (t.d.post = { x, y });
 }
 {
   const t = mk2();
-  for (let i = 0; i < 3; i++) {
-    t.s({ k: 'r', x: 0, y: Y });
-    t.go(1);
-  }
-  ok('R: mark, bonus, mark', t.n('pqmark') === 2 && t.n('pqpop') === 1 && !!t.d.snQ);
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(1.3);
+  ok('R: the first shot marks', t.n('pqmark') === 1 && !t.n('pqpop') && !!t.d.snQ);
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(1);
+  ok('the second uses the mark up', t.n('pqpop') === 1 && !t.d.snQ && !t.u.st && t.u.cd.r > 40);
+}
+{
+  const t = mk2();
+  const f = foe(t, 100, Y);
+  Object.assign(t.d, { x: 0, px: 0, post: { x: 0, y: Y } });
+  t.go(.1);
+  Q(t);
+  const one = !!t.d.snQ && !f.snQ;
+  t.s({ k: 'r', x: 0, y: Y });
+  t.go(.5);
+  ok('the first R shot leaves a mark on everyone it hits, also right after using one up', one && t.n('pqpop') === 1 && t.d.snQ && t.d.snQ.t > 3 && f.snQ && f.snQ.t > 3);
 }
 {
   const t = mk2();
@@ -262,16 +284,6 @@ const stroll = (t, x, y = Y) => (t.d.post = { x, y });
   t.go(2);
   ok('and gone after 3 s', !t.w.zones.some(q => q.k === 'slip'));
 }
-/* somebody who walks: a real champion on the other side */
-const foe = (t, x, y) => {
-  t.d.x = t.d.px = 3000;
-  t.d.post = { x: 3000, y: Y };
-  const f = t.w.join('foe', 1, 'clobber');
-  f.x = f.px = x;
-  f.y = f.py = y;
-  f.max = f.hp = 1e6;
-  return f;
-};
 {
   const t = mk2();
   const f = foe(t, 0, Y);
