@@ -7,11 +7,16 @@ const { srv, player, server, started } = online();
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
+  A.L.send({ k: 'room', mode: 'practice' }); // there numbers can change during the match, for her second kit
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);
   const a = A.M;
   const b = B.M;
+
+  /* her first kit, the second one comes at the end */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.snorkel.kit.vKind': 1 } });
+  for (const M of [a, b]) M.tune({ set: { 'CHAMPS.snorkel.kit.vKind': 1 } }); // game.js does this when the server says so
 
   const px = -400,
     py = 2130;
@@ -46,7 +51,7 @@ const { srv, player, server, started } = online();
   a.cmd({k:'q',x:b.me.x,y:b.me.y});
   await wait(40);
   ok('second shot opens at once', a.me.qT > 3, a.me.qT.toFixed(2));
-  await wait(600);
+  await wait(1050);
   ok('both see her mark on them', !!foe().snQ && foe().snQ.by === a.me.id && !!b.me.snQ && b.me.snQ.by === him().id);
   a.cmd({k:'q',x:b.me.x,y:b.me.y});
   await wait(700);
@@ -133,32 +138,12 @@ const { srv, player, server, started } = online();
   A.ev.length = B.ev.length = 0;
   hp = b.me.hp;
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(120);
-  a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(250);
-  ok('R shows the wait', a.me.rG > 0 && a.me.st === 2, a.me.rG.toFixed(2));
-  await wait(600);
-  a.cmd({k:'r',x:b.me.x,y:b.me.y});
-  await wait(800);
-  ok(
-    'second blast',
-    cnt(A, 'L', 'show:pr1') === 1 &&
-      cnt(A, 'L', 'show:pr2') === 1 &&
-      !cnt(A, 'S', 'show:pr1') &&
-      !cnt(A, 'S', 'show:pr2') &&
-      cnt(B, 'S', 'show:pr1') === 1 &&
-      cnt(B, 'S', 'show:pr2') === 1 &&
-      a.me.st === 1,
-    a.me.st,
-    'mine',
-    cnt(A, 'L', 'show:pr2'),
-    'again',
-    cnt(A, 'S', 'show:pr2'),
-    'them',
-    cnt(B, 'S', 'show:pr2')
-  );
-  ok('each blast lands once', cnt(A, 'S', 'show:prhit') === 2 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 2, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
-  await wait(300);
+  await wait(370);
+  ok('R shows the wait', a.me.rG > .5 && a.me.st === 1, a.me.rG.toFixed(2));
+  ok('the first shot plays once for each', cnt(A, 'L', 'show:pr1') === 1 && !cnt(A, 'S', 'show:pr1') && cnt(B, 'S', 'show:pr1') === 1);
+  await wait(400);
+  ok('and lands once', cnt(A, 'S', 'show:prhit') === 1 && !cnt(A, 'L', 'show:prhit') && cnt(B, 'S', 'show:prhit') === 1, cnt(A, 'S', 'show:prhit'), cnt(B, 'S', 'show:prhit'));
+  await wait(700);
   a.cmd({k:'r',x:b.me.x,y:b.me.y});
   await wait(1100);
   ok(
@@ -171,6 +156,32 @@ const { srv, player, server, started } = online();
   );
   ok('then the cooldown', a.me.cd.r > 40 && !a.me.st, a.me.cd.r.toFixed(0));
   ok('no shots left hanging', a.w.shots.filter(s => s.k === 'squirt' || s.k === 'snipe').length === 0);
+
+  /* her second kit, switched on in the middle of the match */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.snorkel.kit.vKind': 2 } });
+  for (const M of [a, b]) M.tune({ set: { 'CHAMPS.snorkel.kit.vKind': 2 } }); // game.js does this when the server says so
+  A.L.send({ k: 'hack', x: px, y: py });
+  B.L.send({ k: 'hack', x: px + 430, y: py });
+  await until(() => !(a.me.cd.w > 0) && !b.me.snQ, 20000);
+  a.cmd({ k: 'stop' });
+  b.cmd({ k: 'stop' });
+  await wait(500);
+  A.ev.length = B.ev.length = 0;
+  b.stats.big = 0;
+  hp = b.me.hp;
+  const of = (M, k) => M.w.zones.filter(z => z.k === k).length;
+  a.cmd({ k: 'w', x: b.me.x, y: b.me.y });
+  await wait(300);
+  ok('second kit: the bomb flies on both screens', of(a, 'wbomb') === 1 && of(b, 'wbomb') === 1);
+  await wait(800);
+  ok('it lands, one puddle on each, and marks for both', of(a, 'slip') === 1 && of(b, 'slip') === 1 && b.me.hp < hp && !!b.me.snQ && !!foe().snQ && !(b.me.stun > 0), of(a, 'slip'), of(b, 'slip'));
+  b.cmd({ k: 'move', x: b.me.x + 500, y: b.me.y });
+  await until(() => b.me.stun > 0, 1500);
+  await wait(250); // the other screen shows it a moment later
+  ok('they move, slip and are stunned on both screens', b.me.stun > 0 && cnt(A, 'S', 'show:pwslip') === 1 && cnt(B, 'S', 'show:pwslip') === 1 && b.stats.big < 60, b.me.stun, b.stats.big.toFixed(0));
+  ok('thrown and landed once for each', cnt(A, 'L', 'show:pwlob') === 1 && !cnt(A, 'S', 'show:pwlob') && cnt(B, 'S', 'show:pwlob') === 1 && cnt(A, 'L', 'show:pwland') + cnt(A, 'S', 'show:pwland') === 1 && cnt(B, 'S', 'show:pwland') === 1, ...['pwlob', 'pwland'].flatMap(s => [cnt(A, 'L', 'show:' + s), cnt(A, 'S', 'show:' + s), cnt(B, 'S', 'show:' + s)]));
+  await wait(3200);
+  ok('the puddle is gone on both', !of(a, 'slip') && !of(b, 'slip'));
   ok('no broken numbers', !A.nan && !B.nan);
 
   srv.kill();

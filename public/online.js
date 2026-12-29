@@ -178,7 +178,7 @@ function Match(go, settings, send) {
       type: v.ty,
       name: v.nm,
       r: 50,
-      key: '',
+      key: v.key || '',
       stub: 1
     };
 
@@ -405,6 +405,7 @@ function Match(go, settings, send) {
     u.wetT = a[c.wetT] ? 1 : 0;
     u.revT = a[c.rev] ? 1 : 0;
     u.eyed = a[c.rev] > 1;
+    if (all) u.ghT = a[c.gh] || 0; // your own comes at once from your page
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
     u.pep = a[c.pep] || 0;

@@ -78,8 +78,16 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     });
   };
 
+  /* who her W goes to, see w below. Or why it cannot */
+  const whom = (u, c) => {
+    const K = k(u), off = t => Math.hypot(t.x - c.x, t.y - c.y) - t.r;
+    const t = team(u).find(t => t.id === c.id) || team(u).filter(t => off(t) <= K.wNear).sort((a, b) => off(a) - off(b))[0] || u;
+    return t !== u && dist(t, u) > K.wLen + t.r ? 'Out of range' : t;
+  };
+
   return {
     own: 'e',
+    target: (u, key, c) => key === 'w' ? whom(u, c) : null,
 
     /* ----- what the engine and the page ask about her ----- */
     /* somebody of her team hurt t, who is Foretold: her own basic attacks and anything from the others use the bonus up. She gets the credit */
@@ -117,9 +125,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
        cursor and within wNear of it, she counts too. With nobody there either: herself.
        It is a card that always takes wFly to get there and follows them, also when it is for herself */
     w(u, c) {
-      const K = k(u), off = t => Math.hypot(t.x - c.x, t.y - c.y) - t.r;
-      const t = team(u).find(t => t.id === c.id) || team(u).filter(t => off(t) <= K.wNear).sort((a, b) => off(a) - off(b))[0] || u;
-      if (t !== u && dist(t, u) > K.wLen + t.r) { show(u, 'no', { say: 'Out of range' }); return false; } // not wasted on herself
+      const K = k(u), t = whom(u, c);
+      if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } // not wasted on herself
       const land = () => {
         if (t.dead) return;
         show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y, d: K.wTime });
