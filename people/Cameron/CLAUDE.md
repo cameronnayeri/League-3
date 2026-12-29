@@ -300,6 +300,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: Clobber in style 2: the rapid fists of his R are back, his ghost arms fly again in front of him (style 2 had them switched off since v163). The white fires of his passive fade out toward the bottom
 - 2026-12-28: Ike's Q is a dash and then one stab: nobody is hurt on the way, the closest enemy in front of where he lands is (150 past his body, 45 to each side). New show `ikeqstab` as he stabs. The aim line, the red mark and the blade show that one stab. Bots let go earlier when somebody is close, so they do not land behind them
 - 2026-12-28: Clobber in style 2: the W dash leaves a torn slab of blue behind him, long uneven splinters that split into bars once he stands (after Hajime no Ippo Rising, sakugabooru 21578, and My Hero Academia, 208545). It ends where he ends, also at a wall. The three blue plates round him are gone, his body still glows while the shield holds. The charge of his E sits on his right glove and follows it, and the brown shadow behind the E slam is gone
 - 2026-12-28: The second slam of Roamer's new W comes 0.3 s after the first instead of 1 s, and no ring marks its spot any more: it just appears

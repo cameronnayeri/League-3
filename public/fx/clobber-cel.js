@@ -241,7 +241,8 @@ window.ClobberMoves = (D, S) => {
         for (let i = 0; i < 3; i++) { const f = now / .24 + [0, .36, .7][i], life = Math.floor(f), k = f - life, g = dice(u.id + i * 7.1 + life * 2.7), p = pop(k * .24, .024), lane = [58, -56, 0][i] + g(-7, 7), O = spot([x, y, 100], b, mix(46, [124, 134, 158][i], p) + g(-8, 8), lane); punch(near(O, i === 2 ? 110 : 60), b, -lane * .0022, [31, 33, 41][i], leave(k, .55, 1), { ghost: [-.16, -.16], heat: 1.1, long: .5 + .5 * p, flip: up, at: i === 2 ? 4 : 0 }); } }
       else if (u.inv > 0 && m.r && !u.dead) { use(Q); const k = clamp((.35 - u.inv) / .3, 0, 1), q = m.over ||= D.cast({ x, y, dx: u.fx, dy: u.fy, reach: 178, far: 178 }), path = swing(q), s = k < .45 ? mix(.12, .42, out(k / .45, 2)) : mix(.42, 1, ((k - .45) / .55) ** 2), A = path.at(Math.max(0, s - .03)), B = path.at(Math.min(1, s + .03)), O = path.at(s), a = k < .45 ? Math.PI / 2 : Math.atan2(B[1] - A[1], B[0] - A[0]); glow(spot(path.C, STAND, O[0], O[1]), 60 + 110 * k, .7); punch(spot(path.C, STAND, O[0], O[1]), STAND, a, mix(26, 72, out(k)), 0, { heat: 1.2, flip: left(q), long: k < .45 ? .4 : 1.1 }); }
       else { m.r = 0; m.over = null; } },
-    off: ['aura', 'glove sparks', 'dash dust', 'fists']
+    /* style 2 keeps the rapid fists of his R (fists.js), Cameron missed them */
+    off: ['aura', 'glove sparks', 'dash dust', ...(own ? [] : ['fists'])]
   };
   /* what a style draws in a way of its own: S.own gets the tools above and gives back other moments (show) */
   if (own) { const base = M.show.slam; Object.assign(M.show, own.show, { slam: (e, u) => own.show.slam(e, u, base) }); } return M; };
@@ -333,6 +334,8 @@ window.ClobberMoves = (D, S) => {
     ring(q, r, k) { const R = r * (.25 + .78 * out(k * 2.5)); D.K.street.put(4, [q.ix, q.iy, 5], D.GROUND, R, R, q.seed, k, { heat: 1.35 }); },
     /* what is left of a fire: the same drawing in one dark tone, a little behind and longer there, eaten the same way */
     smoke(name, C, b, w, h, z) { z = Math.round(z * 14) / 14; if (z < 1) SHAPES[name].parts.forEach((p, i) => paint(D.K.air, 0, C, b, strips(name, i, 0, z), w, h, 0, 0, D.C.GHOST, .5)); },
-    lick(name, C, x, y, w, h, z, al) { const s = SHAPES[name], e = Math.min(.9, z) * s.t; paint(D.K.air, 1, C, CARD, strips(name, 0, e, 0), w, h, x, y, D.C.LIT, al); paint(D.K.air, 2, C, CARD, strips(name, 0, e + .05, 0), w, h, x, y, D.C.CORE, al); } };
+    /* the fires of his passive: they fade in from the foot up, so they have no bottom edge */
+    lick(name, C, x, y, w, h, z, al) { const t = SHAPES[name].t, e = Math.min(.9, z) * t, soft = (L, d, color) => { for (const s of strips(name, 0, d, 0)) for (let i = 0; i + 1 < s.length; i++) for (let j = 0; j < 2; j++) { const at = f => s[i].map((v, n) => v + (s[i + 1][n] - v) * f), A = at(j / 2), B = at((j + 1) / 2), k = clamp((A[0] + B[0]) / 2 / .75, 0, 1), a = al * k * k * (3 - 2 * k); if (a > .01) paint(D.K.air, L, C, CARD, [[A, B]], w, h, x, y, color, a); } };
+      soft(1, e, D.C.LIT); soft(2, e + .05, D.C.CORE); } };
   return window.ClobberMoves(D, s2);
 };
