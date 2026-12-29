@@ -312,6 +312,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: On `main` (PR 34): everything new up to v340. The new kits of Ike, Roamer and Snorkel, Snorkel's two shot R, bodies, ghosted, splash arts, portraits, the face in the bar, Shift, Clobber's W and R effects. Still only on the Cameron branch: Tarot and Teleport in style 2, style 5, chromas, the new HP bars, the music
 - 2026-12-29: Shift and Q, W, E or R shows the range and where it hits first, a left click uses it. Right click, Esc or S calls it off. With a point to spend, Shift still levels the ability up. Abilities with nothing to aim go off at once. For every champion
 - 2026-12-29: Ike's E is a real backflip now, from Cameron's Mixamo clip Run To Flip: he runs up, plants a foot high on the enemy, flips backward off them and lands in a crouch. Only the moves changed (`vault` on the way in, `backflip` on the way out), not the distance, time or damage
 - 2026-12-29: The menu has a list of splash arts on the right to pick your champion (`public/splash.js`). The picked one is open, Full art shows it as big as the window, with Previous, Next and Close (arrow keys and Esc too). The small faces in the left column are only there on windows under 1200 wide, with a Splash art button. New art: change its picture in `people/Cameron/face/crop.py`, then run `crop.py` and `splash.py` there. `SPOT` in `splash.js` says where the face is. Without art the row shows the portrait.
