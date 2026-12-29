@@ -827,7 +827,7 @@ function practice(r, p, m) {
     }
     if (m.a === 'dummy') {
       c.key = own(CHAMPS, m.key) ? m.key : ROSTER[0];
-      c.mode = ['still', 'walk', 'fight'].includes(m.mode) ? m.mode : 'still';
+      c.mode = ['still', 'walk', 'fight', 'dead'].includes(m.mode) ? m.mode : 'still';
       c.side = m.side ? 1 : 0;
       c.level = Math.round(num(m.level, 1, 18, 1));
     }

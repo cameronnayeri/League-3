@@ -1018,6 +1018,7 @@ function World(mapSettings, opt = {}) {
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
   w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.body = u => u.kind === 'champ' && u.dead && !u.prop; // lies on the ground until they are back. Not the training dummy
   w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
   /* would that team see them without Revealed? */
   const seenAnyway = (team, u) =>
@@ -1821,6 +1822,16 @@ function World(mapSettings, opt = {}) {
       t.score.deaths++;
       Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
+      /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
+      if (!CL) {
+        t.leap = null;
+        t.z = 0;
+        if (!walkable(n, t.x, t.y)) {
+          const q = nearFree(n, t.x, t.y);
+          t.x = t.px = q.x;
+          t.y = t.py = q.y;
+        }
+      }
       spent(t, 'q');
       for (const k in t.buffs) delete t.buffs[k];
       if (t.streak) {
@@ -4435,7 +4446,7 @@ function World(mapSettings, opt = {}) {
       u.prop = 1;
       u.name = o.prop;
     }
-    u.mode = mode === 'still' ? '' : mode;
+    u.mode = mode === 'still' || mode === 'dead' ? '' : mode;
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
     raise(u, o.level || 1);
@@ -4449,6 +4460,8 @@ function World(mapSettings, opt = {}) {
       }
     }
     u.hp = u.max;
+    /* a body on the ground, to test with. It stays until it is removed */
+    if (mode === 'dead') Object.assign(u, { dead: true, hp: 0, respawn: Infinity });
     return u;
   };
   /* someone leaves the match for good */

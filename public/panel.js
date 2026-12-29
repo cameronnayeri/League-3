@@ -338,7 +338,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     const place = b => {
       S.place = b;
       c.say(
-        b === 'port' ? 'Click where you want to go. Esc cancels' : 'Click where it should stand. Esc cancels',
+        b === 'port' ? 'Click where you want to go. Esc cancels' : `Click where it should ${D.mode === 'dead' ? 'lie' : 'stand'}. Esc cancels`,
         'yel'
       );
     };
@@ -416,7 +416,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       ),
       grid(
         seg(
-          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights']],
+          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
           () => D.mode,
           v => {
             D.mode = v;
@@ -1085,7 +1085,7 @@ function drawn(gen, set, starts) {
       c.say('Teleported');
     } else {
       pt('dummy', { ...p, ...S.dummy });
-      c.say(S.dummy.mode === 'fight' ? 'Bot added' : 'Dummy placed');
+      c.say({ fight: 'Bot added', dead: 'Body placed' }[S.dummy.mode] || 'Dummy placed');
     }
   }
 

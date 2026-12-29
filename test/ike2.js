@@ -46,6 +46,20 @@ const mk = (x = -500, kind = 2) => {
   t = mk(-500); t.d.x = t.d.px = t.d.post.x = 2500; t.go(.05); t.s({ k: 'e', x: 0, y: Y }); t.go(.1); ok('nor without an enemy', t.ev.includes('no:Point at an enemy') && !(t.u.cd.e > 0));
   t = mk(-450); t.s({ k: 'e', x: 0, y: Y }); t.go(.05); t.u.stun = 1; t.go(.6); ok('a stun on the way takes the kick away', !t.saw('ikekick') && t.hit() === 0); }
 
+/* E off a body */
+{ const body = (t, x, team = 1, key = 'clobber') => { const b = t.w.addBot(team, key, { mode: 'dead', x, y: Y }); return b; };
+  let t = mk(-500); t.d.x = t.d.px = t.d.post.x = 2500; let b = body(t, 0); t.go(.1); ok('a body placed by hand lies there and stays', b.dead && t.w.units.includes(b) && b.x === 0); t.s({ k: 'e', x: 20, y: Y }); t.go(1);
+  ok('E pushes off a dead enemy, without hurting anybody', t.saw('ikekick') === 1 && !t.ev.includes('num') && Math.abs(t.u.x + t.K.eBack) < 30 && b.dead, t.u.x | 0); t.go(20); ok('it still lies there', b.dead && b.x === 0);
+  t = mk(-500); t.d.x = t.d.px = t.d.post.x = 2500; body(t, 0, 0); t.go(.05); t.s({ k: 'e', x: 0, y: Y }); t.go(1); ok('and off a dead ally', t.saw('ikekick') === 1);
+  t = mk(-450); t.d.hp = 1; t.n3(); t.s({ k: 'e', x: 0, y: Y }); t.go(1); ok('a kick that kills still springs him back', t.d.dead && Math.abs(t.u.x + t.K.eBack) < 30, t.u.x | 0);
+  t.d.respawn = .1; t.u.cd.e = 0; t.u.x = t.u.px = -450; t.s({ k: 'e', x: 0, y: Y }); t.go(.6); ok('a body that gets up on the way ends the dash', t.saw('ikekick') === 1, t.saw('ikekick'));
+  t = mk(-450); t.s({ k: 'e', x: 0, y: Y }); t.go(.05); t.d.hp = 0; t.d.dead = true; t.d.respawn = 9; t.go(.9); ok('somebody who dies while he is on his way is pushed off all the same', t.saw('ikekick') === 1 && t.hit() === 90000);
+  t = mk(-450); t.d.x = t.d.px = t.d.post.x = 2500; const m = t.w.join('q', 1, 'clobber'); m.prop = 1; m.x = m.px = 0; m.y = m.py = Y; m.dead = true; m.respawn = 9; t.go(.05); t.s({ k: 'e', x: 0, y: Y }); t.go(.3); ok('a broken training dummy is no body', !t.saw('ikekick')); }
+
+/* bodies in general */
+{ const t = mk(-500), d = t.d; d.post = null; d.dummy = false; d.level = 6; d.max = 100; d.hp = 1; d.leap = { x: 0, y: Y, t: .1, d: 1, h: 200, where: () => ({ x: 900, y: Y }), end() {} }; d.z = 120; t.u.x = t.u.px = -180; t.s({ k: 'attack', id: d.id }); for (let i = 0; i < 120 && !d.dead; i++) t.go(1 / 60);
+  const x = d.x, y = d.y, s = d.respawn; ok('somebody killed in the air lies on the ground', d.dead && !d.z && !d.leap && s > 3, s); t.go(s - .2); ok('where they fell, until they respawn', d.dead && d.x === x && d.y === y); t.go(.4); ok('then they are back at the fountain', !d.dead && Math.abs(d.x) > 1500 || Math.abs(d.y - Y) > 1500, d.x | 0, d.y | 0); }
+
 /* R still pops it */
 { const t = mk(-300); t.n3(); t.s({ k: 'r', x: 0, y: Y }); t.go(.6); ok('R pops the mark', t.saw('ikepop') === 1); }
 

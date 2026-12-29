@@ -2308,6 +2308,42 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     }
   }
 
+  /* limp: a dead body lying on its back. Arms fall to the sides, legs lie nearly straight and the head rolls over, whatever the
+     move it stopped in had them do. Works on every model with the bones armL, foreL, handL, legL and so on. The bones are put
+     back before the next move, because a mixer does not write a pose it thinks is still there. Each: bone, the bone it points
+     at, and the way it points: to their left, forward, up */
+  const SLACK = [
+    ['armL', 'foreL', .8, .05, -.6], ['foreL', 'handL', .62, .1, -.78],
+    ['armR', 'foreR', -.95, .05, .1], ['foreR', 'handR', -.55, .1, .83],
+    ['legL', 'shinL', .22, .1, -1], ['shinL', 'footL', .1, -.05, -1],
+    ['legR', 'shinR', -.38, .3, -.9], ['shinR', 'footR', -.02, -.28, -1]
+  ];
+  const SQ = new THREE.Quaternion(), SQ2 = new THREE.Quaternion(), SQ3 = new THREE.Quaternion(), SV0 = new THREE.Vector3(), SV1 = new THREE.Vector3(), SV2 = new THREE.Vector3();
+  function slacken(inst, it) {
+    const obj = inst.obj, k = Math.min(1, it.limp);
+    inst.limp = [];
+    obj.updateMatrixWorld(true);
+    /* turns a bone by q, given in the world */
+    const twist = (b, q) => {
+      inst.limp.push([b, b.quaternion.clone()]);
+      b.getWorldQuaternion(SQ2).premultiply(q);
+      b.quaternion.copy(b.parent.getWorldQuaternion(SQ3).invert().multiply(SQ2));
+      b.updateMatrixWorld(true);
+    };
+    for (const [n, to, l, f, u] of SLACK) {
+      const b = inst.by[n], c = inst.by[to];
+      if (!b || !c) continue;
+      SV0.setFromMatrixPosition(b.matrixWorld);
+      SV1.setFromMatrixPosition(c.matrixWorld).sub(SV0).normalize();
+      SV2.set(-l, f, u).normalize().applyQuaternion(obj.quaternion); // a model looks along +y, its left is -x
+      SQ.setFromUnitVectors(SV1, SV2);
+      twist(b, SQ3.identity().slerp(SQ, k).clone());
+    }
+    const h = inst.by.head;
+    if (h) twist(h, new THREE.Quaternion().setFromAxisAngle(SV1.set(0, 0, 1).applyQuaternion(obj.quaternion), .7 * k));
+    inst.done = 0;
+  }
+
   const LEAN = new THREE.Quaternion();
   const LAX = new THREE.Vector3();
   let last = null,
@@ -2530,7 +2566,10 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       } else if (it.rig) {
         it.rig.apply(inst.by);
       } /* moved by human.js, no clip */ else if (m.kind === 'asset' && inst.mixer && it.anim) {
+        if (inst.limp) for (const [b, q] of inst.limp) b.quaternion.copy(q);
+        inst.limp = null;
         play(inst, it.anim);
+        if (it.limp > 0) slacken(inst, it);
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
       if (inst.lid && !it.flip) inst.lid.update(it.open);

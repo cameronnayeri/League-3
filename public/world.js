@@ -851,15 +851,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   function slain(t, by) {
     const d = by ? Math.hypot(t.x - by.x, t.y - by.y) || 1 : 1;
     const c = Juice.styleOf(by && by.key, by ? by.team : 1 - t.team);
-    FX.shatter(
-      [t.x, t.y, 84],
-      by ? (t.x - by.x) / d : 0,
-      by ? (t.y - by.y) / d : 0,
-      1.5,
-      Juice.TEAMS[t.team ? 1 : 0],
-      true,
-      c
-    );
+    /* no pieces for a champion: the body falls over and stays, see fallen(). The training dummy still breaks */
+    if (t.prop) FX.shatter([t.x, t.y, 84], by ? (t.x - by.x) / d : 0, by ? (t.y - by.y) / d : 0, 1.5, Juice.TEAMS[t.team ? 1 : 0], true, c);
     FX.ring([t.x, t.y, 14], 30, 190, 16, .32, c, true);
   }
   /* a body: white for a blink, then it breaks. Returns false once there is nothing left to draw */
@@ -1023,8 +1016,70 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* how quick a walk is that comes from somewhere else: look.pace names its slider in Effects */
   const paceOf = L => (L.pace ? window.FX.get(L.pace) : 1);
 
+  /* a dead champion: tips over onto their back where they died and lies there until they are back. There are no death
+     moves yet, so it is their idle, held still, with arms and legs gone slack (limp in gfx.js). Goro stands on four legs and
+     Servo on his wheels, so they fall on their side. Seen for the first time when already dead: lying from the start */
+  const FALL = .42;
+  const SIDEWAYS = { nue: 1, servo: 1 };
+  function fallen(u, x, y, dt, items) {
+    if (u.prop) return;
+    const s = state(u);
+    if (!s.body) {
+      if (!SIDEWAYS[u.key] && !(s.x != null)) s.face = faceOf(u.fx, u.fy);
+      s.body = { t: s.x != null ? 0 : 9, clip: s.clip, at: s.t, face: s.face ?? faceOf(u.fx, u.fy) };
+      s.act = s.aura = s.guard = s.rest = null;
+      s.up = s.kick = s.gone = s.ride = s.hid = 0;
+    }
+    const B = s.body;
+    const n0 = items.length;
+    B.t += dt;
+    s.x = x;
+    s.y = y;
+    s.face = B.face;
+    const f = Math.min(1, B.t / FALL);
+    const over = B.t < FALL ? f * f : 1 - .05 * Math.max(0, Math.sin(((B.t - FALL) / .16) * Math.PI)) * (B.t < FALL + .16 ? 1 : 0); // one small bounce
+    const fx = -Math.sin(B.face);
+    const fy = Math.cos(B.face);
+    const side = SIDEWAYS[u.key];
+    const [lx, ly] = side ? [-fy, fx] : [-fx, -fy]; // the way they fall
+    const L = Cast.LIST[u.key].look || {};
+    const scale = u.sz || 1;
+    const half = (side ? 45 : 70) * scale * over; // the middle of the body ends up where they died
+    const at0 = {
+      x: x - lx * half,
+      y: y - ly * half,
+      z: (side ? 26 : 15) * scale * over,
+      face: B.face,
+      scale,
+      skin: skinOf(u.key, u.chroma),
+      flash: B.t < .07 ? 1 : 0,
+      lean: [lx, ly, over * 88 * RAD],
+      ink: INK
+    };
+    const m = stubOf(u.key) ? null : asset(u.key);
+    if (stubOf(u.key)) {
+      const v = B.as || (B.as = Object.create(u, { servoPose: { value: 'idle' }, servoLit: { value: 0 } }));
+      stub(v, at0.x, at0.y, at0.z, s, { flash: at0.flash, lean: at0.lean }, scale, items);
+    } else if (m) {
+      const k = Math.min(1, B.t / .18);
+      items.push({
+        ...at0,
+        model: m,
+        limp: side ? 0 : f,
+        anim: { hide: L.hide ? L.hide(u) : null, clip: 'idle', t: 0, from: k < 1 && has(m, B.clip) ? { clip: B.clip, t: Math.min(B.at || 0, longOf(m, B.clip) - .01) } : null, k }
+      });
+    }
+    B.items = items.slice(n0);
+    B.x = x;
+    B.y = y;
+  }
+
   function champion(u, x, y, dt, items) {
     const s = state(u);
+    if (s.body) {
+      leaving.push({ u, x: s.body.x, y: s.body.y, items: s.body.items, t: 0 }); // back in the game: the body fades
+      s.body = null;
+    }
     const m = u.prop || stubOf(u.key) ? null : asset(u.key);
     s.v +=
       ((s.x == null || dt <= 0 ? 0 : Math.min(900, Math.hypot(x - s.x, y - s.y) / dt)) - s.v) * Math.min(1, dt * 12);
@@ -1897,7 +1952,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           continue;
         }
         if (u.kind === 'champ') {
-          if (!u.dead) champion(u, x, y, dt, items);
+          if (u.dead) fallen(u, x, y, dt, items);
+          else champion(u, x, y, dt, items);
           if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
           const s = ST.get(u.id);
           if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
@@ -1907,7 +1963,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           monster(u, x, y, dt, T, items);
         }
         env.restyling(u, x, y, dt);
-        if (Houses.key === 'shape' && u.kind === 'champ' && !u.dead && Houses.covers(x, y, 0)) {
+        if (Houses.key === 'shape' && u.kind === 'champ' && Houses.covers(x, y, 0)) {
           const who = u === o.self ? 3 : o.self && u.team === o.self.team ? 1 : 2;
           for (let i = n0; i < items.length; i++) if (items[i].ink && !items[i].flip) items[i].behind = who;
         }
