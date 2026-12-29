@@ -306,6 +306,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: Clobber's portrait is cut again: his whole head shows, a little left of the middle
 - 2026-12-29: Goro's portrait is cut from his splash art too, the same way as the other six. Clobber's face sits a bit further left in his
 - 2026-12-29: Snorkel's R is two shots now, in both of her kits: the wide first one and the sniper shot. The narrow one in the middle is gone (its move `soak2` and sound `sr2` are still in the files, unused). In her new kit the first shot leaves the mark on every champion it hits, also right after using one up, so the sniper shot always gets the bonus. More time between two presses: Q 1 s (was .6), R 1.25 s (was .75), Q wait and R wait between shots in Numbers
 - 2026-12-29: Roamer and Snorkel start with their new kits too, like Ike already did (`vKind` 2). The old ones are a switch away: testing tools, Practice, Old
