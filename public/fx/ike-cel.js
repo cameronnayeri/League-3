@@ -150,9 +150,17 @@ const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { a
 const POINTS = [2.094, -2.094, 0];
 /* his R lands. big: it kills */
 const gore = (q, big = 0) => D.env.drawn({ name: 'ikegore', big, near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy });
-/* his R: the blink. Clobber's line with the knees, in Ike's black and dark red, and smoke. His body goes to pieces like in Dragon Ball Z 180 (sakugabooru 190131): short steep strokes in his own
+/* his R: the blink. A thin whiff of his smoke from where he was to where he turns up, and his body goes to pieces like in Dragon Ball Z 180 (sakugabooru 190131): short steep strokes in his own
    colors, there, thinner, gone, once more, gone. At the other end the same strokes come together. The clips are 2, 3, 4, 10 and 13 of the blink page */
-const NIGHT = { GHOST: '#6b1030', DEEP: '#0e0914', LIT: '#2c1c36', CORE: '#8f1230' }, COAT = ['#110b17', '#110b17', '#2b1c36', '#51405f', '#8a1433', '#a79db8'];
+const COAT = ['#110b17', '#110b17', '#2b1c36', '#51405f', '#8a1433', '#a79db8'];
+/* the whiff, after the thin torn wisps of clip 10 (sakugabooru 128680): a few long threads that never lie in line, each fat in one place only. It is all there at once, drifts up, thins out from where he left and is gone.
+   from, to: which part of the way, y: beside it, h: how far it bends, w: how thick, fat: where, turn: how it bends */
+const WHIFF = [[-.02, .62, 6, 20, 11, .3, .2, '#443a56', .62], [.3, 1.0, -8, -17, 9, .62, .9, '#544a6b', .6], [.08, .5, -22, 12, 4.5, .5, 2.1, '#6b5f86', .7], [.48, .94, 17, -12, 4, .4, .5, '#8478a3', .62], [.2, .74, 25, 9, 2.6, .55, 3.4, '#8478a3', .55]];
+const whiff = (q, t, life) => { const far = q.far, m = clamp(far / 300, .5, 1.25), C = [q.C[0], q.C[1], q.C[2] + 46 * out(t / life, 2)], run = out(t / .07, 2);
+  WHIFF.forEach(([from, to, y, h, w, fat, turn, c, al], i) => { const gone = clamp((t - .07 - from * .12) / (life - .19), 0, 1), P = []; if (gone >= 1) return;
+    for (let j = 0; j <= 26; j++) { const f = j / 26, at = mix(from, to, f), k = f < fat ? f / fat : (1 - f) / (1 - fat), thin = Math.max(0, k * k * (3 - 2 * k) * (1 + .5 * gone) - gone * (1.35 - .7 * f)), W = 1.55 * w * m * thin; if (at > run) break;
+      P.push([at * far + 14 * t / life * Math.sin(f * 5 + turn), (y + h * (1 + gone * .9) * Math.sin(f * 4.4 + turn + gone * 1.1)) * m, W, W * .55]); }
+    if (P.length > 2) D.K.top.strip(1 + i, C, q.b, P, c, (al + .12) * (1 - gone * .4)); }); };
 /* how many of his strokes are there in each drawing, 25 a second. left out: 0 */
 const LEAVES = [1, .8, .45, 0, .3, .12, 0, .1], COMES = [.3, .7, 1, .55, .2, .08];
 const strokes = (q, t, amounts, wide) => { const n = held(t, 25), much = amounts[n]; if (!much) return; const g = dice(q.seed + n * 3.7), C = near([q.x, q.y, 0], 45), lean = 1.18 + g(-.05, .05);
@@ -216,7 +224,7 @@ return {
 
     /* ---- R ---- */
     ikeblink(e, u) { const x = e.x ?? u.x, y = e.y ?? u.y, x0 = e.x2 ?? x, y0 = e.y2 ?? y, d = e.d || 0, st = D.env.state(u), far = Math.hypot(x - x0, y - y0); if (d) { st.gone = d; st.warp = { x0, y0, x1: x, y1: y, d }; }
-      if (far > 20) play({ x: x0, y: y0, dx: x - x0, dy: y - y0, far, z: 92 }, d + .42, (q, t) => { D.knees(q, t, d, NIGHT, 0); }, { color: 'ike smoke' });
+      if (far > 20) play({ x: x0, y: y0, dx: x - x0, dy: y - y0, far, z: 92 }, .6, (q, t) => whiff(q, t, .6), { color: 'ike smoke' });
       play({ x: x0, y: y0 }, .34, (q, t) => strokes(q, t, LEAVES, 1 + t * 2), { color: 'ike smoke' }); play({ x, y }, .26, (q, t) => strokes(q, t, COMES, 1.5 - Math.min(.5, t * 4)), { color: 'ike smoke' });
       D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: x0, y: y0, dx: 1, dy: 0 }); D.env.drawn({ name: 'ikesmoke', stand: 1, near: -40, size: .62, x, y, dx: 1, dy: 0 }); },
     /* blood torn along behind him, as far as he goes (ikerush in people/Cameron/drawn/ikeblade.js) */

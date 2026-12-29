@@ -256,12 +256,6 @@ const longer = (b, dy) => ({ u: b.u.map(v => v * (1 + (dy > 0 ? .7 : .25) * Math
 function engulf(C, b, layers, seed, k, { from = true, where = null, alpha = 1, ghost = 0 } = {}) { if (k >= 1) return; const P = layers[0][0].pts, X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), hot = [(x0 + x1) / 2, (y0 + y1) / 2], size = Math.hypot(x1 - x0, y1 - y0) / 2;
   for (const [S, c] of layers) K.flame.fill(C, b, S, seed, k, { from, where, alpha, ghost, hot, size, heat: { DEEP: -10, LIT: -20, CORE: -30 }[c] ?? 1 }); }
 
-/* somebody who is one line now, from where they stood (q) to where they turn up: it runs over sharp knees, thick at every knee, and the start of it is gone before the end is there. d: how long it runs. c: its colors, from the shade beside it to the middle. Clobber's R, and darker Ike's */
-function knees(q, t, d, c = C0, shine = .8) { const far = q.far, g = dice(q.seed), n = 2 + 2 * clamp(Math.round(far / 260), 1, 4), run = out(t / Math.max(.08, d * .8), 2), gone = clamp((t - .06) / (d + .3), 0, 1) ** 1.5, B = [[0, 0]]; for (let i = 1; i < n; i++) B.push([(i + (i % 2 ? .22 : -.3) * g(.6, 1.2)) / n, (i % 2 ? 1 : -1) * g(.12, .2) * Math.min(260, far)]); B.push([1, 0]);
-  const P = []; for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const f = j / 6, a = B[i], b = B[i + 1], near1 = Math.max(0, 1 - Math.min(f + (i ? 0 : 1), 1 - f + (i === n - 1 ? 1 : 0)) * 2.6); P.push([mix(a[0], b[0], f), mix(a[1], b[1], f), 5 + 17 * near1 ** 1.3]); } P.push([1, 0, 12]); const V = P.filter(p => p[0] >= gone && p[0] <= run + .001).map(([f, o, w]) => [f, o, w * clamp((f - gone) * 5 + .15, 0, 1)]); if (V.length < 2) return; 
-  const T = K.top, put = (L, c, k, ox, oy, al = 1) => T.strip(L, q.C, q.b, V.map(([f, o, w]) => [f * far + ox, o + oy, w * k, w * k * .8]), c, al), H = V[V.length - 1]; if (shine) behind(spot(q.C, q.b, H[0] * far, H[1]), 120, shine * (1 - gone)); put(1, c.GHOST, 1.2, -9, -9, .55); put(2, c.DEEP, 1, 0, 0); T.strip(3, q.C, q.b, V.map(([f, o, w]) => [f * far, o + w * .15, w * .62, w * .4]), c.LIT); 
-  T.strip(4, q.C, q.b, V.map(([f, o, w]) => [f * far, o + w * .2, Math.max(0, w - 9) * .5, Math.max(0, w - 9) * .4]), c.CORE); }
-
 /* ---------- round somebody: x, y where they stand ---------- */
 /* a drawing goes all the way round somebody: what lies behind them is drawn under them, the rest over them. a: the middle of a piece, as an angle on the street */
 const around = (a, f) => Math.sin(a) > .12 ? under(f) : f();
@@ -284,4 +278,4 @@ function solid(on) { if (!kit()) return; uSolid.value = on ? 1 : 0; K.layer.glow
 
 return { paints: { solid, get K() { return K; }, get C() { return C0; }, get quiet() { return quiet; }, get NTH() { return NTH; }, kit, under, finish, PALETTE, palette, use, blend, TAU, RAD, AREA, STAY,
   rand, mix, clamp, out, dice, pop, leave, held, CARD, STAND, GROUND, UP, VIEWS, OVERHEAD, swing, trace, along, turned, spot, longer, cast, STRIP, GLOW, DISC, BEAM, leaf, line, arc, jag, inside, kite, stone, torn,
-  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, edged, engulf, morph, through, placed, glowing, knees } }; };
+  light, danger, cracks, rocks, flat, behind, strand, shard, domes, slivers, hot, dart, shards, broken, pierced, art, around, shell, hexed, link, shape, edged, engulf, morph, through, placed, glowing } }; };
