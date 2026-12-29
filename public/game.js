@@ -593,7 +593,7 @@ const seen = e => {
 
 const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && u.team ? 1 : 0);
 // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
-const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
+const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikekick: 'irhit', ikerip: 'irip', ikerhit: 'irhit' };
 // Clobber's show events. His first two Q presses sound different, and so do the slams of his E (a cone) and his R
 const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', shieldbreak: 'cdodge', leap: 'cwarp' };
 const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
@@ -2045,7 +2045,7 @@ const ALTPIC = {
   drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
-const barKey = () => me.key + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
+const barKey = () => me.key + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
 
 function bar() {
   const r = $('row');
@@ -3782,7 +3782,7 @@ function draw(dt) {
 
   // how far Ike's stab will dash if he lets go now
   if (me.ikQ > 0 && !me.dead) {
-    const K = me.def.kit;
+    const K = Cast.stabOf(me);
     const f = clamp(me.ikQ / K.qMax, 0, 1);
     const len = K.qMin + (K.qLen - K.qMin) * f;
     const g = G(mouse.x, mouse.y);

@@ -181,9 +181,9 @@ return {
     ikeqgo() {}, // his feet and the streak say it
     /* one hard blade along his lane, as fast as he is and as long as he goes (ikelunge in people/Cameron/drawn/ikeblade.js) */
     ikeq(e, u) { D.env.slit(e, u); }, // the dash itself is only his feet (dash dust) and the mark where he will stab
-    ikeqstab(e, u) { D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x + e.dx * 45, y: e.y + e.dy * 45, z: 88, dx: e.dx, dy: e.dy, size: clamp((u.r + u.def.kit.qFront) / 330, .4, 1.4) }); }, // the one stab, straight ahead from where he landed, as far as it hits
+    ikeqstab(e, u) { D.env.drawn({ name: 'ikelunge', turn: 1, near: 50, x: e.x + e.dx * 45, y: e.y + e.dy * 45, z: 88, dx: e.dx, dy: e.dy, size: clamp((u.r + Cast.stabOf(u).qFront) / 330, .4, 1.4) }); }, // the one stab, straight ahead from where he landed, as far as it hits
     /* the line that shows how far he would go: his whole lane, faint, and the part he has charged so far filled in, with one arrowhead where he lands. White, then rose from half charge, then red when it is full. Past the arrowhead the stab: where the blade hits, as far and as wide */
-    aim(e, u) { const { x, y, dx, dy, len, f } = e, K = u.def.kit, b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 24, tip = 30, all = K.qMin + (K.qLen - K.qMin), c = f >= 1 ? '#ff2a45' : f >= .5 ? '#ff97a4' : '#eef2ff';
+    aim(e, u) { const { x, y, dx, dy, len, f } = e, K = Cast.stabOf(u), b = { u: [dx, dy, 0], v: [-dy, dx, 0] }, L = D.K.low, C = [x, y, 5], w = 24, tip = 30, all = K.qMin + (K.qLen - K.qMin), c = f >= 1 ? '#ff2a45' : f >= .5 ? '#ff97a4' : '#eef2ff';
       const lane = (a, z, w, col, al) => L.strip(5, C, b, [[a, 0, w, w], [z, 0, w, w]], col, al), head = (at, col, al) => L.strip(7, C, b, [[at - tip, 0, w + 13, w + 13], [at, 0, 0, 0]], col, al);
       if (f < 1) for (const s of [1, -1]) L.strip(5, C, b, [[len, s * w, 1.2, 1.2], [all - tip, s * w, 1.2, 1.2]], '#eef2ff', .35);
       if (len - tip > 46) { lane(46, len - tip, w, c, .2); for (const s of [1, -1]) L.strip(6, C, b, [[46, s * w, 1.6, 1.6], [len - tip, s * w, 1.6, 1.6]], c, .85); } head(len, c, .9);
@@ -202,7 +202,7 @@ return {
     /* ---- E ---- */
     /* The cuts of the E are drawings, one after another: ikecut in people/Cameron/drawn/ike.js. Nothing in them moves, they are only taken away again.
        The draw and the dash are one cut: one soft bow from his hip along his lane, its front as fast as he is */
-    ikekatana() {},
+    ikekatana(e) { if (e.cut) D.env.drawn({ name: 'ikecut', x: e.x, y: e.y, z: 74, dx: e.dx, dy: e.dy }); }, // cut: the second kit, where he draws it without a dash
     ikee(e) { D.env.drawn({ name: 'ikecut', big: 1, x: e.x, y: e.y, z: 74, dx: e.dx, dy: e.dy }); },
     /* everybody he passes: a short one of the same kind through them, and blood */
     ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
