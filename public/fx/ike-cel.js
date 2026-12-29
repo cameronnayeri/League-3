@@ -150,6 +150,13 @@ const heart = (C, s, tilt, crushed) => drawn(C, turned(CARD, tilt), S.heart, { a
 const POINTS = [2.094, -2.094, 0];
 /* his R lands. big: it kills */
 const gore = (q, big = 0) => D.env.drawn({ name: 'ikegore', big, near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy });
+/* his R: the blink. Clobber's line with the knees, in Ike's black and dark red, and smoke. His body goes to pieces like in Dragon Ball Z 180 (sakugabooru 190131): short steep strokes in his own
+   colors, there, thinner, gone, once more, gone. At the other end the same strokes come together. The clips are 2, 3, 4, 10 and 13 of the blink page */
+const NIGHT = { GHOST: '#6b1030', DEEP: '#0e0914', LIT: '#2c1c36', CORE: '#8f1230' }, COAT = ['#110b17', '#110b17', '#2b1c36', '#51405f', '#8a1433', '#a79db8'];
+/* how many of his strokes are there in each drawing, 25 a second. left out: 0 */
+const LEAVES = [1, .8, .45, 0, .3, .12, 0, .1], COMES = [.3, .7, 1, .55, .2, .08];
+const strokes = (q, t, amounts, wide) => { const n = held(t, 25), much = amounts[n]; if (!much) return; const g = dice(q.seed + n * 3.7), C = near([q.x, q.y, 0], 45), lean = 1.18 + g(-.05, .05);
+  for (let i = 0; i < 34; i++) { const h = g(0, 1), x = g(-1, 1) * (30 + 14 * Math.sin(h * 3)) * wide, l = g(34, 78), w = g(2.6, 6), c = COAT[Math.floor(g(0, 5.99))]; if (g() > much) continue; D.K.top.strip(3 + i % 3, C, STAND, kite(x - Math.cos(lean) * l / 2, 14 + h * 135 - Math.sin(lean) * l / 2, lean, l, w, .45), c); } };
 function facing(m, t, dt) { const to = Math.atan2(t.fy, t.fx); return m.face = m.face == null ? to : m.face + Math.atan2(Math.sin(to - m.face), Math.cos(to - m.face)) * (1 - Math.exp(-22 * dt)); }
 
 return {
@@ -208,6 +215,10 @@ return {
     ikeecut(e, u) { const q = hit(e, u, 1); D.env.drawn({ name: 'ikecut', near: 130, x: q.ex, y: q.ey, z: Z, dx: q.dx, dy: q.dy }); play(q, 3.2, (q, t) => blood(q, t, { size: 1 }), { color: 'ike steel' }); },
 
     /* ---- R ---- */
+    ikeblink(e, u) { const x = e.x ?? u.x, y = e.y ?? u.y, x0 = e.x2 ?? x, y0 = e.y2 ?? y, d = e.d || 0, st = D.env.state(u), far = Math.hypot(x - x0, y - y0); if (d) { st.gone = d; st.warp = { x0, y0, x1: x, y1: y, d }; }
+      if (far > 20) play({ x: x0, y: y0, dx: x - x0, dy: y - y0, far, z: 92 }, d + .42, (q, t) => { D.knees(q, t, d, NIGHT, 0); }, { color: 'ike smoke' });
+      play({ x: x0, y: y0 }, .34, (q, t) => strokes(q, t, LEAVES, 1 + t * 2), { color: 'ike smoke' }); play({ x, y }, .26, (q, t) => strokes(q, t, COMES, 1.5 - Math.min(.5, t * 4)), { color: 'ike smoke' });
+      D.env.drawn({ name: 'ikesmoke', stand: 1, near: 60, x: x0, y: y0, dx: 1, dy: 0 }); D.env.drawn({ name: 'ikesmoke', stand: 1, near: -40, size: .62, x, y, dx: 1, dy: 0 }); },
     /* blood torn along behind him, as far as he goes (ikerush in people/Cameron/drawn/ikeblade.js) */
     ikerdash(e, u) { D.env.drawn({ name: 'ikerush', turn: 1, near: 20, x: u.x, y: u.y, z: 88, dx: e.dx, dy: e.dy, size: clamp((e.r || 240) / 290, .45, 1.55) }); },
     /* they burst open behind (ikegore there) */

@@ -75,7 +75,7 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
       flash(() => ikBuild().redFlash, X, Y, Z, IS.bsFlash, .25); ring(() => ikBuild().redRing, X, Y, IS.popRing * .7, .25); blood(X, Y, sx, sy, IS.bsBlood, 1.6, 1.5); chips(X, Y, sx, sy, 1.6, 1); return true;
     case 'ikewheal': for (let i = 0; i < IS.healBits; i++) { const a = Math.random() * 6.2832, r = 25 + Math.random() * 35; add({ x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r, z: 40 + Math.random() * 60, life: .45 + Math.random() * .3, spin: Math.random() * 6 }, (q, k) => [{ model: ikBuild().redStar, x: q.x, y: q.y, z: q.z + k * 120, face: q.spin + k * 3, scale: .8 * Math.sin(Math.PI * k) + .01 }]); } return true;
     case 'ikerdash': speed(u.x, u.y, Z, dx, dy, Math.round(IS.rLines), 240, .12); return true;
-    /* his R blinks: smoke where he was, and a smaller puff where he turns up. A stand in for every style, until Cameron has picked the clips */
+    /* his R blinks: smoke where he was, and a smaller puff where he turns up. Style 2 has its own drawing in ike-cel.js */
     case 'ikeblink': vanished(u, e.x2, e.y2); smokePuff(X, Y, { n: Math.ceil(IS.smokeN / 2), size: IS.smokeSize * .7, high: IS.smokeHigh * .7, wide: IS.smokeWide * .7, life: IS.smokeLife * .7, color: IS.cSmoke }); return true;
     /* the kick off somebody (E of his second kit). A stand in, for every style */
     case 'ikekick': stab(X - dx * 10, Y - dy * 10, dx, dy, .9); ring(() => ikBuild().redRing, X, Y, IS.popRing * .7, .25); chips(X, Y, dx, dy, 1.4); return true;
