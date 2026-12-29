@@ -2087,10 +2087,14 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<b id="lv"></b><div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
+    // your champion's face, left of it all. The level and the seconds until you are back sit on it (page.html)
+    const mug = $('mug');
+    if (mug.firstChild.className === 'face') mug.firstChild.remove();
+    mug.prepend(face(me.key));
   }
 
   const bag = $('bag');
@@ -4377,6 +4381,8 @@ function hud(dt) {
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
+  $('mug').classList.toggle('dead', !!me.dead);
+  txt($('back'), me.dead ? Math.ceil(me.respawn) + '' : '');
   txt(
     $('info'),
     [me.pts && `${me.pts} to spend`, w.note(me), `damage ${me.ad}`]
