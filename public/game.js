@@ -2938,6 +2938,12 @@ function skills() {
     el('h2', '', c.name),
     el('p', '', rest.join('. '))
   );
+  if (Splash.has(o.champ)) {
+    const b = el('button', 'btn seeart', 'Splash art'); // only where the list on the right does not fit
+    const k = o.champ;
+    b.onclick = () => Splash.show(k);
+    $('champ').append(b);
+  }
 }
 
 /* summoner spells in the menu: a row for D and one for F. Picking the one the other key has swaps them */
@@ -3021,6 +3027,18 @@ function pickSpell(i, v) {
   build();
 }
 
+function pickChamp(k) {
+  if (room && room.arena && room.on) {
+    ask({ k: 'pt', a: 'champ', key: k });
+    return build();
+  }
+  if (room && room.on) return;
+  o.champ = k;
+  save();
+  if (room) wire.send({ k: 'champ', v: k, c: worn(k) });
+  build();
+}
+
 function build() {
   // nobody changes champion in the middle of a match
   together();
@@ -3032,19 +3050,10 @@ function build() {
       const b = el('button', 'pick');
       b.dataset.k = k;
       b.append(face(k), CHAMPS[k].name);
-      b.onclick = () => {
-        if (room && room.arena && room.on) {
-          ask({ k: 'pt', a: 'champ', key: k });
-          return build();
-        }
-        if (room && room.on) return;
-        o.champ = k;
-        save();
-        if (room) wire.send({ k: 'champ', v: k, c: worn(k) });
-        build();
-      };
+      b.onclick = () => pickChamp(k);
       $('cols').append(b);
     }
+    Splash.start({ keys: Moba.ROSTER, name: k => CHAMPS[k].name, face, pick: pickChamp }); // the same choice, as a list of splash arts on the right
   }
 
   for (const b of $('cols').children) {
@@ -3052,6 +3061,7 @@ function build() {
     b.setAttribute('aria-pressed', b.dataset.k === o.champ);
     b.disabled = fixed;
   }
+  Splash.set(o.champ, fixed);
   colors(fixed);
   skills();
   spells(fixed);
@@ -4571,7 +4581,7 @@ function step(t) {
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
-      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, o.chromas);
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, o.chromas, $('splash').offsetWidth && $('splash').offsetWidth + 16);
     }
     return;
   }
