@@ -44,8 +44,12 @@ ok('a bot lets go of Q only at full charge',f.length>8&&f.every(v=>v===1),f.leng
 /* the Level 18 button */
 {const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}
 
-/* R: a short dash to a champion in range, kills them below 15% */
-t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R dashes to a champion in range and hits them',t.ev.includes('show:ikerdash')&&t.ev.includes('show:ikerhit')&&t.u.x>-180&&t.hit()>0&&!t.d.dead&&t.u.cd.r>0,t.u.x|0,t.hit()|0);
+/* R: a blink behind a champion in range, kills them below 15% */
+t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R blinks behind a champion in range and hits them',t.ev.includes('show:ikeblink')&&t.ev.includes('show:ikerhit')&&t.u.x>100&&t.hit()>0&&!t.d.dead&&t.u.cd.r>0,t.u.x|0,t.hit()|0);
+/* the blink: there at once, facing them, and the hit a moment later */
+t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(1/60);ok('R puts him behind them at once, facing them',t.u.x>100&&t.u.fx<-.9&&!t.u.dash&&!t.hit(),t.u.x|0,t.u.fx);t.go(.3);ok('and the hit follows',t.ev.filter(e=>e==='show:ikerhit').length===1&&t.hit()>0);
+t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(1/60);t.u.stun=1;t.go(.5);ok('a stun right after the blink takes the hit away',!t.ev.includes('show:ikerhit')&&t.hit()===0);
+for(const[dx,dy,off]of[[1,0,0],[-1,0,0],[0,-1,0],[1,0,100],[-1,0,100],[1,0,-100]]){t=mk();t.u.x=t.u.px=-250;t.d.post=null;t.d.dummy=false;t.go(.05);t.w.send(t.d.pid,{k:'move',x:dx*1500,y:Y+dy*900});t.go(.1);t.s({k:'r',x:t.d.x+off,y:t.d.y});t.go(.5);ok('R lands on somebody who walks '+[dx,dy,off],(Math.abs(t.d.x)>20||Math.abs(t.d.y-Y)>20)&&t.ev.includes('show:ikerhit'),t.d.x|0,t.d.y-Y|0)}
 t=mk();t.u.x=t.u.px=-250;t.d.hp=t.d.max*.14;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R kills a champion below 15%, and the kill is his',t.ev.includes('show:ikerip')&&t.d.dead&&t.u.score.kills===1);
 ok('a kill makes R ready again for a moment',t.u.cd.r===0&&t.u.ikRw>0);t.go(7);ok('then the rest of its cooldown comes back',t.u.cd.r>0,t.u.cd.r);
 /* the cursor picks the side he lands on */
