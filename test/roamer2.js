@@ -10,7 +10,7 @@ function mk(x = 0, y = Y, kind = 2) {
   w.rules.firstWave = w.nextWave = 1e9;
   for (const q of w.units) if (q.kind === 'building') q.range = 0;
   for (const c of w.camps) c.next = 1e9;
-  if (kind === 2) w.set(ID, 2);
+  if (kind !== 2) w.set(ID, kind);
   w.tool(u, { k: 'pt', a: 'level', n: 18 });
   for (let i = 0; i < 20; i++) {
     for (const k of 'rqwe') w.send('me', { k: 'rank', a: k });
@@ -60,7 +60,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /* ---------- which kit ---------- */
 {
   const t = mk(-300, Y, 1);
-  ok('he starts with the kit he had', t.K.vKind === 1);
+  ok('he starts with this kit, the first one is a switch away', mk().K.vKind === 2 && t.K.vKind === 1);
   t.s({ k: 'q', x: 0, y: Y });
   t.go(1.2);
   ok('its Q pushes and does not scare', Math.abs(t.d.x + 100) < 25 && !t.d.charm, t.d.x | 0);

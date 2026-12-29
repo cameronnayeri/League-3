@@ -2,6 +2,7 @@ const { M, MAPS, ok } = require('./lib.js');
 
 const mk = (key, lvl = 18) => {
   const w = M.World(MAPS.city);
+  if (key === 'snorkel') w.set('CHAMPS.snorkel.kit.vKind', 1); // her first kit, the second is in snorkel.js
   const u = w.join('me', 0, key);
   w.rules.firstWave = 1e9;
   w.nextWave = 1e9;
