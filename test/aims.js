@@ -40,3 +40,7 @@ for (const [key, o] of Object.entries(globalThis.Cast.LIST)) {
 const { w, u, foe } = world('ike', 2), pick = c => Aims.of(w, u, 'r', c).find(s => s.pick).pick;
 ok('Ike R shows whoever the rules would take', pick({ x: 160, y: 10 }) === foe);
 ok('and says so with nobody at the cursor', typeof pick({ x: -900, y: 900 }) === 'string');
+
+const s = world('snorkel', 1), shows = () => Object.keys(Aims.of(s.w, s.u, 'r', { x: 150, y: 0 })[0])[0], first = shows();
+s.u.st = 1;
+ok('Snorkel R shows the spray first, then the sniper shot', first === 'cone' && shows() === 'lane');

@@ -37,7 +37,7 @@ const KEYS = {
     q: K => lane(K.qLen, K.qWide),
     w: (K, u, w, c, two) => two ? spot(K.wFar, K.wSize) : area(K.wLen),
     e: K => lane(K.eLen, K.eWide),
-    r: (K, u) => { const n = u.st > 0 ? 4 - u.st : 1; return n < 3 ? cone(K.rLen, K[`r${n}Wide`]) : lane(K.r3Len, 50); }
+    r: (K, u) => u.st > 0 ? lane(K.r3Len, 50) : cone(K.rLen, K.r1Wide) // the spray, then the sniper shot
   },
   nue: { q: (K, u) => lane(K.qLen, u.r), w: K => area(K.wSize), e: K => spot(K.eLen, K.eSize, { min: K.eMin }), r: K => spot(K.rLen, K.rWide) },
   servo: { q: NOW, w: (K, u) => lane(K.wLen, K.wWide / 2, root.Cast.LIST[u.key].look.near), e: NOW /* game.js has an aim of its own for it, see swingIt */, r: NOW },
