@@ -63,6 +63,12 @@ const mk = (x = -500, kind = 2) => {
 /* R still pops it */
 { const t = mk(-300); t.n3(); t.s({ k: 'r', x: 0, y: Y }); t.go(.6); ok('R pops the mark', t.saw('ikepop') === 1); }
 
+/* R and E land on somebody who walks, whichever way, with both kits */
+{ const walks = (key, dx, dy, off, kind) => { const t = mk(-350, kind); t.d.post = null; t.d.dummy = false; t.go(.05); t.w.send(t.d.pid, { k: 'move', x: dx * 1500, y: Y + dy * 900 }); t.go(.1); t.s({ k: key, x: t.d.x + off, y: t.d.y }); t.go(.5); return t.d.moving !== undefined && (Math.abs(t.d.x) > 20 || Math.abs(t.d.y - Y) > 20) && t.saw(key === 'r' ? 'ikerhit' : 'ikekick') === 1; };
+  const ways = [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [1, 0, 100], [-1, 0, 100], [0, -1, 100], [1, 0, -100]];
+  ok('R lands on somebody who walks', ways.every(a => walks('r', ...a, 2)), ways.map(a => walks('r', ...a, 2)).join()); ok('with his first kit too', ways.every(a => walks('r', ...a, 1)));
+  ok('and so does E', ways.every(a => walks('e', ...a, 2)), ways.map(a => walks('e', ...a, 2)).join()); }
+
 /* the cards follow the keys */
 { const Tips = require('../public/tips.js'), t = mk(); Tips.num = M; const c = k => Tips.get(t.u, k, () => 1);
   ok('every key has its own card and picture', ['passive', 'q', 'w', 'e'].map(k => c(k).id).join(' ') === 'ike.w ike.e ike.q ike.e2' && c('q').name === 'Katana' && c('w').name === 'Switchblade', ['passive', 'q', 'w', 'e'].map(k => c(k).id + ' ' + c(k).name).join(', '));
