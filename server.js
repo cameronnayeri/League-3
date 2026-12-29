@@ -371,6 +371,11 @@ const sid = o => o.sid || (o.sid = ids++);
 /* a coin somebody on the other team has to catch: you see it too, where you can see */
 const theirs = (w, p, c) => c.own.team !== p.team && (w.cheat.map || w.bare[p.team] || w.lit(p.team, c.x0, c.y0) || w.lit(p.team, c.x, c.y));
 
+const lights = (w, p, e) => w.cheat.map || w.bare[p.team] || w.lit(p.team, e.x, e.y);
+/* they see the spot but not who did it. They are told which champion, and nothing about where: the spot stands in for that,
+   and the direction, which would point back to them, is always the same */
+const blind = (w, p, e) => e.spot && !w.sees(p.team, e.u) && { u: { i: e.u.id, x: r1(e.x), y: r1(e.y), tm: e.u.team, kd: e.u.kind, nm: e.u.name, key: e.u.key }, ...(e.dx != null ? { dx: 0, dy: 1 } : {}) };
+
 function tells(w, p, e) {
   if (SKIP.has(e.k)) return false;
   const o = e.u || (e.c && e.c.own);
@@ -382,6 +387,8 @@ function tells(w, p, e) {
   if (e.k === 'num') return e.by === p.u || e.t === p.u;
   /* sly: your own ability reached somebody you cannot see, and it must not give them away */
   if (e.u === p.u && !e.sly) return true;
+  /* spot: it happens at x, y, away from whoever did it. Seeing that place is enough, see blind() */
+  if (e.spot && lights(w, p, e)) return true;
   const q = e.t || e.u;
   return q ? w.sees(p.team, q) : w.lit(p.team, e.x, e.y);
 }
@@ -406,7 +413,7 @@ function pack(w, p, e) {
       o[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v;
     }
   }
-  return o;
+  return Object.assign(o, blind(w, p, e));
 }
 
 const bornOf = u =>
@@ -793,7 +800,7 @@ const clock = r => {
 };
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;

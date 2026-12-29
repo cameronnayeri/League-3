@@ -1,7 +1,7 @@
-/* Ike: W's mark from three basic attacks, the charged Q stab that pops it, E's katana attacks, the R heart rip and the extra gold of his passive */
+/* Ike's first kit (vKind 1, the second is in ike2.js): W's mark from three basic attacks, the charged Q stab that pops it, E's katana attacks, the R heart rip and the extra gold of his passive */
 const{M,MAPS,ok}=require('./lib.js');
 
-const Y=2130,mk=(o={})=>{const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<18;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}if(o.style)u.def.kit.eStyle=o.style;u.x=u.px=-500;u.y=u.py=Y;const d=w.hack.dummy(0,Y,'clobber');d.post={x:0,y:Y};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
+const Y=2130,mk=(o={})=>{const w=M.World(MAPS.city);w.set('CHAMPS.ike.kit.vKind',1);const u=w.join('me',0,'ike');w.rules.firstWave=1e9;w.nextWave=1e9;for(const c of w.camps)c.next=1e9;for(let i=1;i<18;i++)w.hack.level(u);for(let i=0;i<40;i++)for(const k of['r','q','w','e'])if(w.canRank(u,k)){w.send('me',{k:'rank',a:k});w.tick()}if(o.style)u.def.kit.eStyle=o.style;u.x=u.px=-500;u.y=u.py=Y;const d=w.hack.dummy(0,Y,'clobber');d.post={x:0,y:Y};d.max=d.hp=90000;u.ev=[];const go=s=>{for(let i=0;i<s*60;i++){w.tick();u.ev.push(...w.events.map(e=>e.k+(e.s?':'+e.s:'')))}};go(.1);return{w,u,d,go,ev:u.ev,s:c=>w.send('me',c),hit:()=>d.max-d.hp}};
 const hits=(t,n)=>{t.s({k:'attack',id:t.d.id});for(let i=0;i<n*240&&(t.ev.filter(e=>e==='land'||e==='hit').length,true);i++){t.w.tick();t.u.ev.push(...t.w.events.map(e=>e.k+(e.s?':'+e.s:'')));if(t.d.ike&&t.d.ike.n>=n)break}};
 
 /* the mark */
@@ -41,11 +41,11 @@ const R=t.d.r,K=t.u.def.kit,reach=110+60+K.qFront+R;t=q(.02,0,-(reach-25));ok('Q
 t=q(1.05,3,-150);ok('a dash right through somebody hurts nobody and pops nothing',t.hit()===0&&t.d.ike&&t.u.x>R,t.hit()|0,t.u.x|0);t=q(1.05,3,-400);ok('it is one stab',t.ev.filter(e=>e==='show:ikeqstab').length===1&&t.ev.filter(e=>e==='show:ikeqhit').length===1&&p(t))}
 
 /* a bot charges Q as far as it can without landing behind them */
-{const w=M.World(MAPS.city);w.rules.firstWave=1e9;w.nextWave=1e9;w.opt.towers=false;for(const c of w.camps)c.next=1e9;const f=[],n=[];for(let r=0;r<12;r++){for(const c of w.champs.slice())w.leave(c);const b=w.addBot(0,'ike',{x:-120,y:Y,level:9}),e=w.join('p'+r,1,'eon');e.max=e.hp=90000;b.max=b.hp=90000;for(let i=0;i<60*14;i++){e.x=e.px=r%2?Math.sin(i/70)*420:0;e.y=e.py=Y;if(i%40===0)e.ike=null;const was=e.ike?e.ike.n:0,full=was>=3;w.tick();for(const v of w.events)if(v.s==='ikeqgo')f.push(v.f);if(w.events.some(v=>v.s==='ikeqhit')&&!full)n.push(1)}}
+{const w=M.World(MAPS.city);w.set('CHAMPS.ike.kit.vKind',1);w.rules.firstWave=1e9;w.nextWave=1e9;w.opt.towers=false;for(const c of w.camps)c.next=1e9;const f=[],n=[];for(let r=0;r<12;r++){for(const c of w.champs.slice())w.leave(c);const b=w.addBot(0,'ike',{x:-120,y:Y,level:9}),e=w.join('p'+r,1,'eon');e.max=e.hp=90000;b.max=b.hp=90000;for(let i=0;i<60*14;i++){e.x=e.px=r%2?Math.sin(i/70)*420:0;e.y=e.py=Y;if(i%40===0)e.ike=null;const was=e.ike?e.ike.n:0,full=was>=3;w.tick();for(const v of w.events)if(v.s==='ikeqgo')f.push(v.f);if(w.events.some(v=>v.s==='ikeqhit')&&!full)n.push(1)}}
 ok('a bot uses Q, and does not always wait for the full charge',f.length>8&&f.some(v=>v<1),f.length,f.map(v=>v.toFixed(1)).join(' '));ok('and hits with most of them',n.length>f.length/2,n.length,f.length)}
 
 /* the Level 18 button */
-{const w=M.World(MAPS.city),u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}
+{const w=M.World(MAPS.city);w.set('CHAMPS.ike.kit.vKind',1);const u=w.join('me',0,'ike');w.tool(u,{k:'pt',a:'level',n:18});const u2=w.swap(u,'smokey',0);ok('and stays so with another champion',u2.rank.q===5&&u2.rank.r===3&&u2.pts===0);ok('Level 18 maxes every ability',u.level===18&&u.pts===0&&u.rank.q===5&&u.rank.w===5&&u.rank.e===5&&u.rank.r===3,JSON.stringify(u.rank))}
 
 /* R: a short dash to a champion in range, kills them below 15% */
 t=mk();t.u.x=t.u.px=-250;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.5);ok('R dashes to a champion in range and hits them',t.ev.includes('show:ikerdash')&&t.ev.includes('show:ikerhit')&&t.u.x>-180&&t.hit()>0&&!t.d.dead&&t.u.cd.r>0,t.u.x|0,t.hit()|0);
@@ -69,7 +69,7 @@ for(const [how,go] of [['leaves',t=>t.w.leave(t.u)],['becomes somebody else',t=>
 }
 
 /* his passive: a random amount on top of every minion he last hits, and more for a champion */
-{const pays=(key,champ)=>{const w=M.World(MAPS.city),u=w.join('me',0,key);w.rules.firstWave=.1;w.nextWave=.1;w.rules.trickle=0;w.rules.gold.keep=0;u.x=u.px=-500;u.y=u.py=Y;w.tick();
+{const pays=(key,champ)=>{const w=M.World(MAPS.city);w.set('CHAMPS.ike.kit.vKind',1);const u=w.join('me',0,key);w.rules.firstWave=.1;w.nextWave=.1;w.rules.trickle=0;w.rules.gold.keep=0;u.x=u.px=-500;u.y=u.py=Y;w.tick();
   if(champ){const d=w.hack.dummy(-300,Y,'clobber');d.hp=1;const g=u.gold;w.send('me',{k:'attack',id:d.id});for(let i=0;i<300&&!d.dead;i++)w.tick();return d.dead?u.gold-g:-1}
   for(let i=0;i<60*20&&!w.units.some(q=>q.kind==='minion'&&q.team===1);i++)w.tick();const out=[];
   for(let n=0;n<40;n++){let m=w.units.find(q=>q.kind==='minion'&&q.team===1&&!q.dead);for(let i=0;i<60*40&&!m;i++){w.tick();m=w.units.find(q=>q.kind==='minion'&&q.team===1&&!q.dead)}if(!m)break;const g=u.gold;m.hp=1;u.hp=u.max;w.coins.length=0;m.x=m.px=u.x+120;m.y=m.py=u.y;u.atk=0;w.send('me',{k:'attack',id:m.id});for(let i=0;i<120&&!m.dead;i++)w.tick();if(m.dead&&u.score.minions>out.length)out.push(u.gold-g-m.k.gold)}

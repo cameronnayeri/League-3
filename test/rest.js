@@ -45,7 +45,7 @@ const pouring = t => {
   t.go(.3);
 };
 const charged = t => {
-  t.s({ k: 'q', x: 0, y: Y });
+  t.s({ k: 'w', x: 0, y: Y });
   t.go(.5);
 };
 for (const [key, k, x, before, say = ''] of [
@@ -67,8 +67,7 @@ for (const [key, k, x, before, say = ''] of [
   ['drunk', 'q', 0],
   ['drunk', 'e', 0],
   ['drunk', 'r', -250],
-  ['ike', 'q', 0, charged],
-  ['ike', 'e', 300],
+  ['ike', 'w', 0, charged],
   ['ike', 'r', -250]
 ]) {
   const want = Cast.champs[key].kit[k + 'Rest'];
@@ -78,7 +77,7 @@ for (const [key, k, x, before, say = ''] of [
 }
 
 /* what is used on the move, or powers up the next attack, does not stop them */
-for (const [key, k] of [['clobber', 'q'], ['smokey', 'e'], ['ike', 'q'], ['nue', 'w']]) {
+for (const [key, k] of [['clobber', 'q'], ['smokey', 'e'], ['ike', 'q'], ['ike', 'w'], ['nue', 'w']]) {
   const t = mk(key, 300);
   t.s({ k: 'move', x: -500, y: Y + 700 });
   t.go(.2);

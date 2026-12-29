@@ -295,7 +295,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
   }
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
-  const KINDS = { ike: [["Ike's kit", 'CHAMPS.ike.kit.vKind', ['Current', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Current', 'New']]], roamer: [["Roamer's kit", 'CHAMPS.roamer.kit.vKind', ['Current', 'New']]], drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  const KINDS = { ike: [["Ike's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Current', 'New']]], roamer: [["Roamer's kit", 'CHAMPS.roamer.kit.vKind', ['Current', 'New']]], drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
   /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
   const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
@@ -375,6 +375,11 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           'Cannot be hurt',
           () => m().god,
           v => pt('god', { v })
+        ),
+        sw(
+          'Ghosted',
+          () => m().ghT > 0,
+          v => pt('ghosted', { v })
         ),
         sw(
           'Stay at this level',

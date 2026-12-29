@@ -2316,7 +2316,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     ['armL', 'foreL', .8, .05, -.6], ['foreL', 'handL', .62, .1, -.78],
     ['armR', 'foreR', -.95, .05, .1], ['foreR', 'handR', -.55, .1, .83],
     ['legL', 'shinL', .22, .1, -1], ['shinL', 'footL', .1, -.05, -1],
-    ['legR', 'shinR', -.38, .3, -.9], ['shinR', 'footR', -.02, -.28, -1]
+    ['legR', 'shinR', -.38, .3, -.9], ['shinR', 'footR', -.02, -.28, -1],
+    /* Goro, who lies on his side: legs stretched out, the tail flat behind him */
+    ['L_Thigh', 'L_Calf', .1, -.75, -.8], ['L_Calf', 'L_Foot', 0, -.5, -1], ['R_Thigh', 'R_Calf', 0, -.2, -1], ['R_Calf', 'R_Foot', 0, -.75, -.7],
+    ['L_Upperarm', 'L_Forearm', .1, .7, -.8], ['L_Forearm', 'L_Hand', 0, .45, -1], ['R_Upperarm', 'R_Forearm', 0, .2, -1], ['R_Forearm', 'R_Hand', 0, .8, -.6],
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ['Tail0' + i, i < 9 ? 'Tail0' + (i + 1) : 'Tail10', .06, -1, -.55 + i * .13])
   ];
   const SQ = new THREE.Quaternion(), SQ2 = new THREE.Quaternion(), SQ3 = new THREE.Quaternion(), SV0 = new THREE.Vector3(), SV1 = new THREE.Vector3(), SV2 = new THREE.Vector3();
   function slacken(inst, it) {

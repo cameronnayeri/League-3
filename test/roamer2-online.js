@@ -99,6 +99,53 @@ const ID = 'CHAMPS.roamer.kit.vKind';
   a.cmd({ k: 'w', x: -500, y: Y });
   await wait(1300);
   ok('two slams for him and two for his friend, none twice', cnt(A, 'L', 'roamquake') + cnt(A, 'S', 'roamquake') === 2 && cnt(B, 'S', 'roamquake') === 2, cnt(A, 'L', 'roamquake'), cnt(A, 'S', 'roamquake'), cnt(B, 'S', 'roamquake'));
+  const spots = P => [cnt(P, 'L', 'roamspot'), cnt(P, 'S', 'roamspot')].join(' ');
+  ok('the mark comes once for each, his own at once', spots(A) === '1 0' && spots(B) === '0 1', spots(A), '/', spots(B));
+  ok('and is not taken away', !['L', 'S'].some(w => cnt(A, w, 'roamspotoff') || cnt(B, w, 'roamspotoff')));
+
+  /* ---------- the same with an enemy, who stands beside the spot. First they see him, then he stands in brush ---------- */
+  B.L.send({ k: 'pt', a: 'side' });
+  await until(() => B.M !== b && B.M.ready && B.M.me);
+  const f = B.M;
+  const got = [];
+  const text = f.text;
+  f.text = m => { for (const e of m.e || []) if (/^roam/.test(e.s || '')) got.push(e); return text(m); };
+  const place = async (x, y, x2, y2) => {
+    await until(() => !(a.me.cd.w > 0), 14000);
+    A.L.send({ k: 'hack', x, y });
+    B.L.send({ k: 'hack', x: x2, y: y2 });
+    await wait(700);
+    a.cmd({ k: 'stop' });
+    f.cmd({ k: 'stop' });
+    await wait(400);
+    A.ev.length = B.ev.length = got.length = 0;
+  };
+  await place(-900, Y, -200, Y);
+  a.cmd({ k: 'w', x: -400, y: Y });
+  await wait(1300);
+  ok('an enemy who sees him gets the mark once, with him', spots(A) === '1 0' && spots(B) === '0 1' && Math.abs(got.find(e => e.s === 'roamspot').u.x + 900) < 15, spots(A), '/', spots(B));
+
+  /* brush with free street around it */
+  const w = a.w;
+  const open = (x, y) => { const q = w.free(x, y); return Math.hypot(q.x - x, q.y - y) < 1; };
+  let nook = null;
+  for (let y = -3000; y < 4500 && !nook; y += 80) {
+    for (let x = -5000; x < 5000 && !nook; x += 80) {
+      if (!w.bushAt(x, y) || !open(x, y)) continue;
+      for (const s of [1, -1]) if ([350, 420, 500, 600].every(d => open(x + s * d, y) && !w.bushAt(x + s * d, y))) nook = { x, y, s };
+    }
+  }
+  ok('the map has brush to try', !!nook);
+  if (nook) {
+    await place(nook.x, nook.y, nook.x + nook.s * 600, nook.y);
+    ok('the enemy does not see him in there', !f.w.units.some(u => u.key === 'roamer' && u !== f.me && !u.dead && Math.hypot(u.x - nook.x, u.y - nook.y) < 100 && f.w.view().units.includes(u)));
+    a.cmd({ k: 'w', x: nook.x + nook.s * 420, y: nook.y });
+    await wait(1300);
+    const m = got.filter(e => e.s === 'roamspot');
+    ok('still gets the mark once', m.length === 1 && spots(B) === '0 1' && Math.abs(m[0].x - nook.x - nook.s * 420) < 15, m.length, spots(B));
+    ok('and the slam that lands there, not the one at his feet', got.filter(e => e.s === 'roamquake').length === 1 && got.find(e => e.s === 'roamquake').far === 1);
+    ok('nothing in it says where he is', m.length && [m[0], got.find(e => e.s === 'roamquake')].every(e => e.u.key === 'roamer' && e.u.x === e.x && e.u.y === e.y && e.dx === 0 && e.dy === 1), JSON.stringify(m[0]));
+  }
   ok('no broken numbers', !A.nan && !B.nan);
 
   srv.kill();

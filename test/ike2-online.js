@@ -42,6 +42,18 @@ const ID = 'CHAMPS.ike.kit.vKind';
   a.cmd({ k: 'w', ...side() });
   await wait(700);
   ok('and seen again after the stab, one on each page', !!ike() && cnt(A, 'ikeqstab') === 1 && cnt(B, 'ikeqstab') === 1, cnt(A, 'ikeqstab'), cnt(B, 'ikeqstab'));
+  /* a body from the testing tools, and E off it */
+  await put(-450, 900);
+  A.L.send({ k: 'pt', a: 'dummy', key: 'eon', mode: 'dead', side: 1, level: 1, x: 0, y: Y });
+  await wait(400);
+  const lies = P => P.M.w.champs.find(u => u.key === 'eon');
+  ok('a body put on the ground is there on both pages', lies(A) && lies(A).dead && lies(B) && lies(B).dead && Math.abs(lies(A).x) < 5, lies(A) && lies(A).x);
+  await until(() => !(a.me.cd.e > 0), 15000);
+  const n0 = cnt(A, 'ikekick');
+  a.stats.big = 0;
+  a.cmd({ k: 'e', x: lies(A).x, y: lies(A).y });
+  await wait(1100);
+  ok('E pushes off it, the same on both pages', cnt(A, 'ikekick') === n0 + 1 && Math.abs(a.me.x + 450) < 40 && a.stats.big < 60 && lies(A).dead, a.me.x | 0, a.stats.big);
   srv.kill();
   process.exit();
 })().catch(e => { console.log(e); srv.kill(); process.exit(1); });

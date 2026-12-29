@@ -1820,7 +1820,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -2043,9 +2043,9 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  // champions walk through units while rules.ghost is on
+  // champions walk through units while rules.ghost is on, or while they are ghosted (ghost() in a kit)
   const brush = u => {
-    if (!rules.ghost) bump(u, 34, speed(u));
+    if (!rules.ghost && !(u.ghT > 0)) bump(u, 34, speed(u));
   };
 
   let cells = new Map();
@@ -3077,6 +3077,12 @@ function World(mapSettings, opt = {}) {
         if (CL || t.kind !== 'champ' || t.dead || t.inv > 0) return;
         t.revT = Math.max(t.revT || 0, s);
       },
+      /* ghosted: this champion walks through units for s seconds. Pale copies trail behind them (fx/ghosted.js). On your own page only
+         for yourself, the server says it about everybody else */
+      ghost(t, s) {
+        if (t.kind !== 'champ' || t.dead || (CL && t.pid !== 'me')) return;
+        t.ghT = Math.max(t.ghT || 0, s);
+      },
       halt(u, s) {
         u.halt = Math.max(u.halt || 0, s);
       },
@@ -3435,6 +3441,7 @@ function World(mapSettings, opt = {}) {
     if (u.shownT > 0) u.shownT -= TICK;
     if (u.wetT > 0) u.wetT -= TICK;
     if (u.revT > 0) u.revT -= TICK;
+    if (u.ghT > 0) u.ghT -= TICK;
     /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
     if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
     if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
@@ -4608,6 +4615,10 @@ function World(mapSettings, opt = {}) {
       case 'god':
         u.god = c.v == null ? !u.god : !!c.v;
         if (u.god) u.hp = u.max;
+        return;
+      case 'ghosted':
+        if (u.dead) return 'You are dead. Press Revive first';
+        u.ghT = (c.v == null ? !(u.ghT > 0) : c.v) ? 1e6 : 0;
         return;
       case 'lock':
         u.lock = c.v == null ? !u.lock : !!c.v;

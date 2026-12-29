@@ -5,7 +5,7 @@ const mk = (x = -500, kind = 2) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'ike');
   w.rules.firstWave = 1e9; w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
-  if (kind === 2) w.set(ID, 2);
+  if (kind === 1) w.set(ID, 1);
   for (let i = 1; i < 18; i++) w.hack.level(u);
   for (let i = 0; i < 40; i++) for (const k of ['r', 'q', 'w', 'e']) if (w.canRank(u, k)) { w.send('me', { k: 'rank', a: k }); w.tick(); }
   u.x = u.px = x; u.y = u.py = Y;
@@ -15,7 +15,7 @@ const mk = (x = -500, kind = 2) => {
   return { w, u, d, ev, go, K: u.def.kit, s: c => w.send('me', c), hit: () => d.max - d.hp, n: () => (d.ike ? d.ike.n : 0), n3: () => { d.ike = { by: u, n: 3, left: 6 }; }, saw: s => ev.filter(e => e === 'show:' + s).length };
 };
 
-{ const t = mk(-500, 1); ok('he starts with the kit he had', t.K.vKind === 1 && t.w.need(t.u, 'w') === 'Sized up is always on'); }
+{ const a = mk(-500), b = mk(-500, 1); ok('he starts with this kit, the first one is a switch away', a.K.vKind === 2 && a.w.need(a.u, 'w') === '' && b.K.vKind === 1 && b.w.need(b.u, 'w') === 'Sized up is always on'); }
 
 /* the passive */
 { const t = mk(-180); t.u.rank.w = 0; t.s({ k: 'attack', id: t.d.id }); t.go(6);
@@ -39,7 +39,7 @@ const mk = (x = -500, kind = 2) => {
   ok('nothing else while he charges', t.w.need(t.u, 'e') !== '' && t.w.need(t.u, 'w') === ''); }
 
 /* E: the kick */
-{ let t = mk(-450); t.n3(); t.s({ k: 'e', x: 0, y: Y }); t.go(1); ok('E kicks them, slows and pops the mark', t.saw('ikekick') === 1 && t.saw('ikepop') === 1 && t.hit() > 100 && t.d.slow > 0, t.hit() | 0);
+{ let t = mk(-450); t.n3(); t.s({ k: 'e', x: 0, y: Y }); t.go(1); ok('the pop makes him ghosted for as long as the burst of speed', t.u.ghT > 0 && Math.abs(t.u.ghT - t.u.buffs.zip) < .05, t.u.ghT, t.u.buffs.zip); ok('E kicks them, slows and pops the mark', t.saw('ikekick') === 1 && t.saw('ikepop') === 1 && t.hit() > 100 && t.d.slow > 0, t.hit() | 0);
   ok('and he springs back to the side he came from', Math.abs(t.u.x + t.K.eBack) < 30 && Math.abs(t.u.y - Y) < 30 && !t.u.z, t.u.x | 0);
   t = mk(-150); t.d.ike = { by: t.u, n: 1, left: 9 }; t.s({ k: 'e', x: 0, y: Y }); t.go(.8); ok('from close up it is a way out, and adds no hits', t.u.x < -400 && t.n() === 1, t.u.x | 0, t.n());
   t = mk(-900); t.s({ k: 'e', x: 0, y: Y }); t.go(.2); ok('out of range it does nothing', t.ev.includes('no:Out of range') && !(t.u.cd.e > 0));

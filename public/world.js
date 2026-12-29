@@ -1065,7 +1065,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       items.push({
         ...at0,
         model: m,
-        limp: side ? 0 : f,
+        limp: f,
         anim: { hide: L.hide ? L.hide(u) : null, clip: 'idle', t: 0, from: k < 1 && has(m, B.clip) ? { clip: B.clip, t: Math.min(B.at || 0, longOf(m, B.clip) - .01) } : null, k }
       });
     }
@@ -1954,6 +1954,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         if (u.kind === 'champ') {
           if (u.dead) fallen(u, x, y, dt, items);
           else champion(u, x, y, dt, items);
+          env.ghosting(u, x, y, dt, items, n0);
           if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
           const s = ST.get(u.id);
           if (s) s.last = !u.dead && o.fades && o.fades(u) && !HID(u) ? { u, x, y, items: items.slice(n0) } : null;
@@ -2343,7 +2344,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {

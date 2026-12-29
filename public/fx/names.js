@@ -163,7 +163,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
   const neu = p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 2; p.after(() => { K.vKind = was; }); };
   I('Q', [['Ike katana drawn on the spot', 'His second kit: he pulls the katana without a dash. A stand in.', p => { neu(p); p.cast('q'); }, { far: 330, lasts: 1.6, zoom: .6, group: 'Ike: katana E' }]]);
   I('E', [['Ike kick off', 'His second kit: he dashes to an enemy, kicks them and springs back over their head. Stand ins.', p => { neu(p); p.cast('e'); }, { far: 420, lasts: 2, group: 'Ike: kick E' }]]);
-  I('Any time', [['Ike dash dust', 'The sharp anime dust he kicks up on every dash. Q, E and R all use it.', p => p.cast('e'), { far: 600, lasts: 1.8, group: 'Ike: dash dust' }]]);
+  I('Any time', [['Ike dash dust', 'The sharp anime dust he kicks up on every dash. Every dash uses it.', p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 1; p.after(() => { K.vKind = was; }); p.cast('e'); }, { far: 600, lasts: 1.8, group: 'Ike: dash dust' }]]);
   I('Not used now', [['Ike motorbike', 'The bike that rolled on alone after his old R.', 'The ability is gone and the bike is no longer sent. The code that draws it is left over.']]); }
 
 /* ---------- Servo ---------- */
@@ -296,6 +296,7 @@ rows('What is wrong with somebody', '', [
   ['Burn ring', 'The dotted red ring under somebody who is burning.', p => p.hold(2, () => { p.foe.burn = { by: p.u, left: 1, dps: 0, tick: 0 }; }), { lasts: 2.4, zoom: .6 }],
   ['Charm heart', 'A pink heart that beats over the head of somebody who is charmed. Everybody gets it, whoever charmed them.', p => { p.foe.charm = { left: 2, by: null }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6, group: 'Charmed' }],
   ['Revealed eyes', 'A pair of see-through eyes over the head of a champion the other team sees wherever they are. Everybody gets it, whoever revealed them.', p => p.hold(2, () => { p.foe.revT = .2; }), { lasts: 2.4, zoom: .6 }],
+  ['Ghosted', 'Pale copies that trail behind a champion who walks through units, and one that sways beside them while they stand. Everybody gets it, whichever ability does it.', p => { p.hold(3, () => { p.u.ghT = .2; }); p.at(1, () => p.walk(420, 60)); }, { far: 330, lasts: 3.4, zoom: .7 }],
   ['Fear mark', 'The purple ring and the shaking exclamation mark on somebody who runs away in fear.', p => { p.foe.charm = { left: 2, by: null, fear: .01, x: p.u.x, y: p.u.y }; p.after(() => { p.foe.charm = null; }); }, { lasts: 2.4, zoom: .6 }],
   ['Shield ring', 'The yellow ring under anybody with a shield.', p => { p.hold(2, () => { p.u.shield = 100; }); p.at(2, () => { p.u.shield = 0; }); }, { lasts: 2.4, zoom: .6 }]]);
 rows('Gold, levels and going home', '', [
@@ -349,7 +350,7 @@ R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic fli
 const neu = p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 2; p.after(() => { K.vKind = was; }); };
 R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', p => p.cast('q'), { far: 520, lasts: 2, group: 'Black cats' }]]);
 R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', p => p.cast('w'), { far: 260, lasts: 4 }],
-  ['Roamer two slams', 'His second kit: a small slam at his feet, and another one right after it where he aimed.', p => { neu(p); p.cast('w'); }, { far: 430, lasts: 4 }]]);
+  ['Roamer two slams', 'His second kit: a stomp at his feet, and a circle that comes up where he aimed and bursts right after it.', p => { neu(p); p.cast('w'); }, { far: 430, lasts: 4 }]]);
 R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', p => { toss(p); p.at(2.4, () => p.cast('e')); }, { far: 760, lasts: 4.4, group: 'Ticket' }],
   ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }],
   ['Roamer lantern', 'His second kit: the cat sets down a lantern, and a friend takes it and is pulled to him.', p => { neu(p); const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); p.w.send('me', { k: 'e', x: t.x - ahead.dx * 60 + ahead.dy * 170, y: t.y - ahead.dy * 60 - ahead.dx * 170 }); }, { far: 700, lasts: 4, group: 'Ticket' }]]);
