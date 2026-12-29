@@ -30,6 +30,7 @@
              stretch(u, t) more attack range against t only | far(u) the one that is for, so an attack move can pick them
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
+             target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              extra(u, t) gold on top for a minion they last hit or a champion they kill
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
@@ -57,7 +58,8 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
   make: ({ w, k, dm, aim, cast, rest, beam, damage, shove, lift, stun, ward, hits, tug, cone, line, march, put, show, move, cd, CL, dist }) => { /* his W shield was broken: the next Q is the uppercut at once. st is 2 without the time of a combo (qT), so his own page knows it too */ const gift = u => u.st === 2 && !(u.qT > 0) && !(u.qbuf > 0), up = (u, n) => { u.force = Math.min(10, (u.force || 0) + n); u.forceT = k(u).pTime; }, more = u => 1 + k(u).pDmg / 100 * (u.force || 0), hurts = (u, t, d) => damage(u, t, d * more(u), { spell: 1 });
     /* R only opens on a champion he set up himself: lifted by his uppercut, or slammed into a wall by his E, for as long as that stuns them. A push that meets no wall does not count, and no other stun does. t.rT is how long it stays open, t.rBy who opened it. air: somebody he threw who has not landed yet, so an early press can wait */
     const prey = u => w.champs.filter(t => t.team !== u.team && !t.dead && t.rT > 0 && (CL ? t.rTeam === u.team : t.rBy === u) && !(t.inv > 0) && w.sees(u.team, t)), open = u => prey(u).length > 0, air = u => !CL && w.champs.some(t => t.knock && t.knock.by === u && t.knock.stun);
-    return { own: 'q', // st is how many times Q was used in this combo: 1 the jab, 2 the hook. qbuf is 1 while that punch has not landed yet
+    return { target: (u, key, c) => key === 'r' ? prey(u).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] || 'Nobody to use R on' : null,
+    own: 'q', // st is how many times Q was used in this combo: 1 the jab, 2 the hook. qbuf is 1 while that punch has not landed yet
     rate: u => u.as * (1 + k(u).pUp / 100 * u.force) * (u.qbuf > 0 ? 1 + k(u).qAs / 100 : 1), power: (u, t, d) => { if (u.qbuf > 0) { const first = u.st < 2, e = Math.hypot(t.x - u.x, t.y - u.y) || 1; u.qbuf = 0; u.qbufT = 0; u.qT = k(u).qTime; u.qPlain = 0; /* landed: Q can be used again. But only once a normal punch fits in: when it lands, or after the time it would have taken */ u.qG = k(u).qGap * (u.atk + u.def.wind / w.rate(u)); show(u, first ? 'glove' : 'hook', { v: 'none', dx: (t.x - u.x) / e, dy: (t.y - u.y) / e, r: e + t.r * .4, hx: t.x, hy: t.y }); d += dm(u, 'q'); } else { u.qPlain = 1; u.qG = 0; } /* a normal punch since the last powered one */
       return d * more(u); }, tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }, u.qbuf > 0 && { a: 'q', n: u.qbuf, t: u.qbufT, of: k(u).qBuf }], note: u => [u.force ? `Combo ${u.force}` : '', u.qbuf > 0 ? 'powered punch' : u.st === 2 ? 'next Q is the uppercut' : u.st === 1 ? 'next Q is the hook' : ''].filter(Boolean).join(', '), again: (u, q) => q === 'q' && u.st > 0 && !u.qbuf && u.qT > 0 ? u.qT : 0, gap: (u, q) => q === 'q' ? u.qG : 0,
     /* Q pressed while a punch is on its way waits for it to land instead of calling it off. The uppercut only waits for the first normal one after the hook */
@@ -890,7 +892,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
       if (t.dead) show(u, 'ikerip', { v: 'none', x: t.x, y: t.y }); else if (t.hp < t.max * K.rExec / 100) { show(u, 'ikerip', { v: 'none', x: t.x, y: t.y }); for (let i = 0; i < 2 && !t.dead && t.hp > 0; i++) damage(u, t, i ? 1e7 : t.hp + t.shield + 1, { pure: 1, spell: 1 }); }
       else { show(u, 'ikerhit', { v: 'none', x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }
       if (t.dead) { u.ikRleft = u.cd.r; u.cd.r = 0; u.ikRw = K.rWin; } }; /* a kill: R is ready again for rWin seconds, then the rest of its cooldown comes back */
-    return { own: 'qw', /* with the first kit W is never used */
+    return { target: (u, key, c) => key === 'r' ? prey(u, c) : key === 'e' && neu(u) ? wall(u, c) : null, own: 'qw', /* with the first kit W is never used */
       again: (u, key) => u.ikQ > 0 && key === S(u).key ? Math.max(.05, S(u).qMax + S(u).qKeep - u.ikQ) : 0, hold: 'qw', /* the time left before the charge lets go by itself */
       charged: (u, key, t) => { const K = S(u); if (key !== K.key) return null; const d = dist(u, t), len = K.qMin + (K.qLen - K.qMin) * clamp(u.ikQ / K.qMax, 0, 1); return d <= len + u.r + K.qFront * .7 && (u.ikQ >= K.qMax || len >= d - 50); }, /* for bots: true lets go of the charge. As full as it can be without landing behind them, and once the stab reaches them. If it never does, it lets go by itself, full */
       /* bots: the kick is for a marked champion, or to get away */
@@ -954,7 +956,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
     const tremor = (u, x, y, a, size, time, id, then) => { const face = Math.atan2(a[1], a[0]), hit = new Set();
       spread(time, f => hits(u, x, y, size * f, t => { const d = Math.hypot(t.x - x, t.y - y); if (hit.has(t) || d - t.r > size * f * quakeEdge(Math.atan2(t.y - y, t.x - x) - face)) return; hit.add(t); show(u, 'roamshake', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, id), { spell: 1 }); if (!t.dead) then(t); })); };
     const lamps = u => mine(u, 'lantern').filter(z => !z.done), POP = .1; // POP: seconds each small slam needs to reach its edge
-    return { own: 'r', // stT: how long the ticket can still be used
+    return { target: (u, key, c) => key === 'r' ? prey(u, c) : null, own: 'r', // stT: how long the ticket can still be used
       again: (u, key) => key === 'e' && u.stT > 0 && ticket(u) ? u.stT : 0, gap: (u, key) => key === 'e' ? Math.max(0, u.stT - k(u).eTime) : 0, /* it has to land first */
       lit: (u, key) => key === 'e' && u.stT > 0 && !!ticket(u), wait: (u, key, t) => key === 'e' && neu(u) ? /* bots: only for a hurt friend who is some way off */ !w.champs.some(q => q !== u && q.team === u.team && !q.dead && q.hp < q.max * .6 && dist(u, q) > 350 && dist(u, q) < k(u).eFar) : key === 'e' && u.stT > 0 && dist(ticket(u) || u, t) < dist(u, t), /* bots: never back toward whoever they run from */
       tags: u => [u.stT > 0 && ticket(u) && { a: 'e', n: 0, t: Math.min(u.stT, k(u).eTime), of: k(u).eTime }],
@@ -1036,7 +1038,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
     const free = (u, t) => show(u, 'drunksnap', { v: 'none', sly: 1, t });
     const yank = u => { const K = k(u), all = (u.tied || []).filter(t => !t.dead && w.champs.includes(t)); u.tied = null; if (!all.length) return; show(u, 'drunkyank', { v: 'none' });
       for (const t of all) { damage(u, t, dm(u, 'r'), { spell: 1 }); if (t.dead) continue; const d = dist(u, t) || 1; if (d > K.rGap) shove(t, (u.x - t.x) / d, (u.y - t.y) / d, d - K.rGap, { v: 1700, ease: 1 }); } };
-    return { pals: 'w', again: (u, key) => key === 'e' ? twice(u) : 0, speed: (u, v) => v * (1 + k(u).pUp / 100 * (u.force || 0)),
+    return { target: (u, key, c) => key === 'w' ? pal(u, c) : null, pals: 'w', again: (u, key) => key === 'e' ? twice(u) : 0, speed: (u, v) => v * (1 + k(u).pUp / 100 * (u.force || 0)),
       dealt(u, t, d, o) { if (t.kind === 'champ' && t.team !== u.team && !(o && (o.item || o.burn || o.basic))) up(u); },
       tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }, u.stT > 0 && { a: 'r', n: 0, t: u.stT, of: u.st === 2 ? k(u).rLast : k(u).rTime }], note: u => u.force ? `Tipsy ${u.force} of ${k(u).pMax}` : '',
       need: (u, key) => key === 'e' ? !CL && u.eS > 0 && !caught(u).length ? 'Nobody to pull back' : '' : key !== 'r' ? '' : u.stT > 0 && u.st !== 2 ? 'The ropes are already out' : near(u).some(t => w.sees(u.team, t)) ? '' : 'No enemy champion close enough',

@@ -1444,23 +1444,85 @@ function swingDraw(x, y) {
   pen.fill(c, on);
 }
 
+/* Shift and an ability: it is shown on the street first (aims.js) and goes off with a left click. Right click, Esc or S calls it off.
+   k is the ability. held: it is charging already (Ike), so letting go of the key does nothing and the click lets go of the charge */
+let aimed = null;
+
+function castStart(k) {
+  if (me.dead) return;
+  const what = Aims.of(w, me, k, G(mouse.x, mouse.y));
+  const again = w.again(me, k) > 0;
+  const why = !me.rank[k]
+    ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
+    : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k));
+  if (why) {
+    if (me.cd[k] > 0 && !again) flash[k] = .18;
+    say(why, 'red');
+    return;
+  }
+  if (swings(k)) {
+    swingStart(k);
+    swingIt.click = 1;
+  } else if (what === 'hold') {
+    if (!again) fire(k);
+    aimed = { k, held: 1, t: performance.now() };
+  } else if (what === 'now') {
+    fire(k);
+  } else {
+    aimed = { k };
+  }
+}
+
+/* the left click */
+function castGo() {
+  const { k, held } = aimed;
+  if (held) {
+    aimed = null;
+    if (w.again(me, k) > 0) fire(k);
+    return;
+  }
+  /* nobody there to use it on: say so and keep aiming */
+  const H = w.hook(me);
+  const t = H.target && H.target(me, k, spotFor(k));
+  if (typeof t === 'string') return say(t, 'red');
+  aimed = null;
+  fire(k);
+}
+
+/* every picture: is there still something to aim? */
+function castCheck() {
+  if (!aimed) return;
+  const over = aimed.held && performance.now() - aimed.t > 300 && !(w.again(me, aimed.k) > 0); // the charge let go by itself
+  if (me.dead || mode !== 'play' || over) aimed = null;
+}
+
+function castDraw(x, y) {
+  if (aimed.held) return; // drawn as always while he charges
+  const c = G(mouse.x, mouse.y);
+  const l = Aims.of(w, me, aimed.k, c);
+  if (typeof l === 'string') aimed = null; // it turned into something without an aim, like the second press of an ability
+  else Aims.draw(pen, l, x, y, c);
+}
+
+/* Clobber's R reaches the whole map, so it can be aimed on the small map too */
+const byMap = k => k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y);
+const spotFor = k => (byMap(k) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y));
+
 function act(k, shift, own) {
   aim = false;
-  swingIt = null;
-  if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
+  swingIt = aimed = null;
   if ('qwer'.includes(k)) {
-    if (shift || (!me.rank[k] && w.canRank(me, k))) {
-      if (w.canRank(me, k)) {
-        send({ k: 'rank', a: k });
-      } else {
-        say(me.pts ? 'That one cannot go higher yet' : 'No points to spend', 'red');
-      }
-      return;
-    }
+    /* a point to spend goes first, with Shift or on an ability that is not learned yet */
+    if (w.canRank(me, k) && (shift || !me.rank[k])) return send({ k: 'rank', a: k });
+    if (shift) return castStart(k);
   }
+  if (me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
+  fire(k, own);
+}
+
+function fire(k, own) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
-  /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
-  const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
+  const at = spotFor(k);
   /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys. own: with Alt, always yourself */
   const H = w.hook(me);
   const pals = H && H.pals && H.pals.includes(k);
@@ -1531,12 +1593,18 @@ cv.addEventListener('pointerdown', e => {
   if (panel.down(e)) return;
 
   if (e.button === 2 || e.pointerType === 'touch') {
-    if (e.shiftKey) return amove();
+    if (e.shiftKey && !aimed && !swingIt) return amove();
     aim = false;
+    if (aimed && !aimed.held) aimed = null; // a charge goes on, he can walk meanwhile
+    if (swingIt && swingIt.click) swingIt = null;
     rmb = !right(true);
     rmbT = .18;
   } else if (e.button === 0 && aim) {
     amove();
+  } else if (e.button === 0 && aimed) {
+    castGo();
+  } else if (e.button === 0 && swingIt && swingIt.click) {
+    swingGo();
   }
 });
 
@@ -1554,6 +1622,8 @@ const onMap = (x, y) => {
 
 const onMini = (b, x, y) => {
   const p = miniAt(x, y);
+  if (b === 0 && !dragMini && aimed && byMap(aimed.k)) return castGo();
+  if (aimed && b === 2 && !aimed.held) aimed = null;
   if (panel.S.place && b === 0 && !dragMini) return panel.use(p);
   if (b === 2) {
     send({ k: 'move', ...p });
@@ -1739,11 +1809,11 @@ addEventListener('keydown', e => {
     act(k, e.shiftKey);
   } else if (k === 'a') {
     aim = true;
-    swingIt = null;
+    swingIt = aimed = null;
   } else if (k === 's') {
     aim = false;
-    if (swingIt) {
-      swingIt = null;
+    if (swingIt || (aimed && !aimed.held)) {
+      swingIt = aimed = null;
       return;
     }
     send({ k: 'stop' });
@@ -1763,8 +1833,8 @@ addEventListener('keydown', e => {
     if (locked) DD = D0;
     say(locked ? 'Camera follows you' : 'Camera free. Push the edge of the screen to pan');
   } else if (k === 'escape') {
-    if (swingIt) {
-      swingIt = null;
+    if (swingIt || (aimed && !aimed.held)) {
+      swingIt = aimed = null;
     } else if (shopOpen) {
       shop(false);
     } else {
@@ -1777,13 +1847,14 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   if (e.key === ' ') centering = false;
   if (onlyBy && (e.code || e.key.toLowerCase()) === onlyBy) onlyBy = '';
-  if (swingIt && e.key.toLowerCase() === swingIt.k) swingGo();
+  if (swingIt && !swingIt.click && e.key.toLowerCase() === swingIt.k) swingGo();
   const k = e.key.toLowerCase();
   const H = mode === 'play' && me && w && w.hook && w.hook(me);
   if (
     H &&
     H.hold &&
     H.hold.includes(k) &&
+    !(aimed && aimed.held && aimed.k === k) &&
     w.again(me, k) > 0 &&
     !e.target.matches('textarea,input:not([type=range])')
   ) {
@@ -1796,7 +1867,7 @@ const quiet = () => {
   away = true;
   clearTimeout(lostT);
   scores(false);
-  swingIt = null;
+  swingIt = aimed = null;
   onlyBy = '';
   rmb = centering = aim = dragMini = mouse.in = false;
   if (slide) {
@@ -3787,6 +3858,7 @@ function draw(dt) {
   if (show && show.mark) show.mark(pen);
 
   if (swingIt && !me.dead) swingDraw(mx, my);
+  if (aimed && !me.dead) castDraw(mx, my);
 
   // how far Ike's stab will dash if he lets go now
   if (me.ikQ > 0 && !me.dead) {
@@ -4658,12 +4730,13 @@ function step(t) {
     }
 
     if (swingIt) swingPull();
+    castCheck();
     if (show) show.step();
 
     Snd.ear = { x: cam.x, y: cam.y };
     view = w.view(0);
     hover = mouse.in && !me.dead ? under(true, champOnly()) : null;
-    cursor(aim ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
+    cursor(aim || aimed ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
     PF.in('Buttons, map and tips');
@@ -4844,7 +4917,7 @@ const start = d => {
       /* keys that were down when the chat opened come up in there, so let go of them here */
       open() {
         centering = aim = false;
-        swingIt = null;
+        swingIt = aimed = null;
       },
       used() {
         if (room && wire) wire.send({ k: 'here' }); // writing in the fountain of the arena is not being away

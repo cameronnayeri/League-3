@@ -267,6 +267,12 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her sounds are Cameron's own mixes from her sound board, in `public/assets/drunk.sfx` (names start with `d`, all finished mixes, packed by `sfx.py drunk`). `drunkSound`, `drunkHeard` and `DRUNKUP` in `game.js` say which event plays what: what she does, what happens to somebody (heard at them), and her wind ups. The skid after her E, the drink landing, the start of the poison and the ropes holding play from `fx/drunk.js`, so they come with the picture. The hiccup and the laugh of Tipsy come from `smoky()`, only for a Drunk this page already drew. The R has two picks that take turns. `drunkache` (each beat of the poison) and `drunkhang` (the drink wears off) are events for sound only.
 - `test/drunk.js` and `test/drunk-online.js` check her.
 
+## Shift and an ability
+
+- `public/aims.js` says what Shift shows for every ability, from the numbers of the kit. A new champion needs a line in `KEYS` there. An ability with nothing to aim or show is `now` and goes off at once, one that charges is `hold` (Ike). `test/aims.js` fails when somebody has no line.
+- Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
+- The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
+
 ## Hit areas on the ground
 
 - `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street), Ike Q (`markstab`, red splinters). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
@@ -306,6 +312,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: Shift and Q, W, E or R shows the range and where it hits first, a left click uses it. Right click, Esc or S calls it off. With a point to spend, Shift still levels the ability up. Abilities with nothing to aim go off at once. For every champion
 - 2026-12-29: The portraits of Clobber, Snorkel, Drunk, Ike, Smokey and Roamer are cut from Cameron's splash arts (`public/assets/face/`, 256 pixels square). To swap one, change its line in `people/Cameron/face/crop.py` and run that. `FACE_AT` in `game.js` says where the wide pictures in the menu look. Chromas still show the portrait in the original colors.
 - 2026-12-29: Your champion's face sits at the left end of the bar at the bottom of a match (`#mug` in `page.html`, filled by `bar()` in `game.js`), as tall as the whole bar, with your level in its corner. Dead, it goes gray and counts the seconds until you are back. It is the picture in `assets/face/`, so a new one there shows up by itself. With the testing tools open on a screen under 1400 wide, and on phones, it is smaller. The bar is 96 wider for it.
 - 2026-12-29: The heart of Ike's R is new in style 2: a fat wet lump after the heart rip in Jujutsu Kaisen 5 (sakugabooru 170703), drawn in `people/Cameron/drawn/ikeheart.js`. It is torn out on strings of blood, beats twice, and he squeezes until it bursts. He really holds it up: `public/grip.js` lets any champion's arm reach for a spot while a move plays (`env.state(u).grip`).
