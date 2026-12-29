@@ -63,6 +63,12 @@ const mk = (x = -500, kind = 2) => {
 /* R still pops it */
 { const t = mk(-300); t.n3(); t.s({ k: 'r', x: 0, y: Y }); t.go(.6); ok('R pops the mark', t.saw('ikepop') === 1); }
 
+/* the blink of R */
+{ let t = mk(-400); t.s({ k: 'r', x: 0, y: Y }); t.go(1 / 60); ok('R puts him behind them at once, facing them', t.u.x > 100 && Math.abs(t.u.y - Y) < 5 && t.u.fx < -.9 && !t.u.dash && !t.hit(), t.u.x | 0, t.u.fx);
+  t.go(.3); ok('and the hit follows once', t.saw('ikerhit') === 1 && t.hit() > 100);
+  t = mk(-400); t.s({ k: 'r', x: 0, y: Y }); t.go(1 / 60); t.u.stun = 1; t.go(.5); ok('a stun right after the blink takes the hit away', !t.saw('ikerhit') && t.hit() === 0);
+  t = mk(-400); t.s({ k: 'r', x: -130, y: Y }); t.go(.3); ok('the cursor clearly on the near side keeps him there', t.u.x < -100 && t.saw('ikerhit') === 1, t.u.x | 0); }
+
 /* R and E land on somebody who walks, whichever way, with both kits */
 { const walks = (key, dx, dy, off, kind) => { const t = mk(-350, kind); t.d.post = null; t.d.dummy = false; t.go(.05); t.w.send(t.d.pid, { k: 'move', x: dx * 1500, y: Y + dy * 900 }); t.go(.1); t.s({ k: key, x: t.d.x + off, y: t.d.y }); t.go(.5); return t.d.moving !== undefined && (Math.abs(t.d.x) > 20 || Math.abs(t.d.y - Y) > 20) && t.saw(key === 'r' ? 'ikerhit' : 'ikekick') === 1; };
   const ways = [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [1, 0, 100], [-1, 0, 100], [0, -1, 100], [1, 0, -100]];

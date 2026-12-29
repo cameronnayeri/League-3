@@ -306,6 +306,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: Ike's R is a blink, with both kits: he turns up behind the enemy champion at once, over walls too, and hits 0.1 s later (R hits after the blink). With the cursor clearly on one side of them he lands on that side. A stun right after the blink stops the hit. The smoke at both ends (`ikeblink` in `fx/ike.js`) is a stand in until Cameron has picked from the blink clips.
 - 2026-12-29: Ike's R and his new E now land on enemies who walk. Before, R missed anybody who was not standing still, with both kits (main has that bug too). Claude found it while filming.
 - 2026-12-29: Dead champions lie on the ground where they fell until they respawn, instead of breaking into pieces. Ike's E can push off them, dead allies too, champions only. Testing tools, Dummies and bots: Dead puts a body on the ground. Ike starts with his new kit, the old one is a switch away. Popping his mark shows the ghosted copies for as long as the burst of speed
 - 2026-12-29: The ghosted copies of Ike no longer fly out of him. Only he had it: his walk is kept in place by `calm` in `play()` (`gfx.js`), and a pose that is held still got that added again in every picture. It is taken out first now, so copies or a paused Ike stay put
