@@ -113,7 +113,60 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   t.go(1);
   const z = t.ev.filter(e => e.s === 'roamquake')[1];
   ok('W past its range lands at the end of it', !!z && Math.abs(z.x - (t.u.x + t.K.wFar)) < 2, z && z.x | 0);
-  ok('nothing marks the spot of the second slam', !t.w.zones.length);
+  const m = t.ev.filter(e => e.s === 'roamspot');
+  ok('its mark is there too, once', m.length === 1 && !!z && m[0].x === z.x && m[0].y === z.y);
+  ok('and is not taken away again', !t.n('roamspotoff'));
+}
+{
+  /* the mark: there at the press, exactly where the second slam lands, whatever he does with the cursor after */
+  const t = mk(3000);
+  const from = t.w.t;
+  t.s({ k: 'w', x: -200, y: Y + 130 });
+  t.go(.04);
+  const m = t.ev.find(e => e.s === 'roamspot');
+  ok('the second slam is marked the moment he presses', !!m && m.at - from < .035 && !t.n('roamquake'), m && (m.at - from).toFixed(3));
+  t.s({ k: 'move', x: -900, y: Y });
+  t.go(1);
+  const [a, b] = t.ev.filter(e => e.s === 'roamquake');
+  ok('at the spot and size of the second slam', !!b && m.x === b.x && m.y === b.y && m.r === b.r && m.dx === b.dx && m.dy === b.dy && Math.hypot(m.x + 200, m.y - Y - 130) < 1);
+  ok('and says when it lands', Math.abs(b.at - m.at - m.d) < .04, (b.at - m.at).toFixed(3), m.d);
+  ok('only the second one is called far', b.far === 1 && !a.far);
+}
+{
+  const t = mk(3000, Y, 1);
+  t.s({ k: 'w', x: 0, y: Y });
+  t.go(1);
+  ok('the first kit has no mark', t.n('roamquake') === 1 && !t.n('roamspot') && !t.n('roamspotoff'));
+}
+for (const jolt of [null, 0]) {
+  const t = mk(-400);
+  if (jolt === 0) t.w.set('CHAMPS.roamer.kit.wJolt', 0);
+  const far = t.w.hack.dummy(0, Y, 'eon');
+  far.max = far.hp = 9e4;
+  const long = [0, 0];
+  t.s({ k: 'w', x: 0, y: Y });
+  t.go(1.4, () => {
+    [t.d, far].forEach((q, i) => (long[i] += q.stun > 0 ? 1 / 60 : 0));
+  });
+  if (jolt === 0) {
+    ok('W with a stun of 0 stuns nobody, and still slows', !long[0] && !long[1] && t.d.slow > 0 && far.slow > 0);
+  } else {
+    ok('both slams stun a champion for wJolt', t.K.wJolt === .15 && long.every(s => Math.abs(s - t.K.wJolt) < .03), long.map(s => s.toFixed(3)).join(' '));
+    ok('the slow goes on after it', t.d.slow > 0 && far.slow > 0 && Math.abs(far.slowBy - t.K.wHeavy / 100) < .01);
+  }
+}
+{
+  const t = mk(3000);
+  t.w.tool(t.u, { k: 'pt', a: 'wave' });
+  t.go(.2);
+  const q = t.w.units.find(q => q.kind === 'minion' && q.team === 1);
+  q.max = q.hp = 9e4;
+  t.u.x = t.u.px = q.x - 80;
+  t.u.y = t.u.py = q.y;
+  t.s({ k: 'w', x: t.u.x + 600, y: q.y });
+  let stunned = 0;
+  t.go(.6, () => { stunned = Math.max(stunned, q.stun); });
+  ok('minions are slowed and not stunned', q.slow > 0 && !(stunned > 0), q.slow, stunned);
 }
 for (const second of [0, 1]) {
   for (const [off, a, want] of [[-15, 0, 1], [15, 0, 0], [-15, Math.PI, 1], [15, Math.PI, 0], [-15, -1.5, 1], [15, -1.5, 0]]) {
@@ -132,8 +185,26 @@ for (const second of [0, 1]) {
   t.s({ k: 'w', x: 0, y: Y });
   t.go(.05);
   t.u.stun = .5;
+  const from = t.w.t;
   t.go(1.5);
   ok('a stun during the wind up stops both slams', !t.n('roamquake') && t.hit() === 0);
+  ok('and takes the mark away at once', t.n('roamspot') === 1 && t.n('roamspotoff') === 1 && t.at('roamspotoff') - from < .06, (t.at('roamspotoff') - from).toFixed(3));
+}
+{
+  const t = mk(3000);
+  t.s({ k: 'w', x: 0, y: Y });
+  t.go(.05);
+  t.w.hack.hurt(t.u, 1e6);
+  t.go(1);
+  ok('so does his death', t.u.dead && !t.n('roamquake') && t.n('roamspotoff') === 1);
+}
+{
+  const t = mk(3000);
+  t.s({ k: 'w', x: 0, y: Y });
+  t.go(.25);
+  t.u.stun = .5;
+  t.go(1);
+  ok('a stun after the first slam stops nothing, and the mark stays', t.n('roamquake') === 2 && !t.n('roamspotoff'));
 }
 
 /* ---------- E ---------- */

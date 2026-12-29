@@ -345,7 +345,7 @@ R('Basic attack', [['Roamer shot', 'He snaps his fingers and white hot magic fli
 const neu = p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 2; p.after(() => { K.vKind = was; }); };
 R('Q', [['Roamer cat swarm', 'A tight pack of black cats that come apart into smoke at the back.', p => p.cast('q'), { far: 520, lasts: 2, group: 'Black cats' }]]);
 R('W', [['Roamer quake', 'He stomps and rings of light run out through the street in a circle.', p => p.cast('w'), { far: 260, lasts: 4 }],
-  ['Roamer two slams', 'His second kit: a small slam at his feet, and another one right after it where he aimed.', p => { neu(p); p.cast('w'); }, { far: 430, lasts: 4 }]]);
+  ['Roamer two slams', 'His second kit: a stomp at his feet, and a circle that comes up where he aimed and bursts right after it.', p => { neu(p); p.cast('w'); }, { far: 430, lasts: 4 }]]);
 R('E', [['Roamer ticket cat', 'A ghostly cat that walks in circles with the ticket in its mouth, and the jump back to it.', p => { toss(p); p.at(2.4, () => p.cast('e')); }, { far: 760, lasts: 4.4, group: 'Ticket' }],
   ['Roamer ticket never used', 'The time of the ticket runs out: the cat is gone and the ticket is worth nothing.', toss, { far: 760, lasts: 7.6, group: 'Ticket' }],
   ['Roamer lantern', 'His second kit: the cat sets down a lantern, and a friend takes it and is pulled to him.', p => { neu(p); const t = p.foe, was = t.team; t.team = p.u.team; p.after(() => { t.team = was; }); p.w.send('me', { k: 'e', x: t.x - ahead.dx * 60 + ahead.dy * 170, y: t.y - ahead.dy * 60 - ahead.dx * 170 }); }, { far: 700, lasts: 4, group: 'Ticket' }]]);

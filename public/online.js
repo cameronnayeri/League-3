@@ -178,7 +178,7 @@ function Match(go, settings, send) {
       type: v.ty,
       name: v.nm,
       r: 50,
-      key: '',
+      key: v.key || '',
       stub: 1
     };
 
