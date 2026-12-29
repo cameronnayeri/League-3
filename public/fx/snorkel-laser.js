@@ -40,7 +40,6 @@
           S.ropes(W, .86 * big, bar(K().air, thin), cord(K().air, thin * big));
           if (m.end > 0) for (let i = 0; i < 6; i++) { const A = W(i / 3 - .85, i % 3 / 2); hot([A[0], A[1], A[2] + 40 * m.end], CARD, kite(0, 0, Math.PI / 2, 36 * Math.sin(Math.PI * m.end), 5 * (1 - m.end), .4), { white: .4 }); } }); },
       pr1(e, u) { S.sheet(e, u); S.puff(e, u, 1.7); },
-      pr2(e, u) { S.sheet(e, u); S.puff(e, u, 1.4); },
       pr3c(e, u) { S.gather(u, 'sniper', .54, 1.75); },
       /* where it will go: two straight rails as far apart as the shot is wide, darts of light running down between them, and a bracket at the end */
       scope(e) { const { C, b, half, to, tight, waves } = S.lane(e), B = K().low; B.strip(0, C, b, [[60, 0, 0, 0], [170, 0, half, half], [to - 30, 0, half, half], [to, 0, half * .4, half * .4]], D.C.GHOST, .3 + .16 * tight);

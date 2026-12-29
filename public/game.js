@@ -602,7 +602,7 @@ const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ik
 const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', shieldbreak: 'cdodge', leap: 'cwarp' };
 const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
 // Snorkel's. The mark, its pop and the big attack replace the plain hit sound, they do not play on top of it
-const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pwlob: 'spump', pwland: 'snet', pwslip: 'slegs', /* the three of her second W are stand ins */ pehit: 'snet', pr1: 'sr1', pr2: 'sr2', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
+const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pwlob: 'spump', pwland: 'snet', pwslip: 'slegs', /* the three of her second W are stand ins */ pehit: 'snet', pr1: 'sr1', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
 const snorkSound = e => (e.s === 'pqhit' && e.hush ? 'none' : SNORK[e.s]);
 const snorkHeard = e => {
   if (e.s === 'pe') Snd.play('sback', e.u); // the shot throws her back

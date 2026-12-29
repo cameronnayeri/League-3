@@ -339,7 +339,6 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       /* it goes along as far as they slide */
       pwslip(e) { const l = Math.hypot(e.dx, e.dy), dx = l ? e.dx / l : 1, dy = l ? e.dy / l : 0, t0 = e.t && typeof e.t === 'object' ? e.t : S.near(e.x, e.y); env.drawn({ name: 'snslip', x: e.x, y: e.y, z: 9, dx, dy, turn: 1, lie: 1, size: 1.4, at: () => { const [x, y] = t0 && !t0.gone ? at(t0) : [e.x, e.y], f = clamp((x - e.x) * dx + (y - e.y) * dy, 0, 100); return { x: e.x + dx * f, y: e.y + dy * f, z: 9 }; } }); },
       pr1(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .8, 1); },
-      pr2(e, u) { S.sheet(e, u, wetFan); bang(tip(u, 'sniper', e.dx, e.dy), e.dx, e.dy, .68, 1); },
       /* the rifle draws in as much as it can hold */
       pr3c(e, u) { S.gather(u, 'sniper', .54, 1.75); },
       /* where it will go: a red laser out of the rifle, down the middle of the lane to where the shot ends. It gets heavier until the shot leaves, and blinks right before */
