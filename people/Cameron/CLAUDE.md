@@ -306,6 +306,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2026-12-29: Clobber's portrait is cut again: his whole head shows, a little left of the middle
 - 2026-12-29: Goro's portrait is cut from his splash art too, the same way as the other six. Clobber's face sits a bit further left in his
 - 2026-12-29: The portraits of Clobber, Snorkel, Drunk, Ike, Smokey and Roamer are cut from Cameron's splash arts (`public/assets/face/`, 256 pixels square). To swap one, change its line in `people/Cameron/face/crop.py` and run that. `FACE_AT` in `game.js` says where the wide pictures in the menu look. Chromas still show the portrait in the original colors.
 - 2026-12-29: Your champion's face sits at the left end of the bar at the bottom of a match (`#mug` in `page.html`, filled by `bar()` in `game.js`), as tall as the whole bar, with your level in its corner. Dead, it goes gray and counts the seconds until you are back. It is the picture in `assets/face/`, so a new one there shows up by itself. With the testing tools open on a screen under 1400 wide, and on phones, it is smaller. The bar is 96 wider for it.
