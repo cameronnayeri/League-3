@@ -27,8 +27,12 @@ const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 // assets/face/<champion>.jpg
 document.documentElement.classList.add('game');
 
+// the splash arts have the face lower down: where the wide pictures in the menu look, in % from the top
+const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85 };
+
 const face = k => {
   const i = el('i', 'face');
+  if (FACE_AT[k]) i.style.setProperty('--at', FACE_AT[k] + '%');
   i.style.backgroundImage = `url(${at(`assets/face/${k}.jpg`)})`;
   return i;
 };
