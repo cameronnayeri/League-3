@@ -630,7 +630,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbcatch: 'thump', bbwind: 'none', bbcut: 'none' };
+const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbkick: 'thump', bbcatch: 'thump', bbwind: 'none', bbcut: 'none' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamspot: 'none', roamspotoff: 'none', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlamp: 'rthrow', roamtake: 'rback', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -837,7 +837,7 @@ function react(e) {
       return;
     case 'slain':
       if (W3 && seen(e)) W3.slain(e.t, e.by && e.by.kind === 'champ' ? e.by : null);
-      if (e.by === me && e.t !== me) shake = Math.max(shake, (.35 * Juice.J.shake) / 100);
+      if (e.by === me && e.t !== me && me.key !== 'beebo') shake = Math.max(shake, (.35 * Juice.J.shake) / 100);
       S(e.t === me ? 'dead' : 'crash', e.t);
       tell(
         e.t === me
@@ -972,15 +972,10 @@ function react(e) {
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
       if (e.u && e.u.key === 'beebo' && W3) {
-        const B = W3.beebo, near = dist(e, me) < 1100, jolt = v => { if (near) shake = Math.max(shake, v); };
+        const B = W3.beebo; // no shake of the screen in any of his: Omie's word
         if (e.s === 'bbhit') { B.hit(e); B.gone(e); }
-        if (e.s === 'bbhome') jolt(9);
-        if (e.s === 'bbbonk') { B.hop(e); jolt(2 + 5 * (e.n || 0)); }
-        if (e.s === 'bbthru') { B.hop(e); jolt(3 + 5 * (e.n || 0)); }
-        if (e.s === 'bbland') { B.hop(e); if (e.how === 'fly') jolt(4); }
-        if (e.s === 'bbslam') { B.hop(e); jolt(5); }
-        if (e.s === 'bbpull') jolt(8);
-        if (e.s === 'bbcatch') { B.caught(e); if (e.how === 'dive') jolt(4); }
+        if (e.s === 'bbbonk' || e.s === 'bbthru' || e.s === 'bbland' || e.s === 'bbslam') B.hop(e);
+        if (e.s === 'bbcatch') B.caught(e);
         if (e.s === 'bbtoss') B.gone(e);
       }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);

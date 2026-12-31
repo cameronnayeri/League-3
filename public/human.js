@@ -737,7 +737,11 @@ class Human {
     }
     /* his left arm reaches from a little across his chest to far behind him on the left. The rest is his back turning */
     const side = wrap(this.side * RAD) / RAD;
-    const at = cl(side < -125 ? side + 360 : side, -40, 150);
+    let at = cl(side < -125 ? side + 360 : side, -40, 150);
+    /* when he runs past the ball it is suddenly on his other side: the arm swings over to it, at most 260 degrees a second */
+    if (this.reachAt != null) at = this.reachAt + cl(at - this.reachAt, -260 * (this.throwT - this.reachT), 260 * (this.throwT - this.reachT));
+    this.reachAt = at;
+    this.reachT = this.throwT;
     const a = at * RAD;
     const up = (C.up || 0) * RAD;
     const to = [14 + Math.sin(a) * 36 * Math.cos(up) + 42 * Math.sin(up) /* past his helmet, not in front of his eyes */, 8 + Math.cos(a) * 42 * Math.cos(up), 92 + 34 * Math.sin(up)];
@@ -1877,7 +1881,7 @@ class Human {
   /* as: which throw from the moves file. toss lets go of the bat to show that it can, pop is the free hand alone */
   toss(as = 'toss', d = 0, from = null) {
     if (this.reaches[as]) {
-      this.side = null;
+      this.side = this.reachAt = null;
       this.from = from;
     }
     this.throwT = 0;

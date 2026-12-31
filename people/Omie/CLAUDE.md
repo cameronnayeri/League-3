@@ -49,7 +49,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
-**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His kit is rebuilt from nothing (2026-12-31) and all of it can be played in the Workshop, Play him yourself: throw, call, hit, dive, ult. He is called Fungo now, the key stays `beebo`. It waits for Omie to choose how Q again works (to his mitt, fly ball, across) and where the ult leaves people, both are buttons there. The kit: people/Omie/designs/fungo.md.
+**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His kit is rebuilt from nothing (2026-12-31) and all of it can be played in the Workshop, Play him yourself: throw, call, hit, dive, ult. He is called Fungo now, the key stays `beebo`. His ball is real physics since the second round that day: the height of the ball at the swing and where it is from his body decide where it goes. It waits for Omie to play it at full speed: the timing of the toss, whether the cursor should bend the hit, and whether a call goes to a spot or to his mitt. All are buttons or sliders there. The kit: people/Omie/designs/fungo.md.
 
 **Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. His sounds are on this branch, a first set that waits for Omie's ears. Not started: attack range measured from his head.
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-31: Fungo (Beebo), after Omie played it: no screen shake, and nothing his ball does pushes people away, so the call hits them too. The bat no longer aims at the cursor: where the ball is from his body and how high it is decide the hit (straight up, home run, line drive, grounder), with real falling, bouncing and rolling. Q again rips the ball low to a marked spot where it jumps up, and the dive is how he gets there. The ult is one snap that throws everybody over the ball.
 - 2026-12-31: Fungo (Beebo): the kit, its moves and its effects built again from nothing. Q throws the ball and calls it back in one of three ways to choose from, W hits it, E is a headlong dive that catches it, R pulls everybody onto it. Main is merged in.
 - 2026-12-28: Beebo wears a green jersey (Omie's pick) in place of the cape and the face cover: a plain shadow face under the helmet. Only `beebo-soldier.glb` changed.
 - 2026-12-28: Beebo's bat on somebody shows its crack on them and shakes the screen a little (event `bbbonk`). Filmed: the bat without a ball, the ult's throw, the home run.

@@ -138,42 +138,52 @@
   function beeboRing(z, pen) {
     if (z.h == null) return true;
     const K = Moba.CHAMPS.beebo.kit, size = z.s || 24, k = Math.max(.35, 1 - Math.max(0, z.h - size) / 700), col = z.team === 0 ? '#ffd35a' : '#ff5a4a';
-    if (z.how === 'fly') {
-      /* the ring closes on the spot where it can be caught, and is there when the ball is */
-      const n = Math.max(0, Math.min(1, z.left / z.long)), x = z.tx, y = z.ty, r = K.fCatch + (K.fRing - K.fCatch) * n, T = env.NOW;
-      pen.circ(x, y, K.fRing, 56); pen.fill(col, .1 + .12 * (1 - n)); pen.circ(x, y, K.fRing, 56); pen.st(col, 4);
-      pen.circ(x, y, r, 48); pen.st('#fff6dc', 3 + 3 * (1 - n));
-      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, c = Math.cos(a), s = Math.sin(a), q = 9 + 5 * (1 - n), o = K.fCatch * (.34 + .5 * n); pen.poly([[x + c * (o + 30) - s * q, y + s * (o + 30) + c * q], [x + c * o, y + s * o], [x + c * (o + 30) + s * q, y + s * (o + 30) - c * q]]); pen.fill('#fff6dc', .85); }
+    const B = window.Beebo, high = z.how === 'hop' || (z.how === 'shot' && z.up >= 20 && !z.on);
+    if ((high || z.how === 'rip') && z.tx != null) {
+      /* where it comes down. The big edge is exactly what it hits, the gold brackets inside close on the spot where he can catch it and are there when the ball is */
+      const g = B.falls(high ? z : { how: 'hop' }, K), left = high ? (z.vz + Math.sqrt(z.vz * z.vz + 2 * g * Math.max(0, z.h - size))) / g : K.cAir + (z.hold || 0) + z.go / K.cSpeed, n = Math.max(0, Math.min(1, left / (z.how === 'shot' ? 1.3 : 1))), x = z.tx, y = z.ty, R = z.how === 'shot' ? z.br : K.cRing, r = K.cCatch + (R - K.cCatch) * n;
+      pen.circ(x, y, R, 56); pen.fill(col, .1 + .12 * (1 - n)); pen.circ(x, y, R, 56); pen.st(col, 4);
+      if (z.how !== 'shot' || z.up > 25) { pen.circ(x, y, r, 48); pen.st('#fff6dc', 3 + 3 * (1 - n));
+        for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, c = Math.cos(a), s = Math.sin(a), q = 9 + 5 * (1 - n), o = K.cCatch * (.34 + .5 * n); pen.poly([[x + c * (o + 30) - s * q, y + s * (o + 30) + c * q], [x + c * o, y + s * o], [x + c * (o + 30) + s * q, y + s * (o + 30) - c * q]]); pen.fill('#fff6dc', .85); } }
     }
-    if (z.how === 'line' || (z.how === 'back' && z.hold > 0 && z.own && z.own.x != null)) {
-      const [x, y] = z.how === 'line' ? [z.tx, z.ty] : [z.own.x, z.own.y], l = Math.hypot(x - z.x, y - z.y) || 1, ax = (x - z.x) / l, ay = (y - z.y) / l, w = K.cWide;
+    if (z.how === 'rip' || (z.how === 'back' && z.hold > 0 && z.own && z.own.x != null)) {
+      const [x, y] = z.how === 'rip' ? [z.tx, z.ty] : [z.own.x, z.own.y], l = Math.hypot(x - z.x, y - z.y) || 1, ax = (x - z.x) / l, ay = (y - z.y) / l, w = K.cWide;
       pen.poly([[z.x - ay * w, z.y + ax * w], [x - ay * w, y + ax * w], [x + ay * w, y - ax * w], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .16);
       for (const s of [-1, 1]) { const b = w * s, c = (w - 3) * s; pen.poly([[z.x - ay * b, z.y + ax * b], [x - ay * b, y + ax * b], [x - ay * c, y + ax * c], [z.x - ay * c, z.y + ax * c]]); pen.fill(col, .8); }
     }
     pen.circ(z.x, z.y, size * k, 28); pen.fill('#0b0d18', .4 * k);
-    if (z.how === 'shot') {
+    if (z.how === 'shot' && Math.hypot(z.vx, z.vy) > 300 && z.h - size < K.wHead) {
       /* off the bat: a streak behind it, no longer than the way it has come */
       const v = Math.hypot(z.vx, z.vy) || 1, ax = z.vx / v, ay = z.vy / v, from = shotFrom.get(z) || (shotFrom.set(z, [z.x, z.y]), [z.x, z.y]), L = Math.min(z.home ? 420 : 260, Math.hypot(z.x - from[0], z.y - from[1])), W = z.home ? 20 : 13;
       const tail = (w, l) => pen.poly([[z.x - ay * w, z.y + ax * w], [z.x - ax * l, z.y - ay * l], [z.x + ay * w, z.y - ax * w]]); tail(W * 2, L * 1.5); pen.fill(z.home ? BM.cHot : BM.cRune, .35); tail(W, L); pen.fill(z.home ? '#ffd35a' : '#ffffff', .9);
     } else shotFrom.delete(z);
     if (z.how === 'rest') { pen.circ(z.x, z.y, size * 1.7, 36); pen.st(BM.cGlow, 3); }
-    if (z.how === 'slam' || z.how === 'pull') { const p = z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 64); pen.fill('#c77dff', .08 + .16 * p); pen.circ(z.x, z.y, K.rRing, 64); pen.st('#c77dff', 6); if (p) { pen.circ(z.x, z.y, K.rRing * (1 - .82 * p), 56); pen.st('#f1e4ff', 5); } }
+    if (z.how === 'slam' || z.how === 'pull') {
+      /* the ult holds its breath: the ring is there at once, whole, and only gets denser. Nothing closes in before the snap */
+      const p = z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 72); pen.fill('#6a4fd6', .1 + .2 * p * p); pen.circ(z.x, z.y, K.rRing, 72); pen.st(col, 5 + 3 * p);
+    }
     return true;
   }
-  /* while he winds up: where the bat would send the ball. A line from the ball in reach (or, thinner, from him) to where it stops, and a bar as far as this wind up can send it. Gold for a home run.
-     With the ball lying out there: where a fly ball would come down, or the line across */
+  /* while he winds up: what the bat would do with the ball if he let go right now, as it really will fly (Beebo.guess): the line changes while the ball falls, that is how the timing is learned.
+     Gold a home run, violet a line drive, white straight up, grey a grounder. With the ball lying out there: the spot a call would bring it to */
+  const WAY = { homer: '#ffd35a', line: '#cdbcff', pop: '#ffffff', ground: '#b9b4a6' };
   function beeboAim(u, x, y, c, zones, pen) {
     const B = window.Beebo, C = u.bbC; if (!B || !BB.aim) return;
     const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d], out = B.out && B.out(u);
     if (C) {
-      const f = Math.min(1, C.t / K.wCharge), near = B.inReach({ x, y }, out ? [out] : [], K); if (out && !near && out.how === 'rest') return;
-      const z = near || { x: x + a[0] * 40, y: y + a[1] * 40, hot: u.bbHot || 0 }, L = B.launch(z, K, a, f, c), col = L.home ? '#ffd35a' : '#cdbcff', w = 3 + 4 * f, [ax, ay] = [L.ax, L.ay], tx = z.x + ax * L.top, ty = z.y + ay * L.top;
-      pen.alpha = near ? .9 : .4; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8); pen.circ(L.x, L.y, 12, 14); pen.fill(col, .9);
-      pen.poly([[tx - ay * 34, ty + ax * 34], [tx - ay * 34 + ax * 7, ty + ax * 34 + ay * 7], [tx + ay * 34 + ax * 7, ty - ax * 34 + ay * 7], [tx + ay * 34, ty - ax * 34]]); pen.fill(col, .9); pen.alpha = 1; return;
+      const near = out && B.inReach({ x, y }, [out], K); if (!near) return;
+      const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, high = L.up >= 20;
+      pen.alpha = .9;
+      const until = high ? P.findIndex((p, i) => i && p[2] <= (near.s || 24) + 1) : -1, Q = until > 1 ? P.slice(0, until + 1) : P;
+      for (let i = 1; i < Q.length; i++) { if (high && i % 3 === 0) continue; const [x0, y0] = Q[i - 1], [x1, y1] = Q[i], l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) continue; const ax = (x1 - x0) / l * w, ay = (y1 - y0) / l * w; pen.poly([[x0 - ay, y0 + ax], [x1 - ay, y1 + ax], [x1 + ay, y1 - ax], [x0 + ay, y0 - ax]]); pen.fill(col, .85); }
+      if (high) { pen.circ(L.x, L.y, L.br, 48); pen.fill(col, .12); pen.circ(L.x, L.y, L.br, 48); pen.st(col, 3.5); } else { const e = P[P.length - 1]; pen.circ(e[0], e[1], 13, 16); pen.fill(col, .9); }
+      /* the ball is up: a ring round its spot comes down with it onto a fixed one. When they meet it is at the height of a home run */
+      if (near.h - near.s > 12 && near.how !== 'back') { pen.circ(near.x, near.y, 40, 32); pen.st('#ffffff', 2.5); pen.circ(near.x, near.y, Math.max(8, 40 + (L.h0 - 135) * .5), 40); pen.st(col, 5); }
+      pen.alpha = 1; return;
     }
-    if (!out || out.how !== 'rest' || u.bbR > 0) return;
-    if (K.call === 1) { const l = Math.min(d, K.fFar); pen.alpha = .55; pen.circ(x + a[0] * l, y + a[1] * l, K.fCatch, 40); pen.st('#ffd35a', 2.5, [10, 8]); pen.alpha = 1; }
-    if (K.call === 2 && d > K.aCatch + 30) { const l = Math.hypot(c.x - out.x, c.y - out.y) || 1, ax = (c.x - out.x) / l, ay = (c.y - out.y) / l, L = Math.min(l, K.aFar), ex = out.x + ax * L, ey = out.y + ay * L; pen.alpha = .45; pen.poly([[out.x - ay * 2, out.y + ax * 2], [ex - ay * 2, ey + ax * 2], [ex + ay * 2, ey - ax * 2], [out.x + ay * 2, out.y - ax * 2]]); pen.fill('#ffd35a', .8); pen.circ(ex, ey, 10, 14); pen.fill('#ffd35a', .8); pen.alpha = 1; }
+    if (!out || out.how !== 'rest' || u.bbR > 0 || K.way >= 1) return;
+    if (d <= K.cSelf) return; const l = Math.min(d, K.cFar), ex = x + a[0] * l, ey = y + a[1] * l, m = Math.hypot(ex - out.x, ey - out.y) || 1, ax = (ex - out.x) / m * 2, ay = (ey - out.y) / m * 2;
+    pen.alpha = .4; pen.poly([[out.x - ay, out.y + ax], [ex - ay, ey + ax], [ex + ay, ey - ax], [out.x + ay, out.y - ax]]); pen.fill('#ffd35a', .8); pen.circ(ex, ey, K.cCatch, 40); pen.st('#ffd35a', 2.5, [10, 8]); pen.alpha = 1;
   }
   /* he has it: after a diving catch the ball in his mitt stays gold for as long as it is hot. Hit, it is over */
   const beeboCaught = e => { if (e.how === 'dive') hotTill.set(e.u.id, env.NOW + (e.t || 3)); };

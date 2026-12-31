@@ -2387,29 +2387,28 @@ window.Show = c => {
     drawNew();
   }
 
-  /* his kit has three ways to call the ball back. Omie picks one by playing them side by side */
+  /* Q again has two ways, and the bat can listen to the cursor a little or not at all. Omie picks by playing them side by side */
   const CALLS = [
-    ['To his mitt', 'Q again and the ball flies straight to him, wherever he goes, through everybody on the way. Swing as it comes in, or right after the catch, for a home run.'],
-    ['Fly ball', 'Q again and the ball goes up and comes down at your cursor. Run under it, or dive (E) for one that is too far. Under it he catches it and pushes everybody there away. Or swing as it comes down for a home run.'],
-    ['Across', 'Q again and the ball flies along a line to your cursor, through everybody. He catches it when he stands in the line, or dives (E) into it. Point at yourself to just have it back.']
+    ['To a spot', 'Q again and the ball rips low through everybody to your cursor and jumps up there. Run under it, dive (E) for it, or wait with the bat. Point at yourself to just have it back.'],
+    ['To his mitt', 'Q again and the ball always flies straight to him, through everybody on the way.']
   ];
-  const CREW = { fTime: [1], fHigh: [1], fFar: [1], fRing: [1], fCatch: [1], cSpeed: [0], cLeast: [0], aFar: [2], aSpeed: [2], aCatch: [2] }; // numbers that only one of the three uses
-  const FEEL = [['qRange', 'Throw, how far at most'], ['cWait', 'Call, how long it shakes first'], ['cLock', 'Call, seconds before the next'], ['cSpeed', 'To his mitt, speed'], ['cLeast', 'To his mitt, takes at least'], ['fTime', 'Fly ball, time in the air'], ['fHigh', 'Fly ball, how high'], ['fFar', 'Fly ball, how far from him at most'], ['fRing', 'Fly ball, size of the hit'], ['fCatch', 'Fly ball, he catches it within'], ['aSpeed', 'Across, speed'], ['aFar', 'Across, how far at most'], ['aCatch', 'Across, he catches it within'], ['wCharge', 'Swing, time to wind up all the way'], ['wCatch', 'Swing reaches a ball on its way from'], ['wShot', 'Ball off the bat, speed'], ['wFar', 'Ball off the bat, how far at most'], ['wKnock', 'Ball off the bat, knocks back'], ['wPush', 'Bat pushes'], ['hFar', 'Home run, further and faster by'], ['eLen', 'Dive, how far at most'], ['eFast', 'Dive, speed'], ['eCatch', 'Dive, he catches the ball within'], ['rRing', 'Ult, pulls in from'], ['rWait', 'Ult, the ring shows for']];
+  const FEEL = [['wShot', 'Ball off the bat, speed'], ['wFall', 'Ball off the bat, how hard it falls'], ['wGrip', 'Ball on the street, how short it stops'], ['bounce', 'Ball bounces back up'], ['wGive', 'A moving ball gives the hit this much'], ['wRun', 'His run or dive gives the hit this much'], ['sHigh', 'Toss for himself, how high'], ['sFall', 'Toss for himself, how hard it falls'], ['wCharge', 'Swing, time to wind up all the way'], ['wPush', 'Bat pushes people'], ['cSpeed', 'Call, speed'], ['cFar', 'The spot, how far from him at most'], ['cHop', 'At the spot, how high it jumps'], ['cAir', 'At the spot, time in the air'], ['cCatch', 'Catch on his feet within'], ['eLen', 'Dive, how far at most'], ['eFast', 'Dive, speed'], ['eCatch', 'Dive, he catches the ball within'], ['eHelp', 'Dive finds the spot when the cursor is within'], ['rRing', 'Ult, reaches'], ['rWait', 'Ult, holds its breath for'], ['rYank', 'Ult, the throw takes'], ['rOut', 'Ult, they land this far past the ball']];
+
   function playPart() {
     const s = human.state.set;
     const box = el('div', 'layers');
-    const way = () => Math.round(num('kit.call'));
+    const way = () => Math.round(num('kit.way'));
     box.append(
-      el('p', 'mut', 'Q throws the ball. Q again calls it back. Hold W to wind up, let go to swing. E dives, and a ball caught in the dive stays gold: hit it for a home run. R slams the ball down and pulls everybody around it together.'),
+      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W to hit it. Right away or as it falls to his belt: a home run. At its top: straight up. Low: a line drive. On the street: a grounder. It flies away from his body, so stand where you want to hit from. E dives onto the spot where the ball comes down.'),
       el('h3', '', 'Q again, which way'),
-      pickFrom(CALLS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.call', v); setTimeout(drawNew, 60); }),
+      pickFrom(CALLS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.way', v); setTimeout(drawNew, 60); }),
       el('p', 'mut', CALLS[way()][1]),
-      el('h3', '', 'R, where they end up'),
-      pickFrom([[40, 'Together on the ball'], [300, 'On its other side']], () => num('kit.rOut'), v => tuneMe('kit.rOut', v)),
+      el('h3', '', 'Who aims the hit'),
+      pickFrom([[0, 'His body and the ball'], [40, 'The cursor bends it'], [100, 'The cursor']], () => num('kit.wAim'), v => tuneMe('kit.wAim', v)),
       el('p', 'mut', 'Slow motion'),
       pickFrom([[1, 'Normal'], [.5, '1/2'], [.25, '1/4']], () => S.rate, v => { S.rate = v; c.speed(v); }),
       kit.btn('Numbers as they were', () => { for (const [k] of FEEL) tuneMe('kit.' + k, c.w.was('CHAMPS.' + ME + '.kit.' + k)); setTimeout(drawNew, 60); }),
-      ...FEEL.filter(([k]) => !CREW[k] || CREW[k].includes(way())).map(([k, name]) => { const s = Cast.sliders.find(s => s.key === ME && s.k === k); return kit.dial(name, s.min, s.max, s.step, s.unit, () => num('kit.' + k), v => tuneMe('kit.' + k, v)); }),
+      ...FEEL.map(([k, name]) => { const s = Cast.sliders.find(s => s.key === ME && s.k === k); return kit.dial(name, s.min, s.max, s.step, s.unit, () => num('kit.' + k), v => tuneMe('kit.' + k, v)); }),
       el('p', 'mut', 'From the click to the hit'),
       pickFrom(
         [[.15, '200 ms'], [.18, '240 ms'], [.21, '280 ms']],
