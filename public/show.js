@@ -2387,22 +2387,22 @@ window.Show = c => {
     drawNew();
   }
 
-  /* Q again has two ways, and the bat can listen to the cursor a little or not at all. Omie picks by playing them side by side */
-  const CALLS = [
-    ['To a spot', 'Q again and the ball rips low through everybody to your cursor and jumps up there. Run under it, dive (E) for it, or wait with the bat. Point at yourself to just have it back.'],
-    ['To his mitt', 'Q again and the ball always flies straight to him, through everybody on the way.']
+  /* E has two ways, and the bat can listen to the cursor a little or not at all. Omie picks by playing them side by side */
+  const EWAYS = [
+    ['To the ball', 'He pulls himself to the ball, wherever it is, and picks it up. Hold W on the way and he can hit it as he gets there.'],
+    ['The dive', 'The headlong dive to the cursor from before.']
   ];
-  const FEEL = [['wShot', 'Ball off the bat, speed'], ['wFall', 'Ball off the bat, how hard it falls'], ['wGrip', 'Ball on the street, how short it stops'], ['bounce', 'Ball bounces back up'], ['wGive', 'A moving ball gives the hit this much'], ['wRun', 'His run or dive gives the hit this much'], ['sHigh', 'Toss for himself, how high'], ['sFall', 'Toss for himself, how hard it falls'], ['wCharge', 'Swing, time to wind up all the way'], ['wPush', 'Bat pushes people'], ['cSpeed', 'Call, speed'], ['cFar', 'The spot, how far from him at most'], ['cHop', 'At the spot, how high it jumps'], ['cAir', 'At the spot, time in the air'], ['cCatch', 'Catch on his feet within'], ['eLen', 'Dive, how far at most'], ['eFast', 'Dive, speed'], ['eCatch', 'Dive, he catches the ball within'], ['eHelp', 'Dive finds the spot when the cursor is within'], ['rRing', 'Ult, reaches'], ['rWait', 'Ult, holds its breath for'], ['rYank', 'Ult, the throw takes'], ['rOut', 'Ult, they land this far past the ball']];
+  const FEEL = [['wShot', 'Ball off the bat, speed'], ['wFall', 'Ball off the bat, how hard it falls'], ['wGrip', 'Ball on the street, how short it stops'], ['bounce', 'Ball bounces back up'], ['wGive', 'A moving ball gives the hit this much'], ['wRun', 'His run or dive gives the hit this much'], ['sHigh', 'Toss for himself, how high'], ['sFall', 'Toss for himself, how hard it falls'], ['wCharge', 'Swing, time to wind up all the way'], ['wPush', 'Bat pushes people'], ['cSpeed', 'Call, speed'], ['kFar', 'Rocket, wound up it goes'], ['kSpeed', 'Rocket, speed'], ['kHang', 'Rocket, everything stops first for'], ['kBlast', 'Rocket blows up within'], ['hDmg', 'Rocket, harder by'], ['bLong', 'He leaps for a called ball from further than'], ['bFar', 'He dives by himself within'], ['gFar', 'To the ball, from how far'], ['gSpeed', 'To the ball, speed'], ['cCatch', 'Catch on his feet within'], ['eLen', 'Dive, how far at most'], ['eFast', 'Dive, speed'], ['eCatch', 'Dive, he catches the ball within'], ['eHelp', 'Dive finds the spot when the cursor is within'], ['rRing', 'Ult, reaches'], ['rWait', 'Ult, holds its breath for'], ['rYank', 'Ult, the throw takes'], ['rOut', 'Ult, they land this far past the ball']];
 
   function playPart() {
     const s = human.state.set;
     const box = el('div', 'layers');
-    const way = () => Math.round(num('kit.way'));
+    const way = () => Math.round(num('kit.eWay'));
     box.append(
-      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W to hit it. Right away or as it falls to his belt: a home run. At its top: straight up. Low: a line drive. On the street: a grounder. It flies away from his body, so stand where you want to hit from. E dives onto the spot where the ball comes down.'),
-      el('h3', '', 'Q again, which way'),
-      pickFrom(CALLS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.way', v); setTimeout(drawNew, 60); }),
-      el('p', 'mut', CALLS[way()][1]),
+      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W to hit it. Right away or as it falls to his belt: a home run. At its top: straight up. Low: a line drive. On the street: a grounder. It flies away from his body, so stand where you want to hit from. With the ball out, Q brings it back: hold W and let go as it comes in, and it is a rocket.'),
+      el('h3', '', 'E, what it does'),
+      pickFrom(EWAYS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.eWay', v); setTimeout(drawNew, 60); }),
+      el('p', 'mut', EWAYS[way()][1]),
       el('h3', '', 'Who aims the hit'),
       pickFrom([[0, 'His body and the ball'], [40, 'The cursor bends it'], [100, 'The cursor']], () => num('kit.wAim'), v => tuneMe('kit.wAim', v)),
       el('p', 'mut', 'Slow motion'),

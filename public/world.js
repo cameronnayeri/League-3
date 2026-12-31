@@ -2422,7 +2422,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   if (window.Beebo) window.Beebo.out = u => (env.ZONES || []).filter(z => z.k === 'bbbomb' && !z.done && (z.own === u || z.own === u.id || (z.own && z.own.id === u.id))).pop() || null;
   env.ballOf = u => { const q = PEOPLE.get(u.id); return q && q.H.mitt && q.H.have >= 1 && q.H.p ? q.H.at('ball') : null; };
   /* his mitt, and how hard he pulls at the ball from afar right now: 0 to 1 */
-  env.pullOf = u => { const H = (PEOPLE.get(u.id) || {}).H; if (!H || !H.mitt || H.throwT == null || !H.reaches[H.throwAs]) return null; const C = H.M[H.throwAs].contact, t = (H.throwT * C) / (H.throwD || C); return t < C ? { p: H.at('ball').p, k: Math.min(1, t / .08) } : null; };
+  env.pullOf = u => { const H = (PEOPLE.get(u.id) || {}).H; if (!H || !H.mitt || H.throwT == null || !(H.reaches[H.throwAs] || H.throwAs === 'ride')) return null; const C = H.M[H.throwAs].contact, t = (H.throwT * C) / (H.throwD || C); return t < C ? { p: H.at('ball').p, k: Math.min(1, t / .08) } : null; };
   env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) { const home = e.how === 'home'; q.H.landed(home ? .12 : (e.n || 0) > .9 ? .07 : undefined, home); } /* the bat bites longer the harder he hit it */ env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));

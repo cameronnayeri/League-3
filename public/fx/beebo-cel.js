@@ -1,7 +1,7 @@
 'use strict';
 /* Beebo in style 2. What is not in here is drawn the current way. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
    Here, each with a shape of its own: the slab of air behind his bat (W, gold for a home run), the line of force he moves the ball with (Q again, R), the splash of the ball in his mitt,
-   the furrow of his dive (E), the clod the ball throws up where it lands, the barbed spear out of the back of somebody the ball goes through, the cracks while the ult holds its breath, and its snap: a crown of street that slams shut on the ball and goes up */
+   the star and the lance of the rocket and where it blows up, the air he is ripped out of (E), the furrow of his dive, the clod the ball throws up where it lands, the barbed spear out of the back of somebody the ball goes through, the cracks while the ult holds its breath, and its snap: a crown of street that slams shut on the ball and goes up */
 (window.Restyle ||= {})['beebo-cel'] = D => {
   D.palette('beebo bat', { DEEP: '#6a4fd6', LIT: '#b9a2ff', CORE: '#f4f0ff' });
   const { clamp, mix, GROUND } = D, env = D.env;
@@ -71,10 +71,33 @@
       bbcall(e, u) {
         rope(u, .7, e.how === 'back' ? 0 : 1); return false;
       },
-      /* a called ball kicks up at its spot: a leaning tower of street and air, torn off at the foot, one side stepped. Full height in three pictures, eaten from the foot */
-      bbkick(e) {
-        const A = [[-9, 0], [-7, 18], [-3, 34], [0, 48], [4, 30], [6, 22], [9, 12], [10, 0]], B = [[-26, 0], [-13, 70], [-17, 128], [8, 262], [10, 150], [23, 104], [15, 48], [30, 0]], C = [[-30, 0], [-9, 96], [-12, 176], [22, 300], [16, 190], [30, 140], [14, 70], [26, 0]];
-        D.play({ x: e.x, y: e.y, dx: 1, dy: 0, far: 10 }, .48, (q, t) => { const P = D.through([A, B, C], [0, .055, .4], t), k = clamp((t - .12) / .34, 0, 1), inner = P.map(([x, y]) => [x * .45 + 3 + y * .012, y * .84 + 4]); D.engulf([e.x, e.y, 6], D.STAND, [[D.shape(P), 'DEEP'], [D.shape(inner), 'LIT']], q.seed, k, { from: [0, -1] }); }, { color: 'beebo home' });
+      /* E: the same line of force, but he is the one it pulls. A torn slab of air stays standing where he was ripped off his feet, its tongue after him */
+      bbgo(e, u) {
+        rope(u, (e.t || .3) + .25, 1);
+        const A = [[-14, 0], [-4, 16], [14, 10], [26, 0], [12, -10], [-6, -14]], B = [[-44, 6], [-22, 40], [16, 24], [40, 34], [150, 4], [58, -16], [30, -38], [-8, -20], [-36, -30]], C = [[-24, 4], [-6, 46], [34, 26], [60, 38], [205, 6], [80, -12], [46, -40], [14, -18], [-14, -32]];
+        D.play({ x: u.x, y: u.y, dx: e.dx, dy: e.dy, far: 10, z: 46 }, .42, (q, t) => { const P = D.through([A, B, C], [0, .05, .42], t); D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .66 + 4, p[1] * .55])), 'LIT']], q.seed, clamp((t - .1) / .3, 0, 1), { from: [-1, 0] }); }, { color: 'beebo bat' });
+        return false;
+      },
+      /* a hot ball meets the bat. While everything stands still a crooked gold star of force sits on the ball, one point much longer than the rest, the way it is about to go. Then it is gone and the lance is
+         there: a torn plank of air from him to the front of the ball, heavy at the ball, with two steps broken out of it. It is eaten from his side */
+      bbrocket(e) {
+        const hang = e.t || .1, go = e.n || 1500, v = Moba.CHAMPS.beebo.kit.kSpeed, wide = Moba.CHAMPS.beebo.kit.cWide * 1.5, g = D.dice(Math.random() * 99 | 0), n = 14, up = Array.from({ length: n + 1 }, () => g(.6, 1.2)), low = Array.from({ length: n + 1 }, () => g(.55, 1.15)), a = Math.atan2(e.dy, e.dx);
+        const S0 = [[20, 0], [8, 9], [6, 26], [-4, 10], [-20, 12], [-12, 0], [-18, -16], [-2, -9], [4, -20], [9, -8]], S1 = [[210, 0], [44, 24], [40, 104], [-8, 34], [-74, 58], [-36, 4], [-60, -40], [-6, -30], [22, -82], [42, -20]], S2 = [[270, 0], [50, 16], [52, 122], [2, 24], [-92, 70], [-26, 4], [-74, -48], [2, -22], [30, -96], [48, -14]];
+        D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: 10, z: 60 }, hang + .22, (q, t) => { const P = D.through([S0, S1, S2], [0, .035, hang + .22], t); D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .7, p[1] * .62])), 'LIT'], ...(t < hang + .03 ? [[D.shape(P.map(p => [p[0] * .42, p[1] * .36])), 'CORE']] : [])], q.seed, clamp((t - hang) / .2, 0, 1), { from: [-1, 0] }); }, { color: 'beebo home' });
+        const run = go / v, long = 620;
+        D.play({ x: e.x, y: e.y, dx: 1, dy: 0, far: 1e4 }, hang + run + .3, (q, t) => {
+          const s = t - hang; if (s <= .01) return; const head = Math.min(go, s * v), tail = Math.max(0, head - Math.min(long, head)), done = clamp((s - run) / .28, 0, 1), L = head - tail; if (L < 30) return;
+          const at = i => [tail + L * i / n, .15 + .85 * (i / n) ** .8], S = (k, m) => D.shape(turned([...up.map((w, i) => { const [x, f] = at(i); return [x + (i === n ? 34 : 0), (i === n ? 4 : wide * f * (i % 5 === 3 ? .45 : 1) * w) * k]; }), ...low.map((w, i) => { const [x, f] = at(i); return [x, -(i === n ? 8 : wide * .85 * f * (i % 6 === 2 ? .4 : 1) * w) * k]; }).reverse()].map(p => [p[0] * m + head * (1 - m), p[1]]), a));
+          D.engulf([e.x, e.y, 52], GROUND, [[S(1, 1), 'DEEP'], [S(.6, .8), 'LIT'], [S(.24, .5), 'CORE']], q.seed, done, { from: [-e.dx, -e.dy] });
+        }, { color: 'beebo home' });
+        return false;
+      },
+      /* it blows up where it ends. On the street a torn blot whose longest teeth end exactly where it hits, and over it one heavy crooked tower with a middle one and a stump beside it, leaning the way the ball came */
+      bbboom(e) {
+        const R = e.r || 220, l = Math.hypot(e.dx, e.dy) || 1, g = D.dice(Math.random() * 99 | 0), N = 22, tooth = Array.from({ length: N }, (_, i) => (i % 5 === 0 ? 1 : i % 2 ? g(.5, .62) : g(.7, .9))), side = e.dx < 0 ? -1 : 1, turn = g(0, 6);
+        D.play({ x: e.x, y: e.y, dx: 1, dy: 0, far: 10 }, .7, (q, t) => { const f = 1 - (1 - clamp(t / .06, 0, 1)) ** 2, S = k => D.shape(tooth.map((w, i) => { const a = i / N * 6.2832 + turn; return [Math.cos(a) * R * w * f * k, Math.sin(a) * R * w * f * k]; })); D.engulf([e.x, e.y, 5], GROUND, [[S(1), 'DEEP'], [S(.72), 'LIT'], ...(t < .14 ? [[S(.42), 'CORE']] : [])], q.seed, clamp((t - .16) / .5, 0, 1), { from: true }); }, { color: 'beebo home', under: true });
+        const A = [[-24, 0], [-22, 26], [-6, 44], [8, 60], [18, 34], [30, 30], [34, 0]], B = [[-66, 0], [-38, 96], [-52, 150], [30, 330], [34, 206], [64, 220], [46, 84], [78, 0]], C = [[-44, 0], [-22, 124], [-32, 196], [52, 385], [42, 262], [78, 270], [44, 116], [50, 0]];
+        for (const [x, k, w] of [[0, 1, 0], [-104, .56, .03], [92, .32, .05]]) D.play({ x: e.x, y: e.y, dx: 1, dy: 0, far: 10 }, .62 + w, (q, t) => { if (t < w) return; const s = t - w, P = D.through([A, B, C], [0, .055, .5], s).map(p => [(p[0] * k + x) * side, p[1] * k]), P2 = P.map(p => [(p[0] - x * side) * .56 + x * side + 4 * side, p[1] * .8]); D.engulf([e.x, e.y, 6], D.STAND, [[D.shape(P), 'DEEP'], [D.shape(P2), 'LIT'], ...(s < .11 && k === 1 ? [[D.shape(P.map(p => [p[0] * .3, p[1] * .56])), 'CORE']] : [])], q.seed + x, clamp((s - .13) / .42, 0, 1), { from: [0, -1] }); }, { color: 'beebo home' });
         return false;
       },
       bbrip(e, u) { rope(u, (e.t || .6) + .25, 1); return false; },
@@ -124,7 +147,7 @@
       bbland(e, u) { if (!e.r) return false; const d = Math.hypot(e.x - u.x, e.y - u.y) || 1; clod(e.x, e.y, e.r, (e.x - u.x) / d || 1, (e.y - u.y) / d, 'beebo dirt', e.how === 'fly' ? .7 : .5); return false; },
       /* the ball goes through somebody: a thin spear out of their back the way it flies on, with one barb where it went through */
       bbthru(e) {
-        const n = e.n || .5, hot = e.how === 'back' || e.how === 'rip' || n > 1, s = 26 + 20 * n;
+        const n = e.n || .5, hot = e.how === 'back' || e.how === 'rocket' || n > 1, s = 26 + 20 * n;
         const A = [[-.6, .1], [0, .2], [.2, .5], [.5, .2], [1.1, 0], [.5, -.18], [.1, -.3], [-.5, -.16], [-.3, 0], [-.5, .05]], B = [[-1, .3], [.2, .24], [.36, .95], [.86, .28], [3.3, .06], [1.3, -.22], [.8, -.5], [.3, -.24], [-1.2, -.26], [-.5, .02]], C = [[-.3, .2], [.7, .22], [.7, .9], [1.3, .26], [3.9, .04], [1.8, -.2], [1.2, -.46], [.8, -.22], [-.4, -.2], [.1, .02]];
         D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: 10, z: 70 }, .34, (q, t) => { const P = D.through([A, B, C], [0, .04, .34], t).map(p => [p[0] * s, p[1] * s]); D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .7 + s * .06, p[1] * .56])), 'LIT'], ...(t < .12 ? [[D.shape(P.map(p => [p[0] * .4, p[1] * .34])), 'CORE']] : [])], q.seed, clamp((t - .1) / .22, 0, 1), { from: [-1, 0] }); }, { color: hot ? 'beebo home' : 'beebo bat' });
         return false;
@@ -142,7 +165,7 @@
       /* it smacks into the mitt: a lopsided splash. Two long points go on the way the ball was going, the rest are small teeth */
       bbcatch(e, u) {
         if (e.how === 'pick') return false;
-        const dive = e.how === 'dive', big = dive ? 1.5 : 1, m = env.ballOf && (env.ballOf(u) || env.pullOf(u)), from = cameFrom.get(u.id) || (dive ? [u.fx, u.fy] : [-u.fx, -u.fy]), p = m && !dive ? m.p : dive ? [u.x + u.fx * 70, u.y + u.fy * 70, 40] : [u.x + u.fx * 40, u.y + u.fy * 40, 80]; cameFrom.delete(u.id);
+        const dive = e.how === 'dive' || e.how === 'leap' || (e.how === 'ride' && e.t > 0), low = dive && e.how !== 'leap', big = dive ? 1.5 : 1, m = env.ballOf && (env.ballOf(u) || env.pullOf(u)), from = cameFrom.get(u.id) || (dive ? [u.fx, u.fy] : [-u.fx, -u.fy]), p = m && !low ? m.p : low ? [u.x + u.fx * 70, u.y + u.fy * 70, 40] : [u.x + u.fx * 40, u.y + u.fy * 40, 80]; cameFrom.delete(u.id);
         D.play({ x: p[0], y: p[1], dx: from[0], dy: from[1], far: 10, z: p[2] }, dive ? .42 : .3, (q, t) => { const P = D.through([SLAP[0], SLAP[1], SLAP[2]], [0, .045, .3], Math.min(t, .3)).map(a => [a[0] * big, a[1] * big, a[2]]), S = D.shape(P); D.engulf(q.C, q.b, [[S, 'DEEP'], [D.shape(P.map(a => [a[0] * .62 + 3, a[1] * .58, a[2]])), dive ? 'LIT' : 'CORE'], ...(dive ? [[D.shape(P.map(a => [a[0] * .3 + 2, a[1] * .3, a[2]])), 'CORE']] : [])], q.seed, clamp((t - .09 * big) / (dive ? .28 : .2), 0, 1), { from: [-1, 0] }); }, { color: dive ? 'beebo home' : 'beebo bat' });
         return false;
       }

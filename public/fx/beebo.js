@@ -121,7 +121,7 @@
   function beeboBomb(z, items) {
     if (z.h == null) return;
     if (z.far) { const K = Moba.CHAMPS.beebo.kit; if (z.farT != null) window.Beebo.drift(z, K, env.NOW - z.farT); z.farT = env.NOW; } // somebody else's: carried on from what the server said last
-    const m = ball(), s = z.s || 24, r = s * BM.size, T = env.NOW, lit = window.Beebo.isHot(z) || z.home || z.how === 'slam' || z.how === 'pull', hot = lit ? 'Hot' : '', fly = z.how !== 'rest', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (fly ? 2.2 : 1);
+    const m = ball(), s = z.s || 24, r = s * BM.size, T = env.NOW, lit = window.Beebo.isHot(z) || z.home || z.how === 'rocket' || z.how === 'slam' || z.how === 'pull', hot = lit ? 'Hot' : '', fly = z.how !== 'rest', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (fly ? 2.2 : 1);
     items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: Math.min(r * 2.1 * beat, (z.h + r * .35) / .64) }); // never so big that the street cuts it off
     items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r }); // no ink line: that is only for characters, and it would draw the rings in black where they cross the orb
     items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
@@ -138,16 +138,17 @@
   function beeboRing(z, pen) {
     if (z.h == null) return true;
     const K = Moba.CHAMPS.beebo.kit, size = z.s || 24, k = Math.max(.35, 1 - Math.max(0, z.h - size) / 700), col = z.team === 0 ? '#ffd35a' : '#ff5a4a';
-    const B = window.Beebo, high = z.how === 'hop' || (z.how === 'shot' && z.up >= 20 && !z.on);
-    if ((high || z.how === 'rip') && z.tx != null) {
+    const B = window.Beebo, high = z.how === 'shot' && z.up >= 20 && !z.on;
+    if (high && z.tx != null) {
       /* where it comes down. The big edge is exactly what it hits, the gold brackets inside close on the spot where he can catch it and are there when the ball is */
-      const g = B.falls(high ? z : { how: 'hop' }, K), left = high ? (z.vz + Math.sqrt(z.vz * z.vz + 2 * g * Math.max(0, z.h - size))) / g : K.cAir + (z.hold || 0) + z.go / K.cSpeed, n = Math.max(0, Math.min(1, left / (z.how === 'shot' ? 1.3 : 1))), x = z.tx, y = z.ty, R = z.how === 'shot' ? z.br : K.cRing, r = K.cCatch + (R - K.cCatch) * n;
+      const g = B.falls(z, K), left = (z.vz + Math.sqrt(z.vz * z.vz + 2 * g * Math.max(0, z.h - size))) / g, n = Math.max(0, Math.min(1, left / 1.3)), x = z.tx, y = z.ty, R = z.br, r = K.cCatch + (R - K.cCatch) * n;
       pen.circ(x, y, R, 56); pen.fill(col, .1 + .12 * (1 - n)); pen.circ(x, y, R, 56); pen.st(col, 4);
-      if (z.how !== 'shot' || z.up > 25) { pen.circ(x, y, r, 48); pen.st('#fff6dc', 3 + 3 * (1 - n));
+      if (z.up > 25) { pen.circ(x, y, r, 48); pen.st('#fff6dc', 3 + 3 * (1 - n));
         for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, c = Math.cos(a), s = Math.sin(a), q = 9 + 5 * (1 - n), o = K.cCatch * (.34 + .5 * n); pen.poly([[x + c * (o + 30) - s * q, y + s * (o + 30) + c * q], [x + c * o, y + s * o], [x + c * (o + 30) + s * q, y + s * (o + 30) - c * q]]); pen.fill('#fff6dc', .85); } }
     }
-    if (z.how === 'rip' || (z.how === 'back' && z.hold > 0 && z.own && z.own.x != null)) {
-      const [x, y] = z.how === 'rip' ? [z.tx, z.ty] : [z.own.x, z.own.y], l = Math.hypot(x - z.x, y - z.y) || 1, ax = (x - z.x) / l, ay = (y - z.y) / l, w = K.cWide;
+    if (z.how === 'rocket' && z.tx != null) { pen.circ(z.tx, z.ty, K.kBlast, 56); pen.fill(col, .16); pen.circ(z.tx, z.ty, K.kBlast, 56); pen.st(col, 5); } // where it will blow up, exactly as big as it hits
+    if ((z.how === 'rocket' && z.tx != null) || (z.how === 'back' && z.hold > 0 && z.own && z.own.x != null)) {
+      const [x, y] = z.how === 'rocket' ? [z.tx, z.ty] : [z.own.x, z.own.y], l = Math.hypot(x - z.x, y - z.y) || 1, ax = (x - z.x) / l, ay = (y - z.y) / l, w = K.cWide;
       pen.poly([[z.x - ay * w, z.y + ax * w], [x - ay * w, y + ax * w], [x + ay * w, y - ax * w], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .16);
       for (const s of [-1, 1]) { const b = w * s, c = (w - 3) * s; pen.poly([[z.x - ay * b, z.y + ax * b], [x - ay * b, y + ax * b], [x - ay * c, y + ax * c], [z.x - ay * c, z.y + ax * c]]); pen.fill(col, .8); }
     }
@@ -165,28 +166,25 @@
     return true;
   }
   /* while he winds up: what the bat would do with the ball if he let go right now, as it really will fly (Beebo.guess): the line changes while the ball falls, that is how the timing is learned.
-     Gold a home run, violet a line drive, white straight up, grey a grounder. With the ball lying out there: the spot a call would bring it to */
-  const WAY = { homer: '#ffd35a', line: '#cdbcff', pop: '#ffffff', ground: '#b9b4a6' };
+     Orange the rocket, with the ring it blows up in. Gold a home run, violet a line drive, white straight up, grey a grounder. */
+  const WAY = { rocket: '#ff9a2e', homer: '#ffd35a', line: '#cdbcff', pop: '#ffffff', ground: '#b9b4a6' };
   function beeboAim(u, x, y, c, zones, pen) {
     const B = window.Beebo, C = u.bbC; if (!B || !BB.aim) return;
     const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d], out = B.out && B.out(u);
     if (C) {
       const near = out && B.inReach({ x, y }, [out], K); if (!near) return;
-      const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, high = L.up >= 20;
+      const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, rocket = L.how === 'rocket', high = L.up >= 20 || rocket;
       pen.alpha = .9;
-      const until = high ? P.findIndex((p, i) => i && p[2] <= (near.s || 24) + 1) : -1, Q = until > 1 ? P.slice(0, until + 1) : P;
-      for (let i = 1; i < Q.length; i++) { if (high && i % 3 === 0) continue; const [x0, y0] = Q[i - 1], [x1, y1] = Q[i], l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) continue; const ax = (x1 - x0) / l * w, ay = (y1 - y0) / l * w; pen.poly([[x0 - ay, y0 + ax], [x1 - ay, y1 + ax], [x1 + ay, y1 - ax], [x0 + ay, y0 - ax]]); pen.fill(col, .85); }
+      const until = high && !rocket ? P.findIndex((p, i) => i && p[2] <= (near.s || 24) + 1) : -1, Q = until > 1 ? P.slice(0, until + 1) : P;
+      for (let i = 1; i < Q.length; i++) { if (high && !rocket && i % 3 === 0) continue; const [x0, y0] = Q[i - 1], [x1, y1] = Q[i], l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) continue; const ax = (x1 - x0) / l * w, ay = (y1 - y0) / l * w; pen.poly([[x0 - ay, y0 + ax], [x1 - ay, y1 + ax], [x1 + ay, y1 - ax], [x0 + ay, y0 - ax]]); pen.fill(col, .85); }
       if (high) { pen.circ(L.x, L.y, L.br, 48); pen.fill(col, .12); pen.circ(L.x, L.y, L.br, 48); pen.st(col, 3.5); } else { const e = P[P.length - 1]; pen.circ(e[0], e[1], 13, 16); pen.fill(col, .9); }
       /* the ball is up: a ring round its spot comes down with it onto a fixed one. When they meet it is at the height of a home run */
       if (near.h - near.s > 12 && near.how !== 'back') { pen.circ(near.x, near.y, 40, 32); pen.st('#ffffff', 2.5); pen.circ(near.x, near.y, Math.max(8, 40 + (L.h0 - 135) * .5), 40); pen.st(col, 5); }
       pen.alpha = 1; return;
     }
-    if (!out || out.how !== 'rest' || u.bbR > 0 || K.way >= 1) return;
-    if (d <= K.cSelf) return; const l = Math.min(d, K.cFar), ex = x + a[0] * l, ey = y + a[1] * l, m = Math.hypot(ex - out.x, ey - out.y) || 1, ax = (ex - out.x) / m * 2, ay = (ey - out.y) / m * 2;
-    pen.alpha = .4; pen.poly([[out.x - ay, out.y + ax], [ex - ay, ey + ax], [ex + ay, ey - ax], [out.x + ay, out.y - ax]]); pen.fill('#ffd35a', .8); pen.circ(ex, ey, K.cCatch, 40); pen.st('#ffd35a', 2.5, [10, 8]); pen.alpha = 1;
   }
   /* he has it: after a diving catch the ball in his mitt stays gold for as long as it is hot. Hit, it is over */
-  const beeboCaught = e => { if (e.how === 'dive') hotTill.set(e.u.id, env.NOW + (e.t || 3)); };
+  const beeboCaught = e => { if (e.t > 0) hotTill.set(e.u.id, env.NOW + (e.t || 3)); };
   const beeboGone = e => hotTill.delete(e.u.id);
   /* a bounce: a few lumps of dust jump away from the spot and a little light with them */
   function beeboHop(e) { if (e.dx != null && !(e.s === 'bbthru' && env.off && env.off('beebo', 'splinters'))) { woodHit(e.x, e.y, 70, e.dx, e.dy, 1 + .7 * (e.n || 0)); woodHit(e.x, e.y, 40, e.dx, e.dy, .8); } /* the ball meets somebody: the crack of the bat's own hit, thrown the way the ball goes */ if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }

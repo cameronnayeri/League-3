@@ -201,12 +201,14 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
   B('Q', [
     ['Fungo ball lands', 'The clod of street a thrown ball kicks up. Its tongue goes on the way the ball came and ends where it hits.', p => p.show('bbland', at(p, { r: p.kit.qLand, how: 'land' })), { far: 330, lasts: 1, zoom: .6, group: 'Fungo: the ball lands' }],
     ['Fungo home run lands', 'The same clod, as big as everything it hits.', p => p.show('bbland', at(p, { r: p.kit.wBlast, how: 'fly' })), { far: 330, lasts: 1.1, zoom: .6, group: 'Fungo: the ball lands' }],
-    ['Fungo ball jumps up', 'The leaning tower of torn air where a called ball kicks up at its spot.', p => p.show('bbkick', at(p, { dx: 1, dy: 0 })), { far: 330, lasts: 1, zoom: .7 }],
     ['Fungo catch', 'The small splash of the ball in his mitt.', p => p.show('bbcatch', { v: 'none', how: 'mitt', t: 0 }), { far: 330, lasts: .8, zoom: .5, group: 'Fungo: catches' }],
     ['Fungo ball goes through', 'A thin spear out of their back with one barb, the way the ball flies on.', p => p.show('bbthru', at(p, { n: .6, how: 'back' })), { far: 330, lasts: .8, zoom: .6 }]]);
-  B('W', [['Fungo swing', 'The slab of torn air behind his bat, all the way wound up.', p => { p.cast('w'); p.at(.7, () => p.cast('w')); }, { far: 330, lasts: 2, zoom: .7 }]]);
+  B('W', [['Fungo swing', 'The slab of torn air behind his bat, all the way wound up.', p => { p.cast('w'); p.at(.7, () => p.cast('w')); }, { far: 330, lasts: 2, zoom: .7 }],
+    ['Fungo rocket', 'A called ball meets the bat: a gold star of force while everything stands still, then a torn lance of air behind the ball.', p => p.show('bbrocket', { v: 'none', x: p.me.x + 60, y: p.me.y, dx: 1, dy: 0, n: 700, t: p.kit.kHang }), { far: 420, lasts: 1.3 }],
+    ['Fungo rocket blows up', 'A gold blot as big as what it hits and three crooked towers out of it.', p => p.show('bbboom', at(p, { r: p.kit.kBlast, dx: 1, dy: 0 })), { far: 330, lasts: 1.2, zoom: .8 }]]);
   B('E', [
-    ['Fungo dive', 'The furrow his belly leaves in the street.', p => p.cast('e'), { far: 420, lasts: 1.5, zoom: .7 }],
+    ['Fungo pulls himself to the ball', 'The torn slab of air he leaves behind.', p => p.show('bbgo', { v: 'none', x: p.foe.x, y: p.foe.y, dx: 1, dy: 0, n: 300, t: .2 }), { far: 330, lasts: 1, zoom: .7 }],
+    ['Fungo dive', 'The furrow his belly leaves in the street.', p => p.show('bbdive', { v: 'none', dx: 1, dy: 0, n: 0 }), { far: 420, lasts: 1.5, zoom: .7 }],
     ['Fungo diving catch', 'The big gold splash of a ball caught in a dive.', p => p.show('bbcatch', { v: 'none', how: 'dive', t: 1 }), { far: 330, lasts: 1, zoom: .5, group: 'Fungo: catches' }]]);
   B('R', [
     ['Fungo ult snaps', 'A crown of street torn up at the edge of the ring slams shut on the ball in one go and bursts out of the middle, upward.', p => p.show('bbpull', at(p, { r: p.kit.rRing, t: p.kit.rYank })), { far: 420, lasts: 1.2 }],

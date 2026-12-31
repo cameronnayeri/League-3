@@ -688,7 +688,7 @@ class Human {
       if (Math.hypot(S.x / z - I.x, S.y / z - I.y) > 20) this.skyAt = this.skyAt == null ? to : this.skyAt + (wrap((to - this.skyAt) * RAD) / RAD) * .15;
       this.skyUp = 1 - cl((S.left - .1) / .7, 0, 1);
     } else if (!this.sky) this.skyAt = null;
-    if (!k || (this.throwT != null && /^(grab|dive|snag)$/.test(this.throwAs))) return;
+    if (!k || (this.throwT != null && /^(grab|dive|snag|leap|ride)$/.test(this.throwAs))) return;
     const side = cl(wrap((this.skyAt || 0) * RAD) / RAD, -70, 70);
     p.head[0] = mix(p.head[0], -32 + 18 * p.ride[0], k); // with the bat on his shoulder there is less room
     p.head[2] += side * .7 * k;
