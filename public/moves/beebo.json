@@ -618,6 +618,7 @@
     "part": "legs",
     "into": 0.1,
     "up": 26,
+    "turn": 110,
     "about": "The ball is nearly past him. He kicks off, all of him stretched after it from his toes to the open mitt, and just gets it at the very end. It spins him half round, he comes down stumbling, sinks into one knee, and holds the ball up. contact: the ball is in the mitt",
     "contact": 0.2,
     "leave": 0.6,

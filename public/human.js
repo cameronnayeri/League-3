@@ -727,7 +727,7 @@ class Human {
   reachFor(p, t, C) {
     const I = this.last;
     const k = cl(this.reaches[this.throwAs](t, {}).reach[0], 0, 1);
-    if (!this.from || !I || !k) return;
+    if (!this.from || !I || !(k || C.turn)) return;
     const z = this.size || 1;
     const dx = this.from[0] / z - I.x;
     const dy = this.from[1] / z - I.y;
@@ -737,7 +737,10 @@ class Human {
     }
     /* his left arm reaches from a little across his chest to far behind him on the left. The rest is his back turning */
     const side = wrap(this.side * RAD) / RAD;
-    let at = cl(side < -125 ? side + 360 : side, -40, 150);
+    /* C.turn: a leap. All of him turns to the ball in the air, at most that far, the arm does the rest */
+    const way = C.turn ? cl(side < -125 ? side + 360 : side, -C.turn, C.turn) : 0;
+    this.twist = way * sm(0, .15, t) * (1 - sm(.26, .66, t));
+    let at = cl((side < -125 ? side + 360 : side) - way, -40, 150);
     /* when he runs past the ball it is suddenly on his other side: the arm swings over to it, at most 260 degrees a second */
     if (this.reachAt != null) at = this.reachAt + cl(at - this.reachAt, -260 * (this.throwT - this.reachT), 260 * (this.throwT - this.reachT));
     this.reachAt = at;
@@ -775,9 +778,11 @@ class Human {
     /* a swing takes the legs back little by little while he gets up */
     const own = legs && this.act ? (t > C ? cl((M.end - t) / (M.end - C), 0, 1) : 1) * cl(1 - this.act.t / .12, 0, 1) : 1;
     for (const n in q) if (n !== 'whole' && n !== 'squash' && mine(n)) p[n] = own < 1 && p[n] ? q[n].map((v, i) => mix(p[n][i], v, own)) : q[n];
+    this.twist = 0;
     if (this.reaches[as] && this.mitt) this.reachFor(p, t, M);
     const w0 = [p.whole, p.squash];
     if (!busy || legs) this.whole(p, q, legs ? (busy ? .6 : 1) : this.go > 0 ? .6 : 1, M.spin);
+    if (this.twist) p.whole = p.whole.map((v, i) => (i === 5 ? v + this.twist : v));
     if (own < 1) { p.whole = p.whole.map((v, i) => mix(w0[0][i], v, own)); p.squash = p.squash.map((v, i) => mix(w0[1][i], v, own)); }
     return 'toss:' + as + (this.go > 0 && !legs ? '>' : '') + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
