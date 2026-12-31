@@ -626,7 +626,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbswing: 'bbrush', bbtoss: 'none', bbboom: 'thump', bbpull: 'bbrush', bbslide: 'bbrush', bbslam: 'bbrush', bbwind: 'none', bbcut: 'none', bbhop: 'bbrush', bbbonk: 'bbcrack', bbhome: 'bbcrack', bbcall: 'bbrush', bbcatch: 'none', bbthru: 'bbcrack', bbflip: 'bbcrack', bbtag: 'none', bbrung: 'bbcrack' };
+const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbcatch: 'thump', bbwind: 'none', bbcut: 'none' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -967,7 +967,18 @@ function react(e) {
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
-      if (e.u && e.u.key === 'beebo' && W3) { if (e.s === 'bbhit') W3.beebo.hit(e); if (e.s === 'bbhop') W3.beebo.hop(e); if (e.s === 'bbbonk') { W3.beebo.hop(e); if (dist(e, me) < 1100) shake = Math.max(shake, 2 + 5 * (e.n || 0)); } if (e.s === 'bbhome' && dist(e, me) < 1100) shake = Math.max(shake, 9); if (e.s === 'bbthru') { W3.beebo.hop(e); if (dist(e, me) < 1100) shake = Math.max(shake, 3 + 5 * (e.n || 0)); } if (e.s === 'bbboom' && e.how === 'land') W3.beebo.hop(e); /* the ball that stays lands with a thud, not a blast */ else if (e.s === 'bbboom') { W3.beebo.boom(e); if (dist(e, me) < 1100) shake = Math.max(shake, mine ? .3 : .15); } }
+      if (e.u && e.u.key === 'beebo' && W3) {
+        const B = W3.beebo, near = dist(e, me) < 1100, jolt = v => { if (near) shake = Math.max(shake, v); };
+        if (e.s === 'bbhit') { B.hit(e); B.gone(e); }
+        if (e.s === 'bbhome') jolt(9);
+        if (e.s === 'bbbonk') { B.hop(e); jolt(2 + 5 * (e.n || 0)); }
+        if (e.s === 'bbthru') { B.hop(e); jolt(3 + 5 * (e.n || 0)); }
+        if (e.s === 'bbland') { B.hop(e); if (e.how === 'fly') jolt(4); }
+        if (e.s === 'bbslam') { B.hop(e); jolt(5); }
+        if (e.s === 'bbpull') jolt(8);
+        if (e.s === 'bbcatch') { B.caught(e); if (e.how === 'dive') jolt(4); }
+        if (e.s === 'bbtoss') B.gone(e);
+      }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.u && e.u.key === 'drunk') drunkHeard(e);
       if (e.s === 'pabig') e.u.bigShot = w.t;
@@ -3788,8 +3799,8 @@ function draw(dt) {
     }
   }
 
-  // where Beebo's bat would send his bomb, while he winds up
-  if (me.key === 'beebo' && me.bbC && !me.dead && W3) W3.beebo.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
+  // where Fungo's bat would send the ball while he winds up, and where a call would
+  if (me.key === 'beebo' && !me.dead && W3) W3.beebo.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);
 
   // where the tarot champion's cards will land
   if (me.key === 'tarot' && !me.dead) W3.tarot.aim(me, mx, my, G(mouse.x, mouse.y), view.zones);

@@ -2387,36 +2387,29 @@ window.Show = c => {
     drawNew();
   }
 
-  /* the numbers that change how hitting the bomb feels. All others are in the testing tools under Numbers */
-  const FEEL = [['qRange', 'Throw, how far at most'], ['qHigh', 'Throw, how high'], ['qFall', 'Throw, how hard it falls'], ['qSize', 'Size of the bomb'], ['qBlast', 'Size of the blast'], ['qGrow', 'Grows for'], ['qSmall', 'Size and damage at the start'], ['qFuse', 'Fuse'], ['qBounce', 'Bounce'], ['qScrub', 'Speed lost at a bounce'], ['qGrip', 'Rubs to a stop, how hard'], ['wCharge', 'Swing, time to wind up all the way'], ['wTap', 'Swing, how hard a tap hits'], ['wWait', 'Swing, time to the hit'], ['wReach', 'Reach of the bat'], ['wPower', 'Speed off the bat'], ['wArc', 'How steep it leaves the bat'], ['wFall', 'How hard a hit bomb falls'], ['wDrag', 'Slower while winding up'], ['wPush', 'Push with the bat'], ['eLen', 'Slide, how far'], ['eFast', 'Slide, speed at the start'], ['eZip', 'Faster after a slide'], ['rRing', 'R pulls in from'], ['wTime', 'Old: height of the bomb sets the angle'], ['wTouch', 'Old: a hit bomb blows up on the first enemy'], ['qAim', 'Throw goes to the cursor']];
-  const HITS = { pop: 'Pop up', fly: 'Fly ball', drive: 'Line drive', grounder: 'Grounder' };
-  function lastHit() {
-    const line = el('b', '', 'No hit yet');
-    let seen = null;
-    const look = () => {
-      if (!line.isConnected && seen !== null) return;
-      const L = c.me.bbLast;
-      if (L && L !== seen) line.textContent = `Hit at ${Math.round(L.hard * 100)}% power. It was ${Math.round(L.high)} high, left at ${Math.round(L.up)} degrees and comes down ${Math.round(L.far)} away`;
-      seen = L || 0;
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-    return line;
-  }
+  /* his kit has three ways to call the ball back. Omie picks one by playing them side by side */
+  const CALLS = [
+    ['To his mitt', 'Q again and the ball flies straight to him, wherever he goes, through everybody on the way. Swing as it comes in, or right after the catch, for a home run.'],
+    ['Fly ball', 'Q again and the ball goes up and comes down at your cursor. Run under it, or dive (E) for one that is too far. Under it he catches it and pushes everybody there away. Or swing as it comes down for a home run.'],
+    ['Across', 'Q again and the ball flies along a line to your cursor, through everybody. He catches it when he stands in the line, or dives (E) into it. Point at yourself to just have it back.']
+  ];
+  const CREW = { fTime: [1], fHigh: [1], fFar: [1], fRing: [1], fCatch: [1], cSpeed: [0], cLeast: [0], aFar: [2], aSpeed: [2], aCatch: [2] }; // numbers that only one of the three uses
+  const FEEL = [['qRange', 'Throw, how far at most'], ['cWait', 'Call, how long it shakes first'], ['cLock', 'Call, seconds before the next'], ['cSpeed', 'To his mitt, speed'], ['cLeast', 'To his mitt, takes at least'], ['fTime', 'Fly ball, time in the air'], ['fHigh', 'Fly ball, how high'], ['fFar', 'Fly ball, how far from him at most'], ['fRing', 'Fly ball, size of the hit'], ['fCatch', 'Fly ball, he catches it within'], ['aSpeed', 'Across, speed'], ['aFar', 'Across, how far at most'], ['aCatch', 'Across, he catches it within'], ['wCharge', 'Swing, time to wind up all the way'], ['wCatch', 'Swing reaches a ball on its way from'], ['wShot', 'Ball off the bat, speed'], ['wFar', 'Ball off the bat, how far at most'], ['wKnock', 'Ball off the bat, knocks back'], ['wPush', 'Bat pushes'], ['hFar', 'Home run, further and faster by'], ['eLen', 'Dive, how far at most'], ['eFast', 'Dive, speed'], ['eCatch', 'Dive, he catches the ball within'], ['rRing', 'Ult, pulls in from'], ['rWait', 'Ult, the ring shows for']];
   function playPart() {
     const s = human.state.set;
     const box = el('div', 'layers');
+    const way = () => Math.round(num('kit.call'));
     box.append(
-      el(
-        'p',
-        'mut',
-        'Q throws the bomb to the cursor. It bounces twice and blows up where it lands after that, or on the first enemy. W: a tap is a quick swing that slows, hold to wind up for a hard hit that pushes. A bomb in reach always flies toward the cursor. Nothing waits for anything else: wind up, throw, slide and let go all at once. E is a short slide with 2 charges. R slams the bomb down and pulls everybody near onto it.'
-      ),
-      lastHit(),
+      el('p', 'mut', 'Q throws the ball. Q again calls it back. Hold W to wind up, let go to swing. E dives, and a ball caught in the dive stays gold: hit it for a home run. R slams the ball down and pulls everybody around it together.'),
+      el('h3', '', 'Q again, which way'),
+      pickFrom(CALLS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.call', v); setTimeout(drawNew, 60); }),
+      el('p', 'mut', CALLS[way()][1]),
+      el('h3', '', 'R, where they end up'),
+      pickFrom([[40, 'Together on the ball'], [300, 'On its other side']], () => num('kit.rOut'), v => tuneMe('kit.rOut', v)),
       el('p', 'mut', 'Slow motion'),
       pickFrom([[1, 'Normal'], [.5, '1/2'], [.25, '1/4']], () => S.rate, v => { S.rate = v; c.speed(v); }),
-      kit.btn('Bomb and bat as they were', () => { for (const [k] of FEEL) tuneMe('kit.' + k, c.w.was('CHAMPS.' + ME + '.kit.' + k)); drawNew(); }),
-      ...FEEL.map(([k, name]) => { const s = Cast.sliders.find(s => s.key === ME && s.k === k); return kit.dial(name, s.min, s.max, s.step, s.unit, () => num('kit.' + k), v => tuneMe('kit.' + k, v)); }),
+      kit.btn('Numbers as they were', () => { for (const [k] of FEEL) tuneMe('kit.' + k, c.w.was('CHAMPS.' + ME + '.kit.' + k)); setTimeout(drawNew, 60); }),
+      ...FEEL.filter(([k]) => !CREW[k] || CREW[k].includes(way())).map(([k, name]) => { const s = Cast.sliders.find(s => s.key === ME && s.k === k); return kit.dial(name, s.min, s.max, s.step, s.unit, () => num('kit.' + k), v => tuneMe('kit.' + k, v)); }),
       el('p', 'mut', 'From the click to the hit'),
       pickFrom(
         [[.15, '200 ms'], [.18, '240 ms'], [.21, '280 ms']],
@@ -2448,7 +2441,7 @@ window.Show = c => {
       kit.btn('Close to him', () => goAt('near')),
       kit.btn('At the edge of his reach', () => goAt('edge')),
       kit.btn('Usual distance', () => goAt('usual')),
-      kit.btn('Far, for the bomb', () => goAt('far'))
+      kit.btn('Far, for the ball', () => goAt('far'))
     );
     return box;
   }

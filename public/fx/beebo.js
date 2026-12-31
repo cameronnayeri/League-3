@@ -5,11 +5,10 @@
    Drawing only. world.js makes this once and gives it env, what the files share. The return at the end is what the others may use */
 (window.Effects ||= {}).beebo = env => {
   const { fx, set, glow, R } = env;
-  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.aim', 'While he winds up, a line to where the bomb would come down (0: off)', 1, 0, 1, 1, ''], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands, 2 dragging it behind him', 2, 0, 2, 1, ''], ['bb.ult', 'His ult: 0 he jumps and slams the bat down, 1 he rips the ball down with his mitt', 1, 0, 1, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light, 2 baseball soldier with a jersey cape', 2, 0, 2, 1, '']]);
+  fx('Beebo: where the bat lands', [['bb.size', 'Size', 104, 0, 200, 1, ' units'], ['bb.time', 'How long it stays', .12, .03, .5, .01, ' s'], ['bb.wide', 'How wide the splinters are', 1, .2, 3, .05, ' x'], ['bb.open', 'How far they fan out', 34, 0, 90, 1, ' degrees'], ['bb.cCream', 'Light', '#e6f7ff', 0, 0, 0, 'color'], ['bb.cRed', 'Second light', '#b48cff', 0, 0, 0, 'color'], ['bb.aura', 'Light on the bat', 1, 0, 3, .05, ' x'], ['bb.aim', 'While he winds up, a line to where the bat would send the ball (0: off)', 1, 0, 1, 1, ''], ['bb.carry', 'His walk: 0 the bat on his shoulder, 1 the bat low in both hands, 2 dragging it behind him', 2, 0, 2, 1, ''], ['bb.look', 'His look: 0 as he was, 1 violet coat and a dark bat with bands of light, 2 baseball soldier with a jersey cape', 2, 0, 2, 1, '']]);
   const BB = set('bb');
   const K = { v: -1 };
   let hits = [];
-  const slid = new WeakMap(); // where each Beebo last threw dust up in his slide
   env.wipe.push(() => (hits = []));
   /* one splinter, from the contact forward (y), a thin kite with a ridge, so it shows from every side */
   function build() {
@@ -39,9 +38,6 @@
     if (!BB.aura || !env.batOf) return;
     for (const u of units) {
       if (u.key !== 'beebo' || u.dead) continue;
-      /* his slide throws lumps of dust up behind him, one every 40 units he really slid (the low poly clouds Clobber and Goro kick up) */
-      { const D = u.dash, s = slid.get(u) || [u.x, u.y]; slid.set(u, s); if (!D) { s[0] = u.x; s[1] = u.y; } else if (env.kicks && Math.hypot(u.x - s[0], u.y - s[1]) > 40) { s[0] = u.x; s[1] = u.y;
-        for (const side of [-1, 1]) { const v = 90 + Math.random() * 120, w = side * (40 + Math.random() * 60); env.kicks.push({ x: u.x - D.dx * 30 - D.dy * side * 14, y: u.y - D.dy * 30 + D.dx * side * 14, z: 8, vx: -D.dx * v - D.dy * w, vy: -D.dy * v + D.dx * w, vz: 50 + Math.random() * 70, face: Math.random() * 6.28, s: 24 + Math.random() * 16, t: 0, life: .45 + Math.random() * .3 }); } } }
       heldBall(u, items); pulling(u, items);
       const b = env.batOf(u); if (!b) continue;
       const m = ball(), K = u.def.kit, f = u.bbC ? Math.min(1, u.bbC.t / K.wCharge) : 0, T = env.NOW, [x, y, z] = b.p;
@@ -100,11 +96,12 @@
     }
     return B;
   }
+  const hotTill = new Map(); // until when the ball in his mitt is hot, on the game's clock
   /* the ball he has not thrown yet, in his mitt. The same orb, small */
   function heldBall(u, items) {
     const q = env.ballOf && env.ballOf(u); if (!q) return;
-    const m = ball(), [x, y, z] = q.p, r = BM.hand, T = env.NOW;
-    items.push({ model: m.halo, x, y, z, scale: r * 2.6 * (1 + .06 * Math.sin(T * 5)) }, { model: m.body, x, y, z, face: 0, scale: r }, { model: m.core, x, y, z, scale: r * .62 }, { model: m.ring, x, y, z, face: T * 1.3 * BM.turn, scale: r });
+    const m = ball(), [x, y, z] = q.p, r = BM.hand, T = env.NOW, hot = hotTill.get(u.id) > T ? 'Hot' : ''; // gold in his mitt after a diving catch
+    items.push({ model: m['halo' + hot], x, y, z, scale: r * (hot ? 4 : 2.6) * (1 + .06 * Math.sin(T * 5)) }, { model: m.body, x, y, z, face: 0, scale: r }, { model: m['core' + hot], x, y, z, scale: r * .62 }, { model: m['ring' + hot], x, y, z, face: T * 1.3 * BM.turn, scale: r });
   }
   /* he pulls at the ball without touching it: light in the mitt, and sparks that run from the ball to it */
   function pulling(u, items) {
@@ -124,44 +121,65 @@
   function beeboBomb(z, items) {
     if (z.h == null) return;
     if (z.far) { const K = Moba.CHAMPS.beebo.kit; if (z.farT != null) window.Beebo.drift(z, K, env.NOW - z.farT); z.farT = env.NOW; } // somebody else's: carried on from what the server said last
-    const m = ball(), s = z.s || (z.own && z.own.def ? z.own.def.kit.qSize : 24), r = s * BM.size, T = env.NOW, hot = z.armed ? 'Hot' : '', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (z.armed ? 2.2 : 1);
+    const m = ball(), s = z.s || 24, r = s * BM.size, T = env.NOW, lit = window.Beebo.isHot(z) || z.home || z.how === 'slam' || z.how === 'pull', hot = lit ? 'Hot' : '', fly = z.how !== 'rest', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (fly ? 2.2 : 1);
     items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: Math.min(r * 2.1 * beat, (z.h + r * .35) / .64) }); // never so big that the street cuts it off
     items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r }); // no ink line: that is only for characters, and it would draw the rings in black where they cross the orb
     items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
     items.push({ model: m['ring' + hot], x: z.x, y: z.y, z: z.h, face: T * 1.3 * fast, scale: r });
     items.push({ model: m['ring2' + hot], x: z.x, y: z.y, z: z.h, face: -T * .9 * fast + 1, scale: r });
     for (let i = 0; i < 3; i++) { const a = T * 2.1 * fast + i * 2.094, up = Math.sin(T * 1.7 + i * 2.4); items.push({ model: m['mote' + hot], x: z.x + Math.cos(a) * r * 1.7, y: z.y + Math.sin(a) * r * 1.7, z: z.h + up * r * .7, face: a, scale: r * .09 }); }
-    const L = past.get(z) || []; past.set(z, L); if (!z.armed || !BM.trail) { L.length = 0; return; }
+    const L = past.get(z) || []; past.set(z, L); if (!fly || z.how === 'pull' || !BM.trail) { L.length = 0; return; }
     const l = L[L.length - 1]; if (!l || Math.hypot(l[0] - z.x, l[1] - z.y, l[2] - z.h) > r * .5) L.push([z.x, z.y, z.h, T]); while (L.length && T - L[0][3] > .22) L.shift();
-    for (const [x, y, h, t] of L) items.push({ model: m.haloHot, x, y, z: h, scale: r * 1.5 * (1 - (T - t) / .23) + .01 });
+    for (const [x, y, h, t] of L) items.push({ model: m['halo' + hot], x, y, z: h, scale: r * 1.5 * (1 - (T - t) / .23) + .01 });
   }
-  /* on the street: its shadow, as big as the bomb, and smaller the higher it is. While the ult pulls, the ring that closes on it */
+  /* on the street: its shadow, smaller the higher it is, and what is about to happen: the spot where a fly ball comes down, the way a ball across will go, the ring of the ult.
+     Every edge here is exactly where it hits. His own side sees gold, the other side red */
   const shotFrom = new WeakMap();
   function beeboRing(z, pen) {
     if (z.h == null) return true;
-    const K = Moba.CHAMPS.beebo.kit, own = z.own && z.own.def ? z.own.def.kit : K, size = z.s || own.qSize, e = Math.max(0, z.h - size), k = Math.max(.35, 1 - e / 900);
+    const K = Moba.CHAMPS.beebo.kit, size = z.s || 24, k = Math.max(.35, 1 - Math.max(0, z.h - size) / 700), col = z.team === 0 ? '#ffd35a' : '#ff5a4a';
+    if (z.how === 'fly') {
+      /* the ring closes on the spot where it can be caught, and is there when the ball is */
+      const n = Math.max(0, Math.min(1, z.left / z.long)), x = z.tx, y = z.ty, r = K.fCatch + (K.fRing - K.fCatch) * n, T = env.NOW;
+      pen.circ(x, y, K.fRing, 56); pen.fill(col, .1 + .12 * (1 - n)); pen.circ(x, y, K.fRing, 56); pen.st(col, 4);
+      pen.circ(x, y, r, 48); pen.st('#fff6dc', 3 + 3 * (1 - n));
+      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, c = Math.cos(a), s = Math.sin(a), q = 9 + 5 * (1 - n), o = K.fCatch * (.34 + .5 * n); pen.poly([[x + c * (o + 30) - s * q, y + s * (o + 30) + c * q], [x + c * o, y + s * o], [x + c * (o + 30) + s * q, y + s * (o + 30) - c * q]]); pen.fill('#fff6dc', .85); }
+    }
+    if (z.how === 'line' || (z.how === 'back' && z.hold > 0 && z.own && z.own.x != null)) {
+      const [x, y] = z.how === 'line' ? [z.tx, z.ty] : [z.own.x, z.own.y], l = Math.hypot(x - z.x, y - z.y) || 1, ax = (x - z.x) / l, ay = (y - z.y) / l, w = K.cWide;
+      pen.poly([[z.x - ay * w, z.y + ax * w], [x - ay * w, y + ax * w], [x + ay * w, y - ax * w], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .16);
+      for (const s of [-1, 1]) { const b = w * s, c = (w - 3) * s; pen.poly([[z.x - ay * b, z.y + ax * b], [x - ay * b, y + ax * b], [x - ay * c, y + ax * c], [z.x - ay * c, z.y + ax * c]]); pen.fill(col, .8); }
+    }
     pen.circ(z.x, z.y, size * k, 28); pen.fill('#0b0d18', .4 * k);
-    if (z.how !== 'slam' && z.how !== 'pull') { pen.circ(z.x, z.y, z.r, 56); if (own.ball && !z.on) { if (z.how === 'shot') { const v = Math.hypot(z.vx, z.vy) || 1, ax = z.vx / v, ay = z.vy / v, from = shotFrom.get(z) || (shotFrom.set(z, [z.x, z.y]), [z.x, z.y]), L = Math.min(z.hr ? 420 : 260, Math.hypot(z.x - from[0], z.y - from[1])), W = z.hr ? 20 : 13; /* no longer than the way it has come */ pen.poly([[z.x - ay * W, z.y + ax * W], [z.x - ax * L, z.y - ay * L], [z.x + ay * W, z.y - ax * W]]); pen.fill(z.hr ? '#ffd35a' : '#ffffff', .9); pen.poly([[z.x - ay * W * 2, z.y + ax * W * 2], [z.x - ax * L * 1.5, z.y - ay * L * 1.5], [z.x + ay * W * 2, z.y - ax * W * 2]]); pen.fill(BM.cHot, .35); } /* off the bat: a white streak behind it. In the air and on its way home it has no ring: the ring is for a ball that lies there */ } else if (own.ball) { pen.fill(BM.cGlow, .13); pen.circ(z.x, z.y, z.r, 56); pen.st(BM.cGlow, 3); } else pen.st(z.armed ? BM.cHot : BM.cGlow, 1.5); } // the small ball wears its blast as an aura on the street // how far the blast reaches right now: it grows
-    pen.circ(z.x, z.y, size * k * 1.15, 36); pen.st(z.armed ? BM.cHot : BM.cGlow, 2); // a thin circle of its light on the street
-    if (z.how === 'slam') { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 5); }
-    if (z.how === 'pull') { const k = z.flip ? Math.max(0, z.pt / own.rWait) : Math.max(.1, z.pt / own.rPull); if (z.flip) { pen.circ(z.x, z.y, own.rRing, 56); pen.st('#c77dff', 6); pen.fill('#c77dff', .12 + .2 * (1 - k)); for (let i = 0; i < 8; i++) { const a = i * .7854, c = Math.cos(a), s = Math.sin(a), r0 = own.rRing * (.25 + .7 * k), r1 = own.rRing * .12; pen.poly([[z.x + c * r0 - s * 7, z.y + s * r0 + c * 7], [z.x + c * r1, z.y + s * r1], [z.x + c * r0 + s * 7, z.y + s * r0 - c * 7]]); pen.fill('#e9d5ff', .7); } } /* arrows that close in on the bomb: they are about to go through it */ pen.circ(z.x, z.y, own.rRing * Math.max(.1, k), 56); pen.st(z.flip ? '#ffd35a' : '#c77dff', 6); }
+    if (z.how === 'shot') {
+      /* off the bat: a streak behind it, no longer than the way it has come */
+      const v = Math.hypot(z.vx, z.vy) || 1, ax = z.vx / v, ay = z.vy / v, from = shotFrom.get(z) || (shotFrom.set(z, [z.x, z.y]), [z.x, z.y]), L = Math.min(z.home ? 420 : 260, Math.hypot(z.x - from[0], z.y - from[1])), W = z.home ? 20 : 13;
+      const tail = (w, l) => pen.poly([[z.x - ay * w, z.y + ax * w], [z.x - ax * l, z.y - ay * l], [z.x + ay * w, z.y - ax * w]]); tail(W * 2, L * 1.5); pen.fill(z.home ? BM.cHot : BM.cRune, .35); tail(W, L); pen.fill(z.home ? '#ffd35a' : '#ffffff', .9);
+    } else shotFrom.delete(z);
+    if (z.how === 'rest') { pen.circ(z.x, z.y, size * 1.7, 36); pen.st(BM.cGlow, 3); }
+    if (z.how === 'slam' || z.how === 'pull') { const p = z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 64); pen.fill('#c77dff', .08 + .16 * p); pen.circ(z.x, z.y, K.rRing, 64); pen.st('#c77dff', 6); if (p) { pen.circ(z.x, z.y, K.rRing * (1 - .82 * p), 56); pen.st('#f1e4ff', 5); } }
     return true;
   }
-  /* it goes off: a flash, and lumps thrown out from the middle */
-  function beeboBoom(e) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + .3; woodHit(e.x, e.y, 40, Math.cos(a), Math.sin(a), 1.5); } env.light && env.light({ x: e.x, y: e.y, z: 80, r: 420, color: '#bfa0ff', power: 1.6 }); }
-
-  /* while he winds up: where the bat would send a bomb right now. A line from the bomb in reach of the bat (or from his feet, as if one lay there) toward the cursor, to where it first comes down,
-     and the circle of its blast there. Gold once he is wound up all the way. It is worked out with the same steps as the real flight (Beebo.landing in beebo.js) */
+  /* while he winds up: where the bat would send the ball. A line from the ball in reach (or, thinner, from him) to where it stops, and a bar as far as this wind up can send it. Gold for a home run.
+     With the ball lying out there: where a fly ball would come down, or the line across */
   function beeboAim(u, x, y, c, zones, pen) {
-    const C = u.bbC, B = window.Beebo; if (!C || !B || !BB.aim || u.def.kit.wTime) return;
-    const K = u.def.kit, f = Math.min(1, C.t / K.wCharge), d = Math.hypot(c.x - x, c.y - y) || 1, dx = (c.x - x) / d, dy = (c.y - y) / d;
-    const z = B.inReach({ x, y }, zones, K) || { x: x + dx * 40, y: y + dy * 40, s: K.qSize, r: K.qBlast, h: K.qSize, on: 1, vx: 0, vy: 0, vz: 0, age: 9, ghost: 1 };
-    const L = B.landing(z, K, dx, dy, f, c), col = f >= 1 ? '#ffd35a' : '#b9a2ff', l = Math.hypot(L.x - z.x, L.y - z.y) || 1, ax = (L.x - z.x) / l, ay = (L.y - z.y) / l, w = 3 + 3 * f, a = z.ghost ? .45 : .9;
-    pen.alpha = a; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8);
-    pen.circ(L.x, L.y, L.r || K.qBlast, 48); pen.st(col, 2.5, [10, 8]); pen.circ(L.x, L.y, 9, 12); pen.fill(col, .9); for (const [hx, hy] of L.hops || []) { pen.circ(hx, hy, 13, 14); pen.st(col, 3); } if (L.top) { const tx = z.x + L.ax * L.top, ty = z.y + L.ay * L.top; pen.poly([[tx - L.ay * 34, ty + L.ax * 34], [tx - L.ay * 34 + L.ax * 7, ty + L.ax * 34 + L.ay * 7], [tx + L.ay * 34 + L.ax * 7, ty - L.ax * 34 + L.ay * 7], [tx + L.ay * 34, ty - L.ax * 34]]); pen.fill(col, .9); } /* a bar across the line: as far as this wind up can send it */ pen.alpha = 1; // a small ring where it bounces, the blast where it ends
+    const B = window.Beebo, C = u.bbC; if (!B || !BB.aim) return;
+    const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d], out = B.out && B.out(u);
+    if (C) {
+      const f = Math.min(1, C.t / K.wCharge), near = B.inReach({ x, y }, out ? [out] : [], K); if (out && !near && out.how === 'rest') return;
+      const z = near || { x: x + a[0] * 40, y: y + a[1] * 40, hot: u.bbHot || 0 }, L = B.launch(z, K, a, f, c), col = L.home ? '#ffd35a' : '#cdbcff', w = 3 + 4 * f, [ax, ay] = [L.ax, L.ay], tx = z.x + ax * L.top, ty = z.y + ay * L.top;
+      pen.alpha = near ? .9 : .4; pen.poly([[z.x - ay * w, z.y + ax * w], [L.x - ay * w * .4, L.y + ax * w * .4], [L.x + ay * w * .4, L.y - ax * w * .4], [z.x + ay * w, z.y - ax * w]]); pen.fill(col, .8); pen.circ(L.x, L.y, 12, 14); pen.fill(col, .9);
+      pen.poly([[tx - ay * 34, ty + ax * 34], [tx - ay * 34 + ax * 7, ty + ax * 34 + ay * 7], [tx + ay * 34 + ax * 7, ty - ax * 34 + ay * 7], [tx + ay * 34, ty - ax * 34]]); pen.fill(col, .9); pen.alpha = 1; return;
+    }
+    if (!out || out.how !== 'rest' || u.bbR > 0) return;
+    if (K.call === 1) { const l = Math.min(d, K.fFar); pen.alpha = .55; pen.circ(x + a[0] * l, y + a[1] * l, K.fCatch, 40); pen.st('#ffd35a', 2.5, [10, 8]); pen.alpha = 1; }
+    if (K.call === 2 && d > K.aCatch + 30) { const l = Math.hypot(c.x - out.x, c.y - out.y) || 1, ax = (c.x - out.x) / l, ay = (c.y - out.y) / l, L = Math.min(l, K.aFar), ex = out.x + ax * L, ey = out.y + ay * L; pen.alpha = .45; pen.poly([[out.x - ay * 2, out.y + ax * 2], [ex - ay * 2, ey + ax * 2], [ex + ay * 2, ey - ax * 2], [out.x + ay * 2, out.y - ax * 2]]); pen.fill('#ffd35a', .8); pen.circ(ex, ey, 10, 14); pen.fill('#ffd35a', .8); pen.alpha = 1; }
   }
+  /* he has it: after a diving catch the ball in his mitt stays gold for as long as it is hot. Hit, it is over */
+  const beeboCaught = e => { if (e.how === 'dive') hotTill.set(e.u.id, env.NOW + (e.t || 3)); };
+  const beeboGone = e => hotTill.delete(e.u.id);
   /* a bounce: a few lumps of dust jump away from the spot and a little light with them */
-  function beeboHop(e) { if (e.dx != null) { woodHit(e.x, e.y, 70, e.dx, e.dy, 1 + .7 * (e.n || 0)); woodHit(e.x, e.y, 40, e.dx, e.dy, .8); } /* the ball meets somebody: the crack of the bat's own hit, thrown the way the ball goes */ if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; woodHit(e.x, e.y, 14, Math.cos(a), Math.sin(a), .6); } }
-  return { woodHit, woodHits, beeboBomb, beeboRing, beeboBoom, beeboAim, beeboHop, beeboPuff };
+  function beeboHop(e) { if (e.dx != null && !(e.s === 'bbthru' && env.off && env.off('beebo', 'splinters'))) { woodHit(e.x, e.y, 70, e.dx, e.dy, 1 + .7 * (e.n || 0)); woodHit(e.x, e.y, 40, e.dx, e.dy, .8); } /* the ball meets somebody: the crack of the bat's own hit, thrown the way the ball goes */ if (env.kicks) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + Math.random(), v = 110 + Math.random() * 90; env.kicks.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 14, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 60 + Math.random() * 60, face: Math.random() * 6.28, s: 16 + Math.random() * 10, t: 0, life: .35 + Math.random() * .2 }); }
+    if (!(env.off && env.off('beebo', 'splinters'))) for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; woodHit(e.x, e.y, 14, Math.cos(a), Math.sin(a), .6); } }
+  return { woodHit, woodHits, beeboBomb, beeboRing, beeboAim, beeboHop, beeboPuff, beeboCaught, beeboGone };
 };

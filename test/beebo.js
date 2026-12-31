@@ -17,13 +17,14 @@ const W = .18;
 const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], back: [[1, { go: 90 }], [1, { go: -90 }], [.5, { go: 0 }], [.5, { go: 180 }], [.4, { go: 45 }], [1, {}]], taps: [[.3, {}], [.1, { go: 90 }], [.4, {}], [.05, { go: 0 }], [.5, {}]], hits: [[.4, {}], [P, { hit: 0 }], [P, { hit: 0 }], [.6, {}]], fast: [[.4, {}], [.667, { hit: 0 }], [.667, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 0 }], [.4, { hit: 60 }], [.4, { hit: 60 }], [1, {}]], cancel: [[.4, {}], [.15, { hit: 0, every: P }], [.5, { go: 180 }], [.2, { hit: 0, every: P }], [.6, {}]], chase: [[.6, { go: 90 }], [.27, { hit: 90, every: P }], [.5, { go: 90 }], [.27, { hit: -60, every: P }], [.6, { go: -90 }], [.6, {}]], toss: [[.3, {}], [1.5, { toss: 1 }], [.3, {}]],
   wind: [[.4, {}], [1.6, { charge: 1 }], [1.7, { hit: 0, wind: .1, every: 9 }], [.4, {}], [.25, { charge: 1 }], [.8, { hit: 0, wind: .1, every: 9 }], [.4, { charge: 1 }], [.6, {}]],
   prowl: [[.4, { go: 90 }], [1.2, { go: 90, charge: 1 }], [.6, { go: 90, hit: 90, wind: .1, every: 9 }], [.5, { go: 90 }], [.4, { go: 90, charge: 1 }], [.5, { charge: 1 }], [.4, { go: 0, charge: 1 }], [.5, {}]],
-  slam: [[.4, {}], [1.6, { toss: 'slam', d: .35 }], [.4, { go: 90 }], [1, { go: 90, toss: 'slam', d: .5 }], [.4, {}], [.2, { toss: 'slam', d: .35 }], [1, { go: 0 }]],
-  throws: [[.4, {}], [.9, { toss: 'pop' }], [.4, { go: 0 }], [.8, { go: 0, toss: 'pop' }], [.5, { charge: 1 }], [.8, { charge: 1, toss: 'pop' }], [.5, {}]],
-  slides: [[.4, {}], [.2, { go: 0, fast: 1100, toss: 'slide' }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1100, toss: 'slide' }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1100, charge: 1, toss: 'slide' }], [.6, { hit: 0, wind: .1, every: 9 }]],
+  throws: [[.4, {}], [.9, { toss: 'pitch', d: .1 }], [.4, { go: 0 }], [.8, { go: 0, toss: 'pitch', d: .1 }], [.5, { charge: 1 }], [.8, { charge: 1, toss: 'pitch', d: .1 }], [.5, {}]],
+  dives: [[.4, {}], [.2, { go: 0, fast: 1200, toss: 'dive', d: .2 }], [.7, {}], [.4, { go: 90 }], [.2, { go: 90, fast: 1200, toss: 'dive', d: .2 }], [.6, { go: 90 }], [.4, { charge: 1 }], [.2, { go: 0, fast: 1200, charge: 1, toss: 'dive', d: .2 }], [.6, { hit: 0, wind: .1, every: 9 }]],
   mitt: [[13, { ball: 1 }], [.7, { go: 0, ball: 1 }], [P, { hit: 0, ball: 1 }], [1.2, { charge: 1, ball: 1 }], [1.5, { hit: 0, wind: .1, every: 9, ball: 1 }], [.2, { hit: 0, wind: .1, every: 9 }], [.6, { charge: 1 }]],
   catches: [[.5, {}], [.4, { toss: 'catch', d: .4, from: [0, 300] }], [1.2, { ball: 1 }], [.5, { go: 0 }], [.34, { go: 0, toss: 'catch', d: .34, from: [-300, 0] }], [.8, { go: 0, ball: 1 }], [.3, { go: 90 }], [.3, { go: 90, toss: 'catch', d: .3, from: [200, -200] }], [.4, { go: 90, ball: 1, charge: 1 }], [.6, { ball: 1, hit: 90, wind: .1, every: 9 }]],
   pulls: [[.4, {}], [1.3, { toss: 'pull', d: .35, from: [-100, 300] }], [.4, { go: 0 }], [.9, { go: 0, toss: 'pull', d: .35, from: [200, -50] }], [.3, { toss: 'pull', d: .35, from: [0, 200] }], [.5, { charge: 1 }]],
-  blasts: [[.4, { ball: 1 }], [.23, { go: 0, fast: 1700, toss: 'blast', d: .23, ball: 1 }], [.8, { ball: 1 }], [.4, { go: 90, ball: 1 }], [.23, { go: 90, fast: 1700, toss: 'blast', d: .23, ball: 1 }], [.66, { go: 90, ball: 1 }], [.4, { charge: 1, ball: 1 }], [.23, { go: 0, fast: 1700, charge: 1, toss: 'blast', d: .23, ball: 1 }], [.6, { hit: 0, wind: .1, every: 9, ball: 1 }]] };
+  calls: [[.4, {}], [.12, { toss: 'lift', d: .12, from: [100, 300] }], [.7, {}], [.12, { toss: 'send', d: .12, from: [-200, 200] }], [.7, {}], [.3, { go: 0 }], [.12, { go: 0, toss: 'lift', d: .12, from: [100, 300] }], [.7, { go: 0 }], [.8, { go: 0, toss: 'send', d: .12, from: [100, -300] }]],
+  flies: [[.3, {}], [.7, { go: 0, sky: 1 }], [.2, { go: 0, sky: 1, toss: 'grab', d: .2 }], [.9, { ball: 1 }], [.4, { sky: 1 }], [.2, { sky: 1, toss: 'grab', d: .2 }], [1, { ball: 1 }], [.4, { sky: 1, charge: 1 }], [.5, { hit: 0, wind: .1, every: 9 }]],
+  snags: [[.4, { go: 0, sky: 1 }], [.16, { go: 0, fast: 1200, toss: 'dive', d: .2 }], [.04, { go: 0, fast: 1200, toss: 'snag', ball: 1 }], [1.4, { ball: 1 }], [.2, { go: 90, fast: 1200, toss: 'dive', d: .2 }], [.6, { go: 90, toss: 'snag', ball: 1 }], [.5, { go: 90, ball: 1 }]] };
 const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
@@ -59,6 +60,7 @@ function play(name, stance, carry, fps, look, set) {
         carry,
         charge: (held = q.charge ? held + dt / FULL : 0) || null,
         ball: !!q.ball,
+        sky: q.sky ? { x: x - 200, y: y + 200, h: 300, left: Math.max(0, .9 - i * dt) } : null,
         fight: q.hit != null,
         attack: q.hit != null ? { id, wind: q.wind || W * (q.every || long), every: q.every || long, t: (i + 1) * dt } : null
       });
@@ -184,7 +186,7 @@ for (const sc in SCENES) {
             if (o) {
               const v = sub(a, o);
               const l = old['v' + n];
-              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'slam' || sc === 'throws' || sc === 'slides' || sc === 'mitt' || sc === 'blasts' || sc === 'pulls' || sc === 'catches' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
+              if (l) note(sc === 'fast' || sc === 'cancel' || sc === 'wind' || sc === 'prowl' || sc === 'throws' || sc === 'dives' || sc === 'mitt' || sc === 'calls' || sc === 'flies' || sc === 'snags' || sc === 'pulls' || sc === 'catches' ? 'quick' : 'jerk', len(sub(v, l)), n + ' ' + w);
               old['v' + n] = v;
             }
             old['p' + n] = a;

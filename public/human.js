@@ -6,7 +6,8 @@
      const H = new Human(m.nodes, moves);     nodes: the resting skeleton (gfx.js keeps it on every model), moves: public/moves/<name>.json, where every pose and timing lives
      H.step(dt, I);                           I: { x, y, z, face, move, attack: { id, wind, every } or null, stance, carry, charge, look: [x, y] or null }. Speed is read from x and y
      charge in I: how far he is wound up, 1 is all the way, null when he is not. See "wind" in the moves file. A swing right after a full one is the big one (wind.swing)
-     H.toss(name, d);                         plays another move of the moves file. d: seconds from now to its contact, if it has one (slam)
+     H.toss(name, d);                         plays another move of the moves file. d: seconds from now to its contact, if it has one.
+                                            In the file, part: which part of him it is about (arm: his legs go on running, legs: his arms may go on swinging, none: all of him), into: seconds to blend in, first: a swing ends it
      ball: 1 in I     he has the ball, it lies in the mitt on his left hand (H.at('ball')). Then only the right hand swings the bat, and the mitt does what "mitt" in the moves file says
      H.landed();                              the rules say the hit landed: the strike is now, and the bat bites. With wait: 1 in I the strike never comes before that, it stops half a step of the rules short. attack.t is the rules' own clock, dist how far away the target stands
      H.apply(bones);                          turns the bones. H.eyes: for the item (gfx.js), H.at('barrel'): where something is in the world, see at()
@@ -670,7 +671,37 @@ class Human {
     }
     if (this.throwT != null) mode = this.thrown(p, mode);
     if (this.mitt) this.gloved(p, a, I);
+    if (this.mitt) this.watch(p, a, I);
     return [p, mode];
+  }
+
+  /* a ball is up in the air for him (I.sky: x, y, h of it, left: seconds until it is down): his head goes back, his eyes stay on it wherever he runs, and the open mitt goes up to meet it.
+     Winding up or swinging he only looks */
+  watch(p, a, I) {
+    const S = I.sky;
+    const t = S ? 1 : 0;
+    this.sky = (this.sky || 0) + cl(t - (this.sky || 0), -.12, .08);
+    const k = sm(0, 1, this.sky);
+    if (S) {
+      const z = this.size || 1;
+      const to = wrap(Math.atan2(I.x - S.x / z, S.y / z - I.y) - I.face) / RAD;
+      if (Math.hypot(S.x / z - I.x, S.y / z - I.y) > 20) this.skyAt = this.skyAt == null ? to : this.skyAt + (wrap((to - this.skyAt) * RAD) / RAD) * .15;
+      this.skyUp = 1 - cl((S.left - .1) / .7, 0, 1);
+    } else if (!this.sky) this.skyAt = null;
+    if (!k || (this.throwT != null && /^(grab|dive|snag)$/.test(this.throwAs))) return;
+    const side = cl(wrap((this.skyAt || 0) * RAD) / RAD, -70, 70);
+    p.head[0] = mix(p.head[0], -32 + 18 * p.ride[0], k); // with the bat on his shoulder there is less room
+    p.head[2] += side * .7 * k;
+    p.gaze[1] += 2 * k;
+    p.lids[0] *= 1 - k;
+    if (a || this.winding || this.throwT != null) return;
+    const h = k * (.35 + .65 * this.skyUp); // at first only half way up, the last bit as it comes down
+    const b = (side + 10) * RAD;
+    p.handL = p.handL.map((v, i) => mix(v, [34 + Math.sin(b) * 16, 10 + Math.cos(b) * 18, 150][i], h));
+    p.palmL = [mix(p.palmL[0], side, h), mix(p.palmL[1], 76, h), 1];
+    p.fistL[0] *= 1 - h;
+    p.holdL[0] *= 1 - k;
+    p.shrugL = [mix(p.shrugL[0], 10, h), mix(p.shrugL[1], 26, h)];
   }
 
   /* the ball lies in the mitt: the left hand stays off the bat. While he winds up it points at whoever is about to get
@@ -735,13 +766,16 @@ class Human {
     const as = this.throwAs;
     const busy = this.act || this.winding;
     if (!busy) this.puff(M.puffs, this.throwN + as, t);
-    const mine = n => (as === 'slide' || as === 'blast' ? !busy || !UPPER.has(n) : (as !== 'pop' && as !== 'catch' && as !== 'pull') || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
-    /* a swing takes the legs back little by little while he gets up from the blast */
-    const own = as === 'blast' && this.act ? cl((M.end - t) / (M.end - C), 0, 1) : 1;
+    const legs = M.part === 'legs';
+    const mine = n => (legs ? !busy || !UPPER.has(n) : M.part !== 'arm' || (UPPER.has(n) ? !busy || (n !== 'chest' && !/R$|^grip|^aim/.test(n)) : !busy && !(this.go > 0)));
+    /* a swing takes the legs back little by little while he gets up */
+    const own = legs && this.act ? (t > C ? cl((M.end - t) / (M.end - C), 0, 1) : 1) * cl(1 - this.act.t / .12, 0, 1) : 1;
     for (const n in q) if (n !== 'whole' && n !== 'squash' && mine(n)) p[n] = own < 1 && p[n] ? q[n].map((v, i) => mix(p[n][i], v, own)) : q[n];
     if (this.reaches[as] && this.mitt) this.reachFor(p, t, M);
-    if (!busy || as === 'slide' || as === 'blast') this.whole(p, q, (as === 'slide' && busy) || (this.go > 0 && as !== 'slide' && as !== 'blast') ? .6 : 1, M.spin);
-    return 'toss:' + as + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
+    const w0 = [p.whole, p.squash];
+    if (!busy || legs) this.whole(p, q, legs ? (busy ? .6 : 1) : this.go > 0 ? .6 : 1, M.spin);
+    if (own < 1) { p.whole = p.whole.map((v, i) => mix(w0[0][i], v, own)); p.squash = p.squash.map((v, i) => mix(w0[1][i], v, own)); }
+    return 'toss:' + as + (this.go > 0 && !legs ? '>' : '') + (busy ? (this.act ? ':' + this.act.id : ':wind') + '+' : '');
   }
 
   /* ---------- 2. from one thing into the next: what is left of the old pose, and its speed, fades out ---------- */
@@ -751,7 +785,7 @@ class Human {
       'hit+run': .1,
       run: this.num('intoRun') * (/^hit/.test(this.mode) ? 1.7 : 1),
       idle: this.num('intoIdle'),
-      toss: (this.throwAs === 'slam' || this.throwAs === 'pull') ? .09 : this.throwAs === 'pop' ? .05 : this.throwAs === 'slide' || this.throwAs === 'blast' ? .07 : .16,
+      toss: (this.M[this.throwAs] || {}).into || .16,
       wind: .14
     };
     const kind = mode.split(/[:\d]/)[0];
@@ -778,6 +812,11 @@ class Human {
         o.v[n] = a[n].map((v, i) => (v - b[n][i]) / h);
       }
       o.x.whole[5] = wrap(o.x.whole[5] * RAD) / RAD; // a spin that was done is not undone
+      /* a throw or a dive out of a very different pose takes a moment more, so nothing on him turns in a jump */
+      if (kind === 'toss') {
+        const turned = Math.max(...[0, 1, 2].map(i => Math.abs(o.x.whole[3 + i] + o.x.hips[i] + o.x.turn[i] + o.x.chest[i])));
+        o.d = Math.max(o.d, Math.min(.13, (turned * 1.9) / 1500), Math.min(.15, (len(o.x.handL) * 1.9) / 1100));
+      }
 
       {
         const c = chestOf(a);
@@ -1096,7 +1135,7 @@ class Human {
 
     const A = I.attack;
     if (A && (!this.act || this.act.id !== A.id) && this.doneId !== A.id) {
-      if (this.throwAs === 'pop' || (this.throwAs === 'slam' || this.throwAs === 'pull')) this.throwT = null; // the bat goes first
+      if ((this.M[this.throwAs] || {}).first) this.throwT = null; // the bat goes first
       const again = (this.act && this.act.t > this.act.wind) || this.mode === 'idle:' + this.M.attack.guard;
       this.act = {
         id: A.id,
@@ -1113,7 +1152,7 @@ class Human {
     /* the swing that comes right after a wind up knows how far that went */
     if (I.charge != null) {
       this.wound = I.charge;
-      if ((this.throwAs === 'slam' || this.throwAs === 'pull') && this.throwT > (this.throwD || 0)) this.throwT = null; // the ult is down, the next wind up may start
+      if (this.throwAs === 'pull' && this.throwT > (this.throwD || 0)) this.throwT = null; // the ult is down, the next wind up may start
       this.woundT = 0;
     } else if ((this.woundT += dt) > .12) {
       this.wound = 0;
@@ -1191,7 +1230,7 @@ class Human {
       const df = wrap(I.face - this.last.face);
       if (!a) {
         B[0] -= df * w * .75;
-        if (this.throwT == null || this.throwAs !== 'slam') B[3] += cl(this.hz0 == null ? 0 : (this.hz0 - this.hipsZ) / dt, -200, 200) * dt * .5 * w;
+        B[3] += cl(this.hz0 == null ? 0 : (this.hz0 - this.hipsZ) / dt, -200, 200) * dt * .5 * w;
       }
       this.hz0 = this.hipsZ;
       [B[0], B[1]] = spr(cl(B[0], -1.3, 1.3), B[1], 2.7, .5, dt);

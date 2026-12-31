@@ -907,7 +907,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const q = PEOPLE.get(u.id);
     if (!q) return true;
     if (clip === 'swing') q.sw = { id: 'w' + (q.swings = (q.swings || 0) + 1), wind: d, every: 9 };
-    else if (q.M[(clip = LOOK.play && q.H.mitt ? LOOK.play(clip) : clip)]) q.H.toss(clip, d, LOOK.back ? LOOK.back(u) : null);
+    else if (q.M[clip]) q.H.toss(clip, d, LOOK.back ? LOOK.back(u) : null);
     return true;
   }
   function person(u, s, m, name, x, y, z, dt, look, scale, items) {
@@ -947,6 +947,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         stance: (LOOKS.stance && LOOKS.stance(u)) || o.stance,
         charge: LOOKS.charge ? LOOKS.charge(u) : null, // winding up: how far, 1 is all the way
         ball: !!(LOOKS.ball && LOOKS.ball(u)), // he has his ball
+        sky: LOOKS.sky ? LOOKS.sky(u) : null, // it is up in the air and comes down for him
         carry: (LOOKS.carry && LOOKS.carry(u)) || o.carry,
         fight: u.atk > 0 && !u.moving && !(u.stun > 0),
         wait: q.sw ? 0 : 1,
@@ -2406,7 +2407,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
     boulder,
-    beebo: { hit: e => env.beeboHit(e), boom: e => env.beeboBoom(e), hop: e => env.beeboHop(e), aim: (u, x, y, c, zones) => env.beeboAim(u, x, y, c, zones, env.pen) },
+    beebo: { hit: e => env.beeboHit(e), caught: e => env.beeboCaught(e), gone: e => env.beeboGone(e), hop: e => env.beeboHop(e), aim: (u, x, y, c, zones) => env.beeboAim(u, x, y, c, zones, env.pen) },
     tarot,
     svPools,
     svAims: (...a) => env.svAims(...a),
