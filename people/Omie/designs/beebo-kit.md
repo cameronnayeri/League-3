@@ -75,7 +75,7 @@ The big one. Same toss, same Q to hit it, same results. But where it lands it go
 | Ike | He hides, W is a read. Home runs keep him from staying near |
 | Eon | His shots stop on minions, home runs do not. He can jump out of any of them. W on Star shot |
 | Snorkel | W on her second shot, the first one tells when it comes |
-| Servo | Hardest. W returns nothing of his. Home runs from far, or a surprise from the side |
+| Gimbal | Hardest. W returns nothing of his. Home runs from far, or a surprise from the side |
 | Smokey | His oil slows the walk around the bomb. Bombs reach further |
 | Boulder | W returns his boulder. Good for Beebo |
 | Roamer | His scare and push break a toss. Make him use them first |

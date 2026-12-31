@@ -45,8 +45,8 @@ const hash = n => {
   return s - Math.floor(s);
 };
 
-// the exact spring from servo.js: the same at any frame rate
-const spr = (x, v, hz, z, dt) => root.ServoAnim.spr(x, v, hz, z, dt);
+// the exact spring from gimbal.js: the same at any frame rate
+const spr = (x, v, hz, z, dt) => root.GimbalAnim.spr(x, v, hz, z, dt);
 /* ---------- vectors [x, y, z] and turns [x, y, z, w]. x is his right, y forward, z up ---------- */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

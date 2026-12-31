@@ -35,9 +35,9 @@ The page asks `Works.city()` (`public/works.js`) for it. A worker runs `mapgen.j
 
 ## Motion made in code
 
-- `public/servo.js`, `step()`: the chassis (`travel`, `heading`, `wheels`, `suspension`), then where the muzzle wants to be (`longReach`, `turnAim`, `floatMuzzle`), then `recoil`, then `solve()` finds the joints that get it there.
+- `public/gimbal.js`, `step()`: the chassis (`travel`, `heading`, `wheels`, `suspension`), then where the muzzle wants to be (`longReach`, `turnAim`, `floatMuzzle`), then `recoil`, then `solve()` finds the joints that get it there.
 - `public/human.js`, `step()`: a pose, the change from the last pose, springs, feet (`walk`, `runFoot`, `standFoot`), then `solve()`: hips, trunk, legs, bat, arms, fingers. The order matters, each one needs the one before.
-- Both can be run without a browser. `test/servo-anim.js` and `test/beebo.js` do.
+- Both can be run without a browser. `test/gimbal-anim.js` and `test/beebo.js` do.
 
 ## Adding things
 

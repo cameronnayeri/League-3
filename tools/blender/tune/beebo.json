@@ -30,7 +30,7 @@
     "a": {"file": "beebo-a", "about": "Rodin's model the way Eon is drawn: his picture at 256 pixels, no shading", "picture": "shaded.png", "tex": 256},
     "b": {
       "file": "beebo-b",
-      "about": "The same model with Servo's kind of shading: each part has its own light and shadow, every triangle one tone",
+      "about": "The same model with Gimbal's kind of shading: each part has its own light and shadow, every triangle one tone",
       "picture": "texture_diffuse.png",
       "tex": 1024,
       "smooth": 1,

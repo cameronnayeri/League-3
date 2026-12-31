@@ -1,4 +1,4 @@
-// Servo's longer reach: what earns it, what never does, whom it holds for, and when it ends. Played on the server's
+// Gimbal's longer reach: what earns it, what never does, whom it holds for, and when it ends. Played on the server's
 // clock, for all three ways it can work (pReach)
 const { M, MAPS, ok } = require('./lib.js');
 const T = 1 / 60;
@@ -23,12 +23,12 @@ ok('there is an open place to test in', !!O, O && [O.x, O.y].join(' '));
 
 function mk(mode = 2, at = [[400, 0]], set = {}) {
   const w = M.World(MAPS.arena);
-  const u = w.join('me', 0, 'servo');
+  const u = w.join('me', 0, 'gimbal');
   w.rules.firstWave = 1e9;
   w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
-  w.set('CHAMPS.servo.kit.pReach', mode);
-  for (const k in set) w.set('CHAMPS.servo.kit.' + k, set[k]);
+  w.set('CHAMPS.gimbal.kit.pReach', mode);
+  for (const k in set) w.set('CHAMPS.gimbal.kit.' + k, set[k]);
 
   for (let i = 1; i < 18; i++) w.hack.level(u);
   for (let i = 0; i < 40; i++) {
@@ -70,7 +70,7 @@ function mk(mode = 2, at = [[400, 0]], set = {}) {
     s: c => w.send('me', c),
     hit: (d = t.d) => w.send('me', { k: 'attack', id: d.id }),
     to: (x, y) => w.send('me', { k: 'move', x: O.x + x, y: O.y + y }),
-    shots: () => t.ev.filter(e => e.k === 'show' && e.s === 'servoshot'),
+    shots: () => t.ev.filter(e => e.k === 'show' && e.s === 'gimbalshot'),
     gap: (d = t.d) => Math.hypot(d.x - u.x, d.y - u.y) - d.r - u.r,
     shoot(d = t.d) {
       const c = t.shots().length;
@@ -643,7 +643,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   );
   t.s({ k: 'w', x: t.d.x, y: t.d.y });
   t.go(.8);
-  const w = t.w.zones.find(z => z.k === 'servotar');
+  const w = t.w.zones.find(z => z.k === 'gimbaltar');
   ok(
     'W is no longer than usual, and the lock lives through it',
     w && w.len === k.wLen && t.u.lk === t.d && t.u.ext === e,
@@ -673,7 +673,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   v.go(.5);
   v.s({ k: 'e', x: v.d.x, y: v.d.y, a: 0, s: 1 });
   v.go(.6);
-  ok('E does not reach further', !v.ev.some(e => e.s === 'servoehit') && v.u.lk === v.d);
+  ok('E does not reach further', !v.ev.some(e => e.s === 'gimbalehit') && v.u.lk === v.d);
 }
 
 {
@@ -773,7 +773,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   v.shoot();
   v.to(-100, 0);
   v.go(.6);
-  v.w.set('CHAMPS.servo.kit.pReach', 1);
+  v.w.set('CHAMPS.gimbal.kit.pReach', 1);
   v.go(T);
   ok('switching it off in the middle ends it', !v.u.lk && v.u.ext === 0 && v.w.rangeTo(v.u, v.d) === 475);
 }
@@ -781,7 +781,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 {
   let worst = 0;
   for (const key of Object.keys(M.CHAMPS)) {
-    if (key === 'servo') continue;
+    if (key === 'gimbal') continue;
     const w = M.World(MAPS.arena);
     const u = w.join('a', 0, key);
     const d = w.join('b', 1, 'clobber');

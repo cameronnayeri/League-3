@@ -1231,7 +1231,7 @@ function World(mapSettings, opt = {}) {
   w.hook = hook;
   /* extra rules a champion brings along, see champs.js */
   w.reach = u => (hook(u).reach ? hook(u).reach(u) : u.def.range);
-  /* how far u can hit t with a basic attack: his range, and what his kit adds for that one target (stretch, see Servo).
+  /* how far u can hit t with a basic attack: his range, and what his kit adds for that one target (stretch, see Gimbal).
      Everything that asks 'can he attack them from here' asks this */
   const rangeTo = (w.rangeTo = (u, t) => u.range + (hook(u).stretch ? hook(u).stretch(u, t) : 0));
   function refresh(u) {
@@ -2199,7 +2199,7 @@ function World(mapSettings, opt = {}) {
     u.leap = { x: u.x, y: u.y, t: 0, d, h, where, end, arc };
   }
 
-  /* an attack that a move order does not call off: he drives while it winds up (Servo's new Q) */
+  /* an attack that a move order does not call off: he drives while it winds up (Gimbal's new Q) */
   const rolls = u => !!(hook(u).rolls && hook(u).rolls(u));
 
   /* halt: held still by an ally's ability (the tarot champion's Fool). Nothing new can be started, what is already under way goes on:
@@ -3342,7 +3342,7 @@ function World(mapSettings, opt = {}) {
     if (u.knock) {
       const k = u.knock;
       if (k.on) k.on(u, k);
-      /* on: may steer or stop it before each step. done: it is over, wherever that is. See Servo's tar */
+      /* on: may steer or stop it before each step. done: it is over, wherever that is. See Gimbal's tar */
       if (k.hold > 1e-6) {
         k.hold -= TICK;
         return true;

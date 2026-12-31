@@ -1,9 +1,9 @@
 'use strict';
-/* Servo's motion (ServoAnim in public/servo.js): IK, springs, recoil, idle and the held muzzle, run without a page.
-   node test/servo-anim.js */
-require('../public/servo.js');
-const A = globalThis.ServoAnim;
-const RIG = globalThis.ServoRig;
+/* Gimbal's motion (GimbalAnim in public/gimbal.js): IK, springs, recoil, idle and the held muzzle, run without a page.
+   node test/gimbal-anim.js */
+require('../public/gimbal.js');
+const A = globalThis.GimbalAnim;
+const RIG = globalThis.GimbalRig;
 const D = RIG.D;
 const RAD = Math.PI / 180;
 
@@ -96,7 +96,7 @@ ok(
 
 /* a scripted fight: he drives, stops, turns, and fires at set times, at a target that moves */
 function play(dt, opt = {}) {
-  const a = A.make('servo-test');
+  const a = A.make('gimbal-test');
   const out = [];
   const T = opt.T || 6;
   const fires = opt.fires || [0.5, 0.9, 1.3, 1.7, 2.1, 2.5, 2.9, 3.3];

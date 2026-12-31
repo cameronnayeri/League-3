@@ -167,16 +167,16 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
   I('Any time', [['Ike dash dust', 'The sharp anime dust he kicks up on every dash. Every dash uses it.', p => { const K = p.u.def.kit, was = K.vKind; K.vKind = 1; p.after(() => { K.vKind = was; }); p.cast('e'); }, { far: 600, lasts: 1.8, group: 'Ike: dash dust' }]]);
   I('Not used now', [['Ike motorbike', 'The bike that rolled on alone after his old R.', 'The ability is gone and the bike is no longer sent. The code that draws it is left over.']]); }
 
-/* ---------- Servo ---------- */
-{ const S = (part, list) => rows('servo', part, list), em = (p, n) => Object.assign(p.u, { em: n, emA: 0, emIdle: 0, emDrop: 0 }), stay = (p, n, t) => p.hold(t, () => { p.u.em = n; p.u.emIdle = 0; });
+/* ---------- Gimbal ---------- */
+{ const S = (part, list) => rows('gimbal', part, list), em = (p, n) => Object.assign(p.u, { em: n, emA: 0, emIdle: 0, emDrop: 0 }), stay = (p, n, t) => p.hold(t, () => { p.u.em = n; p.u.emIdle = 0; });
   S('Basic attack', [
-    ['Servo bolt', 'The cyan bolt, the flash at the lens it leaves from and the hit.', p => { em(p, 3); p.hit(); p.at(1.4, p.stop); }, { far: 420, lasts: 2 }],
-    ['Servo lock on mark', 'The marker that snaps onto the enemy he is shooting at.', p => { em(p, 6); p.hit(); p.at(2, p.stop); }, { far: 330, lasts: 2.6, zoom: .6 }],
-    ['Servo close range light', 'The pool of cyan light on the street when he looks down at somebody right in front of him.', p => { em(p, 6); p.hit(); p.at(2, p.stop); }, { far: 150, lasts: 2.6, zoom: .6 }]]);
+    ['Gimbal bolt', 'The cyan bolt, the flash at the lens it leaves from and the hit.', p => { em(p, 3); p.hit(); p.at(1.4, p.stop); }, { far: 420, lasts: 2 }],
+    ['Gimbal lock on mark', 'The marker that snaps onto the enemy he is shooting at.', p => { em(p, 6); p.hit(); p.at(2, p.stop); }, { far: 330, lasts: 2.6, zoom: .6 }],
+    ['Gimbal close range light', 'The pool of cyan light on the street when he looks down at somebody right in front of him.', p => { em(p, 6); p.hit(); p.at(2, p.stop); }, { far: 150, lasts: 2.6, zoom: .6 }]]);
   S('Passive', [
-    ['Servo lenses lighting up', 'His six lenses coming on one by one.', p => { for (let i = 1; i <= 6; i++) p.at(i * .3, () => { p.hold(.3, () => { p.u.em = i; p.u.emIdle = 0; }); }); }, { far: 600, lasts: 2.6, zoom: .4 }],
-    ['Servo full charge glow', 'The flare when the sixth lens lights, and the glow round the ring after it.', p => { em(p, 5); stay(p, 5, .5); p.at(.5, () => stay(p, 6, 1.8)); }, { far: 600, lasts: 2.6, zoom: .4 }],
-    ['Servo longer reach arc', 'The thin cyan arc on the street that shows how far he reaches while he drives away from the enemy he is shooting.', p => { p.hit(); p.at(.5, () => p.walk(-600, 0)); p.at(1.6, p.stop); }, { far: 500, lasts: 2.4 }]]);
+    ['Gimbal lenses lighting up', 'His six lenses coming on one by one.', p => { for (let i = 1; i <= 6; i++) p.at(i * .3, () => { p.hold(.3, () => { p.u.em = i; p.u.emIdle = 0; }); }); }, { far: 600, lasts: 2.6, zoom: .4 }],
+    ['Gimbal full charge glow', 'The flare when the sixth lens lights, and the glow round the ring after it.', p => { em(p, 5); stay(p, 5, .5); p.at(.5, () => stay(p, 6, 1.8)); }, { far: 600, lasts: 2.6, zoom: .4 }],
+    ['Gimbal longer reach arc', 'The thin cyan arc on the street that shows how far he reaches while he drives away from the enemy he is shooting.', p => { p.hit(); p.at(.5, () => p.walk(-600, 0)); p.at(1.6, p.stop); }, { far: 500, lasts: 2.4 }]]);
   S('Q', [
     ['Overload charge', 'All lenses go white and wait for the next shot.', p => { em(p, 6); p.at(.4, () => p.cast('q')); }, { far: 700, lasts: 2.2, zoom: .4 }],
     ['Overload shot', 'The strong shot: a flash at every lens, a fan of bolts and one big hit.', p => { em(p, 6); p.at(.3, () => { p.cast('q'); p.at(.05, () => p.hit()); }); p.at(1, p.stop); }, { far: 420, lasts: 2 }]]);
@@ -184,11 +184,11 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Meltdown wind up', 'He rises up, looks down at the street and his lenses charge from one to the next.', p => p.cast('w'), { far: 700, lasts: 1, zoom: .5 }],
     ['Meltdown laser', 'The orange laser cutting along the street, with a white hot spot where it bites and sparks flying off.', p => p.cast('w'), { far: 420, lasts: 1.8 }],
     ['Melted street', 'The glowing strip the laser leaves. It cools from orange into black tar.', p => p.cast('w'), { far: 420, lasts: 3.6 }],
-    ['Meltdown hit', 'The hot fragments thrown off everybody the laser passes through.', p => p.show('servowhit', { v: 'none', ...on(p.foe), t: p.foe }), { far: 330, lasts: 1.2, zoom: .6 }],
-    ['Tar splash', 'The splash and the wave through the tar when somebody is knocked into it and gets stuck.', p => { p.cast('w'); p.at(1.4, () => p.show('servocatch', { v: 'none', ...on(p.foe), t: p.foe })); }, { far: 420, lasts: 3.2 }]]);
+    ['Meltdown hit', 'The hot fragments thrown off everybody the laser passes through.', p => p.show('gimbalwhit', { v: 'none', ...on(p.foe), t: p.foe }), { far: 330, lasts: 1.2, zoom: .6 }],
+    ['Tar splash', 'The splash and the wave through the tar when somebody is knocked into it and gets stuck.', p => { p.cast('w'); p.at(1.4, () => p.show('gimbalcatch', { v: 'none', ...on(p.foe), t: p.foe })); }, { far: 420, lasts: 3.2 }]]);
   S('E', [
     ['Paddle swing', 'His head sweeps through the cone. It goes dark first, then glows warm for as long as it can hit, with a short smear behind it.', p => p.cast('e'), { far: 560, lasts: 1.6 }],
-    ['Paddle hit', 'The flash and chunky pieces where his head hits somebody.', p => p.show('servoehit', { v: 'none', x: p.foe.x, y: p.foe.y, dx: 0, dy: 1, t: p.foe }), { far: 300, lasts: 1.2, zoom: .6 }]]);
+    ['Paddle hit', 'The flash and chunky pieces where his head hits somebody.', p => p.show('gimbalehit', { v: 'none', x: p.foe.x, y: p.foe.y, dx: 0, dy: 1, t: p.foe }), { far: 300, lasts: 1.2, zoom: .6 }]]);
   S('R', [
     ['Open barrel', 'His barrel opens and shows the light inside for as long as R lasts.', p => p.cast('r'), { far: 700, lasts: 2.6, zoom: .5 }],
     ['Convergence laser', 'The laser that hits at once and goes on far past the enemy, then breaks up into streaks.', p => { p.u.sen = 3; p.at(.4, () => p.hit()); p.at(2.2, p.stop); p.at(2.6, () => { p.u.sen = 0; }); }, { far: 420, lasts: 3 }],

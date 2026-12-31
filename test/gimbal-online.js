@@ -1,10 +1,10 @@
-// Servo's W and E over a slow line: he sees both at once, the other player sees the same strip, the same swing and the
+// Gimbal's W and E over a slow line: he sees both at once, the other player sees the same strip, the same swing and the
 // same catch, and the two pages agree with the server
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('Omie', 'servo');
+  const A = player('Omie', 'gimbal');
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
@@ -21,7 +21,7 @@ const { srv, player, server, started } = online();
   const foe = () => a.w.units.find(u => u.kind === 'champ' && u !== a.me);
   const him = () => b.w.units.find(u => u.kind === 'champ' && u !== b.me);
   const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === k).length;
-  const tar = M => M.w.zones.find(z => z.k === 'servotar');
+  const tar = M => M.w.zones.find(z => z.k === 'gimbaltar');
   const go = async (x, y, x2, y2) => {
     A.L.send({k:'hack',x,y});
     B.L.send({k:'hack',x:x2,y:y2});
@@ -74,8 +74,8 @@ const { srv, player, server, started } = online();
   ok(
     'one strip on each page, in the same place, just as long and as fast',
     zb &&
-      a.w.zones.filter(z => z.k === 'servotar').length === 1 &&
-      b.w.zones.filter(z => z.k === 'servotar').length === 1 &&
+      a.w.zones.filter(z => z.k === 'gimbaltar').length === 1 &&
+      b.w.zones.filter(z => z.k === 'gimbaltar').length === 1 &&
       Math.hypot(za.x - zb.x, za.y - zb.y) < 14 &&
       Math.hypot(za.fx - zb.fx, za.fy - zb.fy) < 14 &&
       za.half === zb.half &&
@@ -86,13 +86,13 @@ const { srv, player, server, started } = online();
   ok(
     'hit once, and slowed on both pages',
     hp - b.me.hp > 50 &&
-      cnt(A, 'S', 'show:servowhit') === 1 &&
-      cnt(B, 'S', 'show:servowhit') === 1 &&
+      cnt(A, 'S', 'show:gimbalwhit') === 1 &&
+      cnt(B, 'S', 'show:gimbalwhit') === 1 &&
       b.me.slow > 0 &&
       foe().slow > 0,
     (hp - b.me.hp).toFixed(0),
-    cnt(A, 'S', 'show:servowhit'),
-    cnt(B, 'S', 'show:servowhit'),
+    cnt(A, 'S', 'show:gimbalwhit'),
+    cnt(B, 'S', 'show:gimbalwhit'),
     b.me.slow.toFixed(3),
     foe().slow.toFixed(3)
   );
@@ -105,7 +105,7 @@ const { srv, player, server, started } = online();
   );
   ok(
     'each part shown once',
-    cnt(A, 'L', 'show:servow') === 1 && !cnt(A, 'S', 'show:servow') && cnt(B, 'S', 'show:servow') === 1
+    cnt(A, 'L', 'show:gimbalw') === 1 && !cnt(A, 'S', 'show:gimbalw') && cnt(B, 'S', 'show:gimbalw') === 1
   );
   await wait(2300);
   ok('the tar is gone on both', !tar(a) && !tar(b) && !(b.me.slow > .05));
@@ -141,8 +141,8 @@ const { srv, player, server, started } = online();
         sw &&
         side === s &&
         hp - b.me.hp > 50 &&
-        cnt(A, 'S', 'show:servoehit') === 1 &&
-        cnt(B, 'S', 'show:servoehit') === 1,
+        cnt(A, 'S', 'show:gimbalehit') === 1 &&
+        cnt(B, 'S', 'show:gimbalehit') === 1,
       [now, up, sw, side].join(' ')
     );
     ok(
@@ -170,7 +170,7 @@ const { srv, player, server, started } = online();
     await wait(15);
     if (b.me.slow > 0) most = Math.max(most, b.me.slowBy);
   }
-  for (let i = 0; i < 60 && (!cnt(A, 'S', 'show:servocatch') || !cnt(B, 'S', 'show:servocatch')); i++) await wait(15);
+  for (let i = 0; i < 60 && (!cnt(A, 'S', 'show:gimbalcatch') || !cnt(B, 'S', 'show:gimbalcatch')); i++) await wait(15);
   const z = tar(b);
   const L = 2 * Math.hypot(z.x - z.fx, z.y - z.fy);
   const dx = (2 * (z.x - z.fx)) / L;
@@ -180,8 +180,8 @@ const { srv, player, server, started } = online();
 
   ok(
     'W then E: stuck in the tar on both pages, with the heavy slow',
-    cnt(A, 'S', 'show:servocatch') === 1 &&
-      cnt(B, 'S', 'show:servocatch') === 1 &&
+    cnt(A, 'S', 'show:gimbalcatch') === 1 &&
+      cnt(B, 'S', 'show:gimbalcatch') === 1 &&
       Math.abs(off) < 112 &&
       on > -5 &&
       on < L + 5 &&
@@ -195,8 +195,8 @@ const { srv, player, server, started } = online();
     'slow',
     most.toFixed(2),
     'seen',
-    cnt(A, 'S', 'show:servocatch'),
-    cnt(B, 'S', 'show:servocatch')
+    cnt(A, 'S', 'show:gimbalcatch'),
+    cnt(B, 'S', 'show:gimbalcatch')
   );
 
   await go(px, py, px + 380, py);
@@ -214,17 +214,17 @@ const { srv, player, server, started } = online();
     const seen = him().sen > 5;
     a.cmd({ k: 'attack', id: foe().id });
     await wait(1500);
-    const f = cnt(A, 'L', 'show:servoshot');
-    const g = cnt(B, 'S', 'show:servoshot');
+    const f = cnt(A, 'L', 'show:gimbalshot');
+    const g = cnt(B, 'S', 'show:gimbalshot');
     ok(
       'R: open at once for him, seen by the other, lasers shown once each and they hurt',
       now &&
         seen &&
         f >= 2 &&
-        !cnt(A, 'S', 'show:servoshot') &&
+        !cnt(A, 'S', 'show:gimbalshot') &&
         Math.abs(f - g) <= 1 &&
         e0 - b.me.hp > 50 &&
-        !a.w.shots.some(s => s.k === 'servobolt'),
+        !a.w.shots.some(s => s.k === 'gimbalbolt'),
       [now, seen, f, g].join(' '),
       (e0 - b.me.hp).toFixed(0)
     );

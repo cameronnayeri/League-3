@@ -1,17 +1,17 @@
 'use strict';
-/* What Servo is made of. The shading itself is public/metal.js, for any model built in code.
+/* What Gimbal is made of. The shading itself is public/metal.js, for any model built in code.
    Every part of his body lands in one slot, picked from its bone and its colour key (slotOf), so a new part gets a fitting one by itself. LOOK says for each slot which colour and which stuff: satin, brushed, polished, gun, graphite, paint, enamel, rubber (STUFF in metal.js) */
-window.ServoMetal = (() => {
+window.GimbalMetal = (() => {
   const SLOT = ['arm', 'head', 'groove', 'lid', 'hull', 'fender', 'yoke', 'cap', 'armour', 'bumper', 'frame', 'joint', 'base', 'vent', 'tire', 'hub', 'muz', 'deep', 'secA', 'secB', 'rail', 'rod', 'rim', 'tread'];
   const N = Object.fromEntries(SLOT.map((k, i) => [k, i]));
-  /* bone and colour key to slot. Keys in servo.js: h and h2 the shell, i ivory, i2 and s the sections in the arm, g and
+  /* bone and colour key to slot. Keys in gimbal.js: h and h2 the shell, i ivory, i2 and s the sections in the arm, g and
      g2 mechanics, m black, d the darkest */
   function slotOf(p) {
     const b = p.bone || 'root';
     const c = p.c;
     const wheel = /^wheel/.test(b);
     const low = /^(root|steer|base)/.test(b);
-    const head = /^(wrist|band|flap|muz)/.test(b);
+    const head = /^(wrist|band|flap|muz|lid)/.test(b);
     const sec = /^(up|fo)[AB]$/.test(b);
 
     if (c === 'i2') return 'secA';
@@ -89,7 +89,7 @@ window.ServoMetal = (() => {
   let bodyLook = null,
     lensLook = null,
     model = null;
-  /* his body, one model for every Servo */
+  /* his body, one model for every Gimbal */
   const body = (R, SV) => {
     if (model) return model;
     bodyLook = Gfx.metal.look(
@@ -105,7 +105,7 @@ window.ServoMetal = (() => {
       }
     }));
   };
-  /* a ring of lenses (ServoRig.lenses) as glass */
+  /* a ring of lenses (GimbalRig.lenses) as glass */
   const glass = rec => {
     if (!lensLook) {
       lensLook = Gfx.metal.look(

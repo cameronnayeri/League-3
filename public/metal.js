@@ -1,7 +1,7 @@
 /* Made metal, paint, rubber and glass for models built from a recipe (gfx.js). A recipe asks for it with shade: { metal: look }, everything else in the game stays flat.
    Nothing is added to the picture but this one shader: no pass, no picture of the surroundings, no light that is worked out per lamp.
    look.slot(p) says which slot of the look a part belongs to (a number under SLOTS), look.table holds what each slot is made of. Both are plain uniforms, so another palette is there at once, on everyone, and nothing is built again.
-   Example: public/fx/servo-metal.js.
+   Example: public/fx/gimbal-metal.js.
 
    What makes it read as metal:
    - the light stands still in the world, near him, so it moves over him when he turns or reaches out;

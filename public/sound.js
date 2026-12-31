@@ -258,12 +258,12 @@ const Snd = (() => {
   REC.broll[0] = ['boulder2/brollloop'];
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
   Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
-  /* Servo's, named after what happens (show in his block in champs.js). servobig and servobighit: Q's shot, servolaser: R's.
-     From tools/sfx/servo.json with npm run sfx servo */
-  const SERVO = {servoshot:[4,0.3,0.04],servoland:[4,0.24,0.04],servoq:[3,0.28,0.06],servobig:[3,0.6,0.1],servobighit:[3,0.6,0.08],servowc:[3,0.22,0.04],servow:[3,0.4,0.08],servowhit:[3,0.3,0.05],servoeup:[3,0.2,0.03],servoe:[3,0.4,0.05],servoehit:[3,0.7,0.09],servocatch:[2,0.45,0.06],servor:[3,0.55,0.1],servolaser:[5,0.25,0.04]};
-  for (const n in SERVO) {
-    const [many, lv, rv] = SERVO[n];
-    REC[n] = [Array.from({ length: many }, (_, i) => `servo/${n}_${i + 1}`), lv, rv, 1];
+  /* Gimbal's, named after what happens (show in his block in champs.js). gimbalbig and gimbalbighit: Q's shot, gimballaser: R's.
+     From tools/sfx/gimbal.json with npm run sfx gimbal */
+  const GIMBAL = {gimbalshot:[4,0.3,0.04],gimballand:[4,0.24,0.04],gimbalq:[3,0.28,0.06],gimbalbig:[3,0.6,0.1],gimbalbighit:[3,0.6,0.08],gimbalwc:[3,0.22,0.04],gimbalw:[3,0.4,0.08],gimbalwhit:[3,0.3,0.05],gimbaleup:[3,0.2,0.03],gimbale:[3,0.4,0.05],gimbalehit:[3,0.7,0.09],gimbalcatch:[2,0.45,0.06],gimbalr:[3,0.55,0.1],gimballaser:[5,0.25,0.04]};
+  for (const n in GIMBAL) {
+    const [many, lv, rv] = GIMBAL[n];
+    REC[n] = [Array.from({ length: many }, (_, i) => `gimbal/${n}_${i + 1}`), lv, rv, 1];
   }
   /* Eon's, and a thud for his hits: how many versions, loudness, reverb. npm run sfx packs them into assets/eon.sfx
      from tools/sfx/mix.json. */

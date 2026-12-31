@@ -35,7 +35,7 @@ const DROPS = 44, dropOf = (z, i) => { const high = i % 2 === 0, d = high ? .35 
 /* what lies on the street. Returns true when it drew this one */
 const blot = (z, r, w = .05) => Array.from({ length: 34 }, (_, i) => { const a = i / 34 * 6.2832, q = r * (1 - w + w * Math.sin(a * 3 + z.x) + w * .7 * Math.sin(a * 7 + z.y)); return [z.x + Math.cos(a) * q, z.y + Math.sin(a) * q]; });
 
-/* ---------- oil: the liquid of Servo's melted street (tar.js), in the shape of Smokey's puddles, trail and splash (oil.js). ground() in world.js says every picture which oil there is, frame() draws it.
+/* ---------- oil: the liquid of Gimbal's melted street (tar.js), in the shape of Smokey's puddles, trail and splash (oil.js). ground() in world.js says every picture which oil there is, frame() draws it.
    Settings in Effects under Smokey: oil. 0 on the first one brings the flat shapes back ---------- */
 if (window.Tar) fx('Smokey: oil', [['oil.on', 'Liquid oil (0 = old flat shapes)', 1, 0, 1, 1, ''], ['oil.drops', 'Drops round a puddle', 6, 0, 16, 1, ''], ...Object.entries(Tar.DIALS).filter(([q]) => !['drops', 'heat', 'boil', 'splash'].includes(q)).map(([q, [name, a, b, s]]) => ['oil.' + q, name, Tar.LOOKS.W[q], a, b, s, ''])]);
 let oilFace = null, oilV = -1, oils = [];

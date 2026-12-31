@@ -174,9 +174,9 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   const brute = (c, c2, glow) => ({ ink: { width: 2.6, color: '#1c1424' }, bones: { root: [null, 0, 0, 0], head: ['root', 0, 30, 108] }, colors: { a: c, b: c2, g: glow }, parts: [
   { bone: 'root', s: 'ball', at: [0, 0, 82], r: [52, 40, 46], n: 7, rings: 4, c: 'a', jit: 5 }, { bone: 'root', s: 'box', at: [24, 0, 22], size: [28, 32, 46], taper: [1.1, 1], c: 'b', mirror: true }, { bone: 'root', s: 'box', at: [64, 12, 60], size: [26, 30, 78], taper: [.8, .8], c: 'b', mirror: true }, { bone: 'root', s: 'ball', at: [0, 30, 84], r: [18, 14, 18], n: 6, rings: 3, c: 'g' }, { bone: 'root', s: 'cyl', at: [44, -8, 128], rot: [0, 25, 0], r: 13, r2: 0, h: 46, n: 5, c: 'g', mirror: true },
   { bone: 'head', s: 'box', at: [0, 8, 4], size: [38, 34, 32], taper: [.75, .8], c: 'a' }, { bone: 'head', s: 'box', at: [10, 25, 8], size: [9, 3, 6], c: 'g', mirror: true }] });
-  /* a champion drawn by code. Servo (servo.js): the body takes a pose, the lens ring is placed on the muzzle with as many lit as he has emitters.
-   His motion (ServoAnim in servo.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
-   u.servoPose and u.servoLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
+  /* a champion drawn by code. Gimbal (gimbal.js): the body takes a pose, the lens ring is placed on the muzzle with as many lit as he has emitters.
+   His motion (GimbalAnim in gimbal.js) runs here every picture: steering, wheels, IK, the held muzzle, recoil and idle glances. Looks only.
+   u.gimbalPose and u.gimbalLit are for the champions page only: they show a held pose or a number of lit lenses without touching the rules */
   const stubOf = k => ((Cast.LIST[k] || {}).look || {}).stub;
   /* how high a champion comes up on the screen while he stands still, for his health bar. rise(forward, high) says how high a
      spot looks. Measured once, in his standing pose, facing away from the camera, where a head that leans forward sticks up most.
@@ -188,7 +188,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     const m = made ? env.svBody() : asset(skin(k));
     if (!m) return 0;
     let top = 0;
-    const how = made ? { pose: ServoRig.bones(ServoRig.POSES.idle) } : { clip: 'idle' };
+    const how = made ? { pose: GimbalRig.bones(GimbalRig.POSES.idle) } : { clip: 'idle' };
     PF.span('Height of ' + k, () => R.corners(m, how, (y, z) => (top = Math.max(top, rise(y * sizeOf(k), z * sizeOf(k))))));
     return (REACH[k] = top);
   };
@@ -249,7 +249,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const OWN = {
     all: () => [VX.warm(), ...env.smogJobs()],
     eon: () => VX.jobs('eon', R.prep),
-    servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
+    gimbal: () => [R.prepMetal(), ...VX.jobs('gimbal', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
@@ -546,7 +546,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
     if (z.k === 'bbbomb') return env.beeboRing(z, pen);
     if (tarot.ground(z, col) || wetFloor(z, col)) return true;
-    if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
+    if (z.k === 'gimbaltar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
       case 'tp': {
@@ -764,7 +764,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     bladeClear();
     for (const f of env.wipe) f();
     env.cracksClear();
-    ServoLock.reset();
+    GimbalLock.reset();
   };
   /* how high on a body a hit lands, how big its pieces are, and their colours */
   const CHEST = { melee: 44, caster: 40, cannon: 56, super: 74, wolf: 44, pup: 34, stone: 34, ember: 84, flow: 84, dragon: 100, baron: 170 };
@@ -783,7 +783,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* look.fx in champs.js: who has sparks and ribbons from juice.js. The others draw their own */
   const styled = key => !!((Cast.LIST[key] && Cast.LIST[key].look) || {}).fx;
   /* a champion's hit lands. power: 1 a basic attack, 2 an ability. mine: it is yours, so it is drawn at full strength */
-  // Servo's: a shorter body flash, so his impact owns the moment of contact
+  // Gimbal's: a shorter body flash, so his impact owns the moment of contact
   function hit(by, t, power, mine, name, c) {
     const d = Math.hypot(t.x - by.x, t.y - by.y);
     const dx = d > 1 ? (t.x - by.x) / d : by.fx;
@@ -796,7 +796,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else {
       FX.impact([t.x - dx * r, t.y - dy * r, chest(t)], dx, dy, p, Juice.styleOf(by.key, by.team), t.dead);
     }
-    if (by && by.key === 'servo') svLog('flash+flinch', t.id);
+    if (by && by.key === 'gimbal') svLog('flash+flinch', t.id);
     if (!t.stub) {
       FX.struck(
         state(t),
@@ -1021,9 +1021,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
   /* a dead champion: tips over onto their back where they died and lies there until they are back. There are no death
      moves yet, so it is their idle, held still, with arms and legs gone slack (limp in gfx.js). Goro stands on four legs and
-     Servo on his wheels, so they fall on their side. Seen for the first time when already dead: lying from the start */
+     Gimbal on his wheels, so they fall on their side. Seen for the first time when already dead: lying from the start */
   const FALL = .42;
-  const SIDEWAYS = { nue: 1, servo: 1 };
+  const SIDEWAYS = { nue: 1, gimbal: 1 };
   function fallen(u, x, y, dt, items) {
     if (u.prop) return;
     const s = state(u);
@@ -1060,7 +1060,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     };
     const m = stubOf(u.key) ? null : asset(skin(u.key));
     if (stubOf(u.key)) {
-      const v = B.as || (B.as = Object.create(u, { servoPose: { value: 'idle' }, servoLit: { value: 0 } }));
+      const v = B.as || (B.as = Object.create(u, { gimbalPose: { value: 'idle' }, gimbalLit: { value: 0 } }));
       stub(v, at0.x, at0.y, at0.z, s, { flash: at0.flash, lean: at0.lean }, scale, items);
     } else if (m) {
       const k = Math.min(1, B.t / .18);
@@ -1708,10 +1708,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         });
       }
       if (env.FDT > 0 && Math.random() < .4) puff(SMOKE, s.x, s.y, 86, { vz: 14, a: .22, b: .05, life: .3 });
-    } else if (s.k === 'servobolt') {
+    } else if (s.k === 'gimbalbolt') {
       svSlug(s, q, al);
     } // stage 3B: the slug replaces the old orb
-    else if (s.k === 'servoemp') {
+    else if (s.k === 'gimbalemp') {
       svQ(s, q, al);
     } // stage 3C: Q's fan of rounds replaces the stand-in star
     else if (s.k === 'boulder') {
@@ -2034,7 +2034,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.lighting(dt);
 
     for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
-    for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
+    for (const z of o.zones) if (z.k === 'gimbaltar' && !z.done) svTar(z);
     env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns
     env.smogging(o, dt, items);
@@ -2115,13 +2115,13 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const PICKED = -200;
   const ROWS = [-62, 38];
   /* half of the room each of them takes from left to right, so nobody touches the others, also when one from the back row walks out between two in front */
-  const SIDE = { clobber: 56, eon: 43, smokey: 48, snorkel: 60, nue: 80, ike: 50, roamer: 48, servo: 76 };
+  const SIDE = { clobber: 56, eon: 43, smokey: 48, snorkel: 60, nue: 80, ike: 50, roamer: 48, gimbal: 76 };
   const sideOf = k => SIDE[k] || 52;
   const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   function menu(all, pick, left, dt, low = 0, right = 0) {
-    /* Servo stands last: his head sticks out to that side and would hide whoever is next to him */
+    /* Gimbal stands last: his head sticks out to that side and would hide whoever is next to him */
     const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
     if (want) load();
@@ -2145,7 +2145,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       spots[k] = wide + sideOf(k);
       wide += 2 * sideOf(k);
     }
-    if (keys.some(stubOf)) wide += 44; // Servo's head swings out further than his wheels
+    if (keys.some(stubOf)) wide += 44; // Gimbal's head swings out further than his wheels
     for (const k of keys) spots[k] -= wide / 2;
     const small = W < 700;
     const fov = 34;
@@ -2158,7 +2158,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       Math.min(1, dt * 4);
     pen.begin(1.5);
     keys.forEach((k, i) => {
-      const made = stubOf(k); // Servo: no clips, his wheels and arm move by themselves
+      const made = stubOf(k); // Gimbal: no clips, his wheels and arm move by themselves
       const m = made ? null : asset(skin(k));
       const row = ROWS[i % ROWS.length];
       const q =
@@ -2346,7 +2346,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'gimbal', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2430,7 +2430,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
   /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in
      game coordinates */
-  // rig: Servo's muzzle, lenses (ap) and their direction, from the last picture
+  // rig: Gimbal's muzzle, lenses (ap) and their direction, from the last picture
   return (window.W3 = {
     setMood,
     moodName,
@@ -2480,7 +2480,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     away: u => (ST.get(u.id) || {}).gone > 0,
     /* teleporting (Clobber's R): no health bar until he is there */ model: asset,
     rig: u => (ST.get(u.id) || {}).rig || null,
-    /* for Servo's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
+    /* for Gimbal's next effects: who he is locked on, the one before, when he took it and let one go, his last shot
        (lens, before the kick) and the rig */
     boulder,
     beebo: { hit: e => env.beeboHit(e), caught: e => env.beeboCaught(e), gone: e => env.beeboGone(e), hop: e => env.beeboHop(e), aim: (u, x, y, c, zones) => env.beeboAim(u, x, y, c, zones, env.pen) },
@@ -2488,7 +2488,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     svPools,
     svAims: (...a) => env.svAims(...a),
     svShade: (...a) => env.svShade(...a),
-    servo: u => {
+    gimbal: u => {
       const s = ST.get(u.id);
       const a = s && s.sa;
       return a
@@ -2566,19 +2566,19 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     gooHit,
     hit,
     show(name, u, e) {
-      if (name === 'servoshot' && u) {
+      if (name === 'gimbalshot' && u) {
         svFire(u, e);
         return false;
       }
-      if ((name === 'servoland' || name === 'servolost') && u) {
+      if ((name === 'gimballand' || name === 'gimballost') && u) {
         if (e.emp) {
-          svEndQ(u, e, name === 'servoland');
+          svEndQ(u, e, name === 'gimballand');
         } else {
-          svEnd(u, e, name === 'servoland');
+          svEnd(u, e, name === 'gimballand');
         }
         return false;
       }
-      if (/^servo(w(c|hit|stop)?|ehit|catch|pierce|last)$/.test(name) && u) {
+      if (/^gimbal(w(c|hit|stop)?|ehit|catch|pierce|last)$/.test(name) && u) {
         svW(u, name, e);
         return false;
       }

@@ -79,7 +79,7 @@ const load = d => {
 };
 
 try {
-  load(JSON.parse(localStorage.mobaTwo || 'null'));
+  load(JSON.parse((localStorage.mobaTwo || 'null').replace(/\bservo\b/g, 'gimbal'))); // Gimbal was called Servo until 2026-12-31: his pick and his numbers stay
 } catch {}
 if (o.custom) {
   o.custom = Moba.cleanMap(o.custom);
@@ -590,18 +590,18 @@ const snorkHeard = e => {
   if (e.s === 'prhit') Snd.play('srhit', e.t || e, 1, e.t && e.t.kind === 'champ' ? 1 : .4); // quieter when it only hit minions
 };
 // Nue's sounds have their own names, so his rush and roar are not the summoner spell and the boss
-// Servo's shots: Q's strong one and R's laser sound different. Everything else of his is named like what happens
-const servoSays = e =>
-  e.s === 'servoshot' && (e.emp || e.mode === 'laser')
+// Gimbal's shots: Q's strong one and R's laser sound different. Everything else of his is named like what happens
+const gimbalSays = e =>
+  e.s === 'gimbalshot' && (e.emp || e.mode === 'laser')
     ? e.emp
-      ? 'servobig'
-      : 'servolaser'
-    : e.s === 'servoland' && e.emp
-      ? 'servobighit'
-      : e.s === 'servolast'
-        ? 'servobig'
-        : e.s === 'servolastup'
-          ? 'servowc'
+      ? 'gimbalbig'
+      : 'gimballaser'
+    : e.s === 'gimballand' && e.emp
+      ? 'gimbalbighit'
+      : e.s === 'gimballast'
+        ? 'gimbalbig'
+        : e.s === 'gimballastup'
+          ? 'gimbalwc'
           : e.s;
 const NUE = { coil: 'ncoil', rush: 'nrush', bite: 'nbite', charge: 'ncharge', rise: 'nrise', thunder: 'nthunder', skid: 'nskid', inhale: 'ninhale', roar: 'nroar', tail: 'ntail', slap: 'nsting' };
 // Boulder's, picked by Clug on the sound boards (BOULD2 in sound.js)
@@ -660,7 +660,7 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 const ring = (x, y, r, c = 'fg', k = 'ring') => fx.push({ k, x, y, r, c, t: 0 });
 const gooey = u => W3 && W3.goo(u.key);
 const fancy = u => W3 && W3.styled(u.key); // has the new effects, see look.fx in champs.js
-// Servo's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
+// Gimbal's hits flash the body a deep cyan (linear colour), so his own white-hot impact still reads on top
 const SVHITW = { r: .45, g: .13, b: .012 },
   SVHIT = { r: .1, g: .42, b: .55 };
 
@@ -668,7 +668,7 @@ const SVHITW = { r: .45, g: .13, b: .012 },
 function react(e) {
   const mine = e.u === me;
   const S = Snd.play;
-  if (window.SVLOG && ((e.u && e.u.key === 'servo') || (e.by && e.by.key === 'servo'))) {
+  if (window.SVLOG && ((e.u && e.u.key === 'gimbal') || (e.by && e.by.key === 'gimbal'))) {
     SVLOG.push(['ev ' + e.k + (e.s ? ' ' + e.s : ''), +w.t.toFixed(4), +((W3 && W3.now) || 0).toFixed(4)]);
   }
   if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
@@ -931,28 +931,28 @@ function react(e) {
       if (
         W3 &&
         e.u &&
-        e.u.key === 'servo' &&
-        (e.s === 'servoland' ||
-          e.s === 'servowhit' ||
-          e.s === 'servoehit' ||
-          e.s === 'servopierce' ||
-          (e.s === 'servoshot' && e.mode === 'laser'))
+        e.u.key === 'gimbal' &&
+        (e.s === 'gimballand' ||
+          e.s === 'gimbalwhit' ||
+          e.s === 'gimbalehit' ||
+          e.s === 'gimbalpierce' ||
+          (e.s === 'gimbalshot' && e.mode === 'laser'))
       ) {
         const q = e.t && typeof e.t === 'object' ? e.t : view.units.find(u => u.id === e.t);
         if (q) {
           W3.hit(
             e.u,
             q,
-            e.s === 'servoehit' ? 1.8 : e.s === 'servopierce' ? .8 : e.emp && e.mode === 'laser' ? 1.7 : 1.2,
+            e.s === 'gimbalehit' ? 1.8 : e.s === 'gimbalpierce' ? .8 : e.emp && e.mode === 'laser' ? 1.7 : 1.2,
             mine,
             e.s,
-            e.s === 'servoehit' ? undefined : e.s === 'servowhit' ? SVHITW : SVHIT
+            e.s === 'gimbalehit' ? undefined : e.s === 'gimbalwhit' ? SVHITW : SVHIT
           );
         }
-        if (mine && e.s === 'servoehit') shake = Math.max(shake, .22);
+        if (mine && e.s === 'gimbalehit') shake = Math.max(shake, .22);
         if (mine && e.emp && e.mode === 'laser') shake = Math.max(shake, .18);
       }
-      if (mine && e.s === 'servolast') shake = Math.max(shake, .35);
+      if (mine && e.s === 'gimballast') shake = Math.max(shake, .35);
       S(
         (e.u &&
           ((e.u.key === 'nue' && NUE[e.s]) ||
@@ -963,11 +963,11 @@ function react(e) {
             (e.u.key === 'drunk' && drunkSound(e)) ||
             (e.u.key === 'roamer' && ROAM[e.s]) ||
             (e.u.key === 'boulder' && BOULD[e.s]) ||
-            (e.u.key === 'servo' && servoSays(e)))) ||
+            (e.u.key === 'gimbal' && gimbalSays(e)))) ||
           e.s,
         e.v && e.v !== 'zap' ? e : e.u,
         1,
-        e.u && e.u.key === 'servo' && !mine ? .55 : 1
+        e.u && e.u.key === 'gimbal' && !mine ? .55 : 1
       );
       if (e.u && e.u.key === 'roamer') roamHeard(e);
       if (e.u && e.u.key === 'boulder') bouldHeard(e);
@@ -1076,9 +1076,9 @@ function react(e) {
       /* Clobber's jab and hook bring their own sound, so his normal hit stays out of it */
       if (!(Math.abs(w.t - e.u.powered) < .05)) S(said(e.u).swing, e.t, 1, mine ? 1 : .5);
       if (W3 && W3.landed(e.u, e.t, mine)) return;
-      if (W3 && e.u.key !== 'servo') W3.hit(e.u, e.t, 1.2, mine);
-      /* everyone hit flashes, freezes and flinches. Servo's shots travel: his hit shows when it lands (servoland), or
-         at once for R's lasers (servoshot) */
+      if (W3 && e.u.key !== 'gimbal') W3.hit(e.u, e.t, 1.2, mine);
+      /* everyone hit flashes, freezes and flinches. Gimbal's shots travel: his hit shows when it lands (gimballand), or
+         at once for R's lasers (gimbalshot) */
       if (W3 && W3.restyled('hit', e)) return;
       if (W3 && e.u.key === 'clobber') {
         W3.clHit(e.t.x - e.u.fx * e.t.r * .6, e.t.y - e.u.fy * e.t.r * .6, e.u.fx, e.u.fy);
@@ -1330,7 +1330,7 @@ function amove() {
   mark(p, 'red');
 }
 
-/* an ability aimed by holding its key (look.swing in champs.js, Servo's E). Where you point when you press it is the middle of the swing and stays that way in the world, wherever you drive.
+/* an ability aimed by holding its key (look.swing in champs.js, Gimbal's E). Where you point when you press it is the middle of the swing and stays that way in the world, wherever you drive.
    Pulling the mouse sideways, as seen on the screen, picks the side, and pulling back changes it again. How far you pull means nothing. Let go to swing */
 let swingIt = null;
 // a kit can say that its key goes off as it is pressed after all, and send along what it saw then (tap and press)
@@ -3543,7 +3543,7 @@ function bars(u, x, y) {
      can be seen */
   const k = u.cast || u.eUp || u.wUp || u.fin;
   const seen = casting.get(u);
-  const /* eUp, wUp, fin: Servo's E, W and last shot wind up while he moves, with the same quick bar */ full =
+  const /* eUp, wUp, fin: Gimbal's E, W and last shot wind up while he moves, with the same quick bar */ full =
       k && k.d < 5 ? clamp((k.t + al * TICK) / k.d, 0, 1) : 0;
   if (full) casting.set(u, { at: w.t, k: full });
   const done = !full && seen && w.t - seen.at < .07 && seen.k > .85;
@@ -3580,8 +3580,8 @@ function bars(u, x, y) {
 function feet(u, x, y, t) {
   const foe = u === hover && u.team !== 0;
   const r = u.r;
-  const aimed = me.order && me.order.t === u && !ServoLock.hides(me, u);
-  /* Servo's lock-on replaces this ring when a new look is picked */
+  const aimed = me.order && me.order.t === u && !GimbalLock.hides(me, u);
+  /* Gimbal's lock-on replaces this ring when a new look is picked */
   if (u.kind === 'building') {
     if (u.gone) {
       if (u.type === 'inhib') {
@@ -3602,7 +3602,7 @@ function feet(u, x, y, t) {
   }
 
   const k = 1 - clamp((u.z || 0) / 600, 0, .6);
-  if (!(u.key === 'servo' && W3 && W3.svShade(pen, u, x, y, k))) {
+  if (!(u.key === 'gimbal' && W3 && W3.svShade(pen, u, x, y, k))) {
     pen.circ(x, y, r * .85 * k, 20);
     pen.fill('#0a0c1c', .38 * k);
   }
@@ -4009,18 +4009,18 @@ function draw(dt) {
   W3.boulder.under(view.shots);
   W3.tarot.under(L, pos);
 
-  // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
+  // Gimbal's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);
-  ServoLock.update(
+  GimbalLock.update(
     paused ? 0 : dt,
     me,
     view.units,
-    W3.servo && W3.servo(me),
+    W3.gimbal && W3.gimbal(me),
     pos,
-    view.zones.some(z => z.k === 'servotar' && !z.done && z.own && (z.own.id != null ? z.own.id : z.own) === me.id),
+    view.zones.some(z => z.k === 'gimbaltar' && !z.done && z.own && (z.own.id != null ? z.own.id : z.own) === me.id),
     farOne && { t: farOne, ext: w.rangeTo(me, farOne) - me.range }
   );
-  ServoLock.ground(pen);
+  GimbalLock.ground(pen);
   W3.svAims(pen, L, pos, me, w.hook(me), w.rangeTo, hover, G(mouse.x, mouse.y));
   if (W3.svPools) W3.svPools(pen);
   /* the true size of everything: a shot hits when its circle touches a body's circle */

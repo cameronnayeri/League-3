@@ -39,7 +39,7 @@
    tuneCd  true gives sliders for the cooldowns too
    dmg     with { kit: 'q' } reads its numbers from the sliders qDmg, qUp and qAd. See hurts() in boulder.js
    quiet   numbers that have a slider but are not on the ability card
-   alt     alt(d) gives other cards (words, rows, cd) while a champion tries a second kit, or nothing. See Servo
+   alt     alt(d) gives other cards (words, rows, cd) while a champion tries a second kit, or nothing. See Gimbal
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            fx: basic attacks and hits use the sparks and ribbons from juice.js
            attack: the moves of their model that basic attacks take turns with. Abilities ask for a move themselves, see world.js
@@ -294,11 +294,11 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
   snd: { wind: 'nswing', swing: 'nattack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
   look: { attack: ['attack', 'attack2'], tail: 1 /* its end can light up and leaves a trail, see E in fx/goro-cel.js */ } });
 
-/* ---------- 6. Servo, a laser arm on wheels. Stage 1.5: the rules, drawn as a stand-in capsule. The plan:
-   people/Omie/designs/servo.md ---------- */
-const SERVO_NAME = 'Servo',
-  SERVO_NEAR = 90;
-/* Servo's longer reach. u.lk: whom he is locked onto, u.ext: how much further he reaches now, u.lkG: seconds the lock has left without contact, u.lkA: where the arm points (radians).
+/* ---------- 6. Gimbal, a laser arm on wheels. Stage 1.5: the rules, drawn as a stand-in capsule. The plan:
+   people/Omie/designs/gimbal.md ---------- */
+const GIMBAL_NAME = 'Gimbal',
+  GIMBAL_NEAR = 90;
+/* Gimbal's longer reach. u.lk: whom he is locked onto, u.ext: how much further he reaches now, u.lkG: seconds the lock has left without contact, u.lkA: where the arm points (radians).
    How much further than his attack range he can hit t. pReach 1: never, 2: only the one he is locked onto, 3: whoever stands in the cone round his arm. The rules, the arm and the marks on the street all ask this */
 const TURN = Math.PI * 2;
 const apart = (a, b) => {
@@ -319,8 +319,8 @@ const stretch = (u, t) => {
   return (m === 2 ? u.lk === t : inArm(u, t)) ? (u.ext || 0) + GIVE : 0;
 };
 
-add('servo', {
-  name: SERVO_NAME,
+add('gimbal', {
+  name: GIMBAL_NAME,
   role: 'Marksman. Fast bolts that fire faster the more they land',
   hp: 620,
   hpG: 100,
@@ -478,9 +478,9 @@ add('servo', {
     };
     /* what stops an ability he uses while driving. Orders do not: he can go anywhere */
     const stopped = u => u.stun > 0 || u.up > 0 || !!u.charm || !!u.knock || !!u.cast || !!u.leap || u.dead;
-    /* W. First a short wind up (wUp), then the laser melts a straight strip, the zone 'servotar': it starts at fx, fy, z.x and z.y is its middle, half is half its width, v how fast the laser runs.
+    /* W. First a short wind up (wUp), then the laser melts a straight strip, the zone 'gimbaltar': it starts at fx, fy, z.x and z.y is its middle, half is half its width, v how fast the laser runs.
        Where it lies is fixed when the laser starts. z.len is how much of it there is: less if he is stopped halfway */
-    const NEAR = SERVO_NEAR; // the laser touches down this far in front of him
+    const NEAR = GIMBAL_NEAR; // the laser touches down this far in front of him
 
     function windW(u, K) {
       const W = u.wUp;
@@ -505,7 +505,7 @@ add('servo', {
       const v = K.wLen / K.wSweep;
       const len = K.wLen;
 
-      const z = (u.beam = zone(u, 'servotar', x + (dx * len) / 2, y + (dy * len) / 2, len / 2, len / v + K.wLast, {
+      const z = (u.beam = zone(u, 'gimbaltar', x + (dx * len) / 2, y + (dy * len) / 2, len / 2, len / v + K.wLast, {
         fx: x,
         fy: y,
         half: K.wWide / 2,
@@ -518,7 +518,7 @@ add('servo', {
         every: T,
         run: z => burnt(u, z)
       }));
-      show(u, 'servow', { x, y, dx, dy });
+      show(u, 'gimbalw', { x, y, dx, dy });
       return z;
     }
     /* one step of the strip, only on the server: the laser's front hurts whoever it passes, once, and the tar behind it
@@ -538,7 +538,7 @@ add('servo', {
         if (was < z.len && !z.hit.has(q) && off < z.half + q.r && on > -q.r && on - q.r * .5 <= f && on + q.r >= was) {
           z.hit.add(q);
           damage(u, q, dm(u, 'w'), { spell: 1 });
-          show(u, 'servowhit', { x: q.x, y: q.y, t: q });
+          show(u, 'gimbalwhit', { x: q.x, y: q.y, t: q });
         }
 
         if (neo(u) && on > -q.r && on <= f + q.r && off < z.half + q.r) (u.tarT || (u.tarT = new Map())).set(q, w.t);
@@ -568,7 +568,7 @@ add('servo', {
       z.len = Math.max(1, frontOf(z));
       z.on = z.len;
       z.d = z.t + k(u).wLast;
-      show(u, 'servowstop', { x: z.fx, y: z.fy, n: z.len, d: z.d });
+      show(u, 'gimbalwstop', { x: z.fx, y: z.fy, n: z.len, d: z.d });
     }
     /* the longer reach. A basic attack that leaves locks him onto its target, and only from there on driving away earns reach. What counts is how much further from them his OWN driving takes him in this step,
        so driving in circles or back and forth earns nothing over all, and what the enemy does never earns any. Being thrown, or blinking, earns nothing either, but coming nearer always costs.
@@ -610,7 +610,7 @@ add('servo', {
        They stop where their own path crosses the middle of the strip's width. If it never does (they only clip a corner, fly along it, or were already in it and are leaving), they stop a little way in.
        Only tar that is there already counts, they never fly further than the knock would have, and a wall still stops them first */
     function snare(u, t, kn) { const h0 = kn.v * T; if (kn.tar) { kn.v = Math.max(520, kn.v0 * Math.sqrt(Math.max(0, kn.left / kn.far))); return; }
-      for (const z of w.zones) { if (z.k !== 'servotar' || z.own !== u || z.done || z.d - z.t < .08) continue; const ready = Math.min(z.len, (z.t - .05) * z.v); if (ready < 40) continue;
+      for (const z of w.zones) { if (z.k !== 'gimbaltar' || z.own !== u || z.done || z.d - z.t < .08) continue; const ready = Math.min(z.len, (z.t - .05) * z.v); if (ready < 40) continue;
         const a = (t.x - z.fx) * z.dx + (t.y - z.fy) * z.dy, b = (t.y - z.fy) * z.dx - (t.x - z.fx) * z.dy, da = kn.dx * z.dx + kn.dy * z.dy, db = kn.dy * z.dx - kn.dx * z.dy; // along the strip and off its middle: where they are and which way they fly
         let i = 0, o = kn.left; for (const [p, d, lo, hi] of [[a, da, 0, ready], [b, db, -z.half, z.half]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) o = -1; continue; } const x = (lo - p) / d, y = (hi - p) / d; i = Math.max(i, Math.min(x, y)); o = Math.min(o, Math.max(x, y)); } // from how far to how far their path is over tar
         const lands = o >= kn.left - 1e-6; // the knock ends in the tar by itself
@@ -630,7 +630,7 @@ add('servo', {
       const [on, off] = at(z, t);
       if (on < -t.r || on > z.len + t.r || off > z.half + t.r * .5) return;
       slow(t, K.eCatch / 100, K.eCatchT);
-      show(u, 'servocatch', { x: t.x, y: t.y, dx: kn.dx, dy: kn.dy, t });
+      show(u, 'gimbalcatch', { x: t.x, y: t.y, dx: kn.dx, dy: kn.dy, t });
     }
     /* E, the paddle. a0 is the middle of the cone and never moves, dir which way he swings: 1 is counterclockwise. A
        short wind up, then the head sweeps from one edge of the cone to the other */
@@ -777,7 +777,7 @@ add('servo', {
           u.eTag.delete(q);
           slow(q, K.eCatch / 100, K.eCatchT);
           const d = dist(u, q) || 1;
-          show(u, 'servocatch', { x: q.x, y: q.y, dx: (q.x - u.x) / d, dy: (q.y - u.y) / d, t: q });
+          show(u, 'gimbalcatch', { x: q.x, y: q.y, dx: (q.x - u.x) / d, dy: (q.y - u.y) / d, t: q });
         }
       }
     }
@@ -804,7 +804,7 @@ add('servo', {
           was: new Map(),
           go: 0
         };
-        show(u, 'servoe', { a0: E.a0, dir: E.dir });
+        show(u, 'gimbale', { a0: E.a0, dir: E.dir });
       }
     }
     /* one step of the swing. Between two steps the head turns up to 10 degrees and everyone moves, so it is looked at in small slices: an enemy is hit when the arm's line touches the circle of their body.
@@ -870,7 +870,7 @@ add('servo', {
               done: (t, kn) => stuck(u, t, kn)
             });
           }
-          show(u, 'servoehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q });
+          show(u, 'gimbalehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q });
           return;
         }
       });
@@ -916,7 +916,7 @@ add('servo', {
         (u.fired || (u.fired = [])).push(w.t);
         if (u.fired.length > 8) u.fired.shift();
       }
-      show(u, 'servoshot', { mode: 'laser', ap, lit, emp, used: emp ? lit : 0, six, t, dx, dy, x: u.x, y: u.y, r: d0, n: len, wide: width / 2 });
+      show(u, 'gimbalshot', { mode: 'laser', ap, lit, emp, used: emp ? lit : 0, six, t, dx, dy, x: u.x, y: u.y, r: d0, n: len, wide: width / 2 });
 
       const got = d0 <= len + t.r ? [t] : [];
       hits(u, u.x + (dx * len) / 2, u.y + (dy * len) / 2, len / 2 + width, q => {
@@ -930,7 +930,7 @@ add('servo', {
       for (const q of got) {
         const more = emp && champs.length > 1 && q.kind === 'champ' ? 1 + K.nqLine / 100 : 1;
         dealt += damage(u, q, base * (q === t ? 1 : rest) * more, { basic: q === t ? 1 : 0 });
-        if (q !== t) show(u, 'servopierce', { x: q.x, y: q.y, dx, dy, t: q, used: emp ? lit : 0, emp });
+        if (q !== t) show(u, 'gimbalpierce', { x: q.x, y: q.y, dx, dy, t: q, used: emp ? lit : 0, emp });
       }
 
       if (CL) return;
@@ -969,7 +969,7 @@ add('servo', {
         const h = waiting(u) || u.due;
         u.due = null;
         u.fin = { t: 0, d: K.nrAim, a: Math.atan2(h.y - u.y, h.x - u.x), auto: 1 };
-        show(u, 'servolastup', { a0: u.fin.a, d: K.nrAim });
+        show(u, 'gimballastup', { a0: u.fin.a, d: K.nrAim });
       }
       if (u.rHit && !u.rHit.t.dead && w.sees(u.team, u.rHit.t)) {
         u.rHit.x = u.rHit.t.x;
@@ -989,12 +989,12 @@ add('servo', {
       const dx = Math.cos(L.a);
       const dy = Math.sin(L.a);
       const half = K.nrWide / 2;
-      show(u, 'servolast', { x: u.x, y: u.y, dx, dy, r: K.nrLen * .6, n: K.nrLen, wide: half });
+      show(u, 'gimballast', { x: u.x, y: u.y, dx, dy, r: K.nrLen * .6, n: K.nrLen, wide: half });
       const d = deals(u, 'r') * (1 + Math.min(K.nrMax, K.nrPer * (u.rCh || 0)) / 100);
       hits(u, u.x + (dx * K.nrLen) / 2, u.y + (dy * K.nrLen) / 2, K.nrLen / 2 + half, q => {
         if (!onLine(u.x, u.y, dx, dy, K.nrLen, half, q)) return;
         damage(u, q, d, { spell: 1 });
-        show(u, 'servopierce', { x: q.x, y: q.y, dx, dy, t: q, used: 0, emp: 1 });
+        show(u, 'gimbalpierce', { x: q.x, y: q.y, dx, dy, t: q, used: 0, emp: 1 });
       });
       u.rCh = 0;
     }
@@ -1108,31 +1108,31 @@ add('servo', {
         }
         const o = { mode: laser ? 'laser' : 'bolt', ap, lit, emp, used, t, dx, dy };
         if (!laser) {
-          show(u, 'servoshot', { ...o, x: u.x + dx * 40, y: u.y + dy * 40 });
+          show(u, 'gimbalshot', { ...o, x: u.x + dx * 40, y: u.y + dy * 40 });
 
           const s = send(
             u,
             t,
-            emp ? 'servoemp' : 'servobolt',
+            emp ? 'gimbalemp' : 'gimbalbolt',
             K.pBolt,
             q => {
               const none = neo(u) && safe(q);
               const d = hurt(u, q, base, used, 1);
               if (!none) light(u);
               log(u, { d: Math.round(d), n: 1, emp: emp ? used : -1, mode: 'bolt' });
-              show(u, 'servoland', { v: 'none', x: q.x, y: q.y, t: q, emp, used });
+              show(u, 'gimballand', { v: 'none', x: q.x, y: q.y, t: q, emp, used });
             },
             0,
             { x: u.x + dx * 40, y: u.y + dy * 40 }
           );
 
           s.used = used;
-          s.lost = () => show(u, 'servolost', { v: 'none', x: s.x, y: s.y, emp, used });
+          s.lost = () => show(u, 'gimballost', { v: 'none', x: s.x, y: s.y, emp, used });
           return;
         }
         const width = emp ? wide(u, used) : K.rLine;
         const len = Math.max(K.rLen, d0 + t.r); // it always gets to the target
-        show(u, 'servoshot', { ...o, x: u.x, y: u.y, r: d0, n: len, wide: width / 2 });
+        show(u, 'gimbalshot', { ...o, x: u.x, y: u.y, r: d0, n: len, wide: width / 2 });
         let dealt = hurt(u, t, base, used, 1);
         let more = 0;
 
@@ -1143,7 +1143,7 @@ add('servo', {
           if (on > 0 && on <= len + q.r && off < width / 2 + q.r) {
             more++;
             dealt += hurt(u, q, base, used, K.rSide / 100);
-            show(u, 'servopierce', { x: q.x, y: q.y, dx, dy, t: q, used, emp });
+            show(u, 'gimbalpierce', { x: q.x, y: q.y, dx, dy, t: q, used, emp });
           }
         });
 
@@ -1156,7 +1156,7 @@ add('servo', {
         u.ovArm = 1;
         u.ovT = k(u).qLast;
         u.atk = 0;
-        show(u, 'servoq', { n: u.ovN });
+        show(u, 'gimbalq', { n: u.ovN });
       },
       /* the spot he aims at is moved out past the end of the strip, so driving on during the wind up never turns it round */
       w(u, c) {
@@ -1167,7 +1167,7 @@ add('servo', {
         /* straight out of E's swing the arm is already moving: W follows at once */
         u.wUp = { t: 0, d, x: u.x + a[0] * far, y: u.y + a[1] * far };
         u.atk = Math.max(u.atk, d + T);
-        show(u, 'servowc');
+        show(u, 'gimbalwc');
       },
       /* c.a: the direction the key was pressed in, c.s: the side the mouse was pulled to. A bot only gives a spot */
       swingWay,
@@ -1181,14 +1181,14 @@ add('servo', {
           u.eUp = { t: 0, d: K.neWind, a0: wrap(to - s * half(K)), dir: s };
           u.atk = Math.max(u.atk, K.neWind + K.neTime + T);
           if (c.then) u.sbuf = c.then;
-          show(u, 'servoeup', { a0: u.eUp.a0, dir: s, d: K.neWind });
+          show(u, 'gimbaleup', { a0: u.eUp.a0, dir: s, d: K.neWind });
           return;
         }
         const a0 = Number.isFinite(c.a) ? c.a : Math.atan2(a[1], a[0]);
         const dir = c.s === 1 || c.s === -1 ? c.s : swingWay(u, a0);
         u.eUp = { t: 0, d: K.eWind, a0, dir };
         u.atk = Math.max(u.atk, K.eWind + K.eTime + T);
-        show(u, 'servoeup', { a0, dir, d: K.eWind });
+        show(u, 'gimbaleup', { a0, dir, d: K.eWind });
       },
       /* no cast time and nothing he cannot do meanwhile: what you see him do is only looks */
       r(u, c) {
@@ -1198,12 +1198,12 @@ add('servo', {
           u.due = null;
           u.fin = { t: 0, d: k(u).nrAim, a: Math.atan2(dy, dx), auto: 0 };
           u.atk = Math.max(u.atk, u.fin.d + T);
-          show(u, 'servolastup', { a0: u.fin.a, d: u.fin.d });
+          show(u, 'gimballastup', { a0: u.fin.a, d: u.fin.d });
           return;
         }
         Object.assign(u, { fin: null, due: null, reT: 0, rHit: null, rCh: 0, rN: 0 });
         u.sen = k(u).rTime;
-        show(u, 'servor');
+        show(u, 'gimbalr');
       }
     };
   },
@@ -1215,7 +1215,7 @@ add('servo', {
   snd: {},
   plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
-  look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
+  look: { stub: 'gimbal', near: GIMBAL_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
 });
 
 /* ---------- Beebo, not finished: his basic attack, the bomb (Q) and the bat (W). dev: nobody can pick him, the Workshop is the only way to him. Omie's, in a file of his own ---------- */
@@ -1473,7 +1473,7 @@ for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, ai2, snd, 
 /* tuneCd: a slider for the cooldown at every rank */
 for (const [key, o] of Object.entries(LIST)) if (o.tuneCd) for (const k of 'qwer') o.cd[k].forEach((v, i) => sliders.push({ key, path: `cd.${k}.${i}`, name: `${k.toUpperCase()} cooldown at rank ${i + 1}`, min: .5, max: round(v * 3), step: .5, unit: ' s' }));
 
-/* how far through his swing Servo's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
+/* how far through his swing Gimbal's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
 const swing = p => { p = Math.min(1, Math.max(0, p)); return .35 * p + .65 * p * p; };
 
 /* the same turned round, for his new E: fastest at the start */

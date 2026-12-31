@@ -3,7 +3,7 @@
    The drawing side: the strike comes in the same step as the rules' hit, once. node test/beebo-attack.js say prints the times */
 const { M, MAPS, ok } = require('./lib.js');
 const say = process.argv[2] === 'say';
-require('../public/servo.js');
+require('../public/gimbal.js');
 const Human = require('../public/human.js');
 const nodes = require('./glb.js')(__dirname + '/../public/assets/beebo.glb');
 const MOVES = JSON.parse(require('fs').readFileSync(__dirname + '/../public/moves/beebo.json'));

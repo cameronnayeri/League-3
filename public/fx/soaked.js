@@ -382,7 +382,7 @@
      her reach ends. The colors of her Q, blue at the head and white toward the tail. Only the player on Snorkel sees it */
   function reaching() {
     const I = set('si');
-    const lock = window.ServoLock;
+    const lock = window.GimbalLock;
     if (!lock || !(I.thick > 0) || env.off('snorkel', 'reach')) return;
     const { rings, arc } = lock.wet();
     const run = env.NOW * I.flow;

@@ -1,10 +1,10 @@
 'use strict';
-/* Where Servo's light comes from: the point every effect starts at (rig.ring and rig.ap) has to be the front of the emitter as gfx.js draws it, in every move, driving, with recoil and with the barrel open.
+/* Where Gimbal's light comes from: the point every effect starts at (rig.ring and rig.ap) has to be the front of the emitter as gfx.js draws it, in every move, driving, with recoil and with the barrel open.
    The bones are put together here the way gfx.js does it (pose(): place, then turn in the order ZYX), from the same numbers the picture gets. No page needed */
-require('../public/servo.js');
+require('../public/gimbal.js');
 const T = require('three');
-const A = globalThis.ServoAnim;
-const RIG = globalThis.ServoRig;
+const A = globalThis.GimbalAnim;
+const RIG = globalThis.GimbalRig;
 const D = RIG.D;
 const RAD = Math.PI / 180;
 const rec = RIG.body();

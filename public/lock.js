@@ -1,4 +1,4 @@
-/* Servo's lock-on: what the player playing Servo sees on the enemy he is attacking. Drawing only: it never touches the rules,
+/* Gimbal's lock-on: what the player playing Gimbal sees on the enemy he is attacking. Drawing only: it never touches the rules,
    never delays a shot, and knows only what this picture shows (units out of sight or dead are let go at once, where they were last seen).
    A reticle on the ground round the target.
    It converges in about 0.1 s, tightens a little with each shot (never adding up), and opens outward and fades when he lets go. Only one at a time.
@@ -49,11 +49,11 @@ let R = null;
 let lastShot = null;
 let shown = new Set();
 
-/* once a picture, before drawing. me: the local champion; units: what the player sees; sv: W3.servo(me); dt: the game's
-   picture time (0 when paused); far: { t, ext }, for a champion who is not Servo, whom he reaches from further away and by how much, or nothing */
+/* once a picture, before drawing. me: the local champion; units: what the player sees; sv: W3.gimbal(me); dt: the game's
+   picture time (0 when paused); far: { t, ext }, for a champion who is not Gimbal, whom he reaches from further away and by how much, or nothing */
 function update(dt, me, units, sv, pos, tar, far) {
   shown = new Set(units.filter(u => !u.dead && !u.gone));
-  const on = me && me.key === 'servo' && !me.dead;
+  const on = me && me.key === 'gimbal' && !me.dead;
   const her = !on && me && !me.dead && far && shown.has(far.t) ? far : null;
   if (R) {
     R.t += dt;
@@ -65,10 +65,10 @@ function update(dt, me, units, sv, pos, tar, far) {
   if (X) X.tar = tar;
   /* his own tar is down: the arc steps back, or it looks like a part of W */
   if (!on && !her) {
-    if (L && me && !me.dead && me.key !== 'servo') {
+    if (L && me && !me.dead && me.key !== 'gimbal') {
       letGo(L, K.release);
       L = null;
-    } else if (!me || me.dead || me.key === 'servo') {
+    } else if (!me || me.dead || me.key === 'gimbal') {
       L = null;
       R = null;
     }
@@ -252,7 +252,7 @@ function drawArc(pen) {
 
 // the red ring stays off where the reticle shows the same thing. t: the one it would go round
 function hides(me, t) {
-  return me && (me.key === 'servo' || !!(t && L && L.u === t));
+  return me && (me.key === 'gimbal' || !!(t && L && L.u === t));
 }
 
 /* the reticle, drawn with the street pen so people stand in front of it */
@@ -316,7 +316,7 @@ const state = () => ({
   arc: X && { ...X }
 });
 
-root.ServoLock = {
+root.GimbalLock = {
   K,
   LOOK,
   COLOURS,

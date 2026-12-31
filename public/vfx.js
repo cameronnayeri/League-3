@@ -139,7 +139,7 @@ void main() {
   float win = (1.0 - smoothstep(0.6, 1.0, abs(p.x))) * (1.0 - smoothstep(0.6, 1.0, abs(p.y))); // zero before the edge of the square, or the glow shows its outline
   gl_FragColor = vec4((uEdge * edge + uCore * core) * on * uBright * win, 0.0);
 }`;
-/* Servo's basic attack: the slug, the muzzle flash, the impact, its fragments and the lens glint. One shader, a mode each. Sizes in game units on the quad.
+/* Gimbal's basic attack: the slug, the muzzle flash, the impact, its fragments and the lens glint. One shader, a mode each. Sizes in game units on the quad.
    Drawn in immediate mode: world.js puts what is alive this picture, with its age, and it is gone the next picture unless put again */
 const SV = {
   coreLen: 36,
@@ -160,7 +160,7 @@ const SV = {
   splashA: 50,
   splashB: 32,
   splashW: 11,
-  splashLean: 26, // 15 to 60 ms: two unequal wedges across the shot, leaning back toward Servo by this many degrees
+  splashLean: 26, // 15 to 60 ms: two unequal wedges across the shot, leaning back toward Gimbal by this many degrees
   fragMin: 3,
   fragMax: 5,
   fragStart: .026,
@@ -173,7 +173,7 @@ const SV = {
   glint: 11,
   resolution: 1,
   bloom: .22,
-  bloomFrom: .6, // lens glint size; the layer renders at least this sharp while Servo's shots show; Servo's own glow (never Eon's)
+  bloomFrom: .6, // lens glint size; the layer renders at least this sharp while Gimbal's shots show; Gimbal's own glow (never Eon's)
   /* stage 3C, the passive: glow at 4, 5 and 6 emitters, a very small flutter and an occasional tick at 6, the flare
      when 6 is reached */
   glow4: .2,
@@ -211,14 +211,14 @@ const SV = {
   body: '#55f5ff',
   edge: '#00bdeb',
   glow: '#008fd8',
-  /* R, Convergence: the light of the shots (fx/servo-shot.js), the light inside the open barrel (dark to bright), and
+  /* R, Convergence: the light of the shots (fx/gimbal-shot.js), the light inside the open barrel (dark to bright), and
      for how many seconds before a shot the lenses light up */
   R: { ignite: .06, light: '#4fdcff', inner: ['#0f4a5c', '#38c8e6', '#b8f6ff'], core: '#f4ffff', body: '#35e0ff', edge: '#00b4f0', glow: '#0a5fd0' },
   E: { core: '#fffaf0', body: '#ffc45a', edge: '#ff9a2e', glow: '#a8560c' }, // E's hits: metal on something, not energy
   coreBright: 2.4,
   bodyBright: 1.2,
   glowBright: .26,
-  /* W, Meltdown, drawn by fx/servo-heat.js. hot: the colours of the small pieces, power: how strong its light is, igniteT: how long it starts stronger, after: how long its last light takes,
+  /* W, Meltdown, drawn by fx/gimbal-heat.js. hot: the colours of the small pieces, power: how strong its light is, igniteT: how long it starts stronger, after: how long its last light takes,
      sparks and puffs of vapour a second, the sparks' speed and life, light: where it bites, how far and how strong */
   W: { hot: { core: '#fffcea', body: '#ffb62c', edge: '#ff7a08', glow: '#b22a04' }, power: 1, igniteT: .09, after: .1, sparks: 70, sparkV: [260, 760], sparkLife: [.1, .26], sparkLen: 30, vapour: 16, light: [400, 2.7] }
 };
@@ -327,13 +327,13 @@ function create(renderer) {
   /* pools: made once, reused */
   const bolts = [], flashes = [], live = new Map(), lit = []; let seeds = 0, clock = 0;
   function boltMesh() { let b = bolts.find(b => !b.on); if (b) return b; const U = { uPad: { value: .03 }, uStrokes: { value: strokes }, uNoise: { value: noise }, ...Object.fromEntries(NAMES.map(k => [k, { value: 0 }])), ...Object.fromEntries(CNAMES.map(([k]) => [k, { value: new THREE.Color() }])) }; const m = boltMat.clone(); m.uniforms = U; b = { mesh: new THREE.Mesh(quad, m), U, on: false }; b.mesh.frustumCulled = false; scene.add(b.mesh); bolts.push(b); return b; }
-  const svScene = new THREE.Scene(); /* Servo's pieces get a pass of their own with their own glow, so they look the same whether or not an Eon effect is on screen */
-  const svMat = new THREE.ShaderMaterial({ name: 'Servo: shots', vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
+  const svScene = new THREE.Scene(); /* Gimbal's pieces get a pass of their own with their own glow, so they look the same whether or not an Eon effect is on screen */
+  const svMat = new THREE.ShaderMaterial({ name: 'Gimbal: shots', vertexShader: VERT, fragmentShader: SV_FS, side: THREE.DoubleSide, ...premult, uniforms: {} }), svs = []; let svN = 0;
   function svMesh() { let m = svs[svN]; if (!m) { const U = Object.fromEntries('uMode uK uL uW uB uTrav uC uH uT uG uX'.split(' ').map(k => [k, { value: 0 }])); for (const [k, c] of [['uCore', SV.core], ['uBody', SV.body], ['uEdge', SV.edge], ['uGlow', SV.glow]]) U[k] = { value: new THREE.Color(c) }; Object.assign(U, Strips.owned(), { uTri: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uHow: { value: new THREE.Vector2() } });
     const mt = svMat.clone(); mt.uniforms = U; m = { mesh: new THREE.Mesh(quad, mt), U }; m.mesh.frustumCulled = false; svScene.add(m.mesh); svs.push(m); } svN++; m.mesh.visible = true; return m; }
   function flashMesh() { let f = flashes.find(f => !f.on); if (f) return f; const U = { uK: { value: 0 }, uLand: { value: 0 }, uBright: { value: 1 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() } }; const m = flashMat.clone(); m.uniforms = U; f = { mesh: new THREE.Mesh(quad, m), U, on: false }; f.mesh.frustumCulled = false; scene.add(f.mesh); flashes.push(f); return f; }
   const bit = () => { const s = Strips.sheet(); s.strip(0, [[0, 0, 1, 1], [1, 0, 1, 1]]); return s.done(); }; // the smallest drawing. A program made ready with another kind of shape would not be used again
-  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1, drawnN = 1, maker = null, veil = VEIL; // drawings (strips.js), in the same pass as Servo's pieces
+  const drawn = new Map(), across = new THREE.Vector3(); let glowK = 1, drawnN = 1, maker = null, veil = VEIL; // drawings (strips.js), in the same pass as Gimbal's pieces
   const v3 = new THREE.Vector3(), ax = new THREE.Vector3(), to = new THREE.Vector3(), n = new THREE.Vector3(), s = new THREE.Vector3(), m4 = new THREE.Matrix4();
   /* who made a piece, for Strips.SOLID. Worked out once a picture for everyone who made one. Not drawn with an ink line this picture (out of sight), or no numbered picture at all: nothing hides it */
   const F3 = new THREE.Vector3(), D3 = new THREE.Vector3();
@@ -365,9 +365,9 @@ function create(renderer) {
     bolt(key, at, travelled, range) { let b = live.get(key); if (!b) { b = boltMesh(); b.on = true; b.seed = 8 + (seeds++ % 997) * 7.13; b.after = 0; live.set(key, b); } b.at = { ...at, travelled: Math.max(0, travelled) }; b.seen = true; b.ran = clamp((travelled + 40) / (range || 1200), 0, 1); },
     /* kind: 'release' or 'land'. at: { x, y, z, dx, dy } */
     flash(kind, at) { const f = flashMesh(); f.on = true; f.t = 0; f.kind = kind; f.at = at; },
-    /* Servo's basic attack, one piece this picture. kind: slug (at = its front), muzzle (at = the aperture), hit, shard or glint (at = the middle).
+    /* Gimbal's basic attack, one piece this picture. kind: slug (at = its front), muzzle (at = the aperture), hit, shard or glint (at = the middle).
        o: { x, y, z, dx, dy, k (0 to 1, its age), len, wide, bright, trav (slug: how far it has come) } */
-    servo(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4, halo: 5 }[kind], m = svMesh(), U = m.U;
+    gimbal(kind, o) { const M = { slug: 0, muzzle: 1, hit: 2, shard: 3, glint: 4, halo: 5 }[kind], m = svMesh(), U = m.U;
       let dx = o.dx ?? 0, dy = o.dy ?? 0, dz = o.dz ?? 0; const f = Math.hypot(dx, dy, dz); if (f > 1e-9) { dx /= f; dy /= f; dz /= f; } else { dx = 1; dy = 0; dz = 0; } // a zero along x is real: never swap it for 1
       const cl = o.core ?? SV.coreLen, hf = o.half ?? SV.coreHalf, tl = o.tail ?? SV.tail, sc = o.scale || 1; // a slug may be slimmer (Q's rounds); an impact bigger
       const L = o.len || (M === 0 ? cl + tl + 44 : M === 1 ? SV.muzzleLen : M === 5 ? (o.ring || 19) * 7 : SV.hitSize * sc), W = o.wide || (M === 0 ? hf * 2 * SV.glowWide * 1.6 : M === 1 ? SV.muzzleWide : L);
@@ -384,13 +384,13 @@ function create(renderer) {
     /* another file's own scene in this layer, with its own glow: { scene, on, glow, from }. on says if there is anything in it this picture. First used by blade.js */
     layer(q) { more.push(q); const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); const done = renderer.compileAsync(q.scene, new THREE.PerspectiveCamera()); renderer.setRenderTarget(out); return done; },
     clear() { for (const b of bolts) b.on = false; for (const f of flashes) f.on = false; live.clear(); },
-    /* the shaders in here, got ready before they are needed (see soon() in world.js). for everybody: the glow and putting the layer on the screen. For one champion: jobs('eon'), jobs('servo'). prep: from gfx.js */
+    /* the shaders in here, got ready before they are needed (see soon() in world.js). for everybody: the glow and putting the layer on the screen. For one champion: jobs('eon'), jobs('gimbal'). prep: from gfx.js */
     warm: () => ({ name: 'Glow', start() { const cam = new THREE.PerspectiveCamera(), all = new THREE.Scene(), add = (m, g = quad) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; all.add(q); }; for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) add(m);
       this.finish = () => { const was = renderer.getRenderTarget(), auto = renderer.autoClear, cut = renderer.getScissorTest(); renderer.setScissorTest(false); layer.setSize(8, 8); bloom.setSize(64, 64); renderer.setRenderTarget(layer); renderer.render(all, cam); bloom.strength = 0; bloom.render(renderer, null, layer, 0, false); renderer.setRenderTarget(was); renderer.autoClear = auto; renderer.setScissorTest(cut); };
       const out = renderer.getRenderTarget(); renderer.setRenderTarget(layer); const a = renderer.compileAsync(all, cam); renderer.setRenderTarget(null); const b = renderer.compileAsync(putScene, flat); renderer.setRenderTarget(out);
       return Promise.all([a, b]); } }),
     jobs(who, prep) { const on = { layer: true }; if (who === 'eon') return [prep('Eon: bolt', boltMat, on), prep('Eon: flash', flashMat, on)];
-      if (who === 'servo') return [prep('Servo: shots', svMat, on), ...(window.DRAWINGS || []).map(a => prep('Servo: ' + (a.name || 'drawing'), Strips.material(a, premult), { ...on, geo: bit() }))]; return []; },
+      if (who === 'gimbal') return [prep('Gimbal: shots', svMat, on), ...(window.DRAWINGS || []).map(a => prep('Gimbal: ' + (a.name || 'drawing'), Strips.material(a, premult), { ...on, geo: bit() }))]; return []; },
     /* after the game picture: every effect into the layer, its glow, then onto the screen */
     draw(camera, dt) {
       maker = null; veil = VEIL; const t = (clock += dt); // the effect's own time, at the game's speed

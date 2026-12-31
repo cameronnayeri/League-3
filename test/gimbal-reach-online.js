@@ -1,10 +1,10 @@
-// Servo's longer reach over a slow line: his page has it at once, the server decides, the other player sees the arm's
+// Gimbal's longer reach over a slow line: his page has it at once, the server decides, the other player sees the arm's
 // numbers too, and everyone agrees again when it is over
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('Omie', 'servo');
+  const A = player('Omie', 'gimbal');
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
@@ -27,7 +27,7 @@ const { srv, player, server, started } = online();
     await wait(900);
     a.stats.big = 0;
   };
-  const shots = () => A.ev.filter(e => e[1] === 'show:servoshot').length;
+  const shots = () => A.ev.filter(e => e[1] === 'show:gimbalshot').length;
   const shoot = async () => {
     const n = shots();
     a.cmd({ k: 'attack', id: foe().id });
@@ -64,7 +64,7 @@ const { srv, player, server, started } = online();
   await wait(300);
   ok(
     'and it really hits',
-    B.ev.some(q => q[1] === 'show:servoland')
+    B.ev.some(q => q[1] === 'show:gimballand')
   );
   ok('never pulled about', a.stats.big < 40, (a.stats.big || 0).toFixed(0));
   /* six times shoot and drive, to and fro: it never drifts apart */

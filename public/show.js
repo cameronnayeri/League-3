@@ -239,8 +239,8 @@ window.Show = c => {
     );
   }
 
-  /* ---------- Servo: a test layout, controls and what the rules are doing ---------- */
-  const servo = el('div', 'layers');
+  /* ---------- Gimbal: a test layout, controls and what the rules are doing ---------- */
+  const gimbal = el('div', 'layers');
   const read = el('pre', 'mut');
 
   read.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';
@@ -267,8 +267,9 @@ window.Show = c => {
     }
     c.w.zones.length = c.w.shots.length = 0;
   }
-  /* Servo's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
-  const ANIM0 = { ...ServoAnim.ANIM };
+  /* Gimbal's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
+  const ANIM0 = { ...GimbalAnim.ANIM };
+  const LIDS0 = { ...GimbalLids.LIDS };
   const ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
     ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
@@ -314,7 +315,7 @@ window.Show = c => {
   };
 
   // the new kit picks its side by itself
-  const isNew = () => c.me.key === 'servo' && c.me.def.kit.kitNew === 2;
+  const isNew = () => c.me.key === 'gimbal' && c.me.def.kit.kitNew === 2;
   const reachE = () => c.me.def.kit[isNew() ? 'neReach' : 'eReach'];
   const aimE = (dx, dy, s) =>
     c.w.send('me', {
@@ -1546,7 +1547,7 @@ window.Show = c => {
   }
   function drilling() {
     if (!drill) return;
-    if (c.me.key !== 'servo' || !drill.every(d => c.w.units.includes(d.u))) {
+    if (c.me.key !== 'gimbal' || !drill.every(d => c.w.units.includes(d.u))) {
       drill = null;
       return;
     }
@@ -1591,7 +1592,7 @@ window.Show = c => {
      already there where that makes sense */
   function tunes() {
     const out = [];
-    const T = [...Moba.TUNE.values()].filter(t => t.id.startsWith('CHAMPS.servo.kit.'));
+    const T = [...Moba.TUNE.values()].filter(t => t.id.startsWith('CHAMPS.gimbal.kit.'));
     const key = t => t.id.split('.').pop();
     const of = f => T.filter(t => f(key(t)));
     for (const [n, list] of [
@@ -1622,18 +1623,18 @@ window.Show = c => {
                 b,
                 st,
                 '',
-                () => ServoAnim.ANIM[k],
+                () => GimbalAnim.ANIM[k],
                 v => {
-                  ServoAnim.ANIM[k] = v;
+                  GimbalAnim.ANIM[k] = v;
                 },
                 () => ANIM0[k]
               )
             )
           : []),
         kit.btn('Back to the usual numbers', () => {
-          if (n[0] === 'W') for (const k of ['wHigh', 'wOut1', 'wRise']) ServoAnim.ANIM[k] = ANIM0[k];
+          if (n[0] === 'W') for (const k of ['wHigh', 'wOut1', 'wRise']) GimbalAnim.ANIM[k] = ANIM0[k];
           c.ask({ k: 'tune', set: Object.fromEntries(list.map(t => [t.id, null])) });
-          drawServo();
+          drawGimbal();
         })
       );
     }
@@ -1643,15 +1644,15 @@ window.Show = c => {
      out as far as it takes */
   let eShow = 0;
   /* the new kit: the switch, all of its numbers by key, and its scenes */
-  const NEW = 'CHAMPS.servo.kit.kitNew';
+  const NEW = 'CHAMPS.gimbal.kit.kitNew';
   const newKit = v => {
     calmDown();
     c.ask({ k: 'tune', set: { [NEW]: +v } });
-    setTimeout(drawServo, 0);
+    setTimeout(drawGimbal, 0);
   };
   function newPart() {
     const on = () => c.w.tuned[NEW] ?? c.w.was(NEW);
-    const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.servo\.kit\.n[qer][A-Z]/.test(t.id));
+    const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.gimbal\.kit\.n[qer][A-Z]/.test(t.id));
     const get = id => c.w.tuned[id] ?? c.w.was(id);
     return [
       el('h3', '', 'Kit'),
@@ -1680,7 +1681,7 @@ window.Show = c => {
                 ),
                 kit.btn('Back to the usual numbers', () => {
                   c.ask({ k: 'tune', set: Object.fromEntries(list.map(t => [t.id, null])) });
-                  setTimeout(drawServo, 0);
+                  setTimeout(drawGimbal, 0);
                 })
               ];
             })
@@ -1688,7 +1689,7 @@ window.Show = c => {
         : [])
     ];
   }
-  const REACH = 'CHAMPS.servo.kit.eReach';
+  const REACH = 'CHAMPS.gimbal.kit.eReach';
   function ePart() {
     const t = Moba.TUNE.get(REACH);
     const get = () => c.w.tuned[REACH] ?? c.w.was(REACH);
@@ -1701,7 +1702,7 @@ window.Show = c => {
             kit.dial('Reach', t.min, t.max, t.step, t.unit, get, set, () => c.w.was(REACH)),
             seg([[260, '260'], [340, '340'], [450, '450'], [550, '550'], [600, '600']], get, v => {
               set(v);
-              setTimeout(drawServo, 0);
+              setTimeout(drawGimbal, 0);
             })
           ]),
       kit.dial(
@@ -1710,9 +1711,9 @@ window.Show = c => {
         .2,
         .01,
         ' x',
-        () => ServoAnim.ANIM.eSwell,
+        () => GimbalAnim.ANIM.eSwell,
         v => {
-          ServoAnim.ANIM.eSwell = v;
+          GimbalAnim.ANIM.eSwell = v;
         },
         () => ANIM0.eSwell
       ),
@@ -1733,7 +1734,7 @@ window.Show = c => {
   function eMark(pen) {
     const u = c.me;
     const S = u.eUp || u.sweep;
-    if (!eShow || u.key !== 'servo' || !S) return;
+    if (!eShow || u.key !== 'gimbal' || !S) return;
     const K = u.def.kit;
     const [x, y] = c.spot();
     const h = ((isNew() ? K.neArc : K.eArc) * Math.PI) / 360;
@@ -1754,7 +1755,7 @@ window.Show = c => {
   }
   /* R: the numbers of the rules, they are everyone's */
   function rPart() {
-    const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.servo\.kit\.r/.test(t.id));
+    const T = [...Moba.TUNE.values()].filter(t => /^CHAMPS\.gimbal\.kit\.r/.test(t.id));
     return [
       el('h3', '', 'R, Convergence'),
       kit.dial(
@@ -1763,9 +1764,9 @@ window.Show = c => {
         .6,
         .01,
         ' s',
-        () => ServoAnim.ANIM.rOpen,
+        () => GimbalAnim.ANIM.rOpen,
         v => {
-          ServoAnim.ANIM.rOpen = v;
+          GimbalAnim.ANIM.rOpen = v;
         },
         () => ANIM0.rOpen
       ),
@@ -1782,9 +1783,9 @@ window.Show = c => {
         )
       ),
       kit.btn('Back to the usual numbers', () => {
-        ServoAnim.ANIM.rOpen = ANIM0.rOpen;
+        GimbalAnim.ANIM.rOpen = ANIM0.rOpen;
         c.ask({ k: 'tune', set: Object.fromEntries(T.map(t => [t.id, null])) });
-        drawServo();
+        drawGimbal();
       }),
       ...Object.keys(SCRIPTS)
         .filter(n => n.startsWith('R: '))
@@ -1797,7 +1798,7 @@ window.Show = c => {
     const T = Timeline;
     const step = d => () => {
       T.hold = Math.min(.3, Math.max(0, (T.hold ?? 0) + d));
-      drawServo();
+      drawGimbal();
     };
 
     return [
@@ -1817,11 +1818,11 @@ window.Show = c => {
       kit.btn('One picture on', step(1 / 60)),
       kit.btn('Let it run', () => {
         T.hold = null;
-        drawServo();
+        drawGimbal();
       }),
       kit.btn(layersOpen ? 'Close the layers' : 'Layers of the shot and the impact', () => {
         layersOpen = !layersOpen;
-        drawServo();
+        drawGimbal();
       }),
       ...(layersOpen
         ? [...T.all.values()]
@@ -1842,7 +1843,7 @@ window.Show = c => {
     ];
   }
   /* his longer reach: which of the three ways, the numbers, and scenes to try it */
-  const KITX = 'CHAMPS.servo.kit.';
+  const KITX = 'CHAMPS.gimbal.kit.';
   const numX = k => c.w.tuned[KITX + k] ?? c.w.was(KITX + k);
   const setX = (k, v) => c.ask({ k: 'tune', set: { [KITX + k]: v } });
   /* the arena counts as home, where everyone drives 40% faster. To judge kiting he and whoever follows him drive as
@@ -1854,7 +1855,7 @@ window.Show = c => {
         u.msFull = u.ms;
         u.msPace = null;
       }
-      const to = pace && c.me.key === 'servo' ? u.msFull / 1.4 : u.msFull;
+      const to = pace && c.me.key === 'gimbal' ? u.msFull / 1.4 : u.msFull;
       if (u.ms !== to) u.ms = to;
       u.msPace = to;
     }
@@ -1934,14 +1935,14 @@ window.Show = c => {
       ),
       kit.btn('Back to the usual numbers', () => {
         c.ask({ k: 'tune', set: Object.fromEntries(['pReach', ...all.map(q => q[0])].map(k => [KITX + k, null])) });
-        drawServo();
+        drawGimbal();
       }),
       el('p', 'mut', 'Mark on the target'),
       seg(
         [['amber', 'Amber'], ['pale', 'Pale'], ['red', 'Red']],
-        () => Object.keys(ServoLock.COLOURS).find(k => ServoLock.COLOURS[k] === ServoLock.K.colour),
+        () => Object.keys(GimbalLock.COLOURS).find(k => GimbalLock.COLOURS[k] === GimbalLock.K.colour),
         v => {
-          ServoLock.K.colour = ServoLock.COLOURS[v];
+          GimbalLock.K.colour = GimbalLock.COLOURS[v];
         }
       )
     ];
@@ -1964,9 +1965,9 @@ window.Show = c => {
   /* on the street: the last shot's own strip from the rules, a moment longer than its light, and a ring round everyone
      it touches */
   function mark(pen) {
-    const f = ServoShot.SEEN.shot;
+    const f = GimbalShot.SEEN.shot;
     const u = c.me;
-    if (!shotMarks || u.key !== 'servo' || !f || c.now() - f.t >= .25) return;
+    if (!shotMarks || u.key !== 'gimbal' || !f || c.now() - f.t >= .25) return;
     const { x, y, dx, dy, n, half: h } = f;
     const q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
 
@@ -2045,7 +2046,7 @@ window.Show = c => {
       ),
       kit.btn('Back to the usual look', () => {
         t.look('W');
-        drawServo();
+        drawGimbal();
       })
     ];
   }
@@ -2080,15 +2081,15 @@ window.Show = c => {
 
   const named = id =>
     id === dummy.id ? 'Line 3 (target)' : (extra.find(d => d.u.id === id) || { name: 'someone' }).name;
-  const drawServo = () => kit.part('servo', buildServo);
-  function buildServo() {
-    servo.replaceChildren();
-    if (c.me.key !== 'servo') return;
+  const drawGimbal = () => kit.part('gimbal', buildGimbal);
+  function buildGimbal() {
+    gimbal.replaceChildren();
+    if (c.me.key !== 'gimbal') return;
     const me = () => c.me;
     const emit = n => () => {
       Object.assign(me(), { em: n, emA: 0, emIdle: 0, emDrop: 0 });
     };
-    servo.append(
+    gimbal.append(
       ...newPart(),
       el('h3', '', 'Practise W and E'),
       el(
@@ -2116,7 +2117,7 @@ window.Show = c => {
       ...tunes(),
       kit.btn(tarOpen ? 'Close the look of the tar' : 'Change the look of the tar', () => {
         tarOpen = !tarOpen;
-        drawServo();
+        drawGimbal();
       }),
       ...tarLook(),
       ...longer(),
@@ -2158,9 +2159,9 @@ window.Show = c => {
             [1, n + ' on'],
             [0, 'off']
           ],
-          () => ServoAnim.ANIM[k],
+          () => GimbalAnim.ANIM[k],
           v => {
-            ServoAnim.ANIM[k] = v;
+            GimbalAnim.ANIM[k] = v;
           }
         )
       ),
@@ -2171,11 +2172,33 @@ window.Show = c => {
           b,
           st,
           '',
-          () => ServoAnim.ANIM[k],
+          () => GimbalAnim.ANIM[k],
           v => {
-            ServoAnim.ANIM[k] = v;
+            GimbalAnim.ANIM[k] = v;
           },
           () => ANIM0[k]
+        )
+      ),
+      el('h3', '', 'Eyelids'),
+      seg(
+        [[1, 'Eyelids on'], [0, 'off']],
+        () => GimbalLids.LIDS.on,
+        v => {
+          GimbalLids.LIDS.on = v;
+        }
+      ),
+      ...[['much', 'How strong his expressions are', 0, 1.3, .05], ['every', 'Seconds between blinks', .5, 10, .1], ['blink', 'Seconds a blink takes', .08, .6, .01], ['hz', 'Lid speed (Hz)', 1, 14, .1], ['z', 'Lid damping', .2, 1, .01]].map(([k, n, a, b, st]) =>
+        kit.dial(
+          n,
+          a,
+          b,
+          st,
+          '',
+          () => GimbalLids.LIDS[k],
+          v => {
+            GimbalLids.LIDS[k] = v;
+          },
+          () => LIDS0[k]
         )
       ),
       el('h3', '', 'Scripted moves'),
@@ -2185,24 +2208,24 @@ window.Show = c => {
       el('h3', '', 'Model pose'),
       seg(
         [['', 'As in play'], ['idle', 'Folded idle'], ['aim', 'Forward aim'], ['e', 'E reach'], ['r', 'R sentry']],
-        () => me().servoPose || '',
+        () => me().gimbalPose || '',
         v => {
-          me().servoPose = v || null;
+          me().gimbalPose = v || null;
         }
       ),
       el('h3', '', 'Lit lenses'),
       seg(
         [[-1, 'As in play'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n, String(n)])],
-        () => me().servoLit ?? -1,
+        () => me().gimbalLit ?? -1,
         v => {
-          me().servoLit = v < 0 ? null : v;
+          me().gimbalLit = v < 0 ? null : v;
         }
       )
     ); // only the picture: the rules never see these
   }
   function readout() {
     const u = c.me;
-    if (u.key !== 'servo' || !read.isConnected) return;
+    if (u.key !== 'gimbal' || !read.isConnected) return;
     const log = u.log || [];
     const f = u.fired || [];
     const gaps = f.slice(1).map((t, i) => Math.round((t - f[i]) * 1000));
@@ -2332,12 +2355,12 @@ window.Show = c => {
     if (!a) return void setTimeout(placeNew, 200);
     for (const u of a.looks) u.pLook.value.set(...N.shade);
   }
-  /* Servo on one side and Eon on the other, everybody facing the camera */
+  /* Gimbal on one side and Eon on the other, everybody facing the camera */
   function beside() {
     hand(true);
-    if (c.me.key !== 'servo') {
-      S.key = 'servo';
-      c.ask({ k: 'pt', a: 'champ', key: 'servo' });
+    if (c.me.key !== 'gimbal') {
+      S.key = 'gimbal';
+      c.ask({ k: 'pt', a: 'champ', key: 'gimbal' });
       ready();
     }
     for (const d of extra) c.w.leave(d.u);
@@ -2482,7 +2505,7 @@ window.Show = c => {
           if (N.on) showNew(0);
           ready();
           drawLayers();
-          drawServo();
+          drawGimbal();
           drawWho();
         },
         'seg many'
@@ -2523,7 +2546,7 @@ window.Show = c => {
         }
       ),
       el('p', 'mut', 'The wheel zooms too.'),
-      kit.btn('Servo and Eon next to him', beside),
+      kit.btn('Gimbal and Eon next to him', beside),
       kit.btn('Nobody next to him', aside),
       el('h3', '', 'Face and eyes'),
       pickFrom(
@@ -2615,7 +2638,7 @@ window.Show = c => {
     );
     tidy();
   }
-  /* ---------- sections open and close, on the pages of the new character and Servo. Which ones are open is remembered
+  /* ---------- sections open and close, on the pages of the new character and Gimbal. Which ones are open is remembered
      ---------- */
   const OPEN = new Set(['What he does', 'Ready stance', 'Look from', 'Move', 'Speed', 'Camera']);
   let open = {};
@@ -2624,8 +2647,8 @@ window.Show = c => {
   } catch {}
 
   function tidy() {
-    const on = N.on || c.me.key === 'servo';
-    const id = h => (N.on ? 'new ' : 'servo ') + h.dataset.name;
+    const on = N.on || c.me.key === 'gimbal';
+    const id = h => (N.on ? 'new ' : 'gimbal ') + h.dataset.name;
     const all = [...body.querySelectorAll('h3')];
     for (const k of body.children) {
       k.classList.toggle('gone', !!N.on && k !== whoBox && k !== newBox && k !== foldBox);
@@ -2670,7 +2693,7 @@ window.Show = c => {
     } catch {}
   };
   const allOpen = v => {
-    for (const h of body.querySelectorAll('h3')) open[(N.on ? 'new ' : 'servo ') + h.dataset.name] = v;
+    for (const h of body.querySelectorAll('h3')) open[(N.on ? 'new ' : 'gimbal ') + h.dataset.name] = v;
     keepOpen();
     tidy();
   };
@@ -2733,7 +2756,7 @@ window.Show = c => {
       S.key = who;
       c.ask({ k: 'pt', a: 'champ', key: who }); // also the one that is there already: a fresh one, with nothing left of the last effect
       ready();
-      if (who !== was) { drawLayers(); drawServo(); for (const f of paints) f(); }
+      if (who !== was) { drawLayers(); drawGimbal(); for (const f of paints) f(); }
       if (c.W3) c.W3.reset();
       if (e.foe && e.foe !== dummy.key) { c.w.leave(dummy); dummy = c.w.hack.dummy(street.x + 300, street.y, e.foe); }
       const far = e.far || 330;
@@ -2911,7 +2934,7 @@ window.Show = c => {
         S.far = v;
       }
     ),
-    servo,
+    gimbal,
     layers,
     el('h3', '', 'Models'),
     models,
@@ -3099,7 +3122,7 @@ window.Show = c => {
   ready();
   turnTo(page);
   drawLayers();
-  drawServo();
+  drawGimbal();
   drawWho();
   // Reset all and paste change the sliders
   for (const b of kit.out.flatMap(q => [...(q.children || [])])) {
@@ -3124,19 +3147,19 @@ window.Show = c => {
       hand(true);
     },
     rings: () =>
-      c.me.key !== 'servo'
+      c.me.key !== 'gimbal'
         ? []
         : [
             ...(rings ? [[c.me.range + c.me.r, 'blu'], [reachE(), 'yel']] : []),
-            ...(c.me.servoPose === 'e' ? [[reachE(), 'yel']] : [])
+            ...(c.me.gimbalPose === 'e' ? [[reachE(), 'yel']] : [])
           ],
     step() {
-      ServoShot.SEEN.id = c.me.id;
+      GimbalShot.SEEN.id = c.me.id;
       paced();
       tickScript();
       drilling();
       readout();
-      if (c.me.servoPose === 'e') Object.assign(ServoRig.POSES.e, ServoRig.held(reachE()));
+      if (c.me.gimbalPose === 'e') Object.assign(GimbalRig.POSES.e, GimbalRig.held(reachE()));
       for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
 
       const r = box.getBoundingClientRect();

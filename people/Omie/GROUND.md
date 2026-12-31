@@ -1,6 +1,6 @@
 # Ground surfaces
 
-`public/ground.js` puts any shader on the street, under everyone. `public/glsl.js` holds the shader functions it shares. Phase 1 of [RENDERER.md](RENDERER.md). Servo's W and Smokey's oil are made with it.
+`public/ground.js` puts any shader on the street, under everyone. `public/glsl.js` holds the shader functions it shares. Phase 1 of [RENDERER.md](RENDERER.md). Gimbal's W and Smokey's oil are made with it.
 
 **Try it:** Workshop, Champions, Ground surfaces, Open or close the test bench. Four views, four layouts, sliders, moods, pause, champions walking over it.
 
@@ -89,7 +89,7 @@ Try both in the test bench: Lights, and the Reflective view.
 
 ## Tar
 
-`public/tar.js`: melted street, thick and nearly black. Servo's W uses the look `W`, a mix of the three studies. It is got ready when a Servo is first seen in a match, never otherwise. With `speed` and `left` a strip melts along its length and sinks back at the end; `cx`, `cy` and `ca` send a wave from where something fell in.
+`public/tar.js`: melted street, thick and nearly black. Gimbal's W uses the look `W`, a mix of the three studies. It is got ready when a Gimbal is first seen in a match, never otherwise. With `speed` and `left` a strip melts along its length and sinks back at the end; `cx`, `cy` and `ca` send a wave from where something fell in.
 
 - Three looks, one shader: A heavy tar, B glossy melted asphalt, C stylized viscous liquid. Test bench: Tar A, Tar B, Tar C, each with its own sliders and a copy button. `seed` gives another shape.
 - One chain: the outline is a distance, the thickness follows from it (bead, lip, basin, folds), the way it faces follows from the thickness, and everything that shines looks only at that.

@@ -1,15 +1,15 @@
-// Servo's new kit (kitNew 2) over a slow line: the other player sees the beam's line, the same sweep and the last shot,
+// Gimbal's new kit (kitNew 2) over a slow line: the other player sees the beam's line, the same sweep and the last shot,
 // and his own page agrees with the server
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('One', 'servo');
+  const A = player('One', 'gimbal');
   await until(() => A.code);
   const B = player('Two', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
   A.L.send({ k: 'map', key: 'city' });
-  A.L.send({ k: 'tune', all: { 'CHAMPS.servo.kit.kitNew': 2, 'CHAMPS.servo.cdx.r': 8, 'CHAMPS.servo.kit.rTime': 3 } });
+  A.L.send({ k: 'tune', all: { 'CHAMPS.gimbal.kit.kitNew': 2, 'CHAMPS.gimbal.cdx.r': 8, 'CHAMPS.gimbal.kit.rTime': 3 } });
   await wait(300);
   A.L.send({ k: 'start' });
   await started(A, B);
@@ -32,7 +32,7 @@ const { srv, player, server, started } = online();
     A.ev.length = B.ev.length = 0;
   };
   await go(px + 380, py);
-  ok('both pages have the new kit', a.me.def.kit.kitNew === 2 && b.w.num.CHAMPS.servo.kit.kitNew === 2);
+  ok('both pages have the new kit', a.me.def.kit.kitNew === 2 && b.w.num.CHAMPS.gimbal.kit.kitNew === 2);
   for (const M of [a, b]) {
     for (let i = 0; i < 30; i++) {
       for (const k of ['r', 'q', 'w', 'e']) {
@@ -60,11 +60,11 @@ const { srv, player, server, started } = online();
   let hp = b.me.hp;
   a.cmd({ k: 'q', x: b.me.x, y: b.me.y });
   a.cmd({ k: 'attack', id: foe().id });
-  await until(() => cnt(A, 'L', 'show:servoshot') > 0, 3000);
+  await until(() => cnt(A, 'L', 'show:gimbalshot') > 0, 3000);
   await wait(200); // over there it may leave a step later
   a.cmd({ k: 'stop' });
   await wait(250);
-  ok('Q: one beam on each page, and it hurts', cnt(A, 'L', 'show:servoshot') === 1 && !cnt(A, 'S', 'show:servoshot') && cnt(B, 'S', 'show:servoshot') === 1 && !a.w.shots.length && hp - b.me.hp > 40, (hp - b.me.hp).toFixed(0));
+  ok('Q: one beam on each page, and it hurts', cnt(A, 'L', 'show:gimbalshot') === 1 && !cnt(A, 'S', 'show:gimbalshot') && cnt(B, 'S', 'show:gimbalshot') === 1 && !a.w.shots.length && hp - b.me.hp > 40, (hp - b.me.hp).toFixed(0));
   ok('the other player saw which way it would go', seen.beam != null && Math.abs(seen.beam) < .15, seen.beam);
   ok('the emitter it lit is lit on both', a.me.em === 1 && him().em === 1);
 
@@ -75,7 +75,7 @@ const { srv, player, server, started } = online();
   await wait(30);
   ok('E winds up at once on his own page', !!a.me.eUp && a.me.eUp.dir === -1);
   await wait(900);
-  ok('the other sees the same swing', seen.up && seen.sweep && seen.up.dir === -1 && Math.abs(seen.up.a0 - Math.PI / 4) < .02 && cnt(A, 'S', 'show:servoehit') === 1 && cnt(B, 'S', 'show:servoehit') === 1);
+  ok('the other sees the same swing', seen.up && seen.sweep && seen.up.dir === -1 && Math.abs(seen.up.a0 - Math.PI / 4) < .02 && cnt(A, 'S', 'show:gimbalehit') === 1 && cnt(B, 'S', 'show:gimbalehit') === 1);
   ok(
     'they are carried onto the line and out, the same on both pages',
     hp - b.me.hp > 60 && Math.abs(b.me.y - a.me.y) < 12 && Math.abs(b.me.x - a.me.x - 493) < 25 && Math.hypot(b.me.x - foe().x, b.me.y - foe().y) < 25,
@@ -92,7 +92,7 @@ const { srv, player, server, started } = online();
   await wait(30);
   ok('the last shot aims at once on his own page', !!a.me.fin && !a.me.sen);
   await wait(900);
-  ok('the other saw the aim, and it leaves once on each page', seen.fin && !seen.fin.auto && Math.abs(seen.fin.a) < .1 && cnt(A, 'L', 'show:servolast') === 1 && !cnt(A, 'S', 'show:servolast') && cnt(B, 'S', 'show:servolast') === 1 && !a.me.fin && !him().fin);
+  ok('the other saw the aim, and it leaves once on each page', seen.fin && !seen.fin.auto && Math.abs(seen.fin.a) < .1 && cnt(A, 'L', 'show:gimballast') === 1 && !cnt(A, 'S', 'show:gimballast') && cnt(B, 'S', 'show:gimballast') === 1 && !a.me.fin && !him().fin);
 
   /* the time runs out: only the server knows whom he hit */
   await go(px + 300, py + 200);
@@ -105,11 +105,11 @@ const { srv, player, server, started } = online();
   await until(() => a.me.rCh >= 1, 3000);
   a.cmd({ k: 'stop' });
   let mine = null;
-  await until(() => (mine = mine || (a.me.fin && { ...a.me.fin })) && cnt(A, 'S', 'show:servolast') > 0, 6000);
+  await until(() => (mine = mine || (a.me.fin && { ...a.me.fin })) && cnt(A, 'S', 'show:gimballast') > 0, 6000);
   await wait(300);
   const want = Math.atan2(200, 300);
   ok('the time runs out: both see it aim at the last one he hit', mine && mine.auto && Math.abs(mine.a - want) < .05 && seen.fin && seen.fin.auto && Math.abs(seen.fin.a - want) < .05, mine && mine.a.toFixed(2), want.toFixed(2));
-  ok('and it leaves once', cnt(A, 'L', 'show:servolast') === 0 && cnt(A, 'S', 'show:servolast') === 1 && cnt(B, 'S', 'show:servolast') === 1 && !a.me.fin);
+  ok('and it leaves once', cnt(A, 'L', 'show:gimballast') === 0 && cnt(A, 'S', 'show:gimballast') === 1 && cnt(B, 'S', 'show:gimballast') === 1 && !a.me.fin);
 
   /* R in the last moment, and then one the server gets too late */
   const late = async press => {
@@ -126,9 +126,9 @@ const { srv, player, server, started } = online();
     let own = null; // the last way he saw himself aim
     await wait(30);
     await until(() => { if (a.me.fin) own = a.me.fin.a; return !a.me.fin; }, 1500);
-    await until(() => cnt(B, 'S', 'show:servolast') > 0, 3000);
+    await until(() => cnt(B, 'S', 'show:gimballast') > 0, 3000);
     await wait(300);
-    return { own, theirs: seen.fin && seen.fin.a, once: cnt(A, 'L', 'show:servolast') + cnt(A, 'S', 'show:servolast') === 1 && cnt(B, 'S', 'show:servolast') === 1 && !a.me.fin };
+    return { own, theirs: seen.fin && seen.fin.a, once: cnt(A, 'L', 'show:gimballast') + cnt(A, 'S', 'show:gimballast') === 1 && cnt(B, 'S', 'show:gimballast') === 1 && !a.me.fin };
   };
   const tick = f => new Promise(r => { const i = setInterval(() => { if (f()) { clearInterval(i); r(); } }, 2); });
   const up1 = await late(() => tick(() => a.me.sen <= .02));

@@ -53,7 +53,7 @@ window.SnorkelWater = (D, { ink, ball, bits, hard = false, fast = 1 } = {}) => {
       if (!m.at || Math.hypot(m.at[0] - x, m.at[1] - y) > 58) { m.foot = -(m.foot || 1); m.at = [x, y]; if (z < 5) D.play({ x: x - t.fy * 16 * m.foot, y: y + t.fx * 16 * m.foot, dx: t.fx, dy: t.fy }, 1.8, (q, a, k) => step(q, k, a), { color: 'snorkel', under: true }); } }
     for (const p of m.drops) { p.t += dt; const h = p.z - 30 * p.t - 420 * p.t * p.t; if (h < 6) p.done = 1; else drop([x + p.x, y + p.y, h], p.t, p.r); } m.drops = m.drops.filter(p => !p.done); };
   /* her longer reach on somebody netted, only on her own page (lock.js says where). stream(center, radius, tail, head, thick, how much of it is there) */
-  const reach = (stream, point) => { const lock = window.ServoLock; if (!lock || !lock.wet) return; const { rings, arc } = lock.wet(), run = env.NOW * .7; D.use('snorkel'); for (const q of rings) for (let i = 0; i < 4; i++) point(q, run + i * TAU / 4, q.r, 8 * q.w / 3.4, Math.min(q.k, 1 - q.out));
+  const reach = (stream, point) => { const lock = window.GimbalLock; if (!lock || !lock.wet) return; const { rings, arc } = lock.wet(), run = env.NOW * .7; D.use('snorkel'); for (const q of rings) for (let i = 0; i < 4; i++) point(q, run + i * TAU / 4, q.r, 8 * q.w / 3.4, Math.min(q.k, 1 - q.out));
     if (arc) { const mid = (arc.a0 + arc.a1) / 2, cut = arc.g0 < arc.a1 && arc.g1 > arc.a0, l = cut ? arc.g0 : mid, r = cut ? arc.g1 : mid, w = 8 * (.35 + .65 * arc.b); if (l - arc.a0 > .01) stream(arc, arc.r, l, arc.a0, w, arc.k); if (arc.a1 - r > .01) stream(arc, arc.r, r, arc.a1, w, arc.k); } };
 
   /* ---------- the three shots of her R ---------- */

@@ -1,5 +1,5 @@
 'use strict';
-/* The drawing tools of the two styles the whole game may get: style 2 (cel: Arcane, made in code) and style 5 (laser: like Servo).
+/* The drawing tools of the two styles the whole game may get: style 2 (cel: Arcane, made in code) and style 5 (laser: like Gimbal).
    The style test (styles.js) and every champion's files (clobber-cel.js, clobber-laser.js and so on) draw with these. How to use them: people/Cameron/PARTICLES.md
    Everything is drawn again in every picture, so nothing has to be cleaned up: call a tool and it is in this picture, do not call it and it is gone.
    Nothing is made and no shader is asked for before one of the two styles is used */
@@ -217,9 +217,9 @@ const stone = s => [[-s, 0, s * .35, s * .5], [-s * .35, s * .1, s * .8, s * .75
 
 /* ---------- style 5: hard light. Straight shards, a white hot middle, a real glow, gone at once ---------- */
 const HOTINK = { cInk: PALETTE.blue.INK, cNavy: '#0a2570', cDeep: '#0a50c8', cBlue: '#1a7cff', cCyan: '#1fd6f4', cPale: '#c4f6ff', cWhite: '#ffffff' };
-const arts = {}, art = k => arts[k + NTH] ||= { ...ServoShot[k], name: 'Styles: ' + k + NTH, inks: NTH ? { cInk: INK, cNavy: GHOST, cDeep: DARK, cBlue: H4, cCyan: H2, cPale: CORE, cWhite: '#ffffff' } : HOTINK };
+const arts = {}, art = k => arts[k + NTH] ||= { ...GimbalShot[k], name: 'Styles: ' + k + NTH, inks: NTH ? { cInk: INK, cNavy: GHOST, cDeep: DARK, cBlue: H4, cCyan: H2, cPale: CORE, cWhite: '#ffffff' } : HOTINK };
 /* his own impact: what goes through somebody leaves by their back */
-const pierced = (q, t, size, a = 0, wait = 0) => { const T1 = t - wait, S = window.ServoShot; if (T1 < 0 || T1 >= S.HITLIFE) return; const c = Math.cos(a), s = Math.sin(a), dx = q.dx * c - q.dy * s, dy = q.dx * s + q.dy * c, f = n => [q.E[0] + dx * n * size, q.E[1] + dy * n * size, q.E[2]]; env.VX.drawing(art('hit'), f(-S.HB), f(S.HF), 'h', S.buildHit, { uAge: T1, uSeed: q.seed % 60 + a, uR: 22, uSize: size, ...S.HITTIME.read(T1) }, .8); };
+const pierced = (q, t, size, a = 0, wait = 0) => { const T1 = t - wait, S = window.GimbalShot; if (T1 < 0 || T1 >= S.HITLIFE) return; const c = Math.cos(a), s = Math.sin(a), dx = q.dx * c - q.dy * s, dy = q.dx * s + q.dy * c, f = n => [q.E[0] + dx * n * size, q.E[1] + dy * n * size, q.E[2]]; env.VX.drawing(art('hit'), f(-S.HB), f(S.HF), 'h', S.buildHit, { uAge: T1, uSeed: q.seed % 60 + a, uR: 22, uSize: size, ...S.HITTIME.read(T1) }, .8); };
 const kite = (x, y, a, len, w, p = .3) => { const c = Math.cos(a), s = Math.sin(a); return [0, p, 1].map(f => [x + c * len * f, y + s * len * f, f === p ? w : 0, f === p ? w : 0]).flatMap((v, i, l) => i < 2 ? [v, ...[.33, .66].map(g => v.map((n, j) => mix(n, l[i + 1][j], g)))] : [v]); };
 const shards = (q, C, b, t, n, v, wide = Math.PI, a0 = 0, size = 1) => { const g = dice(q.seed + 21); for (let i = 0; i < n; i++) { const a = a0 + g(-wide, wide), die = g(.16, .36), k = t / die, go = v * g(.45, 1.1) * (1 - Math.exp(-8 * t)) / 8, len = g(30, 62) * size, w = g(5, 9) * size; if (k >= 1) continue; hot(C, b, kite(Math.cos(a) * (16 + go), Math.sin(a) * (16 + go), a, len * (1.1 - .5 * k), w * (1 - k * k), .68)); } };
 /* a ring of pressure, broken into pieces */

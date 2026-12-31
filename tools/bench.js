@@ -2,7 +2,7 @@
 /* Measures how fast the game is on this computer, the same way every time, and compares it with the run before.
      npm run bench                       Firefox: how long each screen takes to load, a fixed teamfight, and the rules by themselves. About a minute
      npm run bench chrome                the same in Chrome
-     npm run bench servo                 with another champion picked. His shaders load too
+     npm run bench gimbal                 with another champion picked. His shaders load too
      npm run bench load | fight | rules  only that part
      npm run bench hidden                no window. Fine for loading, but Firefox then stops at 60 pictures a second
    It starts its own server and its own empty browser, and stops both again. Your own browser is not touched. Leave the computer alone while it runs:
@@ -13,7 +13,7 @@ const WebSocket = require('ws');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'bench');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const CHAMPS = ['clobber', 'eon', 'nue', 'ike', 'servo', 'smokey', 'snorkel'];
+const CHAMPS = ['clobber', 'eon', 'nue', 'ike', 'gimbal', 'smokey', 'snorkel'];
 const words = process.argv.slice(2).map(a => a.replace(/^-+/, '').toLowerCase());
 const has = k => words.includes(k);
 const unknown = words.find(k => !['firefox', 'chrome', 'load', 'fight', 'rules', 'hidden', 'goro', ...CHAMPS].includes(k));
@@ -41,7 +41,7 @@ function rules() {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const w = M.World(MAPS.train);
-  ['servo', 'eon', 'smokey'].forEach(k => w.addBot(0, k, { mode: 'fight', level: 18 }));
+  ['gimbal', 'eon', 'smokey'].forEach(k => w.addBot(0, k, { mode: 'fight', level: 18 }));
   ['clobber', 'nue', 'snorkel'].forEach(k => w.addBot(1, k, { mode: 'fight', level: 18 }));
   const sums = [];
   for (let i = 0; i < 3000; i++) {

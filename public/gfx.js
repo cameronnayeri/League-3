@@ -2896,7 +2896,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       finish: () => into(() => renderer.render(s, cam))
     };
   }
-  /* metal, for models built in code: only Servo so far, so it is not among the shaders everybody waits for */
+  /* metal, for models built in code: only Gimbal so far, so it is not among the shaders everybody waits for */
   const prepMetal = () => {
     const g = new THREE.PlaneGeometry(1, 1);
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));

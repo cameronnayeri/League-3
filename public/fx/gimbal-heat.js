@@ -1,7 +1,7 @@
 'use strict';
-/* Servo's W as heat: the cutting beam and the place where it bites into the street. In the colours of hot metal, so W never looks like his cyan shots.
-   Only the picture: where the beam goes and how fast comes from the rules (fx/servo.js, svLaser). What it leaves behind is the tar's own work (tar.js) */
-window.ServoHeat = (() => {
+/* Gimbal's W as heat: the cutting beam and the place where it bites into the street. In the colours of hot metal, so W never looks like his cyan shots.
+   Only the picture: where the beam goes and how fast comes from the rules (fx/gimbal.js, svLaser). What it leaves behind is the tar's own work (tar.js) */
+window.GimbalHeat = (() => {
   // the sheets are always this long, the paint stops where the street is: nothing is built again while the beam runs
   const LONG = 760;
   /* from white hot to the last dull red. pal of the small pieces too: sparks, impact, light */

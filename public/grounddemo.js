@@ -39,7 +39,7 @@ export function open(h) {
   let walkers = [];
   let churn = 0;
   const face = G.surface({ ...SPEC, uniforms: U });
-  const tar = Tar.shared(G); /* the one Servo's W uses: changes here show there too */
+  const tar = Tar.shared(G); /* the one Gimbal's W uses: changes here show there too */
   const isTar = () => typeof S.view === 'string' && S.view > '9';
   const out = h.el('pre', 'mut');
   out.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;margin:4px 0';

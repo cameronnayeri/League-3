@@ -719,7 +719,7 @@ function Match(go, settings, send) {
         u.cd[k] = Math.max(0, u.cd[k] + e);
       });
     }
-    /* Servo's lock and reach: the server's word. The same lock: only the difference is put right. Another one: only
+    /* Gimbal's lock and reach: the server's word. The same lock: only the difference is put right. Another one: only
        once the server has said so a few times, it may lock on a step or two later over there */
     if (u.lk || a[c.lk] || h.lk) {
       const id = u.lk ? u.lk.id : 0;
@@ -743,7 +743,7 @@ function Match(go, settings, send) {
       }
     }
 
-    /* the last shot of Servo's R. His own press aims at once, but as soon as the server has heard of it (heard) its word
+    /* the last shot of Gimbal's R. His own press aims at once, but as soon as the server has heard of it (heard) its word
        counts: it may have been too late, and then the shot goes at the last champion he hit, which only the server knows */
     if (a[c.lsK] || u.fin) {
       const F = u.fin;

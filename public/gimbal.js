@@ -1,7 +1,7 @@
 'use strict';
-/* Servo's model, built in code from the shapes in gfx.js, and the poses it can hold. Drawing only: nothing here changes the rules.
+/* Gimbal's model, built in code from the shapes in gfx.js, and the poses it can hold. Drawing only: nothing here changes the rules.
    The body is one recipe with bones: root (the chassis), four wheels, turret (turns around z), shoulder, elbow and wrist (bend around x).
-   The six lenses are a second, small recipe in seven versions (0 to 6 lit), placed on the muzzle each frame, so every Servo can light his own.
+   The six lenses are a second, small recipe in seven versions (0 to 6 lit), placed on the muzzle each frame, so every Gimbal can light his own.
    Lens i is the emitter the rules call i (ap in champs.js): 0 at the top, then round the ring, 60 degrees apart, centre empty.
    The model faces +y, z is up, +x is his right. One unit is one game unit. */
 (root => {
@@ -410,10 +410,11 @@ function body() {
     ...[1, -1].flatMap(sx => [H.fork(sx, F), ...cap('foE', sx * 19, F, 0, 13, sx, 'g')]),
     /* wrist: a knuckle, then the head */
     round('wrist', 'x', [0, 0, 0], [[-13, 13], [13, 13]], 'g2', 10),
-    ...H.parts()
+    ...H.parts(),
+    ...(root.GimbalLids ? root.GimbalLids.parts() : []) // gimbal-lids.js
   );
   const rec = {
-    name: 'Servo',
+    name: 'Gimbal',
     ink: INK,
     colors: C2,
     parts,
@@ -436,7 +437,8 @@ function body() {
       foA: ['elbow', 0, 0, 0],
       foB: ['elbow', 0, 0, 0],
       foE: ['elbow', 0, 0, 0],
-      ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]]))
+      ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]])),
+      ...(root.GimbalLids ? root.GimbalLids.bones : {})
     }
   };
   return rec;
@@ -455,6 +457,9 @@ const settle = x => {
 };
 
 const OPEN = { flap: [0, .55], band: [.16, .78], muz: [.34, 1] };
+
+/* how far the front band has slid, 0 to 1 and a little over: the eyelids ride on it */
+const bandOf = t => settle((t - OPEN.band[0]) / (OPEN.band[1] - OPEN.band[0]));
 
 function open(t) {
   const g = k => settle((t - OPEN[k][0]) / (OPEN[k][1] - OPEN[k][0]));
@@ -482,7 +487,7 @@ function inner(col, core) {
     cylY('root', [0, at(47.5), 0], rb, 3.2, 'b', 12),
     cylY('root', [0, at(54.5), 0], ra, 3.4, 'a', 12)
   ];
-  return { name: 'Servo core', bones: { root: [null, 0, 0, 0] }, colors: { a: col, b: core }, parts };
+  return { name: 'Gimbal core', bones: { root: [null, 0, 0, 0] }, colors: { a: col, b: core }, parts };
 }
 
 const POSES = {
@@ -530,7 +535,7 @@ function lenses(lit, eye, sel = -1, state = null, spec = null) {
         : [])
     );
   }
-  return { name: 'Servo lenses', bones: { root: [null, 0, 0, 0] }, colors: C, parts };
+  return { name: 'Gimbal lenses', bones: { root: [null, 0, 0, 0] }, colors: C, parts };
 }
 
 /* where each lens sits on the ring, in the ring's own space (x right, z up) */
@@ -545,7 +550,8 @@ const bones = p => ({
   shoulder: [p.sh, 0, 0, 0, 0, 0],
   elbow: [p.el, 0, 0, 0, p.up - D.upper, 0],
   wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0],
-  ...slide(p.up, p.fo)
+  ...slide(p.up, p.fo),
+  ...(root.GimbalLids ? root.GimbalLids.bonesOf(46, -58) : {})
 });
 
 /* where the muzzle and each lens are in the world. x, y: where he stands. face: the model's turn as world.js gives it (faceOf) */
@@ -776,7 +782,7 @@ const Rz = a => {
   return [c, -s, 0, s, c, 0, 0, 0, 1];
 };
 
-// A times B, both 3 by 3, row after row. Written out: it runs dozens of times for every Servo in every picture
+// A times B, both 3 by 3, row after row. Written out: it runs dozens of times for every Gimbal in every picture
 const mm = (A, B) => [
   A[0] * B[0] + A[1] * B[3] + A[2] * B[6],
   A[0] * B[1] + A[1] * B[4] + A[2] * B[7],
@@ -1171,7 +1177,7 @@ function release(a, now) {
   a.kicks.push({ w: 1, n: ++a.shots, t: now });
 }
 
-/* a basic attack left (the event servoshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
+/* a basic attack left (the event gimbalshot). Returns the lens it left from, where it was before the kick. Two within 30 ms of each other
    with the same target and kind are one shot seen twice */
 function fire(a, e, now) {
   if (a.reset || !a.rig) return null;
@@ -1181,6 +1187,7 @@ function fire(a, e, now) {
 
   a.lastFire = now;
   a.shots++;
+  a.lastBig = !!e.emp;
 
   const L = a.rig.ap[Math.max(0, Math.min(5, e.ap || 0))];
   a.fired = { i: e.ap || 0, x: L.x, y: L.y, z: L.z, dir: a.rig.dir.slice(), t: now, emp: !!e.emp, mode: e.mode };
@@ -1584,6 +1591,7 @@ function step(a, I, dt) {
   carry(a, q, act ? act.id : '', act ? act.hz : a.outHz || A.ioHz, dt);
   a.outHz = act ? act.out : a.outHz;
   if (act && act.k === 'w') aimWrist(a, q, act, I);
+  if (root.GimbalLids) root.GimbalLids.mind(a, I, { moving, c, k }, dt, spr, n => hash(a.seed + n));
 
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt);
 }
@@ -1908,6 +1916,7 @@ function out(a, q, r, dbg, dt) {
     ...slide(q.up, q.fo)
   };
   if (a.open > 0) Object.assign(bones, open(a.open));
+  if (a.lids) Object.assign(bones, root.GimbalLids.bonesOf(...a.lids.out, bandOf(a.open || 0)));
   const S = mm(Ry(q.roll), Rx(q.pitch));
   bones.root.splice(3, 3, ...sprungAt(S, q.drop));
 
@@ -1920,6 +1929,6 @@ function out(a, q, r, dbg, dt) {
   return { hd: a.hd, bones, rig: r, dbg };
 }
 
-root.ServoAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant };
-root.ServoRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body };
+root.GimbalAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant };
+root.GimbalRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body };
 })(typeof window !== 'undefined' ? window : globalThis);

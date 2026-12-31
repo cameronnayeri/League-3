@@ -1,4 +1,4 @@
-// Servo's rules, played on the server's clock: shots counted in ticks, bolts in flight, the reset, R's lasers, W, E and
+// Gimbal's rules, played on the server's clock: shots counted in ticks, bolts in flight, the reset, R's lasers, W, E and
 // the emitters
 globalThis.ClipperLib = require('../public/clipper.js');
 const mm = require('../public/mapgen.js');
@@ -20,7 +20,7 @@ const TICK = 1 / 60;
 
 function mk(o = {}) {
   const w = M.World(MAPS.city);
-  const u = w.join('me', 0, o.key || 'servo');
+  const u = w.join('me', 0, o.key || 'gimbal');
   w.rules.firstWave = 1e9;
   w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
@@ -66,9 +66,9 @@ function mk(o = {}) {
   return T;
 }
 
-const tarOf = t => t.w.zones.find(z => z.k === 'servotar' && !z.done);
+const tarOf = t => t.w.zones.find(z => z.k === 'gimbaltar' && !z.done);
 const gaps = l => l.slice(1).map((e, i) => e.tk - l[i].tk);
-const fired = t => t.of('servoshot');
+const fired = t => t.of('gimbalshot');
 
 // the passive: base 0.85, plus 0.275 for each emitter, capped at 2.5
 {
@@ -110,7 +110,7 @@ for (const n of [0, 3, 6]) {
   t.s({ k: 'attack', id: t.d.id });
   t.go(.5);
   const f = fired(t)[0];
-  const land = t.of('servoland')[0];
+  const land = t.of('gimballand')[0];
   const fly = ((400 - 40) / 3000) * 60;
 
   ok(
@@ -133,7 +133,7 @@ for (const n of [0, 3, 6]) {
   t.go(8);
   const g = gaps(fired(t)).slice(-6);
   const sh = fired(t);
-  const landed = t.of('servoland').length;
+  const landed = t.of('gimballand').length;
   ok(
     'the ramp reaches 6 emitters and 24 ticks between bolts',
     t.u.em === 6 && g.every(x => x === 24),
@@ -189,7 +189,7 @@ for (const n of [0, 3, 6]) {
     }
   }
 
-  ok('exactly one emitter per landed bolt', up === Math.min(6, t.of('servoland').length), up, t.of('servoland').length);
+  ok('exactly one emitter per landed bolt', up === Math.min(6, t.of('gimballand').length), up, t.of('gimballand').length);
 }
 // a bolt keeps going after he walks away
 {
@@ -201,7 +201,7 @@ for (const n of [0, 3, 6]) {
 
   ok(
     'he walks away at once and the bolt still lands',
-    t.of('servoland').length === 1 && t.u.x < X - 50,
+    t.of('gimballand').length === 1 && t.u.x < X - 50,
     Math.round(t.u.x - X)
   );
 }
@@ -221,11 +221,11 @@ for (const n of [0, 3, 6]) {
   let both = 0;
   for (let i = 0; i < 20; i++) {
     t.go(TICK);
-    both = Math.max(both, t.w.shots.filter(s => s.k === 'servobolt' || s.k === 'servoemp').length);
+    both = Math.max(both, t.w.shots.filter(s => s.k === 'gimbalbolt' || s.k === 'gimbalemp').length);
   }
 
   const strong = fired(t).find(e => e.tk > k0);
-  const lands = t.of('servoland').filter(e => e.tk > plain.tk);
+  const lands = t.of('gimballand').filter(e => e.tk > plain.tk);
   ok(
     'Q right after a bolt: the strong one leaves after the wind up of 6 emitters',
     strong && strong.emp === 1 && strong.used === 6 && strong.tk - k0 <= 5,
@@ -272,7 +272,7 @@ for (const n of [0, 3, 6]) {
   const q = fired(t)[1];
   const em = t.u.em;
   t.go(.25);
-  const n = t.of('servoland').length;
+  const n = t.of('gimballand').length;
   ok(
     'Q early: it counts what is lit as it leaves, and lights exactly one more when it lands',
     q.used === em && t.u.em === Math.min(6, 2 + n),
@@ -395,7 +395,7 @@ for (const n of [0, 3, 6]) {
     'of',
     t.u.ad
   );
-  ok('one emitter for all of it, and nothing in the air', t.u.em === 1 && !t.w.shots.some(s => s.k === 'servobolt'));
+  ok('one emitter for all of it, and nothing in the air', t.u.em === 1 && !t.w.shots.some(s => s.k === 'gimbalbolt'));
 
   t.s({ k: 'stop' });
   t.go(.6);
@@ -458,7 +458,7 @@ for (const n of [0, 3, 6]) {
 
 {
   const t = mk({ at: [[480, 0]] });
-  t.w.set('CHAMPS.servo.kit.rLen', 400);
+  t.w.set('CHAMPS.gimbal.kit.rLen', 400);
   t.s({ k: 'r' });
   t.go(.05);
   t.s({ k: 'attack', id: t.d.id });
@@ -467,7 +467,7 @@ for (const n of [0, 3, 6]) {
     'it always gets to the target, however short it is set',
     t.u.log && t.u.log[0].mode === 'laser' && fired(t)[0].n >= 480
   );
-  t.w.set('CHAMPS.servo.kit.rLen', null);
+  t.w.set('CHAMPS.gimbal.kit.rLen', null);
 }
 
 {
@@ -479,7 +479,7 @@ for (const n of [0, 3, 6]) {
   const a = !!tarOf(t);
   t.s({ k: 'e', x: X + 300, y: Y, a: 0, s: 1 });
   t.go(.5);
-  ok('W and E work during R, and R goes on', a && t.of('servoehit').length === 1 && t.u.sen > 4.8);
+  ok('W and E work during R, and R goes on', a && t.of('gimbalehit').length === 1 && t.u.sen > 4.8);
   const v = mk({ at: [[300, 0]] });
   v.s({ k: 'w', x: X + 300, y: Y });
   v.go(.3);
@@ -498,7 +498,7 @@ for (const n of [0, 3, 6]) {
 
   ok(
     'a bolt fired before R stays a bolt and lands as one',
-    t.u.log[0] && t.u.log[0].mode === 'bolt' && t.of('servoland').length === 1,
+    t.u.log[0] && t.u.log[0].mode === 'bolt' && t.of('gimballand').length === 1,
     t.u.log[0] && t.u.log[0].mode
   );
 }
@@ -510,7 +510,7 @@ for (const n of [0, 3, 6]) {
   t.go(8);
   t.s({ k: 'stop' });
   t.go(.3);
-  const last = t.of('servoland').at(-1).tk;
+  const last = t.of('gimballand').at(-1).tk;
   const at = s => {
     while (t.tk < last + Math.round(s * 60)) t.go(TICK);
     return t.u.em;
@@ -526,8 +526,8 @@ for (const n of [0, 3, 6]) {
 
 // W: a short wind up, then a laser draws a straight strip away from him in 0.41 s. Everyone it passes is hit once, what
 // it melted slows, and he drives all the while
-const tar = t => t.w.zones.find(z => z.k === 'servotar' && !z.done);
-const KW = globalThis.Cast.LIST.servo.kit;
+const tar = t => t.w.zones.find(z => z.k === 'gimbaltar' && !z.done);
+const KW = globalThis.Cast.LIST.gimbal.kit;
 const wDmg = t => 200 + .5 * t.u.ad;
 const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell && e.by === t.u);
 {
@@ -537,7 +537,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   t.go(.24);
   const early = !!tar(t);
   t.go(.05);
-  const go = t.of('servow')[0];
+  const go = t.of('gimbalw')[0];
 
   ok(
     'W winds up 0.25 s before the laser starts',
@@ -586,7 +586,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   let first = 0;
   for (let i = 0; i < 50; i++) {
     t.go(TICK);
-    if (t.d.slow > 0 && !first) first = t.tk - t.of('servow')[0].tk;
+    if (t.d.slow > 0 && !first) first = t.tk - t.of('gimbalw')[0].tk;
   }
 
   ok(
@@ -641,7 +641,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   t.go(.05);
   t.u.stun = .3;
   t.go(.6);
-  ok('a stun during the wind up stops W', !tar(t) && !t.of('servow').length);
+  ok('a stun during the wind up stops W', !tar(t) && !t.of('gimbalw').length);
 
   const b = mk({ at: [[200, 0], [600, 0]] });
   b.s({ k: 'w', x: X + 300, y: Y });
@@ -693,7 +693,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   t.s({ k: 'q' });
   t.s({ k: 'r' });
   t.go(.1);
-  ok('Q and R go off during W', t.u.ovArm === 1 && t.of('servor').length === 1);
+  ok('Q and R go off during W', t.u.ovArm === 1 && t.of('gimbalr').length === 1);
 }
 
 {
@@ -731,7 +731,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
 {
   const T2 = M.TUNE;
   const has = k => {
-    const q = T2.get('CHAMPS.servo.kit.' + k);
+    const q = T2.get('CHAMPS.gimbal.kit.' + k);
     return q && [q.min, q.max];
   };
   ok(
@@ -742,14 +742,14 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   );
 
   const t = mk({ at: [[700, 0]] });
-  t.w.set('CHAMPS.servo.kit.wLen', 900);
-  t.w.set('CHAMPS.servo.kit.wSweep', .6);
+  t.w.set('CHAMPS.gimbal.kit.wLen', 900);
+  t.w.set('CHAMPS.gimbal.kit.wSweep', .6);
   t.s({ k: 'w', x: X + 300, y: Y });
   t.go(.3);
   const z = tar(t);
   ok('and change it at once', z && Math.abs(z.v - 1500) < 1 && z.len > 800, z && [z.v, Math.round(z.len)].join(' '));
-  t.w.set('CHAMPS.servo.kit.wLen', null);
-  t.w.set('CHAMPS.servo.kit.wSweep', null);
+  t.w.set('CHAMPS.gimbal.kit.wLen', null);
+  t.w.set('CHAMPS.gimbal.kit.wSweep', null);
 }
 
 // E, the paddle: the direction it is pressed in is the middle of a cone. The side picks which way the head goes through
@@ -825,7 +825,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
     o.map(e => e && e.tk - t.n0).join(' ')
   );
 
-  const a = t.of('servoehit').map(e => Math.atan2(e.dy, e.dx) / DEG);
+  const a = t.of('gimbalehit').map(e => Math.atan2(e.dy, e.dx) / DEG);
   ok(
     'each flies along the swing at the spot where they were met',
     a[0] > a[1] && a[1] > a[2] && a[0] - a[2] > 15,
@@ -838,7 +838,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
     const t = ring([[0, 300]], fx, fy);
     E(t, RIGHT);
     t.go(1);
-    const e = t.of('servoehit')[0];
+    const e = t.of('gimbalehit')[0];
     return e && [e.tk - t.n0, ...flew(t, 0).map(Math.round)].join();
   });
   ok(
@@ -956,7 +956,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
   q.s({ k: 'q' });
   E(q, LEFT);
   q.go(.35);
-  ok('right after a shot and Q, E goes at once and Q stays loaded', q.of('servoehit').length === 1 && q.u.ovArm === 1);
+  ok('right after a shot and Q, E goes at once and Q stays loaded', q.of('gimbalehit').length === 1 && q.u.ovArm === 1);
 }
 
 {
@@ -968,7 +968,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
 
 {
   require('../public/tips.js');
-  const R = globalThis.Tips.ROWS.servo.e;
+  const R = globalThis.Tips.ROWS.gimbal.e;
   const row = k => R.find(r => r.kit === k);
   ok(
     'the ability card: wind up, arc and knock, but not the picture settings',
@@ -976,7 +976,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
   );
 
   const has = k => {
-    const q = M.TUNE.get('CHAMPS.servo.kit.' + k);
+    const q = M.TUNE.get('CHAMPS.gimbal.kit.' + k);
     return q && [q.min, q.max];
   };
   ok(
@@ -987,11 +987,11 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
   );
 
   const t = ring([[-80, 300], [80, 300]]);
-  t.w.set('CHAMPS.servo.kit.eArc', 170);
+  t.w.set('CHAMPS.gimbal.kit.eArc', 170);
   E(t, LEFT);
   t.go(.6);
   ok('a wider arc hits more', hitsOf(t) === '1 1', hitsOf(t));
-  t.w.set('CHAMPS.servo.kit.eArc', null);
+  t.w.set('CHAMPS.gimbal.kit.eArc', null);
 }
 // terrain: a knock toward a wall stops at the wall and never ends inside it
 {
@@ -1037,10 +1037,10 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
   t.go(.1);
   t.s({ k: 'w', x: open.x - s * 280, y: open.y + 270 });
   t.go(.9);
-  const a = t.of('servoehit')[0];
-  const b = t.of('servow')[0];
-  const c = t.of('servowhit')[0];
-  const end = t.of('servoe')[0].tk + 10;
+  const a = t.of('gimbalehit')[0];
+  const b = t.of('gimbalw')[0];
+  const c = t.of('gimbalwhit')[0];
+  const end = t.of('gimbale')[0].tk + 10;
   ok(
     `E to the ${name}, then W: the laser starts right after the swing and hits them`,
     a && b && c && b.tk - end <= 6 && numsOn(t, t.d).length === 2 && t.d.slow > 0,
@@ -1052,7 +1052,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
   const t = ring([[0, 270]]);
   t.s({ k: 'w', x: open.x, y: open.y + 400 });
   t.go(.22);
-  ok('without E before it W winds up as usual', !t.of('servow').length);
+  ok('without E before it W winds up as usual', !t.of('gimbalw').length);
 }
 // W and E together: knocked into his tar they get stuck in the middle of its width
 // his tar, lying where the test wants it
@@ -1068,7 +1068,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
     const y = open.y + (o.y ?? 0);
 
     const z = {
-      k: 'servotar',
+      k: 'gimbaltar',
       x: x + (c * L) / 2,
       y: y + (s * L) / 2,
       r: L / 2,
@@ -1091,8 +1091,8 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
     };
     t.w.zones.push(z);
     t.z = z;
-    t.w.set('CHAMPS.servo.kit.eOut', 15);
-    t.w.set('CHAMPS.servo.kit.eArc', 35);
+    t.w.set('CHAMPS.gimbal.kit.eOut', 15);
+    t.w.set('CHAMPS.gimbal.kit.eArc', 35);
     /* these are about lines crossing: a flat knock makes them easy to place */
     return t;
   };
@@ -1103,7 +1103,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
     return [(d.x - z.fx) * z.dx + (d.y - z.fy) * z.dy, (d.y - z.fy) * z.dx - (d.x - z.fx) * z.dy];
   };
 
-  const got = t => t.of('servocatch').length;
+  const got = t => t.of('gimbalcatch').length;
 
   /* the head goes to the right through an enemy straight north, who flies right and a little north. The strip runs
      north, beside them */
@@ -1111,7 +1111,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
   const slows = t => {
     t.s({ k: 'w', x: open.x - 900, y: open.y });
     t.go(.3);
-    const z = t.w.zones.find(q => q.k === 'servotar');
+    const z = t.w.zones.find(q => q.k === 'gimbaltar');
     t.w.zones.length = 0;
     t.u.beam = null;
     t.u.cd.w = 0;
@@ -1134,7 +1134,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
     ok('not pulled to the middle of its length', Math.abs(a - 300) > 40, a.toFixed(0));
     ok('slowed by 70%', t.d.slow > 0 && t.d.slowBy === .7, t.d.slowBy, t.d.slow.toFixed(2));
 
-    const k0 = t.of('servocatch')[0].tk;
+    const k0 = t.of('gimbalcatch')[0].tk;
     const live = () => {
       t.d.max = t.d.hp = 9e4;
     };
@@ -1311,7 +1311,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
 
   {
     const has = k => {
-      const q = M.TUNE.get('CHAMPS.servo.kit.' + k);
+      const q = M.TUNE.get('CHAMPS.gimbal.kit.' + k);
       return q && [q.min, q.max];
     };
     ok('sliders for being stuck', JSON.stringify(['eCatch', 'eCatchT'].map(has)) === '[[40,90],[0.3,1.5]]');

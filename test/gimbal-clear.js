@@ -1,12 +1,12 @@
 'use strict';
-/* Servo's wheel modules: nothing pokes through anything, through a whole turn of the wheels, every steering angle, the suspension's full lean and the lowered R stance.
+/* Gimbal's wheel modules: nothing pokes through anything, through a whole turn of the wheels, every steering angle, the suspension's full lean and the lowered R stance.
    Then the arm and the head: the telescope, E at every reach, and the head through his real motion.
-   The parts are built by the real shape code from gfx.js and posed through the real bones. node test/servo-clear.js */
+   The parts are built by the real shape code from gfx.js and posed through the real bones. node test/gimbal-clear.js */
 const fs = require('fs');
 const path = require('path');
-require('../public/servo.js');
-const RIG = globalThis.ServoRig;
-const A = globalThis.ServoAnim;
+require('../public/gimbal.js');
+const RIG = globalThis.GimbalRig;
+const A = globalThis.GimbalAnim;
 const RAD = Math.PI / 180;
 const src = fs.readFileSync(path.join(__dirname, '../public/gfx.js'), 'utf8');
 const i0 = src.indexOf('const SHAPES = {');
@@ -75,7 +75,7 @@ const build = () =>
 
 let parts = build();
 
-/* a pose: the bones' turns and moves as servo.js gives them to gfx.js */
+/* a pose: the bones' turns and moves as gimbal.js gives them to gfx.js */
 function frames(pose) {
   const W = {};
   // the seventh number: that bone drawn bigger
@@ -193,7 +193,7 @@ for (const drop of drops) {
 let worstHull = { d: 0 };
 let worstFender = { d: 0 };
 let n = 0;
-/* npm test runs a coarser sweep; node test/servo-clear.js all runs every 7.5 degrees of steering and 20 of roll */
+/* npm test runs a coarser sweep; node test/gimbal-clear.js all runs every 7.5 degrees of steering and 20 of roll */
 const ALL = process.argv[2] === 'all';
 const ST = ALL ? 7.5 : 15;
 const RO = ALL ? 20 : 90;
@@ -375,7 +375,7 @@ ok(tread <= 8.6, `tread blocks are no wider than the tread (half width ${tread.t
     `held out from 260 to 600 the arm clears the hull and wheels (deepest ${deep.d.toFixed(2)} ${deep.d >= TOL ? desc(deep) : ''})`
   );
 }
-/* the head through everything he does: glances, shots at things near and far all round him, W's tall pose, E at every reach, the barrel opening for R and Q in R, run through his real motion (ServoAnim) and posed as gfx.js does.
+/* the head through everything he does: glances, shots at things near and far all round him, W's tall pose, E at every reach, the barrel opening for R and Q in R, run through his real motion (GimbalAnim) and posed as gfx.js does.
    It must never go into the hull, the wheels or the turret, and where it meets his own arm it may never go deeper than ARM and FORK, what looked right on the finished model */
 const ARM = 10.9,
   FORK = 8.9;

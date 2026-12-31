@@ -3,7 +3,7 @@
    Load.show('Testing arena', 'tool')     covers the screen. The color is the line color of the screen it leads to (ui.css)
    Load.step('models', 'Loading Clobber', 2, 7)   the next thing, and how much of it is there already
    Load.hide()                            it is all there
-   Load.later('Getting Servo ready')      the small line for what loads behind the game, '' takes it away
+   Load.later('Getting Gimbal ready')      the small line for what loads behind the game, '' takes it away
 
    How long each part of the bar is comes from the last time on this computer. While the page is busy with a step it cannot move the bar itself, so it
    tells the browser beforehand how long the step should take and the browser moves it: a CSS transition of transform runs on while the page stands still */

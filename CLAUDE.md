@@ -61,13 +61,13 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/city.js` | Turns a map into a 3D Japanese city. Drawing only. `towers: false` hands the towers back one by one, so one can fall |
 | `public/works.js`, `public/pieces.js` | Makes the map and the city behind the page, so nothing stands still for it. `pieces.js` cuts the city up for the graphics card. Changes to `city.js` or `mapgen.js` work in both places by themselves, as long as they stay free of the page and three.js |
 | `public/show.js` | The Workshop, `/?effects` (`/lab` leads there too): every champion against a dummy in slow motion, all effect and feel sliders, every finished model with its moves, the city light, ground surfaces |
-| `public/fx/` | How each champion's abilities look, a file each: `clobber`, `goro`, `smokey`, `snorkel`, `servo`, `ike`, and `spells` for the summoner spells. `library.js` lists the finished effects any champion can use (slashes, dash dust, street cracks, lightning), and the Workshop shows them all. `kit.js` has the tools and the slider settings they share. `world.js` makes them and gives them `env`. A new champion gets a new file, added in `page.html` and at the end of `world.js` |
+| `public/fx/` | How each champion's abilities look, a file each: `clobber`, `goro`, `smokey`, `snorkel`, `gimbal`, `ike`, and `spells` for the summoner spells. `library.js` lists the finished effects any champion can use (slashes, dash dust, street cracks, lightning), and the Workshop shows them all. `kit.js` has the tools and the slider settings they share. `world.js` makes them and gives them `env`. A new champion gets a new file, added in `page.html` and at the end of `world.js` |
 | `public/vfx.js`, `public/juice.js` | Glowing shader effects on their own layer, and how a hit feels: the flash, freeze and flinch of whoever is hit |
 | `public/ground.js`, `public/glsl.js` | Any shader lying on the street under everyone, and shader functions to share. See `people/Omie/GROUND.md` |
-| `public/strips.js` | Drawn shapes with crisp edges and real darks for any champion's effects: strips with a left and a right edge, one mesh for each drawing. Draw it with `VX.drawing()` in `vfx.js`. The example is `public/fx/servo-shot.js` |
-| `public/servo.js`, `public/lock.js` | Servo's model and motion, made in code, the ring on his target and the arc for his longer reach |
+| `public/strips.js` | Drawn shapes with crisp edges and real darks for any champion's effects: strips with a left and a right edge, one mesh for each drawing. Draw it with `VX.drawing()` in `vfx.js`. The example is `public/fx/gimbal-shot.js` |
+| `public/gimbal.js`, `public/lock.js` | Gimbal's model and motion, made in code, the ring on his target and the arc for his longer reach |
 | `public/human.js`, `public/moves/<name>.json` | Moves a humanoid while the game runs, from written poses: planted feet, hands that stay on the weapon. A champion gets it with `look: { human: '<name>' }`. Example: Beebo |
-| `public/metal.js` | Metal, paint, rubber and glass for models built in code. A recipe asks for it with `shade: { metal }`. Example: `public/fx/servo-metal.js` |
+| `public/metal.js` | Metal, paint, rubber and glass for models built in code. A recipe asks for it with `shade: { metal }`. Example: `public/fx/gimbal-metal.js` |
 | `public/fx/timeline.js` | What changes when in an effect, and its layers, so the Workshop can hold and step any moment |
 | `public/models.js`, `public/anims.js` | Simple shapes and moves for the minion |
 | `public/assets/` | Finished 3D models. Eon and Beebo are made with `npm run prep` (`people/Omie/PIPELINE.md`), Cameron's champions with the scripts in `people/Cameron/` |
@@ -95,10 +95,10 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **An effects file that keeps lists or timers** empties them in `env.wipe.push(() => ...)`, or the last match shows up in the next one.
 - **Things that fly** in `public/fx/` move with `fly()` in `kit.js`.
 - **Light from effects:** `env.light({ x, y, z, r, color, power })` lights the street, houses and champions for one picture, 8 at most for everyone together. See `people/Omie/GROUND.md`.
-- **Can he hit them from here?** Ask `rangeTo(u, t)` in `engine.js`, never `u.range`. A kit can add reach for one target with `stretch(u, t)` (Servo's passive).
+- **Can he hit them from here?** Ask `rangeTo(u, t)` in `engine.js`, never `u.range`. A kit can add reach for one target with `stretch(u, t)` (Gimbal's passive).
 - **An unfinished champion:** `dev: 1` in the block in `champs.js` keeps them out of the menu, bots and matches. Only the Workshop and the tests can use them.
 - **An effect behind its own champion:** `VX.by(...)` in `vfx.js` says whose metal hides the next pieces.
-- **An ability aimed by holding its key:** `look.swing` in `champs.js`. `tied()` in a kit says which other keys wait. Servo's E and W use them.
+- **An ability aimed by holding its key:** `look.swing` in `champs.js`. `tied()` in a kit says which other keys wait. Gimbal's E and W use them.
 - **New files in `public/`** must be added to the list at the top of `server.js` and to the scripts in `page.html`.
 
 ## Menus
@@ -223,7 +223,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 ## New from Cameron, December 22
 
 - **Items:** `from` in `items.js` makes a chain: an item costs less when you own the lower one and takes its slot. Damage from a basic attack has to say so (`basic` in the options of `damage()`), also for a champion with their own `fire`, or crit and on hit items do nothing. Bots buy from `plan` in `champs.js`: use keys that are in `items.js`, or they stop shopping.
-- **Oil and tar:** Smokey's oil (`public/oil.js`) reads its material out of Servo's `tar.js` and swaps the outline. If you change `tar.js`, run `npm test oil`.
+- **Oil and tar:** Smokey's oil (`public/oil.js`) reads its material out of Gimbal's `tar.js` and swaps the outline. If you change `tar.js`, run `npm test oil`.
 - **Shader names:** `public/blade.js` (metal, blood, dust) uses the shared functions in `glsl.js` too. A new function there must not have a name that a surface already uses, or that surface goes blank. Only a real browser shows it, the tests do not.
 - **Knocks:** `ease` on a knock starts fast and slows down. Knocks move in steps of 30 units so they stop right at a wall. `on` and `done` run once a step of the game.
 - **Invisible:** `hid: u => ...` in a kit hides a champion from the other team, `see` on an item in `gfx.js` draws them see through.
@@ -245,7 +245,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 ## New from Cameron, December 24
 
 - **Drunk** is the eleventh champion, a tipsy support (a placeholder name): `public/fx/drunk.js`, her block is at the end of `champs.js`. Her R comes in two kinds, ropes or poison: a switch in Practice while you play her. `pep()` in the engine changes anybody's attack speed for a while. Models with the bones `hair0_0` and so on get swinging hair (`public/hair.js`).
-- **Style 2:** abilities are drawn in style 2 from the start. The switch back to Current is in the testing tools under Practice, and in the Workshop. Clobber, Goro, Ike, Roamer, Smokey, Snorkel, Boulder, Eon and Servo have files for it, `public/fx/<champion>-cel.js`, and the summoner spells too, except Blink and Teleport. Whatever has no drawing in there keeps its current look: Tarot, Drunk (one look only) and Teleport. The hooks are in `public/fx/restyle.js`, the drawing tools in `paints.js`, how to make one in `people/Cameron/PARTICLES.md`.
+- **Style 2:** abilities are drawn in style 2 from the start. The switch back to Current is in the testing tools under Practice, and in the Workshop. Clobber, Goro, Ike, Roamer, Smokey, Snorkel, Boulder, Eon and Gimbal have files for it, `public/fx/<champion>-cel.js`, and the summoner spells too, except Blink and Teleport. Whatever has no drawing in there keeps its current look: Tarot, Drunk (one look only) and Teleport. The hooks are in `public/fx/restyle.js`, the drawing tools in `paints.js`, how to make one in `people/Cameron/PARTICLES.md`.
 - **Baked drawings:** `public/assets/fx/drawn-*.png` and `public/fx/drawn-sheets.js` come from `people/Cameron/drawn/bake.js`. Never edit them by hand.
 - **Hit areas on the ground:** `public/fx/marks.js` shows where an ability hits when its own drawing does not.
 - **Move click and cursor:** `public/clicks.js`, picked in Settings. Thin ring and Dot are the start, Ripple and Blade the other choices. An attack move is red.
@@ -283,7 +283,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - No mana for now.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Gimbal, Smokey, Snorkel and Tarot (a working name). Gimbal has no sounds yet and a placeholder portrait (people/Omie/designs/gimbal.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

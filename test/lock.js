@@ -1,6 +1,6 @@
-// Servo's lock-on (public/lock.js): drawing only. Acquire, track, fire, subdued, release, switch, death and sight lost
+// Gimbal's lock-on (public/lock.js): drawing only. Acquire, track, fire, subdued, release, switch, death and sight lost
 require('../public/lock.js');
-const SL = globalThis.ServoLock;
+const SL = globalThis.GimbalLock;
 
 let bad = 0;
 const ok = (c, m) => {
@@ -10,7 +10,7 @@ const ok = (c, m) => {
 
 const pos = u => [u.x, u.y];
 const dt = 1 / 60;
-const me = { key: 'servo', team: 0, x: 0, y: 0, dead: false, order: null };
+const me = { key: 'gimbal', team: 0, x: 0, y: 0, dead: false, order: null };
 const A = { id: 1, team: 1, x: 500, y: 0, r: 40 };
 const B = { id: 2, team: 1, x: 520, y: 110, r: 40 };
 let units = [me, A, B];
@@ -45,7 +45,7 @@ const k1 = st().lock.k;
 run(.1 - dt);
 
 ok(k1 > 0 && k1 < .3 && st().lock.k === 1, `it converges in 0.1 s (after one picture ${k1.toFixed(2)})`);
-ok(SL.hides(me) && !SL.hides({ key: 'eon' }), 'the reticle replaces the red ring, only for Servo');
+ok(SL.hides(me) && !SL.hides({ key: 'eon' }), 'the reticle replaces the red ring, only for Gimbal');
 
 {
   let most = 0;
@@ -153,7 +153,7 @@ me.order = { k: 'attack', t: A };
 run(.3);
 me.dead = true;
 run(dt);
-ok(!st().lock && !st().ghost, 'Servo dies: everything goes');
+ok(!st().lock && !st().ghost, 'Gimbal dies: everything goes');
 me.dead = false;
 
 fresh();

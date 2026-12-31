@@ -1,17 +1,17 @@
 'use strict';
 
-/* Servo: his model in the match, lenses, muzzle, every shot and impact, and W.
+/* Gimbal: his model in the match, lenses, muzzle, every shot and impact, and W.
    Drawing only. world.js makes this once and gives it env, what the files share: env.name is something that changes, or that is made later. The return at the end is what the others may use */
-(window.Effects ||= {}).servo = env => {
+(window.Effects ||= {}).gimbal = env => {
   const { R, faceOf, RAD, state, unitOf, VX, pen, chest, PITCH } = env;
 
-  const SV = window.ServoRig;
-  const SA = window.ServoAnim;
+  const SV = window.GimbalRig;
+  const SA = window.GimbalAnim;
   const svLens = {};
-  const svBody = () => ServoMetal.body(R, SV);
+  const svBody = () => GimbalMetal.body(R, SV);
   const svLensOf = (n, eye, sel = -1, st = null, spec = null) => {
     const k = (spec ? spec.join(',') : n + '|' + sel + '|' + st) + '|' + (eye ? 1 : 0);
-    return svLens[k] || (svLens[k] = R.model(ServoMetal.glass(SV.lenses(n, eye, sel, st, spec))));
+    return svLens[k] || (svLens[k] = R.model(GimbalMetal.glass(SV.lenses(n, eye, sel, st, spec))));
   };
 
   // little balls on his joints, for the switch Show joints in the Workshop. Built when it is turned on
@@ -27,7 +27,7 @@
     const [x, y] = env.POS ? env.POS(t) : [t.x, t.y];
     return [x, y, (t.z || 0) + (t.kind === 'champ' ? 95 : t.kind === 'building' ? 160 : 60)];
   };
-  /* who he is fighting: your own Servo knows his order; anyone's Servo is fighting whatever his last shots went at, for a short while.
+  /* who he is fighting: your own Gimbal knows his order; anyone's Gimbal is fighting whatever his last shots went at, for a short while.
    Kept for effects: sa.tgt (now), sa.prev (the one before), sa.lockT (when he took this one), sa.lostT (when he last let one go) */
   function svTake(sa, t) {
     if (t !== sa.tgt) {
@@ -66,20 +66,43 @@
     sa.tgt = null;
     return null;
   }
+  /* what his eyelids need to know (mind() in gimbal-lids.js): did he just lose a good piece of health, is he stunned or
+     nearly dead, how long ago somebody he was shooting at died, does Q wait for his next shot */
+  function svFeel(u, s, t) {
+    const F = s.feel || (s.feel = { hp: u.hp, foe: null, foeT: -9, won: -9, hurt: -9 });
+    const hurt = u.hp < F.hp - u.max * .05 && env.NOW - F.hurt > .7;
+    if (hurt) F.hurt = env.NOW;
+    F.hp = u.hp;
+    if (F.foe && F.foe.dead && env.NOW - F.foeT < 1.5) {
+      F.won = env.NOW;
+      F.foe = null;
+    }
+    if (t && !t.dead && t.kind === 'champ' && t.team !== u.team) {
+      F.foe = t;
+      F.foeT = env.NOW;
+    }
+    return { hurt, stun: u.stun > 0, low: u.hp < u.max * .25, won: env.NOW - F.won, loaded: !!u.ovArm };
+  }
   function stub(u, x, y, z, s, look, scale, items) {
     svTarOf();
     let act = null;
-    const lit = u.servoLit != null ? u.servoLit : u.em || 0;
+    const lit = u.gimbalLit != null ? u.gimbalLit : u.em || 0;
     const dt = s.svT == null ? 0 : env.NOW - s.svT;
     s.svT = env.NOW;
     let face = s.face;
     let pose;
     let r;
     let dbg = null;
-    if (u.servoPose || !SA.ANIM.on) {
-      const p = { ...SV.POSES[u.servoPose || (u.sen > 0 ? 'r' : 'idle')] };
+    if (u.gimbalPose || !SA.ANIM.on) {
+      const p = { ...SV.POSES[u.gimbalPose || (u.sen > 0 ? 'r' : 'idle')] };
       pose = SV.bones(p);
       r = SV.rig(p, x, y, z, s.face);
+      // dead: his eye closes slowly
+      if (u.dead) {
+        if (s.shutT == null) s.shutT = env.NOW;
+        const k = Math.min(1, (env.NOW - s.shutT) / .7);
+        Object.assign(pose, GimbalLids.bonesOf(46 - 52 * k * k, -58 + 52 * k * k));
+      }
       if (s.sa) s.sa.reset = 1;
     } else {
       const sa = s.sa || (s.sa = SA.make(u.id));
@@ -90,9 +113,11 @@
       if (u.fin) s.finAt = { a: u.fin.a, t: env.NOW };
       const late = s.finAt ? env.NOW - s.finAt.t : 1;
       const last = late >= 0 && late < .25 ? s.finAt.a : null;
+      s.shutT = null;
       const o = SA.step(
         sa,
         {
+          ...svFeel(u, s, t),
           act,
           x,
           y,
@@ -129,12 +154,12 @@
     r.fired = (s.sa && s.sa.fired) || null;
 
     // the red optic: lit while his head tracks an enemy
-    const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.servoPose);
+    const eye = !!(s.sa && s.sa.tgt && s.sa.tgt.team !== u.team && SA.ANIM.on && !u.gimbalPose);
     const L = svLensFx(u, s, r, lit);
-    if (s.sa && !u.servoPose && SA.ANIM.on) svSpot(s, r, lit);
+    if (s.sa && !u.gimbalPose && SA.ANIM.on) svSpot(s, r, lit);
     svSmear(s, r, act);
     svLive(s, r, act, L);
-    if (s.sa && SA.ANIM.on && !u.servoPose) svRBody(u, s, r, act, L, items, dt);
+    if (s.sa && SA.ANIM.on && !u.gimbalPose) svRBody(u, s, r, act, L, items, dt);
     if (act && act.k === 'w') {
       svWLens(L, act);
       svLaser(u, s, r, act, dt);
@@ -157,7 +182,7 @@
       pts.forEach((p, i) => p && items.push({ model: jointBall(i), x: p[0], y: p[1], z: p[2], pose: {} }));
     }
   }
-  /* Servo waiting on the home screen: nobody to fight, no effects. s keeps his motion, back come the things to draw */
+  /* Gimbal waiting on the home screen: nobody to fight, no effects. s keeps his motion, back come the things to draw */
   function svWait(s, x, y, face, dt, ink) {
     const sa = s.sa || (s.sa = SA.make(5));
     const o = SA.step(sa, { act: null, x, y, z: 0, face, tgt: null, ext: 0, lit: 6, every: null, sen: 0, t: env.NOW }, dt);
@@ -167,7 +192,7 @@
       { model: svLensOf(6, false), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: r.grow || 1, pose: {} }
     ];
   }
-  /* Servo fired (the event servoshot): kick his arm, and remember the lens it left from so the bolt starts there.
+  /* Gimbal fired (the event gimbalshot): kick his arm, and remember the lens it left from so the bolt starts there.
      Lasers are moved to it at once */
   function svFire(u, e) {
     svLog('fire', e.ap, e.mode, e.emp ? 1 : 0);
@@ -190,7 +215,7 @@
       svLog('qfire', n);
     };
 
-    if (!s.sa || !SA.ANIM.on || u.servoPose) {
+    if (!s.sa || !SA.ANIM.on || u.gimbalPose) {
       if (qShot) qPend(null);
       if (normal) {
         s.fire = { i: e.ap || 0, t: env.NOW };
@@ -212,7 +237,7 @@
     }
     if (e.mode === 'laser') svRShot(u, s, e, t);
   }
-  /* ---------- W, Meltdown: the laser he draws over the street, and the tar it leaves. The rules own the strip (the zone servotar): where it starts, which way, how wide, how fast it runs and how old it is.
+  /* ---------- W, Meltdown: the laser he draws over the street, and the tar it leaves. The rules own the strip (the zone gimbaltar): where it starts, which way, how wide, how fast it runs and how old it is.
    Everything here is worked out from that, so the head, the laser, the melting and the damage are always at the same spot. Numbers in Vfx.SV.W, the tar's look in tar.js ---------- */
   const svH = n => {
     n = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
@@ -226,7 +251,7 @@
   const svStrips = new WeakMap();
   const svBits = [];
   const svGlows = [];
-  /* asked for as soon as a Servo is seen: its shader and the photos of the street are got ready in the background */
+  /* asked for as soon as a Gimbal is seen: its shader and the photos of the street are got ready in the background */
   const svTarOf = () => svTarFace || (svTarFace = window.Tar && window.Ground ? Tar.shared(Ground.of(R)) : null);
   const svAge = z => z.t + (env.AL || 0) * TICK;
   const svOwn = (z, u) => (z.own && z.own.id != null ? z.own.id : z.own) === u.id;
@@ -261,7 +286,7 @@
   function svLasing(u) {
     if (env.ZONES) {
       for (const z of env.ZONES) {
-        if (z.k === 'servotar' && !z.done && svOwn(z, u)) {
+        if (z.k === 'gimbaltar' && !z.done && svOwn(z, u)) {
           const g = svStrip(z);
           if (svAge(z) * z.v < Math.min(g.len, g.stop)) return z;
         }
@@ -292,7 +317,7 @@
       ...(c ? { cx: c.x, cy: c.y, ca: a - c.t } : null)
     });
   }
-  /* what he is doing with the arm, for ServoAnim.step: c, where the laser meets the street. While it winds up that is
+  /* what he is doing with the arm, for GimbalAnim.step: c, where the laser meets the street. While it winds up that is
      where it will touch down */
   function svDraws(u, s, x, y) {
     const up = u.wUp;
@@ -325,7 +350,7 @@
       const dx = up.x - x;
       const dy = up.y - y;
       const h = Math.hypot(dx, dy) || 1;
-      const near = Cast.LIST.servo.look.near;
+      const near = Cast.LIST.gimbal.look.near;
       const f = 1 / Math.max(.1, up.d);
       const A = SA.ANIM;
       return {
@@ -375,7 +400,7 @@
     const see = svSee(d);
     if (!act.fire) {
       const k = act.up * act.up;
-      VX.servo('halo', {
+      VX.gimbal('halo', {
         x: M[0] + d[0] * 5,
         y: M[1] + d[1] * 5,
         z: M[2] + d[2] * 5,
@@ -406,10 +431,10 @@
 
     svBurn(u, s, r, act, dt, E, wall, inside);
   }
-  /* the beam, the spot where it bites, what flies out of it, and its light on him and on the street (fx/servo-heat.js) */
+  /* the beam, the spot where it bites, what flies out of it, and its light on him and on the street (fx/gimbal-heat.js) */
   function svBurn(u, s, r, act, dt, E, wall, inside) {
     const X = Vfx.SV.W;
-    const H = window.ServoHeat;
+    const H = window.GimbalHeat;
     const M = r.ring;
     const d = r.dir;
     const C = act.c;
@@ -558,15 +583,15 @@
   function svW(u, name, e) {
     const s = state(u);
     svLog(name);
-    if (name === 'servoehit') return svPaddleHit(u, e);
-    if (name === 'servocatch') return svCatch(u, e);
-    if (name === 'servolast') return svLastShot(u, e);
-    if (name === 'servopierce') return svRPierce(u, e);
-    if (name === 'servowhit') return svWHurt(u, e);
+    if (name === 'gimbalehit') return svPaddleHit(u, e);
+    if (name === 'gimbalcatch') return svCatch(u, e);
+    if (name === 'gimballast') return svLastShot(u, e);
+    if (name === 'gimbalpierce') return svRPierce(u, e);
+    if (name === 'gimbalwhit') return svWHurt(u, e);
 
-    if (name === 'servowstop' && env.ZONES) {
+    if (name === 'gimbalwstop' && env.ZONES) {
       for (const z of env.ZONES) {
-        if (z.k === 'servotar' && svOwn(z, u) && Math.hypot(z.fx - e.x, z.fy - e.y) < 40) {
+        if (z.k === 'gimbaltar' && svOwn(z, u) && Math.hypot(z.fx - e.x, z.fy - e.y) < 40) {
           svStrip(z).stop = e.n;
           z.d = Math.min(z.d, e.d);
         }
@@ -602,7 +627,7 @@
       const k = q.t / q.life;
 
       svBy(q.s0);
-      VX.servo('shard', {
+      VX.gimbal('shard', {
         pal: q.pal,
         x: q.x,
         y: q.y,
@@ -715,7 +740,7 @@
     all('hot');
 
     VX.by(s.own, { soft: 1, over: 1e6 }); // here the metal itself glows, so all of the wide glow lies on it
-    VX.servo('halo', {
+    VX.gimbal('halo', {
       pal: 'e',
       x: H[0],
       y: H[1],
@@ -833,7 +858,7 @@
       }
     }
   }
-  /* the head hit somebody (servoehit). dx, dy: the way they fly */
+  /* the head hit somebody (gimbalehit). dx, dy: the way they fly */
   function svPaddleHit(u, e) {
     const s = state(u);
     const t = unitOf(e.t);
@@ -872,7 +897,7 @@
       });
     }
   }
-  /* somebody got stuck in the tar (servocatch): it splashes up the way they came flying, low and to the sides, a wave
+  /* somebody got stuck in the tar (gimbalcatch): it splashes up the way they came flying, low and to the sides, a wave
      runs through the surface (tar.js) and it sparks once. Under and around them, never over them */
   const GOO = ['#0b0d14', '#1a2030', '#6f8cb4'].map(svCol);
   const EMBER = ['#ffb030', '#ff7a10', '#d63204', '#1a0d0a', '#0d0b0d'].map(svCol);
@@ -882,7 +907,7 @@
       g = null;
     if (env.ZONES) {
       for (const q of env.ZONES) {
-        if (q.k === 'servotar' && !q.done && svOwn(q, u)) {
+        if (q.k === 'gimbaltar' && !q.done && svOwn(q, u)) {
           const s = svStrip(q);
           const a = (e.x - q.fx) * s.dx + (e.y - q.fy) * s.dy;
           const b = (e.y - q.fy) * s.dx - (e.x - q.fx) * s.dy;
@@ -1014,22 +1039,22 @@
     }
     /* the head is still turning: into the target first, then along the rules' line */
     svLast = q;
-    if (u.id === ServoShot.SEEN.id) {
-      ServoShot.SEEN.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide };
+    if (u.id === GimbalShot.SEEN.id) {
+      GimbalShot.SEEN.shot = { t: q.t, x: e.x, y: e.y, dx: e.dx, dy: e.dy, n: e.n, half: e.wide };
     }
 
     if (q.emp && s.sa) SA.bump(s.sa, -e.dx, -e.dy, 2.4);
     if (e.t != null) svStruck(q, e.t, t, tx, ty, e.dx, e.dy, 1);
   }
-  /* the last shot of the new R: the same drawing, as wide as it hurts. Whoever it hits comes as servopierce */
+  /* the last shot of the new R: the same drawing, as wide as it hurts. Whoever it hits comes as gimbalpierce */
   function svLastShot(u, e) {
     const s = state(u);
     const n = 6; // always his biggest, however many emitters are lit
-    if (s.sa && SA.ANIM.on && !u.servoPose) SA.fire(s.sa, { ...e, emp: 1, used: n, laser: true, gain: 1.6 }, env.NOW);
+    if (s.sa && SA.ANIM.on && !u.gimbalPose) SA.fire(s.sa, { ...e, emp: 1, used: n, laser: true, gain: 1.6 }, env.NOW);
     svRShot(u, s, { ...e, emp: 1, used: n, t: null }, null);
     if (s.sa) SA.bump(s.sa, -e.dx, -e.dy, 3);
   }
-  /* somebody else on the line (servopierce): the rules hit them, a smaller impact where they stand */
+  /* somebody else on the line (gimbalpierce): the rules hit them, a smaller impact where they stand */
   function svRPierce(u, e) {
     const t = unitOf(e.t);
     const [x, y] = t && env.POS ? env.POS(t) : [e.x, e.y];
@@ -1050,7 +1075,7 @@
       svRs.pop();
     }
   }
-  /* R's shots (fx/servo-shot.js). The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
+  /* R's shots (fx/gimbal-shot.js). The beam stays where it was fired, the muzzle's light stays in the muzzle as it kicks back.
    The first picture of a shot is always its strongest moment, however slowly the game runs */
   let svLast = null; // the last shot, so the Workshop can hold any moment of it
   /* somebody it went through, once each: the rules name everyone they hit, the target first */
@@ -1071,7 +1096,7 @@
   }
   /* every hit at its own age: the same clock as the shot, so the kick, the flash and the hit are one moment */
   function svHitDraw(q, a) {
-    const H = ServoShot;
+    const H = GimbalShot;
     const C = RP();
     const slow = q.emp ? .8 : 1;
     const T = a * slow;
@@ -1104,7 +1129,7 @@
     return true;
   }
   function svShot(q, a, last) {
-    const H = ServoShot;
+    const H = GimbalShot;
     const now = q.s && q.s.rig;
     const C = RP();
     const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -1125,7 +1150,7 @@
     const M = now && now.ring ? now.ring.map((v, i) => v + now.dir[i] * 4) : q.M;
     const legs = q.T ? [[q.M0, q.T], [q.T, q.E]] : [[q.M0, q.E]];
     const all = legs.reduce((n, l) => n + len(...l), 0);
-    const k = ServoShot.light(a);
+    const k = GimbalShot.light(a);
     let off = 0;
     // from the muzzle as it is now to the same end, the picture itself stays put
     legs.forEach(([A, B], i) => {
@@ -1184,11 +1209,11 @@
     const B = r.ring.map((v, i) => v + r.dir[i] * 105);
     const toward = Math.abs(-r.dir[1] * Math.cos(PITCH) + r.dir[2] * Math.sin(PITCH));
     VX.drawing(
-      ServoShot.gather,
+      GimbalShot.gather,
       A,
       B,
       'g',
-      ServoShot.buildGather,
+      GimbalShot.buildGather,
       {
         uTime: env.NOW,
         uK: ig,
@@ -1250,7 +1275,7 @@
     const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36);
     VX.by(s.own, { soft: .8, over: 1e6 });
     /* it shines through the gaps of the open barrel */
-    VX.servo('halo', {
+    VX.gimbal('halo', {
       pal: 'r',
       x: B[0],
       y: B[1],
@@ -1290,7 +1315,7 @@
         const k = !u.ovArm ? ig : Math.min(1, Math.max(0, ig * 6 - i));
         if (k <= 0 || !r.ap[i]) continue;
         const A = r.ap[i];
-        VX.servo('glint', {
+        VX.gimbal('glint', {
           pal: 'r',
           x: A.x + r.dir[0] * 3,
           y: A.y + r.dir[1] * 3,
@@ -1302,7 +1327,7 @@
       }
     }
   }
-  /* ---------- Servo's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn
+  /* ---------- Gimbal's basic attack (stage 3B): the lens, the muzzle flash, the slug, the impact and their light. Drawn
      by vfx.js (Vfx.SV holds the looks), timed on the effects clock ---------- */
   const svPend = [];
   const svSlugs = new Map();
@@ -1336,9 +1361,9 @@
       if (A && a < X.muzzleTime) {
         const d = A.dir || r.dir;
         const see = Math.min(1, Math.max(0, (-d[1] * Math.cos(PITCH) + d[2] * Math.sin(PITCH) + .05) / .35));
-        VX.servo('muzzle', { x: A.x, y: A.y, z: A.z, dx: d[0], dy: d[1], dz: d[2], k: a / X.muzzleTime, dot: see });
+        VX.gimbal('muzzle', { x: A.x, y: A.y, z: A.z, dx: d[0], dy: d[1], dz: d[2], k: a / X.muzzleTime, dot: see });
         if (see > 0) {
-          VX.servo('glint', {
+          VX.gimbal('glint', {
             x: A.x + d[0] * 3,
             y: A.y + d[1] * 3,
             z: A.z + d[2] * 3,
@@ -1363,7 +1388,7 @@
       st = k < .5 ? 'warm' : 'hot';
     }
 
-    return { sel, st, spec: u.servoLit != null ? null : svPassive(u, s, r, lit, sel, st) };
+    return { sel, st, spec: u.gimbalLit != null ? null : svPassive(u, s, r, lit, sel, st) };
   }
   /* ---------- stage 3C: the passive (each lens's state, the charge glow) and Q, Overload (armed lenses, the fan of
      rounds, one impact) ---------- */
@@ -1464,7 +1489,7 @@
       const C = r.ring;
       const see = svSee(d);
       const R = Math.hypot(r.ap[0].x - C[0], r.ap[0].y - C[1], r.ap[0].z - C[2]) || 19;
-      VX.servo('halo', {
+      VX.gimbal('halo', {
         x: C[0] + d[0] * 5,
         y: C[1] + d[1] * 5,
         z: C[2] + d[2] * 5,
@@ -1492,7 +1517,7 @@
       const C = r.ring;
       const see = svSee(d);
       for (const L of r.ap.slice(0, M.n)) {
-        VX.servo('muzzle', {
+        VX.gimbal('muzzle', {
           x: L.x,
           y: L.y,
           z: L.z,
@@ -1506,7 +1531,7 @@
         });
       }
       const g = 1 + X.qMuzzlePer * M.n;
-      VX.servo('muzzle', {
+      VX.gimbal('muzzle', {
         x: C[0],
         y: C[1],
         z: C[2],
@@ -1619,7 +1644,7 @@
       cx += H[0] / n;
       cy += H[1] / n;
 
-      VX.servo('slug', {
+      VX.gimbal('slug', {
         x: H[0],
         y: H[1],
         z: H[2],
@@ -1744,10 +1769,10 @@
     o.trav = Math.hypot(H[0] - O[0], H[1] - O[1], H[2] - O[2]);
 
     svBy(svStateOf(byId));
-    VX.servo('slug', { x: H[0], y: H[1], z: H[2], dx: o.d[0], dy: o.d[1], dz: o.d[2], trav: o.trav });
+    VX.gimbal('slug', { x: H[0], y: H[1], z: H[2], dx: o.d[0], dy: o.d[1], dz: o.d[2], trav: o.trav });
     svLights.push({ x: H[0], y: H[1], r: 46, a: .08 });
   }
-  /* it landed (servoland) or was lost (servolost). The impact is where the shot really meets the target now: its near
+  /* it landed (gimballand) or was lost (gimballost). The impact is where the shot really meets the target now: its near
      side at the chest, along the slug's line */
   function svEnd(u, e, hit) {
     svLog(hit ? 'land' : 'lost');
@@ -1783,7 +1808,7 @@
     svLog('impact');
     svHits.push({ s0: state(u), P, d, t: env.NOW, sh: svFrags() });
   }
-  /* the fragments of one impact: 3 to 5, thrown mostly sideways and back toward Servo, each its own size and speed */
+  /* the fragments of one impact: 3 to 5, thrown mostly sideways and back toward Gimbal, each its own size and speed */
   function svFrags(want = 0, sc = 1) {
     const X = Vfx.SV;
     const n = want || X.fragMin + Math.floor(Math.random() * (X.fragMax - X.fragMin + 1));
@@ -1816,7 +1841,7 @@
       if (o.fade != null && o.head) {
         const k = (env.NOW - o.fade) / .08;
         if (k < 1) {
-          VX.servo('slug', {
+          VX.gimbal('slug', {
             x: o.head[0],
             y: o.head[1],
             z: o.head[2],
@@ -1841,7 +1866,7 @@
         const k = (env.NOW - o.fade) / .08;
         if (k < 1) {
           for (const h of o.heads) {
-            VX.servo('slug', {
+            VX.gimbal('slug', {
               x: h.H[0],
               y: h.H[1],
               z: h.H[2],
@@ -1876,7 +1901,7 @@
       }
       svBy(h.s0);
 
-      VX.servo('hit', {
+      VX.gimbal('hit', {
         x: h.P[0],
         y: h.P[1],
         z: h.P[2],
@@ -1898,7 +1923,7 @@
       }
       const hl = Math.hypot(d[0], d[1]) || 1;
       const bx = -d[0] / hl;
-      const by = -d[1] / hl; /* back toward Servo, flat */
+      const by = -d[1] / hl; /* back toward Gimbal, flat */
       for (const q of h.sh) {
         const t = at - q.at;
         if (t < 0) continue;
@@ -1910,7 +1935,7 @@
         const sh = 1 - Math.min(1, Math.max(0, (at - X.fragShrink) / (X.hitTime - X.fragShrink)));
 
         if (sh > 0) {
-          VX.servo('shard', {
+          VX.gimbal('shard', {
             pal: h.pal,
             x: h.P[0] + vx * go,
             y: h.P[1] + vy * go,
@@ -1998,7 +2023,7 @@
   }
   /* ---------- the new kit's marks on the street, drawn with the others (game.js), so people stand in front of them ----------
      For everyone: the way Q's beam will go while it winds up, and where R's last shot is aimed. As wide and as long as what hurts, filling up until it goes off.
-     Only on Servo's own page: Q's line through the enemy under the mouse with a ring on everyone it would hit (fainter while they are out of reach), and where E would put the champions it catches */
+     Only on Gimbal's own page: Q's line through the enemy under the mouse with a ring on everyone it would hit (fainter while they are out of reach), and where E would put the champions it catches */
   const HUES = ['#58c8ff', '#ff5a4d'];
   function svStreet(p, x, y, dx, dy, len, half, k, c) {
     const q = (l, s) => [x + dx * l - dy * s, y + dy * l + dx * s];
@@ -2013,7 +2038,7 @@
   function svAims(p, list, pos, me, hook, can, hover, mouse) {
     const more = (env.AL || 0) * TICK;
     for (const u of list) {
-      if (u.key !== 'servo' || u.dead || !u.def || u.def.kit.kitNew !== 2) continue;
+      if (u.key !== 'gimbal' || u.dead || !u.def || u.def.kit.kitNew !== 2) continue;
       const K = u.def.kit;
       const c = HUES[u.team ? 1 : 0];
       const [x, y] = pos(u);
@@ -2029,7 +2054,7 @@
       if (u.fin) svStreet(p, x, y, Math.cos(u.fin.a), Math.sin(u.fin.a), K.nrLen, K.nrWide / 2, (u.fin.t + more) / u.fin.d, c);
     }
 
-    if (!me || me.key !== 'servo' || me.dead || me.def.kit.kitNew !== 2) return;
+    if (!me || me.key !== 'gimbal' || me.dead || me.def.kit.kitNew !== 2) return;
     const [x, y] = pos(me);
     if (me.ovArm && !me.wind && hover && hover.kind !== 'building') {
       const B = hook.beamAt(me, hover);

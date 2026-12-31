@@ -3,7 +3,7 @@
 Every ability, basic attack and passive gets drawn in two more styles, next to the current look. Players switch in the testing tools (Tab, Practice, Ability effects) or in the Workshop: Current, Style 2, Style 5.
 
 - **Style 2, `cel`**: like the show Arcane, made in code. Flat shapes in a few pale steps, eaten by round holes, moving in drawn poses.
-- **Style 5, `laser`**: like Servo without his W. Hard light: straight shards, a white hot middle, a real glow, gone at once.
+- **Style 5, `laser`**: like Gimbal without his W. Hard light: straight shards, a white hot middle, a real glow, gone at once.
 
 **All new work is style 2** (Cameron, December 23). Style 5 stays in the switch as it is: do not change it, do not remove it, do not add to it. What this guide says about style 5 is only there to explain what exists.
 

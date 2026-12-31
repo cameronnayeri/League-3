@@ -1,10 +1,10 @@
 'use strict';
-/* Servo's R in motion: one laser from the moment it leaves until the last of its light is gone. 
+/* Gimbal's R in motion: one laser from the moment it leaves until the last of its light is gone. 
    All of it at once, steady for about 53 ms, then the white is cut off and the cyan breaks into five streaks that run on and thin out. Q's strong shot is the same drawing, wider, slower to go (PACE) and with a strand inside for every lens it used.
    Also here: what a shot does to everyone it goes through (hit) and the light Q gathers before it (gather). Everything is worked out from the shot's age and its seed, so slow motion, pause and any frame rate show the same shot.
-   This file is only the picture. When a shot leaves, along which line and whom it hits comes from the rules (fx/servo.js, svRShot). Shapes from strips.js, drawn by VX.drawing in vfx.js.
+   This file is only the picture. When a shot leaves, along which line and whom it hits comes from the rules (fx/gimbal.js, svRShot). Shapes from strips.js, drawn by VX.drawing in vfx.js.
    x runs from the muzzle to the end, y across, in game units. The three sheets only give the paint room, the shapes are drawn in the paint */
-window.ServoShot = (() => {
+window.GimbalShot = (() => {
   // the Workshop: whose shots to remember, and the last one, for its marks on the street
   const SEEN = { id: null, shot: null };
   // LIFE: seconds until nothing is left. BACK: room behind the start, the head jumps back while the beam stays

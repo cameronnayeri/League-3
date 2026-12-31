@@ -1,4 +1,4 @@
-/* Smokey's oil: the liquid of Servo's melted street (tar.js, look W) in any shape. Tar is one straight strip, oil is a list of round spots that run together into one pool.
+/* Smokey's oil: the liquid of Gimbal's melted street (tar.js, look W) in any shape. Tar is one straight strip, oil is a list of round spots that run together into one pool.
    The material itself is not copied. It is read out of tar.js, and only the outline is swapped, so when tar.js looks better, so does the oil.
 
    const oil = Oil.shared(Ground.of(R));                      // while loading

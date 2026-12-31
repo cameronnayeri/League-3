@@ -3,7 +3,7 @@
    node test/beebo.js            node test/beebo.js say   shows the numbers of every scene */
 const { ok } = require('./lib.js');
 const say = process.argv[2] === 'say';
-require('../public/servo.js');
+require('../public/gimbal.js');
 const Human = require('../public/human.js');
 const nodes = require('./glb.js')(__dirname + '/../public/assets/' + (process.env.BEEBO || 'beebo') + '.glb');
 const M = JSON.parse(require('fs').readFileSync(__dirname + '/../public/moves/beebo.json'));

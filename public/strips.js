@@ -1,5 +1,5 @@
 /* Drawn shapes for the effects of any champion: strips along their own middle line, with a left and a right edge set point by point. Tears, notches and long tips are real corners, so edges stay crisp at any size.
-   All strips of one drawing are one mesh, painted in the order they were made. A champion's file says which strips there are and how each kind is painted. vfx.js draws the mesh in the same pass, with the same glow, as every other piece (VX.drawing). First used by public/fx/servo-ray.js */
+   All strips of one drawing are one mesh, painted in the order they were made. A champion's file says which strips there are and how each kind is painted. vfx.js draws the mesh in the same pass, with the same glow, as every other piece (VX.drawing). First used by public/fx/gimbal-ray.js */
 import * as THREE from 'three';
 import { GLSL } from './glsl.js';
 

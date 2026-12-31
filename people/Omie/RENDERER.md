@@ -1,6 +1,6 @@
 # Renderer and effects: assessment and plan
 
-2026-12-21, before the clean up of the same day: `retro()` is called `mooded()` now, the retro look, lit mode and shadows are gone, and the effects of each champion moved from `world.js` to `public/fx/`. Investigation only, no production code changed. First consumer: Servo's new W (a laser that melts a strip of street into reflective tar).
+2026-12-21, before the clean up of the same day: `retro()` is called `mooded()` now, the retro look, lit mode and shadows are gone, and the effects of each champion moved from `world.js` to `public/fx/`. Investigation only, no production code changed. First consumer: Gimbal's new W (a laser that melts a strip of street into reflective tar).
 
 Every claim is marked by how we know it: **[code]** read in the repo, **[measured]** timed, **[spike]** tried in a throwaway test that patched scripts in the browser and never touched the repo, **[estimate]** judgement.
 
@@ -24,7 +24,7 @@ engine.js (60 steps/s) -> server.js / online.js -> game.js draw()
      a. main scene -> canvas      flat colour, mood, fog; three's depth and sorting
      b. same scene again -> ids   a number per inked thing, solid black for the rest
      c. ink line -> canvas        where numbers meet
-     d. vfx.js draw() -> canvas   Eon: layer, bloom, tone map. Then Servo: the same again
+     d. vfx.js draw() -> canvas   Eon: layer, bloom, tone map. Then Gimbal: the same again
   4. game.js 2D canvas on top: health bars, damage numbers, lock-on brackets
 ```
 
@@ -43,14 +43,14 @@ engine.js (60 steps/s) -> server.js / online.js -> game.js draw()
 **Keep:** the items list as the only way in; `retro()` and the shared mood values; the pen; the city as merged chunks; a separate HDR effects layer so characters stay flat; the game-speed effects clock (`NOW`); effects as plain functions of time.
 
 **Problems found on the way (not fixed):**
-- Eon's Q is approved at 0.33 effect resolution. While any Servo effect shows, both share one layer at the higher setting (1.0), so Eon's Q gets sharper. Separate passes do not fully isolate them. [code]
+- Eon's Q is approved at 0.33 effect resolution. While any Gimbal effect shows, both share one layer at the higher setting (1.0), so Eon's Q gets sharper. Separate passes do not fully isolate them. [code]
 - Ten shader programs are first linked when the first effect fires. [measured] That may cause a hitch; I did not time one.
 - Automatic quality only lowers resolution. That cannot help when the CPU is the limit.
 - Smog and cloth use real time, so slow motion does not slow them.
 
 ## 2. Ground materials
 
-**Already possible.** `R.single(geometry, material, order, z)` puts any shader in the main scene, depth-tested, and marks it soft so the ink pass skips it. My spike strip was hidden correctly by Servo, lamp posts and rails. When I bypassed `single()`, the ink pass outlined it, so surfaces must go through it.
+**Already possible.** `R.single(geometry, material, order, z)` puts any shader in the main scene, depth-tested, and marks it soft so the ink pass skips it. My spike strip was hidden correctly by Gimbal, lamp posts and rails. When I bypassed `single()`, the ink pass outlined it, so surfaces must go through it.
 
 **What is missing** is a small wrapper, so each effect does not repeat the plumbing. `retro()` works by replacing three's include lines, and it worked on a custom shader that contains them. [spike]
 
@@ -135,13 +135,13 @@ W3.light({ x, y, z, r, color, power })   // called each frame, like svLights tod
 
 Reading depth in the shader, rather than sharing a depth buffer, matters because the effects layer can be a different resolution. When no soft effect is on screen the ink pass keeps its smaller area. The depth is not antialiased, so edges need about a pixel of softness.
 
-Turning depth on changes approved effects: Servo's lens glow could stop fading by facing, for example. It is off by default and each effect opts in with a review.
+Turning depth on changes approved effects: Gimbal's lens glow could stop fading by facing, for example. It is off by default and each effect opts in with a review.
 
-**Bloom groups.** Replace the hard-coded Eon and Servo passes with a table:
+**Bloom groups.** Replace the hard-coded Eon and Gimbal passes with a table:
 
 ```js
 VX.group('eon',   { resolution: .33, bloom: .46, from: .35 });
-VX.group('servo', { resolution: 1,   bloom: .22, from: .6 });
+VX.group('gimbal', { resolution: 1,   bloom: .22, from: .6 });
 ```
 
 1. Each group draws into its own target at its own resolution. This fixes the Eon problem above.
@@ -152,20 +152,20 @@ Blur is linear and both use the same spread, so a group alone on screen should m
 
 **Do not convert the main scene to linear HDR.** three writes linear to any offscreen target, so sRGB blending would change for every pen mark, light pool and fog edge. Cameron's multiply decals are tuned to display grays and would shift too. W's hot glow can come from its own shader's soft edge plus a normal effects-layer piece.
 
-**Built (December 22), for Servo.** The effects layer reads the `ids` depth in the shader (`SOLID` in `strips.js`, on in every `VX.servo` piece and every `VX.drawing`). `frame()` hands it over in `camera.userData.solid`. The blue of the numbered picture says whose metal a pixel is.
+**Built (December 22), for Gimbal.** The effects layer reads the `ids` depth in the shader (`SOLID` in `strips.js`, on in every `VX.gimbal` piece and every `VX.drawing`). `frame()` hands it over in `camera.userData.solid`. The blue of the numbered picture says whose metal a pixel is.
 
 - **Who hides what:** only the metal of the one who made the effect, and the ink line round it. Other people, houses and the street hide nothing, so a beam stays readable on everyone it crosses.
 - **How to use it:** `VX.by(own)` before the pieces, `own` is `{ body, ring, dir }`: his inked item of this picture, the middle of the emitter's front and where it points. Everything asked for after it is his. A paint needs nothing: all of it is hidden, and only a little of its light, never a bright spot, stays on the metal beside the emitter.
-- **A part without ink of its own** (the light inside Servo's barrel) says `partOf: body` in its item, so it counts as his metal.
+- **A part without ink of its own** (the light inside Gimbal's barrel) says `partOf: body` in its item, so it counts as his metal.
 - **Not solved:** somebody standing in front of his head is not his metal, so the light of a hidden mouth shows on them. The numbered picture knows only the nearest thing.
 
 ## 6. Organisation
 
 **Duplicated or in the wrong place:**
-- `vfx.js`: Eon's bolt and Servo's ten modes in one shader, with `servo()` as the only general draw call.
-- `world.js`: about 25 Servo functions beside match drawing. Cameron's branch adds about 550 lines more, much of it effects.
+- `vfx.js`: Eon's bolt and Gimbal's ten modes in one shader, with `gimbal()` as the only general draw call.
+- `world.js`: about 25 Gimbal functions beside match drawing. Cameron's branch adds about 550 lines more, much of it effects.
 - Noise and hash functions written again in `gfx.js`, `vfx.js` and `bath.js`.
-- Beams, ribbons and trails: `juice.js` trails, Snorkel's jet and net on Cameron's branch, Servo's slug and arcs.
+- Beams, ribbons and trails: `juice.js` trails, Snorkel's jet and net on Cameron's branch, Gimbal's slug and arcs.
 - Cameron's additive sheets, multiply decals and flame pictures are useful to everyone but live in champion code.
 
 **Proposed files:**
@@ -239,7 +239,7 @@ Each phase is its own commit and review. Phases 1 to 4 are what W needs.
 - Risk: touches every material. With no lights the picture must be unchanged, compared by PSNR.
 - Check: one light crossing a street with every champion, all moods.
 
-**4. Servo W**
+**4. Gimbal W**
 - Rules first, on the server: `champs.js`, a strip zone, its fields in `server.js` and `online.js`, tests. Then drawing: melt front, blue heat, cooling, tar.
 - Ripples round feet: pass the nearest few unit positions to the shader. No simulation.
 - Laser: a beam piece in `vfx.js`, always visible at first.
@@ -251,7 +251,7 @@ Each phase is its own commit and review. Phases 1 to 4 are what W needs.
 
 **6. Effect groups and one bloom**
 - Files: `vfx.js`. When a third champion needs the layer.
-- Check: Eon's Q and Servo's Q alone, before and after, by PSNR, then by eye.
+- Check: Eon's Q and Gimbal's Q alone, before and after, by PSNR, then by eye.
 
 **7. Tidy as we go**: champion effects move into `fx/` as they are next worked on. Preload effect shaders during loading.
 
