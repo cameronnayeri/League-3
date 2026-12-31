@@ -1,7 +1,7 @@
 'use strict';
 /* Beebo in style 2. What is not in here is drawn the current way. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
    Here, each with a shape of its own: the slab of air behind his bat (W, gold for a home run), the line of force he moves the ball with (Q again, R), the splash of the ball in his mitt,
-   the furrow of his dive (E), the clod the ball throws up where it lands, the torn pennant behind a ball that goes through somebody, and the fingers of the ult that close on the ball */
+   the furrow of his dive (E), the clod the ball throws up where it lands, the barbed spear out of the back of somebody the ball goes through, and the streaks of the ult that drive into the ball */
 (window.Restyle ||= {})['beebo-cel'] = D => {
   D.palette('beebo bat', { DEEP: '#6a4fd6', LIT: '#b9a2ff', CORE: '#f4f0ff' });
   const { clamp, mix, GROUND } = D, env = D.env;
@@ -78,16 +78,18 @@
       bbrip(e, u) { rope(u, .7, 1); return false; },
       /* the ball is down for the ult */
       bbslam(e) { clod(e.x, e.y, 105, .8, -.6, 'beebo bat'); return false; },
-      /* the ult closes: five fingers of one hand reach in from the ring and shut on the ball, a thick thumb, two long ones, two short. They start exactly at the ring, because that is how far it takes people */
+      /* the ult closes: five uneven streaks drive into the ball, one heavy, two middle, two small, all on the same turn. Their tails begin exactly at the ring, because that is how far it takes people */
       bbpull(e) {
-        const R = e.r || 320, F = [[.3, 1.65, 1.02], [1.75, .7, .78], [2.55, 1.05, 1.06], [3.55, .42, .6], [4.7, .88, .92]];
+        const R = e.r || 320, F = [[.3, 1.6, 1.02], [1.75, .8, .78], [2.6, 1.15, 1.06], [3.6, .55, .6], [4.7, .95, .92]], turn = Math.random() * 6.28;
         D.play({ x: e.x, y: e.y, dx: 1, dy: 0, far: 10 }, .72, (q, t) => {
           const go = 1 - (1 - clamp(t / .13, 0, 1)) ** 2, k = clamp((t - .24) / .46, 0, 1), g = D.dice(q.seed);
           for (const [a, w, long] of F) {
-            const W = R * .2 * w * g(.92, 1.08), tip = mix(R * .96, R * (.06 + .24 * (1 - long)), go), mid = mix(R, tip, .5), hook = R * .16 * go * (.5 + .5 * w);
-            const P = [[R, -W * .7], [R * .985, W * .62], [mix(R, mid, .7), W * .95], [mid, W * .5 + hook * .4], [mix(mid, tip, .6), W * .62 + hook], [tip, hook * 1.1], [mix(mid, tip, .5), -W * .1 + hook * .5], [mid, -W * .55], [mix(R, mid, .45), -W * .42]];
-            const I = P.map(([x, y], i) => [x * .985 + (i === 5 ? 0 : 3), y * .55 + hook * .32]);
-            D.engulf([e.x, e.y, 6], GROUND, [[D.shape(turned(P, a)), 'DEEP'], [D.shape(turned(I, a)), 'LIT']], q.seed + a, k, { from: [Math.cos(a), Math.sin(a)] });
+            /* a point r from the ball, swept round it the further out it is: all of them come in on the same turn. side: how far off its middle line */
+            const tip = mix(R * .97, R * (.1 + .16 * (1 - long)), go), W = R * .17 * w * g(.92, 1.08) * go, at = (k, side) => { const r = mix(tip, R, k), t = a + turn + .62 * k * k * go; return [r * Math.cos(t) - side * Math.sin(t), r * Math.sin(t) + side * Math.cos(t)]; };
+            /* heavy and barbed where it drives into the ball, a thin tail that begins at the ring */
+            const P = [at(1, 0), at(.66, W * .34), at(.42, W * .62), at(.3, W * 1.25), at(.16, W * .8), at(0, W * .1), at(.1, -W * .55), at(.26, -W * .72), at(.5, -W * .4), at(.74, -W * .14)];
+            const I = [at(.72, W * .06), at(.42, W * .3), at(.18, W * .46), at(.05, W * .06), at(.14, -W * .3), at(.36, -W * .32)];
+            D.engulf([e.x, e.y, 6], GROUND, [[D.shape(P), 'DEEP'], [D.shape(I), 'LIT']], q.seed + a, k, { from: [Math.cos(a + turn + .5), Math.sin(a + turn + .5)] });
           }
         }, { color: 'beebo bat', under: true });
         D.play({ x: e.x, y: e.y, dx: 0, dy: 1, far: 10 }, .5, (q, t) => { if (t < .12) return; const P = D.through([SLAP[0], SLAP[1], SLAP[2]], [.12, .17, .5], t).map(p => [p[0] * 1.5, p[1] * 1.5]); D.engulf([e.x, e.y, 60], D.STAND, [[D.shape(turned(P, 1.2)), 'DEEP'], [D.shape(turned(P.map(p => [p[0] * .6 + 4, p[1] * .56]), 1.2)), 'CORE']], q.seed, clamp((t - .22) / .26, 0, 1), { from: [-1, 0] }); }, { color: 'beebo bat' });
@@ -95,10 +97,10 @@
       },
       /* where it comes down. A fly ball tears up everything it hits, a throw only a little */
       bbland(e, u) { if (!e.r) return false; const d = Math.hypot(e.x - u.x, e.y - u.y) || 1; clod(e.x, e.y, e.r, (e.x - u.x) / d || 1, (e.y - u.y) / d, 'beebo dirt', e.how === 'fly' ? .7 : .5); return false; },
-      /* the ball goes through somebody: a pennant torn off behind it, blunt where it hit, two long uneven ends the way it flies on */
+      /* the ball goes through somebody: a thin spear out of their back the way it flies on, with one barb where it went through */
       bbthru(e) {
         const n = e.n || .5, hot = e.how === 'back' || e.how === 'line' || n > 1, s = 26 + 20 * n;
-        const A = [[-.5, 0], [-.2, .4], [.3, .3], [.6, 0], [.3, -.3], [-.2, -.4], [-.4, -.2]], B = [[-.55, .1], [-.1, .95], [.5, .42], [2.9, .62], [1.1, -.02], [2, -.72], [-.2, -.8]], C = [[-.2, .06], [.3, .8], [1.1, .4], [3.6, .74], [1.7, 0], [2.7, -.8], [.4, -.6]];
+        const A = [[-.6, .1], [0, .2], [.2, .5], [.5, .2], [1.1, 0], [.5, -.18], [.1, -.3], [-.5, -.16], [-.3, 0], [-.5, .05]], B = [[-1, .3], [.2, .24], [.36, .95], [.86, .28], [3.3, .06], [1.3, -.22], [.8, -.5], [.3, -.24], [-1.2, -.26], [-.5, .02]], C = [[-.3, .2], [.7, .22], [.7, .9], [1.3, .26], [3.9, .04], [1.8, -.2], [1.2, -.46], [.8, -.22], [-.4, -.2], [.1, .02]];
         D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: 10, z: 70 }, .34, (q, t) => { const P = D.through([A, B, C], [0, .04, .34], t).map(p => [p[0] * s, p[1] * s]); D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .7 + s * .06, p[1] * .56])), 'LIT'], ...(t < .12 ? [[D.shape(P.map(p => [p[0] * .4, p[1] * .34])), 'CORE']] : [])], q.seed, clamp((t - .1) / .22, 0, 1), { from: [-1, 0] }); }, { color: hot ? 'beebo home' : 'beebo bat' });
         return false;
       },

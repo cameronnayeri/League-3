@@ -2701,7 +2701,7 @@ window.Show = c => {
   /* Current or style 2 for every ability (fx/restyle.js) */
   const SW = c.W3 && c.W3.styleSwitch, lookSeg = make => SW ? make(SW.NAMES.map((n, i) => [i, n]), () => SW.i, v => { SW.i = +v; }) : el('span');
   const LIB = { way: 0, find: '', open: new Set(), loop: false, e: null, run: null, dials: false };
-  const PARTS = ['Any time', 'Passive', 'Basic attack', 'Q', 'W', 'E', 'R', 'Not used now'], PIECES = 'Pieces to build with', champOf = e => Moba.ROSTER.includes(e.who) ? e.who : '';
+  const PARTS = ['Any time', 'Passive', 'Basic attack', 'Q', 'W', 'E', 'R', 'Not used now'], PIECES = 'Pieces to build with', champOf = e => Moba.CHAMPS[e.who] ? e.who : '' /* also somebody nobody can pick yet */;
   const homeOf = e => champOf(e) ? Moba.CHAMPS[e.who].name : e.who || PIECES, partOf = e => e.part || e.kind || '';
   const spellOf = (who, k) => { const q = 'QWER'.includes(k) && who && Moba.CHAMPS[who][k.toLowerCase()]; return Array.isArray(q) ? `${k}, ${q[0]}` : k; };
   /* what an effect may use while it plays, see the top of fx/library.js. Everything happens on the match clock, so slow motion and pause reach it */

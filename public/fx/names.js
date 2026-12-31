@@ -203,12 +203,12 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Fungo fly ball lands', 'The same clod, as big as everything the fly ball hits.', p => p.show('bbland', at(p, { r: p.kit.fRing, how: 'fly' })), { far: 330, lasts: 1.1, zoom: .6, group: 'Fungo: the ball lands' }],
     ['Fungo fly ball goes up', 'The leaning tower of torn air a fly ball leaves behind on its way up.', p => p.show('bbcall', at(p, { how: 'fly', tx: p.u.x, ty: p.u.y, r: p.kit.fRing })), { far: 330, lasts: 1, zoom: .7 }],
     ['Fungo catch', 'The small splash of the ball in his mitt.', p => p.show('bbcatch', { v: 'none', how: 'mitt', t: 0 }), { far: 330, lasts: .8, zoom: .5, group: 'Fungo: catches' }],
-    ['Fungo ball goes through', 'The torn pennant behind a ball that goes through somebody.', p => p.show('bbthru', at(p, { n: .6, how: 'back' })), { far: 330, lasts: .8, zoom: .6 }]]);
-  B('W', [['Fungo swing', 'The slab of torn air behind his bat, all the way wound up.', p => p.show('bbcut', { v: 'none', ...ahead, n: 1 }), { far: 330, lasts: 1.1, zoom: .7 }]]);
+    ['Fungo ball goes through', 'A thin spear out of their back with one barb, the way the ball flies on.', p => p.show('bbthru', at(p, { n: .6, how: 'back' })), { far: 330, lasts: .8, zoom: .6 }]]);
+  B('W', [['Fungo swing', 'The slab of torn air behind his bat, all the way wound up.', p => { p.cast('w'); p.at(.7, () => p.cast('w')); }, { far: 330, lasts: 2, zoom: .7 }]]);
   B('E', [
     ['Fungo dive', 'The furrow his belly leaves in the street.', p => p.cast('e'), { far: 420, lasts: 1.5, zoom: .7 }],
     ['Fungo diving catch', 'The big gold splash of a ball caught in a dive.', p => p.show('bbcatch', { v: 'none', how: 'dive', t: 1 }), { far: 330, lasts: 1, zoom: .5, group: 'Fungo: catches' }]]);
-  B('R', [['Fungo ult closes', 'Five uneven fingers reach in from the edge of the ring and shut on the ball.', p => p.show('bbpull', at(p, { r: p.kit.rRing })), { far: 420, lasts: 1.2 }]]); }
+  B('R', [['Fungo ult closes', 'Five uneven streaks drive into the ball from the edge of the ring, all on the same turn.', p => p.show('bbpull', at(p, { r: p.kit.rRing })), { far: 420, lasts: 1.2 }]]); }
 
 /* ---------- Smokey ---------- */
 { const S = (part, list) => rows('smokey', part, list), F = 'Fire';
