@@ -7,6 +7,7 @@
  "height": 200,
  "bones": 71,
  "clips": [
+  "backflip",
   "box",
   "comb",
   "dash",
@@ -21,7 +22,8 @@
   "sneak",
   "stab",
   "stab2",
-  "swagger"
+  "swagger",
+  "vault"
  ],
  "events": {
   "q_stab": 0.12,
@@ -30,7 +32,9 @@
   "comb": 0.35,
   "katana1": 0.31,
   "katana2": 0.27,
-  "dash": 0.27
+  "dash": 0.27,
+  "vault": 0.2,
+  "backflip": 0.32
  },
  "speed": 287,
  "note": "Ike Sumi. Switchblade (its blade on its own bone), pipe and comb have their own bones. Made by people/Cameron/ike/build.py"

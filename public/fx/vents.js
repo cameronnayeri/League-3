@@ -26,7 +26,7 @@ fx('Smog', [
   ['smog.lit', 'How much of it is in the light', .5, 0, 1, .01, ''], ['smog.gap', 'Dark gaps between the lumps', 1, 0, 3, .05, ' x'], ['smog.bend', 'How uneven the outlines are', 1, 0, 3, .05, ' x'],
   ['smog.size', 'Size of the clouds', 1, .6, 1.4, .01, ' x'], ['smog.lump', 'Size of the lumps', .8, .4, 1.1, .01, ' x'], ['smog.high', 'How high they stand', 1, .3, 1.5, .01, ' x'], ['smog.life', 'How long a lump lasts', 5.2, 1, 20, .1, ' s'], ['smog.draws', 'Drawings a second', 12.5, 4, 60, .5, ''],
   ['smog.open', 'With somebody you see inside: how solid the light side stays', .42, 0, 1, .01, ' x'], ['smog.lines', 'With somebody you see inside: how solid the shadow side stays', .74, 0, 1, .01, ' x'], ['smog.light', 'With somebody you see inside: how much lighter', .35, 0, 1, .01, ' x'],
-  ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .22, .02, 1, .01, ' s'],
+  ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .15, .02, 1, .01, ' s'],
   ['smog.muffle', 'You are inside: how muffled everything else sounds', .7, 0, 1, .01, ' x']]);
 const S = set('smog');
 const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 1600, BITES = 200, LUMPS = 6;

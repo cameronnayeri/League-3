@@ -49,7 +49,7 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
 
-**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His bomb (Q) and bat (W) can be tried in the Workshop, Play him yourself: when he swings decides how the bomb flies. He will probably be called Fungo. His kit is in people/Omie/designs/fungo.md, only the first try of the bomb and bat is built.
+**Beebo**, a new champion (people/Omie/designs/beebo.md): look C is approved. His motion pass is in main: a steady carry on the shoulder, a strut, and one real basic attack against a dummy, only in the Workshop. Nobody can pick him in a match yet (`dev: 1` in champs.js). His kit is rebuilt from nothing (2026-12-31) and all of it can be played in the Workshop, Play him yourself: throw, call, hit, dive, ult. He is called Fungo now, the key stays `beebo`. It waits for Omie to choose how Q again works (to his mitt, fly ball, across) and where the ult leaves people, both are buttons there. The kit: people/Omie/designs/fungo.md.
 
 **Servo** (people/Omie/designs/servo.md): all his abilities and his look are picked and in main (pull request 9). His final pass (a more predictable longer reach, clearer marks, R up close) is in main too and still waits for Omie's playtest. His sounds are on this branch, a first set that waits for Omie's ears. Not started: attack range measured from his head.
 
@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-31: Fungo (Beebo): the kit, its moves and its effects built again from nothing. Q throws the ball and calls it back in one of three ways to choose from, W hits it, E is a headlong dive that catches it, R pulls everybody onto it. Main is merged in.
 - 2026-12-28: Beebo wears a green jersey (Omie's pick) in place of the cape and the face cover: a plain shadow face under the helmet. Only `beebo-soldier.glb` changed.
 - 2026-12-28: Beebo's bat on somebody shows its crack on them and shakes the screen a little (event `bbbonk`). Filmed: the bat without a ball, the ult's throw, the home run.
 - 2026-12-28: Beebo, filmed tick by tick: the ult's ball no longer hits somebody the moment R is pressed (it was treated as a ball in flight), the ball on its way back hops over who it hits and tugs them a step (`bTug`), a home run has a gold streak and a shake.

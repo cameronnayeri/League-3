@@ -155,8 +155,7 @@ const Snd = (() => {
     snet: [['snorkel/snet'], .67, .08, 1], // E lands
     sback: [['snorkel/sback'], .44, .06, 1], // E throws her back
     sr1: [['snorkel/sr1'], .97, .08, 1],
-    sr2: [['snorkel/sr2'], 1, .08, 1],
-    srhit: [['snorkel/srhit1', 'snorkel/srhit2'], .67, .08, 1], // the first two R shots hit somebody
+    srhit: [['snorkel/srhit1', 'snorkel/srhit2'], .67, .08, 1], // the first R shot hits somebody
     saim: [['snorkel/saim'], .56, .05, 1],
     ssnipe: [['snorkel/ssnipe'], 1, .14, 1],
     ssnipehit: [['snorkel/ssnipehit'], .92, .1, 1]

@@ -1,5 +1,5 @@
 'use strict';
-/* The water Snorkel shoots all the time: her basic attack (a), her Q (q) and the first two shots of her R (rs).
+/* The water Snorkel shoots all the time: her basic attack (a), her Q (q) and the first shot of her R (rs).
      each shot is one thick stream with a blunt front and a long thin tail, torn off at the gun. The Q turns white toward its tail, her R throws a whole fan of streams that fall on the street
      where one lands, spikes of water go on past whoever it hits
    Made of the same water as the mark of her Q, her net and her big shots (env.water, in nets.js). Rings and spirals belong to the big shots (soaked.js), these stay simple.
@@ -32,9 +32,8 @@
   dials('q', 'Snorkel Q', { bulb: 21.5, trail: 660, wave: .05, white: 0, tail: 1, glow: .7, fade: .16, drops: .59, dropSize: 1.5, mGlow: 67, mDrops: 8, z: 100, hit: 1, hGlow: 48, hDrops: 12 },
     [['tail', 'White toward the tail', 0, 1.5, .05, ' x'], ...LAND]);
   dials('a', 'Snorkel basic attack', { bulb: 12, trail: 200, wave: .5, white: .8, glow: .4, fade: .12, drops: .3, dropSize: 1.1, mGlow: 30, mDrops: 3, z: 100, hit: .5, hGlow: 30, hDrops: 4 }, LAND);
-  dials('rs', 'Snorkel R sprays', { bulb: 11, trail: 340, wave: .05, white: .8, glow: .8, fade: .2, drops: .3, dropSize: 1.3, mGlow: 140, mDrops: 12, streaks: 16, second: .6, time: .26, reach: .5, land: 1 }, [
-    ['streaks', 'Streams in the wide first shot', 1, 60, 1, ''],
-    ['second', 'Streams in the second shot, times the first', .1, 2, .05, ' x'],
+  dials('rs', 'Snorkel R sprays', { bulb: 11, trail: 340, wave: .05, white: .8, glow: .8, fade: .2, drops: .3, dropSize: 1.3, mGlow: 140, mDrops: 12, streaks: 16, time: .26, reach: .5, land: 1 }, [
+    ['streaks', 'Streams in the shot', 1, 60, 1, ''],
     ['time', 'How long they fly', .05, 1.5, .01, ' s'],
     ['reach', 'Shortest reach, times the range', 0, 1, .01, ' x'],
     ['land', 'Splashes where they fall', 0, 2.5, .05, ' x']
@@ -155,7 +154,7 @@
     burst('rs', nx, ny, nz, e.dx, e.dy, e.deg * RAD);
     const a0 = Math.atan2(e.dy, e.dx);
     const h = e.deg * RAD;
-    const n = Math.max(1, Math.round(S.streaks * (e.n === 1 ? 1 : S.second)));
+    const n = Math.max(1, Math.round(S.streaks));
     for (let i = 0; i < n; i++) {
       const a = a0 + (((i + .5) / n) * 2 - 1) * h * .95 + (rand(-.5, .5) * h) / n;
       const fat = i % 3 === 1;

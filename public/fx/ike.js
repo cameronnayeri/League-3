@@ -22,7 +22,7 @@ fx('Ike: turning invisible', [['ik.smokeN', 'Puffs of dark smoke', 5, 0, 30, 1, 
 fx('Ike: backstab W', [['ik.bsZ', 'Height of the flash', 120, 0, 300, 1, ' units'], ['ik.bsBlood', 'Blood when it is used', 22, 0, 80, 1, ''], ['ik.bsFlash', 'Flash when it is used', 1.8, 0, 6, .05, ' x'],
   ['ik.healBits', 'Red wisps when he heals', 5, 0, 40, 1, ''], ['ik.cBack', 'Marker color', '#ff2a4a', 0, 0, 0, 'color'], ['ik.cBackLight', 'Marker shine color', '#ffe0a0', 0, 0, 0, 'color']]);
 fx('Ike: katana E', [['ik.drawFlash', 'Flash when he draws the katana', 70, 0, 300, 1, ' units'], ['ik.eLines', 'Speed lines on the dash', 3, 0, 40, 1, '']]);
-fx('Ike: heart rip R', [['ik.rLines', 'Speed lines on the dash', 3, 0, 40, 1, ''], ['ik.ripBlood', 'Blood on the kill', 40, 0, 120, 1, ''], ['ik.ripHeart', 'Heart size', 40, 0, 150, 1, ' units'], ['ik.ripFlash', 'Flash on the kill', 3, 0, 8, .05, ' x'], ['ik.ripRing', 'Red ring on the kill', 220, 0, 600, 5, ' units'], ['ik.cHeart', 'Heart color', '#d81e3a', 0, 0, 0, 'color']]);
+fx('Ike: heart rip R', [['ik.ripBlood', 'Blood on the kill', 40, 0, 120, 1, ''], ['ik.ripHeart', 'Heart size', 40, 0, 150, 1, ' units'], ['ik.ripFlash', 'Flash on the kill', 3, 0, 8, .05, ' x'], ['ik.ripRing', 'Red ring on the kill', 220, 0, 600, 5, ' units'], ['ik.cHeart', 'Heart color', '#d81e3a', 0, 0, 0, 'color']]);
 
 const IS = set('ik'), IK = { v: -1 };
 const card = draw => { const P = [], Fc = [], fan = (pts, col, d) => { const c = pts.reduce((q, p) => [q[0] + p[0] / pts.length, q[1] + p[1] / pts.length], [0, 0]), b = P.length; P.push(FACE(c[0], c[1], d)); for (const q of pts) P.push(FACE(q[0], q[1], d)); for (let i = 0; i < pts.length; i++) Fc.push([b, b + 1 + i, b + 1 + (i + 1) % pts.length, col]); }; draw(fan); return glow(P, Fc); };
@@ -65,7 +65,9 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
     case 'ikeqon': return true; /* nothing shines while he sneaks */
     case 'ikeqgo': return true; /* the dust of every dash comes from his feet, in ikeing() */
     case 'ikeqhit': case 'ikeecut': stab(X + dx * 50, Y + dy * 50, dx, dy, e.s === 'ikeecut' ? 1.1 : 1); blood(X, Y, dx, dy, e.s === 'ikeecut' ? IS.bloodSlash : IS.blood + 4, 1.2, 1.1); chips(X, Y, dx, dy); return true;
-    case 'ikeq': { const L = e.r || 140, long = L + 90, time = L / ((u.def && u.def.kit && u.def.kit.qFast) || 1800); shing(X + dx * (L + 50), Y + dy * (L + 50), Z, dx, dy, { len: long, wide: IS.qLen, life: Math.max(IS.qLife, time / .38), star: IS.twinkle * 1.4 }); speed(X, Y, Z, dx, dy, Math.round(IS.qLines), L, time); return true; } /* the glint runs as fast as he does */
+    case 'ikeq': { env.slit(e, u); const L = e.r || 140; speed(X, Y, Z, dx, dy, Math.round(IS.qLines), L, L / ((u.def && u.def.kit && Cast.stabOf(u).qFast) || 1800)); return true; }
+    /* the one stab where he lands */
+    case 'ikeqstab': { const far = u.r + Cast.stabOf(u).qFront; shing(X + dx * (far * .75), Y + dy * (far * .75), Z, dx, dy, { len: far, wide: IS.qLen * .7, life: IS.qLife, star: IS.twinkle * 1.4 }); return true; }
     case 'ikekatana': star(u.x + dx * 25, u.y + dy * 25, 120, IS.twinkle * 1.6, .3); flash(() => ikBuild().flash, u.x, u.y, 110, IS.drawFlash / 60, .2); return true;
     case 'ikee': speed(u.x, u.y, Z - 10, dx, dy, Math.round(IS.eLines), e.r || 300, (e.r || 300) / 1500); return true;
     case 'ikewmark': flash(() => ikBuild().redFlash, X, Y, IS.bsZ, 1, .25); return true;
@@ -73,6 +75,10 @@ function ike(e) { ikBuild(); const u = e.u || {}, dx0 = e.dx ?? u.fx ?? 1, dy0 =
       flash(() => ikBuild().redFlash, X, Y, Z, IS.bsFlash, .25); ring(() => ikBuild().redRing, X, Y, IS.popRing * .7, .25); blood(X, Y, sx, sy, IS.bsBlood, 1.6, 1.5); chips(X, Y, sx, sy, 1.6, 1); return true;
     case 'ikewheal': for (let i = 0; i < IS.healBits; i++) { const a = Math.random() * 6.2832, r = 25 + Math.random() * 35; add({ x: u.x + Math.cos(a) * r, y: u.y + Math.sin(a) * r, z: 40 + Math.random() * 60, life: .45 + Math.random() * .3, spin: Math.random() * 6 }, (q, k) => [{ model: ikBuild().redStar, x: q.x, y: q.y, z: q.z + k * 120, face: q.spin + k * 3, scale: .8 * Math.sin(Math.PI * k) + .01 }]); } return true;
     case 'ikerdash': speed(u.x, u.y, Z, dx, dy, Math.round(IS.rLines), 240, .12); return true;
+    /* his R blinks: smoke where he was, and a smaller puff where he turns up. Style 2 has its own drawing in ike-cel.js */
+    case 'ikeblink': vanished(u, e.x2, e.y2); smokePuff(X, Y, { n: Math.ceil(IS.smokeN / 2), size: IS.smokeSize * .7, high: IS.smokeHigh * .7, wide: IS.smokeWide * .7, life: IS.smokeLife * .7, color: IS.cSmoke }); return true;
+    /* the kick off somebody (E of his second kit). A stand in, for every style */
+    case 'ikekick': stab(X - dx * 10, Y - dy * 10, dx, dy, .9); ring(() => ikBuild().redRing, X, Y, IS.popRing * .7, .25); chips(X, Y, dx, dy, 1.4); return true;
     case 'ikerhit': stab(X + sx * 50, Y + sy * 50, sx, sy, 1.2); blood(X, Y, sx, sy, IS.bloodSlash, 1.4, 1.2); flash(() => ikBuild().redFlash, X, Y, Z, 1.2, .2); chips(X, Y, sx, sy, 1.4); return true;
     /* the kill: a huge red flash and ring, a burst of blood, and his heart torn out, flying back to Ike's hand and beating once */
     case 'ikerip': { const x = X, y = Y; flash(() => ikBuild().redFlash, x, y, Z, IS.ripFlash, .35); ring(() => ikBuild().redRing, x, y, IS.ripRing, .4); blood(x, y, -sx, -sy, IS.ripBlood, 2.6, 2.2); slivers(x, y, Z, 5, { tone: 1, speed: 700 });

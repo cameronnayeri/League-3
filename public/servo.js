@@ -891,9 +891,9 @@ function leant(r, x, y, z, scale = 1, squash = 0, lean = null) {
     dir,
     ring: at(r.ring),
     muzzle: at(r.muzzle),
-    shoulder: at(r.shoulder),
-    elbow: at(r.elbow),
-    wrist: at(r.wrist),
+    shoulder: r.shoulder && at(r.shoulder), // a held pose (rig) does not say all of them
+    elbow: r.elbow && at(r.elbow),
+    wrist: r.wrist && at(r.wrist),
     ap: r.ap.map(q => {
       const p = at([q.x, q.y, q.z]);
       return { x: p[0], y: p[1], z: p[2], dir };

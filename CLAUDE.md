@@ -255,11 +255,24 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Your path on the small map:** `heading()` in `game.js`.
 - **Smoke** muffles everything else you hear while you stand in it: `Snd.muffle()`.
 - **Workshop:** `/?effects=themes` has the effect themes, `/?effects=library` every effect by name, `/?effects=styles` the style test. `node tools/look.js` makes pictures of any effect.
-- **Drunk's E twice:** E again within 1.5 s pulls back whoever the kick hit, and both ends stun for a moment (`twice`, `caught` and `reel` in her block). Her Q hurts minions too, and heals her once it has left her or bounced.
+- **Drunk's E twice:** E again within 0.75 s pulls back whoever the kick hit, and both ends stun for a moment (`twice`, `caught` and `reel` in her block). Her Q hurts minions too, and heals her once it has left her or bounced.
 - **Champions only:** hold C and clicks and attack moves go past everybody but champions. The key is picked under Controls (`o.only` in `game.js`, `only` on an order in the engine, `test/only.js`).
 - **Move speed of everyone** is one slider under All champions (`rules.move`). Minions and monsters keep their speed.
-- **Ike's kit:** no Backstab any more. Passive Side hustle: a random 1 to 12 extra gold for each minion he last hits, 100 for a champion. W Sized up is always on once learned: three hits mark an enemy champion, his next basic attack or Q pops the mark for damage and a burst of move speed that fades out. Charging Q slows him less and hides him after 1.2 s. `extra(u, t)` in any kit pays gold on top of a last hit or a kill.
+- **Ike's first kit** (he starts with his new one, see December 29): no Backstab any more. Passive Side hustle: a random 1 to 12 extra gold for each minion he last hits, 100 for a champion. W Sized up is always on once learned: three hits mark an enemy champion, his next basic attack, Q or R pops the mark for damage and a burst of move speed that fades out. Charging Q slows him less and hides him after 1.2 s. His R is a blink behind an enemy champion, or to the side the cursor is clearly on, and hits 0.1 s later (`ikeblink`). `extra(u, t)` in any kit pays gold on top of a last hit or a kill.
 - **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
+
+## New from Cameron, December 29
+
+- **Two kits for one champion:** Ike, Roamer and Snorkel start with new kits (`vKind` 2 in their numbers). The old ones are a switch away: testing tools, Practice, while you play them. In `champs.js`, `q2`, `w2` and so on are the words of the second kit, `only` says which rows and sliders belong to which, `cd2`, `pics2` and `ai2` are its cooldowns, pictures and bot. Check with `npm test ike2`, `roamer2` and `snorkel`.
+- **Ike's new kit:** the three hit mark and the gold are his passive, Q is the katana, W the charge and stab, E a kick off an enemy or a dead body with a backflip, R as before, with more range and a heal.
+- **Roamer's new kit:** Q also fears, W is two small slams, E is a lantern that pulls the ally who right clicks it to him with a shield (the command `grab`, `lamp`, `take()` and `grab()` in a kit).
+- **Snorkel's new kit:** any ability marks a champion and the next one uses the mark up for bonus damage, W is a water balloon that leaves a slippery puddle. Her R is two shots now in both kits.
+- **Shift and an ability** shows where it hits first, a left click uses it (`public/aims.js`). A new champion needs a line in `KEYS` there, or `npm test aims` fails. With a point to spend, Shift still levels up.
+- **Dead champions** lie where they fell until they respawn (`fallen()` in `world.js`, `w.body(u)` in the engine).
+- **Ghosted:** `ghost(t, seconds)` in a kit lets somebody walk through units and shows pale copies behind them (`public/fx/ghosted.js`, `gh` in `net.js`).
+- **Splash arts:** `public/splash.js` is the list on the right of the menu. Pictures are in `public/assets/splash/`, portraits in `public/assets/face/` are cut from them with `people/Cameron/face/crop.py`. A champion without one keeps the old portrait.
+- **Your face in a match:** `#mug` at the left of the bottom bar, with your level and the time until you are back.
+- **An arm that reaches for a spot** while a move plays: `public/grip.js`, `env.state(u).grip`.
 
 ## Decided so far
 

@@ -10,6 +10,7 @@ import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
+import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
@@ -2080,6 +2081,10 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
        from. Ike walks with his swagger, arms toned down */
     /* calm.pin: a bone (the hips) kept where the first pose of from has it, front to back and side to side, so a move
        that walks forward by itself walks in place. It still bobs up and down */
+    /* the mixer leaves a bone alone when its move has the same pose as in the picture before (paused, or a copy of him held still).
+       What calm changed has to be taken out first then, or it is added again in every picture and the hips fly away */
+    if (inst.calmed) for (const [b, p, q] of inst.calmed) b.position.copy(p), b.quaternion.copy(q);
+    inst.calmed = null;
     const C =
       a.calm &&
       inst.actions[a.calm.from] &&
@@ -2099,6 +2104,9 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     use(a.clip, a.t, k);
     inst.mixer.update(0);
     if (C) {
+      const raw = (inst.calmRaw ||= [...new Set([...C, ...(inst.calmPin || [])].map(q => q[0]))].map(b => [b, b.position.clone(), b.quaternion.clone()]));
+      for (const [b, p, q] of raw) p.copy(b.position), q.copy(b.quaternion);
+      inst.calmed = raw;
       const r = a.calm.clip
         ? (a.clip === a.calm.clip ? k : 0) + (a.from && a.from.clip === a.calm.clip ? 1 - k : 0)
         : k;
@@ -2218,6 +2226,46 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       }
       if (me.under) me.under.visible = on;
     }
+  }
+
+  /* limp: a dead body lying on its back. Arms fall to the sides, legs lie nearly straight and the head rolls over, whatever the
+     move it stopped in had them do. Works on every model with the bones armL, foreL, handL, legL and so on. The bones are put
+     back before the next move, because a mixer does not write a pose it thinks is still there. Each: bone, the bone it points
+     at, and the way it points: to their left, forward, up */
+  const SLACK = [
+    ['armL', 'foreL', .8, .05, -.6], ['foreL', 'handL', .62, .1, -.78],
+    ['armR', 'foreR', -.95, .05, .1], ['foreR', 'handR', -.55, .1, .83],
+    ['legL', 'shinL', .22, .1, -1], ['shinL', 'footL', .1, -.05, -1],
+    ['legR', 'shinR', -.38, .3, -.9], ['shinR', 'footR', -.02, -.28, -1],
+    /* Goro, who lies on his side: legs stretched out, the tail flat behind him */
+    ['L_Thigh', 'L_Calf', .1, -.75, -.8], ['L_Calf', 'L_Foot', 0, -.5, -1], ['R_Thigh', 'R_Calf', 0, -.2, -1], ['R_Calf', 'R_Foot', 0, -.75, -.7],
+    ['L_Upperarm', 'L_Forearm', .1, .7, -.8], ['L_Forearm', 'L_Hand', 0, .45, -1], ['R_Upperarm', 'R_Forearm', 0, .2, -1], ['R_Forearm', 'R_Hand', 0, .8, -.6],
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ['Tail0' + i, i < 9 ? 'Tail0' + (i + 1) : 'Tail10', .06, -1, -.55 + i * .13])
+  ];
+  const SQ = new THREE.Quaternion(), SQ2 = new THREE.Quaternion(), SQ3 = new THREE.Quaternion(), SV0 = new THREE.Vector3(), SV1 = new THREE.Vector3(), SV2 = new THREE.Vector3();
+  function slacken(inst, it) {
+    const obj = inst.obj, k = Math.min(1, it.limp);
+    inst.limp = [];
+    obj.updateMatrixWorld(true);
+    /* turns a bone by q, given in the world */
+    const twist = (b, q) => {
+      inst.limp.push([b, b.quaternion.clone()]);
+      b.getWorldQuaternion(SQ2).premultiply(q);
+      b.quaternion.copy(b.parent.getWorldQuaternion(SQ3).invert().multiply(SQ2));
+      b.updateMatrixWorld(true);
+    };
+    for (const [n, to, l, f, u] of SLACK) {
+      const b = inst.by[n], c = inst.by[to];
+      if (!b || !c) continue;
+      SV0.setFromMatrixPosition(b.matrixWorld);
+      SV1.setFromMatrixPosition(c.matrixWorld).sub(SV0).normalize();
+      SV2.set(-l, f, u).normalize().applyQuaternion(obj.quaternion); // a model looks along +y, its left is -x
+      SQ.setFromUnitVectors(SV1, SV2);
+      twist(b, SQ3.identity().slerp(SQ, k).clone());
+    }
+    const h = inst.by.head;
+    if (h) twist(h, new THREE.Quaternion().setFromAxisAngle(SV1.set(0, 0, 1).applyQuaternion(obj.quaternion), .7 * k));
+    inst.done = 0;
   }
 
   const LEAN = new THREE.Quaternion();
@@ -2442,7 +2490,12 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       } else if (it.rig) {
         it.rig.apply(inst.by);
       } /* moved by human.js, no clip */ else if (m.kind === 'asset' && inst.mixer && it.anim) {
+        if (inst.limp) for (const [b, q] of inst.limp) b.quaternion.copy(q);
+        inst.limp = null;
+        letGo(inst);
         play(inst, it.anim);
+        if (it.grip && !it.flip) grip(THREE, inst, it.grip);
+        if (it.limp > 0) slacken(inst, it);
       }
       if (inst.eyes) eyes(inst, m, it.eyes || NOEYES);
       if (inst.lid && !it.flip) inst.lid.update(it.open);

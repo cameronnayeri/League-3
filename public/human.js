@@ -7,7 +7,7 @@
      H.step(dt, I);                           I: { x, y, z, face, move, attack: { id, wind, every } or null, stance, carry, charge, look: [x, y] or null }. Speed is read from x and y
      charge in I: how far he is wound up, 1 is all the way, null when he is not. See "wind" in the moves file. A swing right after a full one is the big one (wind.swing)
      H.toss(name, d);                         plays another move of the moves file. d: seconds from now to its contact, if it has one.
-                                            In the file, part: which part of him it is about (arm: his legs go on running, legs: his arms may go on swinging, none: all of him), into: seconds to blend in, first: a swing ends it
+                                            In the file, part: which part of him it is about (arm: his legs go on running, legs: his arms may go on swinging, none: all of him), into: seconds to blend in, first: a swing ends it, round: how far the free hand swings out in front of him on its way into it
      ball: 1 in I     he has the ball, it lies in the mitt on his left hand (H.at('ball')). Then only the right hand swings the bat, and the mitt does what "mitt" in the moves file says
      H.landed();                              the rules say the hit landed: the strike is now, and the bat bites. With wait: 1 in I the strike never comes before that, it stops half a step of the rules short. attack.t is the rules' own clock, dist how far away the target stands
      H.apply(bones);                          turns the bones. H.eyes: for the item (gfx.js), H.at('barrel'): where something is in the world, see at()
@@ -816,6 +816,7 @@ class Human {
       if (kind === 'toss') {
         const turned = Math.max(...[0, 1, 2].map(i => Math.abs(o.x.whole[3 + i] + o.x.hips[i] + o.x.turn[i] + o.x.chest[i])));
         o.d = Math.max(o.d, Math.min(.13, (turned * 1.9) / 1500), Math.min(.15, (len(o.x.handL) * 1.9) / 1100));
+        o.wide = ((this.M[this.throwAs] || {}).round || 0) * Math.min(1, len(o.x.handL) / 80);
       }
 
       {
@@ -853,6 +854,8 @@ class Human {
         };
 
         for (const n in o.x) if (n !== 'bat') p[n] = p[n].map((v, i) => v + go(o.x[n][i], o.v[n][i]));
+        /* a hand that has far to go swings round in front of him, not through his own shoulder, where the elbow would snap over */
+        if (o.wide) p.handL = add(p.handL, [0, o.wide * Math.sin((Math.PI * o.t) / o.d), 0]);
         p.bat = qm(qexp(mul(o.ax, go(o.x.bat[0], o.v.bat[0]))), to());
       }
     }

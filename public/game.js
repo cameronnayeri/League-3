@@ -27,8 +27,12 @@ const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 // assets/face/<champion>.jpg
 document.documentElement.classList.add('game');
 
+// the splash arts have the face lower down: where the wide pictures in the menu look, in % from the top
+const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25 };
+
 const face = k => {
   const i = el('i', 'face');
+  if (FACE_AT[k]) i.style.setProperty('--at', FACE_AT[k] + '%');
   i.style.backgroundImage = `url(${at(`assets/face/${k}.jpg`)})`;
   return i;
 };
@@ -574,12 +578,12 @@ const seen = e => {
 
 const pops = (x, y, z, n, size, v, u) => W3 && W3.pop(x, y, z, n, size, v, u && u.team ? 1 : 0);
 // Ike's show events and the sounds they play (sound.js, assets/ike.sfx)
-const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikerip: 'irip', ikerhit: 'irhit' };
+const IKE = { ikeqon: 'iqon', ikeqgo: 'iq', ikepop: 'ipop', ikemark: 'imark', ikekatana: 'idraw', ikeslash: 'islash', ikestab: 'istab', ikewmark: 'iwmark', ikewstab: 'iwstab', ikewheal: 'iwheal', ikerdash: 'irdash', ikeblink: 'irdash', ikekick: 'irhit', ikerip: 'irip', ikerhit: 'irhit' };
 // Clobber's show events. His first two Q presses sound different, and so do the slams of his E (a cone) and his R
 const CLOB = { glove: 'cjab', hook: 'chook', qtell: 'ctell', upper: 'cupper', whiff: 'cmiss', swish: 'cdash', shieldbreak: 'cdodge', leap: 'cwarp' };
 const clobSound = e => (e.s === 'qbuff' ? (e.n === 1 ? 'cload' : 'cload2') : e.s === 'slam' ? (e.v === 'cone' ? 'cslam' : 'crslam') : CLOB[e.s]);
 // Snorkel's. The mark, its pop and the big attack replace the plain hit sound, they do not play on top of it
-const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pehit: 'snet', pr1: 'sr1', pr2: 'sr2', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
+const SNORK = { ppump: 'spump', pq: 'sq', pq2: 'sq2', pqmark: 'smark', pqpop: 'spop', pqgone: 'slost', penetgone: 'slost', penet: 'none', pabig: 'sbig', pabighit: 'sbighit', pw: 'sw', pmope: 'slegs', pwlob: 'spump', pwland: 'snet', pwslip: 'slegs', /* the three of her second W are stand ins */ pehit: 'snet', pr1: 'sr1', prhit: 'none', pr3c: 'saim', pr3: 'ssnipe', pr3hit: 'ssnipehit' };
 const snorkSound = e => (e.s === 'pqhit' && e.hush ? 'none' : SNORK[e.s]);
 const snorkHeard = e => {
   if (e.s === 'pe') Snd.play('sback', e.u); // the shot throws her back
@@ -628,7 +632,7 @@ function rockTimes() {
 }
 const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbcatch: 'thump', bbwind: 'none', bbcut: 'none' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
-const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
+const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamspot: 'none', roamspotoff: 'none', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlamp: 'rthrow', roamtake: 'rback', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
 const roamHeard = e => {
   if (e.s !== 'roamcathit' && e.s !== 'roamshake') return;
@@ -1311,6 +1315,14 @@ function right(first) {
     return true;
   }
   const p = G(mouse.x, mouse.y);
+  /* an ally's lantern: takes it, or walks there first */
+  const z = first && w.lampAt(me, p, 130);
+  if (z) {
+    send({ k: 'grab', x: z.x, y: z.y });
+    mark(z, 'fg');
+    Snd.play('lock');
+    return true;
+  }
   send({ k: 'move', ...p });
   if (first) mark(p, 'fg');
 }
@@ -1437,23 +1449,85 @@ function swingDraw(x, y) {
   pen.fill(c, on);
 }
 
+/* Shift and an ability: it is shown on the street first (aims.js) and goes off with a left click. Right click, Esc or S calls it off.
+   k is the ability. held: it is charging already (Ike), so letting go of the key does nothing and the click lets go of the charge */
+let aimed = null;
+
+function castStart(k) {
+  if (me.dead) return;
+  const what = Aims.of(w, me, k, G(mouse.x, mouse.y));
+  const again = w.again(me, k) > 0;
+  const why = !me.rank[k]
+    ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
+    : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k));
+  if (why) {
+    if (me.cd[k] > 0 && !again) flash[k] = .18;
+    say(why, 'red');
+    return;
+  }
+  if (swings(k)) {
+    swingStart(k);
+    swingIt.click = 1;
+  } else if (what === 'hold') {
+    if (!again) fire(k);
+    aimed = { k, held: 1, t: performance.now() };
+  } else if (what === 'now') {
+    fire(k);
+  } else {
+    aimed = { k };
+  }
+}
+
+/* the left click */
+function castGo() {
+  const { k, held } = aimed;
+  if (held) {
+    aimed = null;
+    if (w.again(me, k) > 0) fire(k);
+    return;
+  }
+  /* nobody there to use it on: say so and keep aiming */
+  const H = w.hook(me);
+  const t = H.target && H.target(me, k, spotFor(k));
+  if (typeof t === 'string') return say(t, 'red');
+  aimed = null;
+  fire(k);
+}
+
+/* every picture: is there still something to aim? */
+function castCheck() {
+  if (!aimed) return;
+  const over = aimed.held && performance.now() - aimed.t > 300 && !(w.again(me, aimed.k) > 0); // the charge let go by itself
+  if (me.dead || mode !== 'play' || over) aimed = null;
+}
+
+function castDraw(x, y) {
+  if (aimed.held) return; // drawn as always while he charges
+  const c = G(mouse.x, mouse.y);
+  const l = Aims.of(w, me, aimed.k, c);
+  if (typeof l === 'string') aimed = null; // it turned into something without an aim, like the second press of an ability
+  else Aims.draw(pen, l, x, y, c);
+}
+
+/* Clobber's R reaches the whole map, so it can be aimed on the small map too */
+const byMap = k => k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y);
+const spotFor = k => (byMap(k) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y));
+
 function act(k, shift, own) {
   aim = false;
-  swingIt = null;
-  if (!shift && me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
+  swingIt = aimed = null;
   if ('qwer'.includes(k)) {
-    if (shift || (!me.rank[k] && w.canRank(me, k))) {
-      if (w.canRank(me, k)) {
-        send({ k: 'rank', a: k });
-      } else {
-        say(me.pts ? 'That one cannot go higher yet' : 'No points to spend', 'red');
-      }
-      return;
-    }
+    /* a point to spend goes first, with Shift or on an ability that is not learned yet */
+    if (w.canRank(me, k) && (shift || !me.rank[k])) return send({ k: 'rank', a: k });
+    if (shift) return castStart(k);
   }
+  if (me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
+  fire(k, own);
+}
+
+function fire(k, own) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
-  /* Clobber's R reaches the whole map, so it can be aimed on the small map too */
-  const at = k === 'r' && me.key === 'clobber' && onMap(mouse.x, mouse.y) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y);
+  const at = spotFor(k);
   /* an ability for the ally under the mouse, or yourself: pals in a kit says which keys. own: with Alt, always yourself */
   const H = w.hook(me);
   const pals = H && H.pals && H.pals.includes(k);
@@ -1524,12 +1598,18 @@ cv.addEventListener('pointerdown', e => {
   if (panel.down(e)) return;
 
   if (e.button === 2 || e.pointerType === 'touch') {
-    if (e.shiftKey) return amove();
+    if (e.shiftKey && !aimed && !swingIt) return amove();
     aim = false;
+    if (aimed && !aimed.held) aimed = null; // a charge goes on, he can walk meanwhile
+    if (swingIt && swingIt.click) swingIt = null;
     rmb = !right(true);
     rmbT = .18;
   } else if (e.button === 0 && aim) {
     amove();
+  } else if (e.button === 0 && aimed) {
+    castGo();
+  } else if (e.button === 0 && swingIt && swingIt.click) {
+    swingGo();
   }
 });
 
@@ -1547,6 +1627,8 @@ const onMap = (x, y) => {
 
 const onMini = (b, x, y) => {
   const p = miniAt(x, y);
+  if (b === 0 && !dragMini && aimed && byMap(aimed.k)) return castGo();
+  if (aimed && b === 2 && !aimed.held) aimed = null;
   if (panel.S.place && b === 0 && !dragMini) return panel.use(p);
   if (b === 2) {
     send({ k: 'move', ...p });
@@ -1732,11 +1814,11 @@ addEventListener('keydown', e => {
     act(k, e.shiftKey);
   } else if (k === 'a') {
     aim = true;
-    swingIt = null;
+    swingIt = aimed = null;
   } else if (k === 's') {
     aim = false;
-    if (swingIt) {
-      swingIt = null;
+    if (swingIt || (aimed && !aimed.held)) {
+      swingIt = aimed = null;
       return;
     }
     send({ k: 'stop' });
@@ -1756,8 +1838,8 @@ addEventListener('keydown', e => {
     if (locked) DD = D0;
     say(locked ? 'Camera follows you' : 'Camera free. Push the edge of the screen to pan');
   } else if (k === 'escape') {
-    if (swingIt) {
-      swingIt = null;
+    if (swingIt || (aimed && !aimed.held)) {
+      swingIt = aimed = null;
     } else if (shopOpen) {
       shop(false);
     } else {
@@ -1770,13 +1852,14 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   if (e.key === ' ') centering = false;
   if (onlyBy && (e.code || e.key.toLowerCase()) === onlyBy) onlyBy = '';
-  if (swingIt && e.key.toLowerCase() === swingIt.k) swingGo();
+  if (swingIt && !swingIt.click && e.key.toLowerCase() === swingIt.k) swingGo();
   const k = e.key.toLowerCase();
   const H = mode === 'play' && me && w && w.hook && w.hook(me);
   if (
     H &&
     H.hold &&
     H.hold.includes(k) &&
+    !(aimed && aimed.held && aimed.k === k) &&
     w.again(me, k) > 0 &&
     !e.target.matches('textarea,input:not([type=range])')
   ) {
@@ -1789,7 +1872,7 @@ const quiet = () => {
   away = true;
   clearTimeout(lostT);
   scores(false);
-  swingIt = null;
+  swingIt = aimed = null;
   onlyBy = '';
   rmb = centering = aim = dragMini = mouse.in = false;
   if (slide) {
@@ -2042,7 +2125,7 @@ const ALTPIC = {
   drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
-const barKey = () => me.key + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
+const barKey = () => me.key + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
 
 function bar() {
   const r = $('row');
@@ -2080,10 +2163,14 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<b id="lv"></b><div><i id="hp"></i><em id="sh"></em><u id="hl"></u><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<div><i id="hp"></i><em id="sh"></em><u id="hl"></u><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
+    // your champion's face, left of it all. The level and the seconds until you are back sit on it (page.html)
+    const mug = $('mug');
+    if (mug.firstChild.className === 'face') mug.firstChild.remove();
+    mug.prepend(face(me.key));
   }
 
   const bag = $('bag');
@@ -2927,6 +3014,12 @@ function skills() {
     el('h2', '', c.name),
     el('p', '', rest.join('. '))
   );
+  if (Splash.has(o.champ)) {
+    const b = el('button', 'btn seeart', 'Splash art'); // only where the list on the right does not fit
+    const k = o.champ;
+    b.onclick = () => Splash.show(k);
+    $('champ').append(b);
+  }
 }
 
 /* summoner spells in the menu: a row for D and one for F. Picking the one the other key has swaps them */
@@ -2982,6 +3075,18 @@ function pickSpell(i, v) {
   build();
 }
 
+function pickChamp(k) {
+  if (room && room.arena && room.on) {
+    ask({ k: 'pt', a: 'champ', key: k });
+    return build();
+  }
+  if (room && room.on) return;
+  o.champ = k;
+  save();
+  if (room) wire.send({ k: 'champ', v: k });
+  build();
+}
+
 function build() {
   // nobody changes champion in the middle of a match
   together();
@@ -2993,19 +3098,10 @@ function build() {
       const b = el('button', 'pick');
       b.dataset.k = k;
       b.append(face(k), CHAMPS[k].name);
-      b.onclick = () => {
-        if (room && room.arena && room.on) {
-          ask({ k: 'pt', a: 'champ', key: k });
-          return build();
-        }
-        if (room && room.on) return;
-        o.champ = k;
-        save();
-        if (room) wire.send({ k: 'champ', v: k });
-        build();
-      };
+      b.onclick = () => pickChamp(k);
       $('cols').append(b);
     }
+    Splash.start({ keys: Moba.ROSTER, name: k => CHAMPS[k].name, face, pick: pickChamp }); // the same choice, as a list of splash arts on the right
   }
 
   for (const b of $('cols').children) {
@@ -3014,6 +3110,7 @@ function build() {
     b.disabled = fixed;
     b.hidden = !!CHAMPS[b.dataset.k].dev && !(room && room.arena && room.on);
   }
+  Splash.set(o.champ, fixed);
   skills();
   spells(fixed);
 
@@ -3782,10 +3879,11 @@ function draw(dt) {
   if (show && show.mark) show.mark(pen);
 
   if (swingIt && !me.dead) swingDraw(mx, my);
+  if (aimed && !me.dead) castDraw(mx, my);
 
   // how far Ike's stab will dash if he lets go now
   if (me.ikQ > 0 && !me.dead) {
-    const K = me.def.kit;
+    const K = Cast.stabOf(me);
     const f = clamp(me.ikQ / K.qMax, 0, 1);
     const len = K.qMin + (K.qLen - K.qMin) * f;
     const g = G(mouse.x, mouse.y);
@@ -3796,6 +3894,9 @@ function draw(dt) {
       pen.line(mx, my, mx + dx * len, my + dy * len, '#ffd9a0', 5 + 5 * f);
       pen.circ(mx + dx * len, my + dy * len, 18 + 10 * f, 16);
       pen.st('#ffd9a0', 3);
+      // and the stab in front of him from there
+      const far = len + me.r + K.qFront;
+      pen.line(mx + dx * len, my + dy * len, mx + dx * far, my + dy * far, '#ffd9a0', 2 * K.qSide * .5);
     }
   }
 
@@ -3846,7 +3947,7 @@ function draw(dt) {
       .map(z => ({ x: z.x, y: z.y, k: clamp((z.d - z.t) * 3, 0, 1) }));
     if (hot.length) Snd.hum('burnloop', hot);
     // Roamer's ticket hums while it lies there
-    const lying = view.zones.filter(z => !z.done && z.k === 'ticket' && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
+    const lying = view.zones.filter(z => !z.done && (z.k === 'ticket' || z.k === 'lantern') && z.t > .3).map(z => ({ x: z.x, y: z.y, k: 1 }));
     if (lying.length) Snd.hum('rwait', lying);
     // Boulder's boulders, as long as they roll
     const rolling = view.shots.filter(s => !s.done && s.k === 'boulder').map(s => ({ x: s.x, y: s.y, k: 1 }));
@@ -4385,6 +4486,8 @@ function hud(dt) {
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
+  $('mug').classList.toggle('dead', !!me.dead);
+  txt($('back'), me.dead ? Math.ceil(me.respawn) + '' : '');
   txt(
     $('info'),
     [me.pts && `${me.pts} to spend`, w.note(me), `damage ${me.ad}`]
@@ -4573,7 +4676,7 @@ function step(t) {
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
-      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0);
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, $('splash').offsetWidth && $('splash').offsetWidth + 16);
     }
     return;
   }
@@ -4660,12 +4763,13 @@ function step(t) {
     }
 
     if (swingIt) swingPull();
+    castCheck();
     if (show) show.step();
 
     Snd.ear = { x: cam.x, y: cam.y };
     view = w.view(0);
     hover = mouse.in && !me.dead ? under(true, champOnly()) : null;
-    cursor(aim ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
+    cursor(aim || aimed ? 'a' : hover ? (hover.team !== 0 ? 't' : 'f') : 'n');
     if (picked && ((picked.t += dt) > .5 || picked.u.dead)) picked = null;
     draw(dt * spd);
     PF.in('Buttons, map and tips');
@@ -4845,7 +4949,7 @@ const start = d => {
       /* keys that were down when the chat opened come up in there, so let go of them here */
       open() {
         centering = aim = false;
-        swingIt = null;
+        swingIt = aimed = null;
       },
       used() {
         if (room && wire) wire.send({ k: 'here' }); // writing in the fountain of the arena is not being away
