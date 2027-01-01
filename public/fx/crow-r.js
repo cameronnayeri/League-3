@@ -40,7 +40,7 @@
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), pos = u => (env.POS && env.POS(u)) || [u.x, u.y];
   const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && u.crN === 1 && !(u.crT > 0);
   /* a spot on her gun as it was in the last picture, and the way the barrel points */
-  const spot = (u, k) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + u.fx * 90, y + u.fy * 90, 95] : [x + u.fx * 30, y + u.fy * 30, 100]; };
+  const spot = (u, k) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', breech: 'sixload' }[k] : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + u.fx * 90, y + u.fy * 90, 95] : [x + u.fx * 30, y + u.fy * 30, 100]; };
   const barrel = u => { const a = spot(u, 'breech'), b = spot(u, 'muzzle'), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l > 20 ? [dx / l, dy / l] : [u.fx, u.fy]; };
 
   /* the round: a case of brass and a blue bullet in it, both along z, with flat sides */

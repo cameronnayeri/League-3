@@ -532,7 +532,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 /* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
-const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, six: ['revolver', [0, 7.3, 28.6]], sixload: ['revolver', [0, 6.2, 5.5]] /* the muzzle and the cylinder of her revolver */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -2295,7 +2295,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     obj.rotation.set(0, 0, 0);
     obj.scale.set(1, 1, 1);
     if (m.kind === 'recipe') pose(inst, m, how.pose || {});
-    else if (inst.mixer && inst.actions[how.clip]) play(inst, { clip: how.clip, t: 0 });
+    else if (inst.mixer && inst.actions[how.clip]) {
+      letGo(inst);
+      loosen(inst); // or what he holds is put back later to how it was before this
+      play(inst, { clip: how.clip, t: 0 });
+    }
     settle(inst);
     inst.done = null; // the next picture puts him back where he belongs
     for (const me of inst.meshes) {
@@ -2629,6 +2633,8 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       // a reflection: the same thing upside down, copied from the one just before it
       if (it.flip) {
         if (inst.bones.length) {
+          /* how it was before it copied somebody. This copy can be a champion of its own later, and what the other one had put away would stay put away */
+          inst.loose ||= inst.bones.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
           inst.bones.forEach((b, i) => {
             const a = m.pool[n - 1].bones[i];
             b.position.copy(a.position);

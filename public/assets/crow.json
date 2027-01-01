@@ -10,6 +10,18 @@
  "clips": [
   "attack",
   "draw",
+  "gunidle",
+  "gunload",
+  "gunshot",
+  "gunshot2",
+  "hip",
+  "hip2",
+  "hip3",
+  "hipdraw",
+  "hipend",
+  "hipidle",
+  "hipup",
+  "hipwalk",
   "holster",
   "idle",
   "pistol",
@@ -29,7 +41,16 @@
   "pistol3": 0.07,
   "pistolend": 0.07,
   "draw": 0.2,
-  "holster": 0.36
+  "holster": 0.36,
+  "gunshot": 0.17,
+  "gunshot2": 0.17,
+  "gunload": 1.2,
+  "hipdraw": 0.2,
+  "hip": 0.07,
+  "hip2": 0.07,
+  "hip3": 0.07,
+  "hipend": 0.07,
+  "hipup": 0.36
  },
  "tumble": {
   "roll": {

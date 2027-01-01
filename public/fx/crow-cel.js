@@ -9,7 +9,7 @@ const hot = name => name.replace('crow', 'crowp'), fired = new Map() /* champion
 env.drawnFor('crow', [...[...FLASHES, ...HITS, 'crowbolt', 'crowtrail'].flatMap(n => [n, hot(n)]), 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
 const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), rnd = (a, b) => a + Math.random() * (b - a), pos = t => (env.POS && env.POS(t)) || [t.x, t.y];
 /* a spot on her gun, as it was in the last picture. Without one (she is not on the screen yet) about where it would be */
-const gun = (u, k, dx, dy) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
+const gun = (u, k, dx, dy) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', barrel: 'six', breech: 'sixload' }[k] : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
 
 /* ---------- shells ---------- */
 /* a tube along z: flat sides, a wider rim at its foot, a dark mouth */
@@ -36,7 +36,7 @@ function roll(q, dt) {
 /* the gun goes off: flash, light, smoke that leans away from her, and the empty shell */
 function bang(u, [x, y, z], dx, dy, size, pistol) {
   const name = FLASHES[n++ % 3]; show(pistol ? hot(name) : name, { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: pistol ? HOT : BLUE, power: 1.3 });
-  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (!pistol /* a revolver keeps its shells */ && u && typeof u === 'object') wait(.1, () => eject(u, dx, dy)); }
+  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (!pistol /* a revolver keeps its shells */ && u && typeof u === 'object' && !Crow.six(u)) wait(.1, () => eject(u, dx, dy)); }
 /* what flies, from q.gun to q.end, wherever that is by now. long: how long its drawing is. It is never longer than its way */
 function flies(q, name, long, size = 1) { const [x, y, z] = q.gun; q.on = true; q.end = q.gun; show(name, { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / long, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k * size), v: b.v.map(v => v * size), dry: true } }; } }); }
 /* the shot itself flies on the street: lift it to a line from the gun to the chest of whoever it is for */

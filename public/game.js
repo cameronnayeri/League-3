@@ -2123,7 +2123,7 @@ const ALTPIC = {
   drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
-const barKey = () => me.key + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
+const barKey = () => me.key + (me.chroma || 0) + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
 
 function bar() {
   const r = $('row');
@@ -3077,7 +3077,7 @@ function colors(fixed) {
   if (s.dataset.k === key) return;
   s.dataset.k = key;
   if (!Chromas.has(k)) return s.replaceChildren();
-  const h = el('h3', '', 'Colors');
+  const h = el('h3', '', Chromas.LIST[k].weapon ? 'Weapon' : 'Colors');
   h.append(el('span', '', Chromas.nameOf(k, on)));
   const row = el('div', 'chr');
   row.append(...Chromas.buttons(k, on, pickChroma, fixed));
@@ -3580,7 +3580,7 @@ function bars(u, x, y) {
   }
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
   /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
-  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? u.crP > 0 ? { n: u.crP, of: Math.round(u.def.kit.qPMag), load: 0 } /* the pistol of her second Q */ : { n: u.crN ?? Math.round(u.def.kit.pMag), of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
+  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? u.crP > 0 && !Crow.six(u) ? { n: u.crP, of: Math.round(u.def.kit.qPMag), load: 0 } /* the pistol of her second Q */ : { n: u.crN ?? Crow.size(u), of: Crow.size(u), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
   const named = net || u.bot;
 
   hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });

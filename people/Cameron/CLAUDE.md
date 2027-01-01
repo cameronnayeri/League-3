@@ -119,6 +119,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
+
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
 
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
@@ -309,6 +311,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Passive: she starts with Parting shot (`passiveKind` 2): with the crow on her hat her next shot reaches further and heals her a bit, then the crow is off for 10 s (`pLongBack`), and a fight starts that over (`u.crC`, decided by the server). Its heal is drawn in `public/fx/crow-long.js` with the green orb and wisps of Lush's Q. The first kind, Lookout, is under Practice in the testing tools: the crow lets her see further, and is back 5 s after a fight. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
 - Her second Q (`qKind` 2) is in `public/crow/q.js` too. `u.crP` is pistol shots left, `u.crPT` how long it stays in her hand. `gun.pistol(u)` says it is out: nothing of the repeater runs then, except a reload that had begun. An ability in two kinds gives `card2`, `cd2` and `only` in its rules file. `cap(u)` in a kit lifts the most attacks a second (2.5). The pistol is made in `pistol()` in `build.py`, nobody has placed it in `/hold` yet.
 - Its moves are in `people/Cameron/crow/moves.json`: `draw`, `pistol` to `pistol3` taking turns, `pistolend` (the last shot), `holster`, `pistolidle`, `pistolwalk`. A move there with `over` (`pistolwalk`) is another move with arms of its own, made by `arms()` in `build.py`. For any champion, in `look`: `upper: ['draw']` lists moves that lie over whatever the legs do, so they can run meanwhile, `gait: u => [standing, running]` gives other moves for both. `spin` in `holds.js` turns an item round a finger. `crowpaway` is sent every time the pistol goes away, also after the last shot.
+- **The Rook without a repeater:** a second look with rules of its own, kept as her chroma 1 (`weapon: 1` in `chromas.js` makes the picker say Weapon and skips the color masks), so each player picks and both can be in one match. `Crow.six(u)` asks for it, `Crow.size(u)` is how many shots her gun holds (`pSix`, 5). Q fills the gun, and its quick shots are the ones in it. With R loaded the special bullet stays for after Q. Her moves are `gun...` (one hand) and `hip...` (Q, at the waist) in `moves.json`. The gun is `held/revolver.glb`: `python3 people/Cameron/crow/revolver.py <model.glb>` swaps it. Bots always have the repeater. `test/crow-revolver.js` checks her.
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
@@ -378,6 +381,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
 - 2027-01-01: Bots no longer run to the fountain just because they are low: they step out of a lost fight and come back, take a kill that is one hit away, and only go home when one more fight would be their last. Rook's bot uses her pistol better
 - 2027-01-01: Rook starts with Quick draw (the pistol) and Parting shot. Bounce shot and Lookout are still in the testing tools under Practice. The heal of Parting shot looks like the other heals: a small green orb flies back to her and bursts into wisps
 - 2027-01-01: New mode Bot Arena: you against one bot in a tiny arena, in rounds, no dummies. Pick the opponent in the lobby or in the tools

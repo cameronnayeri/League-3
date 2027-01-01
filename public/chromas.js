@@ -7,10 +7,14 @@
      dyed   parts that turn white by a mask of their own (Clobber's hair and gloves at a full combo)
      list   the chromas: a name, and the new color of each part. A part that is not named keeps its color, light and dark stay as painted
 
+   weapon: 1   not colors but another weapon: the same champion with other moves, picked with the same buttons. first is the name of number 0. Such a champion has no
+   masks and parts. Rook has two: her repeater and a revolver. What the second one changes is in crow.js (six) and in her look in champs.js
+
    A new chroma is one line in list, at the end: players' choices are kept by number. Another champion needs a mask first, see mask.py.
    0 is always the champion as made. Skin, face, stickers and buttons are never recolored */
 (root => {
 const LIST = {
+  crow: { weapon: 1, first: 'Repeater', pics: 0, parts: {}, list: [{ name: 'Revolver' }] },
   clobber: { pics: 1, dyed: ['gloves', 'hair'], parts: { coat: '#891d19', gloves: '#143c6e', boots: '#143c6e', shorts: '#9c9899', hair: '#2a2c29' }, list: [
     { name: 'Midnight', coat: '#22305f', gloves: '#c98a1e', boots: '#c98a1e', shorts: '#a8a39a' },
     { name: 'Jade', coat: '#1f7355', gloves: '#6e2a1e', boots: '#6e2a1e', shorts: '#aa9f82' },
@@ -31,11 +35,13 @@ const has = k => Object.prototype.hasOwnProperty.call(LIST, k);
 const clean = (k, n) => (has(k) && Number.isInteger(n) && n > 0 && n <= LIST[k].list.length ? n : 0);
 /* the two colors of the button for one: his coat and what stands out next to it */
 const dots = (k, n) => { const c = LIST[k], q = n ? { ...c.parts, ...c.list[n - 1] } : c.parts; return [q.coat, q.boots || q.band]; };
+const nameOf = (k, n) => (n ? LIST[k].list[n - 1].name : LIST[k].first || 'Original');
 /* a button for each chroma, for the menu and the testing tools. Only in the page */
 const buttons = (k, on, pick, off) => Array.from({ length: LIST[k].list.length + 1 }, (_, n) => {
-  const b = document.createElement('button'), [x, y] = dots(k, n), name = n ? LIST[k].list[n - 1].name : 'Original';
-  b.type = 'button'; b.title = name; b.setAttribute('aria-label', 'Colors: ' + name); b.setAttribute('aria-pressed', n === on); b.classList.toggle('on', n === on); b.disabled = !!off;
-  b.style.setProperty('--a', x); b.style.setProperty('--b', y); b.onclick = () => { b.blur(); pick(n); }; return b; });
-root.Chromas = { buttons, LIST, has, clean, dots, nameOf: (k, n) => (n ? LIST[k].list[n - 1].name : 'Original') };
+  const b = document.createElement('button'), arm = LIST[k].weapon, [x, y] = arm ? [] : dots(k, n), name = nameOf(k, n);
+  b.type = 'button'; b.title = name; b.setAttribute('aria-label', (arm ? 'Weapon: ' : 'Colors: ') + name); b.setAttribute('aria-pressed', n === on); b.classList.toggle('on', n === on); b.disabled = !!off;
+  if (arm) { b.classList.add('arm'); b.textContent = name; } else { b.style.setProperty('--a', x); b.style.setProperty('--b', y); }
+  b.onclick = () => { b.blur(); pick(n); }; return b; });
+root.Chromas = { buttons, LIST, has, clean, dots, nameOf };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined') module.exports = globalThis.Chromas;

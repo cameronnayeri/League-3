@@ -154,7 +154,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   /* a champion's chroma as gfx.js draws it (chromas.js), or null for the colors he was made with. The ones nobody wore for a while go when there are many */
   const SKINS = new Map();
   const skinOf = (key, n) => {
-    if (!Chromas.clean(key, n) || !asset(key)) return null;
+    if (!Chromas.clean(key, n) || Chromas.LIST[key].weapon || !asset(key)) return null;
     const id = key + n;
     let q = SKINS.get(id);
     if (!q) {
@@ -1188,7 +1188,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               : m.kind === 'asset' && u.key === 'ike'
                 ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
               : m.kind === 'asset' && u.key === 'crow'
-                ? { muzzle: null, breech: null, barrel: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
+                ? { muzzle: null, breech: null, barrel: null, six: null, sixload: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
@@ -2263,7 +2263,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         people.push(...env.svWait(q, x, y, q.face, dt, y < INKED));
         return;
       }
-      const hid = L.hide ? L.hide({}) : null;
+      const as = { chroma: Chromas.clean(k, worn[k]) }, hid = L.hide ? L.hide(as) : null, gait = L.gait && L.gait(as), own = c => (c && gait && c.clip === 'idle' ? { ...c, clip: gait[0] } : c); // Rook with her revolver stands and walks another way
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
@@ -2274,14 +2274,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         face: q.face,
         anim: walk
           ? {
-              clip: L.run || 'run',
+              clip: (gait && gait[1]) || L.run || 'run',
               t: q.rt,
-              from: { clip: q.clip, t: q.t },
+              from: own({ clip: q.clip, t: q.t }),
               k: q.w * (L.run ? 1 : .66),
               hide: hid,
               calm: L.run && L.calm ? { ...L.calm, clip: L.run } : null
             }
-          : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k, hide: hid },
+          : own({ clip: q.clip, t: q.t, from: q.k < 1 ? own(q.from) : null, k: q.k, hide: hid }),
         ink: y < INKED ? INK : null,
         tips
       });

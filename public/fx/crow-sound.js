@@ -18,10 +18,12 @@ window.CrowSound = env => {
       if (k === 'loose') {
         if (u.crPT > 0) { pistol.set(u.id, 1); return void (u.crP > 0 ? play('crowpshot', u, 1, v) : play('crowplast', u, 1, v)); } // her pistol, the sixth shot is bigger
         pistol.delete(u.id);
-        shots.set(u.id, { at: env.NOW, s: play('crowshot', u, 1, v) });
-        later.push({ n: 'crowlever', u, v, t: LEVER * Math.min(1, u.def.as / ((env.RATE && env.RATE(u)) || u.as || u.def.as)) }); // sooner when she shoots faster
-      } else if (pistol.has(u.id)) play('crowphit', e.t, 1, mine ? 1 : .5); // the gun she fired last is the one that hits
-      else if (!now(big, u)) hits.set(u.id, { at: env.NOW, s: play('crowhit', e.t, 1, mine ? 1 : .5) });
+        const six = Crow.six(u); // her revolver has no lever, and sounds like the pistol
+        if (six) pistol.set(u.id, 1);
+        shots.set(u.id, { at: env.NOW, s: play(six ? 'crowpshot' : 'crowshot', u, 1, v) });
+        if (!six) later.push({ n: 'crowlever', u, v, t: LEVER * Math.min(1, u.def.as / ((env.RATE && env.RATE(u)) || u.as || u.def.as)) }); // sooner when she shoots faster
+      } else if (pistol.has(u.id) && !Crow.six(u)) play('crowphit', e.t, 1, mine ? 1 : .5); // the gun she fired last is the one that hits
+      else if (!now(big, u)) hits.set(u.id, { at: env.NOW, s: play(pistol.has(u.id) ? 'crowphit' : 'crowhit', e.t, 1, mine ? 1 : .5) });
     },
     heard(e, mine, play) {
       const u = e.u, v = mine ? 1 : .7, at = { x: e.x, y: e.y };

@@ -35,6 +35,7 @@
      gun.skip(u)      straight to the last shot (for E): one shot left, no reload. She cannot fire for pCock seconds, with the show event
                       'crowcock', so the others get a warning. False and nothing happens while the special bullet is not in
      gun.pistol(u)    true while her second Q has the pistol out: her shots come from that and use none of these, and gun.away(u) puts it away
+     gun.six(u)       true when she fights with the revolver, which is then her only gun (see below)
      gun.special(u)   true when the next shot is the special one. In power(u, t, d) this is about the shot that leaves now
    A shot knows which one it was: in loosed(u, t, s) and landed(u, t, d, s), s.nth counts from 1 and s.special is 1 for the special bullet.
    Abilities do not use up shots. The normal shots are all equal.
@@ -51,16 +52,21 @@ const T = 1 / 60, KEYS = 'qwer';
 if (typeof require === 'function' && typeof window === 'undefined') for (const k of KEYS) require(`./crow/${k}.js`);
 const parts = root.CrowParts;
 
+/* ---------- the other Rook: a revolver and no repeater ---------- */
+/* Picked like other colors (chromas.js), so it is each player's own and both can be in one match. All her numbers are the same except pSix, the shots in the revolver.
+   It is her only gun: Q fills it, and its quick shots are the ones in it. With the special bullet in, Q stops before that one. Her moves: look in champs.js */
+const six = u => u.chroma === 1;
+const size = u => { const K = u.def.kit; return Math.max(1, Math.round(six(u) ? K.pSix : K.pMag)); };
+
 /* ---------- the gun ---------- */
-const gunOf = ({ k, show }) => {
-  const size = u => Math.max(1, Math.round(k(u).pMag));
+const gunOf = ({ k, show, move }) => {
   const gun = {
-    size,
+    size, six,
     pistol: u => u.crP > 0,
     left: u => Math.min(size(u), u.crN ?? size(u)),
     loading: u => u.crT || 0,
     reload(u) { u.crN = size(u); u.crT = 0; show(u, 'crowloaded', { v: 'none' }); },
-    start(u) { if (u.crT > 0) return; u.crT = k(u).pLoad; show(u, 'crowload', { v: 'none', d: u.crT }); },
+    start(u) { if (u.crT > 0) return; u.crT = k(u).pLoad; if (six(u)) u.crG = .22; show(u, 'crowload', { v: 'none', d: u.crT }); },
     arm(u) { u.crL = 1; },
     disarm(u) { u.crL = u.crK = 0; },
     armed: u => u.crL > 0,
@@ -82,6 +88,11 @@ const gunOf = ({ k, show }) => {
       if (!u.crN) gun.start(u);
     },
     tick(u) {
+      if (u.crV !== six(u)) { // she took the other weapon
+        if (u.crV != null) { if (gun.pistol(u)) gun.away(u, true); u.crN = size(u); u.crT = 0; }
+        u.crV = six(u);
+      }
+      if (u.crG > 0 && (u.crG -= T) <= 0 && u.crT > .3 && !u.dash) move(u, 'gunload', u.crT); // the kick of her last shot first, then her hands reload the revolver
       const out = gun.pistol(u); // her repeater is on her back then: it goes on reloading, and nothing of it holds up the pistol
       u.crN = gun.left(u);
       if (u.crK > 0 && !out) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
@@ -160,7 +171,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u)) gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -169,12 +180,18 @@ const make = A => {
 };
 
 /* ---------- the block ---------- */
+/* the cards with each weapon: text takes the place of the usual words, off are the numbers that do not belong to it. Read in tips.js */
+const LOAD = 'Her revolver holds five shots, then she reloads. She also reloads when she has not shot or used an ability for a while.';
+const WORN = [{ off: ['pSix'] }, { off: ['pMag', 'qPMag'], text: {
+  passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. ' + LOAD],
+  passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. ' + LOAD],
+  q2: ['Quick draw', 'Fills her revolver and drops it to her waist. She fires all of its shots very fast and hard, but from much closer. Press Q again to stop early and keep the shots that are left. The cooldown starts once she is done.'] } }];
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
-  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pBack: 1, pLongBack: 2, pLong: 2, pHeal: 2, pHealUp: 2 },
+  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], worn: WORN, only: { pSee: 1, pBack: 1, pLongBack: 2, pLong: 2, pHeal: 2, pHealUp: 2 },
     passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds four shots, then she reloads. She also reloads when she has not shot or used an ability for a while.'],
     passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds four shots, then she reloads. She also reloads when she has not shot or used an ability for a while.'],
-    kit: { passiveKind: ['Passive (the long shot is 2)', 2, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pLongBack: ['Passive long shot: crow is back after', 10, ' s', [0, 60, .5]], pMag: ['Passive shots in the gun', 4, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pIdle: ['Passive reloads by herself after', 4, ' s without a shot or ability', [.5, 20, .5]], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
+    kit: { passiveKind: ['Passive (the long shot is 2)', 2, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pLongBack: ['Passive long shot: crow is back after', 10, ' s', [0, 60, .5]], pMag: ['Passive shots in the gun', 4, '', [1, 12, 1]], pSix: ['Passive shots in the revolver', 5, '', [2, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pIdle: ['Passive reloads by herself after', 4, ' s without a shot or ability', [.5, 20, .5]], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
   for (const k of KEYS) {
     const p = parts[k];
     c[k] = p.card; c.cd[k] = p.cd;
@@ -185,6 +202,6 @@ const kit = o => {
   }
   return c;
 };
-root.Crow = { kit, join };
+root.Crow = { kit, join, six, size };
 if (typeof module !== 'undefined') module.exports = root.Crow;
 })(typeof window !== 'undefined' ? window : globalThis);

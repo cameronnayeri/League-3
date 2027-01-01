@@ -8,6 +8,7 @@
 /* The second kind, qKind 2, is what she starts with. The bounce shot is a switch in the testing tools under Practice while you play her. Quick draw: Q takes out her pistol and readies her attack.
    Her next qPMag basic attacks come from it: fast, hard, and only qFar units far. It goes away after the last one, after qPStay seconds without a shot, or
    with Q again, and only then the cooldown starts. Her repeater stays as it was: its shots, its reload and a loaded special bullet wait.
+   With the revolver (six in crow.js) it is the same gun: Q fills it, and the quick shots are the ones in it.
    Show events: crowpdraw { d } it comes out, crowpaway it goes back */
 (root => {
 const T = 1 / 60;
@@ -78,18 +79,21 @@ const T = 1 / 60;
     const reach = u => (out(u) ? k(u).qFar : u.def.range);
     const gone = (u, linger) => { u.crP = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
     /* the pistol goes back to her hip. Her next shot cuts it short */
-    const back = u => { move(u, 'holster', .3); show(u, 'crowpaway', { v: 'none' }); };
+    const back = u => { if (gun.six(u) && u.crT > 0) return; /* empty: she reloads instead */ move(u, gun.six(u) ? 'hipup' : 'holster', .3); show(u, 'crowpaway', { v: 'none' }); };
     gun.away = (u, quiet) => {
       gone(u, 0);
       u.wind = null; u.atk = Math.max(u.atk, k(u).qPBack);
       back(u);
       if (!quiet && gun.special(u)) gun.cock(u); // the special bullet is next: everybody is warned again
     };
+    /* R with the revolver at her waist: its last shot is the special one now, and that is no quick shot */
+    gun.fit = u => { if (!gun.six(u) || !out(u)) return; u.crP = Math.min(u.crP, gun.left(u) - 1); if (u.crP < 1) gun.away(u, true); };
     const draw = u => {
-      const K = k(u);
-      u.crP = Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = 0;
+      const K = k(u), one = gun.six(u);
+      if (one) gun.reload(u);
+      u.crP = one ? Math.max(1, gun.left(u) - (gun.armed(u) ? 1 : 0)) : Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = 0;
       u.range = reach(u); u.atk = K.qPOut; // ready as soon as it is out
-      move(u, 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut });
+      move(u, one ? 'hipdraw' : 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut });
     };
     return {
       own: true,
@@ -97,7 +101,7 @@ const T = 1 / 60;
       need: u => (out(u) && u.crPG > 0 ? 'Not yet' : ''), // a double tap does not put it away at once
       lit: u => out(u),
       tags: u => [out(u) && { a: 'q', n: u.crP, t: u.crPT, of: k(u).qPStay }],
-      note: u => (out(u) ? `${u.crP} pistol shots` : ''),
+      note: u => (out(u) ? `${u.crP} ${gun.six(u) ? 'quick' : 'pistol'} shots` : ''),
       reach,
       cap: u => (out(u) ? k(u).qPCap : 0),
       rate: (u, v) => (out(u) ? v + u.def.as * k(u).qPAs / 100 : v),
@@ -127,7 +131,7 @@ const T = 1 / 60;
         if (typeof t === 'string') { show(u, 'no', { say: t }); return false; }
         const way = () => { const d = dist(u, t) || 1; return [(t.x - u.x) / d, (t.y - u.y) / d, d]; };
         cd(u, 'q');
-        move(u, 'attack', K.qWait);
+        move(u, gun.six(u) ? 'gunshot' : 'attack', K.qWait);
         cast(u, way(), K.qWait, () => {
           if (!open(u, t)) { u.cd.q = 0; return; }
           const a = way(), d = time(u, u, t);

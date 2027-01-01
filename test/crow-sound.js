@@ -5,7 +5,7 @@ const here = f => path.join(__dirname, '..', 'public', f);
 const ok = (what, yes, more = '') => lib.ok(what, yes, more);
 const env = { NOW: 0, wipe: [] }, log = [], stopped = [];
 const play = (n, at, rate) => { log.push([n, +env.NOW.toFixed(2), rate]); return { stop: () => stopped.push(n), quiet: () => stopped.push(n) }; };
-const box = { window: {} };
+const box = { window: {}, Crow: { six: u => u.chroma === 1 } };
 vm.createContext(box);
 vm.runInContext('const Snd = {}', box); // as on the page: sound.js makes a const, and that is not in window
 vm.runInContext('Snd', box).play = play;

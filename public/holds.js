@@ -37,6 +37,9 @@ const LIST = {
       attack: { turn: [-0.688, -0.438, -0.1454, 0.5601], hands: { L: { at: [5.6029, 2.8185, 15.0116], turn: [0.64578, -0.39205, 0.54452, 0.36437] } }, move: { R: { at: [2.594, 6.329, 2.324] } } },
       walk: { turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}, move: { L: { at: [-6.016, -6.735, -7.766] }, R: { at: [-4.546, -12.237, 8.332] } }, pose: { L: { ...GRIP, wrist: [1.1, -3.8, -29] }, R: { wrist: [1.6, -3.2, -34.1] } } } } },
     /* of her second Q. Nobody has placed it yet: the barrel goes where her fingers point */
+    /* what the Rook without a repeater fights with (chromas.js). In her hand where the pistol is, not placed by anybody yet. To swap the gun, put another model at held/revolver.glb */
+    revolver: { file: 'held/revolver.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
+      in: { hipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, hipup: { spin: { turns: -2, from: .06, to: .34, at: [0, 1.5, 5] } } } },
     pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
       in: { draw: { spin: { turns: -1, from: .09, to: .2, at: [0, 1.5, 5] } }, holster: { spin: { turns: 2, from: .06, to: .32, at: [0, 1.5, 5] } } } }
   },
@@ -61,7 +64,7 @@ const SHOW = {
   crow: { name: 'Rook', items: {} } // her repeater and her pistol are in LIST
 };
 /* what a match hides during a move */
-const HIDE = { crow: clip => (/^(pistol|draw|holster)/.test(clip) ? ['repeater'] : ['pistol']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
+const HIDE = { crow: clip => (/^(gun|hip)/.test(clip) ? ['repeater', 'pistol'] : [/^(pistol|draw|holster)/.test(clip) ? 'repeater' : 'pistol', 'revolver']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
 
 const KEY = 'mobaHolds';
 /* '#' remembers for each champion what LIST was when they started, and what they copied. Once LIST has changed and they did not
