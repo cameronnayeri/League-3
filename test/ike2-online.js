@@ -19,7 +19,7 @@ const ID = 'CHAMPS.ike.kit.vKind';
   A.L.send({ k: 'tune', set: { [ID]: 2 } });
   for (const M of [a, b]) M.tune({ set: { [ID]: 2 } }); // game.js does this when the server says so
   A.L.send({ k: 'pt', a: 'level', n: 18 });
-  const Y = 2130, cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length, ike = () => b.w.champs.find(u => u !== b.me && u.key === 'ike');
+  const Y = -2130, cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length, ike = () => b.w.champs.find(u => u !== b.me && u.key === 'ike');
   const put = async (x, x2) => { A.L.send({ k: 'hack', x, y: Y }); B.L.send({ k: 'hack', x: x2, y: Y }); await wait(700); };
   await put(-400, 0);
   ok('he has all of it at level 18', a.me.rank.q === 5 && a.me.rank.w === 5 && a.me.rank.e === 5, JSON.stringify(a.me.rank));

@@ -14,7 +14,7 @@ const { ok, wait, up, until, online } = require('./lib.js'), { srv, player, serv
   await started(A, B);
   await started(A, F);
   await wait(300);
-  const a = A.M, b = B.M, f = F.M, px = -800, py = 2130;
+  const a = A.M, b = B.M, f = F.M, px = -1100, py = 2130;
   const put = (P, x) => P.L.send({ k: 'hack', x: px + x, y: py });
   const cnt = (P, w, k) => P.ev.filter(e => e[0] === w && e[1] === 'show:' + k).length;
   put(A, 0); put(B, 250); put(F, -200);
