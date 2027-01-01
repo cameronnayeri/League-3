@@ -369,4 +369,6 @@ B('E', [['Drunk kick', 'Her kick sends a jet of liquor straight ahead, as long a
 B('R', [['Drunk ropes', 'A ring of liquor runs out, ropes tie up every enemy near her, and she hauls them in.', p => p.cast('r'), { far: 380, lasts: 4 }],
   ['Drunk poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
   ['Drunk poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }
+/* ---------- Crow ---------- */
+rows('crow', 'W', [['Flashbang', 'A small can tumbles through the air and goes off: a ragged star of light, sparks in long arcs and a gray puff.', p => p.cast('w'), { far: 260, lasts: 1.8, group: "Crow's flashbang" }]]);
 return {}; };
