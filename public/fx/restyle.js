@@ -85,6 +85,7 @@ function restyleStep(dt, items) {
   const m = mode(); if (m !== was) { was = m; runs = []; shots.clear(); zones.clear(); units.clear(); }
   if (m !== 'now') {
     P.kit(); for (const id in made) if (made[id] && made[id].step && id.endsWith('-' + m)) draw(id + ' step', made[id].step, dt, items);
+    if (env.stone) draw('stone step', () => env.stone.draw(dt, items)); // once for everybody who uses it: it is one drawing
     for (const [s, q] of shots) if (q.seen !== stamp) { shots.delete(s); const p = part(q.key), f = p && p.gone && p.gone[s.k]; if (f) draw(q.key + ' gone ' + s.k, f, q, s); }
     for (const [z, q] of zones) if (q.seen !== stamp) zones.delete(z);
     for (const [k, q] of units) if (q.seen !== stamp) units.delete(k); }
