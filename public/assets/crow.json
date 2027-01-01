@@ -10,10 +10,12 @@
  "clips": [
   "attack",
   "idle",
+  "roll",
   "walk"
  ],
  "events": {
-  "attack": 0.19
+  "attack": 0.19,
+  "roll": 0.42
  },
  "note": "The cowgirl with the repeater, no name yet. Made by people/Cameron/crow/build.py"
 }
