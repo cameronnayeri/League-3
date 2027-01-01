@@ -70,6 +70,7 @@ const KEYS = {
 };
 
 const of = (w, u, k, c) => {
+  if (k === 't') return spot(w.num.TRINKET.range, w.num.TRINKET.size); // the trinket, the same for everybody
   const f = KEYS[u.key] && KEYS[u.key][k];
   if (!f) return 'now';
   const K = u.def.kit, l = f(K, u, w, c, K.vKind === 2);
