@@ -104,7 +104,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Crow: Cameron places the repeater in her hands in `/hold`. Her coat, the crow on her hat and her abilities are still to come.
+Crow: Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
 
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
 
@@ -285,8 +285,9 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
-- Her coat goes on where the comment in `build.py` says so.
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
+- Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
+- `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
 
 ## Shift and an ability
 
@@ -335,6 +336,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above
 - 2027-01-01: Crow has her splash art, in the list on the right of the menu and as her portrait
+- 2027-01-01: Crow wears her jacket, a long cape with a short one over the shoulders. Her gun, braid and cloth no longer shake: she carries the rifle in both hands while she walks, the braid lies on the outside of the jacket and goes with it, and quick turns cannot whip either of them round. A move that fades into itself (her next shot) no longer throws the arms out for a moment, for every champion
 - 2027-01-01: The held items tool poses hands too: drag either hand and the arm follows, swing the elbow, turn the wrist, bend every finger joint, or pick a ready-made hand and copy it to the other side
 - 2027-01-01: The crow cowgirl is in the game, called Crow for now: her model repaired, a stalk of wheat in her mouth that bobs, her own walk, a shot with her repeater, no abilities yet. She and the repeater are in the Held items tool (`/hold`), where Cameron places the gun
 - 2027-01-01: Snorkel holds her water pistol and sniper where Cameron placed them in the held items tool (`LIST` in `public/holds.js`)

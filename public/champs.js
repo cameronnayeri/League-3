@@ -1077,7 +1077,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
 add('crow', { name: 'Crow', bare: 1, role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
   passive: ['Passive', 'Not made yet.'], q: ['Q', 'Not made yet.'], w: ['W', 'Not made yet.'], e: ['E', 'Not made yet.'], r: ['R', 'Not made yet.'], cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] }, dmg: {}, kit: {},
   make: () => ({ need: () => 'Not made yet' }), snd: { loose: 'pew', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: {},
-  look: { attack: ['attack'], run: 'walk' } });
+  look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */ } });
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
