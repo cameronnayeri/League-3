@@ -312,6 +312,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Servo and Boulder have splash arts, in the list on the right of the menu and as their portraits. Servo's placeholder portrait is gone. On `main` too
 - 2026-12-29: On `main` (PR 34): everything new up to v340. The new kits of Ike, Roamer and Snorkel, Snorkel's two shot R, bodies, ghosted, splash arts, portraits, the face in the bar, Shift, Clobber's W and R effects. Still only on the Cameron branch: Tarot and Teleport in style 2, style 5, chromas, the new HP bars, the music
 - 2026-12-29: Shift and Q, W, E or R shows the range and where it hits first, a left click uses it. Right click, Esc or S calls it off. With a point to spend, Shift still levels the ability up. Abilities with nothing to aim go off at once. For every champion
 - 2026-12-29: Ike's E is a real backflip now, from Cameron's Mixamo clip Run To Flip: he runs up, plants a foot high on the enemy, flips backward off them and lands in a crouch. Only the moves changed (`vault` on the way in, `backflip` on the way out), not the distance, time or damage
