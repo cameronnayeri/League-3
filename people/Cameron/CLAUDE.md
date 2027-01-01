@@ -100,6 +100,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `public/bots.js` is how champion bots think, for the server only. They press keys through `obey` like a player and only know what their team sees. Its top says what comes from League's bots. `think()` is the list from most to least important, `SKILL` the three difficulties (easy, medium, hard, shown as Beginner, Intermediate, Advanced). A difficulty never changes a number of the champion.
 - `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
+- Lanes: two at the top, one at the bottom (`team()`). A person counts where they play, once they have been there for 6 seconds, and the bots fill up the rest. Until the first tower falls, after that they group and defend as they see fit. Whoever is good alone goes to the bottom, a supporter never does if somebody else can.
 - Low health: `A.run` is running away right now, `A.home` going all the way home. Below `run` in `SKILL`, more when several enemies are there. Sending them home sooner wins no more fights and costs towers, letting them fight on when low loses kills: both were measured.
 - Measure a change with `node tools/botmatch.js map=city n=4 min=15 a=hard b=medium mirror=1`. The harder side has to win clearly. `u.ai.why` says what a bot is doing right now. `npm test bots` is the short check.
 
@@ -381,6 +382,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Bots go two to the top lane and one to the bottom lane, and a person on the team counts
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
 - 2027-01-01: Bots no longer run to the fountain just because they are low: they step out of a lost fight and come back, take a kill that is one hit away, and only go home when one more fight would be their last. Rook's bot uses her pistol better
 - 2027-01-01: Rook starts with Quick draw (the pistol) and Parting shot. Bounce shot and Lookout are still in the testing tools under Practice. The heal of Parting shot looks like the other heals: a small green orb flies back to her and bursts into wisps
