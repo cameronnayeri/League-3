@@ -399,6 +399,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry's new kit has its R: a slow twister that starts as oil and slows, then catches fire halfway and burns everyone inside it. Fire or a basic attack on somebody in it lights it early. It flies over houses. Its look is a stand-in. Rules in `public/jerry/r.js`
 - 2027-01-01: With R and Q together, Rook's ring comes up only for the last bullet, not during the quick shots before it. Those still have the clack, and the blue bullet over her head beats
 - 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
