@@ -21,7 +21,7 @@ vec4 fireAt(vec2 w, float edge, float big, float heat) { float T = uTime, calm =
 vec3 oilAt(vec2 w) { vec2 q = w / vec2(120.0, 74.0), c = floor(q), f = q - c, best = c; float d1 = 9.0, d2 = 9.0; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(float(i), float(j)), o = g + 0.5 + 0.8 * (vec2(h2(c + g), h2(c + g + 31.7)) - 0.5) - f; float d = dot(o, o); if (d < d1) { d2 = d1; d1 = d; best = c + g; } else d2 = min(d2, d); }
   /* cut glass: flat faces, and now and then a glint runs over all of them, each face a little earlier or later */
   float h = h2(best + 3.0), run = fract((w.x + w.y * 0.6) / 620.0 - uTime * 0.42 + h * 0.17); vec3 col = h > 0.62 ? uO[1] : mix(uO[0], uO[1], h > 0.3 ? 0.45 : 0.0); if (run < 0.1) col = mix(uO[1], uO[2], 0.45); if (run > 0.012 && run < 0.04) col = uO[2]; if (run > 0.02 && run < 0.028) col = uO[3]; if (d2 - d1 < 0.05 && h > 0.5) col = mix(col, uO[2], 0.5); return col; }`;
-const S = env.smokeStreet('Smokey: street, style 5', PATTERN, ['#2a0a08', '#ff3a0c', '#ffa82a', '#fff6d4'], ['#0f1a30', '#1d3156', '#7fb0e6', '#eaf5ff']);
+const S = env.smokeStreet('Jerry: street, style 5', PATTERN, ['#2a0a08', '#ff3a0c', '#ffa82a', '#fff6d4'], ['#0f1a30', '#1d3156', '#7fb0e6', '#eaf5ff']);
 S.load(); // asked for as soon as he is seen, so it is there before his first oil
 let things = [];
 const model = (name, o) => { const m = window.W3 && window.W3.model(name); if (m) things.push({ model: m, ...o }); };

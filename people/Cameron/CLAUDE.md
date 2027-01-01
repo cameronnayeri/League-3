@@ -118,7 +118,7 @@ Effects: Cameron looks at the Style test in the Workshop (`/?effects=styles`): s
 
 Items: Cameron plays with the new items and shop, then tunes prices and numbers (Numbers, Items tier 1 to 4). Item sounds and effects are stand ins.
 
-Drunk, the new support, is on this branch only: Cameron tries her, picks her R and her name, then her own look, model, sounds and effects.
+Drunk, the new support, is on this branch only: Cameron tries her, picks her R, then her own look, model, sounds and effects.
 
 This branch and the main link have the same eight champions: Clobber, Eon, Goro, Ike, Roamer, Servo, Smokey and Snorkel. Roamer has his long coat, his suitcase, a ranged basic attack and working Q, W, E and R, with no passive yet. Next: Cameron tries his abilities and tunes the numbers (Numbers, Roamer). All his effects have the glowing, ghostly look Cameron asked for. His Q cats have the shape of Cameron's own cat model. Later maybe: moves of his own. Everything up to v111 (merged 2026-12-23) is in `main`, except Servo's placeholder portrait, which stays on this branch only. The 47 other champions are on the branch `cameron-legacy` (do not change that branch unless Cameron asks) and come back one at a time, when they have a model.
 
@@ -152,6 +152,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `public/maker.html`, served at `/maker` (`server.js`), is the old standalone MOBA map maker from Dec 19 2026, now drawing with the game's own `mapgen.js` and `maps.js`. Its settings are kept in `localStorage['moba-map-2']`. Use in the game writes the map into the game's saved options (`localStorage.mobaTwo`: `custom` on top of `MAPS.city`, `map: 'mine'`), the same as pasting Copy settings. `game.js` listens for that `storage` change, so an open game tab picks it up. Linked from Workshop and the Map part of Settings in `page.html`.
 
 ## Smokey's files
+
+- Players see the name Jerry, files and code say `smokey`.
 
 - Smoke: `public/fx/wisps.js`, for anything that smoulders: `wisp(key, x, y, z)` every picture. Each piece remembers where it left the tip, so it trails by itself. `wisp.on` on 0 brings the old puffs back.
 - Styles 2 and 5: `fx/smokey-cel.js` and `fx/smokey-laser.js`. Their oil and fire on the street is `smokeStreet()` in `fx/smokey.js`: circles that melt into one shape, one draw call, and each style only brings its pattern (`fireAt`, `oilAt`). `env.smokeTips` says where his cigarette glows while a style draws the smoke (`off: ['smoke']`). In style 5 each ability's leading shape is a list of points near the top of its file.
@@ -225,6 +227,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Ike's files
 
+- Players see the name Slick, files and code say `ike`.
+
 - **Two kits:** `vKind` 1 or 2 in his numbers, 2 from the start. `stabOf(u)`, `bladeOf(u)` and `markOf(u)` above his block in `champs.js` say which key and which numbers his stab, katana and mark use: read those, never `kit.qLen` and the like. `only` says which rows and sliders belong to which kit, `cd2` holds the second kit's cooldowns and `pics2` its pictures, for any champion. The kick is `vault()`, its show `ikekick` (a stand in in `fx/ike.js`, for all styles). Tests: `test/ike2.js`, `test/ike2-online.js`.
 - Styles 2 and 5: `public/fx/ike-cel.js` and `public/fx/ike-laser.js`, same list of events in both. The leading shapes are drawn point by point in `IkeShapes` at the top of `ike-cel.js`, `IkeMoves` moves them and `IkeDraw` draws them, for both styles. In style 2 the cuts of E and the smoke of Q are drawings: `ikecut` and `ikesmoke` in `people/Cameron/drawn/ike.js`, baked with `bake.js`. His Q dash and stab (`ikelunge`, `ikepierce`), R dash and hit (`ikerush`, `ikegore`, big is the kill) and the beating crescent of a ready backstab (`ikeback`, a loop) are in `ikeblade.js` there, made with the studio's generators. The dashes and the crescent are baked one way, the game turns them. In `on()` of a style file never use `m.seen`, the switch in `restyle.js` needs it. `IkeBlood` there is his blood in both, a splatter (Cameron's pick). They share their colors: `ike steel` (blade), `ike rose` (marks), `ike red`, `ike blood`, `ike smoke`. The line on enemy health bars for his R is drawn by `game.js` and is the same in every style.
 - Sounds: `public/assets/ike.sfx`, packed by `python3 ../smokey/sfx.py ike` from `people/Cameron/art/ike/sfx/` (off GitHub). The raw ElevenLabs mp3s are in `raw/` there. `IKE` in game.js maps his show events to the names in `REC` (sound.js).
@@ -235,6 +239,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Roamer's files
 
+- Players see the name Porter, files and code say `roamer`.
 - His second kit, the one he starts with, is in the same block in `champs.js`: `neu(u)` asks which one is on, `tremor()` is one shake of the street. An ally's lantern is a zone (`lantern`) that anybody of the team can take: the command `grab` (a right click), `lampAt()` and `reachFor()` in `engine.js`, and `lamp`, `take()` and `grab()` in a kit. Any champion can use the same. In style 2 it is drawn by `public/fx/roamer-lantern.js`. In the other looks the cat keeps the paper ticket. The circle and the burst of his W are `public/fx/roamer-spot.js` (`rise`, `stop`, `land`, `burst`), the burst in the other looks is `ticketBurst()` in `ticket.js`. An event with `spot: 1` also goes to an enemy who sees its x, y but not who made it: `e.u` is then only a stand-in at that spot, and dx, dy say nothing. `test/roamer2.js` and `test/roamer2-online.js` check it.
 - His coat (`public/tails.js`) swings by itself in every move. A move can have a pose for it made by hand: `COAT` in `public/fx/roamer.js`, keys with degrees for each strip and piece. The stomp has one. `tilt` under `case` in `tune.json` angles the suitcase outward, `thigh` under `coat` makes his thighs thinner under the coat.
 - His rules are his block in `public/champs.js`, `public/fx/roamer.js` turns its events into the effects below. W plays his stomp, Q, E and R his finger snap until they have moves of their own, Q, W, E and R have their own sounds, Cameron's mixes from the sound board: `rq`, `rw`, `rthrow`, `rback`, `rland`, `rbreak` in `public/assets/roamer.sfx` (packed by `python3 sfx.py roamer`, ElevenLabs flow League 3 - Roamer sounds). R's two play from `public/fx/roamer.js`, so the break is heard when the chains break, also early. `rsnap` is the small snap of each single chain, called by `chains.js` (`snap`). The small ones are Cameron's mixes too (2026-12-23): attack `ratk` with the mew `rmew` on top at another pitch every time (`over` in his `snd`, `mew()` in `game.js`), Q wind up `rqup` (starts when the suitcase bursts open, `snd` of `openCase()` in `fx/roamer.js`, slider in Effects under Roamer suitcase), Q hit `rqhit`, W hit `rwhit` and fear `rfear` (`roamHeard()`, minions quieter), the ticket's hum `rwait` and its end `rgone`, chains holding `rhold` (from `fx/roamer.js`). The hit of his attack is `rhit` with the mew `rhmew` four half tones under the attack's (`hitOver`). The ticket landing is silent, his numbers are first guesses and his pictures are emoji stand ins. The shape W hits is `quakeEdge` in `champs.js`, a copy of the one in `public/fx/quake.js`: change both together. The same goes for the width of Q and `catSwarm`. `npm test roamer` and `npm test roamer-online` check him. `bare: 1` in a block still means a champion with no abilities yet, nobody uses it now.
@@ -254,7 +259,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Drunk's files
 
-- The tipsy support. Drunk is a placeholder name (key `drunk`).
+- The tipsy support. Players see the name Lush, files and code say `drunk`.
 - `people/Cameron/drunk/build.py` makes `public/assets/drunk.glb` from Cameron's Tripo model, `tune.json` has the numbers. `head` under `shape` is her head size: 1.14, so 14% bigger than Tripo made it. `height` goes with it, or her body changes size: 187.85 at 1.14, 190 at 1.2. Her attacks and abilities are written as key poses in `moves.json` beside it (`attack`, `attack2`, `q`, `w`, `e`, `ult`, and `pull`, the haul at the end of R), all rough first versions. `events` in `tune.json` says when each one hits. Each starts and ends in the same loose stance. Blink and the spare run are still Eon's clips, turned onto her own bones. The raw files (`drunk.fbx`, `drunk.png`) go in `people/Cameron/art/drunk/`, off GitHub.
 - Her walk and idle are Cameron's Mixamo moves, played as they are (`mixamo` in `tune.json`: which file, `stay` takes the way it walks out of the clip). Raw files in `people/Cameron/art/drunk/moves/`, off GitHub. `run`, `rest` and `pace` in her `look` say which clips play and which slider is the speed of the walk (Effects, Drunk's walk). The clip was made for a much slower walk, so faster means less sliding but quicker steps. Cameron did not want the walk made while the game runs (`tipsy.js`), so it is gone.
 - `public/hair.js` swings her hair. Any model with the bones hair0_0, hair0_1 and so on (one strand from the head, top to tip, at least three), hair1_0 and so on, gets it by itself. The feel is in `FEEL` at the top, `test/hair.js` checks it. `hair` in her `tune.json` says where the bones stand and which part of the mesh follows them. Leave the hair bones out of clips.
@@ -281,7 +286,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Crow's files
 
-- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses.
+- The cowgirl with a repeater, a marksman. Players see the name Rook, files and code say `crow`. Her numbers are first guesses.
 - Her gun's sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (`crowshot`, `crowlever`, `crowhit`, packed by `sfx.py crow`). The lever has no event: `lever()` in `fx/crow-kit.js` plays it a moment after each shot, sooner when she shoots faster. Q borrows the shot and the hit, W, E and R borrow other champions' sounds until theirs are picked.
 - Her kit starts at `public/crow.js`: her four shots (`pMag`, one slider), the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
 - Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun and resets her basic attack (not the warning before the special shot, `gun.cock`), R a special last shot that hurts more the less health they have. While it is loaded, E again during the roll, or up to `eMore` after it (just enough for one basic attack), rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
@@ -360,6 +365,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: New names for players: Crow is Rook, Roamer is Porter, Drunk is Lush, Smokey is Jerry (in full Jerry Diesel) and Ike is Slick. Files, keys and older notes keep the old names
 - 2027-01-01: The shots of Crow's pistol (her second Q, Quick draw) are reddish orange: flash, bullet, trail, hit and the light on the street. Her repeater stays blue
 - 2027-01-01: The blue at the foot of Rook's long cloak is twice as strong, so it shows in a match
 - 2027-01-01: Minions walk around towers, stop at the next tower that can be hit, spread over the enemy wave and go back to their lane, like in League. The outer towers of the Train map can be hit from the start, before they wrongly waited for an inhibitor tower
