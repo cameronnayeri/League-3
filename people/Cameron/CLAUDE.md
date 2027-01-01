@@ -62,7 +62,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/fx/vents.js` draws all of it, brush and steam vents (settings: Smog in Effects), after Cameron's pick Giants (Promare, sakugabooru post 111890): a few big masses with lumps that well up and roll down, real balls drawn on a picture of their own, then made flat in two tones. How it goes step by step is at the top of the file. An open cloud is drawn at street height, so it never covers whoever is in it. `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
 - A cloud opens (it fades, and its light side goes thinner than its shadow side; the smoke itself does not move for anybody, Cameron asked for that) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
-- The edge of the smoke is the edge of the hiding, for a brush of any shape and for the vents: `fill()` packs it with as few and as big masses as fit, each touching the outline from the inside, over a flat floor (`floor`). Never a row of small puffs along the edge, Cameron saw bubbles in that, so there is never a hole. Height (`smog.tall`), the speed of the flow (`smog.flow`) and the sizes (`smog.blob`, `smog.bump`, `smog.fine`) are apart from each other and cannot change which ground is covered.
+- The smoke covers the hiding area for a brush of any shape and for the vents: `fill()` puts a few big masses of uneven size in it, then dark low ones over every spot still open, checked spot by spot, so there is never a hole. Each reaches over the line by its own bit (`smog.loose`), so the outline is lumpy. No flat floor and no row of small puffs along the edge: Cameron saw a plate and bubbles in those. Lumps rise from the foot and turn into the mass before the top, never swell on the spot (pimples). Height (`smog.tall`), flow (`smog.flow`) and sizes (`smog.blob`, `smog.bump`, `smog.fine`) cannot open a hole.
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
@@ -399,6 +399,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: The outline of vent and brush smoke is loose and lumpy, made by the clouds themselves, without the flat purple plate under them. Still no gaps
 - 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
