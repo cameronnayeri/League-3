@@ -65,6 +65,9 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     ['Red boulder explosion', 'It bursts at the first enemy.', p => { const s = rock(p, { red: 1, v: p.kit.eFast, w: p.kit.eWide, len: 2000, x: p.foe.x - ahead.dx * 380, y: p.foe.y - ahead.dy * 380 }); p.at(.2, () => { s.len = 0; p.show('rockblast', { v: 'blast', x: p.foe.x - ahead.dx * 58, y: p.foe.y - ahead.dy * 58, r: p.kit.eBlast }); }); }, { far: 520, lasts: 2.2 }]]);
   B('R', [['Boulder R', 'The whole ability: the rock grows over his head, flies and lands.', p => p.cast('r'), { far: 420, lasts: 3.4 }]]); }
 
+/* ---------- Crow ---------- */
+rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
+
 /* ---------- Tarot ---------- */
 { const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
   T('Basic attack', [['Tarot card hit', 'Pale blades where her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
