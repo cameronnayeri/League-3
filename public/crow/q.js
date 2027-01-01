@@ -22,7 +22,7 @@ const T = 1 / 60;
   kit: {
     qLen: ['Q range', 550, ' units'], qJump: ['Q bounces up to', 450, ' units'], qMore: ['Q bounces', 3, '', [0, 10, 1]], qKill: ['Q more damage for each kill', 35, '%'],
     qFast: ['Q bullet speed', 3200, '', [500, 8000, 100]], qGap: ['Q wait before each bounce', .05, ' s', [0, .5, .01]], qWait: ['Q aims for', .2, ' s', [.05, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]],
-    qKind: ['Q (the pistol is 2)', 2, ' of 2'], qPMag: ['Q pistol shots', 6, '', [1, 20, 1]], qFar: ['Q pistol range', 275, ' units'], qPAs: ['Q pistol attack speed', 300, '%', [0, 800, 10]], qPCap: ['Q pistol shoots at most', 5, ' times a second', [1, 10, .5]],
+    qKind: ['Q (the pistol is 2)', 2, ' of 2'], qPMag: ['Q pistol shots', 6, '', [1, 20, 1]], qFar: ['Q pistol range', 310, ' units'], qPAs: ['Q pistol attack speed', 300, '%', [0, 800, 10]], qPCap: ['Q pistol shoots at most', 5, ' times a second', [1, 10, .5]],
     qPDmg: ['Q pistol damage at rank 1', 15, '', [0, 300, 5]], qPUp: ['Q pistol damage added per rank', 10, '', [0, 100, 1]], qPAd: ['Q pistol damage from attack damage', 60, '%', [0, 300, 5]],
     qPStay: ['Q pistol stays out without a shot', 4, ' s', [1, 20, .5]], qPOut: ['Q pistol takes to draw', .2, ' s', [0, 1, .05]], qPBack: ['Q wait for the repeater after the pistol', .25, ' s', [0, 1, .05]]
   },

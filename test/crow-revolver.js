@@ -23,11 +23,11 @@ const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
   ok('after five she reloads', t.u.crN === 0 && t.u.crT > 1.5, t.u.crN + ' ' + t.u.crT);
   t.go(.5); ok('with a move of her own', t.ev.some(e => Object.values(e).includes('gunload')));
   t.key('q'); t.go(.02);
-  ok('Q fills it at once', t.u.crN === 5 && t.u.crP === 5 && !(t.u.crT > 0) && t.u.range === 275, [t.u.crN, t.u.crP, t.u.range].join());
+  ok('Q fills it at once', t.u.crN === 5 && t.u.crP === 5 && !(t.u.crT > 0) && t.u.range === 310, [t.u.crN, t.u.crP, t.u.range].join());
   t.ev.length = 0; t.go(.25); t.shots(5 - t.of('loose').length);
   const s = t.of('loose');
   ok('five fast shots, and they are the ones in the gun', s.length === 5 && s[4].at - s[0].at < 1.5 && t.u.crN === 0 && t.u.crT > 1, s.map(e => e.N).join());
-  ok('then Q is on cooldown', !t.u.crP && t.u.cd.q > 6 && t.u.range === 550);
+  ok('then Q is on cooldown', !t.u.crP && t.u.cd.q > 6 && t.u.range === 500);
 }
 {
   const t = mk(200);

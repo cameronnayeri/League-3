@@ -107,8 +107,10 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Bot arena
 
-- One against one with a bot in a tiny empty room: the map `duel` (drawn in `duel()` in `mapgen.js`), `M.duel` in the rules, `r.doc.duel` on the server. No towers, minions, fog, dummies or way home, normal walking speed, level 6 to start, no experience.
+- One against one with a bot in a tiny room: the map `duel` (drawn in `duel()` in `mapgen.js`), `M.duel` in the rules, `r.doc.duel` on the server. No towers, minions, dummies or way home, normal walking speed, level 6 to start, no experience.
 - It plays rounds: 2.5 s after a whole side is down `round()` in `engine.js` puts everybody back with full health and everything ready. Bots get the level of the best player.
+- Inside are two long walls, two round posts and two bushes, each with a twin turned half way round the middle (`both()` in `duel()`). Everybody sees the whole room, only walls and bushes hide somebody. A bot that sees nobody goes to where they were last seen, then through the bushes (`hunt()` in `bots.js`).
+- Reset, next to the kills and in the tools, is the tool `reset`: kills back to zero and a new round.
 - `rival()` in `server.js` keeps one bot on the side without people. A friend takes its place. The opponent is picked in the lobby (`foe`) or under Opponent in the tools, also in the middle of a fight. A new field on a champion that has to end with a round goes in `clean()` in `engine.js`, which death uses too.
 - In here bots do not run home, they keep fighting (`ring` in `bots.js`). `npm test duel` checks the mode.
 
@@ -385,6 +387,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 - 2027-01-01: Bots mostly leave the jungle camps alone: only right after pushing a wave, one every two minutes at most, never the one closest to their base
 - 2027-01-01: Bots go two to the top lane and one to the bottom lane, and a person on the team counts
+- 2027-01-01: Bot Arena has walls, round posts and bushes to hide in, bots come looking for you, and a Reset button next to the kills
+- 2027-01-01: Clobber's basic attacks and Q punches reach 125, was 165 (his uppercut is the same). Rook's basic attack reaches 500, was 550, and her pistol Q 310, was 275, with both weapons. Parting shot still adds 150, so it reaches 650
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
 - 2027-01-01: Bots no longer run to the fountain just because they are low: they step out of a lost fight and come back, take a kill that is one hit away, and only go home when one more fight would be their last. Rook's bot uses her pistol better
 - 2027-01-01: Rook starts with Quick draw (the pistol) and Parting shot. Bounce shot and Lookout are still in the testing tools under Practice. The heal of Parting shot looks like the other heals: a small green orb flies back to her and bursts into wisps

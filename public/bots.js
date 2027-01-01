@@ -648,6 +648,20 @@ const Brain = X => {
     for (const m of B.lane) { const k = m.i * 1e5 - dist(m, m.pts[Math.min(m.i, m.pts.length - 1)]); if (k > b) { b = k; f = m; } }
     return f;
   }
+  /* the bot arena: nobody in sight. To where they were last seen, then through every bush, then to their side, and round again */
+  function hunt(B, P) {
+    const { u, A } = B, foe = w.champs.filter(c => foes(u, c) && !c.dead && !c.dummy);
+    if (!foe.length) return false;
+    A.why = 'hunt';
+    const l = foe.map(c => P.seen.get(c)).filter(s => s && w.t - s.t < 6).sort((a, b) => b.t - a.t)[0];
+    if (!A.hunt || !A.hunt.length || (l && l.t > A.huntT)) {
+      const from = l || u, bush = w.map.brush.map(p => ({ x: p.reduce((n, v) => n + v.x, 0) / p.length, y: p.reduce((n, v) => n + v.y, 0) / p.length })).sort((a, b) => dist(a, from) - dist(b, from));
+      A.huntT = w.t;
+      A.hunt = [...(l ? [l] : []), ...bush, w.map['pad' + (1 - u.team)]];
+    }
+    if (dist(u, A.hunt[0]) < 90) A.hunt.shift();
+    return A.hunt.length ? go(u, A.hunt[0], 60) : true;
+  }
   function hover(B, shy) {
     const { u, A } = B, f = front(B), pad = w.map['pad' + u.team], path = w.map.paths[u.lane] || w.map.paths[0];
     if (!(A.sideT > w.t)) { A.sideT = w.t + rr(.9, 2.4); A.side = rr(-150, 150); }
@@ -756,6 +770,7 @@ const Brain = X => {
     /* in the bot arena there is no home and nothing else to do: they fight */
     const ring = w.map.duel;
     if (ring && t && (B.edge > .3 || B.d < 450)) B.go = true;
+    if (ring && !t && hunt(B, P)) return;
     if (ring) A.run = A.home = false;
     else {
     /* Low is no reason to leave by itself. Two kinds of running: out of a fight that is being lost, which ends as soon as nobody is after them, and

@@ -844,7 +844,7 @@ const clock = r => {
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
 const LEVELS = Object.keys(require('./public/bots.js').SKILL); // the difficulties of the bots
-const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'round', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'round', 'reset', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;

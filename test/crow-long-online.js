@@ -20,7 +20,7 @@ const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; //
   for (const M of [a, b]) M.tune({ set: { [ID]: 2, [BACK]: 5 } }); // game.js does this when the server says so
   const foe = () => a.w.champs.find(u => u !== a.me && u.key === 'clobber'), crow = () => b.w.champs.find(u => u !== b.me && u.key === 'crow');
   const cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
-  A.L.send({ k: 'hack', x: -780, y: Y }); B.L.send({ k: 'hack', x: 0, y: Y });
+  A.L.send({ k: 'hack', x: -730, y: Y }); B.L.send({ k: 'hack', x: 0, y: Y });
   await wait(700);
   a.cmd({ k: 'stop' }); b.cmd({ k: 'stop' });
   await wait(300);

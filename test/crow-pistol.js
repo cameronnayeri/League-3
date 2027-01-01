@@ -1,4 +1,4 @@
-/* Crow's second Q, Quick draw: six fast shots from a pistol, from half as far. Her repeater stays as it was */
+/* Crow's second Q, Quick draw: six fast shots from a pistol, from much shorter. Her repeater stays as it was */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (x, set = {}) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
@@ -20,7 +20,7 @@ const mk = (x, set = {}) => {
   const n0 = t.of('loose').length, left = t.u.crN;
   ok('a normal shot first', n0 === 1, n0);
   t.key('q'); t.go(.02);
-  ok('the pistol is out, half as far, with six shots', t.u.crP === 6 && t.u.range === 275 && t.w.rate(t.u) > 2.5, [t.u.crP, t.u.range, t.w.rate(t.u).toFixed(2)].join(' '));
+  ok('the pistol is out, much shorter, with six shots', t.u.crP === 6 && t.u.range === 310 && t.w.rate(t.u) > 2.5, [t.u.crP, t.u.range, t.w.rate(t.u).toFixed(2)].join(' '));
   ok('no cooldown while it is out', !(t.u.cd.q > 0) && t.w.again(t.u, 'q') > 0);
   t.ev.length = 0; const hp = t.t.hp;
   t.go(2.2);
@@ -28,14 +28,14 @@ const mk = (x, set = {}) => {
   ok('six shots, all within two seconds', s.length === 6 && s[5].at - s[0].at < 1.9, s.length + ' ' + (s[5] && (s[5].at - s[0].at).toFixed(2)));
   const first = t.of('struck')[0];
   ok('its damage comes from the sliders', Math.abs((hp - 9e4 + (9e4 - t.t.hp)) - 6 * each - (t.of('struck').length - 6) * normal) < 8, (hp - t.t.hp) + ' for ' + Math.round(6 * each));
-  ok('it used none of the repeater, and that is back', s[5] && s[5].N === left && !t.u.crP && t.u.range === 550, left + ' ' + (s[5] && s[5].N));
+  ok('it used none of the repeater, and that is back', s[5] && s[5].N === left && !t.u.crP && t.u.range === 500, left + ' ' + (s[5] && s[5].N));
   ok('and only now Q is on cooldown', t.u.cd.q > 6 && t.u.cd.q <= 10, t.u.cd.q.toFixed(1));
   ok('it is put away after the last shot too, once', t.of('crowpaway').length === 1, t.of('crowpaway').length);
   t.ev.length = 0; t.go(1.5);
   ok('the next shots come from the repeater', t.of('loose').length > 0 && t.u.crN < left);
 }
 {
-  const t = mk(500);
+  const t = mk(560);
   t.key('q'); t.go(.02); t.key('q'); t.go(.1);
   ok('a double tap does not put it away', t.u.crP === 6);
   t.hit(); t.go(1.5);
@@ -77,7 +77,7 @@ const mk = (x, set = {}) => {
 {
   const t = mk(200);
   t.key('q'); t.go(.1); t.w.set('CHAMPS.crow.kit.qKind', 1); t.go(.05);
-  ok('switching to the bounce shot puts it away', !t.u.crP && t.u.range === 550);
+  ok('switching to the bounce shot puts it away', !t.u.crP && t.u.range === 500);
   const a = mk(200); a.key('q'); a.go(.1); a.w.hack.kill ? a.w.hack.kill(a.u) : a.w.tool(a.u, { k: 'pt', a: 'die' });
   a.go(.1);
   if (a.u.dead) ok('dying starts the cooldown', !a.u.crP && a.u.cd.q > 5); 
