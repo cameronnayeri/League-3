@@ -40,10 +40,11 @@ const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; //
   await wait(5500);
   ok('and back on both', !(a.me.crC > 0) && crow() && !(crow().crC > 0) && a.w.rangeTo(a.me, foe()) === far);
   A.ev.length = 0;
+  const left = [];
   a.cmd({ k: 'attack', id: foe().id });
-  await until(() => cnt(A, 'crowload') > 0, 12000);
+  await until(() => { while (left.length < shot()) left.push(a.me.crH); return cnt(A, 'crowload') > 0; }, 12000);
   await wait(400);
-  ok('over a slow line too, every shot says once how many are left', cnt(A, 'crowleft') === shot() && cnt(A, 'crowleft') > 2 && cnt(A, 'crowload') === 1, cnt(A, 'crowleft'), shot(), cnt(A, 'crowload'));
+  ok('over a slow line too, every shot knows how many are left', left.length > 2 && left.every((n, i) => n === left.length - 1 - i) && cnt(A, 'crowload') === 1, left.join());
   srv.kill();
   process.exit();
 })().catch(e => { console.log(e); srv.kill(); process.exit(1); });

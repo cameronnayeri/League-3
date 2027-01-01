@@ -46,7 +46,7 @@
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
-   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowleft { n } after every shot, n are left in the gun in her hand (not when the special bullet is next, that is crowcock), crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
+   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
 (root => {
 const T = 1 / 60, KEYS = 'qwer';
 if (typeof require === 'function' && typeof window === 'undefined') for (const k of KEYS) require(`./crow/${k}.js`);
@@ -87,7 +87,7 @@ const gunOf = ({ k, show, move }) => {
       s.special = gun.special(u) ? 1 : 0;
       if (s.special) gun.disarm(u);
       u.crN = Math.max(0, gun.left(u) - 1);
-      if (!s.special && !gun.special(u)) show(u, 'crowleft', { v: 'none', n: u.crN }); // the special bullet has its own sounds
+      u.crH = u.crN; // how many that shot left, for its sound. Never sent: each page that works her shots out has its own
       if (!u.crN) gun.start(u);
     },
     tick(u) {
@@ -174,7 +174,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else A.show(u, 'crowleft', { v: 'none', n: u.crP - 1 }); /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else u.crH = u.crP - 1; /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
