@@ -12,7 +12,7 @@ import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
-import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
+import { Hair, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -1729,6 +1729,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       inst.fro = new Hair(THREE, obj);
     }
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
+    if (by.wheat0_0) inst.wheat = new Hair(THREE, obj, WHEAT, 'wheat'); // the stalk in somebody's mouth
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -2608,6 +2609,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         if (inst.skirt) inst.skirt.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
+        if (inst.wheat) inst.wheat.update(dt);
         inst.froT = clock;
       }
 

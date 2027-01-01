@@ -1,0 +1,19 @@
+{
+ "name": "crow",
+ "file": "crow.glb",
+ "tris": 1751,
+ "trisBefore": 1751,
+ "tex": 2048,
+ "height": 200,
+ "speed": 220,
+ "bones": 77,
+ "clips": [
+  "attack",
+  "idle",
+  "walk"
+ ],
+ "events": {
+  "attack": 0.19
+ },
+ "note": "The cowgirl with the repeater, no name yet. Made by people/Cameron/crow/build.py"
+}
