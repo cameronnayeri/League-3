@@ -10,7 +10,7 @@ vm.createContext(box);
 vm.runInContext('const Snd = {}', box); // as on the page: sound.js makes a const, and that is not in window
 vm.runInContext('Snd', box).play = play;
 vm.runInContext(fs.readFileSync(here('fx/crow-sound.js'), 'utf8'), box);
-const S = box.window.CrowSound(env), u = { id: 1, x: 0, y: 0, as: .65, def: { as: .65 } }, t = { x: 9, y: 9 };
+const S = box.window.CrowSound(env), u = { id: 1, chroma: 1 /* the repeater */, x: 0, y: 0, as: .65, def: { as: .65 } }, t = { x: 9, y: 9 };
 const run = s => { for (let i = 0; i < s * 60; i++) { env.NOW += 1 / 60; S.tick(1 / 60); } };
 const ev = (s, o) => S.heard({ s, u, x: 0, y: 0, ...o }, true, play), fresh = () => { run(3); log.length = stopped.length = 0; }, said = () => log.map(l => l[0]).join();
 
