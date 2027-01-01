@@ -35,13 +35,17 @@ fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0,
   const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
   for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
   const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
-for (const n of [4, 3, 2, 1, 0]) { fresh(); ev('crowleft', { n }); const c = log.filter(l => l[0] === 'crowclick'); ok(`${n} left: as many clicks, each count lower than the one before`, c.length === n && (!n ? said() === 'crowempty' : n === 4 || c[0][2] < was) && log.some(l => l[0] === 'crowtube') === (n === 1 || n === 2), said()); var was = n && c[0][2]; }
-fresh(); S.heard({ s: 'crowleft', u, n: 3 }, false, play); ok('nobody else hears it', !log.length);
+const gun = (n, mine, o = {}) => { fresh(); S.basic('loose', { u: { ...u, crH: n, ...o } }, mine, play); run(.5); return said(); };
+ok('every shot tells how many are left', [4, 3, 2, 1, 0].every(n => gun(n, true, { chroma: 0 }) === 'crowpshot,crowleft' + n), gun(4, true, { chroma: 0 }));
+ok('the repeater too', [3, 2, 1, 0].every(n => gun(n, true) === `crowshot,crowleft${n},crowlever`), gun(3, true));
+ok('nobody else hears it', [3, 1].every(n => !gun(n, false).includes('left')));
+{ const r = { ...u, chroma: 0 }, six = (s, o) => S.heard({ s, u: r, x: 0, y: 0, ...o }, true, play); fresh(); six('crowload', { d: 1.8 }); run(1.8); six('crowloaded'); ok('the revolver has its own reload', said() === 'crowsload' && !stopped.length, said());
+  fresh(); six('crowload', { d: 1.8 }); run(.5); six('crowloaded'); ok('and its own quick one', said() === 'crowsload,crowsquick' && stopped.join() === 'crowsload', said()); }
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');
 for (const m of src.matchAll(/^ {4}(crow\w+): \[\[([^\]]+)\]/gm)) rec[m[1]] = m[2].match(/crow\/(\w+)/g).map(x => x.slice(5));
 const b = fs.readFileSync(here('assets/crow.sfx')), at = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))).at;
-const names = new Set(fs.readFileSync(here('fx/crow-sound.js'), 'utf8').match(/play\('(crow\w+)'|n: '(crow\w+)'/g).map(x => x.match(/crow\w+/)[0]));
+const names = new Set(fs.readFileSync(here('fx/crow-sound.js'), 'utf8').match(/(play\(|\? |: )'(crow\w+)'/g).map(x => x.match(/crow\w+/)[0]).flatMap(n => n === 'crowleft' ? [0, 1, 2, 3, 4].map(i => n + i) : n));
 ok('all names are in the list', [...names].every(n => rec[n]), names.size);
 ok('and in the pack', Object.values(rec).flat().every(n => at[n]));
