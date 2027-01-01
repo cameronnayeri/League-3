@@ -9,7 +9,7 @@ const p = idx(P);
 const MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1;
@@ -581,7 +581,7 @@ function Match(go, settings, send) {
       u.x = u.px = sx;
       u.y = u.py = sy;
       M.off.x = M.off.y = 0;
-      for (const k of 'qwerdf') u.cd[k] = mine[p['cd' + k]];
+      for (const k of 'qwerdft') u.cd[k] = mine[p['cd' + k]];
       hist.clear();
       if (was && !u.dead) {
         u.order = null;
@@ -713,7 +713,7 @@ function Match(go, settings, send) {
     even('atk', a[c.atk], h.atk, e => {
       u.atk = Math.max(0, u.atk + e);
     });
-    for (const k of 'qwerdf') {
+    for (const k of 'qwerdft') {
       even(k, mine[p['cd' + k]], h.cd[k], e => {
         u.cd[k] = Math.max(0, u.cd[k] + e);
       });

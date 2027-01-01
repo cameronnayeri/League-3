@@ -110,6 +110,7 @@ def light(canvas, x, y, r, colour, strength=.9):
 
 # ---- the ones that are only emoji on a glow
 PLAIN = {
+    'trinket': ('#cfe9ff', '#1d4a86', [('🔭', 62, 66, 102, 0, 0), ('✨', 100, 32, 40, 0, 0)]),
     'drunk.passive': ('#ffe3a0', '#b5650f', [('🥴', 60, 64, 104, 0, 0), ('💨', 98, 96, 50, 0, 0)]),
     'drunk.q': ('#ffe9b0', '#c47a12', [('🍶', 64, 64, 98, -14, 0)]),
     'drunk.w': ('#ffd9b0', '#a8431c', [('🍻', 64, 64, 112, 0, 0)]),
@@ -319,7 +320,7 @@ def quickdraw():
 
 
 SPECIAL = {'crow.q': bounce, 'crow.q2': quickdraw, 'crow.w': flashbang, 'crow.r': last, 'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder', 'crow') for a in ('passive', 'q', 'w', 'e', 'r')] + ['crow.passive2', 'crow.q2']
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['trinket'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder', 'crow') for a in ('passive', 'q', 'w', 'e', 'r')] + ['crow.passive2', 'crow.q2']
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png

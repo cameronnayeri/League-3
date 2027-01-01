@@ -124,6 +124,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
+
 Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
 
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
@@ -324,7 +326,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
-- Her feet: the Tripo model has them built 17 degrees outward and the Mixamo run adds as much again. `shape.toes` in `tune.json` turns the model's, `toes` under `clips` the ones of a recorded move (`point()` in `build.py` keeps the soles as flat as recorded). Her walks without the repeater take the legs of `walk`, their arms are in `moves.json`: `swingL` and `swingR` go against the legs by themselves, `jog` adds bounce to the right hand, `calm` takes the bounce of her body out of the left hand.
+- Her feet: the Tripo model has them built 17 degrees outward and the Mixamo run adds as much again. `shape.toes` in `tune.json` turns the model's, `toes` under `clips` the ones of a recorded move (`point()` in `build.py` keeps the soles as flat as recorded). Her walks without the repeater take the legs of `walk`, their arms are in `moves.json`: `swingL` and `swingR` go against the legs by themselves, `jog` adds bounce to each hand, `calm` takes the bounce of her body out of the left hand.
 - Her roll is Cameron's Mixamo dive roll. `tumble` under `clips` in `tune.json` cuts it. `build.py` takes the turn head over heels out of the move and writes it into `crow.json`, and `world.js` and `gfx.js` turn her while it plays, after the coat and the braid have swung, or the cloth is whipped round her. Any model can use that.
 - Her hands are 0.87 of what Tripo made (`hands` under `shape` in `tune.json`). Another number there means other places for her guns in `public/holds.js`: `at` shrinks with the hand, and the left hand on the repeater moves so the fingers stay around it.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
@@ -347,6 +349,15 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `public/aims.js` says what Shift shows for every ability, from the numbers of the kit. A new champion needs a line in `KEYS` there. An ability with nothing to aim or show is `now` and goes off at once, one that charges is `hold` (Ike). `test/aims.js` fails when somebody has no line.
 - Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
 - The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
+
+## The trinket on key 4
+
+- Everyone has it: a circle that shows a place to the team at once for 10 s, over walls and into smoke. `TRINKET` and `trinket()` in `engine.js`, sliders under Trinket in Numbers. The command, the cooldown (`u.cd.t`, `cdt` in `net.js`) and the button are all called `t`.
+- After Scouting Ahead, the trinket of League's Brawl: 60 s cooldown, and enemy champions it catches stay revealed for 3 s. Its range and size are not written down anywhere, so 800 and 375 come from Arcane Sweeper, the Arena one.
+- The circle is a zone called `scout`. `look()` puts its spots in `w.scout[team]`, and `lit()` asks that first. Only those spots count, so the rest of the same smoke stays hidden. Enemies see the circle where they can see any part of it (`z.spots`).
+- `public/fx/scout.js` draws it (references are at its top), the same in every style. `shown()` in `vents.js` opens smoke that lies in it, only for your own team.
+- Bag slots are used with 1, 2, 3, 5, 6 and 7 now, like in League (`BAGKEYS` in `game.js`).
+- Bots use it when somebody they just saw went into smoke close by (`scout()` in `bots.js`). `test/trinket.js` and `test/trinket-online.js` check it.
 
 ## Hit areas on the ground
 
@@ -406,6 +417,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Light homeguard: everybody, bots too, runs up to 50% faster out of the fountain at the start of a match and after a respawn. It fades over 8 s and ends with any fight. Thin dashes of air show it
+- 2027-01-01: Jerry's new E is in his new kit (testing tools, Practice, Jerry's kit, New): a quick slide that leaves oil behind him, and the oil lights by itself a second later in the order he slid. One press, no second one. The look is his oil and fire as they were, a new one comes after Cameron picks references
+- 2027-01-01: Jerry's new kit has its R: a slow twister that starts as oil and slows, then catches fire halfway and burns everyone inside it. Fire or a basic attack on somebody in it lights it early. It flies over houses. Its look is a stand-in. Rules in `public/jerry/r.js`
+- 2027-01-01: Jerry has his new W in his new kit, the geyser: oil bubbles up under a spot and slows, then shoots up as a pillar of fire that knocks up whoever is still there. Hitting somebody in it, or any fire, sets it off at once. One charge. It looks plain for now
+- 2027-01-01: Everyone has a trinket on key 4: a circle that shows a place to your team for 10 s, also in smoke and behind walls. Shift and 4 shows it first. Bag slots are now on 1, 2, 3, 5, 6 and 7
+- 2027-01-01: Rook's left arm is bent a bit more at the elbow when she walks with the revolver, and jogs along with her steps like her gun hand
 - 2027-01-01: Rook's hands are a bit smaller (13%), and both of her guns still sit in them the way they did
 - 2027-01-01: No sound any more when your own champion gets hurt. The old one is still in the sound pack, in case it comes back
 - 2027-01-01: The outline of vent and brush smoke is loose and lumpy, made by the clouds themselves, without the flat purple plate under them. Still no gaps
