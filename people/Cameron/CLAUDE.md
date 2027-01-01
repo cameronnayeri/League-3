@@ -384,6 +384,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Bot Arena has walls, round posts and bushes to hide in, bots come looking for you, and a Reset button next to the kills
+- 2027-01-01: Clobber's basic attacks and Q punches reach 125, was 165 (his uppercut is the same). Rook's basic attack reaches 500, was 550, and her pistol Q 310, was 275, with both weapons. Parting shot still adds 150, so it reaches 650
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
 - 2027-01-01: Bots no longer run to the fountain just because they are low: they step out of a lost fight and come back, take a kill that is one hit away, and only go home when one more fight would be their last. Rook's bot uses her pistol better
 - 2027-01-01: Rook starts with Quick draw (the pistol) and Parting shot. Bounce shot and Lookout are still in the testing tools under Practice. The heal of Parting shot looks like the other heals: a small green orb flies back to her and bursts into wisps
