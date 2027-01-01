@@ -532,7 +532,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 /* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
-const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]] };
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], perch: ['head', [10.5, 9.6, -3]] /* on the brim of Crow's hat, for her bird */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -2623,6 +2623,15 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         if (inst.cord) inst.cord.update(dt);
         if (inst.wheat) inst.wheat.update(dt);
         inst.froT = clock;
+      }
+
+      /* tumble: { far, up, mid } turns somebody head over heels, far in radians, round a spot up above the street and mid in front of the feet.
+         After the cloth and the hair, so they roll along as they hang instead of being whipped round */
+      if (it.tumble && !it.flip) {
+        const { far, up, mid } = it.tumble, y = -mid * s, z = up * s;
+        obj.position.add(A3.set(0, y - y * Math.cos(far) + z * Math.sin(far), z - y * Math.sin(far) - z * Math.cos(far)).applyQuaternion(obj.quaternion));
+        obj.quaternion.multiply(LEAN.setFromAxisAngle(LAX.set(1, 0, 0), far));
+        settle(inst);
       }
 
       // where the end of something he holds is, for smoke

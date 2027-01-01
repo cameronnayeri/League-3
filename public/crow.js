@@ -96,7 +96,7 @@ const crowOf = ({ CL, k, show }) => {
     dealt(u, t) { if (t.kind === 'champ' && t.team !== u.team) fight(u); },
     hurt(u, d, src) { if (src && src.kind === 'champ' && src.team !== u.team) fight(u); return d; },
     tick(u) { if (!(u.crC > 0) || (u.crC -= T) > 0) return; u.crC = 0; if (!CL) show(u, 'crowback', { v: 'none' }); },
-    tags: u => [u.crC > 0 && { a: 'passive', n: 0, t: u.crC, of: k(u).pBack }]
+    tags: () => []
   };
 };
 
