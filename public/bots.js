@@ -99,6 +99,10 @@ const Brain = X => {
       if (foe.some(q => w.sees(id, q) && dist(q, c) < 1200) && foe.length >= able.length) continue;
       P.plan = { k: 'boss', c }; P.till = w.t + 60; break;
     }
+    /* the nexus is open: that ends it, before camps and lanes, as long as they are not more than us */
+    const end = other.find(b => b.type === 'nexus' && w.open(b));
+    P.end = end && foe.length <= alive.length && able.length >= Math.min(2, us.length) ? end : null;
+    if (P.end && P.plan) P.plan = null;
     /* somebody at our tower and nobody of us there */
     P.guard = null;
     for (const b of own) {
@@ -681,10 +685,27 @@ const Brain = X => {
     return go(u, b && dist(u, b) < reachOf(b, u) ? { x: away(u, b, 300).x * .6 + pad.x * .4, y: away(u, b, 300).y * .6 + pad.y * .4 } : pad, 200);
   }
 
+  /* where somebody stands to hit b */
+  const stop = (u, b) => { const d = dist(u, b) || 1, k = Math.max(0, d - u.range - u.r - b.r + 10) / d; return { x: u.x + (b.x - u.x) * k, y: u.y + (b.y - u.y) * k }; };
+  /* nobody stands like a statue while they wait for something: a few small steps now and then, like a player */
   function think(u) {
+    look(u);
+    const A = u.ai;
+    /* caught on a corner: a step to somewhere else, then on */
+    if (A && u.order && u.order.k === 'move' && u.moving && !busy(u) && !(u.stun > 0) && !(u.root > 0) && !(u.up > 0)) {
+      if (!A.spot || dist(A.spot, u) > 12) A.spot = { x: u.x, y: u.y, t: w.t };
+      else if (w.t - A.spot.t > 1) { const a = rr(0, 6.283), q = w.free(u.x + Math.cos(a) * 170, u.y + Math.sin(a) * 170); A.spot = null; A.step = { x: q.x, y: q.y, at: w.t, till: w.t + .5, go: 1 }; obey(u, { k: 'move', x: q.x, y: q.y }); return; }
+    } else if (A) A.spot = null;
+    if (!A || u.moving || u.order || u.wind || u.dead || u.atPad || busy(u) || u.stun > 0 || u.up > 0 || u.root > 0 || u.recall > 0 || u.port || u.swing || A.why === 'dodge' || (A.step && A.step.go)) { if (A) A.idle = w.t + rr(.8, 2.2); return; }
+    if (w.t < (A.idle || 0)) return;
+    A.idle = w.t + rr(.8, 2.2);
+    const a = rr(0, 6.283), q = { x: u.x + Math.cos(a) * 65, y: u.y + Math.sin(a) * 65 };
+    if (w.nav.walkable(q.x, q.y) && !w.units.some(b => b.kind === 'building' && b.team !== u.team && !b.gone && b.range && dist(q, b) < reachOf(b, u)) && !w.zones.some(z => bad(u, z) && inZone(q, z, 30))) obey(u, { k: 'move', x: q.x, y: q.y });
+  }
+  function look(u) {
     const S = skillOf(u), A = (u.ai ||= { saw: new WeakSet(), peek: 0, side: rr(-150, 150), campT: 0 });
     if (u.dead) { A.step = A.camp = A.t = null; A.run = A.go = false; return; }
-    if (S.dodge && dodge(u, A, S)) { A.why = 'dodge'; return; }
+    if ((S.dodge || A.step) && dodge(u, A, S)) { A.why = 'dodge'; return; }
     if (A.why === 'dodge') A.why = 'after';
     if ((u.wait -= T) > 0) return;
     u.wait = rr(...S.look);
@@ -719,6 +740,13 @@ const Brain = X => {
     A.run = false;
     if (u.recall > 0) { if (!t || B.d > 1000) return; }
 
+    /* the towers that still stand over an open nexus come first. Together and with few enemies left they are taken without waiting for a wave */
+    const end = S.team && P.end, over = end && B.towers.find(b => w.open(b) && dist(b, end) < b.range + b.r + u.range + 100);
+    const with1 = over ? B.pal.filter(p => dist(p, over) < 1300 && p.hp > p.max * .45).length : 0, rush = over && hp > .45 && with1 > (P.adv > 0 ? 0 : 1) && !(t && B.edge < 1);
+    if (rush) { A.go = false; A.why = 'end'; A.camp = null; return void hitIt(u, over); }
+    /* past a tower on the way that does not reach the nexus: a few hits are worth it */
+    const pass = end && !over && hp > .6 && dist(u, end) < 3000 && !(t && B.edge < .8);
+    if (pass && B.towers.length) { A.go = false; A.why = 'end'; A.camp = null; return void (gapOf(u, end) < u.range + 60 ? hitIt(u, end) : go(u, stop(u, end), 60)); }
     /* out from under a tower */
     const hot = B.towers.find(b => dist(u, b) < reachOf(b, u) && (b.tgt === u || B.hot.includes(b)));
     if (hot && !(B.dive && u.hp > hot.ad * 2.6)) {
@@ -758,6 +786,13 @@ const Brain = X => {
     A.why = 'guard';
     if (S.team && P.guard && P.guard.who.has(u) && dist(u, P.guard.b) > 700) { A.camp = null; if (P.guard.home && !t && u.hurtT > 2 && dist(u, P.guard.b) > 3200 && u.recall <= 0) { obey(u, { k: 'recall' }); return; } const b = P.guard.b, pad = w.map['pad' + u.team], d = dist(b, pad) || 1; return void go(u, w.free(b.x + (pad.x - b.x) / d * 220, b.y + (pad.y - b.y) / d * 220), 150); }
 
+    if (S.team && P.end && !(t && B.edge < .7 && B.d < 900)) {
+      const b = P.end;
+      A.why = 'end'; A.camp = null;
+      if (over && B.cover(over) > 1 && over.tgt !== u) return void hitIt(u, over);
+      if (gapOf(u, b) < 700) { if (!B.under(stop(u, b))) return void hitIt(u, b); } // a tower still stands over it: with the wave, below
+      else if (dist(u, b) > 1500 || !B.hot.length) return void walk(B, b, 150);
+    }
     A.why = 'coin';
     /* only coins they can still reach */
     const step = w.circle(u) - 15, coin = w.coins.find(c => c.own === u && dist(c, u) < step + speed(u) * (c.fly - c.t));

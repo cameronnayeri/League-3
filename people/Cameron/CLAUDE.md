@@ -372,6 +372,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Bots go for an open nexus together, take small steps while they wait, and get off corners they are caught on
 - 2027-01-01: Champion bots think like League's: last hits, trades, real combos, going home, dragon, guarding towers. Three difficulties, Beginner, Intermediate and Advanced, in the lobby and the testing tools. Jungle monsters no longer get stuck behind a wall on their way home
 - 2027-01-01: Rook's pistol Q has its own sounds: out of the holster, five fast shots, a bigger sixth, the hits and putting it away. First picks by Claude, Cameron chooses on the sound board (`crowpout` to `crowpaway` in `sound.js`)
 - 2027-01-01: New names for players: Crow is Rook, Roamer is Porter, Drunk is Lush, Smokey is Jerry (in full Jerry Diesel) and Ike is Slick. Files, keys and older notes keep the old names
