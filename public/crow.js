@@ -1,5 +1,5 @@
 'use strict';
-/* Crow, the cowgirl with the repeater. Cameron's. "Crow" is only her working name.
+/* Rook, the cowgirl with the repeater. Cameron's. Files and code call her crow, her first name.
    This file is the base: the shots in her gun, her passive, and how her four abilities are put together. champs.js adds her to the cast.
 
    Every ability is two files of its own, so four people can work at once and never touch the same file:

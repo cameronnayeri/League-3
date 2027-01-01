@@ -19,11 +19,22 @@ fresh(); S.basic('loose', { u }, true, play); ev('crowload', { d: 1.8 }); run(1.
 fresh(); ev('crowload', { d: 1.8 }); run(.5); ev('crowloaded'); ok('a roll cuts the slow reload short', said() === 'crowreload,crowquick' && stopped.join() === 'crowreload', said());
 fresh(); ev('crowload', { d: 1.8 }); u.dead = true; run(.1); u.dead = false; ok('so does dying', stopped.join() === 'crowreload');
 fresh(); S.basic('loose', { u }, true, play); ev('crowlast'); run(.5); S.basic('struck', { u, t }, true, play); ev('crowlasthit'); ok('the last bullet takes the place of shot and hit', stopped.join() === 'crowshot,crowhit' && !said().includes('lever'), said());
+fresh(); ev('crowpdraw'); u.crPT = 4; for (u.crP = 5; u.crP >= 0; u.crP--) S.basic('loose', { u }, true, play); u.crP = u.crPT = 0; S.basic('struck', { u, t }, true, play); ev('crowpaway'); run(.5); ok('the pistol has its own sounds, no lever, and a bigger last shot', said() === 'crowpout,' + 'crowpshot,'.repeat(5) + 'crowplast,crowphit,crowpaway', said());
+fresh(); S.basic('loose', { u }, true, play); S.basic('struck', { u, t }, true, play); ok('then the repeater sounds like itself again', said() === 'crowshot,crowhit', said());
 fresh(); ev('crowlasthit'); S.basic('struck', { u, t }, true, play); ok('in the other order too', said() === 'crowlasthit', said());
 fresh(); for (let n = 0; n < 4; n++) ev('crowqhit', { n }); ok('every bounce is higher', log.every((l, i) => !i || l[2] > log[i - 1][2]));
 fresh(); for (const s of ['crowq', 'crowwtoss', 'crowwbang', 'croweroll', 'crowload6', 'crowcock', 'crowagain', 'crowoff', 'crowback']) ev(s); run(.3); ok('nothing else is silent', log.length === 10, said());
 
 fresh(); { const S0 = vm.runInContext('Snd', box); S0.play = () => { throw new Error('on purpose'); }; S.basic('loose', { u }, true, play); let n = 0; for (let i = 0; i < 60; i++) { env.NOW += 1 / 60; try { S.tick(1 / 60); } catch { n++; } } S0.play = play; ok('a mistake in a late sound happens once, not in every picture', n === 1, n); }
+
+/* the real rules: all six shots from the pistol, in order, as the page hears them */
+fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0, 'crow'), got = [];
+  w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9;
+  w.set('CHAMPS.crow.kit.qKind', 2); w.tool(me, { k: 'pt', a: 'level', n: 18 }); me.rank.q = 3; Object.assign(me, { x: -400, px: -400, y: 2130, py: 2130 });
+  const d = w.hack.dummy(-200, 2130, 'eon'); d.max = d.hp = 9e4; w.tick(); w.send('me', { k: 'q', x: d.x, y: d.y }); w.tick(); w.send('me', { k: 'attack', id: d.id });
+  const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
+  for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
+  const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');

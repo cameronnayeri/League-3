@@ -47,16 +47,16 @@ const LIST = {
 /* what the tool can show, and the things in each model. A piece that hangs on another (a blade on its handle) is not in here, it comes along */
 const SHOW = {
   snorkel: { name: 'Snorkel', items: { pistol: 'Water pistol', sniper: 'Water sniper' } },
-  ike: { name: 'Ike', items: { knife: 'Switchblade', katana: 'Katana', katanaS: 'Katana in its sheath', saya: 'Sheath', comb: 'Comb' } },
-  smokey: { name: 'Smokey', items: { can: 'Jerry can', cig: 'Cigarette', lip: 'Cigarette in the mouth' } },
-  roamer: { name: 'Roamer', items: { case: 'Suitcase' } },
+  ike: { name: 'Slick', items: { knife: 'Switchblade', katana: 'Katana', katanaS: 'Katana in its sheath', saya: 'Sheath', comb: 'Comb' } },
+  smokey: { name: 'Jerry', items: { can: 'Jerry can', cig: 'Cigarette', lip: 'Cigarette in the mouth' } },
+  roamer: { name: 'Porter', items: { case: 'Suitcase' } },
   eon: { name: 'Eon', items: { bow: 'Bow' } },
   clobber: { name: 'Clobber', items: {} },
-  drunk: { name: 'Drunk', items: {} },
+  drunk: { name: 'Lush', items: {} },
   boulder: { name: 'Boulder', items: {} },
   tarot: { name: 'Tarot', items: {} },
   nue: { name: 'Goro', items: {} },
-  crow: { name: 'Crow', items: {} } // her repeater and her pistol are in LIST
+  crow: { name: 'Rook', items: {} } // her repeater and her pistol are in LIST
 };
 /* what a match hides during a move */
 const HIDE = { crow: clip => (/^(pistol|draw)$/.test(clip) ? ['repeater'] : ['pistol']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
