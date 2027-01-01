@@ -66,3 +66,40 @@ const near = (a, b, d = 3) => Math.abs(a - b) < d;
   const t = mk(); t.gun.arm(t.u); t.e(0); t.go(.1); t.e(0); t.u.stun = 1; t.go(.5);
   ok('a stun takes the second roll away', t.n('croweroll') === 1);
 }
+{
+  /* her next attack is ready at once, and she goes on with her order by herself */
+  const t = mk(), foe = t.w.join('foe', 1, 'clobber'); Object.assign(foe, { x: t.u.x + 300, px: t.u.x + 300, y: Y, py: Y, hp: 1e5, max: 1e5 });
+  const shot = () => { const n = t.n('loose'); let s = 0; while (t.n('loose') === n && s < 3) { t.w.tick(); for (const e of t.w.events) t.ev.push(e.s || e.k); s += 1 / 60; } return s; };
+  const roll = y => { t.w.send('me', { k: 'e', x: t.u.x, y }); };
+  const hit = () => t.w.send('me', { k: 'attack', id: foe.id });
+  hit(); shot(); t.go(.05); const wait = t.u.atk;
+  roll(Y + 500); t.go(.03);
+  ok('the roll readies her next basic attack', wait > .5 && t.u.atk === 0, [wait, t.u.atk]);
+  hit(); const s = shot(), low = t.K.eTime + t.K.eRest;
+  ok('which comes right after the roll', s > low - .05 && s < low + 1.2 * t.u.def.wind / t.w.rate(t.u) + .1, s);
+  /* the special bullet is next: the warning runs on */
+  parts.e.reset(t.u); t.u.crN = 1; t.gun.arm(t.u); t.gun.cock(t.u); t.go(.1); roll(Y - 500); t.go(.03);
+  ok('the roll does not shorten the warning', near(t.u.atk, t.K.pCock - .13, .04), t.u.atk);
+  t.go(.6); ok('and after it she is ready', t.u.atk === 0 || t.n('crowlast') > 0, t.u.atk);
+  const q = mk(); q.gun.arm(q.u); q.u.atk = 2; q.e(0); q.go(.1); q.e(0); q.go(q.K.eTime - .05);
+  ok('the second roll takes the old wait away too, all but the warning', q.n('croweroll') === 2 && q.u.atk > q.K.pCock - .15 && q.u.atk <= q.K.pCock, q.u.atk);
+}
+{
+  /* roll, one attack, roll: at the slowest and at the fastest she can shoot */
+  for (const fast of [0, 1]) for (const late of [0, 1, 2]) {
+    const t = mk(), foe = t.w.join('foe', 1, 'clobber'), K = t.K, lag = { 0: 'pressed while she aims', 1: 'pressed just after the shot', 2: 'never pressed' }[late];
+    Object.assign(foe, { x: t.u.x + 300, px: t.u.x + 300, y: Y, py: Y, hp: 1e5, max: 1e5 });
+    const step = () => { t.w.tick(); for (const e of t.w.events) t.ev.push(e.s || e.k); if (fast) { t.u.pep = 1; t.u.pepBy = 9; } else t.u.as = .7; };
+    t.gun.arm(t.u); t.u.atk = 1; t.w.send('me', { k: 'attack', id: foe.id }); t.e(t.u.x, Y + 500);
+    let i = 0, shot = 0, pressed = 0;
+    for (; i < 90 && t.n('croweroll') < 2; i++) {
+      step();
+      if (!shot && t.n('loose')) shot = i;
+      if (!pressed && (late === 0 ? t.u.wind && !t.u.dash : late === 1 && shot && i > shot + 5)) { pressed = 1; t.e(t.u.x, Y - 500); }
+      if (late === 2 && !(t.w.again(t.u, 'e') > 0)) break;
+    }
+    const name = `${fast ? 'fastest' : 'slowest'} attacks, ${lag}: `;
+    if (late === 2) ok(name + 'one attack fits before the time is up, not two', t.n('loose') === 1, t.n('loose'));
+    else ok(name + 'one attack leaves, then the second roll to the last bullet', t.n('loose') === 1 && t.n('croweroll') === 2 && t.gun.special(t.u) && t.u.atk > K.pCock - .1, [t.n('loose'), t.n('croweroll'), t.u.atk]);
+  }
+}

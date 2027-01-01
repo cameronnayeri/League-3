@@ -59,15 +59,16 @@ const gunOf = ({ k, show }) => {
     reload(u) { u.crN = size(u); u.crT = 0; show(u, 'crowloaded', { v: 'none' }); },
     start(u) { if (u.crT > 0) return; u.crT = k(u).pLoad; show(u, 'crowload', { v: 'none', d: u.crT }); },
     arm(u) { u.crL = 1; },
-    disarm(u) { u.crL = 0; },
+    disarm(u) { u.crL = u.crK = 0; },
     armed: u => u.crL > 0,
     special: u => u.crL > 0 && gun.left(u) === 1 && !(u.crT > 0),
     skip(u) {
       if (!gun.armed(u)) return false;
-      u.crN = 1; u.crT = 0; u.wind = null; u.atk = Math.max(u.atk, k(u).pCock);
-      show(u, 'crowcock', { v: 'none', d: k(u).pCock });
+      u.crN = 1; u.crT = 0; gun.cock(u);
       return true;
     },
+    /* the warning before the special shot. u.crK: seconds left of it, and nothing that readies her next attack (her roll) makes it shorter */
+    cock(u) { const d = u.crK = k(u).pCock; u.wind = null; u.atk = Math.max(u.atk, d); show(u, 'crowcock', { v: 'none', d }); },
     /* a shot leaves */
     spend(u, s) {
       s.nth = size(u) - gun.left(u) + 1;
@@ -78,6 +79,7 @@ const gunOf = ({ k, show }) => {
     },
     tick(u) {
       u.crN = gun.left(u);
+      if (u.crK > 0) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
       if (!(u.crT > 0)) return void (u.crN || gun.start(u));
       if ((u.crT -= T) <= 1e-6) return gun.reload(u);
       u.wind = null; u.atk = Math.max(u.atk, u.crT); // no shots while she reloads
@@ -88,7 +90,7 @@ const gunOf = ({ k, show }) => {
       if (u.wind || u.cast || u.dash || u.crT > 0 || gun.armed(u) || gun.left(u) >= size(u)) return void (u.crI = 0);
       if ((u.crI = (u.crI || 0) + T) >= k(u).pIdle) { u.crI = 0; gun.start(u); }
     },
-    fresh(u) { u.crN = size(u); u.crT = u.crL = u.crI = 0; }
+    fresh(u) { u.crN = size(u); u.crT = u.crL = u.crI = u.crK = 0; }
   };
   return gun;
 };
