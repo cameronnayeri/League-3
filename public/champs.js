@@ -111,7 +111,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
   look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
-add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, mr: 19, mrG: 2.1, as: .625, asG: 2.5, ms: 325, range: 550, body: 58, regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, wind: .18839, shot: 2000,
+add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, mr: 19, mrG: 2.1, as: .625, asG: 2.5, ms: 330, range: 550, body: 58, regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, wind: .18839, shot: 2000,
   passive: ['Star power', 'Landing an ability gives attack speed, stacking up to 5 times.'], q: ['Star shot', 'Long shot that stops on the first enemy hit. On hit, lowers all his cooldowns.'], w: ['Falling star', 'Shot that marks the first champion or boss hit. His next hit on them deals bonus damage.'],
   e: ['Starstep', 'Jump up to 475 units away, over walls.'], r: ['Bow of light', 'After 1 s, fires a wide wave across the whole map.'],
   cost: { q: [40, 3], w: [40, 3], e: [50, 3], r: [80, 0] }, cd: { q: [5.5, 5.25, 5, 4.75, 4.5], w: [8, 8, 8, 8, 8], e: [26, 23, 20, 17, 14], r: [120, 105, 90] }, dmg: { q: ['Shot', [30, 55, 80, 105, 130], { ad: 1.3 }], w: ['Pop', [80, 135, 190, 245, 300], { plus: 1.15 }], r: ['Champions', [350, 600, 850], { plus: 1.1 }], r2: ['Everyone else', [150, 225, 300], { plus: 1.1 }] },
@@ -265,7 +265,7 @@ const SKY = k => {
   return [.7 + .3 * q, 1 - q ** 3];
 };
 
-add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .68, asG: 2.8, ms: 345, range: 150, body: 64, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .2,
+add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .68, asG: 2.8, ms: 340, range: 150, body: 64, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .2,
   passive: ['Frenzy', 'Basic attacks within a few seconds of each other give attack speed, stacking up to 5 times.'], q: ['Lunge', 'After a short wind up, lunge forward. Minions and monsters on the way take the full damage. Bites the first enemy champion hit, dealing damage, holding them in place briefly and healing him. If he hits nothing, he slides a little further and is slowed for a moment.'], w: ['Screech', 'Removes slows from him and gives a burst of movement speed. For a few seconds, his basic attacks deal more damage to everyone in front of him and all his damage heals him. Nearby enemies take damage.'],
   e: ['Sting', 'After a wind up, strikes a target area, damaging and stunning enemies in a small circle. The further away it is, the longer it takes to land.'], r: ['Thunderfall', 'Leap into the air and can\'t be targeted, then crash down at the target area, damaging and stunning enemies there.'],
   cost: { q: [20, 0], w: [25, 0], e: [20, 0], r: [50, 0] }, cd: { q: [12, 11, 10, 9, 8], w: [14, 13, 12, 11, 10], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Bite', [85, 125, 165, 205, 245], { ad: .9 }], w: ['Scream', [40, 65, 90, 115, 140], { ad: .3 }], e: ['Tail', [60, 95, 130, 165, 200], { ad: .6 }], r: ['The crash', [200, 320, 440], { ad: .8 }] },
@@ -819,7 +819,7 @@ add('beebo', {
   mrG: 2.2,
   as: .75,
   asG: 3,
-  ms: 335,
+  ms: 340,
   range: 74,
   body: 58,
   regen: 4.5,
@@ -844,7 +844,7 @@ add('beebo', {
 const stabOf = u => { const K = u.def.kit; return K.vKind === 2 ? { key: 'w', qMax: K.wMax, qKeep: K.wKeep, qMin: K.wMin, qLen: K.wLen, qFront: K.wFront, qSide: K.wSide, qFast: K.wFast, qSlow: K.wSlow, qMore: K.wMore, qHide: K.wHide, qRest: K.wRest } : { ...K, key: 'q' }; };
 const bladeOf = u => { const K = u.def.kit; return K.vKind === 2 ? { key: 'q', hits: K.qHits, time: K.qTime, as: K.qAs, range: K.qReach } : { key: 'e', hits: K.eHits, time: K.eTime, as: K.eAs, range: K.eRange }; };
 const markOf = u => { const K = u.def.kit; return K.vKind === 2 ? { time: K.pTime, ready: K.pReady, ms: K.pMs, msFor: K.pMsFor } : { time: K.wTime, ready: K.wReady, ms: K.wMs, msFor: K.wMsFor }; };
-add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, mr: 22, mrG: 2.1, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .1,
+add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, mr: 22, mrG: 2.1, as: .66, asG: 2.8, ms: 340, range: 150, body: 60, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .1,
   passive: ['Side hustle', 'Every minion he kills pays a random amount of extra gold. Killing an enemy champion pays extra gold too.'],
   q: ['Switchblade', 'Hold to charge, release to dash forward through enemies, then stab once in front of where he lands. The stab hits the first enemy in its way, the dash itself hurts nobody. The longer the charge, the longer the dash and the harder the stab. It pops a full Sized up mark, but adds no hits to it. After 1.2 s of charging he is invisible to enemies until he lets go. Releases by itself after a while.'],
   w: ['Sized up', 'Always on. Three hits on the same enemy champion mark them. Basic attacks, Katana attacks and his E dash count as one each. His next basic attack, Q or R on a marked champion pops the mark for bonus damage and gives him a burst of move speed that fades out.'],
@@ -1006,7 +1006,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
 
 /* ---------- 9. Drunk, the tipsy support. Cameron's. The name is a placeholder, her moves are rough first versions (people/Cameron/drunk/moves.json) ---------- */
 /* R is on its own (tie and yank below), so it can be swapped for another ult without touching the rest */
-add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', magic: 1, hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, mr: 22, mrG: 2.1, as: .64, asG: 2.2, ms: 335, range: 425, body: 58, regen: 4.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .19, shot: 1500,
+add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', magic: 1, hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, mr: 22, mrG: 2.1, as: .64, asG: 2.2, ms: 330, range: 425, body: 58, regen: 4.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .19, shot: 1500,
   passive: ['Tipsy', 'Healing an ally champion or damaging an enemy champion with an ability gives move speed. Pulling one back with E counts too. It stacks. Basic attacks do not count.'], q: ['On the house', 'Send out a slow, wide orb. It passes through everyone and heals each ally champion it touches. It bounces off the first wall it meets, and then it can heal everyone again. It heals her too, if it touches her after it left her hands. Enemies it touches take damage once each, minions a little less. Champions are also slowed a little.'], w: ['Liquid courage', 'Toss a drink to the champion nearest the cursor, or drink it herself: point at her or press Alt+W. She or an ally gets a shield, move speed and attack speed. When it wears off they are hungover and slowed for a moment. An enemy gets a bad one: they move and attack a little slower for a short time, without taking damage.'],
   e: ['Kicked out', 'A sudden, hard kick in a narrow line. Damages enemies and sends them flying back. If it hits, press E again within a moment to pull them back to her. Both end in a very short stun. She needs a moment to find her feet again, hit or miss, but the pull does not have to wait for it.'], r: ['Pay your tab', 'Tie a rope of liquor to every enemy champion around her. They are slowed while it holds, and she can move and use her other abilities. Then she yanks them all in and damages them. Getting far enough away breaks the rope.'],
   r2: ['Pay your tab', 'Everyone has had enough. Every enemy champion around her is poisoned and takes damage over time, however far they run. It stops short of killing them.'], only: { r: 1, r2: 2, rTime: 1, rSlow: 1, rSnap: 1, rLast: 2 } /* on the ability card with which kind of R */,
