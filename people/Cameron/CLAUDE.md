@@ -388,6 +388,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
 
+## Homeguard
+
+- Everybody runs faster out of the fountain at the start of a match and after each respawn, bots too: 50% that fades evenly over 8 s (`rules.hgUp`, `rules.hgT`, sliders under All champions). `u.hg` is what is left of it. It waits while they stand in the fountain and ends with any damage dealt or taken, like in League. Going home does not give it. Off in the Bot Arena and the testing arena.
+- The look is `guarded()` in `public/fx/restyle.js`, for styles 2 and 5, with its references. Check with `npm test homeguard` and `homeguard-online`.
+
 ## The Train map
 
 - Shapes in `public/maps.js`, blue half only, the red half is its mirror. The base wall between the lanes is `t29` and `t43`, with a gate in the middle (`t44`). Two alleys lead from the lanes to the wolves (between `t29` and `t39`, `t43` and `t40`), each opens within 600 of an inhibitor tower: keep it that way. The wolves and the buff camp each sit in a curved wall with room to walk around the circle (at least 120 units between circle and wall).
@@ -397,6 +402,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Light homeguard: everybody, bots too, runs up to 50% faster out of the fountain at the start of a match and after a respawn. It fades over 8 s and ends with any fight. Thin dashes of air show it
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
 - 2027-01-01: Train map again: two alleys by each base lead to the wolves, each under an inhibitor tower. Wolves and the buff camp sit closer to their own base, the bottom lane is 1200 wide between the outer towers, the fountain is a big circle of its own behind the base, the nexus stands further back
