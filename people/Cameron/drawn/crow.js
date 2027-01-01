@@ -7,8 +7,8 @@
      crowsmoke                   a thick cloud at the muzzle that thins out into one loop (47, Gunsmith Cats)
      crowwisp                    the thread of smoke from an empty shell (54, Grenadier, and 57, Gunsmith Cats). The shell itself is a body in the room, in public/fx/crow-cel.js
    Flash, bullet and hit point to the right, the game turns them. Smoke stands upright. The muzzle, the tip of the bullet and the spot that is hit are at 0, 0 */
-const Crow = (() => {
-const INK = '#0b1138', C = ['#1746ff', '#58c3ff', '#f5fcff'], GRAY = ['#77839f', '#b9c4da'];
+const crowIn = (INK, C) => {
+const GRAY = ['#77839f', '#b9c4da'];
 const L1 = (L, t) => { t = clamp(t, 0, L.length - 1); const i = Math.min(L.length - 2, Math.floor(t)); return mix(L[i], L[i + 1], t - i); };
 const at = (a, r, x = 0, y = 0) => [x + Math.cos(a) * r, y + Math.sin(a) * r], DEG = Math.PI / 180, none = () => FAR;
 const both = (a, b) => (x, y) => Math.max(a(x, y), b(x, y)), less = (f, by) => (x, y) => f(x, y) + by;
@@ -94,5 +94,9 @@ function crowsmoke(d) {
   return L; }
 /* the thread from a shell, straight up with one lazy bend */
 function crowwisp(d) { const k = d / 15, P = soft([[0, 0], [3, 14], [-3, 34], [5, 58], [1, 84]].map(([x, y], i) => [x * (1 + k) + Math.sin(d * .3 + i) * i * .7, y * L1([.25, .5, .7, .85, .95, 1, 1.04, 1.1, 1.14, 1.2], d), [1.4, 3.4, 2.6, 3.6, .4][i]]), 6), n = P.length, f = line(P.map(([x, y, r], i) => [x, y, r * (1 - k ** 1.3) - (i / n < (k - .3) * 1.3 ? 9 : 0)])); return [{ col: GRAY[1], f, see: .8 }]; }
-return { C, INK, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star, a: flash('a'), b: flash('b'), c: flash('c'), crowbolt, crowtrail, crowhita: hit('a'), crowhitb: hit('b'), crowsmoke, crowwisp }; })();
+return { C, INK, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star, a: flash('a'), b: flash('b'), c: flash('c'), crowbolt, crowtrail, crowhita: hit('a'), crowhitb: hit('b'), crowsmoke, crowwisp }; };
+const Crow = crowIn('#0b1138', ['#1746ff', '#58c3ff', '#f5fcff']);
+/* the pistol of her second Q: the same drawings in reddish orange. The colors are from her picked clips too: the flash of 2, the red lines of 29, the claws of 37 and 38 */
+const CrowHot = crowIn('#2b0a10', ['#ff2f0a', '#ff8a2e', '#fff3dc']);
 const crowfla = Crow.a, crowflb = Crow.b, crowflc = Crow.c, { crowbolt, crowtrail, crowhita, crowhitb, crowsmoke, crowwisp } = Crow;
+const crowpfla = CrowHot.a, crowpflb = CrowHot.b, crowpflc = CrowHot.c, crowpbolt = CrowHot.crowbolt, crowptrail = CrowHot.crowtrail, crowphita = CrowHot.crowhita, crowphitb = CrowHot.crowhitb;
