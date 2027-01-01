@@ -59,3 +59,32 @@ const mk = () => {
   ok('each key has its own', H.r() === 4 && H.own === 'q' && H.need(0, 'q') === 'no' && H.need(0, 'w') === '');
   ok('a hook nobody has is not there', !H.fire && !H.hid && !H.again);
 }
+/* everything together: R, E, E again, the special shot, a kill, and R and E are ready again. Q in between uses no shot */
+{
+  const t = mk(), { u, d, w, gun } = t;
+  u.lvl = u.level = 18; u.pts = 18; for (const k of ['q', 'w', 'e', 'r']) u.rank[k] = k === 'r' ? 3 : 5;
+  u.cd.q = u.cd.w = u.cd.e = u.cd.r = 0;
+  t.go(.1);
+  w.send('me', { k: 'r' }); t.go(.1);
+  ok('combo: R loads the special bullet', gun.armed(u) && gun.left(u) === 6 && !(u.cd.r > 0));
+  w.send('me', { k: 'q', x: d.x, y: d.y, id: d.id }); t.go(.6);
+  ok('combo: Q hits and uses no shot', t.n('crowqhit') === 1 && gun.left(u) === 6);
+  w.send('me', { k: 'w', x: d.x, y: d.y }); t.go(.5);
+  ok('combo: W stuns', d.stun > 0);
+  d.max = 2000; d.hp = 330; d.regen = 0;
+  w.send('me', { k: 'e', x: u.x - 300, y: Y }); t.go(.15);
+  ok('combo: first roll', t.n('croweroll') === 1 && gun.left(u) === 6);
+  w.send('me', { k: 'e', x: u.x + 400, y: Y }); t.go(.35);
+  ok('combo: second roll, straight to the last shot', t.n('croweroll') === 2 && gun.special(u), gun.left(u));
+  const was = t.n('loose'); w.send('me', { k: 'attack', id: d.id });
+  const first = t.go(3, () => t.n('loose') > was);
+  ok('combo: the special shot comes soon after the clack, not at once', first > .1 && first < .9 && t.n('crowcock') === 1, first.toFixed(2));
+  ok('combo: R and E are on cooldown until it hits', u.cd.r > 0 && u.cd.e > 0);
+  t.go(1, () => d.dead);
+  ok('combo: it kills', d.dead);
+  t.go(.05);
+  ok('combo: R and E are ready again', !(u.cd.r > 0) && !(u.cd.e > 0) && t.n('crowagain') === 1, u.cd.r, u.cd.e);
+  ok('combo: she reloads', gun.loading(u) > 0 && !gun.armed(u));
+  w.send('me', { k: 'e', x: u.x - 300, y: Y }); t.go(.05);
+  ok('combo: and can roll right away, which fills the gun', gun.left(u) === 6 && t.n('croweroll') === 3);
+}
