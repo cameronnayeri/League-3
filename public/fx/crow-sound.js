@@ -3,7 +3,7 @@
    What waits is counted on the clock of the match, so slow motion and pause reach it. */
 window.CrowSound = env => {
   const LEVER = .21, KILL = .12; // the lever clicks that long after a shot, the kill is heard that long after the hit
-  const UP = [0, 3, 5, 10]; // half tones: every bounce of Q is a note higher
+  const UP = [0, 2, 4, 7]; // half tones: every bounce of Q is a note higher
   let later = [], loads = new Map(), shots = new Map(), hits = new Map(), big = new Map();
   env.wipe.push(() => { later = []; for (const m of [loads, shots, hits, big]) m.clear(); });
   const cut = s => { try { if (s) s.stop(); } catch {} };
