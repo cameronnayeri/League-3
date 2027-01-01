@@ -4,6 +4,7 @@
 const PF = root.Perf || { in() {}, out() {} }; // where the time goes, perf.js. Without it nothing is measured
 const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // every champion lives in champs.js
 const { ITEMS, STATS, EXTRAS, noteOf, below } = root.Items || (typeof require !== 'undefined' ? require('./items.js') : 0); // every item lives in items.js
+const BOTS = root.Bots || (typeof require !== 'undefined' ? require('./bots.js') : null); // how the bots think
 const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- numbers to tune ---------- */
@@ -2842,8 +2843,8 @@ function World(mapSettings, opt = {}) {
     let a = u.order;
     if (!a) {
       u.idle += TICK;
-      if (u.idle > .3 && !(u.recall > 0) && !u.dummy && (rules.auto || u.bot)) {
-        /* players only hit what they click, unless Auto attack is on. Bots always look for a fight */ const t =
+      if (u.idle > .3 && !(u.recall > 0) && !u.dummy && rules.auto) {
+        /* players only hit what they click, unless Auto attack is on. Bots decide for themselves, bots.js */ const t =
           closest(u, u, u.range + 140);
         if (t && t.kind !== 'building') u.order = { k: 'attack', t, auto: 1 };
       }
@@ -3969,7 +3970,11 @@ function World(mapSettings, opt = {}) {
     if (!f) {
       u.wind = null;
       const h = { x: u.hx, y: u.hy };
-      if (dist(u, h) > 6) walk(u, h, u.ms * 1.4 || 1);
+      /* around a wall in between, or the camp waits for them forever and nobody can hurt it */
+      if (dist(u, h) > 6) {
+        if (u.ms && (u.path || u.stuck > .3)) { if (follow(u, h, u.ms * 1.4)) u.path = null; }
+        else walk(u, h, u.ms * 1.4 || 1);
+      } else u.path = null;
       if (u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * (c.calm > 0 ? .35 : .08) * TICK);
       return;
     }
@@ -4322,84 +4327,6 @@ function World(mapSettings, opt = {}) {
     w.units.length = 0;
   };
   /* ---------- bots and moving dummies: they press the same buttons a player does ---------- */
-  const go = (u, p) => {
-    if (!u.order || u.order.k !== 'move' || dist(u.order, p) > 60) {
-      obey(u, { k: 'move', x: p.x, y: p.y });
-    }
-  };
-  const hitIt = (u, t) => {
-    if (!u.order || u.order.t !== t) obey(u, { k: 'attack', id: t.id });
-  };
-  const some = p => Math.random() < p;
-
-  const lead = (u, t, v, wait = .25) => {
-    const s = t.moving ? speed(t) * (dist(u, t) / v + wait) * .8 : 0;
-    return { x: t.x + t.fx * s, y: t.y + t.fy * s };
-  };
-  const can = (u, k) => u.rank[k] > 0 && u.cd[k] <= 0;
-
-  function use(u, t) {
-    const d = dist(u, t) - t.r;
-    const low = t.hp / t.max;
-    const at0 = { x: t.x, y: t.y, id: t.id };
-    const away = { x: u.x * 2 - t.x, y: u.y * 2 - t.y };
-    const c = (k, p) => {
-      obey(u, Object.assign({ k }, p));
-      return true;
-    };
-
-    /* a charge (charged in a champion's block): held, aimed at them, until it says let go. Nothing else is pressed meanwhile */ const H =
-      w.hook(u).charged;
-    if (H) {
-      for (const k of 'qwer') {
-        if (w.again(u, k) > 0) {
-          const go = H(u, k, t);
-          if (go == null) continue;
-          if (go) return c(k, at0);
-          obey(u, { k: 'aim', x: t.x, y: t.y });
-          return false;
-        }
-      }
-    }
-
-    const spec = CAST.LIST[u.key];
-    const ai = u.def.kit && u.def.kit.vKind === 2 && spec.ai2 ? { ...spec.ai, ...spec.ai2 } : spec.ai;
-    const holdOff = w.hook(u).wait;
-    for (const k of 'qwer') {
-      if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
-      if (holdOff ? !holdOff(u, k, t) : some(.35)) {
-        const [how, , v, wait] = ai[k] || [];
-        return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
-      }
-    }
-    for (const k of ['r', ...Object.keys(ai).filter(q => q !== 'r')]) {
-      if (!ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = ai[k];
-      if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
-      const far = typeof range === 'string' ? u.def.kit[range] : range;
-      if (how === 'ally') {
-        /* for the most hurt friend in range. 'hurt' here: only when they lost some health */
-        const pal = w.champs
-          .filter(q => q !== u && q.team === u.team && !q.dead && dist(u, q) - q.r < far)
-          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85)) {
-          if (d > foe || !some(p)) continue;
-          return c(k, v ? lead(u, t, v, wait) : at0);
-        }
-        if (!some(p)) continue;
-        return c(k, v ? lead(u, pal, v, wait) : { x: pal.x, y: pal.y });
-      }
-      if (d > far) continue;
-      /* a name: that number of the kit */
-      if (when === 'low' && low > .6) continue;
-      if (when === 'hurt' && u.hurtT > 1) continue;
-      if (!some(p)) continue;
-      return c(k, how === 'lead' ? lead(u, t, v, wait) : how === 'away' ? away : at0);
-    }
-    return false;
-  }
-  /* the next thing on a bot's shopping list. planN is how far down they are, since an upgrade does not fill another slot */
-  const wants = u => CAST.LIST[u.key].plan[(u.planN = u.planN || 0)];
   /* bots: takes an ally's lantern to get away, or to join them. One that stands still always takes it, so it can be tried alone */
   function lampFor(u) {
     if (busy(u) || u.stun > 0 || u.up > 0 || u.charm) return false;
@@ -4412,145 +4339,26 @@ function World(mapSettings, opt = {}) {
     obey(u, { k: 'grab', x: z.x, y: z.y });
     return true;
   }
+  /* only the server has bots. How they think is in bots.js */
+  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, canRank, CAST, ITEMS, lampFor, march });
   function brain(u) {
+    if (u.mode !== 'walk') return bots && bots.think(u);
     if ((u.wait -= TICK) > 0 || u.dead) return;
     u.wait = rr(.12, .26);
-    if (lampFor(u)) return;
-    if (u.mode === 'walk') {
-      if (!u.order) {
-        const a = Math.random() * 6.28;
-        const d = rr(120, 380);
-        const q = { x: u.post.x + Math.cos(a) * d, y: u.post.y + Math.sin(a) * d };
-        if (walkable(n, q.x, q.y)) go(u, q);
-      }
-      return;
-    }
-
-    for (const k of ['r', 'q', 'w', 'e']) {
-      if (canRank(u, k)) {
-        u.pts--;
-        u.rank[k]++;
-      }
-    }
-    if (u.home) {
-      for (let i; (i = wants(u)); u.planN++) {
-        const q = w.deal(u, i);
-        if (q.why) continue;
-        if (u.gold < q.cost) break;
-        take(u, i, q);
-      }
-    }
-
-    if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
-    const hp = u.hp / u.max;
-    const pad = M['pad' + u.team];
-    if (u.atPad && hp < .95) return;
-    const seen = w.champs
-      .filter(t => foes(u, t) && w.sees(u.team, t) && dist(u, t) < 1700)
-      .sort((a, b) => dist(u, a) - dist(u, b));
-    const t = seen[0];
-    const ranged = u.range > 300;
-
-    if (hp < .3 || (u.flee && hp < .7)) {
-      u.flee = true;
-      if (u.recall > 0) return;
-      if ((!t || dist(u, t) > 1300) && u.hurtT > 2.5 && !u.atPad) return obey(u, { k: 'recall' });
-      if (t && dist(u, t) < 500 && some(.3) && use(u, t)) return;
-      return go(u, pad);
-    }
-    u.flee = false;
-    if (u.recall > 0 && !(t && dist(u, t) < 900)) return;
-
-    const mine = w.units.filter(m => m.kind === 'minion' && m.team === u.team && !m.dead && m.lane === u.lane);
-    const tower = w.units.find(
-      b =>
-        b.kind === 'building' &&
-        b.team !== u.team &&
-        !b.gone &&
-        b.range &&
-        w.opt.towers &&
-        dist(u, b) < b.range + b.r + u.r + 80
-    );
-    const cover = tower ? mine.filter(m => dist(m, tower) < tower.range).length : 9;
-    if (tower && (cover < 2 || tower.tgt === u)) {
-      const d = dist(u, tower) || 1;
-      return go(u, { x: u.x + ((u.x - tower.x) / d) * 420, y: u.y + ((u.y - tower.y) / d) * 420 });
-    }
-    if (!t && wants(u) && u.gold >= Math.max(1000, w.deal(u, wants(u)).cost) && !u.home && u.hurtT > 4) {
-      return obey(u, { k: 'recall' });
-    }
-    // only coins they can still reach
-    const step = w.circle(u) - 15;
-    const coin = w.coins.find(c => c.own === u && dist(c, u) < step + speed(u) * (c.fly - c.t));
-    if (coin && !(t && dist(u, t) < 450)) {
-      if (dist(coin, u) > step) return go(u, coin);
-      if (u.order && u.order.k === 'move') return;
-    }
-
-    if (t) {
-      const d = dist(u, t);
-      const safe = !w.units.some(
-        b =>
-          b.kind === 'building' &&
-          b.team !== u.team &&
-          !b.gone &&
-          b.range &&
-          w.opt.towers &&
-          dist(t, b) < b.range + 60 &&
-          !tower
-      );
-      if (hp > t.hp / t.max - .25 && d < (ranged ? 1000 : 800) && safe) {
-        if (use(u, t)) return;
-        if (ranged && u.atk > .2 && d < u.range * .75 + rangeTo(u, t) - u.range) {
-          return go(u, { x: u.x + ((u.x - t.x) / d) * 200, y: u.y + ((u.y - t.y) / d) * 200 });
-        }
-        return hitIt(u, t);
-      }
-      if (some(.5) && d < 1150 && use(u, t)) return;
-    }
-
-    const reachM = u.range + 350;
-    const prey = w.units
-      .filter(m => m.kind === 'minion' && foes(u, m) && w.sees(u.team, m) && dist(m, u) < reachM)
-      .sort((a, b) => a.hp - b.hp);
-    const last = prey.find(m => m.hp < (u.ad * 1.1 * 100) / (100 + m.armor));
-    if (last) return hitIt(u, last);
-
-    const b = w.units.find(q => q.kind === 'building' && foes(u, q) && w.open(q) && dist(q, u) < 1100);
-    if (b && mine.some(m => dist(m, b) < 700)) return hitIt(u, b);
-    if (prey.length && mine.length) {
-      const far = prey.reduce((a, q) => (dist(q, u) < dist(a, u) ? q : a));
-      if (u.atk <= 0) return hitIt(u, far);
-      return;
-    }
-
-    const path = M.paths[u.lane].pts;
-    const way = u.team ? path.slice().reverse() : path;
-    let front = null,
-      best = -1;
-    for (const m of mine) {
-      const k = m.i * 1e5 - dist(m, m.pts[Math.min(m.i, m.pts.length - 1)]);
-      if (k > best) {
-        best = k;
-        front = m;
-      }
-    }
-    const home = w.units
-      .filter(q => q.kind === 'building' && q.team === u.team && !q.gone && q.lane === u.lane && !q.guard)
-      .sort((a, c) => c.out - a.out)[0];
-    const goal = front
-      ? { x: front.x - front.fx * (ranged ? 260 : 120), y: front.y - front.fy * (ranged ? 260 : 120) }
-      : home
-        ? { x: home.x + (pad.x - home.x) * .06, y: home.y + (pad.y - home.y) * .06 }
-        : way[0];
-    if (dist(u, goal) > 130) go(u, nearFree(n, goal.x, goal.y));
+    if (lampFor(u) || u.order) return;
+    const a = Math.random() * 6.28;
+    const d = rr(120, 380);
+    const q = { x: u.post.x + Math.cos(a) * d, y: u.post.y + Math.sin(a) * d };
+    if (walkable(n, q.x, q.y)) obey(u, { k: 'move', x: q.x, y: q.y });
   }
 
+  /* o: mode fight, still, walk or dead. skill: how well one who fights plays, easy, medium or hard (bots.js) */
   w.addBot = (team, key, o = {}) => {
     const mode = o.mode || 'fight';
     const dummy = mode !== 'fight';
     const u = w.join('bot' + ids, team, key, {
       dummy,
+      spells: !dummy && BOTS ? BOTS.spellsFor(key, CHAMPS[key].range) : null,
       name: (dummy ? 'Dummy' : 'Bot ') + (dummy ? '' : CHAMPS[key].name)
     });
     u.bot = true;
@@ -4559,6 +4367,7 @@ function World(mapSettings, opt = {}) {
       u.name = o.prop;
     }
     u.mode = mode === 'still' || mode === 'dead' ? '' : mode;
+    u.skill = BOTS && BOTS.LEVELS.includes(o.skill) ? o.skill : 'medium';
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
     raise(u, o.level || 1);
@@ -4751,10 +4560,14 @@ function World(mapSettings, opt = {}) {
         if (w.champs.filter(q => q.bot).length >= 10) return 'Ten dummies and bots is the most';
         w.addBot(c.side ? 1 - u.team : u.team, c.key || ROSTER[0], {
           mode: c.mode || 'still',
+          skill: c.skill,
           level: c.level || 1,
           x: c.x,
           y: c.y
         });
+        return;
+      case 'skill': // everybody who fights by themselves
+        for (const q of w.champs) if (q.bot && !q.prop && BOTS && BOTS.LEVELS.includes(c.skill)) q.skill = c.skill;
         return;
       case 'nobots':
         for (const q of w.champs.filter(q => q.bot && !q.prop)) w.leave(q);

@@ -55,10 +55,10 @@ const near = (a, b, by = .03) => Math.abs(a - b) < by;
   ok('it leaves her and her team alone', !hurt && t.seen.some(e => e.s === 'crowwbang'));
 }
 {
-  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -250, y: Y });
+  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', skill: 'hard', level: 11, x: -250, y: Y });
   b.rank.w = 3;
-  t.u.hp = t.u.max = 9e4;
-  /* when a bot uses it is partly luck, so it gets a few fights to do it */
-  for (let i = 0; i < 6 && !t.seen.some(e => e.s === 'crowwbang' && e.u === b); i++) t.go(20);
+  /* they can be hurt like anybody, or she would rightly stay away, but never run out of health */
+  t.u.max = 9e4;
+  for (let i = 0; i < 1200 && !t.seen.some(e => e.s === 'crowwbang' && e.u === b); i++) { t.u.hp = 900; t.go(.1); }
   ok('a bot throws it', t.seen.some(e => e.s === 'crowwbang' && e.u === b));
 }

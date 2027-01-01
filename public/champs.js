@@ -14,7 +14,7 @@
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now
      ai2     for the second kind of an ability or a kit (vKind 2, see Snorkel): what differs from ai
-     ai      how a bot uses it: [how to aim ('ally': at the most hurt friend in range), range (or the name of a kit number), shot speed, wind up, chance, when,
+     ai      how a bot uses it, unless the champion has a block in PLAY in bots.js: [how to aim ('ally': at the most hurt friend in range), range (or the name of a kit number), shot speed, wind up, chance, when,
              for 'ally': use it on an enemy this close when no friend needs it]
 
    Own movement and drawings also run on the player's page, so they feel instant. Anything that touches

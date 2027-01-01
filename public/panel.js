@@ -3,7 +3,7 @@
 /* The side panel of a practice room: Practice, Numbers and Map. It never changes the game itself, it asks (c.ask) and is told. */
 window.Panel = c => {
 const { el } = c, { TUNE, GEN, PICK, CHAMPS, noteOf, clamp, dist } = Moba, box = document.getElementById('tools'), P = c.P;
-const S = { tab: 'go', open: false, place: null, dummy: { key: Moba.ROSTER[0], mode: 'still', side: 1, level: 1 }, groups: { Towers: 1 }, find: '', only: false, gen: {}, tool: 'add', on: 'wall', cut: 'all', w: 320, mirror: true, free: false, stroke: null, drag: null, hot: null, kind: 'store', sel: null };
+const S = { tab: 'go', open: false, place: null, dummy: { key: Moba.ROSTER[0], mode: 'still', side: 1, level: 1, skill: 'medium' }, groups: { Towers: 1 }, find: '', only: false, gen: {}, tool: 'add', on: 'wall', cut: 'all', w: 320, mirror: true, free: false, stroke: null, drag: null, hot: null, kind: 'store', sel: null };
 try { const q = JSON.parse(localStorage.mobaTools || 'null'); if (q) { S.open = !!q.open; S.tab = ['num', 'fx'].includes(q.tab) ? q.tab : 'go'; } } catch {} // whether the tools were open last time
 const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.open, tab: S.tab }); } catch {} };
   let rows = [];
@@ -434,6 +434,16 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
             D.side = v;
           }
         )
+      ),
+      /* also changes the bots who are there already */
+      seg(
+        Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
+        () => D.skill,
+        v => {
+          D.skill = v;
+          pt('skill', { skill: v });
+          c.say(`Bots: ${Bots.SKILL[v].name.toLowerCase()}`);
+        }
       ),
       dial(
         'Level',

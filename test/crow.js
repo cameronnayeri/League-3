@@ -17,10 +17,12 @@ const mk = () => {
   ok('her shots fly and hurt', n >= 2 && t.ev.includes('struck') && t.d.hp < t.d.max, n);
 }
 {
-  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -200, y: Y });
-  t.u.hp = t.u.max = 9e4;
-  t.go(8);
-  ok('a bot fights with her', t.u.hp < t.u.max );
+  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', skill: 'hard', level: 11, x: -200, y: Y });
+  /* they can be hurt like anybody, or she would rightly stay away, but never run out of health */
+  t.u.max = 9e4;
+  let hurt = 0;
+  for (let i = 0; i < 80; i++) { t.u.hp = 900; t.go(.1); hurt += t.u.hp < 900; }
+  ok('a bot fights with her', hurt > 2, hurt);
 }
 {
   const at = f => path.join(__dirname, '../public/assets', f), b = fs.readFileSync(at('crow.glb')), J = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12))), names = new Set(J.nodes.map(n => n.name));

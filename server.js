@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -216,6 +216,7 @@ const lobby = r => {
     open: r.open,
     listed: r.listed,
     bots: r.bots,
+    skill: r.skill,
     on: !!r.w,
     host: r.host,
     lanes: r.doc.lanes,
@@ -235,6 +236,7 @@ const room = c => {
     open: true,
     listed: true,
     bots: 0, // how many a side they fill up to
+    skill: 'medium', // how well they play, see SKILL in public/bots.js
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
     tune: {},
@@ -284,7 +286,7 @@ function begin(r) {
   const from = crypto.randomInt(free.length);
   for (const t of [0, 1]) {
     for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
-      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight' }).seat = true;
+      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight', skill: r.skill }).seat = true;
     }
   }
   log('room', r.code, r.mode, 'started,', r.all.size, 'players');
@@ -809,7 +811,8 @@ const clock = r => {
 };
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const LEVELS = Object.keys(require('./public/bots.js').SKILL); // the difficulties of the bots
+const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;
@@ -847,6 +850,8 @@ function practice(r, p, m) {
       c.side = m.side ? 1 : 0;
       c.level = Math.round(num(m.level, 1, 18, 1));
     }
+    if (m.a === 'dummy' || m.a === 'skill') c.skill = LEVELS.includes(m.skill) ? m.skill : 'medium';
+    if (m.a === 'skill' && !r.arena) r.skill = c.skill;
     if (m.a === 'chroma') c.n = p.chroma = Chromas.clean(p.champ, m.n);
     if (m.a === 'boss') c.boss = m.boss === 'baron' ? 'baron' : 'dragon';
     if (m.a === 'spells') {
@@ -1212,6 +1217,7 @@ wss.on('connection', ws => {
       if (m.k === 'room' && host) {
         for (const k of ['open', 'listed']) if (typeof m[k] === 'boolean') r[k] = m[k];
         if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
+        if (LEVELS.includes(m.skill)) r.skill = m.skill;
         if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
