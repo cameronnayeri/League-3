@@ -22,9 +22,9 @@ const SKILL = {
      a last hit is. judge: how wrong they are about who is stronger. press: chance to use an ability the moment it makes sense. kite: chance to walk
      between two attacks. dodge: chance to see a shot coming. brave: the edge they start a fight at. spells: 0 none, 1 to stay alive and to
      finish, 2 blinks too. team: dragon, grouping, helping. camps: takes jungle camps */
-  easy: { name: 'Beginner', look: [.45, .8], aim: .15, lead: .1, last: .5, judge: .5, press: .4, kite: .1, dodge: 0, brave: 1.3, spells: 0, team: 0, camps: 0, run: .22 },
-  medium: { name: 'Intermediate', look: [.28, .5], aim: .09, lead: .65, last: .8, judge: .35, press: .65, kite: .35, dodge: .25, brave: 1, spells: 1, team: 1, camps: 1, run: .27 },
-  hard: { name: 'Advanced', look: [.1, .16], aim: .015, lead: 1, last: 1, judge: .05, press: 1, kite: .8, dodge: .8, brave: .8, spells: 2, team: 1, camps: 1, run: .24 }
+  easy: { name: 'Beginner', look: [.45, .8], aim: .15, lead: .1, last: .5, judge: .5, press: .4, kite: .1, dodge: 0, brave: 1.3, spells: 0, team: 0, camps: 0, run: .23 },
+  medium: { name: 'Intermediate', look: [.28, .5], aim: .09, lead: .65, last: .8, judge: .35, press: .65, kite: .35, dodge: .25, brave: 1, spells: 1, team: 1, camps: 1, run: .23 },
+  hard: { name: 'Advanced', look: [.1, .16], aim: .015, lead: 1, last: 1, judge: .05, press: 1, kite: .8, dodge: .8, brave: .8, spells: 2, team: 1, camps: 1, run: .22 }
 };
 const LEVELS = Object.keys(SKILL);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p;
@@ -275,7 +275,7 @@ const Brain = X => {
     const was = A.go && A.t === best;
     /* a short trade: everything ready and not weaker */
     if (!was && w.t > (A.trade || 0) + 9 && B.edge > S.brave * .82 && u.hp > u.max * .55 && 'qwe'.split('').every(k => !u.rank[k] || u.cd[k] <= .3) && B.wave.filter(m => dist(m, best) < 450).length < 5) A.trade = w.t + 3.5;
-    B.go = (B.kill || B.edge > (was ? S.brave * .7 : S.brave) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
+    B.go = (B.kill || B.edge > (was ? S.brave * .7 : S.brave) * (u.hp < u.max * .4 && !S.old ? 1.3 : 1) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
     A.t = best;
   }
 
@@ -675,12 +675,18 @@ const Brain = X => {
   }
 
   /* ---------- home ---------- */
+  /* they fall to what can be used right now, and can be reached */
+  const finish = B => { const { u, t } = B, now = u.ad * 1.3 + 'qwer'.split('').reduce((n, k) => n + (ready(u, k) ? hits(u, k) * .6 : 0), 0); return !!t && !(t.inv > 0) && tough(t) < now && B.d < rangeTo(u, t) + 60 && (!B.under(t, B.towers) || u.hp > 400); };
   function run(B) {
-    const { u, A, t } = B, pad = w.map['pad' + u.team];
+    const { u, A, t, S } = B, pad = w.map['pad' + u.team];
     if (u.recall > 0) { if (!t || B.d > 1100) return true; }
     if (charge(B) === true) return true;
-    if (t && B.d < 750) { if (summon(B)) return true; if (press(B, 'flee')) return true; /* nowhere to go, and one more hit ends it */ if (B.kill && B.d < rangeTo(u, t) && u.atk <= .05 && !B.under(u, B.towers)) return hitIt(u, t); }
-    if (!u.atPad && u.hurtT > 2.5 && !B.foe.some(c => gapOf(u, c) < 1250) && !B.wave.some(m => m.tgt === u || gapOf(u, m) < m.range + 150) && !B.under(u, B.towers)) { obey(u, { k: 'recall' }); return true; }
+    if (t && B.d < 750) { if (summon(B)) return true; if (press(B, 'flee')) return true; /* nowhere to go, and one more hit ends it */ if (u.atk <= .05 && B.d < rangeTo(u, t) && !B.under(u, B.towers)) {
+        /* one more hit ends it, or they are faster and hitting already: then it is better to hit back on the way */
+        const caught = !S.old && u.hurtT < 1 && B.d < rangeTo(t, u) + 60 && speed(t) >= speed(u) * .97 && dist(u, pad) > 1200;
+        if (B.kill || caught || (!S.old && ranged(u) && B.d > rangeTo(t, u) + 90)) return hitIt(u, t);
+      } }
+    if (A.home && !u.atPad && u.hurtT > 2.5 && !B.foe.some(c => gapOf(u, c) < 1250) && !B.wave.some(m => m.tgt === u || gapOf(u, m) < m.range + 150) && !B.under(u, B.towers)) { obey(u, { k: 'recall' }); return true; }
     const b = B.under(u, B.towers);
     return go(u, b && dist(u, b) < reachOf(b, u) ? { x: away(u, b, 300).x * .6 + pad.x * .4, y: away(u, b, 300).y * .6 + pad.y * .4 } : pad, 200);
   }
@@ -704,7 +710,7 @@ const Brain = X => {
   }
   function look(u) {
     const S = skillOf(u), A = (u.ai ||= { saw: new WeakSet(), peek: 0, side: rr(-150, 150), campT: 0 });
-    if (u.dead) { A.step = A.camp = A.t = null; A.run = A.go = false; return; }
+    if (u.dead) { A.step = A.camp = A.t = null; A.run = A.home = A.go = false; return; }
     if ((S.dodge || A.step) && dodge(u, A, S)) { A.why = 'dodge'; return; }
     if (A.why === 'dodge') A.why = 'after';
     if ((u.wait -= T) > 0) return;
@@ -721,7 +727,7 @@ const Brain = X => {
     u.lane = P.lane.get(u) ?? u.lane;
     /* healing at home, unless somebody is there */
     const siege = u.atPad && w.champs.some(c => foes(u, c) && dist(c, u) < 1000 && w.sees(u.team, c));
-    if (u.atPad && hp < .95 && !w.map.arena && !siege) { A.why = 'base'; A.run = false; A.go = false; return; }
+    if (u.atPad && hp < .9 && !w.map.arena && !siege) { A.why = 'base'; A.run = A.home = false; A.go = false; return; }
     const B = scan(u, A, S);
     hands(B);
     choose(B);
@@ -732,12 +738,17 @@ const Brain = X => {
     const nx = w.units.find(b => b.kind === 'building' && b.type === 'nexus' && b.team === u.team), last1 = t && nx && w.open(nx) && dist(t, nx) < 1300;
     if (last1 && B.edge > .3 && hp > .12) B.go = true;
     const risk = !last1 && t && B.edge < .55 && hp < .5 && B.d < 700;
-    if (A.run ? hp < .7 : (hp < (last1 ? .15 : S.run) && !(B.kill && B.edge > .8)) || risk) {
-      if (!A.run && !risk && !t && hp > .2 && w.map.arena) A.run = false; else A.run = true;
-      A.go = false; A.camp = null;
-      A.why = 'run'; return void run(B);
+    if (S.old) { if (A.run ? hp < .7 : (hp < (last1 ? .15 : .24) && !(B.kill && B.edge > .8)) || risk) { A.run = A.home = true; A.go = false; A.camp = null; A.why = 'run'; return void run(B); } A.run = A.home = false; } else {
+    /* Low is no reason to leave by itself. Two kinds of running: out of a fight that is being lost, which ends as soon as nobody is after them, and
+       home, only when one more fight would be the last. Neither while the other one goes down first */
+    const wins = t && (B.edge > 2 || finish(B)), soonOver = S.team && B.wave.length + B.mine.length > 0 && !t && B.towers.some(b => b.hp < b.max * .2 && gapOf(u, b) < u.range + 200 && !B.hot.includes(b));
+    if (A.home ? hp > .6 || (wins && B.d < rangeTo(u, t) + 150) : false) A.home = false;
+    if (!A.home && hp < (last1 ? .12 : risk || B.foe.length > 1 ? S.run + .14 : S.run) && !wins && !soonOver && !(w.map.arena && !t)) A.home = true;
+    if (risk && !wins) A.runT = w.t + 3;
+    const lost = (A.runT || 0) > w.t && !wins;
+    A.run = A.home || lost;
+    if (A.run) { A.go = false; A.camp = null; A.why = A.home ? 'run' : 'back off'; return void run(B); }
     }
-    A.run = false;
     if (u.recall > 0) { if (!t || B.d > 1000) return; }
 
     /* the towers that still stand over an open nexus come first. Together and with few enemies left they are taken without waiting for a wave */
@@ -769,7 +780,7 @@ const Brain = X => {
         if (held == null) { if (summon(B)) return; if (press(B, 'fight')) return; }
         if (dance(B)) return;
       } else {
-        shy = B.edge < (u.hp > u.max * .6 ? .6 : .85); A.why = 'poke';
+        shy = B.edge < (u.hp > u.max * .6 ? .6 : u.hp > u.max * .45 || S.old ? .85 : 1.3); A.why = 'poke';
         if (!under && held == null) {
           if (B.edge > .4 && B.d < 1100 && press(B, 'poke')) return;
           /* a free hit in passing */
@@ -801,7 +812,7 @@ const Brain = X => {
     /* shopping: enough for the next thing, and the wave is not wasted */
     A.why = 'home';
     if (!t && !u.home && u.hurtT > 4 && !A.camp && u.gold >= Math.max(1000, price(u)) && (B.wave.length < 2 || u.gold > price(u) + 900)) { obey(u, { k: 'recall' }); return; }
-    if (!t && !u.home && u.hurtT > 4 && hp < .45 && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
+    if (!t && !u.home && u.hurtT > 4 && hp < (S.old ? .45 : .3) && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
 
     A.why = 'camp';
     if (A.camp && jungle(B)) return;
