@@ -16,8 +16,6 @@ const part = (root.CrowParts ||= {}).r = {
   kit: { rAs: ['R attack speed while it is loaded', 50, '%', [0, 200, 5]], rMore: ['R more damage at no health left', 200, '%', [0, 500, 10]], rTime: ['R bullet stays loaded', 15, ' s', [3, 60, 1]] },
   ai: ['at', 620],
   make: ({ CL, k, dm, damage, show, cd }, gun) => {
-    /* her next shot is the special one: everybody is warned, and she cannot fire right away */
-    const cock = u => { const d = k(u).pCock; u.wind = null; u.atk = Math.max(u.atk, d); show(u, 'crowcock', { v: 'none', d }); };
     /* it left the gun, or never will. u.crHad is for the server, because dying empties the gun before down() is called here */
     const over = u => { u.crR = u.crHad = 0; cd(u, 'r'); };
     return {
@@ -30,10 +28,10 @@ const part = (root.CrowParts ||= {}).r = {
       note: u => gun.special(u) ? 'last bullet ready' : gun.armed(u) ? 'last bullet loaded' : '',
       r(u) { gun.arm(u); u.crR = k(u).rTime; u.crHad = 1; show(u, 'crowload6', { v: 'none' });
         u.cd.e = 0; /* not E.reset(): a roll that is going on, or only just over, can still be followed by the second one, and after that E is ready */
-        if (gun.special(u)) cock(u); },
+        if (gun.special(u)) gun.cock(u); /* her next shot is the special one: everybody is warned, and she cannot fire right away */ },
       loosed(u, t, s) {
         if (s.special) { s.big = 1; /* sent, so every page knows which one it is */ over(u); show(u, 'crowlast', { v: 'none', x: t.x, y: t.y }); }
-        else if (gun.special(u)) cock(u);
+        else if (gun.special(u)) gun.cock(u);
       },
       landed(u, t, d, s) {
         if (CL || !s || !s.special) return;
