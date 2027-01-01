@@ -282,7 +282,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Crow's files
 
 - The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses.
-- Her gun's sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (`crowshot`, `crowlever`, `crowhit`, packed by `sfx.py crow`). The lever has no event: `lever()` in `fx/crow-kit.js` plays it a moment after each shot, sooner when she shoots faster. Q borrows the shot and the hit, W, E and R borrow other champions' sounds until theirs are picked.
+- Her sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (packed by `sfx.py crow`). `public/fx/crow-sound.js` is the only place that says which event plays what, `REC` in `sound.js` has the list and says which five are still stand ins. The last bullet's shot and hit take the place of the normal ones, a roll cuts a slow reload short, and each bounce of Q is a note higher (`UP`). `test/crow-sound.js` checks it.
 - Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
 - Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
 - Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
@@ -348,6 +348,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow's flashbang flies in a fast, flat, straight line now, always its full range, and goes off on the first enemy it hits or at the end
+- 2027-01-01: Crow has her own sounds for everything: Q, W, E, the reload, R and the crow on her hat. Q, R loading, the last bullet warning and the R kill are first tries until Cameron picks
 - 2027-01-01: Crow's R takes the last shot in her gun however many it holds, its words and tests no longer say six
 - 2027-01-01: Crow attacks 50% faster from pressing R until the last bullet is fired or lost (R attack speed while it is loaded, in Numbers). The half second warning before the last bullet stays, and the sound of her lever keeps up
 - 2027-01-01: Crow's flashbang has its own drawings: a black ball with a blue light, a white and blue star with ink behind it, a ring as wide as it stuns, dust round a burnt spot

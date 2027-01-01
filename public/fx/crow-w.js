@@ -20,11 +20,9 @@
 
   const HIGH = 88 /* how high it flies: flat, at the height of her hand */, TAIL = 240 /* how long the line behind it gets */;
 
-  function react(e, mine, play) {
-    /* both sounds are Smokey's for now: the flick of his lighter and the pop of his cigarette */
-    if (e.s === 'crowwtoss') { play('flick', e.u); if (e.u) tosses.push({ u: e.u, t: 0, d: e.d || .1 }); return; }
+  function react(e) {
+    if (e.s === 'crowwtoss') { if (e.u) tosses.push({ u: e.u, t: 0, d: e.d || .1 }); return; }
     if (e.s !== 'crowwbang') return;
-    play('cigpop', e);
     const { x, y } = e, size = (e.r || WIDE) / WIDE, soot = F('cf.burn'), from = env.NOW;
     for (const q of lines) if (Math.hypot(q.now[0] - x, q.now[1] - y) < 120) q.over = 1; // the ball is gone with the bang
     on.push({ x, y, r: e.r || WIDE, t: 0 });
