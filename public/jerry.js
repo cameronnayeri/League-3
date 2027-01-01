@@ -54,9 +54,8 @@ const join = (make, A) => {
 
 /* o: his block in champs.js, with the first kit */
 const kit = o => {
-  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 1, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1, wFuse: 2 }, cd2: {}, ai2: {}, make: A => join(o.make, A),
-    passive2: ['Chain smoker', 'Hitting an enemy who stands in his oil with a basic attack lights the oil. Works on champions, minions and camps. Any fire that touches oil lights it too.'],
-    w2: ['Jerry can', 'Throw a can that leaves a circle of oil. 2 charges. Oil slows enemies. It lights itself after a moment, and burning oil damages everyone in it.'] };
+  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 1, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1 }, cd2: {}, ai2: {}, make: A => join(o.make, A),
+    passive2: ['Chain smoker', 'Hitting an enemy who stands in his oil with a basic attack lights the oil. Works on champions, minions and camps. Any fire that touches oil lights it too.'] };
   for (const k of KEYS) {
     if (!has(k)) continue;
     const p = parts[k];

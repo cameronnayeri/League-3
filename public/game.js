@@ -906,9 +906,7 @@ function react(e) {
           t: 0
         });
       }
-      if (e.t === me && e.n > 8) {
-        S('hurt');
-      }
+      // no sound for getting hurt yourself, Cameron's call. The old one is still in sound.js as `hurt`
       return;
     case 'wind': {
       const n = said(e.u).wind;
@@ -1130,6 +1128,9 @@ function react(e) {
     case 'rush':
       S('rush', e.u);
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
+      return;
+    case 'scout':
+      S('counter', e); // a stand in until it has a sound of its own
       return;
     case 'summon': {
       const u = e.u;
@@ -1466,7 +1467,9 @@ function castStart(k) {
   if (me.dead) return;
   const what = Aims.of(w, me, k, G(mouse.x, mouse.y));
   const again = w.again(me, k) > 0;
-  const why = !me.rank[k]
+  const why = k === 't'
+    ? me.cd.t > 0 ? 'Trinket is not ready' : ''
+    : !me.rank[k]
     ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
     : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k));
   if (why) {
@@ -1530,6 +1533,7 @@ function act(k, shift, own) {
     if (w.canRank(me, k) && (shift || !me.rank[k])) return send({ k: 'rank', a: k });
     if (shift) return castStart(k);
   }
+  if (k === 't' && shift) return castStart(k);
   if (me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
   fire(k, own);
 }
@@ -1816,9 +1820,13 @@ addEventListener('keydown', e => {
   }
   if (e.repeat) return;
 
-  if (k >= '1' && k <= '6' && k.length === 1) {
+  const num = /^Digit([1-7])$/.exec(e.code) || /^([1-7])$/.exec(k); // by its place, so Shift and 4 is not a dollar sign
+  if (num && num[1] === '4') {
     e.preventDefault();
-    useSlot(k - 1);
+    act('t', e.shiftKey);
+  } else if (num && !e.shiftKey) {
+    e.preventDefault();
+    useSlot(BAGKEYS.indexOf(num[1]));
   } else if ('qwerdf'.includes(k) && k.length === 1) {
     act(k, e.shiftKey);
   } else if (k === 'a') {
@@ -1904,7 +1912,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* another key for Target champions only: click it under Controls, then press the new one. Keys that do something already are refused */
-const TAKEN = 'qwerdfasbpotymlnkj123456 ';
+const TAKEN = 'qwerdfasbpotymlnkj1234567 ';
 const onlyName = () => ($('onlykey').textContent = o.only.toUpperCase());
 let picking = false;
 const pickedKey = () => {
@@ -2142,7 +2150,7 @@ function bar() {
   const mk = (k, sm) => {
     const b = el('button', 'ab' + (sm ? ' sm' : ''));
     b.dataset.a = k;
-    b.append(el('s'), el('b', '', k === 'passive' ? '' : k.toUpperCase()), el('i'), el('u'));
+    b.append(el('s'), el('b', '', k === 'passive' ? '' : k === 't' ? '4' : k.toUpperCase()), el('i'), el('u'));
     if (sm) b.lastChild.remove();
     const t = Tips.get(me, k, w.cool);
     b.style.backgroundImage = icon(t.id);
@@ -2175,7 +2183,7 @@ function bar() {
       '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
-    r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
+    r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), mk('t', 1), life);
     // your champion's face, left of it all. The level and the seconds until you are back sit on it (page.html)
     const mug = $('mug');
     if (mug.firstChild.className === 'face') mug.firstChild.remove();
@@ -2190,7 +2198,7 @@ function bar() {
       const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
         b.append(itemPic(k), el('s'), el('em'));
-        if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', i + 1 + ''));
+        if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', BAGKEYS[i]));
         b.dataset.item = k;
       }
       b.setAttribute('aria-label', it ? `Sell ${it.name}` : 'Empty slot');
@@ -2218,7 +2226,8 @@ function bar() {
   );
 }
 
-/* keys 1 to 6: use what is in that bag slot */
+/* what is in the bag is used with these keys. 4 is the trinket, like in League */
+const BAGKEYS = '123567';
 function useSlot(i, click) {
   const it = items()[me.items[i]];
   if (!it) {
@@ -2276,7 +2285,7 @@ function tip() {
         text: Moba.noteOf(it),
         rank: 1,
         rows: [],
-        foot: `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
+        foot: `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${BAGKEYS[me.items.indexOf(b.dataset.item)]} to use it` : ''}`
       }
     : Tips.get(me, b.dataset.a, w.cool);
   tipOn = t;
@@ -3820,7 +3829,7 @@ function fogged(dt) {
       const T = fogT;
       T.fill(1);
       for (let c = 0; c < N; c++) {
-        if (v[c] && (!B[c] || S.has(B[c]))) {
+        if (v[c] && (!B[c] || S.has(B[c]) || w.scout[0][c])) {
           T[c] -= .5;
           if (c > 0) T[c - 1] -= .125;
           if (c < N - 1) T[c + 1] -= .125;

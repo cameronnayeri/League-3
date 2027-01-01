@@ -623,6 +623,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           pen.alpha = 1;
         }
         return true;
+      case 'scout':
+        return env.scouting(pen, z); // the trinket, see fx/scout.js
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
@@ -2089,6 +2091,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     for (const z of o.zones) if (z.k === 'servotar' && !z.done) svTar(z);
     env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns
+    for (const z of o.zones) if (z.k === 'scout' && z.team === 0 && !z.done) env.shown(z);
     env.smogging(o, dt, items);
     env.wisping(); // and everything that smokes
     PF.in('Oil, tar and blood on the street');
@@ -2401,7 +2404,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'servo', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'scout', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
