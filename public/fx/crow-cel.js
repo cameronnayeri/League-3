@@ -32,6 +32,7 @@ function roll(q, dt) {
 return {
   shot: {
     auto(q, s) {
+      if (s.big && env.crowLast) return env.crowLast.fly(q, s, gun); // the special bullet of her R draws itself (fx/crow-r.js)
       const u = s.by;
       if (!q.gun) { q.gun = u && typeof u === 'object' ? gun(u, 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = Math.max(60, s.f ? Math.hypot(pos(s.f)[0] - q.gun[0], pos(s.f)[1] - q.gun[1]) : q.far || 400);
         const [x, y, z] = q.gun; show(FLASHES[n++ % 3], { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 50, size: .82 }); env.light({ x: x + q.dx * 30, y: y + q.dy * 30, z: 90, r: 330, color: BLUE, power: 1.3 });
@@ -43,11 +44,11 @@ return {
       q.end = [gx + (tx - gx) * k, gy + (ty - gy) * k, gz + (88 - gz) * k]; }
   },
   gone: {
-    auto(q) { q.on = false; if (!q.gun) return; const [x, y, z] = q.gun, [X, Y, Z] = q.end, l = Math.hypot(X - x, Y - y); if (l < 60) return; const b = D.along((X - x) / l, (Y - y) / l), o = { x: (x + X) / 2, y: (y + Y) / 2, z: (z + Z) / 2, b: { u: b.u.map(v => v * l / WAY), v: b.v, dry: true } }; show('crowtrail', { ...o, at: () => o }); }
+    auto(q) { if (q.last6) return env.crowLast.gone(q); q.on = false; if (!q.gun) return; const [x, y, z] = q.gun, [X, Y, Z] = q.end, l = Math.hypot(X - x, Y - y); if (l < 60) return; const b = D.along((X - x) / l, (Y - y) / l), o = { x: (x + X) / 2, y: (y + Y) / 2, z: (z + Z) / 2, b: { u: b.u.map(v => v * l / WAY), v: b.v, dry: true } }; show('crowtrail', { ...o, at: () => o }); }
   },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
-    hit(u, t, e) { const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
+    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
   },
   step(dt) { later = later.filter(q => (q.t -= dt) > 0 || (q.f(), false)); shells = shells.filter(q => roll(q, dt)); },
   clear() { shells = []; later = []; }

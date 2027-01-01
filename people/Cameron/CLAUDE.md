@@ -287,6 +287,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
 - Her basic attack in style 2 is `public/fx/crow-cel.js`, the drawings are `people/Cameron/drawn/crow.js` (its top says which of Cameron's picked gun clips each one follows). Ink black and electric blue, gray smoke, brass shells. `SPOTS` in `gfx.js` says where the muzzle and the shell opening are on the repeater, so both follow wherever Cameron places it in `/hold`. The shells use `stone.js` (paint `brass`), which `restyle.js` draws once for everybody now.
+- Her R in every style is `public/fx/crow-r.js`, the drawings are `people/Cameron/drawn/crowlast.js` (its top says which picked clip each one follows). `env.crowLast` draws the special bullet: `crow-cel.js` hands it over when a shot has `big`. The round she loads is two bodies in the room, brass and `lead` in `stone.js`. Her R is in the effects library in four rows.
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 - Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
 - `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
@@ -336,6 +337,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow's R has its own effects, drawn after Cameron's picked clips: the special round tumbles over her gun in ribbons of smoke and the breech snaps shut, a ring with lightning slides back over the barrel as the warning, one picture in ink and a big blast, rings along the way, straight through whoever it hits, and a kill breaks them into black plates
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
 - 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
