@@ -62,6 +62,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/fx/vents.js` draws all of it, brush and steam vents (settings: Smog in Effects), after Cameron's pick Giants (Promare, sakugabooru post 111890): a few big masses with lumps that well up and roll down, real balls drawn on a picture of their own, then made flat in two tones. How it goes step by step is at the top of the file. An open cloud is drawn at street height, so it never covers whoever is in it. `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
 - A cloud opens (it fades, and its light side goes thinner than its shadow side; the smoke itself does not move for anybody, Cameron asked for that) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
+- The edge of the smoke is the edge of the hiding, for a brush of any shape and for the vents: `fill()` puts puffs along the outline from the inside, big masses in the middle and a flat floor under all of it (`floor`), so there is never a hole. Height (`smog.tall`), the speed of the flow (`smog.flow`) and the sizes (`smog.blob`, `smog.bump`, `smog.edge`) are apart from each other and cannot change which ground is covered.
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
@@ -383,6 +384,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Vent and brush smoke fills exactly the area that hides you, with a clear edge and no holes, stands lower and flows almost three times slower. The size sliders in Effects under Smog are new and start fresh
 - 2027-01-01: Bot Arena has walls, round posts and bushes to hide in, bots come looking for you, and a Reset button next to the kills
 - 2027-01-01: Clobber's basic attacks and Q punches reach 125, was 165 (his uppercut is the same). Rook's basic attack reaches 500, was 550, and her pistol Q 310, was 275, with both weapons. Parting shot still adds 150, so it reaches 650
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
