@@ -16,8 +16,8 @@ const mk = (set = {}) => {
   return { w, u, pal, go, foe, put, shows, K: u.def.kit, s: c => w.send('me', c), n: s => shows.filter(e => e.s === s).length, z: k => w.zones.filter(z => z.k === k && !z.done) };
 };
 const near = (a, b, d = 2) => Math.abs(a - b) <= d;
-const raw = (t, n, r = 5) => t.K[n + 'Dmg'] + t.K[n + 'Up'] * (r - 1) + t.K[n + 'Ad'] / 100 * t.u.ad;
-const hit = (t, d, v) => v * 100 / (100 + d.armor);
+const raw = (t, n, r = 5) => t.K[n + 'Dmg'] + t.K[n + 'Up'] * (r - 1) + t.K[n + 'Ap'] / 100 * t.u.ap;
+const hit = (t, d, v) => v * 100 / (100 + d.mr); // an ability, so magic resist
 
 /* ---------- Q: which card ---------- */
 const NAMES = ['chariot', 'tower', 'star', 'hanged', 'sun'], CARD = /^tarot(chariot|tower|star|hanged|sun)$/;
@@ -62,12 +62,12 @@ const stand = (i, s, late) => { const t = mk(); t.w.set('rules.regen', 0); const
 { const t = mk({ rTime: 3 }); t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(3.2); t.u.cd.q = 0; card(t, 1); t.go(.6); ok('after it Q is held again', named(t) === 'chariot,tower', named(t)); }
 
 /* ---------- Foretold ---------- */
-{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAd: 0 }), d = t.foe(X + 400, Y); d.hp = HP; card(t, 1); t.go(.42); ok('an ability makes an enemy champion Foretold and Revealed for 4 s', d.fore && near(d.fore.left, 4, .2) && near(d.revT, 4, .2) && !(d.shownT > 0));
-  const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; }); const want = t.u.ad + raw({ K: { xDmg: t.K.pDmg, xUp: t.K.pUp, xAd: t.K.pAd }, u: t.u }, 'x', t.u.level);
-  ok('her next basic attack does bonus damage', t.n('fated') === 1 && near(first, hit(t, d, want), 3), first | 0, hit(t, d, want) | 0); ok('once, then the mark is gone but they stay Revealed', !d.fore && d.revT > 2); t.go(4); ok('and then that runs out too', !(d.revT > 0)); }
+{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); d.hp = HP; card(t, 1); t.go(.42); ok('an ability makes an enemy champion Foretold and Revealed for 4 s', d.fore && near(d.fore.left, 4, .2) && near(d.revT, 4, .2) && !(d.shownT > 0));
+  const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; }); const want = t.u.ad * 100 / (100 + d.armor) + hit(t, d, raw({ K: { xDmg: t.K.pDmg, xUp: t.K.pUp, xAp: t.K.pAp }, u: t.u }, 'x', t.u.level));
+  ok('her next basic attack does bonus damage', t.n('fated') === 1 && near(first, want, 3), first | 0, want | 0); ok('once, then the mark is gone but they stay Revealed', !d.fore && d.revT > 2); t.go(4); ok('and then that runs out too', !(d.revT > 0)); }
 { const t = mk({ pTime: 1, pSee: 3 }), d = t.foe(X + 400, Y); card(t, 1); t.go(1.9); ok('each has its own time', !d.fore && d.revT > 0, d.revT); t.w.bare[0] = false; t.put(d, 1500, -1500); t.w.tick(); const lit = t.w.lit(0, d.x, d.y), saw = t.w.sees(0, d); ok('her team sees them far away in the dark', !lit && saw); d.revT = 0; ok('and not without it', !t.w.sees(0, d)); }
 { const t = mk(), k = t.foe(X + 400, Y, 'ike'); card(t, 1); t.go(.42); k.ikQ = 0; const before = t.w.sees(0, k); k.ikQ = 9; const gone = t.w.sees(0, k); k.ikQ = 0; ok('Revealed does not show Ike while he is invisible, and does again after', k.revT > 0 && before && !gone && t.w.sees(0, k)); }
-{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAd: 0 }), d = t.foe(X + 400, Y); card(t, 1); t.go(.42); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && !d.fore); }
+{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); card(t, 1); t.go(.42); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && !d.fore); }
 
 { const t = mk(), d = t.foe(X + 400, Y); card(t, 1); t.go(.45); const had = !!d.fore; d.fore = null; t.go(2); ok('standing on the Tower does not bring Foretold back', had && !d.fore); const s = mk(), e = s.foe(X + 400, Y); card(s, 3); s.go(.45); ok('the Hanged Man makes them Foretold too', !!e.fore && e.revT > 3); }
 

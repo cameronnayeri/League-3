@@ -45,7 +45,7 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
   const gain = u => { u.force = Math.min(Math.round(k(u).pMax), (u.force || 0) + 1); u.forceT = k(u).pTime; };
   const gainOn = (u, t) => { if (t.kind === 'champ') gain(u); };
   const quick = u => 1 + (u.force || 0) * k(u).pUp / 100;
-  const dm = (u, id, n = id) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
+  const dm = (u, id, n = id) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ap'] / 100 * u.ap; };
 
   /* ----- what a boulder bounces off ----- */
   /* everything by its true shape, so it leaves a slanted or round wall cleanly: the city and towers with w.bounce in engine.js, his own walls here */
@@ -256,24 +256,24 @@ const rules = ({ w, k, aim, cast, beam, zone, hits, cone, damage, stun, lift, sl
 };
 
 /* ---------- the blocks ---------- */
-/* three sliders for one damage number: at rank 1, added per rank, and from attack damage. They start as the numbers in dmg */
-const hurts = (id, name, base, up, ad) => ({ [id + 'Dmg']: [`${name} damage at rank 1`, base, ' damage'], [id + 'Up']: [`${name} damage added per rank`, up, ' damage'], [id + 'Ad']: [`${name} damage from attack damage`, ad, '%'] });
+/* three sliders for one damage number: at rank 1, added per rank, and from ability power. They start as the numbers in dmg */
+const hurts = (id, name, base, up, ap) => ({ [id + 'Dmg']: [`${name} damage at rank 1`, base, ' damage'], [id + 'Up']: [`${name} damage added per rank`, up, ' damage'], [id + 'Ap']: [`${name} damage from ability power`, ap, '%'] });
 /* a number that is counted: whole steps from 1 up */
 const count = (name, v, unit) => [name, v, unit, [1, v * 4, 1]];
 /* those sliders are in the damage rows of the cards already, so the cards do not list them again */
-const inRows = dmg => Object.values(dmg).flatMap(([, , q]) => ['Dmg', 'Up', 'Ad'].map(e => q.kit + e));
+const inRows = dmg => Object.values(dmg).flatMap(([, , q]) => ['Dmg', 'Up', 'Ap'].map(e => q.kit + e));
 
 const add = put => {
 /* ---------- 3. his numbers and cards ---------- */
 const dmg = {
-  q: ['First hit', [50, 80, 110, 140, 170], { ad: .9, kit: 'q' }],
-  w: ['Explosion', [80, 120, 160, 200, 240], { ad: .6, kit: 'w' }],
-  e: ['Swing', [45, 70, 95, 120, 145], { ad: .4, kit: 'e' }],
-  e2: ['Spiked boulder, on top of Q', [30, 50, 70, 90, 110], { ad: .2, kit: 'eB' }],
-  r: ['Inner circle', [225, 340, 455], { ad: .8, kit: 'r' }],
-  r2: ['Outer circle', [150, 235, 320], { ad: .6, kit: 'rO' }] };
+  q: ['First hit', [50, 80, 110, 140, 170], { ap: .9, kit: 'q' }],
+  w: ['Explosion', [80, 120, 160, 200, 240], { ap: .6, kit: 'w' }],
+  e: ['Swing', [45, 70, 95, 120, 145], { ap: .4, kit: 'e' }],
+  e2: ['Spiked boulder, on top of Q', [30, 50, 70, 90, 110], { ap: .2, kit: 'eB' }],
+  r: ['Inner circle', [225, 340, 455], { ap: .8, kit: 'r' }],
+  r2: ['Outer circle', [150, 235, 320], { ap: .6, kit: 'rO' }] };
 put('boulder', {
-  name: 'Boulder', role: 'Fighter. Keeps boulders bouncing, and drops a giant rock',
+  name: 'Boulder', role: 'Fighter. Keeps boulders bouncing, and drops a giant rock', magic: 1,
   hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .62, asG: 2.2, ms: 335, range: 100, body: 58, regen: 5, wind: .2,
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again, but the same boulder hurts the same enemy less each time. A new boulder, or one powered up by E, does full damage.'],

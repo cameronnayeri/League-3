@@ -3324,7 +3324,7 @@ function World(mapSettings, opt = {}) {
         if (CL && t.pid !== 'me') return;
         boost(t, by, s, id, fade);
       },
-      ablaze, // ablaze(t, id, { by, left, dps, hot }): a burn, dps is each half second
+      ablaze, // ablaze(t, id, { by, left, dps, hot, magic }): a burn, dps is each half second. magic: 1 is stopped by magic resist, without it nothing stops it
       free: (x, y) => walkable(n, x, y),
       solid: (x, y) => {
         const c = cell(n, x, y);
@@ -3380,7 +3380,7 @@ function World(mapSettings, opt = {}) {
             braced(u);
             u.slam = k.by; // who threw them into it, for a kit that asks (Clobber's R)
             emit('wall', { t: u });
-            if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 });
+            if (k.by) damage(k.by, u, k.n || 60 + .4 * (k.by.def && k.by.def.magic ? k.by.ap : k.by.ad), { spell: 1 });
           }
         } else {
           u.x = x;
@@ -3501,7 +3501,7 @@ function World(mapSettings, opt = {}) {
         b.tick += TICK;
         if (b.tick >= .5 && !u.dead) {
           b.tick = 0;
-          damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 });
+          damage(b.by, u, b.dps, { pure: !b.magic, burn: 1, spell: 1 });
         }
       }
       u.burns = u.dead || !u.burns ? null : u.burns.filter(b => b.left > 0);

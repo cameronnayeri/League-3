@@ -548,7 +548,7 @@ ok('E only moves him', t.hit() === 0 && t.u.x > -320);
     t.d.x = t.d.px = 3000;
     t.d.post = {x:3000,y:Y};
     t.go(4);
-    ok('in flames until the fire goes out', !t.d.burn && t.hit() - h0 > 100, (t.hit() - h0).toFixed(0));
+    ok('in flames until the fire goes out', !t.d.burn && t.hit() - h0 > (5 * 20 * 100) / (100 + t.d.mr), (t.hit() - h0).toFixed(0));
   }
 
   t = far(-150);

@@ -3,7 +3,7 @@
    ad = share of your damage, ap = share of your ability power, plus = share of the damage you gained since level 1, hp = share of your max health */
 (root => { const D = (v, o) => ({ n: 'Damage', v, dmg: 1, ...o }), F = (n, v, u) => ({ n, v: Array.isArray(v) ? v : [v], u });
 /* a damage row whose numbers are sliders (dk, see dmg in champs.js) shows what they are set to now */
-const live = (d, r) => !r.dk ? r : { ...r, v: r.v.map((_, i) => d.kit[r.dk + 'Dmg'] + i * d.kit[r.dk + 'Up']), ad: d.kit[r.dk + 'Ad'] / 100 };
+const live = (d, r) => !r.dk ? r : { ...r, v: r.v.map((_, i) => d.kit[r.dk + 'Dmg'] + i * d.kit[r.dk + 'Up']), ap: d.kit[r.dk + 'Ap'] / 100 };
 const ROWS = {}, GLOBAL = { 'eon.r': 1, 'clobber.r': 1 };
 /* cards for everyone in champs.js are made from the same numbers the engine uses */
 for (const [key, o] of Object.entries(root.Cast.LIST)) { const of = (id, k) => k === 'passive' ? id[0] === 'p' || id[0] === 'l' : id[0] === k, up = s => s[0].toUpperCase() + s.slice(1);
