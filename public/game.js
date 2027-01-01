@@ -3082,6 +3082,10 @@ function colors(fixed) {
   const row = el('div', 'chr');
   row.append(...Chromas.buttons(k, on, pickChroma, fixed));
   s.replaceChildren(h, row);
+  if (!Chromas.LIST[k].coat) return;
+  const coat = el('div', 'chr');
+  coat.append(...Chromas.buttons(k, on, pickChroma, fixed, true));
+  s.append(el('h3', '', 'Coat'), coat);
 }
 
 function pickChroma(n) {
