@@ -394,6 +394,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: The small blobs in vent and brush smoke rise from below, in the shade at first, grow on the way up and melt in behind the top, instead of swelling up on the spot like pimples
 - 2027-01-01: Rook's left arm hangs calmly at her side when she walks with the revolver, with only a small sway
 - 2027-01-01: Vent and brush smoke is a few big uneven masses with broad dark gaps instead of many small bubbles, same clear edge
 - 2027-01-01: Rook's gun burns and smokes while her Q is on, with either gun. The fire goes out with the last quick shot and it smokes a moment longer. Her flashbang is yellow now. Sliders in Effects under Rook's burning gun

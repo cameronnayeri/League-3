@@ -2,7 +2,7 @@
 /* The smoke that hides people: the brush in the alleys and the steam vents. A few giant lumps in two flat colors, with dark gaps where they meet,
    after the smoke in Promare (sakugabooru post 111890, Cameron's pick "Giants").
 
-   A cloud is a few big masses of very different sizes, and a few lumps well up on top of each one and roll down over it. They are real balls in space, so they hide each other and people stand
+   A cloud is a few big masses of very different sizes, and a few lumps rise from the foot of each one, grow on the way up and melt into it behind the top. They are real balls in space, so they hide each other and people stand
    in front of them or behind. Then the picture is made flat: the light knows the mass first and the lump second, and what lies deep between two lumps falls into the shade.
 
    The edge of the smoke is the edge of the hiding. The masses touch it from the inside, and a flat floor of smoke lies under everything, so no slider can open a hole.
@@ -161,8 +161,8 @@ function depth(p, x, y) {
 /* one mass: a dome. wide: how far it reaches on the street, top: how high it stands. The ball behind it sinks into the street, so a low one is as wide as a high one and nothing opens up between them.
    room: how far it is to the edge of the area, in 16 directions. Its lumps stay within that */
 function mass(x, y, wide, top, seed, n, room) {
-  const g = dice(seed), off = g(0, TAU);
-  return { x, y, wide, top, ph: g(), late: g(0, .25), room, lumps: Array.from({ length: n }, (_, k) => { const s = k ? g(.5, .72) : g(.8, 1); return { az: off + k * 2.39996 + g(-.3, .3), ph: (k * .6180339 + g(0, .06)) % 1, s, each: s < .55 && g() < .5 ? 2 : 1, k: Array.from({ length: 4 }, () => g(.88, 1.12)) }; }) };
+  const g = dice(seed), off = g();
+  return { x, y, wide, top, ph: g(), late: g(0, .25), room, lumps: Array.from({ length: n }, (_, k) => ({ side: ((k * .6180339 + off) % 1 - .5) * 2.4, ph: (k / n + g(0, .1)) % 1, s: g(.66, .9), k: Array.from({ length: 4 }, () => g(.88, 1.12)) })) };
 }
 /* how far it is from a spot inside an outline to its edge, that way */
 function until(q, x, y, a) {
@@ -196,8 +196,8 @@ function fill(p) {
     open.push([x, y]);
     if (d > 24 && (i + j) % 2 === 0) spots.push([x, y, Math.min(d, mix(62, 138, rnd(x + 5, y)) * S.blob)]);
   }
-  const core = Math.max(0, ...spots.map(s => s[2])), few = spots.filter(s => s[2] > Math.min(46 / S.fine, core * .6));
-  const all = open.length, least = all * .028 / S.fine;
+  const core = Math.max(0, ...spots.map(s => s[2])), few = spots.filter(s => s[2] > Math.min(56 / S.fine, core * .6));
+  const all = open.length, least = all * .04 / S.fine;
   for (let n = 0; n < 60 && open.length; n++) {
     let best = null, most = open.length > all * .25 ? 0 : least; // small settings just take more of them, until it is full
     for (const s of few) { const w = s[2] * s[2] * .94; let k = 0; for (const o of open) if ((o[0] - s[0]) ** 2 + (o[1] - s[1]) ** 2 < w) k++; if (k > most) { most = k; best = s; } }
@@ -267,12 +267,12 @@ function draw(p, T) {
     rims.push([x, y, z, r + wide * .6]);
     ball(x, y, z, r, x, y, z, open);
     const low = Math.acos(clamp(-z / r, -.17, 1)); // where the dome meets the street
+    /* a lump comes up from below, out of the gap at the foot of the mass on the side you see, grows while it climbs over it, and sinks into it behind the top. It never swells up on the spot: that looks like a pimple */
     for (const l of m.lumps) {
-      const at = T / S.flow + l.ph + m.ph, turn = Math.floor(at / l.each), t = at / l.each - turn, kk = l.k[turn % 4], az = l.az + (kk - 1) * 4 + (turn >> 2) * 1.3, th = mix(.1, 1, t) * low, end = 1 - ease((t - .72) / .28);
-      const dir = -Math.sin(az) * Math.sin(th) * CS + Math.cos(th) * SN, small = 1 - .85 * ramp(.62, .92, dir) * (1 - ramp(.5, .85, l.s)); // a small one that looks straight at you would be a ring, like a button
-      const full = l.s * kk * S.bump * wide, c = r - full * .35, room = m.room[Math.round(az / TAU * 16) & 15] * big - Math.sin(th) * c;
-      const s = Math.min(full * Math.min(out(t / .3), mix(.35, 1, end)) * small, room), d = r - s * .35;
-      if (s > 5) ball(x + Math.cos(az) * Math.sin(th) * d, y + Math.sin(az) * Math.sin(th) * d, z + Math.cos(th) * d, s, x, y, z, open);
+      const at = T / S.flow + l.ph + m.ph, turn = Math.floor(at), t = at - turn, kk = l.k[turn & 3], az = -TAU / 4 + l.side + (kk - 1) * 5, th = mix(low, -.5 * low, t ** .85), sin = Math.sin(th);
+      const s0 = l.s * kk * S.bump * wide * mix(.5, 1, ease(t * 1.35)), out0 = mix(-.12, .4, ease(t / .35)) * (1 - ease((t - .5) / .5)) - .03;
+      const room = m.room[Math.round((sin < 0 ? az + TAU / 2 : az) / TAU * 16) & 15] * big - Math.abs(sin) * (r - s0 * (1 - out0)), s = Math.min(s0, s0 * .6 + room * .6, r * .96), d = r - s * (1 - out0);
+      if (s > 5) ball(x + Math.cos(az) * sin * d, y + Math.sin(az) * sin * d, z + Math.cos(th) * d, s, x, y, z + r * 1.5 * (1 - ease(t / .32)) /* down there it is still in the shade, the light reaches it on the way up */, open);
     }
   }
   const wide = v ? out(grow * 1.35 - .25) * (1 - ramp(0, .5, gone)) : 1;
