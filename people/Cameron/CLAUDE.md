@@ -336,6 +336,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
 - 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
 - 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
