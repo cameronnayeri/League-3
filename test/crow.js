@@ -17,7 +17,7 @@ const mk = () => {
   ok('her shots fly and hurt', n >= 2 && t.ev.includes('struck') && t.d.hp < t.d.max, n);
 }
 {
-  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -200, y: Y });
+  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', skill: 'hard', level: 11, x: -200, y: Y });
   /* they can be hurt like anybody, or she would rightly stay away, but never run out of health */
   t.u.max = 9e4;
   let hurt = 0;

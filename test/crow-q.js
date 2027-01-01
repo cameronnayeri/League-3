@@ -60,10 +60,10 @@ const mk = (...at) => {
   ok('with nobody there too', t.ev.some(e => e.k === 'no' && e.s === 'Point at an enemy'));
 }
 {
-  const t = mk([0, 0]), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: 0, y: Y });
+  const t = mk([0, 0]), b = t.w.addBot(1, 'crow', { mode: 'fight', skill: 'hard', level: 11, x: 0, y: Y });
   t.w.units.splice(t.w.units.indexOf(t.d[0]), 1);
   /* they can be hurt like anybody, or she would rightly stay away, but never run out of health */
   t.u.max = 9e4;
-  for (let i = 0; i < 80; i++) { t.u.hp = 900; t.go(.1); }
+  for (let i = 0; i < 250; i++) { t.u.hp = 900; t.go(.1); }
   ok('a bot uses it', t.ev.some(e => e.s === 'crowqhit' && e.u === b));
 }

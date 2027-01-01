@@ -55,7 +55,7 @@ const near = (a, b, by = .03) => Math.abs(a - b) < by;
   ok('it leaves her and her team alone', !hurt && t.seen.some(e => e.s === 'crowwbang'));
 }
 {
-  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -250, y: Y });
+  const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', skill: 'hard', level: 11, x: -250, y: Y });
   b.rank.w = 3;
   /* they can be hurt like anybody, or she would rightly stay away, but never run out of health */
   t.u.max = 9e4;

@@ -340,7 +340,7 @@ const Brain = X => {
         if (dist(u, t) < K.eLen - 20 && (all || B.d > 300) && B.shoot('e', t, { v: K.eFast, wait: .12, len: K.eLen, wide: 50 })) return true;
         if (B.shoot('q', t, { v: K.qFast * .78, wait: .2, len: K.qLen - 20, wide: K.qWide })) return true;
         /* the puddle where they are going, best when they cannot stop or are being chased */
-        if (K.vKind === 2) { if ((all || mark) && dist(u, t) < K.wFar && (t.moving || t.stun > 0) && B.ready('w')) return B.press('w', B.ahead(t, 0, .15 + K.wFly * (.5 + .5 * dist(u, t) / K.wFar))); }
+        if (K.vKind === 2) { if ((all || mark) && dist(u, t) < K.wFar && (t.moving || t.stun > 0 || t.slow > 0 || some(.12)) && B.ready('w')) return B.press('w', B.ahead(t, 0, .15 + K.wFly * (.5 + .5 * dist(u, t) / K.wFar))); }
         else if (B.d < K.wLen - 60 && B.ready('w')) return B.press('w');
         return false;
       },

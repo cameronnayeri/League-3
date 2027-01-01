@@ -38,7 +38,7 @@ const A = SEVEN.slice(0, 3), C = SEVEN.slice(3, 6), D = ['crow', 'snorkel', 'clo
 play('city', ['hard', A], ['easy', A], 6);
 play('train', ['easy', C], ['hard', C], 6);
 play('city', ['easy', D], ['hard', D], 6);
-play('lane', ['hard', ['ike', 'drunk']], ['easy', ['ike', 'drunk']], 5);
+play('lane', ['hard', ['servo', 'nue']], ['easy', ['clobber', 'ike']], 6);
 for (const k of SEVEN) ok(`${k} uses every ability`, used[k] && used[k].size === 4, [...(used[k] || [])].join(''));
 ok('towers kill next to nobody', tower <= 2, tower);
 ok('nobody stands on one spot for 20 seconds', !froze, froze + where);
