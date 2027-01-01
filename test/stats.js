@@ -1,4 +1,5 @@
 /* Physical and magic damage, magic resist and pen, ability power, crits, life steal, and heal and shield power */
+require('./stock/items.js');
 const { M, MAPS, ok } = require('./lib.js'), T = require('../public/tips.js'), near = (a, b, e = .6) => Math.abs(a - b) <= e;
 /* two champions beside each other, far from everything that heals them */
 const mk = (key = 'clobber', foe = 'clobber') => {
@@ -31,12 +32,11 @@ same('armor pen leaves magic resist alone', ({ use, u, n }) => { u.pen = 50; con
 same('flat armor pen cuts armor', ({ punch, set, u, n }) => { set('fpen', 20); const e = punch(); ok(n, near(e.n, after(u.ad, 30)), e.n); });
 same('it comes off before armor pen in %', ({ punch, set, u, n }) => { set('fpen', 20); u.pen = 50; const e = punch(); ok(n, near(e.n, after(u.ad, 15), .3), e.n, after(u.ad, 15)); });
 same('armor never goes below 0', ({ punch, set, u, n }) => { set('fpen', 200); const e = punch(); ok(n, near(e.n, u.ad, .1), e.n); });
-same('nor together with Crack', ({ punch, set, u, t, n }) => { set('fpen', 30); Object.assign(t, { crackT: 9, crackN: 5, crackBy: 8 }); const e = punch(); ok(n, near(e.n, u.ad, .1), e.n); });
 same('flat armor pen leaves magic resist alone', ({ use, set, u, n }) => { set('fpen', 100); const e = use('q'); ok(n, near(e.n, after(T.value(u, T.ROWS.eon.q[0], 1), 200)), e.n); }, 1);
 same('flat magic pen comes off before magic pen in %', ({ use, set, u, n }) => { set('mpen', 50); set('fmpen', 100); const e = use('q'); ok(n, near(e.n, after(T.value(u, T.ROWS.eon.q[0], 1), 50)), e.n); }, 1);
 same('magic resist never goes below 0', ({ use, set, u, n }) => { set('fmpen', 200); const e = use('q'); ok(n, near(e.n, T.value(u, T.ROWS.eon.q[0], 1)), e.n); }, 1);
 same('flat magic pen leaves armor alone', ({ punch, set, u, n }) => { set('fmpen', 200); const e = punch(); ok(n, near(e.n, after(u.ad, 50)), e.n); }, 1);
-{ const I = M.ITEMS.tooth; I.fpen = 12; I.fmpen = 9; const { w, u } = mk(); u.items = ['tooth']; w.refresh(u); ok('an item can give both', u.fpen === 12 && u.fmpen === 9, u.fpen, u.fmpen); delete I.fpen; delete I.fmpen; }
+{ const { w, u } = mk(); u.items = ['tPick']; w.refresh(u); ok('an item can give both', u.fpen === 12 && u.fmpen === 9, u.fpen, u.fmpen); }
 
 /* ability power: on the card and in the game */
 { const o = Cast.LIST.eon.dmg.q[2], row = T.ROWS.eon.q[0]; o.ap = row.ap = .5; same('ability power', ({ use, set, u, n }) => { set('ap', 200); const e = use('q'), base = row.v[0] + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad); ok(n + ' adds its share to an ability', u.ap === 200 && near(e.n, after(base + 100, 50)) && near(T.value(u, row, 1), base + 100, .01), e.n); }); delete o.ap; delete row.ap; }

@@ -273,10 +273,7 @@ rows('Summoner spells', '', [
   ['Blink rings', 'A small ring where you left and a bigger one where you land.', p => { const u = p.u, x = u.x, y = u.y; p.at(.3, () => { u.x = u.px = x + p.dx * 300; u.y = u.py = y + p.dy * 300; p.send({ k: 'blink', u, from: { x, y } }); }); }, { far: 520, lasts: 1.3 }],
   ['Rush', 'The burst of speed. In the current look it only has a sound, in style 2 wind follows whoever runs.', p => { const u = p.u, x = u.x, y = u.y, s = 520 / 60; p.send({ k: 'rush', u }); p.hold(1.6, () => { u.buffs.rush = 1; if (Math.abs(u.x - x) + Math.abs(u.y - y) < 900) { u.x = u.px = u.x + p.dx * s; u.y = u.py = u.y + p.dy * s; } }); p.after(() => { u.buffs.rush = 0; }); }, { far: 900, lasts: 2.2 }]]);
 rows('Items', '', [
-  ['Item ring', 'The plain ring round you when you use an item, such as the Energy drink.', p => p.send({ k: 'use', u: p.u, s: 'sugar' }), { lasts: 1, zoom: .8 }],
-  ['Megaphone ring', 'The same ring but huge, as far as the Megaphone reaches.', p => p.send({ k: 'use', u: p.u, s: 'rally' }), { lasts: 1.1, zoom: 1.4 }],
-  ['Phone booth', 'The yellow booth round you while nothing can touch you.', p => p.send({ k: 'use', u: p.u, s: 'inside' }), { lasts: 2.6, zoom: .7 }],
-  ['Item trigger ring', 'The yellow ring when an item saves you by itself: Boulder, Daruma or Great white.', p => p.send({ k: 'proc', u: p.u, s: 'getup' }), { lasts: 1, zoom: .8 }]]);
+  ['Item ring', 'The plain ring round you when you use an item.', p => p.send({ k: 'use', u: p.u }), { lasts: 1, zoom: .8 }]]);
 rows('Hits and numbers', '', [
   ['Hit flash', 'Whoever is hit turns white, freezes for a blink and flinches. Most hits in the game use it.', p => { if (p.W3) p.W3.hit(p.u, p.foe, 1.6, true); }, { far: 260, lasts: 1, zoom: .5 }],
   ['Hit sparks', 'The plain sparks used where a champion has none of their own.', p => env.pop(p.foe.x, p.foe.y, 90, 7, 1, 340, 0), { far: 260, lasts: 1, zoom: .5 }],

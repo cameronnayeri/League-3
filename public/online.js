@@ -392,7 +392,6 @@ function Match(go, settings, send) {
     u.level = a[c.level];
     u.shield = a[c.shield];
     u.as = a[c.as];
-    u.purse = a[c.purse];
     u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null;
     u.ign = a[c.ign] ? { left: 1 } : null;
 
@@ -549,17 +548,9 @@ function Match(go, settings, send) {
     if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
 
     const quiet = at == null || at >= touch;
-    u.rhN = mine[p.rhN] || 0;
-    u.rhT = 9;
-    u.echoT = mine[p.echoT] || 0;
     if (quiet) {
       u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
-      if (mine[p.sugar] > 0) {
-        u.buffs.sugar = mine[p.sugar];
-      } else {
-        delete u.buffs.sugar;
-      }
       u.icd = {};
       for (let i = 0; i < 6; i++) {
         if (mine[p['ic' + i]] > 0 && u.items[i]) u.icd[u.items[i]] = mine[p['ic' + i]];

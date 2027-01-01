@@ -1996,16 +1996,6 @@ window.Show = c => {
       kit.btn('Cooldowns back', () => {
         for (const k of 'qwer') me().cd[k] = 0;
       }),
-      kit.btn('Add an attack speed item', () => {
-        if (me().items.length < 6) {
-          me().items.push('gloves');
-          c.w.refresh(me());
-        }
-      }),
-      kit.btn('No items', () => {
-        me().items.length = 0;
-        c.w.refresh(me());
-      }),
       kit.btn('Reach rings on or off', () => {
         rings = !rings;
       }),

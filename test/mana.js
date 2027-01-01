@@ -1,4 +1,5 @@
 /* Mana: the pool, what comes back, what abilities cost, and bots that run out */
+require('./stock/items.js');
 const { M, MAPS, ok } = require('./lib.js'), T = require('../public/tips.js'), near = (a, b, e = .6) => Math.abs(a - b) <= e;
 const mk = (key = 'eon', foe = 'clobber') => {
   const w = M.World(MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; w.opt.towers = false; for (const c of w.camps) c.next = 1e9;
@@ -35,7 +36,7 @@ for (const [key] of all) { const bad = [];
 { const { w, u, go } = mk(); u.mana = 0; go(5); ok('over time', near(u.mana, 5 * u.def.mreg, .1), u.mana); u.mana = 0; w.hack.level(u); ok('a new level adds its mana', near(u.mana, u.def.manaG, .01) && u.manaMax === u.def.mana + u.def.manaG, u.mana); const a = w.manaBack(u); ok('and more a second', near(a, u.def.mreg + u.def.mregG, 1e-6)); }
 { const { w, u, go } = mk(); const p = w.map.pad0; u.x = u.px = p.x; u.y = u.py = p.y; u.mana = 0; go(9); ok('fast in the fountain', u.mana === u.manaMax, u.mana); }
 { const { w, u, go } = mk(); u.mana = 5; w.hack.hurt(u, 1e6); go(.1); u.respawn = .05; go(.2); ok('full after respawning', !u.dead && u.mana === u.manaMax); }
-{ const { w, u } = mk(); u.mana = 5; w.tool(u, { a: 'refill' }); ok('Refill fills it', u.mana === u.manaMax); const I = w.num.ITEMS.blade; I.mana = 200; I.mreg = 3; const was = u.manaMax, back = w.manaBack(u); u.items = ['blade']; w.refresh(u); ok('items can give mana and mana a second', u.manaMax === was + 200 && near(w.manaBack(u), back + 3, 1e-6)); }
+{ const { w, u } = mk(); u.mana = 5; w.tool(u, { a: 'refill' }); ok('Refill fills it', u.mana === u.manaMax); const was = u.manaMax, back = w.manaBack(u); u.items = ['tRing']; w.refresh(u); ok('items can give mana and mana a second', u.manaMax === was + 200 && near(w.manaBack(u), back + 3, 1e-6)); }
 
 /* bots */
 { const w = M.World(MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; w.opt.towers = false; for (const c of w.camps) c.next = 1e9; w.rules.trickle = 0; w.rules.startGold = 0;

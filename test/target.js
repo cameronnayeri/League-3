@@ -1,3 +1,4 @@
+require('./stock/items.js');
 // The target frame: what the card of a unit says, alone and over a slow line, and that it never shows somebody you cannot see
 const { M, MAPS, ok, wait, up, until, online } = require('./lib.js');
 const Net = require('../public/net.js');
@@ -6,7 +7,7 @@ global.document = { getElementById: () => null };
 const { STATES } = require('../public/target.js')({});
 
 { const w = M.World(MAPS.city), u = w.join('a', 0, 'clobber'), t = w.join('b', 1, 'eon');
-  t.items = ['x'].map(() => Object.keys(M.ITEMS)[0]); w.refresh(t);
+  t.items = ['x'].map(() => 'tSword'); w.refresh(t);
   let c = Net.card(w, t);
   ok('a champion: stats, items and score', c.st.ad === t.ad && c.st.armor === +t.armor.toFixed(2) && c.it.join() === t.items.join() && c.sc.join() === '0,0,0');
   ok('attack range, flat pen, and what comes back a second', c.st.range === t.range && c.st.fpen === 0 && c.st.fmpen === 0 && c.st.regen > 0 && c.st.mreg > 0);
@@ -24,7 +25,7 @@ const { STATES } = require('../public/target.js')({});
   const b = Net.card(w, w.units.find(q => q.type === 'tower')); ok('a tower has no items, score or move speed', !b.it && !b.sc && b.st.ms == null && b.st.ad > 0);
   w.nextWave = 0; for (let i = 0; i < 1200 && !w.units.some(q => q.kind === 'minion'); i++) w.tick(); const m = w.units.find(q => q.kind === 'minion'); ok('a minion too', m && Net.card(w, m).st.ms > 0 && Net.card(w, m).st.ad > 0);
   for (const key of Object.keys(M.CHAMPS)) { const q = w.join('k' + key, 1, key); for (const k of 'qwer') q.rank[k] = 1; w.tick(); const d = JSON.stringify(Net.card(w, q)); if (/null/.test(d)) ok(key + ' has a card', false, d); }
-  const src = fs.readFileSync(__dirname + '/../public/net.js', 'utf8'), part = src.slice(src.indexOf('const states ='), src.indexOf('const card =')), used = new Set([...part.matchAll(/(?:left|add)\('(\w+)'/g)].map(q => q[1]).concat(['ember', 'flow', 'baron', 'sugar', 'rush', 'fear', 'charm']));
+  const src = fs.readFileSync(__dirname + '/../public/net.js', 'utf8'), part = src.slice(src.indexOf('const states ='), src.indexOf('const card =')), used = new Set([...part.matchAll(/(?:left|add)\('(\w+)'/g)].map(q => q[1]).concat(['ember', 'flow', 'baron', 'rush', 'fear', 'charm']));
   ok('everything on them has a name and a picture', [...used].every(k => STATES[k] && STATES[k][0] && (STATES[k][2] || STATES[k][4])) && Object.keys(STATES).every(k => used.has(k)), [...used].filter(k => !STATES[k]).join());
 }
 

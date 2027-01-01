@@ -1,3 +1,4 @@
+require('./stock/items.js');
 const { M, MAPS, ok } = require('./lib.js');
 
 const T = f => {
@@ -33,7 +34,7 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
   ok('champion changes live', u.ms === 500 && u.range === 900);
   {
     const was = Object.keys(M.CHAMPS).filter(k => !M.CHAMPS[k].dev), all = was.map((k, i) => w.join('p' + i, i % 2, k));
-    all[0].items.push('boots');
+    all[0].items.push('tRing');
     all[1].buffs.rush = 5;
     for (const q of all) w.refresh(q);
     const a = all.map(q => w.speed(q)), m = w.units.find(q => q.kind === 'minion'), mv = m.ms;

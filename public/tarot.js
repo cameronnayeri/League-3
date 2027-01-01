@@ -247,7 +247,7 @@ const add = put => put('tarot', {
   r: ['Wheel of Fortune', 'Makes Q ready at once. For a while Q needs no holding and has no cooldown: each press places the next card right away, in the same order, starting with the Chariot. Ends after the fifth card.'],
   cost: { q: [65, 5], w: [75, 5], e: [70, 5], r: [120, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'qWait', 'qSpeed', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rGap'],
-  snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+  snd: {},
   ai: { q: ['at', 750, 0, 0, .7] /* which card and where: wants and spotFor */, w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {

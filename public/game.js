@@ -264,6 +264,7 @@ const settings = () =>
       : Moba.cleanMap(MAPS[o.map]);
 
 const items = () => (w ? w.num.ITEMS : ITEMS);
+const HINT = (Items.SHELVES.length ? 'Press P for the shop. ' : '') + 'Shift and Q, W or E learns an ability';
 const icon = id => (ICONS[id] ? `url(${ICONS[id]})` : ''); // some abilities have no picture yet
 let rate = 1,
   paused = false,
@@ -294,7 +295,7 @@ function begin() {
   me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells });
   ready();
   tell('Minions in 5 seconds. Spend your gold, then head to a lane');
-  say('Press P for the shop. Shift and Q, W or E learns an ability');
+  say(HINT);
   play();
 }
 
@@ -1033,20 +1034,10 @@ function react(e) {
         say('Shield broken. Your next Q is the uppercut');
       }
       return;
-    /* items: an active was used, or a passive that waits for its moment went off */
+    /* an active item was used */
     case 'use':
-      S({ sugar: 'rush', inside: 'counter', rally: 'buff' }[e.s], e.u);
-      ring(e.u.x, e.u.y, e.s === 'rally' ? w.num.ITEMS.megaphone.rally.reach : 150, e.u.team ? 'red' : 'blu');
-      if (e.s === 'inside') {
-        fx.push({ k: 'booth', u: e.u, x: e.u.x, y: e.u.y, r: 95, c: 'yel', t: 0, life: w.num.ITEMS.booth.inside.dur });
-      }
-      return;
-    case 'proc':
-      S(e.s === 'frenzy' ? 'buff' : 'counter', e.u);
-      ring(e.u.x, e.u.y, 130, 'yel');
-      if (e.u === me) {
-        say({ unbreak: 'Unbreakable. You have a shield', getup: 'Get back up. You have a shield', frenzy: 'Frenzy. You heal and speed up' }[e.s]);
-      }
+      S('buff', e.u);
+      ring(e.u.x, e.u.y, 150, e.u.team ? 'red' : 'blu');
       return;
     case 'mend':
       fx.push({
@@ -1976,6 +1967,13 @@ function shop(open) {
   g.id = 'shopg';
   top.append(g, x);
 
+  /* no items in items.js yet */
+  if (!Items.SHELVES.length) {
+    const none = el('div', 'none');
+    none.append(el('b', '', 'No items yet'), el('p', 'mut', 'New items are on the way. Your gold is safe until then.'));
+    return s.replaceChildren(top, none);
+  }
+
   const stats = el('div', 'stats');
   for (const k of ['', ...Object.keys(S).filter(q => Object.values(all).some(i => i[q]))]) {
     const b = el('button', (k ? k : 'all') + (shopStat === k ? ' on' : ''), k ? S[k][0] : 'All');
@@ -2030,9 +2028,6 @@ function shop(open) {
     for (const r of rows) grid.append(...r.map(cell));
   }
 
-  const extra = el('div', 'extra');
-  extra.append(el('span', 'mut', 'Outside the tiers'), cell('purse'));
-  grid.append(extra);
   const info = el('div');
   info.id = 'about';
 
@@ -2213,7 +2208,7 @@ function useSlot(i, click) {
   }
 }
 
-/* cooldowns, stacks and what is ready, drawn on the bag */
+/* cooldowns, drawn on the bag */
 function bagLive() {
   const all = items();
   [...$('bag').children].forEach((b, i) => {
@@ -2223,9 +2218,7 @@ function bagLive() {
     const cd = me.icd[k] || 0;
     const of = Math.max(.1, ...Object.keys(Items.EXTRAS).map(x => (it[x] && it[x].cd) || 0));
     css(b.children[1], 'height', (clamp(cd / of, 0, 1) * 100).toFixed(0) + '%');
-    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : it.rhythm && me.rhN ? me.rhN + '' : '');
-    const on = (it.echo && me.echoT > 0) || (it.sugar && me.buffs.sugar > 0);
-    if (b.classList.contains('lit') !== !!on) b.classList.toggle('lit', !!on);
+    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : '');
   });
 }
 
@@ -2583,8 +2576,8 @@ function dial(code, kind) {
             if (same) return bar();
             say(
               room && room.arena
-                ? 'Testing arena. The shop works anywhere, press P'
-                : 'Press P for the shop. Shift and Q, W or E learns an ability'
+                ? Items.SHELVES.length ? 'Testing arena. The shop works anywhere, press P' : 'Testing arena. ' + HINT
+                : HINT
             );
             play();
           }
@@ -4154,15 +4147,6 @@ function draw(dt) {
 
   for (const f of fx) {
     if (f.k === 'num') continue;
-    if (f.k === 'booth') {
-      if (f.t < f.life && !f.u.dead) {
-        pen.alpha = 1;
-        pen.circ(f.u.x, f.u.y, f.r);
-        pen.fill(hue(f.c), .3);
-        pen.st(hue(f.c), 6);
-      }
-      continue;
-    }
     pen.alpha = clamp(1 - f.t * 2.4, 0, 1);
     if (f.k === 'ring') {
       pen.circ(f.x, f.y, f.r * (.4 + f.t * 2));

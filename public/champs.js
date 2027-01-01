@@ -107,7 +107,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         for (const o of live) if (o !== t && dist(o, t) > 90) { const e = dist(o, t), s = 1500 * T; tug(o, (t.x - o.x) / e * s, (t.y - o.y) / e * s); }
         while (n < num && q.t >= gone + n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') * big / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= gone + K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
-  snd: { wind: 'cwind', swing: 'chit' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
+  snd: { wind: 'cwind', swing: 'chit' }, ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
   look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
@@ -122,7 +122,7 @@ add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 
     w(u, c) { const K = k(u); move(u, 'attack2', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonw'); beam(u, 'orb', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, big: 1, boss: 1, hit(t) { up(u); mark(u, t, K.wTime, 1); show(u, 'eonwhit', { v: 'spark', x: t.x, y: t.y }); } }); }); },
     e(u, c) { const K = k(u); show(u, 'eone'); move(u, 'blink', .25); cast(u, aim(u, c), .25, () => { const a = aim(u, c), m = Math.min(K.eLen, a[2]), x = u.x, y = u.y; put(u, x + a[0] * m, y + a[1] * m); show(u, 'eonblink', { v: 'blink', x2: x, y2: y }); }); },
     r(u, c) { const K = k(u), a = aim(u, c); show(u, 'eonrc'); move(u, 'ult', 1); cast(u, a, 1, () => { show(u, 'eonr'); beam(u, 'wave', a, { v: K.rFast, w: K.rWide, len: 20000, seen: new Set(), hit(t) { up(u); pop(u, t); damage(u, t, dm(u, t.kind === 'champ' ? 'r' : 'r2'), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
-  snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
+  snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
   look: { attack: ['attack', 'attack2'], fx: 1 } });
 
 /* ---------- 3. Smokey, who lays down oil and lights it. Cameron's ---------- */
@@ -153,7 +153,7 @@ add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', magic: 
     const burning = (f, o) => { if (f === o || f.done) return false; const d = Math.hypot(f.x - o.x, f.y - o.y); if (d >= f.r + o.r) return false; if (f.k === 'flame') return f.t >= .06; /* a moment before oil on fire lights the next, so fire runs along a trail */ if (f.k === 'ember' || f.fire) return true;
       if (f.k !== 'spill') return false; const m = Math.min(1, Math.max(0, d - o.r) / (d || 1)); return spill(f, f.x + (o.x - f.x) * m, f.y + (o.y - f.y) * m).lit >= 0; };
     /* one fire tick per half second on each enemy, however many burning spots they stand in */
-    const scorch = (u, t, key) => { const m = u.scorch || (u.scorch = new Map()); if ((m.get(t) || 0) > w.t) return; m.set(t, w.t + .45); hurts(u, t, dm(u, key), key, { nocrit: 1 }); };
+    const scorch = (u, t, key) => { const m = u.scorch || (u.scorch = new Map()); if ((m.get(t) || 0) > w.t) return; m.set(t, w.t + .45); hurts(u, t, dm(u, key), key); };
     const light = (u, z) => { if (z.done) return; z.done = 1; const trail = z.k === 'slick', key = trail ? 'e' : 'w'; show(u, trail ? 'spread' : 'ignite', { v: 'flare', x: z.x, y: z.y, r: trail ? z.r * .5 : z.r });
       zone(u, 'flame', z.x, z.y, z.r, trail ? k(u).eFire : k(u).wFire, { half: trail ? 1 : 0 /* drawn without a ring */, every: .5, run: (f, all) => { for (const t of all()) scorch(u, t, key); } }); };
     /* every oil looks for fire ten times a second, so it catches whenever fire touches it, before or after it was poured */
@@ -182,7 +182,7 @@ add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', magic: 
       zone(u, 'spill', u.x, u.y, K.rSize, T1 + K.rFire + K.rBurn, { fx: Math.atan2(a[1], a[0]), fy: K.rFire, half: T1, every: .1, run(z, all) { if (z.t < T1 && (u.dead || !(u.stT > 0))) { z.done = 1; return; }
         if (!z.said && z.t >= T1) { z.said = 1; show(u, 'breath', { v: 'none', x: z.x, y: z.y }); }
         for (const t of all()) { const d = dist(t, z) || 1, m = Math.max(0, d - t.r * .5) / d, q = spill(z, z.x + (t.x - z.x) * m, z.y + (t.y - z.y) * m); if (q.lit >= 0) { const n = seen.get(t) || 0; if (z.t >= n) { seen.set(t, z.t + .5); hurts(u, t, dm(u, n ? 'r2' : 'r'), 'r'); } } else if (q.wet >= 0) slow(t, K.rSlow / 100, .25); } } }); } }; },
-  snd: { loose: 'ash', hit: 'ashhit' }, plan: ['stone', 'boots', 'bright', 'blade', 'prism', 'runners', 'cutter', 'opener', 'hourglass'], ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
+  snd: { loose: 'ash', hit: 'ashhit' }, ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
   look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } });
 
 /* ---------- 4. Snorkel, the pool kid with the water guns. Cameron's, brought over from cameron-legacy ---------- */
@@ -249,7 +249,7 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
         let wet = null; cone(u, u.x, u.y, a[0], a[1], len, deg, t => { if (!wet || (t.kind === 'champ' && wet.kind !== 'champ')) wet = t; const far = clamp((Math.max(0, dist(t, u) - t.r) - 120) / Math.max(1, len - 120), 0, 1); if (by) slow(t, by, 1.5); damage(u, t, dm(u, 'r') * (1 - (1 - K.rFar / 100) * far) + soak(u, t, a[0], a[1], 1), { spell: 1 }); });
         if (wet) show(u, 'prhit', { v: 'none', t: wet, x: wet.x, y: wet.y }); /* one splash for everyone it hit */ }); return; }
       show(u, 'pr3c'); move(u, 'ult', .55); cast(u, a, .55, () => { rest(u, K.rRest); show(u, 'pr3'); beam(u, 'snipe', a, { v: 4200, w: 50, len: K.r3Len, big: 1, hit(t) { const miss = [.2, .25, .3][Math.max(1, u.rank.r) - 1] * (t.max - t.hp); show(u, 'pr3hit', { v: 'squirt', p: 'r', x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'r3') + (t.kind === 'champ' ? miss : Math.min(400, miss)) + soak(u, t, a[0], a[1]), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
-  snd: { loose: 'sa', hit: 'sh' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['lead', 600, 1240, .12, .6], q: ['lead', 900, 1700, .2] }, ai2: { w: ['lead', 800, 1200, .2, .6] },
+  snd: { loose: 'sa', hit: 'sh' }, ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['lead', 600, 1240, .12, .6], q: ['lead', 900, 1700, .2] }, ai2: { w: ['lead', 800, 1200, .2, .6] },
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
 /* ---------- 5. Goro (key nue), the monkey with a snake for a tail, who brings the storm. Cameron's ---------- */
@@ -294,7 +294,7 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
     /* a crouch where he stands, then up into the sky where nothing can touch him, a moment at the top, and down as a bolt. The circle on the street shows where */
     r(u, c) { const K = k(u), a = aim(u, c), p = at(u, c, K.rLen); u.fx = a[0]; u.fy = a[1]; move(u, 'skyfall', K.rWind + K.rFall); show(u, 'charge', { v: 'none' }); zone(u, null, p.x, p.y, K.rWide, K.rWind + K.rFall, {});
       cast(u, a, K.rWind, () => { u.inv = K.rFall; show(u, 'rise', { v: 'none' }); jump(u, () => p, K.rFall, K.rHigh, () => { u.inv = 0; rest(u, K.rRest); show(u, 'thunder', { v: 'blast', x: u.x, y: u.y, r: K.rWide, tint: '#9fd8ff' }); hits(u, u.x, u.y, K.rWide, t => { damage(u, t, dm(u, 'r'), { spell: 1 }); stun(t, K.rStun); }); }, SKY); }); u.cast.big = 1; } }; },
-  snd: { wind: 'nswing', swing: 'nattack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
+  snd: { wind: 'nswing', swing: 'nattack' }, ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
   look: { attack: ['attack', 'attack2'], tail: 1 /* its end can light up and leaves a trail, see E in fx/goro-cel.js */ } });
 
 /* ---------- 6. Servo, a laser arm on wheels. Stage 1.5: the rules, drawn as a stand-in capsule. The plan:
@@ -799,7 +799,6 @@ add('servo', {
   },
   quiet: ['eRec', 'eDrag', 'pReach', 'pGain', 'pGrace', 'pCone', 'pTurn'],
   snd: {},
-  plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
 });
@@ -835,7 +834,6 @@ add('beebo', {
   kit: {},
   make: () => ({ need: () => 'Not made yet' }),
   snd: { swing: 'bbcrack' },
-  plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'],
   ai: {},
   look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ }
 });
@@ -936,7 +934,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
         let room = -1, sx = bx, sy = by; for (const g of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.14]) { const dx = bx * Math.cos(g) - by * Math.sin(g), dy = bx * Math.sin(g) + by * Math.cos(g), m = march({ x: t.x, y: t.y }, dx, dy, gap); if (m > room + 1) { room = m; sx = dx; sy = dy; } if (room >= gap - 1) break; }
         put(u, t.x + sx * room, t.y + sy * room); show(u, 'ikeblink', { v: 'none', x: u.x, y: u.y, x2: x, y2: y, d: K.rHit * .6 }); move(u, 'q_stab', K.rHit);
         cast(u, [-sx, -sy], K.rHit, () => { rest(u, K.rRest); if (t.dead || t.gone || t.inv > 0 || !w.champs.includes(t)) return; const d = dist(u, t) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d; rip(u, t); }); } }; },
-  snd: {}, plan: ['blade', 'boots', 'cutter', 'tooth', 'opener', 'fang', 'skate', 'jackhammer'], ai: { q: ['at', 520, 0, .3, .7], e: ['at', 350], r: ['at', 450, 0, 0, .8, 'low'] }, ai2: { q: ['at', 320, 0, 0, .9], w: ['at', 520, 0, .3, .7], e: ['at', 'eFar', 0, 0, .9] },
+  snd: {}, ai: { q: ['at', 520, 0, .3, .7], e: ['at', 350], r: ['at', 450, 0, 0, .8, 'low'] }, ai2: { q: ['at', 320, 0, 0, .9], w: ['at', 520, 0, .3, .7], e: ['at', 'eFar', 0, 0, .9] },
   look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikQ > 0 ? 'sneak' : null, /* creeping while Q charges */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 /* ---------- 8. Roamer, a traveller with a suitcase full of ghosts. Cameron's. How his abilities look is in fx/roamer.js ---------- */
@@ -1003,7 +1001,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
       r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } const a = aim(u, t); move(u, 'attack', K.rWait);
         cast(u, a, K.rWait, () => { rest(u, K.rRest); if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
-  snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] }, ai2: { w: ['lead', 560, 99999, .5, .8], e: ['ally', 'eFar', 0, 0, .8, 'hurt'] },
+  snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] }, ai2: { w: ['lead', 560, 99999, .5, .8], e: ['ally', 'eFar', 0, 0, .8, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
 /* ---------- 9. Drunk, the tipsy support. Cameron's. The name is a placeholder, her moves are rough first versions (people/Cameron/drunk/moves.json) ---------- */
@@ -1077,7 +1075,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', m
         cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' }); if (CL) return; u.booted = []; u.eS = K.eAgain;
           line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { show(u, 'drunkkicked', { v: 'none', sly: 1, t, x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'e'), { spell: 1 }); if (t.dead || t.kind === 'building') return; u.booted.push(t); shove(t, a[0], a[1], K.ePush, { v: K.eFast, ease: 1, hold: K.eHold, done: () => stun(t, K.eStun) }); }); if (!u.booted.length) over(u); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a', kind: K.rKind }); if (K.rKind === 2) spike(u); else tie(u); }); } }; },
-  snd: { loose: 'da', hit: 'dh' }, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt', 500], w: ['ally', 'wRange', 0, 0, .5, 0, 550], e: ['at', 440, 0, 0, .7] },
+  snd: { loose: 'da', hit: 'dh' }, ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt', 500], w: ['ally', 'wRange', 0, 0, .5, 0, 550], e: ['at', 440, 0, 0, .7] },
   look: { attack: ['attack', 'attack2'], shot: 'booze', run: 'walk', rest: ['idle2'], pace: 'dr.pace' /* a slider in public/fx/drunk.js */ } });
 /* ---------- 10. Boulder. Clug's, in a file of his own ---------- */
 (root.Boulder || require('./boulder.js')).add(add);
