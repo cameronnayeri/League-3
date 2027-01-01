@@ -77,10 +77,12 @@ const T = 1 / 60;
     /* linger: it stays in her hand that long after its last shot, only to look at */
     const reach = u => (out(u) ? k(u).qFar : u.def.range);
     const gone = (u, linger) => { u.crP = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
+    /* the pistol goes back to her hip. Her next shot cuts it short */
+    const back = u => { move(u, 'holster', .3); show(u, 'crowpaway', { v: 'none' }); };
     gun.away = (u, quiet) => {
       gone(u, 0);
       u.wind = null; u.atk = Math.max(u.atk, k(u).qPBack);
-      show(u, 'crowpaway', { v: 'none' });
+      back(u);
       if (!quiet && gun.special(u)) gun.cock(u); // the special bullet is next: everybody is warned again
     };
     const draw = u => {
@@ -104,14 +106,14 @@ const T = 1 / 60;
         if (!out(u)) return;
         s.pistol = 1; u.crP--; u.crPT = k(u).qPStay;
         if (u.crP > 0) return;
-        gone(u, .25);
+        gone(u, .15); u.crPH = 1;
         u.atk = Math.max(u.atk, .25 + k(u).qPBack);
         if (gun.special(u)) gun.cock(u);
       },
       tick(u) {
         if (u.crPG > 0) u.crPG -= T;
         if (out(u) && !neu(u)) gun.away(u); // switched to the other kind meanwhile
-        if (u.crPT > 0 && !(out(u) && u.wind) && (u.crPT -= T) <= 1e-6) { u.crPT = 0; if (out(u)) gun.away(u); }
+        if (u.crPT > 0 && !(out(u) && u.wind) && (u.crPT -= T) <= 1e-6) { u.crPT = 0; if (out(u)) gun.away(u); else if (u.crPH) { u.crPH = 0; if (!u.cast && !u.dash) back(u); } }
         u.range = reach(u);
       },
       down(u) { if (out(u)) gone(u, 0); u.crPT = u.crPG = 0; },

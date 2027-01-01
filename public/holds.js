@@ -12,6 +12,7 @@
      still  { R: 1 }         the fingers start from a flat hand, not from what the move does with them, so they look the same in every move
      move   { R: { at: [x, y, z], elbow: degrees } }   the hand goes somewhere else, seen from the chest. The arm follows, and what hangs on the hand too
      in     { ult: { at, turn, size, hands, curl, pose, still, move } }   other numbers for one move
+     spin   { turns, from, to, at }   in one move: it goes round a finger that many times between those two seconds. at: the finger, seen from the item
      file, on                only for a thing the model does not have: 'held/repeater.glb' in public/assets, and the bone it hangs on, 'handR'
    The name bare instead of an item: only the hands (curl, pose, still, move, in), with nothing in them. What an item says about a hand goes first
    The browser keeps what somebody is trying out (localStorage mobaHolds). It shows in their own matches at once, only for them */
@@ -36,7 +37,8 @@ const LIST = {
       attack: { turn: [-0.688, -0.438, -0.1454, 0.5601], hands: { L: { at: [5.6029, 2.8185, 15.0116], turn: [0.64578, -0.39205, 0.54452, 0.36437] } }, move: { R: { at: [2.594, 6.329, 2.324] } } },
       walk: { turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}, move: { L: { at: [-6.016, -6.735, -7.766] }, R: { at: [-4.546, -12.237, 8.332] } }, pose: { L: { ...GRIP, wrist: [1.1, -3.8, -29] }, R: { wrist: [1.6, -3.2, -34.1] } } } } },
     /* of her second Q. Nobody has placed it yet: the barrel goes where her fingers point */
-    pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 } }
+    pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
+      in: { draw: { spin: { turns: -1, from: .09, to: .2, at: [0, 1.5, 5] } }, holster: { spin: { turns: 2, from: .06, to: .32, at: [0, 1.5, 5] } } } }
   },
   ike: {
     knife: { at: [-2.5542, 1.685, 1.2119], turn: [-0.3932, -0.04232, 0.0983, 0.9132], size: 1.421, pose: { L: { wrist: [26.6, -19.9, 46.8] } } },
@@ -59,7 +61,7 @@ const SHOW = {
   crow: { name: 'Crow', items: {} } // her repeater and her pistol are in LIST
 };
 /* what a match hides during a move */
-const HIDE = { crow: clip => (/^(pistol|draw)$/.test(clip) ? ['repeater'] : ['pistol']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
+const HIDE = { crow: clip => (/^(pistol|draw|holster)/.test(clip) ? ['repeater'] : ['pistol']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
 
 const KEY = 'mobaHolds';
 /* '#' remembers for each champion what LIST was when they started, and what they copied. Once LIST has changed and they did not

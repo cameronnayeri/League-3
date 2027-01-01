@@ -2177,6 +2177,25 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     });
   }
 
+  /* over: { clip, t, k, legs }: a second move on top of the first, k of it. Her hips and legs take legs of that, so she can draw a pistol
+     while she runs. Read straight from the move, without the mixer, so the move below stays as it is */
+  const LEGS = /^(hips|leg|shin|foot|toe)/;
+  function lay(inst, o) {
+    const x = inst.actions[o.clip];
+    if (!x) return;
+    const l = ((inst.lays ||= {})[o.clip] ||= x.getClip().tracks.map(t => {
+      const i = t.name.lastIndexOf('.'), b = inst.by[t.name.slice(0, i)], how = t.name.slice(i + 1);
+      return b && (how === 'quaternion' || (how === 'position' && b.name === 'hips')) ? { b, how, legs: LEGS.test(b.name), at: t.createInterpolant() } : null;
+    }).filter(Boolean));
+    inst.overed = [...new Set(l.map(q => q.b))].map(b => [b, b.position.clone(), b.quaternion.clone()]);
+    for (const { b, how, legs, at } of l) {
+      const w = o.k * (legs ? o.legs : 1), v = at.evaluate(Math.min(o.t, x.getClip().duration - .001));
+      if (w <= 0) continue;
+      if (how === 'position') b.position.lerp(LAYP.fromArray(v), w);
+      else b.quaternion.slerp(LAYQ.fromArray(v), w);
+    }
+  }
+  const LAYP = new THREE.Vector3(), LAYQ = new THREE.Quaternion();
   function play(inst, a) {
     const use = (name, t, w) => {
       const x = inst.actions[name];
@@ -2201,6 +2220,8 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
        What calm changed has to be taken out first then, or it is added again in every picture and the hips fly away */
     if (inst.calmed) for (const [b, p, q] of inst.calmed) b.position.copy(p), b.quaternion.copy(q);
     inst.calmed = null;
+    if (inst.overed) for (const [b, p, q] of inst.overed) b.position.copy(p), b.quaternion.copy(q);
+    inst.overed = null;
     const C =
       a.calm &&
       inst.actions[a.calm.from] &&
@@ -2254,6 +2275,8 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         }
       }
     }
+
+    if (a.over && a.over.k > 0) lay(inst, a.over);
 
     for (const b of inst.hid || []) b.scale.setScalar(1);
     inst.hid = a.hide ? inst.bones.filter(b => a.hide.includes(b.name)) : null;

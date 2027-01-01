@@ -12,7 +12,7 @@
  "clips": { "walk": { "move": "rifle-run", "stay": "line", "chin": 24 }, "roll": { "move": "dive-roll", "tumble": [4, 40, 54] } },
  "speed": 327,
  "props": {}, "shown": {},
- "events": { "attack": 0.19, "roll": 1, "pistol": 0.07, "draw": 0.2 },
+ "events": { "attack": 0.19, "roll": 1, "pistol": 0.07, "pistol2": 0.07, "pistol3": 0.07, "pistolend": 0.07, "draw": 0.2, "holster": 0.36 },
  "repeater": { "long": 61, "tex": 1024 },
  "pistol": { "size": 0.95 }
 }
