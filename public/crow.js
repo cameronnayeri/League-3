@@ -34,6 +34,7 @@
      gun.armed(u)     true while it is in the gun
      gun.skip(u)      straight to the last shot (for E): one shot left, no reload. She cannot fire for pCock seconds, with the show event
                       'crowcock', so the others get a warning. False and nothing happens while the special bullet is not in
+     gun.pistol(u)    true while her second Q has the pistol out: her shots come from that and use none of these, and gun.away(u) puts it away
      gun.special(u)   true when the next shot is the special one. In power(u, t, d) this is about the shot that leaves now
    A shot knows which one it was: in loosed(u, t, s) and landed(u, t, d, s), s.nth counts from 1 and s.special is 1 for the special bullet.
    Abilities do not use up shots. The normal shots are all equal.
@@ -42,6 +43,7 @@
    These are on u on every page, also for the effects. Her own page works them out at once and the server corrects it. Nothing to add in net.js:
      u.crN shots left   u.crT seconds left of a reload   u.crL 1 while the special bullet is in   u.crC seconds until the crow is back, 0: on her hat
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
+     u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
    Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
 (root => {
@@ -54,6 +56,7 @@ const gunOf = ({ k, show }) => {
   const size = u => Math.max(1, Math.round(k(u).pMag));
   const gun = {
     size,
+    pistol: u => u.crP > 0,
     left: u => Math.min(size(u), u.crN ?? size(u)),
     loading: u => u.crT || 0,
     reload(u) { u.crN = size(u); u.crT = 0; show(u, 'crowloaded', { v: 'none' }); },
@@ -64,6 +67,7 @@ const gunOf = ({ k, show }) => {
     special: u => u.crL > 0 && gun.left(u) === 1 && !(u.crT > 0),
     skip(u) {
       if (!gun.armed(u)) return false;
+      if (gun.pistol(u)) gun.away(u, true);
       u.crN = 1; u.crT = 0; gun.cock(u);
       return true;
     },
@@ -78,16 +82,18 @@ const gunOf = ({ k, show }) => {
       if (!u.crN) gun.start(u);
     },
     tick(u) {
+      const out = gun.pistol(u); // her repeater is on her back then: it goes on reloading, and nothing of it holds up the pistol
       u.crN = gun.left(u);
-      if (u.crK > 0) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
+      if (u.crK > 0 && !out) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
       if (!(u.crT > 0)) return void (u.crN || gun.start(u));
       if ((u.crT -= T) <= 1e-6) return gun.reload(u);
+      if (out) return;
       u.wind = null; u.atk = Math.max(u.atk, u.crT); // no shots while she reloads
     },
     /* she reloads by herself when she has not shot or used an ability for pIdle seconds. Not with the special bullet in: a full gun would put it further away */
     busy(u) { u.crI = 0; },
     idle(u) {
-      if (u.wind || u.cast || u.dash || u.crT > 0 || gun.armed(u) || gun.left(u) >= size(u)) return void (u.crI = 0);
+      if (gun.pistol(u) || u.wind || u.cast || u.dash || u.crT > 0 || gun.armed(u) || gun.left(u) >= size(u)) return void (u.crI = 0);
       if ((u.crI = (u.crI || 0) + T) >= k(u).pIdle) { u.crI = 0; gun.start(u); }
     },
     fresh(u) { u.crN = size(u); u.crT = u.crL = u.crI = u.crK = 0; }
@@ -104,7 +110,7 @@ const gunOf = ({ k, show }) => {
 const crowOf = ({ CL, k, show, heal }) => {
   const neu = u => k(u).passiveKind === 2;
   /* crS: her own page knows at once that the shot is used, until the server has said so */
-  const ready = u => neu(u) && !u.dead && !(u.crC > 0) && !(u.crS > 0);
+  const ready = u => neu(u) && !u.dead && !(u.crC > 0) && !(u.crS > 0) && !(u.crP > 0); // never with the pistol
   const fight = u => { if (CL || u.dead) return; if (u.wind && ready(u)) u.crW = 1; /* hit while she already aims: that shot still counts */ if (!(u.crC > 0)) show(u, 'crowoff', { v: 'none' }); u.crC = neu(u) ? k(u).pLongBack : k(u).pBack; };
   return {
     sight: u => u.crC > 0 || neu(u) ? 0 : k(u).pSee,
@@ -130,7 +136,7 @@ const crowOf = ({ CL, k, show, heal }) => {
 
 /* ---------- putting them together ---------- */
 const ALL = ['tick', 'landed', 'loosed', 'dealt', 'down', 'broke', 'feast'], ON = ['power', 'hurt', 'rate', 'speed'], ANY = ['tied', 'fatal', 'hid', 'fades', 'uncapped', 'steer'];
-const SUM = ['stretch', 'extra', 'drain', 'sight'], LIST = ['tags', 'rings'], ONE = ['again', 'gap', 'lit', 'wait', 'charged', 'target'], FIRST = ['scope', 'far', 'more', 'size', 'reach'];
+const SUM = ['stretch', 'extra', 'drain', 'sight'], LIST = ['tags', 'rings'], ONE = ['again', 'gap', 'lit', 'wait', 'charged', 'target'], FIRST = ['scope', 'far', 'more', 'size', 'reach', 'cap'];
 const join = (all, by) => {
   const H = {}, of = n => all.filter(p => p[n]).map(p => p[n]);
   const put = (names, f) => { for (const n of names) { const l = of(n); if (l.length) H[n] = f(l); } };
@@ -154,7 +160,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u)) gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -174,6 +180,8 @@ const kit = o => {
     c[k] = p.card; c.cd[k] = p.cd;
     Object.assign(c.dmg, p.dmg); Object.assign(c.kit, p.kit); c.quiet.push(...(p.quiet || []));
     if (p.ai) c.ai[k] = p.ai;
+    /* an ability that comes in two kinds (qKind): the card, the cooldowns and the picture of the second, and which numbers go with which */
+    if (p.card2) { c[k + '2'] = p.card2; (c.cd2 ||= {})[k] = p.cd2; c.pics2[k] = `crow.${k}2`; Object.assign(c.only, p.only); }
   }
   return c;
 };

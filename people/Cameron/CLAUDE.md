@@ -290,6 +290,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
 - Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit, and the crow takes 10 s to come back (`pLongBack`). The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
 - Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
+- Her second Q (`qKind` 2) is in `public/crow/q.js` too. `u.crP` is pistol shots left, `u.crPT` how long it stays in her hand. `gun.pistol(u)` says it is out: nothing of the repeater runs then, except a reload that had begun. An ability in two kinds gives `card2`, `cd2` and `only` in its rules file. `cap(u)` in a kit lifts the most attacks a second (2.5). The pistol is made in `pistol()` in `build.py`, nobody has placed it in `/hold` yet.
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
@@ -352,6 +353,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow has a second Q to try, Quick draw: she takes out a pistol for six very fast, hard shots from half her range, and her repeater keeps its shots. Bounce shot is still the start, the switch is in the testing tools under Practice while you play her (`qKind`). The pistol, its moves and sounds are stand ins
 - 2027-01-01: Pressing Crow's R makes her E ready again. R also works in the middle of a roll now, and E in that same roll is the second roll. `mid` in a kit lets a key be used during a dash
 - 2027-01-01: Crow's E resets her basic attack, the second roll too, and one attack just fits between the two rolls. The half second warning before the last bullet stays
 - 2027-01-01: Crow's Parting shot: the crow is back after 10 s instead of 15

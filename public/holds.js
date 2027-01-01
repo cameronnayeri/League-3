@@ -34,7 +34,9 @@ const LIST = {
       hands: { L: { at: [6.3749, 0.7247, 11.9966], turn: [0.62242, -0.39673, 0.55906, 0.3777] } },
       pose: { L: GRIP, R: { wrist: [0.3, -0.4, -4.5] } }, curl: {}, still: { L: 1 }, in: {
       attack: { turn: [-0.688, -0.438, -0.1454, 0.5601], hands: { L: { at: [5.6029, 2.8185, 15.0116], turn: [0.64578, -0.39205, 0.54452, 0.36437] } }, move: { R: { at: [2.594, 6.329, 2.324] } } },
-      walk: { turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}, move: { L: { at: [-6.016, -6.735, -7.766] }, R: { at: [-4.546, -12.237, 8.332] } }, pose: { L: { ...GRIP, wrist: [1.1, -3.8, -29] }, R: { wrist: [1.6, -3.2, -34.1] } } } } }
+      walk: { turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}, move: { L: { at: [-6.016, -6.735, -7.766] }, R: { at: [-4.546, -12.237, 8.332] } }, pose: { L: { ...GRIP, wrist: [1.1, -3.8, -29] }, R: { wrist: [1.6, -3.2, -34.1] } } } } },
+    /* of her second Q. Nobody has placed it yet: the barrel goes where her fingers point */
+    pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 } }
   },
   ike: {
     knife: { at: [-2.5542, 1.685, 1.2119], turn: [-0.3932, -0.04232, 0.0983, 0.9132], size: 1.421, pose: { L: { wrist: [26.6, -19.9, 46.8] } } },
@@ -54,10 +56,10 @@ const SHOW = {
   boulder: { name: 'Boulder', items: {} },
   tarot: { name: 'Tarot', items: {} },
   nue: { name: 'Goro', items: {} },
-  crow: { name: 'Crow', items: {} } // her repeater is in LIST
+  crow: { name: 'Crow', items: {} } // her repeater and her pistol are in LIST
 };
 /* what a match hides during a move */
-const HIDE = { ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
+const HIDE = { crow: clip => (/^(pistol|draw)$/.test(clip) ? ['repeater'] : ['pistol']), ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
 
 const KEY = 'mobaHolds';
 /* '#' remembers for each champion what LIST was when they started, and what they copied. Once LIST has changed and they did not

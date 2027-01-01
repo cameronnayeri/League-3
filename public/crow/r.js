@@ -28,10 +28,10 @@ const part = (root.CrowParts ||= {}).r = {
       note: u => gun.special(u) ? 'last bullet ready' : gun.armed(u) ? 'last bullet loaded' : '',
       r(u) { gun.arm(u); u.crR = k(u).rTime; u.crHad = 1; show(u, 'crowload6', { v: 'none' });
         u.cd.e = 0; /* not E.reset(): a roll that is going on, or only just over, can still be followed by the second one, and after that E is ready */
-        if (gun.special(u)) gun.cock(u); /* her next shot is the special one: everybody is warned, and she cannot fire right away */ },
+        if (gun.special(u) && !gun.pistol(u)) gun.cock(u); /* her next shot is the special one: everybody is warned, and she cannot fire right away */ },
       loosed(u, t, s) {
         if (s.special) { s.big = 1; /* sent, so every page knows which one it is */ over(u); show(u, 'crowlast', { v: 'none', x: t.x, y: t.y }); }
-        else if (gun.special(u)) gun.cock(u);
+        else if (gun.special(u) && !s.pistol) gun.cock(u);
       },
       landed(u, t, d, s) {
         if (CL || !s || !s.special) return;

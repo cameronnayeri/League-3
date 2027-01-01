@@ -438,7 +438,7 @@ function Match(go, settings, send) {
     u.crC = a[c.crC] || 0;
 
     if (!all) return;
-    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
+    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];

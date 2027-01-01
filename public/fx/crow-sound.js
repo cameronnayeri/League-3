@@ -16,6 +16,7 @@ window.CrowSound = env => {
     basic(k, e, mine, play) {
       const u = e.u, v = mine ? 1 : .55;
       if (k === 'loose') {
+        if (u.crPT > 0) return void play('crowshot', u, 1.3 + Math.random() * .08, v * .9); // her pistol, borrowed: the repeater's shot, higher, and no lever
         shots.set(u.id, { at: env.NOW, s: play('crowshot', u, 1, v) });
         later.push({ n: 'crowlever', u, v, t: LEVER * Math.min(1, u.def.as / ((env.RATE && env.RATE(u)) || u.as || u.def.as)) }); // sooner when she shoots faster
       } else if (!now(big, u)) hits.set(u.id, { at: env.NOW, s: play('crowhit', e.t, 1, mine ? 1 : .5) });
@@ -25,6 +26,8 @@ window.CrowSound = env => {
       if (!u) return;
       switch (e.s) {
         case 'crowq': return void play('crowqshot', at, 1, v);
+        case 'crowpdraw': noLever(u); return void play('crowlever', u, 1.25, v); // borrowed, both of these
+        case 'crowpaway': return void play('crowlever', u, .9, v * .8);
         case 'crowqhit': return void play('crowqhit', at, 2 ** (UP[Math.min(3, e.n || 0)] / 12), v);
         case 'crowwtoss': return void play('crowthrow', u, 1, v);
         case 'crowwbang': return void play('crowbang', at, 1, mine ? 1 : .85);
