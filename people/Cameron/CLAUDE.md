@@ -399,6 +399,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry has his new W in his new kit, the geyser: oil bubbles up under a spot and slows, then shoots up as a pillar of fire that knocks up whoever is still there. Hitting somebody in it, or any fire, sets it off at once. One charge. It looks plain for now
 - 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
