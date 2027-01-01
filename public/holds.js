@@ -12,7 +12,17 @@
      file, on                only for a thing the model does not have: 'held/repeater.glb' in public/assets, and the bone it hangs on, 'handR'
    The browser keeps what somebody is trying out (localStorage mobaHolds). It shows in their own matches at once, only for them */
 (root => {
-const LIST = {};
+const LIST = {
+  snorkel: {
+    pistol: { at: [1.2752, -2.143, 0], turn: [-0.01216, 0.02948, -0.22867, 0.97298], in: {
+      twirl: { at: [1.2752, -2.143, 0], turn: [0, 0, 0.2623, -0.96499], size: 1 },
+      ult: { at: [1.2752, -2.143, 0], turn: [0, 0, 0.00365, 0.99999], size: 1 } } },
+    sniper: { at: [-6.3136, 17.2419, -2.9013], turn: [0, 0, 0, 1], in: {
+      soak2: { at: [-3.7089, 10.837, -2.6976], turn: [0, 0, 0, 1], size: 1 },
+      idle: { at: [-3.7089, 6.3734, -2.6976], turn: [0, 0, 0.00198, 1], size: 1 },
+      soak: { at: [-16.4174, 4.6538, -2.8423], turn: [0, 0, 0, 0.99999], size: 1 } } }
+  }
+};
 
 /* what the tool can show, and the things in each model. A piece that hangs on another (a blade on its handle) is not in here, it comes along */
 const SHOW = {
