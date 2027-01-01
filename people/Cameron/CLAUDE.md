@@ -397,6 +397,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: No sound any more when your own champion gets hurt. The old one is still in the sound pack, in case it comes back
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
 - 2027-01-01: Train map again: two alleys by each base lead to the wolves, each under an inhibitor tower. Wolves and the buff camp sit closer to their own base, the bottom lane is 1200 wide between the outer towers, the fountain is a big circle of its own behind the base, the nexus stands further back

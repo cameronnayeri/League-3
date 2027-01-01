@@ -905,9 +905,7 @@ function react(e) {
           t: 0
         });
       }
-      if (e.t === me && e.n > 8) {
-        S('hurt');
-      }
+      // no sound for getting hurt yourself, Cameron's call. The old one is still in sound.js as `hurt`
       return;
     case 'wind': {
       const n = said(e.u).wind;
