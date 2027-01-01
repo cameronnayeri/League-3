@@ -209,8 +209,8 @@ const Snd = (() => {
   });
   // the cowgirl's, Cameron's own mixes from her sound board. fx/crow-sound.js says when each one plays
   Object.assign(REC, {
-    crowshot: [['crow/shot1', 'crow/shot2', 'crow/shot3'], 0.53, 0.06, 1],
-    crowlever: [['crow/lever1', 'crow/lever2', 'crow/lever3', 'crow/lever4'], 0.2, 0.04, 1], // with the casing on the street
+    crowshot: [['crow/shot1', 'crow/shot2', 'crow/shot3'], 0.53, 0.06, 1, .004],
+    crowlever: [['crow/lever1', 'crow/lever2', 'crow/lever3', 'crow/lever4'], 0.2, 0.04, 1, .004], // with the casing on the street
     crowhit: [['crow/hit1', 'crow/hit2', 'crow/hit3', 'crow/hit4'], 0.14, 0.04, 1],
     crowqshot: [['crow/qshot1', 'crow/qshot2', 'crow/qshot3'], 0.54, 0.08, 1],
     crowqhit: [['crow/qhit1', 'crow/qhit2', 'crow/qhit3', 'crow/qhit4'], 0.2, 0.06, 1], // Each bounce is a note higher, UP in fx/crow-sound.js
@@ -218,9 +218,6 @@ const Snd = (() => {
     crowbang: [['crow/bang1', 'crow/bang2'], 0.42, 0.06, 1],
     crowroll: [['crow/roll1', 'crow/roll2', 'crow/roll3'], 0.29, 0.04, 1],
     crowquick: [['crow/load1', 'crow/load2', 'crow/load3', 'crow/load4'], 0.54, 0.04, 1], // the roll fills her gun
-    crowclick: [['crow/click'], 0.21, 0.03, 1], // how many shots are left, left() in fx/crow-sound.js. Claude's first choice, Cameron has not picked yet
-    crowtube: [['crow/tube'], 0.19, 0.05, 1],
-    crowempty: [['crow/empty'], 0.29, 0.05, 1],
     crowreload: [['crow/reload1', 'crow/reload2', 'crow/reload3'], 0.36, 0.04, 1], // after six shots, 1.8 s with the lever at the end
     crowbell: [['crow/rbell'], 0.42, 0.1, 1], // R pressed, the pick with the bell ringing longer, as asked
     crowready: [['crow/ready1', 'crow/ready2'], 0.41, 0.08, 1], // her last bullet is next, the pick with a raven added, as asked
@@ -230,7 +227,7 @@ const Snd = (() => {
     crowaway: [['crow/off1', 'crow/off2', 'crow/off3'], 0.25, 0.05, 1], // the crow leaves her hat
     crowcaw: [['crow/caw1', 'crow/caw2', 'crow/caw3'], 0.05, 0.08, 1], // and calls from far away
     crowpout: [['crow/pdraw1', 'crow/pdraw2', 'crow/pdraw3', 'crow/pdraw4'], 0.17, 0.04, 1], // her pistol (Q): Cameron's picks
-    crowpshot: [['crow/pshot1', 'crow/pshot2', 'crow/pshot3', 'crow/pshot4'], 0.24, 0.04, 1], // a western shot with a twang, fine for now says Cameron, the sixth too
+    crowpshot: [['crow/pshot1', 'crow/pshot2', 'crow/pshot3', 'crow/pshot4'], 0.24, 0.04, 1, .004], // a western shot with a twang, fine for now says Cameron, the sixth too
     crowplast: [['crow/plast'], 0.52, 0.06, 1], // the sixth
     crowphit: [['crow/phit1', 'crow/phit2', 'crow/phit3'], 0.11, 0.03, 1],
     crowpaway: [['crow/paway1', 'crow/paway2'], 0.19, 0.04, 1],
@@ -453,20 +450,20 @@ const Snd = (() => {
     if (!ac) return;
     room.set(k);
   }
-  function play(n, at, rate = 1, k = 1, wait = 0) { // wait: seconds until it starts, exact to the sample
+  function play(n, at, rate = 1, k = 1) {
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];
     const rv = R ? R[2] : S[n][3];
     rate *= R ? R[3] : 1;
     const t = ac.currentTime;
-    if (!wait && t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
+    if (t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
     if (at) {
       const d = Math.hypot(at.x - ear.x, at.y - ear.y);
       if (d > 2600) return null;
       k /= 1 + (d / 1000) ** 2;
     }
-    if (!wait) heard[n] = t;
+    heard[n] = t;
     const bs = BK[n];
     const s = ac.createBufferSource();
     const g = ac.createGain();
@@ -484,7 +481,7 @@ const Snd = (() => {
     const e = ac.createGain();
     e.gain.value = rv;
     p.connect(e).connect(wet);
-    s.start(t + wait);
+    s.start();
     /* for a long sound that has to stop early */
     s.quiet = () => {
       g.gain.setTargetAtTime(0, ac.currentTime, .04);

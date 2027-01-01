@@ -35,8 +35,12 @@ fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0,
   const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
   for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
   const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
-for (const n of [4, 3, 2, 1, 0]) { fresh(); ev('crowleft', { n }); const c = log.filter(l => l[0] === 'crowclick'); ok(`${n} left: as many clicks, each count lower than the one before`, c.length === n && (!n ? said() === 'crowempty' : n === 4 || c[0][2] < was) && log.some(l => l[0] === 'crowtube') === (n === 1 || n === 2), said()); var was = n && c[0][2]; }
-fresh(); S.heard({ s: 'crowleft', u, n: 3 }, false, play); ok('nobody else hears it', !log.length);
+const gun = (n, mine, o = {}) => { fresh(); S.basic('loose', { u: { ...u, crH: n, ...o } }, mine, play); run(.5); return log.map(l => [l[0], +(12 * Math.log2(l[2])).toFixed(1)]); };
+const heard = [3, 2, 1, 0].map(n => gun(n, true)), step = i => heard.map(h => h[i][1]);
+ok('every shot sinks, and the first is the sound as picked', step(0)[0] === 0 && step(0).every((v, i, a) => !i || a[i - 1] - v >= 2), step(0).join());
+ok('so does the lever, further', step(1).slice(0, 3).every((v, i, a) => !i || a[i - 1] - v >= 4), step(1).join());
+ok('the revolver too', [4, 3, 2, 1, 0].map(n => gun(n, true, { chroma: 0 })[0]).every((h, i, a) => h[0] === 'crowpshot' && (!i || a[i - 1][1] - h[1] >= 2)));
+ok('nobody else hears it', [3, 1].every(n => gun(n, false).every(h => Math.abs(h[1]) <= .5)));
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');
