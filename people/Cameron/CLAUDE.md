@@ -206,6 +206,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Anime dust: `tuft(x, y, size, life, dx, dy)` is a kick of sharp wedges, `billow(x, y, size, life, dx, dy)` smoke with a thin tail and a curled head, `dustKick(x, y, dx, dy, n, { size, life, color }, big)` one push of the foot. dx, dy is the way the dust goes. `dashDust` puts them together. Round puffs for vents and smog: `dust`, `dustBurst`
 - `color` gives a piece its own color. Without it the colors are the ones Ike sets with `bladeLook()`, so another champion should always pass one.
 
+## Held items
+
+- `/hold` (`public/hold.html`, `public/hold-page.js`) makes the numbers, `public/holds.js` keeps them, `public/held.js` moves the bones after every clip, in the tool and in a match with the same code. `test/held.js` checks it.
+- When Cameron pastes what Copy for Claude gives: put each champion's part in `LIST` in `holds.js`, over what is there for that item. A file it names goes to `public/assets/held/` and `file` becomes `held/<name>.glb` (turn an .fbx into a .glb first). A champion whose key starts with `my:` is not in the game yet: use those numbers when their model is built.
+- A new champion, or a new thing with its own bone: one line in `SHOW` in `holds.js`. Something a match hides during a move: `HIDE`.
+- Not for Servo and Beebo, who are moved by code (`servo.js`, `human.js`).
+
 ## Bodies
 
 - `fallen()` in `world.js` draws a dead champion: their idle held still, tipped over by `lean`, with arms and legs gone slack by `limp` (`SLACK` in `gfx.js`, by bone names). There are no death moves. Goro and Servo fall on their side (`SIDEWAYS`). The training dummy still breaks.
@@ -312,6 +319,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: A tool to put guns, swords and other things in hands: `/hold`, also under Workshop in the menu (Held items). Pick a champion, drag the item, turn it, size it, close the fingers and let the other hand hold on, while any of their moves plays. It takes new items and new characters from .glb and .fbx files. What you try shows in your own matches at once. Copy for Claude gives the numbers for everyone
 - 2027-01-01: Servo, Boulder and Tarot have splash arts, in the list on the right of the menu and as their portraits. Servo's placeholder portrait is gone. On `main` too
 - 2026-12-29: On `main` (PR 34): everything new up to v340. The new kits of Ike, Roamer and Snorkel, Snorkel's two shot R, bodies, ghosted, splash arts, portraits, the face in the bar, Shift, Clobber's W and R effects. Still only on the Cameron branch: Tarot and Teleport in style 2, style 5, chromas, the new HP bars, the music
 - 2026-12-29: Shift and Q, W, E or R shows the range and where it hits first, a left click uses it. Right click, Esc or S calls it off. With a point to spend, Shift still levels the ability up. Abilities with nothing to aim go off at once. For every champion

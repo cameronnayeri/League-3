@@ -35,11 +35,12 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
 files['/editor'] = fs.readFileSync(here('editor.html')); // the map editor: draw a map with curves, shapes and brushes
+files['/hold'] = fs.readFileSync(here('hold.html')); // the held items tool: puts guns and other things in hands
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
 for (const [u, f] of [['three.module.js', 'build/three.module.js'], ['three.core.js', 'build/three.core.js'], ['addons/loaders/GLTFLoader.js', 'examples/jsm/loaders/GLTFLoader.js'], ['addons/utils/BufferGeometryUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js'], ['addons/utils/SkeletonUtils.js', 'examples/jsm/utils/SkeletonUtils.js']]) files['/three/' + u] = fs.readFileSync(three(f));
 // the glow on the effects layer (vfx.js)
@@ -51,6 +52,9 @@ for (const f of [
 ]) {
   files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f));
 }
+// only for the held items tool
+const HOLD = ['controls/OrbitControls.js', 'controls/TransformControls.js', 'loaders/FBXLoader.js', 'curves/NURBSCurve.js', 'curves/NURBSUtils.js', 'libs/fflate.module.js'];
+for (const f of HOLD) files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f));
 // pictures for the effects
 for (const f of fs.readdirSync(here('vfx'))) {
   if (/\.png$/.test(f)) files['/vfx/' + f] = fs.readFileSync(here('vfx/' + f));
@@ -68,7 +72,7 @@ if (fs.existsSync(assets)) {
     if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
   }
 }
-for (const d of ['face', 'item', 'fx', 'bld', 'chroma', 'music', 'theme', 'splash']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png|mp3)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+for (const d of ['face', 'item', 'fx', 'bld', 'chroma', 'music', 'theme', 'splash', 'held']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png|mp3)$/.test(f) || (d === 'bld' && /\.json$/.test(f)) || (d === 'held' && /\.glb$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
@@ -99,12 +103,15 @@ const MODULES = Object.keys(files).filter(k => /^\/three\//.test(k) || (/^\/[\w-
     if (k.startsWith('/three/addons/')) imports[k.slice(1)] = stamped(k);
   }
   const seen = Object.fromEntries(Object.keys(files).filter(k => /^\/(assets|moves|vfx)\//.test(k)).map(k => [k.slice(1), tags[k]]));
-  const page = String(files['/'])
+  const toolOnly = k => k === '/hold-page.js' || HOLD.some(f => k === '/three/addons/' + f); // the game itself does not need these
+  const whole = (f, ahead) => String(files[f])
     .replace('window.ONLINE=1;', () => `window.ONLINE=1;window.VER='${ver}';window.TAGS=${JSON.stringify(seen)};window.at=p=>TAGS[p]?p+'?v='+TAGS[p]:p;`)
-    .replace(/<script type="importmap">.*?<\/script>/, () => `<script type="importmap">${JSON.stringify({ imports })}</script>` + MODULES.filter(k => !/grounddemo/.test(k)).map(k => `<link rel="modulepreload" href="${stamped(k)}">`).join(''))
+    .replace(/<script type="importmap">.*?<\/script>/, () => `<script type="importmap">${JSON.stringify({ imports })}</script>` + MODULES.filter(ahead).map(k => `<link rel="modulepreload" href="${stamped(k)}">`).join(''))
     .replace(/(<script[^>]* src=|<link rel="stylesheet" href=)"([\w/.-]+)"/g, (all, tag, f) => (tags['/' + f] ? `${tag}"${stamped('/' + f)}"` : all));
-  files['/'] = Buffer.from(page);
+  files['/'] = Buffer.from(whole('/', k => !/grounddemo/.test(k) && !toolOnly(k)));
+  files['/hold'] = Buffer.from(whole('/hold', k => toolOnly(k) && !/FBX|curves|fflate/.test(k)));
   seal('/');
+  seal('/hold');
 }
 // the old model lab: the Workshop does its job now
 const web = http.createServer((q, s) => {
@@ -158,7 +165,7 @@ const web = http.createServer((q, s) => {
 
   const etag = `"${tags[p]}"`;
   const h = {
-    'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' ? 'html' : p.split('.').pop()],
+    'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' || p === '/hold' ? 'html' : p.split('.').pop()],
     etag,
     'cache-control': q.url.endsWith('?v=' + tags[p]) ? 'public, max-age=31536000, immutable' : 'no-cache',
     'x-content-type-options': 'nosniff'

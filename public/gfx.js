@@ -11,6 +11,7 @@ import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails } from './tails.js'; // the long skirt of a coat
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
+import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
 import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
@@ -1123,8 +1124,17 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   };
   /* finished assets from the pipeline: a .glb with its own skeleton and clips */
   const loader = new GLTFLoader();
+  const keyOf = url => url.split('/').pop().split('.')[0];
   async function load(url) {
     const file = await loader.loadAsync(url);
+    const key = keyOf(url);
+    for (const [name, h] of window.Holds ? Holds.added(key) : []) { // things he holds that are not in his model
+      try {
+        addTo(THREE, file.scene, name, h, (await loader.loadAsync((window.at || String)('assets/' + h.file))).scene);
+      } catch (e) {
+        console.error('Could not open ' + h.file, e);
+      }
+    }
     return PF.span('Model ' + url.split('/').pop().split('?')[0], () => opened(url, file));
   }
   function opened(url, gl) {
@@ -1176,6 +1186,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       unit: unitOf(gl.scene),
       rad,
       url,
+      key: keyOf(url),
       template: root,
       clips: gl.animations,
       tris: Math.round(tris),
@@ -2581,7 +2592,9 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
         if (inst.limp) for (const [b, q] of inst.limp) b.quaternion.copy(q);
         inst.limp = null;
         letGo(inst);
+        loosen(inst);
         play(inst, it.anim);
+        if (window.Holds) held(THREE, inst, Holds.of(m.key), it.anim);
         if (it.grip && !it.flip) grip(THREE, inst, it.grip);
         if (it.limp > 0) slacken(inst, it);
       }
