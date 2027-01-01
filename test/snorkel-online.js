@@ -8,6 +8,7 @@ const { srv, player, server, started } = online();
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
   A.L.send({ k: 'room', mode: 'practice' }); // there numbers can change during the match, for her second kit
+  A.L.send({ k: 'map', key: 'city' }); // these spots are open there
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);

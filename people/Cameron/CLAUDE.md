@@ -175,6 +175,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Smokey's files
 
+- Second kit (`vKind` 2, a switch under Practice, the old one is the start until all of it is in): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
+
 - Players see the name Jerry, files and code say `smokey`.
 
 - Smoke: `public/fx/wisps.js`, for anything that smoulders: `wisp(key, x, y, z)` every picture. Each piece remembers where it left the tip, so it trails by itself. `wisp.on` on 0 brings the old puffs back.
@@ -322,7 +324,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
-- Her feet: the Tripo model has them built 17 degrees outward and the Mixamo run adds as much again. `shape.toes` in `tune.json` turns the model's, `toes` under `clips` the ones of a recorded move (`point()` in `build.py` keeps the soles as flat as recorded). Her walks without the repeater take the legs of `walk`, their arms are in `moves.json`: `swingL` goes against the legs by itself, `calm` takes the bounce of her body out of the left hand.
+- Her feet: the Tripo model has them built 17 degrees outward and the Mixamo run adds as much again. `shape.toes` in `tune.json` turns the model's, `toes` under `clips` the ones of a recorded move (`point()` in `build.py` keeps the soles as flat as recorded). Her walks without the repeater take the legs of `walk`, their arms are in `moves.json`: `swingL` and `swingR` go against the legs by themselves, `jog` adds bounce to the right hand, `calm` takes the bounce of her body out of the left hand.
 - Her roll is Cameron's Mixamo dive roll. `tumble` under `clips` in `tune.json` cuts it. `build.py` takes the turn head over heels out of the move and writes it into `crow.json`, and `world.js` and `gfx.js` turn her while it plays, after the coat and the braid have swung, or the cloth is whipped round her. Any model can use that.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
@@ -390,11 +392,18 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## The Train map
 
-- Shapes in `public/maps.js`, blue half only, the red half is its mirror. `t29` is the big block between the lanes that keeps people from crossing near a base: leave it whole. The fountain is found by `loadMap()` in `engine.js`: up to 1100 units behind the nexus, as far as there is room. Only the fountain heals, standing at the nexus does not.
+- Shapes in `public/maps.js`, blue half only, the red half is its mirror. The base wall between the lanes is `t29` and `t43`, with a gate in the middle (`t44`). Two alleys lead from the lanes to the wolves (between `t29` and `t39`, `t43` and `t40`), each opens within 600 of an inhibitor tower: keep it that way. The wolves and the buff camp each sit in a curved wall with room to walk around the circle (at least 120 units between circle and wall).
+- A shape of kind `gate` (a line, `w` how thick) is a door only the team whose half it stands in walks and sees through. For everybody else it is a wall, shots fly through. `n.gate` in `engine.js`, and `SIDE` says whose turn it is: set it before anything that walks for one unit. Drawn by `gating()` in `world.js`. `npm test gate` checks it.
+- `mid` on a lane shape makes it that much wider in the middle of the map (`wideAt()` in `mapgen.js`, `wide` on a path has the width at each point). The bottom lane has 220.
+- The fountain is found by `loadMap()` in `engine.js`: up to 1260 units behind the nexus, as far as there is room. Only the fountain heals, within `padR` (720 in a round fountain of its own, else 620).
 
 ## Log
 
 - 2027-01-01: With R and Q together, Rook's ring comes up only for the last bullet, not during the quick shots before it. Those still have the clack, and the blue bullet over her head beats
+- 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
+- 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
+- 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
+- 2027-01-01: Train map again: two alleys by each base lead to the wolves, each under an inhibitor tower. Wolves and the buff camp sit closer to their own base, the bottom lane is 1200 wide between the outer towers, the fountain is a big circle of its own behind the base, the nexus stands further back
 - 2027-01-01: Rook's ring while her last bullet is ready sits around the middle of her revolver and has no lightning. With R and Q together her last bullet comes as fast as another quick shot, and the gun spin fits in between. Enemies now hear the warning during her last two quick shots
 - 2027-01-01: The small blobs in vent and brush smoke rise from below, in the shade at first, grow on the way up and melt in behind the top, instead of swelling up on the spot like pimples
 - 2027-01-01: Rook's shots left: the loud clicks are gone. The cylinder turns under each shot, deeper every time, with a faint ring. Her revolver has its own reload sounds
