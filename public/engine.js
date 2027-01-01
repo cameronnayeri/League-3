@@ -28,9 +28,12 @@ const CHAMPS = CAST.champs;
 const BLINK = { cd: 240, len: 400 };
 const RUSH = { cd: 180, dur: 8, up: .35 };
 const SPELLS = { ignite: { cd: 180, range: 600, dmg: 70, dmgLv: 20, dur: 5, cut: 40 }, heal: { cd: 240, hp: 80, hpLv: 15, ally: 850, up: 30, upDur: 1 }, barrier: { cd: 180, hp: 100, hpLv: 15, dur: 2.5 }, exhaust: { cd: 210, range: 650, slow: 30, weak: 40, dur: 2.5 }, cleanse: { cd: 210, dur: 3, less: 65 }, teleport: { cd: 300, chan: 4, near: 500, back: 30 } };
+/* the trinket, on key 4 for everyone: a circle that shows a place at once. After Scouting Ahead, the trinket of League's Brawl: 60 s, and whoever it catches
+   stays revealed for 3. Cameron wants it to last 10 s. How far and how big is not written down for that one, so those two come from its sister item, Arcane Sweeper */
+const TRINKET = { cd: 60, range: 800, size: 375, dur: 10, show: 3 };
 const SIGHTS = { champ: 1250, minion: 900, building: 1100 };
 const copy = o => JSON.parse(JSON.stringify(o));
-const fresh = () => copy({ MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, SIGHTS });
+const fresh = () => copy({ MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, TRINKET, SIGHTS });
 /* summoner spells, in the order the pickers show them. Everyone starts with the first two, Blink on D and Rush on F */
 const SPELL = ['blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport'];
 const SPELL_NAME = { blink: 'Blink', rush: 'Rush', ignite: 'Ignite', heal: 'Heal', barrier: 'Barrier', exhaust: 'Exhaust', cleanse: 'Cleanse', teleport: 'Teleport' };
@@ -80,6 +83,7 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
 tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.assist', 'All champions', 'Assist counts for', 0, 60, 1, ' s'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
 tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
+tune('TRINKET.dur', 'Trinket', 'Shows the place for', .5, 60, .5, ' s'); tune('TRINKET.size', 'Trinket', 'Circle size', 100, 1500, 25, ' units'); tune('TRINKET.range', 'Trinket', 'Range', 100, 4000, 25, ' units'); tune('TRINKET.cd', 'Trinket', 'Cooldown', 1, 300, 1, ' s'); tune('TRINKET.show', 'Trinket', 'Enemies it catches stay revealed for', 0, 20, .5, ' s');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
   T('BLINK.len', 'Blink distance', 50, 2000, 10, ' units'); T('BLINK.cd', 'Blink cooldown', 1, 600, 1, ' s'); T('RUSH.up', 'Rush speed', 0, 3, .05, ' x'); T('RUSH.dur', 'Rush lasts', 1, 30, .5, ' s'); T('RUSH.cd', 'Rush cooldown', 1, 600, 1, ' s');
   S('ignite', 'dmg', 'Ignite damage at level 1', 0, 1000, 5); S('ignite', 'dmgLv', 'Ignite damage added per level', 0, 200, 1); S('ignite', 'dur', 'Ignite lasts', .5, 20, .5, ' s'); S('ignite', 'cut', 'Ignite cuts healing by', 0, 100, 5, '%'); S('ignite', 'range', 'Ignite range', 100, 2000, 10, ' units'); S('ignite', 'cd', 'Ignite cooldown', 1, 600, 1, ' s');
@@ -952,7 +956,7 @@ function World(mapSettings, opt = {}) {
   let n = M.nav;
   const rules = Object.assign({}, RULES, { gold: Object.assign({}, RULES.gold, opt.gold) });
   const num = fresh();
-  const { MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, SIGHTS } = num;
+  const { MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, TRINKET, SIGHTS } = num;
   num.rules = rules;
   if (M.arena) Object.assign(rules, { respawn: 2, respawnLv: 0 });
   if (M.duel) Object.assign(rules, { respawn: 2.5, respawnLv: 0, xp: 0 }); // rounds: see round()
@@ -962,6 +966,10 @@ function World(mapSettings, opt = {}) {
   let vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
   const inBush = [new Set(), new Set()];
   let lookT = 0;
+  /* what a trinket shows: every spot in its circle, over walls and into brush. Only the spots, so the rest of that brush stays dark */
+  let scout = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
+  const scouted = [false, false];
+  w.scout = scout;
   w.vis = vis;
   w.inBush = inBush;
   w.lookN = 0;
@@ -985,6 +993,15 @@ function World(mapSettings, opt = {}) {
 
     for (let i = 0; i < eye.count; i++) seen[cells[i]] = 1;
   }
+  function cellsIn(x, y, r, f) {
+    const y1 = Math.min(n.H - 1, Math.floor((y + r - n.oy) / n.D));
+    const x1 = Math.min(n.W - 1, Math.floor((x + r - n.ox) / n.D));
+    for (let j = Math.max(0, Math.floor((y - r - n.oy) / n.D)); j <= y1; j++) {
+      for (let i = Math.max(0, Math.floor((x - r - n.ox) / n.D)); i <= x1; i++) {
+        if (Math.hypot(n.ox + (i + .5) * n.D - x, n.oy + (j + .5) * n.D - y) <= r) f(j * n.W + i);
+      }
+    }
+  }
   function look() {
     if (--lookT > 0) return;
     lookT = 6;
@@ -992,6 +1009,15 @@ function World(mapSettings, opt = {}) {
     for (const team of CL ? [0] : [0, 1]) {
       vis[team].fill(0);
       inBush[team].clear();
+    }
+    for (const team of [0, 1]) {
+      if (scouted[team]) scout[team].fill(0);
+      scouted[team] = false;
+    }
+    for (const z of w.zones) {
+      if (z.k !== 'scout' || z.done || z.team > (CL ? 0 : 1)) continue;
+      scouted[z.team] = true;
+      cellsIn(z.x, z.y, z.r, c => (scout[z.team][c] = vis[z.team][c] = 1));
     }
     const done = [[], []];
     for (const u of w.units) {
@@ -1034,7 +1060,7 @@ function World(mapSettings, opt = {}) {
     const c = cell(n, x, y);
     if (c < 0 || !vis[team][c]) return false;
     const b = n.bush[c];
-    return !b || inBush[team].has(b);
+    return !b || scout[team][c] === 1 || inBush[team].has(b);
   };
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
@@ -1207,7 +1233,7 @@ function World(mapSettings, opt = {}) {
       xp: 0,
       pts: c.bare ? 0 : 1,
       rank: { q: 0, w: 0, e: 0, r: 0 },
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, t: 0 },
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
       chroma: o.chroma || 0, // other colors, chromas.js. Only a look
       gold: rules.startGold,
@@ -1350,7 +1376,7 @@ function World(mapSettings, opt = {}) {
       : ((((at(cdOf(u.def, k), u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
-  w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
+  w.cool = (u, k) => (k === 't' ? (u.free ? 1 : TRINKET.cd) : k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
 
   function give(u, g) {
     if (CL) return;
@@ -2452,6 +2478,23 @@ function World(mapSettings, opt = {}) {
     }
   }
 
+  /* the trinket: at once and at any moment, also in the middle of an ability. Too far away goes as far as it reaches */
+  function trinket(u, c) {
+    if (u.cd.t > 0) return emit('no', { u, s: 'Trinket is not ready' });
+    if (u.port) return;
+    const a = aim(u, c);
+    const m = Math.min(a[2], TRINKET.range);
+    const z = zone(u, 'scout', u.x + a[0] * m, u.y + a[1] * m, TRINKET.size, TRINKET.dur);
+    /* the other team sees the circle where they can see any part of it */
+    z.spots = [z, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: z.x + Math.cos((i * Math.PI) / 4) * z.r * .8, y: z.y + Math.sin((i * Math.PI) / 4) * z.r * .8 }))];
+    u.cd.t = w.cheat.cd || u.free ? 1 : TRINKET.cd;
+    u.recall = 0;
+    lookT = 0;
+    emit('scout', { u, x: z.x, y: z.y });
+    if (CL) return;
+    for (const t of w.champs) if (foes(u, t) && !t.dead && dist(t, z) < z.r + t.r) t.revT = Math.max(t.revT || 0, TRINKET.show);
+  }
+
   /* ---------- player commands. This is all a client ever sends ---------- */
   w.send = (pid, c) => inbox.push({ pid, c });
   function obey(u, c) {
@@ -2488,7 +2531,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (u.dead) return;
-    if (u.cast && u.cast.shut && (k === 'd' || k === 'f')) return;
+    if (u.cast && u.cast.shut && (k === 'd' || k === 'f' || k === 't')) return;
     /* in the phone booth */
     if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse' && !(u.halt > 0)) return summon(u, k, c);
     /* works while stunned */
@@ -2512,6 +2555,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (k === 'd' || k === 'f') return summon(u, k, c);
+    if (k === 't') return trinket(u, c);
     // standing still while teleporting. S or the key again stops it
     if (u.port) {
       if (k === 'stop') stopPort(u, 1);
@@ -4853,6 +4897,7 @@ function World(mapSettings, opt = {}) {
       n.block = block;
     } else if (!fit) {
       vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
+      scout = w.scout = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
       w.vis = vis;
     }
 
@@ -5022,6 +5067,6 @@ function World(mapSettings, opt = {}) {
 
 // who can be picked, in the order they are in champs.js. dev: somebody who is not finished
 const ROSTER = Object.keys(CHAMPS).filter(k => !CHAMPS[k].dev);
-root.Moba = { STATS, EXTRAS,  BLD, BLD_NAME, SPELL, SPELL_NAME, SPELLS, pickSpells, ROSTER, TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, clamp, dist };
+root.Moba = { STATS, EXTRAS,  BLD, BLD_NAME, SPELL, SPELL_NAME, SPELLS, pickSpells, ROSTER, TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, TRINKET, clamp, dist };
 if (typeof module !== 'undefined') module.exports = root.Moba;
 })(typeof window !== 'undefined' ? window : globalThis);

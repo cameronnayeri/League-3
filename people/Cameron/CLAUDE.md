@@ -124,6 +124,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
+
 Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
 
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
@@ -345,6 +347,15 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
 - The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
 
+## The trinket on key 4
+
+- Everyone has it: a circle that shows a place to the team at once for 10 s, over walls and into smoke. `TRINKET` and `trinket()` in `engine.js`, sliders under Trinket in Numbers. The command, the cooldown (`u.cd.t`, `cdt` in `net.js`) and the button are all called `t`.
+- After Scouting Ahead, the trinket of League's Brawl: 60 s cooldown, and enemy champions it catches stay revealed for 3 s. Its range and size are not written down anywhere, so 800 and 375 come from Arcane Sweeper, the Arena one.
+- The circle is a zone called `scout`. `look()` puts its spots in `w.scout[team]`, and `lit()` asks that first. Only those spots count, so the rest of the same smoke stays hidden. Enemies see the circle where they can see any part of it (`z.spots`).
+- `public/fx/scout.js` draws it (references are at its top), the same in every style. `shown()` in `vents.js` opens smoke that lies in it, only for your own team.
+- Bag slots are used with 1, 2, 3, 5, 6 and 7 now, like in League (`BAGKEYS` in `game.js`).
+- Bots use it when somebody they just saw went into smoke close by (`scout()` in `bots.js`). `test/trinket.js` and `test/trinket-online.js` check it.
+
 ## Hit areas on the ground
 
 - `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street), Ike Q (`markstab`, red splinters). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
@@ -394,6 +405,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Everyone has a trinket on key 4: a circle that shows a place to your team for 10 s, also in smoke and behind walls. Shift and 4 shows it first. Bag slots are now on 1, 2, 3, 5, 6 and 7
 - 2027-01-01: The small blobs in vent and brush smoke rise from below, in the shade at first, grow on the way up and melt in behind the top, instead of swelling up on the spot like pimples
 - 2027-01-01: Rook's shots left: the loud clicks are gone. The cylinder turns under each shot, deeper every time, with a faint ring. Her revolver has its own reload sounds
 - 2027-01-01: Rook's left arm hangs calmly at her side when she walks with the revolver, with only a small sway

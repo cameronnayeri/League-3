@@ -243,6 +243,24 @@ function within(u, x, y, dt) {
   dims.set(u, k);
   return k;
 }
+/* a trinket of your own team shows this place: clouds that lie in it for a third or more are open, also when nobody is in there. Never for an enemy's: nothing here may tell more than this page knows */
+const shows = new WeakMap(); // looked up five times a second: a vent can start meanwhile
+function shown(z) {
+  if (!nav) return;
+  let s = shows.get(z);
+  if (!s || Math.abs(env.NOW - s.at) > .2) shows.set(z, (s = { at: env.NOW, ids: inside(z.x, z.y, z.r) }));
+  for (const b of s.ids) busy.add(b);
+}
+function inside(x, y, r) {
+  const ids = [], all = new Map();
+  for (let j = Math.max(0, Math.floor((y - r - nav.oy) / nav.D)); j <= Math.min(nav.H - 1, Math.floor((y + r - nav.oy) / nav.D)); j++)
+    for (let i = Math.max(0, Math.floor((x - r - nav.ox) / nav.D)); i <= Math.min(nav.W - 1, Math.floor((x + r - nav.ox) / nav.D)); i++) {
+      const b = nav.bush[j * nav.W + i];
+      if (b && Math.hypot(nav.ox + (i + .5) * nav.D - x, nav.oy + (j + .5) * nav.D - y) <= r) all.set(b, (all.get(b) || 0) + 1);
+    }
+  for (const [b, k] of all) { let of = 0; for (const q of nav.bush) if (q === b) of++; if (k >= of / 3) ids.push(b); }
+  return ids;
+}
 /* only bodies and what they hold (they have an ink line): light and shadows would turn into solid shapes. Simple meshes share one material between all copies */
 function shadow(items, from, k) {
   for (let i = from; i < items.length; i++) { const it = items[i]; if (!it.ink || !it.model || it.model.kind === 'mesh') continue; it.dim = k * S.dim; it.see = (it.see ?? 1) * (1 - k * S.clear); }
@@ -324,5 +342,5 @@ function smogging(o, dt, items) {
   floor.g.setDrawRange(0, floor.n); floor.at.clearUpdateRanges(); floor.at.addUpdateRange(0, floor.n * 3); floor.at.needsUpdate = true;
   items.push({ model });
 }
-return { smogMap, within, shadow, smogging, smogJobs };
+return { smogMap, within, shown, shadow, smogging, smogJobs };
 };
