@@ -261,7 +261,9 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       d.hidden = !Chromas.has(key);
       if (d.hidden || was === key + chroma) return;
       was = key + chroma;
-      d.replaceChildren(...Chromas.buttons(key, chroma, n => pt('chroma', { n })));
+      const pick = n => pt('chroma', { n });
+      d.replaceChildren(...Chromas.buttons(key, chroma, pick));
+      if (Chromas.LIST[key].coat) d.append(el('i', 'br'), ...Chromas.buttons(key, chroma, pick, false, true)); // on a row of their own
     };
     up();
     rows.push(up);

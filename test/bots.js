@@ -65,3 +65,46 @@ const low = (share, foe) => {
 ok('with 40% health and nobody there, a bot stays', low(.4) === 'stayed');
 ok('with 10% health it goes home', low(.1) === 'left');
 ok('but takes a kill that is one hit away first', low(.15, 1) === 'killed');
+
+/* two at the top and one at the bottom, and a person counts */
+const split = (key, person) => {
+  const w = M.World(M.cleanMap(MAPS[key]));
+  for (const c of ['drunk', 'snorkel', 'nue'].slice(0, person < 0 ? 3 : 2)) w.addBot(0, c, { mode: 'fight', skill: 'hard' });
+  const h = person < 0 ? null : w.join(90, 0, 'ike'), p = h && w.map.paths[person].pts, at = h && p[p.length >> 1];
+  for (let i = 0; i < 60 * 45; i++) {
+    if (h && w.t > 15) { h.x = at.x; h.y = at.y; h.hp = h.max; }
+    w.tick();
+  }
+  const on = [0, 0];
+  for (const c of w.champs) on[c.bot ? c.lane : person]++;
+  return { on: on + '', low: w.champs.filter(c => c.bot && c.lane === 1).map(c => c.key) + '' };
+};
+for (const key of ['city', 'train']) {
+  const a = split(key, -1);
+  ok(`${key}: three bots go two to the top, one to the bottom, and not the supporter`, a.on === '2,1' && a.low === 'nue', `${a.on} ${a.low}`);
+  ok(`${key}: with a person at the top one bot joins them`, split(key, 0).on === '2,1');
+  ok(`${key}: with a person at the bottom both bots go to the top`, split(key, 1).on === '2,1');
+}
+
+/* jungle camps: only right after pushing a wave, seldom, never the one closest to their own base */
+{
+  const w = M.World(M.cleanMap(MAPS.city)), had = new Map();
+  let trips = 0, wrong = 0, idle = 0;
+  for (const t of [0, 1]) for (const c of ['servo', 'nue', 'clobber']) w.addBot(t, c, { mode: 'fight', skill: 'hard' });
+  for (let i = 0; i < 60 * 60 * 7; i++) {
+    w.tick();
+    if (i % 6 === 0) for (const u of w.champs) {
+      const c = (u.ai && u.ai.camp) || null;
+      if (c && had.get(u) !== c) {
+        const pad = w.map['pad' + u.team], d = q => Math.hypot(q.x - pad.x, q.y - pad.y);
+        trips++;
+        if (w.camps.every(q => d(q) >= d(c))) wrong++;
+        if (!(w.t - u.ai.pushT < 9)) idle++;
+      }
+      had.set(u, c);
+    }
+  }
+  ok('bots never take the camp closest to their base', wrong === 0, wrong);
+  ok('and the others only right after pushing a wave', idle === 0, idle);
+  ok('and seldom', trips <= 18, trips);
+}

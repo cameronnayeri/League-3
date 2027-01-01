@@ -12,7 +12,7 @@ import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails, CAPE } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
-import { Hair, BRAID, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
+import { Hair, BRAID, BARE, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -1662,6 +1662,35 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     }
   }
 
+  /* the same mesh without the triangles that hang on the bones of a long coat (tail0_0 and on), or nothing if it has none. The corners are shared, only the list is new */
+  const SHORT = new WeakMap();
+  function shortOf(me) {
+    const g = me.geometry;
+    if (!me.isSkinnedMesh || !g.index) return null;
+    if (SHORT.has(g)) return SHORT.get(g);
+    const { skinIndex: J, skinWeight: W } = g.attributes, tail = me.skeleton.bones.map(b => /^tail\d/.test(b.name)), keep = [], I = g.index;
+    const hangs = i => { let w = 0; for (let k = 0; k < 4; k++) if (tail[J.getComponent(i, k)]) w += W.getComponent(i, k); return w > .5; };
+    for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!t.every(hangs)) keep.push(...t); }
+    let s = null;
+    if (keep.length < I.count) {
+      s = new THREE.BufferGeometry();
+      for (const k in g.attributes) s.setAttribute(k, g.attributes[k]);
+      s.setIndex(keep);
+      s.boundingBox = g.boundingBox;
+      s.boundingSphere = g.boundingSphere;
+    }
+    SHORT.set(g, s);
+    return s;
+  }
+  /* takes the long part off, or puts it back */
+  function bare(inst, on) {
+    if (!inst.long || !!inst.isBare === on) return;
+    inst.isBare = on;
+    for (const [me, whole, short] of inst.long) me.geometry = on ? short : whole;
+    if (inst.braids) (inst.fro = inst.braids[on ? 1 : 0]).reset();
+    if (!on) inst.skirt.reset();
+  }
+
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
@@ -1730,6 +1759,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.hair0_0) {
       if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
       inst.fro = new Hair(THREE, obj, by.cape0_0 ? BRAID : {}, 'hair', inst.cape && [inst.skirt, inst.cape]); // a braid lies on a cape and goes with it
+    }
+    /* without the long part of a cape (bare): another list of triangles, and the braid lies on the short cape and then on her back. Crow */
+    if (by.tail0_0 && by.cape0_0) {
+      inst.long = inst.meshes.map(me => [me, me.geometry, shortOf(me)]).filter(q => q[2]);
+      if (by.hair0_0) inst.braids = [inst.fro, new Hair(THREE, obj, BARE, 'hair', [inst.cape])];
     }
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.wheat0_0) inst.wheat = new Hair(THREE, obj, WHEAT, 'wheat'); // the stalk in somebody's mouth
@@ -2279,6 +2313,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (a.over && a.over.k > 0) layOver(inst, a.over);
 
     for (const b of inst.hid || []) b.scale.setScalar(1);
+    bare(inst, !!a.hide && a.hide.includes('long cape')); // not a bone
     inst.hid = a.hide ? inst.bones.filter(b => a.hide.includes(b.name)) : null;
     for (const b of inst.hid || [])
       b.scale.setScalar(
@@ -2632,6 +2667,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       }
       // a reflection: the same thing upside down, copied from the one just before it
       if (it.flip) {
+        bare(inst, !!m.pool[n - 1].isBare);
         if (inst.bones.length) {
           /* how it was before it copied somebody. This copy can be a champion of its own later, and what the other one had put away would stay put away */
           inst.loose ||= inst.bones.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
@@ -2663,7 +2699,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
-        if (inst.skirt) inst.skirt.update(dt);
+        if (inst.skirt && !inst.isBare) inst.skirt.update(dt);
         if (inst.cape) inst.cape.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);

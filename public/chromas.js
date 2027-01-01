@@ -9,12 +9,14 @@
 
    weapon: 1   not colors but another weapon: the same champion with other moves, picked with the same buttons. first is the name of number 0. Such a champion has no
    masks and parts. Rook has two: her repeater and a revolver. What the second one changes is in crow.js (six) and in her look in champs.js
+   coat: [a, b]   only with weapon: a second choice of two next to it, with buttons of its own. Both go into the one number: the weapon, plus 2 for the second
+   coat, so the list has every mix. Rook: her long cape, or only the shawl over her shoulders (bare in crow.js, and gfx.js leaves the long part out)
 
    A new chroma is one line in list, at the end: players' choices are kept by number. Another champion needs a mask first, see mask.py.
    0 is always the champion as made. Skin, face, stickers and buttons are never recolored */
 (root => {
 const LIST = {
-  crow: { weapon: 1, first: 'Repeater', pics: 0, parts: {}, list: [{ name: 'Revolver' }] },
+  crow: { weapon: 1, first: 'Repeater', pics: 0, parts: {}, coat: ['Long cape', 'Shawl'], list: [{ name: 'Revolver' }, { name: 'Repeater, shawl' }, { name: 'Revolver, shawl' }] },
   clobber: { pics: 1, dyed: ['gloves', 'hair'], parts: { coat: '#891d19', gloves: '#143c6e', boots: '#143c6e', shorts: '#9c9899', hair: '#2a2c29' }, list: [
     { name: 'Midnight', coat: '#22305f', gloves: '#c98a1e', boots: '#c98a1e', shorts: '#a8a39a' },
     { name: 'Jade', coat: '#1f7355', gloves: '#6e2a1e', boots: '#6e2a1e', shorts: '#aa9f82' },
@@ -36,10 +38,11 @@ const clean = (k, n) => (has(k) && Number.isInteger(n) && n > 0 && n <= LIST[k].
 /* the two colors of the button for one: his coat and what stands out next to it */
 const dots = (k, n) => { const c = LIST[k], q = n ? { ...c.parts, ...c.list[n - 1] } : c.parts; return [q.coat, q.boots || q.band]; };
 const nameOf = (k, n) => (n ? LIST[k].list[n - 1].name : LIST[k].first || 'Original');
-/* a button for each chroma, for the menu and the testing tools. Only in the page */
-const buttons = (k, on, pick, off) => Array.from({ length: LIST[k].list.length + 1 }, (_, n) => {
-  const b = document.createElement('button'), arm = LIST[k].weapon, [x, y] = arm ? [] : dots(k, n), name = nameOf(k, n);
-  b.type = 'button'; b.title = name; b.setAttribute('aria-label', (arm ? 'Weapon: ' : 'Colors: ') + name); b.setAttribute('aria-pressed', n === on); b.classList.toggle('on', n === on); b.disabled = !!off;
+/* a button for each chroma, for the menu and the testing tools. Only in the page. coat: the buttons of the second choice instead. Each keeps what the other one is at */
+const buttons = (k, on, pick, off, coat) => Array.from({ length: LIST[k].coat ? 2 : LIST[k].list.length + 1 }, (_, i) => {
+  const n = !LIST[k].coat ? i : coat ? (on & 1) | i << 1 : (on & 2) | i;
+  const b = document.createElement('button'), arm = LIST[k].weapon, [x, y] = arm ? [] : dots(k, n), name = coat ? LIST[k].coat[i] : nameOf(k, LIST[k].coat ? i : n);
+  b.type = 'button'; b.title = name; b.setAttribute('aria-label', (coat ? 'Coat: ' : arm ? 'Weapon: ' : 'Colors: ') + name); b.setAttribute('aria-pressed', n === on); b.classList.toggle('on', n === on); b.disabled = !!off;
   if (arm) { b.classList.add('arm'); b.textContent = name; } else { b.style.setProperty('--a', x); b.style.setProperty('--b', y); }
   b.onclick = () => { b.blur(); pick(n); }; return b; });
 root.Chromas = { buttons, LIST, has, clean, dots, nameOf };
