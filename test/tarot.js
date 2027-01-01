@@ -1,4 +1,4 @@
-/* The tarot champion: where the three cards of Q land and what each does, the Fool, the Lovers, the Chariot and Foretold */
+/* The tarot champion: the five cards of Q, the Fool, the Lovers, the Wheel of Fortune and the ult cooldowns she shows her team */
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000;
 const mk = (set = {}) => {
@@ -16,51 +16,59 @@ const mk = (set = {}) => {
   return { w, u, pal, go, foe, put, shows, K: u.def.kit, s: c => w.send('me', c), n: s => shows.filter(e => e.s === s).length, z: k => w.zones.filter(z => z.k === k && !z.done) };
 };
 const near = (a, b, d = 2) => Math.abs(a - b) <= d;
-const raw = (t, n, r = 5) => t.K[n + 'Dmg'] + t.K[n + 'Up'] * (r - 1) + t.K[n + 'Ad'] / 100 * t.u.ad;
-const hit = (t, d, v) => v * 100 / (100 + d.armor);
+const raw = (t, n, r = 5) => t.K[n + 'Dmg'] + t.K[n + 'Up'] * (r - 1) + t.K[n + 'Ap'] / 100 * t.u.ap;
+const hit = (t, d, v) => v * 100 / (100 + d.mr); // an ability, so magic resist
 
-/* ---------- Q: where it lands ---------- */
-const lands = (far, set, down = 0) => { const t = mk(set); t.s({ k: 'q', x: X + (down ? 0 : far), y: Y + (down ? far : 0) }); t.go(2.2); return t.shows.filter(e => /^tarot(star|moon|sun)$/.test(e.s)); };
-const at = l => l.map(e => Math.round(e.x - X)).join();
-{ const l = lands(500); ok('Q lands three times: star, moon, sun', l.map(e => e.s.slice(5)).join() === 'star,moon,sun'); ok('the bounces are 40 and 30% of the throw', at(l) === '500,700,850', at(l)); ok('each card is 280 across and 170 deep', l.every(e => e.wide === 140 && e.r === 85)); }
-ok('a short throw bounces a short way, so the cards overlap', at(lands(250)) === '250,350,425', at(lands(250)));
-ok('each bounce has its own share', at(lands(600, { qShare1: 100, qShare2: 25 })) === '600,1200,1350', at(lands(600, { qShare1: 100, qShare2: 25 })));
-ok('and its own fixed length, also just one of them', at(lands(600, { qFix1: 100, qFix2: 400 })) === '600,700,1100' && at(lands(600, { qFix2: 90 })) === '600,840,930', at(lands(600, { qFix2: 90 })));
-{ const t = mk(), d = t.foe(X + 265, Y); d.hp = HP; t.s({ k: 'q', x: X + 200, y: Y }); t.go(1.8); ok('standing where all three overlap: hit by each, up to the sun', near(HP - d.hp, hit(t, d, raw(t, 'qSun'))), (HP - d.hp) | 0); }
-ok('it has a longest throw, and a shortest with its slider', at(lands(3000)) === '750,1050,1275' && at(lands(20)) === '20,28,34' && at(lands(20, { qMin: 200 })) === '200,280,340', at(lands(3000)), at(lands(20)));
-ok('the share is a slider', at(lands(600, { qShare1: 100, qShare2: 100 })) === '600,1200,1800', at(lands(600, { qShare1: 100, qShare2: 100 })));
-ok('a fixed bounce is the same for every throw', at(lands(300, { qFix1: 240, qFix2: 240 })) === '300,540,780' && at(lands(700, { qFix1: 240, qFix2: 240 })) === '700,940,1180');
-{ const l = lands(500, {}, 1); ok('thrown down the screen the wide side is across that way', l.every((e, i) => near(e.x, X) && near(e.y - Y, [500, 700, 850][i]) && near(e.dy, 1, .001))); }
+/* ---------- Q: which card ---------- */
+const NAMES = ['chariot', 'tower', 'star', 'hanged', 'sun'], CARD = /^tarot(chariot|tower|star|hanged|sun)$/;
+const landed = t => t.shows.filter(e => CARD.test(e.s)), named = t => landed(t).map(e => e.s.slice(5)).join();
+/* hold Q for so long, then let go over a spot */
+const hold = (t, s, x = X + 400, y = Y) => { t.s({ k: 'q', x, y }); if (s) t.go(s); t.s({ k: 'let', a: 'q', x, y }); };
+const card = (t, i, x, y) => hold(t, i ? t.K.qStep * i + .1 : 0, x, y);
+for (let i = 0; i < 5; i++) { const t = mk(); card(t, i); t.go(.6); ok(`held for ${i} steps: ${NAMES[i]}`, named(t) === NAMES[i], named(t)); }
+{ const t = mk(); for (let i = 0; i < 3; i++) { t.u.cd.q = 0; card(t, 0); t.go(1); } ok('a tap is the shield every time', named(t) === 'chariot,chariot,chariot', named(t)); }
+{ const t = mk(); hold(t, 6); t.go(.6); ok('held for long it stays on the fifth', named(t) === 'sun', named(t)); }
+{ const t = mk(); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.9); const none = !landed(t).length && !(t.u.cd.q > 0); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.6); ok('nothing lands and no cooldown while it is held, a second press places it too', none && named(t) === 'star' && t.u.cd.q > 5, named(t)); }
+{ const t = mk(); t.s({ k: 'move', x: X - 900, y: Y }); t.s({ k: 'q', x: X, y: Y }); t.go(1); ok('she walks while holding', t.u.x < X - 200 && t.u.taQ > .9, t.u.x - X); t.s({ k: 'e', x: X, y: Y }); t.go(.3); ok('but uses nothing else', !(t.u.stT > 0) && t.u.taQ > 0); t.u.stun = .3; t.go(.1); ok('a stun puts the card away, without a cooldown', !(t.u.taQ > 0) && !(t.u.cd.q > 0)); t.go(1); ok('and nothing comes after', !landed(t).length); }
+{ const t = mk(); t.u.cd.q = .2; hold(t, 0); t.go(1); ok('a tap just before it is ready still places the first card', named(t) === 'chariot' && !(t.u.taQ > 0), named(t)); }
+{ const n = (v, held) => { const t = mk(); t.s({ k: 'q', x: X + 400, y: Y }); t.go(held); t.s({ k: 'let', a: 'q', x: X + 400, y: Y, n: v }); t.go(.6); return named(t); }; ok('the card the player saw counts when it is one off, not more', n(0, .45) === 'chariot' && n(2, .75) === 'star' && n(4, .1) === 'chariot', n(0, .45), n(2, .75), n(4, .1)); }
 
-/* ---------- Q: what it does ---------- */
-{ const t = mk({ qFix1: 400, qFix2: 400 }), at = [400, 800, 1200].map(x => t.foe(X + x, Y + 130)), out = t.foe(X + 400, Y + 230), behind = t.foe(X + 600, Y), when = []; for (const d of [...at, out, behind]) d.hp = HP;
-  t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.6, s => at.forEach((d, i) => { if (!when[i] && d.hp < HP) when[i] = s; }));
-  const lost = at.map(d => HP - d.hp);
-  ok('each landing hits when it lands: 0.54, 1.04 and 1.54 s', [.536, 1.036, 1.536].every((v, i) => near(when[i], v, .06)), when.map(v => v && v.toFixed(2)).join());
-  ok('each does its own damage, the later the more', ['qStar', 'qMoon', 'qSun'].every((n, i) => near(lost[i], hit(t, at[i], raw(t, n)))) && lost[0] < lost[1] && lost[1] < lost[2], lost.map(Math.round).join());
-  ok('no slow, no burn', at.every(d => !(d.slow > 0) && !d.burn)); ok('beside a card and between two cards nobody is hit', out.hp === HP && behind.hp === HP, out.hp, behind.hp); }
-/* a card is 280 across and 170 deep, so its edges are 140 and 85 from its middle. It hits a body that touches it */
-{ const at = (x, y, ally) => { const t = mk({ qFix1: 900, qFix2: 900 }), d = ally ? t.pal : t.foe(X, Y + 700), r = d.r; if (!ally) d.hp = HP; t.put(d, X + 400 + x(r), Y + y(r)); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); return ally ? d.shield > 0 : d.hp < HP; }, no = () => 0;
-  ok('a card hits whoever it touches: at its side, its end and behind it', at(no, r => 140 + r - 4) && at(r => 85 + r - 4, no) && at(r => -85 - r + 4, no)); ok('and nobody just past it', !at(no, r => 140 + r + 4) && !at(r => 85 + r + 4, no) && !at(r => 85 + r * .8, r => 140 + r * .8)); ok('the same for allies', at(no, r => 140 + r - 4, 1) && !at(no, r => 140 + r + 4, 1)); }
-/* hit by which landings, and what it adds up to */
-const twice = (on, who = 'foe') => { const t = mk({ qFix1: 300, qFix2: 300 }), d = who === 'foe' ? t.foe(X + 400, Y + 600) : t.pal; if (who === 'foe') d.hp = HP; const got = []; t.s({ k: 'q', x: X + 400, y: Y }); let was = who === 'foe' ? HP : 0, i = -1;
-  t.go(1.65, s => { const k = s < .7 ? 0 : s < 1.2 ? 1 : 2; if (k !== i) { i = k; t.put(d, X + 400 + 300 * k, on.includes(k) ? Y : Y + 600); } const now = who === 'foe' ? d.hp : d.shield; if (Math.abs(now - was) > 1) { got.push(Math.abs(now - was)); was = now; } }); return { t, d, got, all: got.reduce((a, b) => a + b, 0) }; };
-{ const r = twice([0, 1]), h = n => hit(r.t, r.d, raw(r.t, n)); ok('hit by the star and then the moon: only the rest up to the moon', r.got.length === 2 && near(r.got[0], h('qStar')) && near(r.all, h('qMoon')), r.got.map(Math.round).join(' + '), h('qMoon') | 0); }
-{ const r = twice([0, 1, 2]), s = twice([0, 2]), one = twice([2]), h = hit(r.t, r.d, raw(r.t, 'qSun')); ok('all three, two of them or only the sun: never more than the sun', near(r.all, h) && near(s.all, h) && near(one.all, h) && r.got.length === 3 && s.got.length === 2, r.got.map(Math.round).join(' + '), s.got.map(Math.round).join(' + '), one.all | 0); }
-{ const r = twice([0], 'pal'), s = twice([0, 1, 2], 'pal'); ok('shields fill up the same way', near(r.all, raw(r.t, 'qStarS'), 3) && s.got.length === 3 && near(s.all, raw(s.t, 'qSunS'), 3), r.all | 0, s.got.map(Math.round).join(' + ')); }
-{ const t = mk({ qFix1: 300, qFix2: 300 }); t.put(t.pal, X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.7); t.pal.shields[0].n = 30; t.put(t.pal, X + 700, Y); t.go(.45); ok('the rest goes on top of what is left of a broken into shield', near(t.pal.shield, 30 + raw(t, 'qMoonS') - raw(t, 'qStarS'), 3), t.pal.shield | 0); }
-{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); d.hp = HP; for (let i = 0; i < 2; i++) { t.u.cd.q = 0; t.s({ k: 'q', x: X + 400, y: Y }); t.go(1.8); } ok('the next throw starts over', near(HP - d.hp, 2 * hit(t, d, raw(t, 'qStar'))), (HP - d.hp) | 0); }
-{ const t = mk({ qFix1: 250, qFix2: 250 }); t.s({ k: 'q', x: X + 200, y: Y }); t.go(.3); t.put(t.u, X + 200, Y); t.go(.45); ok('she gets her own shield when she stands there', t.u.shield > 0, t.u.shield | 0); }
-{ const first = far => { const t = mk(); let s = 0; t.s({ k: 'q', x: X + far, y: Y }); t.go(1, q => { if (!s && t.n('tarotstar')) s = q; }); return s; }, a = first(700), b = first(200); ok('the first landing comes sooner the closer it is', near(a, .75, .04) && near(b, .25 + 200 / 1400, .04), a.toFixed(2), b.toFixed(2)); }
-{ const t = mk(); t.s({ k: 'q', x: X + 500, y: Y }); let most = 0; t.go(1.7, () => { most = Math.max(most, t.z('tarotcard').length); }); ok('one card is marked on the street at a time', most === 1, most); }
+/* ---------- Q: where, and how long ---------- */
+{ const at = far => { const t = mk(); card(t, 0, X + far); t.go(.7); return Math.round(landed(t)[0].x - X); }; ok('it lands at the cursor, up to its range', at(300) === 300 && at(3000) === 750, at(300), at(3000)); }
+{ const t = mk(); card(t, 0); t.go(.6); const e = landed(t)[0], z = t.z('tarotlay')[0]; ok('one landing, 280 across and 170 deep', landed(t).length === 1 && e.wide === 140 && e.r === 85); t.go(3.6); const still = t.z('tarotlay').length; t.go(.5); ok('it stays for 4 s', z.d === 4 && still === 1 && !t.z('tarotlay').length); }
+/* it reaches a body that touches it: its edges are 140 and 85 from its middle */
+{ const at = (x, y, ally) => { const t = mk(), d = ally ? t.pal : t.foe(X, Y + 700), r = d.r; d.regen = 0; if (!ally) d.hp = HP; t.put(d, X + 400 + x(r), Y + y(r)); card(t, ally ? 0 : 1); t.go(.45); return ally ? d.shield > 0 : d.hp < HP; }, no = () => 0;
+  ok('a card reaches whoever it touches: at its side, its end and behind it', at(no, r => 140 + r - 4) && at(r => 85 + r - 4, no) && at(r => -85 - r + 4, no)); ok('and nobody just past it', !at(no, r => 140 + r + 4) && !at(r => 85 + r + 4, no) && !at(r => 85 + r * .8, r => 140 + r * .8)); ok('the same for allies', at(no, r => 140 + r - 4, 1) && !at(no, r => 140 + r + 4, 1)); }
 
-/* ---------- Foretold ---------- */
-{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); d.hp = HP; t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); ok('an ability makes an enemy champion Foretold and Revealed for 4 s', d.fore && near(d.fore.left, 4, .2) && near(d.revT, 4, .2) && !(d.shownT > 0));
-  const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; }); const want = t.u.ad + raw({ K: { xDmg: t.K.pDmg, xUp: t.K.pUp, xAd: t.K.pAd }, u: t.u }, 'x', t.u.level);
-  ok('her next basic attack does bonus damage', t.n('fated') === 1 && near(first, hit(t, d, want), 3), first | 0, hit(t, d, want) | 0); ok('once, then the mark is gone but they stay Revealed', !d.fore && d.revT > 2); t.go(4); ok('and then that runs out too', !(d.revT > 0)); }
-{ const t = mk({ pTime: 1, pSee: 3 }), d = t.foe(X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(2.6); ok('each has its own time', !d.fore && d.revT > 0, d.revT); t.w.bare[0] = false; t.put(d, 1500, -1500); t.w.tick(); const lit = t.w.lit(0, d.x, d.y), saw = t.w.sees(0, d); ok('her team sees them far away in the dark', !lit && saw); d.revT = 0; ok('and not without it', !t.w.sees(0, d)); }
-{ const t = mk(), k = t.foe(X + 400, Y, 'ike'); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); k.ikQ = 0; const before = t.w.sees(0, k); k.ikQ = 9; const gone = t.w.sees(0, k); k.ikQ = 0; ok('Revealed does not show Ike while he is invisible, and does again after', k.revT > 0 && before && !gone && t.w.sees(0, k)); }
-{ const t = mk({ qFix1: 300, qFix2: 300 }), d = t.foe(X + 400, Y); t.s({ k: 'q', x: X + 400, y: Y }); t.go(.75); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && !d.fore); }
+/* ---------- Q: what each card does ---------- */
+/* an ally, an enemy and she herself, all on the card from the start. seen: the most of everything */
+const stand = (i, s, late) => { const t = mk(); t.w.set('rules.regen', 0); const d = t.foe(X + 400, Y); d.hp = HP; t.pal.max = 9000; t.pal.hp = 1000; t.u.hp = 300; card(t, i); const wait = () => { let n = 0; while (!landed(t).length && n++ < 90) t.go(1 / 60); }; if (!late) { t.put(t.pal, X + 400, Y); t.put(d, X + 400, Y); } else { t.put(d, X + 400, Y + 900); t.put(t.pal, X + 400, Y + 900); } wait(); t.put(t.u, X + 400, Y); if (late) { t.put(t.pal, X + 400, Y); t.put(d, X + 400, Y); } t.go(s); return { t, d, pal: t.pal, u: t.u }; };
+{ const a = stand(0, .1), v = raw(a.t, 'qWard'); ok('the Chariot: allies get a shield at once', near(a.pal.shield, v, 2) && !(a.d.shield > 0) && a.d.hp === HP, a.pal.shield | 0, v | 0); a.t.go(.5); ok('and more while they stand on it, she too', near(a.pal.shield, v + raw(a.t, 'qWardS') / 2, 2) && near(a.u.shield, raw(a.t, 'qWardS') / 2, 2), a.pal.shield | 0, a.u.shield | 0); }
+{ const a = stand(1, .1), v = hit(a.t, a.d, raw(a.t, 'qBlow')); ok('the Tower: enemies are hurt at once', near(HP - a.d.hp, v) && a.pal.hp === 1000, (HP - a.d.hp) | 0, v | 0); a.t.go(4.2); const all = v + 4 * hit(a.t, a.d, raw(a.t, 'qBlowS')); ok('and over the 4 s they stand on it', near(HP - a.d.hp, all, 3), (HP - a.d.hp) | 0, all | 0); }
+{ const a = stand(2, .1), v = raw(a.t, 'qMend'); ok('the Star: allies are healed at once', near(a.pal.hp - 1000, v, 2) && a.d.hp === HP, a.pal.hp - 1000, v); a.t.go(4.2); const all = v + 4 * raw(a.t, 'qMendS'); ok('and over the 4 s they stand on it', near(a.pal.hp - 1000, all, 8), (a.pal.hp - 1000) | 0, all | 0); }
+{ const a = stand(3, .1); ok('the Hanged Man: enemies are slowed by half at once', near(a.d.slowBy, .5, .001) && a.d.slow > .8 && a.d.hp === HP && !(a.pal.slow > 0), a.d.slowBy); a.t.go(1.2); ok('then by a quarter while they stand on it', a.d.slow > 0 && near(a.d.slowBy, .25, .001), a.d.slowBy); a.t.put(a.d, X, Y + 900); a.t.go(.4); ok('and not after they step off', !(a.d.slow > 0)); }
+{ const a = stand(4, .2), t = a.t;
+  ok('the Sun: allies deal more damage, enemies do not', t.pal.boldT > .9 && near(t.pal.boldBy, .2, .001) && t.u.boldT > 0 && !(a.d.boldT > 0), t.pal.boldT, t.pal.boldBy); t.put(t.pal, X, Y + 900); t.go(.8); const on = t.pal.boldT > 0; t.go(.4); ok('and for 1 s after they step off', on && !(t.pal.boldT > 0)); }
+{ const one = by => { const t = mk(), d = t.foe(X + 200, Y); d.hp = HP; if (by) { t.u.boldT = 9; t.u.boldBy = by; } t.s({ k: 'attack', id: d.id }); let got = 0; t.go(1, () => { if (!got && d.hp < HP) got = HP - d.hp; }); return got; }, a = one(0), b = one(.2); ok('that is 20% more', a > 20 && near(b / a, 1.2, .01), a.toFixed(1), b.toFixed(1)); }
+{ const a = stand(1, .1, 1), b = stand(0, .1, 1), e = stand(1, 1.1, 1); ok('who steps on later gets no burst', a.d.hp === HP && !(b.pal.shield > 0)); ok('only what comes over time', near(HP - e.d.hp, hit(e.t, e.d, raw(e.t, 'qBlowS')), 2), (HP - e.d.hp) | 0); }
+
+/* ---------- R, Wheel of Fortune ---------- */
+{ const t = mk(); card(t, 0); t.go(.6); t.shows.length = 0; const cd = t.u.cd.q; t.s({ k: 'r', x: X, y: Y }); t.go(.05); ok('R makes Q ready again at once', cd > 5 && !(t.u.cd.q > 0) && t.u.taR > 7.9 && t.u.cd.r > 50, cd); t.s({ k: 'q', x: X + 300, y: Y }); t.w.tick(); const quick = t.z('tarotcard').length === 1 && !t.u.cast && !(t.u.taQ > 0); ok('and Q flies at once, not held and with no wind up', quick);
+  t.s({ k: 'let', a: 'q', x: X + 300, y: Y, n: 0 }); t.go(.4); for (let i = 1; i < 5; i++) { t.s({ k: 'q', x: X + 300, y: Y }); t.go(.4); } t.go(.4); ok('all five in their order, one a press', named(t) === NAMES.join(), named(t)); ok('after the fifth R is over and Q has its cooldown', !(t.u.taR > 0) && t.u.cd.q > 5); }
+{ const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.05); for (let i = 0; i < 20; i++) { t.s({ k: 'q', x: X + 300, y: Y }); t.go(.05); } const n = t.z('tarotcard').length + t.z('tarotlay').length; ok('a short time between two cards', n === 4, n); }
+{ const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(7.7); const on = t.u.taR > 0; t.go(.4); ok('it ends after 8 s and Q starts its cooldown', on && !(t.u.taR > 0) && t.u.cd.q > 5); }
+{ const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(8.2); ok('no card placed: Q stays ready', !(t.u.taR > 0) && !(t.u.cd.q > 0)); t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.4); t.s({ k: 'q', x: X + 300, y: Y }); t.go(8); t.u.cd.r = 0; t.shows.length = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.6); ok('the next R starts at the shield again', named(t) === 'chariot', named(t)); }
+{ const t = mk(), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(2.5); ok('nothing of the old R: no damage, not Revealed', d.hp === HP && !(d.revT > 0) && !d.took); }
+{ const t = mk({ rTime: 3 }); t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(3.2); t.u.cd.q = 0; card(t, 1); t.go(.6); ok('after it Q is held again', named(t) === 'chariot,tower', named(t)); }
+
+/* ---------- the passive: her team sees the ult cooldowns of their enemies ---------- */
+{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); card(t, 1); t.go(.45); const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; });
+  ok('nothing of the old passive: her abilities mark and show nobody', !d.fore && !(d.revT > 0) && !t.n('foretold') && !t.n('fated')); ok('and a basic attack after one does no bonus damage', near(first, t.u.ad * 100 / (100 + d.armor), 2), first | 0); }
+{ const t = mk(), e = t.w.join('foe', 1, 'eon'), see = k => (t.w.ults(k) || {})[e.id]; t.w.tick();
+  ok('an enemy who has not learned their ult', see(0) === -1, see(0)); e.rank.r = 1; ok('ready', see(0) === 0, see(0)); e.cd.r = 42.3; ok('the seconds left, rounded up', see(0) === 43, see(0));
+  t.go(2); ok('and it counts down', see(0) === 41, see(0)); ok('only enemies are on the list', Object.keys(t.w.ults(0)).join() === String(e.id), JSON.stringify(t.w.ults(0)));
+  ok('the other team sees nothing', t.w.ults(1) === null); t.u.dead = true; ok('it works while she is dead', see(0) === 41, see(0)); }
+{ const w = M.World(MAPS.city); w.join('a', 0, 'clobber'); w.join('b', 1, 'eon'); w.tick(); ok('without her nobody sees any', w.ults(0) === null && w.ults(1) === null); }
 
 /* ---------- W ---------- */
 { const t = mk(), K = t.K; t.put(t.pal, X + 400, Y); t.s({ k: 'w', x: X + 350, y: Y, id: t.pal.id }); t.go(.2); ok('the Fool is a card on its way first', !(t.pal.inv > 0) && t.n('tarotfoolfly') === 1); t.go(.1); ok('then it reaches the ally under the mouse', t.pal.inv > .4 && t.pal.halt > .4 && !(t.u.inv > 0)); t.go(.4); ok('for 0.5 s', t.pal.inv > 0); t.go(.1); ok('and no longer', !(t.pal.inv > 0) && !(t.pal.halt > 0));
@@ -77,7 +85,7 @@ const twice = (on, who = 'foe') => { const t = mk({ qFix1: 300, qFix2: 300 }), d
   r = held(t => { for (let i = 1; i < 6; i++) t.w.hack.level(t.pal); t.w.send('pal', { k: 'rank', a: 'e' }); t.go(.05); }, (t, p) => p({ k: 'e', x: X + 2000, y: Y })); ok('no ability meanwhile', !(r.p.cd.e > 0) && !r.p.dash && r.moved < 1); r.t.go(.5); ok('it goes off after', r.p.cd.e > 0);
   r = held(none, (t, p) => p({ k: 'd', x: X + 2000, y: Y })); ok('no summoner spell either', r.moved < 1 && !(r.p.cd.d > 0));
   r = held((t, p) => { p({ k: 'recall' }); t.go(.1); }, none); const left = r.p.recall; r.t.go(.5); ok('a recall goes on', left > 0 && r.p.recall < left && r.p.recall > 0, left, r.p.recall);
-  const t = mk(), d = t.foe(X + 400, Y); t.put(t.pal, X - 300, Y); const v = t.w.join('sis', 0, 'tarot'); t.put(v, X - 200, Y + 100); for (let i = 1; i < 18; i++) t.w.hack.level(v); t.w.send('sis', { k: 'rank', a: 'r' }); t.go(.1); t.w.send('sis', { k: 'r', x: X, y: Y }); t.go(.5); t.s({ k: 'w', x: v.x, y: v.y, id: v.id }); t.go(.4); const on = !!v.cast && v.halt > 0; t.go(1.3); ok('a long wind up goes on', on && t.n('tarotjudge') === 1);
+  const t = mk(); const v = t.w.join('sis', 0, 'tarot'); t.put(v, X + 200, Y + 100); t.w.hack.level(v); t.w.send('sis', { k: 'rank', a: 'q' }); t.go(.1); t.w.send('sis', { k: 'q', x: X, y: Y }); t.go(.1); t.s({ k: 'w', x: v.x, y: v.y, id: v.id }); t.go(.3); t.w.send('sis', { k: 'let', a: 'q', x: X, y: Y, n: 0 }); t.go(.05); const on = v.halt > 0 && v.taQ > 0; t.go(1); ok('a card let go meanwhile is placed right after, the one she saw', on && named(t) === 'chariot', on, named(t));
   const c = mk(); c.put(c.pal, X + 400, Y); const e = c.foe(X + 800, Y); c.pal.charm = { by: e, left: 2 }; c.s({ k: 'w', x: c.pal.x, y: Y, id: c.pal.id }); c.go(.27); const cx = c.pal.x; c.go(.3); ok('a charmed ally does not walk meanwhile', c.pal.halt > 0 && Math.abs(c.pal.x - cx) < 1, c.pal.x - cx); }
 
 /* ---------- E ---------- */
@@ -98,29 +106,6 @@ const lovers = (n, wait = .5) => { const t = mk(), d = Array.from({ length: n },
 { const when = (a, b) => { const t = mk({ eSpeed: 800 }); let s = 0; t.s({ k: 'e', x: X + a, y: Y }); t.go(.2); t.s({ k: 'e', x: X + b, y: Y }); t.go(3, q => { if (!s && t.n('tarotsnap')) s = q; }); return s; };
   ok('it snaps half a second after both have landed', near(when(100, 800), .15 + 1 + .5, .06) && near(when(800, 100), 1.15 - .2 + .5, .06), when(100, 800).toFixed(2), when(800, 100).toFixed(2)); }
 
-/* ---------- R ---------- */
-const BARE = { rHitDmg: 0, rHitUp: 0, rHitAd: 0, rMendDmg: 0, rMendUp: 0, rMendAd: 0 }; // only what it looks back at
-{ const t = mk(BARE), hurt = t.w.hack.hurt, d = t.foe(X + 400, Y), far = t.foe(X + 6000, Y), idle = t.foe(X + 400, Y + 500); t.put(t.pal, X - 3000, Y); t.pal.max = t.pal.hp = 9000; d.armor = 100;
-  hurt(d, 4000); hurt(t.pal, 4000); t.go(5.2); d.hp = HP; const h0 = d.hp; t.s({ k: 'attack', id: d.id }); t.go(.45); t.s({ k: 'stop' }); t.go(.2); const plain = h0 - d.hp; hurt(d, 700); hurt(far, 500); t.w.hack.shield(t.pal, 200, 9); hurt(t.pal, 1000); hurt(t.u, 300);
-  const was = [d, far, idle, t.pal, t.u].map(q => q.hp); d.fore = null; t.s({ k: 'r', x: X, y: Y }); t.go(1.9); ok('nothing before the wind up is over', d.hp === was[0] && !t.n('tarotjudge')); const at = [d, far, idle, t.pal, t.u].map(q => q.hp); t.go(.15); const got = [d, far, idle, t.pal, t.u].map((q, i) => q.hp - at[i]);
-  ok('enemies take 15% of the last 5 s again at once, after armor', plain > 40 && near(plain, t.u.ad * 100 / (100 + d.armor), 1) && near(-got[0], (700 + plain) * .15, 1), got[0].toFixed(1)); ok('on the whole map, but not who took nothing', near(-got[1], 75, 1) && Math.abs(got[2]) < 1, got[1].toFixed(1));
-  ok('allies and she heal for 30%, with what a shield took', near(got[3], 300 + 3, 5) && near(got[4], 90 + 3, 5), got[3].toFixed(1), got[4].toFixed(1)); ok('it makes enemies Foretold and Revealed', d.fore && idle.fore && !t.pal.fore && d.revT > 0 && idle.revT > 0 && !(t.pal.revT > 0)); ok('a pop for everybody', t.n('tarotpop') === 5, t.n('tarotpop'));
-  const a = d.hp; t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(2.05); ok('its own damage does not count the next time', near(a - d.hp, (700 + plain) * .15, 1), (a - d.hp).toFixed(1)); }
-{ const t = mk(), d = t.foe(X + 6000, Y), safe = t.foe(X + 6300, Y); safe.inv = 1; t.s({ k: 'r', x: X, y: Y }); t.go(.1); ok('R makes enemies Foretold and Revealed as soon as she starts, but not who is untouchable or on her team', !!t.u.cast && d.fore && d.revT > 3.8 && !safe.fore && !(safe.revT > 0) && !t.pal.fore && !(t.pal.revT > 0));
-  d.fore = null; t.go(1.7); ok('the mark can be used up while she winds up', !d.fore && d.revT < 2.4); t.go(.3); ok('and it all starts over when it goes off', d.fore && near(d.fore.left, 4, .2) && near(d.revT, 4, .2) && safe.fore); }
-{ const t = mk({ rTell: 0, rSee: 0 }), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(.1); ok('its two sliders turn that off at the start too', !!t.u.cast && !d.fore && !(d.revT > 0)); }
-{ const t = mk({ ...BARE, rBack: 1, rPop: 50, rPopUp: 10, rTell: 0, rWait: .4 }), d = t.foe(X + 500, Y); t.w.hack.hurt(d, 900); t.go(1); t.w.hack.hurt(d, 100); const h = d.hp; t.s({ k: 'r', x: X, y: Y }); t.go(.6); ok('all of it is sliders, also more per rank', near(h - d.hp, 70, 1) && !d.fore, (h - d.hp).toFixed(1)); }
-{ const t = mk(BARE), low = t.foe(X + 100, Y), safe = t.foe(X + 300, Y), gone = t.foe(X + 500, Y); for (const q of [low, safe, gone]) t.w.hack.hurt(q, 1000); low.hp = 20; safe.inv = 9; for (const q of [low, safe]) q.regen = 0; const h = safe.hp; gone.hp = 1; t.w.hack.hurt(gone, 5); ok('whoever dies starts over', gone.dead && !gone.took); t.s({ k: 'r', x: X, y: Y }); t.go(2.2); ok('not on somebody untouchable', safe.hp === h && !safe.fore); ok('it can finish somebody off, and she gets the kill', low.dead && t.u.score.kills === 1); }
-{ const t = mk(BARE), d = t.foe(X + 100, Y); t.w.hack.hurt(d, 1000); t.go(.1); const h = d.hp; t.s({ k: 'r', x: X, y: Y }); t.go(1); t.w.hack.hurt(d, 1000); t.go(1.2); ok('damage during the wind up counts too', near(h - 1000 - d.hp, 300, 1), (h - 1000 - d.hp).toFixed(1)); }
-{ const press = f => { const t = mk(), d = t.foe(X + 100, Y); t.w.hack.hurt(d, 1000); t.s({ k: 'r', x: X, y: Y }); t.go(1); f(t); t.go(1.5); return t; };
-  const stunned = press(t => { t.u.stun = .5; }), walk = press(t => t.s({ k: 'move', x: X - 400, y: Y })), root = press(t => { t.u.root = .5; });
-ok('a stun stops the wind up, a move order and a root do not', !stunned.n('tarotjudge') && walk.n('tarotjudge') === 1 && root.n('tarotjudge') === 1); }
-{ const t = mk(), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(.5); const on = [t.u, t.pal, d].map(q => q.judged && q.judged.good); t.go(2); const after = [t.u, t.pal, d].some(q => q.judged);
-  ok('while she calls it a card is over everybody, the wrong way up for enemies, and gone after', on[0] === true && on[1] === true && on[2] === false && !after, on.join(' '));
-  t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.5); const again = !!d.judged; t.u.stun = .3; t.go(.2); ok('a stun takes the cards away', again && ![t.u, t.pal, d].some(q => q.judged)); }
-{ const t = mk({ rWait: .1 }), d = t.foe(X + 6000, Y), full = t.w.join('pal2', 0, 'ike'); t.put(t.pal, X - 3000, Y); t.pal.max = 9000; t.pal.hp = 5000; t.go(.05); const h = d.hp, p = t.pal.hp; t.s({ k: 'r', x: X, y: Y }); t.go(.2);
-  ok('it hurts everybody without any damage before it, less with armor', near(h - d.hp, hit(t, d, raw(t, 'rHit', 3)), 1), (h - d.hp).toFixed(1)); ok('and heals allies, never above their full health', near(t.pal.hp - p, raw(t, 'rMend', 3), 3) && full.hp <= full.max, (t.pal.hp - p).toFixed(1));
-  t.go(1); const a = d.hp; t.w.hack.hurt(d, 1000); t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.2); ok('both together: the base and 15% of what they took, without the last one', near(a - 1000 - d.hp, hit(t, d, raw(t, 'rHit', 3)) + 150, 1), (a - 1000 - d.hp).toFixed(1)); }
 ok('she can be picked', M.ROSTER.includes('tarot'));
 /* the eyes of Revealed: only while the other team would not see them without it */
 { const t = mk(), d = t.foe(X + 400, Y); t.w.bare[0] = t.w.bare[1] = false; const at = (x, y) => { for (let i = 0; i < 10; i++) { t.put(d, x, y); t.w.tick(); } return !!d.eyed; };

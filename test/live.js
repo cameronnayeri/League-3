@@ -1,3 +1,4 @@
+require('./stock/items.js');
 const { M, MAPS, ok } = require('./lib.js');
 
 const T = f => {
@@ -33,7 +34,7 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
   ok('champion changes live', u.ms === 500 && u.range === 900);
   {
     const was = Object.keys(M.CHAMPS).filter(k => !M.CHAMPS[k].dev), all = was.map((k, i) => w.join('p' + i, i % 2, k));
-    all[0].items.push('boots');
+    all[0].items.push('tRing');
     all[1].buffs.rush = 5;
     for (const q of all) w.refresh(q);
     const a = all.map(q => w.speed(q)), m = w.units.find(q => q.kind === 'minion'), mv = m.ms;
@@ -44,12 +45,12 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
   }
   w.set('MINION.melee.ad', 100);
   const w2 = M.World(MAPS.city);
-  ok('other matches are untouched', w2.num.BUILDING.tower.range === 600 && w2.num.CHAMPS.eon.ms === 325);
+  ok('other matches are untouched', w2.num.BUILDING.tower.range === 600 && w2.num.CHAMPS.eon.ms === 330);
   w.set('rules.spell', 9999);
   ok('limits hold', w.num.rules.spell === 500);
   ok('unknown names are ignored', w.set('__proto__.x', 1) === undefined && w.set('rules.nope', 1) === undefined);
   w.setAll({});
-  ok('reset', tw.range === 600 && u.ms === 325 && !Object.keys(w.tuned).length);
+  ok('reset', tw.range === 600 && u.ms === 330 && !Object.keys(w.tuned).length);
   let bad = [];
   for (const [id, t] of M.TUNE) {
     const v = w.was(id);

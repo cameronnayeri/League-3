@@ -149,9 +149,9 @@ const { srv, player, server, started } = online();
   ok('recall works over the line', Math.hypot(a.me.x - a.w.map.pad0.x, a.me.y - a.w.map.pad0.y) < 80);
   ok('and the enemy is no longer told where I am', !b.w.units.some(u => u.name === 'Cam'));
 
-  a.cmd({k:'buy',item:'blade'});
+  a.cmd({k:'buy',item:'blade'}); // an item that is gone
   await wait(250);
-  ok('shopping', a.me.items.join() === 'blade' && a.me.gold < 400, a.me.items.join(), a.me.gold.toFixed(0));
+  ok('what is not for sale cannot be bought', !a.me.items.length, a.me.items.join());
   // bad input must not hurt the server
   for (const c of [{k:'buy',item:'constructor'},{k:'move',x:'1',y:null},{k:'move',x:1e99,y:NaN},{k:'rank',a:'__proto__'},{k:'sell',slot:-1},{k:'attack',id:{}},null,5]) {
     A.L.send({s:999999,c});

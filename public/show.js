@@ -65,7 +65,7 @@ window.Show = c => {
     start = c.w.t;
     done = 0;
   }
-  const press = k => c.w.send('me', { k, x: dummy.x, y: dummy.y });
+  const press = k => c.w.send('me', { k, x: dummy.x, y: dummy.y, let: { x: dummy.x, y: dummy.y } }); // let: a key that is held comes up at once
   /* by hand, or back to repeating. Cooldowns are nearly gone while playing by hand */
   function hand(v) {
     if (S.play === v) return;
@@ -144,13 +144,15 @@ window.Show = c => {
         [1.5, () => press('q')]
       ];
     } // oil, then lit
+    if (key === 'tarot' && now === 'q') { const i = c.taShow = ((c.taShow ?? -1) + 1) % 5; return [[.3, () => { c.me.cd.q = 0; c.w.send('me', { k: 'q', x: dummy.x, y: dummy.y }); }], [.35 + c.me.def.kit.qStep * i, () => c.w.send('me', { k: 'let', a: 'q', x: dummy.x, y: dummy.y, n: i })]]; } // the next card every time
+    if (key === 'tarot' && now === 'r') return [[.3, () => press('r')], ...[0, 1, 2, 3, 4].map(i => [.7 + i * .5, () => c.w.send('me', { k: 'q', x: c.me.x + (dummy.x - c.me.x) * (.3 + i * .25), y: c.me.y + (dummy.y - c.me.y) * (.3 + i * .25) })])];
     if (key === 'tarot' && now === 'e') return [[.3, () => press('e')], [.9, () => press('e')]]; // two cards
     // catches his boulder and smashes it on
     if (key === 'boulder' && now === 'e') return [[.3, () => press('q')], [.75, () => press('e')]];
     return [[.3, () => press(now)]];
   }
   const lasts = () =>
-    c.me.key === 'clobber' && now === 'q' ? 5 : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
+    c.me.key === 'clobber' && now === 'q' ? 5 : c.me.key === 'tarot' && 'qr'.includes(now) ? (now === 'q' ? 4.4 : 7) : c.me.key === 'smokey' && now === 'w' ? 4.4 : LONG[now];
 
   /* ---------- the panel ---------- */
   const box = el('div', 'pn');
@@ -1994,16 +1996,6 @@ window.Show = c => {
       kit.btn('Cooldowns back', () => {
         for (const k of 'qwer') me().cd[k] = 0;
       }),
-      kit.btn('Add an attack speed item', () => {
-        if (me().items.length < 6) {
-          me().items.push('gloves');
-          c.w.refresh(me());
-        }
-      }),
-      kit.btn('No items', () => {
-        me().items.length = 0;
-        c.w.refresh(me());
-      }),
       kit.btn('Reach rings on or off', () => {
         rings = !rings;
       }),
@@ -2552,7 +2544,7 @@ window.Show = c => {
     return { x: u.x + dx * 170, y: u.y + dy * 170, z: 95, dx, dy, u, foe: dummy, w: c.w, W3: c.W3, kit: u.def.kit || {},
       send: c.react, show: (s, o) => c.react({ k: 'show', u, s, x: u.x, y: u.y, ...o }), move: (s, d) => c.react({ k: 'move', u, s, d }), mark: c.mark, pick: c.pick,
       ask: (a, v) => c.ask({ k: 'pt', a, v }),
-      cast: k => c.w.send('me', { k, x: dummy.x, y: dummy.y }), hit: () => c.w.send('me', { k: 'attack', id: dummy.id }), stop: () => c.w.send('me', { k: 'stop' }),
+      cast: k => c.w.send('me', { k, x: dummy.x, y: dummy.y, let: { x: dummy.x, y: dummy.y } }), hit: () => c.w.send('me', { k: 'attack', id: dummy.id }), stop: () => c.w.send('me', { k: 'stop' }),
       walk: (x, y) => c.w.send('me', { k: 'move', x: u.x + x, y: u.y + y }), foeWalk: (x, y, s) => { const d = dummy, x0 = d.x, y0 = d.y, L2 = Math.hypot(x, y) || 1; run.held.push({ t: now(), end: now() + s, f: t => { d.px = d.x; d.py = d.y; d.x = x0 + x * t / s; d.y = y0 + y * t / s; d.fx = x / L2; d.fy = y / L2; } }); },
       at: (s, f) => run.todo.push({ t: now() + s, f }), hold: (s, f) => run.held.push({ t: now(), end: now() + s, f }), after: off, look: (x, y) => { run.eye = [x, y]; },
       zone: (k, x, y, r, d, o) => { const z = { k, x, y, r, t: 0, d, team: 0, own: u, fx: x, fy: y, half: 0, tk: 0, ...o }; c.w.zones.push(z); return z; },

@@ -8,7 +8,9 @@ const fs = require('fs'), os = require('os'), path = require('path'), { execFile
 const root = path.join(__dirname, '../../..'), from = path.join(root, 'people/Clug/art/tarot/cards'), big = path.join(from, 'finished'), to = path.join(root, 'public/assets/fx');
 /* the third part zooms in, in pixels of the picture: mid is the middle across, top and bottom what still shows. copy covers something up
    with another piece of the picture: [from x, y, width, height, to x, y]. The Fool: closer, and without the small star the zoom would cut in half */
-const CARDS = { back: ['back'], fool: ['00-fool', 'The Fool', { mid: 445, top: 212, bottom: 1262, copy: [[600, 90, 110, 230, 155, 90]] }], priestess: ['02-high-priestess', 'The High Priestess'], lovers: ['06-lovers', 'The Lovers'], star: ['17-star', 'The Star'], moon: ['18-moon', 'The Moon'], sun: ['19-sun', 'The Sun'], judgement: ['20-judgement', 'Judgement'] };
+const CARDS = { back: ['back'], fool: ['00-fool', 'The Fool', { mid: 445, top: 212, bottom: 1262, copy: [[600, 90, 110, 230, 155, 90]] }], priestess: ['02-high-priestess', 'The High Priestess'], lovers: ['06-lovers', 'The Lovers'], star: ['17-star', 'The Star'], moon: ['18-moon', 'The Moon'], sun: ['19-sun', 'The Sun'], judgement: ['20-judgement', 'Judgement'],
+  /* the classic deck, zoomed in past its own frame, number and title, until Clug has his own */
+  chariot: ['07-chariot', 'The Chariot', { mid: 160, top: 39, bottom: 482 }], tower: ['16-tower', 'The Tower', { mid: 157, top: 39, bottom: 482 }], hanged: ['12-hanged-man', 'The Hanged Man', { mid: 161, top: 34, bottom: 482 }], wheel: ['10-wheel-of-fortune', 'Wheel of Fortune', { mid: 158, top: 39, bottom: 482 }] };
 const all = Object.entries(CARDS).map(([k, [f, name, zoom]]) => [k, name, path.join(from, f + '.png'), zoom]).filter(q => fs.existsSync(q[2])).map(([k, name, f, zoom]) => [k, name, 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'), zoom]);
 
 /* runs in the page. All places are in the units of the card back, 448 x 740 */
@@ -49,7 +51,7 @@ function draw(all) {
         /* the name, as big as fits between the notches */
         const t = name.toUpperCase(); let size = 33;
         g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = '1.5px';
-        const font = () => { g.font = `${size}px "Felix Titling", "Palatino Linotype", serif`; };
+        const font = () => { g.font = `${size}px "Felix Titling", Cinzel, "Palatino Linotype", serif`; };
         for (font(); g.measureText(t).width > 276; font()) size -= .5;
         const m = g.measureText(t), y = (FOOT + 700) / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
         g.fillText(t, W / 2 + .75, y); g.lineWidth = .9; g.strokeText(t, W / 2 + .75, y);
