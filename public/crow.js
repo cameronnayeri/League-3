@@ -89,20 +89,39 @@ const gunOf = ({ k, show }) => {
 /* ---------- the passive: the crow on her hat ---------- */
 /* On her hat it lets her see further. Once she hurts an enemy champion or one hurts her it flies off, and it is back when that has not
    happened for pBack seconds. Only the server knows who hurt whom, so it decides */
-const crowOf = ({ CL, k, show }) => {
-  const fight = u => { if (CL || u.dead) return; if (!(u.crC > 0)) show(u, 'crowoff', { v: 'none' }); u.crC = k(u).pBack; };
+/* The second kind (passiveKind 2, a switch in the testing tools under Practice while you play her): no extra sight. While the crow is there her
+   next shot at anything but a building reaches further and heals her when it lands, and firing it sends the crow off too. The shot has s.long = 1.
+   Show events: crowlong { t } it leaves, crowmend { t } it lands. Its look is fx/crow-long.js */
+const crowOf = ({ CL, k, show, heal }) => {
+  const neu = u => k(u).passiveKind === 2;
+  /* crS: her own page knows at once that the shot is used, until the server has said so */
+  const ready = u => neu(u) && !u.dead && !(u.crC > 0) && !(u.crS > 0);
+  const fight = u => { if (CL || u.dead) return; if (u.wind && ready(u)) u.crW = 1; /* hit while she already aims: that shot still counts */ if (!(u.crC > 0)) show(u, 'crowoff', { v: 'none' }); u.crC = k(u).pBack; };
   return {
-    sight: u => u.crC > 0 ? 0 : k(u).pSee,
+    sight: u => u.crC > 0 || neu(u) ? 0 : k(u).pSee,
+    more: u => ready(u) ? k(u).pLong : 0,
+    stretch: (u, t) => t.kind !== 'building' && (ready(u) || u.crW) ? k(u).pLong : 0,
+    loosed(u, t, s) {
+      const on = t.kind !== 'building' && (ready(u) || u.crW);
+      u.crW = 0;
+      if (!on) return;
+      s.long = 1;
+      show(u, 'crowlong', { v: 'none', t });
+      if (CL) u.crS = .5; else fight(u);
+    },
+    landed(u, t, d, s) { if (!s || !s.long) return; show(u, 'crowmend', { v: 'none', t }); heal(u, k(u).pHeal + k(u).pHealUp * (u.level - 1)); },
+    down(u) { u.crW = u.crS = 0; },
     dealt(u, t) { if (t.kind === 'champ' && t.team !== u.team) fight(u); },
     hurt(u, d, src) { if (src && src.kind === 'champ' && src.team !== u.team) fight(u); return d; },
-    tick(u) { if (!(u.crC > 0) || (u.crC -= T) > 0) return; u.crC = 0; if (!CL) show(u, 'crowback', { v: 'none' }); },
-    tags: u => [u.crC > 0 && { a: 'passive', n: 0, t: u.crC, of: k(u).pBack }]
+    tick(u) { if (!u.wind) u.crW = 0; if (u.crS > 0) u.crS -= T; if (!(u.crC > 0) || (u.crC -= T) > 0) return; u.crC = 0; if (!CL) show(u, 'crowback', { v: 'none' }); },
+    tags: u => [u.crC > 0 && { a: 'passive', n: 0, t: u.crC, of: k(u).pBack }],
+    note: u => ready(u) ? 'long shot ready' : ''
   };
 };
 
 /* ---------- putting them together ---------- */
 const ALL = ['tick', 'landed', 'loosed', 'dealt', 'down', 'broke', 'feast'], ON = ['power', 'hurt', 'rate', 'speed'], ANY = ['tied', 'fatal', 'hid', 'fades', 'uncapped', 'steer'];
-const SUM = ['stretch', 'extra', 'drain', 'sight'], LIST = ['tags', 'rings'], ONE = ['again', 'gap', 'lit', 'wait', 'charged', 'target'], FIRST = ['scope', 'far', 'size', 'reach'];
+const SUM = ['stretch', 'extra', 'drain', 'sight'], LIST = ['tags', 'rings'], ONE = ['again', 'gap', 'lit', 'wait', 'charged', 'target'], FIRST = ['scope', 'far', 'more', 'size', 'reach'];
 const join = (all, by) => {
   const H = {}, of = n => all.filter(p => p[n]).map(p => p[n]);
   const put = (names, f) => { for (const n of names) { const l = of(n); if (l.length) H[n] = f(l); } };
@@ -137,9 +156,10 @@ const make = A => {
 /* ---------- the block ---------- */
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
-  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, quiet: ['pMag', 'pCock'],
+  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pLong: 2, pHeal: 2, pHealUp: 2 },
     passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
-    kit: { pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
+    passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
+    kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
   for (const k of KEYS) {
     const p = parts[k];
     c[k] = p.card; c.cd[k] = p.cd;

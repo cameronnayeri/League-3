@@ -335,6 +335,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
 - 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
 - 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem
 - 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above

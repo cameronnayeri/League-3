@@ -3853,7 +3853,7 @@ function draw(dt) {
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + me.r, 60);
+    pen.circ(mx, my, me.range + (w.hook(me).more ? w.hook(me).more(me) : 0) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {

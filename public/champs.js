@@ -31,6 +31,7 @@
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
+             more(u) how much further their basic attack reaches right now, whoever it is at. Only for the range circle, the rules ask stretch
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              extra(u, t) gold on top for a minion they last hit or a champion they kill
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
