@@ -322,6 +322,8 @@ function cleanDrawn(d) {
       }
     }
 
+    if (s.k === 'lane' && s.mid) q.mid = Math.round(num(s.mid, 0, 1000, 0)); // wider in the middle, see wideAt() in mapgen.js
+
     // see scatter() in mapgen.js
     if (s.one) q.one = 1;
     if (s.k === 'block' && s.auto) q.auto = 1;
@@ -471,6 +473,7 @@ function loadMap(p, cache = {}) {
     .map((pts, i) => ({
       pts,
       w: m.laneW ? m.laneW[i] : i === 2 ? M.midW : M.laneW,
+      ...(m.wide && m.wide[i] ? { wide: m.wide[i] } : {}), // its width at each point, when it changes
       name: ['top', 'bottom', 'middle'][i]
     }));
   const all = M.ground.flat();
@@ -602,10 +605,12 @@ function loadMap(p, cache = {}) {
       const l = Math.hypot(n.x, n.y) || 1;
       let best = n;
       /* as far back as there is room, so the whole base stands in front of it */
-      for (let d = 1100; d > 150; d -= 30) {
+      M['padR' + team] = 620;
+      for (let d = 1260; d > 150; d -= 30) {
         const q = { x: n.x + (n.x / l) * d, y: n.y + (n.y / l) * d };
         if (clearAt(M.nav, q.x, q.y) > (d > 420 ? 420 : 60)) {
           best = q;
+          if (clearAt(M.nav, q.x, q.y) > 600) M['padR' + team] = 720; // a round fountain of its own
           break;
         }
       }
@@ -943,6 +948,7 @@ function World(mapSettings, opt = {}) {
     if (opt.flip) {
       for (const t of M.towers) t.team = 1 - t.team;
       [M.pad0, M.pad1] = [M.pad1, M.pad0];
+      [M.padR0, M.padR1] = [M.padR1, M.padR0];
       [M.spawn0, M.spawn1] = [M.spawn1, M.spawn0];
     }
     return M;
@@ -2709,7 +2715,7 @@ function World(mapSettings, opt = {}) {
     u.late = u.atk > 0 && u.atk < TICK ? TICK - u.atk : 0;
     /* how far into this tick the next attack was already allowed */
     u.atk = Math.max(0, u.atk - TICK);
-    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620);
+    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : M['padR' + u.team] || 620);
     u.home = u.atPad || !!M.arena || !!M.duel;
     /* the shop is open everywhere in the arena */
     u.hurtT = (u.hurtT ?? (u.dummy ? 0 : 99)) + TICK;

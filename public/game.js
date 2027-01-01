@@ -3874,7 +3874,7 @@ function draw(dt) {
 
   for (const s of w.map.duel ? [] : [0, 1]) {
     const p = w.map['pad' + s];
-    pen.circ(p.x, p.y, 260, 50);
+    pen.circ(p.x, p.y, w.map['padR' + s] > 620 ? 560 : 260, 50);
     pen.st(hue(s ? 'red' : 'blu'), 2, [8, 6]);
   }
 

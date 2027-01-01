@@ -127,7 +127,7 @@ function build(M, opts, { rng, tri }) {
   const G = { ground: MG(), stone: MG(), solid: MG(), glow: MG(), sign: MG(), pool: MG() }, NO = [0, 0], props = []; for (const k of KINDS) G['bld_' + k] = MG(); // the bld_ layers stay empty now: buildings have no pictures
   const gy = o.flat ? 1 : -1; // o.flat: the map came in turned around once already (world.js), so y here is the game's own. M.bld, M.off and what comes back in auto are in the game's own coordinates
   const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233 + o.seed) * 43758.5453; return s - Math.floor(s); };
-  const ground = M.ground.map(flip).map(ccw), walls = blocksOf(M.walls.map(flip)), paths = M.paths.map(l => ({ w: l.w, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
+  const ground = M.ground.map(flip).map(ccw), walls = blocksOf(M.walls.map(flip)), paths = M.paths.map(l => ({ w: l.w, wide: l.wide, pts: l.pts.map(v => [v.x, -v.y]) })), towers = M.towers.map(t => ({ ...t, y: -t.y })), river = M.river.map(flip).map(ccw);
 
   /* the district: 0 by the sea (bottom left of the minimap), 1 in the city (top right). angle turns that line, blend says how quickly one becomes the other */
   const GB = bbox(ground.flat()), mx = (GB[0] + GB[2]) / 2, my = (GB[1] + GB[3]) / 2, hw = Math.max(1, (GB[2] - GB[0]) / 2), hh = Math.max(1, (GB[3] - GB[1]) / 2), an = (45 + (+o.angle || 0)) * Math.PI / 180, dca = Math.cos(an), dsa = Math.sin(an);
@@ -163,38 +163,38 @@ function build(M, opts, { rng, tri }) {
   /* all ground uses the soft asphalt grain: the tiled picture (G.stone) is left empty now, it was too busy behind the champions */
   const pits = M.camps.filter(c => /pit|baron|dragon/.test(c.type)).map(c => ({ x: c.x, y: -c.y, r: c.r })), onRail = anyOf(river);
     const inWall = (x, y) => walls.some(b => inBlock(b, x, y)), onGround = anyOf(ground), solid = (x, y) => !onGround(x, y) || inWall(x, y);
-  const laneD = (x, y) => { let best = 1e9; for (const l of paths) { let m = 1e9; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } best = Math.min(best, m - l.w / 2); } return best; };
+  const laneD = (x, y) => { let best = 1e9; for (const l of paths) { let m = 1e9, h = l.w / 2; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); const d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (d < m) { m = d; if (l.wide) h = (l.wide[i] + (l.wide[i + 1] - l.wide[i]) * t) / 2; } } best = Math.min(best, m - h); } return best; };
   for (const p of ground) cover(p, 0, 'alley');
   for (const p of M.clear.map(flip).map(ccw)) cover(p, 2, 'square');
   for (const p of M.bases.map(flip).map(ccw)) cover(p, 3, 'base', 400);
 
-  /* ---------- streets. A lane is walked in short steps: p the place, u the direction, s how far along ---------- */
-  const steps = l => { const out = []; let run = 0; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], d = len(a, b); if (d < 1) continue; const n = Math.max(1, Math.round(d / 130)); for (let k = 0; k < n; k++) out.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], run + d * k / n]); run += d; } out.push([l.pts[l.pts.length - 1], run]);
-    return out.map((c, i) => { const a = out[Math.max(0, i - 1)][0], b = out[Math.min(out.length - 1, i + 1)][0], d = len(a, b) || 1; return { p: c[0], u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], s: c[1] }; }); };
+  /* ---------- streets. A lane is walked in short steps: p the place, u the direction, s how far along, h half its width there ---------- */
+  const steps = l => { const out = []; let run = 0; for (let i = 0; i + 1 < l.pts.length; i++) { const a = l.pts[i], b = l.pts[i + 1], d = len(a, b); if (d < 1) continue; const n = Math.max(1, Math.round(d / 130)); for (let k = 0; k < n; k++) out.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], run + d * k / n, l.wide ? (l.wide[i] + (l.wide[i + 1] - l.wide[i]) * k / n) / 2 : l.w / 2]); run += d; } out.push([l.pts[l.pts.length - 1], run, (l.wide ? l.wide[l.wide.length - 1] : l.w) / 2]);
+    return out.map((c, i) => { const a = out[Math.max(0, i - 1)][0], b = out[Math.min(out.length - 1, i + 1)][0], d = len(a, b) || 1; return { p: c[0], u: [(b[0] - a[0]) / d, (b[1] - a[1]) / d], s: c[1], h: c[2] }; }); };
   const at = (c, off) => [c.p[0] - c.u[1] * off, c.p[1] + c.u[0] * off], white = hx('#8b857e'), orange = hx('#977463'), tactile = hx('#9d8775'), curbC = hx('#938c85'), grate = hx('#5f5a55'); // marks a little lighter than the road, so the street stays in the background
   const zebra = (c, K, from, to) => { const on = (m, k) => [m[0] + c.u[0] * k, m[1] + c.u[1] * k]; for (let k = -K + 30; k < K - 20; k += 46) { const m = at(c, k); line(G.solid, on(m, from), on(m, to), 24, 5.6, white); }
     const sb = from < 0 ? from - 50 : to + 50; line(G.solid, on(at(c, 0), sb), on(at(c, from < 0 ? K - 30 : -K + 30), sb), 11, 5.6, orange); // an orange stop bar on the way in
     for (const sd of [-1, 1]) { const m = at(c, sd * (K + 34)); line(G.solid, on(m, from), on(m, to), 26, 4.9, tactile); } }; // yellow bumps on the walk where people cross
   for (const l of paths) {
-    const C = steps(l), W = l.w / 2, K = W - 74;
+    const C = steps(l), K = c => c.h - 74;
     for (let i = 0; i + 1 < C.length; i++) { const a = C[i], b = C[i + 1];
-      cover(ccw([at(a, -K), at(b, -K), at(b, K), at(a, K)]), 4, 'street', 300); for (const s of [-1, 1]) { cover(ccw([at(a, s * K), at(b, s * K), at(b, s * W), at(a, s * W)]), 4.4, 'walk', 300); line(G.solid, at(a, s * (K + 4)), at(b, s * (K + 4)), 9, 6.4, curbC); }
+      cover(ccw([at(a, -K(a)), at(b, -K(b)), at(b, K(b)), at(a, K(a))]), 4, 'street', 300); for (const s of [-1, 1]) { cover(ccw([at(a, s * K(a)), at(b, s * K(b)), at(b, s * b.h), at(a, s * a.h)]), 4.4, 'walk', 300); line(G.solid, at(a, s * (K(a) + 4)), at(b, s * (K(b) + 4)), 9, 6.4, curbC); }
       const x = (a.p[0] + b.p[0]) / 2, y = (a.p[1] + b.p[1]) / 2; if (onRail(x, y)) continue;
-      if (i % 2) line(G.solid, a.p, b.p, 9, 5, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K - 18)), at(b, s * (K - 18)), 7, 5, white);
-      if (i % 3 === 1) for (const s of [-1, 1]) { const g = at(a, s * (K - 40)); prism(G.solid, rect(g[0], g[1], 44, 18, Math.atan2(a.u[1], a.u[0])), 4, 5.2, grate); } } // drains by the curb
+      if (i % 2) line(G.solid, a.p, b.p, 9, 5, white); for (const s of [-1, 1]) line(G.solid, at(a, s * (K(a) - 18)), at(b, s * (K(b) - 18)), 7, 5, white);
+      if (i % 3 === 1) for (const s of [-1, 1]) { const g = at(a, s * (K(a) - 40)); prism(G.solid, rect(g[0], g[1], 44, 18, Math.atan2(a.u[1], a.u[0])), 4, 5.2, grate); } } // drains by the curb
     for (const t of towers) { // zebra crossings by the towers
-      if (t.kind !== 'tower') continue; let best = null; for (const c of C) { const d = Math.hypot(c.p[0] - t.x, c.p[1] - t.y); if (d < W + 60 && (!best || d < best.d)) best = { d, c }; } if (best) zebra(best.c, K, -210, -110); }
+      if (t.kind !== 'tower') continue; let best = null; for (const c of C) { const d = Math.hypot(c.p[0] - t.x, c.p[1] - t.y); if (d < c.h + 60 && (!best || d < best.d)) best = { d, c }; } if (best) zebra(best.c, K(best.c), -210, -110); }
     /* and where an alley meets the street, a crossing just beside it */
-    for (const s of [-1, 1]) { let run = 0, last = -1e9; for (let i = 0; i < C.length; i++) { const q = at(C[i], s * (W + 70)), open = !solid(...q) && laneD(...q) > 20; if (open) { run++; continue; }
-        if (run >= 2 && run <= 8 && C[i].s - last > 900 && !onRail(...C[i].p) && !towers.some(t => Math.hypot(t.x - C[i].p[0], t.y - C[i].p[1]) < W + 300)) { zebra(C[i], K, 30, 130); last = C[i].s; } run = 0; } }
+    for (const s of [-1, 1]) { let run = 0, last = -1e9; for (let i = 0; i < C.length; i++) { const q = at(C[i], s * (C[i].h + 70)), open = !solid(...q) && laneD(...q) > 20; if (open) { run++; continue; }
+        if (run >= 2 && run <= 8 && C[i].s - last > 900 && !onRail(...C[i].p) && !towers.some(t => Math.hypot(t.x - C[i].p[0], t.y - C[i].p[1]) < C[i].h + 300)) { zebra(C[i], K(C[i]), 30, 130); last = C[i].s; } run = 0; } }
     let lastPole = null; // lamps on both sides in turn, power poles with wires along one side
     for (let s = 260, side = 1; s < C[C.length - 1].s - 200; s += 430, side = -side) {
       const c = C.find(q => q.s >= s); if (!c || onRail(...c.p) || towers.some(t => Math.hypot(t.x - c.p[0], t.y - c.p[1]) < 260)) { lastPole = null; continue; }
-      const v = at(c, side * (W - 34)), f = Math.atan2(c.u[1], c.u[0]), dd = district(...v);
+      const v = at(c, side * (c.h - 34)), f = Math.atan2(c.u[1], c.u[0]), dd = district(...v);
       if (dd < .3) { box(G.solid, ...v, 0, 30, 30, 22, f, hx('#7d6c5c')); box(G.solid, ...v, 22, 10, 10, 130, f, hx('#6b5a4c')); box(G.glow, ...v, 152, 26, 26, 30, f, hx('#ffd9a0')); prism(G.solid, rect(...v, 40, 40, f), 182, 196, hx('#5a4c44'), undefined, .3); pool(...v, 220, '#6b4a26'); }
-      else { const q = at(c, side * (W - 110)), post = hx('#59606a'); box(G.solid, ...v, 0, 10, 10, 285, f, post); line(G.solid, v, q, 8, 285, post); box(G.glow, ...q, 274, 40, 22, 8, f, hx('#f3ecff')); pool(...q, 300, '#4c4a72'); }
+      else { const q = at(c, side * (c.h - 110)), post = hx('#59606a'); box(G.solid, ...v, 0, 10, 10, 285, f, post); line(G.solid, v, q, 8, 285, post); box(G.glow, ...q, 274, 40, 22, 8, f, hx('#f3ecff')); pool(...q, 300, '#4c4a72'); }
       if (side > 0) continue;
-      const w = at(c, W - 8), top = 330, here = [-42, 0, 42].map(k => at(c, W - 8 + k)); box(G.solid, ...w, 0, 15, 15, top + 40, f, hx('#6d6468')); box(G.solid, ...w, top, 8, 100, 8, f, hx('#5d565c')); if (r() < .5) prism(G.solid, ngon(w[0] + 18, w[1], 17, 6), top - 70, top - 20, hx('#7d8296'));
+      const w = at(c, c.h - 8), top = 330, here = [-42, 0, 42].map(k => at(c, c.h - 8 + k)); box(G.solid, ...w, 0, 15, 15, top + 40, f, hx('#6d6468')); box(G.solid, ...w, top, 8, 100, 8, f, hx('#5d565c')); if (r() < .5) prism(G.solid, ngon(w[0] + 18, w[1], 17, 6), top - 70, top - 20, hx('#7d8296'));
       if (lastPole) wire(lastPole, here, top + 10);
       lastPole = here; } }
   function wire(A, B, top) { B.forEach((b, i) => { const a = A[i]; let p = null; for (let k = 0; k <= 6; k++) { const t = k / 6, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top - Math.sin(t * Math.PI) * 46]; if (p) Qd(G.solid, [p[0], p[1] - 1.6, p[2]], [q[0], q[1] - 1.6, q[2]], [q[0], q[1] + 1.6, q[2]], [p[0], p[1] + 1.6, p[2]], hx('#343848')); p = q; } }); }

@@ -390,10 +390,13 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## The Train map
 
-- Shapes in `public/maps.js`, blue half only, the red half is its mirror. `t29` is the big block between the lanes that keeps people from crossing near a base: leave it whole. The fountain is found by `loadMap()` in `engine.js`: up to 1100 units behind the nexus, as far as there is room. Only the fountain heals, standing at the nexus does not.
+- Shapes in `public/maps.js`, blue half only, the red half is its mirror. Near each base two alleys lead from the lanes to the wolves (between `t29`, `t39` and `t40`). Each opens within reach of an inhibitor tower: safe for the own team, dangerous for the other while the tower stands. Keep the mouths inside 600 of those towers.
+- `mid` on a lane shape makes it that much wider in the middle of the map (`wideAt()` in `mapgen.js`, `wide` on a path has the width at each point). The bottom lane has 220.
+- The fountain is found by `loadMap()` in `engine.js`: up to 1260 units behind the nexus, as far as there is room. Only the fountain heals, within `padR` (720 in a round fountain of its own, else 620).
 
 ## Log
 
+- 2027-01-01: Train map again: two alleys by each base lead to the wolves, each under an inhibitor tower. Wolves and the buff camp sit closer to their own base, the bottom lane is 1200 wide between the outer towers, the fountain is a big circle of its own behind the base, the nexus stands further back
 - 2027-01-01: Rook's gun burns and smokes while her Q is on, with either gun. The fire goes out with the last quick shot and it smokes a moment longer. Her flashbang is yellow now. Sliders in Effects under Rook's burning gun
 - 2027-01-01: Rook starts with her revolver and the shawl, bots too. The repeater and the long cape are still there to pick. The menu shows the words, cooldowns and pictures of the kit a champion really starts with
 - 2027-01-01: Rook's shawl sits closer to her body and her braid lies closer to it, the long cape is as it was
