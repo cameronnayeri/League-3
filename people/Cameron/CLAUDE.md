@@ -399,6 +399,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry's new E is in his new kit (testing tools, Practice, Jerry's kit, New): a quick slide that leaves oil behind him, and the oil lights by itself a second later in the order he slid. One press, no second one. The look is his oil and fire as they were, a new one comes after Cameron picks references
 - 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
