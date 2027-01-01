@@ -94,5 +94,5 @@ function crowsmoke(d) {
   return L; }
 /* the thread from a shell, straight up with one lazy bend */
 function crowwisp(d) { const k = d / 15, P = soft([[0, 0], [3, 14], [-3, 34], [5, 58], [1, 84]].map(([x, y], i) => [x * (1 + k) + Math.sin(d * .3 + i) * i * .7, y * L1([.25, .5, .7, .85, .95, 1, 1.04, 1.1, 1.14, 1.2], d), [1.4, 3.4, 2.6, 3.6, .4][i]]), 6), n = P.length, f = line(P.map(([x, y, r], i) => [x, y, r * (1 - k ** 1.3) - (i / n < (k - .3) * 1.3 ? 9 : 0)])); return [{ col: GRAY[1], f, see: .8 }]; }
-return { tools: { INK, C, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star }, /* for crowlast.js */ a: flash('a'), b: flash('b'), c: flash('c'), crowbolt, crowtrail, crowhita: hit('a'), crowhitb: hit('b'), crowsmoke, crowwisp }; })();
+return { C, INK, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star, a: flash('a'), b: flash('b'), c: flash('c'), crowbolt, crowtrail, crowhita: hit('a'), crowhitb: hit('b'), crowsmoke, crowwisp }; })();
 const crowfla = Crow.a, crowflb = Crow.b, crowflc = Crow.c, { crowbolt, crowtrail, crowhita, crowhitb, crowsmoke, crowwisp } = Crow;

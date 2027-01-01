@@ -12,7 +12,7 @@
      crowfell     a kill: long thin spikes in front of a pale round light, then everything breaks into black plates, a few huge and many small (R35)
    All but crowcurl and crowfell point to the right, the game turns them */
 const Last = (() => {
-const { INK, C, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star } = Crow.tools;
+const { INK, C, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star } = Crow;
 /* a ring as a line whose width w(a) changes all the way round. Below 0 it is open there */
 const hoop = (rx, ry, w, { x = 0, y = 0, lean = 0, n = 56, from = 0, to = 360 } = {}) => line(along(n, u => { const a = mix(from, to, u) * DEG, X = Math.cos(a) * rx, Y = Math.sin(a) * ry, c = Math.cos(lean), q = Math.sin(lean); return [x + X * c - Y * q, y + X * q + Y * c, w(a / DEG)]; }));
 /* how near two angles are, 1 at the same spot, 0 further off than `wide` */

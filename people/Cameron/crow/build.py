@@ -4,7 +4,7 @@ The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/,
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
 tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
-brim: how wide the hat is next to how Tripo made it. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
+brim: how wide the hat is next to how Tripo made it. The hat is painted in face(): BAND is how high its blue band goes. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
 clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
 public/hair.js swings the braid (bones hair0_0 and on) and the wheat (wheat0_0 and on), so neither gets keys."""
 import bpy, bmesh, glob, json, math, os, sys
@@ -71,7 +71,19 @@ def face(body, pic):
     elif p.index in FRINGE:
       n = (M.to_3x3() @ p.normal).normalized(); g = 8 + 7 * max(0, n.z) + 5 * max(0, -n.x)
       for xs, ys, P in each(p): out[ys, xs] = (g, g, g * 1.08)
+  # her hat is painted new: the picture's blue ran all over the brim. Ink black, and the blue band only on the wall of the crown, up to BAND
+  tone = lambda c, k: np.array(c) * k[:, None]
+  for p in body.data.polygons:
+    if p.index not in BRIM and p.index not in WALL and p.index not in CROWN: continue
+    n = (M.to_3x3() @ p.normal).normalized()
+    for xs, ys, P in each(p):
+      r, z = np.hypot(P[:, 0], P[:, 1]), P[:, 2]
+      if p.index in BRIM: out[ys, xs] = tone((31, 34, 47), (.62 + .38 * np.clip((r - .085) / .05, 0, 1)) * (1 - .18 * np.clip((r / max(r.max(), .1) - .7) / .3, 0, 1)) * (.8 if n.z < .5 else 1))
+      elif p.index in CROWN: out[ys, xs] = tone((33, 36, 50), .72 + .28 * np.clip((r - .01) / .06, 0, 1))
+      else: k = .86 + .14 * np.clip((z - .91) / .03, 0, 1) - .1 * abs(n.y); out[ys, xs] = np.where((z < BAND)[:, None], tone((44, 98, 222), k), tone((29, 32, 44), .8 + .2 * np.clip((z - BAND) / .04, 0, 1)))
   return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+BAND = .938
+BRIM = {143, 455, 647, 648, 650, 743, 889, 902, 904, 997, 645, 646, 649, 741, 742, 888, 905, 906, 998, 999}; WALL = {661, 662, 663, 751, 900, 901, 903, 996}; CROWN = set(range(213, 221))
 SKIN = {436, 174, 439, 176, 211, 208, 426, 438, 183, 209, 893, 658, 425, 184, 896, 659, 424, 193, 200, 199, 196, 197, 194, 198, 180, 181, 195, 182}   # faces of the raw model
 FRINGE = {890, 190, 187, 186, 189, 192, 433, 432, 654, 185, 892, 434, 655, 163, 653, 201, 898, 660, 435, 897, 652}
 
@@ -104,6 +116,10 @@ def body():
   for v in me.vertices:                                             # the edge of the hat comes in, the crown stays
     p = W @ v.co
     if p.z > .88 and math.hypot(p.x, p.y) > .17: v.co = Wi @ Vector((p.x * T['brim'], p.y * T['brim'], p.z))
+  hat = {i for p in me.polygons if p.index in BRIM | WALL for i in p.vertices}
+  for i in {i for f in (225, 290, 299, 300) for i in me.polygons[f].vertices} - hat:   # hair at the back stuck out through the brim
+    p = W @ me.vertices[i].co
+    if p.z > .875: v = me.vertices[i]; v.co = Wi @ Vector((p.x, p.y, .872))
   pic = face(her, pic.resize((T['tex'],) * 2, Image.LANCZOS)); d = ImageDraw.Draw(pic); N = T['tex'] / 1024
   for n, h in SWATCH.items(): x, y = spot(n); x *= 1024; d.rectangle([(x - 7) * N, 0, (x + 7) * N, 13 * N], fill=hexed(h))
 
@@ -154,7 +170,7 @@ def body():
       for l in f.loop_indices: uv.data[l].uv = spot(c)
     made.append(o)
   ring = [(math.cos(a * math.tau / 12), math.sin(a * math.tau / 12)) for a in range(12)]
-  vs = [(x * r, .018 + y * s, z) for r, s, z in ((.066, .078, .868), (.07, .083, .893), (.06, .07, .925)) for x, y in ring]; fs = [(k * 12 + a, k * 12 + (a + 1) % 12, k * 12 + 12 + (a + 1) % 12, k * 12 + 12 + a) for k in range(2) for a in range(12)]
+  vs = [(x * r, .018 + y * s, z) for r, s, z in ((.066, .078, .868), (.07, .083, .893), (.06, .062, .904)) for x, y in ring]; fs = [(k * 12 + a, k * 12 + (a + 1) % 12, k * 12 + 12 + (a + 1) % 12, k * 12 + 12 + a) for k in range(2) for a in range(12)]
   piece('cap', vs, fs, [[('head', 1)]] * len(vs), ['hair'] * len(fs))
   for s, x in (('L', .0315), ('R', -.0285)):
     c = Vector((x * 1.15, .094, .047)); vs, fs, col = [], [], []; num = 7

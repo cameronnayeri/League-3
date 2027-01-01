@@ -207,6 +207,12 @@ const Snd = (() => {
     dhic: [['drunk/dhic1', 'drunk/dhic2', 'drunk/dhic3'], .07, .05, 1], // Tipsy goes up
     dfull: [['drunk/dfull'], .14, .06, 1] // and is full
   });
+  // the cowgirl's gun, Cameron's own mixes from her sound board
+  Object.assign(REC, {
+    crowshot: [['crow/shot1', 'crow/shot2', 'crow/shot3'], .47, .06, 1],
+    crowlever: [['crow/lever1', 'crow/lever2', 'crow/lever3', 'crow/lever4'], .19, .04, 1], // with the casing on the street
+    crowhit: [['crow/hit1', 'crow/hit2', 'crow/hit3', 'crow/hit4'], .14, .04, 1]
+  });
   // into the smoke of the brush or a vent and out of it (smoky() in game.js), Cameron's own mixes. Very quiet on purpose
   Object.assign(REC, {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],

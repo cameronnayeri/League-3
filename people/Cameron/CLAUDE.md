@@ -281,16 +281,25 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Crow's files
 
-- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). No abilities yet: `bare: 1` in her block at the end of `champs.js`. She walks and shoots, her numbers are first guesses and her sounds are borrowed.
+- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses.
+- Her gun's sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (`crowshot`, `crowlever`, `crowhit`, packed by `sfx.py crow`). The lever has no event: `lever()` in `fx/crow-kit.js` plays it a moment after each shot, sooner when she shoots faster. Q borrows the shot and the hit, W, E and R borrow other champions' sounds until theirs are picked.
+- Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
+- Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
+- Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
+- Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
+- Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
 - Her basic attack in style 2 is `public/fx/crow-cel.js`, the drawings are `people/Cameron/drawn/crow.js` (its top says which of Cameron's picked gun clips each one follows). Ink black and electric blue, gray smoke, brass shells. `SPOTS` in `gfx.js` says where the muzzle and the shell opening are on the repeater, so both follow wherever Cameron places it in `/hold`. The shells use `stone.js` (paint `brass`), which `restyle.js` draws once for everybody now.
 - Her R in every style is `public/fx/crow-r.js`, the drawings are `people/Cameron/drawn/crowlast.js` (its top says which picked clip each one follows). `env.crowLast` draws the special bullet: `crow-cel.js` hands it over when a shot has `big`. The round she loads is two bodies in the room, brass and `lead` in `stone.js`. Her R is in the effects library in four rows.
+- Her Q and the dust of her E in style 2 are in the same file, drawn in `people/Cameron/drawn/crowq.js` (the two picked clips that were left, 23 and 27) and `crowroll.js` (two clips of Trigun, named at its top). `crow-q.js` and `crow-e.js` in `public/fx/` keep the sounds, and draw only in the Current look.
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 - Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
 - `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
+- The crow on her hat is `public/assets/held/crowbird.glb`, made from Cameron's Tripo model by `people/Cameron/crow/bird.py`: new bones so its wings fold, and the moves `sit`, `off`, `fly`, `glide` and `land`, each a small function of time in there. `public/fx/crow-bird.js` plays it and only follows `u.crC`: `SEAT` is its place on the brim, `FEEL` how it flies. It also leaves when she dies and comes back to her after. `test/crow-bird.js` checks it.
+- For any item: `on` in `gfx.js` puts it on a bone of another item in the same picture, so it never trails behind. `s.drawn` in `world.js` is the item a champion was drawn with.
 
 ## Shift and an ability
 
@@ -338,8 +347,14 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow's R has its own effects, drawn after Cameron's picked clips: the special round tumbles over her gun in ribbons of smoke and the breech snaps shut, a ring with lightning slides back over the barrel as the warning, one picture in ink and a big blast, rings along the way, straight through whoever it hits, and a kill breaks them into black plates
+- 2027-01-01: Crow has her kit, with placeholder looks for W and R: six shots and a reload, a crow that lets her see further, Q Bounce shot, W Flashbang, E Roll that fills her gun, R Last bullet. With R loaded, E twice goes straight to the special shot, and a kill with it makes R and E ready again. Her shots show over her head. She is 3% taller, her head 5% bigger, and the blue of her hat is only on the band
+- 2027-01-01: A very faint blue comes up from the hem of Crow's long cloak (`FADE` in `people/Cameron/crow/cape.py`)
+- 2027-01-01: Crow's rifle has its own sounds, Cameron's mixes: the shot, the lever with a casing on the street, and the hit. Her Q uses the same gun for now
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
+- 2027-01-01: Crow's Q and E have drawn effects: glowing plates that fly from enemy to enemy, a crown of light where each is struck, a ring and a curling ribbon between them, and dust for her roll
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
+- 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
+- 2027-01-01: The cowgirl's crow sits on her hat, looks about and ruffles its wings. It flies off when a fight starts and lands on the hat again when it is over
 - 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
 - 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
 - 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem

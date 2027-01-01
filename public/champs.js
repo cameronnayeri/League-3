@@ -31,6 +31,7 @@
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
+             more(u) how much further their basic attack reaches right now, whoever it is at. Only for the range circle, the rules ask stretch
              scope(u) how far a big shot will go, for the line on the street while it is aimed
              extra(u, t) gold on top for a minion they last hit or a champion they kill
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
@@ -1075,7 +1076,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
 (root.Tarot || require('./tarot.js')).add(add);
 /* ---------- 12. the cowgirl with the repeater, no name yet: Crow is only what we call her. Her gun, her passive and her abilities are in crow.js and the folder crow. Cameron's ---------- */
 add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Crow', role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
-  snd: { loose: 'pew', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+  snd: { loose: 'crowshot', hit: 'crowhit' } /* and crowlever a moment after every shot, see lever() in fx/crow-kit.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   look: { attack: ['attack'], tumble: { clip: 'roll', from: .1, to: .38, up: 42, mid: 6 }, mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */ } }));
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
