@@ -76,7 +76,8 @@ for (const d of ['face', 'item', 'fx', 'bld', 'chroma', 'music', 'theme', 'splas
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/crow.js'] = fs.readFileSync(here('crow.js'));
-for (const f of fs.readdirSync(here('crow'))) files['/crow/' + f] = fs.readFileSync(here('crow/' + f));
+files['/jerry.js'] = fs.readFileSync(here('jerry.js'));
+for (const d of ['crow', 'jerry']) for (const f of fs.readdirSync(here(d))) files[`/${d}/` + f] = fs.readFileSync(here(`${d}/` + f));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 

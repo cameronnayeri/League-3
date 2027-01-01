@@ -3,7 +3,7 @@ Run: python3 build.py [body] [gun] [pistol]     all without a word.     Needs: p
 The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/, the two Tripo exports as they came (an .fbx and its picture), and tripo/body_front.png, the picture she was made from.
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
-tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). shape.toes: her feet were built pointing outward by this many degrees. front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
+tune.json: height in game units, hat counted. shape.head, shape.hands (1 is as Tripo made it. Other hands move the guns too: their places in public/holds.js are in the hand's own size). shape.toes: her feet were built pointing outward by this many degrees. front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
 brim: how wide the hat is next to how Tripo made it. The hat is painted in face(): BAND is how high its blue band goes. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
 clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. toes: how far each foot turns inward in it, left and right, shape.toes counted. Left out, it is just that. ease: see point(). stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
 tumble, under clips: a move that goes head over heels (her E, moves/dive-roll.fbx, Mixamo's Running Dive Roll): the picture it starts at, the one where she is back on her feet, and its last. events: the second of each cut move at which the game's moment falls, for the roll the end of the dash.
@@ -121,7 +121,7 @@ def point(rig, act, deg, ease=1):
 
 def arms(rig, src, name, how):
   """Another move with arms of its own, for her walk with the pistol: "over" is the move. handL, handR: where the hands are, seen from the middle of her shoulders [left, forward, up].
-  swingL, swingR: how far each swings, forward when the leg on the other side is. jog: how much the right hand bounces on top of her body, a moment after it, 0 to 1. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
+  swingL, swingR: how far each swings, forward when the leg on the other side is. jog: how much each hand bounces on top of her body, a moment after it, 0 to 1, [left, right]. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
   a = src.copy(); sc = bpy.context.scene; f0, f1 = [round(x) for x in a.frame_range]; ps = moves.Poser(rig); ps.grow = 1; I = Matrix.Identity(3); up3 = ('spine', 'spine1', 'chest')
   ad = moves.use(rig, a); pb = rig.pose.bones; want = {}; rot = lambda n: pb[n].matrix.to_3x3().normalized() @ ps.R[n].transposed(); V = moves.V
   legs, high = [], []                                               # which leg is ahead and how high her chest is, all the way round
@@ -136,7 +136,7 @@ def arms(rig, src, name, how):
       if n in up3: D[n] = D[p].to_quaternion().slerp(face.to_quaternion(), (up3.index(n) + 1) / 3).to_matrix()
       elif n in ('neck', 'head') or n.startswith('shoulder'): D[n] = D[p] if n.startswith('shoulder') else I
       elif n in ('armL', 'armR'):
-        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * (w if side == 'L' else -w) + Vector((0, 0, (late - level) * how.get('jog', 0) if side == 'R' else (level - P['chest'].z) * how.get('calm', 0)))
+        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * (w if side == 'L' else -w) + Vector((0, 0, (late - level) * how.get('jog', [0, 0])[side == 'R'] - (P['chest'].z - level) * how.get('calm', 0) * (side == 'L')))
         D[n], D['fore' + side], e = ps.limb(P[n], mid + t, n, 'fore' + side, 'hand' + side, Vector((0, -1, 0)), V(how['elbow' + side]))
       elif n.startswith('fore') and n in D: pass
       elif n.startswith('hand'): D[n] = D[p]

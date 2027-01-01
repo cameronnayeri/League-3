@@ -32,7 +32,7 @@ const KEYS = {
     r: () => [] // the whole map, whoever is open
   },
   eon: { q: K => lane(K.qLen, K.qWide), w: K => lane(K.wLen, K.wWide), e: (K, u) => spot(K.eLen, u.r, { to: 1 }), r: K => lane(4000, K.rWide) },
-  smokey: { q: K => [lane(K.qLen, K.qWide), { spot: K.qLen, min: K.qLen, r: K.qSpot }], w: K => spot(K.wLen, K.wSize), e: NOW, r: K => area(K.rSize) },
+  smokey: root.Jerry.aims({ q: K => [lane(K.qLen, K.qWide), { spot: K.qLen, min: K.qLen, r: K.qSpot }], w: K => spot(K.wLen, K.wSize), e: NOW, r: K => area(K.rSize) }), // his second kit: in jerry/q.js and so on
   snorkel: {
     q: K => lane(K.qLen, K.qWide),
     w: (K, u, w, c, two) => two ? spot(K.wFar, K.wSize) : area(K.wLen),

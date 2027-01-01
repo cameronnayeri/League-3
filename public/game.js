@@ -698,6 +698,7 @@ function react(e) {
   if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
   if (e.k === 'show' && W3) W3.tarot.react(e);
   if (e.k === 'show' && W3) W3.crowKit.react(e, mine, S);
+  if (e.k === 'show' && W3) W3.jerryKit.react(e, mine, S);
   switch (e.k) {
     case 'catch':
       // an enemy caught it: it goes to them, without a sound
@@ -905,9 +906,7 @@ function react(e) {
           t: 0
         });
       }
-      if (e.t === me && e.n > 8) {
-        S('hurt');
-      }
+      // no sound for getting hurt yourself, Cameron's call. The old one is still in sound.js as `hurt`
       return;
     case 'wind': {
       const n = said(e.u).wind;
@@ -4047,6 +4046,7 @@ function draw(dt) {
   W3.boulder.under(view.shots);
   W3.tarot.under(L, pos);
   W3.crowKit.under(L, pos);
+  W3.jerryKit.under(L, pos);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);
