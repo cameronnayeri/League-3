@@ -1329,7 +1329,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const a = s.act;
       if (s.fresh) {
         s.fresh = 0;
-        blendTo(s, a.clip, a.t0 || 0, Math.min(.05, a.d * .4));
+        blendTo(s, a.clip, a.t0 || 0, Math.min(L.mix || .05, a.d * .4));
         s.once = true;
       } else if (a.swing === 2) {
         a.e += dt;
