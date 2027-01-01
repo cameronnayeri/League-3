@@ -94,7 +94,7 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   if (c.dev) T('wind', 'Wind up, times the time between attacks', .1, .4, .005, '');
   c.spx = 100;
   // what only items give, as a start value, so it can be tried with a slider
-  c.ap = c.mpen = c.hsp = 0;
+  c.ap = c.fpen = c.fmpen = c.mpen = c.hsp = 0;
   c.cdx = { q: 100, w: 100, e: 100, r: 100 };
   T('hp', 'Health', 50, 5000, 10);
   T('hpG', 'Health per level', 0, 600, 1);
@@ -105,6 +105,8 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('mr', 'Magic resist', 0, 400, 1);
   T('mrG', 'Magic resist per level', 0, 30, .1);
   T('ap', 'Ability power', 0, 1000, 5);
+  T('fpen', 'Flat armor pen', 0, 200, 1);
+  T('fmpen', 'Flat magic pen', 0, 200, 1);
   T('mpen', 'Magic pen', 0, 100, 1, '%');
   T('hsp', 'Heal and shield power', 0, 200, 1, '%');
   T('as', 'Attacks a second', .1, 4, .005);
@@ -1285,6 +1287,8 @@ function World(mapSettings, opt = {}) {
     u.regen = s('regen');
     u.mreg = s('mreg');
     u.ten = Math.min(rules.tenMax, s('ten'));
+    u.fpen = c.fpen + s('fpen');
+    u.fmpen = c.fmpen + s('fmpen');
     u.pen = Math.min(100, s('pen'));
     u.mpen = Math.min(100, c.mpen + s('mpen'));
     u.hsp = c.hsp + s('hsp');
@@ -1409,10 +1413,13 @@ function World(mapSettings, opt = {}) {
   /* Damage is physical, which armor stops, or magic, which magic resist stops. Everything is physical, except the abilities of a
      champion with magic: 1 in champs.js. One hit can say so itself: { magic: 1 } or { magic: 0 }. { pure: 1 } ignores both */
   const isMagic = (src, o) => !!(o.magic ?? (o.spell && !o.item && src && src.def && src.def.magic));
-  const stops = (src, t, magic) =>
-    magic
-      ? t.mr * (1 - ((src && src.mpen) || 0) / 100)
-      : Math.max(0, t.armor - (t.crackT > 0 ? t.crackN * t.crackBy : 0)) * (1 - ((src && src.pen) || 0) / 100);
+  /* what is left of the target's armor or magic resist, in this order: effects on them that lower it, flat pen, then pen in %. Never below 0 */
+  const stops = (src, t, magic) => {
+    const has = magic ? t.mr : t.armor - (t.crackT > 0 ? t.crackN * t.crackBy : 0);
+    const flat = (src && (magic ? src.fmpen : src.fpen)) || 0;
+    const share = (src && (magic ? src.mpen : src.pen)) || 0;
+    return Math.max(0, has - flat) * (1 - share / 100);
+  };
   /* how much of their life steal a hit gives, 0 to 1: all of it for a basic attack, nothing for an ability unless the champion's
      block lists it in steals and the hit names it: { steal: 'q' } */
   const stealOf = (src, o) => (o.basic ? 1 : o.steal && src.def.steals ? (src.def.steals[o.steal] || 0) / 100 : 0);

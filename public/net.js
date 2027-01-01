@@ -13,8 +13,8 @@ const priv = u => [u.cd.q, u.cd.w, u.cd.e, u.cd.r, u.cd.d, u.cd.f, u.gold, u.xp,
    whoever a player clicked, alone on your own computer the page does */
 const r2 = v => Math.round(v * 100) / 100, round = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r2(v)]));
 const stats = (w, u) => u.kind !== 'champ'
-  ? round({ ...(u.range ? { ad: u.ad, rate: u.as * (u.dull > 0 ? 1 - u.dullBy : 1) } : {}) /* a nexus does not attack */, armor: u.armor || 0, mr: u.mr || 0, ...(u.kind === 'building' ? {} : { ms: w.speed(u) }) })
-  : round({ ad: u.ad, ap: u.ap, rate: w.rate(u), crit: u.crit, critBy: u.eff.roller ? Math.max(u.eff.roller.up, w.num.rules.crit) : w.num.rules.crit, pen: u.pen, mpen: u.mpen, steal: u.steal, hsp: u.hsp, armor: u.armor, mr: u.mr, regen: w.heals(u), mreg: w.manaBack(u), ten: u.ten, haste: u.haste, ms: w.speed(u) });
+  ? round({ ...(u.range ? { ad: u.ad, rate: u.as * (u.dull > 0 ? 1 - u.dullBy : 1), range: u.range } : {}) /* a nexus does not attack */, armor: u.armor || 0, mr: u.mr || 0, ...(u.kind === 'building' ? {} : { ms: w.speed(u) }) })
+  : round({ ad: u.ad, ap: u.ap, rate: w.rate(u), crit: u.crit, critBy: u.eff.roller ? Math.max(u.eff.roller.up, w.num.rules.crit) : w.num.rules.crit, fpen: u.fpen, fmpen: u.fmpen, pen: u.pen, mpen: u.mpen, steal: u.steal, hsp: u.hsp, armor: u.armor, mr: u.mr, regen: w.heals(u), mreg: w.manaBack(u), ten: u.ten, haste: u.haste, range: u.range, ms: w.speed(u) });
 /* what is on them: s is a line of STATES in target.js, a an ability of their own (the boxes over the ability bar). n: a number on it, t: seconds left.
    Only what anybody may know: nothing about who sees them without knowing it */
 const states = (w, u) => {

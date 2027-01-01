@@ -49,7 +49,7 @@ const Target = o => {
     nexus: P('M12 2l8 10-8 10-8-10z', fill)
   };
   const svg = s => { const i = el('i', 'sign'); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">${s}</svg>`; return i; };
-  const SHORT = { Damage: 'Damage', 'Ability power': 'Power', 'Attack speed': 'Attacks', 'Heal and shield': 'Heals', 'Magic resist': 'Resist', 'Move speed': 'Speed' };
+  const SHORT = { Damage: 'Damage', 'Ability power': 'Power', 'Attack speed': 'Attacks', 'Heal and shield': 'Heals', 'Magic resist': 'Resist', 'Attack range': 'Range', 'Move speed': 'Speed' };
   const MINIONS = { melee: 'Melee minion', caster: 'Caster minion', cannon: 'Cannon minion', super: 'Super minion' };
   const nameOf = u => u.kind === 'minion' ? MINIONS[u.type] || 'Minion' : u.name || u.type;
 
@@ -83,7 +83,7 @@ const Target = o => {
     mug.append(champ ? face(u.key) : svg(u.kind === 'building' ? SIGNS[u.type === 'nexus' ? 'nexus' : 'tower'] : SIGNS[u.kind]));
     if (champ) mug.append(lv);
     top.append(name, note);
-    const bar = c => { const d = el('div', c), a = el('i'), s = el('em'), t = el('span'); d.append(a, s, t); return d; };
+    const bar = c => { const d = el('div', c), a = el('i'), s = el('em'), t = el('span'); d.append(a, s, t, el('b')); return d; };
     const hp = bar('hp'), mana = bar('mana'), bag = el('div', 'bag'), st = el('div', 'st'), fx = el('div', 'fx');
     mana.hidden = true;
     main.append(top, hp, mana);
@@ -123,13 +123,15 @@ const Target = o => {
     if (box.hidden) box.hidden = false;
     if (box.classList.contains('off') !== !!off) box.classList.toggle('off', !!off);
     txt(D.note, u.dead ? 'Dead' : !seen ? 'Out of sight' : card && card.sc ? card.sc.join(' / ') : '');
-    if (seen || !D.hp.lastChild.textContent) {
+    if (seen || !D.hp.children[2].textContent) {
       fillBar(D.hp, u.hp, u.max, u.shield || 0);
       if (champ) txt(D.lv, u.level + '');
     }
     if (!card) return;
     if (D.mana.hidden !== !card.mana) D.mana.hidden = !card.mana;
     if (card.mana) fillBar(D.mana, ...card.mana);
+    txt(D.hp.lastChild, u.dead ? '' : o.aSec(card.st.regen));
+    txt(D.mana.lastChild, u.dead ? '' : o.aSec(card.st.mreg));
 
     const rows = o.sheet(card.st, u.def);
     if (D.st.children.length !== rows.length) D.st.replaceChildren(...rows.map(([n, , more]) => { const d = el('div'); d.dataset.n = n; d.append(el('span', '', SHORT[n] || n), el('b')); return d; }));

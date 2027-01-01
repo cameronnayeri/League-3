@@ -9,6 +9,7 @@ const { STATES } = require('../public/target.js')({});
   t.items = ['x'].map(() => Object.keys(M.ITEMS)[0]); w.refresh(t);
   let c = Net.card(w, t);
   ok('a champion: stats, items and score', c.st.ad === t.ad && c.st.armor === +t.armor.toFixed(2) && c.it.join() === t.items.join() && c.sc.join() === '0,0,0');
+  ok('attack range, flat pen, and what comes back a second', c.st.range === t.range && c.st.fpen === 0 && c.st.fmpen === 0 && c.st.regen > 0 && c.st.mreg > 0);
   ok('nothing is on them at first', !c.fx.length, JSON.stringify(c.fx));
   ok('mana is on the card, full at first', c.mana.join() === t.manaMax + ',' + t.manaMax);
   t.manaMax = 300; t.mana = 120.4; ok('and what is left of it', Net.card(w, t).mana.join() === '120,300');
