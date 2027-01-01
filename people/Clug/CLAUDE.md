@@ -23,6 +23,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2026-12-31: main is in this branch up to pull request 34 (new kits for Ike, Roamer and Snorkel, splash arts, Shift to aim, bodies). Shift and Tarot's Q fits her new Q: she holds it like without Shift, and in her R it shows where the next card lands and a click places it
 - 2026-12-28: Tarot has a new Q and a new R. Q is one of five cards, always in the same order: shield, damage, heal, slow, more damage. A tap places the first, holding goes through them. A card stays 4 s, does a part when it lands and the rest over time, and no longer bounces. R (Wheel of Fortune) makes Q ready and each press places the next card at once. Judgement is gone, with `took`, `judged` and the bounce sliders. For everyone: `bold(t, share, seconds)` in a kit makes somebody deal more damage, and a kit with `hold` and `let(u, c)` hears when a held key comes up, also after a very short tap (the command `let`)
 - 2026-12-25: The giant rock of Boulder's R no longer disappears in the air when he Blinks away from it. It was not drawn while the spot where it lands was far off the screen, which happened with the camera zoomed in. For everyone: anything thrown (a zone with `lob`, also Smokey's cans and Tarot's Q) is always drawn while it flies
 - 2026-12-25: Tarot's Q: each bounce goes at least 170 units (the depth of a card), however short the throw, so the cards no longer overlap. Two sliders: Q 1st and Q 2nd bounce shortest length

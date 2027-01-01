@@ -10,7 +10,7 @@
   const { fx, clamp, PITCH } = env;
   const F = window.FX.get;
   /* her walk is Cameron's Mixamo clip, played at this speed. 1 is as it was recorded, about a quarter of how fast she really moves */
-  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1, .25, 5, .05, ' times']]);
+  fx("Drunk's walk", [['dr.pace', 'Speed of the walk', 1.4, .25, 5, .05, ' times']]);
   /* ---------- the color of her liquor ----------
      Her sheets are drawn in yellow. Another pick is put on while they are shown, so nothing is baked again. Only what is yellow changes: the green of Q and W and the pale air of her kick stay, and where W turns from yellow to green it now turns from the new color.
      tones: what the deepest shadow, the shadow, the liquor itself and its light become. glow: the light around it. All after real drinks */
@@ -135,6 +135,39 @@
     return () => far > 60 && o;
   };
 
+  /* somebody is thrown (e.dx, e.dy) `far`: a splash that goes along with them, and the street shows where they slid. hold: how long they hang there first */
+  const skids = (e, hit, hold, far) => {
+    if (!e.t || e.t.kind === 'building') return;
+    const n = Math.hypot(e.dx, e.dy) || 1;
+    const dx = e.dx / n;
+    const dy = e.dy / n;
+    const champ = e.t.kind === 'champ';
+    /* the splash of her basic attack, a bit bigger. It goes along with them */
+    if (hit) env.drawn({ name: hit, turn: 1, quick: 1, near: 120, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) });
+    /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does.
+       The skid stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
+    const from = spotOf(e.t) || { x: e.x, y: e.y };
+    const t1 = env.NOW + hold + .5;
+    const slide = () => {
+      const p = spotOf(e.t);
+      if (e.t.dead || env.NOW > t1) return;
+      if (!p || Math.hypot(p.x - e.x, p.y - e.y) <= 25) return void wait(.01, slide);
+      say('dskid', e.t, champ ? 1 : .35);
+      env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, ...from, dx, dy, at: slid(from, dx, dy, freeWay(from, dx, dy, far), champ ? 1 : .7) });
+    };
+    wait(hold, slide);
+  };
+  /* a rope of her liquor from her hand to somebody, for s seconds. It has them after `by` */
+  const tether = (u, t, s, by) => {
+    if (!t || t.x == null) return;
+    drop(t);
+    const q = { u, t, end: env.NOW + s };
+    const holds = () => ropes.includes(q);
+    ropes.push(q);
+    env.drawn({ name: 'drunkrope', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(u, t, 78, 1.35), stays: holds });
+    wait(by, () => { if (holds()) round('drunkbind', t, 58, { stays: holds }); });
+  };
+
   const EVENTS = {
     drunkache() {}, // these two are only heard
     drunkhang() {},
@@ -165,28 +198,11 @@
       env.drawn({ name: 'drunkkick', turn: 1, quick: 1, x: e.x, y: e.y, z: 66, dx: e.dx, dy: e.dy, size: e.r / 480, light: { x: e.x + (e.dx / n) * e.r * .6, y: e.y + (e.dy / n) * e.r * .6, color: lit('#ffd890', .6), k: [.4, .45, .35, .3, .25, .2, .15, .1] } });
     },
     /* somebody was kicked: a splash goes along with them, and the street shows where they slid */
-    drunkkicked(e) {
-      if (!e.t || e.t.kind === 'building') return;
-      const n = Math.hypot(e.dx, e.dy) || 1;
-      const dx = e.dx / n;
-      const dy = e.dy / n;
-      const hold = e.u.def.kit.eHold;
-      const champ = e.t.kind === 'champ';
-      /* the splash of her basic attack, a bit bigger. It goes along with them */
-      env.drawn({ name: 'drunkthump', turn: 1, quick: 1, near: 120, x: 0, y: 0, dx, dy, size: champ ? 1 : .7, at: along(e.t, champ ? CHEST : 50) });
-      /* they are back on their feet and slide. Online the push shows a moment after the hit, so this waits until they really move. Somebody with a wall behind them never does.
-         The skid stays on the street, from where they were hit to where they stop, so a wall makes it shorter */
-      const from = spotOf(e.t) || { x: e.x, y: e.y };
-      const t1 = env.NOW + hold + .5;
-      const slide = () => {
-        const p = spotOf(e.t);
-        if (e.t.dead || env.NOW > t1) return;
-        if (!p || Math.hypot(p.x - e.x, p.y - e.y) <= 25) return void wait(.01, slide);
-        say('dskid', e.t, champ ? 1 : .35);
-        env.drawn({ name: 'drunkskid', turn: 1, lie: 1, quick: 1, ...from, dx, dy, at: slid(from, dx, dy, freeWay(from, dx, dy, e.u.def.kit.ePush), champ ? 1 : .7) });
-      };
-      wait(hold, slide);
-    },
+    drunkkicked(e) { skids(e, 'drunkthump', e.u.def.kit.eHold, e.u.def.kit.ePush); },
+    /* E again: a rope of liquor to everybody the kick hit. She hauls, they come back over the street the same way */
+    drunkhook() {}, // only heard
+    drunkreel(e) { tether(e.u, e.t, e.d, .06); },
+    drunkreeled(e) { wait(.12, () => splash(e.t)); if (e.r > 0) skids(e, null, e.u.def.kit.eHold, e.r); },
     drunkr(e) {
       if (e.kind === 2) { // the poison: waves of it rise round her and crash. The near ones stand in front of people, all the rest lies under them
         env.drawn({ name: 'drunkflood', big: 1, lie: 1, turn: 1, x: e.x, y: e.y, z: 5, dx: 1, dy: 0, size: e.r / 450, light: { x: e.x, y: e.y, color: lit(LIGHT), k: [.3, .4, .45, .45, .45, .4, .4, .35, .35, .3, .3, .25, .25, .2, .2, .15, .1, .05] } });
@@ -200,13 +216,8 @@
     },
     drunktie(e) {
       if (!e.t || e.t.x == null) return;
-      drop(e.t);
-      const q = { u: e.u, t: e.t, end: env.NOW + e.d + .1 };
-      const holds = () => ropes.includes(q);
-      ropes.push(q);
       if (!strain.has(e.u.id)) strain.set(e.u.id, say('dhold', e.u));
-      env.drawn({ name: 'drunkrope', x: 0, y: 0, dx: 1, dy: 0, near: 40, at: link(q.u, q.t, 78, 1.35), stays: holds });
-      wait(.14, () => { if (holds()) round('drunkbind', q.t, 58, { stays: holds }); });
+      tether(e.u, e.t, e.d + .1, .14);
     },
     /* the poison: it wells up round them when the flood gets there. Nobody says when it is over */
     drunkpoison(e) {

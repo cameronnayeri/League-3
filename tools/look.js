@@ -52,6 +52,10 @@ const wayOf = w => w == null ? 0 : WAYS.includes(w) ? WAYS.indexOf(w) : +w;
   await p.evaluate(c => { SIMSTEP(1); LOOK.far(c ? .55 : .8); }, close);
   const rows = (look && way === 'all' ? [...Array(8).keys()] : [wayOf(way)]).flatMap(w => (look ? [look] : LOOKS).map(m => [m, w])), at = (times || (big ? '.4' : '.1,.25,.45,.75,1.2')).split(',').map(Number), shots = [];
   await p.evaluate(async () => { for (const i of [1]) { W3.styleSwitch.set(i); SIMSTEP(1); } const t = performance.now(); while (W3.R.unready() && performance.now() - t < 60000) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 500)); });
+  /* once without looking: drawn effects load their sheets the first time they play, and the steps here are faster than that */
+  await p.evaluate(n => { LOOK.play(n, 0); }, hit[0]);
+  for (let i = 0; i < 100 && !(await p.evaluate(() => { SIMSTEP(1); return LOOK.going(); })); i++) await p.waitForTimeout(100);
+  for (let i = 0; i < 12; i++) { await p.evaluate(() => SIMSTEP(15)); await p.waitForTimeout(150); }
   for (const [m, w] of rows) {
     await p.evaluate(([i, w, n]) => { W3.styleSwitch.set(i); LOOK.play(n, w); }, [LOOKS.indexOf(m), w, hit[0]]);
     for (let i = 0; i < 100 && !(await p.evaluate(() => { SIMSTEP(1); return LOOK.going(); })); i++) await p.waitForTimeout(100);

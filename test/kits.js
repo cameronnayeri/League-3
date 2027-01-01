@@ -2,6 +2,7 @@ const { M, MAPS, ok } = require('./lib.js');
 
 const mk = (key, lvl = 18) => {
   const w = M.World(MAPS.city);
+  if (key === 'snorkel') w.set('CHAMPS.snorkel.kit.vKind', 1); // her first kit, the second is in snorkel.js
   const u = w.join('me', 0, key);
   w.rules.firstWave = 1e9;
   w.nextWave = 1e9;
@@ -75,10 +76,41 @@ t.go(.6);t.d.x=0;t.u.x=-420;t.go(.05);const ux=t.u.x;const x0=t.d.x,f0=t.u.force
   t.d.order = null; t.d.dummy = true; t.d.x = u.x + 150; t.d.y = u.y; t.d.hp = t.d.max;
   t.go(.05);
   const want = ((100 + .4 * u.ad) * 1.5 * 1.5 * 100) / (100 + t.d.armor);
-  u.st = 2; u.qT = 3;
   t.s({ k: 'q', x: t.d.x, y: t.d.y });
   t.go(.21);
-  ok('the next uppercut deals bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+  ok('the next Q is the uppercut at once, with bonus damage', Math.abs(t.hit() - want) < 8, t.hit().toFixed(0), 'of', want.toFixed(0));
+
+  ok('it starts the cooldown and is used up', u.cd.q > 0 && !u.st && !(u.clean > 0));
+
+  const snap = () => { u.shields[0].n = u.shield = 5; put(); for (let i = 0; i < 60 && !t.ev.includes('show:shieldbreak'); i++) t.go(1 / 60); t.d.order = null; t.d.dummy = true; };
+  const Q = () => t.s({ k: 'q', x: u.x + 200, y: u.y }), up = () => t.ev.includes('show:qtell');
+  u = W();
+  u.cd.q = 7;
+  snap();
+  const left = u.cd.q;
+  Q();
+  t.go(.5);
+  ok('a cooldown that is running stays', left > 5 && Math.abs(left - u.cd.q - .5) < .1 && !up(), left.toFixed(1));
+  t.go(u.cd.q + 1);
+  Q();
+  t.go(.1);
+  ok('and the first Q after it is the uppercut', up() && u.cd.q > 0);
+
+  u = W();
+  u.st = 1; u.qbuf = 1; u.qbufT = 4;
+  snap();
+  ok('in the middle of a combo it skips the punch', u.st === 2 && !u.qbuf);
+  Q();
+  t.go(.5);
+  ok('to the uppercut', up());
+
+  u = W();
+  snap();
+  t.go(5.2);
+  ok('unused it is gone after 5 s, and Q is still ready', !u.st && !(u.clean > 0) && !(u.cd.q > 0));
+  Q();
+  t.go(.1);
+  ok('then Q starts with the jab again', u.st === 1 && u.qbuf === 1);
 
   u = W();
   u.shields.push({ n: 200, left: 2 }); // a Barrier beside it
@@ -632,6 +664,7 @@ t.s({k:'q',x:0,y:2130});
 t.go(.5);
 ok('Squirt hits, no cooldown yet', t.hit() > 0 && t.u.cd.q === 0 && t.u.qT > 2.5, t.u.qT.toFixed(2));
 const q1 = t.hit();
+t.go(.6);
 t.s({k:'q',x:0,y:2130});
 t.go(.5);
 ok(
@@ -645,8 +678,9 @@ t.s({ k: 'stop' });
 t.s({k:'q',x:0,y:2130});
 t.go(.3);
 t.s({k:'q',x:0,y:2130});
-t.go(.15);
-ok('Q waits between shots', t.u.qT > 0);
+t.go(.55);
+ok('Q waits 1 s between shots', t.u.qT > 0 && t.ev.filter(e => e === 'show:pq2').length === 0);
+t.s({k:'q',x:0,y:2130});
 t.go(.8);
 ok('an early second press still fires', t.ev.filter(e => e === 'show:pqhit').length === 2);
 t = mk('snorkel');
@@ -692,7 +726,7 @@ ok(
   (ex - t.u.x).toFixed(0)
 );
 
-for (const n of [1, 2, 3]) {
+for (const n of [1, 2]) {
   const at = D => {
     const t = mk('snorkel');
     for (const b of t.w.units) if (b.kind === 'building') b.range = 0;
@@ -705,7 +739,7 @@ for (const n of [1, 2, 3]) {
     t.s({ k: 'stop' });
     for (let i = 1; i < n; i++) {
       t.s({k:'r',x:-3000,y:5000});
-      t.go(.8);
+      t.go(1.3);
     }
     const h = t.hit();
     t.s({ k: 'r', ...q });
@@ -713,7 +747,7 @@ for (const n of [1, 2, 3]) {
     return t.hit() - h;
   };
 
-  const far = n === 3 ? 1800 : 1310;
+  const far = n === 2 ? 1800 : 1310;
   ok('R shot ' + n + ' reaches ' + far + ' and no further', at(far - 10) > 0 && at(far + 150) <= 0);
 }
 
@@ -726,16 +760,15 @@ const r1 = t.hit();
 const s1 = t.d.slowBy;
 t.s({k:'r',x:0,y:2130});
 t.go(.2);
-ok('R waits .75 s between shots', Math.abs(t.hit() - r1) < 8, r1.toFixed(0), t.hit().toFixed(0));
+ok('the first R shot slows', r1 > 0 && s1 === .4, r1.toFixed(0));
 t.go(.5);
-const r2 = t.hit() - r1;
-ok('second shot hurts more', r2 > r1 && s1 === .4, r1.toFixed(0), r2.toFixed(0));
-t.go(.6);
+ok('R waits 1.25 s between shots', t.u.st === 1 && !t.ev.includes('show:pr3c'));
+t.go(.2);
 t.d.hp = t.d.max * .2;
 const h3 = t.d.hp;
 t.s({k:'r',x:0,y:2130});
 t.go(.9);
-ok('sniper shot executes', h3 - t.d.hp > r2 * 2, (h3 - t.d.hp).toFixed(0));
+ok('the second R shot is the sniper shot, and executes', t.ev.includes('show:pr3') && h3 - t.d.hp > r1 * 2, (h3 - t.d.hp).toFixed(0));
 ok('then R is on cooldown', t.u.cd.r > 70 && t.u.st === 0);
 
 t = mk('snorkel');

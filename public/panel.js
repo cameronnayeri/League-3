@@ -280,7 +280,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
   }
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
-  const KINDS = { drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  const KINDS = { ike: [["Ike's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Old', 'New']]], roamer: [["Roamer's kit", 'CHAMPS.roamer.kit.vKind', ['Old', 'New']]], drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
   /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
   const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
@@ -323,7 +323,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     const place = b => {
       S.place = b;
       c.say(
-        b === 'port' ? 'Click where you want to go. Esc cancels' : 'Click where it should stand. Esc cancels',
+        b === 'port' ? 'Click where you want to go. Esc cancels' : `Click where it should ${D.mode === 'dead' ? 'lie' : 'stand'}. Esc cancels`,
         'yel'
       );
     };
@@ -360,6 +360,11 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           'Cannot be hurt',
           () => m().god,
           v => pt('god', { v })
+        ),
+        sw(
+          'Ghosted',
+          () => m().ghT > 0,
+          v => pt('ghosted', { v })
         ),
         sw(
           'Stay at this level',
@@ -400,7 +405,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       ),
       grid(
         seg(
-          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights']],
+          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
           () => D.mode,
           v => {
             D.mode = v;
@@ -1069,7 +1074,7 @@ function drawn(gen, set, starts) {
       c.say('Teleported');
     } else {
       pt('dummy', { ...p, ...S.dummy });
-      c.say(S.dummy.mode === 'fight' ? 'Bot added' : 'Dummy placed');
+      c.say({ fight: 'Bot added', dead: 'Body placed' }[S.dummy.mode] || 'Dummy placed');
     }
   }
 

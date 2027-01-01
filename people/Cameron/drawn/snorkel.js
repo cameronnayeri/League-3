@@ -242,7 +242,7 @@ const wakeOf = (A, B, seed) => d => { if (d > 8) return []; const out = [.55, 1,
   const D0 = Array.from({ length: 9 }, (_, i) => { const t = d - 1 - i % 2, k = clamp(t / 6), side = i % 2 ? 1 : -1, x = -120 + 30 * i + 16 * rnd(i, seed, 5) - 46 * k, y = side * (60 + 34 * rnd(i, seed, 6) + 46 * (1 - (1 - k) ** 2)), r = (t < 0 ? 0 : [7, 3.5, 5, 2.6][i % 4] * (1 - k ** 2)); return r > .5 ? round(x, y, r, { s: 1.5, rot: side * 2, seed: 3 + i }) : null; }).filter(Boolean);
   return tones((x, y) => { let m = FAR; S.forEach((f, i) => { m = Math.min(m, f(x, y) + eat * (.45 + 1.1 * (.5 + .5 * Math.sin(x * .062 + i * 2.1 + seed)))); }); if (mid) m = Math.min(m, mid(x, y)); for (const f of D0) m = Math.min(m, f(x, y)); return m; }); };
 const flipped = P => P.map(([x, y, c]) => [x * .94 - 6, -y * 1.08, c]).reverse(), one = wakeOf(HIGH, OTHER, 1), two = wakeOf(flipped(OTHER), flipped(HIGH), 2);
-return { wash, wake: (d, { big }) => (big ? two : one)(d) }; })();
+return { wash, cells, smooth, wake: (d, { big }) => (big ? two : one)(d) }; })();
 const snwash = SnorkelGround.wash, snwake = SnorkelGround.wake;
 const snneedle = SnorkelShots.needle, snbore = SnorkelShots.bore, snwave = SnorkelWhistle.wave, snstar = SnorkelWhistle.star, snhush = SnorkelWhistle.hush;
 const snmuz = SnorkelWater.muz, snblast = SnorkelWater.blast, snrip = SnorkelWater.rip, snball = SnorkelNet.ball, snbind = SnorkelNet.bind, snring = SnorkelNet.ring;

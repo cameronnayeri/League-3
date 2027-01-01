@@ -26,6 +26,8 @@ const FX = {
   snmuz: { small: 7, far: 1, in: 'snorkel', ways: [2] }, snblast: { big: 9, far: 1, in: 'snorkel', ways: [2] }, snball: { small: 21, far: 0, in: 'snorkel', ways: [2], loop: { small: [4, 15] } }, snrip: { small: 11, far: 1, in: 'snorkel', ways: [2] }, snbind: { small: 25, big: 25, far: 0, in: 'snorkel', ways: [2], loop: { small: [5, 16], big: [5, 16] } }, snring: { small: 7, far: 0, in: 'snorkel', ways: [2] },
   /* her big netted attack and the last shot of her R in flight, the rings of her whistle (flat on the street), what leaves her mouth, and what washes over whoever it slows */
   snneedle: { big: 7, far: 1, in: 'snorkel', ways: [2], loop: { big: [1, 4] } }, snbore: { big: 15, far: 1, in: 'snorkel', ways: [2], loop: { big: [3, 8] } }, snwave: { big: 13, far: 0, px: .7, in: 'snorkel', ways: [2] }, snstar: { small: 10, far: 0, in: 'snorkel', ways: [2] }, snhush: { small: 24, far: 0, in: 'snorkel', ways: [2], loop: { small: [4, 11] } }, sndouse: { small: 14, far: 0, in: 'snorkel', ways: [2] }, snwash: { big: 10, far: 0, px: 1.1, in: 'snorkel', ways: [2] }, snwake: { small: 9, big: 9, far: 0, in: 'snorkel', ways: [2] },
+  /* the W of her second kit, a water balloon: in flight, where it bursts (small in front of people, big behind), its puddle and somebody slipping in it, both flat on the street */
+  snballoon: { small: 15, far: 0, in: ['snorkel', 'balloon'], ways: [2], loop: { small: [3, 14] } }, snpop: { small: 17, big: 17, far: 0, px: 1.1, in: ['snorkel', 'balloon'], ways: [2] }, snslick: { small: 25, far: 0, px: .9, in: ['snorkel', 'balloon'], ways: [2] }, snslip: { small: 10, far: 0, in: ['snorkel', 'balloon'], ways: [2] },
   orb: { small: 50, big: 86, far: 0, gen: 1, ways: [2], loop: { small: [9, 38], big: [19, 68] } },
   beam: { small: 10, big: 46, far: 500, gen: 1, px: 1, loop: { big: [21, 34] } },
   fire: { small: 13, big: 22, far: 0, gen: 1 },
@@ -36,13 +38,15 @@ const FX = {
   clobslam: { big: 26, far: 0, ways: [2], use: ['kit', 'crater', 'clobber'] },
   clobhit: { small: 6, big: 7, far: 0, use: ['kit', 'studio/shot', 'crater', 'clobber'] },
   clobup: { small: 15, big: 15, far: 0, use: ['kit', 'fire', 'crater', 'clobber'] },
+  clobstep: { small: 12, far: 0, ways: [2], use: ['kit', 'clobstep'] }, // his W, the game turns it
   ...Object.fromEntries(Object.entries({ rflare: [7], rbolt: [5, 5], rhit: [8] }).map(([k, [small, big = 0]]) => [k, { small, big, far: 0, gen: 1, ways: [2], in: ['roamer', 'fire'] }])),
   goroclaw: { small: 6, big: 6, far: 0, gen: 1, in: GORO }, gorosting: { small: 12, far: 0, gen: 1, in: GORO }, gorofall: { big: 13, far: 0, gen: 1, ways: [2], in: GORO }, goroskid: { small: 12, far: 0, gen: 1, in: GORO },
   goroscream: { small: 15, far: 0, gen: 1, px: 1.8, ways: [2], in: GORO }, gorofury: { small: 12, big: 15, far: 0, gen: 1, ways: [2], in: GORO }, gorowarna: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnb: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO }, gorowarnc: { small: 9, big: 9, far: 0, gen: 1, ways: [2], in: GORO },
   /* Ike's: small is the cut on somebody he passes, big the one along his dash */
   ikecut: { small: 10, big: 16, far: 300, in: 'ike' }, ikesmoke: { small: 17, far: 0, in: ['dust', 'ike'], ways: [2] },
   /* Ike's Q, R and backstab mark, made with the studio's generators. The game turns the two dashes and the crescent by itself */
-  ...Object.fromEntries(Object.entries({ ikelunge: [10, 0, [2]], ikepierce: [12, 0], ikerush: [10, 0, [2]], ikegore: [16, 18], ikeback: [51, 0, [2], [4, 43]] }).map(([k, [small, big, ways, loop]]) => [k, { small, big, far: 0, ...(ways ? { ways } : {}), ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'studio/angle', 'studio/pierce', 'studio/comet', 'studio/spurt', 'ikeblade'] }])),
+  ...Object.fromEntries(Object.entries({ ikelunge: [9, 0, [2]], ikepierce: [12, 0], ikerush: [10, 0, [2]], ikegore: [16, 18], ikeback: [51, 0, [2], [4, 43]] }).map(([k, [small, big, ways, loop]]) => [k, { small, big, far: 0, ...(ways ? { ways } : {}), ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'studio/angle', 'studio/pierce', 'studio/comet', 'studio/spurt', 'ikeblade'] }])),
+  ikeheart: { small: 40, px: 1.6, far: 0, ways: [2], use: ['kit', 'studio/spurt', 'ikeheart'] },
   /* Drunk's. Round a body: small is what lies in front of it, big what lies behind */
   ...Object.fromEntries(Object.entries({ drunkorb: [54, 0, [5, 40], 1], drunkheal: [16], drunksplash: [20], drunkgulp: [26], drunkbuff: [84, 84, [8, 65], 1], drunkring: [18], drunkpool: [49, 0, [7, 38], 1], drunkrope: [31, 0, [4, 23]], drunkbind: [50, 50, [6, 35], 1], drunktip: [52, 52, [6, 37], 1], drunkflick: [10, 0, [0, 7]], drunkdrop: [13], drunkthump: [14] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'studio/wisps', ...['horb', 'sheet', 'hsplash', 'hpool', 'hring', 'regen'].map(f => 'studio/' + f), 'liquid', 'drunk'] }])),
   /* her toss flies for a quarter of a second, so it has 60 drawings a second. cuts: the game can bend it, see drawn.js */
@@ -60,7 +64,7 @@ const FX = {
   /* Tarot's (tarot.js). Round a body or a circle: small is what lies in front, big what lies behind */
   ...Object.fromEntries(Object.entries({ tarslabs: [14], tarslabm: [14], tarslabl: [14], tarstar: [12], tarmoon: [18], tarsun: [20], tarwrap: [24, 24], tarline: [10, 0, [0, 9]], tarsnap: [15], tartie: [18, 18], tarsign: [18, 14], tarcircle: [0, 31, [9, 20], .95], tarflame: [24, 24, [4, 15]], tarchase: [22, 22, [4, 15]], tarup: [17], tardown: [19, 0, , 1], tarhit: [7] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'tarot'] }])),
   /* where an ability hits, on the street (marks.js). drunkwash is hers, so it gets the color of her liquor */
-  markcats: { small: 27, px: .9, far: 0, ways: [2], use: ['kit', 'marks'] }, drunkwash: { small: 26, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markupper: { small: 27, big: 27, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markhay: { small: 27, px: 1.2, far: 0, ways: [2], use: ['kit', 'marks'] },
+  markcats: { small: 27, px: .9, far: 0, ways: [2], use: ['kit', 'marks'] }, drunkwash: { small: 26, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markupper: { small: 27, big: 27, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markhay: { small: 27, px: 1.2, far: 0, ways: [2], use: ['kit', 'marks'] }, markstab: { small: 21, px: 1.6, far: 0, ways: [2], use: ['kit', 'marks'] },
   port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['beam', 'spells'] }
 }, PX = 1.2, FLAT = .829;
 const pick = process.argv.slice(2).filter(n => FX[n]), names = pick.length ? pick : Object.keys(FX).filter(n => FX[n].use || fs.existsSync(here([].concat(FX[n].in || n)[0] + '.js')));
