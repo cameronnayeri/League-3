@@ -5,7 +5,7 @@
    The same in every style. Drawing only, on the game's clock */
 (window.CrowFx ||= {}).w = env => {
   const { clamp, fx } = env, F = window.FX.get, D = env.paints, BLUE = '#3f8cff', WIDE = 150 /* the sheets are drawn for a flash this wide */;
-  fx("Crow's flashbang", [
+  fx("Rook's flashbang", [
     ['cf.size', 'Size of the bang (1 is as wide as it stuns)', .88, .3, 2, .02, ' x'],
     ['cf.burn', 'The burnt spot stays', 1.3, 0, 5, .1, ' s'],
     ['cf.dust', 'Dust and smoke (0 is off)', 1, 0, 1, 1, ''],

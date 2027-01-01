@@ -24,7 +24,7 @@ vec3 oilAt(vec2 w) { float T = floor(uTime * 12.0) / 12.0 * 0.32; vec2 q = w / v
   for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 k = g + vec2(float(i), float(j)); float r = h2(k), s = h2(k + 17.0); vec2 d = k + 0.5 + 0.4 * vec2(sin(T * 2.0 + r * 6.28), cos(T * 1.7 + s * 6.28)) - q; float l = length(d) * (0.6 + 0.9 * r); if (l < a) { b = a; a = l; } else if (l < b) b = l; }
   float n = soft(w / 88.0 + T), line = b - a, wide = 0.02 + 0.13 * smoothstep(0.34, 0.8, n); vec3 c = uO[0]; if (soft(q * 0.7 + vec2(3.0, -T)) > 0.55) c = uO[1]; if (line < wide + 0.05) c = mix(uO[0], vec3(0.0), 0.3); if (line < wide) c = uO[2]; if (line < wide * 0.42 && n > 0.62) c = uO[3]; return c; }`;
 const F0 = D.PALETTE[FIRE], O0 = D.PALETTE[OIL];
-const S = env.smokeStreet('Smokey: street, style 2', PATTERN, [F0.GHOST, F0.DEEP, F0.LIT, F0.CORE], ['#17203a', '#273658', '#5f7bab', '#cfdff4']);
+const S = env.smokeStreet('Jerry: street, style 2', PATTERN, [F0.GHOST, F0.DEEP, F0.LIT, F0.CORE], ['#17203a', '#273658', '#5f7bab', '#cfdff4']);
 S.load(); // asked for as soon as he is seen, so it is there before his first oil
 let things = []; // models to show in this picture, without an ink line
 const model = (name, o) => { const m = window.W3 && window.W3.model(name); if (m) things.push({ model: m, ...o }); };
