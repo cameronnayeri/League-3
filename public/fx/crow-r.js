@@ -94,19 +94,16 @@
   function hold(u) { const q = { last: env.NOW }; holds.set(u.id, q); show('crowhold', { x: 0, y: 0, z: 0, turn: 1, near: 50, stays: () => next(u), at: () => { q.last = env.NOW; if (!next(u)) return false; const [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u); return { x: x + dx * 8, y: y + dy * 8, z, b: TAIL(P.along(dx, dy)) }; } }); }
 
   return {
-    react(e, mine, play) {
-      const u = e.u, loud = mine ? 1 : .9;
-      if (e.s === 'crowload6') { play('spump', u, 1.25, .6); load(u); }
-      if (e.s === 'crowcock') { play('spump', u, .8, 1.7 * loud); since.set(u.id, env.NOW); warn(u); }
-      if (e.s === 'crowlast') play('ssnipe', u, .9, loud);
+    react(e) {
+      const u = e.u;
+      if (e.s === 'crowload6') load(u);
+      if (e.s === 'crowcock') { since.set(u.id, env.NOW); warn(u); }
       if (e.s === 'crowlasthit') {
-        play('ssnipehit', e, .9, loud);
         const [x, y] = pos(u), l = Math.hypot(e.x - x, e.y - y) || 1;
         show('crowpierce', { x: e.x, y: e.y, z: 88, dx: (e.x - x) / l, dy: (e.y - y) / l, turn: 1, near: 130, size: S.shot });
         env.light({ x: e.x, y: e.y, z: 90, r: 480, color: BLUE, power: 2.2 }); last.set(u.id, { x: e.x, y: e.y });
       }
       if (e.s === 'crowagain') {
-        if (mine) play('cready');
         const at = last.get(u.id) || (e.x != null && e);
         /* the hole first, then they fall apart */
         if (at) wait(.1, () => { show('crowfell', { x: at.x, y: at.y, z: 84, near: 150, size: 1.1 * S.shot }); env.light({ x: at.x, y: at.y, z: 100, r: 520, color: '#9cc8ff', power: 2 }); });

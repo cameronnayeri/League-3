@@ -21,11 +21,9 @@
   /* how high the ball is, k from 0 to 1 on its way */
   const arc = k => 105 * (1 - k) + 34 * k + Math.sin(k * Math.PI) * 70;
 
-  function react(e, mine, play) {
-    /* both sounds are Smokey's for now: the flick of his lighter and the pop of his cigarette */
-    if (e.s === 'crowwtoss') { play('flick', e.u); if (e.u) tosses.push({ u: e.u, t: 0, d: e.d || .1 }); return; }
+  function react(e) {
+    if (e.s === 'crowwtoss') { if (e.u) tosses.push({ u: e.u, t: 0, d: e.d || .1 }); return; }
     if (e.s !== 'crowwbang') return;
-    play('cigpop', e);
     const { x, y } = e, size = (e.r || WIDE) / WIDE, soot = F('cf.burn'), from = env.NOW;
     on.push({ x, y, r: e.r || WIDE, t: 0 });
     show('crowwbang', { x, y, z: 78, near: 60, size: size * F('cf.size') });
