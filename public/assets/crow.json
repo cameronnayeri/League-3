@@ -9,13 +9,17 @@
  "bones": 129,
  "clips": [
   "attack",
+  "draw",
   "idle",
+  "pistol",
   "roll",
   "walk"
  ],
  "events": {
   "attack": 0.19,
-  "roll": 1
+  "roll": 1,
+  "pistol": 0.07,
+  "draw": 0.2
  },
  "tumble": {
   "roll": {

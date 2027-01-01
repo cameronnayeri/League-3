@@ -1,5 +1,5 @@
-"""Makes public/assets/crow.glb, the cowgirl, from Cameron's Tripo model, and public/assets/held/repeater.glb, her gun. She has no name yet: crow is the key.
-Run: python3 build.py [body] [gun]     both without a word.     Needs: pip install bpy numpy pillow scipy
+"""Makes public/assets/crow.glb, the cowgirl, from Cameron's Tripo model, public/assets/held/repeater.glb, her gun, and held/pistol.glb, the pistol of her second Q. She has no name yet: crow is the key.
+Run: python3 build.py [body] [gun] [pistol]     all without a word.     Needs: pip install bpy numpy pillow scipy
 The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/, the two Tripo exports as they came (an .fbx and its picture), and tripo/body_front.png, the picture she was made from.
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
@@ -253,7 +253,23 @@ def gun():
   g, pic = bring('repeater'); g.name = 'repeater'; g.data.transform(Matrix.Translation(Vector((0, -.19, -.125))) @ g.matrix_world); g.matrix_world = Matrix.Identity(4)
   g.data.transform(Matrix.Scale(T['repeater']['long'], 4)); paper(g, pic.resize((T['repeater']['tex'],) * 2, Image.LANCZOS), 'repeater')
   os.makedirs(os.path.join(ASSETS, 'held'), exist_ok=True); out = os.path.join(ASSETS, 'held', 'repeater.glb'); save(out); print('BUILT', os.path.getsize(out))
+def pistol():                                                       # the one of her second Q, a stand in made here: no model of it yet. Blender's -y is ahead, z is up, the hand holds it at 0, 0, 0
+  C = {'steel': '#aeb6c6', 'iron': '#5b6376', 'wood': '#6b3a22', 'blue': '#3f8cff'}; pic = Image.new('RGB', (64, 16))
+  for i, c in enumerate(C.values()): ImageDraw.Draw(pic).rectangle([i * 16, 0, i * 16 + 15, 15], fill=c)
+  bpy.ops.wm.read_factory_settings(use_empty=True); bm = bmesh.new(); uv = bm.loops.layers.uv.new('uv')
+  def add(made, col, M):
+    vs = made['verts']; bmesh.ops.transform(bm, matrix=M, verts=vs)
+    for f in {f for v in vs for f in v.link_faces}:
+      for l in f.loops: l[uv].uv = ((list(C).index(col) * 16 + 8) / 64, .5)
+  at, turn = (lambda x, y, z: Matrix.Translation((x, y, z))), (lambda d: Matrix.Rotation(math.radians(d), 4, 'X'))
+  box = lambda col, p, size, d=0: add(bmesh.ops.create_cube(bm, size=1), col, at(*p) @ turn(d) @ Matrix.Diagonal((*size, 1)))
+  tube = lambda col, p, r, long, n=8: add(bmesh.ops.create_cone(bm, cap_ends=True, segments=n, radius1=r, radius2=r, depth=long), col, at(*p) @ turn(90))
+  box('wood', (0, 2.2, -2.6), (3, 4, 10), 20); box('steel', (0, -3.5, 4), (3, 12, 5)); tube('iron', (0, -5, 4.4), 3.3, 7); tube('steel', (0, -17.5, 5.6), 1.7, 17); box('iron', (0, -15, 3.4), (1.3, 11, 1.3))
+  box('iron', (0, 3.2, 7.6), (1.2, 2, 4), -30); box('blue', (0, -25, 7.9), (.8, 1.6, 1.8)); box('steel', (0, -3.6, -1.4), (1, 5.6, .9)); box('steel', (0, -6, .2), (1, .9, 3.4))
+  me = bpy.data.meshes.new('pistol'); bm.to_mesh(me); o = bpy.data.objects.new('pistol', me); bpy.context.collection.objects.link(o); o.data.transform(Matrix.Scale(T['pistol']['size'], 4)); paper(o, pic, 'pistol')
+  out = os.path.join(ASSETS, 'held', 'pistol.glb'); save(out); print('BUILT', os.path.getsize(out))
 if __name__ == '__main__':
-  what = sys.argv[1:] or ['body', 'gun']
+  what = sys.argv[1:] or ['body', 'gun', 'pistol']
   if 'body' in what: body()
   if 'gun' in what: gun()
+  if 'pistol' in what: pistol()

@@ -28,7 +28,7 @@ const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 document.documentElement.classList.add('game');
 
 // the splash arts have the face lower down: where the wide pictures in the menu look, in % from the top
-const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60, crow: 75 };
+const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60, crow: 75, eon: 62 };
 
 const face = k => {
   const i = el('i', 'face');
@@ -3569,7 +3569,7 @@ function bars(u, x, y) {
   }
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
   /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
-  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? { n: u.crN ?? Math.round(u.def.kit.pMag), of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
+  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? u.crP > 0 ? { n: u.crP, of: Math.round(u.def.kit.qPMag), load: 0 } /* the pistol of her second Q */ : { n: u.crN ?? Math.round(u.def.kit.pMag), of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
   const named = net || u.bot;
 
   hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });
