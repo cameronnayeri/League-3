@@ -29,6 +29,7 @@
              pep(t, by, s, over) attacks faster by this share for s seconds, on an ally too. over(t) runs when it wears off
              stretch(u, t) more attack range against t only | far(u) the one that is for, so an attack move can pick them
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
+             mid     letters that can be used in the middle of a dash, without ending it. Only for what moves nobody, like Crow's R
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
              more(u) how much further their basic attack reaches right now, whoever it is at. Only for the range circle, the rules ask stretch
@@ -1076,8 +1077,9 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
 (root.Tarot || require('./tarot.js')).add(add);
 /* ---------- 12. the cowgirl with the repeater, no name yet: Crow is only what we call her. Her gun, her passive and her abilities are in crow.js and the folder crow. Cameron's ---------- */
 add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Crow', role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
-  snd: { loose: 'crowshot', hit: 'crowhit' } /* and crowlever a moment after every shot, see lever() in fx/crow-kit.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
-  look: { attack: ['attack'], tumble: { clip: 'roll', from: .1, to: .38, up: 42, mid: 6 }, mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */ } }));
+  snd: { loose: 'crowshot', hit: 'crowhit' } /* all the others: fx/crow-sound.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+  look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */,
+    /* her second Q: the pistol is out, the repeater put away */ armed: u => u.crPT > 0 ? ['pistol'] : null, hide: u => u.crPT > 0 ? ['repeater'] : ['pistol'] } }));
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
@@ -1085,7 +1087,7 @@ for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, ai2, snd, 
   for (const [k, [name, v, unit, range]] of Object.entries(kit)) { if (range) { sliders.push({ key, k, name, min: range[0], max: range[1], step: range[2], unit }); continue; } const of = /^ of (\d+)$/.exec(unit); /* ' of 3': pick one of three */ sliders.push(of ? { key, k, name, min: 1, max: +of[1], step: 1, unit } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); } }
 
 /* tuneCd: a slider for the cooldown at every rank */
-for (const [key, o] of Object.entries(LIST)) if (o.tuneCd) for (const k of 'qwer') o.cd[k].forEach((v, i) => sliders.push({ key, path: `cd.${k}.${i}`, name: `${k.toUpperCase()} cooldown at rank ${i + 1}`, min: .5, max: round(v * 3), step: .5, unit: ' s' }));
+for (const [key, o] of Object.entries(LIST)) if (o.tuneCd) for (const k of 'qwer') for (const [at, l] of [['cd', o.cd[k]], ['cd2', (o.cd2 && o.cd2[k]) || []]]) l.forEach((v, i) => sliders.push({ key, path: `${at}.${k}.${i}`, name: `${k.toUpperCase()} ${at === 'cd2' ? 'second kind ' : ''}cooldown at rank ${i + 1}`, min: .5, max: round(v * 3), step: .5, unit: ' s' }));
 
 /* how far through his swing Servo's head is, for a share of its time: it speeds up all the way. The hit and the drawing both use this */
 const swing = p => { p = Math.min(1, Math.max(0, p)); return .35 * p + .65 * p * p; };

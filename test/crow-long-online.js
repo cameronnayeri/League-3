@@ -1,7 +1,7 @@
 // Crow's second passive over a slow line: both pages agree about the one long shot, and it heals her
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
-const ID = 'CHAMPS.crow.kit.passiveKind';
+const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; // 5 s instead of 10, so the test is short
 (async () => {
   await up(server);
   const A = player('Cam', 'crow');
@@ -16,8 +16,8 @@ const ID = 'CHAMPS.crow.kit.passiveKind';
   await started(A, B);
   await wait(300);
   const a = A.M, b = B.M, Y = 2130;
-  A.L.send({ k: 'tune', set: { [ID]: 2 } });
-  for (const M of [a, b]) M.tune({ set: { [ID]: 2 } }); // game.js does this when the server says so
+  A.L.send({ k: 'tune', set: { [ID]: 2, [BACK]: 5 } });
+  for (const M of [a, b]) M.tune({ set: { [ID]: 2, [BACK]: 5 } }); // game.js does this when the server says so
   const foe = () => a.w.champs.find(u => u !== a.me && u.key === 'clobber'), crow = () => b.w.champs.find(u => u !== b.me && u.key === 'crow');
   const cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
   A.L.send({ k: 'hack', x: -780, y: Y }); B.L.send({ k: 'hack', x: 0, y: Y });

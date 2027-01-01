@@ -3,7 +3,7 @@
    The model and its moves (sit, off, fly, glide, land) are made by people/Cameron/crow/bird.py.
 
      sit    on the brim, SEAT says where. gfx.js puts it there after she has her pose (on), so it goes with the hat and never trails behind
-     off    a fight begins, or she dies: it ducks, leaves the hat at LEAP seconds and flies up and away behind her
+     off    a fight begins, or she dies: it ducks, leaves the hat at LEAP seconds and flies up and away to her left
      gone   out of the picture
      back   COME seconds before crC is over it comes in, glides, brakes and touches the hat just as her sight is back. A new hit sends it away again
      down   the rest of the landing, on the hat
@@ -16,8 +16,9 @@ const CrowBird = (() => {
     fast: 760, leap: 230,        // how fast it flies away, and right after the jump
     climb: 250,                  // how fast it gains height
     out: 2, fade: .5,            // seconds until it is gone, the last ones it fades
-    come: 2, far: 950, high: 430, // it comes back from that far and that high, in so many seconds
-    arc: .95                     // how round its way back is
+    come: 1.2, far: 720, high: 330, // it comes back from that far and that high, in so many seconds
+    way: 1.6,                    // which way it leaves and comes from, seen from her: her left, the side it sits on. So it never circles round her
+    arc: .5                      // how round its way back is
   };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, soft = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   const faceOf = (x, y) => Math.atan2(-x, y);
@@ -34,7 +35,9 @@ const CrowBird = (() => {
 
   /* One step. her: { x, y, z } the seat in the room, or null when she is not in the picture, face: which way she looks, dead, crC. All of it is testable without a page */
   function step(b, dt, her, crC, dead) {
-    const away = dead || crC > 0;
+    /* a new hit: crC jumps up. What is left of it at the moment of the landing is not one, or the crow would take off again at once */
+    const hit = crC > (b.had ?? crC) + .2, away = dead || hit || crC > .4;
+    b.had = crC;
     b.grow = clamp(b.mode === 'back' ? Math.min(1, b.left / .8) : b.mode === 'off' && b.air ? b.grow + dt * 1.6 : b.mode === 'gone' ? 1 : b.grow - dt * 6, 0, 1);
     b.t += dt; b.ct += dt; b.k = Math.min(1, b.k + dt / b.mix);
     if (b.from) { b.from.t += dt; if (b.k >= 1) b.from = null; }
@@ -42,14 +45,13 @@ const CrowBird = (() => {
       if (away) {
         b.mode = 'off'; b.t = dead ? LEAP - .08 : 0; b.air = false;
         go(b, 'off', b.t, .06);
-        b.side = Math.random() < .5 ? -1 : 1;
       } else if (b.mode === 'down' && b.ct >= LANDED) { b.mode = 'sit'; go(b, 'sit', 0, .1); }
     } else if (b.mode === 'off') {
       if (!b.air && b.t >= LEAP) {
         if (!her) return void (b.mode = 'gone');
-        /* up and away behind her, a little to one side */
+        /* up and away to her left */
         Object.assign(b, { x: her.x, y: her.y, z: her.z, face: her.sit });
-        leave(b, her.face + Math.PI + b.side * .5, FEEL.leap);
+        leave(b, her.face + FEEL.way, FEEL.leap);
         b.t = 0;
       }
       if (b.air) {
@@ -65,18 +67,18 @@ const CrowBird = (() => {
         if (b.t > FEEL.out) b.mode = 'gone';
       }
     } else if (b.mode === 'gone') {
-      if (her && !dead && crC <= FEEL.come) {
+      if (her && !dead && !hit && crC <= FEEL.come) {
         b.mode = 'back'; b.all = b.left = crC > .5 ? crC : FEEL.come; b.side = Math.random() < .5 ? -1 : 1;
-        b.way = her.face + Math.PI + b.side * .7; // it comes from behind her too
+        b.way = her.face + FEEL.way; // from the side it left to
         b.slip = [0, 0, 0]; b.was = null;
         b.clip = 'fly'; b.ct = 0; b.from = null; b.k = 1;
       }
     }
     if (b.mode === 'back') {
       if (!her) return void (b.mode = 'gone');
-      if (away && (dead || crC > b.left + .4)) { // hit again: it turns round in the air
+      if (dead || hit || crC > b.left + .4) { // hit again: it turns round in the air
         if (b.clip === 'land') go(b, 'fly', .1, .12);
-        leave(b, b.face + b.side * 2.2, Math.max(FEEL.leap, b.speed || 0));
+        leave(b, Math.atan2(-b.far[0], b.far[1]), Math.max(FEEL.leap, b.speed || 0));
         return;
       }
       b.left -= dt;
@@ -101,7 +103,7 @@ const CrowBird = (() => {
       }
       Object.assign(b, { x, y, z, px: x, py: y, pz: z });
       if (b.left < TOUCH) go(b, 'land', TOUCH - b.left, .12);
-      else if (b.left < 1.35) go(b, 'glide', 0, .25);
+      else if (b.left < .85) go(b, 'glide', 0, .2);
       b.loose = soft(b.left / .32);
       if (b.left <= 0) { b.mode = 'down'; b.far = null; b.px = null; if (b.clip !== 'land') go(b, 'land', TOUCH, .05); }
     }

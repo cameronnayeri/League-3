@@ -2,22 +2,33 @@
 /* Crow's Q, Bounce shot. Its rules and numbers. What belongs in here is explained at the top of public/crow.js, how it looks is in public/fx/crow-q.js
    One gunshot at the enemy she points at, a champion, a minion or a monster. It then jumps to the closest enemy it has not hit yet, up to qMore times.
    Like Jhin's Q in League: it keeps jumping when whoever it flies to dies on the way, and every enemy it has hit who is dead by the next hit makes that one
-   harder, whoever killed them. If the target dies or hides while she aims, nothing is fired and Q is ready again. It uses none of her six shots.
+   harder, whoever killed them. If the target dies or hides while she aims, nothing is fired and Q is ready again. It uses none of her shots.
    Show events: crowq { x2, y2, d } the gun goes off, d seconds until the bullet is at x2, y2. crowqhop { t, x2, y2, d, n } the same from enemy to enemy.
    crowqhit { t, dx, dy, n, hard } it hits t, coming that way, n counts from 0, hard is how many of those before are dead */
+/* A second kind to try, qKind 2, a switch in the testing tools under Practice while you play her: Quick draw. Q takes out her pistol and readies her attack.
+   Her next qPMag basic attacks come from it: fast, hard, and only qFar units far. It goes away after the last one, after qPStay seconds without a shot, or
+   with Q again, and only then the cooldown starts. Her repeater stays as it was: its shots, its reload and a loaded special bullet wait.
+   Show events: crowpdraw { d } it comes out, crowpaway it goes back */
 (root => {
+const T = 1 / 60;
 (root.CrowParts ||= {}).q = {
   card: ['Bounce shot', 'Shoot an enemy. The bullet then bounces to the closest enemy it has not hit yet, up to 3 more times. Each enemy it hits that dies makes the next hit stronger.'],
   cd: [7, 6.5, 6, 5.5, 5],
-  dmg: { q: ['Each hit', [45, 70, 95, 120, 145], { ad: .55 }] },
+  card2: ['Quick draw', 'Takes out her pistol. Her next 6 basic attacks are shot with it: very fast and hard, but from much closer. Her repeater keeps its shots meanwhile. Press Q again to put the pistol away early. The cooldown starts once it is away.'],
+  cd2: [12, 11, 10, 9, 8],
+  only: { q: 1, qLen: 1, qJump: 1, qMore: 1, qKill: 1, q2: 2, qFar: 2, qPMag: 2, qPAs: 2, qPStay: 2 },
+  dmg: { q: ['Each hit', [45, 70, 95, 120, 145], { ad: .55 }], q2: ['Each shot', [15, 25, 35, 45, 55], { ad: .6, kit: 'qP' }] },
   kit: {
     qLen: ['Q range', 550, ' units'], qJump: ['Q bounces up to', 450, ' units'], qMore: ['Q bounces', 3, '', [0, 10, 1]], qKill: ['Q more damage for each kill', 35, '%'],
-    qFast: ['Q bullet speed', 3200, '', [500, 8000, 100]], qGap: ['Q wait before each bounce', .05, ' s', [0, .5, .01]], qWait: ['Q aims for', .2, ' s', [.05, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]]
+    qFast: ['Q bullet speed', 3200, '', [500, 8000, 100]], qGap: ['Q wait before each bounce', .05, ' s', [0, .5, .01]], qWait: ['Q aims for', .2, ' s', [.05, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]],
+    qKind: ['Q (the pistol is 2)', 1, ' of 2'], qPMag: ['Q pistol shots', 6, '', [1, 20, 1]], qFar: ['Q pistol range', 275, ' units'], qPAs: ['Q pistol attack speed', 300, '%', [0, 800, 10]], qPCap: ['Q pistol shoots at most', 5, ' times a second', [1, 10, .5]],
+    qPDmg: ['Q pistol damage at rank 1', 15, '', [0, 300, 5]], qPUp: ['Q pistol damage added per rank', 10, '', [0, 100, 1]], qPAd: ['Q pistol damage from attack damage', 60, '%', [0, 300, 5]],
+    qPStay: ['Q pistol stays out without a shot', 4, ' s', [1, 20, .5]], qPOut: ['Q pistol takes to draw', .2, ' s', [0, 1, .05]], qPBack: ['Q wait for the repeater after the pistol', .25, ' s', [0, 1, .05]]
   },
-  quiet: ['qFast', 'qGap', 'qWait', 'qRest'],
+  quiet: ['qFast', 'qGap', 'qWait', 'qRest', 'qKind', 'qPCap', 'qPDmg', 'qPUp', 'qPAd', 'qPOut', 'qPBack'],
   ai: ['at', 'qLen', 0, 0, .8],
-  aim: K => ({ ring: K.qLen }),
-  make: ({ w, k, dm, cast, rest, move, show, after, damage, dist, CL }) => {
+  aim: K => K.qKind === 2 ? 'now' : { ring: K.qLen },
+  make: ({ w, k, dm, cast, rest, move, show, after, damage, dist, cd, CL }, gun) => {
     const KINDS = ['champ', 'minion', 'monster'];
     const open = (u, t) => KINDS.includes(t.kind) && t.team !== u.team && !t.dead && !t.gone && !(t.inv > 0) && !(t.camp && !t.camp.foe) && w.sees(u.team, t);
     /* whoever is under the cursor, or the closest to it. Of two she could mean, a champion */
@@ -61,12 +72,59 @@
         after(d, () => land(u, q, hit, each, dx, dy));
       });
     };
+    /* ---------- the pistol ---------- */
+    const neu = u => k(u).qKind === 2, out = u => gun.pistol(u);
+    /* linger: it stays in her hand that long after its last shot, only to look at */
+    const reach = u => (out(u) ? k(u).qFar : u.def.range);
+    const gone = (u, linger) => { u.crP = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
+    gun.away = (u, quiet) => {
+      gone(u, 0);
+      u.wind = null; u.atk = Math.max(u.atk, k(u).qPBack);
+      show(u, 'crowpaway', { v: 'none' });
+      if (!quiet && gun.special(u)) gun.cock(u); // the special bullet is next: everybody is warned again
+    };
+    const draw = u => {
+      const K = k(u);
+      u.crP = Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = 0;
+      u.range = reach(u); u.atk = K.qPOut; // ready as soon as it is out
+      move(u, 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut });
+    };
     return {
-      target: (u, key, c) => prey(u, c),
+      own: true,
+      again: u => (out(u) ? u.crPT : 0),
+      need: u => (out(u) && u.crPG > 0 ? 'Not yet' : ''), // a double tap does not put it away at once
+      lit: u => out(u),
+      tags: u => [out(u) && { a: 'q', n: u.crP, t: u.crPT, of: k(u).qPStay }],
+      note: u => (out(u) ? `${u.crP} pistol shots` : ''),
+      reach,
+      cap: u => (out(u) ? k(u).qPCap : 0),
+      rate: (u, v) => (out(u) ? v + u.def.as * k(u).qPAs / 100 : v),
+      power: (u, t, d) => { const K = k(u); return out(u) ? K.qPDmg + K.qPUp * (Math.max(1, u.rank.q) - 1) + K.qPAd / 100 * u.ad : d; },
+      loosed(u, t, s) {
+        if (!out(u)) return;
+        s.pistol = 1; u.crP--; u.crPT = k(u).qPStay;
+        if (u.crP > 0) return;
+        gone(u, .25);
+        u.atk = Math.max(u.atk, .25 + k(u).qPBack);
+        if (gun.special(u)) gun.cock(u);
+      },
+      tick(u) {
+        if (u.crPG > 0) u.crPG -= T;
+        if (out(u) && !neu(u)) gun.away(u); // switched to the other kind meanwhile
+        if (u.crPT > 0 && !(out(u) && u.wind) && (u.crPT -= T) <= 1e-6) { u.crPT = 0; if (out(u)) gun.away(u); }
+        u.range = reach(u);
+      },
+      down(u) { if (out(u)) gone(u, 0); u.crPT = u.crPG = 0; },
+      /* bots take it out when somebody is close enough for it, and never put it away */
+      wait: (u, key, t) => neu(u) && (out(u) || dist(u, t) > k(u).qFar + u.r + t.r),
+      target: (u, key, c) => neu(u) ? null : prey(u, c),
       q(u, c) {
+        if (out(u)) return void gun.away(u);
+        if (neu(u)) return void draw(u);
         const t = prey(u, c), K = k(u);
         if (typeof t === 'string') { show(u, 'no', { say: t }); return false; }
         const way = () => { const d = dist(u, t) || 1; return [(t.x - u.x) / d, (t.y - u.y) / d, d]; };
+        cd(u, 'q');
         move(u, 'attack', K.qWait);
         cast(u, way(), K.qWait, () => {
           if (!open(u, t)) { u.cd.q = 0; return; }

@@ -548,8 +548,10 @@ function loadMap(p, cache = {}) {
   } else {
     for (const team of [0, 1]) {
       const nx = M.towers.find(t => t.kind === 'nexus' && t.team === team);
+      /* nexus towers stand between the nexus and the inhibitor towers. One further out guards its lane, even when it stands beside it */
+      const inner = Math.min(...M.towers.filter(t => t.team === team && t.kind === 'inhib').map(t => dist(t, nx)));
       const mine = M.towers
-        .filter(t => t.team === team && t.kind === 'tower')
+        .filter(t => t.team === team && t.kind === 'tower' && dist(t, nx) < inner)
         .sort((a, b) => dist(a, nx) - dist(b, nx));
       mine.slice(0, 2).forEach(t => {
         if (t.off > 60) {
@@ -1152,7 +1154,11 @@ function World(mapSettings, opt = {}) {
   w.open = b => {
     if (b.dead || b.gone) return false;
     const all = blds(b.team);
-    if (b.type === 'nexus') return !all.some(u => u.guard && !u.gone);
+    if (b.type === 'nexus') {
+      if (all.some(u => u.guard)) return !all.some(u => u.guard && !u.gone);
+      // a map without nexus towers: an inhibitor tower has to be down
+      return !all.some(u => u.type === 'inhib') || all.some(u => u.type === 'inhib' && u.gone);
+    }
     if (b.guard) {
       return all.some(u => u.type === 'inhib' && u.gone) || !all.some(u => u.type === 'inhib');
     }
@@ -1276,7 +1282,7 @@ function World(mapSettings, opt = {}) {
     (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0);
   const rate = u =>
     Math.min(
-      2.5,
+      (hook(u).cap && hook(u).cap(u)) || 2.5, // cap in a kit: more than that for a while, like Crow's pistol
       (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
     );
   /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
@@ -1316,11 +1322,11 @@ function World(mapSettings, opt = {}) {
   };
 
   w.speed = speed;
-  const cdOf = d => (d.cd2 && d.kit.vKind === 2 ? d.cd2 : d.cd); // a second kit can have its own cooldowns (Ike)
+  const cdOf = (d, k) => (d.cd2 && d.cd2[k] && (d.kit.vKind === 2 || d.kit[k + 'Kind'] === 2) ? d.cd2 : d.cd)[k]; // a second kit can have its own cooldowns (Ike), and so can one ability (Crow's Q)
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((at(cdOf(u.def, k), u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
@@ -2049,10 +2055,13 @@ function World(mapSettings, opt = {}) {
   };
 
   let cells = new Map();
+  const stands = []; // every tower and nexus that stands, filled in rehash
   const ck = (x, y) => Math.floor(x / 260) * 4096 + Math.floor(y / 260);
   const rehash = () => {
     cells = new Map();
+    stands.length = 0;
     for (const u of w.units) {
+      if (u.kind === 'building' && !u.gone) stands.push(u);
       if (!u.dead && !u.gone && u.kind !== 'building') {
         const k = ck(u.x, u.y);
         const a = cells.get(k);
@@ -2230,7 +2239,9 @@ function World(mapSettings, opt = {}) {
       }
       return emit('no', { u, s: `${K} is not ready` });
     }
-    if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
+    /* mid: letters that do not wait for a dash to end, because they only ready something and move nobody */
+    const mid = u.dash && !u.cast && !u.leap && !u.knock && !(u.halt > 0) && (hook(u).mid || '').includes(k);
+    if ((busy(u) && !mid) || (hook(u).tied && hook(u).tied(u, k))) {
       u.sbuf = c;
       return;
     }
@@ -3481,8 +3492,15 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  /* ---------- minions, the same rules as the trainer: look around every .25 s, give up after 4 s, go home when dragged
-     out of the lane ---------- */
+  /* ---------- minions, the way League's do it ----------
+     They walk along their lane, each in its own column, and around every tower that stands in the way. Four times a second they look
+     around (hunt), and what they picked they keep until it is dead, gone, too far, or something more important comes up:
+       1. a champion who hits a champion of theirs close by, for 2 seconds (aggro and mad, set in damage)
+       2. enemy minions: the closest, but not all on the same one, and those who hit a champion of theirs sooner
+       3. the tower or nexus that can be hit
+       4. an enemy champion, when there is nothing else
+     At a tower they stay on it and do not listen to 1, until enemy minions start hitting. What they cannot get to for 4 seconds they
+     leave alone for a while. Dragged out of the lane they drop everything and walk back first */
   function spawnWave() {
     const k = w.wave++;
     w.units = w.units.filter(u => !u.dead || u.kind === 'champ');
@@ -3510,8 +3528,8 @@ function World(mapSettings, opt = {}) {
         kinds.forEach((type, i) => {
           const m = MINION[type];
           const side = (i % 2 ? 1 : -1) * 42;
-          const back = 330 - i * 70;
-          const q = nearFree(n, a.x + gx * (150 + back) - gy * side, a.y + gy * (150 + back) + gx * side);
+          const front = 260 + (kinds.length - 1 - i) * 65; // the last one still stands clear of the nexus
+          const q = nearFree(n, a.x + gx * front - gy * side, a.y + gy * front + gx * side);
           const up = Math.floor(w.t / 90);
           unit({
             kind: 'minion',
@@ -3539,11 +3557,15 @@ function World(mapSettings, opt = {}) {
       }
     });
   }
+  const DODGE = 86; // how far from the edge of a tower its blocked squares can still reach, and a little more
+  const LOOK = 420; // from here on they start to walk around it
+  const REST = 1300; // at the end of the lane they look this far for a tower or the nexus
 
+  /* how far from the middle of the lane. near is the piece of the lane they are at, fX and fY the closest spot on it */
   function offLane(u) {
     let best = 1e9;
     let k = u.i;
-    for (let i = Math.max(1, u.i - 1); i < Math.min(u.pts.length, u.i + 2); i++) {
+    for (let i = Math.max(1, u.i - 3); i < Math.min(u.pts.length, u.i + 4); i++) {
       const f = foot(u, u.pts[i - 1], u.pts[i]);
       if (f.d < best) {
         best = f.d;
@@ -3556,6 +3578,177 @@ function World(mapSettings, opt = {}) {
     return best;
   }
 
+  /* a spot further along in their own column, always beyond a tower that stands in front of them, or they would try to get into it. A corner is done
+     once they are past it or close to it, so somebody who was pushed beyond one never turns back */
+  function column(u) {
+    const end = u.pts.length - 1;
+    while (u.i < end) {
+      const o = u.pts[u.i - 1];
+      const p = u.pts[u.i];
+      const d = dist(o, p) || 1;
+      if (((p.x - u.x) * (p.x - o.x) + (p.y - u.y) * (p.y - o.y)) / d >= 90) break;
+      u.i++;
+    }
+    let k = u.i;
+    for (let far = dist(u, u.pts[k]); k < end && far < LOOK + 180; k++) far += dist(u.pts[k], u.pts[k + 1]);
+    const o = u.pts[k - 1];
+    const p = u.pts[k];
+    const d = dist(o, p) || 1;
+    return { x: p.x - ((p.y - o.y) / d) * u.side, y: p.y + ((p.x - o.x) / d) * u.side };
+  }
+
+  /* straight to a spot, or around a tower that stands in between. They keep the side they started on, unless a wall is there */
+  function around1(u, to, skip) {
+    const l = dist(u, to);
+    if (l < 1) return to;
+    const dx = (to.x - u.x) / l;
+    const dy = (to.y - u.y) / l;
+    let b = null;
+    let near = Math.min(l, LOOK);
+    for (const t of stands) {
+      if (t === skip) continue;
+      const ahead = (t.x - u.x) * dx + (t.y - u.y) * dy;
+      if (ahead <= 0 || ahead >= l || ahead - t.r - DODGE > near) continue;
+      const beside = (t.x - u.x) * -dy + (t.y - u.y) * dx;
+      if (Math.abs(beside) > t.r + DODGE) continue;
+      near = ahead - t.r - DODGE;
+      b = t;
+      u.pass = u.passing === t ? u.pass : beside > 0 || (beside === 0 && u.side < 0) ? -1 : 1;
+    }
+    if (!b) {
+      u.passing = null;
+      return to;
+    }
+    const R = b.r + DODGE;
+    if (u.passing !== b) {
+      u.passing = b;
+      const open = side => walkable(n, b.x - dy * side * R, b.y + dx * side * R);
+      if (!open(u.pass) && open(-u.pass)) u.pass *= -1;
+    }
+    /* along the line that just touches the circle around it, and once they are there along the circle */
+    const d = dist(u, b) || 1;
+    const turn = u.pass * (d > R ? Math.asin(R / d) : Math.PI / 2 + .2);
+    const c = Math.cos(turn) / d;
+    const s = Math.sin(turn) / d;
+    return { x: u.x + ((b.x - u.x) * c - (b.y - u.y) * s) * 2, y: u.y + ((b.x - u.x) * s + (b.y - u.y) * c) * 2 };
+  }
+
+  /* one step to a spot. Whoever does not get ahead looks for a real way around, and when even that does not help walks through the others for a moment */
+  function stride(u, to, v, skip) {
+    if (!(w.t - u.strideT < .1)) {
+      u.was = { x: u.x, y: u.y, t: w.t };
+      u.slowly = 0;
+    }
+    u.strideT = w.t;
+    if (w.t - u.was.t > .4) {
+      const went = dist(u, u.was);
+      u.slowly = v > 0 && went < v * .4 * .3 ? u.slowly + 1 : 0;
+      u.was = { x: u.x, y: u.y, t: w.t };
+      if (u.slowly === 1) {
+        u.path = route(n, u, to);
+        u.pathT = 1.5;
+      } else if (u.slowly > 2) {
+        u.thin = 1;
+      }
+    }
+    u.thin -= TICK;
+    if (u.path && (u.pathT -= TICK) > 0) {
+      if (walk(u, u.path[0], v)) u.path.shift();
+      if (!u.path.length) u.path = null;
+    } else {
+      u.path = null;
+      walk(u, around1(u, to, skip), v);
+    }
+    if (!(u.thin > 0)) bump(u, u.r * .8, v);
+  }
+
+  const swinging = m => !!m.wind || m.atk > 0; // hits somebody right now
+
+  /* who to go for, in the order at the top */
+  function hunt(u, last) {
+    const was = u.tgt && !u.tgt.dead && !u.tgt.gone ? u.tgt : null;
+    const gap = t => dist(u, t) - t.r - u.r;
+    const shunned = t => t === u.shun && w.t < u.shunT;
+    const atTower = was && was.kind === 'building' && reach(u, was, u.range + 40);
+
+    const m = u.mad;
+    if (!atTower && u.aggro > 0 && m && !m.dead && !m.gone && !shunned(m) && w.sees(u.team, m) && dist(u, m) - m.r < (was === m ? rules.chase : rules.sight)) {
+      return m;
+    }
+    if (was && was.kind === 'minion' && !shunned(was) && gap(was) < rules.chase) return was;
+
+    /* how many are on each of them already, so a wave spreads over the other one */
+    const close = u.range < 200;
+    const on = new Map();
+    if (close) {
+      for (const q of grid(u)) {
+        if (q !== u && q.kind === 'minion' && q.team === u.team && q.tgt && q.range < 200) on.set(q.tgt, (on.get(q.tgt) || 0) + 1);
+      }
+    }
+    let best = null;
+    let bd = 1e9;
+    for (const t of w.units) {
+      if (t.kind === 'monster' || !foes(u, t) || shunned(t)) continue;
+      let d = gap(t);
+      if (t.kind === 'minion') {
+        if (d > rules.sight) continue;
+        if (atTower && d > 200 && !swinging(t)) continue;
+        if (close) d += Math.max(0, (on.get(t) || 0) - 1) * 70;
+        if (t.tgt && t.tgt.kind === 'champ' && swinging(t)) d -= 150;
+      } else if (t.kind === 'building') {
+        if (d > (last && (t.lane === u.lane || t.guard || t.type === 'nexus') ? REST : rules.sight) || !w.open(t)) continue;
+        d += t === was ? 1900 : 2000;
+      } else {
+        if (d > (t === was ? rules.chase : rules.sight) || u.skip > 0 || !w.sees(u.team, t)) continue;
+        d += 5000;
+      }
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  /* nothing left to hit at the end of the lane, because an inhibitor tower came back behind them: that one is next */
+  const leftOver = u => {
+    let best = null;
+    for (const t of stands) if (t.team !== u.team && w.open(t) && (!best || dist(u, t) < dist(u, best))) best = t;
+    return best;
+  };
+
+  function strike(u) {
+    const s = u.wind;
+    s.t += TICK;
+    if (s.t0.dead || s.t0.gone) {
+      u.wind = null;
+      return;
+    }
+    if (s.t < s.d) return;
+    u.wind = null;
+    u.atk = 1 / u.as - s.d;
+    u.miss = 0;
+    const bar = w.team[u.team].baron > 0 ? 1.5 : 1;
+    const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : 1);
+    if (u.k.shot) {
+      w.shots.push({
+        k: 'minion',
+        by: u,
+        team: u.team,
+        x: u.x,
+        y: u.y,
+        f: s.t0,
+        v: u.k.shot,
+        n: n0,
+        big: u.type === 'cannon'
+      });
+      emit('mshot', { u });
+    } else {
+      damage(u, s.t0, n0);
+      emit('mhit', { u });
+    }
+  }
+
   function minion(u) {
     u.atk = Math.max(0, u.atk - TICK);
     if (held(u)) return;
@@ -3563,152 +3756,64 @@ function World(mapSettings, opt = {}) {
     u.skip -= TICK;
     u.aggro -= TICK;
     const v = speed(u);
-    const half = M.paths[u.lane].w / 2;
+    const end = u.pts[u.pts.length - 1];
 
     if (u.think <= 0 || (u.tgt && (u.tgt.dead || u.tgt.gone))) {
-      const fresh = u.think <= 0;
       u.think = .25;
+      const half = M.paths[u.lane].w / 2;
       const off = offLane(u);
-      const last = u.i >= u.pts.length - 1;
-      if (off > half + 70 && !last) {
+      if (off > half + 70 && dist(u, end) > REST && dist(u, u.pts[0]) > 900) {
         u.home = true;
         u.tgt = null;
         u.wind = null;
         u.aggro = 0;
       } else if (u.home && off < half * .6) {
         u.home = false;
-        u.i = Math.max(u.i, u.near);
+        u.i = Math.max(1, u.near);
       }
-
       if (!u.home) {
         const was = u.tgt;
-        let b = null,
-          bd = 1e9;
-        if (
-          u.aggro > 0 &&
-          u.mad &&
-          !u.mad.dead &&
-          w.sees(u.team, u.mad) &&
-          dist(u, u.mad) - u.mad.r < (was === u.mad ? rules.chase : rules.sight)
-        ) {
-          b = u.mad;
-        } else {
-          for (const t of w.units) {
-            if (
-              !foes(u, t) ||
-              t.kind === 'monster' ||
-              (t.kind === 'building' && !w.open(t)) ||
-              (t.kind === 'champ' && !w.sees(u.team, t))
-            ) {
-              continue;
-            }
-            let d = dist(u, t) - t.r - u.r;
-            if (
-              d > (last && t.kind === 'building' ? 1300 : t === was ? rules.chase : rules.sight) ||
-              (t.kind === 'champ' && u.skip > 0)
-            ) {
-              continue;
-            }
-            if (t.kind === 'building') d += 1500;
-            if (t.kind === 'champ') d += 3000;
-            if (t === was) d -= 60;
-            if (d < bd) {
-              bd = d;
-              b = t;
-            }
-          }
-        }
-
-        if (b !== was) {
+        u.tgt = hunt(u, dist(u, end) < REST);
+        if (!u.tgt && dist(u, end) < 400) u.tgt = leftOver(u);
+        if (u.tgt !== was) {
           u.miss = 0;
           u.wind = null;
-          u.stuck = 0;
+          u.path = null;
         }
-        u.tgt = b;
       }
     }
 
     if (u.home) {
-      walk(u, { x: u.fX, y: u.fY }, v);
-      bump(u, u.r * .8, v);
-      return;
+      const spot = { x: u.fX, y: u.fY };
+      if (!stands.some(t => dist(t, spot) < t.r + DODGE)) return stride(u, spot, v);
+      u.i = Math.max(1, u.near); // a tower stands right there, so back in past it
+      return stride(u, column(u), v);
     }
-
-    if (u.wind) {
-      const s = u.wind;
-      s.t += TICK;
-      if (s.t0.dead || s.t0.gone) {
-        u.wind = null;
-        return;
-      }
-      if (s.t >= s.d) {
-        u.wind = null;
-        u.atk = 1 / u.as - s.d;
-        u.miss = 0;
-        const bar = w.team[u.team].baron > 0 ? 1.5 : 1;
-        const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : 1);
-        if (u.k.shot) {
-          w.shots.push({
-            k: 'minion',
-            by: u,
-            team: u.team,
-            x: u.x,
-            y: u.y,
-            f: s.t0,
-            v: u.k.shot,
-            n: n0,
-            big: u.type === 'cannon'
-          });
-          emit('mshot', { u });
-        } else {
-          damage(u, s.t0, n0);
-          emit('mhit', { u });
-        }
-      }
-      return;
-    }
+    if (u.wind) return strike(u);
 
     const t = u.tgt;
-    if (t) {
-      u.miss += TICK;
-      if (u.miss > 4) {
-        if (t.kind === 'champ') u.skip = 4;
-        u.tgt = null;
-        u.aggro = 0;
-        u.miss = 0;
-        return;
-      }
-      if (reach(u, t, u.range)) {
-        face(u, t);
-        if (u.atk <= 0) u.wind = { t: 0, d: .28 / u.as, t0: t };
-        return;
-      }
-      walk(u, t, v);
-      bump(u, u.r * .8, v);
+    if (!t) return stride(u, column(u), v);
+    if (reach(u, t, u.range)) {
+      u.miss = 0;
+      face(u, t);
+      if (u.atk <= 0) u.wind = { t: 0, d: .28 / u.as, t0: t };
       return;
     }
-
-    const p = u.pts[Math.min(u.i, u.pts.length - 1)];
-    const o = u.pts[u.i - 1];
-    const d = dist(o, p) || 1;
-    const to = { x: p.x - ((p.y - o.y) / d) * u.side, y: p.y + ((p.x - o.x) / d) * u.side };
-    if (dist(u, to) < 130 && u.i < u.pts.length - 1) u.i++;
-
-    if (u.stuck > .5) {
-      const q = route(n, u, to)[0];
-      u.detour = q;
-      u.stuck = 0;
-      u.detT = 1.2;
+    /* only the time without getting to them counts. Stuck behind the others: somebody else, sooner. The way to a tower may take longer */
+    u.miss += TICK;
+    if (t.kind === 'minion' ? u.miss > 4 || (u.miss > 1 && u.slowly > 2) : u.miss > 4 && (t.kind === 'champ' || u.slowly > 2)) {
+      if (t.kind === 'champ') u.skip = 4;
+      u.shun = t;
+      u.shunT = w.t + 3;
+      u.tgt = null;
+      u.aggro = 0;
+      u.miss = 0;
+      u.think = 0;
+      return;
     }
-    if (u.detT > 0) {
-      u.detT -= TICK;
-      walk(u, u.detour, v);
-    } else {
-      walk(u, to, v);
-    }
-    bump(u, u.r * .8, v);
+    stride(u, t, v, t);
   }
-  /* ---------- towers: minions first, unless you hit a champion they protect. Each shot in a row on a champion hits
+  /* ---------- towers: minions first (cannon and super, then melee, then casters), unless you hit a champion they protect. Each shot in a row on a champion hits
      harder ---------- */
   function building(u) {
     if (u.gone) {
@@ -3753,7 +3858,7 @@ function World(mapSettings, opt = {}) {
         ) {
           continue;
         }
-        const d = dist(u, t) + (t.kind === 'champ' ? 9000 : t.type === 'super' || t.type === 'cannon' ? -2000 : 0);
+        const d = dist(u, t) + (t.kind === 'champ' ? 9000 : t.type === 'super' || t.type === 'cannon' ? -4000 : t.type === 'melee' ? -2000 : 0);
         if (d < bd) {
           bd = d;
           b = t;

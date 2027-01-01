@@ -32,9 +32,9 @@ function roll(q, dt) {
 
 /* ---------- what both of her shots share ---------- */
 /* the gun goes off: flash, light, smoke that leans away from her, and the empty shell */
-function bang(u, [x, y, z], dx, dy, size) {
+function bang(u, [x, y, z], dx, dy, size, shell = 1) {
   show(FLASHES[n++ % 3], { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: BLUE, power: 1.3 });
-  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (u && typeof u === 'object') wait(.1, () => eject(u, dx, dy)); }
+  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (shell && u && typeof u === 'object') wait(.1, () => eject(u, dx, dy)); }
 /* what flies, from q.gun to q.end, wherever that is by now. long: how long its drawing is. It is never longer than its way */
 function flies(q, name, long, size = 1) { const [x, y, z] = q.gun; q.on = true; q.end = q.gun; show(name, { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / long, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k * size), v: b.v.map(v => v * size), dry: true } }; } }); }
 /* the shot itself flies on the street: lift it to a line from the gun to the chest of whoever it is for */
@@ -54,14 +54,18 @@ function fly(q, dt) { q.run += dt; q.last = env.NOW; if (q.t) q.to = pos(q.t); c
 return {
   shot: {
     auto(q, s) {
+      if (s.big && env.crowLast) return env.crowLast.fly(q, s, gun); // the special bullet of her R draws itself (fx/crow-r.js)
       const u = s.by;
-      if (!q.gun) { q.gun = u && typeof u === 'object' ? gun(u, 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = far(q, s); bang(u, q.gun, q.dx, q.dy, .82); flies(q, 'crowbolt', 230); }
+      if (!q.gun) {
+        const small = u && u.crPT > 0; // the pistol of her second Q: the same drawings, smaller, and a revolver keeps its shells
+        q.gun = u && typeof u === 'object' ? gun(u, small ? 'barrel' : 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = far(q, s);
+        bang(u, q.gun, q.dx, q.dy, small ? .6 : .82, !small); flies(q, 'crowbolt', small ? 150 : 230, small ? .8 : 1); }
       goOn(q, s); }
   },
-  gone: { auto(q) { hangs(q, 'crowtrail'); } },
+  gone: { auto(q) { if (q.last6) env.crowLast.gone(q); else hangs(q, 'crowtrail'); } },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
-    hit(u, t, e) { const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
+    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
   },
   show: {
     crowq: stretch, crowqhop: stretch,

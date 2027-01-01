@@ -532,7 +532,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 /* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
-const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -2645,7 +2645,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       /* tumble: { far, up, mid } turns somebody head over heels, far in radians, round a spot up above the street and mid in front of the feet.
          After the cloth and the hair, so they roll along as they hang instead of being whipped round */
       if (it.tumble && !it.flip) {
-        const { far, up, mid } = it.tumble, y = -mid * s, z = up * s;
+        const { up, mid } = it.tumble, far = -it.tumble.far /* models look along y */, y = mid * s, z = up * s;
         obj.position.add(A3.set(0, y - y * Math.cos(far) + z * Math.sin(far), z - y * Math.sin(far) - z * Math.cos(far)).applyQuaternion(obj.quaternion));
         obj.quaternion.multiply(LEAN.setFromAxisAngle(LAX.set(1, 0, 0), far));
         settle(inst);
@@ -3052,9 +3052,18 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     return prep('Metal', Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), { geo: g, rig: true });
   };
 
+  /* the shape under somebody see-through (ghost above). Made the first time it is drawn, the page would stand still for it */
+  const prepGhost = () => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(16), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(16).fill(.25), 4));
+    return prep('See-through', shapeOnly, { geo: g, rig: true, layer: true });
+  };
+
   return {
     prep,
     prepMetal,
+    prepGhost,
     ahead,
     ask,
     askOne,
