@@ -26,20 +26,22 @@ const ID = 'CHAMPS.smokey.kit.vKind', Y = -2130, X = -400;
     A.ev.length = B.ev.length = 0;
     const most = { A: [0, 0], B: [0, 0] }, way = { A: null, B: null }, hp = b.me.hp, t0 = performance.now();
     a.cmd({ k: 'q', x: X + 900, y: Y });
-    let walked = 0, aimed = 0, first = 0;
+    let walked = 0, aimed = 0, first = 0; const both = { A: 0, B: 0 }; let lit = 0;
     while (performance.now() - t0 < 1700) {
       const t = performance.now() - t0;
       if (t > 350 && !walked) { walked = 1; a.cmd({ k: 'move', x: X - 250, y: Y }); }
       if (a.me.swing && t - aimed > 30) { aimed = t; a.cmd({ k: 'aim', x: X + (t > 350 ? ax : 900), y: Y + (t > 350 ? ay : 0) }); }
       for (const [n, M] of [['A', a], ['B', b]]) {
         const l = [...M.w.shots, ...M.w.rshots];
+        if (l.some(s => s.k === 'jerryqoil') && l.some(s => s.k === 'jerryqfire')) both[n]++;
         ['jerryqoil', 'jerryqfire'].forEach((k, i) => { const q = l.filter(s => s.k === k); most[n][i] = Math.max(most[n][i], q.length); if (i && q[0]) way[n] = [q[0].dx, q[0].dy]; });
+        const oil = n === 'B' && l.find(s => s.k === 'jerryqoil'); if (oil) lit = oil.x; // the last spot the other page saw it as oil
       }
       if (!first && a.w.shots.some(s => s.k === 'jerryqoil')) first = t;
       await wait(8);
     }
     const n = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
-    return { most, way, first, lost: hp - b.me.hp, n: s => [n(A, s), n(B, s)].join() };
+    return { both, lit, most, way, first, lost: hp - b.me.hp, n: s => [n(A, s), n(B, s)].join() };
   };
   let r = await go(450, 380, 450, 380);
   ok('it leaves his hand on his own page without waiting for the server', r.first > 0 && r.first < 300, r.first | 0);
@@ -51,6 +53,16 @@ const ID = 'CHAMPS.smokey.kit.vKind', Y = -2130, X = -400;
   ok('nothing is left over', !a.me.swing && !a.w.shots.length && !a.w.rshots.length);
   r = await go(300, 0, 900, 0);
   ok('the oil hits somebody: no fire on either page', r.most.A[1] === 0 && r.most.B[1] === 0 && r.n('jerryqhit') === '1,1' && r.n('jerryqboom') === '0,0', JSON.stringify(r.most), r.n('jerryqhit'), r.n('jerryqboom'));
+  /* burning ground on the way, from his own W: the server lights the oil early, his page only hears of it */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.smokey.kit.wStay': 5 } });
+  A.L.send({ k: 'hack', x: X, y: Y }); B.L.send({ k: 'hack', x: X + 900, y: Y + 500 });
+  await wait(500);
+  a.cmd({ k: 'w', x: X + 420, y: Y });
+  await wait(1500);
+  r = await go(900, 500, 900, 0);
+  ok('fire on the way lights it early: still one oil and one fire on each page', r.most.A.join() === '1,1' && r.most.B.join() === '1,1' && r.both.A === 0, JSON.stringify(r.most), 'pictures with both', r.both.A, r.both.B);
+  ok('it lit before its usual spot', r.lit < X + 350, Math.round(r.lit - X), 'events', r.n('jerryqlit'), r.n('jerryqboom'));
+  ok('and each event comes once', r.n('jerryqlit') === '1,1' && r.n('jerryqboom') === '1,1');
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
   process.exit(process.exitCode || 0);
