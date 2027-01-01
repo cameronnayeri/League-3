@@ -196,7 +196,7 @@ def body():
   for b in rig.pose.bones: b.matrix_basis.identity()
   moves.shape(rig, her, T['shape']); rig.scale = [s * T['height'] for s in rig.scale]; bpy.context.view_layer.update()
   feet = [(rig.matrix_world @ rig.data.bones['foot' + s].head_local).y for s in 'LR']; rig.location[0] = -(rig.matrix_world @ rig.data.bones['hips'].head_local).x; rig.location[1] = 2 - sum(feet) / 2; bpy.context.view_layer.update()
-  moves.join(her, cape.put(rig, her, T['cape']))                     # her coat, see cape.py
+  moves.join(her, cape.put(rig, her, {**T['cape'], 'size': T['cape']['size'] * T['height'] / 200})) # her coat, see cape.py. It was drawn for 200 tall and grows with her
 
   # ---------- moves ----------
   rig.data.pose_position = 'POSE'; ad = rig.animation_data_create(); done = []
