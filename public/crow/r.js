@@ -4,12 +4,13 @@
    The special one is a normal attack that also deals the damage below, more the less health the target has left once it lands. Killing a champion with it
    makes R and E ready again. Before she can fire it she waits pCock seconds while the gun glows and clacks (crowcock), however she got there: here when she
    shot down to it, or pressed R with one shot left, and in gun.skip() for the second roll of E. Not fired within rTime seconds (u.crR) it is gone.
+   Pressing R makes E ready, and works in the middle of a roll too.
    From pressing R until the bullet is fired or gone (gun.armed) all her attacks are faster, rAs % of her attack speed at level 1. The wait before the special shot stays pCock.
    The cooldown starts when it is fired or gone. Show events: crowload6 loaded, crowcock, crowlast { x, y } fired at that spot, crowlasthit, crowagain the reset, crowlost */
 (root => {
 const T = 1 / 60;
 const part = (root.CrowParts ||= {}).r = {
-  card: ['Last bullet', 'Loads a special bullet as the last shot in her gun. She attacks faster until it is fired. Everyone sees how many shots are left before it. It is a basic attack that deals bonus damage, more the less health the target has left. Her gun glows and clacks loudly shortly before she can fire it. While it is loaded, she can use her roll a second time to skip straight to it. Killing a champion with it makes R and E ready again.'],
+  card: ['Last bullet', 'Loads a special bullet as the last shot in her gun. This makes her roll ready again, and she attacks faster until the bullet is fired. Everyone sees how many shots are left before it. It is a basic attack that deals bonus damage, more the less health the target has left. Her gun glows and clacks loudly shortly before she can fire it. While it is loaded, she can use her roll a second time to skip straight to it. Killing a champion with it makes R and E ready again.'],
   cd: [90, 75, 60],
   dmg: { r: ['Last bullet', [100, 150, 200], { plus: .5 }] },
   kit: { rAs: ['R attack speed while it is loaded', 50, '%', [0, 200, 5]], rMore: ['R more damage at no health left', 200, '%', [0, 500, 10]], rTime: ['R bullet stays loaded', 15, ' s', [3, 60, 1]] },
@@ -19,15 +20,18 @@ const part = (root.CrowParts ||= {}).r = {
     const over = u => { u.crR = u.crHad = 0; cd(u, 'r'); };
     return {
       own: true,
+      mid: true, // also in the middle of a roll
       rate: (u, v) => gun.armed(u) ? v + u.def.as * k(u).rAs / 100 : v,
       need: u => gun.armed(u) ? 'The last bullet is already loaded' : '',
       lit: u => gun.armed(u),
       tags: u => [gun.armed(u) && { a: 'r', n: gun.left(u), t: u.crR, of: k(u).rTime }],
       note: u => gun.special(u) ? 'last bullet ready' : gun.armed(u) ? 'last bullet loaded' : '',
-      r(u) { gun.arm(u); u.crR = k(u).rTime; u.crHad = 1; show(u, 'crowload6', { v: 'none' }); if (gun.special(u)) gun.cock(u); /* her next shot is the special one: everybody is warned, and she cannot fire right away */ },
+      r(u) { gun.arm(u); u.crR = k(u).rTime; u.crHad = 1; show(u, 'crowload6', { v: 'none' });
+        u.cd.e = 0; /* not E.reset(): a roll that is going on, or only just over, can still be followed by the second one, and after that E is ready */
+        if (gun.special(u) && !gun.pistol(u)) gun.cock(u); /* her next shot is the special one: everybody is warned, and she cannot fire right away */ },
       loosed(u, t, s) {
         if (s.special) { s.big = 1; /* sent, so every page knows which one it is */ over(u); show(u, 'crowlast', { v: 'none', x: t.x, y: t.y }); }
-        else if (gun.special(u)) gun.cock(u);
+        else if (gun.special(u) && !s.pistol) gun.cock(u);
       },
       landed(u, t, d, s) {
         if (CL || !s || !s.special) return;

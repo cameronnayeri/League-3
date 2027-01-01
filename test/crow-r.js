@@ -78,3 +78,20 @@ const mk = (bot = 0) => {
   const z = mk(); z.r(); z.go(z.K.rTime + .2);
   ok('lost unfired, it is over too', Math.abs(z.w.rate(z.u) - z.u.as) < 1e-6);
 }
+{
+  /* R makes E ready. rolls: how many she did by then */
+  const e = t => t.w.send('me', { k: 'e', x: 900, y: Y }), rolls = t => t.n('croweroll');
+  const t = mk(); t.u.rank.e = 1; t.u.cd.e = 9; t.r();
+  ok('pressing R makes E ready', !(t.u.cd.e > 0) && t.gun.armed(t.u));
+  e(t); t.go(.1); e(t); t.go(1);
+  ok('so both rolls are there', rolls(t) === 2 && t.gun.special(t.u), rolls(t));
+  const m = mk(), x = m.u.x; m.u.rank.e = 1; e(m); m.go(.1); m.r();
+  ok('in the middle of a roll it works at once, and the roll goes on', m.gun.armed(m.u) && !!m.u.dash && !(m.u.cd.e > 0));
+  e(m); m.go(m.K.eTime);
+  ok('E in that same roll is the second roll', rolls(m) === 2 && m.gun.special(m.u) && m.n('crowcock') === 1, rolls(m));
+  m.go(.6);
+  ok('both rolls went their whole way', Math.abs(m.u.x - x - m.K.eLen - m.K.eLen2) < 8, Math.round(m.u.x - x));
+  ok('and E is ready after it', !(m.u.cd.e > 0));
+  e(m); m.go(.1);
+  ok('the next roll starts the cooldown again and keeps the bullet next', rolls(m) === 3 && m.u.cd.e > 5 && m.gun.special(m.u));
+}

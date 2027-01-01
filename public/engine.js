@@ -1282,7 +1282,7 @@ function World(mapSettings, opt = {}) {
     (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0);
   const rate = u =>
     Math.min(
-      2.5,
+      (hook(u).cap && hook(u).cap(u)) || 2.5, // cap in a kit: more than that for a while, like Crow's pistol
       (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
     );
   /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
@@ -1322,11 +1322,11 @@ function World(mapSettings, opt = {}) {
   };
 
   w.speed = speed;
-  const cdOf = d => (d.cd2 && d.kit.vKind === 2 ? d.cd2 : d.cd); // a second kit can have its own cooldowns (Ike)
+  const cdOf = (d, k) => (d.cd2 && d.cd2[k] && (d.kit.vKind === 2 || d.kit[k + 'Kind'] === 2) ? d.cd2 : d.cd)[k]; // a second kit can have its own cooldowns (Ike), and so can one ability (Crow's Q)
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((at(cdOf(u.def, k), u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
@@ -2239,7 +2239,9 @@ function World(mapSettings, opt = {}) {
       }
       return emit('no', { u, s: `${K} is not ready` });
     }
-    if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
+    /* mid: letters that do not wait for a dash to end, because they only ready something and move nobody */
+    const mid = u.dash && !u.cast && !u.leap && !u.knock && !(u.halt > 0) && (hook(u).mid || '').includes(k);
+    if ((busy(u) && !mid) || (hook(u).tied && hook(u).tied(u, k))) {
       u.sbuf = c;
       return;
     }

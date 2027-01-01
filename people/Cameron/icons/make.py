@@ -305,8 +305,21 @@ def last():
     return c
 
 
-SPECIAL = {'crow.q': bounce, 'crow.w': flashbang, 'crow.r': last, 'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder', 'crow') for a in ('passive', 'q', 'w', 'e', 'r')] + ['crow.passive2']
+def quickdraw():
+    """Crow's second Q: her pistol, with lines behind it because it is fast."""
+    c = glow('#a9c8ff', '#10204a')
+    def part(shape, top, bottom):
+        m = Image.new('L', (N, N), 0); shape(ImageDraw.Draw(m)); im = clay(m.rotate(14, Image.BICUBIC), top, bottom); shadow(c, im); c.alpha_composite(im)
+    for y, x in ((44, 8), (62, 2), (80, 12)): part(lambda d: d.rounded_rectangle(px(x, y, x + 26, y + 5), 2 * Z, 255), '#ffffff', '#cfe2ff')
+    part(lambda d: d.polygon(px(38, 62, 60, 62, 52, 108, 28, 104), 255), '#a8623a', '#5f3018')
+    part(lambda d: (d.rounded_rectangle(px(70, 46, 120, 58), 3 * Z, 255), d.polygon(px(110, 47, 118, 47, 118, 39), 255)), '#dfe7f5', '#7f8ba6')
+    part(lambda d: (d.rounded_rectangle(px(36, 42, 78, 70), 5 * Z, 255), d.polygon(px(36, 46, 46, 46, 36, 30, 29, 33), 255)), '#c9d3e6', '#6d7893')
+    part(lambda d: d.rounded_rectangle(px(50, 46, 74, 68), 5 * Z, 255), '#7fb2ff', '#2b5fc4')
+    return c
+
+
+SPECIAL = {'crow.q': bounce, 'crow.q2': quickdraw, 'crow.w': flashbang, 'crow.r': last, 'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder', 'crow') for a in ('passive', 'q', 'w', 'e', 'r')] + ['crow.passive2', 'crow.q2']
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png
