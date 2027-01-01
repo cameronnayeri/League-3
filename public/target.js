@@ -35,7 +35,6 @@ const Target = o => {
     cut: ['Less healing', () => 'Gets less from every heal', P('M9 3h6v6h6v6h-6v6H9v-6H3V9h6zM3 21L21 3'), 1],
     weak: ['Exhaust', n => `Deals ${n}% less damage`, '', 1, 'spell.exhaust'],
     crack: ['Cracked armor', () => 'Has less armor for every hit that cracked it', P('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM13 4l-3 7h4l-3 9'), 1],
-    fore: ['Foretold', () => 'The next hit on them hurts more', '', 1, 'tarot.passive'],
     ike: ['Sized up', () => 'At three, the next hit from Ike hurts more', '', 1, 'ike.passive'],
     wet: ['Soaked', () => 'The next ability from Snorkel hurts more', '', 1, 'snorkel.passive'],
     net: ['In the net', () => 'Snorkel can hit them from far away', '', 1, 'snorkel.e'],

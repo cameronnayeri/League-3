@@ -29,6 +29,7 @@ function Match(go, settings, send) {
     off: { x: 0, y: 0 },
     stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 },
     score: [],
+    ults: null, // enemy ult cooldowns by id, only sent to a team with a Tarot (w.ults in engine.js)
     rate: go.paused ? 0 : go.rate || 1,
     speed: go.rate || 1,
     paused: !!go.paused,
@@ -327,6 +328,8 @@ function Match(go, settings, send) {
 
     if (m.tg) M.tg = m.tg; // whoever you clicked, for the target frame
 
+    if ('ul' in m) M.ults = m.ul;
+
     if (m.st) {
       Object.assign(w.opt, m.st.opt);
       w.bare[0] = !!m.st.bare;
@@ -396,7 +399,6 @@ function Match(go, settings, send) {
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
-    u.fore = a[c.fo] > 0 ? { left: 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];

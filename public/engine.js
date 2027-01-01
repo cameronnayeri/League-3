@@ -1052,6 +1052,11 @@ function World(mapSettings, opt = {}) {
         w.lit(team, u.x, u.y)));
   /* revealed, see reveal() in a kit: their team sees them anywhere, but never somebody invisible */
   w.sees = (team, u) => seenAnyway(team, u) || (u.revT > 0 && !w.hid(u));
+  /* when the enemies of a team can use their ult, for a team with somebody whose kit has seesUlts (Tarot's passive), dead or alive. By id:
+     whole seconds left, 0 when it is ready, -1 when it is not learned yet. Null for everybody else, who must never be told */
+  w.ults = team => w.champs.some(c => c.team === team && !c.dummy && hook(c).seesUlts)
+    ? Object.fromEntries(w.champs.filter(c => c.team !== team && !c.dummy).map(c => [c.id, c.rank.r > 0 ? Math.ceil(Math.max(0, c.cd.r)) : -1]))
+    : null;
   /* the only thing a client should ever be sent */
   w.view = team => ({
     units: w.units.filter(u => w.sees(team, u)),
@@ -1539,8 +1544,6 @@ function World(mapSettings, opt = {}) {
 
     if (t.hp <= 0 && !t.dead) die(t, src);
     if (E !== NONE || D !== NONE) perks(src, t, plain, o, E, D, foe);
-    /* Foretold: somebody of her team uses up the bonus */
-    if (foe && t.fore && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
     return d;
   }
   /* ---------- items: what their passives do. Attacks and damage come through here, abilities through spent2, the clock
@@ -1873,7 +1876,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -3514,7 +3517,6 @@ function World(mapSettings, opt = {}) {
     if (u.ghT > 0) u.ghT -= TICK;
     /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
     if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
-    if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
     if (u.weakT > 0) u.weakT -= TICK;
     if (u.boldT > 0) u.boldT -= TICK;
     /* Snorkel's mark (Q, or any ability in her second kit) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
@@ -4561,7 +4563,6 @@ function World(mapSettings, opt = {}) {
         q.burns = q.burns.filter(b => b.by !== u);
         showBurn(q);
       }
-      if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       // Ike's marks: only he counts them down, so they would stay for good
       if (q.ike && q.ike.by === u) q.ike = null;

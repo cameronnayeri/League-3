@@ -2468,13 +2468,25 @@ panel = Panel({
 });
 
 /* ---------- playing together ---------- */
+/* an enemy's ult on the scoreboard, for Tarot's team: its picture, and the seconds left. left is from w.ults in engine.js */
+function ultOf(key, left) {
+  const d = (w.num.CHAMPS || CHAMPS)[key];
+  const b = el('span', 'ult ' + (left < 0 ? 'none' : left ? 'wait' : 'up'));
+  const pic = el('i');
+  pic.style.backgroundImage = icon((d.kit && d.kit.vKind === 2 && d.pics2 && d.pics2.r) || key + '.r');
+  b.append(pic, left < 0 ? 'Not learned' : left ? left + ' s' : 'Ready');
+  return b;
+}
+
 function scores(on) {
   const s = $('score');
   on = on && !!w;
   s.hidden = !on;
   $('d-score').classList.toggle('on', on);
   if (!on) return;
-  const rows = net ? net.score : [{ name: 'You', key: me.key, team: 0, level: me.level, ...me.score }];
+  const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
+  const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
+  s.classList.toggle('ults', !!ults);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
 
   const out = [];
@@ -2485,12 +2497,13 @@ function scores(on) {
     for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
+    if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
     out.push(h);
 
     for (const p of l) {
       const r = el(
         'div',
-        'sc' + (!net || (mine && p.name === mine.name && p.key === me.key && team === me.team) ? ' me' : '')
+        'sc' + ((net ? mine && p.name === mine.name && p.key === me.key && team === me.team : p.id === me.id) ? ' me' : '')
       );
       r.append(
         face(p.key),
@@ -2502,6 +2515,7 @@ function scores(on) {
       for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
+      if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
       out.push(r);
     }
   }

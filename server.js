@@ -308,6 +308,7 @@ function hello(r, p) {
     coins: new Set(),
     items: '',
     st: '',
+    ul: 'null', // enemy ult cooldowns, as last sent
     look: null, // whom they clicked, for the target frame
     card: '',
     full: true
@@ -556,6 +557,15 @@ function feed(r, p, evs) {
     if (st !== p.st) {
       p.st = st;
       m.st = JSON.parse(st);
+    }
+  }
+
+  /* enemy ult cooldowns, only for a team with a Tarot. A message of its own, so the seconds do not send all the scores again */
+  if (slow) {
+    const ul = JSON.stringify(w.ults(T));
+    if (ul !== p.ul) {
+      p.ul = ul;
+      m.ul = JSON.parse(ul);
     }
   }
 
