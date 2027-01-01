@@ -26,7 +26,7 @@ const touches = (z, t) => {
 /* ---------- 2. the rules ---------- */
 const NAMES = ['chariot', 'tower', 'star', 'hanged', 'sun'], T = 1 / 60;
 const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, meet, shield, heal, bold, show, move, cd, dist, halt, after, reveal }) => {
-  const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ad'] / 100 * u.ad; };
+  const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ap'] / 100 * u.ap; };
   const team = u => w.champs.filter(t => t.team === u.team && !t.dead);
 
   /* ----- the passive ----- */
@@ -130,7 +130,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
       const K = k(u);
       t.fore = null;
       show(u, 'fated', { v: 'none', t, x: t.x, y: t.y });
-      damage(u, t, K.pDmg + K.pUp * (u.level - 1) + K.pAd / 100 * u.ad, { spell: 1, nocrit: 1 });
+      damage(u, t, K.pDmg + K.pUp * (u.level - 1) + K.pAp / 100 * u.ap, { spell: 1, nocrit: 1 });
     },
     again: (u, q) => q === 'q' ? Math.max(0, u.taR || 0) : q === 'e' && u.stT > 0 && first(u) ? u.stT : 0,
     gap: (u, q) => q === 'q' ? Math.max(0, u.taG || 0) : 0,
@@ -238,8 +238,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
 };
 
 /* ---------- the block ---------- */
-/* three sliders for one number: at rank 1, added per rank, and from her damage. They start as the numbers in dmg */
-const three = (id, name, base, up, ad) => ({ [id + 'Dmg']: [`${name} at rank 1`, base, ''], [id + 'Up']: [`${name} added per rank`, up, ''], [id + 'Ad']: [`${name} from her damage`, ad, '%'] });
+/* three sliders for one number: at rank 1, added per rank, and from her ability power. They start as the numbers in dmg */
+const three = (id, name, base, up, ap) => ({ [id + 'Dmg']: [`${name} at rank 1`, base, ''], [id + 'Up']: [`${name} added per rank`, up, ''], [id + 'Ap']: [`${name} from her ability power`, ap, '%'] });
 const whole = v => [0, Math.max(100, v * 4), 5];
 const parts = {
   q: ['Shield', 'qWard', 60, 25, 30, 5], q2: ['Shield each second', 'qWardS', 14, 6, 8, 5],
@@ -247,14 +247,14 @@ const parts = {
   q5: ['Heal', 'qMend', 45, 20, 25, 5], q6: ['Heal each second', 'qMendS', 14, 6, 8, 5],
   e: ['Snap damage', 'e', 60, 30, 40, 5] };
 const dmg = {}, nums = {}, rows = [];
-for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
-  dmg[id] = [name, Array.from({ length: n }, (_, i) => base + up * i), { ad: ad / 100, kit }];
-  for (const [q, v] of Object.entries(three(kit, `${id[0].toUpperCase()} ${name[0].toLowerCase() + name.slice(1)}`, base, up, ad))) { nums[q] = v[2] ? v : [...v, whole(v[1])]; rows.push(q); }
+for (const [id, [name, kit, base, up, ap, n]] of Object.entries(parts)) {
+  dmg[id] = [name, Array.from({ length: n }, (_, i) => base + up * i), { ap: ap / 100, kit }];
+  for (const [q, v] of Object.entries(three(kit, `${id[0].toUpperCase()} ${name[0].toLowerCase() + name.slice(1)}`, base, up, ap))) { nums[q] = v[2] ? v : [...v, whole(v[1])]; rows.push(q); }
 }
 
 /* ---------- 3. her numbers and cards ---------- */
 const add = put => put('tarot', {
-  name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies',
+  name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies', magic: 1,
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, mr: 18, mrG: 2, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
   q: ['The spread', 'Tap to place the Chariot. Hold to go through the cards, always in the same order, and let go to place the one that is up: the Chariot shields allies, the Tower damages enemies, the Star heals allies, the Hanged Man slows enemies, the Sun makes allies deal more damage. A card stays on the street for a while. The first four do a lot when they land and the rest over time to whoever stands on them. Her own cards help her too. She can walk while holding.'],
@@ -271,7 +271,7 @@ const add = put => put('tarot', {
     pSee: ['Passive Revealed lasts', 4, ' s'],
     pDmg: ['Passive bonus damage at level 1', 20, '', [0, 200, 5]],
     pUp: ['Passive bonus added per level', 5, ' damage', [0, 40, 1]],
-    pAd: ['Passive bonus from her damage', 15, '%'],
+    pAp: ['Passive bonus from her ability power', 15, '%'],
     qLen: ['Q range', 750, ' units'],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],

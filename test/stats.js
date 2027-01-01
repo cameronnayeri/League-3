@@ -48,3 +48,24 @@ more('a heal on an ally (Drunk Q)', 'drunk', q => { at(q, 'q', q.p, 1); return q
 more('a card that shields an ally (Tarot Q)', 'tarot', q => { at(q, 'q', q.p, 0); q.w.send('me', { k: 'q', up: 1, x: q.p.x, y: q.p.y }); let n = 0; for (let i = 0; i < 90; i++) { q.w.tick(); n = Math.max(n, q.p.shield); } return n; });
 for (const [s, n, f] of [['barrier', 'Barrier', q => q.u.shield], ['heal', 'Heal, on the ally too', q => q.p.hp - 100]]) more(n, 'clobber', q => { q.u.spells = { d: s, f: 'blink' }; at(q, 'd', q.u, .05); return f(q); });
 { const { w, u } = mk('drunk'), p = w.join('pal', 0, 'eon'); w.set('CHAMPS.eon.hsp', 50); p.x = p.px = -560; p.y = p.py = 2130; u.rank.w = 1; w.send('me', { k: 'w', x: p.x, y: p.y, id: p.id }); w.go(.6); ok('it counts whoever casts it, not who gets it', near(p.shield, T.value(u, T.ROWS.drunk.w.find(r => r.n === 'Shield'), 1)), p.shield); }
+
+/* the five who scale with ability power: with every ability, and not with their damage any more */
+const CASTERS = ['smokey', 'roamer', 'drunk', 'boulder', 'tarot'];
+ok('only they deal magic damage with abilities', Object.keys(M.CHAMPS).filter(k => M.CHAMPS[k].magic).sort().join() === [...CASTERS].sort().join());
+for (const key of CASTERS) {
+  const rows = Object.values(T.ROWS[key]).flat().filter(r => r.dmg), { u } = mk(key); let bad = [];
+  for (const r of rows) { u.ad = 100; u.ap = 0; const l = T.get(u, 'q', () => 1) && T.value(u, r, 1); u.ad = 300; const a = T.value(u, r, 1); u.ap = 100; if (a !== l || (r.dk ? !(M.CHAMPS[key].kit[r.dk + 'Ap'] > 0) : !(T.value(u, r, 1) > a))) bad.push(r.n); }
+  ok(`${key}: every number on the cards grows with ability power only`, rows.length > 3 && !bad.length, bad.join());
+  /* in a fight: all of it is stopped by magic resist and none of it by armor */
+  const deal = (armor, mr, ap, ad) => { const q = mk(key), c = { armor: q.t.def.armor, mr: q.t.def.mr }; q.set('ap', ap); q.u.ad = ad; q.t.max = q.t.hp = 1e6; q.t.armor = armor; q.t.mr = mr; let n = 0; const spell = e => e.k === 'num' && e.by === q.u && e.spell; for (const k of 'qwer') q.u.rank[k] = 1; q.w.cheat.cd = 1;
+    for (const k of 'qer') { q.w.send('me', { k, x: q.t.x, y: q.t.y, id: q.t.id }); if (key === 'tarot' && k === 'q') { q.w.go(.5); q.w.send('me', { k: 'let', a: 'q', x: q.t.x, y: q.t.y, n: 1 }); } for (let i = 0; i < 90; i++) { q.w.tick(); q.t.armor = armor; q.t.mr = mr; q.u.ad = ad; n += q.w.events.filter(spell).reduce((a, e) => a + e.n, 0); } } return n; };
+  const base = deal(0, 0, 0, 60), close = (a, b) => near(a, b, b * .02 + .5);
+  ok(`${key}: armor does nothing, magic resist halves it`, base > 50 && close(deal(100, 0, 0, 60), base) && close(deal(0, 100, 0, 60), base / 2), base, deal(100, 0, 0, 60), deal(0, 100, 0, 60));
+  ok(`${key}: damage adds nothing, ability power does`, close(deal(0, 0, 0, 300), base) && deal(0, 0, 200, 60) > base * 1.15, base, deal(0, 0, 0, 300), deal(0, 0, 200, 60));
+}
+{ const grow = (n, key, s) => { const [a, b] = [0, 200].map(v => { const q = mk(key); q.p = q.w.join('pal', 0, 'eon'); q.p.x = q.p.px = -560; q.p.y = q.p.py = 2130; q.t.x = q.t.px = 1500; for (const k of 'qwer') q.u.rank[k] = 1; q.set('ap', v); q.u.hp = q.p.hp = 100; return s(q); }); ok(n, a > 5 && b > a + 40, a, b); };
+  grow('ability power: Drunk W shields an ally for more', 'drunk', q => { at(q, 'w', q.p, .6); return q.p.shield; });
+  grow('ability power: Drunk Q heals an ally for more', 'drunk', q => { at(q, 'q', q.p, 1); return q.p.hp - 100; });
+  grow('ability power: Roamer E shields an ally for more', 'roamer', q => T.value(q.u, T.ROWS.roamer.e.find(r => r.n === 'Shield'), 1)); }
+/* Smokey's burn is magic damage too. Another champion's burn is stopped by nothing */
+{ const { w, u, t, set } = mk('smokey'); set('ap', 100); t.armor = 50; t.mr = 100; t.max = t.hp = 1e5; u.rank.q = 1; w.send('me', { k: 'q', x: t.x, y: t.y }); const e = w.go(3).filter(q => q.k === 'num' && q.by === u && q.spell), last = e[e.length - 1]; ok('magic resist stops Smokey\'s burn', near(last.n, 7, .1), last.n); }
