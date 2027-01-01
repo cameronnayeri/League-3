@@ -121,7 +121,7 @@ def point(rig, act, deg, ease=1):
 
 def arms(rig, src, name, how):
   """Another move with arms of its own, for her walk with the pistol: "over" is the move. handL, handR: where the hands are, seen from the middle of her shoulders [left, forward, up].
-  swingL: how far the left one swings, forward when her right leg is. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
+  swingL, swingR: how far each swings, forward when the leg on the other side is. jog: how much the right hand bounces on top of her body, a moment after it, 0 to 1. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
   a = src.copy(); sc = bpy.context.scene; f0, f1 = [round(x) for x in a.frame_range]; ps = moves.Poser(rig); ps.grow = 1; I = Matrix.Identity(3); up3 = ('spine', 'spine1', 'chest')
   ad = moves.use(rig, a); pb = rig.pose.bones; want = {}; rot = lambda n: pb[n].matrix.to_3x3().normalized() @ ps.R[n].transposed(); V = moves.V
   legs, high = [], []                                               # which leg is ahead and how high her chest is, all the way round
@@ -129,14 +129,14 @@ def arms(rig, src, name, how):
     sc.frame_set(f); W = rig.matrix_world; legs.append((W @ pb['footL'].head).y - (W @ pb['footR'].head).y); high.append((W @ pb['chest'].head).z)
   n = len(legs); turn = [2 * math.pi * i / n for i in range(n)]; ahead = math.atan2(sum(x * math.sin(t) for x, t in zip(legs, turn)), sum(x * math.cos(t) for x, t in zip(legs, turn))); level = sum(high) / n
   for f in range(f0, f1 + 1):
-    sc.frame_set(f); W = rig.matrix_world; D, P = {}, {}; face = moves.turned(how.get('lean', [0, 0, 0])); D['hips'] = rot('hips'); P['hips'] = W @ pb['hips'].head; w = math.cos(2 * math.pi * (f - f0) / (f1 - f0) - ahead)
+    sc.frame_set(f); W = rig.matrix_world; D, P = {}, {}; face = moves.turned(how.get('lean', [0, 0, 0])); D['hips'] = rot('hips'); P['hips'] = W @ pb['hips'].head; w = math.cos(2 * math.pi * (f - f0) / (f1 - f0) - ahead); late = high[(f - f0 - 2) % len(high)]
     for b in rig.data.bones:
       n, p = b.name, ps.par[b.name]; side = n[-1]
       if n == 'hips' or not p or p not in D: continue
       if n in up3: D[n] = D[p].to_quaternion().slerp(face.to_quaternion(), (up3.index(n) + 1) / 3).to_matrix()
       elif n in ('neck', 'head') or n.startswith('shoulder'): D[n] = D[p] if n.startswith('shoulder') else I
       elif n in ('armL', 'armR'):
-        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * w - Vector((0, 0, (P['chest'].z - level) * how.get('calm', 0) * (side == 'L')))
+        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * (w if side == 'L' else -w) + Vector((0, 0, (late - level) * how.get('jog', 0) if side == 'R' else (level - P['chest'].z) * how.get('calm', 0)))
         D[n], D['fore' + side], e = ps.limb(P[n], mid + t, n, 'fore' + side, 'hand' + side, Vector((0, -1, 0)), V(how['elbow' + side]))
       elif n.startswith('fore') and n in D: pass
       elif n.startswith('hand'): D[n] = D[p]

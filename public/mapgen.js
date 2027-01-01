@@ -1811,6 +1811,27 @@ function line(ps, w) {
   return down(out);
 }
 
+/* a lane with mid is that much wider in the middle of the map: all of it up to 1000 from the middle line, none from 2000 on */
+const wideAt = (x, w, mid) => {
+  const t = Math.max(0, Math.min(1, (2000 - Math.abs(x)) / 1000));
+  return w + mid * t * t * (3 - 2 * t);
+};
+
+/* the outline of a lane whose width changes, wide has one number for each point */
+function belly(ps, wide) {
+  const sides = [[], []];
+  ps.forEach((v, i) => {
+    const a = ps[Math.max(0, i - 1)];
+    const b = ps[Math.min(ps.length - 1, i + 1)];
+    const d = dist(a, b) || 1;
+    const nx = (-(b.y - a.y) / d) * (wide[i] / 2);
+    const ny = ((b.x - a.x) / d) * (wide[i] / 2);
+    sides[0].push(P(v.x + nx, v.y + ny));
+    sides[1].push(P(v.x - nx, v.y - ny));
+  });
+  return bool('or', [ccw(sides[0].concat(sides[1].reverse()))]);
+}
+
 const len = a => a.slice(1).reduce((s, v, i) => s + dist(a[i], v), 0);
 
 const meanY = a => {
@@ -1967,6 +1988,7 @@ function drawLanes(doc, ctx = {}) {
   if (out.length === 3) out = [out[0], out[2], out[1]];
   return out.map((l, i) => ({
     pts: l.p,
+    wide: l.s && l.s.mid ? l.p.map(v => wideAt(v.x, l.w, l.s.mid)) : null,
     w: l.w || (i === 2 ? doc.midLane || doc.lane || 650 : doc.lane || 750),
     id: l.s && l.s.id
   }));
@@ -2050,7 +2072,7 @@ function drawMap(doc) {
     say('There are no lanes. A straight one runs between the nexuses until you draw some.');
     lanes = [{ pts: [P(nb.x, nb.y), P(nr.x, nr.y)], w: doc.lane || 750 }];
   }
-  const laneArea = union(lanes.map(l => line([l.pts], l.w)));
+  const laneArea = union(lanes.map(l => line([l.pts], l.w).concat(l.wide ? belly(l.pts, l.wide) : [])));
   /* camps, each copy knows its original (orbit) and the factors that made it (g) */
   const camps = [];
   const firsts = [];
@@ -2081,6 +2103,12 @@ function drawMap(doc) {
       r: Number.isFinite(s.r) && s.r > 0 ? s.r : 200,
       at: i / l.length
     }))
+  );
+  /* gates: only the team whose half it stands in walks through, see n.gate in engine.js */
+  const gates = of('gate').flatMap(s =>
+    drawCopies(doc, s)
+      .filter(a => a.length > 1)
+      .map(a => ({ a: a[0], b: a[a.length - 1], w: s.w || 120, team: a[0].x + a[a.length - 1].x < 0 ? 0 : 1 }))
   );
   const ring = (c, r) =>
     ccw(
@@ -2209,10 +2237,12 @@ function drawMap(doc) {
     clearings,
     camps,
     vents,
+    gates,
     towers,
     notes,
     lanes: lanes.map(l => l.pts),
     laneW: lanes.map(l => l.w),
+    wide: lanes.map(l => l.wide),
     sym: G,
     round: true,
     reach: P(5000, 5000),
