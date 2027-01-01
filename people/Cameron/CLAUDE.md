@@ -282,6 +282,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 - The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). No abilities yet: `bare: 1` in her block at the end of `champs.js`. She walks and shoots, her numbers are first guesses and her sounds are borrowed.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
+- Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
 - Her coat goes on where the comment in `build.py` says so.
@@ -332,6 +333,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above
 - 2027-01-01: Crow has her splash art, in the list on the right of the menu and as her portrait
 - 2027-01-01: The held items tool poses hands too: drag either hand and the arm follows, swing the elbow, turn the wrist, bend every finger joint, or pick a ready-made hand and copy it to the other side
 - 2027-01-01: The crow cowgirl is in the game, called Crow for now: her model repaired, a stalk of wheat in her mouth that bobs, her own walk, a shot with her repeater, no abilities yet. She and the repeater are in the Held items tool (`/hold`), where Cameron places the gun

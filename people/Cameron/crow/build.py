@@ -4,8 +4,8 @@ The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/,
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
 tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
-hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. These places are in the size of the raw file: 1 is her height, she faces -y.
-clips: her walk, from the same file (stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
+brim: how wide the hat is next to how Tripo made it. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. These places are in the size of the raw file: 1 is her height, she faces -y.
+clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
 public/hair.js swings the braid (bones hair0_0 and on) and the wheat (wheat0_0 and on), so neither gets keys."""
 import bpy, bmesh, glob, json, math, os, sys
 import numpy as np
@@ -82,8 +82,28 @@ def body():
     old, new = b.name, ours(b.name); b.name = new
     for a in bpy.data.actions:
       for c in moves.curves(a): c.data_path = c.data_path.replace(f'"{old}"', f'"{new}"')
+  for name, how in T['clips'].items():                              # a move from a file of its own: the same bones, so its curves go straight on her
+    if not how.get('move'): continue
+    had, acts = set(bpy.data.objects), set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=os.path.join(ART, 'moves', how['move'] + '.fbx')); how['fps'] = sc.render.fps
+    a = next(a for a in bpy.data.actions if a not in acts and 'mixamo.com' in a.name); src = next(o for o in bpy.data.objects if o not in had and o.type == 'ARMATURE'); moves.use(src, a); hip = next(b for b in src.pose.bones if b.name.endswith('Hips')); f0, f1 = map(int, a.frame_range)
+    home = (rig.matrix_world @ rig.data.bones['hips'].matrix_local).inverted(); last = None; keys = []
+    for f in range(f0, f1 + 1):                                     # the file's rig lies on its back and its move stands it up, so her hips are taken from where they are in the room
+      sc.frame_set(f); m = home @ src.matrix_world @ hip.matrix; q = m.to_quaternion(); q = -q if last and q.dot(last) < 0 else q; last = q; keys.append((m.translation.copy(), q))
+    a.name = how['file'] = 'own_' + name
+    for bag in [bag for l in a.layers for st in l.strips for bag in st.channelbags]:
+      for c in [c for c in bag.fcurves if '"' not in c.data_path]: bag.fcurves.remove(c)
+    for c in moves.curves(a):
+      b = c.data_path.split('"')[1]; c.data_path = c.data_path.replace(f'"{b}"', f'"{ours(b)}"'); k = 0 if c.data_path.endswith('location') else 1 if c.data_path.endswith('quaternion') else None
+      if ours(b) != 'hips' or k is None: continue
+      c.keyframe_points.clear(); c.keyframe_points.add(len(keys))
+      for i, e in enumerate(c.keyframe_points): e.co = (f0 + i, keys[i][k][c.array_index]); e.interpolation = 'LINEAR'
+      c.update()
+    for o in [o for o in bpy.data.objects if o not in had]: bpy.data.objects.remove(o)
   bpy.context.view_layer.update(); W = her.matrix_world.copy(); Wi = W.inverted(); me = her.data
   for i, p in T['fringe'].items(): me.vertices[int(i)].co = Wi @ Vector(p)
+  for v in me.vertices:                                             # the edge of the hat comes in, the crown stays
+    p = W @ v.co
+    if p.z > .88 and math.hypot(p.x, p.y) > .17: v.co = Wi @ Vector((p.x * T['brim'], p.y * T['brim'], p.z))
   pic = face(her, pic.resize((T['tex'],) * 2, Image.LANCZOS)); d = ImageDraw.Draw(pic); N = T['tex'] / 1024
   for n, h in SWATCH.items(): x, y = spot(n); x *= 1024; d.rectangle([(x - 7) * N, 0, (x + 7) * N, 13 * N], fill=hexed(h))
 
@@ -165,13 +185,14 @@ def body():
   rig.data.pose_position = 'POSE'; ad = rig.animation_data_create(); done = []
   for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
   for name, how in T['clips'].items():
-    a = bpy.data.actions[how['file']]; f0, f1 = a.frame_range; num = round((f1 - f0) / raw * FPS) + 1
+    a = bpy.data.actions[how['file']]; f0, f1 = a.frame_range; num = round((f1 - f0) / how.get('fps', raw) * FPS) + 1
     for c in list(moves.curves(a)):                                 # the same move with 30 pictures a second
       v = [c.evaluate(f0 + (f1 - f0) * i / (num - 1)) for i in range(num)]; c.keyframe_points.clear(); c.keyframe_points.add(num)
       for i, k in enumerate(c.keyframe_points): k.co = (i, v[i]); k.interpolation = 'LINEAR'
       c.update()
     moves.cut(rig, a, FPS, how.get('trim'), how.get('stay')); o = how.get('out', 0)
     if o: moves.fix(rig, a, {'armL': [0, -o, 0], 'armR': [0, o, 0]})
+    if how.get('chin'): moves.fix(rig, a, {'head': [-how['chin'], 0, 0]})
     done.append((name, a))
   sc.render.fps = FPS; OWN = json.load(open(os.path.join(HERE, 'moves.json')))
   for name, move in OWN.items(): done.append((name, moves.make(rig, 'use_' + name, move, FPS)))
