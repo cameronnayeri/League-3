@@ -347,6 +347,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow's flashbang flies in a fast, flat, straight line now, always its full range, and goes off on the first enemy it hits or at the end
 - 2027-01-01: Crow's flashbang has its own drawings: a black ball with a blue light, a white and blue star with ink behind it, a ring as wide as it stuns, dust round a burnt spot
 - 2027-01-01: Clobber's head is 5% smaller than it was, hair and ears with it, in every move. The rest of his body is the same size. `HEAD` in `people/Cameron/clobber/anim.py` is .893 now
 - 2027-01-01: Crow's R has its own effects, drawn after Cameron's picked clips: the special round tumbles over her gun in ribbons of smoke and the breech snaps shut, a ring with lightning slides back over the barrel as the warning, one picture in ink and a big blast, rings along the way, straight through whoever it hits, and a kill breaks them into black plates

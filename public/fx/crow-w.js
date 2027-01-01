@@ -18,8 +18,7 @@
   env.wipe.push(() => { on = []; tosses = []; lines = []; later = []; });
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), wait = (t, f) => later.push({ t, f });
 
-  /* how high the ball is, k from 0 to 1 on its way */
-  const arc = k => 105 * (1 - k) + 34 * k + Math.sin(k * Math.PI) * 70;
+  const HIGH = 88 /* how high it flies: flat, at the height of her hand */, TAIL = 240 /* how long the line behind it gets */;
 
   function react(e, mine, play) {
     /* both sounds are Smokey's for now: the flick of his lighter and the pop of his cigarette */
@@ -27,6 +26,7 @@
     if (e.s !== 'crowwbang') return;
     play('cigpop', e);
     const { x, y } = e, size = (e.r || WIDE) / WIDE, soot = F('cf.burn'), from = env.NOW;
+    for (const q of lines) if (Math.hypot(q.now[0] - x, q.now[1] - y) < 120) q.over = 1; // the ball is gone with the bang
     on.push({ x, y, r: e.r || WIDE, t: 0 });
     show('crowwbang', { x, y, z: 78, near: 60, size: size * F('cf.size') });
     wait(.04, () => show('crowwring', { x, y, z: 5, lie: 1, size }));
@@ -35,38 +35,29 @@
     if (F('cf.dust')) { wait(.08, () => { show('crowwdust', { x, y, z: 5, big: 1, size }); show('crowwdust', { x, y, z: 5, near: 40, size }); }); wait(.2, () => show('crowwrise', { x, y, z: 6, size })); }
   }
 
-  function air(z) {
-    if (z.k !== 'crowwcan') return false;
-    const at = q => [z.fx + (z.x - z.fx) * q, z.fy + (z.y - z.fy) * q, arc(q)], where = () => clamp(z.t / z.d, 0, 1);
-    let q = lines.find(l => l.z === z);
+  /* the ball on its way, straight and flat */
+  function shot(s, items, x, y) {
+    if (s.k !== 'crowwcan') return false;
+    let q = lines.find(l => l.s === s);
     if (!q) {
-      lines.push(q = { z, at, k: 0, seen: 0, left: 0 });
-      show('crowwball', { x: z.fx, y: z.fy, z: 105, near: 30, stays: () => env.NOW - q.seen < .05, at: () => { if (env.NOW - q.seen > .05) return false; const [x, y, h] = at(where()); return { x, y, z: h }; } });
+      lines.push(q = { s, from: [x, y], now: [x, y], seen: 0, left: 0 });
+      show('crowwball', { x, y, z: HIGH, near: 30, stays: () => !q.over && env.NOW - q.seen < .05, at: () => q.over || env.NOW - q.seen > .05 ? false : { x: q.now[0], y: q.now[1], z: HIGH } });
     }
     q.seen = env.NOW;
-    q.k = where();
-    return true;
-  }
-
-  function ground(z, col) {
-    if (z.k !== 'crowwcan') return false;
-    const pen = env.pen, k = clamp(z.t / z.d, 0, 1);
-    pen.circ(z.x, z.y, z.r, 48);
-    pen.st(col, 2.5);
-    pen.circ(z.x, z.y, z.r * k, 48);
-    pen.fill(col, .22);
+    q.now = [x, y];
     return true;
   }
 
   /* the thin line the ball leaves: never quite straight, another one 25 times a second. Once it went off the line breaks up from its old end */
   function trail(q, dt) {
-    const K = D.kit(), flying = env.NOW - q.seen < .05;
+    const K = D.kit(), flying = !q.over && env.NOW - q.seen < .05;
     if (!flying) q.left += dt;
     const gone = clamp(q.left / .16, 0, 1);
     if (gone >= 1) return false;
-    if (!K || q.k <= 0) return true;
+    const far = Math.hypot(q.now[0] - q.from[0], q.now[1] - q.from[1]);
+    if (!K || far < 1) return true;
     D.use(LINE);
-    const g = D.dice(1 + Math.floor(env.NOW * 25) % 97), from = Math.max(0, q.k - .8, q.k * gone), N = 14, P = Array.from({ length: N + 1 }, (_, i) => q.at(from + (q.k - from) * i / N)), C = P[N], up = (p, o) => (p[1] - C[1]) * D.STAND[o][1] + (p[2] - C[2]) * D.STAND[o][2];
+    const g = D.dice(1 + Math.floor(env.NOW * 25) % 97), from = Math.max(0, 1 - TAIL / far, gone), at = k => [q.from[0] + (q.now[0] - q.from[0]) * k, q.from[1] + (q.now[1] - q.from[1]) * k, HIGH], N = 14, P = Array.from({ length: N + 1 }, (_, i) => at(from + (1 - from) * i / N)), C = P[N], up = (p, o) => (p[1] - C[1]) * D.STAND[o][1] + (p[2] - C[2]) * D.STAND[o][2];
     const V = P.map((p, i) => { const u = i / N, w = 5.5 * (1 - u) * (u > 0 ? 1 : .4) + 1.5; return [p[0] - C[0] + g(-w, w), up(p, 'v') + g(-w, w), (.5 + 3 * u) * (1 - gone) * g(.55, 1.25)]; });
     K.air.strip(1, C, D.STAND, V.map(([x, y, w]) => [x, y, w + 1.8]), D.C.DEEP, .9);
     K.air.strip(2, C, D.STAND, V, D.C.CORE);
@@ -87,5 +78,5 @@
     for (const q of on) { const k = 1 - q.t / .3; env.light({ x: q.x, y: q.y, z: 90, r: q.r * 3, color: BLUE, power: F('cf.light') * k * k }); q.t += dt; }
     on = on.filter(q => q.t < .3);
   }
-  return { react, air, ground, tick };
+  return { react, shot, tick };
 };
