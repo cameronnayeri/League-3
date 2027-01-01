@@ -283,9 +283,9 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 - The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses.
 - Her gun's sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (`crowshot`, `crowlever`, `crowhit`, packed by `sfx.py crow`). The lever has no event: `lever()` in `fx/crow-kit.js` plays it a moment after each shot, sooner when she shoots faster. Q borrows the shot and the hit, W, E and R borrow other champions' sounds until theirs are picked.
-- Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
+- Her kit starts at `public/crow.js`: her four shots (`pMag`, one slider), the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
 - Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
-- Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
+- Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special last shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
@@ -348,7 +348,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
-- 2027-01-01: Crow reloads by herself when she has not shot or used an ability for 4 s (`pIdle`), not while her last bullet is loaded
+- 2027-01-01: Crow reloads by herself when she has not shot or used an ability for 4 s (`pIdle`), not while her last bullet is loaded. Her gun holds 4 shots instead of 6
 - 2027-01-01: Crow attacks 50% faster from pressing R until the last bullet is fired or lost (R attack speed while it is loaded, in Numbers). The half second warning before the last bullet stays, and the sound of her lever keeps up
 - 2027-01-01: Crow's flashbang has its own drawings: a black ball with a blue light, a white and blue star with ink behind it, a ring as wide as it stuns, dust round a burnt spot
 - 2027-01-01: Clobber's head is 5% smaller than it was, hair and ears with it, in every move. The rest of his body is the same size. `HEAD` in `people/Cameron/clobber/anim.py` is .893 now

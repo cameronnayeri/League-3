@@ -2,7 +2,7 @@
 /* Crow's Q, Bounce shot. Its rules and numbers. What belongs in here is explained at the top of public/crow.js, how it looks is in public/fx/crow-q.js
    One gunshot at the enemy she points at, a champion, a minion or a monster. It then jumps to the closest enemy it has not hit yet, up to qMore times.
    Like Jhin's Q in League: it keeps jumping when whoever it flies to dies on the way, and every enemy it has hit who is dead by the next hit makes that one
-   harder, whoever killed them. If the target dies or hides while she aims, nothing is fired and Q is ready again. It uses none of her six shots.
+   harder, whoever killed them. If the target dies or hides while she aims, nothing is fired and Q is ready again. It uses none of her shots.
    Show events: crowq { x2, y2, d } the gun goes off, d seconds until the bullet is at x2, y2. crowqhop { t, x2, y2, d, n } the same from enemy to enemy.
    crowqhit { t, dx, dy, n, hard } it hits t, coming that way, n counts from 0, hard is how many of those before are dead */
 (root => {

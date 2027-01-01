@@ -21,7 +21,7 @@ const near = (a, b, by = .03) => Math.abs(a - b) < by;
   ok('it stuns for a moment', near(most, t.K.wStun) && near(time, t.K.wStun, .05), most.toFixed(2), time.toFixed(2));
   ok('and hurts once', t.d.hp < 9e4 && t.d.hp > 9e4 - 100 && t.seen.filter(e => e.s === 'crowwbang').length === 1, 9e4 - t.d.hp);
   ok('it is on cooldown', t.u.cd.w > 10);
-  ok('it uses no shot', t.u.crN === 6, t.u.crN);
+  ok('it uses no shot', t.u.crN === t.u.def.kit.pMag, t.u.crN);
 }
 {
   const t = mk(900);
