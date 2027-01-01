@@ -25,7 +25,7 @@ LAYERS = {
 ROOM = {('collar', 0): (0, 0, .5, .2), ('collar', 1): (.5, 0, 1, .2), ('capelet', 0): (0, .2, .5, .46), ('capelet', 1): (.5, .2, 1, .46), ('long', 0): (0, .46, .5, 1), ('long', 1): (.5, .46, 1, 1)}
 OUT = ('#191b20', '#2f333c'); NAVY = ('#06163a', '#0d2a66'); BLUE = ('#1a47ae', '#2c68f2'); EDGE = '#111316'; LINE = '#3a3e49' # cloth: deep in a fold, on top of a fold
 
-FADE = .14                                                            # how blue the long part is at its hem. It fades out upward, gone at the middle
+FADE = .3                                                             # how blue the long part is at its hem. It fades out upward, gone at the middle
 
 def spline(p, t):                                                     # a smooth line through points, t from 0 to 1
   n = len(p) - 1; f = min(n - 1e-6, max(0, t * n)); i = int(f); k = f - i; a, b, c, d = (np.array(p[min(n, max(0, j))], float) for j in (i - 1, i, i + 1, i + 2))

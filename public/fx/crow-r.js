@@ -11,7 +11,7 @@
    Every sound is borrowed: the pump of Snorkel's gun for the clack, and her sniper */
 (window.CrowFx ||= {}).r = env => {
   const { R, Geo, TX, hex, fx, set, clamp, RAD } = env;
-  fx('Crow R: last bullet', [
+  fx('Rook R: last bullet', [
     ['crr.size', 'Size of the bullets over her head', 40, 10, 80, 1, ' units'],
     ['crr.big', 'The special one is larger', 1.45, 1, 3, .05, ' x'],
     ['crr.gap', 'Space between them', 24, 8, 60, 1, ' units'],
