@@ -11,7 +11,7 @@ const oilWay = K => Math.max(1, K.qFar * K.qHalf / 100), fireWay = K => Math.max
 (root.JerryParts ||= {}).q = {
   card: ['Slow burner', 'Throw a slow blob of oil. It slows the first enemy it hits. If it hits nobody, it catches fire partway and shoots off very fast toward your cursor, then explodes on the first enemy or at the end. Fire that touches the oil lights it early. Ignites oil it passes over.'],
   cd: [6.5, 6, 5.5, 5, 4.5],
-  dmg: { q3: ['Oil', [25, 40, 55, 70, 85], { ad: .25 }], q4: ['Explosion', [65, 105, 145, 185, 225], { ad: .7 }] },
+  dmg: { q3: ['Oil', [25, 40, 55, 70, 85], { ad: .25 }], q4: ['Explosion', [90, 140, 190, 240, 290], { ad: .7 }] },
   kit: {
     qFar: ['Q range', 1000, ' units'], qHalf: ['Q catches fire after', 45, '% of the way', [5, 95, 1]], qSlow: ['Q oil slow', 35, '%'], qSlowed: ['Q oil slow lasts', 1.5, ' s'], qBang: ['Q explosion size', 160, ' units'],
     qOilFast: ['Q oil speed', 600, '', [100, 3000, 10]], qFireFast: ['Q fire speed', 2200, '', [300, 6000, 50]], qTurn: ['Q turns to the cursor when it lights (0 flies straight)', 1, '', [0, 1, 1]],

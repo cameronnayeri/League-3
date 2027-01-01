@@ -1,7 +1,7 @@
 'use strict';
 /* Jerry's second kit: everything he does starts as oil and lights itself. Cameron's. Files and code call him smokey.
    Oil slows, fire burns. His passive is in here: a basic attack on anybody standing in his oil lights that oil. Every ability has its own moment when it turns from one to the other, and fire that touches oil lights it early.
-   The switch is vKind, 1 the first kit (in champs.js), 2 this one. An ability with no card in its file yet keeps the one of the first kit.
+   The switch is vKind, 1 the first kit (in champs.js), 2 this one, which he starts with. An ability with no card in its file yet keeps the one of the first kit.
 
    Every ability is three files of its own, so several people can work at once and never touch the same file:
      public/jerry/q.js      its rules, numbers, card, bot and what Shift shows          (w.js, e.js, r.js)
@@ -54,7 +54,7 @@ const join = (make, A) => {
 
 /* o: his block in champs.js, with the first kit */
 const kit = o => {
-  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 1, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1 }, cd2: {}, ai2: {}, make: A => join(o.make, A),
+  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1 }, cd2: {}, ai2: {}, make: A => join(o.make, A),
     passive2: ['Chain smoker', 'Hitting an enemy who stands in his oil with a basic attack lights the oil. Works on champions, minions and camps. Any fire that touches oil lights it too.'] };
   for (const k of KEYS) {
     if (!has(k)) continue;

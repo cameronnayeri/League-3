@@ -177,7 +177,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Smokey's files
 
-- Second kit (`vKind` 2, a switch under Practice, the old one is the start until all of it is in): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
+- Second kit (`vKind` 2, the start since v419, the old one is a switch away under Practice): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
 - His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. The look is a stand in.
 
 - Players see the name Jerry, files and code say `smokey`.
@@ -412,6 +412,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry starts with his new kit: oil first, fire second. The old one is under testing tools, Practice, Jerry's kit, Old. His Q explosion and his geyser hurt more than in the first version (90 to 290), because Q and W alone were weaker than the old ones. Effects are still stand-ins
 - 2027-01-01: Jerry's new Q, in his new kit (testing tools, Practice, Jerry's kit, New): a slow blob of oil that catches fire partway and shoots off fast toward the cursor, then explodes. Oil slows the first enemy it hits. The slider Q turns to the cursor makes it fly straight instead. Simple look for now
 - 2027-01-01: Jerry's new E is in his new kit (testing tools, Practice, Jerry's kit, New): a quick slide that leaves oil behind him, and the oil lights by itself a second later in the order he slid. One press, no second one. The look is his oil and fire as they were, a new one comes after Cameron picks references
 - 2027-01-01: Jerry's new kit has its R: a slow twister that starts as oil and slows, then catches fire halfway and burns everyone inside it. Fire or a basic attack on somebody in it lights it early. It flies over houses. Its look is a stand-in. Rules in `public/jerry/r.js`

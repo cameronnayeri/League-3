@@ -93,17 +93,19 @@ run('snorkel', 'e', 0, .5);
   }
 }
 
-for (const rk of [1, 3]) {
+/* his first kit, then the oil of his second one on somebody close, and the explosion on somebody far enough away for it to be lit */
+for (const [kind, i, x, say] of [[1, 0, -200, 'q'], [2, 1, -200, 'q oil'], [2, 2, 300, 'q explosion']]) for (const rk of [1, 3]) {
   const t = mk('smokey', rk);
-  t.w.send('me', {k:'q',x:-200,y:2130});
-  t.u.order = { k: 'stop' };
+  t.w.set('CHAMPS.smokey.kit.vKind', kind);
+  t.d.x = t.d.px = t.d.post.x = x;
+  t.w.send('me', {k:'q',x,y:2130});
   let h = 0;
-  for (let i = 0; i < 60 && !h; i++) {
-    t.w.tick();
+  for (let n = 0; n < 120 && !h; n++) {
     t.u.order = { k: 'stop' };
+    t.w.tick();
     h = t.hit();
   }
-  eq('smokey q rank ' + rk, h, T.value(t.u, row('smokey', 'q', 0), rk));
+  eq('smokey ' + say + ' rank ' + rk, h, T.value(t.u, row('smokey', 'q', i), rk));
 }
 
 {
