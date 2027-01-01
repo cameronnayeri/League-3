@@ -226,9 +226,9 @@ const Snd = (() => {
     crowkill: [['crow/rkill1', 'crow/rkill2'], 0.31, 0.1, 1],
     crowaway: [['crow/off1', 'crow/off2', 'crow/off3'], 0.25, 0.05, 1], // the crow leaves her hat
     crowcaw: [['crow/caw1', 'crow/caw2', 'crow/caw3'], 0.05, 0.08, 1], // and calls from far away
-    crowpout: [['crow/pdraw1', 'crow/pdraw2', 'crow/pdraw3', 'crow/pdraw4'], 0.17, 0.04, 1], // her pistol (Q): out, hit and away are Cameron's picks
-    crowpshot: [['crow/pshot1', 'crow/pshot2', 'crow/pshot3', 'crow/pshot4'], 0.2, 0.04, 1], // a western shot with a twang. This one and the sixth are Claude's picks until Cameron chooses
-    crowplast: [['crow/plast1', 'crow/plast2', 'crow/plast3'], 0.43, 0.06, 1], // the sixth
+    crowpout: [['crow/pdraw1', 'crow/pdraw2', 'crow/pdraw3', 'crow/pdraw4'], 0.17, 0.04, 1], // her pistol (Q): Cameron's picks
+    crowpshot: [['crow/pshot1', 'crow/pshot2', 'crow/pshot3', 'crow/pshot4'], 0.24, 0.04, 1], // a western shot with a twang, fine for now says Cameron, the sixth too
+    crowplast: [['crow/plast'], 0.52, 0.06, 1], // the sixth
     crowphit: [['crow/phit1', 'crow/phit2', 'crow/phit3'], 0.11, 0.03, 1],
     crowpaway: [['crow/paway1', 'crow/paway2'], 0.19, 0.04, 1],
     crowland: [['crow/land1', 'crow/land2'], 0.19, 0.05, 1],

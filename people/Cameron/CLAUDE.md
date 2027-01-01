@@ -373,6 +373,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Rook's pistol shots are Cameron's picks from the sound board, shot 11 and sixth shot 11. Fine for now, they may change again
 - 2027-01-01: Rook's pistol shots are western revolver shots with a twang at the end (Claude's picks for now, eight and seven new ones on the sound board). Drawing it, its hits and putting it away are Cameron's picks
 - 2027-01-01: Bots go for an open nexus together, take small steps while they wait, and get off corners they are caught on
 - 2027-01-01: Rook's pistol Q has real moves: she draws it from her hip with a spin, fans the hammer for the six shots, kicks it up beside her head on the last one, spins it back into the holster, and stands and runs with the pistol in hand. Online the pistol no longer vanishes for a moment on a shaky line. The pistol itself is still the stand in
