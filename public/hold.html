@@ -7,7 +7,7 @@
 body{background:var(--soft)}[hidden]{display:none!important}
 #hd{display:grid;grid-template-columns:232px minmax(0,1fr) 300px;grid-template-rows:48px minmax(0,1fr) auto;height:100%}
 #hd-head{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bg);border-bottom:4px solid var(--tool);white-space:nowrap;overflow:hidden}
-#hd-head h1{font-size:18px;font-weight:800;margin:0 8px}#hd-head .btn{flex:none}a.btn{line-height:32px}#hd-say{margin:0 8px 0 auto;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#hd-head h1{font-size:18px;font-weight:800;margin:0 8px}#hd-head .btn{flex:none}#covers{margin:0 8px 0 auto;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}#hd-say:not(:empty)+#covers{display:none}a.btn{line-height:32px}#hd-say{margin:0 8px 0 auto;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .hd-side{grid-row:2/4;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg)}
 #hd-left{grid-column:1;border-right:1px solid var(--line)}#hd-right{grid-column:3;border-left:1px solid var(--line)}
 .hd-bar{display:flex;align-items:center;height:28px;padding:0 10px;background:var(--tool);color:#fff;font-size:14px;font-weight:800}.hd-bar span{margin-left:auto;font-weight:600;opacity:.85;font-size:12px}
@@ -39,7 +39,7 @@ body{background:var(--soft)}[hidden]{display:none!important}
     <a class="btn" href="/">Back to the game</a><h1>Held items</h1>
     <button class="btn" id="undo" title="Ctrl Z">Undo</button><button class="btn" id="redo" title="Ctrl Shift Z">Redo</button>
     <button class="btn" id="before" title="Hold it down to see how it was (B)">Hold to see before</button>
-    <span id="hd-say" role="status"></span>
+    <span id="hd-say" role="status"></span><span id="covers"></span>
     <button class="btn go" id="copy">Copy for Claude</button>
   </header>
   <aside id="hd-left" class="hd-side">
