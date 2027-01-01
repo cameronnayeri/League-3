@@ -67,6 +67,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 
 /* ---------- Crow ---------- */
 rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
+rows('crow', 'Q', [['Crow pistol shot', 'Her second Q: the same shot out of the pistol, smaller and reddish orange.', p => { p.u.crP = 6; p.u.crPT = 1; p.hit(); p.after(() => { p.u.crP = p.u.crPT = 0; }); }, { far: 260, lasts: 2.2 }]]);
 { const near = (p, n) => { p.u.crL = 1; p.u.crN = n; p.after(() => { p.u.crL = 0; p.u.crN = 6; }); };
   rows('crow', 'R', [
     ['Last bullet loaded', 'The special round tumbles over her gun in ribbons of smoke and the breech snaps shut on it.', p => { near(p, 4); p.show('crowload6', { v: 'none' }); }, { far: 480, lasts: 1.8, zoom: .7 }],
