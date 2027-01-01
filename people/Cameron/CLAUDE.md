@@ -344,6 +344,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: A very faint blue comes up from the hem of Crow's long cloak (`FADE` in `people/Cameron/crow/cape.py`)
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
 - 2027-01-01: Crow's Q and E have drawn effects: glowing plates that fly from enemy to enemy, a crown of light where each is struck, a ring and a curling ribbon between them, and dust for her roll
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about

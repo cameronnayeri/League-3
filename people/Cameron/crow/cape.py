@@ -25,6 +25,8 @@ LAYERS = {
 ROOM = {('collar', 0): (0, 0, .5, .2), ('collar', 1): (.5, 0, 1, .2), ('capelet', 0): (0, .2, .5, .46), ('capelet', 1): (.5, .2, 1, .46), ('long', 0): (0, .46, .5, 1), ('long', 1): (.5, .46, 1, 1)}
 OUT = ('#191b20', '#2f333c'); NAVY = ('#06163a', '#0d2a66'); BLUE = ('#1a47ae', '#2c68f2'); EDGE = '#111316'; LINE = '#3a3e49' # cloth: deep in a fold, on top of a fold
 
+FADE = .14                                                            # how blue the long part is at its hem. It fades out upward, gone at the middle
+
 def spline(p, t):                                                     # a smooth line through points, t from 0 to 1
   n = len(p) - 1; f = min(n - 1e-6, max(0, t * n)); i = int(f); k = f - i; a, b, c, d = (np.array(p[min(n, max(0, j))], float) for j in (i - 1, i, i + 1, i + 2))
   return .5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k ** 3)
@@ -129,7 +131,9 @@ def picture(size=1024):
       w = np.array([wave(x) * np.interp(x * n, range(n + 1), some) for x in u]) * (1 if s == 0 else -1)      # inside, a fold is the other way round
       k = np.clip(.5 + w * .4 * deep * np.minimum(1, v * 1.6) + .1 * (v - .5) * -1, 0, 1)[..., None]
       def paint(a, b): return Image.fromarray(np.uint8(rgb(a) + (rgb(b) - rgb(a)) * k))
-      im.paste(paint(*(OUT if s == 0 else NAVY)), (x0, y0))
+      cloth = np.array(paint(*(OUT if s == 0 else NAVY)), float)
+      if s == 0 and name == 'long': f = (np.clip((v - .45) / .55, 0, 1) ** 1.6 * FADE)[..., None]; cloth += (rgb(BLUE[0]) + (rgb(BLUE[1]) - rgb(BLUE[0])) * k - cloth) * f
+      im.paste(Image.fromarray(np.uint8(cloth)), (x0, y0))
       if s == 1 and name == 'long':                                   # the bright blue that runs up the lining like a flame, in folds
         tips = [(.17, 1), (.24, .74), (.29, .82), (.38, .58), (.43, .66), (.5, .40), (.57, .62), (.62, .56), (.69, .76), (.74, .68), (.82, 1)]
         mask = Image.new('L', (x1 - x0, y1 - y0)); ImageDraw.Draw(mask).polygon([(p[0] - x0, p[1] - y0) for p in (at(*q) for q in tips)], fill=255); im.paste(paint(*BLUE), (x0, y0), mask)
