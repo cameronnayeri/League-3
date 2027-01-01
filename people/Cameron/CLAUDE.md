@@ -320,6 +320,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
+- Her feet: the Tripo model has them built 17 degrees outward and the Mixamo run adds as much again. `shape.toes` in `tune.json` turns the model's, `toes` under `clips` the ones of a recorded move (`point()` in `build.py` keeps the soles as flat as recorded). Her walks without the repeater take the legs of `walk`, their arms are in `moves.json`: `swingL` goes against the legs by itself, `calm` takes the bounce of her body out of the left hand.
 - Her roll is Cameron's Mixamo dive roll. `tumble` under `clips` in `tune.json` cuts it. `build.py` takes the turn head over heels out of the move and writes it into `crow.json`, and `world.js` and `gfx.js` turn her while it plays, after the coat and the braid have swung, or the cloth is whipped round her. Any model can use that.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
@@ -386,6 +387,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Rook's feet point where she walks instead of outward, with both weapons, and a little less outward in all her other moves. With the revolver her left arm swings against her legs like a free arm and no longer jumps with every step
 - 2027-01-01: Rook can go without the long part of her cape, only the shawl over her shoulders. Picked as Coat, next to Weapon, and works with both guns
 - 2027-01-01: Bots mostly leave the jungle camps alone: only right after pushing a wave, one every two minutes at most, never the one closest to their base
 - 2027-01-01: Bots go two to the top lane and one to the bottom lane, and a person on the team counts
