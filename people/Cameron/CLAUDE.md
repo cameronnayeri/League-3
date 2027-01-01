@@ -345,6 +345,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow has her kit, with placeholder looks for W and R: six shots and a reload, a crow that lets her see further, Q Bounce shot, W Flashbang, E Roll that fills her gun, R Last bullet. With R loaded, E twice goes straight to the special shot, and a kill with it makes R and E ready again. Her shots show over her head. She is 3% taller, her head 5% bigger, and the blue of her hat is only on the band
 - 2027-01-01: A very faint blue comes up from the hem of Crow's long cloak (`FADE` in `people/Cameron/crow/cape.py`)
 - 2027-01-01: Crow's rifle has its own sounds, Cameron's mixes: the shot, the lever with a casing on the street, and the hit. Her Q uses the same gun for now
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
