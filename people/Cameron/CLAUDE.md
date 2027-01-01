@@ -285,7 +285,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
 - Her coat goes on where the comment in `build.py` says so.
-- Her portrait is a placeholder, cut from a picture of the model, until she has a splash art. `test/crow.js` checks her.
+- Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 
 ## Shift and an ability
 
@@ -332,6 +332,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow has her splash art, in the list on the right of the menu and as her portrait
 - 2027-01-01: The held items tool poses hands too: drag either hand and the arm follows, swing the elbow, turn the wrist, bend every finger joint, or pick a ready-made hand and copy it to the other side
 - 2027-01-01: The crow cowgirl is in the game, called Crow for now: her model repaired, a stalk of wheat in her mouth that bobs, her own walk, a shot with her repeater, no abilities yet. She and the repeater are in the Held items tool (`/hold`), where Cameron places the gun
 - 2027-01-01: Snorkel holds her water pistol and sniper where Cameron placed them in the held items tool (`LIST` in `public/holds.js`)

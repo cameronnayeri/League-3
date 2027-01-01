@@ -27,6 +27,7 @@ CROPS = {
     'servo': ('servo.png', 765, 10, 510),
     'boulder': ('boulder.png', 510, 0, 360),
     'tarot': ('tarot.png', 520, 60, 350),
+    'crow': ('crow.png', 560, 55, 320),
 }
 
 if len(sys.argv) < 2:
