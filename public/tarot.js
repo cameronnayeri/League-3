@@ -45,9 +45,9 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
   /* what a card does. burst: once, to everybody on it when it lands. pulse: twice a second to whoever stands on it. stay: all the time they
      stand on it. Only a burst makes enemies Foretold, or standing on a card would bring the bonus damage back again and again */
   const DOES = [
-    { burst: (u, t, K) => shield(t, dm(u, 'q', 'qWard'), K.qShieldT), pulse: (u, t, K) => shield(t, dm(u, 'q', 'qWardS') * PULSE, K.qShieldT) },
+    { burst: (u, t, K) => shield(t, dm(u, 'q', 'qWard'), K.qShieldT, u), pulse: (u, t, K) => shield(t, dm(u, 'q', 'qWardS') * PULSE, K.qShieldT, u) },
     { burst: (u, t) => strike(u, t, dm(u, 'q', 'qBlow')), pulse: (u, t) => damage(u, t, dm(u, 'q', 'qBlowS') * PULSE, { spell: 1 }) },
-    { burst: (u, t) => heal(t, dm(u, 'q', 'qMend')), pulse: (u, t) => heal(t, dm(u, 'q', 'qMendS') * PULSE) },
+    { burst: (u, t) => heal(t, dm(u, 'q', 'qMend'), u), pulse: (u, t) => heal(t, dm(u, 'q', 'qMendS') * PULSE, u) },
     { burst: (u, t, K) => { slow(t, K.qSlow / 100, K.qSlowT); touched(u, t); }, stay: (u, t, K) => slow(t, K.qSlowS / 100, .2) },
     { stay: (u, t, K) => bold(t, K.qBold / 100, Math.max(.2, K.qBoldT)) }];
   const PULSE = .5;
@@ -255,7 +255,7 @@ for (const [id, [name, kit, base, up, ad, n]] of Object.entries(parts)) {
 /* ---------- 3. her numbers and cards ---------- */
 const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies',
-  hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
+  hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, mr: 18, mrG: 2, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
   q: ['The spread', 'Tap to place the Chariot. Hold to go through the cards, always in the same order, and let go to place the one that is up: the Chariot shields allies, the Tower damages enemies, the Star heals allies, the Hanged Man slows enemies, the Sun makes allies deal more damage. A card stays on the street for a while. The first four do a lot when they land and the rest over time to whoever stands on them. Her own cards help her too. She can walk while holding.'],
   w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],

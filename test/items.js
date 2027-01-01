@@ -9,7 +9,7 @@ ok('twenty upgrades, each one tier up', all.filter(([, i]) => i.from).length ===
 ok('every item has a place in the shop and a picture', I.SHELVES.flatMap(s => s[1].flat()).sort().join() === all.filter(([, i]) => i.tier).map(([k]) => k).sort().join() && all.every(([k]) => require('fs').existsSync(__dirname + `/../public/assets/item/${k}.svg`)));
 ok('no made up fields', all.every(([, i]) => Object.keys(i).every(k => ['name', 'tier', 'cost', 'from', 'purse'].includes(k) || I.STATS[k] || (I.EXTRAS[k] && Object.keys(I.EXTRAS[k].p).join() === Object.keys(i[k]).join()))));
 ok('every item can be worded', all.every(([, i]) => !/undefined|NaN/.test(I.noteOf(i) + I.extrasOf(i).map(q => q.text).join())));
-{ const { w, u } = mk(), F = { hp: 'max', haste: 'haste', steal: 'steal', pen: 'pen', crit: 'crit', ten: 'ten', regen: 'regen', ad: 'ad', armor: 'armor', ms: 'ms' }, bad = []; for (const [k, i] of all) { u.items = []; w.refresh(u); const a = { ...u }; u.items = [k]; w.refresh(u); for (const s in F) if (i[s] && !near(u[F[s]] - a[F[s]], i[s], .6)) bad.push(k + ' ' + s); if (i.as && !near((u.asUp - a.asUp) * 100, i.as, .1)) bad.push(k + ' as'); } ok('every stat lands on the champion', !bad.length, bad.join());
+{ const { w, u } = mk(), F = { hp: 'max', haste: 'haste', steal: 'steal', pen: 'pen', crit: 'crit', ten: 'ten', regen: 'regen', ad: 'ad', armor: 'armor', ms: 'ms', ap: 'ap', mr: 'mr', mpen: 'mpen', hsp: 'hsp' }, bad = []; for (const [k, i] of all) { u.items = []; w.refresh(u); const a = { ...u }; u.items = [k]; w.refresh(u); for (const s in F) if (i[s] && !near(u[F[s]] - a[F[s]], i[s], .6)) bad.push(k + ' ' + s); if (i.as && !near((u.asUp - a.asUp) * 100, i.as, .1)) bad.push(k + ' as'); } ok('every stat lands on the champion', !bad.length, bad.join());
   u.items = ['daruma', 'boulder', 'guard']; w.refresh(u); ok('tenacity stops at 60%', u.ten === 60 && near(w.ten(u), .4, .001)); w.set('ITEMS.jaws.feast.up', 80); ok('passive numbers have sliders', w.num.ITEMS.jaws.feast.up === 80 && M.TUNE.get('ITEMS.jaws.feast.up').group === 'Items tier 3'); }
 
 /* the shop */
@@ -22,7 +22,7 @@ ok('every item can be worded', all.every(([, i]) => !/undefined|NaN/.test(I.note
   { const q = raw(['cutter']), a = q.t.armor * .89; ok('armor pen', near(q.n, q.u.ad * 100 / (100 + a), .1), q.n.toFixed(1)); }
   { const { w, u, t } = mk(['opener']), ns = hit(w, 7).filter(e => e.k === 'num').map(e => e.n); ok('Crack stacks to 5', t.crackN === 5 && ns[6] > ns[0], ns.map(n => n.toFixed(0)).join()); w.go(5); ok('and wears off', t.crackN === 0); }
   { const q = raw(['jackhammer'], ['boulder']), a = q.t.armor * .7; ok('Giant killer', near(q.n, q.u.ad * 100 / (100 + a) * 1.12, .2)); }
-  { const { w, u } = mk(['sixes']); u.crit = 100; const e = hit(w).find(e => e.k === 'num'); ok('crit, 200% with High roller', e.crit === 1 && near(e.n, u.ad * 2 * 100 / (100 + w.champs[1].armor), .2)); }
+  { const { w, u } = mk(['sixes']); u.crit = 100; const e = hit(w).find(e => e.k === 'num'); ok('crit, 225% with High roller', e.crit === 1 && near(e.n, u.ad * 2.25 * 100 / (100 + w.champs[1].armor), .2)); }
   { const { w, u, t } = mk(['jackpot'], ['boulder']); u.crit = 100; u.rank.w = 1; u.rank.e = 1; w.do('me', { k: 'e', x: t.x, y: t.y }); const e = w.go(1).find(e => e.k === 'num' && e.spell); ok('abilities crit with Jackpot', !e || e.crit === 1, e ? '' : 'missed'); } }
 
 /* passives from basic attacks */

@@ -9,7 +9,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 175, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 200, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -93,6 +93,8 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   const T = (p, n, a, b, s, u) => tune(B + '.' + p, c.name, n, a, b, s, u);
   if (c.dev) T('wind', 'Wind up, times the time between attacks', .1, .4, .005, '');
   c.spx = 100;
+  // what only items give, as a start value, so it can be tried with a slider
+  c.ap = c.mpen = c.hsp = 0;
   c.cdx = { q: 100, w: 100, e: 100, r: 100 };
   T('hp', 'Health', 50, 5000, 10);
   T('hpG', 'Health per level', 0, 600, 1);
@@ -100,6 +102,11 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('adG', 'Damage per level', 0, 50, .05);
   T('armor', 'Armor', 0, 400, 1);
   T('arG', 'Armor per level', 0, 30, .1);
+  T('mr', 'Magic resist', 0, 400, 1);
+  T('mrG', 'Magic resist per level', 0, 30, .1);
+  T('ap', 'Ability power', 0, 1000, 5);
+  T('mpen', 'Magic pen', 0, 100, 1, '%');
+  T('hsp', 'Heal and shield power', 0, 200, 1, '%');
   T('as', 'Attacks a second', .1, 4, .005);
   T('asG', 'Attack speed per level', 0, 30, .1, '%');
   T('ms', 'Move speed', 100, 900, 5);
@@ -1077,6 +1084,7 @@ function World(mapSettings, opt = {}) {
         knock: null,
         burn: null,
         armor: 0,
+        mr: 0,
         shield: 0,
         shields: [],
         dead: false
@@ -1119,6 +1127,7 @@ function World(mapSettings, opt = {}) {
         range: b.range,
         as: b.as,
         armor: 40,
+        mr: 40,
         lane: t.lane,
         out: t.out,
         guard: !!t.guard,
@@ -1249,7 +1258,9 @@ function World(mapSettings, opt = {}) {
     u.ad = Math.round(
       (c.ad + c.adG * L + s('ad') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons)
     );
+    u.ap = Math.round((c.ap + s('ap') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons));
     u.armor = c.armor + c.arG * L + s('armor');
+    u.mr = c.mr + c.mrG * L + s('mr');
     u.asUp = 1 + (c.asG * L) / 100 + s('as') / 100;
     u.as = Math.min(2.5, c.as * u.asUp);
     u.haste = s('haste') + (u.buffs.flow ? 15 : 0);
@@ -1257,6 +1268,8 @@ function World(mapSettings, opt = {}) {
     u.regen = s('regen');
     u.ten = Math.min(rules.tenMax, s('ten'));
     u.pen = Math.min(100, s('pen'));
+    u.mpen = Math.min(100, c.mpen + s('mpen'));
+    u.hsp = c.hsp + s('hsp');
     u.crit = Math.min(100, s('crit'));
     u.eff = {};
     for (const i of u.items) {
@@ -1280,6 +1293,8 @@ function World(mapSettings, opt = {}) {
     );
   /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
   w.rate = rate;
+  /* health a second, away from the fountain */
+  w.heals = u => (((u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2 + u.regen) * rules.regen) / 100;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
   w.again = (u, k) => (hook(u).again ? hook(u).again(u, k) || 0 : 0);
@@ -1364,6 +1379,18 @@ function World(mapSettings, opt = {}) {
 
   /* ---------- damage and dying ---------- */
   const NONE = {};
+  /* Damage is physical, which armor stops, or magic, which magic resist stops. Everything is physical, except the abilities of a
+     champion with magic: 1 in champs.js. One hit can say so itself: { magic: 1 } or { magic: 0 }. { pure: 1 } ignores both */
+  const isMagic = (src, o) => !!(o.magic ?? (o.spell && !o.item && src && src.def && src.def.magic));
+  const stops = (src, t, magic) =>
+    magic
+      ? t.mr * (1 - ((src && src.mpen) || 0) / 100)
+      : Math.max(0, t.armor - (t.crackT > 0 ? t.crackN * t.crackBy : 0)) * (1 - ((src && src.pen) || 0) / 100);
+  /* how much of their life steal a hit gives, 0 to 1: all of it for a basic attack, nothing for an ability unless the champion's
+     block lists it in steals and the hit names it: { steal: 'q' } */
+  const stealOf = (src, o) => (o.basic ? 1 : o.steal && src.def.steals ? (src.def.steals[o.steal] || 0) / 100 : 0);
+  /* a heal or shield of this size, cast by that champion: their heal and shield power makes it bigger */
+  const boon = (by, v) => v * (1 + ((by && by.hsp) || 0) / 100);
   function damage(src, t, raw, o = {}) {
     if (CL) return 0;
     if (t.dead || t.gone || w.over) return 0;
@@ -1395,10 +1422,7 @@ function World(mapSettings, opt = {}) {
       crit = 1;
       raw *= (o.basic ? (E.roller ? Math.max(E.roller.up, rules.crit) : rules.crit) : E.wild.up) / 100;
     }
-    const armor =
-      Math.max(0, t.armor - (t.crackT > 0 ? t.crackN * t.crackBy : 0)) * (1 - ((src && src.pen) || 0) / 100);
-
-    let d = (raw * 100) / (100 + (o.pure ? 0 : armor));
+    let d = (raw * 100) / (100 + (o.pure ? 0 : stops(src, t, isMagic(src, o))));
     if (foe && E.giant && t.max > src.max) d *= 1 + E.giant.up / 100;
     if (src && src.kind === 'champ' && src.power && o.spell) {
       d *= (((src.power * rules.spell) / 100) * (src.def.spx || 100)) / 100;
@@ -1427,15 +1451,16 @@ function World(mapSettings, opt = {}) {
       {
         const H = hook(src);
         const p = H.drain ? H.drain(src) : 0;
-        if (p) src.hp = Math.min(src.max, src.hp + (d * p) / 100);
+        if (p) src.hp = Math.min(src.max, src.hp + boon(src, (d * p) / 100));
         if (H.dealt) H.dealt(src, t, d, o);
       }
-      if (src.steal && !o.burn) {
+      const part = src.steal ? stealOf(src, o) : 0;
+      if (part) {
         src.hp = Math.min(
           src.max,
           src.hp +
             ((d * src.steal) / 100) *
-              (o.spell ? .4 : 1) *
+              part *
               (E.feast && src.hp < (src.max * E.feast.under) / 100 ? 1 + E.feast.up / 100 : 1)
         );
       }
@@ -1656,7 +1681,7 @@ function World(mapSettings, opt = {}) {
     if (x === 'sugar') u.buffs.sugar = X.dur;
     if (x === 'rally') {
       for (const q of CL ? [u] : w.champs.filter(q => q.team === u.team && !q.dead && dist(q, u) < X.reach + q.r)) {
-        guard(q, X.n + (X.hp / 100) * u.max, X.dur);
+        guard(q, boon(u, X.n + (X.hp / 100) * u.max), X.dur);
       }
     }
     wait(u, X);
@@ -2368,7 +2393,7 @@ function World(mapSettings, opt = {}) {
       return;
     }
     if (s === 'heal') {
-      const v = S.hp + S.hpLv * lv;
+      const v = boon(u, S.hp + S.hpLv * lv);
       const pal = w.champs
         .filter(q => q !== u && q.team === u.team && !q.dead && dist(q, u) < S.ally)
         .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
@@ -2387,7 +2412,7 @@ function World(mapSettings, opt = {}) {
 
     if (s === 'barrier') {
       used();
-      guard(u, S.hp + S.hpLv * lv, S.dur);
+      guard(u, boon(u, S.hp + S.hpLv * lv), S.dur);
       return emit('summon', { u, s });
     }
 
@@ -2658,8 +2683,7 @@ function World(mapSettings, opt = {}) {
               ? u.max * .12
               : u.dummy
                 ? u.max * .2
-                : (((u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2) * rules.regen) / 100 +
-                  (u.regen * rules.regen) / 100)
+                : w.heals(u))
       );
     }
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
@@ -3101,7 +3125,7 @@ function World(mapSettings, opt = {}) {
       dm(u, id) {
         const [, v, o = {}] = CAST.LIST[u.key].dmg[id];
         return (
-          at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
+          at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.ap || 0) * u.ap + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
         );
       },
       show(u, s, o = {}) {
@@ -3229,12 +3253,14 @@ function World(mapSettings, opt = {}) {
           .sort((a, b) => dist(a, u) - dist(b, u)),
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
-      /* v of shield for s seconds, beside any other */
-      shield: (t, v, s) => guard(t, v, s),
+      /* v of shield for s seconds, beside any other. by: who casts it, for their heal and shield power. Without it, t themselves */
+      shield: (t, v, s, by = t) => guard(t, boon(by, v), s),
       /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
-      ward: (u, v, s) => guard(u, v, s, 1),
-      heal(t, v) {
+      ward: (u, v, s) => guard(u, boon(u, v), s, 1),
+      /* by: who casts it, like shield */
+      heal(t, v, by = t) {
         if (CL || t.dead) return;
+        v = boon(by, v);
         if (t.cutT > 0) v *= 1 - SPELLS.ignite.cut / 100;
         const was = t.hp;
         t.hp = Math.min(t.max, t.hp + v);
@@ -3316,7 +3342,7 @@ function World(mapSettings, opt = {}) {
         dm(u, id) {
           const [, v, o = {}] = CAST.LIST[key].dmg[id];
           return (
-            at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
+            at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.ap || 0) * u.ap + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
           );
         }
       });
@@ -3833,6 +3859,7 @@ function World(mapSettings, opt = {}) {
               max: Math.round(k.hp * (1 + .035 * up)),
               ad: k.ad * (1 + .03 * up),
               armor: k.boss ? 45 : 22,
+              mr: k.boss ? 45 : 22,
               range: k.range,
               as: k.as,
               ms: k.ms,

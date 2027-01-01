@@ -1971,7 +1971,7 @@ function shop(open) {
   top.append(g, x);
 
   const stats = el('div', 'stats');
-  for (const k of ['', ...Object.keys(S)]) {
+  for (const k of ['', ...Object.keys(S).filter(q => Object.values(all).some(i => i[q]))]) {
     const b = el('button', (k ? k : 'all') + (shopStat === k ? ' on' : ''), k ? S[k][0] : 'All');
     b.onclick = () => {
       b.blur();
@@ -2222,13 +2222,48 @@ function bagLive() {
   });
 }
 
+/* every stat you have right now: [name, value, what it means]. They are always on show left of your face in the bottom bar (#mine),
+   and pointing there or at your face opens a card with what they mean. A new stat is a new line here */
+function sheet() {
+  const f = v => String(+v.toFixed(1));
+  const cut = v => `Takes ${Math.round(100 - 1e4 / (100 + v))}% off`;
+  const crit = me.eff.roller ? Math.max(me.eff.roller.up, w.num.rules.crit) : w.num.rules.crit;
+  const drains = ['basic attacks', ...Object.keys(me.def.steals || {}).map(k => k.toUpperCase())].join(', ');
+  return [
+    ['Damage', f(me.ad), ''],
+    ['Ability power', f(me.ap), ''],
+    ['Attack speed', String(+w.rate(me).toFixed(2)), 'Attacks a second'],
+    ['Crit', f(me.crit) + '%', `Basic attacks crit for ${crit}% damage`],
+    ['Armor pen', f(me.pen) + '%', 'Ignores this much armor'],
+    ['Magic pen', f(me.mpen) + '%', 'Ignores this much magic resist'],
+    ['Life steal', f(me.steal) + '%', `Works on ${drains} only`],
+    ['Heal and shield', f(me.hsp) + '%', 'Makes yours this much bigger'],
+    ['Armor', f(me.armor), `${cut(me.armor)} physical damage`],
+    ['Magic resist', f(me.mr), `${cut(me.mr)} magic damage`],
+    ['Regen', f(w.heals(me)), 'Health a second'],
+    ['Tenacity', f(me.ten) + '%', 'Stuns and slows are this much shorter'],
+    ['Haste', f(me.haste), 'Shorter cooldowns'],
+    ['Move speed', String(Math.round(w.speed(me))), 'Right now, with everything that speeds you up or slows you']
+  ];
+}
+const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
+function mine() {
+  const box = $('mine');
+  const rows = sheet();
+  if (box.children.length !== rows.length) box.replaceChildren(...rows.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
+  rows.forEach(([, v], i) => txt(box.children[i].lastChild, v));
+}
+
 /* what the cursor is resting on. Works from the cursor position, so it also works while full screen holds the mouse */
 let tipOn = null;
 
 function tip() {
   const box = $('tip');
   const hit = mode === 'play' && !rmb && !dragMini ? document.elementFromPoint(mouse.x, mouse.y) : null;
-  const b = hit && hit.closest('[data-a],[data-item]');
+  /* clicks go through your face and your stats to the street, so the page never says the cursor is on them */
+  const over = q => { const r = q.getBoundingClientRect(); return mouse.x >= r.left && mouse.x < r.right && mouse.y >= r.top && mouse.y < r.bottom; };
+  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')));
+  const b = own ? $('mug') : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
   if (b && b.closest('#shop')) {
     if (shopAt !== b.dataset.item) about(b.dataset.item);
@@ -2252,12 +2287,17 @@ function tip() {
         rows: [],
         foot: `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
       }
-    : Tips.get(me, b.dataset.a, w.cool);
+    : b.id === 'mug'
+      ? sheetTip()
+      : Tips.get(me, b.dataset.a, w.cool);
   tipOn = t;
   const k = [
     t.id || t.name,
     t.rank,
     me.ad,
+    me.ap,
+    me.hsp,
+    b.id === 'mug' && t.rows.map(q => q.say).join(),
     me.max,
     me.haste,
     me.pts,
@@ -2301,17 +2341,18 @@ function tip() {
         if (q.u) dd.append(el('span', many ? 'mut' : '', q.u));
         const add = [
           q.ad && `${+(q.ad * 100).toFixed(1)}% of your damage`,
+          q.ap && `${+(q.ap * 100).toFixed(1)}% of your ability power`,
           q.plus && `${+(q.plus * 100).toFixed(1)}% of your bonus damage`,
           q.hp && `${+(q.hp * 100).toFixed(1)}% of your max health`,
           q.more
         ].filter(Boolean);
         if (add.length) dd.append(el('span', 'mut', ' + ' + add.join(' + ')));
-        if (t.rank && ((q.dmg && (q.ad || q.plus || q.hp)) || q.now)) {
+        if (t.rank && ((q.dmg && (q.ad || q.ap || q.plus || q.hp)) || q.now)) {
           dd.append(
             el(
               'em',
               '',
-              `${f(q.now ? q.now(me, t.rank - 1) : Math.round(Tips.value(me, q, t.rank) * (q.n === 'Shield' ? 1 : (w.num.rules.spell * me.def.spx) / 1e4)))}${q.n === 'Cooldown' ? ' s' : ''} now`
+              `${f(q.now ? q.now(me, t.rank - 1) : Math.round(Tips.value(me, q, t.rank) * (/^(Shield|Heals)/.test(q.n) ? 1 + me.hsp / 100 : (w.num.rules.spell * me.def.spx) / 1e4)))}${q.n === 'Cooldown' ? ' s' : ''} now`
             )
           );
         }
@@ -4472,11 +4513,12 @@ function hud(dt) {
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
+  mine();
   $('mug').classList.toggle('dead', !!me.dead);
   txt($('back'), me.dead ? Math.ceil(me.respawn) + '' : '');
   txt(
     $('info'),
-    [me.pts && `${me.pts} to spend`, w.note(me), `damage ${me.ad}`]
+    [me.pts && `${me.pts} to spend`, w.note(me)]
       .filter(Boolean)
       .join(', ')
       .replace(/^./, q => q.toUpperCase())

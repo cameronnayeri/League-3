@@ -515,6 +515,8 @@ function Match(go, settings, send) {
       ad: mine[p.ad],
       ms: mine[p.ms],
       armor: mine[p.armor],
+      ap: mine[p.ap],
+      mr: mine[p.mr],
       streak: mine[p.streak],
       respawn: mine[p.respawn],
       free: !!mine[p.free],
@@ -530,7 +532,6 @@ function Match(go, settings, send) {
     u.rank.w = mine[p.rw];
     u.rank.e = mine[p.re];
     u.rank.r = mine[p.rr];
-    u.steal = 0;
 
     const was = u.dead;
     let at = at0 == null ? null : at0 + (T - ackT);

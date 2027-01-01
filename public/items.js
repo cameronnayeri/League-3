@@ -10,13 +10,17 @@
 /* key: [name in the shop, name of the slider, highest, step, unit, how it reads on a card] */
 const STATS = {
   ad: ['Damage', 'damage', 300, 1, '', v => `+${v} damage`],
+  ap: ['Ability power', 'ability power', 500, 1, '', v => `+${v} ability power`],
   as: ['Attack speed', 'attack speed', 200, 1, '%', v => `+${v}% attack speed`],
   crit: ['Crit', 'crit', 100, 1, '%', v => `+${v}% crit`],
   pen: ['Armor pen', 'armor pen', 100, 1, '%', v => `+${v}% armor pen`],
+  mpen: ['Magic pen', 'magic pen', 100, 1, '%', v => `+${v}% magic pen`],
   steal: ['Life steal', 'life steal', 100, 1, '%', v => `+${v}% life steal`],
   hp: ['Health', 'health', 3000, 10, '', v => `+${v} health`],
   regen: ['Regen', 'health a second', 100, .5, '', v => `+${v} health a second`],
   armor: ['Armor', 'armor', 300, 1, '', v => `+${v} armor`],
+  mr: ['Magic resist', 'magic resist', 300, 1, '', v => `+${v} magic resist`],
+  hsp: ['Heal and shield', 'heal and shield power', 100, 1, '%', v => `+${v}% heal and shield power`],
   ten: ['Tenacity', 'tenacity', 60, 1, '%', v => `+${v}% tenacity`],
   haste: ['Haste', 'haste', 200, 1, '', v => `+${v} ability haste`],
   ms: ['Speed', 'move speed', 400, 5, '', v => `+${v} move speed`] };
@@ -56,7 +60,7 @@ const ITEMS = {
   /* ---------- tier 3: a passive or an active ---------- */
   opener: { name: 'Can opener', ...T3, from: 'cutter', pen: 18, ad: 22, crack: { by: 4, max: 5, dur: 4 } },
   speedbag: { name: 'Speed bag', ...T3, from: 'wraps', as: 40, crit: 15, rhythm: { as: 6, max: 5, dur: 3 } },
-  sixes: { name: 'Double sixes', ...T3, from: 'loaded', crit: 30, ad: 14, roller: { up: 200 } },
+  sixes: { name: 'Double sixes', ...T3, from: 'loaded', crit: 30, ad: 14, roller: { up: 225 } },
   jaws: { name: 'Jaws', ...T3, from: 'fang', steal: 13, ad: 22, feast: { under: 40, up: 50 } },
   spiked: { name: 'Spiked vest', ...T3, from: 'riot', armor: 50, hp: 240, spikes: { n: 15, ar: 10 } },
   daruma: { name: 'Daruma', ...T3, ten: 30, armor: 36, getup: { hp: 10, dur: 3, cd: 20 } },
@@ -67,7 +71,7 @@ const ITEMS = {
   /* ---------- tier 4 ---------- */
   jackhammer: { name: 'Jackhammer', ...T4, from: 'opener', pen: 30, ad: 45, crack: { by: 5, max: 5, dur: 4 }, giant: { up: 12 } },
   belt: { name: 'Title belt', ...T4, from: 'speedbag', as: 60, crit: 25, ad: 10, rhythm: { as: 8, max: 5, dur: 3 }, onetwo: { n: 3, dmg: 50 } },
-  jackpot: { name: 'Jackpot', ...T4, from: 'sixes', crit: 40, ad: 40, roller: { up: 200 }, wild: { up: 140 } },
+  jackpot: { name: 'Jackpot', ...T4, from: 'sixes', crit: 40, ad: 40, roller: { up: 225 }, wild: { up: 140 } },
   white: { name: 'Great white', ...T4, from: 'jaws', steal: 18, ad: 45, feast: { under: 40, up: 50 }, frenzy: { heal: 15, ms: 25, dur: 3 } },
   porcupine: { name: 'Porcupine', ...T4, from: 'spiked', armor: 90, hp: 420, spikes: { n: 25, ar: 15 }, bristle: { by: 20, dur: 2 } },
   booth: { name: 'Phone booth', ...T4, armor: 60, haste: 22, ad: 20, inside: { dur: 2, cd: 120 } },
