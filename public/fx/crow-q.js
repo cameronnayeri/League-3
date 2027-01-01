@@ -69,11 +69,11 @@
     const hot = u.crP > 0, size = F('cg.size');
     /* from the muzzle back along the barrel */
     const load = Crow.six(u) && s.tips.sixload, back = load ? [0, 1, 2].map(i => (load[i] - tip[i]) * .62) : [-u.fx * 15, -u.fy * 15, 0];
-    g.back = back;
+    if (hot) g.fire = tip.slice(), g.back = back; // going out they stay where they were, or they swing over her when she spins the gun
     if (hot && !g.lit && size > 0) {
       g.lit = 1;
       const stays = () => !g.over && g.lit === 1 && env.NOW - g.seen < .1;
-      const flame = (big, k) => env.drawn({ name: 'crowpfire', big, x: tip[0], y: tip[1], z: tip[2], dx: 1, dy: 0, near: 24, stays, at: () => env.NOW - g.seen > .3 ? false : { x: g.at[0] + g.back[0] * k, y: g.at[1] + g.back[1] * k, z: g.at[2] + g.back[2] * k, size: F('cg.size') || .01, b: { u: D.STAND.u, v: D.STAND.v.map((v, i) => v + (g.lean[i] || 0)), dry: true } } });
+      const flame = (big, k) => env.drawn({ name: 'crowpfire', big, x: tip[0], y: tip[1], z: tip[2], dx: 1, dy: 0, near: 24, stays, at: () => env.NOW - g.seen > .3 ? false : { x: g.fire[0] + g.back[0] * k, y: g.fire[1] + g.back[1] * k, z: g.fire[2] + g.back[2] * k, size: F('cg.size') || .01, b: { u: D.STAND.u, v: D.STAND.v.map((v, i) => v + (g.lean[i] || 0)), dry: true } } });
       flame(1, 1); flame(0, .12);
     }
     if (!hot) g.lit = 0;

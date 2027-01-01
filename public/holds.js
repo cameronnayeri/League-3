@@ -39,7 +39,7 @@ const LIST = {
     /* of her second Q. Nobody has placed it yet: the barrel goes where her fingers point */
     /* what the Rook without a repeater fights with (chromas.js). In her hand where the pistol is, not placed by anybody yet. To swap the gun, put another model at held/revolver.glb */
     revolver: { file: 'held/revolver.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
-      in: { hipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, hipup: { spin: { turns: -2, from: .06, to: .34, at: [0, 1.5, 5] } } } },
+      in: { hipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, hipup: { spin: { turns: -2, fast: -1, from: .06, to: .34, at: [0, 1.5, 5] } } } },
     pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
       in: { draw: { spin: { turns: -1, from: .09, to: .2, at: [0, 1.5, 5] } }, holster: { spin: { turns: 2, from: .06, to: .32, at: [0, 1.5, 5] } } } }
   },
