@@ -102,6 +102,38 @@ def upright(sc, src, hip, pivot, f0, cut):                          # cut: [from
     i = min(i, cut[2]); to = Vector((pivot.x, pivot.y, spot[i].z)); return Matrix.Translation(pivot) @ Matrix.Rotation(-far[i], 4, 'X') @ Matrix.Translation(-pivot) @ Matrix.Translation(to - spot[i])
   return [each(i) for i in range(400)]
 
+def arms(rig, src, name, how):
+  """Another move with arms of its own, for her walk with the pistol: "over" is the move. handL, handR: where the hands are, seen from the middle of her shoulders [left, forward, up].
+  swingL: how far the left one swings with her steps. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
+  a = src.copy(); sc = bpy.context.scene; f0, f1 = [round(x) for x in a.frame_range]; ps = moves.Poser(rig); ps.grow = 1; I = Matrix.Identity(3); up3 = ('spine', 'spine1', 'chest')
+  ad = moves.use(rig, a); pb = rig.pose.bones; want = {}; rot = lambda n: pb[n].matrix.to_3x3().normalized() @ ps.R[n].transposed(); V = moves.V
+  for f in range(f0, f1 + 1):
+    sc.frame_set(f); W = rig.matrix_world; D, P = {}, {}; face = moves.turned(how.get('lean', [0, 0, 0])); D['hips'] = rot('hips'); P['hips'] = W @ pb['hips'].head; w = math.sin(2 * math.pi * (f - f0) / (f1 - f0))
+    for b in rig.data.bones:
+      n, p = b.name, ps.par[b.name]; side = n[-1]
+      if n == 'hips' or not p or p not in D: continue
+      if n in up3: D[n] = D[p].to_quaternion().slerp(face.to_quaternion(), (up3.index(n) + 1) / 3).to_matrix()
+      elif n in ('neck', 'head') or n.startswith('shoulder'): D[n] = D[p] if n.startswith('shoulder') else I
+      elif n in ('armL', 'armR'):
+        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * w
+        D[n], D['fore' + side], e = ps.limb(P[n], mid + t, n, 'fore' + side, 'hand' + side, Vector((0, -1, 0)), V(how['elbow' + side]))
+      elif n.startswith('fore') and n in D: pass
+      elif n.startswith('hand'): D[n] = D[p]
+      elif 'Hand' in n and 'Thumb' not in n:
+        sd = 'L' if n.startswith('Left') else 'R'; d = (ps.H['hand' + sd] - ps.H['fore' + sd]).normalized(); palm = Vector((-1 if sd == 'L' else 1, 0, -.6)); D[n] = D[p] @ Matrix.Rotation(math.radians(62 * how['grip' + sd]), 3, d.cross(palm).normalized())
+      elif 'Hand' in n: D[n] = D[p]
+      else: continue
+      if n not in P: P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p])
+      q = (ps.R[n].transposed() @ D[p].transposed() @ D[n] @ ps.R[n]).to_quaternion(); l = want.setdefault(n, [])
+      if l and l[-1].dot(q) < 0: q.negate()
+      l.append(q)
+  for c in [c for c in moves.curves(a) if c.data_path.startswith('pose.bones["') and c.data_path.split('"')[1] in want and 'rotation_quaternion' in c.data_path]:
+    l = want[c.data_path.split('"')[1]]; c.keyframe_points.clear(); c.keyframe_points.add(len(l))
+    for i, k in enumerate(c.keyframe_points): k.co = (f0 + i, l[i][c.array_index]); k.interpolation = 'LINEAR'
+    c.update()
+  ad.action = None
+  for b in pb: b.matrix_basis = Matrix.Identity(4)
+  return a
 def body():
   her, pic = bring('crow'); rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); sc = bpy.context.scene; raw = sc.render.fps; rig.data.pose_position = 'REST'; rig.animation_data_clear(); her.name = 'crow'
   for a in bpy.data.actions: a.name = a.name.split('|')[1].split('.')[0] if '|' in a.name else a.name
@@ -230,7 +262,7 @@ def body():
     if how.get('chin'): moves.fix(rig, a, {'head': [-how['chin'], 0, 0]})
     done.append((name, a))
   sc.render.fps = FPS; OWN = json.load(open(os.path.join(HERE, 'moves.json')))
-  for name, move in OWN.items(): done.append((name, moves.make(rig, 'use_' + name, move, FPS)))
+  for name, move in OWN.items(): done.append((name, arms(rig, next(q for n, q in done if n == move['over']), name, move) if 'over' in move else moves.make(rig, 'use_' + name, move, FPS)))
   for a in list(bpy.data.actions):
     if a not in [q[1] for q in done]: bpy.data.actions.remove(a); continue
     for l in a.layers:

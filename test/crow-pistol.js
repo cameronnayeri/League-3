@@ -30,6 +30,7 @@ const mk = (x, set = {}) => {
   ok('its damage comes from the sliders', Math.abs((hp - 9e4 + (9e4 - t.t.hp)) - 6 * each - (t.of('struck').length - 6) * normal) < 8, (hp - t.t.hp) + ' for ' + Math.round(6 * each));
   ok('it used none of the repeater, and that is back', s[5] && s[5].N === left && !t.u.crP && t.u.range === 550, left + ' ' + (s[5] && s[5].N));
   ok('and only now Q is on cooldown', t.u.cd.q > 6 && t.u.cd.q <= 10, t.u.cd.q.toFixed(1));
+  ok('it is put away after the last shot too, once', t.of('crowpaway').length === 1, t.of('crowpaway').length);
   t.ev.length = 0; t.go(1.5);
   ok('the next shots come from the repeater', t.of('loose').length > 0 && t.u.crN < left);
 }

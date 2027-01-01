@@ -158,7 +158,12 @@ export function held(THREE, inst, H, a) {
       seen = b.scale.x > .5; // put away: the hands do what the move wants
       p.fromArray(A.at || ZERO).lerp(p2.fromArray(B.at || ZERO), k);
       q.fromArray(A.turn || ONE).slerp(q2.fromArray(B.turn || ONE), k);
-      const size = was + (much - was) * k;
+      const size = was + (much - was) * k, o = a.over || a, sp = o.t != null && pick(H[name], o.clip).spin;
+      if (sp && o.t > sp.from && o.t < sp.to) { // round a finger, whole turns, so it ends how it began
+        const r = (o.t - sp.from) / (sp.to - sp.from);
+        q2.setFromAxisAngle(g.set(1, 0, 0), sp.turns * Math.PI * 2 * r * (2 - r));
+        p.add(g.fromArray(sp.at).applyQuaternion(q)).sub(g.fromArray(sp.at).applyQuaternion(q.multiply(q2)));
+      }
       p.sub(g.fromArray(B.grip || ZERO).multiplyScalar(size).applyQuaternion(q)); // it turns around the spot where it is held
       b.position.add(p.multiply(b.scale).applyQuaternion(b.quaternion));
       b.quaternion.multiply(q);

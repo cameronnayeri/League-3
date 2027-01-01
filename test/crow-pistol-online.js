@@ -33,8 +33,9 @@ const { srv, player, server, started } = online();
   ok('the other page sees it in her hand', crow().crP > 0, crow().crP);
   await until(() => !(a.me.crP > 0), 4000);
   const six = cnt(A, 'loose');
+  await wait(150); // stopping in the same moment can reach the server before its own last shot, when the line is shaky
   a.cmd({ k: 'stop' });
-  await wait(450);
+  await wait(350);
   ok('six shots on her page, and six on the other', six === 6 && cnt(B, 'loose') === 6, six, cnt(B, 'loose'));
   ok('it came out once', cnt(A, 'show:crowpdraw') === 1 && cnt(B, 'show:crowpdraw') === 1, cnt(A, 'show:crowpdraw'), cnt(B, 'show:crowpdraw'));
   ok('the repeater still has its shots, Q is on cooldown', a.me.crN === n0 && a.me.cd.q > 5 && a.me.range === 550, a.me.crN, a.me.cd.q);

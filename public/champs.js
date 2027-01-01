@@ -1079,7 +1079,10 @@ add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp
 add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
   snd: { loose: 'crowshot', hit: 'crowhit' } /* all the others: fx/crow-sound.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */,
-    /* her second Q: the pistol is out, the repeater put away */ armed: u => u.crPT > 0 ? ['pistol'] : null, hide: u => u.crPT > 0 ? ['repeater'] : ['pistol'] } }));
+    /* her second Q: the pistol is out, the repeater put away */ armed: u => u.crPT > 0 ? (u.crP === 1 ? ['pistolend'] : ['pistol', 'pistol2', 'pistol3']) : null,
+    gait: u => u.crPT > 0 ? ['pistolidle', 'pistolwalk'] : null, upper: ['draw', 'holster'],
+    /* o: the move that lies over her. Her hand is empty until it is at the holster, and again on the way back to the repeater */
+    hide: (u, o) => { const c = o && o.k > 0 ? o.clip : '', p = c === 'draw' ? o.t >= .07 : c === 'holster' ? o.t < .37 : u.crPT > 0; return p ? ['repeater'] : c === 'draw' || (c === 'holster' && o.t < .46) ? ['repeater', 'pistol'] : ['pistol']; } } }));
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

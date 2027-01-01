@@ -10,8 +10,14 @@
  "clips": [
   "attack",
   "draw",
+  "holster",
   "idle",
   "pistol",
+  "pistol2",
+  "pistol3",
+  "pistolend",
+  "pistolidle",
+  "pistolwalk",
   "roll",
   "walk"
  ],
@@ -19,7 +25,11 @@
   "attack": 0.19,
   "roll": 1,
   "pistol": 0.07,
-  "draw": 0.2
+  "pistol2": 0.07,
+  "pistol3": 0.07,
+  "pistolend": 0.07,
+  "draw": 0.2,
+  "holster": 0.36
  },
  "tumble": {
   "roll": {

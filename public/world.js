@@ -895,6 +895,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     s.still = 0;
     const h = hitOf(u.key, clip);
     const L = Cast.LIST[u.key].look || {};
+    /* upper: moves that lie over whatever her legs are doing, so she keeps running under them. See over in gfx.js */
+    if ((L.upper || []).includes(clip)) return void (s.over = { clip, t: 0, k: 0, rate: h / Math.max(.05, d), hit: h, legs: u.moving ? 0 : 1 });
     const t0 = L.snap && (L.attack || []).includes(clip) ? h * L.snap : 0;
     /* snap: skip that much of a basic attack's wind up, so the punch comes at once */
     s.act = { clip, rate: (h - t0) / Math.max(.05, d), hit: h, t0, d: Math.max(.05, d), e: 0 };
@@ -1321,6 +1323,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return;
     }
 
+    if (s.over) {
+      const o = s.over, end = longOf(m, o.clip);
+      if (u.wind || u.stun > 0 || u.dead || u.dash || (s.act && s.fresh)) o.off = 1; // something else to do
+      o.t += dt * (o.t < o.hit ? o.rate : 1);
+      o.k = clamp(o.k + (o.off || o.t > end - .1 ? -dt / (o.off ? .05 : .1) : dt / .04), 0, 1);
+      o.legs = clamp(o.legs + (u.moving || s.v > 90 ? -dt : dt) / .1, 0, 1);
+      if (o.t >= end || (o.off && !o.k)) s.over = null;
+    }
     if (u.wind && !s.wound) {
       s.wound = true;
       act(u, own[s.n++ % own.length], Math.max(.05, u.wind.d - u.wind.t));
@@ -1382,7 +1392,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
-      const go = ride || (run ? L.run || 'run' : s.rest || 'idle');
+      const gait = L.gait && L.gait(u); // [standing, running] while something else is in hand
+      const go = ride || (gait ? gait[run ? 1 : 0] : run ? L.run || 'run' : s.rest || 'idle');
       /* L.loop: a move that goes round on its own while it says so, like Ike on his bike */
 
       /* L.run: a champion without a run of his own walks with another move */
@@ -1439,7 +1450,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       face: s.face,
       scale,
       anim: {
-        hide: L.hide ? L.hide(u) : null,
+        hide: L.hide ? L.hide(u, s.over) : null,
+        over: s.over,
         calm: L.calm && (s.clip === L.run || (s.from && s.from.clip === L.run)) ? { ...L.calm, clip: L.run } : null,
         /* also while the walk fades out, or he jerks forward when he stops */ clip: has(m, s.clip) ? s.clip : 'idle',
         t: s.act ? Math.min(s.t, longOf(m, s.clip) - .01) : s.t,
