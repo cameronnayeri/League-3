@@ -62,7 +62,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/fx/vents.js` draws all of it, brush and steam vents (settings: Smog in Effects), after Cameron's pick Giants (Promare, sakugabooru post 111890): a few big masses with lumps that well up and roll down, real balls drawn on a picture of their own, then made flat in two tones. How it goes step by step is at the top of the file. An open cloud is drawn at street height, so it never covers whoever is in it. `smogMap(M)` places the clouds, `within(u, ...)` runs for everybody who is drawn, `smogging()` draws. It replaced `smog()` and `puffs()` in `gfx.js`.
 - A cloud opens (it fades, and its light side goes thinner than its shadow side; the smoke itself does not move for anybody, Cameron asked for that) when somebody this page draws stands in it. So it never gives away a hidden enemy. Keep it that way: never ask the engine who is in there.
-- The edge of the smoke is the edge of the hiding, for a brush of any shape and for the vents: `fill()` puts puffs along the outline from the inside, big masses in the middle and a flat floor under all of it (`floor`), so there is never a hole. Height (`smog.tall`), the speed of the flow (`smog.flow`) and the sizes (`smog.blob`, `smog.bump`, `smog.edge`) are apart from each other and cannot change which ground is covered.
+- The edge of the smoke is the edge of the hiding, for a brush of any shape and for the vents: `fill()` packs it with as few and as big masses as fit, each touching the outline from the inside, over a flat floor (`floor`). Never a row of small puffs along the edge, Cameron saw bubbles in that, so there is never a hole. Height (`smog.tall`), the speed of the flow (`smog.flow`) and the sizes (`smog.blob`, `smog.bump`, `smog.fine`) are apart from each other and cannot change which ground is covered.
 - `dim` on an item in `gfx.js` (0 to 1) makes any model darker.
 - The sounds `ventin` and `ventout` (`game.sfx`, finished mixes) come from `smoky()` in `game.js`. It only listens to champions this page drew in the picture before and in this one, so they never give away a hidden enemy.
 
@@ -393,6 +393,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Vent and brush smoke is a few big uneven masses with broad dark gaps instead of many small bubbles, same clear edge
 - 2027-01-01: Rook starts with her revolver and the shawl, bots too. The repeater and the long cape are still there to pick. The menu shows the words, cooldowns and pictures of the kit a champion really starts with
 - 2027-01-01: Rook's shawl sits closer to her body and her braid lies closer to it, the long cape is as it was
 - 2027-01-01: You can hear how many shots Rook has left from any single shot: a click for each bullet left, lower each time, and a hollow clunk when her gun is empty. Louder than the first try

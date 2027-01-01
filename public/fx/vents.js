@@ -2,10 +2,10 @@
 /* The smoke that hides people: the brush in the alleys and the steam vents. A few giant lumps in two flat colors, with dark gaps where they meet,
    after the smoke in Promare (sakugabooru post 111890, Cameron's pick "Giants").
 
-   A cloud is a few big masses with smaller puffs all along its edge, and lumps well up on top of each one and roll down over it. They are real balls in space, so they hide each other and people stand
+   A cloud is a few big masses of very different sizes, and a few lumps well up on top of each one and roll down over it. They are real balls in space, so they hide each other and people stand
    in front of them or behind. Then the picture is made flat: the light knows the mass first and the lump second, and what lies deep between two lumps falls into the shade.
 
-   The edge of the smoke is the edge of the hiding. The puffs along it touch it from the inside, and a flat floor of smoke lies under everything, so no slider can open a hole.
+   The edge of the smoke is the edge of the hiding. The masses touch it from the inside, and a flat floor of smoke lies under everything, so no slider can open a hole.
 
    Clouds nobody you can see is in are thick. As soon as one of them is somebody you can see, that whole cloud fades and is drawn a bit differently: its light side goes
    thin and its gaps stay as lines. Everyone inside gets a little darker. It only goes by the units this page draws, so it never tells that somebody hidden is in there.
@@ -25,13 +25,13 @@
 const { R, PITCH, clamp, fx, set } = env, THREE = R.three;
 fx('Smog', [
   ['smog.col', 'Light side', '#dcd3dc', 0, 0, 0, 'color'], ['smog.low', 'Light side, down by the street', '#cbbfd0', 0, 0, 0, 'color'], ['smog.dark', 'Shadow side', '#7d7790', 0, 0, 0, 'color'], ['smog.deep', 'Shadow side, down by the street', '#5d5775', 0, 0, 0, 'color'],
-  ['smog.lit', 'How much of it is in the light', .5, 0, 1, .01, ''], ['smog.gap', 'Dark gaps between the lumps', 1, 0, 3, .05, ' x'], ['smog.bend', 'How uneven the outlines are', 1, 0, 3, .05, ' x'],
-  ['smog.tall', 'How high it stands', 1, .3, 2, .01, ' x'], ['smog.flow', 'How long a lump lasts: longer is a slower flow', 14, 2, 40, .5, ' s'], ['smog.blob', 'Size of the big masses', 1, .5, 1.5, .01, ' x'], ['smog.bump', 'Size of the lumps on them', .8, .3, 1.2, .01, ' x'], ['smog.edge', 'Size of the puffs along the edge', 1, .5, 1.6, .01, ' x'], ['smog.draws', 'Drawings a second', 12.5, 4, 60, .5, ''],
+  ['smog.lit', 'How much of it is in the light', .5, 0, 1, .01, ''], ['smog.gap', 'Dark gaps between the lumps', 1.8, 0, 3, .05, ' x'], ['smog.bend', 'How uneven the outlines are', 1, 0, 3, .05, ' x'],
+  ['smog.tall', 'How high it stands', 1, .3, 2, .01, ' x'], ['smog.flow', 'How long a lump lasts: longer is a slower flow', 14, 2, 40, .5, ' s'], ['smog.blob', 'Size of the big masses', 1, .5, 1.5, .01, ' x'], ['smog.bump', 'Size of the lumps on them', .8, .3, 1.2, .01, ' x'], ['smog.fine', 'Small ones between the big masses', 1, .2, 4, .05, ' x'], ['smog.draws', 'Drawings a second', 12.5, 4, 60, .5, ''],
   ['smog.open', 'With somebody you see inside: how solid the light side stays', .42, 0, 1, .01, ' x'], ['smog.lines', 'With somebody you see inside: how solid the shadow side stays', .74, 0, 1, .01, ' x'], ['smog.light', 'With somebody you see inside: how much lighter', .35, 0, 1, .01, ' x'],
   ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .15, .02, 1, .01, ' s'],
   ['smog.muffle', 'You are inside: how muffled everything else sounds', .7, 0, 1, .01, ' x']]);
 const S = set('smog');
-const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 2400, BITES = 300, LUMPS = 6, FLOOR = 6000;
+const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 2400, BITES = 300, LUMPS = 3, FLOOR = 6000;
 const mix = (a, b, k) => a + (b - a) * k, ramp = (a, b, t) => clamp((t - a) / (b - a), 0, 1), out = t => 1 - (1 - clamp(t, 0, 1)) ** 2.6, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const dice = seed => { let s = Math.floor(seed * 7919 + 13) >>> 0 || 1; return (a = 0, b = 1) => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }; };
 
@@ -162,7 +162,7 @@ function depth(p, x, y) {
    room: how far it is to the edge of the area, in 16 directions. Its lumps stay within that */
 function mass(x, y, wide, top, seed, n, room) {
   const g = dice(seed), off = g(0, TAU);
-  return { x, y, wide, top, ph: g(), late: g(0, .25), room, lumps: Array.from({ length: n }, (_, k) => { const s = k < n * .25 ? g(.85, 1.05) : k < n * .6 ? g(.58, .78) : g(.34, .5); return { az: off + k * 2.39996 + g(-.3, .3), ph: (k * .6180339 + g(0, .06)) % 1, s, each: s < .55 && g() < .5 ? 2 : 1, k: Array.from({ length: 4 }, () => g(.88, 1.12)) }; }) };
+  return { x, y, wide, top, ph: g(), late: g(0, .25), room, lumps: Array.from({ length: n }, (_, k) => { const s = k ? g(.5, .72) : g(.8, 1); return { az: off + k * 2.39996 + g(-.3, .3), ph: (k * .6180339 + g(0, .06)) % 1, s, each: s < .55 && g() < .5 ? 2 : 1, k: Array.from({ length: 4 }, () => g(.88, 1.12)) }; }) };
 }
 /* how far it is from a spot inside an outline to its edge, that way */
 function until(q, x, y, a) {
@@ -181,36 +181,30 @@ function area(id, q) {
   const xs = q.map(v => v.x), ys = q.map(v => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   return { id, q, x: (x0 + x1) / 2, y: (y0 + y1) / 2, x0, x1, y0, y1, r: Math.hypot(x1 - x0, y1 - y0) / 2, M: [], tris: [], made: '', open: 0 };
 }
-/* what stands in it. Puffs all along the edge, each one touching it from the inside: they draw the line you can read. Big masses fill the middle, higher the further in */
+/* what stands in it: as few and as big masses as fill it, of very different sizes, each one touching the edge from the inside where it can. The biggest spot is filled first, then what is left.
+   Never a row of small ones along the edge: that looks like a heap of bubbles. What stays open between them is the floor, a broad dark band like in the clip */
 function fill(p) {
-  const key = S.blob + ' ' + S.edge, { q } = p;
+  const key = S.blob + ' ' + S.fine, { q } = p;
   if (p.made === key) return;
   p.made = key;
   p.M = [];
   const deep = (x, y) => depth(q, x, y), turn = Math.sign(q.reduce((s, v, i) => { const b = q[(i + 1) % q.length]; return s + v.x * b.y - b.x * v.y; }, 0)) || 1;
-  /* a wide area gets bigger ones: a few giants look like smoke, many small ones like scales */
-  let core = 0, left = 0;
-  for (let y = p.y0 + 20; y < p.y1; y += 30) for (let x = p.x0 + 20; x < p.x1; x += 30) core = Math.max(core, deep(x, y));
-  const big = clamp(core / 120, .8, 1.5);
-  q.forEach((a, i) => {
-    const b = q[(i + 1) % q.length], L = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / L * turn, ny = (b.x - a.x) / L * turn;
-    for (; left < L; ) {
-      const ex = a.x + (b.x - a.x) * left / L, ey = a.y + (b.y - a.y) * left / L, k = rnd(ex, ey);
-      let w = mix(34, 64, k) * big * S.edge, x = ex + nx * w, y = ey + ny * w;
-      const d = deep(x, y);
-      if (d < w * .9) { w = Math.max(14, mix(d, w, .25)); x = ex + nx * w; y = ey + ny * w; } // a corner or a narrow spot: a smaller one
-      if (deep(x, y) > 6) p.M.push(mass(x, y, w, w * mix(.95, 1.2, rnd(ey, ex)), k * 900 + 2, 0));
-      left += w * 1.2;
-    }
-    left -= L;
-  });
-  const step = 112 * big * S.blob;
-  let row = 0;
-  for (let y = p.y0 + step * .3; y < p.y1; y += step * .84, row++) for (let x = p.x0 + step * (row & 1 ? .8 : .3); x < p.x1; x += step) {
-    const px = x + (rnd(x, y) - .5) * step * .5, py = y + (rnd(y, x) - .5) * step * .5, d = deep(px, py);
-    if (d < 34) continue;
-    const wide = Math.min(d, 104 * big * S.blob * (.78 + .4 * rnd(py, px)));
-    p.M.push(mass(px, py, wide, mix(52, 100, ease(d / 130)) * (.75 + .5 * rnd(px + 1, py)), rnd(px, py + 3) * 500 + 1, LUMPS, Array.from({ length: 16 }, (_, i) => until(q, px, py, i / 16 * TAU))));
+  const open = [], spots = [], G = Math.max(14, p.r / 22);
+  for (let y = p.y0 + G / 2, j = 0; y < p.y1; y += G, j++) for (let x = p.x0 + G / 2, i = 0; x < p.x1; x += G, i++) {
+    const d = deep(x, y);
+    if (d < 4) continue;
+    open.push([x, y]);
+    if (d > 24 && (i + j) % 2 === 0) spots.push([x, y, Math.min(d, mix(62, 138, rnd(x + 5, y)) * S.blob)]);
+  }
+  const core = Math.max(0, ...spots.map(s => s[2])), few = spots.filter(s => s[2] > Math.min(46 / S.fine, core * .6));
+  const all = open.length, least = all * .028 / S.fine;
+  for (let n = 0; n < 60 && open.length; n++) {
+    let best = null, most = open.length > all * .25 ? 0 : least; // small settings just take more of them, until it is full
+    for (const s of few) { const w = s[2] * s[2] * .94; let k = 0; for (const o of open) if ((o[0] - s[0]) ** 2 + (o[1] - s[1]) ** 2 < w) k++; if (k > most) { most = k; best = s; } }
+    if (!best) break;
+    const [x, y, w] = best;
+    for (let i = open.length; i--; ) if (Math.hypot(open[i][0] - x, open[i][1] - y) < w) open.splice(i, 1);
+    p.M.push(mass(x, y, w, Math.min(w, 46 + w * .46) * (.8 + .4 * rnd(x + 1, y)), rnd(x, y + 3) * 500 + 1, w > 50 ? LUMPS : 0, Array.from({ length: 16 }, (_, i) => until(q, x, y, i / 16 * TAU))));
   }
   /* the floor ends a little before the puffs do, so its straight edges never show */
   const inner = q.map((v, i) => {
