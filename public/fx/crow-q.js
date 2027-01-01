@@ -1,8 +1,7 @@
 'use strict';
 /* How Crow's Q looks and sounds. What belongs in here is explained at the top of public/fx/crow-kit.js, its rules are in public/crow/q.js
-   A stand in until the real drawings, made after Cameron's picks from the gun clips: the uneven star at the muzzle (5), white light with a blue glow (17),
-   a thin straight streak for the bullet (29) and sparks thrown back out of the hit (38). The streak stays for a moment after the bullet is gone, or the bounces
-   would be too quick to follow. Sounds are borrowed: a gunshot, then a hit that gets higher with every bounce */
+   In style 2 it is drawn by crow-cel.js. What is drawn in here is only for the Current look: a star at the muzzle, a streak that stays for a moment after the
+   bullet is gone, or the bounces would be too quick to follow, and sparks. Sounds are borrowed: a gunshot, then a hit that gets higher with every bounce */
 (window.CrowFx ||= {}).q = env => {
   const { glow, sheet, softGlow, hex, faceOf, FACE, clamp, fly, rnd } = env;
   const BLUE = '#2f8cff', PALE = '#9fdcff', WHITE = '#ffffff';
@@ -46,19 +45,19 @@
   env.lib({ name: 'Bounce shot', who: 'crow', part: 'Q', say: 'One gunshot that jumps from enemy to enemy.', far: 380, lasts: 1.2,
     play: p => { for (const [x, y] of [[520, 160], [300, 260], [140, -230]]) p.minion('melee', x, y, 1); p.at(.05, () => p.cast('q')); } });
 
+  const drawnElse = () => env.styleSwitch && env.styleSwitch.mode() !== 'now';
+
   return {
     react(e, mine, play) {
+      const plain = !drawnElse();
       if (e.s === 'crowq') {
-        const [dx, dy, off] = shoot(e, GUN, 1), x = e.x + dx * off, y = e.y + dy * off;
-        burst(x, y, 78, .11);
-        spray(x, y, dx, dy, 5, 700);
+        if (plain) { const [dx, dy, off] = shoot(e, GUN, 1), x = e.x + dx * off, y = e.y + dy * off; burst(x, y, 78, .11); spray(x, y, dx, dy, 5, 700); }
         play('servobig', { x: e.x, y: e.y }, 1.15);
       } else if (e.s === 'crowqhop') {
-        shoot(e, 0, .85);
+        if (plain) shoot(e, 0, .85);
       } else if (e.s === 'crowqhit') {
         const dx = e.dx || 0, dy = e.dy || 0, power = 1 + .3 * (e.hard || 0);
-        burst(e.x, e.y, 62 * power, .12);
-        spray(e.x, e.y, -dx, -dy, Math.round(8 * power), 620);
+        if (plain) { burst(e.x, e.y, 62 * power, .12); spray(e.x, e.y, -dx, -dy, Math.round(8 * power), 620); }
         play('pahit', { x: e.x, y: e.y }, 1 + .12 * e.n, 1);
         if (e.u && e.t && e.t.x != null) window.W3.hit({ key: e.u.key, team: e.u.team, x: e.t.x - dx * 90, y: e.t.y - dy * 90 }, e.t, 1.4, mine);
       }
