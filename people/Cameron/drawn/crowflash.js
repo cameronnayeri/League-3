@@ -1,22 +1,23 @@
 'use strict';
 /* Crow's W: the flashbang. Cameron's picks from the page of flash clips (2027-01-01), numbers as on that page:
      crowwball    the thing she throws: a black ball with a light in it that rolls round (4, Akudama Drive). Its thin line is drawn in public/fx/crow-w.js
-     crowwbang    the bang. A crack with a few rays, none as long as the next (3, Darker than Black), a round blue burst with a white middle for one drawing (21, Edgerunners), a fat uneven star of petals (11, Edgerunners)
+     crowwbang    the bang. A crack with a few rays, none as long as the next (3, Darker than Black), a round burst with a white middle for one drawing (21, Edgerunners), a fat uneven star of petals (11, Edgerunners)
                   with ink behind it (12, Canaan), glints with hollow sides (15, Concrete Revolutio), then it breaks into lumps that are eaten to crescents, with long bent sparks (10, Cowboy Bebop)
      crowwring    air that runs out to the edge of what it stuns, two thin lines over a pale disc (27, Black Lagoon, and 28, Full Metal Panic). Lies on the street, 150 wide like the ability
      crowwburn    the burnt spot (32, Fullmetal Alchemist), on the street. 0 is whole, then it only gets fainter
      crowwdust    a low ring of dust round it (32). small: in front of people, big: behind them
      crowwrise    threads that stand up out of the spot, lit at first and then smoke (32)
+   Yellow since 2027-01-01, as Cameron asked. The yellows are from his own picks: the golden petals of 3, the pale middle of 11, the yellow rays of 28
    The spot where it goes off is at 0, 0 */
 const Flash = (() => {
-const INK = '#0b1138', C = ['#1746ff', '#58c3ff', '#f5fcff'], GRAY = ['#77839f', '#b9c4da', '#e3e9f4'], DEG = Math.PI / 180, SQ = .829;
+const INK = '#2b1503', C = ['#ff9a00', '#ffc81a', '#ffea45'], PALE = '#fffbd8' /* only the very middle, or it reads as white */, GRAY = ['#948b78', '#cbc3ae', '#efeadb'], DEG = Math.PI / 180, SQ = .829;
 const L1 = (L, t) => { t = clamp(t, 0, L.length - 1); const i = Math.min(L.length - 2, Math.floor(t)); return mix(L[i], L[i + 1], t - i); };
 const at = (a, r, x = 0, y = 0) => [x + Math.cos(a) * r, y + Math.sin(a) * r], both = (a, b) => (x, y) => Math.max(a(x, y), b(x, y)), less = (f, by) => (x, y) => f(x, y) + by;
 const eat = (f, b) => b ? (x, y) => { const v = f(x, y); return v > 24 ? v : Math.max(v, -b(x, y)); } : f;
 
 /* ---------- the ball ---------- */
 function crowwball(d) { const a = (d * 97 + 35) * DEG, [x, y] = at(a, 5.5), b = round(0, 0, 15, { seed: 3, nicks: 0, uneven: .02 });
-  return [{ col: '#05081c', f: b }, { col: '#2b3a78', f: both(less(b, 2), (X, Y) => -(Math.hypot(X - 4, Y + 4) - 14.5)) }, { col: C[0], f: round(x, y, 6.2, { seed: d + 2, nicks: 0 }), glow: C[0] }, { col: C[2], f: round(x, y, 3.2, { seed: d + 5, nicks: 0 }), glow: C[1] }]; }
+  return [{ col: '#171004', f: b }, { col: '#705820', f: both(less(b, 2), (X, Y) => -(Math.hypot(X - 4, Y + 4) - 14.5)) }, { col: C[0], f: round(x, y, 6.2, { seed: d + 2, nicks: 0 }), glow: C[0] }, { col: C[2], f: round(x, y, 3.2, { seed: d + 5, nicks: 0 }), glow: C[1] }]; }
 
 /* ---------- the bang ---------- */
 /* petals: [degrees, how long, half as wide, bend]. The last one lies on top */
@@ -32,15 +33,15 @@ const LUMPS = [[-8, 14, 46, 250, 9], [58, 34, 33, 200, 12], [-62, 30, 27, 320, 1
 const SPARKS = [[28, 190, 4.2, -26], [64, 150, 3, -18], [107, 128, 3.4, -22], [158, 186, 4, -30], [196, 138, 3, -24], [233, 118, 2.6, -14], [305, 142, 3.4, -20], [342, 168, 3, -26], [84, 176, 2.4, -34]];
 function crowwbang(d) { const L = [], put = (f, a = 1.8, z = 4) => L.push({ col: C[0], f, glow: C[0] }, { col: C[1], f: less(f, a), glow: C[1] }, { col: C[2], f: less(f, z), glow: C[1] });
   if (d === 0) { const f = any([...RAYS.map(r => ray(r, .72)), ink([[24, 5], [9, 11], [4, 27], [-6, 9], [-22, 12], [-10, -4], [-15, -21], [3, -9], [17, -17], [11, -2]])]); put(f, 1, 2.4); return L; }
-  if (d === 1) { L.push({ col: INK, f: any(PETALS.map((p, i) => petal(p, [.9, 1.15, .74, 1][i % 4], .62, 20))) }); put(any([melt([round(2, 2, 76, { seed: 4, nicks: 4, deep: .1 }), round(-46, 26, 36, { seed: 8 }), round(44, -36, 34, { seed: 6 })], 8), ...RAYS.map(r => ray(r, 1, 50))]), 5, 15); return L; }
+  if (d === 1) { L.push({ col: INK, f: any(PETALS.map((p, i) => petal(p, [.9, 1.15, .74, 1][i % 4], .62, 20))) }); put(any([melt([round(2, 2, 76, { seed: 4, nicks: 4, deep: .1 }), round(-46, 26, 36, { seed: 8 }), round(44, -36, 34, { seed: 6 })], 8), ...RAYS.map(r => ray(r, 1, 50))]), 5, 15); L.push({ col: PALE, f: round(4, 2, 50, { seed: 4, nicks: 4, deep: .12 }), glow: C[1] }); return L; }
   /* the long sparks are behind everything that is thick */
   const S = d >= 2 && d < 10 ? SPARKS.map(([a, l, w, drop], i) => { const e = d - 1.2 - (i % 3) * .5, t = clamp(e / 7.5), R = l * L1([.55, .86, .98, 1.05, 1.1, 1.14, 1.17, 1.19, 1.2], e), r0 = mix(l * .2, R * .94, clamp(t * 1.5) ** .7), g = a * DEG, D = u => drop * u * u * (.5 + e * .16); return e < 0 || t >= 1 ? null : line(bend(...at(g, r0).map((v, j) => j ? v + D(r0 / l) : v), ...at(g, (r0 + R) / 2 * 1.02).map((v, j) => j ? v + D((r0 + R) / 2 / l) * .9 : v), ...at(g, R).map((v, j) => j ? v + D(R / l) : v), u => w * (1 - t) ** .6 * (u < .7 ? .25 + .75 * u / .7 : ((1 - u) / .3) ** .7), 10)); }).filter(Boolean) : [];
   if (S.length) L.push({ col: C[1], f: any(S), glow: C[0] }, { col: C[2], f: less(any(S), 1), glow: C[1] });
   if (d === 2 || d === 3) { const B = d === 3 ? any([round(-150, 74, 54, { seed: 3 }), round(74, 128, 44, { seed: 5 }), round(150, -62, 50, { seed: 6 }), round(-46, -118, 42, { seed: 7 }), round(30, -58, 17, { seed: 9 })]) : null;
     L.push({ col: INK, f: eat(any(PETALS.map((p, i) => petal(p, [.98, 1.3, .8, 1.06, .9][i % 5], .86, 15))), d === 3 ? any([round(-110, 100, 50, { seed: 2 }), round(126, -84, 52, { seed: 4 }), round(-70, -112, 36, { seed: 8 })]) : null) });
-    /* one petal after the other, so a thin blue seam stays between them. The middle is off to one side and swallows most of them */
+    /* one petal after the other, so a thin golden seam stays between them. The middle is off to one side and swallows most of them */
     for (const [i, p] of PETALS.entries()) { const f = eat(petal(p, d === 2 ? 1 : i % 3 ? 1.04 : .94, 1, d === 3 ? 3 : 0), B); L.push({ col: C[0], f, glow: C[0] }, { col: C[1], f: less(f, 1.6), glow: C[1] }, { col: C[2], f: less(f, 3.6), glow: C[1] }); }
-    L.push({ col: C[2], f: eat(round(12, 8, d === 2 ? 64 : 58, { seed: 5, nicks: 4, deep: .16, uneven: .09 }), B) }); }
+    L.push({ col: C[2], f: eat(round(12, 8, d === 2 ? 64 : 58, { seed: 5, nicks: 4, deep: .16, uneven: .09 }), B) }); L.push({ col: PALE, f: eat(round(12, 8, d === 2 ? 46 : 34, { seed: 9, nicks: 4, deep: .2, uneven: .09 }), B) }); }
   if (d > 3) { const e = d - 4, G = LUMPS.map(([x, y, r, w, end], i) => { const v = clamp(.3 + .7 * (d - 4) / (end - 4)); if (v >= 1) return null; const o = 1 + .1 * (1 - .6 ** e), X = x * o, Y = y * o + e * .8, R = r * L1([1, 1.05, 1.05, 1.03, 1], e), b = round(...at((w + e * 2) * DEG, R * (1.75 - 1.5 * v), X, Y), R * (.78 + .34 * v), { seed: i + 12, nicks: 1 }); return eat(round(X, Y, R, { s: 1.22, rot: Math.atan2(y, x), seed: i + 1, nicks: 3, deep: .17, uneven: .08 }), b); }).filter(Boolean);
     if (!G.length) return L; if (d < 7) L.push({ col: INK, f: eat(any(G.slice(0, 7).map(f => shift(f, -7 + e, -8 + e))), null) }); for (const f of G) L.push({ col: C[0], f, glow: C[0] }, { col: C[1], f: both(f, shift(less(f, 1.6), -1, 1)), glow: C[1] }, { col: C[2], f: both(less(f, 1.6), shift(less(f, 2.6 + e * .15), -1.5, 1.8)), glow: C[1] }); }
   /* glints: another place and size in every drawing */
@@ -57,7 +58,7 @@ function crowwring(d) { const R = 150 * L1([.42, .76, .9, .96, .99, 1, 1, 1, 1, 
 /* streaks [degrees, from, to, half as wide]: no two alike, most of them short */
 const SCORCH = [[12, 20, 84, 9], [31, 20, 58, 7], [58, 20, 70, 11], [83, 20, 104, 7], [104, 20, 56, 9], [139, 20, 74, 12], [166, 20, 62, 7], [188, 20, 112, 8], [214, 20, 60, 10], [236, 20, 78, 7], [262, 20, 54, 10], [287, 20, 92, 9], [305, 20, 60, 6], [333, 20, 72, 12], [350, 20, 50, 7], [19, 92, 108, 2.6], [70, 82, 92, 3.4], [146, 84, 98, 2.8], [224, 74, 92, 3], [318, 82, 104, 2.4], [275, 78, 84, 2.6]];
 function crowwburn(d) { const see = .88 * (1 - d / 8) ** .9, S = (w, by) => any([round(-3, 2, 41 + by, { seed: 6, nicks: 4, deep: .18, uneven: .09 }), ...SCORCH.map(([a, r0, r1, h], i) => line(leaf(...at(a * DEG, r0), ...at((a + (i % 3 - 1) * 3) * DEG, r1 + by), h * w, { at: .3, foot: .8 })))]);
-  return [{ col: '#1c2a6a', f: S(1.35, 5), see: see * .45 }, { col: '#070b22', f: S(1, 0), see }]; }
+  return [{ col: '#5a3608', f: S(1.35, 5), see: see * .45 }, { col: '#170d03', f: S(1, 0), see }]; }
 
 /* ---------- the dust ---------- */
 const HEAP = (() => { const g = dice(31), L = [], put = (a, r, h, o, late, end) => L.push({ a: a * DEG, r, h, o, late, end, w: g(0, TAU), seed: L.length + 2 });

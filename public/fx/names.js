@@ -68,6 +68,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 /* ---------- Rook ---------- */
 rows('crow', 'Basic attack', [['Rook shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
 rows('crow', 'Passive', [['Parting shot heal', 'A small green orb flies back to her from whoever her long shot hit, and bursts into wisps round her.', p => p.show('crowmend', { v: 'none', t: p.foe }), { far: 420, lasts: 1.2, zoom: .8 }]]);
+rows('crow', 'Q', [['Rook burning gun', 'Flames on her gun and smoke behind it while her quick shots last. After the last one it only smokes.', p => { p.u.crP = 6; p.u.crPT = 3; p.after(() => { p.u.crP = p.u.crPT = 0; }); }, { far: 260, lasts: 2.6 }]]);
 rows('crow', 'Q', [['Rook pistol shot', 'Her second Q: the same shot out of the pistol, smaller and reddish orange.', p => { p.u.crP = 6; p.u.crPT = 1; p.hit(); p.after(() => { p.u.crP = p.u.crPT = 0; }); }, { far: 260, lasts: 2.2 }]]);
 { const near = (p, n) => { p.u.crL = 1; p.u.crN = n; p.after(() => { p.u.crL = 0; p.u.crN = 6; }); };
   rows('crow', 'R', [
@@ -380,5 +381,5 @@ B('R', [['Lush ropes', 'A ring of liquor runs out, ropes tie up every enemy near
   ['Lush poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
   ['Lush poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }
 /* ---------- Rook ---------- */
-rows('crow', 'W', [['Flashbang', 'A black ball with a blue light goes off: a few uneven rays, a white star with ink behind it, pieces like crescents, a ring as wide as it stuns, then dust round a burnt spot.', p => p.cast('w'), { far: 260, lasts: 1.8, group: "Rook's flashbang" }]]);
+rows('crow', 'W', [['Flashbang', 'A black ball with a yellow light goes off: a few uneven rays, a yellow star with ink behind it, pieces like crescents, a ring as wide as it stuns, then dust round a burnt spot.', p => p.cast('w'), { far: 260, lasts: 1.8, group: "Rook's flashbang" }]]);
 return {}; };

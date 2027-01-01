@@ -45,6 +45,44 @@
   env.lib({ name: 'Bounce shot', who: 'crow', part: 'Q', say: 'One gunshot that jumps from enemy to enemy.', far: 380, lasts: 1.2,
     play: p => { for (const [x, y] of [[520, 160], [300, 260], [140, -230]]) p.minion('melee', x, y, 1); p.at(.05, () => p.cast('q')); } });
 
+  /* ---------- her gun burns while the quick shots last ---------- */
+  /* Flames sit on the barrel and lean back as she walks, smoke stays behind in the air. After the last shot the fire goes out and the gun only smokes until it is away.
+     Drawn by people/Cameron/drawn/crowgun.js, the same in every style */
+  env.fx("Rook's burning gun", [
+    ['cg.size', 'Size of the flames (0 is off)', 1.25, 0, 3, .05, ' x'],
+    ['cg.smoke', 'Smoke (0 is off)', 1.35, 0, 3, .05, ' x'],
+    ['cg.light', 'Light from the flames', .7, 0, 3, .05, ' x']
+  ]);
+  env.drawnFor('crow', ['crowpfire', 'crowpfume']);
+  const F = window.FX.get, D = env.paints, FUME = .1 /* seconds from puff to puff */;
+  let guns = new Map();
+  env.wipe.push(() => guns.clear());
+  const burning = (u, items, dt) => {
+    const s = env.ST.get(u.id), her = s && !u.dead && s.drawn && items.includes(s.drawn) ? s.drawn : null, tip = her && s.tips && s.tips[Crow.six(u) ? 'six' : 'barrel'];
+    let g = guns.get(u.id);
+    if (!tip || !(u.crPT > 0)) { if (g) guns.delete(u.id), g.over = 1; return; }
+    if (!g) guns.set(u.id, g = { at: tip.slice(), lean: [0, 0], due: 0, n: 0, lit: 0 });
+    /* how fast the gun moves, smoothed: the flames lean the other way */
+    for (const i of [0, 1]) { const v = clamp((tip[i] - g.at[i]) / Math.max(dt, .004), -420, 420); g.lean[i] += (-v / 420 * .8 - g.lean[i]) * Math.min(1, dt * 9); }
+    g.at = tip.slice();
+    g.seen = env.NOW;
+    const hot = u.crP > 0, size = F('cg.size');
+    /* from the muzzle back along the barrel */
+    const load = Crow.six(u) && s.tips.sixload, back = load ? [0, 1, 2].map(i => (load[i] - tip[i]) * .62) : [-u.fx * 15, -u.fy * 15, 0];
+    g.back = back;
+    if (hot && !g.lit && size > 0) {
+      g.lit = 1;
+      const stays = () => !g.over && g.lit === 1 && env.NOW - g.seen < .1;
+      const flame = (big, k) => env.drawn({ name: 'crowpfire', big, x: tip[0], y: tip[1], z: tip[2], dx: 1, dy: 0, near: 24, stays, at: () => env.NOW - g.seen > .3 ? false : { x: g.at[0] + g.back[0] * k, y: g.at[1] + g.back[1] * k, z: g.at[2] + g.back[2] * k, size: F('cg.size') || .01, b: { u: D.STAND.u, v: D.STAND.v.map((v, i) => v + (g.lean[i] || 0)), dry: true } } });
+      flame(1, 1); flame(0, .12);
+    }
+    if (!hot) g.lit = 0;
+    if (hot && size > 0) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 190, color: '#ff6a1e', power: F('cg.light') * (.85 + .15 * Math.sin(env.NOW * 31) * Math.sin(env.NOW * 17)) });
+    const smoke = F('cg.smoke');
+    g.due -= dt;
+    if (smoke > 0 && g.due <= 0) { g.due = FUME; const big = g.n++ % 2; env.drawn({ name: 'crowpfume', big, quick: 1, x: tip[0] + back[0] * .4 + rnd(-6, 6), y: tip[1] + back[1] * .4, z: tip[2] + (hot ? 16 * size : 2), dx: 1, dy: 0, near: 10, size: smoke * (hot ? 1 : .8) * rnd(.95, 1.4) }); }
+  };
+
   const drawnElse = () => env.styleSwitch && env.styleSwitch.mode() !== 'now';
 
   return {
@@ -60,7 +98,8 @@
         if (e.u && e.t && e.t.x != null) window.W3.hit({ key: e.u.key, team: e.u.team, x: e.t.x - dx * 90, y: e.t.y - dy * 90 }, e.t, 1.4, mine);
       }
     },
-    tick(items, dt) {
+    tick(items, dt, o) {
+      for (const u of o.units) if (u.kind === 'champ' && u.key === 'crow') burning(u, items, dt);
       if (!shots.length && !stars.length && !sparks.length) return;
       const K = made();
       for (const q of shots) {
