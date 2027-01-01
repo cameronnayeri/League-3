@@ -2,7 +2,7 @@
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130, ID = 'CHAMPS.crow.kit.passiveKind';
 const mk = (kind, gap, as = 'eon') => {
   const w = M.World(MAPS.city); if (kind) w.set(ID, kind);
-  const u = w.join('me', 0, 'crow'), ev = [];
+  const u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, { x: -500, px: -500, y: Y, py: Y });

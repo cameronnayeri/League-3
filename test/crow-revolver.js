@@ -1,7 +1,7 @@
 /* The other Rook: no repeater, only a revolver with five shots. Q fills it and fires the same shots, R waits as the last of them */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130, Crow = globalThis.Crow, Tips = require('../public/tips.js');
 Tips.num = M;
-const mk = (x, chroma = 1) => {
+const mk = (x, chroma = 0) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
@@ -16,7 +16,7 @@ const mk = (x, chroma = 1) => {
 };
 const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
 {
-  const t = mk(300), r = mk(300, 0);
+  const t = mk(300), r = mk(300, 1);
   ok('five shots, the repeater has four', t.u.crN === 5 && r.u.crN === 4, t.u.crN + ' ' + r.u.crN);
   ok('same range, damage and speed', t.u.range === r.u.range && t.u.ad === r.u.ad && t.w.rate(t.u) === r.w.rate(r.u));
   t.hit(); t.shots(5);
@@ -49,17 +49,18 @@ const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
   ok('R with one shot left ends Q and warns once', !t.u.crP && t.u.crN === 1 && t.of('crowcock').length === 1, [t.u.crP, t.u.crN, t.of('crowcock').length].join());
 }
 { // changing the weapon in the middle of a match
-  const t = mk(300, 0); t.key('q'); t.go(.1); t.w.tool(t.u, { k: 'pt', a: 'chroma', n: 1 }); t.go(.05);
+  const t = mk(300, 1); t.key('q'); t.go(.1); t.w.tool(t.u, { k: 'pt', a: 'chroma', n: 0 }); t.go(.05);
   ok('another weapon is full and nothing of the old one goes on', t.u.crN === 5 && !t.u.crP && Crow.six(t.u), t.u.crN + ' ' + t.u.crP);
   const c = k => JSON.stringify(Tips.get(t.u, k, () => 1)), a = c('q') + c('passive');
   ok('the cards speak of the revolver only', !/repeater|pistol shots|in the gun/i.test(a) && /revolver/.test(a), a.slice(0, 200));
-  t.u.chroma = 0; const b = c('q') + c('passive');
+  t.u.chroma = 1; const b = c('q') + c('passive');
   ok('and of the repeater with that', /repeater/.test(b) && !/in the revolver/.test(b));
 }
 {
-  const has = new Set(require('../public/assets/crow.json').clips), need = [], k = { chroma: 1, crPT: 1, crP: 3 };
-  for (const u of [{ chroma: 1 }, k, { ...k, crP: 1 }, { chroma: 0, crPT: 1, crP: 1 }]) need.push(...(look.armed(u) || []), ...(look.gait(u) || []));
+  const has = new Set(require('../public/assets/crow.json').clips), need = [], k = { chroma: 0, crPT: 1, crP: 3 };
+  for (const u of [{ chroma: 0 }, k, { ...k, crP: 1 }, { chroma: 1, crPT: 1, crP: 1 }]) need.push(...(look.armed(u) || []), ...(look.gait(u) || []));
   ok('every move is in her model', [...need, ...look.upper].every(n => has.has(n)), need.filter(n => !has.has(n)).join());
-  ok('the shawl is only a look, with either gun', [0, 1].every(n => { const q = look.hide({ chroma: n + 2 }); return Crow.six({ chroma: n + 2 }) === !!n && q.includes('long cape') && !look.hide({ chroma: n }).includes('long cape') && q.filter(k => k !== 'long cape').join() === look.hide({ chroma: n }).join(); }));
-  ok('only one gun is ever in her hand', look.hide({ chroma: 1 }).join() === 'repeater,pistol' && look.hide({ chroma: 0 }).includes('revolver'));
+  ok('the shawl is only a look, with either gun', [0, 1].every(n => { const q = look.hide({ chroma: n }), far = look.hide({ chroma: n + 2 }); return Crow.six({ chroma: n }) === !n && Crow.six({ chroma: n + 2 }) === !n && q.includes('long cape') && !far.includes('long cape') && q.filter(k => k !== 'long cape').join() === far.join(); }));
+  ok('she starts with the revolver and the shawl, bots too', Crow.six({}) && Crow.bare({}) && (w => { const b = w.addBot(1, 'crow', {}); return b.chroma === 0 && Crow.size(b) === 5; })(M.World(MAPS.city)));
+  ok('only one gun is ever in her hand', look.hide({ chroma: 2 }).join() === 'repeater,pistol' && look.hide({ chroma: 1 }).includes('revolver'));
 }

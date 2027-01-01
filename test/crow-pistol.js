@@ -1,7 +1,7 @@
 /* Crow's second Q, Quick draw: six fast shots from a pistol, from much shorter. Her repeater stays as it was */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (x, set = {}) => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   w.set('CHAMPS.crow.kit.qKind', 2);

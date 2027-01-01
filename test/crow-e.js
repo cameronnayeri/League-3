@@ -1,7 +1,7 @@
 /* Crow's E: the roll fills her gun, and while the special bullet is in, E during the roll rolls again and goes straight to it */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130, parts = globalThis.CrowParts;
 const mk = () => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, { x: -500, px: -500, y: Y, py: Y });

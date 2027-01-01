@@ -4,7 +4,7 @@ const { srv, player, server, started } = online();
 const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; // 5 s instead of 10, so the test is short
 (async () => {
   await up(server);
-  const A = player('Cam', 'crow');
+  const A = player('Cam', 'crow', undefined, undefined, 1 /* with her repeater */);
   await until(() => A.code);
   const B = player('Foe', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);

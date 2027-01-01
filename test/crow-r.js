@@ -1,7 +1,7 @@
 /* Crow's R (public/crow/r.js): the special bullet, the warning before it, more damage at low health, and the reset on a kill */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (bot = 0) => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [], gun = w.hook(u).gun;
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [], gun = w.hook(u).gun;
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   w.tool(u, { k: 'pt', a: 'level', n: 6 });

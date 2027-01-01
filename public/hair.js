@@ -34,7 +34,7 @@ export const WHEAT = { speed: 2.6, settle: .16, trail: .5, hang: .05, whip: .25,
 /* a heavy braid down her back, like Crow's. Her arms are not in its way: a rifle coming up threw it over her shoulder */
 export const BRAID = { speed: 1.9, settle: .85, trail: .45, hang: .75, whip: .2, stiff: .55, reach: .2, side: .5, air: .006, kick: .1, most: 2.2, body: [['neck', 'hips', .4], ['head', 'head', .6]] };
 /* the same braid without the long part of her cape: it lies on the shawl, and what hangs below that falls on her back */
-export const BARE = { ...BRAID, free: 1 };
+export const BARE = { ...BRAID, free: 1, lay: .12 };
 
 export class Hair {
   /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first.
@@ -71,12 +71,19 @@ export class Hair {
 
     this.c = L.map(b => {
       const at = b.map(place);
-      let long = 0;
+      let long = 0, near = V();
       const p = at.map((q, i) => {
         const len = i ? q.distanceTo(at[i - 1]) : 0;
         long += len;
-        return { rest: q.clone().applyMatrix4(hi), low: q.clone().applyMatrix4(ri), len, k: i / (at.length - 1), p: V(), v: V(), at: V(), was: V(), lean: V(), t: V(), old: V(),
-          ...this.lie(q), clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
+        /* lay: it lies this far from the cloth at most, next to the length of her upper body, also when it was made further away. What hangs below the cloth moves along */
+        let on = this.lie(q), low = q;
+        if (set.lay && i) {
+          if (on.on && on.off > set.lay * tall) near.copy(this.U).multiplyScalar(set.lay * tall - on.off);
+          low = q.clone().add(near);
+          if (on.on) on = this.lie(low);
+        }
+        return { rest: q.clone().applyMatrix4(hi), low: low.clone().applyMatrix4(ri), len, k: i / (at.length - 1), p: V(), v: V(), at: V(), was: V(), lean: V(), t: V(), old: V(),
+          ...on, clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
       });
       // which side of her it hangs on, seen from above
       const from = place(this.head).applyMatrix4(ri), out = p[p.length - 1].low.clone().sub(from), up = V().set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(Q()).invert());

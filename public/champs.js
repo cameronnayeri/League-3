@@ -1076,7 +1076,7 @@ add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp
 /* ---------- 11. the tarot champion. Clug's, in a file of her own ---------- */
 (root.Tarot || require('./tarot.js')).add(add);
 /* ---------- 12. the cowgirl with the repeater: Rook, called Crow in files and code. Her gun, her passive and her abilities are in crow.js and the folder crow. Cameron's ---------- */
-add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 500, body: 58, regen: 3.5, wind: .19, shot: 2400,
+add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marksman. A cowgirl gunslinger', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 500, body: 58, regen: 3.5, wind: .19, shot: 2400,
   snd: { loose: 'crowshot', hit: 'crowhit' } /* all the others: fx/crow-sound.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */,
     /* her second Q: the pistol is out, the repeater put away */ armed: u => root.Crow.six(u) /* the revolver: one hand, and at her waist for Q */ ? u.crPT > 0 ? (u.crP === 1 ? ['hipend'] : ['hip', 'hip2', 'hip3']) : ['gunshot', 'gunshot2'] : u.crPT > 0 ? (u.crP === 1 ? ['pistolend'] : ['pistol', 'pistol2', 'pistol3']) : null,

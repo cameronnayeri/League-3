@@ -5,7 +5,7 @@ const here = f => path.join(__dirname, '..', 'public', f);
 const ok = (what, yes, more = '') => lib.ok(what, yes, more);
 const env = { NOW: 0, wipe: [] }, log = [], stopped = [];
 const play = (n, at, rate) => { log.push([n, +env.NOW.toFixed(2), rate]); return { stop: () => stopped.push(n), quiet: () => stopped.push(n) }; };
-const box = { window: {}, Crow: { six: u => u.chroma === 1 } };
+const box = { window: {}, Crow: { six: u => !(u.chroma & 1) } };
 vm.createContext(box);
 vm.runInContext('const Snd = {}', box); // as on the page: sound.js makes a const, and that is not in window
 vm.runInContext('Snd', box).play = play;
@@ -28,7 +28,7 @@ fresh(); for (const s of ['crowq', 'crowwtoss', 'crowwbang', 'croweroll', 'crowl
 fresh(); { const S0 = vm.runInContext('Snd', box); S0.play = () => { throw new Error('on purpose'); }; S.basic('loose', { u }, true, play); let n = 0; for (let i = 0; i < 60; i++) { env.NOW += 1 / 60; try { S.tick(1 / 60); } catch { n++; } } S0.play = play; ok('a mistake in a late sound happens once, not in every picture', n === 1, n); }
 
 /* the real rules: all six shots from the pistol, in order, as the page hears them */
-fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0, 'crow'), got = [];
+fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), got = [];
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9;
   w.set('CHAMPS.crow.kit.qKind', 2); w.tool(me, { k: 'pt', a: 'level', n: 18 }); me.rank.q = 3; Object.assign(me, { x: -400, px: -400, y: 2130, py: 2130 });
   const d = w.hack.dummy(-200, 2130, 'eon'); d.max = d.hp = 9e4; w.tick(); w.send('me', { k: 'q', x: d.x, y: d.y }); w.tick(); w.send('me', { k: 'attack', id: d.id });

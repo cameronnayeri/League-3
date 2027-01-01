@@ -67,6 +67,7 @@ let o = {
   songVol: 35,
   songStay: false,
   follow: false,
+  rook2: 1, // what is saved knows Rook's new numbers, see load()
   only: 'c', // hold it and clicks only hit champions, changed under Controls
   tune: {}
 };
@@ -80,6 +81,7 @@ const load = d => {
     if (!Moba.ROSTER.includes(o.champ)) o.champ = Moba.ROSTER[0];
     o.spells = Moba.pickSpells(o.spells);
     if (!o.chromas || typeof o.chromas !== 'object') o.chromas = {};
+    if (!d.rook2) delete o.chromas.crow; // saved before Rook started with her revolver and the shawl, when the numbers meant something else
     if (!MAPS[o.map] && !(o.map === 'mine' && o.custom) && !String(o.map).startsWith('saved:')) {
       o.map = 'city';
     }
@@ -2985,9 +2987,15 @@ function where() {
 /* the picked champion's abilities. Point at one to read it */
 function skills() {
   const s = $('skills');
-  if (s.dataset.k === o.champ) return;
-  s.dataset.k = o.champ;
+  const key = o.champ + worn(o.champ); // another weapon of Rook's has other words
+  if (s.dataset.k === key) return;
+  s.dataset.k = key;
   const c = CHAMPS[o.champ];
+  /* what she is played with from the start: some abilities come in two kinds, like in Tips.get */
+  const two = a => (c.kit[a + 'Kind'] || c.kit.vKind) === 2;
+  const said = ((c.worn && c.worn[worn(o.champ)]) || {}).text || {};
+  const words = a => (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
+  const waits = a => ((two(a) && c.cd2 && c.cd2[a]) || c.cd[a])[0];
   const h = el('h3');
   const say = el('p');
   const row = el('div', 'sk');
@@ -2995,17 +3003,17 @@ function skills() {
 
   const read = (b, a) => {
     for (const q of row.children) q.classList.toggle('on', q === b);
-    h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s'));
-    say.textContent = c[a][1];
+    h.replaceChildren(words(a)[0], el('span', '', a === 'passive' ? 'Passive' : waits(a) + ' s'));
+    say.textContent = words(a)[1];
   };
 
   row.append(
     ...['passive', 'q', 'w', 'e', 'r'].map(a => {
       const b = el('button');
       const p = el('i', 'pic');
-      p.style.backgroundImage = icon(o.champ + '.' + a);
+      p.style.backgroundImage = icon((two(a) && c.pics2 && c.pics2[a]) || o.champ + '.' + a);
       if (a !== 'passive') p.append(el('b', '', a.toUpperCase()));
-      b.setAttribute('aria-label', c[a][0]);
+      b.setAttribute('aria-label', words(a)[0]);
       b.append(p);
       b.onpointerenter = b.onfocus = b.onclick = () => read(b, a);
       return b;
