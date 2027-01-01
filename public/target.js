@@ -1,0 +1,183 @@
+'use strict';
+/* The target frame at the top left: whoever you left clicked. Their face, health, stats, items and score, and under it everything that is on
+   them. Clicking the street takes it away. game.js makes one with Target(), pick() is the click and draw() runs with the rest of the HUD.
+   What it shows is a card from net.js: made in this page when you play alone, sent by the server online, and then only while you can see
+   them. Out of sight it goes gray and keeps the last you saw.
+   Something new that can be on a champion: a line in STATES here and one in states() in net.js */
+const Target = o => {
+  const { el, txt, css, face, itemPic, icon } = o;
+  const P = (d, more = '') => `<path d="${d}"${more}/>`;
+  const fill = ' fill="currentColor" stroke="none"';
+  /* name, what it means (n is its number), the picture, and 1 for a bad one */
+  const STATES = {
+    ember: ['Ember buff', () => 'Basic attacks burn and slow', P('M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z', fill)],
+    flow: ['Flow buff', () => 'Shorter cooldowns and more health back', P('M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', fill)],
+    baron: ['Baron buff', () => 'More damage and ability power', P('M3 18V7l5 5 4-8 4 8 5-5v11z', fill)],
+    sugar: ['Sugar rush', () => 'Faster attacks and steps', P('M13 2L5 14h6l-1 8 9-13h-7z', fill)],
+    rush: ['Rush', () => 'Moves much faster', P('M4 5l7 7-7 7M12 5l7 7-7 7')],
+    fast: ['Faster', n => `Moves ${n}% faster`, P('M4 5l7 7-7 7M12 5l7 7-7 7')],
+    pep: ['Quick hands', n => `Attacks ${n}% faster`, P('M5 19L19 5M12 5h7v7M5 12v7h7')],
+    bold: ['Bold', n => `Deals ${n}% more damage`, P('M12 20V5M5 12l7-7 7 7')],
+    ghost: ['Ghosted', () => 'Walks through everybody', P('M5 21V11a7 7 0 0 1 14 0v10l-3.500-3-3.500 3-3.500-3z')],
+    inv: ['Untouchable', () => 'Nothing can hurt them', P('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', fill)],
+    ten: ['Cleansed', () => 'New stuns and slows are shorter', P('M12 3v18M3 12h18M6 6l12 12M18 6L6 18')],
+    port: ['Teleport', () => 'About to appear somewhere else', P('M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4')],
+    recall: ['Going home', () => 'Any hit stops it', P('M3 12l9-8 9 8M6 10v10h12V10')],
+    up: ['Knocked up', () => 'In the air, can do nothing', P('M12 16V3M6 9l6-6 6 6M4 21h16'), 1],
+    stun: ['Stunned', () => 'Can do nothing', P('M12 2l3 7 7 .5-5.500 4.500L18.500 21 12 17l-6.500 4 2-7L2 9.500 9 9z', fill), 1],
+    root: ['Rooted', () => 'Cannot walk', P('M12 3v18M5 12a7 7 0 0 0 14 0M8 6h8'), 1],
+    slow: ['Slowed', n => `Moves ${n}% slower`, P('M20 5l-7 7 7 7M12 5l-7 7 7 7'), 1],
+    dull: ['Slow hands', n => `Attacks ${n}% slower`, P('M5 5l14 14M19 12v7h-7'), 1],
+    charm: ['Charmed', () => 'Walks to whoever charmed them', P('M12 21C2 13 3 5 8 5c2 0 3 1 4 3 1-2 2-3 4-3 5 0 6 8-4 16z', fill), 1],
+    fear: ['Afraid', () => 'Runs away', P('M12 3v11M12 19v2', ' stroke-width="4"'), 1],
+    burn: ['Burning', () => 'Loses health over time', P('M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z', fill), 1],
+    ignite: ['Ignite', () => 'Loses health over time and is shown to enemies', '', 1, 'spell.ignite'],
+    cut: ['Less healing', () => 'Gets less from every heal', P('M9 3h6v6h6v6h-6v6H9v-6H3V9h6zM3 21L21 3'), 1],
+    weak: ['Exhaust', n => `Deals ${n}% less damage`, '', 1, 'spell.exhaust'],
+    crack: ['Cracked armor', () => 'Has less armor for every hit that cracked it', P('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM13 4l-3 7h4l-3 9'), 1],
+    fore: ['Foretold', () => 'The next hit on them hurts more', '', 1, 'tarot.passive'],
+    ike: ['Sized up', () => 'At three, the next hit from Ike hurts more', '', 1, 'ike.passive'],
+    wet: ['Soaked', () => 'The next ability from Snorkel hurts more', '', 1, 'snorkel.passive'],
+    net: ['In the net', () => 'Snorkel can hit them from far away', '', 1, 'snorkel.e'],
+    pop: ['Marked', () => 'More damage once it pops', P('M12 4v16M4 12h16M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0'), 1]
+  };
+  /* a face for everything that is not a champion */
+  const SIGNS = {
+    minion: P('M5 20v-8a7 7 0 0 1 14 0v8h-5v-6h-4v6z', fill),
+    monster: P('M12 12c4 0 6 3 6 6 0 2-3 3-6 2-3 1-6 0-6-2 0-3 2-6 6-6zM5 7a2 2.500 0 1 0 .1 0zM19 7a2 2.500 0 1 0 .1 0zM10 3a2 2.500 0 1 0 .1 0zM15 3a2 2.500 0 1 0 .1 0z', fill),
+    tower: P('M6 21l2-11H5V3h3v3h2V3h4v3h2V3h3v7h-3l2 11z', fill),
+    nexus: P('M12 2l8 10-8 10-8-10z', fill)
+  };
+  const svg = s => { const i = el('i', 'sign'); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">${s}</svg>`; return i; };
+  const SHORT = { Damage: 'Damage', 'Ability power': 'Power', 'Attack speed': 'Attacks', 'Heal and shield': 'Heals', 'Magic resist': 'Resist', 'Move speed': 'Speed' };
+  const MINIONS = { melee: 'Melee minion', caster: 'Caster minion', cannon: 'Cannon minion', super: 'Super minion' };
+  const nameOf = u => u.kind === 'minion' ? MINIONS[u.type] || 'Minion' : u.name || u.type;
+
+  const box = document.getElementById('target');
+  let u = null; // who it is
+  let card = null, at = 0; // the last card, and the time in the match it is from
+  let asked = 0, lost = 0, now = 0; // now: the match's time, which stands still for them while they are out of sight
+  let most = {}; // the longest each thing was seen to last, for its little clock
+  let parts = null;
+
+  const clear = () => { if (u && o.net) o.look(null); u = card = parts = null; most = {}; box.hidden = true; };
+  const pick = q => {
+    if (!q) return clear();
+    if (q === u) return;
+    u = q; card = parts = null; most = {}; asked = lost = 0;
+    if (o.net) o.look(u.id);
+    draw(0);
+  };
+  const keyOf = q => q.a || q.s;
+  const take = c => {
+    card = c; at = o.w.t;
+    for (const q of c.fx) { const k = keyOf(q); if (!(q.t > 0)) delete most[k]; else if (!most[k] || q.t > most[k].last + .15) most[k] = { of: q.t, last: q.t }; else most[k].last = q.t; }
+    for (const k in most) if (!c.fx.some(q => keyOf(q) === k)) delete most[k];
+  };
+
+  function build() {
+    box.replaceChildren();
+    const champ = u.kind === 'champ';
+    box.className = (u.team === 0 ? 'ally' : u.team === 1 ? 'foe' : 'wild') + (champ ? '' : ' small');
+    const mug = el('div', 'mug'), lv = el('b'), main = el('div', 'main'), top = el('div', 'nm'), name = el('b', '', nameOf(u)), note = el('span');
+    mug.append(champ ? face(u.key) : svg(u.kind === 'building' ? SIGNS[u.type === 'nexus' ? 'nexus' : 'tower'] : SIGNS[u.kind]));
+    if (champ) mug.append(lv);
+    top.append(name, note);
+    const bar = c => { const d = el('div', c), a = el('i'), s = el('em'), t = el('span'); d.append(a, s, t); return d; };
+    const hp = bar('hp'), mana = bar('mana'), bag = el('div', 'bag'), st = el('div', 'st'), fx = el('div', 'fx');
+    mana.hidden = true;
+    main.append(top, hp, mana);
+    if (champ) main.append(bag);
+    box.append(st, mug, main, fx);
+    parts = { u, lv, name, note, hp, mana, bag, st, fx };
+  }
+  const fillBar = (d, v, max, shield = 0) => {
+    const tot = Math.max(1, max, v + shield), pc = x => ((Math.max(0, x) / tot) * 100).toFixed(1) + '%';
+    css(d.children[0], 'width', pc(v)); css(d.children[1], 'left', pc(v)); css(d.children[1], 'width', pc(shield));
+    txt(d.children[2], `${Math.ceil(Math.max(0, v))} / ${Math.round(max)}`);
+  };
+  /* name, words and picture of one thing on them */
+  const about = q => {
+    if (q.a) { const t = Tips.get(u, q.a, () => 0); return { name: t.name, text: t.text, pic: t.id, bad: q.bad }; }
+    const [name, text, sign, bad, pic] = STATES[q.s];
+    return { name, text: text(q.n || 0), sign, bad, pic };
+  };
+
+  function draw(dt) {
+    if (!u) return;
+    const champ = u.kind === 'champ', seen = o.view.units.includes(u);
+    if (!champ && (u.dead || u.gone)) return clear();
+    /* away for good: a minion nobody has seen for a while, or a player who left or changed champion */
+    lost = seen ? 0 : lost + dt;
+    if (lost > (champ ? 1 : 10) && (!champ || !(o.net ? o.net.score.some(q => q.id === u.id) : o.w.champs.includes(u)))) return clear();
+
+    if (o.net) {
+      const c = o.net.tg;
+      if (c && c !== card && c.id === u.id) take(c);
+    } else if (seen && (asked -= dt) <= 0) {
+      asked = .1;
+      take(Net.card(o.w, u));
+    }
+    if (!parts || parts.u !== u) build();
+    const D = parts, off = !seen || u.dead;
+    if (box.hidden) box.hidden = false;
+    if (box.classList.contains('off') !== !!off) box.classList.toggle('off', !!off);
+    txt(D.note, u.dead ? 'Dead' : !seen ? 'Out of sight' : card && card.sc ? card.sc.join(' / ') : '');
+    if (seen || !D.hp.lastChild.textContent) {
+      fillBar(D.hp, u.hp, u.max, u.shield || 0);
+      if (champ) txt(D.lv, u.level + '');
+    }
+    if (!card) return;
+    if (D.mana.hidden !== !card.mana) D.mana.hidden = !card.mana;
+    if (card.mana) fillBar(D.mana, ...card.mana);
+
+    const rows = o.sheet(card.st, u.def);
+    if (D.st.children.length !== rows.length) D.st.replaceChildren(...rows.map(([n, , more]) => { const d = el('div'); d.dataset.n = n; d.append(el('span', '', SHORT[n] || n), el('b')); return d; }));
+    rows.forEach(([, v], i) => txt(D.st.children[i].lastChild, v));
+
+    if (champ) {
+      const k = card.it.join();
+      if (D.bag.dataset.k !== k) {
+        D.bag.dataset.k = k;
+        D.bag.replaceChildren(...Array.from({ length: 6 }, (_, i) => { const d = el('div'), it = card.it[i]; if (it) { d.dataset.it = it; d.append(itemPic(it)); } return d; }));
+      }
+    }
+
+    if (seen) now = o.w.t;
+    const gone = Math.max(0, now - at);
+    const list = card.fx.filter(q => q.a || STATES[q.s]).map(q => ({ ...q, t: q.t > 0 ? Math.max(0, q.t - gone) : 0 }));
+    const k = list.map(keyOf).join();
+    if (D.fx.dataset.k !== k) {
+      D.fx.dataset.k = k;
+      D.fx.replaceChildren(...list.map(q => {
+        const a = about(q), d = el('i', 'tg' + (a.bad ? ' bad' : ''));
+        d.dataset.on = keyOf(q);
+        if (a.pic && ICONS[a.pic]) d.style.backgroundImage = icon(a.pic); else d.append(svg(a.sign || STATES.pop[2]));
+        d.append(el('s'), el('b'));
+        return d;
+      }));
+    }
+    list.forEach((q, i) => {
+      const d = D.fx.children[i], of = q.of || (most[keyOf(q)] || {}).of;
+      d.querySelector('s').style.setProperty('--p', q.t > 0 && of > 0 ? Math.min(1, q.t / of).toFixed(3) : 1);
+      txt(d.lastChild, q.n ? q.n + '' : '');
+    });
+  }
+
+  /* clicks go through the frame to nobody, and the page never says the cursor is on it, so the card for what the cursor rests on is found by place */
+  const on = (e, x, y) => { const r = e.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+  const hits = (x, y) => !!parts && !box.hidden && on(box, x, y);
+  function tip(x, y) {
+    if (!card || !hits(x, y)) return null;
+    for (const e of box.querySelectorAll('[data-it],[data-on],[data-n]')) {
+      if (!on(e, x, y)) continue;
+      if (e.dataset.it) return { e, item: e.dataset.it };
+      if (e.dataset.n) { const r = o.sheet(card.st, u.def).find(q => q[0] === e.dataset.n); return r && { e, t: { key: nameOf(u), name: `${r[0]} ${r[1]}`, text: r[2], rank: 1, rows: [] } }; }
+      const q = card.fx.find(q => keyOf(q) === e.dataset.on);
+      if (q) { const a = about(q); return { e, t: { key: a.bad ? 'Bad for them' : 'Good for them', name: a.name, text: a.text, rank: 1, rows: [], foot: '' } }; }
+    }
+    return null;
+  }
+  return { pick, clear, draw, tip, hits, STATES, get u() { return u; }, get card() { return card; } };
+};
+if (typeof module !== 'undefined') module.exports = Target;

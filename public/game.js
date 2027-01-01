@@ -321,6 +321,7 @@ function ready() {
   DD = ZT = D0;
   tilt();
   panel.close();
+  target.clear();
   fogA = null;
   ground();
   if (W3) W3.reset();
@@ -1263,8 +1264,8 @@ function under(ally, only, self) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
-    /* ally: also your own team, for the blue outline, yourself only with self */
+    if ((u.team === 0 && ally !== 'all' && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
+    /* ally: also your own team, for the blue outline, yourself only with self. 'all': just everybody, for the target frame */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
     const dy = h[1] - a[1];
@@ -1586,6 +1587,11 @@ cv.addEventListener('pointerdown', e => {
     castGo();
   } else if (e.button === 0 && swingIt && swingIt.click) {
     swingGo();
+  } else if (e.button === 0 && !target.hits(mouse.x, mouse.y)) {
+    /* a plain left click: whoever it is on goes into the frame at the top left, the street empties it. Nobody attacks */
+    const u = me && under('all', champOnly());
+    if (u && u !== target.u) picked = { u, t: 0 }; // their outline swells
+    target.pick(u);
   }
 });
 
@@ -2223,28 +2229,28 @@ function bagLive() {
 }
 
 /* every stat you have right now: [name, value, what it means]. They are always on show left of your face in the bottom bar (#mine),
-   and pointing there or at your face opens a card with what they mean. A new stat is a new line here */
-function sheet() {
+   and pointing there or at your face opens a card with what they mean. A new stat is a new line here and in
+   stats() in net.js. The target frame shows the same for whoever you clicked */
+function sheet(s = Net.stats(w, me), def = me.def) {
   const f = v => String(+v.toFixed(1));
   const cut = v => `Takes ${Math.round(100 - 1e4 / (100 + v))}% off`;
-  const crit = me.eff.roller ? Math.max(me.eff.roller.up, w.num.rules.crit) : w.num.rules.crit;
-  const drains = ['basic attacks', ...Object.keys(me.def.steals || {}).map(k => k.toUpperCase())].join(', ');
+  const drains = ['basic attacks', ...Object.keys((def && def.steals) || {}).map(k => k.toUpperCase())].join(', ');
   return [
-    ['Damage', f(me.ad), ''],
-    ['Ability power', f(me.ap), ''],
-    ['Attack speed', String(+w.rate(me).toFixed(2)), 'Attacks a second'],
-    ['Crit', f(me.crit) + '%', `Basic attacks crit for ${crit}% damage`],
-    ['Armor pen', f(me.pen) + '%', 'Ignores this much armor'],
-    ['Magic pen', f(me.mpen) + '%', 'Ignores this much magic resist'],
-    ['Life steal', f(me.steal) + '%', `Works on ${drains} only`],
-    ['Heal and shield', f(me.hsp) + '%', 'Makes yours this much bigger'],
-    ['Armor', f(me.armor), `${cut(me.armor)} physical damage`],
-    ['Magic resist', f(me.mr), `${cut(me.mr)} magic damage`],
-    ['Regen', f(w.heals(me)), 'Health a second'],
-    ['Tenacity', f(me.ten) + '%', 'Stuns and slows are this much shorter'],
-    ['Haste', f(me.haste), 'Shorter cooldowns'],
-    ['Move speed', String(Math.round(w.speed(me))), 'Right now, with everything that speeds you up or slows you']
-  ];
+    ['Damage', s.ad, f, ''],
+    ['Ability power', s.ap, f, ''],
+    ['Attack speed', s.rate, v => String(+v.toFixed(2)), 'Attacks a second'],
+    ['Crit', s.crit, v => f(v) + '%', `Basic attacks crit for ${s.critBy}% damage`],
+    ['Armor pen', s.pen, v => f(v) + '%', 'Ignores this much armor'],
+    ['Magic pen', s.mpen, v => f(v) + '%', 'Ignores this much magic resist'],
+    ['Life steal', s.steal, v => f(v) + '%', `Works on ${drains} only`],
+    ['Heal and shield', s.hsp, v => f(v) + '%', 'Makes yours this much bigger'],
+    ['Armor', s.armor, f, `${cut(s.armor)} physical damage`],
+    ['Magic resist', s.mr, f, `${cut(s.mr)} magic damage`],
+    ['Regen', s.regen, f, 'Health a second'],
+    ['Tenacity', s.ten, v => f(v) + '%', 'Stuns and slows are this much shorter'],
+    ['Haste', s.haste, f, 'Shorter cooldowns'],
+    ['Move speed', s.ms, v => String(Math.round(v)), 'Right now, with everything that speeds you up or slows you']
+  ].filter(q => q[1] != null).map(([n, v, say, more]) => [n, say(v), more]); // a minion has only some of them
 }
 const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
 function mine() {
@@ -2263,7 +2269,8 @@ function tip() {
   /* clicks go through your face and your stats to the street, so the page never says the cursor is on them */
   const over = q => { const r = q.getBoundingClientRect(); return mouse.x >= r.left && mouse.x < r.right && mouse.y >= r.top && mouse.y < r.bottom; };
   const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')));
-  const b = own ? $('mug') : hit && hit.closest('[data-a],[data-item]');
+  const far = !own && hit && hit.id === 'view' ? target.tip(mouse.x, mouse.y) : null; // on the target frame
+  const b = own ? $('mug') : far ? far.e : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
   if (b && b.closest('#shop')) {
     if (shopAt !== b.dataset.item) about(b.dataset.item);
@@ -2277,15 +2284,16 @@ function tip() {
     return;
   }
 
-  const it = items()[b.dataset.item];
-  const t = it
+  const ik = far ? far.item : b.dataset.item;
+  const it = items()[ik];
+  const t = far && far.t ? far.t : it
     ? {
         key: 'Item',
         name: it.name,
         text: Moba.noteOf(it),
         rank: 1,
         rows: [],
-        foot: `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
+        foot: far ? '' : `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
       }
     : b.id === 'mug'
       ? sheetTip()
@@ -2293,6 +2301,7 @@ function tip() {
   tipOn = t;
   const k = [
     t.id || t.name,
+    far && (far.item || t.text),
     t.rank,
     me.ad,
     me.ap,
@@ -2318,7 +2327,7 @@ function tip() {
       i.style.backgroundImage = icon(t.id);
       head.append(i);
     } else if (it) {
-      head.append(itemPic(b.dataset.item));
+      head.append(itemPic(ik));
     }
     nm.append(
       el('b', '', t.name),
@@ -2360,7 +2369,7 @@ function tip() {
       dl.append(el('dt', 'mut', q.n), dd);
     }
 
-    const can = t.max && w.canRank(me, b.dataset.a);
+    const can = !far && t.max && w.canRank(me, b.dataset.a);
     const foot =
       t.foot ||
       (can
@@ -2388,7 +2397,22 @@ function tip() {
       Math.max(12, innerWidth - z.width - 12)
     ) + 'px';
   box.style.top = Math.max(8, y - z.height - 10) + 'px';
+  if (far) {
+    box.style.left = clamp(a.left, 12, Math.max(12, innerWidth - z.width - 12)) + 'px';
+    box.style.top = $('target').getBoundingClientRect().bottom + 10 + 'px';
+  }
 }
+
+/* the target frame, see target.js */
+const target = Target({
+  el, face, itemPic, icon, sheet,
+  txt: (e, t) => txt(e, t),
+  css: (e, k, v) => css(e, k, v),
+  look: id => wire && wire.send({ k: 'look', id }),
+  get w() { return w; },
+  get net() { return net; },
+  get view() { return view; }
+});
 
 panel = Panel({
   houses: setHouses,
@@ -4503,6 +4527,7 @@ function hud(dt) {
   }
 
   bagLive();
+  target.draw(dt);
   tags();
   if ($('row').dataset.k !== barKey()) bar();
 

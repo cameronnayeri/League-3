@@ -34,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'target.js', 'aims.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -308,6 +308,8 @@ function hello(r, p) {
     coins: new Set(),
     items: '',
     st: '',
+    look: null, // whom they clicked, for the target frame
+    card: '',
     full: true
   });
   say(p, {
@@ -554,6 +556,16 @@ function feed(r, p, evs) {
     if (st !== p.st) {
       p.st = st;
       m.st = JSON.parse(st);
+    }
+  }
+
+  /* the target frame (public/target.js): everything about the one unit this player clicked, only while they can see it */
+  if (p.look != null && (slow || !p.card)) {
+    const q = v.units.find(q => q.id === p.look);
+    const c = q ? JSON.stringify(Net.card(w, q)) : p.card;
+    if (c !== p.card) {
+      p.card = c;
+      m.tg = JSON.parse(c);
     }
   }
 
@@ -1171,6 +1183,15 @@ wss.on('connection', ws => {
       }
 
       if (TOUCH.has(m.k)) p.act = t;
+
+      /* whom they clicked, or nobody. Only what they see is ever answered, see feed() */
+      if (m.k === 'look') {
+        if (!r.w || !p.u) return;
+        p.look = Number.isInteger(m.id) ? m.id : null;
+        p.card = '';
+        if (r.paused) feed(r, p, []);
+        return;
+      }
 
       if (r.arena && m.k === 'name') {
         p.name = clean(m.v);

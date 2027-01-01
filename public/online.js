@@ -324,6 +324,8 @@ function Match(go, settings, send) {
       late.push({ e: o, at: theirs ? m.n : 0 });
     }
 
+    if (m.tg) M.tg = m.tg; // whoever you clicked, for the target frame
+
     if (m.st) {
       Object.assign(w.opt, m.st.opt);
       w.bare[0] = !!m.st.bare;
