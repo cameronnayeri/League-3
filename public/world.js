@@ -508,7 +508,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       boulder.wall(z, items);
     } else if (z.k === 'giantrock') {
       boulder.rock(z, items);
-    } else if (crowKit.air(z, items)) {
+    } else if (crowKit.air(z, items) || jerryKit.air(z, items)) {
       // Crow's abilities
     } else if (tarot.flying(z, items)) {
       // her cards in the air
@@ -575,7 +575,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
-    if (crowKit.ground(z, col) || tarot.ground(z, col) || wetFloor(z, col)) return true;
+    if (crowKit.ground(z, col) || jerryKit.ground(z, col) || tarot.ground(z, col) || wetFloor(z, col)) return true;
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -1752,7 +1752,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card') {
       tarot.shot(s, items, s.x, s.y, dx, dy);
     }
-    else if (!crowKit.shot(s, items, s.x, s.y, dx, dy)) {
+    else if (!crowKit.shot(s, items, s.x, s.y, dx, dy) && !jerryKit.shot(s, items, s.x, s.y, dx, dy)) {
       flying(s, items, al, dt);
     }
   }
@@ -2041,6 +2041,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     boulder.tick(items, o.units, o.pos);
     tarot.tick(items, o.units, o.pos, o.sees, o);
     crowKit.tick(items, dt, o);
+    jerryKit.tick(items, dt, o);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o);
     env.charming(dt, items, o.units, o.pos, o.sees, o);
@@ -2456,7 +2457,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));
   share(Effects.crowKit(env));
-  const { boulder, tarot, crowKit } = env;
+  share(Effects.jerryKit(env));
+  const { boulder, tarot, crowKit, jerryKit } = env;
 
   /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in
      game coordinates */
@@ -2513,6 +2515,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     boulder,
     tarot,
     crowKit,
+    jerryKit,
     svPools,
     svShade: (...a) => env.svShade(...a),
     servo: u => {

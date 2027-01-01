@@ -175,6 +175,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Smokey's files
 
+- Second kit (`vKind` 2, a switch under Practice, the old one is the start until all of it is in): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
+
 - Players see the name Jerry, files and code say `smokey`.
 
 - Smoke: `public/fx/wisps.js`, for anything that smoulders: `wisp(key, x, y, z)` every picture. Each piece remembers where it left the tip, so it trails by itself. `wisp.on` on 0 brings the old puffs back.
@@ -394,6 +396,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's ring while her last bullet is ready sits around the middle of her revolver and has no lightning. With R and Q together her last bullet comes as fast as another quick shot, and the gun spin fits in between. Enemies now hear the warning during her last two quick shots
 - 2027-01-01: The small blobs in vent and brush smoke rise from below, in the shade at first, grow on the way up and melt in behind the top, instead of swelling up on the spot like pimples
 - 2027-01-01: Rook's shots left: the loud clicks are gone. The cylinder turns under each shot, deeper every time, with a faint ring. Her revolver has its own reload sounds
