@@ -4,7 +4,7 @@ The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/,
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
 tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
-hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. These places are in the size of the raw file: 1 is her height, she faces -y.
+hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
 clips: her walk, from the same file (stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
 public/hair.js swings the braid (bones hair0_0 and on) and the wheat (wheat0_0 and on), so neither gets keys."""
 import bpy, bmesh, glob, json, math, os, sys
@@ -14,7 +14,7 @@ from scipy import ndimage
 from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets'); ART = os.path.join(HERE, '..', 'art', 'crow')
 sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
-import moves, trim
+import moves, trim, cape
 T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30
 NAMES = {'Hips': 'hips', 'Spine': 'spine', 'Spine1': 'spine1', 'Spine2': 'chest', 'Neck': 'neck', 'Head': 'head', 'Shoulder': 'shoulder', 'Arm': 'arm', 'ForeArm': 'fore', 'Hand': 'hand', 'UpLeg': 'leg', 'Leg': 'shin', 'Foot': 'foot', 'ToeBase': 'toe'}
 def ours(n):
@@ -106,7 +106,8 @@ def body():
       if w > .005: (her.vertex_groups.get(n) or her.vertex_groups.new(name=n)).add([i], w, 'REPLACE')
   spurs = {i for g in parts for i in g if size(g)[2][1] < .09 and size(g)[1][0] > .07}
   gear = lambda x: max(0, min(1, (-.05 - x) / .05)) * .55           # what hangs on her right hip goes half with that leg
-  moves.add_bones(rig, [(f'hair0_{i}', f'hair0_{i - 1}' if i else 'head', Vector(p)) for i, p in enumerate(T['hair'])])
+  away = lambda z: Vector((0, T['braid'] * soft((.8 - z) / .1), 0))   # the braid hangs over her coat
+  moves.add_bones(rig, [(f'hair0_{i}', f'hair0_{i - 1}' if i else 'head', Vector(p) + away(p[2])) for i, p in enumerate(T['hair'])])
   zs = [q[2] for q in T['hair']]; n = len(zs) - 1; count = [0, 0, 0]
   for g in parts:
     (x0, x1), _, (z0, z1) = size(g)
@@ -120,7 +121,7 @@ def body():
     head = sum(x.weight for x in me.vertices[i].groups if names[x.group] in ('head', 'neck')) if p.z > .74 else 0; top = sum(x.weight for x in me.vertices[i].groups if names[x.group] == 'head')
     if (p.y > .09 and abs(p.x) < .07 and .29 < p.z < .74) or (p.y > .075 and abs(p.x) < .06 and .74 <= p.z < .87 and head > .5):
       f = next((j + (zs[j] - p.z) / (zs[j] - zs[j + 1]) for j in range(n) if p.z >= zs[j + 1]), n); f = max(0, min(n - .5, f)); hold = soft(f / .7); j = int(f + .5); k = f + .5 - j
-      w = {j: k, j - 1: 1 - k} if j else {0: 1}; give(i, [('head', 1 - hold)] + [(f'hair0_{q}', x * hold) for q, x in w.items() if 0 <= q < n]); count[0] += 1
+      w = {j: k, j - 1: 1 - k} if j else {0: 1}; give(i, [('head', 1 - hold)] + [(f'hair0_{q}', x * hold) for q, x in w.items() if 0 <= q < n]); me.vertices[i].co = Wi @ (p + away(p.z)); count[0] += 1
     elif p.z > .787 and top > .5 or p.z > .87 or p.z > .74 and top > .6: give(i, [('head', 1)]); count[1] += 1   # hat, face and front locks are stiff
   print('braid, head, gear', count)
   bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in spurs], context='VERTS'); bm.to_mesh(me); bm.free()
@@ -159,7 +160,7 @@ def body():
   for b in rig.pose.bones: b.matrix_basis.identity()
   moves.shape(rig, her, T['shape']); rig.scale = [s * T['height'] for s in rig.scale]; bpy.context.view_layer.update()
   feet = [(rig.matrix_world @ rig.data.bones['foot' + s].head_local).y for s in 'LR']; rig.location[0] = -(rig.matrix_world @ rig.data.bones['hips'].head_local).x; rig.location[1] = 2 - sum(feet) / 2; bpy.context.view_layer.update()
-  # her coat: cape.put(rig, her, T['cape']) goes here
+  moves.join(her, cape.put(rig, her, T['cape']))                     # her coat, see cape.py
 
   # ---------- moves ----------
   rig.data.pose_position = 'POSE'; ad = rig.animation_data_create(); done = []

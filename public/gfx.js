@@ -12,7 +12,7 @@ import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails, CAPE } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
-import { Hair, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
+import { Hair, BRAID, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -1724,11 +1724,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
+    if (by.cape0_0) inst.cape = new Tails(THREE, obj, CAPE, 'cape');
     if (by.hair0_0) {
       if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
-      inst.fro = new Hair(THREE, obj);
+      inst.fro = new Hair(THREE, obj, by.cape0_0 ? BRAID : {}, 'hair', inst.cape && [inst.skirt, inst.cape]); // a braid lies on a cape and goes with it
     }
-    if (by.cape0_0) inst.cape = new Tails(THREE, obj, CAPE, 'cape');
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.wheat0_0) inst.wheat = new Hair(THREE, obj, WHEAT, 'wheat'); // the stalk in somebody's mouth
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
@@ -2201,7 +2201,15 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
        the blended spot r of the way left a lurch while the walk faded into the idle */
     none();
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1;
-    if (a.from) use(a.from.clip, a.from.t, 1 - k);
+    /* a move that fades into itself, like her next shot while the last one is not over, needs to be there twice. With one the rest of
+       the weight went to how the model was made, so the arms jumped out to the sides for a moment */
+    const again = k < 1 && a.from && a.from.clip === a.clip && inst.actions[a.clip];
+    if (again && !inst.actions['2 ' + a.clip]) {
+      const x = (inst.actions['2 ' + a.clip] = inst.mixer.clipAction(again.getClip().clone()));
+      x.play();
+      x.enabled = false;
+    }
+    if (a.from) use((again ? '2 ' : '') + a.from.clip, a.from.t, 1 - k);
     use(a.clip, a.t, k);
     inst.mixer.update(0);
     if (C) {

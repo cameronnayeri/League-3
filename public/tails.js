@@ -37,15 +37,16 @@ export const FEEL = {
   tuck: 0,       // how far the top of loose cloth sinks in against his back, next to how far it stands off. Most at the back, none at the slit
   wall: 0,       // how far cloth can swing in toward the body, next to its length, when it may not go through. 0 is no limit, the legs alone hold it
   core: 0,       // 1: outward is seen from the bone the cloth hangs from, for a cape that is only behind her. 0: from the middle of the ring
+  most: 0,       // the fastest cloth can move next to where it wants to be, in its own lengths a second, so a quick turn never whips it round. 0 is no limit
   still: null    // other numbers for loose cloth while he stands still and his legs are calm, like { flare: 0 }
 };
 /* what is different for one model, by its name. Boulder: wide trousers next to his short legs, and a coat of loose, light cloth that flows and never bounces */
 export const OWN = { boulder: { leg: .47, shin: .47, foot: .3, speed: 1.15, settle: 1, trail: .16, hem: .6, stiff: .06, kick: .08, smooth: .2, give: 1.5, reach: 1.6, rounds: 4, fall: .8, flare: .3, over: 1.3, share: .8, rise: 60, wave: .42, beat: 1.1, still: { flare: 0, tuck: .35, over: 1.15, leg: .38, shin: .38, share: .7, rise: 8, speed: .8 } },
   drunk: { leg: .32, shin: .27, speed: 1.6, settle: .5, stiff: .25, rounds: 3 }, // Drunk: a short robe over wide hips
-  crow: { leg: .19, shin: .18, foot: .22, speed: 1.15, settle: .5, trail: .34, hem: .6, stiff: .3, part: 0, reach: .8, rounds: 3, wall: .03, core: 1 } }; // Crow: a long cape from her shoulders, open in front
+  crow: { leg: .19, shin: .18, foot: .22, speed: 1.15, settle: .8, trail: .26, hem: .7, stiff: .3, part: 0, reach: .6, most: 2, rounds: 3, wall: .03, core: 1 } }; // Crow: a long cape from her shoulders, open in front
 /* A short cape over the shoulders, like Crow's: the bones cape0_0, cape0_1 and so on, from the chest. Her arms are in the way instead of her legs, and the cloth lies on top of them (lift: how much of the push goes up).
    new Tails(THREE, model, CAPE, 'cape') */
-export const CAPE = { speed: 1.9, settle: .6, trail: .3, hem: .8, leg: .13, shin: .15, stiff: .3, part: 0, smooth: .25, give: 1.25, reach: 1.1, rounds: 3, lift: 1.1,
+export const CAPE = { speed: 1.9, settle: .8, most: 4, trail: .3, hem: .8, leg: .13, shin: .15, stiff: .3, part: 0, smooth: .25, give: 1.25, reach: 1.1, rounds: 3, lift: 1.1,
   limbs: [['armL', 'foreL'], ['foreL', 'handL', 'shin'], ['armR', 'foreR'], ['foreR', 'handR', 'shin']] };
 /* what changes while a pose made by hand counts fully */
 const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
@@ -128,6 +129,7 @@ export class Tails {
             if (b) { const q = b.p[i].p; M.copy(p).add(q).multiplyScalar(.5); D.copy(a.dir).add(b.dir).normalize(); m = this.out(M, D, size); if (m) { p.addScaledVector(D, m); q.addScaledVector(D, m); }
               M.copy(p).add(q).add(a.p[i - 1].p).add(b.p[i - 1].p).multiplyScalar(.25); m = this.out(M, D, size); if (m) { p.addScaledVector(D, m); q.addScaledVector(D, m); } } } }
         for (const c of L) for (let i = 1; i <= n; i++) { const q = c.p[i], o = c.p[i - 1].p; A.copy(q.p).sub(o); let l = A.length(); if (l < 1e-6) { A.copy(q.t).sub(c.p[i - 1].t); l = A.length() || 1; } q.p.copy(o).addScaledVector(A, q.len * size / l); } } // every piece keeps its length
+      if (s.most) for (const c of L) for (let i = 1; i <= n; i++) { const q = c.p[i], top = s.most * long * h * q.k; B.copy(q.at).sub(q.was).divideScalar(steps).add(q.old); const d = A.copy(q.p).sub(B).length(); if (d > top) q.p.copy(B).addScaledVector(A, top / d); }
       for (const c of L) for (let i = 1; i <= n; i++) { const q = c.p[i]; if (q.p.z < 2 * size) q.p.z = 2 * size; A.copy(q.p).sub(q.t); const l = A.length(), m = far * q.k; if (l > m) q.p.copy(q.t).addScaledVector(A, m / l); if (s.wall) { const d = A.copy(q.p).sub(q.t).dot(c.dir) + long * s.wall * q.k; if (d < 0) q.p.addScaledVector(c.dir, -d); } A.copy(q.p).sub(q.old).divideScalar(h); q.v.lerp(A, s.kick); } }
     for (const c of L) { PQ.copy(HQ); for (let i = 0; i < n; i++) { const o = c.b[i]; A.copy(c.p[i + 1].hang).sub(c.p[i].hang).normalize(); B.copy(c.p[i + 1].p).sub(c.p[i].p).normalize(); DQ.setFromUnitVectors(A, B); WQ.copy(DQ).multiply(HQ).multiply(c.world[i]); o.quaternion.copy(PQ.invert()).multiply(WQ); PQ.copy(WQ); } c.b[0].updateMatrixWorld(true); }
   }

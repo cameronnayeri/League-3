@@ -30,6 +30,7 @@ const mk = () => {
 {
   const at = f => path.join(__dirname, '../public/assets', f), b = fs.readFileSync(at('crow.glb')), J = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12))), names = new Set(J.nodes.map(n => n.name));
   ok('her model has bones for the braid and the wheat', names.has('hair0_7') && names.has('wheat0_3') && names.has('handR'));
+  ok('her jacket has bones for the long cape and the one over her shoulders', ['tail0_0', 'tail8_3', 'cape0_0', 'cape7_1'].every(n => names.has(n)));
   ok('and the moves the game plays', ['idle', 'walk', 'attack'].every(n => J.animations.some(a => a.name === n)));
   /* one key is only how they rest, the export writes that for every bone */
   const loose = J.animations.flatMap(a => a.channels.filter(c => J.accessors[a.samplers[c.sampler].output].count > 1).map(c => J.nodes[c.target.node].name)).filter(n => /^(hair|wheat|tail|cape)\d/.test(n));

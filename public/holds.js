@@ -26,7 +26,7 @@ const LIST = {
       idle: { at: [-3.7089, 6.3734, -2.6976], turn: [0, 0, 0.00198, 1], size: 1 },
       soak: { at: [-16.4174, 4.6538, -2.8423], turn: [0, 0, 0, 0.99999], size: 1 } } }
   },
-  crow: { repeater: {file: 'held/repeater.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [-0.4461, -0.3438, -0.7059, 0.4296], hands: {L: {at: [3.89, 5.95, 14.89], turn: [-0.1718, 0.3066, 0.8764, 0.3292]}}, in: {attack: {turn: [-0.688, -0.438, -0.1454, 0.5601], hands: {L: {at: [4.68, -1.29, 14.64], turn: [-0.0019, 0.496, 0.4245, 0.7575]}}}, walk: {turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}}}} } // Claude's first guess, until Cameron places it
+  crow: { repeater: {file: 'held/repeater.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [-0.4461, -0.3438, -0.7059, 0.4296], hands: {L: {at: [3.89, 5.95, 14.89], turn: [-0.1718, 0.3066, 0.8764, 0.3292]}}, in: {attack: {turn: [-0.688, -0.438, -0.1454, 0.5601], hands: {L: {at: [4.68, -1.29, 14.64], turn: [-0.0019, 0.496, 0.4245, 0.7575]}}}}} } // Claude's first guess, until Cameron places it
 };
 
 /* what the tool can show, and the things in each model. A piece that hangs on another (a blade on its handle) is not in here, it comes along */
