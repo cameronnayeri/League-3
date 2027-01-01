@@ -44,8 +44,10 @@ function Match(go, settings, send) {
   for (const u of w.units) byId.set(u.id, u);
   let n = 0;
   let seq = 0;
+  let ran = 0;
   let queue = [];
   let touch = 0;
+  let touchS = 0; // the newest command at that time. On a shaky line the server can be past that step without having heard of it yet
   let rt = 0;
   let clock = null;
   let jit = 0;
@@ -114,6 +116,7 @@ function Match(go, settings, send) {
     }
     n++;
     for (const { s, c: cmd } of queue) {
+      ran = s;
       anchor.set(s, n);
       if (!['sync', 'rank', 'buy', 'sell'].includes(cmd.k)) w.send('me', cmd);
     }
@@ -134,7 +137,7 @@ function Match(go, settings, send) {
     w.shots = w.shots.filter(q => !q.gone0);
     const ev = w.events.filter(e => LOCAL.has(e.k));
     for (const e of ev) {
-      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') touch = n;
+      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') { touch = n; touchS = ran; }
       echo.push({ k: e.k + (e.s || ''), n });
     }
     echo = echo.filter(e => n - e.n < 90);
@@ -539,7 +542,7 @@ function Match(go, settings, send) {
     }
     if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
 
-    const quiet = at == null || at >= touch;
+    const quiet = at == null || (at >= touch && ack >= touchS);
     u.rhN = mine[p.rhN] || 0;
     u.rhT = 9;
     u.echoT = mine[p.echoT] || 0;

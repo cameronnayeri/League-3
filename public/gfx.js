@@ -2180,7 +2180,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
   /* over: { clip, t, k, legs }: a second move on top of the first, k of it. Her hips and legs take legs of that, so she can draw a pistol
      while she runs. Read straight from the move, without the mixer, so the move below stays as it is */
   const LEGS = /^(hips|leg|shin|foot|toe)/;
-  function lay(inst, o) {
+  function layOver(inst, o) {
     const x = inst.actions[o.clip];
     if (!x) return;
     const l = ((inst.lays ||= {})[o.clip] ||= x.getClip().tracks.map(t => {
@@ -2276,7 +2276,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       }
     }
 
-    if (a.over && a.over.k > 0) lay(inst, a.over);
+    if (a.over && a.over.k > 0) layOver(inst, a.over);
 
     for (const b of inst.hid || []) b.scale.setScalar(1);
     inst.hid = a.hide ? inst.bones.filter(b => a.hide.includes(b.name)) : null;
