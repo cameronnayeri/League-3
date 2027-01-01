@@ -32,6 +32,7 @@ const { srv, player, server, started } = online();
   await wait(60);
   a.cmd({ k: 'attack', id: foe().id });
   await until(() => a.me.wind && !a.me.dash, 1500);
+  await wait(50); // not in the very first moment: with a slow line the server can still be in the roll then, and there E chains straight on
   a.cmd({ k: 'e', x: a.me.x, y: Y - 500 });
   await wait(450);
   ok('her page: one attack, then the second roll', n0 === a.me.def.kit.pMag && loose(A) === 1 && cnt(A, 'croweroll') === 2, loose(A), cnt(A, 'croweroll'));
