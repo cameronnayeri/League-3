@@ -52,13 +52,13 @@
       const plain = !drawnElse();
       if (e.s === 'crowq') {
         if (plain) { const [dx, dy, off] = shoot(e, GUN, 1), x = e.x + dx * off, y = e.y + dy * off; burst(x, y, 78, .11); spray(x, y, dx, dy, 5, 700); }
-        play('servobig', { x: e.x, y: e.y }, 1.15);
+        play('crowshot', { x: e.x, y: e.y }, 1.1, mine ? 1 : .6); // her own gun, a bit higher, until Q has its own
       } else if (e.s === 'crowqhop') {
         if (plain) shoot(e, 0, .85);
       } else if (e.s === 'crowqhit') {
         const dx = e.dx || 0, dy = e.dy || 0, power = 1 + .3 * (e.hard || 0);
         if (plain) { burst(e.x, e.y, 62 * power, .12); spray(e.x, e.y, -dx, -dy, Math.round(8 * power), 620); }
-        play('pahit', { x: e.x, y: e.y }, 1 + .12 * e.n, 1);
+        play('crowhit', { x: e.x, y: e.y }, 1 + .12 * e.n, mine ? 1.3 : .8);
         if (e.u && e.t && e.t.x != null) window.W3.hit({ key: e.u.key, team: e.u.team, x: e.t.x - dx * 90, y: e.t.y - dy * 90 }, e.t, 1.4, mine);
       }
     },
