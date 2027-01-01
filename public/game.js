@@ -630,7 +630,7 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
-const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbgo: 'bbrush', bbrocket: 'bbcrack', bbboom: 'bboom', bbcatch: 'thump', bbwind: 'none', bbcut: 'none', bbmark: 'none', bbnew: 'none', bbtwo: 'bbcrack' };
+const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbgo: 'bbrush', bbrocket: 'bbcrack', bbboom: 'bboom', bbcatch: 'thump', bbwind: 'none', bbcut: 'none', bbmark: 'none', bbnew: 'none', bbtwo: 'bbtwo' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamspot: 'none', roamspotoff: 'none', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlamp: 'rthrow', roamtake: 'rback', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
 // his Q and W reaching someone. Minions are quieter, or a whole wave drowns out the rest
@@ -977,6 +977,7 @@ function react(e) {
         if (e.s === 'bbbonk' || e.s === 'bbthru' || e.s === 'bbland' || e.s === 'bbslam' || e.s === 'bbboom') B.hop(e);
         if (e.s === 'bbcatch') B.caught(e);
         if (e.s === 'bbtoss') B.gone(e);
+        if (e.s === 'bbtwo') S('bbping', e, 1, 1);
       }
       if (e.u && e.u.key === 'snorkel') snorkHeard(e);
       if (e.u && e.u.key === 'drunk') drunkHeard(e);

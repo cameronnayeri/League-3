@@ -257,7 +257,9 @@ const Snd = (() => {
   REC.batk[0] = ['boulder/batk', 'boulder/batk', 'boulder/batk', 'boulder2/batk_1', 'boulder2/batk_2', 'boulder2/batk_3']; // two picks that take turns
   REC.broll[0] = ['boulder2/brollloop'];
   /* Beebo's bat: the air before it and the crack of the wood. From tools/sfx/beebo.json with npm run sfx beebo */
-  Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1]});
+  Object.assign(REC, {bbrush:[['beebo/bbrush_1','beebo/bbrush_2','beebo/bbrush_3'],0.2,0.03,1],bbcrack:[['beebo/bbcrack_1','beebo/bbcrack_2','beebo/bbcrack_3','beebo/bbcrack_4','beebo/bbcrack_5'],0.62,0.05,1],
+    /* Two hits: the same crack, played higher so it rings, with the coin's chime on top (bbping) */
+    bbtwo:[['beebo/bbcrack_2','beebo/bbcrack_4'],0.7,0.05,1.5],bbping:[['ui/coin'],0.34,0.04,1.35]});
   /* Gimbal's, named after what happens (show in his block in champs.js). gimbalbig and gimbalbighit: Q's shot, gimballaser: R's.
      From tools/sfx/gimbal.json with npm run sfx gimbal */
   const GIMBAL = {gimbalshot:[4,0.3,0.04],gimballand:[4,0.24,0.04],gimbalq:[3,0.28,0.06],gimbalbig:[3,0.6,0.1],gimbalbighit:[3,0.6,0.08],gimbalwc:[3,0.22,0.04],gimbalw:[3,0.4,0.08],gimbalwhit:[3,0.3,0.05],gimbaleup:[3,0.2,0.03],gimbale:[3,0.4,0.05],gimbalehit:[3,0.7,0.09],gimbalcatch:[2,0.45,0.06],gimbalr:[3,0.55,0.1],gimballaser:[5,0.25,0.04]};

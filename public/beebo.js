@@ -296,7 +296,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
         const a = aim(u, c), go = Math.max(1, march(u, a[0], a[1], K.dLen)); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
         u.eN = Math.max(0, (u.eN ?? Math.round(K.dN)) - 1); if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); u.cd.e = u.eN > 0 ? 0 : u.eR;
         u.dash = { dx: a[0], dy: a[1], left: go, v: K.dFast, slide: 1, step() { if (u.dash) u.dash.v = Math.max(K.dFast * .5, u.dash.v - K.dFast * 1.5 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);
-        show(u, 'bbdive', { v: 'none', dx: a[0], dy: a[1], n: go, slide: 1 }); move(u, 'dive', go / K.dFast * 1.3); return; }
+        show(u, 'bbdive', { v: 'none', dx: a[0], dy: a[1], n: go, slide: 1 }); move(u, 'slide', .2); return; }
       cd(u, 'e'); const spot = z && !z.on && z.how === 'shot' && z.up > 25 ? { x: z.tx, y: z.ty } : null, to = spot && far(spot, c) < K.eHelp && far(u, spot) < K.eLen + 60 ? spot : c;
       const a = aim(u, to), go = Math.max(1, march(u, a[0], a[1], cl(a[2], 120, K.eLen))), t = go / (K.eFast * .95), lose = K.eFast * T / t;
       u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.bbDive = t + K.eLie;
