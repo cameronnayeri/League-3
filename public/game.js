@@ -912,6 +912,7 @@ function react(e) {
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
       S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
+      if (W3 && e.u.key === 'crow') W3.crowKit.lever(e.u, mine ? 1 : .55, S);
       if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
       if (W3 && W3.restyled('loose', e)) return;
       if (fancy(e.u)) {
