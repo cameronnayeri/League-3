@@ -35,6 +35,7 @@ fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0,
   const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
   for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
   const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
+fresh(); ev('crowlow', { n: 1 }); ev('crowlow', { n: 0 }); S.heard({ s: 'crowlow', u, n: 1 }, false, play); ok('low ammo: twice, the last one deeper, and nobody else hears it', said() === 'crowlow,crowlow' && log[1][2] < log[0][2], said());
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');

@@ -38,6 +38,11 @@ const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; //
   ok('the crow is away on both', a.me.crC > 0 && crow() && crow().crC > 0, a.me.crC, crow() && crow().crC);
   await wait(5500);
   ok('and back on both', !(a.me.crC > 0) && crow() && !(crow().crC > 0) && a.w.rangeTo(a.me, foe()) === far);
+  A.ev.length = 0;
+  a.cmd({ k: 'attack', id: foe().id });
+  await until(() => cnt(A, 'crowload') > 0, 12000);
+  await wait(400);
+  ok('over a slow line too, the low ammo sound comes twice before she reloads', cnt(A, 'crowlow') === 2 && cnt(A, 'crowload') === 1, cnt(A, 'crowlow'), cnt(A, 'crowload'));
   srv.kill();
   process.exit();
 })().catch(e => { console.log(e); srv.kill(); process.exit(1); });

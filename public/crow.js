@@ -46,7 +46,7 @@
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
-   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
+   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowlow { n } that shot left only n, 1 or 0 (not while the special bullet is in), crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
 (root => {
 const T = 1 / 60, KEYS = 'qwer';
 if (typeof require === 'function' && typeof window === 'undefined') for (const k of KEYS) require(`./crow/${k}.js`);
@@ -87,6 +87,7 @@ const gunOf = ({ k, show, move }) => {
       s.special = gun.special(u) ? 1 : 0;
       if (s.special) gun.disarm(u);
       u.crN = Math.max(0, gun.left(u) - 1);
+      if (u.crN < 2 && !s.special && !gun.armed(u)) show(u, 'crowlow', { v: 'none', n: u.crN });
       if (!u.crN) gun.start(u);
     },
     tick(u) {
