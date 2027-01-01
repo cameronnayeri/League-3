@@ -218,6 +218,7 @@ const Snd = (() => {
     crowbang: [['crow/bang1', 'crow/bang2'], 0.42, 0.06, 1],
     crowroll: [['crow/roll1', 'crow/roll2', 'crow/roll3'], 0.29, 0.04, 1],
     crowquick: [['crow/load1', 'crow/load2', 'crow/load3', 'crow/load4'], 0.54, 0.04, 1], // the roll fills her gun
+    crowlow: [['crow/low1', 'crow/low2', 'crow/low3'], 0.13, 0.04, 1], // under the shot that leaves one, and under the last one. Claude's first choice, Cameron has not picked yet
     crowreload: [['crow/reload1', 'crow/reload2', 'crow/reload3'], 0.36, 0.04, 1], // after six shots, 1.8 s with the lever at the end
     crowbell: [['crow/rbell'], 0.42, 0.1, 1], // R pressed, the pick with the bell ringing longer, as asked
     crowready: [['crow/ready1', 'crow/ready2'], 0.41, 0.08, 1], // her last bullet is next, the pick with a raven added, as asked

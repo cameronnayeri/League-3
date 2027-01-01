@@ -17,6 +17,7 @@ const mk = () => {
   t.w.send('me', { k: 'attack', id: t.d.id });
   t.go(30, () => t.gun.loading(t.u) > 0);
   ok('the reload starts after the last shot', t.n('loose') === t.K.pMag && t.n('crowload') === 1, t.n('loose'));
+  ok('the last two shots say that she runs low', t.ev.filter(e => e.s === 'crowlow').map(e => e.n).join() === '1,0');
   const long = t.go(5, () => !(t.gun.loading(t.u) > 0));
   ok('no shot while she reloads, and then a full gun again', t.n('loose') === t.K.pMag && t.gun.left(t.u) === t.K.pMag && Math.abs(long - t.K.pLoad) < .05, long.toFixed(2));
   t.go(1.2);

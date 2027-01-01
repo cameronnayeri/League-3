@@ -4,6 +4,7 @@
 window.CrowSound = env => {
   const LEVER = .21, KILL = .12; // the lever clicks that long after a shot, the kill is heard that long after the hit
   const UP = [0, 2, 4, 7]; // half tones: every bounce of Q is a note higher
+  const LOW = [[2 ** (-3 / 12), 1], [1, .75]]; // low ammo, by the shots left: how high, how loud. The last one is deeper, like an emptier gun
   let later = [], loads = new Map(), shots = new Map(), hits = new Map(), big = new Map(), pistol = new Map();
   env.wipe.push(() => { later = []; for (const m of [loads, shots, hits, big, pistol]) m.clear(); });
   const cut = s => { try { if (s) s.stop(); } catch {} };
@@ -37,6 +38,7 @@ window.CrowSound = env => {
         case 'crowwbang': return void play('crowbang', at, 1, mine ? 1 : .85);
         case 'croweroll': return void play('crowroll', u, 1, v);
         case 'crowload': noLever(u); unload(u); loads.set(u.id, { u, at: env.NOW, d: e.d, s: play('crowreload', u, 1, v) }); return;
+        case 'crowlow': if (mine && LOW[e.n]) play('crowlow', u, ...LOW[e.n]); return; // only for whoever plays her: enemies should count her shots themselves
         case 'crowloaded': {
           const q = loads.get(u.id), slow = q && env.NOW - q.at > q.d - .15; // the slow reload has the lever in it already
           if (slow) loads.delete(u.id); else { unload(u); play('crowquick', u, 1, v); }
