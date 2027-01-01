@@ -300,6 +300,7 @@ t=mk('clobber');t.u.x=t.u.px=-400;t.go(.05);t.s({k:'r',x:0,y:Y});t.go(.2);ok('R 
       if (M.dist(q, { x, y }) > 5) continue;
       Object.assign(v.u, { x: spot.x, y: spot.y, px: spot.x, py: spot.y, cast: null, inv: 0, dash: null, rest: 0, order: null, dead: false, stun: 0 });
       v.u.cd.r = 0;
+      v.u.mana = v.u.manaMax;
       Object.assign(v.d, { x: q.x, y: q.y, px: q.x, py: q.y, up: 0, stun: 0, rT: 1, rBy: v.u, dead: false, inv: 0, hp: v.d.max });
       if (M.dist(q, spot) < 300) continue;
       v.s({k:'r',x:q.x,y:q.y});

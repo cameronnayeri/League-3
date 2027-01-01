@@ -1436,7 +1436,7 @@ function castStart(k) {
   const again = w.again(me, k) > 0;
   const why = !me.rank[k]
     ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
-    : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k));
+    : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k) || (w.short(me, k) ? 'Not enough mana' : ''));
   if (why) {
     if (me.cd[k] > 0 && !again) flash[k] = .18;
     say(why, 'red');
@@ -2124,6 +2124,7 @@ function bar() {
     b.dataset.a = k;
     b.append(el('s'), el('b', '', k === 'passive' ? '' : k.toUpperCase()), el('i'), el('u'));
     if (sm) b.lastChild.remove();
+    else b.append(el('em')); // what it costs
     const t = Tips.get(me, k, w.cool);
     b.style.backgroundImage = icon(t.id);
     b.setAttribute('aria-label', `${t.key}. ${t.name}. ${t.text}`);
@@ -2152,7 +2153,7 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="mana"><i id="mp"></i><span id="mpn"></span></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
@@ -2247,6 +2248,7 @@ function sheet(s = Net.stats(w, me), def = me.def) {
     ['Armor', s.armor, f, `${cut(s.armor)} physical damage`],
     ['Magic resist', s.mr, f, `${cut(s.mr)} magic damage`],
     ['Regen', s.regen, f, 'Health a second'],
+    ['Mana regen', s.mreg, f, 'Mana a second'],
     ['Tenacity', s.ten, v => f(v) + '%', 'Stuns and slows are this much shorter'],
     ['Haste', s.haste, f, 'Shorter cooldowns'],
     ['Move speed', s.ms, v => String(Math.round(v)), 'Right now, with everything that speeds you up or slows you']
@@ -3034,7 +3036,7 @@ function skills() {
 
   const read = (b, a) => {
     for (const q of row.children) q.classList.toggle('on', q === b);
-    h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s'));
+    h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s' + (c.cost[a][0] ? `, ${c.cost[a][0]} mana` : '')));
     say.textContent = c[a][1];
   };
 
@@ -3570,6 +3572,14 @@ function bars(u, x, y) {
   const q = over(u, x, y, z);
   if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8);
   const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1);
+  if (u.manaMax > 0) {
+    // mana, a thin line under it
+    const nr = near(), wd = 110 * nr, y0 = b[1] + Math.max(2, 10 * nr) + 2, h = Math.max(2, 4 * nr);
+    g.fillStyle = '#000';
+    g.fillRect(b[0] - 2, y0 - 1, wd + 4, h + 3);
+    g.fillStyle = '#86cbff';
+    g.fillRect(b[0], y0, wd * clamp(u.mana / u.manaMax, 0, 1), h);
+  }
   {
     const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
     const ex = H && H.exec ? H.exec(me) : 0;
@@ -4496,9 +4506,10 @@ function hud(dt) {
         ? ' up'
         : re || q.on || (k === 'f' && me.buffs.rush)
           ? ' act'
-          : rank && cd <= 0 && !(gp > 0) && !(spell && w.need(me, k))
+          : rank && cd <= 0 && !(gp > 0) && !(spell && (w.need(me, k) || w.short(me, k)))
             ? ' rdy'
             : '') +
+      (spell && rank && w.short(me, k) ? ' low' : '') +
       (can ? ' up' : '') +
       (can && !(cd > 0) && !re && !q.t ? ' plus' : '') +
       ((rank && (gp > 0 || (cd > 0 && !re))) || greyN < 4 ? ' cd' : '');
@@ -4524,6 +4535,12 @@ function hud(dt) {
       b.n0 = rank;
       b.children[3].style.setProperty('--n', rank);
     }
+    if (spell) {
+      const c = rank ? w.cost(me, k) : 0;
+      txt(b.children[4], c ? c + '' : '');
+      const poor = !!rank && w.short(me, k);
+      if (b.children[4].classList.contains('poor') !== poor) b.children[4].classList.toggle('poor', poor);
+    }
   }
 
   bagLive();
@@ -4536,6 +4553,8 @@ function hud(dt) {
   css($('sh'), 'left', ((me.hp / tot) * 100).toFixed(1) + '%');
   css($('sh'), 'width', ((me.shield / tot) * 100).toFixed(1) + '%');
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
+  css($('mp'), 'width', ((me.mana / Math.max(1, me.manaMax)) * 100).toFixed(1) + '%');
+  txt($('mpn'), me.manaMax ? `${Math.floor(me.mana)} / ${me.manaMax}` : '');
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
   mine();

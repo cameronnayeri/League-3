@@ -255,13 +255,13 @@ for (const [id, [name, kit, base, up, ap, n]] of Object.entries(parts)) {
 /* ---------- 3. her numbers and cards ---------- */
 const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies', magic: 1,
-  hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, mr: 18, mrG: 2, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, wind: .22, shot: 1500,
+  hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, mr: 18, mrG: 2, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .22, shot: 1500,
   passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
   q: ['The spread', 'Tap to place the Chariot. Hold to go through the cards, always in the same order, and let go to place the one that is up: the Chariot shields allies, the Tower damages enemies, the Star heals allies, the Hanged Man slows enemies, the Sun makes allies deal more damage. A card stays on the street for a while. The first four do a lot when they land and the rest over time to whoever stands on them. Her own cards help her too. She can walk while holding.'],
   w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed: they walk to each other, slowed by half. Without a second card, part of the cooldown is given back.'],
   r: ['Wheel of Fortune', 'Makes Q ready at once. For a while Q needs no holding and has no cooldown: each press places the next card right away, in the same order, starting with the Chariot. Ends after the fifth card.'],
-  cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
+  cost: { q: [65, 5], w: [75, 5], e: [70, 5], r: [120, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
   dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qWait', 'qSpeed', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rGap'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['at', 750, 0, 0, .7] /* which card and where: wants and spotFor */, w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },

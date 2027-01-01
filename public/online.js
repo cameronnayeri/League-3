@@ -146,6 +146,7 @@ function Match(go, settings, send) {
       y: me.y,
       atk: me.atk,
       cd: { ...me.cd },
+      mana: me.mana,
       lk: me.lk ? me.lk.id : 0,
       ext: me.ext || 0,
       halt: me.halt || 0
@@ -383,6 +384,8 @@ function Match(go, settings, send) {
   function dress(u, a, all) {
     u.hp = a[c.hp];
     u.max = a[c.max];
+    u.manaMax = a[c.manaMax];
+    if (u.pid !== 'me') u.mana = a[c.mana]; // your own is spent at once by your page, see fixMe
     u.level = a[c.level];
     u.shield = a[c.shield];
     u.as = a[c.as];
@@ -587,6 +590,7 @@ function Match(go, settings, send) {
       u.y = u.py = sy;
       M.off.x = M.off.y = 0;
       for (const k of 'qwerdf') u.cd[k] = mine[p['cd' + k]];
+      u.mana = a[c.mana];
       hist.clear();
       if (was && !u.dead) {
         u.order = null;
@@ -706,8 +710,8 @@ function Match(go, settings, send) {
       for (let i = at; i <= n; i++) {
         const o = hist.get(i);
         if (o) {
-          if (k === 'atk') {
-            o.atk = Math.max(0, o.atk + e);
+          if (k === 'atk' || k === 'mana') {
+            o[k] = Math.max(0, o[k] + e);
           } else {
             o.cd[k] = Math.max(0, o.cd[k] + e);
           }
@@ -717,6 +721,9 @@ function Match(go, settings, send) {
 
     even('atk', a[c.atk], h.atk, e => {
       u.atk = Math.max(0, u.atk + e);
+    });
+    even('mana', a[c.mana], h.mana, e => {
+      u.mana = Math.min(u.manaMax, Math.max(0, u.mana + e));
     });
     for (const k of 'qwerdf') {
       even(k, mine[p['cd' + k]], h.cd[k], e => {

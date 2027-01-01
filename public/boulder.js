@@ -274,13 +274,13 @@ const dmg = {
   r2: ['Outer circle', [150, 235, 320], { ap: .6, kit: 'rO' }] };
 put('boulder', {
   name: 'Boulder', role: 'Fighter. Keeps boulders bouncing, and drops a giant rock', magic: 1,
-  hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .62, asG: 2.2, ms: 335, range: 100, body: 58, regen: 5, wind: .2,
+  hp: 640, hpG: 105, ad: 62, adG: 3.2, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .62, asG: 2.2, ms: 335, range: 100, body: 58, regen: 5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, wind: .2,
   passive: ['Momentum', 'Each time one of his abilities hits an enemy champion, or he bounces or swings his own boulder, he moves faster for a while. This stacks.'],
   q: ['Rolling boulder', 'Throws a boulder that rolls through enemies, bouncing off walls. Press Q while boulders are inside the circle around him to bounce them all toward the cursor, also during the cooldown. Each boulder can be bounced once, and once more after every wall it hits, with a short wait in between. That, and bouncing off his own wall, also lets it roll on for longer. With no boulder in the circle, Q throws another one, up to three at once. Each bounce lets it hit the same enemies again, but the same boulder hurts the same enemy less each time. A new boulder, or one powered up by E, does full damage.'],
   w: ['Rock wall', 'Raises a curved wall of rock at the cursor, curving away from him. It blocks movement and his boulders bounce off it. Each bounce makes it last a second longer. After three of those bounces it explodes, hurting and stunning every enemy around it.'],
   e: ['Dash and swing', 'A short dash that stops at the cursor, then he swings in a full circle around himself, hurting enemies. A boulder it hits grows bigger, with metal spikes, and flies toward the cursor, faster and with its full range again. It still bounces off walls and with Q, and explodes at the first enemy it touches, slowing everyone close by and dealing the damage of Q plus a bonus. It counts as a new boulder, so it does full damage to enemies it already hit. If the explosion hits an enemy champion, E is ready 2 seconds sooner.'],
   r: ['Giant rock', 'Throws a giant rock high into the air at the cursor. When it lands, everyone in the inner circle takes heavy damage, is thrown into the air and is stunned after landing. Everyone in the bigger circle around it takes less damage and is slowed.'],
-  cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [11, 10.5, 10, 9.5, 9], r: [100, 85, 70] },
+  cost: { q: [40, 3], w: [50, 3], e: [45, 3], r: [80, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [11, 10.5, 10, 9.5, 9], r: [100, 85, 70] },
   dmg, quiet: inRows(dmg), make: rules,
   snd: { wind: 'batk', swing: 'bhit' }, plan: ['boots', 'blade', 'vest', 'riot', 'stone', 'runners', 'cutter', 'bright', 'spiked', 'prism', 'opener', 'booth'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },

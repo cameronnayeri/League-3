@@ -9,7 +9,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 200, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 200, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -78,7 +78,7 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
 }
 tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.assist', 'All champions', 'Assist counts for', 0, 60, 1, ' s'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
-tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
+tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
   T('BLINK.len', 'Blink distance', 50, 2000, 10, ' units'); T('BLINK.cd', 'Blink cooldown', 1, 600, 1, ' s'); T('RUSH.up', 'Rush speed', 0, 3, .05, ' x'); T('RUSH.dur', 'Rush lasts', 1, 30, .5, ' s'); T('RUSH.cd', 'Rush cooldown', 1, 600, 1, ' s');
   S('ignite', 'dmg', 'Ignite damage at level 1', 0, 1000, 5); S('ignite', 'dmgLv', 'Ignite damage added per level', 0, 200, 1); S('ignite', 'dur', 'Ignite lasts', .5, 20, .5, ' s'); S('ignite', 'cut', 'Ignite cuts healing by', 0, 100, 5, '%'); S('ignite', 'range', 'Ignite range', 100, 2000, 10, ' units'); S('ignite', 'cd', 'Ignite cooldown', 1, 600, 1, ' s');
@@ -113,6 +113,17 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('range', 'Attack range', c.dev ? 40 : 80, 2000, 5, ' units');
   T('regen', 'Healing over time', 0, 200, .5);
   T('spx', 'Ability damage', 0, 500, 5, '%');
+  if (!c.cost) Object.assign(c, { mana: 0, manaG: 0, mreg: 0, mregG: 0, cost: { q: [0, 0], w: [0, 0], e: [0, 0], r: [0, 0] } }); // nobody made their abilities yet
+  else {
+    T('mana', 'Mana', 0, 3000, 10);
+    T('manaG', 'Mana per level', 0, 300, 1);
+    T('mreg', 'Mana a second', 0, 50, .1);
+    T('mregG', 'Mana a second per level', 0, 5, .01);
+    for (const a of ['q', 'w', 'e', 'r']) {
+      T(`cost.${a}.0`, `${a.toUpperCase()} mana cost`, 0, 500, 1);
+      T(`cost.${a}.1`, `${a.toUpperCase()} mana cost added per rank`, 0, 100, 1);
+    }
+  }
   for (const a of ['q', 'w', 'e', 'r']) {
     if (c.cd[a][0] || (c.cd2 && c.cd2[a][0])) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
   }
@@ -1233,6 +1244,7 @@ function World(mapSettings, opt = {}) {
     w.champs.push(u);
     refresh(u);
     u.hp = u.max;
+    u.mana = u.manaMax;
     return u;
   };
 
@@ -1255,6 +1267,11 @@ function World(mapSettings, opt = {}) {
     if (u.prop) u.max = 5000;
     if (u.dead) u.hp = 0;
 
+    /* mana grows with the pool like health does, and never shrinks below nothing */
+    const pool = u.manaMax || 0;
+    u.manaMax = Math.round(c.mana + c.manaG * L + s('mana'));
+    u.mana = clamp((u.mana || 0) + Math.max(0, u.manaMax - pool), 0, u.manaMax);
+
     u.ad = Math.round(
       (c.ad + c.adG * L + s('ad') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons)
     );
@@ -1266,6 +1283,7 @@ function World(mapSettings, opt = {}) {
     u.haste = s('haste') + (u.buffs.flow ? 15 : 0);
     u.steal = s('steal');
     u.regen = s('regen');
+    u.mreg = s('mreg');
     u.ten = Math.min(rules.tenMax, s('ten'));
     u.pen = Math.min(100, s('pen'));
     u.mpen = Math.min(100, c.mpen + s('mpen'));
@@ -1295,6 +1313,8 @@ function World(mapSettings, opt = {}) {
   w.rate = rate;
   /* health a second, away from the fountain */
   w.heals = u => (((u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2 + u.regen) * rules.regen) / 100;
+  /* mana a second, away from the fountain */
+  w.manaBack = u => ((u.def.mreg + u.def.mregG * (u.level - 1) + (u.mreg || 0)) * rules.mregen) / 100;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
   w.again = (u, k) => (hook(u).again ? hook(u).again(u, k) || 0 : 0);
@@ -1336,6 +1356,13 @@ function World(mapSettings, opt = {}) {
       ? .3
       : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
+  /* the mana an ability costs at their rank. Nothing while cooldowns are turned off, and nothing for pressing a key again */
+  w.cost = (u, k) => {
+    const c = u.def.cost[k];
+    if (!c || w.cheat.cd || u.free) return 0;
+    return Math.round(((c[0] + c[1] * (Math.max(1, u.rank[k]) - 1)) * rules.cost) / 100);
+  };
+  w.short = (u, k) => !(w.again(u, k) > 0) && u.mana < w.cost(u, k); // not enough mana for it right now
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
 
@@ -2260,9 +2287,12 @@ function World(mapSettings, opt = {}) {
         return;
       }
     }
+    if (w.short(u, k)) return emit('no', { u, s: 'Not enough mana' });
+    const price = again ? 0 : w.cost(u, k);
     stopAttack(u);
     u.recall = 0;
     if (KIT[u.key][k](u, c) === false) return;
+    u.mana = Math.max(0, u.mana - price);
     if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k);
     if (!again) flowed(u, k);
     emit('spell', { u, s: k });
@@ -2659,6 +2689,7 @@ function World(mapSettings, opt = {}) {
         u.x = u.px = p.x;
         u.y = u.py = p.y;
         u.hp = u.max;
+        u.mana = u.manaMax;
         emit('back', { u });
       }
       return;
@@ -2686,6 +2717,7 @@ function World(mapSettings, opt = {}) {
                 : w.heals(u))
       );
     }
+    u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : w.manaBack(u)));
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
     if (u.shields.length) {
       for (const q of u.shields) q.left -= TICK;
@@ -4263,7 +4295,11 @@ function World(mapSettings, opt = {}) {
     const s = t.moving ? speed(t) * (dist(u, t) / v + wait) * .8 : 0;
     return { x: t.x + t.fx * s, y: t.y + t.fy * s };
   };
-  const can = (u, k) => u.rank[k] > 0 && u.cd[k] <= 0;
+  /* ready, and they can pay for it. R comes first: while it is ready, the others leave enough mana for it */
+  const can = (u, k) =>
+    u.rank[k] > 0 && u.cd[k] <= 0 && !w.short(u, k) && (k === 'r' || !(u.rank.r > 0) || u.cd.r > 0 || w.need(u, 'r') || u.mana - w.cost(u, k) >= w.cost(u, 'r'));
+  /* a bot with too little mana for its basic abilities goes home for more */
+  const dry = u => u.mana < u.manaMax * .5 && 'qwe'.split('').every(k => !u.rank[k] || !w.cost(u, k) || w.short(u, k));
 
   function use(u, t) {
     const d = dist(u, t) - t.r;
@@ -4371,7 +4407,7 @@ function World(mapSettings, opt = {}) {
     if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
     const hp = u.hp / u.max;
     const pad = M['pad' + u.team];
-    if (u.atPad && hp < .95) return;
+    if (u.atPad && (hp < .95 || u.mana < u.manaMax * .95)) return;
     const seen = w.champs
       .filter(t => foes(u, t) && w.sees(u.team, t) && dist(u, t) < 1700)
       .sort((a, b) => dist(u, a) - dist(u, b));
@@ -4403,7 +4439,7 @@ function World(mapSettings, opt = {}) {
       const d = dist(u, tower) || 1;
       return go(u, { x: u.x + ((u.x - tower.x) / d) * 420, y: u.y + ((u.y - tower.y) / d) * 420 });
     }
-    if (!t && wants(u) && u.gold >= Math.max(1000, w.deal(u, wants(u)).cost) && !u.home && u.hurtT > 4) {
+    if (!t && !u.home && u.hurtT > 4 && (dry(u) || (wants(u) && u.gold >= Math.max(1000, w.deal(u, wants(u)).cost)))) {
       return obey(u, { k: 'recall' });
     }
     // only coins they can still reach
@@ -4577,6 +4613,7 @@ function World(mapSettings, opt = {}) {
     }
     refresh(v);
     v.hp = v.max;
+    v.mana = v.manaMax;
     return v;
   };
   /* ---------- the practice tool. One door for every button, used alone and by the server ---------- */
@@ -4626,10 +4663,12 @@ function World(mapSettings, opt = {}) {
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         if (!u.dead) u.hp = u.max;
+        u.mana = u.manaMax;
         emit('rank', { u, a: 'q' });
         return;
       case 'refill':
         u.hp = u.max;
+        u.mana = u.manaMax;
         u.icd = {};
         for (const k in u.cd) u.cd[k] = 0;
         return;
@@ -4670,6 +4709,7 @@ function World(mapSettings, opt = {}) {
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         u.hp = u.max;
+        u.mana = u.manaMax;
         emit('back', { u });
         emit('buy', { u });
         return;
@@ -4803,6 +4843,7 @@ function World(mapSettings, opt = {}) {
     },
     heal(u) {
       u.hp = u.max;
+      u.mana = u.manaMax;
       for (const k in u.cd) u.cd[k] = 0;
     }
   };
