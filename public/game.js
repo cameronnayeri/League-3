@@ -28,7 +28,7 @@ const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 document.documentElement.classList.add('game');
 
 // the splash arts have the face lower down: where the wide pictures in the menu look, in % from the top
-const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60, crow: 75 };
+const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60, crow: 75, eon: 62 };
 
 const face = k => {
   const i = el('i', 'face');
