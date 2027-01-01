@@ -431,7 +431,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         ),
         grid(
           btn('Surprise me', () => pt('foe', { key: '' })),
-          btn('New round', () => pt('round'), 'go')
+          btn('Reset', () => pt('reset'), 'go')
         )
       );
     } else {

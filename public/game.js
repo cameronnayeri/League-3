@@ -2519,7 +2519,7 @@ function dial(code, kind) {
               room && room.arena
                 ? 'Testing arena. The shop works anywhere, press P'
                 : room && room.duel
-                  ? 'Tab has the tools: pick another opponent, start a new round'
+                  ? 'Press Tab to pick another opponent'
                   : 'Press P for the shop. Shift and Q, W or E learns an ability'
             );
             play();
@@ -4390,6 +4390,7 @@ function hud(dt) {
   if (greyN < 4) greyN++;
   txt($('clock'), mmss(w.t));
   $('shopb').classList.toggle('lit', flash.gold > 0);
+  $('reset').hidden = !w.map.duel;
   // the bot arena has no towers, so the top counts kills there
   for (const t of [0, 1]) {
     txt($('t' + t), (w.map.duel ? w.team[t].kills : w.team[t].towers) + '');
@@ -4852,6 +4853,10 @@ const start = d => {
   }
   $('open').onclick = () => dial('', 'match');
   $('lane').onclick = () => dial('', 'lane');
+  $('reset').onclick = () => {
+    $('reset').blur();
+    ask({ k: 'pt', a: 'reset' });
+  };
   $('duel').onclick = () => dial('', 'duel');
   $('arena').onclick = () => {
     dialT = performance.now();

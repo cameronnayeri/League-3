@@ -942,7 +942,7 @@ function World(mapSettings, opt = {}) {
   if (M.arena) Object.assign(rules, { respawn: 2, respawnLv: 0 });
   if (M.duel) Object.assign(rules, { respawn: 2.5, respawnLv: 0, xp: 0 }); // rounds: see round()
 
-  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [!!M.duel, !!M.duel], opt: { waves: !M.duel, jungle: true, quick: false, towers: true, safe: false } };
+  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [false, false], opt: { waves: !M.duel, jungle: true, quick: false, towers: true, safe: false } };
   /* ---------- fog of war and brush ---------- */
   let vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
   const inBush = [new Set(), new Set()];
@@ -951,7 +951,7 @@ function World(mapSettings, opt = {}) {
   w.inBush = inBush;
   w.lookN = 0;
 
-  const sightOf = u => SIGHTS[u.kind] + (u.kind === 'champ' && hook(u).sight ? hook(u).sight(u) : 0);
+  const sightOf = u => SIGHTS[u.kind] + (M.duel ? 1300 : 0) /* the whole room, only walls and bushes hide somebody */ + (u.kind === 'champ' && hook(u).sight ? hook(u).sight(u) : 0);
   /* the slider for the pit counts for whichever boss is in it */
   const againIn = c => (c.type === 'pit' && w.tuned['CAMP.pit.again'] != null ? CAMP.pit.again : c.def.again);
   /* What a unit sees depends only on its cell, how far it looks and the walls (n.clr, which never changes: a new map is
@@ -4568,6 +4568,11 @@ function World(mapSettings, opt = {}) {
         return;
       case 'round':
         if (!M.duel) return 'Only the bot arena has rounds';
+        return void round();
+      case 'reset': // the bot arena from the start: no kills, and a new round
+        if (!M.duel) return 'Only the bot arena has rounds';
+        for (const t of w.team) t.kills = 0;
+        for (const q of w.champs) for (const k in q.score) q.score[k] = 0;
         return void round();
       case 'god':
         u.god = c.v == null ? !u.god : !!c.v;

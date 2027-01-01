@@ -154,11 +154,13 @@ function arena() {
   };
 }
 
-/* the bot arena: a tiny empty room for one against one. Two flat sides and a round end on each, nothing to hide behind */
+/* the bot arena: a tiny room for one against one. Two flat sides and a round end on each. Inside, a long wall, a round post and a bush
+   for each side: every piece has a twin turned half way round the middle, so both sides are the same. The straight line between the two starts stays open */
 function duel() {
   const X = 400;
   const R = 700;
   const ground = [capsule(P(-X, 0), P(X, 0), R * 2, 12)];
+  const both = (x0, y0, x1, y1, w) => [capsule(P(x0, y0), P(x1, y1), w, 8), capsule(P(-x0, -y0), P(-x1, -y1), w, 8)];
   const disc = x => Array.from({ length: 20 }, (_, i) => P(x + Math.cos((i / 20) * 6.2832) * 130, Math.sin((i / 20) * 6.2832) * 130));
   return {
     speed: SPEED,
@@ -166,8 +168,8 @@ function duel() {
     bases: [disc(-650), disc(650)],
     jungle: ground,
     river: [],
-    walls: [],
-    brush: [],
+    walls: [...both(-330, -230, -90, -390, 110), ...both(330, -240, 331, -240, 130)].map(ccw),
+    brush: both(110, -600, 470, -600, 190),
     clearings: [],
     camps: [],
     orbits: [],
