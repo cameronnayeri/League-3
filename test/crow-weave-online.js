@@ -11,6 +11,7 @@ const { srv, player, server, started } = online();
   A.L.send({ k: 'team', v: 0 });
   B.L.send({ k: 'team', v: 1 });
   await until(() => new Set(A.lobby.all.map(p => p.team)).size === 2, 5000);
+  A.L.send({ k: 'map', key: 'city' }); // these spots are open there
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);
