@@ -46,7 +46,7 @@ export const OWN = { boulder: { leg: .47, shin: .47, foot: .3, speed: 1.15, sett
   crow: { leg: .19, shin: .18, foot: .22, speed: 1.15, settle: .8, trail: .26, hem: .7, stiff: .3, part: 0, reach: .6, most: 2, rounds: 3, wall: .03, core: 1 } }; // Crow: a long cape from her shoulders, open in front
 /* A short cape over the shoulders, like Crow's: the bones cape0_0, cape0_1 and so on, from the chest. Her arms are in the way instead of her legs, and the cloth lies on top of them (lift: how much of the push goes up).
    new Tails(THREE, model, CAPE, 'cape') */
-export const CAPE = { speed: 1.9, settle: .8, most: 4, trail: .3, hem: .8, leg: .13, shin: .15, stiff: .3, part: 0, smooth: .25, give: 1.25, reach: 1.1, rounds: 3, lift: 1.1,
+export const CAPE = { speed: 1.9, settle: .8, most: 4, trail: .3, hem: .8, leg: .18, shin: .2, stiff: .3, part: 0, smooth: .25, give: 1.25, reach: 1.1, rounds: 3, lift: 1.1,
   limbs: [['armL', 'foreL'], ['foreL', 'handL', 'shin'], ['armR', 'foreR'], ['foreR', 'handR', 'shin']] };
 /* what changes while a pose made by hand counts fully */
 const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
