@@ -54,14 +54,15 @@ function fly(q, dt) { q.run += dt; q.last = env.NOW; if (q.t) q.to = pos(q.t); c
 return {
   shot: {
     auto(q, s) {
+      if (s.big && env.crowLast) return env.crowLast.fly(q, s, gun); // the special bullet of her R draws itself (fx/crow-r.js)
       const u = s.by;
       if (!q.gun) { q.gun = u && typeof u === 'object' ? gun(u, 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = far(q, s); bang(u, q.gun, q.dx, q.dy, .82); flies(q, 'crowbolt', 230); }
       goOn(q, s); }
   },
-  gone: { auto(q) { hangs(q, 'crowtrail'); } },
+  gone: { auto(q) { if (q.last6) env.crowLast.gone(q); else hangs(q, 'crowtrail'); } },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
-    hit(u, t, e) { const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
+    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
   },
   show: {
     crowq: stretch, crowqhop: stretch,
