@@ -1,0 +1,47 @@
+/* Fungo's kit as picked on 2027-01-01 (public/beebo.js): toss, crack, call, home run, slide, ult, Two hits */
+const { M, MAPS, ok } = require('./lib.js');
+const Y = 2130, X = -500, HP = 90000;
+const mk = (set = {}) => {
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
+  w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
+  Object.assign(u.rank, { q: 1, w: 1, e: 1, r: 1 }); u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
+  const put = (c, x, y) => { c.x = c.px = x; c.y = c.py = y; }, shows = [], foes = []; put(u, X, Y); u.fx = 1; u.fy = 0; w.tick();
+  const go = (s, f) => { for (let i = 0; i < Math.round(s * 60); i++) { w.tick(); for (const d of foes) d.low = Math.min(d.low, d.hp); shows.push(...w.events.filter(e => e.k === 'show')); if (f && f(i / 60)) return i / 60; } return null; };
+  const foe = (x, y) => { const d = w.hack.dummy(x, y, 'clobber'); d.post = null; go(.05); d.max = d.hp = HP; d.regen = 0; put(d, x, y); d.low = HP; foes.push(d); return d; };
+  const s = (k, dx = 300, dy = 0) => w.send('me', { k, x: u.x + dx, y: u.y + dy }), ball = () => w.zones.find(z => z.k === 'bbbomb' && !z.done);
+  const t = { w, u, go, foe, put, s, ball, K: u.def.kit, n: s => shows.filter(e => e.s === s) };
+  /* hold W, toss, let go: the crack. hold: how long wound up before the toss */
+  t.crack = (dx, dy = 0, hold = .7) => { s('w', dx, dy); go(hold); s('q', dx, dy); go(.3); s('w', dx, dy); go(.12); return ball(); };
+  t.lie = () => go(3, () => ball() && ball().how === 'rest');
+  return t;
+};
+const lost = d => HP - d.low;
+
+/* ---------- the toss ---------- */
+{ const t = mk(); t.s('q', 900); t.go(.15); const z = t.ball(), near = z && Math.hypot(z.x - t.u.x, z.y - t.u.y); t.go(1.2); ok('Q is a short toss in front of him, and it drops back into his mitt', z && near < 150 && !t.ball() && t.n('bbcatch').length === 1, near); ok('then he can toss again after a moment', t.u.cd.q > .2 && t.u.cd.q <= 1, t.u.cd.q); }
+/* ---------- the crack ---------- */
+{ const t = mk(), a = t.foe(X + 300, Y), b = t.foe(X + 700, Y), z = t.crack(900), x = [a.x, b.x]; t.lie();
+  ok('wound up, the crack is a line to the cursor that stops at its range and lies there', z && z.how === 'rest' && Math.abs(z.y - Y) < 30 && z.x - X > 800 && z.x - X < 1300, z && z.x - X | 0);
+  ok('it hits everybody on the way and pushes nobody', lost(a) > 0 && lost(b) > 0 && Math.abs(a.x - x[0]) < 3 && Math.abs(b.x - x[1]) < 3, lost(a) | 0, lost(b) | 0); }
+{ const far = [0, 1].map(full => { const t = mk(); let z; if (full) z = t.crack(900); else { t.s('q', 900); t.go(.25); t.s('w', 900); t.s('w', 900); t.go(.12); z = t.ball(); } t.lie(); return z.x - X; }); ok('a tap goes a short way, wound up it goes far', far[0] > 400 && far[0] < 800 && far[1] > far[0] + 350, far.map(v => v | 0).join()); }
+{ const t = mk(), z = t.crack(-900, 0); t.lie(); ok('the cursor aims it', Math.abs(z.y - Y) < 30 && X - z.x > 700, z.x - X | 0, z.y - Y | 0); }
+/* ---------- the call and the home run ---------- */
+{ const t = mk(), a = t.foe(X + 500, Y); t.crack(900); t.lie(); const h1 = lost(a); t.s('q', 0); t.go(1.2); ok('Q again calls it back through them, and he has it', lost(a) > h1 && !t.ball() && t.n('bbcatch').length === 1, lost(a) - h1 | 0); ok('a called ball hits softer than the crack', lost(a) - h1 < h1, h1 | 0); }
+const round = (pre) => { const t = mk(); pre && pre(t); t.crack(900); t.lie(); t.s('w', 900); t.go(.65); t.s('q', 0); t.go(2, () => { const z = t.ball(); return z.how === 'back' && !(z.hold > 0) && Math.hypot(z.x - t.u.x, z.y - t.u.y) < 330; }); t.s('w', 900); t.go(.3, () => t.n('bbrocket').length); return t; };
+{ let a; const t = round(t => { a = t.foe(X + 600, Y); }), was = lost(a); t.go(1.5);
+  ok('a called ball that meets the bat is the home run, and it blows up at the end', t.n('bbrocket').length === 1 && t.n('bbboom').length === 1 && lost(a) > was);
+  ok('that ends the round: no ball, and Q waits for a new one', !t.ball() && t.u.cd.q > 3, t.u.cd.q); t.s('q', 300); t.go(.3); ok('no toss before that', !t.ball()); t.go(5); t.s('q', 300); t.go(.2); ok('and a toss after it', !!t.ball()); }
+/* ---------- the slide ---------- */
+{ const t = mk(); t.s('e', 500); t.go(.5); const one = t.u.x - X; t.s('e', 500); t.go(.5); const two = t.u.x - X; t.s('e', 500); t.go(.5);
+  ok('E is a short slide, twice, and then it waits', one > 180 && one < 320 && two > one + 180 && t.u.x - X < two + 120 && t.u.cd.e > 0, one | 0, two | 0, t.u.x - X | 0); }
+{ const t = mk(), a = t.foe(X + 700, Y); t.s('w', 900); t.go(.7); t.s('e', 900); t.go(.03); t.s('q', 900); t.go(.1); t.s('w', 900); t.go(.15); const z = t.ball(); t.lie(); const s = mk(), zs = s.crack(900); s.lie();
+  ok('he tosses and swings in the middle of a slide, and the ball goes further for it', z && lost(a) > 0 && z.x - X > zs.x - X + 100, z && z.x - X | 0, zs.x - X | 0); }
+{ const t = mk(), a = t.foe(X + 500, Y + 260); t.crack(900); t.lie(); t.put(t.u, X, Y + 520); t.s('q', 0); t.go(1.2); ok('the ball comes back to where he is now, so moving bends its way', lost(a) > 0, lost(a) | 0); }
+/* ---------- the ult ---------- */
+{ const t = mk(), a = t.foe(X + 800, Y); t.crack(900); t.lie(); const z = t.ball(), side = Math.sign(a.x - z.x); t.s('r'); t.go(1.6); ok('R throws whoever stands around the ball to its other side, stunned', Math.sign(a.x - z.x) === -side && lost(a) > 0, a.x - z.x | 0); ok('and the ball lies there after it', t.ball() && t.ball().how === 'rest'); }
+{ const t = mk(), a = t.foe(X + 560, Y); t.crack(900, 0, 0); t.lie(); t.s('q', 0); t.go(.16); const z = t.ball(), x0 = z.x; t.s('r'); t.go(.3); const crept = x0 - z.x; let back = 0; t.go(1.5, () => { if (z.how === 'back') back = 1; }); 
+  ok('R on a ball that is coming back: it creeps on, snaps, and flies on to him', crept > 30 && crept < 400 && t.n('bbpull').length === 1 && back && !t.ball(), crept | 0); }
+{ const t = mk(), a = t.foe(X + 150, Y); t.s('r'); t.go(1.5); ok('with the ball in his mitt the ult is at his feet', t.n('bbpull').length === 1 && lost(a) > 0); }
+/* ---------- Two hits ---------- */
+{ const t = mk(), a = t.foe(X + 120, Y); t.crack(900, 0, .7); t.go(.3); ok('ball and bat on one champion at once: Two hits', t.n('bbtwo').length === 1, t.n('bbmark').length); t.go(.5); t.put(a, t.u.x + 100, Y); t.go(.05); const n = lost(a); t.s('w', 900); t.s('w', 900); t.go(.3); ok('not on them again right away', t.n('bbtwo').length === 1 && lost(a) > n); }
+{ const t = mk(), a = t.foe(X + 600, Y); t.crack(900); t.lie(); ok('the ball alone only marks', t.n('bbmark').length === 1 && !t.n('bbtwo').length); t.put(t.u, a.x - 90, Y); t.go(.05); t.s('w', 900); t.s('w', 900); t.go(.3); ok('the bat on them after it pays', t.n('bbtwo').length === 1); }

@@ -24,10 +24,8 @@ const { srv, player, server, started } = online();
   a.cmd({ k: 'q', x: a.me.x + 120, y: a.me.y }); await wait(250);
   { const o = b.w.zones.filter(z => z.k === 'bbbomb'); ok('the enemy has the ball too, with its height and speed', o.length === 1 && o[0].far === 1 && o[0].h > 0 && Number.isFinite(o[0].vz) , o.length, JSON.stringify(o.map(z => [z.h, z.how, z.vz]))); }
   await wait(1600);
-  const theirs = () => b.w.zones.filter(z => z.k === 'bbbomb').length, booms = P => cnt(P, 'L', 'show:bbland') + cnt(P, 'S', 'show:bbland');
-  ok('the ball goes off where it lands and lies there, once on each page', bombs() === 1 && theirs() === 1 && booms(A) === 1 && cnt(B, 'S', 'show:bbland') === 1, bombs(), theirs(), A.ev.filter(e => /bb/.test(e[1])).map(e => e[0] + e[1]).join(' '));
-  a.cmd({ k: 'q', x: a.me.x, y: a.me.y }); await wait(900);
-  ok('Q again calls it back into his hand, on both pages', bombs() === 0 && theirs() === 0 && cnt(A, 'L', 'show:bbcatch') + cnt(A, 'S', 'show:bbcatch') === 1, bombs(), theirs());
+  const theirs = () => b.w.zones.filter(z => z.k === 'bbbomb').length;
+  ok('a toss nobody hits drops back into his mitt, on both pages, with one catch', bombs() === 0 && theirs() === 0 && cnt(A, 'L', 'show:bbcatch') + cnt(A, 'S', 'show:bbcatch') === 1, bombs(), theirs(), A.ev.filter(e => /bb/.test(e[1])).map(e => e[0] + e[1]).join(' '));
   await wait(1500); A.ev.length = B.ev.length = 0; hp = b.me.hp;
   /* wound up, a throw at the enemy, and let go: the bat catches it as it leaves */
   a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(650); a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(50); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(150);
@@ -35,7 +33,7 @@ const { srv, player, server, started } = online();
   await wait(1200);
   ok('it hurts the enemy and lies there for both', b.me.hp < hp && bombs() === 1 && theirs() === 1, hp | 0, b.me.hp | 0, bombs(), theirs());
   a.cmd({ k: 'q', x: a.me.x, y: a.me.y }); await wait(1200);
-  ok('no ball left hanging', bombs() === 0, bombs());
+  ok('called, it is back in his mitt for both', bombs() === 0 && theirs() === 0, bombs(), theirs());
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
   process.exit(0);

@@ -1,7 +1,9 @@
 /* Fungo's rules (public/beebo.js): throw, call, how the bat sends the ball, the dive and the ult */
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000;
-const mk = (set = {}) => {
+/* these are the rules of the real ball, which is one switch away now (wLine 0). The kit he starts with is checked in beebo-kit.js */
+const REAL = { wLine: 0, qShort: 0, eWay: 0, kEnd: 0, pOn: 0, hKeep: 3, sHigh: 270, rCreep: 0, cBack: 100, kNear: 1000, kFar: 1900 };
+const mk = (set0 = {}) => { const set = { ...REAL, ...set0 };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
   Object.assign(u.rank, { q: 1, w: 1, e: 1, r: 1 }); u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);

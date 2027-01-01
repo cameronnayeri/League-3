@@ -6,7 +6,7 @@
   D.palette('beebo bat', { DEEP: '#6a4fd6', LIT: '#b9a2ff', CORE: '#f4f0ff' });
   const { clamp, mix, GROUND } = D, env = D.env;
   D.palette('beebo home', { DEEP: '#e8871e', LIT: '#ffd35a', CORE: '#fffbe6' });
-  const homes = new Set(), cameFrom = new Map();
+  const homes = new Set(), cameFrom = new Map(), paid = new Set();
   const SLAP = [[[-8, 0], [-2, 7], [4, 4], [10, 5], [12, 0], [8, -5], [2, -4], [-4, -7]], [[-26, 3], [-10, 30], [2, 13], [78, 26], [30, 2], [52, -30], [4, -13], [-16, -22]], [[-14, 2], [-2, 22], [14, 9], [104, 32], [44, 1], [72, -38], [16, -9], [-6, -15]]];
   D.palette('beebo dirt', { DEEP: '#8c8069', LIT: '#c9bea2', CORE: '#f1e9d2' });
   /* points [out, to the left] turned by a and moved, for a piece that belongs to a bigger shape */
@@ -37,7 +37,7 @@
     }, { color: 'beebo bat' });
   }
   return {
-    clear() { homes.clear(); cameFrom.clear(); },
+    clear() { homes.clear(); cameFrom.clear(); paid.clear(); },
     off: ['pulling', 'splinters'], // the sparks between the mitt and the ball (here it is the line of force, see rope()), and the splinters where the ball lands or goes through somebody
     show: {
       /* the bat sets off: e.dx, e.dy where to, e.n how far wound up from 0 to 1. One slab of torn air, through the places where the bat really is: heavy and blunt right behind the bat, thin where the
@@ -150,6 +150,21 @@
         const n = e.n || .5, hot = e.how === 'back' || e.how === 'rocket' || n > 1, s = 26 + 20 * n;
         const A = [[-.6, .1], [0, .2], [.2, .5], [.5, .2], [1.1, 0], [.5, -.18], [.1, -.3], [-.5, -.16], [-.3, 0], [-.5, .05]], B = [[-1, .3], [.2, .24], [.36, .95], [.86, .28], [3.3, .06], [1.3, -.22], [.8, -.5], [.3, -.24], [-1.2, -.26], [-.5, .02]], C = [[-.3, .2], [.7, .22], [.7, .9], [1.3, .26], [3.9, .04], [1.8, -.2], [1.2, -.46], [.8, -.22], [-.4, -.2], [.1, .02]];
         D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: 10, z: 70 }, .34, (q, t) => { const P = D.through([A, B, C], [0, .04, .34], t).map(p => [p[0] * s, p[1] * s]); D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .7 + s * .06, p[1] * .56])), 'LIT'], ...(t < .12 ? [[D.shape(P.map(p => [p[0] * .4, p[1] * .34])), 'CORE']] : [])], q.seed, clamp((t - .1) / .22, 0, 1), { from: [-1, 0] }); }, { color: hot ? 'beebo home' : 'beebo bat' });
+        return false;
+      },
+      /* Two hits. The first one leaves a broken gold ring on the street under them that stays with them, with a gap that runs round. It is gone when the time is up, or at once when the second hit lands */
+      bbmark(e) {
+        const who = e.t && e.t.x != null ? e.t : null, id = who ? who.id : null, life = e.left || 4; if (!who) return false; paid.delete(id);
+        D.play({ x: who.x, y: who.y, dx: 1, dy: 0, far: 1e4 }, life, (q, t) => {
+          if (paid.has(id) || who.dead) return false; const r = 58 + 14 * (1 - clamp(t / .12, 0, 1)), turn = t * 2.2, N = 26, arc = (r0, r1, from, to) => { const P = []; for (let i = 0; i <= N; i++) { const a = turn + mix(from, to, i / N); P.push([r1 * Math.cos(a), r1 * Math.sin(a)]); } for (let i = N; i >= 0; i--) { const a = turn + mix(from, to, i / N); P.push([r0 * Math.cos(a), r0 * Math.sin(a)]); } return D.shape(P); };
+          const thin = t > life - .5 ? (life - t) / .5 : 1; D.engulf([who.x, who.y, 5], GROUND, [[arc(r - 9 * thin, r, .25, 2.9), 'LIT'], [arc(r - 9 * thin, r, 3.4, 6.05), 'DEEP']], q.seed, 0, {});
+        }, { color: 'beebo home', under: true });
+        return false;
+      },
+      /* the second hit: the ring snaps shut into a gold star on them, two long points the way he looks and short teeth all round */
+      bbtwo(e, u) {
+        const who = e.t && e.t.x != null ? e.t : null; if (who) paid.add(who.id); const d = Math.hypot(e.x - u.x, e.y - u.y) || 1;
+        D.play({ x: e.x, y: e.y, dx: (e.x - u.x) / d, dy: (e.y - u.y) / d, far: 10, z: 80 }, .4, (q, t) => { const P = D.through([SLAP[0], SLAP[1], SLAP[2]], [0, .045, .3], Math.min(t, .3)).map(a => [a[0] * 1.7, a[1] * 1.7, a[2]]); D.engulf(q.C, q.b, [[D.shape(P), 'DEEP'], [D.shape(P.map(a => [a[0] * .62 + 3, a[1] * .58, a[2]])), 'LIT'], [D.shape(P.map(a => [a[0] * .3 + 2, a[1] * .3, a[2]])), 'CORE']], q.seed, clamp((t - .12) / .26, 0, 1), { from: [-1, 0] }); }, { color: 'beebo home' });
         return false;
       },
       /* he dives: a furrow in the street behind his belly, ragged, deep where he came down and thin where he took off. It opens with him and is eaten from the far end */

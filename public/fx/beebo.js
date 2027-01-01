@@ -172,6 +172,8 @@
     const B = window.Beebo, C = u.bbC; if (!B || !BB.aim) return;
     const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d], out = B.out && B.out(u);
     if (C) {
+      /* no ball out yet, and the cursor aims: the line a toss would get right now, thinner, so he can line it up before he throws */
+      if (!out && K.wLine) { const f = Math.min(.999, C.t / K.wCharge), L = B.guess({ x: x + a[0] * 60, y: y + a[1] * 60, h: 90, s: K.qSize, vx: 0, vy: 0, vz: 0, how: 'rest', hold: 0, hot: 0 }, K, a, f, { x, y, v: u.bbV }, B.wall), w = 1.5 + 2 * f, ax = a[0] * w, ay = a[1] * w; pen.alpha = .55; pen.poly([[L.x0 - ay, L.y0 + ax], [L.x - ay, L.y + ax], [L.x + ay, L.y - ax], [L.x0 + ay, L.y0 - ax]]); pen.fill(WAY.line, .8); pen.circ(L.x, L.y, 11, 16); pen.fill(WAY.line, .85); pen.alpha = 1; return; }
       const near = out && B.inReach({ x, y }, [out], K); if (!near) return;
       const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, rocket = L.how === 'rocket', high = L.up >= 20 || rocket;
       pen.alpha = .9;
@@ -179,7 +181,7 @@
       for (let i = 1; i < Q.length; i++) { if (high && !rocket && i % 3 === 0) continue; const [x0, y0] = Q[i - 1], [x1, y1] = Q[i], l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) continue; const ax = (x1 - x0) / l * w, ay = (y1 - y0) / l * w; pen.poly([[x0 - ay, y0 + ax], [x1 - ay, y1 + ax], [x1 + ay, y1 - ax], [x0 + ay, y0 - ax]]); pen.fill(col, .85); }
       if (high) { pen.circ(L.x, L.y, L.br, 48); pen.fill(col, .12); pen.circ(L.x, L.y, L.br, 48); pen.st(col, 3.5); } else { const e = P[P.length - 1]; pen.circ(e[0], e[1], 13, 16); pen.fill(col, .9); }
       /* the ball is up: a ring round its spot comes down with it onto a fixed one. When they meet it is at the height of a home run */
-      if (near.h - near.s > 12 && near.how !== 'back') { pen.circ(near.x, near.y, 40, 32); pen.st('#ffffff', 2.5); pen.circ(near.x, near.y, Math.max(8, 40 + (L.h0 - 135) * .5), 40); pen.st(col, 5); }
+      if (!K.wLine && near.h - near.s > 12 && near.how !== 'back') { pen.circ(near.x, near.y, 40, 32); pen.st('#ffffff', 2.5); pen.circ(near.x, near.y, Math.max(8, 40 + (L.h0 - 135) * .5), 40); pen.st(col, 5); }
       pen.alpha = 1; return;
     }
   }

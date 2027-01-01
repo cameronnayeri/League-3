@@ -1,20 +1,21 @@
 'use strict';
 /* Fungo (key `beebo`), Omie's. Not finished: only the Workshop and the testing arena have him. The kits before this one are in git (up to fd0ad72, and 3fbea84).
 
-   He has one ball and one bat, and the ball is a real ball: it falls, bounces, rolls and rubs to a stop.
-     Q      throws the ball to the cursor. It hits where it lands and lies there. While he winds up, or close to himself, he tosses it up in front of him instead: always the same toss, so it can be learned
-     Q      with the ball out calls it: it rips low through everybody straight to his mitt, wherever he goes. When he only just gets it, from far off or running away from it, he leaps for it
-     W      held he winds up, let go he swings. It hits people and the ball
-     E      he yanks himself to the ball, wherever it is, and picks it up. Winding up he hits it there instead. (`eWay` 1 is the headlong dive he had before)
-     R      the ball stops, everything holds its breath, and one snap throws everybody around it over it
-   A ball that comes down a step too far away he dives for by himself, when he is running to it.
-   The bat does not aim. Three things say where a ball goes, launch() has them:
+   The kit he starts with is the one Omie picked on 2027-01-01, question by question. One ball, one bat:
+     Q      a short toss up in front of him. Nobody hits it and it drops back into his mitt
+     W      held he winds up, let go he swings. On people a tap slows and a wound up swing pushes. On the ball it is the crack: a line to the cursor, further the longer he wound up,
+            through everybody, and the ball lies where it stops
+     Q      with the ball out calls it: it rips low through everybody straight to his mitt, wherever he goes. So moving, and the slide, bend its way back
+     W      on a called ball is the home run (`rocket` in here): further, harder, it blows up at the end. That ends the round: the ball is gone and Q cools down for a new one
+     E      a free slide, 2 charges. Everything else works in the middle of it
+     R      the ball stops, everything holds its breath, and one snap throws everybody around it over it. A ball that was coming home creeps on to him meanwhile and flies on after the snap
+     passive Two hits: ball and bat on the same champion, either first (mark())
+   One thing to wait for: Q, and only after a home run. A plain catch costs a second.
+   The kit before this one is a switch away (`wLine` 0, with `qShort`, `kEnd`, `eWay`): the ball as a real ball that falls, bounces and rolls, and a bat that does not aim. Then three things say where a ball goes, launch() has them:
      where it is from his body      that is the way it goes. He aims with his feet
      how high it is                 loft(): high it goes straight up, lower it is a home run over walls and heads, at the belt a line drive, on the street a grounder
      how it moves, and how he does  a ball that comes in hard leaves harder, a run or a dive goes into it too, and a ball that crosses him is pulled along
    Nothing the ball does pushes anybody away: whoever it hit is still there when he calls it back. Only the bat itself pushes.
-   His passive: a ball he has called is hot until he has it, and a leap or a dive for it keeps it hot. A hot ball that meets the bat is his big moment, the rocket: everything stops for a blink, then it goes
-   straight and very far through everybody, and blows up where it ends.
 
    The ball is the zone `bbbomb`: x, y, h how high its middle is, s its size, vx, vy, vz its speed, on: it has touched the street, up: how steep the bat sent it, br: how far around it hits where it comes down,
    tx, ty where it comes down, hot seconds it is still hot. `how` says what it is doing:
@@ -26,18 +27,23 @@ const T = 1 / 60, WALL = 170; // WALL: a ball higher than this flies over walls
 const mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => Math.max(a, Math.min(b, v)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), RAD = Math.PI / 180;
 
 /* what the server tells the other players about the ball, when it is thrown and each time it changes its way (`rev`) */
-const NET = ['h', 's', 'vx', 'vy', 'vz', 'how', 'go', 'left', 'hold', 'hot', 'home', 'tx', 'ty', 'pt', 'on', 'set', 'up', 'br', 'soft'];
+const NET = ['h', 's', 'vx', 'vy', 'vz', 'how', 'go', 'left', 'hold', 'hot', 'home', 'tx', 'ty', 'pt', 'on', 'set', 'up', 'br', 'soft', 'line', 'top', 'creep'];
 
 /* ---------- how the ball moves ---------- */
 const falls = (z, K) => (z.how === 'shot' ? K.wFall : z.set ? K.sFall : K.qFall);
 /* one step. wall(x, y): 1 a wall, 2 the end of the map, without it there are none. Returns what happened: 'there' it got where it was going, 'touch' it met the street for the first time, 'wall' it came off a wall */
 const step = (z, K, wall) => {
   if (z.hot > 0) z.hot = Math.max(0, z.hot - T);
+  if (z.creep && (z.how === 'pull' || z.how === 'slam') && z.own && z.own.x != null) { const d = far(z, z.own), l = Math.min(Math.max(0, d - 170), K.rCreep * T); if (l > 0) { z.x += (z.own.x - z.x) / d * l; z.y += (z.own.y - z.y) / d * l; } } /* the ult on a ball that was coming home: it goes on creeping to him while it holds its breath */
   if (z.how === 'pull') { z.pt = Math.max(0, z.pt - T); z.h += (K.rHigh - z.h) * .16; return z.pt <= 0 ? 'there' : ''; }
   if (z.hold > 0) { z.hold -= T; return ''; } // it shakes on the spot before it leaves, or stands still on somebody it hit
   if (z.how === 'slam') { z.left -= T; z.h = Math.max(z.s, z.h - z.vz * T); return z.left <= 1e-6 ? 'there' : ''; }
   if (z.how === 'rocket') { const v = Math.hypot(z.vx, z.vy) || 1, l = Math.min(z.go, v * T); z.x += z.vx / v * l; z.y += z.vy / v * l; z.go -= l; z.h += (z.s + 26 - z.h) * .25; return z.go <= 1e-6 ? 'there' : ''; }
   if (z.how === 'back' && z.own && z.own.x != null) { const d = far(z, z.own) || 1, l = Math.min(d, K.cSpeed * T); z.x += (z.own.x - z.x) / d * l; z.y += (z.own.y - z.y) / d * l; z.h += (K.cHand - z.h) * .3; return d - l < 40 ? 'there' : ''; }
+  if (z.how === 'shot' && z.line) { /* off the bat, along the street: full speed first, then it is rubbed to a stop right where it was sent */
+    const v0 = Math.hypot(z.vx, z.vy) || 1, ax = z.vx / v0, ay = z.vy / v0, v = Math.min(z.top, Math.sqrt(2 * K.lGrip * Math.max(0, z.go)) + 90), l = Math.min(z.go, v * T);
+    if (wall && wall(z.x + ax * (l + 14), z.y + ay * (l + 14))) { z.go = 0; return 'there'; }
+    z.x += ax * l; z.y += ay * l; z.go -= l; z.vx = ax * v; z.vy = ay * v; z.h += (z.s + 6 - z.h) * .14; return z.go <= 1e-6 ? 'there' : ''; }
   if (z.how !== 'toss' && z.how !== 'shot') return '';
   /* a real ball. In the air it falls, on the street it is rubbed to a stop */
   let did = ''; const x = z.x + z.vx * T, y = z.y + z.vy * T, stop = wall && wall(x, y);
@@ -79,8 +85,10 @@ const NAME = up => (up < 3 ? 'ground' : up < 20 ? 'line' : up < 58 ? 'homer' : '
 /* a: the way he swings, only for a ball right on top of him. f: how far wound up, 0 to 1. me: him, with v his own speed [x, y] */
 const launch = (z, K, a, f, me) => {
   const d = Math.hypot(z.x - me.x, z.y - me.y), near = cl(1 - (d - 12) / 30, 0, 1), st = mix(K.wAim / 100, 1, near); let ax = mix(d ? (z.x - me.x) / d : 0, a[0], st), ay = mix(d ? (z.y - me.y) / d : 0, a[1], st); const l = Math.hypot(ax, ay); if (l > .05) { ax /= l; ay /= l; } else { ax = a[0]; ay = a[1]; }
+  if (K.wLine) { ax = a[0]; ay = a[1]; } /* the cursor aims */
   const v = me.v || [0, 0], bx = z.vx, by = z.vy;
   if (isHot(z)) { const go = mix(K.kNear, K.kFar, f), v = K.kSpeed; return { how: 'rocket', up: 0, moon: 0, hot: 1, home: 2, ax, ay, go, vx: ax * v, vy: ay * v, vz: 0, h: z.h, on: 0, br: K.kBlast }; }
+  if (K.wLine) { const run = Math.max(0, v[0] * ax + v[1] * ay), go = mix(K.lNear, K.lFar, f) + Math.min(K.lMost, run * K.lRun / 100); return { how: 'line', up: 0, moon: 0, hot: 0, home: 0, ax, ay, go, vx: ax * K.lSpeed, vy: ay * K.lSpeed, vz: 0, h: z.h, on: 1, br: 0, line: 1, top: K.lSpeed }; }
   const along = bx * ax + by * ay, side = by * ax - bx * ay, run = Math.max(0, v[0] * ax + v[1] * ay), up = loft(z.h), how = NAME(up);
   const moon = f >= 1 && Math.abs(z.h - K.mAt) < K.mEdge ? 1 : 0; // the perfect one. It is written nowhere in the game
   let go = K.wShot * mix(K.wSoft / 100, 1, f) + Math.abs(along) * K.wGive / 100 + run * K.wRun / 100; if (moon) go *= K.mMore / 100;
@@ -91,7 +99,7 @@ const launch = (z, K, a, f, me) => {
 const clear = (z, L, wall) => { let l = 0; while (wall && l < L.go && !wall(z.x + L.ax * (l + 20), z.y + L.ay * (l + 20))) l += 20; return wall ? Math.min(L.go, l) : L.go; }; // how far a rocket gets before a wall
 const guess = (z, K, a, f, me, wall) => {
   const q = { ...z, own: null }; for (let t = 0; t < K.wWait - 1e-6 && z.how !== 'back'; t += T) step(q, K, wall);
-  const L = launch(q, K, a, f, me), s = { ...q, ...L, how: 'shot', hold: 0 }; if (L.how === 'rocket') { const go = clear(q, L, wall), x = q.x + L.ax * go, y = q.y + L.ay * go; return { ...L, h0: q.h, x0: q.x, y0: q.y, x, y, t: go / K.kSpeed, path: [[q.x, q.y], [x, y]] }; }
+  const L = launch(q, K, a, f, me), s = { ...q, ...L, how: 'shot', hold: 0 }; if (L.how === 'rocket' || L.line) { const go = clear(q, L, wall), x = q.x + L.ax * go, y = q.y + L.ay * go; return { ...L, h0: q.h, x0: q.x, y0: q.y, x, y, t: go / (L.line ? K.lSpeed : K.kSpeed), path: [[q.x, q.y], [x, y]] }; }
   const P = settle(s, K, wall), path = [[s.x, s.y]]; let i = 0; while (i++ < 400 && step(s, K, wall) !== 'there') if (i % 3 === 0) path.push([s.x, s.y, s.h]); return { ...L, h0: q.h, x0: q.x, y0: q.y, x: P.x, y: P.y, t: P.t, path };
 };
 
@@ -107,10 +115,16 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
 
   /* ---------- the ball meets people ---------- */
   /* how hard it is right now: off the bat by the wind up, and by how it was hit. Hot it is harder */
-  const hardOf = (z, K) => (z.how === 'shot' ? (.7 + .6 * z.f) * (z.up < 3 ? .75 : 1) : 1) * (z.how === 'rocket' ? (.7 + .6 * z.f) * (1 + K.hDmg / 100) : 1);
+  const hardOf = (z, K) => (z.how === 'shot' ? (.7 + .6 * z.f) * (z.up < 3 && !z.line ? .75 : 1) : 1) * (z.how === 'back' ? K.cBack / 100 : 1) * (z.how === 'rocket' ? (.7 + .6 * z.f) * (1 + K.hDmg / 100) : 1);
+  /* Two hits. The ball on a champion marks them, the bat too. The other one on them within a few seconds pays: more damage, he runs faster, and a new ball comes sooner. kind: 1 the ball, 2 the bat */
+  const mark = (u, t, kind) => {
+    const K = k(u); if (CL || !K.pOn || t.kind !== 'champ' || t.dead) return 0;
+    if (t.bbM > 0 && t.bbBy === u && t.bbK !== kind) { t.bbM = 0; t.bbLk = K.pLock; zip(u, K.pZip, K.pZipT, 'bbtwo', true); if (u.cd.q > 0) u.cd.q = Math.max(0, u.cd.q - K.pCd); show(u, 'bbtwo', { v: 'none', t, x: t.x, y: t.y }); return K.pHit + K.pAd / 100 * u.ad; }
+    if (t.bbLk > 0) return 0; if (!(t.bbM > 0) || t.bbBy !== u) show(u, 'bbmark', { v: 'none', t, x: t.x, y: t.y, n: kind, left: K.pTime }); t.bbM = K.pTime; t.bbBy = u; t.bbK = kind; return 0;
+  };
   const hurt = (u, z, t) => {
     const K = k(u), champ = t.kind === 'champ', first = champ && z.first; z.met.add(t); if (champ) z.first = 0;
-    damage(u, t, dm(u, 'q') * hardOf(z, K) * (first || !champ || z.how === 'rocket' ? 1 : K.cPass / 100), { spell: 1 });
+    damage(u, t, dm(u, 'q') * hardOf(z, K) * (first || !champ || z.how === 'rocket' ? 1 : K.cPass / 100) + mark(u, t, 1), { spell: 1 });
     if (!CL && !t.dead && t.kind !== 'building' && z.how !== 'back') slow(t, K.qSlow / 100, K.qSlowT); // so they are still about there when he calls it back
     return first;
   };
@@ -123,7 +137,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       const champ = t.kind === 'champ', first = hurt(u, z, t);
       show(u, 'bbthru', { v: 'none', t, x: t.x, y: t.y, dx, dy, n: rocket ? 1.8 : first ? 1 : .5, how: z.how }); if (rocket) continue;
       if (!shot) { if (champ && K.cTug > 0) push(t, dx, dy, K.cTug, { v: 900, ease: 1 }); continue; }
-      if (champ) z.hold = K.wHang; const less = 1 - (champ ? K.wLose : K.wMinion) / 100; z.vx *= less; z.vy *= less; z.rev++;
+      if (champ) z.hold = K.wHang; const less = 1 - (champ ? K.wLose : K.wMinion) / 100; if (z.line) { z.go *= less; z.top *= less; } else { z.vx *= less; z.vy *= less; } z.rev++;
     }
   };
   /* it comes down on the street. r: how far around it that hits. Whoever it already went through is not hit again */
@@ -131,7 +145,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
   /* ---------- he gets it ---------- */
   /* how: mitt (it came to him), leap (it came to him, only just), run (he was under it), dive (he only just got under it), ride (he pulled himself to it), or pick (it lay there and he dived on it) */
   const caught = (u, z, how) => {
-    const K = k(u); z.done = 1; u.cd.q = Math.min(u.cd.q || 0, K.cCd); u.bbGot = how === 'pick' ? 0 : K.hAfter;
+    const K = k(u); z.done = 1; u.cd.q = w.cheat && w.cheat.cd ? 0 : K.cCd; u.bbGot = how === 'pick' ? 0 : K.hAfter;
     if (how === 'dive' || how === 'leap' || (how === 'ride' && !z.on)) { u.bbHot = K.hKeep; how === 'ride' || zip(u, K.eZip, K.eZipT, 'bbup', true); }
     if (how === 'dive' && Math.round(K.eWay) === 1) u.cd.e = Math.max(0, (u.cd.e || 0) * (1 - K.eBack / 100));
     if (how === 'dive' || how === 'pick' || how === 'ride') { u.bbDive = 0; move(u, 'snag', 0); }
@@ -171,14 +185,15 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       if (!z.mitt && !z.soft && !(z.hold > 0) && left < .2 && !u.bbC && !u.bbW && !u.dash && !out(u)) { z.mitt = 1; if (z.long > K.bLong || (V[0] * (u.x - z.x) + V[1] * (u.y - z.y)) / (d || 1) > u.ms * .5) { z.leap = 1; move(u, 'leap', Math.max(.06, left)); } }
       return; }
     if (was === 'rocket') { if (did === 'there') boom(u, z); return; }
+    if (was === 'toss' && z.set && K.qShort && z.vz < 0 && z.h <= K.cHand + 30 && !u.bbC && !u.bbW && !u.bbL && !out(u) && far(u, z) < K.sCatch) return caught(u, z, 'run'); /* a toss nobody hit drops back into his mitt */
     if (was === 'shot' && z.up > 25 && z.vz < 0 && !z.on && under(u, z)) return;
     if (did === 'touch') { thud(u, z, was === 'shot' ? z.br : z.set ? 0 : K.qLand, was === 'shot' && z.up >= 20 ? 'fly' : 'land'); z.home = z.home && was === 'shot' ? z.home : 0; z.rev++; return; }
     if (fell && did === 'there') return put(z, { how: 'rest', h: z.s, home: 0, set: 0, up: 0 });
-    if (did === 'there' && was === 'slam') { put(z, { how: 'pull', h: z.h, pt: K.rWait }); show(u, 'bbslam', { v: 'none', x: z.x, y: z.y, r: K.rRing, t: K.rWait }); return; }
+    if (did === 'there' && was === 'slam') { put(z, { how: 'pull', h: z.h, pt: K.rWait }); const d = far(u, z) || 1, l = z.creep ? Math.min(Math.max(0, d - 170), K.rCreep * K.rWait) : 0; show(u, 'bbslam', { v: 'none', x: z.x + (u.x - z.x) / d * l, y: z.y + (u.y - z.y) / d * l, r: K.rRing, t: K.rWait }); return; }
     if (did === 'there' && was === 'pull') gather(u, z);
   };
   /* the rocket blows up where it ends, also under those it went through */
-  const boom = (u, z) => { const K = k(u), hard = hardOf(z, K) * K.kBoom / 100; show(u, 'bbboom', { v: 'none', x: z.x, y: z.y, r: K.kBlast, dx: z.vx, dy: z.vy }); hits(u, z.x, z.y, K.kBlast, t => { damage(u, t, dm(u, 'q') * hard, { spell: 1 }); if (!CL && !t.dead && t.kind !== 'building') slow(t, K.qSlow / 100, K.qSlowT); }); put(z, { how: 'rest', h: z.s, home: 0, up: 0, on: 1 }); };
+  const boom = (u, z) => { const K = k(u), hard = hardOf(z, K) * K.kBoom / 100; show(u, 'bbboom', { v: 'none', x: z.x, y: z.y, r: K.kBlast, dx: z.vx, dy: z.vy }); hits(u, z.x, z.y, K.kBlast, t => { damage(u, t, dm(u, 'q') * hard, { spell: 1 }); if (!CL && !t.dead && t.kind !== 'building') slow(t, K.qSlow / 100, K.qSlowT); }); if (K.kEnd) { z.done = 1; u.cd.q = w.cheat && w.cheat.cd ? .3 : w.cool(u, 'q'); show(u, 'bbnew', { v: 'none', t: u.cd.q }); } else put(z, { how: 'rest', h: z.s, home: 0, up: 0, on: 1 }); };
   /* the snap: everybody in the ring is thrown up and over the ball, each from their own side, and they come down together just past it */
   const gather = (u, z) => {
     const K = k(u), b = far(u, z) || 1; show(u, 'bbpull', { v: 'none', x: z.x, y: z.y, r: K.rRing, t: K.rYank });
@@ -187,7 +202,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       const d = dist(z, t), mid = d < 40, ax = mid ? (z.x - u.x) / b : (z.x - t.x) / d, ay = mid ? (z.y - u.y) / b : (z.y - t.y) / d, x = z.x + ax * K.rOut, y = z.y + ay * K.rOut, l = Math.hypot(x - t.x, y - t.y) || 1;
       push(t, (x - t.x) / l, (y - t.y) / l, l, { v: l / K.rYank * 1.15, ease: 1 }); if (t.k && t.k.boss) return; t.up = Math.max(t.up || 0, K.rYank + .12); t.stun = Math.max(t.stun || 0, K.rYank + K.rStun);
     });
-    put(z, { how: 'toss', on: 1, set: 0, home: 0 });
+    if (z.creep) { fresh(z); Object.assign(z, { soft: 0, mitt: 0, leap: 0, long: 0, creep: 0 }); const way = far(u, z) / K.cSpeed, D = way + K.rYank * .8; put(z, { how: 'back', hold: D - way }); move(u, 'catch', D); } else put(z, { how: 'toss', on: 1, set: 0, home: 0 });
   };
 
   /* ---------- the bat ---------- */
@@ -201,7 +216,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     const K = k(u), a = aim(u, c), hard = mix(K.wTap / 100, 1, f); let z = ballOf(u), n = 0;
     if (!u.dash) { u.fx = a[0]; u.fy = a[1]; }
     cone(u, u.x, u.y, a[0], a[1], K.wReach, K.wDeg, t => {
-      n++; damage(u, t, dm(u, 'w') * hard, { spell: 1 }); show(u, 'bbbonk', { v: 'none', t, x: t.x, y: t.y, dx: a[0], dy: a[1], n: f }); if (CL || t.dead || t.kind === 'building') return;
+      n++; damage(u, t, dm(u, 'w') * hard + mark(u, t, 2), { spell: 1 }); show(u, 'bbbonk', { v: 'none', t, x: t.x, y: t.y, dx: a[0], dy: a[1], n: f }); if (CL || t.dead || t.kind === 'building') return;
       if (f < K.wQuick / 100) { t.bbS = t.bbT > 0 ? Math.min(3, (t.bbS || 0) + 1) : 1; t.bbT = K.wSlowT + .5; slow(t, K.wSlow / 100 * t.bbS, K.wSlowT); }
       else push(t, a[0], a[1], K.wPush * hard, { v: 900, ease: 1, ...(f >= 1 ? { stun: K.wStun, by: u, n: 1 } : {}) });
     });
@@ -211,15 +226,15 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
   };
   const crack = (u, z, a, f) => {
     const K = k(u), L = launch(z, K, a, f, me(u)), h = z.h; if (L.hot || L.moon) show(u, 'bbhome', { v: 'none', x: z.x, y: z.y }); fresh(z); z.mitt = z.leap = 0; u.bbGot = u.bbHot = 0; const rocket = L.how === 'rocket';
-    put(z, { how: rocket ? 'rocket' : 'shot', go: rocket ? clear(z, L, wall) : 0, hold: rocket ? K.kHang : 0, h: L.h, vx: L.vx, vy: L.vy, vz: L.vz, on: L.on, up: L.up, br: L.br, home: L.moon ? 2 : L.home, hot: 0, soft: 0, set: 0, f });
-    const P = rocket ? { x: z.x + L.ax * z.go, y: z.y + L.ay * z.go } : settle(z, K, wall); z.tx = P.x; z.ty = P.y; if (rocket) show(u, 'bbrocket', { v: 'none', x: z.x, y: z.y, dx: L.ax, dy: L.ay, n: z.go, t: K.kHang });
+    put(z, { how: rocket ? 'rocket' : 'shot', line: L.line || 0, top: L.top || 0, creep: 0, go: rocket || L.line ? clear(z, L, wall) : 0, hold: rocket ? K.kHang : 0, h: L.h, vx: L.vx, vy: L.vy, vz: L.vz, on: L.on, up: L.up, br: L.br, home: L.moon ? 2 : L.home, hot: 0, soft: 0, set: 0, f });
+    const P = rocket || L.line ? { x: z.x + L.ax * z.go, y: z.y + L.ay * z.go } : settle(z, K, wall); z.tx = P.x; z.ty = P.y; if (rocket) show(u, 'bbrocket', { v: 'none', x: z.x, y: z.y, dx: L.ax, dy: L.ay, n: z.go, t: K.kHang });
     u.bbLast = { how: L.how, far: Math.hypot(P.x - z.x, P.y - z.y), moon: L.moon, home: z.home, hard: f, h, t: w.t }; show(u, 'bbhit', { v: 'none', x: z.x, y: z.y, dx: L.ax, dy: L.ay, n: .4 + .6 * f, how: L.hot || L.moon ? 'home' : L.how, h });
   };
 
   /* ---------- the throw and the call ---------- */
   const make = (u, x, y, o) => { const K = k(u); return Object.assign(zone(u, 'bbbomb', x, y, K.qLand, 900), { h: K.qHand, s: K.qSize, vx: 0, vy: 0, vz: 0, go: 0, left: 0, hold: 0, hot: 0, home: 0, tx: x, ty: y, pt: 0, on: 0, set: 0, up: 0, br: 0, soft: 0, rev: 0, f: 0, age: 0, met: new Set(), first: 1, net: NET }, o); };
   const throwIt = (u, c) => {
-    const K = k(u), a = aim(u, c), set = u.bbC || a[2] < K.sNear ? 1 : 0, long = set ? K.sOut : Math.min(a[2], K.qRange), high = set ? K.sHigh : K.qHigh, g = set ? K.sFall : K.qFall, v = u.bbV || [0, 0], run = set ? K.sRun / 100 : 0;
+    const K = k(u), a = aim(u, c), set = K.qShort || u.bbC || a[2] < K.sNear ? 1 : 0, long = set ? K.sOut : Math.min(a[2], K.qRange), high = set ? K.sHigh : K.qHigh, g = set ? K.sFall : K.qFall, V0 = u.bbV || [0, 0], sp = Math.hypot(V0[0], V0[1]), lim = sp > u.ms ? u.ms / sp : 1, v = [V0[0] * lim, V0[1] * lim], run = set ? K.sRun / 100 : 0; /* of a slide it only keeps as much as of a run, so he does not throw it away from himself */
     const vz = Math.sqrt(2 * g * Math.max(1, high - K.qHand)), air = (vz + Math.sqrt(vz * vz + 2 * g * (K.qHand - K.qSize))) / g, x = u.x + a[0] * 34, y = u.y + a[1] * 34;
     fresh(make(u, x, y, { how: 'toss', set, vz, vx: a[0] * (long - 34) / air + v[0] * run, vy: a[1] * (long - 34) / air + v[1] * run, tx: u.x + a[0] * long, ty: u.y + a[1] * long, hot: u.bbHot > 0 ? K.hKeep : 0 })); u.bbHot = 0; show(u, 'bbtoss', { v: 'none', dx: a[0], dy: a[1], n: set });
   };
@@ -245,8 +260,9 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
   };
 
   return {
-    own: 'w', hold: 'w', quick: (u, q) => q !== 'e', // nothing of his waits for his own dive
+    own: 'qwe', hold: 'w', power: (u, t, d) => d + mark(u, t, 2), quick: (u, q) => q !== 'e', // nothing of his waits for his own dive
     speed: (u, v) => (u.bbC ? v * (1 - k(u).wDrag / 100) : v), tied: (u, q) => (q === 'w' && !!u.bbW) || (q === 'q' && !!u.bbT),
+    tags: u => (Math.round(k(u).eWay) === 2 && u.rank.e ? [{ a: 'e', n: u.eN ?? Math.round(k(u).dN), t: u.eN < Math.round(k(u).dN) ? u.eR : 0, of: w.cool(u, 'e') }] : []),
     again: (u, q) => (q === 'w' && u.bbC ? 99 : q === 'q' && ballOf(u) && !STRUCK.has(ballOf(u).how) ? 9 : 0), gap: (u, q) => (q === 'q' ? u.bbR || 0 : 0),
     rings: (u, mine) => { const C = mine && u.bbC, K = k(u), f = C ? cl(C.t / K.wCharge, 0, 1) : 0; return C ? [{ r: 46 + (K.wReach - 46) * f, c: f >= 1 ? '#ffd35a' : '#ffffff', soft: f < 1 }] : []; },
     lit: (u, q) => (q === 'w' && (!!u.bbC || u.bbHot > 0)) || (q === 'q' && !!ballOf(u)) || (q === 'e' && u.rank.e > 0 && !(u.cd.e > 0) && !Math.round(k(u).eWay) && canGo(u, ballOf(u))) || (q === 'r' && u.rank.r > 0 && !(u.cd.r > 0)),
@@ -257,7 +273,10 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
       for (const n of ['bbGot', 'bbR', 'bbHot', 'bbDive']) if (u[n] > 0) u[n] -= T;
       if (N && ((N.t += T) >= K.qWait - 1e-9 || off)) { u.bbT = null; if (off) u.cd.q = 0; else throwIt(u, N.c); }
       for (const z of w.zones) if (z.k === 'bbbomb' && z.own === u && !z.done) fly(u, z);
-      if (!CL) for (const t of w.units) if (t.bbT > 0 && t !== u && t.bbS && (t.bbT -= T) <= 0) t.bbS = 0;
+      if (!CL) for (const t of w.units) { if (t.bbT > 0 && t !== u && t.bbS && (t.bbT -= T) <= 0) t.bbS = 0; if (t.bbBy === u) { if (t.bbM > 0) t.bbM -= T; if (t.bbLk > 0) t.bbLk -= T; } }
+      /* E holds slides. The cooldown only shows once all are gone. eR is the time to the next one */
+      if (Math.round(K.eWay) === 2 && u.rank.e) { const N = Math.max(1, Math.round(K.dN)); if (u.eN == null || u.eN > N) u.eN = N; if (u.eN === 0 && !(u.cd.e > 0) && u.eR > 2 * T) { u.eN = N; u.eR = 0; }
+        if (u.eN < N) { if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); if ((u.eR -= T) <= 0) { u.eN++; u.eR = u.eN < N ? w.cool(u, 'e') : 0; } } u.cd.e = u.eN > 0 ? 0 : u.eR; }
       if (C) { if (off) u.bbC = null; else C.t += T; }
       if (L) { const z = ballOf(u), hit = !off && (L.t -= T) > 0 && z && inReach(u, [z], K); if (hit) crack(u, z, aim(u, L.c), L.f); if (hit || off || L.t <= 0) u.bbL = null; }
       if (W) { if (off) u.bbW = null; else if ((W.t += T) >= K.wWait - 1e-9) { u.bbW = null; meet(u, W.c, W.f); } }
@@ -272,7 +291,13 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     w(u, c) { if (u.bbC) return swing(u, c); u.bbC = { t: 0 }; show(u, 'bbwind', { v: 'none' }); },
     /* to the ball. The other one to try, the dive, goes as far as the cursor. A ball that comes down near there draws him onto its spot: he sees it better than the mouse does. He leaves at full speed and slides out of it */
     e(u, c) {
-      const K = k(u), z = ballOf(u); if (!Math.round(K.eWay)) return canGo(u, z) ? ride(u, z) : false; const spot = z && !z.on && z.how === 'shot' && z.up > 25 ? { x: z.tx, y: z.ty } : null, to = spot && far(spot, c) < K.eHelp && far(u, spot) < K.eLen + 60 ? spot : c;
+      const K = k(u), z = ballOf(u); if (!Math.round(K.eWay)) { if (!canGo(u, z)) return false; cd(u, 'e'); return ride(u, z); }
+      if (Math.round(K.eWay) === 2) { /* the slide: short, fast off the mark, free. Everything else of his works in the middle of it */
+        const a = aim(u, c), go = Math.max(1, march(u, a[0], a[1], K.dLen)); u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
+        u.eN = Math.max(0, (u.eN ?? Math.round(K.dN)) - 1); if (!(u.eR > 0)) u.eR = w.cool(u, 'e'); u.cd.e = u.eN > 0 ? 0 : u.eR;
+        u.dash = { dx: a[0], dy: a[1], left: go, v: K.dFast, slide: 1, step() { if (u.dash) u.dash.v = Math.max(K.dFast * .5, u.dash.v - K.dFast * 1.5 * T); } }; zip(u, K.eZip, K.eZipT, 'bbslide', true);
+        show(u, 'bbdive', { v: 'none', dx: a[0], dy: a[1], n: go, slide: 1 }); move(u, 'dive', go / K.dFast * 1.3); return; }
+      cd(u, 'e'); const spot = z && !z.on && z.how === 'shot' && z.up > 25 ? { x: z.tx, y: z.ty } : null, to = spot && far(spot, c) < K.eHelp && far(u, spot) < K.eLen + 60 ? spot : c;
       const a = aim(u, to), go = Math.max(1, march(u, a[0], a[1], cl(a[2], 120, K.eLen))), t = go / (K.eFast * .95), lose = K.eFast * T / t;
       u.fx = a[0]; u.fy = a[1]; u.path = null; if (u.order && u.order.k !== 'attack') u.order = null; u.bbDive = t + K.eLie;
       u.dash = { dx: a[0], dy: a[1], left: go, v: K.eFast * 1.45, dive: 1, step() { if (u.dash) u.dash.v = Math.max(K.eFast * .45, u.dash.v - lose); } };
@@ -282,7 +307,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     r(u) {
       const K = k(u); let z = ballOf(u); if (z && STRUCK.has(z.how)) return false; u.bbT = null;
       if (!z) { z = make(u, u.x + u.fx * 40, u.y + u.fy * 40, { h: 90 }); fresh(z); }
-      put(z, { how: 'slam', left: K.rDrop, vz: Math.max(0, z.h - z.s) / K.rDrop, home: 0, set: 0, up: 0 }); move(u, 'pull', K.rDrop + K.rWait); show(u, 'bbrip', { v: 'none', x: z.x, y: z.y, r: K.rRing, t: K.rDrop + K.rWait });
+      const creep = z.how === 'back' && !z.soft && K.rCreep > 0 ? 1 : 0; put(z, { how: 'slam', left: K.rDrop, vz: Math.max(0, z.h - z.s) / K.rDrop, home: 0, set: 0, up: 0, line: 0, creep }); move(u, 'pull', K.rDrop + K.rWait); show(u, 'bbrip', { v: 'none', x: z.x, y: z.y, r: K.rRing, t: K.rDrop + K.rWait });
     }
   };
 };
@@ -291,23 +316,26 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
 const outOf = u => (Fungo.out ? Fungo.out(u) : null);
 const add = put => put('beebo', {
   name: 'Fungo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
-  passive: ['Rocket', 'A ball he has called is hot. Swing at it as it comes in, or right after the catch, and it is a rocket: it flies very far through everybody and blows up at the end. When he only just catches the ball, with a leap or a dive, it stays hot for 3 s.'],
-  q: ['Throw and call', 'Throws the ball to the cursor, where it hits and stays. While he winds up he tosses it up in front of him instead. With the ball out, it flies back to his mitt and hits every enemy in its way.'],
-  w: ['Swing', 'Hold to wind up, let go to swing. A tap slows, a wound up swing pushes back, and into a wall it stuns. The ball flies away from his body. Hit it high and it goes straight up, a little lower is a home run, at the belt a line drive, on the street a grounder. A ball that comes in fast leaves faster.'],
-  e: ['Go get it', 'He pulls himself to the ball, wherever it is, also over walls and while it flies, and picks it up. While he winds up he does not catch it, so he can hit it as he gets there.'],
-  r: ['Bring it in', 'The ball stops where it is, or at his feet if he has it. A moment later one snap throws everybody around it over the ball, and they land together, stunned.'],
-  cd: { q: [6, 5.5, 5, 4.5, 4], w: [.45, .45, .4, .4, .35], e: [9, 8.5, 8, 7.5, 7], r: [100, 85, 70] },
-  dmg: { q: ['Ball', [70, 110, 150, 190, 230], { ad: .6 }], w: ['Bat', [30, 50, 70, 90, 110], { ad: .5 }], r: ['Pulled in', [150, 250, 350], { plus: .6 }] },
+  passive: ['Two hits', 'His ball and his bat on the same champion within 4 s, in either order: bonus damage, he runs faster for a moment, and a new ball comes 1.5 s sooner. Not on the same champion again for 5 s.'],
+  q: ['Toss and call', 'Tosses the ball up in front of him. Nobody hits it and it drops back into his mitt. With the ball out, it flies back to him, wherever he goes, and hits every enemy in its way.'],
+  w: ['Swing', 'Hold to wind up, let go to swing. On people a tap slows, a wound up swing pushes back, and into a wall it stuns. On the ball it is a line to the cursor, further the longer he wound up: it hits every enemy in its way and lies where it stops. Swing at a ball that is coming back to him for a home run: further, harder, and it blows up at the end. Then a new ball takes a few seconds.'],
+  e: ['Slide', 'A short slide to the cursor, then he runs faster for a moment. He can toss, swing and call in the middle of it. 2 charges.'],
+  r: ['Switch sides', 'The ball stops where it is, or at his feet if he has it. A moment later one snap throws everybody around it over the ball to its other side, stunned. A ball that was coming back to him creeps on during that moment, and flies on to him after the snap.'],
+  cd: { q: [5, 4.5, 4, 3.5, 3], w: [.45, .45, .4, .4, .35], e: [7, 6.5, 6, 5.5, 5], r: [100, 85, 70] },
+  dmg: { q: ['Ball', [60, 95, 130, 165, 200], { ad: .5 }], w: ['Bat', [30, 50, 70, 90, 110], { ad: .5 }], r: ['Pulled in', [150, 250, 350], { plus: .6 }] },
   kit: {
-    eWay: ['E: 0 to the ball, 1 the dive', 0, '', [0, 1, 1]],
+    eWay: ['E: 2 the slide, 0 to the ball, 1 the dive', 2, '', [0, 2, 1]], dLen: ['Slide, how far', 230, ' units', [100, 500, 10]], dFast: ['Slide, speed at the start', 1300, '', [400, 2500, 25]], dN: ['Slide, charges', 2, '', [1, 3, 1]],
+    wLine: ['Ball off the bat: 1 a line to the cursor, 0 by where and how high it is', 1, '', [0, 1, 1]], lNear: ['Line, a tap goes', 550, ' units', [200, 1500, 25]], lFar: ['Line, wound up it goes', 1150, ' units', [300, 2500, 25]], lSpeed: ['Line, speed', 2600, '', [800, 5000, 50]], lGrip: ['Line, how short it stops', 5200, '', [1000, 20000, 100]], lRun: ['Line, his run or slide adds this much of his speed', 20, '%', [0, 60, 5]], lMost: ['And that at most', 300, ' units', [0, 600, 10]],
+    qShort: ['Q is always the toss in front of him (0: a throw to the cursor)', 1, '', [0, 1, 1]], sCatch: ['A toss nobody hit drops back into his mitt within', 210, ' units', [60, 400, 10]], cBack: ['A called ball hits this hard', 60, '%', [10, 150, 5]], kEnd: ['The home run ends the round: the ball is gone and Q cools down (0: it lies there)', 1, '', [0, 1, 1]], rCreep: ['Ult on a ball coming home: it creeps on to him at', 450, '', [0, 1500, 25]],
+    pOn: ['Two hits on (0: no passive)', 1, '', [0, 1, 1]], pTime: ['Two hits, time for the second', 4, ' s', [1, 8, .5]], pHit: ['Two hits, bonus damage', 30, '', [0, 200, 5]], pAd: ['Two hits, plus this much of his attack damage', 50, '%', [0, 150, 5]], pZip: ['Two hits, he runs faster by', 30, '%', [0, 80, 5]], pZipT: ['Two hits, faster for', 1.5, ' s', [0, 4, .1]], pLock: ['Two hits, not on the same champion again for', 5, ' s', [0, 15, .5]], pCd: ['Two hits takes this much off the wait for a new ball', 1.5, ' s', [0, 5, .1]],
     qRange: ['Throw, how far at most', 520, ' units', [150, 1000, 10]], qWait: ['Throw, time until it leaves his hand', .08, ' s', [0, .3, .01]], qHigh: ['Throw, how high', 110, ' units', [60, 500, 10]], qFall: ['Throw, how hard it falls', 5000, '', [500, 9000, 100]], qHand: ['Throw, leaves his hand at', 50, ' units high', [30, 120, 5]], qSize: ['Ball size', 24, ' units', [10, 80, 2]], qLand: ['Ball hits around where it lands within', 90, ' units', [30, 250, 5]], qSlow: ['Whoever a throw or a hit ball gets is slowed by', 25, '%', [0, 60, 5]], qSlowT: ['And that for', 1, ' s', [0, 3, .1]],
-    sHigh: ['Toss for himself, how high', 270, ' units', [120, 500, 10]], sFall: ['Toss for himself, how hard it falls', 2400, '', [800, 6000, 100]], sOut: ['Toss for himself, how far in front', 110, ' units', [30, 200, 5]], sNear: ['Toss for himself when the cursor is closer than', 130, ' units', [0, 300, 10]], sRun: ['Toss for himself keeps this much of his run', 80, '%', [0, 100, 5]],
+    sHigh: ['Toss for himself, how high', 220, ' units', [120, 500, 10]], sFall: ['Toss for himself, how hard it falls', 2400, '', [800, 6000, 100]], sOut: ['Toss for himself, how far in front', 110, ' units', [30, 200, 5]], sNear: ['Toss for himself when the cursor is closer than', 130, ' units', [0, 300, 10]], sRun: ['Toss for himself keeps this much of his run', 80, '%', [0, 100, 5]],
     bounce: ['Ball bounces back up with', 38, '%', [0, 80, 2]],
     cWait: ['Call, it shakes before it leaves for', .12, ' s', [0, .5, .01]], cSpeed: ['Call, speed', 2600, '', [500, 5000, 50]], cWide: ['Ball hits whoever it flies through within', 30, ' units', [10, 150, 5]], cPass: ['Ball does this much to everyone after the first champion', 50, '%', [0, 100, 5]], cTug: ['Called ball tugs a champion along', 40, ' units', [0, 200, 5]], cLock: ['Call, not again for', 2, ' s', [0, 8, .25]], cCd: ['Throw is ready this long after a catch', 1, ' s', [0, 5, .1]], leash: ['Ball comes home by itself from', 2200, ' units', [600, 6000, 50]],
     cCatch: ['He catches a ball that falls within', 75, ' units', [30, 250, 5]], cHand: ['He catches it this high', 60, ' units', [20, 150, 5]], cLeast: ['To his mitt, takes at least', .32, ' s', [.1, 1, .01]],
     bLong: ['He leaps for a called ball from further than', 650, ' units', [100, 2000, 25]], bFar: ['He dives by himself for a ball that falls within', 260, ' units', [80, 500, 10]], bTime: ['And that when it is down in', .34, ' s', [.1, .8, .01]],
-    kNear: ['Rocket, a tap goes', 1000, ' units', [200, 4000, 50]], kFar: ['Rocket, wound up it goes', 1900, ' units', [300, 5000, 50]], kSpeed: ['Rocket, speed', 3400, '', [1000, 8000, 100]], kHang: ['Rocket, everything stops first for', .1, ' s', [0, .4, .01]], kBlast: ['Rocket blows up within', 220, ' units', [50, 500, 10]], kBoom: ['Rocket blowing up does this much of its hit', 70, '%', [0, 200, 5]],
-    hDmg: ['Rocket, harder by', 40, '%', [0, 200, 5]], hAfter: ['A ball counts as hot after a catch for', .2, ' s', [0, 1, .05]], hKeep: ['Hot after a leap or a dive for', 3, ' s', [0, 8, .25]],
+    kNear: ['Rocket, a tap goes', 900, ' units', [200, 4000, 50]], kFar: ['Rocket, wound up it goes', 1500, ' units', [300, 5000, 50]], kSpeed: ['Rocket, speed', 3400, '', [1000, 8000, 100]], kHang: ['Rocket, everything stops first for', .1, ' s', [0, .4, .01]], kBlast: ['Rocket blows up within', 220, ' units', [50, 500, 10]], kBoom: ['Rocket blowing up does this much of its hit', 70, '%', [0, 200, 5]],
+    hDmg: ['Rocket, harder by', 40, '%', [0, 200, 5]], hAfter: ['A ball counts as hot after a catch for', .2, ' s', [0, 1, .05]], hKeep: ['Hot after a leap or a dive for', 0, ' s', [0, 8, .25]],
     wCharge: ['Swing, time to wind up all the way', .6, ' s', [.1, 2, .05]], wTap: ['Swing, a tap hits people this hard', 40, '%', [10, 100, 5]], wQuick: ['Swing, wound up less than this is a tap', 25, '%', [0, 100, 5]], wWait: ['Swing, time to the hit', .07, ' s', [.02, .4, .01]], wReach: ['Swing, reach', 175, ' units', [80, 350, 5]], wDeg: ['Swing, to each side', 55, ' degrees'], wCatch: ['Swing reaches a called ball from', 240, ' units', [100, 700, 10]], wTall: ['Swing reaches up to', 260, ' units', [60, 800, 10]], wLate: ['Swing still hits a ball that comes this long after', .12, ' s', [0, .5, .01]], wDrag: ['Winding up he walks slower by', 30, '%', [0, 80, 5]],
     wShot: ['Ball off the bat, speed', 1900, '', [500, 5000, 50]], wSoft: ['Ball off the bat, a tap is this fast', 55, '%', [10, 100, 5]], wGive: ['A ball that is moving gives the hit this much of its speed', 32, '%', [0, 100, 2]], wRun: ['His own run or dive gives the hit this much of its speed', 40, '%', [0, 150, 5]], wSide: ['A ball that crosses him keeps this much of its way', 20, '%', [0, 100, 5]], wAim: ['The cursor bends the hit by', 0, '%', [0, 100, 5]],
     wFall: ['Ball off the bat, how hard it falls', 2600, '', [800, 8000, 100]], wGrip: ['Ball on the street, how short it stops', 3600, '', [500, 20000, 100]], wWall: ['Ball comes off a wall with', 40, '%', [0, 100, 5]], wHead: ['Ball flies over heads from', 120, ' units', [40, 400, 10]], wLow: ['A line drive hits where it comes down within', 90, ' units', [0, 300, 5]], wBlast: ['A home run hits where it comes down within', 180, ' units', [50, 500, 5]], wHang: ['Ball stands still on a champion for', .05, ' s', [0, .2, .01]], wLose: ['Ball loses this much speed for each champion', 25, '%', [0, 90, 5]], wMinion: ['Ball loses this much speed for each minion', 10, '%', [0, 90, 5]],
@@ -319,7 +347,7 @@ const add = put => put('beebo', {
   },
   make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {},
   /* he is moved by human.js. ball: he has it, so it lies in his mitt. back: where it is, for the hand that pulls. charge: how far he is wound up. sky: it comes down for him, he looks up and holds the mitt out for it */
-  look: { human: 'beebo', ball: u => !outOf(u), back: u => { const z = outOf(u); return z ? [z.x, z.y] : null; }, charge: u => (u.bbC ? u.bbC.t / u.def.kit.wCharge : null),
+  look: { human: 'beebo', ball: u => !outOf(u) && !((u.cd && u.cd.q) > u.def.kit.cCd + .05), /* after a home run his mitt is empty until the new ball is there */ back: u => { const z = outOf(u); return z ? [z.x, z.y] : null; }, charge: u => (u.bbC ? u.bbC.t / u.def.kit.wCharge : null),
     sky: u => { const z = outOf(u); if (!z || z.on || z.hold > 0 || u.bbC || !(z.how === 'shot' && z.up > 25 && z.vz < 200)) return null; const g = falls(z, u.def.kit); return { x: z.x, y: z.y, h: z.h, left: (z.vz + Math.sqrt(z.vz * z.vz + 2 * g * Math.max(0, z.h - z.s))) / g }; },
     carry: () => ['strut', 'ready', 'drag'][root.FX && root.FX.get ? root.FX.get('bb.carry') ?? 2 : 2] }
 });
