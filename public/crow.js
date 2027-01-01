@@ -88,7 +88,7 @@ const gunOf = ({ k, show }) => {
 
 /* ---------- the passive: the crow on her hat ---------- */
 /* On her hat it lets her see further. Once she hurts an enemy champion or one hurts her it flies off, and it is back when that has not
-   happened for pBack seconds. Only the server knows who hurt whom, so it decides */
+   happened for pBack seconds, or pLongBack with the second kind. Only the server knows who hurt whom, so it decides */
 /* The second kind (passiveKind 2, a switch in the testing tools under Practice while you play her): no extra sight. While the crow is there her
    next shot at anything but a building reaches further and heals her when it lands, and firing it sends the crow off too. The shot has s.long = 1.
    Show events: crowlong { t } it leaves, crowmend { t } it lands. Its look is fx/crow-long.js */
@@ -96,7 +96,7 @@ const crowOf = ({ CL, k, show, heal }) => {
   const neu = u => k(u).passiveKind === 2;
   /* crS: her own page knows at once that the shot is used, until the server has said so */
   const ready = u => neu(u) && !u.dead && !(u.crC > 0) && !(u.crS > 0);
-  const fight = u => { if (CL || u.dead) return; if (u.wind && ready(u)) u.crW = 1; /* hit while she already aims: that shot still counts */ if (!(u.crC > 0)) show(u, 'crowoff', { v: 'none' }); u.crC = k(u).pBack; };
+  const fight = u => { if (CL || u.dead) return; if (u.wind && ready(u)) u.crW = 1; /* hit while she already aims: that shot still counts */ if (!(u.crC > 0)) show(u, 'crowoff', { v: 'none' }); u.crC = neu(u) ? k(u).pLongBack : k(u).pBack; };
   return {
     sight: u => u.crC > 0 || neu(u) ? 0 : k(u).pSee,
     more: u => ready(u) ? k(u).pLong : 0,
@@ -156,10 +156,10 @@ const make = A => {
 /* ---------- the block ---------- */
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
-  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pLong: 2, pHeal: 2, pHealUp: 2 },
+  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pBack: 1, pLongBack: 2, pLong: 2, pHeal: 2, pHealUp: 2 },
     passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
     passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
-    kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
+    kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pLongBack: ['Passive long shot: crow is back after', 15, ' s', [0, 60, .5]], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
   for (const k of KEYS) {
     const p = parts[k];
     c[k] = p.card; c.cd[k] = p.cd;
