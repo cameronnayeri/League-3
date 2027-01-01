@@ -12,7 +12,9 @@
      file, on                only for a thing the model does not have: 'held/repeater.glb' in public/assets, and the bone it hangs on, 'handR'
    The browser keeps what somebody is trying out (localStorage mobaHolds). It shows in their own matches at once, only for them */
 (root => {
-const LIST = {};
+const LIST = {
+  crow: { repeater: {file: 'held/repeater.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [-0.4461, -0.3438, -0.7059, 0.4296], hands: {L: {at: [3.89, 5.95, 14.89], turn: [-0.1718, 0.3066, 0.8764, 0.3292]}}, in: {attack: {turn: [-0.688, -0.438, -0.1454, 0.5601], hands: {L: {at: [4.68, -1.29, 14.64], turn: [-0.0019, 0.496, 0.4245, 0.7575]}}}, walk: {turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}}}} } // Claude's first guess, until Cameron places it
+};
 
 /* what the tool can show, and the things in each model. A piece that hangs on another (a blade on its handle) is not in here, it comes along */
 const SHOW = {
@@ -25,7 +27,8 @@ const SHOW = {
   drunk: { name: 'Drunk', items: {} },
   boulder: { name: 'Boulder', items: {} },
   tarot: { name: 'Tarot', items: {} },
-  nue: { name: 'Goro', items: {} }
+  nue: { name: 'Goro', items: {} },
+  crow: { name: 'Crow', items: {} } // her repeater is in LIST
 };
 /* what a match hides during a move */
 const HIDE = { ike: clip => (/^katana/.test(clip) ? ['katanaS', 'knife'] : ['katana']) };
