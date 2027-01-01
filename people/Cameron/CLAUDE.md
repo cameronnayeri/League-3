@@ -176,6 +176,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Smokey's files
 
 - Second kit (`vKind` 2, a switch under Practice, the old one is the start until all of it is in): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
+- His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. The look is a stand in.
 
 - Players see the name Jerry, files and code say `smokey`.
 
@@ -399,6 +400,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Jerry's new Q, in his new kit (testing tools, Practice, Jerry's kit, New): a slow blob of oil that catches fire partway and shoots off fast toward the cursor, then explodes. Oil slows the first enemy it hits. The slider Q turns to the cursor makes it fly straight instead. Simple look for now
 - 2027-01-01: Jerry has the start of a new kit, where oil lights itself. Turn it on in the testing tools, Practice, while you play him. So far the can lights itself after 1.5 seconds and his basic attacks light oil under whoever they hit. The new Q, W, E and R come next
 - 2027-01-01: Rook's revolver hand jogs a bit with her steps when she walks. Her left arm stays calm, and her aim and Q are as before
 - 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
