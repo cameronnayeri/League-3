@@ -1073,11 +1073,10 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', h
 (root.Boulder || require('./boulder.js')).add(add);
 /* ---------- 11. the tarot champion. Clug's, in a file of her own ---------- */
 (root.Tarot || require('./tarot.js')).add(add);
-/* ---------- 12. the cowgirl with the repeater, no name yet: Crow is only what we call her. So far only her basic attack. bare: no abilities yet, take it out once she has them. Cameron's ---------- */
-add('crow', { name: 'Crow', bare: 1, role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
-  passive: ['Passive', 'Not made yet.'], q: ['Q', 'Not made yet.'], w: ['W', 'Not made yet.'], e: ['E', 'Not made yet.'], r: ['R', 'Not made yet.'], cd: { q: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0], e: [0, 0, 0, 0, 0], r: [0, 0, 0] }, dmg: {}, kit: {},
-  make: () => ({ need: () => 'Not made yet' }), snd: { loose: 'pew', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: {},
-  look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */ } });
+/* ---------- 12. the cowgirl with the repeater, no name yet: Crow is only what we call her. Her gun, her passive and her abilities are in crow.js and the folder crow. Cameron's ---------- */
+add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Crow', role: 'Marksman. A cowgirl with a repeater', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 550, body: 58, regen: 3.5, wind: .19, shot: 2400,
+  snd: { loose: 'pew', hit: 'pahit' } /* borrowed for now */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+  look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */ } }));
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];

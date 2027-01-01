@@ -945,7 +945,7 @@ function World(mapSettings, opt = {}) {
   w.inBush = inBush;
   w.lookN = 0;
 
-  const sightOf = u => SIGHTS[u.kind];
+  const sightOf = u => SIGHTS[u.kind] + (u.kind === 'champ' && hook(u).sight ? hook(u).sight(u) : 0);
   /* the slider for the pit counts for whichever boss is in it */
   const againIn = c => (c.type === 'pit' && w.tuned['CAMP.pit.again'] != null ? CAMP.pit.again : c.def.again);
   /* What a unit sees depends only on its cell, how far it looks and the walls (n.clr, which never changes: a new map is
