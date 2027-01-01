@@ -781,7 +781,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 {
   let worst = 0;
   for (const key of Object.keys(M.CHAMPS)) {
-    if (key === 'servo') continue;
+    if (key === 'servo' || key === 'crow') continue; // her Parting shot reaches further too, test/crow-long.js checks it
     const w = M.World(MAPS.arena);
     const u = w.join('a', 0, key);
     const d = w.join('b', 1, 'clobber');
