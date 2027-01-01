@@ -281,7 +281,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Crow's files
 
-- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses and her sounds are borrowed.
+- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses.
+- Her gun's sounds are Cameron's own mixes from her sound board, in `public/assets/crow.sfx` (`crowshot`, `crowlever`, `crowhit`, packed by `sfx.py crow`). The lever has no event: `lever()` in `fx/crow-kit.js` plays it a moment after each shot, sooner when she shoots faster. Q borrows the shot and the hit, W, E and R borrow other champions' sounds until theirs are picked.
 - Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
 - Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
 - Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
@@ -346,6 +347,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow's flashbang has its own drawings: a black ball with a blue light, a white and blue star with ink behind it, a ring as wide as it stuns, dust round a burnt spot
+- 2027-01-01: Crow has her kit, with placeholder looks for W and R: six shots and a reload, a crow that lets her see further, Q Bounce shot, W Flashbang, E Roll that fills her gun, R Last bullet. With R loaded, E twice goes straight to the special shot, and a kill with it makes R and E ready again. Her shots show over her head. She is 3% taller, her head 5% bigger, and the blue of her hat is only on the band
+- 2027-01-01: A very faint blue comes up from the hem of Crow's long cloak (`FADE` in `people/Cameron/crow/cape.py`)
+- 2027-01-01: Crow's rifle has its own sounds, Cameron's mixes: the shot, the lever with a casing on the street, and the hit. Her Q uses the same gun for now
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
 - 2027-01-01: Crow's Q and E have drawn effects: glowing plates that fly from enemy to enemy, a crown of light where each is struck, a ring and a curling ribbon between them, and dust for her roll
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
