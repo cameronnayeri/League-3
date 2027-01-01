@@ -412,6 +412,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Jerry's new E is in his new kit (testing tools, Practice, Jerry's kit, New): a quick slide that leaves oil behind him, and the oil lights by itself a second later in the order he slid. One press, no second one. The look is his oil and fire as they were, a new one comes after Cameron picks references
+- 2027-01-01: Jerry's new kit has its R: a slow twister that starts as oil and slows, then catches fire halfway and burns everyone inside it. Fire or a basic attack on somebody in it lights it early. It flies over houses. Its look is a stand-in. Rules in `public/jerry/r.js`
 - 2027-01-01: Jerry has his new W in his new kit, the geyser: oil bubbles up under a spot and slows, then shoots up as a pillar of fire that knocks up whoever is still there. Hitting somebody in it, or any fire, sets it off at once. One charge. It looks plain for now
 - 2027-01-01: Everyone has a trinket on key 4: a circle that shows a place to your team for 10 s, also in smoke and behind walls. Shift and 4 shows it first. Bag slots are now on 1, 2, 3, 5, 6 and 7
 - 2027-01-01: Rook's left arm is bent a bit more at the elbow when she walks with the revolver, and jogs along with her steps like her gun hand
