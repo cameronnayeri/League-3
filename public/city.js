@@ -213,9 +213,7 @@ function build(M, opts, { rng, tri }) {
     for (let y = Math.min(...ys) + 20; y < y1; y += 60) { const xs = []; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const a = p[i], b = p[k]; if (a[1] > y !== b[1] > y) xs.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]); } if (xs.length > 1) pts.push([(Math.min(...xs) + Math.max(...xs)) / 2, y]); }
     for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1]; if (pits.some(c => Math.hypot(a[0] - c.x, a[1] - c.y) < c.r * .8) || solid(...a)) continue; const street = laneD(...a) < 0;
       for (const t of [-105, 105]) { if (street) Qd(G.solid, [a[0] + t - 60, a[1], 7], [a[0] + t + 60, a[1], 7], [b[0] + t + 60, b[1], 7], [b[0] + t - 60, b[1], 7], hx('#8a8a96')); else box(G.solid, a[0] + t, a[1] + 14, 4, 104, 17, 5, 0, hx('#6a5a54')); for (const e of [-34, 34]) line(G.solid, [a[0] + t + e, a[1]], [b[0] + t + e, b[1]], 7, 12, hx('#b9bccb')); } } }
-  const torii = (x, y, f, k = 1) => { const red = hx('#b8584c'), c = Math.cos(f), s = Math.sin(f); for (const e of [-1, 1]) prism(G.solid, ngon(x + c * 130 * k * e, y + s * 130 * k * e, 15 * k, 8), 0, 270 * k, red, red, .85);
-    box(G.solid, x, y, 205 * k, 300 * k, 14 * k, 18 * k, f, red); box(G.solid, x, y, 262 * k, 350 * k, 24 * k, 20 * k, f, red); box(G.solid, x, y, 282 * k, 390 * k, 32 * k, 14 * k, f, hx('#4a4152')); };
-  for (const c of pits) { if (!rail) cover(ngon(c.x, c.y, c.r * .8, 12), 8, 'square'); for (const e of [-1, 1]) if (rail) torii(c.x, c.y + c.r * .88 * e, 0, .95); else torii(c.x + c.r * .78 * e, c.y, Math.PI / 2, 1.1); }
+  if (!rail) for (const c of pits) cover(ngon(c.x, c.y, c.r * .8, 12), 8, 'square');
 
   /* ---------- buildings: plain shapes. q the footprint, h the wall, S its style, u along its street (the ridge of a hip roof runs that way) ---------- */
   /* never hide more than half of the street behind it. The camera looks down from -y, so a wall covers about two thirds of its own height */

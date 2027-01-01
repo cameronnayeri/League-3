@@ -48,6 +48,12 @@ export const OWN = { boulder: { leg: .47, shin: .47, foot: .3, speed: 1.15, sett
    new Tails(THREE, model, CAPE, 'cape') */
 export const CAPE = { speed: 1.9, settle: .8, most: 4, trail: .3, hem: .8, leg: .18, shin: .2, stiff: .3, part: 0, smooth: .25, give: 1.25, reach: 1.1, rounds: 3, lift: 1.1,
   limbs: [['armL', 'foreL'], ['foreL', 'handL', 'shin'], ['armR', 'foreR'], ['foreR', 'handR', 'shin']] };
+/* The same cape when there is no long coat under it: closer to her body (bare() in gfx.js). at(x, y, z): where a spot of the cloth goes, in the sizes of Crow's model,
+   x her left, y up, z forward. Nothing changes at her neck, and the most from `low` down. right, left and back: how much of the distance is left there. The front stays, her chest is right behind it */
+export const FIT = { top: 157, low: 124, mid: 4, right: .52, left: .78, back: .72,
+  at(x, y, z) { const k = Math.min(1, Math.max(0, (this.top - y) / (this.top - this.low))), t = k * k * (3 - 2 * k), b = z - this.mid;
+    return [x * (1 - (1 - (x < 0 ? this.right : this.left)) * t), y, this.mid + b * (b < 0 ? 1 - (1 - this.back) * t : 1)]; } };
+export const CLOSE = { ...CAPE, leg: .2, trail: .2 };
 /* what changes while a pose made by hand counts fully */
 const HAND = { speed: 6, settle: .8, trail: 0, hem: .85, smooth: .12, give: 1.9, reach: 1.7 };
 const LEGS = [['legL', 'shinL'], ['shinL', 'footL'], ['footL', 'toeL'], ['legR', 'shinR'], ['shinR', 'footR'], ['footR', 'toeR']];

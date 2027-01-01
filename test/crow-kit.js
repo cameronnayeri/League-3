@@ -2,7 +2,7 @@
 const { M, MAPS, ok } = require('./lib.js'), Crow = require('../public/crow.js'), Y = 2130;
 const mk = () => {
   const w = M.World(MAPS.city); w.set('CHAMPS.crow.kit.qKind', 1); w.set('CHAMPS.crow.kit.passiveKind', 1); // the first kinds: bounce shot and Lookout
-  const u = w.join('me', 0, 'crow'), ev = [], gun = w.hook(u).gun;
+  const u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [], gun = w.hook(u).gun;
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, { x: -500, px: -500, y: Y, py: Y });
@@ -17,7 +17,7 @@ const mk = () => {
   t.w.send('me', { k: 'attack', id: t.d.id });
   t.go(30, () => t.gun.loading(t.u) > 0);
   ok('the reload starts after the last shot', t.n('loose') === t.K.pMag && t.n('crowload') === 1, t.n('loose'));
-  ok('the last two shots say that she runs low', t.ev.filter(e => e.s === 'crowlow').map(e => e.n).join() === '1,0');
+  ok('every shot says how many are left', t.ev.filter(e => e.s === 'crowleft').map(e => e.n).join() === '3,2,1,0');
   const long = t.go(5, () => !(t.gun.loading(t.u) > 0));
   ok('no shot while she reloads, and then a full gun again', t.n('loose') === t.K.pMag && t.gun.left(t.u) === t.K.pMag && Math.abs(long - t.K.pLoad) < .05, long.toFixed(2));
   t.go(1.2);

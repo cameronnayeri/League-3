@@ -1,7 +1,7 @@
 /* Crow's W, the flashbang: how far it goes, who it stuns and for how long */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (at = 200) => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), seen = [];
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), seen = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, { x: -500, px: -500, y: Y, py: Y, level: 9 });

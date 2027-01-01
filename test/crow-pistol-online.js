@@ -3,7 +3,7 @@ const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('Cam', 'crow');
+  const A = player('Cam', 'crow', undefined, undefined, 1 /* with her repeater */);
   await until(() => A.code);
   const B = player('Foe', 'eon', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);

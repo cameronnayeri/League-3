@@ -4,7 +4,7 @@ const { srv, player, server, started } = online();
 const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; // 5 s instead of 10, so the test is short
 (async () => {
   await up(server);
-  const A = player('Cam', 'crow');
+  const A = player('Cam', 'crow', undefined, undefined, 1 /* with her repeater */);
   await until(() => A.code);
   const B = player('Foe', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
@@ -19,6 +19,7 @@ const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; //
   A.L.send({ k: 'tune', set: { [ID]: 2, [BACK]: 5 } });
   for (const M of [a, b]) M.tune({ set: { [ID]: 2, [BACK]: 5 } }); // game.js does this when the server says so
   const foe = () => a.w.champs.find(u => u !== a.me && u.key === 'clobber'), crow = () => b.w.champs.find(u => u !== b.me && u.key === 'crow');
+  const shot = () => A.ev.filter(e => e[1] === 'loose').length;
   const cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
   A.L.send({ k: 'hack', x: -730, y: Y }); B.L.send({ k: 'hack', x: 0, y: Y });
   await wait(700);
@@ -42,7 +43,7 @@ const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; //
   a.cmd({ k: 'attack', id: foe().id });
   await until(() => cnt(A, 'crowload') > 0, 12000);
   await wait(400);
-  ok('over a slow line too, the low ammo sound comes twice before she reloads', cnt(A, 'crowlow') === 2 && cnt(A, 'crowload') === 1, cnt(A, 'crowlow'), cnt(A, 'crowload'));
+  ok('over a slow line too, every shot says once how many are left', cnt(A, 'crowleft') === shot() && cnt(A, 'crowleft') > 2 && cnt(A, 'crowload') === 1, cnt(A, 'crowleft'), shot(), cnt(A, 'crowload'));
   srv.kill();
   process.exit();
 })().catch(e => { console.log(e); srv.kill(); process.exit(1); });

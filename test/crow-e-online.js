@@ -3,7 +3,7 @@ const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
 (async () => {
   await up(server);
-  const A = player('Cam', 'crow');
+  const A = player('Cam', 'crow', undefined, undefined, 1 /* with her repeater */);
   await until(() => A.code);
   const B = player('Friend', 'clobber', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
@@ -11,9 +11,9 @@ const { srv, player, server, started } = online();
   A.L.send({ k: 'start' });
   await started(A, B);
   await wait(300);
-  const a = A.M, b = B.M, x = -400, y = 2130;
+  const a = A.M, b = B.M, x = -400, y = -2130;
   A.L.send({ k: 'hack', x, y });
-  B.L.send({ k: 'hack', x: x + 1200, y });
+  B.L.send({ k: 'hack', x: x + 800, y });
   await wait(700);
   for (let i = 0; i < 20; i++) for (const k of ['e', 'r', 'q', 'w']) if (a.w.canRank(a.me, k)) { a.cmd({ k: 'rank', a: k }); await wait(8); }
   await wait(400);

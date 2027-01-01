@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
-import { Tails, CAPE } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
+import { Tails, CAPE, CLOSE, FIT } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
 import { Hair, BRAID, BARE, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
@@ -1662,7 +1662,8 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     }
   }
 
-  /* the same mesh without the triangles that hang on the bones of a long coat (tail0_0 and on), or nothing if it has none. The corners are shared, only the list is new */
+  /* the same mesh without the triangles that hang on the bones of a long coat (tail0_0 and on), or nothing if it has none.
+     What is left is moved closer to her (FIT in tails.js), the rest of it is shared */
   const SHORT = new WeakMap();
   function shortOf(me) {
     const g = me.geometry;
@@ -1676,18 +1677,49 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       s = new THREE.BufferGeometry();
       for (const k in g.attributes) s.setAttribute(k, g.attributes[k]);
       s.setIndex(keep);
+      const P = g.attributes.position, N = g.attributes.normal, p = new Float32Array(P.count * 3), n = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = FIT.at(x, y, z), a = FIT.at(x + 1, y, z)[0] - q[0], b = FIT.at(x, y, z + 1)[2] - q[2], v = [N.getX(i) / a, N.getY(i), N.getZ(i) / b], l = Math.hypot(...v) || 1;
+        for (let k = 0; k < 3; k++) { p[i * 3 + k] = q[k]; n[i * 3 + k] = v[k] / l; }
+      }
+      s.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      s.setAttribute('normal', new THREE.BufferAttribute(n, 3));
       s.boundingBox = g.boundingBox;
       s.boundingSphere = g.boundingSphere;
     }
     SHORT.set(g, s);
     return s;
   }
+  /* the short cape of one copy, made to fit without the long part: its bones go where FIT (tails.js) puts them, and the mesh gets a skeleton that was made that way.
+     Gives a list, the cape as it was and the close one: { spots: [bone, place], cape, braid, bones: [mesh, skeleton] } */
+  function fitted(inst, obj) {
+    obj.updateMatrixWorld(true);
+    const gl = obj.children[0].children[0].matrixWorld, back = gl.clone().invert(), own = inst.bones.filter(b => /^cape\d/.test(b.name)), was = new Map(own.map(b => [b, b.matrixWorld.clone()]));
+    const to = own.map(b => { const v = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).applyMatrix4(back); return v.set(...FIT.at(v.x, v.y, v.z)).applyMatrix4(gl); });
+    const sets = [{ spots: own.map(b => [b, b.position.clone()]), cape: inst.cape, braid: inst.fro, bones: inst.long.map(([me]) => [me, me.skeleton]) }];
+    own.forEach((b, i) => { b.position.copy(b.parent.worldToLocal(to[i])); b.updateMatrixWorld(true); }); // a bone comes after the one it hangs from
+    const cape = new Tails(THREE, obj, CLOSE, 'cape');
+    sets.push({ spots: own.map(b => [b, b.position.clone()]), cape, braid: inst.by.hair0_0 ? new Hair(THREE, obj, BARE, 'hair', [cape]) : inst.fro,
+      bones: inst.long.map(([me]) => { const k = me.skeleton; return [me, new THREE.Skeleton(k.bones, k.bones.map((b, i) => (was.has(b) ? b.matrixWorld.clone().invert().multiply(was.get(b)).multiply(k.boneInverses[i]) : k.boneInverses[i].clone())))]; }) });
+    for (const [b, p] of sets[0].spots) b.position.copy(p);
+    obj.updateMatrixWorld(true);
+    return sets;
+  }
   /* takes the long part off, or puts it back */
   function bare(inst, on) {
-    if (!inst.long || !!inst.isBare === on) return;
+    if (!inst.long) return;
+    const set = inst.sets[on ? 1 : 0];
+    for (const [b, p] of set.spots) b.position.copy(p);
+    if (!!inst.isBare === on) return;
     inst.isBare = on;
-    for (const [me, whole, short] of inst.long) me.geometry = on ? short : whole;
-    if (inst.braids) (inst.fro = inst.braids[on ? 1 : 0]).reset();
+    inst.long.forEach(([me, whole, short], i) => {
+      for (const q of me.under ? [me, me.under] : [me]) { // under: what is drawn first while he is see-through
+        q.geometry = on ? short : whole;
+        q.skeleton = set.bones[i][1];
+      }
+    });
+    (inst.cape = set.cape).reset();
+    (inst.fro = set.braid).reset();
     if (!on) inst.skirt.reset();
   }
 
@@ -1763,7 +1795,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     /* without the long part of a cape (bare): another list of triangles, and the braid lies on the short cape and then on her back. Crow */
     if (by.tail0_0 && by.cape0_0) {
       inst.long = inst.meshes.map(me => [me, me.geometry, shortOf(me)]).filter(q => q[2]);
-      if (by.hair0_0) inst.braids = [inst.fro, new Hair(THREE, obj, BARE, 'hair', [inst.cape])];
+      inst.sets = fitted(inst, obj);
     }
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.wheat0_0) inst.wheat = new Hair(THREE, obj, WHEAT, 'wheat'); // the stalk in somebody's mouth

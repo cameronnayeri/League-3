@@ -1,7 +1,7 @@
 /* The cowgirl: her basic attack, and her model has what the page looks for */
 const { M, MAPS, ok } = require('./lib.js'), fs = require('fs'), path = require('path'), Y = 2130;
 const mk = () => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, { x: -500, px: -500, y: Y, py: Y });

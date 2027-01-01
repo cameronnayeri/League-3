@@ -5,12 +5,12 @@ const here = f => path.join(__dirname, '..', 'public', f);
 const ok = (what, yes, more = '') => lib.ok(what, yes, more);
 const env = { NOW: 0, wipe: [] }, log = [], stopped = [];
 const play = (n, at, rate) => { log.push([n, +env.NOW.toFixed(2), rate]); return { stop: () => stopped.push(n), quiet: () => stopped.push(n) }; };
-const box = { window: {}, Crow: { six: u => u.chroma === 1 } };
+const box = { window: {}, Crow: { six: u => !(u.chroma & 1) } };
 vm.createContext(box);
 vm.runInContext('const Snd = {}', box); // as on the page: sound.js makes a const, and that is not in window
 vm.runInContext('Snd', box).play = play;
 vm.runInContext(fs.readFileSync(here('fx/crow-sound.js'), 'utf8'), box);
-const S = box.window.CrowSound(env), u = { id: 1, x: 0, y: 0, as: .65, def: { as: .65 } }, t = { x: 9, y: 9 };
+const S = box.window.CrowSound(env), u = { id: 1, chroma: 1 /* the repeater */, x: 0, y: 0, as: .65, def: { as: .65 } }, t = { x: 9, y: 9 };
 const run = s => { for (let i = 0; i < s * 60; i++) { env.NOW += 1 / 60; S.tick(1 / 60); } };
 const ev = (s, o) => S.heard({ s, u, x: 0, y: 0, ...o }, true, play), fresh = () => { run(3); log.length = stopped.length = 0; }, said = () => log.map(l => l[0]).join();
 
@@ -28,14 +28,15 @@ fresh(); for (const s of ['crowq', 'crowwtoss', 'crowwbang', 'croweroll', 'crowl
 fresh(); { const S0 = vm.runInContext('Snd', box); S0.play = () => { throw new Error('on purpose'); }; S.basic('loose', { u }, true, play); let n = 0; for (let i = 0; i < 60; i++) { env.NOW += 1 / 60; try { S.tick(1 / 60); } catch { n++; } } S0.play = play; ok('a mistake in a late sound happens once, not in every picture', n === 1, n); }
 
 /* the real rules: all six shots from the pistol, in order, as the page hears them */
-fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0, 'crow'), got = [];
+fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), got = [];
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9;
   w.set('CHAMPS.crow.kit.qKind', 2); w.tool(me, { k: 'pt', a: 'level', n: 18 }); me.rank.q = 3; Object.assign(me, { x: -400, px: -400, y: 2130, py: 2130 });
   const d = w.hack.dummy(-200, 2130, 'eon'); d.max = d.hp = 9e4; w.tick(); w.send('me', { k: 'q', x: d.x, y: d.y }); w.tick(); w.send('me', { k: 'attack', id: d.id });
   const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
   for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
   const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
-fresh(); ev('crowlow', { n: 1 }); ev('crowlow', { n: 0 }); S.heard({ s: 'crowlow', u, n: 1 }, false, play); ok('low ammo: twice, the last one deeper, and nobody else hears it', said() === 'crowlow,crowlow' && log[1][2] < log[0][2], said());
+for (const n of [4, 3, 2, 1, 0]) { fresh(); ev('crowleft', { n }); const c = log.filter(l => l[0] === 'crowclick'); ok(`${n} left: as many clicks, each count lower than the one before`, c.length === n && (!n ? said() === 'crowempty' : n === 4 || c[0][2] < was) && log.some(l => l[0] === 'crowtube') === (n === 1 || n === 2), said()); var was = n && c[0][2]; }
+fresh(); S.heard({ s: 'crowleft', u, n: 3 }, false, play); ok('nobody else hears it', !log.length);
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');

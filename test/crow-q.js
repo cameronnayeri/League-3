@@ -1,7 +1,7 @@
 /* Crow's Q: one shot that bounces from enemy to enemy */
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (...at) => {
-  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.set('CHAMPS.crow.kit.qKind', 1); // she starts with the pistol
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;

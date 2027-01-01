@@ -46,18 +46,18 @@
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
-   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowlow { n } that shot left only n, 1 or 0 (not while the special bullet is in), crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
+   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowleft { n } after every shot, n are left in the gun in her hand (not when the special bullet is next, that is crowcock), crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
 (root => {
 const T = 1 / 60, KEYS = 'qwer';
 if (typeof require === 'function' && typeof window === 'undefined') for (const k of KEYS) require(`./crow/${k}.js`);
 const parts = root.CrowParts;
 
-/* ---------- the other Rook: a revolver and no repeater ---------- */
+/* ---------- her revolver, what she starts with, and no repeater ---------- */
 /* Picked like other colors (chromas.js), so it is each player's own and both can be in one match. All her numbers are the same except pSix, the shots in the revolver.
    It is her only gun: Q fills it, and its quick shots are the ones in it. With the special bullet in, Q stops before that one. Her moves: look in champs.js */
-const six = u => (u.chroma & 1) === 1;
+const six = u => !(u.chroma & 1);
 /* only the shawl over her shoulders, without the long part of her cape: picked next to the weapon, only a look. 'long cape' in look.hide is what gfx.js leaves out */
-const bare = u => (u.chroma & 2) === 2;
+const bare = u => !(u.chroma & 2);
 const size = u => { const K = u.def.kit; return Math.max(1, Math.round(six(u) ? K.pSix : K.pMag)); };
 
 /* ---------- the gun ---------- */
@@ -87,7 +87,7 @@ const gunOf = ({ k, show, move }) => {
       s.special = gun.special(u) ? 1 : 0;
       if (s.special) gun.disarm(u);
       u.crN = Math.max(0, gun.left(u) - 1);
-      if (u.crN < 2 && !s.special && !gun.armed(u)) show(u, 'crowlow', { v: 'none', n: u.crN });
+      if (!s.special && !gun.special(u)) show(u, 'crowleft', { v: 'none', n: u.crN }); // the special bullet has its own sounds
       if (!u.crN) gun.start(u);
     },
     tick(u) {
@@ -174,7 +174,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else A.show(u, 'crowleft', { v: 'none', n: u.crP - 1 }); /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -185,10 +185,10 @@ const make = A => {
 /* ---------- the block ---------- */
 /* the cards with each weapon: text takes the place of the usual words, off are the numbers that do not belong to it. Read in tips.js */
 const LOAD = 'Her revolver holds five shots, then she reloads. She also reloads when she has not shot or used an ability for a while.';
-const WORN = [{ off: ['pSix'] }, { off: ['pMag', 'qPMag'], text: {
+const WORN = [{ off: ['pMag', 'qPMag'], text: {
   passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. ' + LOAD],
   passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. ' + LOAD],
-  q2: ['Quick draw', 'Fills her revolver and drops it to her waist. She fires all of its shots very fast and hard, but from much closer. Press Q again to stop early and keep the shots that are left. The cooldown starts once she is done.'] } }];
+  q2: ['Quick draw', 'Fills her revolver and drops it to her waist. She fires all of its shots very fast and hard, but from much closer. Press Q again to stop early and keep the shots that are left. The cooldown starts once she is done.'] } }, { off: ['pSix'] }];
 WORN.push(...WORN); // the same two in her shawl
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
