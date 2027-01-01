@@ -1,6 +1,7 @@
 /* maps, as settings for the generator in mapgen.js. city is the one people play, arena is the testing room drawn by hand in mapgen.js,
    drawn is a small 3 lane map drawn in the editor (draw: 1, see drawMap in mapgen.js), the start the editor opens with,
    train is Cameron's map of Dec 21 2026 (his second drawing): two lanes, the top one pulled out, dragon behind it, baron in the middle, drawn the same way. It is the start map of a 2 Lane Simulation room,
+   duel is the tiny room of the Bot arena mode, drawn by hand in mapgen.js too,
    lane is one straight lane for the One Lane mode: on each side a tower, the inhibitor tower, two nexus towers and the nexus, brush on both sides of the middle, no jungle.
    Its walls are one simple shape: two flat sides and a circle at each end, corner to corner (turn 45). Everything is stopped by that shape. plain: 1 draws it as a low flat wall, and the houses stand behind it, only to look at */
 (function(root){root.MAPS={
@@ -16,5 +17,6 @@ lane:{"draw":1,"plain":1,"symmetry":"mirror","turn":45,"lane":1000,"midLane":100
 {"id":"t1","k":"tower","pts":[[-3350,-330,0,0,0,0]]},
 {"id":"i","k":"inhib","pts":[[-2450,0,0,0,0,0]]},
 {"id":"t2","k":"tower","pts":[[-1300,0,0,0,0,0]]}]},
-arena:{"arena":1,"lanes":2,"turn":0}};
+arena:{"arena":1,"lanes":2,"turn":0},
+duel:{"duel":1,"lanes":2,"turn":0}};
 if(typeof module!=='undefined')module.exports=root.MAPS})(typeof window!=='undefined'?window:globalThis);

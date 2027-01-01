@@ -65,7 +65,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   /* the heavy part happens behind the page (works.js). Until it is there the old city stays, or the loading screen */
   function build(M) {
     const opts = { ...City.DEFAULT, ...kept.city, look: cityLook(), towers: false, flat: true };
-    Works.city(City.plain(flat(M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
+    Works.city(City.plain(flat(M.duel ? { ...M, paths: [], bases: [] } : M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
   }
 
   function place(M, c) {

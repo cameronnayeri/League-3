@@ -410,57 +410,83 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     ];
     if (c.net) list.push(btn('Switch sides', () => pt('side'), 'wide'));
 
-    list.push(
-      head('Dummies and bots'),
-      who(
-        () => D.key,
-        v => {
-          D.key = v;
-          sync();
-        }
-      ),
-      grid(
-        seg(
-          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
-          () => D.mode,
-          v => {
-            D.mode = v;
-          }
+    /* the bot arena: who you fight, and no dummies */
+    const duel = !!c.w.map.duel;
+    const foe = () => c.w.champs.find(u => c.me && u.team !== c.me.team && /^Bot /.test(u.name));
+    if (duel) {
+      list.push(
+        head('Opponent'),
+        who(
+          () => (foe() || {}).key,
+          k => pt('foe', { key: k })
         ),
         seg(
-          [[1, 'Enemy', 'foe'], [0, 'Ally', 'ally']],
-          () => D.side,
+          Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
+          () => (foe() || {}).skill || (c.room && c.room.skill) || D.skill,
           v => {
-            D.side = v;
+            D.skill = v;
+            pt('skill', { skill: v });
+            c.say(`Bot: ${Bots.SKILL[v].name.toLowerCase()}`);
           }
+        ),
+        grid(
+          btn('Surprise me', () => pt('foe', { key: '' })),
+          btn('New round', () => pt('round'), 'go')
         )
-      ),
-      /* also changes the bots who are there already */
-      seg(
-        Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
-        () => D.skill,
-        v => {
-          D.skill = v;
-          pt('skill', { skill: v });
-          c.say(`Bots: ${Bots.SKILL[v].name.toLowerCase()}`);
-        }
-      ),
-      dial(
-        'Level',
-        1,
-        18,
-        1,
-        '',
-        () => D.level,
-        v => {
-          D.level = Math.round(v);
-        }
-      ),
-      grid(
-        btn('Place one', () => place('dummy'), 'go'),
-        btn('Remove all', () => pt('nobots'), 'stop')
-      )
-    );
+      );
+    } else {
+      list.push(
+        head('Dummies and bots'),
+        who(
+          () => D.key,
+          v => {
+            D.key = v;
+            sync();
+          }
+        ),
+        grid(
+          seg(
+            [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
+            () => D.mode,
+            v => {
+              D.mode = v;
+            }
+          ),
+          seg(
+            [[1, 'Enemy', 'foe'], [0, 'Ally', 'ally']],
+            () => D.side,
+            v => {
+              D.side = v;
+            }
+          )
+        ),
+        /* also changes the bots who are there already */
+        seg(
+          Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
+          () => D.skill,
+          v => {
+            D.skill = v;
+            pt('skill', { skill: v });
+            c.say(`Bots: ${Bots.SKILL[v].name.toLowerCase()}`);
+          }
+        ),
+        dial(
+          'Level',
+          1,
+          18,
+          1,
+          '',
+          () => D.level,
+          v => {
+            D.level = Math.round(v);
+          }
+        ),
+        grid(
+          btn('Place one', () => place('dummy'), 'go'),
+          btn('Remove all', () => pt('nobots'), 'stop')
+        )
+      );
+    }
 
     list.push(
       head('Damage you deal, until four quiet seconds'),
@@ -481,7 +507,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       })()
     );
 
-    list.push(
+    if (!duel) list.push(
       head('Match'),
       sws(
         sw(

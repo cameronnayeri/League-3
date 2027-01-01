@@ -260,7 +260,7 @@ const Brain = X => {
     const hitHard = burst(u) * .8 + dps(u) * 1.6;
     for (const c of B.foe) {
       const d = gapOf(u, c), joined = S.team && B.pal.some(p => dist(p, c) < 700 && (p.hurtT < 2.5 || c.hurtT < 2));
-      if (d > (joined ? 1700 : 1150)) continue;
+      if (d > (joined || w.map.duel ? 1700 : 1150)) continue;
       const s = tough(c) / Math.max(1, hitHard) * .6 + Math.max(0, d - u.range) / 420 - (c === A.t ? .25 : 0) + (B.under(c, B.towers) ? .8 : 0) - (rangeTo(u, c) > u.range ? .4 : 0);
       if (s < bs) { bs = s; best = c; }
     }
@@ -732,7 +732,11 @@ const Brain = X => {
     const nx = w.units.find(b => b.kind === 'building' && b.type === 'nexus' && b.team === u.team), last1 = t && nx && w.open(nx) && dist(t, nx) < 1300;
     if (last1 && B.edge > .3 && hp > .12) B.go = true;
     const risk = !last1 && t && B.edge < .55 && hp < .5 && B.d < 700;
-    if (A.run ? hp < .7 : (hp < (last1 ? .15 : S.run) && !(B.kill && B.edge > .8)) || risk) {
+    /* in the bot arena there is no home and nothing else to do: they fight */
+    const ring = w.map.duel;
+    if (ring && t && (B.edge > .3 || B.d < 450)) B.go = true;
+    if (ring) A.run = false;
+    else if (A.run ? hp < .7 : (hp < (last1 ? .15 : S.run) && !(B.kill && B.edge > .8)) || risk) {
       if (!A.run && !risk && !t && hp > .2 && w.map.arena) A.run = false; else A.run = true;
       A.go = false; A.camp = null;
       A.why = 'run'; return void run(B);

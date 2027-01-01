@@ -6,7 +6,7 @@ const T = f => {
   return [r, (performance.now() - t).toFixed(0) + ' ms'];
 };
 
-for(const k in MAPS){if(k==="arena")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
+for(const k in MAPS){if(k==="arena"||k==="duel")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
 if(k==='lane')continue; // it has no jungle to draw in
 const w=M.World(d),c=M.World(d,{client:true,flip:true});const own=d.edits||[]; /* a map's own edits (the Train map has Cameron's) stay under the test's */for(let i=0;i<60*40;i++)w.tick();const u=w.join('me',0,'eon');const raw=w.map.gen.raw,un=w.map.gen.un,sh=p=>{const q=un(p);return[q.x/raw.reach.x,q.y/raw.reach.y]};
 // a free spot in the jungle

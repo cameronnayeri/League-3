@@ -2379,6 +2379,9 @@ panel = Panel({
   get w() {
     return w;
   },
+  get room() {
+    return room;
+  },
   get me() {
     return me;
   },
@@ -2515,7 +2518,9 @@ function dial(code, kind) {
             say(
               room && room.arena
                 ? 'Testing arena. The shop works anywhere, press P'
-                : 'Press P for the shop. Shift and Q, W or E learns an ability'
+                : room && room.duel
+                  ? 'Tab has the tools: pick another opponent, start a new round'
+                  : 'Press P for the shop. Shift and Q, W or E learns an ability'
             );
             play();
           }
@@ -2541,7 +2546,7 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
-          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn', 'One lane': 'lane' }[m.mapName];
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn', 'One lane': 'lane', 'Bot arena': 'duel' }[m.mapName];
           if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
@@ -2662,7 +2667,7 @@ function rooms() {
     j.disabled = full;
     j.onclick = () => dial(q.code);
     d.append(
-      el('b', '', `${q.host}'s ${q.mode === 'practice' ? 'practice' : 'match'}`),
+      el('b', '', `${q.host}'s ${q.duel ? 'bot arena' : q.mode === 'practice' ? 'practice' : 'match'}`),
       el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}${q.lanes === 1 ? ', one lane' : ''}`),
       j
     );
@@ -2693,7 +2698,9 @@ function together() {
   $('go').hidden = room ? !host || room.on : !!window.ONLINE;
   /* online, the big button only starts a room's match. Playing alone is gone */
   $('go').textContent = room
-    ? prac
+    ? room.duel
+      ? 'Start fight'
+      : prac
       ? 'Start practice'
       : 'Start match'
     : w
@@ -2805,7 +2812,10 @@ function together() {
   const o0 = el('div', 'opts');
 
   if (host) {
-    if (!room.on) {
+    if (room.duel && !room.on) {
+      o0.append(pick('Opponent', [['', 'Surprise me'], ...Moba.ROSTER.map(k => [k, CHAMPS[k].name])], room.foe, k => set({ foe: k }), true));
+    }
+    if (!room.on && !room.duel) {
       o0.append(
         pick('Mode', [['match', 'Match'], ['practice', 'Practice']], room.mode, k => set({ mode: k })),
         pick(
@@ -2832,7 +2842,7 @@ function together() {
     if (prac) {
       o0.append(pick('Tools for', [[true, 'Everyone'], [false, 'Only me']], room.open, v => set({ open: v })));
     }
-    if (!room.on) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
+    if (!room.on && !room.duel) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
     if (!room.on && room.bots) o0.append(pick('Bot difficulty', Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]), room.skill, v => set({ skill: v })));
     o0.append(pick('Show in the room list', yes, room.listed, v => set({ listed: v })));
   } else {
@@ -2840,7 +2850,7 @@ function together() {
       el(
         'p',
         '',
-        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}, ${Bots.SKILL[room.skill].name.toLowerCase()}.` : ''}`
+        `${prac ? 'Practice' : 'Match'}. ${room.mapName}${room.duel ? '' : `, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}`}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}, ${Bots.SKILL[room.skill].name.toLowerCase()}.` : ''}`
       )
     );
   }
@@ -2890,7 +2900,7 @@ function together() {
         d.replaceChildren(b);
         c.append(d);
       } else {
-        c.append(seat(null, i < room.bots ? `Bot, ${Bots.SKILL[room.skill].name.toLowerCase()}` : 'Empty'));
+        c.append(seat(null, (room.duel ? !i && !mine.length : i < room.bots) ? `Bot${room.foe ? ' ' + CHAMPS[room.foe].name : ''}, ${Bots.SKILL[room.skill].name.toLowerCase()}` : 'Empty'));
       }
     }
     teams.append(c);
@@ -2931,7 +2941,7 @@ function where() {
   const [t, s, c] =
     mode === 'play'
       ? [
-          room ? (room.arena ? 'Testing arena' : `${room.mapName === 'One lane' ? 'One lane, room' : prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
+          room ? (room.arena ? 'Testing arena' : `${room.duel ? 'Bot arena, room' : room.mapName === 'One lane' ? 'One lane, room' : prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
           '',
           room ? (room.arena ? 'tool' : 'ink') : 'slate'
         ]
@@ -3075,7 +3085,7 @@ function colors(fixed) {
 }
 
 function pickChroma(n) {
-  if (room && room.on && !room.arena) return;
+  if (room && room.on && !room.arena && !room.duel) return;
   if (w && me && !w.over && me.key === o.champ) {
     ask({ k: 'pt', a: 'chroma', n }); // you are in a match behind this menu: it changes there too
   } else {
@@ -3090,7 +3100,7 @@ function pickSpell(i, v) {
   const a = o.spells.slice();
   if (a[1 - i] === v) a[1 - i] = a[i];
   a[i] = v;
-  if (room && room.arena && room.on) {
+  if (room && (room.arena || room.duel) && room.on) {
     ask({ k: 'pt', a: 'spells', d: a[0], f: a[1] });
     return build();
   }
@@ -3103,7 +3113,7 @@ function pickSpell(i, v) {
 }
 
 function pickChamp(k) {
-  if (room && room.arena && room.on) {
+  if (room && (room.arena || room.duel) && room.on) {
     ask({ k: 'pt', a: 'champ', key: k });
     return build();
   }
@@ -3118,7 +3128,7 @@ function build() {
   // nobody changes champion in the middle of a match
   together();
   where();
-  const fixed = !!room && room.on && !room.arena;
+  const fixed = !!room && room.on && !room.arena && !room.duel;
 
   if (!$('cols').children.length) {
     for (const k of Moba.ROSTER) {
@@ -3850,7 +3860,7 @@ function draw(dt) {
   pen.begin(DD / F);
   pen.halo = true;
 
-  for (const s of [0, 1]) {
+  for (const s of w.map.duel ? [] : [0, 1]) {
     const p = w.map['pad' + s];
     pen.circ(p.x, p.y, 260, 50);
     pen.st(hue(s ? 'red' : 'blu'), 2, [8, 6]);
@@ -4380,8 +4390,11 @@ function hud(dt) {
   if (greyN < 4) greyN++;
   txt($('clock'), mmss(w.t));
   $('shopb').classList.toggle('lit', flash.gold > 0);
-  txt($('t0'), w.team[0].towers + '');
-  txt($('t1'), w.team[1].towers + '');
+  // the bot arena has no towers, so the top counts kills there
+  for (const t of [0, 1]) {
+    txt($('t' + t), (w.map.duel ? w.team[t].kills : w.team[t].towers) + '');
+    txt($('t' + t).parentNode.querySelector('small'), w.map.duel ? 'Kills' : 'Towers');
+  }
   txt(
     $('caught'),
     `Caught ${me.score.caught} of ${me.score.caught + me.score.missed}${me.streak > 2 ? `, streak ${me.streak}` : ''}`
@@ -4839,6 +4852,7 @@ const start = d => {
   }
   $('open').onclick = () => dial('', 'match');
   $('lane').onclick = () => dial('', 'lane');
+  $('duel').onclick = () => dial('', 'duel');
   $('arena').onclick = () => {
     dialT = performance.now();
     open('Testing arena', 'tool', 'Joining', () => dial('ARENA'));
