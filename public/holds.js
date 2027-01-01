@@ -16,6 +16,9 @@
    The name bare instead of an item: only the hands (curl, pose, still, move, in), with nothing in them. What an item says about a hand goes first
    The browser keeps what somebody is trying out (localStorage mobaHolds). It shows in their own matches at once, only for them */
 (root => {
+/* a closed hand, the Grip of the tool */
+const GRIP = { Thumb1: [25, 0, 0], Thumb2: [30, 0, 0], Thumb3: [25, 0, 0] };
+for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) Object.assign(GRIP, { [f + 1]: [60, 0, 0], [f + 2]: [75, 0, 0], [f + 3]: [45, 0, 0] });
 const LIST = {
   snorkel: {
     pistol: { at: [1.2752, -2.143, 0], turn: [-0.01216, 0.02948, -0.22867, 0.97298], in: {
@@ -26,7 +29,13 @@ const LIST = {
       idle: { at: [-3.7089, 6.3734, -2.6976], turn: [0, 0, 0.00198, 1], size: 1 },
       soak: { at: [-16.4174, 4.6538, -2.8423], turn: [0, 0, 0, 0.99999], size: 1 } } }
   },
-  crow: { repeater: {file: 'held/repeater.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [-0.4461, -0.3438, -0.7059, 0.4296], hands: {L: {at: [3.89, 5.95, 14.89], turn: [-0.1718, 0.3066, 0.8764, 0.3292]}}, in: {attack: {turn: [-0.688, -0.438, -0.1454, 0.5601], hands: {L: {at: [4.68, -1.29, 14.64], turn: [-0.0019, 0.496, 0.4245, 0.7575]}}}, walk: {turn: [-0.4206, -0.6346, -0.6438, 0.0768], hands: {L: {at: [1.75, 1.61, 10.99], turn: [0.7751, -0.1888, 0.0933, 0.5957]}}}}} } // Claude's first guess, until Cameron places it
+  crow: {
+    repeater: { file: 'held/repeater.glb', on: 'handR', at: [-0.88, 6.45, 1.65], turn: [-0.4461, -0.3438, -0.7059, 0.4296],
+      hands: { L: { at: [6.3749, 0.7247, 11.9966], turn: [0.62242, -0.39673, 0.55906, 0.3777] } },
+      pose: { L: GRIP, R: { wrist: [0.3, -0.4, -4.5] } }, curl: {}, still: { L: 1 }, in: {
+      attack: { turn: [-0.688, -0.438, -0.1454, 0.5601], hands: { L: { at: [5.6029, 2.8185, 15.0116], turn: [0.64578, -0.39205, 0.54452, 0.36437] } }, move: { R: { at: [2.594, 6.329, 2.324] } } },
+      walk: { turn: [-0.391, -0.2787, -0.8269, 0.2927], hands: {}, move: { L: { at: [-6.016, -6.735, -7.766] }, R: { at: [-4.546, -12.237, 8.332] } }, pose: { L: { ...GRIP, wrist: [1.1, -3.8, -29] }, R: { wrist: [1.6, -3.2, -34.1] } } } } }
+  }
 };
 
 /* what the tool can show, and the things in each model. A piece that hangs on another (a blade on its handle) is not in here, it comes along */
