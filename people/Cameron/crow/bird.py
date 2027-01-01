@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ART = os.path.join(HERE, '..', 'art', 'crow', 'bird')
-SIZE, TEX, FPS = 40, 512, 30                                        # game units for 1 of the raw file (the crow is .72 long and .6 high), the picture, pictures a second
+SIZE, TEX, FPS = 40, 512, 30; WIDE = 1.4; LIGHT = .74                                        # game units for 1 of the raw file (the crow is .72 long and .6 high), the picture, pictures a second. WIDE: open wings are that much bigger, or they are too small to read from the match camera. LIGHT: under 1 makes the picture lighter, as it came the crow was one black spot in a match
 soft = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
 
 # ---------- bones: where they start. Left side, the right is its mirror ----------
@@ -32,7 +32,7 @@ def bring():
   for q in [q for q in bpy.data.objects if q is not o]: bpy.data.objects.remove(q)
   for a in list(bpy.data.actions): bpy.data.actions.remove(a)
   pic = Image.open(glob.glob(os.path.join(ART, '*.fbm', '*.png'))[0]).convert('RGB').resize((TEX, TEX), Image.LANCZOS)
-  img = bpy.data.images.new('crowbird', TEX, TEX); q = np.ones((TEX, TEX, 4), np.float32); q[:, :, :3] = np.asarray(pic.transpose(Image.FLIP_TOP_BOTTOM), np.float32) / 255; img.pixels[:] = q.ravel(); img.pack()
+  img = bpy.data.images.new('crowbird', TEX, TEX); q = np.ones((TEX, TEX, 4), np.float32); q[:, :, :3] = (np.asarray(pic.transpose(Image.FLIP_TOP_BOTTOM), np.float32) / 255) ** LIGHT; img.pixels[:] = q.ravel(); img.pack()
   mat = bpy.data.materials.new('crowbird'); mat.use_nodes = True; nt = mat.node_tree; tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = img; nt.links.new(tex.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.clear(); me.materials.append(mat)
   return o
 
@@ -71,7 +71,7 @@ def wing(s, fold=0, flap=0, sweep=0, twist=0, bend=0):
   b = Quaternion(Y, r(-bend) * k); c = Quaternion(Y, r(-bend * 1.25) * k)                                  # elbow and fingers trail behind the flap
   # closing, the elbow bends before the wing lies down, so it does not sweep through the air in one piece
   z = math.sin(math.pi * min(1, max(0, fold))); b = Quaternion(Z, r(-38 * z) * k) @ b; c = Quaternion(Z, r(62 * z) * k) @ c
-  return {'wing' + s: a, 'mid' + s: b, 'tip' + s: c}
+  return {'wing' + s: a, 'mid' + s: b, 'tip' + s: c, 'big' + s: 1 + (WIDE - 1) * (1 - min(1, max(0, fold)))}
 def pose(at=(0, 0, 0), body=(), head=(), tail=(), legs=0, feet=None, w={}, L=None, R=None):
   """at: how far the body moves (raw units). legs: 0 standing, 1 tucked up under the tail. feet: 1 they stay on the ground whatever the body does"""
   q = {'body': turn(*body), 'head': turn(*head), 'tail': turn(*tail), 'at': Vector(at)}
@@ -85,6 +85,7 @@ def track(t, *keys):                                                 # [(time, v
   return keys[-1][1]
 
 # ---------- the moves ----------
+LOW = -.05                                                            # how deep it sits on its legs
 def sit(t):
   """9 seconds on the hat: it breathes, looks about in quick jerks like a real bird, ruffles its wings once, flicks its tail and bobs"""
   b = wave(t, 3 / 9) * .5 + .5
@@ -92,7 +93,7 @@ def sit(t):
     (5.6, (2, 0, -12)), (5.7, (16, 0, 0)), (6.2, (16, 0, 0)), (6.3, (-2, -22, -8)), (7.2, (-2, -22, -8)), (7.3, (0, 0, 22)), (8.3, (0, 0, 22)), (8.42, (0, 0, 0)), (9, (0, 0, 0)))
   ruff = track(t, (0, 0), (5.0, 0), (5.15, 1), (5.65, 1), (5.9, 0), (9, 0)); sh = ruff * math.sin(t * 46)
   flick = track(t, (0, 0), (2.3, 0), (2.38, 1), (2.5, -.3), (2.6, .8), (2.8, 0), (7.6, 0), (7.68, 1), (7.85, 0), (9, 0)); dip = track(t, (0, 0), (3.95, 0), (4.1, 1), (4.35, 1), (4.5, 0), (9, 0))
-  return pose(at=(0, 0, -.012 + .006 * b - .01 * dip + .012 * ruff), body=(8 + 1.5 * b - 9 * dip + 5 * ruff, sh * 3, track(t, (0, 0), (2.95, 0), (3.1, -7), (4.5, -7), (4.65, 0), (9, 0))), head=(look[0] - 6, look[1] + sh * 6, look[2]), tail=(-4 + 16 * flick + 8 * ruff, sh * 5, 0), feet=1,
+  return pose(at=(0, 0, LOW + .006 * b - .01 * dip + .012 * ruff), body=(8 + 1.5 * b - 9 * dip + 5 * ruff, sh * 3, track(t, (0, 0), (2.95, 0), (3.1, -7), (4.5, -7), (4.65, 0), (9, 0))), head=(look[0] - 6, look[1] + sh * 6, look[2]), tail=(-4 + 16 * flick + 8 * ruff, sh * 5, 0), feet=1,
     w={'fold': 1 - .16 * ruff - .01 * b}, L={'fold': 1 - ruff * (.15 + .05 * math.sin(t * 46))}, R={'fold': 1 - ruff * (.15 - .05 * math.sin(t * 46))})
 def beat(p, big=1, **k):                                             # one beat of the wings, p from 0 to 1: down fast and wide, up with bent wings
   p %= 1; d = .56; x = math.cos(math.pi * p / d) if p < d else -math.cos(math.pi * (p - d) / (1 - d)); up = 0 if p < d else math.sin(math.pi * (p - d) / (1 - d)); push = math.sin(math.pi * p / d) if p < d else 0
@@ -108,13 +109,13 @@ def off(t):
   c = track(t, (0, 0), (.2, 1), (.3, 0), (.7, 0)); go = soft(.2, .34, t); op = soft(.07, .2, t); w, push, up = beat((t - .2) / .25, 1.12); w['fold'] = max(w['fold'] if t > .2 else 0, 1 - op)
   if t < .2: w.update(flap=62 * op, bend=0, twist=0, sweep=0)
   b = track(t, (0, 8), (.2, -14), (.34, 30), (.7, -46))
-  return pose(at=(0, -.02 * c, -.012 - .05 * c), body=(b, 0, 0), head=(track(t, (0, -6), (.1, 14), (.22, 20), (.34, -6), (.7, 40)), 0, 0), tail=(track(t, (0, -4), (.2, 22), (.34, -28), (.7, 14)), 0, 0), legs=soft(.34, .6, t), feet=1 - soft(.25, .31, t), w=w)
+  return pose(at=(0, -.02 * c, LOW * (1 - soft(.2, .3, t)) - .03 * c), body=(b, 0, 0), head=(track(t, (0, -6), (.1, 14), (.22, 20), (.34, -6), (.7, 40)), 0, 0), tail=(track(t, (0, -4), (.2, 22), (.34, -28), (.7, 14)), 0, 0), legs=soft(.34, .6, t), feet=1 - soft(.25, .31, t), w=w)
 def land(t):
   """comes in: brakes with its body upright and its wings wide, feet first. They touch at .45, then it sinks in, wobbles once and folds up. It ends where sit starts"""
   br = track(t, (0, 0), (.22, 1), (.42, 1), (.6, 0), (1.15, 0)); w, push, up = beat(.1 + t / .2, .62); still = soft(.42, .56, t); shut = soft(.62, .95, t)
   w = {k: v * (1 - still) + dict(flap=46, bend=-10, twist=10, sweep=12, fold=0).get(k, 0) * still for k, v in w.items()}; w['flap'] += 10 * br; w['twist'] += 22 * br; w['fold'] = w['fold'] + (1 - w['fold']) * shut
   sink = track(t, (0, 0), (.44, 0), (.54, 1), (.74, -.15), (.9, 0), (1.15, 0)); wob = math.sin((t - .45) * 15) * math.exp(-(t - .45) * 5) if t > .45 else 0
-  return pose(at=(0, .0, -.012 * soft(.4, .5, t) - .045 * sink), body=(track(t, (0, -46), (.22, 38), (.42, 30), (.58, -8), (.8, 11), (1.0, 8), (1.15, 8)) + 5 * wob, 4 * wob, 0), head=(track(t, (0, 40), (.22, -34), (.42, -30), (.58, 6), (.8, -8), (1.15, -6)) - 4 * wob, 0, 0),
+  return pose(at=(0, 0, LOW * soft(.5, .9, t) - .05 * sink), body=(track(t, (0, -46), (.22, 38), (.42, 30), (.58, -8), (.8, 11), (1.0, 8), (1.15, 8)) + 5 * wob, 4 * wob, 0), head=(track(t, (0, 40), (.22, -34), (.42, -30), (.58, 6), (.8, -8), (1.15, -6)) - 4 * wob, 0, 0),
     tail=(track(t, (0, 14), (.22, -40), (.42, -34), (.58, 26), (.8, -8), (1.15, -4)), 0, 0), legs=track(t, (0, 1), (.28, -.35), (.42, -.2), (.5, 0), (1.15, 0)), feet=soft(.43, .47, t), w=w)
 MOVES = {'sit': (sit, 9), 'off': (off, .7), 'fly': (fly, .72), 'glide': (glide, 2), 'land': (land, 1.15)}
 
@@ -135,6 +136,7 @@ def bake(rig):
         p = rig.pose.bones[bn]; r = rest[bn]; v = r.inverted() @ q[bn] @ r
         if bn in last and v.dot(last[bn]) < 0: v = -v
         last[bn] = v; p.rotation_quaternion = v; p.keyframe_insert('rotation_quaternion', frame=i)
+      for s in 'LR': p = rig.pose.bones['wing' + s]; p.scale = (q['big' + s],) * 3; p.keyframe_insert('scale', frame=i)
       p = rig.pose.bones['body']; p.location = rest['body'].inverted() @ move; p.keyframe_insert('location', frame=i)
       for s in 'LR': p = rig.pose.bones['foot' + s]; d = at['foot' + s] - at['thigh' + s]; p.location = rest['foot' + s].inverted() @ (d.normalized() * q.get('slip' + s, 0)); p.keyframe_insert('location', frame=i)
     ad.action = None; tr = ad.nla_tracks.new(); tr.name = name; st = tr.strips.new(name, 0, act)

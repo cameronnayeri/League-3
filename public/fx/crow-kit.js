@@ -18,6 +18,8 @@
   return { crowKit: {
     react(e, mine, play) { if (hers(e.s)) each('react', e, mine, play); },
     tick: (items, dt, o) => each('tick', items, dt, o),
+    wait: (her, items, t) => each('wait', her, items, t), // on the home screen
+    birds: () => all[0].birds, // for the tests and the tools
     under: (units, pos) => each('under', units, pos),
     ground: (z, col) => hers(z.k) && first('ground', z, col),
     air: (z, items) => hers(z.k) && first('air', z, items),
