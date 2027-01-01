@@ -365,6 +365,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Rook's pistol Q has its own sounds: out of the holster, five fast shots, a bigger sixth, the hits and putting it away. First picks by Claude, Cameron chooses on the sound board (`crowpout` to `crowpaway` in `sound.js`)
 - 2027-01-01: New names for players: Crow is Rook, Roamer is Porter, Drunk is Lush, Smokey is Jerry (in full Jerry Diesel) and Ike is Slick. Files, keys and older notes keep the old names
 - 2027-01-01: The shots of Crow's pistol (her second Q, Quick draw) are reddish orange: flash, bullet, trail, hit and the light on the street. Her repeater stays blue
 - 2027-01-01: The blue at the foot of Rook's long cloak is twice as strong, so it shows in a match
