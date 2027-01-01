@@ -531,6 +531,8 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
    once from the bones in their rest pose */
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
+/* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], perch: ['head', [10.5, 9.6, -3]] /* on the brim of Crow's hat, for her bird */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -2630,11 +2632,11 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
             it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
             continue;
           }
-          const b = inst.by[k + 'tip'] || inst.by[k];
+          const spot = SPOTS[k], b = spot ? inst.by[spot[0]] : inst.by[k + 'tip'] || inst.by[k];
           if (!b) continue;
           if (inst.done !== solid.pic) settle(inst);
           it.tips[k] =
-            S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null;
+            S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? (spot ? A3.fromArray(spot[1]).applyMatrix4(b.matrixWorld) : A3.setFromMatrixPosition(b.matrixWorld)).toArray() : null;
         }
       }
 

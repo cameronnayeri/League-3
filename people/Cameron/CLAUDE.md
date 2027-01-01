@@ -104,7 +104,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
-Crow: Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
+Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
 
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
 
@@ -286,6 +286,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
+- Her basic attack in style 2 is `public/fx/crow-cel.js`, the drawings are `people/Cameron/drawn/crow.js` (its top says which of Cameron's picked gun clips each one follows). Ink black and electric blue, gray smoke, brass shells. `SPOTS` in `gfx.js` says where the muzzle and the shell opening are on the repeater, so both follow wherever Cameron places it in `/hold`. The shells use `stone.js` (paint `brass`), which `restyle.js` draws once for everybody now.
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 - Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
 - `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
@@ -336,6 +337,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
+- 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
 - 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
 - 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem
 - 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above

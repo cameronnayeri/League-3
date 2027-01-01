@@ -3566,9 +3566,11 @@ function bars(u, x, y) {
     timer.set(u, { atk: u.atk, k: atk });
   }
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
+  /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
+  const mag = full && u.key === 'crow' && !u.dead ? { n: u.crN ?? 6, of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0, last: u.crL > 0 } : null;
   const named = net || u.bot;
 
-  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, named, full });
+  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });
 }
 
 /* ---------- marks on the street, under everyone's feet ---------- */
