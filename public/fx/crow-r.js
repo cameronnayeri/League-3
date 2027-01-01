@@ -39,7 +39,9 @@
   const P = env.paints, { spin } = env.stone, WAY = 500 /* how long the drawing of the way is */, FAR = 230 /* and the tail of the bullet */, LOAD = .56, WARN = .44;
   env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive', 'crowclose', 'crowband']);
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), pos = u => (env.POS && env.POS(u)) || [u.x, u.y];
-  const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && !(u.crT > 0) && (u.crN === 1 || (Crow.six(u) && u.crP > 0 && u.crP <= Crow.soon(u))); // also during the last quick shots of her Q, which go straight on into it
+  const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && u.crN === 1 && !(u.crT > 0) && !(Crow.six(u) && u.crP > 0);
+  /* her last quick shots before it, with the revolver: the clack is heard and the blue bullet over her head beats, but the ring is only for the special bullet itself */
+  const coming = u => loaded(u) && Crow.six(u) && u.crP > 0 && u.crP <= Crow.soon(u);
   /* a spot on her gun as it was in the last picture, and the way the barrel points */
   const spot = (u, k) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', breech: 'sixload' }[k] : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + u.fx * 90, y + u.fy * 90, 95] : [x + u.fx * 30, y + u.fy * 30, 100]; };
   /* the middle of her revolver, where the cylinder ends. Her ring sits there */
@@ -112,7 +114,7 @@
       if (e.s === 'croweroll' && e.n === 2) sparks(e.u, e);
       const u = e.u;
       if (e.s === 'crowload6') load(u);
-      if (e.s === 'crowcock') { since.set(u.id, env.NOW); warn(u); }
+      if (e.s === 'crowcock' && !coming(u)) { since.set(u.id, env.NOW); warn(u); }
       if (e.s === 'crowlasthit') {
         const [x, y] = pos(u), l = Math.hypot(e.x - x, e.y - y) || 1;
         show('crowpierce', { x: e.x, y: e.y, z: 88, dx: (e.x - x) / l, dy: (e.y - y) / l, turn: 1, near: 130, size: S.shot });
@@ -135,9 +137,9 @@
         const [x, y] = o.pos(u);
         if (!o.sees(x, y)) continue;
         const ready = next(u), n = u.crT > 0 ? 1 : Math.max(1, u.crN), size = S.size, gap = S.gap, big = S.big, at = o.mount(u, x, y, size * big / 2 + S.up, 26);
-        if (ready && !since.has(u.id)) since.set(u.id, now);
+        if (ready && !since.has(u.id)) { since.set(u.id, now); if (Crow.six(u)) warn(u); } // right after her quick shots: the ring closes while she spins the gun
         if (!ready) { since.delete(u.id); holds.delete(u.id); }
-        const t = ready ? now - since.get(u.id) : 0, beat = ready ? 1 + .35 * Math.exp(-t * 7) + .1 * Math.sin(t * 12) : 1;
+        const t = ready ? now - since.get(u.id) : 0, soon = coming(u), beat = soon ? 1.12 + .1 * Math.sin(now * 12) : ready ? 1 + .35 * Math.exp(-t * 7) + .1 * Math.sin(t * 12) : 1;
         /* the special one is the last on the right, they go from the left */
         for (let i = 0; i < n; i++) {
           const last = i === n - 1;
