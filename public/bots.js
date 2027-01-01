@@ -33,7 +33,7 @@ const LEVELS = Object.keys(SKILL);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p;
 const SPELLS = { snorkel: ['blink', 'heal'], servo: ['blink', 'heal'], crow: ['blink', 'barrier'], drunk: ['blink', 'exhaust'], clobber: ['blink', 'ignite'], nue: ['blink', 'ignite'], ike: ['blink', 'ignite'] };
 const spellsFor = (key, range) => SPELLS[key] || ['blink', range > 300 ? 'heal' : 'ignite'];
-const CALM = new Set(['toot', 'tp', 'lamp']); // zones that hurt nobody
+const CALM = new Set(['toot', 'tp', 'lamp', 'scout']); // zones that hurt nobody
 
 /* X: what the engine hands over, see the call in engine.js */
 const Brain = X => {
@@ -549,6 +549,17 @@ const Brain = X => {
     return false;
   }
 
+  /* the trinket: somebody they just saw went into smoke close by. Beginners keep forgetting they have one */
+  function scout({ u, S }, P) {
+    if (u.cd.t > 0 || !some(S.press * .6)) return;
+    for (const c of w.champs) {
+      const s = P.seen.get(c), ago = s ? w.t - s.t : 9;
+      if (!foes(u, c) || c.dead || c.dummy || ago < .4 || ago > 3 || dist(u, s) > w.num.TRINKET.range + 150) continue;
+      const spot = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => ({ x: s.x + i * 160, y: s.y + j * 160 })).find(p => w.bushAt(p.x, p.y) && !w.lit(u.team, p.x, p.y));
+      if (spot) return void obey(u, { k: 't', ...spot });
+    }
+  }
+
   /* ---------- attack and walk in turns ---------- */
   function dance(B) {
     const { u, t, A, S } = B, far = rangeTo(u, t), inside = B.d <= far;
@@ -770,6 +781,7 @@ const Brain = X => {
     /* in the bot arena there is no home and nothing else to do: they fight */
     const ring = w.map.duel;
     if (ring && t && (B.edge > .3 || B.d < 450)) B.go = true;
+    if (!t) scout(B, P);
     if (ring && !t && hunt(B, P)) return;
     if (ring) A.run = A.home = false;
     else {
