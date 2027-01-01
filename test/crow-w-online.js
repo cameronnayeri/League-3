@@ -23,7 +23,7 @@ const { srv, player, server, started } = online();
   a.cmd({ k: 'w', x: b.me.x, y: b.me.y });
   let can = [0, 0], stun = [0, 0];
   for (let i = 0; i < 150; i++) {
-    [a, b].forEach((M, j) => { can[j] = Math.max(can[j], M.w.zones.filter(z => z.k === 'crowwcan').length); });
+    [a, b].forEach((M, j) => { can[j] = Math.max(can[j], [...M.w.shots, ...M.w.rshots].filter(s => s.k === 'crowwcan').length); });
     stun = [Math.max(stun[0], foe() ? foe().stun : 0), Math.max(stun[1], b.me.stun)];
     await wait(8);
   }

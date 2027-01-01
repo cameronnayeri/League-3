@@ -7,11 +7,10 @@
   env.wipe.push(() => { rolls.length = 0; });
   const plain = () => !env.styleSwitch || env.styleSwitch.mode() === 'now';
   return {
-    react(e, mine, play) {
+    react(e) {
       if (e.s !== 'croweroll') return;
       const u = e.u;
       if (plain()) { env.kick(u.x, u.y, 4, e.dx, e.dy, .8); rolls.push({ u, at: env.NOW + e.d, dx: e.dx, dy: e.dy }); }
-      play('cdash', { x: u.x, y: u.y });
     },
     tick(items, dt, o) {
       for (let i = rolls.length; i--;) {
