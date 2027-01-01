@@ -44,7 +44,8 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
 | `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
 | `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
-| `public/items.js` | All 40 items in 4 tiers, every stat, the words and numbers of their passives and actives, and where each sits in the shop. The rules are in `engine.js` |
+| `public/items.js` | The shop. All items are gone while new ones are made: `EXTRAS`, `ITEMS` and `SHELVES` are empty and ready for them. What an active does goes in `useItem()` in `engine.js` |
+| `public/target.js` | The target frame: a left click on anybody shows their health, stats, items, buffs and debuffs |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, `lane`, one straight lane, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
 | `server.js` | Rooms, the 60 steps a second clock, checking commands, and what each player may see |
@@ -161,11 +162,12 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 ## Tarot's kit
 
 - A fortune teller between support and mage. The design is in `people/Clug/designs/tarot.md`, all her numbers are sliders, `test/tarot.js` and `test/tarot-online.js` check her.
-- Passive: her abilities make enemy champions Foretold (`u.fore`, sent as `fo`): for 4 s, her next basic attack or any damage from an ally deals bonus damage and uses it up (`told()` in her kit). Apart from that they are also Revealed for 4 s, see below.
-- Q is one card that lands three times in rectangles (zone `tarotcard`), each landing stronger. It hurts enemies and shields allies whose body touches it. Somebody hit twice by one throw only gets the rest, up to the stronger landing.
+- Passive, The High Priestess: she and her allies see the ult cooldown of every enemy champion on the scoreboard. `seesUlts: 1` in a kit gives a team this, `w.ults(team)` has the list (sent as `ul`, only to that team).
+- Q is one of five cards, always in this order: shield, damage, heal, slow, more damage. A tap places the first, holding goes through them (`u.taQ`), letting go places the one that is up. A card stays 4 s and does a part when it lands, the rest over time.
 - W throws a card that takes 0.25 s, also to herself, and makes them untouchable and held still for 0.5 s. It goes to whoever of her team is closest within 100 units of the cursor. Burns go on (`u.fool`). E throws two cards, the line between them stuns one champion or charms more, 1.2 to 1.6 s by rank.
 - Her cards are Clug's pictures (`public/assets/fx/tarot-*.jpg`), made by `people/Clug/tarot/cards.js`.
-- R winds up for 2 s, then hurts all enemies and heals all allies on the map, more for the damage they took in the last 5 s (`t.took`, kept by `damage()` on the server for 15 s).
+- R, Wheel of Fortune, lasts 8 s: Q is ready at once and each press places the next of the five cards, without mana (`u.taR`, `u.taN`).
+- For any champion: a kit with `hold` and `let(u, c)` hears when a held key comes up (the command `let`), and `bold(t, share, seconds)` makes somebody deal more damage.
 
 ## Shields and allies, for any champion
 
@@ -274,13 +276,23 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Your face in a match:** `#mug` at the left of the bottom bar, with your level and the time until you are back.
 - **An arm that reaches for a spot** while a move plays: `public/grip.js`, `env.state(u).grip`.
 
+## New from Clug, January 1
+
+- **Magic damage:** damage is physical (armor stops it) or magic (magic resist, `u.mr`, stops it). `magic: 1` in a champion's block makes all their abilities magic, `{ magic: 1 }` one hit or burn. Smokey, Roamer, Drunk, Boulder and Tarot deal magic damage and scale with ability power (`ap: .5` in `dmg`).
+- **New stats:** `ap`, `mr`, `mpen` and `hsp` (heal and shield power), and flat armor pen `fpen` and magic pen `fmpen`. The order of all pen is in `stops()` in `engine.js`. In a kit, name the caster: `heal(t, v, u)` and `shield(t, v, s, u)`. Crits deal 200%. Life steal works only on basic attacks, unless an ability says `steals`.
+- **Mana:** `mana`, `manaG`, `mreg` and `mregG` in a champion's block, and `cost: { q: [at rank 1, more per rank] }` for each ability. `w.cost(u, k)` and `w.short(u, k)` in the engine.
+- **Target frame:** something new that can be on a champion gets a line in `states()` in `net.js` and in `STATES` in `target.js`, a new stat one in `stats()` in `net.js` and in `sheet()` in `game.js`.
+- **No items for now:** the shop says No items yet, gold and the six slots stay. Tests use made up items from `test/stock/items.js`. In a merge, keep the empty `items.js`.
+- **Base move speed** (`ms`) is 330 for ranged champions and 340 for melee ones. A new champion gets one of the two.
+- `test/stats.js`, `test/mana.js`, `test/mana-online.js` and `test/target.js` check this. The details are in `people/Clug/CLAUDE.md`.
+
 ## Decided so far
 
 - The look: stylized low poly 3D at full resolution, with an ink line around characters. Match `people/Omie/designs/eon/model.png`, prompts are in `people/Omie/designs/style.md`.
 - The map becomes a Japanese city: streets, alleys, smog for brush, and a railway down the middle. The map `city` (`corners: 'city'` in the generator) has the layout. Trains are not in the game yet. See `people/Omie/designs/city.md`.
 - A minion you last hit pays you at once. A minion that dies near you (1.5 times your attack range) by someone else's hand throws a coin near you, and standing on it when it lands earns its gold. Several at once land together as one catch. This is the game's own idea, so protect it.
 - Minions give up when pulled away from their lane.
-- No mana for now.
+- Every champion has mana.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
 - Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Servo, Smokey, Snorkel and Tarot (a working name). Servo has no sounds yet and a placeholder portrait (people/Omie/designs/servo.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
