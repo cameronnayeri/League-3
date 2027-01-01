@@ -65,7 +65,8 @@ const KEYS = {
     w: K => ring(K.wLen),
     e: K => spot(K.eLen, 45),
     r: NOW // the whole map, nothing to point at
-  }
+  },
+  crow: { q: NOW, w: NOW, e: NOW, r: NOW } // no abilities yet
 };
 
 const of = (w, u, k, c) => {

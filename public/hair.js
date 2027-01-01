@@ -26,6 +26,9 @@ const BODY = [['neck', 'hips', .4], ['armL', 'foreL', .13], ['armR', 'foreR', .1
 export const CORD = { speed: 1.6, settle: .5, trail: .45, hang: .85, whip: .3, stiff: .3, reach: .7, side: .1, air: .012,
   body: [['legL', 'shinL', .2], ['shinL', 'footL', .16], ['legR', 'shinR', .2], ['shinR', 'footR', .16], ['spine', 'hips', .3]] };
 
+/* the stalk in the cowgirl's mouth, bones wheat0_0 and on: it points where her head does and bobs at every step */
+export const WHEAT = { speed: 2.6, settle: .16, trail: .5, hang: .05, whip: .25, stiff: .55, reach: .36, side: .5, air: .08, body: [] };
+
 export class Hair {
   /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first */
   constructor(THREE, root, set = {}, bones = 'hair', over = null) {
