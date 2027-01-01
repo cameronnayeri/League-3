@@ -1182,6 +1182,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
                 ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
               : m.kind === 'asset' && u.key === 'ike'
                 ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
+              : m.kind === 'asset' && u.key === 'crow'
+                ? { muzzle: null, breech: null } // where her repeater fires and where the shells fly out, for fx/crow-cel.js
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
