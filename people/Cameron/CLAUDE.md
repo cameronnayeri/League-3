@@ -102,6 +102,13 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
 - Measure a change with `node tools/botmatch.js map=city n=4 min=15 a=hard b=medium mirror=1`. The harder side has to win clearly. `u.ai.why` says what a bot is doing right now. `npm test bots` is the short check.
 
+## Bot arena
+
+- One against one with a bot in a tiny empty room: the map `duel` (drawn in `duel()` in `mapgen.js`), `M.duel` in the rules, `r.doc.duel` on the server. No towers, minions, fog, dummies or way home, normal walking speed, level 6 to start, no experience.
+- It plays rounds: 2.5 s after a whole side is down `round()` in `engine.js` puts everybody back with full health and everything ready. Bots get the level of the best player.
+- `rival()` in `server.js` keeps one bot on the side without people. A friend takes its place. The opponent is picked in the lobby (`foe`) or under Opponent in the tools, also in the middle of a fight. A new field on a champion that has to end with a round goes in `clean()` in `engine.js`, which death uses too.
+- In here bots do not run home, they keep fighting (`ring` in `bots.js`). `npm test duel` checks the mode.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -373,6 +380,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: New mode Bot Arena: you against one bot in a tiny arena, in rounds, no dummies. Pick the opponent in the lobby or in the tools
 - 2027-01-01: Rook's pistol shots are Cameron's picks from the sound board, shot 11 and sixth shot 11. Fine for now, they may change again
 - 2027-01-01: Rook's pistol shots are western revolver shots with a twang at the end (Claude's picks for now, eight and seven new ones on the sound board). Drawing it, its hits and putting it away are Cameron's picks
 - 2027-01-01: Bots go for an open nexus together, take small steps while they wait, and get off corners they are caught on

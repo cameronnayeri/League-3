@@ -154,8 +154,37 @@ function arena() {
   };
 }
 
+/* the bot arena: a tiny empty room for one against one. Two flat sides and a round end on each, nothing to hide behind */
+function duel() {
+  const X = 400;
+  const R = 700;
+  const ground = [capsule(P(-X, 0), P(X, 0), R * 2, 12)];
+  const disc = x => Array.from({ length: 20 }, (_, i) => P(x + Math.cos((i / 20) * 6.2832) * 130, Math.sin((i / 20) * 6.2832) * 130));
+  return {
+    speed: SPEED,
+    ground,
+    bases: [disc(-650), disc(650)],
+    jungle: ground,
+    river: [],
+    walls: [],
+    brush: [],
+    clearings: [],
+    camps: [],
+    orbits: [],
+    reach: P(X + R, R),
+    sym: [[1, 1]],
+    towers: [],
+    lanes: [[P(-650, 0), P(650, 0)]],
+    notes: [],
+    pads: [P(-650, 0), P(650, 0)],
+    bounds: P(X + R, R),
+    stats: { length: 4, side: 4, across: 4, small: 0, buff: 0, boss: 0, wall: 0 }
+  };
+}
+
 function makeMap(p) {
   if (p.draw) return drawMap(p);
+  if (p.duel) return duel();
   if (p.arena) return arena();
   let m = plan(p);
   if (p.gap > 0) m = widen(m, p.gap, p);
