@@ -6,7 +6,7 @@
   cd: [15, 14, 13, 12, 11],
   dmg: { w: ['Damage', [40, 65, 90, 115, 140], { ad: .3 }] },
   kit: {
-    wLen: ['W throw range', 325, ' units'],
+    wLen: ['W throw range', 430, ' units'],
     wSize: ['W flash size', 150, ' units'],
     wStun: ['W stun', .5, ' s', [0, 2, .05]],
     wWind: ['W throw takes', .1, ' s', [0, 1, .05]],
@@ -15,7 +15,7 @@
     wRest: ['W stands still after', .1, ' s', [0, 1, .05]]
   },
   quiet: ['wWind', 'wFast', 'wWide', 'wRest'],
-  ai: ['lead', 325, 2200, .1, .7],
+  ai: ['lead', 430, 2200, .1, .7],
   aim: K => [{ lane: K.wLen, wide: K.wWide, from: 0 }, { spot: K.wLen, min: K.wLen, r: K.wSize }],
   make: ({ k, aim, cast, rest, beam, show, hits, damage, stun, dm }) => ({
     w(u, c) {
