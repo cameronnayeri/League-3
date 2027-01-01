@@ -260,7 +260,7 @@ const Brain = X => {
     const hitHard = burst(u) * .8 + dps(u) * 1.6;
     for (const c of B.foe) {
       const d = gapOf(u, c), joined = S.team && B.pal.some(p => dist(p, c) < 700 && (p.hurtT < 2.5 || c.hurtT < 2));
-      if (d > (joined ? 1700 : 1150)) continue;
+      if (d > (joined || w.map.duel ? 1700 : 1150)) continue;
       const s = tough(c) / Math.max(1, hitHard) * .6 + Math.max(0, d - u.range) / 420 - (c === A.t ? .25 : 0) + (B.under(c, B.towers) ? .8 : 0) - (rangeTo(u, c) > u.range ? .4 : 0);
       if (s < bs) { bs = s; best = c; }
     }
@@ -275,7 +275,7 @@ const Brain = X => {
     const was = A.go && A.t === best;
     /* a short trade: everything ready and not weaker */
     if (!was && w.t > (A.trade || 0) + 9 && B.edge > S.brave * .82 && u.hp > u.max * .55 && 'qwe'.split('').every(k => !u.rank[k] || u.cd[k] <= .3) && B.wave.filter(m => dist(m, best) < 450).length < 5) A.trade = w.t + 3.5;
-    B.go = (B.kill || B.edge > (was ? S.brave * .7 : S.brave) * (u.hp < u.max * .4 && !S.old ? 1.3 : 1) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
+    B.go = (B.kill || B.edge > (was ? S.brave * .7 : S.brave) * (u.hp < u.max * .4 ? 1.3 : 1) * (u.crP > 0 ? .7 : 1) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
     A.t = best;
   }
 
@@ -450,7 +450,7 @@ const Brain = X => {
         }
         if (dist(u, t) < (K.wLen || 430) + 60 && B.shoot('w', t, { v: K.wFast || 2200, wait: .12, len: (K.wLen || 430) + 100, wide: K.wWide || 45, pass: dist(u, t) > (K.wLen || 430) - 60 && B.clear(t, 30, t) })) return true;
         /* her second Q: the pistol, when somebody is that close or about to be. What is left of it is then shot, by her normal attacks */
-        if (K.qKind === 2) return !gun.pistol(u) && !last && B.ready('q') && B.d < K.qFar - 15 && (B.go || B.kill) && B.press('q');
+        if (K.qKind === 2) return !gun.pistol(u) && !last && B.ready('q') && B.d < K.qFar + (t.moving && (t.x - u.x) * t.fx + (t.y - u.y) * t.fy < 0 ? 60 : 10) && B.press('q');
         return !last && B.ready('q') && B.d < (K.qLen || 550) - 10 && (u.atk > .15 || gun.loading(u) > 0) && B.press('q', t);
       },
       poke(B) {
@@ -460,8 +460,12 @@ const Brain = X => {
         const m = B.wave.find(q => gapOf(u, q) < K.qLen - 10 && gapOf(q, t) < (K.qJump || 450) * .5 && !B.wave.some(o => o !== q && dist(o, q) < dist(t, q)));
         return !!m && B.press('q', m);
       },
-      flee(B) { const { u, t, K } = B; if (B.d < 380 && B.ready('w') && B.shoot('w', t, { v: 2200, wait: .12, len: (K.wLen || 430) + 40, wide: 45 })) return true; return B.ready('e') && B.d < 600 && B.press('e', B.back(300)); },
-      farm(B, l) { const { u, K } = B, weak = l.filter(m => gapOf(u, m) < (K.qLen || 550) - 10 && m.hp < B.num('q')); return K.qKind !== 2 && !B.foe.length && B.ready('q') && weak.length > 1 && B.press('q', weak[0]); }
+      flee(B) { const { u, t, K } = B; if (B.d < 380 && B.ready('w') && B.shoot('w', t, { v: 2200, wait: .12, len: (K.wLen || 430) + 40, wide: 45 })) return true; if (B.ready('e') && B.d < 600) return B.press('e', B.back(300));
+        /* caught by somebody close: the pistol is the best answer left */
+        return K.qKind === 2 && B.d < K.qFar && u.hurtT < 1 && !hook(u).gun.pistol(u) && B.ready('q') && B.press('q'); },
+      farm(B, l) { const { u, K } = B;
+        if (K.qKind === 2) return !B.foe.length && l.some(m => q1(m) && gapOf(u, m) < K.qFar + 20) && !hook(u).gun.pistol(u) && !hook(u).gun.special(u) && B.ready('q') && B.press('q');
+        const weak = l.filter(m => gapOf(u, m) < (K.qLen || 550) - 10 && m.hp < B.num('q')); return K.qKind !== 2 && !B.foe.length && B.ready('q') && weak.length > 1 && B.press('q', weak[0]); }
     }
   };
   const K0 = u => u.def.kit || {};
@@ -683,8 +687,8 @@ const Brain = X => {
     if (charge(B) === true) return true;
     if (t && B.d < 750) { if (summon(B)) return true; if (press(B, 'flee')) return true; /* nowhere to go, and one more hit ends it */ if (u.atk <= .05 && B.d < rangeTo(u, t) && !B.under(u, B.towers)) {
         /* one more hit ends it, or they are faster and hitting already: then it is better to hit back on the way */
-        const caught = !S.old && u.hurtT < 1 && B.d < rangeTo(t, u) + 60 && speed(t) >= speed(u) * .97 && dist(u, pad) > 1200;
-        if (B.kill || caught || (!S.old && ranged(u) && B.d > rangeTo(t, u) + 90)) return hitIt(u, t);
+        const caught = u.hurtT < 1 && B.d < rangeTo(t, u) + 60 && speed(t) >= speed(u) * .97 && dist(u, pad) > 1200;
+        if (B.kill || caught || u.crP > 0 && B.d < K0(u).qFar || (ranged(u) && B.d > rangeTo(t, u) + 90)) return hitIt(u, t);
       } }
     if (A.home && !u.atPad && u.hurtT > 2.5 && !B.foe.some(c => gapOf(u, c) < 1250) && !B.wave.some(m => m.tgt === u || gapOf(u, m) < m.range + 150) && !B.under(u, B.towers)) { obey(u, { k: 'recall' }); return true; }
     const b = B.under(u, B.towers);
@@ -738,7 +742,11 @@ const Brain = X => {
     const nx = w.units.find(b => b.kind === 'building' && b.type === 'nexus' && b.team === u.team), last1 = t && nx && w.open(nx) && dist(t, nx) < 1300;
     if (last1 && B.edge > .3 && hp > .12) B.go = true;
     const risk = !last1 && t && B.edge < .55 && hp < .5 && B.d < 700;
-    if (S.old) { if (A.run ? hp < .7 : (hp < (last1 ? .15 : .24) && !(B.kill && B.edge > .8)) || risk) { A.run = A.home = true; A.go = false; A.camp = null; A.why = 'run'; return void run(B); } A.run = A.home = false; } else {
+    /* in the bot arena there is no home and nothing else to do: they fight */
+    const ring = w.map.duel;
+    if (ring && t && (B.edge > .3 || B.d < 450)) B.go = true;
+    if (ring) A.run = A.home = false;
+    else {
     /* Low is no reason to leave by itself. Two kinds of running: out of a fight that is being lost, which ends as soon as nobody is after them, and
        home, only when one more fight would be the last. Neither while the other one goes down first */
     const wins = t && (B.edge > 2 || finish(B)), soonOver = S.team && B.wave.length + B.mine.length > 0 && !t && B.towers.some(b => b.hp < b.max * .2 && gapOf(u, b) < u.range + 200 && !B.hot.includes(b));
@@ -780,7 +788,7 @@ const Brain = X => {
         if (held == null) { if (summon(B)) return; if (press(B, 'fight')) return; }
         if (dance(B)) return;
       } else {
-        shy = B.edge < (u.hp > u.max * .6 ? .6 : u.hp > u.max * .45 || S.old ? .85 : 1.3); A.why = 'poke';
+        shy = B.edge < (u.hp > u.max * .6 ? .6 : u.hp > u.max * .45 ? .85 : 1.3); A.why = 'poke';
         if (!under && held == null) {
           if (B.edge > .4 && B.d < 1100 && press(B, 'poke')) return;
           /* a free hit in passing */
@@ -812,7 +820,7 @@ const Brain = X => {
     /* shopping: enough for the next thing, and the wave is not wasted */
     A.why = 'home';
     if (!t && !u.home && u.hurtT > 4 && !A.camp && u.gold >= Math.max(1000, price(u)) && (B.wave.length < 2 || u.gold > price(u) + 900)) { obey(u, { k: 'recall' }); return; }
-    if (!t && !u.home && u.hurtT > 4 && hp < (S.old ? .45 : .3) && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
+    if (!t && !u.home && u.hurtT > 4 && hp < .3 && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
 
     A.why = 'camp';
     if (A.camp && jungle(B)) return;
@@ -820,7 +828,7 @@ const Brain = X => {
     if (farm(B, shy)) return;
     A.why = 'siege';
     const b = w.units.find(q => q.kind === 'building' && foes(u, q) && w.open(q) && dist(q, u) < 1200);
-    if (b && (!b.range || !w.opt.towers || (!B.hot.includes(b) && b.tgt !== u)) && (!b.range || B.cover(b) > 1) && !(t && B.edge < 1.1 && B.d < 800)) { if (!B.wave.some(m => gapOf(u, m) < 350) || B.cover(b) > 3 || !b.range) return void hitIt(u, b); }
+    if (b && (!b.range || !w.opt.towers || (!B.hot.includes(b) && b.tgt !== u)) && (!b.range || B.cover(b) > 1) && !(t && B.edge < 1.1 && B.d < 800)) { if (!B.wave.some(m => gapOf(u, m) < 350) || B.cover(b) > 3 || !b.range) if (u.key === 'crow' && K0(u).qKind === 2 && !t && !(u.crP > 0) && u.order && u.order.t === b && gapOf(u, b) < u.range + 40 && B.ready('q') && B.cover(b) > 2) { B.press('q'); return; } return void hitIt(u, b); }
     A.why = 'camp';
     if (jungle(B)) return;
     A.why = 'hover';

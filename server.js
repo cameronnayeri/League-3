@@ -153,6 +153,7 @@ const web = http.createServer((q, s) => {
             n: q.all.size,
             max: cap(q) * 2,
             on: !!q.w,
+            duel: !!q.doc.duel,
             lanes: q.doc.lanes
           }))
       )
@@ -216,6 +217,8 @@ const lobby = r => {
     open: r.open,
     listed: r.listed,
     bots: r.bots,
+    duel: !!r.doc.duel,
+    foe: r.foe,
     skill: r.skill,
     on: !!r.w,
     host: r.host,
@@ -236,6 +239,7 @@ const room = c => {
     open: true,
     listed: true,
     bots: 0, // how many a side they fill up to
+    foe: '', // in the bot arena: which champion the bot plays, '' is a surprise
     skill: 'medium', // how well they play, see SKILL in public/bots.js
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
@@ -250,6 +254,25 @@ const room = c => {
 
 /* One Lane: one straight lane to fight each other on, with the testing tools. Alone you meet a bot, a friend takes its place */
 const lane = r => Object.assign(r, { mode: 'practice', bots: 1, doc: Moba.cleanMap(MAPS.lane), mapName: 'One lane' });
+
+/* Bot arena: a tiny room with one bot and nothing else. It plays rounds, see round() in engine.js */
+const duel = r => Object.assign(r, { mode: 'practice', bots: 1, listed: false, doc: Moba.cleanMap(MAPS.duel), mapName: 'Bot arena' });
+/* a side without people gets a bot, a side with people has none */
+function rival(r) {
+  if (!r.w || !r.doc.duel) return;
+  const on = [...r.all.values()].filter(p => p.u);
+  for (const t of [0, 1]) {
+    const bots = r.w.champs.filter(u => u.seat && u.team === t);
+    if (on.some(p => p.team === t) || !on.length) {
+      for (const u of bots) r.w.leave(u);
+    } else if (!bots.length) {
+      const free = ROSTER.filter(k => k !== r.met && !on.some(p => p.champ === k));
+      r.met = r.foe || free[crypto.randomInt(free.length)];
+      r.w.addBot(t, r.met, { mode: 'fight', skill: r.skill, level: 6 }).seat = true;
+    }
+  }
+  r.w.tool(on[0] && on[0].u, { a: 'round' });
+}
 
 /* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been
    empty for a minute */
@@ -281,10 +304,11 @@ function begin(r) {
     p.ready = false;
     enter(r, p);
   }
+  rival(r);
   /* somebody else to fight every time, and nobody who is picked already */
   const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k));
   const from = crypto.randomInt(free.length);
-  for (const t of [0, 1]) {
+  for (const t of r.doc.duel ? [] : [0, 1]) {
     for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
       r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight', skill: r.skill }).seat = true;
     }
@@ -303,6 +327,10 @@ function enter(r, p) {
     p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
     r.w.tool(p.u, { a: 'six' });
     r.w.tool(p.u, { a: 'free', v: true });
+    r.w.flush();
+  }
+  if (r.doc.duel) {
+    r.w.tool(p.u, { a: 'six' });
     r.w.flush();
   }
   /* the arena starts with No cooldowns on */
@@ -364,7 +392,11 @@ function end(r) {
 function out(r, p) {
   if (r.all.get(p.id) !== p) return;
   r.all.delete(p.id);
-  if (r.w && p.u) r.w.leave(p.u);
+  if (r.w && p.u) {
+    r.w.leave(p.u);
+    p.u = null;
+    rival(r);
+  }
   if (r.host === p.id) {
     const n = [...r.all.values()].find(q => q.ws);
     if (n) r.host = n.id;
@@ -812,7 +844,7 @@ const clock = r => {
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
 const LEVELS = Object.keys(require('./public/bots.js').SKILL); // the difficulties of the bots
-const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'round', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;
@@ -831,7 +863,18 @@ function practice(r, p, m) {
       p.champ = key;
       p.team = team;
       p.u = w.swap(p.u, key, team, p.chroma);
+      rival(r);
       hello(r, p);
+      lobby(r);
+      return still(r);
+    }
+
+    /* the bot arena: fight somebody else */
+    if (m.a === 'foe') {
+      if (!r.doc.duel) return;
+      r.foe = ROSTER.includes(m.key) ? m.key : '';
+      for (const u of w.champs.filter(q => q.seat)) w.leave(u);
+      rival(r);
       lobby(r);
       return still(r);
     }
@@ -921,7 +964,7 @@ function practice(r, p, m) {
 
   if (m.k === 'map') {
     if (m.set != null && (typeof m.set !== 'object' || Array.isArray(m.set))) return;
-    if (r.arena && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) {
+    if ((r.arena || r.doc.duel) && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) {
       return no('The arena keeps its shape, but you can draw on it and add buildings');
     }
     const t = Date.now();
@@ -1065,6 +1108,7 @@ wss.on('connection', ws => {
           r = room(code());
           if (m.mode === 'practice') r.mode = 'practice';
           if (m.mode === 'lane') lane(r);
+          if (m.mode === 'duel') duel(r);
         }
         if (!r) {
           ws.send(
@@ -1127,6 +1171,7 @@ wss.on('connection', ws => {
             hello(r, p);
           } else {
             enter(r, p);
+            rival(r);
           }
           still(r);
         } else if (r.arena) {
@@ -1218,7 +1263,8 @@ wss.on('connection', ws => {
         for (const k of ['open', 'listed']) if (typeof m[k] === 'boolean') r[k] = m[k];
         if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
         if (LEVELS.includes(m.skill)) r.skill = m.skill;
-        if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
+        if (m.foe === '' || ROSTER.includes(m.foe)) r.foe = m.foe;
+        if (!r.w && !r.doc.duel && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
       }
@@ -1254,6 +1300,7 @@ wss.on('connection', ws => {
       } else if (m.k === 'ready') {
         p.ready = !!m.v;
       } else if (m.k === 'map' && host) {
+        if (r.doc.duel) return;
         const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc;
         const q = Moba.cleanMap(d);
         if (!q) return;

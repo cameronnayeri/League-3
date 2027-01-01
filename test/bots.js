@@ -44,3 +44,24 @@ ok('towers kill next to nobody', tower <= 2, tower);
 ok('nobody stands on one spot for 20 seconds', !froze, froze + where);
 ok('the best ones win more fights than the beginners', sum.hard > sum.easy * 2, sum.hard, 'to', sum.easy);
 ok('and earn more', gold.hard > gold.easy * 1.15, Math.round(gold.hard), 'to', Math.round(gold.easy));
+
+/* low is no reason to go home by itself: at 40% somebody nobody is after stays, at 10% they go, and an enemy who falls to one hit is hit first */
+const low = (share, foe) => {
+  const w = M.World(M.cleanMap(MAPS.lane));
+  w.rules.firstWave = w.nextWave = 1e9;
+  const u = w.addBot(0, 'servo', { mode: 'fight', skill: 'hard', level: 6, x: 0, y: 0 });
+  u.home = false;
+  const e = foe && w.addBot(1, 'drunk', { mode: 'still', level: 6, x: 260, y: 260 });
+  let left = false;
+  for (let i = 0; i < 60 * 8; i++) {
+    if (!u.dead && u.hp > u.max * share) u.hp = u.max * share;
+    if (e && !e.dead && i < 2) e.hp = 40;
+    w.tick();
+    if (u.recall > 0 || (u.ai && u.ai.home)) left = true;
+    if (e && e.dead) return 'killed';
+  }
+  return left ? 'left' : 'stayed';
+};
+ok('with 40% health and nobody there, a bot stays', low(.4) === 'stayed');
+ok('with 10% health it goes home', low(.1) === 'left');
+ok('but takes a kill that is one hit away first', low(.15, 1) === 'killed');

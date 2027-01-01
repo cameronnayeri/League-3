@@ -221,8 +221,9 @@ function cleanMap(d) {
   for (const k in PICK) o[k] = PICK[k].includes(d[k]) ? d[k] : PICK[k][0];
   o.seed = fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1;
   o.midInhib = !!d.midInhib;
-  if (d.arena) {
-    o.arena = 1;
+  if (d.duel) o.duel = o.plain = 1; // the bot arena, drawn by hand in mapgen.js
+  if (d.arena || d.duel) {
+    if (d.arena) o.arena = 1;
     o.turn = 0;
     o.gap = 0;
   }
@@ -542,7 +543,8 @@ function loadMap(p, cache = {}) {
   }
 
   if (m.pads) {
-    M.arena = 1;
+    if (p.duel) M.duel = 1;
+    else M.arena = 1;
     m.pads.forEach((v, i) => {
       M['spawn' + i] = M['pad' + i] = T(v);
     });
@@ -938,8 +940,9 @@ function World(mapSettings, opt = {}) {
   const { MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, SIGHTS } = num;
   num.rules = rules;
   if (M.arena) Object.assign(rules, { respawn: 2, respawnLv: 0 });
+  if (M.duel) Object.assign(rules, { respawn: 2.5, respawnLv: 0, xp: 0 }); // rounds: see round()
 
-  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [false, false], opt: { waves: true, jungle: true, quick: false, towers: true, safe: false } };
+  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [!!M.duel, !!M.duel], opt: { waves: !M.duel, jungle: true, quick: false, towers: true, safe: false } };
   /* ---------- fog of war and brush ---------- */
   let vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
   const inBush = [new Set(), new Set()];
@@ -1242,6 +1245,8 @@ function World(mapSettings, opt = {}) {
   /* how far u can hit t with a basic attack: his range, and what his kit adds for that one target (stretch, see Servo).
      Everything that asks 'can he attack them from here' asks this */
   const rangeTo = (w.rangeTo = (u, t) => u.range + (hook(u).stretch ? hook(u).stretch(u, t) : 0));
+  /* what ends when somebody dies, or when a new round starts */
+  const clean = () => ({ order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
   function refresh(u) {
     const c = u.def;
     const L = u.level - 1;
@@ -1311,7 +1316,7 @@ function World(mapSettings, opt = {}) {
         (u.buffs.rush ? RUSH.up : 0) +
         (u.buffs.zip ? (u.zipBy || 0) / 100 : 0) +
         (u.buffs.sugar ? ITEMS.drink.sugar.ms / 100 : 0);
-      if (u.home) v *= 1.4;
+      if (u.home && !M.duel) v *= 1.4;
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
     v *= 1 - drag(u);
@@ -1827,7 +1832,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, clean());
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -2569,7 +2574,7 @@ function World(mapSettings, opt = {}) {
       u.path = null;
       reachFor(u);
     } else if (k === 'recall') {
-      if (u.atPad) return;
+      if (u.atPad || M.duel) return;
       stopAttack(u);
       u.order = { k: 'stop' };
       u.path = null;
@@ -2622,6 +2627,35 @@ function World(mapSettings, opt = {}) {
     return b;
   };
 
+  /* the bot arena plays rounds: everybody back on their side with full health, everything ready and nothing left lying around.
+     Bots get the level of the best player */
+  function round() {
+    w.shots = [];
+    w.zones = [];
+    const n1 = [0, 0];
+    const top = Math.max(0, ...w.champs.filter(u => !u.bot).map(u => u.level));
+    for (const u of w.champs) {
+      if (u.dummy) continue;
+      if (u.port) stopPort(u);
+      if (hook(u).down) hook(u).down(u);
+      spent(u, 'q');
+      const p = M['pad' + u.team];
+      const i = n1[u.team]++;
+      const y = p.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 110;
+      Object.assign(u, clean(), { dead: false, respawn: 0, x: p.x, y, px: p.x, py: y, fx: u.team ? -1 : 1, fy: 0, leap: null, z: 0, up: 0, atk: 0, qT: 0, qG: 0, buffs: {}, icd: {}, hurtT: 99 });
+      for (const k in u.cd) u.cd[k] = 0;
+      if (u.bot) {
+        u.ai = null;
+        u.wait = 0;
+        if (top && u.level > top) Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, rank: { q: 0, w: 0, e: 0, r: 0 } });
+        if (top) raise(u, top);
+      }
+      refresh(u);
+      u.hp = u.max;
+      emit('back', { u });
+    }
+  }
+
   function champ(u) {
     for (const k in u.cd) u.cd[k] = Math.max(0, u.cd[k] - TICK);
     u.moving = false;
@@ -2641,6 +2675,11 @@ function World(mapSettings, opt = {}) {
     if (u.dead) {
       if (hook(u).down) hook(u).down(u); // a kit drops what was still to come
       u.respawn -= TICK;
+      if (!CL && u.respawn <= 0 && M.duel && !u.dummy) {
+        // nobody comes back alone: the next round starts once a whole side is down
+        if (!w.champs.some(q => q.team === u.team && !q.dummy && !(q.dead && q.respawn <= 0))) round();
+        return;
+      }
       if (!CL && u.respawn <= 0) {
         const p = u.post || M['pad' + u.team];
         u.dead = false;
@@ -2655,8 +2694,8 @@ function World(mapSettings, opt = {}) {
     u.late = u.atk > 0 && u.atk < TICK ? TICK - u.atk : 0;
     /* how far into this tick the next attack was already allowed */
     u.atk = Math.max(0, u.atk - TICK);
-    u.atPad = dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620) || (!M.arena && dist(u, M['spawn' + u.team]) < 520);
-    u.home = u.atPad || !!M.arena;
+    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620) || (!M.arena && !M.duel && dist(u, M['spawn' + u.team]) < 520);
+    u.home = u.atPad || !!M.arena || !!M.duel;
     /* the shop is open everywhere in the arena */
     u.hurtT = (u.hurtT ?? (u.dummy ? 0 : 99)) + TICK;
     /* in the fountain, anywhere in the testing arena and for a dummy, nothing heals over time until rules.calm seconds
@@ -4517,6 +4556,7 @@ function World(mapSettings, opt = {}) {
         return;
       case 'revive':
         if (!u.dead) return 'You are not dead';
+        if (M.duel) return void round();
         u.respawn = 0;
         return;
       case 'free':
@@ -4526,6 +4566,9 @@ function World(mapSettings, opt = {}) {
           for (const k in u.cd) u.cd[k] = 0;
         }
         return;
+      case 'round':
+        if (!M.duel) return 'Only the bot arena has rounds';
+        return void round();
       case 'god':
         u.god = c.v == null ? !u.god : !!c.v;
         if (u.god) u.hp = u.max;
@@ -4699,7 +4742,7 @@ function World(mapSettings, opt = {}) {
   w.num = num;
   w.tuned = {};
   w.mapV = 0;
-  const first = { ...fresh(), rules: copy(M.arena ? rules : RULES) };
+  const first = { ...fresh(), rules: copy(M.arena || M.duel ? rules : RULES) };
   const spotOf = (o, id) => {
     const k = id.split('.');
     const last = k.pop();
@@ -4768,7 +4811,7 @@ function World(mapSettings, opt = {}) {
     const keep = { k: cache.k, raw: cache.raw };
     try {
       q = flip(loadMap(doc, cache));
-      if (!q.arena && !q.towers.some(t => t.kind === 'nexus')) throw 0;
+      if (!q.arena && !q.duel && !q.towers.some(t => t.kind === 'nexus')) throw 0;
     } catch {
       Object.assign(cache, keep);
       return 'Those settings do not make a playable map';
