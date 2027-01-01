@@ -35,7 +35,8 @@ fresh(); { const { M, MAPS } = lib, w = M.World(MAPS.city), me = w.join('me', 0,
   const hear = (n, ...r) => { got.push(n); return play(n, ...r); };
   for (let i = 0; i < 150; i++) { w.tick(); env.NOW += 1 / 60; for (const e of w.events) { if (e.u !== me) continue; if (e.k === 'loose' || e.k === 'struck') S.basic(e.k, e, true, hear); else if (e.s) S.heard(e, true, hear); } }
   const shots = got.filter(n => /shot|last/.test(n)).slice(0, 6).join(); ok('in a real match: five shots and a bigger sixth', shots === 'crowpshot,'.repeat(5) + 'crowplast', shots); ok('and each has its hit', got.filter(n => n === 'crowphit').length === 6, got.join()); }
-fresh(); ev('crowlow', { n: 1 }); ev('crowlow', { n: 0 }); S.heard({ s: 'crowlow', u, n: 1 }, false, play); ok('low ammo: twice, the last one deeper, and nobody else hears it', said() === 'crowlow,crowlow' && log[1][2] < log[0][2], said());
+for (const n of [4, 3, 2, 1, 0]) { fresh(); ev('crowleft', { n }); const c = log.filter(l => l[0] === 'crowclick'); ok(`${n} left: as many clicks, each count lower than the one before`, c.length === n && (!n ? said() === 'crowempty' : n === 4 || c[0][2] < was) && log.some(l => l[0] === 'crowtube') === (n === 1 || n === 2), said()); var was = n && c[0][2]; }
+fresh(); S.heard({ s: 'crowleft', u, n: 3 }, false, play); ok('nobody else hears it', !log.length);
 
 /* every name has takes, and every take is in the pack */
 const rec = {}, src = fs.readFileSync(here('sound.js'), 'utf8');

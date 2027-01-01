@@ -218,7 +218,9 @@ const Snd = (() => {
     crowbang: [['crow/bang1', 'crow/bang2'], 0.42, 0.06, 1],
     crowroll: [['crow/roll1', 'crow/roll2', 'crow/roll3'], 0.29, 0.04, 1],
     crowquick: [['crow/load1', 'crow/load2', 'crow/load3', 'crow/load4'], 0.54, 0.04, 1], // the roll fills her gun
-    crowlow: [['crow/low1', 'crow/low2', 'crow/low3'], 0.13, 0.04, 1], // under the shot that leaves one, and under the last one. Claude's first choice, Cameron has not picked yet
+    crowclick: [['crow/click'], 0.21, 0.03, 1], // how many shots are left, left() in fx/crow-sound.js. Claude's first choice, Cameron has not picked yet
+    crowtube: [['crow/tube'], 0.19, 0.05, 1],
+    crowempty: [['crow/empty'], 0.29, 0.05, 1],
     crowreload: [['crow/reload1', 'crow/reload2', 'crow/reload3'], 0.36, 0.04, 1], // after six shots, 1.8 s with the lever at the end
     crowbell: [['crow/rbell'], 0.42, 0.1, 1], // R pressed, the pick with the bell ringing longer, as asked
     crowready: [['crow/ready1', 'crow/ready2'], 0.41, 0.08, 1], // her last bullet is next, the pick with a raven added, as asked
@@ -451,20 +453,20 @@ const Snd = (() => {
     if (!ac) return;
     room.set(k);
   }
-  function play(n, at, rate = 1, k = 1) {
+  function play(n, at, rate = 1, k = 1, wait = 0) { // wait: seconds until it starts, exact to the sample
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];
     const rv = R ? R[2] : S[n][3];
     rate *= R ? R[3] : 1;
     const t = ac.currentTime;
-    if (t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
+    if (!wait && t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
     if (at) {
       const d = Math.hypot(at.x - ear.x, at.y - ear.y);
       if (d > 2600) return null;
       k /= 1 + (d / 1000) ** 2;
     }
-    heard[n] = t;
+    if (!wait) heard[n] = t;
     const bs = BK[n];
     const s = ac.createBufferSource();
     const g = ac.createGain();
@@ -482,7 +484,7 @@ const Snd = (() => {
     const e = ac.createGain();
     e.gain.value = rv;
     p.connect(e).connect(wet);
-    s.start();
+    s.start(t + wait);
     /* for a long sound that has to stop early */
     s.quiet = () => {
       g.gain.setTargetAtTime(0, ac.currentTime, .04);
