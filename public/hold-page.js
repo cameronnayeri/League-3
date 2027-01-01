@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { held, loosen, hands, pick, under, addTo, ours, FINGERS } from './held.js';
+import { held, loosen, hands, pick, under, addTo, ours, bent, jointOf, BARE, FINGERS } from './held.js';
 
 const $ = id => document.getElementById(id), RAD = Math.PI / 180;
 const V = (...a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion();
 const round = (a, n = 4) => a.map(v => +v.toFixed(n) || 0);
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const title = s => { const t = s.replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, (_, a, b) => a + ' ' + b.toLowerCase()); return t[0].toUpperCase() + t.slice(1); };
-const S = { key: '', item: '', clip: '', t: 0, play: true, speed: 1, hand: '', curl: 'R', follow: false, xray: false, glow: true, before: false, picking: '', off: {}, sizes: {} };
+const S = { key: '', item: '', clip: '', t: 0, play: true, speed: 1, hand: '', joint: '', side: 'R', along: true, follow: false, xray: false, glow: true, before: false, picking: '', off: {}, sizes: {} };
 
 /* ---------- what is kept ---------- */
 const doc = structuredClone(Holds.read()); // { champion: { item: numbers } }
@@ -168,7 +168,7 @@ async function open(key) {
   mixer = new THREE.AnimationMixer(obj);
   clips = file.animations.filter(c => c.duration > 0);
   S.key = key;
-  S.item = S.hand = S.picking = '';
+  S.item = S.hand = S.joint = S.picking = '';
   S.off = {};
   last = JSON.stringify(H());
   await things();
@@ -188,8 +188,9 @@ async function open(key) {
 /* every item: [bone, name for people, numbers of an added one or null] */
 function all() {
   const show = Holds.SHOW[S.key];
-  return [...Object.entries(show ? show.items : {}).filter(([k]) => inst && inst.by[k]).map(([k, n]) => [k, n, null]), ...Object.entries(H()).filter(([, h]) => h.file).map(([k, h]) => [k, title(k), h])];
+  return [...Object.entries(show ? show.items : {}).filter(([k]) => inst && inst.by[k]).map(([k, n]) => [k, n, null]), ...Object.entries(H()).filter(([, h]) => h.file).map(([k, h]) => [k, title(k), h]), ...(inst && (inst.palms.L || inst.palms.R) ? [[BARE, 'Hands, nothing in them', null]] : [])];
 }
+const there = () => !!S.item && (S.item === BARE || !!inst.by[S.item]);
 /* hangs up what was added, and cuts every item out of the model, so it can glow, be clicked and be measured */
 async function things() {
   for (const k in inst.extra || {}) {
@@ -271,14 +272,14 @@ function pose() {
   for (const [k] of all()) if (isOff(k) && inst.by[k]) { hid.push(inst.by[k]); inst.by[k].scale.setScalar(.001); }
   const b = inst.by[S.item];
   inst.obj.updateMatrixWorld(true);
-  if (b) W0.copy(b.matrixWorld);
+  const own = b && b.matrix.clone();
   held(THREE, inst, S.before ? Holds.LIST[S.key] : H(), { clip: S.clip });
   inst.obj.updateMatrixWorld(true);
-  if (b) W1.copy(b.matrixWorld);
+  if (b) { W1.copy(b.matrixWorld); W0.multiplyMatrices(b.parent.matrixWorld, own); } // before, but in the hand where it is now
 }
 const isOff = k => k in S.off ? S.off[k] : !!(Holds.HIDE[S.key] && Holds.HIDE[S.key](S.clip).includes(k));
 /* put away by the move itself */
-const away = k => { const b = inst && inst.by[k]; return !!b && W0.getMaxScaleOnAxis() < .05 * inst.obj.getWorldScale(V()).x; };
+const away = k => { if (k === BARE) return false; const b = inst && inst.by[k]; return !!b && W0.getMaxScaleOnAxis() < .05 * inst.obj.getWorldScale(V()).x; };
 const handBone = d => inst.ours['hand' + d];
 const palmAt = d => inst.palms[d] ? inst.palms[d].palm.clone().applyMatrix4(handBone(d).matrixWorld) : handBone(d).getWorldPosition(V());
 
@@ -289,28 +290,74 @@ function edit() {
   return h.in && h.in[S.clip] ? h.in[S.clip] : h;
 }
 const now = () => pick(H()[S.item] || {}, S.clip);
-/* the arrows sit where the item is held, or in the palm of the other hand */
+/* the arrows sit where the item is held, in the palm of a hand that holds on, on the wrist of any other hand, or on one joint */
+const holds = d => !!(S.item !== BARE && now().hands && now().hands[d] && !under(inst.by[S.item], handBone(d)));
+const jointNow = () => S.hand && S.joint && inst.palms[S.hand] ? jointOf(inst.palms[S.hand], S.joint) : null;
 function toHandle() {
-  if (!inst || !inst.by[S.item]) return;
-  const h = now(), q = Q(), s = V();
-  if (S.hand) {
+  if (!inst || !there()) return;
+  const h = now(), q = Q(), s = V(), j = jointNow();
+  if (j) {
+    j.b.matrixWorld.decompose(handle.position, q, s);
+    q.multiply(j.frame); // red bends it, green goes to the side, blue turns it around
+  } else if (S.hand) {
     handBone(S.hand).matrixWorld.decompose(handle.position, q, s);
-    handle.position.copy(palmAt(S.hand));
-  } else {
+    if (holds(S.hand)) handle.position.copy(palmAt(S.hand));
+  } else if (S.item === BARE) handle.position.copy(palmAt(S.side));
+  else {
     W1.decompose(handle.position, q, s);
     handle.position.fromArray(h.grip || [0, 0, 0]).applyMatrix4(W1);
   }
   handle.quaternion.copy(q);
   handle.scale.setScalar(1);
 }
-function fromHandle() {
-  const e = edit(), p = V(), q = Q(), s = V();
-  if (S.hand) {
-    const hb = handBone(S.hand), palm = inst.palms[S.hand] ? inst.palms[S.hand].palm.clone() : V();
-    const wrist = palm.multiply(hb.getWorldScale(V())).applyQuaternion(handle.quaternion).negate().add(handle.position);
+/* a part of the numbers for one hand, made when it is not there yet */
+const hand = (f, d = S.hand || S.side) => { const e = edit(); e[f] = structuredClone(e[f] || now()[f] || {}); return [e[f], d]; };
+const tidy = a => a.map(v => +v.toFixed(1) || 0);
+function setPose(d, name, a) {
+  const [o] = hand('pose', d), p = (o[d] ||= {});
+  p[name] = tidy(a);
+  if (!p[name].some(Boolean)) delete p[name];
+  if (!Object.keys(p).length) delete o[d];
+}
+/* how a joint was before it was posed, and the degrees that bring it to the turn q (its own, next to its parent) */
+const baseOf = j => inst.base?.get(j.b)?.clone() || j.b.quaternion.clone();
+function degrees(j, q, curl = 0) {
+  q = baseOf(j).invert().multiply(q).multiply(Q().setFromAxisAngle(j.axis, -curl * RAD));
+  const e = new THREE.Euler().setFromQuaternion(j.back.clone().multiply(q).multiply(j.frame));
+  return [e.x / RAD, e.y / RAD, e.z / RAD];
+}
+const curlOf = (d, name) => { const i = FINGERS.indexOf(name.slice(0, -1)), c = now().curl; return (i >= 0 && c && c[d] && c[d][i]) || 0; };
+const inParent = (b, w) => b.parent.getWorldQuaternion(Q()).invert().multiply(w);
+
+let stuck = null; // where the item was when somebody began to move the hand away from it
+const stick = () => { stuck = !S.along && S.hand && !S.joint && S.item !== BARE && under(inst.by[S.item], handBone(S.hand)) ? { at: V().fromArray(now().grip || [0, 0, 0]).applyMatrix4(W1), turn: W1.decompose(V(), Q(), V()) && new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(W1)) } : null; };
+/* the item goes back to where it was in the room, the hand has moved */
+function unstick() {
+  if (!stuck) return;
+  pose();
+  const e = edit(), q = Q();
+  W0.decompose(V(), q, V());
+  e.at = round(stuck.at.clone().applyMatrix4(W0.clone().invert()).toArray());
+  e.turn = round(q.invert().multiply(stuck.turn).toArray(), 5);
+}
+function fromHandle(how = gizmo.mode) {
+  const e = edit(), p = V(), q = Q(), s = V(), j = jointNow();
+  if (j) return setPose(S.hand, S.joint, degrees(j, inParent(j.b, handle.quaternion.clone().multiply(j.back)), curlOf(S.hand, S.joint)));
+  if (S.hand && holds(S.hand)) {
+    const hb = handBone(S.hand), h = inst.palms[S.hand], palm = h ? h.palm.clone() : V(), turn = handle.quaternion.clone();
+    const wrist = palm.multiply(hb.getWorldScale(V())).applyQuaternion(turn).negate().add(handle.position), bend = h && now().pose?.[S.hand]?.wrist;
+    if (bend) turn.multiply(bent(THREE, Q(), h.wrist, bend).invert()); // the wrist comes on top of this
     W1.decompose(p, q, s);
-    e.hands = { ...(e.hands || now().hands), [S.hand]: { at: round(wrist.applyMatrix4(W1.clone().invert()).toArray()), turn: round(q.invert().multiply(handle.quaternion).toArray(), 5) } };
-  } else {
+    hand('hands')[0][S.hand] = { at: round(wrist.applyMatrix4(W1.clone().invert()).toArray()), turn: round(q.invert().multiply(turn).toArray(), 5) };
+  } else if (S.hand) {
+    if (how === 'rotate') {
+      if (inst.palms[S.hand]) setPose(S.hand, 'wrist', degrees(inst.palms[S.hand].wrist, inParent(handBone(S.hand), handle.quaternion)));
+    } else {
+      const [o, d] = hand('move'), f = inst.from?.[d];
+      if (f) o[d] = { ...o[d], at: round(handle.position.clone().sub(f.hand).applyQuaternion(f.turn.clone().invert()).divideScalar(f.size).toArray(), 3) };
+    }
+    unstick();
+  } else if (S.item !== BARE) {
     W0.decompose(p, q, s);
     e.at = round(handle.position.clone().applyMatrix4(W0.clone().invert()).toArray());
     e.turn = round(q.invert().multiply(handle.quaternion).toArray(), 5);
@@ -321,15 +368,17 @@ gizmo.addEventListener('dragging-changed', e => {
   orbit.enabled = !e.value;
   if (e.value) {
     size0 = now().size ?? 1;
+    stick();
     S.held = true;
   } else {
     S.held = false;
+    stuck = null;
     handle.scale.setScalar(1);
     commit();
   }
 });
 gizmo.addEventListener('objectChange', () => {
-  if (!S.item || away(S.item)) return;
+  if (!there() || away(S.item)) return;
   if (gizmo.mode === 'scale' && !S.hand) {
     const k = handle.scale.toArray().sort((a, b) => Math.abs(Math.log(Math.max(.01, b))) - Math.abs(Math.log(Math.max(.01, a))))[0];
     edit().size = +Math.max(.02, Math.min(50, size0 * Math.max(.05, k))).toFixed(4);
@@ -361,10 +410,11 @@ function frame(t) {
     camera.position.add(d);
     orbit.target.add(d);
   }
-  const on = !!S.item && !!inst.by[S.item] && !S.before && !isOff(S.item) && !away(S.item);
+  const on = there() && (S.hand || S.item !== BARE) && !S.before && !isOff(S.item) && !away(S.item);
   if (!S.held) toHandle();
   gizmo.enabled = on;
   gizmo.getHelper().visible = on && !S.picking;
+  marks();
   for (const k in shapes) for (const m of shapes[k].parts) m.material = k !== S.item || S.before ? HIDDEN : S.xray ? UNDER : S.glow && !S.held ? GLOW : HIDDEN;
   hint();
   orbit.update();
@@ -372,8 +422,8 @@ function frame(t) {
 }
 
 /* ---------- looking ---------- */
-const mainHand = () => (S.item && inst.by[S.item] && ['L', 'R'].find(d => handBone(d) && under(inst.by[S.item], handBone(d)))) || 'R';
-const focus = () => (S.item && inst.by[S.item] && handle.parent ? V().fromArray(now().grip || [0, 0, 0]).applyMatrix4(W1) : handBone(mainHand()) ? palmAt(mainHand()) : V(0, 0, 95));
+const mainHand = () => (S.item === BARE ? S.side : S.item && inst.by[S.item] && ['L', 'R'].find(d => handBone(d) && under(inst.by[S.item], handBone(d)))) || 'R';
+const focus = () => (S.hand ? palmAt(S.hand) : S.item && inst.by[S.item] && handle.parent ? V().fromArray(now().grip || [0, 0, 0]).applyMatrix4(W1) : handBone(mainHand()) ? palmAt(mainHand()) : V(0, 0, 95));
 const FROM = { front: [0, 1, .08], left: [-1, .02, .08], right: [1, .02, .08], back: [0, -1, .08], top: [0, .02, 1], match: [0, -Math.cos(56 * RAD), Math.sin(56 * RAD)] };
 function look(how) {
   const way = camera.position.clone().sub(orbit.target), far = way.length();
@@ -397,12 +447,62 @@ function xray() {
   if (inst) inst.obj.traverse(o => { if (o.isMesh && !o.userData.item) for (const m of [].concat(o.material)) { const w = m.userData.was; if (!w) continue; m.transparent = S.xray || w.transparent; m.opacity = S.xray ? .35 : w.opacity; m.depthWrite = S.xray ? true : w.depthWrite; m.needsUpdate = true; } });
 }
 
+/* dots to click: one on each hand, and on every joint of the hand that is being posed */
+const DOT = new THREE.SphereGeometry(1, 12, 8), dots = [];
+const dotMat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: .95 });
+const PLAIN = dotMat('#ffffff'), PICKED = dotMat('#ff8a1f'), EDGE = dotMat('#16181c');
+function marks() {
+  const want = [];
+  if (there() && !S.before && !S.picking) for (const d of 'LR') {
+    if (!handBone(d)) continue;
+    if (S.hand !== d) want.push([handBone(d).getWorldPosition(V()), d, '', 1.5]);
+    else {
+      if (S.joint) want.push([handBone(d).getWorldPosition(V()), d, '', 1.3]);
+      if (inst.palms[d] && camera.position.distanceTo(palmAt(d)) < 320) for (const [f, l] of inst.palms[d].bones.entries()) l.forEach((j, n) => want.push([j.b.getWorldPosition(V()), d, FINGERS[f] + (n + 1), .8]));
+    }
+  }
+  while (dots.length < want.length) { const o = new THREE.Mesh(DOT, PLAIN), e = new THREE.Mesh(DOT, EDGE); o.renderOrder = 21; e.renderOrder = 20; e.scale.setScalar(1.35); o.add(e); scene.add(o); dots.push(o); }
+  dots.forEach((o, i) => {
+    o.visible = !!want[i];
+    if (!o.visible) return;
+    const [p, d, name, big] = want[i];
+    o.position.copy(p);
+    o.scale.setScalar(big * camera.position.distanceTo(p) * .0045);
+    o.material = S.hand === d && name && name === S.joint ? PICKED : PLAIN;
+    o.userData = { d, name };
+  });
+}
+/* the arrows go to a hand, or one joint of it. Without a hand they go back to the item */
+function grab(d, name = '') {
+  const fresh = d && !name && (!S.hand || S.joint);
+  S.hand = d;
+  S.joint = name;
+  if (d) S.side = d;
+  if (name) gizmo.setMode('rotate'); else if (fresh || gizmo.mode === 'scale') gizmo.setMode('translate');
+  if (name) gizmo.setSpace('local');
+  paint();
+}
+
 /* ---------- clicks in the picture ---------- */
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 let down = null;
-cv.addEventListener('pointerdown', e => { down = gizmo.axis && !S.picking ? null : [e.clientX, e.clientY, e.button]; });
+/* the dot closest to the pointer, or nothing */
+function dotAt(e) {
+  const r = cv.getBoundingClientRect();
+  let best = null, near = 11;
+  for (const o of dots) {
+    if (!o.visible || S.picking) continue;
+    const v = o.position.clone().project(camera), far = Math.hypot(((v.x + 1) / 2) * r.width + r.left - e.clientX, ((1 - v.y) / 2) * r.height + r.top - e.clientY);
+    if (far < near && !(S.joint === o.userData.name && S.hand === o.userData.d)) near = far, best = o.userData;
+  }
+  return best;
+}
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.button, !!gizmo.axis && !S.picking]; });
 cv.addEventListener('pointerup', e => {
   if (!down || down[2] || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !inst) return;
+  const dot = dotAt(e); // a click on a dot, a drag moves the arrows even when they lie over one
+  if (dot) return grab(dot.d, dot.name);
+  if (down[3]) return;
   const r = cv.getBoundingClientRect();
   ray.setFromCamera(mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
   const list = Object.entries(shapes).filter(([k]) => !isOff(k) && (!S.picking || k === S.item)).flatMap(([, s]) => s.parts), m = list.map(o => o.material);
@@ -497,19 +597,24 @@ function say(s) {
 let noted = '';
 const note = s => { noted = s; $('hd-note').textContent = s; };
 function hint() {
-  const s = !S.item || !inst.by[S.item] ? '' : S.picking === 'grip' ? 'Click the spot on the item where the hand holds it. Esc to stop' : S.picking === 'hand' ? 'Click the spot on the item where the other hand goes. Esc to stop' : isOff(S.item) ? 'A match does not show this item in this move. Press Hidden to show it here' : away(S.item) ? 'This item is put away at this moment. Pick another move or moment' : S.before ? 'Before' : short() ? 'The arm is too short for that spot. Move the hand or the item closer' : '';
+  const s = !there() ? '' : S.picking === 'grip' ? 'Click the spot on the item where the hand holds it. Esc to stop' : S.picking === 'hand' ? 'Click the spot on the item where the other hand goes. Esc to stop' : isOff(S.item) ? 'A match does not show this item in this move. Press Hidden to show it here' : away(S.item) ? 'This item is put away at this moment. Pick another move or moment' : S.before ? 'Before' : short() ? 'The arm is too short for that spot. Move the hand or the item closer' : '';
   if (s !== noted) note(s);
   stage.classList.toggle('pick', !!S.picking);
 }
 /* does a hand hold on to a spot it cannot reach? */
 function short() {
-  const h = now().hands || {};
-  return Object.keys(h).some(d => handBone(d) && !under(inst.by[S.item], handBone(d)) && handBone(d).getWorldPosition(V()).distanceTo(V(...h[d].at).applyMatrix4(W1)) > 2);
+  const h = now().hands || {}, m = now().move || {};
+  if (S.hand && !holds(S.hand) && m[S.hand] && m[S.hand].at && inst.from && inst.from[S.hand]) {
+    const f = inst.from[S.hand];
+    return handBone(S.hand).getWorldPosition(V()).distanceTo(V(...m[S.hand].at).multiplyScalar(f.size).applyQuaternion(f.turn).add(f.hand)) > 2;
+  }
+  return S.item !== BARE && Object.keys(h).some(d => handBone(d) && !under(inst.by[S.item], handBone(d)) && handBone(d).getWorldPosition(V()).distanceTo(V(...h[d].at).applyMatrix4(W1)) > 2);
 }
 function choose(k) {
   S.item = k;
-  S.hand = S.picking = '';
-  if (k && inst.by[k]) S.curl = mainHand();
+  S.hand = S.joint = S.picking = '';
+  if (k && inst.by[k]) S.side = mainHand();
+  if (k === BARE) { S.hand = S.side; gizmo.setMode('translate'); }
   paint();
 }
 function move(name) {
@@ -548,31 +653,75 @@ for (const k of ['at', 'turn']) for (let i = 0; i < 3; i++) {
   boxes[k].push(b);
   $('n-' + k).append(b);
 }
-const fingers = [['All', -1], ...FINGERS.map((f, i) => [f === 'Pinky' ? 'Little' : f, i])].map(([n, i]) => {
-  const r = el('input', { type: 'range', min: -40, max: 100, step: 1 }), o = el('output');
-  const set = () => {
-    const e = edit(), c = e.curl || structuredClone(now().curl || {}), l = [...(c[S.curl] || [0, 0, 0, 0, 0])];
-    if (i < 0) l.fill(+r.value); else l[i] = +r.value;
-    c[S.curl] = l;
-    e.curl = c;
+/* a row with a slider: [where, name, from, to, read, write] */
+const rows = [];
+function row(into, name, min, max, read, write, unit = '°') {
+  const r = el('input', { type: 'range', min, max, step: 1 }), o = el('output');
+  r.oninput = () => {
+    if (!there()) return;
+    stick();
+    write(+r.value);
+    unstick();
+    stuck = null;
     numbers();
   };
-  r.oninput = set;
   r.onchange = commit;
-  $('curls').append(el('label', { className: 'hd-r' }, n, r, o));
-  return { r, o, i };
-});
+  $(into).append(el('label', { className: 'hd-r' }, name, r, o));
+  rows.push({ r, o, read, unit });
+}
+const moved = () => (now().move || {})[S.side] || {}, angles = name => ((now().pose || {})[S.side] || {})[name] || [0, 0, 0];
+const BENDS = [['Bend', 110], ['To the side', 60], ['Around', 100]];
+row('arm-rows', 'Elbow', -180, 180, () => moved().elbow || 0, v => { const [o, d] = hand('move', S.side); o[d] = { ...o[d], elbow: v }; });
+BENDS.forEach(([n, m], i) => row('arm-rows', ['Wrist bend', 'Wrist side', 'Wrist turn'][i], i === 1 ? -80 : -m, i === 1 ? 80 : m, () => angles('wrist')[i], v => { const a = [...angles('wrist')]; a[i] = v; setPose(S.side, 'wrist', a); }));
+const curls = () => (now().curl && now().curl[S.side]) || [0, 0, 0, 0, 0];
+[['All', -1], ...FINGERS.map((f, i) => [f === 'Pinky' ? 'Little' : f, i])].forEach(([n, i]) => row('curls', n, -40, 100, () => (i < 0 ? Math.round(curls().reduce((a, b) => a + b, 0) / 5) : curls()[i]), v => {
+  const l = [...curls()], [o, d] = hand('curl', S.side);
+  if (i < 0) l.fill(v); else l[i] = v;
+  o[d] = l;
+}));
+BENDS.forEach(([n, m], i) => row('joint-rows', n, -m, m, () => angles(S.joint)[i], v => { if (!S.joint) return; const a = [...angles(S.joint)]; a[i] = v; setPose(S.side, S.joint, a); }));
+
+/* hands that are ready: degrees for the three joints of a finger, from a flat hand */
+const READY = {
+  Flat: { Thumb: [0, 0, 0], all: [0, 0, 0] },
+  Relaxed: { Thumb: [8, 12, 10], all: [18, 25, 15] },
+  Grip: { Thumb: [25, 30, 25], all: [60, 75, 45] },
+  Trigger: { Thumb: [25, 30, 25], Index: [20, 35, 20], all: [60, 75, 45] },
+  Fist: { Thumb: [35, 45, 40], all: [85, 95, 65] },
+  Point: { Thumb: [30, 40, 35], Index: [0, 0, 0], all: [85, 95, 65] }
+};
+function ready(name) {
+  const d = S.side, [o] = hand('pose', d), [c] = hand('curl', d), [s] = hand('still', d), was = o[d] || {};
+  o[d] = was.wrist ? { wrist: was.wrist } : {};
+  delete c[d];
+  s[d] = 1;
+  for (const f of FINGERS) (READY[name][f] || READY[name].all).forEach((v, i) => { if (v) o[d][f + (i + 1)] = [v, 0, 0]; });
+  commit();
+}
+for (const n in READY) $('ready').append(el('button', { className: 'btn', textContent: n, onclick: () => ready(n) }));
+/* from now on the fingers do not follow the move any more, and look as they do at this moment. Or the other way round */
+function still(v) {
+  const d = S.side, h = inst.palms[d], [s] = hand('still', d), [o] = hand('pose', d), pd = (o[d] ||= {});
+  if (v) for (const [f, l] of h.bones.entries()) l.forEach((j, n) => {
+    const q = j.b.quaternion.clone().multiply(Q().setFromAxisAngle(j.axis, -curls()[f] * RAD)), e = new THREE.Euler().setFromQuaternion(j.back.clone().multiply(j.rest.clone().invert()).multiply(q).multiply(j.frame));
+    pd[FINGERS[f] + (n + 1)] = tidy([e.x / RAD, e.y / RAD, e.z / RAD]);
+  });
+  else for (const n in pd) if (n !== 'wrist') delete pd[n];
+  if (v) s[d] = 1; else delete s[d];
+  commit();
+}
 const bar = (r, v) => { r.value = v; r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min)) * 100 + '%'); };
 function numbers() {
-  if (!S.item || !inst.by[S.item]) return;
+  if (!there()) return;
+  for (const q of rows) { const v = q.read(); bar(q.r, v); q.o.textContent = Math.round(v) + q.unit; }
+  for (const q of $('joint-rows').querySelectorAll('input')) q.disabled = !S.joint;
+  if (S.item === BARE) return;
   const h = now(), g = h.grip || [0, 0, 0], u = away(S.item) ? 1 : W0.getMaxScaleOnAxis() || 1, eu = new THREE.Euler().setFromQuaternion(Q().fromArray(h.turn || [0, 0, 0, 1]));
   (h.at || [0, 0, 0]).forEach((v, i) => { if (document.activeElement !== boxes.at[i]) boxes.at[i].value = +((v - g[i]) * u).toFixed(1); });
   [eu.x, eu.y, eu.z].forEach((v, i) => { if (document.activeElement !== boxes.turn[i]) boxes.turn[i].value = Math.round(v / RAD); });
   const s = h.size ?? 1, mid = (S.sizes[S.key + S.item] ||= s); // the slider starts in the middle
   bar($('size'), (Math.log(s / mid) / Math.log(4)) * 100);
   $('size-o').textContent = Math.round((shapes[S.item] ? shapes[S.item].long : 1) * s * u);
-  const c = (h.curl && h.curl[S.curl]) || [0, 0, 0, 0, 0];
-  for (const f of fingers) { const v = f.i < 0 ? Math.round(c.reduce((a, b) => a + b, 0) / 5) : c[f.i]; bar(f.r, v); f.o.textContent = v + '°'; f.r.disabled = !inst.palms[S.curl] || (f.i >= 0 && !inst.palms[S.curl].bones[f.i].length); }
 }
 $('size').oninput = e => { const mid = S.sizes[S.key + S.item]; edit().size = +(mid * 4 ** (e.target.value / 100)).toFixed(5); numbers(); };
 $('size').onchange = commit;
@@ -590,8 +739,8 @@ function paint() {
   if (!inst) return;
   $('undo').disabled = !past.length;
   $('redo').disabled = !next.length;
-  $('items').replaceChildren(...all().map(([k, n]) => el('div', { className: 'hd-it' + (k === S.item ? ' on' : '') }, el('button', { textContent: n, onclick: () => choose(k) }), el('button', { className: 'eye', textContent: isOff(k) ? 'Hidden' : 'Shown', title: 'Only in this tool', onclick: () => { S.off[k] = !isOff(k); paint(); } }))));
-  if (!all().length) $('items').append(el('p', { textContent: 'Nothing yet.' }));
+  $('items').replaceChildren(...all().map(([k, n]) => el('div', { className: 'hd-it' + (k === S.item ? ' on' : '') }, el('button', { textContent: n, onclick: () => choose(k) }), k === BARE ? '' : el('button', { className: 'eye', textContent: isOff(k) ? 'Hidden' : 'Shown', title: 'Only in this tool', onclick: () => { S.off[k] = !isOff(k); paint(); } }))));
+  if (!all().some(([k]) => k !== BARE)) $('items').prepend(el('p', { textContent: 'No items yet.' }));
   const h = H()[S.item] || {};
   $('hd-moves').replaceChildren(...clips.map(c => el('button', { className: (c.name === S.clip ? 'on' : '') + (h.in && h.in[c.name] ? ' own' : ''), textContent: title(c.name), title: h.in && h.in[c.name] ? 'This move has its own place' : '', onclick: () => move(c.name) })));
   if (!clips.length) $('hd-moves').append('This character has no moves. Add moves takes them from a Mixamo file made with the same character');
@@ -601,7 +750,7 @@ function paint() {
   $('mine-note').hidden = !isMine(S.key);
   if (isMine(S.key)) $('mine-note').replaceChildren('This file is only in your browser. ', el('button', { className: 'btn', textContent: 'Remove', onclick: async () => { const k = S.key; for (const f of (await store('getAllKeys')) || []) if (f === k || f.startsWith('move:' + k + ':')) await store('delete', f); delete doc[k]; for (let i = past.length; i--;) if (past[i][0] === k) past.splice(i, 1); next.length = 0; keep(); open('snorkel'); } }));
   $('open-moves').hidden = !isMine(S.key);
-  const on = !!S.item && !!inst.by[S.item];
+  const on = there();
   $('edit').hidden = !on;
   $('none').hidden = on;
   if (!on) return;
@@ -613,14 +762,14 @@ function paint() {
     if ((v === 'one') === alone) return;
     const o = (H()[S.item] ||= {});
     if (v === 'one') {
-      const { at: a = [0, 0, 0], turn: t = [0, 0, 0, 1], size = 1, hands: hh, curl } = o;
-      (o.in ||= {})[S.clip] = structuredClone({ at: a, turn: t, size, ...(hh && { hands: hh }), ...(curl && { curl }) });
+      const { at: a = [0, 0, 0], turn: t = [0, 0, 0, 1], size = 1 } = o, n = S.item === BARE ? {} : { at: a, turn: t, size };
+      for (const f of ['hands', 'curl', 'pose', 'still', 'move']) if (o[f]) n[f] = o[f];
+      (o.in ||= {})[S.clip] = structuredClone(n);
     } else {
       delete o.in[S.clip];
       if (!Object.keys(o.in).length) delete o.in;
       say('This move is like every other move again. Undo brings its own place back');
     }
-    if (S.hand && !(now().hands || {})[S.hand]) S.hand = '';
     commit();
   });
   $('scope-note').textContent = alone ? 'What you change now is only for this move.' : 'What you change now is for every move without a yellow mark.';
@@ -629,36 +778,68 @@ function paint() {
   seg('mode', gizmo.mode, v => { mode(v); });
   seg('space', gizmo.space, v => { gizmo.setSpace(v); paint(); });
   $('mode').children[2].disabled = !!S.hand;
-  $('hands').replaceChildren(...['L', 'R'].filter(d => inst.ours['arm' + d] && inst.ours['fore' + d] && handBone(d) && !under(b, handBone(d))).map(d => {
-    const has = !!(now().hands && now().hands[d]), n = d === 'L' ? 'Left hand' : 'Right hand';
-    return el('button', { className: 'btn' + (has ? ' on' : ''), textContent: n + (has ? ' holds on' : ' is free'), onclick: () => reach(d, !has) });
-  }));
-  if (now().hands) for (const d in now().hands) $('hands').append(el('button', { className: 'btn' + (S.hand === d ? ' on' : ''), textContent: S.hand === d ? 'Done with this hand' : 'Move this hand', onclick: () => { S.hand = S.hand === d ? '' : d; if (S.hand) { S.curl = d; if (gizmo.mode === 'scale') gizmo.setMode('translate'); } paint(); } }));
-  $('hand-more').hidden = !S.hand;
-  $('hand-note').textContent = S.hand ? 'The arrows move the hand now, not the item.' : 'For two handed guns: let the free hand hold on, and it stays on the item in every move.';
+  $('mode').children[0].disabled = !!S.joint;
+  $('place').hidden = S.item === BARE;
   for (const k of ['at', 'turn']) for (const q of boxes[k]) q.disabled = !!S.hand;
-  seg('curl-side', S.curl, v => { S.curl = v; paint(); });
+  const d = S.side, name = d === 'L' ? 'Left hand' : 'Right hand', mine = S.item !== BARE && handBone(d) && under(b, handBone(d)), onIt = holds(d), arm = !!(inst.ours['arm' + d] && inst.ours['fore' + d] && handBone(d));
+  const part = S.joint ? `${S.joint.slice(0, -1).replace('Pinky', 'Little')}, ${['at the palm', 'middle', 'tip'][S.joint.slice(-1) - 1]}` : '';
+  $('arrows-on').textContent = 'on ' + (part ? part.toLowerCase() : S.hand ? name.toLowerCase() : 'the item');
+  seg('side', d, v => { S.side = v; if (S.hand) grab(v); else paint(); });
+  $('grab').textContent = S.hand && !S.joint && S.item !== BARE ? 'Done, back to the item' : 'Move this hand';
+  $('grab').classList.toggle('on', !!S.hand && !S.joint);
+  $('grab').disabled = !arm;
+  $('along').hidden = !mine;
+  seg('along', S.along ? '1' : '', v => { S.along = !!v; paint(); });
+  $('hold-on').hidden = S.item === BARE || mine || !arm;
+  $('on-item').textContent = onIt ? 'Holds on to the item' : 'Let it hold the item';
+  $('on-item').classList.toggle('on', onIt);
+  $('pick-hand').hidden = !onIt;
+  $('hand-note').textContent = !S.hand ? '' : S.joint ? 'Red bends, green goes to the side, blue turns it around.' : onIt ? 'This hand stays on the item in every move. Move and Turn work on it.' : 'Move takes the arm along. Turn bends the wrist.';
+  $('fingers').hidden = !inst.palms[d] || !inst.palms[d].bones.some(l => l.length);
+  seg('still', (now().still || {})[d] ? '1' : '', v => { if (!!v !== !!(now().still || {})[d]) still(!!v); });
+  $('joint-name').textContent = part;
+  $('finger').replaceChildren(...FINGERS.map((f, i) => { const o = el('button', { textContent: f === 'Pinky' ? 'Little' : f, disabled: !inst.palms[d] || !inst.palms[d].bones[i].length }); o.dataset.v = f; return o; }));
+  const at1 = S.joint.slice(-1) || '1', fin = S.joint.slice(0, -1);
+  seg('finger', fin, v => grab(d, v + Math.min(at1, inst.palms[d].bones[FINGERS.indexOf(v)].length)));
+  seg('knuckle', fin && at1, v => fin && grab(d, fin + v));
+  for (const q of $('knuckle').children) q.disabled = !fin || !inst.palms[d].bones[FINGERS.indexOf(fin)][q.dataset.v - 1];
   numbers();
 }
 function reach(d, v) {
-  const e = edit(), all = { ...(now().hands || {}) };
   if (v) {
-    S.hand = d;
-    S.curl = d;
+    S.joint = '';
+    S.hand = S.side = d;
     if (gizmo.mode === 'scale') gizmo.setMode('translate');
+    hand('hands', d)[0][d] = { at: [0, 0, 0], turn: [0, 0, 0, 1] };
     toHandle();
     fromHandle();
     S.picking = 'hand';
     S.play = false;
   } else {
-    delete all[d];
-    e.hands = all;
-    if (!Object.keys(all).length) delete e.hands;
-    S.hand = '';
+    const [o] = hand('hands', d);
+    delete o[d];
+    if (!Object.keys(o).length && !own()) delete edit().hands;
   }
   commit();
 }
-const mode = v => { gizmo.setMode(v === 'scale' && S.hand ? 'translate' : v); paint(); };
+$('on-item').onclick = () => reach(S.side, !holds(S.side));
+$('grab').onclick = () => (S.hand && !S.joint && S.item !== BARE ? grab('') : grab(S.side));
+$('mirror').onclick = () => {
+  const d = S.side, o = d === 'L' ? 'R' : 'L', n = now();
+  if (!inst.palms[o]) return say('There is no other hand');
+  for (const f of ['curl', 'pose', 'still']) if ((n[f] && n[f][d]) || (n[f] && n[f][o])) {
+    const [e] = hand(f, o), v = structuredClone((n[f] && n[f][d]) || null);
+    if (f === 'pose' && v) { delete v.wrist; if (e[o] && e[o].wrist) v.wrist = e[o].wrist; }
+    if (v) e[o] = v; else delete e[o];
+  }
+  commit();
+  say('The fingers of the other hand look the same now');
+};
+$('hand-reset').onclick = () => {
+  for (const f of ['curl', 'pose', 'still', 'move']) if (now()[f]) { const [o] = hand(f, S.side); delete o[S.side]; }
+  commit();
+};
+const mode = v => { gizmo.setMode(S.joint ? 'rotate' : v === 'scale' && S.hand ? 'translate' : v); paint(); };
 
 $('undo').onclick = () => step(past, next);
 $('redo').onclick = () => step(next, past);
@@ -667,20 +848,20 @@ $('time').oninput = e => { S.play = false; S.t = Math.min(+e.target.value, +e.ta
 $('before').onpointerdown = () => (S.before = true);
 addEventListener('pointerup', () => (S.before = false));
 addEventListener('blur', () => (S.before = false));
-$('pick-grip').onclick = () => { S.hand = ''; S.picking = 'grip'; S.play = false; paint(); };
-$('pick-hand').onclick = () => { S.picking = 'hand'; S.play = false; paint(); };
+$('pick-grip').onclick = () => { S.hand = S.joint = ''; S.picking = 'grip'; S.play = false; paint(); };
+$('pick-hand').onclick = () => { S.hand = S.side; S.joint = ''; S.picking = 'hand'; S.play = false; paint(); };
 $('reset').onclick = async () => {
   const h = H()[S.item];
   if (!h) return;
-  if (h.file) { delete h.in; delete h.hands; delete h.curl; pose(); like('gun'); } else if (Holds.LIST[S.key] && Holds.LIST[S.key][S.item]) H()[S.item] = structuredClone(Holds.LIST[S.key][S.item]);
+  if (h.file) { delete h.in; for (const f of ['hands', 'curl', 'pose', 'still', 'move']) delete h[f]; pose(); like('gun'); } else if (Holds.LIST[S.key] && Holds.LIST[S.key][S.item]) H()[S.item] = structuredClone(Holds.LIST[S.key][S.item]);
   else delete H()[S.item];
-  S.hand = '';
+  S.hand = S.joint = '';
   commit();
 };
 $('drop').onclick = async () => { delete H()[S.item]; await things(); choose((all()[0] || [''])[0]); commit(); };
-$('on').onchange = async e => { const h = H()[S.item]; h.on = e.target.value; delete h.in; delete h.hands; delete h.curl; S.hand = ''; await things(); pose(); like('gun'); commit(); };
+$('on').onchange = async e => { const h = H()[S.item]; h.on = e.target.value; delete h.in; for (const f of ['hands', 'curl', 'pose', 'still', 'move']) delete h[f]; S.hand = ''; await things(); pose(); like('gun'); commit(); };
 for (const b of $('like').children) b.onclick = () => { like(b.dataset.v); commit(); };
-for (const b of $('flip').children) b.onclick = () => { if (away(S.item)) return; toHandle(); handle.quaternion.multiply(Q().setFromAxisAngle(V(+(b.dataset.v === 'x'), +(b.dataset.v === 'y'), +(b.dataset.v === 'z')), Math.PI / 2)); fromHandle(); commit(); };
+for (const b of $('flip').children) b.onclick = () => { if (away(S.item)) return; S.hand = S.joint = ''; toHandle(); handle.quaternion.multiply(Q().setFromAxisAngle(V(+(b.dataset.v === 'x'), +(b.dataset.v === 'y'), +(b.dataset.v === 'z')), Math.PI / 2)); fromHandle(); commit(); };
 
 $('copy').onclick = () => {
   const o = {};
@@ -747,20 +928,22 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === 'shift') { gizmo.setRotationSnap(15 * RAD); gizmo.setTranslationSnap(2); return; }
-  if (k === 'escape') { S.picking = ''; return; }
+  if (k === 'escape') { if (S.picking) S.picking = ''; else if (S.joint) grab(S.hand); else if (S.hand && S.item !== BARE) grab(''); return; }
   if (k === 'b') return void (S.before = true);
   if (k === 'w' || k === 'e' || k === 'r') return S.item && mode({ w: 'translate', e: 'rotate', r: 'scale' }[k]);
   if (k === 'f') return look('hand');
   if (k === ' ') { e.preventDefault(); S.play = !S.play; return paint(); }
   if (k === ',' || k === '.') { const d = action ? action.getClip().duration : 1; S.play = false; S.t = (S.t + (k === '.' ? 1 : -1) / 30 + d) % d; return paint(); }
   const way = { arrowleft: [-1, 0, 0], arrowright: [1, 0, 0], arrowup: [0, 1, 0], arrowdown: [0, -1, 0], pageup: [0, 0, -1], pagedown: [0, 0, 1] }[k];
-  if (!way || e.target.type === 'range' || !S.item || !inst.by[S.item] || away(S.item)) return;
+  if (!way || e.target.type === 'range' || !there() || (S.item === BARE && !S.hand) || away(S.item)) return;
   e.preventDefault();
   toHandle();
+  stick();
   const v = V(...way);
   if (gizmo.mode === 'scale' && !S.hand) edit().size = +((now().size ?? 1) * (1 + (way[0] + way[1]) * (e.shiftKey ? .1 : .01))).toFixed(5);
   else if (gizmo.mode === 'rotate') { const ax = way[2] ? V(0, 0, way[2]) : V(-way[1], way[0], 0); handle.quaternion.premultiply(Q().setFromAxisAngle(ax.applyQuaternion(camera.quaternion), (e.shiftKey ? 15 : 1) * RAD)); fromHandle(); }
   else { handle.position.add(v.applyQuaternion(camera.quaternion).multiplyScalar(e.shiftKey ? 3 : .3)); fromHandle(); }
+  stuck = null;
   numbers();
   clearTimeout(nudge);
   nudge = setTimeout(commit, 350); // a row of steps is one Undo
@@ -771,7 +954,7 @@ addEventListener('keyup', e => {
   if (e.key.toLowerCase() === 'b') S.before = false;
 });
 
-window.HOLD = { S, pose, edit, now, H, commit, get inst() { return inst; }, palmAt, W0, W1, handle, camera, orbit, shapes: () => shapes, fromHandle, toHandle, take, reach, choose, move, look, gripAt }; // for tests
+window.HOLD = { S, pose, edit, now, H, commit, get inst() { return inst; }, palmAt, W0, W1, handle, camera, orbit, shapes: () => shapes, fromHandle, toHandle, take, reach, choose, move, look, gripAt, grab, ready, still, dots, marks }; // for tests
 requestAnimationFrame(frame);
 let first = 'snorkel';
 try { first = localStorage.getItem('hold-last') || first; } catch {}

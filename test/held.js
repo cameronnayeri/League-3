@@ -56,6 +56,33 @@ const fs = require('fs'), path = require('path'), at = f => path.join(__dirname,
   held(THREE, inst, H, { clip: 'idle' });
   ok('put away: the other hand is free', where(by.handL).distanceTo(free) < 1e-6);
   loosen(inst);
+  gun.scale.setScalar(1);
+
+  /* hands placed and posed by hand, with nothing in them too */
+  const hand0 = where(by.handR), elbow0 = where(by.foreR), long = [where(by.armR).distanceTo(elbow0), elbow0.distanceTo(hand0)], way = b => { root.updateMatrixWorld(true); return b.getWorldQuaternion(new THREE.Quaternion()); }, way0 = way(by.handR), fist0 = where(by.RightHandIndex2), left0 = where(by.LeftHandIndex2);
+  const arms = () => [where(by.armR).distanceTo(where(by.foreR)), where(by.foreR).distanceTo(where(by.handR))].every((v, i) => Math.abs(v - long[i]) < .01);
+  held(THREE, inst, { bare: { move: { R: { at: [1, 2, 1.5] } } } }, { clip: 'idle' });
+  const went = where(by.handR).distanceTo(hand0), hand1 = where(by.handR), elbow1 = where(by.foreR);
+  ok('a moved hand goes there', went > 2 && went < 8, went);
+  ok('the arm keeps its length', arms());
+  ok('and the hand points the same way', way(by.handR).angleTo(way0) < .01, way(by.handR).angleTo(way0));
+  loosen(inst);
+  ok('a moved hand goes back', all() === before);
+  held(THREE, inst, { bare: { move: { R: { at: [1, 2, 1.5], elbow: 40 } } } }, { clip: 'idle' });
+  ok('the elbow swings out, the hand stays', where(by.foreR).distanceTo(elbow1) > 1 && where(by.handR).distanceTo(hand1) < .05 && arms(), [where(by.foreR).distanceTo(elbow1), where(by.handR).distanceTo(hand1)]);
+  loosen(inst);
+  held(THREE, inst, { bare: { pose: { R: { Index1: [60, 0, 0] }, L: { Index1: [60, 0, 0] } } } }, { clip: 'idle' });
+  ok('one joint bends towards the palm, on both hands', where(by.RightHandIndex2).z < fist0.z - 1 && where(by.LeftHandIndex2).z < left0.z - 1, [where(by.RightHandIndex2).z - fist0.z, where(by.LeftHandIndex2).z - left0.z]);
+  loosen(inst);
+  held(THREE, inst, { bare: { pose: { R: { wrist: [50, 0, 0] } } } }, { clip: 'idle' });
+  ok('the wrist bends and stays in its place', where(by.handR).distanceTo(hand0) < 1e-3 && Math.abs(way(by.handR).angleTo(way0) - 50 * Math.PI / 180) < .01);
+  loosen(inst);
+  by.RightHandIndex1.rotation.x = .8; // a move with its own fingers
+  const own = all();
+  held(THREE, inst, { bare: { still: { R: 1 } } }, { clip: 'idle' });
+  ok('fingers held still do not follow the move', where(by.RightHandIndex2).distanceTo(fist0) < 1e-3, where(by.RightHandIndex2).distanceTo(fist0));
+  loosen(inst);
+  ok('and get it back after', all() === own);
   held(THREE, inst, null, { clip: 'idle' });
   ok('a champion without numbers stays as made', !inst.loose && hands(THREE, inst).R);
 })();

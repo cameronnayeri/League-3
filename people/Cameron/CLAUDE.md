@@ -213,6 +213,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `/hold` (`public/hold.html`, `public/hold-page.js`) makes the numbers, `public/holds.js` keeps them, `public/held.js` moves the bones after every clip, in the tool and in a match with the same code. `test/held.js` checks it.
 - When Cameron pastes what Copy for Claude gives: put each champion's part in `LIST` in `holds.js`, over what is there for that item. A file it names goes to `public/assets/held/` and `file` becomes `held/<name>.glb` (turn an .fbx into a .glb first). A champion whose key starts with `my:` is not in the game yet: use those numbers when their model is built.
 - A new champion, or a new thing with its own bone: one line in `SHOW` in `holds.js`. Something a match hides during a move: `HIDE`.
+- Hands are in the same numbers, next to the item or under `bare` when they hold nothing: `move` (where the hand goes, seen from the chest, and `elbow` in degrees), `pose` (degrees for `wrist` and joints like `Index2`: bend, side, around, the same numbers look the same on both hands), `curl` (whole fingers) and `still` (fingers do not follow the move). The top of `holds.js` explains each.
+- The item goes along with a hand that moves. `hands` is the other way round: a hand that stays on an item.
 - Not for Servo and Beebo, who are moved by code (`servo.js`, `human.js`).
 
 ## Bodies
@@ -330,6 +332,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: The held items tool poses hands too: drag either hand and the arm follows, swing the elbow, turn the wrist, bend every finger joint, or pick a ready-made hand and copy it to the other side
 - 2027-01-01: The crow cowgirl is in the game, called Crow for now: her model repaired, a stalk of wheat in her mouth that bobs, her own walk, a shot with her repeater, no abilities yet. She and the repeater are in the Held items tool (`/hold`), where Cameron places the gun
 - 2027-01-01: Snorkel holds her water pistol and sniper where Cameron placed them in the held items tool (`LIST` in `public/holds.js`)
 - 2027-01-01: A tool to put guns, swords and other things in hands: `/hold`, also under Workshop in the menu (Held items). Pick a champion, drag the item, turn it, size it, close the fingers and let the other hand hold on, while any of their moves plays. It takes new items and new characters from .glb and .fbx files. What you try shows in your own matches at once. Copy for Claude gives the numbers for everyone

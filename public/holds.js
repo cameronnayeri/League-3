@@ -8,8 +8,12 @@
      grip   [x, y, z]        the spot on the item where it is held. It turns and grows around that
      hands  { L: { at, turn } }   the other hand lies on the item, there. The arm reaches for it by itself. R for the right hand
      curl   { R: [thumb, index, middle, ring, pinky] }   fingers, in degrees on top of the move. More is further closed
-     in     { ult: { at, turn, size, hands, curl } }     other numbers for one move
+     pose   { R: { wrist: [bend, side, around], Index2: [...] } }   single joints, in degrees. Thumb, Index, Middle, Ring, Pinky, 1 is at the palm, 3 the tip
+     still  { R: 1 }         the fingers start from a flat hand, not from what the move does with them, so they look the same in every move
+     move   { R: { at: [x, y, z], elbow: degrees } }   the hand goes somewhere else, seen from the chest. The arm follows, and what hangs on the hand too
+     in     { ult: { at, turn, size, hands, curl, pose, still, move } }   other numbers for one move
      file, on                only for a thing the model does not have: 'held/repeater.glb' in public/assets, and the bone it hangs on, 'handR'
+   The name bare instead of an item: only the hands (curl, pose, still, move, in), with nothing in them. What an item says about a hand goes first
    The browser keeps what somebody is trying out (localStorage mobaHolds). It shows in their own matches at once, only for them */
 (root => {
 const LIST = {
