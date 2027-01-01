@@ -354,6 +354,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow has a second Q to try, Quick draw: she takes out a pistol for six very fast, hard shots from half her range, and her repeater keeps its shots. Bounce shot is still the start, the switch is in the testing tools under Practice while you play her (`qKind`). The pistol, its moves and sounds are stand ins
+- 2027-01-01: Eon has a splash art, in the list on the right of the menu and as the portrait. Everybody in the menu has one now
 - 2027-01-01: Pressing Crow's R makes her E ready again. R also works in the middle of a roll now, and E in that same roll is the second roll. `mid` in a kit lets a key be used during a dash
 - 2027-01-01: Crow's E resets her basic attack, the second roll too, and one attack just fits between the two rolls. The half second warning before the last bullet stays
 - 2027-01-01: Crow's Parting shot: the crow is back after 10 s instead of 15
