@@ -24,6 +24,8 @@ CROPS = {
     'smokey': ('smokey-draft.png', 965, 15, 390),
     'roamer': ('roamer-ok-for-now.png', 655, 25, 270),
     'nue': ('goro.png', 460, 115, 420),
+    'servo': ('servo.png', 765, 10, 510),
+    'boulder': ('boulder.png', 510, 0, 360),
 }
 
 if len(sys.argv) < 2:
