@@ -66,7 +66,7 @@ const KEYS = {
     e: K => spot(K.eLen, 45),
     r: NOW // the whole map, nothing to point at
   },
-  crow: { q: NOW, w: NOW, e: NOW, r: NOW } // no abilities yet
+  crow: Object.fromEntries([...'qwer'].map(k => [k, (...a) => root.CrowParts[k].aim ? root.CrowParts[k].aim(...a) : 'now'])) // in crow/q.js and so on
 };
 
 const of = (w, u, k, c) => {

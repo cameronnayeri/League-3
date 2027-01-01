@@ -1,0 +1,61 @@
+/* Crow's base (public/crow.js): the six shots, the reload, the special last shot, the crow on her hat, and how her abilities are put together */
+const { M, MAPS, ok } = require('./lib.js'), Crow = require('../public/crow.js'), Y = 2130;
+const mk = () => {
+  const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [], gun = w.hook(u).gun;
+  w.rules.firstWave = w.nextWave = 1e9;
+  for (const c of w.camps) c.next = 1e9;
+  Object.assign(u, { x: -500, px: -500, y: Y, py: Y });
+  const d = w.hack.dummy(-200, Y, 'eon');
+  d.max = d.hp = 9e4; d.post = { x: -200, y: Y };
+  return { w, u, d, ev, gun, K: u.def.kit, n: s => ev.filter(e => e.s === s || e.k === s).length, go(s, f) { for (let i = 0; i < s * 60; i++) { w.tick(); ev.push(...w.events); if (f && f()) return i / 60; } return -1; } };
+};
+{
+  const t = mk();
+  t.go(.1);
+  ok('she starts with six', t.gun.left(t.u) === 6 && t.gun.size(t.u) === 6);
+  t.w.send('me', { k: 'attack', id: t.d.id });
+  t.go(30, () => t.gun.loading(t.u) > 0);
+  ok('the reload starts after six shots', t.n('loose') === 6 && t.n('crowload') === 1, t.n('loose'));
+  const long = t.go(5, () => !(t.gun.loading(t.u) > 0));
+  ok('no shot while she reloads, and then six again', t.n('loose') === 6 && t.gun.left(t.u) === 6 && Math.abs(long - t.K.pLoad) < .05, long.toFixed(2));
+  t.go(1.2);
+  ok('and she goes on shooting', t.n('loose') > 6);
+  const hurts = t.ev.filter(e => e.k === 'num' && e.t === t.d).slice(0, 6).map(e => Math.round(e.n));
+  ok('all six hurt the same', new Set(hurts).size === 1, hurts.join(' '));
+}
+{
+  const t = mk();
+  t.go(.1);
+  ok('no skip without the special bullet', t.gun.skip(t.u) === false && t.gun.left(t.u) === 6);
+  t.gun.arm(t.u); t.gun.reload(t.u);
+  ok('it stays through a reload', t.gun.armed(t.u) && !t.gun.special(t.u));
+  ok('skip goes to the last shot', t.gun.skip(t.u) && t.gun.left(t.u) === 1 && t.gun.special(t.u));
+  t.w.send('me', { k: 'attack', id: t.d.id });
+  const first = t.go(3, () => t.n('loose') > 0), s = t.w.shots.find(s => s.by === t.u);
+  ok('she waits before she can fire it', first >= t.K.pCock && first < t.K.pCock + .4, first.toFixed(2));
+  ok('the shot knows that it is the special one', s && s.special === 1 && s.nth === 6);
+  ok('it is used up and the reload starts', !t.gun.armed(t.u) && t.gun.loading(t.u) > 0);
+  t.gun.reload(t.u);
+  t.go(3, () => t.n('loose') > 1);
+  ok('reload() ends a reload at once', t.gun.left(t.u) === 5);
+}
+{
+  const t = mk(); t.w.bare[0] = false; t.d.x = t.d.px = 950; t.d.post = { x: 950, y: Y };
+  t.go(.3);
+  ok('the crow lets her see further', t.w.hook(t.u).sight(t.u) === t.K.pSee);
+  t.d.x = t.d.px = -200; t.d.post.x = -200;
+  t.w.send('me', { k: 'attack', id: t.d.id });
+  t.go(3, () => t.n('struck') > 0);
+  ok('it flies off when she hurts a champion', t.u.crC > 0 && t.w.hook(t.u).sight(t.u) === 0 && t.n('crowoff') === 1);
+  t.w.send('me', { k: 'move', x: -900, y: Y }); t.go(t.K.pBack - .5);
+  ok('and is not back too early', t.u.crC > 0);
+  t.go(1);
+  ok('then it is back', t.u.crC === 0 && t.n('crowback') === 1);
+}
+{
+  const H = Crow.join([{ power: (u, t, d) => d + 1, landed: () => seen.push(1) }, { power: (u, t, d) => d * 2, landed: () => seen.push(2) }], { q: { q: () => 1, own: true, need: () => 'no' }, w: { w: () => 2 }, e: { e: () => 3 }, r: { r: () => 4 } }), seen = [];
+  H.landed();
+  ok('the same hook of two abilities: both run', H.power(0, 0, 3) === 8 && seen.join() === '1,2');
+  ok('each key has its own', H.r() === 4 && H.own === 'q' && H.need(0, 'q') === 'no' && H.need(0, 'w') === '');
+  ok('a hook nobody has is not there', !H.fire && !H.hid && !H.again);
+}

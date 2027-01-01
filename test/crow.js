@@ -1,4 +1,4 @@
-/* The cowgirl: only a ranged basic attack so far, nothing that has to do with abilities gets in the way, and her model has what the page looks for */
+/* The cowgirl: her basic attack, and her model has what the page looks for */
 const { M, MAPS, ok } = require('./lib.js'), fs = require('fs'), path = require('path'), Y = 2130;
 const mk = () => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow'), ev = [];
@@ -15,17 +15,12 @@ const mk = () => {
   t.go(3);
   const n = t.ev.filter(e => e === 'loose').length;
   ok('her shots fly and hurt', n >= 2 && t.ev.includes('struck') && t.d.hp < t.d.max, n);
-  t.w.send('me', { k: 'q', x: 0, y: Y });
-  t.go(.1);
-  ok('Q says that she has none', t.ev.includes('no:Crow has no abilities yet'));
-  t.w.tool(t.u, { k: 'pt', a: 'level', n: 18 });
-  ok('level 18 has nothing to learn', t.u.level === 18 && t.u.pts === 0 && [...'qwer'].every(k => !t.u.rank[k]));
 }
 {
   const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -200, y: Y });
   t.u.hp = t.u.max = 9e4;
   t.go(8);
-  ok('a bot fights with her', t.u.hp < t.u.max && b.pts === 0);
+  ok('a bot fights with her', t.u.hp < t.u.max );
 }
 {
   const at = f => path.join(__dirname, '../public/assets', f), b = fs.readFileSync(at('crow.glb')), J = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12))), names = new Set(J.nodes.map(n => n.name));
