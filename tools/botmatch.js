@@ -1,6 +1,6 @@
 /* Bots against bots, without a picture, as fast as the computer goes. Says how they play: who wins, minions a minute, deaths, to whom, and how much they stand around.
    node tools/botmatch.js map=city n=4 min=20 a=hard b=easy blue=clobber,snorkel,drunk red=nue,servo,ike
-   a and b are the difficulties. The sides swap every match, so a better side of the map does not count */
+   a and b are the difficulties, mirror=1 gives both sides the same champions. The sides swap every match, so a better side of the map does not count */
 require('../test/lib.js');
 const MAPS = require('../public/maps.js'), M = globalThis.Moba;
 const O = Object.fromEntries(process.argv.slice(2).map(s => s.split('=')));
@@ -11,7 +11,7 @@ const size = num('size', 3), N = num('n', 4), mins = num('min', 20), all = {}, b
 const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
 let wins = [0, 0, 0], ms = 0, ticks = 0, len = 0;
 for (let g = 0; g < N; g++) {
-  const w = M.World(M.cleanMap(MAPS[O.map || 'city'])), [p, q] = pickSix(), A = (O.blue ? O.blue.split(',') : p).slice(0, size), B = (O.red ? O.red.split(',') : q).slice(0, size), flip = g % 2;
+  const w = M.World(M.cleanMap(MAPS[O.map || 'city'])), [p, q] = pickSix(), A = (O.blue ? O.blue.split(',') : p).slice(0, size), B = (O.red ? O.red.split(',') : O.mirror ? A : q).slice(0, size), flip = g % 2;
   const put = (team, keys, skill) => keys.map(k => { const u = w.addBot(team, k, { mode: 'fight', skill, level: num('level', 1) }); u.grp = skill === undefined ? 0 : team === flip ? 0 : 1; return u; });
   const as = put(flip, A, O.a), bs = put(1 - flip, B, O.b), us = [...as, ...bs]; for (const u of as) u.grp = 0; for (const u of bs) u.grp = 1;
   const S = new Map(us.map(u => [u, { still: 0, tower: 0, deathT: 0, deathC: 0, deathM: 0, cast: 0, hpT: 0, home: 0, alive: 0 }]));
@@ -31,7 +31,7 @@ for (let g = 0; g < N; g++) {
   console.log(`match ${g + 1}: ${A} vs ${B}, ${win === 2 ? 'nobody' : win ? 'b' : 'a'} won, ${(w.t / 60).toFixed(1)} min, kills ${w.team[flip].kills}:${w.team[1 - flip].kills}, towers ${w.team[flip].towers}:${w.team[1 - flip].towers}, dragons ${w.team[flip].dragons}:${w.team[1 - flip].dragons}`);
   for (const u of us) for (const o of [by[u.key] ||= {}, side[u.grp]]) { const s = S.get(u), m = w.t / 60; add(o, 'n', 1); add(o, 'min', m); add(o, 'cs', u.score.minions); add(o, 'mon', u.score.monsters); add(o, 'k', u.score.kills); add(o, 'd', u.score.deaths); add(o, 'dT', s.deathT); add(o, 'dM', s.deathM); add(o, 'still', s.still); add(o, 'home', s.home); add(o, 'cast', s.cast); add(o, 'lvl', u.level); add(o, 'gold', u.score.earned); add(o, 'alive', s.alive); add(o, 'caught', u.score.caught); add(o, 'missed', u.score.missed); }
 }
-const row = (k, o) => console.log(k.padEnd(9), `cs/min ${(o.cs / o.min).toFixed(1)}  monsters/game ${(o.mon / o.n).toFixed(1)}  k/d per 10 min ${(o.k / o.min * 10).toFixed(1)}/${(o.d / o.min * 10).toFixed(1)}  by tower ${(o.dT / o.n).toFixed(1)} by minions ${(o.dM / o.n).toFixed(1)}  still ${(100 * o.still / o.alive).toFixed(0)}%  base ${(100 * o.home / o.alive).toFixed(0)}%  casts/min ${(o.cast / o.min).toFixed(1)}  level ${(o.lvl / o.n).toFixed(1)}  coins ${o.caught}/${o.caught + o.missed}`);
+const row = (k, o) => console.log(k.padEnd(9), `cs/min ${(o.cs / o.min).toFixed(1)}  monsters/game ${(o.mon / o.n).toFixed(1)}  k/d per 10 min ${(o.k / o.min * 10).toFixed(1)}/${(o.d / o.min * 10).toFixed(1)}  by tower ${(o.dT / o.n).toFixed(1)} by minions ${(o.dM / o.n).toFixed(1)}  still ${(100 * o.still / o.alive).toFixed(0)}%  base ${(100 * o.home / o.alive).toFixed(0)}%  gold/min ${(o.gold / o.min).toFixed(0)}  casts/min ${(o.cast / o.min).toFixed(1)}  level ${(o.lvl / o.n).toFixed(1)}  coins ${o.caught}/${o.caught + o.missed}`);
 for (const k in by) { row(k, by[k]); if (O.use) console.log('   ', Object.entries(by[k]).filter(([q]) => /^use|^[a-z]{4,}$/.test(q) && !['home', 'alive', 'still', 'cast', 'gold', 'caught', 'missed'].includes(q)).map(([q, v]) => `${q} ${(v / by[k].min).toFixed(2)}`).join(', ')); }
 row('side a', side[0]); row('side b', side[1]);
 console.log(`a ${wins[0]} b ${wins[1]} none ${wins[2]}, ${(len / 60 / N).toFixed(1)} min a match, ${(ms / ticks).toFixed(3)} ms a step`);

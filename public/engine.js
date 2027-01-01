@@ -3970,7 +3970,11 @@ function World(mapSettings, opt = {}) {
     if (!f) {
       u.wind = null;
       const h = { x: u.hx, y: u.hy };
-      if (dist(u, h) > 6) walk(u, h, u.ms * 1.4 || 1);
+      /* around a wall in between, or the camp waits for them forever and nobody can hurt it */
+      if (dist(u, h) > 6) {
+        if (u.ms && (u.path || u.stuck > .3)) { if (follow(u, h, u.ms * 1.4)) u.path = null; }
+        else walk(u, h, u.ms * 1.4 || 1);
+      } else u.path = null;
       if (u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * (c.calm > 0 ? .35 : .08) * TICK);
       return;
     }
@@ -4363,7 +4367,7 @@ function World(mapSettings, opt = {}) {
       u.name = o.prop;
     }
     u.mode = mode === 'still' || mode === 'dead' ? '' : mode;
-    u.skill = BOTS && BOTS.SKILL[o.skill] ? o.skill : 'medium';
+    u.skill = BOTS && BOTS.LEVELS.includes(o.skill) ? o.skill : 'medium';
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
     raise(u, o.level || 1);
@@ -4561,6 +4565,9 @@ function World(mapSettings, opt = {}) {
           x: c.x,
           y: c.y
         });
+        return;
+      case 'skill': // everybody who fights by themselves
+        for (const q of w.champs) if (q.bot && !q.prop && BOTS && BOTS.LEVELS.includes(c.skill)) q.skill = c.skill;
         return;
       case 'nobots':
         for (const q of w.champs.filter(q => q.bot && !q.prop)) w.leave(q);

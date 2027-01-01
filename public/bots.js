@@ -23,8 +23,8 @@ const SKILL = {
      between two attacks. dodge: chance to see a shot coming. brave: the edge they start a fight at. spells: 0 none, 1 to stay alive and to
      finish, 2 blinks too. team: dragon, grouping, helping. camps: takes jungle camps */
   easy: { name: 'Beginner', look: [.45, .8], aim: .15, lead: .1, last: .5, judge: .5, press: .4, kite: .1, dodge: 0, brave: 1.5, spells: 0, team: 0, camps: 0, run: .22 },
-  medium: { name: 'Intermediate', look: [.2, .36], aim: .06, lead: .75, last: .85, judge: .2, press: .8, kite: .6, dodge: .35, brave: 1.15, spells: 1, team: 1, camps: 1, run: .28 },
-  hard: { name: 'Advanced', look: [.1, .16], aim: .015, lead: 1, last: 1, judge: .05, press: 1, kite: 1, dodge: .8, brave: 1.05, spells: 2, team: 1, camps: 1, run: .3 }
+  medium: { name: 'Intermediate', look: [.28, .5], aim: .09, lead: .65, last: .8, judge: .35, press: .65, kite: .35, dodge: .25, brave: 1.1, spells: 1, team: 1, camps: 1, run: .27 },
+  hard: { name: 'Advanced', look: [.1, .16], aim: .015, lead: 1, last: 1, judge: .05, press: 1, kite: .8, dodge: .8, brave: .8, spells: 2, team: 1, camps: 1, run: .24 }
 };
 const LEVELS = Object.keys(SKILL);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a), some = p => Math.random() < p;
@@ -55,7 +55,7 @@ const Brain = X => {
   const might = u => (burst(u) + dps(u) * (ranged(u) ? 3.4 : 2.8)) * (u.stun > 0 || u.up > 0 ? .6 : 1) * (u.buffs && u.buffs.baron ? 1.15 : 1);
 
   /* ---------- a team: who goes where, and what they do together ---------- */
-  const teams = [0, 1].map(() => ({ t: -9, lane: new Map(), plan: null, till: 0, rest: 0, seen: new Map(), push: 0, pushT: -99 }));
+  const teams = [0, 1].map(() => ({ t: -9, lane: new Map(), plan: null, till: 0, rest: 0, seen: new Map(), side: new Map(), push: 0, pushT: -99 }));
   const towersOf = team => w.units.filter(b => b.kind === 'building' && b.team === team && !b.gone);
   const nearLane = u => { let b = 0, bd = 1e9; w.map.paths.forEach((l, i) => { for (let j = 0; j < l.pts.length; j += l.pts.length > 40 ? 6 : 1) { const q = l.pts[j], p = l.pts[Math.min(l.pts.length - 1, j + 1)], d = Math.min(dist(u, q), dist(u, { x: (q.x + p.x) / 2, y: (q.y + p.y) / 2 })); if (d < bd) { bd = d; b = i; } } }); return b; };
   function team(id) {
@@ -65,6 +65,7 @@ const Brain = X => {
     const us = w.champs.filter(c => c.team === id && !c.dummy), them = w.champs.filter(c => c.team !== id && !c.dummy), lanes = w.map.paths.length;
     for (const c of them) if (!c.dead && w.sees(id, c)) P.seen.set(c, { x: c.x, y: c.y, t: w.t });
     const bots = us.filter(c => c.bot), alive = us.filter(c => !c.dead), foe = them.filter(c => !c.dead), smart = bots.some(c => skillOf(c).team);
+    P.adv = alive.length - foe.length;
     const own = towersOf(id), other = towersOf(1 - id);
     const early = w.t < 600 && w.map.towers.length === own.length + other.length;
     /* lanes: people first, wherever they stand, then whoever is good alone takes the empty lane, and the supporter goes with a marksman */
@@ -109,6 +110,9 @@ const Brain = X => {
       const go = able.filter(c => dist(c, b) >= 1300).sort((a, c) => dist(a, b) - dist(c, b)).slice(0, Math.max(1, n) - have);
       P.guard = { b, who: new Set(go) };
     }
+    /* somebody in the base: nothing is more important than that, and whoever is far away goes home by recall */
+    const nexus = own.find(b => b.type === 'nexus'), in1 = nexus && own.filter(b => !b.guard && b.type !== 'nexus').length < 1 + lanes ? foe.filter(q => w.sees(id, q) && dist(q, nexus) < 2000).length : 0;
+    if (in1) { const have = alive.filter(c => dist(c, nexus) < 1700).length, far1 = able.filter(c => dist(c, nexus) >= 1700).sort((a, b) => dist(a, nexus) - dist(b, nexus)).slice(0, Math.max(0, in1 + 1 - have)); if (far1.length) { P.guard = { b: nexus, who: new Set(far1), home: 1 }; if (P.plan) { P.plan = null; P.rest = w.t + 30; } } }
     /* after the laning: all down one lane together, where the next tower is the weakest or the wave stands the furthest */
     if (!early) {
       if (w.t - P.pushT > 45 || !other.some(b => b.lane === P.push && !b.guard)) {
@@ -122,7 +126,15 @@ const Brain = X => {
       const all = foe.length < alive.length || w.t > 780;
       for (const c of bots) if (all || !P.lane.has(c)) P.lane.set(c, P.push);
       /* the other lane is not left alone while the enemies are all alive: the best one alone keeps its wave away */
-      if (lanes > 1 && foe.length >= alive.length && alive.length > 2) { const c = bots.filter(q => !PLAY[q.key]?.support && !q.dead).sort((a, b) => a.range - b.range || a.id - b.id)[0], l = (P.push + 1) % lanes; if (c && w.units.filter(q => q.kind === 'minion' && q.team !== id && q.lane === l && !q.dead).length > 7) P.lane.set(c, l); }
+      for (let l = 0; l < lanes && alive.length > 1; l++) {
+        if (l === P.push) continue;
+        const own1 = own.filter(b => b.lane === l && !b.guard).sort((a, b) => b.out - a.out)[0] || w.map['pad' + id], deep = w.units.filter(q => q.kind === 'minion' && q.team !== id && q.lane === l && !q.dead && dist(q, own1) < 1900).length, at = P.side.get(l);
+        if (at && !at.dead && deep > 0) { P.lane.set(at, l); continue; }
+        P.side.delete(l);
+        if (deep < 3) continue;
+        const c = bots.filter(q => !PLAY[q.key]?.support && !q.dead && !(q.ai && q.ai.run) && ![...P.side.values()].includes(q)).sort((a, b) => dist(a, own1) - dist(b, own1))[0];
+        if (c) { P.side.set(l, c); P.lane.set(c, l); }
+      }
     }
     return P;
   }
@@ -148,6 +160,8 @@ const Brain = X => {
     }
     if ((A.peek -= T) > 0) return false;
     A.peek = .05;
+    /* in the middle of winning a fight the next attack is worth more than the step aside */
+    if (A.go && A.t && u.hp > u.max * .5 && (u.atk < .3 || !ranged(u) || A.edge > 1.5)) return false;
     if (busy(u) || u.wind || u.stun > 0 || u.up > 0 || u.root > 0 || u.charm || u.recall > 0) return false;
     const v = Math.max(60, speed(u));
     const aside = (sx, sy, dx, dy, wide, time, chance) => {
@@ -205,6 +219,8 @@ const Brain = X => {
     B.foe.sort((a, b) => dist(u, a) - dist(u, b));
     /* a tower shoots the minions first: with enough of them there it is safe to come closer */
     B.cover = b => B.mine.reduce((n, m) => n + (dist(m, b) < b.range + b.r + m.r - 20 ? (m.hp > m.max * .35 ? 1 : .5) : 0), 0);
+    /* their own tower, when it is close */
+    B.near1 = w.units.find(b => b.kind === 'building' && b.team === u.team && !b.gone && dist(b, u) < 1300);
     B.hot = B.towers.filter(b => b.tgt === u || B.cover(b) < (S.look[0] > .4 ? 1.5 : 2));
     B.under = (p, l = B.hot) => l.find(b => dist(p, b) < reachOf(b, u));
     return B;
@@ -227,8 +243,8 @@ const Brain = X => {
     let mine = 0, mineHp = 0, theirs = 0, theirHp = 0;
     for (const c of [u, ...B.pal]) { const d = dist(c, t); if (c !== u && (d > 1000 || c.hp < c.max * .25)) continue; const k = c === u || d < 650 ? 1 : .6; mine += might(c) * k; mineHp += tough(c) * k; }
     for (const c of B.foe) { const d = Math.min(dist(c, t), dist(c, u)); if (d > 1000) continue; const k = d < 650 ? 1 : .6; theirs += might(c) * k; theirHp += tough(c) * k; }
-    for (const m of B.wave) if (dist(m, t) < 520) theirs += m.ad * m.as * 2.2;
-    for (const m of B.mine) if (dist(m, t) < 420) mine += m.ad * m.as * 1.6;
+    for (const m of B.wave) if (dist(m, t) < 450) theirs += m.ad * m.as * 1.7;
+    for (const m of B.mine) if (dist(m, t) < 450) mine += m.ad * m.as * 1.7;
     for (const b of B.towers) if (dist(t, b) < reachOf(b, u)) theirs += b.ad * b.as * 4.5;
     for (const b of w.units) if (b.kind === 'building' && b.team === u.team && !b.gone && b.range && w.opt.towers && dist(t, b) < b.range + b.r + t.r) mine += b.ad * b.as * 3.5;
     if (!(A.biasT > w.t)) { A.biasT = w.t + 5; A.bias = Math.exp(rr(-1, 1) * S.judge); }
@@ -255,7 +271,7 @@ const Brain = X => {
     const was = A.go && A.t === best;
     /* a short trade: everything ready and not weaker */
     if (!was && w.t > (A.trade || 0) + 9 && B.edge > S.brave * .82 && u.hp > u.max * .55 && 'qwe'.split('').every(k => !u.rank[k] || u.cd[k] <= .3) && B.wave.filter(m => dist(m, best) < 450).length < 5) A.trade = w.t + 3.5;
-    B.go = (B.kill || B.edge > (was ? S.brave * .8 : S.brave) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
+    B.go = (B.kill || B.edge > (was ? S.brave * .7 : S.brave) || (A.trade > w.t && B.edge > .7)) && (!tower || B.dive || (B.under(best) ? false : B.cover(tower) > 2 && tower.tgt !== u && B.edge > 2.2));
     A.t = best;
   }
 
@@ -281,7 +297,7 @@ const Brain = X => {
     B.near = (p, r, l = B.foe) => l.filter(q => dist(q, p) < r + q.r);
     /* the spot that catches the most of a list */
     B.best = (l, r, far) => { let b = null, n = 0; for (const q of l) { if (dist(u, q) > far) continue; const c = l.filter(o => dist(o, q) < r + o.r * .5).length; if (c > n) { n = c; b = q; } } return b ? { x: b.x, y: b.y, n, id: b.id } : { n: 0 }; };
-    B.back = by => { const t = B.t, pad = w.map['pad' + u.team], d = dist(u, pad) || 1, a = t ? away(u, t, 1) : u; let x = (pad.x - u.x) / d * .8 + (a.x - u.x), y = (pad.y - u.y) / d * .8 + (a.y - u.y); const l = Math.hypot(x, y) || 1; x /= l; y /= l; let b = null, bm = -1; for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const dx = x * Math.cos(g) - y * Math.sin(g), dy = x * Math.sin(g) + y * Math.cos(g), m = march(u, dx, dy, by); if (m > bm + 20) { bm = m; b = { x: u.x + dx * by, y: u.y + dy * by }; } if (m >= by - 15) break; } return b; };
+    B.back = by => { const t = B.t, pad = w.map['pad' + u.team], d = dist(u, pad) || 1, a = t ? away(u, t, 1) : u; let x = (pad.x - u.x) / d * .8 + (a.x - u.x), y = (pad.y - u.y) / d * .8 + (a.y - u.y); const l = Math.hypot(x, y) || 1; x /= l; y /= l; let b = { x: u.x + x * by, y: u.y + y * by }, bm = -1; for (const g of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const dx = x * Math.cos(g) - y * Math.sin(g), dy = x * Math.sin(g) + y * Math.cos(g), m = march(u, dx, dy, by); if (m > bm + 20) { bm = m; b = { x: u.x + dx * by, y: u.y + dy * by }; } if (m >= by - 15) break; } return b; };
   }
 
   /* ---------- how each champion is played ---------- */
@@ -413,12 +429,12 @@ const Brain = X => {
       farm(B, l) { const { K } = B, b = B.best(l, K.qWide + 60, 500); return b.n > 3 && !B.foe.length && B.ready('q') && !B.pal.some(p => !p.dead && dist(p, b) < 700) && B.press('q', b); }
     },
     crow: {
-      finish(B, m) { const { u, K } = B; return m.hp < B.num('q') && gapOf(u, m) < (K.qLen || 550) - 10 && !hook(u).gun.special(u) && B.ready('q') && B.press('q', m); },
-      first: 'qew', hurts: { q: (u, d) => d('q') * 1.2, r: (u, d) => d('r') * 1.9 },
+      finish(B, m) { const { u, K } = B; return K.qKind !== 2 && m.hp < B.num('q') && gapOf(u, m) < (K.qLen || 550) - 10 && !hook(u).gun.special(u) && B.ready('q') && B.press('q', m); },
+      first: 'qew', hurts: { q: (u, d) => u.def.kit.qKind === 2 ? (d('q2') - u.ad * .4) * 3 : d('q') * 1.2, r: (u, d) => d('r') * 1.9 },
       fight(B) {
         const { u, t, K } = B, gun = hook(u).gun, left = gun.left(u), armed = gun.armed(u), last = gun.special(u), soon = armed && !last;
         /* the last bullet goes in when it will be what ends it */
-        if (!armed && B.ready('r') && B.d < rangeTo(u, t) + 120 && tough(t) < u.ad * 2.5 + B.num('r') * 2.4 && tough(t) > u.ad * 1.2) { if (B.press('r', t)) return true; }
+        if (!armed && B.ready('r') && B.d < rangeTo(u, t) + 120 && (tough(t) < u.ad * 4 + B.num('r') * 2.4 || t.hp < t.max * .7 || B.near(t, 500).length > 1) && tough(t) > u.ad * 1.2) { if (B.press('r', t)) return true; }
         /* loaded: shoot, roll, shoot, roll, and it is next. Without it the roll is for an empty gun, or when they are on her */
         if (B.ready('e')) {
           const d = dist(u, t) || 1, s = B.A.side < 0 ? -1 : 1, keep = rangeTo(u, t) * .8, k = clamp((keep - B.d) / 260, -1, 1), x = (u.x - t.x) / d, y = (u.y - t.y) / d; let p = { x: u.x + (x * k - y * s * (1 - Math.abs(k) * .5)) * 300, y: u.y + (y * k + x * s * (1 - Math.abs(k) * .5)) * 300 };
@@ -426,18 +442,20 @@ const Brain = X => {
           if (w.again(u, 'e') > 0) { if (soon && (u.atk > .1 || u.crE < .16)) { if (B.press('e', p)) return true; } }
           else if (!(B.under(p) && !B.dive) && (soon && u.atk > .12 && left < gun.size(u) || !armed && (gun.loading(u) > .8 || left < 2 && u.atk > .15) || B.d < 200 && !ranged(t) && u.atk > .1)) { if (B.press('e', p)) return true; }
         }
-        if (dist(u, t) < (K.wLen || 430) + 60 && B.shoot('w', t, { v: K.wFast || 2200, wait: .12, len: (K.wLen || 430) + 60, wide: K.wWide || 45 })) return true;
+        if (dist(u, t) < (K.wLen || 430) + 60 && B.shoot('w', t, { v: K.wFast || 2200, wait: .12, len: (K.wLen || 430) + 100, wide: K.wWide || 45, pass: dist(u, t) > (K.wLen || 430) - 60 && B.clear(t, 30, t) })) return true;
+        /* her second Q: the pistol, when somebody is that close or about to be. What is left of it is then shot, by her normal attacks */
+        if (K.qKind === 2) return !gun.pistol(u) && !last && B.ready('q') && B.d < K.qFar - 15 && (B.go || B.kill) && B.press('q');
         return !last && B.ready('q') && B.d < (K.qLen || 550) - 10 && (u.atk > .15 || gun.loading(u) > 0) && B.press('q', t);
       },
       poke(B) {
-        const { u, t, K } = B; if (!B.ready('q')) return false;
+        const { u, t, K } = B; if (K.qKind === 2 || !B.ready('q')) return false;
         if (B.d < (K.qLen || 550) - 10) return B.press('q', t);
         /* off a minion: it jumps to the closest one, so one with the champion right behind it */
         const m = B.wave.find(q => gapOf(u, q) < K.qLen - 10 && gapOf(q, t) < (K.qJump || 450) * .5 && !B.wave.some(o => o !== q && dist(o, q) < dist(t, q)));
         return !!m && B.press('q', m);
       },
       flee(B) { const { u, t, K } = B; if (B.d < 380 && B.ready('w') && B.shoot('w', t, { v: 2200, wait: .12, len: (K.wLen || 430) + 40, wide: 45 })) return true; return B.ready('e') && B.d < 600 && B.press('e', B.back(300)); },
-      farm(B, l) { const { u, K } = B, weak = l.filter(m => gapOf(u, m) < (K.qLen || 550) - 10 && m.hp < B.num('q')); return !B.foe.length && B.ready('q') && weak.length > 1 && B.press('q', weak[0]); }
+      farm(B, l) { const { u, K } = B, weak = l.filter(m => gapOf(u, m) < (K.qLen || 550) - 10 && m.hp < B.num('q')); return K.qKind !== 2 && !B.foe.length && B.ready('q') && weak.length > 1 && B.press('q', weak[0]); }
     }
   };
   const q1 = m => m.kind === 'monster';
@@ -555,8 +573,8 @@ const Brain = X => {
       else if (ok(m)) { /* the next one that can be taken: nothing else is hit in the meantime */ const n = later(B, m, s + 1 / rate(u) + .25); if (n <= hit(m) && n < ss) { ss = n; soon = m; } }
     }
     if (last) { if (u.atk > .25 && gapOf(u, last) <= u.range) { if (u.moving) obey(u, { k: 'stop' }); return true; } return hitIt(u, last); }
-    /* push when nobody is there to stop it, when the wave is theirs, or late. Else only the last hits, like in a lane */
-    const push = !B.foe.length || w.t > 540 || l.length > mine + 2 || B.edge > 1.6 || S.last < .6;
+    /* push when nobody is there to stop it, when the wave is theirs, or after the first few minutes. Else only the last hits, like in a lane */
+    const home = B.near1 && l.some(m => dist(m, B.near1) < 1200), push = home || !B.foe.length || w.t > 240 || l.length > mine + 1 || B.edge > 1.35 || S.last < .6;
     if (push && PLAY[u.key]?.farm && !shy && PLAY[u.key].farm(B, l)) return true;
     if (soon && S.last > .6) { const d = gapOf(u, soon) - u.range + 25; if (d > 0) return walk(B, stand(soon), 25) || true; if (!u.moving || d > -60) { if (u.moving) obey(u, { k: 'stop' }); return true; } return false; }
     if (push && u.atk <= .05 && !(leave && mine)) {
@@ -574,16 +592,17 @@ const Brain = X => {
     const fine = c => c && c.up && c.alive.length && c.def.of[0] !== 'dragon' && c.def.of[0] !== 'baron';
     if (!fine(c) || u.hp < u.max * .38 || B.foe.some(f => dist(f, u) < 900)) c = A.camp = null;
     if (!c) {
-      if (!S.camps || PLAY[u.key]?.support || w.t < A.campT || u.hp < u.max * .6 || u.level < 3 || B.foe.length || B.wave.length > 2) return false;
+      if (!S.camps || (teams[u.team].adv > 1 && w.t > 420) || PLAY[u.key]?.support || w.t < A.campT || u.hp < u.max * .6 || u.level < 3 || B.foe.length || B.wave.length > 2) return false;
       const good = dps(u) * 1.15 + burst(u) / 9;
       c = w.camps.filter(c => fine(c) && c.known[u.team] !== false && dist(c, u) < 1900 && !w.champs.some(q => q.team === u.team && q !== u && (q.ai?.camp === c || (!q.dead && dist(q, c) < 500)))).filter(c => { const hp = c.alive.reduce((n, m) => n + m.hp, 0) * 1.22, hurt = c.alive.reduce((n, m) => n + m.ad * m.as, 0) * 100 / (100 + u.armor); return hp / good * hurt * .75 < u.hp * .6 && hp / good < 32; }).sort((a, b) => dist(a, u) - dist(b, u))[0];
       A.campT = w.t + 4;
       if (!c) return false;
-      A.camp = c;
+      A.camp = c; A.calmT = w.t + 25;
     }
     const m = c.alive.slice().sort((a, b) => dist(u, a) - dist(u, b) + (a.hp - b.hp) * .3)[0];
     if (dist(u, c) > 700 || !w.sees(u.team, m)) return walk(B, c) || true;
-    if (c.calm > 0) return true;
+    if (c.calm > 0) { if (w.t > A.calmT) { A.camp = null; A.campT = w.t + 20; } return true; }
+    A.calmT = w.t + 8;
     if (c.foe && PLAY[u.key]?.farm && PLAY[u.key].farm({ ...B, foe: [], best: l => ({ x: m.x, y: m.y, n: 9, id: m.id }) }, c.alive)) return true;
     return hitIt(u, m);
   }
@@ -660,6 +679,7 @@ const Brain = X => {
     const S = skillOf(u), A = (u.ai ||= { saw: new WeakSet(), peek: 0, side: rr(-150, 150), campT: 0 });
     if (u.dead) { A.step = A.camp = A.t = null; A.run = A.go = false; return; }
     if (S.dodge && dodge(u, A, S)) { A.why = 'dodge'; return; }
+    if (A.why === 'dodge') A.why = 'after';
     if ((u.wait -= T) > 0) return;
     u.wait = rr(...S.look);
     /* an attack that is about to be ready is not slept through */
@@ -672,15 +692,20 @@ const Brain = X => {
     if (busy(u) || u.stun > 0 || u.up > 0 || u.charm || u.wind || u.port) return;
     const P = team(u.team), hp = u.hp / u.max;
     u.lane = P.lane.get(u) ?? u.lane;
-    if (u.atPad && hp < .95 && !w.map.arena) { A.run = false; A.go = false; return; }
+    /* healing at home, unless somebody is there */
+    const siege = u.atPad && w.champs.some(c => foes(u, c) && dist(c, u) < 1000 && w.sees(u.team, c));
+    if (u.atPad && hp < .95 && !w.map.arena && !siege) { A.why = 'base'; A.run = false; A.go = false; return; }
     const B = scan(u, A, S);
     hands(B);
     choose(B);
     const { t } = B;
 
     /* run: low, or about to be. Not if it can be won first */
-    const risk = t && B.edge < .55 && hp < .5 && B.d < 700;
-    if (A.run ? hp < .7 : (hp < S.run && !(B.kill && B.edge > .8)) || risk) {
+    /* the last stand: with the nexus open there is nowhere to run to */
+    const nx = w.units.find(b => b.kind === 'building' && b.type === 'nexus' && b.team === u.team), last1 = t && nx && w.open(nx) && dist(t, nx) < 1300;
+    if (last1 && B.edge > .3 && hp > .12) B.go = true;
+    const risk = !last1 && t && B.edge < .55 && hp < .5 && B.d < 700;
+    if (A.run ? hp < .7 : (hp < (last1 ? .15 : S.run) && !(B.kill && B.edge > .8)) || risk) {
       if (!A.run && !risk && !t && hp > .2 && w.map.arena) A.run = false; else A.run = true;
       A.go = false; A.camp = null;
       A.why = 'run'; return void run(B);
@@ -724,7 +749,7 @@ const Brain = X => {
     A.why = 'boss';
     if (S.team && P.plan && P.plan.k === 'boss' && P.plan.c.up && !(t && B.edge < .8)) { if (boss(B, P.plan.c)) return; }
     A.why = 'guard';
-    if (S.team && P.guard && P.guard.who.has(u) && dist(u, P.guard.b) > 700) { A.camp = null; const b = P.guard.b, pad = w.map['pad' + u.team], d = dist(b, pad) || 1; return void go(u, w.free(b.x + (pad.x - b.x) / d * 220, b.y + (pad.y - b.y) / d * 220), 150); }
+    if (S.team && P.guard && P.guard.who.has(u) && dist(u, P.guard.b) > 700) { A.camp = null; if (P.guard.home && !t && u.hurtT > 2 && dist(u, P.guard.b) > 3200 && u.recall <= 0) { obey(u, { k: 'recall' }); return; } const b = P.guard.b, pad = w.map['pad' + u.team], d = dist(b, pad) || 1; return void go(u, w.free(b.x + (pad.x - b.x) / d * 220, b.y + (pad.y - b.y) / d * 220), 150); }
 
     A.why = 'coin';
     /* only coins they can still reach */

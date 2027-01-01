@@ -2833,13 +2833,14 @@ function together() {
       o0.append(pick('Tools for', [[true, 'Everyone'], [false, 'Only me']], room.open, v => set({ open: v })));
     }
     if (!room.on) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
+    if (!room.on && room.bots) o0.append(pick('Bot difficulty', Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]), room.skill, v => set({ skill: v })));
     o0.append(pick('Show in the room list', yes, room.listed, v => set({ listed: v })));
   } else {
     o0.append(
       el(
         'p',
         '',
-        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}.` : ''}`
+        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}, ${Bots.SKILL[room.skill].name.toLowerCase()}.` : ''}`
       )
     );
   }
@@ -2889,7 +2890,7 @@ function together() {
         d.replaceChildren(b);
         c.append(d);
       } else {
-        c.append(seat(null, i < room.bots ? 'Bot' : 'Empty'));
+        c.append(seat(null, i < room.bots ? `Bot, ${Bots.SKILL[room.skill].name.toLowerCase()}` : 'Empty'));
       }
     }
     teams.append(c);
