@@ -60,5 +60,6 @@ const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
   const has = new Set(require('../public/assets/crow.json').clips), need = [], k = { chroma: 1, crPT: 1, crP: 3 };
   for (const u of [{ chroma: 1 }, k, { ...k, crP: 1 }, { chroma: 0, crPT: 1, crP: 1 }]) need.push(...(look.armed(u) || []), ...(look.gait(u) || []));
   ok('every move is in her model', [...need, ...look.upper].every(n => has.has(n)), need.filter(n => !has.has(n)).join());
+  ok('the shawl is only a look, with either gun', [0, 1].every(n => { const q = look.hide({ chroma: n + 2 }); return Crow.six({ chroma: n + 2 }) === !!n && q.includes('long cape') && !look.hide({ chroma: n }).includes('long cape') && q.filter(k => k !== 'long cape').join() === look.hide({ chroma: n }).join(); }));
   ok('only one gun is ever in her hand', look.hide({ chroma: 1 }).join() === 'repeater,pistol' && look.hide({ chroma: 0 }).includes('revolver'));
 }

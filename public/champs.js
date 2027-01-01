@@ -1082,7 +1082,7 @@ add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marks
     /* her second Q: the pistol is out, the repeater put away */ armed: u => root.Crow.six(u) /* the revolver: one hand, and at her waist for Q */ ? u.crPT > 0 ? (u.crP === 1 ? ['hipend'] : ['hip', 'hip2', 'hip3']) : ['gunshot', 'gunshot2'] : u.crPT > 0 ? (u.crP === 1 ? ['pistolend'] : ['pistol', 'pistol2', 'pistol3']) : null,
     gait: u => root.Crow.six(u) ? u.crPT > 0 ? ['hipidle', 'hipwalk'] : ['gunidle', 'pistolwalk'] : u.crPT > 0 ? ['pistolidle', 'pistolwalk'] : null, upper: ['draw', 'holster', 'hipdraw', 'hipup', 'gunload'],
     /* o: the move that lies over her. Her hand is empty until it is at the holster, and again on the way back to the repeater */
-    hide: (u, o) => { if (root.Crow.six(u)) return ['repeater', 'pistol']; const c = o && o.k > 0 ? o.clip : '', p = c === 'draw' ? o.t >= .07 : c === 'holster' ? o.t < .37 : u.crPT > 0; return [...(p ? ['repeater'] : c === 'draw' || (c === 'holster' && o.t < .46) ? ['repeater', 'pistol'] : ['pistol']), 'revolver']; } } }));
+    hide: (u, o) => { const coat = root.Crow.bare(u) ? ['long cape'] : []; if (root.Crow.six(u)) return ['repeater', 'pistol', ...coat]; const c = o && o.k > 0 ? o.clip : '', p = c === 'draw' ? o.t >= .07 : c === 'holster' ? o.t < .37 : u.crPT > 0; return [...(p ? ['repeater'] : c === 'draw' || (c === 'holster' && o.t < .46) ? ['repeater', 'pistol'] : ['pistol']), 'revolver', ...coat]; } } }));
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
