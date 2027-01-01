@@ -24,7 +24,6 @@ const { R, Geo, hex, TX, clamp, pen, faceOf, fx, PITCH, INK } = env;
 const { touches, cardOf, CARDS } = window.Tarot;
 fx('Tarot: marks', [['ta.aim', 'Where the card would land, while Q is held or R is on', 1, 0, 1, 1, '']]);
 fx('Tarot: cards', [
-  ['ta.fore', 'Passive: height of the card over them', 84, 20, 250, 2, ' units'],
   ['ta.qSpin', 'Q: rounds a second of the thrown card', 1.85, 0, 6, .05, ''],
   ['ta.held', 'Q: height of the card in her hand', 120, 40, 300, 5, ' units'],
   ['ta.fool', 'W: height of the Fool', 215, 80, 400, 5, ' units'],
@@ -41,7 +40,7 @@ const HUE = ['#5aa9ff', '#ff5a3c', '#52e08a', '#b48cff', '#ffc53a'], GOLD = '#ff
 /* ---------- the cards ----------
    A card lies flat, its middle at 0: 170 wide (x) and 280 high (y, the top of the picture at +y), the front up. Round corners and a gold edge.
    card(front, back) by the names in PICS. The pictures load when a tarot champion is in the match. Until then there is no card */
-const PICS = ['back', 'fool', 'priestess', 'lovers', 'chariot', 'tower', 'star', 'hanged', 'sun', 'wheel'], pic = {}, made = {};
+const PICS = ['back', 'fool', 'lovers', 'chariot', 'tower', 'star', 'hanged', 'sun', 'wheel'], pic = {}, made = {};
 const CW = 85, CH = 140, THICK = 2.5;
 let asked = false;
 function load() {
@@ -135,7 +134,6 @@ function react(e) { // her show events
   if (e.s === 'tarotfool' && e.t) return last(e.d, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
   if (e.s === 'tarotwheel') return last(.5, (k, pos) => { const [x, y] = pos(own); pen.circ(x, y, 70 + 130 * k, 50); pen.fill(GOLD, .35 * (1 - k)); pen.alpha = 1 - k; pen.st(GOLD, 8); pen.alpha = 1; });
-  if (e.s === 'fated' && e.t) return last(.35, (k, pos) => { const [x, y] = pos(e.t); pen.alpha = 1 - k; pen.circ(x, y, 60 + 60 * k, 36); pen.st(LILAC, 9); pen.alpha = 1; });
 }
 /* marks under people, and the moments above. Called once a picture from draw() in game.js */
 function under(units, pos) {
@@ -218,11 +216,6 @@ function tick(items, units, pos, sees, o) {
         for (let i = u.taN + 1; i < SUITS.length; i++) { const a = turn + i / SUITS.length * Math.PI * 2; items.push({ model: card(SUITS[i]), x: x + Math.cos(a) * R0, y: y + Math.sin(a) * R0, z: 95 + 6 * Math.sin(now * 3 + i), ...facing(false), scale: high(h) }); }
         if (u.taN < SUITS.length) items.push({ model: card(SUITS[u.taN]), ...overhead(u, x, y, H / 2 + 3 * Math.sin(now * 5), 30), ...facing(false), scale: high(H) });
       }
-    }
-    /* Foretold: the High Priestess over them, as long as the bonus damage is there. Always in the same place, the chicks of a stun are under the health bar */
-    if (u.fore) {
-      const h = F('ta.fore');
-      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4), 26), ...facing(false), scale: high(h) });
     }
   }
 }

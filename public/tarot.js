@@ -7,7 +7,7 @@
      2  rules           what her keys do
      3  her numbers and cards
 
-   What is kept on others: t.fore (Foretold, see told() below and sick() in engine.js), u.inv with u.fool (W: until when it was the Fool),
+   What is kept on others: u.inv with u.fool (W: until when it was the Fool),
    t.boldT (they deal more damage: her fifth card, bold() in engine.js).
    On her: u.taQ how long Q is held (0: not held), u.taR what is left of R, u.taN how many cards she placed in it, u.taG time to the next one */
 (root => {
@@ -25,30 +25,20 @@ const touches = (z, t) => {
 };
 /* ---------- 2. the rules ---------- */
 const NAMES = ['chariot', 'tower', 'star', 'hanged', 'sun'], T = 1 / 60;
-const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, meet, shield, heal, bold, show, move, cd, dist, halt, after, reveal }) => {
+const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, shove, slow, stun, charm, meet, shield, heal, bold, show, move, cd, dist, halt, after }) => {
   const dm = (u, id, n) => { const K = k(u); return K[n + 'Dmg'] + K[n + 'Up'] * (Math.max(1, u.rank[id]) - 1) + K[n + 'Ap'] / 100 * u.ap; };
   const team = u => w.champs.filter(t => t.team === u.team && !t.dead);
 
-  /* ----- the passive ----- */
-  /* an ability hit does two things, each with its own time. Foretold: the mark with the bonus damage, gone once it is used. Revealed: her
-     team sees them (reveal() in engine.js) */
-  const foretell = (u, t) => {
-    if (CL || t.kind !== 'champ' || t.dead || t.inv > 0) return;
-    if (!t.fore) show(u, 'foretold', { v: 'none', t, x: t.x, y: t.y });
-    t.fore = { by: u, left: k(u).pTime };
-  };
-  /* one of her abilities reaches somebody. f: what else it does to them */
-  const touched = (u, t) => { foretell(u, t); reveal(t, k(u).pSee); };
-  const strike = (u, t, n, f) => { damage(u, t, n, { spell: 1 }); if (t.dead || t.inv > 0) return; if (f) f(); touched(u, t); };
+  const strike = (u, t, n, f) => { damage(u, t, n, { spell: 1 }); if (f && !t.dead && !(t.inv > 0)) f(); };
 
   /* ----- Q, one of five cards that stays on the street ----- */
   /* what a card does. burst: once, to everybody on it when it lands. pulse: twice a second to whoever stands on it. stay: all the time they
-     stand on it. Only a burst makes enemies Foretold, or standing on a card would bring the bonus damage back again and again */
+     stand on it */
   const DOES = [
     { burst: (u, t, K) => shield(t, dm(u, 'q', 'qWard'), K.qShieldT, u), pulse: (u, t, K) => shield(t, dm(u, 'q', 'qWardS') * PULSE, K.qShieldT, u) },
     { burst: (u, t) => strike(u, t, dm(u, 'q', 'qBlow')), pulse: (u, t) => damage(u, t, dm(u, 'q', 'qBlowS') * PULSE, { spell: 1 }) },
     { burst: (u, t) => heal(t, dm(u, 'q', 'qMend'), u), pulse: (u, t) => heal(t, dm(u, 'q', 'qMendS') * PULSE, u) },
-    { burst: (u, t, K) => { slow(t, K.qSlow / 100, K.qSlowT); touched(u, t); }, stay: (u, t, K) => slow(t, K.qSlowS / 100, .2) },
+    { burst: (u, t, K) => slow(t, K.qSlow / 100, K.qSlowT), stay: (u, t, K) => slow(t, K.qSlowS / 100, .2) },
     { stay: (u, t, K) => bold(t, K.qBold / 100, Math.max(.2, K.qBoldT)) }];
   const PULSE = .5;
   /* everybody of the right side whose body touches the card. Champions of her team, every enemy */
@@ -124,14 +114,8 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
     target: (u, key, c) => key === 'w' ? whom(u, c) : null,
 
     /* ----- what the engine and the page ask about her ----- */
-    /* somebody of her team hurt t, who is Foretold: her own basic attacks and anything from the others use the bonus up. She gets the credit */
-    told(u, t, src, o) {
-      if (src === u && !o.basic) return;
-      const K = k(u);
-      t.fore = null;
-      show(u, 'fated', { v: 'none', t, x: t.x, y: t.y });
-      damage(u, t, K.pDmg + K.pUp * (u.level - 1) + K.pAp / 100 * u.ap, { spell: 1, nocrit: 1 });
-    },
+    /* her passive: her whole team sees the ult cooldowns of their enemies on the scoreboard, as long as she is in the match (w.ults in engine.js) */
+    seesUlts: 1,
     again: (u, q) => q === 'q' ? Math.max(0, u.taR || 0) : q === 'e' && u.stT > 0 && first(u) ? u.stT : 0,
     gap: (u, q) => q === 'q' ? Math.max(0, u.taG || 0) : 0,
     lit: (u, q) => q === 'q' ? u.taQ > 0 : q === 'r' ? u.taR > 0 : q === 'e' && u.stT > 0 && !!first(u),
@@ -256,22 +240,17 @@ for (const [id, [name, kit, base, up, ap, n]] of Object.entries(parts)) {
 const add = put => put('tarot', {
   name: 'Tarot', role: 'Support and mage. Her cards help allies and hurt enemies', magic: 1,
   hp: 570, hpG: 98, ad: 50, adG: 2.8, armor: 22, arG: 4, mr: 18, mrG: 2, as: .65, asG: 2, ms: 335, range: 525, body: 56, regen: 3.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .22, shot: 1500,
-  passive: ['The High Priestess', 'Her abilities make enemy champions Foretold and Revealed. Foretold: the next basic attack from her, or any damage from an ally, deals bonus damage and uses it up. Revealed: her whole team sees them for a while, unless they are invisible. Hitting them with another ability starts both over.'],
+  passive: ['The High Priestess', 'She and her allies can see how long each enemy champion has to wait for their ult. It is on the scoreboard, next to their names, and always works, even while she is dead.'],
   q: ['The spread', 'Tap to place the Chariot. Hold to go through the cards, always in the same order, and let go to place the one that is up: the Chariot shields allies, the Tower damages enemies, the Star heals allies, the Hanged Man slows enemies, the Sun makes allies deal more damage. A card stays on the street for a while. The first four do a lot when they land and the rest over time to whoever stands on them. Her own cards help her too. She can walk while holding.'],
   w: ['The Fool', 'Throws a card to the ally under or near the mouse, or up over herself if there is none. When it gets there, for a moment nothing can touch them, but they cannot move or do anything either. What they already started goes on, like a recall, and so do burns they already have.'],
   e: ['The Lovers', 'Throws a card that stays where it lands. Use it again to throw a second one, anywhere in range. The line between them then snaps and hurts the enemies on it. One champion caught is stunned. Two or more are charmed: they walk to each other, slowed by half. Without a second card, part of the cooldown is given back.'],
   r: ['Wheel of Fortune', 'Makes Q ready at once. For a while Q needs no holding and has no cooldown: each press places the next card right away, in the same order, starting with the Chariot. Ends after the fifth card.'],
   cost: { q: [65, 5], w: [75, 5], e: [70, 5], r: [120, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] },
-  dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'pDmg', 'qWait', 'qSpeed', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rGap'],
+  dmg, make: rules, per: { eStun: 'eStunUp', eCharm: 'eCharmUp' } /* these grow with the rank, for the cards */, quiet: [...rows, 'qWait', 'qSpeed', 'wNear', 'eWait', 'eSpeed', 'eBack', 'eStunUp', 'eCharmUp', 'rGap'],
   snd: {}, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
   ai: { q: ['at', 750, 0, 0, .7] /* which card and where: wants and spotFor */, w: ['away', 900, 0, 0, .6, 'hurt'] /* away from the enemy nobody is near the cursor, so it is for herself */, e: ['lead', 750, 1e6, .5, .7], r: ['at', 700, 0, 0, .5] },
   tuneCd: true, look: { run: 'idle', attack: ['idle'], shot: 'card' }, // she only has an idle so far
   kit: {
-    pTime: ['Passive Foretold lasts', 4, ' s'],
-    pSee: ['Passive Revealed lasts', 4, ' s'],
-    pDmg: ['Passive bonus damage at level 1', 20, '', [0, 200, 5]],
-    pUp: ['Passive bonus added per level', 5, ' damage', [0, 40, 1]],
-    pAp: ['Passive bonus from her ability power', 15, '%'],
     qLen: ['Q range', 750, ' units'],
     qWide: ['Q card width', 280, ' units'],
     qDeep: ['Q card depth', 170, ' units'],

@@ -10,12 +10,12 @@ Decided by Clug on 2026-12-23.
 
 ### Passive: The High Priestess
 
-- Any ability that hits an enemy does two separate things to them. Foretold (4 s): they carry one damage bonus. Revealed (4 s): the whole team sees them, unless they are invisible, like Ike while he charges his Q. Each has its own slider.
-- A basic attack from this champion, or any damage from an ally, uses the bonus up. The vision runs on.
-- Another ability hit sets both back to 4 s and puts the bonus back. Never more than one bonus on an enemy at a time.
-- No cooldown.
+Decided by Clug on 2027-01-01, in place of Foretold and Revealed. Nothing of those is left.
 
-Example: Q hits, basic attack (bonus used, still seen), E hits (both are back), basic attack (bonus used, still seen for what is left of the 4 s).
+- She and her allies see the ult cooldown of every enemy champion, on the scoreboard next to their name.
+- Always on, also while she is dead. There is nothing to hit or press.
+- An ult that is not learned yet looks different from one that is ready.
+- Nobody else sees it. In online play the server sends it to her team only.
 
 ### Q: The spread
 
@@ -34,7 +34,6 @@ Five cards, always in the same order. A tap places the first. Holding Q goes thr
 - A card stays for 4 s. It lies where it lands and does not bounce.
 - What it does when it lands is only for who is on it then. Who steps on later gets only what comes over time.
 - Her own cards help her too. Allies are champions, enemies are minions and monsters as well.
-- Only the landing of the Tower and the Hanged Man makes enemies Foretold and Revealed. Standing on a card does not, or the bonus damage would come back again and again.
 
 ### W: The Fool
 
@@ -86,20 +85,18 @@ How they look in the game, picked by Clug on 2026-12-23. Sizes and speeds are sl
 - W: whoever is the Fool is a big Fool card for as long as it lasts.
 - E: two Lovers cards stand upright and turn round.
 - R: the cards she still has circle her, and the next one stands over her.
-- Passive: a small High Priestess over whoever is Foretold, gone once the bonus is used. A pair of see-through eyes over whoever is Revealed (`public/fx/revealed.js`), only while the other team would not see them without it.
+- Passive: only on the scoreboard, nothing in the match.
 
 | Card | Where | File |
 | --- | --- | --- |
-| The High Priestess | Passive | `02-high-priestess.png` |
 | The Chariot, The Tower, The Star, The Hanged Man, The Sun | Q | `07-chariot.png`, `16-tower.png`, `17-star.png`, `12-hanged-man.png`, `19-sun.png` |
 | The Fool | W | `00-fool.png` |
 | The Lovers | E | `06-lovers.png` |
 | Wheel of Fortune | R | `10-wheel-of-fortune.png` |
-| The Moon, Judgement | not used now | `18-moon.png`, `20-judgement.png` |
+| The High Priestess, The Moon, Judgement | not used now | `02-high-priestess.png`, `18-moon.png`, `20-judgement.png` |
 
 ## Details as built
 
-- Passive: enemy champions only. The landing of the Tower and the Hanged Man does it.
 - W: for the champion of her team under the mouse. With nobody under it, whoever of her team is closest to the cursor within 100 units of their body, her too. With nobody there she gets it. The card follows an ally and always lands. On herself it takes the same 0.25 s. A recall, teleport, wind up, dash or basic attack that is under way goes on, and what is pressed meanwhile happens right after. An ally out of range: nothing happens and it stays ready. Burns they already have go on.
 - E: both cards are thrown and fly at 1600, so a near one lands sooner. The first card waits 4 s, then half the cooldown is given back. The line snaps 0.5 s after both have landed. Minions are hurt, only champions count.
 

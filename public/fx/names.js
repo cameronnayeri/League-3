@@ -70,9 +70,6 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
     /* with the card that stays */
     lay = (p, i, n) => { land(p, n); p.zone('tarotlay', p.u.x + ahead.dx * 260, p.u.y + ahead.dy * 260, p.kit.qDeep / 2, 1.6, { fx: ahead.dx, fy: ahead.dy, half: p.kit.qWide / 2, v: (i + 1) * 1e6 }); };
   T('Basic attack', [['Tarot card hit', 'Her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
-  T('Passive', [
-    ['Foretold', 'The High Priestess stands over them.', p => { p.show('foretold', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); p.foe.fore = { by: p.u, left: 2 }; p.after(() => { p.foe.fore = null; }); }, { far: 260, lasts: 1.8, zoom: .7 }],
-    ['Foretold used up', 'The mark is used up.', p => { p.foe.fore = { by: p.u, left: 2 }; p.at(.3, () => { p.foe.fore = null; p.show('fated', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); }); }, { far: 260, lasts: 1.6, zoom: .7 }]]);
   T('Q', [
     ['Tarot Q', 'The whole ability: a tap places the Chariot, and it stays.', p => p.cast('q'), { far: 280, lasts: 5 }],
     ['The Chariot', 'It lands and shields allies.', p => lay(p, 0, 'chariot'), { far: 520, lasts: 2 }],

@@ -1,4 +1,4 @@
-/* The tarot champion: the five cards of Q, the Fool, the Lovers, the Wheel of Fortune and Foretold */
+/* The tarot champion: the five cards of Q, the Fool, the Lovers, the Wheel of Fortune and the ult cooldowns she shows her team */
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000;
 const mk = (set = {}) => {
@@ -50,7 +50,7 @@ const stand = (i, s, late) => { const t = mk(); t.w.set('rules.regen', 0); const
 { const a = stand(4, .2), t = a.t;
   ok('the Sun: allies deal more damage, enemies do not', t.pal.boldT > .9 && near(t.pal.boldBy, .2, .001) && t.u.boldT > 0 && !(a.d.boldT > 0), t.pal.boldT, t.pal.boldBy); t.put(t.pal, X, Y + 900); t.go(.8); const on = t.pal.boldT > 0; t.go(.4); ok('and for 1 s after they step off', on && !(t.pal.boldT > 0)); }
 { const one = by => { const t = mk(), d = t.foe(X + 200, Y); d.hp = HP; if (by) { t.u.boldT = 9; t.u.boldBy = by; } t.s({ k: 'attack', id: d.id }); let got = 0; t.go(1, () => { if (!got && d.hp < HP) got = HP - d.hp; }); return got; }, a = one(0), b = one(.2); ok('that is 20% more', a > 20 && near(b / a, 1.2, .01), a.toFixed(1), b.toFixed(1)); }
-{ const a = stand(1, .1, 1), b = stand(0, .1, 1), e = stand(1, 1.1, 1); ok('who steps on later gets no burst', a.d.hp === HP && !(b.pal.shield > 0)); ok('only what comes over time', near(HP - e.d.hp, hit(e.t, e.d, raw(e.t, 'qBlowS')), 2) && !e.d.fore, (HP - e.d.hp) | 0); }
+{ const a = stand(1, .1, 1), b = stand(0, .1, 1), e = stand(1, 1.1, 1); ok('who steps on later gets no burst', a.d.hp === HP && !(b.pal.shield > 0)); ok('only what comes over time', near(HP - e.d.hp, hit(e.t, e.d, raw(e.t, 'qBlowS')), 2), (HP - e.d.hp) | 0); }
 
 /* ---------- R, Wheel of Fortune ---------- */
 { const t = mk(); card(t, 0); t.go(.6); t.shows.length = 0; const cd = t.u.cd.q; t.s({ k: 'r', x: X, y: Y }); t.go(.05); ok('R makes Q ready again at once', cd > 5 && !(t.u.cd.q > 0) && t.u.taR > 7.9 && t.u.cd.r > 50, cd); t.s({ k: 'q', x: X + 300, y: Y }); t.w.tick(); const quick = t.z('tarotcard').length === 1 && !t.u.cast && !(t.u.taQ > 0); ok('and Q flies at once, not held and with no wind up', quick);
@@ -58,18 +58,17 @@ const stand = (i, s, late) => { const t = mk(); t.w.set('rules.regen', 0); const
 { const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.05); for (let i = 0; i < 20; i++) { t.s({ k: 'q', x: X + 300, y: Y }); t.go(.05); } const n = t.z('tarotcard').length + t.z('tarotlay').length; ok('a short time between two cards', n === 4, n); }
 { const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(7.7); const on = t.u.taR > 0; t.go(.4); ok('it ends after 8 s and Q starts its cooldown', on && !(t.u.taR > 0) && t.u.cd.q > 5); }
 { const t = mk(); t.s({ k: 'r', x: X, y: Y }); t.go(8.2); ok('no card placed: Q stays ready', !(t.u.taR > 0) && !(t.u.cd.q > 0)); t.u.cd.r = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.4); t.s({ k: 'q', x: X + 300, y: Y }); t.go(8); t.u.cd.r = 0; t.shows.length = 0; t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(.6); ok('the next R starts at the shield again', named(t) === 'chariot', named(t)); }
-{ const t = mk(), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(2.5); ok('nothing of the old R: no damage, no Foretold, not Revealed', d.hp === HP && !d.fore && !(d.revT > 0) && !d.took); }
+{ const t = mk(), d = t.foe(X + 6000, Y); t.s({ k: 'r', x: X, y: Y }); t.go(2.5); ok('nothing of the old R: no damage, not Revealed', d.hp === HP && !(d.revT > 0) && !d.took); }
 { const t = mk({ rTime: 3 }); t.s({ k: 'r', x: X, y: Y }); t.go(.1); t.s({ k: 'q', x: X + 300, y: Y }); t.go(3.2); t.u.cd.q = 0; card(t, 1); t.go(.6); ok('after it Q is held again', named(t) === 'chariot,tower', named(t)); }
 
-/* ---------- Foretold ---------- */
-{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); d.hp = HP; card(t, 1); t.go(.42); ok('an ability makes an enemy champion Foretold and Revealed for 4 s', d.fore && near(d.fore.left, 4, .2) && near(d.revT, 4, .2) && !(d.shownT > 0));
-  const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; }); const want = t.u.ad * 100 / (100 + d.armor) + hit(t, d, raw({ K: { xDmg: t.K.pDmg, xUp: t.K.pUp, xAp: t.K.pAp }, u: t.u }, 'x', t.u.level));
-  ok('her next basic attack does bonus damage', t.n('fated') === 1 && near(first, want, 3), first | 0, want | 0); ok('once, then the mark is gone but they stay Revealed', !d.fore && d.revT > 2); t.go(4); ok('and then that runs out too', !(d.revT > 0)); }
-{ const t = mk({ pTime: 1, pSee: 3 }), d = t.foe(X + 400, Y); card(t, 1); t.go(1.9); ok('each has its own time', !d.fore && d.revT > 0, d.revT); t.w.bare[0] = false; t.put(d, 1500, -1500); t.w.tick(); const lit = t.w.lit(0, d.x, d.y), saw = t.w.sees(0, d); ok('her team sees them far away in the dark', !lit && saw); d.revT = 0; ok('and not without it', !t.w.sees(0, d)); }
-{ const t = mk(), k = t.foe(X + 400, Y, 'ike'); card(t, 1); t.go(.42); k.ikQ = 0; const before = t.w.sees(0, k); k.ikQ = 9; const gone = t.w.sees(0, k); k.ikQ = 0; ok('Revealed does not show Ike while he is invisible, and does again after', k.revT > 0 && before && !gone && t.w.sees(0, k)); }
-{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); card(t, 1); t.go(.42); const s = t.u.score.kills; t.put(t.pal, X + 330, Y); t.w.send('pal', { k: 'attack', id: d.id }); t.go(1); ok('an ally uses it up too', t.n('fated') === 1 && !d.fore); }
-
-{ const t = mk(), d = t.foe(X + 400, Y); card(t, 1); t.go(.45); const had = !!d.fore; d.fore = null; t.go(2); ok('standing on the Tower does not bring Foretold back', had && !d.fore); const s = mk(), e = s.foe(X + 400, Y); card(s, 3); s.go(.45); ok('the Hanged Man makes them Foretold too', !!e.fore && e.revT > 3); }
+/* ---------- the passive: her team sees the ult cooldowns of their enemies ---------- */
+{ const t = mk({ qBlowSDmg: 0, qBlowSUp: 0, qBlowSAp: 0 }), d = t.foe(X + 400, Y); card(t, 1); t.go(.45); const h = d.hp; t.s({ k: 'attack', id: d.id }); let first = 0; t.go(1, () => { if (!first && d.hp < h) first = h - d.hp; });
+  ok('nothing of the old passive: her abilities mark and show nobody', !d.fore && !(d.revT > 0) && !t.n('foretold') && !t.n('fated')); ok('and a basic attack after one does no bonus damage', near(first, t.u.ad * 100 / (100 + d.armor), 2), first | 0); }
+{ const t = mk(), e = t.w.join('foe', 1, 'eon'), see = k => (t.w.ults(k) || {})[e.id]; t.w.tick();
+  ok('an enemy who has not learned their ult', see(0) === -1, see(0)); e.rank.r = 1; ok('ready', see(0) === 0, see(0)); e.cd.r = 42.3; ok('the seconds left, rounded up', see(0) === 43, see(0));
+  t.go(2); ok('and it counts down', see(0) === 41, see(0)); ok('only enemies are on the list', Object.keys(t.w.ults(0)).join() === String(e.id), JSON.stringify(t.w.ults(0)));
+  ok('the other team sees nothing', t.w.ults(1) === null); t.u.dead = true; ok('it works while she is dead', see(0) === 41, see(0)); }
+{ const w = M.World(MAPS.city); w.join('a', 0, 'clobber'); w.join('b', 1, 'eon'); w.tick(); ok('without her nobody sees any', w.ults(0) === null && w.ults(1) === null); }
 
 /* ---------- W ---------- */
 { const t = mk(), K = t.K; t.put(t.pal, X + 400, Y); t.s({ k: 'w', x: X + 350, y: Y, id: t.pal.id }); t.go(.2); ok('the Fool is a card on its way first', !(t.pal.inv > 0) && t.n('tarotfoolfly') === 1); t.go(.1); ok('then it reaches the ally under the mouse', t.pal.inv > .4 && t.pal.halt > .4 && !(t.u.inv > 0)); t.go(.4); ok('for 0.5 s', t.pal.inv > 0); t.go(.1); ok('and no longer', !(t.pal.inv > 0) && !(t.pal.halt > 0));

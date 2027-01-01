@@ -1,11 +1,14 @@
-// The tarot champion over a slow line: her cards land once and in the same place on both pages, and holding Q, Foretold, the Lovers and the Wheel reach everybody
+// The tarot champion over a slow line: her cards land once and in the same place on both pages, and holding Q, the Lovers and the Wheel reach everybody, and only her team is told the ult cooldowns
 const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, server, started } = online();
 (async () => {
   await up(server);
   const A = player('Clug', 'tarot'); await until(() => A.code);
   const B = player('Friend', 'clobber', A.code); await until(() => A.lobby && A.lobby.ps ? A.lobby.ps.length > 1 : B.lobby); await wait(300);
+  const C = player('Ally', 'eon', A.code); await until(() => C.lobby); await wait(300);
   A.L.send({ k: 'map', key: 'city' }); await wait(300); A.L.send({ k: 'start' }); await started(A, B); await wait(500);
-  const a = A.M, b = B.M, n = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
+  await until(() => C.M && C.M.ready && C.M.me);
+  const a = A.M, b = B.M, c = C.M, leaks = []; const text = b.text; b.text = m => { if ('ul' in m) leaks.push(m.ul); return text(m); };
+  const n = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length;
   let was = 0; // jumps that are only the test putting her somewhere
   const Y = 2130, place = async (x, x2) => { A.L.send({ k: 'hack', x, y: Y }); B.L.send({ k: 'hack', x: x2, y: Y }); await wait(500); for (const m of [a, b]) m.cmd({ k: 'stop' }); await wait(250); A.ev.length = B.ev.length = 0; was = A.jump; };
   await place(-400, 50); // this gives her levels too
@@ -13,15 +16,15 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
   ok('she has abilities to test', a.me.rank.q > 0 && a.me.rank.e > 0, JSON.stringify(a.me.rank));
 
   const NAMES = ['chariot', 'tower', 'star', 'hanged', 'sun'], cards = P => NAMES.map(s => n(P, 'tarot' + s)).join('');
-  await place(-400, 50); const hp = b.me.hp; let mine = 0, both = null, fore = 0, up1 = 0, back = 0, last = 0;
+  await place(-400, 50); const hp = b.me.hp; let mine = 0, both = null, up1 = 0, back = 0, last = 0;
   a.cmd({ k: 'q', x: 50, y: Y });
   for (let i = 0; i < 24; i++) { await wait(25); if (a.me.taQ < last - .05) back++; last = a.me.taQ || 0; const foe = b.w.champs.find(c => c.key === 'tarot'); up1 = Math.max(up1, foe.taQ || 0); }
   ok('Q is held on her page without jumping back, and the enemy sees it', last > .4 && !back && up1 > .3, last.toFixed(2), back, up1.toFixed(2));
   a.cmd({ k: 'let', a: 'q', x: 50, y: Y, n: a.w.hook(a.me).held(a.me) });
-  for (let i = 0; i < 60; i++) { await wait(25); mine = Math.max(mine, a.w.zones.filter(z => /^tarot(card|lay)$/.test(z.k) && !z.done).length); const z = b.w.zones.find(z => z.k === 'tarotlay'); if (z && !both) both = { x: z.x, half: z.half, r: z.r, v: z.v }; fore = Math.max(fore, ...a.w.champs.filter(c => c.team !== a.me.team).map(c => c.fore && c.revT > 0 ? 2 : 0)); }
+  for (let i = 0; i < 60; i++) { await wait(25); mine = Math.max(mine, a.w.zones.filter(z => /^tarot(card|lay)$/.test(z.k) && !z.done).length); const z = b.w.zones.find(z => z.k === 'tarotlay'); if (z && !both) both = { x: z.x, half: z.half, r: z.r, v: z.v };  }
   ok('the enemy sees where the card lies, as wide as it is', both && Math.abs(both.x - 50) < 12 && both.half === 140 && both.r === 85 && both.v > 2e6, JSON.stringify(both));
   ok('the Tower lands once on both pages', cards(A) === '01000' && cards(B) === '01000', cards(A), cards(B));
-  ok('her page never shows a card twice', mine === 1, mine); ok('it hurts, and her page shows Foretold', b.me.hp < hp && fore === 2, hp - b.me.hp | 0, fore);
+  ok('her page never shows a card twice', mine === 1, mine); ok('it hurts', b.me.hp < hp, hp - b.me.hp | 0);
   ok('and then Q is on cooldown', a.me.cd.q > 4 && !(a.me.taQ > 0), a.me.cd.q);
 
   await place(-400, 50); let stun = 0, line = 0; a.cmd({ k: 'e', x: -100, y: Y }); await wait(700); const waits = a.w.again(a.me, 'e'), one = b.w.zones.filter(z => z.k === 'tarotlover').length; a.cmd({ k: 'e', x: 250, y: Y });
@@ -41,6 +44,11 @@ const { ok, wait, up, online, until } = require('./lib.js'), { srv, player, serv
     await wait(700);
     ok('R: all five cards once on both pages', on > 7 && cards(A) === '11111' && cards(B) === '11111', on, cards(A), cards(B)); ok('the enemy sees how many she still has', seen === 4, seen); ok('and it is over on her page too', !(a.me.taR > 0) && a.me.cd.q > 4, a.me.taR, a.me.cd.q);
   } else ok('she has R', false);
+  /* her passive: both of her team are told when the enemy can use their ult again, the enemy is told nothing */
+  await until(() => { if (b.w.canRank(b.me, 'r')) b.cmd({ k: 'rank', a: 'r' }); return b.me.rank.r; }, 4000);
+  const sees = m => m.ults && m.ults[b.me.id];
+  ok('an ult that is ready shows as ready, for her and for her ally', a.me.team === c.me.team && await until(() => sees(a) === 0 && sees(c) === 0, 3000), sees(a), sees(c));
+  ok('the enemy is never sent any of it', !leaks.length && !b.ults, JSON.stringify(leaks));
   ok('no broken numbers and no jumps', !A.nan && !B.nan && A.jump === was, A.jump - was);
   srv.kill(); process.exit();
 })().catch(e => { console.log(e); srv.kill(); process.exit(1); });
