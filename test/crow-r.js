@@ -28,10 +28,10 @@ const mk = (bot = 0) => {
   ok('R again does nothing', t.n('crowload6') === 1);
   t.hit();
   t.go(20, () => t.n('crowcock') > 0);
-  ok('five normal shots, then the warning', t.n('loose') === 5 && t.gun.special(t.u), t.n('loose'));
+  ok('all normal shots first, then the warning', t.n('loose') === t.K.pMag - 1 && t.gun.special(t.u), t.n('loose'));
   const c = t.last('crowcock').at;
   t.go(5, () => t.n('crowlast') > 0);
-  ok('the sixth is the last bullet, not before the warning is over', t.n('loose') === 6 && t.last('crowlast').at - c >= t.K.pCock, (t.last('crowlast').at - c).toFixed(2));
+  ok('the last in the gun is the last bullet, not before the warning is over', t.n('loose') === t.K.pMag && t.last('crowlast').at - c >= t.K.pCock, (t.last('crowlast').at - c).toFixed(2));
   ok('now the cooldown runs and she reloads', t.u.cd.r > 50 && t.gun.loading(t.u) > 0 && !t.gun.armed(t.u));
   t.go(1);
   ok('no kill, no reset', t.n('crowlasthit') === 1 && t.n('crowagain') === 0 && t.u.cd.r > 50);
@@ -67,9 +67,9 @@ const mk = (bot = 0) => {
   ok('dying with it loses it too', q.u.dead && !q.gun.armed(q.u) && q.u.cd.r > 50);
 }
 {
-  /* five shots with and without it, then back to normal */
-  const five = r => { const t = mk(); if (r) t.r(); t.hit(); t.go(20, () => t.n('loose') >= 5); const l = t.ev.filter(e => e.k === 'loose'); return [t, (l[4].at - l[0].at) / 4]; };
-  const [a, slow] = five(0), [t, fast] = five(1), want = t.u.as + t.u.def.as * t.K.rAs / 100;
+  /* the normal shots with and without it, then back to normal */
+  const some = r => { const t = mk(), n = t.K.pMag - 1; if (r) t.r(); t.hit(); t.go(20, () => t.n('loose') >= n); const l = t.ev.filter(e => e.k === 'loose'); return [t, (l[n - 1].at - l[0].at) / (n - 1)]; };
+  const [a, slow] = some(0), [t, fast] = some(1), want = t.u.as + t.u.def.as * t.K.rAs / 100;
   ok('her attacks are faster while it is loaded', Math.abs(1 / slow - a.u.as) < .03 && Math.abs(1 / fast - want) < .05, (1 / slow).toFixed(2), (1 / fast).toFixed(2));
   t.go(5, () => t.n('crowlast') > 0);
   ok('and normal again once it is fired', Math.abs(t.w.rate(t.u) - t.u.as) < 1e-6);
