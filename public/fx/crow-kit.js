@@ -1,5 +1,5 @@
 'use strict';
-/* How Crow's abilities look: this only hands everything on to the file of each ability, fx/crow-q.js and so on, and fx/crow-bird.js for her passive.
+/* How Crow's abilities look: this only hands everything on to the file of each ability, fx/crow-q.js and so on, and fx/crow-bird.js and fx/crow-long.js for her passive.
    Her basic attack is not in here. world.js makes it once and gives it env, the drawing tools every effect shares (kit.js, library.js, paints.js ...).
 
    A file is  (window.CrowFx ||= {}).q = env => ({ ... })  and returns any of these. All of them are drawing only:
@@ -12,12 +12,14 @@
      shot(s, items, x, y, dx, dy)  a shot of hers (A.beam or A.send) with a name that starts with crow. Return true
    Use the clock of the match, env.NOW, and empty your lists in env.wipe.push(() => ...). A file can also set its button's picture: ICONS['crow.q'] = 'data:...' */
 (window.Effects ||= {}).crowKit = env => {
-  const all = ['bird', 'q', 'w', 'e', 'r'].map(k => window.CrowFx[k](env));
+  const all = ['bird', 'long', 'q', 'w', 'e', 'r'].map(k => window.CrowFx[k](env));
   const first = (n, ...a) => all.some(p => p[n] && p[n](...a)), each = (n, ...a) => { for (const p of all) if (p[n]) p[n](...a); };
   const hers = s => String(s).startsWith('crow');
   return { crowKit: {
     react(e, mine, play) { if (hers(e.s)) each('react', e, mine, play); },
     tick: (items, dt, o) => each('tick', items, dt, o),
+    wait: (her, items, t) => each('wait', her, items, t), // on the home screen
+    birds: () => all[0].birds, // for the tests and the tools
     under: (units, pos) => each('under', units, pos),
     ground: (z, col) => hers(z.k) && first('ground', z, col),
     air: (z, items) => hers(z.k) && first('air', z, items),

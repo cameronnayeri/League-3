@@ -32,7 +32,7 @@ const mk = () => {
   ok('no move holds what swings by itself', !loose.length, loose[0]);
   const H = require('../public/holds.js'), gun = (H.LIST.crow || {}).repeater;
   const D = fs.readFileSync(path.join(__dirname, '../public/fx/drawn-sheets.js'), 'utf8'), cel = fs.readFileSync(path.join(__dirname, '../public/fx/crow-cel.js'), 'utf8');
-  const want = [...new Set(cel.match(/'crow(fl[abc]|hit[ab]|bolt|trail|smoke|wisp)'/g).map(q => q.slice(1, -1)))];
-  ok('every drawing of her shot is there', want.length === 9 && want.every(n => D.includes(`"${n}-small-2"`) && fs.existsSync(at(`fx/drawn-${n}-small-2.png`))), want.length);
+  const want = [...new Set(cel.match(/'crow(fl[abc]|hit[ab]|bolt|trail|smoke|wisp|q(?:bolt|hit|arc|ring)|push|skid|whirl)'/g).map(q => q.slice(1, -1)))];
+  ok('every drawing of her shot, Q and E is there', want.length === 16 && want.every(n => D.includes(`"${n}-small-2"`) && fs.existsSync(at(`fx/drawn-${n}-small-2.png`))), want.length);
   ok('her repeater is there to hold', gun && gun.on === 'handR' && fs.existsSync(at(gun.file)));
 }

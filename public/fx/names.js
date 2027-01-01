@@ -67,6 +67,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 
 /* ---------- Crow ---------- */
 rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
+rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => p.at(.05, () => p.cast('e')), { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
 { const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });

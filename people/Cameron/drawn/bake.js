@@ -67,6 +67,9 @@ const FX = {
   ...Object.fromEntries(Object.entries({ crowfla: [5], crowflb: [5], crowflc: [5], crowbolt: [4, [0, 3]], crowtrail: [9], crowhita: [12], crowhitb: [12], crowsmoke: [17], crowwisp: [14] }).map(([k, [small, loop]]) => [k, { small, px: 1.4, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crow'] }])),
   /* her W, the flashbang (crowflash.js) */
   ...Object.fromEntries(Object.entries({ crowwball: [4, 0, [0, 3], 1.4], crowwbang: [13], crowwring: [9], crowwburn: [8], crowwdust: [16, 16], crowwrise: [17] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crowflash'] }])),
+  /* her Q (crowq.js) and the dust of her roll (crowroll.js) */
+  ...Object.fromEntries(Object.entries({ crowqbolt: [4, [0, 3]], crowqhit: [12], crowqarc: [9], crowqring: [7] }).map(([k, [small, loop]]) => [k, { small, px: 1.3, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crow', 'crowq'] }])),
+  ...Object.fromEntries(Object.entries({ crowpush: 15, crowskid: 14, crowwhirl: 8 }).map(([k, small]) => [k, { small, px: 1.2, far: 0, ways: [2], use: ['kit', 'dust', 'crow', 'crowroll'] }])),
   /* where an ability hits, on the street (marks.js). drunkwash is hers, so it gets the color of her liquor */
   markcats: { small: 27, px: .9, far: 0, ways: [2], use: ['kit', 'marks'] }, drunkwash: { small: 26, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markupper: { small: 27, big: 27, px: 1.1, far: 0, ways: [2], use: ['kit', 'marks'] }, markhay: { small: 27, px: 1.2, far: 0, ways: [2], use: ['kit', 'marks'] }, markstab: { small: 21, px: 1.6, far: 0, ways: [2], use: ['kit', 'marks'] },
   port: { small: 33, far: 0, gen: 1, px: 1, ways: [2], loop: { small: [8, 21] }, in: ['beam', 'spells'] }

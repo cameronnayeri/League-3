@@ -3567,7 +3567,7 @@ function bars(u, x, y) {
   }
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
   /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
-  const mag = full && u.key === 'crow' && !u.dead ? { n: u.crN ?? 6, of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0, last: u.crL > 0 } : null;
+  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? { n: u.crN ?? 6, of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
   const named = net || u.bot;
 
   hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });
@@ -3855,7 +3855,7 @@ function draw(dt) {
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + me.r, 60);
+    pen.circ(mx, my, me.range + (w.hook(me).more ? w.hook(me).more(me) : 0) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {

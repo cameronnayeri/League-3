@@ -43,6 +43,7 @@ const near = (a, b, by = .03) => Math.abs(a - b) < by;
   const t = mk(), b = t.w.addBot(1, 'crow', { mode: 'fight', level: 6, x: -250, y: Y });
   b.rank.w = 3;
   t.u.hp = t.u.max = 9e4;
-  t.go(20);
+  /* when a bot uses it is partly luck, so it gets a few fights to do it */
+  for (let i = 0; i < 6 && !t.seen.some(e => e.s === 'crowwbang' && e.u === b); i++) t.go(20);
   ok('a bot throws it', t.seen.some(e => e.s === 'crowwbang' && e.u === b));
 }

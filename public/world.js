@@ -1424,7 +1424,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
     if (s.k >= 1) s.from = null;
 
-    items.push({
+    s.drawn = {
       ...look,
       model: m,
       x,
@@ -1448,7 +1448,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       ink: INK,
       ...(L.tail && env.litOf(u.id)), // how far his tail (tip) and his arms (paws) are lit, see goro.js
       tips
-    });
+    };
+    items.push(s.drawn); // what sits on them asks for it: on in gfx.js
   }
   const MOVE = {};
   const sample = (c, t) => Gfx.sample(MOVE[c] || (MOVE[c] = Gfx.clipOf(Models.minion, c, Anims)), t);
@@ -2274,6 +2275,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     pen.end();
     const items = bath.items(T, people);
+    const cowgirl = people.find(p => p.model && p.model.key === 'crow');
+    if (cowgirl) crowKit.wait(cowgirl, items, T); // the crow on her hat
     items.push({ model: pen.model });
 
     for (const k of keys) {

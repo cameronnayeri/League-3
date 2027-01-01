@@ -789,6 +789,7 @@ async function faces() {
 const PLACES = [['handR', 'Right hand'], ['handL', 'Left hand'], ['foreR', 'Right forearm'], ['foreL', 'Left forearm'], ['chest', 'Back or chest'], ['hips', 'Hips'], ['head', 'Head'], ['legR', 'Right leg'], ['legL', 'Left leg']];
 function paint() {
   if (!inst) return;
+  $('covers').textContent = covers();
   $('undo').disabled = !past.length;
   $('redo').disabled = !next.length;
   $('items').replaceChildren(...all().map(([k, n]) => el('div', { className: 'hd-it' + (k === S.item ? ' on' : '') }, el('button', { textContent: n, onclick: () => choose(k) }), k === BARE ? '' : el('button', { className: 'eye', textContent: isOff(k) ? 'Hidden' : 'Shown', title: 'Only in this tool', onclick: () => { S.off[k] = !isOff(k); paint(); } }))));
@@ -937,6 +938,14 @@ $('on').onchange = async e => { const h = H()[S.item]; h.on = e.target.value; de
 for (const b of $('like').children) b.onclick = () => { like(b.dataset.v); commit(); };
 for (const b of $('flip').children) b.onclick = () => { if (away(S.item)) return; S.hand = S.joint = ''; toHandle(); handle.quaternion.multiply(Q().setFromAxisAngle(V(+(b.dataset.v === 'x'), +(b.dataset.v === 'y'), +(b.dataset.v === 'z')), Math.PI / 2)); fromHandle(); commit(); };
 
+/* which moves the copied text is about, said next to the button */
+function covers() {
+  const who = Object.keys(doc).filter(k => !same(doc[k], Holds.LIST[k])), mine = who.includes(S.key);
+  if (!who.length) return 'Nothing to copy yet';
+  const own = [...new Set(Object.values(mine ? doc[S.key] : {}).flatMap(h => Object.keys(h.in || {})))].map(title), names = who.filter(k => k !== S.key).map(k => (isMine(k) ? k.slice(3).replace(/\.\w+$/, '') : Holds.SHOW[k].name));
+  const list = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]);
+  return 'Copies ' + (mine ? 'every move' + (own.length ? ` (${list(own)} ${own.length > 1 ? 'have their' : 'has its'} own place)` : '') : '') + (names.length ? (mine ? ', and ' : '') + list(names) : '');
+}
 $('copy').onclick = () => {
   const o = {};
   for (const k in doc) if (!same(doc[k], Holds.LIST[k])) o[k] = doc[k];
