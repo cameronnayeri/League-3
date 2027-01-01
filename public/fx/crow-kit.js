@@ -21,7 +21,7 @@
   const hers = s => String(s).startsWith('crow');
   return { crowKit: {
     react(e, mine, play) { if (hers(e.s)) each('react', e, mine, play); },
-    lever(u, loud, play) { levers.push({ u, loud, play, t: LEVER * Math.min(1, u.def.as / (u.as || u.def.as)) }); },
+    lever(u, loud, play) { levers.push({ u, loud, play, t: LEVER * Math.min(1, u.def.as / ((env.RATE && env.RATE(u)) || u.as || u.def.as)) }); },
     tick(items, dt, o) {
       levers = levers.filter(l => l.u.dead ? false : (l.t -= dt) > 0 || (l.play('crowlever', l.u, 1, l.loud), false));
       each('tick', items, dt, o);

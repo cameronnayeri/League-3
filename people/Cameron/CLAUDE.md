@@ -346,6 +346,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Crow attacks 50% faster from pressing R until the last bullet is fired or lost (R attack speed while it is loaded, in Numbers). The half second warning before the last bullet stays, and the sound of her lever keeps up
 - 2027-01-01: Crow's flashbang has its own drawings: a black ball with a blue light, a white and blue star with ink behind it, a ring as wide as it stuns, dust round a burnt spot
 - 2027-01-01: Clobber's head is 5% smaller than it was, hair and ears with it, in every move. The rest of his body is the same size. `HEAD` in `people/Cameron/clobber/anim.py` is .893 now
 - 2027-01-01: Crow's coat grows with her when her height changes, so her blue shirt no longer shows through the collar

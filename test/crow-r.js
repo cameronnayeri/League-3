@@ -66,3 +66,15 @@ const mk = (bot = 0) => {
   q.w.send('foe', { k: 'attack', id: q.u.id }); q.go(6, () => q.u.dead); q.go(.05);
   ok('dying with it loses it too', q.u.dead && !q.gun.armed(q.u) && q.u.cd.r > 50);
 }
+{
+  /* five shots with and without it, then back to normal */
+  const five = r => { const t = mk(); if (r) t.r(); t.hit(); t.go(20, () => t.n('loose') >= 5); const l = t.ev.filter(e => e.k === 'loose'); return [t, (l[4].at - l[0].at) / 4]; };
+  const [a, slow] = five(0), [t, fast] = five(1), want = t.u.as + t.u.def.as * t.K.rAs / 100;
+  ok('her attacks are faster while it is loaded', Math.abs(1 / slow - a.u.as) < .03 && Math.abs(1 / fast - want) < .05, (1 / slow).toFixed(2), (1 / fast).toFixed(2));
+  t.go(5, () => t.n('crowlast') > 0);
+  ok('and normal again once it is fired', Math.abs(t.w.rate(t.u) - t.u.as) < 1e-6);
+  const q = mk(); q.u.as = 2.2; q.r(); q.hit(); q.go(10, () => q.n('crowlast') > 0);
+  ok('the warning is as long even when she shoots very fast', q.last('crowlast').at - q.last('crowcock').at >= q.K.pCock - .01, (q.last('crowlast').at - q.last('crowcock').at).toFixed(2), q.w.rate(q.u).toFixed(2));
+  const z = mk(); z.r(); z.go(z.K.rTime + .2);
+  ok('lost unfired, it is over too', Math.abs(z.w.rate(z.u) - z.u.as) < 1e-6);
+}
