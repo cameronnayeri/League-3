@@ -281,7 +281,12 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 
 ## Crow's files
 
-- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). No abilities yet: `bare: 1` in her block at the end of `champs.js`. She walks and shoots, her numbers are first guesses and her sounds are borrowed.
+- The cowgirl with a repeater, a marksman. Crow is a placeholder name (key `crow`). Her numbers are first guesses and her sounds are borrowed.
+- Her kit starts at `public/crow.js`: the six shots, the reload, the passive, and how a key is put together (its top explains all of it). Each key has its own rules in `public/crow/q.js` and so on, its look in `public/fx/crow-q.js` and its test. `public/fx/crow-kit.js` hands every show event, zone and shot to those files.
+- Passive: the crow on her hat lets her see further. It flies off when she hurts an enemy champion or is hurt by one, and is back 5 s after the last time (`u.crC`, decided by the server). A second kind is under Practice in the testing tools (`passiveKind` 2): her next shot with the crow there reaches further and heals her a bit. The crow itself is `public/fx/crow-bird.js`, the spot on her hat is `perch` in `SPOTS` in `gfx.js`.
+- Q is one shot that jumps to up to three more enemies, W a short throw that stuns, E a roll that fills her gun, R a special sixth shot that hurts more the less health they have. While it is loaded, E again during the roll rolls once more and goes straight to that shot, with a loud clack half a second before she can fire. A champion killed with it makes R and E ready again. No ability uses up a shot.
+- Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
+- Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.

@@ -156,7 +156,7 @@ const make = A => {
 /* ---------- the block ---------- */
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
-  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pLong: 2, pHeal: 2, pHealUp: 2 },
+  const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pLong: 2, pHeal: 2, pHealUp: 2 },
     passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
     passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
     kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
