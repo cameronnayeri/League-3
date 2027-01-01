@@ -33,6 +33,8 @@ export const WHEAT = { speed: 2.6, settle: .16, trail: .5, hang: .05, whip: .25,
 
 /* a heavy braid down her back, like Crow's. Her arms are not in its way: a rifle coming up threw it over her shoulder */
 export const BRAID = { speed: 1.9, settle: .85, trail: .45, hang: .75, whip: .2, stiff: .55, reach: .2, side: .5, air: .006, kick: .1, most: 2.2, body: [['neck', 'hips', .4], ['head', 'head', .6]] };
+/* the same braid without the long part of her cape: it lies on the shawl, and what hangs below that falls on her back */
+export const BARE = { ...BRAID, free: 1 };
 
 export class Hair {
   /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first.
@@ -112,10 +114,11 @@ export class Hair {
 
   /* which cloth a point of the strand lies on, how far outside it, and where that is next to the two bones of the cloth around it */
   lie(q) {
+    /* free: a piece below the hem of the cloth lies on nothing */
     if (!this.over) return { off: 0 };
     if (!this.ride) return { off: this.above(q) };
     const { A, B, C } = this;
-    let near = 1e9, on = null;
+    let near = 1e9, on = null, below = false;
     for (const cloth of this.overs) for (const c of cloth.c) c.b.forEach((b, i) => {
       const next = c.b[i + 1], last = c.b[i - 1];
       A.setFromMatrixPosition(b.matrixWorld);
@@ -124,11 +127,13 @@ export class Hair {
       const u = Math.min(1, Math.max(0, C.copy(q).sub(A).dot(B) / (B.lengthSq() || 1))), d = C.addScaledVector(B, -u).length();
       if (d < near) {
         near = d;
+        below = u === 1 && !next;
         /* halfway down a piece it is all that piece's, near a joint half the neighbour's */
         const other = u < .5 ? last : next, part = other ? Math.abs(u - .5) : 0;
         on = { cloth, bones: [[b, 1 - part], ...(other ? [[other, part]] : [])] };
       }
     });
+    if (below && this.set.free) return { off: -1e9 };
     return { on: { cloth: on.cloth, bones: on.bones.map(([b, w]) => ({ b, w, p: q.clone().applyMatrix4(b.matrixWorld.clone().invert()) })) }, off: this.above(q, on.cloth) };
   }
 
