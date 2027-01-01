@@ -26,6 +26,11 @@ body{background:var(--soft)}[hidden]{display:none!important}
 #hd-moves{display:flex;flex-wrap:wrap;gap:2px}#hd-moves button{height:26px;padding:0 9px;background:var(--key);font-size:13px;font-weight:600}#hd-moves button:hover{background:#cbd1d7}#hd-moves .on,#hd-moves .on:hover{background:var(--ink);color:#fff}#hd-moves .own::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;background:var(--gold)}
 #hd-time{display:grid;grid-template-columns:72px minmax(0,1fr) 76px 168px;gap:8px;align-items:center}#hd-time .btn{height:28px}#hd-time output{text-align:right;font-size:13px}
 #hd-keys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}#hd-keys dt{font-weight:700}#hd-keys dd{color:var(--mut)}
+#hd-right details,#hd-left details{border-top:1px solid var(--line)}summary{display:flex;align-items:center;height:34px;padding:0 10px;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{background:var(--soft)}summary::before{content:"+";width:16px;font-weight:800}[open]>summary::before{content:"-"}summary span{margin-left:auto;font-weight:600;font-size:12px;color:var(--mut)}
+.hd-top{padding-top:0}#who{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}#who button{min-height:44px;padding:4px;background:var(--key);font-weight:700;text-align:center;line-height:17px}#who button:hover{background:#cbd1d7}#who .on,#who .on:hover{background:var(--ink);color:#fff}
+.hd-sec #todo{font-size:15px;line-height:20px;color:var(--ink);min-height:60px}#ready{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}#ready button{height:36px;background:var(--key);font-weight:600;text-align:center}#ready button:hover{background:#cbd1d7}#ready .on,#ready .on:hover{background:var(--ink);color:#fff}
+#next{height:36px!important;font-size:14px!important}
+#hd-tags button{position:absolute;left:0;top:0;height:24px;padding:0 8px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;white-space:nowrap}#hd-tags button:hover{background:var(--tool)}
 #finger button{padding:0 2px;font-size:12px}#knuckle button{font-size:13px}.seg button:disabled{opacity:.4}
 #hd-text{height:150px;font-size:12px}
 </style></head><body>
@@ -40,54 +45,53 @@ body{background:var(--soft)}[hidden]{display:none!important}
   <aside id="hd-left" class="hd-side">
     <div class="hd-bar">Champion</div><div class="hd-sec"><div class="faces" id="champs"></div><div class="hd-btns"><button class="btn" id="open-body">Open a character</button><button class="btn" id="open-moves">Add moves</button></div><p id="mine-note" hidden></p></div>
     <div class="hd-bar">In their hands</div><div class="hd-sec"><div id="items" style="display:grid;gap:2px"></div><div class="hd-btns"><button class="btn" id="open-item">Add an item</button></div><p>Files: .glb or .fbx. You can also drop them on the page.</p></div>
-    <div class="hd-bar">Keys</div><div class="hd-sec"><dl id="hd-keys"><dt>W E R</dt><dd>Move, turn, size</dd><dt>Arrows</dt><dd>A small step, as you see it. Shift for more</dd><dt>Page up, down</dt><dd>Further, closer, or tip it</dd><dt>Space</dt><dd>Play and pause</dd><dt>, and .</dt><dd>One picture back or on</dd><dt>F</dt><dd>Look at the hand</dd><dt>Esc</dt><dd>Back to the item</dd><dt>B</dt><dd>Hold to see before</dd></dl></div>
+    <details><summary>Keys</summary><div class="hd-sec"><dl id="hd-keys"><dt>W E R</dt><dd>Move, turn, size</dd><dt>Arrows</dt><dd>A small step, as you see it. Shift for more</dd><dt>Page up, down</dt><dd>Further, closer, or tip it</dd><dt>Space</dt><dd>Play and pause</dd><dt>, and .</dt><dd>One picture back or on</dd><dt>F</dt><dd>Look at the hand</dd><dt>Esc</dt><dd>Stop, or back to the item</dd><dt>B</dt><dd>Hold to see before</dd></dl></div></details>
   </aside>
-  <main id="hd-stage"><canvas id="hd-cv" tabindex="0" aria-label="The champion"></canvas><div id="hd-views"></div><div id="hd-note" role="status"></div></main>
+  <main id="hd-stage"><canvas id="hd-cv" tabindex="0" aria-label="The champion"></canvas><div id="hd-views"></div><div id="hd-tags"></div><div id="hd-note" role="status"></div></main>
   <aside id="hd-right" class="hd-side">
     <div id="none" class="hd-sec"><p>Pick an item on the left, or click it in the picture. This champion has none? Add one.</p></div>
     <div id="edit" hidden>
-      <div class="hd-bar"><b id="ed-name"></b></div>
+      <div class="hd-bar">What do you want to place?</div>
       <div class="hd-sec">
-        <div class="seg" id="scope"><button data-v="all">Every move</button><button data-v="one"></button></div>
-        <p id="scope-note"></p>
+        <div id="who"></div>
+        <p id="todo"></p>
+        <div class="seg" id="mode"><button data-v="translate">Move</button><button data-v="rotate">Turn</button><button data-v="scale">Size</button></div>
+      </div>
+      <div id="place" class="hd-sec hd-top">
+        <div class="hd-btns"><button class="btn" id="pick-grip">Click where it is held</button></div>
+        <label class="hd-r">Length<input type="range" id="size" min="-100" max="100" step="1"><output id="size-o"></output></label>
+      </div>
+      <div id="hands">
+        <div class="hd-sec hd-top" id="hold-on"><div class="seg" id="on-item"><button data-v="">Hand is free</button><button data-v="1"></button></div><div class="hd-btns"><button class="btn" id="pick-hand">Click where it holds on</button></div></div>
+        <div class="hd-sec hd-top" id="shape"><b>Finger shape</b><div id="ready"></div></div>
+      </div>
+      <div class="hd-sec hd-top"><div class="hd-btns"><button class="btn" id="next"></button></div></div>
+      <details id="d-item"><summary>Exact numbers and start over</summary><div class="hd-sec">
+        <div class="hd-n" id="n-at"><span>Move</span></div><div class="hd-n" id="n-turn"><span>Turn</span></div>
+        <div class="hd-btns" id="flip"><button class="btn" data-v="x">Turn 90° red</button><button class="btn" data-v="y">green</button><button class="btn" data-v="z">blue</button></div>
         <label class="hd-r" id="onrow" style="grid-template-columns:78px 1fr">Hangs on<select class="drop" id="on"></select></label>
         <div class="hd-btns" id="like"><button class="btn" data-v="gun">Hold like a gun</button><button class="btn" data-v="sword">Like a sword</button></div>
-      </div>
-      <div class="hd-bar">Arrows<span id="arrows-on"></span></div>
-      <div class="hd-sec">
-        <div class="seg" id="mode"><button data-v="translate">Move</button><button data-v="rotate">Turn</button><button data-v="scale">Size</button></div>
-        <div class="seg" id="space"><button data-v="local">Its own directions</button><button data-v="world">Room's directions</button></div>
-      </div>
-      <div id="place">
-      <div class="hd-bar">Place</div>
-      <div class="hd-sec">
-        <div class="hd-btns"><button class="btn" id="pick-grip">Click where it is held</button></div>
-        <div class="hd-n" id="n-at"><span>Move</span></div><div class="hd-n" id="n-turn"><span>Turn</span></div>
-        <label class="hd-r">Length<input type="range" id="size" min="-100" max="100" step="1"><output id="size-o"></output></label>
-        <div class="hd-btns" id="flip"><button class="btn" data-v="x">Turn 90° red</button><button class="btn" data-v="y">green</button><button class="btn" data-v="z">blue</button></div>
         <div class="hd-btns"><button class="btn" id="reset">Put it back</button><button class="btn" id="drop" hidden>Take it away</button></div>
-      </div>
-      </div>
-      <div class="hd-bar">Hands</div>
-      <div class="hd-sec">
-        <div class="seg" id="side"><button data-v="R">Right hand</button><button data-v="L">Left hand</button></div>
-        <div class="hd-btns"><button class="btn" id="grab">Move this hand</button></div>
-        <div class="seg" id="along"><button data-v="1">Item goes along</button><button data-v="">Item stays</button></div>
-        <div class="hd-btns" id="hold-on"><button class="btn" id="on-item"></button><button class="btn" id="pick-hand">Click where it holds on</button></div>
-        <p id="hand-note"></p>
+      </div></details>
+      <details id="d-arm"><summary>Elbow and wrist</summary><div class="hd-sec">
         <div id="arm-rows"></div>
-      </div>
+        <div id="along-row"><p>When you move this hand, the item</p><div class="seg" id="along"><button data-v="1">Comes along</button><button data-v="">Stays there</button></div></div>
+      </div></details>
       <div id="fingers">
-        <div class="hd-bar">Fingers</div>
-        <div class="hd-sec">
-          <div class="hd-btns" id="ready"></div>
-          <div class="seg" id="still"><button data-v="">Follow the move</button><button data-v="1">Always like this</button></div>
+        <details id="d-fingers"><summary>Each finger</summary><div class="hd-sec">
           <div id="curls"></div>
-        </div>
-        <div class="hd-bar">One joint<span id="joint-name"></span></div>
-        <div class="hd-sec"><p>Pick one here, or click a dot on the hand. Then turn it in the picture.</p><div class="seg" id="finger"></div><div class="seg" id="knuckle"><button data-v="1">At the palm</button><button data-v="2">Middle</button><button data-v="3">Tip</button></div><div id="joint-rows"></div></div>
+          <p>While a move plays, the fingers</p><div class="seg" id="still"><button data-v="1">Stay like this</button><button data-v="">Follow the move</button></div>
+        </div></details>
+        <details id="d-joint"><summary>One finger joint<span id="joint-name"></span></summary><div class="hd-sec"><p>Click a small dot on the hand, or pick one here. Then drag a ring.</p><div class="seg" id="finger"></div><div class="seg" id="knuckle"><button data-v="1">At the palm</button><button data-v="2">Middle</button><button data-v="3">Tip</button></div><div id="joint-rows"></div></div></details>
       </div>
-      <div class="hd-sec"><div class="hd-btns"><button class="btn" id="mirror">Copy to the other hand</button><button class="btn" id="hand-reset">Put this hand back</button></div></div>
+      <details id="d-move"><summary>Only for one move<span id="scope-on"></span></summary><div class="hd-sec">
+        <div class="seg" id="scope"><button data-v="all">Every move</button><button data-v="one"></button></div>
+        <p id="scope-note"></p>
+      </div></details>
+      <details id="d-more"><summary>More</summary><div class="hd-sec">
+        <div class="hd-btns" id="hand-more"><button class="btn" id="mirror">Same fingers on the other hand</button><button class="btn" id="hand-reset">Put this hand back</button></div>
+        <p>The arrows point along</p><div class="seg" id="space"><button data-v="local">The thing itself</button><button data-v="world">The room</button></div>
+      </div></details>
     </div>
     <div id="out" hidden><div class="hd-bar">Copy this</div><div class="hd-sec"><p>Paste it to Claude to make it the new standard.</p><textarea id="hd-text" readonly></textarea></div></div>
   </aside>

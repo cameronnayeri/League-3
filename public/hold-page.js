@@ -405,7 +405,7 @@ function frame(t) {
   }
   const from = focus && focus();
   pose();
-  if (from && S.follow) { // the camera goes along with the hand
+  if (from && S.follow && !S.held) { // the camera goes along with the hand
     const d = focus().sub(from);
     camera.position.add(d);
     orbit.target.add(d);
@@ -458,7 +458,7 @@ function marks() {
     if (S.hand !== d) want.push([handBone(d).getWorldPosition(V()), d, '', 1.5]);
     else {
       if (S.joint) want.push([handBone(d).getWorldPosition(V()), d, '', 1.3]);
-      if (inst.palms[d] && camera.position.distanceTo(palmAt(d)) < 320) for (const [f, l] of inst.palms[d].bones.entries()) l.forEach((j, n) => want.push([j.b.getWorldPosition(V()), d, FINGERS[f] + (n + 1), .8]));
+      if ($('d-joint').open && inst.palms[d]) for (const [f, l] of inst.palms[d].bones.entries()) l.forEach((j, n) => want.push([j.b.getWorldPosition(V()), d, FINGERS[f] + (n + 1), .8]));
     }
   }
   while (dots.length < want.length) { const o = new THREE.Mesh(DOT, PLAIN), e = new THREE.Mesh(DOT, EDGE); o.renderOrder = 21; e.renderOrder = 20; e.scale.setScalar(1.35); o.add(e); scene.add(o); dots.push(o); }
@@ -471,6 +471,32 @@ function marks() {
     o.material = S.hand === d && name && name === S.joint ? PICKED : PLAIN;
     o.userData = { d, name };
   });
+  /* each hand that can be picked has its name next to its dot */
+  for (const d of 'LR') {
+    const i = want.findIndex(q => q[1] === d && !q[2]), t = tags[d];
+    t.hidden = i < 0 || S.hand === d;
+    if (t.hidden) continue;
+    const v = want[i][0].clone().project(camera), x = ((v.x + 1) / 2) * wide, y = ((1 - v.y) / 2) * high, left = x < wide / 2;
+    t.style.transform = `translate(${Math.round(x + (left ? -14 : 14))}px,${Math.round(y - 12)}px)` + (left ? ' translateX(-100%)' : '');
+  }
+}
+const NAMES = { R: 'Right hand', L: 'Left hand' }, tags = {};
+for (const d of 'LR') $('hd-tags').append((tags[d] = el('button', { textContent: NAMES[d], hidden: true, onclick: () => go(d) })));
+/* one of the three things to place: the item (''), or a hand. The camera comes closer when it is far away */
+function go(d) {
+  S.picking = '';
+  grab(d);
+  if (d) near();
+}
+function near() {
+  const far = camera.position.distanceTo(orbit.target);
+  pose();
+  const at = focus(), way = camera.position.clone().sub(orbit.target);
+  orbit.target.copy(at);
+  camera.position.copy(at).add(way.setLength(Math.min(far, 230)));
+  S.follow = true;
+  orbit.update();
+  views();
 }
 /* the arrows go to a hand, or one joint of it. Without a hand they go back to the item */
 function grab(d, name = '') {
@@ -478,6 +504,7 @@ function grab(d, name = '') {
   S.hand = d;
   S.joint = name;
   if (d) S.side = d;
+  if (name) $('d-joint').open = true;
   if (name) gizmo.setMode('rotate'); else if (fresh || gizmo.mode === 'scale') gizmo.setMode('translate');
   if (name) gizmo.setSpace('local');
   paint();
@@ -501,7 +528,7 @@ cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.button
 cv.addEventListener('pointerup', e => {
   if (!down || down[2] || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !inst) return;
   const dot = dotAt(e); // a click on a dot, a drag moves the arrows even when they lie over one
-  if (dot) return grab(dot.d, dot.name);
+  if (dot) return dot.name ? grab(dot.d, dot.name) : go(dot.d);
   if (down[3]) return;
   const r = cv.getBoundingClientRect();
   ray.setFromCamera(mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
@@ -524,24 +551,48 @@ function gripAt(point) {
   const d = mainHand(), b = inst.by[S.item];
   if (handBone(d) && under(b, handBone(d))) edit().at = round(palmAt(d).applyMatrix4(W0.clone().invert()).toArray());
 }
-/* the other hand lies flat on the clicked spot, with its index finger towards the far end of the item */
+/* the other hand takes hold there. The click says where along the item. From which side and how slanted is tried out: the way the arm reaches and the wrist bends least */
 function handAt(hit) {
-  const palm = inst.palms[S.hand], n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-  handle.quaternion.copy(handBone(S.hand).getWorldQuaternion(Q()));
-  if (palm) {
-    if (n.dot(ray.ray.direction) > 0) n.negate();
-    n.negate(); // where the palm looks: into the item
-    const s = shapes[S.item], size = s.box.getSize(V()).toArray(), i = size.indexOf(Math.max(...size)), side = V(+(i === 0), +(i === 1), +(i === 2)).transformDirection(W1);
-    if (side.dot(hit.point.clone().sub(palmAt(mainHand()))) < 0) side.negate();
-    side.addScaledVector(n, -side.dot(n));
-    if (side.length() > .2) {
-      side.normalize();
-      const ahead = V().crossVectors(n, side).multiplyScalar(S.hand === 'R' ? 1 : -1);
-      handle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(ahead, side), ahead, side)).multiply(Q().setFromRotationMatrix(palm.frame).invert());
-    }
-  }
+  const d = S.hand, palm = inst.palms[d], parts = shapes[S.item].parts;
+  handle.quaternion.copy(handBone(d).getWorldQuaternion(Q()));
   handle.position.copy(hit.point);
-  fromHandle();
+  if (!palm) return fromHandle();
+  const s = shapes[S.item], size = s.box.getSize(V()).toArray(), i = size.indexOf(Math.max(...size)), along = V(+(i === 0), +(i === 1), +(i === 2)).transformDirection(W1);
+  if (along.dot(hit.point.clone().sub(palmAt(mainHand()))) < 0) along.negate();
+  const out = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  if (out.dot(ray.ray.direction) > 0) out.negate();
+  out.addScaledVector(along, -out.dot(along));
+  if (out.length() < .2) out.crossVectors(along, V(0, 0, 1));
+  if (out.length() < .2) out.set(1, 0, 0);
+  out.normalize();
+  const first = new THREE.Raycaster(), m = parts.map(o => o.material), far = 300;
+  for (const o of parts) o.material = GLOW;
+  const skin = (c, u) => { first.set(c.clone().addScaledVector(u, far), u.clone().negate()); const l = first.intersectObjects(parts, false); return l.length ? l : null; };
+  const through = skin(hit.point, out), mid = through ? through[0].point.clone().lerp(through[through.length - 1].point, .5) : hit.point.clone(); // the middle of it, there
+  const spots = [];
+  for (let n = 0; n < 16; n++) {
+    const u = out.clone().applyAxisAngle(along, (n / 16) * 2 * Math.PI), l = skin(mid, u);
+    for (const slant of [-40, -20, 0, 20, 40]) spots.push([u, l ? l[0].point : hit.point, slant, Math.min(n, 16 - n) * 22.5]);
+  }
+  parts.forEach((o, n) => (o.material = m[n]));
+  const put = ([u, at, slant]) => {
+    const inn = u.clone().negate(), side = along.clone().applyAxisAngle(inn, slant * RAD), ahead = V().crossVectors(inn, side).multiplyScalar(d === 'R' ? 1 : -1);
+    handle.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(ahead, side), ahead, side)).multiply(Q().setFromRotationMatrix(palm.frame).invert());
+    handle.position.copy(at);
+    fromHandle();
+  };
+  let best = null, least = Infinity;
+  const j = palm.wrist;
+  for (const o of spots) {
+    put(o);
+    pose();
+    const e = new THREE.Euler().setFromQuaternion(j.back.clone().multiply(j.rest.clone().invert()).multiply(j.b.quaternion).multiply(j.frame));
+    const bad = Math.abs(e.x / RAD) + 1.3 * Math.abs(e.y / RAD) + .7 * Math.abs(e.z / RAD) + 20 * palmAt(d).distanceTo(o[1]) + .2 * Math.abs(o[2]) + .15 * o[3];
+    if (bad < least) least = bad, best = o;
+  }
+  put(best);
+  const h = now();
+  if (!['pose', 'still', 'curl'].some(f => h[f] && h[f][d])) shapeHand('Grip', d); // it closes too
 }
 
 /* ---------- a new item: a first guess that is close ---------- */
@@ -597,7 +648,7 @@ function say(s) {
 let noted = '';
 const note = s => { noted = s; $('hd-note').textContent = s; };
 function hint() {
-  const s = !there() ? '' : S.picking === 'grip' ? 'Click the spot on the item where the hand holds it. Esc to stop' : S.picking === 'hand' ? 'Click the spot on the item where the other hand goes. Esc to stop' : isOff(S.item) ? 'A match does not show this item in this move. Press Hidden to show it here' : away(S.item) ? 'This item is put away at this moment. Pick another move or moment' : S.before ? 'Before' : short() ? 'The arm is too short for that spot. Move the hand or the item closer' : '';
+  const s = !there() ? '' : S.picking === 'grip' ? 'Click the spot on the item where the hand holds it. Esc to stop' : S.picking === 'hand' ? 'Now click the spot on the item where this hand holds on. Esc to stop' : isOff(S.item) ? 'A match does not show this item in this move. Press Hidden to show it here' : away(S.item) ? 'This item is put away at this moment. Pick another move or moment' : S.before ? 'Before' : short() ? 'The arm is too short for that spot. Move the hand or the item closer' : '';
   if (s !== noted) note(s);
   stage.classList.toggle('pick', !!S.picking);
 }
@@ -690,15 +741,16 @@ const READY = {
   Fist: { Thumb: [35, 45, 40], all: [85, 95, 65] },
   Point: { Thumb: [30, 40, 35], Index: [0, 0, 0], all: [85, 95, 65] }
 };
-function ready(name) {
-  const d = S.side, [o] = hand('pose', d), [c] = hand('curl', d), [s] = hand('still', d), was = o[d] || {};
+const shapeOf = name => { const o = {}; for (const f of FINGERS) (READY[name][f] || READY[name].all).forEach((v, i) => { if (v) o[f + (i + 1)] = [v, 0, 0]; }); return o; };
+function shapeHand(name, d) {
+  const [o] = hand('pose', d), [c] = hand('curl', d), [s] = hand('still', d), was = o[d] || {};
   o[d] = was.wrist ? { wrist: was.wrist } : {};
   delete c[d];
   s[d] = 1;
-  for (const f of FINGERS) (READY[name][f] || READY[name].all).forEach((v, i) => { if (v) o[d][f + (i + 1)] = [v, 0, 0]; });
-  commit();
+  Object.assign(o[d], shapeOf(name));
 }
-for (const n in READY) $('ready').append(el('button', { className: 'btn', textContent: n, onclick: () => ready(n) }));
+const ready = name => { shapeHand(name, S.side); commit(); };
+for (const n in READY) $('ready').append(el('button', { textContent: n, onclick: () => ready(n) }));
 /* from now on the fingers do not follow the move any more, and look as they do at this moment. Or the other way round */
 function still(v) {
   const d = S.side, h = inst.palms[d], [s] = hand('still', d), [o] = hand('pose', d), pd = (o[d] ||= {});
@@ -755,7 +807,6 @@ function paint() {
   $('none').hidden = on;
   if (!on) return;
   const extra = !!h.file, b = inst.by[S.item], alone = own();
-  $('ed-name').textContent = (all().find(q => q[0] === S.item) || [])[1];
   $('scope').children[1].textContent = 'Only ' + (S.clip ? title(S.clip) : 'this');
   $('scope').hidden = !S.clip;
   seg('scope', alone ? 'one' : 'all', v => {
@@ -772,30 +823,54 @@ function paint() {
     }
     commit();
   });
-  $('scope-note').textContent = alone ? 'What you change now is only for this move.' : 'What you change now is for every move without a yellow mark.';
+  $('scope-on').textContent = alone ? 'only ' + title(S.clip) : 'every move';
+  $('d-move').hidden = !S.clip;
+  $('scope-note').textContent = alone ? 'What you change now is only for this move.' : 'What you change now is for every move. Moves with a yellow mark keep their own.';
   $('onrow').hidden = $('like').hidden = $('drop').hidden = !extra;
   $('on').replaceChildren(...PLACES.filter(([k]) => inst.ours[k]).map(([k, n]) => el('option', { value: k, textContent: n, selected: k === h.on })));
   seg('mode', gizmo.mode, v => { mode(v); });
   seg('space', gizmo.space, v => { gizmo.setSpace(v); paint(); });
   $('mode').children[2].disabled = !!S.hand;
   $('mode').children[0].disabled = !!S.joint;
-  $('place').hidden = S.item === BARE;
   for (const k of ['at', 'turn']) for (const q of boxes[k]) q.disabled = !!S.hand;
-  const d = S.side, name = d === 'L' ? 'Left hand' : 'Right hand', mine = S.item !== BARE && handBone(d) && under(b, handBone(d)), onIt = holds(d), arm = !!(inst.ours['arm' + d] && inst.ours['fore' + d] && handBone(d));
+  const d = S.side, thing = (all().find(q => q[0] === S.item) || [])[1], first = mainHand(), other = first === 'R' ? 'L' : 'R', hasArm = q => !!(inst.ours['arm' + q] && inst.ours['fore' + q] && handBone(q));
+  const mine = S.item !== BARE && handBone(d) && under(b, handBone(d)), onIt = holds(d), arm = hasArm(d), flesh = !!inst.palms[d] && inst.palms[d].bones.some(l => l.length);
   const part = S.joint ? `${S.joint.slice(0, -1).replace('Pinky', 'Little')}, ${['at the palm', 'middle', 'tip'][S.joint.slice(-1) - 1]}` : '';
-  $('arrows-on').textContent = 'on ' + (part ? part.toLowerCase() : S.hand ? name.toLowerCase() : 'the item');
-  seg('side', d, v => { S.side = v; if (S.hand) grab(v); else paint(); });
-  $('grab').textContent = S.hand && !S.joint && S.item !== BARE ? 'Done, back to the item' : 'Move this hand';
-  $('grab').classList.toggle('on', !!S.hand && !S.joint);
-  $('grab').disabled = !arm;
-  $('along').hidden = !mine;
+  /* the things to place, in the order that works best */
+  const steps = [...(S.item === BARE ? [] : ['']), ...[first, other].filter(q => handBone(q))], after = steps[steps.indexOf(S.hand) + 1], label = q => (q ? NAMES[q] : thing);
+  $('who').replaceChildren(...steps.map(q => el('button', { className: q === S.hand ? 'on' : '', textContent: label(q), onclick: () => go(q) })));
+  $('next').textContent = after === undefined ? 'Next: see it in every move' : 'Next: ' + label(after).toLowerCase();
+  $('next').onclick = () => {
+    if (after !== undefined) return go(after);
+    S.hand = S.joint = S.picking = '';
+    if (S.item === BARE) S.hand = S.side;
+    S.play = true;
+    look('body');
+    paint();
+    say('Click the moves at the bottom. All good? Press Copy for Claude');
+  };
+  const drag = gizmo.mode === 'rotate' ? 'Drag a ring' : gizmo.mode === 'scale' ? 'Drag a box' : 'Drag an arrow', does = { translate: 'move', rotate: 'turn', scale: 'size' }[gizmo.mode];
+  $('todo').textContent = S.picking ? `Now click the ${thing.toLowerCase()} in the picture, where ${S.picking === 'grip' ? 'the hand' : 'this hand'} should hold it.` : S.joint ? 'Drag a ring to bend this joint. Red opens and closes it.'
+    : !S.hand ? (does === 'move' ? 'Drag an arrow until it sits well in the hand. Press Turn to point it another way.' : does === 'turn' ? 'Drag a ring until it points the right way.' : 'Drag a box to make it bigger or smaller.')
+    : onIt ? `${drag} to ${does === 'turn' ? 'turn this hand on' : 'slide this hand along'} the ${thing.toLowerCase()}. Then pick a finger shape.`
+    : mine ? `Pick a finger shape. ${drag} to ${does === 'turn' ? 'bend the wrist' : 'move the whole arm'}${S.along ? `, the ${thing.toLowerCase()} comes along` : ''}.`
+    : S.item !== BARE && arm ? `Should this hand hold the ${thing.toLowerCase()} too? Press Holds on, then click the spot.`
+    : `${drag} to ${does === 'turn' ? 'bend the wrist' : 'move the hand, the arm follows'}.${flesh ? ' Then pick a finger shape.' : ''}`;
+  $('pick-grip').classList.toggle('on', S.picking === 'grip');
+  $('pick-hand').classList.toggle('on', S.picking === 'hand');
+  $('place').hidden = $('d-item').hidden = !!S.hand || S.item === BARE;
+  $('hands').hidden = $('d-arm').hidden = $('hand-more').hidden = !S.hand;
+  $('mode').children[0].disabled = !!S.joint || (!!S.hand && !arm);
+  $('along-row').hidden = !mine;
   seg('along', S.along ? '1' : '', v => { S.along = !!v; paint(); });
   $('hold-on').hidden = S.item === BARE || mine || !arm;
-  $('on-item').textContent = onIt ? 'Holds on to the item' : 'Let it hold the item';
-  $('on-item').classList.toggle('on', onIt);
-  $('pick-hand').hidden = !onIt;
-  $('hand-note').textContent = !S.hand ? '' : S.joint ? 'Red bends, green goes to the side, blue turns it around.' : onIt ? 'This hand stays on the item in every move. Move and Turn work on it.' : 'Move takes the arm along. Turn bends the wrist.';
-  $('fingers').hidden = !inst.palms[d] || !inst.palms[d].bones.some(l => l.length);
+  $('on-item').children[1].textContent = 'Holds on';
+  seg('on-item', onIt ? '1' : '', v => { if (!!v !== onIt) reach(d, !!v); });
+  $('pick-hand').parentNode.hidden = !onIt;
+  $('shape').hidden = !flesh;
+  $('fingers').hidden = !S.hand || !flesh;
+  const shape = Object.keys(READY).find(n => (now().still || {})[d] && same(shapeOf(n), (({ wrist, ...o }) => o)((now().pose || {})[d] || {})) && !curls().some(Boolean));
+  for (const q of $('ready').children) q.classList.toggle('on', q.textContent === shape);
   seg('still', (now().still || {})[d] ? '1' : '', v => { if (!!v !== !!(now().still || {})[d]) still(!!v); });
   $('joint-name').textContent = part;
   $('finger').replaceChildren(...FINGERS.map((f, i) => { const o = el('button', { textContent: f === 'Pinky' ? 'Little' : f, disabled: !inst.palms[d] || !inst.palms[d].bones[i].length }); o.dataset.v = f; return o; }));
@@ -822,8 +897,7 @@ function reach(d, v) {
   }
   commit();
 }
-$('on-item').onclick = () => reach(S.side, !holds(S.side));
-$('grab').onclick = () => (S.hand && !S.joint && S.item !== BARE ? grab('') : grab(S.side));
+$('d-joint').ontoggle = () => { if (!$('d-joint').open && S.joint) grab(S.hand); };
 $('mirror').onclick = () => {
   const d = S.side, o = d === 'L' ? 'R' : 'L', n = now();
   if (!inst.palms[o]) return say('There is no other hand');
@@ -928,7 +1002,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === 'shift') { gizmo.setRotationSnap(15 * RAD); gizmo.setTranslationSnap(2); return; }
-  if (k === 'escape') { if (S.picking) S.picking = ''; else if (S.joint) grab(S.hand); else if (S.hand && S.item !== BARE) grab(''); return; }
+  if (k === 'escape') { if (S.picking) { S.picking = ''; paint(); } else if (S.joint) grab(S.hand); else if (S.hand && S.item !== BARE) grab(''); return; }
   if (k === 'b') return void (S.before = true);
   if (k === 'w' || k === 'e' || k === 'r') return S.item && mode({ w: 'translate', e: 'rotate', r: 'scale' }[k]);
   if (k === 'f') return look('hand');
@@ -954,7 +1028,7 @@ addEventListener('keyup', e => {
   if (e.key.toLowerCase() === 'b') S.before = false;
 });
 
-window.HOLD = { S, pose, edit, now, H, commit, get inst() { return inst; }, palmAt, W0, W1, handle, camera, orbit, shapes: () => shapes, fromHandle, toHandle, take, reach, choose, move, look, gripAt, grab, ready, still, dots, marks }; // for tests
+window.HOLD = { S, pose, edit, now, H, commit, get inst() { return inst; }, palmAt, W0, W1, handle, camera, orbit, shapes: () => shapes, fromHandle, toHandle, take, reach, choose, move, look, gripAt, grab, go, ready, still, dots, marks }; // for tests
 requestAnimationFrame(frame);
 let first = 'snorkel';
 try { first = localStorage.getItem('hold-last') || first; } catch {}
