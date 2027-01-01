@@ -12,6 +12,6 @@
  "clips": { "walk": { "move": "rifle-run", "stay": "line", "chin": 24 } },
  "speed": 327,
  "props": {}, "shown": {},
- "events": { "attack": 0.19 },
+ "events": { "attack": 0.19, "roll": 0.42 },
  "repeater": { "long": 61, "tex": 1024 }
 }

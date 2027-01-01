@@ -1407,6 +1407,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
 
+    /* L.tumble: a move in which she also turns head over heels, once, between from and to (seconds of the move). Cut short, she turns the rest quickly */
+    if (L.tumble) {
+      const T = L.tumble, full = Math.PI * 2;
+      if (s.act && s.clip === T.clip && s.fresh !== 1) s.far = clamp((s.t - T.from) / (T.to - T.from), 0, 1) * full;
+      else if (s.far > 0 && (s.far += dt * 26) >= full) s.far = 0;
+      if (s.act && s.clip === T.clip && !u.dash && !u.moving) s.v = Math.min(s.v, 80); // she stands: the speed of the dash, still fading, must not start the walk for a moment
+      if (s.far > 0 && s.far < full) look.tumble = { far: s.far, up: T.up, mid: T.mid };
+    }
+
     s.k = Math.min(1, s.k + dt / (s.mix || .1));
     if (s.from) {
       s.from.t += dt;
