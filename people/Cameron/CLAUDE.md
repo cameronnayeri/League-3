@@ -336,6 +336,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
+- 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem
 - 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above
 - 2027-01-01: Crow has her splash art, in the list on the right of the menu and as her portrait
 - 2027-01-01: Crow wears her jacket, a long cape with a short one over the shoulders. Her gun, braid and cloth no longer shake: she carries the rifle in both hands while she walks, the braid lies on the outside of the jacket and goes with it, and quick turns cannot whip either of them round. A move that fades into itself (her next shot) no longer throws the arms out for a moment, for every champion
