@@ -67,7 +67,7 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 
 /* ---------- Crow ---------- */
 rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
-rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => { const d = .38, r = 300, x = p.u.x, y = p.u.y, N = 22; p.show('croweroll', { v: 'none', dx: ahead.dx, dy: ahead.dy, d, r, n: 1 }); for (let i = 1; i <= N; i++) p.at(d * i / N, () => { p.u.x = x + ahead.dx * r * i / N; p.u.y = y + ahead.dy * r * i / N; }); }, { far: 480, lasts: 1.6 }]]);
+rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => p.at(.05, () => p.cast('e')), { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
 { const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });

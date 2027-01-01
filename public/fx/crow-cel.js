@@ -66,7 +66,7 @@ return {
   show: {
     crowq: stretch, crowqhop: stretch,
     /* the crown stands at their feet and leans the way the bullet went. It is larger for each one the bullet has killed before, like the damage */
-    crowqhit(e) { const t = e.t, [x, y] = t ? pos(t) : [e.x, e.y], big = (t && t.kind === 'minion' ? .68 : .9) * (1 + .14 * Math.min(3, e.hard || 0)); show('crowqhit', { x, y, stand: 1, dx: (e.dx || 0) < 0 ? -1 : 1, near: 60, size: big }); env.light({ x, y, z: 90, r: 320, color: BLUE, power: 1.2 }); },
+    crowqhit(e) { const t = e.t, [x, y] = t ? pos(t) : [e.x, e.y], big = (t && t.kind === 'minion' ? .68 : .9) * (1 + .14 * Math.min(3, e.hard || 0)); show('crowqhit', { x: x + (e.dx || 0) * 20, y: y + (e.dy || 0) * 20, stand: 1, dx: (e.dx || 0) < 0 ? -1 : 1, near: 60, size: big }); env.light({ x, y, z: 90, r: 320, color: BLUE, power: 1.2 }); },
     /* dust where she pushes off, thin arcs over her while she turns, and the long skid where she comes down */
     croweroll(e, u) { const [x, y] = pos(u), l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l, side = dx < 0 ? -1 : 1, d = e.d || .4, small = e.r != null && e.r < 90;
       show('crowpush', { x: x - dx * 20, y: y - dy * 20, stand: 1, dx: -side, size: .92 });
