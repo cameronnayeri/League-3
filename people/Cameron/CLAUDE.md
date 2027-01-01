@@ -361,6 +361,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: The shots of Crow's pistol (her second Q, Quick draw) are reddish orange: flash, bullet, trail, hit and the light on the street. Her repeater stays blue
+- 2027-01-01: The blue at the foot of Crow's long cloak is twice as strong, so it shows in a match
 - 2027-01-01: Minions walk around towers, stop at the next tower that can be hit, spread over the enemy wave and go back to their lane, like in League. The outer towers of the Train map can be hit from the start, before they wrongly waited for an inhibitor tower
 - 2027-01-01: Crow has a second Q to try, Quick draw: she takes out a pistol for six very fast, hard shots from half her range, and her repeater keeps its shots. Bounce shot is still the start, the switch is in the testing tools under Practice while you play her (`qKind`). The pistol, its moves and sounds are stand ins
 - 2027-01-01: Eon has a splash art, in the list on the right of the menu and as the portrait. Everybody in the menu has one now
