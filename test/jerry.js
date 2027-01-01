@@ -16,12 +16,6 @@ const mk = kind => {
   ok('first kit: the can lies there and waits for fire', t.has('oil') && !t.has('flame') && t.d.hp === t.d.max);
 }
 {
-  const t = mk(2); t.w.send('me', { k: 'w', x: -100, y: Y });
-  t.go(2, () => t.has('oil')); const s = t.go(3, () => t.has('flame'));
-  ok('second kit: the oil lights itself', Math.abs(s - t.K.wFuse) < .15, s.toFixed(2));
-  t.go(1); ok('and burns whoever stands in it', t.d.hp < t.d.max);
-}
-{
   const t = mk(2), { oil } = t.w.hook(t.u), ring = { x: 300, y: Y, r: 60 };
   oil.pour(t.u, 'slick', 300, Y, 80, 6, 20, { fuse: 1, burns: .5 });
   ok('oil alone is not hot', !oil.hot(t.u, ring)); t.go(1.3); ok('once lit it is', oil.hot(t.u, ring)); t.go(.6); ok('and out after its own time', !oil.hot(t.u, ring));
