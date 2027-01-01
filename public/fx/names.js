@@ -67,6 +67,12 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 
 /* ---------- Crow ---------- */
 rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
+{ const near = (p, n) => { p.u.crL = 1; p.u.crN = n; p.after(() => { p.u.crL = 0; p.u.crN = 6; }); };
+  rows('crow', 'R', [
+    ['Last bullet loaded', 'The special round tumbles over her gun in ribbons of smoke and the breech snaps shut on it.', p => { near(p, 4); p.show('crowload6', { v: 'none' }); }, { far: 480, lasts: 1.8, zoom: .7 }],
+    ['Last bullet ready', 'The warning: a ring with lightning slides back over the barrel, and a small one stays at the muzzle.', p => { near(p, 1); p.show('crowcock', { v: 'none', d: .5 }); p.hold(2, () => { p.u.crL = 1; p.u.crN = 1; }); }, { far: 480, lasts: 2.2, zoom: .7 }],
+    ['Last bullet shot', 'The whole shot: one picture in ink, the blast, rings along the way, and right through whoever it hits.', p => { near(p, 1); p.hit(); }, { far: 520, lasts: 2 }],
+    ['Last bullet kill', 'Whoever it kills breaks into black plates in front of a pale light.', p => { p.show('crowlasthit', { v: 'none', x: p.foe.x, y: p.foe.y }); p.show('crowagain', { v: 'none' }); }, { far: 420, lasts: 1.8 }]]); }
 rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => p.at(.05, () => p.cast('e')), { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
