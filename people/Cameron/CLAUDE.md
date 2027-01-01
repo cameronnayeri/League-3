@@ -331,6 +331,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: The crow cowgirl is in the game, called Crow for now: her model repaired, a stalk of wheat in her mouth that bobs, her own walk, a shot with her repeater, no abilities yet. She and the repeater are in the Held items tool (`/hold`), where Cameron places the gun
+- 2027-01-01: Snorkel holds her water pistol and sniper where Cameron placed them in the held items tool (`LIST` in `public/holds.js`)
 - 2027-01-01: A tool to put guns, swords and other things in hands: `/hold`, also under Workshop in the menu (Held items). Pick a champion, drag the item, turn it, size it, close the fingers and let the other hand hold on, while any of their moves plays. It takes new items and new characters from .glb and .fbx files. What you try shows in your own matches at once. Copy for Claude gives the numbers for everyone
 - 2027-01-01: Servo, Boulder and Tarot have splash arts, in the list on the right of the menu and as their portraits. Servo's placeholder portrait is gone. On `main` too
 - 2026-12-29: On `main` (PR 34): everything new up to v340. The new kits of Ike, Roamer and Snorkel, Snorkel's two shot R, bodies, ghosted, splash arts, portraits, the face in the bar, Shift, Clobber's W and R effects. Still only on the Cameron branch: Tarot and Teleport in style 2, style 5, chromas, the new HP bars, the music
