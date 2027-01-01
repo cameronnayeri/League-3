@@ -59,6 +59,17 @@ const mk = () => {
   ok('each key has its own', H.r() === 4 && H.own === 'q' && H.need(0, 'q') === 'no' && H.need(0, 'w') === '');
   ok('a hook nobody has is not there', !H.fire && !H.hid && !H.again);
 }
+{
+  const t = mk(), { w, u, gun } = t;
+  const spend = () => { w.send('me', { k: 'attack', id: t.d.id }); t.go(3, () => gun.left(u) < 6); w.send('me', { k: 'stop' }); w.send('me', { k: 'move', x: u.x - 1500, y: Y }); };
+  t.go(.1); spend();
+  const had = gun.left(u), wait = t.go(8, () => gun.loading(u) > 0);
+  ok('she reloads by herself after a while', had < 6 && Math.abs(wait - t.K.pIdle) < .3, had, wait.toFixed(2));
+  t.go(2); ok('and then the gun is full', gun.left(u) === 6 && t.n('crowload') === 1);
+  t.go(6); ok('a full gun is left alone', t.n('crowload') === 1);
+  gun.arm(u); u.crR = 15; u.crN = 4; t.go(6);
+  ok('not while the special bullet is in', gun.left(u) === 4 && t.n('crowload') === 1);
+}
 /* everything together: R, E, E again, the special shot, a kill, and R and E are ready again. Q in between uses no shot */
 {
   const t = mk(), { u, d, w, gun } = t;

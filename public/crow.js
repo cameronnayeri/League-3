@@ -28,7 +28,8 @@
      gun.left(u)      shots left, 0 to gun.size(u). 0 only while she reloads
      gun.loading(u)   seconds until the reload is done, 0 when she is not reloading
      gun.reload(u)    full again at once, and a reload that is running stops (for E)
-     gun.start(u)     starts the normal reload, which takes pLoad seconds. It starts by itself after the last shot
+     gun.start(u)     starts the normal reload, which takes pLoad seconds. It starts by itself after the last shot,
+                      and when she has not shot or used an ability for pIdle seconds, but not while the special bullet is in
      gun.arm(u)       the special bullet goes in as the last shot (for R). It stays through reloads until it is fired, or gun.disarm(u)
      gun.armed(u)     true while it is in the gun
      gun.skip(u)      straight to the last shot (for E): one shot left, no reload. She cannot fire for pCock seconds, with the show event
@@ -81,7 +82,13 @@ const gunOf = ({ k, show }) => {
       if ((u.crT -= T) <= 1e-6) return gun.reload(u);
       u.wind = null; u.atk = Math.max(u.atk, u.crT); // no shots while she reloads
     },
-    fresh(u) { u.crN = size(u); u.crT = u.crL = 0; }
+    /* she reloads by herself when she has not shot or used an ability for pIdle seconds. Not with the special bullet in: a full gun would put it further away */
+    busy(u) { u.crI = 0; },
+    idle(u) {
+      if (u.wind || u.cast || u.dash || u.crT > 0 || gun.armed(u) || gun.left(u) >= size(u)) return void (u.crI = 0);
+      if ((u.crI = (u.crI || 0) + T) >= k(u).pIdle) { u.crI = 0; gun.start(u); }
+    },
+    fresh(u) { u.crN = size(u); u.crT = u.crL = u.crI = 0; }
   };
   return gun;
 };
@@ -138,14 +145,14 @@ const join = (all, by) => {
   H.need = (u, k) => by[k] && by[k].need ? by[k].need(u, k) : '';
   if (of('note').length) H.note = u => of('note').map(f => f(u)).filter(Boolean).join(', ');
   for (const n of ['own', 'leads', 'pals']) H[n] = [...KEYS].filter(k => by[k][n]).join('');
-  for (const k of KEYS) H[k] = (u, c) => by[k][k](u, c);
+  for (const k of KEYS) H[k] = (u, c) => { u.crI = 0; return by[k][k](u, c); };
   return H;
 };
 const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed: (u, t, s) => gun.spend(u, s), tick: gun.tick, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); gun.spend(u, s); }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -157,9 +164,9 @@ const make = A => {
 /* o is the rest of her block, in champs.js: her name, health and so on */
 const kit = o => {
   const c = { ...o, make, tuneCd: true, cd: {}, dmg: {}, ai: {}, pics2: { passive: 'crow.passive2' }, quiet: ['passiveKind', 'pMag', 'pCock'], only: { pSee: 1, pLong: 2, pHeal: 2, pHealUp: 2 },
-    passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
-    passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds six shots, then she reloads.'],
-    kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
+    passive: ['Lookout', 'The crow on her hat lets her see further. It flies off when she fights an enemy champion, and comes back once the fight is over. Her repeater holds six shots, then she reloads. She also reloads when she has not shot or used an ability for a while.'],
+    passive2: ['Parting shot', 'While the crow is on her hat, her next basic attack reaches further and heals her a little when it lands. Firing it scares the crow off, and so does fighting an enemy champion. It comes back once the fight is over. Her repeater holds six shots, then she reloads. She also reloads when she has not shot or used an ability for a while.'],
+    kit: { passiveKind: ['Passive (the long shot is 2)', 1, ' of 2'], pLong: ['Passive long shot reaches further by', 150, ' units', [0, 500, 10]], pHeal: ['Passive long shot heals at level 1', 15, '', [0, 200, 1]], pHealUp: ['Passive long shot heals more each level', 3, '', [0, 30, .5]], pSee: ['Passive sees further by', 450, ' units'], pBack: ['Passive crow is back after', 5, ' s'], pMag: ['Passive shots in the gun', 6, '', [1, 12, 1]], pLoad: ['Passive reload takes', 1.8, ' s'], pIdle: ['Passive reloads by herself after', 4, ' s without a shot or ability', [.5, 20, .5]], pCock: ['Passive wait before a skipped to last shot', .5, ' s', [0, 2, .05]] } };
   for (const k of KEYS) {
     const p = parts[k];
     c[k] = p.card; c.cd[k] = p.cd;
