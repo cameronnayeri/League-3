@@ -2153,7 +2153,7 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="mana"><i id="mp"></i><span id="mpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span><b id="hpb"></b></div><div class="mana"><i id="mp"></i><span id="mpn"></span><b id="mpb"></b></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
@@ -2241,19 +2241,22 @@ function sheet(s = Net.stats(w, me), def = me.def) {
     ['Ability power', s.ap, f, ''],
     ['Attack speed', s.rate, v => String(+v.toFixed(2)), 'Attacks a second'],
     ['Crit', s.crit, v => f(v) + '%', `Basic attacks crit for ${s.critBy}% damage`],
-    ['Armor pen', s.pen, v => f(v) + '%', 'Ignores this much armor'],
-    ['Magic pen', s.mpen, v => f(v) + '%', 'Ignores this much magic resist'],
+    ['Flat armor pen', s.fpen, f, 'Ignores this much armor, before armor pen in %'],
+    ['Flat magic pen', s.fmpen, f, 'Ignores this much magic resist, before magic pen in %'],
+    ['Armor pen', s.pen, v => f(v) + '%', 'Ignores this share of the armor that is left'],
+    ['Magic pen', s.mpen, v => f(v) + '%', 'Ignores this share of the magic resist that is left'],
     ['Life steal', s.steal, v => f(v) + '%', `Works on ${drains} only`],
     ['Heal and shield', s.hsp, v => f(v) + '%', 'Makes yours this much bigger'],
     ['Armor', s.armor, f, `${cut(s.armor)} physical damage`],
     ['Magic resist', s.mr, f, `${cut(s.mr)} magic damage`],
-    ['Regen', s.regen, f, 'Health a second'],
-    ['Mana regen', s.mreg, f, 'Mana a second'],
     ['Tenacity', s.ten, v => f(v) + '%', 'Stuns and slows are this much shorter'],
     ['Haste', s.haste, f, 'Shorter cooldowns'],
+    ['Attack range', s.range, v => String(Math.round(v)), 'How far basic attacks reach'],
     ['Move speed', s.ms, v => String(Math.round(v)), 'Right now, with everything that speeds you up or slows you']
   ].filter(q => q[1] != null).map(([n, v, say, more]) => [n, say(v), more]); // a minion has only some of them
 }
+/* what comes back a second, at the right end of the health and mana bars, here and in the target frame */
+const aSec = v => v > 0 ? `+${+v.toFixed(1)}/s` : '';
 const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
 function mine() {
   const box = $('mine');
@@ -2407,7 +2410,7 @@ function tip() {
 
 /* the target frame, see target.js */
 const target = Target({
-  el, face, itemPic, icon, sheet,
+  el, face, itemPic, icon, sheet, aSec,
   txt: (e, t) => txt(e, t),
   css: (e, k, v) => css(e, k, v),
   look: id => wire && wire.send({ k: 'look', id }),
@@ -4555,6 +4558,8 @@ function hud(dt) {
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
   css($('mp'), 'width', ((me.mana / Math.max(1, me.manaMax)) * 100).toFixed(1) + '%');
   txt($('mpn'), me.manaMax ? `${Math.floor(me.mana)} / ${me.manaMax}` : '');
+  txt($('hpb'), me.dead ? '' : aSec(w.heals(me)));
+  txt($('mpb'), me.dead || !me.manaMax ? '' : aSec(w.manaBack(me)));
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
   mine();
