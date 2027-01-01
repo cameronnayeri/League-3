@@ -1,7 +1,7 @@
 // Crow's second passive over a slow line: both pages agree about the one long shot, and it heals her
 const { ok, wait, up, until, online } = require('./lib.js');
 const { srv, player, server, started } = online();
-const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; // 5 s instead of 15, so the test is short
+const ID = 'CHAMPS.crow.kit.passiveKind', BACK = 'CHAMPS.crow.kit.pLongBack'; // 5 s instead of 10, so the test is short
 (async () => {
   await up(server);
   const A = player('Cam', 'crow');
