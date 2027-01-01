@@ -295,6 +295,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 - Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
 - `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
+- The crow on her hat is `public/assets/held/crowbird.glb`, made from Cameron's Tripo model by `people/Cameron/crow/bird.py`: new bones so its wings fold, and the moves `sit`, `off`, `fly`, `glide` and `land`, each a small function of time in there. `public/fx/crow-bird.js` plays it and only follows `u.crC`: `SEAT` is its place on the brim, `FEEL` how it flies. It also leaves when she dies and comes back to her after. `test/crow-bird.js` checks it.
+- For any item: `on` in `gfx.js` puts it on a bone of another item in the same picture, so it never trails behind. `s.drawn` in `world.js` is the item a champion was drawn with.
 
 ## Shift and an ability
 
@@ -344,6 +346,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
 - 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
+- 2027-01-01: The cowgirl's crow sits on her hat, looks about and ruffles its wings. It flies off when a fight starts and lands on the hat again when it is over
 - 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
 - 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
 - 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem

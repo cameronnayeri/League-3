@@ -532,7 +532,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 /* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
-const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], perch: ['head', [10.5, 9.6, -3]] /* on the brim of Crow's hat, for her bird */ };
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -1756,6 +1756,19 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     return inst;
   }
   /* where everything in one copy is now. The parts of a plain mesh never move in it, so a copy that did not move is done at once */
+  /* an item that sits on a bone of another one, like the crow on Crow's hat: on: { it: that item, earlier in the list, bone, at: the spot and turn: how it is turned
+     (a quaternion), both seen from the bone, far: [x, y, z] how far it still is from there, loose: 1 it turns the way its own face and roll say, 0 with the bone }.
+     It is worked out after the other one has its pose, so it never trails behind. Gives its turn, and its place goes on the item */
+  const SEAT = { p: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), s: new THREE.Vector3(), back: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))).invert() };
+  function seated(it) {
+    const o = it.on, to = o.it.instPic === solid.pic && o.it.inst, b = to && to.by[o.bone];
+    if (!b) return null;
+    if (to.done !== solid.pic) settle(to);
+    b.matrixWorld.decompose(SEAT.p, SEAT.q, SEAT.s);
+    SEAT.p.fromArray(o.at).applyMatrix4(b.matrixWorld);
+    [it.x, it.y, it.z] = SEAT.p.toArray().map((v, i) => v + (o.far ? o.far[i] : 0));
+    return SEAT.q.multiply(SEAT.r.fromArray(o.turn)).multiply(SEAT.back);
+  }
   function settle(inst) {
     const obj = inst.obj;
     inst.done = solid.pic;
@@ -2542,9 +2555,13 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       const obj = inst.obj;
       const s = it.scale || 1;
 
+      it.inst = inst;
+      it.instPic = solid.pic;
+      const seat = it.on && seated(it);
       obj.visible = true;
       obj.position.set(it.x || 0, it.y || 0, it.z || 0);
       obj.rotation.set(it.roll || 0, 0, it.face || 0, 'ZYX');
+      if (seat) obj.quaternion.slerp(seat, 1 - (it.on.loose || 0));
       const sz = it.size;
       obj.scale.set(s * (sz ? sz[0] : 1), s * (sz ? sz[1] : 1), s * (sz ? sz[2] : 1));
       if (it.flip) {
