@@ -25,7 +25,7 @@ const { srv, player, server, started } = online();
   await wait(40);
   ok('her own page loads it at once', a.me.crL === 1 && cnt(A, 'crowload6') === 1);
   await wait(500);
-  ok('the other page sees it', crow() && crow().crL === 1 && crow().crN === 6 && cnt(B, 'crowload6') === 1);
+  ok('the other page sees it', crow() && crow().crL === 1 && crow().crN === a.me.def.kit.pMag && cnt(B, 'crowload6') === 1);
   let off = 0, big = 0;
   const see = setInterval(() => { if (b.w.rshots.some(s => s.key === 'crow' && s.big)) big = 1; if (a.me.crL && crow() && Math.abs(a.me.crN - crow().crN) > 1) off++; }, 10);
   a.cmd({ k: 'attack', id: foe().id });

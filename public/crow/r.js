@@ -1,17 +1,18 @@
 'use strict';
 /* Crow's R, Last bullet. What belongs in here is explained at the top of public/crow.js, how it looks is in public/fx/crow-r.js.
-   R loads a special bullet as the last of her six (gun.arm). She fires the others first, as normal attacks, and everybody sees the count over her head.
+   R loads a special bullet as the last one in her gun (gun.arm), however many it holds (pMag). She fires the others first, as normal attacks, and everybody sees the count over her head.
    The special one is a normal attack that also deals the damage below, more the less health the target has left once it lands. Killing a champion with it
    makes R and E ready again. Before she can fire it she waits pCock seconds while the gun glows and clacks (crowcock), however she got there: here when she
    shot down to it, or pressed R with one shot left, and in gun.skip() for the second roll of E. Not fired within rTime seconds (u.crR) it is gone.
+   From pressing R until the bullet is fired or gone (gun.armed) all her attacks are faster, rAs % of her attack speed at level 1. The wait before the special shot stays pCock.
    The cooldown starts when it is fired or gone. Show events: crowload6 loaded, crowcock, crowlast { x, y } fired at that spot, crowlasthit, crowagain the reset, crowlost */
 (root => {
 const T = 1 / 60;
 const part = (root.CrowParts ||= {}).r = {
-  card: ['Last bullet', 'Loads a special bullet as the last of her six shots. Everyone sees how many shots are left before it. It is a basic attack that deals bonus damage, more the less health the target has left. Her gun glows and clacks loudly shortly before she can fire it. While it is loaded, she can use her roll a second time to skip straight to it. Killing a champion with it makes R and E ready again.'],
+  card: ['Last bullet', 'Loads a special bullet as the last shot in her gun. She attacks faster until it is fired. Everyone sees how many shots are left before it. It is a basic attack that deals bonus damage, more the less health the target has left. Her gun glows and clacks loudly shortly before she can fire it. While it is loaded, she can use her roll a second time to skip straight to it. Killing a champion with it makes R and E ready again.'],
   cd: [90, 75, 60],
   dmg: { r: ['Last bullet', [100, 150, 200], { plus: .5 }] },
-  kit: { rMore: ['R more damage at no health left', 200, '%', [0, 500, 10]], rTime: ['R bullet stays loaded', 15, ' s', [3, 60, 1]] },
+  kit: { rAs: ['R attack speed while it is loaded', 50, '%', [0, 200, 5]], rMore: ['R more damage at no health left', 200, '%', [0, 500, 10]], rTime: ['R bullet stays loaded', 15, ' s', [3, 60, 1]] },
   ai: ['at', 620],
   make: ({ CL, k, dm, damage, show, cd }, gun) => {
     /* her next shot is the special one: everybody is warned, and she cannot fire right away */
@@ -20,6 +21,7 @@ const part = (root.CrowParts ||= {}).r = {
     const over = u => { u.crR = u.crHad = 0; cd(u, 'r'); };
     return {
       own: true,
+      rate: (u, v) => gun.armed(u) ? v + u.def.as * k(u).rAs / 100 : v,
       need: u => gun.armed(u) ? 'The last bullet is already loaded' : '',
       lit: u => gun.armed(u),
       tags: u => [gun.armed(u) && { a: 'r', n: gun.left(u), t: u.crR, of: k(u).rTime }],
