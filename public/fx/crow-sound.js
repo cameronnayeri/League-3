@@ -17,7 +17,7 @@ window.CrowSound = env => {
       const u = e.u, v = mine ? 1 : .55;
       if (k === 'loose') {
         shots.set(u.id, { at: env.NOW, s: play('crowshot', u, 1, v) });
-        later.push({ n: 'crowlever', u, v, t: LEVER * Math.min(1, u.def.as / (u.as || u.def.as)) }); // sooner when she shoots faster
+        later.push({ n: 'crowlever', u, v, t: LEVER * Math.min(1, u.def.as / ((env.RATE && env.RATE(u)) || u.as || u.def.as)) }); // sooner when she shoots faster
       } else if (!now(big, u)) hits.set(u.id, { at: env.NOW, s: play('crowhit', e.t, 1, mine ? 1 : .5) });
     },
     heard(e, mine, play) {
