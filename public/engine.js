@@ -2230,7 +2230,9 @@ function World(mapSettings, opt = {}) {
       }
       return emit('no', { u, s: `${K} is not ready` });
     }
-    if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
+    /* mid: letters that do not wait for a dash to end, because they only ready something and move nobody */
+    const mid = u.dash && !u.cast && !u.leap && !u.knock && !(u.halt > 0) && (hook(u).mid || '').includes(k);
+    if ((busy(u) && !mid) || (hook(u).tied && hook(u).tied(u, k))) {
       u.sbuf = c;
       return;
     }

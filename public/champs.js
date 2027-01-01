@@ -29,6 +29,7 @@
              pep(t, by, s, over) attacks faster by this share for s seconds, on an ally too. over(t) runs when it wears off
              stretch(u, t) more attack range against t only | far(u) the one that is for, so an attack move can pick them
              loosed(u, t, s) a ranged basic attack leaves as the shot s (s.big = 1 makes it a big one)
+             mid     letters that can be used in the middle of a dash, without ending it. Only for what moves nobody, like Crow's R
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
              more(u) how much further their basic attack reaches right now, whoever it is at. Only for the range circle, the rules ask stretch

@@ -21,7 +21,7 @@
    make gets the tools A of the engine (see champs.js) and gun (below). It returns the key itself, and any of the hooks champs.js lists.
    Several abilities can have the same hook: all of them run, and power, hurt, rate and speed pass their number on from one to the next
    (here rate gets it too: rate(u, v)). need, again, gap, lit, wait, charged and target are only asked for the ability's own key.
-   own: true means the ability starts its cooldown itself with A.cd(u, 'q'). leads: true: bots also aim its second press ahead.
+   own: true means the ability starts its cooldown itself with A.cd(u, 'q'). mid: true: it can be used in the middle of a roll. leads: true: bots also aim its second press ahead.
    Not done(): stT belongs to nobody here. Use the two timers below and count them down in tick(u), which runs on the server and on her own page.
 
    ---------- the gun ----------
@@ -144,7 +144,7 @@ const join = (all, by) => {
   for (const n of ONE) if (of(n).length) H[n] = (u, k, ...a) => by[k] && by[k][n] ? by[k][n](u, k, ...a) : n === 'wait' ? false : undefined;
   H.need = (u, k) => by[k] && by[k].need ? by[k].need(u, k) : '';
   if (of('note').length) H.note = u => of('note').map(f => f(u)).filter(Boolean).join(', ');
-  for (const n of ['own', 'leads', 'pals']) H[n] = [...KEYS].filter(k => by[k][n]).join('');
+  for (const n of ['own', 'mid', 'leads', 'pals']) H[n] = [...KEYS].filter(k => by[k][n]).join('');
   for (const k of KEYS) H[k] = (u, c) => { u.crI = 0; return by[k][k](u, c); };
   return H;
 };

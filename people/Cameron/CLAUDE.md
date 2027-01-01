@@ -352,6 +352,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Pressing Crow's R makes her E ready again. R also works in the middle of a roll now, and E in that same roll is the second roll. `mid` in a kit lets a key be used during a dash
 - 2027-01-01: Crow's Parting shot: the crow is back after 10 s instead of 15
 - 2027-01-01: Crow's flashbang flies 430 units (was 325)
 - 2027-01-01: Crow's shots no longer drop the frame rate: her late lever and kill sounds called `window.Snd`, which does not exist (`Snd` is a const, use the bare name), and that broke off every picture after a shot. The see-through shape under her fading crow is loaded ahead too (`prepGhost` in `gfx.js`)
