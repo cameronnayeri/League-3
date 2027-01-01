@@ -3,9 +3,9 @@ Run: python3 build.py [body] [gun] [pistol]     all without a word.     Needs: p
 The raw files stay in people/Cameron/art/crow/, off GitHub: crow/ and repeater/, the two Tripo exports as they came (an .fbx and its picture), and tripo/body_front.png, the picture she was made from.
 What was wrong with the model and is put right here: the spurs were loose scraps (new ones), daylight between her hair and her hat, no eyes behind the fringe and hair painted on her cheeks, the holster hung in the air,
 and the braid, the spurs and the holster moved with the wrong bones.
-tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
+tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). shape.toes: her feet were built pointing outward by this many degrees. front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
 brim: how wide the hat is next to how Tripo made it. The hat is painted in face(): BAND is how high its blue band goes. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
-clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
+clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. toes: how far each foot turns inward in it, left and right, shape.toes counted. Left out, it is just that. ease: see point(). stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
 tumble, under clips: a move that goes head over heels (her E, moves/dive-roll.fbx, Mixamo's Running Dive Roll): the picture it starts at, the one where she is back on her feet, and its last. events: the second of each cut move at which the game's moment falls, for the roll the end of the dash.
 public/hair.js swings the braid (bones hair0_0 and on) and the wheat (wheat0_0 and on), so neither gets keys."""
 import bpy, bmesh, glob, json, math, os, sys
@@ -102,20 +102,41 @@ def upright(sc, src, hip, pivot, f0, cut):                          # cut: [from
     i = min(i, cut[2]); to = Vector((pivot.x, pivot.y, spot[i].z)); return Matrix.Translation(pivot) @ Matrix.Rotation(-far[i], 4, 'X') @ Matrix.Translation(-pivot) @ Matrix.Translation(to - spot[i])
   return [each(i) for i in range(400)]
 
+def point(rig, act, deg, ease=1):
+  """A recorded move on feet that shape.toes turned: the soles stay exactly as recorded, and each foot turns inward round the line that stands on its sole, so a flat foot stays flat. deg: how far from where they pointed before, [left, right].
+  ease: how much is left of a foot tipping further than 20 degrees up or down, or the toes of a foot in the air go through the street"""
+  if ease != 1: moves.use(rig, act)
+  for side, d in zip('LR', deg):
+    n = 'foot' + side; axis = rig.data.bones[n].matrix_local.to_3x3().normalized().transposed() @ rig.matrix_world.to_3x3().normalized().transposed() @ Vector((0, 0, 1)); s = -1 if side == 'L' else 1
+    back, to = Quaternion(axis, math.radians(-s * T['shape'].get('toes', 0))), Quaternion(axis, math.radians(s * d))
+    cs = sorted((c for c in moves.curves(act) if c.data_path == f'pose.bones["{n}"].rotation_quaternion'), key=lambda c: c.array_index); keys = [back @ Quaternion([c.keyframe_points[i].co.y for c in cs]) @ to for i in range(len(cs[0].keyframe_points))]
+    if ease != 1:
+      R = rig.matrix_world.to_3x3().normalized() @ rig.data.bones[n].matrix_local.to_3x3().normalized(); pb = rig.pose.bones; up = pb[n].parent; rest = rig.data.bones[n].parent.matrix_local.to_3x3().normalized().transposed() @ rig.data.bones[n].matrix_local.to_3x3().normalized()
+      for i, k in enumerate(cs[0].keyframe_points):
+        bpy.context.scene.frame_set(round(k.co.x)); now = rig.matrix_world.to_3x3().normalized() @ up.matrix.to_3x3().normalized() @ rest @ keys[i].to_matrix() @ R.transposed(); tip = math.degrees(math.asin(max(-1, min(1, (now @ Vector((0, -1, 0))).z))))
+        if abs(tip) > 20: keys[i] = keys[i] @ Quaternion(R.transposed() @ Vector((1, 0, 0)), math.radians((abs(tip) - 20) * (1 - ease) * (1 if tip > 0 else -1)))
+    for c in cs:
+      for k, q in zip(c.keyframe_points, keys): k.co.y = k.handle_left.y = k.handle_right.y = q[c.array_index]
+      c.update()
+
 def arms(rig, src, name, how):
   """Another move with arms of its own, for her walk with the pistol: "over" is the move. handL, handR: where the hands are, seen from the middle of her shoulders [left, forward, up].
-  swingL: how far the left one swings with her steps. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
+  swingL: how far the left one swings, forward when her right leg is. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
   a = src.copy(); sc = bpy.context.scene; f0, f1 = [round(x) for x in a.frame_range]; ps = moves.Poser(rig); ps.grow = 1; I = Matrix.Identity(3); up3 = ('spine', 'spine1', 'chest')
   ad = moves.use(rig, a); pb = rig.pose.bones; want = {}; rot = lambda n: pb[n].matrix.to_3x3().normalized() @ ps.R[n].transposed(); V = moves.V
+  legs, high = [], []                                               # which leg is ahead and how high her chest is, all the way round
+  for f in range(f0, f1):
+    sc.frame_set(f); W = rig.matrix_world; legs.append((W @ pb['footL'].head).y - (W @ pb['footR'].head).y); high.append((W @ pb['chest'].head).z)
+  n = len(legs); turn = [2 * math.pi * i / n for i in range(n)]; ahead = math.atan2(sum(x * math.sin(t) for x, t in zip(legs, turn)), sum(x * math.cos(t) for x, t in zip(legs, turn))); level = sum(high) / n
   for f in range(f0, f1 + 1):
-    sc.frame_set(f); W = rig.matrix_world; D, P = {}, {}; face = moves.turned(how.get('lean', [0, 0, 0])); D['hips'] = rot('hips'); P['hips'] = W @ pb['hips'].head; w = math.sin(2 * math.pi * (f - f0) / (f1 - f0))
+    sc.frame_set(f); W = rig.matrix_world; D, P = {}, {}; face = moves.turned(how.get('lean', [0, 0, 0])); D['hips'] = rot('hips'); P['hips'] = W @ pb['hips'].head; w = math.cos(2 * math.pi * (f - f0) / (f1 - f0) - ahead)
     for b in rig.data.bones:
       n, p = b.name, ps.par[b.name]; side = n[-1]
       if n == 'hips' or not p or p not in D: continue
       if n in up3: D[n] = D[p].to_quaternion().slerp(face.to_quaternion(), (up3.index(n) + 1) / 3).to_matrix()
       elif n in ('neck', 'head') or n.startswith('shoulder'): D[n] = D[p] if n.startswith('shoulder') else I
       elif n in ('armL', 'armR'):
-        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * w
+        P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * w - Vector((0, 0, (P['chest'].z - level) * how.get('calm', 0) * (side == 'L')))
         D[n], D['fore' + side], e = ps.limb(P[n], mid + t, n, 'fore' + side, 'hand' + side, Vector((0, -1, 0)), V(how['elbow' + side]))
       elif n.startswith('fore') and n in D: pass
       elif n.startswith('hand'): D[n] = D[p]
@@ -260,6 +281,7 @@ def body():
     moves.cut(rig, a, FPS, how['trim'][::2] if how.get('tumble') else how.get('trim'), how.get('stay')); o = how.get('out', 0)
     if o: moves.fix(rig, a, {'armL': [0, -o, 0], 'armR': [0, o, 0]})
     if how.get('chin'): moves.fix(rig, a, {'head': [-how['chin'], 0, 0]})
+    point(rig, a, how.get('toes', [T['shape'].get('toes', 0)] * 2), how.get('ease', 1))
     done.append((name, a))
   sc.render.fps = FPS; OWN = json.load(open(os.path.join(HERE, 'moves.json')))
   for name, move in OWN.items(): done.append((name, arms(rig, next(q for n, q in done if n == move['over']), name, move) if 'over' in move else moves.make(rig, 'use_' + name, move, FPS)))
