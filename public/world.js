@@ -236,6 +236,10 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
     { s: 'box', at: [0, 0, 40], size: [12, 96, 14], c: 'r' }, { s: 'box', at: [0, 14, 58], size: [28, 36, 18], c: 'r' }, { s: 'box', at: [0, -22, 60], size: [24, 34, 8], c: 'k' }, { s: 'box', at: [0, 4, 30], size: [24, 28, 22], c: 'e' }, { s: 'box', at: [0, 50, 52], rot: [-20, 0, 0], size: [8, 6, 48], c: 'c' }, { s: 'box', at: [0, 54, 76], size: [58, 6, 6], c: 'c' }, { s: 'box', at: [10, -50, 22], size: [6, 40, 6], c: 'c' }] },
+  gatepost0: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#4a4f63', b: '#3f8fe0' }, parts: [{ s: 'box', at: [0, 0, 12], size: [52, 52, 24], c: 'a' }, { s: 'box', at: [0, 0, 84], size: [30, 30, 130], c: 'a' }, { s: 'box', at: [0, 0, 158], size: [40, 40, 20], c: 'b' }] },
+  gateweb0: { bones: { root: [null, 0, 0, 0] }, colors: { b: '#3f8fe0' }, parts: [{ s: 'box', at: [0, 0, 74], size: [316, 6, 116], c: 'b' }] },
+  gatepost1: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#4a4f63', b: '#e0404a' }, parts: [{ s: 'box', at: [0, 0, 12], size: [52, 52, 24], c: 'a' }, { s: 'box', at: [0, 0, 84], size: [30, 30, 130], c: 'a' }, { s: 'box', at: [0, 0, 158], size: [40, 40, 20], c: 'b' }] },
+  gateweb1: { bones: { root: [null, 0, 0, 0] }, colors: { b: '#e0404a' }, parts: [{ s: 'box', at: [0, 0, 74], size: [316, 6, 116], c: 'b' }] },
   rubble: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#7c819a', b: '#5f647e' }, parts: [{ s: 'cyl', at: [0, 0, 10], r: 74, r2: 66, h: 22, n: 8, c: 'b' }, { s: 'box', at: [-26, 10, 34], rot: [10, 18, 20], size: [42, 40, 40], c: 'a' }, { s: 'box', at: [30, -18, 28], rot: [-14, 8, 50], size: [34, 30, 28], c: 'a' }, { s: 'box', at: [16, 30, 24], rot: [4, -20, 10], size: [24, 26, 22], c: 'b' }] } };
 
   /* ---------- effects: a file for each champion in fx/, sharing env. kit.js is the tools they all use ---------- */
@@ -1905,6 +1909,18 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
   /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that glows for a second
      before it blows. The smoke is in fx/vents.js */
+  /* gates in a base wall (o.gates, the rules are n.gate in the engine): two posts and a see-through curtain in the color of the
+     team that walks through, drawn thinner when it is yours */
+  function gating(o, items) {
+    for (const g of o.gates || []) {
+      const x = (g.a.x + g.b.x) / 2, y = (g.a.y + g.b.y) / 2, l = Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) || 1;
+      const ux = (g.b.x - g.a.x) / l, uy = (g.b.y - g.a.y) / l, c = g.team ? '#e0404a' : '#3f8fe0';
+      const face = faceOf(-uy, ux);
+      for (const s of [-1, 1]) items.push({ model: shape('gatepost' + g.team), x: x + ux * s * 172, y: y + uy * s * 172, face, ink: INK });
+      items.push({ model: shape('gateweb' + g.team), x, y, face, see: (g.team ? .6 : .34) + .05 * Math.sin(NOW * 2.2) });
+      pen.line(x - ux * 165, y - uy * 165, x + ux * 165, y + uy * 165, c, 12);
+    }
+  }
   const ventS = new WeakMap();
   function venting(o) {
     for (const v of o.vents || []) {
@@ -1961,6 +1977,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const T = o.t;
     const dt = o.dt;
     venting(o);
+    gating(o, items);
     pen.end();
     items.push({ model: pen.model }, { model: FX.model });
     FX.begin();

@@ -256,7 +256,7 @@ function handmade(d, o) { o.edits = (Array.isArray(d.edits) ? d.edits : []).slic
   o.off = [...new Set((Array.isArray(d.off) ? d.off : []).filter(k => typeof k === 'string' && /^-?\d{1,5},-?\d{1,5}$/.test(k)))].slice(0, 600); return o; }
 /* a map drawn in the editor (draw: 1): shapes in the generator's frame, see drawMap in mapgen.js. At most 600 shapes,
    20000 anchors and 60000 points once curves are cut up */
-const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent'];
+const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent', 'gate'];
 const DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp', 'vent'];
 const DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
 
@@ -521,7 +521,19 @@ function loadMap(p, cache = {}) {
     return { x: q.x, y: q.y, r: v.r, at: v.at, id, cells, on: false };
   });
 
-  M.nav = { D, ox, oy, W, H, clr, bush, block: new Uint8Array(W * H) };
+  /* gates in a base wall: gate is the team that may pass plus one in every cell of it, 0 everywhere else. Their own team walks
+     and sees through, for everybody else it is a wall (walkC and cellsSeen). Shots fly through */
+  const gate = new Uint8Array(W * H);
+  M.gates = (m.gates || []).slice(0, 12).map(g => ({ a: T(g.a), b: T(g.b), w: g.w, team: g.team }));
+  for (const g of M.gates) {
+    for (let i = 0; i < W * H; i++) {
+      if (!solid[i]) continue;
+      const v = { x: ox + ((i % W) + .5) * D, y: oy + (Math.floor(i / W) + .5) * D };
+      if (foot(v, g.a, g.b).d < g.w / 2) gate[i] = g.team + 1;
+    }
+  }
+
+  M.nav = { D, ox, oy, W, H, clr, bush, gate, block: new Uint8Array(W * H) };
   /* which lane each tower guards, and how far out it stands */
   const onLane = (v, red) => {
     let best = null;
@@ -719,7 +731,9 @@ const clearAt = (n, x, y) => {
   return c < 0 ? 0 : n.clr[c];
 };
 
-const walkC = (n, c) => c >= 0 && n.clr[c] >= 60 && !n.block[c];
+/* whose turn it is, for the gates: the team of whoever is walking right now, -1 for nobody. The rules set it before each unit */
+let SIDE = -1;
+const walkC = (n, c) => c >= 0 && n.clr[c] >= 60 && !n.block[c] && (!n.gate[c] || n.gate[c] === SIDE + 1);
 const walkable = (n, x, y) => walkC(n, cell(n, x, y));
 
 function stamp(n, t, v) {
@@ -883,7 +897,7 @@ function route(n, a, b0) {
 /* what one unit can see: spread out from it, stop at walls. Fills eye.cells with every cell that can be seen from x, y,
    eye.count says how many. A cell on the border of two directions may be in there twice. The list is kept and filled again,
    because this runs for everyone who walks */
-function cellsSeen(eye, n, x, y, range) {
+function cellsSeen(eye, n, x, y, range, team) {
   eye.count = 0;
   const add = c => {
     if (eye.count === eye.cells.length) {
@@ -917,7 +931,7 @@ function cellsSeen(eye, n, x, y, range) {
         const inn = X >= 0 && Y >= 0 && X < W && Y < H;
         const c = Y * W + X;
         if (inn && dx * dx + dy * dy <= R * R) add(c);
-        const wall = !inn || n.clr[c] < 1;
+        const wall = !inn || n.clr[c] < 1 || (n.gate[c] && n.gate[c] !== team + 1);
         if (blocked) {
           if (wall) {
             ns = r;
@@ -950,6 +964,8 @@ function World(mapSettings, opt = {}) {
       [M.pad0, M.pad1] = [M.pad1, M.pad0];
       [M.padR0, M.padR1] = [M.padR1, M.padR0];
       [M.spawn0, M.spawn1] = [M.spawn1, M.spawn0];
+      for (const g of M.gates) g.team = 1 - g.team;
+      for (let i = 0; i < M.nav.gate.length; i++) if (M.nav.gate[i]) M.nav.gate[i] = 3 - M.nav.gate[i];
     }
     return M;
   };
@@ -985,7 +1001,7 @@ function World(mapSettings, opt = {}) {
       eye.n = n;
       eye.at = at;
       eye.range = range;
-      cellsSeen(eye, n, u.x, u.y, range);
+      cellsSeen(eye, n, u.x, u.y, range, u.team);
     }
     const cells = eye.cells;
 
@@ -4266,6 +4282,7 @@ function World(mapSettings, opt = {}) {
     while (inbox.length) {
       const { pid, c } = inbox.shift();
       const u = w.champs.find(q => q.pid === pid);
+      SIDE = u ? u.team : -1;
       if (u) obey(u, c);
     }
 
@@ -4279,8 +4296,10 @@ function World(mapSettings, opt = {}) {
       }
     }
 
+    SIDE = -1;
     camps();
     for (const u of w.units.slice()) {
+      SIDE = u.team;
       if (u.kind === 'building') {
         PF.in('Rules: towers');
         building(u);
@@ -4316,6 +4335,7 @@ function World(mapSettings, opt = {}) {
       }
     }
 
+    SIDE = -1;
     PF.in('Rules: shots and zones');
     shots();
     zones();
@@ -4325,6 +4345,7 @@ function World(mapSettings, opt = {}) {
   };
   /* one step of a client: your champion obeys at once, everything else is placed by the server's snapshots */
   w.clientTick = me => {
+    SIDE = me.team;
     w.events.length = 0;
     for (const u of w.units) {
       u.px = u.x;
@@ -5022,7 +5043,7 @@ function World(mapSettings, opt = {}) {
       return p.length > 1 || see(n, M.spawn0, e);
     });
 
-  w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => route(n, a, b) };
+  w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => { if (a.team >= 0) SIDE = a.team; return route(n, a, b); } };
   return w;
 }
 

@@ -577,6 +577,14 @@ function mapArt(m) {
   draw(m.river, C.rail);
   draw(m.walls, C.wall);
   draw(m.brush, C.smog);
+  for (const g of m.gates || []) {
+    k.beginPath();
+    k.moveTo(...a.T(g.a.x, g.a.y));
+    k.lineTo(...a.T(g.b.x, g.b.y));
+    k.strokeStyle = hue(g.team ? 'red' : 'blu');
+    k.lineWidth = 3;
+    k.stroke();
+  }
   for (const v of m.vents || []) {
     const [x, y] = a.T(v.x, v.y);
     k.beginPath();
@@ -4130,6 +4138,7 @@ function draw(dt) {
     zones: view.zones,
     coins,
     vents: w.map.vents,
+    gates: w.map.gates,
     clock: w.t,
     ventEvery: w.rules.ventEvery,
     pos,

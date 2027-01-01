@@ -2104,6 +2104,12 @@ function drawMap(doc) {
       at: i / l.length
     }))
   );
+  /* gates: only the team whose half it stands in walks through, see n.gate in engine.js */
+  const gates = of('gate').flatMap(s =>
+    drawCopies(doc, s)
+      .filter(a => a.length > 1)
+      .map(a => ({ a: a[0], b: a[a.length - 1], w: s.w || 120, team: a[0].x + a[a.length - 1].x < 0 ? 0 : 1 }))
+  );
   const ring = (c, r) =>
     ccw(
       Array.from({ length: 36 }, (_, i) =>
@@ -2231,6 +2237,7 @@ function drawMap(doc) {
     clearings,
     camps,
     vents,
+    gates,
     towers,
     notes,
     lanes: lanes.map(l => l.pts),

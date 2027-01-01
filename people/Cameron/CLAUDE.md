@@ -390,12 +390,14 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## The Train map
 
-- Shapes in `public/maps.js`, blue half only, the red half is its mirror. Near each base two alleys lead from the lanes to the wolves (between `t29`, `t39` and `t40`). Each opens within reach of an inhibitor tower: safe for the own team, dangerous for the other while the tower stands. Keep the mouths inside 600 of those towers.
+- Shapes in `public/maps.js`, blue half only, the red half is its mirror. The base wall between the lanes is `t29` and `t43`, with a gate in the middle (`t44`). Two alleys lead from the lanes to the wolves (between `t29` and `t39`, `t43` and `t40`), each opens within 600 of an inhibitor tower: keep it that way. The wolves and the buff camp each sit in a curved wall with room to walk around the circle (at least 120 units between circle and wall).
+- A shape of kind `gate` (a line, `w` how thick) is a door only the team whose half it stands in walks and sees through. For everybody else it is a wall, shots fly through. `n.gate` in `engine.js`, and `SIDE` says whose turn it is: set it before anything that walks for one unit. Drawn by `gating()` in `world.js`. `npm test gate` checks it.
 - `mid` on a lane shape makes it that much wider in the middle of the map (`wideAt()` in `mapgen.js`, `wide` on a path has the width at each point). The bottom lane has 220.
 - The fountain is found by `loadMap()` in `engine.js`: up to 1260 units behind the nexus, as far as there is room. Only the fountain heals, within `padR` (720 in a round fountain of its own, else 620).
 
 ## Log
 
+- 2027-01-01: Train map, third pass: a base wall with a gate only its own team can walk and see through, buff camp and wolves tucked into curved walls with room to walk around them, wider alleys with no bushes in them
 - 2027-01-01: Train map again: two alleys by each base lead to the wolves, each under an inhibitor tower. Wolves and the buff camp sit closer to their own base, the bottom lane is 1200 wide between the outer towers, the fountain is a big circle of its own behind the base, the nexus stands further back
 - 2027-01-01: Rook's gun burns and smokes while her Q is on, with either gun. The fire goes out with the last quick shot and it smokes a moment longer. Her flashbang is yellow now. Sliders in Effects under Rook's burning gun
 - 2027-01-01: Rook starts with her revolver and the shawl, bots too. The repeater and the long cape are still there to pick. The menu shows the words, cooldowns and pictures of the kit a champion really starts with
