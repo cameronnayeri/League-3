@@ -350,8 +350,15 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
 - **Every ability in style 2 and 5:** the rules, the reference pictures and how to add one are in `people/Cameron/PARTICLES.md`. The switch (Current, Style 2, Style 5) is in the testing tools under Practice and in the Workshop. `public/fx/paints.js` has the drawing tools, `public/fx/restyle.js` the switch and all hooks, `public/fx/<champion>-cel.js` and `-laser.js` the drawings. `node tools/look.js` makes pictures of any effect in any look and direction.
 
+## Minions
+
+- They follow League's rules, written above `spawnWave()` in `engine.js`: `hunt()` picks who they go for, `column()` keeps them in their lane, `around1()` leads them around towers, `stride()` gets them loose when they are stuck. `test/minions.js` plays matches on every map and counts who stands still and who walks past a tower.
+- A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers (Train) the nexus opens when an inhibitor tower is down.
+- They need no drawing of their own on a new map: lanes and towers from the editor are enough.
+
 ## Log
 
+- 2027-01-01: Minions walk around towers, stop at the next tower that can be hit, spread over the enemy wave and go back to their lane, like in League. The outer towers of the Train map can be hit from the start, before they wrongly waited for an inhibitor tower
 - 2027-01-01: Crow's E resets her basic attack, the second roll too, and one attack just fits between the two rolls. The half second warning before the last bullet stays
 - 2027-01-01: Crow's Parting shot: the crow is back after 10 s instead of 15
 - 2027-01-01: Crow's flashbang flies 430 units (was 325)
