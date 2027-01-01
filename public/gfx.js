@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
-import { Tails } from './tails.js'; // the long skirt of a coat
+import { Tails, CAPE } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
 import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
@@ -1728,6 +1728,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
       inst.fro = new Hair(THREE, obj);
     }
+    if (by.cape0_0) inst.cape = new Tails(THREE, obj, CAPE, 'cape');
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
@@ -2606,6 +2607,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       if (inst.fro && !it.flip) {
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
         if (inst.skirt) inst.skirt.update(dt);
+        if (inst.cape) inst.cape.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
         inst.froT = clock;
