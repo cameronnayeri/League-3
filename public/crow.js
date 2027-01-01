@@ -46,7 +46,7 @@
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
-   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowleft { n } after every shot, n are left in the gun in her hand (not when the special bullet is next, that is crowcock), crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
+   Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
 (root => {
 const T = 1 / 60, KEYS = 'qwer';
 if (typeof require === 'function' && typeof window === 'undefined') for (const k of KEYS) require(`./crow/${k}.js`);
@@ -58,6 +58,8 @@ const parts = root.CrowParts;
 const six = u => !(u.chroma & 1);
 /* only the shawl over her shoulders, without the long part of her cape: picked next to the weapon, only a look. 'long cape' in look.hide is what gfx.js leaves out */
 const bare = u => !(u.chroma & 2);
+/* her quick shots at her waist go straight on into the special bullet. So that the warning is not a wait, it comes that many quick shots before the end of Q */
+const soon = u => Math.max(1, Math.ceil(u.def.kit.pCock * u.def.kit.qPCap - 1e-6) - 1);
 const size = u => { const K = u.def.kit; return Math.max(1, Math.round(six(u) ? K.pSix : K.pMag)); };
 
 /* ---------- the gun ---------- */
@@ -81,13 +83,15 @@ const gunOf = ({ k, show, move }) => {
     },
     /* the warning before the special shot. u.crK: seconds left of it, and nothing that readies her next attack (her roll) makes it shorter */
     cock(u) { const d = u.crK = k(u).pCock; u.wind = null; u.atk = Math.max(u.atk, d); show(u, 'crowcock', { v: 'none', d }); },
+    /* the same warning while she still fires her quick shots: it holds up none of them, only the special bullet if they are over sooner */
+    warn(u) { u.crQ = 1; const d = u.crK = k(u).pCock; show(u, 'crowcock', { v: 'none', d }); },
     /* a shot leaves */
     spend(u, s) {
       s.nth = size(u) - gun.left(u) + 1;
       s.special = gun.special(u) ? 1 : 0;
       if (s.special) gun.disarm(u);
       u.crN = Math.max(0, gun.left(u) - 1);
-      if (!s.special && !gun.special(u)) show(u, 'crowleft', { v: 'none', n: u.crN }); // the special bullet has its own sounds
+      u.crH = u.crN; // how many that shot left, for its sound. Never sent: each page that works her shots out has its own
       if (!u.crN) gun.start(u);
     },
     tick(u) {
@@ -98,7 +102,7 @@ const gunOf = ({ k, show, move }) => {
       if (u.crG > 0 && (u.crG -= T) <= 0 && u.crT > .3 && !u.dash) move(u, 'gunload', u.crT); // the kick of her last shot first, then her hands reload the revolver
       const out = gun.pistol(u); // her repeater is on her back then: it goes on reloading, and nothing of it holds up the pistol
       u.crN = gun.left(u);
-      if (u.crK > 0 && !out) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
+      if (u.crK > 0) { u.crK = Math.max(0, u.crK - T); if (!out) u.atk = Math.max(u.atk, u.crK); }
       if (!(u.crT > 0)) return void (u.crN || gun.start(u));
       if ((u.crT -= T) <= 1e-6) return gun.reload(u);
       if (out) return;
@@ -174,7 +178,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else A.show(u, 'crowleft', { v: 'none', n: u.crP - 1 }); /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else u.crH = u.crP - 1; /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -206,6 +210,6 @@ const kit = o => {
   }
   return c;
 };
-root.Crow = { kit, join, six, size, bare };
+root.Crow = { kit, join, six, size, bare, soon };
 if (typeof module !== 'undefined') module.exports = root.Crow;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1329,7 +1329,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     if (s.over) {
       const o = s.over, end = longOf(m, o.clip);
-      if (u.wind || u.stun > 0 || u.dead || u.dash || (s.act && s.fresh)) o.off = 1; // something else to do
+      const on = o.rate > 1.5 && o.t < o.hit && (L.flip || []).includes(o.clip); // look.flip: when it has to be quick, it goes on into the wind up of the next attack
+      if (u.stun > 0 || u.dead || u.dash || (!on && (u.wind || (s.act && s.fresh)))) o.off = 1; // something else to do
       o.t += dt * (o.t < o.hit ? o.rate : 1);
       o.k = clamp(o.k + (o.off || o.t > end - .1 ? -dt / (o.off ? .05 : .1) : dt / .04), 0, 1);
       o.legs = clamp(o.legs + (u.moving || s.v > 90 ? -dt : dt) / .1, 0, 1);

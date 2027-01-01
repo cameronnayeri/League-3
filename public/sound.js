@@ -218,10 +218,14 @@ const Snd = (() => {
     crowbang: [['crow/bang1', 'crow/bang2'], 0.42, 0.06, 1],
     crowroll: [['crow/roll1', 'crow/roll2', 'crow/roll3'], 0.29, 0.04, 1],
     crowquick: [['crow/load1', 'crow/load2', 'crow/load3', 'crow/load4'], 0.54, 0.04, 1], // the roll fills her gun
-    crowclick: [['crow/click'], 0.21, 0.03, 1], // how many shots are left, left() in fx/crow-sound.js. Claude's first choice, Cameron has not picked yet
-    crowtube: [['crow/tube'], 0.19, 0.05, 1],
-    crowempty: [['crow/empty'], 0.29, 0.05, 1],
     crowreload: [['crow/reload1', 'crow/reload2', 'crow/reload3'], 0.36, 0.04, 1], // after six shots, 1.8 s with the lever at the end
+    crowsload: [['crow/sload1', 'crow/sload2', 'crow/sload3'], 0.21, 0.04, 1], // her revolver's reload, timed to her hands (gunload in moves.json)
+    crowsquick: [['crow/squick1', 'crow/squick2', 'crow/squick3'], 0.21, 0.04, 1], // and filled at once by the roll or Q. Cameron's picks: reload 3, quick 2
+    crowleft4: [['crow/left4'], 0.066, 0.04, 1, 0], // shots left, Cameron picked 9 on the board
+    crowleft3: [['crow/left3'], 0.066, 0.04, 1, 0],
+    crowleft2: [['crow/left2'], 0.066, 0.04, 1, 0],
+    crowleft1: [['crow/left1'], 0.066, 0.04, 1, 0],
+    crowleft0: [['crow/left0'], 0.066, 0.04, 1, 0],
     crowbell: [['crow/rbell'], 0.42, 0.1, 1], // R pressed, the pick with the bell ringing longer, as asked
     crowready: [['crow/ready1', 'crow/ready2'], 0.41, 0.08, 1], // her last bullet is next, the pick with a raven added, as asked
     crowlast: [['crow/rshot1', 'crow/rshot2'], 0.66, 0.1, 1],
@@ -453,20 +457,20 @@ const Snd = (() => {
     if (!ac) return;
     room.set(k);
   }
-  function play(n, at, rate = 1, k = 1, wait = 0) { // wait: seconds until it starts, exact to the sample
+  function play(n, at, rate = 1, k = 1) {
     if (!ac || !vol || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];
     const rv = R ? R[2] : S[n][3];
     rate *= R ? R[3] : 1;
     const t = ac.currentTime;
-    if (!wait && t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
+    if (t - (heard[n] ?? -1) < (n === 'no' ? .5 : lv < .1 ? .07 : .02)) return null;
     if (at) {
       const d = Math.hypot(at.x - ear.x, at.y - ear.y);
       if (d > 2600) return null;
       k /= 1 + (d / 1000) ** 2;
     }
-    if (!wait) heard[n] = t;
+    heard[n] = t;
     const bs = BK[n];
     const s = ac.createBufferSource();
     const g = ac.createGain();
@@ -484,7 +488,7 @@ const Snd = (() => {
     const e = ac.createGain();
     e.gain.value = rv;
     p.connect(e).connect(wet);
-    s.start(t + wait);
+    s.start();
     /* for a long sound that has to stop early */
     s.quiet = () => {
       g.gain.setTargetAtTime(0, ac.currentTime, .04);
