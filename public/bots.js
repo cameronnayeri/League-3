@@ -17,6 +17,9 @@
    Measure a change with  node tools/botmatch.js map=city n=4 a=hard b=medium */
 (root => {
 const T = 1 / 60;
+/* jungle camps, kept apart because they may change: on: 0 switches them off for every bot. Only right after pushing a wave away (within `soon` seconds), one
+   every `rest` seconds at most, no further than `reach`, and never the camp closest to their own base */
+const CAMPS = { on: 1, soon: 8, rest: 120, reach: 1500 };
 const SKILL = {
   /* look: seconds between two thoughts. aim: how far off a skillshot is, in radians. lead: how much of somebody's walking they aim ahead. last: how sure
      a last hit is. judge: how wrong they are about who is stronger. press: chance to use an ability the moment it makes sense. kite: chance to walk
@@ -612,16 +615,17 @@ const Brain = X => {
     const fine = c => c && c.up && c.alive.length && c.def.of[0] !== 'dragon' && c.def.of[0] !== 'baron';
     if (!fine(c) || u.hp < u.max * .38 || B.foe.some(f => dist(f, u) < 900)) c = A.camp = null;
     if (!c) {
-      if (!S.camps || (teams[u.team].adv > 1 && w.t > 420) || PLAY[u.key]?.support || w.t < A.campT || u.hp < u.max * .6 || u.level < 3 || B.foe.length || B.wave.length > 2) return false;
+      if (!CAMPS.on || !S.camps || !(w.t - A.pushT < CAMPS.soon) || (teams[u.team].adv > 1 && w.t > 420) || PLAY[u.key]?.support || w.t < A.campT || u.hp < u.max * .6 || u.level < 3 || B.foe.length || B.wave.length > 2) return false;
       const good = dps(u) * 1.15 + burst(u) / 9;
-      c = w.camps.filter(c => fine(c) && c.known[u.team] !== false && dist(c, u) < 1900 && !w.champs.some(q => q.team === u.team && q !== u && (q.ai?.camp === c || (!q.dead && dist(q, c) < 500)))).filter(c => { const hp = c.alive.reduce((n, m) => n + m.hp, 0) * 1.22, hurt = c.alive.reduce((n, m) => n + m.ad * m.as, 0) * 100 / (100 + u.armor); return hp / good * hurt * .75 < u.hp * .6 && hp / good < 32; }).sort((a, b) => dist(a, u) - dist(b, u))[0];
+      const pad = w.map['pad' + u.team], home = w.camps.slice().sort((a, b) => dist(a, pad) - dist(b, pad))[0];
+      c = w.camps.filter(c => c !== home && fine(c) && c.known[u.team] !== false && dist(c, u) < CAMPS.reach && !w.champs.some(q => q.team === u.team && q !== u && (q.ai?.camp === c || (!q.dead && dist(q, c) < 500)))).filter(c => { const hp = c.alive.reduce((n, m) => n + m.hp, 0) * 1.22, hurt = c.alive.reduce((n, m) => n + m.ad * m.as, 0) * 100 / (100 + u.armor); return hp / good * hurt * .75 < u.hp * .6 && hp / good < 32; }).sort((a, b) => dist(a, u) - dist(b, u))[0];
       A.campT = w.t + 4;
       if (!c) return false;
-      A.camp = c; A.calmT = w.t + 25;
+      A.camp = c; A.calmT = w.t + 25; A.campT = w.t + CAMPS.rest;
     }
     const m = c.alive.slice().sort((a, b) => dist(u, a) - dist(u, b) + (a.hp - b.hp) * .3)[0];
     if (dist(u, c) > 700 || !w.sees(u.team, m)) return walk(B, c) || true;
-    if (c.calm > 0) { if (w.t > A.calmT) { A.camp = null; A.campT = w.t + 20; } return true; }
+    if (c.calm > 0) { if (w.t > A.calmT) A.camp = null; return true; }
     A.calmT = w.t + 8;
     if (c.foe && PLAY[u.key]?.farm && PLAY[u.key].farm({ ...B, foe: [], best: l => ({ x: m.x, y: m.y, n: 9, id: m.id }) }, c.alive)) return true;
     return hitIt(u, m);
@@ -829,6 +833,9 @@ const Brain = X => {
     if (!t && !u.home && u.hurtT > 4 && !A.camp && u.gold >= Math.max(1000, price(u)) && (B.wave.length < 2 || u.gold > price(u) + 900)) { obey(u, { k: 'recall' }); return; }
     if (!t && !u.home && u.hurtT > 4 && hp < .3 && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
 
+    /* a wave was here and is gone, and ours walks on */
+    if (B.wave.length > 1) A.waveT = w.t;
+    else if (!B.wave.length && w.t - A.waveT < 4 && B.mine.some(m => m.kind === 'minion')) { A.pushT = w.t; A.waveT = -99; }
     A.why = 'camp';
     if (A.camp && jungle(B)) return;
     A.why = 'farm';

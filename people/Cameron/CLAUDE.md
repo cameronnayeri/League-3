@@ -101,6 +101,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
 - Lanes: two at the top, one at the bottom (`team()`). A person counts where they play, once they have been there for 6 seconds, and the bots fill up the rest. Until the first tower falls, after that they group and defend as they see fit. Whoever is good alone goes to the bottom, a supporter never does if somebody else can.
+- Jungle camps: the rule is `CAMPS` at the top of `bots.js`, `on: 0` switches them off. Kept small on purpose, because the camps may change. Dragon and baron are separate.
 - Low health: `A.run` is running away right now, `A.home` going all the way home. Below `run` in `SKILL`, more when several enemies are there. Sending them home sooner wins no more fights and costs towers, letting them fight on when low loses kills: both were measured.
 - Measure a change with `node tools/botmatch.js map=city n=4 min=15 a=hard b=medium mirror=1`. The harder side has to win clearly. `u.ai.why` says what a bot is doing right now. `npm test bots` is the short check.
 
@@ -382,6 +383,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Bots mostly leave the jungle camps alone: only right after pushing a wave, one every two minutes at most, never the one closest to their base
 - 2027-01-01: Bots go two to the top lane and one to the bottom lane, and a person on the team counts
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
 - 2027-01-01: Bots no longer run to the fountain just because they are low: they step out of a lost fight and come back, take a kill that is one hit away, and only go home when one more fight would be their last. Rook's bot uses her pistol better

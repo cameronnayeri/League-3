@@ -85,3 +85,26 @@ for (const key of ['city', 'train']) {
   ok(`${key}: with a person at the top one bot joins them`, split(key, 0).on === '2,1');
   ok(`${key}: with a person at the bottom both bots go to the top`, split(key, 1).on === '2,1');
 }
+
+/* jungle camps: only right after pushing a wave, seldom, never the one closest to their own base */
+{
+  const w = M.World(M.cleanMap(MAPS.city)), had = new Map();
+  let trips = 0, wrong = 0, idle = 0;
+  for (const t of [0, 1]) for (const c of ['servo', 'nue', 'clobber']) w.addBot(t, c, { mode: 'fight', skill: 'hard' });
+  for (let i = 0; i < 60 * 60 * 7; i++) {
+    w.tick();
+    if (i % 6 === 0) for (const u of w.champs) {
+      const c = (u.ai && u.ai.camp) || null;
+      if (c && had.get(u) !== c) {
+        const pad = w.map['pad' + u.team], d = q => Math.hypot(q.x - pad.x, q.y - pad.y);
+        trips++;
+        if (w.camps.every(q => d(q) >= d(c))) wrong++;
+        if (!(w.t - u.ai.pushT < 9)) idle++;
+      }
+      had.set(u, c);
+    }
+  }
+  ok('bots never take the camp closest to their base', wrong === 0, wrong);
+  ok('and the others only right after pushing a wave', idle === 0, idle);
+  ok('and seldom', trips <= 18, trips);
+}
