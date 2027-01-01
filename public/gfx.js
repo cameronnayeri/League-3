@@ -2645,7 +2645,7 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
       /* tumble: { far, up, mid } turns somebody head over heels, far in radians, round a spot up above the street and mid in front of the feet.
          After the cloth and the hair, so they roll along as they hang instead of being whipped round */
       if (it.tumble && !it.flip) {
-        const { far, up, mid } = it.tumble, y = -mid * s, z = up * s;
+        const { up, mid } = it.tumble, far = -it.tumble.far /* models look along y */, y = mid * s, z = up * s;
         obj.position.add(A3.set(0, y - y * Math.cos(far) + z * Math.sin(far), z - y * Math.sin(far) - z * Math.cos(far)).applyQuaternion(obj.quaternion));
         obj.quaternion.multiply(LEAN.setFromAxisAngle(LAX.set(1, 0, 0), far));
         settle(inst);

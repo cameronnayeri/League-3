@@ -289,6 +289,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her shots show over her head: blue marks (`mag` in `hpbars.js`), or bullets while R is loaded. `test/crow-kit.js` plays R, roll, roll, shot, kill.
 - Her ability pictures are made in `people/Cameron/icons/make.py`.
 - `people/Cameron/crow/build.py` makes `public/assets/crow.glb` and `public/assets/held/repeater.glb` from Cameron's Tripo models, `tune.json` has the numbers, `moves.json` her idle and her shot. Its top says what was repaired. Raw files in `people/Cameron/art/crow/`, off GitHub.
+- Her roll is Cameron's Mixamo dive roll. `tumble` under `clips` in `tune.json` cuts it. `build.py` takes the turn head over heels out of the move and writes it into `crow.json`, and `world.js` and `gfx.js` turn her while it plays, after the coat and the braid have swung, or the cloth is whipped round her. Any model can use that.
 - Her walk is Cameron's Mixamo move with the rifle (`move` under `clips` in `tune.json`), both hands on the gun. `chin` lifts her head in it and `brim` is the size of the hat's edge: both are there so that she can be seen from the match camera.
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
@@ -351,6 +352,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - 2027-01-01: Clobber's head is 5% smaller than it was, hair and ears with it, in every move. The rest of his body is the same size. `HEAD` in `people/Cameron/clobber/anim.py` is .893 now
 - 2027-01-01: Crow's R has its own effects, drawn after Cameron's picked clips: the special round tumbles over her gun in ribbons of smoke and the breech snaps shut, a ring with lightning slides back over the barrel as the warning, one picture in ink and a big blast, rings along the way, straight through whoever it hits, and a kill breaks them into black plates
 - 2027-01-01: Crow's coat grows with her when her height changes, so her blue shirt no longer shows through the collar
+- 2027-01-01: Crow's roll is Cameron's Mixamo dive roll: she dives forward onto her hands and rolls over her back. The roll made in code is gone
 - 2027-01-01: Crow has her kit, with placeholder looks for W and R: six shots and a reload, a crow that lets her see further, Q Bounce shot, W Flashbang, E Roll that fills her gun, R Last bullet. With R loaded, E twice goes straight to the special shot, and a kill with it makes R and E ready again. Her shots show over her head. She is 3% taller, her head 5% bigger, and the blue of her hat is only on the band
 - 2027-01-01: A very faint blue comes up from the hem of Crow's long cloak (`FADE` in `people/Cameron/crow/cape.py`)
 - 2027-01-01: Crow's rifle has its own sounds, Cameron's mixes: the shot, the lever with a casing on the street, and the hit. Her Q uses the same gun for now

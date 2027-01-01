@@ -1,7 +1,7 @@
 'use strict';
 /* How Crow's E looks and sounds. What belongs in here is explained at the top of public/fx/crow-kit.js, its rules are in public/crow/e.js.
-   In style 2 her dust is drawn by crow-cel.js. The clouds in here, which every champion can use, are only for the Current look. The whoosh is borrowed. The roll itself is the
-   move "roll" (people/Cameron/crow/moves.json), a tuck made in code, and world.js turns her head over heels in it (tumble in her look) */
+   In style 2 her dust is drawn by crow-cel.js. The clouds in here, which every champion can use, are only for the Current look. The whoosh is borrowed. The roll itself is
+   Cameron's Mixamo dive roll, the move "roll". build.py takes the turn head over heels out of it and writes it into crow.json (tumble), and world.js turns her while it plays */
 (window.CrowFx ||= {}).e = env => {
   const rolls = [];
   env.wipe.push(() => { rolls.length = 0; });

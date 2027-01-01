@@ -1407,13 +1407,18 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
 
-    /* L.tumble: a move in which she also turns head over heels, once, between from and to (seconds of the move). Cut short, she turns the rest quickly */
-    if (L.tumble) {
-      const T = L.tumble, full = Math.PI * 2;
-      if (s.act && s.clip === T.clip && s.fresh !== 1) s.far = clamp((s.t - T.from) / (T.to - T.from), 0, 1) * full;
-      else if (s.far > 0 && (s.far += dt * 26) >= full) s.far = 0;
-      if (s.act && s.clip === T.clip && !u.dash && !u.moving) s.v = Math.min(s.v, 80); // she stands: the speed of the dash, still fading, must not start the walk for a moment
-      if (s.far > 0 && s.far < full) look.tumble = { far: s.far, up: T.up, mid: T.mid };
+    /* tumble in the .json of a model: moves in which somebody also turns head over heels, far is how far round in each picture of the move, up and mid
+       the spot they turn round. Cut short, they turn the rest quickly */
+    const over = (INFO[u.key] || {}).tumble;
+    if (over) {
+      const T = s.act && s.fresh !== 1 && over[s.clip], full = Math.PI * 2;
+      if (T) {
+        const i = s.t * T.fps, n = Math.min(T.far.length - 1, Math.floor(i)), m = Math.min(T.far.length - 1, n + 1);
+        s.far = T.far[n] + (T.far[m] - T.far[n]) * (i - Math.floor(i));
+        s.round = T;
+        if (!u.dash && !u.moving) s.v = Math.min(s.v, 80); // standing: the speed of the dash, still fading, must not start the walk for a moment
+      } else if (s.far > 0 && (s.far += dt * 26) >= full) s.far = 0;
+      if (s.far > 0 && s.far < full) look.tumble = { far: s.far, up: s.round.up, mid: s.round.mid };
     }
 
     s.k = Math.min(1, s.k + dt / (s.mix || .1));
