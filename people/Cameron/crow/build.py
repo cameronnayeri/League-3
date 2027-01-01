@@ -6,6 +6,7 @@ and the braid, the spurs and the holster moved with the wrong bones.
 tune.json: height in game units, hat counted. shape.head (1 is as Tripo made it). front: where she is in the picture, in pixels. fringe: corners of her hair that moved up, so her eyes show.
 brim: how wide the hat is next to how Tripo made it. The hat is painted in face(): BAND is how high its blue band goes. hair: where the bones of the braid stand, top to tip. wheat: the stalk in her mouth. holster: how far it moves in. braid: how far out the braid hangs, so it lies on her coat. cape: her coat, see cape.py. These places are in the size of the raw file: 1 is her height, she faces -y.
 clips: her walk, Cameron's Mixamo move with the rifle, in people/Cameron/art/crow/moves/ (move: which file there. The body's own file has an older walk without a gun. chin: how far her head comes up in it, in degrees, or the hat hides her from above. stay and out: see moves.py and the drunk folder). speed: how fast she moves when it plays as recorded, higher is slower. repeater: how long the gun is, in the units of her bones, which are 2 game units each. Her idle and her shot are key poses in moves.json.
+tumble, under clips: a move that goes head over heels (her E, moves/dive-roll.fbx, Mixamo's Running Dive Roll): the picture it starts at, the one where she is back on her feet, and its last. events: the second of each cut move at which the game's moment falls, for the roll the end of the dash.
 public/hair.js swings the braid (bones hair0_0 and on) and the wheat (wheat0_0 and on), so neither gets keys."""
 import bpy, bmesh, glob, json, math, os, sys
 import numpy as np
@@ -87,6 +88,20 @@ BRIM = {143, 455, 647, 648, 650, 743, 889, 902, 904, 997, 645, 646, 649, 741, 74
 SKIN = {436, 174, 439, 176, 211, 208, 426, 438, 183, 209, 893, 658, 425, 184, 896, 659, 424, 193, 200, 199, 196, 197, 194, 198, 180, 181, 195, 182}   # faces of the raw model
 FRINGE = {890, 190, 187, 186, 189, 192, 433, 432, 654, 185, 892, 434, 655, 163, 653, 201, 898, 660, 435, 897, 652}
 
+# ---------- a move in which she goes head over heels: the turn is taken out of it and written down next to the model (tumble in crow.json), and world.js turns her while it plays.
+# So her coat and her braid, which swing in the room, hang on somebody upright and roll along, instead of being whipped round. Also keeps her on her spot, the dash of the game carries her ----------
+TUMBLE = {}
+def upright(sc, src, hip, pivot, f0, cut):                          # cut: [from, back on her feet, to], in pictures of the file
+  neck = next(b for b in src.pose.bones if b.name.endswith('Neck')); lean, spot, last = [], [], 0
+  for f in range(f0, f0 + cut[2] + 1):
+    sc.frame_set(f); a = (src.matrix_world @ hip.matrix).translation; u = (src.matrix_world @ neck.matrix).translation - a; x = math.atan2(-u.y, u.z); last += (x - last + math.pi) % math.tau - math.pi; lean.append(last); spot.append(a.copy())
+  s, e = lean[cut[0]], lean[cut[1]]; far = []; most = 0
+  for i, x in enumerate(lean): most = max(most, min(1, (x - s) / (e - s))) if i > cut[0] else 0; far.append(most * math.tau)
+  TUMBLE['far'] = [round(x, 3) for x in far[cut[0]:]]
+  def each(i):
+    i = min(i, cut[2]); to = Vector((pivot.x, pivot.y, spot[i].z)); return Matrix.Translation(pivot) @ Matrix.Rotation(-far[i], 4, 'X') @ Matrix.Translation(-pivot) @ Matrix.Translation(to - spot[i])
+  return [each(i) for i in range(400)]
+
 def body():
   her, pic = bring('crow'); rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); sc = bpy.context.scene; raw = sc.render.fps; rig.data.pose_position = 'REST'; rig.animation_data_clear(); her.name = 'crow'
   for a in bpy.data.actions: a.name = a.name.split('|')[1].split('.')[0] if '|' in a.name else a.name
@@ -98,9 +113,10 @@ def body():
     if not how.get('move'): continue
     had, acts = set(bpy.data.objects), set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=os.path.join(ART, 'moves', how['move'] + '.fbx')); how['fps'] = sc.render.fps
     a = next(a for a in bpy.data.actions if a not in acts and 'mixamo.com' in a.name); src = next(o for o in bpy.data.objects if o not in had and o.type == 'ARMATURE'); moves.use(src, a); hip = next(b for b in src.pose.bones if b.name.endswith('Hips')); f0, f1 = map(int, a.frame_range)
-    home = (rig.matrix_world @ rig.data.bones['hips'].matrix_local).inverted(); last = None; keys = []
+    rest = rig.matrix_world @ rig.data.bones['hips'].matrix_local; home = rest.inverted(); last = None; keys = []
+    if how.get('tumble'): how['trim'] = [x / how['fps'] for x in how['tumble']]; over = upright(sc, src, hip, rest.translation, f0, how['tumble'])
     for f in range(f0, f1 + 1):                                     # the file's rig lies on its back and its move stands it up, so her hips are taken from where they are in the room
-      sc.frame_set(f); m = home @ src.matrix_world @ hip.matrix; q = m.to_quaternion(); q = -q if last and q.dot(last) < 0 else q; last = q; keys.append((m.translation.copy(), q))
+      sc.frame_set(f); m = src.matrix_world @ hip.matrix; m = home @ (over[f - f0] @ m if how.get('tumble') else m); q = m.to_quaternion(); q = -q if last and q.dot(last) < 0 else q; last = q; keys.append((m.translation.copy(), q))
     a.name = how['file'] = 'own_' + name
     for bag in [bag for l in a.layers for st in l.strips for bag in st.channelbags]:
       for c in [c for c in bag.fcurves if '"' not in c.data_path]: bag.fcurves.remove(c)
@@ -198,6 +214,8 @@ def body():
   feet = [(rig.matrix_world @ rig.data.bones['foot' + s].head_local).y for s in 'LR']; rig.location[0] = -(rig.matrix_world @ rig.data.bones['hips'].head_local).x; rig.location[1] = 2 - sum(feet) / 2; bpy.context.view_layer.update()
   moves.join(her, cape.put(rig, her, {**T['cape'], 'size': T['cape']['size'] * T['height'] / 200})) # her coat, see cape.py. It was drawn for 200 tall and grows with her
 
+  hip = rig.matrix_world @ rig.data.bones['hips'].head_local; tumble = {n: {'up': round(hip.z, 1), 'mid': round(-hip.y, 1), 'fps': FPS, 'far': TUMBLE['far']} for n, how in T['clips'].items() if how.get('tumble')}
+
   # ---------- moves ----------
   rig.data.pose_position = 'POSE'; ad = rig.animation_data_create(); done = []
   for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
@@ -207,7 +225,7 @@ def body():
       v = [c.evaluate(f0 + (f1 - f0) * i / (num - 1)) for i in range(num)]; c.keyframe_points.clear(); c.keyframe_points.add(num)
       for i, k in enumerate(c.keyframe_points): k.co = (i, v[i]); k.interpolation = 'LINEAR'
       c.update()
-    moves.cut(rig, a, FPS, how.get('trim'), how.get('stay')); o = how.get('out', 0)
+    moves.cut(rig, a, FPS, how['trim'][::2] if how.get('tumble') else how.get('trim'), how.get('stay')); o = how.get('out', 0)
     if o: moves.fix(rig, a, {'armL': [0, -o, 0], 'armR': [0, o, 0]})
     if how.get('chin'): moves.fix(rig, a, {'head': [-how['chin'], 0, 0]})
     done.append((name, a))
@@ -226,7 +244,7 @@ def body():
     if not s.action_slot: s.action_slot = a.slots[0]
   for b in rig.pose.bones: b.matrix_basis.identity()
   sc.frame_set(0); out = os.path.join(ASSETS, 'crow.glb'); save(out); info = trim.run(out, {n: {'fps': 24} for n, _ in done}, {}, T); tris = sum(len(p.vertices) - 2 for p in her.data.polygons)
-  json.dump({'name': 'crow', 'file': 'crow.glb', 'tris': tris, 'trisBefore': tris, 'tex': T['tex'], 'height': T['height'], 'speed': T['speed'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'],
+  json.dump({'name': 'crow', 'file': 'crow.glb', 'tris': tris, 'trisBefore': tris, 'tex': T['tex'], 'height': T['height'], 'speed': T['speed'], 'bones': len(rig.data.bones), 'clips': sorted(info), 'events': T['events'], 'tumble': tumble,
     'note': 'The cowgirl with the repeater, no name yet. Made by people/Cameron/crow/build.py'}, open(os.path.join(ASSETS, 'crow.json'), 'w'), indent=1)
   print('BUILT', os.path.getsize(out), tris, info)
 

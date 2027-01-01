@@ -20,7 +20,7 @@ const mk = (...at) => {
   ok('it hits the target and three more, in order', h.length === 4 && h.every((e, i) => e.t === t.d[i] && e.n === i), h.length);
   ok('each once and for the same damage, the fifth not at all', l[0] > 90 && l.slice(0, 4).every(n => Math.abs(n - l[0]) <= 1) && l[4] === 0, l.join(' '));
   ok('all of it is quick', h[3].at - h[0].at < .5, (h[3].at - h[0].at).toFixed(2));
-  ok('it uses none of the six shots', t.u.crN === left);
+  ok('it uses none of her shots', t.u.crN === left);
   ok('and Q is on cooldown', t.u.cd.q > 3);
 }
 {

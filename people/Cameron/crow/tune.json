@@ -9,9 +9,9 @@
  "holster": 0.012,
  "braid": 0.05,
  "cape": { "size": 1, "at": [0, 0, 0], "pic": 1024 },
- "clips": { "walk": { "move": "rifle-run", "stay": "line", "chin": 24 } },
+ "clips": { "walk": { "move": "rifle-run", "stay": "line", "chin": 24 }, "roll": { "move": "dive-roll", "tumble": [4, 40, 54] } },
  "speed": 327,
  "props": {}, "shown": {},
- "events": { "attack": 0.19, "roll": 0.42 },
+ "events": { "attack": 0.19, "roll": 1 },
  "repeater": { "long": 61, "tex": 1024 }
 }

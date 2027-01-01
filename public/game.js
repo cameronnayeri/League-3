@@ -911,8 +911,8 @@ function react(e) {
       return;
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
-      S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
-      if (W3 && e.u.key === 'crow') W3.crowKit.lever(e.u, mine ? 1 : .55, S);
+      if (W3 && e.u.key === 'crow') W3.crowKit.basic('loose', e, mine, S);
+      else S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
       if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
       if (W3 && W3.restyled('loose', e)) return;
       if (fancy(e.u)) {
@@ -924,6 +924,7 @@ function react(e) {
     case 'struck':
       /* Snorkel's big attack brings its own hit sound, so the normal one stays out of it */
       if (w.t - e.u.bigShot < 1.5) e.u.bigShot = null;
+      else if (W3 && e.u.key === 'crow') W3.crowKit.basic('struck', e, mine, S);
       else S(said(e.u).hit, e.t, climb(e.u), mine ? 1 : .5);
       if (said(e.u).hitOver) S(said(e.u).hitOver, e.t, 2 ** ((mewed - 4) / 12), mine ? 1 : .5); // answers the attack, always four half tones lower
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
@@ -3568,7 +3569,7 @@ function bars(u, x, y) {
   }
   const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
   /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
-  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? { n: u.crN ?? 6, of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
+  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? { n: u.crN ?? Math.round(u.def.kit.pMag), of: Math.round(u.def.kit.pMag), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
   const named = net || u.bot;
 
   hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });

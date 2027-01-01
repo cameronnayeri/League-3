@@ -19,7 +19,7 @@ const near = (a, b, d = 3) => Math.abs(a - b) < d;
   t.u.crN = 2;
   t.e(x + 1000);
   t.go(.02);
-  ok('one roll fills her gun', t.gun.left(t.u) === 6 && t.u.cd.e > 10, t.gun.left(t.u));
+  ok('one roll fills her gun', t.gun.left(t.u) === t.K.pMag && t.u.cd.e > 10, t.gun.left(t.u));
   t.go(.1); t.e(x + 1000); t.go(.8);
   ok('it goes one length toward the cursor', near(t.u.x - x, t.K.eLen), t.u.x - x);
   ok('no second roll without the special bullet', t.n('croweroll') === 1);
@@ -28,10 +28,10 @@ const near = (a, b, d = 3) => Math.abs(a - b) < d;
   const t = mk(), x = t.u.x, y = t.u.y;
   t.gun.arm(t.u);
   t.e(x + 1000); t.go(.15);
-  ok('the second press is offered', t.w.again(t.u, 'e') > 0 && t.gun.left(t.u) === 6);
+  ok('the second press is offered', t.w.again(t.u, 'e') > 0 && t.gun.left(t.u) === t.K.pMag);
   const y2 = t.u.y - 1000;
   t.e(t.u.x + (t.K.eLen - (t.u.x - x)), y2); t.w.send('me', { k: 'move', x: x, y }); t.go(.1);
-  ok('the first roll is finished first', t.n('croweroll') === 1 && t.gun.left(t.u) === 6);
+  ok('the first roll is finished first', t.n('croweroll') === 1 && t.gun.left(t.u) === t.K.pMag);
   const cd = t.u.cd.e;
   t.go(.3);
   ok('the second goes straight to the last shot', t.n('croweroll') === 2 && t.gun.special(t.u) && t.n('crowcock') === 1);
@@ -60,7 +60,7 @@ const near = (a, b, d = 3) => Math.abs(a - b) < d;
 }
 {
   const t = mk(); t.gun.start(t.u); t.go(1); t.e(0); t.go(.5);
-  ok('a roll in the middle of a reload ends it, and she can shoot', t.gun.left(t.u) === 6 && !t.gun.loading(t.u) && t.u.atk < .6, t.u.atk);
+  ok('a roll in the middle of a reload ends it, and she can shoot', t.gun.left(t.u) === t.K.pMag && !t.gun.loading(t.u) && t.u.atk < .6, t.u.atk);
 }
 {
   const t = mk(); t.gun.arm(t.u); t.e(0); t.go(.1); t.e(0); t.u.stun = 1; t.go(.5);

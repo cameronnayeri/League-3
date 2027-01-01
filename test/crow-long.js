@@ -31,7 +31,9 @@ const edge = t => t.u.range + t.u.r + t.d.r + t.K.pLong - 20;
   ok('the crow is off, and her reach is normal again', t.u.crC > 0 && t.n('crowoff') === 1 && t.w.rangeTo(t.u, t.d) === t.u.range);
   t.go(4, () => t.n('struck') > 2);
   ok('only the one shot', t.n('crowlong') === 1 && t.n('crowmend') === 1 && t.u.x > -499, t.n('struck'));
-  t.w.send('me', { k: 'move', x: -900, y: Y }); t.go(t.K.pBack + 1);
+  t.w.send('me', { k: 'move', x: -900, y: Y }); t.go(t.K.pLongBack - 1.5);
+  ok('the crow stays away for 15 seconds', t.K.pLongBack === 15 && t.u.crC > 0);
+  t.go(2);
   ok('ready again with the crow', t.u.crC === 0 && t.n('crowback') === 1 && t.w.rangeTo(t.u, t.d) > t.u.range);
 }
 {
