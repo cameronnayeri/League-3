@@ -393,6 +393,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Rook's left arm hangs calmly at her side when she walks with the revolver, with only a small sway
 - 2027-01-01: Rook starts with her revolver and the shawl, bots too. The repeater and the long cape are still there to pick. The menu shows the words, cooldowns and pictures of the kit a champion really starts with
 - 2027-01-01: Rook's shawl sits closer to her body and her braid lies closer to it, the long cape is as it was
 - 2027-01-01: You can hear how many shots Rook has left from any single shot: a click for each bullet left, lower each time, and a hollow clunk when her gun is empty. Louder than the first try
