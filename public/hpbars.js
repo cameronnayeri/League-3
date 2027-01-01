@@ -2,7 +2,7 @@
 /* The looks of the health bars over heads, picked in Settings, only for you: `o.bars` in game.js. Framed is the one everybody starts with.
    A look is one block in LOOKS. It draws in pixels at the normal camera height, from the top left corner of the bar (0, 0). game.js moves and shrinks the canvas.
      champ(g, S)   a champion. S: { w, h, hp, max, shield, was (health a moment ago), tone, level, seg (health for each tick), exec (0 to 1, the line of an execute), ex (0 to 1, the glow under that line),
-                   cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), named (there is a name over the bar), full (false from far away: only the bar) }
+                   cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), mag (Crow's shots: { n, of, load 0 to 1, last }), named (there is a name over the bar), full (false from far away: only the bar) }
      small(g, S)   minions, camps and towers: w, h, hp, max, shield, was, tone, seg (0: no ticks)
      up            how far over the bar the name stands
    What each one follows: Framed is League's champion bar, Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5, Plain is the game's own first bar */
@@ -56,6 +56,8 @@ const HpBars = (() => {
   const pips = (g, S, y, lean = 0) => {
     if (S.named) y -= 16; // over the name
     if (S.pips > 0) for (let i = 0; i < 10; i++) slab(g, i < S.pips ? (S.pips >= 10 ? '#ff3b2f' : '#ffd60a') : '#000a', i * 11, y, 9, 5, lean);
+    /* shots in a gun: blue ones, gold for the special bullet, and a pale bar that fills up during a reload */
+    if (S.mag) { const { n, of, load, last } = S.mag, c = 110 / of; for (let i = 0; i < of; i++) { slab(g, '#000a', i * c, y, c - 2, 5, lean); const k = load ? Math.min(1, Math.max(0, load * of - i)) : i < n ? 1 : 0; if (k) slab(g, load ? '#c9cedb' : last && !i ? '#ffc21a' : '#3f8cff', i * c, y, (c - 2) * k, 5, lean); } }
   };
   /* your attack timer, and under it the bar of a cast. From y down, leaning like the look */
   const under = (g, S, y, lean = 0, ink = INK) => {
