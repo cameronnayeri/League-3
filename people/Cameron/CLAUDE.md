@@ -292,6 +292,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - The repeater is an item in `holds.js`. Where it sits now is Claude's first guess: Cameron places it in `/hold`, then those numbers go over the ones in `LIST`.
 - The wheat in her mouth is made in code (`wheat` in `tune.json`) and bobs as she walks: `WHEAT` in `public/hair.js` has the feel. Her braid is hair like Drunk's. Neither gets keys in a move.
 - Her basic attack in style 2 is `public/fx/crow-cel.js`, the drawings are `people/Cameron/drawn/crow.js` (its top says which of Cameron's picked gun clips each one follows). Ink black and electric blue, gray smoke, brass shells. `SPOTS` in `gfx.js` says where the muzzle and the shell opening are on the repeater, so both follow wherever Cameron places it in `/hold`. The shells use `stone.js` (paint `brass`), which `restyle.js` draws once for everybody now.
+- Her Q and the dust of her E in style 2 are in the same file, drawn in `people/Cameron/drawn/crowq.js` (the two picked clips that were left, 23 and 27) and `crowroll.js` (two clips of Trigun, named at its top). `crow-q.js` and `crow-e.js` in `public/fx/` keep the sounds, and draw only in the Current look.
 - Her portrait is cut from her splash art, like the others. `test/crow.js` checks her.
 - Her jacket is made in `people/Cameron/crow/cape.py`: shape points at the top, picture painted in code. Bones `tail0_0` to `tail8_3` (long part) and `cape0_0` to `cape7_1` (shoulders). `public/tails.js` swings both (`crow` in `OWN`, and `CAPE`), `BRAID` in `public/hair.js` lays her braid on top of them. `most` in both is the speed limit that keeps them calm.
 - `mix` in her `look` (`champs.js`) is how long the rifle takes to come up.
@@ -344,6 +345,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Ike holds his switchblade and katana where Cameron placed them in the held items tool, in every move. The switchblade is 1.4 times as big
+- 2027-01-01: Crow's Q and E have drawn effects: glowing plates that fly from enemy to enemy, a crown of light where each is struck, a ring and a curling ribbon between them, and dust for her roll
 - 2027-01-01: Crow holds her repeater where Cameron placed it, standing, running and shooting. The held items tool says next to Copy for Claude which moves the copy is about
 - 2027-01-01: Crow has a second passive to try, Parting shot: with the crow on her hat her next shot reaches 150 further and heals her a little, then the crow flies off. Lookout is still the start, the switch is in the testing tools under Practice while you play her (`passiveKind`, `public/fx/crow-long.js`, `npm test crow-long`)
 - 2027-01-01: The cowgirl's crow sits on her hat, looks about and ruffles its wings. It flies off when a fight starts and lands on the hat again when it is over

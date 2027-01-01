@@ -1,9 +1,10 @@
 'use strict';
-/* Crow in style 2: her basic attack. Everything flat is drawn (people/Cameron/drawn/crow.js, which says what each sheet is and which of Cameron's picked clips it follows), this file plays it at the right place.
+/* Crow in style 2: her basic attack, her Q and the dust of her E. Everything flat is drawn (crow.js, crowq.js and crowroll.js in people/Cameron/drawn, which say what each sheet is and which clips it follows), this file plays it at the right place.
+   The show events of her Q and E that it draws are listed at the top of public/crow/q.js and e.js. Their sounds stay in fx/crow-q.js and crow-e.js.
    The empty shells are bodies in the room, made with the tools of stone.js: they tumble out of the gun, bounce, lie on the street for a moment and sink into it. How a style file works: restyle.js */
 (window.Restyle ||= {})['crow-cel'] = D => {
 const { env } = D, { spin, ONE } = env.stone, BLUE = '#3f8cff', WAY = 500 /* how long the drawing of the trail is */, FLASHES = ['crowfla', 'crowflb', 'crowflc'], HITS = ['crowhita', 'crowhitb'];
-env.drawnFor('crow', [...FLASHES, ...HITS, 'crowbolt', 'crowtrail', 'crowsmoke', 'crowwisp'], { style: 'cel' }); env.stone.ask();
+env.drawnFor('crow', [...FLASHES, ...HITS, 'crowbolt', 'crowtrail', 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
 const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), rnd = (a, b) => a + Math.random() * (b - a), pos = t => (env.POS && env.POS(t)) || [t.x, t.y];
 /* a spot on her gun, as it was in the last picture. Without one (she is not on the screen yet) about where it would be */
 const gun = (u, k, dx, dy) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
@@ -12,7 +13,7 @@ const gun = (u, k, dx, dy) => { const [x, y] = pos(u), s = env.ST.get(u.id), p =
 /* a tube along z: flat sides, a wider rim at its foot, a dark mouth */
 const LONG = 11, TUBE = (() => { const S = [], side = (r, z0, z1, n = 8) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2, c = [Math.cos(a) * r, Math.sin(a) * r], d = [Math.cos(b) * r, Math.sin(b) * r]; S.push({ P: [[...c, z0], [...d, z0], [...d, z1], [...c, z1]], n: [Math.cos(m), Math.sin(m), 0] }); } }, lid = (r, z, up, dark, n = 8) => S.push({ P: Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * r, Math.sin(i / n * 6.2832) * r, z]), n: [0, 0, up], cut: dark });
   side(4.9, -LONG, -LONG + 2.6); lid(4.9, -LONG, -1, 0); lid(4.9, -LONG + 2.6, 1, 0); side(3.9, -LONG + 2.6, LONG); lid(3.9, LONG, 1, 1); return S; })();
-let shells = [], later = [], n = 0;
+let shells = [], later = [], n = 0, leg = 0, flights = [];
 const wait = (t, f) => later.push({ t, f });
 function eject(u, dx, dy) {
   const [x, y, z] = gun(u, 'breech', dx, dy), side = 1, back = rnd(40, 90), out = rnd(120, 170);
@@ -29,26 +30,49 @@ function roll(q, dt) {
   const sink = q.down ? (q.t - q.down - 1.3) / .2 : 0; if (sink >= 1) return false;
   env.stone.put(TUBE, { x: q.x, y: q.y, z: q.z - Math.max(0, Math.ceil(sink * 4) / 4) * 11, turn: q.turn, paint: 'brass', size: 1.15 }); return true; }
 
+/* ---------- what both of her shots share ---------- */
+/* the gun goes off: flash, light, smoke that leans away from her, and the empty shell */
+function bang(u, [x, y, z], dx, dy, size) {
+  show(FLASHES[n++ % 3], { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: BLUE, power: 1.3 });
+  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (u && typeof u === 'object') wait(.1, () => eject(u, dx, dy)); }
+/* what flies, from q.gun to q.end, wherever that is by now. long: how long its drawing is. It is never longer than its way */
+function flies(q, name, long, size = 1) { const [x, y, z] = q.gun; q.on = true; q.end = q.gun; show(name, { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / long, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k * size), v: b.v.map(v => v * size), dry: true } }; } }); }
+/* the shot itself flies on the street: lift it to a line from the gun to the chest of whoever it is for */
+function goOn(q, s) { q.last = env.NOW; const [tx, ty] = s.f ? pos(s.f) : q.C, left = s.f ? Math.hypot(tx - q.C[0], ty - q.C[1]) : 0, k = D.clamp(1 - left / q.long, 0, 1), [x, y, z] = q.gun; q.end = [x + (tx - x) * k, y + (ty - y) * k, z + (88 - z) * k]; }
+const far = (q, s) => Math.max(60, s.f ? Math.hypot(pos(s.f)[0] - q.gun[0], pos(s.f)[1] - q.gun[1]) : q.far || 400);
+/* what hangs where it flew: a drawing that is WAY long, laid from one end to the other */
+function hangs(q, name, flip = 1) { q.on = false; if (!q.gun) return; const [x, y, z] = q.gun, [X, Y, Z] = q.end, l = Math.hypot(X - x, Y - y); if (l < 60) return; const b = D.along((X - x) / l, (Y - y) / l), o = { x: (x + X) / 2, y: (y + Y) / 2, z: (z + Z) / 2, b: { u: b.u.map(v => v * l / WAY), v: b.v.map(v => v * flip * D.clamp(l / WAY * 1.3, .45, 1)), dry: true } }; show(name, { ...o, at: () => o }); }
+
+/* ---------- Q ---------- */
+/* one stretch of its way. The first leaves the gun, every other one leaves the body it struck, through a ring that opens toward the next */
+function stretch(e, u) {
+  const t = e.s === 'crowqhop' ? e.t : null, l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, dx = (e.x2 - e.x) / l, dy = (e.y2 - e.y) / l, first = e.s === 'crowq', g = first ? gun(u, 'muzzle', dx, dy) : [e.x, e.y, 88];
+  const q = { dx, dy, gun: g, t, to: [e.x2, e.y2], run: 0, d: Math.max(.03, e.d), flip: leg++ % 2 ? -1 : 1, last: env.NOW }, [x, y, z] = g;
+  if (first) bang(u, g, dx, dy, 1.05); show('crowqring', { x, y, z, dx, dy, turn: 1, near: 90, size: first ? .5 : .68 }); flies(q, 'crowqbolt', 190, 1.1); flights.push(q); }
+function fly(q, dt) { q.run += dt; q.last = env.NOW; if (q.t) q.to = pos(q.t); const k = Math.min(1, q.run / q.d), [x, y, z] = q.gun; q.end = [x + (q.to[0] - x) * k, y + (q.to[1] - y) * k, z + (88 - z) * k]; if (k < 1) return true; hangs(q, 'crowqarc', q.flip); return false; }
+
 return {
   shot: {
     auto(q, s) {
       const u = s.by;
-      if (!q.gun) { q.gun = u && typeof u === 'object' ? gun(u, 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = Math.max(60, s.f ? Math.hypot(pos(s.f)[0] - q.gun[0], pos(s.f)[1] - q.gun[1]) : q.far || 400);
-        const [x, y, z] = q.gun; show(FLASHES[n++ % 3], { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 50, size: .82 }); env.light({ x: x + q.dx * 30, y: y + q.dy * 30, z: 90, r: 330, color: BLUE, power: 1.3 });
-        /* the smoke leans away from her, to the left or to the right */
-        wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: q.dx < 0 ? -1 : 1, size: .8, near: 20 })); if (u && typeof u === 'object') wait(.1, () => eject(u, q.dx, q.dy));
-        /* the bullet, from the muzzle to wherever it is. Its tail is never longer than its way */
-        q.on = true; q.end = q.gun; show('crowbolt', { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / 230, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k), v: b.v, dry: true } }; } }); }
-      q.last = env.NOW; const left = s.f ? Math.hypot(pos(s.f)[0] - q.C[0], pos(s.f)[1] - q.C[1]) : 0, k = D.clamp(1 - left / q.long, 0, 1), [gx, gy, gz] = q.gun, tx = s.f ? pos(s.f)[0] : q.C[0], ty = s.f ? pos(s.f)[1] : q.C[1];
-      q.end = [gx + (tx - gx) * k, gy + (ty - gy) * k, gz + (88 - gz) * k]; }
+      if (!q.gun) { q.gun = u && typeof u === 'object' ? gun(u, 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = far(q, s); bang(u, q.gun, q.dx, q.dy, .82); flies(q, 'crowbolt', 230); }
+      goOn(q, s); }
   },
-  gone: {
-    auto(q) { q.on = false; if (!q.gun) return; const [x, y, z] = q.gun, [X, Y, Z] = q.end, l = Math.hypot(X - x, Y - y); if (l < 60) return; const b = D.along((X - x) / l, (Y - y) / l), o = { x: (x + X) / 2, y: (y + Y) / 2, z: (z + Z) / 2, b: { u: b.u.map(v => v * l / WAY), v: b.v, dry: true } }; show('crowtrail', { ...o, at: () => o }); }
-  },
+  gone: { auto(q) { hangs(q, 'crowtrail'); } },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
     hit(u, t, e) { const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4; show(HITS[n % 2], { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: BLUE, power: .8 }); }
   },
-  step(dt) { later = later.filter(q => (q.t -= dt) > 0 || (q.f(), false)); shells = shells.filter(q => roll(q, dt)); },
-  clear() { shells = []; later = []; }
+  show: {
+    crowq: stretch, crowqhop: stretch,
+    /* the crown stands at their feet and leans the way the bullet went. It is larger for each one the bullet has killed before, like the damage */
+    crowqhit(e) { const t = e.t, [x, y] = t ? pos(t) : [e.x, e.y], big = (t && t.kind === 'minion' ? .68 : .9) * (1 + .14 * Math.min(3, e.hard || 0)); show('crowqhit', { x: x + (e.dx || 0) * 20, y: y + (e.dy || 0) * 20, stand: 1, dx: (e.dx || 0) < 0 ? -1 : 1, near: 60, size: big }); env.light({ x, y, z: 90, r: 320, color: BLUE, power: 1.2 }); },
+    /* dust where she pushes off, thin arcs over her while she turns, and the long skid where she comes down */
+    croweroll(e, u) { const [x, y] = pos(u), l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l, side = dx < 0 ? -1 : 1, d = e.d || .4, small = e.r != null && e.r < 90;
+      show('crowpush', { x: x - dx * 20, y: y - dy * 20, stand: 1, dx: -side, size: .92 });
+      if (!small) wait(d * .22, () => show('crowwhirl', { x, y, z: 62, dx: side, size: .72, near: 50, at: () => { const [X, Y] = pos(u); return u.dead ? false : { x: X, y: Y, z: 62 }; } }));
+      wait(d * .86, () => { if (u.dead) return; const [X, Y] = pos(u); show('crowskid', { x: X + dx * 40, y: Y + dy * 40, stand: 1, near: 50, dx: side, size: .82 }); }); }
+  },
+  step(dt) { later = later.filter(q => (q.t -= dt) > 0 || (q.f(), false)); flights = flights.filter(q => fly(q, dt)); shells = shells.filter(q => roll(q, dt)); },
+  clear() { shells = []; flights = []; later = []; }
 }; };
