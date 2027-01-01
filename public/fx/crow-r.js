@@ -6,6 +6,7 @@
      ready           a ring with lightning slides back over the barrel (the half second of warning), then a small one stays at the muzzle
      fired           one picture in ink, the blast, the bullet, rings on its way and what hangs in the air. fx/crow-cel.js hands the special shot over to
                      env.crowLast: fly() once a picture, gone() at its end. takes(t): this hit belongs to the special one, so no normal hit is drawn
+     second roll     the one of her E that goes straight to this bullet: sparks on her, and some that stay over the street. Its dust is in crow-cel.js
      hit, kill       right through, and then they break into black plates
    Every sound is borrowed: the pump of Snorkel's gun for the clack, and her sniper */
 (window.CrowFx ||= {}).r = env => {
@@ -35,7 +36,7 @@
   const BRASS = bulletOf(['#ffcf6b', '#c98a2e'], ['#e9a765', '#a8642f']), LAST = bulletOf(['#5aa0ff', '#2a62d8'], ['#eaf3ff', '#9cc4ff']);
 
   const P = env.paints, { spin } = env.stone, WAY = 500 /* how long the drawing of the way is */, FAR = 230 /* and the tail of the bullet */, LOAD = .56, WARN = .44;
-  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell']);
+  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive']);
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), pos = u => (env.POS && env.POS(u)) || [u.x, u.y];
   const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && u.crN === 1 && !(u.crT > 0);
   /* a spot on her gun as it was in the last picture, and the way the barrel points */
@@ -93,8 +94,16 @@
   function warn(u) { const t0 = env.NOW; show('crowring', { x: 0, y: 0, z: 0, turn: 1, near: 60, at: () => { if (u.dead) return false; const k = clamp((env.NOW - t0) / WARN, 0, 1), [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u), go = 74 - 176 * k * k; return { x: x + dx * go, y: y + dy * go, z, b: TAIL(P.along(dx, dy)) }; } }); }
   function hold(u) { const q = { last: env.NOW }; holds.set(u.id, q); show('crowhold', { x: 0, y: 0, z: 0, turn: 1, near: 50, stays: () => next(u), at: () => { q.last = env.NOW; if (!next(u)) return false; const [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u); return { x: x + dx * 8, y: y + dy * 8, z, b: TAIL(P.along(dx, dy)) }; } }); }
 
+  /* two drawings and one light, nothing else, so it costs next to nothing */
+  function sparks(u, e) {
+    const l = Math.hypot(e.dx, e.dy) || 1, dx = e.dx / l, dy = e.dy / l, d = e.d || .35, [x, y] = pos(u), far = clamp((e.r || 300) / 300, .35, 1.2), t0 = env.NOW;
+    show('crowarc', { x, y, z: 62, dx, dy, turn: 1, near: 110, size: 1.15, at: () => { if (u.dead) return false; const [X, Y] = pos(u); if (env.NOW - t0 < d) env.light({ x: X, y: Y, z: 70, r: 260, color: BLUE, power: 1.1 }); return { x: X, y: Y, z: 62 }; } });
+    wait(d * .45, () => show('crowlive', { x: x + dx * 110 * far, y: y + dy * 110 * far, z: 30, dx, dy, turn: 1, near: 10, size: far * 1.15 }));
+  }
+
   return {
     react(e) {
+      if (e.s === 'croweroll' && e.n === 2) sparks(e.u, e);
       const u = e.u;
       if (e.s === 'crowload6') load(u);
       if (e.s === 'crowcock') { since.set(u.id, env.NOW); warn(u); }

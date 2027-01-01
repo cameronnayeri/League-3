@@ -353,6 +353,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow's shots no longer drop the frame rate: her late lever and kill sounds called `window.Snd`, which does not exist (`Snd` is a const, use the bare name), and that broke off every picture after a shot. The see-through shape under her fading crow is loaded ahead too (`prepGhost` in `gfx.js`)
+- 2027-01-01: Crow's second roll, the one while her last bullet is loaded, throws electric blue sparks
 - 2027-01-01: Crow's basic shot has more bass, her Q crackles with energy and its bounces are mostly energy with a little twang, climbing a note each time
 - 2027-01-01: The cowgirl's crow flies off once and comes back once. It used to land and take off again right away, and turned around over her in longer fights
 - 2027-01-01: Crow reloads by herself when she has not shot or used an ability for 4 s (`pIdle`), not while her last bullet is loaded. Her gun holds 4 shots instead of 6
