@@ -595,8 +595,23 @@ function loadMap(p, cache = {}) {
       M.camps.push({ type, x: v.x, y: v.y, r: v.r, side, orbit: v.orbit, g: v.g });
     });
   M.oneBuff = mine.buff[0] === 1 && mine.buff[1] === 1;
-  /* pads where champions appear: behind the nexus */
-  if (!m.pads) for (const team of [0, 1]) { const n = M['spawn' + team], l = Math.hypot(n.x, n.y) || 1; let best = n; for (let d = 420; d > 150; d -= 30) { const q = { x: n.x + n.x / l * d * -1, y: n.y + n.y / l * d * -1 }; if (clearAt(M.nav, q.x, q.y) > 60) { best = q; break; } } M['pad' + team] = best; }
+  /* the fountains, where champions appear: behind the nexus, away from the middle */
+  if (!m.pads) {
+    for (const team of [0, 1]) {
+      const n = M['spawn' + team];
+      const l = Math.hypot(n.x, n.y) || 1;
+      let best = n;
+      /* as far back as there is room, so the whole base stands in front of it */
+      for (let d = 1100; d > 150; d -= 30) {
+        const q = { x: n.x + (n.x / l) * d, y: n.y + (n.y / l) * d };
+        if (clearAt(M.nav, q.x, q.y) > (d > 420 ? 420 : 60)) {
+          best = q;
+          break;
+        }
+      }
+      M['pad' + team] = best;
+    }
+  }
 
   return M;
 }
@@ -2694,7 +2709,7 @@ function World(mapSettings, opt = {}) {
     u.late = u.atk > 0 && u.atk < TICK ? TICK - u.atk : 0;
     /* how far into this tick the next attack was already allowed */
     u.atk = Math.max(0, u.atk - TICK);
-    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620) || (!M.arena && !M.duel && dist(u, M['spawn' + u.team]) < 520);
+    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620);
     u.home = u.atPad || !!M.arena || !!M.duel;
     /* the shop is open everywhere in the arena */
     u.hurtT = (u.hurtT ?? (u.dummy ? 0 : 99)) + TICK;

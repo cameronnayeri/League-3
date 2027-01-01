@@ -378,11 +378,16 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Minions
 
 - They follow League's rules, written above `spawnWave()` in `engine.js`: `hunt()` picks who they go for, `column()` keeps them in their lane, `around1()` leads them around towers, `stride()` gets them loose when they are stuck. `test/minions.js` plays matches on every map and counts who stands still and who walks past a tower.
-- A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers (Train) the nexus opens when an inhibitor tower is down.
+- A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
+
+## The Train map
+
+- Shapes in `public/maps.js`, blue half only, the red half is its mirror. `t29` is the big block between the lanes that keeps people from crossing near a base: leave it whole. The fountain is found by `loadMap()` in `engine.js`: up to 1100 units behind the nexus, as far as there is room. Only the fountain heals, standing at the nexus does not.
 
 ## Log
 
+- 2027-01-01: Train map: lanes 980 wide (was 700), one big block between the lanes near each base, fountain at the very back with the nexus and two new nexus towers in front, Cameron's new walls in the middle, bottom lane alcove closed with three bushes in its place. No more gates at the dragon and baron pits. Fountains stand behind the nexus on every map
 - 2027-01-01: Bot Arena has walls, round posts and bushes to hide in, bots come looking for you, and a Reset button next to the kills
 - 2027-01-01: Clobber's basic attacks and Q punches reach 125, was 165 (his uppercut is the same). Rook's basic attack reaches 500, was 550, and her pistol Q 310, was 275, with both weapons. Parting shot still adds 150, so it reaches 650
 - 2027-01-01: A second Rook who fights with a revolver and has no repeater: Weapon under the champion in the menu, or under Play as in the testing tools. Five shots, one handed, and her Q fills the gun and fires from the waist. Bots keep the repeater
