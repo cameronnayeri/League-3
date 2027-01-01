@@ -161,7 +161,7 @@ export function held(THREE, inst, H, a) {
       const size = was + (much - was) * k, o = a.over || a, sp = o.t != null && pick(H[name], o.clip).spin;
       if (sp && o.t > sp.from && o.t < sp.to) { // round a finger, whole turns, so it ends how it began
         const r = (o.t - sp.from) / (sp.to - sp.from);
-        q2.setFromAxisAngle(g.set(1, 0, 0), sp.turns * Math.PI * 2 * r * (2 - r));
+        q2.setFromAxisAngle(g.set(1, 0, 0), (sp.fast && o.rate > 1.5 ? sp.fast : sp.turns) /* fewer turns when there is little time, or it flickers */ * Math.PI * 2 * r * (2 - r));
         p.add(g.fromArray(sp.at).applyQuaternion(q)).sub(g.fromArray(sp.at).applyQuaternion(q.multiply(q2)));
       }
       p.sub(g.fromArray(B.grip || ZERO).multiplyScalar(size).applyQuaternion(q)); // it turns around the spot where it is held

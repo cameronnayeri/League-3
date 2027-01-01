@@ -58,6 +58,8 @@ const parts = root.CrowParts;
 const six = u => !(u.chroma & 1);
 /* only the shawl over her shoulders, without the long part of her cape: picked next to the weapon, only a look. 'long cape' in look.hide is what gfx.js leaves out */
 const bare = u => !(u.chroma & 2);
+/* her quick shots at her waist go straight on into the special bullet. So that the warning is not a wait, it comes that many quick shots before the end of Q */
+const soon = u => Math.max(1, Math.ceil(u.def.kit.pCock * u.def.kit.qPCap - 1e-6) - 1);
 const size = u => { const K = u.def.kit; return Math.max(1, Math.round(six(u) ? K.pSix : K.pMag)); };
 
 /* ---------- the gun ---------- */
@@ -81,6 +83,8 @@ const gunOf = ({ k, show, move }) => {
     },
     /* the warning before the special shot. u.crK: seconds left of it, and nothing that readies her next attack (her roll) makes it shorter */
     cock(u) { const d = u.crK = k(u).pCock; u.wind = null; u.atk = Math.max(u.atk, d); show(u, 'crowcock', { v: 'none', d }); },
+    /* the same warning while she still fires her quick shots: it holds up none of them, only the special bullet if they are over sooner */
+    warn(u) { u.crQ = 1; const d = u.crK = k(u).pCock; show(u, 'crowcock', { v: 'none', d }); },
     /* a shot leaves */
     spend(u, s) {
       s.nth = size(u) - gun.left(u) + 1;
@@ -98,7 +102,7 @@ const gunOf = ({ k, show, move }) => {
       if (u.crG > 0 && (u.crG -= T) <= 0 && u.crT > .3 && !u.dash) move(u, 'gunload', u.crT); // the kick of her last shot first, then her hands reload the revolver
       const out = gun.pistol(u); // her repeater is on her back then: it goes on reloading, and nothing of it holds up the pistol
       u.crN = gun.left(u);
-      if (u.crK > 0 && !out) { u.crK = Math.max(0, u.crK - T); u.atk = Math.max(u.atk, u.crK); }
+      if (u.crK > 0) { u.crK = Math.max(0, u.crK - T); if (!out) u.atk = Math.max(u.atk, u.crK); }
       if (!(u.crT > 0)) return void (u.crN || gun.start(u));
       if ((u.crT -= T) <= 1e-6) return gun.reload(u);
       if (out) return;
@@ -206,6 +210,6 @@ const kit = o => {
   }
   return c;
 };
-root.Crow = { kit, join, six, size, bare };
+root.Crow = { kit, join, six, size, bare, soon };
 if (typeof module !== 'undefined') module.exports = root.Crow;
 })(typeof window !== 'undefined' ? window : globalThis);

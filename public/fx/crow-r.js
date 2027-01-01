@@ -3,7 +3,8 @@
    The drawings are in people/Cameron/drawn/crowlast.js, which says which of Cameron's picked clips each one follows.
      over her head   one brass bullet for every shot left while the special one is in, and that one last: bigger and blue. For everybody
      loaded          the round itself, a body in the room, tumbles over her gun in ribbons of smoke and drops into the breech, which snaps shut
-     ready           a ring with lightning slides back over the barrel (the half second of warning), then a small one stays at the muzzle
+     ready           a ring with lightning slides back over the barrel (the half second of warning), then a small one stays at the muzzle.
+                     With the revolver it is a plain ring that closes around the middle of the gun (Cameron: closer to her hand, no electricity)
      fired           one picture in ink, the blast, the bullet, rings on its way and what hangs in the air. fx/crow-cel.js hands the special shot over to
                      env.crowLast: fly() once a picture, gone() at its end. takes(t): this hit belongs to the special one, so no normal hit is drawn
      second roll     the one of her E that goes straight to this bullet: sparks on her, and some that stay over the street. Its dust is in crow-cel.js
@@ -36,11 +37,13 @@
   const BRASS = bulletOf(['#ffcf6b', '#c98a2e'], ['#e9a765', '#a8642f']), LAST = bulletOf(['#5aa0ff', '#2a62d8'], ['#eaf3ff', '#9cc4ff']);
 
   const P = env.paints, { spin } = env.stone, WAY = 500 /* how long the drawing of the way is */, FAR = 230 /* and the tail of the bullet */, LOAD = .56, WARN = .44;
-  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive']);
+  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive', 'crowclose', 'crowband']);
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), pos = u => (env.POS && env.POS(u)) || [u.x, u.y];
-  const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && u.crN === 1 && !(u.crT > 0);
+  const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && !(u.crT > 0) && (u.crN === 1 || (Crow.six(u) && u.crP > 0 && u.crP <= Crow.soon(u))); // also during the last quick shots of her Q, which go straight on into it
   /* a spot on her gun as it was in the last picture, and the way the barrel points */
   const spot = (u, k) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', breech: 'sixload' }[k] : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + u.fx * 90, y + u.fy * 90, 95] : [x + u.fx * 30, y + u.fy * 30, 100]; };
+  /* the middle of her revolver, where the cylinder ends. Her ring sits there */
+  const middle = u => { const a = spot(u, 'breech'), b = spot(u, 'muzzle'); return a.map((v, i) => v + (b[i] - v) * .2); };
   const barrel = u => { const a = spot(u, 'breech'), b = spot(u, 'muzzle'), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l > 20 ? [dx / l, dy / l] : [u.fx, u.fy]; };
 
   /* the round: a case of brass and a blue bullet in it, both along z, with flat sides */
@@ -91,8 +94,11 @@
     return true;
   }
   /* the ring in front of the muzzle, back over the barrel and past her hand */
-  function warn(u) { const t0 = env.NOW; show('crowring', { x: 0, y: 0, z: 0, turn: 1, near: 60, at: () => { if (u.dead) return false; const k = clamp((env.NOW - t0) / WARN, 0, 1), [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u), go = 74 - 176 * k * k; return { x: x + dx * go, y: y + dy * go, z, b: TAIL(P.along(dx, dy)) }; } }); }
-  function hold(u) { const q = { last: env.NOW }; holds.set(u.id, q); show('crowhold', { x: 0, y: 0, z: 0, turn: 1, near: 50, stays: () => next(u), at: () => { q.last = env.NOW; if (!next(u)) return false; const [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u); return { x: x + dx * 8, y: y + dy * 8, z, b: TAIL(P.along(dx, dy)) }; } }); }
+  function warn(u) { const t0 = env.NOW;
+    /* the revolver: only a ring, without lightning. It closes around the middle of the gun and stays there */
+    if (Crow.six(u)) return void show('crowclose', { x: 0, y: 0, z: 0, turn: 1, near: 50, at: () => { if (!next(u)) return false; const [x, y, z] = middle(u); return { x, y, z, b: TAIL(P.along(...barrel(u))) }; } });
+    show('crowring', { x: 0, y: 0, z: 0, turn: 1, near: 60, at: () => { if (u.dead) return false; const k = clamp((env.NOW - t0) / WARN, 0, 1), [x, y, z] = spot(u, 'muzzle'), [dx, dy] = barrel(u), go = 74 - 176 * k * k; return { x: x + dx * go, y: y + dy * go, z, b: TAIL(P.along(dx, dy)) }; } }); }
+  function hold(u) { const q = { last: env.NOW }; holds.set(u.id, q); show(Crow.six(u) ? 'crowband' : 'crowhold', { x: 0, y: 0, z: 0, turn: 1, near: 50, stays: () => next(u), at: () => { q.last = env.NOW; if (!next(u)) return false; const [dx, dy] = barrel(u); if (Crow.six(u)) { const [x, y, z] = middle(u); return { x, y, z, b: TAIL(P.along(dx, dy)) }; } const [x, y, z] = spot(u, 'muzzle'); return { x: x + dx * 8, y: y + dy * 8, z, b: TAIL(P.along(dx, dy)) }; } }); }
 
   /* two drawings and one light, nothing else, so it costs next to nothing */
   function sparks(u, e) {
@@ -140,7 +146,7 @@
         if (!ready) continue;
         /* after the warning a small ring stays at the muzzle. It starts again when it was lost, for example in the fog */
         const q = holds.get(u.id); if (t > WARN - .06 && (!q || now - q.last > .3)) hold(u);
-        const [X, Y] = spot(u, 'muzzle'); env.light({ x: X, y: Y, z: 90, r: 300, color: BLUE, power: S.glow * (1.1 + 1.3 * Math.exp(-t * 6) + .2 * Math.sin(Math.floor(now * 25) * 2.4)) });
+        const [X, Y] = Crow.six(u) ? middle(u) : spot(u, 'muzzle'); env.light({ x: X, y: Y, z: 90, r: 300, color: BLUE, power: S.glow * (1.1 + 1.3 * Math.exp(-t * 6) + .2 * Math.sin(Math.floor(now * 25) * 2.4)) });
       }
     }
   };

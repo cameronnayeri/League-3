@@ -3,6 +3,7 @@
      crowcurl     ribbons of smoke that pour off the special round while it tumbles over her gun (R2). The round is a body in the room, in public/fx/crow-r.js
      crowsnap     the breech snaps shut on it (R1): two jaws of light that bite together
      crowring     the warning: a ring with lightning on it comes up in front of the muzzle and slides back over the barrel (R10, R18). It is a circle round the barrel, so it is narrow along it
+     crowclose, crowband   the ring of the revolver: no lightning, around the middle of the gun (Cameron, 2027-01-01)
      crowhold     the ring that stays at the muzzle and crackles as long as the shot is ready (R18)
      crowboom     the shot: one picture in ink only, then a wide torn fan with rings inside each other (R18, R22)
      crowslug     the bullet: wide and torn, with a bright core (R22)
@@ -58,6 +59,11 @@ function crowhold(d) {
   Z.push(bolt(Math.cos(A) * r * .46, Math.sin(A) * r, Math.cos(A + .6) * (r + 21), Math.sin(A + .6) * (r + 21), 2.9, d + 2, .3)); if (d % 3) Z.push(bolt(Math.cos(B) * r * .46, Math.sin(B) * r, Math.cos(B - .7) * (r + 11), Math.sin(B - .7) * (r + 11), 2.1, d + 31, .3));
   if (d % 4 === 1) Z.push(bolt(-4, 4, -58 - g(0, 16), 9, 2.5, d + 5, .12)); // now and then one runs back along the barrel
   return light(any([f, ...Z]), { mid: .9, hot: 2 }); }
+
+/* the same two for the revolver, without lightning: a ring that closes around the middle of the gun, and then goes round it. The thick part runs once round in eight drawings */
+const band = (r, a0, fat) => hoop(r * .46, r, a => fat * (.5 + .75 * close(a, a0, 130)) - fat * 1.5 * close(a, a0 + 180, 34), { lean: -.06, n: 56 });
+function crowclose(d) { const r = L1([66, 62, 52, 40, 31, 26, 24, 23, 22, 22, 22], d), f = band(r, d * 45, [2, 4.6, 5.6, 5.4, 5, 4.6, 4.3, 4.1, 4, 4, 4][d]), L = d > 0 && d < 5 ? [{ col: INK, f: band(r * 1.1, d * 45 - 30, 3.6) }] : []; return [...L, ...light(f, { mid: .9, hot: 2 })]; }
+function crowband(d) { return light(band(22, d * 45, 4), { mid: .9, hot: 2 }); }
 
 /* ---------- the shot ---------- */
 /* the fan: [degrees, how far], a point and the valley after it, in turn */
@@ -171,5 +177,5 @@ function crowlive(d) {
   const a = d > 9 ? none : wave(Q, { to: L1([.45, .85, 1], d), from: L1([0, 0, 0, .04, .12, .2, .3, .42, .56, .74, .9], d), less: Math.max(0, d - 2) * .55, fat: d ? 1.1 : 1.3, seed: 2 + (d >> 1) });
   const e = d - 3, b = e < 0 || e > 7 ? none : wave([[-20, 44, 1], [-34, 58, 3.6], [-14, 66, 1.6], [4, 52, 3.4], [-4, 40, 1], [22, 36, .4]].map(([x, y, w]) => [x - e * 1.5, y + e * 1.4, w]), { from: Math.max(0, e - 2) * .15, to: e ? 1 : .6, less: Math.max(0, e - 2) * .3, seed: 5 + (d >> 1) });
   return [...(d && d < 5 ? [{ col: INK, f: shift(wave(Q, { from: .15 * d, to: .92, fat: .8, seed: 2 + (Math.max(0, d - 1) >> 1) }), -5, -7) }] : []), ...light(any([a, b]), { mid: .8, hot: 1.9 })]; }
-return { crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell }; })();
-const { crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell } = Last;
+return { crowclose, crowband, crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell }; })();
+const { crowclose, crowband, crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell } = Last;

@@ -77,9 +77,9 @@ const T = 1 / 60;
     const neu = u => k(u).qKind === 2, out = u => gun.pistol(u);
     /* linger: it stays in her hand that long after its last shot, only to look at */
     const reach = u => (out(u) ? k(u).qFar : u.def.range);
-    const gone = (u, linger) => { u.crP = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
+    const gone = (u, linger) => { u.crP = u.crQ = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
     /* the pistol goes back to her hip. Her next shot cuts it short */
-    const back = u => { if (gun.six(u) && u.crT > 0) return; /* empty: she reloads instead */ move(u, gun.six(u) ? 'hipup' : 'holster', .3); show(u, 'crowpaway', { v: 'none' }); };
+    const back = (u, d = .3) => { if (gun.six(u) && u.crT > 0) return; /* empty: she reloads instead */ move(u, gun.six(u) ? 'hipup' : 'holster', d); show(u, 'crowpaway', { v: 'none' }); };
     gun.away = (u, quiet) => {
       gone(u, 0);
       u.wind = null; u.atk = Math.max(u.atk, k(u).qPBack);
@@ -87,13 +87,15 @@ const T = 1 / 60;
       if (!quiet && gun.special(u)) gun.cock(u); // the special bullet is next: everybody is warned again
     };
     /* R with the revolver at her waist: its last shot is the special one now, and that is no quick shot */
-    gun.fit = u => { if (!gun.six(u) || !out(u)) return; u.crP = Math.min(u.crP, gun.left(u) - 1); if (u.crP < 1) gun.away(u, true); };
+    /* the special bullet comes right after the last quick shots: everybody hears it while she fires those, so it has nothing to wait for */
+    const heads = u => { if (gun.six(u) && gun.armed(u) && !u.crQ && u.crP > 0 && u.crP <= root.Crow.soon(u)) gun.warn(u); };
+    gun.fit = u => { if (!gun.six(u) || !out(u)) return; u.crP = Math.min(u.crP, gun.left(u) - 1); if (u.crP < 1) gun.away(u, true); else heads(u); };
     const draw = u => {
       const K = k(u), one = gun.six(u);
       if (one) gun.reload(u);
-      u.crP = one ? Math.max(1, gun.left(u) - (gun.armed(u) ? 1 : 0)) : Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = 0;
+      u.crP = one ? Math.max(1, gun.left(u) - (gun.armed(u) ? 1 : 0)) : Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = u.crQ = 0;
       u.range = reach(u); u.atk = K.qPOut; // ready as soon as it is out
-      move(u, one ? 'hipdraw' : 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut });
+      move(u, one ? 'hipdraw' : 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut }); heads(u);
     };
     return {
       own: true,
@@ -108,8 +110,16 @@ const T = 1 / 60;
       power: (u, t, d) => { const K = k(u); return out(u) ? K.qPDmg + K.qPUp * (Math.max(1, u.rank.q) - 1) + K.qPAd / 100 * u.ad : d; },
       loosed(u, t, s) {
         if (!out(u)) return;
+        const quick = 1 / w.rate(u); // from one quick shot to the next
         s.pistol = 1; u.crP--; u.crPT = k(u).qPStay;
+        heads(u);
         if (u.crP > 0) return;
+        if (gun.six(u) && gun.special(u)) { // the same gun goes on: one turn round her finger, and the special bullet leaves when the next quick shot would have
+          gone(u, .1); u.crPH = 0;
+          u.atk = Math.max(0, quick - u.def.wind / w.rate(u), u.crK);
+          back(u, u.atk > .3 ? .3 : Math.min(.2, quick * .8));
+          return;
+        }
         gone(u, .15); u.crPH = 1;
         u.atk = Math.max(u.atk, .25 + k(u).qPBack);
         if (gun.special(u)) gun.cock(u);

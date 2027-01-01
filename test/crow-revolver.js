@@ -42,6 +42,15 @@ const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
   t.ev.length = 0; t.hit(); t.shots(4);
   ok('the last one waits, with the warning', t.u.crN === 1 && t.u.crL === 1 && !t.of('crowlast').length && t.of('crowcock').length === 1 && !t.u.crP, t.of('crowcock').length);
   t.go(1.2); ok('then it is fired', t.of('crowlast').length === 1);
+  const at = t.of('loose').map(e => e.at), gap = at[4] - at[3], warned = t.of('crowlast')[0].at - t.of('crowcock')[0].at;
+  ok('as soon as another quick shot would have been', gap < at[3] - at[2] + .03, gap.toFixed(2) + ' ' + (at[3] - at[2]).toFixed(2));
+  ok('and everybody had the whole warning', warned >= t.u.def.kit.pCock - .01, warned.toFixed(2));
+}
+{ // R with few quick shots left: no time for the warning before, so the special bullet waits for the rest of it
+  const t = mk(200);
+  t.key('q'); t.go(.25); t.hit(); t.shots(3); t.ev.length = 0; t.key('r'); t.go(2);
+  const c = t.of('crowcock'), l = t.of('crowlast');
+  ok('R late in Q still warns once, in full', c.length === 1 && l.length === 1 && l[0].at - c[0].at >= t.u.def.kit.pCock - .01, c.length + ' ' + l.length);
 }
 { // R in the middle of Q
   const t = mk(200);
