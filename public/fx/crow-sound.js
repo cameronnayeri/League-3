@@ -45,7 +45,10 @@ window.CrowSound = env => {
       }
     },
     tick(dt) {
-      later = later.filter(l => (l.n === 'crowlever' && l.u.dead ? false : (l.t -= dt) > 0 || (window.Snd.play(l.n, l.u, 1, l.v), false)));
+      /* first off the list, then played: a mistake in here must not come back in every picture */
+      const due = later.filter(l => (l.t -= dt) <= 0);
+      if (due.length) later = later.filter(l => l.t > 0);
+      for (const l of due) if (l.n !== 'crowlever' || !l.u.dead) Snd.play(l.n, l.u, 1, l.v); // Snd is a const of sound.js, so there is no window.Snd
       for (const q of loads.values()) if (q.u.dead) unload(q.u);
     }
   };

@@ -3052,9 +3052,18 @@ void main() { vec4 c = texture2D(pic, vUv); int k = int(texture2D(mask, vUv).r *
     return prep('Metal', Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), { geo: g, rig: true });
   };
 
+  /* the shape under somebody see-through (ghost above). Made the first time it is drawn, the page would stand still for it */
+  const prepGhost = () => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(16), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(16).fill(.25), 4));
+    return prep('See-through', shapeOnly, { geo: g, rig: true, layer: true });
+  };
+
   return {
     prep,
     prepMetal,
+    prepGhost,
     ahead,
     ask,
     askOne,

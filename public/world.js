@@ -282,7 +282,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     servo: () => [R.prepMetal(), ...VX.jobs('servo', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
-    ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
+    ike: () => [R.prepGhost(), { name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }], // he hides
+    crow: () => [R.prepGhost()] // her crow fades as it flies off
   };
   const jobs = [];
   const asked = new Set();
