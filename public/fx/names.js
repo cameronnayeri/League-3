@@ -67,6 +67,10 @@ const ahead = { get dx() { return (env.libWay || [1, 0])[0]; }, get dy() { retur
 
 /* ---------- Crow ---------- */
 rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet, where it hits, the smoke and the empty shell.', p => p.hit(), { far: 480, lasts: 2.2 }]]);
+rows('crow', 'Q', [['Crow bounce shot', 'One bullet that snaps from one enemy to the next: broken plates that fly, a crown of light where each is struck, a ring where it leaves again.', p => {
+  const L = [p.foe, p.minion('melee', 430, 190, 1), p.minion('caster', 620, -40, 1)], go = (a, i) => { const f = L[i]; if (!f) return; const dx = f.x - a.x, dy = f.y - a.y, l = Math.hypot(dx, dy) || 1, d = l / 1900; p.shot({ k: 'crowq', by: p.u, team: p.u.team, x: a.x + (i ? 0 : dx / l * 70), y: a.y + (i ? 0 : dy / l * 70), f, v: 1900, n: i }); p.at(d, () => { p.show('crowqhit', { v: 'none', t: f, x: f.x, y: f.y, dx: dx / l, dy: dy / l, n: i }); go(f, i + 1); }); };
+  go(p.u, 0); }, { far: 330, lasts: 2.2 }]]);
+rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => { const d = .38, r = 300, x = p.u.x, y = p.u.y, N = 22; p.show('croweroll', { v: 'none', dx: ahead.dx, dy: ahead.dy, d, r, n: 1 }); for (let i = 1; i <= N; i++) p.at(d * i / N, () => { p.u.x = x + ahead.dx * r * i / N; p.u.y = y + ahead.dy * r * i / N; }); }, { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
 { const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
