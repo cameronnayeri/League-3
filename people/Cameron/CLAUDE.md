@@ -214,6 +214,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - When Cameron pastes what Copy for Claude gives: put each champion's part in `LIST` in `holds.js`, over what is there for that item. A file it names goes to `public/assets/held/` and `file` becomes `held/<name>.glb` (turn an .fbx into a .glb first). A champion whose key starts with `my:` is not in the game yet: use those numbers when their model is built.
 - A new champion, or a new thing with its own bone: one line in `SHOW` in `holds.js`. Something a match hides during a move: `HIDE`.
 - Hands are in the same numbers, next to the item or under `bare` when they hold nothing: `move` (where the hand goes, seen from the chest, and `elbow` in degrees), `pose` (degrees for `wrist` and joints like `Index2`: bend, side, around, the same numbers look the same on both hands), `curl` (whole fingers) and `still` (fingers do not follow the move). The top of `holds.js` explains each.
+- The page shows one thing at a time (`go()` in `hold-page.js`: the item or a hand) with one line on what to do (`todo` in `paint()`). Keep it that way: anything new goes in a folded part. `handAt()` finds a natural hold for the other hand from one click, by trying which one bends the wrist least.
 - The item goes along with a hand that moves. `hands` is the other way round: a hand that stays on an item.
 - Not for Servo and Beebo, who are moved by code (`servo.js`, `human.js`).
 
@@ -336,6 +337,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Crow's shots have effects, drawn after Cameron's picked anime gun clips: a flash with another shape each time, a blue and white bullet with a line that hangs in the air and snaps, a hit that opens like claws, smoke that thins into a loop, and brass shells that bounce on the street. Style 2
+- 2027-01-01: The held items tool is easier: pick the item, the right hand or the left hand, a line says what to do next, and the rest is folded away. One click on a gun puts the other hand around it
+- 2027-01-01: Crow's jacket is smooth cloth now: shaded round with soft folds painted in, instead of flat triangles in different colors. Same shape, same torn hem
 - 2027-01-01: Crow's hat has a smaller brim (two thirds of what it was), and she runs with Cameron's rifle move now, both hands on the repeater and her head up, so you see more of her from above
 - 2027-01-01: Crow has her splash art, in the list on the right of the menu and as her portrait
 - 2027-01-01: Crow wears her jacket, a long cape with a short one over the shoulders. Her gun, braid and cloth no longer shake: she carries the rifle in both hands while she walks, the braid lies on the outside of the jacket and goes with it, and quick turns cannot whip either of them round. A move that fades into itself (her next shot) no longer throws the arms out for a moment, for every champion
