@@ -1,10 +1,10 @@
 'use strict';
 /* How Crow's W, the flashbang, looks and sounds. What belongs in here is explained at the top of public/fx/crow-kit.js, its rules are in public/crow/w.js.
-   Ink black and electric blue like her shots, after the flash clips Cameron picked. Everything but the thin line behind the ball is drawn: people/Cameron/drawn/crowflash.js,
+   Yellow with dark ink, so it is not mistaken for her blue shots, after the flash clips Cameron picked. Everything but the thin line behind the ball is drawn: people/Cameron/drawn/crowflash.js,
    whose top says what each sheet is and which clip it follows. This file plays them at the right place and time. The whole screen never goes white.
    The same in every style. Drawing only, on the game's clock */
 (window.CrowFx ||= {}).w = env => {
-  const { clamp, fx } = env, F = window.FX.get, D = env.paints, BLUE = '#3f8cff', WIDE = 150 /* the sheets are drawn for a flash this wide */;
+  const { clamp, fx } = env, F = window.FX.get, D = env.paints, GOLD = '#ffc933', WIDE = 150 /* the sheets are drawn for a flash this wide */;
   fx("Rook's flashbang", [
     ['cf.size', 'Size of the bang (1 is as wide as it stuns)', .88, .3, 2, .02, ' x'],
     ['cf.burn', 'The burnt spot stays', 1.3, 0, 5, .1, ' s'],
@@ -13,7 +13,7 @@
   ]);
   env.drawnFor('crow', ['crowwring', 'crowwburn'], { low: 1 });
   env.drawnFor('crow', ['crowwball', 'crowwbang', 'crowwdust', 'crowwrise']);
-  const LINE = D.palette('crow flashbang', { DEEP: '#1746ff', LIT: '#58c3ff', CORE: '#f5fcff' });
+  const LINE = D.palette('crow flashbang', { DEEP: '#ffa400', LIT: '#ffe02e', CORE: '#fffce2' });
   let on = [], tosses = [], lines = [], later = [];
   env.wipe.push(() => { on = []; tosses = []; lines = []; later = []; });
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), wait = (t, f) => later.push({ t, f });
@@ -73,7 +73,7 @@
     later = later.filter(q => (q.t -= dt) > 0 || (q.f(), false));
     lines = lines.filter(q => trail(q, dt));
     /* the light is there at once and goes before the drawings do */
-    for (const q of on) { const k = 1 - q.t / .3; env.light({ x: q.x, y: q.y, z: 90, r: q.r * 3, color: BLUE, power: F('cf.light') * k * k }); q.t += dt; }
+    for (const q of on) { const k = 1 - q.t / .3; env.light({ x: q.x, y: q.y, z: 90, r: q.r * 3, color: GOLD, power: F('cf.light') * k * k }); q.t += dt; }
     on = on.filter(q => q.t < .3);
   }
   return { react, shot, tick };
